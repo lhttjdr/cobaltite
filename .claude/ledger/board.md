@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 07:20)
+# Board (updated 2026-12-25 08:01)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,14 +8,16 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 245/245 merged, 0 active, 0 blocked | 100% of 372.6 h | 142.5 | 0.0 h | see 进度 | 0 without estimate |
-| Medium priority | 69/101 merged, 1 active, 3 blocked | 59% of 161.2 h | 38.9 | 66.3 h | see 进度 | 6 without estimate |
-| Low priority | 18/59 merged, 0 active, 8 blocked | 35% of 67.1 h | 7.7 | 43.7 h | see 进度 | 29 without estimate |
+| High priority | 245/247 merged, 2 active, 0 blocked | 100% of 375.6 h | 143.2 | 1.2 h | see 进度 | 0 without estimate |
+| Medium priority | 69/103 merged, 6 active, 3 blocked | 58% of 171.3 h | 41.0 | 72.0 h | see 进度 | 6 without estimate |
+| Low priority | 18/60 merged, 0 active, 8 blocked | 34% of 68.6 h | 7.7 | 45.2 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
+| [T0431](tasks/T0431-dbcs-literal-followups.md) | Quoted DBCS literal: LENGTH/BYTE-LENGTH at MF <=15; operand flag for the 6.1 note | runtime-engineer | high | running | 40% | T0428, T0443 |
+| [T0443](tasks/T0443-nchar-item-length.md) | MF: FUNCTION LENGTH of an NCHAR item and of NCHAR/DBCS literals at level <=15 - characters, bytes or refuse | manual-researcher | high | ready-to-merge | 100% |  |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -85,7 +87,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 07:20)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 08:01)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -267,7 +269,12 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0437](tasks/done/T0437-manuals-found-tables.md) | Version tables and notes for the manuals T0435 found | docs-writer | high | merged | 100% | batch 248 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0426](tasks/T0426-mf-omitted-instance-of.md) | MF: implement IS OMITTED and INSTANCE OF conditions (now refused) | runtime-engineer | medium | running | 90% | T0418, T0423 |
+| [T0380](tasks/T0380-ub-sql-rest.md) | UB SQL follow-up: measure USQ006/007/008 on Oracle Free | procobol-engineer | medium | running | 85% | T0362 |
+| [T0403](tasks/T0403-mf-dbspace-by-position.md) | MF: DBSPACE in a later $SET takes effect from that point (HHBUCHCOMP08), per statement | runtime-engineer | medium | running | 90% | T0398 merged |
+| [T0438](tasks/T0438-mf-ne30-ne40-diagrams.md) | MF NE 3.0 J diagrams: read every picture into a same/differs/absent table per family (split a of T0438) | grammar-engineer | medium | running | 5% | T0434, T0437 |
+| [T0440](tasks/T0440-mf-ne40-reading.md) | MF NE 4.0 J diagrams: read every rendered format into a same/differs/absent table per family (split b of T0438) | grammar-engineer | medium | running | 0% |  |
+| [T0422](tasks/T0422-paren-numeric-vs-alnum.md) | (N) compared with an alphanumeric item: refusal cites no page; GC accepts | manual-researcher | medium | ready-to-merge | 100% | T0418 |
+| [T0426](tasks/T0426-mf-omitted-instance-of.md) | MF: implement IS OMITTED and INSTANCE OF conditions (now refused) | runtime-engineer | medium | ready-to-merge | 100% | T0418, T0423 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -291,14 +298,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0377](tasks/T0377-ub-assumed-rules-refused.md) | UB: the 14 open/assumed run rules refused by default, tests and harnesses get explicit overrides | runtime-engineer | medium | planned | 0% | T0360, T0375 |
 | [T0378](tasks/T0378-xml-parse-refusal-partial.md) | XML PARSE: refusal partway through a document after events already ran | runtime-engineer | medium | planned | 0% | T0364 |
 | [T0379](tasks/T0379-ub-objects-rest.md) | UB: inventory and migrate the remaining ~140 'no page tells' OO refusals | runtime-engineer | medium | planned | 0% | T0363 |
-| [T0380](tasks/T0380-ub-sql-rest.md) | UB SQL follow-up: measure USQ006/007/008 on Oracle Free; move USQ012/014/015/048/050; inventory siblings | procobol-engineer | medium | planned | 0% | T0362 |
 | [T0393](tasks/T0393-mf-ja-30-50-diagram-claims.md) | MF diagrams: 3.0-5.0 claims that do not hold (about 45 rows) | grammar-engineer | medium | planned | 0% | T0386 merged; after T0392 (same files) |
 | [T0394](tasks/T0394-mf-ja-2x-diagram-rows.md) | MF diagrams: 2.x rows (XMLS01/02/09/13, GUID-09861D8F) and noted rows review | grammar-engineer | medium | planned | 0% | after T0393 (same files) |
 | [T0396](tasks/T0396-mf-directives-rest-text.md) | MF directives: read text changes of the remaining cited pages (4.0->5.0, 5.0->6.0) | manual-researcher | medium | planned | 0% | T0395 |
-| [T0403](tasks/T0403-mf-dbspace-by-position.md) | MF: DBSPACE in a later $SET takes effect from that point (HHBUCHCOMP08), per statement | runtime-engineer | medium | planned | 0% | T0398 merged |
-| [T0422](tasks/T0422-paren-numeric-vs-alnum.md) | (N) compared with an alphanumeric item: refusal cites no page; GC accepts | manual-researcher | medium | planned | 0% | T0418 |
-| [T0431](tasks/T0431-dbcs-literal-followups.md) | Quoted DBCS literal: LENGTH/BYTE-LENGTH at MF <=15; operand flag for the 6.1 note | runtime-engineer | medium | planned | 0% | T0428 |
-| [T0438](tasks/T0438-mf-ne30-ne40-diagrams.md) | MF NE 3.0 and NE 4.0 syntax diagrams from the Japanese Language References | grammar-engineer | medium | planned | 0% | T0434, T0437 |
+| [T0441](tasks/T0441-mf-ne-wire-diagrams.md) | Wire NE3.0 (MF:11) and NE4.0 (MF:12) into diagrams.rs VERSIONS and close the level 11/12 grammar gaps (split c of T0438) | grammar-engineer | medium | planned | 0% | T0438, T0440 |
+| [T0444](tasks/T0444-ub-sql-rest-2.md) | UB SQL follow-up 2: USQ012/014/015/048/050 and inventory siblings (rest of former T0380 scope) | procobol-engineer | medium | planned | 0% | T0380 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -414,6 +418,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0381](tasks/T0381-gc-screens-measured-rest.md) | GC screens: run the remaining measured cases (ACCEPT OMITTED, numeric-edited typing, BLANK WHEN ZERO+UPDATE, Backspace/Delete without UPDATE) | runtime-engineer | low | planned | 0% | T0365 |
 | [T0397](tasks/T0397-mf-vs-books-decision.md) | MF Visual Studio books: .NET-only text, decide if relevant | manual-researcher | low | planned | 0% | T0386 merged |
 | [T0439](tasks/T0439-ibm-3x-acu-10-diagrams.md) | IBM Enterprise COBOL 3.1/3.3 and ACUCOBOL-GT 9.2.5-10.2 syntax diagrams | grammar-engineer | low | planned | 0% | T0437 |
+| [T0442](tasks/T0442-gc-paren-expr-vs-alnum.md) | GC dialects: accept (expression) compared with characters as measured on cobc 3.2 | runtime-engineer | low | planned | 0% | T0422 |
 | [T0002](tasks/done/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | merged | 100% |  |
 | [T0024](tasks/done/T0024-calls-hitachi-channel.md) | Calls: Hitachi CALL constants research (25.4.5); implementation in T0339, ASSIGN CHANNEL in T0340 | manual-researcher | low | merged | 100% |  |
 | [T0042](tasks/done/T0042-national-other-dialects.md) | National, DBCS and PIC U items for dialects other than IBM/GC/MF | manual-researcher | low | merged | 100% |  |
