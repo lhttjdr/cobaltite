@@ -252,7 +252,8 @@ How the tables differ:
 - Values and forms which came after 2.3 are refused at the products before them and at the lower levels, from outside the source too (T0400; tests in `options.rs` and in `micro_focus_values.rs` of cobaltite-interp):
   - from 2.3 Update 1: `NO-SOURCETABSTOP` (HRCDRHCDIRCE), the dialect and mode values of `SIGN` (HRCDRHCDIR61; 2.3 has only `ASCII` and `EBCDIC`), `RECMODE"RMCOBOL"` (HRCDRHCDIR5H), `DIALECT"ACU"` (HRCDRHCDIR2P) and `NOPRINT-EXT` (HRCDRHCDIR58);
   - from 2.3 Update 2: `COMP"opt"` (HRCDRHCDIR1Z);
-  - from 4.0: `CHECKDIV"ACOS"` and `"ISO2002"` (HRCDRHCDIR1U).
+  - from 4.0: `CHECKDIV"ACOS"` and `"ISO2002"` (HRCDRHCDIR1U);
+  - from 11.0: the parameter `ROCKET`, the new name of `MF`, of `SIGN`, `DIALECT`, `ARITHMETIC`, `PERFORM-TYPE` and `FLAG` ("What was new in 11.0", p. 28 of the Cumulative Changes of 12.0).
 - Levels 19 to 22:
   - 3.0, 4.0 and 5.0 have the same table, but for that of Enterprise Developer 3.0, which has no `JSON`, `END-JSON`, `ALLOCATE` and `FREE`, though its pages have the statements (`JSON GENERATE`, `ALLOCATE`): it is taken as incomplete.
   - 6.0 and 7.0 have the same table; 8.0 adds `POINTER-32`.

@@ -255,6 +255,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 2.3 Update 1 から：`NO-SOURCETABSTOP`（HRCDRHCDIRCE）、`SIGN` の方言とモードの値（HRCDRHCDIR61。2.3 には `ASCII` と `EBCDIC` だけ）、`RECMODE"RMCOBOL"`（HRCDRHCDIR5H）、`DIALECT"ACU"`（HRCDRHCDIR2P）、`NOPRINT-EXT`（HRCDRHCDIR58）。
   - 2.3 Update 2 から：`COMP"opt"`（HRCDRHCDIR1Z）。
   - 4.0 から：`CHECKDIV"ACOS"` と `"ISO2002"`（HRCDRHCDIR1U）。
+  - 11.0 から：`SIGN`、`DIALECT`、`ARITHMETIC`、`PERFORM-TYPE`、`FLAG` のパラメータ `ROCKET`（`MF` の新しい名前。「What was new in 11.0」、12.0 の Cumulative Changes の 28 ページ）。
 - レベル 19 から 22：
   - 3.0、4.0、5.0 の表は同じですが、Enterprise Developer 3.0 の表には `JSON`、`END-JSON`、`ALLOCATE`、`FREE` がありません。そのページにはこれらの文（`JSON GENERATE`、`ALLOCATE`）があるので、不完全とみなします。
   - 6.0 と 7.0 の表は同じで、8.0 は `POINTER-32` を加えます。

@@ -645,7 +645,8 @@ const CHECKREFMOD_UNTOLD: &str = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C
 
 /// [MF] Why a value or a form of a directive of Micro Focus which its product does not have is refused, where the
 /// directive itself is there (see [`missing_at_level`]): those which came with 2.3 Update 1, 2.3 Update 2 or 4.0, by the
-/// pages of each Japanese Enterprise Developer edition (tools/mf-manuals/ja-23-directive-changes.tsv, T0395). Each is
+/// pages of each Japanese Enterprise Developer edition (tools/mf-manuals/ja-23-directive-changes.tsv, T0395), and the
+/// parameter ROCKET, which came with 11.0 (Cumulative Changes 12.0, p. 28). Each is
 /// refused at the products of its level before the first one which has it and at all lower levels, whose books do not
 /// have it either (the pages of 2.1 to 2.3, cyadir of Object COBOL 4.1 and Server Express 4.0 SP2). A level alone stands
 /// for its latest product, so `MF:18` has what 2.3 Update 2 has and `MF:19` what 4.0 has. Only what is given is checked,
@@ -660,8 +661,9 @@ fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
     };
     match (name.as_str(), argument) {
         ("NOSOURCETABSTOP", None) if before(18, "2.3U1") => Some(NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1),
-        // SIGN"ROCKET", a name of later products, goes with the other ROCKET names, which are not checked by product.
-        ("SIGN", Some(value)) if !matches!(value, "ASCII" | "EBCDIC" | "ROCKET") && before(18, "2.3U1") => Some(SIGN_CAME_WITH_2_3_UPDATE_1),
+        // The parameter ROCKET, a new name of MF, came with 11.0, the only product of level 24 before 12.0.
+        ("SIGN" | "DIALECT" | "ARITHMETIC" | "PERFORMTYPE" | "FLAG", Some("ROCKET")) if before(24, "11.0") => Some(ROCKET_CAME_WITH_11_0),
+        ("SIGN", Some(value)) if !matches!(value, "ASCII" | "EBCDIC") && before(18, "2.3U1") => Some(SIGN_CAME_WITH_2_3_UPDATE_1),
         ("COMP", Some(_)) if before(18, "2.3U2") => Some(COMP_VALUE_CAME_WITH_2_3_UPDATE_2),
         ("RECMODE", Some("RMCOBOL")) if before(18, "2.3U1") => Some(RMCOBOL_CAME_WITH_2_3_UPDATE_1),
         ("CHECKDIV", Some("ACOS" | "ISO2002")) if before(19, "4.0") => Some(CHECKDIV_CAME_WITH_4_0),
@@ -672,6 +674,8 @@ fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
 }
 
 const NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP\"number\", as those of the products before it have";
+
+const ROCKET_CAME_WITH_11_0: &str = "which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET (\"What was new in 11.0\", p. 28 of the Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0: DIALECT, SIGN, PERFORM-TYPE, FLAG, COPYSEARCH, FP-ROUNDING and ARITHMETIC); the products before it do not have ROCKET";
 
 const SIGN_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SIGN of 2.3 (HRCDRHCDIR61 of Enterprise Developer 2.3) has only ASCII and EBCDIC, as the books of the products before it have";
 
@@ -5330,6 +5334,48 @@ mod tests {
             assert_eq!(refused(syntax, "RECMODE\"COB370\"", Place::BeforeAll).len(), 1, "{syntax}");
             assert_eq!(refused(syntax, "RECMODE\"COBOL370\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
         }
+        // The parameter ROCKET, the name of MF from 11.0 ("What was new in 11.0", p. 28 of the Cumulative Changes of
+        // 12.0), is refused before 11.0, also at 2.3 where SIGN has only ASCII and EBCDIC (HRCDRHCDIR61).
+        let rocket = "which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET (\"What was new in 11.0\", p. 28 of the Cumulative Changes";
+        for line in ["SIGN\"ROCKET\"", "DIALECT\"ROCKET\"", "ARITHMETIC\"ROCKET\"", "PERFORM-TYPE\"ROCKET\"", "FLAG\"ROCKET\""] {
+            for syntax in ["MF:10.0", "MF:23", "MF:5.0", "MF:4.0", "MF:2.3U1", "MF:2.3", "MF:16"] {
+                for place in [Place::Outside, Place::BeforeAll] {
+                    let all = refused(syntax, line, place);
+                    assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, {rocket}")), "{line} {syntax}: {all:?}");
+                }
+            }
+            for syntax in ["MF:11.0", "MF:12.0", "MF:24", "MF"] {
+                assert_eq!(refused(syntax, line, Place::BeforeAll), Vec::<String>::new(), "{line} {syntax}");
+            }
+        }
+        for syntax in ["MF:10.0", "MF:2.3U1"] {
+            assert_eq!(refused(syntax, "SIGN\"MF\" DIALECT\"MF\" ARITHMETIC\"MF\" PERFORM-TYPE\"MF\" FLAG\"MF\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+    }
+
+    /// The values which came with a later product are refused also in cobol.dir, where the compiler of 2.3 and before
+    /// goes on without a directive it rejects (see `passes_over_rejected_in_cobol_dir`): such a directive is passed
+    /// over, but a value is not, as no page tells what that compiler does with it. HRCDRHCDIRCE,
+    /// HRCDRHCDIR61 of Enterprise Developer 2.3.
+    #[test]
+    fn micro_focus_values_by_product_in_cobol_dir_hrcdrhcdirce_61() {
+        let at = |syntax: &str, text: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let own = vec![true; text.split_whitespace().count()];
+            settings.apply_cobol_dir(text, &own)
+        };
+        for (text, why) in [
+            ("NO-SOURCETABSTOP", "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE"),
+            ("SIGN\"LEADING\"", "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SIGN of 2.3 (HRCDRHCDIR61"),
+            ("SIGN\"ROCKET\"", "which came with Visual COBOL and Enterprise Developer 11.0"),
+        ] {
+            let (refused, passed) = at("MF:2.3", text);
+            assert!(refused.len() == 1 && refused[0].starts_with(&format!("not supported: the option {text}, {why}")), "{text}: {refused:?}");
+            assert!(passed.is_empty(), "{text}: {passed:?}");
+        }
+        // A directive which 2.3 does not have is passed over there, as before.
+        let (refused, passed) = at("MF:2.3", "EBC-COL-SEQ");
+        assert!(refused.is_empty() && passed.len() == 1 && passed[0].contains("is passed over"), "{refused:?} {passed:?}");
     }
 
     /// Where DBSPACE and NODBSPACE may be, by the page of each product (HRCDRHCDIR2J): "$SET: 任意" in 2.1, 2.2,

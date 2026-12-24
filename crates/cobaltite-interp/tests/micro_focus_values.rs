@@ -166,3 +166,20 @@ fn checkdiv_acos_iso2002_from_4_0_hrcdrhcdir1u() {
         assert!(lowered(&fixed("CHECKDIV\"ISO2002\"", data, "    DISPLAY A"), syntax, &[]).is_ok(), "{syntax}");
     }
 }
+
+/// The parameter ROCKET, the name of MF from 11.0 ("What was new in 11.0", p. 28 of the Cumulative Changes from Server
+/// Express to Visual COBOL for Eclipse (UNIX) 12.0): refused before 11.0 (2.3 has only ASCII and EBCDIC for SIGN,
+/// HRCDRHCDIR61), taken from 11.0 as MF.
+#[test]
+fn rocket_from_11_0_cumulative_changes_12_0_p28() {
+    let data = "01 G.\n    05 A PIC S99 VALUE -12.\n    05 B PIC S99 SIGN LEADING VALUE -12.";
+    let why = "which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET (\"What was new in 11.0\", p. 28 of the Cumulative Changes";
+    for option in ["SIGN\"ROCKET\"", "DIALECT\"ROCKET\"", "ARITHMETIC\"ROCKET\""] {
+        for syntax in ["MF:10.0", "MF:4.0", "MF:2.3"] {
+            refused(lowered(&fixed(option, data, "    DISPLAY G"), syntax, &[]), option, why);
+        }
+        for syntax in ["MF:11.0", "MF"] {
+            assert_eq!(shown(lowered(&fixed(option, data, "    DISPLAY G"), syntax, &[])), "1rq2\n", "{option} {syntax}");
+        }
+    }
+}
