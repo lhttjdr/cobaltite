@@ -35,12 +35,28 @@
   - 这只发生在过程部中，或在任何部之前（如副本文件中）：在其他地方 NOTE 是名称，如 `CLASS NOTE IS 'A'`，在 NOTE 被保留时由严格模式报告。
 - `crates/cobaltite-grammars/words/*.txt`：保留字。`WORD 6.1` 表示自该版本起保留，`WORD 12 21` 表示从 12 起到 21 之前保留，`WORD` 表示在所有版本中保留。ISO 每个标准一个文件。
 - `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
-- 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。布局不依赖于版本。
-- 版本沿用其方言的存储规则，项目和命令行都一样（T0415）：
-  - `--dialect MF:2.3U2` 不需要 `--rules`；`cobaltite.toml` 中的 `dialect = "MF:2.3U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:2.3U2"`。`ibm:` 和 `fujitsu:` 同理。
-  - 某个版本特有的差异来自 `Rules::with_syntax`，例如 Net Express 的截断表。
-  - 已对 Micro Focus 2.3 Update 2 核对：`MF.toml` 引用的页面在 Visual COBOL 2.3 Update 2（日文）中说法相同：SIGN"ASCII" 和 SIGN"TRAILING"（HRCDRHCDIR61）、CHARSET"ASCII"（HRCDRHCDIR1T）、NOMFSYNC（HRCDRHCDIR83）、无 IBMCOMP 时 SYNCHRONIZED 仅作说明（HRLHLHPDF40N）、对象引用占 4 字节以及 1 到 8 字节的 COMP-X（HRLHLHPDF40Q）、COMP 的字节存储大小（HRLHLHCLANU935）。
-  - 没有存储规则的方言（ILE、ACU、TANDEM、1985 之后的 ISO）会被 `layout`、`run` 和 `rules` 拒绝，消息会指明 `--rules`。
+- 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。
+- 版本的存储规则（T0415）：只有在已知内置存储规则在该版本成立时（`cobaltite_rules::STORAGE_CHECKED`），版本才沿用其方言的存储规则。其他版本一律被 `layout`、`run` 和 `rules` 拒绝，命令行和项目（`dialect` 加 `syntax`）都一样，消息会指明 `--rules` 或 `rules`；`check` 则继续使用该方言的规则。
+  - 已知：`MF:11.0` 和 `IBM:6.4`，即 MF.toml 和 IBM.toml 所引用手册的版本；存储相关页面与 11.0 相同的 `MF:12.0`（[注 6](compatibility-notes/README.md#note-6)）；`MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2`（以及代表它们的级别 16 到 18），其存储相关页面与 MF.toml 一致（见下表）。
+  - 未知：Micro Focus 的其他级别（2.1 之前、3.0 到 10.0）、6.4 之前的 IBM、Fujitsu 的所有版本（FUJITSU.toml 没有引用版本）。从 4.0 起 COMP-X 最多可占 16 字节，USAGE BINARY 可指定字节数（HRLHLHPDF40Q），说明方言的布局会随版本变化。
+  - `cobaltite.toml` 中的 `dialect = "MF:2.3U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:2.3U2"`；`ibm:` 和 `fujitsu:` 同理。
+  - 已知版本特有的差异来自 `Rules::with_syntax`，例如 Net Express 的截断表。
+
+为 T0415 核对的 Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Enterprise Developer 手册，以及 Visual COBOL 2.3 Update 2）。每页在这七个版本中说法相同，且与 MF.toml 一致：
+
+| 页面 | 内容 | 规则 |
+| --- | --- | --- |
+| HRCDRHCDIR61 | 默认 SIGN"ASCII"；从 2.3 Update 1 起默认还包括 SIGN"TRAILING" | `storage.embedded-sign`、`storage.default-sign` |
+| HRLHLHCLANU933 | 没有 SIGN 子句的带符号项，符号在末位数字中 | `storage.default-sign` |
+| HRCDRHCDIR1T | 默认 CHARSET"ASCII" | `storage.charset` |
+| HRCDRHCDIR83 | 默认 NOMFSYNC | `storage.sync` |
+| HRLHLHPDF40N | 没有 IBMCOMP 时 SYNCHRONIZED 仅作说明 | `storage.sync` |
+| HRLHLHCLANU935 | COMP 的字节存储大小：最多 18 位数字占 1 到 8 字节，各版本表格相同 | `storage.binary`、`storage.comp-5` |
+| HRLHLHPDF40Q | 对象引用占 4 字节；COMP-X 为 1 到 8 字节，对应 2、4、7、9、12、14、16、18 位数字；没有指定字节数的 USAGE BINARY | `storage.usage.OBJECT-REFERENCE`、`storage.comp-x` |
+| HRCDRHCDIR4N | 默认 NOODOSLIDE | `storage.after-variable-table` |
+| HRLHLHEDBC0O | NCHAR 的图形字符串只含 N、B、/ 和 0；SYNCHRONIZED 被忽略 | `storage.usage.NCHAR` |
+
+`storage.binary.given-bytes` 涉及指定字节数的 USAGE BINARY，2.x 没有这种写法。
 
 无论版本如何，一切都会被解析；版本只对严格模式有意义。只有在该方言的各版本有差异时，警告才指出版本。
 

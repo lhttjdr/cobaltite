@@ -20,9 +20,12 @@ State of 13 December 2026. The [README](../../../README.md) has a summary.
 Look up your compiler and its version. Where the table has a **name**, strict mode
 goes by the rules of that version, as with `--dialect IBM:6.2`; without a version
 it is the latest. All other versions of a dialect get the same rules, which come
-from the versions with a source in the table. Record layouts never depend on the
-version: a version takes the storage rules of its dialect, as `--dialect MF:2.3U2`
-and `dialect = "MF:2.3U2"` in `cobaltite.toml` do without `--rules`. Programs for versions which are not listed are parsed all the same, and
+from the versions with a source in the table. A version takes the storage rules of
+its dialect only where they are known to hold there: `MF:2.1` to `MF:2.3U2`, `MF:11.0`,
+`MF:12.0` and `IBM:6.4` ([dialect-versions.md](../dialect-versions.md)), as
+`--dialect MF:2.3U2` or `dialect = "MF:2.3U2"` in `cobaltite.toml`; at other versions
+`layout` and `run` ask for `--rules`, and their layouts are ◐. Programs for versions
+which are not listed are parsed all the same, and
 text which the grammar does not know is skipped and reported. How old each version is can be found in
 [dialect-history.md](../dialect-history.md).
 
@@ -41,7 +44,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **IBM** | | | | | | | |
 | Enterprise COBOL for z/OS | 3.x, 4.1 | nothing | ◐ | ◐ | ◐ | – | ◐ the language references of [3.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr10.pdf) (SC27-1408-01), [3.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr30.pdf) (SC27-1408-03) and [4.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr40.pdf) (SC23-8528-00); none of 3.1 and 3.3, no programming guide |
-| `IBM` | 4.2 (`IBM:4.2`) | manual | ✔ | ✔ | ✔ | – | ✔ [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
+| `IBM` | 4.2 (`IBM:4.2`) | manual | ✔ | ✔ | ◐ | – | ✔ [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
 | | 5.1 (`IBM:5.1`) | lists of changes | ✔ | ✔ | ◐ | – | ✘, only the [migration guide of 6.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf) |
 | | 5.2, 6.1, 6.2, 6.3 (`IBM:5.2` ...) | reserved words, lists of changes ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf), [6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf), [6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf), [6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4 (`IBM:6.4`) | manual, in part; lists of changes ¹ | ✔ | ✔ | ✔ | – | ✔ [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
@@ -53,25 +56,25 @@ text which the grammar does not know is skipped and reported. How old each versi
 | **Micro Focus** | | | | | | | |
 | Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of LEVEL II COBOL (level 1; 1984 and 1985), the Language Reference of COBOL for UNIX for HP MPE/iX 5.0 (COBOL 3.2, Issue 14 of April 1994; its reserved words give levels 1 to 9) with its Additional Topics, User Guide, Getting Started and Compatibility Guide, and the release notes of COBOL 3.2.20 for Solaris 2.3 and DG/UX ([dialect-versions.md](../dialect-versions.md#cobol-32-and-32j)): see [reference](../../../reference/README.md) |
 | `MF` | COBOL 3.2 and 3.2J (`MF:3.2`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of 3.2 as HP printed it for MPE/iX 5.0 (Issue 14, April 1994) and the release notes of 3.2.20 for Solaris 2.3; no manual of 3.2J ([dialect-versions.md](../dialect-versions.md#mf-3-2-version)) |
-| | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../../../reference/README.md) |
-| | Net Express 3.0 (`MF:NE3.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../../../reference/README.md) |
-| | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../../../reference/README.md) |
-| | Net Express 4.0 (`MF:NE4.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../../../reference/README.md) |
-| | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English and in Japanese: see [reference](../../../reference/README.md) |
-| | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../../../reference/README.md) |
-| | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1, the Language References of Server Express 5.0 and 5.1 (in Japanese), the Language References of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 (in English): see [reference](../../../reference/README.md) |
+| | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../../../reference/README.md) |
+| | Net Express 3.0 (`MF:NE3.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference: see [reference](../../../reference/README.md) |
+| | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../../../reference/README.md) |
+| | Net Express 4.0 (`MF:NE4.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference: see [reference](../../../reference/README.md) |
+| | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language Reference, in English and in Japanese: see [reference](../../../reference/README.md) |
+| | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../../../reference/README.md) |
+| | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1, the Language References of Server Express 5.0 and 5.1 (in Japanese), the Language References of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 (in English): see [reference](../../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words added at each level, manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../../../reference/README.md) |
 | | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, directive defaults, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese): see [reference](../../../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words, directive defaults | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../../../reference/README.md) |
 | | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`) | reserved words, directive defaults | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../../../reference/README.md) |
 | | 2.3 Update 1 (`MF:2.3U1`) | reserved words, directives and syntax diagrams that differ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference and the compiler directives (in Japanese, amc `ED23U1`, found through the index `manuals.asp`), with the pages of its Visual Studio book which differ: see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 2.3 Update 2 (`MF:2.3U2`, `MF:18`) | reserved words, directives and syntax diagrams that differ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References and the compiler directives of Enterprise Developer and Visual COBOL (in Japanese, amc `ED23U2` and `VC23U2`, for Eclipse), with the pages of the Visual Studio 2015 books which differ: see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
-| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
-| | 5.0 (`MF:5.0`, `MF:20`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
-| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
-| | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../../../reference/README.md) |
-| | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
-| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../../../reference/README.md) |
+| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
+| | 5.0 (`MF:5.0`, `MF:20`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
+| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
+| | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../../../reference/README.md) |
+| | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
+| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../../../reference/README.md) |
 | | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../../../reference/README.md) |
 | | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../../../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
@@ -79,7 +82,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](../compatibility-notes/diagrams.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](../dialect-versions.md); not found: 10.1.1, 10.2.1 |
 | RM/COBOL, `RM` | 12 ⁹ | manual ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
-| NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ⁹ | ✔ | ✔ | ✔ | – | ✔ [language reference](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
+| NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ⁹ | ✔ | ✔ | ◐ | – | ✔ [language reference](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
 | `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes, syntax diagrams of 11.0, 11.1 and 12.2 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf), [11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf), [12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf); ✘ 10.4 |
 | | 13 (`FUJITSU:13`) | user's guide ⁹ | ◐ | ◐ | ◐ | – | ◐ [user's guide](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
@@ -165,7 +168,9 @@ checked. Details:
 
 ⁶ `THREAD-POINTER` is as long as an address; items with `FUNCTION-POINTER`, `EVENT-POINTER`,
 `MONITOR-POINTER`, `MUTEX-POINTER` or `SEMAPHORE-POINTER` are refused, as no manual gives their size. ◐:
-levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take the layouts of the nearest one; the Language Reference of 3.2 was not compared for layouts. Details:
+levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take the layouts of the nearest one; the Language Reference of 3.2 was not compared for layouts.
+Also ◐: the levels other than 2.1 to 2.3 Update 2, 11.0 and 12.0, whose storage pages were not checked
+against MF.toml, so `layout` and `run` ask for `--rules` there ([dialect-versions.md](../dialect-versions.md)). Details:
 [compatibility-notes.md](../compatibility-notes/README.md#note-6).
 
 ⁷ All diagrams of the Language References of 3.0 to 11.0 are compared with the grammar (2026-12-17, see

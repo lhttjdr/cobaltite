@@ -161,6 +161,11 @@ impl Reader<'_> {
                 let full = full_name(file);
                 // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
                 let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
+                // A version whose storage rules are not known, as --dialect MF:12 (T0415): nothing is read or run.
+                if let Some(why) = cobaltite_project::storage_unknown(&settings) {
+                    complain(&format!("{}: {why}", file.display()));
+                    return Err(ExitCode::from(2));
+                }
                 crate::reading::tell_encoding(project, Path::new(&*full));
                 if let Some(why) = settings.refused.first() {
                     complain(&format!("{}: {why}", file.display()));

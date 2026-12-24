@@ -363,9 +363,8 @@ pub(crate) fn dialect_name(dialect: Dialect) -> &'static str {
 }
 
 /// The dialects whose versions `dialect` takes, as `dialect = "MF:2.3U2"`: those which have versions
-/// (cobaltite_grammars::dialects) and storage rules. A version has the storage rules of its dialect, as
-/// record layouts do not depend on the version (docs/dialects/dialect-versions.md); what differs at that
-/// version comes from `syntax` (cobaltite_rules::Rules::with_syntax).
+/// (cobaltite_grammars::dialects) and storage rules. The version goes to `syntax`; whether the storage rules
+/// hold at it is told where programs are laid out or run (crate::storage_unknown).
 const VERSIONED: [Dialect; 3] = [Dialect::Ibm, Dialect::Mf, Dialect::Fujitsu];
 
 /// What is written after the name in `[source]` or an `[[override]]`, read as two settings:
@@ -492,7 +491,9 @@ impl SqlVersions {
             return Err(ConfigError::at(text, &format!("unknown version in dialect = \"{given}\", {}", accepted()), span));
         };
         let other = table.get("syntax").and_then(Item::as_str);
-        if let Some(other) = other.filter(|s| Syntax::from_name(&s.to_uppercase()).map(|s| s.full_name()).as_deref() != Some(&syntax)) {
+        // One which is no syntax: Config::check says so, as without a version in `dialect`.
+        let differs = |s: &&str| Syntax::from_name(s).is_some_and(|s| s.full_name() != syntax);
+        if let Some(other) = other.filter(differs) {
             let span = table.get("syntax").and_then(Item::span);
             return Err(ConfigError::at(
                 text,
@@ -518,7 +519,6 @@ impl SqlVersions {
         out
     }
 }
-
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, ConfigError> {

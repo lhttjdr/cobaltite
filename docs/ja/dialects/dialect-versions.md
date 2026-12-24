@@ -35,12 +35,28 @@
   - これは手続き部の中、またはどの部よりも前（登録集原文の中など）に限ります：それ以外では NOTE は名前で、`CLASS NOTE IS 'A'` のように、NOTE が予約されているときは厳格モードが報告します。
 - `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
-- プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。配置はバージョンに依存しません。
-- バージョンはその方言の記憶域の規則を使います。プロジェクトでもコマンド行でも同じです（T0415）：
-  - `--dialect MF:2.3U2` に `--rules` は要りません。`cobaltite.toml` の `dialect = "MF:2.3U2"` は `dialect = "mf"` と `syntax = "MF:2.3U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
-  - バージョンごとの違いは `Rules::with_syntax` から来ます（Net Express の切り捨ての表など）。
-  - Micro Focus 2.3 Update 2 について確認済み：`MF.toml` が引くページは Visual COBOL 2.3 Update 2（日本語）でも同じことを述べています：SIGN"ASCII" と SIGN"TRAILING"（HRCDRHCDIR61）、CHARSET"ASCII"（HRCDRHCDIR1T）、NOMFSYNC（HRCDRHCDIR83）、IBMCOMP なしでは SYNCHRONIZED は説明のためだけ（HRLHLHPDF40N）、オブジェクト参照は 4 バイト、COMP-X は 1 から 8 バイト（HRLHLHPDF40Q）、COMP のバイト記憶モードの大きさ（HRLHLHCLANU935）。
-  - 記憶域の規則を持たない方言（ILE、ACU、TANDEM、1985 より後の ISO）は `layout`、`run`、`rules` で拒否され、メッセージは `--rules` を示します。
+- プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。
+- バージョンの記憶域の規則（T0415）：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`cobaltite_rules::STORAGE_CHECKED`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
+  - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:12.0`（[注 6](compatibility-notes/README.md#note-6)）、記憶域のページが MF.toml と同じことを述べている `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2`（とそれらを表すレベル 16 から 18）（下の表）。
+  - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 10.0）、6.4 より前の IBM、Fujitsu のすべての版（FUJITSU.toml は版を引いていない）。4.0 からは COMP-X が 16 バイトまでとなり、USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
+  - `cobaltite.toml` の `dialect = "MF:2.3U2"` は `dialect = "mf"` と `syntax = "MF:2.3U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
+  - わかっているバージョンでの違いは `Rules::with_syntax` から来ます（Net Express の切り捨ての表など）。
+
+T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
+
+| ページ | 内容 | 規則 |
+| --- | --- | --- |
+| HRCDRHCDIR61 | 省略値 SIGN"ASCII"。2.3 Update 1 からは省略値に SIGN"TRAILING" も入る | `storage.embedded-sign`、`storage.default-sign` |
+| HRLHLHCLANU933 | SIGN 句のない符号付き項目は末尾の桁に符号を持つ | `storage.default-sign` |
+| HRCDRHCDIR1T | 省略値 CHARSET"ASCII" | `storage.charset` |
+| HRCDRHCDIR83 | 省略値 NOMFSYNC | `storage.sync` |
+| HRLHLHPDF40N | IBMCOMP なしでは SYNCHRONIZED は説明のためだけ | `storage.sync` |
+| HRLHLHCLANU935 | COMP のバイト記憶モードの大きさ：18 桁まで 1 から 8 バイト、表はすべて同じ | `storage.binary`、`storage.comp-5` |
+| HRLHLHPDF40Q | オブジェクト参照は 4 バイト。COMP-X は 1 から 8 バイトで 2、4、7、9、12、14、16、18 桁。バイト数を書く USAGE BINARY はない | `storage.usage.OBJECT-REFERENCE`、`storage.comp-x` |
+| HRCDRHCDIR4N | 省略値 NOODOSLIDE | `storage.after-variable-table` |
+| HRLHLHEDBC0O | NCHAR の PICTURE は N、B、/、0 だけ。SYNCHRONIZED は無視される | `storage.usage.NCHAR` |
+
+`storage.binary.given-bytes` はバイト数を書く USAGE BINARY についての規則で、2.x にはその書き方がありません。
 
 バージョンにかかわらず、すべてを構文解析します。バージョンが意味を持つのは厳格モードだけです。警告がバージョンを挙げるのは、その方言のバージョン間で違いがある場合だけです。
 

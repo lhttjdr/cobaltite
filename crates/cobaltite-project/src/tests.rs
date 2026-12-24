@@ -377,6 +377,40 @@ fn dialect_with_a_version() {
     let inline = Config::parse("override = [{ files = \"a\", dialect = \"MF:2.3U1\" }]\n").unwrap();
     assert_eq!((inline.overrides[0].dialect, inline.overrides[0].syntax.as_deref()), (Some(Dialect::Mf), Some("MF:2.3U1")));
 
+    // Whether the storage rules hold at the version (cobaltite_rules::STORAGE_CHECKED): at 2.3 Update 2, whose
+    // pages were read, they do; at SX4.0SP2 and IBM 6.2 they are not known, so layout and run refuse them.
+    let unknown = |f: &str| crate::storage_unknown(&p.settings_for(Path::new(f)));
+    assert_eq!(unknown("x/A.cbl"), None);
+    let why = unknown("x/old/A.cbl").unwrap();
+    assert!(why.starts_with("The storage rules of Micro Focus ") && why.contains("Server Express 4.0 SP2") && why.contains("give them with `rules` in cobaltite.toml"), "{why}");
+    assert!(why.contains("known to hold only at MF:2.1, MF:2.2, MF:2.2U1, MF:2.2U2, MF:2.3, MF:2.3U1, MF:2.3U2, MF:11.0, MF:12.0, IBM:6.4"), "{why}");
+    assert!(unknown("x/ibm/A.cbl").unwrap().starts_with("The storage rules of IBM Enterprise COBOL for z/OS 6.2 are not known"));
+    let settings = |dialect: Dialect, syntax: &str, rules: &[&str]| ParserSettings {
+        dialect,
+        syntax: syntax.into(),
+        rules: rules.iter().map(|r| r.to_string()).collect(),
+        ..ParserSettings::default()
+    };
+    for (dialect, syntax, rules, known) in [
+        (Dialect::Mf, "MF:2.1", &[][..], true),
+        (Dialect::Mf, "MF:16", &[], true),
+        (Dialect::Mf, "MF:18", &[], true),
+        (Dialect::Mf, "MF:2.3U1", &[], true),
+        (Dialect::Mf, "MF:11.0", &[], true),
+        (Dialect::Mf, "", &[], true),
+        (Dialect::Mf, "MF:3.0", &[], false),
+        (Dialect::Mf, "MF:12", &[], false),
+        (Dialect::Mf, "MF:12.0", &[], true),
+        (Dialect::Ibm, "IBM:6.4", &[], true),
+        (Dialect::Ibm, "IBM:4.2", &[], false),
+        (Dialect::Fujitsu, "FUJITSU:12", &[], false),
+        // The storage rules chosen apart from the syntax: those of IBM, or of the rule files.
+        (Dialect::Ibm, "MF:3", &[], true),
+        (Dialect::Mf, "MF:3", &["MF"], true),
+    ] {
+        assert_eq!(crate::storage_unknown(&settings(dialect, syntax, rules)).is_none(), known, "{dialect:?} {syntax} {rules:?}");
+    }
+
     // Refused, with the line and what is wrong.
     let wrong = |t: &str| Config::parse(t).unwrap_err();
     for (text, message, line) in [
@@ -401,6 +435,8 @@ fn dialect_with_a_version() {
         assert_eq!(e.line, Some(line), "{text}");
     }
     assert!(wrong("[source]\ndialect = \"MF:2.4\"\n").message.contains("MF:2.3U2, MF:3.0"));
+    // A syntax which is none: as without a version in `dialect`, not a disagreement.
+    assert!(wrong("[source]\ndialect = \"MF:2.3U2\"\nsyntax = \"COBOL\"\n").message.starts_with("unknown syntax `COBOL`"));
     // Without a version the deserializer still says what it takes.
     assert!(wrong("[source]\ndialect = \"MF\"\n").message.contains("unknown variant"));
     // The lines of other messages are where they were.

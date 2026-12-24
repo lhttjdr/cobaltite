@@ -19,7 +19,7 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed, free, variable, tandem or auto
-dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc, iso:1985
+dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc, iso:1985; with a version, as "MF:2.3U2", it is that dialect with syntax = "MF:2.3U2"
 strict = false         # true: warn about syntax which that compiler does not have
 syntax = ""            # for strict, if not the dialect above: ISO:1985, IBM:6.2, MF:12, ACU, ...
 directives = []        # only with dialect = "mf": its directives, as on its command line, e.g. ["IBMCOMP", "USE\"proj\""]

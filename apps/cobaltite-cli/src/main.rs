@@ -294,7 +294,9 @@ Options for all commands:
                                    IBM:4.2 to IBM:6.4, MF:1 to MF:22 (the
                                    levels of MFLEVEL) and FUJITSU:10.2 to :13.
                                    A version has the storage rules of its
-                                   dialect, as MF:2.3U2 those of MF.
+                                   dialect only where its storage pages were
+                                   read (MF:2.1 to MF:2.3U2, MF:11.0,
+                                   MF:12.0, IBM:6.4); others need --rules.
                                    The command dialects lists them.
   --rules <names>                  Rules to use instead of those of the
                                    dialect, separated by commas: rule files
@@ -739,11 +741,10 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "ISO:1985" => Some(cobaltite_semantics::Dialect::Iso1985),
                     "RM" => Some(cobaltite_semantics::Dialect::Rm),
                     other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
-                    // A version, as MF:2.3U2 or IBM:6.2, has the storage rules of its dialect: record layouts do not
-                    // depend on the version (docs/dialects/dialect-versions.md), as with `dialect` and `syntax` of a
-                    // project; Rules::with_syntax then gives what differs at that version. For Micro Focus the pages
-                    // which MF.toml cites say the same in 2.3 Update 2 (HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83,
-                    // HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935 of Visual COBOL 2.3 Update 2). ISO after 1985 has none.
+                    // A version, as MF:2.3U2, has the storage rules of its dialect only where they are known to hold
+                    // there (cobaltite_rules::STORAGE_CHECKED: the pages were read); Rules::with_syntax then gives what
+                    // differs at that version. Any other version, and ISO after 1985, has none: --rules gives them.
+                    _ if !cobaltite_rules::storage_checked(&o.syntax.full_name()) => None,
                     _ => match o.syntax.name {
                         "IBM" => Some(cobaltite_semantics::Dialect::Ibm),
                         "MF" => Some(cobaltite_semantics::Dialect::MicroFocus),
@@ -824,8 +825,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
-        // The nearest: it has COMP-X and the like.
-        "ACU" => cobaltite_semantics::Dialect::MicroFocus,
+        // The nearest: these have COMP-X and the like. A level of Micro Focus whose storage pages were not read
+        // (cobaltite_rules::STORAGE_CHECKED) has those of Micro Focus for check, as layout and run refuse it.
+        "ACU" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];
@@ -1380,11 +1382,7 @@ enum Show {
 /// Why the rules of `--dialect` are not there, and what gives them: a dialect without storage rules of its own,
 /// as ISO:2002, ILE or ACU, takes those of --rules; none are made up for it.
 fn storage_unknown(o: &Options) -> String {
-    format!(
-        "The storage rules of {} are not known: give them with --rules, as a rule file or the built-in rules of a dialect \
-         (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).",
-        o.syntax.full_title()
-    )
+    cobaltite_rules::storage_unknown(&o.syntax.full_title(), &o.syntax.full_name(), "--rules")
 }
 
 fn cmd_semantic(o: &Options, show: Show) -> ExitCode {

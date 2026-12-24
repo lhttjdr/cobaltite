@@ -746,3 +746,24 @@ fn walk(folder: &Path, visit: &mut dyn FnMut(&Path)) {
 
 #[cfg(test)]
 mod tests;
+
+/// Why the storage rules of the settings are not known, where they are not (T0415): `syntax` is a version of the
+/// dialect of the built-in rules, as `dialect = "mf"` with `syntax = "MF:12"`, at which those rules are not known to
+/// hold (cobaltite_rules::STORAGE_CHECKED). What lays out or runs programs refuses such settings, as `--dialect MF:12`
+/// on the command line; `rules`, or another dialect, gives the storage rules. None for rule files, which say what
+/// they are for, and for a syntax of another dialect, as the storage rules are then chosen apart from it.
+pub fn storage_unknown(settings: &ParserSettings) -> Option<String> {
+    if !settings.rules.is_empty() || !settings.syntax.contains(':') {
+        return None;
+    }
+    let syntax = cobaltite_grammars::dialects::Dialect::from_name(&settings.syntax)?;
+    let full = syntax.full_name();
+    // That of the built-in rules themselves, before Rules::with_syntax gives them the version.
+    let plain = ParserSettings { syntax: String::new(), ..settings.clone() };
+    let own = rules_of(&plain).ok()?.syntax.clone().unwrap_or_default();
+    let name = |s: &str| s.split(':').next().unwrap_or_default().to_ascii_uppercase();
+    if name(&full) != name(&own) || own.eq_ignore_ascii_case(&full) || cobaltite_rules::storage_checked(&full) {
+        return None;
+    }
+    Some(cobaltite_rules::storage_unknown(&syntax.full_title(), &full, "`rules` in cobaltite.toml"))
+}

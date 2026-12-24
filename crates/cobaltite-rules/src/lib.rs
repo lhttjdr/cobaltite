@@ -553,6 +553,39 @@ pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
     ("12.0", 24),
 ];
 
+/// The versions at which the built-in storage rules of their dialect are known to hold, by full name (T0415,
+/// docs/dialects/dialect-versions.md): those whose manuals the rule files cite (IBM.toml: the Language Reference
+/// of 6.4; MF.toml: Visual COBOL 11.0, whose storage pages 12.0 has unchanged, docs/dialects/compatibility-notes
+/// note 6), and those whose storage pages were read and say the same. For Micro Focus
+/// 2.1 to 2.3 Update 2, the Japanese Enterprise Developer books (and Visual COBOL 2.3 Update 2): SIGN"ASCII"
+/// (HRCDRHCDIR61; SIGN"TRAILING" there from 2.3 Update 1, before that the trailing digit of HRLHLHCLANU933),
+/// CHARSET"ASCII" (HRCDRHCDIR1T), NOMFSYNC (HRCDRHCDIR83), SYNCHRONIZED documentary under NOIBMCOMP
+/// (HRLHLHPDF40N), an object reference of 4 bytes and COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18
+/// digits (HRLHLHPDF40Q), and the byte-storage sizes of COMP (HRLHLHCLANU935). Other versions are not known:
+/// 4.0 on lets COMP-X have 16 bytes (HRLHLHPDF40Q), and no one read the pages of the others.
+pub const STORAGE_CHECKED: &[&str] = &["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:11.0", "MF:12.0", "IBM:6.4"];
+
+/// Whether the built-in storage rules of a dialect hold at the syntax `syntax`, a full name as `MF:2.3U2` (that of
+/// cobaltite_grammars, so a level is the product of the level): without a version they do, with one only where
+/// it is in [`STORAGE_CHECKED`].
+pub fn storage_checked(syntax: &str) -> bool {
+    !syntax.contains(':') || STORAGE_CHECKED.iter().any(|s| s.eq_ignore_ascii_case(syntax))
+}
+
+/// Why the storage rules of the syntax `title` (`syntax` by its full name) are not known, and what gives them:
+/// `setting`, as `--rules`. None are made up for it. For a version, the versions where they are known.
+pub fn storage_unknown(title: &str, syntax: &str, setting: &str) -> String {
+    let mut text = format!(
+        "The storage rules of {title} are not known: give them with {setting}, as a rule file or the built-in rules of a dialect \
+         (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM)."
+    );
+    let name = syntax.split(':').next().unwrap_or_default().to_ascii_uppercase();
+    if syntax.contains(':') && matches!(name.as_str(), "MF" | "IBM" | "FUJITSU") {
+        text += &format!(" The built-in ones are known to hold only at {}, whose storage pages were read.", STORAGE_CHECKED.join(", "));
+    }
+    text
+}
+
 /// [MF] The products whose manuals give the bytes which fit for a size error of a NOTRUNC item without ON SIZE
 /// ERROR: see [`Rules::with_syntax`].
 const NET_EXPRESS_BYTES: [&str; 3] = ["NE3.0", "NE3.1", "NE4.0"];
