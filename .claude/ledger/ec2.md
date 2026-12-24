@@ -6,7 +6,6 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- 2026-12-25 00:49 T0387 procobol-engineer: check, java/description/rules tests, oracle tests (flock) (worktree t0387-charf-bind-bytes)
 
 
 
@@ -67,6 +66,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 01:12 merge-1225b (batch 241: T0402 cf37f598c, T0398 99b9b4def, T0388 df034ac99, T0392 0c5cab3e8) used ~7 min (green, no conflicts (dialect-versions and evidence/micro-focus auto-merged, T0398 DBSPACE/CHECKREFMOD lines kept once); split.mjs --check 0 broken; docs en/zh/ja in step; full-merge4 with WRITE_OVERVIEW 259 s: check 0 warnings incl. oracle and mq features, 250 binaries 3221/0, golden full 3/3, NIST Java IBM 384 GC 387 ISO 386, compiled 392/403/403, oracle on the merge slot (/tmp/cobaltite-oracle-merge.lock, wait 0) 47+13+10+6, mq 13+8; overview unchanged apart from CR, no commit; main 4d3bfd827 pushed; worktrees, branches and w/merge-1225b, w/t0388-*, w/t0392-*, w/t0398-*, w/t0402-* removed; merge-warm kept; box left up for the PM)
 - 2026-12-25 00:32 merge-1225 (batch 240: T0389 a9898beee, T0390 c856d2468, T0395 ec79fd178) used ~7 min (green: conflict crates/cobaltite-interp/tests/micro_focus_dbcs.rs helper signatures, kept T0389 lowered_with(..., syntax: Option) + lowered_with_policy, 3 T0390 calls adapted, fn union 52/52; national-dbcs en/zh/ja and SHA256SUMS/README auto-merged; split.mjs --check 0 broken; full-merge4 with WRITE_OVERVIEW 254 s: check 0 warnings incl. oracle and mq features, 250 binaries 3219/0, golden full 3/3, NIST Java IBM 384 GC 387 ISO 386, compiled 392/403/403, oracle 47+13+10+6 (lock wait 0), mq 13+8; overview unchanged apart from CR, no commit; main 42477dc69 pushed; worktrees, branches and w/merge-1225, w/t0389-*, w/t0390-* removed (t0395 had none); merge-warm kept; box left up for the PM)
 - 2026-12-25 00:25 T0389 runtime-engineer used ~4 min (review fixes: rules 15 binaries green incl. manual_pages, lint 8/8; a9898beee; target/tmp removed; box left up)
 - 2026-12-25 00:14 T0389 runtime-engineer used ~6 min (after merging main: check 0 warnings; rules, grammars, parser, ir, interp subsets, semantics options, java unspecified all green; 3ab52f2ea; target/tmp removed; box left up)

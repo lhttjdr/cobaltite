@@ -7,9 +7,9 @@ size: M
 estimate_h: 2.0
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0399-mf-23-defaults
+branch: t0399-mf-23-defaults
 depends: T0398 (same file)
 claims: crates/cobaltite-rules/src/options.rs and its tests
 ---

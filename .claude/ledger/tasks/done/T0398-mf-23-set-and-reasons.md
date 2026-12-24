@@ -9,7 +9,7 @@ actual_min: 21
 progress: 100
 started: 2026-12-25 00:34
 finished: 2026-12-25 00:55
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0398-mf-23-set-reasons
 branch: t0398-mf-23-set-reasons
 depends: T0389, T0395 merged
@@ -63,3 +63,4 @@ Source: T0395 Result (tasks/T0395-mf-directives-23-text.md, test names per area)
 - 2026-12-25 00:55 pm: 99b9b4def; re-review. Follow-ups: per-statement DBSPACE -> T0403; CHECKREFMOD 2.3 untold -> registry point in T0399.
 - 2026-12-25 00:59 rules-reviewer: re-review 99b9b4def PASS (nits in Log 00:59).
 - 2026-12-25 00:56 pm: re-review pass; ready-to-merge. Nits (two stale "no page tells" comments, evidence record of the pages searched) -> T0399.
+- 2026-12-25 01:12 pm: merged in batch 241 (main 4d3bfd827, pushed).

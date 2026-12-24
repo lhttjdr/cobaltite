@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.5
 actual_min: 21
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0392-mf-23-diagram-versions
 branch: t0392-mf-23-diagram-versions
 depends: T0389, T0386 merged
@@ -25,6 +25,7 @@ Source: T0386 Result (tasks/T0386-mf-ja-editions-coverage.md, "Proposed split"),
 
 ## Time
 - 2026-12-25 00:34 → 00:55 grammar-engineer (21 min)
+- 2026-12-25 00:56 → 01:04 reviewer (8 min, review; not added to actual_min)
 
 ## Log
 
@@ -33,6 +34,8 @@ Source: T0386 Result (tasks/T0386-mf-ja-editions-coverage.md, "Proposed split"),
 - 2026-12-25 00:44 grammar-engineer: page check (scratchpad t0392/f.js, family-aware: for each of 571 specs naming 2.3, the page of 2.3U1/ED+VC 2.3U2 that shows the 2.3 picture compared by bytes; else the picture shown matched against every picture a spec of the family transcribes): 1096 claims same pictures as 2.3, 25 hold by the 3.0 picture of the same spec (SERVICE/JVM C05-C47, 216, 917-920, 308/309), 9 go to the 3.0 spec of the family (GUID-5654E958, HRLHLHPDF605, OPERATORIDEXT2010 in U1+U2; GUID-451A097C, HRLHLHPDF310, GUID-E8D2C1D1 in U2), 10 text-only (general format text same, only パラメータ→パラメーター). 6 families named from 3.0 only are drawn in U1/U2 too (4 before: accepted, 2 before: flagged: DBCS class tests GUID-30277FCB, $REGION GUID-C858519F). progress 30 (check done; edits, test, TSV, overview left)
 - 2026-12-25 00:47 grammar-engineer: specs edited (54 versions lines, 47 `#` lines, 2 image lines), VERSIONS/partial + README; EC2 diagrams run 1: 9/10, diagrams_of_micro_focus 5 failures: MF:18 not accepted for OPERATOR-ID B-NOT/B-LEFT/B-RIGHT and 78 VALUE TRUE/FALSE (grammar marks from 19; 2.3U1/U2 draw them) -> known: gap lines. Run 2: 10/10 (COBALTITE_WRITE_OVERVIEW=1), overview copied back (6 pages, rest LF-only noise dropped). progress 85
 - 2026-12-25 00:54 grammar-engineer: cargo check -p cobaltite-parser --tests 0 warnings; diagrams 10/10 without write; cobaltite-rules manual_pages 3/3. TSV: 95 rows replaced by recheck (39 left, 35 noted, 4 XMLS as in 2.3). EC2 line removed. Committed 0c5cab3e8. progress 100 (all brief steps)
+
+- 2026-12-25 01:04 reviewer: review of 0c5cab3e8: no confirmed bug. Checked all 66 changed non-@ specs against ED23U1/ED23U2/VC23U2 pages by bytes vs 3.0 (all consistent; U1 "noimg" cases show the 2.3 lrpdf picture as claimed); family scan of all 860 specs: only GUID-30277FCB (U1,U2) and GUID-C858519F (U2) are drawn by the updates but not named (already T0404). 39 TSV rows recount ok (35 noted with a 2.3 row of the same kind, 4 XMLS unshown as in 2.3). 5 known: lines cite HRLHLHPDFX11/HRLHLHPDF402 and are stale-checked by diagrams.rs (accepted-now fails), so no hidden pass. Overview en/zh/ja regenerated consistently. Doubts (minor, docs outside claims): compatibility/README.md rows 2.3U1/2.3U2 and compatibility-notes/diagrams.md (en/zh/ja) still describe the updates without the diagram check; diagrams/README.md keeps a stale "by_level and before: start at 3.0". Verdict: pass.
 
 ## Result
 
@@ -49,3 +52,5 @@ Commit 0c5cab3e8 on t0392-mf-23-diagram-versions (94 files).
 - PM / grammar: the DBCS class tests (GUID-30277FCB, HRLHLHDBCS01 of ED23U1, ED23U2, VC23U2) and $REGION (GUID-C858519F, page of ED23U2, VC23U2 only) are drawn by the updates with the bytes of 3.0, but their specs say before: flagged at 16-18 ("the level follows the pages of 2.3"). Not changed here: naming the updates would require MF:18 to accept them, which contradicts the marks; a decision on 2.3 vs 2.3U2 at level 18 is needed.
 - docs (outside claims): strict-mode.md "Enterprise Developer 2.1 to 2.3, in part" (en/zh/ja) and todo.md item give the partial versions and their family counts; add 2.3U1 (574 of 677) and 2.3U2 (575 of 677) and the new MF:18 gaps.
 - 2026-12-25 00:55 pm: 0c5cab3e8 verified; review. Decision: level 18 = 2.3U2 (user, T0389), so DBCS/$REGION families follow 2.3U2 at 18 -> grammar marks by product in T0404.
+- 2026-12-25 01:05 pm: review pass; ready-to-merge.
+- 2026-12-25 01:12 pm: merged in batch 241 (main 4d3bfd827, pushed).

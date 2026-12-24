@@ -5,11 +5,11 @@ owner: procobol-engineer
 priority: high
 size: M
 estimate_h: 3.0
-actual_min: 77
-progress: 95
-state: running
-commits: [171214fbf]
-updated: 2026-12-25 00:31
+actual_min: 101
+progress: 98
+state: review
+commits: [171214fbf, fceec0d34 (merge main 42477dc69), 4c3c33f74]
+updated: 2026-12-25 01:04
 worktree: ../koopa-rs-t0387-charf-bind-bytes
 branch: t0387-charf-bind-bytes
 depends: [T0384 research (merged with this batch or cited from its branch a9ab80704)]
@@ -43,7 +43,7 @@ The box is started by the PM. Write the code first, then report "waiting for box
 
 - 2026-12-24 23:12 → 23:29 procobol-engineer (17 min)
 - 2026-12-24 23:30 → 2026-12-25 00:30 procobol-engineer (60 min)
-- 2026-12-25 00:40 → (open) procobol-engineer (review fixes)
+- 2026-12-25 00:40 → 01:04 procobol-engineer (24 min, review fixes)
 - 2026-12-25 00:34 → 00:39 rules-reviewer (5 min, review)
 
 ## Log
@@ -59,6 +59,7 @@ The box is started by the PM. Write the code first, then report "waiting for box
 - 2026-12-24 23:35 procobol-engineer: scalars: vendor `Statement::bind_char_bytes` + `SqlValue::init_char_bytes_handle`; oracle.rs `bind_one` binds a CHARF scalar of a PL/SQL statement (block or CALL, `is_plsql`) by bytes; `bound` lost its plsql flag. to_database: USQ048 via `usq048_before`/`usq048_after` at the static block, static CALL/block without tables (`executed_call`), dynamic block/CALL and the repeated-rows block.
 - 2026-12-24 23:40 procobol-engineer: the before-execution refusal (differing charsets) is narrowed to CHARF binds the block may give a value (`given_values`: followed by `:=`, after INTO or OUT, or an argument of a call that is not a read-only SQL function; unknown counts as given). Without it every block with an input-only PIC X (e.g. oracle/sjiscut `INSERT ... VALUES (:K, :H2)`) would be refused under NLS_LANG ≠ database charset. picn-nvarchar2 (NLS_LANG JA16SJIS at the AL32UTF8 DB, `SELECT ... INTO :OUT`) gets `--precompiler-option PICX=VARCHAR2` so that it keeps testing PIC N, with a comment why.
 - 2026-12-25 00:23 procobol-engineer: merged main (15cd4931f). Code renumbered USQ048 -> USQ051 (inventory already uses USQ048-050). r4 on merged tree: check clean, java unspecified 2/2, description lib 39/39, cli a_charf + a_longer_value pass. oracle_sjis 4/272 differ: block-4182 (CHAR drops lone X'82' -> .out 65 32 32 32, Java keeps X'4182' -> block-4182.java.out, not yet) and blocktable-charf (stale shared cursor: child of the old CHAR(2000) bind, V$SQL_BIND_METADATA MAX_LENGTH 4000, reused by bind graduation -> ORA-06502; a fresh text passes; text made distinct with NULL;). Item 5 explained by that. Docs en done (unspecified-behaviour, compatibility, procobol-options, interpreters, java, evidence sql/plsql, todo 45 removed); zh/ja in progress (~10 min). Next box run starting now (check + rules + oracle subset).
+- 2026-12-25 01:04 procobol-engineer: r7/r8 green after fixes: check 0 warnings; java tests/sql 181/181 (incl. binds_a_block_may_give_values_in_java), unspecified 2/2; rules unspecified 19/19, unspecified_sql 3/3, manual_pages 3/3; description lib 40/40; full oracle-test.sh: description-oracle 50/50, mq 13/13, cli oracle 15/15 (4 new USQ051 place tests, Java cross-check), oracle_sjis 6/6. Java refusal moved after the RAW-route refusals (call-*-82a0 keep their messages); overload, plsql, samecharset-bytes, storedsql added to REFUSED_IN_JAVA (with the database); storedsql drops CBL_SS_T first (answer -942), as a Java refusal mid-program left it (ORA-00955 in r7). Committed 4c3c33f74.
 - 2026-12-25 00:50 procobol-engineer: review fixes coded (uncommitted), main 42477dc69 merged (fceec0d34). (1) Java: `CobolDatabase.givenValues` (port of `given_values`) + `refuseCharfGiven` in executeBlock and CALL: refuses a CHARF scalar the block/CALL may give a value, before execute; probe test `binds_a_block_may_give_values_in_java_guid_edb24807` (java tests/sql.rs, same cases as Rust); block-4182.java.out ends in that refusal. Other Java cross-check programs will likely refuse too: to be listed after the run. (2) cli tests per place, 4 runs each (`Usq051` helper): `a_longer_value_by_call_usq051` (static CALL), `_by_dynamic_sql_usq051` (dynamic scalar, + TO_NUMBER pass-through, + French unknown-language refusal), `_by_dynamic_sql_with_arraylen_usq051` (dynamic tables), `_by_dynamic_sql_once_for_each_element_usq051` (repeated loop). (3) picn-nvarchar2.cbl USQ051. Should-fix: `usq051_after` only for ORA-06502 texts of a buffer/host bind array too small (`too_small`, EN+JA, unit test `ora_06502_of_a_buffer_too_small_guid_edb24807`); other ORA-06502 → SQLCODE; unknown language → refused saying so. Docs en/zh/ja updated. Run r7 on box started.
 - 2026-12-25 00:30 procobol-engineer: r5 green (check, rules, java, description lib, Oracle subsets incl. oracle_sjis 272 runs); manual_pages 3/3. Docs zh/ja done, split --check 0 broken. Committed 171214fbf. Full oracle-test.sh (r6) green: 49/49, 13/13, 11/11, 6/6.
 - 2026-12-24 23:47 procobol-engineer: box (PM 23:41). `cargo check --locked --workspace --tests`: 0 warnings, 0 errors. Unspecified.java regenerated (3 lines USQ048), copied back. cobaltite-java --test unspecified 2/2; rules unspecified_sql 3/3; rules unspecified 18/19, the failure is `docs_list_the_points_of_the_registry` (USQ048 row missing in docs, expected until T0343 merges).

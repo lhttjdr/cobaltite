@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0402-oracle-slots
 branch: t0402-oracle-slots
 depends: none (box needed to test; next round)
@@ -61,3 +61,4 @@ Commit cf37f598c in t0402-oracle-slots (tools/oracle-db.sh, tools/oracle-test.sh
 
 - PM: `.claude/agents/procobol-engineer.md:14` and `.claude/agents/merge-tester.md:16` still say `flock /tmp/cobaltite-oracle.lock` (not my claims). After this merges: tasks just run `tools/oracle-test.sh` (slot task, lock taken by the script); merge tests use full-merge4.sh (slot merge). Until then, worktrees with the old oracle-test.sh use the task containers under the old lock; a new-script task run takes only the task lock, so during the transition a new-script run and an old-script run could share the task containers. Wrapping new-script runs in the old lock too (`flock /tmp/cobaltite-oracle.lock bash tools/oracle-test.sh`) keeps them apart and is harmless.
 - 2026-12-25 01:00 pm: cf37f598c verified (both slots green at once, 24 GB peak); agent defs updated (merge-tester, procobol-engineer); ready-to-merge.
+- 2026-12-25 01:12 pm: merged in batch 241 (main 4d3bfd827, pushed).
