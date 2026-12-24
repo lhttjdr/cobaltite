@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Model;
@@ -26,6 +27,12 @@ pub const UNCHECKED: &str = "lint.sql.unchecked";
 /// SELECT ... INTO or a FETCH INTO of a cursor: fewer characters than the CHAR_LENGTH of a VARCHAR2 or CHAR
 /// column of the table (docs/using/lint.md). Needs the database.
 pub const HOST_LENGTH: &str = "lint.sql.host-length";
+
+/// Text in the identification area, columns 73 to 80 and after, of a line of program text of a block of
+/// `EXEC SQL` in fixed format, which is FORMAT=ANSI of Pro*COBOL: "columns 73 through 80 are ignored"
+/// (Pro*COBOL Programmer's Guide 8.0.5, 3-2), and Cobaltite ignores them too, so a statement cut there is
+/// read without the rest. Comment lines are left out, as all their text is comment.
+pub const IDENTIFICATION_AREA: &str = "lint.sql.identification-area";
 
 fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     if node.is_node_named(name) {
@@ -187,6 +194,52 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
         }
     }
     walk(tree, found);
+    identification_area(tree, found);
+}
+
+/// Text in columns 73 to 80 of the lines of program text of blocks of EXEC SQL in fixed format, one
+/// finding a line (`IDENTIFICATION_AREA`). The tree has the identification area as tokens of its own, which
+/// no statement node holds: they are matched to a block by their resource and line.
+fn identification_area(tree: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    use std::collections::HashSet;
+    fn blocks(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+        if node.is_node_named("execSQLStatement") {
+            out.push(node.clone());
+            return;
+        }
+        for c in node.children() {
+            blocks(&c, out);
+        }
+    }
+    let mut all = Vec::new();
+    blocks(tree, &mut all);
+    let key = |t: &cobaltite_core::data::TokenRef| (t.start().resource().map(|r| r.to_string()), t.start().linenumber);
+    // The lines with program text of a block: not comment lines, whose text is all comment.
+    let lines: HashSet<(Option<String>, i32)> = all
+        .iter()
+        .flat_map(|b| b.tokens())
+        .filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty())
+        .map(|t| key(&t))
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    let tokens = tree.tokens();
+    for (i, t) in tokens.iter().enumerate() {
+        if !t.has_tag(Tag::IDENTIFICATION_AREA) || !t.has_tag(Tag::FIXED) || t.text().trim().is_empty() || !lines.contains(&key(t)) {
+            continue;
+        }
+        let Some(node) = tree.find(t) else { continue };
+        // The text before it ends at column 72 without a space: a word may go on into column 73.
+        let joined = !t.text().starts_with(char::is_whitespace)
+            && i.checked_sub(1).map(|p| &tokens[p]).is_some_and(|p| key(p) == key(t) && !p.has_tag(Tag::END_OF_LINE) && !p.text().is_empty() && !p.text().ends_with(char::is_whitespace));
+        let run_on = if joined { "; the text before it reaches column 72, so a word may be cut there" } else { "" };
+        let text = format!(
+            "`{}` in columns 73 to 80 of a line of EXEC SQL, which Pro*COBOL ignores with FORMAT=ANSI (Programmer's Guide 8.0.5, 3-2), and so does Cobaltite: the statement is read without it{run_on}",
+            t.text().trim_end()
+        );
+        found.push((IDENTIFICATION_AREA, node, text));
+    }
 }
 
 /// What the rules of this group find in the model. `schema` is the database, if there is one.
