@@ -18,6 +18,30 @@ use crate::*;
 /// The code page of UTF-8, for NATIONAL-OF and DISPLAY-OF.
 const UTF_8: i128 = 1208;
 
+/// [MF] What a value lowered where a DBCS literal can be is (`value_or_dbcs_literal`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum DbcsLiteral {
+    /// No DBCS literal.
+    No,
+    /// A DBCS literal: G"...", N"...", or the value of a level 88 of an item of class DBCS or NCHAR.
+    Literal,
+    /// A quoted literal of DBCS characters only, which `old_nchar_literal` takes for an NCHAR literal up to level 15
+    /// (AMC white paper "Visual COBOL アプリケーション互換性ガイド", 6.1 item 2).
+    Quoted,
+}
+
+impl DbcsLiteral {
+    pub(crate) fn is(self) -> bool {
+        self != DbcsLiteral::No
+    }
+}
+
+impl From<bool> for DbcsLiteral {
+    fn from(is: bool) -> Self {
+        if is { DbcsLiteral::Literal } else { DbcsLiteral::No }
+    }
+}
+
 impl Operand {
     /// Whether it has characters in UTF-16, also those of a number.
     pub fn is_national(&self) -> bool {
@@ -218,6 +242,7 @@ impl Lowerer<'_> {
             Err(_) => return Ok(None),
         };
         self.dbcs_literals.set(Some(true));
+        self.quoted_dbcs_literal.set(true);
         Ok(Some(bytes))
     }
 
@@ -658,52 +683,32 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// [MF] Lowers a value where a DBCS literal can be, and tells whether it is one.
-    pub(crate) fn value_or_dbcs_literal(&self, node: &Rc<Tree>) -> Result<(Value, bool)> {
+    /// [MF] Lowers a value where a DBCS literal can be, and tells whether it is one, and whether it is a quoted literal
+    /// which `old_nchar_literal` has taken. One taken in the argument of LENGTH does not count, as the value is then
+    /// the function, and `function` restores `dbcs_literals`.
+    pub(crate) fn value_or_dbcs_literal(&self, node: &Rc<Tree>) -> Result<(Value, DbcsLiteral)> {
         let before = self.dbcs_literals.replace(Some(false));
+        let quoted_before = self.quoted_dbcs_literal.replace(false);
         let value = self.value(node);
         let is_dbcs = self.dbcs_literals.replace(before) == Some(true);
-        Ok((value?, is_dbcs))
-    }
-
-    /// [MF] Whether `text`, the source of a relation, has a quoted literal without a prefix (no N, G or X) whose
-    /// characters all have two bytes in the encoding of the source: what `old_nchar_literal` takes up to level 15.
-    fn has_quoted_dbcs_literal(&self, text: &str) -> bool {
-        let encoding = self.source_encoding();
-        let two_bytes = |c: char| cobaltite_core::util::encoded_length(c, encoding.as_deref()) == Some(2);
-        let mut chars = text.chars();
-        let mut before: Option<char> = None;
-        while let Some(c) = chars.next() {
-            if c == '"' || c == '\'' {
-                let mut content = String::new();
-                for d in chars.by_ref() {
-                    if d == c {
-                        break;
-                    }
-                    content.push(d);
-                }
-                let prefixed = before.is_some_and(|b| b.is_ascii_alphanumeric() || b == '-');
-                if !prefixed && !content.is_empty() && content.chars().all(two_bytes) {
-                    return true;
-                }
-                before = Some(c);
-                continue;
-            }
-            before = Some(c);
-        }
-        false
+        let quoted = self.quoted_dbcs_literal.replace(quoted_before);
+        let literal = match (is_dbcs, quoted) {
+            (false, _) => DbcsLiteral::No,
+            (true, false) => DbcsLiteral::Literal,
+            (true, true) => DbcsLiteral::Quoted,
+        };
+        Ok((value?, literal))
     }
 
     /// [MF] A comparison with an item or literal of class DBCS of the directive DBCS: each one an item of
     /// class DBCS, a group (HRLHLHDBCS0ZU902), a DBCS literal, or SPACE, the only figurative constant
     /// which is one (HRLHLHDBCS01U777). The bytes are compared, the shorter padded with DBCS spaces, see
     /// `compare` in cobaltite-runtime.
-    pub(crate) fn check_micro_focus_dbcs(&self, a: &Operand, a_literal: bool, b: &Operand, b_literal: bool, node: &Tree) -> Result<()> {
+    pub(crate) fn check_micro_focus_dbcs(&self, a: &Operand, a_literal: DbcsLiteral, b: &Operand, b_literal: DbcsLiteral, node: &Tree) -> Result<()> {
         if a.dbcs_space().is_none() && b.dbcs_space().is_none() {
             // [MF] Up to level 15, with NCHAR, a quoted literal of DBCS characters only is one too (`old_nchar_literal`).
-            // Only where the relation has such a literal, not for N"..." alone.
-            let old = self.program.settings.nchar && self.program.settings.rules.mf_level().is_some_and(|level| level <= 15);
-            let quoted = if old && self.has_quoted_dbcs_literal(&text_of(node)) {
+            // Only where an operand of this relation is such a literal, not for N"..." alone.
+            let quoted = if a_literal == DbcsLiteral::Quoted || b_literal == DbcsLiteral::Quoted {
                 ": with NCHAR, up to level 15 a quoted literal of DBCS characters only is an NCHAR literal too, as the products before Visual \
                  COBOL took it (AMC white paper \"Visual COBOL アプリケーション互換性ガイド\", 6.1 item 2), and the white paper shows only that \
                  such a literal compared with a longer alphanumeric item is padded with DBCS spaces, not the rule"
@@ -712,9 +717,9 @@ impl Lowerer<'_> {
             };
             return error(node, format!("not supported: comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902){quoted}"));
         }
-        let allowed = |o: &Operand, literal: bool| match o {
+        let allowed = |o: &Operand, literal: DbcsLiteral| match o {
             Operand::Item(p) => o.dbcs_space().is_some() || self.is_plain_group(p),
-            Operand::Text(_) | Operand::Figurative(Figurative::All(_)) => literal,
+            Operand::Text(_) | Operand::Figurative(Figurative::All(_)) => literal.is(),
             Operand::Figurative(Figurative::Space) => true,
             _ => false,
         };

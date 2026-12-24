@@ -925,6 +925,59 @@ fn nchar2_quoted_dbcs_literal_white_paper_6_1_2() {
     }
 }
 
+/// LENGTH and BYTE-LENGTH of a quoted literal of DBCS characters only (AMC white paper "Visual COBOL
+/// アプリケーション互換性ガイド", 6.1 item 2). Up to level 15, with NCHAR, it is an NCHAR literal, which "can be used wherever
+/// nonnumeric literals can be used" (Net Express 5.1 WP1 lhedbc01.htm "Category of NCHAR Literals"), and LENGTH gives
+/// the length of a nonnumeric literal in alphanumeric character positions, bytes (lhpdf70o.htm of the same book): 4 for
+/// two characters, as for N"日本". From 2.1 it is an alphanumeric literal, also 4 (HRLHLHPDF70O). BYTE-LENGTH is not a
+/// function of the levels up to 12 and not known for 13 to 15 (it came with 6.0, level 21, GUID-60E2DD1E); from there
+/// the literal is alphanumeric.
+#[test]
+fn nchar2_quoted_dbcs_literal_length_white_paper_6_1_2() {
+    let win = Some(Platform::Windows);
+    let run_at = |syntax: Option<&str>, source: &str| -> Vec<u8> {
+        let programs = lowered_with(source, win, Some(SJIS), false, syntax).unwrap_or_else(|e| panic!("{syntax:?}: {e:?}"));
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        out
+    };
+    let refused_at = |syntax: &str, source: &str, expected: &str| {
+        let e = lowered_with(source, win, Some(SJIS), false, Some(syntax)).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(expected)), "{syntax}: {expected}: {e:?}");
+    };
+    let data = "01 L PIC 99.";
+    let lengths = "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(N\"日本\") TO L\n    DISPLAY L\n\
+                   \x20   IF FUNCTION LENGTH(\"日本\") = 4 DISPLAY \"EQ\" END-IF";
+    let program = source("NCHAR\"2\"", "", data, lengths);
+    for syntax in [Some("MF:NE5.1"), Some("MF:SX4.0SP2"), Some("MF:3.2"), Some("MF:15"), Some("MF:2.1"), Some("MF:3.0"), None] {
+        assert_eq!(run_at(syntax, &program), b"04\n04\nEQ\n", "{syntax:?}");
+    }
+    // Without NCHAR it is alphanumeric at every level (HRLHLHDBCS01S015).
+    let alphanumeric = source("", "", data, "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L");
+    assert_eq!(run_at(Some("MF:NE5.1"), &alphanumeric), b"04\n");
+    let byte_length = source("NCHAR\"2\"", "", data, "    MOVE FUNCTION BYTE-LENGTH(\"日本\") TO L\n    DISPLAY L");
+    refused_at("MF:NE5.1", &byte_length, "BYTE-LENGTH");
+    refused_at("MF:15", &byte_length, "not supported: FUNCTION BYTE-LENGTH, as whether Micro Focus level 15 has it is not known");
+    assert_eq!(run_at(None, &byte_length), b"04\n");
+}
+
+/// The note of white paper 6.1 item 2 on a refused comparison is given where an operand of the relation is a quoted
+/// literal which `old_nchar_literal` took, not where the condition only has one elsewhere: in `A-WK = N"あいう" OR "日本"`
+/// the first relation compares the N literal, and is refused without the note; with the two the other way round the
+/// first relation compares the quoted one, and its refusal names the white paper (HRLHLHDBCS0ZU902).
+#[test]
+fn nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2() {
+    let win = Some(Platform::Windows);
+    let base = "comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902)";
+    let first = |objects: &str| -> String {
+        let program = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", &format!("    IF A-WK = {objects} DISPLAY \"T\" END-IF"));
+        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:NE5.1")).unwrap_err();
+        e.into_iter().find(|e| e.contains(base)).unwrap_or_else(|| panic!("{objects}"))
+    };
+    assert!(!first("N\"あいう\" OR \"日本\"").contains("6.1 item 2"));
+    assert!(first("\"日本\" OR N\"あいう\"").contains("6.1 item 2"));
+}
+
 /// NCHAR"2": NCHAR to NCHAR and to alphanumeric moves the bytes unchanged, NCHAR receivers padded with DBCS spaces,
 /// alphanumeric ones with single-byte spaces (HRLHLHEDBC0Y G2, G3); an NCHAR literal moved to an alphanumeric item
 /// too (G2). SPACE is the DBCS space (lhedbc01.htm "Figurative Constant Values" of Net Express 5.1 WP1). NCHAR goes

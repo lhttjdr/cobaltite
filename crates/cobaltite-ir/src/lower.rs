@@ -98,6 +98,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) dbcs_literals: Cell<Option<bool>>,
     /// [MF] The MOVE being lowered moves a DBCS literal.
     pub(crate) moved_dbcs_literal: Cell<bool>,
+    /// [MF] `old_nchar_literal` has taken a quoted literal for an NCHAR literal, see `value_or_dbcs_literal`.
+    pub(crate) quoted_dbcs_literal: Cell<bool>,
     /// Where the literal being lowered is written, when that is not the node which uses it: the
     /// definition of a constant, the VALUE of an item. [`Lowerer::bytes_of`] finds the codes of its
     /// characters there; see [`Lowerer::with_codes_of`].
@@ -403,6 +405,7 @@ fn program<'a>(
         uses_pointers: Cell::new(false),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
+        quoted_dbcs_literal: Cell::new(false),
         codes_of: Default::default(),
         mixed_defined: Cell::new(false),
         dbcs_notice: std::cell::RefCell::new(None),

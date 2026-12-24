@@ -665,7 +665,7 @@ impl Lowerer<'_> {
         let to = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
         let (to, after) = self.cut_comp_5(to, s)?;
         self.check_moved(&from, s);
-        self.moved_dbcs_literal.set(is_dbcs_literal);
+        self.moved_dbcs_literal.set(is_dbcs_literal.is());
         let moved = self.move_to(from, to, s);
         self.moved_dbcs_literal.set(false);
         moved?;
