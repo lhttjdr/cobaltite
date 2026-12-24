@@ -14,6 +14,7 @@ Every cargo build, check, test, clippy and run happens on EC2. Locally only edit
 - `r.sh '<cmd>'` runs one command; it does not set the ulimit.
 - After `box.sh up`, wait for `/var/lib/tools` (setup done; at once after a restart, about 8 minutes on a new box) and make the first contact with `box.sh run`, which records the host key; `r.sh` and `ec2.sh` fail until then.
 - After a restart the boot unit starts the kept Oracle containers; `/run/oracle-ready` appears when they are up, one line per container (`ready`, `timeout`, `stopped`). Wait for it before Oracle tests: the old container log already says READY, so `tools/oracle-db.sh` does not wait.
+- Oracle slots (T0402): tasks use the default `COBALTITE_ORACLE_SLOT=task` (containers `cobaltite-oracle{,-ja16sjis}`, lock `/tmp/cobaltite-oracle-task.lock`, which `tools/oracle-test.sh` takes itself, so no flock around it is needed); the merge test (full-merge4.sh) uses `merge` (`cobaltite-oracle-merge{,-ja16sjis}`, ports 1531/1532). The two never wait for each other.
 
 ## Cost
 
