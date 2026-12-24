@@ -1282,3 +1282,50 @@ fn dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08() {
         assert!(e.iter().any(|e| e.contains(why)), "{syntax}: {e:?}");
     }
 }
+
+/// A GLOBAL DBCS item of the program around, used in a statement of a nested program after a later `$SET NODBSPACE`,
+/// has the setting of that statement (HHBUCHCOMP08): MOVE pads it with x"2020" there, with x"8140" before (HRCDRHCDIR2J).
+/// T0403.
+#[test]
+fn dbspace_later_set_nested_global_hhbuchcomp08() {
+    let program = "      $SET DBCS\"3\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. OUTER.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                   \x20      01 G PIC N(2) GLOBAL.\n       PROCEDURE DIVISION.\n           CALL \"INNER\"\n           DISPLAY G \"|\"\n           STOP RUN.\n\
+                   \x20      IDENTIFICATION DIVISION.\n       PROGRAM-ID. INNER.\n       PROCEDURE DIVISION.\n           MOVE N\"日\" TO G\n\
+                   \x20          DISPLAY G \"|\"\n      $SET NODBSPACE\n           MOVE N\"日\" TO G\n           DISPLAY G \"|\"\n           EXIT PROGRAM.\n\
+                   \x20      END PROGRAM INNER.\n       END PROGRAM OUTER.\n";
+    let expected = bytes(&[&NICHI, &SPACE, b"|\n", &NICHI, b"  |\n", &NICHI, b"  |\n"]);
+    for syntax in DBSPACE_ANYWHERE {
+        assert_eq!(at_level(program, syntax), Ok(expected.clone()), "{syntax}");
+    }
+}
+
+/// A level 88 of a DBCS item and a statement which uses it with another setting of DBSPACE between them: a later $SET
+/// counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the
+/// level 88 (SPACE here, and the padding of the others) is that of the entry or that of the statement (HRCDRHCDIR2J). So
+/// the condition-name is refused there, in a condition and in SET TO TRUE, and nothing runs. With the same setting at both
+/// it runs, by that setting. T0403.
+#[test]
+fn dbspace_later_set_level_88_hhbuchcomp08() {
+    let program = |before_data: &str, before_statement: &str, statement: &str| {
+        format!(
+            "      $SET DBCS\"3\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+             {before_data}       01 C PIC N(2).\n          88 EMPTY VALUE SPACE.\n       PROCEDURE DIVISION.\n           DISPLAY \"BEFORE\"\n\
+             \x20          MOVE SPACE TO C\n{before_statement}{statement}\n           DISPLAY C \"|\"\n           STOP RUN.\n"
+        )
+    };
+    let set = "      $SET NODBSPACE\n";
+    let is_empty = "           IF EMPTY DISPLAY \"E\" END-IF";
+    let to_true = "           MOVE N\"日\" TO C\n           SET EMPTY TO TRUE";
+    let why = "not supported: the condition-name EMPTY, whose conditional variable C has DBCS characters, as DBSPACE is not the same at its level 88 entry and at this statement";
+    for syntax in DBSPACE_ANYWHERE {
+        // The same setting at both: DBSPACE, or NODBSPACE from before the data.
+        assert_eq!(at_level(&program("", "", is_empty), syntax), Ok(bytes(&[b"BEFORE\nE\n", &SPACE, &SPACE, b"|\n"])), "{syntax}");
+        assert_eq!(at_level(&program(set, "", is_empty), syntax), Ok(b"BEFORE\nE\n    |\n".to_vec()), "{syntax}");
+        assert_eq!(at_level(&program(set, "", to_true), syntax), Ok(b"BEFORE\n    |\n".to_vec()), "{syntax}");
+        // Another one at the statement.
+        for statement in [is_empty, to_true] {
+            let e = at_level(&program("", set, statement), syntax).expect_err(syntax);
+            assert!(e.iter().any(|e| e.contains(why) && e.contains("HHBUCHCOMP08") && e.contains("HRCDRHCDIR2J")), "{syntax}: {e:?}");
+        }
+    }
+}

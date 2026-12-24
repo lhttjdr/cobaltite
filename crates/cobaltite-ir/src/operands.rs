@@ -125,8 +125,27 @@ impl Lowerer<'_> {
             return unsupported(node);
         }
         let Some((_, there)) = self.around(program) else { return unsupported(node) };
-        let definition = Definition::Item(there.program.conditions[condition].item);
-        self.place_in(Some(Target { program, definition }), &name.node, self.subscripts(&name.subscripts)?)
+        let level_88 = &there.program.conditions[condition];
+        let definition = Definition::Item(level_88.item);
+        let place = self.place_in(Some(Target { program, definition }), &name.node, self.subscripts(&name.subscripts)?)?;
+        // [MF] A later $SET DBSPACE or NODBSPACE between the level 88 and the statement which uses it: it counts for what is
+        // compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of its values, also SPACE and the
+        // padding, is that of the entry or that of the statement (HRCDRHCDIR2J).
+        let is_turned_there = there.program.dbcs_space_turned.contains(&(Rc::as_ptr(&level_88.node) as usize));
+        if matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && is_turned_there != self.dbcs_space_turned.get() {
+            return error(
+                node,
+                format!(
+                    "not supported: the condition-name {}, whose conditional variable {} has DBCS characters, as DBSPACE is not the same at \
+                     its level 88 entry and at this statement: a directive in a later $SET counts for what is compiled after it \
+                     (HHBUCHCOMP08), and no page tells whether the DBCS space of its values is that of the entry or of the statement \
+                     (HRCDRHCDIR2J)",
+                    level_88.name,
+                    there.program.items[level_88.item].name.as_deref().unwrap_or("FILLER")
+                ),
+            );
+        }
+        Ok(place)
     }
 
     pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
