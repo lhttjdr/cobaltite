@@ -239,12 +239,16 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
 - 2.3 Update 1 と 2 は指令も 2.3 と違います（amc の `ED23`、`ED23U1`、`VC23U2` のページ。`ED23U2/html/` は 404 で、この版は IDE ごとのフォルダーです）：
   - `DBSPACE"MIXED"` は 2.3 Update 1 からです（HRCDRHCDIR2J）。`MF:2.3` 以前では拒否します。
   - `$SET DBSPACE` と `NODBSPACE` は 2.3 まではどこにでも書けます（「$SET: 任意」）。2.3 Update 1 からは Initial です（「初期」、HRCDRHCDIR2J）。compatibility/options.md の「レポートのページと Initial の指令」を参照。
-  - `CHECKREFMOD` は 2.3 では制約がなく、2.3 Update 1 から 5.0 まではマネージ COBOL 専用、6.0 からは JVM COBOL 専用です（GUID-874F9C72、HRCDRHCDIR0D）。どのレベルでも拒否し、理由はその製品のページによります。
+  - `CHECKREFMOD` は 2.3 では制約がなく、2.3 Update 1 から 5.0 まではマネージ COBOL 専用、6.0 からは JVM COBOL 専用です（GUID-874F9C72、HRCDRHCDIR0D）。どのレベルでも拒否し、理由はその製品のページによります。2.3 までは、チェックに失敗したときどうなるかをページが書いておらず、unspecified-behaviour.md の `UDI008` の点です。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` は 2.3 Update 2 からです（その指令一覧 HRCDRHCDIR0W）。
   - 2.3 Update 1 以降、`cobol.dir` の指令をコンパイラが拒否するとコンパイルが止まります。3.0 以降と同じです（HHBUCHCOMP09）。2.3 以前はそれを除いて続けます。
   - 2.1 から 4.0 の `DBCS` のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。unspecified-behaviour.md の `UDI007` を参照。
+- 2.1 から 2.3 Update 2 の既定値は、それぞれのページに従います（T0399。テストは `options.rs` と cobaltite-interp の `micro_focus_defaults.rs`）：
+  - 2.3 までは `NOPRESERVECASE`、2.3 Update 1 からは `PRESERVECASE`（HRCDRHCDIRC9）。`DIALECT"ENTCOBOL"` による `PRESERVECASE` は起こりません。ここではその方言を拒否するためです。
+  - 2.3 Update 2 までは `NOFASTINIT`、3.0 からは `FASTINIT`（GUID-4ADDAE29）。レベル 16 より前は `FASTINIT` のあるマニュアルがないので、`INITIALIZE` は言語リファレンスのとおりです。
+  - 2.3 Update 1 までは `SOURCE-ENCODING"OEM"`、2.3 Update 2 からは `"ANSI"`（GUID-8D8BB85B）。
+  - 2.2 と 2.2 Update 1 では `ARITHMETIC` をどの `$SET` にも書けません（「$SET: 不可」、HRCDRHCDIR1A）。
 - 2.1 から 2.3 Update 2 のいくつかの指令は、2.3 のページが違うのに、まだ 11.0 のページに従っています（すべて `tools/mf-manuals/ja-23-directive-changes.tsv` にあります。探した記録は [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
-  - 既定値：2.2 から 2.3 の `NOPRESERVECASE`、2.3 Update 2 までの `NOFASTINIT`、2.3 Update 1 までの `SOURCE-ENCODING"OEM"`。
   - 後から加わったのに `MF:2.3` で受け付ける値：`NO-SOURCETABSTOP`、`SIGN` の方言とモードの値、`RECMODE"RMCOBOL"`、`DIALECT"ACU"`、`NOPRINT-EXT`（2.3 Update 1）、`COMP"opt"`（2.3 Update 2）、`CHECKDIV"ACOS"` と `"ISO2002"`（4.0）。
   - `DIALECT` の設定は 11.0 のものです。2.1 から 2.3 Update 2 が方言を `COB370` と呼ぶか `COBOL370` と呼ぶかは、ページどうしが食い違っていて不明です。
 - レベル 19 から 22：

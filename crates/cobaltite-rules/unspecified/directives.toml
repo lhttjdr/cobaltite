@@ -20,3 +20,10 @@ values = ["3", "0"]
 [UDI007.unguaranteed]
 value = "3"
 why = "what DIALECT\"MF\", the default dialect, sets (HRCDRHCDIRB7), and the default on Windows from 5.0 on (HRCDRHCDIR2I)"
+
+[UDI008]
+name = "unspecified.directives.checkrefmod-failure-2x"
+class = "unknown"
+scope = "MF"
+what = "what a failed check of CHECKREFMOD does, with Visual COBOL and Enterprise Developer 2.2 to 2.3"
+searched = "GUID-874F9C72 of Enterprise Developer 2.3 turns on the check of the bounds of reference modification, with no restriction, and says nothing of what a failed check does, while HRCDRHCDIR0D of the same book has it for managed COBOL; the pages of 2.3 Update 1 to 5.0 support it for managed COBOL only and those from 6.0 on for JVM COBOL only, where it is as SSRANGE\"2\" or \"3\" for reference modification (HRCDRHCDIR0D, GUID-874F9C72 and HRCDRHCDIR6Q of 11.0), none of which is made here"

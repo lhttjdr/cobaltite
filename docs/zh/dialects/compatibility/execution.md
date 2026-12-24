@@ -223,8 +223,8 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
 
 - 在指令 `INITPTR`（默认打开）下，`INITIALIZE` 将指针设为 `NULL`。在 `NOINITPTR` 下，它保持指针不变。
 - `INITIALIZE ... REPLACING DATA-POINTER BY` 或 `PROGRAM-POINTER BY` 某数据项，会把该种类的每个指针都设为该数据项，与 `SET` 相同。
-- 在指令 `FASTINIT`（默认打开）下，在组项的每个表中，先由第一个元素把其 `FILLER` 数据项和指针给予其他元素，再设置各数据项；在带 `OCCURS DEPENDING ON` 的表之后不这样做，在可变长度的数据项中也不这样做。`NOFASTINIT` 保持它们不变。
-- 这里的手册关于 `FASTINIT` 只有 HRLHLHPDF90B 中的那一句：它自己的页面（GUID-4ADDAE29）出现在 Visual COBOL 和 Enterprise Developer 5.0 至 11.0 的目录中，但不在已有的页面里，所以上述情况仍被拒绝。
+- 在指令 `FASTINIT`（3.0 起默认打开；到 2.3 Update 2 为止默认 NOFASTINIT，级别 16 之前没有这个指令；测试 `fastinit_default_from_3_0_guid_4addae29`）下，在组项的每个表中，先由第一个元素把其 `FILLER` 数据项和指针给予其他元素，再设置各数据项；在带 `OCCURS DEPENDING ON` 的表之后不这样做，在可变长度的数据项中也不这样做。`NOFASTINIT` 保持它们不变。
+- 关于 `FASTINIT` 做什么，这里的手册只有 HRLHLHPDF90B 中的那一句：它自己的页面（Enterprise Developer 2.1 到 5.0 和 11.0 的 GUID-4ADDAE29）只说它使普通 `INITIALIZE` 不改变的内容变为未定义，并给出默认值，所以上述情况仍被拒绝。
 - `REPLACING OBJECT-REFERENCE` 会被拒绝，因为对象引用只对 IBM 执行；`REPLACING FUNCTION-POINTER` 对所有方言都会被拒绝，指针的类别对 IBM 和 GnuCOBOL 也会被拒绝。
 
 没有任何页面说明 `FUNCTION-POINTER` 的大小，所以这样的数据项会被拒绝：

@@ -1,7 +1,6 @@
 # Pages which the docs cite (see manual_pages.rs for which), but no test or code names, each with why.
 # "source:" only tells where something is or is not told, with nothing which a test can show.
 # "pending:" still to be pinned by a test; this part is to become empty.
-GUID-4ADDAE29	source: the page of FASTINIT is in the tables of contents but not among the pages, so it tells nothing
 GUID-FEFEB219	source: gives the options of TRUNC but not the default, which the text says is not told
 GUID-FC9A4AF5	source: cited as a page about the XML Extensions, not about the XML syntax which the text is about
 GUID-30E5A736	source: RM/Panels is a program, runpan2.cob, used under DIALECT"RM", with no syntax of its own to mark by level (note 4)

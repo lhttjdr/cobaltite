@@ -194,7 +194,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `run` は、引数の少ない `CALL` を起きたときに拒否します。ページはそのとき `PARAMCOUNTCHECK` を求めているためです。
   - `LINKAGE SECTION` のある主プログラムも `PARAMCOUNTCHECK` を必要とします。`run` は、`USING` のパラメーターが記憶域を得られない場合に限り、実行の開始前に拒否します。`COMMAND-LINE-LINKAGE` や記述の `parm` と `parameters` が与えるパラメーター、`USING` のない `LINKAGE SECTION`、実行が EIB と COMMAREA を与える CICS のプログラムはそのまま実行します。
   - Java とコンパイルしたプログラムは引数の数を調べないので、`NOPARAMCOUNTCHECK` でパラメーターのあるプログラムは変換時に拒否します（コンパイルしたプログラムでは CICS のプログラムも）。
-- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` が書くデータ名は「COBOL が通常行うように」大文字になります。`NAME OF` が与える名前は書いたとおりです。`$SET` ではどこにでも書けますが、ここではプログラムの間だけです。
+- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` が書くデータ名は「COBOL が通常行うように」大文字になります。`NAME OF` が与える名前は書いたとおりです。`$SET` ではどこにでも書けますが、ここではプログラムの間だけです。2.3 まではこれが既定値なので（2.1 ～ 2.3 の HRCDRHCDIRC9。`MF:16`、`MF:17`）、そこでは `PRESERVECASE` を与えない限り `PROPERTY` を拒否します。2.3 Update 1 からは `PRESERVECASE` が既定値です（テスト `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
@@ -243,6 +243,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
     - プログラムの中で設定を変えるものは、Cobaltite の制限として拒否します。マニュアルは定めています：後の `$SET` の指令は、その `$SET` 以降のコンパイルで有効になります（Enterprise Developer 2.3 の HHBUCHCOMP08）。ここではプログラムの中の位置ごとの設定は行わず、プログラムの設定はその前の設定です（`LITVAL-SIZE` と同じ）。
     - `MF:2.3U1` 以降と、2.3 Update 2 を表す `MF:18` では、COBOL のコードの第 1 行目より後にあれば、ページの文言とともに拒否します。
     - テスト：options.rs の `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
+  - `ARITHMETIC` はバージョンによります（T0399 から）。ページは 2.2 と 2.2 Update 1 では「$SET: 不可」（それぞれの HRCDRHCDIR1A）なので、`MF:2.2`、`MF:2.2U1`、`MF:16`、`MF:17` ではどの `$SET` でも拒否し、ソースの外から与えれば受け付けます。2.1 と 2.2 Update 2 からは「初期」です（テスト `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`）。
 - テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。Java での同じページ（cobaltite-java reports.rs の `hard_pages_of_micro_focus_hrcdrhcdir5t`）とコンパイルしたプログラム（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`、T0228 から）。
 - `DBSPACE"MIXED"`（HRCDRHCDIR2J）は T0228 から受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO` は T0232 から受け付けます。「SPZERO」を参照。
 
@@ -461,7 +462,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）と `RUNTIME-ENCODING`（GUID-12D27CD2）：ソースはプロジェクトまたは `--encoding` の指定どおりに、UTF-8 のバイト順マークを持つファイルは UTF-8 で読みますが（[input.md](../../using/input/README.md#byte-order-mark)）、英数字データはこれらの指令によるソースのエンコーディングで符号化します：
 
-- 既定は `ANSI`、バイト順マークがあれば UTF です（読み込み時に取り除くため、`run` などのコマンドはファイルを見て確かめます。言語サーバは分かりません）。`RUNTIME-ENCODING` があればその値で、どの UTF も UTF-8 になります。
+- 既定は `ANSI`（2.1 ～ 2.3 Update 1、`MF:16`、`MF:17` では `OEM`：それらの版の GUID-8D8BB85B。テスト `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`）、バイト順マークがあれば UTF です（読み込み時に取り除くため、`run` などのコマンドはファイルを見て確かめます。言語サーバは分かりません）。`RUNTIME-ENCODING` があればその値で、どの UTF も UTF-8 になります。
 - 両者が同じなら、リテラルのバイトはファイルのバイトそのままです。
 - 異なるとき、またはソースのエンコーディングが分からないときは、英数字リテラルの ASCII 以外の文字を拒否します。変換に関わるシステムのコードページ `ANSI` と `OEM` がここでは分からないためです。ASCII はどれでも同じです。
 - `SOURCE-ENCODING` は `ANSI`、`OEM`、`UTF8`、`UTF16` を受け付け、`$SET` にあれば拒否します（そのページが認めていないため）。`RUNTIME-ENCODING` は `ANSI`、`OEM`、`UTF8` を受け付け、最初のプログラムより前に書きます。

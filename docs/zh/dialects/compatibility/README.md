@@ -52,9 +52,9 @@
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考（日文），Server Express 4.0、5.0、5.1 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字，Server Express 5.0 和 5.1 的语言参考（日文），Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的语言参考（英文）：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 至 6.0 SP1、Visual COBOL R1（`MF:13` 至 `MF:15`） | 各级别新增的保留字、手册（部分）³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0 和 Studio Enterprise Edition 6.0 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
-| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../../../reference/README.md) |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
-| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
+| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../../../reference/README.md) |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字、指令默认值 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
+| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 保留字、指令默认值 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
 | | 2.3 Update 1（`MF:2.3U1`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），以及 Visual Studio 2015 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
@@ -107,7 +107,7 @@
 2.1 到 11.0 的日文手册来自 amc 的索引 `manuals.asp`，Cobaltite 引用其中的 Eclipse 手册（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
 - Visual Studio 手册列出相同的页面；文字不同的页面（多是 Eclipse 写 JVM 的地方写成 .NET（ILGEN））按各版本最新的 IDE 放在 `reference/` 中。
-- 2.1 到 2.3 Update 2 的指令在 `DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir` 和 `DBCS` 的默认值上按各自的页面处理。一些默认值和取值（`PRESERVECASE`、`FASTINIT`、`SOURCE-ENCODING`，以及 2.3 中 `SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP` 和 `DIALECT` 的取值）仍按 11.0（[列表](../../evidence/micro-focus.md#mf-amc-ja-editions)）。
+- 2.1 到 2.3 Update 2 的指令在 `DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`，`DBCS`、`PRESERVECASE`、`FASTINIT` 和 `SOURCE-ENCODING` 的默认值，`ARITHMETIC` 的 `$SET` 以及拒绝 `CHECKREFMOD` 的理由上按各自的页面处理。一些取值（2.3 中 `SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP` 和 `DIALECT` 的取值）和 `DIALECT` 的设定组仍按 11.0（[列表](../../evidence/micro-focus.md#mf-amc-ja-editions)）。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams)。
 

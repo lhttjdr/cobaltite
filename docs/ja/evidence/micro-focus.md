@@ -884,15 +884,23 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 - どちらの Update もレベル 18 です（`ED23U1` と `VC23U2` の HRCDRHCDIR4E）。予約語は `ED23U1` と `VC23U2` の HRLHLHARES01U005（同じページ）です。
 - ほかの違いは T0395 が読みました（次の段落）。
 
-2.3 の指令の文は、いくつかの既定値と値で 11.0 と違い、Cobaltite はまだ版ごとに従っていません（T0395、2026-12-24 と 25 日）。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
+2.3 の指令の文は、いくつかの既定値と値で 11.0 と違います（T0395、2026-12-24 と 25 日）。T0399 から Cobaltite は既定値と ARITHMETIC の `$SET` に製品ごとに従います。値と DIALECT の設定はまだです。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
 
-- Cobaltite が採っていない 2.3 の既定値：NOPRESERVECASE（HRCDRHCDIRC9、2.2 ～ 2.3。DIALECT"ENTCOBOL" では PRESERVECASE）、NOFASTINIT（GUID-4ADDAE29、2.3 ～ 2.3 Update 2。3.0 から FASTINIT）、SOURCE-ENCODING"OEM"（GUID-8D8BB85B、2.1 ～ 2.3 Update 1。2.3 Update 2 から "ANSI"）。コマンド行の SOURCETABSTOP"8" と SIGN"ASCII" には従っています。
+- 既定値、製品ごとに従うもの（T0399）：NOPRESERVECASE（2.1 ～ 2.3 の HRCDRHCDIRC9、2.1 の英語のページを含む。DIALECT"ENTCOBOL" のときと 2.3 Update 1 からは PRESERVECASE）、NOFASTINIT（2.1 ～ 2.3 Update 2 の GUID-4ADDAE29。3.0 から FASTINIT）、SOURCE-ENCODING"OEM"（2.1 ～ 2.3 Update 1 の GUID-8D8BB85B。2.3 Update 2 から "ANSI"）。コマンド行の SOURCETABSTOP"8" と SIGN"ASCII" には以前から従っています。
+- ARITHMETIC：2.2 と 2.2 Update 1 だけが "$SET: 不可"（HRCDRHCDIR1A）、2.1 と 2.2 Update 2 からは "初期"。製品ごとに従います（T0399）。
 - `MF:2.3` で受け付けるが、そのページにない値：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
 - INDD（HRCDRHCDIR3O）と USE（HRCDRHCDIR74）は 2.3 Update 2 で書き方が増えます。Cobaltite はどちらもすべての書き方で拒否します。
 - DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC）は 11.0 のものです。2.1 ～ 2.3 Update 2 では違います（OPT のない ALIGN、DIALECT"MF" に FASTINIT がない、3.0 より前の ANS85 に TRUNCCALLNAME"8" がない、RECMODE と PERFORM-TYPE の名前 COB370、4.0 までの COMS85）。
 - 不明：2.1 ～ 2.3 Update 2 の DIALECT のページは COBOL370 と書き、HRCDRHCDIRB3 は DIALECT"COB370"、"COB371"、"COB372" と書きます（3.0 から COBOL370 ～ 372）。調べて見つからなかったもの：`reference/micro-focus/enterprise-developer-2.1-en`（指令のページがない）、microfocus.com の英語版 Visual COBOL と Enterprise Developer 2.3（404 へリダイレクト、既出の記録どおり）。
 - 2026-12-24 と 25 日に取得（すべて 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`（`html/`。2.1 と 2.2 は英語の文を返す）の GUID-8D8BB85B、`ED23/html/` の GUID 指令ページ 45、`ED110/Eclipse/` の 78、`ED30`、`ED40`、`ED50`（`Eclipse/`）の GUID-4ADDAE29。README 行とスクリプト（`reference/micro-focus/other-books/t0395/`）は T0395 のものです。
 - 調べていないもの：3.0 ～ 10.0 の GUID 指令ページ（FASTINIT を除く）、Visual Studio 版、指令のマニュアル以外のページ。
+- 2026-12-25 に取得（T0399、すべて 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`（`html/`。2.1 と 2.2 は英語）の GUID-4ADDAE29。4 つとも既定値は NOFASTINIT です。
+- レベル 16 より前の FASTINIT：`reference/micro-focus` のうち Enterprise Developer と Visual COBOL 以外のマニュアルには出てきません（grep で調査：Object COBOL 4.1、Server Express 1.0 ～ 6.0、Net Express 3.0 ～ 6.0、Mainframe Express 2.0 ～ 3.0、COBOL 3.2 と 4.0、Personal COBOL 1.1、Level II COBOL）。したがってその INITIALIZE はそれぞれの言語リファレンスのとおりで、NOFASTINIT と同じです。
+
+DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するかは、製品ごとのページに従います（T0398、2026-12-25）。
+
+- DBSPACE：Object COBOL 4.1 と Server Express 2.2 SP1 の `cyadir` は "$SET: Any"、Server Express 4.0 SP2 のものは "$SET 任意の行"。2.1 ～ 2.3 の HRCDRHCDIR2J は "$SET: 任意"、2.3 Update 1 からは "初期"。後の `$SET` はその後にコンパイルされるものに効きます（2.3 の HHBUCHCOMP08）。ここではプログラム内の位置による設定をしないので、プログラム内で設定を変える DBSPACE は制限として拒否します。
+- CHECKREFMOD：2.3 の GUID-874F9C72 には制約がなく、チェックに失敗したときどうなるかも書かれていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これは `UDI008` の点で、ポリシーのどのレベルでも拒否します（T0399）。2.3 Update 1 と 2 の GUID-874F9C72 と 3.0 ～ 5.0 の HRCDRHCDIR0D ではマネージ COBOL のみ、6.0 ～ 10.0 の HRCDRHCDIR0D と 11.0 の GUID-874F9C72 では JVM COBOL のみで、11.0 の HRCDRHCDIR6Q は SSRANGE"2" と "3" と比べています。
 
 2.1 ～ 4.0 の `DBCS` の既定値ははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 

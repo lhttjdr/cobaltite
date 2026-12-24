@@ -234,7 +234,7 @@
   - `METHODDEFAULT"value"` 和 `MAINFRAME-FLOATING-POINT`（页面说只用于 JVM COBOL）。
   - `CHECKREFMOD`，理由按其产品的页面给出（GUID-874F9C72，自 T0398 起；测试为 options.rs 的 `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）：
     - 2.2 之前：没有这个指令，Enterprise Developer 2.1 的指令列表（HRCDRHCDIR0W）中没有它；`NOCHECKREFMOD` 也拒绝。
-    - 2.2 到 2.3、`MF:16` 和 `MF:17`：2.3 的页面没有限制，但没有说明检查失败时怎样。
+    - 2.2 到 2.3、`MF:16` 和 `MF:17`：2.3 的页面没有限制，但没有说明检查失败时怎样：这是 `UDI008` 点（[unspecified-behaviour.md](../../unspecified-behaviour.md)），策略的所有级别都拒绝。
     - 2.3 Update 1 到 5.0、`MF:18` 到 `MF:20`：只用于托管 COBOL（2.3 Update 1 和 2 的 GUID-874F9C72，3.0、4.0 和 5.0 的 HRCDRHCDIR0D）。
     - 6.0 及以后，以及 `MF`：只用于 JVM COBOL（6.0 到 10.0 的 HRCDRHCDIR0D，11.0 的页面）。
   - `FCDCAT`（GUID-9803B53C，使用 Enterprise Server 的目录）。
