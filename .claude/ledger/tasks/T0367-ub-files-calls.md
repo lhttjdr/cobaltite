@@ -32,3 +32,7 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 
 ## Notes for others
 - 2026-12-24 10:53 pm: brief addition (lesson of 2026-12-24 round): every registered point needs a test that drives a program to its refusing place and pins the code (point()/unspecified_text), at the default and a non-default level, test name/comment citing the manual page; an unreachable place is not a point (retire the code). Self-check this before reporting; reviewers reject otherwise.
+
+- 2026-12-25: from T0430 (tasks/T0430-idxformat-external-followups.md): new plain "no page tells" refusals for EXTERNAL IDXFORMAT across programs (start of run and CALL); register them in files.toml when this task runs. T0416 IDXFORMAT refusals likewise.
+
+- 2026-12-25: from T0430 review: Java check_external (crates/cobaltite-java/src/files.rs:275) refuses EXTERNAL files whose descriptions differ (now incl. IDXFORMAT); no test reaches it. Add one when migrating.

@@ -393,3 +393,15 @@ Retro: two batches in one box round (20 min of merging). Review rounds remain th
 | T0428 | 1.0 | 33 | 0.55 | One return: level-88 regression at <=15 |
 
 Retro: high priority is done (240/240). Review returns were again the cost driver: T0411 grew because "every command" was not listed in the brief (run/compile/java/test, check/lint/flow/uses/layout, analyze/export/index, and "before any diagnostic"). Briefs for a decision taken at read time must list every entry path and say "decide before any message". Merge brief miscounted points (228 vs 229): give the count as "recompute", not a number. Median |factor-1| of the last 10 (T0419 T0424 T0413 T0423 + these 5 + T0418): about 0.45, down from 0.55.
+
+### Batch 248 (2026-12-25 06:40, main f863807b4)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0425 | 1.0 | 16 | 0.27 | small scoped export change |
+| T0430 | 0.5 | 26 | 0.87 | research + refusal both back ends |
+| T0433 | 3.0 | 28 | 0.16 | 2.3 already transcribed; was a counting artefact |
+| T0435 | 2.0 | 45 | 0.38 | browser search found 9 manuals fast |
+| T0432 | 0.2 | 3 | 0.25 | 4 anchors |
+
+Retro: T0433 overestimated because the gap was a counting artefact, not missing transcription — check the real hole count before sizing diagram tasks. Merge test 266 s, conflicts only in shared append-only evidence README (expected). Median |factor-1| of last 10 ≈ 0.55 (pulled up by tiny/over-scoped tasks); size S tasks at 0.5 h minimum is too high for one-line work: use 0.2 h.

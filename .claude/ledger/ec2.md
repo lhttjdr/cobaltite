@@ -7,6 +7,15 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+- 2026-12-25 06:50 T0429 runtime-engineer (t0429-line-endings-followups, review fixes, debug tests)
+- 2026-12-25 06:50 T0391 procobol-engineer (t0391-plsql-interp-charf-bytes): review fixes, check, tests, oracle-test.sh
+- 2026-12-25 06:39 T0372 java-engineer (t0372-java-mixed-files): review fixes, cobaltite-java + terminal
+
+
+- 2026-12-25 06:37 T0426 runtime-engineer (t0426-mf-omitted-instance-of): review fixes, check + interp/java/rules tests
+- 2026-12-25 06:39 T0436 runtime-engineer (t0436-graph-export-storage-unknown): check + graph/backend/cli graph tests
+
+
 
 
 
@@ -66,6 +75,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 06:30 T0430 runtime-engineer used ~13 min (check 0 warnings; cli compile 1/1, ir+rules all ok, interp micro_focus/gnucobol/mf_run_time_directives ok; 363cf7ad1; target/tmp removed; box left up)
+- 2026-12-25 06:27 T0425 runtime-engineer used ~8 min (workspace check 0 warnings; backend+api all binaries green, lsp server 23/23, tsc ok; c61865725; target/tmp removed; box left up for the PM)
 - 2026-12-25 04:51 merge-247 (batch 247: T0411 0e8eb9934, T0416 88b76f0f7, T0421 9bbc60734, T0427 b8795e628, T0428 afab3076f) used ~10 min on the box (green; evidence README en/zh/ja all sections kept (T0418 Tests line from T0421 is the superset), unspecified-behaviour status line recounted from unspecified/*.toml to 229 (UDT 4, UAR 1, USR 2; 226+USR001+USR002+UDT045, the brief said 228), Unspecified.java auto-merged and its sync test passed; reference README/SHA256SUMS merged cleanly; split.mjs --check 4 broken anchors, same as main before; check 0 warnings x3, 255 binaries 3317/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 84 (merge slot, wait 0), mq 21, total_secs 266; main a5d096140 pushed; worktree, branch and w/merge-247, w/t0411*,t0416*,t0421*,t0427*,t0428* removed; merge-warm kept)
 - 2026-12-25 03:48 T0416 runtime-engineer used ~30 min (check 0 warnings; rules all, runtime handler, interp mf_run_time_directives + micro_focus, cli compile; target/tmp removed; box left up)
 - 2026-12-25 04:16 T0416 runtime-engineer used ~8 min (review rework: check 0 warnings; rules all, runtime handler 3/3, interp mf 9/9 + 171/171, cli compile 1/1; target/tmp removed; box left up)
@@ -588,3 +599,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 04:36 pm: user approved restart after the 04:41 auto-stop for batch 247 (T0411 T0416 T0421 T0427 T0428), about 1 h.
 - 2026-12-25 04:41 pm: box restarted (same instance, new IP 54.250.164.252) for batch 247. Previous round 01:41-04:41 about $3.5.
 - 2026-12-25 04:49 pm: batch 247 green (3317 unit, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, Oracle 84, MQ 21, 0 warnings), pushed a5d096140. Box down 04:49. Round 04:41-04:49 about $0.3; today about $6.5. Old merged dirs deleted, disk 46%.
+- 2026-12-25 06:19 pm: box up (user approved) for T0433 T0425 T0429 T0372 T0430 T0391 T0426 T0420 tests, then batch 248.
+- 2026-12-25 06:42 pm: T0420 used box 06:3x-06:41 (session, no line of its own).
+- 2026-12-25 06:40 merge-248 (batch 248: T0425 T0430 T0433 T0435 T0432) used about 20 (green: conflicts only docs/{,zh/,ja/}evidence/README.md, both sections kept; check 0 warnings incl. oracle and mq, 255 result lines 3319/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, Oracle 84 (50+13+15+6) merge slot, MQ 21, overview test passed in unit run; main f863807b4 pushed; merge-248 and t0425/t0430/t0433 dirs deleted, disk 38G free; box left up for PM)

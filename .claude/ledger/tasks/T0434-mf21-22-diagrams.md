@@ -4,12 +4,12 @@ title: "MF 2.1, 2.2, 2.2U1, 2.2U2 syntax diagrams: finish the transcription"
 owner: grammar-engineer
 priority: high
 size: L
-estimate_h: 3.0
+estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree: 
-branch: 
+state: running
+worktree: ../koopa-rs-t0434-mf21-22-diagrams
+branch: t0434-mf21-22-diagrams
 depends: [T0433]
 claims: [crates/cobaltite-parser/tests/diagrams/mf/**, crates/cobaltite-parser/tests/diagrams/mf-ja-editions-differs.tsv, crates/cobaltite-parser/tests/diagrams.rs, docs/dialects/syntax-diagrams*, docs/*/dialects/syntax-diagrams*, docs/dialects/compatibility-notes/diagrams.md]
 ---
@@ -32,6 +32,8 @@ Done: every family names the version or says why not; the version's differs rows
 
 ## Time
 
+- 2026-12-25 06:29 → (open) grammar-engineer
+
 ## Log
 
 - 2026-12-25 04:54 pm: created at the user's request (priority high).
@@ -39,3 +41,7 @@ Done: every family names the version or says why not; the version's differs rows
 ## Result
 
 ## Notes for others
+
+- 2026-12-25: from T0433 (tasks/T0433-mf23-diagrams.md Result): 2.3/2.3U1/2.3U2 have no missing family; the rest start later with before:. Expect the same pattern for 2.1-2.2U2; re-estimate before starting.
+- 2026-12-25 06:28 pm: dispatched, branched from T0433 tip 186112238 (in review). Box is up now (approved round 06:18).
+- 2026-12-25 06:33 pm: note: T0433 will add one docs commit on top of 186112238; merge it into this branch before committing.
