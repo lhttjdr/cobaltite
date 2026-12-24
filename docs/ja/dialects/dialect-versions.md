@@ -248,9 +248,14 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 2.3 Update 2 までは `NOFASTINIT`、3.0 からは `FASTINIT`（GUID-4ADDAE29）。レベル 16 より前は `NOFASTINIT` として扱います（レベル 12 までは cyadir に `FASTINIT` がなく、レベル 13 ～ 15 は 12 と 16 の両方にあるもの。evidence/micro-focus.md を参照）。
   - 2.3 Update 1 までは `SOURCE-ENCODING"OEM"`、2.3 Update 2 からは `"ANSI"`（GUID-8D8BB85B）。
   - 2.2 と 2.2 Update 1 では `ARITHMETIC` をどの `$SET` にも書けません（「$SET: 不可」、HRCDRHCDIR1A）。
-- 2.1 から 2.3 Update 2 のいくつかの指令は、2.3 のページが違うのに、まだ 11.0 のページに従っています（すべて `tools/mf-manuals/ja-23-directive-changes.tsv` にあります。探した記録は [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
-  - `DIALECT` の設定は 11.0 のものです。2.1 から 2.3 Update 2 が方言を `COB370` と呼ぶか `COBOL370` と呼ぶかは、ページどうしが食い違っていて不明です。
-  - 2.3 のページの名前 `RECMODE"COB370"`（HRCDRHCDIR5H）はすべてのレベルで拒否し、2.3 Update 1 からの名前 `COBOL370` はすべてのレベルで受け付けます。
+- `DIALECT` が設定する内容は、2.1 から 5.0 まで各製品のページに従います。6.0 から 10.0 のページは 11.0 と同じです（HRCDRHCDIRB0 ～ HRCDRHCDIRBC、DOSVS は GUID-890698BF。T0401、テストは `options.rs` の `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` と cobaltite-interp の `micro_focus_dialects.rs`）：
+  - `DIALECT"MF"` が `FASTINIT` を設定するのは 3.0 からです（HRCDRHCDIRB7）。そのため 2.1 ～ 2.3 Update 2 では、その前の `FASTINIT` や `NOFASTINIT` がそのまま残ります。2.1 ～ 2.2 Update 1 では既定値の `COMP5-BYTE-ORDER"NATIVE"` も設定しますが、何も変わりません（HRCDRHCDIRCD）。
+  - `DIALECT"ANS85"` は 4.0 まで `COMS85` を設定します（HRCDRHCDIRB0）。`COMS85` はレベル 13 から拒否されるので（COBCH1895）、そこでは拒否します。5.0 からは受け付けます。
+  - `DIALECT"DOSVS"` は 2.1 と 2.2 では拒否します。DIALECT のページのリンク先 HRCDRHCDIRB4 がなく、GUID-890698BF もありません。
+  - メインフレームの方言はさらに多くの項目で違います（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` など）が、`COBFSTATCONV` か `NOANS85` を設定するので、すべてのレベルで拒否のままです。
+  - COBOL/370 の方言は、2.1 ～ 2.3 の DIALECT のページの一覧では `COBOL370`（HRCDRHCDIR2P）、2.1 ～ 2.3 Update 2 の専用ページでは `COB370`、`COB371`、`COB372` です（HRCDRHCDIRB3）。そこではどちらの名前も受け付け、どちらでも `COBFSTATCONV` を設定するので拒否します。ほかのレベルでは `COB370` を名前のために拒否します。
+  - `RECMODE"COB370"` は 2.1 ～ 2.3、`COBOL370` は 2.3 Update 1 から受け付けます（HRCDRHCDIR5H）。`PERFORM-TYPE"COB370"` は 2.1 ～ 4.0、`COBOL370` と `OS390` は 5.0 から受け付けます（HRCDRHCDIR53）。それ以外のレベルではそれぞれ拒否します。
+- レベル 16 より前では、`DIALECT` は 11.0 のページの内容を設定します。それらのレベルの cyadir の一覧にはまだ従っていません。
 - 2.3 より後に加わった値と書き方は、それより前の製品と低いレベルでは拒否します。ソースの外から与えたときも同じです（T0400。テストは `options.rs` と cobaltite-interp の `micro_focus_values.rs`）：
   - 2.3 Update 1 から：`NO-SOURCETABSTOP`（HRCDRHCDIRCE）、`SIGN` の方言とモードの値（HRCDRHCDIR61。2.3 には `ASCII` と `EBCDIC` だけ）、`RECMODE"RMCOBOL"`（HRCDRHCDIR5H）、`DIALECT"ACU"`（HRCDRHCDIR2P）、`NOPRINT-EXT`（HRCDRHCDIR58）。
   - 2.3 Update 2 から：`COMP"opt"`（HRCDRHCDIR1Z）。
