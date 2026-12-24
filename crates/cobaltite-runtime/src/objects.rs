@@ -5709,9 +5709,10 @@ pub fn value_bytes<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argume
 pub fn give_element<H: Host>(h: &mut H, method: &str, element: Option<usize>, values: Option<Template>) -> Result<(), H::Error> {
     let returning = h.returning();
     let Some(t) = values else { return h.give_object(method, element) };
-    let Some(e) = element else {
-        return wrong(decide("UOO121", h.unspecified(), format!("not supported: {method:?} of a collection of values which gives back no element, as the class library reference does not tell what it puts into the data then")));
-    };
+    // Every part of a collection of values is there: `element_in` makes one for each, and an
+    // iteration refuses an element of an Array which "atPut" did not store (UOO026), so the
+    // code UOO121 which was here is retired (unspecified/objects.toml).
+    let Some(e) = element else { unreachable!("{method:?}: a collection of values has each element") };
     let Some(Library::Value(_, bytes)) = h.library(e).cloned() else { unreachable!("an element of a collection of values is one") };
     if let Some(Given { name: to, size, shape }) = &returning {
         if *size != t.size || shape & SHAPE_OBJECT != 0 {

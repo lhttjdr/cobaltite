@@ -258,7 +258,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UOO116` | `unspecified.objects.association-object-part` | unknown | MF | refuse |
 | `UOO118` | `unspecified.objects.invoke-as-size` | unknown | MF | refuse |
 | `UOO120` | `unspecified.objects.get-address` | unknown | MF | refuse |
-| `UOO121` | `unspecified.objects.values-no-element` | unknown | MF | refuse |
 | `UOO124` | `unspecified.objects.filename-wildcards` | unknown | MF | refuse |
 | `UOO125` | `unspecified.objects.filename-unknown-file` | unknown | MF | refuse |
 | `UOO126` | `unspecified.objects.filename-part` | unknown | MF | refuse |
@@ -273,7 +272,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
-- `UOO001` 至 `UOO133`（85 个点）：Micro Focus 原生 OO 类库中，类库参考（Server Express 2.0 和 4.0 SP2）和 Personal COBOL for Windows 1.1 类库源码没有写明、或称结果未定义的地方。没有一个点记录了值，所以每个级别都拒绝；原有的拒绝文本在前，登记表补充的文本放在括号里。解释器和编译后的程序都按运行单元第一个程序的策略判定，与运行单元字符集的选法相同。
+- `UOO001` 至 `UOO133`（84 个点；`UOO061`、`UOO121` 和 `UOO122` 已退役，原因写在 `objects.toml`）：Micro Focus 原生 OO 类库中，类库参考（Server Express 2.0 和 4.0 SP2）和 Personal COBOL for Windows 1.1 类库源码没有写明、或称结果未定义的地方。没有一个点记录了值，所以每个级别都拒绝；原有的拒绝文本在前，登记表补充的文本放在括号里。解释器和编译后的程序都按运行单元第一个程序的策略判定，与运行单元字符集的选法相同。`UOO012` 例外：它在类扩展转换为中间表示时就被拒绝，那时还没有运行单元，所以用类自身源码的策略；同一次运行或编译的所有源码使用同一套规则，所以策略相同。
 - `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取 `MF-run.toml` 假定的小端。
 
 ## JSON

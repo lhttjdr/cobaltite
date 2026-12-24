@@ -258,7 +258,6 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UOO116` | `unspecified.objects.association-object-part` | unknown | MF | refuse |
 | `UOO118` | `unspecified.objects.invoke-as-size` | unknown | MF | refuse |
 | `UOO120` | `unspecified.objects.get-address` | unknown | MF | refuse |
-| `UOO121` | `unspecified.objects.values-no-element` | unknown | MF | refuse |
 | `UOO124` | `unspecified.objects.filename-wildcards` | unknown | MF | refuse |
 | `UOO125` | `unspecified.objects.filename-unknown-file` | unknown | MF | refuse |
 | `UOO126` | `unspecified.objects.filename-part` | unknown | MF | refuse |
@@ -273,7 +272,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
-- `UOO001` to `UOO133` (85 points): the native OO class library of Micro Focus, where its reference (Server Express 2.0 and 4.0 SP2) and the class-library source of Personal COBOL for Windows 1.1 are silent or call the result undefined. None records a value, so every level refuses; the text of the place comes first, and what the registry adds follows in brackets. The interpreter and compiled programs ask with the policy of the first program of the run unit, as the characters of the run are chosen.
+- `UOO001` to `UOO133` (84 points; `UOO061`, `UOO121` and `UOO122` are retired, with their reasons in `objects.toml`): the native OO class library of Micro Focus, where its reference (Server Express 2.0 and 4.0 SP2) and the class-library source of Personal COBOL for Windows 1.1 are silent or call the result undefined. None records a value, so every level refuses; the text of the place comes first, and what the registry adds follows in brackets. The interpreter and compiled programs ask with the policy of the first program of the run unit, as the characters of the run are chosen. `UOO012` is the exception: it is refused when the class extension is lowered to the intermediate representation, before a run unit exists, so with the policy of its own source; every source of one run or compile takes the same rules, so the policy is the same.
 - `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, which `MF-run.toml` assumes.
 
 ## JSON

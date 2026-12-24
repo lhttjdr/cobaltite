@@ -105,6 +105,15 @@ fn unsettled(code: &str, place: &str) -> &'static str {
     }
 }
 
+/// [MF] That a run reached the place of the point `code`: it ends with the text of the place, which
+/// starts with `place`, and what the registry adds for the code under the default policy.
+#[track_caller]
+fn reached(got: &str, code: &str, place: &str) {
+    let cobaltite_rules::unspecified::Decision::Refuse(r) = cobaltite_rules::unspecified::registry().decide(code, &Default::default()) else { panic!("{code} is accepted") };
+    let added = format!(" ({})", r.text);
+    assert!(got.contains(place) && got.ends_with(&added), "{code}: {got}");
+}
+
 /// A program which uses the classes, with these items in its WORKING-STORAGE.
 fn client(classes: &str, data: &str, statements: &str) -> String {
     format!(
@@ -1879,7 +1888,7 @@ fn micro_focus_intrinsic_instances() {
         run("INVOKE cobolpicx \"withLength\" USING N0 RETURNING O"),
         "not supported: \"withLength\" of cobolpicx for data of 0 bytes, as \"newClass\", which it sends, makes a clone for 1 byte or more"
     );
-    assert!(run(&format!("{picx}INVOKE O \"getAddress\" RETURNING A")).starts_with("not supported: \"getAddress\" of cobolpicx (clintr05)"));
+    reached(&run(&format!("{picx}INVOKE O \"getAddress\" RETURNING A")), "UOO120", "not supported: \"getAddress\" of cobolpicx (clintr05)");
 }
 
 /// [MF] SignedCobolComp5, which "stores a signed COBOL pic x(n) comp-5" (clscm500), a subclass of
@@ -1974,6 +1983,9 @@ fn micro_focus_dependent() {
         );
         outcome_in(&[&client, &account, &clerk, &plain], Dialect::MicroFocus)
     };
+    // "becomes" of an object with dependents: whether they go with it, the page does not tell
+    // (clbase04; UOO056).
+    reached(&run("INVOKE A \"addDependent\" USING C\nINVOKE B \"becomes\" USING A"), "UOO056", "not supported: \"becomes\" of an object which has dependents");
     // Its own methods, those of Base, and a method of its own of the name of one of Dependent.
     assert_eq!(run("INVOKE A \"greet\"\nINVOKE A \"display\"\nDISPLAY \".\"\nINVOKE C \"changed\" USING A"), "hello\nan instance of the class account.\nown\nhello\n");
     // The dependent gets the message with the parameter; one without a "changed" of its own sends
@@ -3641,6 +3653,15 @@ fn micro_focus_callbacks() {
         run("INVOKE entryCallback \"new\" USING \"abcdefghijklmnopqrstuvwxyz12345\" RETURNING E"),
         unsettled("UOO007", "not supported: a name of 31 characters for entryCallback, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one")
     );
+    // What the pages do not tell: "getParameter" beyond those of "new" (clentr07), "equal" of
+    // entry-points whose names differ only by case (clentr04), and with a Callback (clentr04).
+    reached(&run("INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nMOVE 2 TO N\nINVOKE E \"getParameter\" USING N RETURNING R"), "UOO008", "not supported: \"getParameter\" 2 of ");
+    reached(&run("INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE entryCallback \"new\" USING \"SHOW\" RETURNING Q\nINVOKE E \"equal\" USING Q RETURNING F"), "UOO009", "not supported: \"equal\" of entryCallbacks");
+    reached(
+        &run("INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" RETURNING C\nINVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE E \"equal\" USING C RETURNING F"),
+        "UOO010",
+        "not supported: \"equal\" of an entryCallback with a Callback",
+    );
     assert_eq!(run("INVOKE entryCallback \"new\" USING \"none\" RETURNING E\nINVOKE E \"invoke\""), "not supported: \"invoke\" of an entryCallback for \"none\", which is not a program of this run");
     // Page by page: of Callback "equal" (clcalb02), "finalize" (clcalb03) and "getReceiver"
     // (clcalb04) above; of entryCallback "active", false outside the program (clentr01), "equal"
@@ -3716,6 +3737,10 @@ fn micro_focus_exception_manager() {
     let twice = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
                  INVOKE ExceptionManager \"register\" USING G C\nINVOKE ExceptionManager \"register\" USING G C";
     assert_eq!(run(twice), unsettled("UOO011", "not supported: \"register\" of an object of greeter again, which has an exception handler, as the pages do not tell whether the new one replaces it"));
+    // "becomes" with an object for which a handler is registered (clbase04, clexpt06).
+    let becomes = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Greeter \"new\" RETURNING P\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
+                   INVOKE ExceptionManager \"register\" USING G C\nINVOKE P \"becomes\" USING G";
+    reached(&run(becomes), "UOO057", "not supported: \"becomes\" of an object for which the ExceptionManager registered a handler");
     let library = "SET G TO CharacterArray\nINVOKE ExceptionManager \"register\" USING G C";
     assert_eq!(run(library), "not supported: an exception handler for G, an object of the class library, whose exceptions have numbers in its message file, which no page gives");
     // "errorMessage": the messages of the class library, word for word those of oocobol.err of
@@ -4588,7 +4613,7 @@ fn undefined_bytes_passed_by_invoke() {
 fn micro_focus_class_library_points_are_refused_at_every_level() {
     use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
     let points: Vec<_> = registry().points().filter(|p| p.code.starts_with("UOO")).collect();
-    assert_eq!(points.len(), 85);
+    assert_eq!(points.len(), 84);
     for p in points {
         assert_eq!(p.scope, "MF", "{}", p.code);
         assert!(p.values.is_empty() && p.measured.is_empty() && p.unguaranteed.is_none(), "{}: the class library executes no value", p.code);
@@ -4626,4 +4651,95 @@ fn micro_focus_class_library_points_by_the_policy() {
         );
         assert!(text.starts_with(place) && text.ends_with(&added), "{level}: {text}");
     }
+}
+
+/// [MF] The points of CharacterArray, ByteArray and Filename which no other test reaches, each at
+/// its place: folding a byte which is not of ASCII (clbyar0a; UOO037), "asInternalFilename" with
+/// one quote (clbyar05; UOO038), "getValueWithSize" beyond the characters (clchar0q; UOO069), "at"
+/// into an item of more than one byte (clarry01; UOO070), "indexOfSubCollection" from 0
+/// (clchar13; UOO071), "copyFromTo" from 2 to 1 (clchar0i; UOO072), "equal" of Filenames which
+/// differ by spaces at the end (clflnm0a; UOO073), "exists" of a name the system tells nothing of
+/// (clflnm0c; UOO125) and "setBasenameZ" with a point (clflnm0t; UOO126).
+#[test]
+fn micro_focus_text_points_at_their_places() {
+    let c = |to: &str, text: &str| made(to, "CharacterArray", text);
+    let cases: Vec<(&str, String, &str)> = vec![
+        ("UOO037", "MOVE \"a\" TO X\nMOVE HIGH-VALUE TO X(2:1)\nMOVE 2 TO N\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"asUppercase\" RETURNING T".into(), "not supported: \"asUppercase\" of "),
+        ("UOO038", "MOVE '\"ab' TO X\nMOVE 3 TO N\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"asInternalFilename\" RETURNING T".into(), "not supported: \"asInternalFilename\" of "),
+        ("UOO069", format!("{}MOVE 5 TO K\nINVOKE S \"getValueWithSize\" USING K RETURNING G", c("S", "abc")), "not supported: \"getValueWithSize\" of 5 bytes of "),
+        ("UOO070", format!("{}MOVE 1 TO N\nINVOKE S \"at\" USING N RETURNING G", c("S", "abc")), "not supported: \"at\" of "),
+        ("UOO071", format!("{}{}MOVE 0 TO L\nINVOKE S \"indexOfSubCollection\" USING T L RETURNING H", c("S", "abc"), c("T", "b")), "not supported: \"indexOfSubCollection\" of "),
+        ("UOO072", format!("{}MOVE 2 TO L\nMOVE 1 TO H\nINVOKE S \"copyFromTo\" USING L H RETURNING T", c("S", "abc")), "not supported: \"copyFromTo\" of "),
+        (
+            "UOO073",
+            "MOVE \"ab\" TO X\nMOVE 2 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING S\nMOVE 3 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING T\nINVOKE S \"equal\" USING T RETURNING R".into(),
+            "not supported: \"equal\" of Filenames of 2 and 3 characters",
+        ),
+        ("UOO125", "MOVE \"Cargo.toml/x\" TO X\nMOVE 12 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"exists\" RETURNING R".into(), "not supported: \"exists\" of a Filename whose file"),
+        (
+            "UOO126",
+            "MOVE \"c:\\dos\\fred.txt\" TO Y\nMOVE 15 TO N\nINVOKE Filename \"withLengthValue\" USING N Y RETURNING S\nMOVE \"a.b\" TO X\nMOVE LOW-VALUE TO X(4:1)\nINVOKE S \"setBasenameZ\" USING X".into(),
+            "not supported: \"setBasenameZ\" with a part",
+        ),
+    ];
+    for (code, statements, place) in cases {
+        reached(&mf_strings(&statements), code, place);
+    }
+}
+
+/// [MF] The points of the collections which no other test reaches, each at its place: "concat" with
+/// a collection of other intrinsic data (clcoll00, clseqn00; UOO083), "isCompatible" with a CharacterArray
+/// (clcoll0r; UOO099), "capacity" and "clear" after it grew (cldyar08, cldyar09; UOO108), "withAll"
+/// of a CharacterArray (clcoll07, clcoll10, clcoll13; UOO028), and "minus" of an IdentitySet with a ValueSet (clvalu0a;
+/// UOO114).
+#[test]
+fn micro_focus_collection_points_at_their_places() {
+    let one = values_of("D", "OrderedCollection", &[5]);
+    let grown = values_of("D", "OrderedCollection", &[1, 2, 3, 4, 5]);
+    let text = "MOVE \"ab\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING L W RETURNING T\n";
+    let cases: Vec<(&str, String, &str)> = vec![
+        (
+            "UOO083",
+            format!("{one}MOVE 3 TO F\nINVOKE cobolpicx \"newClass\" USING F RETURNING C\nINVOKE OrderedCollection \"ofValues\" USING C N RETURNING B\nINVOKE D \"concat\" USING B RETURNING S"),
+            "not supported: \"concat\" of ",
+        ),
+        ("UOO099", format!("{one}{text}INVOKE D \"isCompatible\" USING T RETURNING R"), "not supported: \"isCompatible\" of "),
+        ("UOO108", format!("{grown}INVOKE D \"capacity\" RETURNING K"), "not supported: \"capacity\" of "),
+        ("UOO108", format!("{grown}INVOKE D \"clear\""), "not supported: \"clear\" of "),
+        ("UOO028", format!("{text}INVOKE Bag \"withAll\" USING T RETURNING S"), "not supported: \"withAll\" of "),
+    ];
+    for (code, statements, place) in cases {
+        reached(&mf_collections(&statements), code, place);
+    }
+    let minus = "INVOKE ValueSet \"ofReferences\" USING I RETURNING D\nINVOKE IdentitySet \"ofReferences\" USING I RETURNING U\nINVOKE U \"minus\" USING D RETURNING A";
+    reached(&mf_characters(minus), "UOO114", "not supported: \"minus\" of ");
+}
+
+/// [MF] "className", "description" and "display" of an object whose class has another name in
+/// CLASS-ID than its file (clbase06, clbase0j, 17.4.1, 11.2): which the class library takes, the
+/// manual does not tell (UOO006).
+#[test]
+fn micro_focus_class_name_and_file_name_differ() {
+    let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &[("Greeter", "grt"), ("Base", "base")], "", "");
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"grt\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n\
+             PROCEDURE DIVISION.\n    INVOKE Greeter \"new\" RETURNING G\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    for statements in ["INVOKE G \"className\" RETURNING R", "INVOKE G \"description\" RETURNING R", "INVOKE G \"display\""] {
+        let got = outcome_in(&[&client(statements), &greeter], Dialect::MicroFocus);
+        reached(&got, "UOO006", "not supported: ");
+        assert!(got.contains("whose file is \"grt\""), "{got}");
+    }
+}
+
+/// [MF] "duplicatesNotOK" of Base, whose page does not tell which exception it raises (clbase0r;
+/// UOO044).
+#[test]
+fn micro_focus_duplicates_not_ok_at_its_place() {
+    let sources = [mf_client(MF_DATA, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"duplicatesNotOK\""), mf_account()];
+    let sources: Vec<&str> = sources.iter().map(String::as_str).collect();
+    reached(&outcome_in(&sources, Dialect::MicroFocus), "UOO044", "not supported: the method \"duplicatesNotOK\" of ");
 }

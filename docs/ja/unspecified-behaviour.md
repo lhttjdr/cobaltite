@@ -258,7 +258,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UOO116` | `unspecified.objects.association-object-part` | unknown | MF | refuse |
 | `UOO118` | `unspecified.objects.invoke-as-size` | unknown | MF | refuse |
 | `UOO120` | `unspecified.objects.get-address` | unknown | MF | refuse |
-| `UOO121` | `unspecified.objects.values-no-element` | unknown | MF | refuse |
 | `UOO124` | `unspecified.objects.filename-wildcards` | unknown | MF | refuse |
 | `UOO125` | `unspecified.objects.filename-unknown-file` | unknown | MF | refuse |
 | `UOO126` | `unspecified.objects.filename-part` | unknown | MF | refuse |
@@ -273,7 +272,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
-- `UOO001` から `UOO133`（85 点）：Micro Focus のネイティブ OO クラス・ライブラリで、リファレンス（Server Express 2.0 と 4.0 SP2）と Personal COBOL for Windows 1.1 のクラス・ライブラリ・ソースが書いていない、または結果を未定義とする箇所。どの点にも値は記録されていないので、どのレベルでも拒否します。元の拒否文が先に、登録簿が加える文は括弧内に続きます。インタープリターとコンパイル済みプログラムは、実行単位の文字セットと同じく、実行単位の最初のプログラムのポリシーで判定します。
+- `UOO001` から `UOO133`（84 点。`UOO061`、`UOO121`、`UOO122` は廃止し、理由は `objects.toml` にあります）：Micro Focus のネイティブ OO クラス・ライブラリで、リファレンス（Server Express 2.0 と 4.0 SP2）と Personal COBOL for Windows 1.1 のクラス・ライブラリ・ソースが書いていない、または結果を未定義とする箇所。どの点にも値は記録されていないので、どのレベルでも拒否します。元の拒否文が先に、登録簿が加える文は括弧内に続きます。インタープリターとコンパイル済みプログラムは、実行単位の文字セットと同じく、実行単位の最初のプログラムのポリシーで判定します。`UOO012` は例外です。クラス拡張を中間表現に変換する時点、つまり実行単位ができる前に拒否するので、そのクラス自身のソースのポリシーを使います。1 回の実行やコンパイルのソースはすべて同じ規則を使うので、ポリシーは同じです。
 - `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。
 
 ## JSON

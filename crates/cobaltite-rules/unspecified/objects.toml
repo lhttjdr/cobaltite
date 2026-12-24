@@ -520,13 +520,6 @@ scope = "MF"
 what = "getAddress of intrinsic data"
 searched = "clintr05; the class-library source of 1996 has no such method of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
 
-[UOO121]
-name = "unspecified.objects.values-no-element"
-class = "unknown"
-scope = "MF"
-what = "a method of a collection of values which gives back no element"
-searched = "clintr0j and the pages of the collections of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
-
 [UOO124]
 name = "unspecified.objects.filename-wildcards"
 class = "unknown"
@@ -596,3 +589,8 @@ class = "unknown"
 scope = "MF"
 what = "whatdidntIUnderstand of a message name with upper case letters"
 searched = "clbase25 of the class library reference of Server Express 2.0 and 4.0 SP2, and OOCTRL(+F) (optrbl of Server Express 4.0 SP2), which does not tell whether it folds a name in an item"
+
+[retired]
+UOO061 = "merged into UOO001 (T0363): the same question, a SortedCollection after addNoSort and before reSort"
+UOO121 = "not a point (T0363): a collection of values always has an element there, as element_in makes one for each part of a template and iteration refuses an Array element which atPut did not store (UOO026); the arm is unreachable!"
+UOO122 = "not a point (T0363): an unreachable! of to_undefined, not a refusal"
