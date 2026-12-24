@@ -59,7 +59,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，180 个接受，32 个部分拒绝，65 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"` 也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，180 个接受，32 个部分拒绝，65 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -198,7 +198,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
   - 有它时拒绝 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。
 - 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
-- `DBSPACE"MIXED"`（2J）自 T0228 起接受，见“Micro Focus 的国家字符和 DBCS 数据项”。`RWHARDPAGE` 自 T0217 起接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO`（64）自 T0232 起接受，见“SPZERO”。
+- `DBSPACE"MIXED"`（2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`RWHARDPAGE` 自 T0217 起接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO`（64）自 T0232 起接受，见“SPZERO”。
 - 测试：options.rs 中的 `micro_focus_run_time_refusals_t0205` 和 mf_directives.rs 的各行；interp 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51` 和 `names_upper_case_without_preservecase_hrcdrhcdirc9`，以及 micro_focus_probes.rs 的 PROBE14；cobaltite-java 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` 和 `parameter_count_check_off_hrcdrhcdir51`；cobaltite-cli 的 compile.rs 中的 `parameter_count_check_off_is_not_supported` 和程序 `division-undefined-mf.cbl`。
 
 **运行时指令，第二批（T0216，2026-12-22）。** 审查中的另外四个指令现在接受；页面未规定的情况在程序执行到时拒绝。
@@ -238,7 +238,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 这样的指令写在程序之间或程序之中时，连同其页面及该页面的原话一起拒绝，包括其默认值、`NO` 形式和带连字符的名称（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）。以前不改变设置时会放行。
   - “$SET: 任意”的指令仍可写在任何位置（`KEYCHECK`，HRCDRHCDIR3Z）。
 - 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`；Java 中同样的页（cobaltite-java reports.rs 的 `hard_pages_of_micro_focus_hrcdrhcdir5t`）和编译后的程序（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`，自 T0228 起）。
-- `DBSPACE"MIXED"`（HRCDRHCDIR2J）自 T0228 起接受，见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
+- `DBSPACE"MIXED"`（HRCDRHCDIR2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
 
 **注释行中的指令（T0226，2026-12-22）。** 接受 `DIRECTIVES-IN-COMMENTS`：它有效时，第 7 列为星号、星号后第一个内容是 `$SET` 的注释行按该 `$SET` 读取。
 

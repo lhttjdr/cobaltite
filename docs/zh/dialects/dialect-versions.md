@@ -221,7 +221,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
 
 - 每个产品的级别是其表中最高的级别；2.1 至 2.3 则按 2.2 Update 2 的 `MFLEVEL` 页面，它是第一个列出级别 13 至 18 的：16 为 "Visual COBOL R3 or later; Enterprise Developer 2.0"，17 为 2.2 Update 1，18 为 2.2 Update 2（默认 `MF"18"`），所以 2.1 和 2.2 为 16；更早的 2.1、2.2 和 2.2 Update 1 的页面只列出 1 至 12。
 - 同一级别中表不同的产品是不同的版本（`MF:NE3.0`、`MF:NE3.1`）。
-- 有产品的级别代表其中最新的产品：`MF:10` 即 `MF:OC4.1`，`MF:11` 即 `MF:SX2.2`，`MF:12` 即 `MF:NE5.1`，`MF:16` 即 `MF:2.2`，`MF:17` 即 `MF:2.2U1`，`MF:18` 即 `MF:2.3`，`MF:19` 即 `MF:4.0`，`MF:20` 即 `MF:5.0`，`MF:21` 即 `MF:7.0`，`MF:22` 即 `MF:9.0`，`MF:23` 即 `MF:10.0`，`MF:24` 即默认的 `MF:12.0`（12.0 没有新增级别；11.0 是 `MF:11.0`）。
+- 有产品的级别代表其中最新的产品：`MF:10` 即 `MF:OC4.1`，`MF:11` 即 `MF:SX2.2`，`MF:12` 即 `MF:NE5.1`，`MF:16` 即 `MF:2.2`，`MF:17` 即 `MF:2.2U1`，`MF:18` 即 `MF:2.3U2`，`MF:19` 即 `MF:4.0`，`MF:20` 即 `MF:5.0`，`MF:21` 即 `MF:7.0`，`MF:22` 即 `MF:9.0`，`MF:23` 即 `MF:10.0`，`MF:24` 即默认的 `MF:12.0`（12.0 没有新增级别；11.0 是 `MF:11.0`）。
 - 级别 1 至 9 取 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，13 至 15 取 Net Express 5.0 的表加上在 14 和 15 新增的词（见下），因为找不到它们的产品的表。
 - 高于版本级别的级别被拒绝，因为没有手册说明它在那里的作用。
 
@@ -235,6 +235,12 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - Server Express 5.0 的表就是 Net Express 5.0 的表（Wayback Machine 中 supportline 上 `sx50` 的 `lhares01.htm`）；amc 镜像上 `SE50` 和 `SE51` 的日文 `lhares01.htm`（"V1.3.12 060827"）是 Net Express 4.0 的表，没有 4.0 SP1 的 `NESTED`，所以视为未更新。
   - 不带服务包的 Server Express 4.0 和 5.1 在这里没有表：Wayback Machine 没有 `sx40`、`sx40sp1`、`sx51` 和 `sx51ws02` 的表（2026-12-17）。
 - 级别 16 至 18：2.1、2.2 和 2.2 Update 1 的表相同；2.2 Update 2 和 2.3 的主表相同，其上下文相关词表用 `ELEMENT`、`NAME` 和 `NONNUMERIC` 代替了 `ATTRIBUTE`，所以 `NAME` 不再保留。它们的级别到 `MF15` 为止，`MF15` 增加了 `OBJECT-REFERENCE`。
+- 2.3 Update 1 和 2：它们的主表（`ED23U1` 和 `VC23U2` 的 HRLHLHARES01U005，两者相同）是 3.0 的表去掉 3.0 在 19 保留的 `ALLOCATE`、`FREE`、`JSON` 和 `END-JSON`，上下文相关词表与 2.3 相同；所以到 18 为止它们采用 3.0 的表。与 2.3 不同，它们在 13 保留 `JOINING`，在 14 保留 `BIT`、`BOOLEAN` 和 `GROUP-USAGE`，在 17 保留 `DATE-AND-TIME`，在 18 保留 `ATTRIBUTE`，不保留 `TRANSACTION`。
+- 2.3 Update 1 和 2 的指令也与 2.3 不同（amc 上 `ED23`、`ED23U1` 和 `VC23U2` 的页面；没有 `ED23U2`）：
+  - `DBSPACE"MIXED"` 从 2.3 Update 1 起才有（HRCDRHCDIR2J）；`MF:2.3` 及以前拒绝。
+  - `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从 2.3 Update 2 起才有（其指令列表 HRCDRHCDIR0W）。
+  - 从 2.3 Update 1 起，`cobol.dir` 中被编译器拒绝的指令会终止编译，与 3.0 以后相同（HHBUCHCOMP09）；2.3 及以前忽略它继续。
+  - 2.1 至 4.0 的 `DBCS` 页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。参见 unspecified-behaviour.md 的 `UDI007`。
 - 级别 19 至 22：
   - 3.0、4.0 和 5.0 的表相同，但 Enterprise Developer 3.0 的表没有 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，尽管其页面有这些语句（`JSON GENERATE`、`ALLOCATE`），所以视为不完整。
   - 6.0 和 7.0 的表相同；8.0 增加 `POINTER-32`。

@@ -105,6 +105,9 @@ pub(crate) struct Lowerer<'a> {
     /// [MF] The condition being lowered is that of IF, EVALUATE or PERFORM UNTIL, whose comparisons DBSPACE"MIXED"
     /// defines (HRCDRHCDIR2J), see `Lowerer::texts`.
     pub(crate) mixed_defined: Cell<bool>,
+    /// [MF] The warning of the point UDI007 (the default of DBCS of 2.1 to 4.0, `Settings::dbcs_level`) where the
+    /// policy accepted it and a DBCS item or literal needed the level.
+    pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -399,6 +402,7 @@ fn program<'a>(
         moved_dbcs_literal: Cell::new(false),
         codes_of: Default::default(),
         mixed_defined: Cell::new(false),
+        dbcs_notice: std::cell::RefCell::new(None),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -844,7 +848,9 @@ impl<'a> Lowerer<'a> {
 
     /// The points of rules without a value which the policy accepted, with their warnings.
     pub(crate) fn unspecified_notices(&self) -> Vec<cobaltite_rules::unspecified::Notice> {
-        self.unknown.notices.clone()
+        let mut notices = self.unknown.notices.clone();
+        notices.extend(self.dbcs_notice.borrow().clone());
+        notices
     }
 
     /// Whether the rule `key` is known, as [`needs`](Self::needs) asks.
@@ -1494,7 +1500,14 @@ impl<'a> Lowerer<'a> {
             _ => self.literal(one)?,
         }) })();
         let is_dbcs_literal = self.dbcs_literals.replace(before) == Some(true);
-        let literal = lowered?;
+        // [MF] NCHAR: the VALUE of an item of class NCHAR is an NCHAR literal (HRLHLHEDBC0P); which others are one,
+        // by the version, `nchar_value` tells.
+        let literal = match (&*kind, lowered?) {
+            (Kind::Dbcs(Some(_), _, Some(code)), literal) if !is_dbcs_literal && !matches!(literal, Operand::Figurative(Figurative::Space)) => {
+                self.nchar_value(&literal, one, item, *code, &clause)?
+            }
+            (_, literal) => literal,
+        };
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
@@ -1507,8 +1520,8 @@ impl<'a> Lowerer<'a> {
             Kind::Dbcs(Some(space), _, code) => match &literal {
                 Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
                 Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
-                // [MF] NCHAR: the VALUE of an item of class NCHAR is an NCHAR literal (HRLHLHEDBC0P).
-                _ if code.is_some() => return self.nchar_value_refused(&literal, item, code.expect("is some"), &clause),
+                // [MF] NCHAR: an NCHAR literal which `nchar_value` has taken.
+                _ if code.is_some() => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
                 // [MF] A quoted literal is alphanumeric, also with DBCS characters (HRLHLHDBCS01S015);
                 // quoted NCHAR literals need NCHAR, which excludes DBCS (HRCDRHCDIR4J).
                 _ => return error(

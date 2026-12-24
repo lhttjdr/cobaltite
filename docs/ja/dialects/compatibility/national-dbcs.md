@@ -44,6 +44,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - `DBCS"3"` はそのすべてを、`DBCS"2"` は `PIC G` と G 定数だけを許します（HRCDRHCDIR2I）。
 - 水準はプログラムが与えるか、既定のもので、Windows では `DBCS"3"`、UNIX では `NODBCS` です（HRCDRHCDIR2I）。そのため規則が `platform` を示す必要があり（semantic-rules.md を参照）、示さなければこれらの項目は拒否されます。
 - UNIX では、プログラムが `DBCS` か `NODBCS` を与えない限り拒否されます。既定の方言 `DIALECT"MF"` が `DBCS"3"` を設定し（HRCDRHCDIR2P、HRCDRHCDIRB7）、そのページと食い違うためです。
+- 2.1 から 4.0（`MF:2.1` から `MF:4.0`、および `MF:16` から `MF:19`）では `DBCS` のページがすべてのプラットフォームで `NODBCS` としているので、Windows でも同じです。これは [unspecified-behaviour.md](../../unspecified-behaviour.md) の点 `UDI007` で、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採ります。
 - `SAA`、`VSC2"2"`、`VSC2"3"`、`MF"7"` は `DBCS"2"` を、`COBOL370`、`MF"8"` 以上、`XOPEN` は `DBCS"3"` を設定します（HRCDRHCDIR2I）。
 
 文字と空白：
@@ -51,7 +52,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - 文字はソースのコードページのもので、`--encoding` が Shift_JIS か EUC-JP として与えます。与えなければこれらの項目は拒否されます。
 - 固定形式と可変形式の桁はそのコードページのバイトで数えるので、EUC の半角カタカナは 2 桁です（FLAGEUC のメッセージ 1092、HRCDRHCDIRCH；HRLHLHINTR01U999）。IBM と GC も同じです（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 - `DBSPACE`（`MF"7"` より上で既定）では、DBCS の空白はシフト JIS で X'8140'、EUC で X'A1A1' です（HRLHLHEDBC0N）。`NODBSPACE` では x"2020" です（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` は受け付けます（T0228 から）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
+- `DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます（T0228 から）。`MF:2.3` 以前では拒否します。2.3 のページに MIXED がないためです（ED23 の HRCDRHCDIR2J）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
   - `IF`、`EVALUATE`、`PERFORM UNTIL` での、データ項目と `SPACE` の等しい・等しくないの比較はページのとおりです。PIC G または N の項目は、2 バイトの各組が 2 バイトの空白か 1 バイトの空白 2 つなら `SPACE` と等しくなります。英数字項目（集団項目と部分参照も）は、1 バイトの空白と 2 バイトの空白だけなら `SPACE` と等しくなります。2 バイトの空白はどのバイト位置でもよく、項目の長さの中に収まる必要があります。
   - 長さの違う 2 つのデータ項目は、短い方の長さの中で違いがなく、長い方の残りが上の規則で `SPACE` と等しければ等しくなります。
   - ページはほかの比較を挙げていません：大小（`<`、`>`、`THRU`）、定数、レベル 88、`SEARCH`、ほかの表意定数です。これらは一般の規則のまま実行します。ページの規則では等しく、一般の規則では等しくなく、そのため関係の結果が等しい場合と変わるところだけ、HRCDRHCDIR2J を示すメッセージでプログラムを止めます。
@@ -122,9 +123,18 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - ネイティブのプログラムも同じランタイムで転記します。Java には DBCS 項目がないので、NCHAR 字類の項目を拒否します。
 - 比較はバイトごとで、2 つの NCHAR オペランドの短い方を DBCS の空白で埋めます。長さの違う集団項目は、ページが DBCS オペランドについてしか埋め方を述べないので拒否します（HRLHLHEDBC0T）。`STRING`、`UNSTRING`、`INSPECT` は混在したオペランドを拒否します（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
 
+レベル 18 まで（Enterprise Developer と Visual COBOL 2.3 Update 2、およびそれ以前の製品）は、NCHAR 項目の `VALUE` に DBCS 文字だけの引用符付き定数、または `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE` も書けます。3.0 から、およびバージョンなしの `MF` では拒否します（下記）。
+
+- ページ：Enterprise Developer 2.1 から 2.3 Update 2 と Visual COBOL 2.3 Update 2 の日本語版 HRLHLHEDBC01、「NCHAR 定数」（s012）、「NCHAR 定数の項類」（s013）、「表意定数」（s015）、「表意定数の値」（s016）、`VALUE` 句（s030）。MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 と 5.1 WP1 の「NCHAR Literals」。
+- 値：`ZERO` X"824F"（EUC では X"A3B0"）、`HIGH-VALUE` X"FFFF"、`LOW-VALUE` X"0000"、`QUOTE` X"818D"（EUC では X"A1ED"）。定数は DBCS の空白で埋め、項目より長くはできません。
+- 2.1 でマニュアルが食い違います。英語版 Enterprise Developer 2.1 は HRLHLHEDBC01S010「Literals」をすでに DBCS の章（HRLHLHDBCS01）の下に移して相互参照するだけで、NCHAR 定数を定義していません。レベル 18 までは、それ以前の英語版マニュアルとも一致する日本語版 2.x の明文に従います。
+- これらのレベルでも拒否するもの：`APOST` のときの `QUOTE`、`PROGRAM COLLATING SEQUENCE` があるときの `HIGH-VALUE`、`LOW-VALUE`（表に値がありません）、定数つきの `ALL`、記号文字。
+- すべてのレベルで、s012 が NCHAR 定数を形（引用符で囲んだ文字列）で定義するので、16 進定数、連結式（HRLHLHCLANU014F006）、定数名（GUID-286A88B5）はバイトにかかわらず拒否します。
+- テスト：`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` の `nchar2_value_by_version_hrlhlhedbc01_s012`。
+
 拒否のままのものと、それを定めていないページ：
 
-- `VALUE` の DBCS 文字だけの引用符付き定数、および `VALUE` や `MOVE` の `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE`。Net Express 5.1 WP1 はこれらを NCHAR 定数とします（lhedbc01.htm「NCHAR Literals」「Figurative Constants」、値つき）が、Visual COBOL は NCHAR の章の定数を DBCS の章に任せ（HRLHLHEDBC01S010）、そこでは引用符付き定数は英数字で（HRLHLHDBCS01S015）、DBCS 定数になるのは `SPACE` だけです（HRLHLHDBCS01U777）。`VALUE` の英数字定数はエラーです（HRLHLHEDBC0P）。
+- 3.0 から、およびバージョンなしの `MF` では、`VALUE` の DBCS 文字だけの引用符付き定数と、`VALUE` の `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE`。すべてのバージョンで、`MOVE` のこれらの表意定数。3.0 以降の Visual COBOL と Enterprise Developer は NCHAR の章の定数を DBCS の章に任せ（HRLHLHEDBC01S010）、そこでは引用符付き定数は英数字で（HRLHLHDBCS01S015）、DBCS 定数になるのは `SPACE` だけです（HRLHLHDBCS01U777）。表意定数が NCHAR 定数になるのは NCHAR 定数しか書けない箇所だけで（s015）、NCHAR 項目への `MOVE` は英数字の送り出し側も受け付けます（HRLHLHEDBC0Y G1）。`VALUE` の英数字定数はエラーです（HRLHLHEDBC0P）。
 - `IS JAPANESE`：どのバイトの組が正しい 2 バイト文字かを述べるページがなく、空白だけの項目を Net Express 5.1 WP1 は含め、Visual COBOL は含めません（lhedbc0u.htm、HRLHLHEDBC0U）。
 - 形式 1 の `ACCEPT` は変換しませんが、短い行を何で埋めるかを述べるページがありません（HRLHLHEDBC0V）。画面の `ACCEPT` は、同じ欠けた表で 1 バイト文字を変換します（HRLHLHEDBC0V の形式 4 と 5）。NCHAR 項目を持つ集団項目を 1 つのフィールドとして入力する場合（ブロックモード、`MS`）も同じです。
 - `INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED` は、NCHAR 項目が NCHAR 範疇なので拒否します（HRLHLHEDBC0W）。

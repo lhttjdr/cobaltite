@@ -318,7 +318,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `integer-dates = "lilian"`：函数的第 1 天是 1582 年 10 月 15 日，而不是 1601 年 1 月 1 日，用于 `INTDATE(LILIAN)`。
 - `quote = "apostrophe"`：表意常量 `QUOTE` 是什么，用于 `APOST`。
 
-Micro Focus 源程序外的指令先于源程序中的指令：`cobol.dir`、`cob` 的选项、`cobaltite.toml` 和命令行中的指令。所选级别的手册中没有的 `cobol.dir` 指令，在 Enterprise Developer 2.1 到 2.3 和 Server Express 4.0 SP2 被跳过并给出提示 `PRT002`，因为这些编译器会跳过它继续编译（HHBUCHCOMP09）；在其他级别被拒绝。用单引号括起的参数（如 `OOCTRL'-W'`）在任何地方都被拒绝。[详情](../evidence/micro-focus.md#mf-directive-quotes)。
+Micro Focus 源程序外的指令先于源程序中的指令：`cobol.dir`、`cob` 的选项、`cobaltite.toml` 和命令行中的指令。所选级别的手册中没有的 `cobol.dir` 指令，在 2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3 和 Server Express 4.0 SP2 被跳过并给出提示 `PRT002`，因为这些编译器会跳过它继续编译（HHBUCHCOMP09）；在其他级别被拒绝。用单引号括起的参数（如 `OOCTRL'-W'`）在任何地方都被拒绝。[详情](../evidence/micro-focus.md#mf-directive-quotes)。
 
 ### COBOL 85 标准
 

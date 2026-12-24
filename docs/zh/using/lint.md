@@ -64,7 +64,7 @@
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | `EXEC ORACLE IFDEF` 和 `IFNDEF` 中没有任何地方定义的符号 | `check` |
 | `SQL002` | `lint.sql.values-first-element` | warning | Oracle | `VALUES` 中宿主表与标量混用，只用到第一个元素 | Pro\*COBOL Programmer's Guide 10.2，7-10 |
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | `PREPROCESS(cobsql)` 最后一个 `COBSQLTYPE` 的值不对，COBSQL 改用 Oracle：即提示 CSQL-I-003 | Visual COBOL 12.0，CSQL-I-003 (xqe1742952536056)；COBSQLTYPE (pbg1742952534367) |
-| `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | `cobol.dir` 中所选级别的编译器没有的指令；Enterprise Developer 2.1 到 2.3 与 Server Express 4.0 SP2 的编译器跳过它继续编译，Cobaltite 也一样。其他级别拒绝这样的指令 | Enterprise Developer 2.1 到 2.3 的 HHBUCHCOMP09；Server Express 4.0 SP2 cycobc 的 10.2.6.2.1 |
+| `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | `cobol.dir` 中所选级别的编译器没有的指令；2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3 与 Server Express 4.0 SP2 的编译器跳过它继续编译，Cobaltite 也一样。其他级别拒绝这样的指令 | Enterprise Developer 2.1 到 2.3 的 HHBUCHCOMP09；Server Express 4.0 SP2 cycobc 的 10.2.6.2.1 |
 
 抑制注释本身也是规则的结果：
 

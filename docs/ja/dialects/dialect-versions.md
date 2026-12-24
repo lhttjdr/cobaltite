@@ -221,7 +221,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
 
 - 各製品のレベルはその表の最高のレベルで、2.1 から 2.3 は、レベル 13 から 18 を初めて挙げた 2.2 Update 2 の `MFLEVEL` のページによります：16 は "Visual COBOL R3 or later; Enterprise Developer 2.0"、17 は 2.2 Update 1、18 は 2.2 Update 2（既定 `MF"18"`）なので、2.1 と 2.2 は 16 です。それより前の 2.1、2.2、2.2 Update 1 のページは 1 から 12 だけを挙げています。
 - 同じレベルで表が異なる製品は別のバージョンです（`MF:NE3.0`、`MF:NE3.1`）。
-- 製品のあるレベルはその最新の製品を指します：`MF:10` は `MF:OC4.1`、`MF:11` は `MF:SX2.2`、`MF:12` は `MF:NE5.1`、`MF:16` は `MF:2.2`、`MF:17` は `MF:2.2U1`、`MF:18` は `MF:2.3`、`MF:19` は `MF:4.0`、`MF:20` は `MF:5.0`、`MF:21` は `MF:7.0`、`MF:22` は `MF:9.0`、`MF:23` は `MF:10.0`、`MF:24` は既定の `MF:12.0` です（12.0 は新しいレベルを加えません。11.0 は `MF:11.0`）。
+- 製品のあるレベルはその最新の製品を指します：`MF:10` は `MF:OC4.1`、`MF:11` は `MF:SX2.2`、`MF:12` は `MF:NE5.1`、`MF:16` は `MF:2.2`、`MF:17` は `MF:2.2U1`、`MF:18` は `MF:2.3U2`、`MF:19` は `MF:4.0`、`MF:20` は `MF:5.0`、`MF:21` は `MF:7.0`、`MF:22` は `MF:9.0`、`MF:23` は `MF:10.0`、`MF:24` は既定の `MF:12.0` です（12.0 は新しいレベルを加えません。11.0 は `MF:11.0`）。
 - レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を、13 から 15 は Net Express 5.0 の表に 14 と 15 で追加された語を加えたもの（下記）を使います。それらの製品の表が見つからないためです。
 - バージョンのレベルより上のレベルは、そこでの働きを述べたマニュアルがないので拒否します。
 
@@ -235,6 +235,12 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - Server Express 5.0 の表は Net Express 5.0 の表です（Wayback Machine の supportline の `sx50` の `lhares01.htm`）。amc のミラーの `SE50` と `SE51` の日本語の `lhares01.htm`（"V1.3.12 060827"）は Net Express 4.0 の表で、4.0 SP1 の `NESTED` がないため、更新されていないものとみなします。
   - サービスパックなしの Server Express 4.0 と 5.1 にはここでは表がありません：Wayback Machine には `sx40`、`sx40sp1`、`sx51`、`sx51ws02` の表がありません（2026-12-17）。
 - レベル 16 から 18：2.1、2.2、2.2 Update 1 の表は同じです。2.2 Update 2 と 2.3 は主な表が同じで、その文脈依存語の表は `ATTRIBUTE` の代わりに `ELEMENT`、`NAME`、`NONNUMERIC` を持つので、`NAME` はもう予約されません。これらのレベルは `MF15` までで、`MF15` が `OBJECT-REFERENCE` を加えます。
+- 2.3 Update 1 と 2：主な表（`ED23U1` と `VC23U2` の HRLHLHARES01U005、両者は同じ）は 3.0 の表から 3.0 がレベル 19 で予約する `ALLOCATE`、`FREE`、`JSON`、`END-JSON` を除いたもので、文脈依存語の表は 2.3 と同じです。そのため 18 までは 3.0 の表を使います。2.3 と違い、13 で `JOINING`、14 で `BIT`、`BOOLEAN`、`GROUP-USAGE`、17 で `DATE-AND-TIME`、18 で `ATTRIBUTE` を予約し、`TRANSACTION` は予約しません。
+- 2.3 Update 1 と 2 は指令も 2.3 と違います（amc の `ED23`、`ED23U1`、`VC23U2` のページ。`ED23U2` はありません）：
+  - `DBSPACE"MIXED"` は 2.3 Update 1 からです（HRCDRHCDIR2J）。`MF:2.3` 以前では拒否します。
+  - `NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` は 2.3 Update 2 からです（その指令一覧 HRCDRHCDIR0W）。
+  - 2.3 Update 1 以降、`cobol.dir` の指令をコンパイラが拒否するとコンパイルが止まります。3.0 以降と同じです（HHBUCHCOMP09）。2.3 以前はそれを除いて続けます。
+  - 2.1 から 4.0 の `DBCS` のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。unspecified-behaviour.md の `UDI007` を参照。
 - レベル 19 から 22：
   - 3.0、4.0、5.0 の表は同じですが、Enterprise Developer 3.0 の表には `JSON`、`END-JSON`、`ALLOCATE`、`FREE` がありません。そのページにはこれらの文（`JSON GENERATE`、`ALLOCATE`）があるので、不完全とみなします。
   - 6.0 と 7.0 の表は同じで、8.0 は `POINTER-32` を加えます。

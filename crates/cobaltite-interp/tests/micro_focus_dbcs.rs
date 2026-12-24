@@ -20,13 +20,13 @@ fn source(options: &str, environment: &str, data: &str, procedure: &str) -> Stri
 
 /// Lowered by the rules of Micro Focus on `platform`, with the source in `encoding`.
 fn lowered(source: &str, platform: Option<Platform>, encoding: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    lowered_with(source, platform, encoding, true)
+    lowered_with(source, platform, encoding, true, None)
 }
 
 /// As [`lowered`], with alphanumeric literals in Shift JIS, as `cobaltite run --encoding Shift_JIS` has them, and
 /// not in UTF-8.
 fn lowered_sjis(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    lowered_with(source, Some(Platform::Unix), Some(SJIS), false)
+    lowered_with(source, Some(Platform::Unix), Some(SJIS), false, None)
 }
 
 /// What [`lowered_sjis`] shows when it runs, or how it fails.
@@ -41,13 +41,22 @@ fn shown_sjis(source: &str) -> Vec<u8> {
     out
 }
 
-fn lowered_with(source: &str, platform: Option<Platform>, encoding: Option<&str>, utf8: bool) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+fn lowered_with(source: &str, platform: Option<Platform>, encoding: Option<&str>, utf8: bool, syntax: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with_policy(source, platform, encoding, utf8, syntax, &[])
+}
+
+/// As [`lowered_with`], with these levels of `--unspecified` (docs/unspecified-behaviour.md).
+fn lowered_with_policy(source: &str, platform: Option<Platform>, encoding: Option<&str>, utf8: bool, syntax: Option<&str>, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     cobaltite_core::util::set_thread_source_encoding(encoding).unwrap();
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    let of = Rules::of(Dialect::MicroFocus);
+    let mut rules = (*syntax.map_or(of.clone(), |s| of.with_syntax(s))).clone();
     rules.platform = platform;
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
     let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect());
@@ -209,6 +218,62 @@ fn dbspace_mixed_refusals_hrcdrhcdir2j() {
     refused(&source("CHARSET\"EBCDIC\" DBSPACE\"MIXED\"", "", data, procedure), win, Some(SJIS), "HRCDRHCDIR2J");
     refused(&source("DBSPACE\"MIXED\" NCHAR\"2\"", "", data, procedure), win, Some(SJIS), "no page tells whether the rules of MIXED");
     refused(&source(set, "", data, procedure), win, None, "give the encoding of the source");
+}
+
+/// DBSPACE"MIXED" came with 2.3 Update 1: the page of DBSPACE of Enterprise Developer 2.3 has only DBSPACE and NODBSPACE,
+/// that of 2.3 Update 1 has MIXED (HRCDRHCDIR2J of ED23 and ED23U1). A program with it is refused under `MF:2.3` and
+/// before, and runs under `MF:2.3U1` and `MF:2.3U2`.
+#[test]
+fn dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j() {
+    let program = source("DBSPACE\"MIXED\"", "", "01 X PIC X(4).", "    MOVE X\"20208140\" TO X\n    IF X = SPACE DISPLAY \"S\" END-IF");
+    let win = Some(Platform::Windows);
+    for syntax in ["MF:2.3", "MF:2.2U2", "MF:2.1"] {
+        let e = lowered_with(&program, win, Some(SJIS), true, Some(syntax)).unwrap_err();
+        let why = "not supported: the option DBSPACE\"MIXED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3)";
+        assert!(e.iter().any(|e| e.contains(why)), "{syntax}: {e:?}");
+    }
+    for syntax in ["MF:2.3U1", "MF:2.3U2"] {
+        let programs = lowered_with(&program, win, Some(SJIS), true, Some(syntax)).unwrap();
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, b"S\n", "{syntax}");
+    }
+}
+
+/// The pages of DBCS of 2.1 to 4.0 give NODBCS as the default with no platform (HRCDRHCDIR2I of ED23, ED23U1, VC23U2 and
+/// the others), while DIALECT"MF", their default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): with these versions a
+/// PIC N item without DBCS or NODBCS is refused on Windows too, where 5.0 and later give DBCS"3". This is the point
+/// UDI007 of the registry: refused by default, before anything runs; with `unguaranteed` the program runs with
+/// DBCS"3", what DIALECT"MF" sets, and a warning; `measured` stays refused, as no source may be measured for MF.
+#[test]
+fn dbcs_default_of_2_3_hrcdrhcdir2i() {
+    let data = "01 N PIC N(2).";
+    let moved = "    MOVE SPACES TO N\n    DISPLAY N";
+    let win = Some(Platform::Windows);
+    for syntax in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:4.0"] {
+        let e = lowered_with(&source("", "", data, moved), win, Some(SJIS), true, Some(syntax)).unwrap_err();
+        let why = format!("the page of DBCS of {} gives NODBCS as the default on every platform (HRCDRHCDIR2I)", &syntax[3..]);
+        assert!(e.iter().any(|e| e.contains(&why) && e.contains("give DBCS or NODBCS in the program") && e.contains("(UDI007 unspecified.directives.dbcs-default-2x")), "{syntax}: {e:?}");
+        let programs = lowered_with(&source("DBCS\"3\"", "", data, moved), win, Some(SJIS), true, Some(syntax)).unwrap();
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, bytes(&[&SPACE, &SPACE, b"\n"]), "{syntax}");
+    }
+    assert!(lowered_with(&source("", "", data, moved), win, Some(SJIS), true, Some("MF:5.0")).is_ok());
+    let unix = Some(Platform::Unix);
+    for levels in [&["UDI007=unguaranteed"][..], &["unguaranteed"]] {
+        let programs = lowered_with_policy(&source("", "", data, moved), unix, Some(SJIS), true, Some("MF:2.3"), levels).unwrap();
+        let notices: Vec<&str> = programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect();
+        assert_eq!(notices.iter().filter(|c| **c == "UDI007").count(), 1, "{levels:?}: {notices:?}");
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, bytes(&[&SPACE, &SPACE, b"\n"]), "{levels:?}");
+    }
+    let e = lowered_with_policy(&source("", "", data, moved), unix, Some(SJIS), true, Some("MF:2.3U2"), &["UDI007=measured"]).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("UDI007") && e.contains("measured was asked, but no source may be measured for MF")), "{e:?}");
+    // A program which uses no DBCS item does not reach the point, and gets no warning.
+    let programs = lowered_with_policy(&source("", "", "01 X PIC X.", "    DISPLAY X"), unix, Some(SJIS), true, Some("MF:2.3"), &["unguaranteed"]).unwrap();
+    assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UDI007"));
 }
 
 /// The VALUE of a DBCS item is a DBCS literal (HRLHLHDBCS0X, VC 11.0 en 6Tlwicy59myjFRX_0OWDvA) or SPACE
@@ -633,7 +698,8 @@ fn nchar2_option_accepted_sets_dbspace() {
 /// that of the directive DBCS. A quoted literal of DBCS characters only is one by Net Express 5.1 WP1
 /// (lhedbc01.htm "NCHAR Literals") but alphanumeric by the DBCS chapter, to which Visual COBOL sends the literals of
 /// the NCHAR chapter (HRLHLHEDBC01S010, HRLHLHDBCS01S015); ZERO, HIGH-VALUE, LOW-VALUE and QUOTE are NCHAR literals
-/// by Net Express 5.1 WP1 ("Figurative Constants") but only SPACE by the DBCS chapter (HRLHLHDBCS01U777): refused.
+/// by Net Express 5.1 WP1 ("Figurative Constants") but only SPACE by the DBCS chapter (HRLHLHDBCS01U777): refused for
+/// `MF`, the last version, as from 3.0 (see `nchar2_value_by_version_hrlhlhedbc01_s012` for 2.3 Update 2 and before).
 #[test]
 fn nchar2_value_needs_nchar_literal_hrlhlhedbc0p() {
     let win = Some(Platform::Windows);
@@ -650,6 +716,97 @@ fn nchar2_value_needs_nchar_literal_hrlhlhedbc0p() {
     }
     assert_eq!(shown(&value("N\"日本\""), SJIS), bytes(&[&NICHI, &HON, b"\n"]));
     assert_eq!(shown(&value("SPACE"), SJIS), bytes(&[&SPACE, &SPACE, b"\n"]));
+}
+
+/// NCHAR"2" by the version: up to level 18, Enterprise Developer and Visual COBOL 2.3 Update 2, a quoted literal of DBCS
+/// characters only is an NCHAR literal (the Japanese HRLHLHEDBC01 of 2.1 to 2.3 Update 2, "NCHAR 定数", s012 and s013;
+/// MF COBOL 3.2, Server Express 4.0 SP2, Net Express 5.0 and 5.1 WP1, "NCHAR Literals"), so it is the VALUE of an NCHAR
+/// item (s030), padded with DBCS spaces and not longer than the item. ZERO, HIGH-VALUE, LOW-VALUE and QUOTE are then
+/// NCHAR literals with the values of the table "表意定数の値" (s015, s016): X"824F", X"FFFF", X"0000", X"818D" in Shift JIS,
+/// X"A3B0" and X"A1ED" for ZERO and QUOTE in EUC. Refused: QUOTE with APOST and HIGH-VALUE with a PROGRAM COLLATING
+/// SEQUENCE, for which the table gives no value, ALL with a literal, a literal with characters of one byte, and, as s012
+/// defines an NCHAR literal by its form, a hexadecimal literal, a concatenation expression and a symbolic character. From
+/// 3.0 the Japanese HRLHLHEDBC01S010 sends the literals to the DBCS chapter, where a quoted literal is alphanumeric
+/// (HRLHLHDBCS01S015) and only SPACE is a DBCS literal (HRLHLHDBCS01U777): refused at 3.0 and 12.0. Under the directive
+/// DBCS a quoted literal stays alphanumeric in every version (HRLHLHDBCS01S015, HRCDRHCDIR4J).
+/// The manuals disagree at 2.1: the English Enterprise Developer 2.1 has already put HRLHLHEDBC01S010 "Literals" under
+/// the DBCS chapter (HRLHLHDBCS01), and only cross-references it, without defining an NCHAR literal. The explicit text of
+/// the Japanese 2.x pages, with which Net Express 5.1 WP1 and the English manuals before agree, decides up to level 18
+/// (PM decision, T0390). MF:2.3U1 and 2.3U2 follow by their level.
+#[test]
+fn nchar2_value_by_version_hrlhlhedbc01_s012() {
+    let win = Some(Platform::Windows);
+    let program = |set: &str, data: &str| source(set, "", data, "    DISPLAY N");
+    let value = |v: &str| program("NCHAR\"2\"", &format!("01 N PIC N(3) VALUE {v}."));
+    let run_at = |syntax: &str, source: &str, encoding: &str| -> Vec<u8> {
+        let programs = lowered_with(source, win, Some(encoding), false, Some(syntax)).unwrap_or_else(|e| panic!("{syntax}: {e:?}"));
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        out
+    };
+    let refused_at = |syntax: &str, source: &str, expected: &str| {
+        let e = lowered_with(source, win, Some(SJIS), false, Some(syntax)).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(expected)), "{syntax}: {expected}: {e:?}");
+    };
+    // Accepted at 2.1 to 2.3 Update 2 (levels 16 to 18), and by the English manuals before (levels up to 12).
+    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:18", "MF:NE5.1", "MF:SX4.0SP2", "MF:3.2"] {
+        assert_eq!(run_at(syntax, &value("\"日本\""), SJIS), bytes(&[&NICHI, &HON, &SPACE, b"\n"]), "{syntax}");
+        assert_eq!(run_at(syntax, &value("ZERO"), SJIS), bytes(&[&[0x82, 0x4F], &[0x82, 0x4F], &[0x82, 0x4F], b"\n"]), "{syntax}");
+    }
+    let ff = [0xFF, 0xFF];
+    let zz = [0x00, 0x00];
+    let q = [0x81, 0x8D];
+    assert_eq!(run_at("MF:2.3", &value("HIGH-VALUE"), SJIS), bytes(&[&ff, &ff, &ff, b"\n"]));
+    assert_eq!(run_at("MF:2.3", &value("LOW-VALUES"), SJIS), bytes(&[&zz, &zz, &zz, b"\n"]));
+    assert_eq!(run_at("MF:2.3", &value("QUOTE"), SJIS), bytes(&[&q, &q, &q, b"\n"]));
+    // EUC: the literal in EUC, and the EUC values of ZERO and QUOTE.
+    assert_eq!(run_at("MF:2.3", &value("\"日\""), "EUC-JP"), bytes(&[&[0xC6, 0xFC], &[0xA1, 0xA1], &[0xA1, 0xA1], b"\n"]));
+    assert_eq!(run_at("MF:2.3", &value("ZERO"), "EUC-JP"), bytes(&[&[0xA3, 0xB0], &[0xA3, 0xB0], &[0xA3, 0xB0], b"\n"]));
+    assert_eq!(run_at("MF:2.3", &value("QUOTE"), "EUC-JP"), bytes(&[&[0xA1, 0xED], &[0xA1, 0xED], &[0xA1, 0xED], b"\n"]));
+    // s030: not longer than the item.
+    refused_at("MF:2.3", &program("NCHAR\"2\"", "01 N PIC N(1) VALUE \"日本\"."), "the VALUE is longer than the item");
+    // Refused at 2.3 too: what the table gives no value for, ALL, and characters of one byte.
+    refused_at("MF:2.3", &program("NCHAR\"2\" APOST", "01 N PIC N(2) VALUE QUOTE."), "not supported: QUOTE with APOST as the VALUE of N, which is of class NCHAR");
+    let sequence = source(
+        "NCHAR\"2\"",
+        "CONFIGURATION SECTION.\nOBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS S.\nSPECIAL-NAMES.\n    ALPHABET S IS 148, 131.",
+        "01 N PIC N(2) VALUE HIGH-VALUE.",
+        "    DISPLAY N",
+    );
+    refused_at("MF:2.3", &sequence, "in a program with a PROGRAM COLLATING SEQUENCE: HIGH-VALUE and LOW-VALUE are then the highest and lowest character");
+    refused_at("MF:2.3", &value("ALL \"日\""), "not supported: ALL with a literal as the VALUE of N, which is of class NCHAR");
+    refused_at("MF:2.3", &value("\"a日\""), "N is of class NCHAR, and its VALUE has to be an NCHAR literal, such as N\"...\", or SPACE (HRLHLHEDBC0P)");
+    // s012 defines an NCHAR literal by its form, a quoted string: a hexadecimal literal of DBCS bytes, and a
+    // concatenation expression (HRLHLHCLANU014F006), also with an X part, are not one, at 2.3 nor at 3.0.
+    for syntax in ["MF:2.3", "MF:3.0"] {
+        let hex = "not supported: X\"93FA967B\" as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): a \
+                   hexadecimal literal is alphanumeric whatever its bytes; an NCHAR literal is a string of DBCS characters between quotation \
+                   marks or apostrophes (the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, \"NCHAR 定数\", s012)";
+        refused_at(syntax, &value("X\"93FA967B\""), hex);
+        for joined in ["\"日\" & \"本\"", "\"日\" & X\"967B\""] {
+            refused_at(syntax, &value(joined), "a concatenation expression joins alphanumeric or national operands (HRLHLHCLANU014F006)");
+        }
+    }
+    // A constant-name stands for the literal of its VALUE (GUID-286A88B5); whose form is not traced, so refused.
+    let constant = program("NCHAR\"2\"", "78 K VALUE \"日本\".\n01 N PIC N(2) VALUE K.");
+    refused_at("MF:2.3", &constant, "not supported: K as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): a constant-name stands for the literal of its VALUE (GUID-286A88B5), which is not traced here");
+    // A symbolic character is no NCHAR literal, with its own message (not that of QUOTE).
+    let symbolic = source("NCHAR\"2\"", "CONFIGURATION SECTION.\nSPECIAL-NAMES.\n    SYMBOLIC CHARACTERS SQ IS 40.", "01 N PIC N(2) VALUE SQ.", "    DISPLAY N");
+    for syntax in ["MF:2.3", "MF:12.0"] {
+        let e = lowered_with(&symbolic, win, Some(SJIS), false, Some(syntax)).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("not supported: SQ as the VALUE of N") && e.contains("a symbolic character is a character of one byte")), "{syntax}: {e:?}");
+        assert!(!e.iter().any(|e| e.contains("QUOTE with APOST")), "{syntax}: {e:?}");
+    }
+    // From 3.0 refused, also at 12.0.
+    for syntax in ["MF:3.0", "MF:12.0", "MF:19"] {
+        refused_at(syntax, &value("\"日本\""), "from 3.0 the literals of the NCHAR chapter are those of the DBCS chapter (HRLHLHEDBC01S010)");
+        refused_at(syntax, &value("ZERO"), "not supported: ZERO as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P)");
+    }
+    // Under DBCS, in every version, a quoted literal is alphanumeric.
+    let dbcs = program("DBCS\"3\"", "01 N PIC N(2) VALUE \"日本\".");
+    for syntax in ["MF:2.3", "MF:12.0"] {
+        refused_at(syntax, &dbcs, "a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015)");
+    }
 }
 
 /// NCHAR"2": NCHAR to NCHAR and to alphanumeric moves the bytes unchanged, NCHAR receivers padded with DBCS spaces,

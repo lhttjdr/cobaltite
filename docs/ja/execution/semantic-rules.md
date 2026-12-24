@@ -318,7 +318,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `integer-dates = "lilian"`：関数の 1 日目は 1601 年 1 月 1 日ではなく 1582 年 10 月 15 日です。`INTDATE(LILIAN)` のためのものです。
 - `quote = "apostrophe"`：表意定数 `QUOTE` が何であるか。`APOST` のためのものです。
 
-Micro Focus では、ソース外の指令がソースの指令より先に来ます：`cobol.dir`、`cob` のオプション、`cobaltite.toml` とコマンド行の指令です。選んだレベルのマニュアルにない `cobol.dir` の指令は、Enterprise Developer 2.1 ～ 2.3 と Server Express 4.0 SP2 では注意 `PRT002` を出して飛ばします。これらのコンパイラはそれを飛ばしてコンパイルを続けるからです（HHBUCHCOMP09）。ほかのレベルでは拒否します。単一引用符で囲んだパラメータ（`OOCTRL'-W'` など）はどこでも拒否します。[詳細](../evidence/micro-focus.md#mf-directive-quotes)。
+Micro Focus では、ソース外の指令がソースの指令より先に来ます：`cobol.dir`、`cob` のオプション、`cobaltite.toml` とコマンド行の指令です。選んだレベルのマニュアルにない `cobol.dir` の指令は、2.3 Update 1 より前の Enterprise Developer 2.1 ～ 2.3 と Server Express 4.0 SP2 では注意 `PRT002` を出して飛ばします。これらのコンパイラはそれを飛ばしてコンパイルを続けるからです（HHBUCHCOMP09）。ほかのレベルでは拒否します。単一引用符で囲んだパラメータ（`OOCTRL'-W'` など）はどこでも拒否します。[詳細](../evidence/micro-focus.md#mf-directive-quotes)。
 
 ### COBOL 85 規格
 

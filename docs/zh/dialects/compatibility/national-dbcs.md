@@ -44,6 +44,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - `DBCS"3"` 允许所有这些，`DBCS"2"` 只允许 `PIC G` 和 G 字面量（HRCDRHCDIR2I）。
 - 级别由程序给出，否则取默认值：Windows 上为 `DBCS"3"`，UNIX 上为 `NODBCS`（HRCDRHCDIR2I）。因此规则必须给出 `platform`（见 semantic-rules.md），否则这些数据项被拒绝。
 - 在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们也被拒绝，因为默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2P、HRCDRHCDIRB7），与该页面相矛盾。
+- 在 2.1 至 4.0（`MF:2.1` 至 `MF:4.0`，以及 `MF:16` 至 `MF:19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以在 Windows 上也是如此：这是 [unspecified-behaviour.md](../../unspecified-behaviour.md) 的点 `UDI007`，默认拒绝；`unguaranteed` 采用 `DBCS"3"` 并给出警告。
 - `SAA`、`VSC2"2"`、`VSC2"3"` 和 `MF"7"` 设置 `DBCS"2"`；`COBOL370`、`MF"8"` 及以上和 `XOPEN` 设置 `DBCS"3"`（HRCDRHCDIR2I）。
 
 字符和空格：
@@ -51,7 +52,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 字符采用源程序的代码页，由 `--encoding` 给出，即 Shift_JIS 或 EUC-JP；没有它则这些数据项被拒绝。
 - 固定格式和可变格式的列按该代码页的字节计数，所以 EUC 的半角片假名占两列（FLAGEUC 的消息 1092，HRCDRHCDIRCH；HRLHLHINTR01U999）；IBM 和 GC 也一样（[input.md](../../using/input/README.md#源程序的编码)）。
 - 在 `DBSPACE`（`MF"7"` 以上的默认值）下，DBCS 空格在 Shift JIS 中为 X'8140'，在 EUC 中为 X'A1A1'（HRLHLHEDBC0N）；在 `NODBSPACE` 下为 x"2020"（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` 被接受（自 T0228 起）。它是 `DBSPACE` 的一种形式，所以 DBCS 空格和填充与 `DBSPACE` 相同；它自己的规则只针对与 `SPACE` 的比较（HRCDRHCDIR2J）。
+- `DBSPACE"MIXED"` 从 2.3 Update 1 起被接受（自 T0228 起）；`MF:2.3` 及以前拒绝，因为 2.3 的页面没有 MIXED（ED23 的 HRCDRHCDIR2J）。它是 `DBSPACE` 的一种形式，所以 DBCS 空格和填充与 `DBSPACE` 相同；它自己的规则只针对与 `SPACE` 的比较（HRCDRHCDIR2J）。
   - 在 `IF`、`EVALUATE` 和 `PERFORM UNTIL` 中，数据项与 `SPACE` 的等于或不等于比较按该页面进行。PIC G 或 N 的项，若每两个字节是一个 DBCS 空格或两个单字节空格，则等于 `SPACE`。字母数字项（也包括组项和引用修改的部分），若只含单字节空格和 DBCS 空格，则等于 `SPACE`；DBCS 空格可在任何字节位置，但须在项内。
   - 长度不同的两个数据项，在较短者的长度内没有差异时，若较长者的其余部分按上述规则等于 `SPACE`，则相等。
   - 页面没有提到其他比较：大小顺序（`<`、`>`、`THRU`）、字面量、88 级、`SEARCH` 和其他表意常量。它们按一般规则执行。只有当页面规则认为两者相等、一般规则认为不等，并且该关系因此给出与相等时不同的结果时，程序才停止，并给出指明 HRCDRHCDIR2J 的消息。
@@ -122,9 +123,18 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 本机程序用同一个运行时传送。Java 拒绝 NCHAR 类数据项，因为它没有 DBCS 数据项。
 - 比较按字节进行，两个 NCHAR 操作数中较短的用 DBCS 空格填充；长度不同的组数据项被拒绝，因为页面只对 DBCS 操作数填充（HRLHLHEDBC0T）。`STRING`、`UNSTRING` 和 `INSPECT` 拒绝混合操作数（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
 
+到级别 18 为止（Enterprise Developer 与 Visual COBOL 2.3 Update 2，以及更早的产品），NCHAR 数据项的 `VALUE` 还可以是只含 DBCS 字符的带引号字面量，或 `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE`。从 3.0 起，以及不带版本的 `MF`，它们被拒绝（见下）。
+
+- 页面：Enterprise Developer 2.1 到 2.3 Update 2 与 Visual COBOL 2.3 Update 2 的日文版 HRLHLHEDBC01，“NCHAR 定数”（s012）、“NCHAR 定数の項類”（s013）、“表意定数”（s015）、“表意定数の値”（s016）和 `VALUE` 子句（s030）；MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 与 5.1 WP1 的 “NCHAR Literals”。
+- 值：`ZERO` X"824F"（EUC 为 X"A3B0"），`HIGH-VALUE` X"FFFF"，`LOW-VALUE` X"0000"，`QUOTE` X"818D"（EUC 为 X"A1ED"）；字面量用 DBCS 空格填充，不能比数据项长。
+- 手册在 2.1 处不一致。英文版 Enterprise Developer 2.1 已把 HRLHLHEDBC01S010 “Literals” 移到 DBCS 章（HRLHLHDBCS01）之下，只作交叉引用，没有定义 NCHAR 字面量。到级别 18 为止依照日文 2.x 页面的明文，更早的英文手册与之一致。
+- 这些级别下仍拒绝：带 `APOST` 的 `QUOTE`，以及有 `PROGRAM COLLATING SEQUENCE` 时的 `HIGH-VALUE`、`LOW-VALUE`，表中没有给出它们的值；带字面量的 `ALL`；符号字符。
+- 所有级别下，由于 s012 按形式（带引号的字符串）定义 NCHAR 字面量，十六进制字面量、连接表达式（HRLHLHCLANU014F006）和常量名（GUID-286A88B5）无论字节如何都被拒绝。
+- 测试：`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` 中的 `nchar2_value_by_version_hrlhlhedbc01_s012`。
+
 仍被拒绝的，各附上未作规定的页面：
 
-- `VALUE` 中只含 DBCS 字符的带引号字面量，以及 `VALUE` 或 `MOVE` 中的 `ZERO`、`HIGH-VALUE`、`LOW-VALUE` 或 `QUOTE`。Net Express 5.1 WP1 把它们算作 NCHAR 字面量（lhedbc01.htm “NCHAR Literals”“Figurative Constants”，带有值），但 Visual COBOL 把 NCHAR 章的字面量交给 DBCS 章（HRLHLHEDBC01S010），那里带引号的字面量是字母数字的（HRLHLHDBCS01S015），只有 `SPACE` 是 DBCS 字面量（HRLHLHDBCS01U777）。`VALUE` 中的字母数字字面量是错误（HRLHLHEDBC0P）。
+- 从 3.0 起以及不带版本的 `MF`：`VALUE` 中只含 DBCS 字符的带引号字面量，以及 `VALUE` 中的 `ZERO`、`HIGH-VALUE`、`LOW-VALUE` 或 `QUOTE`；所有版本下 `MOVE` 中的这些表意常量。3.0 起的 Visual COBOL 与 Enterprise Developer 把 NCHAR 章的字面量交给 DBCS 章（HRLHLHEDBC01S010），那里带引号的字面量是字母数字的（HRLHLHDBCS01S015），只有 `SPACE` 是 DBCS 字面量（HRLHLHDBCS01U777）。表意常量只在只能用 NCHAR 字面量的地方才是 NCHAR 字面量（s015），而向 NCHAR 数据项的 `MOVE` 也接受字母数字的发送项（HRLHLHEDBC0Y G1）。`VALUE` 中的字母数字字面量是错误（HRLHLHEDBC0P）。
 - `IS JAPANESE`：没有页面说明哪些字节对是有效的双字节字符，而且 Net Express 5.1 WP1 把全为空格的数据项算在内，Visual COBOL 则不算（lhedbc0u.htm、HRLHLHEDBC0U）。
 - `ACCEPT` 格式 1，它不转换，但没有页面说明较短的行用什么填充（HRLHLHEDBC0V）；屏幕上的 `ACCEPT`，它用同一张缺失的表转换单字节字符（HRLHLHEDBC0V 格式 4 和 5），包括作为一个字段输入的、含有 NCHAR 数据项的组（块模式、`MS`）。
 - `INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED`，因为 NCHAR 数据项属于 NCHAR 类别（HRLHLHEDBC0W）。

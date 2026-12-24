@@ -63,6 +63,7 @@ Which level of `DBCS` applies:
 - On UNIX they are refused unless the
   program gives `DBCS` or `NODBCS`, as the default dialect, `DIALECT"MF"`, sets `DBCS"3"` (HRCDRHCDIR2P,
   HRCDRHCDIRB7), against that page.
+- With 2.1 to 4.0 (`MF:2.1` to `MF:4.0`, and `MF:16` to `MF:19`) the page of `DBCS` gives `NODBCS` on every platform, so the same holds on Windows too: the point `UDI007` of [unspecified-behaviour.md](../../unspecified-behaviour.md), refused by default; `unguaranteed` takes `DBCS"3"` with a warning.
 - `SAA`, `VSC2"2"`, `VSC2"3"` and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
   higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I).
 
@@ -75,7 +76,7 @@ Characters and spaces:
 - With `DBSPACE`, the default above
   `MF"7"`, the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
   (HRCDRHCDIR2J).
-- `DBSPACE"MIXED"` is accepted (since T0228). It is a form of `DBSPACE`, so the DBCS space and the padding are those of `DBSPACE`; its own rules are for comparisons with `SPACE` (HRCDRHCDIR2J).
+- `DBSPACE"MIXED"` is accepted (since T0228) from 2.3 Update 1 on; with `MF:2.3` and before it is refused, as the page of 2.3 has no MIXED (HRCDRHCDIR2J of ED23). It is a form of `DBSPACE`, so the DBCS space and the padding are those of `DBSPACE`; its own rules are for comparisons with `SPACE` (HRCDRHCDIR2J).
   - In `IF`, `EVALUATE` and `PERFORM UNTIL`, a comparison for equal or not equal of a data item with `SPACE` follows the page. A PIC G or N item is equal to `SPACE` if each pair of bytes is a DBCS space or two single-byte spaces. An alphanumeric item (also a group or a reference-modified part) is equal to `SPACE` if it has only single-byte spaces and DBCS spaces, the DBCS spaces at any byte offset but within the item.
   - Two data items of different lengths with no difference within the shorter are equal if the rest of the longer is equal to `SPACE` by these rules.
   - The page names no other comparison: an order (`<`, `>`, `THRU`), a literal, a level 88, `SEARCH` and other figurative constants. These keep the general rule. Only where the page's rules make the operands equal, the general rule does not, and the relation then gives another answer than it would for equal operands, the program stops with a message naming HRCDRHCDIR2J.
@@ -172,9 +173,18 @@ The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accept
 - Native programs move by the same runtime. Java refuses items of class NCHAR, as it has no DBCS items.
 - Comparisons take the bytes, the shorter of two NCHAR operands padded with DBCS spaces; a group of another length is refused, as the page pads only DBCS operands (HRLHLHEDBC0T). `STRING`, `UNSTRING` and `INSPECT` refuse mixed operands (HRLHLHEDBC0X, HRLHLHEDBC10, HRLHLHEDBC11).
 
+Up to level 18 (Enterprise Developer and Visual COBOL 2.3 Update 2, and the products before), the `VALUE` of an NCHAR item can also be a quoted literal of DBCS characters only, or `ZERO`, `HIGH-VALUE`, `LOW-VALUE` or `QUOTE`. From 3.0, and for `MF` without a version, they are refused (below).
+
+- Pages: the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2, "NCHAR 定数" (s012), "NCHAR 定数の項類" (s013), "表意定数" (s015), "表意定数の値" (s016) and the `VALUE` clause (s030); "NCHAR Literals" of MF COBOL 3.2, Server Express 4.0 SP2, Net Express 5.0 and 5.1 WP1.
+- Values: `ZERO` X"824F" (EUC X"A3B0"), `HIGH-VALUE` X"FFFF", `LOW-VALUE` X"0000", `QUOTE` X"818D" (EUC X"A1ED"); the literal is padded with DBCS spaces and cannot be longer than the item.
+- The manuals disagree at 2.1. The English Enterprise Developer 2.1 has already moved HRLHLHEDBC01S010 "Literals" under the DBCS chapter (HRLHLHDBCS01) and only cross-references it, without defining an NCHAR literal. The explicit text of the Japanese 2.x pages, with which the earlier English manuals agree, is followed up to level 18.
+- Still refused at those levels: `QUOTE` with `APOST`, and `HIGH-VALUE` or `LOW-VALUE` with a `PROGRAM COLLATING SEQUENCE`, for which the table gives no value; `ALL` with a literal; a symbolic character.
+- At every level, as s012 defines an NCHAR literal by its form, a quoted string: a hexadecimal literal, a concatenation expression (HRLHLHCLANU014F006) and a constant-name (GUID-286A88B5), whatever their bytes.
+- Test: `nchar2_value_by_version_hrlhlhedbc01_s012` in `crates/cobaltite-interp/tests/micro_focus_dbcs.rs`.
+
 What stays refused, each with the pages that leave it open:
 
-- A quoted literal of DBCS characters only in `VALUE`, and `ZERO`, `HIGH-VALUE`, `LOW-VALUE` or `QUOTE` in `VALUE` or `MOVE`. Net Express 5.1 WP1 makes them NCHAR literals (lhedbc01.htm "NCHAR Literals", "Figurative Constants", with values), but Visual COBOL takes the literals of the NCHAR chapter from the DBCS chapter (HRLHLHEDBC01S010), where a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only `SPACE` is a DBCS literal (HRLHLHDBCS01U777). An alphanumeric literal in `VALUE` is an error (HRLHLHEDBC0P).
+- From 3.0, and for `MF` without a version, a quoted literal of DBCS characters only in `VALUE`, and `ZERO`, `HIGH-VALUE`, `LOW-VALUE` or `QUOTE` in `VALUE`; at every version these figurative constants in `MOVE`. Visual COBOL and Enterprise Developer from 3.0 take the literals of the NCHAR chapter from the DBCS chapter (HRLHLHEDBC01S010), where a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only `SPACE` is a DBCS literal (HRLHLHDBCS01U777). A figurative constant is an NCHAR literal only where nothing else can be (s015), and a `MOVE` to an NCHAR item also takes alphanumeric senders (HRLHLHEDBC0Y G1). An alphanumeric literal in `VALUE` is an error (HRLHLHEDBC0P).
 - `IS JAPANESE`: no page tells which pairs of bytes are valid double-byte characters, and Net Express 5.1 WP1 counts an item of spaces only while Visual COBOL does not (lhedbc0u.htm, HRLHLHEDBC0U).
 - `ACCEPT` format 1, which does not convert, but whose padding no page tells (HRLHLHEDBC0V); `ACCEPT` on the screen, which converts characters of one byte by the same missing table (HRLHLHEDBC0V formats 4 and 5), also into a group holding NCHAR items typed as one field (block mode, `MS`).
 - `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED`, as NCHAR items are of the category NCHAR (HRLHLHEDBC0W).
