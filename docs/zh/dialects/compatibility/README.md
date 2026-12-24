@@ -55,8 +55,8 @@
 | | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、DIALECT 设定组、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
-| | 2.3 Update 1（`MF:2.3U1`） | 保留字、有差异的指令和语法图、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
-| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 保留字、有差异的指令和语法图、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），Visual Studio 2015 手册中不同的页面，以及 Visual COBOL 的文件处理器配置（`extfh.cfg` 及其选项，[execution.md](execution.md#micro-focus-的文件处理器配置)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 2.3 Update 1（`MF:2.3U1`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），Visual Studio 2015 手册中不同的页面，以及 Visual COBOL 的文件处理器配置（`extfh.cfg` 及其选项，[execution.md](execution.md#micro-focus-的文件处理器配置)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
@@ -102,7 +102,7 @@
 
 各方言已转写的语法图，按其手册的各部分列出每张图的页、版本、规格以及严格模式检查的内容：[syntax-diagrams.md](../syntax-diagrams.md)。
 
-对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前仍是“部分”：它们的语言参考只有一部分，而且语法图都只是图片，还没有转写。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前的语法图都是图片：2.1 到 2.3 Update 2 是这些规格的部分版本，只有 2.3 Update 1 和 2（以及 2.3）的图逐张读过（注 7）；3.0 之前的其他版本仍是“部分”。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
 
 2.1 到 11.0 的日文手册来自 amc 的索引 `manuals.asp`，Cobaltite 引用其中的 Eclipse 手册（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
@@ -143,7 +143,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 ⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局；3.2 的语言参考尚未就布局做过对照。同样为 ◐ 的是 2.1 到 2.3 Update 2、11.0 和 12.0 以外的级别：其存储相关页面尚未与 MF.toml 核对，因此 `layout` 和 `run` 要求 `--rules`（[dialect-versions.md](../dialect-versions.md)）。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
-⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。
+⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。2.3、2.3 Update 1 和 2.3 Update 2 日文语言参考的图也逐张与规格对照过（T0433，2026-12-25）：页面画出该图的版本由家族的规格列出；其余家族都从更晚的版本开始，由其 `before:` 说明级别 18 如何对待。2.3 与 2.2 Update 2 共用一行，而 2.2 Update 2 的图没有这样读过，所以那一格不变。
 
 9.0 到 12.0 已完整：除有出处的例外外，其级别接受由其语法图生成的每个句子。3.0 到 8.0 仍有缺口（其级别不接受的、由它自己的语法图生成的句子）或缺失的图。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`，2026-12-22）：
 

@@ -12,7 +12,7 @@ For Micro Focus, the grammar follows the Language References which are here (see
 
 For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. 12.0 has its Language Reference in English (`visual-cobol-12.0-en`, 935 topics).
 
-The Language References before 3.0, checked on 2026-12-19. In all of them the syntax diagrams are GIF images or scans, not text as in 3.0 on; none is transcribed into specifications yet:
+The Language References before 3.0, checked on 2026-12-19. In all of them the syntax diagrams are GIF images or scans, not text as in 3.0 on; those of 2.1 to 2.3 Update 2 are partial versions of the specifications (each family names them, has a spec of its own for them, or says `before:`), and the pictures of 2.3, 2.3 Update 1 and 2.3 Update 2 were read one by one (below); the others are not transcribed:
 
 - `MF:1`: LEVEL II COBOL, the Language Reference in two scans (`level-ii-cobol/`: February 1984, May 1985). The OCR text of the diagrams is garbled.
 - `MF:2` to `MF:9`: no Language Reference here, nor found in the archives searched (see the README of `reference/`). Only the reserved words of levels 1 to 10, from the HP MPE/iX 5.0 reprint of COBOL for UNIX (`cobol-for-unix-hp-mpeix-5.0/`, a few pages).
@@ -24,7 +24,14 @@ The Language References before 3.0, checked on 2026-12-19. In all of them the sy
 - `MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3` (levels 16 to 18): the whole Language Reference in Japanese (436, 436, 428, 425 and 425 pages), and Enterprise Developer 2.1 in English (886 files). Of the 592 specifications of diagrams of 3.0, 267 have in all five the same image bytes as 3.0, 16 another image, and the rest are on pages which 2.x does not have or images which it names but are not here.
 - `MF:2.3U1`, `MF:2.3U2` (level 18; `MF:18` stands for 2.3U2): the Language Reference in Japanese of Enterprise Developer 2.3 Update 1 and 2 and of Visual COBOL 2.3 Update 2 (456, 457 and 464 pages; `enterprise-developer-2.3-u1-ja`, `enterprise-developer-2.3-u2-ja`, `visual-cobol-2.3-u2-ja`, [evidence](../../evidence/micro-focus.md)). Most pages show the pictures of 2.3, some those of 3.0, which the specs of 3.0 name (T0392); where the grammar needs it, its marks name the product, as `MF<2.3U1` ([strict-mode.md](strict-mode.md#micro-focus-2x)).
 
-So the Syntax cells before 3.0 stay ◐ "in part", and strict mode stays ◐ for them: the diagrams of `diagrams_of_micro_focus` begin at 3.0. Adding a version before 3.0 needs each of its diagrams in a specification, with `before:` for the diagrams which it does not have; none is transcribed yet.
+So the Syntax cells before 3.0 stay ◐ "in part", and strict mode stays ◐ for every level before 3.0. The exception is the Syntax cell of 2.3 Update 1 and 2: their pictures, and those of 2.3, were read one by one against the specs (T0433, 2026-12-25).
+
+- Each family names the version where its page draws the picture. The test `diagrams_of_micro_focus` fails if a family names a version before a partial version but not that version, and prints how many families each partial version names (571 of 677 in 2.3, 575 in 2.3 Update 1, 577 in 2.3 Update 2) and how many begin later.
+- The other families (106, 102 and 100) begin with a later version and say `before:`. Their pages in ED23U2 and VC23U2 are missing (65), show the pictures of 3.0 with the same bytes (20), or are the managed page of expressions of 2.x (GUID-CF8F85BD, 17), which their `before:` names.
+- Pictures with other bytes are drawn again in Japanese, mostly on pages which give a whole chapter at once: `atamso01.gif` to `atamso12.gif` (HRLHLHDMSO01), `atadgi01.gif` to `atadgi03.gif` (HRLHLHDDGI01), `lrpdf605.gif` and `lrpdf607.gif` (HRLHLHDPF608), and in 2.1 to 2.3 Update 1 `lrpdf307.gif`, `lrpdf308.gif` (HRLHLHPDF402) and `lhxmls01.gif`, `lhxmls02.gif`, `lhxmls09.gif` and `lhxmls13.gif` (HRLHLHXMLS01 and the like). A `#` line of each spec says what its picture draws.
+- Two of them differ from the page of the format, and the specs follow that page: `atamso04.gif` writes an integer where HRLHLHDMSO04IMG has an identifier, and `atadgi03.gif` has no ellipsis after `USING`.
+- ED23 and ED23U1 also serve an English page GUID-FF194F09 which draws the `PERFORM` pictures of 4.0 (GUID-C3B69CFA, GUID-D82F2E72, GUID-4FAFD785). Their Japanese HRLHLHPDFB01 draws the pictures of 3.0, which the specs follow, as for the English page of 2.2 Update 2.
+- Figures (`lrclan02.gif` and the like, the flowchart `lrpdfc01.gif`), a check mark (`lhglos01.gif`) and a screenshot are no syntax.
 
 ### How the diagrams are checked
 

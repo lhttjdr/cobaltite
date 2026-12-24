@@ -1,6 +1,7 @@
 id: HRLHLHXMLS02IMG
 page: HRLHLHXMLS02 XML 構文 - XD ファイル記述
 versions: 2.1-12.0
+# 2.1 to 2.3 Update 1: HRLHLHXMLS02 draws lhxmls02.gif, with the bytes of HRLHLHXMLS02IMG (ED21 to ED23U1, read 2026-12-25, T0433); 2.3 Update 2 (ED23U2, VC23U2) draws HRLHLHXMLS02IMG itself
 place: source
 template: $SET PREPROCESS(PREXML) ENDP
 template: IDENTIFICATION DIVISION.

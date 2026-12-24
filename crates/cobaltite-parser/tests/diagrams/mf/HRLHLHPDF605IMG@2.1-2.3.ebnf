@@ -3,6 +3,7 @@ page: HRLHLHPDF60B 数字作用対象の比較 (比較条件)
 versions: 2.1-2.3
 # 2.1 to 2.3: the page HRLHLHPDF60B of ED21 to ED23 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) draws lhpdf605.gif (2.1 to 2.2 Update 1) or HRLHLHPDF605IMG-low.gif (2.2 Update 2, 2.3), both with the bytes of the picture of GUID-63DF25DD of 3.0 (SHA-256 d399a093…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja): the comparison with index names of HRLHLHPDF60D, which these pages draw too
 # 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF60B draws HRLHLHPDF605IMG with the bytes of 3.0 (HRLHLHPDF605IMG)
+# 2.1 to 2.3: the conditions on one page, HRLHLHDPF608, draw lrpdf605.gif, the same syntax drawn again in Japanese (read 2026-12-25, T0433)
 place: procedure
 template: IF {} DISPLAY "A".
 note: the picture is the general one of the relation condition, shared with HRLHLHPDF60C and HRLHLHPDF60D; the operands are written with the names of 3.0, arithmetic-expression, numeric-literal and numeric-identifier, as the text of 2.1 (HRLHLHPDF60B of the English Enterprise Developer 2.1, "Comparison of Numeric Operands": "For operands whose class is numeric", "the literal or arithmetic expression operands") means the same items; index names, which the shared picture also draws, are compared by HRLHLHPDF60D. No NOT before the ANS85 operators, and no NOT before EQUALS or EXCEEDS, as drawn.

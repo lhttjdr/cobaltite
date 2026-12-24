@@ -14,7 +14,7 @@
 
 3.0 到 11.0 不缺书：日文的完整语言参考都在。12.0 有英文的语言参考（`visual-cobol-12.0-en`，935 个主题）。
 
-2026-12-19 核对的 3.0 之前的语言参考。它们的语法图都是 GIF 图片或扫描件，不是 3.0 以后的文本形式；也还没有转写成规格：
+2026-12-19 核对的 3.0 之前的语言参考。它们的语法图都是 GIF 图片或扫描件，不是 3.0 以后的文本形式；2.1 到 2.3 Update 2 是规格的部分版本（每个家族都列出它们、为它们另有规格，或写有 `before:`），2.3、2.3 Update 1 和 2.3 Update 2 的图已逐张读过（见下文）；其余的还没有转写：
 
 - `MF:1`：LEVEL II COBOL，语言参考有两份扫描件（`level-ii-cobol/`：1984 年 2 月，1985 年 5 月）。图中的 OCR 文本是乱的。
 - `MF:2` 到 `MF:9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
@@ -26,7 +26,14 @@
 - `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（级别 16 到 18）：日文的完整语言参考（436、436、428、425、425 页），以及英文的 Enterprise Developer 2.1（886 个文件）。3.0 的 592 个语法图规格中，有 267 个在五个版本中的图片字节与 3.0 完全相同，16 个是另一张图，其余的在 2.x 没有的页面上，或者 2.x 页面引用了但没有的图。
 - `MF:2.3U1`、`MF:2.3U2`（级别 18；`MF:18` 代表 2.3U2）：Enterprise Developer 2.3 Update 1 和 2 以及 Visual COBOL 2.3 Update 2 的日文语言参考（456、457、464 页；`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`，[证据](../../evidence/micro-focus.md)）。多数页面显示 2.3 的图，部分显示 3.0 的图，由 3.0 的规格写明（T0392）；语法需要区分时，其标记写明产品，如 `MF<2.3U1`（[strict-mode.md](strict-mode.md#micro-focus-2x)）。
 
-所以 3.0 之前的 Syntax 格子仍为 ◐（“部分”），它们的严格模式也仍为 ◐：`diagrams_of_micro_focus` 的语法图从 3.0 开始。要把 3.0 之前的版本加进去，需要它的每个语法图都写成规格，并给它没有的语法图写 `before:`；目前一个也没有转写。
+所以 3.0 之前的 Syntax 格子仍为 ◐（“部分”），3.0 之前各级别的严格模式也仍为 ◐。例外是 2.3 Update 1 和 2 的 Syntax 格子：它们的图以及 2.3 的图都已逐张与规格对照（T0433，2026-12-25）。
+
+- 页面画出该图的版本由家族的规格列出。若某个家族列出了部分版本之前的版本却没有列出该版本，测试 `diagrams_of_micro_focus` 就失败；它还打印每个部分版本被多少个家族列出（2.3 为 677 个中的 571 个，2.3 Update 1 为 575 个，2.3 Update 2 为 577 个），以及多少个家族从更晚的版本开始。
+- 其余家族（106、102 和 100 个）都从更晚的版本开始，并写有 `before:`。它们在 ED23U2 和 VC23U2 中的页面要么不存在（65），要么显示字节与 3.0 相同的图（20），要么是 2.x 托管代码的表达式页面（GUID-CF8F85BD，17），其 `before:` 写明了这一页。
+- 字节不同的图是用日文重画的，大多在一页给出整章的页面上：`atamso01.gif` 到 `atamso12.gif`（HRLHLHDMSO01）、`atadgi01.gif` 到 `atadgi03.gif`（HRLHLHDDGI01）、`lrpdf605.gif` 和 `lrpdf607.gif`（HRLHLHDPF608），以及 2.1 到 2.3 Update 1 的 `lrpdf307.gif`、`lrpdf308.gif`（HRLHLHPDF402）和 `lhxmls01.gif`、`lhxmls02.gif`、`lhxmls09.gif`、`lhxmls13.gif`（HRLHLHXMLS01 等）。各规格的 `#` 行写明其图画的内容。
+- 其中两张与该格式的页面不同，规格依从该页面：`atamso04.gif` 在 HRLHLHDMSO04IMG 写标识符的地方写的是整数，`atadgi03.gif` 在 `USING` 之后没有省略号。
+- ED23 和 ED23U1 还提供一个英文页面 GUID-FF194F09，画的是 4.0 的 `PERFORM` 图（GUID-C3B69CFA、GUID-D82F2E72、GUID-4FAFD785）。它们的日文页面 HRLHLHPDFB01 画的是 3.0 的图，规格依从后者，与 2.2 Update 2 的英文页面的处理相同。
+- 插图（`lrclan02.gif` 等、流程图 `lrpdfc01.gif`）、勾号（`lhglos01.gif`）和截图都不是语法。
 
 ### 语法图如何检查
 

@@ -2,6 +2,7 @@ id: GUID-A0E3FF58-F372-4588-8B12-A3A8E8FE303E
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, method-group-expression
 versions: 3.0-12.0
 # 12.0: the English image (methodgroupexpressionmanaged_guid-a0e3ff58-f37_bqp1742957221, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
