@@ -146,6 +146,7 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Opt
 /// the time of the last tick, up to a jiffy, 4 ms at 250 Hz, behind `SystemTime::now`). An edit in
 /// that time after `since` may carry an earlier time, which [`unchanged_since`] cannot see; the
 /// tests wait longer than this before they edit.
+#[cfg(test)]
 pub const FILE_TIME_LAG: Duration = Duration::from_millis(20);
 
 /// Whether none of the files a key reads ([`key_of`]) was changed since `since`, a time before the
@@ -154,7 +155,7 @@ pub const FILE_TIME_LAG: Duration = Duration::from_millis(20);
 /// new time) and the grammar folder. A key is computed from the files as they are when it is
 /// computed, after the parse; with this check, what is kept under it was found in those same
 /// files. A file whose time is after `since` counts as changed; one written just before `since` (a
-/// test which writes a file and runs at once) does not. What is left is the [`FILE_TIME_LAG`] after
+/// test which writes a file and runs at once) does not. What is left is the `FILE_TIME_LAG` after
 /// `since`, in which an edit may carry an earlier time.
 pub fn unchanged_since(job: &IndexJob, read: &ReadInputs, since: SystemTime) -> bool {
     let changed = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).is_ok_and(|t| t > since);
