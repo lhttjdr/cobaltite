@@ -35,7 +35,29 @@
   - これは手続き部の中、またはどの部よりも前（登録集原文の中など）に限ります：それ以外では NOTE は名前で、`CLASS NOTE IS 'A'` のように、NOTE が予約されているときは厳格モードが報告します。
 - `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
-- プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。配置はバージョンに依存しません。
+- プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。
+- バージョンの記憶域の規則（T0415）：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`cobaltite_rules::STORAGE_CHECKED`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
+  - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:12.0`（[注 6](compatibility-notes/README.md#note-6)）、FUJITSU.toml の元である V10.2 の COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15。BINARY は 2、4、8 バイト、INDEX と POINTER は 4 バイト、SYNCHRONIZED は 2 と 4 バイト境界）による `FUJITSU:10.2`、記憶域のページが MF.toml と同じことを述べている `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2`（とそれらを表すレベル 16 から 18）（下の表）。
+  - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 10.0）、6.4 より前の IBM、V10.2 より後の Fujitsu。4.0 からは COMP-X が 16 バイトまでとなり、USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
+  - `cobaltite.toml` の `dialect = "MF:2.3U2"` は `dialect = "mf"` と `syntax = "MF:2.3U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
+  - わかっているバージョンでの違いは `Rules::with_syntax` から来ます（Net Express の切り捨ての表など）。
+  - そのようなバージョンでは `check` がファイルごとに一度警告し（`check.dialect.storage-unchecked`、種類 `uncertain`）、方言の規則で続けます。`layout` は `--project` を受け付けません。言語サーバーのホバーとデスクトップアプリケーションのインスペクターは、どのバージョンでも方言の規則でレイアウトを表示します（[todo](../../todo.md)）。
+
+T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
+
+| ページ | 内容 | 規則 |
+| --- | --- | --- |
+| HRCDRHCDIR61 | 省略値 SIGN"ASCII"。2.3 Update 1 からは省略値に SIGN"TRAILING" も入る | `storage.embedded-sign`、`storage.default-sign` |
+| HRLHLHCLANU933 | SIGN 句のない符号付き項目は末尾の桁に符号を持つ | `storage.default-sign` |
+| HRCDRHCDIR1T | 省略値 CHARSET"ASCII" | `storage.charset` |
+| HRCDRHCDIR83 | 省略値 NOMFSYNC | `storage.sync` |
+| HRLHLHPDF40N | IBMCOMP なしでは SYNCHRONIZED は説明のためだけ | `storage.sync` |
+| HRLHLHCLANU935 | COMP のバイト記憶モードの大きさ：18 桁まで 1 から 8 バイト、表はすべて同じ | `storage.binary`、`storage.comp-5` |
+| HRLHLHPDF40Q | オブジェクト参照は 4 バイト。COMP-X は 1 から 8 バイトで 2、4、7、9、12、14、16、18 桁。バイト数を書く USAGE BINARY はない | `storage.usage.OBJECT-REFERENCE`、`storage.comp-x` |
+| HRCDRHCDIR4N | 省略値 NOODOSLIDE | `storage.after-variable-table` |
+| HRLHLHEDBC0O | NCHAR の PICTURE は N、B、/、0 だけ。SYNCHRONIZED は無視される | `storage.usage.NCHAR` |
+
+`storage.binary.given-bytes` はバイト数を書く USAGE BINARY についての規則で、2.x にはその書き方がありません。
 
 バージョンにかかわらず、すべてを構文解析します。バージョンが意味を持つのは厳格モードだけです。警告がバージョンを挙げるのは、その方言のバージョン間で違いがある場合だけです。
 

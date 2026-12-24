@@ -94,6 +94,12 @@ pub struct ParserSettings {
     pub format: SourceFormat,
     pub preprocessing: bool,
     pub copybook_paths: Vec<String>,
+    /// The folders of COBCPY, in their order, which Micro Focus and GnuCOBOL look in for copybooks
+    /// after the copybook paths (see `Dialect::copy_later` of cobaltite-grammars); an empty one is
+    /// the current folder of the compiler. The environment of this process is not read: COBCPY is
+    /// given here, by `--cobcpy` or by `cobcpy` in `[copybooks]` of the project.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cobcpy: Vec<String>,
     /// Extensions (without dot, case-insensitive) of COBOL source files.
     pub source_extensions: Vec<String>,
     /// Extensions (without dot, case-insensitive) of copybooks, where the project or the command
@@ -175,6 +181,10 @@ pub struct ParserSettings {
     /// for the file (`cobaltite_project::Project::unspecified_for`). The rules of the settings carry it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unspecified: Vec<(String, String)>,
+    /// The arguments of `--unspecified` of a command line, as `unguaranteed` or `USQ052=unguaranteed`, which
+    /// win over [`ParserSettings::unspecified`] (`cobaltite_rules::unspecified::Policy::take`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unspecified_command: Vec<String>,
 }
 
 /// The encoding of the files which `files` has: patterns as in an `[[override]]` of a `cobaltite.toml`,
@@ -206,6 +216,7 @@ impl Default for ParserSettings {
             format: SourceFormat::Fixed,
             preprocessing: false,
             copybook_paths: Vec::new(),
+            cobcpy: Vec::new(),
             source_extensions: ["cbl", "cob", "cobol", "pco", "cpy", "copy"]
                 .iter()
                 .map(|s| s.to_string())
@@ -236,6 +247,7 @@ impl Default for ParserSettings {
             file_encodings: Vec::new(),
             refused: Vec::new(),
             unspecified: Vec::new(),
+            unspecified_command: Vec::new(),
         }
     }
 }

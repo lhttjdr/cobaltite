@@ -42,7 +42,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::{Extensions, FirstFolder, NameCase};
+use cobaltite_cobol::{Extensions, FirstFolder, Later, NameCase, PathsOrder};
+use std::path::PathBuf;
 use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
@@ -199,6 +200,10 @@ pub struct WordDirectives {
     /// first, the folder of the source or the current one (GUID-FBE3DF53). `None` for its default,
     /// "MF"; DIALECT"RM" sets "RM".
     pub copy_search: Option<&'static str>,
+    /// COPYPATH: the folders which the compiler looks in for copybooks in place of those of COBCPY
+    /// (HRCDRHCDIRCQ), as written, or NOCOPYPATH. `None` for its default, `COPYPATH($COBCPY)`.
+    /// Not a word directive, and DIALECT does not set it. See [`Dialect::copy_later`].
+    pub copy_path: Option<CopyPath>,
     /// FOLD-COPY-NAME: converts the text and library names of COPY, words or literals, to this
     /// case before it looks for the copybook (HRCDRHCDIR3G; cyadir of Server Express 4.0 SP2).
     /// `None` for NOFOLD-COPY-NAME, its default; the DIALECT sets of the mainframe dialects have
@@ -208,6 +213,27 @@ pub struct WordDirectives {
     /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
     /// Server Express 4.0 SP2; cyadir).
     pub coms85: bool,
+}
+
+/// What COPYPATH of Micro Focus gives (HRCDRHCDIRCQ).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopyPath {
+    /// `COPYPATH"list-of-directories"`: folders parted by semicolons.
+    Listed(&'static str),
+    /// NOCOPYPATH.
+    No,
+}
+
+/// The folders of `COPYPATH"list-of-directories"`: "Separate the directories with semicolons. Enclose a
+/// path which has spaces in quotes" (HRCDRHCDIRCQ). An empty one, and one with an environment variable,
+/// which the page says cannot be a parameter, cobaltite-rules refuses (`copy_path_problem`).
+pub fn copy_path_folders(list: &str) -> Vec<PathBuf> {
+    list.split(';')
+        .map(str::trim)
+        .map(|f| f.strip_prefix('"').and_then(|f| f.strip_suffix('"')).or_else(|| f.strip_prefix('\'').and_then(|f| f.strip_suffix('\''))).unwrap_or(f))
+        .filter(|f| !f.is_empty())
+        .map(PathBuf::from)
+        .collect()
 }
 
 /// The case to which FOLD-COPY-NAME of Micro Focus converts the names of copybooks.
@@ -405,6 +431,7 @@ impl WordDirectives {
         copy_names: None,
         copy_extensions: None,
         copy_search: None,
+        copy_path: None,
         fold_copy_name: None,
         coms85: false,
     };
@@ -545,6 +572,10 @@ impl WordDirectives {
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
                 ("COPYEXT", Some(extensions)) => self.copy_extensions = Some(interned(extensions)),
                 ("COPYSEARCH", Some(search)) => self.copy_search = Some(interned(&search.to_ascii_uppercase())),
+                // COPYPATH($COBCPY), its default as each edition writes it (HRCDRHCDIRCQ): the folders of COBCPY.
+                ("COPYPATH", Some("$COBCPY")) => self.copy_path = None,
+                ("COPYPATH", Some(folders)) => self.copy_path = Some(CopyPath::Listed(interned(folders))),
+                ("NOCOPYPATH", _) => self.copy_path = Some(CopyPath::No),
                 // FOLD-COPY-NAME"UPPER" or "LOWER"; "FOLDCOPYNAME without the hyphens is recognized
                 // too" (HRCDRHCDIR3G). Its default is NOFOLD-COPY-NAME.
                 ("FOLDCOPYNAME" | "FOLD-COPY-NAME", Some(case)) if case.eq_ignore_ascii_case("UPPER") => self.fold_copy_name = Some(FoldCase::Upper),
@@ -562,6 +593,7 @@ impl WordDirectives {
                             mvs: self.mvs,
                             iso2002: self.iso2002,
                             bs2000: self.bs2000,
+                            copy_path: self.copy_path,
                             ..WordDirectives::NONE
                         },
                         _ => match DIALECT_WORDS.iter().find(|(d, _)| *d == dialect) {
@@ -1086,7 +1118,9 @@ impl Dialect {
         // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
         let directives = match self.pro_cobol {
             Some(_) => {
-                let input = self.pro_cobol_options.input;
+                // The tab stops of the compiler, where the dialect gives them (SOURCETABSTOP of Micro Focus,
+                // HRCDRHCDIRCE): what `unguaranteed` of a tab in a line of EXEC SQL takes.
+                let input = cobaltite_rules::oracle::InputLines { compiler_tab_stops: self.own_tab_length().is_some(), ..self.pro_cobol_options.input };
                 directives.with_precompiler_lines(move |line| {
                     // The encoding counts only for a line with a character which is not ASCII; that of its file,
                     // which may be a copybook with one of its own.
@@ -1338,7 +1372,19 @@ impl Dialect {
     /// is wrong with them for its version (see [`crate::pro_cobol::Options::of`]).
     pub fn with_pro_cobol_options(self, levels: &[&[String]]) -> Result<Dialect, String> {
         let Some(version) = self.pro_cobol else { return Ok(self) };
-        Ok(Dialect { pro_cobol_options: crate::pro_cobol::Options::of(levels, version)?, ..self })
+        let mut options = crate::pro_cobol::Options::of(levels, version)?;
+        // The level of the point of a tab, which the policy gave (Dialect::with_unspecified), stays.
+        options.input.tabs = self.pro_cobol_options.input.tabs;
+        Ok(Dialect { pro_cobol_options: options, ..self })
+    }
+
+    /// With the policy for behaviour no manual settles (docs/unspecified-behaviour.md) where a point is met
+    /// while the lines are read, before any rules: the level of a tab in a line of EXEC SQL of Pro*COBOL
+    /// ([`cobaltite_rules::oracle::TAB_IN_SQL_LINE`]), which the check of the lines of Pro*COBOL asks.
+    pub fn with_unspecified(mut self, policy: &cobaltite_rules::unspecified::Policy) -> Dialect {
+        let code = cobaltite_rules::oracle::TAB_IN_SQL_LINE;
+        self.pro_cobol_options.input.tabs = policy.level_of(code, cobaltite_rules::unspecified::registry().point(code));
+        self
     }
 
     /// With OpenESQL as the precompiler, or not, as `--sql openesql` gives it.
@@ -1508,6 +1554,51 @@ impl Dialect {
         }
     }
 
+    /// The folders which are looked in after the copybook paths, and where those come (see
+    /// [`Later`]): COBCPY, as the command line or the project gives it, for Micro Focus and
+    /// GnuCOBOL; no other dialect reads it.
+    ///
+    /// - GnuCOBOL: the current folder, -I, then COBCPY, each folder with all its extensions before
+    ///   the next, and the library a folder under those of COBCPY too: so cobc 3.2.0 did on Windows
+    ///   and on Linux on 2026-12-25 (`COBCPY=... cobc -E [-I ...] main/T.cbl`).
+    /// - Micro Focus: "Copybook search order" (HHBUCHCOMP0D) gives the folder of the library or of
+    ///   the main source program, the copybook paths of the project and the folders of COBCPY in
+    ///   their order (指定順); from 4.0 on in this order, in 2.1 to 3.0 with the copybook paths first.
+    ///   Before 2.1, 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2 names
+    ///   only the folder and COBCPY: where the copybook paths come against COBCPY is not known.
+    /// - COPYPATH lists the folders in place of COBCPY from 2.3 Update 2 on, when the command line
+    ///   (`cobol`, `cob`) compiles; up to 2.3 Update 1 it is "無効" for UNIX and unmanaged Windows
+    ///   code, as it was for .NET in Visual Studio only (HRCDRHCDIRCQ of each version).
+    /// - COPYSEARCH"RM" looks only in the current folder; "RM-EXPANDED" also in COBCPY, "the same
+    ///   as RM" otherwise (GUID-FBE3DF53), which does not tell where the copybook paths come.
+    pub fn copy_later(&self, cobcpy: &[PathBuf]) -> Later {
+        let at = |v: &str| self.versions.iter().position(|x| *x == v);
+        // No version is the latest.
+        let from = |v: &str| self.version.and_then(at).map_or(true, |here| at(v).is_some_and(|first| here >= first));
+        match self.name {
+            "GC" => Later { folders: cobcpy.to_vec(), order: PathsOrder::AfterFirst, under_library: true, or_none: None },
+            "MF" => {
+                let search = self.word_directives.copy_search;
+                if search == Some("RM") {
+                    return Later::default();
+                }
+                let (folders, or_none) = match self.word_directives.copy_path.filter(|_| from("2.3U2")) {
+                    None => (cobcpy.to_vec(), None),
+                    Some(CopyPath::Listed(list)) => (copy_path_folders(list), None),
+                    Some(CopyPath::No) => (cobcpy.to_vec(), Some("the page of COPYPATH does not tell whether with NOCOPYPATH the compiler looks in the folders of COBCPY again or in none (HRCDRHCDIRCQ)")),
+                };
+                let order = match () {
+                    _ if search == Some("RM-EXPANDED") => PathsOrder::NotKnown("COPYSEARCH\"RM-EXPANDED\" adds COBCPY to \"RM\", and its page does not tell where the copybook paths come against COBCPY (GUID-FBE3DF53)"),
+                    _ if from("4.0") => PathsOrder::AfterFirst,
+                    _ if from("2.1") => PathsOrder::BeforeFirst,
+                    _ => PathsOrder::NotKnown("the manual of this version names only the folder of the program and COBCPY (6.6.1 \"Search order\" of the Compiler chapter of Server Express 4.0 SP2), so where the copybook paths come against COBCPY is not known"),
+                };
+                Later { folders, order, under_library: false, or_none }
+            }
+            _ => Later::default(),
+        }
+    }
+
     /// Whether the library of `COPY X OF LIB` is an environment variable which names its folders,
     /// or a literal which is one, as for IBM in the z/OS UNIX shell (see
     /// [`cobaltite_cobol::library_folders`]). Else the library is a folder under each folder which
@@ -1524,6 +1615,16 @@ impl Dialect {
             (Some(_), _) => FirstFolder::Working,
             (None, true) => self.copy_first_folder(),
             (None, false) => FirstFolder::OfSource,
+        }
+    }
+
+    /// The same as [`Dialect::copy_later`] for `EXEC SQL INCLUDE`: that of OpenESQL "is the same as
+    /// the COBOL COPY" (HRDBRHESQL0J); Pro*COBOL looks in the current folder, the folders of INCLUDE=
+    /// and those of copybooks (the INCLUDE option of its guide, 8.0.5 to 26), not in COBCPY.
+    pub fn sql_include_later(&self, cobcpy: &[PathBuf]) -> Later {
+        match (self.pro_cobol, self.open_esql) {
+            (None, true) => self.copy_later(cobcpy),
+            _ => Later::default(),
         }
     }
 
@@ -2174,9 +2275,14 @@ impl Dialect {
         }
         // Do some other versions have it?
         let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.std.is_none() && t.dialect.name == self.name);
+        // A product of Micro Focus by its name: "Visual COBOL and Enterprise Developer 2.3 Update 1".
+        let named = |v: &'static str| match MF_VERSIONS.iter().find(|(x, ..)| *x == v).filter(|_| self.name == "MF") {
+            Some((.., title)) => *title,
+            None => v,
+        };
         let when = match (mark.except, term.map(|t| t.range)) {
-            (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {v}"),
-            (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
+            (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {}", named(v)),
+            (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {} removed", named(v)),
             (true, _) => return format!("{}: {} does not have this {}.", word, self.title, rule),
             (false, _) => {
                 // FLAG only takes syntax away: it is no dialect which has it.
@@ -2647,6 +2753,15 @@ struct Term {
     std: Option<&'static str>,
 }
 
+/// [MF] Whether the version `own` comes before `bound` of a mark: a level, as `19`, which its products
+/// are, or a product, as `2.3U1`, which the products of its level before it are not (2.2 Update 2 and
+/// 2.3 come before 2.3 Update 1, all of level 18). A level alone stands for its latest product
+/// (`MF:18` is 2.3 Update 2), so it is never before a product of its level.
+fn micro_focus_before(own: &str, bound: &str) -> bool {
+    let (mine, theirs) = (cobaltite_rules::micro_focus_level(own), cobaltite_rules::micro_focus_level(bound));
+    mine < theirs || (mine == theirs && cobaltite_rules::micro_focus_product_before(own, bound))
+}
+
 /// The directives of Micro Focus in marks, with their levels.
 const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("DG", &[]), ("BS2000", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[]), ("BASIS", &[]), ("LIBRARIAN", &[]), ("PANVALET", &[])];
 
@@ -2687,14 +2802,16 @@ impl Term {
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
             None if flag => return None,
-            // Marks of Micro Focus name levels, which its products are (see `Dialect::age`).
+            // Marks of Micro Focus name levels, which its products are (see `Dialect::age`), or a
+            // product where the products of one level differ, as `MF<2.3U1` (see `micro_focus_before`).
             None if name == "MF" => (Dialect::from_name("MF")?, MF_LEVEL_NAMES, None),
             None => {
                 let d = *DIALECTS.iter().find(|d| d.name == name)?;
                 (d, d.versions, None)
             }
         };
-        let version = |v: &str| versions.iter().find(|x| **x == v).copied();
+        let products = if name == "MF" && directive.is_none() { dialect.versions } else { &[] };
+        let version = |v: &str| versions.iter().chain(products).find(|x| **x == v).copied();
         let range = match range.strip_prefix('<') {
             Some(v) => Range::Before(version(v)?),
             None if range.is_empty() => Range::All,
@@ -2750,6 +2867,16 @@ impl Term {
                     Range::Since(v) => l >= number(v),
                     Range::At(v) => l == number(v),
                 });
+        }
+        if self.dialect.name == "MF" && d.name == "MF" {
+            let own = d.version.unwrap_or_default();
+            return match self.range {
+                Range::All => true,
+                Range::Before(v) => micro_focus_before(own, v),
+                Range::Since(v) => !micro_focus_before(own, v),
+                Range::At(v) if MF_LEVEL_NAMES.contains(&v) => d.age(own) == d.age(v),
+                Range::At(v) => own.eq_ignore_ascii_case(v),
+            };
         }
         let own = d.version.and_then(|v| d.age(v));
         self.dialect.name == d.name

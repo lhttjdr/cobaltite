@@ -116,6 +116,12 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
     settings.copybook_paths.iter().map(PathBuf::from).chain(cobaltite_copybooks::folders(sql, dialog)).collect()
 }
 
+/// The folders of COBCPY which the settings give, in their order; an empty one is the current folder
+/// of the compiler (see [`cobaltite_cobol::CobolProject::cobcpy`]).
+pub(crate) fn cobcpy(settings: &ParserSettings) -> Vec<PathBuf> {
+    settings.cobcpy.iter().map(PathBuf::from).collect()
+}
+
 /// The parse options for a file.
 pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<ParseOptions, ApiError> {
     if let Some(why) = settings.refused.first() {
@@ -174,6 +180,8 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
             }
             _ => Vec::new(),
         },
+        // COBCPY as the settings give it: the environment of this process is not read.
+        cobcpy: cobcpy(settings),
         target: CodeTarget::Native,
         read: None,
     })
@@ -210,7 +218,9 @@ pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars:
     let dialect = dialect.with_pro_cobol_options(&levels).map_err(ApiError::new)?;
     // OpenESQL: its keywords as names in SQL.
     let dialect = dialect.with_open_esql(settings.sql == SqlPrecompiler::OpenEsql);
-    Ok(dialect)
+    // The policy for behaviour no manual settles, for the points met while the lines are read.
+    let policy = cobaltite_project::policy_of(settings).map_err(ApiError::new)?;
+    Ok(dialect.with_unspecified(&policy))
 }
 
 /// Why the tab length or tab stops of the settings cannot be taken: a tab of Micro Focus is what
@@ -399,6 +409,7 @@ impl Session {
             dialect: opts.dialect,
             defines: opts.defines,
             sql_include_folders: opts.sql_include_folders,
+            cobcpy: opts.cobcpy,
             ..Default::default()
         };
         let set = self.grammars.get(settings)?;
@@ -442,6 +453,7 @@ impl Session {
             dialect: None,
             defines: opts.defines,
             sql_include_folders: opts.sql_include_folders,
+            cobcpy: opts.cobcpy,
             ..Default::default()
         };
         let parser = cobaltite_parser::CobolParser::with_grammars(config, set.grammars.clone())

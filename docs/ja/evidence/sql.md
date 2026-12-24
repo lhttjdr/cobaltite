@@ -190,6 +190,24 @@
   - 推論で、明記はありません：01 レベルのホスト変数は修飾なしで生成される。COPY の登録集の集団項目は修飾の連なりに入らない（GUID-0499C071）。
   - 探したが見つからなかったもの：Programmer's Guide 8.0.5 から 26（生成コードの SQLADR、"generated code"、SQ0001、SQLCTX、qualif、IN/OF。26 の 5.8.1.1 の SQ0001 FILLER リテラルと WHENEVER STOP の注記だけ）；Pro\*COBOL Supplement 1.8 ch1.htm（SQL 側の `:GROUP.ITEM` は完全修飾、8.0.5 から削除）；Getting Started for Windows 10.1 と 10.2；Database Error Messages 9.2 と 11.2（PCB-00223/00224 は COBOL の有効範囲に触れない）；2026-12-22 の Web 検索 "CALL "SQLADR" USING" "IN" Pro*COBOL generated code（Oracle のガイド A58232 ch04、A96109 とそのミラーだけ）。Oracle support はログインが必要で、試していません。
 
+<a id="procobol-tab-in-sql-text"></a>
+
+## Pro\*COBOL：EXEC SQL の行のタブ、USQ052（T0405、T0408、2026-12-25）
+
+Pro\*COBOL がタブをどう数えるかを書いた Oracle のページはありません。ガイドは入力行の書式を COBOL コンパイラに委ねているため、ブロックの行のタブは点 `USQ052`（[マニュアルが定めない動作](../unspecified-behaviour.md#points-of-exec-sql)）です。既定では拒否し、`unguaranteed` ではコンパイラのタブ位置で行を読みます。Cobaltite が知っているのは Micro Focus のタブ位置（SOURCETABSTOP）だけです。
+
+- **コンパイラへの委任。**
+  - Coding Areas：「These guidelines for source code format can be overridden by your compiler's rules.」…「Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements.」（26、2.2.4、GUID-776F3ADD；19c E96466、2.2.4、p. 2-9/2-10）。
+  - FORMAT：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」（26、14.8.19、GUID-B054DAC4；19c、p. 14-20；日本語版 26 も同じ）。8.0.5（p. 7-21）はシステム固有の Oracle マニュアルだけを挙げます。
+  - システム固有のマニュアル Database Administrator's Reference 19c for Linux and UNIX、6.4.5 FORMAT Precompiler Option（GUID-455A7B49-DAE8-4C10-9AE6-FEDC578E0F1E）：TERMINAL は 1 から 6 桁目を落とします。タブについては何もありません。
+- **コンパイラの側。** Micro Focus の SOURCETABSTOP、既定で 8 桁ごと（HRCDRHCDIRCE）、バイトで数えます（◐、[micro-focus.md](micro-focus.md#mf-tab-stops-in-bytes)）。
+  - COBSQL のみ：「COBSQL supports only a SOURCETABSTOP value of 8」（CSQL-I-049；Visual COBOL 9.0 ja GUID-B8B69057-9E0A-4AFF-A4B6-D40298210748、9.0 en adh1743705326097、ED 12.0 en aqq1742952538749）。9.0 から現れ、Cobaltite が拒否する COBSQL についてのもので、procob 単体のことではなく、誰がタブを展開するかも書いていません。
+- **検索して見つからなかったもの（2026-12-25、台帳 T0405）。**
+  - `reference/oracle`：Programmer's Guide 8.0.5、10.2、11.1、11.2、12.1、12.2、19、23、26（tab、tabs、white space、input lines）；日本語版 HTML 11.1 から 26 と PDF 10.1、10.2（タブ）；Getting Started for Windows 8.1.6 から 10.2；Release Notes 12.1 から 23；Precompilers 1.8 のガイドと Pro\*COBOL 1.8 の補足；8.0.5、10.1 ja、11.1 ja の README；Error Messages 11.2（PCB-00403 のほかにタブや桁の PCB メッセージはない）；procobol-samples（タブのバイトはない）。
+  - Web：docs.oracle.com の Database Administrator's Reference 19c 第 6 章（タブはない）；"Pro*COBOL" "tab characters" の検索（HP COBOL、RM/COBOL、ACUCOBOL、Actian だけ）と procob とタブ、PCB-00400、PCB-00401 の検索（CSQL-I-049 だけ。Rocket コミュニティ KM000011842、要ログイン）。
+  - `reference/micro-focus`：CSQL-I-049 は Visual COBOL と Enterprise Developer 9.0 から 12.0 だけ。ED 2.3 から 8.0 ja、VC 3.0、5.0、8.0 ja にはなく、VC 2.3 ja と 2.3 Update 2 ja には CSQL のページがありません。
+  - 台帳 T0412（2026-12-25）：Micro Focus のコンパイラのページと、Pro\*COBOL を Micro Focus と使うページを改めて検索：タブについては何もありません。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL が OpenESQL を通して呼ぶストアド プロシージャ
@@ -580,3 +598,37 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **T0362 が語句で検索した** `reference/oracle/` の 8.0.5 から 26 のガイドのテキスト："already open" はカーソルと PL/SQL の例にしか出ない。"without flushing" はバッファー INSERT（26、7.15）にしか出ない。ほかの語句（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）はヒット数を数えただけで、読んではいない。
 - **引き継いだもので、T0362 は確かめ直していない**：各拒否のテキストが書かれたときに引いたページ。Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 から 10-19、11-5 から 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages のマニュアル（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 の OpenESQL の各ページ（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
 - **残り**：それらのページをほかのリリースで読むこと、docs.oracle.com で LOB の点を検索すること。
+
+## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
+
+ブロックの CHARF のホスト変数とホスト表は、マニュアルのとおりそのバイト数の CHAR としてバインドします。それより長い値をどうするかが点 `USQ051` です（[マニュアルが定めていない動作](../unspecified-behaviour.md#exec-sql-の点)）。
+
+- **マニュアルが言うこと**：
+  - Pro\*COBOL Programmer's Guide 19c（E96466-02）、4.1.2.2 CHARF（GUID-C6E97CC3）、21c、23c、26ai も同じ：入力では Oracle はホスト変数のバイトを読み、末尾の空白を残す。出力では空白を補い、長い値は切り詰め、標識変数がその長さを受け取る。
+  - 同書 6.6 Host Tables and PL/SQL（GUID-F737A34F）と Table 6-1、10.2 から 26ai まで同じ：CHARF は「can only be mapped to PL/SQL tables of type CHAR」。
+  - 同書 6.6.1 ARRAYLEN（GUID-FD098D13）、8.0.5、10.2、Precompilers 1.8（A42525-1、第 5 章）も同じ：ホスト表は宣言した次元でバインドされる。
+  - 同書 6.1.3.2（GUID-EDB24807）と 6.5.2（GUID-DB2A26EF）：PL/SQL はホスト変数のために値を切り詰めても例外を出さず、標識変数を元の長さにする。これにはホスト項目より大きなバインドが要るが、どれだけ大きいかは書かれていない。
+  - PL/SQL Language Reference 19c（E96448-09）、「How Blank-Padding Works」：CHAR の受け手は最大の大きさまで空白を補う。バインド変数の最大の大きさは書かれていない。
+  - OCI Developer's Guide 19c（E96204-10）：CHAR の入力は `value_sz` バイトすべてを送る（GUID-B57A3BE0）。PL/SQL Indexed Table Binding（GUID-9603C427）はクライアント側の `value_sz` と `maxarr_len` だけを示す。Buffer Expansion During OCI Binding（GUID-2A4C92CD）と OCI_ATTR_MAXDATA_SIZE（GUID-AD86F080）は PL/SQL 変数の大きさを OCI の「best estimates」に任せる。26ai（G43197-06）も同じ。その属性のない OCI 7.3（A32546-1、1996）も書いていない。
+  - Pro\*C/C++ 19c（E96467-01）7.5 Table 7-1：CHARF は CHAR の PL/SQL 表にだけ対応する。CHAR_MAP はブロックについて書いていない。Pro\*COBOL 19c 14.7.43 PICX（GUID-A4D334AC）はローカルの CHAR 変数のことで、バインドのことではない。
+- **探したが見つからなかったもの**：`reference/oracle/` の Pro\*COBOL マニュアル 8.0.5、10.2、19c、21c、23c、26ai（CHARF、PL/SQL、blank-pad、declared dimension）。Precompilers 1.8 の第 5、6、10 章と付録 E。PL/SQL User's Guide 8.0.5、9.2、10.2。docs.oracle.com（2026-12-24）の OCI 19c と 26 のバインドとデータ型のページ（OCI 23 の URL は 26 にリダイレクト）、OCI 7.3 の第 2 から 6 章、Pro\*C 19c の 7 ページ。PL/SQL での SQLT_AFC の `value_sz` についての Web 検索では usenet のスレッドだけが見つかった（使っていない）。
+- **測定**：Oracle Database Free 23.26.4、生の OCI と ODPI-C 経由（台帳 T0384-afc.c/.out、T0387-afcm.c/.out）、AL32UTF8 と JA16SJIS のデータベース：
+  - クライアントがデータベースの文字セットのとき：PL/SQL にはデータ項目のバイト数が見える。短い値はそこまで空白を補われ、空白を補って比較される。長い値はブロックを ORA-06502 で終わらせる。
+  - クライアントが別の文字セットのとき：PL/SQL にはバイト数に文字の幅を掛けた大きさが見える（4 バイトは AL32UTF8 で 12、JA16SJIS で 8）。長い値は切り詰められ、標識変数 0 で返る。
+  - ODPI-C はすべての CHAR のバインドに OCI_ATTR_MAXDATA_SIZE を設定する（`dpiStmt__bind`）。OCI のマニュアルは PL/SQL にはそうしないよう勧めている。生の OCI で設定してもしなくても大きさは同じ。
+  - Oracle はブロックのカーソルをセッションの間で共有する。より大きなバインドで解析された子カーソルはその大きさを保ち（V$SQL_BIND_METADATA：以前の CHAR(2000) のバインドの子は MAX_LENGTH 4000、新しいテキストでは 4）、小さくバインドした表は短い値でも ORA-06502「host bind array too small」になる。別の文字セットのセッションも同じ（`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`）。
+  - CHAR のバインドに与えた値の末尾にある JA16SJIS の第 1 バイトだけのものは捨てられる（tests/oracle-sjis `blocktable-charf`、`block-4182`）。
+
+<a id="procobol-browser-search-t0424"></a>
+
+## Pro\*COBOL：EXEC SQL のタブとホスト表の CHAR バインド、ブラウザによる再検索（T0424、2026-12-25）
+
+ブラウザでの検索で、未収録のガイドが 1 つ見つかりました。Oracle8 8.0.3 の Pro\*COBOL ガイドです。これも 2 つの点については何も書いていません。どちらの結論も変わりません。SQL テキスト中のタブは拒否し（[上記](#procobol-areas-tabs-host-whenever)）、ブロック中の CHAR バインドの大きさは `USQ051` です（上の「PL/SQL ブロックの CHARF、USQ051」）。ブラウザの使い方：[micro-focus.md](micro-focus.md#mf-browser-search-t0424)。
+
+- **新しい資料**：Programmer's Guide to the Oracle Pro\*COBOL Precompiler, Release 8.0, A54659-01（8.0.3）、UMBC のミラーの Wayback の写しから（`reference/oracle/pro-cobol-8.0.3-programmers-guide/`。はしがき、5 章、付録 C と E はアーカイブにありません）。
+  - "Coding Area"（ch04）："You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)"。FORMAT=TERMINAL では "columns 1 through 6 are omitted, making column 7 the left-most column"。タブについては何もありません。
+  - "Using Host Tables"（ch06）："By default, when binding such a host table, Pro\*COBOL use its declared dimension"。表 6-1 は CHARF を CHAR の PL/SQL 表にだけ対応させます。"PL/SQL does not raise an exception when a truncated string value is assigned to a host variable"。8.0.5 から 26ai と同じで、バインドの長さはありません。
+  - ch03：マルチバイト NLS 変数の CHARF の入力は "is stripped of any trailing double-byte spaces"（PIC N のことで、この点とは別です）。
+- **検索語**（q3、12、DuckDuckGo と Yahoo! JAPAN）："Pro\*COBOL tab character in EXEC SQL source"、"Pro\*COBOL precompiler tab expansion column"、"\"Pro\*COBOL\" tab stop source format TERMINAL ANSI"、"Pro\*COBOL タブ文字 EXEC SQL プリコンパイル"、"Pro\*COBOL 制表符 EXEC SQL 预编译"、"site:docs.oracle.com Pro\*COBOL tab character"、"procob tab character PCB-S error"、"Pro\*COBOL CHARF host table PL/SQL block bind length"、"Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\""、"Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length"、"site:docs.oracle.com \"host bind array too small\""、"Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ"。
+- **見つかったもの**：収録済みのガイド（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai とその日本語版）、docs.oracle.com/cd/F25597_01 の 8.1.5（A62771-1）、9.0.1（J04180-01）、9.2（J06298-01）の日本語 PDF（英語版を収録済みの本の翻訳）、9.2 と 8.0.3 の Pro\*COBOL メッセージ（PCB、収録済み）、21c の "Running the Oracle Precompilers"（zzpre）、NEC の「COBOL SQL アクセス プログラミングの手引」（ほかのベンダー）、ORA-06502 "host bind array too small" についてのフォーラムの投稿（Stack Overflow、Experts Exchange、orafaq、Tek-Tips。証拠になりません）。タブの数え方も、PL/SQL でのホスト表の CHAR バインドの長さも、どれにも書かれていません。
+- **AMC FAQ**（Micro Focus 側）：CB05007、SX03009、VC05001 は Oracle の実行時ライブラリ（`rtsora`、`ORASQL8`）の読み込みについてで、タブやバインドとは関係ありません。

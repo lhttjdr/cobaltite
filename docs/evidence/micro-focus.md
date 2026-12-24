@@ -326,6 +326,7 @@ Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18 (docs/todo.m
   - amc serves files of 3.0 in its bundles of 2.x: pictures which no page of that version names (GUID-19C46888 and GUID-BEFE7D3F in ED22U1 and ED22U2, GUID-DAF10DD2 in ED22U2 with EQUAL and EQUALS, GUID-C858519F in ED23), and pictures of the 3.0 names where the page of 2.x draws an older one. So a picture dated only by a file name which the English pages of 2.1 reference is not used: `STOP ITERATOR`, format 5 of `INSPECT`, `ITERATOR-ID` and `XML PARSE` are transcribed from the text of the English 2.1 (HRLHLHPDFC06, HRLHLHPDF90C, the Japanese HRLHLHPDFX14 of 2.1 to 2.2 Update 1, HRLHLHPDFC0F).
   - Read on amc, ED21 to ED23: HRLHLHDBCS0ZU903 ("DBCS and KANJI class tests are not supported"), HRLHLHPDFC06, HRLHLHPDF809, HRLHLHPDF90C, HRLHLHPDFX14, HRLHLHPDFC0F, HRLHLHPDF60B, 60C and 60D, HRLHLHDRMF01 and HRLHLHDRMF01U901 to U935, GUID-09EFFEEC, GUID-4ED9B3DC (the list of statements, no ATTACH or DETACH in ED21 to ED22U2), BKUIUIWNSYS003F003.
   - Answered 404: HRLHLHDRMF01U901, 902, 905, 910, 925 to 935 in all five; U906 and U907 in ED23; BKUIUIWNSYS003F003 in ED21; GUID-E7356F19 before ED23; GUID-FF194F09 before ED22U2; GUID-9D3EA245 (`$REGION`) in all five; the pictures GUID-501EA7C4, AA225442, AB420206, CEC56D88, 30277FCB, E8D2C1D1, 63DF25DD and 5654E958 in all five; C858519F, 4D853FB7, B06EF9E6, EE1CD0E2, 120E9C49, 1CDEB574 and 279929B9 before ED23.
+  - `$REGION` in 2.3 Update 1 (searched 2026-12-25, T0404): GUID-9D3EA245 answers 404 in `ED23U1/html/` too, and HRLHLHCOMP0J of ED23U1 (conditional compilation) names only `$IF`, `$ELSE`, `$END` and `$DISPLAY`; ED23U2 and VC23U2 are the first with GUID-9D3EA245 (GUID-C858519F). The Cumulative Changes 12.0 (p. 75) date `$REGION` to 2.3 Update 1, and as the later manual it decides: the grammar marks it `MF<2.3U1`.
   - The Cumulative Changes of 12.0 and of 10.0 give no date for: TRAILING of INSPECT, boolean COMPUTE, STOP ITERATOR, the phrases of XML PARSE, ACCEPT FROM ENVIRONMENT (format 6), ALLOCATE, FREE, JSON GENERATE, and CODE-SET, RECORD DELIMITER and the CONTROL clause of the chapter for RM/COBOL.
 - **The English pictures of 2.1 to 2.3 left on amc** (T0103, 2026-12-22). The sites ED21 to ED23 keep pictures of the English build beside the Japanese pages; 63 of them are stored (`reference/README.md`, the two rows of T0103).
   - Dating rule: a picture which a readable page of that version names (the English 2.1 in `reference/micro-focus/enterprise-developer-2.1-en`, English pages left on the Japanese sites such as GUID-FF194F09 of 2.2 Update 2) dates its syntax. A picture which only the site of a version holds, with no readable page of that version naming it, does not move a level earlier: the later bound stays (PM decision, T0103).
@@ -921,3 +922,73 @@ The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI
 - HRCDRHCDIR2I of 2.1 to 4.0 (`VC23U2/Eclipse/` among them): default NODBCS, with no platform. From 5.0 on: DBCS"3" on Windows, NODBCS on UNIX.
 - HRCDRHCDIR2P and HRCDRHCDIRB7: DIALECT"MF", the default dialect, sets DBCS"3".
 - So without DBCS or NODBCS a program of `MF:2.1` to `MF:4.0` (and `MF:16` to `MF:19`) that uses a DBCS item or literal is refused by default (`UDI007`); `unguaranteed` takes DBCS"3" with a warning. Tests `micro_focus_dbcs_levels` (`options.rs`) and `dbcs_default_of_2_3_hrcdrhcdir2i` (`micro_focus_dbcs.rs`).
+
+## Micro Focus: the copybook search order, COBCPY and COPYPATH (T0419, 2026-12-25)
+
+"Copybook search order" (HHBUCHCOMP0D) is in every Japanese edition from 2.1 to 11.0, and its order changed at 4.0. Followed by version ([sources.md](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
+
+- 4.0 to 11.0: the folder of the library, the folder of the main source program, the copybook paths of the project, COBCPY. Fetched (200): `VC40`, `VC50`, `VC60`, `VC70`, `VC80`, `VC90`, `VC100`, `VC110`, `ED40`, `ED50`, `ED60`, `ED70`, `ED80`, `ED90`, `ED100`, `ED110` (`Eclipse/`).
+- 2.1 to 3.0: the copybook paths first, then the library, the main source program, COBCPY. Fetched (200): `ED21`, `ED22`, `ED22U1`, `ED22U2`, `ED23`, `ED23U1` (`html/`); `ED23U2`, `VC23U2` (`Eclipse/` and `VS2015/`); `VC30`, `ED30` (`Eclipse/`).
+- The "404 of 2.3" of T0417 was the path: `ED23/Eclipse/` and `ED23U1/Eclipse/` answer 404, `ED23/html/` and `ED23U1/html/` have the page; `VC23/html/`, `VC23/Eclipse/`, `VC23U2/html/`, `ED23U2/html/` and `html2/` answer 404.
+- Before 2.1: 6.6.1 and 6.6.2 of the Compiler chapter of Server Express 4.0 SP2 (`cycomp.htm`, in Japanese): the folder of the library, or of the main source program if none is named, then COBCPY; table 6-1 shows that the library is not a folder under COBCPY. No copybook paths of a project there.
+- COBCPY: `cyaenv.htm` of Server Express 4.0 SP2: folders parted by `:` on UNIX, an empty one the current folder. The list of environment variables of Visual COBOL 11.0 only names it.
+- The public FAQ SX03005 of AMC for Server Express (`reference/micro-focus/other-books/t0424/amc-faq/SX03005.html`, found by T0424) agrees: COBCPY adds folders when a copybook is not in the library given or the default one; it has no effect on a qualified name; its folders are searched in their order, `.` among them the current folder. It says nothing of the copybook paths or of COPYPATH. KB KM000037005 on COPYPATH needs a login and was not read.
+- COPYPATH (HRCDRHCDIRCQ, all editions in `reference/`): 2.1 to 2.3 Update 1 say it is for .NET in Visual Studio and of no effect ("無効") for UNIX and unmanaged Windows code; 2.3 Update 2 on: for the command line, with it COBCPY is not searched; semicolons; "$SET: なし"; no environment variable as parameter, though the default is written COPYPATH($COBCPY). No page tells what NOCOPYPATH or an empty folder does.
+- COPYSEARCH (GUID-FBE3DF53 of 2.3 and 11.0): "MF" the source folder and COBCPY; "RM" the current folder; "RM-EXPANDED" as RM, then COBCPY.
+- Searched without more: the English Visual COBOL 10.0 to 12.0 pages in `reference/` (only CP and OpenESQL pages mention COBCPY).
+- Saved: HHBUCHCOMP0D of all 28 editions fetched, in the folder of each edition in `reference/micro-focus/` (README row of T0419).
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus: NOBWZSTAR and the default currency symbol (2026-12-25)
+
+NOBWZSTAR rejects `BLANK WHEN ZERO` of a picture with `*`, and without CURRENCY-SIGN the only currency symbol is `$` (T0414, from the audit T0409). Before, the clause was silently ignored under NOBWZSTAR, and `\` and `¥` were taken as currency symbols for every dialect.
+
+- BWZSTAR, English: "If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected", phase syntax check (cyadir of Object COBOL 4.1, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1).
+- BWZSTAR, Japanese: "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない", default BWZSTAR, phase 構文チェック (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0, 2.3 Update 1 and 2 included, and Visual COBOL 2.3 Update 2 to 11.0).
+- BWZSTAR, Japanese of Server Express 4.0 SP2, 5.0 and 5.1 (cyadir): "無効になります"; read as "rejected", the English text, as the word does not tell between an error and no effect.
+- CURRENCY-SIGN: default `CURRENCY-SIGN"36"` (すなわち "$"), $SET 初期 (HRCDRHCDIR2B of Enterprise Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2).
+- The other dialects keep `$`, `\` and `¥` as before (from the support of Fujitsu and Hitachi, 2026-12-12): no page of theirs was checked in this task.
+
+<a id="mf-browser-search-t0424"></a>
+
+## Micro Focus: the searches again with a browser (T0424, 2026-12-25)
+
+The searches behind the recent "not found" records were run again with a real browser. They found four sources that no earlier search had: the public FAQ of AMC, an AMC white paper on compatibility, the directive book of REUZE Developer 6.0d, and (for Pro\*COBOL) an older guide ([sql.md](sql.md#procobol-browser-search-t0424)). The NCHAR table and the rules for parentheses and `STRING` are still not found. Two earlier conclusions may change (below); the PM decides.
+
+- **How**: Playwright 1.66.1 with the cached Chromium 1255, headless. 46 queries in English, Japanese and Chinese, with and without `site:` (amc.rocketsoftware.co.jp, docs.rocketsoftware.com, community.rocketsoftware.com, docs.oracle.com). Scripts, queries and results: `reference/micro-focus/other-books/t0424/search/`.
+- **Engines**: Google, Brave and Mojeek answered a captcha. Bing gave results unrelated to the query (Japanese celebrities, Reddit). DuckDuckGo (html) and Yahoo! JAPAN, which shows Google's index, answered all 46 queries. DuckDuckGo gave a captcha later, at the 93rd query. No way around a captcha was tried.
+
+**May change: quoted literals of DBCS characters only.** Cobaltite takes such a literal as an NCHAR literal in `VALUE` up to level 18, from the Japanese HRLHLHEDBC01 of 2.1 to 2.3 Update 2 (s012, [national-dbcs.md](../dialects/compatibility/national-dbcs.md)). It refuses the literal from 3.0. A later vendor document calls the old reading a defect that Visual COBOL fixed.
+
+- AMC white paper "Visual COBOL アプリケーション互換性ガイド" (updated 2025-12-11), 6.1 "COBOL コンパイラの改善・改修により顕在化された主な事象", item 2: "2 バイト文字定数として扱うには「N」または「G」を引用符の前に指定する必要があります。しかし、あるバージョンまではこれらの記号を指定しなくとも引用符に囲まれる文字が全て 2 バイト文字であれば 2 バイト文字定数として扱われてしまう不具合があり、Visual COBOL で修正されました。"
+- Its example: `IF A-WK = "あいう"` with `A-WK PIC X(08)` is true in Visual COBOL (the literal padded with single-byte spaces). In the old products it was false (padded with DBCS spaces).
+- It does not name the version, or say whether `NCHAR` was set. A Japanese install sets `NCHAR"2"` in `cobol.dir` (FAQ CB05002, below).
+- If it is followed, a quoted literal is alphanumeric from Visual COBOL on (2.1 and later). HRLHLHDBCS01S015 says the same from 3.0. The NCHAR-literal reading would then hold only up to level 15 (Net Express, Server Express).
+
+**May change: the lists of DIALECT before level 16.** `DIALECT"MF"` and `"ANS85"` are refused below level 16, because no directive book of levels 13 to 15 was known (T0401; [the search for those lists](#mf-directives-13-15)). One has now been found.
+
+- Micro Focus REUZE Developer 6.0d (2009), `microfocus.com/documentation/reuze/60d/`, still served: `rhcdir0w.htm` lists 288 directives. `rhcdir2p.htm` (DIALECT) gives the values ANS85, BS2000, BS2000-OFFLOAD, COBOL370, DOSVS, ENTCOBOL, ISO2002, MF, MVS, OS390, OSVS and VSC21 to VSC24. The lists are `rhcdirb0.htm` to `rhcdirbc.htm`.
+- The 12 lists that Enterprise Developer 2.1 also has (`HRCDRHCDIRB0` to `BC` but `B4`) have the same words. DOSVS (`rhcdirb4.htm`) is in REUZE but not in 2.1.
+- The level of the book is not clear. Its table of reserved words goes up to MF14, "Net Express 6.0 and Server Express 6.0" (`lhares01.htm`, already held). Its `MF` page (`rhcdir4e.htm`) names levels 1 to 12 only, with default `MF"12"`.
+- Its NCHAR page (`rhcdir4j.htm`) has only the sentence on x"2020", as the other books do. It has no COPYPATH.
+- Stored: `reference/micro-focus/reuze-developer-6.0d/t0424/`.
+
+**COPY and COBCPY.** A Server Express FAQ states the order in which COBCPY is searched. This is a note for T0419, which owns the search order.
+
+- AMC FAQ SX03005, "UNIX マシン上の COPY 句を探索する順序を教えてください": COBCPY "は、単純な COPY ファイル名が、指定されたライブラリ、またはデフォルトのライブラリで検出されなかった場合、検索対象ディレクトリをコンパイラに追加指定します". COBCPY "は、修飾された COPY ファイル名を指定した場合は作用しません". With `COBCPY=/usr/group/sharedcopy:.:/usr/mydir/mcpy` the folders are searched in that order, `.` being the current folder.
+- AMC FAQ NX03001 and NX03003 (Net Express): the IDE and the compiler use COBCPY for copy files that are not in the project.
+- Micro Focus KB KM000037005, "COPYPATH directive is not detected correctly if multiple paths…" (found by DuckDuckGo): portal.microfocus.com now sends it to a login page. The Wayback copy of 2025-02-10 is a script page that shows no text when rendered.
+- Found on the way: the REUZE page of RDFPATH (`rhcdir5g.htm`) searches repository files in the source folder (or RDFPATH), then in COBCPY.
+
+**Not found again, conclusions unchanged.**
+
+- The SBCS to DBCS table of `MOVE` to NCHAR, and further rules of `NCHAR"1"` ([above](#micro-focus-nchar-the-sbcs-to-dbcs-table-of-move)): 13 queries (q1). New sources, none with a table:
+  - AMC FAQ VC02020: "Visual COBOL のコンパイラ及びランタイムは様々な場面でマルチバイト文字に対して OS の機能で値チェック・変換を行っています".
+  - AMC FAQ CB05002 and VC02020: a Japanese install writes `CURRENCY-SIGN"92" NCHAR"2"` to `$COBDIR/etc/cobol.dir`. These are values of an install, not defaults of the directives. A program built with that file has `\` as its currency sign, not the `$` of HRCDRHCDIR2B (T0414).
+  - The white paper above, items on NCHAR and `INSPECT`, `STRING` and `INITIALIZE` with DBSPACE.
+  - Third-party pages (Qiita, intronational.com, canon-its.co.jp, okwave), not evidence.
+- An alphanumeric item in parentheses, and `STRING INTO` a number ([README.md](README.md#mf-syntax-rule-violations-t0412)): 10 queries (q2). Only the pages already cited (HRLHLHPDFC07, HRERRHSERR1D, SE40 `emsynt.htm`) and other vendors. The white paper's lists of fixed defects (6.1) and undefined cases (chapter 5) have neither case.
+- The AMC FAQ: all 190 entries were read by keyword (NCHAR, 全角, PIC N, STRING, 括弧, タブ, Pro\*COBOL, COBCPY, COPYPATH, DIALECT). Only the entries named above apply. Stored: `reference/micro-focus/other-books/t0424/amc-faq/`.
+- Studio Enterprise Edition 6.0 SP2 WS2 for Windows, web help of 2016 (`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`, COPYPATH, found by DuckDuckGo): microfocus.com now answers 444 (opentext.com/404). The Wayback Machine has only its `index.html` (2025-09-17); `toc.html`, `HRCDRHCDIRCQ`, `HRCDRHCDIR0W`, `HRCDRHCDIR4E`, `HRCDRHCDIR2P`, `HRLHLHARES01` and `HHBUCHCOMP0D` answer 404, in both URL encodings. The CDX answered 503.
+- docs.rocketsoftware.com `netexpress_ug_51wrappack1_html`: Net Express 5.1 WP1 (level 12), whose pages are held already.

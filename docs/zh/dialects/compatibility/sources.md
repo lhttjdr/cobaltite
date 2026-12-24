@@ -129,12 +129,12 @@
 
 ## 副本在哪里查找
 
-名称中不带文件夹的副本先在一个文件夹中查找，再在副本路径（`-I`，或项目的 `paths`）中查找，最后在内置副本中查找。先查哪个文件夹取决于方言：
+名称中不带文件夹的副本先在一个文件夹中查找，再在副本路径（`-I`，或项目的 `paths`）中查找，然后在方言读取 COBCPY 时查找其文件夹（[见下文](#cobcpy-与-copypath)），最后在内置副本中查找。先查哪个文件夹取决于方言：
 
 | | 先查的文件夹 |
 | --- | --- |
 | IBM（默认） | 编译器的当前文件夹，而不是程序的文件夹：在项目（`cobaltite.toml`）中是项目的文件夹，与 `cobol.dir` 相同，否则是运行 Cobaltite 的文件夹（Enterprise COBOL 6.1 和 6.2 的 "Copy member search order"，rlcdscopc；4.2 的 Programming Guide，SC23-8529-01，第 283、288、364 页："1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable"） |
-| Micro Focus | 主源程序的文件夹，副本中复制的副本也是如此（HHBUCHCOMP0D；Server Express 4.0 SP2 编译器一章的 6.6.1 "检索顺序"）。使用 `COPYSEARCH"RM-EXPANDED"` 时先查当前文件夹，再查副本路径。使用 `COPYSEARCH"RM"`（`DIALECT"RM"` 会设定它）时只查当前文件夹；只有副本路径中才有的副本会被拒绝，因为该页没有说明 `"RM"` 是否查找副本路径（GUID-FBE3DF53） |
+| Micro Focus | 主源程序的文件夹，副本中复制的副本也是如此（HHBUCHCOMP0D；Server Express 4.0 SP2 编译器一章的 6.6.1 "检索顺序"）。程序名不带文件夹时（`cobaltite run MAIN.cbl`），该文件夹就是当前文件夹。使用 `COPYSEARCH"RM-EXPANDED"` 时先查当前文件夹，再查副本路径。使用 `COPYSEARCH"RM"`（`DIALECT"RM"` 会设定它）时只查当前文件夹；只有副本路径中才有的副本会被拒绝，因为该页没有说明 `"RM"` 是否查找副本路径（GUID-FBE3DF53）。2.1 至 3.0 中副本路径排在该文件夹之前（[见下文](#cobcpy-与-copypath)） |
 | GnuCOBOL | 编译器的当前文件夹，然后是 `-I`，不是程序的文件夹，与 cobc 3.2 的实际行为相同（见下文 "GnuCOBOL：先查的文件夹"） |
 | 其他方言 | 程序的文件夹，与以前相同 |
 | Pro\*COBOL 的 `EXEC SQL INCLUDE` | 当前文件夹：Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE"（其指南 8.0.5 至 26 的 INCLUDE 选项），之后按顺序在 INCLUDE= 的文件夹中，在拷贝簿文件夹之前（[INCLUDE](../../using/input/procobol-options.md#procobol-include-option)）。`COPY` 由编译器处理。OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同 |
@@ -149,6 +149,40 @@
 
 - cobc 3.2.0，2026-12-19，Linux 和 Windows：在 `main` 的上一级文件夹中运行 `cobc -E -I lib main/T.cbl`，没有找到 `T.cbl` 旁边的副本，但找到了当前文件夹中的副本。
 - 指南说 "the folder in which the program being compiled resides"：OpenCOBOL 1.1 Programmers Guide 的 7.1.8；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"。
+
+### COBCPY 与 COPYPATH
+
+**Micro Focus 和 GnuCOBOL 在副本路径之后查找 COBCPY 的文件夹；Cobaltite 只取明确给出的 COBCPY（`--cobcpy`，或 `cobaltite.toml` 的 `[copybooks]` 中的 `cobcpy`），从不读取自己的环境变量。** 其他方言不查找它，因为它们的编译器不读取 COBCPY。
+
+- `--cobcpy <folders>` 接受 COBCPY 那样的值，按运行 Cobaltite 的计算机上 `PATH` 的分隔方式（UNIX 上是 `:`，Windows 上是 `;`），可以多次给出；文件夹保持顺序。相对文件夹和空文件夹都相对于编译器的当前文件夹。
+- `[copybooks]` 中的 `cobcpy = ["copy", ""]`：相对于项目文件夹；`""` 就是该文件夹，即那里编译器的当前文件夹。不存在的文件夹照样查找，与编译器相同。
+- COBCPY 中的空文件夹就是当前文件夹："COBCPY=/home/group/sharedcopy::mydir/mycpy" 第二个查找当前文件夹（Server Express 4.0 SP2 的 cyaenv）。
+
+**Micro Focus：文件夹的顺序取决于版本。** 每个版本的 "コピーブックの検索順序"（HHBUCHCOMP0D）都列出这些文件夹：
+
+| 版本 | 顺序 |
+| --- | --- |
+| 4.0 至 11.0（以及最新的 `MF`） | 库或主源程序的文件夹、副本路径、按 "指定順" 的 COBCPY 文件夹（Visual COBOL 与 Enterprise Developer 4.0 至 11.0 的 HHBUCHCOMP0D） |
+| 2.1 至 3.0 | 先查副本路径，再查库或主源程序的文件夹，然后是 COBCPY（Enterprise Developer 2.1、2.2、2.2 Update 1 和 2、2.3、2.3 Update 1 和 2、3.0，以及 Visual COBOL 2.3 Update 2 和 3.0 的 HHBUCHCOMP0D） |
+| 2.1 之前 | 库的文件夹或主源程序的文件夹，然后是 COBCPY（Server Express 4.0 SP2 编译器一章的 6.6.1 "检索顺序"）。那里没有任何一页说明副本路径与 COBCPY 谁先：两种顺序找到不同文件的副本会被拒绝，并列出两者 |
+
+- 副本路径是 `-I` 和项目的 `paths`，相当于 IDE 项目的副本路径。
+- `COPY X OF LIB` 的库不是 COBCPY 各文件夹下的子文件夹：COBCPY 为 `/dir2` 时，`COPY f1 IN dir1` 先找 `dir1/f1`，再找 `/dir2/f1`（同一章的表 6-1）。
+- 使用 `COPYSEARCH"RM"` 时不查 COBCPY：它只查当前文件夹，而 `"RM-EXPANDED"` "与 RM 相同"，但加上 COBCPY（GUID-FBE3DF53）。使用 `"RM-EXPANDED"` 时先查当前文件夹；副本路径与 COBCPY 谁先，该页没有说明，所以两种顺序找到不同文件的副本会被拒绝。
+- OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同，也查 COBCPY（HRDBRHESQL0J）。Pro\*COBOL 的不查 COBCPY。
+
+**从 2.3 Update 2 起，COPYPATH 列出的文件夹取代 COBCPY**（各版本的 HRCDRHCDIRCQ）："この指令を使用すると、コンパイラは COBCPY 環境変数の検索を行いません"。
+
+- 各平台上文件夹都用分号分隔；含空格的文件夹放在引号中，`COPYPATH"cpy;'/u/my copy'"`。相对文件夹相对于编译器的当前文件夹。
+- 只能在源程序之外给出（`--directives`、`[source]` 的 `directives`、`cobol.dir`）：其页写着 "$SET: なし"，所以 `$SET COPYPATH` 会被拒绝。
+- 到 2.3 Update 1 为止，其页说它用于 Visual Studio 中的 .NET 程序，对 UNIX 和 Windows 非托管代码 "無効"：那里它不改变任何东西，COBCPY 照样有效，列表中的环境变量和空文件夹都不会被拒绝。
+- `COPYPATH($COBCPY)` 是各版本所写的默认值，视为 COBCPY 的文件夹，与没有 COPYPATH 相同。
+- 从 2.3 Update 2 起拒绝并注明其页：含其他环境变量的文件夹，因为 "環境変数はこの指令のパラメーターとして指定できません"；列表中的空文件夹，该页没有解释；以及没有列表的 `COPYPATH`，其语法不允许。
+- NOCOPYPATH：该页没有说明编译器此时是重新查找 COBCPY 还是不查任何文件夹。两种理解找到不同文件的副本会被拒绝。
+
+**GnuCOBOL：当前文件夹，按顺序的 `-I`，再按顺序的 COBCPY**，一个文件夹的所有扩展名都试完再到下一个。有库时，库也是 COBCPY 各文件夹下的子文件夹。
+
+- cobc 3.2.0，2026-12-25，Windows（COBCPY 用 `;` 分隔）和 Linux（用 `:`）：`COBCPY=cpy cobc -E -I inc main/T.cbl` 取了 `inc/X.cpy` 而不是 `cpy/X.cpy`；`COBCPY=cpy2;cpy` 取了 `cpy2/X.cpy`；`COBCPY=cpy` 时 `COPY X OF L` 取了 `cpy/L/X.cpy`。
 
 **扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 

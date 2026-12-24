@@ -586,6 +586,29 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 - **关于算术，查找过但没有答案**：`reference/rm-cobol/` 中 7.5、8.0、9 的语言参考手册和 7.5、8.0、9 的用户指南（7.5 和 8.0 的 UG 同样是 36 位；“Arithmetic Statements”没有中间结果的说明），11 和 12.07 至 12.14 的补充文档以及 10.01 的 readme（关于算术只有 Table 20（p. 204）的更正，以及字节少于图片所需的二进制数据项的 SIZE ERROR 修复 1066808）。DIVIDE 处的说明，即商和被除数超过 19 位时“the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement”（LRM p. 316；7.5 和 8.0 也有），暗示 COMPUTE 有限制，但没有说明。
 - **测试**：`run_rules_from_the_manuals` 和 `run_rules_not_told`（cobaltite-rules，`tests/rm_cobol.rs`）；`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp，`tests/rm_cobol.rs`）。
 
+<a id="mf-syntax-rule-violations-t0412"></a>
+## Micro Focus：括号中的字母数字项目，以及 STRING INTO 数字项目（T0406、T0410、T0412，2026-12-25）
+
+Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT = (B OF T2)`（字母数字项目）或 `STRING ... INTO` 一个 `PIC 9(010)` 项目，尽管两者在实际的 2.3 程序中都能编译。两者都违反语法规则，因此是点 `UDT042` 和 `UDT043`（[unspecified-behaviour.md](../unspecified-behaviour.md)）；ISO、IBM 和 GnuCOBOL 各有自己的规则。
+
+- **语法规则**（MF）：
+  - 关系条件，ED 2.1 至 2.3 U2 和 VC 2.3 U2 ja，HRLHLHPDF60A（日文正文 HRLHLHDPF608）：操作数是标识符、文字或“the value resulting from an arithmetic expression”；“[OSVS][VSC2] A nonnumeric literal can be enclosed in parentheses.” VC 11.0 QIxrHjnntjA2fe1C1WBuqw、VC 12.0 vhwR3haDc2wyc8Tsy9uNTA、SE 5.1 与 NE 5.0/5.1 lhpdf60a.htm、NE 3.0 lrpdf6.htm 相同。
+  - 算术表达式，ED 2.3 ja HRLHLPDF603 和 VC 12.0 q0PTTUfJimHFzCIkocBJFw：其中的标识符“must represent either numeric elementary items or numeric literals”。
+  - STRING，ED 2.3 ja HRLHLHPDFC07 规则 3、ED 2.1 en、NE 3.0 lrpdfc.htm、VC 12.0 hTLo1dF188xJCHq_aJW34Q，以及 Level II COBOL Language Reference（1985 年 5 月，09-01991-08）p. 3-113：identifier-3“must represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause”。12.0 的 DBCS 与 NCHAR 页面（~Vj0Ub_aNEfHnhVHJo6s_Q、RwWh9iJf73hMmMiR3_pErQ）和 BS2000（ygEkgKgdeEnL_hcDhuftMw）都没有增加数字接收项目。
+- **编译器消息**（MF）不能确定其行为：
+  - 任何版本都不按消息给出严重度：SE 4.0 SP2 ja `classic/emsynt.htm` 第 2 节、ED 2.3 ja 与 2.3 U2 HRERRHSERR01、VC/ED 12.0 muu1742953140145：严重度取决于指令。
+  - 级别（HRERRHSERR02；12.0 ckk1742953108921）：S 时不生成代码；“E Error. The compiler will make an assumption about what you meant”，但没有页面说明是什么假设。HRCMRHCOML16（2.3 U2 ja）：S 为 12，E 为 8。BKCYCYFLAGS001F029：`cob` 默认在 S 及以上停止。所以被 `cob` 构建出来的 2.3 U2 程序对这些行没有 S 级消息，但这并不说明生成了什么代码。
+  - 没有消息指名这两种情况，只有通用标题：COBCH0034“Operand operand should be numeric”（HRERRHSERR1D；12.0 jdf1742953142752）、COBCH0313“Invalid arithmetic expression”（12.0 bml1742953163069）、COBCH0036“Should be alphanumeric”（HRERRHSERR1F；12.0 dhp1742953142885）。它们都不像 COBCH1108 或 COBCH1025 那样说明假设。
+  - CHANGE-MESSAGE（HRCDRHCDIR1S）、HIDE-MESSAGE（HRCDRHCDIR3J）、WARNING（HRCDRHCDIR77）和 FLAG 系列指令（HRCDRHCDIR39、3A、3E、8Q）只改变消息的报告方式；2.3 U2 的方言页面和其他指令页面（全部 344 个 HRCDR 页面）都没有提到操作数外的括号或 STRING 接收项目。
+- **其他方言**（规则，不是点）：
+  - ANSI X3.23-1985：6.2.1（VI-51）和 6.3.1.1（VI-54），算术表达式的标识符必须是数字的；6.25.3（VI-131）规则 2 至 4，STRING 的 identifier-3 为 USAGE DISPLAY、不做引用修改、非编辑、非 JUSTIFIED，没有类的规则。
+  - ISO/IEC FCD 1989:2001：8.8.1 和 8.8.4.1.1.1；14.10.39.2 规则 1、3、4（DISPLAY 或 NATIONAL），通用规则 4a（按字母数字到字母数字传送，不填空格）。CD 1.2 2009 14.9.39.2 相同。
+  - IBM Enterprise COBOL 4.2 Language Reference：“Arithmetic expressions”，p. 270；STRING 语句，p. 462（DISPLAY、DISPLAY-1 或 NATIONAL；非编辑、非外部浮点、非 JUSTIFIED）。
+  - GnuCOBOL 3.2，用 -std=default、mf、ibm、cobol85（STRING 还有 cobol2002）实测：`(A OF R) NOT = (B OF R)`、`(X) = (Y)`、`(X) = 'AB'`、`(Z) = N`、`(Z) = 12` 都按去掉括号的方式比较；STRING "12" "34" INTO PIC 9(010) VALUE 0 得到 1234000000，"12" INTO PIC S9(4) VALUE -1 得到 -1201。它也接受编辑、JUSTIFIED 和二进制接收项目，把字节左对齐放入；Cobaltite 按 ISO 2002 规则 4 仍拒绝这些。
+- **查找过但没有结果**（2026-12-25）：
+  - 本地：SE 4.0 SP2 ja `classic/emsynt.htm`（全部语法消息）；ED 2.3 U2 ja 全部 344 个 HRCDRHCDIR 页面；ED/VC 2.3 与 2.3 U2 ja 的严重度；`vcedmessages-12.0-en/toc.json` 的 1939 个 COBCH 标题（parenth、STRING、receiv、treat、assumed、ignored）；Level II COBOL 1984 与 1985；reference/micro-focus 中 ED 2.1 en/ja、2.2、2.2 U1/U2、2.3、2.3 U1/U2 ja、VC 2.3 U2 ja、11.0、12.0、NE 3.0/4.0/5.0/5.1、SE 5.1。
+  - 网络：amc `ED23/html/HRERRHSERR00` 404（208 个 ID 返回 404），`01`、`02`、`1D`、`1F` 200；`ED23U2/Eclipse/HRERRHSERR02`、`1D`、`1F`、`HRCMRHCOML16`、`BKCYCYFLAGS001F029` 200；`ED23U2/html`、`VC23U2/html`、`VC23/html`、`CS23/html` 404；上述 docs-be 12.0 API 页面。网络搜索“Micro Focus COBOL STRING INTO numeric receiving field”和“COBCH0034 OR COBCH0036 severity”：没有相关结果。
+- **测试**：`alphanumeric_items_in_parentheses_are_refused`、`string_into_a_number_is_refused`（cobaltite-interp，`tests/micro_focus.rs`）；`alphanumeric_item_in_parentheses_by_dialect_vi_51`、`string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07`（`tests/programs.rs`）；`operand_errors_are_told_at_the_operand_hrlhlhpdf903`（cobaltite-cli，`tests/copy_positions.rs`）。
 ## Micro Focus：文件处理器配置文件与 IDXFORMAT（T0416，2026-12-25）
 
 2.3 的页面给出了文件名和选项，但没有说明 `extfh.cfg` 在哪里；位置取自说明了它的页面（[execution.md](../dialects/compatibility/execution.md#micro-focus-的文件处理器配置)）。

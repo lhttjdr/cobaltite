@@ -101,6 +101,7 @@
 | `check.preprocessing.problem` | 前処理の問題。copybook が見つからないなど |
 | `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
 | `check.dialect.strict` | 方言にない構文（--strict） |
+| `check.dialect.storage-unchecked` | 記憶域の規則が成り立つとわかっていない方言のバージョン。check はその規則のまま続ける |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |
 | `check.names.ambiguous` | 定義が複数ある名前 |
@@ -137,6 +138,7 @@
 | `check.data.currency-sign` | 通貨記号になれない CURRENCY SIGN |
 | `check.data.currency-symbol` | 通貨記号になれない記号 |
 | `check.data.currency-case` | 大文字小文字だけが違う 2 つの通貨記号 |
+| `check.data.bwz-star` | NOBWZSTAR での、PICTURE に * がある項目の BLANK WHEN ZERO |
 | `check.types.typedef-level` | レベル 01 でない項目の TYPEDEF |
 | `check.types.typedef-filler` | 名前のない TYPEDEF |
 | `check.types.beside-typedef` | TYPEDEF と並べられない句 |

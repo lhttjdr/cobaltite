@@ -187,6 +187,24 @@ Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, 
   - Inferred, not stated: a level-01 host variable is generated without qualifiers; groups in copybooks of COPY are left out of the chain (GUID-0499C071).
   - Searched without a result: Programmer's Guides 8.0.5 to 26 (SQLADR in generated code, "generated code", SQ0001, SQLCTX, qualif, IN/OF; only SQ0001 FILLER literals in 26, 5.8.1.1, and the WHENEVER STOP note); Pro\*COBOL Supplement 1.8 ch1.htm (`:GROUP.ITEM` fully qualified on the SQL side, dropped from 8.0.5 on); Getting Started for Windows 10.1 and 10.2; Database Error Messages 9.2 and 11.2 (PCB-00223/00224 say nothing of the COBOL scope); web search on 2026-12-22 for "CALL "SQLADR" USING" "IN" Pro*COBOL generated code (only Oracle guides A58232 ch04, A96109 and mirrors). Oracle support was not reachable without login.
 
+<a id="procobol-tab-in-sql-text"></a>
+
+## Pro\*COBOL: a tab in a line of EXEC SQL, USQ052 (T0405, T0408, 2026-12-25)
+
+No Oracle page says how Pro\*COBOL counts a tab. The guides leave the format of input lines to the COBOL compiler, so a tab in a line of a block is the point `USQ052` ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)): refused by default; `unguaranteed` reads the line by the tab stops of the compiler, which Cobaltite knows only for Micro Focus (SOURCETABSTOP).
+
+- **Referrals to the compiler.**
+  - Coding Areas: "These guidelines for source code format can be overridden by your compiler's rules." … "Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements." (26, 2.2.4, GUID-776F3ADD; 19c E96466, 2.2.4, p. 2-9/2-10).
+  - FORMAT: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler." (26, 14.8.19, GUID-B054DAC4; 19c, p. 14-20; the Japanese guide 26 alike). 8.0.5 (p. 7-21) names only the system-specific Oracle manuals.
+  - The system-specific manual, Database Administrator's Reference 19c for Linux and UNIX, 6.4.5 FORMAT Precompiler Option (GUID-455A7B49-DAE8-4C10-9AE6-FEDC578E0F1E): TERMINAL drops columns 1 to 6; nothing on tabs.
+- **The compiler side.** SOURCETABSTOP of Micro Focus, every 8 columns by default (HRCDRHCDIRCE), the stops counted in bytes (◐, [micro-focus.md](micro-focus.md#mf-tab-stops-in-bytes)).
+  - COBSQL only: "COBSQL supports only a SOURCETABSTOP value of 8" (CSQL-I-049; Visual COBOL 9.0 ja GUID-B8B69057-9E0A-4AFF-A4B6-D40298210748, 9.0 en adh1743705326097, ED 12.0 en aqq1742952538749). First in 9.0; it is about COBSQL, which Cobaltite refuses, not about procob alone, and says nothing of who expands the tab.
+- **Searched without a result (2026-12-25, ledger T0405).**
+  - `reference/oracle`: Programmer's Guides 8.0.5, 10.2, 11.1, 11.2, 12.1, 12.2, 19, 23 and 26 (tab, tabs, white space, input lines); the Japanese guides, HTML 11.1 to 26 and PDF 10.1 and 10.2 (タブ); Getting Started for Windows 8.1.6 to 10.2; Release Notes 12.1 to 23; the Precompilers 1.8 guide and the Pro\*COBOL 1.8 supplement; the READMEs of 8.0.5, 10.1 ja and 11.1 ja; Error Messages 11.2 (no PCB message on tabs or columns but PCB-00403); procobol-samples (no tab bytes).
+  - Web: docs.oracle.com, Database Administrator's Reference 19c, chapter 6 (no tabs); searches for "Pro*COBOL" "tab characters" (only HP COBOL, RM/COBOL, ACUCOBOL and Actian) and for procob with tab, PCB-00400 and PCB-00401 (only CSQL-I-049, Rocket community KM000011842, behind a login).
+  - `reference/micro-focus`: CSQL-I-049 only in Visual COBOL and Enterprise Developer 9.0 to 12.0; not in ED 2.3 to 8.0 ja nor VC 3.0, 5.0 and 8.0 ja; VC 2.3 ja and 2.3 Update 2 ja have no CSQL pages.
+  - Ledger T0412 (2026-12-25): the pages of the Micro Focus compiler and of Pro\*COBOL with Micro Focus, searched again: nothing on tabs.
+
 <a id="tsql"></a>
 
 ## T-SQL: the procedures which COBOL calls through OpenESQL
@@ -577,3 +595,37 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **Checked in T0362, by phrase search** of the guides 8.0.5 to 26 in `reference/oracle/` as text: "already open" occurs only for cursors and a PL/SQL sample; "without flushing" only for buffered INSERT (26, 7.15). The hits of the other phrases ("SQLDNUM", "RETURNED_LENGTH", "02112", "ORA-01405", "SQLROWIDGET") were counted, not read.
 - **Carried over, not re-checked in T0362**: the pages which the refusal texts cite, written when each refusal was made: Pro\*COBOL Programmer's Guide 10.2 (13-5, 13-11, 13-16, 8-9, 8-20, 10-11 to 10-19, 11-5 to 11-9, 14-30), 23 (7-6, 8-9), the Programmer's Guide to the Oracle Precompilers 1.8, the Error Messages manuals (`USQ017`), the SQL Reference of Db2 for z/OS (`USQ029`) and the OpenESQL pages of Visual COBOL 11.0 (`USQ033`, `USQ044`, `USQ046`, `USQ047`).
 - **Open**: reading those pages in the other releases, and a search of docs.oracle.com for the LOB points.
+
+## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
+
+A CHARF host variable or host table in a block is bound as a CHAR of its bytes, as the manuals say; what a longer value does is the point `USQ051` ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)).
+
+- **What the manuals say**:
+  - Pro\*COBOL Programmer's Guide 19c (E96466-02), 4.1.2.2 CHARF (GUID-C6E97CC3), the same in 21c, 23c and 26ai: on input Oracle reads the bytes of the host variable and keeps trailing blanks; on output it blank-pads, and cuts a longer value, the indicator getting its length.
+  - Same guide, 6.6 Host Tables and PL/SQL (GUID-F737A34F), and Table 6-1, the same from 10.2 to 26ai: CHARF "can only be mapped to PL/SQL tables of type CHAR".
+  - Same guide, 6.6.1 ARRAYLEN (GUID-FD098D13), also 8.0.5, 10.2 and the Precompilers 1.8 guide (A42525-1, ch. 5): a host table is bound with its declared dimension.
+  - Same guide, 6.1.3.2 (GUID-EDB24807) and 6.5.2 (GUID-DB2A26EF): PL/SQL raises no exception when it cuts a value for a host variable, and sets the indicator to the original length. This needs a bind larger than the host item; nothing says how much larger.
+  - PL/SQL Language Reference 19c (E96448-09), "How Blank-Padding Works": a CHAR receiver is blank-padded to its maximum size, which for a bind is not given.
+  - OCI Developer's Guide 19c (E96204-10): CHAR input passes all `value_sz` bytes (GUID-B57A3BE0); PL/SQL Indexed Table Binding (GUID-9603C427) gives `value_sz` and `maxarr_len` as seen on the client only; Buffer Expansion During OCI Binding (GUID-2A4C92CD) and OCI_ATTR_MAXDATA_SIZE (GUID-AD86F080) leave the size of the PL/SQL variable to OCI's "best estimates". The same in 26ai (G43197-06) and, without the attribute, in OCI 7.3 (A32546-1, 1996).
+  - Pro\*C/C++ 19c (E96467-01), 7.5, Table 7-1: CHARF maps only to a PL/SQL table of CHAR; CHAR_MAP says nothing on blocks. Pro\*COBOL 19c 14.7.43 PICX (GUID-A4D334AC) is about local CHAR variables, not binds.
+- **Searched without result**: the Pro\*COBOL guides 8.0.5, 10.2, 19c, 21c, 23c and 26ai in `reference/oracle/` (CHARF, PL/SQL, blank-pad, declared dimension); the Precompilers 1.8 guide, ch. 5, 6, 10 and appendix E; the PL/SQL User's Guides 8.0.5, 9.2 and 10.2; on docs.oracle.com (2026-12-24) the OCI 19c and 26 pages on binding and data types (the OCI 23 URLs redirect to 26), OCI 7.3 ch. 2 to 6, and seven pages of Pro\*C 19c; a web search for SQLT_AFC with `value_sz` in PL/SQL, which found only usenet threads (not used).
+- **Measured** on Oracle Database Free 23.26.4, with raw OCI and through ODPI-C (ledger T0384-afc.c/.out, T0387-afcm.c/.out), databases in AL32UTF8 and JA16SJIS:
+  - The client in the character set of the database: PL/SQL sees the bytes of the item; a shorter value is blank-padded to them, compares blank-padded, and a longer one ends the block with ORA-06502.
+  - Another client character set: PL/SQL sees the bytes times the width of a character (12 for 4 bytes at AL32UTF8, 8 at JA16SJIS); a longer value comes back cut, with the indicator 0.
+  - ODPI-C sets OCI_ATTR_MAXDATA_SIZE for every CHAR bind (`dpiStmt__bind`), which the OCI guide advises against for PL/SQL; raw OCI with and without it gives the same sizes.
+  - Oracle shares the cursor of a block among sessions. A child parsed with a larger bind keeps its size (V$SQL_BIND_METADATA: MAX_LENGTH 4000 for a child of the earlier CHAR(2000) bind, 4 for a fresh text), and a table bound smaller then gets ORA-06502 "host bind array too small", even for a shorter value. A session of another character set does the same (`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`).
+  - A lone first byte of JA16SJIS at the end of a value given to a CHAR bind is dropped (tests/oracle-sjis `blocktable-charf`, `block-4182`).
+
+<a id="procobol-browser-search-t0424"></a>
+
+## Pro\*COBOL: tabs in EXEC SQL and CHAR binds of host tables, searched again with a browser (T0424, 2026-12-25)
+
+A browser search found one guide not held before, the Pro\*COBOL guide of Oracle8 8.0.3. It is silent on both points too. Both conclusions stand: a tab in SQL text is refused ([above](#procobol-areas-tabs-host-whenever)), and the size of a CHAR bind in a block is the point `USQ051` ([above](#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24)). How the browser was run: [micro-focus.md](micro-focus.md#mf-browser-search-t0424).
+
+- **New**: Programmer's Guide to the Oracle Pro\*COBOL Precompiler, Release 8.0, A54659-01 (8.0.3), from the Wayback copy of a UMBC mirror (`reference/oracle/pro-cobol-8.0.3-programmers-guide/`; preface, chapter 5 and appendixes C and E not archived).
+  - "Coding Area" (ch04): "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)"; with FORMAT=TERMINAL "columns 1 through 6 are omitted, making column 7 the left-most column". Nothing on tabs.
+  - "Using Host Tables" (ch06): "By default, when binding such a host table, Pro\*COBOL use its declared dimension"; Table 6-1 maps CHARF only to a PL/SQL table of CHAR; "PL/SQL does not raise an exception when a truncated string value is assigned to a host variable". The same as 8.0.5 to 26ai; no bind length.
+  - ch03: with a multi-byte NLS variable, CHARF input "is stripped of any trailing double-byte spaces" (PIC N, not this point).
+- **Queries** (q3, 12, DuckDuckGo and Yahoo! JAPAN): "Pro\*COBOL tab character in EXEC SQL source", "Pro\*COBOL precompiler tab expansion column", "\"Pro\*COBOL\" tab stop source format TERMINAL ANSI", "Pro\*COBOL タブ文字 EXEC SQL プリコンパイル", "Pro\*COBOL 制表符 EXEC SQL 预编译", "site:docs.oracle.com Pro\*COBOL tab character", "procob tab character PCB-S error", "Pro\*COBOL CHARF host table PL/SQL block bind length", "Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\"", "Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length", "site:docs.oracle.com \"host bind array too small\"", "Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ".
+- **What they found**: the guides already held (8.0.5 A58232, 9.2 A96109, 11.2, 12.1, 18, 19c, 21c, 23ai, their Japanese editions), the Japanese PDFs of 8.1.5 (A62771-1), 9.0.1 (J04180-01) and 9.2 (J06298-01) on docs.oracle.com/cd/F25597_01 (translations of books held in English), Pro\*COBOL messages 9.2 and 8.0.3 (PCB, held), "Running the Oracle Precompilers" of 21c (zzpre), NEC's "COBOL SQL アクセス プログラミングの手引" (another vendor), and forum threads on ORA-06502 "host bind array too small" (Stack Overflow, Experts Exchange, orafaq, Tek-Tips; not evidence). None says how a tab is counted, or how long a CHAR bind of a host table is in PL/SQL.
+- **AMC FAQ** (Micro Focus side): CB05007, SX03009 and VC05001 are about loading the Oracle run-time (`rtsora`, `ORASQL8`); nothing on tabs or binds.

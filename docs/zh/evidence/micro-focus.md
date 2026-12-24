@@ -324,6 +324,7 @@
   - amc 在 2.x 的文件包中提供 3.0 的文件：该版本没有页面引用的图（ED22U1 和 ED22U2 的 GUID-19C46888 与 GUID-BEFE7D3F，ED22U2 中带 EQUAL 和 EQUALS 的 GUID-DAF10DD2，ED23 的 GUID-C858519F），以及 2.x 页面画的是旧图、却以 3.0 名字提供的图。因此只靠 2.1 英文页面引用的文件名来定年的图不采用：`STOP ITERATOR`、`INSPECT` 的书写形式 5、`ITERATOR-ID` 和 `XML PARSE` 按英文 2.1 的正文转写（HRLHLHPDFC06、HRLHLHPDF90C、2.1 至 2.2 Update 1 的日文 HRLHLHPDFX14、HRLHLHPDFC0F）。
   - 在 amc 的 ED21 至 ED23 上读过：HRLHLHDBCS0ZU903（“DBCS and KANJI class tests are not supported”）、HRLHLHPDFC06、HRLHLHPDF809、HRLHLHPDF90C、HRLHLHPDFX14、HRLHLHPDFC0F、HRLHLHPDF60B、60C 和 60D、HRLHLHDRMF01 及 HRLHLHDRMF01U901 至 U935、GUID-09EFFEEC、GUID-4ED9B3DC（语句列表，ED21 至 ED22U2 没有 ATTACH 和 DETACH）、BKUIUIWNSYS003F003。
   - 返回 404：五个版本中的 HRLHLHDRMF01U901、902、905、910、925 至 935；ED23 中的 U906 和 U907；ED21 中的 BKUIUIWNSYS003F003；ED23 之前的 GUID-E7356F19；ED22U2 之前的 GUID-FF194F09；五个版本中的 GUID-9D3EA245（`$REGION`）；五个版本中的图 GUID-501EA7C4、AA225442、AB420206、CEC56D88、30277FCB、E8D2C1D1、63DF25DD 和 5654E958；ED23 之前的 C858519F、4D853FB7、B06EF9E6、EE1CD0E2、120E9C49、1CDEB574 和 279929B9。
+  - 2.3 Update 1 中的 `$REGION`（2026-12-25 检索，T0404）：`ED23U1/html/` 中 GUID-9D3EA245 同样返回 404，ED23U1 的 HRLHLHCOMP0J（条件编译）只列出 `$IF`、`$ELSE`、`$END` 和 `$DISPLAY`；最先有 GUID-9D3EA245 的是 ED23U2 和 VC23U2（GUID-C858519F）。12.0 的 Cumulative Changes（第 75 页）把 `$REGION` 记在 2.3 Update 1，它是较晚的手册，以它为准：语法标记为 `MF<2.3U1`。
   - 12.0 与 10.0 的 Cumulative Changes 没有给出日期的：INSPECT 的 TRAILING、布尔 COMPUTE、STOP ITERATOR、XML PARSE 的各短语、ACCEPT FROM ENVIRONMENT（书写形式 6）、ALLOCATE、FREE、JSON GENERATE，以及 RM/COBOL 一章的 CODE-SET、RECORD DELIMITER 和 CONTROL 子句。
 - **amc 上留下的 2.1 到 2.3 英文图片**（T0103，2026-12-22）。ED21 到 ED23 站点在日文页面旁还保留着英文版的图片；其中 63 个已存档（`reference/README.md` 中 T0103 的两行）。
   - 断代规则：该版本有可读页面点名的图片（`reference/micro-focus/enterprise-developer-2.1-en` 的英文 2.1，以及日文站点上留下的英文页面，如 2.2 Update 2 的 GUID-FF194F09）可以为其语法断代。只有某版本站点上有、却没有该版本可读页面点名的图片，不把级别提前：保持较晚的界限（PM 决定，T0103）。
@@ -920,3 +921,73 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
 - 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）中使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+## Micro Focus：副本的查找顺序、COBCPY 与 COPYPATH（T0419，2026-12-25）
+
+"コピーブックの検索順序"（HHBUCHCOMP0D）在 2.1 至 11.0 的每个日文版中都有，其顺序在 4.0 改变。按版本遵循（[sources.md](../dialects/compatibility/sources.md#cobcpy-与-copypath)）。
+
+- 4.0 至 11.0：库的文件夹、主源程序的文件夹、项目的副本路径、COBCPY。已取得（200）：`VC40`、`VC50`、`VC60`、`VC70`、`VC80`、`VC90`、`VC100`、`VC110`、`ED40`、`ED50`、`ED60`、`ED70`、`ED80`、`ED90`、`ED100`、`ED110`（`Eclipse/`）。
+- 2.1 至 3.0：先查副本路径，再查库、主源程序、COBCPY。已取得（200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`、`ED23U1`（`html/`）；`ED23U2`、`VC23U2`（`Eclipse/` 和 `VS2015/`）；`VC30`、`ED30`（`Eclipse/`）。
+- T0417 的 "2.3 的 404" 是路径问题：`ED23/Eclipse/` 和 `ED23U1/Eclipse/` 返回 404，`ED23/html/` 和 `ED23U1/html/` 有该页；`VC23/html/`、`VC23/Eclipse/`、`VC23U2/html/`、`ED23U2/html/` 和 `html2/` 返回 404。
+- 2.1 之前：Server Express 4.0 SP2 编译器一章（`cycomp.htm`，日文）的 6.6.1 和 6.6.2：库的文件夹，未指定库时为主源程序的文件夹，然后是 COBCPY；表 6-1 表明库不是 COBCPY 下的子文件夹。那里没有项目的副本路径。
+- COBCPY：Server Express 4.0 SP2 的 `cyaenv.htm`：UNIX 上用 `:` 分隔文件夹，空文件夹是当前文件夹。Visual COBOL 11.0 的环境变量一览只列出其名。
+- AMC 面向 Server Express 的公开 FAQ SX03005（`reference/micro-focus/other-books/t0424/amc-faq/SX03005.html`，由 T0424 找到）与此一致：副本不在指定的库或默认库中时，COBCPY 追加文件夹；对限定的副本名不起作用；其文件夹按顺序查找，其中的 `.` 是当前文件夹。它没有提到副本路径和 COPYPATH。关于 COPYPATH 的 KB KM000037005 需要登录，没有读到。
+- COPYPATH（HRCDRHCDIRCQ，`reference/` 中的所有版本）：2.1 至 2.3 Update 1 说它用于 Visual Studio 中的 .NET，对 UNIX 和 Windows 非托管代码 "無効"；2.3 Update 2 起：用于命令行，有它时不查 COBCPY；分号分隔；"$SET: なし"；参数中不能用环境变量，尽管默认值写作 COPYPATH($COBCPY)。没有任何一页说明 NOCOPYPATH 或空文件夹的作用。
+- COPYSEARCH（2.3 和 11.0 的 GUID-FBE3DF53）："MF" 为源程序文件夹和 COBCPY；"RM" 为当前文件夹；"RM-EXPANDED" 同 RM，然后是 COBCPY。
+- 查找后没有更多结果：`reference/` 中 Visual COBOL 10.0 至 12.0 的英文页（只有 CP 和 OpenESQL 的页提到 COBCPY）。
+- 已保存：取得的全部 28 个版本的 HHBUCHCOMP0D，放在 `reference/micro-focus/` 中各版本的文件夹里（T0419 的 README 行）。
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus：NOBWZSTAR 与默认货币符号（2026-12-25）
+
+NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-SIGN 时货币符号只有 `$`（T0414，来自审查 T0409）。此前 NOBWZSTAR 下该子句被静默忽略，且所有方言都把 `\` 和 `¥` 当作货币符号。
+
+- BWZSTAR 英文："If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected"，阶段为语法检查（Object COBOL 4.1，Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir）。
+- BWZSTAR 日文："NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない"，默认 BWZSTAR，阶段 構文チェック（Enterprise Developer 2.1 至 11.0，含 2.3 Update 1 和 2，以及 Visual COBOL 2.3 Update 2 至 11.0 的 HRCDRHCDIR1L）。
+- Server Express 4.0 SP2、5.0 和 5.1 日文版 cyadir 写作"無効になります"；按英文 "rejected" 理解，因为这个词分不清是错误还是不起作用。
+- CURRENCY-SIGN：默认 `CURRENCY-SIGN"36"`（すなわち "$"），$SET 初期（Enterprise Developer 2.1 至 2.3 Update 2 和 Visual COBOL 2.3 Update 2 的 HRCDRHCDIR2B）。
+- 其他方言仍取 `$`、`\` 和 `¥`（来自 2026-12-12 对 Fujitsu 和 Hitachi 的支持）：本任务没有查它们的页面。
+
+<a id="mf-browser-search-t0424"></a>
+
+## Micro Focus：用浏览器重新检索（T0424，2026-12-25）
+
+近期"未找到"记录背后的检索，用真实浏览器重做了一遍。找到了四个以前的检索都没有发现的来源：AMC 的公开 FAQ、AMC 的兼容性白皮书、REUZE Developer 6.0d 的指令手册，以及（Pro\*COBOL 方面）一本更早的指南（[sql.md](sql.md#procobol-browser-search-t0424)）。NCHAR 转换表、括号与 `STRING` 的规则仍未找到。两条已有结论可能改变（见下），由 PM 决定。
+
+- **方法**：Playwright 1.66.1，使用缓存的 Chromium 1255，无头模式。46 个查询，英文、日文和中文，带或不带 `site:`（amc.rocketsoftware.co.jp、docs.rocketsoftware.com、community.rocketsoftware.com、docs.oracle.com）。脚本、查询和结果：`reference/micro-focus/other-books/t0424/search/`。
+- **搜索引擎**：Google、Brave 和 Mojeek 返回验证码。Bing 返回与查询无关的结果（日本艺人、Reddit）。DuckDuckGo（html 版）和显示 Google 索引的 Yahoo! JAPAN 回答了全部 46 个查询。DuckDuckGo 在第 93 个查询时也出现了验证码。没有尝试任何绕过验证码的办法。
+
+**可能改变：只含 DBCS 字符的带引号字面量。** Cobaltite 依据 2.1 至 2.3 Update 2 日文版 HRLHLHEDBC01（s012，[national-dbcs.md](../dialects/compatibility/national-dbcs.md)），在 18 级及以下把这种字面量当作 `VALUE` 中的 NCHAR 字面量，从 3.0 起拒绝。一份更晚的厂商文档把旧的解释称为 Visual COBOL 已修正的缺陷。
+
+- AMC 白皮书《Visual COBOL アプリケーション互換性ガイド》（2025-12-11 更新），6.1"COBOL コンパイラの改善・改修により顕在化された主な事象"第 2 项："2 バイト文字定数として扱うには「N」または「G」を引用符の前に指定する必要があります。しかし、あるバージョンまではこれらの記号を指定しなくとも引用符に囲まれる文字が全て 2 バイト文字であれば 2 バイト文字定数として扱われてしまう不具合があり、Visual COBOL で修正されました。"
+- 其示例：`A-WK PIC X(08)` 时 `IF A-WK = "あいう"` 在 Visual COBOL 中为真（字面量用单字节空格填充），在旧产品中为假（用 DBCS 空格填充）。
+- 它没有写出版本，也没有说是否设置了 `NCHAR`。日文安装会在 `cobol.dir` 中设置 `NCHAR"2"`（FAQ CB05002，见下）。
+- 若采纳，则从 Visual COBOL（2.1 及以后）起带引号字面量是英数字；HRLHLHDBCS01S015 从 3.0 起也这样说。NCHAR 字面量的解释就只到 15 级（Net Express、Server Express）为止。
+
+**可能改变：16 级以前的 DIALECT 列表。** 16 级以下拒绝 `DIALECT"MF"` 和 `"ANS85"`，理由是不知道有 13 至 15 级的指令手册（T0401；[那些列表的检索](#mf-directives-13-15)）。现在找到了一本。
+
+- Micro Focus REUZE Developer 6.0d（2009），`microfocus.com/documentation/reuze/60d/`，仍可访问：`rhcdir0w.htm` 列出 288 个指令。`rhcdir2p.htm`（DIALECT）给出 ANS85、BS2000、BS2000-OFFLOAD、COBOL370、DOSVS、ENTCOBOL、ISO2002、MF、MVS、OS390、OSVS 和 VSC21 至 VSC24 这些值，列表在 `rhcdirb0.htm` 至 `rhcdirbc.htm`。
+- Enterprise Developer 2.1 也有的 12 个列表（`HRCDRHCDIRB0` 至 `BC`，`B4` 除外）词语完全相同。DOSVS（`rhcdirb4.htm`）在 REUZE 中有，2.1 中没有。
+- 该手册的级别不明确。其保留字表到 MF14 "Net Express 6.0 and Server Express 6.0"（`lhares01.htm`，已收录）。其 `MF` 页（`rhcdir4e.htm`）只列出 1 至 12 级，默认 `MF"12"`。
+- 其 NCHAR 页（`rhcdir4j.htm`）与其他手册一样，只有关于 x"2020" 的那一句。没有 COPYPATH。
+- 已保存：`reference/micro-focus/reuze-developer-6.0d/t0424/`。
+
+**COPY 与 COBCPY。** 一条 Server Express FAQ 写明了 COBCPY 的检索顺序。这是给负责检索顺序的 T0419 的备注。
+
+- AMC FAQ SX03005"UNIX マシン上の COPY 句を探索する順序を教えてください"：COBCPY "は、単純な COPY ファイル名が、指定されたライブラリ、またはデフォルトのライブラリで検出されなかった場合、検索対象ディレクトリをコンパイラに追加指定します"；COBCPY "は、修飾された COPY ファイル名を指定した場合は作用しません"。`COBCPY=/usr/group/sharedcopy:.:/usr/mydir/mcpy` 时按此顺序检索各目录，`.` 为当前目录。
+- AMC FAQ NX03001 和 NX03003（Net Express）：IDE 和编译器用 COBCPY 查找不在项目中的复制文件。
+- Micro Focus KB KM000037005"COPYPATH directive is not detected correctly if multiple paths…"（DuckDuckGo 找到）：portal.microfocus.com 现在跳转到登录页。Wayback 2025-02-10 的副本是脚本页面，渲染后没有正文。
+- 顺带发现：REUZE 的 RDFPATH 页（`rhcdir5g.htm`）先在源文件夹（或 RDFPATH）中、再在 COBCPY 中查找存储库文件。
+
+**再次未找到，结论不变。**
+
+- `MOVE` 到 NCHAR 时 SBCS 到 DBCS 的转换表，以及 `NCHAR"1"` 的其他规则（上文"Micro Focus NCHAR：MOVE 的单字节到双字节对照表"一节）：13 个查询（q1）。新来源，均无转换表：
+  - AMC FAQ VC02020："Visual COBOL のコンパイラ及びランタイムは様々な場面でマルチバイト文字に対して OS の機能で値チェック・変換を行っています"。
+  - AMC FAQ CB05002 和 VC02020：日文安装会向 `$COBDIR/etc/cobol.dir` 写入 `CURRENCY-SIGN"92" NCHAR"2"`。这是安装时写入的值，不是指令的默认值。用该文件编译的程序货币符号是 `\`，而不是 HRCDRHCDIR2B 的 `$`（T0414）。
+  - 上述白皮书中关于 NCHAR 与 `INSPECT`、`STRING`，以及 DBSPACE 下 `INITIALIZE` 的条目。
+  - 第三方页面（Qiita、intronational.com、canon-its.co.jp、okwave），不算证据。
+- 括号中的英数字项，以及 `STRING INTO` 数值项（[README.md](README.md#mf-syntax-rule-violations-t0412)）：10 个查询（q2）。只有已引用的页面（HRLHLHPDFC07、HRERRHSERR1D、SE40 `emsynt.htm`）和其他厂商。白皮书的已修正缺陷列表（6.1）和未定义情形（第 5 章）都不含这两种情况。
+- AMC FAQ：全部 190 条按关键词（NCHAR、全角、PIC N、STRING、括弧、タブ、Pro\*COBOL、COBCPY、COPYPATH、DIALECT）读过。只有上面列出的条目相关。已保存：`reference/micro-focus/other-books/t0424/amc-faq/`。
+- Studio Enterprise Edition 6.0 SP2 WS2 for Windows 2016 年 web help（`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`，COPYPATH，DuckDuckGo 找到）：microfocus.com 现在返回 444（opentext.com/404）。Wayback Machine 只有其 `index.html`（2025-09-17）；`toc.html`、`HRCDRHCDIRCQ`、`HRCDRHCDIR0W`、`HRCDRHCDIR4E`、`HRCDRHCDIR2P`、`HRLHLHARES01` 和 `HHBUCHCOMP0D` 两种 URL 编码都返回 404。CDX 返回 503。
+- docs.rocketsoftware.com `netexpress_ug_51wrappack1_html`：Net Express 5.1 WP1（12 级），其页面已收录。

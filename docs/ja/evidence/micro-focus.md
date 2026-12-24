@@ -325,6 +325,7 @@ Wayback Machine で（その CDX、2026-12-17）：
   - amc は 2.x のバンドルで 3.0 のファイルを返します：その版のどのページも名指さない図（ED22U1 と ED22U2 の GUID-19C46888 と GUID-BEFE7D3F、ED22U2 の EQUAL と EQUALS を含む GUID-DAF10DD2、ED23 の GUID-C858519F）や、2.x のページが古い図を描いているのに 3.0 の名前で返る図です。そのため、2.1 の英語ページが参照するファイル名だけで年代を決めた図は使いません：`STOP ITERATOR`、`INSPECT` の書き方 5、`ITERATOR-ID`、`XML PARSE` は英語の 2.1 の本文から書き写しました（HRLHLHPDFC06、HRLHLHPDF90C、2.1 から 2.2 Update 1 の日本語の HRLHLHPDFX14、HRLHLHPDFC0F）。
   - amc の ED21 から ED23 で読んだもの：HRLHLHDBCS0ZU903（「DBCS and KANJI class tests are not supported」）、HRLHLHPDFC06、HRLHLHPDF809、HRLHLHPDF90C、HRLHLHPDFX14、HRLHLHPDFC0F、HRLHLHPDF60B、60C、60D、HRLHLHDRMF01 と HRLHLHDRMF01U901 から U935、GUID-09EFFEEC、GUID-4ED9B3DC（文の一覧。ED21 から ED22U2 に ATTACH と DETACH はない）、BKUIUIWNSYS003F003。
   - 404 だったもの：5 つの版すべての HRLHLHDRMF01U901、902、905、910、925 から 935。ED23 の U906 と U907。ED21 の BKUIUIWNSYS003F003。ED23 より前の GUID-E7356F19。ED22U2 より前の GUID-FF194F09。5 つの版すべての GUID-9D3EA245（`$REGION`）。5 つの版すべての図 GUID-501EA7C4、AA225442、AB420206、CEC56D88、30277FCB、E8D2C1D1、63DF25DD、5654E958。ED23 より前の C858519F、4D853FB7、B06EF9E6、EE1CD0E2、120E9C49、1CDEB574、279929B9。
+  - 2.3 Update 1 の `$REGION`（2026-12-25 に検索、T0404）：`ED23U1/html/` でも GUID-9D3EA245 は 404 で、ED23U1 の HRLHLHCOMP0J（条件付き翻訳）は `$IF`、`$ELSE`、`$END`、`$DISPLAY` だけを挙げます。GUID-9D3EA245 が最初にあるのは ED23U2 と VC23U2 です（GUID-C858519F）。12.0 の Cumulative Changes（75 ページ）は `$REGION` を 2.3 Update 1 とし、後のマニュアルとしてこれに従います：文法の印は `MF<2.3U1` です。
   - 12.0 と 10.0 の Cumulative Changes に年代のないもの：INSPECT の TRAILING、ブール型の COMPUTE、STOP ITERATOR、XML PARSE の各句、ACCEPT FROM ENVIRONMENT（書き方 6）、ALLOCATE、FREE、JSON GENERATE、RM/COBOL の章の CODE-SET、RECORD DELIMITER、CONTROL 句。
 - **amc に残る 2.1 から 2.3 の英語の図**（T0103、2026-12-22）。ED21 から ED23 のサイトは、日本語のページの横に英語版の図を残しています。そのうち 63 を保存しました（`reference/README.md` の T0103 の 2 行）。
   - 年代の決め方：その版の読めるページが名指す図（`reference/micro-focus/enterprise-developer-2.1-en` の英語 2.1、日本語サイトに残る英語のページ、たとえば 2.2 Update 2 の GUID-FF194F09）は、その構文の年代を決めます。ある版のサイトにだけあり、その版の読めるページが名指さない図では、レベルを早めません。遅いほうの境界のままです（PM の決定、T0103）。
@@ -921,3 +922,73 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
 - したがって DBCS も NODBCS もない `MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）で DBCS の項目や定数を使うプログラムは既定では拒否します（`UDI007`）。`unguaranteed` では警告付きで DBCS"3" を採ります。テスト `micro_focus_dbcs_levels`（`options.rs`）と `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+## Micro Focus：コピーブックの検索順序、COBCPY と COPYPATH（T0419、2026-12-25）
+
+「コピーブックの検索順序」（HHBUCHCOMP0D）は 2.1 から 11.0 のすべての日本語版にあり、その順序は 4.0 で変わりました。バージョンごとに従います（[sources.md](../dialects/compatibility/sources.md#cobcpy-と-copypath)）。
+
+- 4.0 から 11.0：ライブラリのフォルダー、メイン ソース プログラムのフォルダー、プロジェクトのコピーブック パス、COBCPY。取得（200）：`VC40`、`VC50`、`VC60`、`VC70`、`VC80`、`VC90`、`VC100`、`VC110`、`ED40`、`ED50`、`ED60`、`ED70`、`ED80`、`ED90`、`ED100`、`ED110`（`Eclipse/`）。
+- 2.1 から 3.0：まずコピーブック パス、次にライブラリ、メイン ソース プログラム、COBCPY。取得（200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`、`ED23U1`（`html/`）、`ED23U2`、`VC23U2`（`Eclipse/` と `VS2015/`）、`VC30`、`ED30`（`Eclipse/`）。
+- T0417 の「2.3 の 404」はパスの問題でした：`ED23/Eclipse/` と `ED23U1/Eclipse/` は 404、`ED23/html/` と `ED23U1/html/` にはページがあります。`VC23/html/`、`VC23/Eclipse/`、`VC23U2/html/`、`ED23U2/html/` と `html2/` は 404。
+- 2.1 より前：Server Express 4.0 SP2 のコンパイラの章（`cycomp.htm`、日本語）の 6.6.1 と 6.6.2：ライブラリのフォルダー、ライブラリがなければメイン ソース プログラムのフォルダー、次に COBCPY。表 6-1 から、ライブラリは COBCPY の下のフォルダーではありません。プロジェクトのコピーブック パスはそこにありません。
+- COBCPY：Server Express 4.0 SP2 の `cyaenv.htm`：UNIX では `:` 区切り、空のフォルダーはカレント フォルダー。Visual COBOL 11.0 の環境変数の一覧は名前を挙げるだけです。
+- AMC の Server Express 向け公開 FAQ SX03005（`reference/micro-focus/other-books/t0424/amc-faq/SX03005.html`、T0424 が見つけたもの）も同じです：コピーブックが指定のライブラリにもデフォルトのライブラリにもないとき、COBCPY がフォルダーを加えます。修飾されたコピーファイル名には作用しません。フォルダーは順に探し、その中の `.` はカレント フォルダーです。コピーブック パスと COPYPATH には触れていません。COPYPATH についての KB KM000037005 はログインが必要で、読めていません。
+- COPYPATH（HRCDRHCDIRCQ、`reference/` のすべての版）：2.1 から 2.3 Update 1 は Visual Studio の .NET 用で、UNIX と Windows のアンマネージ コードでは「無効」。2.3 Update 2 から：コマンド ライン用で、指定すると COBCPY を検索しません。セミコロン区切り、「$SET: なし」、パラメーターに環境変数は不可（ただし既定値は COPYPATH($COBCPY) と書かれています）。NOCOPYPATH と空のフォルダーが何をするかを書いたページはありません。
+- COPYSEARCH（2.3 と 11.0 の GUID-FBE3DF53）："MF" はソースのフォルダーと COBCPY、"RM" はカレント フォルダー、"RM-EXPANDED" は RM と同じで、次に COBCPY。
+- 探したが、それ以上はなし：`reference/` の Visual COBOL 10.0 から 12.0 の英語のページ（COBCPY に触れるのは CP と OpenESQL のページだけ）。
+- 保存：取得した 28 版すべての HHBUCHCOMP0D を、`reference/micro-focus/` の各版のフォルダーに（T0419 の README の行）。
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus：NOBWZSTAR と省略時の通貨記号（2026-12-25）
+
+NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し、CURRENCY-SIGN がないときの通貨記号は `$` だけです（T0414、監査 T0409 から）。以前は NOBWZSTAR でこの句を黙って無視し、すべての方言で `\` と `¥` も通貨記号としていました。
+
+- BWZSTAR 英語版："If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected"、段階は構文チェック（Object COBOL 4.1、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir）。
+- BWZSTAR 日本語版：「NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない」、省略値 BWZSTAR、段階 構文チェック（Enterprise Developer 2.1 から 11.0、2.3 Update 1 と 2 を含む、Visual COBOL 2.3 Update 2 から 11.0 の HRCDRHCDIR1L）。
+- Server Express 4.0 SP2、5.0、5.1 の日本語版 cyadir は「無効になります」。エラーか効果なしかを区別しない語なので、英語版の "rejected" と読みます。
+- CURRENCY-SIGN：省略値 `CURRENCY-SIGN"36"`（すなわち "$"）、$SET 初期（Enterprise Developer 2.1 から 2.3 Update 2、Visual COBOL 2.3 Update 2 の HRCDRHCDIR2B）。
+- ほかの方言は従来どおり `$`、`\`、`¥` を取ります（2026-12-12 の Fujitsu と Hitachi のサポートから）。このタスクではそれらのページを確認していません。
+
+<a id="mf-browser-search-t0424"></a>
+
+## Micro Focus：ブラウザによる再検索（T0424、2026-12-25）
+
+最近の「見つからなかった」という記録のもとになった検索を、実際のブラウザでやり直しました。これまでの検索では見つからなかった資料が 4 つ見つかりました。AMC の公開 FAQ、AMC の互換性ホワイトペーパー、REUZE Developer 6.0d の指令の本、それに（Pro\*COBOL について）古いガイドです（[sql.md](sql.md#procobol-browser-search-t0424)）。NCHAR の変換表と、括弧と `STRING` の規則は今回も見つかりません。これまでの結論のうち 2 つが変わる可能性があり（下記）、PM が決めます。
+
+- **方法**：Playwright 1.66.1、キャッシュ済みの Chromium 1255、ヘッドレス。英語、日本語、中国語で 46 の検索語、`site:`（amc.rocketsoftware.co.jp、docs.rocketsoftware.com、community.rocketsoftware.com、docs.oracle.com）の有無も変えています。スクリプト、検索語、結果：`reference/micro-focus/other-books/t0424/search/`。
+- **検索エンジン**：Google、Brave、Mojeek は CAPTCHA を返しました。Bing は検索語と関係のない結果（日本の芸能人、Reddit）を返しました。DuckDuckGo（html 版）と、Google の索引を表示する Yahoo! JAPAN は 46 の検索語すべてに答えました。DuckDuckGo もその後、93 件目の検索で CAPTCHA を返しました。CAPTCHA を回避する手段は試していません。
+
+**変わる可能性：2 バイト文字だけの引用符付き定数。** Cobaltite は 2.1 から 2.3 Update 2 の日本語版 HRLHLHEDBC01（s012、[national-dbcs.md](../dialects/compatibility/national-dbcs.md)）に従い、レベル 18 まではこの定数を `VALUE` の NCHAR 定数とし、3.0 からは拒否しています。より新しいベンダー文書は、古い扱いを Visual COBOL で修正された不具合としています。
+
+- AMC ホワイトペーパー「Visual COBOL アプリケーション互換性ガイド」（2025-12-11 更新）、6.1「COBOL コンパイラの改善・改修により顕在化された主な事象」の 2：「2 バイト文字定数として扱うには「N」または「G」を引用符の前に指定する必要があります。しかし、あるバージョンまではこれらの記号を指定しなくとも引用符に囲まれる文字が全て 2 バイト文字であれば 2 バイト文字定数として扱われてしまう不具合があり、Visual COBOL で修正されました。」
+- その例：`A-WK PIC X(08)` で `IF A-WK = "あいう"` は、Visual COBOL では真（定数を半角空白で埋める）、旧製品では偽（全角空白で埋める）。
+- バージョン名も、`NCHAR` が指定されていたかも書かれていません。日本語のインストールは `cobol.dir` に `NCHAR"2"` を書きます（FAQ CB05002、下記）。
+- これに従うなら、Visual COBOL（2.1 以降）からは引用符付き定数は英数字です。HRLHLHDBCS01S015 も 3.0 から同じことを述べています。NCHAR 定数としての扱いはレベル 15（Net Express、Server Express）までになります。
+
+**変わる可能性：レベル 16 より前の DIALECT の一覧。** レベル 16 未満では `DIALECT"MF"` と `"ANS85"` を拒否しています。レベル 13 から 15 の指令の本が知られていなかったためです（T0401。[それらの一覧の検索](#mf-directives-13-15)）。その本が 1 つ見つかりました。
+
+- Micro Focus REUZE Developer 6.0d（2009）、`microfocus.com/documentation/reuze/60d/`、今も公開されています。`rhcdir0w.htm` に 288 の指令があります。`rhcdir2p.htm`（DIALECT）の値は ANS85、BS2000、BS2000-OFFLOAD、COBOL370、DOSVS、ENTCOBOL、ISO2002、MF、MVS、OS390、OSVS、VSC21 から VSC24 で、一覧は `rhcdirb0.htm` から `rhcdirbc.htm` です。
+- Enterprise Developer 2.1 にもある 12 の一覧（`HRCDRHCDIRB0` から `BC`、`B4` を除く）は、語がまったく同じです。DOSVS（`rhcdirb4.htm`）は REUZE にはあり、2.1 にはありません。
+- この本のレベルははっきりしません。予約語の表は MF14 "Net Express 6.0 and Server Express 6.0" まで（`lhares01.htm`、収録済み）。`MF` のページ（`rhcdir4e.htm`）はレベル 1 から 12 だけを挙げ、省略値は `MF"12"` です。
+- NCHAR のページ（`rhcdir4j.htm`）には、ほかの本と同じく x"2020" についての文しかありません。COPYPATH はありません。
+- 保存先：`reference/micro-focus/reuze-developer-6.0d/t0424/`。
+
+**COPY と COBCPY。** Server Express の FAQ に COBCPY の検索順序が書かれています。検索順序を担当する T0419 への連絡事項です。
+
+- AMC FAQ SX03005「UNIX マシン上の COPY 句を探索する順序を教えてください」：COBCPY「は、単純な COPY ファイル名が、指定されたライブラリ、またはデフォルトのライブラリで検出されなかった場合、検索対象ディレクトリをコンパイラに追加指定します」。COBCPY「は、修飾された COPY ファイル名を指定した場合は作用しません」。`COBCPY=/usr/group/sharedcopy:.:/usr/mydir/mcpy` ならこの順に検索し、`.` はカレントディレクトリです。
+- AMC FAQ NX03001 と NX03003（Net Express）：IDE とコンパイラは、プロジェクトにないコピーファイルを COBCPY で探します。
+- Micro Focus KB KM000037005「COPYPATH directive is not detected correctly if multiple paths…」（DuckDuckGo で発見）：portal.microfocus.com は今はログインページに送ります。Wayback の 2025-02-10 の写しはスクリプトのページで、描画しても本文が出ません。
+- ついでに見つけたもの：REUZE の RDFPATH のページ（`rhcdir5g.htm`）は、リポジトリファイルをソースのフォルダー（または RDFPATH）、次に COBCPY の順で探します。
+
+**今回も見つからず、結論は変わらないもの。**
+
+- NCHAR への `MOVE` の 1 バイトから 2 バイトへの表と、`NCHAR"1"` のそれ以外の規則（上の「Micro Focus NCHAR：MOVE の 1 バイトから 2 バイトへの表」）：13 の検索語（q1）。新しい資料はどれも表を持ちません。
+  - AMC FAQ VC02020：「Visual COBOL のコンパイラ及びランタイムは様々な場面でマルチバイト文字に対して OS の機能で値チェック・変換を行っています」。
+  - AMC FAQ CB05002 と VC02020：日本語のインストールは `$COBDIR/etc/cobol.dir` に `CURRENCY-SIGN"92" NCHAR"2"` を書きます。インストールが書く値で、指令の省略値ではありません。このファイルでコンパイルしたプログラムの通貨記号は HRCDRHCDIR2B の `$` ではなく `\` です（T0414）。
+  - 上記ホワイトペーパーの、NCHAR と `INSPECT`、`STRING`、DBSPACE での `INITIALIZE` についての項目。
+  - 第三者のページ（Qiita、intronational.com、canon-its.co.jp、okwave）は証拠になりません。
+- 括弧で囲んだ英数字項目と、数字項目への `STRING INTO`（[README.md](README.md#mf-syntax-rule-violations-t0412)）：10 の検索語（q2）。引用済みのページ（HRLHLHPDFC07、HRERRHSERR1D、SE40 `emsynt.htm`）とほかのベンダーだけでした。ホワイトペーパーの修正済み不具合の一覧（6.1）と動作不定のケース（5 章）にも、どちらもありません。
+- AMC FAQ：190 件すべてをキーワード（NCHAR、全角、PIC N、STRING、括弧、タブ、Pro\*COBOL、COBCPY、COPYPATH、DIALECT）で読みました。関係するのは上に挙げたものだけです。保存先：`reference/micro-focus/other-books/t0424/amc-faq/`。
+- Studio Enterprise Edition 6.0 SP2 WS2 for Windows の 2016 年の Web ヘルプ（`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`、COPYPATH、DuckDuckGo で発見）：microfocus.com は今は 444（opentext.com/404）を返します。Wayback Machine にあるのは `index.html`（2025-09-17）だけで、`toc.html`、`HRCDRHCDIRCQ`、`HRCDRHCDIR0W`、`HRCDRHCDIR4E`、`HRCDRHCDIR2P`、`HRLHLHARES01`、`HHBUCHCOMP0D` はどちらの URL エンコードでも 404 です。CDX は 503 でした。
+- docs.rocketsoftware.com の `netexpress_ug_51wrappack1_html`：Net Express 5.1 WP1（レベル 12）で、そのページは収録済みです。

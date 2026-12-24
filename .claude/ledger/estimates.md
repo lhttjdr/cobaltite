@@ -337,3 +337,36 @@ Retrospective 2026-12-25 00:40 (batches 239, 240):
 - Merge test: 254–757 s; 254 s when the Oracle lane did not wait for the lock.
 - Box idle-stopped once at 23:27 between rounds; restart needed approval (about 14 min lost, downtime).
 - Median |factor − 1| of the last 10 finished: about 0.7 (estimates far too high). Next: halve the research and docs sizes.
+
+### 2026-12-25 batch 242 (main 6fc7a3406)
+| task | kind | est h | actual min | factor | note |
+| --- | --- | --- | --- | --- | --- |
+| T0387 | procobol | 3.0 | 107 | 0.59 | scope grew (scalars), Oracle lock waits, 3 review rounds, author stuck once |
+| T0399 | runtime | 2.0 | 26 | 0.22 | defaults clear from pages; PM box stop cost ~10 min wait (not counted) |
+| T0404 | grammar | 1.5 | 28 | 0.31 | product marks needed kg change; box stop interrupted tests |
+| T0405 | research | 1.0 | 13 | 0.22 | already researched in T0189; only new pointers |
+| T0406 | research | 1.0 | 17 | 0.28 | clear MF pages |
+Retro: research and small rules tasks keep landing at 0.2-0.3; halve S research to 0.5 h. Mistake: PM stopped the box between an agent's EC2 steps (rule fixed in pm.md). Median |factor-1| of last 10 ~0.7 (no improvement: estimates still too high).
+
+### Batch 243 (2026-12-25, main be5c393f4)
+
+| Task | Size | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0400 | M | 2.0 | 19 | 0.16 | one review return (SIGN"ROCKET") |
+| T0407 | S | 1.5 | 19 | 0.21 | |
+| T0410 | M | 2.5 | 38 | 0.25 | code collision fix |
+| T0414 | S | 1.0 | 22 | 0.37 | two review returns |
+| T0417 | S | 1.0 | 10 | 0.17 | |
+
+Retro: runtime S/M fixes keep coming in at 0.15–0.4; T0408 left the batch red because a registry addition did not update the registry count test — briefs adding a point must name tests/unspecified_<scope>.rs. Batch merge itself 40 min (one red rerun).
+
+### Batch 244 (2026-12-25, main 518d98092)
+
+| Task | Size | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0401 | M | 3.0 | 49 | 0.27 | one review return (COMP5 after 2.2U2, levels < 16) |
+| T0408 | S | 1.5 | 41 | 0.46 | red alone in batch 243 (registry count test) |
+| T0415 | S | 1.0 | 49 | 0.82 | three review rounds; scope grew (project route, check warning, FUJITSU) |
+| T0418 | S | 1.0 | 26 | 0.43 | two review returns (kept refusals untested; wrong page) |
+
+Retro: review returns are now the main cost driver (T0415 3 rounds). Briefs must list every route a refusal applies to (CLI, project, check, LSP, GUI) and require a test at each. Median |factor−1| of last 10 ≈ 0.7 (estimates still about 3× too high for S/M fixes; halve S fix estimates to 0.5 h).

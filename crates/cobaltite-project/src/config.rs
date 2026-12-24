@@ -215,6 +215,11 @@ pub struct Copybooks {
     pub expand: bool,
     /// Folders, searched in this order (after that of the program).
     pub paths: Vec<String>,
+    /// The folders of COBCPY, in their order, relative ones of the project folder; `""` is the
+    /// project folder itself, the current one of the compiler. Micro Focus and GnuCOBOL look in
+    /// them after `paths`; the environment variable is not read.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cobcpy: Vec<String>,
     /// The extensions of copybooks; not set for [`cobaltite_api::DEFAULT_COPYBOOK_EXTENSIONS`].
     /// Only a list which is set is that of `-ext` of GnuCOBOL, which it tries first.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -235,6 +240,7 @@ impl Default for Copybooks {
         Copybooks {
             expand: true,
             paths: Vec::new(),
+            cobcpy: Vec::new(),
             extensions: None,
             extra_word_characters: String::new(),
         }
@@ -346,15 +352,43 @@ fn sql_name(sql: SqlPrecompiler) -> &'static str {
 pub(crate) const SQL: [SqlPrecompiler; 5] =
     [SqlPrecompiler::None, SqlPrecompiler::Oracle, SqlPrecompiler::Db2, SqlPrecompiler::HiRdb, SqlPrecompiler::OpenEsql];
 
-/// `sql = "oracle:19"` in `[source]` or an `[[override]]`: the version of Pro*COBOL after the name, as
-/// with `--sql oracle:19`. It stands for `sql = "oracle"` with `pro-cobol = "19"`.
+/// The names which `dialect` takes, as serde writes them. A match with no `_`, so that a new dialect
+/// has to be listed.
+pub(crate) fn dialect_name(dialect: Dialect) -> &'static str {
+    match dialect {
+        Dialect::Ibm => "ibm",
+        Dialect::Mf => "mf",
+        Dialect::Fujitsu => "fujitsu",
+        Dialect::Fujitsu64 => "fujitsu64",
+        Dialect::Hitachi => "hitachi",
+        Dialect::Hitachi64 => "hitachi64",
+        Dialect::Gc => "gc",
+        Dialect::Iso1985 => "iso:1985",
+        Dialect::Rm => "rm",
+    }
+}
+
+/// The dialects whose versions `dialect` takes, as `dialect = "MF:2.3U2"`: those which have versions
+/// (cobaltite_grammars::dialects) and storage rules. The version goes to `syntax`; whether the storage rules
+/// hold at it is told where programs are laid out or run (crate::storage_unknown).
+const VERSIONED: [Dialect; 3] = [Dialect::Ibm, Dialect::Mf, Dialect::Fujitsu];
+
+/// What is written after the name in `[source]` or an `[[override]]`, read as two settings:
+/// - `sql = "oracle:19"`: the version of Pro*COBOL, as with `--sql oracle:19`. It stands for `sql = "oracle"`
+///   with `pro-cobol = "19"`.
+/// - `dialect = "MF:2.3U2"`: the version of the dialect, as with `--dialect MF:2.3U2`. It stands for
+///   `dialect = "mf"` with `syntax = "MF:2.3U2"`.
 #[derive(Default)]
 struct SqlVersions {
-    /// Where a value `"oracle:V"` is in the text, to read it as `"oracle"`.
-    spans: Vec<std::ops::Range<usize>>,
+    /// Where such a value is in the text, and what it is read as there (`"oracle"`, `"mf"`).
+    spans: Vec<(std::ops::Range<usize>, String)>,
     source: Option<String>,
     /// By the place of the `[[override]]`.
     overrides: Vec<Option<String>>,
+    /// The syntax which `dialect` of `[source]` names, as `MF:2.3U2`.
+    source_syntax: Option<String>,
+    /// By the place of the `[[override]]`.
+    override_syntax: Vec<Option<String>>,
 }
 
 impl SqlVersions {
@@ -364,21 +398,26 @@ impl SqlVersions {
         let Ok(doc) = toml_edit::Document::parse(text) else { return Ok(found) };
         if let Some(source) = doc.get("source").and_then(Item::as_table_like) {
             found.source = found.one(text, source)?;
+            found.source_syntax = found.dialect(text, source)?;
         }
+        let mut each = |t: Option<&dyn toml_edit::TableLike>| -> Result<(), ConfigError> {
+            let (v, s) = match t {
+                Some(t) => (found.one(text, t)?, found.dialect(text, t)?),
+                None => (None, None),
+            };
+            found.overrides.push(v);
+            found.override_syntax.push(s);
+            Ok(())
+        };
         match doc.get("override") {
             Some(Item::ArrayOfTables(a)) => {
                 for t in a.iter() {
-                    let v = found.one(text, t)?;
-                    found.overrides.push(v);
+                    each(Some(t as &dyn toml_edit::TableLike))?;
                 }
             }
             Some(Item::Value(Value::Array(a))) => {
                 for t in a.iter() {
-                    let v = match t.as_inline_table() {
-                        Some(t) => found.one(text, t)?,
-                        None => None,
-                    };
-                    found.overrides.push(v);
+                    each(t.as_inline_table().map(|t| t as &dyn toml_edit::TableLike))?;
                 }
             }
             _ => {}
@@ -414,18 +453,74 @@ impl SqlVersions {
         }
         // A parsed document has the places of its values.
         let Some(span) = span else { return Err(ConfigError::new(format!("sql = \"{given}\": not found in the text"))) };
-        self.spans.push(span);
+        self.spans.push((span, "\"oracle\"".into()));
         Ok(Some(version.to_string()))
     }
 
-    /// The text with `"oracle"` for each `"oracle:V"`. Only those values change, so lines stay
-    /// where they were for the messages of the deserializer.
+    /// `dialect = "MF:2.3U2"`: the syntax it names, `MF:2.3U2`; none for a name without a version, which the
+    /// deserializer reads. The name is taken in either case, as `--dialect` takes it, and so is a level of
+    /// Micro Focus, as `MF:18`, which stands for the product of that level.
+    fn dialect(&mut self, text: &str, table: &dyn toml_edit::TableLike) -> Result<Option<String>, ConfigError> {
+        let Some((item, given)) = table.get("dialect").and_then(|i| Some((i, i.as_str()?))) else { return Ok(None) };
+        if !given.contains(':') || given == dialect_name(Dialect::Iso1985) {
+            return Ok(None);
+        }
+        let span = item.span();
+        let accepted = || {
+            let versions = VERSIONED.iter().flat_map(|d| {
+                let name = dialect_name(*d).to_uppercase();
+                DIALECTS.iter().filter(move |x| x.name == name).flat_map(|x| x.all_versions()).map(|x| x.full_name())
+            });
+            let versions = versions.collect::<Vec<_>>().join(", ");
+            format!("expected \"iso:1985\", or the name of ibm, mf or fujitsu with a version after a colon: {versions}")
+        };
+        let (name, version) = given.split_once(':').unwrap_or_default();
+        if given.eq_ignore_ascii_case(dialect_name(Dialect::Iso1985)) {
+            let Some(span) = span else { return Err(ConfigError::new(format!("dialect = \"{given}\": not found in the text"))) };
+            self.spans.push((span, "\"iso:1985\"".into()));
+            return Ok(None);
+        }
+        let Some(dialect) = VERSIONED.into_iter().find(|d| dialect_name(*d).eq_ignore_ascii_case(name)) else {
+            let why = match Syntax::from_name(&given.to_uppercase()).is_some() {
+                // ISO:2002 and the like: the syntax is known, the storage rules are not.
+                true => format!(
+                    "the versions of {} have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `syntax = \"{}\"`",
+                    name.to_uppercase(),
+                    given.to_uppercase()
+                ),
+                false => accepted(),
+            };
+            return Err(ConfigError::at(text, &format!("unknown dialect \"{given}\", {why}"), span));
+        };
+        let syntax = Syntax::from_name(&format!("{}:{version}", name.to_uppercase())).filter(|s| s.version.is_some());
+        let Some(syntax) = syntax.map(|s| s.full_name()) else {
+            return Err(ConfigError::at(text, &format!("unknown version in dialect = \"{given}\", {}", accepted()), span));
+        };
+        let other = table.get("syntax").and_then(Item::as_str);
+        // One which is no syntax: Config::check says so, as without a version in `dialect`.
+        let differs = |s: &&str| Syntax::from_name(s).is_some_and(|s| s.full_name() != syntax);
+        if let Some(other) = other.filter(differs) {
+            let span = table.get("syntax").and_then(Item::span);
+            return Err(ConfigError::at(
+                text,
+                &format!("dialect = \"{given}\" and syntax = \"{other}\" disagree: give the version of the dialect in one of them"),
+                span,
+            ));
+        }
+        let Some(span) = span else { return Err(ConfigError::new(format!("dialect = \"{given}\": not found in the text"))) };
+        self.spans.push((span, format!("\"{}\"", dialect_name(dialect))));
+        // A syntax given as well stays as it is written.
+        Ok(other.is_none().then_some(syntax))
+    }
+
+    /// The text with `"oracle"` for each `"oracle:V"` and `"mf"` for each `"MF:V"`. Only those values change,
+    /// so lines stay where they were for the messages of the deserializer.
     fn text(&self, text: &str) -> String {
         let mut out = text.to_string();
         let mut spans = self.spans.clone();
-        spans.sort_by_key(|s| std::cmp::Reverse(s.start));
-        for s in spans {
-            out.replace_range(s, "\"oracle\"");
+        spans.sort_by_key(|(s, _)| std::cmp::Reverse(s.start));
+        for (s, by) in spans {
+            out.replace_range(s, &by);
         }
         out
     }
@@ -443,6 +538,14 @@ impl Config {
         for (o, v) in config.overrides.iter_mut().zip(versioned.overrides) {
             if v.is_some() {
                 o.pro_cobol = v;
+            }
+        }
+        if let Some(s) = versioned.source_syntax {
+            config.source.syntax = s;
+        }
+        for (o, s) in config.overrides.iter_mut().zip(versioned.override_syntax) {
+            if s.is_some() {
+                o.syntax = s;
             }
         }
         config.check()?;
@@ -522,6 +625,9 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
     let write = |c: &Config| toml_edit::ser::to_document(c).map_err(|e| ConfigError::new(e.to_string()));
     let (before, after) = (write(&old)?, write(config)?);
     let had_pro_cobol = doc.get("source").and_then(|s| s.get("pro-cobol")).is_some();
+    let had_syntax = doc.get("source").and_then(|s| s.get("syntax")).is_some();
+    let given = doc.get("source").and_then(|s| s.get("dialect")).and_then(Item::as_str);
+    let had_versioned_dialect = given.is_some_and(|d| d.contains(':') && d != dialect_name(Dialect::Iso1985));
     for section in ["project", "source", "copybooks", "parser", "cics"] {
         // By key, as one which is not set (`None`) is not there.
         let was = values(&before, section);
@@ -566,6 +672,27 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
                 if !had_pro_cobol {
                     here.remove("pro-cobol");
                 }
+            }
+        }
+    }
+    // `dialect = "MF:2.3U2"`: the dialect and its version stay in one value where they still fit, so that
+    // no `syntax` is added beside it; where they do not, as with another dialect, the two are written apart,
+    // and the syntax is not lost.
+    if had_versioned_dialect && (old.source.dialect != config.source.dialect || old.source.syntax != config.source.syntax) {
+        if let Some(here) = doc.get_mut("source").and_then(Item::as_table_like_mut) {
+            let (dialect, syntax) = (config.source.dialect, &config.source.syntax);
+            let fits = VERSIONED.contains(&dialect)
+                && Syntax::from_name(syntax).is_some_and(|s| s.version.is_some() && s.name.eq_ignore_ascii_case(dialect_name(dialect)));
+            let value = if fits { syntax.clone() } else { dialect_name(dialect).to_string() };
+            if let Some(v) = here.get_mut("dialect").and_then(Item::as_value_mut) {
+                let decor = v.decor().clone();
+                *v = Value::from(value);
+                *v.decor_mut() = decor;
+            }
+            if fits && !had_syntax {
+                here.remove("syntax");
+            } else if !fits && !syntax.is_empty() && here.get("syntax").is_none() {
+                here.insert("syntax", Item::Value(Value::from(syntax.clone()).decorated(" ", "")));
             }
         }
     }

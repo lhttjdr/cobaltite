@@ -586,6 +586,12 @@ fn product_before(rules: &Rules, first: &str) -> bool {
     rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).is_some_and(|version| crate::micro_focus_product_before(version, first))
 }
 
+/// [MF] Whether COPYPATH has no effect for native code: before 2.3 Update 2 its page says that it is for .NET in Visual
+/// Studio and "無効" otherwise (HRCDRHCDIRCQ of 2.1 to 2.3 Update 1). `MF` alone is the latest.
+fn copy_path_without_effect(rules: &Rules) -> bool {
+    rules.mf_level().is_some_and(|level| level < 18) || product_before(rules, "2.3U2")
+}
+
 /// [MF] Whether DBSPACE and NODBSPACE may be in any $SET: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and
 /// Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12), "$SET: 任意" on the
 /// page of DBSPACE of 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3, "初期" from 2.3 Update 1 (HRCDRHCDIR2J of each).
@@ -3665,7 +3671,7 @@ const ODOOSVS: &str = "as no manual tells which changes of the object of OCCURS 
 /// 8.0 (HRCDRHCDIR0W). Here and below without the hyphens, as the lists there do not agree on them.
 const MF_WITHOUT_EFFECT: &[&str] = &[
     "ALIGN", "ANIM", "BELL", "BOUND", "BOUNDOPT", "BRIEF", "CHANGEMESSAGE", "CHECK", "CHECKNUM", "COBIDY", "COLLECTION", "CONFIRM",
-    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "COPYPATH", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
+    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
     "FLAGEUC", "FLAGMIG", "FLAGQ", "FLAGSINEDIT", "FOLDCOPYNAME", "FORM", "GNT", "HIDEMESSAGE", "IDYSRCPATH", "IMPLICITSCOPE",
     "INFORETURN", "INT", "LINECOUNT", "LINKCHECK", "LIST", "LISTPATH", "LISTWIDTH", "LITLINK", "LW", "MAXERROR", "MOVELENCHECK", "OBJ", "OPT",
     "PPLITLINK", "PREPLIST", "PRINT", "PROFILE", "QUERY", "RAWLIST", "RDFPATH", "RECURSECHECK", "REENTRANT", "REF", "REFNO", "REPOSITORY",
@@ -4263,6 +4269,23 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // 10 characters, which the parser does, see `copy_extensions` in cobaltite-grammars.
         ("COPYEXT", Some(list)) if list.split(',').count() <= 25 && list.split(',').all(|e| e.trim().len() <= 10) => Effect::None,
         ("COPYEXT", Some(_)) => Refused("as it lists up to 25 extensions of up to 10 characters (HRCDRHCDIR27)"),
+        // HRCDRHCDIRCQ: the folders which the compiler looks in for copybooks in place of those of COBCPY, parted by
+        // semicolons, which the parser does (`Dialect::copy_later` in cobaltite-grammars); "$SET: なし". An
+        // environment variable cannot be its parameter, the page says, though it writes its default as
+        // COPYPATH($COBCPY): what the compiler does with another, the page does not tell. Nor what an empty folder
+        // in the list is. COPYPATH($COBCPY) itself, the default each edition writes, is the folders of COBCPY. Before
+        // 2.3 Update 2 the directive is for .NET and "無効" for native code (HRCDRHCDIRCQ of 2.1 to 2.3 Update 1), so
+        // neither is refused there.
+        ("COPYPATH", Some(list)) if list == "$COBCPY" || copy_path_without_effect(given) => {
+            Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")")
+        }
+        ("COPYPATH", Some(list)) if list.contains('$') => {
+            Refused("with an environment variable other than its default COPYPATH($COBCPY), as its page says that one cannot be its parameter, and does not tell what the compiler does with one (HRCDRHCDIRCQ)")
+        }
+        ("COPYPATH", Some(list)) if list.split(';').any(|f| f.trim().trim_matches(['"', '\'']).is_empty()) => {
+            Refused("with an empty folder in its list, as its page does not tell what one is (HRCDRHCDIRCQ)")
+        }
+        ("COPYPATH", Some(_)) | ("NOCOPYPATH", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")"),
         ("DPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(true),
         ("NODPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(false),
         // The grammars take its words away, see WordDirectives in cobaltite-grammars.

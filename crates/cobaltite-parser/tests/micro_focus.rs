@@ -501,11 +501,12 @@ fn nchar_extension_of_cobol_3_2_additional_topics_49() {
                       PROCEDURE DIVISION.\nINITIALIZE G REPLACING NCHAR BY SPACE.\nSTOP RUN.\n";
     let complained = complaints(&parse(initialize, config("MF:9", SourceFormat::FREE)));
     assert!(complained.iter().any(|c| c.contains("which came with 10")), "{complained:?}");
-    // DBCS and KANJI stay of level 19 (Cumulative Changes 12.0, p. 76; HRLHLHDBCS0ZU903 of 2.3).
+    // DBCS and KANJI came with 2.3 Update 1 (Cumulative Changes 12.0, p. 76; HRLHLHDBCS0ZU903 of ED23U1 draws
+    // GUID-30277FCB, that of 2.3 says they "are not supported").
     let dbcs = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 X PIC X(2).\n\
                 PROCEDURE DIVISION.\nIF X IS KANJI DISPLAY 'K' END-IF.\nSTOP RUN.\n";
     let complained = complaints(&parse(dbcs, config("MF:10", SourceFormat::FREE)));
-    assert!(complained.iter().any(|c| c.contains("which came with 19")), "{complained:?}");
+    assert!(complained.iter().any(|c| c.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{complained:?}");
 }
 
 /// EOF-1A (GUID-F58A04C3): a character x"1A" ends the source file. Without it, as by default on UNIX, it is a

@@ -178,7 +178,13 @@ pub enum Bound {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TableKind {
     Number,
+    /// A CHAR of 2000 characters: a text of EXEC SQL VAR, such as STRING or CHARZ, which the
+    /// manuals give no PL/SQL table for (Table 6-1).
     Char,
+    /// CHARF, a CHAR whose elements have this many bytes, those of an element of the host table:
+    /// "Oracle reads the number of bytes specified for the input host variable" (Pro*COBOL
+    /// Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; 6.6 GUID-F737A34F; T0387).
+    Charf(u32),
     Varchar2,
 }
 
@@ -410,6 +416,13 @@ pub trait Database {
     /// the character set of NLS_LANG (see `Executing::exact`). Not so for the interpreter of
     /// PL/SQL, which has characters.
     fn carries_bytes(&self) -> bool {
+        false
+    }
+    /// The character set the connection now has on the client side, that of NLS_LANG, is not that of
+    /// its database. OCI then gives a CHAR bind of a block of PL/SQL a larger size than its bytes,
+    /// and cuts what is longer than them when it comes back, with no sign of it (measured on Oracle
+    /// Database Free 23.26.4, T0384, T0387; USQ051). False for one which is no Oracle Database.
+    fn charsets_differ(&self) -> bool {
         false
     }
 }
@@ -823,7 +836,7 @@ impl Database for Logged {
                 Bound::Table { kind, elements } => {
                     let kind = match kind {
                         TableKind::Number => "Number",
-                        TableKind::Char => "Char",
+                        TableKind::Char | TableKind::Charf(_) => "Char",
                         TableKind::Varchar2 => "Varchar2",
                     };
                     Json::List(vec![Json::Text(kind), Json::List(elements.iter().map(|e| chars_json(e.as_ref())).collect())])
@@ -935,6 +948,10 @@ impl Database for Logged {
 
     fn carries_bytes(&self) -> bool {
         self.inner.carries_bytes()
+    }
+
+    fn charsets_differ(&self) -> bool {
+        self.inner.charsets_differ()
     }
 }
 

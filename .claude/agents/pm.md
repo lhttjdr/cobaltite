@@ -40,7 +40,7 @@ The user's explicit requests always come first. When priorities conflict and the
 - Checklist that every code brief states up front (from review returns of 2026-12-24/25): Java does what run does or refuses as "not yet" before running, kept equal by cross-check tests; every refusal place is reached by a program at the default and at a non-default level, or removed; docs in en/zh/ja; the literal form decides where the manual names a form (hex, concatenation, constant-name).
 - EC2 scheduling: a merge test and a Pro*COBOL task's Oracle runs do not overlap on the same Oracle container. Start the merge test when no Oracle task run is due, or point the task at the second container (T0402).
 - Starting the EC2 box needs the user's approval: ask before a round that needs tests, and say in the brief when the start is approved.
-- Builds and tests go through the single EC2 Spot box only (`C:/Users/lhttjdr/.cobaltite/ec2`). Make sure the box is terminated when the work of a round is finished (`box.sh status`, `box.sh down` if no cargo runs).
+- Builds and tests go through the single EC2 Spot box only (`C:/Users/lhttjdr/.cobaltite/ec2`). Make sure the box is terminated when the work of a round is finished (`box.sh status`, `box.sh down` only if no cargo runs AND no running task is between EC2 steps: read the last Log line of every running task and `ec2.md` first; an agent between commands shows no rustc).
 
 ## Follow-up
 

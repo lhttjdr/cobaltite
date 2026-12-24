@@ -586,6 +586,29 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
 - **算術について探したが答えがなかったもの**：`reference/rm-cobol/` の 7.5、8.0、9 の言語リファレンスと 7.5、8.0、9 のユーザーズ ガイド（7.5 と 8.0 の UG も 36 桁、「Arithmetic Statements」に中間結果の説明なし）、11 と 12.07 から 12.14 の補足、10.01 の readme（算術については Table 20（p. 204）の訂正と、PICTURE より少ないバイトの 2 進項目の SIZE ERROR の修正 1066808 のみ）。DIVIDE の、商と被除数が 19 桁を超えると「the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement」という記述（LRM p. 316、7.5 と 8.0 も同じ）は COMPUTE の制限をうかがわせますが、その内容は書かれていません。
 - **テスト**：`run_rules_from_the_manuals` と `run_rules_not_told`（cobaltite-rules、`tests/rm_cobol.rs`）、`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp、`tests/rm_cobol.rs`）。
 
+<a id="mf-syntax-rule-violations-t0412"></a>
+## Micro Focus：括弧で囲んだ英数字項目と、数字項目への STRING INTO（T0406、T0410、T0412、2026-12-25）
+
+`IF (A OF T1) NOT = (B OF T2)`（英数字項目）や `PIC 9(010)` 項目への `STRING ... INTO` をコンパイラがどう扱うかは、Micro Focus のどのマニュアルにも書かれていません。どちらも実際の 2.3 のプログラムではコンパイルされています。どちらも構文規則に反するので、点 `UDT042` と `UDT043` です（[unspecified-behaviour.md](../unspecified-behaviour.md)）。ISO、IBM、GnuCOBOL にはそれぞれの規則があります。
+
+- **構文規則**（MF）：
+  - 関係条件、ED 2.1 から 2.3 U2 と VC 2.3 U2 ja の HRLHLHPDF60A（日本語本文 HRLHLHDPF608）：作用対象は一意名、定数、または「the value resulting from an arithmetic expression」で、「[OSVS][VSC2] A nonnumeric literal can be enclosed in parentheses.」。VC 11.0 QIxrHjnntjA2fe1C1WBuqw、VC 12.0 vhwR3haDc2wyc8Tsy9uNTA、SE 5.1 と NE 5.0/5.1 の lhpdf60a.htm、NE 3.0 の lrpdf6.htm も同じです。
+  - 算術式、ED 2.3 ja HRLHLPDF603 と VC 12.0 q0PTTUfJimHFzCIkocBJFw：その中の一意名は「must represent either numeric elementary items or numeric literals」。
+  - STRING、ED 2.3 ja HRLHLHPDFC07 の規則 3、ED 2.1 en、NE 3.0 lrpdfc.htm、VC 12.0 hTLo1dF188xJCHq_aJW34Q、Level II COBOL Language Reference（1985 年 5 月、09-01991-08）p. 3-113：一意名-3 は「must represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause」。12.0 の DBCS と NCHAR のページ（~Vj0Ub_aNEfHnhVHJo6s_Q、RwWh9iJf73hMmMiR3_pErQ）と BS2000（ygEkgKgdeEnL_hcDhuftMw）も数字の受け取り側を加えていません。
+- **コンパイラメッセージ**（MF）では動作が決まりません：
+  - どの版もメッセージごとの重大度を示しません：SE 4.0 SP2 ja `classic/emsynt.htm` 第 2 節、ED 2.3 ja と 2.3 U2 の HRERRHSERR01、VC/ED 12.0 muu1742953140145。重大度は指令によって変わります。
+  - レベル（HRERRHSERR02、12.0 ckk1742953108921）：S ではコードが生成されません。「E Error. The compiler will make an assumption about what you meant」ですが、どんな仮定かを述べるページはありません。HRCMRHCOML16（2.3 U2 ja）：S は 12、E は 8。BKCYCYFLAGS001F029：`cob` は既定で S 以上で止まります。したがって `cob` でビルドされた 2.3 U2 のプログラムはこれらの行で S レベルのメッセージを出していませんが、どんなコードが生成されたかはわかりません。
+  - どちらの場合を名指すメッセージもなく、一般的な見出しだけです：COBCH0034「Operand operand should be numeric」（HRERRHSERR1D、12.0 jdf1742953142752）、COBCH0313「Invalid arithmetic expression」（12.0 bml1742953163069）、COBCH0036「Should be alphanumeric」（HRERRHSERR1F、12.0 dhp1742953142885）。どれも COBCH1108 や COBCH1025 のように仮定を述べていません。
+  - CHANGE-MESSAGE（HRCDRHCDIR1S）、HIDE-MESSAGE（HRCDRHCDIR3J）、WARNING（HRCDRHCDIR77）と FLAG 系の指令（HRCDRHCDIR39、3A、3E、8Q）はメッセージの報告の仕方を変えるだけです。2.3 U2 の方言のページも他の指令のページ（HRCDR の全 344 ページ）も、作用対象を囲む括弧や STRING の受け取り側に触れていません。
+- **他の方言**（規則であり、点ではありません）：
+  - ANSI X3.23-1985：6.2.1（VI-51）と 6.3.1.1（VI-54）、算術式の一意名は数字。6.25.3（VI-131）規則 2 から 4、STRING の一意名-3 は USAGE DISPLAY、部分参照なし、編集なし、JUSTIFIED なしで、字類の規則はありません。
+  - ISO/IEC FCD 1989:2001：8.8.1 と 8.8.4.1.1.1。14.10.39.2 規則 1、3、4（DISPLAY または NATIONAL）、一般規則 4a（英数字から英数字への転記、空白の補充なし）。CD 1.2 2009 14.9.39.2 も同じです。
+  - IBM Enterprise COBOL 4.2 Language Reference：「Arithmetic expressions」p. 270、STRING 文 p. 462（DISPLAY、DISPLAY-1 または NATIONAL、編集なし、外部浮動小数点なし、JUSTIFIED なし）。
+  - GnuCOBOL 3.2 を -std=default、mf、ibm、cobol85（STRING は cobol2002 も）で測定：`(A OF R) NOT = (B OF R)`、`(X) = (Y)`、`(X) = 'AB'`、`(Z) = N`、`(Z) = 12` は括弧がないものとして比較されます。STRING "12" "34" INTO PIC 9(010) VALUE 0 は 1234000000、"12" INTO PIC S9(4) VALUE -1 は -1201 です。編集項目、JUSTIFIED、2 進の受け取り側も受け付けてバイトを左詰めで入れますが、Cobaltite は ISO 2002 の規則 4 によりこれらを拒否したままです。
+- **検索したが結果なし**（2026-12-25）：
+  - ローカル：SE 4.0 SP2 ja `classic/emsynt.htm`（全構文メッセージ）、ED 2.3 U2 ja の HRCDRHCDIR 全 344 ページ、ED/VC 2.3 と 2.3 U2 ja の重大度、`vcedmessages-12.0-en/toc.json` の COBCH 見出し 1939 件（parenth、STRING、receiv、treat、assumed、ignored）、Level II COBOL 1984 と 1985、reference/micro-focus の ED 2.1 en/ja、2.2、2.2 U1/U2、2.3、2.3 U1/U2 ja、VC 2.3 U2 ja、11.0、12.0、NE 3.0/4.0/5.0/5.1、SE 5.1。
+  - Web：amc `ED23/html/HRERRHSERR00` は 404（208 個の ID が 404）、`01`、`02`、`1D`、`1F` は 200。`ED23U2/Eclipse/HRERRHSERR02`、`1D`、`1F`、`HRCMRHCOML16`、`BKCYCYFLAGS001F029` は 200。`ED23U2/html`、`VC23U2/html`、`VC23/html`、`CS23/html` は 404。上記の docs-be 12.0 API のページ。Web 検索「Micro Focus COBOL STRING INTO numeric receiving field」「COBCH0034 OR COBCH0036 severity」：関係する結果なし。
+- **テスト**：`alphanumeric_items_in_parentheses_are_refused`、`string_into_a_number_is_refused`（cobaltite-interp、`tests/micro_focus.rs`）、`alphanumeric_item_in_parentheses_by_dialect_vi_51`、`string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07`（`tests/programs.rs`）、`operand_errors_are_told_at_the_operand_hrlhlhpdf903`（cobaltite-cli、`tests/copy_positions.rs`）。
 ## Micro Focus：ファイル ハンドラー構成ファイルと IDXFORMAT（T0416、2026-12-25）
 
 2.3 のページはファイル名とオプションを示しますが、`extfh.cfg` がどこにあるかは述べていません。場所はそれを述べるページから取りました（[execution.md](../dialects/compatibility/execution.md#micro-focus-のファイル-ハンドラー構成)）。

@@ -13,7 +13,7 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed、free、variable、tandem 或 auto
-dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu64、hitachi、hitachi64、gc、iso:1985
+dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu64、hitachi、hitachi64、gc、iso:1985；带版本时（如 "MF:2.3U2"）等同于该方言加 syntax = "MF:2.3U2"
 strict = false         # true：对该编译器不支持的语法给出警告
 syntax = ""            # strict 所用的方言与上面的 dialect 不同时填写：ISO:1985、IBM:6.2、MF:12、ACU 等
 directives = []        # 仅用于 dialect = "mf"：与其命令行相同的指令，例如 ["IBMCOMP", "USE\"proj\""]

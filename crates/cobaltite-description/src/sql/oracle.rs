@@ -85,10 +85,26 @@ impl Oracle {
         self.connections.get(&self.current).ok_or_else(|| Failed::Database { code: 1012, message: "ORA-01012: not logged on".into() })
     }
 
+    /// Binds `b` at `at`. In a block of PL/SQL (`plsql`) a CHARF host variable is a CHAR of its
+    /// bytes, with its trailing blanks: "Oracle reads the number of bytes specified for the input
+    /// host variable" (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; T0387). What the
+    /// block gives it comes back blank-padded to them, and a longer value is USQ051
+    /// (`to_database::executed_block`).
+    fn bind_one(&self, statement: &mut Statement, at: usize, b: &Bind, plsql: bool) -> Answered<()> {
+        let fail = self.codec.failer();
+        match b.kind {
+            BindKind::Char(n) if plsql => statement.bind_char_bytes(at, b.value.as_ref().map(|c| c.0.as_slice()), n).map_err(fail),
+            _ => {
+                let sent = self.bound(b)?;
+                statement.bind(at, &sent).map_err(fail)
+            }
+        }
+    }
+
     /// The value of a bind variable. A locator of a LOB is the LOB of the database which it
     /// holds, or NULL of its type when it holds none (Pro*COBOL Programmer's Guide 10.2, 13-5,
     /// 13-8).
-    fn bound(&self, b: &Bind, plsql: bool) -> Answered<Sent> {
+    fn bound(&self, b: &Bind) -> Answered<Sent> {
         let refused = |what: &str| {
             let shown = b.value.as_ref().map_or(String::new(), |c| c.ascii().map_or_else(|| format!("{c:?}"), str::to_string));
             Failed::Refused(format!("{shown} is no {what} for the database"))
@@ -104,12 +120,8 @@ impl Oracle {
             // A text as its bytes, in the character set of the connection (see [`Codec`]).
             BindKind::Text => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(TEXT_BIND) },
             // CHARF, as a CHAR of the size of its host variable, with its trailing blanks, which the
-            // database compares blank-padded with a CHAR (Pro*COBOL Programmer's Guide 10.2, 4-23).
-            // In a block of PL/SQL (`plsql`) it goes with its blanks as a VARCHAR2, as a text does: a
-            // CHAR pads a text which the block gives it to the size of the bind, so the length of a
-            // cut value, which the guide gives the indicator (26, 6.1.3.2), would be lost (measured,
-            // `a_char_bind_in_a_block_and_in_sql_t0352`; todo.md).
-            BindKind::Char(_) if plsql => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(TEXT_BIND) },
+            // database compares blank-padded with a CHAR (Pro*COBOL Programmer's Guide 10.2, 4-23). In
+            // a block of PL/SQL it is a CHAR of the bytes of the host variable (`bind_one`).
             BindKind::Char(n) => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Char(n) },
             // A national text, of a PIC N host variable, as an NVARCHAR2, which the database
             // converts to its national character set (Pro*COBOL Developer's Guide 26, 14.8.5). Its
@@ -555,8 +567,7 @@ impl Database for Oracle {
         let mut statement = c.statement_bytes(&sql).build().map_err(fail)?;
         let plsql = statement.is_plsql();
         for (i, b) in binds.iter().enumerate() {
-            let sent = self.bound(b, plsql)?;
-            statement.bind(i + 1, &sent).map_err(fail)?;
+            self.bind_one(&mut statement, i + 1, b, plsql)?;
         }
         statement.execute(&[]).map_err(fail)?;
         if plsql {
@@ -582,21 +593,23 @@ impl Database for Oracle {
         for (i, b) in binds.iter().enumerate() {
             match b {
                 Bound::One(b) => {
-                    let sent = self.bound(b, true)?;
-                    statement.bind(i + 1, &sent).map_err(fail)?;
+                    self.bind_one(&mut statement, i + 1, b, true)?;
                 }
                 Bound::Cursor(_) => statement.bind(i + 1, &OracleType::RefCursor).map_err(fail)?,
                 Bound::Table { kind, elements } => {
                     // In the character set of the connection, as texts are (`Codec`).
                     let values: Vec<Option<&[u8]>> = elements.iter().map(|e| e.as_ref().map(|c| c.0.as_slice())).collect();
-                    // Sizes below the 32767 bytes of a variable which is not a dynamic bind, with
-                    // up to 4 bytes for a character.
-                    let t = match kind {
-                        TableKind::Number => OracleType::Number(0, 0),
-                        TableKind::Char => OracleType::Char(2000),
-                        TableKind::Varchar2 => OracleType::Varchar2(8000),
-                    };
-                    statement.bind_array_bytes(i + 1, &values, &t).map_err(fail)?;
+                    // CHARF as SQLT_AFC with `value_sz` of the bytes of an element and `maxarr_len`
+                    // of the elements passed (Pro*COBOL Programmer's Guide 19c, 4.1.2.2
+                    // GUID-C6E97CC3, 6.6 GUID-F737A34F, 6.6.1 GUID-FD098D13; T0387). The others
+                    // with sizes below the 32767 bytes of a variable which is not a dynamic bind,
+                    // with up to 4 bytes for a character.
+                    match kind {
+                        TableKind::Charf(n) => statement.bind_char_array_bytes(i + 1, &values, *n).map_err(fail)?,
+                        TableKind::Number => statement.bind_array_bytes(i + 1, &values, &OracleType::Number(0, 0)).map_err(fail)?,
+                        TableKind::Char => statement.bind_array_bytes(i + 1, &values, &OracleType::Char(2000)).map_err(fail)?,
+                        TableKind::Varchar2 => statement.bind_array_bytes(i + 1, &values, &OracleType::Varchar2(8000)).map_err(fail)?,
+                    }
                 }
             }
         }
@@ -641,7 +654,7 @@ impl Database for Oracle {
             Err(e) => return (0, Err(fail(e))),
         };
         for row in rows {
-            let values = match row.iter().map(|b| self.bound(b, false)).collect::<Answered<Vec<Sent>>>() {
+            let values = match row.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>() {
                 Ok(v) => v,
                 Err(e) => return (0, Err(e)),
             };
@@ -663,7 +676,7 @@ impl Database for Oracle {
         let c = self.connection()?;
         let mut statement = c.statement_bytes(&sql).build().map_err(fail)?;
         for (i, b) in binds.iter().enumerate() {
-            let sent = self.bound(b, false)?;
+            let sent = self.bound(b)?;
             statement.bind(i + 1, &sent).map_err(fail)?;
         }
         for (j, r) in into.iter().enumerate() {
@@ -780,7 +793,7 @@ impl Database for Oracle {
             builder.scrollable();
         }
         let statement = builder.build().map_err(fail)?;
-        let values = binds.iter().map(|b| self.bound(b, false)).collect::<Answered<Vec<Sent>>>()?;
+        let values = binds.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>()?;
         let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
         let rows = statement.into_result_set(&params).map_err(fail)?;
         self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows, nationals: nationals.to_vec() });
@@ -936,6 +949,12 @@ impl Database for Oracle {
 
     fn carries_bytes(&self) -> bool {
         self.codec.0.is_some()
+    }
+
+    /// Without NLS_LANG it connects in UTF-8 (`Codec`), the AL32UTF8 of OCI.
+    fn charsets_differ(&self) -> bool {
+        let client = self.client.as_deref().unwrap_or("AL32UTF8");
+        self.charset().is_some_and(|database| !database.eq_ignore_ascii_case(client))
     }
 
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
@@ -1457,10 +1476,10 @@ mod in_the_character_set_of_nls_lang {
     /// How OCI binds a CHAR, as a CHARF `PIC X` goes (`BindKind::Char`; Pro*COBOL Programmer's
     /// Guide 10.2, 4-23, 14-25), into a block of PL/SQL and into SQL, measured on Oracle Database
     /// Free 23.26.4 (T0352, todo 45): in a block it compares blank-padded and keeps the length it is
-    /// bound with, as the CHAR(2000) of a host table does (tests/oracle `hosttab`); a text which the
+    /// bound with, as the CHAR(2000) of a host table did before T0387 (tests/oracle `hosttab`); a text which the
     /// block gives it is padded to the size of the bind, so neither a CHAR of the size of the host
     /// variable nor a larger one gives back the length of the text, which the guide gives the
-    /// indicator of a cut value (6.1.3.2): blocks keep binding CHARF as a VARCHAR2 (todo.md). In SQL
+    /// indicator of a cut value (6.1.3.2). This measured the CHAR of `OracleType::Char`, whose size counts characters; since T0387 a block binds CHARF as a CHAR of its bytes (`bind_one`, the manual's binding), and a longer value is USQ051. In SQL
     /// a CHAR of more than 2000 bytes, the most of a CHAR column (SQL Language Reference 23, "CHAR
     /// Data Type"), is taken.
     #[test]
@@ -1495,6 +1514,89 @@ mod in_the_character_set_of_nls_lang {
         let mut s = c.statement_bytes(b"SELECT LENGTH(:C) FROM DUAL").build().unwrap();
         let length = s.query_row_as::<i64>(&[&big as &dyn ToSql]).map_err(|e| e.to_string());
         assert_eq!(length, Ok(2500));
+    }
+
+    /// A host table of CHARF in a block, bound as SQLT_AFC with `value_sz` of the bytes of an element
+    /// and `maxarr_len` of the elements (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6
+    /// GUID-F737A34F, 6.6.1 GUID-FD098D13; `Statement::bind_char_array_bytes`, T0387), measured on
+    /// Oracle Database Free 23.26.4 with the AL32UTF8 database of tools/oracle-db.sh, as ledger
+    /// T0384-afc.c does with raw OCI. In the character set of the database PL/SQL sees 4 bytes and a
+    /// longer value ends with ORA-06502. With the client in JA16SJIS it sees 12 (4 times the 3 bytes
+    /// of a character of AL32UTF8), and a longer value comes back cut to 4 bytes. In both a shorter
+    /// value comes back padded to 4, and an element compares blank-padded (USQ051). A CHARF host variable
+    /// (`Statement::bind_char_bytes`) does the same.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f() {
+        let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+        let mut utf8 = Oracle::new(at.clone(), Some(23));
+        utf8.connect("COBALTITE", "COBALTITE", None).unwrap();
+        for (db, seen, same) in [(utf8, 4, true), (sjis(), 12, false)] {
+            // Oracle shares the cursor of a block between sessions, with the size of each bind which the
+            // session that parsed it gave PL/SQL: one of the other character set would get ORA-06502
+            // "host bind array too small" for a table (measured, T0387), so the texts differ.
+            let apart = if same { "" } else { "NULL;" };
+            assert_eq!(db.charsets_differ(), !same);
+            let c = db.connection().unwrap();
+            // :T the table of 3 elements of 4 bytes, :L a number which the block gives back.
+            let block = |body: &str| -> Result<(Option<i64>, Vec<Option<Vec<u8>>>), String> {
+                let text = format!("BEGIN {body} {apart} END;").into_bytes();
+                let mut s = c.statement_bytes(&text).build().map_err(|e| e.to_string())?;
+                let values: [Option<&[u8]>; 3] = [Some(&b"AB  "[..]), Some(&b"CDEF"[..]), Some(&b"XY  "[..])];
+                s.bind_char_array_bytes("T", &values, 4).map_err(|e| e.to_string())?;
+                s.bind("L", &OracleType::Int64).map_err(|e| e.to_string())?;
+                s.execute(&[]).map_err(|e| e.to_string())?;
+                let l = s.bind_value::<_, Option<i64>>("L").map_err(|e| e.to_string())?;
+                Ok((l, s.array_value_bytes("T").map_err(|e| e.to_string())?))
+            };
+            let elements = |e: &[&[u8; 4]]| e.iter().map(|e| Some(e.to_vec())).collect::<Vec<_>>();
+            assert_eq!(block(":T(3) := 'Z'; :L := LENGTH(:T(3));"), Ok((Some(seen), elements(&[b"AB  ", b"CDEF", b"Z   "]))));
+            assert_eq!(block(":L := LENGTH(:T(1));"), Ok((Some(4), elements(&[b"AB  ", b"CDEF", b"XY  "]))));
+            assert_eq!(block(":L := CASE WHEN :T(1) = 'AB' THEN 1 ELSE 0 END;"), Ok((Some(1), elements(&[b"AB  ", b"CDEF", b"XY  "]))));
+            let longer = block(":T(3) := 'ABCDEF'; :L := 0;");
+            if same {
+                assert!(longer.as_ref().is_err_and(|e| e.contains("ORA-06502")), "{longer:?}");
+            } else {
+                // A block which only gives an element a value has the table as OUT: the others come
+                // back NULL (ODPI-C gives OCI's ORA-01405 of them as NULL; todo 40).
+                assert_eq!(longer, Ok((Some(0), vec![None, None, Some(b"ABCD".to_vec())])));
+            }
+            // A CHARF host variable alike (`Statement::bind_char_bytes`).
+            let scalar = |body: &str| -> Result<(Option<i64>, Option<Vec<u8>>), String> {
+                let text = format!("BEGIN {body} {apart} END;").into_bytes();
+                let mut s = c.statement_bytes(&text).build().map_err(|e| e.to_string())?;
+                s.bind_char_bytes("C", Some(&b"AB  "[..]), 4).map_err(|e| e.to_string())?;
+                s.bind("L", &OracleType::Int64).map_err(|e| e.to_string())?;
+                s.execute(&[]).map_err(|e| e.to_string())?;
+                let l = s.bind_value::<_, Option<i64>>("L").map_err(|e| e.to_string())?;
+                Ok((l, s.bind_value::<_, Option<CharBytes>>("C").map_err(|e| e.to_string())?.map(CharBytes::into_vec)))
+            };
+            assert_eq!(scalar(":C := 'Q'; :L := LENGTH(:C);"), Ok((Some(seen), Some(b"Q   ".to_vec()))));
+            assert_eq!(scalar(":L := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END;"), Ok((Some(1), Some(b"AB  ".to_vec()))));
+            let longer = scalar(":C := 'ABCDEF'; :L := 0;");
+            if same {
+                assert!(longer.as_ref().is_err_and(|e| e.contains("ORA-06502")), "{longer:?}");
+            } else {
+                assert_eq!(longer, Ok((Some(0), Some(b"ABCD".to_vec()))));
+            }
+        }
+        // A text first parsed by a session in JA16SJIS, then executed by one in AL32UTF8: the table,
+        // bound by 4 bytes, gets ORA-06502 "host bind array too small" for a shorter value, as the
+        // cursor keeps the size which the first session gave PL/SQL (12 bytes). The value is no
+        // longer than the element, yet it is the ORA-06502 of USQ051 (`usq051_after`).
+        let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let text = format!("BEGIN :T(1) := 'Z'; /* T0387 {unique} */ END;").into_bytes();
+        let run = |db: &Oracle| -> Result<(), String> {
+            let c = db.connection().unwrap();
+            let mut s = c.statement_bytes(&text).build().map_err(|e| e.to_string())?;
+            s.bind_char_array_bytes("T", &[Some(&b"AB  "[..]), Some(&b"CDEF"[..])], 4).map_err(|e| e.to_string())?;
+            s.execute(&[]).map_err(|e| e.to_string())
+        };
+        assert_eq!(run(&sjis()), Ok(()));
+        let mut utf8 = Oracle::new(at, Some(23));
+        utf8.connect("COBALTITE", "COBALTITE", None).unwrap();
+        let shared = run(&utf8);
+        assert!(shared.as_ref().is_err_and(|e| e.contains("ORA-06502") && e.contains("host bind array too small")), "{shared:?}");
     }
 
     /// Bind variables, the text of statements, the names of columns and the messages of errors

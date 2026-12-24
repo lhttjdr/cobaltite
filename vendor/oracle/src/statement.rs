@@ -1112,6 +1112,58 @@ impl Statement {
         Ok(())
     }
 
+    /// Binds a CHAR of `size` bytes (the `sizeIsBytes` of `dpiConn_newVar`), not `size`
+    /// characters as `OracleType::Char(size)` does, with `value` as bytes in the encoding of the
+    /// connection, `None` for NULL: OCI binds it as SQLT_AFC with `value_sz` of `size` bytes, as
+    /// Pro*COBOL binds a CHARF host variable (Pro*COBOL Programmer's Guide 19c, 4.1.2.2). ODPI-C
+    /// also sets OCI_ATTR_MAXDATA_SIZE to `size`, see [`Statement::bind_char_array_bytes`].
+    /// `bind_value` with `CharBytes` reads what a block gave back.
+    pub fn bind_char_bytes<I>(&mut self, bindidx: I, value: Option<&[u8]>, size: u32) -> Result<()>
+    where
+        I: BindIndex,
+    {
+        let pos = bindidx.idx(self)?;
+        self.bind_values[pos].init_char_bytes_handle(size)?;
+        chkerr!(
+            self.ctxt(),
+            bindidx.bind(self.handle(), self.bind_values[pos].handle()?)
+        );
+        match value {
+            Some(v) => self.bind_values[pos].set_char_bytes(v),
+            None => self.bind_values[pos].set_null(),
+        }
+    }
+
+    /// As [`Statement::bind_array_bytes`], an array of CHAR whose elements have `size` bytes
+    /// (the `sizeIsBytes` of `dpiConn_newVar`), not `size` characters as with
+    /// `OracleType::Char(size)`, so that OCI binds it as SQLT_AFC with `value_sz` of `size` bytes
+    /// and `maxarr_len` of the number of `values`, as Pro*COBOL binds a host table of CHARF to
+    /// PL/SQL (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 and 6.6). ODPI-C also sets
+    /// OCI_ATTR_MAXDATA_SIZE to `size` (dpiStmt.c, `dpiStmt__bind`); measured on Oracle Database
+    /// Free 23.26.4, PL/SQL sees the same sizes with and without it (README.cobaltite.md).
+    pub fn bind_char_array_bytes<I>(&mut self, bindidx: I, values: &[Option<&[u8]>], size: u32) -> Result<()>
+    where
+        I: BindIndex,
+    {
+        let pos = bindidx.idx(self)?;
+        let mut val = SqlValue::for_char_array_bind_bytes(
+            self.conn().clone(),
+            self.stmt.query_params.clone(),
+            size,
+            values.len() as u32,
+        )?;
+        for (i, value) in values.iter().enumerate() {
+            val.set_array_element_bytes(i as u32, *value)?;
+        }
+        val.set_array_len(values.len() as u32)?;
+        chkerr!(
+            self.ctxt(),
+            bindidx.bind(self.handle(), val.handle()?)
+        );
+        self.bind_values[pos] = val;
+        Ok(())
+    }
+
     /// As [`Statement::array_value`], with the elements as bytes in the encoding of the
     /// connection.
     pub fn array_value_bytes<I>(&mut self, bindidx: I) -> Result<Vec<Option<Vec<u8>>>>

@@ -138,7 +138,7 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 
 - Accepted and done:
   - `NOALTER` (HRCDRHCDIR16): `ALTER` is refused, as the page tells only that the program has none.
-  - `NOBWZSTAR` (1L): `BLANK WHEN ZERO` does not count for a picture with `*`.
+  - `NOBWZSTAR` (1L): `BLANK WHEN ZERO` of a picture with `*` is an error, `check.data.bwz-star`, at the clause, in every section of the data division, and nothing runs ("rejected" in cyadir of Server Express 1.0 to 2.2 SP1; "使用できない" in HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). With `BWZSTAR`, the default, the item is blank when it is zero.
   - `NOIOCONV` (3U): `READ INTO` and `WRITE FROM` move as a group is moved.
   - `NOQUAL` and `NOQUALPROC` (5B, 5C): a qualified name, or a qualified procedure name, is refused, as the pages tell only that the source has none.
   - `NOTERMPAGE` (6Y): the last page of a report is not filled (see TERMPAGE below).
@@ -185,6 +185,7 @@ Changed by this test:
   - `ANALYZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`, `STRUCT` and `XNIM`, up to level 12 (cyadir of Object COBOL 4.1): from the command line and files of directives, as `COBOLDIR`, as they are for tools and their entries forbid only `$SET`. `CICS-CPY`, `CICSOPT` and `CICSOPTIMIZE` stay refused, as they change how the BLL cells of CICS are handled.
 - Refused, with a narrower reason:
   - `CURRENCY-SIGN` (HRCDRHCDIR2B) of a symbol of `PICTURE`, which its page does not allow: the digits, `A B C D E G L N P R S V X Z` in either case, and `+ - , . * / ; ( ) " =`, by the rule of the `CURRENCY SIGN` clause (UzGKIpm87v9hkZzljl_NVA of Visual COBOL 11.0; `C`, `L` and `R`, which some dialects allow there, are refused too). Lower-case letters which are no symbol (`"97"` to `"122"`) are refused too, as the same page has a dialect with "no lower-case alphabetic characters" and takes a lower-case symbol as upper case. Codes from 128 on are refused, as the ANSI code page is not known; `"92"`, the backslash (the yen sign of Shift-JIS), is accepted.
+  - Without `CURRENCY-SIGN` the currency symbol of a picture is `$` alone, the default `CURRENCY-SIGN"36"` of HRCDRHCDIR2B (Enterprise Developer 2.3); `\` and `¥`, which were taken too until 2026-12-25, make the picture wrong then. With `CURRENCY-SIGN"92"` it is `\` alone; in a source in Shift_JIS that is the byte X'5C', which is shown as a yen sign, and editing puts in that byte.
   - `DBCHECK` and `NODBCHECK` after the first line of COBOL code (HRCDRHCDIR2H, "Initial").
 - Reasons which now name their pages: `BS2000` (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0 lists the syntax which behaves differently with it, and leaves the rest to the manual of Siemens), `SWITCH-TYPE"3"` (6V), `CHECKDIV"ILZERO"` (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0: for JVM COBOL only), `DEFAULTBYTE"255"` (2L), `FDCLEAR"2"` and `"3"` (35), `NOCANCEL` (CF), and values out of range of `TRUNCCALLNAME` (99), `TRUNCCOPY` (9A) and `COPYEXT` (27).
 - The division by zero of `CHECKDIV"ANSI"`, which was still left as it was, is refused when it happens since 2026-12-22: see the next paragraph.

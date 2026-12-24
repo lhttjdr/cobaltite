@@ -190,6 +190,24 @@
   - 推断，没有明文：01 级宿主变量生成时不带限定；COPY 副本文件中的组不进入限定链（GUID-0499C071）。
   - 查过但无结果：Programmer's Guide 8.0.5 至 26（生成代码中的 SQLADR、"generated code"、SQ0001、SQLCTX、qualif、IN/OF；只有 26 的 5.8.1.1 中 SQ0001 FILLER 字面量和 WHENEVER STOP 的说明）；Pro\*COBOL Supplement 1.8 ch1.htm（SQL 一侧的 `:GROUP.ITEM` 须完全限定，8.0.5 起删去）；Getting Started for Windows 10.1 和 10.2；Database Error Messages 9.2 和 11.2（PCB-00223/00224 不涉及 COBOL 作用域）；2026-12-22 网络搜索 "CALL "SQLADR" USING" "IN" Pro*COBOL generated code（只有 Oracle 指南 A58232 ch04、A96109 及其镜像）。Oracle support 需要登录，未尝试。
 
+<a id="procobol-tab-in-sql-text"></a>
+
+## Pro\*COBOL：EXEC SQL 行中的制表符，USQ052（T0405、T0408，2026-12-25）
+
+Oracle 没有任何一页说明 Pro\*COBOL 如何计算制表符。手册把输入行的格式交给 COBOL 编译器，所以块中行里的制表符是点 `USQ052`（[手册未定的行为](../unspecified-behaviour.md#points-of-exec-sql)）：默认拒绝；`unguaranteed` 按编译器的制表位读该行，而 Cobaltite 只知道 Micro Focus 的制表位（SOURCETABSTOP）。
+
+- **指向编译器的说法。**
+  - Coding Areas：“These guidelines for source code format can be overridden by your compiler's rules.” … “Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements.”（26，2.2.4，GUID-776F3ADD；19c E96466，2.2.4，p. 2-9/2-10）。
+  - FORMAT：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”（26，14.8.19，GUID-B054DAC4；19c，p. 14-20；日文版 26 相同）。8.0.5（p. 7-21）只提到各平台的 Oracle 手册。
+  - 平台手册 Database Administrator's Reference 19c for Linux and UNIX，6.4.5 FORMAT Precompiler Option（GUID-455A7B49-DAE8-4C10-9AE6-FEDC578E0F1E）：TERMINAL 去掉第 1 到 6 列；没有关于制表符的内容。
+- **编译器一侧。** Micro Focus 的 SOURCETABSTOP，默认每 8 列（HRCDRHCDIRCE），按字节计（◐，[micro-focus.md](micro-focus.md#mf-tab-stops-in-bytes)）。
+  - 仅 COBSQL：“COBSQL supports only a SOURCETABSTOP value of 8”（CSQL-I-049；Visual COBOL 9.0 ja GUID-B8B69057-9E0A-4AFF-A4B6-D40298210748，9.0 en adh1743705326097，ED 12.0 en aqq1742952538749）。9.0 才出现；说的是 Cobaltite 拒绝的 COBSQL，不是单独的 procob，也没说由谁展开制表符。
+- **检索无结果（2026-12-25，台账 T0405）。**
+  - `reference/oracle`：Programmer's Guide 8.0.5、10.2、11.1、11.2、12.1、12.2、19、23 和 26（tab、tabs、white space、input lines）；日文版 HTML 11.1 到 26 与 PDF 10.1、10.2（タブ）；Getting Started for Windows 8.1.6 到 10.2；Release Notes 12.1 到 23；Precompilers 1.8 手册与 Pro\*COBOL 1.8 补充；8.0.5、10.1 ja、11.1 ja 的 README；Error Messages 11.2（除 PCB-00403 外没有关于制表符或列的 PCB 消息）；procobol-samples（没有制表符字节）。
+  - 网络：docs.oracle.com 上 Database Administrator's Reference 19c 第 6 章（没有制表符）；搜索 "Pro*COBOL" "tab characters"（只有 HP COBOL、RM/COBOL、ACUCOBOL 和 Actian）及 procob 与 tab、PCB-00400、PCB-00401（只有 CSQL-I-049，Rocket 社区 KM000011842，需要登录）。
+  - `reference/micro-focus`：CSQL-I-049 只在 Visual COBOL 与 Enterprise Developer 9.0 到 12.0 中；ED 2.3 到 8.0 ja、VC 3.0、5.0、8.0 ja 中都没有；VC 2.3 ja 与 2.3 Update 2 ja 没有 CSQL 页面。
+  - 台账 T0412（2026-12-25）：重新检索 Micro Focus 编译器以及 Pro\*COBOL 与 Micro Focus 配合的页面：没有关于制表符的内容。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL 通过 OpenESQL 调用的存储过程
@@ -580,3 +598,37 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **T0362 按短语检索**了 `reference/oracle/` 中 8.0.5 到 26 的指南文本："already open" 只出现在游标和一个 PL/SQL 示例中；"without flushing" 只出现在缓冲 INSERT（26，7.15）。其他短语（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）只统计了命中数，没有逐条阅读。
 - **沿用，T0362 未重新核对**：各拒绝文本在当初写成时引用的页：Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 到 10-19、11-5 到 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages 手册（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 的 OpenESQL 各页（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
 - **未完成**：在其他版本中阅读这些页，以及在 docs.oracle.com 上检索 LOB 各点。
+
+## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
+
+块中的 CHARF 宿主变量或宿主表按手册作为其字节数的 CHAR 绑定；较长的值怎样处理是 `USQ051` 这一点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)）。
+
+- **手册所说**：
+  - Pro\*COBOL Programmer's Guide 19c（E96466-02），4.1.2.2 CHARF（GUID-C6E97CC3），21c、23c、26ai 相同：输入时 Oracle 读取宿主变量的字节，保留末尾空格；输出时补空格，较长的值被截断，指示变量得到其长度。
+  - 同书 6.6 Host Tables and PL/SQL（GUID-F737A34F）及 Table 6-1，10.2 到 26ai 相同：CHARF “can only be mapped to PL/SQL tables of type CHAR”。
+  - 同书 6.6.1 ARRAYLEN（GUID-FD098D13），8.0.5、10.2 和 Precompilers 1.8（A42525-1，第 5 章）也一样：宿主表按其声明的维数绑定。
+  - 同书 6.1.3.2（GUID-EDB24807）和 6.5.2（GUID-DB2A26EF）：PL/SQL 为宿主变量截断值时不引发异常，并把指示变量设为原长度。这需要比宿主数据项更大的绑定，但没有说大多少。
+  - PL/SQL Language Reference 19c（E96448-09），“How Blank-Padding Works”：CHAR 接收方补空格到其最大大小，绑定变量的最大大小没有给出。
+  - OCI Developer's Guide 19c（E96204-10）：CHAR 输入传送全部 `value_sz` 字节（GUID-B57A3BE0）；PL/SQL Indexed Table Binding（GUID-9603C427）只给出客户端一侧的 `value_sz` 和 `maxarr_len`；Buffer Expansion During OCI Binding（GUID-2A4C92CD）和 OCI_ATTR_MAXDATA_SIZE（GUID-AD86F080）把 PL/SQL 变量的大小交给 OCI 的 “best estimates”。26ai（G43197-06）相同；OCI 7.3（A32546-1，1996）没有该属性，同样未说明。
+  - Pro\*C/C++ 19c（E96467-01）7.5 Table 7-1：CHARF 只映射到 CHAR 的 PL/SQL 表；CHAR_MAP 没有提到块。Pro\*COBOL 19c 14.7.43 PICX（GUID-A4D334AC）讲的是局部 CHAR 变量，不是绑定。
+- **查过但没有结果**：`reference/oracle/` 中的 Pro\*COBOL 手册 8.0.5、10.2、19c、21c、23c、26ai（CHARF、PL/SQL、blank-pad、declared dimension）；Precompilers 1.8 第 5、6、10 章和附录 E；PL/SQL User's Guide 8.0.5、9.2、10.2；docs.oracle.com（2026-12-24）上 OCI 19c 和 26 的绑定与数据类型页面（OCI 23 的 URL 重定向到 26）、OCI 7.3 第 2 到 6 章、Pro\*C 19c 的七个页面；网络检索 PL/SQL 中 SQLT_AFC 的 `value_sz`，只找到 usenet 讨论（未采用）。
+- **实测**：Oracle Database Free 23.26.4，原生 OCI 和经 ODPI-C（台账 T0384-afc.c/.out、T0387-afcm.c/.out），AL32UTF8 和 JA16SJIS 的数据库：
+  - 客户端与数据库字符集相同：PL/SQL 看到数据项的字节数；较短的值补空格到该长度并补空格比较，较长的值使块以 ORA-06502 结束。
+  - 客户端为其他字符集：PL/SQL 看到字节数乘以字符宽度（4 字节在 AL32UTF8 下为 12，在 JA16SJIS 下为 8）；较长的值被截断后返回，指示变量为 0。
+  - ODPI-C 对每个 CHAR 绑定都设置 OCI_ATTR_MAXDATA_SIZE（`dpiStmt__bind`），OCI 手册不建议对 PL/SQL 这样做；原生 OCI 设与不设得到相同的大小。
+  - Oracle 在会话之间共享块的游标。以更大绑定解析的子游标保留其大小（V$SQL_BIND_METADATA：之前 CHAR(2000) 绑定的子游标 MAX_LENGTH 为 4000，新文本为 4），之后以较小大小绑定的表即使得到较短的值也报 ORA-06502“host bind array too small”。其他字符集的会话也一样（`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`）。
+  - 赋给 CHAR 绑定的值末尾单独的 JA16SJIS 首字节被丢弃（tests/oracle-sjis `blocktable-charf`、`block-4182`）。
+
+<a id="procobol-browser-search-t0424"></a>
+
+## Pro\*COBOL：EXEC SQL 中的制表符与宿主表的 CHAR 绑定，用浏览器重新检索（T0424，2026-12-25）
+
+浏览器检索找到了一本以前未收录的指南：Oracle8 8.0.3 的 Pro\*COBOL 指南。它对这两点同样没有说明。两条结论都不变：SQL 文本中的制表符被拒绝（[上文](#procobol-areas-tabs-host-whenever)），块中 CHAR 绑定的大小是 `USQ051`（上文"PL/SQL 块中的 CHARF，USQ051"一节）。浏览器的运行方式：[micro-focus.md](micro-focus.md#mf-browser-search-t0424)。
+
+- **新来源**：Programmer's Guide to the Oracle Pro\*COBOL Precompiler, Release 8.0, A54659-01（8.0.3），取自 UMBC 镜像的 Wayback 副本（`reference/oracle/pro-cobol-8.0.3-programmers-guide/`；前言、第 5 章和附录 C、E 未存档）。
+  - "Coding Area"（ch04）："You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)"；FORMAT=TERMINAL 时 "columns 1 through 6 are omitted, making column 7 the left-most column"。没有关于制表符的内容。
+  - "Using Host Tables"（ch06）："By default, when binding such a host table, Pro\*COBOL use its declared dimension"；表 6-1 只把 CHARF 映射到 CHAR 类型的 PL/SQL 表；"PL/SQL does not raise an exception when a truncated string value is assigned to a host variable"。与 8.0.5 至 26ai 相同；没有绑定长度。
+  - ch03：多字节 NLS 变量的 CHARF 输入 "is stripped of any trailing double-byte spaces"（PIC N，与本点无关）。
+- **查询**（q3，12 个，DuckDuckGo 和 Yahoo! JAPAN）："Pro\*COBOL tab character in EXEC SQL source"、"Pro\*COBOL precompiler tab expansion column"、"\"Pro\*COBOL\" tab stop source format TERMINAL ANSI"、"Pro\*COBOL タブ文字 EXEC SQL プリコンパイル"、"Pro\*COBOL 制表符 EXEC SQL 预编译"、"site:docs.oracle.com Pro\*COBOL tab character"、"procob tab character PCB-S error"、"Pro\*COBOL CHARF host table PL/SQL block bind length"、"Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\""、"Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length"、"site:docs.oracle.com \"host bind array too small\""、"Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ"。
+- **检索结果**：已收录的指南（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai 及其日文版），docs.oracle.com/cd/F25597_01 上 8.1.5（A62771-1）、9.0.1（J04180-01）和 9.2（J06298-01）的日文 PDF（已收录英文版的译本），9.2 和 8.0.3 的 Pro\*COBOL 消息（PCB，已收录），21c 的 "Running the Oracle Precompilers"（zzpre），NEC 的《COBOL SQL アクセス プログラミングの手引》（其他厂商），以及关于 ORA-06502 "host bind array too small" 的论坛帖子（Stack Overflow、Experts Exchange、orafaq、Tek-Tips；不算证据）。都没有说明制表符如何计数，或 PL/SQL 中宿主表的 CHAR 绑定有多长。
+- **AMC FAQ**（Micro Focus 方面）：CB05007、SX03009 和 VC05001 讲的是加载 Oracle 运行库（`rtsora`、`ORASQL8`）；与制表符和绑定无关。

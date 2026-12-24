@@ -1354,9 +1354,7 @@ fn micro_focus_statements_by_level_and_drawing() {
 /// diagrams say `before: flagged` or have a picture of 2.x without it). From level 19: ACCEPT FROM
 /// DATE-AND-TIME and DAY-AND-TIME (lrpdf802 of 2.1 to 3.0 has neither, GUID-2C833D31), ACCEPT FROM
 /// ENVIRONMENT, format 6 (first drawn in 4.0, GUID-8DFE6307), ON EXCEPTION and ON OVERFLOW of CHAIN
-/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E), the class tests DBCS and KANJI (2.3 Update 1;
-/// HRLHLHDBCS0ZU903 of ED21 to ED23 "are not supported", GUID-30277FCB), $REGION and $END-REGION
-/// (2.3 Update 1; no GUID-9D3EA245 in ED21 to ED23, GUID-C858519F), and of managed COBOL the
+/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E), and of managed COBOL the
 /// contains-expression, the reference modification in square brackets and the property initializers
 /// (the page of expressions GUID-CF8F85BD of ED21 to ED23; GUID-8A3CA9A1, GUID-9B718B40,
 /// GUID-D98D505C, GUID-0DF76551). From level 18: = for TO in SET (GUID-EB68BB01 of ED23, TO alone
@@ -1388,8 +1386,7 @@ fn micro_focus_2x_later_syntax_by_level() {
         ("ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT.", 19),
         ("CHAIN \"P2\" ON EXCEPTION MOVE \"EXC\" TO W END-CHAIN.", 19),
         ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", 19),
-        ("IF A IS DBCS CONTINUE END-IF.", 19),
-        ("IF A IS KANJI CONTINUE END-IF.", 19),
+        // DBCS and KANJI: from 2.3 Update 1, below (micro_focus_2_3_updates_by_product).
         // JAPANESE is older, of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2,
         // HRLHLHEDBC0U of the English 2.1): it stays at every level, below.
         // The NOT phrase of READ before the one without NOT: AT END first in HRLHLHPDFB06IMG, B09 and
@@ -1432,7 +1429,7 @@ fn micro_focus_2x_later_syntax_by_level() {
     ] {
         assert_eq!(versions(o, statement), Vec::<String>::new(), "{statement}");
     }
-    for level in ["MF:18", "MF:16"] {
+    for level in ["MF:2.3", "MF:16"] {
         assert_ne!(directive_warnings("      $REGION R1\n      $END-REGION", level), 0, "{level}");
     }
     assert_eq!(directive_warnings("      $REGION R1\n      $END-REGION", "MF:19"), 0);
@@ -1553,6 +1550,76 @@ fn micro_focus_2x_later_syntax_by_level() {
     assert_eq!(at(&headed, "MF:16"), [""; 0]);
     let other = "CLASS-ID C1.\nMETHOD-ID M1.\nDISPLAY \"S1\".\nEND METHOD.\nEND CLASS C1.\n";
     assert_eq!(at(other, "MF:16"), [""; 0]);
+}
+
+/// Syntax which 2.3 Update 1 or 2 draws and 2.3 does not, though all three, and 2.2 Update 2, are level 18:
+/// marks of the grammar name the product (`MF<2.3U1`), and `MF:18` stands for 2.3 Update 2, the latest.
+/// - OPERATOR-ID B-NOT, B-LEFT and B-RIGHT from 2.3 Update 1: HRLHLHPDFX11 of ED23U1, ED23U2 and VC23U2
+///   draws OPERATORIDEXT2010IMG with the bytes of 3.0, that of ED21 to ED23 lhpdfx11.gif without them.
+/// - 78 ... VALUE TRUE and FALSE from 2.3 Update 2: HRLHLHPDF402 of ED23U2 and VC23U2 draws
+///   HRLHLHPDF310IMG with the bytes of 3.0, that of ED21 to ED23U1 lrpdf310.gif without them.
+/// - The class tests DBCS and KANJI from 2.3 Update 1: HRLHLHDBCS0ZU903 of ED23U1, ED23U2 and VC23U2
+///   draws GUID-30277FCB; that of ED21 to ED23 says "DBCS and KANJI class tests are not supported".
+/// - $REGION and $END-REGION from 2.3 Update 1, as the Cumulative Changes 12.0 (p. 75) date them, the later
+///   manual where the pages are silent: GUID-9D3EA245 (GUID-C858519F) is first in ED23U2 and VC23U2, not
+///   in ED21 to ED23U1, whose HRLHLHCOMP0J names $IF, $ELSE, $END and $DISPLAY alone.
+#[test]
+fn micro_focus_2_3_updates_by_product() {
+    let has = |source: &str, dialect: &str| objections(source, dialect).is_empty();
+    let operator = |name: &str| format!("CLASS-ID C1.\nOPERATOR-ID {name}.\nPROCEDURE DIVISION.\nEND OPERATOR.\nEND CLASS C1.\n");
+    for name in ["B-NOT", "B-LEFT", "B-RIGHT"] {
+        let source = operator(name);
+        for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+            assert!(has(&source, version), "{name} {version}");
+        }
+        for version in ["MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+            assert!(!has(&source, version), "{name} {version}");
+        }
+    }
+    // The other operators at every level of 2.x (lhpdfx11.gif).
+    assert!(has(&operator("B-AND"), "MF:2.3"));
+    // What strict mode says names the product with which it came.
+    let texts: Vec<String> = parse(&operator("B-NOT"), "MF:2.3").warnings.iter().map(|w| w.text.clone()).collect();
+    assert!(
+        texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")),
+        "{texts:?}"
+    );
+    for value in ["TRUE", "FALSE"] {
+        let source = program(&format!("78 K1 VALUE {value}."), "STOP RUN.");
+        for version in ["MF:2.3U2", "MF:18", "MF:19"] {
+            assert!(has(&source, version), "{value} {version}");
+        }
+        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17"] {
+            assert!(!has(&source, version), "{value} {version}");
+        }
+    }
+    for class in ["DBCS", "KANJI"] {
+        let source = program("01 A PIC X(30).", &format!("IF A IS {class} CONTINUE END-IF."));
+        for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+            assert!(has(&source, version), "{class} {version}");
+        }
+        for version in ["MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+            assert!(!has(&source, version), "{class} {version}");
+        }
+    }
+    let region = "      $REGION R1\n      $END-REGION";
+    for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+        assert_eq!(directive_warnings(region, version), 0, "{version}");
+    }
+    for version in ["MF:2.3", "MF:2.2U2", "MF:17"] {
+        assert_ne!(directive_warnings(region, version), 0, "{version}");
+    }
+    // The messages, where strict mode reports them.
+    let texts = parse(&program("78 K1 VALUE TRUE.", "STOP RUN."), "MF:2.3U1").warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
+    assert!(texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 2")), "{texts:?}");
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+         \x20      WORKING-STORAGE SECTION.\n{region}\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+    );
+    let strict = Some(Dialect::from_name("MF:2.3").unwrap());
+    let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
+    let texts = CobolParser::new(config).unwrap().parse_string(&source).warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
+    assert!(texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{texts:?}");
 }
 
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
@@ -5459,9 +5526,10 @@ fn micro_focus_managed_by_level() {
 /// 2.1 Update 1, CC p. 95), PARAM before a named argument and optional parameters (2.2, CC p. 92).
 /// From level 17: parameters and RETURNING in the header of a method or a delegate, and CONSTANT
 /// on a field (2.2 Update 1, CC pp. 87 and 88). From level 18: TYPE OF type-name[ANY] (2.3, CC p.
-/// 81) and generic iterators. From level 19: the class conditions DBCS and KANJI (2.3
-/// Update 1, CC pp. 75 and 76), which HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 to 2.3 and lhdbcs0z
-/// of Net Express 5.0 call "not supported" (GUID-30277FCB; the level follows the pages of 2.3).
+/// 81) and generic iterators, and the class conditions DBCS and KANJI (2.3 Update 1, CC pp. 75 and
+/// 76; HRLHLHDBCS0ZU903 of ED23U1 draws GUID-30277FCB), which HRLHLHDBCS0ZU903 of Enterprise
+/// Developer 2.1 to 2.3 and lhdbcs0z of Net Express 5.0 call "not supported": `MF:18` stands for 2.3
+/// Update 2, and 2.3 reports them (micro_focus_2_3_updates_by_product).
 #[test]
 fn micro_focus_managed_by_the_lists_of_changes() {
     // Reported: an objection of strict mode, or text which no rule took, which is reported as skipped
@@ -5514,8 +5582,9 @@ fn micro_focus_managed_by_the_lists_of_changes() {
     by_level(&method("01 S STRING.", "DISPLAY TYPE OF Dictionary[ANY ANY]::FullName"), 18);
     by_level("CLASS-ID C1.\nITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.\n", 18);
     // JAPANESE is of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2, HRLHLHEDBC0U).
+    // DBCS and KANJI at 18, which stands for 2.3 Update 2; 2.3 reports them (micro_focus_2_3_updates_by_product).
     for class in ["DBCS", "KANJI"] {
-        by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 19);
+        by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 18);
     }
     // What had these words before is taken at the levels before: a named argument without PARAM, as
     // custom attributes have it, subscripts in parentheses and the header of a procedure division.

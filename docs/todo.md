@@ -236,14 +236,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
 43. The text which is only shown of the bytes of a host variable that go to a database as they are differs:
     Rust shows X'4182' as `A\u{FFFD}` (`decode_shown`), Java as `A` (`decode`). What is sent is the same; only the
     log or the description shows it differently. Make the two show the same (T0342 notes, T0352).
-45. In a block of PL/SQL a CHARF `PIC X` goes with its trailing blanks but as a VARCHAR2 (`plsql` of `bound` in
-    sql/oracle.rs, `plsql` of `bind` in CobolDatabase.java, the interpreter's VARCHAR2 bind), so the block
-    compares it nonpadded. A CHAR bind would compare blank-padded, but measured through OCI on Oracle Free
-    23.26.4 (`a_char_bind_in_a_block_and_in_sql_t0352`, T0352) it pads a text which the block gives it to the
-    size of the bind (a CHAR of 8191 characters makes `'ABCDEFGH'` 32767 long), so the length of a cut value,
-    which the guide gives the indicator (26, 6.1.3.2), would be lost. The guides do not say how SQLLIB binds a
-    CHARF in a block. Find that (OCI Programmer's Guide on SQLT_AFC in PL/SQL, Pro*C/C++ guides), then bind so
-    or refuse a comparison of a CHARF in a block.
 
 Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what is refused. The directive is read and its options are
 checked ([compatibility.md](dialects/compatibility/README.md#cobsql-of-micro-focus)); to be done, each with a test that names its
@@ -318,6 +310,16 @@ Open:
   blocks of `EXEC SQL`, although cobc 3.2 runs it as a directive (measured, `-std=default` and `mf`; evidence.md,
   mf-dollar-column). Reading it needs the directive parser to take indented lines only outside those blocks, where a
   `$` line of PL/SQL may stand (Koopa's free `Directives.stage` keeps them no directives). Test `mf_dollar_column`.
+
+## STRING receivers of GnuCOBOL
+
+- cobc 3.2 takes an edited, a `JUSTIFIED` and a binary item as the receiver of `STRING` with every -std and puts the
+  bytes there left-justified: `"12"` into `PIC Z(5)9` gives `12   0`, into `PIC X(6) JUSTIFIED RIGHT VALUE "abcdef"`
+  `12cdef`, into `PIC 9(4) COMP` the bytes X'3132' (measured 2026-12-25, T0410). The GC dialect still refuses them by
+  ISO 2002 14.10.39.2 rules 1 and 4; for GnuCOBOL the measurement is the evidence, so they could become rules of the GC
+  dialect, with the interpreter, Java and compiled programs writing the bytes as cobc does. Test
+  `string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07` (cobaltite-interp, `tests/programs.rs`) pins the refusal;
+  evidence: [evidence](evidence/README.md#mf-syntax-rule-violations-t0412).
 
 ## Record layouts of GnuCOBOL
 
@@ -683,8 +685,8 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
 - Strict mode (◐ before 3.0, note ⁴; for 3.0 to 12.0 the gaps above): the diagrams of 3.0 to 12.0 check each level. Before 3.0
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: docs/dialects/compatibility-notes/diagrams.md#micro-focus-diagrams).
-  - Enterprise Developer 2.1 to 2.3 are partial versions of the book (docs/dialects/compatibility-notes/strict-mode.md#micro-focus-2x):
-    547 of 677 families in 2.1 and 2.2, 558 in 2.2 Update 1, 564 in 2.2 Update 2, 571 in 2.3 (2026-12-22); each of the others says `before:`, which is checked at the levels of 2.1 to 2.3 too. To make them
+  - Enterprise Developer 2.1 to 2.3 Update 2 are partial versions of the book (docs/dialects/compatibility-notes/strict-mode.md#micro-focus-2x):
+    547 of 677 families in 2.1 and 2.2, 558 in 2.2 Update 1, 564 in 2.2 Update 2, 571 in 2.3 (2026-12-22), 575 in 2.3 Update 1, 577 in 2.3 Update 2 (2026-12-25); each of the others says `before:`, which is checked at the levels of 2.1 to 2.3 Update 2 too. To make them
     full, in batches:
     - the English pages of 2.1 (`reference/micro-focus/enterprise-developer-2.1-en`, and their images on the
       Wayback Machine) draw for many families the images of 3.0 with the same bytes, where the Japanese
@@ -697,8 +699,8 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
         `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG` and 13 more had no capture on 2026-12-21, or the archive was
         offline) and compare them with 3.0; where they have its bytes, drop the spec `@2.1…` of the Japanese
         picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
-        below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
-        B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence/README.md);
+        below 18; `OPERATOR-ID` B-NOT, B-LEFT and B-RIGHT from 2.3 Update 1, and
+        `UNBOUNDED` from 19). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence/README.md);
     - `partial` can drop 2.1 to 2.3 now that `PARTIAL_OPEN` is empty (T0103, 2026-12-22; compatibility-notes.md, the paragraph of `PARTIAL_OPEN`);
     - gaps at 16 to 18, `known:` lines without a source (T0103): `POSITION` after `AT` (HRLHLHPDF804IMG,
       805, 821, 822) and `NOT` before `>=`, `<=`, `EQUALS`, `EXCEEDS` (HRLHLHPDF605IMG); a mark needs relop of
@@ -901,3 +903,15 @@ The policy refuse / measured / unguaranteed is in [unspecified-behaviour.md](uns
 
 - `SELDOM_NEEDED` replaced by the resolver, and the rules read for other subjects split.
 - The 490 places of [unspecified-inventory.tsv](unspecified-inventory.tsv) moved onto the resolver, area by area.
+
+## Layouts at versions whose storage rules are not known (T0415)
+
+`layout` and `run` refuse a version of a dialect at which its storage rules are not known to hold, and `check` warns
+([dialect-versions.md](dialects/dialect-versions.md)). Two places still show layouts by the rules of the dialect at any
+version, without a word:
+
+- the hover of the language server (`apps/cobaltite-lsp/src/analysis.rs`, the offset and length of an item);
+- the inspector of the desktop application (`apps/cobaltite-gui/src/inspector.ts`).
+
+They should say that the storage rules are not known at that version (`cobaltite_project::storage_unknown`), or not
+show the numbers.

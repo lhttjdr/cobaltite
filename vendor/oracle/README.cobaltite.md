@@ -116,5 +116,27 @@ functions with `&str` and `String` are unchanged.
 - `Statement::bind_array_bytes` and `Statement::array_value_bytes` (`src/statement.rs`): as
   `bind_array` and `array_value`, with the elements as bytes in the encoding of the connection
   (`SqlValue::set_array_element_bytes`, `array_elements_bytes`).
+- `Statement::bind_char_array_bytes` (`src/statement.rs`, with `SqlValue::for_char_array_bind_bytes`
+  and `SqlValue::new_var` in `src/sql_value.rs`): as `bind_array_bytes`, an array of CHAR whose
+  size counts bytes (`sizeIsBytes` of `dpiConn_newVar`), not characters as `OracleType::Char(n)`
+  does. OCI then binds it as SQLT_AFC with `value_sz` of that many bytes and `maxarr_len` of the
+  number of elements, as Pro*COBOL binds a host table of CHARF to PL/SQL (Pro*COBOL Programmer's
+  Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387). `init_handle` is unchanged; it now
+  calls `new_var` with sizes in characters.
+  - ODPI-C sets OCI_ATTR_MAXDATA_SIZE to the size (`dpiStmt__bind`), which the OCI guide advises
+    against for PL/SQL binds (19c, GUID-2A4C92CD). Changing that would mean patching ODPI-C, which
+    `odpic-sys` builds.
+  - It makes no difference to the sizes PL/SQL sees. Measured with raw OCI on Oracle Database Free
+    23.26.4 (ledger T0387), both databases and three client character sets: the same as without the
+    attribute (T0384).
+  - One apparent exception: a block that reads, assigns and measures both binds in one go
+    (`:L1 := LENGTH(:T(1)); :T(2) := 'ZZ'; ...; :C := 'Q'; :L4 := LENGTH(:C)`) ended with ORA-06502
+    "host bind array too small". The cause is the shared cursor, not the attribute: Oracle reuses a
+    child cursor of the same text whose bind was larger (V$SQL_BIND_METADATA showed MAX_LENGTH 4000
+    for a child parsed with the earlier CHAR(2000) bind, beside 4 for a fresh text), and PL/SQL then
+    pads to the larger size. A session of another character set, whose bind PL/SQL sees larger, does
+    the same (`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`).
+- `Statement::bind_char_bytes`: one CHAR whose size counts bytes, the same for a CHARF scalar in a
+  block (`SqlValue::init_char_bytes_handle`).
 
 The changes are small enough to be offered upstream; that is for the owners of Cobaltite to decide.
