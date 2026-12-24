@@ -97,11 +97,21 @@ fn refused_when_lowered(code: &str, set: &str, special: &str, data: &str, proced
 
 #[track_caller]
 fn refused_when_run(code: &str, set: &str, data: &str, procedure: &str, keys: &str, place: &str) {
-    let source = source(set, "", data, &format!("{procedure}\nSTOP RUN."));
+    refused_when_run_with(code, set, "", data, procedure, keys, place);
+}
+
+/// As [`refused_when_run`], with special names. The level of a point reached while running is the one
+/// resolved when the statement was lowered, so each level of [`policies`] is tried here too.
+#[track_caller]
+fn refused_when_run_with(code: &str, set: &str, special: &str, data: &str, procedure: &str, keys: &str, place: &str) {
+    let source = source(set, special, data, &format!("{procedure}\nSTOP RUN."));
     for (policy, asked) in policies(code) {
         let policy: Vec<&str> = policy.iter().map(String::as_str).collect();
         let out = run(&source, &policy, keys);
-        assert!(out.contains(place) && out.contains(&format!("({code} ")) && out.contains(&added(code, asked)), "{code} at {asked}: {out}");
+        assert!(
+            out.contains(place) && out.contains(&format!("({code} ")) && out.contains(&added(code, asked)) && out.contains("; no level accepts it)"),
+            "{code} at {asked}: {out}"
+        );
     }
 }
 
@@ -133,7 +143,7 @@ fn before_time_bkuiuiwnsys003f001() {
     refused_when_lowered("USC020", WINDOW1, "CRT STATUS IS S", data, "ACCEPT A AT 0101 BEFORE TIME 5.", "BEFORE TIME with CRT STATUS");
 }
 
-/// USC023, USC024, USC025 and the values of WITH COLOR, USC030, USC036, USC037, when they are literals
+/// USC023, USC024 and the values of WITH COLOR, USC030, USC036, USC037, when they are literals
 /// (BKUIUIWNSYS003F001 to F003; evidence.md#acu-window-characters).
 #[test]
 fn window_syntax_when_lowered_bkuiuiwnsys003f003() {
@@ -171,3 +181,69 @@ fn control_character_bkciciadiss011() {
     refused_when_run("USC039", "", "01 X PIC X.", "DISPLAY X'07' AT 0101", "[]", "not supported: DISPLAY of the control character 7 on the screen");
 }
 
+
+/// USC003: CURSOR for an ACCEPT in a window of the window syntax; USC043 for a window itself, with REVERSED and
+/// LOWLIGHT (BKUIUIWNSYS003F001 to F003, uiwnsy of Server Express 4.0 SP2; evidence.md#acu-window-characters).
+#[test]
+fn windows_when_run_bkuiuiwnsys003f001() {
+    let data = "01 A PIC X.\n01 C PIC 9(4) VALUE 0101.";
+    refused_when_run_with("USC003", WINDOW1, "CURSOR IS C", data, "DISPLAY WINDOW SIZE 10 LINES 3\nACCEPT A AT 0101", "[]", "not supported: CURSOR for an ACCEPT in a window");
+    refused_when_run("USC043", WINDOW1, data, "DISPLAY WINDOW REVERSED LOWLIGHT", "[]", "not supported: HIGHLIGHT or LOWLIGHT for a window with REVERSED");
+}
+
+/// USC040: CURSOR in no field of the ACCEPT; USC041: CRT STATUS after an ACCEPT which went on from its last field
+/// (HRLHLHPDF801, HRLHLHPDF205; BKCICIADISS018, BKCICIADISS031 of Visual COBOL 11.0).
+#[test]
+fn cursor_and_status_hrlhlhpdf205_bkciciadiss031() {
+    refused_when_run_with("USC040", "", "CURSOR IS C", "01 X PIC X(4).\n01 C PIC 9(4).", "MOVE 0110 TO C\nACCEPT X AT 0101", "[]", "which is in no field of this ACCEPT");
+    let status = "01 X PIC X(4).\n01 S.\n 05 K1 PIC 9.\n 05 K2 PIC 99 COMP-X.\n 05 K3 PIC 99 COMP-X.";
+    refused_when_run_with("USC041", "", "CRT STATUS IS S", status, "ACCEPT X AT 0101 WITH AUTO", "['wxyz']", "not supported: CRT STATUS after the ACCEPT ended by going on from its last field");
+}
+
+/// USC031 to USC035: Backspace and Delete with the restore and overflow buffers of Adis where the pages do not
+/// settle it (Backspace Character, 機能 14 of BKCICIADISS043 of Visual COBOL 11.0; uikeyc of Server Express 4.0 SP2).
+#[test]
+fn adis_buffers_when_run_bkciciadiss043() {
+    let group = "01 G.\n 05 A PIC X(2) VALUE 'AB'.\n 05 B PIC X(2) VALUE 'CD'.";
+    refused_when_run("USC031", "", group, "ACCEPT G AT 0101", "['x{Tab}{BackTab}{Right}{Backspace}']", "before the cursor came into this field");
+    refused_when_run("USC032", "", "01 X PIC X(4) VALUE 'ABCD'.", "ACCEPT X AT 0101\nACCEPT X AT 0101", "['x{Enter}', '{Right}{Backspace}']", "after an earlier ACCEPT left characters in it");
+    let number = "01 E PIC ZZZ99.99 VALUE '   12.34'.";
+    refused_when_run("USC033", "", number, "ACCEPT E AT 0101", "['{Right}{Right}{ClearToEnd}{Backspace}']", "what Clear to End of Field or Clear Field took");
+    refused_when_run("USC035", "", number, "ACCEPT E AT 0101", "['{Right}{Backspace}']", "Backspace to the left of the decimal point");
+    refused_when_run("USC034", "", "01 E PIC ZZZ99.99 VALUE '   00.00'.", "ACCEPT E AT 0101", "['123.{Right}{Backspace}']", "one digit longer");
+}
+
+/// USC022: ACCEPT on the screen with NCHAR into an item of class NCHAR, or a group holding one typed as one
+/// field (HRLHLHEDBC0V formats 4 and 5).
+#[test]
+fn nchar_hrlhlhedbc0v() {
+    let data = "01 R.\n 05 N PIC N(3).\n 05 X PIC X(2).";
+    for (procedure, place) in [("ACCEPT N AT 0101.", "which is of class NCHAR"), ("ACCEPT R AT 0101 MODE IS BLOCK.", "as one field with NCHAR")] {
+        let source = source("NCHAR\"2\"", "", data, procedure);
+        for (policy, asked) in policies("USC022") {
+            let policy: Vec<&str> = policy.iter().map(String::as_str).collect();
+            let errors = lowered_dbcs(&source, &policy).map(|p| p[0].to_string()).unwrap_err();
+            let error = errors.iter().find(|e| e.contains(place)).unwrap_or_else(|| panic!("{errors:?}"));
+            assert!(error.contains("(USC022 ") && error.contains(&added("USC022", asked)) && error.ends_with("; no level accepts it)"), "at {asked}: {error}");
+        }
+    }
+}
+
+/// As [`lowered`], on Windows with the source in Shift JIS, which DBCS and NCHAR need.
+fn lowered_dbcs(source: &str, policy: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_rules::Platform::Windows);
+    let mut p = Policy::default();
+    for a in policy {
+        p.take(a).unwrap();
+    }
+    rules.unspecified = p;
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: Arc::new(rules), ..Options::of(Dialect::MicroFocus) });
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect());
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    lowered
+}

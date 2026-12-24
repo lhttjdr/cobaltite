@@ -328,8 +328,8 @@ fn measured_points_of_gnucobol_usc() {
     // and LOWER with digits; USC011 and USC012 how often BELL rings; USC014 BLANK and ERASE in ACCEPT;
     // USC027 Backspace and Delete in a number; USC028 and USC029 Left and Right at the ends.
     let executed = [
-        "u01a", "u01b", "u01c", "u01d", "u02a", "u07a", "u07b", "u07c", "u07d", "u09a", "u09b", "u09c", "u10a", "u10b", "u10c", "u10d",
-        "u10e", "u11a", "u11b", "u12a", "u12b", "u12c", "u13b", "u13c", "u14a", "u14b", "u14c", "u27a", "u27b", "u27c", "u27d", "u28a",
+        "u01a", "u01b", "u01c", "u01d", "u02a", "u07a", "u07b", "u07c", "u07d", "u07e", "u09a", "u09b", "u09c", "u10a", "u10b", "u10c", "u10d",
+        "u10e", "u11a", "u11b", "u12a", "u12b", "u12c", "u13b", "u13c", "u14a", "u14b", "u14c", "u14d", "u14e", "u14f", "u27a", "u27b", "u27c", "u27d", "u28a",
         "u28b", "u28c", "u28d", "u28e",
     ];
     for name in executed {

@@ -790,7 +790,8 @@ impl<'a> Lowerer<'a> {
                 "windowBoxed" | "windowShadow" => {
                     return error(&p, unsettled(registry().decide("USC024", &self.program.settings.rules.unspecified), &format!("not supported: {} in DISPLAY WINDOW, as the pages do not tell which characters draw it", upper(&p))));
                 }
-                _ => return error(&p, unsettled(registry().decide("USC025", &self.program.settings.rules.unspecified), &format!("not supported: {} in DISPLAY WINDOW, as the pages do not tell what it does to a window", upper(&p)))),
+                // Every phrase of displayWindow in the grammar is above (USC025 is retired for that).
+                _ => return unsupported(&p),
             }
         }
         self.add(Operation::CallForScreen(ScreenCall::Window(Box::new(window))), s);

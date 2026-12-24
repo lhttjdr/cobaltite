@@ -1698,3 +1698,24 @@
 @keys {Right}{Right}|{Right}|x{Enter}
 @data 01 A PIC X(3) VALUE 'abc'.
 @screen 01 S. 05 PIC X(3) USING A LINE 2 COL 5.
+## u07e
+@code ACCEPT A AT 0303 BEFORE TIME 100. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab|{Enter}
+@wait 1.5
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## u14d
+@code DISPLAY 'zzzzzzzzzz' AT 0201. DISPLAY 'zzzzzzzzzz' AT 0301. ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys |x{Enter}
+@data 01 A PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 5 BLANK LINE.
+## u14e
+@code DISPLAY 'zzzzzzzzzz' AT 0201. DISPLAY 'zzzzzzzzzz' AT 0301. ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys |x{Enter}
+@data 01 A PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 5 ERASE EOS.
+## u14f
+@code DISPLAY 'zzzzzzzzzz' AT 0201. DISPLAY 'zzzzzzzzzz' AT 0301. ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys |x{Enter}
+@data 01 A PIC X(3).
+@screen 01 S. 05 VALUE 'a' LINE 2 COL 3 ERASE EOL. 05 PIC X(3) USING A LINE 3 COL 5.

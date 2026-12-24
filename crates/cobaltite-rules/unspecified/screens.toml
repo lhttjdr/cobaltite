@@ -7,6 +7,9 @@
 # source, and measured with tools/screens they become rules (docs/unspecified-behaviour.md, "Allowed measurement sources").
 # USC026 (BACK and FORE) is no point: the words are in no manual, so they are no behaviour of a statement.
 
+[retired]
+USC025 = "not a point: every phrase of DISPLAY WINDOW in the grammar (displayWindow in Cobol.kg) is lowered or refused with a point of its own, so the place for other phrases is never reached"
+
 [USC003]
 name = "unspecified.screens.cursor-in-window"
 class = "unknown"
@@ -97,13 +100,6 @@ class = "unknown"
 scope = "MF"
 what = "BOXED and SHADOW in DISPLAY WINDOW: which characters draw them"
 searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy, and the ACUCOBOL-GT 8.1.3 manuals, which leave them to DOS_BOX_CHARS and SHADOW-STYLE (evidence.md#acu-window-characters)"
-
-[USC025]
-name = "unspecified.screens.window-phrase"
-class = "unknown"
-scope = "MF"
-what = "the other phrases of DISPLAY WINDOW in the syntax of BKUIUIWNSYS003F003: what they do to a window"
-searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2, the ACUCOBOL-GT 8.1.3 Reference Manual"
 
 [USC030]
 name = "unspecified.screens.window-colour-reverse"

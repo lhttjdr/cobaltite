@@ -198,7 +198,6 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USC022` | `unspecified.screens.nchar-conversion` | unknown | MF | refuse |
 | `USC023` | `unspecified.screens.display-line-box` | unknown | MF | refuse |
 | `USC024` | `unspecified.screens.boxed-shadow` | unknown | MF | refuse |
-| `USC025` | `unspecified.screens.window-phrase` | unknown | MF | refuse |
 | `USC030` | `unspecified.screens.window-colour-reverse` | unknown | MF | refuse |
 | `USC031` | `unspecified.screens.adis-buffer-other-field` | unknown | MF | refuse |
 | `USC032` | `unspecified.screens.adis-buffer-earlier-accept` | unknown | MF | refuse |
@@ -220,7 +219,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
 - `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, which `MF-run.toml` assumes.
-- `USC003` to `USC046`: the screen of Micro Focus, 31 points (ledger T0365). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
+- `USC003` to `USC046`: the screen of Micro Focus, 30 points (ledger T0365; `USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
 - The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 on 2026-12-24 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.

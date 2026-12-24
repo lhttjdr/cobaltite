@@ -1409,7 +1409,7 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 
 ### GnuCOBOL の画面
 
-`--dialect GC` では、画面に対する `ACCEPT` と `DISPLAY` および `SCREEN SECTION` が、cobc 3.2 が curses と既定の構成で行うのと同じように実行されます。このいずれもマニュアルによるものではありません：409 の小さなプログラムを cobc でコンパイルし、25 行 80 桁の端末で実行して、キーを打ち込みました。[tools/screens](../../tools/screens/README.md) に、それらのプログラム、ドライバ、および観察したものがあります：キーのまとまりごとの画面の内容と色、カーソル、ベル、そしてその後の項目、`CRT STATUS`、`CURSOR` です。端末なしのテストが同じプログラムを実行して比較し、各プログラムは同じ動作をするか拒否されるかのどちらかです：283 が同じ動作をし、117 が拒否され、9 は `COB_SCREEN_ESC` のような環境の設定に依存しますが、それは読み込みません。`GC+IBM` と `GC+MF` では拒否されます。cobc は `-std=ibm` と `-std=mf` では別のものを表示するためです。コンパイルされたプログラムもこれを実行します。
+`--dialect GC` では、画面に対する `ACCEPT` と `DISPLAY` および `SCREEN SECTION` が、cobc 3.2 が curses と既定の構成で行うのと同じように実行されます。このいずれもマニュアルによるものではありません：413 の小さなプログラムを cobc でコンパイルし、25 行 80 桁の端末で実行して、キーを打ち込みました。[tools/screens](../../tools/screens/README.md) に、それらのプログラム、ドライバ、および観察したものがあります：キーのまとまりごとの画面の内容と色、カーソル、ベル、そしてその後の項目、`CRT STATUS`、`CURSOR` です。端末なしのテストが同じプログラムを実行して比較し、各プログラムは同じ動作をするか拒否されるかのどちらかです：287 が同じ動作をし、117 が拒否され、9 は `COB_SCREEN_ESC` のような環境の設定に依存しますが、それは読み込みません。`GC+IBM` と `GC+MF` では拒否されます。cobc は `-std=ibm` と `-std=mf` では別のものを表示するためです。コンパイルされたプログラムもこれを実行します。
 
 サポートしているもの：
 
@@ -1444,7 +1444,7 @@ cobc がそこで行い、こちらでも同じようにしていること：
 
 次のものは拒否され、それぞれメッセージに理由が示されます：
 
-- cobc が受け付けないもの、またはクラッシュするもの：`ACCEPT` の中の `ERASE` と `BLANK`、`SCREEN SECTION` の中の `PROMPT`、`UPPER`、`LOWER`、`DISPLAY` の中での `SCREEN SECTION` の項目に対するオプション、位置指定はないがオプションを持つ `ACCEPT`。
+- cobc が受け付けないもの、またはクラッシュするもの：`ACCEPT` 文の句としての `ERASE` と `BLANK`（`SCREEN SECTION` の中のものは上の表）、`SCREEN SECTION` の中の `PROMPT`、`UPPER`、`LOWER`、`DISPLAY` の中での `SCREEN SECTION` の項目に対するオプション、位置指定はないがオプションを持つ `ACCEPT`。
 - cobc が別の場所に置くもの：画面上にない位置での `ACCEPT`、その行の中で終わらないフィールド、フィールドの内側を指す `CURSOR`、`ACCEPT` の `ON EXCEPTION` の後の `ACCEPT` または `DISPLAY`。
 - Esc。curses はその後に続くものがあるか待ち、次のキーと一緒に受け取るためです。
 - 測定した範囲を超えるものに依存するもの：受け付ける画面での、英数字以外または数字だけでない PICTURE、空白を含む数値の中での Backspace と Delete、数値への挿入、最初に打ち込まれない符号、画面のフィールドに空白が打ち込まれた後の Backspace、Delete、挿入、`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`、`CONTROL`、`SCREEN SECTION` の中の `OCCURS` と `SIZE`、そこでの `NO UPDATE` と `NO ECHO`、フィールドがないか複数ある受け付ける画面での `BELL`、`UPDATE` 付きの `BLANK WHEN ZERO`、`ACCEPT OMITTED`、`ACCEPT FROM CRT`、印字可能な ASCII 以外の文字、および 2 進数とパック 10 進数のバイト。

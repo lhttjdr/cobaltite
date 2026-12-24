@@ -2267,11 +2267,11 @@ point of the directives (BKUIUIWNSYS004, uiwnsy; tests `micro_focus_window1_*_bk
 ### The screen of GnuCOBOL
 
 With `--dialect GC`, `ACCEPT` and `DISPLAY` for the screen and the `SCREEN SECTION` are executed as cobc 3.2 does it with
-curses and its default configuration. Nothing of this is from a manual: 409 small programs were compiled with cobc and executed
+curses and its default configuration. Nothing of this is from a manual: 413 small programs were compiled with cobc and executed
 in a terminal of 25 lines and 80 columns, with keys typed into it. [tools/screens](../tools/screens/README.md) has them, the
 driver and what was seen: what is on the screen and in which colours, the cursor and the bells after each group of keys,
 and then the items, the `CRT STATUS` and the `CURSOR`. A test without a terminal executes the same programs and compares,
-and each one either does the same or is refused: 283 do the same, 117 are refused, and 9 depend on settings of the environment
+and each one either does the same or is refused: 287 do the same, 117 are refused, and 9 depend on settings of the environment
 such as `COB_SCREEN_ESC`, which are not read. With `GC+IBM` and `GC+MF` it is refused, as cobc shows other things with
 `-std=ibm` and `-std=mf`. Compiled programs execute it as well.
 
@@ -2312,7 +2312,7 @@ The last seven rows were measured on 2026-12-24 for the rows of GnuCOBOL in the 
 
 These are refused, each with the reason in the message:
 
-- Things cobc does not take or crashes with: `ERASE` and `BLANK` in `ACCEPT`, `PROMPT`, `UPPER` and `LOWER` in the `SCREEN
+- Things cobc does not take or crashes with: `ERASE` and `BLANK` as phrases of the `ACCEPT` statement (in the `SCREEN SECTION` they are in the table above), `PROMPT`, `UPPER` and `LOWER` in the `SCREEN
   SECTION`, options for an item of the `SCREEN SECTION` in `DISPLAY`, `ACCEPT` with options but without a place.
 - Where cobc puts things elsewhere: an `ACCEPT` at a place which is not on the screen, a field which does not end on its line,
   `CURSOR` inside a field, `ACCEPT` or `DISPLAY` after `ON EXCEPTION` of an `ACCEPT`.

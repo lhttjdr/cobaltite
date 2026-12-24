@@ -5310,3 +5310,72 @@ cursor 2,6
 |    xbc
 ---
 >[xbc]
+## u07e
+--- 0
+cursor 3,3
+--- 1
+cursor 3,5
+|
+|
+|  ab
+--- 2
+cursor 3,8
+|
+|
+|  ab
+---
+>[ab   ]0000
+## u14d
+--- 0
+cursor 2,5
+|
+|zzzz___zzz
+|zzzzzzzzzz
+--- 1
+cursor 2,5
+|
+|zzzz___zzz
+|zzzzzzzzzz
+--- 2
+cursor 2,6
+|
+|zzzzx__zzz
+|zzzzzzzzzz
+---
+>[x  ]
+## u14e
+--- 0
+cursor 2,5
+|
+|zzzz___zzz
+|zzzzzzzzzz
+--- 1
+cursor 2,5
+|
+|zzzz___zzz
+|zzzzzzzzzz
+--- 2
+cursor 2,6
+|
+|zzzzx__zzz
+|zzzzzzzzzz
+---
+>[x  ]
+## u14f
+--- 0
+cursor 3,5
+|
+|zzazzzzzzz
+|zzzz___zzz
+--- 1
+cursor 3,5
+|
+|zzazzzzzzz
+|zzzz___zzz
+--- 2
+cursor 3,6
+|
+|zzazzzzzzz
+|zzzzx__zzz
+---
+>[x  ]

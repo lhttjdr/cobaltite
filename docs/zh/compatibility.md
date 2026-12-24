@@ -1409,7 +1409,7 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 
 ### GnuCOBOL 的屏幕
 
-在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 409 个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：283 个相同，117 个被拒绝，9 个依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
+在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 413 个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：287 个相同，117 个被拒绝，9 个依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
 
 支持的有：
 
@@ -1444,7 +1444,7 @@ cobc 在以下情况中的做法，我们也照做：
 
 以下内容会被拒绝，消息中都附有原因：
 
-- cobc 不接受或会导致其崩溃的内容：`ACCEPT` 中的 `ERASE` 和 `BLANK`，`SCREEN SECTION` 中的 `PROMPT`、`UPPER` 和 `LOWER`，`DISPLAY` 中针对 `SCREEN SECTION` 数据项的选项，带选项但不带位置的 `ACCEPT`。
+- cobc 不接受或会导致其崩溃的内容：作为 `ACCEPT` 语句短语的 `ERASE` 和 `BLANK`（`SCREEN SECTION` 中的见上表），`SCREEN SECTION` 中的 `PROMPT`、`UPPER` 和 `LOWER`，`DISPLAY` 中针对 `SCREEN SECTION` 数据项的选项，带选项但不带位置的 `ACCEPT`。
 - cobc 把内容放到别处的情况：在不在屏幕上的位置进行 `ACCEPT`，不在本行结束的字段，字段内部的 `CURSOR`，在 `ACCEPT` 的 `ON EXCEPTION` 之后的 `ACCEPT` 或 `DISPLAY`。
 - Esc，因为 curses 会等待其后是否还有内容，并将其与下一个按键合在一起。
 - 依赖于超出测量范围的内容：被接受的屏幕中除字母数字或纯数字以外的 PICTURE，含空格的数字中的 Backspace 和 Delete，向数字中插入，不是最先键入的符号，在屏幕字段中键入空格之后的 Backspace、Delete 和插入，`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`，`CONTROL`，`SCREEN SECTION` 中的 `OCCURS` 和 `SIZE`，那里的 `NO UPDATE` 和 `NO ECHO`，没有字段或多于一个字段的被接受屏幕中的 `BELL`，带 `UPDATE` 的 `BLANK WHEN ZERO`，`ACCEPT OMITTED`，`ACCEPT FROM CRT`，不可打印的 ASCII 以外的字符，以及二进制数和压缩十进制数的字节。

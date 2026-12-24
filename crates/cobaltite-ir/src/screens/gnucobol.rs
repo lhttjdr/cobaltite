@@ -237,8 +237,8 @@ impl Lowerer<'_> {
                     "screenEntryPhrase" => {
                         let option = only(&n)?;
                         match option.name().unwrap_or_default() {
-                            // BEFORE TIME of cobc 3.2 is TIMEOUT, in seconds as well: measured
-                            // (tools/screens/gnucobol.out, cases u07a to u07d).
+                            // BEFORE TIME of cobc 3.2 is TIMEOUT, in seconds as well (100 is not over after 1.5 s): measured
+                            // (tools/screens/gnucobol.out, cases u07a to u07e).
                             "timeoutPhrase" | "timePhrase" => (timeout, has_timeout) = (Some(self.raw(&only(&option)?)?), true),
                             _ => {
                                 self.option_for_gnucobol(&option, &mut options, Usage::Accept)?;
@@ -403,7 +403,7 @@ impl Lowerer<'_> {
             let mut options = self.options_for_gnucobol(e)?;
             bells += options.has_bell as usize;
             // In ACCEPT, cobc 3.2 clears the screen for BLANK SCREEN, and does nothing for BLANK LINE,
-            // ERASE EOL and ERASE EOS: measured (tools/screens/gnucobol.out, cases u14a to u14c).
+            // ERASE EOL and ERASE EOS, on a field or another entry: measured (tools/screens/gnucobol.out, cases u14a to u14f).
             if options.blank == Some(Blank::Line) {
                 options.blank = None;
             }
