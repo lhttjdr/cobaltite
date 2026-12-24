@@ -78,10 +78,21 @@ pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {
 
 /// For what we know, but cannot do yet.
 pub(crate) fn unsupported<T>(node: &Tree) -> Result<T> {
+    error(node, format!("not supported: {}", shortened(node)))
+}
+
+/// A tree which the grammar does not give, which the code has a case for only because the island parser might make an odd
+/// one: an internal error, said where it is; not a refusal, as no program reaches it, and not a panic (`unreachable!`).
+pub(crate) fn internal<T>(node: &Tree, what: &str) -> Result<T> {
+    error(node, format!("internal error: {what} which the grammar does not give: {}", shortened(node)))
+}
+
+/// The text of a node, cut after 60 characters.
+fn shortened(node: &Tree) -> String {
     let text = text_of(node);
     let short: String = text.chars().take(60).collect();
     let dots = if short.len() < text.len() { "..." } else { "" };
-    error(node, format!("not supported: {short}{dots}"))
+    format!("{short}{dots}")
 }
 
 /// A part of a node which matters: a node, or a word in upper case.

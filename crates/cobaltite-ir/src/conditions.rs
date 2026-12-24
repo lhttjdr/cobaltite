@@ -15,7 +15,7 @@ use cobaltite_semantics::{Category, ProgramId};
 use crate::lower::Lowerer;
 use crate::national::as_bytes;
 use crate::operands::{decimals, is_floating, number_of, Value};
-use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{error, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -92,7 +92,15 @@ impl Lowerer<'_> {
                             "OR" => Item::Or,
                             "(" => Item::Open(node.clone()),
                             ")" => Item::Close,
-                            _ => return unsupported(node),
+                            // [GC] The grammar takes XOR for GnuCOBOL, but GnuCOBOL 3.2 does not implement it: "XOR ... No"
+                            // in its list of reserved words (GnuCOBOL Manual 3.2-dev, Appendix B, p. 65), and cobc 3.2 says
+                            // "'XOR' is a reserved word, but isn't supported" (measured 2026-12-25, -std=default, mf, ibm).
+                            "XOR" => {
+                                return error(node, "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, \
+                                                    Appendix B, p. 65; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")")
+                            }
+                            // NOT, AND, OR, XOR and parentheses are the only words of these rules.
+                            _ => return internal(node, "a word of a condition"),
                         }),
                     }
                 }
@@ -122,7 +130,8 @@ impl Lowerer<'_> {
                 }
             }
             "signCondition" => {
-                let Some(e) = node.child_named("arithmeticExpression") else { return unsupported(node) };
+                // A sign condition starts with an arithmetic expression in the grammar.
+                let Some(e) = node.child_named("arithmeticExpression") else { return internal(node, "a sign condition without its expression") };
                 out.push(Item::Condition(self.observed(self.sign(Value::Expression(self.raw(&e)?), node)?, node)));
             }
             "classCondition" => out.push(Item::Condition(self.observed(self.class(node)?, node))),
@@ -138,7 +147,33 @@ impl Lowerer<'_> {
                     None => return error(node, format!("{} is not a condition", text_of(node))),
                 }
             }
-            _ => return unsupported(node),
+            // The kinds of simple conditions which are not executed, each with its page.
+            "omittedArgumentCondition" => {
+                return error(node, format!(
+                    "not supported: the omitted-argument condition {} (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7), as Cobaltite does not \
+                     execute it yet",
+                    upper(node)
+                ))
+            }
+            "instanceCondition" => {
+                return error(node, format!("not supported: the instance-of condition {} (HRLHLHPDF60M), as Cobaltite does not execute it yet", upper(node)))
+            }
+            "containsCondition" => {
+                return error(node, format!(
+                    "not supported: {}, a contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as Cobaltite does \
+                     not execute managed COBOL",
+                    upper(node)
+                ))
+            }
+            "databaseCondition" => {
+                return error(node, format!(
+                    "not supported: {}, a database condition of the XDM/SD simulation of Hitachi (19.1.2 (12), pp. 372-373 of 3021-3-605-60), \
+                     as Cobaltite has no such database",
+                    upper(node)
+                ))
+            }
+            // The rules above are all which simpleCondition and relationCondition have.
+            _ => return internal(node, "a kind of condition"),
         }
         Ok(())
     }
@@ -484,6 +519,10 @@ impl Lowerer<'_> {
             [Part::Word(w)] if w == "ANY" => Ok(Condition::Always(true)),
             [Part::Word(a), Part::Node(n), Part::Word(b)] if a == "(" && b == ")" => self.selection(subject, n),
             [Part::Word(w), Part::Node(n)] if w == "NOT" => relation(Relation::NotEqual, n),
+            // [ACU] "[=] cond-obj": a conditional expression, whose truth value is compared with that of the subject,
+            // which must be TRUE, FALSE or a condition (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223,
+            // syntax rules 2 and 9b, general rules 1c and 2b).
+            [Part::Word(w), Part::Node(n)] if w == "=" && n.is_node_named("condition") => is(self.condition(n)?),
             [Part::Node(n)] => match n.name().unwrap_or_default() {
                 "true" => is(Condition::Always(true)),
                 "false" => is(Condition::Always(false)),
@@ -519,7 +558,8 @@ impl Lowerer<'_> {
                 }
                 _ => relation(Relation::Equal, n),
             },
-            _ => unsupported(node),
+            // ANY, one node, NOT or (ACU) = before one, and an object in parentheses are all which the rule object has.
+            _ => internal(node, "a selection object"),
         }
     }
 }
@@ -607,15 +647,6 @@ impl Reader<'_, '_> {
             _ => internal(written.as_ref().unwrap_or(self.node), "a relation without its object"),
         }
     }
-}
-
-/// A tree which the grammar does not give, which the code has a case for only because the island parser might make an odd
-/// one: an internal error, said where it is; not a refusal, as no program reaches it, and not a panic (`unreachable!`).
-fn internal<T>(node: &Tree, what: &str) -> Result<T> {
-    let text = text_of(node);
-    let short: String = text.chars().take(60).collect();
-    let dots = if short.len() < text.len() { "..." } else { "" };
-    error(node, format!("internal error: {what} which the grammar does not give: {short}{dots}"))
 }
 
 /// The identifier of an arithmetic expression which is one in parentheses, as `(A OF T1)` or `((A))`.

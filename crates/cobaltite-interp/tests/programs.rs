@@ -394,6 +394,64 @@ fn alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85() {
     assert_eq!(String::from_utf8(out).unwrap(), "S-LIT\nO-PAD\nAB-NOT\nZ-12\nRANGE\n");
 }
 
+/// Conditions of one dialect which are refused where they are read, each with its page: XOR, which the grammar takes for
+/// GnuCOBOL, but which GnuCOBOL 3.2 does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 65: "XOR ... No"; cobc 3.2
+/// says "'XOR' is a reserved word, but isn't supported", measured 2026-12-25); the omitted-argument condition (MF
+/// HRLHLHPDF60L, ISO/IEC FCD 1989:2001 8.8.4.1.7), not executed yet; the database conditions of Hitachi (3021-3-605-60,
+/// 19.1.2 (12), pp. 372-373). Nothing runs before.
+#[test]
+fn conditions_refused_where_read_appendix_b_p65_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, linkage: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\n01 B PIC 9 VALUE 2.\n{linkage}\
+             PROCEDURE DIVISION{}.\nDISPLAY 'STARTED' {procedure}\n",
+            if linkage.is_empty() { "" } else { " USING L" }
+        );
+        // The rules of GnuCOBOL for executing programs where the dialect has none, so that the program comes to its
+        // condition: otherwise HITACHI is refused as a whole (HITACHI-run.toml).
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        rules.run = rules.run.or(&cobaltite_semantics::Rules::of(Dialect::GnuCobol).run);
+        lowered_with(&source, rules.into()).map(|_| ()).unwrap_err()
+    };
+    let errors = at(Dialect::GnuCobol, "", "IF A = 1 XOR B = 2 DISPLAY 'T' END-IF.");
+    let xor = "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 65; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")";
+    assert!(errors.iter().any(|e| e == xor), "{errors:?}");
+    for dialect in [Dialect::GnuCobol, Dialect::MicroFocus] {
+        let errors = at(dialect, "LINKAGE SECTION.\n01 L PIC X.\n", "IF L IS OMITTED DISPLAY 'O' END-IF GOBACK.");
+        let omitted = "not supported: the omitted-argument condition L IS OMITTED (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7), as Cobaltite does not execute it yet";
+        assert!(errors.iter().any(|e| e == omitted), "{dialect:?}: {errors:?}");
+    }
+    let errors = at(Dialect::Hitachi, "", "IF CURRENT IS NULL DISPLAY 'N' END-IF.");
+    let database = "not supported: CURRENT IS NULL, a database condition of the XDM/SD simulation of Hitachi (19.1.2 (12), pp. 372-373 of \
+                    3021-3-605-60), as Cobaltite has no such database";
+    assert!(errors.iter().any(|e| e == database), "{errors:?}");
+}
+
+/// [ACU] "[=] cond-obj" in EVALUATE: a conditional expression, whose truth value is compared with that of the subject, which
+/// must be TRUE, FALSE or a condition (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223, syntax rules 2 and
+/// 9b, general rules 1c and 2b).
+#[test]
+fn equals_before_a_condition_of_acu_p_6_221() {
+    use cobaltite_semantics::Dialect;
+    let at = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::Ibm))).clone();
+        rules.syntax = Some("ACU".to_string());
+        lowered_with(&source, rules.into())
+    };
+    let procedure = "EVALUATE TRUE WHEN = N > 1 DISPLAY 'GT' WHEN OTHER DISPLAY 'LE' END-EVALUATE \
+                     EVALUATE FALSE WHEN = N > 1 DISPLAY 'GT' WHEN OTHER DISPLAY 'NOT FALSE' END-EVALUATE \
+                     EVALUATE N > 5 WHEN = N > 3 DISPLAY 'SAME' WHEN OTHER DISPLAY 'OTHER' END-EVALUATE.";
+    let mut out = Vec::new();
+    run(&at(procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "GT\nNOT FALSE\nSAME\n");
+    let errors = at("EVALUATE N WHEN = N > 1 DISPLAY 'GT' END-EVALUATE.").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("a condition cannot be compared with a value")), "{errors:?}");
+}
+
 #[test]
 fn unstring() {
     let over = "ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'FINE' END-UNSTRING DISPLAY A '|' B '|' D C P K";

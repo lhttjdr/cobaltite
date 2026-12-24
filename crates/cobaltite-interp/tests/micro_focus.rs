@@ -4397,6 +4397,26 @@ fn alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903() {
     assert_eq!(shown(Ok(programs)), "S-1\nO-N\nRANGE\n");
 }
 
+/// The instance-of condition (HRLHLHPDF60M) and the contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
+/// are refused where they are read, with their pages, before anything runs.
+#[test]
+fn instance_of_and_contains_are_refused_hrlhlhpdf60m() {
+    let at = |data: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    CLASS C AS \"c\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n{procedure}\n    STOP RUN.\n"
+        );
+        lowered_as(&source, SourceFormat::FREE, None).map(|_| ()).unwrap_err()
+    };
+    let errors = at("01 O OBJECT REFERENCE.", "    IF O IS INSTANCE OF C DISPLAY 'I' END-IF");
+    let instance = "not supported: the instance-of condition O IS INSTANCE OF C (HRLHLHPDF60M), as Cobaltite does not execute it yet";
+    assert!(errors.iter().any(|e| e == instance), "{errors:?}");
+    let errors = at("01 X PIC X(4) VALUE 'AB'.", "    IF X CONTAINS 'A' DISPLAY 'C' END-IF");
+    let contains = "not supported: X CONTAINS 'A', a contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as \
+                    Cobaltite does not execute managed COBOL";
+    assert!(errors.iter().any(|e| e == contains), "{errors:?}");
+}
+
 /// A nonnumeric literal in parentheses on either side of a relation condition (HRLHLHPDF60A, boxed
 /// OSVS VSC2) is compared as the literal, with and without OSVS.
 #[test]
