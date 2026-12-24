@@ -672,16 +672,28 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 <a id="conditions-where-read-t0418"></a>
 ## ある方言だけの条件：読んだ場所で実行または拒否（T0418、2026-12-25）
 
-文法がある方言だけに受け付ける 6 つの条件は、読んだ場所でそれぞれのページを示して決まり、それより前には何も実行されません。1 つは実行され、残りは拒否されます。
+文法がある方言だけに受け付ける 6 つの条件は、読んだ場所でそれぞれのページを示して決まり、それより前には何も実行されません。1 つは実行され、残りは拒否されます。`IS OMITTED` と `IS INSTANCE OF` は T0426 から実行されます。
 
 - **実行**：ACU の `EVALUATE ... WHEN = cond`、「[=] cond-obj」（ACUCOBOL-GT 8.1.3 Reference Manual、EVALUATE、pp. 6-221～6-223、構文規則 2 と 9b、一般規則 1c と 2b）。条件の真理値を主体の真理値と比較します。主体は TRUE、FALSE または条件でなければならず、値の主体に対しては拒否します。
 - **拒否**：
   - GC の `XOR`：GnuCOBOL Manual 3.2-dev、Appendix B、p. 64（「XOR ... No」）。cobc 3.2 は「'XOR' is a reserved word, but isn't supported」と報告します（-std=default、mf、ibm で測定）。
-  - `IS OMITTED`（GC と MF）：HRLHLHPDF60L、ISO/IEC FCD 1989:2001 8.8.4.1.7。まだ実行しません。
-  - MF の `IS INSTANCE OF`：HRLHLHPDF60M。まだ実行しません。
   - マネージ COBOL の `CONTAINS`：GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16。マネージ COBOL は実行しません。
   - Hitachi のデータベース条件（`CURRENT IS NULL`）：3021-3-605-60、19.1.2 (12)、pp. 372-373。そのようなデータベースはありません。
-- **テスト**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`instance_of_and_contains_are_refused_hrlhlhpdf60m`（`tests/micro_focus.rs`）。
+- **その後実行（T0426）**：`IS OMITTED` は MF と GC の規則で実行し、ほかの方言の規則では拒否します。MF の `IS INSTANCE OF`。[省略引数条件と INSTANCE OF 条件](#omitted-and-instance-of-t0426)を参照。
+- **テスト**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`contains_is_refused_guid_cf8f85bd`（`tests/micro_focus.rs`）。
+
+<a id="omitted-and-instance-of-t0426"></a>
+## 省略引数条件と INSTANCE OF 条件（T0426、2026-12-25）
+
+どちらもページのとおりに実行し、ページが述べないことは拒否します（[execution.md](../dialects/compatibility/execution.md#the-omitted-argument-condition)、[oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#the-instance-of-condition)）。
+
+- `IS OMITTED`、Micro Focus：HRLHLHPDF60L（英語の Enterprise Developer 2.1、日本語の Enterprise Developer と Visual COBOL 3.0～11.0。ここにある 2.1～2.3 の日本語のページにはない）。ISO/IEC FCD 1989:2001 8.8.4.1.7 と同じ文（構文規則 1、一般規則 1a～1c）。FCD の 14.10.4 `CALL` 文、一般規則 11 と 12（p. 432）も参照。
+- `IS OMITTED`、GnuCOBOL：
+  - GnuCOBOL Manual 3.2-dev（`reference/gnucobol/gnucobol-manual.pdf`）：「omitted」を検索。予約語の `OMITTED` と例外 EC-PROGRAM-ARG-OMITTED、EC-FUNCTION-ARG-OMITTED、EC-OO-ARG-OMITTED だけで、この条件はない。
+  - OpenCOBOL 1.1 Programmers Guide（2009、`reference/gnucobol/opencobol-programmers-guide.pdf`）、6.1.4.2.2、注 6、p. 6-6：`OMITTED` の字類条件で、その識別子は「must be a LINKAGE SECTION item defined on the USING clause」。
+  - cobc 3.2、`-std=default` と `mf`、2026-12-25 に測定：`OMITTED`、省略した末尾の引数、省略されたまま渡したパラメータ、`BY REFERENCE` の `NULL` は省略されたものになる。`WORKING-STORAGE` の項目、パラメータの下の項目、`USING` にない `LINKAGE` の項目に対する `IS OMITTED` はメッセージなしでコンパイルされる。`USING` のある主プログラムは拒否される（「executable program requested but PROCEDURE/ENTRY has USING clause」）。
+- `IS INSTANCE OF`、Micro Focus：HRLHLHPDF60M（英語の Enterprise Developer 2.1、日本語の Enterprise Developer 2.1～11.0 と Visual COBOL 2.3 Update 2～11.0）。一般規則 2（`FACTORY` があり `ONLY` がない）は「the factory of the class named by class-name-1」についてだけ述べ、規則 4 は「and not one of its subclasses」を加える。そのためサブクラスのファクトリはここで拒否する。
+- NilObject：「A null object handle is always taken to refer to the NilObject」（"OO Programming with Object COBOL" 10.6.1）。そのクラス "nil" は Base を継承する（`class-id. nilobject ... inherits from base`、Personal COBOL for Windows 1.1 の nil.cbl、`reference/micro-focus/personal-cobol-1.1/`）。
 
 ## Micro Focus：ファイル ハンドラー構成ファイルと IDXFORMAT（T0416、2026-12-25）
 

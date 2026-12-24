@@ -1706,6 +1706,8 @@ impl<'a> Gen<'a> {
                 v
             }
             Condition::Debugging => self.call("i1", "cbl_debugs", "ptr %perf"),
+            Condition::Omitted(_) => return self.unsupported("the omitted-argument condition (HRLHLHPDF60L)"),
+            Condition::InstanceOf { .. } => return self.unsupported("the instance-of condition (HRLHLHPDF60M)"),
             Condition::Sql(outcome) => self.sql_ended(*outcome),
             Condition::Fail(text) => {
                 self.fail(text);

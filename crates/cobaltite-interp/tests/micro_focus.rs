@@ -4398,10 +4398,11 @@ fn alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903() {
     assert_eq!(shown(Ok(programs)), "S-1\nO-N\nRANGE\n");
 }
 
-/// The instance-of condition (HRLHLHPDF60M) and the contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
-/// are refused where they are read, with their pages, before anything runs.
+/// The contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16) is refused where it is read, with
+/// its page, before anything runs. The instance-of condition (HRLHLHPDF60M) is executed: `micro_focus_instance_of_hrlhlhpdf60m`
+/// in tests/objects.rs.
 #[test]
-fn instance_of_and_contains_are_refused_hrlhlhpdf60m() {
+fn contains_is_refused_guid_cf8f85bd() {
     let at = |data: &str, procedure: &str| {
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    CLASS C AS \"c\".\n\
@@ -4409,9 +4410,6 @@ fn instance_of_and_contains_are_refused_hrlhlhpdf60m() {
         );
         lowered_as(&source, SourceFormat::FREE, None).map(|_| ()).unwrap_err()
     };
-    let errors = at("01 O OBJECT REFERENCE.", "    IF O IS INSTANCE OF C DISPLAY 'I' END-IF");
-    let instance = "not supported: the instance-of condition O IS INSTANCE OF C (HRLHLHPDF60M), as Cobaltite does not execute it yet";
-    assert!(errors.iter().any(|e| e == instance), "{errors:?}");
     let errors = at("01 X PIC X(4) VALUE 'AB'.", "    IF X CONTAINS 'A' DISPLAY 'C' END-IF");
     let contains = "not supported: X CONTAINS 'A', a contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as \
                     Cobaltite does not execute managed COBOL";

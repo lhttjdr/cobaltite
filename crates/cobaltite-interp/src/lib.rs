@@ -793,6 +793,24 @@ impl<'a> Machine<'a> {
         frames.find(|f| f.program == program)?.parameters.get(n)?.as_ref()
     }
 
+    /// The omitted-argument condition of the formal parameter `n` of the current program (HRLHLHPDF60L; ISO/IEC FCD
+    /// 1989:2001 8.8.4.1.7, general rule 1): true if the CALL gave OMITTED, left out the trailing argument, or passed on
+    /// a parameter of its own which was omitted (see `parameters_for`); with GnuCOBOL also NULL, which it passes as
+    /// OMITTED (cobc 3.2, measured 2026-12-25). A storage which is gone was passed. The main program was activated by
+    /// no statement, of whose arguments the rules speak, and cobc 3.2 makes no executable program of one with USING
+    /// ("executable program requested but PROCEDURE/ENTRY has USING clause"), so it is refused there.
+    fn is_omitted(&self, n: usize) -> Result1<bool> {
+        let program = self.current.program;
+        if self.callers.is_empty() {
+            let name = &self.programs[program].parameters[n];
+            return Err(Problem::Text(format!(
+                "not supported: {name} IS OMITTED in the main program, which no CALL activated: the omitted-argument condition \
+                 is told for the arguments of the activating statement (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7)"
+            )));
+        }
+        Ok(self.parameter(program, n).is_none())
+    }
+
     fn parameter_is_missing(&self, area: Area) -> bool {
         match area {
             Area::Parameter(n) => self.parameter(self.current.program, n).is_none(),
@@ -1003,6 +1021,7 @@ impl<'a> Machine<'a> {
                 Passing::Omitted => None,
                 // For GnuCOBOL what has no address is the same.
                 _ if self.is_missing(a) => None,
+                _ if self.passes_omitted(a) => None,
                 _ if self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area) => None,
                 _ => Some(self.argument_range(a)?),
             };
@@ -1021,6 +1040,21 @@ impl<'a> Machine<'a> {
             });
         }
         Ok(out)
+    }
+
+    /// Whether the argument is a formal parameter of the calling program, whole and BY REFERENCE, for which the
+    /// omitted-argument condition is true: the program which is called finds it omitted too (HRLHLHPDF60L; ISO/IEC FCD
+    /// 1989:2001 8.8.4.1.7, general rule 1c; cobc 3.2 the same, measured 2026-12-25). A part of it, or a copy BY
+    /// CONTENT or BY VALUE, uses its storage, which it does not have.
+    fn passes_omitted(&self, a: &Argument) -> bool {
+        let program = &self.programs[self.current.program];
+        let whole = matches!(a.passing, Passing::Reference) && !a.is_copy && a.place.address == 0 && a.place.part.is_none() && a.place.subscripts.is_empty();
+        let n = match a.place.area {
+            Area::Parameter(n) => program.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n),
+            Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter),
+            _ => None,
+        };
+        whole && n.is_some_and(|n| self.parameter(self.current.program, n).is_none())
     }
 
     /// What a program can use of an argument.
@@ -1955,6 +1989,8 @@ impl<'a> Machine<'a> {
             }
             Condition::Addresses(a, relation, b) => relation.holds(self.address(a)?.cmp(&self.address(b)?)),
             Condition::Same(a, b) => self.same(a, b.as_ref())?,
+            Condition::Omitted(n) => self.is_omitted(*n)?,
+            Condition::InstanceOf { object, class, factory, only } => self.instance_of(object.as_ref(), class, *factory, *only)?,
             Condition::Class(p, class) => {
                 let bytes = &self.memory[self.range(p)?];
                 // [MF] SPZERO: no page tells whether a numeric item with spaces is NUMERIC then (HRCDRHCDIR64).

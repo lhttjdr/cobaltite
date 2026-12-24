@@ -139,6 +139,24 @@ Refused, of the NilObject (clnill02):
 - `storingObjects`, whose page (clnill0b) does not tell what it gives back for the NilObject: it has the words of those of intrinsic and Association, "whether this static structure contains objects or not" (clintr0p, classn0t), and the NilObject is no such structure. Server Express 2.0 has the same page; search record in [evidence.md](../../evidence/micro-focus.md#mf-oo-nilobject-storingobjects).
 - The methods of Base and Behavior, of which the reference does not tell what the NilObject does with them.
 
+## The instance-of condition
+
+`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` is executed as HRLHLHPDF60M tells it, for objects of classes written in COBOL; what the page does not tell is refused (test `micro_focus_instance_of_hrlhlhpdf60m`).
+
+- True for an instance of the class or of a subclass (general rule 1); with `ONLY` not of a subclass (rule 3).
+- With `FACTORY`, true for the class object of the class (rules 2 and 4). A class object is no instance of a class.
+- The subject is an object reference (syntax rule 1), also `SELF` or `NIL`; the class one of `CLASS-CONTROL` (syntax rule 2), named by its file at run time.
+- A null reference and `NIL` refer to the NilObject (10.6.1), of the class "nil", which inherits from Base (nil.cbl of Personal COBOL for Windows 1.1): an instance of "nil" and of Base, of no other class.
+
+Refused where it is evaluated:
+
+- the class object of a subclass with `FACTORY` and without `ONLY`: rule 2 tells only of the factory of the class itself, while rule 4 adds "and not one of its subclasses";
+- a class object tested against Base without `FACTORY`, as its metaclass Behavior inherits from Base;
+- an object of the class library which is not written in COBOL, such as a CharacterArray, whose hierarchy is not held here;
+- a class extension as class-name-1, which adds methods to a class and has no objects of its own.
+
+Refused before the program runs: an interface (interface-name-1), as interfaces are not executed; the instance-of-expression of managed COBOL, with any expression as its subject or a type which is not the name of a class (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16); a subject which is not an object reference. Java and compiled programs refuse the condition, with its page.
+
 ## Methods of Base and Behavior
 
 Of the class library:

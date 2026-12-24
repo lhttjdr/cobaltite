@@ -396,9 +396,10 @@ fn alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85() {
 
 /// Conditions of one dialect which are refused where they are read, each with its page: XOR, which the grammar takes for
 /// GnuCOBOL, but which GnuCOBOL 3.2 does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64: "XOR ... No"; cobc 3.2
-/// says "'XOR' is a reserved word, but isn't supported", measured 2026-12-25); the omitted-argument condition (MF
-/// HRLHLHPDF60L, ISO/IEC FCD 1989:2001 8.8.4.1.7), not executed yet; the database conditions of Hitachi (3021-3-605-60,
-/// 19.1.2 (12), pp. 372-373). Nothing runs before.
+/// says "'XOR' is a reserved word, but isn't supported", measured 2026-12-25); the omitted-argument condition (ISO/IEC FCD
+/// 1989:2001 8.8.4.1.7) by the rules of IBM, as it is executed only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL
+/// (`omitted_argument_condition_hrlhlhpdf60l`); the database conditions of Hitachi (3021-3-605-60, 19.1.2 (12),
+/// pp. 372-373). Nothing runs before.
 #[test]
 fn conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l() {
     use cobaltite_semantics::Dialect;
@@ -417,15 +418,105 @@ fn conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l() {
     let errors = at(Dialect::GnuCobol, "", "IF A = 1 XOR B = 2 DISPLAY 'T' END-IF.");
     let xor = "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")";
     assert!(errors.iter().any(|e| e == xor), "{errors:?}");
-    for dialect in [Dialect::GnuCobol, Dialect::MicroFocus] {
-        let errors = at(dialect, "LINKAGE SECTION.\n01 L PIC X.\n", "IF L IS OMITTED DISPLAY 'O' END-IF GOBACK.");
-        let omitted = "not supported: the omitted-argument condition L IS OMITTED (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7), as Cobaltite does not execute it yet";
-        assert!(errors.iter().any(|e| e == omitted), "{dialect:?}: {errors:?}");
-    }
+    let errors = at(Dialect::Ibm, "LINKAGE SECTION.\n01 L PIC X.\n", "IF L IS OMITTED DISPLAY 'O' END-IF GOBACK.");
+    let omitted = "not supported: the omitted-argument condition L IS OMITTED (ISO/IEC FCD 1989:2001 8.8.4.1.7) by the rules of IBM, as Cobaltite \
+                   executes it only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL";
+    assert!(errors.iter().any(|e| e == omitted), "{errors:?}");
     let errors = at(Dialect::Hitachi, "", "IF CURRENT IS NULL DISPLAY 'N' END-IF.");
     let database = "not supported: CURRENT IS NULL, a database condition of the XDM/SD simulation of Hitachi (19.1.2 (12), pp. 372-373 of \
                     3021-3-605-60), as Cobaltite has no such database";
     assert!(errors.iter().any(|e| e == database), "{errors:?}");
+}
+
+/// The omitted-argument condition `data-name-1 IS [NOT] OMITTED`: true for OMITTED, for a trailing argument left out, and
+/// for a parameter which the calling program passes on BY REFERENCE while it is omitted itself (HRLHLHPDF60L, general rule
+/// 1a to 1c; ISO/IEC FCD 1989:2001 8.8.4.1.7). GnuCOBOL: the OpenCOBOL 1.1 Programmers Guide has it (6.1.4.2.2, note 6,
+/// p. 6-6), and cobc 3.2 displays the same for this program with -std=default and mf (measured 2026-12-25), NULL too,
+/// which Micro Focus does not take as an argument (HRLHLHPDF804).
+#[test]
+fn omitted_argument_condition_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let source = |null: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\n01 B PIC X VALUE 'B'.\n\
+             PROCEDURE DIVISION.\n    CALL 'S' USING A B\n    CALL 'S' USING OMITTED B\n    CALL 'S' USING A OMITTED\n    CALL 'S' USING A\n\
+             CALL 'S'\n    CALL 'P' USING OMITTED B\n{null}    STOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             DISPLAY 'P'\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM P.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             IF X IS OMITTED DISPLAY 'X-O' WITH NO ADVANCING ELSE DISPLAY 'X-P' WITH NO ADVANCING END-IF\n\
+             IF Y IS NOT OMITTED DISPLAY ' Y-P' ELSE DISPLAY ' Y-O' END-IF\n    GOBACK.\nEND PROGRAM S.\n"
+        )
+    };
+    let shown = |source: &str, dialect: Dialect| {
+        let mut out = Vec::new();
+        let result = run(&lowered_with(source, readable(cobaltite_semantics::Rules::of(dialect))).unwrap(), &mut out, &mut Vec::new());
+        let mut text = String::from_utf8(out).unwrap();
+        match result {
+            Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+            Err(other) => panic!("{other}"),
+            Ok(_) => {}
+        }
+        text
+    };
+    let expected = "X-P Y-P\nX-O Y-P\nX-P Y-O\nX-P Y-O\nX-O Y-O\nP\nX-O Y-P\n";
+    assert_eq!(shown(&source(""), Dialect::MicroFocus), expected);
+    assert_eq!(shown(&source(""), Dialect::GnuCobol), expected);
+    assert_eq!(shown(&source("    CALL 'S' USING BY REFERENCE NULL B\n"), Dialect::GnuCobol), format!("{expected}X-O Y-P\n"));
+    // A copy BY CONTENT of a parameter which is omitted uses its storage, which it does not have: the call fails where it happens.
+    let part = source("").replace("CALL 'S' USING X Y", "CALL 'S' USING BY CONTENT X Y");
+    assert_eq!(shown(&part, Dialect::MicroFocus), "X-P Y-P\nX-O Y-P\nX-P Y-O\nX-P Y-O\nX-O Y-O\nP\nX is used, but the program was called without it");
+    // The main program was activated by no CALL, and cobc 3.2 refuses it with USING ("executable program requested but
+    // PROCEDURE/ENTRY has USING clause"): refused where the condition is evaluated.
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n\
+                DISPLAY 'STARTED'\n    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n";
+    let why = "not supported: L IS OMITTED in the main program, which no CALL activated: the omitted-argument condition is told for the \
+               arguments of the activating statement (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7)";
+    assert_eq!(shown(main, Dialect::MicroFocus), format!("STARTED\n{why}"));
+    assert_eq!(shown(main, Dialect::GnuCobol), format!("STARTED\n{why}"));
+}
+
+/// What the omitted-argument condition is not executed for, refused before anything runs: a data-name which is not a formal
+/// parameter of the program (HRLHLHPDF60L, syntax rule 1; OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6, while
+/// cobc 3.2 takes any item); a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA; a program with an ENTRY statement,
+/// as a CALL of an entry point passes nothing to the parameters of the header here (HRLHLHPDF902).
+#[test]
+fn omitted_argument_condition_refused_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let errors = |dialect: Dialect, linkage: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X.\nLINKAGE SECTION.\n01 L.\n    05 L1 PIC X.\n\
+             01 K PIC X.\n{linkage}PROCEDURE DIVISION USING L.\n    DISPLAY 'STARTED'\n{procedure}\n    GOBACK.\n"
+        );
+        lowered_with(&source, readable(cobaltite_semantics::Rules::of(dialect))).map(|_| ()).unwrap_err()
+    };
+    let has = |errors: Vec<String>, expected: &str| assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+    has(
+        errors(Dialect::MicroFocus, "", "    IF W IS OMITTED DISPLAY 'O' END-IF"),
+        "W is not a formal parameter of this program, which the data-name of the omitted-argument condition W IS OMITTED has to be \
+         (HRLHLHPDF60L, syntax rule 1)",
+    );
+    has(
+        errors(Dialect::MicroFocus, "", "    IF K IS OMITTED DISPLAY 'O' END-IF"),
+        "K is not a formal parameter of this program, which the data-name of the omitted-argument condition K IS OMITTED has to be \
+         (HRLHLHPDF60L, syntax rule 1)",
+    );
+    has(
+        errors(Dialect::GnuCobol, "", "    IF L1 IS NOT OMITTED DISPLAY 'O' END-IF"),
+        "L1 is not a formal parameter of this program, which the data-name of the omitted-argument condition L1 IS NOT OMITTED has to \
+         be (OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6)",
+    );
+    has(
+        errors(Dialect::MicroFocus, "", "    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n    ENTRY 'E'."),
+        "not supported: the omitted-argument condition L IS OMITTED in a program with an ENTRY statement, as a CALL of an entry point \
+         passes nothing to the parameters of the PROCEDURE DIVISION header here (only ENTRY with the name alone is executed, \
+         HRLHLHPDF902), so what the condition is then is not known",
+    );
+    has(
+        errors(Dialect::MicroFocus, "01 DFHCOMMAREA PIC X.\n", "    IF L IS OMITTED DISPLAY 'O' END-IF\n    EXEC CICS RETURN END-EXEC"),
+        "not supported: the omitted-argument condition L IS OMITTED in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, \
+         while the condition is told for the arguments of a CALL (HRLHLHPDF60L)",
+    );
 }
 
 /// [ACU] "[=] cond-obj" in EVALUATE: a conditional expression, whose truth value is compared with that of the subject, which

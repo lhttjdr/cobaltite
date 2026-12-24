@@ -87,8 +87,21 @@ For Micro Focus, from its Language Reference:
   what is not an integer, such as an alphanumeric item after `GIVING`, is refused.
 
 With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. What the other program returns is `LOW-VALUES` until
-that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error; asking
-for it with `IF X OMITTED` is not supported, and neither are `SIZE` and `UNSIGNED` in a `CALL`.
+that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error, and
+`SIZE` and `UNSIGNED` in a `CALL` are not supported. The condition `IF X IS OMITTED` is refused by the rules of IBM
+([below](#the-omitted-argument-condition)).
+
+### The omitted-argument condition
+
+`data-name-1 IS [NOT] OMITTED` is executed by the rules of Micro Focus and GnuCOBOL, and refused by those of other dialects. It is true when the `CALL` gave `OMITTED`, left out the trailing argument, or passed on, whole and `BY REFERENCE`, a parameter of its own for which it is true.
+
+- Micro Focus: HRLHLHPDF60L, the same as ISO/IEC FCD 1989:2001 8.8.4.1.7. data-name-1 has to be a formal parameter of the program (syntax rule 1); any other item is refused before the program runs.
+- GnuCOBOL: no manual of 3.2 has it. The OpenCOBOL 1.1 Programmers Guide (2009) has it as a class condition whose item "must be a LINKAGE SECTION item defined on the USING clause" (6.1.4.2.2, note 6, p. 6-6). cobc 3.2 (measured with `-std=default` and `mf`) gives the same in the three cases, and takes `NULL` as `OMITTED`; it also takes any other item, which is refused here, as the guide does not allow it.
+- Refused before the program runs: in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, and in a program with an `ENTRY` statement, as a `CALL` of an entry point passes nothing to the parameters of the header here.
+- Refused where it is evaluated: in the main program, which no `CALL` activated; cobc 3.2 makes no executable program of one with `USING`.
+- A copy `BY CONTENT` of a parameter which is omitted uses its storage, which it does not have, so the `CALL` ends with an error.
+- Java and compiled programs refuse the condition, with its page.
+- Tests: `omitted_argument_condition_hrlhlhpdf60l`, `omitted_argument_condition_refused_hrlhlhpdf60l` and `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `omitted_argument_condition_is_not_translated_hrlhlhpdf60l` (cobaltite-java, `tests/micro_focus.rs`); `omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m` (cobaltite-cli, `tests/compile.rs`).
 
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`. If two `SORT`s of a program use
@@ -1099,6 +1112,8 @@ code) pin it.
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
 | `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](../../execution/mfunit.md#entry) |
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
+| The omitted-argument condition `IS OMITTED` | ◐ by the rules of Micro Focus and GnuCOBOL, see [above](#the-omitted-argument-condition) |
+| The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |

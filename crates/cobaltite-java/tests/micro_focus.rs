@@ -1344,3 +1344,14 @@ fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
     assert_eq!(shown, "0047500\nGT\nLT\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n-.225000000000000000E 01\n");
     common::with_rules(rules, || check_groups_by("mf-uar001", &[program], &[], Dialect::MicroFocus));
 }
+
+/// The omitted-argument condition (HRLHLHPDF60L), which the interpreter executes, is not translated to Java yet: it is
+/// refused with its page.
+#[test]
+fn omitted_argument_condition_is_not_translated_hrlhlhpdf60l() {
+    let sources = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CALL 'S' USING OMITTED\n    STOP RUN.\nEND PROGRAM M.\n\
+                   IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING X.\n\
+                   IF X IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\nEND PROGRAM S.\n";
+    let errors = translated_together(&[sources.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: the omitted-argument condition (HRLHLHPDF60L)")), "{errors:?}");
+}

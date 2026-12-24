@@ -2399,6 +2399,127 @@ fn micro_focus_class_extensions() {
     assert_eq!(run(statements, &[&format!("$SET OOCTRL(-W)\n{keeping}")]), "1 1\n2 2\n3 1\n");
 }
 
+/// [MF] The instance-of condition (HRLHLHPDF60M): an instance of the class or of a subclass (general rule 1), with ONLY
+/// not of a subclass (rule 3), with FACTORY the class object of the class (rules 2 and 4). A null reference, and NIL,
+/// refer to the NilObject (10.6.1 of "OO Programming with Object COBOL"), of the class "nil", which inherits from Base
+/// (nil.cbl of Personal COBOL for Windows 1.1). What the page does not tell is refused where it is evaluated.
+#[test]
+fn micro_focus_instance_of_hrlhlhpdf60m() {
+    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Base", "base"), ("NilObject", "nil")];
+    let kind = mf_method("kind", "", "", "IF SELF IS INSTANCE OF Gold DISPLAY \"gold\" ELSE DISPLAY \"not gold\" END-IF");
+    let savings = mf_class_of("Savings INHERITS FROM Account", "Savings", &all, "", &kind);
+    let gold = mf_class_of("Gold INHERITS FROM Savings", "Gold", &all, "", "");
+    let extra = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "");
+    let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 G OBJECT REFERENCE.\n01 K OBJECT REFERENCE.\n01 Z OBJECT REFERENCE.\n\
+             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 N PIC 9.\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n\
+             INVOKE Savings \"new\" RETURNING S\n    INVOKE Gold \"new\" RETURNING G\n    INVOKE S \"class\" RETURNING K\n{statements}\n    STOP RUN.\n"
+        );
+        let sources = [client, mf_account(), savings.clone(), gold.clone(), extra.clone()];
+        let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
+        outcome_in(&sources, Dialect::MicroFocus)
+    };
+    let cases = [
+        ("A IS INSTANCE OF Account", 'Y'),
+        ("A IS INSTANCE OF Savings", 'N'),
+        ("G IS INSTANCE OF Account", 'Y'),
+        ("G IS INSTANCE OF Savings ONLY", 'N'),
+        ("G IS INSTANCE OF Gold ONLY", 'Y'),
+        ("A IS INSTANCE OF Base", 'Y'),
+        ("A IS INSTANCE OF Base ONLY", 'N'),
+        ("A IS INSTANCE OF FACTORY OF Account", 'N'),
+        ("K IS INSTANCE OF FACTORY OF Savings", 'Y'),
+        ("K IS INSTANCE OF FACTORY OF Savings ONLY", 'Y'),
+        ("K IS INSTANCE OF FACTORY OF Gold", 'N'),
+        ("K IS INSTANCE OF FACTORY OF Account ONLY", 'N'),
+        ("K IS INSTANCE OF Savings", 'N'),
+        ("Z IS INSTANCE OF Account", 'N'),
+        ("Z IS INSTANCE OF NilObject", 'Y'),
+        ("Z IS INSTANCE OF Base", 'Y'),
+        ("Z IS INSTANCE OF Base ONLY", 'N'),
+        ("Z IS INSTANCE OF FACTORY OF NilObject", 'N'),
+        ("NIL IS INSTANCE OF NilObject ONLY", 'Y'),
+        ("A IS NOT INSTANCE OF Savings", 'Y'),
+        ("A IS INSTANCE OF Account AND NOT G IS INSTANCE OF Account", 'N'),
+    ];
+    let statements: String = cases
+        .iter()
+        .map(|(c, _)| format!("    IF {c} DISPLAY \"Y\" WITH NO ADVANCING ELSE DISPLAY \"N\" WITH NO ADVANCING END-IF\n"))
+        .collect();
+    let expected: String = cases.iter().map(|(_, e)| *e).collect();
+    assert_eq!(run(&format!("{statements}    DISPLAY \".\"\n    INVOKE S \"kind\"\n    INVOKE G \"kind\"")), format!("{expected}.\nnot gold\ngold\n"));
+    let refused = |condition: &str, expected: &str| {
+        let got = run(&format!("    IF {condition} DISPLAY \"Y\" END-IF"));
+        assert_eq!(got, expected, "{condition}");
+    };
+    refused(
+        "K IS INSTANCE OF Base",
+        "not supported: K IS INSTANCE OF base, as K refers to the class object of savings, whose metaclass Behavior inherits from Base (HRLHLHPDF60M)",
+    );
+    refused(
+        "K IS INSTANCE OF FACTORY OF Account",
+        "not supported: K IS INSTANCE OF account, as K refers to the class object of savings, a subclass of account, and without ONLY the page \
+         tells only of the factory of the class itself (HRLHLHPDF60M)",
+    );
+    refused(
+        "A IS INSTANCE OF Extra",
+        "not supported: A IS INSTANCE OF extra, as the file names a class extension, which adds methods to another class and has no objects of \
+         its own (HRLHLHPDF60M)",
+    );
+    // "Name" gives back a CharacterArray (clbeha0i), an object of the class library which is not written in COBOL.
+    assert_eq!(
+        run("    INVOKE Account \"Name\" RETURNING B\n    IF B IS INSTANCE OF Account DISPLAY \"Y\" END-IF"),
+        "not supported: B IS INSTANCE OF account, as B refers to an object of chararry of the class library, whose hierarchy is not held here \
+         (HRLHLHPDF60M)"
+    );
+    assert_eq!(
+        run("    SET C TO A\n    INVOKE A \"finalize\" RETURNING A\n    IF C IS INSTANCE OF Account DISPLAY \"Y\" END-IF"),
+        "C IS INSTANCE OF account: C refers to an object which \"finalize\" destroyed"
+    );
+    // Refused before anything runs (syntax rules 1 to 3).
+    let mf = Dialect::MicroFocus;
+    let program = |data: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\".\nDATA DIVISION.\n\
+             WORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 N PIC 9.\n{data}PROCEDURE DIVISION.\n    DISPLAY \"STARTED\"\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let condition = |c: &str| program("", &format!("    IF {c} DISPLAY \"Y\" END-IF"));
+    refused_at(&condition("N IS INSTANCE OF Account"), mf, "N is not an object reference, which the subject of the instance-of condition N IS INSTANCE OF ACCOUNT has to be (HRLHLHPDF60M, syntax rule 1)");
+    refused_at(&condition("A IS INSTANCE OF Savings"), mf, "SAVINGS is not a class in the CLASS-CONTROL paragraph");
+    refused_at(
+        &condition("A IS INSTANCE OF Account[]"),
+        mf,
+        "an instance-of-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as its type is not the name of a class, and Cobaltite does not execute managed COBOL",
+    );
+    refused_at(
+        &condition("N + 1 IS INSTANCE OF Account"),
+        mf,
+        "an instance-of-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as its subject is an expression, and Cobaltite does not execute managed COBOL",
+    );
+    let interface = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    INTERFACE Printable AS \"printable\".\n\
+                     DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n\
+                     IF A IS INSTANCE OF Printable DISPLAY 'Y' END-IF\n    STOP RUN.\n";
+    refused_at(&interface, mf, "not supported: the instance-of condition A IS INSTANCE OF PRINTABLE with the interface PRINTABLE (HRLHLHPDF60M, interface-name-1), as Cobaltite does not execute interfaces");
+    // With the classes of Java the page does not apply.
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-objects-{}.toml", std::process::id()));
+    std::fs::write(&file, "format = 1\nname = 'java-objects'\nextends = ['MF']\n[run]\nobjects = 'java'\n").unwrap();
+    let rules = Rules::load(&[file.display().to_string()], std::path::Path::new("")).unwrap();
+    let wrong = lowered_by(&[condition("A IS INSTANCE OF Account").as_str()], mf, rules.into()).unwrap_err();
+    let java = "not supported: the instance-of condition A IS INSTANCE OF ACCOUNT with the classes of Java (run.objects = \"java\"), as HRLHLHPDF60M tells it for those of Micro Focus";
+    assert!(wrong.contains(java), "{wrong}");
+}
+
+/// That these sources are refused before anything runs, with this text.
+#[track_caller]
+fn refused_at(source: &str, dialect: Dialect, expected: &str) {
+    let wrong = lowered(&[source], dialect).err().unwrap_or_else(|| panic!("{dialect:?} accepts it: {source}"));
+    assert!(wrong.contains(expected), "{dialect:?}: {wrong}\n{source}");
+}
+
 #[test]
 fn micro_focus_array_and_ordered_collection() {
     // An Array "ofReferences" of two elements, at indices 1 and 2 (clarry00, clarry01, clarry02).

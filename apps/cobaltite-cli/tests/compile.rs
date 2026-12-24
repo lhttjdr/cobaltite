@@ -584,6 +584,39 @@ fn parameter_count_check_off_is_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The omitted-argument condition (HRLHLHPDF60L) and the instance-of condition (HRLHLHPDF60M), which `run` executes, are
+/// not compiled yet: refused with their pages, and nothing is made.
+#[test]
+fn omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0426-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let omitted = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. OM1.", "PROCEDURE DIVISION.", "    CALL \"OM2\" USING OMITTED", "    STOP RUN.",
+        "END PROGRAM OM1.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. OM2.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.",
+        "PROCEDURE DIVISION USING X.", "    IF X IS OMITTED DISPLAY \"O\" END-IF", "    GOBACK.", "END PROGRAM OM2."];
+    let instance = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. IO1.", "ENVIRONMENT DIVISION.", "OBJECT SECTION.", "CLASS-CONTROL.",
+        "    Base IS CLASS \"base\".", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 O OBJECT REFERENCE.", "PROCEDURE DIVISION.",
+        "    IF O IS INSTANCE OF Base DISPLAY \"Y\" END-IF", "    STOP RUN."];
+    let cases: [(&str, &[&str], &str); 2] = [
+        ("omitted", &omitted, "not supported when compiling: the omitted-argument condition (HRLHLHPDF60L)"),
+        ("instance", &instance, "not supported when compiling: the instance-of condition (HRLHLHPDF60M)"),
+    ];
+    for (name, lines, expected) in cases {
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let program = work.join(name);
+        let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(errors.contains(expected), "{errors}");
+        assert!(!program.exists());
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// COMP of Micro Focus without a value (HRCDRHCDIR1Z) and SWITCH-TYPE"2" (HRCDRHCDIR6V): `run` refuses a number which
 /// does not fit a binary item, and a switch read after the program which set it ended, when they happen, which compiled
 /// code does not check, so a program with COMP, and SET of a switch with SWITCH-TYPE"2" in a run of more than one

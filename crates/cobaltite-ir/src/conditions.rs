@@ -157,17 +157,9 @@ impl Lowerer<'_> {
                     None => return error(node, format!("{} is not a condition", text_of(node))),
                 }
             }
+            "omittedArgumentCondition" => out.push(Item::Condition(self.observed(self.omitted(node)?, node))),
+            "instanceCondition" => out.push(Item::Condition(self.observed(self.instance_condition(node)?, node))),
             // The kinds of simple conditions which are not executed, each with its page.
-            "omittedArgumentCondition" => {
-                return error(node, format!(
-                    "not supported: the omitted-argument condition {} (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7), as Cobaltite does not \
-                     execute it yet",
-                    upper(node)
-                ))
-            }
-            "instanceCondition" => {
-                return error(node, format!("not supported: the instance-of condition {} (HRLHLHPDF60M), as Cobaltite does not execute it yet", upper(node)))
-            }
             "containsCondition" => {
                 return error(node, format!(
                     "not supported: {}, a contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as Cobaltite does \
@@ -186,6 +178,61 @@ impl Lowerer<'_> {
             _ => return internal(node, "a kind of condition"),
         }
         Ok(())
+    }
+
+    /// The omitted-argument condition, `data-name-1 IS [NOT] OMITTED` (ISO/IEC FCD 1989:2001 8.8.4.1.7), by the rules of:
+    /// - Micro Focus: HRLHLHPDF60L; data-name-1 is a formal parameter of the source element (syntax rule 1);
+    /// - GnuCOBOL: no manual of 3.2 tells it. The OpenCOBOL 1.1 Programmers Guide (2009) has it as a class condition,
+    ///   whose identifier "must be a LINKAGE SECTION item defined on the USING clause" (6.1.4.2.2, note 6, p. 6-6), and
+    ///   cobc 3.2 (measured 2026-12-25, -std=default and mf) finds omitted what OMITTED, a trailing argument left out, a
+    ///   parameter passed on while omitted, and NULL give, as Micro Focus and the FCD tell (general rule 1).
+    ///
+    /// Others are refused, as only these manuals were read for it. So is the condition in a program for CICS, which CICS
+    /// gives DFHEIBLK and DFHCOMMAREA, and in one with an ENTRY statement, as only ENTRY with the name alone is executed,
+    /// and passes nothing to the parameters of the PROCEDURE DIVISION header.
+    fn omitted(&self, node: &Rc<Tree>) -> Result<Condition> {
+        use cobaltite_semantics::{Definition, Target};
+        let text = upper(node);
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let family = syntax.split(':').next().unwrap_or_default();
+        let rule = match family {
+            "MF" => "HRLHLHPDF60L, syntax rule 1",
+            "GC" => "OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6",
+            _ => {
+                return error(node, format!(
+                    "not supported: the omitted-argument condition {text} (ISO/IEC FCD 1989:2001 8.8.4.1.7) by the rules of {}, as \
+                     Cobaltite executes it only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL",
+                    if family.is_empty() { "no dialect" } else { family }
+                ))
+            }
+        };
+        if self.cics_area.is_some() {
+            return error(node, format!(
+                "not supported: the omitted-argument condition {text} in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, \
+                 while the condition is told for the arguments of a CALL (HRLHLHPDF60L)"
+            ));
+        }
+        let division = std::iter::successors(Some(node.clone()), |n| n.parent()).find(|n| n.is_node_named("procedureDivision"));
+        if division.is_some_and(|d| has_below(&d, "entryStatement")) {
+            return error(node, format!(
+                "not supported: the omitted-argument condition {text} in a program with an ENTRY statement, as a CALL of an entry point \
+                 passes nothing to the parameters of the PROCEDURE DIVISION header here (only ENTRY with the name alone is executed, \
+                 HRLHLHPDF902), so what the condition is then is not known"
+            ));
+        }
+        let Some(name) = node.child_named("dataName") else { return internal(node, "an omitted-argument condition without its data-name") };
+        let n = match self.resolved(&name)? {
+            Some(Target { program, definition: Definition::Item(i) }) if program == self.id => self.parameters.iter().position(|&p| p == i),
+            _ => None,
+        };
+        let Some(n) = n else {
+            return error(&name, format!(
+                "{} is not a formal parameter of this program, which the data-name of the omitted-argument condition {text} has to be ({rule})",
+                upper(&name)
+            ));
+        };
+        let c = Condition::Omitted(n);
+        Ok(if node.has_child("not") { Condition::Not(Box::new(c)) } else { c })
     }
 
     /// A condition-name (or the name of a switch status) written as the object of a relation condition, as in `IF A = C`,
@@ -832,6 +879,11 @@ fn parenthesized_identifier(node: &Rc<Tree>) -> Option<Rc<Tree>> {
         inner = only(&inner).ok()?;
     }
     inner.is_node_named("identifierAtom").then_some(inner)
+}
+
+/// Whether there is a node of this name below, not in the programs which are in this one.
+fn has_below(node: &Rc<Tree>, name: &str) -> bool {
+    node.children().iter().any(|c| c.is_node_named(name) || (!c.is_node_named("sourceUnit") && has_below(c, name)))
 }
 
 pub(crate) fn not(c: Condition) -> Condition {

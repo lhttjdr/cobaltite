@@ -142,6 +142,11 @@ pub struct Program {
     pub unit: Unit,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// The items of these, in the items of the semantic model's program: a CALL which passes one of them whole, BY
+    /// REFERENCE, while it is omitted, passes it on as omitted (HRLHLHPDF60L, general rule 1c). Empty by the rules of
+    /// dialects other than Micro Focus and GnuCOBOL, which do not execute the omitted-argument condition: there such a
+    /// CALL fails, as before.
+    pub parameter_items: Vec<cobaltite_semantics::ItemId>,
     /// For each of these, if it is BY VALUE: what it is described as.
     pub by_value: Vec<Option<Place>>,
     /// With [`ByValue::GivingByReference`]: the last of `parameters` is the item of GIVING of the
@@ -1108,6 +1113,14 @@ pub enum Condition {
     /// The LIKE condition of RM/COBOL: whether the subject matches the pattern, a regular
     /// expression (see [`cobaltite_runtime::pattern`]). Both are alphanumeric items or literals.
     Like(Operand, Operand, cobaltite_runtime::pattern::Like),
+    /// The omitted-argument condition (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7): whether the formal parameter with
+    /// this number in [`Program::parameters`] got no argument from the CALL which activated the program: OMITTED, a
+    /// trailing argument left out, or a parameter which was itself omitted, passed on BY REFERENCE.
+    Omitted(usize),
+    /// [MF] The instance-of condition (HRLHLHPDF60M): whether the object which `object` refers to is one of `class`,
+    /// by the file which CLASS-CONTROL gives it, in lower case; `None` for NIL. FACTORY tests the class object, ONLY
+    /// leaves out the subclasses.
+    InstanceOf { object: Option<Place>, class: String, factory: bool, only: bool },
     /// Coverage (C2, MC/DC): a simple condition of a decision, which tells what it gave. `decision` is
     /// an index into [`Program::decisions`], `index` into its conditions; both are set when the decision
     /// is made, and are `usize::MAX` before. Only with [`Options::coverage`](crate::Options::coverage).

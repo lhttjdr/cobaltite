@@ -645,6 +645,11 @@ fn program<'a>(
         checks_parameter_count: p.settings.checks_parameter_count,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
+        // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
+        parameter_items: match p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
+            Some("MF" | "GC") => l.parameters.clone(),
+            _ => Vec::new(),
+        },
         by_value,
         has_giving: l.has_giving,
         returning,
