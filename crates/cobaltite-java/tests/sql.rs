@@ -20,6 +20,7 @@ mod compiler;
 const NOT_YET: &[(&str, &str)] = &[
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("host_tables_in_blocks_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    ("charf_host_variables_by_the_interpreter_guid_c6e97cc3", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("rowtype_by_the_interpreter_with_answers", "the interpreter of PL/SQL (#40) is not in the Java runtime"),

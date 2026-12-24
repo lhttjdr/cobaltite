@@ -1411,7 +1411,7 @@ fn executed_call(db: &mut InText<'_>, levels: &[(String, String)], t: &str, give
 /// function of SQL that only reads its arguments (a procedure or function may have OUT
 /// parameters). Elsewhere, as in an expression or VALUES, the block only reads it. What is not
 /// known counts as given a value, so that USQ051 refuses rather than misses a cut (`usq051_before`).
-fn given_values(text: &str) -> Vec<bool> {
+pub(super) fn given_values(text: &str) -> Vec<bool> {
     const READ_ONLY: &[&str] = &[
         "ABS", "ASCII", "ASCIISTR", "AVG", "CAST", "CEIL", "CHR", "COALESCE", "CONCAT", "CONVERT", "COUNT", "DECODE", "DUMP", "FLOOR",
         "GREATEST", "HEXTORAW", "INITCAP", "INSTR", "INSTRB", "LEAST", "LENGTH", "LENGTHB", "LOWER", "LPAD", "LTRIM", "MAX", "MIN",
