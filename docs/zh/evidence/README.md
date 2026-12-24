@@ -845,21 +845,25 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
 
 ## COBSQL：“Constants in a Value clause”（T0448，2026-12-25）
 
-没有手册说明 “Constants in a Value clause” 指什么。字面量和表意常量可以排除；按 Micro Focus 的用语，它指 78 级常量或 VALUE 子句中的常量名。Oracle 自己的手册从 8.1.6 起给出了一个含 78 级条目、由 Pro\*COBOL 预编译的程序。
+没有手册说明 “Constants in a Value clause” 指什么。字面量和表意常量可以排除。按 Micro Focus 自己的用语来读，它最可能指 78 级常量或 VALUE 子句中的常量名，但没有页面证实这一点。Oracle 自己的手册从 8.1.6 起给出了一个含 78 级条目、由 Pro\*COBOL 预编译的程序。
 
 找到的：
 
-- 各版本的列表相同，都没有例子：“Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause”（Server Express 2.0 `dbcsql.htm`；Net Express 3.1 `dbcsql.htm`；Enterprise Developer 2.3 ja `BKDBDBCSQL`，“Value 句の定数”；Visual COBOL 12.0 usv1742952511467，“Pro\*COBOL 8.x (or later)”）。
+- 每个版本都有这一条，都没有例子。列表的措辞有变化：
+  - Server Express 2.0 `dbcsql.htm`：“Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause”。
+  - Net Express 3.1 `dbcsql.htm`：“Some Micro Focus COBOL language extensions, data definitions and section headings are rejected by Pro\*COBOL 8.x: ... Constants in a Value clause”。
+  - Enterprise Developer 2.3 ja `BKDBDBCSQL`：「Value 句の定数」。
+  - Visual COBOL 12.0 usv1742952511467：“Pro\*COBOL 8.x (or later) rejects some Rocket COBOL language extensions, data definitions and section headings”。
 - Micro Focus 把 78 级条目称为 VALUE 子句的常量：
   - “The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name”（Visual COBOL 12.0，The VALUE Clause，t62PrCl8FDmbM3_1MLt2iA）。
   - “Format 3 can be used only in a constant-name entry”（Net Express 3.1 LRM `lrpdf4.htm`，Constant-Name Rules）。
 - 常量名可以在任何 VALUE 子句中代替字面量：“A constant-name may be used wherever a literal appears in a format”（Net Express 3.1 `lrclan.htm`），“can be used wherever a literal is allowed”（Visual COBOL 12.0，Constant-names，sCuf~87RxfV~V5EqX8y_MQ）。
-- 日文页面里 “literal” 也译作 定数，所以日文版同样不能说明问题。例如 COBCH1007 “VALUE literal size size1 > data item size size2” 的日文标题是 “VALUE 句の定数サイズ”（Visual COBOL 5.0 ja，HRERRHSERRKK）。
+- 日文页面里 “literal” 也译作「定数」，所以日文版同样不能说明问题。例如 COBCH1007 “VALUE literal size size1 > data item size size2” 的日文标题是 “VALUE 句の定数サイズ”（Visual COBOL 5.0 ja，HRERRHSERRKK）。
 - Pro\*COBOL 接受 VALUE 子句中的字面量和表意常量：
   - “You can initialize host variables, except pseudo-type host variables, using the VALUE clause”，例子是 `VALUE "SCOTT"`（Pro\*COBOL Programmer's Guide 8.0.5，3-18）。
   - 示例程序 QUERY 在 DECLARE SECTION 中用 `VALUE ZERO`（同一手册，2-17）。
 - Pro\*COBOL 8.1.6 及以后接受主源文件中的 78 级定义、指针、EXTERNAL 项目和 Thread-Local-Storage Section。示例 `orathrd2.pco`（“Precompile with THREADS=YES”）有 `78 MAX-LOOPS VALUE 10.`、`USAGE POINTER`、`USAGE THREAD-POINTER OCCURS MAX-LOOPS`、EXTERNAL 项目和 `THREAD-LOCAL-STORAGE SECTION`。它在 Pro\*COBOL Programmer's Guide 8.1.6，12-15；19 和 26，12.5 “Multithreaded Example”，12-12。另有 8.1.6 “New Features”：“declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections”（10.2 手册，What's New）。没有 Oracle 页面给出在另一项目的 VALUE 子句中使用常量名的例子。
-- 宿主变量只能用 01 到 49 级和 77 级（“Level Numbers”，8.0.5 3-5；19，2.2.18）。78 级条目不是宿主变量，这条规则与它无关。
+- 宿主变量只能用 01 到 49 级和 77 级（“Level Numbers”，8.0.5 3-6；19，2.2.18）。78 级条目不是宿主变量，这条规则与它无关。
 
 查找无果（2026-12-25）：
 

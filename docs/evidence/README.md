@@ -845,11 +845,15 @@ Searched without result (2026-12-25):
 
 ## COBSQL: "Constants in a Value clause" (T0448, 2026-12-25)
 
-No manual says what "Constants in a Value clause" means. Literals and figurative constants are ruled out. In Micro Focus terms it means level-78 constants or their names in a VALUE clause. Oracle's own guide, from 8.1.6 on, shows a level-78 entry in a program that Pro\*COBOL precompiles.
+No manual says what "Constants in a Value clause" means. Literals and figurative constants are ruled out. Read with Micro Focus's own terms, it most likely means level-78 constants or their names in a VALUE clause, but no page confirms this. Oracle's own guide, from 8.1.6 on, shows a level-78 entry in a program that Pro\*COBOL precompiles.
 
 Found:
 
-- The list is the same in every version, and none gives an example: "Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause" (Server Express 2.0 `dbcsql.htm`; Net Express 3.1 `dbcsql.htm`; Enterprise Developer 2.3 ja `BKDBDBCSQL`, "Value 句の定数"; Visual COBOL 12.0 usv1742952511467, "Pro\*COBOL 8.x (or later)").
+- The item is in every version, always without an example. The wording of the list changes:
+  - Server Express 2.0 `dbcsql.htm`: "Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause".
+  - Net Express 3.1 `dbcsql.htm`: "Some Micro Focus COBOL language extensions, data definitions and section headings are rejected by Pro\*COBOL 8.x: ... Constants in a Value clause".
+  - Enterprise Developer 2.3 ja `BKDBDBCSQL`: 「Value 句の定数」.
+  - Visual COBOL 12.0 usv1742952511467: "Pro\*COBOL 8.x (or later) rejects some Rocket COBOL language extensions, data definitions and section headings".
 - Micro Focus calls level-78 entries the constants of the VALUE clause:
   - "The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name" (Visual COBOL 12.0, The VALUE Clause, t62PrCl8FDmbM3_1MLt2iA).
   - "Format 3 can be used only in a constant-name entry" (Net Express 3.1 LRM `lrpdf4.htm`, Constant-Name Rules).
@@ -859,7 +863,7 @@ Found:
   - "You can initialize host variables, except pseudo-type host variables, using the VALUE clause", with `VALUE "SCOTT"` (Pro\*COBOL Programmer's Guide 8.0.5, 3-18).
   - `VALUE ZERO` is used inside the DECLARE SECTION of the sample program QUERY (same guide, 2-17).
 - Pro\*COBOL 8.1.6 and later accept a level-78 definition, pointers, EXTERNAL items and the Thread-Local-Storage Section in the main source file. The sample `orathrd2.pco` ("Precompile with THREADS=YES") has `78 MAX-LOOPS VALUE 10.`, `USAGE POINTER`, `USAGE THREAD-POINTER OCCURS MAX-LOOPS`, EXTERNAL items and a `THREAD-LOCAL-STORAGE SECTION`. It is in the Pro\*COBOL Programmer's Guide 8.1.6, 12-15; 19 and 26, 12.5 "Multithreaded Example", 12-12. Also, 8.1.6 "New Features": "declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections" (10.2 guide, What's New). No Oracle page shows a constant-name inside the VALUE clause of another item.
-- Host variables may have only levels 01 to 49 and 77 ("Level Numbers", 8.0.5 3-5; 19, 2.2.18). A level-78 entry is not a host variable, so this rule does not touch it.
+- Host variables may have only levels 01 to 49 and 77 ("Level Numbers", 8.0.5 3-6; 19, 2.2.18). A level-78 entry is not a host variable, so this rule does not touch it.
 
 Searched without result (2026-12-25):
 
