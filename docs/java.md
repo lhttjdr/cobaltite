@@ -191,6 +191,7 @@ with why; nothing is made up in its place.
   - Refused: such a text of more than the 2000 bytes of a RAW (`long-8790`, `table-long`), a character which the set
     does not have, and a text in a block of PL/SQL or a CALL whose bytes characters would not keep, as their bind
     variables may give values back (`call-8790`); texts which characters keep go into a block as characters (`block-82a0`).
+    The elements of a host table of a block are not refused: they go in as their bytes (`blocktable-8790`, below).
   - Without orai18n.jar a connection which fails with ORA-17056 is refused with why: after a logon of the JVM which
     worked, ojdbc11 23.26.4 fails a second logon in the same JVM at a database in JA16SJIS, such as AT a database
     ("ORA-17056: Non supported character set", measured in T0337); at a first logon the message says it is the first.
@@ -216,6 +217,16 @@ with why; nothing is made up in its place.
     - the log has the text of the program.
   - A block gives back each text as `UTL_RAW.CAST_TO_RAW(Qk)` of the variable of its wrap, the bytes which PL/SQL has
     (GUID-E837A246; `block-4182`).
+  - A host table of VARCHAR2 in a block (Programmer's Guide 10.2, 6-10 to 6-13) is a local table `Qk` of the wrap of
+    the block, so that its elements go in and come back as their bytes (T0358; `blocktable-4182`, `blocktable-8790`):
+    - before the block, the elements come from a bound table of the hexadecimal characters of their bytes, which the
+      driver sends as they are, by `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))` (UTL_RAW, GUID-E972F35F); after it they go
+      back by `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))` (GUID-E837A246) into another bound table, at the same indexes;
+    - the bytes of an element are those of its host variable, X'8790' and X'ED40' too; an element of more than 16383
+      bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, is refused before the block runs;
+    - the local table has elements of 8000 characters, as `run` binds them; the table may be in the block more than
+      once, and a block which uses it whole, not by its elements, `:k(i)`, or its methods, `:k.COUNT`, is refused
+      before it runs, as the local table is of a type of its own, not that of a parameter (`blocktable-whole.java.out`).
   - A LONG column, which no function of SQL takes, and a cursor variable, whose query is in the block which opened it,
     are read through DBMS_SQL, each text as the bytes which PL/SQL has (T0357; `longcolumn-4182`, `curvar-4182`,
     `dbms-4182`; PL/SQL Packages and Types Reference 19, DBMS_SQL):
@@ -227,23 +238,33 @@ with why; nothing is made up in its place.
     - each FETCH is a block with FETCH_ROWS, which gives each text as `UTL_RAW.CAST_TO_RAW` (GUID-E837A246), into
       PIC N as TO_NCHAR; a LONG of more than 32767 bytes, which COLUMN_VALUE tells by its actual_length "before any
       truncation" or by ORA-01406 in its column_error (GUID-4BD2A96C), is refused before any of its bytes are taken
-      (`longbig-4182`); a LONG into PIC N is refused only where there is a row, as in `run` (`picn-long-4182`);
+      (`longbig-4182`: a LONG of 40000 bytes gave ORA-01406 with an actual_length of 32767, measured with Oracle Free
+      23.26.4, so the message says "more than 32767 bytes"); a LONG into PIC N is refused only where there is a row, as in
+      `run` (`picn-long-4182`);
     - an error in these blocks loses the lines ORA-06512 of SYS.DBMS_SQL and of the block, as OCI runs the query
       itself and SQLERRMC has none; those of a function which the query calls stay, as in `run`
       (`dbms-error-4182`); an error after TO_CURSOR_NUMBER closes the cursor again before it is raised;
+    - those lines go from the innermost call out, so only the last go: those without a unit at the end, of the
+      runtime's block, then those of SYS.DBMS_SQL; a line without a unit before them, of a function of the WITH of a
+      query which the program's block opened by dynamic SQL, stays (T0358, `curvar-with-4182`). A query of a cursor
+      with such functions is not opened in a block of the runtime's own, whose lines could not be told from theirs: it
+      goes as other queries do (`raw`, refused there with CHAR data, `raw-withfunction`);
     - a LONG is not read by DEFINE_COLUMN_LONG and COLUMN_VALUE_LONG: these gave no bytes of the first of two rows
       whose second LONG was NULL, where FETCH_ROWS ran in another call than the definition, as each FETCH does
       (measured with Oracle Free 23.26.4);
     - after NOT FOUND no FETCH_ROWS is sent, as DBMS_SQL then raises ORA-01002 (measured with Oracle Free 23.26.4);
-      CLOSE sends CLOSE_CURSOR.
+      CLOSE sends CLOSE_CURSOR;
+    - a cursor variable which is closed, or which a block opens again, loses its rows; the statement of the block
+      which opened it, whose REF CURSORs other cursor variables may still read, is closed only when none does (T0358,
+      `curvar-shared`).
   - Refused, as the driver gives them only as characters and no wrap of the runtime reaches them (T0353, T0357). A first
     byte of JA16SJIS at the end of such a text would be lost without a sign, as the server drops it when it converts to
     UTF-8 for the driver (GUID-B53EF51C). A NULL is not refused.
-    - a LONG column of a scrollable cursor, or beside a locator or a column of another type than CHAR, VARCHAR2, LONG
-      and NUMBER (`longscroll-4182`, `longdate-4182`);
+    - a LONG column of a scrollable cursor, of a query with functions of its WITH, or beside a locator or a column of
+      another type than CHAR, VARCHAR2, LONG and NUMBER (`longscroll-4182`, `longwith-4182`, `longdate-4182`); of the
+      scrollable cursor `run` gets SQLCODE -24390 at the FETCH FIRST (`longscroll-4182.out`), where Java refuses the
+      FETCH;
     - a column of CHAR data of a cursor variable beside a column of such another type (`dbms-4182.java.out`);
-    - a host table of texts in a block, whose elements the driver gives back only as characters
-      (`getPlsqlIndexTable`; `blocktable-4182`);
     - CALL with a text bind variable, which binds the variables of the routine as they are, so that no function can be
       put round them: static, dynamic (PREPARE and EXECUTE USING) and beside a cursor variable (`call-82a0`,
       `call-dynamic-82a0`, `call-curvar-82a0`, `.java.out`).
@@ -252,7 +273,7 @@ with why; nothing is made up in its place.
     Oracle does not take inside another WITH (`raw-withfunction`).
   - Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes, Oracle gives the one
     code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`).
-  - Tests: the 54 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
+  - Tests: the 65 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
     `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
 - **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
   the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of

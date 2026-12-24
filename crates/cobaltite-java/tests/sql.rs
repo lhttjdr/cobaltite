@@ -1008,3 +1008,91 @@ fn dbms_sql_route_for_long_and_cursor_variables_t0357() {
     assert_eq!(lines[4], "ORA-01476: divisor is equal to zero|ORA-06512: at \"COBALTITE.CBL_F\", line 3 1476");
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// The probe of `raw_route_host_tables_of_blocks_t0358`.
+const BLOCK_TABLE_PROBE: &str = r#"import java.util.List;
+
+public class BlockTables {
+    static void wrapped(String text, List<String> kinds) {
+        try {
+            CobolDatabase.Wrapped w = CobolDatabase.wrapped(text, kinds, true);
+            System.out.println(w.text());
+            System.out.println(w.slots());
+        } catch (CobolDatabase.Failed f) {
+            System.out.println(f.getMessage());
+        }
+    }
+
+    static CobolDatabase.Bind text(String value, byte[] sent) {
+        CobolDatabase.Bind b = new CobolDatabase.Bind(value, "Text");
+        b.sent = sent;
+        return b;
+    }
+
+    static void hex(List<CobolDatabase.Bind> column) {
+        try {
+            System.out.println(java.util.Arrays.toString(CobolDatabase.tableHex(CobolDatabase.Bound.table("Varchar2", column), 2, "JA16SJIS")));
+        } catch (CobolDatabase.Failed f) {
+            System.out.println(f.getMessage());
+        }
+    }
+
+    public static void main(String[] a) throws Exception {
+        wrapped("BEGIN :1(1) := :1 (2) || 'A'; :2 := :1.COUNT; END;", List.of("TextTable", "Number"));
+        wrapped("BEGIN P(:1); END;", List.of("TextTable"));
+        hex(java.util.Arrays.asList(text("AB", null), text(null, null), text("\u2252", new byte[] {(byte) 0x87, (byte) 0x90}), text("\u3042", null)));
+        hex(List.of(text("A".repeat(16384), null)));
+        java.sql.SQLException e = new java.sql.SQLException("ORA-01476: divisor is equal to zero\nORA-06512: at line 1\nORA-06512: at \"SYS.DBMS_SQL\", line 1955\nORA-06512: at line 1\n\nhttps://docs.oracle.com/error-help/db/ora-01476/", "22012", 1476);
+        System.out.println(CobolDatabase.withoutBlockLines(e).getMessage().replace("\n", "|"));
+    }
+}
+"#;
+
+/// At a database in JA16SJIS, whose bytes the JDBC driver converts, a host table of VARCHAR2 in a
+/// block of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13) is a local table of the wrap
+/// of the block (T0358): its elements come from a bound table of the hexadecimal characters of
+/// their bytes by UTL_RAW.CAST_TO_VARCHAR2 (PL/SQL Packages and Types Reference 19, UTL_RAW,
+/// GUID-E972F35F) and go back into another by UTL_RAW.CAST_TO_RAW (GUID-E837A246), in the same
+/// places, as the driver gives the elements of a PL/SQL table only as characters, from which a
+/// first byte at the end has gone (GUID-B53EF51C). A use of the table other than by its elements or
+/// methods is refused before the block runs; the bytes of an element are those of its host
+/// variable, else its characters in JA16SJIS, at most 16383. An error at a FETCH through DBMS_SQL
+/// (FETCH_ROWS, GUID-B086571D) loses only the last lines ORA-06512, of the runtime's own block and
+/// of SYS.DBMS_SQL: a line without a unit before them, of a function of a WITH, stays. At a
+/// database, `tests/oracle-sjis` (blocktable-4182, blocktable-8790, blocktable-whole,
+/// curvar-with-4182).
+#[test]
+fn raw_route_host_tables_of_blocks_t0358() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("block-tables-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("BlockTables.java"), BLOCK_TABLE_PROBE).unwrap();
+    javac(&folder, &["BlockTables.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("BlockTables").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let lines: Vec<&str> = shown.lines().collect();
+    assert_eq!(lines.len(), 6, "{shown}");
+    assert_eq!(
+        lines[0],
+        "DECLARE TYPE COBALTITE_TT IS TABLE OF VARCHAR2(8000 CHAR) INDEX BY BINARY_INTEGER; \
+         TYPE COBALTITE_HT IS TABLE OF VARCHAR2(32766) INDEX BY BINARY_INTEGER; COBALTITE_HI PLS_INTEGER; \
+         Q1 COBALTITE_TT; COBALTITE_H1 COBALTITE_HT; Q2 NUMBER := :i2; \
+         BEGIN COBALTITE_H1 := :h1; COBALTITE_HI := COBALTITE_H1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         Q1(COBALTITE_HI) := UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(COBALTITE_H1(COBALTITE_HI))); COBALTITE_HI := COBALTITE_H1.NEXT(COBALTITE_HI); END LOOP; \
+         BEGIN Q1(1) := Q1 (2) || 'A'; Q2 := Q1.COUNT; END; \
+         COBALTITE_H1.DELETE; COBALTITE_HI := Q1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         COBALTITE_H1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI))); COBALTITE_HI := Q1.NEXT(COBALTITE_HI); END LOOP; \
+         :g1 := COBALTITE_H1; :o2 := Q2; END;"
+    );
+    assert_eq!(lines[1], "[Slot[k=2, how=In], Slot[k=1, how=TableIn], Slot[k=1, how=TableOut], Slot[k=2, how=Out]]");
+    assert!(lines[2].starts_with("not supported in Java: the host table of the bind variable 1 in a block of PL/SQL other than by its elements, :1(i), or its methods, :1.COUNT,"), "{}", lines[2]);
+    assert_eq!(lines[3], "[4142, null, 8790, 82A0]");
+    assert_eq!(
+        lines[4],
+        "not supported in Java: the element 1 of the host table of the bind variable 2 has 16384 bytes, more than the 16383 which go into the block as \
+         hexadecimal characters in a VARCHAR2 of PL/SQL (T0358)"
+    );
+    assert_eq!(lines[5], "ORA-01476: divisor is equal to zero|ORA-06512: at line 1||https://docs.oracle.com/error-help/db/ora-01476/");
+    let _ = std::fs::remove_dir_all(&folder);
+}

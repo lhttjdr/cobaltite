@@ -1,10 +1,11 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. SJISLERR.
       * An error at the FETCH of a cursor with a LONG, which Java reads
-      * through DBMS_SQL in a block of its own (T0357): ORA-01476 of
-      * the second row. SQLERRMC and SQLERRML are those of OCI, which
-      * runs the query itself, without the lines ORA-06512 of the
-      * block of DBMS_SQL.
+      * through DBMS_SQL in a block of its own (FETCH_ROWS, PL/SQL
+      * Packages and Types Reference 19, DBMS_SQL, GUID-B086571D;
+      * T0357): ORA-01476 of the second row. SQLERRMC and SQLERRML are
+      * those of OCI, which runs the query itself, without the lines
+      * ORA-06512 of the block of DBMS_SQL.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

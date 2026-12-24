@@ -52,10 +52,15 @@
 //!   (`longbig-4182`); a LONG into PIC N is refused only with a row (`picn-long-4182`), and an
 //!   error at a FETCH has the SQLERRMC of `run`, without the lines ORA-06512 of DBMS_SQL but with
 //!   that of a function which the query calls, written as JDBC writes a message
-//!   (`dbms-error-4182.java.out`). Refused in Java, as the driver gives them only as characters
-//!   and no wrap reaches them: a host table which a block gives back (`blocktable-4182`), and
-//!   CALL with a text, static, dynamic and beside a cursor variable (`call-82a0`,
-//!   `call-dynamic-82a0`, `call-curvar-82a0`, `.java.out`); a NULL before them is not refused.
+//!   (`dbms-error-4182.java.out`), and a line ORA-06512 of a function of a WITH, which names no
+//!   unit, stays (`curvar-with-4182`, T0358); a LONG of a query with such a function is refused
+//!   in Java (`longwith-4182.java.out`). A host table of texts in a block goes in and comes back
+//!   as its bytes, X'4182' and X'8790' too, through a local table of the wrap of the block whose
+//!   elements go as hexadecimal characters (T0358, `blocktable-4182`, `blocktable-8790`); a block
+//!   which uses the table whole is refused in Java (`blocktable-whole.java.out`). Refused in Java,
+//!   as the driver gives them only as characters and no wrap reaches them: CALL with a text,
+//!   static, dynamic and beside a cursor variable (`call-82a0`, `call-dynamic-82a0`,
+//!   `call-curvar-82a0`, `.java.out`); a NULL before them is not refused.
 //!   RETURNING takes texts of up to 32767 bytes in 33 pieces, so it refuses nothing
 //!   after the statement ran (`raw_route_returning_and_block_wrap_t0353`).
 //! - The wrap of the query for those bytes (T0337): DUMP pieces above 2000 bytes (`raw-long`),
@@ -87,7 +92,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 60;
+const PROGRAM_COUNT: usize = 65;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,

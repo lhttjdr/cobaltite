@@ -3,8 +3,9 @@
       * A LONG into a PIC N host variable: with no row the SELECT finds
       * nothing (SQLCODE 1403); with a row it is refused, in Java as in
       * run, as Pro*COBOL gets it in the national character set
-      * (Pro*COBOL Developer's Guide 26, 14.8.5), which no conversion
-      * of a LONG gives (T0357, through DBMS_SQL in Java).
+      * (Pro*COBOL Developer's Guide 26, 14.8.5 CHARSET_PICN,
+      * GUID-974C52A4), which no conversion of a LONG gives (T0357,
+      * through DBMS_SQL in Java).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

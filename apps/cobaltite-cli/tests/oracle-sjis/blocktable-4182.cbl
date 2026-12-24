@@ -4,10 +4,13 @@
       * element set by SELECT INTO to X'4182' of JA16SJIS, a first
       * byte at the end.
       * Pro*COBOL gets the bytes (Database Globalization Support Guide
-      * 19, GUID-372A5104). Java refuses the table before the block:
-      * the driver gives its elements only as characters
+      * 19, GUID-372A5104). Java has the table as a local table of the
+      * wrap of the block, whose elements go in and out as hexadecimal
+      * characters of their bytes (UTL_RAW.CAST_TO_RAW, PL/SQL Packages
+      * and Types Reference 19, GUID-E837A246; T0358), as the driver
+      * gives the elements of a PL/SQL table only as characters
       * (getPlsqlIndexTable), from which the server drops X'82' at the
-      * end (GUID-B53EF51C; T0353).
+      * end (GUID-B53EF51C).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

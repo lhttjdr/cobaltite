@@ -82,7 +82,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - **驱动会转换字节的、字符集与 NLS_LANG 相同的数据库**（T0323）：在 JA16SJIS 数据库上，驱动经由字符保存 `oracle.sql.CHAR` 的字节，X'8790' 存为 X'81E0'，并以 UTF-8 给出列（T0293，见[证据](evidence.md#jdbc-bytes)）；其他字符集未实测，所以只有 AL32UTF8 算作保留字节。在那里运行时按字符发送文本（`setString`，不需要 orai18n.jar），但字符保不住其字节的文本按原样发送：
   - 码位不能从其字符还原（X'8790'、X'ED40'）或不是字符（单独的 X'82'、X'4182'，T0328）的宿主变量文本，作为其字节的 RAW 放进 `UTL_RAW.CAST_TO_VARCHAR2(:n)` 发送（PL/SQL Packages and Types Reference，UTL_RAW），数据库按原样得到这些字节，与 NLS_LANG 为数据库字符集时的 OCI 相同（GUID-372A5104）。`CobolDatabase.asBytes` 在文本中每个这样的绑定变量外面加上这个函数，它与 `bound` 用同一方式读引号（`quoteEnd`），所以两者看到相同的标记，注释中的也一样；日志中写的是 `run` 发送的文本（T0350，`invalid-*`）。
   - 宿主表的各行：某一行的文本这样发送时，该列所有行的文本都这样发送（`bytesSent`）；其中字节未知的文本按 NLS_LANG 字符集中的字符的字节发送（`rawBytes`），X'8790' 旁边的 X'82A0' 按其字节发送（`table-82a0`）。
-  - 拒绝：超过 RAW 的 2000 字节的这种文本（`long-8790`、`table-long`），该字符集没有的字符，以及 PL/SQL 块或 CALL 中字符保不住其字节的文本，因为其绑定变量可能返回值（`call-8790`）；字符能保住字节的文本按字符送入块中（`block-82a0`）。
+  - 拒绝：超过 RAW 的 2000 字节的这种文本（`long-8790`、`table-long`），该字符集没有的字符，以及 PL/SQL 块或 CALL 中字符保不住其字节的文本，因为其绑定变量可能返回值（`call-8790`）；字符能保住字节的文本按字符送入块中（`block-82a0`）。块的宿主表的元素不被拒绝：它们按字节送入（`blocktable-8790`，见下）。
   - 没有 orai18n.jar 时，以 ORA-17056 失败的连接被拒绝并说明原因：在 JVM 中已有一次成功登录之后，ojdbc11 23.26.4 在同一 JVM 中对 JA16SJIS 数据库的第二次登录失败，例如 AT 数据库（“ORA-17056: Non supported character set”，T0337 实测）；第一次登录时，消息说明这是第一次。有 orai18n.jar 时两个都能连接；测试对每个程序都分别在有和没有它的情况下运行（`second-logon.without-orai18n.out`，T0350）。
 
   - 查询（游标、SELECT INTO、动态 SQL）的 CHAR 和 VARCHAR2 列按数据库所存的字节取得，由服务器给出，因为驱动没有任何办法给出它们（T0334，T0337，[证据](evidence.md#jdbc-stored-bytes-ja16sjis)）。查询被包装成 `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW`，每个这样的列为 `UTL_RAW.CAST_TO_RAW(Ci)`（GUID-E837A246），可能超过 RAW 的 2000 字节时为每 1000 字节一个 `DUMP(Ci, 16, start, 1000)`（GUID-A05793C9）。for_update_clause 放在外层查询之后，在那里 OF 只能指定 WITH 的列（ORA-00904）。OF 只决定哪些表的行被锁定（GUID-CFA006CA）：所以单表查询时省去 OF（`CobolDatabase.forUpdate`）。注释留在文本中，读取单词时不看注释。日志中写的是查询本身的文本（`CobolDatabase.raw`）。
@@ -91,21 +91,26 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - TO_CHAR 给出的文本不会更长，所以语句执行后不再拒绝任何东西；运行时读出的表达式个数与 INTO 不同的 returning_clause 在执行前被拒绝；
     - 日志中写的是程序的文本。
   - 块把每个文本以其包装中变量的 `UTL_RAW.CAST_TO_RAW(Qk)` 返回，即 PL/SQL 所持有的字节（GUID-E837A246；`block-4182`）。
+  - 块中 VARCHAR2 的宿主表（Programmer's Guide 10.2，6-10 至 6-13）是块的包装中的局部表 `Qk`，所以其元素按字节送入和返回（T0358；`blocktable-4182`、`blocktable-8790`）：
+    - 块执行前，元素由一个绑定的表取得，该表存放其字节的十六进制字符，驱动按原样发送，经 `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW，GUID-E972F35F）转换；块执行后经 `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）放回另一个绑定的表，下标不变；
+    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；超过 16383 字节的元素，其十六进制字符放不进 PL/SQL 的 VARCHAR2，在块执行前被拒绝；
+    - 局部表的元素为 8000 个字符，与 `run` 的绑定相同；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
   - LONG 列（SQL 的任何函数都不接受它）和游标变量（其查询在打开它的块中）通过 DBMS_SQL 读取，每个文本按 PL/SQL 所持有的字节取得（T0357；`longcolumn-4182`、`curvar-4182`、`dbms-4182`；PL/SQL Packages and Types Reference 19，DBMS_SQL）：
     - 带 LONG 列的查询在块中作为 REF CURSOR 打开，游标变量是其块的包装中的局部 REF CURSOR；之后由 TO_CURSOR_NUMBER 把它变成 DBMS_SQL 的游标（GUID-C105E213）；
     - DESCRIBE_COLUMNS（GUID-E7924792）给出其类型；有 CHAR、VARCHAR2 或 LONG 列、其余只有 NUMBER 列时，在那里定义每一列（DEFINE_COLUMN，GUID-7D8E4D94），每个文本（LONG 也一样）定义为 32767 字节的 VARCHAR2；否则由 TO_REFCURSOR（GUID-6006977D）把它变回 REF CURSOR；
-    - 每次 FETCH 是一个带 FETCH_ROWS 的块，把每个文本以 `UTL_RAW.CAST_TO_RAW`（GUID-E837A246）返回，送入 PIC N 时用 TO_NCHAR；超过 32767 字节的 LONG（COLUMN_VALUE 以其“截断之前”的 actual_length 或 column_error 中的 ORA-01406 表明，GUID-4BD2A96C）在取得任何字节之前被拒绝（`longbig-4182`）；LONG 送入 PIC N 只在有行时被拒绝，与 `run` 相同（`picn-long-4182`）；
+    - 每次 FETCH 是一个带 FETCH_ROWS 的块，把每个文本以 `UTL_RAW.CAST_TO_RAW`（GUID-E837A246）返回，送入 PIC N 时用 TO_NCHAR；超过 32767 字节的 LONG（COLUMN_VALUE 以其“截断之前”的 actual_length 或 column_error 中的 ORA-01406 表明，GUID-4BD2A96C）在取得任何字节之前被拒绝（`longbig-4182`：40000 字节的 LONG 给出 ORA-01406，actual_length 为 32767，用 Oracle Free 23.26.4 实测，所以消息说“超过 32767 字节”）；LONG 送入 PIC N 只在有行时被拒绝，与 `run` 相同（`picn-long-4182`）；
     - 这些块中的错误去掉 SYS.DBMS_SQL 和块本身的 ORA-06512 行，因为 OCI 直接执行查询，SQLERRMC 中没有这些行；查询调用的函数的行保留，与 `run` 相同（`dbms-error-4182`）；TO_CURSOR_NUMBER 之后的错误在抛出前先关闭该游标；
+    - 这些行从最内层的调用向外排列，所以只去掉最后的行：末尾没有单元名的行（运行时的块），然后是 SYS.DBMS_SQL 的行；它们之前没有单元名的行（程序的块用动态 SQL 打开的查询的 WITH 中函数的行）保留（T0358，`curvar-with-4182`）。带这种函数的游标查询不在运行时自己的块中打开，因为那里的行无法与函数的行区分：它与其他查询一样处理（`raw`，有 CHAR 数据时在那里被拒绝，`raw-withfunction`）；
     - LONG 不用 DEFINE_COLUMN_LONG 和 COLUMN_VALUE_LONG 读取：FETCH_ROWS 与定义不在同一次调用中时（每次 FETCH 都是如此），对于第二行 LONG 为 NULL 的两行，它们没有给出第一行的任何字节（用 Oracle Free 23.26.4 实测）；
-    - NOT FOUND 之后不再发送 FETCH_ROWS，因为 DBMS_SQL 此时会引发 ORA-01002（用 Oracle Free 23.26.4 实测）；CLOSE 发送 CLOSE_CURSOR。
+    - NOT FOUND 之后不再发送 FETCH_ROWS，因为 DBMS_SQL 此时会引发 ORA-01002（用 Oracle Free 23.26.4 实测）；CLOSE 发送 CLOSE_CURSOR；
+    - 关闭的或被块再次打开的游标变量丢掉其行；打开它的块的语句，其 REF CURSOR 可能仍被其他游标变量读取，只在没有游标变量再读取时才关闭（T0358，`curvar-shared`）。
   - 拒绝（T0353，T0357）：驱动只按字符给出下列文本，运行时的包装也够不到它们。这种文本末尾的 JA16SJIS 首字节会无声无息地丢失，因为服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。NULL 不被拒绝。
-    - 可滚动游标的 LONG 列，或与定位符或 CHAR、VARCHAR2、LONG、NUMBER 以外类型的列并列的 LONG 列（`longscroll-4182`、`longdate-4182`）；
+    - 可滚动游标的 LONG 列、WITH 中带函数的查询的 LONG 列，或与定位符或 CHAR、VARCHAR2、LONG、NUMBER 以外类型的列并列的 LONG 列（`longscroll-4182`、`longwith-4182`、`longdate-4182`）；对于可滚动游标，`run` 在 FETCH FIRST 时得到 SQLCODE -24390（`longscroll-4182.out`），Java 则拒绝该 FETCH；
     - 与这种其他类型的列并列的游标变量的 CHAR 数据列（`dbms-4182.java.out`）；
-    - 块中的文本宿主表，驱动只按字符返回其元素（`getPlsqlIndexTable`；`blocktable-4182`）；
     - 带文本绑定变量的 CALL，它按原样绑定例程的变量，所以无法在其外面加函数：静态的、动态的（PREPARE 和 EXECUTE USING）以及与游标变量并列的（`call-82a0`、`call-dynamic-82a0`、`call-curvar-82a0`，`.java.out`）。
   - 拒绝：多表查询的 FOR UPDATE，因为不知道连接的 WITH 的 FOR UPDATE 锁定的行是否就是查询本身锁定的行（`raw-forupdate.java.out`）；以及 WITH 中带有函数的查询，Oracle 不在另一个 WITH 内接受它（`raw-withfunction`）。
   - 数据库按字符保存的值（CLOB、NCHAR、NVARCHAR2 或 Oracle 生成的文本），Oracle 给出每个字符唯一的码位，U+2252 为 X'81E0'，Java 也一样（`Value.held`；`held-8790.cbl`）。
-  - 测试：`tests/oracle-sjis` 的 54 个程序（`tests/oracle_sjis.rs` 的 `two_codes_of_one_character_in_ja16sjis`），每个在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
+  - 测试：`tests/oracle-sjis` 的 65 个程序（`tests/oracle_sjis.rs` 的 `two_codes_of_one_character_in_ja16sjis`），每个在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
 - **消息和列名**（T0323）：驱动在任何数据库上都以字符给出错误消息（SQLERRMC、`CALL "SQLGLM"`）和 DESCRIBE 的列名，而 Pro*COBOL 取得字符集与 NLS_LANG 相同的数据库所存的字节（GUID-372A5104）。在那里 Java 拒绝含有多个码位的字符或 U+FFFD 的消息和列名（`charactersOfTheDatabase`），只看 SQLERRMC 或 MSG-TEXT 存入的部分；由 `tests/oracle-sjis` 的 `glm-8790.cbl`、`glm-long.cbl`（在 SQLERRMC 的 70 字节之后，不拒绝）和 `name-8790.cbl` 测试。
 - **来自数据库的文本的字节**（`Value.chars`，即 Rust 的 `Value::Chars`，T0314）：在字符集与 NLS_LANG 相同的 AL32UTF8 数据库上（`Database.carriesBytes`），运行时用 `getBytes` 取得数据库所存的字节（见[证据](evidence.md#jdbc-bytes)）：CHAR、VARCHAR2 和 LONG 列，RETURNING 的文本，以及块或 CALL 在绑定变量中返回的值。它们走与 `run` 相同的路径：
   - 按原样放入 PIC X、VARCHAR 以及字符的外部数据类型（已测试 CHARF 和 STRING），在字符之前截断，指示符计字节数（Pro\*COBOL Programmer's Guide 10.2，4-19）；Method 4 和 ANSI 描述符也一样，WHERE CURRENT OF 的 ROWID 是 ASCII，也照样可用。
