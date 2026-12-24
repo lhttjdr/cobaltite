@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 13);
+    assert_eq!(manifest["format"], 14);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1110,8 +1110,9 @@ fn units_plain_and_gzip_graph() {
 }
 
 /// A base manifest of another format is refused, with the reason: format 1; format 11, whose
-/// REACHES went from statement to statement (format 12 has the Definitions vertices); and format 12, whose
-/// ids of the factory, object, CLASS-OBJECT and methods of a class were not their own (format 13).
+/// REACHES went from statement to statement (format 12 has the Definitions vertices); format 12, whose
+/// ids of the factory, object, CLASS-OBJECT and methods of a class were not their own (format 13); and format 13,
+/// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1119,14 +1120,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12] {
+    for old in [1, 11, 12, 13] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 13") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 14") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2093,4 +2094,145 @@ fn coverage_ids_with_a_repeated_name_in_one_file() {
     std::fs::write(root.join("src/q.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\n").unwrap();
     assert_eq!(ids(&root).0, vec!["program:P@src/p.cbl", "program:P~2"]);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED: 3.0 is not
+/// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), `analyze` tells no offset or length of a data item and
+/// no size of a group parameter in the id of a method; each data item has `unknown: ["storage-rules"]` and each
+/// program the reason as `storage_unknown`, as `layout` refuses such a version and the backend withholds them
+/// (T0415, T0425, T0436). At 11.0, whose pages were read, they are there and no program has `storage_unknown`.
+#[test]
+fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n    05 A PIC X(3).\n    05 B PIC 9(4) COMP-X.\n01 S REDEFINES R PIC X(5).\n\
+                   PROCEDURE DIVISION.\n    MOVE 'ABC' TO A.\n    MOVE 1 TO B.\n    DISPLAY A S.\n    GOBACK.\n";
+    let class = "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+                 CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
+                 IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 G.\n    05 C PIC X(3).\n    05 D PIC 9(4) COMP-X.\n\
+                 PROCEDURE DIVISION USING G.\n    DISPLAY C.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS Shows.\n";
+    let at = |dialect: &str| {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-storage-{}-{}", dialect.replace([':', '.'], "-"), std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        std::fs::write(root.join("t.cbl"), program).unwrap();
+        std::fs::write(root.join("shows.cbl"), class).unwrap();
+        let out = root.join("out");
+        analyze(&root, &out);
+        let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+        for unit in ["t.cbl", "shows.cbl"] {
+            assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
+        }
+        assert_eq!(manifest["format"], serde_json::json!(14));
+        let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let _ = std::fs::remove_dir_all(&root);
+        let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {
+            graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == label).map(|v| (v["id"].as_str().unwrap().to_string(), v["properties"].clone())).collect()
+        };
+        // The ids of the edges, with the size of the group in the method id as it is at MF:3.0.
+        let edges: std::collections::BTreeSet<String> =
+            graph.iter().filter(|v| v["type"] == "relationship").map(|v| v["properties"]["id"].as_str().unwrap().replace("show(G5)", "show(G?)")).collect();
+        (nodes("Program"), nodes("DataItem"), edges)
+    };
+    use serde_json::json;
+
+    let (programs, items, known_edges) = at("MF:11.0");
+    assert!(programs.contains_key("program:SHOWS/OBJECT/show(G5)"), "{programs:?}");
+    assert!(programs.values().all(|p| p.get("storage_unknown").is_none()), "{programs:?}");
+    let place = |id: &str| (items[id]["offset"].clone(), items[id]["length"].clone(), items[id].get("unknown").cloned());
+    assert_eq!(place("data:T/R"), (json!(0), json!(5), None));
+    assert_eq!(place("data:T/R.B"), (json!(3), json!(2), None));
+    assert_eq!(place("data:SHOWS/OBJECT/show(G5)/G"), (json!(0), json!(5), None));
+
+    let (programs, items, edges) = at("MF:3.0");
+    assert_eq!(programs.keys().cloned().collect::<Vec<_>>(), ["program:SHOWS", "program:SHOWS/OBJECT", "program:SHOWS/OBJECT/show(G?)", "program:T"]);
+    for (id, p) in &programs {
+        let why = p["storage_unknown"].as_str().unwrap_or_else(|| panic!("{id}: {p}"));
+        assert!(why.starts_with("The storage rules of ") && why.contains("MF:2.1, MF:2.2"), "{id}: {why}");
+    }
+    assert!(items.contains_key("data:T/R.B") && items.contains_key("data:SHOWS/OBJECT/show(G?)/G.D"), "{items:?}");
+    for (id, p) in &items {
+        assert_eq!(p["unknown"], json!(["storage-rules"]), "{id}: {p}");
+        for key in ["offset", "length", "offset_varies", "assumed"] {
+            assert!(p.get(key).is_none(), "{id}: {p}");
+        }
+    }
+    // The rest of the item stays.
+    assert_eq!((items["data:T/R.B"]["usage"].clone(), items["data:T/R.B"]["picture"].clone()), (json!("comp-x"), json!("9(4)")));
+    // The edges stay, the same as at 11.0: parts, REDEFINES and OVERLAPS, USES, REACHES, statements and blocks.
+    assert_eq!(edges, known_edges);
+    for label in [" HAS_PART ", " REDEFINES ", " OVERLAPS ", " USES", " REACHES ", " CONTAINS ", " HAS_BLOCK ", " DEFINES ", " DEFINES_INTO "] {
+        assert!(edges.iter().any(|e| e.contains(label)), "{label}: {edges:?}");
+    }
+    assert!(edges.contains("data:T/S OVERLAPS data:T/R"), "{edges:?}");
+}
+
+/// A group parameter whose size cannot be told, as with a missing copybook in it (the `?` of `layout`), is `G?` in
+/// the id of its method, not a guessed `G0` (T0436; docs/ai/graph-export/README.md, "Names of programs").
+#[test]
+fn group_parameter_of_unknown_size_is_g_question_mark() {
+    let class = "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+                 CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
+                 IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 G.\n    05 C PIC X(3).\n    COPY NOWHERE.\n\
+                 PROCEDURE DIVISION USING G.\n    DISPLAY C.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS Shows.\n";
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-unknown-group-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("shows.cbl"), class).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    let _ = std::fs::remove_dir_all(&root);
+    let programs: Vec<String> = graph
+        .lines()
+        .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "Program")
+        .map(|v| v["id"].as_str().unwrap().to_string())
+        .collect();
+    assert!(programs.iter().any(|p| p == "program:SHOWS/OBJECT/show(G?)"), "{programs:?}");
+    assert!(graph.contains("\"id\":\"data:SHOWS/OBJECT/show(G?)/G\""), "{graph}");
+    assert!(graph.contains("\"unknown\":[\"layout\"]"), "{graph}");
+}
+
+/// Overloads which differ only in the size of a group parameter have one signature where the storage rules are not
+/// known (MF:3.0; HRLHLHPDF40Q): the first in the source is `show(G?)`, the second `show(G?)~2`, so their ids follow
+/// the order of the methods and swap when the methods do (T0436; docs/ai/graph-export/README.md, "Storage rules not
+/// known"). At 11.0 each has its size, `show(G3)` and `show(G4)`, whatever the order.
+#[test]
+fn overloads_by_group_size_follow_their_order_where_the_storage_rules_are_not_known_hrlhlhpdf40q() {
+    let method = |group: &str, picture: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 {group}.\n    05 F-{group} PIC {picture}.\n\
+             PROCEDURE DIVISION USING {group}.\n    DISPLAY F-{group}.\nEND METHOD \"show\".\n"
+        )
+    };
+    let (three, four) = (method("G1", "X(3)"), method("G2", "X(4)"));
+    let ids = |dialect: &str, methods: [&str; 2]| -> std::collections::BTreeSet<String> {
+        let class = format!(
+            "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+             CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n{}END OBJECT.\nEND CLASS Shows.\n",
+            methods.concat()
+        );
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-overloads-{}-{}", dialect.replace([':', '.'], "-"), std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        std::fs::write(root.join("shows.cbl"), class).unwrap();
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = read_text(&out.join("graph.ndjson"));
+        let _ = std::fs::remove_dir_all(&root);
+        graph
+            .lines()
+            .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+            .filter(|v| v["type"] == "node" && v["labels"][0] == "DataItem")
+            .map(|v| v["id"].as_str().unwrap().to_string())
+            .filter(|id| !id.contains(".F-"))
+            .collect()
+    };
+    let set = |ids: &[&str]| ids.iter().map(|s| format!("data:SHOWS/OBJECT/{s}")).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(ids("MF:11.0", [&three, &four]), set(&["show(G3)/G1", "show(G4)/G2"]));
+    assert_eq!(ids("MF:11.0", [&four, &three]), set(&["show(G3)/G1", "show(G4)/G2"]));
+    assert_eq!(ids("MF:3.0", [&three, &four]), set(&["show(G?)/G1", "show(G?)~2/G2"]));
+    assert_eq!(ids("MF:3.0", [&four, &three]), set(&["show(G?)/G2", "show(G?)~2/G1"]));
 }

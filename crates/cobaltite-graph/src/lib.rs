@@ -25,7 +25,7 @@ pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 13;
+pub const FORMAT: u32 = 14;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -148,6 +148,10 @@ pub struct Source<'a> {
     /// which another file of the project has too: their ids get `@<unit>` after that name, and so do
     /// all ids under them (docs/ai/graph-export/README.md#ids). Empty where no other file has one of them.
     pub shared_names: &'a [String],
+    /// Why the storage rules of the dialect at its version are not known, where they are not (T0415, T0436,
+    /// `cobaltite_project::storage_unknown`): the data items then have no `offset` or `length`, a group
+    /// parameter of a method no size in its id, and each program has this as `storage_unknown`.
+    pub storage_unknown: Option<&'a str>,
 }
 
 /// The graph of the programs of one source file.
@@ -160,9 +164,10 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
 pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
     let places = Places::new(tree, source, &model.source_bytes);
-    let ids = program_ids_in(model, source.unit, source.shared_names);
+    let sizes = source.storage_unknown.is_none();
+    let ids = program_ids_in_sized(model, source.unit, source.shared_names, sizes);
     // The own name of each, the last part of its id: names have no `/` ([`program_ids`]).
-    let owns: Vec<String> = program_ids(model).iter().map(|id| id.rsplit('/').next().unwrap_or(id).to_string()).collect();
+    let owns: Vec<String> = ids::program_ids_sized(model, sizes).iter().map(|id| id.rsplit('/').next().unwrap_or(id).to_string()).collect();
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
@@ -178,7 +183,7 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
             g.edge("CONTAINS", ("Program", &format!("program:{}", ids[parent])), ("Program", &format!("program:{}", ids[i])), props);
         }
     }
-    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql, with_reaches);
+    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql, with_reaches, sizes);
     g
 }
 
@@ -187,7 +192,13 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
 /// programs in them are under that: `NAME@<unit>/INNER`. `~n` counts within one file, `@<unit>` tells
 /// files apart: `T@src/t.cbl`, `T~2`, `T@src/t2.cbl` (docs/ai/graph-export/README.md, "Names of programs").
 pub fn program_ids_in(model: &Model, unit: &str, shared_names: &[String]) -> Vec<String> {
-    let plain = program_ids(model);
+    program_ids_in_sized(model, unit, shared_names, true)
+}
+
+/// [`program_ids_in`]; `sizes` false where the storage rules are not known ([`Source::storage_unknown`]): a group
+/// parameter of a method is then `G?` ([`ids::program_ids_sized`]).
+fn program_ids_in_sized(model: &Model, unit: &str, shared_names: &[String], sizes: bool) -> Vec<String> {
+    let plain = ids::program_ids_sized(model, sizes);
     let mut ids: Vec<String> = Vec::with_capacity(plain.len());
     for (p, id) in model.programs.iter().zip(&plain) {
         let id = match p.parent {
@@ -293,6 +304,10 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, (prog, own
     program_props.insert("name".into(), json!(own));
     program_props.insert("source".into(), json!(source.unit));
     program_props.insert("analysed".into(), json!(true));
+    // Why none of its data items has an offset or a length (T0436).
+    if let Some(why) = source.storage_unknown {
+        program_props.insert("storage_unknown".into(), json!(why));
+    }
     let mut unknown = calls::unknowns(p);
     for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)) {
         let all = unknown.entry(node).or_default();

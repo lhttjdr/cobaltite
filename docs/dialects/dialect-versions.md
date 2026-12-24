@@ -44,6 +44,7 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
     - Hover on a data item says "Offset and length not shown" with the reason.
     - The inspector and the table of layouts in the desktop application show the reason instead of the bytes.
     - Tests: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` (backend), `hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` (language server), each at `MF:3.0` and `MF:11.0`.
+  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known), T0436). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:3.0` and `MF:11.0`.
 
 The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Developer books of each, and Visual COBOL 2.3 Update 2), read for T0415. Each says the same in all seven, and what MF.toml has:
 

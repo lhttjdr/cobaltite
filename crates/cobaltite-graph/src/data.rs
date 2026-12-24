@@ -15,11 +15,12 @@ use super::{Graph, Places};
 use crate::control::{Cfg, Node};
 
 /// `with_reaches` false leaves out the reaching definitions (`Definitions`, `DEFINES_INTO`, `REACHES`),
-/// which nothing else here needs: the control level of `analyze` has none of them.
+/// which nothing else here needs: the control level of `analyze` has none of them. `sizes` false where the storage
+/// rules are not known (`Source::storage_unknown`, T0436): no data item then has an offset or a length ([`layout`]).
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool) {
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool, sizes: bool) {
     for (i, p) in model.programs.iter().enumerate() {
-        items(g, places, p, &ids[i], &data_ids[i]);
+        items(g, places, p, &ids[i], &data_ids[i], sizes);
         files(g, places, p, &ids[i], &data_ids[i]);
     }
     // The uses of each program's statements, with the program of the item.
@@ -108,7 +109,7 @@ fn kebab(debug: &str) -> String {
     out
 }
 
-fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
+fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String], sizes: bool) {
     let program = format!("program:{prog}");
     for (i, item) in p.items.iter().enumerate() {
         let mut props = places.of(&item.node);
@@ -130,7 +131,7 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
         if let Some(r) = item.redefines {
             props.insert("redefines".into(), json!(ids[r]));
         }
-        layout(&mut props, item);
+        layout(&mut props, item, sizes);
         g.node("DataItem", &ids[i], props);
         // Level 66 belongs to its record, which qualifies it, but is no part of it.
         match item.parent.filter(|_| item.level != 66) {
@@ -163,9 +164,14 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
 /// `length`, the bytes of one occurrence. `offset_varies` is the `~` of `layout`: an OCCURS
 /// DEPENDING ON before the item moves it, and the offset is that for the most occurrences.
 /// `assumed` has `layout` for its `!`: rules which are only assumed decide it. Where it cannot be
-/// told, its `?`, `unknown` has `layout`.
-fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobaltite_semantics::DataItem) {
+/// told, its `?`, `unknown` has `layout`. Where the storage rules of the version are not known (`sizes`
+/// false, T0436), as `layout` refuses such a version, none of this is told: `unknown` has `storage-rules`, and
+/// the program has the reason as `storage_unknown`.
+fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobaltite_semantics::DataItem, sizes: bool) {
     match item.layout {
+        _ if !sizes => {
+            props.insert("unknown".into(), json!(["storage-rules"]));
+        }
         Some(l) => {
             props.insert("offset".into(), json!(l.offset));
             props.insert("length".into(), json!(l.size));

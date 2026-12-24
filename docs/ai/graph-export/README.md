@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 13)
+# Graph export: control flow and data flow as JSON lines (format 14)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 13 (2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 14 (2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -22,6 +22,7 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 - [Control flow](#control-flow)
 - [Data flow](#data-flow)
 - [Between programs](#between-programs)
+- [Storage rules not known](#storage-rules-not-known)
 - [Unknown](#unknown)
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)
@@ -175,7 +176,7 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
   is `INDEXER`. A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
   `ITERATOR`), so no id ends with `/`.
 - A method is its name and its signature: the types of its USING parameters, each
-  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT; a group is `G<bytes>`), as
+  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT; a group is `G<bytes>`, or `G?` where its size is not known: [Storage rules not known](#storage-rules-not-known), or a missing copybook), as
   `show(V:S9(9):BINARY,V:X)`. RETURNING is no part of it, as in the signature of Enterprise COBOL
   (6.4 Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
   removing or moving an overload changes no other id.
@@ -232,12 +233,12 @@ Only here are the properties flat.
 
 | Type | What | Properties besides `id`, `unit` and the position |
 |---|---|---|
-| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed) |
+| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed), `storage_unknown` (why no data item has an offset or a length: [Storage rules not known](#storage-rules-not-known)) |
 | `Section` | a section of the procedure division | `name`, `declarative` |
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
-| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow)) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow); none of the three where the storage rules are not known) |
 | `Definitions` | a set of the writes of a data item that reach a read of it ([Data flow](#data-flow)) | `item` (the id of the data item); no position |
 | `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
@@ -417,7 +418,9 @@ How the edges are made:
     `layout`); the offset is then that for the most occurrences;
   - `assumed: ["layout"]` where rules which are only assumed decide it (the `!` of `layout`);
   - where it cannot be told (the `?` of `layout`, such as in a record with a missing copybook),
-    neither is written, and `unknown` has `layout` ([Unknown](#unknown)).
+    neither is written, and `unknown` has `layout` ([Unknown](#unknown));
+  - where the storage rules of the version are not known, none of this is written, and `unknown`
+    has `storage-rules` ([Storage rules not known](#storage-rules-not-known)).
   An item and the one it REDEFINES have the same offset.
 
 ## Between programs
@@ -522,6 +525,17 @@ as the parameter's direction says.
 - A program of the project with the name of a call is the target of `CALLS`, as for the other
   routines. Only `CALLS` changes: each unit is analysed without the rest of the project, so the
   statement still has `mqi`, and `USES` and `REACHES` still follow the directions of the MQI.
+
+## Storage rules not known
+
+Where the storage rules of the dialect at its version are not known, the graph tells no offsets, lengths or group sizes, and each program says why. `cobaltite layout` and `run` refuse such a version, and the hover of the language server shows no offsets there either.
+
+- Which versions: those of `cobaltite_rules::STORAGE_CHECKED` that were not read, such as `dialect = "MF:3.0"`. Micro Focus 4.0 and later let COMP-X have 16 bytes (HRLHLHPDF40Q), so the rules of 2.x do not carry over. `rules` in `cobaltite.toml`, or another dialect, gives the storage rules ([dialect-versions.md](../../dialects/dialect-versions.md)).
+- `Program`: `storage_unknown`, the reason as text, as in "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ...". Not written where the rules are known.
+- `DataItem`: no `offset`, `length`, `offset_varies` or `assumed`; `unknown: ["storage-rules"]` instead. Name, level, picture, usage, OCCURS, REDEFINES and the edges stay.
+- Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:3.0 where MF:11.0 has `show(G5)`.
+- Overloads that differ only in the size of a group then have the same signature, and the second in the source is `show(G?)~2` ([Names of programs](#names-of-programs)). Their ids then depend on the order of the methods: moving one swaps them. An indexer that keys on these ids should not take such an id as the same method after a reorder.
+- Format 14 started with this. A base layer of format 13 is refused, since its units at such versions had offsets.
 
 ## Unknown
 
