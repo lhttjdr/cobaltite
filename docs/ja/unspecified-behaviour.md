@@ -528,10 +528,10 @@ Oracle Database Free でまだ測定すべきもの。どの点も先に `values
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 520 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 525 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、30 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行）です。
-- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 470。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、35 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行）です。
+- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 475。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
@@ -542,7 +542,7 @@ Oracle Database Free でまだ測定すべきもの。どの点も先に `values
 | `UNC` | 18 | undefined 1、unknown 17 | なし |
 | `UFI` | 14 | undefined 6、unknown 8 | なし |
 | `UCA` | 16 | undefined 1、unspecified 1、unknown 14 | なし |
-| `UCB` | 5 | unknown 5 | なし |
+| `UCB` | 10 | unknown 10 | なし |
 | `UDI` | 58 | undefined 5、unknown 53 | なし |
 | `USC` | 46（12 行は T0365 が発見） | unknown 46 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
