@@ -110,10 +110,11 @@ pub struct Settings {
     /// and object references. With NOINITPTR it does not change them (the page INITPTR and
     /// HRLHLHPDF90B in Visual COBOL 8.0). Only Micro Focus looks at it.
     pub initializes_pointers: bool,
-    /// FASTINIT of Micro Focus, its default, which DIALECT"MF" sets as well: in a table of groups
+    /// FASTINIT of Micro Focus, its default from 3.0 on, which DIALECT"MF" sets as well: in a table of groups
     /// which INITIALIZE goes through, the FILLER items, pointers and object references of the
     /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
-    /// COBOL 8.0). False for others.
+    /// COBOL 8.0). NOFASTINIT is the default up to 2.3 Update 2 (GUID-4ADDAE29 of 2.1 to 2.3 Update 2), and
+    /// the levels before 16 have no FASTINIT (see `nofastinit_by_default`). False for others.
     pub fast_init: bool,
     /// OOCTRL W of Micro Focus: `Some(true)` with +W, by which the WORKING-STORAGE of an object or
     /// class object is its object storage, `Some(false)` with -W. `None` when no OOCTRL gives it,
@@ -268,8 +269,9 @@ pub struct Settings {
     pub ignores_exec: bool,
     /// Directives of Micro Focus which are on by default, and what their NO forms change: see [`Flag`].
     pub flags: Flags,
-    /// SOURCE-ENCODING of Micro Focus: the encoding of the source, ANSI by default, which a byte
-    /// order mark makes UTF (GUID-8D8BB85B). The source is read as the project tells here.
+    /// SOURCE-ENCODING of Micro Focus: the encoding of the source, ANSI by default (OEM up to 2.3 Update 1, see
+    /// `oem_source_by_default`), which a byte order mark makes UTF (GUID-8D8BB85B). The source is read as the
+    /// project tells here.
     pub source_encoding: Encoding,
     /// RUNTIME-ENCODING of Micro Focus: how alphanumeric data is encoded (GUID-12D27CD2). Without
     /// it as the source, but UTF-8 for any UTF.
@@ -352,8 +354,9 @@ pub struct Settings {
     /// with all of them and are not main programs then (HRCDRHCDIR51); see `Program::checks_parameter_count` in
     /// cobaltite-ir.
     pub checks_parameter_count: bool,
-    /// PRESERVECASE of Micro Focus, its default: the names of XML GENERATE keep the case of the data names. With
-    /// NOPRESERVECASE they are upper case, "as COBOL normally does" (HRCDRHCDIRC9).
+    /// PRESERVECASE of Micro Focus, its default from 2.3 Update 1 on: the names of XML GENERATE keep the case of the
+    /// data names. With NOPRESERVECASE, the default up to 2.3 unless DIALECT"ENTCOBOL" is set, they are upper case, "as
+    /// COBOL normally does" (HRCDRHCDIRC9; see `nopreservecase_by_default`).
     pub preserves_case: bool,
     /// The translator of CICS puts the EIB and DFHCOMMAREA into the LINKAGE SECTION and the USING phrase: LINKAGE,
     /// the default, of the translator of CICS TS (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 89), or
@@ -573,6 +576,43 @@ fn dbspace_is_anywhere(rules: &Rules) -> bool {
     level_of_micro_focus(rules).is_some_and(|l| l <= 17) || product_before(rules, "2.3U1")
 }
 
+/// [MF] Whether NOPRESERVECASE is the default: "NOPRESERVECASE (or PRESERVECASE if the DIALECT"ENTCOBOL" compiler
+/// directive is set)" on the page of PRESERVECASE of Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3
+/// (HRCDRHCDIRC9 of each), PRESERVECASE from 2.3 Update 1 on (HRCDRHCDIRC9 of ED23U1, ED23U2, 3.0 to 11.0). The levels
+/// 16 and 17 are 2.2 and 2.2 Update 1; level 18 alone stands for 2.3 Update 2. The levels before 16 have no such
+/// directive (MF_LEVELS) and stay as they were. DIALECT"ENTCOBOL", with which the default would be PRESERVECASE, is
+/// refused here in any case, as it sets COBFSTATCONV.
+fn nopreservecase_by_default(rules: &Rules) -> bool {
+    matches!(level_of_micro_focus(rules), Some(16 | 17)) || product_before(rules, "2.3U1")
+}
+
+/// [MF] Whether NOFASTINIT is the default: "省略値： NOFASTINIT" on the page of FASTINIT (GUID-4ADDAE29) of Enterprise
+/// Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3, 2.3 Update 1 and 2.3 Update 2, "FASTINIT" from 3.0 (GUID-4ADDAE29
+/// of ED30, ED40, ED50 and ED110). Up to level 12 the books of the directives (cyadir of Object COBOL 4.1 and Server
+/// Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) have no FASTINIT, and INITIALIZE leaves elementary FILLER items as they are
+/// (the Language Reference of Object COBOL 4.1, lrpdf9.htm): as NOFASTINIT. Levels 13 to 15, whose directive lists are
+/// not here, take what levels 12 and 16 both have (as in missing_at_level): NOFASTINIT.
+fn nofastinit_by_default(rules: &Rules) -> bool {
+    level_of_micro_focus(rules).is_some_and(|l| l <= 18)
+}
+
+/// [MF] Whether SOURCE-ENCODING"OEM" is the default: the page of SOURCE-ENCODING (GUID-8D8BB85B) of Enterprise
+/// Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3 and 2.3 Update 1 gives "OEM", that of 2.3 Update 2 and the later
+/// ones "ANSI". Level 18 alone stands for 2.3 Update 2. The levels before 16 have no such directive (MF_LEVELS).
+fn oem_source_by_default(rules: &Rules) -> bool {
+    matches!(level_of_micro_focus(rules), Some(16 | 17)) || product_before(rules, "2.3U2")
+}
+
+/// [MF] Whether ARITHMETIC may not be in $SET: "$SET: 不可" on its page of Enterprise Developer 2.2 and 2.2 Update 1
+/// (HRCDRHCDIR1A of ED22 and ED22U1), "初期" in 2.1, 2.2 Update 2, 2.3 and its updates, 3.0 and 4.0, "最初の行" from 5.0.
+/// The levels 16 and 17 alone stand for 2.2 and 2.2 Update 1; 2.1, of level 16, came before 2.2.
+fn arithmetic_not_in_set(rules: &Rules) -> bool {
+    matches!(level_of_micro_focus(rules), Some(16 | 17)) && !product_before(rules, "2.2")
+}
+
+/// [MF] Why a given ARITHMETIC in the source is refused where [`arithmetic_not_in_set`].
+const ARITHMETIC_NOT_IN_SET: &str = "in the source, as its page of 2.2 and 2.2 Update 1 does not let it be in $SET (HRCDRHCDIR1A of Enterprise Developer 2.2 and 2.2 Update 1: \"$SET: 不可\")";
+
 /// [MF] Why DBSPACE or NODBSPACE in a program is refused where its page allows it ([`dbspace_is_anywhere`]): a
 /// directive in a later $SET counts for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3),
 /// so the manual settles it; settings by position in a program are what Cobaltite does not do (as LITVAL-SIZE).
@@ -583,12 +623,21 @@ const DBSPACE_IN_PROGRAM: &str = "which is in a program: its page lets it be in 
 /// check does; those of 2.3 Update 1 to 5.0 support it only for managed COBOL (GUID-874F9C72 of 2.3 Update 1 and 2,
 /// HRCDRHCDIR0D and 0W of 3.0, 4.0 and 5.0), and those from 6.0 on only for JVM COBOL (HRCDRHCDIR0D of 6.0 to 10.0,
 /// GUID-874F9C72 of 11.0), neither of which is made here. Before 2.2 it is not there (MF_CAME_WITH).
-fn checkrefmod_refused(rules: &Rules) -> &'static str {
+/// Where the page of 2.3 leaves it open, it is the point UDI008 of the registry, which has no value to take: refused at
+/// every level of the policy.
+fn checkrefmod_refused(rules: &Rules) -> Effect {
+    use crate::unspecified::{registry, Decision};
+    let is_untold = level_of_micro_focus(rules).is_some_and(|l| l < 18 || (l == 18 && product_before(rules, "2.3U1")));
+    if is_untold {
+        return match registry().decide("UDI008", &rules.unspecified) {
+            Decision::Refuse(r) => Effect::Unsettled(r.with(CHECKREFMOD_UNTOLD)),
+            // UDI008 has no values (unspecified/directives.toml), so no level of the policy takes one.
+            Decision::Accept { .. } => unreachable!("UDI008 has no value to accept"),
+        };
+    }
     match level_of_micro_focus(rules) {
-        Some(l) if l < 18 => CHECKREFMOD_UNTOLD,
-        Some(18) if product_before(rules, "2.3U1") => CHECKREFMOD_UNTOLD,
-        Some(18..=20) => "which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2; HRCDRHCDIR0D of 3.0, 4.0 and 5.0), which is not made here",
-        _ => "which its page tells is supported only for JVM COBOL (HRCDRHCDIR0D of 6.0 to 10.0, GUID-874F9C72 of 11.0)",
+        Some(18..=20) => Refused("which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2; HRCDRHCDIR0D of 3.0, 4.0 and 5.0), which is not made here"),
+        _ => Refused("which its page tells is supported only for JVM COBOL (HRCDRHCDIR0D of 6.0 to 10.0, GUID-874F9C72 of 11.0)"),
     }
 }
 
@@ -827,6 +876,8 @@ enum Effect {
 
     /// Why it is not supported, if there is more to say.
     Refused(&'static str),
+    /// Why it is not supported, with what the registry of unspecified behaviour adds (its code, name and class).
+    Unsettled(String),
     Unknown,
 }
 
@@ -941,9 +992,13 @@ impl Settings {
         // QUALIFY(COMPAT) is the default of IBM ("QUALIFY" in the Programming Guide of 6.4).
         // VLR(STANDARD) is its default.
         let checks_varying = (Family::of(&rules) == Some(Family::Ibm)).then_some(false);
-        // FASTINIT and SWITCH-TYPE"1" are the defaults of Micro Focus (HRCDRHCDIR6V).
-        let fast_init = Family::of(&rules) == Some(Family::MicroFocus);
-        let keeps_links = fast_init.then_some(false);
+        // SWITCH-TYPE"1" is the default of Micro Focus (HRCDRHCDIR6V), and FASTINIT from 3.0 on (GUID-4ADDAE29).
+        let is_micro_focus = Family::of(&rules) == Some(Family::MicroFocus);
+        let fast_init = is_micro_focus && !nofastinit_by_default(&rules);
+        let keeps_links = is_micro_focus.then_some(false);
+        // NOPRESERVECASE up to 2.3 (HRCDRHCDIRC9), SOURCE-ENCODING"OEM" up to 2.3 Update 1 (GUID-8D8BB85B).
+        let preserves_case = !(is_micro_focus && nopreservecase_by_default(&rules));
+        let source_encoding = if is_micro_focus && oem_source_by_default(&rules) { Encoding::Oem } else { Encoding::Ansi };
         // IDENTIFIERLEN"128" is the default of Micro Focus (GUID-E0DE015B).
         let identifier_length = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(128);
         // DBSPACE is the default where MF"integer" is above 7 (HRCDRHCDIR2J), and MF without a level is
@@ -1012,7 +1067,7 @@ impl Settings {
             traces: false,
             ignores_exec: false,
             flags: Flags::default(),
-            source_encoding: Encoding::Ansi,
+            source_encoding,
             runtime_encoding: None,
             source_unknown: false,
             tab_stop: None,
@@ -1026,7 +1081,7 @@ impl Settings {
             exit_program_goes_back: false,
             restricts_go_to: false,
             next_sentence_continues: false,
-            own_switches: fast_init,
+            own_switches: is_micro_focus,
             iso_switches: false,
             checks_keys: true,
             comp_overflow_undefined: false,
@@ -1040,7 +1095,7 @@ impl Settings {
             sign_discard: false,
             command_line_linkage: false,
             checks_parameter_count: true,
-            preserves_case: true,
+            preserves_case,
             cics_linkage: true,
             cics_default_length: true,
             cics_ecm_function: None,
@@ -1227,6 +1282,9 @@ impl Settings {
                 } else {
                     out.push(refused(&format!("the option {}", s.text), why));
                 }
+            } else if is_micro_focus && place != Place::Outside && s.name.eq_ignore_ascii_case("ARITHMETIC") && arithmetic_not_in_set(&self.rules) {
+                // Only the one given in $SET, not one which a DIALECT there sets.
+                out.push(refused(&format!("the option {}", s.text), ARITHMETIC_NOT_IN_SET));
             } else if is_for_file(family, s) && !(family == Family::MicroFocus && place == Place::Outside) {
                 // Taken by apply_to_file; here only why it is refused. [MF] Those from outside the source are taken here.
                 if let Refused(why) = by(s, &self.rules) {
@@ -1542,6 +1600,7 @@ impl Settings {
             Effect::Acu(false) => {}
 
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
+            Effect::Unsettled(why) => return Err(refused(&format!("the option {}", s.text), &why)),
             Effect::Unknown => return Err(format!("there is no option {}", s.text)),
         }
         // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
@@ -1581,8 +1640,8 @@ impl Settings {
         };
         let is_late = place == Place::InProgram || is_for_all && !matches!(place, Place::Outside | Place::BeforeAll);
         // There it is taken between programs, as the other directives which can be anywhere; in a program it is
-        // refused where it changes a setting, as the settings of a program are those before it here and no page tells
-        // what it does to the statements around it.
+        // refused where it changes a setting: there it counts for what is compiled after it (HHBUCHCOMP08), but the
+        // settings of a program are those before it here, as settings by position in a program are not done.
         if is_late && is_dbspace_anywhere && !self.does_same(&before) {
             *self = before;
             return Err(refused(&format!("the option {}", s.text), DBSPACE_IN_PROGRAM));
@@ -3964,7 +4023,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("METHODDEFAULT", Some(m)) if m.eq_ignore_ascii_case("REFERENCE") => Effect::None,
         ("NOCHECKREFMOD" | "NOMAINFRAMEFLOATINGPOINT", _) if is_plain => Effect::None,
         // CHECKREFMOD by the page of each product, which 2.3 does not restrict (see `checkrefmod_refused`).
-        ("CHECKREFMOD", _) if is_plain => Refused(checkrefmod_refused(given)),
+        ("CHECKREFMOD", _) if is_plain => checkrefmod_refused(given),
         ("METHODDEFAULT" | "CHECKREFMOD" | "MAINFRAMEFLOATINGPOINT", _) => Refused("which its page tells is supported only for JVM COBOL"),
         // GUID-9803B53C: with FCDCAT a file is accessed with what the catalog of Enterprise Server has on it.
         ("NOFCDCAT", _) if is_plain => Effect::None,
@@ -5147,7 +5206,7 @@ mod tests {
 
     /// Where DBSPACE and NODBSPACE may be, by the page of each product (HRCDRHCDIR2J): "$SET: 任意" in 2.1, 2.2,
     /// 2.2 Update 1, 2.2 Update 2 and 2.3, so taken between programs and refused in a program where they change a
-    /// setting (no page tells what they do to the statements around them); "初期" in 2.3 Update 1, 2.3 Update 2, 3.0 and
+    /// setting (they count for what is compiled after them, HHBUCHCOMP08, which is not done here); "初期" in 2.3 Update 1, 2.3 Update 2, 3.0 and
     /// 4.0 and "最初の行" from 5.0, Initial (HRCDRHCDIR0X), so refused after the first line of COBOL code. Level 18
     /// alone stands for 2.3 Update 2. The levels up to 15 are as 2.1 to 2.3: "$SET: Any" in cyadir of Object COBOL 4.1
     /// and Server Express 2.2 SP1, "$SET 任意の行" in that of Server Express 4.0 SP2. In a program a later $SET counts
@@ -5196,7 +5255,8 @@ mod tests {
     /// 2.2 to 2.2 Update 2); those of 2.3 Update 1 and Update 2 (and Visual COBOL 2.3 Update 2) and HRCDRHCDIR0D of 3.0,
     /// 4.0 and 5.0 support it only for managed COBOL, level 18 alone being 2.3 Update 2; HRCDRHCDIR0D of 6.0 to 10.0
     /// and the page of 11.0 only for JVM COBOL. NOCHECKREFMOD, the default, is taken there. HRCDRHCDIR0W of 2.1 does not
-    /// list it, so before 2.2 both are refused as not there. T0398.
+    /// list it, so before 2.2 both are refused as not there. T0398. Where the page of 2.3 leaves it open, it is the point
+    /// UDI008 of the registry, refused at the default and at every other level of the policy (T0399).
     #[test]
     fn micro_focus_checkrefmod_reason_by_product_guid_874f9c72() {
         let at = |syntax: &str, text: &str| {
@@ -5206,8 +5266,28 @@ mod tests {
         let untold = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
         let managed = "which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2; HRCDRHCDIR0D of 3.0, 4.0 and 5.0), which is not made here";
         let jvm = "which its page tells is supported only for JVM COBOL (HRCDRHCDIR0D of 6.0 to 10.0, GUID-874F9C72 of 11.0)";
+        // Where the page of 2.3 leaves it open it is the point UDI008, which no level of the policy accepts.
+        let untold_at = |syntax: &str, levels: &[&str]| {
+            let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            for level in levels {
+                rules.unspecified.take(level).unwrap();
+            }
+            Settings::new(Arc::new(rules)).apply(&Line::Set("CHECKREFMOD".into()), Place::BeforeAll)
+        };
+        for syntax in ["MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+            for (levels, then) in [
+                (&[][..], "the manuals (searched: GUID-874F9C72 of Enterprise Developer 2.3"),
+                (&["UDI008=unguaranteed"], "unguaranteed was asked, but no choice is recorded"),
+                (&["unguaranteed"], "unguaranteed was asked, but no choice is recorded"),
+                (&["unspecified.directives.checkrefmod-failure-2x=measured"], "measured was asked, but no source may be measured for MF"),
+            ] {
+                let all = untold_at(syntax, levels);
+                let start = format!("not supported: the option CHECKREFMOD, {untold} (UDI008 unspecified.directives.checkrefmod-failure-2x, unknown: ");
+                assert!(all.len() == 1 && all[0].starts_with(&start) && all[0].contains(then) && all[0].ends_with("; no level accepts it)"), "{syntax} {levels:?}: {all:?}");
+            }
+            assert_eq!(at(syntax, "NOCHECKREFMOD"), [""; 0], "{syntax}");
+        }
         for (syntaxes, why) in [
-            (&["MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"][..], untold),
             (&["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19", "MF:5.0", "MF:20"][..], managed),
             (&["MF:6.0", "MF:21", "MF:10.0", "MF:11.0", "MF"][..], jvm),
         ] {
@@ -5222,6 +5302,74 @@ mod tests {
             for text in ["CHECKREFMOD", "NOCHECKREFMOD"] {
                 assert_eq!(at(syntax, text), [format!("not supported: the option {text}, {came}")], "{syntax} {text}");
             }
+        }
+    }
+
+    /// The defaults by product (T0399), of the Japanese Enterprise Developer pages: NOPRESERVECASE in 2.1 to 2.3,
+    /// PRESERVECASE with DIALECT"ENTCOBOL" there and from 2.3 Update 1 on (HRCDRHCDIRC9); NOFASTINIT in 2.1 to 2.3
+    /// Update 2, FASTINIT from 3.0 (GUID-4ADDAE29), and none before level 16; SOURCE-ENCODING"OEM" in 2.1 to 2.3
+    /// Update 1, "ANSI" from 2.3 Update 2 (GUID-8D8BB85B). Levels 16 and 17 are 2.2 and 2.2 Update 1, level 18 alone
+    /// 2.3 Update 2. Through programs in cobaltite-interp/tests/micro_focus_defaults.rs.
+    #[test]
+    fn micro_focus_defaults_by_product_hrcdrhcdirc9_guid_4addae29_guid_8d8bb85b() {
+        let of = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+        let defaults = |syntax: &str| {
+            let s = of(syntax);
+            (s.preserves_case, s.fast_init, s.source_encoding)
+        };
+        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+            assert_eq!(defaults(syntax), (false, false, Encoding::Oem), "{syntax}");
+        }
+        assert_eq!(defaults("MF:2.3U1"), (true, false, Encoding::Oem));
+        for syntax in ["MF:2.3U2", "MF:18"] {
+            assert_eq!(defaults(syntax), (true, false, Encoding::Ansi), "{syntax}");
+        }
+        for syntax in ["MF:3.0", "MF:19", "MF:5.0", "MF:11.0", "MF:12.0", "MF"] {
+            assert_eq!(defaults(syntax), (true, true, Encoding::Ansi), "{syntax}");
+        }
+        // Before level 16 there is no FASTINIT, PRESERVECASE nor SOURCE-ENCODING (MF_LEVELS): INITIALIZE as the Language
+        // Reference has it, and the others as they were.
+        for syntax in ["MF:12", "MF:15", "MF:SX4.0SP2", "MF:OC4.1"] {
+            assert_eq!(defaults(syntax), (true, false, Encoding::Ansi), "{syntax}");
+        }
+        // The other dialects are not touched.
+        assert!(Settings::new(Rules::of(Dialect::Ibm)).preserves_case);
+        // PRESERVECASE given is taken. DIALECT"ENTCOBOL", with which the default would be PRESERVECASE, is refused for
+        // COBFSTATCONV, which it sets, so that case does not arise.
+        for syntax in ["MF:2.3", "MF:2.1", "MF:16"] {
+            let mut settings = of(syntax);
+            assert_eq!(settings.apply(&Line::Set("PRESERVECASE".into()), Place::BeforeAll), [""; 0], "{syntax}");
+            assert!(settings.preserves_case, "{syntax}");
+            let mut settings = of(syntax);
+            let all = settings.apply(&Line::Set("DIALECT\"ENTCOBOL\"".into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].contains("as it sets COBFSTATCONV") && !settings.preserves_case, "{syntax}: {all:?}");
+        }
+        // From outside, SOURCE-ENCODING"OEM" is no change there, and ANSI is one.
+        let outside = |syntax: &str, text: &str| {
+            let mut settings = of(syntax);
+            assert_eq!(settings.apply(&Line::Set(text.into()), Place::Outside), [""; 0]);
+            settings.source_encoding
+        };
+        assert_eq!(outside("MF:2.3", "SOURCE-ENCODING\"ANSI\""), Encoding::Ansi);
+        assert_eq!(outside("MF:2.3U2", "SOURCE-ENCODING\"OEM\""), Encoding::Oem);
+    }
+
+    /// ARITHMETIC: "$SET: 不可" on its page of Enterprise Developer 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of ED22 and
+    /// ED22U1; levels 16 and 17 alone), so refused in any $SET there; "初期" in 2.1 and from 2.2 Update 2 on, so taken
+    /// before the first program. From outside the source it is taken; a DIALECT which sets it is not refused for it.
+    #[test]
+    fn micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a() {
+        let at = |syntax: &str, text: &str, place: Place| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(text.into()), place);
+        let why = "not supported: the option ARITHMETIC\"OSVS\", in the source, as its page of 2.2 and 2.2 Update 1 does not let it be in $SET (HRCDRHCDIR1A of Enterprise Developer 2.2 and 2.2 Update 1: \"$SET: 不可\")";
+        for syntax in ["MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+            for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", place), [why], "{syntax} {place:?}");
+            }
+            assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", Place::Outside), [""; 0], "{syntax}");
+            assert_eq!(at(syntax, "DIALECT\"MF\"", Place::BeforeAll), [""; 0], "{syntax}");
+        }
+        for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF"] {
+            assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", Place::BeforeAll), [""; 0], "{syntax}");
         }
     }
 

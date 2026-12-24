@@ -203,7 +203,7 @@ Changed by this test:
   - `run` refuses a `CALL` with fewer arguments when it happens, as the page asks for `PARAMCOUNTCHECK` then.
   - A main program with a `LINKAGE SECTION` needs `PARAMCOUNTCHECK` too; `run` refuses it before it starts only where parameters of its `USING` get no storage. Parameters which `COMMAND-LINE-LINKAGE` or `parm` and `parameters` of the description give, a `LINKAGE SECTION` without `USING`, and a program for CICS, whose EIB and COMMAREA the run gives, are run.
   - Java and compiled programs do not check the number of arguments, so a program with `NOPARAMCOUNTCHECK` and parameters is refused when it is translated (for compiled programs also one for CICS).
-- `NOPRESERVECASE` (HRCDRHCDIRC9; ED 2.1 HRLHLHPDFC0G): the data names in what `XML GENERATE` writes are upper case, "as COBOL normally does"; a name which `NAME OF` gives stays as written. `$SET` can have it anywhere, but here between programs only.
+- `NOPRESERVECASE` (HRCDRHCDIRC9; ED 2.1 HRLHLHPDFC0G): the data names in what `XML GENERATE` writes are upper case, "as COBOL normally does"; a name which `NAME OF` gives stays as written. `$SET` can have it anywhere, but here between programs only. It is the default up to 2.3 (HRCDRHCDIRC9 of 2.1 to 2.3; `MF:16`, `MF:17`), so there `PROPERTY` is refused unless `PRESERVECASE` is given; `PRESERVECASE` from 2.3 Update 1 on (test `preservecase_default_until_2_3_hrcdrhcdirc9`).
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here.
 - `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
@@ -252,6 +252,7 @@ Changed by this test:
     - In a program one which changes a setting is refused, as a limit of Cobaltite. The manual settles it: a directive in a later `$SET` counts for what is compiled after that `$SET` (HHBUCHCOMP08 of Enterprise Developer 2.3). Settings by position in a program are not done here; the settings of a program are those before it, as for `LITVAL-SIZE`.
     - With `MF:2.3U1` and later, and `MF:18`, which stands for 2.3 Update 2, they are refused after the first line of COBOL code, with the word of the page.
     - Test: `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j` in options.rs.
+  - `ARITHMETIC` by version (since T0399): its page has "$SET: 不可" in 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of each), so with `MF:2.2`, `MF:2.2U1`, `MF:16` and `MF:17` it is refused in any `$SET` and taken from outside the source; "初期" in 2.1 and from 2.2 Update 2 on (test `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`).
 - Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs; the same pages in Java (`hard_pages_of_micro_focus_hrcdrhcdir5t` in cobaltite-java reports.rs) and compiled (`rwhardpage-hardpg1-mf.cbl`, `rwhardpage-hardpg2-mf.cbl`, since T0228).
 - `DBSPACE"MIXED"` (HRCDRHCDIR2J) is accepted since T0228, from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `DIRECTIVES-IN-COMMENTS` is accepted since T0226, see "Directives in comment lines", and `SPZERO` since T0232, see "SPZERO".
 
@@ -470,7 +471,7 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 
 `SOURCE-ENCODING` (GUID-8D8BB85B) and `RUNTIME-ENCODING` (GUID-12D27CD2): the source is read as the project or `--encoding` tells, a file with the byte order mark of UTF-8 in UTF-8 ([input.md](../../using/input/README.md#byte-order-mark)), but alphanumeric data is encoded as the source is by these directives:
 
-- `ANSI` by default, UTF with a byte order mark (which the reader takes away; `run` and the other commands look for it in the file, the language server does not know it), and as `RUNTIME-ENCODING` says if it is given, UTF-8 for any UTF.
+- `ANSI` by default (`OEM` with 2.1 to 2.3 Update 1, `MF:16` and `MF:17`: GUID-8D8BB85B of those versions; test `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`), UTF with a byte order mark (which the reader takes away; `run` and the other commands look for it in the file, the language server does not know it), and as `RUNTIME-ENCODING` says if it is given, UTF-8 for any UTF.
 - When the two are the same, the bytes of a literal are those of the file.
 - When they differ, or the encoding of the source is not known, characters other than ASCII in alphanumeric literals are refused, as the code pages `ANSI` and `OEM` of the system, from which or into which they are converted, are not known here; ASCII is the same in all of them.
 - `SOURCE-ENCODING` takes `ANSI`, `OEM`, `UTF8` and `UTF16`, and is refused in `$SET`, which its page does not allow; `RUNTIME-ENCODING` takes `ANSI`, `OEM` and `UTF8`, before the first program.
