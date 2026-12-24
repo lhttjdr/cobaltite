@@ -58,6 +58,26 @@ fn lowered_at(source: &str, syntax: &str) -> Result<Vec<cobaltite_ir::Program>, 
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+/// In fixed format, with these levels of the policy for behaviour no manual settles (`--unspecified`).
+fn lowered_policy(source: &str, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// The codes of the points of the area data (UDT) which the policy accepted in the programs, with a warning each; with
+/// `unguaranteed` for all points the run-time rules which MF-run.toml leaves open (URR014, URR015, URR020) are accepted too.
+fn noticed(programs: &[cobaltite_ir::Program]) -> Vec<&str> {
+    programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UDT")).collect()
+}
+
 /// What the programs show, or how they fail.
 fn shown(programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>) -> String {
     let mut out = Vec::new();
@@ -4255,16 +4275,32 @@ fn assign_to_dynamic() {
 }
 
 /// STRING (HRLHLHPDFC07): identifier-3 "must represent an elementary alphanumeric data item without
-/// editing symbols or the JUSTIFIED clause". No version under reference/micro-focus and no icon allows
-/// a numeric receiving item, nor does a directive (docs/dialects/compatibility-notes/README.md, Note 22), so it is refused,
-/// with OSVS and VSC2 too.
+/// editing symbols or the JUSTIFIED clause" (also VC 12.0 hTLo1dF188xJCHq_aJW34Q, and Level II COBOL of 1985, p. 3-113). No
+/// version under reference/micro-focus and no icon allows a numeric receiving item, nor does a directive
+/// (docs/dialects/compatibility-notes/README.md, Note 22), and no page tells what the compiler does with such a program: the
+/// books of messages give no severity, as it depends on directives (HRERRHSERR01), and none names it. So a number of USAGE
+/// DISPLAY there is the point UDT043: refused by default, before anything runs, with OSVS and VSC2 too; with `unguaranteed`
+/// the characters are moved as ISO and IBM move them (as from alphanumeric to alphanumeric, the rest kept), with a warning;
+/// `measured` stays refused, as no source may be measured for MF. Edited and JUSTIFIED receivers stay refused at every level.
 #[test]
 fn string_into_a_number_is_refused() {
     let data = "01 X PIC X(4) VALUE 'AB'.\n01 N PIC 9(4) VALUE 0.";
-    let procedure = "    STRING X DELIMITED BY SPACE INTO N\n    DISPLAY N";
+    let procedure = "    DISPLAY 'STARTED'\n    STRING X DELIMITED BY SPACE INTO N\n    DISPLAY N";
+    let rule = "N cannot be the target of STRING: identifier-3 must be an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)";
     for set in ["", "OSVS", "VSC2"] {
         let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("N cannot be the target of STRING")), "{set}: {errors:?}");
+        assert!(errors.iter().any(|e| e.contains(rule) && e.contains("(UDT043 unspecified.data.string-into-number-mf, undefined:")), "{set}: {errors:?}");
+    }
+    for levels in [&["UDT043=unguaranteed"][..], &["unguaranteed"]] {
+        let programs = lowered_policy(&fixed("", data, procedure), levels).unwrap();
+        assert_eq!(noticed(&programs), ["UDT043"], "{levels:?}");
+        assert_eq!(shown(Ok(programs)), "STARTED\nAB00\n", "{levels:?}");
+    }
+    let errors = lowered_policy(&fixed("", data, procedure), &["UDT043=measured"]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("UDT043") && e.contains("measured was asked, but no source may be measured for MF")), "{errors:?}");
+    for receiver in ["01 N PIC Z(3)9.", "01 N PIC X(4) JUSTIFIED RIGHT."] {
+        let errors = lowered_policy(&fixed("", &format!("01 X PIC X(4) VALUE 'AB'.\n{receiver}"), procedure), &["unguaranteed"]).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(rule) && !e.contains("UDT043")), "{receiver}: {errors:?}");
     }
 }
 
@@ -4272,20 +4308,44 @@ fn string_into_a_number_is_refused() {
 /// VSC2 and never MF; an identifier in parentheses is an arithmetic expression, whose identifiers "must
 /// represent either numeric elementary items or numeric literals" (HRLHLPDF603), and parentheses enclose
 /// only subscripts, arguments, reference modifiers, arithmetic expressions and conditions
-/// (HRLHLHCLANU904). No version, icon or directive allows an alphanumeric item there (Note 22).
+/// (HRLHLHCLANU904). No version, icon or directive allows an alphanumeric item there (Note 22). The same sentences
+/// are in VC 12.0 (vhwR3haDc2wyc8Tsy9uNTA, q0PTTUfJimHFzCIkocBJFw). No page tells what the compiler does with such a
+/// program: the books of messages give no severity, as it depends on directives (HRERRHSERR01), and none names it. So it
+/// is the point UDT042: refused by default at the operand, on either side, with both pages, before anything runs; with
+/// `unguaranteed` the items are compared as without the parentheses, with a warning; `measured` stays refused.
 #[test]
 fn alphanumeric_items_in_parentheses_are_refused() {
-    let data = "01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(4) VALUE 'AB'.\n01 R.\n    05 A PIC X VALUE 'A'.\n    05 B PIC X VALUE 'B'.";
+    let data = "01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(4) VALUE 'AB'.\n01 R.\n    05 A PIC X VALUE 'A'.\n    05 B PIC X VALUE 'B'.\n01 N PIC 9 VALUE 1.";
+    let pages = "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
+                 relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)";
+    let x = format!("(X) is an arithmetic expression, as an operand in parentheses is one, and X is not numeric: {pages}");
+    let a = format!("(A OF R) is an arithmetic expression, as an operand in parentheses is one, and A OF R is not numeric: {pages}");
+    let y = format!("(Y) is an arithmetic expression, as an operand in parentheses is one, and Y is not numeric: {pages}");
+    let point = "(UDT042 unspecified.data.parenthesized-nonnumeric-operand-mf, undefined:";
     let cases = [
-        ("    IF (X) NOT = (Y) DISPLAY 'NE' END-IF", "X is not a number"),
-        ("    IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF", "A OF R is not a number"),
+        ("    IF (X) NOT = (Y) DISPLAY 'NE' END-IF", x.as_str()),
+        ("    IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF", a.as_str()),
+        ("    IF N = 1 AND X NOT = ((Y)) DISPLAY 'NE' END-IF", y.as_str()),
     ];
     for set in ["", "OSVS", "VSC2"] {
         for (procedure, expected) in cases {
             let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
-            assert!(errors.iter().any(|e| e.contains(expected)), "{set}: {procedure}: {errors:?}");
+            assert!(errors.iter().any(|e| e.contains(expected) && e.contains(point)), "{set}: {procedure}: {errors:?}");
         }
     }
+    let procedure = "    IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF\n    IF (X) = ((Y)) DISPLAY 'EQ' END-IF\n\
+                     \x20   IF (A OF R) < 'B' DISPLAY 'LT' END-IF";
+    for levels in [&["UDT042=unguaranteed"][..], &["UDT=unguaranteed"], &["unguaranteed"]] {
+        let programs = lowered_policy(&fixed("", data, procedure), levels).unwrap();
+        assert_eq!(noticed(&programs), ["UDT042"], "{levels:?}");
+        assert_eq!(shown(Ok(programs)), "NE\nEQ\nLT\n", "{levels:?}");
+    }
+    let errors = lowered_policy(&fixed("", data, procedure), &["measured"]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(point) && e.contains("measured was asked, but no source may be measured for MF")), "{errors:?}");
+    // A numeric item in parentheses is an arithmetic expression which may be there, and reaches no point.
+    let programs = lowered_policy(&fixed("", data, "    IF (N) = 1 AND 1 = ((N)) DISPLAY 'EQ' END-IF"), &["unguaranteed"]).unwrap();
+    assert!(noticed(&programs).is_empty());
+    assert_eq!(shown(Ok(programs)), "EQ\n");
 }
 
 /// A nonnumeric literal in parentheses on either side of a relation condition (HRLHLHPDF60A, boxed

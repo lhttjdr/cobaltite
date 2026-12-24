@@ -24,11 +24,12 @@ enum Item {
     Not,
     And,
     Or,
-    Open,
+    /// With the condition in parentheses which it opens.
+    Open(Rc<Tree>),
     Close,
     Condition(Condition),
-    /// With whether it is a DBCS literal of Micro Focus.
-    Subject(Value, bool),
+    /// With whether it is a DBCS literal of Micro Focus, and where it is written.
+    Subject(Value, bool, Rc<Tree>),
     Relation(Relation),
     Object(Value, bool, Rc<Tree>),
 }
@@ -65,10 +66,9 @@ impl Lowerer<'_> {
         }
     }
 
-    fn condition_about(&self, node: &Rc<Tree>, subject: Option<Value>) -> Result<Condition> {
+    fn condition_about(&self, node: &Rc<Tree>, subject: Option<(Value, bool)>) -> Result<Condition> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
-        let subject = subject.map(|s| (s, false));
         let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None };
         let out = r.or()?;
         match r.items.next() {
@@ -88,7 +88,7 @@ impl Lowerer<'_> {
                             "NOT" => Item::Not,
                             "AND" => Item::And,
                             "OR" => Item::Or,
-                            "(" => Item::Open,
+                            "(" => Item::Open(node.clone()),
                             ")" => Item::Close,
                             _ => return unsupported(node),
                         }),
@@ -98,8 +98,9 @@ impl Lowerer<'_> {
             "true" => out.push(Item::Condition(Condition::Always(true))),
             "false" => out.push(Item::Condition(Condition::Always(false))),
             "relationSubject" => {
-                let (value, is_dbcs) = self.value_or_dbcs_literal(&only(node)?)?;
-                out.push(Item::Subject(value, is_dbcs));
+                let inner = self.parenthesized_operand(&only(node)?)?;
+                let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+                out.push(Item::Subject(value, is_dbcs, node.clone()));
             }
             "relop" => out.push(Item::Relation(relation(node)?)),
             "operand" => {
@@ -112,6 +113,7 @@ impl Lowerer<'_> {
                 match self.condition_name(&inner) {
                     Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&inner, i)?, &inner))),
                     None => {
+                        let inner = self.parenthesized_operand(&inner)?;
                         let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
                         out.push(Item::Object(value, is_dbcs, inner.clone()));
                     }
@@ -319,6 +321,71 @@ impl Lowerer<'_> {
         }
     }
 
+    /// An operand of a relation in parentheses around one identifier, as `(A OF T1)`, is an arithmetic expression
+    /// (item 6 of its definition), whose identifiers "must represent either numeric elementary items or numeric
+    /// literals"; of operands only a nonnumeric literal may be enclosed in parentheses ([MF] OSVS VSC2, which the
+    /// grammar takes as a literal). An identifier which is not numeric there is refused with the pages of the dialect,
+    /// but for GnuCOBOL, and for Micro Focus where the policy accepts it:
+    ///
+    /// - [MF] HRLHLHPDF60A (relation condition: "the value resulting from an arithmetic expression"; "A nonnumeric
+    ///   literal can be enclosed in parentheses", ED 2.1 to 2.3 U2, VC 12.0 vhwR3haDc2wyc8Tsy9uNTA) and HRLHLPDF603
+    ///   (arithmetic expressions, VC 12.0 q0PTTUfJimHFzCIkocBJFw).
+    /// - [ISO] ANSI X3.23-1985 6.2.1 (VI-51) and 6.3.1.1 (VI-54); ISO/IEC FCD 1989:2001 8.8.1 and 8.8.4.1.1.1.
+    /// - [IBM] Enterprise COBOL 4.2 Language Reference, "Arithmetic expressions", p. 270.
+    /// - [GC] cobc 3.2 takes it with every -std and compares as without the parentheses: (A OF R) NOT = (B OF R),
+    ///   (X) = (Y) with spaces after the shorter, (X) = 'AB', (Z) = N and (Z) = 12 with Z PIC XX VALUE '12' (measured
+    ///   2026-12-25 with -std=default, mf, ibm and cobol85). For GnuCOBOL the measurement is the evidence, so this is
+    ///   its rule.
+    /// - [MF] No page tells what the compiler does with such a program: the books of messages give no severity, as it
+    ///   depends on directives (HRERRHSERR01), and none names this case. It is the point UDT042 of the registry:
+    ///   refused by default, compared as without the parentheses with `unguaranteed`.
+    ///
+    /// The node to lower in place of `node`: the identifier where the parentheses are taken away.
+    fn parenthesized_operand(&self, node: &Rc<Tree>) -> Result<Rc<Tree>> {
+        let Some(atom) = parenthesized_identifier(node) else { return Ok(node.clone()) };
+        let numeric = match self.value(&atom)? {
+            Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
+            Value::Operand(Operand::Figurative(f)) => matches!(f, Figurative::Zero),
+            // A constant of level 78, or a function of characters.
+            Value::Operand(Operand::Text(_) | Operand::National(_) | Operand::Function(_)) => false,
+            _ => true,
+        };
+        if numeric {
+            return Ok(node.clone());
+        }
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let name = upper(&atom);
+        let refused = |pages: &str| format!("({name}) is an arithmetic expression, as an operand in parentheses is one, and {name} is not numeric: {pages}");
+        let text = match family {
+            "GC" => return Ok(atom),
+            "MF" => {
+                let place = refused(
+                    "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
+                     relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)",
+                );
+                match self.decide("UDT042", &place) {
+                    Ok(_) => return Ok(atom),
+                    Err(text) => text,
+                }
+            }
+            "ISO" if version == "1985" => refused(
+                "the identifiers in an arithmetic expression must be numeric elementary items (ANSI X3.23-1985 6.2.1, VI-51; the operands \
+                 of a relation condition, 6.3.1.1, VI-54)",
+            ),
+            "ISO" => refused(
+                "the identifiers in an arithmetic expression must be numeric elementary items (ISO/IEC FCD 1989:2001 8.8.1; the operands of \
+                 a relation condition, 8.8.4.1.1.1)",
+            ),
+            "IBM" => refused(
+                "identifiers in arithmetic expressions must be numeric elementary items (Enterprise COBOL 4.2 Language Reference, \
+                 \"Arithmetic expressions\", p. 270)",
+            ),
+            _ => refused("Cobaltite takes there only a numeric one, as the rules for others were looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+        };
+        error(node, text)
+    }
+
     // -- EVALUATE ------------------------------------------------------------
 
     pub fn subject(&self, node: &Rc<Tree>) -> Result<Subject> {
@@ -353,7 +420,16 @@ impl Lowerer<'_> {
             _ => error(node, "a value cannot be compared with a condition"),
         };
         // [MF] DBCS literals as in relation conditions (HRLHLHDBCS01S014, HRLHLHDBCS0ZU902).
-        let relation = |relation: Relation, n: &Rc<Tree>| compared_with_literals(self, value()?, relation, self.value_or_dbcs_literal(n)?, node);
+        // An error of the comparison is told at the operand it is with, which in a range is not where the object starts.
+        let relation = |relation: Relation, n: &Rc<Tree>| {
+            let whole = crate::syntax::position(node);
+            compared_with_literals(self, value()?, relation, self.value_or_dbcs_literal(n)?, node).map_err(|mut e| {
+                if e.position == whole {
+                    e.position = crate::syntax::position(n);
+                }
+                e
+            })
+        };
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
 
         match parts(node).as_slice() {
@@ -382,7 +458,7 @@ impl Lowerer<'_> {
                 // WHEN ZERO, for example.
                 "abbreviatedSignCondition" => self.sign(value()?.0, n),
                 "relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation" => {
-                    self.condition_about(n, Some(value()?.0))
+                    self.condition_about(n, Some(value()?))
                 }
                 _ => relation(Relation::Equal, n),
             },
@@ -431,9 +507,14 @@ impl Reader<'_, '_> {
 
     /// `negated`: a NOT was read which belongs to the operator.
     fn simple(&mut self, mut negated: bool) -> Result<Condition> {
-        if let Some(Item::Subject(s, is_dbcs)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
+        // Where the relation is written: from its subject, or, where an abbreviation leaves that out,
+        // at its object. An error of the comparison is told there, not at the start of the whole
+        // condition, which may be lines before it (T0407).
+        let mut written = None;
+        if let Some(Item::Subject(s, is_dbcs, at)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
             self.subject = Some((s, is_dbcs));
             self.relation = None;
+            written = Some(at);
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
         if let Some(Item::Relation(r)) = self.items.next_if(|i| matches!(i, Item::Relation(_))) {
@@ -441,20 +522,44 @@ impl Reader<'_, '_> {
         }
         match self.items.next() {
             Some(Item::Condition(c)) => Ok(c),
-            Some(Item::Open) => {
+            // The grammar gives none of the orders refused below; should a tree have one, it is told where it is, not
+            // at the start of the whole condition.
+            Some(Item::Open(within)) => {
                 let out = self.or()?;
                 match self.items.next() {
                     Some(Item::Close) => Ok(out),
-                    _ => unsupported(self.node),
+                    _ => unsupported(&within),
                 }
             }
             Some(Item::Object(object, b_dbcs, at)) => match (&self.subject, self.relation) {
-                (Some((s, a_dbcs)), Some(r)) => Ok(self.lowerer.observed(compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node)?, &at)),
-                _ => unsupported(self.node),
+                (Some((s, a_dbcs)), Some(r)) => {
+                    let whole = crate::syntax::position(self.node);
+                    let compared = compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node).map_err(|mut e| {
+                        if e.position == whole {
+                            e.position = crate::syntax::position(written.as_ref().unwrap_or(&at));
+                        }
+                        e
+                    })?;
+                    Ok(self.lowerer.observed(compared, &at))
+                }
+                _ => unsupported(&at),
             },
-            _ => unsupported(self.node),
+            Some(Item::Subject(_, _, at)) => unsupported(&at),
+            _ => unsupported(written.as_ref().unwrap_or(self.node)),
         }
     }
+}
+
+/// The identifier of an arithmetic expression which is one in parentheses, as `(A OF T1)` or `((A))`.
+fn parenthesized_identifier(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    if !node.is_node_named("arithmeticExpression") {
+        return None;
+    }
+    let mut inner = only(node).ok().filter(|n| n.is_node_named("nested"))?;
+    while inner.is_node_named("nested") {
+        inner = only(&inner).ok()?;
+    }
+    inner.is_node_named("identifierAtom").then_some(inner)
 }
 
 pub(crate) fn not(c: Condition) -> Condition {
