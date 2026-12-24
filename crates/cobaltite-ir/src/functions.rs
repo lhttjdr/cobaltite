@@ -1024,7 +1024,7 @@ impl Lowerer<'_> {
 
     /// An argument which has to be an integer.
     fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
-        let mut e = self.number_of(self.value(node)?, node)?;
+        let mut e = self.integer_of(self.value(node)?, node)?;
         self.computed_argument(&e, node)?;
         if has_floating(&e) {
             return error(node, format!("not supported: a function of {}, which is in floating point", upper(node)));

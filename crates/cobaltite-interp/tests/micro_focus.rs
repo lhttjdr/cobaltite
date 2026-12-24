@@ -4748,6 +4748,10 @@ fn floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhcla
     assert_eq!(at("", "    COMPUTE I = G DISPLAY I."), "1\n");
     assert_eq!(at("FP-ROUNDING\"VSC2\"", "    COMPUTE I = G DISPLAY I."), "2\n");
     assert_eq!(at("FP-ROUNDING\"ISO2002\"", "    COMPUTE I = G DISPLAY I."), "1\n");
+    // "OSVS" keeps the first rule: a floating-point sending item rounds the receivers.
+    assert_eq!(at("FP-ROUNDING\"OSVS\"", "    COMPUTE I = G DISPLAY I."), "2\n");
+    // "OSVS" keeps the first rule, a floating-point sending item rounds the receivers.
+    assert_eq!(at("FP-ROUNDING\"OSVS\"", "    COMPUTE I = G DISPLAY I."), "2\n");
     // A floating-point receiver is rounded in any case (HRLHLHDPF60R), and ROUNDED is documentary.
     assert_eq!(at("FP-ROUNDING\"VSC2\"", "    COMPUTE D = G DISPLAY D."), " .150000000000000000E 01\n");
     assert_eq!(at("", "    COMPUTE D ROUNDED = F * 3 DISPLAY D."), " .299999999999999989E 00\n");
@@ -4803,9 +4807,11 @@ fn rounding_after_floating_point_with_os_vs_arithmetic_hrcdrhcdir8r() {
 
 /// UAR001 does not reach where an integer is required: COMP-1 and COMP-2 items "cannot be used where integer data items are
 /// required unless explicitly allowed by the rules for a specific COBOL verb" (HRLHLHCLANU941). So PERFORM TIMES, GO TO
-/// DEPENDING, SET UP BY of an index and of a pointer, DISPLAY UPON ARGUMENT-NUMBER, WRITE ADVANCING and the counts of EXEC
-/// CICS refuse such an item at every level, before anything runs. Other places outside arithmetic and comparisons (PERFORM
-/// VARYING) are not chosen by the point either: refused by it by default, and at `unguaranteed` too.
+/// DEPENDING, SET UP BY of an index and of a pointer, DISPLAY UPON ARGUMENT-NUMBER, WRITE ADVANCING, the counts of EXEC
+/// CICS, SET of a COMP-1 item UP BY and the integer arguments of functions (CHAR, the days of FORMATTED-DATE) refuse such an
+/// item at every level, before anything runs. Other places outside arithmetic and comparisons (PERFORM VARYING, of such an
+/// item or from it; the seconds of FORMATTED-TIME, which need not be whole) are not chosen by the point either: refused
+/// by it by default, and at `unguaranteed` too.
 #[test]
 fn floating_items_where_an_integer_is_required_uar001_hrlhlhclanu941() {
     let data = format!("{UAR001_DATA}\n01 T.\n    05 E PIC X OCCURS 3 INDEXED BY X1.\n01 PT POINTER.");
@@ -4822,6 +4828,9 @@ fn floating_items_where_an_integer_is_required_uar001_hrlhlhclanu941() {
             "    DISPLAY 'NOT HERE'. SET PT UP BY G.",
             "    DISPLAY 'NOT HERE'. DISPLAY G UPON ARGUMENT-NUMBER.",
             "    DISPLAY 'NOT HERE'. EXEC CICS DELAY INTERVAL(G) END-EXEC.",
+            "    DISPLAY 'NOT HERE'. SET G UP BY 1.",
+            "    DISPLAY 'NOT HERE'.\n    DISPLAY FUNCTION CHAR(G).",
+            "    DISPLAY 'NOT HERE'.\n    DISPLAY FUNCTION FORMATTED-DATE('YYYYMMDD' G).",
         ] {
             let errors = lowered_under(levels, "", &data, procedure).unwrap_err();
             assert!(errors.iter().any(|e| e.contains(integer)), "{levels:?} {procedure}: {errors:?}");
@@ -4829,12 +4838,33 @@ fn floating_items_where_an_integer_is_required_uar001_hrlhlhclanu941() {
         let errors = lowered_source_under(levels, &write).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(integer)), "{levels:?} WRITE: {errors:?}");
     }
-    let varying = "    DISPLAY 'NOT HERE'. PERFORM VARYING N FROM G BY 1 UNTIL N > 3 END-PERFORM.";
-    let errors = lowered_under(&[], "", &data, varying).unwrap_err();
     let point = "not supported: G here, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001";
-    assert!(errors.iter().any(|e| e.contains(point)), "{errors:?}");
-    let errors = lowered_under(&["UAR001=unguaranteed"], "", &data, varying).unwrap_err();
     let only = "not supported: G here, as it is not known how Micro Focus converts COMP-1 and COMP-2, and point UAR001 covers them \
                 only in arithmetic expressions, arithmetic statements and comparisons";
-    assert!(errors.iter().any(|e| e.contains(only)), "{errors:?}");
+    for procedure in [
+        "    DISPLAY 'NOT HERE'.\n    PERFORM VARYING N FROM G BY 1 UNTIL N > 3 END-PERFORM.",
+        "    DISPLAY 'NOT HERE'.\n    PERFORM VARYING G FROM 1 BY 1 UNTIL G > 3 END-PERFORM.",
+        "    DISPLAY 'NOT HERE'.\n    DISPLAY FUNCTION FORMATTED-TIME('hhmmss' G).",
+    ] {
+        let errors = lowered_under(&[], "", &data, procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(point)), "{procedure}: {errors:?}");
+        let errors = lowered_under(&["UAR001=unguaranteed"], "", &data, procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(only)), "{procedure}: {errors:?}");
+    }
+}
+
+/// UAR001 for the receivers of ADD CORRESPONDING (HRLHLPDF603S005): a COMP-1 receiver is refused by default before anything
+/// runs, and at `unguaranteed` gets the sum of the register, rounded to the nearest number (HRLHLHDPF60R), with the warning.
+#[test]
+fn floating_corresponding_receivers_uar001_hrlhlpdf603s005() {
+    let data = "01 S.\n    05 C PIC 9V9 VALUE 1.5.\n01 R.\n    05 C COMP-1 VALUE 0.";
+    let procedure = "    DISPLAY 'NOT HERE'.\n    ADD CORRESPONDING S TO R DISPLAY C OF R.\n    ADD CORRESPONDING S TO R DISPLAY C OF R.";
+    let refused = "not supported: computing with C, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001";
+    for levels in [&[][..], &["refuse"][..]] {
+        let errors = lowered_under(levels, "", data, procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(refused)), "{levels:?}: {errors:?}");
+    }
+    let programs = lowered_under(&["UAR001=unguaranteed"], "", data, procedure).unwrap();
+    assert!(programs[0].unspecified_notices.iter().any(|n| n.code == "UAR001"));
+    assert_eq!(shown(Ok(programs)), "NOT HERE\n .15000000E 01\n .30000000E 01\n");
 }

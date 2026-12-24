@@ -919,7 +919,7 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 COMP-1 や COMP-2 の項目がどの桁で `ARITHMETIC"MF"` の 40 桁のレジスタに入るのか、結果がどのように項目へ格納し直されるのかを書いたページはない。これは登録済みの点 `UAR001`（[unspecified-behaviour.md](../unspecified-behaviour.md)）であり、既定では拒否する。`unguaranteed` ではページが示すレジスタを使い、項目は正確な 2 進の値で入り、浮動小数点の受取り側は最も近い数に丸める。
 
 - **ページに書かれていること：**
-  - HRLHLPDF603S005（Intermediate Results、ED 2.1。ED 2.3 Update 2 の HRLHLPDF603 も同じ文）：`ARITHMETIC"MF"` では各中間結果を「十進40桁の浮動小数点レジスタ」に評価する。「浮動小数点の結果は、その性質上不定であり、プラットフォームにより多少異なる」。OSVS と VSC2 の制限の中で、式が「浮動小数点の作用対象、または浮動小数点で評価させる演算を含む」場合は中間結果の切り捨てがすべて止まる、と書いている。
+  - HRLHLPDF603S005（Intermediate Results、ED 2.1。ED 2.3 Update 2 の HRLHLPDF603 も同じ文）：`ARITHMETIC"MF"` では各中間結果を「十進 40 桁の浮動小数点レジスタ」に評価する。「浮動小数点の結果は、その性質上不定であり、プラットフォームにより多少異なる」。OSVS と VSC2 の制限の中で、式が「浮動小数点の作用対象、または浮動小数点で評価させる演算を含む」場合は中間結果の切り捨てがすべて止まる、と書いている。
   - HRLHLHCLANU941（ED 2.1）：システムにあれば、COMP-1 と COMP-2 は IEEE 754 の Single と Double Format で、精度は十進 7 桁と 16 桁。
   - HRLHLHPDF60S（ED 2.1）と HRLHLHDPF60R（ED 2.3 Update 2）：浮動小数点の算術演算では ROUNDED 指定は注記にすぎず、浮動小数点数の演算結果はつねに四捨五入される。
   - HRCDRHCDIR8R（FP-ROUNDING）：ISO2002 以外の方言では、送出し側項目が浮動小数点数なら受取り側が四捨五入される。既定の NOFP-ROUNDING では、ROUNDED のない固定小数点の受取り側は切り捨てられる。

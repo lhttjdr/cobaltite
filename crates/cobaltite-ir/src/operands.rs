@@ -809,8 +809,10 @@ impl Lowerer<'_> {
     pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
         if let Some(p) = self.floating_of_micro_focus(&value) {
             let place = format!("not supported: {} here, as it is not known how Micro Focus converts COMP-1 and COMP-2", p.name);
-            if let Err(refused) = self.decide("UAR001", &place) {
-                return error(node, refused);
+            // Refused at every level, so the program gets no warning of an accepted point.
+            use cobaltite_rules::unspecified::{registry, Decision};
+            if let Decision::Refuse(refusal) = registry().decide("UAR001", &self.program.settings.rules.unspecified) {
+                return error(node, refusal.with(&place));
             }
             return error(node, format!("{place}, and point UAR001 covers them only in arithmetic expressions, arithmetic statements and comparisons"));
         }
@@ -825,6 +827,24 @@ impl Lowerer<'_> {
             return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", p.name));
         }
         self.computed_of(value, node)
+    }
+
+    /// An item which a statement changes as an integer (SET UP BY): [MF] not a COMP-1 or COMP-2 item, at every level of
+    /// UAR001 (HRLHLHCLANU941, see [`integer_of`](Self::integer_of)).
+    pub(crate) fn integer_receiver(&self, place: &Place, node: &Tree) -> Result<()> {
+        if is_floating(place) && self.rules.precision == Precision::Forty {
+            return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", place.name));
+        }
+        Ok(())
+    }
+
+    /// A number which a statement other than an arithmetic one changes (PERFORM VARYING): [MF] not a COMP-1 or COMP-2
+    /// item, at every level of UAR001 (see [`number_of`](Self::number_of)).
+    pub(crate) fn changed_number(&self, place: &Place, node: &Tree) -> Result<()> {
+        if is_floating(place) && self.rules.precision == Precision::Forty {
+            self.number_of(Value::Operand(Operand::Item(place.clone())), node)?;
+        }
+        Ok(())
     }
 
     /// The COMP-1 or COMP-2 item of Micro Focus with ARITHMETIC"MF" which `value` is.

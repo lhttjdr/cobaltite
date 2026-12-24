@@ -1033,6 +1033,7 @@ impl Lowerer<'_> {
                             continue;
                         }
                         let item = Target { place: self.place(&t)?, rounded: false };
+                        self.integer_receiver(&item.place, &t)?;
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
                         self.assign(item.place, sum, s);
                     }
@@ -1397,6 +1398,7 @@ impl Lowerer<'_> {
         }
         for (i, (from, place)) in pairs.into_iter().enumerate() {
             let value = self.computed_of(Value::Operand(Operand::Item(from)), &group)?;
+            crate::operands::can_compute_with(&self.rules, self, &place, &group)?;
             let mut target = Target { place, rounded: false };
             if rounded {
                 self.round(&mut target, &to)?;
@@ -1938,6 +1940,7 @@ impl Lowerer<'_> {
             if !matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_)) {
                 return error(&target, format!("{} is not a number", item.name));
             }
+            self.changed_number(&item, &target)?;
             let value = |n: &str| -> Result<Expression> {
                 let inner = only(&*part(&node, n)?)?;
                 self.number_of(self.value(&inner)?, &inner)
