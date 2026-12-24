@@ -194,7 +194,7 @@
 
 ## Pro\*COBOL：EXEC SQL 行中的制表符，USQ052（T0405、T0408，2026-12-25）
 
-Oracle 没有任何一页说明 Pro\*COBOL 如何计算制表符。手册把输入行的格式交给 COBOL 编译器，所以块中行里的制表符是点 `USQ052`（[手册未定的行为](../unspecified-behaviour.md#points-of-exec-sql)）：默认拒绝；`unguaranteed` 按编译器的制表位读该行，而 Cobaltite 只知道 Micro Focus 的制表位（SOURCETABSTOP）。
+Oracle 没有任何一页说明 Pro\*COBOL 如何计算制表符。手册把输入行的格式交给 COBOL 编译器，所以块中行里的制表符是点 `USQ052`（[手册未定的行为](../unspecified-behaviour.md#exec-sql-的点)）：默认拒绝；`unguaranteed` 按编译器的制表位读该行，而 Cobaltite 只知道 Micro Focus 的制表位（SOURCETABSTOP）。
 
 - **指向编译器的说法。**
   - Coding Areas：“These guidelines for source code format can be overridden by your compiler's rules.” … “Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements.”（26，2.2.4，GUID-776F3ADD；19c E96466，2.2.4，p. 2-9/2-10）。
