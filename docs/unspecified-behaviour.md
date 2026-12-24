@@ -184,11 +184,20 @@ The points in the registry now, with the levels that can accept them. A test kee
 |---|---|---|---|---|
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
+| `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
+| `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
 | `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
+| `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
+| `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
 
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
 - `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, which `MF-run.toml` assumes.
+- `URR014`, `URR015`, `URR020`: the three run-time rules which `MF-run.toml` leaves without a value, as no manual checked tells them (HRLHLHPDFC0C, HRLHLHRWRI1C, HRLHLHCLANU020). `unguaranteed` takes the value of `IBM-run.toml` or `GC-run.toml` named in the registry.
+- `URR040`: `run.accept` of cobc 3.2 with `-std=acu` and `-std=rm`, which the probe could not measure. `unguaranteed` takes what `-std=default` does; measuring it with `cobc` makes it a rule.
+- `URR041`, `URR042`: `run.arithmetic` and `run.program-names` of RM/COBOL, which its manuals leave open (LRM p. 201, UG p. 448; UG p. 240). No choice is recorded, so no level accepts them.
 
 ## JSON
 
@@ -219,20 +228,22 @@ Points reach the JSON of `check`, `run` and `test` by one path.
 
 ## Run-time rules without a value
 
-The resolver replaces the stand-ins of `SELDOM_NEEDED` in `run.rs` of `cobaltite-rules`.
+A run-time rule which a dialect leaves without a value because no manual settles it is a point of the registry, and the resolver decides it when the program is lowered (ledger T0360).
 
-Today:
+- `POINTS` in `run.rs` of `cobaltite-rules` names the point of each such rule for each scope: the six points `URR014`, `URR015`, `URR020`, `URR040`, `URR041`, `URR042` above.
+- `Rules::for_programs` asks the resolver for each, with the policy which the rules carry. A refused point stays unknown, and `needs` of `cobaltite-ir` refuses what depends on it. Its text ends with the refusal of the point, which says how to accept it.
+- An accepted point gives its rule the recorded or measured value. The program carries the notice, and `run`, `ir` and `compile` show it as a warning of kind `unspecified`, once for each source file.
+- The interpreter, Java and compiled programs lower the same programs, so they make the same decision.
+- While a point is refused, its rule has the first of the values of the point. Only places where every value does the same read it, as `run.arithmetic` of RM/COBOL is read for `+`, `-` and `*` with at most 30 digits.
 
-- `Run::for_programs` fills 20 rules that a dialect has no value for with stand-in values, and keeps their keys. `cobaltite-ir` refuses a program when it needs one of them (`needs`, "there is no rule for ...").
-- A missing rule that is not among the 20, such as `run.arithmetic`, refuses every program of the dialect ("it is not known how ... executes programs").
-- Some rules are read for more than their own subject. `is_limited` and `is_exact` of `run.arithmetic` also decide signs of parameters, national items of Micro Focus and functions: `environment.rs`, `lower.rs`, `operands.rs`, `national.rs` of `cobaltite-ir`, `calls.rs` of `cobaltite-runtime`, `lib.rs` of `cobaltite-interp`.
+Still open (the size of this part was underestimated; see the ledger task):
 
-With the resolver:
-
-- Each run-time rule has one code (`URR`), whatever the dialect. A dialect without a value for it is a registry point of that dialect.
-- `RunRules` keeps a rule without a value as unknown, not as a stand-in. Its accessor takes the decision of the resolver: a value from a rule file, a measured value, the recorded choice (the stand-in of today, with its reason), or a refusal with the code.
-- The fields of `RunRules` are read only through these accessors, so that a stand-in cannot be read without a decision. The compiler checks it: the fields are private.
-- A rule read for something other than its own subject is a defect: that subject gets a rule of its own, or a point of its own. Then a missing `run.arithmetic` refuses only what needs arithmetic, not every program.
+- `SELDOM_NEEDED` stays, for rules which do not apply to a dialect, or whose manual tells a behaviour no value of the rule has. Most of the rules RM/COBOL leaves without a value are such rules, for example `run.integer-dates`, since RM/COBOL has no intrinsic functions. They are not behaviour no manual settles, so they are not points (see "What is not in the registry").
+- The fields of `RunRules` are public. Accessors that ask the resolver, so that no place can read a value without a decision, need every reading place to handle a refusal: about 1,100 places.
+- `is_limited` and `is_exact` of `run.arithmetic` are still read for other subjects: `environment.rs`, `lower.rs`, `operands.rs` and `national.rs` of `cobaltite-ir`, `calls.rs` of `cobaltite-runtime`, `lib.rs` of `cobaltite-interp`.
+- A refusal found while lowering is a diagnostic of kind `not-executable` whose text has the code. It is not yet of kind `unspecified` with the code as `id`, because `cobaltite_ir::Error` has no field for the code.
+- The 14 rules executed with evidence `open` or `assumed` (`URR026` to `URR039` of the inventory, `URR035` among them) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
+- A rule file of the user which leaves out `run.arithmetic`, `run.program-names`, `run.files.declaratives-after-close` or `run.files.first-declarative`, for a syntax which has no point for it, refuses every program, as any other missing rule does. Before, these four were refused only where needed.
 
 ## The interpreter, Java and compiled programs
 

@@ -270,6 +270,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
         match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage }) {
             Ok(programs) => {
+                accepted_points(&programs, file, sink);
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
                 texts.extend(programs.iter().map(|_| text.clone()));
@@ -293,6 +294,23 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
         return Err(ExitCode::from(code));
     }
     Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, ids, models })
+}
+
+/// The points of behaviour no manual settles which the policy accepted when the programs of `file` were
+/// lowered: a warning of kind `unspecified` each, once for the file (docs/json.md, "Behaviour no manual
+/// settles").
+fn accepted_points(programs: &[Program], file: &Path, sink: &mut Sink) {
+    use cobaltite_rules::unspecified::Decision;
+    let mut seen = std::collections::HashSet::new();
+    for notice in programs.iter().flat_map(|p| &p.unspecified).filter(|n| seen.insert(n.code.clone())) {
+        match sink {
+            Sink::Text => eprintln!("{}: warning: {}", file.display(), notice.text),
+            Sink::Json(paths, found) => {
+                let decision = Decision::Accept { value: &notice.value, notice: notice.clone() };
+                found.push(cobaltite_cli::unspecified::diagnostic(&decision, serde_json::json!({ "file": paths.name(&file.to_string_lossy()) })));
+            }
+        }
+    }
 }
 
 pub fn description(path: &Path) -> Result<Description, ExitCode> {

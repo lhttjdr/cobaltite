@@ -1,6 +1,46 @@
 # Behaviour no manual settles: the points of the area run (codes URR000-URR999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+#
+# The points of run-time rules which a dialect leaves without a value are asked by Run::for_programs
+# (POINTS of src/run.rs). The first of their values is what the rule has while the point is refused:
+# only places where every value does the same read it, and `needs` of cobaltite-ir refuses the others.
+
+[URR014]
+name = "unspecified.run.declaratives-after-close-mf"
+class = "unknown"
+scope = "MF"
+what = "for which files a declarative for INPUT, OUTPUT, I-O or EXTEND is after they are closed, for Micro Focus (run.files.declaratives-after-close)"
+searched = "MF-run.toml, files.declaratives-after-close: the USE statement (HRLHLHPDFC0C; 16.1.12 of Net Express 3.0; lrpdfc of Server Express 2.0 and 4.0 SP2; lhpdfc0c of Net Express 5.0 and Server Express 5.1) does not tell it"
+values = ["no", "yes"]
+
+[URR014.unguaranteed]
+value = "no"
+why = "the value of IBM Enterprise COBOL in IBM-run.toml; GC-run.toml has yes"
+
+[URR015]
+name = "unspecified.run.first-declarative-mf"
+class = "unknown"
+scope = "MF"
+what = "whether a GLOBAL declarative for a file comes before one for a mode in a program further in, for Micro Focus (run.files.first-declarative)"
+searched = "MF-run.toml, files.first-declarative: only told for USE BEFORE REPORTING (HRLHLHRWRI1C; the report writer of Object COBOL 4.1); lrpdf9 of Server Express 4.0 SP2 only forbids EXIT PROGRAM and GOBACK in them"
+values = ["innermost", "for-the-file"]
+
+[URR015.unguaranteed]
+value = "innermost"
+why = "the order which HRLHLHRWRI1C tells for USE BEFORE REPORTING, and the value of IBM-run.toml"
+
+[URR020]
+name = "unspecified.run.sort-return-mf"
+class = "unknown"
+scope = "MF"
+what = "whether a program in another one has its own SORT-RETURN, for Micro Focus (run.sort.sort-return)"
+searched = "MF-run.toml, sort.sort-return: HRLHLHCLANU020; lrclan and lrpdfa 14.1.1 of Server Express 2.0; cyadir of Object COBOL 4.1; udpmda of Server Express 4.0 SP2; none tells it"
+values = ["own", "shared"]
+
+[URR020.unguaranteed]
+value = "own"
+why = "the value of GC-run.toml; IBM-run.toml has shared"
 
 [URR035]
 name = "unspecified.run.byte-order-mf"
@@ -13,3 +53,31 @@ values = ["little-endian", "big-endian"]
 [URR035.unguaranteed]
 value = "little-endian"
 why = "Windows on Intel, which MF-run.toml assumes"
+
+[URR040]
+name = "unspecified.run.accept-gc"
+class = "unknown"
+scope = "GC"
+what = "what ACCEPT from the console and SYSIN makes of a number and of the end of the input, with -std=acu and -std=rm of cobc 3.2 (run.accept)"
+searched = "GC+ACU.toml and GC+RM.toml: the probe of crates/cobaltite-rules/probe could not measure it with these values of -std (tests/files.rs, other_standards_of_cobc); to be measured with cobc"
+values = ["numbers", "characters"]
+
+[URR040.unguaranteed]
+value = "numbers"
+why = "what cobc 3.2 does with -std=default, measured (GC-run.toml)"
+
+[URR041]
+name = "unspecified.run.arithmetic-rm"
+class = "unknown"
+scope = "RM"
+what = "how many decimals a quotient keeps and how an intermediate result beyond them is cut, for RM/COBOL (run.arithmetic)"
+searched = "RM-run.toml, arithmetic: LRM pp. 200-205, 292 and UG p. 448 tell 30 digits for statements other than COMPUTE and 36 guaranteed, not the decimals of a quotient; the manuals of 7.5, 8.0 and 9 too (evidence.md#rm-run-rules)"
+values = ["limited", "limited-31", "os-vs", "exact", "40-digits"]
+
+[URR042]
+name = "unspecified.run.program-names-rm"
+class = "unknown"
+scope = "RM"
+what = "whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names)"
+searched = "RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper case, neither tells the case of a literal; the manuals of 7.5, 8.0 and 9 too (evidence.md#rm-run-rules)"
+values = ["any-case", "same-case", "ibm-compat", "ibm-long-upper", "ibm-long-mixed", "lower-case"]

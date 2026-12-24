@@ -142,8 +142,8 @@ fn rules_for_executing() {
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
-    assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 68);
+    assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 68);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
@@ -277,7 +277,7 @@ fn example_in_the_documentation() {
     let r = f.load(&["our-mf.toml"]).unwrap();
     assert_eq!(r.storage.signed_binary.as_ref().unwrap().get(3), Some(2));
     assert_eq!(r.storage.address, Some(8));
-    let run = f.load(&["our-run.toml"]).unwrap().run.for_programs().unwrap().0;
+    let run = f.load(&["our-run.toml"]).unwrap().for_programs().unwrap().rules;
     assert!(run.shown == Shown::DigitsAndSign && !run.inspects_by_phrase);
     // The recipe for COBOL 3.2J on Solaris (user-guide-23.htm): UNIX, the highest byte first.
     let solaris = f.load(&["mf-solaris.toml"]).unwrap();
@@ -325,13 +325,13 @@ fn other_standards_of_cobc() {
     ];
     for (name, expected) in not_measured {
         let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
-        let missing = rules.run.for_programs().err().unwrap_or_default();
+        let missing = rules.for_programs().err().unwrap_or_default();
         assert_eq!(missing, expected, "{name}");
     }
     // run.accept is needed only by ACCEPT from the console and SYSIN, which cobaltite-ir refuses with it.
     for name in ["GC+ACU", "GC+RM"] {
         let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
-        assert_eq!(rules.run.for_programs().unwrap().1, ["run.accept"], "{name}");
+        assert_eq!(rules.for_programs().unwrap().unknown, ["run.accept"], "{name}");
     }
 }
 

@@ -117,7 +117,7 @@ fn run_rules_not_told() {
     let mut wanted = expected.to_vec();
     wanted.sort_unstable();
     assert_eq!(sorted, wanted);
-    let (_, unknown) = rm().run.for_programs().expect("no rule which all programs need is missing");
+    let unknown = rm().for_programs().expect("no rule which all programs need is missing").unknown;
     assert_eq!(unknown, missing);
     // Each value which a manual tells is marked so.
     for key in ["run.division-by-zero", "run.invalid-zoned", "run.zoned-moves", "run.return-code", "run.data-without-value", "run.length-digits"] {

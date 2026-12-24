@@ -33,6 +33,11 @@ pub struct Options {
 pub(crate) struct Unknown {
     name: String,
     keys: Vec<&'static str>,
+    /// Of those, the ones whose point of the registry the resolver refused (docs/unspecified-behaviour.md):
+    /// their refusal says how the user can accept them.
+    refused: Vec<(&'static str, cobaltite_rules::unspecified::Refusal)>,
+    /// The points of rules without a value which the policy accepted, with their warnings.
+    notices: Vec<cobaltite_rules::unspecified::Notice>,
     after_table: Option<AfterTable>,
     /// The bytes of an address.
     address: Option<u64>,
@@ -238,8 +243,8 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
     let addressed = crate::pointers::addressed(model);
     let known = |settings: &cobaltite_rules::options::Settings| {
         let rules = &settings.rules;
-        match rules.run.for_programs() {
-            Ok((run, keys)) => Ok((run, Unknown { name: rules.name.clone(), keys, after_table: rules.storage.after_variable_table, address: rules.storage.address, addressed: addressed.clone() })),
+        match rules.for_programs() {
+            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addressed: addressed.clone() })),
             Err(missing) => {
                 let what = match missing.as_slice() {
                     all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
@@ -679,6 +684,7 @@ fn program<'a>(
         carries_undefined: false,
         global_storage: Vec::new(),
         addresses_linkage: false,
+        unspecified: l.unspecified_notices(),
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -814,7 +820,7 @@ impl<'a> Lowerer<'a> {
     /// one of the rules which [`cobaltite_rules::Run::for_programs`] can leave open.
     pub fn needs(&self, key: &str, node: &Tree) -> Result<()> {
         match self.unknown.keys.contains(&key) {
-            true => error(node, format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name)),
+            true => error(node, self.with_refusals(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name))),
             false => Ok(()),
         }
     }
@@ -822,7 +828,22 @@ impl<'a> Lowerer<'a> {
     /// The error of [`needs`](Self::needs) for `key`, with what makes it needed here.
     pub(crate) fn unknown_rule(&self, key: &str, why: &str, node: &Tree) -> Error {
         let text = format!("it is not known how {} executes this: there is no rule for {key}, and {why}", self.unknown.name);
-        error::<()>(node, text).unwrap_err()
+        error::<()>(node, self.with_refusals(&[key], text)).unwrap_err()
+    }
+
+    /// `text` with the refusals of the points of `keys` which the resolver refused, which say how the
+    /// user can accept them (`Refusal::with`, docs/unspecified-behaviour.md).
+    fn with_refusals(&self, keys: &[&str], text: String) -> String {
+        let refusals: Vec<&str> = keys.iter().filter_map(|k| self.unknown.refused.iter().find(|(r, _)| r == k)).map(|(_, r)| r.text.as_str()).collect();
+        match refusals.as_slice() {
+            [] => text,
+            all => format!("{text} ({})", all.join("; ")),
+        }
+    }
+
+    /// The points of rules without a value which the policy accepted, with their warnings.
+    pub(crate) fn unspecified_notices(&self) -> Vec<cobaltite_rules::unspecified::Notice> {
+        self.unknown.notices.clone()
     }
 
     /// Whether the rule `key` is known, as [`needs`](Self::needs) asks.
@@ -835,8 +856,8 @@ impl<'a> Lowerer<'a> {
         let unknown: Vec<&str> = keys.iter().copied().filter(|k| !self.knows(k)).collect();
         match unknown.as_slice() {
             [] => Ok(()),
-            [one] => error(node, format!("it is not known how {} executes {what}: there is no rule for {one}", self.unknown.name)),
-            [all @ .., last] => error(node, format!("it is not known how {} executes {what}: there are no rules for {} and {last}", self.unknown.name, all.join(", "))),
+            [one] => error(node, self.with_refusals(&unknown, format!("it is not known how {} executes {what}: there is no rule for {one}", self.unknown.name))),
+            [all @ .., last] => error(node, self.with_refusals(&unknown, format!("it is not known how {} executes {what}: there are no rules for {} and {last}", self.unknown.name, all.join(", ")))),
         }
     }
 

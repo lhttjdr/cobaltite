@@ -112,6 +112,8 @@ fn every_point_is_asked_for_and_every_code_asked_is_registered() {
             }
         }
     }
+    // The points of run-time rules without a value, which Run::for_programs asks for from its table.
+    asked.extend(cobaltite_rules::POINTS.iter().map(|(_, _, code)| code.to_string()));
     for code in &asked {
         assert!(registry().point(code).is_some(), "{code} is asked for and not in the registry");
         assert!(!NOT_YET_ASKED.contains(&code.as_str()), "{code} is asked for now: take it out of NOT_YET_ASKED");
@@ -305,5 +307,91 @@ fn docs_list_the_points_of_the_registry() {
     for doc in ["unspecified-behaviour.md", "zh/unspecified-behaviour.md", "ja/unspecified-behaviour.md"] {
         let text = std::fs::read_to_string(root.join(doc)).unwrap().replace("\r\n", "\n");
         assert!(text.contains(&table), "{doc} has not the table of the registry:\n{table}");
+    }
+}
+
+/// The rules of `dialect` with these levels of `--unspecified`.
+fn rules_with(names: &[&str], levels: &[&str]) -> cobaltite_rules::Rules {
+    let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+    let mut rules = cobaltite_rules::Rules::load(&names, Path::new("")).unwrap();
+    rules.unspecified = policy(levels);
+    rules
+}
+
+/// Each point of a run-time rule without a value (`POINTS` of run.rs) is in the registry, of the area run, for
+/// the scope of its dialect, with values, of which the first is what the rule has while the point is refused.
+#[test]
+fn points_of_run_rules_are_registered() {
+    for (scope, key, code) in cobaltite_rules::POINTS {
+        let p = registry().point(code).unwrap_or_else(|| panic!("{code} of {key} is not in the registry"));
+        assert_eq!((p.scope.as_str(), p.name.starts_with("unspecified.run."), p.values.is_empty()), (*scope, true, false), "{code}");
+        assert!(p.what.contains(key), "{code}: what does not name {key}");
+        assert_eq!(cobaltite_rules::point_of(scope, key), Some(*code));
+    }
+    let scopes = [("MF", "MF"), ("MF:12", "MF"), ("IBM", "IBM"), ("GC", "GC"), ("RM", "RM"), ("ISO:1985", "ISO"), ("FUJITSU", "FJ"), ("HITACHI", "HI")];
+    for (syntax, scope) in scopes {
+        let rules = cobaltite_rules::Rules { syntax: Some(syntax.into()), ..Default::default() };
+        assert_eq!(rules.scope(), Some(scope), "{syntax}");
+    }
+    assert_eq!(cobaltite_rules::Rules::default().scope(), None);
+}
+
+/// URR014, URR015, URR020: the manuals of Micro Focus checked do not tell run.files.declaratives-after-close
+/// (HRLHLHPDFC0C), run.files.first-declarative (HRLHLHRWRI1C tells it only for USE BEFORE REPORTING) nor
+/// run.sort.sort-return (HRLHLHCLANU020). Refused by default, each with how to accept it; still not known.
+#[test]
+fn run_rules_no_manual_settles_are_refused_by_default_hrlhlhpdfc0c_hrlhlhclanu020() {
+    let decided = rules_with(&["MF"], &[]).for_programs().unwrap();
+    let refused: Vec<(&str, &str)> = decided.refused.iter().map(|(k, r)| (*k, r.code.as_str())).collect();
+    assert_eq!(refused, [("run.files.declaratives-after-close", "URR014"), ("run.files.first-declarative", "URR015"), ("run.sort.sort-return", "URR020")]);
+    assert_eq!(decided.unknown, ["run.files.declaratives-after-close", "run.files.first-declarative", "run.sort.sort-return"]);
+    assert!(decided.notices.is_empty());
+    let r = decided.refusal("run.sort.sort-return").unwrap();
+    assert_eq!((r.why, r.levels.clone()), (Why::Refused, vec![Level::Unguaranteed]));
+    assert!(r.text.contains("HRLHLHCLANU020") && r.text.ends_with("--unspecified URR020=<level> accepts it with unguaranteed"), "{}", r.text);
+    // measured refuses: nothing may be measured for Micro Focus.
+    let decided = rules_with(&["MF"], &["measured"]).for_programs().unwrap();
+    assert!(decided.refused.iter().all(|(_, r)| r.why == Why::NoSource), "{:?}", decided.refused);
+}
+
+/// The same with unguaranteed: the recorded choices, each with its warning, and the rules are known.
+#[test]
+fn run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhpdfc0c_hrlhlhrwri1c_hrlhlhclanu020() {
+    let decided = rules_with(&["MF"], &["URR=unguaranteed"]).for_programs().unwrap();
+    assert!(decided.unknown.is_empty() && decided.refused.is_empty(), "{:?}", decided.unknown);
+    let r = decided.rules;
+    assert_eq!((r.closed_files_have_modes, r.finds_files_before_modes, r.shares_sort_return), (false, false, false));
+    let notices: Vec<(&str, &str, Level)> = decided.notices.iter().map(|n| (n.code.as_str(), n.value.as_str(), n.level)).collect();
+    assert_eq!(notices, [("URR014", "no", Level::Unguaranteed), ("URR015", "innermost", Level::Unguaranteed), ("URR020", "own", Level::Unguaranteed)]);
+    assert!(decided.notices[2].text.ends_with("own is used, which no manual guarantees (the value of GC-run.toml; IBM-run.toml has shared)"), "{}", decided.notices[2].text);
+    // One point alone.
+    let decided = rules_with(&["MF"], &["URR020=unguaranteed"]).for_programs().unwrap();
+    assert_eq!(decided.unknown, ["run.files.declaratives-after-close", "run.files.first-declarative"]);
+}
+
+/// URR041, URR042: RM/COBOL tells neither how many decimals a quotient keeps (LRM p. 201, UG p. 448) nor whether
+/// the case of a name counts for CALL (UG p. 240). No choice is recorded and nothing may be measured: every level
+/// refuses, and the text says so. The rules which RM/COBOL does not have or tells no value of are not points.
+#[test]
+fn run_rules_of_rm_no_level_accepts_lrm_p201_ug_p240() {
+    for level in Level::ALL {
+        let decided = rules_with(&["RM"], &[level.name()]).for_programs().unwrap();
+        let refused: Vec<&str> = decided.refused.iter().map(|(_, r)| r.code.as_str()).collect();
+        assert_eq!(refused, ["URR041", "URR042"], "{level}");
+        assert!(decided.refused.iter().all(|(_, r)| r.levels.is_empty() && r.text.ends_with("; no level accepts it")));
+        assert!(decided.unknown.contains(&"run.arithmetic") && decided.unknown.contains(&"run.files.status"));
+    }
+}
+
+/// URR040: the probe could not measure run.accept with -std=acu and -std=rm of cobc 3.2. Refused by default;
+/// unguaranteed takes what cobc 3.2 does with -std=default.
+#[test]
+fn accept_of_gnucobol_acu_and_rm_is_a_point_until_measured() {
+    for name in ["GC+ACU", "GC+RM"] {
+        let decided = rules_with(&["GC", name], &[]).for_programs().unwrap();
+        assert_eq!((decided.unknown.clone(), decided.refused[0].1.code.as_str()), (vec!["run.accept"], "URR040"), "{name}");
+        let decided = rules_with(&["GC", name], &["URR040=unguaranteed"]).for_programs().unwrap();
+        assert!(decided.unknown.is_empty() && decided.rules.accepts_numbers, "{name}");
+        assert_eq!(decided.notices[0].code, "URR040");
     }
 }

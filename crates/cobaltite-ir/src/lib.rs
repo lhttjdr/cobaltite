@@ -265,6 +265,9 @@ pub struct Program {
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
     /// [`undefined::refused_call`].
     pub addresses_linkage: bool,
+    /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
+    /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
+    pub unspecified: Vec<cobaltite_rules::unspecified::Notice>,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called

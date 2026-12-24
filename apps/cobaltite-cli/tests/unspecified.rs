@@ -52,3 +52,28 @@ fn unspecified_of_a_project_is_checked() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("[unspecified]"), "{}", String::from_utf8_lossy(&out.stderr));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// URR020: whether a contained program has its own SORT-RETURN is told by no manual of Micro Focus (HRLHLHCLANU020).
+/// `run` refuses the program by default, with the code and how to accept it; with `URR020=unguaranteed` it runs
+/// with the recorded choice and gives a warning of kind `unspecified`, once for the file.
+#[test]
+fn run_takes_the_policy_for_run_time_rules_hrlhlhclanu020() {
+    let dir = folder("sort-return", None);
+    let source = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/cobaltite-rules/probe/PROBE29.cbl")).unwrap();
+    std::fs::write(dir.join("S.cbl"), source).unwrap();
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "S.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{errors}");
+    assert!(errors.contains("there is no rule for run.sort.sort-return (URR020 ") && errors.contains("--unspecified URR020=<level>"), "{errors}");
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", "URR020=unguaranteed", "S.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned()), (Some(0), "RULE run.sort.sort-return own\n".to_string()), "{errors}");
+    assert_eq!(errors.matches("warning: URR020 unspecified.run.sort-return-mf, unknown: ").count(), 1, "{errors}");
+    let out = cobaltite(&dir, &["run", "--json", "--dialect", "mf", "--unspecified", "URR020=unguaranteed", "S.cbl"]);
+    let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["kind"] == "unspecified").collect();
+    assert_eq!(points.len(), 1, "{document}");
+    let point = &points[0];
+    assert_eq!([&point["id"], &point["severity"], &point["level"], &point["position"]["file"]], ["URR020", "warning", "unguaranteed", "S.cbl"], "{point}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

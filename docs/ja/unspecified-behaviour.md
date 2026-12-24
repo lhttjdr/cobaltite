@@ -184,11 +184,20 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 |---|---|---|---|---|
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
+| `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
+| `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
 | `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
+| `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
+| `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
 
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
 - `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。
+- `URR014`、`URR015`、`URR020`：`MF-run.toml` に値のない三つの実行時規則で、調べたどのマニュアルも述べていません（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `IBM-run.toml` または `GC-run.toml` の値を取ります。
+- `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。
+- `URR041`、`URR042`：RM/COBOL の `run.arithmetic` と `run.program-names` で、マニュアルが定めていません（LRM p. 201、UG p. 448；UG p. 240）。選択を記録していないので、どのレベルも受け入れません。
 
 ## JSON
 
@@ -219,20 +228,22 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## 値のない実行時規則
 
-リゾルバーは、`cobaltite-rules` の `run.rs` にある `SELDOM_NEEDED` の代用値に取って代わります。
+マニュアルが定めていないために方言が値を持たない実行時規則は登録簿の点で、プログラムを下ろす（lowering）ときにリゾルバーが決めます（台帳 T0360）。
 
-現在：
+- `cobaltite-rules` の `run.rs` の `POINTS` が、そうした規則ごとに範囲別の点を挙げます：上の `URR014`、`URR015`、`URR020`、`URR040`、`URR041`、`URR042` の六つです。
+- `Rules::for_programs` は規則が持つポリシーでそれぞれをリゾルバーに問い合わせます。拒否された点は不明のままで、`cobaltite-ir` の `needs` がそれに依存するものを拒否します。その文の末尾には点の拒否が付き、受け入れ方を示します。
+- 受け入れられた点は、記録した値または測った値をその規則に与えます。プログラムが通知を持ち、`run`、`ir`、`compile` はそれを種類 `unspecified` の警告として、ソースファイルごとに一度示します。
+- インタープリター、Java、コンパイルしたプログラムは同じプログラムを下ろすので、同じ決定になります。
+- 点が拒否されている間、その規則は点の values の最初の値を持ちます。それを読むのは、どの値でも同じ結果になる箇所だけです。たとえば RM/COBOL の `run.arithmetic` は、30 桁までの `+`、`-`、`*` でだけ読まれます。
 
-- `Run::for_programs` は、方言に値のない 20 の規則を代用値で埋め、そのキーを覚えておきます。プログラムがそのどれかを必要とするとき、`cobaltite-ir` が拒否します（`needs`、「there is no rule for ...」）。
-- この 20 に入らない規則（たとえば `run.arithmetic`）に値がなければ、その方言のすべてのプログラムを拒否します（「it is not known how ... executes programs」）。
-- 本来の対象以外にも読まれる規則があります。`run.arithmetic` の `is_limited` と `is_exact` は、引数の符号、Micro Focus の国別項目、関数も決めています：`cobaltite-ir` の `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`、`cobaltite-runtime` の `calls.rs`、`cobaltite-interp` の `lib.rs`。
+まだ残っていること（この部分の規模は小さく見積もられていました。台帳のタスクを参照）：
 
-リゾルバーを入れた後：
-
-- 実行時規則は方言によらずそれぞれ一つのコード（`URR`）を持ちます。ある方言にその値がないことが、その方言の登録簿の点です。
-- `RunRules` は値のない規則を代用値ではなく不明として持ちます。そのアクセサーはリゾルバーの決定を取ります：規則ファイルの値、測った値、記録した選択（今の代用値と、その理由）、またはコード付きの拒否です。
-- `RunRules` のフィールドはこれらのアクセサーを通してしか読めないので、決定なしに代用値を読むことはできません。コンパイラーがそれを確かめます：フィールドは非公開です。
-- 規則を本来の対象以外に使うのは欠陥です：その対象には自分の規則か自分の点を持たせます。そうすれば `run.arithmetic` に値がなくても、拒否するのは算術を必要とするものだけで、すべてのプログラムではなくなります。
+- `SELDOM_NEEDED` は残ります。方言に当てはまらない規則や、マニュアルが述べる動作がその規則のどの値にもない規則のためです。RM/COBOL に値のない規則の多くはこれで、たとえば `run.integer-dates` は RM/COBOL に組み込み関数がないためです。マニュアルが定めていない動作ではないので、点ではありません（「登録簿に入らないもの」を参照）。
+- `RunRules` のフィールドは公開です。どの箇所も決定なしに値を読めないよう、リゾルバーに問い合わせるアクセサーにするには、読むすべての箇所が拒否を扱う必要があります：約 1,100 箇所です。
+- `run.arithmetic` の `is_limited` と `is_exact` は、まだ本来の対象以外にも読まれます：`cobaltite-ir` の `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`、`cobaltite-runtime` の `calls.rs`、`cobaltite-interp` の `lib.rs`。
+- 下ろすときに見つかった拒否は種類 `not-executable` の診断で、文にコードが入ります。コードを `id` とする種類 `unspecified` にはまだなっていません。`cobaltite_ir::Error` にコードを入れるフィールドがないためです。
+- 証拠 `open` または `assumed` で実行している 14 の規則（一覧の `URR026` から `URR039`、`URR035` を含む）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
+- ユーザーの規則ファイルが `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` を省き、その構文に対応する点がないときは、ほかの欠けた規則と同じく、すべてのプログラムを拒否します。以前この四つは必要な箇所でだけ拒否していました。
 
 ## インタープリター、Java、コンパイルしたプログラム
 
