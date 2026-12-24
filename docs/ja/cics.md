@@ -217,6 +217,7 @@ CICS トランスレータのオプションのうち、プログラムの動作
 - `LINK` と `XCTL` はそれぞれ、新しい記憶域を持つプログラムを得ます。`CALL` が開始させるプログラムは、CICS なしの場合と同じく記憶域を保持します。そのプログラムも `EXEC CICS` を持つ場合、トランスレータがそれを必要とするので、最初に `DFHEIBLK` と `DFHCOMMAREA` を伴って呼び出さなければなりません。
 - プログラムが処理する条件は、`CBLPSHPOP(ON)` の場合と同じく、それが呼び出すプログラムには及びません。含まれるプログラムが、それを囲むプログラムだけが処理する条件を持つ場合は拒否します。
 - 処理されない条件は、そのアベンドでタスクを終了させます。たとえば `NOTFND` では `AEIM` です。これと `ABEND` は、そのプログラムの、またはそれを `LINK` で開始させたプログラムの `HANDLE ABEND LABEL` に行きます。COBOL 自体のエラー（数値でない数値など）は、CICS なしの場合と同じくプログラムを終了させ、そこには行きません。
+- 既定の動作が続行である条件：`EOC`、`RDATT`、`WRBRK`、`RETPAGE`、`EXPIRED`、および `OVERFLOW`、`SIGNAL`、`SESSBUSY`、`SYSBUSY`、`RTEFAIL`、`RTESOME`（CICS TS 5.3 API リファレンス）。`ENDINPT` は `AEIH` で、`NOTALLOC` は `AEYY` でタスクを終えます（CICS/MVS 2.1.2 Messages and Codes、SC33-0514-2、1991、232 ページ）。既定の動作をどのページも示さない条件は、点 `UCI010` として拒否します（[根拠](evidence.md#cics-and-dli-points-no-manual-settles)）。
 - `HANDLE ABEND PROGRAM` は、そのプログラム（ソースの中にある必要があります）を、それを発行したプログラムのレベルで、そのレベルの COMMAREA とチャネルで実行します。CICS の「How it works: Abend exit code」（dfht2c00140）と「Creating a program-level abend program or routine」（dfhp3mh）のとおりです。
   - 出口はプログラムが動く前に非活動化されるので、その中のアベンドは上のレベルの出口に行きます。
   - その `RETURN` は上のレベルの `LINK` の後に戻り、最上位のレベルではタスクを正常に終了させます。

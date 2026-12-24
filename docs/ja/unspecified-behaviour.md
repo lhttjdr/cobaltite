@@ -182,6 +182,49 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 | コード | 名前 | 分類 | 範囲 | レベル |
 |---|---|---|---|---|
+| `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
+| `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
+| `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
+| `UCI004` | `unspecified.cics.utf16-byte-order-mark` | unknown | CICS | refuse |
+| `UCI005` | `unspecified.cics.put-container-datatype-and-fromccsid-without-channel` | unknown | CICS | refuse |
+| `UCI006` | `unspecified.cics.noconvert-with-ccsid-to-convert-into` | unknown | CICS | refuse |
+| `UCI007` | `unspecified.cics.get-container-two-conditions` | unknown | CICS | refuse |
+| `UCI009` | `unspecified.cics.byteoffset-and-lengerr` | unknown | CICS | refuse |
+| `UCI010` | `unspecified.cics.condition-default-action` | unknown | CICS | refuse |
+| `UCI013` | `unspecified.cics.document-symbol-without-value` | unknown | CICS | refuse |
+| `UCI014` | `unspecified.cics.document-bookmark-top` | unknown | CICS | refuse |
+| `UCI015` | `unspecified.cics.document-bookmark-twice` | unknown | CICS | refuse |
+| `UCI016` | `unspecified.cics.document-overlay-of-bookmarks` | unknown | CICS | refuse |
+| `UCI017` | `unspecified.cics.templaterr-offset` | unknown | CICS | refuse |
+| `UCI018` | `unspecified.cics.symbol-list-without-equals-sign` | unknown | CICS | refuse |
+| `UCI019` | `unspecified.cics.symbolerr-offset` | unknown | CICS | refuse |
+| `UCI020` | `unspecified.cics.eib-field-in-started-task` | unknown | CICS | refuse |
+| `UCI021` | `unspecified.cics.eib-field-not-known` | unknown | CICS | refuse |
+| `UCI022` | `unspecified.cics.spool-class` | unknown | CICS | refuse |
+| `UCI023` | `unspecified.cics.spool-second-report` | unknown | CICS | refuse |
+| `UCI029` | `unspecified.cics.token-of-another-file` | unknown | CICS | refuse |
+| `UCI030` | `unspecified.cics.browse-token-not-named` | unknown | CICS | refuse |
+| `UCI031` | `unspecified.cics.read-update-twice` | unknown | CICS | refuse |
+| `UCI032` | `unspecified.cics.write-relative-record-there` | unknown | CICS | refuse |
+| `UCI033` | `unspecified.cics.rewrite-esds-length` | unknown | CICS | refuse |
+| `UCI034` | `unspecified.cics.browse-update-twice` | unknown | CICS | refuse |
+| `UCI035` | `unspecified.cics.retrieve-in-task-started-with-channel` | unknown | CICS | refuse |
+| `UCI036` | `unspecified.cics.startcode-in-task-started-with-channel` | unknown | CICS | refuse |
+| `UCI037` | `unspecified.cics.multipart-form` | unknown | CICS | refuse |
+| `UCI039` | `unspecified.cics.http-header-twice` | unknown | CICS | refuse |
+| `UCI040` | `unspecified.cics.user-protocol-extract` | unknown | CICS | refuse |
+| `UCI041` | `unspecified.cics.url-not-ascii` | unknown | CICS | refuse |
+| `UCI042` | `unspecified.cics.url-fragment` | unknown | CICS | refuse |
+| `UCI043` | `unspecified.cics.url-without-path` | unknown | CICS | refuse |
+| `UCI044` | `unspecified.cics.mediatype-without-content-type` | unknown | CICS | refuse |
+| `UCI045` | `unspecified.cics.user-protocol-send` | unknown | CICS | refuse |
+| `UCI046` | `unspecified.cics.send-without-chunking-during-chunks` | unknown | CICS | refuse |
+| `UCI047` | `unspecified.cics.chunkend-without-chunk` | unknown | CICS | refuse |
+| `UCI048` | `unspecified.cics.mediatype-not-ascii` | unknown | CICS | refuse |
+| `UCI049` | `unspecified.cics.trailing-header` | unknown | CICS | refuse |
+| `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
+| `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
+| `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
@@ -332,6 +375,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
+- `UCI001` から `UCI052`（CICS、台帳 T0368）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence.md#cics-and-dli-points-no-manual-settles) にあります。
+  - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
+  - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
+  - 一覧のうち点ではないコードは、理由とともに `cics.toml` と `dli.toml` で退役扱いにしています。DL/I に点はありません。
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
 - `UOO001` から `UOO133`（84 点。`UOO061`、`UOO121`、`UOO122` は廃止し、理由は `objects.toml` にあります）：Micro Focus のネイティブ OO クラス・ライブラリで、リファレンス（Server Express 2.0 と 4.0 SP2）と Personal COBOL for Windows 1.1 のクラス・ライブラリ・ソースが書いていない、または結果を未定義とする箇所。どの点にも値は記録されていないので、どのレベルでも拒否します。元の拒否文が先に、登録簿が加える文は括弧内に続きます。インタープリターとコンパイル済みプログラムは、実行単位の文字セットと同じく、実行単位の最初のプログラムのポリシーで判定します。`UOO012` は例外です。クラス拡張を中間表現に変換する時点、つまり実行単位ができる前に拒否するので、そのクラス自身のソースのポリシーを使います。1 回の実行やコンパイルのソースはすべて同じ規則を使うので、ポリシーは同じです。

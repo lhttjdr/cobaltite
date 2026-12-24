@@ -10,7 +10,7 @@
 use cobaltite_runtime::cics::{Command, EIB_SIZE};
 
 use super::eib::NOT_KNOWN;
-use super::{has, raised, wrong, Commands, Containers, Done, Executes, Passed, Storage, Store, Times};
+use super::{decide, has, raised, unsettled, wrong, Commands, Containers, Done, Executes, Passed, Storage, Store, Times};
 use crate::cics::Retrieve;
 use crate::executing::Problem;
 
@@ -221,7 +221,7 @@ pub trait Tasks: Executes {
         self.not_when_chained(c, "what RETRIEVE gets")?;
         let Some(task) = &mut self.state_mut().starts.task else { return Ok(None) };
         if task.has_channel {
-            return wrong(format!("not supported: {} in a task which START started with a channel, as the API reference does not say what it gets", c.text));
+            return unsettled(decide("UCI035"), format!("not supported: {} in a task which START started with a channel, as the API reference does not say what it gets", c.text));
         }
         match task.retrieve.take() {
             Some(r) => Ok(Some(r)),
@@ -234,7 +234,7 @@ pub trait Tasks: Executes {
         self.not_when_chained(c, "what STARTCODE has")?;
         let Some(task) = &self.state().starts.task else { return Ok(None) };
         if task.has_channel {
-            return wrong(format!("not supported: {} in a task which START started with a channel, as the API reference does not say what STARTCODE has then", c.text));
+            return unsettled(decide("UCI036"), format!("not supported: {} in a task which START started with a channel, as the API reference does not say what STARTCODE has then", c.text));
         }
         Ok(Some(if task.has_data { "SD" } else { "S" }))
     }

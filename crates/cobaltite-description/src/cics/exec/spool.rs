@@ -4,7 +4,7 @@
 
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 
-use super::{has, option, quoted, raised, wrong, Done, Executes, Store};
+use super::{decide, has, option, quoted, raised, unsettled, wrong, Done, Executes, Store};
 use crate::executing::Problem;
 
 /// "RECORDLENGTH ... The default is 32 760."
@@ -71,14 +71,14 @@ pub trait Spools: Executes {
         // "If it is omitted, class A is assumed."
         let class = self.name_in(c, "CLASS")?.unwrap_or_else(|| "A".into());
         if !class.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()) {
-            return wrong(format!("not supported: CLASS('{class}'), as the API reference does not say which classes are valid: {}", c.text));
+            return unsettled(decide("UCI022"), format!("not supported: CLASS('{class}'), as the API reference does not say which classes are valid: {}", c.text));
         }
         let longest = self.count(c, "RECORDLENGTH")?.unwrap_or(LONGEST);
         if !(0..=LONGEST).contains(&longest) {
             return raised("LENGERR", i32::try_from(longest).unwrap_or(0));
         }
         if let Some(r) = self.state().spool.open.first() {
-            return wrong(format!(
+            return unsettled(decide("UCI023"), format!(
                 "not supported: a second report while {} is open, as the API reference does not say whether that is SPOLBUSY: {}",
                 quoted(r.token.as_bytes()),
                 c.text

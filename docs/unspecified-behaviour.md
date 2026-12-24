@@ -182,6 +182,49 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 | Code | Name | Class | Scope | Levels |
 |---|---|---|---|---|
+| `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
+| `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
+| `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
+| `UCI004` | `unspecified.cics.utf16-byte-order-mark` | unknown | CICS | refuse |
+| `UCI005` | `unspecified.cics.put-container-datatype-and-fromccsid-without-channel` | unknown | CICS | refuse |
+| `UCI006` | `unspecified.cics.noconvert-with-ccsid-to-convert-into` | unknown | CICS | refuse |
+| `UCI007` | `unspecified.cics.get-container-two-conditions` | unknown | CICS | refuse |
+| `UCI009` | `unspecified.cics.byteoffset-and-lengerr` | unknown | CICS | refuse |
+| `UCI010` | `unspecified.cics.condition-default-action` | unknown | CICS | refuse |
+| `UCI013` | `unspecified.cics.document-symbol-without-value` | unknown | CICS | refuse |
+| `UCI014` | `unspecified.cics.document-bookmark-top` | unknown | CICS | refuse |
+| `UCI015` | `unspecified.cics.document-bookmark-twice` | unknown | CICS | refuse |
+| `UCI016` | `unspecified.cics.document-overlay-of-bookmarks` | unknown | CICS | refuse |
+| `UCI017` | `unspecified.cics.templaterr-offset` | unknown | CICS | refuse |
+| `UCI018` | `unspecified.cics.symbol-list-without-equals-sign` | unknown | CICS | refuse |
+| `UCI019` | `unspecified.cics.symbolerr-offset` | unknown | CICS | refuse |
+| `UCI020` | `unspecified.cics.eib-field-in-started-task` | unknown | CICS | refuse |
+| `UCI021` | `unspecified.cics.eib-field-not-known` | unknown | CICS | refuse |
+| `UCI022` | `unspecified.cics.spool-class` | unknown | CICS | refuse |
+| `UCI023` | `unspecified.cics.spool-second-report` | unknown | CICS | refuse |
+| `UCI029` | `unspecified.cics.token-of-another-file` | unknown | CICS | refuse |
+| `UCI030` | `unspecified.cics.browse-token-not-named` | unknown | CICS | refuse |
+| `UCI031` | `unspecified.cics.read-update-twice` | unknown | CICS | refuse |
+| `UCI032` | `unspecified.cics.write-relative-record-there` | unknown | CICS | refuse |
+| `UCI033` | `unspecified.cics.rewrite-esds-length` | unknown | CICS | refuse |
+| `UCI034` | `unspecified.cics.browse-update-twice` | unknown | CICS | refuse |
+| `UCI035` | `unspecified.cics.retrieve-in-task-started-with-channel` | unknown | CICS | refuse |
+| `UCI036` | `unspecified.cics.startcode-in-task-started-with-channel` | unknown | CICS | refuse |
+| `UCI037` | `unspecified.cics.multipart-form` | unknown | CICS | refuse |
+| `UCI039` | `unspecified.cics.http-header-twice` | unknown | CICS | refuse |
+| `UCI040` | `unspecified.cics.user-protocol-extract` | unknown | CICS | refuse |
+| `UCI041` | `unspecified.cics.url-not-ascii` | unknown | CICS | refuse |
+| `UCI042` | `unspecified.cics.url-fragment` | unknown | CICS | refuse |
+| `UCI043` | `unspecified.cics.url-without-path` | unknown | CICS | refuse |
+| `UCI044` | `unspecified.cics.mediatype-without-content-type` | unknown | CICS | refuse |
+| `UCI045` | `unspecified.cics.user-protocol-send` | unknown | CICS | refuse |
+| `UCI046` | `unspecified.cics.send-without-chunking-during-chunks` | unknown | CICS | refuse |
+| `UCI047` | `unspecified.cics.chunkend-without-chunk` | unknown | CICS | refuse |
+| `UCI048` | `unspecified.cics.mediatype-not-ascii` | unknown | CICS | refuse |
+| `UCI049` | `unspecified.cics.trailing-header` | unknown | CICS | refuse |
+| `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
+| `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
+| `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
@@ -332,6 +375,10 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
+- `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence.md#cics-and-dli-points-no-manual-settles).
+  - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
+  - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
+  - Codes of the inventory which are no points are retired in `cics.toml` and `dli.toml`, with the reason. DL/I has no point.
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
 - `UOO001` to `UOO133` (84 points; `UOO061`, `UOO121` and `UOO122` are retired, with their reasons in `objects.toml`): the native OO class library of Micro Focus, where its reference (Server Express 2.0 and 4.0 SP2) and the class-library source of Personal COBOL for Windows 1.1 are silent or call the result undefined. None records a value, so every level refuses; the text of the place comes first, and what the registry adds follows in brackets. The interpreter and compiled programs ask with the policy of the first program of the run unit, as the characters of the run are chosen. `UOO012` is the exception: it is refused when the class extension is lowered to the intermediate representation, before a run unit exists, so with the policy of its own source; every source of one run or compile takes the same rules, so the policy is the same.

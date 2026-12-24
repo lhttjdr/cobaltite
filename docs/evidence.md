@@ -3217,3 +3217,26 @@ Six rules which every program needs are settled from the manuals of RM/COBOL 12;
   - `run.comp-5`: COMP-5 is BINARY with the bytes of the machine (LRM pp. 143-144); none of the values fits. `run.program-names`: CALL finds a program whose name "matches" (UG p. 240), and the case is not told, while a program-name which is a word has its value in upper case (LRM p. 21). `run.accept`, `run.display-numbers`, `run.pointers`, the five `run.files.*` rules every file depends on, and the rules RM/COBOL has nothing for (functions, Debug, Report Writer, table SORT): see RM-run.toml.
 - **Searched without an answer** for arithmetic: the Language Reference Manuals of 7.5, 8.0 and 9 and the User's Guides of 7.5, 8.0 and 9 in `reference/rm-cobol/` (the same 36 digits, UG of 7.5 and 8.0; "Arithmetic Statements" without intermediate results), the supplements of 11 and 12.07 to 12.14 and the readme of 10.01 (on arithmetic only a correction of Table 20, p. 204, and the fix 1066808 of SIZE ERROR for binary items with fewer bytes than their picture). The remark of DIVIDE that with more than 19 digits in the quotient and the dividend "the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement" (LRM p. 316; 7.5 and 8.0 too) suggests a limit of COMPUTE but does not tell it.
 - **Tests**: `run_rules_from_the_manuals` and `run_rules_not_told` (cobaltite-rules, `tests/rm_cobol.rs`); `programs_run_with_the_rules_of_rm_ug448`, `arithmetic_not_told_lrm_p201`, `incompatible_data_lrm_p203`, `bytes_of_index_data_items_lrm_p145`, `return_code_lrm_p21`, `refused_where_a_rule_is_not_told`, `files_not_told` (cobaltite-interp, `tests/rm_cobol.rs`).
+
+<a id="cics-and-dli-points-no-manual-settles"></a>
+## CICS and DL/I: points no manual settles (T0368, 2026-12-24)
+
+The 55 places of CICS and DL/I in [unspecified-inventory.tsv](unspecified-inventory.tsv) were checked against CICS/MVS 2.1.2 (1991), which is evidence where CICS TS is silent: some are settled, 43 stay points of the registry ([unspecified-behaviour.md](unspecified-behaviour.md)), and the rest are no points.
+
+- **Settled, now executed.**
+  - The default action of OVERFLOW, SIGNAL, SESSBUSY and SYSBUSY is "ignore the condition", that of RTEFAIL and RTESOME "return control to the application program" (API reference of CICS TS 5.3, SC34-7402-00; CICS/MVS 2.1.2 Application Programmer's Reference, SC33-0512-1, pp. 218 and 262).
+  - ENDINPT ends the task with the abend AEIH, NOTALLOC with AEYY (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, p. 232). The pages of CICS TS in `reference/` do not list these codes.
+  - The abend after a status of EXEC DLI under CICS is DH and the status: "xx is the HLPI status code" (SC33-0514-2, p. 263). The refusal names it now; that HANDLE ABEND gets it is not implemented yet ([todo.md](todo.md)).
+- **Searched, not settled** (the points stay):
+  - A second READ UPDATE: SC33-0512-1 pp. 84 and 99 give INVREQ when a READ UPDATE is outstanding, which the code had (INVREQ 28); it has no TOKEN, so `UCI031` and `UCI034` stay.
+  - WRITE to a relative record number which has a record (`UCI032`): DUPREC speaks of keys in both manuals (SC34-7402-00 DUPREC 150; SC33-0512-1 p. 99).
+  - REWRITE of an ESDS record with another length (`UCI033`): "The length of records in an ESDS or an RRDS can never be altered" (SC33-0512-1 pp. 81-82), with no condition.
+  - The fields of the EIB (`UCI020`, `UCI021`): Appendix A of SC33-0512-1 describes them, but not their values outside the commands which set them.
+  - Channels and containers, documents, WEB, SPOOL and START CHANNEL (`UCI003` to `UCI019`, `UCI022`, `UCI023`, `UCI035` to `UCI051`): not in CICS/MVS 2.1.2.
+  - The other conditions without a default action or code (`UCI010`), such as NOSTG, NOJBUFSP, NOSPOOL, ALLOCERR, SPOLBUSY, TEMPLATERR: in neither manual.
+  - BMS macros with characters of more than one byte (`UCI001`, `UCI002`): SC33-0512-1 has none; BMSCH1083W of Enterprise Developer says only that INITIAL is cut to LENGTH.
+- **No points** (codes retired in `cics.toml` and `dli.toml`):
+  - Storage for which Cobaltite has no room (`UCI008`, `UCI024` to `UCI026`, `UCI028`, `UCI038`): a limit of Cobaltite; the manuals give NOSTG and LENGERR.
+  - What the description does not tell: the START requests of a remote system (`UCI011`), local queuing of START NOCHECK (`UCI012`), the order of roots of a database (`UDL002`, `UDL003`).
+  - The bytes of the load module of a program of the run (`UCI027`).
+- **Tests**: `points_of_cics_and_dli_are_these`, `cics_points_are_refused_at_every_level` (cobaltite-rules, `tests/unspecified_cics.rs`); `default_actions_of_conditions_sc33_0514_2`, `points_no_manual_settles_dfhp473` and the refusals pinned with `point` (cobaltite-interp, `tests/cics.rs`).

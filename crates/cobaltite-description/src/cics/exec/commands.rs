@@ -5,7 +5,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value, CONDITIONS};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Containers, Docs, Done, Executes, Maps, Spools, Storage, Store, Tasks, Terminal, Times, Webs, LONGEST};
+use super::{decide, has, option, raised, unsettled, wrong, Containers, Docs, Done, Executes, Maps, Spools, Storage, Store, Tasks, Terminal, Times, Webs, LONGEST};
 use crate::executing::Problem;
 use crate::{fits, words, Forced};
 
@@ -43,7 +43,8 @@ const RETURN_CODES: &[(u8, &str, usize, u8)] = &[
 ];
 
 /// The abend codes of conditions: "AEIA" in "CICS Transaction Server for z/OS,
-/// Messages and Codes".
+/// Messages and Codes"; ENDINPT and NOTALLOC from the table of AEIx, AEXx and AEYx in CICS/MVS 2.1.2
+/// Messages and Codes (SC33-0514-2, 1991) p. 232, where the pages of CICS TS here are silent.
 const CODES: &[(&str, &str)] = &[
     ("ERROR", "AEIA"), ("EOF", "AEID"), ("EODS", "AEIE"), ("INBFMH", "AEIG"), ("NONVAL", "AEII"), ("NOSTART", "AEIJ"),
     ("TERMIDERR", "AEIK"), ("FILENOTFOUND", "AEIL"), ("NOTFND", "AEIM"), ("DUPREC", "AEIN"), ("DUPKEY", "AEIO"), ("INVREQ", "AEIP"),
@@ -58,11 +59,15 @@ const CODES: &[(&str, &str)] = &[
     ("SEGIDERR", "AEYP"), ("SYSIDERR", "AEYQ"), ("ISCINVREQ", "AEYR"), ("ENVDEFERR", "AEYT"), ("IGREQCD", "AEYU"),
     ("SESSIONERR", "AEYV"), ("USERIDERR", "AEYX"), ("CBIDERR", "AEYZ"), ("INVEXITREQ", "AEY0"), ("INVPARTNSET", "AEY1"),
     ("INVPARTN", "AEY2"), ("PARTNFAIL", "AEY3"), ("NOTAUTH", "AEY7"), ("CHANGED", "AEZE"), ("RESUNAVAIL", "AEZU"),
-    ("CHANNELERR", "AEZV"),
+    ("CHANNELERR", "AEZV"), ("ENDINPT", "AEIH"), ("NOTALLOC", "AEYY"),
 ];
 
-/// The default action for these is to go on.
-pub const IGNORED: [&str; 5] = ["EOC", "RDATT", "WRBRK", "RETPAGE", "EXPIRED"];
+/// The default action for these is to go on. Of the API reference of CICS TS 5.3 (SC34-7402-00):
+/// "ignore the condition" for OVERFLOW (SEND MAP), SIGNAL, SESSBUSY and SYSBUSY (ALLOCATE), and
+/// "return control to the application program at the point immediately following the ROUTE
+/// command" for RTEFAIL and RTESOME (ROUTE); CICS/MVS 2.1.2 (SC33-0512-1, 1991) pp. 218 and 262
+/// say the same of OVERFLOW, SIGNAL, RTEFAIL and RTESOME.
+pub const IGNORED: [&str; 11] = ["EOC", "RDATT", "WRBRK", "RETPAGE", "EXPIRED", "OVERFLOW", "SIGNAL", "SESSBUSY", "SYSBUSY", "RTEFAIL", "RTESOME"];
 
 /// What CICS does by default for a condition which nothing handles: `None` to go on, or else
 /// the code of the abend.
@@ -75,7 +80,7 @@ pub fn by_default(text: &str, condition: &str) -> Result<Option<&'static str>, P
     }
     match CODES.iter().find(|x| x.0 == condition) {
         Some((_, code)) => Ok(Some(code)),
-        None => wrong(format!("not supported: {condition} after {text}, as it is not known what CICS does")),
+        None => unsettled(decide("UCI010"), format!("not supported: {condition} after {text}, as it is not known what CICS does")),
     }
 }
 

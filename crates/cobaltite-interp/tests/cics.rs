@@ -67,9 +67,17 @@ fn check(toml: &str, procedure: &str, expected: &str) {
 }
 
 #[track_caller]
-fn fails(toml: &str, procedure: &str, expected: &str) {
+fn fails(toml: &str, procedure: &str, expected: &str) -> String {
     let error = outcome(toml, &source(procedure)).1.unwrap_err();
     assert!(error.contains(expected), "{error}\n{procedure}");
+    error
+}
+
+/// A refusal at a point which no manual settles (docs/unspecified-behaviour.md,
+/// `crates/cobaltite-rules/unspecified/cics.toml`): the text has its code, and that no level accepts it.
+#[track_caller]
+fn point(error: String, code: &str) {
+    assert!(error.contains(&format!(" ({code} unspecified.cics.")) && error.contains("; no level accepts it)"), "{code}: {error}");
 }
 
 #[track_caller]
@@ -182,6 +190,11 @@ fn relative_records() {
         +00000016+00000037\nEXEC CICS DELETE FILE('SLOTS') RIDFLD(5) RRN\n+00000016+00000022\n");
     let (_, result, _) = outcome(toml, &program("P", &format!("{DATA} 01 S3 PIC X(3)."), "", "MOVE 1 TO R. CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R)}."));
     assert!(result.unwrap_err().contains("SLOTS has relative records, so RIDFLD needs RRN"));
+    // DUPREC 150 speaks of keys, not of relative record numbers (dfhp4_write).
+    let (_, result, _) = outcome(toml, &program("P", &format!("{DATA} 01 S3 PIC X(3)."), "", "MOVE 2 TO R. MOVE 'zzz' TO S3. CICS{WRITE FILE('SLOTS') FROM(S3) RIDFLD(R) RRN}."));
+    let error = result.unwrap_err();
+    assert!(error.contains("not supported: WRITE to a number which has a record"), "{error}");
+    point(error, "UCI032");
 }
 
 #[test]
@@ -352,6 +365,7 @@ fn cwa_tctua_and_twa() {
     let fails = |toml: &str, procedure: &str, expected: &str| {
         let error = outcome(toml, &program("P", data, "", procedure)).1.unwrap_err();
         assert!(error.contains(expected), "{error}");
+        error
     };
     fails("[cics]", "CICS{ADDRESS TWA(P1)}.", "needs TWALENG in `cics.assign`");
     fails("[cics]", "CICS{ADDRESS TCTUA(P1)}.", "needs `cics.tctua`, as the pages of CICS do not say what the TCTUA has at first");
@@ -481,9 +495,16 @@ fn tokens() {
     let fails = |text: &str, expected: &str| {
         let error = outcome(FILE, &program("P", &data, "", text)).1.unwrap_err();
         assert!(error.contains(expected), "{error}");
+        error
     };
-    fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T1)}. CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T2)}.",
-        "not supported: READ UPDATE of a record which the task has read for update already");
+    point(fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T1)}. CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T2)}.",
+        "not supported: READ UPDATE of a record which the task has read for update already"), "UCI031");
+    // TOKEN of a record of another file (dfhp4_rewrite: INVREQ 47 only for a token which matches none in use).
+    let two = format!("{FILE}[[cics.files]]\nname = 'ORD'\nkey = {{ start = 1, length = 2 }}\nrecord-length = 5\nrecords = ['01xxx']\n");
+    let text = "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') UPDATE TOKEN(T1)}. CICS{REWRITE FILE('ORD') FROM(REC) TOKEN(T1)}.";
+    let error = outcome(&two, &program("P", &data, "", text)).1.unwrap_err();
+    assert!(error.contains("not supported: TOKEN of a record of another file"), "{error}");
+    point(error, "UCI029");
     refused("CICS{DELETE FILE('CUST') RIDFLD(K) TOKEN(R)}.", "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD");
 }
 
@@ -565,35 +586,36 @@ fn tokens_of_browses_with_rls() {
     let fails = |text: &str, expected: &str| {
         let error = outcome(&rls, &program("P", &data, "", text)).1.unwrap_err();
         assert!(error.contains(expected), "{error}");
+        error
     };
     let browse = "MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}.";
-    fails(
+    point(fails(
         &format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD('02') UPDATE}}. {browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}. CICS{{REWRITE FILE('CUST') FROM(REC)}}."),
         "not supported: EXEC CICS REWRITE of CUST while TOKEN(1) of READNEXT or READPREV, which it does not name, is valid",
-    );
-    fails(
+    ), "UCI030");
+    point(fails(
         &format!("{browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}. CICS{{UNLOCK FILE('CUST')}}."),
         "not supported: EXEC CICS UNLOCK of CUST while TOKEN(1) of READNEXT or READPREV",
-    );
+    ), "UCI030");
     // Each TOKEN of another browse which the command does not name, whichever was given first.
     let two = "MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) REQID(1)}. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) REQID(1) TOKEN(T1)}.
         MOVE '02' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) REQID(2)}. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) REQID(2) TOKEN(T2)}.";
-    fails(
+    point(fails(
         &format!("{two} CICS{{REWRITE FILE('CUST') FROM(REC) TOKEN(T2)}}."),
         "not supported: EXEC CICS REWRITE of CUST while TOKEN(1) of READNEXT or READPREV, which it does not name, is valid",
-    );
-    fails(
+    ), "UCI030");
+    point(fails(
         &format!("{two} CICS{{DELETE FILE('CUST') TOKEN(T1)}}."),
         "not supported: EXEC CICS DELETE of CUST while TOKEN(2) of READNEXT or READPREV, which it does not name, is valid",
-    );
-    fails(
+    ), "UCI030");
+    point(fails(
         &format!("{two} CICS{{UNLOCK FILE('CUST')}}."),
         "not supported: EXEC CICS UNLOCK of CUST while TOKEN(1) and TOKEN(2) of READNEXT or READPREV",
-    );
-    fails(
+    ), "UCI030");
+    point(fails(
         &format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD('01') UPDATE}}. {browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}."),
         "not supported: READNEXT UPDATE of a record which the task has read for update already",
-    );
+    ), "UCI034");
 }
 
 /// SYSID which names the local system, which ASSIGN SYSID gives, is for this system: "the resource
@@ -834,6 +856,7 @@ fn entry_sequenced_files() {
     let fails = |text: &str, expected: &str| {
         let error = run(text).1.unwrap_err();
         assert!(error.contains(expected), "{error}");
+        error
     };
     fails("CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB)}.", "LOG is entry-sequenced, so RIDFLD needs RBA");
     fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for CUST, which is key-sequenced");
@@ -844,6 +867,7 @@ fn entry_sequenced_files() {
     let text = "MOVE 0 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA UPDATE}. CICS{REWRITE FILE('LOG') FROM('ab') LENGTH(2)}.";
     let error = outcome(&variable, &program("P", &data, "", text)).1.unwrap_err();
     assert!(error.contains("not supported: REWRITE with another length of a record of an entry-sequenced file"), "{error}");
+    point(error, "UCI033");
     let wrong = |toml: &str, expected: &str| {
         let error = Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).err().expect("it is wrong").to_string();
         assert!(error.contains(expected), "{error}");
@@ -885,6 +909,7 @@ fn write_to_entry_sequenced_files() {
     let fails = |toml: &str, text: &str, expected: &str| {
         let error = run(toml, text).1.unwrap_err();
         assert!(error.contains(expected), "{error}");
+        error
     };
     let three = "MOVE 0 TO RB. MOVE 'x' TO REC. CICS{WRITE FILE('LOG') FROM(REC) RIDFLD(RB) RBA}. CICS{WRITE FILE('LOG') FROM(REC) RIDFLD(RB) RBA}. CICS{WRITE FILE('LOG') FROM(REC) RIDFLD(RB) RBA}.";
     fails(toml, three, "not supported: WRITE to LOG, which is entry-sequenced, beyond `new-rbas` of the description of the input, which tells the address of each new record");
@@ -933,13 +958,14 @@ fn spool_reports() {
     let fails = |text: &str, expected: &str| {
         let error = run(text).1.unwrap_err();
         assert!(error.contains(expected), "{error}");
+        error
     };
     let open = "CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.";
     fails(&format!("{open} CICS{{SYNCPOINT}}."), "not supported: SYNCPOINT while the spool report 'SPOOL001' is open");
     fails(&format!("{open} CICS{{RETURN}}."), "not supported: RETURN while the spool report 'SPOOL001' is open");
     fails(&format!("{open} GOBACK."), "not supported: the end of the task while the spool report 'SPOOL001' is open");
-    fails(&format!("{open} {open}"), "not supported: a second report while 'SPOOL001' is open");
-    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('+')}.", "not supported: CLASS('+')");
+    point(fails(&format!("{open} {open}"), "not supported: a second report while 'SPOOL001' is open"), "UCI023");
+    point(fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('+')}.", "not supported: CLASS('+')"), "UCI022");
     fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') OUTDESCR(PTR)}.", "not supported: OUTDESCR");
     refused("CICS{SPOOLOPEN INPUT TOKEN(TK) USERID('PRT1')}.", "not supported: EXEC CICS SPOOLOPEN");
     refused("CICS{SPOOLREAD TOKEN(TK) INTO(REC)}.", "not supported: EXEC CICS SPOOLREAD");
@@ -1002,8 +1028,8 @@ fn code_pages_of_containers() {
         "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
     fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') DATATYPE(DFHVALUE(CHAR))}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('iso-8859-1')}.",
         "not supported: GET CONTAINER which converts from CCSID 37 to 819");
-    fails(toml, "CICS{PUT CONTAINER('B') CHANNEL('X') FROM('abcd') DATATYPE(DFHVALUE(BIT))}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(K) INTOCCSID(37)}.",
-        "which condition comes first, this or CCSIDERR 3");
+    point(fails(toml, "CICS{PUT CONTAINER('B') CHANNEL('X') FROM('abcd') DATATYPE(DFHVALUE(BIT))}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(K) INTOCCSID(37)}.",
+        "which condition comes first, this or CCSIDERR 3"), "UCI007");
 }
 
 /// Without a channel, when the program has no current channel, INVREQ 1 is for DATATYPE, 2 for
@@ -1030,7 +1056,7 @@ fn containers_without_a_channel_and_ccsids_out_of_range() {
         CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('65536') RESP(R) RESP2(R2)}. DISPLAY R R2.",
         "+00000016+00000004\n+00000016+00000001\n+00000016+00000004\n+00000016+00000004\n+00000123+00000001\n+00000123+00000001\n\
          +00000125+00000001\n+00000125+00000001\n+00000123+00000001\n+00000125+00000001\n");
-    fails(toml, "CICS{PUT CONTAINER('C') FROM('a') DATATYPE(DFHVALUE(CHAR)) FROMCCSID(37)}.", "whether that is INVREQ 1 or 2");
+    point(fails(toml, "CICS{PUT CONTAINER('C') FROM('a') DATATYPE(DFHVALUE(CHAR)) FROMCCSID(37)}.", "whether that is INVREQ 1 or 2"), "UCI005");
 }
 
 /// CONVERTST(NOCONVERT): "The container data is retrieved without being converted", and CCSID
@@ -1044,8 +1070,8 @@ fn containers_not_converted() {
         MOVE 1 TO R2. CICS{GET CONTAINER('U') CHANNEL('X') INTO(REC) CONVERTST(R2) RESP(R) RESP2(R2)}. DISPLAY R R2.",
         "xyz  +00001208\n+00000016+00000005\n");
     let toml = "[cics]\nccsid = 37";
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(37) CONVERTST(DFHVALUE(NOCONVERT))}.",
-        "the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into");
+    point(fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(37) CONVERTST(DFHVALUE(NOCONVERT))}.",
+        "the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into"), "UCI006");
 }
 
 /// CICS converts between the CCSIDs of UTF-16 1200, 1201 and 1202 itself, "without calling the
@@ -1077,16 +1103,16 @@ fn containers_of_utf16() {
     ]
     .concat();
     check(toml, &text, "abcd\nbadc\nbadc\nbadc\nabdc\n");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(1200)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(1202)}.",
-        "not supported: GET CONTAINER which converts from CCSID 1200 to 1202, as the pages of CICS do not say what it does with UTF-16 data of an odd number of bytes");
+    point(fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(1200)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(1202)}.",
+        "not supported: GET CONTAINER which converts from CCSID 1200 to 1202, as the pages of CICS do not say what it does with UTF-16 data of an odd number of bytes"), "UCI003");
     let marked = |mark: &str, from: u32, into: u32| format!("MOVE {mark} TO A(1:2). MOVE 'ab' TO A(3:2). CICS{{PUT CONTAINER('C') CHANNEL('X') FROM(A) FROMCCSID({from})}}. CICS{{GET CONTAINER('C') CHANNEL('X') INTO(A) INTOCCSID({into})}}.");
     for (mark, into) in [("X'FEFF'", 1201), ("X'FFFE'", 1201), ("X'FEFF'", 1202), ("X'FFFE'", 1202)] {
-        fails(toml, &marked(mark, 1200, into),
-            &format!("not supported: GET CONTAINER which converts from CCSID 1200 to {into}, as the pages of CICS do not say whether it gives on a byte order mark at the start of data of CCSID 1200, and IBM's CCSID 1200 (encoding scheme 7200) and the Unicode Standard (D96, D98) do not settle it"));
+        point(fails(toml, &marked(mark, 1200, into),
+            &format!("not supported: GET CONTAINER which converts from CCSID 1200 to {into}, as the pages of CICS do not say whether it gives on a byte order mark at the start of data of CCSID 1200, and IBM's CCSID 1200 (encoding scheme 7200) and the Unicode Standard (D96, D98) do not settle it")), "UCI004");
     }
     for (mark, from) in [("X'FEFF'", 1201), ("X'FFFE'", 1202), ("X'FFFE'", 1201)] {
-        fails(toml, &marked(mark, from, 1200),
-            &format!("not supported: GET CONTAINER which converts from CCSID {from} to 1200, as the pages of CICS say nothing of a byte order mark in data of CCSID 1201 or 1202"));
+        point(fails(toml, &marked(mark, from, 1200),
+            &format!("not supported: GET CONTAINER which converts from CCSID {from} to 1200, as the pages of CICS say nothing of a byte order mark in data of CCSID 1201 or 1202")), "UCI004");
     }
 }
 
@@ -1136,14 +1162,23 @@ fn documents() {
     let fails = |text: &str, expected: &str| {
         let error = run(text).1.unwrap_err();
         assert!(error.contains(expected), "{error}");
+        error
     };
     fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2)}. CICS{DOCUMENT RETRIEVE DOCTOKEN(DT) INTO(BUF) LENGTH(R)}.",
         "not supported: DOCUMENT RETRIEVE without DATAONLY, as no page shows the tags");
     fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2) DOCSIZE(R)}.", "not supported: DOCSIZE");
     fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2) HOSTCODEPAGE('037')}.", "not supported: HOSTCODEPAGE");
-    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) SYMBOLLIST('A=1&B C=2') LISTLENGTH(9)}.", "not supported: the symbol \"B C\" which is not valid in a symbol list");
-    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEMPLATE('ODD')}.", "not supported: the template command <!--#exec cmd=x-->");
-    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) SYMBOL('NONE')}.", "not supported: SYMBOL('NONE') which has no value");
+    point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) SYMBOLLIST('A=1&B C=2') LISTLENGTH(9)}.", "not supported: the symbol \"B C\" which is not valid in a symbol list"), "UCI019");
+    point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEMPLATE('ODD')}.", "not supported: the template command <!--#exec cmd=x-->"), "UCI017");
+    point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) SYMBOL('NONE')}.", "not supported: SYMBOL('NONE') which has no value"), "UCI013");
+    point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('TOP')}.", "not supported: BOOKMARK('TOP')"), "UCI014");
+    point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) SYMBOLLIST('A=1&B') LISTLENGTH(5)}.", "which has no equals sign"), "UCI018");
+    point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M1')}.
+        CICS{DOCUMENT INSERT DOCTOKEN(DT) TEXT('cd') LENGTH(2)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M2')}.
+        CICS{DOCUMENT INSERT DOCTOKEN(DT) TEXT('x') LENGTH(1) AT('TOP') TO('M2')}.", "not supported: an overlay of bookmarks"), "UCI016");
+    // A bookmark which the document has already, inserted with what FROMDOC copies (dfhp4_documentinsert says DUPREC only for BOOKMARK).
+    point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M1')}. CICS{DOCUMENT CREATE DOCTOKEN(D2) FROMDOC(DT)}.
+        CICS{DOCUMENT INSERT DOCTOKEN(DT) FROMDOC(D2)}.", "not supported: inserting the bookmark M1 which the document has already"), "UCI015");
 }
 
 /// CICS web support, for CICS as an HTTP server, with the request in `cics.web`: WEB EXTRACT, READ,
@@ -1305,6 +1340,7 @@ body = "qty=2&item=nuts+%26+bolts"
     let fails = |toml: &str, text: &str, expected: &str| {
         let error = run(toml, text).1.unwrap_err();
         assert!(error.contains(expected), "{error}\n{text}");
+        error
     };
     fails(post, "MOVE 20 TO VL. CICS{WEB READ HTTPHEADER('A') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL) SESSTOKEN(DT)}.",
         "not supported: SESSTOKEN, which is of CICS as an HTTP client");
@@ -1314,23 +1350,26 @@ body = "qty=2&item=nuts+%26+bolts"
     fails(post, "CICS{WEB RECEIVE INTO(BUF) LENGTH(L)}.", "not supported: INTO without MAXLENGTH");
     fails(post, "CICS{WEB SEND FROM('x') FROMLENGTH(1) IMMEDIATE}. CICS{WEB SEND FROM('y') FROMLENGTH(1)}.",
         "not supported: a second response after one with IMMEDIATE");
-    fails(post, "CICS{WEB SEND FROM('x') FROMLENGTH(1)}. CICS{WEB WRITE HTTPHEADER('A') VALUE('b')}.", "after WEB SEND ACTION(EVENTUAL)");
-    fails(plain, "CICS{WEB SEND CHUNKYES FROM('x') FROMLENGTH(1)}. CICS{WEB WRITE HTTPHEADER('A') VALUE('b')}.", "which would be a trailing header");
+    point(fails(post, "CICS{WEB SEND FROM('x') FROMLENGTH(1)}. CICS{WEB WRITE HTTPHEADER('A') VALUE('b')}.", "after WEB SEND ACTION(EVENTUAL)"), "UCI050");
+    point(fails(plain, "CICS{WEB SEND CHUNKYES FROM('x') FROMLENGTH(1)}. CICS{WEB WRITE HTTPHEADER('A') VALUE('b')}.", "which would be a trailing header"), "UCI049");
     fails(plain, "CICS{WEB SEND CHUNKYES FROM('x') FROMLENGTH(1)}. CICS{RETURN}.", "the task ends with the abend AWBP");
-    fails(plain, "CICS{WEB SEND CHUNKEND}.", "not supported: CHUNKEND without a chunk before it");
+    point(fails(plain, "CICS{WEB SEND CHUNKEND}.", "not supported: CHUNKEND without a chunk before it"), "UCI047");
+    point(fails(plain, "CICS{WEB SEND CHUNKYES FROM('x') FROMLENGTH(1)}. CICS{WEB SEND FROM('y') FROMLENGTH(1)}.", "not supported: WEB SEND without CHUNKING during a chunked response"), "UCI046");
+    point(fails(user, "CICS{WEB SEND FROM('x') FROMLENGTH(1) STATUSTEXT('OK') STATUSLEN(2)}.", "not supported: STATUSTEXT of a message of the USER protocol"), "UCI045");
+    point(fails("[cics]", "CICS{WEB PARSE URL('http://h/\u{e9}') URLLENGTH(11)}.", "which are not ASCII, as a URL has only ASCII characters"), "UCI041");
     fails(plain, "CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('d') LENGTH(1)}. CICS{WEB SEND CHUNKYES DOCTOKEN(DT)}.", "not supported: a chunked response from a document");
-    fails(plain, "CICS{WEB RECEIVE SET(P) LENGTH(L) MEDIATYPE(MT)}.", "not supported: MEDIATYPE of a request without a Content-Type header");
-    fails(other, "MOVE 20 TO VL. CICS{WEB READ HTTPHEADER('ACCEPT') NAMELENGTH(6) VALUE(V) VALUELENGTH(VL)}.", "which the request has 2 times");
+    point(fails(plain, "CICS{WEB RECEIVE SET(P) LENGTH(L) MEDIATYPE(MT)}.", "not supported: MEDIATYPE of a request without a Content-Type header"), "UCI044");
+    point(fails(other, "MOVE 20 TO VL. CICS{WEB READ HTTPHEADER('ACCEPT') NAMELENGTH(6) VALUE(V) VALUELENGTH(VL)}.", "which the request has 2 times"), "UCI039");
     fails(other, "MOVE 20 TO VL. CICS{WEB READ HTTPHEADER('ACCEPT') NAMELENGTH(0) VALUE(V) VALUELENGTH(VL)}.", "NAMELENGTH which is not more than zero");
     fails(post, "MOVE 0 TO ML. CICS{WEB EXTRACT HTTPMETHOD(A) METHODLENGTH(ML)}.", "METHODLENGTH which is not more than zero");
-    fails(user, "MOVE 20 TO HL. CICS{WEB EXTRACT HOST(V) HOSTLENGTH(HL)}.", "not supported: HOST of a message of the USER protocol");
-    fails(&post.replace("application/x-www-form-urlencoded; charset=ISO-8859-1", "multipart/form-data; boundary=x"),
-        "MOVE 20 TO VL. CICS{WEB READ FORMFIELD('a') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL)}.", "not supported: forms of multipart/form-data");
+    point(fails(user, "MOVE 20 TO HL. CICS{WEB EXTRACT HOST(V) HOSTLENGTH(HL)}.", "not supported: HOST of a message of the USER protocol"), "UCI040");
+    point(fails(&post.replace("application/x-www-form-urlencoded; charset=ISO-8859-1", "multipart/form-data; boundary=x"),
+        "MOVE 20 TO VL. CICS{WEB READ FORMFIELD('a') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL)}.", "not supported: forms of multipart/form-data"), "UCI037");
     fails(&post.replace("\"POST\"", "\"PUT\""), "CICS{WEB STARTBROWSE FORMFIELD}.", "the form fields of a request with the method PUT");
     fails(&post.replace("application/x-www-form-urlencoded; charset=ISO-8859-1", "text/xml; charset=utf-8"),
         "CICS{WEB RECEIVE TOCONTAINER('BODY') TOCHANNEL('WEB')}.", "not supported: the charset utf-8 of a CHAR container");
-    fails("[cics]", "CICS{WEB PARSE URL('http://h/x#y') URLLENGTH(12)}.", "not supported: a URL with a fragment");
-    fails("[cics]", "CICS{WEB PARSE URL('http://h') URLLENGTH(8)}.", "not supported: a URL without a path");
+    point(fails("[cics]", "CICS{WEB PARSE URL('http://h/x#y') URLLENGTH(12)}.", "not supported: a URL with a fragment"), "UCI042");
+    point(fails("[cics]", "CICS{WEB PARSE URL('http://h') URLLENGTH(8)}.", "not supported: a URL without a path"), "UCI043");
     fails("[cics]", "CICS{WEB PARSE URL('ftp://h/') URLLENGTH(8)}.", "not supported: a URL of the scheme FTP without a port");
     refused("CICS{WEB OPEN HOST('h') HOSTLENGTH(1)}.", "not supported: EXEC CICS WEB OPEN, which is of CICS as an HTTP client");
     refused("CICS{WEB CONVERSE FROM('x') FROMLENGTH(1)}.", "not supported: EXEC CICS WEB CONVERSE, which is of CICS as an HTTP client");
@@ -1459,6 +1498,29 @@ fn started_tasks() {
     assert!(error.contains("needs `now` for the time of"), "{error}");
 }
 
+/// Points which no manual settles in a task which START started and in the EIB (docs/unspecified-behaviour.md):
+/// RETRIEVE (dfhp4_retrieve, UCI035) and ASSIGN STARTCODE (dfhp4_assign, UCI036) in a task which START started with a
+/// channel, a field of the EIB which the description does not give in such a task (dfhp4_eib, UCI020), and a field
+/// of the EIB for conversations and sessions anywhere (dfhp4_eib, UCI021). No level accepts them.
+#[test]
+fn points_of_started_tasks_and_the_eib_dfhp4_retrieve_dfhp4_assign_dfhp4_eib() {
+    let main = program("P", DATA, "", "CICS{PUT CONTAINER('D') CHANNEL('S') FROM('d')}. CICS{START TRANSID('CU11') CHANNEL('S')}. CICS{RETURN}.");
+    let started = |procedure: &str| {
+        let s = program("S", DATA, "", procedure);
+        outcome("[cics]\n[cics.transactions]\nCU11 = 'S'", &format!("{main}END PROGRAM P.\n{s}END PROGRAM S.\n")).1.unwrap_err()
+    };
+    let error = started("CICS{RETRIEVE INTO(REC)}. CICS{RETURN}.");
+    assert!(error.contains("in a task which START started with a channel, as the API reference does not say what it gets"), "{error}");
+    point(error, "UCI035");
+    let error = started("CICS{ASSIGN STARTCODE(K)}. CICS{RETURN}.");
+    assert!(error.contains("as the API reference does not say what STARTCODE has then"), "{error}");
+    point(error, "UCI036");
+    let error = started("DISPLAY EIBSYNC. CICS{RETURN}.");
+    assert!(error.contains("not supported: S uses EIBSYNC, which is not known in a task which START started"), "{error}");
+    point(error, "UCI020");
+    point(fails("[cics]", "DISPLAY EIBSYNC. CICS{RETURN}.", "not supported: EIBSYNC, as it is not known what it has here"), "UCI021");
+}
+
 /// CANCEL of a START by its REQID, "as if the START was never issued", and NOTFND when "the
 /// REQID does not match an unexpired interval control command" ("CANCEL" of the API reference).
 /// Enterprise Developer 11.0 fully supports REQID, SYSID and TRANSID of CANCEL (HRRHCAPIAC01).
@@ -1476,6 +1538,7 @@ fn cancel() {
     let fails = |procedure: &str, expected: &str| {
         let error = outcome(toml, &format!("{}END PROGRAM P.\n{t}END PROGRAM T.\n", program("P", DATA, "", procedure))).1.unwrap_err();
         assert!(error.contains(expected), "{error}");
+        error
     };
     fails("CICS{START TRANSID('CU12') REQID('R1') PROTECT}. CICS{CANCEL REQID('R1')}.", "as its START has PROTECT and is not committed yet");
     fails("CICS{START TRANSID('CU12') REQID('R1')}. CICS{START TRANSID('NONE') REQID('R1')}. CICS{CANCEL REQID('R1')}.", "as more than one START has this REQID");
@@ -1534,7 +1597,7 @@ fn refusals() {
     refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
     refused("CICS{ADDRESS ACEE(R)}.", "not supported: the option ACEE of EXEC CICS ADDRESS");
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
-    refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL");
+    refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then (UCI051 unspecified.cics.commarea-and-channel, unknown: ");
     refused("CICS{START TRANSID('T1') CHANNEL('C') INTERVAL(10)}.", "EXEC CICS START with CHANNEL cannot have INTERVAL");
     refused("CICS{GET CONTAINER('A') FLENGTH(R)}.", "EXEC CICS GET CONTAINER needs INTO, SET or NODATA");
     refused("CICS{GET CONTAINER('A') NODATA FLENGTH(4)}.", "FLENGTH of EXEC CICS GET CONTAINER needs an item");
@@ -2262,4 +2325,40 @@ fn undefined_bytes_sent_by_cics_commands() {
     let (out, result, _) = outcome(toml, &main(&format!("{read} SET ADDRESS OF LV TO PP. DISPLAY LV '|'. CICS{{RETURN}}.")));
     assert!(out.ends_with("four|\n") && result.is_ok(), "{out}{result:?}");
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The default action of a condition which nothing handles, where the pages give it: "ignore the
+/// condition" for OVERFLOW, SIGNAL, SESSBUSY and SYSBUSY, and "return control to the application program"
+/// for RTEFAIL and RTESOME (API reference of CICS TS 5.3, SC34-7402-00; CICS/MVS 2.1.2 SC33-0512-1, 1991,
+/// pp. 218 and 262); the abends AEIH of ENDINPT and AEYY of NOTALLOC (CICS/MVS 2.1.2 Messages and Codes,
+/// SC33-0514-2, 1991, p. 232). A condition whose default no page gives is the point UCI010.
+#[test]
+fn default_actions_of_conditions_sc33_0514_2() {
+    let forced = |condition: &str| format!("{FILE}[[cics.conditions]]\ncommand = \"READ FILE('CUST') ...\"\ncondition = '{condition}'\nresp2 = 0\n");
+    let read = "MOVE '01' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY 'on'.";
+    for condition in ["OVERFLOW", "SIGNAL", "SESSBUSY", "SYSBUSY", "RTEFAIL", "RTESOME"] {
+        check(&forced(condition), read, "on\n");
+    }
+    fails(&forced("ENDINPT"), read, "the task ends with the abend AEIH");
+    fails(&forced("NOTALLOC"), read, "the task ends with the abend AEYY");
+    point(fails(&forced("NOSTG"), read, "not supported: NOSTG after"), "UCI010");
+}
+
+/// Points of CICS which no manual settles, which the other tests do not reach (docs/unspecified-behaviour.md,
+/// `crates/cobaltite-rules/unspecified/cics.toml`): GET CONTAINER with BYTEOFFSET and too little room
+/// (dfhp4_getcontainer, UCI009), and two of the macros of a mapset (DFHMDF, dfhp473; BMSCH1083W of
+/// Enterprise Developer): a character in columns 71 and 72 (UCI001), INITIAL cut by LENGTH (UCI002).
+#[test]
+fn points_no_manual_settles_dfhp473() {
+    point(fails("[cics]", "CICS{PUT CONTAINER('B') CHANNEL('X') FROM('abcd') DATATYPE(DFHVALUE(BIT))}. MOVE 2 TO R.
+        CICS{GET CONTAINER('B') CHANNEL('X') INTO(K) BYTEOFFSET(1) FLENGTH(R)}.", "BYTEOFFSET leaves more than there is room for"), "UCI009");
+    let mapset = |field: &str| format!("format = 1\n[cics.mapsets.S]\nsource = '''\nS        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,80)\n{field}\nS        DFHMSD TYPE=FINAL\n'''\n");
+    let parsed = |toml: String| Description::parse(&toml, "in.toml", Path::new("")).map(|_| ()).unwrap_err().to_string();
+    let error = parsed(mapset("A        DFHMDF POS=(1,1),LENGTH=4,INITIAL='日本'"));
+    assert!(error.contains("LENGTH=4 cuts a character of INITIAL in two"), "{error}");
+    point(error, "UCI002");
+    let line = format!("{:<70}é", "A        DFHMDF POS=(1,1),LENGTH=6,INITIAL='abcdef'");
+    let error = parsed(mapset(&format!("{line}\n               X")));
+    assert!(error.contains("is in columns 71 and 72"), "{error}");
+    point(error, "UCI001");
 }

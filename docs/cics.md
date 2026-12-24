@@ -229,6 +229,7 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
 - A condition which is not handled ends the task with its abend, such as `AEIM` for `NOTFND`. This and `ABEND` go to
   `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a
   number which is not one, end the program as without CICS and do not go there.
+- Conditions whose default action is to go on: `EOC`, `RDATT`, `WRBRK`, `RETPAGE`, `EXPIRED`, and `OVERFLOW`, `SIGNAL`, `SESSBUSY`, `SYSBUSY`, `RTEFAIL`, `RTESOME` (API reference of CICS TS 5.3). `ENDINPT` ends the task with `AEIH` and `NOTALLOC` with `AEYY`, after CICS/MVS 2.1.2 Messages and Codes (SC33-0514-2, 1991), p. 232. A condition whose default no page gives is refused, as the point `UCI010` ([evidence](evidence.md#cics-and-dli-points-no-manual-settles)).
 - `HANDLE ABEND PROGRAM` runs the program, which has to be among the sources, at the level of the program which issued
   it, with its COMMAREA and channel, as "How it works: Abend exit code" (dfht2c00140) and "Creating a program-level
   abend program or routine" (dfhp3mh) of CICS have it.

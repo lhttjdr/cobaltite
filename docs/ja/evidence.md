@@ -3199,3 +3199,26 @@ Micro Focus はネイティブ COBOL で、Visual COBOL と Enterprise Developer
   - `run.comp-5`：COMP-5 は機械のバイト順の BINARY で（LRM pp. 143-144）、合う値がありません。`run.program-names`：CALL は名前が「matches」するプログラムを探しますが（UG p. 240）、大文字小文字を区別するかは書かれておらず、語であるプログラム名の値は大文字です（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、すべてのファイルが依存する 5 つの `run.files.*`、RM/COBOL に該当機能がない規則（関数、Debug、Report Writer、表の SORT）：RM-run.toml を参照。
 - **算術について探したが答えがなかったもの**：`reference/rm-cobol/` の 7.5、8.0、9 の言語リファレンスと 7.5、8.0、9 のユーザーズ ガイド（7.5 と 8.0 の UG も 36 桁、「Arithmetic Statements」に中間結果の説明なし）、11 と 12.07 から 12.14 の補足、10.01 の readme（算術については Table 20（p. 204）の訂正と、PICTURE より少ないバイトの 2 進項目の SIZE ERROR の修正 1066808 のみ）。DIVIDE の、商と被除数が 19 桁を超えると「the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement」という記述（LRM p. 316、7.5 と 8.0 も同じ）は COMPUTE の制限をうかがわせますが、その内容は書かれていません。
 - **テスト**：`run_rules_from_the_manuals` と `run_rules_not_told`（cobaltite-rules、`tests/rm_cobol.rs`）、`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp、`tests/rm_cobol.rs`）。
+
+<a id="cics-and-dli-points-no-manual-settles"></a>
+## CICS と DL/I：マニュアルが定めない点（T0368、2026-12-24）
+
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) の CICS と DL/I の 55 か所を CICS/MVS 2.1.2（1991）と照合しました。CICS TS が述べていないところではこれが根拠になります。一部は定まり、43 か所は登録簿の点として残り（[unspecified-behaviour.md](unspecified-behaviour.md)）、残りは点ではありません。
+
+- **定まったもの、現在は実行します。**
+  - OVERFLOW、SIGNAL、SESSBUSY、SYSBUSY の既定の動作は "ignore the condition"、RTEFAIL と RTESOME は "return control to the application program" です（CICS TS 5.3 API リファレンス SC34-7402-00、CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1 の 218、262 ページ）。
+  - ENDINPT は abend AEIH で、NOTALLOC は AEYY でタスクを終えます（CICS/MVS 2.1.2 Messages and Codes SC33-0514-2 の 232 ページ）。`reference/` の CICS TS のページにはこれらのコードがありません。
+  - CICS での EXEC DLI の状態のあとの abend は DH と状態コードです："xx is the HLPI status code"（SC33-0514-2 の 263 ページ）。拒否のメッセージはそのコードを示すようになりました。HANDLE ABEND がそれを受け取ることは未実装です（[todo.md](../todo.md)）。
+- **調べたが定まらないもの**（点は残ります）：
+  - 二度目の READ UPDATE：SC33-0512-1 の 84、99 ページは READ UPDATE が未完了なら INVREQ とし、コードにはすでにあります（INVREQ 28）。TOKEN はないので `UCI031` と `UCI034` は残ります。
+  - レコードのある相対レコード番号への WRITE（`UCI032`）：どちらのマニュアルも DUPREC ではキーのことしか述べません（SC34-7402-00 DUPREC 150、SC33-0512-1 の 99 ページ）。
+  - ESDS のレコードを別の長さで REWRITE（`UCI033`）："The length of records in an ESDS or an RRDS can never be altered"（SC33-0512-1 の 81–82 ページ）とあるだけで、条件はありません。
+  - EIB のフィールド（`UCI020`、`UCI021`）：SC33-0512-1 の付録 A は説明していますが、それを設定するコマンド以外での値は述べていません。
+  - チャネルとコンテナ、ドキュメント、WEB、SPOOL、START CHANNEL（`UCI003` から `UCI019`、`UCI022`、`UCI023`、`UCI035` から `UCI051`）：CICS/MVS 2.1.2 にはありません。
+  - 既定の動作もコードもないほかの条件（`UCI010`）、たとえば NOSTG、NOJBUFSP、NOSPOOL、ALLOCERR、SPOLBUSY、TEMPLATERR：どちらのマニュアルにもありません。
+  - 複数バイトの文字を含む BMS マクロ（`UCI001`、`UCI002`）：SC33-0512-1 にはなく、Enterprise Developer の BMSCH1083W は INITIAL を LENGTH に切ることしか述べません。
+- **点ではないもの**（コードは `cics.toml` と `dli.toml` で退役）：
+  - Cobaltite に余地のない記憶域（`UCI008`、`UCI024` から `UCI026`、`UCI028`、`UCI038`）：Cobaltite の制限です。マニュアルは NOSTG と LENGERR を示します。
+  - 記述ファイルが示さないこと：リモートシステムの START 要求（`UCI011`）、START NOCHECK のローカルキューイング（`UCI012`）、データベースのルートの順序（`UDL002`、`UDL003`）。
+  - 実行中のプログラムのロードモジュールのバイト（`UCI027`）。
+- **テスト**：`points_of_cics_and_dli_are_these`、`cics_points_are_refused_at_every_level`（cobaltite-rules、`tests/unspecified_cics.rs`）、`default_actions_of_conditions_sc33_0514_2`、`points_no_manual_settles_dfhp473` と `point` で固定した拒否（cobaltite-interp、`tests/cics.rs`）。

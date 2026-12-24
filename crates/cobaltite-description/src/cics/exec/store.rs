@@ -6,7 +6,7 @@ use std::ops::Bound;
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, wrong, Done, Executes, Spools, Storage, LONGEST};
+use super::{decide, has, option, quoted, raised, unsettled, wrong, Done, Executes, Spools, Storage, LONGEST};
 use crate::executing::Problem;
 use crate::{DataSet, Queue};
 
@@ -336,7 +336,7 @@ pub trait Store: Executes {
             // "a token whose value cannot be matched against any token in use"
             (Some(_), None) => return raised("INVREQ", 47),
             (Some(_), Some(i)) if !self.state().stores.held[i].file.eq_ignore_ascii_case(&name) => {
-                return wrong(format!("not supported: TOKEN of a record of another file, as the API reference does not say what then: {}", c.text));
+                return unsettled(decide("UCI029"), format!("not supported: TOKEN of a record of another file, as the API reference does not say what then: {}", c.text));
             }
             _ => {}
         }
@@ -350,7 +350,7 @@ pub trait Store: Executes {
         let unnamed = all.iter().filter(|h| uses_token && h.browse.is_some() && h.file.eq_ignore_ascii_case(&name) && h.token != token);
         let others: Vec<String> = unnamed.map(|h| format!("TOKEN({})", h.token.unwrap_or_default())).collect();
         if !others.is_empty() {
-            return wrong(format!(
+            return unsettled(decide("UCI030"), format!(
                 "not supported: EXEC CICS {} of {name} while {} of READNEXT or READPREV, which it does not name, is valid, as the API reference does not say whether it ends it: {}",
                 c.command.name(),
                 others.join(" and "),
@@ -374,7 +374,7 @@ pub trait Store: Executes {
                 if update {
                     let stores = &mut self.state_mut().stores;
                     if stores.held.iter().any(|h| h.file.eq_ignore_ascii_case(&name) && h.key == key) {
-                        return wrong(format!("not supported: READ UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.text));
+                        return unsettled(decide("UCI031"), format!("not supported: READ UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.text));
                     }
                     if has(c, "TOKEN") {
                         stores.tokens += 1;
@@ -408,7 +408,7 @@ pub trait Store: Executes {
                 }
                 if f.records.contains_key(&wanted) {
                     if f.is_relative {
-                        return wrong(format!("not supported: WRITE to a number which has a record, as the API reference does not say what then: {}", c.text));
+                        return unsettled(decide("UCI032"), format!("not supported: WRITE to a number which has a record, as the API reference does not say what then: {}", c.text));
                     }
                     return raised("DUPREC", 150);
                 }
@@ -426,7 +426,7 @@ pub trait Store: Executes {
                 }
                 if f.address.is_some() && f.records[&key].len() != record.len() {
                     // "You cannot delete records or alter their lengths." (dfhp3mk)
-                    return wrong(format!("not supported: REWRITE with another length of a record of an entry-sequenced file, which cannot be altered, as the API reference does not say what then: {}", c.text));
+                    return unsettled(decide("UCI033"), format!("not supported: REWRITE with another length of a record of an entry-sequenced file, which cannot be altered, as the API reference does not say what then: {}", c.text));
                 }
                 f.records.insert(key, record);
                 self.state_mut().stores.held.remove(i);
@@ -611,7 +611,7 @@ pub trait Store: Executes {
             let (name, number) = (b.file.clone(), b.number);
             let stores = &mut self.state_mut().stores;
             if stores.held.iter().any(|h| h.file.eq_ignore_ascii_case(&name) && h.key == key) {
-                return wrong(format!("not supported: {} UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.command.name(), c.text));
+                return unsettled(decide("UCI034"), format!("not supported: {} UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.command.name(), c.text));
             }
             // "Returns, as a fullword binary value, the request identifier for this READNEXT
             // UPDATE request"; here it counts on from those of READ.
