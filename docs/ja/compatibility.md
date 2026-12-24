@@ -1485,6 +1485,13 @@ cobc がそこで行い、こちらでも同じようにしていること：
   - 探した記録：[evidence.md](evidence.md#mf-xml-extensions)。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
+ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ028`（[unspecified-behaviour.md](unspecified-behaviour.md#登録済みの点)）。
+
+- メッセージは、プログラムがそこで行うことの後に、コード、点、調べたものを示します。
+- `[unspecified]` と `--unspecified` のどのレベルも受け入れません。文に取れる値がないためです。
+- 実行中に出会う点は実行前に決まるので、コンパイルしたプログラムも同じ文で拒否します。
+- テスト：`crates/cobaltite-interp/tests/unspecified_markup.rs` の `markup_points_are_refused_at_every_level` と、`apps/cobaltite-cli/tests/compile` の `markup-unspecified-mf`。
+
 #### Micro Focus の JSON
 
 Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 以降）と `JSON PARSE`（GUID-B0078DBA、5.0 以降）のページとその付録、コード（GUID-199F7690、GUID-77942915）、特殊レジスタ（HRLHLHCLANU020。`JSON-CODE` と `JSON-STATUS` は `S9(9) BINARY`）は IBM のものの翻訳です：数字とテキストの変換とトリミング、名前、エスケープ、`NAME`、`SUPPRESS`、`CONVERTING … BOOLEAN`、`OMITTED`、`COUNT`、`JSON-CODE` 1。そこで IBM の実装を使い、次の点が異なります：

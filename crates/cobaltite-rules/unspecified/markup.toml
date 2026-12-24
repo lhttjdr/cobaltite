@@ -1,3 +1,193 @@
 # Behaviour no manual settles: the points of the area markup (codes UXJ000-UXJ999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+
+# Each point offers no level but refuse: none has a value which the statements could take. Where a
+# place is reached for IBM and for Micro Focus, which uses the implementation of IBM, each has a
+# point of its own, as the manuals searched differ. Tests: crates/cobaltite-interp/tests/unspecified_markup.rs.
+
+[retired]
+UXJ007 = "not a point: XML and JSON of dialects other than IBM, Micro Focus and GnuCOBOL have not been researched (docs/unspecified-behaviour.md, What is not in the registry)"
+UXJ026 = "not a point: SUPPRESS which leaves nothing in JSON GENERATE of Micro Focus is null in 3.0 and 4.0 and {} from 5.0 on (GUID-EA039140), a difference of versions for the rule files"
+
+[UXJ001]
+name = "unspecified.markup.xml-references-mf"
+class = "unknown"
+scope = "MF"
+what = "XML PARSE of a document with a reference (&), with XMLPARSE\"XMLSS\" in native code"
+searched = "GUID-958A71F1 (XMLPARSE: references are told for COMPAT in native code and for XMLSS in the JVM only), HRLHLHPDFC0F and HRLHLHCLANU020 of Visual COBOL and Enterprise Developer 3.0 to 11.0; evidence.md, Micro Focus: the four open points of XML"
+
+[UXJ002]
+name = "unspecified.markup.table-without-occurrences-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON GENERATE or XML GENERATE of Micro Focus of a table which has no occurrences"
+searched = "GUID-EA039140 of Visual COBOL 11.0 (JSON GENERATE: [] in the statement, the table left out or null in its Appendix B) and HRLHLHPDFC0G (XML GENERATE: not told); compatibility.md, JSON of Micro Focus"
+
+[UXJ003]
+name = "unspecified.markup.xml-illegal-characters-mf"
+class = "unknown"
+scope = "MF"
+what = "XML GENERATE of Micro Focus of characters which XML cannot have, in an attribute or content, or as bytes with hexadecimal digits A to F"
+searched = "HRLHLHPDFC0G of Visual COBOL and Enterprise Developer 3.0 to 11.0 and lhpdfc0g.htm of Net Express 5.0: the element hex., not the case of its letters nor attributes and content; evidence.md, Micro Focus: the four open points of XML"
+
+[UXJ004]
+name = "unspecified.markup.xml-empty-element-mf"
+class = "unknown"
+scope = "MF"
+what = "XML GENERATE of Micro Focus of an element with nothing in it"
+searched = "HRLHLHPDFC0G of Visual COBOL and Enterprise Developer 3.0 to 11.0; reference/micro-focus/web/rocket-community-407.html (KB 33370: an item of spaces); evidence.md, Micro Focus: the four open points of XML"
+
+[UXJ005]
+name = "unspecified.markup.xml-not-well-formed-ibm"
+class = "unknown"
+scope = "IBM"
+what = "XML PARSE of IBM of a document which is not well formed, other than by an end tag which does not match or a prefix which is not declared"
+searched = "XML PARSE in the Language Reference and the XML PARSE exceptions in the Programming Guide of Enterprise COBOL 6.4, with codes for these two only; compatibility.md, XML and JSON"
+
+[UXJ006]
+name = "unspecified.markup.json-parse-ibm"
+class = "unknown"
+scope = "IBM"
+what = "JSON PARSE of IBM of a text for which no JSON-CODE is told: not an object or array, or not of the form of the item; two numbers for one name, written differently; no value for an item with INDICATING; a value for a table which is not an array"
+searched = "JSON PARSE, JSON-CODE and JSON-STATUS in the Language Reference of Enterprise COBOL 6.4 and its Programming Guide; compatibility.md, XML and JSON"
+
+[UXJ008]
+name = "unspecified.markup.xml-declaration-mf"
+class = "unknown"
+scope = "MF"
+what = "WITH XML-DECLARATION in XML GENERATE of Micro Focus, for a receiver which is not national"
+searched = "HRLHLHPDFC0G of Visual COBOL and Enterprise Developer 3.0 to 11.0, which tells the encoding for a national receiver only; evidence.md, Micro Focus: the four open points of XML"
+
+[UXJ009]
+name = "unspecified.markup.namespace-and-attributes-ibm"
+class = "unknown"
+scope = "IBM"
+what = "XML GENERATE of IBM with NAMESPACE, where the first element has attributes: whether the namespace declaration or the attributes come first"
+searched = "XML GENERATE in the Language Reference (NAMESPACE and NAMESPACE-PREFIX phrases) and Producing XML output in the Programming Guide of Enterprise COBOL 6.4; compatibility.md, XML and JSON"
+
+[UXJ010]
+name = "unspecified.markup.xml-decimal-comma-ibm"
+class = "unknown"
+scope = "IBM"
+what = "XML GENERATE of IBM of numbers with decimals, with DECIMAL-POINT IS COMMA"
+searched = "XML GENERATE in the Language Reference of Enterprise COBOL 6.4, which does not name the clause, while JSON GENERATE writes a period regardless of it; Producing XML output in its Programming Guide; evidence.md, XML and JSON: points of the registry (xml-json-registry)"
+
+[UXJ011]
+name = "unspecified.markup.suppress-and-json-status-ibm"
+class = "unknown"
+scope = "IBM"
+what = "JSON PARSE of IBM with SUPPRESS in a program which uses JSON-STATUS: whether a name which is suppressed counts for JSON-STATUS"
+searched = "JSON PARSE (SUPPRESS phrase) and JSON-STATUS in the Language Reference of Enterprise COBOL 6.4; compatibility.md, XML and JSON"
+
+[UXJ012]
+name = "unspecified.markup.group-without-name-ibm"
+class = "unknown"
+scope = "IBM"
+what = "a group without a name, with named items in it, in XML or JSON of IBM"
+searched = "XML GENERATE, JSON GENERATE and JSON PARSE in the Language Reference of Enterprise COBOL 6.4, whose examples pass over elementary FILLER items, and which do not tell what a FILLER group with named items in it gives"
+
+[UXJ013]
+name = "unspecified.markup.names-starting-with-xml-mf"
+class = "unknown"
+scope = "MF"
+what = "XML GENERATE of Micro Focus of a data name which starts with xml, without NAME OF"
+searched = "HRLHLHPDFC0G of Visual COBOL and Enterprise Developer 3.0 to 11.0, which tells only that a name which starts with a digit gets an underscore; evidence.md, Micro Focus: the four open points of XML"
+
+[UXJ014]
+name = "unspecified.markup.suppress-numeric-index-ibm"
+class = "unknown"
+scope = "IBM"
+what = "SUPPRESS NUMERIC or NONNUMERIC in XML or JSON GENERATE of IBM, where an index item is generated: whether it counts as numeric"
+searched = "XML GENERATE and JSON GENERATE (SUPPRESS phrase) in the Language Reference of Enterprise COBOL 6.4"
+
+[UXJ015]
+name = "unspecified.markup.json-suppress-twice-ibm"
+class = "unknown"
+scope = "IBM"
+what = "JSON GENERATE of IBM where an item is named in SUPPRESS and also falls under a generic SUPPRESS with WHEN: which one counts"
+searched = "JSON GENERATE (SUPPRESS phrase) in the Language Reference of Enterprise COBOL 6.4"
+
+[UXJ016]
+name = "unspecified.markup.floating-point-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON GENERATE or XML GENERATE of Micro Focus of a COMP-1 or COMP-2 item"
+searched = "Appendix C of JSON GENERATE (GUID-EA039140) and HRLHLHPDFC0G of Visual COBOL 11.0, which give COMP-2 the picture -9.9(17)E+99, call it invalid, and do not tell how COMP-1 is rounded; compatibility.md, JSON of Micro Focus"
+
+[UXJ017]
+name = "unspecified.markup.namespace-and-attributes-mf"
+class = "unknown"
+scope = "MF"
+what = "XML GENERATE of Micro Focus with NAMESPACE, where the first element has attributes: whether the namespace declaration or the attributes come first"
+searched = "HRLHLHPDFC0G of Visual COBOL and Enterprise Developer 3.0 to 11.0; compatibility.md, XML of Micro Focus"
+
+[UXJ018]
+name = "unspecified.markup.group-without-name-mf"
+class = "unknown"
+scope = "MF"
+what = "a group without a name, with named items in it, in XML or JSON of Micro Focus"
+searched = "HRLHLHPDFC0G, GUID-EA039140 and GUID-B0078DBA of Visual COBOL 11.0"
+
+[UXJ019]
+name = "unspecified.markup.suppress-numeric-index-mf"
+class = "unknown"
+scope = "MF"
+what = "SUPPRESS NUMERIC or NONNUMERIC in XML or JSON GENERATE of Micro Focus, where an index item is generated: whether it counts as numeric"
+searched = "HRLHLHPDFC0G and GUID-EA039140 of Visual COBOL 11.0"
+
+[UXJ020]
+name = "unspecified.markup.json-suppress-twice-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON GENERATE of Micro Focus where an item is named in SUPPRESS and also falls under a generic SUPPRESS with WHEN: which one counts"
+searched = "GUID-EA039140 of Visual COBOL 11.0"
+
+[UXJ021]
+name = "unspecified.markup.json-nopreservecase-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON GENERATE of Micro Focus with the directive NOPRESERVECASE"
+searched = "HRCDRHCDIRC9 of Visual COBOL 11.0, which tells only that the names of XML GENERATE are then upper case, and GUID-EA039140"
+
+[UXJ022]
+name = "unspecified.markup.names-other-than-ascii-mf"
+class = "unknown"
+scope = "MF"
+what = "a name with characters other than ASCII in NAME OF of XML or JSON of Micro Focus"
+searched = "HRLHLHPDFC0G, GUID-EA039140 and GUID-B0078DBA of Visual COBOL 11.0, which do not tell the code page of the program; compatibility.md, JSON of Micro Focus"
+
+[UXJ023]
+name = "unspecified.markup.xml-not-well-formed-mf"
+class = "unknown"
+scope = "MF"
+what = "XML PARSE of Micro Focus of a document which is not well formed, other than by an end tag which does not match"
+searched = "HRLHLHAXME01 (the return codes of XMLSS: 0, C, 10 and 18), HRLHLHPDFC0F and HRLHLHCLANU020 of Visual COBOL 11.0; compatibility.md, XML of Micro Focus"
+
+[UXJ024]
+name = "unspecified.markup.json-parse-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON PARSE of Micro Focus of a text for which no JSON-CODE is told: those of UXJ006, a name twice in an object, an array where IBM has 108, a number for an item which is not numeric, or no name for an item which SUPPRESS has"
+searched = "GUID-B0078DBA with its Appendix E, GUID-199F7690 and GUID-77942915 of Visual COBOL 11.0, without the codes 102, 103, 107 and 108 of IBM; compatibility.md, JSON of Micro Focus"
+
+[UXJ025]
+name = "unspecified.markup.characters-other-than-ascii-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON GENERATE or XML GENERATE of Micro Focus of characters other than ASCII in an alphanumeric item: from which code page they become UTF-8"
+searched = "GUID-EA039140 and HRLHLHPDFC0G of Visual COBOL and Enterprise Developer 3.0 to 11.0; compatibility.md, JSON of Micro Focus"
+
+[UXJ027]
+name = "unspecified.markup.json-text-after-value-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON PARSE of Micro Focus of a text with more after the JSON value, for which IBM has the code 102"
+searched = "GUID-B0078DBA, GUID-199F7690 and GUID-77942915 of Visual COBOL 11.0; compatibility.md, JSON of Micro Focus"
+
+[UXJ028]
+name = "unspecified.markup.xml-undeclared-prefix-mf"
+class = "unknown"
+scope = "MF"
+what = "XML PARSE of Micro Focus of a namespace prefix which is not declared, for which IBM gives a warning"
+searched = "HRLHLHAXME01 (the return codes of XMLSS: 0, C, 10 and 18) and GUID-DC36414C of Visual COBOL 11.0; compatibility.md, XML of Micro Focus"

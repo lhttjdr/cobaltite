@@ -2399,6 +2399,13 @@ These are refused, as it is not known what the compiler does:
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
   writing until the disk is full.
 
+Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ028` ([unspecified-behaviour.md](unspecified-behaviour.md#registered-points)).
+
+- The message names the code, the point and what was searched, after what the program does there.
+- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take.
+- Those met while the program runs are decided before it runs, so a compiled program refuses them with the same text.
+- Tests: `markup_points_are_refused_at_every_level` in `crates/cobaltite-interp/tests/unspecified_markup.rs`, and `markup-unspecified-mf` in `apps/cobaltite-cli/tests/compile`.
+
 #### JSON of Micro Focus
 
 The pages of Visual COBOL and Enterprise Developer on `JSON GENERATE` (GUID-EA039140, from 3.0 on) and

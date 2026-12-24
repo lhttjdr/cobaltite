@@ -275,6 +275,32 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
 | `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
 | `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
+| `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
+| `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
+| `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
+| `UXJ004` | `unspecified.markup.xml-empty-element-mf` | unknown | MF | refuse |
+| `UXJ005` | `unspecified.markup.xml-not-well-formed-ibm` | unknown | IBM | refuse |
+| `UXJ006` | `unspecified.markup.json-parse-ibm` | unknown | IBM | refuse |
+| `UXJ008` | `unspecified.markup.xml-declaration-mf` | unknown | MF | refuse |
+| `UXJ009` | `unspecified.markup.namespace-and-attributes-ibm` | unknown | IBM | refuse |
+| `UXJ010` | `unspecified.markup.xml-decimal-comma-ibm` | unknown | IBM | refuse |
+| `UXJ011` | `unspecified.markup.suppress-and-json-status-ibm` | unknown | IBM | refuse |
+| `UXJ012` | `unspecified.markup.group-without-name-ibm` | unknown | IBM | refuse |
+| `UXJ013` | `unspecified.markup.names-starting-with-xml-mf` | unknown | MF | refuse |
+| `UXJ014` | `unspecified.markup.suppress-numeric-index-ibm` | unknown | IBM | refuse |
+| `UXJ015` | `unspecified.markup.json-suppress-twice-ibm` | unknown | IBM | refuse |
+| `UXJ016` | `unspecified.markup.floating-point-mf` | unknown | MF | refuse |
+| `UXJ017` | `unspecified.markup.namespace-and-attributes-mf` | unknown | MF | refuse |
+| `UXJ018` | `unspecified.markup.group-without-name-mf` | unknown | MF | refuse |
+| `UXJ019` | `unspecified.markup.suppress-numeric-index-mf` | unknown | MF | refuse |
+| `UXJ020` | `unspecified.markup.json-suppress-twice-mf` | unknown | MF | refuse |
+| `UXJ021` | `unspecified.markup.json-nopreservecase-mf` | unknown | MF | refuse |
+| `UXJ022` | `unspecified.markup.names-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ023` | `unspecified.markup.xml-not-well-formed-mf` | unknown | MF | refuse |
+| `UXJ024` | `unspecified.markup.json-parse-mf` | unknown | MF | refuse |
+| `UXJ025` | `unspecified.markup.characters-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
+| `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -283,6 +309,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR014`、`URR015`、`URR020`：`MF-run.toml` に値のない三つの実行時規則で、調べたどのマニュアルも述べていません（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `IBM-run.toml` または `GC-run.toml` の値を取ります。
 - `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。
 - `URR041`、`URR042`：RM/COBOL の `run.arithmetic` と `run.program-names` で、マニュアルが定めていません（LRM p. 201、UG p. 448；UG p. 240）。選択を記録していないので、どのレベルも受け入れません。
+- `UXJ001` から `UXJ028`：XML と JSON で、IBM と Micro Focus のページが何も書いていないところ（検索の記録は [compatibility.md](compatibility.md#xml-と-json) と [evidence.md](evidence.md#mf-xml-four-points)）。文に取れる値がないので、どのレベルも受け入れません。
+  - 同じ箇所が IBM でも Micro Focus でも通るときは、調べたページが違うので方言ごとに点があります。
+  - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java は XML と JSON の文をすべて拒否します。
+  - `UXJ007` と `UXJ026` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則ファイルの扱いです。
 
 ## JSON
 

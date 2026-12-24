@@ -112,11 +112,12 @@ impl Entries {
             from: self.shape(&g.from),
             point: g.point,
             micro_focus: g.micro_focus,
+            unsettled: g.unsettled.clone(),
         }
     }
 
     fn parse_json(&mut self, p: &ParseJson<InProgram>) -> ParseJson<Located> {
-        ParseJson { text: self.item(&p.text), into: self.shape(&p.into), code: self.item(&p.code), status: self.item(&p.status), micro_focus: p.micro_focus }
+        ParseJson { text: self.item(&p.text), into: self.shape(&p.into), code: self.item(&p.code), status: self.item(&p.status), micro_focus: p.micro_focus, unsettled: p.unsettled.clone() }
     }
 
     fn parse_xml(&mut self, p: &XmlItems<InProgram>) -> XmlItems<Located> {
@@ -130,6 +131,7 @@ impl Entries {
             texts: [0, 1, 2].map(|i| (item(&p.texts[i].0), item(&p.texts[i].1))),
             empty: [0, 1, 2].map(|i| item(&p.empty[i])),
             micro_focus: p.micro_focus,
+            unsettled: p.unsettled.clone(),
         }
     }
 }

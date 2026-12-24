@@ -6,7 +6,7 @@
 use std::ops::Range;
 
 use cobaltite_runtime::json::{quoted, Dialect, Json, JsonError};
-use cobaltite_runtime::markup::{Element, Flag, Generate, ParseJson, ParseXml, Parts, Role, Shape, XmlForm};
+use cobaltite_runtime::markup::{Element, Flag, Generate, ParseJson, ParseXml, Parts, Role, Shape, Unsettled, XmlForm};
 use cobaltite_runtime::statements::not_a_number;
 use cobaltite_runtime::xml::{escaped, has_illegal, is_local_name, is_namespace, EventKind, Stop, Xml};
 use cobaltite_runtime::{characters_of_national, class_test, compare, move_to, national, Arithmetic, Class, Collation, Decimal, Exact, Figurative, Kind, Repr, Source};
@@ -85,7 +85,7 @@ impl<E: Executes + ?Sized> Markups for E {
         let document = self.document(&p.from)?;
         if p.micro_focus && document.contains(&b'&') {
             // Only for COMPAT in native code and XMLSS in the JVM is it told what a reference gives.
-            return unsupported("a document with &, as the manuals of Micro Focus do not tell which events its references give");
+            return Err(Problem::Text(p.unsettled.refusal("UXJ001", "a document with &, as the manuals of Micro Focus do not tell which events its references give")));
         }
         Ok(XmlReading { xml: Xml::new(&document, p.is_unicode), told: None })
     }
@@ -128,6 +128,8 @@ struct Maker<'m, 'x, E: Executes + ?Sized> {
     micro_focus: bool,
     /// As if there was no SUPPRESS.
     has_all: bool,
+    /// The decisions at the points of behaviour no manual settles.
+    unsettled: &'x Unsettled,
 }
 
 fn unsupported<T>(text: impl std::fmt::Display) -> Done<T> {
@@ -187,7 +189,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
         let count = occurrences(self.machine, &e.name, table)?;
         if count == 0 && self.micro_focus && !self.has_all {
             // JSON: "{"table-name":[]}" in the statement, left out or null in its Appendix B. XML: not told.
-            return unsupported(format_args!("{} without occurrences, as the manuals of Micro Focus do not agree on or do not tell what is written then", e.name));
+            return Err(Problem::Text(self.unsettled.refusal("UXJ002", format_args!("{} without occurrences, as the manuals of Micro Focus do not agree on or do not tell what is written then", e.name))));
         }
         let mut all = Vec::new();
         let mut missing = 0;
@@ -278,7 +280,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
                 let bytes = &characters[..];
                 if self.micro_focus && !bytes.is_ascii() {
                     // They are converted to UTF-8, but from which code page is not told.
-                    return unsupported(format_args!("characters other than ASCII in {} for JSON GENERATE of Micro Focus", e.name));
+                    return Err(Problem::Text(self.unsettled.refusal("UXJ025", format_args!("characters other than ASCII in {} for JSON GENERATE of Micro Focus", e.name))));
                 }
                 let is_filled = |c: &u8| *c != b' ';
                 let text = match (bytes.iter().position(is_filled), bytes.iter().rposition(is_filled)) {
@@ -324,7 +326,7 @@ fn write_json<P: Parts>(node: &Node<P>, dialect: Dialect, out: &mut Vec<u8>) {
 
 // -- XML ---------------------------------------------------------------------
 
-struct Writer {
+struct Writer<'u> {
     out: Vec<u8>,
     dialect: Dialect,
     prefix: Vec<u8>,
@@ -333,9 +335,11 @@ struct Writer {
     had_illegal: bool,
     /// As the manuals of Micro Focus have it.
     micro_focus: bool,
+    /// The decisions at the points of behaviour no manual settles.
+    unsettled: &'u Unsettled,
 }
 
-impl Writer {
+impl Writer<'_> {
     /// The name, and the characters, which are hexadecimal if XML cannot have them.
     fn characters<P: Parts>(&mut self, e: &Element<P>, node: &Node<P>) -> Done<(Vec<u8>, Vec<u8>)> {
         let is_attribute = e.role == Role::Attribute;
@@ -351,7 +355,7 @@ impl Writer {
         }
         if self.micro_focus && !raw.is_ascii() {
             // No page tells their code page.
-            return unsupported(format_args!("characters other than ASCII in {} for XML GENERATE of Micro Focus", e.name));
+            return Err(Problem::Text(self.unsettled.refusal("UXJ025", format_args!("characters other than ASCII in {} for XML GENERATE of Micro Focus", e.name))));
         }
         // U+FFFE and U+FFFF
         let has_no_character = self.dialect == Dialect::Ibm && text.windows(3).any(|c| matches!(c, [0xEF, 0xBF, 0xBE | 0xBF]));
@@ -360,7 +364,7 @@ impl Writer {
             // they are upper or lower case, nor what is done for attributes and content.
             let is_digits = raw.iter().all(|b| b >> 4 < 10 && b & 15 < 10);
             if self.micro_focus && (!is_digits || e.role != Role::Element) {
-                return unsupported(format_args!("characters in {} which XML cannot have, as the manuals of Micro Focus do not tell how they are written then", e.name));
+                return Err(Problem::Text(self.unsettled.refusal("UXJ003", format_args!("characters in {} which XML cannot have, as the manuals of Micro Focus do not tell how they are written then", e.name))));
             }
             if self.dialect == Dialect::Ibm && !self.micro_focus {
                 return unsupported(format_args!("characters in {} which XML cannot have, for which IBM writes the bytes of its own code page", e.name));
@@ -403,7 +407,7 @@ impl Writer {
         self.out.extend(text);
         others.into_iter().try_for_each(|(e, n)| self.element(e, n))?;
         if self.out.len() == start + 1 && self.micro_focus {
-            return unsupported(format_args!("the element {} with nothing in it, as the manuals of Micro Focus do not tell how XML GENERATE writes it", e.name));
+            return Err(Problem::Text(self.unsettled.refusal("UXJ004", format_args!("the element {} with nothing in it, as the manuals of Micro Focus do not tell how XML GENERATE writes it", e.name))));
         }
         if self.out.len() == start + 1 && self.dialect == Dialect::GnuCobol {
             self.out.truncate(start);
@@ -499,7 +503,7 @@ trait Shared: Executes {
         let encoded = |text: Vec<u8>| if is_national { national(&text) } else { Ok(text) };
         let e = &g.from.element;
         let mut numbers = self.numbers(&g.from.place)?;
-        let mut maker = Maker { machine: self, xml: g.xml.as_ref(), point: g.point, dialect, has_all, micro_focus: g.micro_focus };
+        let mut maker = Maker { machine: self, xml: g.xml.as_ref(), point: g.point, dialect, has_all, micro_focus: g.micro_focus, unsettled: &g.unsettled };
         let found = maker.found(e, &mut numbers)?;
         if g.micro_focus && g.xml.is_none() && !matches!(found, Found::Node(_)) {
             // {"identifier-2":{}} from 5.0 on, null in 3.0 and 4.0.
@@ -510,7 +514,7 @@ trait Shared: Executes {
             Ok(names) => names,
             Err(code) => return Ok(Err(code)),
         };
-        let mut w = Writer { out: Vec::new(), dialect, prefix, namespace, had_illegal: false, micro_focus: g.micro_focus };
+        let mut w = Writer { out: Vec::new(), dialect, prefix, namespace, had_illegal: false, micro_focus: g.micro_focus, unsettled: &g.unsettled };
         if form.has_declaration {
             w.out.extend(match dialect {
                 Dialect::GnuCobol => &b"<?xml version=\"1.0\"?>\n"[..],
@@ -577,11 +581,11 @@ trait Shared: Executes {
         let code = match Json::parse(&self.document(&p.text)?) {
             Err(JsonError::Invalid) => 100,
             Err(JsonError::Empty) => 101,
-            Err(JsonError::Rest) if p.micro_focus => return unsupported("JSON text with more after it, for which the manuals of Micro Focus have no code"),
+            Err(JsonError::Rest) if p.micro_focus => return Err(Problem::Text(p.unsettled.refusal("UXJ027", "JSON text with more after it, for which the manuals of Micro Focus have no code"))),
             Err(JsonError::Rest) => 102,
             Err(JsonError::TooDeep) => return unsupported("JSON with so many objects and arrays in each other"),
             Ok(json) => {
-                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus };
+                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, unsettled: &p.unsettled };
                 let done = filler.whole(&p.into, &json, &mut numbers);
                 status = filler.status;
                 match done {
@@ -631,7 +635,8 @@ trait Shared: Executes {
             Ok(event) => event,
             Err(Stop::NotSupported(text)) => return unsupported(format_args!("{text}, in XML PARSE")),
             Err(Stop::NotWellFormed(text)) => {
-                return unsupported(format_args!("this document, in which {text}, as it is not known which code XML-CODE has then"));
+                let code = if p.micro_focus { "UXJ023" } else { "UXJ005" };
+                return Err(Problem::Text(p.unsettled.refusal(code, format_args!("this document, in which {text}, as it is not known which code XML-CODE has then"))));
             }
         };
         let Some(event) = event else {
@@ -642,7 +647,7 @@ trait Shared: Executes {
         let (code, is_fatal) = event.exception.unwrap_or((0, false));
         if p.micro_focus && code != 0 && !is_fatal {
             // The prefixes which are not declared: Micro Focus has no warnings of XMLSS (HRLHLHAXME01).
-            return unsupported(format_args!("{}, for which the manuals of Micro Focus have no code", String::from_utf8_lossy(&event.text)));
+            return Err(Problem::Text(p.unsettled.refusal("UXJ028", format_args!("{}, for which the manuals of Micro Focus have no code", String::from_utf8_lossy(&event.text)))));
         }
         self.put_number(&p.code, code as i128)?;
         let information = match event.is_complete {
@@ -691,7 +696,7 @@ fn json_text<P: Parts>(shape: &Shape<P>, found: Found<P>, dialect: Dialect) -> V
 }
 
 /// Puts the values of JSON PARSE into items.
-struct Filler<'m, E: Executes + ?Sized> {
+struct Filler<'m, 'u, E: Executes + ?Sized> {
     machine: &'m mut E,
     /// JSON-STATUS
     status: i128,
@@ -700,6 +705,8 @@ struct Filler<'m, E: Executes + ?Sized> {
     micro_focus: bool,
     /// At least one item has a value.
     has_matches: bool,
+    /// The decisions at the points of behaviour no manual settles.
+    unsettled: &'u Unsettled,
 }
 
 enum Wrong {
@@ -722,11 +729,13 @@ impl From<cobaltite_runtime::Fault> for Wrong {
 
 type Filled = Result<(), Wrong>;
 
-fn unknown(text: impl std::fmt::Display) -> Filled {
-    Err(Wrong::Problem(Problem::Text(format!("not supported: {text}, as it is not known what JSON PARSE does then"))))
-}
+impl<E: Executes + ?Sized> Filler<'_, '_, E> {
+    /// What JSON PARSE does with the text is not known: UXJ006, or UXJ024 for Micro Focus.
+    fn unknown(&self, text: impl std::fmt::Display) -> Filled {
+        let code = if self.micro_focus { "UXJ024" } else { "UXJ006" };
+        Err(Wrong::Problem(Problem::Text(self.unsettled.refusal(code, format_args!("{text}, as it is not known what JSON PARSE does then")))))
+    }
 
-impl<E: Executes + ?Sized> Filler<'_, E> {
     fn whole(&mut self, shape: &Shape<E::Parts>, json: &Json, numbers: &mut Vec<usize>) -> Filled {
         let e = &shape.element;
         if shape.is_omitted {
@@ -734,13 +743,13 @@ impl<E: Executes + ?Sized> Filler<'_, E> {
                 (Json::Array(_), true) | (Json::Object(_), false) => self.all(e, json, numbers),
                 // There is no OCCURS.
                 (Json::Array(_), false) => self.of_ibm(108, "JSON text which is an array"),
-                _ => unknown(format_args!("JSON text which does not have what {} is", e.name)),
+                _ => self.unknown(format_args!("JSON text which does not have what {} is", e.name)),
             };
         }
         match json {
             Json::Object(pairs) => self.object(std::slice::from_ref(e), pairs, numbers),
             Json::Array(_) => self.of_ibm(108, "JSON text which is an array"),
-            _ => unknown("JSON text which is neither an object nor an array"),
+            _ => self.unknown("JSON text which is neither an object nor an array"),
         }
     }
 
@@ -764,10 +773,10 @@ impl<E: Executes + ?Sized> Filler<'_, E> {
                 continue;
             }
             match had.iter().find(|h| h.0 == i) {
-                Some(_) if self.micro_focus => return unknown(format_args!("{name} twice in an object")),
+                Some(_) if self.micro_focus => return self.unknown(format_args!("{name} twice in an object")),
                 Some((_, before)) if *before == value => self.status |= 4,
                 Some((_, Json::Number(_))) if matches!(value, Json::Number(_)) => {
-                    return unknown(format_args!("two numbers for {name} which are written differently"));
+                    return self.unknown(format_args!("two numbers for {name} which are written differently"));
                 }
                 Some(_) => return Err(Wrong::Code(103)),
                 None => {
@@ -779,14 +788,14 @@ impl<E: Executes + ?Sized> Filler<'_, E> {
         for (i, e) in items.iter().enumerate().filter(|(_, e)| !is_all_suppressed(e)) {
             if !had.iter().any(|h| h.0 == i) {
                 if has_indicator(e) {
-                    return unknown(format_args!("no value for {}, for which there is INDICATING", e.name));
+                    return self.unknown(format_args!("no value for {}, for which there is INDICATING", e.name));
                 }
                 self.status |= 1;
             }
         }
         // Its example only has a name for the item which is suppressed.
         if let Some(e) = items.iter().enumerate().find(|(i, e)| self.micro_focus && e.is_suppressed && !suppressed.contains(i)) {
-            return unknown(format_args!("no name for {}, which SUPPRESS has", e.1.name));
+            return self.unknown(format_args!("no name for {}, which SUPPRESS has", e.1.name));
         }
         Ok(())
     }
@@ -794,7 +803,7 @@ impl<E: Executes + ?Sized> Filler<'_, E> {
     /// A code which only IBM has.
     fn of_ibm(&self, code: i128, what: &str) -> Filled {
         match self.micro_focus {
-            true => unknown(format_args!("{what}, for which the manuals of Micro Focus have no code")),
+            true => self.unknown(format_args!("{what}, for which the manuals of Micro Focus have no code")),
             false => Err(Wrong::Code(code)),
         }
     }
@@ -803,7 +812,7 @@ impl<E: Executes + ?Sized> Filler<'_, E> {
     fn all(&mut self, e: &Element<E::Parts>, json: &Json, numbers: &mut Vec<usize>) -> Filled {
         let Some(table) = &e.occurs else { return self.one(e, json, numbers, false) };
         let Json::Array(values) = json else {
-            return unknown(format_args!("a value for the table {} which is not an array", e.name));
+            return self.unknown(format_args!("a value for the table {} which is not an array", e.name));
         };
         let count = occurrences(self.machine, &e.name, table)?;
         match values.len().cmp(&count) {
@@ -867,7 +876,7 @@ impl<E: Executes + ?Sized> Filler<'_, E> {
         value.scale -= exponent;
         if !is_numeric(self.machine.kind(&e.place)) {
             if self.micro_focus {
-                return unknown(format_args!("a number for {}, which is not numeric", e.name));
+                return self.unknown(format_args!("a number for {}, which is not numeric", e.name));
             }
             if !is_integer || e.is_alphabetic {
                 return Err(Wrong::Code(104));

@@ -20,6 +20,24 @@ pub trait Parts {
     type Table: Clone + std::fmt::Debug;
 }
 
+/// The points of behaviour no manual settles (docs/unspecified-behaviour.md, area `UXJ`) which a
+/// statement can reach while it runs, each with the text of its refusal. They are decided when the
+/// statement is lowered, with the policy of the program, so that the interpreter and compiled
+/// programs refuse them with the same text. None of them has a value which the statements could take.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Unsettled(pub Vec<(String, String)>);
+
+impl Unsettled {
+    /// The refusal of the point `code`, reached at `place`.
+    pub fn refusal(&self, code: &str, place: impl std::fmt::Display) -> String {
+        match self.0.iter().find(|(c, _)| c == code) {
+            Some((_, text)) => format!("not supported: {place} ({text})"),
+            // The lowering decides every point of the area (`cobaltite_ir::markup`); its tests check it.
+            None => format!("not supported: {place} ({code} was not decided when the statement was lowered, which is a defect of Cobaltite)"),
+        }
+    }
+}
+
 /// JSON GENERATE and XML GENERATE.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(bound(serialize = "P::Item: Serialize, P::Text: Serialize, P::Table: Serialize", deserialize = "P::Item: Deserialize<'de>, P::Text: Deserialize<'de>, P::Table: Deserialize<'de>"))]
@@ -35,6 +53,8 @@ pub struct Generate<P: Parts> {
     pub point: char,
     /// As the manuals of Micro Focus have it: what they do not tell is refused.
     pub micro_focus: bool,
+    /// The points of behaviour no manual settles which it can reach while it runs.
+    pub unsettled: Unsettled,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -58,6 +78,8 @@ pub struct ParseJson<P: Parts> {
     pub status: P::Item,
     /// As the manuals of Micro Focus have it: other codes, and more is refused.
     pub micro_focus: bool,
+    /// The points of behaviour no manual settles which it can reach while it runs.
+    pub unsettled: Unsettled,
 }
 
 /// The items of XML PARSE, and of its special registers.
@@ -77,6 +99,8 @@ pub struct ParseXml<P: Parts> {
     pub empty: [P::Item; 3],
     /// As the manuals of Micro Focus have it: what they do not tell is refused.
     pub micro_focus: bool,
+    /// The points of behaviour no manual settles which it can reach while it runs.
+    pub unsettled: Unsettled,
 }
 
 /// A group or item, and what its text looks like.

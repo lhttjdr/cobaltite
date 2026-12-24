@@ -1,0 +1,187 @@
+//! Behaviour no manual settles in XML and JSON (docs/unspecified-behaviour.md, the area `UXJ` of
+//! `crates/cobaltite-rules/unspecified/markup.toml`). No point of the area has a value which the
+//! statements could take, so each is refused at every level, with its code and the pages searched,
+//! whether it is found when the program is lowered or while it runs. The run-time points are decided
+//! when the program is lowered and go with the statement, so that compiled programs refuse them with
+//! the same text (`apps/cobaltite-cli/tests/compile/markup-unspecified-mf.cbl`); Java refuses the
+//! statements for XML and JSON altogether.
+
+use std::collections::BTreeSet;
+
+use cobaltite_interp::{run, Failure};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_rules::unspecified::{registry, Level, Policy};
+use cobaltite_semantics::{Dialect, Options, Rules};
+
+/// A program in fixed format, without STOP RUN, with `$SET` before it if `set` is not empty, and `special` in its
+/// SPECIAL-NAMES if that is not empty.
+fn program(set: &str, special: &str, data: &str, procedure: &str) -> String {
+    let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+    let environment = match special {
+        "" => String::new(),
+        s => format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. {s}.\n"),
+    };
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    // Statements in area B, paragraphs (`M.`) in area A.
+    let is_paragraph = |l: &str| l.as_bytes().get(1) == Some(&b'.');
+    let procedure: String = procedure.lines().map(|l| if is_paragraph(l) { format!("{l}\n") } else { format!("    {}\n", l.trim_start()) }).collect();
+    set + &lines(&format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n{environment}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}"
+    ))
+}
+
+/// What becomes of the program under `policy`: the errors of lowering, or what it shows and the
+/// failure it ends with.
+fn outcome(dialect: Dialect, source: &str, policy: &Policy) -> String {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(dialect)).clone();
+    rules.unspecified = policy.clone();
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(dialect) });
+    let programs = match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }) {
+        Ok(programs) => programs,
+        Err(errors) => return errors.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"),
+    };
+    let mut out = Vec::new();
+    match run(&programs, &mut out, &mut Vec::new()) {
+        Ok(_) => {}
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        Err(other) => out.extend(other.to_string().bytes()),
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A case of a point: its code, the dialect, `$SET`, SPECIAL-NAMES, the data, the procedure, and what
+/// the program does there, as the refusal tells it.
+struct Case {
+    code: &'static str,
+    dialect: Dialect,
+    set: &'static str,
+    special: &'static str,
+    data: &'static str,
+    procedure: &'static str,
+    place: &'static str,
+}
+
+const MF: Dialect = Dialect::MicroFocus;
+const IBM: Dialect = Dialect::Ibm;
+
+const GRP: &str = "01 GRP.\n   05 Ac-No PIC X(6) VALUE 'SX1234'.\n01 D PIC X(200).";
+const TABLE: &str = "01 N PIC 9 VALUE 0.\n01 T.\n   05 A PIC X VALUE 'A'.\n   05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n01 D PIC X(99).";
+const ONE: &str = "01 T.\n   05 A PIC X VALUE 'A'.\n01 D PIC X(99).";
+const TWO: &str = "01 G.\n   05 A PIC X VALUE 'a'.\n   05 B PIC X VALUE 'b'.\n01 D PIC X(99).";
+const FILLER: &str = "01 G.\n   05 FILLER.\n      10 A PIC X VALUE 'a'.\n   05 B PIC X VALUE 'b'.\n01 D PIC X(99).";
+const INDEX: &str = "01 G.\n   05 A PIC X VALUE 'a'.\n   05 X USAGE INDEX.\n01 D PIC X(99).";
+const NOT_WELL_FORMED: &str = "01 D PIC X(20) VALUE '<a b></a>'.";
+
+fn case(code: &'static str, dialect: Dialect, data: &'static str, procedure: &'static str, place: &'static str) -> Case {
+    Case { code, dialect, set: "", special: "", data, procedure, place }
+}
+
+/// One case for each point of the area, with the pages its entry names.
+fn cases() -> Vec<Case> {
+    vec![
+        // GUID-958A71F1, HRLHLHPDFC0F, HRLHLHCLANU020 of Visual COBOL; evidence.md, the four open points of XML.
+        case("UXJ001", MF, GRP, "M. MOVE '<a>&amp;</a>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. EXIT.", "a document with &"),
+        // GUID-EA039140 (JSON GENERATE and its Appendix B), HRLHLHPDFC0G.
+        case("UXJ002", MF, TABLE, "JSON GENERATE D FROM T", "E without occurrences"),
+        // HRLHLHPDFC0G of Visual COBOL and lhpdfc0g.htm of Net Express 5.0.
+        case("UXJ003", MF, GRP, "MOVE ALL X\"1F\" TO Ac-No\nXML GENERATE D FROM GRP", "characters in Ac-No which XML cannot have"),
+        // HRLHLHPDFC0G; KB 33370 (rocket-community-407.html).
+        case("UXJ004", MF, GRP, "XML GENERATE D FROM GRP WITH ATTRIBUTES", "the element GRP with nothing in it"),
+        // XML PARSE exceptions of the Programming Guide of Enterprise COBOL 6.4.
+        case("UXJ005", IBM, NOT_WELL_FORMED, "M. XML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. CONTINUE.", "it is not known which code XML-CODE has then"),
+        // JSON PARSE, JSON-CODE and JSON-STATUS of the Language Reference of Enterprise COBOL 6.4.
+        case("UXJ006", IBM, "01 T.\n   05 A PIC X.\n01 D PIC X(20) VALUE '1'.", "JSON PARSE D INTO T", "JSON text which is neither an object nor an array"),
+        // HRLHLHPDFC0G.
+        case("UXJ008", MF, GRP, "XML GENERATE D FROM GRP WITH XML-DECLARATION", "XML-DECLARATION of Micro Focus for a receiver which is not national"),
+        // XML GENERATE, NAMESPACE phrase, of the Language Reference of Enterprise COBOL 6.4.
+        case("UXJ009", IBM, GRP, "XML GENERATE D FROM GRP WITH ATTRIBUTES\n    NAMESPACE 'urn:x'", "NAMESPACE and attributes of the first element"),
+        // XML GENERATE of the Language Reference of Enterprise COBOL 6.4, which does not name DECIMAL-POINT IS COMMA.
+        Case {
+            special: "DECIMAL-POINT IS COMMA",
+            ..case("UXJ010", IBM, "01 G.\n   05 N PIC S99V9 VALUE -7,8.\n01 D PIC X(99).", "XML GENERATE D FROM G", "numbers with decimals in XML with DECIMAL-POINT IS COMMA")
+        },
+        // JSON PARSE, SUPPRESS phrase, and JSON-STATUS of the Language Reference of Enterprise COBOL 6.4.
+        case("UXJ011", IBM, TWO, "JSON PARSE D INTO G SUPPRESS A END-JSON\nDISPLAY JSON-STATUS", "SUPPRESS and JSON-STATUS"),
+        // XML GENERATE of the Language Reference of Enterprise COBOL 6.4: elementary FILLER items only.
+        case("UXJ012", IBM, FILLER, "XML GENERATE D FROM G", "a group without a name"),
+        // HRLHLHPDFC0G: only names which start with a digit are told.
+        case("UXJ013", MF, "01 G.\n   05 xml-a PIC X.\n01 D PIC X(99).", "XML GENERATE D FROM G", "the name xml-a in XML of Micro Focus"),
+        // XML GENERATE, SUPPRESS phrase, of the Language Reference of Enterprise COBOL 6.4.
+        case("UXJ014", IBM, INDEX, "XML GENERATE D FROM G\n    SUPPRESS EVERY NUMERIC WHEN ZERO", "as it is not known whether an index counts as numeric"),
+        // JSON GENERATE, SUPPRESS phrase, of the Language Reference of Enterprise COBOL 6.4.
+        case("UXJ015", IBM, TWO, "JSON GENERATE D FROM G\n    SUPPRESS A WHEN SPACE\n    EVERY NONNUMERIC WHEN LOW-VALUE", "A in SUPPRESS more than once"),
+        // Appendix C of JSON GENERATE (GUID-EA039140), HRLHLHPDFC0G.
+        case("UXJ016", MF, "01 G.\n   05 F COMP-2.\n01 D PIC X(99).", "JSON GENERATE D FROM G", "F here, as it is floating point"),
+        // HRLHLHPDFC0G.
+        case("UXJ017", MF, GRP, "XML GENERATE D FROM GRP WITH ATTRIBUTES\n    NAMESPACE 'urn:x'", "NAMESPACE and attributes of the first element"),
+        // HRLHLHPDFC0G, GUID-EA039140, GUID-B0078DBA.
+        case("UXJ018", MF, FILLER, "XML GENERATE D FROM G", "a group without a name"),
+        // HRLHLHPDFC0G, GUID-EA039140.
+        case("UXJ019", MF, INDEX, "XML GENERATE D FROM G\n    SUPPRESS EVERY NUMERIC WHEN ZERO", "as it is not known whether an index counts as numeric"),
+        // GUID-EA039140.
+        case("UXJ020", MF, TWO, "JSON GENERATE D FROM G\n    SUPPRESS A WHEN SPACE\n    EVERY NONNUMERIC WHEN LOW-VALUE", "A in SUPPRESS more than once"),
+        // HRCDRHCDIRC9: NOPRESERVECASE upper-cases the names of XML GENERATE only.
+        Case { set: "NOPRESERVECASE", ..case("UXJ021", MF, TWO, "JSON GENERATE D FROM G", "JSON GENERATE with NOPRESERVECASE") },
+        // HRLHLHPDFC0G, GUID-EA039140, GUID-B0078DBA: no code page of the program.
+        case("UXJ022", MF, TWO, "XML GENERATE D FROM G NAME OF A IS '\u{e9}'", "a name with characters other than ASCII"),
+        // HRLHLHAXME01: the return codes of XMLSS.
+        case("UXJ023", MF, NOT_WELL_FORMED, "M. XML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. EXIT.", "it is not known which code XML-CODE has then"),
+        // GUID-B0078DBA with Appendix E, GUID-199F7690, GUID-77942915: no code 103.
+        case("UXJ024", MF, ONE, "MOVE '{\"T\":{\"A\":\"x\",\"A\":\"y\"}}' TO D\nJSON PARSE D INTO T", "A twice in an object"),
+        // GUID-EA039140, HRLHLHPDFC0G: no code page of alphanumeric items.
+        case("UXJ025", MF, GRP, "MOVE X\"C3A9\" TO Ac-No\nXML GENERATE D FROM GRP", "characters other than ASCII in Ac-No"),
+        // GUID-B0078DBA, GUID-199F7690, GUID-77942915: no code 102.
+        case("UXJ027", MF, ONE, "MOVE '{\"T\":{}} 1' TO D\nJSON PARSE D INTO T", "JSON text with more after it"),
+        // HRLHLHAXME01, GUID-DC36414C: XMLSS has no warnings.
+        case("UXJ028", MF, GRP, "M. MOVE '<p:a/>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. EXIT.", "for which the manuals of Micro Focus have no code"),
+    ]
+}
+
+fn policy(argument: &str) -> Policy {
+    let mut p = Policy::default();
+    p.take(argument).unwrap();
+    p
+}
+
+/// Every point of the area is refused at every level, by default too, with its code, its name, what was
+/// searched, and what the place does; and the levels which were asked for say why they do not accept it.
+#[test]
+fn markup_points_are_refused_at_every_level() {
+    for c in cases() {
+        let point = registry().point(c.code).unwrap_or_else(|| panic!("{} is not in the registry", c.code));
+        let source = program(c.set, c.special, c.data, c.procedure);
+        let head = format!("({} {}, unknown: ", point.code, point.name);
+        let cases = [
+            (Policy::default(), String::new()),
+            (policy("refuse"), String::new()),
+            (policy("measured"), format!("measured was asked, but no source may be measured for {}", point.scope)),
+            (policy(&format!("{}=unguaranteed", c.code)), "unguaranteed was asked, but no choice is recorded".to_string()),
+            (policy("UXJ=unguaranteed"), "unguaranteed was asked, but no choice is recorded".to_string()),
+        ];
+        for (policy, why) in cases {
+            let text = outcome(c.dialect, &source, &policy);
+            assert!(text.contains("not supported: ") && text.contains(c.place), "{}: {text}", c.code);
+            assert!(text.contains(&head) && text.contains(&point.searched), "{}: {text}", c.code);
+            assert!(text.contains(&why) && text.contains("; no level accepts it)"), "{} with {policy:?}: {text}", c.code);
+        }
+    }
+}
+
+/// The cases are those of the registry: one for each point of the area, and none of the area offers a
+/// level but `refuse`, as none has a value which the statements could take.
+#[test]
+fn markup_cases_cover_the_area() {
+    let area: BTreeSet<&str> = registry().points().filter(|p| p.code.starts_with("UXJ")).map(|p| p.code.as_str()).collect();
+    let cased: BTreeSet<&str> = cases().iter().map(|c| c.code).collect();
+    assert_eq!(area, cased);
+    for p in registry().points().filter(|p| p.code.starts_with("UXJ")) {
+        assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
+        assert_eq!(registry().decide(&p.code, &Policy::all(Level::Unguaranteed)), registry().decide(&p.code, &policy(&format!("{}=unguaranteed", p.code))));
+    }
+    // Those which went away are not used again.
+    assert!(registry().retired.contains_key("UXJ007") && registry().retired.contains_key("UXJ026"));
+}

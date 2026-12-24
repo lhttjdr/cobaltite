@@ -364,6 +364,19 @@ Micro Focus の `XML PARSE` と `XML GENERATE` の四つの未決点（ネイテ
 - ウェブで `"XML GENERATE" Micro Focus "hex." element output example community` と `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base`。上のページ、IBM（終了タグの `hex.` についての APAR PM71757、IBM だけ）、Micro Focus ではないガイドを見つけた。
 - microfocus.com の Enterprise Developer 7.0 のページはこのようなクライアントを拒否する（444）。ここではそれを日本語版で読んだ。
 
+<a id="xml-json-registry"></a>
+
+## XML と JSON：登録簿の点
+
+IBM の XML のページは、`DECIMAL-POINT IS COMMA` のとき `XML GENERATE` がどの小数点を書くかを示していないので、小数のある数値は拒否のままです（`UXJ010`）。結論：[unspecified-behaviour.md](unspecified-behaviour.md#登録済みの点)。
+
+調べたところ（2026-12-24）：
+
+- Enterprise COBOL 6.4 の Language Reference（`reference/ibm/enterprise-cobol-6.4-language-reference.pdf`）：`XML GENERATE` とその「Operation of XML GENERATE」（479–488 ページ）はこの句に触れていません。`JSON GENERATE` は、小数点は「regardless of whether the DECIMAL-POINT IS COMMA clause is specified」ピリオドだとしています。
+- Enterprise COBOL 6.4 の Programming Guide：第 38 章「Producing XML output」（663–676 ページ）は、この句にも小数のコンマにも触れていません。
+
+この領域のほかの点は、記録済みの検索によります：[XML の四つの未解決点](#mf-xml-four-points)、および [compatibility.md](compatibility.md#xml-と-json) の「XML と JSON」「Micro Focus の JSON」「Micro Focus の XML」の節。
+
 <a id="mf-copy-formats-icons"></a>
 
 ## Micro Focus：COPY の形式 2 から 4 の方言アイコン
