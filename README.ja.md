@@ -106,7 +106,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 
 - **厳格モード**は、方言にないことがわかっている構文だけを指摘します。したがって警告がないことは、プログラムがコンパイルできることの証明にはなりません。RM/COBOL と ACUCOBOL-GT だけが持つもの、あるいは持たないものについてはほとんどわかっていません。
 - **予約語**：方言が予約している名前を厳格モードが報告するかどうか。
-- **レコードレイアウト**：バージョンがその方言の記憶域の規則を使うのは、記憶域のページを確認したバージョンだけです：`MF:2.1` から `MF:2.3U2`、`MF:11.0`、`MF:12.0`、`IBM:6.4`、`FUJITSU:10.2`（[dialect-versions.md](docs/ja/dialects/dialect-versions.md)）。したがって `--dialect MF:2.3U2` に `--rules` は要りません。`cobaltite layout`、`run`、`rules` はそれ以外のバージョンと記憶域の規則を持たない方言（ILE、ACU、TANDEM、1985 より後の ISO）を拒否し、メッセージで規則を与える `--rules` を示します。その場合 `cobaltite check` は最も近い規則を使います：ACUCOBOL-GT と Micro Focus の各レベルには Micro Focus の規則、その他には IBM の規則です。バージョンについては、その規則が成り立つとわかっていないことを警告します。
+- **レコードレイアウト**：バージョンがその方言の記憶域の規則を使うのは、記憶域のページを確認したバージョンだけです：`MF:2.1` から `MF:2.3U2`、`MF:11.0`、`MF:12.0`、`IBM:6.4`、`FUJITSU:10.2`（[dialect-versions.md](docs/ja/dialects/dialect-versions.md)）。したがって `--dialect MF:2.3U2` に `--rules` は要りません。`cobaltite layout`、`run`、`rules` はそれ以外のバージョンと記憶域の規則を持たない方言（ILE、ACU、TANDEM、1985 より後の ISO）を拒否し、メッセージで規則を与える `--rules` を示します。その場合 `cobaltite check` は最も近い規則を使います：ACUCOBOL-GT と Micro Focus の各レベルには Micro Focus の規則、Fujitsu の各バージョンには Fujitsu の規則、その他には IBM の規則です。バージョンについては、その規則が成り立つとわかっていないことを警告します。
 - プロジェクト（`cobaltite.toml`）とデスクトップアプリケーションでは、`dialect` がレコードレイアウトを選び、`syntax` が厳格モードの方言とバージョンを、それが別のものである場合に選びます。バージョンは `dialect` に書くこともできます：`dialect = "MF:2.3U2"` は `dialect = "mf"` と `syntax = "MF:2.3U2"` と同じです（`ibm:` と `fujitsu:` も同様）。コマンド行と同じく、記憶域の規則がわからないバージョンは `rules` で規則を与えない限り `run` が拒否します。
 
 ### 共通の COBOL を超える構文

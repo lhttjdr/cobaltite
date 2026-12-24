@@ -826,9 +826,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
-        // The nearest: these have COMP-X and the like. A level of Micro Focus whose storage pages were not read
-        // (cobaltite_rules::STORAGE_CHECKED) has those of Micro Focus for check, as layout and run refuse it.
+        // The nearest: these have COMP-X and the like. A version of Micro Focus or Fujitsu whose storage pages
+        // were not read (cobaltite_rules::STORAGE_CHECKED) has the built-in rules of its dialect for check, which
+        // warns (unchecked_storage), as layout and run refuse it.
         "ACU" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
+        "FUJITSU" => cobaltite_semantics::Dialect::Fujitsu,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];

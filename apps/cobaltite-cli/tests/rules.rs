@@ -283,6 +283,10 @@ fn dialect_with_a_version_has_its_storage_rules() {
     let (_, error, code) = cobaltite(&["check", "--dialect", "MF:SX4.0SP2", "P.cbl"]);
     assert_eq!(code, Some(0), "{error}");
     assert!(error.contains("P.cbl: warning: The storage rules of Micro Focus Server Express 4.0 SP2") && error.contains("check uses the built-in ones of the dialect"), "{error}");
+    // A version of Fujitsu that was not checked: check takes the built-in rules of Fujitsu, not those of IBM, and warns.
+    let (check, code) = json(&["check", "--json", "--dialect", "FUJITSU:12", "P.cbl"]);
+    assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{check}");
+    assert!(has_storage_warning(&check), "{check}");
     for (command, dialect, title) in [("layout", "ILE", "IBM ILE COBOL"), ("run", "ISO:2014", "ISO standard COBOL 2014"), ("rules", "ACU", "ACUCOBOL-GT"), ("layout", "TANDEM", "HP NonStop COBOL")] {
         let (out, error, code) = cobaltite(&[command, "--dialect", dialect, "P.cbl"]);
         assert_eq!((out.as_str(), code), ("", Some(2)), "{command} {dialect}: {error}");

@@ -172,7 +172,8 @@ matters for strict mode and for record layouts:
   needs no `--rules`. `cobaltite layout`, `run` and `rules` refuse other versions and
   dialects without storage rules (ILE, ACU, TANDEM, ISO after 1985), and the message
   names `--rules`, which gives them. `cobaltite check` then uses the nearest ones: those
-  of Micro Focus for ACUCOBOL-GT and levels of Micro Focus, and those of IBM for the others;
+  of Micro Focus for ACUCOBOL-GT and levels of Micro Focus, those of Fujitsu for versions of
+  Fujitsu, and those of IBM for the others;
   at a version it warns that they are not known to hold there.
 - In projects (`cobaltite.toml`) and the desktop application, `dialect` chooses the
   record layouts, and `syntax` the dialect and version for strict mode if it is
