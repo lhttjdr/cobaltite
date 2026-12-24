@@ -5,15 +5,15 @@ owner: procobol-engineer
 priority: medium
 size: S
 estimate_h: 1.5
-actual_min: 36
+actual_min: 44
 progress: 85
-state: running
+state: merged
 worktree: ../koopa-rs-t0391-plsql-interp-charf-bytes
 branch: t0391-plsql-interp-charf-bytes
 depends: T0387
-commits: [85cf668a6]
+commits: [85cf668a6, 2dc25d1cb]
 claims: crates/cobaltite-plsql/src/run.rs and its tests; added 05:10 (no running task holds them): crates/cobaltite-description/src/sql/interpreted.rs (TableKind mapping, charsets_differ, refusal), to_database.rs (given_values pub(crate)), apps/cobaltite-cli/tests/oracle.rs (interpreter runs of the USQ051 test), crates/cobaltite-interp/tests/sql/cases.rs and crates/cobaltite-java/tests/sql.rs (NOT_YET) for the interpreter tests, docs (interpreters, unspecified-behaviour, evidence/plsql, compatibility; en/zh/ja)
-updated: 2026-12-25 06:33
+updated: 2026-12-25 06:45
 ---
 
 ## Brief
@@ -24,8 +24,9 @@ T0387 binds CHARF host tables and scalars in PL/SQL blocks as CHAR(n), n = item 
 
 - 2026-12-25 05:05 → 05:27 procobol-engineer (22 min, code, tests and docs written; untested)
 - 2026-12-25 06:19 → 06:33 procobol-engineer (box tests, fix, commit)
-- 2026-12-25 06:40 → (open) procobol-engineer (review fixes)
+- 2026-12-25 06:37 → 06:45 procobol-engineer (8 min, review fixes)
 - 2026-12-25 06:34 → 06:37 reviewer (3 min, review of 85cf668a6)
+- 2026-12-25 06:46 → 06:52 reviewer (6 min, re-review of 2dc25d1cb)
 
 ## Log
 
@@ -37,6 +38,8 @@ T0387 binds CHARF host tables and scalars in PL/SQL blocks as CHAR(n), n = item 
 - 2026-12-25 06:33 procobol-engineer: tools/oracle-test.sh (JA16SJIS too): description-oracle 50/50, mq 13/13, cli oracle 15/16, oracle_sjis 6/6. The failure was the new test: PIC 9 L1 without VALUE held X'00' ("no valid number"); VALUE 0 added, rerun the_interpreter_binds_... 1/1. Case D: Oracle catches the over-long element's VALUE_ERROR in the block's handler (SQLCODE 0, L1 9, element unchanged), so it is raised at the assignment, as the interpreter does. Committed 85cf668a6. target/tmp removed, ec2.md line removed.
 
 - 2026-12-25 06:37 reviewer: verdict on 85cf668a6: CHANGES REQUESTED (2 must-fix). (1) interpreted.rs:689-699 `unsized_charf`/`charsets_differ`: with NLS_LANG = database = JA16SJIS (the downstream setup) Oracle's charsets_differ is false (no cut, ORA-06502), but the interpreter's is true, so every block/CALL giving a PIC X a value is refused at default by USQ051 with the false text "with NLS_LANG in another character set than the database" (to_database.rs usq051_before). That case is an interpreter gap (CHAR bytes counted in UTF-8, not in the client set), not the cut of USQ051: refuse it with the interpreter's own message at every level (or count CHAR bytes in the client set), and test it (oracle_sjis, JA16SJIS database); the `a database in X` branch has no test at all. (2) docs/zh/using/input/interpreters.md:147 and docs/ja/using/input/interpreters.md:148 link `../../unspecified-behaviour.md#points-of-exec-sql`; the zh/ja anchors are `#exec-sql-的点` / `#exec-sql-の点` (the break T0432 just fixed; split.mjs --check flags it). Checked OK: CHAR(n) binding of scalars and table elements in run.rs; refusal before anything runs; default and measured both reached by tests (scalar, table, CALL); the 3 changed interp tests are real consequences (CHARF given a value with NLS_LANG JA16SJIS without connect = USQ051 before; over-long CHARF = ORA-06502/USQ051), the CHARF cases moved to the new test; case D measured and matched; registry `refuse, measured` matches the status line; en/zh/ja changed; Java NOT_YET with reason; no vendor-compiler comparison.
+- 2026-12-25 06:45 procobol-engineer: review fixes, 2dc25d1cb. (1) Chose refusal (counting CHAR bytes in the client set needs byte semantics of every text type in cobaltite-plsql; todo item 44 added). charsets_differ = NLS_LANG vs database (no connect: AL32UTF8), as Oracle; same non-UTF-8 set: the interpreter refuses a block that may give a CHARF a value at every level with its own message (no USQ051 text). New oracle_sjis test a_charf_given_a_value_with_the_interpreter_at_this_database_t0391 (JA16SJIS DB: database runs; JA16SJIS NLS_LANG interpreter refused at default and measured; AL32UTF8 NLS_LANG: USQ051 default, interpreter refusal naming 'a database in JA16SJIS' at measured; read-only block runs). (2) zh/ja anchors fixed (split --check: 4 remaining broken links are pre-existing in evidence/sql.md and procobol-options.md, T0432). EC2: check 0 warnings; description lib 40/40, interp sql 155/155, java sql 182/182; oracle-test.sh with JA16SJIS: 50/50, 13/13, cli oracle 16/16, oracle_sjis 7/7 (new test ran, 0 Skipped). target/tmp removed.
+- 2026-12-25 06:52 reviewer: verdict on 2dc25d1cb: PASS. (1) interpreted.rs charsets_differ = NLS_LANG vs database (no connect: AL32UTF8), mirrors oracle.rs; JA16SJIS/JA16SJIS no longer USQ051. charf_given_unsized refuses the same-set case at every level with its own text, called before bind_in/run in both execute_answered (block, CALL) and execute_block_answered (scalar, host tables), so nothing runs first. oracle_sjis a_charf_given_a_value_with_the_interpreter_at_this_database_t0391 reaches it at default and USQ051=measured (asserts no USQ051, stdout only READ 4, non-zero exit) and tests the 'a database in JA16SJIS' branch (AL32UTF8 NLS_LANG: USQ051 default, interpreter at measured); read-only block runs. todo 44 added. Java: plsql = "interpreter" refused wholesale (CobolDatabase.java:403), interp test NOT_YET. (2) zh/ja anchors #exec-sql-的点 / #exec-sql-の点 match the headings; todo links resolve to docs/todo.md. en/zh/ja in step, CJK spacing OK. Minor, not blocking: the compatibility PICX bullet (85cf668a6) says the interpreter binds them the same way without the non-AL32UTF8 refusal; it links to interpreters.md, which states it.
 
 ## Result
 
@@ -47,3 +50,6 @@ Committed 85cf668a6 (branch t0391-plsql-interp-charf-bytes). The interpreter bin
 - 2026-12-25 05:26 pm: waiting for box (~1 h incl. Oracle). Review must check: interpreter CHARF given a value under JA16SJIS now USQ051 (3 existing tests changed) - matches the database path (T0387)?
 - 2026-12-25 06:33 pm: 85cf668a6 checked; review dispatched. Oracle full run 15/16 (the new test, fixed and rerun alone 1/1); batch merge test reruns all Oracle.
 - 2026-12-25 06:37 pm: review 2 must-fix sent back (same-charset JA16SJIS falsely USQ051: count bytes in the client set preferred; zh/ja anchors).
+- 2026-12-25 06:46 pm: 2dc25d1cb verified; re-review dispatched.
+- 2026-12-25 06:48 pm: re-review passed; ready-to-merge.
+- 2026-12-25 07:19 pm: merged in batch 249 (main 76f821b9c), moved to done.

@@ -9,7 +9,7 @@ actual_min: 47
 started: 2026-12-25 17:05
 updated: 2026-12-25 06:41
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0420-mf-pre16-dialect-lists
 branch: t0420-mf-pre16-dialect-lists
 depends: T0401
@@ -70,3 +70,4 @@ Committed 0a07e5729 (branch t0420-mf-pre16-dialect-lists), green on EC2: rules l
 - 2026-12-25 06:32 pm: review must-fix 1 + should-fix 2-4 + nits sent back to author (VSC23 accepted at <=11 per cyadir).
 - 2026-12-25 06:42 pm: fixes 0a07e5729..f0f8263b3 verified (clean, trailer); re-review dispatched. Needs T0435 in the same batch (anchor).
 - 2026-12-25 06:43 pm: re-review passed (EC2 tests were run by the author, Result); ready-to-merge.
+- 2026-12-25 07:19 pm: merged in batch 249 (main 76f821b9c), moved to done.

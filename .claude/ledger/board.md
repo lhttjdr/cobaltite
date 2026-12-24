@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 06:44)
+# Board (updated 2026-12-25 07:20)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,17 +8,14 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 242/245 merged, 3 active, 0 blocked | 99% of 372.6 h | 141.4 | 2.9 h | see 进度 | 0 without estimate |
-| Medium priority | 65/101 merged, 5 active, 3 blocked | 58% of 161.3 h | 37.7 | 67.3 h | see 进度 | 6 without estimate |
+| High priority | 245/245 merged, 0 active, 0 blocked | 100% of 372.6 h | 142.5 | 0.0 h | see 进度 | 0 without estimate |
+| Medium priority | 69/101 merged, 1 active, 3 blocked | 59% of 161.2 h | 38.9 | 66.3 h | see 进度 | 6 without estimate |
 | Low priority | 18/59 merged, 0 active, 8 blocked | 35% of 67.1 h | 7.7 | 43.7 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0434](tasks/T0434-mf21-22-diagrams.md) | MF 2.1, 2.2, 2.2U1, 2.2U2 syntax diagrams: finish the transcription | grammar-engineer | high | running | 0% | T0433 |
-| [T0436](tasks/T0436-graph-export-storage-unknown.md) | Graph/indexer JSON: withhold offsets and lengths at versions whose storage rules are not known | runtime-engineer | high | running | 60% | T0425 |
-| [T0437](tasks/T0437-manuals-found-tables.md) | Version tables and notes for the manuals T0435 found | docs-writer | high | running | 0% | batch 248 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -88,7 +85,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 06:44)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 07:20)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -264,14 +261,13 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0427](tasks/done/T0427-abbrev-relation-carry-over.md) | After `A = 1 OR F-ON`, the subject and operator still carry into a later `AND = 3` | runtime-engineer | high | merged | 100% | T0423 |
 | [T0428](tasks/done/T0428-dbcs-quoted-literal-alnum.md) | MF 16-18: a quoted literal of DBCS characters only (no N/G) is alphanumeric, not NCHAR (AMC white paper 6.1-2) | runtime-engineer | high | merged | 100% | claims: national/DBCS literal classification (semantics/ir), tests, docs/execution/national-dbcs.md (en/zh/ja) |
 | [T0433](tasks/done/T0433-mf23-diagrams.md) | MF 2.3, 2.3U1, 2.3U2 syntax diagrams: finish the transcription | grammar-engineer | high | merged | 100% |  |
+| [T0434](tasks/done/T0434-mf21-22-diagrams.md) | MF 2.1, 2.2, 2.2U1, 2.2U2 syntax diagrams: finish the transcription | grammar-engineer | high | merged | 100% | T0433 |
 | [T0435](tasks/done/T0435-old-manuals-browser.md) | Browser search (Playwright) for the missing language references | manual-researcher | high | merged | 100% |  |
+| [T0436](tasks/done/T0436-graph-export-storage-unknown.md) | Graph/indexer JSON: withhold offsets and lengths at versions whose storage rules are not known | runtime-engineer | high | merged | 100% | T0425 |
+| [T0437](tasks/done/T0437-manuals-found-tables.md) | Version tables and notes for the manuals T0435 found | docs-writer | high | merged | 100% | batch 248 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0372](tasks/T0372-java-mixed-files.md) | Java: translate files with different dialects, rules or encodings together (per-class runtime settings) | java-engineer | medium | running | 85% | T0029 |
-| [T0391](tasks/T0391-plsql-interp-charf-bytes.md) | PL/SQL interpreter: model CHARF host binds in blocks as CHAR(item bytes), like T0387 | procobol-engineer | medium | running | 85% | T0387 |
-| [T0426](tasks/T0426-mf-omitted-instance-of.md) | MF: implement IS OMITTED and INSTANCE OF conditions (now refused) | runtime-engineer | medium | running | 85% | T0418, T0423 |
-| [T0429](tasks/T0429-line-endings-followups.md) | Line endings: export test; accepted-point warnings in the analyze/export graph | runtime-engineer | medium | running | 85% | T0411 |
-| [T0420](tasks/T0420-mf-pre16-dialect-lists.md) | MF levels below 16: DIALECT\"MF\"/\"ANS85\" sets per product (SE 4.0 SP2 cyadir etc.) | manual-researcher | medium | ready-to-merge | 100% | T0401 |
+| [T0426](tasks/T0426-mf-omitted-instance-of.md) | MF: implement IS OMITTED and INSTANCE OF conditions (now refused) | runtime-engineer | medium | running | 90% | T0418, T0423 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -365,7 +361,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0364](tasks/done/T0364-ub-xml-json.md) | UB module: XML/JSON (UXJ) | runtime-engineer | medium | merged | 100% | T0359 |
 | [T0365](tasks/done/T0365-ub-screens.md) | UB module: screens (USC); GC rows measured with cobc | runtime-engineer | medium | merged | 100% | T0359 |
 | [T0368](tasks/done/T0368-ub-cics-dli.md) | UB module: CICS and DL/I (UCI, UDL) | runtime-engineer | medium | merged | 100% | T0359 |
+| [T0372](tasks/done/T0372-java-mixed-files.md) | Java: translate files with different dialects, rules or encodings together (per-class runtime settings) | java-engineer | medium | merged | 85% | T0029 |
+| [T0391](tasks/done/T0391-plsql-interp-charf-bytes.md) | PL/SQL interpreter: model CHARF host binds in blocks as CHAR(item bytes), like T0387 | procobol-engineer | medium | merged | 85% | T0387 |
+| [T0420](tasks/done/T0420-mf-pre16-dialect-lists.md) | MF levels below 16: DIALECT\"MF\"/\"ANS85\" sets per product (SE 4.0 SP2 cyadir etc.) | manual-researcher | medium | merged | 100% | T0401 |
 | [T0425](tasks/done/T0425-lsp-gui-storage-unchecked.md) | LSP hover and GUI inspector show layouts at versions whose storage rules are unchecked | runtime-engineer | medium | merged | 100% | T0415 |
+| [T0429](tasks/done/T0429-line-endings-followups.md) | Line endings: export test; accepted-point warnings in the analyze/export graph | runtime-engineer | medium | merged | 100% | T0411 |
 | [T0430](tasks/done/T0430-idxformat-external-followups.md) | IDXFORMAT: EXTERNAL file across programs; compile case for GLOBAL/EXTERNAL propagation | runtime-engineer | medium | merged | 100% | T0416 |
 | [T0432](tasks/done/T0432-zh-ja-broken-anchor.md) | Fix 4 broken zh/ja links to #points-of-exec-sql | docs-writer | medium | merged | 100% |  |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |

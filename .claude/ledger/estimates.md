@@ -405,3 +405,17 @@ Retro: high priority is done (240/240). Review returns were again the cost drive
 | T0432 | 0.2 | 3 | 0.25 | 4 anchors |
 
 Retro: T0433 overestimated because the gap was a counting artefact, not missing transcription — check the real hole count before sizing diagram tasks. Merge test 266 s, conflicts only in shared append-only evidence README (expected). Median |factor-1| of last 10 ≈ 0.55 (pulled up by tiny/over-scoped tasks); size S tasks at 0.5 h minimum is too high for one-line work: use 0.2 h.
+
+### Batch 249 (2026-12-25 07:18, main 76f821b9c; first run red, rerun green)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0420 | 2.0 | 47 | 0.39 | one review round |
+| T0391 | 1.5 | 44 | 0.49 | one review round, Oracle runs |
+| T0372 | 4.0 | 48 | 0.20 | two rounds; its fix broke the batch (lowercased encoding name) |
+| T0436 | 1.0 | 22 | 0.37 | follow-ups after a passing review |
+| T0429 | 0.5 | 40 | 1.33 | two review rounds, merge of main |
+| T0437 | 1.0 | 4 | 0.07 | docs table only |
+| T0434 | 1.5 | 41 | 0.46 | 76 pages fetched |
+
+Retro: one red batch run (~25 min of box) from a fix whose task tests did not cover the cli Oracle refusal path. Change: briefs for Java/cli changes must name `tools/oracle-test.sh` cli oracle when messages pass through run.rs. Also a fix commit landed on a detached HEAD — briefs now say "commit on the branch". Estimates remain ~2x high for M tasks (median factor ~0.4); review rounds dominate actual time. Median |factor-1| of last 10 ≈ 0.6.

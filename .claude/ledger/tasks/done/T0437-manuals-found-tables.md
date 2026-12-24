@@ -5,9 +5,11 @@ owner: docs-writer
 priority: high
 size: S
 estimate_h: 1.0
-actual_min: 0
-progress: 0
-state: running
+actual_min: 4
+progress: 100
+state: merged
+commits: [3ee91478d]
+updated: 2026-12-25 06:48
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0437-found-manuals-docs
 branch: t0437-found-manuals-docs
 depends: [batch 248]
@@ -20,6 +22,8 @@ After batch 248 merges: update the version table cells (en/zh/ja) for IBM 3.1/3.
 
 ## Time
 
+- 2026-12-25 06:44 →  docs-writer (25 min)
+
 ## Log
 
 - 2026-12-25 05:41 pm: created from T0435's findings.
@@ -28,3 +32,5 @@ After batch 248 merges: update the version table cells (en/zh/ja) for IBM 3.1/3.
 
 ## Notes for others
 - 2026-12-25 06:44 pm: dispatched to docs-writer.
+- 2026-12-25 06:48 pm: 3ee91478d checked (docs only, 7 files, en/zh/ja, trailer); cells stay ◐ until diagrams are transcribed and tested (T0438/T0439) - correct per rules; ready-to-merge.
+- 2026-12-25 07:19 pm: merged in batch 249 (main 76f821b9c), moved to done.
