@@ -195,17 +195,49 @@ impl Lowerer<'_> {
         Ok(Operand::Text(bytes))
     }
 
+    /// [MF] With the directive NCHAR, up to level 15, that of the products before Visual COBOL, a quoted literal of DBCS
+    /// characters only is an NCHAR literal (MF COBOL 3.2, Server Express 4.0 SP2, Net Express 5.0 and 5.1 WP1 lhedbc01.htm
+    /// "NCHAR Literals"): "あるバージョンまで" the old products took it as one, a defect fixed in Visual COBOL, which takes
+    /// it as alphanumeric (AMC white paper "Visual COBOL アプリケーション互換性ガイド", 2025-12, 6.1 item 2; from 3.0 also
+    /// HRLHLHDBCS01S015). It is one where a DBCS literal can be (`dbcs_literals`), so in the VALUE of an NCHAR item, MOVE,
+    /// relation conditions, STRING, UNSTRING and INSPECT; elsewhere, as the VALUE of an alphanumeric item, it keeps its
+    /// bytes, which are those of the NCHAR literal (an NCHAR literal moved to an alphanumeric item, HRLHLHEDBC0Y G2).
+    /// `content` is the literal without its quotation marks; the bytes, or none if it is alphanumeric.
+    pub(crate) fn old_nchar_literal(&self, content: &str, node: &Tree) -> Result<Option<Vec<u8>>> {
+        let before_visual_cobol = self.program.settings.rules.mf_level().is_some_and(|level| level <= 15);
+        if !before_visual_cobol || !self.is_micro_focus() || self.rules.is_limited() || !self.program.settings.nchar || self.dbcs_literals.get().is_none() {
+            return Ok(None);
+        }
+        let Some(code) = DoubleByteCode::of_source() else { return Ok(None) };
+        // As in `micro_focus_dbcs_literal`: a character with more than one code of two bytes has that of the source.
+        let encoding = self.source_encoding();
+        let two_bytes = |c: char| cobaltite_core::util::encoded_length(c, encoding.as_deref()) == Some(2);
+        let bytes = match code.encode(content) {
+            Ok(bytes) => bytes,
+            Err(_) if content.chars().all(two_bytes) => self.bytes_of(content, node)?,
+            Err(_) => return Ok(None),
+        };
+        self.dbcs_literals.set(Some(true));
+        Ok(Some(bytes))
+    }
+
     /// [MF] The VALUE of an item of class NCHAR, which has to be an NCHAR literal (HRLHLHEDBC0P), when it is not an N
     /// literal or SPACE: what is stored, or why it is refused.
     ///
-    /// Up to level 18, that of Enterprise Developer and Visual COBOL 2.3 Update 2, a quoted literal of DBCS characters
-    /// only is an NCHAR literal, and so are ZERO, HIGH-VALUE, LOW-VALUE and QUOTE where only one can be, with the values of
-    /// their table: the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2,
-    /// sections "NCHAR 定数" (s012), "NCHAR 定数の項類" (s013), "表意定数" (s015) and "表意定数の値" (s016), as the English
-    /// manuals before have it (MF COBOL 3.2 "NCHAR Literals", Server Express 4.0 SP2, Net Express 5.0 and 5.1 WP1
-    /// lhedbc01.htm). The English 2.1 has moved the literals into the DBCS chapter (HRLHLHEDBC01S010, whose parent is
-    /// HRLHLHDBCS01) and defines no NCHAR literal; the explicit text wins. With a PROGRAM COLLATING SEQUENCE the table gives
-    /// no value for HIGH-VALUE and LOW-VALUE, and with APOST none for QUOTE (its footnote 2 says only that APOST changes it).
+    /// A quoted literal of DBCS characters only is an NCHAR literal up to level 15, the products before Visual COBOL, and
+    /// alphanumeric from Visual COBOL 2.1, level 16 (AMC white paper "Visual COBOL アプリケーション互換性ガイド", 6.1 item 2,
+    /// which calls the old reading a defect fixed in Visual COBOL; from 3.0 also HRLHLHEDBC01S010 and HRLHLHDBCS01S015). Up
+    /// to 15 `old_nchar_literal` has taken it already, so here it is refused. The Japanese HRLHLHEDBC01 of 2.1 to 2.3 Update 2
+    /// still says that it is one ("NCHAR 定数", s012, s013), which the later white paper corrects.
+    ///
+    /// Up to level 18, that of Enterprise Developer and Visual COBOL 2.3 Update 2, ZERO, HIGH-VALUE, LOW-VALUE and QUOTE
+    /// are NCHAR literals where only one can be, with the values of their table: the Japanese HRLHLHEDBC01 of Enterprise
+    /// Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2, sections "表意定数" (s015) and "表意定数の値" (s016), as
+    /// the English manuals before have it (MF COBOL 3.2 "NCHAR Literals", Server Express 4.0 SP2, Net Express 5.0 and 5.1
+    /// WP1 lhedbc01.htm); the white paper says nothing of them. The English 2.1 has moved the literals into the DBCS chapter
+    /// (HRLHLHEDBC01S010, whose parent is HRLHLHDBCS01) and defines no NCHAR literal; the explicit text wins. With a PROGRAM
+    /// COLLATING SEQUENCE the table gives no value for HIGH-VALUE and LOW-VALUE, and with APOST none for QUOTE (its footnote
+    /// 2 says only that APOST changes it).
     ///
     /// From 3.0, and for `MF` without a version, the Japanese pages too send the literals of the NCHAR chapter to the DBCS
     /// chapter (HRLHLHEDBC01S010): there a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only SPACE is a DBCS literal
@@ -221,8 +253,8 @@ impl Lowerer<'_> {
         let old_pages = "the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, \"表意定数\" and \"表意定数の値\" (s015, s016)";
         let text = text_of(value);
         let s012 = "an NCHAR literal is a string of DBCS characters between quotation marks or apostrophes (the Japanese HRLHLHEDBC01 of \
-                    Enterprise Developer 2.1 to 2.3 Update 2, \"NCHAR 定数\", s012), and from 3.0 a quoted literal is alphanumeric \
-                    (HRLHLHEDBC01S010, HRLHLHDBCS01S015)";
+                    Enterprise Developer 2.1 to 2.3 Update 2, \"NCHAR 定数\", s012), which the products before Visual COBOL took so, but Visual COBOL takes a quoted literal as alphanumeric (AMC white \
+                    paper \"Visual COBOL アプリケーション互換性ガイド\", 6.1 item 2; HRLHLHEDBC01S010, HRLHLHDBCS01S015)";
         let refused = |what: &str| {
             error(clause, format!("not supported: {text} as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): {what}"))
         };
@@ -252,7 +284,6 @@ impl Lowerer<'_> {
         }
         let shift_jis = matches!(code, NcharCode::ShiftJis);
         match literal {
-            Operand::Text(t) if is_dbcs_only(t) && up_to_2_3 => Ok(literal.clone()),
             Operand::Figurative(f) if up_to_2_3 => {
                 let bytes: [u8; 2] = match f {
                     Figurative::Zero if shift_jis => [0x82, 0x4F],
@@ -296,10 +327,10 @@ impl Lowerer<'_> {
                 clause,
                 format!(
                     "not supported: a quoted literal as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): \
-                     up to Enterprise Developer and Visual COBOL 2.3 Update 2 a quoted literal of DBCS characters only is one (the Japanese \
-                     HRLHLHEDBC01, \"NCHAR 定数\", s012; Net Express 5.1 WP1 lhedbc01.htm \"NCHAR Literals\"), but from 3.0 the literals of \
-                     the NCHAR chapter are those of the DBCS chapter (HRLHLHEDBC01S010), where a quoted literal is alphanumeric even with \
-                     DBCS characters only (HRLHLHDBCS01S015); N\"...\" is an NCHAR literal by both"
+                     a quoted literal of DBCS characters only was one in the products before Visual COBOL (Net Express 5.1 WP1 lhedbc01.htm \
+                     \"NCHAR Literals\"), a defect fixed in Visual COBOL, where it is alphanumeric (AMC white paper \"Visual COBOL アプリケーション互換性\
+                     ガイド\", 6.1 item 2), and from 3.0 the literals of the NCHAR chapter are those of the DBCS chapter (HRLHLHEDBC01S010), where \
+                     a quoted literal is alphanumeric even with DBCS characters only (HRLHLHDBCS01S015); N\"...\" is an NCHAR literal in every version"
                 ),
             ),
             Operand::Figurative(_) => error(
@@ -641,7 +672,16 @@ impl Lowerer<'_> {
     /// `compare` in cobaltite-runtime.
     pub(crate) fn check_micro_focus_dbcs(&self, a: &Operand, a_literal: bool, b: &Operand, b_literal: bool, node: &Tree) -> Result<()> {
         if a.dbcs_space().is_none() && b.dbcs_space().is_none() {
-            return error(node, "not supported: comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902)");
+            // [MF] Up to level 15, with NCHAR, a quoted literal of DBCS characters only is one too (`old_nchar_literal`).
+            let old = self.program.settings.nchar && self.program.settings.rules.mf_level().is_some_and(|level| level <= 15);
+            let quoted = if old {
+                ": with NCHAR, up to level 15 a quoted literal of DBCS characters only is an NCHAR literal too, as the products before Visual \
+                 COBOL took it (AMC white paper \"Visual COBOL アプリケーション互換性ガイド\", 6.1 item 2), and the white paper shows only that \
+                 such a literal compared with a longer alphanumeric item is padded with DBCS spaces, not the rule"
+            } else {
+                ""
+            };
+            return error(node, format!("not supported: comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902){quoted}"));
         }
         let allowed = |o: &Operand, literal: bool| match o {
             Operand::Item(p) => o.dbcs_space().is_some() || self.is_plain_group(p),

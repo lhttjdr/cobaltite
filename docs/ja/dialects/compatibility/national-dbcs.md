@@ -123,18 +123,28 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - ネイティブのプログラムも同じランタイムで転記します。Java には DBCS 項目がないので、NCHAR 字類の項目を拒否します。
 - 比較はバイトごとで、2 つの NCHAR オペランドの短い方を DBCS の空白で埋めます。長さの違う集団項目は、ページが DBCS オペランドについてしか埋め方を述べないので拒否します（HRLHLHEDBC0T）。`STRING`、`UNSTRING`、`INSPECT` は混在したオペランドを拒否します（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
 
-レベル 18 まで（Enterprise Developer と Visual COBOL 2.3 Update 2、およびそれ以前の製品）は、NCHAR 項目の `VALUE` に DBCS 文字だけの引用符付き定数、または `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE` も書けます。3.0 から、およびバージョンなしの `MF` では拒否します（下記）。
+`NCHAR` のもとで、DBCS 文字だけの引用符付き定数は、レベル 15（Visual COBOL より前の製品）までは NCHAR 定数で、Visual COBOL 2.1（レベル 16）からは英数字です。古い解釈は「Visual COBOL で修正された不具合」だとホワイトペーパーが述べており、Cobaltite は NCHAR 定数を書けるすべての箇所でレベルに従います。
 
-- ページ：Enterprise Developer 2.1 から 2.3 Update 2 と Visual COBOL 2.3 Update 2 の日本語版 HRLHLHEDBC01、「NCHAR 定数」（s012）、「NCHAR 定数の項類」（s013）、「表意定数」（s015）、「表意定数の値」（s016）、`VALUE` 句（s030）。MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 と 5.1 WP1 の「NCHAR Literals」。
-- 値：`ZERO` X"824F"（EUC では X"A3B0"）、`HIGH-VALUE` X"FFFF"、`LOW-VALUE` X"0000"、`QUOTE` X"818D"（EUC では X"A1ED"）。定数は DBCS の空白で埋め、項目より長くはできません。
+- 出典：AMC ホワイトペーパー「Visual COBOL アプリケーション互換性ガイド」（2025-12）の 6.1 の No. 2。`reference/micro-focus/other-books/t0424/` にあります。例は `A-WK PIC X(08)` に `MOVE "あいう" TO A-WK` してから `IF A-WK = "あいう"` とするもので、Visual COBOL では真（定数は半角空白で埋まる）、旧製品では偽（全角空白で埋まる）です。
+- レベル 15 まで：NCHAR 項目の `VALUE` になり、DBCS の空白で埋め、項目より長くはできません（MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 と 5.1 WP1 の「NCHAR Literals」）。NCHAR 項目と比較でき（HRLHLHEDBC0T）、`JUSTIFIED` の NCHAR 項目に転記できます（HRLHLHEDBC0Y S2）。これを伴う `ALL` は NCHAR 定数を伴う `ALL` です。
+- レベル 15 までも拒否：英数字項目との比較。`N"..."` と同じです。ホワイトペーパーは DBCS の空白で埋める例を 1 つ示すだけで規則ではなく、HRLHLHEDBC0T は DBCS の作用対象しか埋めません。
+- レベル 16 から：英数字なので、NCHAR 項目の `VALUE`、NCHAR 項目との比較、`JUSTIFIED` の NCHAR 項目への送り出し側としては拒否します。2.1 から 2.3 Update 2 の日本語版 HRLHLHEDBC01 はまだ NCHAR 定数としていますが（「NCHAR 定数」、s012、s013）、後のホワイトペーパーがこれを正しています。3.0 からは DBCS の章も同じことを述べます（HRLHLHEDBC01S010、HRLHLHDBCS01S015）。
+- `NCHAR` がないとき、また `DBCS` のときは、すべてのレベルで英数字です（HRLHLHDBCS01S015、HRCDRHCDIR4J）。
+- それ以外の箇所、たとえば英数字項目の `VALUE` では、どちらの解釈でもバイトは同じです（NCHAR 定数を英数字項目に転記する場合、HRLHLHEDBC0Y G2）。
+- テスト：`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` の `nchar2_quoted_dbcs_literal_white_paper_6_1_2` と `nchar2_value_by_version_hrlhlhedbc01_s012`。
+
+レベル 18 まで（Enterprise Developer と Visual COBOL 2.3 Update 2、およびそれ以前の製品）は、NCHAR 項目の `VALUE` に `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE` も書けます。3.0 から、およびバージョンなしの `MF` では拒否します（下記）。
+
+- ページ：Enterprise Developer 2.1 から 2.3 Update 2 と Visual COBOL 2.3 Update 2 の日本語版 HRLHLHEDBC01、「表意定数」（s015）、「表意定数の値」（s016）、`VALUE` 句（s030）。MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 と 5.1 WP1 の「NCHAR Literals」。ホワイトペーパーはこれらに触れていません。
+- 値：`ZERO` X"824F"（EUC では X"A3B0"）、`HIGH-VALUE` X"FFFF"、`LOW-VALUE` X"0000"、`QUOTE` X"818D"（EUC では X"A1ED"）。
 - 2.1 でマニュアルが食い違います。英語版 Enterprise Developer 2.1 は HRLHLHEDBC01S010「Literals」をすでに DBCS の章（HRLHLHDBCS01）の下に移して相互参照するだけで、NCHAR 定数を定義していません。レベル 18 までは、それ以前の英語版マニュアルとも一致する日本語版 2.x の明文に従います。
-- これらのレベルでも拒否するもの：`APOST` のときの `QUOTE`、`PROGRAM COLLATING SEQUENCE` があるときの `HIGH-VALUE`、`LOW-VALUE`（表に値がありません）、定数つきの `ALL`、記号文字。
+- これらのレベルでも拒否するもの：`APOST` のときの `QUOTE`、`PROGRAM COLLATING SEQUENCE` があるときの `HIGH-VALUE`、`LOW-VALUE`（表に値がありません）、英数字定数つきの `ALL`、記号文字。
 - すべてのレベルで、s012 が NCHAR 定数を形（引用符で囲んだ文字列）で定義するので、16 進定数、連結式（HRLHLHCLANU014F006）、定数名（GUID-286A88B5）はバイトにかかわらず拒否します。
 - テスト：`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` の `nchar2_value_by_version_hrlhlhedbc01_s012`。
 
 拒否のままのものと、それを定めていないページ：
 
-- 3.0 から、およびバージョンなしの `MF` では、`VALUE` の DBCS 文字だけの引用符付き定数と、`VALUE` の `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE`。すべてのバージョンで、`MOVE` のこれらの表意定数。3.0 以降の Visual COBOL と Enterprise Developer は NCHAR の章の定数を DBCS の章に任せ（HRLHLHEDBC01S010）、そこでは引用符付き定数は英数字で（HRLHLHDBCS01S015）、DBCS 定数になるのは `SPACE` だけです（HRLHLHDBCS01U777）。表意定数が NCHAR 定数になるのは NCHAR 定数しか書けない箇所だけで（s015）、NCHAR 項目への `MOVE` は英数字の送り出し側も受け付けます（HRLHLHEDBC0Y G1）。`VALUE` の英数字定数はエラーです（HRLHLHEDBC0P）。
+- Visual COBOL 2.1（レベル 16）からは、`VALUE` の DBCS 文字だけの引用符付き定数（上記）。3.0 から、およびバージョンなしの `MF` では、`VALUE` の `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE`。すべてのバージョンで、`MOVE` のこれらの表意定数。3.0 以降の Visual COBOL と Enterprise Developer は NCHAR の章の定数を DBCS の章に任せ（HRLHLHEDBC01S010）、そこでは引用符付き定数は英数字で（HRLHLHDBCS01S015）、DBCS 定数になるのは `SPACE` だけです（HRLHLHDBCS01U777）。表意定数が NCHAR 定数になるのは NCHAR 定数しか書けない箇所だけで（s015）、NCHAR 項目への `MOVE` は英数字の送り出し側も受け付けます（HRLHLHEDBC0Y G1）。`VALUE` の英数字定数はエラーです（HRLHLHEDBC0P）。
 - `IS JAPANESE`：どのバイトの組が正しい 2 バイト文字かを述べるページがなく、空白だけの項目を Net Express 5.1 WP1 は含め、Visual COBOL は含めません（lhedbc0u.htm、HRLHLHEDBC0U）。
 - 形式 1 の `ACCEPT` は変換しませんが、短い行を何で埋めるかを述べるページがありません（HRLHLHEDBC0V）。画面の `ACCEPT` は、同じ欠けた表で 1 バイト文字を変換します（HRLHLHEDBC0V の形式 4 と 5）。NCHAR 項目を持つ集団項目を 1 つのフィールドとして入力する場合（ブロックモード、`MS`）も同じです。
 - `INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED` は、NCHAR 項目が NCHAR 範疇なので拒否します（HRLHLHEDBC0W）。
