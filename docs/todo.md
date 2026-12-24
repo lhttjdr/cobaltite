@@ -547,6 +547,10 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
+- The file handler configuration file of Micro Focus (EXTFH, `extfh.cfg`) is read by `run` and compiled programs
+  (dialects/compatibility/execution.md, "The file handler configuration of Micro Focus"), but not by the translated
+  Java: it needs the same reading in the Java runtime, or a refusal when one is there, after finding whether JVM COBOL
+  reads it (T0416).
 
 ## Before publishing
 

@@ -107,7 +107,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `DE-EDIT` | HRCDRHCDIR2K | 不带值、`"1"`、`"3"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"21"` |
-| `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"1"`、`"3"` 到 `"6"`、`"8"` 到 `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"2"`；其余 `"0"` 和 `"8"` 以外的值在打开索引文件处拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | 不带值、`"PARAMDISJOINT"`、`"NONE"` |

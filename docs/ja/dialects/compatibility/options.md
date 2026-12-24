@@ -107,7 +107,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `DE-EDIT` | HRCDRHCDIR2K | 値なし、`"1"`、`"3"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"21"` |
-| `IDXFORMAT` | HRCDRHCDIR3N | 値なし、`"1"`、`"3"` ～ `"6"`、`"8"` ～ `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | 値なし、`"2"`。`"0"` と `"8"` 以外のその他の値は索引ファイルを開くところで拒否（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)） |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | 値なし、`"PARAMDISJOINT"`、`"NONE"` |

@@ -195,6 +195,25 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
         let native = cobaltite_runtime::configuration::NativeFloats::of(programs.iter().map(|p| p.native_floating_point));
         cobaltite_runtime::configuration::start(first.windows, native).map_err(Failure::Input)?;
+        // [MF] A format of indexed files of the file handler configuration file which is not done here: a run with a
+        // statement which opens such a file is refused before anything runs (HRFLRHEXFH15; `cobaltite_runtime::handler`).
+        // Of several, that with the first name, as compiled programs tell (`cbl_start` of cobaltite-native).
+        let handler = cobaltite_runtime::handler::current();
+        let refused = programs
+            .iter()
+            .flat_map(|p| p.blocks.iter().flat_map(|b| &b.operations).map(move |(o, _)| (p, o)))
+            .filter_map(|(p, o)| match o {
+                Operation::Open { file, .. } | Operation::SortUsing { from: file, .. } | Operation::SortGiving { to: file, .. } => Some(&p.files[*file]),
+                _ => None,
+            })
+            .filter_map(|f| {
+                let k = f.keyed.as_ref().filter(|k| !k.keys.is_empty())?;
+                handler.refused_open(&f.name, k.index_format.is_some()).map(|text| (f.name.clone(), text))
+            })
+            .min();
+        if let Some((_, text)) = refused {
+            return Err(Failure::Input(text));
+        }
     }
     if mcs.is_none() {
         let mut all = programs.iter().enumerate().flat_map(|(i, p)| p.communications.iter().map(move |c| (i, c)));

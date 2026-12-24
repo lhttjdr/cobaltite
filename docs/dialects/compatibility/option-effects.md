@@ -533,8 +533,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     (`ASSIGN TO PRINTER` without a file name), `SHARE-OUTDD` (threads on `OUTDD`), `DISPSIGN` (the dialects of the
     mainframe), `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
-    which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS`, `KEYCOMPRESS` and
-    `IDXFORMAT` other than `"0"`, `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
+    which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
+    `IDXFORMAT` without a value and `"2"` (the others but `"0"` and `"8"` where an indexed file is opened, see
+    [execution.md](execution.md#the-file-handler-configuration-of-micro-focus)), `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
     those forms or with those blocks here; `ACTUAL-PARAMS`, `NCHAR"1"`, `JAPANESE"1"`
     and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and, since T0226, `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` other than `"0"` and `"1"`
     (`"0"` is accepted since 2026-12-22); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;

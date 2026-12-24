@@ -268,3 +268,54 @@ fn key_check_sort_using_hrcdrhcdir3z() {
     assert_eq!(matching, "BBX\nAAX\nDONE\n");
     assert!(merged.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && !merged.contains("status 39") && !merged.contains("DONE"), "{merged}");
 }
+
+/// IDXFORMAT (HRCDRHCDIR3N of Visual COBOL 2.3 Update 2 to 11.0): "索引ファイルを作成または開く際に使用する形式". Indexed
+/// files are kept here in a format of their own, which stands for the default, "0", and for "8", which "0" is the same
+/// as ("8 と同等"): with these a program runs as without the directive. Another format is taken too, as long as no
+/// indexed file is opened; opening one, by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement,
+/// and the run does not start.
+#[test]
+fn index_format_hrcdrhcdir3n() {
+    let path = std::env::temp_dir().join(format!("cobaltite-idxformat-{}", std::process::id()));
+    for set in ["IDXFORMAT\"0\"", "IDXFORMAT\"8\""] {
+        assert_eq!(shown(&two_keys(set, &path)), "AAX 00\nF2 39\n", "{set}");
+    }
+    let sort = |set: &str, statement: &str| shown(&sorting_two_keys(set, &path, statement));
+    assert_eq!(sort("IDXFORMAT\"8\"", "SORT W ON DESCENDING KEY RW USING F1\n        OUTPUT PROCEDURE SHOW-IT"), "BBX\nAAX\nDONE\n");
+    let _ = std::fs::remove_file(&path);
+    // No indexed file is opened: any format.
+    for set in ["IDXFORMAT\"3\"", "IDXFORMAT\"4\"", "IDXFORMAT\"21\"", "IDXFORMAT\"255\""] {
+        assert_eq!(shown(&program(set, "01 A PIC X VALUE 'A'.", "    DISPLAY A")), "A\n", "{set}");
+    }
+    let refused = |source: &str, file: &str, format: &str| {
+        let errors = lowered(source).expect_err(source);
+        let text = format!(
+            "not supported: opening {file}, an indexed file, with IDXFORMAT\"{format}\", as indexed files are kept here in a \
+             format of their own, which stands only for the default, IDXFORMAT\"0\", and for IDXFORMAT\"8\", which is the same \
+             (HRCDRHCDIR3N)"
+        );
+        assert!(errors.contains(&text), "{file}: {errors:?}");
+    };
+    // OPEN.
+    refused(&two_keys("IDXFORMAT\"3\"", &path), "F1", "3");
+    refused(&two_keys("IDXFORMAT\"17\"", &path), "F1", "17");
+    // SORT and MERGE with USING and GIVING.
+    let sorting = |set: &str, statement: &str| {
+        let path = path.display();
+        fixed(
+            set,
+            &format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K.\n\
+                 SELECT Q ASSIGN TO 'IDXQ'.\nSELECT P ASSIGN TO 'IDXP'.\nSELECT W ASSIGN TO 'SORTWK'.\n\
+                 DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n    03 K PIC XX.\n    03 X PIC X.\nFD Q.\n01 RQ PIC XXX.\nFD P.\n01 RP PIC XXX.\n\
+                 SD W.\n01 RW PIC XXX.\nPROCEDURE DIVISION.\n    {statement}\n    STOP RUN."
+            ),
+        )
+    };
+    refused(&sorting("IDXFORMAT\"3\"", "SORT W ON ASCENDING KEY RW USING F GIVING Q"), "F", "3");
+    refused(&sorting("IDXFORMAT\"3\"", "SORT W ON ASCENDING KEY RW USING Q GIVING F"), "F", "3");
+    refused(&sorting("IDXFORMAT\"12\"", "MERGE W ON ASCENDING KEY RW USING Q F GIVING P"), "F", "12");
+    assert!(lowered(&sorting("IDXFORMAT\"8\"", "SORT W ON ASCENDING KEY RW USING Q GIVING F")).is_ok());
+    assert!(!path.exists());
+}

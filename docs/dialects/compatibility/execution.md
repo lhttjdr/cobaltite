@@ -817,8 +817,9 @@ by compiling with the relevant DIALECT or IDXFORMAT values" (HRENRHENVV01 of Ent
 3.0 to 11.0).
 
 - So `d/in.txt` with `COBDATA=/a:/b` is `/a/d/in.txt` or `/b/d/in.txt`, the first that can be read.
-- Only `DIALECT"ACU"` does it here: `DIALECT"RM"` and an `IDXFORMAT` other than `"0"` are refused when compiled, and
-  the `ACU` directive alone is not DIALECT.
+- Only `DIALECT"ACU"` does it here: `DIALECT"RM"` is refused when compiled, an `IDXFORMAT` other than `"0"` and
+  `"8"` where an indexed file is opened (see [the file handler configuration](#the-file-handler-configuration-of-micro-focus)),
+  and the `ACU` directive alone is not DIALECT.
 - Refused: a name from the root (`/` or `\` first, or a drive on Windows), as the page does not tell whether it
   is put after a location.
 - Tests: `cobdata` of `cobaltite-runtime`, `cobdata_subpaths` of `cobaltite-java`, and `cobdata-acu-mf` of the
@@ -1030,6 +1031,57 @@ file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCO
 `cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of
 `cobaltite-java` pin it; the native code does the same as
 the interpreter.
+
+## The file handler configuration of Micro Focus
+
+The file handler configuration file is read when the run starts, after the run-time configuration file, by the same
+rule `run.configuration = "micro-focus"`. Options which change what a program sees are taken only with their
+defaults; a format of indexed files other than the default refuses, when the run starts, a run which opens an
+indexed file.
+
+Where it is (pages of Visual COBOL 2.3 Update 2 unless named):
+
+- EXTFH names it, also when `setenv` of the run-time configuration file sets EXTFH; otherwise it is `extfh.cfg`
+  (BKFHFHCNFGU002).
+- The pages of 2.3 do not tell where `extfh.cfg` is. Those which do agree: on UNIX `$COBDIR/etc/extfh.cfg`, then the
+  current folder (6.1 of fhcnfg, Server Express 4.0 SP2; BKFHFHCNFGU002 of Visual COBOL 8.0); on Windows the current
+  folder, then `%COBDIR%\etc\extfh.cfg` (BKFHFHCNFGU002 of Visual COBOL 8.0).
+- The first of these which is there counts; none is no error. Where the platform is not known, the run is refused
+  only if both of the last two are there.
+- A COBDIR with several paths (`;` on Windows, `:` on UNIX) is refused, as no page tells in which of them to look.
+
+What it holds:
+
+- Tags in square brackets, which tell which files the options after them apply to (`[XFH-DEFAULT]`, a folder, an
+  extension, a name; GUID-040699E3), and options as `NAME=value` (HRFLRHEXFH0P).
+- Which files a tag applies to is not decided here: a value which is refused is refused under any tag.
+- Refused when the run starts, before its first statement: a line which is neither a tag nor an option (no page tells
+  of comments in this file), an option before the first tag (no page tells which files it applies to), and a name
+  which is none of the 71 options of HRFLRHEXFH0P and the 6 of striping (BKFHFHCNFGS008), also one of the 71 written
+  in other letters. The names and values of the options of striping are in any case ("大文字と小文字を区別しません",
+  BKFHFHCNFGS008; `Striping=on` in BKFHFHCNFGS009); no page tells that of the others.
+
+The 77 options, each decided by its page (HRFLRHEXFH0Q to HRFLRHEXFH32, the `GUID-` pages of the list, and
+BKFHFHCNFGS008 for striping):
+
+| Options | Taken |
+| --- | --- |
+| `COMMITFLUSH`, `FASTREAD`, `FILEPOINTERSIZE`, `FSIDXINTEGRITY`, `IDXDATBUF`, `INDEXCOUNT`, `LOADONTOHEAP`, `LOG`, `LOGFILENAME`, `NODESIZE`, `RELDATBUF`, `SEQDATBUF`, `TRACE`, `TRACEFILEEXTEND`, `TRACEFILENAME`, `WRITETHRU` (16) | any value: they change only the speed, the memory, traces, logs, Fileshare or what is on the disk |
+| `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT`, which wins over the file |
+| `IDXNAMETYPE`, `LSFILETERM`, `LSRECDELIM`, `RELRECDELIM` | only the default of the platform (`0`, `ON`, `0D0A`, `0D0A` on Windows; `1`, `OFF`, `0A`, `0A` on UNIX); refused where the platform is not known |
+| `C$FORMAT`, `CONVERTSTATUS`, `DATAFILE`, `FILESUFFIX`, `INDEXFILE`, `INTEROP`, `STRIPE-x` | not at all: they have no default, and what they do is not done here |
+| `MAXSTRIPEDIGITS`, `MAXSTRIPEFILES`, `MAXSTRIPESIZE`, `STRIPENAMETYPE`, `STRIPING` (striping, BKFHFHCNFGS008) | only with their defaults, `2`, `16`, `1073741824` (1 GB), `0` and `OFF` |
+| the other 44 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8` |
+
+The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255 but `"2"`, which cannot be with
+`ANS85`. With `"0"` or `"8"` a program runs as without it; with another format, a program which opens an indexed file
+is refused at that statement when it is compiled, and one which opens none runs.
+
+The JVM translation does not read the file handler configuration file yet. The tests `options_of_the_list_hrflrhexfh0p`,
+`lines_of_the_file_guid_040699e3` and `where_the_file_is_bkfhfhcnfgu002` of `cobaltite-runtime`,
+`index_format_hrcdrhcdir3n` of `cobaltite-interp`, and `extfh-idxformat-mf`, `extfh-idxformat-sort-mf`, `extfh-idxformat-none-mf`,
+`extfh-idxformat-given-mf` and `extfh-option-mf` of the compile tests of `cobaltite-cli` (the interpreter and native
+code) pin it.
 
 ## What can be executed
 

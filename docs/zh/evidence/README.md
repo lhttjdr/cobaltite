@@ -643,3 +643,13 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
   - 本地：SE 4.0 SP2 ja `classic/emsynt.htm`（全部语法消息）；ED 2.3 U2 ja 全部 344 个 HRCDRHCDIR 页面；ED/VC 2.3 与 2.3 U2 ja 的严重度；`vcedmessages-12.0-en/toc.json` 的 1939 个 COBCH 标题（parenth、STRING、receiv、treat、assumed、ignored）；Level II COBOL 1984 与 1985；reference/micro-focus 中 ED 2.1 en/ja、2.2、2.2 U1/U2、2.3、2.3 U1/U2 ja、VC 2.3 U2 ja、11.0、12.0、NE 3.0/4.0/5.0/5.1、SE 5.1。
   - 网络：amc `ED23/html/HRERRHSERR00` 404（208 个 ID 返回 404），`01`、`02`、`1D`、`1F` 200；`ED23U2/Eclipse/HRERRHSERR02`、`1D`、`1F`、`HRCMRHCOML16`、`BKCYCYFLAGS001F029` 200；`ED23U2/html`、`VC23U2/html`、`VC23/html`、`CS23/html` 404；上述 docs-be 12.0 API 页面。网络搜索“Micro Focus COBOL STRING INTO numeric receiving field”和“COBCH0034 OR COBCH0036 severity”：没有相关结果。
 - **测试**：`alphanumeric_items_in_parentheses_are_refused`、`string_into_a_number_is_refused`（cobaltite-interp，`tests/micro_focus.rs`）；`alphanumeric_item_in_parentheses_by_dialect_vi_51`、`string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07`（`tests/programs.rs`）；`operand_errors_are_told_at_the_operand_hrlhlhpdf903`（cobaltite-cli，`tests/copy_positions.rs`）。
+## Micro Focus：文件处理器配置文件与 IDXFORMAT（T0416，2026-12-25）
+
+2.3 的页面给出了文件名和选项，但没有说明 `extfh.cfg` 在哪里；位置取自说明了它的页面（[execution.md](../dialects/compatibility/execution.md#micro-focus-的文件处理器配置)）。
+
+- 已下载：Visual COBOL 2.3 Update 2 Eclipse 版的文件处理指南（`https://www.amc.rocketsoftware.co.jp/manuals/VC23U2/Eclipse/<page>`），共 96 页：BKFHFHCNFG*、GUID-E050FCC9、GUID-040699E3 及其标记页面、HRFLRHEXFH0P 以及 71 个选项各自的页面（HRFLRHEXFH0Q 到 HRFLRHEXFH32、GUID-*）；放在 `reference/micro-focus/visual-cobol-2.3-u2-ja/`。
+- 文件的位置：2.3 Update 2 的 BKFHFHCNFGU002 只给出 EXTFH 和默认文件名。Server Express 4.0 SP2（UNIX）的 fhcnfg 6.1：EXTFH、`COBDIR/etc/extfh.cfg`、当前文件夹。Visual COBOL 8.0 的 BKFHFHCNFGU002：UNIX 上相同；Windows 上为 EXTFH、当前文件夹、`%COBDIR%\etc\extfh.cfg`。Net Express 3.0 和 3.1（fhcnfg）只给出 EXTFH。
+- 注释：说明格式的页面（GUID-040699E3、各标记页面、Server Express 4.0 SP2 和 Net Express 3.1 的 fhcnfg）都没有提到注释行；只说条带化选项不区分大小写（"ストライピングオプションでは、大文字小文字を区別しません"，Server Express 4.0 SP2 的 fhcnfg）。
+- 条带化（T0416 的审查）：2.3 Update 2 的 BKFHFHCNFGS008 已下载，但起初没有当作选项页面阅读；它另有六个选项：MAXSTRIPEDIGITS（2）、MAXSTRIPEFILES（16）、MAXSTRIPESIZE（1 GB，即 1,073,741,824 字节）、STRIPE-x（无默认值）、STRIPENAMETYPE（0）和 STRIPING（OFF），并说 "ストライプ化オプションでは、大文字と小文字を区別しません"；BKFHFHCNFGS009 写作 `Striping=on` 和 `Stripe-1=dir2`。HRFLRHEXFH15 说 IDXFORMAT 17 到 21 不能在 [XFH-DEFAULT] 之下。
+- IDXFORMAT：`"0"` 在指令（HRCDRHCDIR3N，2.3 Update 2 到 11.0）和选项（HRFLRHEXFH15）中都是"オペレーティング システムのデフォルトの形式 (8 と同等)"；指令优先于此文件。HRCDRHCDIR3N 还说明 IDXFORMAT"2" 不能与 ANS85 同用。
+- 工具：用 curl 访问 amc 镜像；VC23U2 的目录（`tocView.html`）返回 404，因此从 BKFHFHCNFGU002 沿链接获取各页面。

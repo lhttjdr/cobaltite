@@ -241,6 +241,13 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         if let Err(e) = cobaltite_runtime::configuration::start(first.windows, native) {
             end_before(&e);
         }
+        // [MF] An indexed file which some statement opens, in a format of the file handler configuration file which is
+        // not done here: refused before anything runs, with the file of the first name, as `cobaltite run` (HRFLRHEXFH15).
+        let handler = cobaltite_runtime::handler::current();
+        let refused = meta.files.iter().filter_map(|f| f.shape.refused_by_handler(&f.name, &handler).map(|text| (f.name.clone(), text))).min();
+        if let Some((_, text)) = refused {
+            end_before(&text);
+        }
     }
     // As `cobaltite run` does.
     let stdout = io::stdout();

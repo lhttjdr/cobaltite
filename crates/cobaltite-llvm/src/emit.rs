@@ -618,6 +618,7 @@ impl<'a> Gen<'a> {
                 if let Some(&index) = group.and_then(|g| self.files.get(&files[g][0])) {
                     self.files.insert((i, id), index);
                     self.t.meta.files[index as usize].programs.push(i as u32);
+                    opened(&mut self.t.meta.files[index as usize], f);
                 } else if f.outer.is_none() {
                     let index = self.t.meta.files.len() as u32;
                     self.files.insert((i, id), index);
@@ -648,6 +649,7 @@ impl<'a> Gen<'a> {
                 if let Some((up, theirs)) = f.outer {
                     let owner = (0..up).fold(i, |x, _| programs[x].parent.expect("there are as many"));
                     if let Some(&index) = self.files.get(&(owner, theirs)) {
+                        opened(&mut self.t.meta.files[index as usize], f);
                         self.files.insert((i, id), index);
                     }
                 }
@@ -3889,6 +3891,14 @@ impl<'a> Gen<'a> {
             rc.size
         );
         out
+    }
+}
+
+/// [MF] A file which another program opens, through EXTERNAL or GLOBAL, is opened for the check of the file handler
+/// configuration file when the run starts (`Shape::refused_by_handler` of cobaltite-runtime), as `cobaltite run` has it.
+fn opened(meta: &mut FileMeta, f: &cobaltite_ir::File) {
+    if let (Some(k), Some(theirs)) = (meta.shape.keyed.as_mut(), f.keyed.as_ref()) {
+        k.is_opened |= theirs.is_opened;
     }
 }
 

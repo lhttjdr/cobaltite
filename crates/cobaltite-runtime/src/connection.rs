@@ -48,6 +48,16 @@ pub struct Shape {
     pub keyed: Option<KeyedShape>,
 }
 
+impl Shape {
+    /// [MF] Why the run is refused when it starts, before its first statement: the file `name` is indexed, some statement
+    /// opens it, the program does not have IDXFORMAT, and the file handler configuration file of the run has a format of
+    /// indexed files which is not done here (HRFLRHEXFH15; see [`crate::handler`]).
+    pub fn refused_by_handler(&self, name: &str, handler: &crate::handler::Handler) -> Option<String> {
+        let k = self.keyed.as_ref().filter(|k| k.is_opened && !k.keys.is_empty())?;
+        handler.refused_open(name, k.index_format_given)
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct KeyedShape {
     pub access: Access,
@@ -58,6 +68,13 @@ pub struct KeyedShape {
     /// [`KeyedFile::without_key_check`].
     #[serde(default)]
     pub unchecked_keys: bool,
+    /// [MF] The program has IDXFORMAT for this indexed file, which wins over the file handler configuration file
+    /// (HRCDRHCDIR3N), see [`Shape::refused_by_handler`].
+    #[serde(default)]
+    pub index_format_given: bool,
+    /// Some statement opens it (OPEN, or SORT or MERGE with USING or GIVING), see [`Shape::refused_by_handler`].
+    #[serde(default)]
+    pub is_opened: bool,
 }
 
 /// A file, or for the interpreter the work file of a SORT, which is `S`.

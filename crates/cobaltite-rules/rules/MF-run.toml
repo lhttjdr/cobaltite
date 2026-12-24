@@ -261,7 +261,11 @@ communication = "none"
 # tuners of ランタイム チューナーのリスト (HRRTRHRTCF02 of Enterprise Developer 11.0) and, on UNIX, environment
 # variables (HRRTRHRTCF01). A tuner which would change what the run gives in a way which is not done, or which its
 # page leaves open, is refused unless it has its default; one which changes only the speed, the memory or what is
-# outside the program takes any value (src/configuration.rs of cobaltite-runtime).
+# outside the program takes any value (src/configuration.rs of cobaltite-runtime). Then the file handler
+# configuration file which EXTFH names, or else extfh.cfg (BKFHFHCNFGU002 of Visual COBOL 2.3 Update 2): its options
+# (HRFLRHEXFH0P) are taken only with their defaults, but those which change only the speed, the memory or traces;
+# IDXFORMAT other than 0 and 8 refuses the OPEN of an indexed file (HRFLRHEXFH15; src/handler.rs of
+# cobaltite-runtime). From the manual.
 configuration = "micro-focus"
 # As in COBOL 85, but with NORWHARDPAGE, the default, a page ends with empty lines up to PAGE LIMIT
 # in place of a form feed (HRCDRHCDIR5T). As there is no form feed, nothing is printed before the
