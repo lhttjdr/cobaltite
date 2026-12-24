@@ -586,6 +586,27 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
 - **算術について探したが答えがなかったもの**：`reference/rm-cobol/` の 7.5、8.0、9 の言語リファレンスと 7.5、8.0、9 のユーザーズ ガイド（7.5 と 8.0 の UG も 36 桁、「Arithmetic Statements」に中間結果の説明なし）、11 と 12.07 から 12.14 の補足、10.01 の readme（算術については Table 20（p. 204）の訂正と、PICTURE より少ないバイトの 2 進項目の SIZE ERROR の修正 1066808 のみ）。DIVIDE の、商と被除数が 19 桁を超えると「the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement」という記述（LRM p. 316、7.5 と 8.0 も同じ）は COMPUTE の制限をうかがわせますが、その内容は書かれていません。
 - **テスト**：`run_rules_from_the_manuals` と `run_rules_not_told`（cobaltite-rules、`tests/rm_cobol.rs`）、`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp、`tests/rm_cobol.rs`）。
 
+<a id="condition-name-relation-object-t0423"></a>
+## 比較条件の目的語としての条件名（T0423、2026-12-25）
+
+条件名またはスイッチ状態名を比較条件の目的語として書いたもの（`IF A = F-ON`、`A = 3 OR = F-ON`、`EVALUATE A WHEN = F-ON`）は、何も実行する前に拒否する。T0423 より前は条件だけとして実行され、比較が落ちていた。GnuCOBOL では、cobc 3.2 が受け付ける書き方を点 `UDT044` とする（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+
+- **規則**：比較条件の作用対象は識別子、定数、算術式（および指標名）であり、条件名はそのどれでもない。
+  - Micro Focus：Relation Condition、HRLHLHPDF60A（ED 2.1 en）。
+  - ANSI X3.23-1985 6.3.1.1、VI-54。ISO/IEC FCD 1989:2001 8.8.4.1.1.1。
+  - IBM Enterprise COBOL 4.2 Language Reference、「General relation conditions」、p. 279。
+  - ACUCOBOL-GT 8.1.3 Reference Manual、6.3.1、pp. 6-8 から 6-9（「an arithmetic expression, a data name, or a literal」）。
+  - GnuCOBOL：GnuCOBOL Manual 3.2-dev に比較条件の節はない。
+  - ほかの方言：調べたマニュアルを挙げるメッセージで拒否する。
+- **GnuCOBOL 3.2**、-std=default、mf、ibm、cobol85 で実測。スイッチは `COB_SWITCH_1` のオフとオンで測った：
+  - 演算子とその NOT を落とし、警告なしに条件だけを取る（`UDT044`）：省略形の後の条件名、`A = 3 OR = C`、`A = 3 OR NOT = C`、`A = 3 AND = C`、`A > 3 OR < C`、`A = 3 OR NOT < C`。スイッチ状態名は `A = S`、`NOT A = S`、`(A = S)`、`NOT (A = S)`、`A NOT = S`、`A > S`、`A = 3 OR (A = S)`、`A = 3 OR NOT A = S`、`A = 3 OR [NOT] = S`、`EVALUATE A WHEN = S`、`WHEN NOT = S`。
+  - 「invalid expression: unfinished expression」：主語のある条件名、`A = C`、`A NOT = C`、`F-ON = A`、`A = 3 OR A = C`、`A = 3 OR NOT A = C`、`A = 3 OR (A = C)`。WHEN の演算子の後、`WHEN = C`、`WHEN NOT = C`。括弧内の最初で主語がないもの、`A = 3 OR (= C)`、`A = 3 OR ((= C))`、`A = 3 OR (= S)`。
+  - 「unknown (signal)」、コンパイラが止まる：条件が NOT または括弧で始まるときの主語のある条件名、`NOT A = C`、`NOT (A = C)`、`(A = C)`、`((A = C))`。WHEN の括弧内の目的語はすべて、`WHEN (= C)`、`WHEN (= S)`、`WHEN (= 2)` でも同じ。
+  - 「syntax error」：WHEN の中の省略形、`WHEN = 3 OR = C` と `WHEN = 3 OR = S`。
+  - `EVALUATE A WHEN F-ON`：「invalid use of 88 level in WHEN expression」（Cobaltite は以前から拒否）。
+  - `A = 2 OR F-ON`、`A = 3 OR NOT F-ON`、`NOT A = 2 AND F-ON`：OR や AND の後に演算子なしで書いた条件名は独立した条件である（HRLHLHPDF60Q）。Cobaltite も cobc と同じく実行する。
+- **テスト**：`condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54`、`operator_before_a_condition_name_of_gnucobol_udt044`（cobaltite-interp、`tests/programs.rs`）。
+
 <a id="mf-syntax-rule-violations-t0412"></a>
 ## Micro Focus：括弧で囲んだ英数字項目と、数字項目への STRING INTO（T0406、T0410、T0412、2026-12-25）
 

@@ -28,6 +28,10 @@ enum Item {
     Open(Rc<Tree>),
     Close,
     Condition(Condition),
+    /// A condition-name or switch written where an abbreviated relation could have its object, as `C` in `A = 1 OR C`;
+    /// with where it is written. Right after a subject or an operator it is an object, which is refused (T0423).
+    /// With whether it is the name of a switch status.
+    Named(Condition, Rc<Tree>, bool),
     /// With whether it is a DBCS literal of Micro Focus, and where it is written.
     Subject(Value, bool, Rc<Tree>),
     Relation(Relation),
@@ -67,9 +71,15 @@ impl Lowerer<'_> {
     }
 
     fn condition_about(&self, node: &Rc<Tree>, subject: Option<(Value, bool)>) -> Result<Condition> {
+        self.condition_about_in(node, subject, false)
+    }
+
+    /// `opened`: the condition is in parentheses which the caller has read, as an object of a WHEN is in `WHEN (= C)`.
+    fn condition_about_in(&self, node: &Rc<Tree>, subject: Option<(Value, bool)>, opened: bool) -> Result<Condition> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
-        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None };
+        let evaluated = subject.is_some();
+        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
@@ -116,12 +126,12 @@ impl Lowerer<'_> {
             "operand" => {
                 let inner = only(node)?;
                 if let Some(c) = self.switch_condition(&inner)? {
-                    out.push(Item::Condition(self.observed(c, &inner)));
+                    out.push(Item::Named(self.observed(c, &inner), inner.clone(), true));
                     return Ok(());
                 }
                 // It looks like an abbreviation, but the name is a condition.
                 match self.condition_name(&inner) {
-                    Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&inner, i)?, &inner))),
+                    Some(i) => out.push(Item::Named(self.observed(self.named_condition(&inner, i)?, &inner), inner.clone(), false)),
                     None => {
                         let inner = self.parenthesized_operand(&inner)?;
                         let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
@@ -176,6 +186,84 @@ impl Lowerer<'_> {
             _ => return internal(node, "a kind of condition"),
         }
         Ok(())
+    }
+
+    /// A condition-name (or the name of a switch status) written as the object of a relation condition, as in `IF A = C`,
+    /// `A = 1 OR = C` or `EVALUATE A WHEN = C`: the operands of a relation condition are identifiers, literals,
+    /// arithmetic expressions and index-names, and a condition-name is none of them. Refused before anything runs,
+    /// instead of taking the condition alone and dropping the comparison (T0423).
+    ///
+    /// [GC] No manual of GnuCOBOL tells it; cobc 3.2 was measured (2026-12-25, -std=default, mf, ibm, cobol85;
+    /// docs/evidence/README.md). Where it takes the condition alone, dropping the operator and its NOT without a warning,
+    /// that is the point UDT044, which `measured` follows; where it refuses or stops, Cobaltite refuses with what it did.
+    fn condition_name_as_object(&self, c: Condition, at: &Rc<Tree>, form: Form) -> Result<Condition> {
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let name = upper(at);
+        let refused = |pages: &str| error(at, format!("{name} is a condition-name, and cannot be the object of a relation condition: {pages}"));
+        let pages = match family {
+            "MF" => "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)",
+            "ISO" if version == "1985" => {
+                "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ANSI X3.23-1985 \
+                 6.3.1.1, VI-54)"
+            }
+            "ISO" => {
+                "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ISO/IEC FCD \
+                 1989:2001 8.8.4.1.1.1)"
+            }
+            "IBM" => {
+                "the operands of a general relation condition are identifiers, literals, arithmetic expressions and index-names \
+                 (Enterprise COBOL 4.2 Language Reference, \"General relation conditions\", p. 279)"
+            }
+            "ACU" => {
+                "the operands of a relation condition are arithmetic expressions, data names and literals (ACUCOBOL-GT 8.1.3 Reference \
+                 Manual, 6.3.1, pp. 6-8 to 6-9)"
+            }
+            "GC" => return self.condition_name_as_object_of_gnucobol(c, at, form, &name),
+            _ => {
+                "Cobaltite does not take one there, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, \
+                 ACUCOBOL-GT and GnuCOBOL"
+            }
+        };
+        refused(pages)
+    }
+
+    /// [GC] What cobc 3.2 does with each form, measured 2026-12-25 with -std=default, mf, ibm and cobol85:
+    /// - it takes the condition alone, dropping the operator, NOT included: a condition-name after an abbreviation, as
+    ///   `A = 3 OR = C`, `A = 3 OR NOT = C`, `A > 3 OR < C`; a switch status in every form but the two below, as `A = S`,
+    ///   `NOT A = S`, `(A = S)`, `A NOT = S`, `A = 3 OR = S`, `EVALUATE A WHEN = S`, `WHEN NOT = S`;
+    /// - "invalid expression: unfinished expression": the first in parentheses without its subject, as `A = 3 OR (= C)`; a
+    ///   condition-name with its subject, as `A = C`, `A NOT = C`, `A = 3 OR A = C`, `A = 3 OR NOT A = C`,
+    ///   `A = 3 OR (A = C)`, or after the operator of a WHEN, as `WHEN = C`, `WHEN NOT = C`;
+    /// - "unknown (signal)", the compiler stops: a condition-name with its subject where the condition begins with NOT or
+    ///   a parenthesis, as `NOT A = C`, `NOT (A = C)`, `(A = C)`, `((A = C))`;
+    /// - "unknown (signal)" also for any object of a WHEN in parentheses, as `WHEN (= C)`, `WHEN (= S)`, `WHEN (= 2)`;
+    /// - "syntax error": an abbreviation in a WHEN, as `WHEN = 3 OR = C`, whatever the object.
+    fn condition_name_as_object_of_gnucobol(&self, c: Condition, at: &Rc<Tree>, form: Form, name: &str) -> Result<Condition> {
+        let did = |what: &str| format!("{name} is a condition-name as the object of a relation condition, which no manual of GnuCOBOL tells; {what} (measured 2026-12-25)");
+        if form.evaluated && form.abbreviated {
+            return error(at, did("cobc 3.2 gives \"syntax error\" for an abbreviation in a WHEN, as WHEN = 3 OR = C"));
+        }
+        if form.evaluated && form.opened {
+            return error(at, did("cobc 3.2 stops with \"unknown (signal)\" on an object of a WHEN in parentheses, as WHEN (= C), and on WHEN (= 2) too"));
+        }
+        if form.opened && !form.subject {
+            return error(at, did("cobc 3.2 says \"invalid expression: unfinished expression\" when it is the first in parentheses without its subject"));
+        }
+        if !form.switch && form.evaluated {
+            return error(at, did("cobc 3.2 says \"invalid expression: unfinished expression\" after the operator of a WHEN"));
+        }
+        if !form.switch && form.subject {
+            return error(at, did(
+                "cobc 3.2 says \"invalid expression: unfinished expression\" when the relation has its subject, and stops with \"unknown \
+                 (signal)\" when the condition begins with NOT or a parenthesis before it",
+            ));
+        }
+        let place = did("cobc 3.2 takes the condition alone, dropping the operator and its NOT");
+        match self.decide("UDT044", &place) {
+            Ok(_) => Ok(c),
+            Err(text) => error(at, text),
+        }
     }
 
     /// `node` has the sign, and maybe a NOT.
@@ -482,6 +570,11 @@ impl Lowerer<'_> {
 
     /// Whether an object of a WHEN is true of its subject.
     pub fn selection(&self, subject: &Subject, node: &Rc<Tree>) -> Result<Condition> {
+        self.selection_in(subject, node, false)
+    }
+
+    /// `parenthesized`: the object is in parentheses, as `WHEN (= C)`.
+    fn selection_in(&self, subject: &Subject, node: &Rc<Tree>, parenthesized: bool) -> Result<Condition> {
         let is = |c: Condition| match subject {
             Subject::Truth(true) => Ok(c),
             Subject::Truth(false) => Ok(not(c)),
@@ -517,7 +610,7 @@ impl Lowerer<'_> {
 
         match parts(node).as_slice() {
             [Part::Word(w)] if w == "ANY" => Ok(Condition::Always(true)),
-            [Part::Word(a), Part::Node(n), Part::Word(b)] if a == "(" && b == ")" => self.selection(subject, n),
+            [Part::Word(a), Part::Node(n), Part::Word(b)] if a == "(" && b == ")" => self.selection_in(subject, n, true),
             [Part::Word(w), Part::Node(n)] if w == "NOT" => relation(Relation::NotEqual, n),
             // [ACU] "[=] cond-obj": a conditional expression, whose truth value is compared with that of the subject,
             // which must be TRUE, FALSE or a condition (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223,
@@ -554,7 +647,7 @@ impl Lowerer<'_> {
                 // WHEN ZERO, for example.
                 "abbreviatedSignCondition" => self.sign(value()?.0, n),
                 "relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation" => {
-                    self.condition_about(n, Some(value()?))
+                    self.condition_about_in(n, Some(value()?), parenthesized)
                 }
                 _ => relation(Relation::Equal, n),
             },
@@ -572,6 +665,10 @@ struct Reader<'a, 'b> {
     /// Those which an abbreviation leaves out.
     subject: Option<(Value, bool)>,
     relation: Option<Relation>,
+    /// Whether the subject is that of an EVALUATE, not written in the condition.
+    evaluated: bool,
+    /// Whether a parenthesis was just opened: the next simple condition is the first in it.
+    opened: bool,
 }
 
 impl Reader<'_, '_> {
@@ -608,22 +705,33 @@ impl Reader<'_, '_> {
         // at its object. An error of the comparison is told there, not at the start of the whole
         // condition, which may be lines before it (T0407).
         let mut written = None;
+        let opened = std::mem::take(&mut self.opened);
+        let abbreviated = self.relation.is_some();
         if let Some(Item::Subject(s, is_dbcs, at)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
             self.subject = Some((s, is_dbcs));
             self.relation = None;
             written = Some(at);
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
+        let mut stated = written.is_some();
         if let Some(Item::Relation(r)) = self.items.next_if(|i| matches!(i, Item::Relation(_))) {
             self.relation = Some(if negated { r.inverse() } else { r });
+            stated = true;
         }
         match self.items.next() {
             Some(Item::Condition(c)) => Ok(c),
+            // `A = C` or `A = 1 OR = C` of a condition-name C: the object of a relation, which it cannot be.
+            Some(Item::Named(c, at, switch)) if stated => {
+                let form = Form { switch, subject: written.is_some(), opened, evaluated: self.evaluated, abbreviated };
+                self.lowerer.condition_name_as_object(c, &at, form)
+            }
+            Some(Item::Named(c, ..)) => Ok(c),
             // The grammar gives none of the orders below which are internal errors: a condition in parentheses is closed,
             // a relation has its subject and its operator before its first object (relationCondition looks ahead for the
             // operator, also in the OSVS form `X (= A OR > B)`; a partial expression of EVALUATE starts with it), and a
             // subject comes only first. No program reaches them, so they are no refusals; they are told where they are.
             Some(Item::Open(within)) => {
+                self.opened = true;
                 let out = self.or()?;
                 match self.items.next() {
                     Some(Item::Close) => Ok(out),
@@ -931,4 +1039,19 @@ impl Lowerer<'_> {
         // If one of them has a length, then the comparison is as it is; if not, it is false.
         Ok(Condition::And(Box::new(Condition::Not(Box::new(both))), Box::new(self.texts(a, relation, b, node)?)))
     }
+}
+
+/// Where a condition-name is written as the object of a relation condition (T0423).
+#[derive(Clone, Copy)]
+struct Form {
+    /// It is the name of a switch status.
+    switch: bool,
+    /// The relation has its subject written.
+    subject: bool,
+    /// It is the first in parentheses.
+    opened: bool,
+    /// The subject is that of an EVALUATE.
+    evaluated: bool,
+    /// An operator came before in the same condition: the relation is an abbreviation.
+    abbreviated: bool,
 }
