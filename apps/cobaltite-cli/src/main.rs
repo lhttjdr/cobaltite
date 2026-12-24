@@ -1081,6 +1081,28 @@ fn cobsql_of_inputs(o: &Options) -> Result<Option<cobaltite_rules::cobsql::Cobsq
     Ok(cobsql.clone())
 }
 
+/// The line endings of a file parsed by parse, query and batch, which USR001 (Micro Focus) or USR002 decides (T0411,
+/// T0429), told on standard error as check tells them; `false` if refused, when nothing else of the file is told
+/// (neither its messages nor its tree, its hits or its row).
+fn line_endings_taken(o: &Options, file: &Path, results: &ParseResults) -> bool {
+    let terminal = results.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &o.directives));
+    let found = cobaltite_ir::line_endings::line_endings(&results.source_bytes, &o.rules, terminal);
+    let place = |p: &cobaltite_ir::Position| format!("{}:{}:{}", p.file.as_deref().map_or_else(|| file.display().to_string(), run::from_here), p.line, p.column);
+    for e in &found.refused {
+        eprintln!("{}: {}", place(&e.position), e.text);
+    }
+    if !found.refused.is_empty() {
+        return false;
+    }
+    for (notice, at) in &found.accepted {
+        eprintln!("{}: warning: {}", place(at), notice.text);
+    }
+    for w in &found.warnings {
+        eprintln!("{}: warning: {}", place(&w.position), w.text);
+    }
+    true
+}
+
 fn report_messages(file: &Path, results: &ParseResults) {
     eprint!("{}", messages(file, results));
 }
@@ -1256,6 +1278,10 @@ fn cmd_parse(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         report_messages(file, &results);
         if !results.valid {
             eprintln!("Could not parse {}", file.display());
@@ -1335,6 +1361,10 @@ fn cmd_query(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         if !results.valid {
             report_messages(file, &results);
             eprintln!("Could not parse {}", file.display());
@@ -1806,6 +1836,10 @@ fn cmd_unknown(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         let tree = match &results.tree {
             Some(t) if results.valid => t,
             _ => {
@@ -1860,6 +1894,10 @@ fn cmd_dialects(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         if !results.valid {
             report_messages(file, &results);
             eprintln!("Could not parse {}", file.display());
@@ -1947,6 +1985,10 @@ fn cmd_batch(o: &Options) -> ExitCode {
             }
         };
         parse_time += results.time;
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         if !results.valid {
             failed += 1;
         }

@@ -58,6 +58,22 @@ impl Session {
 pub struct Parsed {
     pub result: ParseResult,
     pub retained: Retained,
+    /// The warnings of the line endings of the files read (T0411, T0429), which `result.messages` has too: for the
+    /// graph of `analyze`, which has no messages of its own.
+    pub endings: Vec<EndingsWarning>,
+}
+
+/// A warning of the line endings of a file read ([`cobaltite_semantics::line_endings::decide`]): the point USR001
+/// (Micro Focus) or USR002 accepted, or a lone CR with text after it, which ends no line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EndingsWarning {
+    /// The file, as the parse names it (the file parsed or a copybook).
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    /// The point accepted; `None` for the warning at a lone CR (`check.source.lone-cr`).
+    pub notice: Option<cobaltite_rules::unspecified::Notice>,
+    pub text: String,
 }
 
 /// Sets the encoding of the sources for this thread, in which the file and its copybooks are read, and the
@@ -86,6 +102,13 @@ pub fn read_source_checked(path: &str, settings: &ParserSettings) -> Result<(Str
     // encoding does: its lines, its copybooks and the parse after it.
     cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(syntax_of(settings).is_ok_and(|d| d.cr_ends_lines));
     cobaltite_core::util::read_source_file_checked(path, cuts_ctrl_z).map_err(|e| ApiError::new(format!("{path}: {e}")))
+}
+
+/// Whether a lone CR ends a line of a file read with the settings (`Dialect::cr_ends_lines`: Micro Focus with USR001
+/// accepted, T0411), as [`read_source_checked`] sets it for its thread: for those who count the lines of the file
+/// elsewhere, as the language server (T0429).
+pub fn cr_ends_lines(settings: &ParserSettings) -> bool {
+    syntax_of(settings).is_ok_and(|d| d.cr_ends_lines)
 }
 
 fn has_extension(path: &str, extensions: &[String]) -> bool {
@@ -300,8 +323,36 @@ impl Session {
 
     /// As [`Session::parse_text`], for text read with [`read_source_checked`]: `read` is what reading
     /// found of its bytes, the bad ones which the messages tell and the codes of characters with more than one.
+    /// A file whose lines do not all end alike, which USR001 (Micro Focus) or USR002 decides (T0411): refused,
+    /// nothing of it is given, only why, so neither the parse of the desktop application nor the graph and the index
+    /// of `analyze` and `export` have it; accepted, the warning of its point is in the messages and in
+    /// [`Parsed::endings`], with one at each lone CR with text after it (T0429).
     pub fn parse_read(&mut self, path: &str, text: String, read: ReadBytes, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        self.parse(path, text, Some(read), settings, None)
+        let mut parsed = self.parse(path, text, Some(read), settings, None)?;
+        let outside = directives(settings)?;
+        let terminal = parsed.retained.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &outside));
+        let found = cobaltite_semantics::line_endings::decide(&parsed.retained.source_bytes, &*rules(settings)?, terminal);
+        let file = |p: &cobaltite_semantics::line_endings::Place| p.file.as_deref().unwrap_or(path).to_string();
+        if let Some((p, text)) = found.refused.into_iter().next() {
+            return Err(ApiError::new(format!("{}:{}:{}: {text}", file(&p), p.line, p.column)));
+        }
+        let accepted = found.accepted.into_iter().map(|(n, p)| (Some(n.clone()), p, n.text));
+        let lone = found.warnings.into_iter().map(|(p, text)| (None, p, text));
+        for (notice, p, text) in accepted.chain(lone) {
+            let (line, column) = (p.line.max(0) as u32, p.column.max(0) as u32);
+            parsed.result.messages.push(cobaltite_api::Message {
+                severity: cobaltite_api::Severity::Warning,
+                text: text.clone(),
+                line: Some(line),
+                column: Some(column),
+                start: None,
+                end: None,
+                token_text: None,
+                resource: Some(file(&p)),
+            });
+            parsed.endings.push(EndingsWarning { file: file(&p), line, column, notice, text });
+        }
+        Ok(parsed)
     }
 
     /// As [`Session::parse_text`], but for a file which is being changed: what is
@@ -362,7 +413,7 @@ impl Session {
             metrics: c.metrics,
             elapsed_ms: started.elapsed().as_millis() as u64,
         };
-        Ok(Parsed { result, retained: c.retained })
+        Ok(Parsed { result, retained: c.retained, endings: Vec::new() })
     }
 
     /// Parses a file which is to be executed, without preparing anything to show it.
@@ -434,16 +485,9 @@ impl Session {
     }
 
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
+        // The line endings are decided by parse_read (T0411).
         let (text, bad) = read_source_checked(path, settings)?;
-        let parsed = self.parse_read(path, text, bad, settings)?;
-        // A file whose lines do not all end alike, which USR001 (Micro Focus) or USR002 decides (T0411): refused,
-        // nothing of it is given (the graph and the index of `analyze` and `export` included), only why.
-        let terminal = parsed.retained.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &directives(settings).unwrap_or_default()));
-        let found = cobaltite_semantics::line_endings::decide(&parsed.retained.source_bytes, &*rules(settings)?, terminal);
-        if let Some((p, text)) = found.refused.into_iter().next() {
-            return Err(ApiError::new(format!("{}:{}:{}: {text}", p.file.as_deref().unwrap_or(path), p.line, p.column)));
-        }
-        Ok(parsed)
+        self.parse_read(path, text, bad, settings)
     }
 
     /// For which compiler a file was written, by what is in it: as `cobaltite detect`

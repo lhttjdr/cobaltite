@@ -285,7 +285,7 @@ impl CobaltiteBackend {
         let (job, root, unit, shared_names) = (job.clone(), root.to_path_buf(), unit.to_string(), shared_names.to_vec());
         let answer = self.batch.call(move |w| {
             let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
-                let session::Parsed { result, retained } = w.session.parse_file(&job.file, &job.settings)?;
+                let session::Parsed { result, retained, endings } = w.session.parse_file(&job.file, &job.settings)?;
                 let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
@@ -302,6 +302,20 @@ impl CobaltiteBackend {
                         column: m.column.unwrap_or(0),
                         text: m.text.clone(),
                         in_comment: cobaltite_parser::bad_bytes::is_in_comment(&m.text),
+                    })
+                    .collect();
+                // The warnings of its line endings, a point accepted as `check --json` names it (T0429).
+                graph.warnings = endings
+                    .into_iter()
+                    .map(|e| cobaltite_graph::Warning {
+                        file: e.file,
+                        line: e.line,
+                        column: e.column,
+                        id: e.notice.as_ref().map_or(cobaltite_semantics::ids::SOURCE_LONE_CR.to_string(), |n| n.code.clone()),
+                        kind: if e.notice.is_some() { "unspecified" } else { "source" }.to_string(),
+                        name: e.notice.as_ref().map(|n| n.name.clone()),
+                        level: e.notice.as_ref().map(|n| n.level.name().to_string()),
+                        text: e.text,
                     })
                     .collect();
                 Ok(graph)
@@ -473,7 +487,7 @@ impl Found {
 }
 
 fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
-    let session::Parsed { result, retained } = w.session.parse_file(&job.file, &job.settings)?;
+    let session::Parsed { result, retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
     let model = semantics::model(&retained, session::rules(&job.settings)?);
     Ok(find(&retained, &model, &job.settings)?.entry(&result, &job.settings))
 }

@@ -205,6 +205,14 @@ pub fn source_endings(text: &[char]) -> Vec<(usize, usize)> {
     source_endings_with(text, &choices(), are_sticky_in_source())
 }
 
+/// As [`source_endings`], for a file read with a lone CR ending a line or not (`Dialect::cr_ends_lines`), not as this
+/// thread was last set: for those who do not count lines on the thread of the parse, as the language server
+/// (T0429). `COBALTITE_LINE_ENDINGS` still wins.
+pub fn source_endings_for(text: &[char], cr_ends_lines: bool) -> Vec<(usize, usize)> {
+    let choices = choices_cell().lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| cobol_source_with(cr_ends_lines));
+    source_endings_with(text, &choices, are_sticky_in_source())
+}
+
 /// As [`source_endings`], with the line endings `choices`, sticky or not.
 pub fn source_endings_with(text: &[char], choices: &[LineEnding], sticky: bool) -> Vec<(usize, usize)> {
     let mut detected: Option<usize> = None;

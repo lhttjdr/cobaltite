@@ -840,3 +840,35 @@ fn mixed_line_endings_usr002() {
     assert!(!words.iter().any(|(w, _, _)| w.contains("HIDDEN")), "{words:?}");
     check_consistency(&r);
 }
+
+/// The parse of a file, as the desktop application asks for it, decides its line endings as the command line does
+/// (T0411, T0429): refused by default (USR002; USR001 for Micro Focus), nothing of it is given, only why; accepted, the
+/// warning of the point is among the messages, at its place; GC reads it as GnuCOBOL 3.2 does, with the warning at
+/// the lone CR with text after it (check.source.lone-cr).
+#[test]
+fn the_parse_of_a_file_decides_the_line_endings_usr001_usr002() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-backend-endings-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("MIX.cbl");
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. MIX.\r\n       PROCEDURE DIVISION.\r\n      * A COMMENT LINE\n           DISPLAY \"A\".\r\n      * A LONE CR\r           DISPLAY \"HIDDEN\".\r\n           STOP RUN.\r\n";
+    std::fs::write(&path, text).unwrap();
+    let path = path.to_string_lossy().into_owned();
+    let b = CobaltiteBackend::new();
+    let parse = |settings: ParserSettings| b.parse(&ParseRequest { path: path.clone(), settings });
+    let refused = parse(ParserSettings::default()).unwrap_err().message;
+    assert!(refused.contains("MIX.cbl:4:23: a source with lines which do not all end in the same way, from here on (USR002 "), "{refused}");
+    let mf = ParserSettings { dialect: Dialect::Mf, ..Default::default() };
+    let refused = parse(mf.clone()).unwrap_err().message;
+    assert!(refused.contains("(USR001 "), "{refused}");
+    let accepted = parse(ParserSettings { unspecified_command: vec!["USR001=unguaranteed".into()], ..mf }).unwrap();
+    let warnings: Vec<&Message> = accepted.messages.iter().filter(|m| m.text.starts_with("USR001 ")).collect();
+    assert_eq!(warnings.len(), 1, "{:?}", accepted.messages);
+    assert_eq!(warnings[0].severity, Severity::Warning);
+    assert!(warnings[0].text.contains("GUID-69AC447D") && warnings[0].resource.as_deref().is_some_and(|r| r.ends_with("MIX.cbl")), "{:?}", warnings[0]);
+    let gc = parse(ParserSettings { dialect: Dialect::Gc, ..Default::default() }).unwrap();
+    let lone: Vec<&Message> = gc.messages.iter().filter(|m| m.text == cobaltite_semantics::line_endings::LONE_CR).collect();
+    assert_eq!(lone.iter().map(|m| (m.line, m.column)).collect::<Vec<_>>(), [(Some(6), Some(18))], "{:?}", gc.messages);
+    assert!(!gc.messages.iter().any(|m| m.text.starts_with("USR00")), "{:?}", gc.messages);
+    let _ = std::fs::remove_dir_all(&dir);
+}

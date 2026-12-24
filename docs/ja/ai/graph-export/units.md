@@ -64,6 +64,7 @@
       "file": "units/src/payroll.cbl.cgu.gz",
       "errors": [],
       "bad_bytes": [],
+      "warnings": [],
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
       "not_found": []
@@ -81,6 +82,12 @@
 単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式（12）と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 単位の項目の `bad_bytes` は、ソースとそれが取り込むものの中で、エンコーディングの文字でないバイトを挙げる。それぞれ `{"file", "line", "column", "text", "in"}`（`in` は `comment` か `program`）で、位置はその U+FFFD のところである。グラフではそこが U+FFFD になる（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
+
+単位の項目の `warnings` は、読んだものについての警告のうちグラフに現れないものを、それぞれその位置で、`check --json` と同じ名前で挙げる。`analyze` はそれを標準エラーにも出す。
+
+- 行の終わりについて受け入れた、マニュアルが定めない振る舞いの点 `USR001` または `USR002`：`{"file", "line", "column", "id", "kind": "unspecified", "name", "level", "text"}`。
+- 行のその後にテキストがある単独の CR：`id` は `check.source.lone-cr`、`kind` は `source`、`name` と `level` は null。
+- 拒否したファイルには警告がない。その単位は `errors` に拒否を持ち、プログラムを持たない（[input.md](../../using/input/README.md#line-endings)）。
 
 下層のフォルダの中身：
 

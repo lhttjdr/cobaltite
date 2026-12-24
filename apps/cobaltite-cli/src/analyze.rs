@@ -747,6 +747,9 @@ struct Analyzed {
     message: Option<String>,
     /// The bytes of the source and of what it includes which are no character of the encoding.
     bad_bytes: Vec<Value>,
+    /// The warnings of what was read which the graph does not show (`cobaltite_graph::Warning`), such as a point
+    /// of behaviour no manual settles which was accepted (T0429).
+    warnings: Vec<Value>,
     programs: Vec<Value>,
     file: String,
 }
@@ -779,12 +782,13 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     inputs.extend(files.into_iter().map(|f| json!({"path": relative(ctx.root, Path::new(f)), "sha256": sha256_of(Path::new(f))})));
     let file = ctx.units.rel(unit);
     let path = ctx.out.join(&file);
-    let (lines, interface, bad_bytes, mut errors, mut message) = match lines {
+    let (lines, interface, bad_bytes, warnings, mut errors, mut message) = match lines {
         Ok(u) => {
             let bad = u.bad_bytes.iter().map(|b| json!({"file": relative(ctx.root, Path::new(&b.file)), "line": b.line, "column": b.column, "text": b.text, "in": if b.in_comment { "comment" } else { "program" }})).collect();
-            (Some(u.lines), u.interface, bad, Vec::new(), None)
+            let warnings = u.warnings.iter().map(|w| json!({"file": relative(ctx.root, Path::new(&w.file)), "line": w.line, "column": w.column, "id": w.id, "kind": w.kind, "name": w.name, "level": w.level, "text": w.text})).collect();
+            (Some(u.lines), u.interface, bad, warnings, Vec::new(), None)
         }
-        Err(e) => (None, Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
+        Err(e) => (None, Vec::new(), Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
     };
     let mut programs = Vec::new();
     if let Some(lines) = &lines {
@@ -807,7 +811,7 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
         message = Some(format!("{}: {e}", path.display()));
     }
     let interface_hash = index_cache::hex(&Sha256::digest(serde_json::to_string(&interface).unwrap_or_default().as_bytes()));
-    Analyzed { unit: unit.to_string(), key, inputs, read, interface, interface_hash, errors, bad_bytes, message, programs, file }
+    Analyzed { unit: unit.to_string(), key, inputs, read, interface, interface_hash, errors, bad_bytes, warnings, message, programs, file }
 }
 
 fn shared_grammars(entries: &[(String, IndexJob)]) -> Result<Option<(std::sync::Arc<cobaltite_backend::grammars::GrammarSet>, cobaltite_api::ParserSettings)>, String> {
@@ -912,6 +916,8 @@ struct UnitState {
     errors: Vec<String>,
     /// See [`Analyzed::bad_bytes`].
     bad_bytes: Vec<Value>,
+    /// See [`Analyzed::warnings`].
+    warnings: Vec<Value>,
     file: String,
     not_found: Vec<String>,
     analyzed: bool,
@@ -929,12 +935,21 @@ impl UnitState {
         m.insert("file".into(), Value::String(self.file.clone()));
         m.insert("errors".into(), json!(self.errors));
         m.insert("bad_bytes".into(), Value::Array(self.bad_bytes.clone()));
+        m.insert("warnings".into(), Value::Array(self.warnings.clone()));
         if let Some(read) = &self.read {
             m.insert("read".into(), serde_json::to_value(read).unwrap_or(Value::Null));
         }
         m.insert("summary".into(), Value::Array(self.interface.clone()));
         m.insert("not_found".into(), json!(self.not_found));
         Value::Object(m)
+    }
+}
+
+/// The warnings of a unit analyzed (`Analyzed::warnings`) on standard error, a line each, as check tells them.
+fn tell_warnings(warnings: &[Value]) {
+    for w in warnings {
+        let text = |key: &str| w[key].as_str().map_or_else(|| w[key].to_string(), str::to_string);
+        eprintln!("{}:{}:{}: warning: {}", text("file"), w["line"], w["column"], text("text"));
     }
 }
 
@@ -1282,6 +1297,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         if let Some(m) = &a.message {
             eprintln!("{m}");
         }
+        tell_warnings(&a.warnings);
         summaries.extend(a.interface.iter().cloned());
         states.push(UnitState {
             unit: a.unit,
@@ -1293,6 +1309,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
             programs: a.programs,
             errors: a.errors,
             bad_bytes: a.bad_bytes,
+            warnings: a.warnings,
             file: a.file,
             not_found: Vec::new(),
             analyzed: true,
@@ -1619,7 +1636,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let mut analyzed_map: HashMap<usize, Analyzed> = HashMap::new();
     for k in 0..first.len() {
         if let Some(a) = first_results.get(k) {
-            analyzed_map.insert(first[k], Analyzed { unit: a.unit.clone(), key: a.key.clone(), inputs: a.inputs.clone(), read: a.read.clone(), interface: a.interface.clone(), interface_hash: a.interface_hash.clone(), errors: a.errors.clone(), bad_bytes: a.bad_bytes.clone(), message: a.message.clone(), programs: a.programs.clone(), file: a.file.clone() });
+            analyzed_map.insert(first[k], Analyzed { unit: a.unit.clone(), key: a.key.clone(), inputs: a.inputs.clone(), read: a.read.clone(), interface: a.interface.clone(), interface_hash: a.interface_hash.clone(), errors: a.errors.clone(), bad_bytes: a.bad_bytes.clone(), warnings: a.warnings.clone(), message: a.message.clone(), programs: a.programs.clone(), file: a.file.clone() });
         }
     }
     // Actually `analyze_indices` keeps the order of `indices`; map them directly.
@@ -1639,6 +1656,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 programs: old["programs"].as_array().cloned().unwrap_or_default(),
                 errors: old["errors"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
                 bad_bytes: old["bad_bytes"].as_array().cloned().unwrap_or_default(),
+                warnings: old["warnings"].as_array().cloned().unwrap_or_default(),
                 file: units.rel(unit),
                 not_found: old["not_found"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
                 analyzed: false,
@@ -1655,6 +1673,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 programs: a.programs,
                 errors: a.errors,
                 bad_bytes: a.bad_bytes,
+                warnings: a.warnings,
                 file: a.file,
                 not_found: Vec::new(),
                 analyzed: true,
@@ -1685,6 +1704,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             programs: a.programs,
             errors: a.errors,
             bad_bytes: a.bad_bytes,
+            warnings: a.warnings,
             file: a.file,
             not_found: Vec::new(),
             analyzed: true,
@@ -2015,6 +2035,7 @@ mod name_cache_test {
             errors: Vec::new(),
             message: None,
             bad_bytes: Vec::new(),
+            warnings: Vec::new(),
             programs: vec![json!("program:P")],
             file: String::new(),
         };
