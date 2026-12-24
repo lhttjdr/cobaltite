@@ -434,11 +434,18 @@ pub fn first(list: &[PathBuf]) -> Option<PathBuf> {
 ///
 /// Unlike Java's `File.listFiles`, whose order is unspecified, candidates in
 /// each folder are sorted by name, so results are deterministic.
+///
+/// An empty path is the current folder: it is the folder of a file named without one, as
+/// `MAIN.cbl` on the command line, whose `parent()` is `""`, which cannot be listed. So Micro
+/// Focus finds a copybook in "the folder which has the main source program" (コピーブックの検索順序,
+/// HHBUCHCOMP0D of Visual COBOL 11.0) also when the program is named so. The files found keep the
+/// path as given (`X.cpy`, not `./X.cpy`).
 pub fn find(paths_in_order: &[PathBuf], filter: &dyn FilenameFilter, selector: Select<'_>) -> Option<PathBuf> {
     for path in paths_in_order {
+        let listed = if path.as_os_str().is_empty() { Path::new(".") } else { path.as_path() };
         // Also one which is not there: a copybook can come there.
-        cobaltite_core::inputs::folder(path);
-        let entries = match std::fs::read_dir(path) {
+        cobaltite_core::inputs::folder(listed);
+        let entries = match std::fs::read_dir(listed) {
             Ok(e) => e,
             Err(_) => continue,
         };
