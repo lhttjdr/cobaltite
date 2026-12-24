@@ -248,3 +248,62 @@ fn library_includes_run_or_are_refused() {
         assert!(out.contains("not supported: -INC"), "{file}: {out} {messages}");
     }
 }
+
+/// Micro Focus looks for a copybook "in the folder which has the main source program to be
+/// compiled", then in the copybook paths (コピーブックの検索順序, HHBUCHCOMP0D of Visual COBOL
+/// 11.0). That folder is the current one where the program is named without a folder, as
+/// `cobaltite run MAIN.cbl` from its folder: its `parent()` is `""`, which could not be listed, so
+/// the copybook next to it was missing (T0411). GnuCOBOL looks in the current folder, then in -I,
+/// not in that of the program, as cobc 3.2 does (see `Dialect::copy_first_folder`).
+#[test]
+fn next_to_a_program_named_without_its_folder() {
+    let program = |copy: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY {copy}.\n       PROCEDURE DIVISION.\n           DISPLAY C-ITEM.\n           STOP RUN.\n"
+        )
+    };
+    let f = Folder::new(
+        "relative",
+        &[
+            ("d/MAIN.cbl", &program("BESIDE")),
+            ("d/BESIDE.cpy", "       01 C-ITEM PIC X(6) VALUE \"BESIDE\".\n"),
+            ("d/PATHS.cbl", &program("INPATH")),
+            ("copy/INPATH.cpy", "       01 C-ITEM PIC X(6) VALUE \"INPATH\".\n"),
+        ],
+    );
+    let d = f.0.join("d");
+    let copies = f.0.join("copy");
+    let copies = copies.to_str().unwrap();
+    let ran = |folder: &Path, options: &[&str], file: &Path| {
+        let (out, messages, code) = run_in(folder, &[&["run"], options].concat(), file);
+        // Micro Focus also lists the rules it only assumes.
+        if code == Some(0) && !messages.contains("opybook") { Ok(out.trim().to_string()) } else { Err(format!("{code:?} {out} {messages}")) }
+    };
+    let mf = ["--preprocess", "--dialect", "MF"];
+    let gc = ["--preprocess", "--dialect", "GC"];
+    let mf_paths = ["--preprocess", "--dialect", "MF", "-I", copies];
+    let gc_paths = ["--preprocess", "--dialect", "GC", "-I", copies];
+    // Next to the program, named without its folder, by a relative path, and by an absolute one.
+    for (folder, file) in [(d.as_path(), Path::new("MAIN.cbl")), (f.0.as_path(), Path::new("d/MAIN.cbl")), (f.0.as_path(), d.join("MAIN.cbl").as_path()), (d.as_path(), d.join("MAIN.cbl").as_path())] {
+        assert_eq!(ran(folder, &mf, file), Ok("BESIDE".to_string()), "MF from {} with {}", folder.display(), file.display());
+    }
+    // In the copybook paths, also where the program is named without its folder.
+    for (folder, file) in [(d.as_path(), Path::new("PATHS.cbl")), (f.0.as_path(), d.join("PATHS.cbl").as_path())] {
+        assert_eq!(ran(folder, &mf_paths, file), Ok("INPATH".to_string()), "MF from {} with {}", folder.display(), file.display());
+        assert_eq!(ran(folder, &gc_paths, file), Ok("INPATH".to_string()), "GC from {} with {}", folder.display(), file.display());
+    }
+    // GnuCOBOL: the current folder, however the program is named.
+    for file in [Path::new("MAIN.cbl"), d.join("MAIN.cbl").as_path()] {
+        assert_eq!(ran(&d, &gc, file), Ok("BESIDE".to_string()), "GC from d with {}", file.display());
+    }
+    for file in [Path::new("d/MAIN.cbl"), d.join("MAIN.cbl").as_path()] {
+        let missing = ran(&f.0, &gc, file).unwrap_err();
+        assert!(missing.contains("Missing copybook BESIDE") && missing.contains("is next to the program, but is not taken"), "{missing}");
+    }
+    // A project, whose copybook paths are its own: Micro Focus still looks next to the program first.
+    f.write("cobaltite.toml", "[project]\nname = \"relative\"\nsources = [\"d\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n\n[copybooks]\nexpand = true\npaths = [\"copy\"]\nextensions = [\"cpy\"]\n");
+    let project = ["--project", f.0.to_str().unwrap()];
+    assert_eq!(ran(&d, &project, Path::new("MAIN.cbl")), Ok("BESIDE".to_string()));
+    assert_eq!(ran(&d, &project, Path::new("PATHS.cbl")), Ok("INPATH".to_string()));
+    assert_eq!(ran(&f.0, &project, Path::new("d/MAIN.cbl")), Ok("BESIDE".to_string()));
+}
