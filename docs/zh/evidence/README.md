@@ -842,3 +842,32 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
   - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。结果是 SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、白皮书 059 与 074，另有日立、IBM、富士通页面；最后一个查询没有结果。
   - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。结果与查询无关（知乎、Microsoft、Wikipedia）。
   - Google 与 DuckDuckGo 会出验证码（T0435），没有尝试。
+
+## Micro Focus：调用原型中的 INVOKED AS（T0450，2026-12-25）
+
+没有任何 Micro Focus 手册定义调用原型（`PROGRAM-ID. ... IS EXTERNAL`）中的 `INVOKED`。凡定义它的页面，都把它放在外部类里的方法接口定义中，并要求每个签名有 `<SELF>`。`DSLANG.CPY`（Dialog System，1994 年）的程序形式是早期发布（Early Release）语法，由指令 `EARLY-RELEASE` 启用，没有手册描述它。
+
+各页面的说法：
+
+- 方法接口定义（ED 2.1 en 与 ED 2.1～11.0 ja 的 HRLHLHOOXT08，语法图 HRLHLHOOXT08IMG 和 09IMG，2.1～12.0；Object COBOL 4.1、NE 3.0～4.0、SE 1.0 与 2.0 的 lrooxt；Mainframe Express 3.0 的 lhooxt08）："A method interface definition must be nested within an external class." "The INVOKED phrase, shown in the format above, may optionally be included in the header just before the terminating period." "The words <OBJECT>, <SELF> and <THIS> are equivalent. One of them must be present once and only once in each verb-signature."
+- Requirements-based Vocabulary（Object COBOL Programmer's Guide 第 13 章 oprbvo，SE 2.0 与 SE 4.0 SP2；amc 上日文 Net Express《オブジェクト指向プログラミング》第 20 章）："Each vocabulary is defined by an external class." "<SELF> must always appear once (and only once) in the interface definition." 例子全是方法。
+- 过程部首部格式 2，调用原型唯一的格式（ED 2.1 的 HRLHLHDPF602，语法图 HRLHLHPDF604IMG，2.1～12.0）："Format 2 can only be used in a program in which the EXTERNAL clause is specified in the Program-ID paragraph, that is a call prototype." 语法图以 GIVING 或 RETURNING 和句点结束，没有 `INVOKED`。
+- Call Prototypes（ED 2.1 的 HRLHLHCPRO01U905）："a Data Division with a Linkage Section, a PROCEDURE DIVISION header, and optional ENTRY statements"。没有签名。
+- COBOL 3.2（Language Reference，Issue 14 April 1994，HP 翻印本，`language-reference-81.htm` 与 `-82.htm`）：`INVOKED` 的标记是 "MFER  Word reserved as part of Early Release syntax"。3.2 的说明（`changes.1`，Sun 与 DG/UX）把它列在 "The new MFOO directive causes ... to become reserved" 的词中。
+- `EARLY-RELEASE`（Object COBOL 4.1、SE 1.0～2.0.11 SP1 的 cyadir）："Enables support for Early User Syntax"，默认 `NOEARLY-RELEASE`。3.2 的说明："Enables use of the following Micro Focus Early User Syntax support: CALL prototypes, OMITTED parameter and TYPEDEF phrase." 早期发布功能 "will not have undergone full testing or have full documentation"（3.2.20 的 `earlfeat.1`），"are documented in on-disk supplements"（3.2 的 Getting Started，HP 翻印本，`getting-started-12.htm`）。3.2.20（Sun 与 DG/UX）的磁盘补充只讲 GNT Animator。
+- `DSLANG.CPY` 本身（"(c) Micro Focus Limited 1994"，语料 `shujuuu/kello` 中）："This is an Early Release feature ... do not rely on these features being supported in future products"，以及 "Compile your program including the directives 'MFOO EARLY-RELEASE'"。它的原型没有 `<SELF>`。
+
+结论：手册支持的读法是"拒绝的未规定点"。有文档的 `INVOKED` 用在程序原型里，违反 HRLHLHOOXT08 的两条规则（外部类、`<SELF>`）；而副本需要的语法在 `EARLY-RELEASE` 之后，Cobaltite 已经拒绝该指令，因为没有页面说明它增加哪些语法（option-effects.md）。现在接受它只是因为程序里有。是作为 `unguaranteed`（警告）继续在解析时接受，还是在默认级别拒绝，由 PM 决定。
+
+搜索无果（2026-12-25）：
+
+- 本地 `reference/micro-focus/`：对所有文件夹 grep `INVOKED`、`verb-signature`、`vocabulary`、`dslang` 和 `EARLY-RELEASE`（ED 与 VC 2.0～12.0 en 与 ja，NE 3.0～6.0，SE 1.0～6.0，OC 4.1 与 4.2，Mainframe Express 2.0～3.0，COBOL 3.2 与 4.0.5 的说明，HP 的 COBOL 3.2 翻印本，PCW 1.1 类库源码与副本）。只有上面的页面有 `INVOKED`；PCW 1.1 中这个词只出现在注释和一个数据名里；没有页面提到 `DSLANG`。
+- 用 curl 访问 amc.rocketsoftware.co.jp：`support/manuals.asp` 及其链接的全部 50 个 PDF（NE 4.0 `bk*.pdf`、NE 5.0 `*pubb.pdf`、`manuals/NE/books/*.pdf`，其中有 Dialog System 的书）。`INVOKED` 只出现在 Language Reference（方法接口定义、保留字）、Migration Cookbook（保留字）和 OO Programming（词汇一章，方法）中。
+- typewritten.org：Solaris 版 COBOL 3.2 的目录只有已在 `reference/` 中的八个磁盘说明。
+- microfocus.com `documentation/reuze/60d/dcprog.htm`（Dialog System，Programming）：没有词汇的内容。`nx30books/dcprog.htm`：404。
+- Wayback CDX（`supportline.microfocus.com/*dslang*`、`microfocus.com/*dslang*`、`microfocus.com/documentation/*vocab*`、`typewritten.org/Manual/*MicroFocus*`）：没有存档，或 "Temporarily Offline"。
+- WebSearch：`"dslang.cpy" Dialog System`、`Micro Focus "INVOKED AS" "program-id" "is external" call prototype vocabulary`、`"INVOKED AS" COBOL "Dialog System" OR "DS-CNTRL" vocabulary copybook`、`"invoked as" "early release" Micro Focus COBOL 1994`。结果是调用原型和 Dialog System 的页面，都没有 `INVOKED`。
+- 浏览器（Playwright MCP，无头 Chromium）以及用 curl 访问 Yahoo! JAPAN：
+  - Yahoo! JAPAN：`"INVOKED AS" COBOL "program-id" external`、`dslang.cpy`、`"INVOKED AS" COBOL ボキャブラリ プロトタイプ`、`"invoked as" "requirements-based vocabulary" program`、`"INVOKED AS ==" COBOL`、`"INVOKED AS" COBOL 调用原型`、`"INVOKED AS" site:amc.rocketsoftware.co.jp`、`"INVOKED AS" site:docs.rocketsoftware.com`、`"INVOKED AS" site:web.archive.org`、`"INVOKED AS" "early release" COBOL`、`"INVOKED AS" "is external" COBOL`、`"invoked as" "program-id" vocabulary "Dialog System"`。命中：NE OO Programming PDF（上述）、Scribd 上的 OO 编程书副本（方法）、GnuCOBOL、IBM、富士通与日立的页面，以及无关页面。
+  - Bing（`"INVOKED AS" "is external" COBOL "program-id"`，中国与美国市场）：无关结果。
+  - Google 与 DuckDuckGo：出现验证码，未绕过。

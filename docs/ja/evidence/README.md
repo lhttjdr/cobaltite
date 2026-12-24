@@ -842,3 +842,32 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
   - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。結果は SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、ホワイトペーパー 059 と 074、ほかに日立・IBM・富士通のページ。最後の検索はヒットなし。
   - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。検索と無関係な結果（知乎、Microsoft、Wikipedia）。
   - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。
+
+## Micro Focus：呼び出しプロトタイプの INVOKED AS（T0450、2026-12-25）
+
+呼び出しプロトタイプ（`PROGRAM-ID. ... IS EXTERNAL`）の `INVOKED` を定義する Micro Focus のマニュアルはありません。定義しているページはすべて、外部クラスの中のメソッド インターフェイス定義に置き、各シグネチャに `<SELF>` を求めます。`DSLANG.CPY`（Dialog System、1994 年）のプログラム形式は早期リリース（Early Release）の構文で、指令 `EARLY-RELEASE` で有効になり、説明するマニュアルはありません。
+
+各ページの記述：
+
+- メソッド インターフェイス定義（ED 2.1 en と ED 2.1～11.0 ja の HRLHLHOOXT08、構文図 HRLHLHOOXT08IMG と 09IMG、2.1～12.0；Object COBOL 4.1、NE 3.0～4.0、SE 1.0 と 2.0 の lrooxt；Mainframe Express 3.0 の lhooxt08）："A method interface definition must be nested within an external class." "The INVOKED phrase, shown in the format above, may optionally be included in the header just before the terminating period." "The words <OBJECT>, <SELF> and <THIS> are equivalent. One of them must be present once and only once in each verb-signature." 日本語版：「メソッド インターフェイス定義は、外部クラス内で入れ子にする必要がある。」
+- Requirements-based Vocabulary（Object COBOL Programmer's Guide 第 13 章 oprbvo、SE 2.0 と SE 4.0 SP2；amc の日本語版 Net Express『オブジェクト指向プログラミング』第 20 章）："Each vocabulary is defined by an external class." "<SELF> must always appear once (and only once) in the interface definition." 例はすべてメソッドです。
+- 手続き部の見出しの書き方 2、呼び出しプロトタイプの唯一の書き方（ED 2.1 の HRLHLHDPF602、構文図 HRLHLHPDF604IMG、2.1～12.0）："Format 2 can only be used in a program in which the EXTERNAL clause is specified in the Program-ID paragraph, that is a call prototype." 構文図は GIVING または RETURNING とピリオドで終わり、`INVOKED` はありません。
+- Call Prototypes（ED 2.1 の HRLHLHCPRO01U905）："a Data Division with a Linkage Section, a PROCEDURE DIVISION header, and optional ENTRY statements"。シグネチャはありません。
+- COBOL 3.2（Language Reference、Issue 14 April 1994、HP の再版、`language-reference-81.htm` と `-82.htm`）：`INVOKED` の記号は "MFER  Word reserved as part of Early Release syntax"。3.2 の注記（`changes.1`、Sun と DG/UX）は "The new MFOO directive causes ... to become reserved" の語の中に挙げています。
+- `EARLY-RELEASE`（Object COBOL 4.1、SE 1.0～2.0.11 SP1 の cyadir）："Enables support for Early User Syntax"、既定値 `NOEARLY-RELEASE`。3.2 の注記："Enables use of the following Micro Focus Early User Syntax support: CALL prototypes, OMITTED parameter and TYPEDEF phrase." 早期リリース機能は "will not have undergone full testing or have full documentation"（3.2.20 の `earlfeat.1`）、"are documented in on-disk supplements"（3.2 の Getting Started、HP の再版、`getting-started-12.htm`）。3.2.20（Sun と DG/UX）のディスク上の補足は GNT Animator だけを扱っています。
+- `DSLANG.CPY` そのもの（"(c) Micro Focus Limited 1994"、コーパス `shujuuu/kello` 内）："This is an Early Release feature ... do not rely on these features being supported in future products"、および "Compile your program including the directives 'MFOO EARLY-RELEASE'"。そのプロトタイプには `<SELF>` がありません。
+
+結論：マニュアルが支える読み方は「拒否する未規定点」です。文書化された `INVOKED` はプログラム プロトタイプでは HRLHLHOOXT08 の二つの規則（外部クラス、`<SELF>`）に反し、登録集が必要とする構文は `EARLY-RELEASE` の先にあります。Cobaltite はこの指令を、どの構文を加えるかを書いたページがないため既に拒否しています（option-effects.md）。今受け付けているのはプログラムにあるからにすぎません。`unguaranteed`（警告）として構文解析で受け付け続けるか、既定のレベルで拒否するかは PM が決めます。
+
+探して見つからなかったもの（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：すべてのフォルダーを `INVOKED`、`verb-signature`、`vocabulary`、`dslang`、`EARLY-RELEASE` で grep（ED と VC 2.0～12.0 en と ja、NE 3.0～6.0、SE 1.0～6.0、OC 4.1 と 4.2、Mainframe Express 2.0～3.0、COBOL 3.2 と 4.0.5 の注記、HP の COBOL 3.2 再版、PCW 1.1 のクラス ライブラリのソースと登録集）。`INVOKED` があるのは上のページだけで、PCW 1.1 ではこの語は注釈と一つのデータ名にしか出てきません。`DSLANG` を挙げるページはありません。
+- curl で amc.rocketsoftware.co.jp：`support/manuals.asp` とそのリンク先の PDF 50 冊すべて（NE 4.0 `bk*.pdf`、NE 5.0 `*pubb.pdf`、`manuals/NE/books/*.pdf`。Dialog System の本を含む）。`INVOKED` は Language Reference（メソッド インターフェイス定義、予約語）、Migration Cookbook（予約語）、OO Programming（ボキャブラリの章、メソッド）にだけあります。
+- typewritten.org：Solaris 版 COBOL 3.2 のディレクトリには、既に `reference/` にある八つのディスク上の注記しかありません。
+- microfocus.com `documentation/reuze/60d/dcprog.htm`（Dialog System、Programming）：ボキャブラリの記述なし。`nx30books/dcprog.htm`：404。
+- Wayback CDX（`supportline.microfocus.com/*dslang*`、`microfocus.com/*dslang*`、`microfocus.com/documentation/*vocab*`、`typewritten.org/Manual/*MicroFocus*`）：アーカイブなし、または "Temporarily Offline"。
+- WebSearch：`"dslang.cpy" Dialog System`、`Micro Focus "INVOKED AS" "program-id" "is external" call prototype vocabulary`、`"INVOKED AS" COBOL "Dialog System" OR "DS-CNTRL" vocabulary copybook`、`"invoked as" "early release" Micro Focus COBOL 1994`。呼び出しプロトタイプと Dialog System のページが出ましたが、`INVOKED` のあるものはありません。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）と curl による Yahoo! JAPAN：
+  - Yahoo! JAPAN：`"INVOKED AS" COBOL "program-id" external`、`dslang.cpy`、`"INVOKED AS" COBOL ボキャブラリ プロトタイプ`、`"invoked as" "requirements-based vocabulary" program`、`"INVOKED AS ==" COBOL`、`"INVOKED AS" COBOL 调用原型`、`"INVOKED AS" site:amc.rocketsoftware.co.jp`、`"INVOKED AS" site:docs.rocketsoftware.com`、`"INVOKED AS" site:web.archive.org`、`"INVOKED AS" "early release" COBOL`、`"INVOKED AS" "is external" COBOL`、`"invoked as" "program-id" vocabulary "Dialog System"`。ヒット：NE OO Programming の PDF（上記）、Scribd にある OO プログラミングの本の写し（メソッド）、GnuCOBOL、IBM、富士通、日立のページ、無関係なページ。
+  - Bing（`"INVOKED AS" "is external" COBOL "program-id"`、中国と米国の市場）：無関係な結果。
+  - Google と DuckDuckGo：キャプチャが出たため、回避していません。
