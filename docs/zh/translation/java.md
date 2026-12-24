@@ -229,6 +229,11 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 程序和调用
 
+- **设置不同的源文件**（T0372）：一起翻译的文件可以有不同的方言、规则和编码，如项目的 `[[override]]` 所给。每个程序按它文件的规则分析；`translate` 降级每个源文件时把线程的源编码设为它自己的编码（`Options::encodings`），与 `cobaltite run` 读入每个文件后立即降级相同，所以各自的字面量具有各自编码中的字节。有两条规则对整个运行有效，解释器取自运行的第一个程序（`cobaltite_interp::run_in`）：`run.invalid-zoned` 和 `run.zoned-moves`（`run_unit.rs`）。
+  - `main` 按它自己的程序（即开始运行的程序）的规则设置 `Cobol.readsLowBits` 和 `Cobol.stopsWith163`；
+  - 被调用的程序按开始那些能到达它的运行的程序的规则翻译：哪些存储是区域（`areas.rs`）以及区位数 MOVE 之前的检查（`zoned_move_guard`）都遵循这些规则；
+  - 这些程序中有两个在这些规则上不同时，被调用的程序会被拒绝，因为它的 Java 代码无法知道运行从哪里开始。
+  - 测试：`crates/cobaltite-java/tests/mixed_sources.rs`，每个用例都用解释器和 Java 各运行一次。
 - **CALL：** 被调用的类有一个对象 `program`，因为它在调用之间保存其数据。参数是它的字段：调用方设置它们，调用 `run()`，并取回可能在那里被改变的参数。这是一个副本，只要没有别的东西能看到它，就与存储本身一样好。
 - **共享存储的参数：** 如果同一存储被传递两次，或者对被调用的程序也是 GLOBAL，而其中一个改变了它，那么两者都是 `Cobol.Area`，参数用 `shareWith` 得到另一个的位置。
 - **含区位数的参数**（单独的或在组项中）是 `Cobol.Area`，因为程序被调用时实参中不一定是数，`BY CONTENT` 的副本也可能只填满其中一部分。只有在程序读参数的地方才读它的字节，所以不是数的数在那里按 `run.invalid-zoned` 结束程序，与解释器相同。

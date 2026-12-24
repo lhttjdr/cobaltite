@@ -80,6 +80,8 @@ pub(crate) struct World<'a> {
     /// [MF] Some program uses COBOLComp5, cobolcompx or SignedCobolComp5, or "asCOMP5Object", whose
     /// instances hold numbers in the order of COMP-5 or COMP-X.
     pub numbers: bool,
+    /// The rules of the whole run by which each is translated, see `run_unit.rs`.
+    pub run: Vec<crate::run_unit::RunRules>,
 }
 
 /// A parameter of a program.
@@ -229,6 +231,7 @@ impl<'a> World<'a> {
         if unit_test {
             world.called_by_runner();
         }
+        world.run = crate::run_unit::rules_of_runs(&world)?;
         Ok(world)
     }
 

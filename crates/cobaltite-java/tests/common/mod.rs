@@ -322,14 +322,55 @@ pub fn interpreted_by(sources: &[String], dialect: Dialect) -> String {
 fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
     let models = models_together(sources, dialect).unwrap();
     let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: is_utf8(), coverage: false }, false).unwrap()).collect());
+    interpreted_programs(&programs, input)
+}
+
+/// What the interpreter displays of these programs, run from the first, and "FAILED" if it fails.
+fn interpreted_programs(programs: &[cobaltite_ir::Program], input: &str) -> String {
     let mut out = Vec::new();
     let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
-    let result = cobaltite_interp::run_in(&programs, world);
+    let result = cobaltite_interp::run_in(programs, world);
     let mut text: String = out.into_iter().map(char::from).collect();
     if result.is_err() {
         text.push_str("FAILED");
     }
     text
+}
+
+/// [`interpreted_programs`] with what ACCEPT gets in the other tests: for programs lowered otherwise than
+/// [`check_groups`] lowers them (sources with different dialects or encodings, `tests/mixed_sources.rs`).
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn interpreted_lowered(programs: &[cobaltite_ir::Program]) -> String {
+    interpreted_programs(programs, INPUT)
+}
+
+/// What the first of these classes displays in Java, run as [`check_groups`] runs it, and "FAILED" if it fails,
+/// as [`interpreted_lowered`] gives it: for classes translated otherwise than [`check_groups`] translates them.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn java_displayed(what: &str, classes: &[Class]) -> String {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut files = vec!["Runner.java".to_string()];
+    let typed = INPUT.replace('\r', "\\r").replace('\n', "\\n");
+    std::fs::write(folder.join(&files[0]), RUNNER.replace("@INPUT", &typed)).unwrap();
+    for c in classes {
+        files.push(format!("{}.java", c.name));
+        std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
+    }
+    let runtime = runtime_classes();
+    compile_in_jvm(&folder, &files, runtime).unwrap_or_else(|e| panic!("in {}:\n{e}", folder.display()));
+    let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
+    let no_java = "Java is needed for this test: javac and java have to be on the PATH";
+    let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").arg(&classes[0].name).current_dir(&folder).output().expect(no_java);
+    let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
+    assert!(ran.status.success(), "in {}:\n{failures}", folder.display());
+    let out: String = ran.stdout.iter().map(|b| *b as char).collect();
+    let start = format!("=== {}\n", classes[0].name);
+    let shown = out.split_once(&start).and_then(|(_, o)| o.split_once("\n=== end\n")).map(|(o, _)| o.to_string());
+    let shown = shown.unwrap_or_else(|| panic!("in {}: {out:?}\n{failures}", folder.display()));
+    // It is only of use after a failure.
+    let _ = std::fs::remove_dir_all(&folder);
+    shown
 }
 
 /// What the program displays if it is compiled with the `cobc` of COBALTITE_COBC.

@@ -117,8 +117,8 @@ impl Translator<'_> {
     /// descriptions which are used, by the first one.
     pub fn find_areas(&mut self, used: &HashSet<ItemId>, in_use: &HashMap<ItemId, Vec<ItemId>>, bases: &HashMap<ItemId, Option<usize>>) {
         let p = self.program;
-        // Whether bytes are a number, which decides some of the areas, is as the run reads them.
-        cobaltite_runtime::set_invalid_zoned(self.ir.rules.invalid_zoned);
+        // Whether bytes are a number, which decides some of the areas, is as the run reads them: by the rule of the run (`run_unit.rs`).
+        self.world.run[self.id].in_force();
         let shared = &self.world.sharing.areas[self.id];
         let read: HashSet<usize> = (self.ir.blocks.iter().flat_map(|b| &b.operations))
             .filter_map(|(o, _)| match o {

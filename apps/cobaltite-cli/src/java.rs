@@ -69,22 +69,16 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
         return Err((ExitCode::from(code), false));
     }
     // `inputs` gives at least one.
-    let Some((first, source)) = sources.first() else { return Err((ExitCode::from(2), false)) };
-    let (rules, utf8) = (source.rules.clone(), source.utf8);
-    // The literals of all are lowered in the encoding of the last one which was read.
-    if let Some((other, _)) = sources.iter().find(|(_, s)| s.rules != rules || s.utf8 != utf8 || (!utf8 && s.encoding != source.encoding)) {
-        complain(&format!(
-            "{} and {} have different settings in the project. Programs can only be translated together if they have the same dialect, rules and encoding.",
-            first.display(),
-            other.display()
-        ));
-        return Err((ExitCode::from(1), false));
-    }
-    let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() });
+    let Some((_, first)) = sources.first() else { return Err((ExitCode::from(2), false)) };
+    // Each file by its own settings of the project, as `run` reads it: its dialect, rules and encoding.
+    let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() });
     let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
+    // The literals of each are lowered in the encoding of its file.
+    let encodings = sources.iter().map(|(_, s)| cobaltite_java::SourceEncoding { utf8: s.utf8, name: s.encoding.clone() }).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
-    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, files: files.iter().map(|f| f.display().to_string()).collect() }) {
+    let options = cobaltite_java::Options { utf8: first.utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, files: files.iter().map(|f| f.display().to_string()).collect(), encodings };
+    let classes = match cobaltite_java::translate(&all, options) {
         Ok(classes) => classes,
         Err(errors) => {
             errors.iter().for_each(|e| complain(&told(e, "")));
@@ -95,8 +89,11 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
     classes.iter().flat_map(|c| &c.notes).for_each(|n| eprintln!("{}", told(n, "note: ")));
     // The points no manual settles which the policy accepted for the run-time rules, the same decision
     // the lowering made: a warning each, once for each file, as `run` gives them (docs/unspecified-behaviour.md).
-    if let Ok(decided) = rules.for_programs() {
-        sources.iter().for_each(|(file, _)| decided.notices.iter().for_each(|n| eprintln!("{}: warning: {}", file.display(), n.text)));
+    // Those of the rules of each file.
+    for (file, source) in &sources {
+        if let Ok(decided) = source.rules.for_programs() {
+            decided.notices.iter().for_each(|n| eprintln!("{}: warning: {}", file.display(), n.text));
+        }
     }
     Ok(classes)
 }

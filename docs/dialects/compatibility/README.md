@@ -774,6 +774,14 @@ program with anything which is not supported. It follows the rules of
 is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
 [todo.md](../../todo.md#translating-to-java).
 
+Files translated together may have different dialects, rules and encodings (the `[[override]]`s of a project),
+as with `cobaltite run` (T0372, [how](../../translation/java.md#programs-and-calls)):
+
+- each program follows the dialect and rules of its own file, and its literals have the bytes of the encoding of its own file;
+- `run.invalid-zoned` and `run.zoned-moves` hold for the whole run, and are those of the program it starts with, as in the interpreter;
+- a program which can be reached from two programs that start runs, whose `run.invalid-zoned` or `run.zoned-moves` differ, is refused: what it does would depend on where the run started.
+- Tests: `crates/cobaltite-java/tests/mixed_sources.rs`, against the interpreter; `settings_of_the_project` of `apps/cobaltite-cli/tests/terminal.rs`.
+
 For Micro Focus these are also:
 
 - Data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and

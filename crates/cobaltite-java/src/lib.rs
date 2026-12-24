@@ -37,6 +37,7 @@ mod procedures;
 mod recursion;
 mod reports;
 mod rules;
+mod run_unit;
 mod sharing;
 mod sections;
 mod searching;
@@ -77,6 +78,36 @@ pub struct Options {
     /// The source files, one for each model, as a run-time error tells them: where it happened
     /// is `<file>:<line>:<column>`, as with the interpreter.
     pub files: Vec<String>,
+    /// The encoding of the source of each model, where the sources translated together have their own: each is
+    /// lowered in its own, as `cobaltite run` lowers each file after it is read. A model without one has `utf8` and
+    /// the encoding of the thread.
+    pub encodings: Vec<SourceEncoding>,
+}
+
+/// The encoding in which a source was read, for [`Options::encodings`].
+#[derive(Clone, Debug, Default)]
+pub struct SourceEncoding {
+    /// Whether it is UTF-8, as in [`cobaltite_ir::Options`]: also for a file with the byte order mark of UTF-8.
+    pub utf8: bool,
+    /// Its name, as `cobaltite_core::util::set_thread_source_encoding` takes it; empty for that of the process.
+    pub name: String,
+}
+
+/// What `lower` gives with the source encoding of this thread set to `encoding` while it runs, as when the source
+/// was read; then the thread has its own again.
+fn lowered_in<T>(encoding: Option<&SourceEncoding>, lower: impl FnOnce() -> T) -> std::result::Result<T, String> {
+    let Some(encoding) = encoding.filter(|e| !e.utf8) else { return Ok(lower()) };
+    // The thread goes back to what it had, also after a panic.
+    struct Back(Option<String>);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            // It was set before, so it is known.
+            let _ = cobaltite_core::util::set_thread_source_encoding(self.0.as_deref());
+        }
+    }
+    let _back = Back(cobaltite_core::util::thread_source_encoding());
+    cobaltite_core::util::set_thread_source_encoding(Some(&encoding.name))?;
+    Ok(lower())
 }
 
 /// The class with the switches, which all programs have together.
@@ -196,9 +227,14 @@ pub struct Class {
 pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>, Vec<Error>> {
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     lines::start();
-    for m in models {
+    for (k, m) in models.iter().enumerate() {
+        // Each in the encoding of its source (`Options::encodings`).
+        let encoding = options.encodings.get(k);
+        let utf8 = encoding.map_or(options.utf8, |e| e.utf8);
         // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
-        match ir::lower_debugging(m, ir::Options { utf8: options.utf8, coverage: false }, false) {
+        let lowering = lowered_in(encoding, || ir::lower_debugging(m, ir::Options { utf8, coverage: false }, false));
+        let lowering = lowering.map_err(|text| vec![Error { position: Position { file: options.files.get(k).map(|f| f.as_str().into()), ..Position::default() }, text }]);
+        match lowering.and_then(|l| l) {
             Ok(programs) => {
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
@@ -413,6 +449,8 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let files = (outer.fields.files.clone(), outer.fields.file_records.clone());
             t.outer_files = std::iter::once(files).chain(outer.outer_files.iter().cloned()).collect();
         }
+        // What it reads of cobaltite_runtime follows the rules of its run (`run_unit.rs`), here and below.
+        world.run[t.id].in_force();
         t.find_units();
         t.find_fields();
         objects::inherit_fields(before, t);
@@ -427,6 +465,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     for i in (0..translators.len()).rev() {
         let t = &mut translators[i];
         t.interfaces = interfaces.clone();
+        world.run[t.id].in_force();
         let about = t.about();
         written.push((about, t.procedures()));
         if let Some(outer) = t.program.parent {
@@ -459,6 +498,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     let mut notes_inside = Vec::new();
     let mut switches = BTreeSet::new();
     for (mut t, (about, procedures)) in translators.into_iter().rev().zip(written) {
+        world.run[t.id].in_force();
         let declarations = t.declarations();
         switches.extend(&t.switches);
         if !t.errors.is_empty() {
