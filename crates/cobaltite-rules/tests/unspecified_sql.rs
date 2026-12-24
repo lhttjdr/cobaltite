@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 27 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 28 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the four of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -24,26 +24,33 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 27);
+    assert_eq!(codes.len(), 28);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 18);
+    assert_eq!(of("SQL").len(), 19);
+    assert_eq!(of("SQL").last(), Some(&"USQ052"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     for p in sql_points() {
-        assert!(p.searched.contains("docs/evidence/sql.md, points of EXEC SQL"), "{}: {}", p.code, p.searched);
+        // Each names its search record in docs/evidence/sql.md; USQ052 has its own section there.
+        let record = if p.code == "USQ052" {
+            "docs/evidence/sql.md, procobol-tab-in-sql-text"
+        } else {
+            "docs/evidence/sql.md, points of EXEC SQL"
+        };
+        assert!(p.searched.contains(record), "{}: {}", p.code, p.searched);
         let measurable = p.allowed_sources() == ["oracle-free"];
         assert_eq!(measurable, p.scope == "ORACLE", "{}", p.code);
     }
 }
 
-/// No point of EXEC SQL but USQ051 (below) has values yet, so no level accepts one: refuse is the
-/// default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and unguaranteed
-/// no choice.
+/// No point of EXEC SQL but USQ051 and USQ052 (below) has values yet, so no level accepts one:
+/// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
+/// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| p.code != "USQ051") {
+    for p in sql_points().into_iter().filter(|p| p.code != "USQ051" && p.code != "USQ052") {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -81,5 +88,29 @@ fn a_longer_value_for_a_charf_table_in_a_block_guid_edb24807() {
     match registry().decide("USQ051", &policy("USQ051=unguaranteed")) {
         Decision::Refuse(r) => assert_eq!(r.why, Why::NoChoice, "{}", r.text),
         d => panic!("USQ051 is accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ052: a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives (Pro*COBOL
+/// Programmer's Guide, Coding Areas GUID-776F3ADD, FORMAT GUID-B054DAC4). Refused by default;
+/// `measured` has no source (scope SQL); `unguaranteed` takes the tab stops of the compiler, with a
+/// notice. The place, which refuses that choice outside the dialect MF, is tested in
+/// apps/cobaltite-cli/tests/input.rs.
+#[test]
+fn a_tab_in_a_line_of_exec_sql_guid_776f3add() {
+    match registry().decide("USQ052", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ052 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ052", &policy("USQ052=measured")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+        d => panic!("USQ052 is accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ052", &policy("USQ052=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "compiler-tab-stops");
+            assert!(notice.text.contains("GUID-776F3ADD") && notice.text.contains("SOURCETABSTOP"), "{}", notice.text);
+        }
+        d => panic!("USQ052 is not accepted at unguaranteed: {d:?}"),
     }
 }
