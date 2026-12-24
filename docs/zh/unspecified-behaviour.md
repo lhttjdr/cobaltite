@@ -473,7 +473,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - ORA-22293 和 ORA-22289 的文本是在 NLS_LANG 为 AMERICAN 时实测的。NLS_LANG 为其他语言时文本未知，`measured` 对 `USQ007` 和 `USQ008` 也拒绝；`USQ006` 没有文本。
 - 有 `[database]` 和 `connect` 时，这些语句发给数据库，不判定任何点：这些点属于描述文件的应答。
 - Java 的做法相同，并在运行结束时像 `run` 一样给出警告（"warning: ... (reached n times)"）。
-- 尚未完成：编译后的程序采用实测值，但不输出警告，与 `USQ051` 相同。
+- 尚未完成：编译后的程序对运行中接受的点不输出警告，与 `USQ051` 相同；这些点也还没有以编译后的程序测试。
 - 测试：`lob_points_no_manual_settles`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认、`unguaranteed`、`measured`、NLS_LANG 为 JAPANESE）、`accepted_lob_points_warn_as_run_does_13_14_13_16`（crates/cobaltite-java/tests/sql.rs）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq006_usq007_usq008`（apps/cobaltite-cli/tests/oracle.rs：数据库、两种级别下的应答、两者的 Java）。
 
 `USQ051`：PL/SQL 块赋给 CHARF 宿主变量或 CHARF 宿主表的元素一个比其字节更长的值。默认拒绝；`measured` 按 Oracle Database Free 23.26.4 的做法执行，并给出警告。

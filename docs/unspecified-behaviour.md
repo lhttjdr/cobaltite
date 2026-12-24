@@ -473,7 +473,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - The texts of ORA-22293 and ORA-22289 were measured with NLS_LANG in AMERICAN. With another language in NLS_LANG their text is not known, and `measured` refuses `USQ007` and `USQ008` too; `USQ006` has no text.
 - With `[database]` and `connect` these statements go to the database, and no point is decided: the points are those of the answers of a description.
 - Java does the same, and tells the warning when the run ends, as `run` does ("warning: ... (reached n times)").
-- Not yet: a compiled program takes the measured value but writes no warning, as for `USQ051`.
+- Not yet: a compiled program writes no warning for a point accepted while it runs, as for `USQ051`, and these points are not tested compiled.
 - Tests: `lob_points_no_manual_settles` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `unguaranteed`, `measured`, NLS_LANG in JAPANESE), `accepted_lob_points_warn_as_run_does_13_14_13_16` (crates/cobaltite-java/tests/sql.rs), `lob_points_measured_on_oracle_free_13_14_13_16` (crates/cobaltite-rules/tests/unspecified_sql.rs), `lob_points_measured_usq006_usq007_usq008` (apps/cobaltite-cli/tests/oracle.rs: the database, the answers at both levels, Java with both).
 
 `USQ051`: a block of PL/SQL gives a CHARF host variable, or an element of a CHARF host table, a value longer than its bytes. It is refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning.
