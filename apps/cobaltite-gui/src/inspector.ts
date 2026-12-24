@@ -217,6 +217,9 @@ export class Inspector {
     for (const { rows } of this.semantics!.layouts) {
       const i = rows.findIndex((r) => r.definition === definition);
       if (i < 0) continue;
+      // At a version whose storage rules are not known the backend withholds offsets and lengths (T0415): say why.
+      const withheld = this.semantics!.storage_unknown;
+      if (withheld) return [h("section", {}, h("p", { class: "hint" }, backendText(withheld)))];
       const row = rows[i];
       let top = i;
       while (rows[top].depth > 0) top--;

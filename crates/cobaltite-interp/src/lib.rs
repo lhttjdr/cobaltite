@@ -198,17 +198,24 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         // [MF] A format of indexed files of the file handler configuration file which is not done here: a run with a
         // statement which opens such a file is refused before anything runs (HRFLRHEXFH15; `cobaltite_runtime::handler`).
         // Of several, that with the first name, as compiled programs tell (`cbl_start` of cobaltite-native).
+        // An EXTERNAL file which one program opens is opened for each program which describes it, and is refused if
+        // one of them does not have IDXFORMAT: no page tells which program's directive it is opened with (HRCDRHCDIR3N,
+        // HRLHLHPDF409). It has the name of the first program which describes it, as compiled programs have it.
         let handler = cobaltite_runtime::handler::current();
-        let refused = programs
-            .iter()
-            .flat_map(|p| p.blocks.iter().flat_map(|b| &b.operations).map(move |(o, _)| (p, o)))
-            .filter_map(|(p, o)| match o {
-                Operation::Open { file, .. } | Operation::SortUsing { from: file, .. } | Operation::SortGiving { to: file, .. } => Some(&p.files[*file]),
-                _ => None,
-            })
-            .filter_map(|f| {
+        let all = || programs.iter().flat_map(|p| p.files.iter().map(move |f| (p, f)));
+        let same = |p: &Program, f: &cobaltite_ir::File, g: &cobaltite_ir::File| match (&f.external, &g.external) {
+            (Some(a), Some(b)) => if p.rules.external_files_have_case { a == b } else { a.eq_ignore_ascii_case(b) },
+            _ => false,
+        };
+        let is_opened = |f: &cobaltite_ir::File| f.keyed.as_ref().is_some_and(|k| k.is_opened);
+        let refused = all()
+            .filter_map(|(p, f)| {
                 let k = f.keyed.as_ref().filter(|k| !k.keys.is_empty())?;
-                handler.refused_open(&f.name, k.index_format.is_some()).map(|text| (f.name.clone(), text))
+                if !is_opened(f) && !all().any(|(_, g)| same(p, f, g) && is_opened(g)) {
+                    return None;
+                }
+                let first = all().find(|(_, g)| g.outer.is_none() && same(p, f, g)).map(|(_, g)| g).unwrap_or(f);
+                handler.refused_open(&first.name, k.index_format.is_some()).map(|text| (first.name.clone(), text))
             })
             .min();
         if let Some((_, text)) = refused {

@@ -405,6 +405,16 @@ fn analyze_decides_the_line_endings_usr001() {
     assert_eq!(unit["warnings"], json!([lone]), "{unit}");
     let (_, out, _) = cobaltite(&f.0, &["check", "--json", "--dialect", "GC", "MIX.cbl"]);
     assert_eq!(*with_id(&document(&out), "check.source.lone-cr")[0], lone, "{out}");
+    // An upper layer (--base): a unit analyzed again tells its warnings too; one reused keeps them in the manifest.
+    let base = f.0.join("graph3").join("manifest.json");
+    std::fs::write(f.0.join("MIX.cbl"), program("           CALL \"NOT-HERE\".")).unwrap();
+    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "upper", "--base", base.to_str().unwrap()]);
+    assert_eq!(code, Some(0), "{out} {err}");
+    assert!(err.contains("MIX.cbl:6:18: warning: this CR ends no line"), "{err}");
+    assert_eq!(unit_entry(&f, "upper")["warnings"], json!([lone]));
+    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "upper2", "--base", f.0.join("upper").join("manifest.json").to_str().unwrap()]);
+    assert!(code == Some(0) && !err.contains("this CR ends no line"), "{out} {err}");
+    assert_eq!(unit_entry(&f, "upper2")["warnings"], json!([lone]));
 }
 
 /// export (and find, through the same index of the backend): a refused file gives nothing of its calls, only why, at

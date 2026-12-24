@@ -194,7 +194,7 @@
 
 ## Pro\*COBOL：EXEC SQL の行のタブ、USQ052（T0405、T0408、2026-12-25）
 
-Pro\*COBOL がタブをどう数えるかを書いた Oracle のページはありません。ガイドは入力行の書式を COBOL コンパイラに委ねているため、ブロックの行のタブは点 `USQ052`（[マニュアルが定めない動作](../unspecified-behaviour.md#points-of-exec-sql)）です。既定では拒否し、`unguaranteed` ではコンパイラのタブ位置で行を読みます。Cobaltite が知っているのは Micro Focus のタブ位置（SOURCETABSTOP）だけです。
+Pro\*COBOL がタブをどう数えるかを書いた Oracle のページはありません。ガイドは入力行の書式を COBOL コンパイラに委ねているため、ブロックの行のタブは点 `USQ052`（[マニュアルが定めない動作](../unspecified-behaviour.md#exec-sql-の点)）です。既定では拒否し、`unguaranteed` ではコンパイラのタブ位置で行を読みます。Cobaltite が知っているのは Micro Focus のタブ位置（SOURCETABSTOP）だけです。
 
 - **コンパイラへの委任。**
   - Coding Areas：「These guidelines for source code format can be overridden by your compiler's rules.」…「Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements.」（26、2.2.4、GUID-776F3ADD；19c E96466、2.2.4、p. 2-9/2-10）。

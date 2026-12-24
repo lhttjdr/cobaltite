@@ -1015,3 +1015,14 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - AMC FAQ：全部 190 条按关键词（NCHAR、全角、PIC N、STRING、括弧、タブ、Pro\*COBOL、COBCPY、COPYPATH、DIALECT）读过。只有上面列出的条目相关。已保存：`reference/micro-focus/other-books/t0424/amc-faq/`。
 - Studio Enterprise Edition 6.0 SP2 WS2 for Windows 2016 年 web help（`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`，COPYPATH，DuckDuckGo 找到）：microfocus.com 现在返回 444（opentext.com/404）。Wayback Machine 只有其 `index.html`（2025-09-17）；`toc.html`、`HRCDRHCDIRCQ`、`HRCDRHCDIR0W`、`HRCDRHCDIR4E`、`HRCDRHCDIR2P`、`HRLHLHARES01` 和 `HHBUCHCOMP0D` 两种 URL 编码都返回 404。CDX 返回 503。
 - docs.rocketsoftware.com `netexpress_ug_51wrappack1_html`：Net Express 5.1 WP1（12 级），其页面已收录。
+
+## Micro Focus：逐张读 2.3、2.3 Update 1 和 2.3 Update 2 的图（T0433，2026-12-25）
+
+2.3、2.3 Update 1 和 2.3 Update 2 日文语言参考的每张图都与规格对照过，没有家族需要加上这些版本。结论见 [diagrams.md](../dialects/compatibility-notes/diagrams.md#micro-focus-diagrams)。
+
+- 文件夹：`reference/micro-focus/enterprise-developer-2.3-ja`、`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`，与 `enterprise-developer-3.0-ja` 及更晚的文件夹对照。
+- 按字节：文件夹中 `HRLHLH*` 或 `GUID-*` 页面显示的每张图，都与每个规格的图（其名称、`image:` 行和 `#` 行写明的 GIF）比较。ED23U2 和 VC23U2 中的每张语法图，要么与某个列出 2.3U2 的规格字节相同，要么在下面列出。
+- 按页面：没有列出 2.3U2 的 100 个家族，其页面在 ED23U2 和 VC23U2 中不存在（65），或显示与 3.0 相同的字节（20），或是托管代码的表达式页面 GUID-CF8F85BD，其七张图与 2.3 相同（17）。2.3U1 和 2.3 也是如此，唯一的其他差异是英文页面 GUID-FF194F09。
+- 人工阅读：`atamso01.gif` 到 `atamso12.gif`（HRLHLHDMSO01）、`atadgi01.gif` 到 `atadgi03.gif`（HRLHLHDDGI01）、`lrpdf605.gif` 和 `lrpdf607.gif`（HRLHLHDPF608）、`lrpdf307.gif` 和 `lrpdf308.gif`（2.1 到 2.3U1 的 HRLHLHPDF402）。每张图在所有含它的 2.x 文件夹中字节相同。
+- 不是语法：`lrclan02.gif`、`lrclan06.gif`、`lrclan07.gif`、`lrclan10.gif` 到 `lrclan12.gif`（插图；其 11.0 的图在列表中为 `not-syntax`）、`lrpdfc01.gif`（流程图）、`lrfrnt01.gif`（记法页面）、`lhglos01.gif`（勾号）、新功能页面上的一张截图，以及 2.3 文件夹中其他书的 JPEG 和 `HCOMTHESQL*` 图。
+- ED23 和 ED23U1 英文页面 GUID-FF194F09 上 4.0 的 `PERFORM` 图：各文件夹的 `sources.tsv` 给出 URL；ED23 只提供 GUID-4FAFD785。

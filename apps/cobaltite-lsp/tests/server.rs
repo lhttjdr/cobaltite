@@ -907,3 +907,43 @@ fn byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b() {
     assert_eq!(has(&found, "the byte order mark of UTF-16LE"), ["0:0-0:31"], "{found:#?}");
     e.stop();
 }
+
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED; 3.0 is not
+/// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), hover shows no offset and length but says why, and a
+/// warning tells it once for the file, as `cobaltite layout` refuses such a version (T0415, T0425). At 11.0,
+/// whose pages were read, both are as before.
+#[test]
+fn hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MFPROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTAL PIC 9(4).
+       PROCEDURE DIVISION.
+           MOVE 1 TO TOTAL.
+           GOBACK.
+";
+    for (name, syntax, known) in [("storage-mf30", "MF:3.0", false), ("storage-mf11", "MF:11.0", true)] {
+        let config = format!("[source]\ndialect = \"mf\"\nsyntax = \"{syntax}\"\n");
+        let f = Folder::new(name, &[("cobaltite.toml", &config), ("MFPROG.cbl", program)]);
+        let mut e = Editor::new(Some(&f), json!({}));
+        let uri = f.uri("MFPROG.cbl");
+        e.open(&uri, program);
+        let (_, found) = e.diagnostics(&uri);
+        let warned: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains("The storage rules of")).collect();
+        let (text, _) = e.hover(&uri, position(program, "TOTAL.")).unwrap();
+        assert!(text.contains("**data item** `TOTAL`"), "{syntax}: {text}");
+        if known {
+            assert!(warned.is_empty(), "{syntax}: {found:#?}");
+            assert!(text.contains("offset 0, length 4") && !text.contains("not shown"), "{syntax}: {text}");
+        } else {
+            assert_eq!(warned.len(), 1, "{syntax}: {found:#?}");
+            assert_eq!(warned[0]["severity"], 2, "{syntax}: a warning");
+            assert!(warned[0]["message"].as_str().unwrap().contains("Offsets and lengths of data items are not shown."), "{warned:#?}");
+            assert!(!text.contains("offset 0"), "{syntax}: {text}");
+            assert!(text.contains("Offset and length not shown: The storage rules of"), "{syntax}: {text}");
+            assert!(text.contains("MF:2.1, MF:2.2"), "{syntax}: names the versions where they are known: {text}");
+        }
+        e.stop();
+    }
+}

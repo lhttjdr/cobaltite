@@ -155,7 +155,7 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
 | ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN の既定値は 80（26、GUID-0CB1B401） | IRECLEN が ORECLEN より大きければ拒否します（ユーザーが 2026-12-22 に決定）。FORMAT=VARIABLE の例は ORECLEN なしで IRECLEN=300 を指定しており（26、GUID-B871F7A4）、これと矛盾します。ここでは ORECLEN=300 以上が必要です |
 
 - IRECLEN 桁より後のテキストは拒否します。Pro\*COBOL がそれをどう扱うかを書いたページがないためです。FORMAT=ANSI で既定値 80 なら、行の 73 から 80 桁目は見出し領域で、その後にテキストは置けません。
-- タブの後のテキストが何桁目になるかを書いたページはないため、EXEC SQL のブロックの行にタブがあれば拒否します。Micro Focus がそれを空白にした後でも、空白一つだけになった場合も含めて同じです。ガイドは入力行の書式をコンパイラに委ねています（GUID-776F3ADD、GUID-B054DAC4）。これは[マニュアルが定めない動作](../../unspecified-behaviour.md#points-of-exec-sql)の点 `USQ052` で、`--unspecified USQ052=unguaranteed` と方言 MF では行を SOURCETABSTOP（HRCDRHCDIRCE）で読み、警告付きで動きます。ブロック内のコメント行の 7 桁目より後のタブは受け付けます。そこのテキストはすべてコメントだからです（[後述](#procobol-block-area-ends)）。
+- タブの後のテキストが何桁目になるかを書いたページはないため、EXEC SQL のブロックの行にタブがあれば拒否します。Micro Focus がそれを空白にした後でも、空白一つだけになった場合も含めて同じです。ガイドは入力行の書式をコンパイラに委ねています（GUID-776F3ADD、GUID-B054DAC4）。これは[マニュアルが定めない動作](../../unspecified-behaviour.md#exec-sql-の点)の点 `USQ052` で、`--unspecified USQ052=unguaranteed` と方言 MF では行を SOURCETABSTOP（HRCDRHCDIRCE）で読み、警告付きで動きます。ブロック内のコメント行の 7 桁目より後のタブは受け付けます。そこのテキストはすべてコメントだからです（[後述](#procobol-block-area-ends)）。
 - 桁、IRECLEN、ORECLEN は、ソースを読むエンコーディング（`--encoding`）のバイトで数えます。ユーザーが 2026-12-22 に決めました。根拠は間接的で、入力行についてそう書いたページはありません（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
   - バグ 265143 と 606918（8.0.5 と 10.1 の README）は、生成する行をバイトで切ります：「72 *bytes* not columns」；
   - Pro\*C はソースを NLS_LANG の文字セットのバイトとして読みます（COMP_CHARSET、Pro\*C/C++ 9.2）；

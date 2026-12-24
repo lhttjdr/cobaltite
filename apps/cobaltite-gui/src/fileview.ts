@@ -421,6 +421,9 @@ export class FileView {
           h("thead", {}, h("tr", {}, h("th", {}, l.item), h("th", { class: "num" }, l.offset), h("th", { class: "num" }, l.length),
             h("th", { class: "num" }, l.occurs), h("th", {}, l.clauses), h("th", {}, l.place))), body)
       : h("p", { class: "hint pad" }, filter ? t.noMatches : l.none));
+    // At a version whose storage rules are not known the backend withholds offsets and lengths (T0415): say why.
+    const withheld = this.semantics.storage_unknown;
+    if (withheld) this.layoutRows.prepend(h("p", { class: "hint pad" }, backendText(withheld)));
   }
 
   private layoutRow(r: LayoutRow, record: LayoutRow | null): HTMLElement {

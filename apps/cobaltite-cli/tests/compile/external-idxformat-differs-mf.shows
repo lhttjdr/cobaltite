@@ -1,0 +1,4 @@
+BEFORE
+not supported: the option IDXFORMAT is not the same for the EXTERNAL file F in EXTIDXA and in EXTIDXB
+!IN B
+!AFTER

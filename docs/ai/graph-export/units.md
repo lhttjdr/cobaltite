@@ -110,7 +110,7 @@ write a new base layer with `analyze -o`.
 
 `bad_bytes` of a unit entry lists the bytes of the source and of what it includes which are no character of the encoding, each as `{"file", "line", "column", "text", "in"}` at the place of its U+FFFD, `in` being `comment` or `program`; the graph has U+FFFD there ([input.md](../../using/input/README.md#the-encoding-of-the-source)).
 
-`warnings` of a unit entry lists the warnings of what was read which the graph does not show, each as the diagnostic which `check --json` gives for it ([json.md](../../using/json.md)), and `analyze` tells them on standard error too:
+`warnings` of a unit entry lists the warnings of what was read which the graph does not show, each as the diagnostic which `check --json` gives for it ([json.md](../../using/json.md)), and `analyze` tells them on standard error too, for the units it parses (with `--base`, a unit reused from the base keeps its warnings in the manifest and is not told again):
 
 - the point of behaviour no manual settles which was accepted for its line endings, `USR001` or `USR002`: `{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`;
 - a lone CR with text after it on its line: `{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`.

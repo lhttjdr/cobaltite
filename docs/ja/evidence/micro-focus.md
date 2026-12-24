@@ -1016,3 +1016,14 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - AMC FAQ：190 件すべてをキーワード（NCHAR、全角、PIC N、STRING、括弧、タブ、Pro\*COBOL、COBCPY、COPYPATH、DIALECT）で読みました。関係するのは上に挙げたものだけです。保存先：`reference/micro-focus/other-books/t0424/amc-faq/`。
 - Studio Enterprise Edition 6.0 SP2 WS2 for Windows の 2016 年の Web ヘルプ（`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`、COPYPATH、DuckDuckGo で発見）：microfocus.com は今は 444（opentext.com/404）を返します。Wayback Machine にあるのは `index.html`（2025-09-17）だけで、`toc.html`、`HRCDRHCDIRCQ`、`HRCDRHCDIR0W`、`HRCDRHCDIR4E`、`HRCDRHCDIR2P`、`HRLHLHARES01`、`HHBUCHCOMP0D` はどちらの URL エンコードでも 404 です。CDX は 503 でした。
 - docs.rocketsoftware.com の `netexpress_ug_51wrappack1_html`：Net Express 5.1 WP1（レベル 12）で、そのページは収録済みです。
+
+## Micro Focus：2.3、2.3 Update 1、2.3 Update 2 の図を一枚ずつ読む（T0433、2026-12-25）
+
+2.3、2.3 Update 1、2.3 Update 2 の日本語の言語リファレンスの図をすべて仕様と照合し、これらの版を加えるべきファミリーはありませんでした。結論は [diagrams.md](../dialects/compatibility-notes/diagrams.md#micro-focus-diagrams) にあります。
+
+- フォルダー：`reference/micro-focus/enterprise-developer-2.3-ja`、`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja` を、`enterprise-developer-3.0-ja` とそれ以降のフォルダーと照合。
+- バイト列で：フォルダーの `HRLHLH*` と `GUID-*` のページが示す図を、すべての仕様の図（名前、`image:` 行、`#` 行が挙げる GIF）と比べました。ED23U2 と VC23U2 の構文図はすべて、2.3U2 を挙げる仕様とバイト列が同じか、下に挙げたものです。
+- ページで：2.3U2 を挙げない 100 のファミリーのページは、ED23U2 と VC23U2 にないか（65）、3.0 と同じバイト列を示すか（20）、マネージドの式のページ GUID-CF8F85BD で、その七枚の図は 2.3 と同じです（17）。2.3U1 と 2.3 も同じで、ほかの違いは英語のページ GUID-FF194F09 だけです。
+- 目で読んだもの：`atamso01.gif` から `atamso12.gif`（HRLHLHDMSO01）、`atadgi01.gif` から `atadgi03.gif`（HRLHLHDDGI01）、`lrpdf605.gif` と `lrpdf607.gif`（HRLHLHDPF608）、`lrpdf307.gif` と `lrpdf308.gif`（2.1 から 2.3U1 の HRLHLHPDF402）。どれも、それを持つ 2.x のフォルダーすべてで同じバイト列です。
+- 構文でないもの：`lrclan02.gif`、`lrclan06.gif`、`lrclan07.gif`、`lrclan10.gif` から `lrclan12.gif`（挿絵。11.0 の画像は一覧で `not-syntax`）、`lrpdfc01.gif`（流れ図）、`lrfrnt01.gif`（表記法のページ）、`lhglos01.gif`（チェック マーク）、新機能のページの画面写真、2.3 のフォルダーにあるほかの本の JPEG と `HCOMTHESQL*` の図。
+- ED23 と ED23U1 の英語のページ GUID-FF194F09 にある 4.0 の `PERFORM` の図：各フォルダーの `sources.tsv` に URL があります。ED23 は GUID-4FAFD785 だけを提供します。

@@ -693,3 +693,70 @@ The 2.3 pages give the name of the file and its options, but not where `extfh.cf
 - Striping (review of T0416): BKFHFHCNFGS008 of 2.3 Update 2, which was fetched but not first read as an option page, has six more options, MAXSTRIPEDIGITS (2), MAXSTRIPEFILES (16), MAXSTRIPESIZE (1 GB, 1,073,741,824 bytes), STRIPE-x (no default), STRIPENAMETYPE (0) and STRIPING (OFF), and says "ストライプ化オプションでは、大文字と小文字を区別しません"; BKFHFHCNFGS009 writes them as `Striping=on` and `Stripe-1=dir2`. HRFLRHEXFH15 says IDXFORMAT 17 to 21 cannot be under [XFH-DEFAULT].
 - IDXFORMAT: "0" is "オペレーティング システムのデフォルトの形式 (8 と同等)" in the directive (HRCDRHCDIR3N, 2.3 Update 2 to 11.0) and in the option (HRFLRHEXFH15); the directive wins over the file. HRCDRHCDIR3N also says that IDXFORMAT"2" cannot be used with ANS85.
 - The tools: curl against the amc mirror; the table of contents (`tocView.html`) of VC23U2 gives 404, so the pages were followed from BKFHFHCNFGU002 by their links.
+
+## Micro Focus: IDXFORMAT of EXTERNAL files (T0430, 2026-12-25)
+
+No page tells which program's `IDXFORMAT` an EXTERNAL indexed file is opened with when the programs which describe it differ, so such runs are refused ([execution.md](../dialects/compatibility/execution.md#the-file-handler-configuration-of-micro-focus)).
+
+- The EXTERNAL clause (HRLHLHPDF409, Visual COBOL 2.3 Update 2) requires the same external name and record lengths, and refers to the manuals of file handling for EXTERNAL files.
+- The File Control Entry (HRLHLHPDF209, 2.3 Update 2) and the same entry of COBOL for UNIX 5.0 (`user-guide-63.htm`) require only some clauses, such as PADDING CHARACTER and the keys, to be the same for an external file connector; no directive is named.
+- IDXFORMAT (HRCDRHCDIR3N, 2.3 Update 2) can be set anywhere with `$SET` and says nothing of EXTERNAL files. The local File Handling pages of 2.3 Update 2, Enterprise Developer 11.0 and Visual COBOL 8.0 (`BKFHFHNAME*`, `HHFLCHNAME*`) treat only external file names (ASSIGN TO EXTERNAL), not the EXTERNAL clause.
+- Web, through Playwright (headless Chromium) on Bing, DuckDuckGo and Google, 2026-12-25: "IDXFORMAT EXTERNAL file Micro Focus", "IDXFORMAT 指令 EXTERNAL ファイル", "IDXFORMAT 外部文件 Micro Focus", "Micro Focus EXTERNAL file connector compiled with different directives", "site:docs.rocketsoftware.com EXTERNAL files file handler FCD shared programs", "外部ファイル結合子 指令 Micro Focus 索引ファイル 形式". Google returned no results to the headless browser. The hits were the IDXFORMAT pages (directive and option), SimoTime pages, FCD pages and the Rocket community post "Scope of inline usage of IDXFORMAT" (2015), which combines the directive, `$SET` and `extfh.cfg` in programs without EXTERNAL files; none treats an EXTERNAL file.
+
+<a id="browser-search-t0435"></a>
+
+## The missing Language References, searched with a browser (T0435, 2026-12-25)
+
+A search with a real browser (the Playwright MCP tools, headless Chromium) found nine manuals that the earlier searches with curl, the Wayback CDX and WebSearch had missed. They are listed in [reference/README.md](../../reference/README.md) (rows marked T0435). Nothing was found for Micro Focus levels 2 to 9 and 13 to 15, COBOL 3.2 and 3.2J, Fujitsu NetCOBOL 13 and the Hitachi 標準仕様編.
+
+Found:
+
+- Micro Focus Net Express 3.0 J: the Language Reference and Additional Topics as PDFs, with their diagrams (`amc …/manuals/NE/books/Language_Reference.pdf`, `Language_Reference_Additional_Topics.pdf`). amc's `support/manuals.asp` lists both under "3.0 J". The earlier records only show that the folder `NE` answers 403.
+- Micro Focus Net Express 4.0 J: the Language Reference as a PDF (`NE40/books/bklr.pdf`, 741 pages, May 2003). Found from a Yahoo! JAPAN hit on `NE40/books/bkmc.pdf`. A probe of all `bk??.pdf` names gives 16 books, the same as `manuals.asp`.
+- ACUCOBOL-GT 9.2.5: the whole Reference Manual and Appendices B and F on docs.rocketsoftware.com (map `QjVsiGgw1dSZ_0w6TnJ99g`), found by its search API (`/api/khub/clustered-search`).
+- ACUCOBOL-GT 10.0, 10.0.1 and 10.2: the help CHMs in the Wayback Machine, cut at 5 MiB. `hh.exe -decompile` still gives the 239 Reference Manual pages of each, all of them whole.
+- IBM Enterprise COBOL 3.1 (SC27-1408-00), 3.3 (SC27-1408-02) and 5.1.1 (SC14-7381-02): `publibfp.dhe.ibm.com/epubs/pdf/igy3lr00.pdf`, `igy3lr20.pdf` and `igy5lr11.pdf`.
+- Fujitsu NetCOBOL V13.0.0 リリース情報 (B1WD-3695-01Z0): the release information, not the language reference.
+
+Engines (2026-12-25):
+
+- Google: `/sorry/` with HTTP 429 (a captcha) at the first query; not bypassed.
+- DuckDuckGo: a captcha ("Select all squares containing a duck"), both `html.duckduckgo.com` and `duckduckgo.com`; not bypassed.
+- Bing (`www.bing.com`, `cn.bing.com` with `ensearch=1`, `setlang=en-US&cc=US`): it answers, but with results that have nothing to do with the query (Netflix, GEICO, Hikvision, a DAC review) for every COBOL query, so it was not used.
+- Yahoo! JAPAN (Google's index): it works. About 90 queries in English, Japanese and Chinese were run as same-origin fetches from its results page. Once it gave empty pages for a while, and the queries were run again.
+
+Queries on Yahoo! JAPAN, and what they gave:
+
+- With `site:amc.rocketsoftware.co.jp` (and `/manuals/NE40`, `NE50`, `NE51`, `NE60`, `SE22`, `SE51`, `SE60`, `VCR1`): `NE40/books/bkmc.pdf`, `NE50/books/capubb.pdf`, `NE51/Readme/00hwsw.htm`, `NE/books/*.pdf`, `SE/index.htm`. No hits for `NE60`, `SE60`, `VCR1` or `NX60`.
+- "Net Express" / "Server Express" 5.1 WrapPack, 6.0, "Visual COBOL R1", "Studio Enterprise Edition" with "Language Reference", and `lhpubb.pdf`, `lrpubb.pdf`, `nx60indx.htm`: only pages already known (the NE 5.1 WP1 bundle on docs.rocketsoftware.com) or nothing on the subject.
+- "COBOL/2" "Language Reference" "Micro Focus", "Micro Focus COBOL" 3.1/3.2 "Language Reference" / "System Reference", "COBOL Workbench", "Object COBOL" 4.0, Micro Focus COBOL 3.2J / 3.1J マニュアル / 言語リファレンス, マイクロフォーカス COBOL/2 マニュアル, Micro Focus COBOL 语言参考 手册: only typewritten.org (the notes of 3.2, already here), 3kranger (already here), roug.org (CIS COBOL and LEVEL II only), the archive.org lending copy of "Micro Focus COBOL for DOS, Windows and OS/2" (1993, no text), and RM/COBOL.
+- `site:archive.org`, `site:bitsavers.org` with Micro Focus COBOL: nothing new. bitsavers has no Micro Focus folder.
+- NetCOBOL V13 COBOL文法書 (also with `site:resources.global.fujitsu` and `site:docs.fujitsu`), "NetCOBOL" V13 "Language Reference", NetCOBOL V13 语法 手册: only the V10.2 文法書 (here), the V13 user's guide, 入門ガイド B1WD-3697, マニュアル体系 B1WD-3696 and リリース情報 B1WD-3695.
+- "COBOL2002 言語 標準仕様編", `site:itpfdoc.hitachi.co.jp` 標準仕様編, "3021-3-604", "3020-3-D44", 日立 COBOL2002 標準仕様編 PDF: only the pages of 拡張仕様編, the manual lists that name 標準仕様編, and manualzz copies of other COBOL2002 books.
+- "SC27-8713-04", `site:ibm.com` "Enterprise COBOL" 6.5 "Language Reference": `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`.
+- "ACUCOBOL-GT" "Reference Manual" 10.2 / "Version 10", `site:docs.rocketsoftware.com` acucobol, `site:microfocus.com` extend-acucobol: the 9.2.5 and 10.5.1 bundles on docs.rocketsoftware.com, and the pages `acuarchive` and `acumanuals<v>` on microfocus.com.
+
+Places opened or probed directly:
+
+- amc `support/manuals.asp` (whole page): Net Express 5.0 J, 4.0 J (16 PDFs `NE40/books/bk??.pdf`), 3.0 J (20 PDFs `NE/books/<name>.pdf`), Server Express 5.0 J, 4.0 J SP2, 4.0 J, 2.2 J and 2.0 J (`SE/index.htm`).
+- amc `SE/books/`: the Language Reference that `SE/index.htm` (Server Express 2.0) links, crawled from `lrtocc.htm`: 118 pages and 544 pictures, the same bytes as `SE22/books/` (already here as `server-express-2.2-ja`) except 3 navigation pictures. So no new pictures for Server Express 2.0.
+- amc `NE40/books/` with the 13 file names of `NE50/books/` (`lrpubb.pdf` and others): 404. `bklr.pdf` under `NE30`, `NE31`, `NE50`, `NE51`, `NE60`, `SE20` to `SE60`, `OC41`, `NX40`: 404. `lrpubb.pdf`, `bklr.pdf`, `lhpubb.pdf` under `NE51`, `NE51WS1`, `NE51WP1`, `NE60`, `NE30`, `NE31`, `SE40`, `SE51`, `SE60`, `OC41`, `NE41`, `NE45`, `NE40SP1`, `NE40SP2`: 404.
+- docs.rocketsoftware.com: `/api/khub/maps` returns 1,000 maps, with no Net Express, no Server Express other than 5.1 WrapPack 2, and no Visual COBOL R1. `/bundle?labelkey=prod_net_express` gives its 404 page. The search API finds ACUCOBOL-GT only for 9.2.5, 10.5.0 and 10.5.1. A search for "ACUCOBOL-GT Version 9.0 / 9.1 / 10.0 / 10.1 / 10.2 Documentation Set" finds none of those versions.
+- microfocus.com (with a browser): `ja-jp/documentation/extend-acucobal/acuarchive/` lists 8.1.3 and older only. `acumanuals900` to `acumanuals925`, `acumanuals1001`, `1010` and `1020` give release notes and links to CHMs or online help. `acumanuals1000`, `1030` and `1040` are 404. The 10.2 web help (`/documentation/extend-acucobol/1020/extend Interoperability Suite 10.2.0=1=Web Help 2016 (MF)=en/index.html`) redirects to opentext.com.
+- Wayback CDX (it was "Temporarily Offline" at times and was asked again):
+  - `supportline …/books/Acu/<v>/extend_<v>.chm`: captures for `10`, `1001`, `1010` and `925`; that of 1010 is cut at 1 MiB.
+  - `www.microfocus.com/documentation/extend-acucobol/1020/`: `extend_1020.chm` and one page of the web help.
+  - `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.extendACUSuite`: 381 addresses, single pages, not fetched.
+  - `microfglobal.http.internapcdn.net/…/acu/900/`: none. `supportline …/ACU/901/`: no help.
+  - The CHMs of 9.0 to 9.2.4: none.
+  - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`: none.
+- www.ibm.com, with a browser: the page `docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` and `lrmvs.pdf` answer 403 ("IBM notice: The page you requested cannot be displayed"); not bypassed.
+- publibfp.dhe.ibm.com: `igy3lr00`, `igy3lr20` and `igy5lr11` answer 200 (fetched). `igy5lr00`, `igy5lr01`, `igy5lr10`, `igy5lr12`, `igy5lr13`, `igy5lr21`, `igy3lr01`, `igy3lr21`, `igy6lr41`, `igy6lr5`, `igy6lr50` to `igy6lr54`, `igy65lr`: 404.
+- resources.global.fujitsu: `b1wd-1361/{07..10}z000/`: 404. `b1wd-36{90..95,99}`, `b1wd-37{00..15}` `/01z000/`: 3695 is リリース情報 V13.0.0, 3699 is the NetCOBOL Studio ユーザーズガイド V13.0, 3704 and 3708 are other products, and the rest are 404. Per リリース情報 and マニュアル体系 (B1WD-3696), the V13 manuals are online manuals read in the product ("NetCOBOLソフトウェア説明書" の "マニュアルの参照と検索方法").
+- archive.org advanced search (title "micro focus" AND cobol, "net express", "server express", "object cobol", "cobol/2", subject "micro focus"):
+  - The Object COBOL books are lending-library scans, and Personal COBOL 1.1 is on disk images.
+  - The item `net-express` is a French magazine CD of 1999, not Micro Focus.
+  - `MicrofocusVisualObjectCobol1.0Beta2` is a 530 MB ISO of a 1995 beta, not taken.
+- www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`: the Enterprise COBOL 4.1 Language Reference, SC23-8528-00, the edition that is already here (other bytes). Not kept.
+
+Ruled out: Google and DuckDuckGo captchas and the 403 of www.ibm.com were not bypassed. archive.today was not tried (a captcha).

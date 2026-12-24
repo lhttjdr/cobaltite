@@ -1083,7 +1083,7 @@ fn cobsql_of_inputs(o: &Options) -> Result<Option<cobaltite_rules::cobsql::Cobsq
 
 /// The line endings of a file parsed by parse, query and batch, which USR001 (Micro Focus) or USR002 decides (T0411,
 /// T0429), told on standard error as check tells them; `false` if refused, when nothing else of the file is told
-/// (neither its messages nor its tree, its hits or its row).
+/// (neither its messages nor its tree, its hits or its row). Read under GC, it gets the warning at a lone CR.
 fn line_endings_taken(o: &Options, file: &Path, results: &ParseResults) -> bool {
     let terminal = results.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &o.directives));
     let found = cobaltite_ir::line_endings::line_endings(&results.source_bytes, &o.rules, terminal);
@@ -1094,9 +1094,10 @@ fn line_endings_taken(o: &Options, file: &Path, results: &ParseResults) -> bool 
     if !found.refused.is_empty() {
         return false;
     }
-    for (notice, at) in &found.accepted {
-        eprintln!("{}: warning: {}", place(at), notice.text);
-    }
+    // Internal error, not a branch: these commands take neither --unspecified nor a project (both refused in main), and
+    // no rule file sets the policy, so USR001 and USR002 have their default level, refuse, and none is accepted here.
+    assert!(found.accepted.is_empty(), "internal error: a point of the line endings was accepted without a policy which accepts it");
+    // GC reads such a file as GnuCOBOL 3.2 does: the warning at a lone CR with text after it.
     for w in &found.warnings {
         eprintln!("{}: warning: {}", place(&w.position), w.text);
     }

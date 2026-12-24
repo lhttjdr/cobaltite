@@ -312,6 +312,8 @@ export interface Semantics {
   flows: ProgramFlow[];
   messages: Message[];
   elapsed_ms: number;
+  /** Why the storage rules are not known at the version of the dialect (T0415): the layouts then have no offsets or lengths. */
+  storage_unknown?: string | null;
 }
 
 export type FileStatus = "ok" | "warning" | "error";

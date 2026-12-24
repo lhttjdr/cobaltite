@@ -83,7 +83,7 @@
 
 単位の項目の `bad_bytes` は、ソースとそれが取り込むものの中で、エンコーディングの文字でないバイトを挙げる。それぞれ `{"file", "line", "column", "text", "in"}`（`in` は `comment` か `program`）で、位置はその U+FFFD のところである。グラフではそこが U+FFFD になる（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 
-単位の項目の `warnings` は、読んだものについての警告のうちグラフに現れないものを、それぞれ `check --json` が出す診断と同じ形で挙げる（[json.md](../../using/json.md)）。`analyze` はそれを標準エラーにも出す。
+単位の項目の `warnings` は、読んだものについての警告のうちグラフに現れないものを、それぞれ `check --json` が出す診断と同じ形で挙げる（[json.md](../../using/json.md)）。`analyze` は構文解析した単位の警告を標準エラーにも出す（`--base` では、基礎の層から再利用した単位は manifest に警告を保ち、改めて出さない）。
 
 - 行の終わりについて受け入れた、マニュアルが定めない振る舞いの点 `USR001` または `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`。
 - 行のその後にテキストがある単独の CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。

@@ -53,6 +53,12 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
     let access = |f: &File| f.keyed.as_ref().map(|k| k.access);
     let keys = |f: &File| f.keyed.as_ref().map(|k| k.keys.clone());
     let number = |f: &File| f.keyed.as_ref().and_then(|k| k.number.clone());
+    // [MF] IDXFORMAT, a format of indexed files (HRCDRHCDIR3N), where it is another one than the default "0" and "8",
+    // which is the same: no page tells which program's directive an EXTERNAL file is opened with (the EXTERNAL clause,
+    // HRLHLHPDF409, refers to the manuals of file handling, which do not say; docs/evidence/README.md). Without the
+    // directive, the file handler configuration file counts, which is checked when the run starts
+    // (`Shape::refused_by_handler` of cobaltite-runtime).
+    let index_format = |f: &File| f.keyed.as_ref().and_then(|k| k.index_format).filter(|&v| v != 0 && v != 8);
     let checks = [
         (assigned, "what it is assigned to"),
         (a.record.size == b.record.size && a.smallest == b.smallest, "the length of its records"),
@@ -63,6 +69,7 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
         (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),
         (a.has_control_byte == b.has_control_byte && a.fits == b.fits, "the options ADV and VLR"),
         (a.rm_file_errors == b.rm_file_errors, "the option RM-FILE-ERRORS"),
+        (index_format(a) == index_format(b), "the option IDXFORMAT"),
     ];
     checks.into_iter().find(|c| !c.0).map(|c| c.1)
 }

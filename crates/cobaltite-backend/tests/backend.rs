@@ -900,3 +900,53 @@ fn the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d() {
         }
     }
 }
+
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED; 3.0 is not
+/// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), the backend gives no offsets and lengths, in the
+/// layouts and the declarations alike, and says why once, as `cobaltite layout` refuses such a version (T0415,
+/// T0425). The names, the rows of the records and the clauses stay. At 11.0, whose pages were read, they are there.
+#[test]
+fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
+    let b = CobaltiteBackend::new();
+    let text = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 R.
+           05 A PIC X(3).
+           05 B PIC 9(4) COMP-X.
+       PROCEDURE DIVISION.
+           MOVE 'ABC' TO A.
+           MOVE 1 TO B.
+           GOBACK.
+";
+    let at = |syntax: &str| ParserSettings { dialect: Dialect::Mf, syntax: syntax.to_string(), ..Default::default() };
+    let r = b.parse_text("t.cbl", text.to_string(), &at("MF:11.0")).unwrap();
+
+    let s = b.semantics(r.parse_id, &at("MF:11.0")).unwrap();
+    assert_eq!(s.storage_unknown, None);
+    let rows: Vec<_> = s.layouts[0].rows.iter().map(|r| (r.name.as_str(), r.offset, r.size)).collect();
+    assert_eq!(rows, [("R", Some(0), Some(5)), ("A", Some(0), Some(3)), ("B", Some(3), Some(2))]);
+    assert!(s.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")), "{:?}", s.definitions);
+    assert!(!s.messages.iter().any(|m| m.text.contains("storage rules")), "{:?}", s.messages);
+
+    let s = b.semantics(r.parse_id, &at("MF:3.0")).unwrap();
+    let why = s.storage_unknown.clone().expect("the storage rules of MF:3.0 are not known");
+    assert!(why.starts_with("The storage rules of ") && why.contains("MF:2.1, MF:2.2"), "{why}");
+    let rows: Vec<_> = s.layouts[0].rows.iter().map(|r| (r.name.as_str(), r.offset, r.size, r.moves, r.assumed)).collect();
+    assert_eq!(rows, [("R", None, None, false, false), ("A", None, None, false, false), ("B", None, None, false, false)]);
+    assert!(s.layouts[0].rows[2].clauses.contains("COMP-X"), "{:?}", s.layouts[0].rows);
+    assert!(s.definitions.iter().all(|d| d.layout.is_none()), "{:?}", s.definitions);
+    let warned: Vec<_> = s.messages.iter().filter(|m| m.text.contains("storage rules")).collect();
+    assert_eq!(warned.len(), 1, "{:?}", s.messages);
+    assert_eq!((warned[0].severity, warned[0].line, warned[0].start), (Severity::Warning, None, None));
+    assert_eq!(warned[0].text, format!("{why} Offsets and lengths of data items are not shown."));
+
+    // What the language server asks for: the names alone.
+    let names = b.names(r.parse_id, &at("MF:3.0")).unwrap();
+    assert!(names.definitions.iter().any(|d| d.name == "B OF R") && names.definitions.iter().all(|d| d.layout.is_none()));
+    assert_eq!(names.messages.iter().filter(|m| m.text.contains("storage rules")).count(), 1, "{:?}", names.messages);
+    let names = b.names(r.parse_id, &at("MF:11.0")).unwrap();
+    assert!(names.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")));
+    assert!(!names.messages.iter().any(|m| m.text.contains("storage rules")));
+}

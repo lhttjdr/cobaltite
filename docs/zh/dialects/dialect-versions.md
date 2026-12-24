@@ -41,7 +41,11 @@
   - 未知：Micro Focus 的其他级别（2.1 之前、3.0 到 10.0）、6.4 之前的 IBM、V10.2 之后的 Fujitsu。从 4.0 起 COMP-X 最多可占 16 字节，USAGE BINARY 可指定字节数（HRLHLHPDF40Q），说明方言的布局会随版本变化。
   - `cobaltite.toml` 中的 `dialect = "MF:2.3U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:2.3U2"`；`ibm:` 和 `fujitsu:` 同理。
   - 已知版本特有的差异来自 `Rules::with_syntax`，例如 Net Express 的截断表。
-  - 在这样的版本下，`check` 对每个文件警告一次（`check.dialect.storage-unchecked`，种类 `uncertain`），并继续使用该方言的规则。`layout` 不接受 `--project`。语言服务器的悬停提示和桌面应用程序的检查器在任何版本下仍按该方言的规则显示布局（[todo](../../todo.md)）。
+  - 在这样的版本下，`check` 对每个文件警告一次（`check.dialect.storage-unchecked`，种类 `uncertain`），并继续使用该方言的规则。`layout` 不接受 `--project`。
+  - 在这样的版本下，语言服务器和桌面应用程序不显示偏移量和长度（T0425）。名字、子句和记录的各行保留；文件有一条警告说明原因。
+    - 数据项的悬停提示写 "Offset and length not shown" 并附上原因。
+    - 桌面应用程序的检查器和布局表显示原因，而不是字节。
+    - 测试：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（语言服务器），各在 `MF:3.0` 和 `MF:11.0` 下。
 
 为 T0415 核对的 Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Enterprise Developer 手册，以及 Visual COBOL 2.3 Update 2）。每页在这七个版本中说法相同，且与 MF.toml 一致：
 

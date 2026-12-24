@@ -83,7 +83,7 @@
 
 单元条目的 `bad_bytes` 列出源文件及其包含的文件中不是该编码字符的字节，每一处为 `{"file", "line", "column", "text", "in"}`（`in` 为 `comment` 或 `program`），位置是其 U+FFFD 所在处；图中那里是 U+FFFD（[input.md](../../using/input/README.md#源程序的编码)）。
 
-单元条目的 `warnings` 列出读取中图所不显示的警告，每条的形式与 `check --json` 给出的诊断相同（[json.md](../../using/json.md)）；`analyze` 也把它们输出到标准错误：
+单元条目的 `warnings` 列出读取中图所不显示的警告，每条的形式与 `check --json` 给出的诊断相同（[json.md](../../using/json.md)）；`analyze` 也把它所解析的单元的警告输出到标准错误（使用 `--base` 时，从基础层复用的单元在 manifest 中保留其警告，不再输出）：
 
 - 因换行符而被接受的、没有手册规定的行为的点 `USR001` 或 `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`；
 - 其所在行后面还有文本的单独 CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。

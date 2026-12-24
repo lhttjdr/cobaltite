@@ -1,6 +1,7 @@
 id: GUID-9DC35258-8915-49FF-A749-703A1350E671
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, cast-expression
 versions: 3.0-11.0
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
