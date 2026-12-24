@@ -1609,6 +1609,17 @@ fn micro_focus_2_3_updates_by_product() {
     for version in ["MF:2.3", "MF:2.2U2", "MF:17"] {
         assert_ne!(directive_warnings(region, version), 0, "{version}");
     }
+    // The messages, where strict mode reports them.
+    let texts = parse(&program("78 K1 VALUE TRUE.", "STOP RUN."), "MF:2.3U1").warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
+    assert!(texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 2")), "{texts:?}");
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+         \x20      WORKING-STORAGE SECTION.\n{region}\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+    );
+    let strict = Some(Dialect::from_name("MF:2.3").unwrap());
+    let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
+    let texts = CobolParser::new(config).unwrap().parse_string(&source).warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
+    assert!(texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{texts:?}");
 }
 
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
