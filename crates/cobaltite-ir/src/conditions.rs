@@ -14,7 +14,7 @@ use cobaltite_semantics::{Category, ProgramId};
 
 use crate::lower::Lowerer;
 use crate::national::as_bytes;
-use crate::operands::{decimals, is_floating, number_of, Value};
+use crate::operands::{decimals, is_floating, number_of, unquoted, Value};
 use crate::syntax::{error, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -326,8 +326,16 @@ impl Lowerer<'_> {
                 // What SET ... TO FALSE moves is not one of them.
                 Part::Word(w) if matches!(w.as_str(), "WHEN" | "SET" | "TO" | "FALSE") && !out.is_empty() => break,
                 Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
-                    // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`.
-                    let before = there.dbcs_literals.replace(Some(false));
+                    // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`. A quoted literal of DBCS
+                    // characters only, an NCHAR literal up to level 15 (`old_nchar_literal`), is one only for an item of
+                    // class NCHAR: for another item it is an alphanumeric literal (Net Express 5.1 WP1 lhedbc0s.htm
+                    // "Condition-name"; the Japanese HRLHLHEDBC01 of 2.3 Update 2), so it is not looked at there.
+                    let text = text_of(&node);
+                    let upper = text.trim().to_uppercase();
+                    let quoted = unquoted(upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start()).is_some();
+                    let item = there.program.conditions[condition].item;
+                    let of_dbcs = || there.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
+                    let before = there.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
                     let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
                     let dbcs = there.dbcs_literals.replace(before) == Some(true);
                     let value = value?;

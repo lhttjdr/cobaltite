@@ -128,9 +128,11 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - 出典：AMC ホワイトペーパー「Visual COBOL アプリケーション互換性ガイド」（2025-12）の 6.1 の No. 2。`reference/micro-focus/other-books/t0424/` にあります。例は `A-WK PIC X(08)` に `MOVE "あいう" TO A-WK` してから `IF A-WK = "あいう"` とするもので、Visual COBOL では真（定数は半角空白で埋まる）、旧製品では偽（全角空白で埋まる）です。
 - レベル 15 まで：NCHAR 項目の `VALUE` になり、DBCS の空白で埋め、項目より長くはできません（MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 と 5.1 WP1 の「NCHAR Literals」）。NCHAR 項目と比較でき（HRLHLHEDBC0T）、`JUSTIFIED` の NCHAR 項目に転記できます（HRLHLHEDBC0Y S2）。これを伴う `ALL` は NCHAR 定数を伴う `ALL` です。
 - レベル 15 までも拒否：英数字項目との比較。`N"..."` と同じです。ホワイトペーパーは DBCS の空白で埋める例を 1 つ示すだけで規則ではなく、HRLHLHEDBC0T は DBCS の作用対象しか埋めません。
-- レベル 16 から：英数字なので、NCHAR 項目の `VALUE`、NCHAR 項目との比較、`JUSTIFIED` の NCHAR 項目への送り出し側としては拒否します。2.1 から 2.3 Update 2 の日本語版 HRLHLHEDBC01 はまだ NCHAR 定数としていますが（「NCHAR 定数」、s012、s013）、後のホワイトペーパーがこれを正しています。3.0 からは DBCS の章も同じことを述べます（HRLHLHEDBC01S010、HRLHLHDBCS01S015）。
+- レベル 15 までは、英数字の作用対象と混ぜた `STRING`、`UNSTRING`、`INSPECT` も拒否します。1 つが NCHAR ならすべてが NCHAR だからです（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。2.1 からは実行します。
+- 英数字項目に転記するとバイトはそのままで、半角空白で埋めます。すべてのレベルで同じです（HRLHLHEDBC0Y G2）。NCHAR 字類でない項目のレベル 88 の値としては、すべてのレベルで英数字です（Net Express 5.1 WP1 lhedbc0s.htm「Condition-name」、2.3 Update 2 の日本語版 HRLHLHEDBC01）。
+- レベル 16 から：英数字なので、NCHAR 項目の `VALUE`、NCHAR 項目との比較、`JUSTIFIED` の NCHAR 項目への送り出し側としては拒否します。同じ節の No. 1 がこの場合を示しています：`PIC G(10) VALUE "あいう"` の定数は英数字になり、項目の字類と矛盾します。2.1 から 2.3 Update 2 の日本語版 HRLHLHEDBC01 はまだ NCHAR 定数としていますが（「NCHAR 定数」、s012、s013）、後のホワイトペーパーがこれを正しています。3.0 からは DBCS の章も同じことを述べます（HRLHLHEDBC01S010、HRLHLHDBCS01S015）。
 - `NCHAR` がないとき、また `DBCS` のときは、すべてのレベルで英数字です（HRLHLHDBCS01S015、HRCDRHCDIR4J）。
-- それ以外の箇所、たとえば英数字項目の `VALUE` では、どちらの解釈でもバイトは同じです（NCHAR 定数を英数字項目に転記する場合、HRLHLHEDBC0Y G2）。
+- それ以外の箇所、たとえば英数字項目の `VALUE` では、どちらの解釈でもバイトは同じです。
 - テスト：`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` の `nchar2_quoted_dbcs_literal_white_paper_6_1_2` と `nchar2_value_by_version_hrlhlhedbc01_s012`。
 
 レベル 18 まで（Enterprise Developer と Visual COBOL 2.3 Update 2、およびそれ以前の製品）は、NCHAR 項目の `VALUE` に `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE` も書けます。3.0 から、およびバージョンなしの `MF` では拒否します（下記）。

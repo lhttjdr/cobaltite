@@ -128,9 +128,11 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 来源：AMC 白皮书《Visual COBOL アプリケーション互換性ガイド》（2025-12）第 6.1 节第 2 项，位于 `reference/micro-focus/other-books/t0424/`。它的示例是 `A-WK PIC X(08)`，先 `MOVE "あいう" TO A-WK`，再 `IF A-WK = "あいう"`：在 Visual COBOL 中为真（字面量用单字节空格填充），在旧产品中为假（用 DBCS 空格填充）。
 - 到级别 15：作为 NCHAR 数据项的 `VALUE`，用 DBCS 空格填充，不能比数据项长（MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 与 5.1 WP1 的 “NCHAR Literals”）；与 NCHAR 数据项比较（HRLHLHEDBC0T）；传送给 `JUSTIFIED` 的 NCHAR 数据项（HRLHLHEDBC0Y S2）；带它的 `ALL` 就是带 NCHAR 字面量的 `ALL`。
 - 到级别 15 仍拒绝：与字母数字数据项比较，和 `N"..."` 一样。白皮书只给出 DBCS 填充的一个例子，不是规则，而 HRLHLHEDBC0T 只对 DBCS 操作数填充。
-- 从级别 16 起：是字母数字的，因此作为 NCHAR 数据项的 `VALUE`、与 NCHAR 数据项比较、作为传送给 `JUSTIFIED` NCHAR 数据项的发送项都被拒绝。2.1 到 2.3 Update 2 的日文版 HRLHLHEDBC01 仍称它为 NCHAR 字面量（“NCHAR 定数”，s012、s013），较晚的白皮书纠正了这一点。从 3.0 起 DBCS 章也这样说（HRLHLHEDBC01S010、HRLHLHDBCS01S015）。
+- 到级别 15 也拒绝：在 `STRING`、`UNSTRING` 和 `INSPECT` 中与字母数字操作数混用，因为只要有一个是 NCHAR，所有操作数都是（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）；从 2.1 起可以执行。
+- 传送给字母数字数据项时保持字节不变，用单字节空格填充，所有级别相同（HRLHLHEDBC0Y G2）。作为所属数据项不是 NCHAR 类的级别 88 的值，所有级别下都是字母数字的（Net Express 5.1 WP1 lhedbc0s.htm “Condition-name”；2.3 Update 2 的日文版 HRLHLHEDBC01）。
+- 从级别 16 起：是字母数字的，因此作为 NCHAR 数据项的 `VALUE`、与 NCHAR 数据项比较、作为传送给 `JUSTIFIED` NCHAR 数据项的发送项都被拒绝。同一节第 1 项给出了这种情况：`PIC G(10) VALUE "あいう"` 此时带的是字母数字字面量，与数据项的类不符。2.1 到 2.3 Update 2 的日文版 HRLHLHEDBC01 仍称它为 NCHAR 字面量（“NCHAR 定数”，s012、s013），较晚的白皮书纠正了这一点。从 3.0 起 DBCS 章也这样说（HRLHLHEDBC01S010、HRLHLHDBCS01S015）。
 - 没有 `NCHAR` 时，以及有 `DBCS` 时，所有级别下都是字母数字的（HRLHLHDBCS01S015、HRCDRHCDIR4J）。
-- 其他地方，例如作为字母数字数据项的 `VALUE`，两种解释下字节相同（NCHAR 字面量传送给字母数字数据项，HRLHLHEDBC0Y G2）。
+- 其他地方，例如作为字母数字数据项的 `VALUE`，两种解释下字节相同。
 - 测试：`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` 中的 `nchar2_quoted_dbcs_literal_white_paper_6_1_2` 和 `nchar2_value_by_version_hrlhlhedbc01_s012`。
 
 到级别 18 为止（Enterprise Developer 与 Visual COBOL 2.3 Update 2，以及更早的产品），NCHAR 数据项的 `VALUE` 还可以是 `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE`。从 3.0 起，以及不带版本的 `MF`，它们被拒绝（见下）。

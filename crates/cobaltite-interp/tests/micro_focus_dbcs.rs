@@ -769,7 +769,7 @@ fn nchar2_value_by_version_hrlhlhedbc01_s012() {
     }
     // From Visual COBOL 2.1 (level 16) alphanumeric (white paper 6.1-2), so refused, with the white paper named.
     for syntax in ["MF:2.1", "MF:16", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:12.0"] {
-        let expected = "a defect fixed in Visual COBOL, where it is alphanumeric (AMC white paper \"Visual COBOL アプリケーション互換性ガイド\", 6.1 item 2)";
+        let expected = "a defect fixed in Visual COBOL, where it is alphanumeric (AMC white paper \"Visual COBOL アプリケーション互換性ガイド\", 6.1 item 2; by item 1 `PIC G(10) VALUE \"あいう\"` then has an alphanumeric literal";
         refused_at(syntax, &value("\"日本\""), expected);
     }
     // ZERO: an NCHAR literal at 2.1 to 2.3 Update 2 (levels 16 to 18), and by the English manuals before (levels up to 12).
@@ -880,6 +880,42 @@ fn nchar2_quoted_dbcs_literal_white_paper_6_1_2() {
     for value in ["ALL \"日\"", "ALL N\"日\""] {
         let all = source("NCHAR\"2\"", "", &format!("01 N PIC N(3) VALUE {value}."), "    DISPLAY N");
         assert_eq!(run_at(Some("MF:NE5.1"), &all), bytes(&[&NICHI, &NICHI, &NICHI, b"\n"]), "{value}");
+    }
+    // HRLHLHEDBC0Y G2: moved to an alphanumeric item it keeps its bytes, padded with spaces of one byte, at 5.1 WP1 as at 2.1.
+    let moved = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", "    MOVE \"あいう\" TO A-WK\n    DISPLAY A-WK \"|\"");
+    for syntax in ["MF:NE5.1", "MF:2.1"] {
+        assert_eq!(run_at(Some(syntax), &moved), bytes(&[&A, &[0x82, 0xA2], &[0x82, 0xA4], b"  |\n"]), "{syntax}");
+    }
+    // The value of a level 88 whose item is not of class NCHAR is an alphanumeric literal (Net Express 5.1 WP1
+    // lhedbc0s.htm "Condition-name"; the Japanese HRLHLHEDBC01 of 2.3 Update 2).
+    let named = source(
+        "NCHAR\"2\"",
+        "",
+        "01 X PIC X(4).\n   88 C VALUE \"日本\".",
+        "    MOVE \"日本\" TO X\n    IF C DISPLAY \"C\" END-IF\n    MOVE SPACES TO X\n    SET C TO TRUE\n    DISPLAY X",
+    );
+    for syntax in ["MF:NE5.1", "MF:2.1"] {
+        assert_eq!(run_at(Some(syntax), &named), bytes(&[b"C\n", &NICHI, &HON, b"\n"]), "{syntax}");
+    }
+    // STRING, UNSTRING and INSPECT: all operands are NCHAR if one is (HRLHLHEDBC0X, HRLHLHEDBC10, HRLHLHEDBC11), so
+    // with alphanumeric items refused up to level 15, and alphanumeric from 2.1.
+    let strings = "01 X PIC X(4) VALUE X\"93FA967B\".\n01 Y PIC X(4).\n01 K PIC 9(2) VALUE 0.";
+    let statements = [
+        ("    STRING \"日\" X DELIMITED BY SIZE INTO Y\n    DISPLAY Y", bytes(&[&NICHI, &NICHI, b"\n"])),
+        ("    UNSTRING X DELIMITED BY \"本\" INTO Y\n    DISPLAY Y", bytes(&[&NICHI, b"  \n"])),
+        ("    INSPECT X TALLYING K FOR ALL \"日\"\n    DISPLAY K", b"01\n".to_vec()),
+    ];
+    for (statement, shown) in statements {
+        let program = source("NCHAR\"2\"", "", strings, statement);
+        refused_at("MF:NE5.1", &program, "if one item or literal of this statement is of class DBCS, all are");
+        assert_eq!(run_at(Some("MF:2.1"), &program), shown, "{statement}");
+    }
+    // N"..." compared with an alphanumeric item: refused at every level, without the note on quoted literals.
+    let n = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", "    IF A-WK = N\"あいう\" DISPLAY \"T\" END-IF");
+    for syntax in ["MF:NE5.1", "MF:2.1"] {
+        let e = lowered_with(&n, win, Some(SJIS), false, Some(syntax)).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902)")), "{syntax}: {e:?}");
+        assert!(!e.iter().any(|e| e.contains("6.1 item 2")), "{syntax}: {e:?}");
     }
     for syntax in ["MF:2.1", "MF:12.0"] {
         let compared = source("NCHAR\"2\"", "", data, "    IF N = \"日\" DISPLAY \"EQ\" END-IF");

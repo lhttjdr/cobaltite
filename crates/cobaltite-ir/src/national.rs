@@ -329,7 +329,7 @@ impl Lowerer<'_> {
                     "not supported: a quoted literal as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): \
                      a quoted literal of DBCS characters only was one in the products before Visual COBOL (Net Express 5.1 WP1 lhedbc01.htm \
                      \"NCHAR Literals\"), a defect fixed in Visual COBOL, where it is alphanumeric (AMC white paper \"Visual COBOL アプリケーション互換性\
-                     ガイド\", 6.1 item 2), and from 3.0 the literals of the NCHAR chapter are those of the DBCS chapter (HRLHLHEDBC01S010), where \
+                     ガイド\", 6.1 item 2; by item 1 `PIC G(10) VALUE \"あいう\"` then has an alphanumeric literal, at odds with the class of the item), and from 3.0 the literals of the NCHAR chapter are those of the DBCS chapter (HRLHLHEDBC01S010), where \
                      a quoted literal is alphanumeric even with DBCS characters only (HRLHLHDBCS01S015); N\"...\" is an NCHAR literal in every version"
                 ),
             ),
@@ -666,6 +666,34 @@ impl Lowerer<'_> {
         Ok((value?, is_dbcs))
     }
 
+    /// [MF] Whether `text`, the source of a relation, has a quoted literal without a prefix (no N, G or X) whose
+    /// characters all have two bytes in the encoding of the source: what `old_nchar_literal` takes up to level 15.
+    fn has_quoted_dbcs_literal(&self, text: &str) -> bool {
+        let encoding = self.source_encoding();
+        let two_bytes = |c: char| cobaltite_core::util::encoded_length(c, encoding.as_deref()) == Some(2);
+        let mut chars = text.chars();
+        let mut before: Option<char> = None;
+        while let Some(c) = chars.next() {
+            if c == '"' || c == '\'' {
+                let mut content = String::new();
+                for d in chars.by_ref() {
+                    if d == c {
+                        break;
+                    }
+                    content.push(d);
+                }
+                let prefixed = before.is_some_and(|b| b.is_ascii_alphanumeric() || b == '-');
+                if !prefixed && !content.is_empty() && content.chars().all(two_bytes) {
+                    return true;
+                }
+                before = Some(c);
+                continue;
+            }
+            before = Some(c);
+        }
+        false
+    }
+
     /// [MF] A comparison with an item or literal of class DBCS of the directive DBCS: each one an item of
     /// class DBCS, a group (HRLHLHDBCS0ZU902), a DBCS literal, or SPACE, the only figurative constant
     /// which is one (HRLHLHDBCS01U777). The bytes are compared, the shorter padded with DBCS spaces, see
@@ -673,8 +701,9 @@ impl Lowerer<'_> {
     pub(crate) fn check_micro_focus_dbcs(&self, a: &Operand, a_literal: bool, b: &Operand, b_literal: bool, node: &Tree) -> Result<()> {
         if a.dbcs_space().is_none() && b.dbcs_space().is_none() {
             // [MF] Up to level 15, with NCHAR, a quoted literal of DBCS characters only is one too (`old_nchar_literal`).
+            // Only where the relation has such a literal, not for N"..." alone.
             let old = self.program.settings.nchar && self.program.settings.rules.mf_level().is_some_and(|level| level <= 15);
-            let quoted = if old {
+            let quoted = if old && self.has_quoted_dbcs_literal(&text_of(node)) {
                 ": with NCHAR, up to level 15 a quoted literal of DBCS characters only is an NCHAR literal too, as the products before Visual \
                  COBOL took it (AMC white paper \"Visual COBOL アプリケーション互換性ガイド\", 6.1 item 2), and the white paper shows only that \
                  such a literal compared with a longer alphanumeric item is padded with DBCS spaces, not the rule"
