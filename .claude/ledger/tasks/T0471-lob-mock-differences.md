@@ -1,0 +1,29 @@
+---
+id: T0471
+title: "LOB mock vs Oracle: FILECLOSEALL with no open file (ORA-22289) and LOADFROMFILE 0 on an opened BFILE (ORA-21560)"
+owner: procobol-engineer
+priority: medium
+size: S
+estimate_h: 1
+actual_min: 0
+progress: 0
+state: planned
+worktree:
+branch:
+depends: T0380
+claims:
+---
+
+## Brief
+
+Measured by T0380 on Oracle Free 23.26.4 (tasks/T0380-ub-sql-rest.md, Notes for others): DBMS_LOB.FILECLOSEALL with no file open raises ORA-22289, but the mock gives no error; LOADFROMFILE of amount 0 on an opened BFILE raises ORA-21560, but both the Rust and Java paths load nothing without error. Make the mock (Rust and Java) and the database path agree with the measurement, or register the point; tests at the place, Oracle suite, docs en/zh/ja.
+
+## Time
+
+## Log
+
+- 2026-12-25 08:22 pm: created from T0380's notes.
+
+## Result
+
+## Notes for others

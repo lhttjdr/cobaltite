@@ -7,11 +7,11 @@ size: M
 estimate_h: 1.5
 started: 2026-12-25 07:22
 finished: 2026-12-25 07:42
-commits: [fafe3c6dc, 5dedb0a0b, 5257c311e]
-updated: 2026-12-25 07:58
-actual_min: 41
+commits: [fafe3c6dc, 5dedb0a0b, 5257c311e, df6bc130e, 13e64b15d, 6d13db7ed]
+updated: 2026-12-25 08:22
+actual_min: 69
 progress: 90
-state: running
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0403-dbspace-later-set
 branch: t0403-dbspace-later-set
 depends: T0398 merged
@@ -28,6 +28,9 @@ T0398 keeps refusing a DBSPACE inside a program that changes the setting, as a C
 - 2026-12-25 07:50 → 07:53 runtime-engineer (12 min)
 - 2026-12-25 07:44 → 07:48 reviewer (4 min)
 - 2026-12-25 07:54 → 07:58 reviewer (4 min)
+- 2026-12-25 07:59 → 08:10 runtime-engineer (11 min)
+- 2026-12-25 08:14 → 08:16 runtime-engineer (14 min)
+- 2026-12-25 08:19 → 08:22 reviewer (3 min)
 
 ## Log
 
@@ -41,6 +44,12 @@ T0398 keeps refusing a DBSPACE inside a program that changes the setting, as a C
 - 2026-12-25 07:53 runtime-engineer: review fix (Log 07:48): Lowerer::dbcs_space_turned is now an Rc<Cell> shared with the lowerers around (nested programs), so GLOBAL items of an outer program follow the statement of the nested one (covers place_in, owner().kind_of in strings.rs/markup.rs). (a) level 88 of a DBCS item used where DBSPACE differs from its entry: refused in operands.rs conditional_variable (IF and SET TO TRUE), HHBUCHCOMP08 does not settle it. (b) options.md test lists en/zh/ja updated. Tests: dbspace_later_set_nested_global_hhbuchcomp08, dbspace_later_set_level_88_hhbuchcomp08, compiled dbspace-later-set-nested-mf.cbl. EC2: check 0 warnings, micro_focus_dbcs 51/51, programs nested 1/1, manual_pages 3/3, cli compile 1/1. Commit 5257c311e.
 
 - 2026-12-25 07:58 reviewer: re-review of 5257c311e, verdict MUST-FIX. (1) The level-88 refusal (operands.rs:128-148) is a manual-silent point and must go through the unspecified policy like UDI007/UDI008/UDT042 (design.md; docs/unspecified-behaviour.md:125-127 "every back end asks decide"): register a code (UDI0xx/UDT0xx, class unknown), ask registry().decide with self.program.settings.rules.unspecified at that place, message with the code; record an unguaranteed choice (the entry's setting would match how item VALUEs follow their entry, lower.rs:1491) or none (every level refuses, "no level accepts it"); test refuse and --unspecified unguaranteed at the place (dbspace_later_set_level_88_hhbuchcomp08 covers only the default); regenerate Unspecified.java (cobaltite-java tests/unspecified.rs, COBALTITE_WRITE_UNSPECIFIED=1); list the point in docs/unspecified-behaviour.md en/zh/ja and the inventory. (2) No search record: the message says "no page tells", but docs/evidence has no entry of what was searched for the 88/DBSPACE question (evidence.md steps 1-4); add it. (3) Doubt, minor: debugging.rs:551 USE FOR DEBUGGING on such a condition-name now reaches the refusal though it only shows the item, not the 88 values; exempt or justify. Checked OK: nested GLOBAL fix (Rc<Cell> shared through outer, lower.rs:380; statement() and initial_value replace/restore, so place_in and kind_of in strings.rs/markup.rs see the statement's flag); interp test and compiled dbspace-later-set-nested-mf.cbl, bytes 93FA8140|93FA2020|93FA2020 consistent; 88 refusal reached in IF and SET TO TRUE with DISPLAY "BEFORE" not run; same-setting cases run; old message text referenced nowhere else; options.md test lists en/zh/ja complete, CJK spacing ok; no #[test] taken; no vendor comparison.
+
+- 2026-12-25 08:10 runtime-engineer: re-review fix (Log 07:58): level 88 across a later $SET DBSPACE is the registered point UNC019 (national.toml; UNC prefix = DBCS and national; avoids the inventory proposals UDI009+ which mean other places), asked via Lowerer::decide in operands.rs conditional_variable; default and measured refuse, unguaranteed takes the statement's DBCS space with the warning (test checks output and notice). USE FOR DEBUGGING exempt (conditional_variable_shown in debugging.rs); tested via USE FOR DEBUGGING ON C mentioned by IF EMPTY: one refusal at default, runs with one warning at unguaranteed. Unspecified.java regenerated on this branch only (+3 lines). Docs en/zh/ja: unspecified-behaviour.md (status 230 / UNC 1, table row, notes, inventory counts 527, UNC 19), inventory row UNC019, evidence/micro-focus.md#dbspace-level-88 (HHBUCHCOMP08, HRCDRHCDIR2J of 2.1-2.3 and VC 5.0, cyadir, HRLHLHPDF60I, HRLHLHPDF40R, HRLHLHDBCS0X, HRLHLHEDBC01, DuckDuckGo en/ja; Google/Bing via Playwright not searched), options.md. EC2: check 0 warnings, java unspecified 2/2, rules unspecified 19/19, micro_focus_dbcs 51/51. Commits df6bc130e, 13e64b15d. Merge note: T0426 adds UCA001/002, so the 230 count and Unspecified.java need a recount at merge.
+
+- 2026-12-25 08:16 runtime-engineer: merged origin/main 03434449c (batch 250) in 6d13db7ed: conflicts only in the status line of unspecified-behaviour.md en/zh/ja, resolved to 232 points (UCA 2 + UNC 1); inventory unchanged by main (527 rows, UNC 19); Unspecified.java regenerated on EC2; test fn union checked (no fn lost). Search step 2: Bing via Playwright (cached Chromium), 8 queries en/ja, no COBOL hit; Google captcha, not used; evidence sections en/zh/ja and UNC019 searched text updated. EC2: check 0 warnings, java unspecified 2/2, rules unspecified 19/19, micro_focus_dbcs 51/51.
+
+- 2026-12-25 08:22 reviewer: re-review of 6d13db7ed (df6bc130e, 13e64b15d, merge), verdict PASS. Nested GLOBAL (shared Rc<Cell>, lower.rs:382) ok; UNC019 registered (national.toml), asked at operands.rs:141 via Lowerer::decide in IF and SET TO TRUE; tested at default, measured and UNC019/UNC/global unguaranteed with its notice; nothing runs before the refusal; the 88 entry node is the dataDescriptionEntry of the turned set (same-setting case runs); debugging exempt (conditional_variable_shown, debugging.rs:551) and tested; evidence en/zh/ja with DuckDuckGo and Bing steps, Google captcha recorded; registry 232 codes = status line en/zh/ja; inventory 527 rows, UNC 19; Unspecified.java 696 rows = 232x3; merge: fn union kept in every .rs differing between parents (instance_of_and_contains_are_refused_hrlhlhpdf60m gone only because main deleted it). Minor, not blocking: place text operands.rs:133-137 lists fewer searched places than the registry; no Chinese web search (evidence.md step 2).
 
 ## Result
 Commit fafe3c6dc on t0403-dbspace-later-set.
@@ -60,3 +69,7 @@ Commit fafe3c6dc on t0403-dbspace-later-set.
 - 2026-12-25 07:48 pm: review must-fix (nested GLOBAL DBCS item uses outer lowerer setting) + 88 VALUE SPACE reading + options.md test list; sent back.
 - 2026-12-25 07:54 pm: 5257c311e (nested GLOBAL, level-88 refusal, docs) reported; re-review dispatched.
 - 2026-12-25 07:55 pm: re-review: level-88 refusal must be a registered unspecified point (default + unguaranteed tests, Unspecified.java, docs) + evidence record; debugging exemption. Sent back.
+- 2026-12-25 08:11 pm: df6bc130e 13e64b15d (UNC019 registered, debugging exempt, evidence) reported; asked to merge main (232 points) and finish Bing search before re-review.
+- 2026-12-25 08:18 pm: verified 6d13db7ed (merge, clean); re-review dispatched.
+- 2026-12-25 08:22 pm: re-review passed (minor: message lists fewer search steps; no zh web search). ready-to-merge.
+- 2026-12-25 08:41 pm: merged in batch 251 (main 95fe27ee2).

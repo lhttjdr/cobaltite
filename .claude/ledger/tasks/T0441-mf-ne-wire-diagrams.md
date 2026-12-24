@@ -29,3 +29,4 @@ After T0438 and T0440 give the reading tables: add MF:11/MF:12 to VERSIONS in on
 ## Result
 
 ## Notes for others
+- 2026-12-25 08:18 pm: from T0440 Result: NE 4.0 already has DEFINED, >>IF, >>EVALUATE TRUE (same as 5.0 spec) and >>EVALUATE value, procedure-pointer comparison, constant expression (drawn differently); typed-text formats show no underlines; p280 ZERO-FILL rests on text. Source: tasks/T0440-mf-ne40-reading.md

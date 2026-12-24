@@ -429,3 +429,13 @@ Retro: one red batch run (~25 min of box) from a fix whose task tests did not co
 | T0443 | 1.0 | 20 | 0.33 | research; widened once |
 
 Retro: T0426's rounds came from scope the brief did not name (compiled/Java parity, SET ADDRESS). Briefs for parameter/condition semantics must name: run, compiled and Java; every way the address of a parameter can change. Reviewers catch "refusal for manual-silent behaviour must be a registered point" repeatedly (T0403, T0431) - briefs now say: a new refusal where no manual settles it is a registered unspecified point with default + non-default tests.
+
+### Batch 251 (2026-12-25, main 95fe27ee2)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0438 | 2.0 | 49 | 0.41 | NE 3.0 reading, split part (a) |
+| T0403 | 1.5 | 69 | 0.77 | two review returns (nested GLOBAL, level 88 as UNC019) |
+| T0440 | 2.5 | 50 | 0.33 | one review return (misread brace, docs bullet) |
+
+Retro: reading tasks land near 0.35-0.4; tasks whose refusal becomes a registered point take two review rounds (T0403), so give them factor 0.7. Batch green at first run (3360 tests). Push blocked by a full C: drive on the workstation (not a build); repaired by checking out the merged files, then fast-forward. New rule for the PM: check `df -h /c` before a merge-tester run and at each 进度; delete merged worktrees after each batch (110 had piled up, ~8 GB).
