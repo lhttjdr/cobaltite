@@ -108,7 +108,7 @@ impl Entries {
             Corner::Packed(p) => Corner::Packed(self.item(p)),
             Corner::Numbers(line, column) => Corner::Numbers(self.number(line), self.number(column)),
         };
-        Showing { at, pieces: s.pieces.iter().map(|p| self.piece(p)).collect() }
+        Showing { at, pieces: s.pieces.iter().map(|p| self.piece(p)).collect(), levels: s.levels.clone() }
     }
 
     fn form(&mut self, f: &Form<InProgram>) -> Form<Located> {
@@ -148,8 +148,9 @@ impl Gen<'_> {
                 colour: w.colour.as_ref().map(|n| e.number(n)),
                 is_bright: w.is_bright,
                 area: w.area.as_ref().map(|p| e.item(p)),
+                levels: w.levels.clone(),
             }))),
-            OnScreen::Call(ScreenCall::CloseWindow { area }) => ScreenStatement::Call(ScreenCall::CloseWindow { area: e.item(area) }),
+            OnScreen::Call(ScreenCall::CloseWindow { area, levels }) => ScreenStatement::Call(ScreenCall::CloseWindow { area: e.item(area), levels: levels.clone() }),
         };
         if let Some(what) = e.refused {
             return self.refuse(&what);

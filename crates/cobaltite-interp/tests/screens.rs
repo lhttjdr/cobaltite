@@ -140,7 +140,7 @@ fn typing() {
     // Reference (HRLHLHPDF205) and a number in the book of Adis (BKCICIADISS031), so it is refused.
     check("", data, "ACCEPT X AT 0101 WITH AUTO DISPLAY X AT 0201.", "['wxyz']", &end("2,5", "wxyz\nwxyz\n"));
     let out = typed(&source(special, data, "ACCEPT X AT 0101 WITH AUTO."), "['wxyz']");
-    assert!(out.ends_with("as the Language Reference gives the character 1 for it and the book of Adis the number 1"), "{out}");
+    assert!(out.contains("as the Language Reference gives the character 1 for it and the book of Adis the number 1 (USC041 "), "{out}");
     // Nothing is typed, so nothing is changed.
     accept("MOVE 'A' TO X ACCEPT X AT 0101 WITH UPPER", "'{Enter}'", "X AT 0201", "2,5", "A\nA\n");
     accept("ACCEPT X AT 0101 WITH UPPER", "'xy{Enter}'", "X AT 0201", "2,5", "XYCD\nXYCD\n");
@@ -167,7 +167,7 @@ fn keys() {
     // A place in no field: the next field by the Language Reference, the first by the book of Adis
     // (BKCICIADISS001 to 067 of Visual COBOL 11.0; BKCICIADISS018).
     let out = typed(&source("CURSOR IS C", data, "MOVE 0110 TO C ACCEPT X AT 0101."), "[]");
-    assert!(out.ends_with("as the Language Reference puts the cursor in the next field and the book of Adis in the first one"), "{out}");
+    assert!(out.contains("as the Language Reference puts the cursor in the next field and the book of Adis in the first one (USC040 "), "{out}");
     let wrong = |keys: &str| typed(&source("", data, "ACCEPT X AT 0101."), keys);
     assert!(wrong("['ab']").ends_with("value 1 of `keys` in the description of the input does not end this ACCEPT"));
     assert!(wrong("['a{Enter}b']").ends_with("value 1 of `keys` in the description of the input goes on after the end of this ACCEPT"));
@@ -650,5 +650,5 @@ fn restore_and_overflow_buffers_of_adis_bkciciadiss043() {
     check("", data, "ACCEPT X AT 0101 DISPLAY X AT 0201.", "['{Right}{Delete}{Backspace}{Enter}']", &end("2,5", "BCD\nBCD\n"));
     check("", data, "ACCEPT X AT 0101 DISPLAY X AT 0201.", "['{Insert}xy{Delete}{Enter}']", &end("2,5", "xyBC\nxyBC\n"));
     let out = typed(&source("", data, "ACCEPT X AT 0101 ACCEPT X AT 0101."), "['x{Enter}', '{Right}{Backspace}']");
-    assert!(out.ends_with("do not tell whether the end of an ACCEPT empties these buffers; only Clear Screen is said to"), "{out}");
+    assert!(out.contains("do not tell whether the end of an ACCEPT empties these buffers; only Clear Screen is said to (USC032 "), "{out}");
 }

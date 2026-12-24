@@ -4,8 +4,10 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::unspecified::registry;
 use cobaltite_rules::Screens;
 use cobaltite_runtime::screen::program as generic;
+use cobaltite_runtime::screen::program::unsettled;
 use cobaltite_runtime::screen::{can_edit, FieldOptions};
 use cobaltite_runtime::{figurative_bytes, Decimal, Figurative, Kind, Repr, SignPlace};
 use cobaltite_semantics::{Category, Definition, ItemId, OtherName, Target};
@@ -223,7 +225,7 @@ impl<'a> Lowerer<'a> {
                 // MS: a group is shown as one item (HRLHLHDMSO01U910).
                 Some(Some(n)) => self.shown_pieces(&n, is_block || self.program.settings.ms, options)?,
             };
-            out.push(Showing { at, pieces });
+            out.push(Showing { at, pieces, levels: generic::Levels::of(&self.program.settings.rules.unspecified) });
         }
         self.add(Operation::DisplayOnScreen(out), s);
         Ok(true)
@@ -257,7 +259,7 @@ impl<'a> Lowerer<'a> {
                 Ok(out)
             }
             Value::Operand(Operand::Figurative(f)) => match f {
-                Figurative::Space if size.is_some() => error(n, "not supported: SPACE with SIZE, as it is not known whether it clears the screen"),
+                Figurative::Space if size.is_some() => error(n, unsettled(registry().decide("USC015", &self.program.settings.rules.unspecified), "not supported: SPACE with SIZE, as it is not known whether it clears the screen")),
                 Figurative::Space => one(What::ClearToEnd),
                 Figurative::LowValue => one(What::Nothing),
                 Figurative::All(t) if is_all(&t, 1) => one(What::ClearToEndOfLine),
@@ -363,8 +365,8 @@ impl<'a> Lowerer<'a> {
     fn both(&self, line: Option<Expression>, column: Option<Expression>, n: &Rc<Tree>) -> Result<Corner> {
         match (line, column) {
             (Some(line), Some(column)) => Ok(Corner::Numbers(line, column)),
-            (None, _) => error(n, "not supported: a position without a line, as it is not known which one it is then"),
-            (_, None) => error(n, "not supported: a position without a column, as it is not known which one it is then"),
+            (None, _) => error(n, unsettled(registry().decide("USC016", &self.program.settings.rules.unspecified), "not supported: a position without a line, as it is not known which one it is then")),
+            (_, None) => error(n, unsettled(registry().decide("USC017", &self.program.settings.rules.unspecified), "not supported: a position without a column, as it is not known which one it is then")),
         }
     }
 
@@ -500,7 +502,7 @@ impl<'a> Lowerer<'a> {
         match (&o.colours.foreground, &o.colours.background) {
             (None, None) => (o.colours.foreground, o.colours.background) = (colour(fore), colour(back)),
             (Some(_), Some(_)) => {}
-            _ => return error(s, "not supported: only one of FOREGROUND-COLOR and BACKGROUND-COLOR with DISPLAY-AT, as its page does not tell whether the other one is taken from it then"),
+            _ => return error(s, unsettled(registry().decide("USC018", &self.program.settings.rules.unspecified), "not supported: only one of FOREGROUND-COLOR and BACKGROUND-COLOR with DISPLAY-AT, as its page does not tell whether the other one is taken from it then")),
         }
         Ok(())
     }
@@ -547,10 +549,10 @@ impl<'a> Lowerer<'a> {
         if options.time.is_some() {
             let ends = ["onException", "notOnException", "onEscape", "notOnEscape"];
             if ends.iter().any(|e| phrase.has_child(e)) {
-                return error(s, "not supported: BEFORE TIME with ON EXCEPTION, as the page does not tell whether the end by the time is an exception");
+                return error(s, unsettled(registry().decide("USC019", &self.program.settings.rules.unspecified), "not supported: BEFORE TIME with ON EXCEPTION, as the page does not tell whether the end by the time is an exception"));
             }
             if self.special_item("crtStatusIs", &[3])?.is_some() {
-                return error(s, "not supported: BEFORE TIME with CRT STATUS, as the page does not tell what the status is when the time is over");
+                return error(s, unsettled(registry().decide("USC020", &self.program.settings.rules.unspecified), "not supported: BEFORE TIME with CRT STATUS, as the page does not tell what the status is when the time is over"));
             }
         }
         // It does nothing for ACCEPT.
@@ -577,15 +579,13 @@ impl<'a> Lowerer<'a> {
                     let owner = self.owner(&place);
                     if let Some(i) = place.item.filter(|&i| owner.program.items[i].is_group()) {
                         if owner.holds_dbcs(i)? {
-                            return error(
-                                &target,
-                                format!(
-                                    "not supported: ACCEPT of {} as one field with NCHAR, as it holds items of class NCHAR, into which \
-                                     characters of one byte are turned into the double-byte characters which match them, and no manual has \
-                                     that table (HRLHLHEDBC0V)",
-                                    place.name
-                                ),
+                            let text = format!(
+                                "not supported: ACCEPT of {} as one field with NCHAR, as it holds items of class NCHAR, into which \
+                                 characters of one byte are turned into the double-byte characters which match them, and no manual has \
+                                 that table (HRLHLHEDBC0V)",
+                                place.name
                             );
+                            return error(&target, unsettled(registry().decide("USC022", &self.program.settings.rules.unspecified), &text));
                         }
                     }
                 }
@@ -600,7 +600,7 @@ impl<'a> Lowerer<'a> {
                     // a number then gets is not told.
                     if self.program.settings.ms && !own.field.updates {
                         if !matches!(&*place.kind, Kind::Text | Kind::RightText) {
-                            return error(&target, format!("not supported: ACCEPT of {} without UPDATE with MS, as it is not told what a field which is not one of characters gets then", place.name));
+                            return error(&target, unsettled(registry().decide("USC021", &self.program.settings.rules.unspecified), &format!("not supported: ACCEPT of {} without UPDATE with MS, as it is not told what a field which is not one of characters gets then", place.name)));
                         }
                         own.field.starts_empty = true;
                     }
@@ -612,7 +612,7 @@ impl<'a> Lowerer<'a> {
             }
         };
         let form = Form {
-            fields: Showing { at: at.unwrap_or(first), pieces },
+            fields: Showing { at: at.unwrap_or(first), pieces, levels: generic::Levels::of(&self.program.settings.rules.unspecified) },
             status: self.special_item("crtStatusIs", &[3])?,
             cursor: self.special_item("cursorIs", &[4, 6])?,
             comma_is_point: self.program.pictures.decimal_point_is_comma,
@@ -661,14 +661,12 @@ impl<'a> Lowerer<'a> {
         // NCHAR: ACCEPT formats 4 and 5 turn the characters of one byte typed into an item of class NCHAR into "their
         // double-byte equivalent" (HRLHLHEDBC0V), whose table no manual of any edition has (docs/evidence.md).
         if matches!(&*place.kind, Kind::Dbcs(Some(_), _, Some(_))) {
-            return error(
-                node,
-                format!(
-                    "not supported: ACCEPT for {} on the screen, which is of class NCHAR: characters of one byte typed into it are converted \
-                     into \"their double-byte equivalent\" (HRLHLHEDBC0V), and no manual has that table",
-                    place.name
-                ),
+            let text = format!(
+                "not supported: ACCEPT for {} on the screen, which is of class NCHAR: characters of one byte typed into it are converted \
+                 into \"their double-byte equivalent\" (HRLHLHEDBC0V), and no manual has that table",
+                place.name
             );
+            return error(node, unsettled(registry().decide("USC022", &self.program.settings.rules.unspecified), &text));
         }
         let is_number = matches!(&*place.kind, Kind::Number(_)) || matches!(&*place.kind, Kind::Edited(e) if e.is_numeric);
         match can_edit(&place.kind) && !(is_number && place.size > MAX_FIXED) && !matches!(&*place.kind, Kind::Number(n) if n.digits > 18) {
@@ -722,7 +720,7 @@ impl<'a> Lowerer<'a> {
         let n = n.child_named("kind").unwrap_or(n);
         let kind = parts(&n).into_iter().find_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).unwrap_or_default();
         if kind != "WINDOW" {
-            return error(s, format!("not supported: DISPLAY {kind}, as the pages do not tell which characters draw its lines, but \"the best mode available\""));
+            return error(s, unsettled(registry().decide("USC023", &self.program.settings.rules.unspecified), &format!("not supported: DISPLAY {kind}, as the pages do not tell which characters draw its lines, but \"the best mode available\"")));
         }
         let mut window = generic::Window {
             line: None,
@@ -736,6 +734,7 @@ impl<'a> Lowerer<'a> {
             colour: None,
             is_bright: None,
             area: None,
+            levels: generic::Levels::of(&self.program.settings.rules.unspecified),
         };
         let mut seen: Vec<String> = Vec::new();
         let mut phrases = nodes(&n);
@@ -769,7 +768,7 @@ impl<'a> Lowerer<'a> {
                     let e = self.raw(&what)?;
                     if let Expression::Number(n) = &e {
                         let value = u64::try_from(n.value).ok().filter(|_| n.scale == 0);
-                        match value.map(generic::window_colour) {
+                        match value.map(|v| generic::window_colour(v, &self.program.settings.rules.unspecified)) {
                             None => return error(&what, "the value of WITH COLOR has to be a whole number, not negative"),
                             Some(Err(generic::ControlProblem::Wrong(why))) => return error(&what, why),
                             Some(Err(generic::ControlProblem::Unsupported(why))) => return error(&what, format!("not supported: {why}")),
@@ -789,9 +788,9 @@ impl<'a> Lowerer<'a> {
                     window.area = Some(place);
                 }
                 "windowBoxed" | "windowShadow" => {
-                    return error(&p, format!("not supported: {} in DISPLAY WINDOW, as the pages do not tell which characters draw it", upper(&p)));
+                    return error(&p, unsettled(registry().decide("USC024", &self.program.settings.rules.unspecified), &format!("not supported: {} in DISPLAY WINDOW, as the pages do not tell which characters draw it", upper(&p))));
                 }
-                _ => return error(&p, format!("not supported: {} in DISPLAY WINDOW, as the pages do not tell what it does to a window", upper(&p))),
+                _ => return error(&p, unsettled(registry().decide("USC025", &self.program.settings.rules.unspecified), &format!("not supported: {} in DISPLAY WINDOW, as the pages do not tell what it does to a window", upper(&p)))),
             }
         }
         self.add(Operation::CallForScreen(ScreenCall::Window(Box::new(window))), s);
@@ -819,7 +818,7 @@ impl<'a> Lowerer<'a> {
         if area.size != 10 || !matches!(&*area.kind, Kind::Text) || area.varies() {
             return error(&n, format!("{} of CLOSE WINDOW has to be an item of PIC X(10)", area.name));
         }
-        self.add(Operation::CallForScreen(ScreenCall::CloseWindow { area }), s);
+        self.add(Operation::CallForScreen(ScreenCall::CloseWindow { area, levels: generic::Levels::of(&self.program.settings.rules.unspecified) }), s);
         Ok(true)
     }
 

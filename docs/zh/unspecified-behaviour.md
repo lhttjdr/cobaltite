@@ -185,10 +185,46 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
+| `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
+| `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
+| `USC015` | `unspecified.screens.space-with-size` | unknown | MF | refuse |
+| `USC016` | `unspecified.screens.position-without-line` | unknown | MF | refuse |
+| `USC017` | `unspecified.screens.position-without-column` | unknown | MF | refuse |
+| `USC018` | `unspecified.screens.display-at-one-colour` | unknown | MF | refuse |
+| `USC019` | `unspecified.screens.before-time-exception` | unknown | MF | refuse |
+| `USC020` | `unspecified.screens.before-time-status` | unknown | MF | refuse |
+| `USC021` | `unspecified.screens.ms-number-without-update` | unknown | MF | refuse |
+| `USC022` | `unspecified.screens.nchar-conversion` | unknown | MF | refuse |
+| `USC023` | `unspecified.screens.display-line-box` | unknown | MF | refuse |
+| `USC024` | `unspecified.screens.boxed-shadow` | unknown | MF | refuse |
+| `USC025` | `unspecified.screens.window-phrase` | unknown | MF | refuse |
+| `USC030` | `unspecified.screens.window-colour-reverse` | unknown | MF | refuse |
+| `USC031` | `unspecified.screens.adis-buffer-other-field` | unknown | MF | refuse |
+| `USC032` | `unspecified.screens.adis-buffer-earlier-accept` | unknown | MF | refuse |
+| `USC033` | `unspecified.screens.adis-cleared-number` | unknown | MF | refuse |
+| `USC034` | `unspecified.screens.adis-lengthened-number` | unknown | MF | refuse |
+| `USC035` | `unspecified.screens.adis-left-of-point` | unknown | MF | refuse |
+| `USC036` | `unspecified.screens.window-colour-underline-blink` | unknown | MF | refuse |
+| `USC037` | `unspecified.screens.window-colour-white-background` | unknown | MF | refuse |
+| `USC038` | `unspecified.screens.clear-after-window` | unknown | MF | refuse |
+| `USC039` | `unspecified.screens.control-character` | unknown | MF | refuse |
+| `USC040` | `unspecified.screens.cursor-in-no-field` | unknown | MF | refuse |
+| `USC041` | `unspecified.screens.status-after-last-field` | unknown | MF | refuse |
+| `USC042` | `unspecified.screens.window-without-position` | unknown | MF | refuse |
+| `USC043` | `unspecified.screens.reversed-intensity` | unknown | MF | refuse |
+| `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
+| `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
+| `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
 
 - `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
 - `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取 `MF-run.toml` 假定的小端。
+- `USC003` 到 `USC046`：Micro Focus 的屏幕，31 个点（台账 T0365）。都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
+- GnuCOBOL 的 14 行（`USC001`、`USC002`、`USC006` 到 `USC014`、`USC027` 到 `USC029`）已于 2026-12-24 用 cobc 3.2 实测（`tools/screens`，用例 `u01a` 到 `u28e`）。对 GnuCOBOL 来说实测就是证据，所以它们是规则，不是注册表的点。
+  - 按实测执行：`BEFORE TIME` 以秒为单位，与 `TIMEOUT` 相同（`USC007`）；`UPDATE` 加 `SIZE`（`USC009`）；无符号整数的 `SECURE`、`NO ECHO`、`UPPER`、`LOWER`（`USC010`）；每个带 `BELL` 的条目响一次，只有一个字段的被 ACCEPT 屏幕中该字段响两次（`USC011`、`USC012`）；`ACCEPT` 中 `BLANK SCREEN` 清屏，`BLANK LINE` 和 `ERASE` 不起作用（`USC014`）；数字中的 Backspace 和 Delete 在末尾补 0（`USC027`）；Left 和 Right 在两端循环（`USC028`、`USC029`）。
+  - 已实测但尚未执行，所以仍拒绝：`ACCEPT OMITTED`（`USC006`）、`BLANK WHEN ZERO` 加 `UPDATE`（`USC008`）、输入数字编辑项（`USC013`）、含空格的数字中的 Backspace 和 Delete（`USC027`）。`USC001` 和 `USC002` 只在项原先不是数字时仍拒绝，这种情况没有实测。
+  - 测试：`crates/cobaltite-interp/tests/screens_gnucobol.rs` 中的 `measured_points_of_gnucobol_usc`。
 
 ## JSON
 
@@ -264,7 +300,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA` | 16 | 1 undefined、1 unspecified、14 unknown | 无 |
 | `UCB` | 5 | 5 unknown | 无 |
 | `UDI` | 58 | 5 undefined、53 unknown | 无 |
-| `USC` | 34 | 34 unknown | 14 个 GnuCOBOL |
+| `USC` | 46（12 行由 T0365 找到） | 46 unknown | 14 个 GnuCOBOL |
 | `UXJ` | 16 | 16 unknown | 无 |
 | `UOO` | 130 | 14 undefined、116 unknown | 无 |
 | `USQ` | 50 | 4 undefined、46 unknown | 47 个可能是 Oracle Free，限于数据库回答的部分 |

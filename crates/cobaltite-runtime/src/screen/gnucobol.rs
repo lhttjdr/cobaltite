@@ -274,19 +274,21 @@ impl Field {
         Reaction::Done
     }
 
-    fn removes(&self, in_screen: bool) -> Result<u8, Reaction> {
+    fn removes(&self) -> Result<u8, Reaction> {
         match self.shape {
             Shape::Text => Ok(b' '),
-            Shape::Digits { .. } if in_screen && !self.content.contains(&b' ') => Ok(b'0'),
-            _ => Err(unsupported("Backspace and Delete in a number on the screen, as it is not known what cobc does then")),
+            // The rest moves to the left, and a 0 comes in at the end, in an ACCEPT of an item as on the
+            // screen: measured (tools/screens/gnucobol.out, cases u27a to u27d).
+            Shape::Digits { .. } if !self.content.contains(&b' ') => Ok(b'0'),
+            _ => Err(unsupported("Backspace and Delete in a number with spaces in it, as that was not measured")),
         }
     }
 
-    fn backspace(&mut self, in_screen: bool) -> Reaction {
+    fn backspace(&mut self) -> Reaction {
         if self.typed_spaces.contains(&true) {
             return unsupported(MOVED_SPACES);
         }
-        let fill = match self.removes(in_screen) {
+        let fill = match self.removes() {
             Ok(fill) => fill,
             Err(r) => return r,
         };
@@ -300,11 +302,11 @@ impl Field {
         Reaction::Done
     }
 
-    fn delete(&mut self, in_screen: bool) -> Reaction {
+    fn delete(&mut self) -> Reaction {
         if self.typed_spaces.contains(&true) {
             return unsupported(MOVED_SPACES);
         }
-        let fill = match (self.removes(in_screen), self.shape) {
+        let fill = match (self.removes(), self.shape) {
             (Ok(fill), _) => fill,
             // As text.
             (Err(_), Shape::Edited { .. }) => b' ',
@@ -412,8 +414,8 @@ pub fn key_alone(field: &mut Field, key: Key, inserts: &mut bool) -> Reaction {
             let did = field.type_character(c, *inserts, false);
             if did == Reaction::Done && field.is_past && field.options.skips { Reaction::Ended(ENTER) } else { did }
         }
-        Key::Backspace => field.backspace(false),
-        Key::Delete => field.delete(false),
+        Key::Backspace => field.backspace(),
+        Key::Delete => field.delete(),
         Key::Left if field.position == 0 => Reaction::Rings,
         Key::Left => {
             (field.position, field.is_past) = (field.position - 1, false);
@@ -510,8 +512,8 @@ impl Form {
                 self.is_behind = true;
                 Reaction::Ended(ENTER)
             }
-            Key::Backspace => field.backspace(true),
-            Key::Delete => field.delete(true),
+            Key::Backspace => field.backspace(),
+            Key::Delete => field.delete(),
             Key::Left if field.position > 0 => {
                 (field.position, field.is_past) = (field.position - 1, false);
                 Reaction::Done
@@ -525,7 +527,14 @@ impl Form {
                 Reaction::Done
             }
             Key::Right if current + 1 < count => self.select(current + 1, 0),
-            Key::Left | Key::Right => unsupported("Left at the start of the first field, and Right at the end of the last one, as it is not known what cobc does then"),
+            // Left at the start of the first field goes to the end of the last one, and Right at the end
+            // of the last one to the start of the first: measured (tools/screens/gnucobol.out, cases u28a,
+            // u28b, u28d and u28e).
+            Key::Left => {
+                let offset = self.fields[count - 1].last();
+                self.select(count - 1, offset)
+            }
+            Key::Right => self.select(0, 0),
             Key::Tab => self.select((current + 1) % count, 0),
             Key::BackTab => self.select((current + count - 1) % count, 0),
             Key::Up | Key::Down => {
@@ -644,8 +653,10 @@ mod tests {
         assert_eq!((form.key(Key::Up, &mut inserts), form.cursor()), (Reaction::Done, 80));
         assert_eq!((form.key(Key::Left, &mut inserts), form.cursor()), (Reaction::Done, 12));
         assert_eq!((form.key(Key::Home, &mut inserts), form.cursor()), (Reaction::Done, 0));
-        assert_eq!(form.key(Key::Left, &mut inserts), Reaction::Unsupported(
-            "not supported: Left at the start of the first field, and Right at the end of the last one, as it is not known what cobc does then".into()));
+        // Left at the start of the first field goes to the end of the last one, Right at its end
+        // back to the start of the first (measured: tools/screens/gnucobol.out, u28a and u28b).
+        assert_eq!((form.key(Key::Left, &mut inserts), form.cursor()), (Reaction::Done, 82));
+        assert_eq!((form.key(Key::Right, &mut inserts), form.cursor()), (Reaction::Done, 0));
         // A negative number is shown as it is stored, which cobc does not take as a number.
         assert_eq!(form.key(Key::Enter, &mut inserts), Reaction::Rings);
         form.fields[2].content = b"-50".to_vec();

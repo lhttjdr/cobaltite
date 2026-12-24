@@ -1,3 +1,225 @@
 # Behaviour no manual settles: the points of the area screens (codes USC000-USC999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+#
+# The points of the screen of Micro Focus (ledger T0365). None has a value which the screen of Cobaltite could take,
+# so every level refuses them. The rows of GnuCOBOL in docs/unspecified-inventory.tsv are not here: cobc 3.2 is their
+# source, and measured with tools/screens they become rules (docs/unspecified-behaviour.md, "Allowed measurement sources").
+# USC026 (BACK and FORE) is no point: the words are in no manual, so they are no behaviour of a statement.
+
+[USC003]
+name = "unspecified.screens.cursor-in-window"
+class = "unknown"
+scope = "MF"
+what = "CURSOR for an ACCEPT in a window of the window syntax: whether its line and column count from the corner of the window"
+searched = "BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2, the ACUCOBOL-GT 8.1.3 Reference Manual (evidence.md#acu-window-characters)"
+
+[USC004]
+name = "unspecified.screens.before-time-other-key"
+class = "unknown"
+scope = "MF"
+what = "a key which is no character before the time of BEFORE TIME is over: whether it stops the time"
+searched = "BKUIUIWNSYS003F001 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2: only that the time is canceled \"as soon as the user starts entering data\""
+
+[USC005]
+name = "unspecified.screens.below-window"
+class = "unknown"
+scope = "MF"
+what = "a place below the last line of a window of the window syntax: whether the window goes up, or the screen"
+searched = "BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2 (evidence.md#acu-window-characters)"
+
+[USC015]
+name = "unspecified.screens.space-with-size"
+class = "unknown"
+scope = "MF"
+what = "SPACE with SIZE in DISPLAY: whether it still clears the rest of the screen"
+searched = "DISPLAY (HRLHLHPDF80D) of Visual COBOL and the book of Adis (BKCICIADISS001 to 067 of Visual COBOL 11.0) (compatibility.md, The screen of Micro Focus)"
+
+[USC016]
+name = "unspecified.screens.position-without-line"
+class = "unknown"
+scope = "MF"
+what = "a position of ACCEPT or DISPLAY without a line: which line it is"
+searched = "ACCEPT (HRLHLHPDF801) and DISPLAY (HRLHLHPDF80D) of Visual COBOL and the book of Adis (BKCICIADISS001 to 067 of Visual COBOL 11.0) (compatibility.md, The screen of Micro Focus)"
+
+[USC017]
+name = "unspecified.screens.position-without-column"
+class = "unknown"
+scope = "MF"
+what = "a position of ACCEPT or DISPLAY without a column: which column it is"
+searched = "ACCEPT (HRLHLHPDF801) and DISPLAY (HRLHLHPDF80D) of Visual COBOL and the book of Adis (BKCICIADISS001 to 067 of Visual COBOL 11.0) (compatibility.md, The screen of Micro Focus)"
+
+[USC018]
+name = "unspecified.screens.display-at-one-colour"
+class = "unknown"
+scope = "MF"
+what = "only one of FOREGROUND-COLOR and BACKGROUND-COLOR with the directive DISPLAY-AT: whether the other one is taken from it"
+searched = "DISPLAY-AT, GUID-3EEF8A6D of Visual COBOL 11.0"
+
+[USC019]
+name = "unspecified.screens.before-time-exception"
+class = "unknown"
+scope = "MF"
+what = "BEFORE TIME with ON EXCEPTION: whether the end by the time is an exception"
+searched = "BKUIUIWNSYS003F001 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2"
+
+[USC020]
+name = "unspecified.screens.before-time-status"
+class = "unknown"
+scope = "MF"
+what = "BEFORE TIME with CRT STATUS: what the status is when the time is over"
+searched = "BKUIUIWNSYS003F001 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2"
+
+[USC021]
+name = "unspecified.screens.ms-number-without-update"
+class = "unknown"
+scope = "MF"
+what = "ACCEPT with the directive MS, without UPDATE, of an item which is not one of characters: what the field gets first"
+searched = "MS, HRLHLHDMSO01U909 of Visual COBOL 3.0 to 11.0: only that the field is shown as spaces first"
+
+[USC022]
+name = "unspecified.screens.nchar-conversion"
+class = "unknown"
+scope = "MF"
+what = "ACCEPT with the directive NCHAR into an item of class NCHAR: \"their double-byte equivalent\" of the characters of one byte typed into it"
+searched = "HRLHLHEDBC0V of Visual COBOL, which no manual of any edition gives the table of (evidence.md, Micro Focus NCHAR: the SBCS to DBCS table of MOVE)"
+
+[USC023]
+name = "unspecified.screens.display-line-box"
+class = "unknown"
+scope = "MF"
+what = "DISPLAY LINE and DISPLAY BOX of the window syntax: which characters draw them"
+searched = "BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0, uiwnsy, and the ACUCOBOL-GT 8.1.3 manuals, which leave them to the terminal (evidence.md#acu-window-characters)"
+
+[USC024]
+name = "unspecified.screens.boxed-shadow"
+class = "unknown"
+scope = "MF"
+what = "BOXED and SHADOW in DISPLAY WINDOW: which characters draw them"
+searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy, and the ACUCOBOL-GT 8.1.3 manuals, which leave them to DOS_BOX_CHARS and SHADOW-STYLE (evidence.md#acu-window-characters)"
+
+[USC025]
+name = "unspecified.screens.window-phrase"
+class = "unknown"
+scope = "MF"
+what = "the other phrases of DISPLAY WINDOW in the syntax of BKUIUIWNSYS003F003: what they do to a window"
+searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2, the ACUCOBOL-GT 8.1.3 Reference Manual"
+
+[USC030]
+name = "unspecified.screens.window-colour-reverse"
+class = "unknown"
+scope = "MF"
+what = "reverse video (1024) in WITH COLOR of DISPLAY WINDOW: whether it is REVERSED, which also erases the window, or what else it does to a window"
+searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2"
+
+[USC031]
+name = "unspecified.screens.adis-buffer-other-field"
+class = "unknown"
+scope = "MF"
+what = "Backspace or Delete taking back a character which went into the restore or overflow buffer of Adis before the cursor came into the field: whether moving to another field empties these buffers"
+searched = "BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2: only Clear Screen is said to empty them (evidence.md#mf-backspace-replace-mode)"
+
+[USC032]
+name = "unspecified.screens.adis-buffer-earlier-accept"
+class = "unknown"
+scope = "MF"
+what = "Backspace or Delete with an empty restore or overflow buffer of Adis after an earlier ACCEPT left characters in it: whether the end of an ACCEPT empties these buffers"
+searched = "BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2: only Clear Screen is said to empty them (evidence.md#mf-backspace-replace-mode)"
+
+[USC033]
+name = "unspecified.screens.adis-cleared-number"
+class = "unknown"
+scope = "MF"
+what = "Backspace taking back from the restore buffer of Adis what Clear to End of Field or Clear Field took from a numeric field with zero suppression, or more than digits: which characters these put there"
+searched = "BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2 (evidence.md#mf-backspace-replace-mode)"
+
+[USC034]
+name = "unspecified.screens.adis-lengthened-number"
+class = "unknown"
+scope = "MF"
+what = "Backspace taking back, at another place, a digit which made a numeric field with zero suppression one digit longer: what is put back for it"
+searched = "BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2 (evidence.md#mf-backspace-replace-mode)"
+
+[USC035]
+name = "unspecified.screens.adis-left-of-point"
+class = "unknown"
+scope = "MF"
+what = "Backspace to the left of the decimal point of a numeric field with zero suppression, other than right after a digit was typed there"
+searched = "BKCICIADISS043 of Visual COBOL 11.0, uikeyc and uiadis of Server Express 4.0 SP2: only that it acts \"slightly different\" there (evidence.md#mf-backspace-replace-mode)"
+
+[USC036]
+name = "unspecified.screens.window-colour-underline-blink"
+class = "unknown"
+scope = "MF"
+what = "underline (8192) or blink (16384) in WITH COLOR of DISPLAY WINDOW: what they do to a window"
+searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2: only what COLOR does to the colours and the intensity of a window"
+
+[USC037]
+name = "unspecified.screens.window-colour-white-background"
+class = "unknown"
+scope = "MF"
+what = "a white background in WITH COLOR of DISPLAY WINDOW, which the page gives as 25 where the other backgrounds go up by 32"
+searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0 (25), uiwnsy of Server Express 4.0 SP2, the ACUCOBOL-GT 8.1.3 Reference Manual p. 6-25 (256) (evidence.md#acu-window-characters)"
+
+[USC038]
+name = "unspecified.screens.clear-after-window"
+class = "unknown"
+scope = "MF"
+what = "clearing a part of the screen other than by DISPLAY SPACES UPON CRT after the window syntax was used"
+searched = "uiwnsy of Server Express 4.0 SP2, BKUIUIWNSYS003F001 of Visual COBOL 11.0: only that DISPLAY SPACES UPON CRT then sets the window to spaces and leaves how it looks"
+
+[USC039]
+name = "unspecified.screens.control-character"
+class = "unknown"
+scope = "MF"
+what = "DISPLAY on the screen of a character below 32 which clears nothing"
+searched = "BKCICIADISS011 of Visual COBOL 11.0: the character of the code, such as a diamond for 7, \"or in some environments a space\""
+
+[USC040]
+name = "unspecified.screens.cursor-in-no-field"
+class = "unknown"
+scope = "MF"
+what = "a place of CURSOR in no field of the ACCEPT: the next field, or the first one"
+searched = "HRLHLHPDF205 of Visual COBOL 11.0 and lrpdf2 of Server Express 2.0 (the next field, or else the first) against BKCICIADISS018 and uiadis of Object COBOL 4.1 (the first field), in each version from Object COBOL 4.1 to Visual COBOL 11.0 (compatibility.md, The screen of Micro Focus)"
+
+[USC041]
+name = "unspecified.screens.status-after-last-field"
+class = "unknown"
+scope = "MF"
+what = "CRT STATUS after an ACCEPT which ended by going on from its last field"
+searched = "HRLHLHPDF205 of Visual COBOL 11.0 and lrpdf2 of Server Express 2.0 (the character 1) against BKCICIADISS031 and 032 (the number 1), in each version from Object COBOL 4.1 to Visual COBOL 11.0 (compatibility.md, The screen of Micro Focus)"
+
+[USC042]
+name = "unspecified.screens.window-without-position"
+class = "unknown"
+scope = "MF"
+what = "ACCEPT or DISPLAY without a position in a window of the window syntax"
+searched = "uiwnsy of Server Express 4.0 SP2, BKUIUIWNSYS003F001 of Visual COBOL 11.0: only that its items \"do not appear in the windows\""
+
+[USC043]
+name = "unspecified.screens.reversed-intensity"
+class = "unknown"
+scope = "MF"
+what = "HIGHLIGHT, LOWLIGHT or a colour from 8 on, of a statement or of the window, in a window with REVERSED: whether the intensity goes with the foreground"
+searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, the ACUCOBOL-GT 8.1.3 Reference Manual p. 6-148: only that REVERSED exchanges the foreground and the background (evidence.md#acu-window-characters)"
+
+[USC044]
+name = "unspecified.screens.window-past-edge"
+class = "unknown"
+scope = "MF"
+what = "a window of DISPLAY WINDOW which goes past the edge of the screen"
+searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2: only that it \"extends off the screen\""
+
+[USC045]
+name = "unspecified.screens.close-earlier-window"
+class = "unknown"
+scope = "MF"
+what = "CLOSE WINDOW of a window which is not the last open one: what is shown then of the windows made after it"
+searched = "BKUIUIWNSYS003F002 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2: only which window is then current"
+
+[USC046]
+name = "unspecified.screens.reversed-reverse-video"
+class = "unknown"
+scope = "MF"
+what = "REVERSE-VIDEO in a window with REVERSED: whether it exchanges the colours back"
+searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, the ACUCOBOL-GT 8.1.3 Reference Manual p. 6-148: only that REVERSED \"affects every ACCEPT and DISPLAY statement in the new window\" (evidence.md#acu-window-characters)"

@@ -1343,6 +1343,8 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
 - `ACCEPT` 因从最后一个字段继续前进而结束（如 `AUTO`）之后的 `CRT STATUS`：Language Reference 给出字符 1（"PIC 9 DISPLAY"），"Adis" 一书给出数字 1（BKCICIADISS031、032）。
 - 码值小于 32 的字符的 `DISPLAY`（用于清除的那些除外）："Adis" 一书显示该码值的字符，例如 7 显示为菱形，"or in some environments a space"（BKCICIADISS011）。
 
+这些拒绝，以及下面窗口语法和 Adis 缓冲区的拒绝，都是“手册未确定的行为”登记表中的点，`USC003` 到 `USC046`（[unspecified-behaviour.md](unspecified-behaviour.md)）。消息保留原来的文字，并加上代码和查找过的地方。`[unspecified]` 或 `--unspecified` 的任何级别都不接受它们，因为都没有来源，也没有记录的选择（测试见 `crates/cobaltite-interp/tests/unspecified_screens.rs` 和 `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
+
 这两处分歧都出现在同一版本之内，而不是版本之间。Object COBOL 4.1 和 Server Express 4.0 SP2 各自的 Language Reference（lrpdf2）和 Adis 一书（uiadis）之间就有这两处分歧，Visual COBOL 8.0 和 11.0（HRLHLHPDF205 与 BKCICIADISS018、032）也是如此。Visual COBOL 和 Enterprise Developer 3.0 至 11.0、Net Express 3.0 至 4.0、Server Express 2.0 和 2.2 SP1 的 Language Reference 写法相同。microfocus.com 上 Visual COBOL 2.3 至 5.0 的英文页面与这些一致。2026-12-17 用 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" 和 "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" 做了搜索，没有找到能确定任何一处的页面。
 
 "Adis" 一书（Visual COBOL 11.0，BKCICIADISS001 至 067）还说明：`CURSOR` 的位置落在数字编辑字段中不能键入的字符上时，移到其后可以键入的下一个字符，否则移到第一个字段（BKCICIADISS018）。书中以固定格式键入数字的示例是运行库的测试。
@@ -1407,7 +1409,7 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 
 ### GnuCOBOL 的屏幕
 
-在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 360 个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：243 个相同，108 个被拒绝，9 个依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
+在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 409 个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：283 个相同，117 个被拒绝，9 个依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
 
 支持的有：
 
@@ -1430,13 +1432,22 @@ cobc 在以下情况中的做法，我们也照做：
 | 字段为 `REQUIRED` 且为空、为 `FULL` 且未填满，或数字无效时按 Enter | 响铃，光标不动 |
 | `CRT STATUS` | 0000；F1 至 F12 为 1001 至 1012，带 Shift 时从 1013 起；Tab 和 BackTab 到达尽头时为 2007 和 2008；屏幕没有字段时为 8000；`TIMEOUT` 之后为 8001 |
 | 屏幕字段中的数字 | 去掉空格后的数字，作为整数；光标离开字段时按存储的值重新显示 |
+| `BEFORE TIME` | 与 `TIMEOUT` 相同，以秒为单位 |
+| 无符号整数的 `UPDATE` 加 `SIZE` | 字段有 `SIZE` 个位置：显示的数字，截断或在后面补空格 |
+| 无符号整数的 `SECURE`、`NO ECHO`、`UPPER` 和 `LOWER` | 每个位置显示 `*`、什么都不显示、没有变化 |
+| `BELL` | 每个带它的条目响一次；只有一个字段的被接受屏幕中，该字段响两次 |
+| 被接受的屏幕中的 `BLANK` 和 `ERASE` | `BLANK SCREEN` 清屏；`BLANK LINE`、`ERASE EOL` 和 `ERASE EOS` 不起作用 |
+| 数字中的 Backspace 和 Delete | 其余部分左移，末尾补 0 |
+| 第一个字段开头的 Left、最后一个字段末尾的 Right | 到最后一个字段的末尾，或第一个字段的开头 |
+
+最后七行于 2026-12-24 为[没有手册规定的行为](unspecified-behaviour.md)清单中 GnuCOBOL 的行实测（用例 `u01a` 到 `u28e`）。
 
 以下内容会被拒绝，消息中都附有原因：
 
 - cobc 不接受或会导致其崩溃的内容：`ACCEPT` 中的 `ERASE` 和 `BLANK`，`SCREEN SECTION` 中的 `PROMPT`、`UPPER` 和 `LOWER`，`DISPLAY` 中针对 `SCREEN SECTION` 数据项的选项，带选项但不带位置的 `ACCEPT`。
 - cobc 把内容放到别处的情况：在不在屏幕上的位置进行 `ACCEPT`，不在本行结束的字段，字段内部的 `CURSOR`，在 `ACCEPT` 的 `ON EXCEPTION` 之后的 `ACCEPT` 或 `DISPLAY`。
 - Esc，因为 curses 会等待其后是否还有内容，并将其与下一个按键合在一起。
-- 依赖于超出测量范围的内容：被接受的屏幕中除字母数字或纯数字以外的 PICTURE，数字中的 Backspace 和 Delete，向数字中插入，不是最先键入的符号，在屏幕字段中键入空格之后的 Backspace、Delete 和插入，`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`，`CONTROL`、`BEFORE TIME`，`SCREEN SECTION` 中的 `OCCURS` 和 `SIZE`，那里的 `NO UPDATE` 和 `NO ECHO`，被接受的屏幕中多于一个 `BELL`，`ACCEPT OMITTED`，`ACCEPT FROM CRT`，不可打印的 ASCII 以外的字符，以及二进制数和压缩十进制数的字节。
+- 依赖于超出测量范围的内容：被接受的屏幕中除字母数字或纯数字以外的 PICTURE，含空格的数字中的 Backspace 和 Delete，向数字中插入，不是最先键入的符号，在屏幕字段中键入空格之后的 Backspace、Delete 和插入，`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`，`CONTROL`，`SCREEN SECTION` 中的 `OCCURS` 和 `SIZE`，那里的 `NO UPDATE` 和 `NO ECHO`，没有字段或多于一个字段的被接受屏幕中的 `BELL`，带 `UPDATE` 的 `BLANK WHEN ZERO`，`ACCEPT OMITTED`，`ACCEPT FROM CRT`，不可打印的 ASCII 以外的字符，以及二进制数和压缩十进制数的字节。
 
 没有终端时，需要在输入描述中提供[按键](input.md#按键)，此时 `TIMEOUT` 会被拒绝。
 

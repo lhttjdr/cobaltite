@@ -5,7 +5,8 @@
 
 use std::io::Write;
 
-use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, window_colour};
+use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Levels, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, unsettled, window_colour};
+use cobaltite_rules::unspecified::registry;
 use cobaltite_runtime::screen::{shown, Area, Encoding, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -157,6 +158,8 @@ pub struct OnScreen {
     adis_left: [bool; 2],
     /// All of the screen while a statement uses the current window, see [`Shared::take_view`].
     base: Option<Screen>,
+    /// The levels of the points of behaviour no manual settles of the statement which is executed, see [`Levels`].
+    levels: Levels,
 }
 
 /// A window of the window syntax of ACUCOBOL-GT (BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy
@@ -264,6 +267,7 @@ pub trait Screens: Executes {
         if self.has_screens_of_gnucobol() {
             return self.display_for_gnucobol(all);
         }
+        self.on_screen_mut().levels = all.first().map(|s| s.levels.clone()).unwrap_or_default();
         let mut screen = self.take_view()?;
         let mut behind = 0;
         let mut has_bell = false;
@@ -292,10 +296,12 @@ pub trait Screens: Executes {
         if self.has_screens_of_gnucobol() {
             return self.accept_for_gnucobol(form);
         }
+        self.on_screen_mut().levels = form.fields.levels.clone();
         self.has_position_in_window(&form.fields.at)?;
         if form.cursor.is_some() && self.on_screen().current.is_some() {
             let why = "as the pages do not tell whether its line and column count from the corner of the window";
-            return Err(Problem::Text(format!("not supported: CURSOR for an ACCEPT in a window of the window syntax, {why}")));
+            let decision = registry().decide("USC003", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: CURSOR for an ACCEPT in a window of the window syntax, {why}"))));
         }
         // BEFORE TIME: hundredths of a second (BKUIUIWNSYS003F001).
         let mut limit = match &form.timeout {
@@ -338,7 +344,8 @@ pub trait Screens: Executes {
             // at the start of the first field (BKCICIADISS018, uiadis of Object COBOL 4.1).
             if !typing.go_to(place) {
                 let why = "as the Language Reference puts the cursor in the next field and the book of Adis in the first one";
-                return Err(Problem::Text(format!("not supported: CURSOR at line {line}, column {column}, which is in no field of this ACCEPT, {why}")));
+                let decision = registry().decide("USC040", &self.on_screen().levels.policy());
+                return Err(Problem::Text(unsettled(decision, &format!("not supported: CURSOR at line {line}, column {column}, which is in no field of this ACCEPT, {why}"))));
             }
             // On a character of a numeric edited field which cannot be typed: "the first available
             // character to the right. If there is no further data item, the cursor returns to the
@@ -379,13 +386,14 @@ pub trait Screens: Executes {
             let reaction = typing.key(key);
             if timed.is_some() && !matches!(key, Key::Character(_)) && !matches!(reaction, Reaction::Ended(_)) {
                 let why = "as the page does not tell whether a key which is no data stops the time";
-                return Err(Problem::Text(format!("not supported: {key:?} before the time of BEFORE TIME is over, {why}")));
+                let decision = registry().decide("USC004", &self.on_screen().levels.policy());
+                return Err(Problem::Text(unsettled(decision, &format!("not supported: {key:?} before the time of BEFORE TIME is over, {why}"))));
             }
             match reaction {
                 Reaction::Done => {}
                 Reaction::Refused => self.bell()?,
                 Reaction::Ended(how) => break how,
-                Reaction::Unsupported(why) => return Err(Problem::Text(format!("not supported: {why}"))),
+                Reaction::Unsettled(adis) => return Err(Problem::Text(adis.refusal(&self.on_screen().levels.policy()))),
             }
         };
         self.on_screen_mut().adis_left = typing.left();
@@ -424,7 +432,8 @@ pub trait Screens: Executes {
                 // by the book of Adis (BKCICIADISS031, 032).
                 Ended::Full => {
                     let why = "as the Language Reference gives the character 1 for it and the book of Adis the number 1";
-                    return Err(Problem::Text(format!("not supported: CRT STATUS after the ACCEPT ended by going on from its last field, {why}")));
+                    let decision = registry().decide("USC041", &self.on_screen().levels.policy());
+                    return Err(Problem::Text(unsettled(decision, &format!("not supported: CRT STATUS after the ACCEPT ended by going on from its last field, {why}"))));
                 }
                 Ended::Function(n) => target[..2].copy_from_slice(&[b'1', n]),
             }
@@ -437,7 +446,10 @@ pub trait Screens: Executes {
         let (function, group) = match call {
             ScreenCall::Keys { function, group } => (function, group),
             ScreenCall::Window(w) => return self.open_window(w),
-            ScreenCall::CloseWindow { area } => return self.close_window(area),
+            ScreenCall::CloseWindow { area, levels } => {
+                self.on_screen_mut().levels = levels.clone();
+                return self.close_window(area);
+            }
         };
         let function = self.bytes(function)?[0];
         let &[setting, section, first, count, ..] = &self.bytes(group)?[..] else { unreachable!("it has four bytes") };
@@ -500,7 +512,8 @@ trait Shared: Executes {
         let Some(w) = self.on_screen().current else { return self.put_screen(view) };
         if view.scrolls() > 0 {
             let why = "as the pages do not tell whether the window goes up then, or the screen";
-            return Err(Problem::Text(format!("not supported: a place below the last line of a window of the window syntax, {why}")));
+            let decision = registry().decide("USC005", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: a place below the last line of a window of the window syntax, {why}"))));
         }
         let mut screen = self.on_screen_mut().base.take().expect("it was taken with the view");
         let window = &mut self.on_screen_mut().windows[w];
@@ -515,7 +528,8 @@ trait Shared: Executes {
         match at {
             Corner::First | Corner::Cursor if self.on_screen().current.is_some() => {
                 let why = "as the pages tell only that its items do not appear in the window";
-                Err(Problem::Text(format!("not supported: ACCEPT or DISPLAY without a position in a window of the window syntax, {why}")))
+                let decision = registry().decide("USC042", &self.on_screen().levels.policy());
+                Err(Problem::Text(unsettled(decision, &format!("not supported: ACCEPT or DISPLAY without a position in a window of the window syntax, {why}"))))
             }
             _ => Ok(()),
         }
@@ -523,6 +537,7 @@ trait Shared: Executes {
 
     /// DISPLAY WINDOW (BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2).
     fn open_window(&mut self, w: &Window<Self::Parts>) -> Done<()> {
+        self.on_screen_mut().levels = w.levels.clone();
         let number = |n: &Option<Number<Self>>, what: &str| -> Done<usize> {
             n.as_ref().map(|e| self.number(e).and_then(|n| self.not_negative(n, what))).transpose().map(|n| n.unwrap_or(0))
         };
@@ -540,7 +555,7 @@ trait Shared: Executes {
         };
         let (foreground, background) = (colour(&w.foreground, "FOREGROUND-COLOR")?, colour(&w.background, "BACKGROUND-COLOR")?);
         let with_colour = match &w.colour {
-            Some(e) => Some(window_colour(self.not_negative(self.number(e)?, "the value of WITH COLOR")? as u64).map_err(|p| match p {
+            Some(e) => Some(window_colour(self.not_negative(self.number(e)?, "the value of WITH COLOR")? as u64, &self.on_screen().levels.policy()).map_err(|p| match p {
                 ControlProblem::Wrong(why) => Problem::Text(why),
                 ControlProblem::Unsupported(why) => Problem::Text(format!("not supported: {why}")),
             })?),
@@ -570,7 +585,8 @@ trait Shared: Executes {
         };
         if w.is_reversed && is_bright.is_some() {
             let why = "as the pages tell only that REVERSED exchanges the foreground and the background of the window, and not whether the intensity goes with the foreground";
-            return Err(Problem::Text(format!("not supported: HIGHLIGHT or LOWLIGHT for a window with REVERSED, {why}")));
+            let decision = registry().decide("USC043", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: HIGHLIGHT or LOWLIGHT for a window with REVERSED, {why}"))));
         }
         let mut screen = self.take_screen()?;
         // Not given, zero or off the screen: the top line, the first column. SIZE and LINES not
@@ -582,7 +598,8 @@ trait Shared: Executes {
         if left + columns > screen.columns() || top + lines > screen.lines() {
             self.put_screen(screen)?;
             let why = "as the pages tell only that it \"extends off the screen\"";
-            return Err(Problem::Text(format!("not supported: a window which goes past the edge of the screen, {why}")));
+            let decision = registry().decide("USC044", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: a window which goes past the edge of the screen, {why}"))));
         }
         let area = Area { top, left, lines, columns };
         let inherited = match parent {
@@ -635,7 +652,8 @@ trait Shared: Executes {
         };
         if windows[i + 1..].iter().any(|w| !w.is_closed) {
             let why = "as the pages tell which window is then current, but not what is shown then of the windows made after it";
-            return Err(Problem::Text(format!("not supported: CLOSE WINDOW of a window which is not the last one, {why}")));
+            let decision = registry().decide("USC045", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: CLOSE WINDOW of a window which is not the last one, {why}"))));
         }
         let mut screen = self.take_screen()?;
         let on = self.on_screen_mut();
@@ -787,7 +805,8 @@ trait Shared: Executes {
         let is_reversed = window.is_some_and(|w| w.is_reversed);
         if is_reversed && c.is_reverse {
             let why = "as the pages tell only that REVERSED of the window exchanges the colours of every ACCEPT and DISPLAY in it, and not whether REVERSE-VIDEO exchanges them back";
-            return Err(Problem::Text(format!("not supported: REVERSE-VIDEO in a window with REVERSED, {why}")));
+            let decision = registry().decide("USC046", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: REVERSE-VIDEO in a window with REVERSED, {why}"))));
         }
         let colour = |c: &Colour<'_, Number<Self>>| -> Done<(u8, bool)> {
             let (n, is_literal) = match c {
@@ -802,7 +821,8 @@ trait Shared: Executes {
         let is_brighter = foreground.is_some_and(|f| f.1) || blinks;
         if is_reversed && (c.is_bright.is_some() || is_brighter) {
             let why = "as the pages tell only that REVERSED exchanges the foreground and the background, and not whether the intensity goes with the foreground";
-            return Err(Problem::Text(format!("not supported: HIGHLIGHT, LOWLIGHT or a colour from 8 on in a window with REVERSED, {why}")));
+            let decision = registry().decide("USC043", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: HIGHLIGHT, LOWLIGHT or a colour from 8 on in a window with REVERSED, {why}"))));
         }
         // The colours of the window, exchanged if it is reversed, or else those of the screen.
         let (usual_foreground, usual_background) = screen.colours();
@@ -883,7 +903,8 @@ trait Shared: Executes {
             }
             if clears {
                 let why = "as the pages tell only that DISPLAY SPACES UPON CRT then sets the window to spaces and leaves how it looks";
-                return Err(Problem::Text(format!("not supported: clearing a part of the screen when the window syntax was used, {why}")));
+                let decision = registry().decide("USC038", &self.on_screen().levels.policy());
+                return Err(Problem::Text(unsettled(decision, &format!("not supported: clearing a part of the screen when the window syntax was used, {why}"))));
             }
         }
         match look.blank {
@@ -927,7 +948,8 @@ trait Shared: Executes {
                 // for 7, or in some environments as a space (BKCICIADISS011).
                 if let Some(b) = text.iter().find(|b| **b < b' ') {
                     let why = "as the book of Adis shows the character of the code, such as a diamond for 7, or in some environments a space";
-                    return Err(Problem::Text(format!("not supported: DISPLAY of the control character {b} on the screen, {why}")));
+                    let decision = registry().decide("USC039", &self.on_screen().levels.policy());
+                    return Err(Problem::Text(unsettled(decision, &format!("not supported: DISPLAY of the control character {b} on the screen, {why}"))));
                 }
                 return Ok(Some(screen.write(Verb::Display, at, &text, &paint)));
             }

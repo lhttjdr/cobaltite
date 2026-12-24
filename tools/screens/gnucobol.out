@@ -4600,3 +4600,713 @@ cursor 2,11
 cursor 2,13
 |
 |     a^@b^@c
+## u01a
+--- 0
+cursor 3,3
+|
+|
+|  000
+--- 1 bell 1
+cursor 3,6
+|
+|
+|  120
+---
+>[012]
+## u01b
+--- 0
+cursor 3,3
+|
+|
+|  00000
+--- 1 bell 1
+cursor 3,8
+|
+|
+|  15000
+---
+>[015.00]
+## u01c
+--- 0
+cursor 3,3
+|
+|
+|  000
+--- 1 bell 1
+cursor 3,6
+|
+|
+|  500
+---
+>[005]
+## u01d
+--- 0
+cursor 3,3
+|
+|
+|  0000
+--- 1
+cursor 3,7
+|
+|
+|  1020
+---
+>[0012]
+## u02a
+--- 0
+cursor 2,5
+|
+|    005
+--- 1 bell 1
+cursor 2,7
+|
+|    125
+---
+>[125]
+## u02b
+--- 0
+cursor 2,5
+|
+|    0005
+--- 1 bell 1
+cursor 2,8
+|
+|    12-3
+## u06a
+--- 0
+cursor 1,1
+|x
+--- 1 bell 1
+cursor 1,1
+|x
+--- 2
+cursor 2,2
+|x
+|k
+## u06b
+--- 0
+cursor 1,1
+|x
+--- 1
+cursor 2,2
+|x
+|k
+--- 2
+cursor 2,2
+|x
+|k
+---
+>1002
+## u06c
+--- 0
+cursor 1,1
+--- 1
+cursor 1,2
+|a
+--- 2
+cursor 3,1
+|ab
+|k
+## u06d
+--- 0
+cursor 1,1
+|x
+--- 1
+cursor 2,2
+|x
+|k
+---
+>0000
+## u07a
+--- 0
+cursor 3,3
+--- 1
+cursor 3,8
+|
+|
+|  ab
+---
+>[ab   ]8001
+## u07b
+--- 0
+cursor 3,3
+|x
+--- 1
+cursor 3,3
+|x
+--- 2
+cursor 3,3
+|x
+## u07c
+--- 0
+cursor 3,3
+|x
+--- 1
+cursor 3,3
+|x
+--- 2
+cursor 3,3
+|x
+## u07d
+--- 0
+cursor 3,3
+--- 1
+cursor 3,8
+|
+|
+|  ab
+---
+>[ab   ]8001
+## u08a
+--- 0
+cursor 2,5
+|
+|    ___
+--- 1
+cursor 2,5
+|
+|    ___
+--- 2
+cursor 2,6
+|
+|    __5
+---
+>[005]
+## u08b
+--- 0
+cursor 3,3
+--- 1
+cursor 3,3
+--- 2
+cursor 3,6
+---
+>[   ]
+## u08c
+--- 0
+cursor 3,3
+--- 1
+cursor 3,3
+--- 2
+cursor 3,6
+|
+|
+|  7
+---
+>[  7]
+## u09a
+--- 0
+cursor 3,3
+|
+|
+|  012
+--- 1
+cursor 3,3
+|
+|
+|  012
+--- 2
+cursor 3,8
+|
+|
+|  012
+---
+>[012]
+## u09b
+--- 0
+cursor 3,3
+|
+|
+|  01
+--- 1
+cursor 3,3
+|
+|
+|  01
+--- 2
+cursor 3,5
+|
+|
+|  91
+---
+>[091]
+## u09c
+--- 0
+cursor 3,3
+|
+|
+|  012
+--- 1
+cursor 3,3
+|
+|
+|  012
+--- 2
+cursor 3,8
+|
+|
+|  0124
+---
+>[124]
+## u10a
+--- 0
+cursor 3,3
+|
+|
+|  ***
+--- 1
+cursor 3,5
+|
+|
+|  ***
+--- 2
+cursor 3,6
+|
+|
+|  ***
+---
+>[012]
+## u10b
+--- 0
+cursor 3,3
+--- 1
+cursor 3,5
+--- 2
+cursor 3,6
+---
+>[012]
+## u10c
+--- 0
+cursor 3,3
+|
+|
+|  000
+--- 1
+cursor 3,5
+|
+|
+|  120
+--- 2
+cursor 3,6
+|
+|
+|  120
+---
+>[012]
+## u10d
+--- 0
+cursor 2,5
+|
+|    ***
+--- 1
+cursor 2,7
+|
+|    ***
+--- 2
+cursor 2,7
+|
+|    ***
+---
+>[125]
+## u10e
+--- 0
+cursor 3,3
+|
+|
+|  000
+--- 1
+cursor 3,5
+|
+|
+|  120
+--- 2
+cursor 3,6
+|
+|
+|  120
+---
+>[012]
+## u11a
+--- 0 bell 2
+cursor 2,2
+|a
+|b
+## u11b
+--- 0 bell 3
+cursor 3,2
+|a
+|b
+|c
+## u12a
+--- 0 bell 1
+cursor 2,5
+|a
+|    ___
+--- 1
+cursor 2,6
+|a
+|    x__
+--- 2
+cursor 2,6
+|a
+|    x__
+---
+>[x  ]
+## u12b
+--- 0 bell 2
+cursor 2,5
+|
+|    ___
+--- 1
+cursor 2,6
+|
+|    x__
+--- 2
+cursor 2,6
+|
+|    x__
+---
+>[x  ]
+## u12c
+--- 0 bell 2
+cursor 2,5
+|a
+|    ___
+--- 1
+cursor 2,6
+|a
+|    x__
+--- 2
+cursor 2,6
+|a
+|    x__
+---
+>[x  ]
+## u13a
+--- 0
+cursor 2,5
+|
+|    __5
+--- 1
+cursor 2,5
+|
+|    __5
+--- 2
+cursor 2,7
+|
+|    125
+---
+>[125]
+## u13b
+--- 0
+cursor 2,5
+|
+|    005
+--- 1
+cursor 2,5
+|
+|    005
+--- 2
+cursor 2,7
+|
+|    01r
+---
+>[-012]
+## u13c
+--- 0
+cursor 2,5
+|
+|    0500
+--- 1
+cursor 2,5
+|
+|    0500
+--- 2 bell 1
+cursor 2,7
+|
+|    0000
+---
+>[00.00]
+## u13d
+--- 0
+cursor 2,5
+|
+|    ___5.00
+--- 1
+cursor 2,5
+|
+|    ___5.00
+--- 2
+cursor 2,11
+|
+|    __-1.50
+---
+>[-001.50]
+## u13e
+--- 0
+cursor 2,5
+|
+|    123
+--- 1
+cursor 2,5
+|
+|    123
+--- 2
+cursor 2,5
+|
+|    __3
+---
+>[003]
+## u14a
+--- 0
+cursor 2,5
+|
+|    ___
+--- 1
+cursor 2,5
+|
+|    ___
+--- 2
+cursor 2,6
+|
+|    x__
+---
+>[x  ]
+## u14b
+--- 0
+cursor 2,5
+|
+|zzzz___zzz
+|zzbzzzzzzz
+--- 1
+cursor 2,5
+|
+|zzzz___zzz
+|zzbzzzzzzz
+--- 2
+cursor 2,6
+|
+|zzzzx__zzz
+|zzbzzzzzzz
+---
+>[x  ]
+## u14c
+--- 0
+cursor 3,5
+|
+|zzazzzzzzz
+|zzzz___zzz
+--- 1
+cursor 3,5
+|
+|zzazzzzzzz
+|zzzz___zzz
+--- 2
+cursor 3,6
+|
+|zzazzzzzzz
+|zzzzx__zzz
+---
+>[x  ]
+## u27a
+--- 0
+cursor 3,3
+|
+|
+|  123
+--- 1
+cursor 3,3
+|
+|
+|  123
+--- 2
+cursor 3,6
+|
+|
+|  230
+---
+>[230]
+## u27b
+--- 0
+cursor 3,3
+|
+|
+|  123
+--- 1
+cursor 3,3
+|
+|
+|  123
+--- 2
+cursor 3,6
+|
+|
+|  130
+---
+>[130]
+## u27c
+--- 0
+cursor 2,5
+|
+|    0005
+--- 1 bell 1
+cursor 2,7
+|
+|    1205
+--- 2
+cursor 2,5
+|
+|    2050
+--- 3
+cursor 2,5
+|
+|    2050
+---
+>[2050]
+## u27d
+--- 0
+cursor 2,5
+|
+|    0005
+--- 1 bell 1
+cursor 2,7
+|
+|    1205
+--- 2
+cursor 2,6
+|
+|    1050
+--- 3
+cursor 2,6
+|
+|    1050
+---
+>[1050]
+## u28a
+--- 0
+cursor 2,5
+|
+|    abc
+|    def
+--- 1
+cursor 3,7
+|
+|    abc
+|    def
+--- 2
+cursor 3,7
+|
+|    abc
+|    dex
+---
+>[abc][dex]
+## u28b
+--- 0
+cursor 2,5
+|
+|    abc
+|    def
+--- 1
+cursor 3,7
+|
+|    abc
+|    def
+--- 2
+cursor 2,5
+|
+|    abc
+|    def
+--- 3
+cursor 2,6
+|
+|    xbc
+|    def
+---
+>[xbc][def]
+## u28c
+--- 0
+cursor 3,3
+|
+|
+|  abc
+--- 1 bell 1
+cursor 3,3
+|
+|
+|  abc
+--- 2
+cursor 3,6
+|
+|
+|  xbc
+---
+>[xbc]
+## u27e
+--- 0
+cursor 3,3
+|
+|
+|  0000
+--- 1
+cursor 3,5
+|
+|
+|  12 0
+--- 2
+cursor 3,7
+|
+|
+|  12 0
+---
+>[0120]
+## u27f
+--- 0
+cursor 3,3
+|
+|
+|  0000
+--- 1
+cursor 3,3
+|
+|
+|  2  0
+--- 2
+cursor 3,7
+|
+|
+|  2  0
+---
+>[0020]
+## u28d
+--- 0
+cursor 2,5
+|
+|    abc
+--- 1
+cursor 2,7
+|
+|    abc
+--- 2
+cursor 2,7
+|
+|    abx
+---
+>[abx]
+## u28e
+--- 0
+cursor 2,5
+|
+|    abc
+--- 1
+cursor 2,7
+|
+|    abc
+--- 2
+cursor 2,5
+|
+|    abc
+--- 3
+cursor 2,6
+|
+|    xbc
+---
+>[xbc]

@@ -2142,6 +2142,8 @@ These are refused, as it is not known what they do:
 - A `DISPLAY` of a character below 32, but those which clear something: the book "Adis" shows the character of the code,
   such as a diamond for 7, "or in some environments a space" (BKCICIADISS011).
 
+Each of these refusals, and those of the window syntax and of the buffers of Adis below, is a point of the registry of behaviour no manual settles, `USC003` to `USC046` ([unspecified-behaviour.md](unspecified-behaviour.md)). The message keeps its text and adds the code and what was searched. No level of `[unspecified]` or `--unspecified` accepts them, as none has a source or a recorded choice (tests in `crates/cobaltite-interp/tests/unspecified_screens.rs` and `crates/cobaltite-rules/tests/unspecified_screens.rs`).
+
 Both disagreements are inside one version, not between versions. Object COBOL 4.1 and Server Express 4.0 SP2 each have them in their own
 Language Reference (lrpdf2; in Japanese for 4.0 SP2) and book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
 BKCICIADISS018, 032). The Language Reference of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0 to
@@ -2265,11 +2267,11 @@ point of the directives (BKUIUIWNSYS004, uiwnsy; tests `micro_focus_window1_*_bk
 ### The screen of GnuCOBOL
 
 With `--dialect GC`, `ACCEPT` and `DISPLAY` for the screen and the `SCREEN SECTION` are executed as cobc 3.2 does it with
-curses and its default configuration. Nothing of this is from a manual: 360 small programs were compiled with cobc and executed
+curses and its default configuration. Nothing of this is from a manual: 409 small programs were compiled with cobc and executed
 in a terminal of 25 lines and 80 columns, with keys typed into it. [tools/screens](../tools/screens/README.md) has them, the
 driver and what was seen: what is on the screen and in which colours, the cursor and the bells after each group of keys,
 and then the items, the `CRT STATUS` and the `CURSOR`. A test without a terminal executes the same programs and compares,
-and each one either does the same or is refused: 243 do the same, 108 are refused, and 9 depend on settings of the environment
+and each one either does the same or is refused: 283 do the same, 117 are refused, and 9 depend on settings of the environment
 such as `COB_SCREEN_ESC`, which are not read. With `GC+IBM` and `GC+MF` it is refused, as cobc shows other things with
 `-std=ibm` and `-std=mf`. Compiled programs execute it as well.
 
@@ -2298,6 +2300,15 @@ What cobc does there, and we do too:
 | Enter while a field is `REQUIRED` and empty, `FULL` and not full, or a number which is not valid | it rings, and the cursor stays |
 | `CRT STATUS` | 0000; 1001 to 1012 for F1 to F12, and 1013 on with shift; 2007 and 2008 for Tab and BackTab where they end; 8000 if a screen has no field; 8001 after `TIMEOUT` |
 | Numbers in a field of a screen | the digits, with the spaces left out, as an integer; when the cursor leaves the field it is shown again as stored |
+| `BEFORE TIME` | the same as `TIMEOUT`, in seconds |
+| `UPDATE` with `SIZE` for an unsigned integer | the field has `SIZE` places: the number as shown, cut or with spaces after it |
+| `SECURE`, `NO ECHO`, `UPPER` and `LOWER` for an unsigned integer | `*` in every place, nothing shown, and no change |
+| `BELL` | once for each entry which has it; in an accepted screen with one field, twice for that field |
+| `BLANK` and `ERASE` in a screen which is accepted | `BLANK SCREEN` clears the screen; `BLANK LINE`, `ERASE EOL` and `ERASE EOS` do nothing |
+| Backspace and Delete in a number | the rest moves to the left, and a 0 comes in at the end |
+| Left at the start of the first field, Right at the end of the last | to the end of the last field, or to the start of the first |
+
+The last seven rows were measured on 2026-12-24 for the rows of GnuCOBOL in the inventory of [behaviour no manual settles](unspecified-behaviour.md) (cases `u01a` to `u28e`).
 
 These are refused, each with the reason in the message:
 
@@ -2307,10 +2318,10 @@ These are refused, each with the reason in the message:
   `CURSOR` inside a field, `ACCEPT` or `DISPLAY` after `ON EXCEPTION` of an `ACCEPT`.
 - Esc, as curses waits whether more comes after it and takes it together with the next key.
 - What depends on more than was measured: pictures other than alphanumeric ones or with digits only in screens which are
-  accepted, Backspace and Delete in numbers, inserting into numbers, a sign which is not typed first, Backspace,
+  accepted, Backspace and Delete in numbers with spaces in them, inserting into numbers, a sign which is not typed first, Backspace,
   Delete and inserting after a space was typed into a field of a screen, `ZERO-FILL`, `RIGHT-JUSTIFY`, `GRID`, `SCROLL`,
-  `CONTROL`, `BEFORE TIME`, `OCCURS` and `SIZE` in the `SCREEN SECTION`, `NO UPDATE` and `NO ECHO` there, more than one `BELL` in a
-  screen which is accepted, `ACCEPT OMITTED`, `ACCEPT FROM CRT`, characters which are not printable ASCII, and the bytes of
+  `CONTROL`, `OCCURS` and `SIZE` in the `SCREEN SECTION`, `NO UPDATE` and `NO ECHO` there, `BELL` in a
+  screen which is accepted with no field or more than one, `BLANK WHEN ZERO` with `UPDATE`, `ACCEPT OMITTED`, `ACCEPT FROM CRT`, characters which are not printable ASCII, and the bytes of
   binary and packed numbers.
 
 Without a terminal it needs the [keys](input.md#keys) in a description of the input, and then `TIMEOUT` is refused.
