@@ -842,3 +842,31 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
   - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。結果は SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、ホワイトペーパー 059 と 074、ほかに日立・IBM・富士通のページ。最後の検索はヒットなし。
   - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。検索と無関係な結果（知乎、Microsoft、Wikipedia）。
   - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。
+
+## Micro Focus：XML Extensions のコピーファイル、再調査（T0449、2026-12-25）
+
+`lixmlrpl.cpy` の本文は見つからず、各 XML Extensions 文が何に置き換えられるかも分からないままである。これは製品にだけ付属する（`sample/xmlext`）。マニュアルには小さい二つのコピーファイルの全文、`lixmlall.cpy` の構成、`lixmldef.cpy` の一部があり、2026-12-23 の記録（[micro-focus.md](micro-focus.md#mf-xml-extensions)）はこれを見落としていた。
+
+マニュアルにあるもの（Visual COBOL 11.0 日本語版、ブック GUID-94C902E2。Visual COBOL 2.2 XML Extensions User's Guide と RM/COBOL XML Extensions User's Guide 12.20 も同じ）：
+
+- `lixmltrm.cpy` の全文：`Display "Status: " XML-Status.`、`Perform Display-Status.`、`XML TERMINATE.`、`Perform Display-Status.`（GUID-4119B965「アプリケーションの終了」、RM 12.20 の 102 ページ "Application Termination"）。
+- `lixmldsp.cpy` の全文：段落 `Display-Status.` で、`If Not XML-IsSuccess`、`Perform With Test After Until XML-NoMore`、`XML GET STATUS-TEXT`、`Display XML-StatusText`、`End-Perform`、`End-If.`（GUID-AAA1CAEE「状態情報の表示」、RM 12.20 の 101 ページ "Displaying Status Information"）。
+- `lixmlall.cpy`：オペランドが `COPY "lixmlrpl.cpy"` である `REPLACE` 文、続いて `COPY "lixmldef.cpy"`。`lixmlrpl.cpy` は "the operands of the REPLACE statement needed to define the XML statements, but not the REPLACE statement itself" を含む（GUID-5C5BE432「REPLACE 文の考慮事項」、GUID-A1EA9089「文の定義」、RM 12.20 の 99–100 ページ）。
+- `lixmldef.cpy`：集団項目 `XML-data-group`（GUID-889B3758）。Micro Focus では `XML-Status PIC S9(4) COMP-5`、`XML-OK VALUE XML-WarningLimit THROUGH XML-StatusNonFatal`、`XML-Status-Edited PIC +9(4)`、`XML-MoreFlag PIC X COMP-X`、`XML-Flags PIC X(4) COMP-X`、"Used by XMLSetVersion" の `XML-COBOL-Version`。RM/COBOL は別の配置（`PIC S9(4) Sign Leading Separate`、`XML-OK VALUE XML-Success THROUGH …`、`XML-Status-Edited` なし）。定数名（`XML-TraceOffV` など、フラグと空白フラグの名前）は各文のページに名前だけがあり、トレースフラグ 0、1、3 以外は値がない（GUID-2F057417）。
+- xmlif のエントリポイントはトレース出力にだけ現れる：`XMLImportFile`（GUID-2F057417 "XML TRACE"）、`XMLTrace`、`XMLSetVersion`、`XMLInitialize`、`XMLExportFile`、`XMLTerminate`（RM 12.20 の 87 ページ、XML TRACE）。トレースから、`XML INITIALIZE` が `XMLInitialize` の前に `XMLSetVersion` を呼ぶこと、呼び出しにソースの行番号とプログラム名が渡ることが分かる。各 `CALL` の引数は書かれていない。
+
+したがって、マニュアルからこれらの文を正確に展開することはできない。コピーファイルでの拒否はそのまま（compatibility execution.md、XML Extensions）。
+
+`lixmlrpl.cpy` の本文が見つからなかった調査先（2026-12-25）：
+
+- ローカルの `reference/`：`micro-focus/visual-cobol-11.0-ja/` の GUID-94C902E2 の 218 ページ（全ページのタイトル、`CALL` を含む全ページ）、`rm-cobol/rm-cobol-12.20-xml-extensions.pdf`（`lixml`、`CALL "`、`xmlif`、`entry point`）。
+- Visual COBOL 2.2 XML Extensions User's Guide（PDF、142 ページ）：Wayback Machine の `https://www.microfocus.com/documentation/visual-cobol/VC22/Visual_COBOL_XML_Extensions_Users_Guide.pdf` の 2024-07-18 のキャプチャ（2024-02-29 のキャプチャは 1 MiB で切れている。二つの範囲に分けて取得）。本文は 11.0 と同じ。`reference/micro-focus/visual-cobol-2.2-xml-extensions.pdf` として保存。
+- microfocus.com：VC 2.2 と VC 4.0 の PDF、RM/COBOL 12.14 の PDF、extend ACUCOBOL-GT 9.2.5 の GUID-FD5AFA62 "COPY Files Simplify Coding" は、いずれも opentext.com の 404 ページへリダイレクトされる。Wayback Machine には GUID-FD5AFA62 のキャプチャがなく、liant.com と acucorp.com の `*xml*` もない（CDX、一時 "Temporarily Offline"）。
+- amc.rocketsoftware.co.jp の `support/manuals.asp`：ACUCOBOL-GT と RM/COBOL のマニュアルはない。ED 2.3 英語版のページ GUID-5C81B0F3 は 11.0 と同じ本文。
+- docplayer.net（古い RM/COBOL ガイド）：ホスト名が解決できない。
+- grep.app（GitHub のコード検索）：Vercel のチェックポイントで「无法验证您的浏览器」（コード 29）。回避はしていない。
+- WebSearch：`"lixmlrpl.cpy"`、`"XMLInitialize" OR "XML-Initialize" xmlif CALL cobol "lixmldef"`、`site:docs.rocketsoftware.com ACUCOBOL-GT XML Extensions "COPY Files Simplify Coding"`。結果はマニュアルのページだけ（amc、microfocus.com、docs.rocketsoftware.com、RM の PDF）。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。amc と docs.rocketsoftware.com のマニュアルページだけで、コピーファイルの写しはない。
+  - Bing：`"lixmlrpl.cpy"` と `"lixmlall.cpy" REPLACE`（en-US）：無関係な結果。
+  - Google（"unusual traffic"）と DuckDuckGo（画像による確認）は CAPTCHA を出した。回避はしていない。

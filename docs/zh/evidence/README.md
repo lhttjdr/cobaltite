@@ -842,3 +842,31 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
   - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。结果是 SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、白皮书 059 与 074，另有日立、IBM、富士通页面；最后一个查询没有结果。
   - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。结果与查询无关（知乎、Microsoft、Wikipedia）。
   - Google 与 DuckDuckGo 会出验证码（T0435），没有尝试。
+
+## Micro Focus：XML Extensions 的复制文件，再次检索（T0449，2026-12-25）
+
+`lixmlrpl.cpy` 的正文仍未找到，因此每条 XML Extensions 语句会被替换成什么也仍不清楚：它只随产品提供（`sample/xmlext`）。手册给出了两个较小复制文件的全文、`lixmlall.cpy` 的结构和 `lixmldef.cpy` 的一部分，这是 2026-12-23 的记录（[micro-focus.md](micro-focus.md#mf-xml-extensions)）漏掉的。
+
+手册给出的内容（Visual COBOL 11.0 日文版，书 GUID-94C902E2；Visual COBOL 2.2 XML Extensions User's Guide 与 RM/COBOL XML Extensions User's Guide 12.20 相同）：
+
+- `lixmltrm.cpy` 全文：`Display "Status: " XML-Status.`、`Perform Display-Status.`、`XML TERMINATE.`、`Perform Display-Status.`（GUID-4119B965「アプリケーションの終了」；RM 12.20 第 102 页 "Application Termination"）。
+- `lixmldsp.cpy` 全文：段 `Display-Status.`，内容为 `If Not XML-IsSuccess`、`Perform With Test After Until XML-NoMore`、`XML GET STATUS-TEXT`、`Display XML-StatusText`、`End-Perform`、`End-If.`（GUID-AAA1CAEE「状態情報の表示」；RM 12.20 第 101 页 "Displaying Status Information"）。
+- `lixmlall.cpy`：一条 `REPLACE` 语句，其操作数为 `COPY "lixmlrpl.cpy"`，然后是 `COPY "lixmldef.cpy"`；`lixmlrpl.cpy` 含有 "the operands of the REPLACE statement needed to define the XML statements, but not the REPLACE statement itself"（GUID-5C5BE432「REPLACE 文の考慮事項」、GUID-A1EA9089「文の定義」；RM 12.20 第 99–100 页）。
+- `lixmldef.cpy`：组项 `XML-data-group`（GUID-889B3758）；Micro Focus 中为 `XML-Status PIC S9(4) COMP-5`、`XML-OK VALUE XML-WarningLimit THROUGH XML-StatusNonFatal`、`XML-Status-Edited PIC +9(4)`、`XML-MoreFlag PIC X COMP-X`、`XML-Flags PIC X(4) COMP-X`，以及 "Used by XMLSetVersion" 的 `XML-COBOL-Version`；RM/COBOL 的布局不同（`PIC S9(4) Sign Leading Separate`、`XML-OK VALUE XML-Success THROUGH …`、没有 `XML-Status-Edited`）。常量名（`XML-TraceOffV` 等、标志与空白标志的名字）在各语句页上只给出名字，除跟踪标志 0、1、3 外没有值（GUID-2F057417）。
+- xmlif 的入口点，只见于跟踪输出：`XMLImportFile`（GUID-2F057417 "XML TRACE"）；`XMLTrace`、`XMLSetVersion`、`XMLInitialize`、`XMLExportFile`、`XMLTerminate`（RM 12.20 第 87 页，XML TRACE）。跟踪显示 `XML INITIALIZE` 先调用 `XMLSetVersion` 再调用 `XMLInitialize`，且调用带有源代码行号和程序名。各 `CALL` 的参数没有给出。
+
+因此无法依据手册精确展开这些语句：在复制文件处的拒绝保持不变（compatibility execution.md，XML Extensions）。
+
+检索过但没有找到 `lixmlrpl.cpy` 正文的地方（2026-12-25）：
+
+- 本地 `reference/`：`micro-focus/visual-cobol-11.0-ja/` 中 GUID-94C902E2 的 218 页（每页标题、每个含 `CALL` 的页）、`rm-cobol/rm-cobol-12.20-xml-extensions.pdf`（`lixml`、`CALL "`、`xmlif`、`entry point`）。
+- Visual COBOL 2.2 XML Extensions User's Guide（PDF，142 页）：取自 Wayback Machine，`https://www.microfocus.com/documentation/visual-cobol/VC22/Visual_COBOL_XML_Extensions_Users_Guide.pdf` 的 2024-07-18 快照（2024-02-29 的快照在 1 MiB 处截断；分两段下载）。正文与 11.0 版相同。保存为 `reference/micro-focus/visual-cobol-2.2-xml-extensions.pdf`。
+- microfocus.com：VC 2.2 与 VC 4.0 的 PDF、RM/COBOL 12.14 的 PDF 和 extend ACUCOBOL-GT 9.2.5 的 GUID-FD5AFA62 "COPY Files Simplify Coding" 都重定向到 opentext.com 的 404 页；Wayback Machine 没有 GUID-FD5AFA62 的快照，liant.com 与 acucorp.com 下也没有 `*xml*` 的快照（CDX，一度 "Temporarily Offline"）。
+- amc.rocketsoftware.co.jp `support/manuals.asp`：没有 ACUCOBOL-GT 或 RM/COBOL 的手册；ED 2.3 英文页 GUID-5C81B0F3 与 11.0 正文相同。
+- docplayer.net（较早的 RM/COBOL 指南）：域名无法解析。
+- grep.app（GitHub 代码搜索）：Vercel 检查点，「无法验证您的浏览器」（代码 29）；未绕过。
+- WebSearch：`"lixmlrpl.cpy"`；`"XMLInitialize" OR "XML-Initialize" xmlif CALL cobol "lixmldef"`；`site:docs.rocketsoftware.com ACUCOBOL-GT XML Extensions "COPY Files Simplify Coding"`。结果都是手册页（amc、microfocus.com、docs.rocketsoftware.com、RM 的 PDF）。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。只有 amc 与 docs.rocketsoftware.com 的手册页，没有复制文件的副本。
+  - Bing：`"lixmlrpl.cpy"` 与 `"lixmlall.cpy" REPLACE`（en-US）：结果与查询无关。
+  - Google（"unusual traffic"）与 DuckDuckGo（图片验证）出验证码；未绕过。

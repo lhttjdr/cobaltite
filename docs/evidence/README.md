@@ -842,3 +842,31 @@ Searched without result (2026-12-25):
   - Yahoo! JAPAN: `"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`, `site:amc.rocketsoftware.co.jp LENGTH "PIC N"`, `COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`, `site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`. They gave the SE 4.0 `atdbcs.htm`, SE 5.0 `prnals.htm` and white papers 059 and 074, plus Hitachi, IBM and Fujitsu pages. The last query gave no hits.
   - Bing: `"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"` and `Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`. The results had nothing to do with the query (Zhihu, Microsoft, Wikipedia).
   - Google and DuckDuckGo were not tried because they show captchas (T0435).
+
+## Micro Focus: the copybooks of the XML Extensions, searched again (T0449, 2026-12-25)
+
+The text of `lixmlrpl.cpy`, and with it what each XML Extensions statement turns into, is still not found: it ships only with the product (`sample/xmlext`). The books do give the text of the two smaller copybooks, the layout of `lixmlall.cpy` and part of `lixmldef.cpy`, which the record of 2026-12-23 ([micro-focus.md](micro-focus.md#mf-xml-extensions)) had missed.
+
+What the books give (Visual COBOL 11.0 ja, book GUID-94C902E2; the same in the Visual COBOL 2.2 XML Extensions User's Guide and the RM/COBOL XML Extensions User's Guide 12.20):
+
+- `lixmltrm.cpy`, its whole text: `Display "Status: " XML-Status.`, `Perform Display-Status.`, `XML TERMINATE.`, `Perform Display-Status.` (GUID-4119B965 "アプリケーションの終了"; RM 12.20 p. 102 "Application Termination").
+- `lixmldsp.cpy`, its whole text: the paragraph `Display-Status.` with `If Not XML-IsSuccess`, `Perform With Test After Until XML-NoMore`, `XML GET STATUS-TEXT`, `Display XML-StatusText`, `End-Perform`, `End-If.` (GUID-AAA1CAEE "状態情報の表示"; RM 12.20 p. 101 "Displaying Status Information").
+- `lixmlall.cpy`: a `REPLACE` statement whose operands are `COPY "lixmlrpl.cpy"`, then `COPY "lixmldef.cpy"`; `lixmlrpl.cpy` holds "the operands of the REPLACE statement needed to define the XML statements, but not the REPLACE statement itself" (GUID-5C5BE432 "REPLACE 文の考慮事項", GUID-A1EA9089 "文の定義"; RM 12.20 pp. 99–100).
+- `lixmldef.cpy`: the group `XML-data-group` (GUID-889B3758); in Micro Focus `XML-Status PIC S9(4) COMP-5`, `XML-OK VALUE XML-WarningLimit THROUGH XML-StatusNonFatal`, `XML-Status-Edited PIC +9(4)`, `XML-MoreFlag PIC X COMP-X`, `XML-Flags PIC X(4) COMP-X`, and `XML-COBOL-Version` "Used by XMLSetVersion"; RM/COBOL has another layout (`PIC S9(4) Sign Leading Separate`, `XML-OK VALUE XML-Success THROUGH …`, no `XML-Status-Edited`). The constant-names (`XML-TraceOffV` and the like, the flag and whitespace-flag names) are named on the statement pages, without their values except the trace flags 0, 1, 3 (GUID-2F057417).
+- Entry points of xmlif, only from trace output: `XMLImportFile` (GUID-2F057417 "XML TRACE"); `XMLTrace`, `XMLSetVersion`, `XMLInitialize`, `XMLExportFile`, `XMLTerminate` (RM 12.20 p. 87, XML TRACE). The trace shows that `XML INITIALIZE` calls `XMLSetVersion` before `XMLInitialize` and that the call carries the source line and program. The arguments of the `CALL`s are not given.
+
+So the statements cannot be expanded exactly from the books: the refusal at the copybook stays (compatibility execution.md, XML Extensions).
+
+Searched without the text of `lixmlrpl.cpy` (2026-12-25):
+
+- Local `reference/`: the 218 pages of GUID-94C902E2 in `micro-focus/visual-cobol-11.0-ja/` (titles of every page, every page with `CALL`), `rm-cobol/rm-cobol-12.20-xml-extensions.pdf` (`lixml`, `CALL "`, `xmlif`, `entry point`).
+- Visual COBOL 2.2 XML Extensions User's Guide (PDF, 142 pages): from the Wayback Machine, capture 2024-07-18 of `https://www.microfocus.com/documentation/visual-cobol/VC22/Visual_COBOL_XML_Extensions_Users_Guide.pdf` (the capture of 2024-02-29 is cut at 1 MiB; fetched in two ranges). Same text as the 11.0 book. Kept as `reference/micro-focus/visual-cobol-2.2-xml-extensions.pdf`.
+- microfocus.com: the VC 2.2 and VC 4.0 PDFs, the RM/COBOL 12.14 PDF and extend ACUCOBOL-GT 9.2.5 GUID-FD5AFA62 "COPY Files Simplify Coding" all redirect to an opentext.com 404 page; the Wayback Machine has no capture of GUID-FD5AFA62 and none of liant.com or acucorp.com under `*xml*` (CDX, once "Temporarily Offline").
+- amc.rocketsoftware.co.jp `support/manuals.asp`: no ACUCOBOL-GT or RM/COBOL books; the ED 2.3 English page GUID-5C81B0F3 has the same text as 11.0.
+- docplayer.net (an older RM/COBOL guide): the host does not resolve.
+- grep.app (code search of GitHub): Vercel checkpoint, "无法验证您的浏览器" (code 29); not passed.
+- WebSearch: `"lixmlrpl.cpy"`; `"XMLInitialize" OR "XML-Initialize" xmlif CALL cobol "lixmldef"`; `site:docs.rocketsoftware.com ACUCOBOL-GT XML Extensions "COPY Files Simplify Coding"`. Only manual pages (amc, microfocus.com, docs.rocketsoftware.com, the RM PDFs).
+- Browser (Playwright MCP, headless Chromium):
+  - Yahoo! JAPAN: `"lixmlrpl"`, `"lixmldef.cpy"`, `"lixmlall" github`, `"lixmlrpl" ACUCOBOL`, `"==XML INITIALIZE=="`, `"XML EXPORT FILE" CALL xmlif`, `"lixmlall.cpy" REPLACE`, `"lixmlrpl.cpy" 内容`, `"lixmltrm.cpy"`, `"lixmldsp.cpy"`, `"XML-data-group" "XML-Status" PIC`. Only manual pages of amc and docs.rocketsoftware.com; no copy of the copybooks.
+  - Bing: `"lixmlrpl.cpy"` and `"lixmlall.cpy" REPLACE` (en-US): unrelated results.
+  - Google ("unusual traffic") and DuckDuckGo (image challenge) showed captchas; not passed.
