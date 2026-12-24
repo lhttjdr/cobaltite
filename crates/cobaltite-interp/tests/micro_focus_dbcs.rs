@@ -20,13 +20,13 @@ fn source(options: &str, environment: &str, data: &str, procedure: &str) -> Stri
 
 /// Lowered by the rules of Micro Focus on `platform`, with the source in `encoding`.
 fn lowered(source: &str, platform: Option<Platform>, encoding: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    lowered_with(source, platform, encoding, true)
+    lowered_with(source, platform, encoding, true, None)
 }
 
 /// As [`lowered`], with alphanumeric literals in Shift JIS, as `cobaltite run --encoding Shift_JIS` has them, and
 /// not in UTF-8.
 fn lowered_sjis(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    lowered_with(source, Some(Platform::Unix), Some(SJIS), false)
+    lowered_with(source, Some(Platform::Unix), Some(SJIS), false, None)
 }
 
 /// What [`lowered_sjis`] shows when it runs, or how it fails.
@@ -41,13 +41,22 @@ fn shown_sjis(source: &str) -> Vec<u8> {
     out
 }
 
-fn lowered_with(source: &str, platform: Option<Platform>, encoding: Option<&str>, utf8: bool) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+fn lowered_with(source: &str, platform: Option<Platform>, encoding: Option<&str>, utf8: bool, syntax: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with_policy(source, platform, encoding, utf8, syntax, &[])
+}
+
+/// As [`lowered_with`], with these levels of `--unspecified` (docs/unspecified-behaviour.md).
+fn lowered_with_policy(source: &str, platform: Option<Platform>, encoding: Option<&str>, utf8: bool, syntax: Option<&str>, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     cobaltite_core::util::set_thread_source_encoding(encoding).unwrap();
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    let of = Rules::of(Dialect::MicroFocus);
+    let mut rules = (*syntax.map_or(of.clone(), |s| of.with_syntax(s))).clone();
     rules.platform = platform;
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
     let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect());
@@ -209,6 +218,62 @@ fn dbspace_mixed_refusals_hrcdrhcdir2j() {
     refused(&source("CHARSET\"EBCDIC\" DBSPACE\"MIXED\"", "", data, procedure), win, Some(SJIS), "HRCDRHCDIR2J");
     refused(&source("DBSPACE\"MIXED\" NCHAR\"2\"", "", data, procedure), win, Some(SJIS), "no page tells whether the rules of MIXED");
     refused(&source(set, "", data, procedure), win, None, "give the encoding of the source");
+}
+
+/// DBSPACE"MIXED" came with 2.3 Update 1: the page of DBSPACE of Enterprise Developer 2.3 has only DBSPACE and NODBSPACE,
+/// that of 2.3 Update 1 has MIXED (HRCDRHCDIR2J of ED23 and ED23U1). A program with it is refused under `MF:2.3` and
+/// before, and runs under `MF:2.3U1` and `MF:2.3U2`.
+#[test]
+fn dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j() {
+    let program = source("DBSPACE\"MIXED\"", "", "01 X PIC X(4).", "    MOVE X\"20208140\" TO X\n    IF X = SPACE DISPLAY \"S\" END-IF");
+    let win = Some(Platform::Windows);
+    for syntax in ["MF:2.3", "MF:2.2U2", "MF:2.1"] {
+        let e = lowered_with(&program, win, Some(SJIS), true, Some(syntax)).unwrap_err();
+        let why = "not supported: the option DBSPACE\"MIXED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3)";
+        assert!(e.iter().any(|e| e.contains(why)), "{syntax}: {e:?}");
+    }
+    for syntax in ["MF:2.3U1", "MF:2.3U2"] {
+        let programs = lowered_with(&program, win, Some(SJIS), true, Some(syntax)).unwrap();
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, b"S\n", "{syntax}");
+    }
+}
+
+/// The pages of DBCS of 2.1 to 4.0 give NODBCS as the default with no platform (HRCDRHCDIR2I of ED23, ED23U1, VC23U2 and
+/// the others), while DIALECT"MF", their default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): with these versions a
+/// PIC N item without DBCS or NODBCS is refused on Windows too, where 5.0 and later give DBCS"3". This is the point
+/// UDI007 of the registry: refused by default, before anything runs; with `unguaranteed` the program runs with
+/// DBCS"3", what DIALECT"MF" sets, and a warning; `measured` stays refused, as no source may be measured for MF.
+#[test]
+fn dbcs_default_of_2_3_hrcdrhcdir2i() {
+    let data = "01 N PIC N(2).";
+    let moved = "    MOVE SPACES TO N\n    DISPLAY N";
+    let win = Some(Platform::Windows);
+    for syntax in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:4.0"] {
+        let e = lowered_with(&source("", "", data, moved), win, Some(SJIS), true, Some(syntax)).unwrap_err();
+        let why = format!("the page of DBCS of {} gives NODBCS as the default on every platform (HRCDRHCDIR2I)", &syntax[3..]);
+        assert!(e.iter().any(|e| e.contains(&why) && e.contains("give DBCS or NODBCS in the program") && e.contains("(UDI007 unspecified.directives.dbcs-default-2x")), "{syntax}: {e:?}");
+        let programs = lowered_with(&source("DBCS\"3\"", "", data, moved), win, Some(SJIS), true, Some(syntax)).unwrap();
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, bytes(&[&SPACE, &SPACE, b"\n"]), "{syntax}");
+    }
+    assert!(lowered_with(&source("", "", data, moved), win, Some(SJIS), true, Some("MF:5.0")).is_ok());
+    let unix = Some(Platform::Unix);
+    for levels in [&["UDI007=unguaranteed"][..], &["unguaranteed"]] {
+        let programs = lowered_with_policy(&source("", "", data, moved), unix, Some(SJIS), true, Some("MF:2.3"), levels).unwrap();
+        let notices: Vec<&str> = programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect();
+        assert_eq!(notices.iter().filter(|c| **c == "UDI007").count(), 1, "{levels:?}: {notices:?}");
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, bytes(&[&SPACE, &SPACE, b"\n"]), "{levels:?}");
+    }
+    let e = lowered_with_policy(&source("", "", data, moved), unix, Some(SJIS), true, Some("MF:2.3U2"), &["UDI007=measured"]).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("UDI007") && e.contains("measured was asked, but no source may be measured for MF")), "{e:?}");
+    // A program which uses no DBCS item does not reach the point, and gets no warning.
+    let programs = lowered_with_policy(&source("", "", "01 X PIC X.", "    DISPLAY X"), unix, Some(SJIS), true, Some("MF:2.3"), &["unguaranteed"]).unwrap();
+    assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UDI007"));
 }
 
 /// The VALUE of a DBCS item is a DBCS literal (HRLHLHDBCS0X, VC 11.0 en 6Tlwicy59myjFRX_0OWDvA) or SPACE

@@ -105,6 +105,9 @@ pub(crate) struct Lowerer<'a> {
     /// [MF] The condition being lowered is that of IF, EVALUATE or PERFORM UNTIL, whose comparisons DBSPACE"MIXED"
     /// defines (HRCDRHCDIR2J), see `Lowerer::texts`.
     pub(crate) mixed_defined: Cell<bool>,
+    /// [MF] The warning of the point UDI007 (the default of DBCS of 2.1 to 4.0, `Settings::dbcs_level`) where the
+    /// policy accepted it and a DBCS item or literal needed the level.
+    pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -399,6 +402,7 @@ fn program<'a>(
         moved_dbcs_literal: Cell::new(false),
         codes_of: Default::default(),
         mixed_defined: Cell::new(false),
+        dbcs_notice: std::cell::RefCell::new(None),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -844,7 +848,9 @@ impl<'a> Lowerer<'a> {
 
     /// The points of rules without a value which the policy accepted, with their warnings.
     pub(crate) fn unspecified_notices(&self) -> Vec<cobaltite_rules::unspecified::Notice> {
-        self.unknown.notices.clone()
+        let mut notices = self.unknown.notices.clone();
+        notices.extend(self.dbcs_notice.borrow().clone());
+        notices
     }
 
     /// Whether the rule `key` is known, as [`needs`](Self::needs) asks.

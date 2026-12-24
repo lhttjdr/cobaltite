@@ -219,7 +219,7 @@ Levels and versions:
 
 - Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of `MFLEVEL` of 2.2 Update 2, the first which names levels 13 to 18: 16 is "Visual COBOL R3 or later; Enterprise Developer 2.0", 17 2.2 Update 1, 18 2.2 Update 2 (default `MF"18"`), so 2.1 and 2.2 are 16; earlier pages, those of 2.1, 2.2 and 2.2 Update 1, name only 1 to 12.
 - Products of one level whose tables differ are versions apart (`MF:NE3.0`, `MF:NE3.1`).
-- A level with products is the latest of them: `MF:10` is `MF:OC4.1`, `MF:11` `MF:SX2.2`, `MF:12` `MF:NE5.1`, `MF:16` `MF:2.2`, `MF:17` `MF:2.2U1`, `MF:18` `MF:2.3`, `MF:19` `MF:4.0`, `MF:20` `MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:12.0`, the default (12.0 adds no level; 11.0 is `MF:11.0`).
+- A level with products is the latest of them: `MF:10` is `MF:OC4.1`, `MF:11` `MF:SX2.2`, `MF:12` `MF:NE5.1`, `MF:16` `MF:2.2`, `MF:17` `MF:2.2U1`, `MF:18` `MF:2.3U2`, `MF:19` `MF:4.0`, `MF:20` `MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:12.0`, the default (12.0 adds no level; 11.0 is `MF:11.0`).
 - Levels 1 to 9 take the table of Appendix D of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, and 13 to 15 that of Net Express 5.0 with the words added at 14 and 15 (below), as no table of their products was found.
 - A level above that of the version is refused, as no manual says what it does there.
 
@@ -233,6 +233,12 @@ How the tables differ:
   - Server Express 5.0 has the table of Net Express 5.0 (`lhares01.htm` of `sx50` on supportline, by the Wayback Machine); the Japanese `lhares01.htm` of `SE50` and `SE51` on the amc mirror ("V1.3.12 060827") are the table of Net Express 4.0, without the `NESTED` of 4.0 SP1, so not brought up to date.
   - Server Express 4.0 without a service pack and 5.1 have no table here: the Wayback Machine has none of `sx40`, `sx40sp1`, `sx51` and `sx51ws02` (2026-12-17).
 - Levels 16 to 18: 2.1, 2.2 and 2.2 Update 1 have the same tables; 2.2 Update 2 and 2.3 have the same main table, and their table of context-sensitive words has `ELEMENT`, `NAME` and `NONNUMERIC` in place of `ATTRIBUTE`, so that `NAME` is no longer reserved. Their levels stop at `MF15`, which adds `OBJECT-REFERENCE`.
+- 2.3 Update 1 and 2: their main table (HRLHLHARES01U005 of `ED23U1` and `VC23U2`, the same) is that of 3.0 without `ALLOCATE`, `FREE`, `JSON` and `END-JSON`, which 3.0 reserves at 19, and their table of context-sensitive words is that of 2.3; so up to 18 they take the table of 3.0. Unlike 2.3 they reserve `JOINING` at 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` at 14, `DATE-AND-TIME` at 17 and `ATTRIBUTE` at 18, and not `TRANSACTION`.
+- 2.3 Update 1 and 2 differ from 2.3 in their directives too (pages of `ED23`, `ED23U1` and `VC23U2` on amc; `ED23U2` is not there):
+  - `DBSPACE"MIXED"` first in 2.3 Update 1 (HRCDRHCDIR2J); refused with `MF:2.3` and before.
+  - `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` first in 2.3 Update 2 (its list of the directives, HRCDRHCDIR0W).
+  - From 2.3 Update 1 on, a directive of `cobol.dir` which the compiler rejects stops compilation, as from 3.0 on (HHBUCHCOMP09); 2.3 and before go on without it.
+  - The page of `DBCS` of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). See `UDI007` in unspecified-behaviour.md.
 - Levels 19 to 22:
   - 3.0, 4.0 and 5.0 have the same table, but for that of Enterprise Developer 3.0, which has no `JSON`, `END-JSON`, `ALLOCATE` and `FREE`, though its pages have the statements (`JSON GENERATE`, `ALLOCATE`): it is taken as incomplete.
   - 6.0 and 7.0 have the same table; 8.0 adds `POINTER-32`.

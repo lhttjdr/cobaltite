@@ -536,6 +536,11 @@ pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
     ("2.2U1", 17),
     ("2.2U2", 18),
     ("2.3", 18),
+    // 2.3 Update 1 and Update 2 add no level: their pages of MFLEVEL (HRCDRHCDIR4E of ED23U1 and VC23U2) end at 18,
+    // "2.2 Update 2 or later", as that of 2.3 does, and so does the MF column of their table of reserved words
+    // (HRLHLHARES01U005). What they add is in options.rs (DBSPACE"MIXED", NATIONAL, ...).
+    ("2.3U1", 18),
+    ("2.3U2", 18),
     ("3.0", 19),
     ("4.0", 19),
     ("5.0", 20),
@@ -556,6 +561,17 @@ const NET_EXPRESS_BYTES: [&str; 3] = ["NE3.0", "NE3.1", "NE4.0"];
 pub fn micro_focus_level(version: &str) -> Option<u32> {
     let product = || MICRO_FOCUS_PRODUCTS.iter().find(|(v, _)| v.eq_ignore_ascii_case(version)).map(|(_, l)| *l);
     version.parse().ok().filter(|l| (1..=24).contains(l)).or_else(product)
+}
+
+/// [MF] Whether `version` is a product of Micro Focus that came before the product `first` but has its level, as
+/// 2.3 before 2.3 Update 2 (both 18). A level alone, as `18`, stands for its latest product, so it is never before.
+pub fn micro_focus_product_before(version: &str, first: &str) -> bool {
+    let at = |v: &str| MICRO_FOCUS_PRODUCTS.iter().position(|(each, _)| each.eq_ignore_ascii_case(v));
+    let level = |i: usize| MICRO_FOCUS_PRODUCTS[i].1;
+    match (at(version), at(first)) {
+        (Some(v), Some(f)) => v < f && level(v) == level(f),
+        _ => false,
+    }
 }
 
 impl Rules {

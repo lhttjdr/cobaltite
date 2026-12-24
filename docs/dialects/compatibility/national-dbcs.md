@@ -63,6 +63,7 @@ Which level of `DBCS` applies:
 - On UNIX they are refused unless the
   program gives `DBCS` or `NODBCS`, as the default dialect, `DIALECT"MF"`, sets `DBCS"3"` (HRCDRHCDIR2P,
   HRCDRHCDIRB7), against that page.
+- With 2.1 to 4.0 (`MF:2.1` to `MF:4.0`, and `MF:16` to `MF:19`) the page of `DBCS` gives `NODBCS` on every platform, so the same holds on Windows too: the point `UDI007` of [unspecified-behaviour.md](../../unspecified-behaviour.md), refused by default; `unguaranteed` takes `DBCS"3"` with a warning.
 - `SAA`, `VSC2"2"`, `VSC2"3"` and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
   higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I).
 

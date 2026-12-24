@@ -44,6 +44,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - `DBCS"3"` 允许所有这些，`DBCS"2"` 只允许 `PIC G` 和 G 字面量（HRCDRHCDIR2I）。
 - 级别由程序给出，否则取默认值：Windows 上为 `DBCS"3"`，UNIX 上为 `NODBCS`（HRCDRHCDIR2I）。因此规则必须给出 `platform`（见 semantic-rules.md），否则这些数据项被拒绝。
 - 在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们也被拒绝，因为默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2P、HRCDRHCDIRB7），与该页面相矛盾。
+- 在 2.1 至 4.0（`MF:2.1` 至 `MF:4.0`，以及 `MF:16` 至 `MF:19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以在 Windows 上也是如此：这是 [unspecified-behaviour.md](../../unspecified-behaviour.md) 的点 `UDI007`，默认拒绝；`unguaranteed` 采用 `DBCS"3"` 并给出警告。
 - `SAA`、`VSC2"2"`、`VSC2"3"` 和 `MF"7"` 设置 `DBCS"2"`；`COBOL370`、`MF"8"` 及以上和 `XOPEN` 设置 `DBCS"3"`（HRCDRHCDIR2I）。
 
 字符和空格：

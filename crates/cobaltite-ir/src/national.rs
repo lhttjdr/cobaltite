@@ -122,7 +122,16 @@ impl Lowerer<'_> {
         if !n && settings.nchar {
             return Err("as PIC G and G literals are of the directive DBCS, and NCHAR and DBCS exclude each other (HRCDRHCDIR4J)".into());
         }
-        let level = if n && settings.nchar { Ok(3) } else { settings.dbcs_level() };
+        let level = if n && settings.nchar {
+            Ok(3)
+        } else {
+            settings.dbcs_level_noticed().map(|(level, notice)| {
+                if notice.is_some() {
+                    *self.dbcs_notice.borrow_mut() = notice;
+                }
+                level
+            })
+        };
         match level? {
             0 => return Err("as NODBCS is in effect, and no page tells what they are then (HRCDRHCDIR2I)".into()),
             1 => return Err("as DBCS\"1\" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)".into()),

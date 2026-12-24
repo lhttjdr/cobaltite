@@ -44,6 +44,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - `DBCS"3"` はそのすべてを、`DBCS"2"` は `PIC G` と G 定数だけを許します（HRCDRHCDIR2I）。
 - 水準はプログラムが与えるか、既定のもので、Windows では `DBCS"3"`、UNIX では `NODBCS` です（HRCDRHCDIR2I）。そのため規則が `platform` を示す必要があり（semantic-rules.md を参照）、示さなければこれらの項目は拒否されます。
 - UNIX では、プログラムが `DBCS` か `NODBCS` を与えない限り拒否されます。既定の方言 `DIALECT"MF"` が `DBCS"3"` を設定し（HRCDRHCDIR2P、HRCDRHCDIRB7）、そのページと食い違うためです。
+- 2.1 から 4.0（`MF:2.1` から `MF:4.0`、および `MF:16` から `MF:19`）では `DBCS` のページがすべてのプラットフォームで `NODBCS` としているので、Windows でも同じです。これは [unspecified-behaviour.md](../../unspecified-behaviour.md) の点 `UDI007` で、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採ります。
 - `SAA`、`VSC2"2"`、`VSC2"3"`、`MF"7"` は `DBCS"2"` を、`COBOL370`、`MF"8"` 以上、`XOPEN` は `DBCS"3"` を設定します（HRCDRHCDIR2I）。
 
 文字と空白：

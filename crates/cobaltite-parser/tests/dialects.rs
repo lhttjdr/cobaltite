@@ -201,7 +201,7 @@ fn lists_of_reserved_words() {
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
     let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
-    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 3.2 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0");
+    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 3.2 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 2.3U1 2.3U2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0");
     // The versions which reserve the word, with these directives from outside.
     let which = |word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
@@ -253,14 +253,15 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("THREAD-LOCAL-STORAGE", &[]), span("NE3.0", "12.0"));
     // 2.1 has no level above 15, which adds OBJECT-REFERENCE.
     assert_eq!(which("OBJECT-REFERENCE", &[]), span("15", "12.0"));
-    // The tables of 3.0 on date JOINING back to 13 and 14, but 3.0 is the first which has it.
-    assert_eq!(which("JOINING", &[]), span("3.0", "12.0"));
+    // The tables of 2.3 Update 1 on date JOINING back to 13 (HRLHLHARES01U005 of ED23U1, VC23U2), but 2.3 Update 1 is the
+    // first which has it.
+    assert_eq!(which("JOINING", &[]), span("2.3U1", "12.0"));
     // The words added at 14 and 15 by the guides "Upgrading to Visual COBOL" of 2.0 and 10.0
-    // (pp. 5 and 6): 14 and 15 have them from these lists, 2.1 to 2.3 not, as their own tables
+    // (pp. 5 and 6): 14 and 15 have them from these lists, 2.1 to 2.3 not (2.3 Update 1 on do), as their own tables
     // have BIT and BOOLEAN only for ISO 2002, GROUP-USAGE not at all and DATA-POINTER as
     // context-sensitive (HRLHLHARES04), as later tables have it too.
     for word in ["BIT", "BOOLEAN", "GROUP-USAGE"] {
-        assert_eq!(which(word, &[]), format!("14 15 {}", span("3.0", "12.0")), "{word}");
+        assert_eq!(which(word, &[]), format!("14 15 {}", span("2.3U1", "12.0")), "{word}");
     }
     assert_eq!(which("DATA-POINTER", &[]), "15");
     // And those added at 16 (Visual COBOL R4): the tables of 2.1 to 2.3, with no column above
@@ -283,6 +284,7 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("XML-SCHEMA", &[]), span("2.1", "12.0"));
     assert_eq!(which("JSON", &[]), span("3.0", "12.0"));
     assert_eq!(which("DECLARE", &[]), span("6.0", "12.0"));
+    // Not in the tables of 2.3 Update 1 and 2 (HRLHLHARES01U005 of ED23U1, VC23U2), nor later.
     assert_eq!(which("TRANSACTION", &[]), span("7", "2.3"));
     // 2.1 writes NCHAR "N CHAR".
     assert_eq!(which("NCHAR", &[]), span("5", "12.0"));
@@ -2714,6 +2716,15 @@ fn micro_focus_levels_within_a_version() {
     assert_eq!(reserved_at("MF", "01 JOINING PIC X."), from(13, 24));
     assert_eq!(reserved_at("MF", "01 GROUP-USAGE PIC X."), from(14, 24));
     assert_eq!(reserved_at("MF:2.3", "01 JOINING PIC X."), [0u32; 0]);
+    // 2.3 Update 1 and 2 take the table of 3.0 up to 18 (HRLHLHARES01U005 of ED23U1 and VC23U2): JOINING at 13,
+    // ATTRIBUTE at 18, no TRANSACTION, and not JSON, which 3.0 reserves at 19.
+    for version in ["MF:2.3U1", "MF:2.3U2", "MF:18"] {
+        assert_eq!(reserved_at(version, "01 JOINING PIC X."), from(13, 18), "{version}");
+        assert_eq!(reserved_at(version, "01 ATTRIBUTE PIC X."), [18], "{version}");
+        assert_eq!(reserved_at(version, "01 TRANSACTION PIC X."), [0u32; 0], "{version}");
+        assert_eq!(reserved_at(version, "01 JSON PIC X."), [0u32; 0], "{version}");
+    }
+    assert_eq!(reserved_at("MF:2.3", "01 TRANSACTION PIC X."), from(7, 18));
     // BOOL is at 22 in the tables of 10.0 on, CODEPAGE at 23, IGNORING at 24 in those of 11.0 on; the
     // table of 9.0 has neither BOOL nor CODEPAGE.
     assert_eq!(reserved_at("MF:12.0", "01 BOOL PIC X."), from(22, 24));
