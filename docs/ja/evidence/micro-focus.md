@@ -1078,3 +1078,15 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - 目で読んだもの：`HRLHLHPDF603IMG` と `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` から `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 の GUID-C3B69CFA と GUID-D82F2E72。各仕様の `#` 行に見たことを記しました。
 - 構文でないもの：`a_left.gif` と `a_right.gif`（ナビゲーション、2.1 と 2.2）、ほかの本のページの図（DB2、OpenESQL Assistant、2.1 で追加された機能、SQL のオプション）、T0433 が挙げたもの。
 
+
+## Micro Focus：Net Express 4.0 J 言語リファレンスの図を一枚ずつ読む（T0440、2026-12-25）
+
+Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 の仕様と照合しました。678 のファミリーのうち、同じに描かれたものが 333、違うものが 48、描かれていないものが 297 です。各行は [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv) にあります。仕様と文法はまだ変えていません（T0441 が取り込みます）。
+
+- 出典：`reference/micro-focus/net-express-4.0-ja/bklr.pdf`（741 ページ、2002 年）の 1 から 600 ページ。付録 A（601 から 656 ページ）は一般形式の繰り返しで、見たページは本文と一致します。
+- 方法：図は高さ 1 ピクセルのラスターの帯です。帯をまとめて描画し、仕様と並べて目で読みました。抽出できるテキストは見出しとキーワード検索に使いました。いくつかの形式は組版された文字で、下線が見えません。
+- ないもの：報告書作成機能、デバッグ、区分化、DBCS、XML 構文拡張、各方言（RM/COBOL、Microsoft、Data General、Siemens、ACUCOBOL-GT）の章がなく、マネージ（JVM、.NET）の構文もありません。付録 A の報告書作成機能とデバッグの形式には、図の代わりに壊れた画像のプレースホルダーがあります。
+- 違い、たとえば：DISPLAY の形式 2 と 3 に POSITION がない。ACCEPT に DATE-AND-TIME、DAY-AND-TIME、POSITION がない。CHAIN に ON EXCEPTION と ON OVERFLOW がない。CALL と添字に算術式を書けない。SET のポインタ演算に ADDRESS OF がない。WAIT は一意名にだけ返す。XML PARSE に ENCODING、RETURNING NATIONAL、VALIDATING がない。CLASS-ID に AS、FINAL、USING がない。INSPECT に TRAILING の形式がない。
+- 仕様より早いもの：定義済み条件、>>IF 指令、>>EVALUATE TRUE は仕様どおりに描かれていますが、仕様は 5.0 からです。値をとる >>EVALUATE もあり、形が少し違います。手続きポインタの比較と定数式もありますが、形が違います。
+- 図の誤記（記録し、構文とはしない）：字類条件で ALPHABETIC-LOWER が二回。SEARCH ALL で condition-name-1 が condition-1。SET … ENTRY の後の literal-1 が integer-1。ROLLBLACK。WRITE で FROM が FORM。
+- ファミリーのない形式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD、YEAR-TO-YYYY（組版された文字、343 から 372 ページ）と >>REPOSITORY UPDATE（588 ページ）。

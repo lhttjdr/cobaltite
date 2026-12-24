@@ -1077,3 +1077,15 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - 目视阅读：`HRLHLHPDF603IMG` 和 `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` 至 `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 的 GUID-C3B69CFA 和 GUID-D82F2E72。各规格都有一行 `#` 写明所见。
 - 不是语法：`a_left.gif` 和 `a_right.gif`（导航，2.1 和 2.2）、其他书籍页面的图（DB2、OpenESQL Assistant、2.1 新增的功能、SQL 选项），以及 T0433 列出的图。
 
+
+## Micro Focus：逐张读 Net Express 4.0 J 语言参考的图（T0440，2026-12-25）
+
+Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对照：678 个家族中，画法相同的 333 个，不同的 48 个，没有画出的 297 个。各行见 [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv)；规格和语法尚未修改（由 T0441 接入）。
+
+- 来源：`reference/micro-focus/net-express-4.0-ja/bklr.pdf`（741 页，2002 年），第 1 至 600 页。附录 A（第 601 至 656 页）重复一般格式；看过的页与正文一致。
+- 方法：图是高 1 像素的光栅条。将其合成带状区域后渲染，与各规格并排目视阅读；可提取的文本用于标题和关键字搜索。有些格式是排版文字，看不出下划线。
+- 没有的：本书没有报表编写器、调试、分段、DBCS、XML 语法扩展以及各方言（RM/COBOL、Microsoft、Data General、Siemens、ACUCOBOL-GT）的章节，也没有托管（JVM、.NET）语法。附录 A 中报表编写器和调试的格式处只有一个损坏图片的占位符。
+- 不同之处，例如：DISPLAY 格式 2 和 3 没有 POSITION；ACCEPT 没有 DATE-AND-TIME、DAY-AND-TIME 和 POSITION；CHAIN 没有 ON EXCEPTION 和 ON OVERFLOW；CALL 和下标不接受算术表达式；SET 指针运算没有 ADDRESS OF；WAIT 只返回到标识符；XML PARSE 没有 ENCODING、RETURNING NATIONAL 和 VALIDATING；CLASS-ID 没有 AS、FINAL 和 USING；INSPECT 没有 TRAILING 格式。
+- 早于规格的：DEFINED 条件、>>IF 指令和 >>EVALUATE TRUE 的画法与规格相同，而规格从 5.0 开始。带值的 >>EVALUATE 也有，形状略有不同。过程指针比较和常量表达式也有，但形式不同。
+- 图中的笔误，已记录但不当作语法：字类条件中 ALPHABETIC-LOWER 出现两次；SEARCH ALL 中把 condition-name-1 写成 condition-1；SET … ENTRY 后把 literal-1 写成 integer-1；ROLLBLACK；WRITE 中把 FROM 写成 FORM。
+- 没有家族的格式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD 和 YEAR-TO-YYYY（排版文字，第 343 至 372 页）以及 >>REPOSITORY UPDATE（第 588 页）。
