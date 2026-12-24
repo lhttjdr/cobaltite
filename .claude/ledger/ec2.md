@@ -70,10 +70,22 @@ stale: check with `pgrep` before trusting them.
 
 
 
+
+
+
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
 ## Log
+- 2026-12-25 08:18 T0440 grammar-engineer used ~40 min (PDF rendering in /tmp/t0440 with a temporary venv, removed; no cargo; box left up: others in use)
+- 2026-12-25 08:16 T0403 runtime-engineer used ~10 min (regenerated Unspecified.java; check 0 warnings; java unspecified 2/2, rules unspecified 19/19, micro_focus_dbcs 51/51; target/tmp removed; box left up)
+- 2026-12-25 08:10 T0403 runtime-engineer used ~25 min (check 0 warnings; java unspecified 2/2 after regeneration, rules unspecified 19/19, micro_focus_dbcs 51/51; target/tmp removed; box left up)
+- 2026-12-25 08:08 merge-250 (batch 250: T0422 295bf99d2, T0426 380c0b5cb, T0443 11920f214) used ~7 min (green; evidence README en/zh/ja append conflict resolved keeping both; unspecified 231 = docs = Unspecified.java; full-merge4 279 s warm: check 0 warnings incl. oracle and mq, 256 binaries 3354/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 50+13+16+7=86, mq 13+8=21; main ea21fdb64 pushed; w/merge-250, w/t0422-*, w/t0426-* and merge-warm tmp removed, merge-warm kept; box left up)
+- 2026-12-25 07:53 T0403 runtime-engineer used ~10 min (check 0 warnings; micro_focus_dbcs 51/51, programs nested 1/1, manual_pages 3/3, cli compile 1/1; target/tmp removed; box left up)
+- 2026-12-25 07:44 T0403 runtime-engineer used ~5 min (check 0 warnings; micro_focus_dbcs 49/49; target/tmp removed; box left up)
+- 2026-12-25 07:42 T0403 runtime-engineer used ~20 min (check 0 warnings; interp micro_focus_dbcs 48/48, rules lib 79/79 + manual_pages 3/3, semantics all green, cli compile 1/1; target/tmp removed; box left up)
+- 2026-12-25 07:30 T0438 grammar-engineer used ~7 min (pymupdf venv in /tmp/t0438 for the PDF census, removed; no cargo; box left up)
+- 2026-12-25 08:12 T0438 grammar-engineer used ~38 min (PDF reading in /tmp/t0438, removed; manual_pages + docs_contents; box left up)
 - 2026-12-25 06:54 T0436 runtime-engineer used ~6 min (graph 46/46, manual_pages 3/3; target/tmp removed; box left up)
 - 2026-12-25 06:46 T0436 runtime-engineer used ~12 min (check 0 warnings; graph/backend/cli graph+analyze tests green; manual_pages ok; target/tmp removed; box left up)
 - 2026-12-25 06:30 T0430 runtime-engineer used ~13 min (check 0 warnings; cli compile 1/1, ir+rules all ok, interp micro_focus/gnucobol/mf_run_time_directives ok; 363cf7ad1; target/tmp removed; box left up)
@@ -603,4 +615,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 06:19 pm: box up (user approved) for T0433 T0425 T0429 T0372 T0430 T0391 T0426 T0420 tests, then batch 248.
 - 2026-12-25 06:42 pm: T0420 used box 06:3x-06:41 (session, no line of its own).
 - 2026-12-25 06:40 merge-248 (batch 248: T0425 T0430 T0433 T0435 T0432) used about 20 (green: conflicts only docs/{,zh/,ja/}evidence/README.md, both sections kept; check 0 warnings incl. oracle and mq, 255 result lines 3319/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, Oracle 84 (50+13+15+6) merge slot, MQ 21, overview test passed in unit run; main f863807b4 pushed; merge-248 and t0425/t0430/t0433 dirs deleted, disk 38G free; box left up for PM)
-- 2026-12-25 07:08 T0426 runtime-engineer (t0426-mf-omitted-instance-of): java/native pass-on
+- 2026-12-25 08:41 pm: box down 08:38 (round 06:18-08:38, about 3.5 USD; today about 9.7 USD). Batch 251 green, pushed 95fe27ee2 after C: disk full repair.

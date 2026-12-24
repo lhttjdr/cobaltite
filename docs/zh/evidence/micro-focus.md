@@ -914,7 +914,7 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 
 DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都按各产品的页面（T0398，2026-12-25）。
 
-- DBSPACE：Object COBOL 4.1 和 Server Express 2.2 SP1 的 `cyadir` 为 "$SET: Any"，Server Express 4.0 SP2 的为 "$SET 任意の行"；2.1 到 2.3 的 HRCDRHCDIR2J 为 "$SET: 任意"，2.3 Update 1 起为 "初期"。后面的 `$SET` 对其后编译的内容生效（2.3 的 HHBUCHCOMP08）；这里不做程序内按位置的设定，所以程序内改变设定的 DBSPACE 作为限制被拒绝。
+- DBSPACE：Object COBOL 4.1 和 Server Express 2.2 SP1 的 `cyadir` 为 "$SET: Any"，Server Express 4.0 SP2 的为 "$SET 任意の行"；2.1 到 2.3 的 HRCDRHCDIR2J 为 "$SET: 任意"，2.3 Update 1 起为 "初期"。后面的 `$SET` 对其后编译的内容生效（2.3 的 HHBUCHCOMP08）。自 T0403 起，这对其后的每个数据描述和每个语句生效，所以程序内的 DBSPACE 不再被拒绝。
 - CHECKREFMOD：2.3 的 GUID-874F9C72 没有限制，也没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL；这是 `UDI008` 点，策略的所有级别都拒绝（T0399）。2.3 Update 1 和 2 的 GUID-874F9C72 以及 3.0 到 5.0 的 HRCDRHCDIR0D 为仅托管 COBOL；6.0 到 10.0 的 HRCDRHCDIR0D 和 11.0 的 GUID-874F9C72 为仅 JVM COBOL，11.0 的 HRCDRHCDIR6Q 把它与 SSRANGE"2" 和 "3" 相比。
 
 2.1 到 4.0 中 `DBCS` 的默认值不明确，登记为未定义行为点 `UDI007`（T0389；[unspecified-behaviour.md](../unspecified-behaviour.md)）。
@@ -1077,3 +1077,37 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - 目视阅读：`HRLHLHPDF603IMG` 和 `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` 至 `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 的 GUID-C3B69CFA 和 GUID-D82F2E72。各规格都有一行 `#` 写明所见。
 - 不是语法：`a_left.gif` 和 `a_right.gif`（导航，2.1 和 2.2）、其他书籍页面的图（DB2、OpenESQL Assistant、2.1 新增的功能、SQL 选项），以及 T0433 列出的图。
 
+## Micro Focus：逐张读 Net Express 3.0 J 的图（T0438，2026-12-25）
+
+Net Express 3.0 J《语言参考》正文的每张语法图都已对照 3.0 的规格逐张目视读过：3.0 中的 589 个族里，303 个画的是相同语法，22 个画的是不同语法，264 个没有图。按族列出页码和说明的表是 [mf-ne30-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv)；Net Express 还不是语法图测试的版本（T0441，在 T0440 读完 NE 4.0 J 之后）。
+
+- 书：`reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`，678 页；图是上下颠倒存储的位图，大小是 GIF 的 5.549 倍，翻转、缩放后与 3.0 的图叠合或并排比较。
+- 不同：多为 `@2.1-2.3` 文件的语法，或规格 `#` 行所指的较早日文图（无 RECURSIVE、无部分字 REPLACING、按 cd-name 限定、较早的 USAGE、REPOSITORY、INITIALIZE、INVOKE 和 SET 图）；每行写明差别。
+- 没有图：144 个 GUID 族（JVM、.NET 和后来的功能），以及报表编写器、XML、线程、函数定义、DBCS 等页；书的正文里没有 `FUNCTION-ID`、`XML PARSE` 或 `EXIT FUNCTION`。
+- 没有 3.0 族的图：引用修改（p.65）、`USAGE OBJECT REFERENCE`（p.519）、`>>EVALUATE`（p.537）、`>>REPOSITORY UPDATE`（p.539）和 lrpdf607（p.271），HRLHLHPDF607IMG 从 5.0 起才列出它。
+- 未逐对比较：附录 A（第 550 到 617 页，通用格式）；看过的行与正文重复。
+
+<a id="dbspace-level-88"></a>
+
+## Micro Focus：跨越后面的 $SET DBSPACE 的 88 级（T0403，2026-12-25）
+
+没有页面说明 DBCS 数据项的 88 级的值，是按其条目处的 DBSPACE 编译，还是按使用它的语句处的 DBSPACE 编译。这是 `UNC019` 点：默认拒绝；`unguaranteed` 取语句处的 DBCS 空格，并给出警告。
+
+- HHBUCHCOMP08（Enterprise Developer 2.3；Visual COBOL 8.0 和 11.0，文字相同）：第一个以外的 $SET 中的指令，对该 $SET 之后编译的部分有效。没有说明 88 级的值在哪里编译。
+- DBSPACE：2.1 到 2.3 的 HRCDRHCDIR2J（“$SET: 任意”）和 Visual COBOL 5.0 的（amc，VC50/VS2019），Object COBOL 4.1、Server Express 2.2 SP1 和 4.0 SP2 的 cyadir（“$SET: Any”）：作为 DBCS 表意常量的 SPACE 在 DBSPACE 下是系统的 DBCS 空格，在 NODBSPACE 下是 x"2020"。没有关于条件名的内容。
+- 条件名：Enterprise Developer 2.3 和 11.0 日文版的 HRLHLHPDF60I（条件名条件）按关系条件的规则比较；HRLHLHPDF40R（VALUE 子句，格式 2）使条件名的性质与条件变量相同。都没有说明值在何时编译。
+- DBCS：HRLHLHDBCS0X（VALUE (DBCS)，10.0 和 11.0 日文版，2.1 英文版）只规定字面量的类；Visual COBOL 2.3 日文版的 HRLHLHEDBC01 说 NCHAR 的 SPACE 受 DBSPACE 影响。
+- 网络：DuckDuckGo 英文（`DBSPACE "level 88" "$SET" Micro Focus`，无结果）和日文（`DBSPACE 条件名 $SET Micro Focus COBOL`）：Server Express 4.0 和 Visual COBOL 5.0 的 HRCDRHCDIR2J，以及一篇 $SET 教程（intronational.com），都没有涉及这种情况。通过 Playwright（无头 Chromium，2026-12-25）在 Bing 上用英文和日文查了 8 次（`DBSPACE "level 88" "$SET" Micro Focus COBOL`、`Micro Focus COBOL DBSPACE condition-name level 88`、`DBSPACE 条件名 $SET Micro Focus COBOL`、`DBSPACE NODBSPACE レベル88 SPACE 2バイト空白` 等）：没有结果，或只有无关结果（Microsoft 账户、关于“Micro”的 Wikipedia、股价、旅游），没有一条与 COBOL 有关，因此没有可打开的。Google：出现验证码，未使用。
+- 测试：cobaltite-interp 的 micro_focus_dbcs.rs 中的 `dbspace_later_set_level_88_hhbuchcomp08`。
+
+## Micro Focus：逐张读 Net Express 4.0 J 语言参考的图（T0440，2026-12-25）
+
+Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对照：678 个家族中，画法相同的 334 个，不同的 47 个，没有画出的 297 个。各行见 [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv)；规格和语法尚未修改（由 T0441 接入）。
+
+- 来源：`reference/micro-focus/net-express-4.0-ja/bklr.pdf`（741 页，2002 年），第 1 至 600 页。附录 A（第 601 至 656 页）重复一般格式；看过的页与正文一致。
+- 方法：图是高 1 像素的光栅条。将其合成带状区域后渲染，与各规格并排目视阅读；可提取的文本用于标题和关键字搜索。有些格式是排版文字，看不出下划线。
+- 没有的：本书没有报表编写器、调试、分段、DBCS、XML 语法扩展以及各方言（RM/COBOL、Microsoft、Data General、Siemens、ACUCOBOL-GT）的章节，也没有托管（JVM、.NET）语法。INSPECT 没有 TRAILING 格式（只有格式 1 至 4，第 446 页）。附录 A 中报表编写器和调试的格式处只有一个损坏图片的占位符。
+- 不同之处，例如：DISPLAY 格式 2 和 3 没有 POSITION；ACCEPT 没有 DATE-AND-TIME、DAY-AND-TIME 和 POSITION；CHAIN 没有 ON EXCEPTION 和 ON OVERFLOW；CALL 和下标不接受算术表达式；SET 指针运算没有 ADDRESS OF；WAIT 只返回到标识符；XML PARSE 没有 ENCODING、RETURNING NATIONAL 和 VALIDATING；OO 章的类定义（17.2，第 566 页）在 CLASS-ID 后没有 AS、FINAL 和 USING。
+- 早于规格的：DEFINED 条件、>>IF 指令和 >>EVALUATE TRUE 的画法与规格相同，而规格从 5.0 开始。带值的 >>EVALUATE 也有，形状略有不同。过程指针比较和常量表达式也有，但形式不同。
+- 图中的笔误都已记录。拼错的关键字算作相同（ROLLBLACK；WRITE 中把 FROM 写成 FORM）；错误的操作数或选项算作不同（字类条件中 ALPHABETIC-LOWER 出现两次；SEARCH ALL 中把 condition-name-1 写成 condition-1；SET … ENTRY 后把 literal-1 写成 integer-1）。
+- 没有家族的格式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD 和 YEAR-TO-YYYY（排版文字，第 343 至 372 页）以及 >>REPOSITORY UPDATE（第 588 页）。

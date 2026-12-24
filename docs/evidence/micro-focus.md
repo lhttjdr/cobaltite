@@ -915,7 +915,7 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
 
 Where DBSPACE may be in `$SET` and why CHECKREFMOD is refused follow the page of each product (T0398, 2026-12-25).
 
-- DBSPACE: "$SET: Any" in `cyadir` of Object COBOL 4.1 and Server Express 2.2 SP1, "$SET 任意の行" in that of Server Express 4.0 SP2; "$SET: 任意" in HRCDRHCDIR2J of 2.1 to 2.3, "初期" from 2.3 Update 1. A later `$SET` counts for what is compiled after it (HHBUCHCOMP08 of 2.3); settings by position in a program are not done here, so a DBSPACE in a program which changes a setting is refused as a limit.
+- DBSPACE: "$SET: Any" in `cyadir` of Object COBOL 4.1 and Server Express 2.2 SP1, "$SET 任意の行" in that of Server Express 4.0 SP2; "$SET: 任意" in HRCDRHCDIR2J of 2.1 to 2.3, "初期" from 2.3 Update 1. A later `$SET` counts for what is compiled after it (HHBUCHCOMP08 of 2.3). Since T0403 this is done for each data description and statement after it, so a DBSPACE in a program is no longer refused there.
 - CHECKREFMOD: GUID-874F9C72 of 2.3 has no restriction and does not tell what a failed check does, while HRCDRHCDIR0D of the same book says managed COBOL; this is the point `UDI008`, refused at every level of the policy (T0399). Managed COBOL only in GUID-874F9C72 of 2.3 Update 1 and 2 and HRCDRHCDIR0D of 3.0 to 5.0; JVM COBOL only in HRCDRHCDIR0D of 6.0 to 10.0 and GUID-874F9C72 of 11.0, where HRCDRHCDIR6Q compares it with SSRANGE"2" and "3".
 
 The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI007` (T0389; [unspecified-behaviour.md](../unspecified-behaviour.md)).
@@ -1078,3 +1078,37 @@ Every picture of the Japanese Language References of 2.1 to 2.2 Update 2 was com
 - Read by eye: `HRLHLHPDF603IMG` and `HRLHLHPDF625IMG` (HRLHLHDPF602), `atarmf01.gif` to `atarmf08.gif`, `HRLHLHDRMF03IMG`, GUID-C3B69CFA and GUID-D82F2E72 of ED22U2. Each spec has a `#` line on what it saw.
 - Not syntax: `a_left.gif` and `a_right.gif` (navigation, 2.1 and 2.2), the pictures of pages of other books (DB2, the OpenESQL Assistant, the features added in 2.1, the SQL options), and those which T0433 lists.
 
+## Micro Focus: the pictures of Net Express 3.0 J read one by one (T0438, 2026-12-25)
+
+Every syntax picture of the body of the Net Express 3.0 J Language Reference was read by eye against the specs of 3.0: of 589 families named in 3.0, 303 draw the same syntax, 22 draw other syntax and 264 have no picture. The table, with the page and a note per family, is [mf-ne30-ja-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv); Net Express is not yet a version of the diagram test (T0441, after NE 4.0 J in T0440).
+
+- Book: `reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`, 678 pages; the pictures are rasters stored upside down at 5.549 times the size of the GIFs, flipped, scaled and overlaid on the 3.0 picture or put beside it.
+- Differs: mostly the syntax of the `@2.1-2.3` files or of the older Japanese pictures the specs' `#` lines name (no RECURSIVE, no partial-word REPLACING, cd-name qualification, the older USAGE, REPOSITORY, INITIALIZE, INVOKE and SET pictures); each row says what.
+- Absent: 144 GUID families (JVM, .NET and later features) and others such as the report writer, XML, threads, function definitions and DBCS pages; the book's text has no `FUNCTION-ID`, `XML PARSE` or `EXIT FUNCTION`.
+- Pictures with no family of 3.0: reference modification (p.65), `USAGE OBJECT REFERENCE` (p.519), `>>EVALUATE` (p.537), `>>REPOSITORY UPDATE` (p.539) and lrpdf607 (p.271), which HRLHLHPDF607IMG names only from 5.0.
+- Not compared pair by pair: Appendix A (pages 550 to 617, the general formats); the rows looked at repeat the body.
+
+<a id="dbspace-level-88"></a>
+
+## Micro Focus: a level 88 across a later $SET DBSPACE (T0403, 2026-12-25)
+
+No page tells whether the values of a level 88 of a DBCS item are compiled with the DBSPACE of its entry or with that of the statement which uses it. It is the point `UNC019`: refused by default; `unguaranteed` takes the statement's DBCS space, with a warning.
+
+- HHBUCHCOMP08 (Enterprise Developer 2.3; Visual COBOL 8.0 and 11.0, the same text): a directive in a $SET other than the first counts for what is compiled after that $SET. It does not tell where the values of a level 88 are compiled.
+- DBSPACE: HRCDRHCDIR2J of 2.1 to 2.3 ("$SET: 任意") and of Visual COBOL 5.0 (amc, VC50/VS2019), cyadir of Object COBOL 4.1, Server Express 2.2 SP1 and 4.0 SP2 ("$SET: Any"): SPACE as a DBCS figurative constant is the system's DBCS space with DBSPACE, x"2020" with NODBSPACE. Nothing on condition-names.
+- Condition-names: HRLHLHPDF60I (condition-name condition) of Enterprise Developer 2.3 and 11.0 in Japanese compares by the rules of relation conditions; HRLHLHPDF40R (VALUE clause, format 2) makes the nature of a condition-name that of its conditional variable. Neither says when the values are compiled.
+- DBCS: HRLHLHDBCS0X (VALUE (DBCS), 10.0 and 11.0 in Japanese, 2.1 in English) has only the class of the literals; HRLHLHEDBC01 of Visual COBOL 2.3 in Japanese says that SPACE of NCHAR follows DBSPACE.
+- Web: DuckDuckGo in English (`DBSPACE "level 88" "$SET" Micro Focus`, no hits) and in Japanese (`DBSPACE 条件名 $SET Micro Focus COBOL`): HRCDRHCDIR2J of Server Express 4.0 and Visual COBOL 5.0, and a tutorial on $SET (intronational.com), none on this case. Bing through Playwright (headless Chromium, 2026-12-25), 8 queries in English and Japanese (`DBSPACE "level 88" "$SET" Micro Focus COBOL`, `Micro Focus COBOL DBSPACE condition-name level 88`, `DBSPACE 条件名 $SET Micro Focus COBOL`, `DBSPACE NODBSPACE レベル88 SPACE 2バイト空白` and four more): no hits, or only hits about other things (Microsoft accounts, Wikipedia on "Micro", stock prices, travel), none about COBOL, so none to open. Google: captcha, not used.
+- Tests: `dbspace_later_set_level_88_hhbuchcomp08` in micro_focus_dbcs.rs of cobaltite-interp.
+
+## Micro Focus: the pictures of the Net Express 4.0 J Language Reference read one by one (T0440, 2026-12-25)
+
+Every syntax picture of the body of the Net Express 4.0 J Language Reference was read against the 4.0 specs: of the 678 families, 334 are drawn the same, 47 differently and 297 not at all. The rows are in [mf-ne40-ja-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv); the specs and the grammar are not changed yet (T0441 wires the reading in).
+
+- Source: `reference/micro-focus/net-express-4.0-ja/bklr.pdf` (741 pages, 2002), pages 1 to 600. Appendix A (pages 601 to 656) repeats the general formats; the pages looked at agree with the body.
+- Method: the pictures are raster strips 1 pixel high. They were grouped into bands, rendered and read by eye beside each spec; the extractable text gave the headings and keyword searches. Some formats are typed text, whose underlines are not visible.
+- Absent: there are no chapters for the report writer, debugging, segmentation, DBCS, the XML syntax extension or the dialects (RM/COBOL, Microsoft, Data General, Siemens, ACUCOBOL-GT), and no managed (JVM, .NET) syntax. INSPECT has no TRAILING format (formats 1 to 4 only, page 446). In Appendix A the report writer and debugging formats show a broken-image placeholder instead of a picture.
+- Differences, for example: DISPLAY formats 2 and 3 have no POSITION; ACCEPT has no DATE-AND-TIME, DAY-AND-TIME or POSITION; CHAIN has no ON EXCEPTION or ON OVERFLOW; CALL and subscripts take no arithmetic expressions; SET pointer arithmetic has no ADDRESS OF; WAIT returns into an identifier only; XML PARSE has no ENCODING, RETURNING NATIONAL or VALIDATING; the class definition of the OO chapter (17.2, page 566) has no AS, FINAL or USING after CLASS-ID.
+- Earlier than the specs: the DEFINED condition, the >>IF directive and >>EVALUATE TRUE are drawn as in the specs, which start at 5.0. >>EVALUATE with a value is also there, with a slightly different shape. The procedure-pointer comparison and the constant expression are there too, in a different form.
+- Slips of the pictures are noted. A misspelt keyword counts as same (ROLLBLACK; FORM for FROM in WRITE); a wrong operand or choice counts as differs (ALPHABETIC-LOWER twice in the class condition; condition-1 for condition-name-1 in SEARCH ALL; integer-1 for literal-1 after SET … ENTRY).
+- Formats with no family: DATE-TO-YYYYMMDD, DAY-TO-YYYYDDD and YEAR-TO-YYYY (typed text, pages 343 to 372) and >>REPOSITORY UPDATE (page 588).

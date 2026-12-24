@@ -98,6 +98,11 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) dbcs_literals: Cell<Option<bool>>,
     /// [MF] The MOVE being lowered moves a DBCS literal.
     pub(crate) moved_dbcs_literal: Cell<bool>,
+    /// [MF] Whether DBSPACE is turned, the other setting than the program has, for the statement or data description which
+    /// is lowered (`sem::Program::dbcs_space_turned`, HHBUCHCOMP08): what [`Self::micro_focus_dbcs`] gives for the DBCS
+    /// space of items and SPACE there. The programs it is in share it, as the same statement is lowered for all of them: a
+    /// GLOBAL item of one around it, used in a statement of this one, has the setting of that statement.
+    pub(crate) dbcs_space_turned: Rc<Cell<bool>>,
     /// Where the literal being lowered is written, when that is not the node which uses it: the
     /// definition of a constant, the VALUE of an item. [`Lowerer::bytes_of`] finds the codes of its
     /// characters there; see [`Lowerer::with_codes_of`].
@@ -374,6 +379,7 @@ fn program<'a>(
     let by_storage = rules.recursion == cobaltite_rules::Recursion::MicroFocus
         && (below(&p.node, "localStorageSection").is_some() || outer.as_ref().is_some_and(|o| o.is_recursive));
     let is_recursive = says("RECURSIVE") || unit == Some("method") || by_storage;
+    let dbcs_space_turned = outer.as_ref().map_or_else(Rc::default, |o| o.dbcs_space_turned.clone());
     let l = lowerer.insert(Lowerer {
         program: p,
         oracle: model.pro_cobol.then_some(model.oracle),
@@ -405,6 +411,7 @@ fn program<'a>(
         uses_pointers: Cell::new(false),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
+        dbcs_space_turned,
         codes_of: Default::default(),
         mixed_defined: Cell::new(false),
         dbcs_notice: std::cell::RefCell::new(None),
@@ -1491,6 +1498,15 @@ impl<'a> Lowerer<'a> {
 
     /// The bytes of all occurrences.
     pub fn initial_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
+        // [MF] By the setting of DBSPACE where the item is described (HHBUCHCOMP08), see `sem::Program::dbcs_space_turned`.
+        let is_turned = self.program.dbcs_space_turned.contains(&(Rc::as_ptr(&self.program.items[id].node) as usize));
+        let outer = self.dbcs_space_turned.replace(is_turned);
+        let value = self.initial_value_here(id);
+        self.dbcs_space_turned.set(outer);
+        value
+    }
+
+    fn initial_value_here(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
         let clause = item.value_clause.clone().expect("the clause of the value");
         let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };

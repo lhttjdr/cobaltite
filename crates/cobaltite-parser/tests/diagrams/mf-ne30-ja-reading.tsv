@@ -1,0 +1,605 @@
+# Net Express 3.0 J Language Reference (reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf, 678 pages), every syntax picture of the body (pages 1 to 549) read by eye against the 3.0 specs of mf/ (T0438, 2026-12-25). This is a reading record only: VERSIONS of diagrams.rs and the grammars do not name Net Express yet (T0441 wires NE 3.0 and NE 4.0 in, after T0440 reads NE 4.0 J); no test reads this file.
+# One row per family named in 3.0 (all specs of one id; the 3.0 picture is the `image: 3.0` line, else <id>-low): 589 families, 303 same, 22 differs, 264 absent; and 5 rows ne-only.
+# Method: the pictures are raster XObjects stored upside down, drawn 5.549 times the size of the GIFs; they were flipped, scaled and overlaid on the 3.0 picture (or put side by side with it, or with the 2.x picture a `#` line of the spec names), and every one was looked at; small one-word pictures (FUNCTION names, PICTURE, SIGN, RENAMES, EXIT) were matched by their order on the pages and their text read.
+# Not compared pair by pair: Appendix A (pages 550 to 617, the general formats, 159 pictures of its own plus pictures of the body used again); the rows seen repeat the body. Not syntax: the icon strips (p.18 image 2558, p.21 image 2592, p.24 image 2589, p.47 image 2643, p.71 image 236, p.126 image 414, p.529 image 1915) and figures (p.1 image 4841 the cover, p.43 image 145, p.44 image 149, p.51 image 171, p.56 images 187 to 189, p.99 image 321, p.438 image 1579, p.439 image 1583, p.441 image 1590, p.442 image 1594, p.444 image 1601, p.464 image 1675).
+# Verdicts:
+#   same      the picture draws the syntax of the 3.0 spec (overlaid: no ink differs beyond stroke width; or read against it)
+#   differs   the picture draws other syntax; the note says what, and names the spec file (often the syntax of an @2.1-2.3 file or of the older Japanese pictures a `#` line names)
+#   absent    no picture of the family's page in NE 3.0 J (later features: JVM, .NET, threads, report writer, XML, function definitions and others)
+#   ne-only   a picture of NE 3.0 J with no family named in 3.0
+# "image" is the xref number of the picture in the PDF.
+# family	NE3.0 picture/page	verdict	note
+BKUIUIWNSY01IMG	-	absent	no picture of BKUIUIWNSYS003F003 in NE 3.0 J
+BKUIUIWNSY02IMG	-	absent	no picture of BKUIUIWNSYS003F003 in NE 3.0 J
+BKUIUIWNSY03IMG	-	absent	no picture of BKUIUIWNSYS003F003 in NE 3.0 J
+CLASSIDID2010IMG	-	absent	no picture of HRLHLHPDFX03 in NE 3.0 J
+DELEGATEID2010IMG	-	absent	no picture of HRLHLHPDFX10 in NE 3.0 J
+ENDMARKERID2010IMG	p.108 image 351	differs	no FUNCTION function-prototype-name-1, FUNCTION user-function-name-1 or PROGRAM program-prototype-name-1 (ENDMARKERID2010IMG@3.0.ebnf)
+ENUMID2010IMG	-	absent	no picture of HRLHLHPDFX13 in NE 3.0 J
+GUID-05E825F2-86C7-428A-88D1-94C8DBC7F8AD	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-0740A5E1-E861-4B1D-B305-254535DBBA7B	-	absent	no picture of GUID-56FA39DA-1E77-4FF8-B149-F7F7BE6158A6 in NE 3.0 J
+GUID-089C6A29-68F8-4C5F-9F15-079FEA4F829C	-	absent	no picture of GUID-B1074B5A-DD84-47FE-A4C4-114A9211E77A in NE 3.0 J
+GUID-09582974-899A-4995-9FC8-B6EF614F7868	-	absent	no picture of GUID-DC9A6B61-D2A4-40B2-9716-E8616EA59B41 in NE 3.0 J
+GUID-09861D8F-C782-4269-AC06-6F9E2D523E00	-	absent	no picture of GUID-71383C0A-B453-475E-8301-2297DB24B9CB in NE 3.0 J
+GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34	p.360 image 1292	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34@3.0.ebnf)
+GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-0C9AF9FA-84E6-467B-8336-FED89B855246	-	absent	no picture of GUID-61E69698-713C-4147-B5CC-504498636F94 in NE 3.0 J
+GUID-0DF76551-1D44-4B61-BFCE-9616564F77A8	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-11257470-2B70-4CF0-A450-A107431A2BD7	-	absent	no picture of GUID-B4D2D6E9-E7FC-4342-BB8B-8CFBA428797D in NE 3.0 J
+GUID-1178AD23-034B-41A7-8AC5-ABEEB83BC946	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-11E58AD1-E341-412E-9F08-DDF25034F581	-	absent	no picture of GUID-13A76989-23B6-4920-BDC4-FE949BF1BA17 in NE 3.0 J
+GUID-120E9C49-153C-4499-A1B4-892D103C31CF	-	absent	no picture of HRLHLHDRMF01U908 in NE 3.0 J
+GUID-1216C8E3-92B2-4447-A8FC-523E5B338F8C	-	absent	no picture of GUID-13A76989-23B6-4920-BDC4-FE949BF1BA17 in NE 3.0 J
+GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8	-	absent	no picture of GUID-A70711D9-32FD-4C3E-A7FC-84676903700E in NE 3.0 J
+GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D	-	absent	no picture of GUID-07B98262-D8D6-4C62-AFA3-566EF9BF2427 in NE 3.0 J
+GUID-12D6F9E9-4B11-4BD8-A6EF-F99049009BBA	-	absent	no picture of GUID-A70711D9-32FD-4C3E-A7FC-84676903700E in NE 3.0 J
+GUID-133F7EF0-9A25-4CB5-B7D5-51E0C52B748A	-	absent	no picture of GUID-F371F594-0BB2-45B9-8003-A61555819AB6 in NE 3.0 J
+GUID-13482D7C-3F51-4C09-BAD7-DFDC026DB2D7	-	absent	no picture of GUID-166F104C-1064-4A8D-997B-3190ED333C9F in NE 3.0 J
+GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694	-	absent	no picture of GUID-34FCA9A0-95C8-4EE8-91A5-6A5530D2E5BA in NE 3.0 J
+GUID-19C46888-347A-4429-A4BD-B6733DBC2594	-	absent	no picture of HRLHLHDRMF01U909 in NE 3.0 J
+GUID-1B9CC09E-167F-4640-A71E-9256D95F2E4B	-	absent	no picture of GUID-323EADF9-1D67-4125-8849-233B2DFC2367 in NE 3.0 J
+GUID-1CDEB574-FD3E-4B22-AEA8-54C7F3F14041	-	absent	no picture of HRLHLHDRMF01U916 in NE 3.0 J
+GUID-23BEDA32-A46D-4E09-9292-B5A3CCCD8FB2	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-279929B9-7449-4E76-9541-BD19DFF728A5	-	absent	no picture of HRLHLHDRMF01U915 in NE 3.0 J
+GUID-2936B490-C36E-4F99-9C95-A7A7B034AE5F	-	absent	no picture of GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 in NE 3.0 J
+GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B	p.206 image 704	differs	no BINARY-CHAR/SHORT/LONG/DOUBLE, CHARACTER, CONDITION-VALUE, DECIMAL, EVENT-POINTER, MONITOR/MUTEX-POINTER, NATIONAL, OBJECT, PROGRAM-POINTER, SEMAPHORE-POINTER, STRING, THREAD-POINTER; typedef-name-1 in the box of COMP-X; OBJECT REFERENCE boxed ISO2002 only; COMP-5 boxed MF XOPEN (GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B@3.0.ebnf)
+GUID-2A8A67B5-4CB1-40C1-8450-4D7D153E6434	-	absent	no picture of GUID-EE7AAA74-2400-4672-9A31-A850FA03DDBE in NE 3.0 J
+GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E	p.334 image 1203	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E@3.0.ebnf)
+GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592	-	absent	no picture of GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B in NE 3.0 J
+GUID-2E962680-1B04-479D-9509-82295C9EFFF4	p.106 image 343	differs	one picture with call-prototype and program-definition: {call-prototype|program-definition|class-definition|interface-definition} only; no function-prototype, program-prototype, function-definition or NET definitions (GUID-2E962680-1B04-479D-9509-82295C9EFFF4@3.0.ebnf)
+GUID-2F64F727-FC4E-4814-965B-AF9A498DEED3	-	absent	no picture of GUID-C5989ABA-9A4B-4B3B-A795-7D06C52A5BDA in NE 3.0 J
+GUID-2F7146F0-ADD0-44A1-9DC2-02770CB6722E	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-30277FCB-100A-4407-9EB1-AE222EE707EB	-	absent	no picture of HRLHLHDBCS0ZU903 in NE 3.0 J
+GUID-331BF2A9-A570-432E-B453-3035AF75A24D	-	absent	no picture of GUID-C251F443-DD31-48CE-8670-705AD4AD8175 in NE 3.0 J
+GUID-33597538-8F44-40C4-AD3C-8AB52AD1E2CD	-	absent	no picture of GUID-323EADF9-1D67-4125-8849-233B2DFC2367 in NE 3.0 J
+GUID-37768407-623E-4FD9-A466-8D69480826D7	-	absent	no picture of GUID-5F4A8464-4619-4ADF-829B-23E23CFBF3C4 in NE 3.0 J
+GUID-39FA2022-6091-4704-BF68-02E1D91BABCD	-	absent	no picture of GUID-6B8BB4BF-3BC5-40FD-99FD-C62763AB7DCB in NE 3.0 J
+GUID-3C4C384E-7623-42A9-B6ED-00C186A12570	-	absent	no picture of GUID-DA75663F-6357-4064-8112-C87E7457DE51 in NE 3.0 J
+GUID-3D15DAE2-EFFC-4D22-9775-FDC8B65255C6	-	absent	no picture of GUID-4BBE92FF-366B-45A8-AF56-C87EDB079EE2 in NE 3.0 J
+GUID-3E11AFEC-002D-4EE1-94CE-AE80AAEFB861	p.402 image 1452	same	read against the 3.0 picture (lrpdf918 of 2.x) (GUID-3E11AFEC-002D-4EE1-94CE-AE80AAEFB861@3.0-6.0.ebnf)
+GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F	p.256 image 899	differs	no [OPTIONAL]; BY REFERENCE boxed MF only; RETURNING boxed ISO2002 (3.0: ENT VSC2 OSVS OS390) (GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F.ebnf)
+GUID-4336DCA4-61DC-4233-9918-5074EF628F86	p.180 image 611	differs	no UNBOUNDED (ENT): the syntax of GUID-4336DCA4@2.1-2.3 (GUID-4336DCA4-61DC-4233-9918-5074EF628F86.ebnf)
+GUID-44434CA3-005B-4CFE-9BEA-46B709424D58	-	absent	no picture of GUID-E8FEFA36-F6BB-4F22-B306-0ABCA13A599F in NE 3.0 J
+GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7	-	absent	no picture of HRLHLHPDF90C in NE 3.0 J
+GUID-461206A0-9DD5-4B65-97E3-AB85A218F770	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-4651A6A5-99DE-4374-8859-A277AEF4577C	-	absent	no picture of GUID-323EADF9-1D67-4125-8849-233B2DFC2367 in NE 3.0 J
+GUID-479B0384-A14C-497D-938D-9BED2AB28BA3	-	absent	no picture of GUID-BA1875E8-6D5D-45E6-BF76-97626BF66CA1 in NE 3.0 J
+GUID-47BAA2A3-BD5A-4D13-BE12-1263327FE10F	p.402 image 1453	same	read against the 3.0 picture (lrpdf919 of 2.x) (GUID-47BAA2A3-BD5A-4D13-BE12-1263327FE10F@3.0-6.0.ebnf)
+GUID-49AC93D0-D118-4AEB-9DB4-7B56C4CE0A4A	p.398 image 1437	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-49AC93D0-D118-4AEB-9DB4-7B56C4CE0A4A@3.0-5.0.ebnf)
+GUID-4CEDEAB2-A979-47FE-B4BE-A153ECED6C78	-	absent	no picture of GUID-9208FB08-A7E3-40B1-B036-85C9FE03C24A in NE 3.0 J
+GUID-4D853FB7-4FA6-4243-91AB-791473982EB9	-	absent	no picture of GUID-B364669E-D08C-46EA-AD27-2EA77971B652 in NE 3.0 J
+GUID-4E4ADEB5-EEAE-4FA8-9FAE-FC059BD11B76	-	absent	no picture of GUID-A3B817EE-1D63-4F67-A62C-61DE681C6719 in NE 3.0 J
+GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE	-	absent	no picture of GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 in NE 3.0 J
+GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E	-	absent	no picture of GUID-EE81BF4C-1152-4654-A509-77E0C90B0444 in NE 3.0 J
+GUID-52989D8B-864E-4CD5-A406-5C462373A226	-	absent	no picture of GUID-47BAB18A-8652-424F-B2D4-53B7AF2AC5C6 in NE 3.0 J
+GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E	p.349 image 1257	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E@3.0.ebnf)
+GUID-542ED781-3322-476D-9921-D077A49F87E9	p.403 image 1457	same	read against the 3.0 picture (lrpdf920 of 2.x) (GUID-542ED781-3322-476D-9921-D077A49F87E9@3.0-6.0.ebnf)
+GUID-54329B52-3484-462F-902F-178FA0B80367	-	absent	no picture of GUID-AD6B1202-D992-430A-A712-9E1C53796710 in NE 3.0 J
+GUID-56416943-AF54-4F46-BEC2-1DD2C107D787	p.132 image 433	same	drawn in the REPOSITORY picture (GUID-56416943-AF54-4F46-BEC2-1DD2C107D787.ebnf)
+GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34	-	absent	no picture of HRLHLHPDF60C in NE 3.0 J
+GUID-566C33AF-0D9D-4A51-9373-7779C6F0EA61	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-56C6A560-8839-425B-8576-009A1C30B1ED	-	absent	no picture of HRLHLHPDFC0H in NE 3.0 J
+GUID-58631C6D-1382-472C-82D7-2DEAC332E8C3	-	absent	no picture of GUID-F5105610-7139-4328-90C4-7B9B32AB69DA in NE 3.0 J
+GUID-59636E7F-5B06-4FA1-9B90-31C2A27E6587	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-59F456BD-787C-49C8-B7C4-4140B925B043	-	absent	no picture of GUID-7FEC0DD3-982F-45ED-B0D8-73E4946EC6DF in NE 3.0 J
+GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B	p.466 image 1684	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B@3.0.ebnf)
+GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349	p.399 image 1441	differs	REPLACING only; no WITH FILLER, {ALL|category} TO VALUE, THEN or TO DEFAULT (ISO2002 MF ENT); the categories incl. NATIONAL, NATIONAL-EDITED and DBCS are drawn in place (GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349.ebnf)
+GUID-5D2A7FDC-7BCD-4ECE-A27F-EA18973D8374	-	absent	no picture of GUID-44DDA603-8D32-4332-8327-A612403219CC in NE 3.0 J
+GUID-6175E0CB-B14E-4A2D-9602-3A1AD9546BE7	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2	-	absent	no picture of HRLHLHPDF60D in NE 3.0 J
+GUID-6503CD8F-C9CD-4F5F-9E7B-BB126E480431	-	absent	no picture of HRLHLHPDFB02 in NE 3.0 J
+GUID-6528D8C4-88D9-487C-B869-589962AA42B7	p.132 image 433	same	drawn in the REPOSITORY picture (GUID-6528D8C4-88D9-487C-B869-589962AA42B7.ebnf)
+GUID-70DC1648-9BFA-4C1A-83F7-51C016295093	p.132 image 433	same	drawn in the REPOSITORY picture (GUID-70DC1648-9BFA-4C1A-83F7-51C016295093.ebnf)
+GUID-718D1097-B3FD-4178-8197-8CCED1D2F27E	-	absent	no picture of GUID-AD6B1202-D992-430A-A712-9E1C53796710 in NE 3.0 J
+GUID-727B842B-E1A1-4210-BC15-D98163B814AD	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-7313A3DF-55E7-4836-A729-F3E4F6896E45	-	absent	no picture of GUID-9720A165-00D4-4141-AA09-6ABF4803BA13 in NE 3.0 J
+GUID-744EA489-2028-4843-B824-C6F625684F2F	-	absent	no picture of GUID-B4434EFD-C102-4A2A-87B3-AD6CA8125489 in NE 3.0 J
+GUID-75666983-2D4F-4DA9-9AB2-1382F5C7163C	-	absent	no picture of GUID-C8E7DF38-011E-4826-86FB-1F5E468C77C8 in NE 3.0 J
+GUID-7691A938-367F-4C32-BBA3-3F6D499895E6	p.140 image 463, p.141 image 467	same	two pictures (p.140 image 463, p.141 image 467); second part (PASSWORD to SHARING) (GUID-7691A938-367F-4C32-BBA3-3F6D499895E6@3.0.ebnf)
+GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+GUID-7F66976D-2CEB-4584-9165-640D1EFE2DA7	-	absent	no picture of GUID-50C2AD29-83A0-44B2-8D48-86BCB6023D77 in NE 3.0 J
+GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469	-	absent	no picture of GUID-54161CCB-2E3A-48D4-95BB-CDFB4E93930D in NE 3.0 J
+GUID-81641E74-444C-47FA-9E2E-C41FAFF56644	-	absent	no picture of GUID-D45B9275-4555-47FD-801D-7F8BC6999D66 in NE 3.0 J
+GUID-820A7196-D7FD-41EE-A7A9-3F23CF159E15	-	absent	no picture of GUID-E7A9FEE0-95A9-47AF-99E1-753B3C2F0552 in NE 3.0 J
+GUID-826CC815-249A-47F3-9E3F-8687B3B0C44D	-	absent	no picture of GUID-323EADF9-1D67-4125-8849-233B2DFC2367 in NE 3.0 J
+GUID-8869DDAB-EAE5-413A-907F-7C7B925B5C41	-	absent	no picture of GUID-323EADF9-1D67-4125-8849-233B2DFC2367 in NE 3.0 J
+GUID-895E0A58-709C-4944-BAC6-21F9AAEE2596	p.233 image 802	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-895E0A58-709C-4944-BAC6-21F9AAEE2596@3.0-4.0.ebnf)
+GUID-8A3CA9A1-3A38-42F4-9EA9-81129B956D5E	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-924AD690-08EE-4983-BCAD-D6DE0D989609	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+GUID-93C595A6-788A-4C5F-B242-5CC2C4E2A9B5	-	absent	no picture of GUID-F371F594-0BB2-45B9-8003-A61555819AB6 in NE 3.0 J
+GUID-958C77DD-6861-430C-811B-3D876931B8C0	p.132 image 433	differs	{class-specifier|interface-specifier|property-specifier}... only; no program-, function-, delegate- or enum-specifier (GUID-958C77DD-6861-430C-811B-3D876931B8C0@3.0-7.0.ebnf)
+GUID-988723B4-20EB-4FAB-BB8A-C905096689D3	-	absent	no picture of HRLHLHPDF206 in NE 3.0 J
+GUID-9B718B40-2336-4ED1-AC97-C2165B2562F4	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-9DC35258-8915-49FF-A749-703A1350E671	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39	p.183 image 621	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39@3.0-5.0.ebnf)
+GUID-9E570BF6-3B61-4C13-B26A-412BC3B87E7B	-	absent	no picture of GUID-F371F594-0BB2-45B9-8003-A61555819AB6 in NE 3.0 J
+GUID-9E6464A9-4A67-4E44-AB7A-7268FCF02BCF	-	absent	no picture of GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 in NE 3.0 J
+GUID-A0E3FF58-F372-4588-8B12-A3A8E8FE303E	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-A29D74AC-6851-4133-ACCA-12DE6DE42414	-	absent	no picture of GUID-58D3B8D2-4415-4D18-A916-8D617296820B in NE 3.0 J
+GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41	p.212 image 725	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41.ebnf)
+GUID-A39F9673-A55C-4072-9436-7756E53215BA	-	absent	no picture of HRLHLHDPF602 in NE 3.0 J
+GUID-A564417D-F9CC-48E1-8613-AAC360267733	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-A79BE08E-68C5-4BB6-A69C-2D74C1143007	-	absent	no picture of GUID-166F104C-1064-4A8D-997B-3190ED333C9F in NE 3.0 J
+GUID-AA225442-024F-49F4-8C6F-224FAE927D1E	-	absent	no picture of GUID-FBF60E44-0B22-4C04-9450-5BA39779FBF1 in NE 3.0 J
+GUID-AA41CC19-4E55-46AC-9BD4-115C2548F271	-	absent	no picture of HRLHLHPDF206 in NE 3.0 J
+GUID-AA6C5B10-316D-45E2-989B-C4ECE107DACF	-	absent	no picture of GUID-9D95497D-7AC0-4A32-9FFE-40B8D4A5497A in NE 3.0 J
+GUID-AB3FF1CF-7C6A-47C9-9BD8-CCB9EF6B3B0A	-	absent	no picture of GUID-3717375E-66F3-4900-A925-69ABB9023891 in NE 3.0 J
+GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B	-	absent	no picture of GUID-EA039140-85C3-4F53-83E8-7493B3BF1AFE in NE 3.0 J
+GUID-AC747432-0BC8-49BE-8DC9-1043A672C23D	-	absent	no picture of GUID-BB02BBDC-833B-452E-84EB-FAC6A53C387A in NE 3.0 J
+GUID-AF08148C-F045-41BF-8D30-64C2188BDDBA	-	absent	no picture of GUID-7379DB5F-DDAD-4C77-8425-28403E3AD1AB in NE 3.0 J
+GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD	-	absent	no picture of HRLHLHPDFX06 in NE 3.0 J
+GUID-B06EF9E6-B4F0-49DB-A554-3AD8B315B11C	-	absent	no picture of GUID-C343BC7C-9C20-4F55-B63A-EEF2B6803818 in NE 3.0 J
+GUID-B1058764-C7CA-461D-A723-5D6D8FCF9C1F	-	absent	no picture of GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD in NE 3.0 J
+GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B	-	absent	no picture of HRLHLHPDFX01 in NE 3.0 J
+GUID-B4ED2598-FF11-4333-840E-20B240C98DEA	-	absent	no picture of GUID-88EDFF44-A357-4193-85F8-B31C09C44D47 in NE 3.0 J
+GUID-B59C563A-10BC-42B3-B3F4-8D770C5C3617	-	absent	no picture of HRLHLHPDF40V in NE 3.0 J
+GUID-B6315C0C-610E-4A95-8AC3-EEDB260E268A	-	absent	no picture of GUID-C0C67E1E-91A9-4997-B691-2A943203E0D4 in NE 3.0 J
+GUID-B920BABB-A067-44D7-9093-00BA839DCE59	-	absent	no picture of GUID-5BF8A7DA-7FD6-4B57-8C08-36B71B1ACF65 in NE 3.0 J
+GUID-BA83AAC3-DE3A-4842-B38E-939A19BDB8B7	-	absent	no picture of HRLHLHPDFC06 in NE 3.0 J
+GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D	p.165 image 549, p.166 image 553	differs	two pictures (p.165 image 549, p.166 image 553) that write out USAGE, OCCURS and VALUE, like lrpdf307 of 2.1 to 2.3U1; no IS THREAD-LOCAL, VALUES ARE ... FROM table form, ANY LENGTH, PROPERTY or NET JVM line; second part (OCCURS to VALUE) (GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D.ebnf)
+GUID-BCF10108-9F8F-4AB3-9319-A4DAF8B5C90E	-	absent	no picture of HRLHLHPDF206 in NE 3.0 J
+GUID-BEC9A678-FA4A-46DF-A3C7-E8CA33509428	p.488 image 1762	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-BEC9A678-FA4A-46DF-A3C7-E8CA33509428@3.0-4.0.ebnf)
+GUID-BEFE7D3F-04FB-4899-A41F-D37696904801	-	absent	no picture of HRLHLHDRMF01U909 in NE 3.0 J
+GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC	-	absent	no picture of GUID-9F37A708-BB26-43A8-9255-1DD7966D1519 in NE 3.0 J
+GUID-C15CCEE4-CCD8-4F5F-8CDD-AFB5344AC4F3	-	absent	no picture of HRLHLHPDF206 in NE 3.0 J
+GUID-C37C8AC1-3FA2-4752-9E87-A443D9680B14	-	absent	no picture of GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 in NE 3.0 J
+GUID-C4662DEF-19A6-4B82-9C11-188230D46C95	-	absent	no picture of GUID-4ED395D8-CC9A-4C26-BDEC-9D981967465E in NE 3.0 J
+GUID-C49355E8-0466-49FE-89E7-0DB7F2D64B05	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+GUID-C74EFDFF-591F-4C81-A954-72E8BBF57C8A	-	absent	no picture of GUID-1DFADC8F-4F74-46FB-96F7-D2F1BBEADDBE in NE 3.0 J
+GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58	p.138 image 455	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58@3.0.ebnf)
+GUID-C858519F-7D8C-46F0-95C9-E76416320A9B	-	absent	no picture of GUID-9D3EA245-E93B-41F8-9C99-AE700EB20A98 in NE 3.0 J
+GUID-C88F0B8F-AFE4-4AEE-AAD7-998F6D43F10F	-	absent	no picture of GUID-BB02BBDC-833B-452E-84EB-FAC6A53C387A in NE 3.0 J
+GUID-C995F192-7A7E-4364-A7FF-0F6CD635CD22	-	absent	no picture of GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF in NE 3.0 J
+GUID-CA13B7CA-EF29-4B5B-8F14-365C7731B50F	-	absent	no picture of GUID-61E69698-713C-4147-B5CC-504498636F94 in NE 3.0 J
+GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+GUID-CC160DE6-8556-4310-BF8C-373F40024209	-	absent	no picture of GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 in NE 3.0 J
+GUID-CC1F738A-466B-403C-9588-0B55F98EE16C	-	absent	no picture of GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 in NE 3.0 J
+GUID-CC6330AE-FE2C-4017-AFD1-33F722483202	-	absent	no picture of GUID-DDA8D174-F0E5-4495-989C-FE0E74D122C6 in NE 3.0 J
+GUID-CCCCC604-AFD0-41C3-BC47-ECB709723CFA	-	absent	no picture of GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD in NE 3.0 J
+GUID-CEC56D88-6C6A-4208-92CE-8B1D363CE254	-	absent	no picture of GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 in NE 3.0 J
+GUID-CECE5B23-01FA-48F6-9711-FDBE9B6197B7	-	absent	no picture of GUID-DC9A6B61-D2A4-40B2-9716-E8616EA59B41 in NE 3.0 J
+GUID-D063F048-2CC6-4F06-BEFE-25492E76F30E	p.119 image 388	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-D063F048-2CC6-4F06-BEFE-25492E76F30E@3.0.ebnf)
+GUID-D2247C4E-B5E2-4A5B-AD20-80BED537680D	-	absent	no picture of GUID-AB0600F2-7B04-4A71-B29E-57F431451FDF in NE 3.0 J
+GUID-D3C3B626-228F-4129-87AA-EA68E59552E9	-	absent	no picture of GUID-0738D665-D65A-4F23-B59D-6CD5A7EAFAF9 in NE 3.0 J
+GUID-D757EF4D-28E0-462E-B50C-298B37CB82BD	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-D782A2EF-7CAE-40A4-A060-3E5BF4FADCB1	-	absent	no picture of GUID-057A5A55-5AAC-47C0-971B-04AFCD4F4A9E in NE 3.0 J
+GUID-D7B34C6C-8A53-4EE4-A134-26AA6F1AD2A4	-	absent	no picture of GUID-BC61942A-0304-4ACD-A9B1-A0920D3DC305 in NE 3.0 J
+GUID-D8CE0A3D-AC3E-4FDC-9A8A-0E444597CB3D	-	absent	no picture of HRLHLHPDF206 in NE 3.0 J
+GUID-D98D505C-991D-45B9-B6A9-A76EB1928223	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18	-	absent	no picture of HRLHLHPDF809 in NE 3.0 J
+GUID-DB2BF052-107F-4BA0-AF02-65AF6B7E99C8	-	absent	no picture of GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 in NE 3.0 J
+GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9	-	absent	no picture of GUID-55B785D7-6DA6-44F6-9ECF-40F5AB654754 in NE 3.0 J
+GUID-DD6E037E-3BA0-451D-B607-2BA19919315C	-	absent	no picture of GUID-C5989ABA-9A4B-4B3B-A795-7D06C52A5BDA in NE 3.0 J
+GUID-DE841EF9-6C34-47E5-80B3-51F8D19A278F	-	absent	no picture of GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF in NE 3.0 J
+GUID-DFCD0020-35BF-4FAF-83E7-507150680859	-	absent	no picture of GUID-AD6B1202-D992-430A-A712-9E1C53796710 in NE 3.0 J
+GUID-E2C30DB8-39A6-4BBC-9B04-C9AFCA7D00BB	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-E65B76A3-2337-432B-AC21-F34D530302C2	-	absent	no picture of GUID-DA75663F-6357-4064-8112-C87E7457DE51 in NE 3.0 J
+GUID-E680C92B-2CBF-4411-9F72-FC9D4307D7F8	p.122 image 400, p.123 image 404	differs	two pictures (p.122 image 400 and p.123 image 404); also the switch with ON/OFF STATUS conditions and no mnemonic-name (two more alternatives); the rest as 3.0; second part of SPECIAL-NAMES (ALPHABET to CRT STATUS), as 3.0 (GUID-E680C92B-2CBF-4411-9F72-FC9D4307D7F8@3.0.ebnf)
+GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588	-	absent	no picture of GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B in NE 3.0 J
+GUID-E9E78C9E-A3AD-423E-8300-92F573A95356	p.370 image 1330	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (GUID-E9E78C9E-A3AD-423E-8300-92F573A95356.ebnf)
+GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43	-	absent	no picture of GUID-F54BF74D-C134-4391-8348-1068B0C9D3B3 in NE 3.0 J
+GUID-EE1CD0E2-524F-4D68-9186-9383BE9C0AA7	-	absent	no picture of GUID-728852C4-CBF1-45FD-A8E1-5A119743CEDE in NE 3.0 J
+GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF	p.166 image 555	differs	WHEN SET TO FALSE boxed MF only (3.0: ISO2002 MF), no [IS] before literal-4 (GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF@2.1-5.0.ebnf)
+GUID-EF684172-FC8A-497D-A879-2D96E7C57057	p.402 image 1451	same	read against the 3.0 picture (lrpdf917 of 2.x) (GUID-EF684172-FC8A-497D-A879-2D96E7C57057@3.0-6.0.ebnf)
+GUID-EF801D78-D8FA-43CB-8B1E-D9B2DFE5D5EA	-	absent	no picture of GUID-C9A2889E-8B67-43C7-8B24-161FDE589F9A in NE 3.0 J
+GUID-F5B0C316-E4CD-4260-A297-3D8FB802F387	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-F6C97724-2D0B-4454-8F19-46F633863CE4	-	absent	no picture of GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2 in NE 3.0 J
+GUID-F772A985-2BEE-4F53-9B90-5384D821CE4B	-	absent	no picture of GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 in NE 3.0 J
+GUID-F78E46E0-D9E0-4D1D-B22B-1C03C765BFDD	-	absent	no picture of GUID-B0FE6647-455F-4B4C-A9CD-31043531B0C8 in NE 3.0 J
+GUID-F9CE37EA-BB53-403D-91D7-C63A8691BAFA	-	absent	no picture of GUID-0BD5F787-E756-4D9F-9B8D-0EB57B5B8794 in NE 3.0 J
+GUID-FB81E549-CC80-44F0-BF40-678F0370FEF2	-	absent	no picture of GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 in NE 3.0 J
+GUID-FCE41781-4391-4E69-A843-9CAEAB3A368E	-	absent	no picture of GUID-44DDA603-8D32-4332-8327-A612403219CC in NE 3.0 J
+HRLHLHCLAN03IMG	p.33 image 113	same	read against the 3.0 picture (HRLHLHCLAN03IMG.ebnf)
+HRLHLHCLAN04IMG	p.36 image 123	same	read against the 3.0 picture (HRLHLHCLAN04IMG.ebnf)
+HRLHLHCLAN20IMG	p.59 image 2469	differs	qualifies also by a communication description name ({IN|OF} {file-name-1|cd-name-1}), like lrclan20 of the Japanese 2.1 to 2.3 (see the spec's # line) (HRLHLHCLAN20IMG.ebnf)
+HRLHLHCLAN21IMG	p.60 image 2470	same	read against the 3.0 picture (HRLHLHCLAN21IMG.ebnf)
+HRLHLHCLAN22IMG	p.60 image 2471	same	read against the 3.0 picture (HRLHLHCLAN22IMG.ebnf)
+HRLHLHCLAN23IMG	p.60 image 2472	same	read against the 3.0 picture (HRLHLHCLAN23IMG.ebnf)
+HRLHLHCLAN24IMG	p.61 image 2473	differs	no arithmetic-expression-1 (3.0 boxed ISO2002 MF), like lrclan24 of the Japanese 2.1 to 2.3 (HRLHLHCLAN24IMG.ebnf)
+HRLHLHCLAN26IMG	p.67 image 2475	same	read against the 3.0 picture (HRLHLHCLAN26IMG.ebnf)
+HRLHLHCLAN27IMG	p.66 image 220	same	read against the 3.0 picture (HRLHLHCLAN27IMG.ebnf)
+HRLHLHCLAN30IMG	-	absent	no picture of HRLHLHCLANU045F004 in NE 3.0 J
+HRLHLHCLAN31IMG	-	absent	no picture of HRLHLHCLANU014F003 in NE 3.0 J
+HRLHLHCLAN32IMG	-	absent	no picture of HRLHLHCLANU014F003 in NE 3.0 J
+HRLHLHCLAN33IMG	-	absent	no picture of HRLHLHCLANU045F009 in NE 3.0 J
+HRLHLHCLAN34IMG	-	absent	no picture of HRLHLHCLANU045F010 in NE 3.0 J
+HRLHLHCLAN35IMG	-	absent	no picture of HRLHLHCLANU045F006 in NE 3.0 J
+HRLHLHCLAN36IMG	-	absent	no picture of HRLHLHCLANU045F012 in NE 3.0 J
+HRLHLHCOMP01IMG	p.541 image 1957	same	read against the 3.0 picture (HRLHLHCOMP01IMG.ebnf)
+HRLHLHCOMP02IMG	p.528 image 1911	differs	no {LEADING|TRAILING} ==partial-word-1== BY ==partial-word-2== (3.0 boxed ISO2002 MF) (HRLHLHCOMP02IMG@3.0.ebnf)
+HRLHLHCOMP03IMG	p.541 image 1958	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHCOMP03IMG.ebnf)
+HRLHLHCOMP04IMG	p.545 image 1974	same	read against the 3.0 picture (HRLHLHCOMP04IMG.ebnf)
+HRLHLHCOMP05IMG	p.548 image 1988	same	read against the 3.0 picture (HRLHLHCOMP05IMG.ebnf)
+HRLHLHCOMP06IMG	p.546 image 1978	same	read against the 3.0 picture (HRLHLHCOMP06IMG.ebnf)
+HRLHLHCOMP07IMG	p.546 image 1979	same	read against the 3.0 picture (HRLHLHCOMP07IMG.ebnf)
+HRLHLHCOMP08IMG	p.547 image 1983	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHCOMP08IMG.ebnf)
+HRLHLHCOMP09IMG	p.547 image 1984	same	read against the 3.0 picture (HRLHLHCOMP09IMG.ebnf)
+HRLHLHCOMP10IMG	p.543 image 1966	same	read against lrcomp10 (HRLHLHCOMP10IMG.ebnf)
+HRLHLHCOMP11IMG	p.544 image 1970	same	read against the 3.0 picture (HRLHLHCOMP11IMG.ebnf)
+HRLHLHCOMP12IMG	p.542 image 1962	same	read against the 3.0 picture (HRLHLHCOMP12IMG.ebnf)
+HRLHLHCOMP13IMG	p.532 image 1925	differs	no {LEADING|TRAILING} partial-word replacement (3.0 boxed ISO2002 MF) (HRLHLHCOMP13IMG.ebnf)
+HRLHLHCOMP14IMG	p.532 image 1926	same	read against the 3.0 picture (HRLHLHCOMP14IMG.ebnf)
+HRLHLHCOMP15IMG	p.548 image 1989	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHCOMP15IMG.ebnf)
+HRLHLHCOMP16IMG	p.549 image 1993	same	read against the 3.0 picture (HRLHLHCOMP16IMG.ebnf)
+HRLHLHCOMP23IMG	-	absent	no picture of HRLHLHCOMP0N in NE 3.0 J
+HRLHLHCOMP24IMG	-	absent	no picture of HRLHLHCOMP0K in NE 3.0 J
+HRLHLHDBCS01IMG	-	absent	no picture of HRLHLHDBCS01S012 in NE 3.0 J
+HRLHLHDBCS02IMG	-	absent	no picture of HRLHLHDBCS0W in NE 3.0 J
+HRLHLHDDGI01IMG	-	absent	no picture of HRLHLHDDGI01U905 in NE 3.0 J
+HRLHLHDDGI02IMG	-	absent	no picture of HRLHLHDDGI01U906 in NE 3.0 J
+HRLHLHDDGI03IMG	-	absent	no picture of HRLHLHDDGI01U914 in NE 3.0 J
+HRLHLHDEBU01IMG	-	absent	no picture of HRLHLHDEBU06 in NE 3.0 J
+HRLHLHDEBU02IMG	-	absent	no picture of HRLHLHDEBU08 in NE 3.0 J
+HRLHLHDEBU03IMG	-	absent	no picture of HRLHLHDEBU09 in NE 3.0 J
+HRLHLHDEBU04IMG	-	absent	no picture of HRLHLHDEBU0A in NE 3.0 J
+HRLHLHDMSO01IMG	-	absent	no picture of HRLHLHDMSO01U904 in NE 3.0 J
+HRLHLHDMSO02IMG	-	absent	no picture of HRLHLHDMSO01U904 in NE 3.0 J
+HRLHLHDMSO03IMG	-	absent	no picture of HRLHLHDMSO01U906 in NE 3.0 J
+HRLHLHDMSO04IMG	-	absent	no picture of HRLHLHDMSO01U908 in NE 3.0 J
+HRLHLHDMSO06IMG	-	absent	no picture of HRLHLHDMSO01U909 in NE 3.0 J
+HRLHLHDMSO07IMG	-	absent	no picture of HRLHLHDMSO01U910 in NE 3.0 J
+HRLHLHDMSO08IMG	-	absent	no picture of HRLHLHDMSO01U911 in NE 3.0 J
+HRLHLHDMSO09IMG	-	absent	no picture of HRLHLHDMSO01U913 in NE 3.0 J
+HRLHLHDMSO10IMG	-	absent	no picture of HRLHLHDMSO01U914 in NE 3.0 J
+HRLHLHDMSO11IMG	-	absent	no picture of HRLHLHDMSO01U915 in NE 3.0 J
+HRLHLHDMSO12IMG	-	absent	no picture of HRLHLHDMSO01U916 in NE 3.0 J
+HRLHLHDRMF01IMG	-	absent	no picture of HRLHLHDRMF01U903 in NE 3.0 J
+HRLHLHDRMF02IMG	-	absent	no picture of HRLHLHDRMF01U904 in NE 3.0 J
+HRLHLHDRMF07IMG	-	absent	no picture of HRLHLHDRMF01U916 in NE 3.0 J
+HRLHLHDRMF08IMG	-	absent	no picture of HRLHLHDRMF01U922 in NE 3.0 J
+HRLHLHDSNI01IMG	-	absent	no picture of HRLHLHDSNI01U936 in NE 3.0 J
+HRLHLHDSNI02IMG	-	absent	no picture of HRLHLHDSNI01U962 in NE 3.0 J
+HRLHLHEDBC01IMG	-	absent	no picture of HRLHLHEDBC0O in NE 3.0 J
+HRLHLHGLOS01IMG	-	absent	no picture of HRLHLHGLOS01 in NE 3.0 J
+HRLHLHOOXT01IMG	p.510 image 1842	differs	no [AS literal-1], [IS FINAL] or [USING parameter-name-1 ...]; INHERITS FROM one class-name-2 [WITH DATA]: the syntax of HRLHLHOOXT01IMG@2.1-2.3 (HRLHLHOOXT01IMG.ebnf)
+HRLHLHOOXT02IMG	p.511 image 1846	same	read against the 3.0 picture (HRLHLHOOXT02IMG.ebnf)
+HRLHLHOOXT03IMG	p.512 image 1850	same	read against the 3.0 picture (HRLHLHOOXT03IMG.ebnf)
+HRLHLHOOXT04IMG	p.513 image 1854	same	read against the 3.0 picture (HRLHLHOOXT04IMG.ebnf)
+HRLHLHOOXT05IMG	p.514 image 1858	same	read against the 3.0 picture (HRLHLHOOXT05IMG.ebnf)
+HRLHLHOOXT06IMG	p.515 image 1862	same	read against the 3.0 picture (HRLHLHOOXT06IMG.ebnf)
+HRLHLHOOXT07IMG	p.515 image 1863	same	read against the 3.0 picture (HRLHLHOOXT07IMG.ebnf)
+HRLHLHOOXT08IMG	p.517 image 1870	same	read against the 3.0 picture (HRLHLHOOXT08IMG.ebnf)
+HRLHLHOOXT09IMG	p.517 image 1871	same	read against the 3.0 picture (HRLHLHOOXT09IMG.ebnf)
+HRLHLHOOXT10IMG	p.518 image 1875	same	read against the 3.0 picture (HRLHLHOOXT10IMG.ebnf)
+HRLHLHOOXT12IMG	p.520 image 1883	same	read against the 3.0 picture (HRLHLHOOXT12IMG.ebnf)
+HRLHLHPDF12907IMG	p.391 image 1408	same	read against the 3.0 picture (HRLHLHPDF12907IMG@3.0-4.0.ebnf)
+HRLHLHPDF202IMG	p.120 image 392	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF202IMG.ebnf)
+HRLHLHPDF203IMG	p.121 image 396	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF203IMG.ebnf)
+HRLHLHPDF205IMG	p.135 image 443	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF205IMG.ebnf)
+HRLHLHPDF206IMG	p.136 image 447, p.137 image 451	same	two pictures (p.136 image 447, p.137 image 451); second part (LOCK MODE to SHARING) (HRLHLHPDF206IMG@3.0.ebnf)
+HRLHLHPDF208IMG	p.139 image 459	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF208IMG@3.0.ebnf)
+HRLHLHPDF210IMG	p.141 image 468	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF210IMG.ebnf)
+HRLHLHPDF211IMG	p.149 image 493	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF211IMG.ebnf)
+HRLHLHPDF301IMG	p.155 image 513	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF301IMG@3.0-4.0.ebnf)
+HRLHLHPDF302IMG	p.156 image 517	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF302IMG@3.0-4.0.ebnf)
+HRLHLHPDF303IMG	p.157 image 521	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF303IMG@3.0-4.0.ebnf)
+HRLHLHPDF304IMG	p.158 image 525	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF304IMG.ebnf)
+HRLHLHPDF305IMG	p.159 image 529	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF305IMG.ebnf)
+HRLHLHPDF306IMG	p.161 image 536	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF306IMG.ebnf)
+HRLHLHPDF308IMG	p.166 image 554	same	read against the 3.0 picture (HRLHLHPDF308IMG.ebnf)
+HRLHLHPDF310IMG	p.166 image 556	differs	VALUE IS {integer-5|NEXT|START OF|LENGTH OF} [{+|-|*|/|AND|OR} ...]... in a box MF: the picture of HRLHLHPDF310IMG@2.1-2.3 (lrpdf310 of 2.1 and SX 2.2) (HRLHLHPDF310IMG.ebnf)
+HRLHLHPDF311IMG	p.168 image 563	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF311IMG.ebnf)
+HRLHLHPDF312IMG	p.169 image 567	same	read against the 3.0 picture (HRLHLHPDF312IMG.ebnf)
+HRLHLHPDF313IMG	p.170 image 571	same	read against the 3.0 picture (HRLHLHPDF313IMG.ebnf)
+HRLHLHPDF314IMG	p.171 image 575	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF314IMG.ebnf)
+HRLHLHPDF315IMG	p.172 image 579	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF315IMG.ebnf)
+HRLHLHPDF316IMG	p.173 image 583	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF316IMG@3.0.ebnf)
+HRLHLHPDF317IMG	p.174 image 587	same	read against the 3.0 picture (HRLHLHPDF317IMG.ebnf)
+HRLHLHPDF318IMG	p.175 image 591	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF318IMG.ebnf)
+HRLHLHPDF319IMG	p.176 image 595	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF319IMG.ebnf)
+HRLHLHPDF320IMG	p.176 image 596	same	read against the 3.0 picture (HRLHLHPDF320IMG.ebnf)
+HRLHLHPDF321IMG	p.178 image 603	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF321IMG.ebnf)
+HRLHLHPDF322IMG	p.180 image 610	same	read against the 3.0 picture (HRLHLHPDF322IMG.ebnf)
+HRLHLHPDF325IMG	-	absent	no picture of HRLHLHPDF304 in NE 3.0 J
+HRLHLHPDF330IMG	p.153 image 506	same	communication section drawn, as lrcpro03 (HRLHLHPDF330IMG@3.0-4.0.ebnf)
+HRLHLHPDF333IMG	-	absent	no picture of HRLHLHPDF40F in NE 3.0 J
+HRLHLHPDF401IMG	p.185 image 628	same	read against the 3.0 picture (HRLHLHPDF401IMG.ebnf)
+HRLHLHPDF402IMG	p.195 image 660	same	read against the 3.0 picture (HRLHLHPDF402IMG.ebnf)
+HRLHLHPDF403IMG	p.195 image 661	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF403IMG.ebnf)
+HRLHLHPDF404IMG	p.195 image 662	same	read against the 3.0 picture (HRLHLHPDF404IMG.ebnf)
+HRLHLHPDF405IMG	p.197 image 669	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF405IMG.ebnf)
+HRLHLHPDF406IMG	p.197 image 670	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF406IMG.ebnf)
+HRLHLHPDF407IMG	p.198 image 674	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF407IMG.ebnf)
+HRLHLHPDF408IMG	p.198 image 675	same	read against the 3.0 picture (HRLHLHPDF408IMG.ebnf)
+HRLHLHPDF409IMG	p.200 image 682	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF409IMG.ebnf)
+HRLHLHPDF410IMG	p.202 image 689	same	read against lrpdf410 (HRLHLHPDF410IMG.ebnf)
+HRLHLHPDF411IMG	p.203 image 693	same	read against the 3.0 picture (HRLHLHPDF411IMG.ebnf)
+HRLHLHPDF412IMG	p.205 image 700	same	read against the 3.0 picture (HRLHLHPDF412IMG.ebnf)
+HRLHLHPDF414IMG	p.211 image 720	same	read against the 3.0 picture (HRLHLHPDF414IMG.ebnf)
+HRLHLHPDF415IMG	p.212 image 724	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF415IMG@3.0-4.0.ebnf)
+HRLHLHPDF417IMG	p.216 image 738	same	read against the 3.0 picture (HRLHLHPDF417IMG.ebnf)
+HRLHLHPDF419IMG	p.192 image 650	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF419IMG.ebnf)
+HRLHLHPDF420IMG	-	absent	no picture of HRLHLHPDF40R in NE 3.0 J
+HRLHLHPDF500IMG	p.221 image 755	same	read against the 3.0 picture (HRLHLHPDF500IMG.ebnf)
+HRLHLHPDF501IMG	p.223 image 762, p.224 image 766	same	two pictures (p.223 image 762, p.224 image 766); second part (CONTROL to ZERO-FILL) (HRLHLHPDF501IMG.ebnf)
+HRLHLHPDF502IMG	p.226 image 773	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF502IMG.ebnf)
+HRLHLHPDF503IMG	p.227 image 777	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF503IMG.ebnf)
+HRLHLHPDF504IMG	p.228 image 781	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF504IMG.ebnf)
+HRLHLHPDF505IMG	p.228 image 782	same	read against the 3.0 picture (HRLHLHPDF505IMG.ebnf)
+HRLHLHPDF506IMG	p.229 image 786	same	read against the 3.0 picture (HRLHLHPDF506IMG.ebnf)
+HRLHLHPDF507IMG	p.230 image 790	same	read against the 3.0 picture (HRLHLHPDF507IMG.ebnf)
+HRLHLHPDF508IMG	p.231 image 794	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF508IMG.ebnf)
+HRLHLHPDF509IMG	p.232 image 798	same	read against the 3.0 picture (HRLHLHPDF509IMG.ebnf)
+HRLHLHPDF511IMG	p.234 image 806	same	read against the 3.0 picture (HRLHLHPDF511IMG.ebnf)
+HRLHLHPDF512IMG	p.235 image 810	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF512IMG.ebnf)
+HRLHLHPDF513IMG	p.237 image 817	same	read against the 3.0 picture (HRLHLHPDF513IMG.ebnf)
+HRLHLHPDF514IMG	p.237 image 818	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF514IMG.ebnf)
+HRLHLHPDF515IMG	p.239 image 825	same	read against the 3.0 picture (HRLHLHPDF515IMG.ebnf)
+HRLHLHPDF516IMG	p.239 image 826	same	read against the 3.0 picture (HRLHLHPDF516IMG.ebnf)
+HRLHLHPDF517IMG	p.240 image 830	same	read against the 3.0 picture (HRLHLHPDF517IMG.ebnf)
+HRLHLHPDF518IMG	p.240 image 831	same	read against the 3.0 picture (HRLHLHPDF518IMG.ebnf)
+HRLHLHPDF519IMG	p.241 image 835	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF519IMG.ebnf)
+HRLHLHPDF520IMG	p.242 image 839	same	read against the 3.0 picture (HRLHLHPDF520IMG.ebnf)
+HRLHLHPDF521IMG	p.243 image 843	same	read against the 3.0 picture (HRLHLHPDF521IMG.ebnf)
+HRLHLHPDF522IMG	p.244 image 847	same	read against the 3.0 picture (HRLHLHPDF522IMG.ebnf)
+HRLHLHPDF523IMG	p.244 image 848	same	read against lrpdf523 (HRLHLHPDF523IMG.ebnf)
+HRLHLHPDF524IMG	p.245 image 852	same	read against the 3.0 picture (HRLHLHPDF524IMG.ebnf)
+HRLHLHPDF525IMG	p.246 image 856	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF525IMG.ebnf)
+HRLHLHPDF526IMG	p.247 image 860	same	read against the 3.0 picture (HRLHLHPDF526IMG.ebnf)
+HRLHLHPDF527IMG	p.248 image 864	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF527IMG.ebnf)
+HRLHLHPDF528IMG	p.248 image 865	same	read against the 3.0 picture (HRLHLHPDF528IMG.ebnf)
+HRLHLHPDF529IMG	p.249 image 869	same	read against the 3.0 picture (HRLHLHPDF529IMG.ebnf)
+HRLHLHPDF530IMG	p.250 image 873	same	read against the 3.0 picture (HRLHLHPDF530IMG.ebnf)
+HRLHLHPDF531IMG	p.250 image 874	same	read against the 3.0 picture (HRLHLHPDF531IMG.ebnf)
+HRLHLHPDF532IMG	p.251 image 878	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF532IMG.ebnf)
+HRLHLHPDF533IMG	p.251 image 879	same	read against the 3.0 picture (HRLHLHPDF533IMG.ebnf)
+HRLHLHPDF534IMG	p.252 image 883	same	read against the 3.0 picture (HRLHLHPDF534IMG.ebnf)
+HRLHLHPDF535IMG	p.252 image 884	same	read against the 3.0 picture (HRLHLHPDF535IMG.ebnf)
+HRLHLHPDF601IMG	p.254 image 891	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF601IMG.ebnf)
+HRLHLHPDF602IMG	p.255 image 895	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF602IMG.ebnf)
+HRLHLHPDF604IMG	p.257 image 903	same	read against the 3.0 picture (HRLHLHPDF604IMG.ebnf)
+HRLHLHPDF605IMG	p.267 image 934	differs	no [NOT] before the ANS85 group and no NOT EQUALS/EXCEEDS: the picture of HRLHLHPDF605IMG@2.1-2.3 (lrpdf605) (HRLHLHPDF605IMG.ebnf)
+HRLHLHPDF606IMG	p.270 image 945	same	read against the 3.0 picture (HRLHLHPDF606IMG.ebnf)
+HRLHLHPDF608IMG	p.272 image 953	same	read against the 3.0 picture (HRLHLHPDF608IMG.ebnf)
+HRLHLHPDF609IMG	p.274 image 960	same	read against the 3.0 picture (HRLHLHPDF609IMG.ebnf)
+HRLHLHPDF610IMG	p.275 image 964	same	read against the 3.0 picture (HRLHLHPDF610IMG.ebnf)
+HRLHLHPDF611IMG	p.275 image 965	same	read against the 3.0 picture (HRLHLHPDF611IMG.ebnf)
+HRLHLHPDF612IMG	p.276 image 969	same	read against the 3.0 picture (HRLHLHPDF612IMG.ebnf)
+HRLHLHPDF613IMG	p.277 image 973	same	read against the 3.0 picture (HRLHLHPDF613IMG.ebnf)
+HRLHLHPDF615IMG	-	absent	no picture of HRLHLHPDF601 in NE 3.0 J
+HRLHLHPDF616IMG	p.268 image 938	same	one table picture with the rows of HRLHLHPDF616IMG to HRLHLHPDF623IMG (HRLHLHPDF616IMG.ebnf)
+HRLHLHPDF617IMG	p.268 image 938	same	row of the operator table (HRLHLHPDF617IMG.ebnf)
+HRLHLHPDF618IMG	p.268 image 938	same	row of the operator table (HRLHLHPDF618IMG.ebnf)
+HRLHLHPDF619IMG	p.268 image 938	same	row of the operator table (HRLHLHPDF619IMG.ebnf)
+HRLHLHPDF620IMG	p.268 image 938	same	row of the operator table (HRLHLHPDF620IMG.ebnf)
+HRLHLHPDF621IMG	p.268 image 938	same	row of the operator table (HRLHLHPDF621IMG.ebnf)
+HRLHLHPDF622IMG	p.268 image 938	same	row of the operator table (HRLHLHPDF622IMG.ebnf)
+HRLHLHPDF623IMG	p.268 image 938	same	row of the operator table (HRLHLHPDF623IMG.ebnf)
+HRLHLHPDF624IMG	-	absent	no picture of HRLHLHPDF60M in NE 3.0 J
+HRLHLHPDF701IMG	p.301 image 1046	same	read against the 3.0 picture (HRLHLHPDF701IMG@3.0-5.0.ebnf)
+HRLHLHPDF702IMG	p.302 image 1050	same	read against the 3.0 picture (HRLHLHPDF702IMG.ebnf)
+HRLHLHPDF703IMG	p.302 image 1051	same	read against the 3.0 picture (HRLHLHPDF703IMG.ebnf)
+HRLHLHPDF704IMG	p.303 image 1055	same	read against lrpdf704 (HRLHLHPDF704IMG.ebnf)
+HRLHLHPDF705IMG	p.303 image 1056	same	read against lrpdf705 (HRLHLHPDF705IMG.ebnf)
+HRLHLHPDF706IMG	p.304 image 1060	same	read against lrpdf706 (HRLHLHPDF706IMG.ebnf)
+HRLHLHPDF707IMG	p.304 image 1061	same	read against the 3.0 picture (HRLHLHPDF707IMG.ebnf)
+HRLHLHPDF708IMG	p.305 image 1065	same	read against the 3.0 picture (HRLHLHPDF708IMG.ebnf)
+HRLHLHPDF709IMG	p.305 image 1066	same	read against the 3.0 picture (HRLHLHPDF709IMG.ebnf)
+HRLHLHPDF710IMG	p.306 image 1070	same	read against the 3.0 picture (HRLHLHPDF710IMG.ebnf)
+HRLHLHPDF711IMG	p.308 image 1077	same	read against the 3.0 picture (HRLHLHPDF711IMG.ebnf)
+HRLHLHPDF712IMG	p.309 image 1081	same	read against the 3.0 picture (HRLHLHPDF712IMG.ebnf)
+HRLHLHPDF713IMG	p.309 image 1082	same	read against the 3.0 picture (HRLHLHPDF713IMG@3.0-5.0.ebnf)
+HRLHLHPDF714IMG	p.310 image 1086	same	read against lrpdf714 (HRLHLHPDF714IMG@3.0-5.0.ebnf)
+HRLHLHPDF715IMG	p.310 image 1087	same	read against lrpdf715 (HRLHLHPDF715IMG@3.0-5.0.ebnf)
+HRLHLHPDF716IMG	p.311 image 1091	same	read against the 3.0 picture (HRLHLHPDF716IMG.ebnf)
+HRLHLHPDF717IMG	p.311 image 1092	same	read against the 3.0 picture (HRLHLHPDF717IMG.ebnf)
+HRLHLHPDF718IMG	p.312 image 1096	same	read against the 3.0 picture (HRLHLHPDF718IMG.ebnf)
+HRLHLHPDF719IMG	p.312 image 1097	same	read against the 3.0 picture (HRLHLHPDF719IMG.ebnf)
+HRLHLHPDF720IMG	p.313 image 1101	same	read against the 3.0 picture (HRLHLHPDF720IMG.ebnf)
+HRLHLHPDF721IMG	p.313 image 1102	same	read against the 3.0 picture (HRLHLHPDF721IMG.ebnf)
+HRLHLHPDF722IMG	p.314 image 1106	same	read against lrpdf722 (HRLHLHPDF722IMG.ebnf)
+HRLHLHPDF723IMG	p.314 image 1107	same	read against the 3.0 picture (HRLHLHPDF723IMG.ebnf)
+HRLHLHPDF724IMG	p.315 image 1111	same	read against the 3.0 picture (HRLHLHPDF724IMG.ebnf)
+HRLHLHPDF725IMG	p.315 image 1112	same	read against the 3.0 picture (HRLHLHPDF725IMG.ebnf)
+HRLHLHPDF726IMG	p.316 image 1116	same	read against lrpdf726 (HRLHLHPDF726IMG.ebnf)
+HRLHLHPDF727IMG	p.317 image 1120	same	read against the 3.0 picture (HRLHLHPDF727IMG.ebnf)
+HRLHLHPDF728IMG	p.317 image 1121	same	read against the 3.0 picture (HRLHLHPDF728IMG.ebnf)
+HRLHLHPDF729IMG	p.318 image 1125	same	read against the 3.0 picture (HRLHLHPDF729IMG.ebnf)
+HRLHLHPDF730IMG	p.318 image 1126	same	read against the 3.0 picture (HRLHLHPDF730IMG.ebnf)
+HRLHLHPDF731IMG	p.319 image 1130	same	read against lrpdf731 (HRLHLHPDF731IMG.ebnf)
+HRLHLHPDF732IMG	p.319 image 1131	same	read against the 3.0 picture (HRLHLHPDF732IMG.ebnf)
+HRLHLHPDF733IMG	p.320 image 1135	same	read against the 3.0 picture (HRLHLHPDF733IMG.ebnf)
+HRLHLHPDF734IMG	p.321 image 1139	same	read against the 3.0 picture (HRLHLHPDF734IMG.ebnf)
+HRLHLHPDF735IMG	p.321 image 1140	same	read against the 3.0 picture (HRLHLHPDF735IMG.ebnf)
+HRLHLHPDF736IMG	p.321 image 1141	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF736IMG.ebnf)
+HRLHLHPDF737IMG	p.322 image 1145	same	read against the 3.0 picture (HRLHLHPDF737IMG.ebnf)
+HRLHLHPDF738IMG	p.322 image 1146	same	read against the 3.0 picture (HRLHLHPDF738IMG.ebnf)
+HRLHLHPDF739IMG	p.322 image 1147	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF739IMG.ebnf)
+HRLHLHPDF740IMG	p.323 image 1151	same	read against lrpdf740 (HRLHLHPDF740IMG.ebnf)
+HRLHLHPDF741IMG	p.323 image 1152	same	read against the 3.0 picture (HRLHLHPDF741IMG.ebnf)
+HRLHLHPDF742IMG	p.324 image 1156	same	read against lrpdf742 (HRLHLHPDF742IMG.ebnf)
+HRLHLHPDF743IMG	p.324 image 1157	same	read against the 3.0 picture (HRLHLHPDF743IMG@3.0-5.0.ebnf)
+HRLHLHPDF744IMG	p.325 image 1161	same	read against the 3.0 picture (HRLHLHPDF744IMG.ebnf)
+HRLHLHPDF745IMG	p.325 image 1162	same	read against the 3.0 picture (HRLHLHPDF745IMG.ebnf)
+HRLHLHPDF746IMG	p.326 image 1166	same	read against the 3.0 picture (HRLHLHPDF746IMG.ebnf)
+HRLHLHPDF747IMG	p.326 image 1167	same	read against lrpdf747 (HRLHLHPDF747IMG.ebnf)
+HRLHLHPDF748IMG	p.327 image 1171	same	read against the 3.0 picture (HRLHLHPDF748IMG.ebnf)
+HRLHLHPDF749IMG	p.327 image 1172	same	read against the 3.0 picture (HRLHLHPDF749IMG@3.0-5.0.ebnf)
+HRLHLHPDF750IMG	p.328 image 1176	same	read against the 3.0 picture (HRLHLHPDF750IMG.ebnf)
+HRLHLHPDF751IMG	p.328 image 1177	same	read against lrpdf751 (HRLHLHPDF751IMG.ebnf)
+HRLHLHPDF752IMG	p.329 image 1181	same	read against the 3.0 picture (HRLHLHPDF752IMG.ebnf)
+HRLHLHPDF753IMG	p.329 image 1182	same	read against lrpdf753 (HRLHLHPDF753IMG.ebnf)
+HRLHLHPDF754IMG	p.330 image 1186	same	read against lrpdf754 (HRLHLHPDF754IMG.ebnf)
+HRLHLHPDF755IMG	p.330 image 1187	same	read against the 3.0 picture (HRLHLHPDF755IMG.ebnf)
+HRLHLHPDF756IMG	p.331 image 1191	same	read against the 3.0 picture (HRLHLHPDF756IMG.ebnf)
+HRLHLHPDF757IMG	p.331 image 1192	same	read against the 3.0 picture (HRLHLHPDF757IMG.ebnf)
+HRLHLHPDF801IMG	p.334 image 1202	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF801IMG.ebnf)
+HRLHLHPDF803IMG	p.335 image 1207	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF803IMG.ebnf)
+HRLHLHPDF804IMG	p.335 image 1208	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF804IMG@3.0.ebnf)
+HRLHLHPDF805IMG	p.336 image 1212, p.337 image 1216	same	two pictures (p.336 image 1212, p.337 image 1216); second part (HRLHLHPDF805IMG@3.0.ebnf)
+HRLHLHPDF806IMG	p.345 image 1241	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF806IMG.ebnf)
+HRLHLHPDF807IMG	p.346 image 1245	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF807IMG@3.0-4.0.ebnf)
+HRLHLHPDF808IMG	p.346 image 1246	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF808IMG.ebnf)
+HRLHLHPDF809IMG	p.347 image 1250	same	read against the 3.0 picture (HRLHLHPDF809IMG.ebnf)
+HRLHLHPDF811IMG	p.358 image 1285	same	read against the 3.0 picture (HRLHLHPDF811IMG.ebnf)
+HRLHLHPDF813IMG	p.362 image 1299	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF813IMG.ebnf)
+HRLHLHPDF814IMG	p.362 image 1300	same	read against the 3.0 picture (HRLHLHPDF814IMG.ebnf)
+HRLHLHPDF815IMG	p.366 image 1313	same	read against the 3.0 picture (HRLHLHPDF815IMG.ebnf)
+HRLHLHPDF816IMG	p.367 image 1317	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF816IMG@3.0-4.0.ebnf)
+HRLHLHPDF817IMG	p.368 image 1321	same	read against the 3.0 picture (HRLHLHPDF817IMG.ebnf)
+HRLHLHPDF818IMG	p.368 image 1322	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF818IMG@3.0-4.0.ebnf)
+HRLHLHPDF819IMG	p.370 image 1329	same	read against the 3.0 picture (HRLHLHPDF819IMG.ebnf)
+HRLHLHPDF821IMG	p.371 image 1334	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF821IMG@3.0.ebnf)
+HRLHLHPDF822IMG	p.372 image 1338	same	read against lrpdf822 (HRLHLHPDF822IMG@3.0.ebnf)
+HRLHLHPDF823IMG	p.377 image 1354	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF823IMG.ebnf)
+HRLHLHPDF824IMG	p.378 image 1358	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF824IMG.ebnf)
+HRLHLHPDF825IMG	p.378 image 1359	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF825IMG@3.0-4.0.ebnf)
+HRLHLHPDF826IMG	p.378 image 1360	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF826IMG.ebnf)
+HRLHLHPDF827IMG	p.379 image 1364	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF827IMG@3.0-4.0.ebnf)
+HRLHLHPDF828IMG	p.381 image 1371	same	read against the 3.0 picture (HRLHLHPDF828IMG.ebnf)
+HRLHLHPDF901IMG	p.382 image 1375	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF901IMG@3.0-4.0.ebnf)
+HRLHLHPDF902IMG	p.382 image 1376	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF902IMG.ebnf)
+HRLHLHPDF903IMG	p.386 image 1389	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF903IMG@3.0-4.0.ebnf)
+HRLHLHPDF904IMG	p.389 image 1399	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF904IMG.ebnf)
+HRLHLHPDF905IMG	p.389 image 1400	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF905IMG.ebnf)
+HRLHLHPDF906IMG	p.390 image 1404	same	read against the 3.0 picture (HRLHLHPDF906IMG.ebnf)
+HRLHLHPDF907IMG	p.393 image 1417	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF907IMG@3.0-4.0.ebnf)
+HRLHLHPDF908IMG	p.392 image 1412	same	read against lrpdf908 (HRLHLHPDF908IMG.ebnf)
+HRLHLHPDF909IMG	p.392 image 1413	same	read against the 3.0 picture (HRLHLHPDF909IMG.ebnf)
+HRLHLHPDF911IMG	p.393 image 1418	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF911IMG.ebnf)
+HRLHLHPDF912IMG	p.396 image 1428	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDF912IMG@3.0-4.0.ebnf)
+HRLHLHPDF913IMG	p.397 image 1432	same	read against the 3.0 picture (HRLHLHPDF913IMG@3.0-4.0.ebnf)
+HRLHLHPDF914IMG	p.397 image 1433	same	read against the 3.0 picture (HRLHLHPDF914IMG.ebnf)
+HRLHLHPDF921IMG	p.520 image 1884	same	read against the 3.0 picture (HRLHLHPDF921IMG.ebnf)
+HRLHLHPDF922IMG	p.521 image 1888	differs	BY REFERENCE {identifier-3|literal-2|ADDRESS OF} (3.0: OMITTED); no arithmetic-expression under CONTENT and VALUE; no MF boxes (HRLHLHPDF922IMG@3.0.ebnf)
+HRLHLHPDF923IMG	-	absent	no picture of HRLHLHPDF907 in NE 3.0 J
+HRLHLHPDF924IMG	-	absent	no picture of HRLHLHPDF905 in NE 3.0 J
+HRLHLHPDFA01IMG	p.411 image 1482	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFA01IMG.ebnf)
+HRLHLHPDFA02IMG	p.416 image 1498	same	read against the 3.0 picture (HRLHLHPDFA02IMG.ebnf)
+HRLHLHPDFA03IMG	p.416 image 1499	same	read against the 3.0 picture (HRLHLHPDFA03IMG.ebnf)
+HRLHLHPDFA04IMG	p.420 image 1512	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFA04IMG.ebnf)
+HRLHLHPDFA05IMG	p.421 image 1516	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFA05IMG.ebnf)
+HRLHLHPDFA06IMG	p.422 image 1520	same	read against the 3.0 picture (HRLHLHPDFA06IMG.ebnf)
+HRLHLHPDFA07IMG	p.422 image 1521	same	read against the 3.0 picture (HRLHLHPDFA07IMG.ebnf)
+HRLHLHPDFA08IMG	p.423 image 1525	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFA08IMG.ebnf)
+HRLHLHPDFA09IMG	p.424 image 1529	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFA09IMG.ebnf)
+HRLHLHPDFA10IMG	p.424 image 1530	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFA10IMG.ebnf)
+HRLHLHPDFA12IMG	-	absent	no picture of HRLHLHPDFA07 in NE 3.0 J
+HRLHLHPDFB06IMG	p.445 image 1605	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFB06IMG@3.0-4.0.ebnf)
+HRLHLHPDFB07IMG	p.445 image 1606	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFB07IMG.ebnf)
+HRLHLHPDFB08IMG	p.445 image 1607	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFB08IMG@3.0-4.0.ebnf)
+HRLHLHPDFB09IMG	p.446 image 1611	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFB09IMG@3.0-4.0.ebnf)
+HRLHLHPDFB10IMG	p.446 image 1612	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFB10IMG@3.0-4.0.ebnf)
+HRLHLHPDFB11IMG	p.452 image 1631	same	read against the 3.0 picture (HRLHLHPDFB11IMG@3.0-4.0.ebnf)
+HRLHLHPDFB12IMG	p.453 image 1635	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFB12IMG.ebnf)
+HRLHLHPDFC02IMG	p.455 image 1643	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC02IMG@3.0-4.0.ebnf)
+HRLHLHPDFC03IMG	p.455 image 1644	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC03IMG@3.0-4.0.ebnf)
+HRLHLHPDFC04IMG	p.458 image 1654	same	read against the 3.0 picture (HRLHLHPDFC04IMG.ebnf)
+HRLHLHPDFC05IMG	p.459 image 1658	same	read against the 3.0 picture (HRLHLHPDFC05IMG.ebnf)
+HRLHLHPDFC06IMG	p.460 image 1662	same	read against the 3.0 picture (HRLHLHPDFC06IMG.ebnf)
+HRLHLHPDFC07IMG	p.465 image 1679	same	read against the 3.0 picture (HRLHLHPDFC07IMG.ebnf)
+HRLHLHPDFC08IMG	p.466 image 1683	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC08IMG.ebnf)
+HRLHLHPDFC10IMG	p.466 image 1685	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC10IMG.ebnf)
+HRLHLHPDFC11IMG	p.466 image 1686	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC11IMG@3.0.ebnf)
+HRLHLHPDFC12IMG	p.466 image 1687	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC12IMG.ebnf)
+HRLHLHPDFC13IMG	p.467 image 1691	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC13IMG.ebnf)
+HRLHLHPDFC14IMG	p.467 image 1692	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC14IMG@3.0.ebnf)
+HRLHLHPDFC15IMG	p.474 image 1714	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC15IMG@3.0.ebnf)
+HRLHLHPDFC16IMG	p.474 image 1715	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC16IMG.ebnf)
+HRLHLHPDFC17IMG	p.482 image 1740	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC17IMG.ebnf)
+HRLHLHPDFC18IMG	p.483 image 1744	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC18IMG.ebnf)
+HRLHLHPDFC19IMG	p.486 image 1754	same	read against the 3.0 picture (HRLHLHPDFC19IMG.ebnf)
+HRLHLHPDFC20IMG	p.486 image 1755	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC20IMG.ebnf)
+HRLHLHPDFC22IMG	p.490 image 1769	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC22IMG.ebnf)
+HRLHLHPDFC23IMG	p.490 image 1770	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC23IMG.ebnf)
+HRLHLHPDFC24IMG	p.490 image 1771	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC24IMG.ebnf)
+HRLHLHPDFC25IMG	p.492 image 1778	same	read against the 3.0 picture (HRLHLHPDFC25IMG.ebnf)
+HRLHLHPDFC26IMG	p.493 image 1782	same	read against the 3.0 picture (HRLHLHPDFC26IMG@3.0-4.0.ebnf)
+HRLHLHPDFC28IMG	p.497 image 1796	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC28IMG.ebnf)
+HRLHLHPDFC29IMG	p.498 image 1800	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC29IMG.ebnf)
+HRLHLHPDFC30IMG	p.498 image 1801	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC30IMG.ebnf)
+HRLHLHPDFC31IMG	p.501 image 1811	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC31IMG.ebnf)
+HRLHLHPDFC32IMG	p.501 image 1812	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC32IMG@3.0-5.0.ebnf)
+HRLHLHPDFC33IMG	p.502 image 1816	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC33IMG.ebnf)
+HRLHLHPDFC34IMG	p.502 image 1817	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC34IMG.ebnf)
+HRLHLHPDFC35IMG	p.525 image 1901	differs	SET {object-identifier-1}... TO {object-identifier-2|NULL} (3.0: [TO] identifier-10, no NULL) (HRLHLHPDFC35IMG@3.0.ebnf)
+HRLHLHPDFC36IMG	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+HRLHLHPDFC37IMG	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+HRLHLHPDFC38IMG	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+HRLHLHPDFC39IMG	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+HRLHLHPDFC40IMG	p.455 image 1642	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (HRLHLHPDFC40IMG@3.0-4.0.ebnf)
+HRLHLHPDFC41IMG	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+HRLHLHPDFC42IMG	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+HRLHLHPDFC43IMG	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+HRLHLHPDFC44IMG	-	absent	no picture of HRLHLHPDFC03 in NE 3.0 J
+HRLHLHPDFC45IMG	-	absent	no picture of HRLHLHPDFC05 in NE 3.0 J
+HRLHLHPDFC46IMG	-	absent	no picture of HRLHLHPDFC0D in NE 3.0 J
+HRLHLHPDFC47IMG	-	absent	no picture of HRLHLHPDFC0D in NE 3.0 J
+HRLHLHPDFC48IMG	-	absent	no picture of HRLHLHPDFC0F in NE 3.0 J
+HRLHLHPDFC49IMG	-	absent	no picture of HRLHLHPDFC0G in NE 3.0 J
+HRLHLHPDFX05IMG	p.111 image 361	same	read against the 3.0 picture (HRLHLHPDFX05IMG.ebnf)
+HRLHLHPDFX06IMG	p.111 image 362	differs	no RECURSIVE (3.0 boxed ISO2002 OSVS MF); [AS literal-1] boxed ISO2002 only (HRLHLHPDFX06IMG.ebnf)
+HRLHLHPDFX07IMG	p.117 image 381	same	read against the 3.0 picture (HRLHLHPDFX07IMG.ebnf)
+HRLHLHPDFX08IMG	-	absent	no picture of HRLHLHPDFX02 in NE 3.0 J
+HRLHLHPDFX12IMG	-	absent	no picture of HRLHLHPDFX04 in NE 3.0 J
+HRLHLHPDFX20IMG	-	absent	no picture of HRLHLHPDFX02 in NE 3.0 J
+HRLHLHPDZ112IMG	p.106 image 343	same	drawn inside the compilation group picture (HRLHLHPDZ112IMG.ebnf)
+HRLHLHPDZ113IMG	p.106 image 343	same	drawn inside the compilation group picture (HRLHLHPDZ113IMG.ebnf)
+HRLHLHPDZ114IMG	p.107 image 347	differs	one picture of class, interface and method definitions; no [IS FINAL], STATIC or IMPLEMENTS (HRLHLHPDZ114IMG.ebnf)
+HRLHLHPDZ115IMG	p.107 image 347	same	drawn inside the class/interface/method picture (HRLHLHPDZ115IMG.ebnf)
+HRLHLHPDZ116IMG	p.107 image 347	differs	no NET OPERATOR-ID format (HRLHLHPDZ116IMG.ebnf)
+HRLHLHPDZ117IMG	-	absent	no picture of HRLHLHPDF101 in NE 3.0 J
+HRLHLHPDZ118IMG	-	absent	no picture of HRLHLHPDF101 in NE 3.0 J
+HRLHLHPDZ119IMG	-	absent	no picture of HRLHLHPDF101 in NE 3.0 J
+HRLHLHRWRI01IMG	-	absent	no picture of HRLHLHRWRI0G in NE 3.0 J
+HRLHLHRWRI02IMG	-	absent	no picture of HRLHLHRWRI0H in NE 3.0 J
+HRLHLHRWRI03IMG	-	absent	no picture of HRLHLHRWRI0I in NE 3.0 J
+HRLHLHRWRI04IMG	-	absent	no picture of HRLHLHRWRI0J in NE 3.0 J
+HRLHLHRWRI05IMG	-	absent	no picture of HRLHLHRWRI0M in NE 3.0 J
+HRLHLHRWRI06IMG	-	absent	no picture of HRLHLHRWRI0N in NE 3.0 J
+HRLHLHRWRI07IMG	-	absent	no picture of HRLHLHRWRI0O in NE 3.0 J
+HRLHLHRWRI08IMG	-	absent	no picture of HRLHLHRWRI0Q in NE 3.0 J
+HRLHLHRWRI09IMG	-	absent	no picture of HRLHLHRWRI0Q in NE 3.0 J
+HRLHLHRWRI10IMG	-	absent	no picture of HRLHLHRWRI0Q in NE 3.0 J
+HRLHLHRWRI11IMG	-	absent	no picture of HRLHLHRWRI0S in NE 3.0 J
+HRLHLHRWRI12IMG	-	absent	no picture of HRLHLHRWRI0T in NE 3.0 J
+HRLHLHRWRI13IMG	-	absent	no picture of HRLHLHRWRI0U in NE 3.0 J
+HRLHLHRWRI14IMG	-	absent	no picture of HRLHLHRWRI0V in NE 3.0 J
+HRLHLHRWRI15IMG	-	absent	no picture of HRLHLHRWRI0W in NE 3.0 J
+HRLHLHRWRI16IMG	-	absent	no picture of HRLHLHRWRI0X in NE 3.0 J
+HRLHLHRWRI17IMG	-	absent	no picture of HRLHLHRWRI0Y in NE 3.0 J
+HRLHLHRWRI18IMG	-	absent	no picture of HRLHLHRWRI0Z in NE 3.0 J
+HRLHLHRWRI19IMG	-	absent	no picture of HRLHLHRWRI10 in NE 3.0 J
+HRLHLHRWRI20IMG	-	absent	no picture of HRLHLHRWRI11 in NE 3.0 J
+HRLHLHRWRI21IMG	-	absent	no picture of HRLHLHRWRI12 in NE 3.0 J
+HRLHLHRWRI22IMG	-	absent	no picture of HRLHLHRWRI13 in NE 3.0 J
+HRLHLHRWRI23IMG	-	absent	no picture of HRLHLHRWRI15 in NE 3.0 J
+HRLHLHRWRI24IMG	-	absent	no picture of HRLHLHRWRI16 in NE 3.0 J
+HRLHLHRWRI25IMG	-	absent	no picture of HRLHLHRWRI17 in NE 3.0 J
+HRLHLHRWRI26IMG	-	absent	no picture of HRLHLHRWRI18 in NE 3.0 J
+HRLHLHRWRI27IMG	-	absent	no picture of HRLHLHRWRI1A in NE 3.0 J
+HRLHLHRWRI28IMG	-	absent	no picture of HRLHLHRWRI1B in NE 3.0 J
+HRLHLHRWRI29IMG	-	absent	no picture of HRLHLHRWRI1C in NE 3.0 J
+HRLHLHSEGM01IMG	-	absent	no picture of HRLHLHSEGM01S008F001 in NE 3.0 J
+HRLHLHSEGM02IMG	-	absent	no picture of HRLHLHSEGM01S008F002 in NE 3.0 J
+HRLHLHXMLS01IMG	-	absent	no picture of HRLHLHXMLS01 in NE 3.0 J
+HRLHLHXMLS02IMG	-	absent	no picture of HRLHLHXMLS02 in NE 3.0 J
+HRLHLHXMLS03IMG	-	absent	no picture of HRLHLHXMLS03 in NE 3.0 J
+HRLHLHXMLS04IMG	-	absent	no picture of HRLHLHXMLS04 in NE 3.0 J
+HRLHLHXMLS05IMG	-	absent	no picture of HRLHLHXMLS05 in NE 3.0 J
+HRLHLHXMLS06IMG	-	absent	no picture of HRLHLHXMLS06 in NE 3.0 J
+HRLHLHXMLS07IMG	-	absent	no picture of HRLHLHXMLS07 in NE 3.0 J
+HRLHLHXMLS08IMG	-	absent	no picture of HRLHLHXMLS08 in NE 3.0 J
+HRLHLHXMLS09IMG	-	absent	no picture of HRLHLHXMLS09 in NE 3.0 J
+HRLHLHXMLS10IMG	-	absent	no picture of HRLHLHXMLS10 in NE 3.0 J
+HRLHLHXMLS11IMG	-	absent	no picture of HRLHLHXMLS11 in NE 3.0 J
+HRLHLHXMLS12IMG	-	absent	no picture of HRLHLHXMLS12 in NE 3.0 J
+HRLHLHXMLS13IMG	-	absent	no picture of HRLHLHXMLS13 in NE 3.0 J
+ITERATORID2010IMG	-	absent	no picture of HRLHLHPDFX14 in NE 3.0 J
+OPERATORIDEXT2010IMG	-	absent	no picture of HRLHLHPDFX11 in NE 3.0 J
+VALUETYPEID2010IMG	-	absent	no picture of HRLHLHPDFX12 in NE 3.0 J
+lrpdf418	p.216 image 739	same	read against lrpdf418 (lrpdf418.ebnf)
+lrpdf509	-	absent	no picture of HRLHLHPDF509 in NE 3.0 J
+lrpdf829	-	absent	no picture of HRLHLHPDF804 in NE 3.0 J
+lrpdfa11	p.425 image 1534	same	read against lrpdfa11 (lrpdfa11.ebnf)
+lrpdfb13	p.432 image 1556	same	read against lrpdfb13 (lrpdfb13.ebnf)
+lrpdfb14	p.432 image 1557	same	read against lrpdfb14 (lrpdfb14.ebnf)
+lrpdfb15	p.433 image 1561	same	read against lrpdfb15 (lrpdfb15.ebnf)
+lrpdfb16	p.433 image 1562	same	read against lrpdfb16 (lrpdfb16.ebnf)
+lrpdfc48	-	absent	no picture of HRLHLHPDFC0F in NE 3.0 J
+unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9	p.493 image 1783	same	overlaid on the 3.0 picture: no ink differs beyond stroke width (unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9@3.0-4.0.ebnf)
+-	p.65 image 2474	ne-only	reference modification; the 3.0 page HRLHLHCLANU045F003 has no listed picture
+-	p.519 image 1879	ne-only	[USAGE IS] OBJECT REFERENCE (the OO chapter)
+-	p.537 image 1942, p.537 image 1943	ne-only	>>EVALUATE (compiler directing)
+-	p.539 image 1950	ne-only	>>REPOSITORY UPDATE {ON|OFF [WITH CHECKING]}
+HRLHLHPDF607IMG	p.271 image 949	ne-only	lrpdf607 of 2.1 to 3.0, which the spec (versions 5.0 and later) accepts as before: describes; no family named in 3.0

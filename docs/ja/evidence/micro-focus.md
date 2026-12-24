@@ -915,7 +915,7 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 
 DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するかは、製品ごとのページに従います（T0398、2026-12-25）。
 
-- DBSPACE：Object COBOL 4.1 と Server Express 2.2 SP1 の `cyadir` は "$SET: Any"、Server Express 4.0 SP2 のものは "$SET 任意の行"。2.1 ～ 2.3 の HRCDRHCDIR2J は "$SET: 任意"、2.3 Update 1 からは "初期"。後の `$SET` はその後にコンパイルされるものに効きます（2.3 の HHBUCHCOMP08）。ここではプログラム内の位置による設定をしないので、プログラム内で設定を変える DBSPACE は制限として拒否します。
+- DBSPACE：Object COBOL 4.1 と Server Express 2.2 SP1 の `cyadir` は "$SET: Any"、Server Express 4.0 SP2 のものは "$SET 任意の行"。2.1 ～ 2.3 の HRCDRHCDIR2J は "$SET: 任意"、2.3 Update 1 からは "初期"。後の `$SET` はその後にコンパイルされるものに効きます（2.3 の HHBUCHCOMP08）。T0403 から、その後の各データ記述と各文にこれを適用するので、プログラム内の DBSPACE はもう拒否しません。
 - CHECKREFMOD：2.3 の GUID-874F9C72 には制約がなく、チェックに失敗したときどうなるかも書かれていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これは `UDI008` の点で、ポリシーのどのレベルでも拒否します（T0399）。2.3 Update 1 と 2 の GUID-874F9C72 と 3.0 ～ 5.0 の HRCDRHCDIR0D ではマネージ COBOL のみ、6.0 ～ 10.0 の HRCDRHCDIR0D と 11.0 の GUID-874F9C72 では JVM COBOL のみで、11.0 の HRCDRHCDIR6Q は SSRANGE"2" と "3" と比べています。
 
 2.1 ～ 4.0 の `DBCS` の既定値ははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。
@@ -1078,3 +1078,37 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - 目で読んだもの：`HRLHLHPDF603IMG` と `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` から `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 の GUID-C3B69CFA と GUID-D82F2E72。各仕様の `#` 行に見たことを記しました。
 - 構文でないもの：`a_left.gif` と `a_right.gif`（ナビゲーション、2.1 と 2.2）、ほかの本のページの図（DB2、OpenESQL Assistant、2.1 で追加された機能、SQL のオプション）、T0433 が挙げたもの。
 
+## Micro Focus：Net Express 3.0 J の図を一枚ずつ読む（T0438、2026-12-25）
+
+Net Express 3.0 J の言語リファレンス本文の構文図をすべて、3.0 の仕様と目で照合した。3.0 に名のある 589 ファミリのうち、303 は同じ構文、22 は別の構文を描き、264 は図がない。ファミリごとのページと注記の表は [mf-ne30-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv)。Net Express はまだ構文図テストのバージョンではない（T0441、T0440 で NE 4.0 J を読んだ後）。
+
+- 本：`reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`、678 ページ。図は上下逆に格納されたラスタで GIF の 5.549 倍の大きさ。反転・縮小して 3.0 の図に重ねるか、横に並べて比べた。
+- 別の構文：多くは `@2.1-2.3` ファイルの構文、または仕様の `#` 行が挙げる古い日本語版の図（RECURSIVE なし、部分語の REPLACING なし、cd-name による修飾、古い USAGE、REPOSITORY、INITIALIZE、INVOKE、SET の図）。各行に違いを書いた。
+- 図なし：GUID ファミリ 144（JVM、.NET、後の機能）と、報告書作成機能、XML、スレッド、関数定義、DBCS などのページ。本文に `FUNCTION-ID`、`XML PARSE`、`EXIT FUNCTION` はない。
+- 3.0 のファミリがない図：部分参照（p.65）、`USAGE OBJECT REFERENCE`（p.519）、`>>EVALUATE`（p.537）、`>>REPOSITORY UPDATE`（p.539）、lrpdf607（p.271、HRLHLHPDF607IMG は 5.0 からしか挙げない）。
+- 一対ずつは比べていない：付録 A（550 から 617 ページ、一般形式）。見た行は本文の繰り返し。
+
+<a id="dbspace-level-88"></a>
+
+## Micro Focus：後の $SET DBSPACE をまたぐレベル 88（T0403、2026-12-25）
+
+DBCS 項目のレベル 88 の値が、その記述項の DBSPACE でコンパイルされるのか、それを使う文の DBSPACE でコンパイルされるのかを述べたページはありません。これは点 `UNC019` です：既定では拒否し、`unguaranteed` は文の DBCS 空白を使い、警告を出します。
+
+- HHBUCHCOMP08（Enterprise Developer 2.3、Visual COBOL 8.0 と 11.0、同じ文）：最初以外の $SET の指令は、その $SET 以降のコンパイルで有効になります。レベル 88 の値がどこでコンパイルされるかは述べていません。
+- DBSPACE：2.1 から 2.3 の HRCDRHCDIR2J（「$SET: 任意」）と Visual COBOL 5.0 のもの（amc、VC50/VS2019）、Object COBOL 4.1、Server Express 2.2 SP1 と 4.0 SP2 の cyadir（「$SET: Any」）：DBCS 表意定数としての SPACE は、DBSPACE ではシステムの DBCS 空白、NODBSPACE では x"2020" です。条件名については何もありません。
+- 条件名：Enterprise Developer 2.3 と 11.0 日本語版の HRLHLHPDF60I（条件名条件）は比較条件の規則で比較します。HRLHLHPDF40R（VALUE 句、書き方 2）は条件名の性質を条件変数のものとします。どちらも値がいつコンパイルされるかは述べていません。
+- DBCS：HRLHLHDBCS0X（VALUE 句 (DBCS)、10.0 と 11.0 の日本語版、2.1 の英語版）は定数の項類だけを定めます。Visual COBOL 2.3 日本語版の HRLHLHEDBC01 は、NCHAR の SPACE が DBSPACE の影響を受けるとしています。
+- Web：DuckDuckGo の英語（`DBSPACE "level 88" "$SET" Micro Focus`、結果なし）と日本語（`DBSPACE 条件名 $SET Micro Focus COBOL`）：Server Express 4.0 と Visual COBOL 5.0 の HRCDRHCDIR2J、$SET の解説（intronational.com）で、この場合に触れたものはありません。Playwright（ヘッドレス Chromium、2026-12-25）で Bing を英語と日本語で 8 回検索しました（`DBSPACE "level 88" "$SET" Micro Focus COBOL`、`Micro Focus COBOL DBSPACE condition-name level 88`、`DBSPACE 条件名 $SET Micro Focus COBOL`、`DBSPACE NODBSPACE レベル88 SPACE 2バイト空白` など）：結果なし、または無関係な結果（Microsoft アカウント、「Micro」の Wikipedia、株価、旅行）だけで、COBOL に関するものはなく、開くものはありませんでした。Google：キャプチャが出たので使っていません。
+- テスト：cobaltite-interp の micro_focus_dbcs.rs の `dbspace_later_set_level_88_hhbuchcomp08`。
+
+## Micro Focus：Net Express 4.0 J 言語リファレンスの図を一枚ずつ読む（T0440、2026-12-25）
+
+Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 の仕様と照合しました。678 のファミリーのうち、同じに描かれたものが 334、違うものが 47、描かれていないものが 297 です。各行は [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv) にあります。仕様と文法はまだ変えていません（T0441 が取り込みます）。
+
+- 出典：`reference/micro-focus/net-express-4.0-ja/bklr.pdf`（741 ページ、2002 年）の 1 から 600 ページ。付録 A（601 から 656 ページ）は一般形式の繰り返しで、見たページは本文と一致します。
+- 方法：図は高さ 1 ピクセルのラスターの帯です。帯をまとめて描画し、仕様と並べて目で読みました。抽出できるテキストは見出しとキーワード検索に使いました。いくつかの形式は組版された文字で、下線が見えません。
+- ないもの：報告書作成機能、デバッグ、区分化、DBCS、XML 構文拡張、各方言（RM/COBOL、Microsoft、Data General、Siemens、ACUCOBOL-GT）の章がなく、マネージ（JVM、.NET）の構文もありません。INSPECT に TRAILING の形式はありません（形式 1 から 4 だけ、446 ページ）。付録 A の報告書作成機能とデバッグの形式には、図の代わりに壊れた画像のプレースホルダーがあります。
+- 違い、たとえば：DISPLAY の形式 2 と 3 に POSITION がない。ACCEPT に DATE-AND-TIME、DAY-AND-TIME、POSITION がない。CHAIN に ON EXCEPTION と ON OVERFLOW がない。CALL と添字に算術式を書けない。SET のポインタ演算に ADDRESS OF がない。WAIT は一意名にだけ返す。XML PARSE に ENCODING、RETURNING NATIONAL、VALIDATING がない。OO の章のクラス定義（17.2、566 ページ）では CLASS-ID の後に AS、FINAL、USING がない。
+- 仕様より早いもの：定義済み条件、>>IF 指令、>>EVALUATE TRUE は仕様どおりに描かれていますが、仕様は 5.0 からです。値をとる >>EVALUATE もあり、形が少し違います。手続きポインタの比較と定数式もありますが、形が違います。
+- 図の誤記はすべて記録しました。綴りを誤ったキーワードは同じとします（ROLLBLACK。WRITE で FROM が FORM）。誤った作用対象や選択肢は違いとします（字類条件で ALPHABETIC-LOWER が二回。SEARCH ALL で condition-name-1 が condition-1。SET … ENTRY の後の literal-1 が integer-1）。
+- ファミリーのない形式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD、YEAR-TO-YYYY（組版された文字、343 から 372 ページ）と >>REPOSITORY UPDATE（588 ページ）。
