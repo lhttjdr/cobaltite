@@ -71,10 +71,15 @@ impl Lowerer<'_> {
     }
 
     fn condition_about(&self, node: &Rc<Tree>, subject: Option<(Value, bool)>) -> Result<Condition> {
+        self.condition_about_in(node, subject, false)
+    }
+
+    /// `opened`: the condition is in parentheses which the caller has read, as an object of a WHEN is in `WHEN (= C)`.
+    fn condition_about_in(&self, node: &Rc<Tree>, subject: Option<(Value, bool)>, opened: bool) -> Result<Condition> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
         let evaluated = subject.is_some();
-        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened: false };
+        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
@@ -232,14 +237,18 @@ impl Lowerer<'_> {
     ///   `A = 3 OR (A = C)`, or after the operator of a WHEN, as `WHEN = C`, `WHEN NOT = C`;
     /// - "unknown (signal)", the compiler stops: a condition-name with its subject where the condition begins with NOT or
     ///   a parenthesis, as `NOT A = C`, `NOT (A = C)`, `(A = C)`, `((A = C))`;
+    /// - "unknown (signal)" also for any object of a WHEN in parentheses, as `WHEN (= C)`, `WHEN (= S)`, `WHEN (= 2)`;
     /// - "syntax error": an abbreviation in a WHEN, as `WHEN = 3 OR = C`, whatever the object.
     fn condition_name_as_object_of_gnucobol(&self, c: Condition, at: &Rc<Tree>, form: Form, name: &str) -> Result<Condition> {
         let did = |what: &str| format!("{name} is a condition-name as the object of a relation condition, which no manual of GnuCOBOL tells; {what} (measured 2026-12-25)");
-        if form.opened && !form.subject {
-            return error(at, did("cobc 3.2 says \"invalid expression: unfinished expression\" when it is the first in parentheses without its subject"));
-        }
         if form.evaluated && form.abbreviated {
             return error(at, did("cobc 3.2 gives \"syntax error\" for an abbreviation in a WHEN, as WHEN = 3 OR = C"));
+        }
+        if form.evaluated && form.opened {
+            return error(at, did("cobc 3.2 stops with \"unknown (signal)\" on an object of a WHEN in parentheses, as WHEN (= C), and on WHEN (= 2) too"));
+        }
+        if form.opened && !form.subject {
+            return error(at, did("cobc 3.2 says \"invalid expression: unfinished expression\" when it is the first in parentheses without its subject"));
         }
         if !form.switch && form.evaluated {
             return error(at, did("cobc 3.2 says \"invalid expression: unfinished expression\" after the operator of a WHEN"));
@@ -561,6 +570,11 @@ impl Lowerer<'_> {
 
     /// Whether an object of a WHEN is true of its subject.
     pub fn selection(&self, subject: &Subject, node: &Rc<Tree>) -> Result<Condition> {
+        self.selection_in(subject, node, false)
+    }
+
+    /// `parenthesized`: the object is in parentheses, as `WHEN (= C)`.
+    fn selection_in(&self, subject: &Subject, node: &Rc<Tree>, parenthesized: bool) -> Result<Condition> {
         let is = |c: Condition| match subject {
             Subject::Truth(true) => Ok(c),
             Subject::Truth(false) => Ok(not(c)),
@@ -596,7 +610,7 @@ impl Lowerer<'_> {
 
         match parts(node).as_slice() {
             [Part::Word(w)] if w == "ANY" => Ok(Condition::Always(true)),
-            [Part::Word(a), Part::Node(n), Part::Word(b)] if a == "(" && b == ")" => self.selection(subject, n),
+            [Part::Word(a), Part::Node(n), Part::Word(b)] if a == "(" && b == ")" => self.selection_in(subject, n, true),
             [Part::Word(w), Part::Node(n)] if w == "NOT" => relation(Relation::NotEqual, n),
             // [ACU] "[=] cond-obj": a conditional expression, whose truth value is compared with that of the subject,
             // which must be TRUE, FALSE or a condition (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223,
@@ -633,7 +647,7 @@ impl Lowerer<'_> {
                 // WHEN ZERO, for example.
                 "abbreviatedSignCondition" => self.sign(value()?.0, n),
                 "relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation" => {
-                    self.condition_about(n, Some(value()?))
+                    self.condition_about_in(n, Some(value()?), parenthesized)
                 }
                 _ => relation(Relation::Equal, n),
             },

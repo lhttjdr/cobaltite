@@ -601,7 +601,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 - **GnuCOBOL 3.2**，以 -std=default、mf、ibm、cobol85 实测；开关以 `COB_SWITCH_1` 关和开各测一次：
   - 只取该条件，丢掉运算符及其 NOT，没有警告（`UDT044`）：缩写之后的条件名，`A = 3 OR = C`、`A = 3 OR NOT = C`、`A = 3 AND = C`、`A > 3 OR < C`、`A = 3 OR NOT < C`；开关状态名在 `A = S`、`NOT A = S`、`(A = S)`、`NOT (A = S)`、`A NOT = S`、`A > S`、`A = 3 OR (A = S)`、`A = 3 OR NOT A = S`、`A = 3 OR [NOT] = S`、`EVALUATE A WHEN = S`、`WHEN NOT = S` 中。
   - “invalid expression: unfinished expression”：带主语的条件名，`A = C`、`A NOT = C`、`F-ON = A`、`A = 3 OR A = C`、`A = 3 OR NOT A = C`、`A = 3 OR (A = C)`；WHEN 的运算符之后，`WHEN = C`、`WHEN NOT = C`；括号中第一个且没有主语，`A = 3 OR (= C)`、`A = 3 OR ((= C))`、`A = 3 OR (= S)`。
-  - “unknown (signal)”，编译器中止：条件以 NOT 或括号开头时带主语的条件名，`NOT A = C`、`NOT (A = C)`、`(A = C)`、`((A = C))`。
+  - “unknown (signal)”，编译器中止：条件以 NOT 或括号开头时带主语的条件名，`NOT A = C`、`NOT (A = C)`、`(A = C)`、`((A = C))`；WHEN 中括号里的任何对象，`WHEN (= C)`、`WHEN (= S)`，甚至 `WHEN (= 2)`。
   - “syntax error”：WHEN 中的缩写，`WHEN = 3 OR = C` 和 `WHEN = 3 OR = S`。
   - `EVALUATE A WHEN F-ON`：“invalid use of 88 level in WHEN expression”（Cobaltite 原本就拒绝）。
   - `A = 2 OR F-ON`、`A = 3 OR NOT F-ON`、`NOT A = 2 AND F-ON`：OR 或 AND 之后不带运算符的条件名是一个独立的条件（HRLHLHPDF60Q）；Cobaltite 与 cobc 一样执行。

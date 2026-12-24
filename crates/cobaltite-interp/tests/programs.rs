@@ -549,7 +549,8 @@ fn condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54() {
 ///   is the point UDT044: refused by default, run as cobc does with `measured`, with a warning naming cobc 3.2; refused with
 ///   `unguaranteed`, as no choice is recorded;
 /// - where cobc refuses it or stops (`A = F-ON`, `NOT A = F-ON`, `(A = F-ON)`, `WHEN = F-ON`, `A = 3 OR (= F-ON)`), it is
-///   refused at every level, with what cobc did.
+///   refused at every level, with what cobc did; so are `WHEN = 3 OR = C` ("syntax error") and `WHEN (= C)` (cobc stops,
+///   also on `WHEN (= 2)`).
 #[test]
 fn operator_before_a_condition_name_of_gnucobol_udt044() {
     use cobaltite_semantics::Dialect;
@@ -609,6 +610,8 @@ fn operator_before_a_condition_name_of_gnucobol_udt044() {
     let with_subject = format!(
         "{unfinished} when the relation has its subject, and stops with \"unknown (signal)\" when the condition begins with NOT or a parenthesis before it"
     );
+    let syntax = "cobc 3.2 gives \"syntax error\" for an abbreviation in a WHEN, as WHEN = 3 OR = C".to_string();
+    let signal = "cobc 3.2 stops with \"unknown (signal)\" on an object of a WHEN in parentheses, as WHEN (= C), and on WHEN (= 2) too".to_string();
     let refused = [
         ("IF A = F-ON DISPLAY 'EQ' END-IF.", with_subject.clone()),
         ("IF NOT A = F-ON DISPLAY 'NE' END-IF.", with_subject.clone()),
@@ -618,6 +621,10 @@ fn operator_before_a_condition_name_of_gnucobol_udt044() {
         ("EVALUATE A WHEN NOT = F-ON DISPLAY 'NE' END-EVALUATE.", format!("{unfinished} after the operator of a WHEN")),
         ("IF A = 3 OR (= F-ON) DISPLAY 'EQ' END-IF.", format!("{unfinished} when it is the first in parentheses without its subject")),
         ("IF A = 3 OR (= S-ON) DISPLAY 'EQ' END-IF.", format!("{unfinished} when it is the first in parentheses without its subject")),
+        ("EVALUATE A WHEN = 3 OR = F-ON DISPLAY 'EQ' END-EVALUATE.", syntax.clone()),
+        ("EVALUATE A WHEN = 3 OR = S-ON DISPLAY 'EQ' END-EVALUATE.", syntax.clone()),
+        ("EVALUATE A WHEN (= F-ON) DISPLAY 'EQ' END-EVALUATE.", signal.clone()),
+        ("EVALUATE A WHEN (= S-ON) DISPLAY 'EQ' END-EVALUATE.", signal.clone()),
     ];
     for (procedure, what) in &refused {
         let name = if procedure.contains("S-ON") { "S-ON" } else { "F-ON" };

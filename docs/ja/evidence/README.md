@@ -601,7 +601,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
 - **GnuCOBOL 3.2**、-std=default、mf、ibm、cobol85 で実測。スイッチは `COB_SWITCH_1` のオフとオンで測った：
   - 演算子とその NOT を落とし、警告なしに条件だけを取る（`UDT044`）：省略形の後の条件名、`A = 3 OR = C`、`A = 3 OR NOT = C`、`A = 3 AND = C`、`A > 3 OR < C`、`A = 3 OR NOT < C`。スイッチ状態名は `A = S`、`NOT A = S`、`(A = S)`、`NOT (A = S)`、`A NOT = S`、`A > S`、`A = 3 OR (A = S)`、`A = 3 OR NOT A = S`、`A = 3 OR [NOT] = S`、`EVALUATE A WHEN = S`、`WHEN NOT = S`。
   - 「invalid expression: unfinished expression」：主語のある条件名、`A = C`、`A NOT = C`、`F-ON = A`、`A = 3 OR A = C`、`A = 3 OR NOT A = C`、`A = 3 OR (A = C)`。WHEN の演算子の後、`WHEN = C`、`WHEN NOT = C`。括弧内の最初で主語がないもの、`A = 3 OR (= C)`、`A = 3 OR ((= C))`、`A = 3 OR (= S)`。
-  - 「unknown (signal)」、コンパイラが止まる：条件が NOT または括弧で始まるときの主語のある条件名、`NOT A = C`、`NOT (A = C)`、`(A = C)`、`((A = C))`。
+  - 「unknown (signal)」、コンパイラが止まる：条件が NOT または括弧で始まるときの主語のある条件名、`NOT A = C`、`NOT (A = C)`、`(A = C)`、`((A = C))`。WHEN の括弧内の目的語はすべて、`WHEN (= C)`、`WHEN (= S)`、`WHEN (= 2)` でも同じ。
   - 「syntax error」：WHEN の中の省略形、`WHEN = 3 OR = C` と `WHEN = 3 OR = S`。
   - `EVALUATE A WHEN F-ON`：「invalid use of 88 level in WHEN expression」（Cobaltite は以前から拒否）。
   - `A = 2 OR F-ON`、`A = 3 OR NOT F-ON`、`NOT A = 2 AND F-ON`：OR や AND の後に演算子なしで書いた条件名は独立した条件である（HRLHLHPDF60Q）。Cobaltite も cobc と同じく実行する。
