@@ -6,7 +6,7 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- 2026-12-24 10:27 T0358 java-engineer (worktree t0358-java-sjis-block-tables): java sql tests, cli oracle_sjis
+- 2026-12-24 13:27 T0358 java-engineer (worktree t0358-java-sjis-block-tables): review fixes, oracle_sjis
 
 
 
@@ -64,6 +64,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-24 13:29 T0382 general-purpose used ~54 min on m6a (old merge flow cold 951 s; full-merge4 cold 748 s, warm with core touched 1050 s incl. ~440 s Oracle lock wait (T0358); all green same counts; w/t0382-merge-speed removed; w/merge-warm kept (8.7 GB) for the next batch; box left up: T0358 in use)
+- 2026-12-24 11:10 T0382 general-purpose used ~9 min (cold baseline in w/t0382-merge-speed: fm3 169 s green 3208/0, golden 3/3, NIST same, compiled 392/403/403; oracle+mq checks 0 warnings; box stopped mid oracle-test.sh; my In-use line had not been written (local python missing), sorry; w/t0382-merge-speed and its target dirs left on the disk for the rerun)
 - 2026-12-24 10:35 T0029 java-engineer used ~15 min (review fixes: check, cobaltite-java, NIST Java OBNC1M; green, 36b0186ba; tmp and release removed; box left up: others in use)
 - 2026-12-24 10:15 T0029 java-engineer used ~25 min (check, cobaltite-java, manual_pages, NIST Java OBNC1M; green, cb3849072; target/tmp and target/release removed; box left up: others in use)
 - 2026-12-24 05:51 merge-236 (batch 236: T0359 defd5ed47) used ~8 min (green: no conflicts; check 0 warnings incl. cli --features oracle and mq --tests, 244 binaries 3155/0, golden full 3/3, NIST Java GC 385 IBM 382 ISO 384 same, compiled 392/403/403, oracle 46+13+10+6, mq 13+8; GUI tsc not run: no TS mirror of ParserSettings; main fast-forwarded and pushed; merge-236 dirs removed; box left up: T0357 in use)
@@ -538,3 +540,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-24 06:10 pm: note: T0357 oracle_sjis and merge-236 Oracle suites ran on the same databases at once (both passed, but table names can collide). From now on every Oracle run, also in task worktrees, goes through `flock /tmp/cobaltite-oracle.lock` (as tools/oracle-test.sh does); briefs say so.
 - 2026-12-24 06:15 pm: box i-039ce285bac492085 stopped itself when idle (~06:13); cleaned up with box.sh down. Up 03:52-06:13, ~2.35 h, ~$4.9. Today total ~$5.4 (incl. 00:03 box ~$0.5).
 - 2026-12-24 09:25 pm: box up i-02654fcefdec8f109 (user approved 09:24) for 10-task test + batch + T0354 live test.
+- 2026-12-24 11:08 pm: box i-02654fcefdec8f109 reclaimed by AWS (Server.SpotInstanceShutdown at 11:05); state stopped, disk kept (persistent Spot, T0354). Restart needs user approval.
+- 2026-12-24 11:15 pm: restart failed (InsufficientInstanceCapacity; Spot cannot change type). User approved retrying the same box every 5 min for 1 h.
+- 2026-12-24 11:28 pm: user chose AMI + Spot in another AZ; create-image ami-04b006adf088a90b1 from i-02654fcefdec8f109 (stopped).
+- 2026-12-24 12:35 pm: AMI ami-04b006adf088a90b1 ready 12:28; launched i-07551972fe8713faa m6a.32xlarge Spot (persistent, stop) in ap-northeast-1c from it, no user-data; tools, Oracle containers, worktrees present; 3-hour limit at 15:29. box.sh id now new instance; old i-02654fcefdec8f109 parked (id.parked-*), its persistent request still open (may start itself; idle check stops it). Note: /var/lib/tools is a file.

@@ -25,12 +25,12 @@ You integrate a batch of branch tips into main for Cobaltite. Read AGENTS.md fir
 
 Never run cargo build, check or test on this workstation. Use the one Spot build machine:
 
-- Scripts: `C:/Users/lhttjdr/.cobaltite/ec2` (run them from Bash). `box.sh status` tells whether it is up; Starting a box costs money and needs the user's approval: run `box.sh up` only if your brief says the start is approved; otherwise stop and report that the box is down.
+- Scripts: `C:/Users/lhttjdr/.cobaltite/ec2` (run them from Bash). `box.sh status` tells whether it is up; If the box is down, stop and report it; the PM starts it.
 - In the main checkout: `box.sh sync`, then `box.sh run '<command>'`.
 - In a worktree `C:/Users/lhttjdr/Workspace/koopa-rs-<name>`: `ec2.sh <name> '<command>'` uploads that worktree and runs the command.
 - Test only the crates and tests the change touches. Filter output with `FAILED|panicked|error:|overflow|signal`: a crashed binary prints no FAILED.
 - Run `cargo check --locked --workspace --tests` and fix new warnings before committing.
-- Register in the ledger's `ec2.md` before using the box. When done, remove your line; if "In use" is empty and `box.sh run 'pgrep -x cargo'` shows nothing, `box.sh down`. The box costs money; it also shuts itself down after 10 idle minutes.
+- Register in the ledger's `ec2.md` before using the box. When done, remove your line and report; never run `box.sh up`, `down` or `destroy`: starting and stopping the box is the PM's job. The box stops itself after about 8 idle minutes.
 
 Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
