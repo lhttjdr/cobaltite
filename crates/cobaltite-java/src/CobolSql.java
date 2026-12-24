@@ -11000,7 +11000,7 @@ final class CobolSql {
                     // of this point.
                     if (opened.unopened() != null) {
                         if (amount == 0) {
-                            throw wrong("not supported: " + shortly(s.text) + ", as " + source.name + " did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008");
+                            throw nothingLoaded(s, source);
                         }
                         noted(opened.notice());
                         return opened.unopened();
@@ -11456,6 +11456,16 @@ final class CobolSql {
                         if (target.handle.equals("Bfile")) {
                             throw lobError(s, "a BFILE cannot be written", "13-14");
                         }
+                        // An amount of 0 from a BFILE which its locator did not open: refused as with the answers.
+                        if (amount == 0) {
+                            LobResult open = onDatabase(s, handleOp("IsOpen", from));
+                            if (open.ending != null) {
+                                return lobEnding(open.ending);
+                            }
+                            if (!open.done.flag) {
+                                throw nothingLoaded(s, source);
+                            }
+                        }
                     }
                     return lobDone(s, op, -1, false);
                 }
@@ -11537,6 +11547,15 @@ final class CobolSql {
                 }
                 default -> throw new IllegalStateException(l.verb);
             }
+        }
+
+        /**
+         * `Executing::nothing_loaded`: LOAD of an amount of 0 from a BFILE which `file` did not open, with the answers and with the
+         * database: 13-14 does not say what it does, and DBMS_LOB.LOADFROMFILE gave ORA-21560 for it on Oracle Database Free 23.26.4,
+         * opened or not, which is not a value of USQ008, so it is refused at every level, before anything is done.
+         */
+        private static Wrong nothingLoaded(Sql s, Host file) {
+            return wrong("not supported: " + shortly(s.text) + ", as " + file.name + " did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008");
         }
 
         /** `Executing::lob_read_on_database`: READ, as with the answers, of the LOB of the database. */

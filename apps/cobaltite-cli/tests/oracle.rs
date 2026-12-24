@@ -630,6 +630,36 @@ fn lob_points_measured_usq006_usq007_usq008() {
     assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "in Java with the answers at measured");
     let java = java_one_logged("lobpoints", &program, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "in Java with the database");
+    // LOAD of an amount of 0 from the unopened BFILE: refused before anything is done, with the answers at measured
+    // and with the database, `run` and Java (JDBC) alike (DBMS_LOB.LOADFROMFILE gave ORA-21560; 13-14 is silent).
+    let cut = procedure.iter().position(|l| l.starts_with("  FOR UPDATE")).unwrap() + 1;
+    let tail = procedure.iter().position(|l| l.starts_with("EXEC SQL ROLLBACK")).unwrap();
+    let load = ["MOVE 0 TO AMT.", "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.", "DISPLAY \"LOADED\"."];
+    let zero: Vec<String> = procedure[..cut].iter().chain(load.iter()).chain(procedure[tail..].iter()).map(|l| format!("           {l}")).collect();
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBZERO.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        zero.join("\n")
+    );
+    let zero_program = work.join("lobzero.cbl");
+    fs::write(&zero_program, source).unwrap();
+    let why = "did not open its BFILE and the amount is 0: the manual does not say what LOAD does then";
+    let refused_here = |o: &Output, what: &str| {
+        assert!(o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(why) && o.status.code() != Some(0), "{what}: {}", shown(o));
+    };
+    for (input, level) in [(&answers, Some("USQ=measured")), (&database, None)] {
+        let mut c = cobaltite();
+        c.arg("run").args(options);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        let o = c.arg("--input").arg(input).arg(&zero_program).current_dir(&work).output().unwrap();
+        refused_here(&o, &format!("run with {}", input.display()));
+    }
+    let java = java_one_logged("lobzero", &zero_program, &args, &answers, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    refused_here(&java, "in Java with the answers at measured");
+    let java = java_one_logged("lobzero", &zero_program, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    refused_here(&java, "in Java with the database");
     let _ = fs::remove_dir_all(&work);
 }
 

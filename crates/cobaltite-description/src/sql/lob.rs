@@ -690,7 +690,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // through DBMS_LOB.LOADFROMFILE, opened or not, which is no value of this point.
                 if let Some((ending, notice)) = unopened {
                     if amount == 0 {
-                        return wrong(format!("not supported: {}, as {} did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008", short(&s.text), file.name));
+                        return Self::nothing_loaded(s, file);
                     }
                     cobaltite_rules::unspecified::note(&notice);
                     return Ok(Result2 { ending, ..Result2::default() });
@@ -784,6 +784,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Some(b) => Ok((&b.content, unopened)),
             None => wrong(format!("the file {f} of the DIRECTORY {d} is not in `bfiles` of the description of the input")),
         }
+    }
+
+    /// LOAD of an amount of 0 from a BFILE which `file` did not open, with the answers and with the
+    /// database: 13-14 does not say what it does, and DBMS_LOB.LOADFROMFILE gave ORA-21560 for it on
+    /// Oracle Database Free 23.26.4, opened or not, which is not a value of USQ008, so it is refused
+    /// at every level, before anything is done.
+    pub(super) fn nothing_loaded<T>(s: &Sql<M::Place>, file: &Host<M::Place>) -> Done<T> {
+        wrong(format!("not supported: {}, as {} did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008", short(&s.text), file.name))
     }
 
     /// The decision at the point `code` of a LOB statement which the database answers (USQ006 to
