@@ -7,6 +7,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
+use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
 use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
@@ -262,6 +263,31 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
     }
 }
 
+/// The levels other than `refuse` which `policy`, that of the source file, gives the points of
+/// EXEC SQL of behaviour no manual settles (`USQ`, docs/unspecified-behaviour.md): what a
+/// statement carries to run time ([`cobaltite_runtime::sql::Sql::unspecified`]), so that the
+/// interpreter, compiled programs and Java decide alike.
+pub(crate) fn sql_levels(policy: &Policy) -> Vec<(String, String)> {
+    registry()
+        .points()
+        .filter(|p| p.code.starts_with("USQ"))
+        .map(|p| (p, policy.level_of(&p.code, Some(p))))
+        .filter(|(_, level)| *level != Level::Refuse)
+        .map(|(p, level)| (p.code.clone(), level.name().to_string()))
+        .collect()
+}
+
+/// The text of a place which refuses at a point of behaviour no manual settles, with what the
+/// registry adds (as `refused_at` of cobaltite-description). The points of EXEC SQL have no
+/// values yet, so no level accepts them; one which got a value before its place can take it is
+/// refused with a defect of Cobaltite.
+fn refused_at(decision: Decision, place: String) -> String {
+    match decision {
+        Decision::Refuse(r) => r.with(&place),
+        Decision::Accept { notice, .. } => format!("{place} ({}: the value {} cannot be taken here yet, which is a defect of Cobaltite)", notice.code, notice.value),
+    }
+}
+
 /// What `sql = "openesql"` still refuses of OpenESQL, with why: what the pages of Visual COBOL
 /// 11.0 leave open, and what an answer of the description cannot give.
 fn refused_in_open_esql(s: &Rc<Tree>, o: OpenEsqlOptions) -> Option<String> {
@@ -274,7 +300,6 @@ fn refused_in_open_esql(s: &Rc<Tree>, o: OpenEsqlOptions) -> Option<String> {
         _ if !["intoStatement", "declareCursorStatement"].contains(&name) && below(s, "outputClause").is_some() => {
             page("the pages tell where the rows of OUTPUT go only for INTO and a cursor", "INTO, DECLARE CURSOR")
         }
-        _ if s.has_child("arrayRows") && name == "executeImmediateStatement" => page("the pages do not tell what FOR does there", "EXECUTE IMMEDIATE"),
         _ if s.child_named("prompt").is_some_and(|p| !words(p).contains(&"NO".to_string())) => page("WITH PROMPT asks for what the connection needs in a dialog", "CONNECT"),
         _ if name == "describeStatement" && s.has_child("cursorName") => Some("as the SQLDA of OpenESQL is not executed".into()),
         _ if s.child_named("cursorScrolling").is_some_and(|c| words(c) == ["DATASET"]) => page("DATASET is only for the OpenESQL Managed Runtime", "DECLARE CURSOR"),
@@ -578,6 +603,11 @@ impl Lowerer<'_> {
         }
         if self.program.settings.open_esql.is_some() && self.oracle.is_some() {
             return error(&s, format!("not supported: {}, as the SQL directive of Micro Focus is for OpenESQL, and sql = \"oracle\" for Pro*COBOL", text_of(&s)));
+        }
+        // FOR of EXECUTE IMMEDIATE, which the pages of OpenESQL do not tell (Visual COBOL 11.0, EXECUTE IMMEDIATE).
+        if self.open_esql.is_some() && s.is_node_named("executeImmediateStatement") && s.has_child("arrayRows") {
+            let place = format!("not supported: {}, as the pages do not tell what FOR does there (Visual COBOL 11.0, EXECUTE IMMEDIATE)", text_of(&s));
+            return error(&s, refused_at(registry().decide("USQ044", &self.program.settings.rules.unspecified), place));
         }
         if let Some(why) = self.open_esql.and_then(|o| refused_in_open_esql(&s, o)) {
             return error(&s, format!("not supported: {}, {why}", text_of(&s)));
@@ -935,6 +965,7 @@ impl Lowerer<'_> {
                 encoding: self.source_encoding(),
                 bytes_not_known,
                 codes,
+                unspecified: sql_levels(&self.program.settings.rules.unspecified),
             })),
             exec,
         );
@@ -1173,7 +1204,7 @@ impl Lowerer<'_> {
                 // 前の行 (Visual COBOL 11.0).
                 "PREVIOUS" => {
                     let why = "as the page of FETCH of OpenESQL has PREVIOUS (一つ前の行) beside PRIOR (前の行), and does not tell whether they are the same (Visual COBOL 11.0)";
-                    return error(&o, format!("not supported: {}, {why}", text_of(s)));
+                    return error(&o, refused_at(registry().decide("USQ046", &self.program.settings.rules.unspecified), format!("not supported: {}, {why}", text_of(s))));
                 }
                 "FIRST" => FetchFrom::First,
                 "LAST" => FetchFrom::Last,
@@ -2459,7 +2490,8 @@ impl Lowerer<'_> {
                         }
                         for &k in items[i].children.iter().rev().filter(|&&k| items[k].redefines.is_none()) {
                             if items[k].occurs.is_some() {
-                                return error(spec, format!("not supported: {written}, as it has a table in a group in it, which the page of GEN-HV-FROM-GROUP does not tell"));
+                                let place = format!("not supported: {written}, as it has a table in a group in it, which the page of GEN-HV-FROM-GROUP does not tell");
+                                return error(spec, refused_at(registry().decide("USQ047", &self.program.settings.rules.unspecified), place));
                             }
                             todo.push((k, format!("{name}.{}", items[k].name.as_deref().unwrap_or("FILLER"))));
                         }

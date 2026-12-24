@@ -408,6 +408,9 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
 /// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
 /// Java runtime has the same rule (`CobolSql.java`).
 const REFUSED_ALSO_IN_JAVA: &[&str] = &[
+    "lob-write-first-twice",
+    "lob-write-next-no-first",
+    "lob-write-next-offset",
     "picn-clob",
     "picn-descriptor-char",
     "picn-descriptor-mixed",

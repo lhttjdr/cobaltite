@@ -67,7 +67,7 @@ fn runtime() -> &'static Path {
         let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-runtime-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut files = Vec::new();
-        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("CobolDatabase", cobaltite_java::DATABASE), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS), (compiler::CLASS, compiler::SOURCE)] {
+        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("CobolDatabase", cobaltite_java::DATABASE), ("Unspecified", cobaltite_java::UNSPECIFIED), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS), (compiler::CLASS, compiler::SOURCE)] {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
@@ -148,7 +148,7 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
         std::fs::write(folder.join(file), &c.source).unwrap();
     }
     for (runtime_class, source) in cobaltite_java::runtime(&classes) {
-        if !["Cobol", "CobolSql", "CobolDescription", "CobolDatabase", "HexFloat", "Functions"].contains(&runtime_class) {
+        if !["Cobol", "CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "HexFloat", "Functions"].contains(&runtime_class) {
             std::fs::write(folder.join(format!("{runtime_class}.java")), source).unwrap();
         }
     }
@@ -227,6 +227,25 @@ fn gen_sqlca_is_refused_in_java_guid_f3afccf2() {
         let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
         let texts: Vec<&str> = errors.iter().map(|e| e.text.as_str()).collect();
         assert!(texts.iter().any(|t| t.contains("not supported in Java: GEN-SQLCA of OpenESQL")), "{data}: {texts:?}");
+    }
+}
+
+/// The classes which go with a program of EXEC SQL (`CobolSql`, `CobolDescription`, `CobolDatabase`,
+/// `Unspecified`) are names which neither a program nor an item takes, as `Cobol` is not: a program
+/// called so gets another class, the program runs and does in Java what it does in the interpreter.
+#[test]
+fn runtime_classes_of_sql_are_reserved_in_java() {
+    let toml = answer("DELETE FROM T", "sqlcode = 0");
+    for (id, class) in [("UNSPECIFIED", "Unspecified"), ("COBOL-SQL", "CobolSql"), ("COBOL-DESCRIPTION", "CobolDescription"), ("COBOL-DATABASE", "CobolDatabase")] {
+        let data = format!("01 {id}. 05 {id}-E PIC X.");
+        let text = source(&format!("MOVE \"A\" TO {id}-E. SQL{{DELETE FROM T}}. DISPLAY {id}.")).replace("PROGRAM-ID. P.", &format!("PROGRAM-ID. {id}.")).replace("01 C PIC", &format!("{data}\n01 C PIC"));
+        let model = model_with(&text, None);
+        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+        let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{id}: {:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+        assert!(classes.iter().all(|c| c.name != class), "{id}: {:?}", classes.iter().map(|c| &c.name).collect::<Vec<_>>());
+        assert!(classes.iter().all(|c| !c.source.contains(&format!("class {class} "))), "{id}");
+        let (out, end, _) = ran(&[model], true, Some(&description(&toml)));
+        assert_eq!((out.as_str(), end), ("A\n", Ok(0)), "{id}");
     }
 }
 

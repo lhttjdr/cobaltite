@@ -3222,3 +3222,15 @@ Micro Focus はネイティブ COBOL で、Visual COBOL と Enterprise Developer
   - 記述ファイルが示さないこと：リモートシステムの START 要求（`UCI011`）、START NOCHECK のローカルキューイング（`UCI012`）、データベースのルートの順序（`UDL002`、`UDL003`）。
   - 実行中のプログラムのロードモジュールのバイト（`UCI027`）。
 - **テスト**：`points_of_cics_and_dli_are_these`、`cics_points_are_refused_at_every_level`（cobaltite-rules、`tests/unspecified_cics.rs`）、`default_actions_of_conditions_sc33_0514_2`、`points_no_manual_settles_dfhp473` と `point` で固定した拒否（cobaltite-interp、`tests/cics.rs`）。
+
+## Pro\*COBOL：マニュアルが決めていない EXEC SQL の点（T0362、2026-12-24）
+
+`crates/cobaltite-rules/unspecified/sql.toml` の `USQ001` から `USQ047` の 27 点は、T0362 より前からページを引いて拒否していたものです。T0362 はそれを登録簿に移し、どの箇所も達しない `USQ013` を廃止しました（unspecified-behaviour.md）。T0362 が自分で確かめたことと、確かめ直さずに引き継いだことを分けて記します。
+
+- **T0362 が読んで確かめた** Pro\*COBOL Programmer's Guide 26（G44201-03）：
+  - 13.4.14 OPEN：同時に開ける LOB は 32 まで。BFILE を READ WRITE で開くこと、READ ONLY のあと書くことはエラー。開いている LOB や BFILE をもう一度 OPEN することは書かれていない（`USQ006`、`USQ007`）。
+  - 13.4.17 WRITE と 13.4.19 ポーリング：ポーリングは FIRST で始め、NEXT で続きを書き、LAST で最後の部分を書く。LOB WRITE NEXT にオフセットは要らない。ポーリング中の ONE や FIRST、FIRST のない NEXT、オフセット付きの NEXT と LAST は書かれていない（`USQ001` から `USQ003`）。
+  - 5.3.3 DML Returning Clause：句とホスト変数だけ。行が返らないときは書かれていない（`USQ013`）。
+- **T0362 が語句で検索した** `reference/oracle/` の 8.0.5 から 26 のガイドのテキスト："already open" はカーソルと PL/SQL の例にしか出ない。"without flushing" はバッファー INSERT（26、7.15）にしか出ない。ほかの語句（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）はヒット数を数えただけで、読んではいない。
+- **引き継いだもので、T0362 は確かめ直していない**：各拒否のテキストが書かれたときに引いたページ。Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 から 10-19、11-5 から 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages のマニュアル（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 の OpenESQL の各ページ（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
+- **残り**：それらのページをほかのリリースで読むこと、docs.oracle.com で LOB の点を検索すること。

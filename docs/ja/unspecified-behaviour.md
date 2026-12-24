@@ -348,6 +348,32 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
 | `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
 | `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
+| `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
+| `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
+| `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
+| `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
+| `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
+| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
+| `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
+| `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
+| `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
+| `USQ031` | `unspecified.sql.bind-variables-over-sqldnum` | unknown | SQL | refuse |
+| `USQ032` | `unspecified.sql.sqlerrd-after-null-without-indicator` | undefined | SQL | refuse |
+| `USQ033` | `unspecified.sql.openesql-picx-from-binary` | unknown | MF | refuse |
+| `USQ034` | `unspecified.sql.block-after-ora-01405` | unknown | SQL | refuse |
+| `USQ035` | `unspecified.sql.sqlerrd3-after-sql-02112` | undefined | SQL | refuse |
+| `USQ037` | `unspecified.sql.set-descriptor-value-out-of-range` | unknown | SQL | refuse |
+| `USQ038` | `unspecified.sql.returned-length-fixed-character` | undefined | SQL | refuse |
+| `USQ039` | `unspecified.sql.ansi-type-cobol-datatype` | unknown | SQL | refuse |
+| `USQ041` | `unspecified.sql.bind-variables-over-count` | unknown | SQL | refuse |
+| `USQ043` | `unspecified.sql.describe-input-returning` | unknown | SQL | refuse |
+| `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
+| `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
+| `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -395,6 +421,36 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 同じ箇所が IBM でも Micro Focus でも通るときは、調べたページが違うので方言ごとに点があります。
   - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java は XML と JSON の文をすべて拒否します。
   - `UXJ007` と `UXJ026` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則ファイルの扱いです。
+
+## EXEC SQL の点
+
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。
+
+- テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
+- Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
+- 範囲：`SQL` が 18（プリコンパイラーまたは SQLLIB が決めるもので、測定元なし）、`ORACLE` が 3（データベースが答えるもので、Oracle Database Free で測定できる）、`MF` が 4（OpenESQL）、`IBM` が 1（Db2）。
+- 検索の記録は [evidence.md](evidence.md) の「Pro\*COBOL：マニュアルが決めていない EXEC SQL の点」にあります。
+
+Oracle Database Free でまだ測定すべきもの。どの点も先に `values` を、その場所はそれを受け取るコードを必要とします。
+
+| 点 | 測定する内容 |
+|---|---|
+| `USQ006` | ロケーターが開いた BFILE をもう一度 OPEN する：エラーになるか、どのエラーか |
+| `USQ007` | 開いている内部 LOB をもう一度 OPEN する：エラーになるか、どのエラーか |
+| `USQ008` | 開いていない BFILE の READ、LOAD FROM FILE または DESCRIBE：どのエラーか、どの値か |
+
+`USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
+
+- 行のない UPDATE と DELETE は NOT FOUND で終わり、こちらが先に来る。
+- エラーなしで行を返さないのは MERGE だけで（`SQL%ROWCOUNT` は 0、INTO の後の変数は変わらない）、文法はまだ MERGE の RETURNING を受け付けない。その箇所はいま Cobaltite の欠陥として報告し、MERGE ... RETURNING には新しいコードが要る。
+- INSERT ... SELECT は RETURNING を取らない（ORA-03049）。INSERT ... VALUES は常にその行を返す。
+
+一覧のうちコードのない行：
+
+- 別の点と同じもの：`USQ009` から `USQ011`（データベース上の `USQ001` から `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）、`USQ018` から `USQ020`（`USQ017`：リリース 21、22 から 25、8.0.5 より前の ORA-01405 のテキストで、リリース 20 のものと同じ箇所で拒否される）。
+- 点ではないもの。足りないもの（ソースのエンコーディングや入力の記述）を利用者が与えられるか、前の値が分からないため：`USQ016`、`USQ021` から `USQ023`、`USQ036`、`USQ045`。
+- 点ではないもの。Cobaltite の制限のため：`USQ024`（Cobaltite は文字で送受信する）、`USQ026`（クライアントのコードページの設定がまだない）。`USQ025` は拒否ではなくラベル、`USQ049` は 2026-12-22 の利用者の決定です。
+- まだ移していないもの：`USQ014` と `USQ015`（CALL "SQLROWIDGET" は CALL で、ポリシーを運ばない）、`USQ012`（文を知らないデコーダー）、`USQ048`（オプション COMP5。オプションを読むときに拒否する）、`USQ050`（COBSQL。`cobaltite-semantics` にある）。
 
 ## JSON
 

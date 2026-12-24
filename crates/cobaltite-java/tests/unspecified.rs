@@ -93,8 +93,9 @@ final class Unspecified {{
         throw new IllegalStateException(code + " is not in the registry of behaviour no manual settles, which is a defect of Cobaltite");
     }}
 
-    /** Prints each decision, one field a line, for the test which compares them with those of Rust. */
-    public static void main(String[] args) {{
+    /** Prints each decision, one field a line, for the test which compares them with those of Rust. Not a
+     * main method: the file goes with each translated program, whose own class is the one with main. */
+    static void printAll() {{
         for (String[] d : DECISIONS) {{
             Decision x = decide(d[0], d[3]);
             System.out.println(x.code + "|" + x.name + "|" + x.kind + "|" + x.level + "|" + (x.accepted ? "accept" : "refuse") + "|" + x.value + "|" + x.source + "|" + x.version + "|" + x.text);
@@ -119,6 +120,8 @@ fn unspecified_java_is_generated_from_the_registry() {
     let had = std::fs::read_to_string(file()).unwrap().replace("\r\n", "\n");
     assert!(had == made, "src/Unspecified.java is not what the registry gives: run this test with COBALTITE_WRITE_UNSPECIFIED=1");
     assert_eq!(cobaltite_java::UNSPECIFIED.replace("\r\n", "\n"), made);
+    // It goes with each translated program which uses it, whose own class is the one with main.
+    assert!(!made.contains("static void main("), "Unspecified.java must not have a main method");
 }
 
 /// Java decides as Rust does, with the same texts, at every point and level. Needs a JDK; without
@@ -128,12 +131,13 @@ fn java_decides_as_rust_does() {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("unspecified-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("Unspecified.java"), cobaltite_java::UNSPECIFIED).unwrap();
-    let Ok(made) = Command::new("javac").args(["-encoding", "UTF-8", "Unspecified.java"]).current_dir(&folder).output() else {
+    std::fs::write(folder.join("UnspecifiedCheck.java"), "public class UnspecifiedCheck { public static void main(String[] a) { Unspecified.printAll(); } }\n").unwrap();
+    let Ok(made) = Command::new("javac").args(["-encoding", "UTF-8", "Unspecified.java", "UnspecifiedCheck.java"]).current_dir(&folder).output() else {
         eprintln!("Skipped: no javac");
         return;
     };
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    let ran = Command::new("java").args(["-cp", ".", "Unspecified"]).current_dir(&folder).output().unwrap();
+    let ran = Command::new("java").args(["-cp", ".", "UnspecifiedCheck"]).current_dir(&folder).output().unwrap();
     assert!(ran.status.success(), "{}", String::from_utf8_lossy(&ran.stderr));
     let expected: String = decisions().iter().map(|d| d.iter().map(|f| f.as_deref().unwrap_or("null")).collect::<Vec<_>>().join("|") + "\n").collect();
     assert_eq!(String::from_utf8_lossy(&ran.stdout), expected);

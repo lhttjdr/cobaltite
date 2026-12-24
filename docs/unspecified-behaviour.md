@@ -348,6 +348,32 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
 | `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
 | `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
+| `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
+| `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
+| `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
+| `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
+| `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
+| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
+| `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
+| `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
+| `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
+| `USQ031` | `unspecified.sql.bind-variables-over-sqldnum` | unknown | SQL | refuse |
+| `USQ032` | `unspecified.sql.sqlerrd-after-null-without-indicator` | undefined | SQL | refuse |
+| `USQ033` | `unspecified.sql.openesql-picx-from-binary` | unknown | MF | refuse |
+| `USQ034` | `unspecified.sql.block-after-ora-01405` | unknown | SQL | refuse |
+| `USQ035` | `unspecified.sql.sqlerrd3-after-sql-02112` | undefined | SQL | refuse |
+| `USQ037` | `unspecified.sql.set-descriptor-value-out-of-range` | unknown | SQL | refuse |
+| `USQ038` | `unspecified.sql.returned-length-fixed-character` | undefined | SQL | refuse |
+| `USQ039` | `unspecified.sql.ansi-type-cobol-datatype` | unknown | SQL | refuse |
+| `USQ041` | `unspecified.sql.bind-variables-over-count` | unknown | SQL | refuse |
+| `USQ043` | `unspecified.sql.describe-input-returning` | unknown | SQL | refuse |
+| `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
+| `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
+| `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -395,6 +421,36 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
   - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java refuses the statements for XML and JSON altogether.
   - `UXJ007` and `UXJ026` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files.
+
+## Points of EXEC SQL
+
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values.
+
+- The texts stay those of the place; the registry adds its text in brackets.
+- Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
+- Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 3 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
+- The search is in [evidence.md](evidence.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+Measurements still to make on Oracle Database Free. Each point first needs its `values`, and its place the code which takes them.
+
+| Point | What to measure |
+|---|---|
+| `USQ006` | OPEN of a BFILE which its locator opened already: an error, and which, or none |
+| `USQ007` | OPEN of an internal LOB which is open already: an error, and which, or none |
+| `USQ008` | READ, LOAD FROM FILE or DESCRIBE of a BFILE which was not opened: an error, and which, or a value |
+
+`USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
+
+- UPDATE and DELETE of no row end with NOT FOUND, which comes first.
+- Only MERGE returns no row without an error (`SQL%ROWCOUNT` 0, the variable after INTO unchanged), and the grammar does not take RETURNING of MERGE yet. The place now reports a defect of Cobaltite; MERGE ... RETURNING will need a new code.
+- INSERT ... SELECT does not take RETURNING (ORA-03049); INSERT ... VALUES always returns its row.
+
+Rows of the inventory without a code:
+
+- The same point as another: `USQ009` to `USQ011` (`USQ001` to `USQ003` on the database), `USQ040` (`USQ039`), `USQ042` (`USQ038`), `USQ018` to `USQ020` (`USQ017`: the text of ORA-01405 for the releases 21, 22 to 25 and before 8.0.5, refused at the same place as that of 20).
+- No point, as the user can give what is missing (the encoding or the description of the input), or a value is not known before: `USQ016`, `USQ021` to `USQ023`, `USQ036`, `USQ045`.
+- No point, as it is a limit of Cobaltite: `USQ024` (Cobaltite sends and gets characters), `USQ026` (no setting for the code page of the client yet); `USQ025` is a label, not a refusal; `USQ049` is the user's decision of 2026-12-22.
+- Not moved yet: `USQ014` and `USQ015` (CALL "SQLROWIDGET" is a CALL, which carries no policy), `USQ012` (a decoder without the statement), `USQ048` (the option COMP5, refused while the options are read), `USQ050` (COBSQL, in `cobaltite-semantics`).
 
 ## JSON
 

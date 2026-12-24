@@ -576,7 +576,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                             Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
                         }
-                        [] => refuse("RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7)"),
+                        // No row without NOT FOUND: only MERGE does that (Oracle Database Free 23ai,
+                        // docs/unspecified-behaviour.md, USQ013 retired), whose RETURNING the grammar
+                        // does not take; UPDATE and DELETE of no row end with NOT FOUND above.
+                        [] => wrong(format!("RETURNING returned no row and the statement did not end with NOT FOUND, which only MERGE does, whose RETURNING Cobaltite does not take: a defect of Cobaltite: {text}")),
                         // The server returns them all, ODPI-C with no error: see `RETURNING_ROWS`.
                         _ => wrong(format!("{RETURNING_ROWS}: {text}")),
                     };

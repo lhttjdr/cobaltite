@@ -460,7 +460,12 @@ fn a_block_which_gives_back_null_without_an_indicator_and_more() {
     assert!(o.status.success(), "{}", shown(&o));
     let o = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).output().unwrap();
     let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(!o.status.success() && errors.contains("not supported in a compiled program: N would not be known, as it comes from what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405"), "{}", shown(&o));
+    // The code of the point no manual settles (USQ034, docs/unspecified-behaviour.md).
+    let usq034 = match cobaltite_rules::unspecified::registry().decide("USQ034", &Default::default()) {
+        cobaltite_rules::unspecified::Decision::Refuse(r) => format!(" ({})", r.text),
+        d => panic!("USQ034 is accepted: {d:?}"),
+    };
+    assert!(!o.status.success() && errors.contains("not supported in a compiled program: N would not be known, as it comes from what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405") && errors.contains(&usq034), "{}", shown(&o));
     fs::remove_dir_all(&work).unwrap();
 }
 

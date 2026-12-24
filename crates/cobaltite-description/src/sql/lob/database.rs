@@ -263,13 +263,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let writing = self.session.locators[&handle].writing.as_ref().map(|w| (w.at, w.written, w.wanted));
         let at = match (piece, writing) {
             (LobPiece::One | LobPiece::First, Some(_)) => {
-                return wrong(format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+                let place = format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ001"), place));
             }
             (LobPiece::Next | LobPiece::Last, None) => {
-                return wrong(format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+                let place = format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ002"), place));
             }
             (LobPiece::Next | LobPiece::Last, Some(_)) if given_at.is_some() => {
-                return wrong(format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text)));
+                let place = format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ003"), place));
             }
             (_, Some((at, ..))) => at,
             _ if append => match self.on_database(s, LobOp::Length(handle))? {

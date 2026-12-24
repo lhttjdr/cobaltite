@@ -3240,3 +3240,15 @@ The 55 places of CICS and DL/I in [unspecified-inventory.tsv](unspecified-invent
   - What the description does not tell: the START requests of a remote system (`UCI011`), local queuing of START NOCHECK (`UCI012`), the order of roots of a database (`UDL002`, `UDL003`).
   - The bytes of the load module of a program of the run (`UCI027`).
 - **Tests**: `points_of_cics_and_dli_are_these`, `cics_points_are_refused_at_every_level` (cobaltite-rules, `tests/unspecified_cics.rs`); `default_actions_of_conditions_sc33_0514_2`, `points_no_manual_settles_dfhp473` and the refusals pinned with `point` (cobaltite-interp, `tests/cics.rs`).
+
+## Pro\*COBOL: points of EXEC SQL no manual settles (T0362, 2026-12-24)
+
+The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.toml` are refusals that existed before T0362, each with its page. T0362 moved them onto the registry, and retired `USQ013`, which no place reaches (unspecified-behaviour.md). What T0362 itself checked, and what it carried over unchecked, are kept apart below.
+
+- **Checked in T0362, by reading** the Pro\*COBOL Programmer's Guide 26 (G44201-03):
+  - 13.4.14 OPEN: at most 32 LOBs open; READ WRITE of a BFILE and WRITE after READ ONLY are errors; nothing on OPEN of a LOB or BFILE that is open already (`USQ006`, `USQ007`).
+  - 13.4.17 WRITE and 13.4.19 polling: "Polling is begun by using FIRST, then NEXT to write subsequent pieces. The LAST keyword is used to write the final piece"; "No offset is needed in the LOB WRITE NEXT". Nothing on ONE or FIRST during a polling write, NEXT without FIRST, or NEXT and LAST with an offset (`USQ001` to `USQ003`).
+  - 5.3.3 DML Returning Clause: the clause and its host variables; nothing on a statement that returns no row (`USQ013`).
+- **Checked in T0362, by phrase search** of the guides 8.0.5 to 26 in `reference/oracle/` as text: "already open" occurs only for cursors and a PL/SQL sample; "without flushing" only for buffered INSERT (26, 7.15). The hits of the other phrases ("SQLDNUM", "RETURNED_LENGTH", "02112", "ORA-01405", "SQLROWIDGET") were counted, not read.
+- **Carried over, not re-checked in T0362**: the pages which the refusal texts cite, written when each refusal was made: Pro\*COBOL Programmer's Guide 10.2 (13-5, 13-11, 13-16, 8-9, 8-20, 10-11 to 10-19, 11-5 to 11-9, 14-30), 23 (7-6, 8-9), the Programmer's Guide to the Oracle Precompilers 1.8, the Error Messages manuals (`USQ017`), the SQL Reference of Db2 for z/OS (`USQ029`) and the OpenESQL pages of Visual COBOL 11.0 (`USQ033`, `USQ044`, `USQ046`, `USQ047`).
+- **Open**: reading those pages in the other releases, and a search of docs.oracle.com for the LOB points.
