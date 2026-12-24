@@ -589,7 +589,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
 <a id="mf-syntax-rule-violations-t0412"></a>
 ## Micro Focus：括弧で囲んだ英数字項目と、数字項目への STRING INTO（T0406、T0410、T0412、2026-12-25）
 
-`IF (A OF T1) NOT = (B OF T2)`（英数字項目）や `PIC 9(010)` 項目への `STRING ... INTO` をコンパイラがどう扱うかは、Micro Focus のどのマニュアルにも書かれていません。どちらも実際の 2.3 のプログラムではコンパイルされています。どちらも構文規則に反するので、点 `UDT001` と `UDT002` です（[unspecified-behaviour.md](../unspecified-behaviour.md)）。ISO、IBM、GnuCOBOL にはそれぞれの規則があります。
+`IF (A OF T1) NOT = (B OF T2)`（英数字項目）や `PIC 9(010)` 項目への `STRING ... INTO` をコンパイラがどう扱うかは、Micro Focus のどのマニュアルにも書かれていません。どちらも実際の 2.3 のプログラムではコンパイルされています。どちらも構文規則に反するので、点 `UDT042` と `UDT043` です（[unspecified-behaviour.md](../unspecified-behaviour.md)）。ISO、IBM、GnuCOBOL にはそれぞれの規則があります。
 
 - **構文規則**（MF）：
   - 関係条件、ED 2.1 から 2.3 U2 と VC 2.3 U2 ja の HRLHLHPDF60A（日本語本文 HRLHLHDPF608）：作用対象は一意名、定数、または「the value resulting from an arithmetic expression」で、「[OSVS][VSC2] A nonnumeric literal can be enclosed in parentheses.」。VC 11.0 QIxrHjnntjA2fe1C1WBuqw、VC 12.0 vhwR3haDc2wyc8Tsy9uNTA、SE 5.1 と NE 5.0/5.1 の lhpdf60a.htm、NE 3.0 の lrpdf6.htm も同じです。

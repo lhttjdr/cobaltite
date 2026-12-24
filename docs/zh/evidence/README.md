@@ -589,7 +589,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 <a id="mf-syntax-rule-violations-t0412"></a>
 ## Micro Focus：括号中的字母数字项目，以及 STRING INTO 数字项目（T0406、T0410、T0412，2026-12-25）
 
-Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT = (B OF T2)`（字母数字项目）或 `STRING ... INTO` 一个 `PIC 9(010)` 项目，尽管两者在实际的 2.3 程序中都能编译。两者都违反语法规则，因此是点 `UDT001` 和 `UDT002`（[unspecified-behaviour.md](../unspecified-behaviour.md)）；ISO、IBM 和 GnuCOBOL 各有自己的规则。
+Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT = (B OF T2)`（字母数字项目）或 `STRING ... INTO` 一个 `PIC 9(010)` 项目，尽管两者在实际的 2.3 程序中都能编译。两者都违反语法规则，因此是点 `UDT042` 和 `UDT043`（[unspecified-behaviour.md](../unspecified-behaviour.md)）；ISO、IBM 和 GnuCOBOL 各有自己的规则。
 
 - **语法规则**（MF）：
   - 关系条件，ED 2.1 至 2.3 U2 和 VC 2.3 U2 ja，HRLHLHPDF60A（日文正文 HRLHLHDPF608）：操作数是标识符、文字或“the value resulting from an arithmetic expression”；“[OSVS][VSC2] A nonnumeric literal can be enclosed in parentheses.” VC 11.0 QIxrHjnntjA2fe1C1WBuqw、VC 12.0 vhwR3haDc2wyc8Tsy9uNTA、SE 5.1 与 NE 5.0/5.1 lhpdf60a.htm、NE 3.0 lrpdf6.htm 相同。

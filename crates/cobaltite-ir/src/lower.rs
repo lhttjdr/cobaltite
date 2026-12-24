@@ -109,7 +109,7 @@ pub(crate) struct Lowerer<'a> {
     /// policy accepted it and a DBCS item or literal needed the level.
     pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
     /// The warnings of the other points of the registry which the policy accepted while the program was lowered
-    /// (docs/unspecified-behaviour.md), as UDT001 and UDT002.
+    /// (docs/unspecified-behaviour.md), as UDT042 and UDT043.
     pub(crate) notices: std::cell::RefCell<Vec<cobaltite_rules::unspecified::Notice>>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.

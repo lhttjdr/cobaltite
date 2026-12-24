@@ -589,7 +589,7 @@ Six rules which every program needs are settled from the manuals of RM/COBOL 12;
 <a id="mf-syntax-rule-violations-t0412"></a>
 ## Micro Focus: an alphanumeric item in parentheses, and STRING INTO a number (T0406, T0410, T0412, 2026-12-25)
 
-No manual of Micro Focus tells what its compiler does with `IF (A OF T1) NOT = (B OF T2)` (alphanumeric items) or with `STRING ... INTO` a `PIC 9(010)` item, though both compile in real 2.3 programs. Both break a syntax rule, so they are the points `UDT001` and `UDT002` ([unspecified-behaviour.md](../unspecified-behaviour.md)); ISO, IBM and GnuCOBOL have their own rules.
+No manual of Micro Focus tells what its compiler does with `IF (A OF T1) NOT = (B OF T2)` (alphanumeric items) or with `STRING ... INTO` a `PIC 9(010)` item, though both compile in real 2.3 programs. Both break a syntax rule, so they are the points `UDT042` and `UDT043` ([unspecified-behaviour.md](../unspecified-behaviour.md)); ISO, IBM and GnuCOBOL have their own rules.
 
 - **The syntax rules** (MF):
   - Relation condition, ED 2.1 to 2.3 U2 and VC 2.3 U2 ja, HRLHLHPDF60A (ja body HRLHLHDPF608): an operand is an identifier, a literal or "the value resulting from an arithmetic expression"; "[OSVS][VSC2] A nonnumeric literal can be enclosed in parentheses." The same in VC 11.0 QIxrHjnntjA2fe1C1WBuqw, VC 12.0 vhwR3haDc2wyc8Tsy9uNTA, SE 5.1 and NE 5.0/5.1 lhpdf60a.htm, NE 3.0 lrpdf6.htm.

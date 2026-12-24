@@ -293,6 +293,8 @@ fn string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07() {
     }
     let errors = at(Dialect::MicroFocus, None, data, procedure).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("K cannot be the target of STRING: ") && e.contains("(HRLHLHPDFC07)")), "{errors:?}");
+    // IBM takes a number of usage NATIONAL there too (p. 462); COBOL 85 has no national items.
+    run(&at(Dialect::Ibm, None, "01 K PIC 9(4) USAGE NATIONAL VALUE 0.", "STRING N'12' DELIMITED BY SIZE INTO K DISPLAY K.").unwrap(), &mut Vec::new(), &mut Vec::new()).unwrap();
 }
 
 /// An identifier in parentheses as an operand of a relation is an arithmetic expression, whose identifiers must be

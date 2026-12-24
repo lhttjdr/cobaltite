@@ -79,7 +79,7 @@
 
 ## 注 22：数字項目への `STRING` と、比較条件のかっこ内のデータ項目（B4）
 
-どちらも既定では拒否のままである。そのようなプログラムをコンパイラがどう扱うかを述べるページはない（メッセージの重大度は指令によって変わる、HRERRHSERR01）。そのため[登録簿](../../unspecified-behaviour.md)の点 `UDT001` と `UDT002` であり、`unguaranteed` で受け付けられる。ISO、IBM、GnuCOBOL は USAGE DISPLAY の数字項目を `STRING` の受け取り側として認め、GnuCOBOL はかっこ内の項目をかっこがないものとして比較する（[証拠](../../evidence/README.md#mf-syntax-rule-violations-t0412)）。
+どちらも既定では拒否のままである。そのようなプログラムをコンパイラがどう扱うかを述べるページはない（メッセージの重大度は指令によって変わる、HRERRHSERR01）。そのため[登録簿](../../unspecified-behaviour.md)の点 `UDT042` と `UDT043` であり、`unguaranteed` で受け付けられる。ISO、IBM、GnuCOBOL は USAGE DISPLAY の数字項目を `STRING` の受け取り側として認め、GnuCOBOL はかっこ内の項目をかっこがないものとして比較する（[証拠](../../evidence/README.md#mf-syntax-rule-violations-t0412)）。
 
 2026-12-19 に `reference/micro-focus` の 86 フォルダすべてを、英語と日本語で、文言とページ ID の両方で調べ、方言アイコンもすべて見た（alt テキスト、GIF の `dialov.gif`、コメント `<!--DIAL TYPE=OV-->`）。
 

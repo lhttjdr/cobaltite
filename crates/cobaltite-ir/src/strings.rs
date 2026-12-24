@@ -518,13 +518,13 @@ impl Lowerer<'_> {
         let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
         if let Err(why) = string_receiver(syntax, &into.kind) {
             let place = format!("{} cannot be the target of STRING: {why}", into.name);
-            // [MF] A number of USAGE DISPLAY there is the point UDT002: no page tells what the compiler does with the
+            // [MF] A number of USAGE DISPLAY there is the point UDT043: no page tells what the compiler does with the
             // program, as the books of messages give no severity (HRERRHSERR01) and none names it. `unguaranteed`
             // moves the characters as ISO and IBM do.
-            if !(syntax.split(':').next() == Some("MF") && is_display_number(&into.kind)) {
+            if !(syntax.split(':').next() == Some("MF") && is_display_number(&into.kind, false)) {
                 return error(&receiver, place);
             }
-            if let Err(text) = self.decide("UDT002", &place) {
+            if let Err(text) = self.decide("UDT043", &place) {
                 return error(&receiver, text);
             }
         }
@@ -832,7 +832,9 @@ fn string_receiver(syntax: &str, kind: &Kind) -> std::result::Result<(), String>
     }
     let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
     match family {
-        "ISO" | "IBM" | "GC" if is_display_number(kind) => Ok(()),
+        // COBOL 85 has no national items; 2002, IBM and GnuCOBOL take USAGE NATIONAL too.
+        "ISO" if version == "1985" && is_display_number(kind, false) => Ok(()),
+        "ISO" | "IBM" | "GC" if version != "1985" && is_display_number(kind, true) => Ok(()),
         "MF" => Err("identifier-3 must be an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)".into()),
         "ISO" if version == "1985" => Err("identifier-3 must be of USAGE DISPLAY, and neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)".into()),
         "ISO" | "GC" => Err("identifier-3 must be of USAGE DISPLAY or NATIONAL, and neither edited nor JUSTIFIED (ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4)".into()),
@@ -841,9 +843,9 @@ fn string_receiver(syntax: &str, kind: &Kind) -> std::result::Result<(), String>
     }
 }
 
-/// A number of USAGE DISPLAY or NATIONAL, whose bytes are characters.
-fn is_display_number(kind: &Kind) -> bool {
-    matches!(kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_) | Repr::National(_)))
+/// A number of USAGE DISPLAY, or with `national` of USAGE NATIONAL too, whose bytes are characters.
+fn is_display_number(kind: &Kind, national: bool) -> bool {
+    matches!(kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)) || national && matches!(n.repr, Repr::National(_)))
 }
 
 fn is_signed(kind: &Kind) -> bool {

@@ -337,7 +337,7 @@ impl Lowerer<'_> {
     ///   2026-12-25 with -std=default, mf, ibm and cobol85). For GnuCOBOL the measurement is the evidence, so this is
     ///   its rule.
     /// - [MF] No page tells what the compiler does with such a program: the books of messages give no severity, as it
-    ///   depends on directives (HRERRHSERR01), and none names this case. It is the point UDT001 of the registry:
+    ///   depends on directives (HRERRHSERR01), and none names this case. It is the point UDT042 of the registry:
     ///   refused by default, compared as without the parentheses with `unguaranteed`.
     ///
     /// The node to lower in place of `node`: the identifier where the parentheses are taken away.
@@ -364,7 +364,7 @@ impl Lowerer<'_> {
                     "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
                      relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)",
                 );
-                match self.decide("UDT001", &place) {
+                match self.decide("UDT042", &place) {
                     Ok(_) => return Ok(atom),
                     Err(text) => text,
                 }
