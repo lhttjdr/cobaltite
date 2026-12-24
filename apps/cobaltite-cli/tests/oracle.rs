@@ -256,6 +256,9 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("plsql", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
     ("samecharset-bytes", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
     ("storedsql", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
+    // The same at a static CALL (`CobolDatabase.execute`, not `executeBlock`), whose OUT parameter goes into a CHARF host
+    // variable (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.1.3.2 GUID-EDB24807; T0387).
+    ("call-charf", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable 1, to which the block of PL/SQL or CALL may give a value"),
 ];
 
 /// The same programs translated to Java, whose runtime executes their statements through JDBC

@@ -2804,7 +2804,8 @@ final class CobolDatabase {
     /**
      * `given_values` of to_database.rs: for each bind variable of the block or CALL `text`, in the order of its first place, whether
      * it may give it a value: followed (after its indicator and a subscript) by `:=`, after INTO or OUT, or an argument of a call of
-     * no function of SQL which only reads. Kept equal to the Rust one by `given_values_like_rust`.
+     * no function of SQL which only reads. Kept equal to the Rust one by `binds_a_block_may_give_values_in_java_guid_edb24807`
+     * (tests/sql.rs).
      */
     static boolean[] givenValues(String text) {
         int[] cs = text.codePoints().toArray();
