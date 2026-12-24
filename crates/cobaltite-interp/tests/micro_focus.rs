@@ -4937,3 +4937,21 @@ fn floating_corresponding_receivers_uar001_hrlhlpdf603s005() {
     assert!(programs[0].unspecified_notices.iter().any(|n| n.code == "UAR001"));
     assert_eq!(shown(Ok(programs)), "NOT HERE\n .15000000E 01\n .30000000E 01\n");
 }
+
+/// A parenthesized numeric item is an arithmetic expression (HRLHLPDF603), and a numeric operand compared with characters
+/// "must be an integer data item or an integer literal" (HRLHLHPDF60C of ED 2.1-2.3 and VC 3.0-11.0, ja body HRLHLHDPF608
+/// of ED 2.3, ijW50SIhwvZIpfrdytckiQ of VC 12.0). So `(N) = Z` is refused, with the page, while `N = Z` is compared.
+#[test]
+fn arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c() {
+    let data = "01 N PIC 9(3) VALUE 12.\n01 Z PIC X(3) VALUE '012'.";
+    let refusal = "an arithmetic expression cannot be compared with characters: a numeric operand compared with characters must be \
+                   an integer data item or an integer literal (Micro Focus HRLHLHPDF60C;";
+    for procedure in [
+        "    IF (N) = Z DISPLAY 'EQ' END-IF",
+        "    IF Z = (N + 1) DISPLAY 'EQ' END-IF",
+        "    EVALUATE (N) WHEN Z DISPLAY 'EQ' END-EVALUATE",
+    ] {
+        refused(data, procedure, refusal);
+    }
+    check(data, "    IF N = Z DISPLAY 'EQ' END-IF", "EQ\n");
+}

@@ -760,3 +760,31 @@ Places opened or probed directly:
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`: the Enterprise COBOL 4.1 Language Reference, SC23-8528-00, the edition that is already here (other bytes). Not kept.
 
 Ruled out: Google and DuckDuckGo captchas and the 403 of www.ibm.com were not bypassed. archive.today was not tried (a captcha).
+
+<a id="number-in-parentheses-vs-characters-t0422"></a>
+## A number in parentheses compared with characters (T0422, 2026-12-25)
+
+`IF (N) = Z` and `EVALUATE (N) WHEN Z`, with N numeric and Z alphanumeric, are refused in Micro Focus, the ISO dialects and IBM, and the refusal now names its pages. A number in parentheses is an arithmetic expression, and a numeric operand compared with characters must be an integer data item or an integer literal.
+
+- **Micro Focus**:
+  - Comparison of Nonnumeric Operands, HRLHLHPDF60C (ED 2.1 en; ED 2.1 to 2.3 U2 ja; VC 2.3 U2 ja; VC 3.0 to 11.0 ja; VC 11.0 en Vxh3lsxQsU4dRYdy8bgVSA; VC 12.0 en ijW50SIhwvZIpfrdytckiQ): "If one of the operands is specified as numeric, it must be an integer data item or an integer literal"; "A non-integer numeric operand cannot be compared to a nonnumeric operand."
+  - Japanese body, ED 2.3 ja and VC 2.3 U2 ja HRLHLHDPF608: 「一方の作用対象が数字である場合、整数データ項目または整数定数にする。」
+  - That `(N)` is an arithmetic expression: HRLHLHPDF60A and HRLHLPDF603 (see the T0406 section above).
+- **Other dialects**:
+  - ANSI X3.23-1985 6.3.1.1.2, page VI-55: the same sentence.
+  - ISO/IEC FCD 1989:2001 8.8.4.1.1.4: "The numeric integer operand shall be an integer literal or an integer numeric data item of usage display or national."
+  - IBM Enterprise COBOL 4.2 Language Reference, Table 24, p. 282: the row "Native numeric items", which includes "Arithmetic expression", has no entry in the alphanumeric columns ("Blank: Comparison is not allowed").
+  - OpenCOBOL 1.1 Programmers Guide 6.1.4.2.5 (p. 6-8): silent.
+- **GnuCOBOL 3.2**, measured with -std=default, mf, ibm, cobol85 and cobol2002 (evidence for GC dialects only), N PIC 9(3) VALUE 12, no diagnostic:
+
+  | Condition | Result |
+  | --- | --- |
+  | `(N) = Z`, Z = "012" | equal |
+  | `(N) = Z`, Z = "12 " | not equal |
+  | `(N) = Z`, Z PIC X(2) "12" | not equal |
+  | `(N + 1) = "013"` | equal |
+  | `EVALUATE (N) WHEN (Z)`, Z = "012" | equal |
+
+  So cobc compares the value as if moved to digits of its own size. The GC dialect still refuses it; following cobc there is a separate runtime change.
+- **Searched**: local reference/micro-focus (ED 2.1 en/ja, 2.2 to 2.3 U2 ja, VC 2.3 U2 to 12.0), reference/iso (X3.23-1985, FCD 1989:2001), reference/ibm (Enterprise COBOL 4.2, 6.4), reference/gnucobol (GnuCOBOL Manual 3.2-dev, OpenCOBOL 1.1 Programmers Guide), 2026-12-25. The local Micro Focus manuals settle the question, so no web search was needed.
+- **Tests**: `arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c` (cobaltite-interp, `tests/micro_focus.rs`).

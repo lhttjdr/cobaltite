@@ -760,3 +760,31 @@ Yahoo! JAPAN での検索と結果：
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00。既にあるものと同じ版で（バイトは異なる）、保存していません。
 
 行わなかったこと：Google と DuckDuckGo のキャプチャ、www.ibm.com の 403 は回避していません。archive.today はキャプチャのため試していません。
+
+<a id="number-in-parentheses-vs-characters-t0422"></a>
+## 括弧で囲んだ数字と文字の比較（T0422、2026-12-25）
+
+N が数字項目、Z が英数字項目のとき、`IF (N) = Z` と `EVALUATE (N) WHEN Z` は Micro Focus、ISO の方言、IBM で拒否され、拒否のメッセージにページを示すようになりました。括弧で囲んだ数字は算術式であり、文字と比較する数字の作用対象は整数データ項目か整数定数でなければなりません。
+
+- **Micro Focus**：
+  - Comparison of Nonnumeric Operands、HRLHLHPDF60C（ED 2.1 en、ED 2.1 から 2.3 U2 ja、VC 2.3 U2 ja、VC 3.0 から 11.0 ja、VC 11.0 en Vxh3lsxQsU4dRYdy8bgVSA、VC 12.0 en ijW50SIhwvZIpfrdytckiQ）：「If one of the operands is specified as numeric, it must be an integer data item or an integer literal」「A non-integer numeric operand cannot be compared to a nonnumeric operand.」
+  - 日本語本文、ED 2.3 ja と VC 2.3 U2 ja の HRLHLHDPF608：「一方の作用対象が数字である場合、整数データ項目または整数定数にする。」
+  - `(N)` が算術式であること：HRLHLHPDF60A と HRLHLPDF603（上の T0406 の節を参照）。
+- **他の方言**：
+  - ANSI X3.23-1985 6.3.1.1.2、VI-55 ページ：同じ文。
+  - ISO/IEC FCD 1989:2001 8.8.4.1.1.4：「The numeric integer operand shall be an integer literal or an integer numeric data item of usage display or national.」
+  - IBM Enterprise COBOL 4.2 Language Reference の Table 24、p. 282：「Arithmetic expression」を含む「Native numeric items」の行は英数字の列に記入がありません（「Blank: Comparison is not allowed」）。
+  - OpenCOBOL 1.1 Programmers Guide 6.1.4.2.5（p. 6-8）：記述なし。
+- **GnuCOBOL 3.2** を -std=default、mf、ibm、cobol85、cobol2002 で測定（GC 方言だけの証拠）、N PIC 9(3) VALUE 12、診断なし：
+
+  | 条件 | 結果 |
+  | --- | --- |
+  | `(N) = Z`、Z = "012" | 等しい |
+  | `(N) = Z`、Z = "12 " | 等しくない |
+  | `(N) = Z`、Z PIC X(2) "12" | 等しくない |
+  | `(N + 1) = "013"` | 等しい |
+  | `EVALUATE (N) WHEN (Z)`、Z = "012" | 等しい |
+
+  つまり cobc は値をその桁数の数字列に転記したものとして比較します。GC 方言はまだ拒否します。cobc に合わせるのは別の実行時の変更です。
+- **検索した範囲**：ローカルの reference/micro-focus（ED 2.1 en/ja、2.2 から 2.3 U2 ja、VC 2.3 U2 から 12.0）、reference/iso（X3.23-1985、FCD 1989:2001）、reference/ibm（Enterprise COBOL 4.2、6.4）、reference/gnucobol（GnuCOBOL Manual 3.2-dev、OpenCOBOL 1.1 Programmers Guide）、2026-12-25。ローカルの Micro Focus のマニュアルで決まるので、Web 検索は不要でした。
+- **テスト**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp、`tests/micro_focus.rs`）。

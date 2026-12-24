@@ -989,7 +989,15 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
             if allowed { Ok(o) } else { error(node, "only an integer with USAGE DISPLAY can be compared with characters") }
         }
         Value::Address(_) => unreachable!("was looked at before"),
-        Value::Expression(_) => error(node, "an arithmetic expression cannot be compared with characters"),
+        // A numeric operand compared with characters "must be an integer data item or an integer literal": Micro Focus
+        // HRLHLHPDF60C (ED 2.1-2.3, VC 3.0-11.0; ja body HRLHLHDPF608 of ED 2.3; VC 12.0 ijW50SIhwvZIpfrdytckiQ),
+        // ANSI X3.23-1985 6.3.1.1.2 (VI-55), ISO/IEC FCD 1989:2001 8.8.4.1.1.4; Enterprise COBOL 4.2 Table 24 allows
+        // no comparison of an arithmetic expression with alphanumeric items. cobc 3.2 accepts it (T0422, GC only).
+        Value::Expression(_) => error(
+            node,
+            "an arithmetic expression cannot be compared with characters: a numeric operand compared with characters must be \
+             an integer data item or an integer literal (Micro Focus HRLHLHPDF60C; ANSI X3.23-1985 6.3.1.1.2; ISO/IEC 1989:2002 8.8.4.1.1.4)",
+        ),
     };
     let (mut a, mut b) = (characters(a)?, characters(b)?);
     if !lowerer.program.settings.removes_signs {
