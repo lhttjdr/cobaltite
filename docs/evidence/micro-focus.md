@@ -885,11 +885,11 @@ The directive pages of 2.3, 2.3 Update 1 and 2.3 Update 2 differ in a few rules,
 - Level 18 for both Updates (HRCDRHCDIR4E of `ED23U1` and `VC23U2`); their reserved words are those of HRLHLHARES01U005 of `ED23U1` and `VC23U2` (the same page).
 - The other differences were read by T0395 (next paragraph).
 
-The text of the directives of 2.3 differs from 11.0 in a few defaults and values (T0395, 2026-12-24 and 25). Cobaltite follows the defaults and the `$SET` of ARITHMETIC by product since T0399; the values and the sets of DIALECT not yet. The rows are in `tools/mf-manuals/ja-23-directive-changes.tsv` (30 rows: page, field, 2.1 to 2.3, 2.3 Update 1, 2.3 Update 2, later, what Cobaltite does, whether it follows 2.3).
+The text of the directives of 2.3 differs from 11.0 in a few defaults and values (T0395, 2026-12-24 and 25). Cobaltite follows the defaults and the `$SET` of ARITHMETIC by product since T0399; the values which came later are refused by product since T0400; the sets of DIALECT not yet. The rows are in `tools/mf-manuals/ja-23-directive-changes.tsv` (30 rows: page, field, 2.1 to 2.3, 2.3 Update 1, 2.3 Update 2, later, what Cobaltite does, whether it follows 2.3).
 
 - Defaults, followed by product (T0399): NOPRESERVECASE (HRCDRHCDIRC9 of 2.1 to 2.3, the English page of 2.1 included; PRESERVECASE with DIALECT"ENTCOBOL", and from 2.3 Update 1 on), NOFASTINIT (GUID-4ADDAE29 of 2.1 to 2.3 Update 2; FASTINIT from 3.0), SOURCE-ENCODING"OEM" (GUID-8D8BB85B of 2.1 to 2.3 Update 1; "ANSI" from 2.3 Update 2). SOURCETABSTOP"8" on the command line and SIGN"ASCII" were followed already.
 - ARITHMETIC: "$SET: 不可" in 2.2 and 2.2 Update 1 only (HRCDRHCDIR1A), "初期" in 2.1 and from 2.2 Update 2 on; followed by product (T0399).
-- Values accepted at `MF:2.3` that its pages do not have: NO-SOURCETABSTOP (HRCDRHCDIRCE, from 2.3 Update 1), the dialect and mode values of SIGN (HRCDRHCDIR61, from 2.3 Update 1), COMP"opt" (HRCDRHCDIR1Z, from 2.3 Update 2), RECMODE"RMCOBOL" (HRCDRHCDIR5H, from 2.3 Update 1), CHECKDIV"ACOS" and "ISO2002" (HRCDRHCDIR1U, from 4.0), DIALECT"ACU" (HRCDRHCDIR2P, from 2.3 Update 1), NOPRINT-EXT (HRCDRHCDIR58, from 2.3 Update 1).
+- Values that the pages of 2.3 do not have, refused by product since T0400: NO-SOURCETABSTOP (HRCDRHCDIRCE, from 2.3 Update 1), the dialect and mode values of SIGN (HRCDRHCDIR61, from 2.3 Update 1), COMP"opt" (HRCDRHCDIR1Z, from 2.3 Update 2), RECMODE"RMCOBOL" (HRCDRHCDIR5H, from 2.3 Update 1), CHECKDIV"ACOS" and "ISO2002" (HRCDRHCDIR1U, from 4.0), DIALECT"ACU" (HRCDRHCDIR2P, from 2.3 Update 1), NOPRINT-EXT (HRCDRHCDIR58, from 2.3 Update 1).
 - INDD (HRCDRHCDIR3O) and USE (HRCDRHCDIR74) gain forms in 2.3 Update 2; Cobaltite refuses both in every form.
 - The sets of DIALECT (HRCDRHCDIRB0 to HRCDRHCDIRBC) are taken from 11.0; in 2.1 to 2.3 Update 2 they differ (ALIGN without OPT, no FASTINIT in DIALECT"MF", no TRUNCCALLNAME"8" in ANS85 before 3.0, the names COB370 for RECMODE and PERFORM-TYPE, COMS85 up to 4.0).
 - Unclear: in 2.1 to 2.3 Update 2 the DIALECT page names COBOL370, while HRCDRHCDIRB3 names DIALECT"COB370", "COB371" and "COB372" (COBOL370 to 372 from 3.0). Searched without a result: `reference/micro-focus/enterprise-developer-2.1-en` (no directive pages); the English Visual COBOL and Enterprise Developer 2.3 on microfocus.com (redirect to 404, as recorded before).
@@ -911,3 +911,15 @@ The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI
 - HRCDRHCDIR2I of 2.1 to 4.0 (`VC23U2/Eclipse/` among them): default NODBCS, with no platform. From 5.0 on: DBCS"3" on Windows, NODBCS on UNIX.
 - HRCDRHCDIR2P and HRCDRHCDIRB7: DIALECT"MF", the default dialect, sets DBCS"3".
 - So without DBCS or NODBCS a program of `MF:2.1` to `MF:4.0` (and `MF:16` to `MF:19`) that uses a DBCS item or literal is refused by default (`UDI007`); `unguaranteed` takes DBCS"3" with a warning. Tests `micro_focus_dbcs_levels` (`options.rs`) and `dbcs_default_of_2_3_hrcdrhcdir2i` (`micro_focus_dbcs.rs`).
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus: NOBWZSTAR and the default currency symbol (2026-12-25)
+
+NOBWZSTAR rejects `BLANK WHEN ZERO` of a picture with `*`, and without CURRENCY-SIGN the only currency symbol is `$` (T0414, from the audit T0409). Before, the clause was silently ignored under NOBWZSTAR, and `\` and `¥` were taken as currency symbols for every dialect.
+
+- BWZSTAR, English: "If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected", phase syntax check (cyadir of Object COBOL 4.1, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1).
+- BWZSTAR, Japanese: "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない", default BWZSTAR, phase 構文チェック (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0, 2.3 Update 1 and 2 included, and Visual COBOL 2.3 Update 2 to 11.0).
+- BWZSTAR, Japanese of Server Express 4.0 SP2, 5.0 and 5.1 (cyadir): "無効になります"; read as "rejected", the English text, as the word does not tell between an error and no effect.
+- CURRENCY-SIGN: default `CURRENCY-SIGN"36"` (すなわち "$"), $SET 初期 (HRCDRHCDIR2B of Enterprise Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2).
+- The other dialects keep `$`, `\` and `¥` as before (from the support of Fujitsu and Hitachi, 2026-12-12): no page of theirs was checked in this task.

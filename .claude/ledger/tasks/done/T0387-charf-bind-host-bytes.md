@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.0
 actual_min: 107
 progress: 100
-state: ready-to-merge
+state: merged
 commits: [171214fbf, fceec0d34 (merge main 42477dc69), 4c3c33f74, 79347538a]
 updated: 2026-12-25 01:26
 worktree: ../koopa-rs-t0387-charf-bind-bytes
@@ -94,3 +94,4 @@ Committed 171214fbf on t0387-charf-bind-bytes (after merging main 15cd4931f).
 - 2026-12-25 00:39 pm: review must-fix sent back; PM decision: Java refuses CHARF scalar in a block as not yet (claims added); narrow ORA-06502 handling.
 - 2026-12-25 01:18 pm: old author session stopped (stuck background job, reports refused); fresh procobol-engineer for the last item (Java static CALL refusal reached by a program) + nit.
 - 2026-12-25 01:26 pm: verified 79347538a (call-charf program reaches the Java static-CALL refusal via REFUSED_IN_JAVA with the full message; comment fixed; trailer ok, tree clean). Last must-fix of the re-review closed; ready-to-merge for batch 242.
+- 2026-12-25 02:02 pm: merged in batch 242 (main 6fc7a3406, pushed): 3234 passed, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 84, mq 21.

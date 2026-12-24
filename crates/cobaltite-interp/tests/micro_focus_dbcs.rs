@@ -548,6 +548,18 @@ fn literals_where_alphanumeric_ones_go() {
     assert_eq!(shown(&calling, SJIS), bytes(&[&NICHI, &HON, b"\n"]));
 }
 
+/// A DBCS literal as the subject of EVALUATE (HRLHLHDBCS01S014) stays one in a partial expression of a WHEN
+/// (HRLHLHPDF903), which is compared as the relation condition it abbreviates (HRLHLHDBCS0ZU902): before T0410 it was
+/// taken there for an alphanumeric literal and the comparison with the DBCS item refused.
+#[test]
+fn dbcs_literal_subject_in_a_partial_expression_hrlhlhpdf903() {
+    let data = "01 N PIC N(2) VALUE N\"日\".";
+    let procedure = "    EVALUATE N\"日\"\n    WHEN = N DISPLAY \"E\"\n    END-EVALUATE\n\
+                     \x20   EVALUATE N\"あ\"\n    WHEN NOT = N DISPLAY \"D\"\n    END-EVALUATE\n\
+                     \x20   EVALUATE N\"あ\"\n    WHEN > N DISPLAY \"G\"\n    WHEN < N DISPLAY \"L\"\n    END-EVALUATE";
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), b"E\nD\nL\n");
+}
+
 /// Where a DBCS literal cannot be: in CURRENCY SIGN, ALPHABET and CLASS (HRLHLHDBCS0P).
 #[test]
 fn literals_which_special_names_refuse() {

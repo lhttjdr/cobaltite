@@ -157,6 +157,11 @@ impl Translator<'_> {
 
     pub fn string(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let [Operation::String { items, into, pointer }] = self.operations(s)[..] else { return unsupported(s) };
+        // ISO, IBM and GnuCOBOL take a number of USAGE DISPLAY, into which the characters go as they are (`string_receiver`
+        // of cobaltite-ir); a field of Java for a number does not keep them.
+        if matches!(&*into.kind, Kind::Number(_)) {
+            return self.no(format!("STRING into {}, which is a number", into.name));
+        }
         let is_cleared = std::mem::take(&mut self.method.is_cleared);
         // In COBOL the first items are there already when the next one is
         // taken.
