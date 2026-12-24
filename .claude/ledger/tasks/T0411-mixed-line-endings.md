@@ -4,13 +4,13 @@ title: "Core: a lone LF in a CRLF file is not its own line (sticky line endings)
 owner: runtime-engineer
 priority: high
 size: S
-estimate_h: 1.5
-actual_min: 79
-progress: 100
+estimate_h: 2.5
+actual_min: 104
+progress: 70
 state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0411-mixed-line-endings
 branch: t0411-mixed-line-endings
-commits: 8db49f882 3a8b1fccf
+commits: 8db49f882 3a8b1fccf c470f4115 10ab12f87
 depends: none
 claims: crates/cobaltite-core/src/sources/line_endings.rs and its tests; positions consumers only if needed (state them in the Log first)
 ---
@@ -23,8 +23,10 @@ Found by T0407 (tasks/T0407-diag-line-after-copy.md, "Notes for others"): core k
 
 - 2026-12-25 02:04 → 02:34 (30 min) runtime-engineer
 - 2026-12-25 02:44 → 03:23 (39 min) runtime-engineer (review fixes)
-- 2026-12-25 03:24 → (open) runtime-engineer (PM decision: MF follows GUID-69AC447D)
+- 2026-12-25 03:24 → 03:46 (22 min) runtime-engineer (PM decision: MF follows GUID-69AC447D)
+- 2026-12-25 03:51 → (open) runtime-engineer (re-review: shared reading path)
 - 2026-12-25 02:32 → 02:42 (10 min) reviewer
+- 2026-12-25 03:47 → 03:50 (3 min) reviewer (re-review)
 
 ## Log
 
@@ -44,7 +46,16 @@ Found by T0407 (tasks/T0407-diag-line-after-copy.md, "Notes for others"): core k
 
 - 2026-12-25 03:22 EC2 (3a8b1fccf): check --workspace --tests 0 warnings; -p core,parser,lsp,backend,ir,java all ok (java unspecified 2/2 after regenerating Unspecified.java); cli line_endings 5/5, json 20/20, bad_bytes 4/4, unspecified 4/4; rules all ok (unspecified, manual_pages); semantics+interp all ok; golden full: cobol85 510/510, cobol85_pp 459/459, koopa 1+1, 0 differ. Fixed on the way: ir used decide() without noted(), so check missed the USR001 warning under unguaranteed; run --json of a refused file has end "not-run", output "".
 
+- 2026-12-25 03:30 merged main be5c393f4 (c470f4115): conflicts in docs unspecified-behaviour status line (224 = real total of the toml files, USR 1 with UDT 2, USQ 27) and evidence (both sections kept); Unspecified.java regenerated = auto-merge; check 0 warnings, rules unspecified+manual_pages, java unspecified, cli line_endings+unspecified pass.
+- 2026-12-25 03:40 PM decision (MF follows GUID-69AC447D): USR001 now MF only (value cr-lf-and-cr-and-lf: unguaranteed reads a lone CR as a line end, WARN names GUID-69AC447D); new USR002 for other non-GC dialects (unguaranteed = GnuCOBOL reading). Under SOURCEFORMAT"TERMINAL" (in $SET or outside) no point: cobaltite_rules::options::names_terminal_format, cobaltite_semantics::names_terminal_format; the format itself stays refused (HRCDRHCDIR63, not read). MF reading: core line_endings::set_cr_ends_lines (process-wide; cobol_source_with(true) = CR LF, CR, LF; COBALTITE_LINE_ENDINGS still wins), set by the CLI from cobaltite_ir::line_endings::cr_ends_lines(rules) before reading (main.rs options, project paths in run.rs and reading.rs); backend session maps the default "13-10,10" to cobol_source(). Extra paths: rules options.rs, semantics options.rs+lib.rs, backend session.rs, cli reading.rs.
+
+- 2026-12-25 03:46 EC2 (10ab12f87): check --workspace --tests 0 warnings; cli line_endings 7/7, json 20/20, bad_bytes 4/4, unspecified 4/4; rules unspecified 19/19, manual_pages 3/3; java unspecified 2/2; core, parser, lsp, backend, ir all ok; semantics+interp 60 binaries ok, 0 failed; golden full cobol85 510/510, cobol85_pp 459/459, 0 differ. Test fixed on the way: check tells the TERMINAL refusal as check.unsupported.feature (warning, exit 0); run refuses.
+
+- 2026-12-25 03:50 re-review (reviewer) of 3a8b1fccf, 10ab12f87 (merge c470f4115 excluded): MUST-FIX. (1) `cobaltite java` has no USR001/USR002 check: apps/cobaltite-cli/src/java.rs translated() reads via Reader and goes to analyze/translate without cobaltite_ir::line_endings, so a mixed MF/IBM file is translated by default (and no USR001 WARN when accepted), while docs/using/input#line-endings (en/zh/ja) say run, compile, java and test execute nothing; no test for java, compile or test. (2) Race: set_cr_ends_lines is process-wide but check/lint read on threads (main.rs semantic_on_threads, reading.rs:159 sets it per file); a project with [[override]] dialect (MF and IBM files) and USR001 accepted reads a file with the other thread's value, nondeterministic lines, and the USR001/USR002 notice then describes a reading not used. Pass the choice with the parse (parser/session setting or thread-local), not a global. (3) MF + USR001=unguaranteed: a CR-only file is read with the unguaranteed choice (CR ends lines; refused by default, one line in GC) and gets no USR001 warning (mixed_in_with with CR choices: not mixed); pinned by core micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d and cli micro_focus_unguaranteed_... and docs. Policy wants the warning whenever the unguaranteed value decides. (4) No --project test of the refusal or of set_cr_ends_lines (run.rs:177, reading.rs:159 untested). Doubts for PM: (5) check (main.rs semantic_of) goes on to analyze after the refusal, so diagnostics of the refused (GC) reading are told with it (e.g. an undefined name at line 8); run stops. (6) flow, uses, layout, lint, analyze, export never decide USR001/USR002: indexer JSON of a mixed MF file is the GC reading silently; analyze/export do not set cr_ends_lines, so with USR001 accepted their lines differ from check/run. Nits: USR001 scope SOURCE though MF only (MF would say it; same effect); names_terminal_format from outside directives untested; COBALTITE_LINE_ENDINGS without 13 plus USR001 accepted gives a WARN naming GUID-69AC447D for a reading not used. OK: USR002 WARN says no manual guarantees and is level unguaranteed, the cobc reading is our choice (acceptable); LSP offset_at by parser lines, position() LSP lines, encoding.rs uses LSP line start, tested; backend default "13-10,10" -> cobol_source() and parser_for_text compare consistent; rules/semantics names_terminal_format and is_micro_focus/is_gnucobol fine; no in-process test sets the global; status 225 = sum of areas, USR row, Unspecified.java rows; en/zh/ja parity and CJK spacing fine; no vendor comparison. Merge: status count and Unspecified.java conflict with main 518d98092 and T0413; regenerate and recount.
+
 ## Result
+
+PM decision in 10ab12f87 (after merging main be5c393f4 in c470f4115): Micro Focus follows GUID-69AC447D. Under SOURCEFORMAT"TERMINAL" mixed endings and a lone CR are no point, and the format itself stays refused (HRCDRHCDIR63). USR001 is now MF only: refused by default, and with unguaranteed a CR, an LF and CR LF each end a line, with a WARN naming GUID-69AC447D (core set_cr_ends_lines, set by the CLI before reading). USR002 is new and covers the other non-GC dialects (unguaranteed = the cobc 3.2 reading); GC keeps the measurement. The registry has 225 points (USR 2). Tests: cli micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d, terminal_format_ends_lines_at_a_cr_guid_69ac447d, mixed_endings_are_refused_by_default_usr001_usr002, mixed_endings_unguaranteed_usr002, a_copybook_with_mixed_endings_usr002; core micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d.
 
 Review fixes in 3a8b1fccf: no compiler page settles which bytes end a source line (search: docs/evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25), so a source with both CR LF and LF, or a lone CR, is the unspecified point USR001 (scope SOURCE, crates/cobaltite-rules/unspecified/source.toml) in every dialect but GC. It is refused by default at the first other ending, and nothing runs. With unguaranteed, LF and CR LF end lines and a lone CR ends none, with a warning; GC follows the cobc 3.2 measurement as its rule. Files whose lines all end alike are unaffected. The warning check.source.lone-cr marks a lone CR with text after it. LSP offset_at counts parser lines, while position() keeps LSP lines. Bad-byte places follow COBALTITE_LINE_ENDINGS. Docs en/zh/ja: using/input#line-endings (LSP behaviour too), unspecified-behaviour, json, evidence. Tests: cli line_endings 5 (refused default+MF, unguaranteed default+MF, GC, copybook, bad bytes), lsp places_of_the_parser_after_a_lone_cr_and_mixed_endings, core mixed_endings_and_lone_cr_are_found_usr001, backend mixed_line_endings_usr001.
 
@@ -57,3 +68,5 @@ Commit 8db49f882 (branch t0411-mixed-line-endings). COBOL source lines end at ea
 - 2026-12-25 03:23 runtime-engineer: conflict risk with T0413: both add points to docs/{,zh/,ja/}unspecified-behaviour.md (table rows, status count; T0411 adds USR001 and area USR, count 221 at 6fc7a3406's base) and to the generated crates/cobaltite-java/src/Unspecified.java; at merge regenerate it with COBALTITE_WRITE_UNSPECIFIED=1 and fix the count.
 - 2026-12-25 03:23 runtime-engineer: caveat for PM: GUID-69AC447D says SOURCEFORMAT"TERMINAL" ends a line at a CR too; the unguaranteed reading of USR001 follows the GnuCOBOL measurement (lone CR ends no line), as the review instructed. The MF copybook-by-relative-path test waits for T0417.
 - 2026-12-25 03:24 pm: fixes 8db49f882, 3a8b1fccf received. Decision: MF follows GUID-69AC447D (TERMINAL: CR ends a line, specified; other MF formats at unguaranteed: lone CR ends a line, WARN names the page); merge main; then review.
+- 2026-12-25 03:47 pm: decision applied (10ab12f87); re-review dispatched. Follow-up: SOURCEFORMAT"TERMINAL" not implemented (separate, medium, later).
+- 2026-12-25 03:51 pm: re-review must-fix 1-4 + decisions (doubt 5: check reports only the refusal; doubt 6: every command, incl. indexer JSON, applies the decision via the shared reading path; per-parse setting instead of global) sent back. Estimate raised 1.5→2.5 h (scope grew to all commands).

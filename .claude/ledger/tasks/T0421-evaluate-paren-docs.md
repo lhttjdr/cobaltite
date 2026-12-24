@@ -27,3 +27,4 @@ Add the cobc 3.2 EVALUATE-in-parentheses measurement (-std default/mf/ibm/cobol8
 ## Result
 
 ## Notes for others
+- 2026-12-25 pm: also add a Pro*COBOL row for the 8.0.3 guide A54659-01 (reference/, T0424) to docs/dialects/compatibility/README.md en/zh/ja.

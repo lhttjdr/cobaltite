@@ -370,3 +370,14 @@ Retro: runtime S/M fixes keep coming in at 0.15–0.4; T0408 left the batch red 
 | T0418 | S | 1.0 | 26 | 0.43 | two review returns (kept refusals untested; wrong page) |
 
 Retro: review returns are now the main cost driver (T0415 3 rounds). Briefs must list every route a refusal applies to (CLI, project, check, LSP, GUI) and require a test at each. Median |factor−1| of last 10 ≈ 0.7 (estimates still about 3× too high for S/M fixes; halve S fix estimates to 0.5 h).
+
+### Batches 245–246 (2026-12-25, main 2293a7260, 9f3b6692f)
+
+| Task | Size | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0419 | M | 2.0 | 64 | 0.53 | one review return (version-blind refusal, COPYPATH($COBCPY), cache) |
+| T0424 | M | 2.0 | 34 | 0.28 | browser research; found the AMC white paper WebSearch missed |
+| T0413 | S | 1.5 | 95 | 1.06 | three review rounds; brief said binary64, page said 40-digit register; FP-ROUNDING rule 2 not in brief |
+| T0423 | S | 1.0 | 37 | 0.62 | defect confirmed; GC policy point UDT044 added after review |
+
+Retro: two batches in one box round (20 min of merging). Review rounds remain the cost driver; the policy point (refuse/measured/unguaranteed) must be in the brief whenever a GC measurement is involved. Median |factor−1| of last 10 ≈ 0.55 (down from 0.7).

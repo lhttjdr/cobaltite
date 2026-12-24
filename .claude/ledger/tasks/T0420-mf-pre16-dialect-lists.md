@@ -28,3 +28,4 @@ After T0401, DIALECT"MF"/"ANS85" are refused at MF levels below 16 because their
 
 ## Notes for others
 - 2026-12-25 pm: also check PERFORM-TYPE ENTCOBOL/VSC2 values at level 12 and below (from T0401 report).
+- 2026-12-25 pm: T0424 found REUZE Developer 6.0d (2009) directive book (reference/, rhcdirb0–bc, rhcdirb4 DOSVS, rhcdir4e levels 1–12): use it for the DIALECT lists of levels ≤ 12; levels 13–15 still without a book.

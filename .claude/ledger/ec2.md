@@ -6,8 +6,9 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0416 runtime-engineer since 2026-12-25 04:10: check, rules/runtime/ir/interp tests, cli compile; own target w/t0416-idxformat-extfh
-- T0411 runtime-engineer since 2026-12-25 03:24: merge main, check, core/parser/lsp/ir/cli/rules/java tests, golden full; own target w/t0411-mixed-line-endings
+- T0427 runtime-engineer since 2026-12-25 04:05: check, interp programs, rules unspecified/manual_pages, java unspecified; own target w/t0427-abbrev-carry
+- T0428 runtime-engineer since 2026-12-25 03:57: check, interp micro_focus_dbcs + ir tests; own target w/t0428-dbcs-literal
+- T0411 runtime-engineer since 2026-12-25 03:51: merge main, check, cli/core/parser/backend/ir tests, golden full; own target w/t0411-mixed-line-endings
 
 
 
@@ -68,6 +69,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 03:48 T0416 runtime-engineer used ~30 min (check 0 warnings; rules all, runtime handler, interp mf_run_time_directives + micro_focus, cli compile; target/tmp removed; box left up)
 - 2026-12-25 03:21 T0415 runtime-engineer used ~2 min (round 3: check 0 warnings, cli rules 5/5 + json 20/20, manual_pages 3/3; 957783c1f; target/tmp removed; box left up for the PM)
 - 2026-12-25 03:10 T0408 grammar-engineer used ~5 min (red fix f00d9c708: check 0 warnings, rules all, cli input; target/tmp removed; box left up)
 - 2026-12-25 02:49 T0410 runtime-engineer used ~5 min (review fixes ad796c346: check 0 warnings, interp 3 binaries, rules unspecified+manual_pages, cli 2, java 2 green; target/tmp removed; box left up)
@@ -99,6 +101,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-24 10:35 T0029 java-engineer used ~15 min (review fixes: check, cobaltite-java, NIST Java OBNC1M; green, 36b0186ba; tmp and release removed; box left up: others in use)
 - 2026-12-24 10:15 T0029 java-engineer used ~25 min (check, cobaltite-java, manual_pages, NIST Java OBNC1M; green, cb3849072; target/tmp and target/release removed; box left up: others in use)
 - 2026-12-24 05:51 merge-236 (batch 236: T0359 defd5ed47) used ~8 min (green: no conflicts; check 0 warnings incl. cli --features oracle and mq --tests, 244 binaries 3155/0, golden full 3/3, NIST Java GC 385 IBM 382 ISO 384 same, compiled 392/403/403, oracle 46+13+10+6, mq 13+8; GUI tsc not run: no TS mirror of ParserSettings; main fast-forwarded and pushed; merge-236 dirs removed; box left up: T0357 in use)
+- 2026-12-25 03:53 merge-1225g (batch 245: T0419 e62329db4, T0424 1372eb298) used ~6 min (green; SHA256SUMS conflict, both sides kept; check 0 warnings x3, 254 binaries 3279/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 84, mq 21, total_secs 270; main 2293a7260 pushed; merge-1225g removed)
+- 2026-12-25 04:01 merge-1225h (batch 246: T0413 72c8be296, T0423 93bfbe3d1) used ~6 min (green; evidence/micro-focus.md both sections kept, unspecified-behaviour status line recounted to 226 (UAR 1, UDT 3), Unspecified.java merged cleanly and its sync test passed; check 0 warnings x3, 254 binaries 3292/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 84, mq 21, total_secs 268; main 9f3b6692f pushed; merge-1225h removed)
 - 2026-12-24 05:40 merge-235 rerun (batch 235: T0040 2630474fb, T0029 5475b23ba+82687bd82, T0356 2f65b93b1, T0353 6d4a6680f) used ~15 min (green: conflicts sql.rs union (T0352/T0029/T0353 tests), compatibility.md en/zh/ja took T0353 text; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3131/0, golden full 3/3, NIST Java GC 385 IBM 382 ISO 384 same, compiled 392/403/403, oracle 46+13+10+6, mq 13+8; main fast-forwarded and pushed; merge-235 dirs removed; box left up: T0359 in use)
 - 2026-12-24 05:26 merge-235 (batch 235: T0040 2630474fb, T0029 5475b23ba, T0356 2f65b93b1; T0353 left out, state review) used ~12 min (RED: unit_test::test_suites_do_the_same_compiled_and_in_java fails, Java errored suite now runs like the interpreter (exit 1) but the test expects refusal 42, from T0029 8cc6c350b/5475b23ba; rest green: check 0 warnings incl. oracle+mq features, 241 binaries 3129/1, golden full 3/3, NIST Java 384/382/385 same, compiled 392/403/403, oracle 46+13+10+6, mq 13+8; main untouched; worktree koopa-rs-merge-235 + EC2 dir kept for the rerun, tmp removed; box left up)
 - 2026-12-24 05:12 merge-234 (batch 234: T0341 d4b93582c, T0345 aa4d47d35, T0029 bf6293188, T0352 deeace040) used ~30 min (green: conflicts docs/{,zh/,ja/}{compatibility,input}.md took T0352 text; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3119/0, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 46+13+10+6 incl. oracle_sjis on 1522, mq 13+8; main b151c0c06 pushed; merge-234 dirs removed; box left up: T0353 cargo running)
