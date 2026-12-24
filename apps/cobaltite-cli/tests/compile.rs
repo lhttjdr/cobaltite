@@ -617,6 +617,67 @@ fn omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// A formal parameter passed on while it is omitted (HRLHLHPDF60L, general rule 1c): compiled programs do what `run`
+/// does. With Micro Focus the program which is called finds it omitted, BY REFERENCE, BY CONTENT and BY VALUE, and the
+/// copy is not made. With GnuCOBOL that is the point UCA001: refused by default where the CALL passes it, in both; with
+/// UCA001 accepted, compiling is refused, as compiled programs cannot give its warning yet.
+#[test]
+fn omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0426-on-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let called = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING X.",
+        "    IF ADDRESS OF X = NULL DISPLAY \"X-O\"", "    ELSE DISPLAY \"X-P \" X END-IF", "    GOBACK.", "END PROGRAM S.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. V.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING BY VALUE X.",
+        "    DISPLAY \"V\"", "    GOBACK.", "END PROGRAM V."];
+    let source = |relay: &[&str], called: &[&str]| {
+        let mut lines = vec!["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 A PIC X VALUE \"A\".",
+            "PROCEDURE DIVISION.", "    CALL \"P\" USING A", "    CALL \"P\" USING OMITTED", "    STOP RUN.", "END PROGRAM M.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING X.",
+            "    DISPLAY \"P\""];
+        lines.extend(relay);
+        lines.extend(["    GOBACK.", "END PROGRAM P."]);
+        lines.extend(called);
+        lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let both = |name: &str, text: String, args: &[&str]| {
+        let file = work.join(format!("{name}.cbl"));
+        fs::write(&file, text).unwrap();
+        let ran = cobaltite().arg("run").args(args).arg(&file).output().unwrap();
+        let program = work.join(name);
+        let made = cobaltite().arg("compile").args(options).args(args).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        let compiled = Command::new(&program).output().unwrap();
+        (ran, compiled)
+    };
+    let mf = ["    CALL \"S\" USING X", "    CALL \"S\" USING BY CONTENT X", "    CALL \"V\" USING BY VALUE X"];
+    let (ran, compiled) = both("mf", source(&mf, &called), &["--dialect", "MF"]);
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "P\nX-P A\nX-P A\nV\nP\nX-O\nX-O\nV\n", "{}", shown(&ran));
+    assert_eq!((compiled.status.code(), compiled.stdout.clone()), (ran.status.code(), ran.stdout.clone()), "{}", shown(&compiled));
+    // GnuCOBOL, by default: UCA001 refuses where the CALL passes it, after what was displayed, in both.
+    let gc = ["    CALL \"S\" USING X"];
+    // V, whose parameter BY VALUE is PIC X, is for Micro Focus only (cobc wants COMP-5, COMP-1 or COMP-2).
+    let (ran, compiled) = both("gc", source(&gc, &called[..9]), &["--dialect", "GC"]);
+    let point = "X is a formal parameter which is omitted, passed on BY REFERENCE in a CALL, which no document of GnuCOBOL tells";
+    for o in [&ran, &compiled] {
+        assert_eq!((o.status.success(), String::from_utf8_lossy(&o.stdout).into_owned()), (false, "P\nX-P A\nP\n".to_string()), "{}", shown(o));
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(errors.contains(point) && errors.contains("UCA001 unspecified.calls.omitted-parameter-passed-on-gc"), "{errors}");
+    }
+    // With UCA001 accepted `run` passes it on, with a warning, which compiled programs cannot give: not compiled.
+    let file = work.join("gc.cbl");
+    let program = work.join("gc-measured");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "GC", "--unspecified", "UCA001=measured"]).arg(&file).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(errors.contains("not supported when compiling: ") && errors.contains("UCA001 is accepted, which compiled programs do not follow yet"), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// COMP of Micro Focus without a value (HRCDRHCDIR1Z) and SWITCH-TYPE"2" (HRCDRHCDIR6V): `run` refuses a number which
 /// does not fit a binary item, and a switch read after the program which set it ended, when they happen, which compiled
 /// code does not check, so a program with COMP, and SET of a switch with SWITCH-TYPE"2" in a run of more than one

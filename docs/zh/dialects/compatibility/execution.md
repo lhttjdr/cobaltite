@@ -63,6 +63,8 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - 在求值处拒绝：在主程序中，它不是由 `CALL` 激活的；cobc 3.2 不为带 `USING` 的程序生成可执行程序。
 - 其他方言：被省略的形参不会被传下去，作为其 `ADDRESS OF` 的记录也不会；`CALL` 以错误结束。
 - Java 和编译后的程序拒绝这个条件，并给出其页面。
+- 传下去：编译后的程序与 `run` 相同：按 Micro Focus 把形参作为省略传下去，按 GnuCOBOL 在传递它的 `CALL` 处拒绝 `UCA001`；接受 `UCA001` 时拒绝编译，因为编译后的程序不能给出其警告。Java 在任何内容运行前拒绝把在那里可能被省略的形参传下去的 `CALL` 或 `INVOKE`：第一个程序的形参，以及使用了 `ADDRESS OF` 的形参。程序或方法使用的其他形参，Java 翻译的每个 `CALL` 和 `INVOKE` 都会给出。
+- 传下去的测试：`omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001`（cobaltite-cli，`tests/compile.rs`）；`omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l`（cobaltite-java，`tests/micro_focus.rs`）。
 - 测试：`omitted_argument_condition_hrlhlhpdf60l`、`omitted_argument_condition_of_gnucobol_uca001_uca002`、`omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l`、`omitted_argument_condition_refused_hrlhlhpdf60l` 和 `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp，`tests/programs.rs`）；`micro_focus_instance_of_hrlhlhpdf60m`（方法中，`tests/objects.rs`）；`omitted_argument_condition_is_not_translated_hrlhlhpdf60l`（cobaltite-java，`tests/micro_focus.rs`）；`omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m`（cobaltite-cli，`tests/compile.rs`）。
 
 `SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`，cobc 对两者都使用它。

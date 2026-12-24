@@ -415,6 +415,9 @@ impl<'a> Translator<'a> {
             // NULL passes a null address too (`null_argument` of the IR).
             return self.no("CALL with OMITTED or NULL, which pass a null address");
         }
+        if let Some(name) = self.passes_on_omittable(arguments) {
+            return self.no(passed_on_text(&name));
+        }
         let called = match program {
             Operand::Text(called) => called,
             Operand::Item(name) => return self.call_by_item(s, name, &call),
@@ -1657,4 +1660,39 @@ fn is_comp_5(p: &Place, is_little_endian: bool) -> bool {
         n.scale == 0
             && matches!(n.repr, Repr::Native { is_little } | Repr::Integer { is_little } | Repr::Wrapped { is_little } if is_little == is_little_endian)
     })
+}
+
+/// What Java does not do yet: `cobaltite run` passes on a formal parameter which is omitted as omitted (HRLHLHPDF60L,
+/// general rule 1c), while Java would end the run where it is used.
+pub(crate) fn passed_on_text(name: &str) -> String {
+    format!(
+        "passing on {name}, a formal parameter which can be omitted here, as the program which is called then finds it omitted \
+         (HRLHLHPDF60L, general rule 1c), which Java does not do yet"
+    )
+}
+
+impl Translator<'_> {
+    /// [MF] [GC] The name of a formal parameter of this program which an argument passes on whole, or is the copy of, as
+    /// `passes_omitted` of the interpreter, if it can be omitted here: in the first program, whose parameters the
+    /// description of the input can leave out, and a parameter whose ADDRESS OF is used, which a CALL or INVOKE need not
+    /// give (`needed`). Other parameters which a program or method uses are given by every CALL and INVOKE which Java
+    /// translates.
+    pub(crate) fn passes_on_omittable(&self, arguments: &[ir::Argument]) -> Option<String> {
+        let ir = self.ir;
+        arguments.iter().find_map(|a| {
+            let (n, is_based) = if a.is_copy {
+                let n = ir.parameter_copies.iter().find(|(at, _)| matches!(a.place.area, ir::Area::Own) && *at == a.place.address).map(|&(_, n)| n)?;
+                (n, ir.based.iter().any(|b| b.parameter == Some(n)))
+            } else if !matches!(a.passing, Passing::Reference) || a.place.address != 0 || a.place.part.is_some() || !a.place.subscripts.is_empty() {
+                return None;
+            } else {
+                match a.place.area {
+                    ir::Area::Parameter(n) => (ir.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n)?, false),
+                    ir::Area::Based(b) => (ir.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| ir.parameter_items.len() > n)?, true),
+                    _ => return None,
+                }
+            };
+            (self.id == 0 || is_based).then(|| ir.parameters[n].clone())
+        })
+    }
 }

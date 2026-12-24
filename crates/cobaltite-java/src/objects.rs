@@ -338,6 +338,9 @@ impl<'a> Translator<'a> {
         if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
             return self.no("INVOKE with OMITTED");
         }
+        if let Some(name) = self.passes_on_omittable(arguments) {
+            return self.no(crate::calls::passed_on_text(&name));
+        }
         let (name, known) = match method {
             Operand::Text(bytes) => {
                 // Its characters, as those of the method in the switch of its class: see `encoded.rs`.

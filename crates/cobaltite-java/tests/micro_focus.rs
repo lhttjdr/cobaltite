@@ -1355,3 +1355,36 @@ fn omitted_argument_condition_is_not_translated_hrlhlhpdf60l() {
     let errors = translated_together(&[sources.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported in Java: the omitted-argument condition (HRLHLHPDF60L)")), "{errors:?}");
 }
+
+/// A formal parameter passed on whole where it can be omitted, which the interpreter passes on as omitted (HRLHLHPDF60L,
+/// general rule 1c), is not translated to Java yet: in the first program, whose parameters can be left out, BY REFERENCE
+/// and BY CONTENT, and a parameter whose ADDRESS OF is used, which a CALL need not give. A parameter which every CALL
+/// gives, as the program uses it, is translated.
+#[test]
+fn omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l() {
+    let program = |name: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING X.\n{statements}\n\
+             GOBACK.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let called = program("S", "DISPLAY 'S'");
+    let text = "not supported in Java: passing on X, a formal parameter which can be omitted here, as the program which is called then finds \
+                it omitted (HRLHLHPDF60L, general rule 1c), which Java does not do yet";
+    for (dialect, statements) in [
+        (Dialect::MicroFocus, "CALL 'S' USING X"),
+        (Dialect::MicroFocus, "CALL 'S' USING BY CONTENT X"),
+        (Dialect::GnuCobol, "CALL 'S' USING X"),
+    ] {
+        let errors = translated_together(&[format!("{}{called}", program("M", statements))], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(text)), "{dialect:?} {statements}: {errors:?}");
+    }
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CALL 'P'\n    STOP RUN.\nEND PROGRAM M.\n";
+    let based = program("P", "IF ADDRESS OF X = NULL DISPLAY 'N' END-IF\n    CALL 'S' USING X");
+    let errors = translated_together(&[format!("{main}{based}{called}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(text)), "{errors:?}");
+    let given = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\nPROCEDURE DIVISION.\n\
+                 CALL 'P' USING A\n    STOP RUN.\nEND PROGRAM M.\n";
+    let used = program("P", "DISPLAY X\n    CALL 'S' USING X\n    CALL 'S' USING BY CONTENT X");
+    assert!(translated_together(&[format!("{given}{used}{called}")], Dialect::MicroFocus).is_ok());
+}

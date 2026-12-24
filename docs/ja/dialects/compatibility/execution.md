@@ -63,6 +63,8 @@ Micro Focus については、その Language Reference によります：
 - 評価する場所で拒否：どの `CALL` も起動していない主プログラム。cobc 3.2 は `USING` のあるプログラムから実行可能プログラムを作りません。
 - ほかの方言：省略されたパラメータは渡されません。その `ADDRESS OF` のレコードとしても渡されず、`CALL` はエラーで終わります。
 - Java とコンパイル済みプログラムはこの条件を、そのページを示して拒否します。
+- 渡すこと：コンパイル済みプログラムは `run` と同じです。Micro Focus ではパラメータを省略として渡し、GnuCOBOL ではそれを渡す `CALL` で `UCA001` を拒否します。`UCA001` を受け入れたときはコンパイルを拒否します。コンパイル済みプログラムはその警告を出せないためです。Java は、そこで省略されうるパラメータを渡す `CALL` や `INVOKE` を、何かを実行する前に拒否します：最初のプログラムのパラメータと、`ADDRESS OF` を使うパラメータです。プログラムやメソッドが使うほかのパラメータは、Java が翻訳するどの `CALL` と `INVOKE` も与えます。
+- 渡すことのテスト：`omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001`（cobaltite-cli、`tests/compile.rs`）、`omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l`（cobaltite-java、`tests/micro_focus.rs`）。
 - テスト：`omitted_argument_condition_hrlhlhpdf60l`、`omitted_argument_condition_of_gnucobol_uca001_uca002`、`omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l`、`omitted_argument_condition_refused_hrlhlhpdf60l`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`micro_focus_instance_of_hrlhlhpdf60m`（メソッドの中、`tests/objects.rs`）、`omitted_argument_condition_is_not_translated_hrlhlhpdf60l`（cobaltite-java、`tests/micro_focus.rs`）、`omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m`（cobaltite-cli、`tests/compile.rs`）。
 
 `SORT` は、キーが同じレコードおよび出現の順序を常に保ちます。cobc 3.2 は表についてはそうせず、`DUPLICATES` があっても同様です。プログラムの二つの `SORT` が同じ作業ファイルを使い、二つ目にだけ `COLLATING SEQUENCE` がある場合、cobc はそれを両方に使います。

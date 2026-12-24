@@ -1759,7 +1759,44 @@ impl<'a> Gen<'a> {
         skip
     }
 
+    /// An operation; the copy BY CONTENT or BY VALUE of a whole formal parameter for a CALL is made only while the
+    /// parameter is not omitted (HRLHLHPDF60L, general rule 1c), as `copies_omitted` of the interpreter.
     fn operation(&mut self, operation: &Operation) {
+        let copied = match operation {
+            Operation::Move { from: Operand::Item(_), to } if to.len() == 1 && matches!(to[0].area, Area::Own) => {
+                self.programs[self.program].parameter_copies.iter().find(|(at, _)| *at == to[0].address).map(|&(_, n)| n)
+            }
+            _ => None,
+        };
+        let Some(n) = copied else { return self.operation_as_is(operation) };
+        let present = self.parameter_if_present(n).2;
+        let (copy, after) = (self.label(), self.label());
+        self.line(format!("br i1 {present}, label %{copy}, label %{after}"));
+        self.start(&copy);
+        self.operation_as_is(operation);
+        self.line(format!("br label %{after}"));
+        self.start(&after);
+    }
+
+    /// The formal parameter of this program which the argument of a CALL passes on whole, or is the copy of, by the rules
+    /// which execute the omitted-argument condition, as `passes_omitted` of the interpreter: while it is omitted, the
+    /// program which is called gets it omitted (HRLHLHPDF60L, general rule 1c).
+    fn passed_on(&self, a: &cobaltite_ir::Argument) -> Option<usize> {
+        let p = &self.programs[self.program];
+        if a.is_copy {
+            return p.parameter_copies.iter().find(|(at, _)| matches!(a.place.area, Area::Own) && *at == a.place.address).map(|&(_, n)| n);
+        }
+        if !matches!(a.passing, Passing::Reference) || a.place.address != 0 || a.place.part.is_some() || !a.place.subscripts.is_empty() {
+            return None;
+        }
+        match a.place.area {
+            Area::Parameter(n) => p.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n),
+            Area::Based(b) => p.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| p.parameter_items.len() > n),
+            _ => None,
+        }
+    }
+
+    fn operation_as_is(&mut self, operation: &Operation) {
         let program = self.program;
         match operation {
             Operation::Move { from, to } => {
@@ -3781,7 +3818,28 @@ impl<'a> Gen<'a> {
         // A program for CICS can pass on a COMMAREA which is not there, as the interpreter's
         // `is_missing`; for GnuCOBOL what has no address is the same as nothing.
         let is_for_cics = self.programs[self.program].cics.is_some() && a.place.part.is_none();
+        // [MF] [GC] A formal parameter passed on while it is omitted, see `passed_on`; [GC] the point UCA001, refused
+        // where the CALL passes it, as in the interpreter (`passes_on`).
+        let passed_on = self.passed_on(a).filter(|_| !is_for_cics);
+        let mut refused = None;
+        if passed_on.is_some() && self.programs[self.program].gnucobol_omitted {
+            use cobaltite_rules::unspecified::{registry, Decision};
+            let place = format!(
+                "{} is a formal parameter which is omitted, passed on BY REFERENCE in a CALL, which no document of GnuCOBOL tells; \
+                 cobc 3.2 passes it on as omitted (measured 2026-12-25)",
+                a.place.name
+            );
+            match registry().decide("UCA001", &self.programs[0].unspecified) {
+                Decision::Refuse(r) => refused = Some(r.with(&place)),
+                Decision::Accept { .. } => {
+                    self.refuse(format!(
+                        "{place}: UCA001 is accepted, which compiled programs do not follow yet, as they cannot give its warning"
+                    ));
+                }
+            }
+        }
         let present = match a.place.area {
+            _ if passed_on.is_some() => Some(self.parameter_if_present(passed_on.expect("it is passed on")).2),
             Area::Parameter(n) if is_for_cics || (self.rules().has_gnucobol_pointers() && a.place.address == 0) => Some(self.parameter_if_present(n).2),
             Area::Based(n) if is_for_cics => Some(self.has_address(self.program, n)),
             Area::OuterBased(up, n) if is_for_cics => Some(self.has_address(self.outer(up), n)),
@@ -3790,6 +3848,12 @@ impl<'a> Gen<'a> {
         let Some(present) = present else { return self.argument_range(a) };
         let (have, none, join) = (self.label(), self.label(), self.label());
         self.line(format!("br i1 {present}, label %{have}, label %{none}"));
+        if let Some(text) = refused {
+            self.start(&none);
+            self.fail(&text);
+            self.start(&have);
+            return self.argument_range(a);
+        }
         self.start(&have);
         let (ptr, len) = self.argument_range(a);
         let from = self.label();
