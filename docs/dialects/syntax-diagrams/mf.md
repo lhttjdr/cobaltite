@@ -1,6 +1,6 @@
 # Syntax diagrams: Micro Focus
 
-654 of 654 diagrams of the newest version are transcribed, in 860 specifications (`crates/cobaltite-parser/tests/diagrams/mf/`). Versions: 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0.
+654 of 654 diagrams of the newest version are transcribed, in 861 specifications (`crates/cobaltite-parser/tests/diagrams/mf/`). Versions: 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0.
 
 The column "Strict mode": ✔ checked by the test; `known:` the number of sentences which the grammar does otherwise on purpose, each with its reason in the spec; `before:` what the levels before the first version of the diagram do with its syntax; ✘ not transcribed; – no syntax to check. The versions are those of each specification file.
 
@@ -14,7 +14,7 @@ Parts:
 - `b4`: Part 1, the concepts, and part 3, the additional topics, Enterprise Developer 11.0 (77/77)
 - `b6`: The second count of 11.0: images under other headings than the general format, Enterprise Developer 11.0 (102/102)
 - `jvm`: The JVM COBOL reference: images of Visual COBOL 8.0 which are the same bytes as those of 11.0, whose pages are not here; the versions before 8.0 are those whose pages (the managed COBOL reference) reference the image with the same bytes on www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse (2026-12-18) (84/84)
-- `old`: The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (not counted in the 628 of 11.0) (349/349)
+- `old`: The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has (350/350)
 
 ## `b1`
 
@@ -234,7 +234,7 @@ Part 2: the procedure division, its header, conditions, functions, ACCEPT, ADD, 
 | RESET コレクション文 (RESET collection statement) `GUID-52989D8B-864E-4CD5-A406-5C462373A226` | GUID-47BAB18A-8652-424F-B2D4-53B7AF2AC5C6 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-52989D8B-864E-4CD5-A406-5C462373A226.ebnf) 2.1-12.0 | ✔ |
 | UPOS `GUID-C4662DEF-19A6-4B82-9C11-188230D46C95` | GUID-4ED395D8-CC9A-4C26-BDEC-9D981967465E | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-C4662DEF-19A6-4B82-9C11-188230D46C95.ebnf) 2.2U2-12.0 | ✔ (before: flagged) |
 | NUMVAL-F `GUID-966A7D65-1631-4134-B25B-4BCC949A765E` | GUID-5166B535-29DF-4F74-AC15-82BC53FAE363 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-966A7D65-1631-4134-B25B-4BCC949A765E.ebnf) 6.0-12.0 | ✔ (before: flagged) |
-| DETACH 文 (DETACH statement) `GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9` | GUID-55B785D7-6DA6-44F6-9ECF-40F5AB654754 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9.ebnf) 2.3U1-12.0 | ✔ (before: accepted) |
+| DETACH 文 (DETACH statement) `GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9` | GUID-55B785D7-6DA6-44F6-9ECF-40F5AB654754 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9.ebnf) 2.3-12.0 | ✔ (before: accepted) |
 | BIT-TO-CHAR `GUID-64EF8F43-564F-4339-B534-EAA693CE1A6A` | GUID-5706A65A-A7EE-4F32-AC56-FFCD36C7A3B4 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-64EF8F43-564F-4339-B534-EAA693CE1A6A.ebnf) 6.0-12.0 | ✔ (before: flagged) |
 | SYNC 文 (SYNC statement) `GUID-B920BABB-A067-44D7-9093-00BA839DCE59` | GUID-5BF8A7DA-7FD6-4B57-8C08-36B71B1ACF65 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B920BABB-A067-44D7-9093-00BA839DCE59.ebnf) 2.1-12.0 | ✔ |
 | TEST-NUMVAL-F `GUID-E5D100E0-BA03-4B26-A998-1FC04CF8730F` | GUID-65449310-F027-48D6-9CB8-8D77404E6194 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E5D100E0-BA03-4B26-A998-1FC04CF8730F.ebnf) 6.0-12.0 | ✔ (before: flagged) |
@@ -246,7 +246,7 @@ Part 2: the procedure division, its header, conditions, functions, ACCEPT, ADD, 
 | UVALID `GUID-479B0384-A14C-497D-938D-9BED2AB28BA3` | GUID-BA1875E8-6D5D-45E6-BF76-97626BF66CA1 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-479B0384-A14C-497D-938D-9BED2AB28BA3.ebnf) 2.2U2-12.0 | ✔ (before: flagged) |
 | USUBSTR `GUID-D7B34C6C-8A53-4EE4-A134-26AA6F1AD2A4` | GUID-BC61942A-0304-4ACD-A9B1-A0920D3DC305 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-D7B34C6C-8A53-4EE4-A134-26AA6F1AD2A4.ebnf) 2.2U2-12.0 | ✔ (before: flagged) |
 | TEST-NUMVAL `GUID-C1E6F5C5-3181-4CA5-AD21-F7094FF54A10` | GUID-BDDC067E-3867-4400-813A-262927FCFA2B | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-C1E6F5C5-3181-4CA5-AD21-F7094FF54A10.ebnf) 6.0-12.0 | ✔ (before: flagged) |
-| ATTACH 文 (ATTACH statement) `GUID-75666983-2D4F-4DA9-9AB2-1382F5C7163C` | GUID-C8E7DF38-011E-4826-86FB-1F5E468C77C8 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-75666983-2D4F-4DA9-9AB2-1382F5C7163C.ebnf) 2.3U1-12.0 | ✔ (before: accepted) |
+| ATTACH 文 (ATTACH statement) `GUID-75666983-2D4F-4DA9-9AB2-1382F5C7163C` | GUID-C8E7DF38-011E-4826-86FB-1F5E468C77C8 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-75666983-2D4F-4DA9-9AB2-1382F5C7163C.ebnf) 2.3-12.0 | ✔ (before: accepted) |
 | 動的長基本項目の比較 `GUID-DE5C25AD-269B-4FEE-8DD1-AD4534B743AB` | GUID-CFCE74C5-ABBD-4461-911B-11A1E85D1D44 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-DE5C25AD-269B-4FEE-8DD1-AD4534B743AB.ebnf) 7.0-12.0 | ✔ (known: 4, before: accepted) |
 | BIT-OF `GUID-5C44960A-C114-4662-A9A9-A963549976A1` | GUID-DC1BCD67-E5A6-4E1B-A13E-4F1D11C0B07C | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-5C44960A-C114-4662-A9A9-A963549976A1.ebnf) 6.0-12.0 | ✔ (before: flagged) |
 | DECLARE 文 (DECLARE statement) `GUID-CEC56D88-6C6A-4208-92CE-8B1D363CE254` | GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-CEC56D88-6C6A-4208-92CE-8B1D363CE254.ebnf) 2.3U2-12.0 | ✔ (before: accepted) |
@@ -763,9 +763,9 @@ The JVM COBOL reference: images of Visual COBOL 8.0 which are the same bytes as 
 
 ## `old` (older versions only)
 
-The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (not counted in the 628 of 11.0)
+The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has
 
-349 of 349 transcribed.
+350 of 350 transcribed.
 
 | Diagram | Page | Specification and versions | Strict mode |
 | --- | --- | --- | --- |
@@ -1094,7 +1094,7 @@ The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (no
 | ファクトリ段落 (ファクトリ paragraph) `lrpdfx12` | HRLHLHPDFX04 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX12IMG.ebnf) 2.1-12.0 | ✔ (known: 1) |
 | メソッド名段落 (METHOD-ID paragraph) `lrpdf109` | HRLHLHPDFX06 | [@3.0-4.0](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD@3.0-4.0.ebnf) 2.1-4.0 | ✔ |
 | 翻訳日付段落 (DATE-COMPILED paragraph) `lrpdf107` | HRLHLHPDFX09 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX07IMG.ebnf) 2.1-12.0 | ✔ |
-| PERFORM 文 (PERFORM statement) `GUID-F6C97724-2D0B-4454-8F19-46F633863CE4` | GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-F6C97724-2D0B-4454-8F19-46F633863CE4.ebnf) 4.0 | ✔ (known: 51, before: accepted) |
+| PERFORM 文 (PERFORM statement) `GUID-F6C97724-2D0B-4454-8F19-46F633863CE4` | GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-F6C97724-2D0B-4454-8F19-46F633863CE4.ebnf) 2.1-4.0 | ✔ (known: 51) |
 | PERFORM 文 (PERFORM statement) `GUID-C3B69CFA-4940-40E8-8039-834A2B767AAA` | GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 | [@4.0-5.0](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0@4.0-5.0.ebnf) 4.0-5.0 | ✔ |
 | PERFORM 文 (PERFORM statement) `GUID-D82F2E72-B87A-4636-BE3C-C3514DF6114E` | GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 | [@4.0-5.0](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3@4.0-5.0.ebnf) 4.0-5.0 | ✔ (known: 24) |
 | ファイル管理記述項 (file control entry) `HRLHLHPDF206IMG` | HRLHLHPDF209 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF206IMG.ebnf) 6.0-12.0<br>[@3.0](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF206IMG@3.0.ebnf) 2.1-3.0<br>[@4.0-5.0](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF206IMG@4.0-5.0.ebnf) 4.0-5.0 | ✔ (known: 80) |
@@ -1150,5 +1150,6 @@ The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (no
 | XML 構文 - START 文 / 形式 (XML 構 statement - START statement / 形 expression) `lhxmls12` | HRLHLHXMLS12 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHXMLS12IMG.ebnf) 2.1-12.0 | ✔ |
 | $IF 文 ($IF statement) `lrcomp23` | HRLHLHCOMP0N | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCOMP23IMG.ebnf) 2.1-12.0 | ✔ |
 | $DISPLAY 文 ($DISPLAY statement) `lrcomp24` | HRLHLHCOMP0K | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCOMP24IMG.ebnf) 2.1-12.0 | ✔ |
+| VALUE OF LABEL 句 (RM/COBOL) (VALUE OF LABEL clause (RM/COBOL)) `HRLHLHDRMF03IMG` | HRLHLHDRMF01U906 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDRMF03IMG.ebnf) 2.1-2.2U2 | ✔ (known: 2, FLAG not checked) |
 
 Made by the test `syntax_diagram_overview_is_current` of `crates/cobaltite-parser/tests/diagrams.rs`; do not edit it by hand: `COBALTITE_WRITE_OVERVIEW=1 cargo test -p cobaltite-parser --test diagrams syntax_diagram_overview`.

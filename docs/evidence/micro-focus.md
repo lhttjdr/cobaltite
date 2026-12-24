@@ -1027,3 +1027,16 @@ Every picture of the Japanese Language References of 2.3, 2.3 Update 1 and 2.3 U
 - Read by eye: `atamso01.gif` to `atamso12.gif` (HRLHLHDMSO01), `atadgi01.gif` to `atadgi03.gif` (HRLHLHDDGI01), `lrpdf605.gif` and `lrpdf607.gif` (HRLHLHDPF608), `lrpdf307.gif` and `lrpdf308.gif` (HRLHLHPDF402 of 2.1 to 2.3U1). The bytes of each are the same in all 2.x folders that have it.
 - Not syntax: `lrclan02.gif`, `lrclan06.gif`, `lrclan07.gif`, `lrclan10.gif` to `lrclan12.gif` (figures; their 11.0 images are `not-syntax` in the lists), `lrpdfc01.gif` (a flowchart), `lrfrnt01.gif` (the notation page), `lhglos01.gif` (a check mark), a screenshot on a page of new features, and the JPEG and `HCOMTHESQL*` pictures of other books in the 2.3 folder.
 - The 4.0 pictures of `PERFORM` on the English GUID-FF194F09 of ED23 and ED23U1: `sources.tsv` of each folder gives the URLs; ED23 serves GUID-4FAFD785 alone.
+
+## Micro Focus: the pictures of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2 read one by one (T0434, 2026-12-25)
+
+Every picture of the Japanese Language References of 2.1 to 2.2 Update 2 was compared with the specs, and the site was asked for the page of every family which does not name a version of 2.1 to 2.3 Update 2. Three families change and one is added; the conclusion is in [diagrams.md](../dialects/compatibility-notes/diagrams.md#micro-focus-diagrams).
+
+- Folders: `reference/micro-focus/enterprise-developer-2.1-ja`, `-2.2-ja`, `-2.2-u1-ja`, `-2.2-u2-ja`, against `enterprise-developer-3.0-ja` and the later folders, with the scripts of T0433 (by bytes, by page).
+- By bytes: every picture shown by a page of these folders has the bytes of a spec which names the version, or is one listed below.
+- Asked page by page: for each family which does not name the version, its page at `https://www.amc.rocketsoftware.co.jp/manuals/<ED21|ED22|ED22U1|ED22U2|ED23|ED23U1>/html/<page>.html` and `<ED23U2|VC23U2|ED30>/Eclipse/`: 224 pages for 2.1 to 2.2 Update 2, 168 for 2.3 to 2.3 Update 2. All answered 404 but GUID-A20DC585 (the JVM page of PERFORM; 2.2 to 2.3 Update 2, 3.0, and 2.1, whose folder had it without its picture), HRLHLHPDF60F (2.1 to 2.3 Update 2) and, in ED23 only, GUID-C8E7DF38 and GUID-55B785D7 (ATTACH, DETACH).
+- GUID-F6C97724-…-low.png: the same bytes as in 4.0 from ED21, ED22, ED22U1, ED22U2, ED23U1, ED23U2/Eclipse, VC23U2/Eclipse and ED30/Eclipse; ED23 answers 404 on `html` and `html2`, VC23 on `html`, `html2` and `Eclipse`.
+- Missing pictures fetched: `atarmf01.gif` to `atarmf08.gif` (HRLHLHDRMF01) and `HRLHLHDRMF03IMG-low.gif` (HRLHLHDRMF01U906) from ED21 to ED22U2, the same bytes in all four; the pictures of the English GUID-FF194F09 of ED22U2. The files and their URLs are in the row T0434 of [reference/README.md](../../reference/README.md).
+- Read by eye: `HRLHLHPDF603IMG` and `HRLHLHPDF625IMG` (HRLHLHDPF602), `atarmf01.gif` to `atarmf08.gif`, `HRLHLHDRMF03IMG`, GUID-C3B69CFA and GUID-D82F2E72 of ED22U2. Each spec has a `#` line on what it saw.
+- Not syntax: `a_left.gif` and `a_right.gif` (navigation, 2.1 and 2.2), the pictures of pages of other books (DB2, the OpenESQL Assistant, the features added in 2.1, the SQL options), and those which T0433 lists.
+

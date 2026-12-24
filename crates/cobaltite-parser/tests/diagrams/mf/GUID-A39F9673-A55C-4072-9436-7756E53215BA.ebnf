@@ -1,7 +1,8 @@
 id: GUID-A39F9673-A55C-4072-9436-7756E53215BA
 page: HRLHLHDPF602 手続き部の見出し, format 3
 versions: 2.1-11.0
-# 2.1: the English pages (enterprise-developer-2.1-en) show GUID-A39F9673-A55C-4072-9436-7756E53215BA with the bytes of 3.0 (its capture of 2013-06-14 on the Wayback Machine); the Japanese pages of 2.1 to 2.3 do not draw it. What 2.1 has, 2.2 to 2.3 keep.
+# 2.1: the English pages (enterprise-developer-2.1-en) show GUID-A39F9673-A55C-4072-9436-7756E53215BA with the bytes of 3.0 (its capture of 2013-06-14 on the Wayback Machine); what 2.1 has, 2.2 to 2.3 keep.
+# 2.1 to 2.2 Update 2: the Japanese page HRLHLHDPF602 of ED21 to ED22U2 draws format 3 as HRLHLHPDF625IMG-low.gif (SHA-256 eb2a2044…, the same in all four), in a frame with the icon .NET: the same syntax (USING or GIVING with BY REFERENCE, BY VALUE and BY OUTPUT, then GIVING, RETURNING or YIELDING with AS); 2.3, 2.3 Update 1 and 2 draw GUID-A39F9673 with the bytes of 3.0 (read 2026-12-25, T0434; this line first said the Japanese pages of 2.1 to 2.3 do not draw it)
 place: procedure-division
 template: {}
 also: linkage | 01 DN1 PIC X. 01 DN2 PIC X. 01 DN4 PIC X. 01 DN5 PIC X.

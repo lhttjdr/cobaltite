@@ -26,14 +26,20 @@
 - `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（级别 16 到 18）：日文的完整语言参考（436、436、428、425、425 页），以及英文的 Enterprise Developer 2.1（886 个文件）。3.0 的 592 个语法图规格中，有 267 个在五个版本中的图片字节与 3.0 完全相同，16 个是另一张图，其余的在 2.x 没有的页面上，或者 2.x 页面引用了但没有的图。
 - `MF:2.3U1`、`MF:2.3U2`（级别 18；`MF:18` 代表 2.3U2）：Enterprise Developer 2.3 Update 1 和 2 以及 Visual COBOL 2.3 Update 2 的日文语言参考（456、457、464 页；`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`，[证据](../../evidence/micro-focus.md)）。多数页面显示 2.3 的图，部分显示 3.0 的图，由 3.0 的规格写明（T0392）；语法需要区分时，其标记写明产品，如 `MF<2.3U1`（[strict-mode.md](strict-mode.md#micro-focus-2x)）。
 
-所以 3.0 之前的 Syntax 格子仍为 ◐（“部分”），3.0 之前各级别的严格模式也仍为 ◐。例外是 2.3 Update 1 和 2 的 Syntax 格子：它们的图以及 2.3 的图都已逐张与规格对照（T0433，2026-12-25）。
+所以 3.0 之前的 Syntax 格子仍为 ◐（“部分”），3.0 之前各级别的严格模式也仍为 ◐。例外是 2.1 至 2.3 Update 2 的 Syntax 格子：它们的图都已逐张与规格对照（2.3、2.3 Update 1 和 2：T0433；2.1、2.2、2.2 Update 1 和 2：T0434；2026-12-25）。
 
-- 页面画出该图的版本由家族的规格列出。若某个家族列出了部分版本之前的版本却没有列出该版本，测试 `diagrams_of_micro_focus` 就失败；它还打印每个部分版本被多少个家族列出（2.3 为 677 个中的 571 个，2.3 Update 1 为 575 个，2.3 Update 2 为 577 个），以及多少个家族从更晚的版本开始。
-- 其余家族（106、102 和 100 个）都从更晚的版本开始，并写有 `before:`。它们在 ED23U2 和 VC23U2 中的页面要么不存在（65），要么显示字节与 3.0 相同的图（20），要么是 2.x 托管代码的表达式页面（GUID-CF8F85BD，17），其 `before:` 写明了这一页。
+- 页面画出该图的版本由家族的规格列出。若某个家族列出了部分版本之前和之后的版本却没有列出该版本，测试 `diagrams_of_micro_focus` 就失败；它还打印每个部分版本被多少个家族列出（2.1 和 2.2 为 678 个中的 549 个，2.2 Update 1 为 560 个，2.2 Update 2 为 566 个，2.3 为 574 个，2.3 Update 1 为 576 个，2.3 Update 2 为 578 个）、多少个家族从更晚的版本开始，以及多少个在此之前已结束。
+- 其余家族（T0433 时为 106、102 和 100 个，T0434 后为 103、101 和 99 个）都从更晚的版本开始，并写有 `before:`。它们在 ED23U2 和 VC23U2 中的页面要么不存在（65，其中网站上有一页，即 GUID-A20DC585），要么显示字节与 3.0 相同的图（20），要么是 2.x 托管代码的表达式页面（GUID-CF8F85BD，17），其 `before:` 写明了这一页。
+- 在 2.1、2.2、2.2 Update 1 和 2.2 Update 2 中，其余家族（129、129、118 和 112 个）也都从更晚的版本开始。网站上该版本没有它们的页面（逐页查询，2026-12-25），或者该页面与 3.0 的同一页面显示的相同且该家族在 3.0 之后才开始，或者显示列出该版本的其他家族的图或不显示图（托管代码的表达式页面、RM/COBOL 的页面、XML GENERATE、术语表）。除下面所列的重画外，这四本书中没有一张图的字节属于不列出该版本的规格。
+- 向网站逐页查询（2.1 至 2.3 Update 2）找到三个文件夹中缺少的页面：PERFORM 的 JVM 页面 GUID-A20DC585 在 2.1 至 3.0 中画出字节与 4.0 相同的 GUID-F6C97724（ED23 不提供该图），所以该规格列出 2.1 至 4.0；2.3 的 ATTACH 和 DETACH 页面画出字节与 3.0 相同的 GUID-75666983 和 GUID-DB8D444E，所以这两个规格列出 2.3；HRLHLHPDF60F 在 2.1 至 2.2 Update 1 中没有图，从 2.2 Update 2 起是 3.0 的 gif，与 HRLHLHPDF607IMG 的 `before:` 所说一致。
+- RM/COBOL 2.0 版一章的 VALUE OF LABEL 子句（HRLHLHDRMF01U906 上的 `HRLHLHDRMF03IMG`，2026-12-25 下载）是一个独立的家族，到 2.2 Update 2 为止：2.3 没有这一页。它列在 `lists/old.tsv` 中。
 - 字节不同的图是用日文重画的，大多在一页给出整章的页面上：`atamso01.gif` 到 `atamso12.gif`（HRLHLHDMSO01）、`atadgi01.gif` 到 `atadgi03.gif`（HRLHLHDDGI01）、`lrpdf605.gif` 和 `lrpdf607.gif`（HRLHLHDPF608），以及 2.1 到 2.3 Update 1 的 `lrpdf307.gif`、`lrpdf308.gif`（HRLHLHPDF402）和 `lhxmls01.gif`、`lhxmls02.gif`、`lhxmls09.gif`、`lhxmls13.gif`（HRLHLHXMLS01 等）。各规格的 `#` 行写明其图画的内容。
+- 2.1 至 2.2 Update 2 还有：过程部首部的格式 1 和 3，`HRLHLHPDF603IMG` 和 `HRLHLHPDF625IMG`（HRLHLHDPF602），语法与 GUID-429DB6B2 和 GUID-A39F9673 相同；以及 RM/COBOL 2.0 版一页整章（HRLHLHDRMF01）的 `atarmf01.gif` 到 `atarmf08.gif`（即 Server Express 4.0 SP2 至 5.1 的图，2026-12-25 下载），语法与各格式的页面相同。
+- 2.2 Update 2 的英文 PERFORM 页面 GUID-FF194F09 画出的 GUID-C3B69CFA 和 GUID-D82F2E72 字节与 4.0 不同：是 3.0 的 PERFORM（没有内联声明，EXIT 是 UNTIL 的选项之一），即 lrpdfb14 至 lrpdfb16 所转写的。
+- 在 2.2 Update 2 中，`atarmf06.gif` 和 `atarmf07.gif` 仍有 POS，而重画的页面 HRLHLHDRMF01U915 和 U916 与 3.0 一样去掉了它；2.2 Update 2 的规格依从这些页面。
 - 其中两张与该格式的页面不同，规格依从该页面：`atamso04.gif` 在 HRLHLHDMSO04IMG 写标识符的地方写的是整数，`atadgi03.gif` 在 `USING` 之后没有省略号。
 - ED23 和 ED23U1 还提供一个英文页面 GUID-FF194F09，画的是 4.0 的 `PERFORM` 图（GUID-C3B69CFA、GUID-D82F2E72、GUID-4FAFD785）。它们的日文页面 HRLHLHPDFB01 画的是 3.0 的图，规格依从后者，与 2.2 Update 2 的英文页面的处理相同。
-- 插图（`lrclan02.gif` 等、流程图 `lrpdfc01.gif`）、勾号（`lhglos01.gif`）和截图都不是语法。
+- 插图（`lrclan02.gif` 等、流程图 `lrpdfc01.gif`）、勾号（`lhglos01.gif`）、截图、2.1 和 2.2 的导航箭头（`a_left.gif`、`a_right.gif`）以及语言参考以外页面的图（DB2、OpenESQL Assistant、2.1 新增的功能）都不是语法。
 
 ### 语法图如何检查
 

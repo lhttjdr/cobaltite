@@ -3,6 +3,7 @@ page: HRLHLHDRMF01U922 STOP RUN 文 (RM/COBOL)
 versions: 2.1-12.0
 # 2.1 to 2.3: the page HRLHLHDRMF01U922 (the chapter for RM/COBOL version 2.0) of ED21 to ED23 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references HRLHLHDRMF08IMG-low.gif with the bytes of 3.0 (SHA-256 c5cc2790…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
 # 2.1 to 2.3: the syntax rules of the page of 2.1 (identifier must be a numeric integer data item; literal must be a numeric integer) agree with the picture, which does not rest on the amc bytes alone
+# 2.1 to 2.2 Update 2: the one-page chapter HRLHLHDRMF01 (Ryan McFarland COBOL V2.0 構文支援機能) of ED21 to ED22U2 draws this syntax again as atarmf08.gif (SHA-256 91ae1c8a…), the picture of Server Express 4.0 SP2 to 5.1, with the same syntax (read 2026-12-25, T0434)
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.

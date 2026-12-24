@@ -2,6 +2,7 @@ id: GUID-120E9C49-153C-4499-A1B4-892D103C31CF
 page: HRLHLHDRMF01U908 デフォルトの符号表現 (RM/COBOL)
 versions: 2.1-2.2U2
 # 2.1 to 2.2 Update 2: the page HRLHLHDRMF01U908 of ED21 to ED22U2 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U2/html, the chapter for RM/COBOL version 2.0) draws HRLHLHDRMF04IMG-low.gif (SHA-256 6ccfd8e4…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja); 2.3 draws GUID-120E9C49 with the bytes of 3.0 (0ee1db92…)
+# 2.1 to 2.2 Update 2: the one-page chapter HRLHLHDRMF01 (Ryan McFarland COBOL V2.0 構文支援機能) of ED21 to ED22U2 draws this syntax again as atarmf04.gif (SHA-256 8d767730…), the picture of Server Express 4.0 SP2 to 5.1, with the same syntax (read 2026-12-25, T0434)
 place: special-names
 template: {}.
 icons: MF | HRLHLHDRMF01U908 has no line of icons; the NUMERIC SIGN clause of SPECIAL-NAMES is marked MF in HRLHLHPDF205

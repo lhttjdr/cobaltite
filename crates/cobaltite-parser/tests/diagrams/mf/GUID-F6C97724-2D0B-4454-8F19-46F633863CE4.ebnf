@@ -1,9 +1,10 @@
 id: GUID-F6C97724-2D0B-4454-8F19-46F633863CE4
 page: GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2 PERFORM 文 (JVM COBOL), perform-statement
-versions: 4.0
+versions: 2.1-4.0
+# 2.1 to 2.3 Update 2 and 3.0: the managed COBOL reference has the page GUID-A20DC585 in every one of these books (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23, ED23U1/html; ED23U2, VC23U2, ED30/Eclipse; 2026-12-25), and each draws GUID-F6C97724-low.png; ED21 to ED22U2, ED23U1, ED23U2, VC23U2 and ED30 serve it with the bytes of 4.0 (SHA-256 ffc69363…; reference/micro-focus/enterprise-developer-2.1-ja and the rest). ED23 answers 404 for the picture (html and html2) while its page names it: 2.3 is named as the books before and after it draw it (image-missing in mf-ja-editions-differs.tsv). This line replaces the before: of T0102, which said that the JVM COBOL reference has pages from 4.0 on (read 2026-12-25, T0434)
 place: procedure
 icons: NET JVM | the page has no line of icons; the mark of GUID-FF194F09 (PERFORM of the COBOL language reference) before format 3, VARYING through a collection
-note: the page has no line of icons; its context is 手続き部, 文. The image of 4.0: TIMES, TEST ... UNTIL and VARYING ... FROM ... BY ... UNTIL, which 5.0 to 11.0 (GUID-79A3B97F) do not draw, and no USING; THROUGH is drawn alone. statement-block is written imperative-statement, as in GUID-79A3B97F. TEST has no WITH in the drawing.
+note: the page has no line of icons; its context is 手続き部, 文. The image of 2.1 to 4.0: TIMES, TEST ... UNTIL and VARYING ... FROM ... BY ... UNTIL, which 5.0 to 11.0 (GUID-79A3B97F) do not draw, and no USING; THROUGH is drawn alone. statement-block is written imperative-statement, as in GUID-79A3B97F. TEST has no WITH in the drawing.
 known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
 known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
 known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
@@ -55,7 +56,6 @@ known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFOR
 known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
 known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
 known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
-before: accepted | the inline PERFORM of 3.0 (lrpdfb13 to lrpdfb16, GUID-FF194F09); the JVM COBOL reference has pages from 4.0 on, and 3.0 and 4.0 are one level, 19
 ---
 PERFORM
   [ { identifier TIMES

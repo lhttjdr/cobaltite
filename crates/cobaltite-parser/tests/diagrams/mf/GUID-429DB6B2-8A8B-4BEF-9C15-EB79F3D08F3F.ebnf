@@ -1,7 +1,8 @@
 id: GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F
 page: HRLHLHDPF602 手続き部の見出し, format 1
 versions: 2.1-11.0
-# 2.1: the English page (HRLHLHDPF602 of enterprise-developer-2.1-en) shows GUID-429DB6B2 with the bytes of 3.0 (its capture of 2013-06-14 on the Wayback Machine), with OPTIONAL and RETURNING outside the USING phrase, and the rules of HRLHLHPDF602 of 2.1 have OPTIONAL. The Japanese pages of 2.1 to 2.3 draw an older picture, lrpdf603, without OPTIONAL and with RETURNING inside the USING phrase. What 2.1 has, 2.2 to 2.3 keep.
+# 2.1: the English page (HRLHLHDPF602 of enterprise-developer-2.1-en) shows GUID-429DB6B2 with the bytes of 3.0 (its capture of 2013-06-14 on the Wayback Machine), with OPTIONAL and RETURNING outside the USING phrase, and the rules of HRLHLHPDF602 of 2.1 have OPTIONAL. The Japanese page HRLHLHPDF602 of 2.1 to 2.3 draws an older picture, lrpdf603, without OPTIONAL and with RETURNING inside the USING phrase. What 2.1 has, 2.2 to 2.3 keep.
+# 2.1 to 2.2 Update 2: the Japanese page HRLHLHDPF602 of ED21 to ED22U2 draws format 1 as HRLHLHPDF603IMG-low.gif (SHA-256 0ded92e3…, the same in all four): the same syntax, OPTIONAL in the BY REFERENCE phrase and RETURNING after the USING phrase; its icon of RETURNING is ISO2002 where 3.0 has RM, ENTCOBOL, VSC2, OSVS, OS390 and MVS; 2.3, 2.3 Update 1 and 2 draw GUID-429DB6B2 with the bytes of 3.0 (read 2026-12-25, T0434)
 place: procedure-division
 template: {}.
 also: special-names | CALL-CONVENTION 0 IS MN1.

@@ -2,6 +2,7 @@ id: HRLHLHDRMF07IMG
 page: HRLHLHDRMF01U916 DISPLAY 文 (RM/COBOL), as the chapter for RM/COBOL version 2.0 of 2.2 Update 2 draws it
 versions: 2.2U2
 # 2.2 Update 2: the page HRLHLHDRMF01U916 of ED22U2 (www.amc.rocketsoftware.co.jp/manuals/ED22U2/html) draws HRLHLHDRMF07IMG-low.png (SHA-256 5d3fae…, 2026-12-22; reference/micro-focus/enterprise-developer-2.2-u2-ja)
+# 2.2 Update 2: the one-page chapter HRLHLHDRMF01 of ED22U2 still draws atarmf07.gif (SHA-256 69c0f1eb…), the picture of 2.1 with POS; this spec follows the page HRLHLHDRMF01U916, redrawn for 2.2 Update 2 without POS, as 3.0 draws it (read 2026-12-25, T0434)
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.
