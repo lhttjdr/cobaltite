@@ -232,7 +232,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - `cobaltite-rules` 的 `run.rs` 中的 `POINTS` 按范围列出每条这样的规则的点：即上面的 `URR014`、`URR015`、`URR020`、`URR040`、`URR041`、`URR042` 六个点。
 - `Rules::for_programs` 用规则携带的策略逐条询问解析器。被拒绝的点仍是未知，`cobaltite-ir` 的 `needs` 拒绝依赖它的部分。其文本以该点的拒绝结尾，说明怎样接受它。
-- 被接受的点把记录的值或实测值给予其规则。程序带着通知，`run`、`ir` 和 `compile` 把它显示为 `unspecified` 类的警告，每个源文件一次。
+- 被接受的点把记录的值或实测值给予其规则。程序带着通知，`run`、`ir`、`compile` 和 `java` 把它显示为 `unspecified` 类的警告，每个源文件一次。
 - 解释器、Java 和编译后的程序降低同样的程序，所以作出同样的决定。
 - 点被拒绝期间，其规则取该点 values 中的第一个值。只有所有值都得到相同结果的位置才读它，例如 RM/COBOL 的 `run.arithmetic` 只在最多 30 位的 `+`、`-`、`*` 中被读取。
 
@@ -243,7 +243,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `run.arithmetic` 的 `is_limited` 和 `is_exact` 仍被用于其本身以外的事：`cobaltite-ir` 的 `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`，`cobaltite-runtime` 的 `calls.rs`，`cobaltite-interp` 的 `lib.rs`。
 - 降低时发现的拒绝是 `not-executable` 类的诊断，文本中带有代码。它还不是以代码为 `id` 的 `unspecified` 类，因为 `cobaltite_ir::Error` 没有存放代码的字段。
 - 以证据 `open` 或 `assumed` 执行的 14 条规则（清单中的 `URR026` 到 `URR039`，`URR035` 也在其中）还没有被询问。默认拒绝它们会拒绝每个带文件、`CALL` 或 `COMP-5` 项的 Micro Focus 程序，所以各 crate 的测试和示例要先显式设置级别。
-- 用户的规则文件省略 `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close` 或 `run.files.first-declarative`，而其语法没有对应的点时，所有程序都被拒绝，与其他缺少的规则相同。以前这四条只在需要处才被拒绝。
+- `SELDOM_NEEDED` 仍为 `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close` 和 `run.files.first-declarative` 保留替代值。语法有对应的点时，由解析器设定规则；用户的规则文件没有对应的点时，与以前一样，只在程序需要处才被拒绝。去掉这些替代值是台账 T0375 的工作。
 
 ## 解释器、Java 和编译后的程序
 

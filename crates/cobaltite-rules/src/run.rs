@@ -533,6 +533,13 @@ const SELDOM_NEEDED: Run = Run {
     // Those which RM/COBOL does not have or tells no value of (rules/RM-run.toml), each refused where
     // cobaltite-ir asks for it (`needs`). run.arithmetic and run.program-names, which its manuals leave
     // open, are points of the registry (URR041, URR042).
+    // Rules which are points of the registry for some scopes (URR014, URR015, URR041, URR042): where
+    // a point is looked up, the resolver sets the rule; for a rule file without a point for them (a
+    // syntax of the user), they are refused only where needed, as before (ledger T0375 removes this).
+    closed_files_have_modes: Some(false),
+    finds_files_before_modes: Some(false),
+    precision: Some(Precision::Limited),
+    program_names: Some(ProgramNames::AnyCase),
     // COMP-5 items.
     wraps_binaries: Some(false),
     // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.

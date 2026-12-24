@@ -232,7 +232,7 @@ A run-time rule which a dialect leaves without a value because no manual settles
 
 - `POINTS` in `run.rs` of `cobaltite-rules` names the point of each such rule for each scope: the six points `URR014`, `URR015`, `URR020`, `URR040`, `URR041`, `URR042` above.
 - `Rules::for_programs` asks the resolver for each, with the policy which the rules carry. A refused point stays unknown, and `needs` of `cobaltite-ir` refuses what depends on it. Its text ends with the refusal of the point, which says how to accept it.
-- An accepted point gives its rule the recorded or measured value. The program carries the notice, and `run`, `ir` and `compile` show it as a warning of kind `unspecified`, once for each source file.
+- An accepted point gives its rule the recorded or measured value. The program carries the notice, and `run`, `ir`, `compile` and `java` show it as a warning of kind `unspecified`, once for each source file.
 - The interpreter, Java and compiled programs lower the same programs, so they make the same decision.
 - While a point is refused, its rule has the first of the values of the point. Only places where every value does the same read it, as `run.arithmetic` of RM/COBOL is read for `+`, `-` and `*` with at most 30 digits.
 
@@ -243,7 +243,7 @@ Still open (the size of this part was underestimated; see the ledger task):
 - `is_limited` and `is_exact` of `run.arithmetic` are still read for other subjects: `environment.rs`, `lower.rs`, `operands.rs` and `national.rs` of `cobaltite-ir`, `calls.rs` of `cobaltite-runtime`, `lib.rs` of `cobaltite-interp`.
 - A refusal found while lowering is a diagnostic of kind `not-executable` whose text has the code. It is not yet of kind `unspecified` with the code as `id`, because `cobaltite_ir::Error` has no field for the code.
 - The 14 rules executed with evidence `open` or `assumed` (`URR026` to `URR039` of the inventory, `URR035` among them) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
-- A rule file of the user which leaves out `run.arithmetic`, `run.program-names`, `run.files.declaratives-after-close` or `run.files.first-declarative`, for a syntax which has no point for it, refuses every program, as any other missing rule does. Before, these four were refused only where needed.
+- `SELDOM_NEEDED` still has stand-ins for `run.arithmetic`, `run.program-names`, `run.files.declaratives-after-close` and `run.files.first-declarative`. Where the syntax has a point for one, the resolver sets the rule; a rule file of the user without a point for them is refused only where a program needs one, as before. Removing the stand-ins is ledger T0375.
 
 ## The interpreter, Java and compiled programs
 

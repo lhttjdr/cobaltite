@@ -88,6 +88,11 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
         }
     };
     classes.iter().flat_map(|c| &c.notes).for_each(|n| eprintln!("{}", told(n, "note: ")));
+    // The points no manual settles which the policy accepted for the run-time rules, the same decision
+    // the lowering made: a warning each, once for each file, as `run` gives them (docs/unspecified-behaviour.md).
+    if let Ok(decided) = rules.for_programs() {
+        sources.iter().for_each(|(file, _)| decided.notices.iter().for_each(|n| eprintln!("{}: warning: {}", file.display(), n.text)));
+    }
     Ok(classes)
 }
 

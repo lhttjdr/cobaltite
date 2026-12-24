@@ -77,3 +77,18 @@ fn run_takes_the_policy_for_run_time_rules_hrlhlhclanu020() {
     assert_eq!([&point["id"], &point["severity"], &point["level"], &point["position"]["file"]], ["URR020", "warning", "unguaranteed", "S.cbl"], "{point}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `java` takes the same decision for URR020 (HRLHLHCLANU020) and gives the same warning of kind `unspecified`,
+/// once for the file, when the policy accepts the point; none while it is refused.
+#[test]
+fn java_warns_of_accepted_run_time_points_hrlhlhclanu020() {
+    let dir = folder("java", None);
+    let out = cobaltite(&dir, &["java", "--dialect", "mf", "--unspecified", "URR020=unguaranteed", "A.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{errors}");
+    assert_eq!(errors.matches("A.cbl: warning: URR020 unspecified.run.sort-return-mf, unknown: ").count(), 1, "{errors}");
+    let out = cobaltite(&dir, &["java", "--dialect", "mf", "A.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((out.status.code(), errors.contains("warning: URR")), (Some(0), false), "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

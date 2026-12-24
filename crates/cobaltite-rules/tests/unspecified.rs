@@ -393,5 +393,11 @@ fn accept_of_gnucobol_acu_and_rm_is_a_point_until_measured() {
         let decided = rules_with(&["GC", name], &["URR040=unguaranteed"]).for_programs().unwrap();
         assert!(decided.unknown.is_empty() && decided.rules.accepts_numbers, "{name}");
         assert_eq!(decided.notices[0].code, "URR040");
+        // measured refuses: GnuCOBOL is an allowed source for GC, but nothing is measured yet.
+        let decided = rules_with(&["GC", name], &["URR040=measured"]).for_programs().unwrap();
+        assert_eq!(decided.unknown, ["run.accept"], "{name}");
+        let r = decided.refusal("run.accept").unwrap();
+        assert_eq!((r.code.as_str(), r.level, r.why), ("URR040", Level::Measured, Why::NotMeasured), "{name}");
+        assert!(decided.notices.is_empty(), "{name}");
     }
 }

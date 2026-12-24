@@ -232,7 +232,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - `cobaltite-rules` の `run.rs` の `POINTS` が、そうした規則ごとに範囲別の点を挙げます：上の `URR014`、`URR015`、`URR020`、`URR040`、`URR041`、`URR042` の六つです。
 - `Rules::for_programs` は規則が持つポリシーでそれぞれをリゾルバーに問い合わせます。拒否された点は不明のままで、`cobaltite-ir` の `needs` がそれに依存するものを拒否します。その文の末尾には点の拒否が付き、受け入れ方を示します。
-- 受け入れられた点は、記録した値または測った値をその規則に与えます。プログラムが通知を持ち、`run`、`ir`、`compile` はそれを種類 `unspecified` の警告として、ソースファイルごとに一度示します。
+- 受け入れられた点は、記録した値または測った値をその規則に与えます。プログラムが通知を持ち、`run`、`ir`、`compile`、`java` はそれを種類 `unspecified` の警告として、ソースファイルごとに一度示します。
 - インタープリター、Java、コンパイルしたプログラムは同じプログラムを下ろすので、同じ決定になります。
 - 点が拒否されている間、その規則は点の values の最初の値を持ちます。それを読むのは、どの値でも同じ結果になる箇所だけです。たとえば RM/COBOL の `run.arithmetic` は、30 桁までの `+`、`-`、`*` でだけ読まれます。
 
@@ -243,7 +243,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `run.arithmetic` の `is_limited` と `is_exact` は、まだ本来の対象以外にも読まれます：`cobaltite-ir` の `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`、`cobaltite-runtime` の `calls.rs`、`cobaltite-interp` の `lib.rs`。
 - 下ろすときに見つかった拒否は種類 `not-executable` の診断で、文にコードが入ります。コードを `id` とする種類 `unspecified` にはまだなっていません。`cobaltite_ir::Error` にコードを入れるフィールドがないためです。
 - 証拠 `open` または `assumed` で実行している 14 の規則（一覧の `URR026` から `URR039`、`URR035` を含む）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
-- ユーザーの規則ファイルが `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` を省き、その構文に対応する点がないときは、ほかの欠けた規則と同じく、すべてのプログラムを拒否します。以前この四つは必要な箇所でだけ拒否していました。
+- `SELDOM_NEEDED` には `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` の代わりの値がまだあります。構文に対応する点があれば解決器が規則を設定し、対応する点のないユーザーの規則ファイルでは、以前と同じくプログラムが必要とする箇所でだけ拒否します。代わりの値をなくすのは台帳 T0375 の作業です。
 
 ## インタープリター、Java、コンパイルしたプログラム
 
