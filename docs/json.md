@@ -207,10 +207,10 @@ A point where no manual settles what a program does is a diagnostic of kind `uns
 - `source`: `{"name", "version"}` of the source of a measured value, such as `{"name": "ibm-mq", "version": "9.4"}`; else `null`.
 - `position`: where the point was decided. A point accepted while the sources are read or lowered has only the file, without a line.
 
-The code travels in the text of the error of each back end, which the resolver wrote, so the interpreter, compiled programs and Java give it alike.
+The code travels in the text of the error, which the resolver wrote. The interpreter gives it today; Java and compiled programs read it from the same text, but no place there refuses a point yet.
 
 - An error of lowering (`cobaltite_ir::Error::refused`) which refuses a point is this diagnostic, an `error`, instead of `not-executable`; `text` is that of the place with the refusal.
-- A run which ends with a refused point has its code as `failure.id` (see the document of run); `test` gives it as `error.id`, also with `--java`.
+- A run which ends with a refused point has its code as `failure.id` (see the document of run); `test` gives it as `error.id`. With `--java` and `--compiled`, `error.id` is read from the failure text the same way; no point is refused there yet, so it is `null` today.
 - The points accepted while running are the list `unspecified` of the document of run: `[{"id", "name", "class", "level", "source", "count", "position"}]`, each point once, with the position of the statement where it was first reached and how often it was reached. Without `--json` each is a line `warning: ... (reached N times)` on standard error, after what the program wrote.
 
 ## Positions

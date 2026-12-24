@@ -119,6 +119,8 @@ mod tests {
     /// UMQ001 refused at `measured`, as an error of the IR (`cobaltite_ir::Error::refused`), is the
     /// same diagnostic as one decided here, with the text of the place: kind `unspecified`, the code
     /// as the ID, the level which was asked.
+    /// No manual page: this tests the mechanism. UMQ001 is behaviour no manual settles, and its levels
+    /// come from the policy (docs/unspecified-behaviour.md, user decision 2026-12-24).
     #[test]
     fn refusal_of_a_back_end_is_of_kind_unspecified() {
         let policy = policy("measured");

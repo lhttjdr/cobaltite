@@ -71,6 +71,8 @@ mod tests {
 
     /// UMQ001: `measured` with nothing measured on the MQ developer queue manager refuses; a run which
     /// ends with that refusal has its code as the ID of the failure, and other failures have none.
+    /// No manual page: this tests the mechanism. UMQ001 is behaviour no manual settles, and its levels
+    /// come from the policy (docs/unspecified-behaviour.md, user decision 2026-12-24).
     #[test]
     fn failure_of_a_refused_point_has_its_code() {
         let code = "UMQ001";

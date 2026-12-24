@@ -203,10 +203,10 @@
 - `source`：实测值的来源 `{"name", "version"}`，如 `{"name": "ibm-mq", "version": "9.4"}`；否则为 `null`。
 - `position`：判定该点的位置。读取或降级源程序时接受的点只有文件，没有行号。
 
-代码随各后端错误的文本传递，该文本由判定器写出，所以解释器、编译后的程序和 Java 给出的结果相同。
+代码随错误的文本传递，该文本由判定器写出。目前由解释器给出；Java 和编译后的程序从同样的文本读取它，但那里还没有任何位置拒绝某个点。
 
 - 拒绝某个点的降级错误（`cobaltite_ir::Error::refused`）是这种诊断，为 `error`，而不是 `not-executable`；`text` 是该位置的文本加上拒绝说明。
-- 因拒绝某个点而结束的运行，把该点的代码放在 `failure.id`（见 run 的文档）；`test` 把它放在 `error.id`，`--java` 也一样。
+- 因拒绝某个点而结束的运行，把该点的代码放在 `failure.id`（见 run 的文档）；`test` 把它放在 `error.id`。使用 `--java` 和 `--compiled` 时，`error.id` 同样从失败文本读取；那里还没有拒绝任何点，所以目前为 `null`。
 - 运行中接受的点是 run 文档的 `unspecified` 列表：`[{"id", "name", "class", "level", "source", "count", "position"}]`，每个点一次，带第一次到达时所在语句的位置和到达的次数。不带 `--json` 时，每个点是标准错误上的一行 `warning: ... (reached N times)`，在程序输出之后。
 
 ## 位置
