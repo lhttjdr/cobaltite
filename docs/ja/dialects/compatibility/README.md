@@ -218,6 +218,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../../../reference/README.md)） |
+| | 8.0.3（Oracle8 8.0.3） | 10.2 のマニュアル ¹⁴。このガイドは SQL テキスト中のタブとホスト表の CHAR バインドについてだけ読み、どちらにも記述はない（[証拠](../../evidence/sql.md#procobol-browser-search-t0424)） | ◐ 8.0.3 は `--sql oracle:V` の版ではない（未知の版は拒否、テスト `sql_with_the_version_of_pro_cobol`）。最も近い `oracle:8.0.5` は 8.0.5 より後に加わったものを報告する ¹⁵ | ◐ 8.0.5 のもの ¹⁶。付録 C（予約語）はアーカイブにない | ◐ ¹⁷ | ◐ Programmer's Guide A54659-01、HTML、序文、第 5 章、付録 C と E がない（[参考資料](../../../../reference/README.md)） |
 | | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../../../reference/README.md) |
 | | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../../../reference/README.md) |
 | | 10.1、10.2 | マニュアル ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../../../reference/README.md)、日本語版も |

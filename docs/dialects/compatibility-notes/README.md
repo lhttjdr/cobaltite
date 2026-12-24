@@ -86,6 +86,12 @@ item under `ACUSYNC` or `DIALECT"ACU"` (GUID-363C40C7). Tests: `micro_focus_sync
 
 Both stay refused by default. No page tells what the compiler does with such a program (the severity of its messages depends on directives, HRERRHSERR01), so they are the points `UDT042` and `UDT043` of [the registry](../../unspecified-behaviour.md#registered-points), which `unguaranteed` accepts. ISO, IBM and GnuCOBOL take a number of USAGE DISPLAY as the receiver of `STRING`, and GnuCOBOL compares an item in parentheses as without them ([evidence](../../evidence/README.md#mf-syntax-rule-violations-t0412)).
 
+The same holds for a selection subject or object of `EVALUATE` in parentheses, which is an arithmetic expression too (HRLHLHPDF903, syntax rule 6a and general rule 1c; T0418, 2026-12-25):
+
+- MF: an alphanumeric item there is `UDT042`, as a subject, as an object, after NOT, nested and in a range; a numeric item reaches no point (test `alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903`).
+- ISO 1985 (6.13.3 rule 6a, VI-85), ISO 2002 (14.10.12 rule 7a) and IBM (EVALUATE, p. 356): refused with the pages of the relation condition (test `alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85`).
+- GnuCOBOL: cobc 3.2 with -std=default, mf, ibm and cobol85 compares as if the parentheses were absent, and so does the GC dialect (same test).
+
 All 86 folders under `reference/micro-focus` were checked on 2026-12-19, English and Japanese, by
 the text and the page IDs, with every dialect icon (as alt text, as the GIF, `dialov.gif`, or as the comment
 `<!--DIAL TYPE=OV-->`). The rule for `STRING` is the same in every version: identifier-3 "must represent an

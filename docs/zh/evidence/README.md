@@ -626,7 +626,26 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
   - ISO/IEC FCD 1989:2001：8.8.1 和 8.8.4.1.1.1；14.10.39.2 规则 1、3、4（DISPLAY 或 NATIONAL），通用规则 4a（按字母数字到字母数字传送，不填空格）。CD 1.2 2009 14.9.39.2 相同。
   - IBM Enterprise COBOL 4.2 Language Reference：“Arithmetic expressions”，p. 270；STRING 语句，p. 462（DISPLAY、DISPLAY-1 或 NATIONAL；非编辑、非外部浮点、非 JUSTIFIED）。
   - GnuCOBOL 3.2，用 -std=default、mf、ibm、cobol85（STRING 还有 cobol2002）实测：`(A OF R) NOT = (B OF R)`、`(X) = (Y)`、`(X) = 'AB'`、`(Z) = N`、`(Z) = 12` 都按去掉括号的方式比较；STRING "12" "34" INTO PIC 9(010) VALUE 0 得到 1234000000，"12" INTO PIC S9(4) VALUE -1 得到 -1201。它也接受编辑、JUSTIFIED 和二进制接收项目，把字节左对齐放入；Cobaltite 按 ISO 2002 规则 4 仍拒绝这些。
+- **EVALUATE**（T0418）：括号中的选择主体或选择对象也是算术表达式，因此同样的规则在那里成立；GnuCOBOL 同样按去掉括号的方式比较。
+  - MF：HRLHLHPDF903 语法规则 6a（主体或对象必须是可用于比较的有效操作数）和一般规则 1c（取算术表达式的值），以及 HRLHLPDF603。那里的字母数字项目是点 `UDT042`，无论作为主体、对象、在 NOT 之后、嵌套还是在范围中；数字项目是算术表达式，不涉及任何点。
+  - ANSI X3.23-1985 6.13.3 语法规则 6a 和 6.13.4 一般规则 1c（VI-85）；ISO/IEC FCD 1989:2001 14.10.12 语法规则 7a；Enterprise COBOL 4.2 Language Reference，EVALUATE 语句，p. 356。以关系条件的页面拒绝。
+  - GnuCOBOL 3.2，用 -std=default、mf、ibm 和 cobol85 实测：`EVALUATE (X) WHEN 'AB'`、`EVALUATE X WHEN (Y)`、`EVALUATE (A OF R) WHEN NOT (B OF R)`、`EVALUATE (Z) WHEN 12` 和 `EVALUATE A WHEN (A OF R) THRU (B OF R)` 都按去掉括号的方式比较，GC 方言也这样做。
+  - 尚未解决：cobc 也把括号中的数字与字母数字项目的比较（`IF (N) = Z`、`EVALUATE (N) WHEN (Z)`）判为相等，Cobaltite 则拒绝（T0422）。
 - **查找过但没有结果**（2026-12-25）：
   - 本地：SE 4.0 SP2 ja `classic/emsynt.htm`（全部语法消息）；ED 2.3 U2 ja 全部 344 个 HRCDRHCDIR 页面；ED/VC 2.3 与 2.3 U2 ja 的严重度；`vcedmessages-12.0-en/toc.json` 的 1939 个 COBCH 标题（parenth、STRING、receiv、treat、assumed、ignored）；Level II COBOL 1984 与 1985；reference/micro-focus 中 ED 2.1 en/ja、2.2、2.2 U1/U2、2.3、2.3 U1/U2 ja、VC 2.3 U2 ja、11.0、12.0、NE 3.0/4.0/5.0/5.1、SE 5.1。
   - 网络：amc `ED23/html/HRERRHSERR00` 404（208 个 ID 返回 404），`01`、`02`、`1D`、`1F` 200；`ED23U2/Eclipse/HRERRHSERR02`、`1D`、`1F`、`HRCMRHCOML16`、`BKCYCYFLAGS001F029` 200；`ED23U2/html`、`VC23U2/html`、`VC23/html`、`CS23/html` 404；上述 docs-be 12.0 API 页面。网络搜索“Micro Focus COBOL STRING INTO numeric receiving field”和“COBCH0034 OR COBCH0036 severity”：没有相关结果。
-- **测试**：`alphanumeric_items_in_parentheses_are_refused`、`string_into_a_number_is_refused`（cobaltite-interp，`tests/micro_focus.rs`）；`alphanumeric_item_in_parentheses_by_dialect_vi_51`、`string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07`（`tests/programs.rs`）；`operand_errors_are_told_at_the_operand_hrlhlhpdf903`（cobaltite-cli，`tests/copy_positions.rs`）。
+- **测试**：`alphanumeric_items_in_parentheses_are_refused`、`alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903`、`string_into_a_number_is_refused`（cobaltite-interp，`tests/micro_focus.rs`）；`alphanumeric_item_in_parentheses_by_dialect_vi_51`、`alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85`、`string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07`（`tests/programs.rs`）；`operand_errors_are_told_at_the_operand_hrlhlhpdf903`（cobaltite-cli，`tests/copy_positions.rs`）。
+
+<a id="conditions-where-read-t0418"></a>
+## 某一方言的条件：在读到的地方执行或拒绝（T0418，2026-12-25）
+
+语法只为某一方言接受的六种条件，现在在读到的地方决定，各附其页面，此前不执行任何内容。一种被执行，其余被拒绝。
+
+- **执行**：ACU `EVALUATE ... WHEN = cond`，“[=] cond-obj”（ACUCOBOL-GT 8.1.3 Reference Manual，EVALUATE，pp. 6-221 至 6-223，语法规则 2 和 9b，一般规则 1c 和 2b）：条件的真值与主体的真值比较，主体必须是 TRUE、FALSE 或条件；主体是值时拒绝。
+- **拒绝**：
+  - GC `XOR`：GnuCOBOL Manual 3.2-dev，Appendix B，p. 64（“XOR ... No”）；cobc 3.2 报告“'XOR' is a reserved word, but isn't supported”（用 -std=default、mf、ibm 实测）。
+  - `IS OMITTED`（GC 和 MF）：HRLHLHPDF60L，ISO/IEC FCD 1989:2001 8.8.4.1.7；尚未执行。
+  - MF `IS INSTANCE OF`：HRLHLHPDF60M；尚未执行。
+  - 托管 COBOL 的 `CONTAINS`：GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16；不执行托管 COBOL。
+  - Hitachi 的数据库条件（`CURRENT IS NULL`）：3021-3-605-60，19.1.2 (12)，pp. 372-373；没有这样的数据库。
+- **测试**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp，`tests/programs.rs`）；`instance_of_and_contains_are_refused_hrlhlhpdf60m`（`tests/micro_focus.rs`）。
