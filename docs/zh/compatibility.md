@@ -3739,7 +3739,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数。对 Micro Focus，没有 `ON SIZE ERROR` 且值未定义的长度错误会结束程序，与 `run` 相同（[semantic-rules.md](semantic-rules.md#micro-focus)） |
-| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ✔ |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ✔ 带字面量的 `STOP` 按 SC27-8713-03 第 457 页；在使用屏幕的运行中被拒绝 |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 用于字符的比较、键、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`，方言的规则要求时也用于 `ORD` 和 `CHAR` |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED` |
 | `COMP-1`、`COMP-2` | ◐ 对 IBM，也包括浮点字面量；不能在同时有浮点函数和 `ON SIZE ERROR` 时进行定点除法；`ARITH(EXTEND)` 下仅限按 `ARITH(COMPAT)` 方式计算之处（SC27-8714-03，第 800 页） |

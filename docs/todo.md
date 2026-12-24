@@ -517,6 +517,9 @@ refused with an error. Still missing, with what is probably needed most first:
     nothing there tells of the program), and its keys which Java refuses (`accept`, `calls`, …) are not
     refused. Only STOP with a literal reads it there (T0029). Needs main to read the description whenever
     one is given, and `CobolDescription` in every run.
+  - STOP with a literal in a program translated separately from the one which starts the run waits for a line
+    of the standard input also with a description of the input: only main of the programs translated together
+    reads it (`Cobol.describedRun`, procedures.rs). Same fix as the item above.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`). After a `PERFORM` only what may be unset

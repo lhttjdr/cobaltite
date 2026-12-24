@@ -504,10 +504,12 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **STOP with a literal** is `Cobol.pause(text)`: it shows the text and waits for a line of the standard input, as
-  the interpreter does. With a description of the input (`COBALTITE_INPUT`) it goes on at once, as there with one
+  the interpreter does (IBM SC27-8713-03, p. 457: the literal goes to the operator, and the program goes on after
+  the operator). With a description of the input (`COBALTITE_INPUT`) it goes on at once, as there with one
   without `accept = "standard-input"`. main reads the description before the program starts (so the
   runtime has `CobolDescription` also without `EXEC SQL`), and Java refuses that key there, before anything is
-  executed. A run which uses the screen is refused with it: Java has no screen (IBM SC27-8713-03, p. 457).
+  executed. Only the programs translated together count: a program translated separately and called still waits
+  for a line with a description (docs/todo.md). A run which uses the screen is refused with it: Java has no screen.
 - **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
   on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to

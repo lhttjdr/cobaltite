@@ -588,6 +588,9 @@ impl Translator<'_> {
             // (`has_longer_area`).
             let file = self.program.files.iter().position(|f| f.records.contains(&first));
             if let (Some(a), true) = (start, file.is_some_and(|f| self.has_longer_area(f)) && end < size) {
+                // Not expected: the lowering reserves the storage of a record area as long as the clause
+                // (cobaltite-ir lower.rs, `longest_by_clause`, capped at MAX_MEMORY). An invariant, so no test reaches
+                // the error; it keeps a broken invariant from giving spaces.
                 let Some(there) = self.ir.memory.get(a + end..a + size) else {
                     let text = format!("the storage of {} ends before its record area, which RECORD CONTAINS makes {size} long", self.program.items[first].name.as_deref().unwrap_or("the record"));
                     return error(&self.program.items[first].node, text);
