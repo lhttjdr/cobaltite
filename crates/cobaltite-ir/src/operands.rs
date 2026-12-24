@@ -120,6 +120,33 @@ impl Lowerer<'_> {
 
     /// The item which a level 88 is for, with the subscripts given to it.
     pub fn conditional_variable(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
+        let place = self.conditional_variable_shown(node, (program, condition))?;
+        let Some((_, there)) = self.around(program) else { return unsupported(node) };
+        let level_88 = &there.program.conditions[condition];
+        // [MF] A later $SET DBSPACE or NODBSPACE between the level 88 and the statement which uses it: it counts for what is
+        // compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of its values, also SPACE and the
+        // padding, is that of the entry or that of the statement (HRCDRHCDIR2J): the point UNC019 of the registry, whose
+        // `unguaranteed` reading takes that of the statement, which the place of the item already has.
+        let is_turned_there = there.program.dbcs_space_turned.contains(&(Rc::as_ptr(&level_88.node) as usize));
+        if matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && is_turned_there != self.dbcs_space_turned.get() {
+            let place_text = format!(
+                "not supported: the condition-name {}, whose conditional variable {} has DBCS characters, as DBSPACE is not the same at its \
+                 level 88 entry and at this statement: a directive in a later $SET counts for what is compiled after it (HHBUCHCOMP08), \
+                 and no page tells whether the DBCS space of its values is that of the entry or of the statement (searched: \
+                 HHBUCHCOMP08, HRCDRHCDIR2J of each product and cyadir, HRLHLHPDF60I, HRLHLHPDF40R, HRLHLHDBCS0X; \
+                 docs/evidence/micro-focus.md#dbspace-level-88)",
+                level_88.name,
+                there.program.items[level_88.item].name.as_deref().unwrap_or("FILLER")
+            );
+            if let Err(why) = self.decide("UNC019", &place_text) {
+                return error(node, why);
+            }
+        }
+        Ok(place)
+    }
+
+    /// The same, without the point UNC019: for what only shows the item, as USE FOR DEBUGGING on a condition-name.
+    pub fn conditional_variable_shown(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);

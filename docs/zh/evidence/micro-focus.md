@@ -914,7 +914,7 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 
 DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都按各产品的页面（T0398，2026-12-25）。
 
-- DBSPACE：Object COBOL 4.1 和 Server Express 2.2 SP1 的 `cyadir` 为 "$SET: Any"，Server Express 4.0 SP2 的为 "$SET 任意の行"；2.1 到 2.3 的 HRCDRHCDIR2J 为 "$SET: 任意"，2.3 Update 1 起为 "初期"。后面的 `$SET` 对其后编译的内容生效（2.3 的 HHBUCHCOMP08）；这里不做程序内按位置的设定，所以程序内改变设定的 DBSPACE 作为限制被拒绝。
+- DBSPACE：Object COBOL 4.1 和 Server Express 2.2 SP1 的 `cyadir` 为 "$SET: Any"，Server Express 4.0 SP2 的为 "$SET 任意の行"；2.1 到 2.3 的 HRCDRHCDIR2J 为 "$SET: 任意"，2.3 Update 1 起为 "初期"。后面的 `$SET` 对其后编译的内容生效（2.3 的 HHBUCHCOMP08）。自 T0403 起，这对其后的每个数据描述和每个语句生效，所以程序内的 DBSPACE 不再被拒绝。
 - CHECKREFMOD：2.3 的 GUID-874F9C72 没有限制，也没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL；这是 `UDI008` 点，策略的所有级别都拒绝（T0399）。2.3 Update 1 和 2 的 GUID-874F9C72 以及 3.0 到 5.0 的 HRCDRHCDIR0D 为仅托管 COBOL；6.0 到 10.0 的 HRCDRHCDIR0D 和 11.0 的 GUID-874F9C72 为仅 JVM COBOL，11.0 的 HRCDRHCDIR6Q 把它与 SSRANGE"2" 和 "3" 相比。
 
 2.1 到 4.0 中 `DBCS` 的默认值不明确，登记为未定义行为点 `UDI007`（T0389；[unspecified-behaviour.md](../unspecified-behaviour.md)）。
@@ -1087,3 +1087,15 @@ Net Express 3.0 J《语言参考》正文的每张语法图都已对照 3.0 的�
 - 没有 3.0 族的图：引用修改（p.65）、`USAGE OBJECT REFERENCE`（p.519）、`>>EVALUATE`（p.537）、`>>REPOSITORY UPDATE`（p.539）和 lrpdf607（p.271），HRLHLHPDF607IMG 从 5.0 起才列出它。
 - 未逐对比较：附录 A（第 550 到 617 页，通用格式）；看过的行与正文重复。
 
+<a id="dbspace-level-88"></a>
+
+## Micro Focus：跨越后面的 $SET DBSPACE 的 88 级（T0403，2026-12-25）
+
+没有页面说明 DBCS 数据项的 88 级的值，是按其条目处的 DBSPACE 编译，还是按使用它的语句处的 DBSPACE 编译。这是 `UNC019` 点：默认拒绝；`unguaranteed` 取语句处的 DBCS 空格，并给出警告。
+
+- HHBUCHCOMP08（Enterprise Developer 2.3；Visual COBOL 8.0 和 11.0，文字相同）：第一个以外的 $SET 中的指令，对该 $SET 之后编译的部分有效。没有说明 88 级的值在哪里编译。
+- DBSPACE：2.1 到 2.3 的 HRCDRHCDIR2J（“$SET: 任意”）和 Visual COBOL 5.0 的（amc，VC50/VS2019），Object COBOL 4.1、Server Express 2.2 SP1 和 4.0 SP2 的 cyadir（“$SET: Any”）：作为 DBCS 表意常量的 SPACE 在 DBSPACE 下是系统的 DBCS 空格，在 NODBSPACE 下是 x"2020"。没有关于条件名的内容。
+- 条件名：Enterprise Developer 2.3 和 11.0 日文版的 HRLHLHPDF60I（条件名条件）按关系条件的规则比较；HRLHLHPDF40R（VALUE 子句，格式 2）使条件名的性质与条件变量相同。都没有说明值在何时编译。
+- DBCS：HRLHLHDBCS0X（VALUE (DBCS)，10.0 和 11.0 日文版，2.1 英文版）只规定字面量的类；Visual COBOL 2.3 日文版的 HRLHLHEDBC01 说 NCHAR 的 SPACE 受 DBSPACE 影响。
+- 网络：DuckDuckGo 英文（`DBSPACE "level 88" "$SET" Micro Focus`，无结果）和日文（`DBSPACE 条件名 $SET Micro Focus COBOL`）：Server Express 4.0 和 Visual COBOL 5.0 的 HRCDRHCDIR2J，以及一篇 $SET 教程（intronational.com），都没有涉及这种情况。通过 Playwright（无头 Chromium，2026-12-25）在 Bing 上用英文和日文查了 8 次（`DBSPACE "level 88" "$SET" Micro Focus COBOL`、`Micro Focus COBOL DBSPACE condition-name level 88`、`DBSPACE 条件名 $SET Micro Focus COBOL`、`DBSPACE NODBSPACE レベル88 SPACE 2バイト空白` 等）：没有结果，或只有无关结果（Microsoft 账户、关于“Micro”的 Wikipedia、股价、旅游），没有一条与 COBOL 有关，因此没有可打开的。Google：出现验证码，未使用。
+- 测试：cobaltite-interp 的 micro_focus_dbcs.rs 中的 `dbspace_later_set_level_88_hhbuchcomp08`。

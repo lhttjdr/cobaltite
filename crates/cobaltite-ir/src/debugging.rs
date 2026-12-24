@@ -548,7 +548,7 @@ impl Lowerer<'_> {
         let name = self.name(&m.node)?;
         let condition = self.condition_name(&m.node);
         let place = match condition {
-            Some(c) => self.conditional_variable(&m.node, c)?,
+            Some(c) => self.conditional_variable_shown(&m.node, c)?,
             None => self.place(&m.node)?,
         };
         let mut text = self.program.items[m.item].name_node.as_ref().map_or(String::new(), |n| self.spelled(n));
