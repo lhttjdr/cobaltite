@@ -1026,7 +1026,7 @@ impl Lowerer<'_> {
         for a in call.children_named("bareHostParameterName") {
             let (node, target) = self.host_item(&a)?;
             let place = self.place_in(Some(target), &node, Vec::new())?;
-            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false });
+            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
         }
         Ok(End::Call { program, arguments, returning: None, then, otherwise: None })
     }

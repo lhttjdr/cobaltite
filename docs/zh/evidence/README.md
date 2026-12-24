@@ -693,6 +693,13 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
   - OpenCOBOL 1.1 Programmers Guide（2009，`reference/gnucobol/opencobol-programmers-guide.pdf`），6.1.4.2.2，注 6，p. 6-6：`OMITTED` 类条件，其标识符“must be a LINKAGE SECTION item defined on the USING clause”。
   - cobc 3.2，`-std=default` 和 `mf`，2026-12-25 实测：`OMITTED`、省略的末尾实参、在被省略时传下去的形参，以及 `BY REFERENCE` 的 `NULL` 都算被省略；对 `WORKING-STORAGE` 数据项、形参下的数据项和不在 `USING` 中的 `LINKAGE` 数据项写 `IS OMITTED`，编译时没有消息；带 `USING` 的主程序被拒绝（“executable program requested but PROCEDURE/ENTRY has USING clause”）。
 - `IS INSTANCE OF`，Micro Focus：HRLHLHPDF60M（英文 Enterprise Developer 2.1；日文 Enterprise Developer 2.1 至 11.0 和 Visual COBOL 2.3 Update 2 至 11.0）。一般规则 2（有 `FACTORY` 无 `ONLY`）只说“the factory of the class named by class-name-1”，而规则 4 加上“and not one of its subclasses”：在这里子类的工厂被拒绝。
+- `IS OMITTED`，传下去（T0426 的复查）：HRLHLHPDF60L 的一般规则 1c 没有指定传递方式，FCD 14.10.4 的一般规则 12 只排除“as an argument”的使用；所以按 Micro Focus，被省略的形参整个以 `BY CONTENT` 或 `BY VALUE` 传下去时也是省略的。
+- `IS OMITTED`，GnuCOBOL，2026-12-25 再次实测（cobc 3.2，`-std=default` 和 `mf`），用于 `UCA001` 和 `UCA002` 两个点：
+  - 被省略的形参以 `BY REFERENCE` 传下去：省略；`BY CONTENT`：“attempt to reference invalid memory address (signal)”；`BY VALUE` 没有执行到；
+  - `NULL` 以 `BY REFERENCE`、`BY CONTENT` 和不带二者传递，没有地址的 `BASED` 项，不在 `USING` 中且没有地址的 `LINKAGE` 项：省略。
+- Micro Focus 的版本，在 `reference/micro-focus/` 中检索 “omitted-argument”、“instance-of” 以及句子 “The simple conditions are”（lrpdf6、lhpdf609）：
+  - 有省略实参条件的：Net Express 4.0 和 Server Express 4.0（lrpdf6），Server Express 4.0 SP1 至 5.1 WP2，Net Express 5.0 和 5.1 WP1，Mainframe Express 3.0（lhpdf609、lhpdf60l）；INSTANCE OF 条件：同样这些书的 lhpdf60m，以及 Net Express 4.0 和 Server Express 4.0 的 lrpdf6 中的 “Instance-of Condition”；
+  - 两者都没有的：HP MPE/iX 5.0 的 COBOL 3.2（language-reference-44），Object COBOL 4.1 和 UNIX 版 4.1.20，Object COBOL Developer Suite 4.1.40 和 4.2，Net Express 3.0 和 3.1，Server Express 1.0 至 2.2 SP1，Mainframe Express 2.5 SP1（lrpdf6：“relation, class, condition-name, switch-status, and sign conditions”）。
 - NilObject：“A null object handle is always taken to refer to the NilObject”（"OO Programming with Object COBOL" 10.6.1）；它的类 "nil" 继承 Base（`class-id. nilobject ... inherits from base`，Personal COBOL for Windows 1.1 的 nil.cbl，`reference/micro-focus/personal-cobol-1.1/`）。
 
 ## Micro Focus：文件处理器配置文件与 IDXFORMAT（T0416，2026-12-25）

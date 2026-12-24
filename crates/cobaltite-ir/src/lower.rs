@@ -112,6 +112,8 @@ pub(crate) struct Lowerer<'a> {
     /// (docs/unspecified-behaviour.md), as UDT042 and UDT043.
     pub(crate) notices: std::cell::RefCell<Vec<cobaltite_rules::unspecified::Notice>>,
     pub parameters: Vec<ItemId>,
+    /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
+    pub(crate) parameter_copies: Vec<(usize, usize)>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
@@ -408,6 +410,7 @@ fn program<'a>(
         dbcs_notice: std::cell::RefCell::new(None),
         notices: Default::default(),
         parameters: Vec::new(),
+        parameter_copies: Vec::new(),
         by_value: Vec::new(),
         returning: None,
         has_giving: false,
@@ -650,6 +653,8 @@ fn program<'a>(
             Some("MF" | "GC") => l.parameters.clone(),
             _ => Vec::new(),
         },
+        parameter_copies: l.parameter_copies.clone(),
+        gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
         by_value,
         has_giving: l.has_giving,
         returning,

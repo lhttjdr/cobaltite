@@ -49,15 +49,21 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 <a id="the-omitted-argument-condition"></a>
 ### 省略实参条件
 
-`data-name-1 IS [NOT] OMITTED` 按 Micro Focus 和 GnuCOBOL 的规则执行，按其他方言的规则拒绝。`CALL` 给了 `OMITTED`、省略了末尾的实参，或把自己的一个此条件为真的形参整个以 `BY REFERENCE` 传下去时，它为真。
+`data-name-1 IS [NOT] OMITTED` 按 Micro Focus 和 GnuCOBOL 的规则执行，按其他方言的规则拒绝。`CALL` 给了 `OMITTED`、省略了末尾的实参，或把自己的一个此条件为真的形参整个传下去时，它为真。
 
 - Micro Focus：HRLHLHPDF60L，与 ISO/IEC FCD 1989:2001 8.8.4.1.7 相同。data-name-1 必须是本程序的形参（语法规则 1）；其他数据项在程序运行前被拒绝。
-- GnuCOBOL：3.2 的手册中没有。OpenCOBOL 1.1 Programmers Guide（2009）把它作为类条件，其数据项“must be a LINKAGE SECTION item defined on the USING clause”（6.1.4.2.2，注 6，p. 6-6）。cobc 3.2（用 `-std=default` 和 `mf` 实测）在这三种情况下结果相同，并把 `NULL` 当作 `OMITTED`；它也接受其他数据项，这里拒绝，因为该指南不允许。
+- Micro Focus，传下去：一般规则 1c 没有指定传递方式。所以被省略的形参整个以 `BY REFERENCE`、`BY CONTENT` 或 `BY VALUE` 传下去时，在被调用的程序中也是省略的。此时不制作副本。
+- Micro Focus，版本：这个条件从 Net Express 4.0 和 Server Express 4.0（级别 12）开始。它们的 Language Reference 把它列在简单条件中（lrpdf6）；Net Express 3.0 和 3.1、Server Express 1.0 至 2.2 SP1 以及 Object COBOL 4.1 的只列出关系、类、条件名、开关状态和符号条件。级别 12 以下在程序运行前拒绝。
+- GnuCOBOL：3.2 的手册中没有。OpenCOBOL 1.1 Programmers Guide（2009）把它作为类条件，其数据项“must be a LINKAGE SECTION item defined on the USING clause”（6.1.4.2.2，注 6，p. 6-6）。cobc 3.2 也接受其他数据项，这里拒绝，因为该指南不允许。
+- GnuCOBOL，没有文档说明的部分：[未规定行为策略](../../unspecified-behaviour.md#已登记的点)的两个点，默认拒绝，`measured` 按 cobc 3.2 的做法执行（用 `-std=default` 和 `mf` 实测）。
+  - `UCA001`：被省略的形参整个以 `BY REFERENCE` 传下去。在传递它的 `CALL` 处拒绝。
+  - `UCA002`：空地址作为实参（`NULL`，或没有地址的 `BASED` 项）。在求值 `IS OMITTED` 处拒绝。
+  - 被省略的形参的 `BY CONTENT` 副本使 cobc 3.2 因信号停止；这里 `CALL` 以错误结束，因为副本要用该形参没有的存储。
 - 在程序运行前拒绝：在 CICS 程序中（CICS 给它 DFHEIBLK 和 DFHCOMMAREA），以及在有 `ENTRY` 语句的程序中，因为这里对入口点的 `CALL` 不向头部的形参传递任何内容。
 - 在求值处拒绝：在主程序中，它不是由 `CALL` 激活的；cobc 3.2 不为带 `USING` 的程序生成可执行程序。
-- 被省略的形参的 `BY CONTENT` 副本要用它的存储，而它没有存储，所以 `CALL` 以错误结束。
+- 其他方言：被省略的形参不会被传下去，作为其 `ADDRESS OF` 的记录也不会；`CALL` 以错误结束。
 - Java 和编译后的程序拒绝这个条件，并给出其页面。
-- 测试：`omitted_argument_condition_hrlhlhpdf60l`、`omitted_argument_condition_refused_hrlhlhpdf60l` 和 `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp，`tests/programs.rs`）；`omitted_argument_condition_is_not_translated_hrlhlhpdf60l`（cobaltite-java，`tests/micro_focus.rs`）；`omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m`（cobaltite-cli，`tests/compile.rs`）。
+- 测试：`omitted_argument_condition_hrlhlhpdf60l`、`omitted_argument_condition_of_gnucobol_uca001_uca002`、`omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l`、`omitted_argument_condition_refused_hrlhlhpdf60l` 和 `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp，`tests/programs.rs`）；`micro_focus_instance_of_hrlhlhpdf60m`（方法中，`tests/objects.rs`）；`omitted_argument_condition_is_not_translated_hrlhlhpdf60l`（cobaltite-java，`tests/micro_focus.rs`）；`omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m`（cobaltite-cli，`tests/compile.rs`）。
 
 `SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`，cobc 对两者都使用它。
 

@@ -257,14 +257,14 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None, given_null: Vec::new() };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), pending_nulls: Vec::new() };
     m.set_switches(switches);
     // [MF] A run starts with the system exception handler of the class library.
     cobaltite_runtime::objects::set_own_system_handler(false);
@@ -360,6 +360,9 @@ struct Frame<'a> {
     /// Where they are in the memory, up to the end of the record. `None` for OMITTED, and
     /// for a COMMAREA which is not there.
     parameters: Vec<Option<Range<usize>>>,
+    /// [GC] Which of them were omitted as a null address was given, NULL or an item without an address, or passed on
+    /// from such a parameter: whether the omitted-argument condition is then true is the point UCA002.
+    given_null: Vec<bool>,
     /// Where the CALL takes what this program gives back.
     returning: Option<&'a Returning>,
     performs: Vec<Performed>,
@@ -393,6 +396,8 @@ enum Outcome {
 }
 
 struct Machine<'a> {
+    /// For the next frame, from `parameters_for`: which parameters were given a null address, see `Frame::given_null`.
+    pending_nulls: Vec<bool>,
     /// Coverage: what is counted (see [`run_counted`]).
     coverage: Option<&'a mut Coverage>,
     /// Coverage shared with a thread which dumps it while the program runs (`cobaltite coverage dump`).
@@ -795,11 +800,22 @@ impl<'a> Machine<'a> {
 
     /// The omitted-argument condition of the formal parameter `n` of the current program (HRLHLHPDF60L; ISO/IEC FCD
     /// 1989:2001 8.8.4.1.7, general rule 1): true if the CALL gave OMITTED, left out the trailing argument, or passed on
-    /// a parameter of its own which was omitted (see `parameters_for`); with GnuCOBOL also NULL, which it passes as
-    /// OMITTED (cobc 3.2, measured 2026-12-25). A storage which is gone was passed. The main program was activated by
-    /// no statement, of whose arguments the rules speak, and cobc 3.2 makes no executable program of one with USING
+    /// a parameter of its own which was omitted (see `parameters_for`). [GC] A null address, NULL or an item without an
+    /// address, is the point UCA002: no document of GnuCOBOL tells it, and `measured` makes the condition true, as cobc
+    /// 3.2 does (measured 2026-12-25). A storage which is gone was passed. The main program was activated by no
+    /// statement, of whose arguments the rules speak, and cobc 3.2 makes no executable program of one with USING
     /// ("executable program requested but PROCEDURE/ENTRY has USING clause"), so it is refused there.
     fn is_omitted(&self, n: usize) -> Result1<bool> {
+        if self.current.given_null.get(n).copied().unwrap_or(false) {
+            use cobaltite_rules::unspecified::registry;
+            let name = &self.programs[self.current.program].parameters[n];
+            let place = format!(
+                "{name} IS OMITTED, where {name} was given a null address, which no document of GnuCOBOL tells; cobc 3.2 makes \
+                 the condition true (measured 2026-12-25)"
+            );
+            registry().decide("UCA002", &self.programs[0].unspecified).noted().map_err(|r| Problem::Text(r.with(&place)))?;
+            return Ok(true);
+        }
         let program = self.current.program;
         if self.callers.is_empty() {
             let name = &self.programs[program].parameters[n];
@@ -996,7 +1012,7 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: Vec::new(), again: None };
+        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: Vec::new(), again: None, given_null: std::mem::take(&mut self.pending_nulls) };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(start)
@@ -1016,15 +1032,29 @@ impl<'a> Machine<'a> {
         let arguments = self.without_eib(id, arguments)?;
         let program = &self.programs[id];
         let mut out = Vec::new();
+        let mut nulls = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
+            let mut null = false;
             let range = match a.passing {
-                Passing::Omitted => None,
+                Passing::Omitted => {
+                    null = a.null;
+                    None
+                }
                 // For GnuCOBOL what has no address is the same.
                 _ if self.is_missing(a) => None,
-                _ if self.passes_omitted(a) => None,
-                _ if self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area) => None,
-                _ => Some(self.argument_range(a)?),
+                _ => match self.passes_omitted(a) {
+                    Some(n) => {
+                        null = self.passes_on(n, a)?;
+                        None
+                    }
+                    None if self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area) => {
+                        null = true;
+                        None
+                    }
+                    None => Some(self.argument_range(a)?),
+                },
             };
+            nulls.push(null);
             let passed = cobaltite_ir::passed(self.rules().by_value, program, i, a, range.is_some()).map_err(Problem::Text)?;
             out.push(match (passed, range) {
                 // Where a parameter BY VALUE is in the copy for it, which is changed if its
@@ -1039,22 +1069,54 @@ impl<'a> Machine<'a> {
                 (_, range) => range,
             });
         }
+        self.pending_nulls = nulls;
         Ok(out)
     }
 
-    /// Whether the argument is a formal parameter of the calling program, whole and BY REFERENCE, for which the
-    /// omitted-argument condition is true: the program which is called finds it omitted too (HRLHLHPDF60L; ISO/IEC FCD
-    /// 1989:2001 8.8.4.1.7, general rule 1c; cobc 3.2 the same, measured 2026-12-25). A part of it, or a copy BY
-    /// CONTENT or BY VALUE, uses its storage, which it does not have.
-    fn passes_omitted(&self, a: &Argument) -> bool {
+    /// The formal parameter of the calling program which the argument is, whole, or is the copy of, if the
+    /// omitted-argument condition of that parameter is true: the program which is called finds its parameter omitted
+    /// too (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7, general rule 1c, which names no way of passing).
+    /// - BY REFERENCE: the parameter itself, also as the record of ADDRESS OF it; a part of it uses its storage, which
+    ///   it does not have. Only by the rules of Micro Focus and GnuCOBOL (`Program::parameter_items`).
+    /// - [MF] BY CONTENT and BY VALUE: the copy of it, which was not made (`Program::parameter_copies`).
+    fn passes_omitted(&self, a: &Argument) -> Option<usize> {
         let program = &self.programs[self.current.program];
-        let whole = matches!(a.passing, Passing::Reference) && !a.is_copy && a.place.address == 0 && a.place.part.is_none() && a.place.subscripts.is_empty();
         let n = match a.place.area {
+            _ if a.is_copy && matches!(a.place.area, Area::Own) => program.parameter_copies.iter().find(|(at, _)| *at == a.place.address).map(|&(_, n)| n),
+            _ if !matches!(a.passing, Passing::Reference) || a.place.address != 0 || a.place.part.is_some() || !a.place.subscripts.is_empty() => None,
             Area::Parameter(n) => program.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n),
-            Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter),
+            Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| program.parameter_items.len() > n),
             _ => None,
         };
-        whole && n.is_some_and(|n| self.parameter(self.current.program, n).is_none())
+        n.filter(|&n| self.parameter(self.current.program, n).is_none())
+    }
+
+    /// [GC] The omitted formal parameter `n` of the calling program is passed on as `a`: the point UCA001, as no
+    /// document of GnuCOBOL tells it; `measured` passes it on omitted, as cobc 3.2 does (measured 2026-12-25). Whether it
+    /// was a null address (UCA002) goes with it.
+    fn passes_on(&self, n: usize, a: &Argument) -> Result1<bool> {
+        if self.programs[self.current.program].gnucobol_omitted {
+            use cobaltite_rules::unspecified::registry;
+            let place = format!(
+                "{} is a formal parameter which is omitted, passed on BY REFERENCE in a CALL, which no document of GnuCOBOL tells; \
+                 cobc 3.2 passes it on as omitted (measured 2026-12-25)",
+                a.place.name
+            );
+            registry().decide("UCA001", &self.programs[0].unspecified).noted().map_err(|r| Problem::Text(r.with(&place)))?;
+        }
+        Ok(self.current.given_null.get(n).copied().unwrap_or(false))
+    }
+
+    /// [MF] Whether the operation is the copy BY CONTENT or BY VALUE of a whole formal parameter which is omitted, for a
+    /// CALL, which passes it on as omitted (see [`Self::passes_omitted`]): it is not made.
+    fn copies_omitted(&self, operation: &Operation) -> bool {
+        let program = &self.programs[self.current.program];
+        if program.parameter_copies.is_empty() {
+            return false;
+        }
+        let Operation::Move { from: Operand::Item(_), to } = operation else { return false };
+        let [to] = to.as_slice() else { return false };
+        matches!(to.area, Area::Own) && program.parameter_copies.iter().any(|&(at, n)| at == to.address && self.parameter(self.current.program, n).is_none())
     }
 
     /// What a program can use of an argument.
@@ -1309,9 +1371,9 @@ impl<'a> Machine<'a> {
                     }
                     let (base, _) = self.area_of(Area::Outer(outer))?;
                     let around = self.callers.iter().rev().find(|f| f.program == program);
-                    let parameters = around.map_or(Vec::new(), |f| f.parameters.clone());
+                    let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: Vec::new(), again: None };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: Vec::new(), again: None, given_null };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -1348,6 +1410,9 @@ impl<'a> Machine<'a> {
     // -- operations ----------------------------------------------------------
 
     fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
+        if self.copies_omitted(operation) {
+            return Ok(());
+        }
         if !self.undefined.is_empty() {
             if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
                 self.check_all(&undefined::forgetting_uses(operation))?;

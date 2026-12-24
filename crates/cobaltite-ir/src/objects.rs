@@ -788,6 +788,9 @@ impl<'a> Lowerer<'a> {
                  it for those of Micro Focus"
             ));
         }
+        if let Some(why) = self.before_net_express_4("the instance-of condition", &text) {
+            return error(node, why);
+        }
         let children = nodes(node);
         let (Some(subject), Some(class)) = (children.first(), node.child_named("typeName")) else {
             return crate::syntax::internal(node, "an instance-of condition without its object or class");
@@ -979,10 +982,10 @@ impl<'a> Lowerer<'a> {
             let class = match self.class_value(&class)? {
                 Some(c) => {
                     let place = self.class_object_of(c, s);
-                    Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true }
+                    Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true, null: false }
                 }
                 None => match self.object_target(&class)? {
-                    Some(place) => Argument { end: None, place, passing: crate::Passing::Reference, is_copy: false },
+                    Some(place) => Argument { end: None, place, passing: crate::Passing::Reference, is_copy: false, null: false },
                     None => return error(&class, format!("INVOKE ... AS takes an intrinsic class or an object reference to one, but {} is neither", upper(&class))),
                 },
             };
@@ -1044,7 +1047,7 @@ impl<'a> Lowerer<'a> {
                 // NIL is not an item, but it is passed as one which is null.
                 Part::Node(n) if using && self.is_nil(&n) && by != By::Value => {
                     let place = self.nil();
-                    arguments.push(Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true });
+                    arguments.push(Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true, null: false });
                 }
                 Part::Node(n) if using && ["identifier", "literal", "arithmeticExpression", "integer"].iter().any(|k| n.is_node_named(k)) => {
                     // The data item of a class in CLASS-CONTROL "holds an object handle to the
@@ -1052,7 +1055,7 @@ impl<'a> Lowerer<'a> {
                     if let Some(class) = self.class_value(&n)? {
                         let place = self.class_object_of(class, s);
                         let passing = if by == By::Value { crate::Passing::Value(Operand::Item(place.clone())) } else { crate::Passing::Reference };
-                        arguments.push(Argument { end: None, place, passing, is_copy: true });
+                        arguments.push(Argument { end: None, place, passing, is_copy: true, null: false });
                         continue;
                     }
                     arguments.push(self.argument_of(&n, by, None, s)?);

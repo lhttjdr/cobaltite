@@ -49,15 +49,21 @@ Micro Focus については、その Language Reference によります：
 <a id="the-omitted-argument-condition"></a>
 ### 省略引数条件
 
-`data-name-1 IS [NOT] OMITTED` は Micro Focus と GnuCOBOL の規則で実行し、ほかの方言の規則では拒否します。`CALL` が `OMITTED` を与えたとき、末尾の引数を省略したとき、またはこの条件が真である自分のパラメータを全体のまま `BY REFERENCE` で渡したときに真です。
+`data-name-1 IS [NOT] OMITTED` は Micro Focus と GnuCOBOL の規則で実行し、ほかの方言の規則では拒否します。`CALL` が `OMITTED` を与えたとき、末尾の引数を省略したとき、またはこの条件が真である自分のパラメータを全体のまま渡したときに真です。
 
 - Micro Focus：HRLHLHPDF60L。ISO/IEC FCD 1989:2001 8.8.4.1.7 と同じ。data-name-1 はプログラムの仮パラメータでなければなりません（構文規則 1）。ほかの項目はプログラムの実行前に拒否します。
-- GnuCOBOL：3.2 のマニュアルにはありません。OpenCOBOL 1.1 Programmers Guide（2009）はこれを字類条件として持ち、その項目は「must be a LINKAGE SECTION item defined on the USING clause」です（6.1.4.2.2、注 6、p. 6-6）。cobc 3.2（`-std=default` と `mf` で測定）はこの 3 つの場合で同じ結果になり、`NULL` を `OMITTED` として扱います。ほかの項目も受け付けますが、ガイドが認めないのでここでは拒否します。
+- Micro Focus、渡すこと：一般規則 1c は渡し方を指定していません。そのため、省略されたパラメータを全体のまま `BY REFERENCE`、`BY CONTENT`、`BY VALUE` で渡すと、呼ばれたプログラムでも省略されています。このときコピーは作りません。
+- Micro Focus、版：この条件は Net Express 4.0 と Server Express 4.0（レベル 12）からです。その Language Reference は単純条件の中にこれを挙げています（lrpdf6）。Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1、Object COBOL 4.1 のものは関係条件、字類条件、条件名条件、スイッチ状態条件、符号条件だけを挙げています。レベル 12 未満ではプログラムの実行前に拒否します。
+- GnuCOBOL：3.2 のマニュアルにはありません。OpenCOBOL 1.1 Programmers Guide（2009）はこれを字類条件として持ち、その項目は「must be a LINKAGE SECTION item defined on the USING clause」です（6.1.4.2.2、注 6、p. 6-6）。cobc 3.2 はほかの項目も受け付けますが、ガイドが認めないのでここでは拒否します。
+- GnuCOBOL、文書が述べていないこと：[未規定動作のポリシー](../../unspecified-behaviour.md#登録済みの点)の二つの点で、既定では拒否し、`measured` は cobc 3.2 と同じに動きます（`-std=default` と `mf` で測定）。
+  - `UCA001`：省略されたパラメータを全体のまま `BY REFERENCE` で渡すこと。それを渡す `CALL` で拒否します。
+  - `UCA002`：引数としての空アドレス（`NULL`、またはアドレスのない `BASED` 項目）。`IS OMITTED` を評価する箇所で拒否します。
+  - 省略されたパラメータの `BY CONTENT` のコピーで cobc 3.2 はシグナルで止まります。ここでは、パラメータにない記憶域をコピーが使うので、`CALL` はエラーで終わります。
 - プログラムの実行前に拒否：CICS のプログラム（CICS が DFHEIBLK と DFHCOMMAREA を与える）、および `ENTRY` 文のあるプログラム。ここでは入口点の `CALL` は見出しのパラメータに何も渡さないためです。
 - 評価する場所で拒否：どの `CALL` も起動していない主プログラム。cobc 3.2 は `USING` のあるプログラムから実行可能プログラムを作りません。
-- 省略されたパラメータの `BY CONTENT` のコピーはその記憶域を使いますが、記憶域がないので `CALL` はエラーで終わります。
+- ほかの方言：省略されたパラメータは渡されません。その `ADDRESS OF` のレコードとしても渡されず、`CALL` はエラーで終わります。
 - Java とコンパイル済みプログラムはこの条件を、そのページを示して拒否します。
-- テスト：`omitted_argument_condition_hrlhlhpdf60l`、`omitted_argument_condition_refused_hrlhlhpdf60l`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`omitted_argument_condition_is_not_translated_hrlhlhpdf60l`（cobaltite-java、`tests/micro_focus.rs`）、`omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m`（cobaltite-cli、`tests/compile.rs`）。
+- テスト：`omitted_argument_condition_hrlhlhpdf60l`、`omitted_argument_condition_of_gnucobol_uca001_uca002`、`omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l`、`omitted_argument_condition_refused_hrlhlhpdf60l`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`micro_focus_instance_of_hrlhlhpdf60m`（メソッドの中、`tests/objects.rs`）、`omitted_argument_condition_is_not_translated_hrlhlhpdf60l`（cobaltite-java、`tests/micro_focus.rs`）、`omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m`（cobaltite-cli、`tests/compile.rs`）。
 
 `SORT` は、キーが同じレコードおよび出現の順序を常に保ちます。cobc 3.2 は表についてはそうせず、`DUPLICATES` があっても同様です。プログラムの二つの `SORT` が同じ作業ファイルを使い、二つ目にだけ `COLLATING SEQUENCE` がある場合、cobc はそれを両方に使います。
 

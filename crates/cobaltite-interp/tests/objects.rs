@@ -2407,7 +2407,14 @@ fn micro_focus_class_extensions() {
 fn micro_focus_instance_of_hrlhlhpdf60m() {
     let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Base", "base"), ("NilObject", "nil")];
     let kind = mf_method("kind", "", "", "IF SELF IS INSTANCE OF Gold DISPLAY \"gold\" ELSE DISPLAY \"not gold\" END-IF");
-    let savings = mf_class_of("Savings INHERITS FROM Account", "Savings", &all, "", &kind);
+    // The omitted-argument condition in a method, whose trailing argument the INVOKE left out (HRLHLHPDF60L, general rule 1b).
+    let given = mf_method(
+        "given",
+        "LINKAGE SECTION.\n01 X PIC 9.\n01 Y PIC 9.",
+        " USING X Y",
+        "IF X IS OMITTED DISPLAY \"X-O\" ELSE DISPLAY \"X-P\" END-IF\nIF Y IS OMITTED DISPLAY \"Y-O\" ELSE DISPLAY \"Y-P\" END-IF",
+    );
+    let savings = mf_class_of("Savings INHERITS FROM Account", "Savings", &all, "", &format!("{kind}{given}"));
     let gold = mf_class_of("Gold INHERITS FROM Savings", "Gold", &all, "", "");
     let extra = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "");
     let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
@@ -2435,7 +2442,6 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
         ("K IS INSTANCE OF FACTORY OF Savings ONLY", 'Y'),
         ("K IS INSTANCE OF FACTORY OF Gold", 'N'),
         ("K IS INSTANCE OF FACTORY OF Account ONLY", 'N'),
-        ("K IS INSTANCE OF Savings", 'N'),
         ("Z IS INSTANCE OF Account", 'N'),
         ("Z IS INSTANCE OF NilObject", 'Y'),
         ("Z IS INSTANCE OF Base", 'Y'),
@@ -2450,15 +2456,22 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
         .map(|(c, _)| format!("    IF {c} DISPLAY \"Y\" WITH NO ADVANCING ELSE DISPLAY \"N\" WITH NO ADVANCING END-IF\n"))
         .collect();
     let expected: String = cases.iter().map(|(_, e)| *e).collect();
-    assert_eq!(run(&format!("{statements}    DISPLAY \".\"\n    INVOKE S \"kind\"\n    INVOKE G \"kind\"")), format!("{expected}.\nnot gold\ngold\n"));
+    assert_eq!(run(&format!("{statements}    DISPLAY \".\"\n    INVOKE S \"kind\"\n    INVOKE G \"kind\"\n    INVOKE S \"given\" USING N")), format!("{expected}.\nnot gold\ngold\nX-P\nY-O\n"));
     let refused = |condition: &str, expected: &str| {
         let got = run(&format!("    IF {condition} DISPLAY \"Y\" END-IF"));
         assert_eq!(got, expected, "{condition}");
     };
-    refused(
-        "K IS INSTANCE OF Base",
-        "not supported: K IS INSTANCE OF base, as K refers to the class object of savings, whose metaclass Behavior inherits from Base (HRLHLHPDF60M)",
-    );
+    // A class object without FACTORY: its metaclass is Behavior, which inherits from Base; the page tells only of instances.
+    for class in ["Base", "Savings", "Account"] {
+        refused(
+            &format!("K IS INSTANCE OF {class}"),
+            &format!(
+                "not supported: K IS INSTANCE OF {}, as K refers to the class object of savings, whose metaclass is Behavior, which inherits from \
+                 Base, and without FACTORY the page tells only of instances (HRLHLHPDF60M)",
+                class.to_lowercase()
+            ),
+        );
+    }
     refused(
         "K IS INSTANCE OF FACTORY OF Account",
         "not supported: K IS INSTANCE OF account, as K refers to the class object of savings, a subclass of account, and without ONLY the page \
@@ -2504,6 +2517,17 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
                      DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n\
                      IF A IS INSTANCE OF Printable DISPLAY 'Y' END-IF\n    STOP RUN.\n";
     refused_at(&interface, mf, "not supported: the instance-of condition A IS INSTANCE OF PRINTABLE with the interface PRINTABLE (HRLHLHPDF60M, interface-name-1), as Cobaltite does not execute interfaces");
+    // Before level 12 of Micro Focus: the condition came with Net Express 4.0 and Server Express 4.0 (lhpdf60m of Server
+    // Express 4.0 SP1; no page of Net Express 3.1 or Server Express 2.2 SP1 tells of it).
+    for (syntax, level) in [("MF:NE3.1", 11), ("MF:11", 11), ("MF:OC4.1", 10)] {
+        let wrong = lowered_at(&[condition("A IS INSTANCE OF Account").as_str()], mf, Some(syntax)).map(|_| ()).unwrap_err();
+        let expected = format!(
+            "not supported: the instance-of condition A IS INSTANCE OF ACCOUNT at level {level} of Micro Focus, as it came with Net Express \
+             4.0 and Server Express 4.0 (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"
+        );
+        assert!(wrong.contains(&expected), "{syntax}: {wrong}");
+    }
+    assert!(lowered_at(&[condition("A IS INSTANCE OF Account").as_str()], mf, Some("MF:NE4.0")).is_ok());
     // With the classes of Java the page does not apply.
     let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-objects-{}.toml", std::process::id()));
     std::fs::write(&file, "format = 1\nname = 'java-objects'\nextends = ['MF']\n[run]\nobjects = 'java'\n").unwrap();

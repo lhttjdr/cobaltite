@@ -93,8 +93,8 @@ impl<'a> Machine<'a> {
     /// of `class`. `None` is NIL.
     /// - A null reference refers to the NilObject (10.6.1 of "OO Programming with Object COBOL"), of the class "nil",
     ///   which inherits from Base (nil.cbl of Personal COBOL for Windows 1.1, 1996).
-    /// - A class object is the factory of its class, and no instance of it; whether it is an instance of Base, as its
-    ///   metaclass Behavior inherits from Base, the page does not tell, so that is refused.
+    /// - A class object tested without FACTORY: its metaclass is Behavior, which inherits from Base, so it may be an
+    ///   instance of Behavior and Base; the page tells only of instances there, so that is refused for every class.
     /// - With FACTORY and without ONLY, rule 2 tells only of the factory of `class` itself, while rule 4 adds "and not one
     ///   of its subclasses" with ONLY: for the factory of a subclass that is refused.
     /// - An object of the class library which is not written in COBOL: its hierarchy is not held here, so that is refused.
@@ -129,8 +129,13 @@ impl<'a> Machine<'a> {
         };
         Ok(match (o.is_class, factory) {
             (false, true) => false,
-            (true, false) if class != BASE => false,
-            (true, false) => return refused(&format!("as {name} refers to the class object of {}, whose metaclass Behavior inherits from Base", self.class_name(own))),
+            (true, false) => {
+                return refused(&format!(
+                    "as {name} refers to the class object of {}, whose metaclass is Behavior, which inherits from Base, and without FACTORY the page \
+                     tells only of instances",
+                    self.class_name(own)
+                ))
+            }
             (false, false) => is_own || !only && inherits,
             (true, true) if is_own => true,
             (true, true) if only || !inherits => false,
@@ -462,6 +467,7 @@ impl<'a> Machine<'a> {
             local,
             saved: Vec::new(),
             again: None,
+            given_null: Vec::new(),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -735,6 +741,7 @@ impl<'a> Machine<'a> {
             local: base,
             saved: Vec::new(),
             again: Some(invoke),
+            given_null: Vec::new(),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -874,6 +881,7 @@ impl<'a> Machine<'a> {
             local,
             saved: Vec::new(),
             again: None,
+            given_null: std::mem::take(&mut self.pending_nulls),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;

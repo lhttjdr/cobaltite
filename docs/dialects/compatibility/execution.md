@@ -93,15 +93,21 @@ that sets it, as the manual of IBM leaves it undefined. Using a parameter which 
 
 ### The omitted-argument condition
 
-`data-name-1 IS [NOT] OMITTED` is executed by the rules of Micro Focus and GnuCOBOL, and refused by those of other dialects. It is true when the `CALL` gave `OMITTED`, left out the trailing argument, or passed on, whole and `BY REFERENCE`, a parameter of its own for which it is true.
+`data-name-1 IS [NOT] OMITTED` is executed by the rules of Micro Focus and GnuCOBOL, and refused by those of other dialects. It is true when the `CALL` gave `OMITTED`, left out the trailing argument, or passed on, whole, a parameter of its own for which it is true.
 
 - Micro Focus: HRLHLHPDF60L, the same as ISO/IEC FCD 1989:2001 8.8.4.1.7. data-name-1 has to be a formal parameter of the program (syntax rule 1); any other item is refused before the program runs.
-- GnuCOBOL: no manual of 3.2 has it. The OpenCOBOL 1.1 Programmers Guide (2009) has it as a class condition whose item "must be a LINKAGE SECTION item defined on the USING clause" (6.1.4.2.2, note 6, p. 6-6). cobc 3.2 (measured with `-std=default` and `mf`) gives the same in the three cases, and takes `NULL` as `OMITTED`; it also takes any other item, which is refused here, as the guide does not allow it.
+- Micro Focus, passing on: general rule 1c names no way of passing. So a whole parameter passed on `BY REFERENCE`, `BY CONTENT` or `BY VALUE` while it is omitted is omitted in the program that is called. The copy is not made then.
+- Micro Focus, versions: the condition came with Net Express 4.0 and Server Express 4.0 (level 12). Their Language Reference lists it among the simple conditions (lrpdf6); that of Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1 and Object COBOL 4.1 lists only the relation, class, condition-name, switch-status and sign conditions. Below level 12 it is refused before the program runs.
+- GnuCOBOL: no manual of 3.2 has it. The OpenCOBOL 1.1 Programmers Guide (2009) has it as a class condition whose item "must be a LINKAGE SECTION item defined on the USING clause" (6.1.4.2.2, note 6, p. 6-6). cobc 3.2 also takes any other item, which is refused here, as the guide does not allow it.
+- GnuCOBOL, what no document tells: two points of the [unspecified-behaviour policy](../../unspecified-behaviour.md#registered-points), refused by default, followed by `measured` as cobc 3.2 does (measured with `-std=default` and `mf`).
+  - `UCA001`: a parameter passed on whole `BY REFERENCE` while it is omitted. Refused where the `CALL` passes it.
+  - `UCA002`: a null address as the argument (`NULL`, or a `BASED` item without an address). Refused where `IS OMITTED` is evaluated.
+  - A copy `BY CONTENT` of an omitted parameter stops cobc 3.2 with a signal; here the `CALL` ends with an error, as the copy uses storage the parameter does not have.
 - Refused before the program runs: in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, and in a program with an `ENTRY` statement, as a `CALL` of an entry point passes nothing to the parameters of the header here.
 - Refused where it is evaluated: in the main program, which no `CALL` activated; cobc 3.2 makes no executable program of one with `USING`.
-- A copy `BY CONTENT` of a parameter which is omitted uses its storage, which it does not have, so the `CALL` ends with an error.
+- Other dialects: an omitted parameter is not passed on, also not as the record of `ADDRESS OF` it; the `CALL` ends with an error.
 - Java and compiled programs refuse the condition, with its page.
-- Tests: `omitted_argument_condition_hrlhlhpdf60l`, `omitted_argument_condition_refused_hrlhlhpdf60l` and `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `omitted_argument_condition_is_not_translated_hrlhlhpdf60l` (cobaltite-java, `tests/micro_focus.rs`); `omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m` (cobaltite-cli, `tests/compile.rs`).
+- Tests: `omitted_argument_condition_hrlhlhpdf60l`, `omitted_argument_condition_of_gnucobol_uca001_uca002`, `omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l`, `omitted_argument_condition_refused_hrlhlhpdf60l` and `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `micro_focus_instance_of_hrlhlhpdf60m` (a method, `tests/objects.rs`); `omitted_argument_condition_is_not_translated_hrlhlhpdf60l` (cobaltite-java, `tests/micro_focus.rs`); `omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m` (cobaltite-cli, `tests/compile.rs`).
 
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`. If two `SORT`s of a program use

@@ -181,11 +181,13 @@ impl Lowerer<'_> {
     }
 
     /// The omitted-argument condition, `data-name-1 IS [NOT] OMITTED` (ISO/IEC FCD 1989:2001 8.8.4.1.7), by the rules of:
-    /// - Micro Focus: HRLHLHPDF60L; data-name-1 is a formal parameter of the source element (syntax rule 1);
+    /// - Micro Focus: HRLHLHPDF60L, from level 12 (see `before_net_express_4`); data-name-1 is a formal
+    ///   parameter of the source element (syntax rule 1);
     /// - GnuCOBOL: no manual of 3.2 tells it. The OpenCOBOL 1.1 Programmers Guide (2009) has it as a class condition,
     ///   whose identifier "must be a LINKAGE SECTION item defined on the USING clause" (6.1.4.2.2, note 6, p. 6-6), and
-    ///   cobc 3.2 (measured 2026-12-25, -std=default and mf) finds omitted what OMITTED, a trailing argument left out, a
-    ///   parameter passed on while omitted, and NULL give, as Micro Focus and the FCD tell (general rule 1).
+    ///   cobc 3.2 (measured 2026-12-25, -std=default and mf) finds omitted what OMITTED and a trailing argument left out
+    ///   give, as Micro Focus and the FCD tell (general rule 1). A parameter passed on while omitted, and a null address,
+    ///   which no document tells, are the points UCA001 and UCA002, decided where they happen in the interpreter.
     ///
     /// Others are refused, as only these manuals were read for it. So is the condition in a program for CICS, which CICS
     /// gives DFHEIBLK and DFHCOMMAREA, and in one with an ENTRY statement, as only ENTRY with the name alone is executed,
@@ -206,6 +208,9 @@ impl Lowerer<'_> {
                 ))
             }
         };
+        if let Some(why) = self.before_net_express_4("the omitted-argument condition", &text) {
+            return error(node, why);
+        }
         if self.cics_area.is_some() {
             return error(node, format!(
                 "not supported: the omitted-argument condition {text} in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, \
@@ -1171,4 +1176,20 @@ struct Form {
     evaluated: bool,
     /// An operator came before in the same condition: the relation is an abbreviation.
     abbreviated: bool,
+}
+
+impl Lowerer<'_> {
+    /// [MF] Why `what` is refused at a level of Micro Focus before 12: the omitted-argument and instance-of conditions came
+    /// with Net Express 4.0 and Server Express 4.0, whose Language Reference has them (lrpdf6: "The simple conditions are
+    /// the relation, class, condition-name, switch-status, sign and omitted-argument conditions"; lhpdf60l and lhpdf60m of
+    /// Server Express 4.0 SP1 and later). Those of Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1 and Object
+    /// COBOL 4.1 have neither: their simple conditions are "the relation, class, condition-name, switch-status, and sign
+    /// conditions" (lrpdf6), and no page tells of an instance-of condition.
+    pub(crate) fn before_net_express_4(&self, what: &str, text: &str) -> Option<String> {
+        let level = self.program.settings.rules.mf_level().filter(|&l| l < 12)?;
+        Some(format!(
+            "not supported: {what} {text} at level {level} of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 \
+             (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"
+        ))
+    }
 }

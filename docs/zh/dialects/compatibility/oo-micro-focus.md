@@ -143,18 +143,18 @@ NilObject 的以下方法被拒绝（clnill02）：
 `object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` 按 HRLHLHPDF60M 所述执行，适用于用 COBOL 编写的类的对象；页面未说明的情况被拒绝（测试 `micro_focus_instance_of_hrlhlhpdf60m`）。
 
 - 对该类或其子类的实例为真（一般规则 1）；有 `ONLY` 时不包括子类（规则 3）。
-- 有 `FACTORY` 时，对该类的类对象为真（规则 2 和 4）。类对象不是任何类的实例。
+- 有 `FACTORY` 时，对该类的类对象为真（规则 2 和 4）。
 - 主体是对象引用（语法规则 1），也可以是 `SELF` 或 `NIL`；类是 `CLASS-CONTROL` 中的类（语法规则 2），运行时以其文件命名。
 - 空引用和 `NIL` 指向 NilObject（10.6.1），其类 "nil" 继承 Base（Personal COBOL for Windows 1.1 的 nil.cbl）：它是 "nil" 和 Base 的实例，不是其他类的实例。
 
 在求值处拒绝：
 
 - 有 `FACTORY` 无 `ONLY` 时子类的类对象：规则 2 只说该类本身的工厂，而规则 4 加上“and not one of its subclasses”；
-- 无 `FACTORY` 时拿类对象与 Base 比较，因为它的元类 Behavior 继承 Base；
+- 无 `FACTORY` 时拿类对象与任何类比较：它的元类是继承 Base 的 Behavior，而页面在这里只说实例；
 - 不是用 COBOL 编写的类库对象，如 CharacterArray，这里没有它的层次；
 - 作为 class-name-1 的类扩展，它向一个类添加方法，自己没有对象。
 
-在程序运行前拒绝：接口（interface-name-1），因为不执行接口；托管 COBOL 的 instance-of-expression，其主体是任意表达式或类型不是类名（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）；不是对象引用的主体。Java 和编译后的程序拒绝这个条件，并给出其页面。
+在程序运行前拒绝：Micro Focus 级别 12 以下，因为这个条件从 Net Express 4.0 和 Server Express 4.0 开始（Server Express 4.0 SP1 的 lhpdf60m；Net Express 3.1 和 Server Express 2.2 SP1 的 Language Reference 中没有）；接口（interface-name-1），因为不执行接口；托管 COBOL 的 instance-of-expression，其主体是任意表达式或类型不是类名（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）；不是对象引用的主体。Java 和编译后的程序拒绝这个条件，并给出其页面。
 
 ## Base 和 Behavior 的方法
 
