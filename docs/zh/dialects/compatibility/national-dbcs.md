@@ -52,7 +52,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 字符采用源程序的代码页，由 `--encoding` 给出，即 Shift_JIS 或 EUC-JP；没有它则这些数据项被拒绝。
 - 固定格式和可变格式的列按该代码页的字节计数，所以 EUC 的半角片假名占两列（FLAGEUC 的消息 1092，HRCDRHCDIRCH；HRLHLHINTR01U999）；IBM 和 GC 也一样（[input.md](../../using/input/README.md#源程序的编码)）。
 - 在 `DBSPACE`（`MF"7"` 以上的默认值）下，DBCS 空格在 Shift JIS 中为 X'8140'，在 EUC 中为 X'A1A1'（HRLHLHEDBC0N）；在 `NODBSPACE` 下为 x"2020"（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` 被接受（自 T0228 起）。它是 `DBSPACE` 的一种形式，所以 DBCS 空格和填充与 `DBSPACE` 相同；它自己的规则只针对与 `SPACE` 的比较（HRCDRHCDIR2J）。
+- `DBSPACE"MIXED"` 从 2.3 Update 1 起被接受（自 T0228 起）；`MF:2.3` 及以前拒绝，因为 2.3 的页面没有 MIXED（ED23 的 HRCDRHCDIR2J）。它是 `DBSPACE` 的一种形式，所以 DBCS 空格和填充与 `DBSPACE` 相同；它自己的规则只针对与 `SPACE` 的比较（HRCDRHCDIR2J）。
   - 在 `IF`、`EVALUATE` 和 `PERFORM UNTIL` 中，数据项与 `SPACE` 的等于或不等于比较按该页面进行。PIC G 或 N 的项，若每两个字节是一个 DBCS 空格或两个单字节空格，则等于 `SPACE`。字母数字项（也包括组项和引用修改的部分），若只含单字节空格和 DBCS 空格，则等于 `SPACE`；DBCS 空格可在任何字节位置，但须在项内。
   - 长度不同的两个数据项，在较短者的长度内没有差异时，若较长者的其余部分按上述规则等于 `SPACE`，则相等。
   - 页面没有提到其他比较：大小顺序（`<`、`>`、`THRU`）、字面量、88 级、`SEARCH` 和其他表意常量。它们按一般规则执行。只有当页面规则认为两者相等、一般规则认为不等，并且该关系因此给出与相等时不同的结果时，程序才停止，并给出指明 HRCDRHCDIR2J 的消息。

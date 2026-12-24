@@ -76,7 +76,7 @@ Characters and spaces:
 - With `DBSPACE`, the default above
   `MF"7"`, the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
   (HRCDRHCDIR2J).
-- `DBSPACE"MIXED"` is accepted (since T0228). It is a form of `DBSPACE`, so the DBCS space and the padding are those of `DBSPACE`; its own rules are for comparisons with `SPACE` (HRCDRHCDIR2J).
+- `DBSPACE"MIXED"` is accepted (since T0228) from 2.3 Update 1 on; with `MF:2.3` and before it is refused, as the page of 2.3 has no MIXED (HRCDRHCDIR2J of ED23). It is a form of `DBSPACE`, so the DBCS space and the padding are those of `DBSPACE`; its own rules are for comparisons with `SPACE` (HRCDRHCDIR2J).
   - In `IF`, `EVALUATE` and `PERFORM UNTIL`, a comparison for equal or not equal of a data item with `SPACE` follows the page. A PIC G or N item is equal to `SPACE` if each pair of bytes is a DBCS space or two single-byte spaces. An alphanumeric item (also a group or a reference-modified part) is equal to `SPACE` if it has only single-byte spaces and DBCS spaces, the DBCS spaces at any byte offset but within the item.
   - Two data items of different lengths with no difference within the shorter are equal if the rest of the longer is equal to `SPACE` by these rules.
   - The page names no other comparison: an order (`<`, `>`, `THRU`), a literal, a level 88, `SEARCH` and other figurative constants. These keep the general rule. Only where the page's rules make the operands equal, the general rule does not, and the relation then gives another answer than it would for equal operands, the program stops with a message naming HRCDRHCDIR2J.
