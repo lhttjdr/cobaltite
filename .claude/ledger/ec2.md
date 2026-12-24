@@ -6,8 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0400 runtime-engineer since 2026-12-25 01:59: rules options, interp micro_focus_values, manual_pages
-- T0409 runtime-engineer since 2026-12-25 02:03: audit probes, own target w/t0409-audit
+- T0408 grammar-engineer since 2026-12-25 02:40: rules oracle+unspecified, cli input, java unspecified, golden full; own target w/t0408-sql-tab-point
+- T0411 runtime-engineer since 2026-12-25 02:04: core line endings, golden full, semantics/interp
 
 
 
@@ -68,6 +68,9 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 02:15 T0409 runtime-engineer used ~10 min (audit probes: cobaltite debug build of main 6fc7a3406 in own w/t0409-audit, probe runs only, no cargo test; w/t0409-audit removed; box left up for the PM)
+- 2026-12-25 02:15 T0400 runtime-engineer used ~4 min (review fix: rules, interp micro_focus_values+micro_focus, manual_pages, check 0 warnings; target/tmp removed; box left up)
+- 2026-12-25 02:08 T0400 runtime-engineer used ~10 min (rules, interp micro_focus*, java micro_focus, backend, manual_pages, workspace check 0 warnings; target/tmp removed; box left up for the PM)
 - 2026-12-25 01:49 T0404 grammar-engineer used ~20 min (parser all, manual_pages, semantics+interp 58 binaries, golden full 3/3, check 0 warnings, overview regenerated; target/tmp and release removed; box left up for the PM)
 - 2026-12-25 01:31 T0404 grammar-engineer used ~5 min (kg smoke, grammars, parser dialects 150/151 then fixed, diagrams 10/10; the full run was cut at cobaltite-parser when the box went to stopping; target/tmp not removed, box down)
 - 2026-12-25 01:26 T0387 procobol-engineer used ~6 min (re-review fixes 79347538a: workspace check 0 warnings, java sql 181/181, cli oracle with_the_database 4/4 under flock /tmp/cobaltite-oracle.lock; target/tmp removed; box left up for the PM). Registration under "In use" missed (script error), no line to remove.

@@ -6,10 +6,12 @@ priority: high
 size: M
 estimate_h: 2.5
 actual_min: 0
-progress: 0
-state: planned
-worktree:
-branch:
+progress: 10
+started: 2026-12-25 02:06
+state: running
+updated: 2026-12-25 02:30
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0410-paren-string
+branch: t0410-paren-string
 depends: T0407 (condition positions in the same reader), batch 242 (Unspecified.java)
 claims: crates/cobaltite-ir/src/strings.rs (~515), the relation-condition operand check, crates/cobaltite-rules/unspecified/*.toml, generated Unspecified.java, docs (evidence README, unspecified-behaviour, semantic rules) en/zh/ja
 ---
@@ -22,11 +24,15 @@ From T0406 (tasks/T0406-mf-paren-operand-string-numeric.md, Result with page IDs
 Tests per T0406 Result, each naming the page; every refusal reached by a program at default and non-default level. Docs en/zh/ja, compatibility rows, search record into docs/evidence/README.md.
 
 ## Time
+- 2026-12-25 02:06 → (open) runtime-engineer
 
 ## Log
 
 - 2026-12-25 pm: created from T0406 Result; starts after T0407 and batch 242.
+- 2026-12-25 02:06 runtime-engineer: started; read brief, T0406 Result.
+- 2026-12-25 02:30 runtime-engineer: PM note: MF point registration held until T0412 reports; doing STRING receiver rule (ISO/IBM/GC), T0407-review items, page-citing messages. cobc 3.2 measured (all -std): STRING "12" "34" INTO 9(10) VALUE 0 -> 1234000000; S9(4) VALUE -1 <- "12" -> bytes 120J; cobc also accepts Z(5)9, JUSTIFIED and COMP receivers and writes raw bytes (left-justified, binary 0x3132) -> kept refused (ISO VI-131 rule 4), noted as open.
 
 ## Result
 
 ## Notes for others
+- 2026-12-25 02:06 pm: dispatched from t0407 tip 3b9568633 (T0407 ready-to-merge). Added from T0407 review nit 2: errors in EVALUATE WHEN objects told at the start of the object, unsupported(self.node) at the condition start, and an EVALUATE-abbreviated subject losing its DBCS flag (`subject.map(|s| (s, false))` in conditions.rs) — fix with tests.
