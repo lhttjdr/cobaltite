@@ -588,7 +588,7 @@ Six rules which every program needs are settled from the manuals of RM/COBOL 12;
 
 ## The line endings of a source (T0411, 2026-12-25)
 
-No compiler page of a dialect but GnuCOBOL tells which lines a source with both CR LF and LF, or with a lone CR, has; it is the point `USR001` ([docs/using/input/README.md](../using/input/README.md#line-endings)). GnuCOBOL 3.2 was measured, and its reading is the rule for GC and the choice of `unguaranteed`.
+Only for `SOURCEFORMAT"TERMINAL"` of Micro Focus does a compiler page tell which lines a source with both CR LF and LF, or with a lone CR, has: a CR or a new-line ends a line (GUID-69AC447D). For the other formats of Micro Focus that is the point `USR001`, whose `unguaranteed` reads as that page does; for the other dialects but GC it is `USR002` ([docs/using/input/README.md](../using/input/README.md#line-endings)). GnuCOBOL 3.2 was measured, and its reading is the rule for GC and the choice of `unguaranteed` for `USR002`.
 
 - ISO/IEC FCD 1989:2001, 6 Reference format, rule 1c: the implementor specifies the meaning of lines. The 2014 and 2023 samples were not searched further.
 - Micro Focus, compiler: the only page found on how a line of source ends is that of `SOURCEFORMAT"TERMINAL"`: "The line ends when a carriage-return or new-line is found" (GUID-69AC447D, "Source Formats", Enterprise Developer 2.3 Update 1, 2.3 Update 2, 3.0 and 4.0, Visual COBOL 2.3 Update 2 to 4.0 and 11.0; `BKUSUSCOMPS033` of Enterprise Developer 2.3 Update 1 in Japanese). TERMINAL is not read here, and the pages of FIXED, VARIABLE and FREE say nothing of it.

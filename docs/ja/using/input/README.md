@@ -228,17 +228,23 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 
 <a id="line-endings"></a>
 
-**すべての行が CR LF で終わる、またはすべて LF で終わるソースはそのまま読みます。両方が混ざる、または行を終えない CR を含むソースは[マニュアルが定めない動作](../../unspecified-behaviour.md#登録済みの点)の点 `USR001` で、既定では拒否します。** GC では下の読み方が規則です。
+**すべての行が CR LF で終わる、またはすべて LF で終わるソースはそのまま読みます。両方が混ざる、または行を終えない CR を含むソースは[マニュアルが定めない動作](../../unspecified-behaviour.md#登録済みの点)の点で、既定では拒否します。Micro Focus の方言では `USR001`、GC 以外のほかの方言では `USR002` です。** GC では下の GnuCOBOL の読み方が規則です。
 
-- 読み方：各 LF は前に CR があってもなくても行を終え、単独の CR は行を終えません。GnuCOBOL 3.2 はこう読みます（実測：どちらの種類のファイルでも LF と CR LF が行を終える。注釈行の中の単独の CR はその行の残りも注釈にする。CR だけのファイルは 1 行になる）。
-- ほかの方言では、これを定めるコンパイラのページはありません。ISO は行の意味を処理系に任せています（ISO/IEC FCD 1989:2001、6 Reference format、規則 1c）。ソースの行がどう終わるかを述べる Micro Focus の唯一のページは `SOURCEFORMAT"TERMINAL"` のページで、"the line ends when a carriage-return or new-line is found"（GUID-69AC447D）とありますが、この形式はここでは読みません。ファイル ハンドラのページは行順ファイルについてのものです。検索の記録は[証拠](../../evidence/README.md#ソースの改行t04112026-12-25)にあります。
-- 既定では `run`、`compile`、`java`、`test` はそのようなファイルを拒否し、`check` は拒否をエラーとして、コードと、最初の異なる改行または単独の CR の位置とともに報告します。`--unspecified USR001=unguaranteed`、または `cobaltite.toml` の `[unspecified]` で、上の読み方で読み、保証されないという警告を出します。
-- そのようなファイルを読むとき（GC、または `unguaranteed`）、同じ行のその後に文字がある単独の CR には警告 `check.source.lone-cr` が出ます。その文字はその行の一部なので、注釈の標識の後では注釈になりますが、エディタでは別の行に表示されることがあります。
+- GnuCOBOL の読み方：各 LF は前に CR があってもなくても行を終え、単独の CR は行を終えません。GnuCOBOL 3.2 はこう読みます（実測：どちらの種類のファイルでも LF と CR LF が行を終える。注釈行の中の単独の CR はその行の残りも注釈にする。CR だけのファイルは 1 行になる）。
+- Micro Focus は 1 つの形式について定めています。`SOURCEFORMAT"TERMINAL"` では "the line ends when a carriage-return or new-line is found"（GUID-69AC447D）です。そのためそのようなソースは点ではありません。この形式自体は、ここでは読まないため拒否します（HRCDRHCDIR63）。
+- 形式 FIXED、VARIABLE、FREE については Micro Focus のページはありません：`USR001`。`--unspecified USR001=unguaranteed`（または `cobaltite.toml` の `[unspecified]`）はそのページと同じく、CR、LF、CR LF のそれぞれが行を終えるものとして読みます。警告はそのページを示します。このとき CR だけのファイルはすべての行が同じように終わるので、点ではありません。
+- ほかの方言：ISO は行の意味を処理系に任せ（ISO/IEC FCD 1989:2001、6 Reference format、規則 1c）、それらのコンパイラのページもありません：`USR002`。`--unspecified USR002=unguaranteed` は GnuCOBOL と同じく読み、保証されないという警告を出します。
+- Micro Focus のファイル ハンドラのページは行順ファイルについてのもので、ソースについてではありません。検索の記録は[証拠](../../evidence/README.md#ソースの改行t04112026-12-25)にあります。
+- 拒否すると、`run`、`compile`、`java`、`test` はそのファイルを何も実行せず、`check` は拒否をエラーとして、コードと、最初の異なる改行または単独の CR の位置とともに報告します。
+- 単独の CR を行の終わりとしない読み方（GC、または `USR002` を受け入れたとき）では、同じ行のその後に文字がある単独の CR に警告 `check.source.lone-cr` が出ます。その文字はその行の一部なので、注釈の標識の後では注釈になりますが、エディタでは別の行に表示されることがあります。
 - 以前はファイルで最初に現れた改行だけが改行だったため、CR LF のファイルに単独の LF があると、その後の行番号が 1 つ少なく報告されました。
 - 符号化の文字でないバイトの位置も同じ数え方で行を数え、`COBALTITE_LINE_ENDINGS` が設定されていればその改行を使います。
-- 言語サーバーは構文解析器の位置を構文解析器の行で対応付けます。エディタは単独の CR でも行を終えるため（言語サーバーのプロトコルも同じ）、単独の CR の後の位置はエディタではより後の行に表示されます。言語サーバーは `USR001` を報告しません。
-- `cobaltite.toml` の `[parser]` の `line-endings` は既定で `"13-10,10"`、`sticky-line-endings` は既定で false です。文法ファイルのトークンは Koopa の改行（CR LF、CR、LF、sticky）のままです。
-- テスト：`mixed_endings_are_refused_by_default_usr001`、`mixed_endings_unguaranteed_usr001`、`gnucobol_reads_mixed_endings_as_measured`、`a_copybook_with_mixed_endings_usr001`、`bad_bytes_follow_cobaltite_line_endings`（apps/cobaltite-cli/tests/line_endings.rs）、`cobol_source_ends_lines_at_lf_and_cr_lf_usr001`、`mixed_endings_and_lone_cr_are_found_usr001`、`reading_checked`（crates/cobaltite-core）、`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_usr001`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、`places_of_the_parser_after_a_lone_cr_and_mixed_endings`（apps/cobaltite-lsp）、Koopa の golden（crates/cobaltite-core/tests/golden.rs）。
+- 言語サーバーは構文解析器の位置を、GnuCOBOL と同じく読んだ構文解析器の行で対応付けます。エディタは単独の CR でも行を終えるため（言語サーバーのプロトコルも同じ）、単独の CR の後の位置はエディタではより後の行に表示されます。言語サーバーは `USR001` も `USR002` も報告しません。
+- `cobaltite.toml` の `[parser]` の `line-endings` は既定で `"13-10,10"` で、これは上の読み方です（`USR001` を受け入れたときは単独の CR も含む）。`sticky-line-endings` は既定で false です。文法ファイルのトークンは Koopa の改行（CR LF、CR、LF、sticky）のままです。
+- テスト：
+  - apps/cobaltite-cli/tests/line_endings.rs：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d`、`gnucobol_reads_mixed_endings_as_measured`、`a_copybook_with_mixed_endings_usr002`、`bad_bytes_follow_cobaltite_line_endings`。
+  - crates/cobaltite-core：`cobol_source_ends_lines_at_lf_and_cr_lf_usr002`、`mixed_endings_and_lone_cr_are_found_usr001`、`micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d`、`reading_checked`、Koopa の golden（tests/golden.rs）。
+  - そのほか：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、`places_of_the_parser_after_a_lone_cr_and_mixed_endings`（apps/cobaltite-lsp）。
 
 ## キー
 

@@ -27,11 +27,15 @@
 //!   page of a dialect but GnuCOBOL settles (ISO/IEC FCD 1989:2001, 6 rule 1c,
 //!   leaves lines to the implementor; the search: docs/evidence/README.md,
 //!   "The line endings of a source"). [`mixed_in`] finds such a file, and the
-//!   point USR001 of the registry of behaviour no manual settles decides it
+//!   points USR001 (Micro Focus) and USR002 of the registry of behaviour no manual settles decides it
 //!   (`cobaltite_ir::line_endings`).
 //! - GnuCOBOL 3.2, measured: LF and CR LF end a line in either kind of file;
 //!   a lone CR does not, and a file of CRs only is one line. That is the reading
 //!   here.
+//! - Micro Focus: under SOURCEFORMAT"TERMINAL" a CR or a new-line ends a line
+//!   (GUID-69AC447D); that format is refused as not read. For its other formats,
+//!   where no page speaks, USR001 accepted with `unguaranteed` reads a lone CR
+//!   as the end of a line too, as that page does ([`set_cr_ends_lines`]).
 //!
 //! Note: as in Java, [`LineSplitter::new`](super::LineSplitter::new) uses the
 //! [`defaults`], not the configured [`choices`]; it is the COBOL source
@@ -52,17 +56,37 @@ pub fn defaults() -> Vec<LineEnding> {
 }
 
 /// `\r\n` and `\n`: the line endings of COBOL source (see the module), and the
-/// [`choices`] unless `COBALTITE_LINE_ENDINGS` gives others.
+/// [`choices`] unless `COBALTITE_LINE_ENDINGS` gives others. With
+/// [`set_cr_ends_lines`], `\r\n`, `\r` and `\n` ([`cobol_source_with`]).
 pub fn cobol_source() -> Vec<LineEnding> {
-    vec![vec!['\r', '\n'], vec!['\n']]
+    cobol_source_with(CR_ENDS_LINES.load(std::sync::atomic::Ordering::Relaxed))
 }
 
-fn choices_cell() -> &'static Mutex<Vec<LineEnding>> {
-    static CHOICES: OnceLock<Mutex<Vec<LineEnding>>> = OnceLock::new();
-    CHOICES.get_or_init(|| {
-        let decoded = std::env::var("COBALTITE_LINE_ENDINGS").ok().and_then(|d| decode_choices(&d));
-        Mutex::new(decoded.unwrap_or_else(cobol_source))
-    })
+/// The line endings of COBOL source: `\r\n` and `\n`; with `cr_ends_lines` also a lone `\r`, after
+/// `\r\n` so that CR LF stays one ending. That is the reading of Micro Focus which USR001 accepts
+/// with `unguaranteed`: the nearest page, that of SOURCEFORMAT"TERMINAL", ends a line "when a
+/// carriage-return or new-line is found" (GUID-69AC447D).
+pub fn cobol_source_with(cr_ends_lines: bool) -> Vec<LineEnding> {
+    match cr_ends_lines {
+        true => vec![vec!['\r', '\n'], vec!['\r'], vec!['\n']],
+        false => vec![vec!['\r', '\n'], vec!['\n']],
+    }
+}
+
+static CR_ENDS_LINES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether a lone CR ends a line of COBOL source too ([`cobol_source_with`]), for the whole run: the
+/// command line sets it for a dialect of Micro Focus whose USR001 is accepted
+/// (`cobaltite_ir::line_endings::cr_ends_lines`), before any source is read. `COBALTITE_LINE_ENDINGS`
+/// still wins.
+pub fn set_cr_ends_lines(on: bool) {
+    CR_ENDS_LINES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The choices set by `COBALTITE_LINE_ENDINGS` or [`set_choices`]; `None` for [`cobol_source`].
+fn choices_cell() -> &'static Mutex<Option<Vec<LineEnding>>> {
+    static CHOICES: OnceLock<Mutex<Option<Vec<LineEnding>>>> = OnceLock::new();
+    CHOICES.get_or_init(|| Mutex::new(std::env::var("COBALTITE_LINE_ENDINGS").ok().and_then(|d| decode_choices(&d))))
 }
 
 /// The stickiness set by `COBALTITE_LINE_ENDINGS_STICKY` or [`set_sticky`]; `None` while neither did.
@@ -77,7 +101,7 @@ fn sticky_set() -> Option<bool> {
 
 /// The configured line endings, or [`cobol_source`] if none were set.
 pub fn choices() -> Vec<LineEnding> {
-    choices_cell().lock().unwrap_or_else(|e| e.into_inner()).clone()
+    choices_cell().lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(cobol_source)
 }
 
 /// Sets the choices from a definition such as `13-10,13,10`. An invalid
@@ -88,7 +112,7 @@ pub fn set_choices(definition: &str) {
 
 /// Sets the choices directly; `None` means [`cobol_source`].
 pub fn set_choice_list(choices: Option<Vec<LineEnding>>) {
-    *choices_cell().lock().unwrap_or_else(|e| e.into_inner()) = choices.unwrap_or_else(cobol_source);
+    *choices_cell().lock().unwrap_or_else(|e| e.into_inner()) = choices;
 }
 
 /// Whether a definition is valid, i.e. matches `\d+(-\d+)*(,\d+(-\d+)*)*`.
@@ -162,8 +186,11 @@ pub fn set_sticky(sticky: bool) {
 /// finds them with the configured [`choices`] and [`are_sticky_in_source`]: the index of each, in characters from
 /// 0, and its length. So the places of what the reader finds count lines as the tokens do.
 pub fn source_endings(text: &[char]) -> Vec<(usize, usize)> {
-    let choices = choices();
-    let sticky = are_sticky_in_source();
+    source_endings_with(text, &choices(), are_sticky_in_source())
+}
+
+/// As [`source_endings`], with the line endings `choices`, sticky or not.
+pub fn source_endings_with(text: &[char], choices: &[LineEnding], sticky: bool) -> Vec<(usize, usize)> {
     let mut detected: Option<usize> = None;
     let mut found = Vec::new();
     let mut i = 0;
@@ -217,8 +244,13 @@ impl Mixed {
 
 /// Whether the lines of a source end in more than one way, or a CR ends none ([`Mixed`]).
 pub fn mixed_in(text: &str) -> Mixed {
+    mixed_in_with(text, &choices(), are_sticky_in_source())
+}
+
+/// As [`mixed_in`], with the line endings `choices`, sticky or not.
+pub fn mixed_in_with(text: &str, choices: &[LineEnding], sticky: bool) -> Mixed {
     let chars: Vec<char> = text.chars().collect();
-    let endings = source_endings(&chars);
+    let endings = source_endings_with(&chars, choices, sticky);
     let mut mixed = Mixed::default();
     let (mut start, mut line) = (0, 1);
     let first = endings.first().map(|&(at, len)| &chars[at..at + len]);
@@ -279,10 +311,10 @@ mod tests {
     }
 
     /// COBOL source ends a line at LF and at CR LF, in any mix, and not at a lone CR (T0411: GnuCOBOL 3.2
-    /// measured; for other dialects the reading which USR001 accepts with `unguaranteed`). Unless `COBALTITE_LINE_ENDINGS` or `COBALTITE_LINE_ENDINGS_STICKY` say otherwise, which the
+    /// measured; for dialects but Micro Focus the reading which USR002 accepts with `unguaranteed`). Unless `COBALTITE_LINE_ENDINGS` or `COBALTITE_LINE_ENDINGS_STICKY` say otherwise, which the
     /// tests do not set.
     #[test]
-    fn cobol_source_ends_lines_at_lf_and_cr_lf_usr001() {
+    fn cobol_source_ends_lines_at_lf_and_cr_lf_usr002() {
         assert_eq!(cobol_source(), vec![vec!['\r', '\n'], vec!['\n']]);
         assert_eq!(encode_choices(&cobol_source()), "13-10,10");
         assert_eq!(choices(), cobol_source());
@@ -300,7 +332,7 @@ mod tests {
     }
 
     /// A source whose lines all end alike is not mixed; one with both endings, or a lone CR, is, with the place of
-    /// the first other ending and of the first lone CR as the tokens count them (USR001).
+    /// the first other ending and of the first lone CR as the tokens count them (USR001, USR002).
     #[test]
     fn mixed_endings_and_lone_cr_are_found_usr001() {
         for same in ["", "a", "a\r\nb\r\n", "a\nb\n", "a\nb"] {
@@ -313,5 +345,19 @@ mod tests {
         assert_eq!(mixed_in("ab\r  \r\n"), Mixed { other_ending: None, lone_cr: cr(1, 3, false) });
         assert_eq!(mixed_in("a\rb\r"), Mixed { other_ending: None, lone_cr: cr(1, 2, true) });
         assert_eq!(source_endings(&"a\r\nb\nc".chars().collect::<Vec<_>>()), [(1, 2), (4, 1)]);
+    }
+
+    /// Micro Focus with USR001 accepted: a lone CR ends a line too, as the nearest page, that of
+    /// SOURCEFORMAT"TERMINAL", says (GUID-69AC447D); CR LF stays one ending. A file of CRs only is then
+    /// uniform; one with CR and CR LF is mixed, at the first CR.
+    #[test]
+    fn micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d() {
+        let mf = cobol_source_with(true);
+        assert_eq!(encode_choices(&mf), "13-10,13,10");
+        assert_eq!(cobol_source_with(false), cobol_source());
+        let chars = |s: &str| s.chars().collect::<Vec<_>>();
+        assert_eq!(source_endings_with(&chars("a\r\nb\rc\nd"), &mf, false), [(1, 2), (4, 1), (6, 1)]);
+        assert!(!mixed_in_with("a\rb\r", &mf, false).is_mixed());
+        assert_eq!(mixed_in_with("ab\r\n* c\r   d\r\n", &mf, false), Mixed { other_ending: Some((2, 4)), lone_cr: None });
     }
 }

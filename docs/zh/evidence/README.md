@@ -588,7 +588,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 
 ## 源文件的换行符（T0411，2026-12-25）
 
-除 GnuCOBOL 以外，没有任何方言的编译器页面说明同时含有 CR LF 和 LF、或含有单独 CR 的源文件有哪些行；这是点 `USR001`（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 经过实测，其读法是 GC 的规则，也是 `unguaranteed` 的选择。
+只有 Micro Focus 的 `SOURCEFORMAT"TERMINAL"` 有编译器页面说明同时含有 CR LF 和 LF、或含有单独 CR 的源文件有哪些行：CR 或换行结束一行（GUID-69AC447D）。对 Micro Focus 的其他格式，这是点 `USR001`，其 `unguaranteed` 按该页面的方式读取；对 GC 以外的其他方言，这是 `USR002`（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 经过实测，其读法是 GC 的规则，也是 `USR002` 的 `unguaranteed` 的选择。
 
 - ISO/IEC FCD 1989:2001，6 Reference format，规则 1c：行的含义由实现者规定。2014 和 2023 的样本未再查找。
 - Micro Focus 编译器：唯一找到的关于源文件的行如何结束的页面是 `SOURCEFORMAT"TERMINAL"` 的页面："The line ends when a carriage-return or new-line is found"（GUID-69AC447D，"Source Formats"，Enterprise Developer 2.3 Update 1、2.3 Update 2、3.0 和 4.0，Visual COBOL 2.3 Update 2 至 4.0 和 11.0；日文 Enterprise Developer 2.3 Update 1 的 `BKUSUSCOMPS033`）。这里不读取 TERMINAL，FIXED、VARIABLE 和 FREE 的页面对此没有说明。

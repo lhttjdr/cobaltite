@@ -40,7 +40,7 @@ impl CharCodes {
         self
     }
 
-    /// How the lines of the file end, where not all alike: what the point USR001 decides (T0411).
+    /// How the lines of the file end, where not all alike: what the points USR001 and USR002 decide (T0411).
     pub fn endings(&self) -> &crate::sources::line_endings::Mixed {
         &self.endings
     }

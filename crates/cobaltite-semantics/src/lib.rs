@@ -54,6 +54,7 @@ use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
 
+pub use options::names_terminal_format;
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
 pub use cobaltite_rules::directives::Directives;

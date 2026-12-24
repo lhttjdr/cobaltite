@@ -155,6 +155,8 @@ impl Reading {
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);
+                // [MF] With USR001 accepted a lone CR ends a line of source too (T0411); before the file is read.
+                cobaltite_core::sources::line_endings::set_cr_ends_lines(cobaltite_ir::line_endings::cr_ends_lines(&crate::with_unspecified(session::rules(&settings).map_err(wrong)?, o)));
                 let checking = session.checking(&full, &settings).map_err(wrong)?;
                 let results = checking.parser.parse_read(Some(file), &checking.text, &checking.read);
                 // Those of the project, then those of --transaction which it does not have, as for run.

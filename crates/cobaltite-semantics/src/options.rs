@@ -351,6 +351,16 @@ fn layout_of(source: &Rc<Tree>) -> cobaltite_rules::cobsql::Layout {
     source.tokens_after_preprocessing().first().map_or(cobaltite_rules::cobsql::Layout::Fixed, layout_of_token)
 }
 
+/// [MF] Whether the source, or the directives from outside it, give SOURCEFORMAT"TERMINAL", whose lines end at a CR or a
+/// new-line (GUID-69AC447D), so that how they end is settled and is no point USR001 (T0411); the format itself is
+/// refused (HRCDRHCDIR63, see `cobaltite_rules::options::names_terminal_format`).
+pub fn names_terminal_format(source: &Rc<Tree>, outside: &Directives) -> bool {
+    let names = cobaltite_rules::options::names_terminal_format;
+    let mut directives = Vec::new();
+    in_order(source, &mut false, &mut directives, &mut Vec::new());
+    outside.outside.iter().any(|t| names(t)) || directives.iter().filter_map(|(d, _)| line(d)).any(|l| matches!(l, Line::Set(t) if names(&t)))
+}
+
 #[cfg(test)]
 mod marks {
     #[test]

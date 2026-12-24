@@ -173,6 +173,8 @@ impl Reader<'_> {
                     ExitCode::from(3)
                 };
                 let rules = crate::with_unspecified(session::rules(&settings).map_err(failed)?, o);
+                // [MF] With USR001 accepted a lone CR ends a line of source too (T0411); before the file is read.
+                cobaltite_core::sources::line_endings::set_cr_ends_lines(cobaltite_ir::line_endings::cr_ends_lines(&rules));
                 let directives = session::directives(&settings).map_err(failed)?;
                 let oracle = session::oracle(&settings).map_err(failed)?;
                 let outcome = session.outcome(&full, &settings, *target).map_err(failed)?;
@@ -266,8 +268,8 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
             code = 1;
             continue;
         }
-        // Mixed line endings, which USR001 decides (T0411); a refused file is not executed.
-        let endings = cobaltite_ir::line_endings::line_endings(&source_bytes, &rules);
+        // Mixed line endings, which USR001 (Micro Focus) or USR002 decides (T0411); a refused file is not executed.
+        let endings = cobaltite_ir::line_endings::line_endings(&source_bytes, &rules, cobaltite_semantics::names_terminal_format(&tree, &directives));
         for w in &endings.warnings {
             let line = format!("{}:{}:{}: warning: {}", place(file, &w.position), w.position.line, w.position.column, w.text);
             sink.warning(&line, "source", ids::SOURCE_LONE_CR, &w.text, |p| json::ir_position(p, file, &w.position));
@@ -277,7 +279,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
                 let line = format!("{}:{}", place(file, &e.position), e);
                 match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
                     Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
-                    None => unreachable!("a refusal of USR001 names it"),
+                    None => unreachable!("a refusal of USR001 or USR002 names it"),
                 }
             }
             code = 1;

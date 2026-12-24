@@ -904,6 +904,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     // The policy for behaviour no manual settles goes with the rules to every place which asks
     // (cobaltite_rules::unspecified); with --project the rules of each file have that of the project.
     o.rules = with_unspecified(o.rules.clone(), &o);
+    // [MF] With USR001 accepted a lone CR ends a line of source too (T0411, GUID-69AC447D); before any is read.
+    cobaltite_core::sources::line_endings::set_cr_ends_lines(cobaltite_ir::line_endings::cr_ends_lines(&o.rules));
     Ok(o)
 }
 
@@ -1553,10 +1555,11 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             return found;
         }
     };
-    // Mixed line endings, which USR001 decides (T0411): an error where it is refused, as run refuses the
+    // Mixed line endings, which USR001 (Micro Focus) or USR002 decides (T0411): an error where it is refused, as run refuses the
     // file; a warning at a lone CR with text after it.
     if matches!(show, Show::Problems) {
-        let endings = cobaltite_ir::line_endings::line_endings(&read.semantics.source_bytes, &read.semantics.rules);
+        let terminal = cobaltite_semantics::names_terminal_format(tree, &read.semantics.directives);
+        let endings = cobaltite_ir::line_endings::line_endings(&read.semantics.source_bytes, &read.semantics.rules, terminal);
         let place = |p: &cobaltite_ir::Position| format!("{}:{}:{}", p.file.as_deref().map_or_else(|| file.display().to_string(), run::from_here), p.line, p.column);
         for e in &endings.refused {
             found.failed += 1;

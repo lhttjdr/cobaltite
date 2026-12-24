@@ -588,7 +588,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
 
 ## ソースの改行（T0411、2026-12-25）
 
-GnuCOBOL 以外のどの方言にも、CR LF と LF の両方、または単独の CR を含むソースがどの行を持つかを述べるコンパイラのページはありません。これは点 `USR001` です（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 は実測し、その読み方を GC の規則と `unguaranteed` の選択にしています。
+CR LF と LF の両方、または単独の CR を含むソースがどの行を持つかを述べるコンパイラのページは、Micro Focus の `SOURCEFORMAT"TERMINAL"` のものだけです。CR または改行が行を終えます（GUID-69AC447D）。Micro Focus のほかの形式では点 `USR001` で、その `unguaranteed` はそのページと同じく読みます。GC 以外のほかの方言では `USR002` です（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 は実測し、その読み方を GC の規則と `USR002` の `unguaranteed` の選択にしています。
 
 - ISO/IEC FCD 1989:2001、6 Reference format、規則 1c：行の意味は処理系が定めます。2014 と 2023 のサンプルはそれ以上探していません。
 - Micro Focus のコンパイラ：ソースの行がどう終わるかについて見つかった唯一のページは `SOURCEFORMAT"TERMINAL"` のページです："The line ends when a carriage-return or new-line is found"（GUID-69AC447D、"Source Formats"、Enterprise Developer 2.3 Update 1、2.3 Update 2、3.0、4.0、Visual COBOL 2.3 Update 2 から 4.0 と 11.0、日本語の Enterprise Developer 2.3 Update 1 の `BKUSUSCOMPS033`）。TERMINAL はここでは読まず、FIXED、VARIABLE、FREE のページはこれについて何も述べていません。

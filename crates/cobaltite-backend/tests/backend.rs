@@ -822,10 +822,10 @@ fn micro_focus_tabs_of_the_settings_hrcdrhcdirce() {
 
 /// The batch parse reads COBOL source as check and run do: each LF ends a line, after a CR or
 /// not, and a lone CR ends none; the settings say so by default. This is the reading GnuCOBOL 3.2
-/// measures and the one USR001 accepts with `unguaranteed`; text given to the editor is not
-/// checked for USR001 (T0411, docs/using/input/README.md#line-endings).
+/// measures and the one USR002 accepts with `unguaranteed`; text given to the editor is not
+/// checked for USR001 or USR002 (T0411, docs/using/input/README.md#line-endings).
 #[test]
-fn mixed_line_endings_usr001() {
+fn mixed_line_endings_usr002() {
     let settings = ParserSettings::default();
     assert_eq!((settings.line_endings.as_str(), settings.sticky_line_endings), ("13-10,10", false));
     let b = CobaltiteBackend::new();

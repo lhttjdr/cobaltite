@@ -1,10 +1,14 @@
 //! A source whose lines end in CR LF and in LF alike, as a file edited on Windows and on UNIX, or
-//! with a CR which ends no line (T0411). GnuCOBOL 3.2, measured, ends a line at each LF, with a CR
-//! before it or not, and at no lone CR: that is the rule for GC, and the reading here. For the other
-//! dialects no compiler page settles it (ISO/IEC FCD 1989:2001, 6 rule 1c, leaves lines to the
-//! implementor; the only page of Micro Focus, GUID-69AC447D, is about SOURCEFORMAT"TERMINAL", which is
-//! not read here; the search: docs/evidence/README.md, "The line endings of a source"), so such a file
-//! is the point USR001: refused by default, read as GnuCOBOL does with `unguaranteed`.
+//! with a CR which ends no line (T0411); the search: docs/evidence/README.md, "The line endings of a
+//! source".
+//! - GnuCOBOL 3.2, measured, ends a line at each LF, with a CR before it or not, and at no lone CR:
+//!   the rule for GC.
+//! - Micro Focus: under SOURCEFORMAT"TERMINAL" a line ends at a CR or a new-line (GUID-69AC447D), so
+//!   such a file is no point there (that format is refused as not read, HRCDRHCDIR63). In the other
+//!   formats no page speaks: the point USR001, refused by default; with `unguaranteed` a lone CR ends a
+//!   line too, as on that page.
+//! - The other dialects (ISO/IEC FCD 1989:2001, 6 rule 1c, leaves lines to the implementor): the point
+//!   USR002, refused by default, read as GnuCOBOL does with `unguaranteed`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -76,20 +80,22 @@ fn program(last: &str) -> String {
 const UNDEFINED: &str = "           MOVE UNDEFINED-ONE TO UNDEFINED-TWO.";
 const CALL: &str = "           CALL \"NOT-THERE\".";
 
-/// By default, the IBM dialect and MF: check tells USR001 as an error at the first other ending, and run
-/// executes nothing.
+const MF: &[&str] = &["--dialect", "MF"];
+
+/// By default, MF (USR001) and the IBM dialect (USR002): check tells the point as an error at the first
+/// other ending, and run executes nothing.
 #[test]
-fn mixed_endings_are_refused_by_default_usr001() {
+fn mixed_endings_are_refused_by_default_usr001_usr002() {
     let f = Folder::new("refused", "MIX.cbl", program(CALL).as_bytes());
     let column = COMMENT.len() as i64 + 1;
-    for dialect in [&[][..], &["--dialect", "MF"][..]] {
+    for (dialect, code_of, name) in [(&[][..], "USR002", "unspecified.source.mixed-line-endings-other"), (MF, "USR001", "unspecified.source.mixed-line-endings")] {
         let (code, out, err) = cobaltite(&f.0, &[&["check"][..], dialect, &["MIX.cbl"]].concat());
         assert_eq!(code, Some(1), "{dialect:?}: {out}{err}");
-        assert!(format!("{out}{err}").contains(&format!("MIX.cbl:4:{column}: a source with lines which end in CR LF and lines which end in LF, from here on (USR001 ")), "{dialect:?}: {out}{err}");
+        assert!(format!("{out}{err}").contains(&format!("MIX.cbl:4:{column}: a source with lines which do not all end in the same way, from here on ({code_of} ")), "{dialect:?}: {out}{err}");
         let (code, out, err) = cobaltite(&f.0, &[&["check", "--json"][..], dialect, &["MIX.cbl"]].concat());
         assert_eq!((code, err.as_str()), (Some(1), ""), "{dialect:?}: {out}");
         let d = document(&out);
-        let refused = with_id(&d, "USR001");
+        let refused = with_id(&d, code_of);
         assert_eq!(refused.len(), 1, "{dialect:?}: {d}");
         assert_eq!((&refused[0]["severity"], &refused[0]["kind"], &refused[0]["level"]), (&json!("error"), &json!("unspecified"), &json!("refuse")), "{d}");
         assert_eq!(refused[0]["position"], json!({ "file": "MIX.cbl", "line": 4, "column": column, "copy": [] }), "{d}");
@@ -97,19 +103,21 @@ fn mixed_endings_are_refused_by_default_usr001() {
         assert!(with_id(&d, "check.source.lone-cr").is_empty(), "{d}");
         let (code, out, err) = cobaltite(&f.0, &[&["run"][..], dialect, &["MIX.cbl"]].concat());
         assert_eq!((code, out.as_str()), (Some(1), ""), "{dialect:?}: {err}");
-        assert!(err.contains("(USR001 unspecified.source.mixed-line-endings, unknown:"), "{dialect:?}: {err}");
+        assert!(err.contains(&format!("({code_of} {name}, unknown:")), "{dialect:?}: {err}");
         let (code, out, err) = cobaltite(&f.0, &[&["run", "--json"][..], dialect, &["MIX.cbl"]].concat());
         assert_eq!((code, err.as_str()), (Some(1), ""), "{dialect:?}: {out}");
         let d = document(&out);
-        assert_eq!(with_id(&d, "USR001").len(), 1, "{dialect:?}: {d}");
+        assert_eq!(with_id(&d, code_of).len(), 1, "{dialect:?}: {d}");
         assert_eq!((&d["end"], &d["output"], &d["failure"]), (&json!("not-run"), &json!(""), &Value::Null), "{d}");
     }
     // A lone CR alone is the point too, at its place.
     let lone = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. CR.\r\n      * A\r B\r\n       PROCEDURE DIVISION.\r\n           STOP RUN.\r\n";
     let f = Folder::new("lone", "CR.cbl", lone.as_bytes());
-    let (code, out, err) = cobaltite(&f.0, &["check", "CR.cbl"]);
-    assert_eq!(code, Some(1), "{out}{err}");
-    assert!(format!("{out}{err}").contains("CR.cbl:3:10: a source with a CR which ends no line, from here on (USR001 "), "{out}{err}");
+    for (dialect, code_of) in [(&[][..], "USR002"), (MF, "USR001")] {
+        let (code, out, err) = cobaltite(&f.0, &[&["check"][..], dialect, &["CR.cbl"]].concat());
+        assert_eq!(code, Some(1), "{dialect:?}: {out}{err}");
+        assert!(format!("{out}{err}").contains(&format!("CR.cbl:3:10: a source with a CR which ends no line, from here on ({code_of} ")), "{dialect:?}: {out}{err}");
+    }
 }
 
 /// The diagnostics of a source read as GnuCOBOL reads it: an undefined name on line 8, where an editor
@@ -143,20 +151,77 @@ fn runs_as_measured(f: &Folder, options: &[&str]) -> Value {
     d
 }
 
-/// `unguaranteed` reads the file as GnuCOBOL does, with the warning of USR001 (default dialect and MF).
+/// The IBM dialect with USR002 `unguaranteed`: read as GnuCOBOL does, with the warning of the point.
 #[test]
-fn mixed_endings_unguaranteed_usr001() {
+fn mixed_endings_unguaranteed_usr002() {
     let check = Folder::new("unguaranteed-check", "MIX.cbl", program(UNDEFINED).as_bytes());
     let run = Folder::new("unguaranteed-run", "MIX.cbl", program(CALL).as_bytes());
-    for dialect in [&[][..], &["--dialect", "MF"][..]] {
-        let options = [dialect, &["--unspecified", "USR001=unguaranteed"]].concat();
-        let d = read_as_measured(&check, &options);
-        let point = with_id(&d, "USR001");
-        assert_eq!(point.len(), 1, "{dialect:?}: {d}");
-        assert_eq!((&point[0]["severity"], &point[0]["level"]), (&json!("warning"), &json!("unguaranteed")), "{d}");
-        let d = runs_as_measured(&run, &options);
-        assert_eq!(with_id(&d, "USR001").len(), 1, "{dialect:?}: {d}");
-    }
+    let options = ["--unspecified", "USR002=unguaranteed"];
+    let d = read_as_measured(&check, &options);
+    let point = with_id(&d, "USR002");
+    assert_eq!(point.len(), 1, "{d}");
+    assert_eq!((&point[0]["severity"], &point[0]["level"]), (&json!("warning"), &json!("unguaranteed")), "{d}");
+    assert!(point[0]["text"].as_str().unwrap().contains("as GnuCOBOL 3.2 does (measured)"), "{d}");
+    let d = runs_as_measured(&run, &options);
+    assert_eq!(with_id(&d, "USR002").len(), 1, "{d}");
+    // USR001 is that of Micro Focus: here it changes nothing.
+    let (code, _, err) = cobaltite(&check.0, &["check", "--unspecified", "USR001=unguaranteed", "MIX.cbl"]);
+    assert!(code == Some(1) && err.contains("(USR002 "), "{err}");
+}
+
+/// MF with USR001 `unguaranteed`: a lone CR ends a line too, as the page of SOURCEFORMAT"TERMINAL" says
+/// of that format (GUID-69AC447D), so the DISPLAY after the CR of the comment line 6 is a line of its own,
+/// line 7, and is executed; the lines after it are counted as an editor which ends a line at a CR counts
+/// them. The warning of the point names the page; no CR is left that ends no line.
+#[test]
+fn micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d() {
+    let check = Folder::new("mf-check", "MIX.cbl", program(UNDEFINED).as_bytes());
+    let run = Folder::new("mf-run", "MIX.cbl", program(CALL).as_bytes());
+    let options = [MF, &["--unspecified", "USR001=unguaranteed"]].concat();
+    let (code, out, err) = cobaltite(&check.0, &[&["check", "--json"][..], &options, &["MIX.cbl"]].concat());
+    assert_eq!((code, err.as_str()), (Some(1), ""), "{out}");
+    let d = document(&out);
+    let found: Vec<&Value> = d["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains("UNDEFINED-ONE")).collect();
+    assert_eq!(found.len(), 1, "{d}");
+    assert_eq!(found[0]["position"], json!({ "file": "MIX.cbl", "line": 9, "column": 17, "end_line": 9, "end_column": 29, "copy": [] }), "{d}");
+    assert!(with_id(&d, "check.source.lone-cr").is_empty(), "{d}");
+    let point = with_id(&d, "USR001");
+    assert_eq!(point.len(), 1, "{d}");
+    assert_eq!((&point[0]["severity"], &point[0]["level"]), (&json!("warning"), &json!("unguaranteed")), "{d}");
+    assert!(point[0]["text"].as_str().unwrap().contains("GUID-69AC447D"), "{d}");
+    assert!(d["diagnostics"].as_array().unwrap().iter().all(|d| d["severity"] != "error" || d["text"].as_str().unwrap().contains("UNDEFINED-")), "{d}");
+    let (code, out, err) = cobaltite(&run.0, &[&["run"][..], &options, &["MIX.cbl"]].concat());
+    assert_eq!((code, out.as_str()), (Some(3), "A\nHIDDEN\nB\n"), "{err}");
+    assert!(err.contains("MIX.cbl:9:12"), "{err}");
+    let (code, out, err) = cobaltite(&run.0, &[&["run", "--json"][..], &options, &["MIX.cbl"]].concat());
+    assert_eq!((code, err.as_str()), (Some(3), ""), "{out}");
+    let d = document(&out);
+    assert_eq!(d["failure"]["position"], json!({ "file": "MIX.cbl", "line": 9, "column": 12, "copy": [] }), "{d}");
+    assert_eq!(with_id(&d, "USR001").len(), 1, "{d}");
+    // A file of CRs only ends all its lines alike: no point.
+    let cr = Folder::new("mf-cr", "CR.cbl", b"       IDENTIFICATION DIVISION.\r       PROGRAM-ID. CR.\r       PROCEDURE DIVISION.\r           DISPLAY \"C\".\r           STOP RUN.\r");
+    let (code, out, err) = cobaltite(&cr.0, &[&["run", "--json"][..], &options, &["CR.cbl"]].concat());
+    assert_eq!((code, err.as_str()), (Some(0), ""), "{out}");
+    let d = document(&out);
+    assert_eq!(d["output"], json!("C\n"), "{d}");
+    assert!(with_id(&d, "USR001").is_empty(), "{d}");
+}
+
+/// MF, SOURCEFORMAT"TERMINAL": its lines end at a CR or a new-line (GUID-69AC447D), so a lone CR is no
+/// point USR001; the format is refused as it is not read here (HRCDRHCDIR63): check tells that as
+/// an unsupported feature, and run executes nothing.
+#[test]
+fn terminal_format_ends_lines_at_a_cr_guid_69ac447d() {
+    let text = "      $SET SOURCEFORMAT\"TERMINAL\"\r\n       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. T.\r\n      * A\r B\r\n       PROCEDURE DIVISION.\r\n           DISPLAY \"T\".\r\n           STOP RUN.\r\n";
+    let f = Folder::new("terminal", "T.cbl", text.as_bytes());
+    let refused = "as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)";
+    let (code, out, err) = cobaltite(&f.0, &["check", "--json", "--dialect", "MF", "T.cbl"]);
+    assert_eq!((code, err.as_str()), (Some(0), ""), "{out}");
+    let d = document(&out);
+    assert!(with_id(&d, "USR001").is_empty() && with_id(&d, "check.source.lone-cr").is_empty(), "{d}");
+    assert!(d["diagnostics"].as_array().unwrap().iter().any(|d| d["id"] == "check.unsupported.feature" && d["text"].as_str().unwrap().contains(refused)), "{d}");
+    let (code, out, err) = cobaltite(&f.0, &["run", "--dialect", "MF", "T.cbl"]);
+    assert!(code != Some(0) && out.is_empty() && err.contains(refused) && !err.contains("USR001"), "{code:?} {out} {err}");
 }
 
 /// GnuCOBOL: the reading is the rule, measured with cobc 3.2, so no point is told.
@@ -164,27 +229,28 @@ fn mixed_endings_unguaranteed_usr001() {
 fn gnucobol_reads_mixed_endings_as_measured() {
     let check = Folder::new("gc-check", "MIX.cbl", program(UNDEFINED).as_bytes());
     let run = Folder::new("gc-run", "MIX.cbl", program(CALL).as_bytes());
+    let none = |d: &Value| with_id(d, "USR001").is_empty() && with_id(d, "USR002").is_empty();
     let d = read_as_measured(&check, &["--dialect", "GC"]);
-    assert!(with_id(&d, "USR001").is_empty(), "{d}");
+    assert!(none(&d), "{d}");
     let d = runs_as_measured(&run, &["--dialect", "GC"]);
-    assert!(with_id(&d, "USR001").is_empty(), "{d}");
+    assert!(none(&d), "{d}");
 }
 
 /// A copybook is read the same way: refused by default at its first other ending; with `unguaranteed` the
 /// undefined name on its third line, after a line which ends in a lone LF, is told there, with the COPY
-/// statement it came through.
+/// statement it came through (USR002; under MF see T0417).
 #[test]
-fn a_copybook_with_mixed_endings_usr001() {
+fn a_copybook_with_mixed_endings_usr002() {
     let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           COPY MIXC.\n           STOP RUN.\n";
     let f = Folder::new("copy", "MAIN.cbl", main.as_bytes());
     std::fs::write(f.0.join("MIXC.cpy"), "      * FIRST\r\n      * SECOND\n           MOVE UNDEFINED-ONE TO UNDEFINED-TWO.\r\n").unwrap();
     let (code, out, err) = cobaltite(&f.0, &["check", "--json", "--preprocess", "MAIN.cbl"]);
     assert_eq!((code, err.as_str()), (Some(1), ""), "{out}");
     let d = document(&out);
-    let refused = with_id(&d, "USR001");
+    let refused = with_id(&d, "USR002");
     assert_eq!(refused.len(), 1, "{d}");
     assert_eq!(refused[0]["position"], json!({ "file": "MIXC.cpy", "line": 2, "column": 15, "copy": [] }), "{d}");
-    let (code, out, err) = cobaltite(&f.0, &["check", "--json", "--preprocess", "--unspecified", "USR001=unguaranteed", "MAIN.cbl"]);
+    let (code, out, err) = cobaltite(&f.0, &["check", "--json", "--preprocess", "--unspecified", "USR002=unguaranteed", "MAIN.cbl"]);
     assert_eq!((code, err.as_str()), (Some(1), ""), "{out}");
     let d = document(&out);
     let found: Vec<&Value> = d["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains("UNDEFINED-ONE")).collect();
@@ -206,5 +272,5 @@ fn bad_bytes_follow_cobaltite_line_endings() {
     assert_eq!(bad.len(), 1, "{d}");
     assert_eq!((&bad[0]["position"]["line"], &bad[0]["position"]["column"]), (&json!(4), &json!(9)), "{d}");
     // All its lines end alike, in the endings given, so it is no point.
-    assert!(with_id(&d, "USR001").is_empty(), "{d}");
+    assert!(with_id(&d, "USR001").is_empty() && with_id(&d, "USR002").is_empty(), "{d}");
 }

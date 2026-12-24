@@ -98,7 +98,7 @@ pub const SOURCES: &[(&str, &str, &[&str])] = &[
 
 /// The scopes a point can have: a dialect, as rule files name them, or a subsystem. `ORACLE` is
 /// what the database answers to Pro*COBOL; what the precompiler or SQLLIB decide is `SQL`. `SOURCE` is how
-/// every dialect but GC reads the text of a source, such as its lines (USR001).
+/// every dialect but GC reads the text of a source, such as its lines (USR001, USR002).
 pub const SCOPES: &[&str] =
     &["MF", "IBM", "GC", "RM", "ACU", "FJ", "HI", "ISO", "SOURCE", "CICS", "DLI", "SQL", "ORACLE", "PLSQL", "MQ"];
 

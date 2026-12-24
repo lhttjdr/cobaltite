@@ -136,8 +136,11 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     };
     let stops = settings.tab_stops.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",");
     let tab_stops = TabStops::from_csv(&stops).map_err(ApiError::new)?;
+    // The default of the settings is the reading of COBOL source, which a lone CR may end too where the run says so
+    // (line_endings::set_cr_ends_lines, T0411).
     let line_endings = match settings.line_endings.trim() {
         "" => line_endings::cobol_source(),
+        def if def == ParserSettings::default().line_endings => line_endings::cobol_source(),
         def => line_endings::decode_choices(def)
             .filter(|c| c.iter().any(|l| !l.is_empty()))
             .ok_or_else(|| ApiError::new(format!("Invalid line endings: {def}")))?,
