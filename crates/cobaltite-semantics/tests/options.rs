@@ -220,3 +220,21 @@ fn late_truncinc_refused_bri_mjm() {
         }
     }
 }
+
+/// NOBWZSTAR (HRCDRHCDIR1L): BLANK WHEN ZERO of a picture with `*` is an error of `check`, `check.data.bwz-star`, at
+/// the clause; with BWZSTAR, the default, it is none, nor without `*`.
+#[test]
+fn blank_when_zero_with_star_hrcdrhcdir1l() {
+    let data = "01 E PIC ***9 BLANK WHEN ZERO.\n01 F PIC ZZZ9 BLANK WHEN ZERO.";
+    let of = |set: &str| {
+        let m = model(Dialect::MicroFocus, &format!("{set}{}", program("A", data, "DISPLAY E F")));
+        m.programs[0].issues.iter().filter(|i| i.id == ids::DATA_BWZ_STAR).map(|i| (i.certainty, i.text.clone(), text_of(&i.node))).collect::<Vec<_>>()
+    };
+    let issues = of("      $SET NOBWZSTAR\n");
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert_eq!(issues[0].0, Certainty::Sure);
+    assert_eq!(issues[0].1, "BLANK WHEN ZERO cannot be given for the picture ***9, which has *, with NOBWZSTAR (HRCDRHCDIR1L)");
+    assert!(issues[0].2.to_uppercase().starts_with("BLANK"), "{:?}", issues[0].2);
+    assert!(of("").is_empty());
+    assert!(of("      $SET BWZSTAR\n").is_empty());
+}

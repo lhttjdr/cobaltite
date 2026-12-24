@@ -167,6 +167,9 @@ pub struct Settings {
     /// FP-ROUNDING of Micro Focus, but with "ISO2002": all receivers of an arithmetic statement are
     /// rounded if one of the sending items is in floating point (HRCDRHCDIR8R).
     pub rounds_after_floating: bool,
+    /// FP-ROUNDING of Micro Focus, but with "ISO2002" and "OSVS": all receivers of an arithmetic statement are
+    /// rounded if one of them is in floating point (HRCDRHCDIR8R).
+    pub rounds_with_floating_receiver: bool,
     /// TRUNCCALLNAME of Micro Focus: the names which CALL and CANCEL call are cut to so many
     /// characters (HRCDRHCDIR99).
     pub call_names_cut: Option<usize>,
@@ -643,6 +646,52 @@ fn checkrefmod_refused(rules: &Rules) -> Effect {
 
 const CHECKREFMOD_UNTOLD: &str = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
 
+/// [MF] Why a value or a form of a directive of Micro Focus which its product does not have is refused, where the
+/// directive itself is there (see [`missing_at_level`]): those which came with 2.3 Update 1, 2.3 Update 2 or 4.0, by the
+/// pages of each Japanese Enterprise Developer edition (tools/mf-manuals/ja-23-directive-changes.tsv, T0395), and the
+/// parameter ROCKET, which came with 11.0 (Cumulative Changes 12.0, p. 28). Each is
+/// refused at the products of its level before the first one which has it and at all lower levels, whose books do not
+/// have it either (the pages of 2.1 to 2.3, cyadir of Object COBOL 4.1 and Server Express 4.0 SP2). A level alone stands
+/// for its latest product, so `MF:18` has what 2.3 Update 2 has and `MF:19` what 4.0 has. Only what is given is checked,
+/// not what a DIALECT sets (DIALECT"ACU" sets SIGN"ACU").
+fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
+    let before = |level: u32, first: &str| level_of_micro_focus(rules).is_some_and(|l| l < level) || product_before(rules, first);
+    let name = s.name.replace('-', "");
+    let argument = match s.whole.as_slice() {
+        [] => None,
+        [one] => Some(one.as_str()),
+        _ => return None,
+    };
+    match (name.as_str(), argument) {
+        ("NOSOURCETABSTOP", None) if before(18, "2.3U1") => Some(NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1),
+        // The parameter ROCKET, a new name of MF, came with 11.0, the only product of level 24 before 12.0.
+        ("SIGN" | "DIALECT" | "ARITHMETIC" | "PERFORMTYPE" | "FLAG", Some("ROCKET")) if before(24, "11.0") => Some(ROCKET_CAME_WITH_11_0),
+        ("SIGN", Some(value)) if !matches!(value, "ASCII" | "EBCDIC") && before(18, "2.3U1") => Some(SIGN_CAME_WITH_2_3_UPDATE_1),
+        ("COMP", Some(_)) if before(18, "2.3U2") => Some(COMP_VALUE_CAME_WITH_2_3_UPDATE_2),
+        ("RECMODE", Some("RMCOBOL")) if before(18, "2.3U1") => Some(RMCOBOL_CAME_WITH_2_3_UPDATE_1),
+        ("CHECKDIV", Some("ACOS" | "ISO2002")) if before(19, "4.0") => Some(CHECKDIV_CAME_WITH_4_0),
+        ("DIALECT", Some("ACU")) if before(18, "2.3U1") => Some(DIALECT_ACU_CAME_WITH_2_3_UPDATE_1),
+        ("NOPRINTEXT", None) if before(18, "2.3U1") => Some(NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1),
+        _ => None,
+    }
+}
+
+const NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP\"number\", as those of the products before it have";
+
+const ROCKET_CAME_WITH_11_0: &str = "which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET (\"What was new in 11.0\", p. 28 of the Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0: DIALECT, SIGN, PERFORM-TYPE, FLAG, COPYSEARCH, FP-ROUNDING and ARITHMETIC); the products before it do not have ROCKET";
+
+const SIGN_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SIGN of 2.3 (HRCDRHCDIR61 of Enterprise Developer 2.3) has only ASCII and EBCDIC, as the books of the products before it have";
+
+const COMP_VALUE_CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z of Enterprise Developer 2.3 and 2.3 Update 1) has only COMP and NOCOMP, with no parameter, as those of the products before it have";
+
+const RMCOBOL_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.3) does not have RMCOBOL, nor do the books of the products before it";
+
+const CHECKDIV_CAME_WITH_4_0: &str = "which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U of Enterprise Developer 2.3, 2.3 Update 1, 2.3 Update 2 and 3.0) has only ANSI, COBOL370, ENTCOBOL, MVS, OS390, OSVS and VSC2, and the books of the products before it have no ACOS or ISO2002 either";
+
+const DIALECT_ACU_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it";
+
+const NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of PRINT-EXT of 2.3 (HRCDRHCDIR58 of Enterprise Developer 2.3) has no NO form, as those of the products before it have none";
+
 /// Why a directive of Micro Focus is refused at a level below the last, 24, which the rules have (see
 /// [`Rules::with_syntax`]): its books do not have it, or none of the level is here. The options here are
 /// those of the pages of Visual COBOL 11.0, of level 24, which tell themselves what they do not support.
@@ -807,7 +856,8 @@ enum Effect {
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
-    RoundsAfterFloating(bool),
+    /// FP-ROUNDING: `sending` sets `rounds_after_floating`, `receiving` `rounds_with_floating_receiver`.
+    RoundsAfterFloating { sending: bool, receiving: bool },
     CallNamesCut(Option<usize>),
     CommaInSubscripts(bool),
     /// For XML, for JSON.
@@ -1038,6 +1088,7 @@ impl Settings {
             flag_cd: None,
             zero_length_false: false,
             rounds_after_floating: false,
+            rounds_with_floating_receiver: false,
             call_names_cut: None,
             comma_in_subscripts: false,
             comma_in_xml: true,
@@ -1282,6 +1333,10 @@ impl Settings {
                 } else {
                     out.push(refused(&format!("the option {}", s.text), why));
                 }
+            } else if let Some(why) = is_micro_focus.then(|| value_missing_at_level(s, &self.rules)).flatten() {
+                // A value or form which came with a later product: refused wherever it is given, cobol.dir too, as
+                // no page tells what the compiler of an earlier product does with a value it does not have.
+                out.push(refused(&format!("the option {}", s.text), why));
             } else if is_micro_focus && place != Place::Outside && s.name.eq_ignore_ascii_case("ARITHMETIC") && arithmetic_not_in_set(&self.rules) {
                 // Only the one given in $SET, not one which a DIALECT there sets.
                 out.push(refused(&format!("the option {}", s.text), ARITHMETIC_NOT_IN_SET));
@@ -1458,7 +1513,10 @@ impl Settings {
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
             Effect::ZeroLengthFalse(is_false) => self.zero_length_false = is_false,
-            Effect::RoundsAfterFloating(rounds) => self.rounds_after_floating = rounds,
+            Effect::RoundsAfterFloating { sending, receiving } => {
+                self.rounds_after_floating = sending;
+                self.rounds_with_floating_receiver = receiving;
+            }
             Effect::CallNamesCut(length) => self.call_names_cut = length,
             Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
             Effect::CommaInData(xml, json) => (self.comma_in_xml, self.comma_in_json) = (xml, json),
@@ -3924,12 +3982,13 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("RTNCODESIZE", Some("4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
         ("RTNCODESIZE", Some("8")) if level_of_micro_focus(given).is_some_and(|l| l <= 15) => Refused(RETURN_CODE_8_BEFORE_16),
         ("RTNCODESIZE", Some("8")) => rule("run.return-code", "\"s9(18)-comp-5\""),
-        // HRCDRHCDIR8R: with these all receivers are rounded where a sending item is in floating
-        // point, and also where a receiver is, but with OSVS. Receivers in floating point are refused
-        // for Micro Focus, see `can_compute_with` in cobaltite-ir, so the values do the same here.
-        ("FPROUNDING", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => Effect::RoundsAfterFloating(true),
-        ("FPROUNDING", Some("ISO2002")) => Effect::RoundsAfterFloating(false),
-        ("NOFPROUNDING", _) if is_plain => Effect::RoundsAfterFloating(false),
+        // HRCDRHCDIR8R: with these all receivers are rounded where a sending item is in floating point, and also where a
+        // receiver is, but with OSVS ("compute numeric-field floating-field = 7.7 + 1" gives 9 with VSC2, 8 with OSVS).
+        // A COMP-1 or COMP-2 item with ARITHMETIC"MF" is point UAR001, see `can_compute_with` in cobaltite-ir.
+        ("FPROUNDING", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC2")) => Effect::RoundsAfterFloating { sending: true, receiving: true },
+        ("FPROUNDING", Some("OSVS")) => Effect::RoundsAfterFloating { sending: true, receiving: false },
+        ("FPROUNDING", Some("ISO2002")) => Effect::RoundsAfterFloating { sending: false, receiving: false },
+        ("NOFPROUNDING", _) if is_plain => Effect::RoundsAfterFloating { sending: false, receiving: false },
         // HRCDRHCDIR9A: the names of copybooks are cut to so many characters, which the parser does,
         // see `copy_names` in cobaltite-grammars.
         ("TRUNCCOPY", Some(length)) => match length.parse::<u8>() {
@@ -5202,6 +5261,130 @@ mod tests {
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {last}, as with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\"")), "{text}: {all:?}");
         }
         assert!(refused("DBSPACE\"MIXED\" CHARSET\"ASCII\"").is_empty());
+    }
+
+    /// The values and forms which the pages of Enterprise Developer 2.3 do not have and a later product brought
+    /// (T0400, tools/mf-manuals/ja-23-directive-changes.tsv): NO-SOURCETABSTOP (HRCDRHCDIRCE), the SIGN values besides
+    /// ASCII and EBCDIC (HRCDRHCDIR61), RECMODE"RMCOBOL" (HRCDRHCDIR5H), DIALECT"ACU" (HRCDRHCDIR2P) and NOPRINT-EXT
+    /// (HRCDRHCDIR58) from 2.3 Update 1, COMP"opt" (HRCDRHCDIR1Z) from 2.3 Update 2, CHECKDIV"ACOS" and "ISO2002"
+    /// (HRCDRHCDIR1U) from 4.0. Refused at the products before and the lower levels, from outside the source too; at the
+    /// first product, at the level alone (its latest product) and at the last level as before. What DIALECT"ACU" sets
+    /// (SIGN"ACU") is not checked.
+    #[test]
+    fn micro_focus_values_by_product_hrcdrhcdirce_61_1z_5h_1u_2p_58() {
+        let refused = |syntax: &str, line: &str, place: Place| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            settings.apply(&Line::Set(line.into()), place)
+        };
+        let u1 = ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF"];
+        let before_u1 = ["MF:2.3", "MF:2.2U2", "MF:2.2U1", "MF:2.1", "MF:17", "MF:16"];
+        for (line, page) in [
+            ("NO-SOURCETABSTOP", "HRCDRHCDIRCE"),
+            ("SIGN\"MF\"", "HRCDRHCDIR61"),
+            ("SIGN\"IBM\"", "HRCDRHCDIR61"),
+            ("SIGN\"ACU\"", "HRCDRHCDIR61"),
+            ("SIGN\"MBP\"", "HRCDRHCDIR61"),
+            ("SIGN\"NCR\"", "HRCDRHCDIR61"),
+            ("SIGN\"REALIA\"", "HRCDRHCDIR61"),
+            ("SIGN\"VAX\"", "HRCDRHCDIR61"),
+            ("SIGN\"INCLUDED\"", "HRCDRHCDIR61"),
+            ("SIGN\"TRAILING\"", "HRCDRHCDIR61"),
+            ("SIGN\"SEPARATE\"", "HRCDRHCDIR61"),
+            ("SIGN\"TRAILING-SEPARATE\"", "HRCDRHCDIR61"),
+            ("SIGN\"LEADING\"", "HRCDRHCDIR61"),
+            ("SIGN\"LEADING-SEPARATE\"", "HRCDRHCDIR61"),
+            ("RECMODE\"RMCOBOL\"", "HRCDRHCDIR5H"),
+            ("DIALECT\"ACU\"", "HRCDRHCDIR2P"),
+            ("NOPRINT-EXT", "HRCDRHCDIR58"),
+        ] {
+            for syntax in before_u1 {
+                for place in [Place::Outside, Place::BeforeAll] {
+                    let all = refused(syntax, line, place);
+                    let why = format!("not supported: the option {line}, which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of ");
+                    assert!(all.len() == 1 && all[0].starts_with(&why) && all[0].contains(&format!("({page} of Enterprise Developer 2.3)")), "{line} {syntax}: {all:?}");
+                }
+            }
+            for syntax in u1 {
+                assert_eq!(refused(syntax, line, Place::BeforeAll), refused("MF", line, Place::BeforeAll), "{line} {syntax}");
+            }
+        }
+        // The levels up to 12 have SIGN too, with ASCII and EBCDIC only (cyadir of Object COBOL 4.1 and Server Express 4.0 SP2).
+        for syntax in ["MF:12", "MF:SX4.0SP2", "MF:OC4.1"] {
+            assert!(refused(syntax, "SIGN\"LEADING\"", Place::BeforeAll)[0].contains("came with Visual COBOL and Enterprise Developer 2.3 Update 1"), "{syntax}");
+        }
+        for syntax in before_u1.iter().chain(&u1) {
+            assert_eq!(refused(syntax, "SIGN\"ASCII\" SIGN\"EBCDIC\" SOURCETABSTOP\"4\" PRINT-EXT\"PRN\" RECMODE\"F\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        // COMP"opt" from 2.3 Update 2; COMP and NOCOMP are on the page of 2.3.
+        for syntax in ["MF:2.3U1", "MF:2.3", "MF:2.1", "MF:17", "MF:12"] {
+            for line in ["COMP\"BINARY\"", "COMP\"DISPLAY\"", "COMP\"PACKED\"", "COMP\"UNPACKED\""] {
+                let all = refused(syntax, line, Place::BeforeAll);
+                assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z")), "{line} {syntax}: {all:?}");
+            }
+            assert_eq!(refused(syntax, "COMP NOCOMP", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        for syntax in ["MF:2.3U2", "MF:18", "MF:4.0", "MF"] {
+            assert_eq!(refused(syntax, "COMP\"PACKED\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        // CHECKDIV"ACOS" and "ISO2002" from 4.0; 3.0 is of the same level 19, which alone stands for 4.0.
+        for syntax in ["MF:3.0", "MF:2.3U2", "MF:2.3", "MF:18", "MF:16", "MF:12"] {
+            for line in ["CHECKDIV\"ACOS\"", "CHECKDIV\"ISO2002\""] {
+                let all = refused(syntax, line, Place::BeforeAll);
+                assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U")), "{line} {syntax}: {all:?}");
+            }
+            assert_eq!(refused(syntax, "CHECKDIV\"OSVS\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        for syntax in ["MF:4.0", "MF:19", "MF:5.0", "MF"] {
+            assert_eq!(refused(syntax, "CHECKDIV\"ACOS\" CHECKDIV\"ISO2002\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        // Still by 11.0 at every level: RECMODE"COB370", the name on the page of 2.3 (HRCDRHCDIR5H of Enterprise
+        // Developer 2.3), is refused, and COBOL370, its name from 2.3 Update 1, taken (the names are left to T0401).
+        for syntax in ["MF:2.3", "MF:2.3U1", "MF"] {
+            assert_eq!(refused(syntax, "RECMODE\"COB370\"", Place::BeforeAll).len(), 1, "{syntax}");
+            assert_eq!(refused(syntax, "RECMODE\"COBOL370\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        // The parameter ROCKET, the name of MF from 11.0 ("What was new in 11.0", p. 28 of the Cumulative Changes of
+        // 12.0), is refused before 11.0, also at 2.3 where SIGN has only ASCII and EBCDIC (HRCDRHCDIR61).
+        let rocket = "which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET (\"What was new in 11.0\", p. 28 of the Cumulative Changes";
+        for line in ["SIGN\"ROCKET\"", "DIALECT\"ROCKET\"", "ARITHMETIC\"ROCKET\"", "PERFORM-TYPE\"ROCKET\"", "FLAG\"ROCKET\""] {
+            for syntax in ["MF:10.0", "MF:23", "MF:5.0", "MF:4.0", "MF:2.3U1", "MF:2.3", "MF:16"] {
+                for place in [Place::Outside, Place::BeforeAll] {
+                    let all = refused(syntax, line, place);
+                    assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, {rocket}")), "{line} {syntax}: {all:?}");
+                }
+            }
+            for syntax in ["MF:11.0", "MF:12.0", "MF:24", "MF"] {
+                assert_eq!(refused(syntax, line, Place::BeforeAll), Vec::<String>::new(), "{line} {syntax}");
+            }
+        }
+        for syntax in ["MF:10.0", "MF:2.3U1"] {
+            assert_eq!(refused(syntax, "SIGN\"MF\" DIALECT\"MF\" ARITHMETIC\"MF\" PERFORM-TYPE\"MF\" FLAG\"MF\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+    }
+
+    /// The values which came with a later product are refused also in cobol.dir, where the compiler of 2.3 and before
+    /// goes on without a directive it rejects (see `passes_over_rejected_in_cobol_dir`): such a directive is passed
+    /// over, but a value is not, as no page tells what that compiler does with it. HRCDRHCDIRCE,
+    /// HRCDRHCDIR61 of Enterprise Developer 2.3.
+    #[test]
+    fn micro_focus_values_by_product_in_cobol_dir_hrcdrhcdirce_61() {
+        let at = |syntax: &str, text: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let own = vec![true; text.split_whitespace().count()];
+            settings.apply_cobol_dir(text, &own)
+        };
+        for (text, why) in [
+            ("NO-SOURCETABSTOP", "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE"),
+            ("SIGN\"LEADING\"", "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SIGN of 2.3 (HRCDRHCDIR61"),
+            ("SIGN\"ROCKET\"", "which came with Visual COBOL and Enterprise Developer 11.0"),
+        ] {
+            let (refused, passed) = at("MF:2.3", text);
+            assert!(refused.len() == 1 && refused[0].starts_with(&format!("not supported: the option {text}, {why}")), "{text}: {refused:?}");
+            assert!(passed.is_empty(), "{text}: {passed:?}");
+        }
+        // A directive which 2.3 does not have is passed over there, as before.
+        let (refused, passed) = at("MF:2.3", "EBC-COL-SEQ");
+        assert!(refused.is_empty() && passed.len() == 1 && passed[0].contains("is passed over"), "{refused:?} {passed:?}");
     }
 
     /// Where DBSPACE and NODBSPACE may be, by the page of each product (HRCDRHCDIR2J): "$SET: 任意" in 2.1, 2.2,

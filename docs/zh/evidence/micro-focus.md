@@ -884,11 +884,11 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 - 两个 Update 都是级别 18（`ED23U1` 和 `VC23U2` 的 HRCDRHCDIR4E）；它们的保留字是 `ED23U1` 和 `VC23U2` 的 HRLHLHARES01U005（同一页面）。
 - 其余差异由 T0395 细读（下一段）。
 
-2.3 的指令文字在少数默认值和取值上与 11.0 不同（T0395，2026-12-24 和 25 日）。自 T0399 起 Cobaltite 按产品遵循这些默认值和 ARITHMETIC 的 `$SET`；取值和 DIALECT 的设定组尚未区分。各行见 `tools/mf-manuals/ja-23-directive-changes.tsv`（30 行：页面、字段、2.1 到 2.3、2.3 Update 1、2.3 Update 2、之后、Cobaltite 的做法、是否符合 2.3）。
+2.3 的指令文字在少数默认值和取值上与 11.0 不同（T0395，2026-12-24 和 25 日）。自 T0399 起 Cobaltite 按产品遵循这些默认值和 ARITHMETIC 的 `$SET`；自 T0400 起后来才有的取值按产品拒绝；DIALECT 的设定组尚未区分。各行见 `tools/mf-manuals/ja-23-directive-changes.tsv`（30 行：页面、字段、2.1 到 2.3、2.3 Update 1、2.3 Update 2、之后、Cobaltite 的做法、是否符合 2.3）。
 
 - 默认值，按产品遵循（T0399）：NOPRESERVECASE（2.1 到 2.3 的 HRCDRHCDIRC9，包括 2.1 的英文页面；DIALECT"ENTCOBOL" 时以及 2.3 Update 1 起为 PRESERVECASE）、NOFASTINIT（2.1 到 2.3 Update 2 的 GUID-4ADDAE29；3.0 起为 FASTINIT）、SOURCE-ENCODING"OEM"（2.1 到 2.3 Update 1 的 GUID-8D8BB85B；2.3 Update 2 起为 "ANSI"）。命令行上的 SOURCETABSTOP"8" 和 SIGN"ASCII" 此前已符合。
 - ARITHMETIC：只有 2.2 和 2.2 Update 1 为 "$SET: 不可"（HRCDRHCDIR1A），2.1 和 2.2 Update 2 起为 "初期"；按产品遵循（T0399）。
-- `MF:2.3` 接受但其页面没有的取值：NO-SOURCETABSTOP（HRCDRHCDIRCE，2.3 Update 1 起）、SIGN 的方言值和模式值（HRCDRHCDIR61，2.3 Update 1 起）、COMP"opt"（HRCDRHCDIR1Z，2.3 Update 2 起）、RECMODE"RMCOBOL"（HRCDRHCDIR5H，2.3 Update 1 起）、CHECKDIV"ACOS" 和 "ISO2002"（HRCDRHCDIR1U，4.0 起）、DIALECT"ACU"（HRCDRHCDIR2P，2.3 Update 1 起）、NOPRINT-EXT（HRCDRHCDIR58，2.3 Update 1 起）。
+- 2.3 的页面没有的取值，自 T0400 起按产品拒绝：NO-SOURCETABSTOP（HRCDRHCDIRCE，2.3 Update 1 起）、SIGN 的方言值和模式值（HRCDRHCDIR61，2.3 Update 1 起）、COMP"opt"（HRCDRHCDIR1Z，2.3 Update 2 起）、RECMODE"RMCOBOL"（HRCDRHCDIR5H，2.3 Update 1 起）、CHECKDIV"ACOS" 和 "ISO2002"（HRCDRHCDIR1U，4.0 起）、DIALECT"ACU"（HRCDRHCDIR2P，2.3 Update 1 起）、NOPRINT-EXT（HRCDRHCDIR58，2.3 Update 1 起）。
 - INDD（HRCDRHCDIR3O）和 USE（HRCDRHCDIR74）在 2.3 Update 2 增加了写法；Cobaltite 对两者的所有写法都拒绝。
 - DIALECT 的设定组（HRCDRHCDIRB0 到 HRCDRHCDIRBC）取自 11.0；2.1 到 2.3 Update 2 的不同（ALIGN 不带 OPT、DIALECT"MF" 中没有 FASTINIT、3.0 之前 ANS85 中没有 TRUNCCALLNAME"8"、RECMODE 和 PERFORM-TYPE 用 COB370 这个名字、COMS85 到 4.0 为止）。
 - 不清楚：2.1 到 2.3 Update 2 的 DIALECT 页面写 COBOL370，而 HRCDRHCDIRB3 写 DIALECT"COB370"、"COB371" 和 "COB372"（3.0 起为 COBOL370 到 372）。查过但没有结果：`reference/micro-focus/enterprise-developer-2.1-en`（没有指令页面）；microfocus.com 上的英文版 Visual COBOL 和 Enterprise Developer 2.3（重定向到 404，此前已记录）。
@@ -918,7 +918,7 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 没有任何页面说明 COMP-1 或 COMP-2 项目以哪些位进入 `ARITHMETIC"MF"` 的 40 位寄存器，也没有说明结果如何存回这样的项目。这是登记的点 `UAR001`（[unspecified-behaviour.md](../unspecified-behaviour.md)）：默认拒绝；`unguaranteed` 采用页面给出的寄存器，项目以其精确的二进制值进入，浮点接收项舍入到最近的数。
 
 - **页面所说：**
-  - HRLHLPDF603S005（Intermediate Results，ED 2.1；ED 2.3 Update 2 的 HRLHLPDF603 文字相同）：`ARITHMETIC"MF"` 下每个中间结果都在"40 位十进制的内部浮点寄存器"中；"浮点结果本质上不精确，各平台之间可能略有不同"。只有 OSVS 和 VSC2 选项下，含浮点操作数的表达式才"以浮点求值"。
+  - HRLHLPDF603S005（Intermediate Results，ED 2.1；ED 2.3 Update 2 的 HRLHLPDF603 文字相同）：`ARITHMETIC"MF"` 下每个中间结果都在"40 位十进制的内部浮点寄存器"中；"浮点结果本质上不精确，各平台之间可能略有不同"。在 OSVS 和 VSC2 选项的限制中写道：表达式若"含有任何浮点操作数或任何使其以浮点求值的运算"，中间结果的截断全部停止。
   - HRLHLHCLANU941（ED 2.1）：系统具备时，COMP-1 和 COMP-2 是 IEEE 754 的 Single 和 Double Format，精确到 7 位和 16 位十进制数字。
   - HRLHLHPDF60S（ED 2.1）和 HRLHLHDPF60R（ED 2.3 Update 2）：浮点算术运算中 ROUNDED 短语只是说明性的；浮点运算的结果总是舍入。
   - HRCDRHCDIR8R（FP-ROUNDING）：ISO2002 以外的方言下，发送项为浮点时接收项被舍入；默认的 NOFP-ROUNDING 下，没有 ROUNDED 的定点接收项被截断。
@@ -929,6 +929,19 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
   - ED 2.1（英文）提到浮点的 76 个页面和 ED 2.3 Update 2（日文）的 76 个页面：各语句、内部函数、USAGE、VALUE，以及指令 COMP1、COMP2 和 ILEXPONENTIATION（托管 COBOL）；
   - Net Express 3.0 至 5.1、Mainframe Express 2.5 和 3.0、Server Express 4.0 SP2 的 lrpdf6，文字与 HRLHLPDF603S005 相同；
   - [semantic-rules.md](../execution/semantic-rules.md#micro-focus) 列出的旧手册。
-- **`unguaranteed` 的选择：** 40 位寄存器而不是 IEEE 算术，因为页面只把浮点求值与 OSVS 和 VSC2 联系在一起。因此 COMP-2 中的 0.1 乘以 3，18 位显示为 0.299999999999999989，而 IEEE 乘法给出 0.30000000000000004。
+- **`unguaranteed` 的选择：** 40 位寄存器而不是 IEEE 算术，因为这是页面为 `ARITHMETIC"MF"` 写明的寄存器。因此 COMP-2 中的 0.1 乘以 3，18 位显示为 0.299999999999999989，而 IEEE 乘法给出 0.30000000000000004。
+- **另一种读法：** 关于浮点操作数的那句话位于 OSVS 和 VSC2 的限制之中，但并没有说只有它们才以浮点求值。单独读，"任何使其以浮点求值的运算"在 `ARITHMETIC"MF"` 下也可能成立，那样就是 IEEE 算术（上例为 0.30000000000000004）。页面两种读法都允许，这也是该点默认拒绝的理由之一。
 - **`unguaranteed` 下仍拒绝：** 参数为 COMP-1 或 COMP-2 的函数，它是 COMP-2（HRLHLHCLANU038），寄存器给不出这种格式。
 - **测试：** `floating_items_refused_by_default_uar001_hrlhlpdf603s005`、`floating_items_unguaranteed_uar001_hrlhlpdf603s005` 和 `floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c`（cobaltite-interp，`tests/micro_focus.rs`）；`run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005`（cobaltite-cli，`tests/unspecified.rs`）；`tests/compile/floats-uar001-mf.cbl`（编译后与 run 相同）；`floating_items_unguaranteed_uar001_hrlhlpdf603s005`（cobaltite-java，`tests/micro_focus.rs`）；`nearest_for_micro_focus_hrlhlhdpf60r`（cobaltite-runtime）。
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus：NOBWZSTAR 与默认货币符号（2026-12-25）
+
+NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-SIGN 时货币符号只有 `$`（T0414，来自审查 T0409）。此前 NOBWZSTAR 下该子句被静默忽略，且所有方言都把 `\` 和 `¥` 当作货币符号。
+
+- BWZSTAR 英文："If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected"，阶段为语法检查（Object COBOL 4.1，Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir）。
+- BWZSTAR 日文："NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない"，默认 BWZSTAR，阶段 構文チェック（Enterprise Developer 2.1 至 11.0，含 2.3 Update 1 和 2，以及 Visual COBOL 2.3 Update 2 至 11.0 的 HRCDRHCDIR1L）。
+- Server Express 4.0 SP2、5.0 和 5.1 日文版 cyadir 写作"無効になります"；按英文 "rejected" 理解，因为这个词分不清是错误还是不起作用。
+- CURRENCY-SIGN：默认 `CURRENCY-SIGN"36"`（すなわち "$"），$SET 初期（Enterprise Developer 2.1 至 2.3 Update 2 和 Visual COBOL 2.3 Update 2 的 HRCDRHCDIR2B）。
+- 其他方言仍取 `$`、`\` 和 `¥`（来自 2026-12-12 对 Fujitsu 和 Hitachi 的支持）：本任务没有查它们的页面。

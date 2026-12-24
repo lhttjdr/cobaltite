@@ -6,9 +6,11 @@
 # intermediate result in a register of 40 decimal digits (HRLHLPDF603S005), and COMP-1 and COMP-2 are
 # IEEE single and double format (HRLHLHCLANU941), but no page tells which digits an item gives the
 # register, nor how a result is stored back into one: "Floating-point results are, by their nature,
-# inexact and may vary across platforms" (HRLHLPDF603S005, HRLHLPDF603 of ED 2.3). Only for OSVS and VSC2
-# is an expression with a floating-point operand evaluated in floating point, which is not ARITHMETIC"MF".
-# The choice is the register the page gives, so that nothing but the conversions is assumed.
+# inexact and may vary across platforms" (HRLHLPDF603S005, HRLHLPDF603 of ED 2.3). The page says that a
+# floating-point operand, or "any operation which causes it to be evaluated in floating point", stops
+# truncation, among the limits of OSVS and VSC2; it does not say that evaluation in floating point
+# happens only with them, so ARITHMETIC"MF" may as well compute such an expression in IEEE arithmetic.
+# The choice is the register the page states for ARITHMETIC"MF", so that nothing but the conversions is assumed.
 [UAR001]
 name = "unspecified.arithmetic.floating-items-mf"
 class = "unknown"
@@ -19,4 +21,4 @@ values = ["40-digits"]
 
 [UAR001.unguaranteed]
 value = "40-digits"
-why = "the register of 40 decimal digits of ARITHMETIC\"MF\" (HRLHLPDF603S005), which an item enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as \"the result of a floating-point operation is always rounded\" (HRLHLHDPF60R)"
+why = "the register of 40 decimal digits of ARITHMETIC\"MF\" (HRLHLPDF603S005), which an item enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as \"the result of a floating-point operation is always rounded\" (HRLHLHDPF60R); the other reading of HRLHLPDF603S005, evaluation in IEEE floating point as with an operation that causes it, is not taken"

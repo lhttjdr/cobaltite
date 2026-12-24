@@ -1057,7 +1057,7 @@ impl Lowerer<'_> {
                                 after_one = true;
                                 Advance::Lines(Expression::Number(Decimal::new(1, 0)))
                             }
-                            None => Advance::Lines(self.number_of(self.value(&n)?, &n)?),
+                            None => Advance::Lines(self.integer_of(self.value(&n)?, &n)?),
                         });
                     }
                     _ => return unsupported(s),

@@ -793,18 +793,46 @@ impl Lowerer<'_> {
         self.rules.precision == Precision::Limited31 && self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM")
     }
 
-    /// See [`number_of`].
-    pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+    /// An operand of an arithmetic expression or statement, where a COMP-1 or COMP-2 item of Micro Focus is the point
+    /// UAR001 (see [`number_of`]).
+    pub(crate) fn computed_of(&self, value: Value, node: &Tree) -> Result<Expression> {
         // In an arithmetic statement with ARITH(EXTEND), `extended_floats` of statements.rs decides.
         if self.floats_by_statement.get() && matches!(&value, Value::Operand(Operand::Item(p)) if is_floating(p)) {
             return as_number(value, node);
         }
-        number_of(&self.rules, self.floats(), value, node)
+        number_of(&self.rules, self, value, node)
     }
 
-    /// What [`can_compute_with`] needs for UAR001.
-    pub(crate) fn floats(&self) -> Floats<'_> {
-        (&self.program.settings.rules.unspecified, &self.floats_notice)
+    /// A number used elsewhere: [MF] a COMP-1 or COMP-2 item is refused at every level there, as point UAR001 chooses the
+    /// register of 40 digits only for arithmetic expressions, arithmetic statements and comparisons. By default the
+    /// refusal is that of the point.
+    pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        if let Some(p) = self.floating_of_micro_focus(&value) {
+            let place = format!("not supported: {} here, as it is not known how Micro Focus converts COMP-1 and COMP-2", p.name);
+            if let Err(refused) = self.decide("UAR001", &place) {
+                return error(node, refused);
+            }
+            return error(node, format!("{place}, and point UAR001 covers them only in arithmetic expressions, arithmetic statements and comparisons"));
+        }
+        self.computed_of(value, node)
+    }
+
+    /// A number where an integer is required: [MF] "Such data items cannot be used where integer data items are required
+    /// unless explicitly allowed by the rules for a specific COBOL verb" (HRLHLHCLANU941), so a COMP-1 or COMP-2 item is
+    /// refused at every level, whatever point UAR001 says.
+    pub(crate) fn integer_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        if let Some(p) = self.floating_of_micro_focus(&value) {
+            return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", p.name));
+        }
+        self.computed_of(value, node)
+    }
+
+    /// The COMP-1 or COMP-2 item of Micro Focus with ARITHMETIC"MF" which `value` is.
+    fn floating_of_micro_focus<'v>(&self, value: &'v Value) -> Option<&'v Place> {
+        match value {
+            Value::Operand(Operand::Item(p)) if is_floating(p) && self.rules.precision == Precision::Forty => Some(p),
+            _ => None,
+        }
     }
 
     /// An expression which does not have its precision yet, see [`shape`].
@@ -847,7 +875,7 @@ impl Lowerer<'_> {
                 [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
                 _ => unsupported(node),
             },
-            _ => self.number_of(self.value(node)?, node),
+            _ => self.computed_of(self.value(node)?, node),
         }
     }
 
@@ -968,10 +996,10 @@ pub(crate) fn unquoted(text: &str) -> Option<Option<String>> {
     }))
 }
 
-/// Something to compute with. `floats`: the policy for UAR001, and where its warning goes if the policy accepts it (see [`can_compute_with`]).
-pub(crate) fn number_of(rules: &Rules, floats: Floats, value: Value, node: &Tree) -> Result<Expression> {
+/// Something to compute with. `l` decides UAR001 (see [`can_compute_with`]).
+pub(crate) fn number_of(rules: &Rules, l: &Lowerer, value: Value, node: &Tree) -> Result<Expression> {
     if let Value::Operand(Operand::Item(p)) = &value {
-        can_compute_with(rules, floats, p, node)?;
+        can_compute_with(rules, l, p, node)?;
     }
     if rules.precision == Precision::Limited31 && matches!(&value, Value::Expression(Expression::Function(f)) if f.computes_float()) {
         return error(node, format!("not supported: {} with ARITH(EXTEND), {}", upper(node), crate::statements::EXTENDED_FLOATS));
@@ -979,26 +1007,17 @@ pub(crate) fn number_of(rules: &Rules, floats: Floats, value: Value, node: &Tree
     as_number(value, node)
 }
 
-/// Where the warning of UAR001 is kept for the program ([`Lowerer::floats_notice`]).
-pub(crate) type FloatsNotice = std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>;
-
-/// The policy of the program for UAR001, and [`FloatsNotice`].
-pub(crate) type Floats<'a> = (&'a cobaltite_rules::unspecified::Policy, &'a FloatsNotice);
-
 /// [MF] COMP-1 and COMP-2 in the arithmetic of 40 digits of ARITHMETIC"MF" are the point UAR001 of the registry
 /// (docs/unspecified-behaviour.md): every intermediate result is in a register of 40 decimal digits (HRLHLPDF603S005),
 /// but no page tells which digits such an item gives it or how a result is stored into one, and "floating-point
 /// results are, by their nature, inexact" (HRLHLPDF603S005; HRLHLPDF603 of ED 2.3). Refused by default; `unguaranteed`
 /// takes the register as it is, with the exact value of the item, cut to 40 digits as every intermediate result is
 /// ([`cobaltite_runtime::Forty`]), and a warning for the program.
-pub(crate) fn can_compute_with(rules: &Rules, (policy, notice): Floats, place: &Place, node: &Tree) -> Result<()> {
-    use cobaltite_rules::unspecified::{registry, Decision};
+pub(crate) fn can_compute_with(rules: &Rules, l: &Lowerer, place: &Place, node: &Tree) -> Result<()> {
     if is_floating(place) && rules.precision == Precision::Forty {
-        match registry().decide("UAR001", policy) {
-            Decision::Refuse(r) => {
-                return error(node, r.with(&format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name)));
-            }
-            Decision::Accept { notice: accepted, .. } => *notice.borrow_mut() = Some(accepted),
+        let place = format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name);
+        if let Err(refused) = l.decide("UAR001", &place) {
+            return error(node, refused);
         }
     }
     if is_floating(place) && rules.precision == Precision::Limited31 {

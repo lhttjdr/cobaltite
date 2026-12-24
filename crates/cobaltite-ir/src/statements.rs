@@ -1026,7 +1026,7 @@ impl Lowerer<'_> {
                 }
                 "up" | "down" => {
                     let value = only(&n)?;
-                    let by = self.number_of(self.value(&value)?, &value)?;
+                    let by = self.integer_of(self.value(&value)?, &value)?;
                     let operator = if n.is_node_named("up") { Operator::Add } else { Operator::Subtract };
                     for t in std::mem::take(&mut targets) {
                         if self.move_pointer(&t, &value, n.is_node_named("down"), s)? {
@@ -1301,7 +1301,7 @@ impl Lowerer<'_> {
                         return error(&n, format!("{} is not a number", place.name));
                     }
                     if !(self.floats_by_statement.get() && is_floating(&place)) {
-                        crate::operands::can_compute_with(&self.rules, self.floats(), &place, &n)?;
+                        crate::operands::can_compute_with(&self.rules, self, &place, &n)?;
                     }
                     out.push(Target { place, rounded: false });
                     if self.rounds_all.get() {
@@ -1323,7 +1323,7 @@ impl Lowerer<'_> {
     /// The operands right in `node`: those before TO, FROM and so on.
     fn addends(&self, node: &Rc<Tree>) -> Result<Vec<Expression>> {
         let is_operand = |n: &Rc<Tree>| matches!(n.name(), Some("identifier" | "literal"));
-        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.number_of(self.value(n)?, n)).collect()
+        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.computed_of(self.value(n)?, n)).collect()
     }
 
     /// The items of two groups which have the same names, as the program sees
@@ -1386,11 +1386,17 @@ impl Lowerer<'_> {
         let Some(group) = nodes(&to).into_iter().next() else { return unsupported(s) };
         let rounded = parts(&to).iter().any(|p| matches!(p, Part::Word(w) if w == "ROUNDED"));
         let pairs = self.corresponding(&only(&from)?, &group, s)?;
+        // [MF] FP-ROUNDING but "ISO2002": all receivers are rounded if one of the sending items is in floating point, and but
+        // "ISO2002" and "OSVS" also if one of the receivers is (HRCDRHCDIR8R), whichever pair it is in.
+        let settings = &self.program.settings;
+        let rounded = rounded
+            || (settings.rounds_after_floating && pairs.iter().any(|(from, _)| is_floating(from)))
+            || (settings.rounds_with_floating_receiver && pairs.iter().any(|(_, to)| is_floating(to)));
         if pairs.is_empty() {
             self.compute_for(s, Expression::Number(Decimal::new(0, 0)), Vec::new(), Update::Replace, false)?;
         }
         for (i, (from, place)) in pairs.into_iter().enumerate() {
-            let value = self.number_of(Value::Operand(Operand::Item(from)), &group)?;
+            let value = self.computed_of(Value::Operand(Operand::Item(from)), &group)?;
             let mut target = Target { place, rounded: false };
             if rounded {
                 self.round(&mut target, &to)?;
@@ -1570,10 +1576,15 @@ impl Lowerer<'_> {
 
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
-        // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point (HRCDRHCDIR8R), which
-        // for a COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`).
-        if self.program.settings.rounds_after_floating && has_floating(&value) {
-            for t in &mut targets {
+        // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point, and but "ISO2002" and
+        // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
+        // A COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`); a
+        // floating-point receiver is rounded in any case, below.
+        let settings = &self.program.settings;
+        if (settings.rounds_after_floating && has_floating(&value))
+            || (settings.rounds_with_floating_receiver && targets.iter().any(|t| is_floating(&t.place)))
+        {
+            for t in targets.iter_mut().filter(|t| !is_floating(&t.place)) {
                 self.round(t, s)?;
             }
         }
@@ -1861,7 +1872,7 @@ impl Lowerer<'_> {
             "times" => {
                 let n = only(&phrase)?;
                 self.no_mentions(&n)?;
-                let times = self.number_of(self.value(&n)?, &n)?;
+                let times = self.integer_of(self.value(&n)?, &n)?;
                 let left = self.counter("(times)", 18);
                 self.assign(left.clone(), times, s);
                 let (test, start) = (self.block(), self.block());
@@ -2028,7 +2039,7 @@ impl Lowerer<'_> {
         match (s.child_named("dependingOn"), targets.as_slice()) {
             (Some(on), [_, ..]) => {
                 let item = only(&on)?;
-                let on = self.number_of(self.value(&item)?, &item)?;
+                let on = self.integer_of(self.value(&item)?, &item)?;
                 self.debug_statement(s)?;
                 self.because("", s);
                 let otherwise = self.block();

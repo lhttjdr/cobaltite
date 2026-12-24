@@ -311,6 +311,16 @@ Open:
   mf-dollar-column). Reading it needs the directive parser to take indented lines only outside those blocks, where a
   `$` line of PL/SQL may stand (Koopa's free `Directives.stage` keeps them no directives). Test `mf_dollar_column`.
 
+## STRING receivers of GnuCOBOL
+
+- cobc 3.2 takes an edited, a `JUSTIFIED` and a binary item as the receiver of `STRING` with every -std and puts the
+  bytes there left-justified: `"12"` into `PIC Z(5)9` gives `12   0`, into `PIC X(6) JUSTIFIED RIGHT VALUE "abcdef"`
+  `12cdef`, into `PIC 9(4) COMP` the bytes X'3132' (measured 2026-12-25, T0410). The GC dialect still refuses them by
+  ISO 2002 14.10.39.2 rules 1 and 4; for GnuCOBOL the measurement is the evidence, so they could become rules of the GC
+  dialect, with the interpreter, Java and compiled programs writing the bytes as cobc does. Test
+  `string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07` (cobaltite-interp, `tests/programs.rs`) pins the refusal;
+  evidence: [evidence](evidence/README.md#mf-syntax-rule-violations-t0412).
+
 ## Record layouts of GnuCOBOL
 
 The rules and how they were checked are in [gnucobol-layout.md](dialects/gnucobol-layout.md).

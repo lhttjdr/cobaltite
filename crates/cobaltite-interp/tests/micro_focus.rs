@@ -58,6 +58,26 @@ fn lowered_at(source: &str, syntax: &str) -> Result<Vec<cobaltite_ir::Program>, 
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+/// In fixed format, with these levels of the policy for behaviour no manual settles (`--unspecified`).
+fn lowered_policy(source: &str, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// The codes of the points of the area data (UDT) which the policy accepted in the programs, with a warning each; with
+/// `unguaranteed` for all points the run-time rules which MF-run.toml leaves open (URR014, URR015, URR020) are accepted too.
+fn noticed(programs: &[cobaltite_ir::Program]) -> Vec<&str> {
+    programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UDT")).collect()
+}
+
 /// What the programs show, or how they fail.
 fn shown(programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>) -> String {
     let mut out = Vec::new();
@@ -4256,16 +4276,32 @@ fn assign_to_dynamic() {
 }
 
 /// STRING (HRLHLHPDFC07): identifier-3 "must represent an elementary alphanumeric data item without
-/// editing symbols or the JUSTIFIED clause". No version under reference/micro-focus and no icon allows
-/// a numeric receiving item, nor does a directive (docs/dialects/compatibility-notes/README.md, Note 22), so it is refused,
-/// with OSVS and VSC2 too.
+/// editing symbols or the JUSTIFIED clause" (also VC 12.0 hTLo1dF188xJCHq_aJW34Q, and Level II COBOL of 1985, p. 3-113). No
+/// version under reference/micro-focus and no icon allows a numeric receiving item, nor does a directive
+/// (docs/dialects/compatibility-notes/README.md, Note 22), and no page tells what the compiler does with such a program: the
+/// books of messages give no severity, as it depends on directives (HRERRHSERR01), and none names it. So a number of USAGE
+/// DISPLAY there is the point UDT043: refused by default, before anything runs, with OSVS and VSC2 too; with `unguaranteed`
+/// the characters are moved as ISO and IBM move them (as from alphanumeric to alphanumeric, the rest kept), with a warning;
+/// `measured` stays refused, as no source may be measured for MF. Edited and JUSTIFIED receivers stay refused at every level.
 #[test]
 fn string_into_a_number_is_refused() {
     let data = "01 X PIC X(4) VALUE 'AB'.\n01 N PIC 9(4) VALUE 0.";
-    let procedure = "    STRING X DELIMITED BY SPACE INTO N\n    DISPLAY N";
+    let procedure = "    DISPLAY 'STARTED'\n    STRING X DELIMITED BY SPACE INTO N\n    DISPLAY N";
+    let rule = "N cannot be the target of STRING: identifier-3 must be an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)";
     for set in ["", "OSVS", "VSC2"] {
         let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("N cannot be the target of STRING")), "{set}: {errors:?}");
+        assert!(errors.iter().any(|e| e.contains(rule) && e.contains("(UDT043 unspecified.data.string-into-number-mf, undefined:")), "{set}: {errors:?}");
+    }
+    for levels in [&["UDT043=unguaranteed"][..], &["unguaranteed"]] {
+        let programs = lowered_policy(&fixed("", data, procedure), levels).unwrap();
+        assert_eq!(noticed(&programs), ["UDT043"], "{levels:?}");
+        assert_eq!(shown(Ok(programs)), "STARTED\nAB00\n", "{levels:?}");
+    }
+    let errors = lowered_policy(&fixed("", data, procedure), &["UDT043=measured"]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("UDT043") && e.contains("measured was asked, but no source may be measured for MF")), "{errors:?}");
+    for receiver in ["01 N PIC Z(3)9.", "01 N PIC X(4) JUSTIFIED RIGHT."] {
+        let errors = lowered_policy(&fixed("", &format!("01 X PIC X(4) VALUE 'AB'.\n{receiver}"), procedure), &["unguaranteed"]).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(rule) && !e.contains("UDT043")), "{receiver}: {errors:?}");
     }
 }
 
@@ -4273,20 +4309,44 @@ fn string_into_a_number_is_refused() {
 /// VSC2 and never MF; an identifier in parentheses is an arithmetic expression, whose identifiers "must
 /// represent either numeric elementary items or numeric literals" (HRLHLPDF603), and parentheses enclose
 /// only subscripts, arguments, reference modifiers, arithmetic expressions and conditions
-/// (HRLHLHCLANU904). No version, icon or directive allows an alphanumeric item there (Note 22).
+/// (HRLHLHCLANU904). No version, icon or directive allows an alphanumeric item there (Note 22). The same sentences
+/// are in VC 12.0 (vhwR3haDc2wyc8Tsy9uNTA, q0PTTUfJimHFzCIkocBJFw). No page tells what the compiler does with such a
+/// program: the books of messages give no severity, as it depends on directives (HRERRHSERR01), and none names it. So it
+/// is the point UDT042: refused by default at the operand, on either side, with both pages, before anything runs; with
+/// `unguaranteed` the items are compared as without the parentheses, with a warning; `measured` stays refused.
 #[test]
 fn alphanumeric_items_in_parentheses_are_refused() {
-    let data = "01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(4) VALUE 'AB'.\n01 R.\n    05 A PIC X VALUE 'A'.\n    05 B PIC X VALUE 'B'.";
+    let data = "01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(4) VALUE 'AB'.\n01 R.\n    05 A PIC X VALUE 'A'.\n    05 B PIC X VALUE 'B'.\n01 N PIC 9 VALUE 1.";
+    let pages = "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
+                 relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)";
+    let x = format!("(X) is an arithmetic expression, as an operand in parentheses is one, and X is not numeric: {pages}");
+    let a = format!("(A OF R) is an arithmetic expression, as an operand in parentheses is one, and A OF R is not numeric: {pages}");
+    let y = format!("(Y) is an arithmetic expression, as an operand in parentheses is one, and Y is not numeric: {pages}");
+    let point = "(UDT042 unspecified.data.parenthesized-nonnumeric-operand-mf, undefined:";
     let cases = [
-        ("    IF (X) NOT = (Y) DISPLAY 'NE' END-IF", "X is not a number"),
-        ("    IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF", "A OF R is not a number"),
+        ("    IF (X) NOT = (Y) DISPLAY 'NE' END-IF", x.as_str()),
+        ("    IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF", a.as_str()),
+        ("    IF N = 1 AND X NOT = ((Y)) DISPLAY 'NE' END-IF", y.as_str()),
     ];
     for set in ["", "OSVS", "VSC2"] {
         for (procedure, expected) in cases {
             let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
-            assert!(errors.iter().any(|e| e.contains(expected)), "{set}: {procedure}: {errors:?}");
+            assert!(errors.iter().any(|e| e.contains(expected) && e.contains(point)), "{set}: {procedure}: {errors:?}");
         }
     }
+    let procedure = "    IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF\n    IF (X) = ((Y)) DISPLAY 'EQ' END-IF\n\
+                     \x20   IF (A OF R) < 'B' DISPLAY 'LT' END-IF";
+    for levels in [&["UDT042=unguaranteed"][..], &["UDT=unguaranteed"], &["unguaranteed"]] {
+        let programs = lowered_policy(&fixed("", data, procedure), levels).unwrap();
+        assert_eq!(noticed(&programs), ["UDT042"], "{levels:?}");
+        assert_eq!(shown(Ok(programs)), "NE\nEQ\nLT\n", "{levels:?}");
+    }
+    let errors = lowered_policy(&fixed("", data, procedure), &["measured"]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(point) && e.contains("measured was asked, but no source may be measured for MF")), "{errors:?}");
+    // A numeric item in parentheses is an arithmetic expression which may be there, and reaches no point.
+    let programs = lowered_policy(&fixed("", data, "    IF (N) = 1 AND 1 = ((N)) DISPLAY 'EQ' END-IF"), &["unguaranteed"]).unwrap();
+    assert!(noticed(&programs).is_empty());
+    assert_eq!(shown(Ok(programs)), "EQ\n");
 }
 
 /// A nonnumeric literal in parentheses on either side of a relation condition (HRLHLHPDF60A, boxed
@@ -4326,13 +4386,55 @@ fn no_alter() {
     assert!(errors.iter().any(|e| e.contains("ALTER with NOALTER") && e.contains("(HRCDRHCDIR16)")), "{errors:?}");
 }
 
-/// NOBWZSTAR (HRCDRHCDIR1L): BLANK WHEN ZERO does not count for a picture with `*`.
+/// BWZSTAR, the default, and NOBWZSTAR (HRCDRHCDIR1L): with BWZSTAR BLANK WHEN ZERO counts for a picture with `*`;
+/// with NOBWZSTAR "PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない" (HRCDRHCDIR1L of Enterprise Developer
+/// 2.3), "is rejected" (cyadir of Server Express 2.0): the program is refused before anything runs, at the clause,
+/// while BLANK WHEN ZERO of a picture without `*` is still executed.
 #[test]
 fn no_bwz_star() {
     let data = "01 E PIC **9 BLANK WHEN ZERO.\n01 F PIC ZZ9 BLANK WHEN ZERO.";
     let procedure = "MOVE 0 TO E F DISPLAY '[' E '][' F ']'";
     assert_eq!(shown(lowered_as(&fixed("", data, procedure), SourceFormat::FIXED, None)), "[   ][   ]\n");
-    assert_eq!(shown(lowered_as(&fixed("NOBWZSTAR", data, procedure), SourceFormat::FIXED, None)), "[**0][   ]\n");
+    assert_eq!(shown(lowered_as(&fixed("BWZSTAR", data, procedure), SourceFormat::FIXED, None)), "[   ][   ]\n");
+    let errors = lowered_as(&fixed("NOBWZSTAR", data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    let expected = "BLANK WHEN ZERO cannot be given for the picture **9, which has *, with NOBWZSTAR (HRCDRHCDIR1L)";
+    assert_eq!(errors.iter().filter(|e| e.contains(expected)).count(), 1, "{errors:?}");
+    assert!(!errors.iter().any(|e| e.contains("ZZ9")), "{errors:?}");
+    let data = "01 F PIC ZZ9 BLANK WHEN ZERO.";
+    assert_eq!(shown(lowered_as(&fixed("NOBWZSTAR", data, "MOVE 0 TO F DISPLAY '[' F ']'"), SourceFormat::FIXED, None)), "[   ]\n");
+}
+
+/// NOBWZSTAR (HRCDRHCDIR1L) also rejects BLANK WHEN ZERO with `*` in the screen section, which is in the data
+/// division.
+#[test]
+fn no_bwz_star_in_screens() {
+    let source = "      $SET NOBWZSTAR\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n\
+                  \x20      WORKING-STORAGE SECTION.\n       01 N PIC 9(3) VALUE 0.\n       SCREEN SECTION.\n\
+                  \x20      01 S.\n         05 LINE 1 COLUMN 1 PIC **9 FROM N BLANK WHEN ZERO.\n\
+                  \x20      PROCEDURE DIVISION.\n           DISPLAY S\n           STOP RUN.\n";
+    let errors = lowered_as(source, SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the picture **9, which has *, with NOBWZSTAR (HRCDRHCDIR1L)")), "{errors:?}");
+}
+
+/// CURRENCY-SIGN (HRCDRHCDIR2B of Enterprise Developer 2.3): by default "CURRENCY-SIGN"36" (すなわち "$")", so `\`
+/// is no currency symbol of a picture then, and with CURRENCY-SIGN"92" it is one, and `$` is not.
+#[test]
+fn currency_sign_default() {
+    let shown_by = |options: &str, picture: &str| {
+        let source = fixed(options, &format!("01 E PIC {picture}."), "MOVE 12 TO E DISPLAY '[' E ']'");
+        lowered_as(&source, SourceFormat::FIXED, None).map(|p| shown(Ok(p)))
+    };
+    assert_eq!(shown_by("", "$$$9"), Ok("[ $12]\n".to_string()));
+    let refused = |options: &str, picture: &str, symbol: char, rule: &str| {
+        let errors = shown_by(options, picture).unwrap_err();
+        let why = format!("the length of E is not known: unsupported symbol {symbol} in picture {picture}, which is no currency symbol {rule} (HRCDRHCDIR2B)");
+        assert!(errors.iter().any(|e| e == &why), "{errors:?}");
+    };
+    let default = "without CURRENCY-SIGN, whose default is \"36\", that is $";
+    refused("", r"\\\9", '\\', default);
+    refused("", "¥¥¥9", '¥', default);
+    assert_eq!(shown_by(r#"CURRENCY-SIGN"92""#, r"\\\9"), Ok("[ \\12]\n".to_string()));
+    refused(r#"CURRENCY-SIGN"92""#, "$$$9", '$', r#"with CURRENCY-SIGN"92", that is \ alone"#);
 }
 
 /// NOIOCONV (HRCDRHCDIR3U): READ INTO and WRITE FROM are moves of groups, not moves by the rules of MOVE.
@@ -4568,7 +4670,11 @@ fn evaluate_when_data_name_compares_for_equality_hrlhlhpdf903() {
 
 /// A program in fixed format (see [`fixed`]), lowered with the levels of `--unspecified` in `levels`.
 fn lowered_under(levels: &[&str], options: &str, data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    let source = fixed(options, data, procedure);
+    lowered_source_under(levels, &fixed(options, data, procedure))
+}
+
+/// `source` in fixed format, lowered with the levels of `--unspecified` in `levels`.
+fn lowered_source_under(levels: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(&source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
@@ -4648,7 +4754,87 @@ fn floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhcla
     // HOSTARITHMETIC cuts only "when no source item is in floating point" (HRCDRHCDIR8C): otherwise the size error is undefined.
     let host = at("HOSTARITHMETIC", "    COMPUTE N = G + 999 DISPLAY 'NOT HERE'.");
     assert!(host.contains("as HOSTARITHMETIC cuts its high-order digits only without floating point") && !host.contains("NOT HERE"), "{host}");
-    let function = "not supported: a function of MAX with a COMP-1 or COMP-2 item, as such a function is COMP-2 (HRLHLHCLANU038)";
+    let function = "not supported: a function of MAX with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038)";
     assert!(at("", "    DISPLAY 'NOT HERE'. COMPUTE N = FUNCTION MAX(F 1).").contains(function));
     assert!(at("", "    DISPLAY 'NOT HERE'. COMPUTE N = FUNCTION MAX(1 G + 1).").contains(function));
+}
+
+/// FP-ROUNDING (HRCDRHCDIR8R), its second rule: if one of the receivers is in floating point, all are rounded, with every
+/// value but "ISO2002" and "OSVS". The example of the page, `compute numeric-field floating-field = 7.7 + 1` with a PIC 999
+/// and a COMP-1, gives 9 with "VSC2" and "COBOL370", 8 with NOFP-ROUNDING, "ISO2002" and "OSVS". The COMP-1 receiver with
+/// ARITHMETIC"MF" is point UAR001, so this is at `unguaranteed`; ADD CORRESPONDING rounds all pairs alike.
+#[test]
+fn floating_receiver_rounds_all_receivers_uar001_hrcdrhcdir8r() {
+    let data = "01 NF PIC 999.\n01 FF COMP-1.\n01 S.\n    05 P PIC 9V9 VALUE 7.7.\n    05 C PIC 9 VALUE 1.\n\
+                01 R.\n    05 P PIC 999 VALUE 1.\n    05 C COMP-1 VALUE 0.";
+    let procedure = "    COMPUTE NF FF = 7.7 + 1 DISPLAY NF.\n    ADD CORRESPONDING S TO R DISPLAY P OF R.";
+    let at = |options: &str| match lowered_under(&["UAR001=unguaranteed"], options, data, procedure) {
+        Ok(programs) => shown(Ok(programs)),
+        Err(errors) => errors.join("\n"),
+    };
+    for options in ["FP-ROUNDING\"VSC2\"", "FP-ROUNDING\"COBOL370\"", "FP-ROUNDING\"ENTCOBOL\"", "FP-ROUNDING\"MVS\"", "FP-ROUNDING\"OS390\""] {
+        assert_eq!(at(options), "009\n009\n", "{options}");
+    }
+    for options in ["", "NOFP-ROUNDING", "FP-ROUNDING\"ISO2002\"", "FP-ROUNDING\"OSVS\""] {
+        assert_eq!(at(options), "008\n008\n", "{options}");
+    }
+    // Without a floating-point receiver nor sending item nothing is rounded.
+    let fixed_only = lowered_under(&[], "FP-ROUNDING\"VSC2\"", data, "    COMPUTE NF = 7.7 + 1 DISPLAY NF.");
+    assert_eq!(shown(fixed_only), "008\n");
+}
+
+/// FP-ROUNDING (HRCDRHCDIR8R) with ARITHMETIC"OSVS": Micro Focus stops cutting intermediate results where an expression
+/// has floating point (HRLHLPDF603S005), which is refused before anything runs whatever FP-ROUNDING says, for a literal as
+/// for a COMP-1 item (not point UAR001 there); without floating point FP-ROUNDING changes nothing.
+#[test]
+fn rounding_after_floating_point_with_os_vs_arithmetic_hrcdrhcdir8r() {
+    let data = "01 N PIC 999.\n01 G COMP-1 VALUE 1.5E0.";
+    let lowered = |set: &str, procedure: &str| lowered_as(&fixed(&format!("ARITHMETIC\"OSVS\" {set}"), data, procedure), SourceFormat::FIXED, None);
+    let literal = "not supported: a floating-point literal with ARITHMETIC\"OSVS\", which Micro Focus computes in floating point (HRLHLPDF603S005)";
+    let expression = "not supported: floating point in an expression with the ARITHMETIC of the mainframe, where Micro Focus stops cutting intermediate results";
+    for set in ["NOFP-ROUNDING", "FP-ROUNDING\"ISO2002\"", "FP-ROUNDING\"VSC2\"", "FP-ROUNDING\"OSVS\""] {
+        for (procedure, why) in [("COMPUTE N = +7.6E0", expression), ("COMPUTE N = 7.66 * 1.0E0", literal), ("COMPUTE N = G", expression)] {
+            let e = lowered(set, &format!("    DISPLAY 'NOT HERE' {procedure}")).unwrap_err();
+            assert!(e.iter().any(|e| e.contains(why)), "{set} {procedure}: {e:?}");
+        }
+        assert_eq!(shown(lowered(set, "    COMPUTE N = 7.7 + 1 DISPLAY N")), "008\n", "{set}");
+    }
+}
+
+/// UAR001 does not reach where an integer is required: COMP-1 and COMP-2 items "cannot be used where integer data items are
+/// required unless explicitly allowed by the rules for a specific COBOL verb" (HRLHLHCLANU941). So PERFORM TIMES, GO TO
+/// DEPENDING, SET UP BY of an index and of a pointer, DISPLAY UPON ARGUMENT-NUMBER, WRITE ADVANCING and the counts of EXEC
+/// CICS refuse such an item at every level, before anything runs. Other places outside arithmetic and comparisons (PERFORM
+/// VARYING) are not chosen by the point either: refused by it by default, and at `unguaranteed` too.
+#[test]
+fn floating_items_where_an_integer_is_required_uar001_hrlhlhclanu941() {
+    let data = format!("{UAR001_DATA}\n01 T.\n    05 E PIC X OCCURS 3 INDEXED BY X1.\n01 PT POINTER.");
+    let integer = "not supported: G here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)";
+    let write = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    \
+                 SELECT PR ASSIGN TO 'pr.txt'.\nDATA DIVISION.\nFILE SECTION.\nFD PR.\n01 L PIC X(4).\nWORKING-STORAGE SECTION.\n\
+                 01 G COMP-1 VALUE 1.5.\nPROCEDURE DIVISION.\n    DISPLAY 'NOT HERE'. WRITE L AFTER ADVANCING G LINES.\n    STOP RUN.";
+    let write: String = write.lines().map(|l| format!("       {l}\n")).collect();
+    for levels in [&[][..], &["UAR001=unguaranteed"][..]] {
+        for procedure in [
+            "    DISPLAY 'NOT HERE'. PERFORM G TIMES DISPLAY 'X' END-PERFORM.",
+            "    DISPLAY 'NOT HERE'. GO TO P1 DEPENDING ON G.\nP1.\n    DISPLAY 'P1'.",
+            "    DISPLAY 'NOT HERE'. SET X1 UP BY G.",
+            "    DISPLAY 'NOT HERE'. SET PT UP BY G.",
+            "    DISPLAY 'NOT HERE'. DISPLAY G UPON ARGUMENT-NUMBER.",
+            "    DISPLAY 'NOT HERE'. EXEC CICS DELAY INTERVAL(G) END-EXEC.",
+        ] {
+            let errors = lowered_under(levels, "", &data, procedure).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(integer)), "{levels:?} {procedure}: {errors:?}");
+        }
+        let errors = lowered_source_under(levels, &write).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(integer)), "{levels:?} WRITE: {errors:?}");
+    }
+    let varying = "    DISPLAY 'NOT HERE'. PERFORM VARYING N FROM G BY 1 UNTIL N > 3 END-PERFORM.";
+    let errors = lowered_under(&[], "", &data, varying).unwrap_err();
+    let point = "not supported: G here, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001";
+    assert!(errors.iter().any(|e| e.contains(point)), "{errors:?}");
+    let errors = lowered_under(&["UAR001=unguaranteed"], "", &data, varying).unwrap_err();
+    let only = "not supported: G here, as it is not known how Micro Focus converts COMP-1 and COMP-2, and point UAR001 covers them \
+                only in arithmetic expressions, arithmetic statements and comparisons";
+    assert!(errors.iter().any(|e| e.contains(only)), "{errors:?}");
 }

@@ -885,11 +885,11 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 - どちらの Update もレベル 18 です（`ED23U1` と `VC23U2` の HRCDRHCDIR4E）。予約語は `ED23U1` と `VC23U2` の HRLHLHARES01U005（同じページ）です。
 - ほかの違いは T0395 が読みました（次の段落）。
 
-2.3 の指令の文は、いくつかの既定値と値で 11.0 と違います（T0395、2026-12-24 と 25 日）。T0399 から Cobaltite は既定値と ARITHMETIC の `$SET` に製品ごとに従います。値と DIALECT の設定はまだです。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
+2.3 の指令の文は、いくつかの既定値と値で 11.0 と違います（T0395、2026-12-24 と 25 日）。T0399 から Cobaltite は既定値と ARITHMETIC の `$SET` に製品ごとに従います。後から加わった値は T0400 から製品ごとに拒否します。DIALECT の設定はまだです。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
 
 - 既定値、製品ごとに従うもの（T0399）：NOPRESERVECASE（2.1 ～ 2.3 の HRCDRHCDIRC9、2.1 の英語のページを含む。DIALECT"ENTCOBOL" のときと 2.3 Update 1 からは PRESERVECASE）、NOFASTINIT（2.1 ～ 2.3 Update 2 の GUID-4ADDAE29。3.0 から FASTINIT）、SOURCE-ENCODING"OEM"（2.1 ～ 2.3 Update 1 の GUID-8D8BB85B。2.3 Update 2 から "ANSI"）。コマンド行の SOURCETABSTOP"8" と SIGN"ASCII" には以前から従っています。
 - ARITHMETIC：2.2 と 2.2 Update 1 だけが "$SET: 不可"（HRCDRHCDIR1A）、2.1 と 2.2 Update 2 からは "初期"。製品ごとに従います（T0399）。
-- `MF:2.3` で受け付けるが、そのページにない値：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
+- 2.3 のページにない値。T0400 から製品ごとに拒否します：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
 - INDD（HRCDRHCDIR3O）と USE（HRCDRHCDIR74）は 2.3 Update 2 で書き方が増えます。Cobaltite はどちらもすべての書き方で拒否します。
 - DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC）は 11.0 のものです。2.1 ～ 2.3 Update 2 では違います（OPT のない ALIGN、DIALECT"MF" に FASTINIT がない、3.0 より前の ANS85 に TRUNCCALLNAME"8" がない、RECMODE と PERFORM-TYPE の名前 COB370、4.0 までの COMS85）。
 - 不明：2.1 ～ 2.3 Update 2 の DIALECT のページは COBOL370 と書き、HRCDRHCDIRB3 は DIALECT"COB370"、"COB371"、"COB372" と書きます（3.0 から COBOL370 ～ 372）。調べて見つからなかったもの：`reference/micro-focus/enterprise-developer-2.1-en`（指令のページがない）、microfocus.com の英語版 Visual COBOL と Enterprise Developer 2.3（404 へリダイレクト、既出の記録どおり）。
@@ -919,7 +919,7 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 COMP-1 や COMP-2 の項目がどの桁で `ARITHMETIC"MF"` の 40 桁のレジスタに入るのか、結果がどのように項目へ格納し直されるのかを書いたページはない。これは登録済みの点 `UAR001`（[unspecified-behaviour.md](../unspecified-behaviour.md)）であり、既定では拒否する。`unguaranteed` ではページが示すレジスタを使い、項目は正確な 2 進の値で入り、浮動小数点の受取り側は最も近い数に丸める。
 
 - **ページに書かれていること：**
-  - HRLHLPDF603S005（Intermediate Results、ED 2.1。ED 2.3 Update 2 の HRLHLPDF603 も同じ文）：`ARITHMETIC"MF"` では各中間結果を「十進40桁の浮動小数点レジスタ」に評価する。「浮動小数点の結果は、その性質上不定であり、プラットフォームにより多少異なる」。浮動小数点の作用対象を含む式が「浮動小数点で評価される」のは OSVS と VSC2 の場合だけである。
+  - HRLHLPDF603S005（Intermediate Results、ED 2.1。ED 2.3 Update 2 の HRLHLPDF603 も同じ文）：`ARITHMETIC"MF"` では各中間結果を「十進40桁の浮動小数点レジスタ」に評価する。「浮動小数点の結果は、その性質上不定であり、プラットフォームにより多少異なる」。OSVS と VSC2 の制限の中で、式が「浮動小数点の作用対象、または浮動小数点で評価させる演算を含む」場合は中間結果の切り捨てがすべて止まる、と書いている。
   - HRLHLHCLANU941（ED 2.1）：システムにあれば、COMP-1 と COMP-2 は IEEE 754 の Single と Double Format で、精度は十進 7 桁と 16 桁。
   - HRLHLHPDF60S（ED 2.1）と HRLHLHDPF60R（ED 2.3 Update 2）：浮動小数点の算術演算では ROUNDED 指定は注記にすぎず、浮動小数点数の演算結果はつねに四捨五入される。
   - HRCDRHCDIR8R（FP-ROUNDING）：ISO2002 以外の方言では、送出し側項目が浮動小数点数なら受取り側が四捨五入される。既定の NOFP-ROUNDING では、ROUNDED のない固定小数点の受取り側は切り捨てられる。
@@ -930,6 +930,19 @@ COMP-1 や COMP-2 の項目がどの桁で `ARITHMETIC"MF"` の 40 桁のレジ�
   - 浮動小数点に触れる ED 2.1（英語）の 76 ページと ED 2.3 Update 2（日本語）の 76 ページ：各文、組み込み関数、USAGE、VALUE、指令 COMP1、COMP2、ILEXPONENTIATION（マネージ COBOL）；
   - Net Express 3.0 から 5.1、Mainframe Express 2.5 と 3.0、Server Express 4.0 SP2 の lrpdf6。HRLHLPDF603S005 と同じ文である；
   - [semantic-rules.md](../execution/semantic-rules.md#micro-focus) に挙げた古いマニュアル。
-- **`unguaranteed` の選択：** IEEE の算術ではなく 40 桁のレジスタ。ページは浮動小数点での評価を OSVS と VSC2 にしか結び付けていないため。したがって COMP-2 の 0.1 に 3 を掛けると 18 桁で 0.299999999999999989 になり、IEEE の乗算なら 0.30000000000000004 になる。
+- **`unguaranteed` の選択：** IEEE の算術ではなく 40 桁のレジスタ。ページが `ARITHMETIC"MF"` について述べるレジスタであるため。したがって COMP-2 の 0.1 に 3 を掛けると 18 桁で 0.299999999999999989 になり、IEEE の乗算なら 0.30000000000000004 になる。
+- **別の読み方：** 浮動小数点の作用対象についての文は OSVS と VSC2 の制限の中にあるが、浮動小数点での評価がそれらの場合だけだとは書いていない。単独で読めば、「浮動小数点で評価させる演算」は `ARITHMETIC"MF"` でも成り立ちうる。そうなら IEEE の算術になる（上の例では 0.30000000000000004）。ページがどちらの読み方も許すことも、この点が既定で拒否される理由の一つである。
 - **`unguaranteed` でも拒否するもの：** COMP-1 や COMP-2 を引数に持つ関数。これは COMP-2 であり（HRLHLHCLANU038）、レジスタはその形式を与えない。
 - **テスト：** `floating_items_refused_by_default_uar001_hrlhlpdf603s005`、`floating_items_unguaranteed_uar001_hrlhlpdf603s005`、`floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c`（cobaltite-interp、`tests/micro_focus.rs`）、`run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005`（cobaltite-cli、`tests/unspecified.rs`）、`tests/compile/floats-uar001-mf.cbl`（コンパイルしても run と同じ）、`floating_items_unguaranteed_uar001_hrlhlpdf603s005`（cobaltite-java、`tests/micro_focus.rs`）、`nearest_for_micro_focus_hrlhlhdpf60r`（cobaltite-runtime）。
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus：NOBWZSTAR と省略時の通貨記号（2026-12-25）
+
+NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し、CURRENCY-SIGN がないときの通貨記号は `$` だけです（T0414、監査 T0409 から）。以前は NOBWZSTAR でこの句を黙って無視し、すべての方言で `\` と `¥` も通貨記号としていました。
+
+- BWZSTAR 英語版："If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected"、段階は構文チェック（Object COBOL 4.1、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir）。
+- BWZSTAR 日本語版：「NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない」、省略値 BWZSTAR、段階 構文チェック（Enterprise Developer 2.1 から 11.0、2.3 Update 1 と 2 を含む、Visual COBOL 2.3 Update 2 から 11.0 の HRCDRHCDIR1L）。
+- Server Express 4.0 SP2、5.0、5.1 の日本語版 cyadir は「無効になります」。エラーか効果なしかを区別しない語なので、英語版の "rejected" と読みます。
+- CURRENCY-SIGN：省略値 `CURRENCY-SIGN"36"`（すなわち "$"）、$SET 初期（Enterprise Developer 2.1 から 2.3 Update 2、Visual COBOL 2.3 Update 2 の HRCDRHCDIR2B）。
+- ほかの方言は従来どおり `$`、`\`、`¥` を取ります（2026-12-12 の Fujitsu と Hitachi のサポートから）。このタスクではそれらのページを確認していません。
