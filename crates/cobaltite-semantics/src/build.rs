@@ -126,6 +126,7 @@ fn program(
         all_intrinsic: false,
         // The configuration section applies to contained programs.
         pictures: parent.map_or_else(|| pictures(&settings), |p| before[p].pictures.clone()),
+        currency_by_clause: false,
         settings,
         assigned,
         spaces_zero: Rc::default(),
@@ -495,9 +496,11 @@ impl Program {
             },
         };
         // The clause takes the place of the default and of the option CURRENCY, which is then ignored ("CURRENCY"
-        // in the Programming Guide of 6.4, SC27-8714-03, p. 358), with the currency string of its sign.
+        // in the Programming Guide of 6.4, SC27-8714-03, p. 358), with the currency string of its sign. Only the
+        // first clause does: the next ones add their symbols, also when the list is still that of the default, as
+        // `$` alone of Micro Focus after CURRENCY SIGN IS "$".
         let by_default = pictures(&self.settings);
-        if self.pictures.currency == by_default.currency {
+        if !std::mem::replace(&mut self.currency_by_clause, true) && self.pictures.currency == by_default.currency {
             self.pictures.currency.clear();
             self.pictures.currency_strings.retain(|s| !by_default.currency_strings.contains(s));
         }

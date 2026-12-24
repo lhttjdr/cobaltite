@@ -4364,10 +4364,15 @@ fn currency_sign_default() {
         lowered_as(&source, SourceFormat::FIXED, None).map(|p| shown(Ok(p)))
     };
     assert_eq!(shown_by("", "$$$9"), Ok("[ $12]\n".to_string()));
-    assert!(shown_by("", r"\\\9").is_err());
-    assert!(shown_by("", "¥¥¥9").is_err());
+    let refused = |options: &str, picture: &str, symbol: char| {
+        let errors = shown_by(options, picture).unwrap_err();
+        let why = format!("the length of E is not known: unsupported symbol {symbol} in picture {picture}");
+        assert!(errors.iter().any(|e| e == &why), "{errors:?}");
+    };
+    refused("", r"\\\9", '\\');
+    refused("", "¥¥¥9", '¥');
     assert_eq!(shown_by(r#"CURRENCY-SIGN"92""#, r"\\\9"), Ok("[ \\12]\n".to_string()));
-    assert!(shown_by(r#"CURRENCY-SIGN"92""#, "$$$9").is_err());
+    refused(r#"CURRENCY-SIGN"92""#, "$$$9", '$');
 }
 
 /// NOIOCONV (HRCDRHCDIR3U): READ INTO and WRITE FROM are moves of groups, not moves by the rules of MOVE.

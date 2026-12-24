@@ -176,7 +176,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - レベル 12 以下の `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT`、`XNIM`（Object COBOL 4.1 の cyadir）：`COBOLDIR` と同じくコマンド行と指令ファイルから受け付けます。ツール用で、項目が禁じているのは `$SET` だけだからです。`CICS-CPY`、`CICSOPT`、`CICSOPTIMIZE` は CICS の BLL セルの扱いを変えるので拒否のままです。
 - より狭い理由で拒否するもの：
   - `PICTURE` の記号を指す `CURRENCY-SIGN`（HRCDRHCDIR2B）。ページが認めていません：数字、大文字・小文字の `A B C D E G L N P R S V X Z`、`+ - , . * / ; ( ) " =`。`CURRENCY SIGN` 句の規則によります（Visual COBOL 11.0 の UzGKIpm87v9hkZzljl_NVA。方言によってはそこで認められる `C`、`L`、`R` も拒否します）。記号でない小文字（`"97"` から `"122"`）も拒否します。同じページに「小文字の英字は不可」の方言があり、小文字の記号を大文字として扱うためです。128 以上のコードは ANSI コード ページが分からないので拒否します。`"92"`、すなわちバックスラッシュ（Shift-JIS の円記号）は受け付けます。
-  - `CURRENCY-SIGN` がないとき、PICTURE の通貨記号は `$` だけで、HRCDRHCDIR2B（Enterprise Developer 2.3）の省略値 `CURRENCY-SIGN"36"` によります。`\` と `¥`（2026-12-25 までは受け付けていた）はそのとき PICTURE の誤りになります。`CURRENCY-SIGN"92"` では `\` だけです。
+  - `CURRENCY-SIGN` がないとき、PICTURE の通貨記号は `$` だけで、HRCDRHCDIR2B（Enterprise Developer 2.3）の省略値 `CURRENCY-SIGN"36"` によります。`\` と `¥`（2026-12-25 までは受け付けていた）はそのとき PICTURE の誤りになります。`CURRENCY-SIGN"92"` では `\` だけです。Shift_JIS のソースでは、円記号と表示されるバイト X'5C' がそれで、編集ではそのバイトが入ります。
   - COBOL コードの最初の行より後の `DBCHECK` と `NODBCHECK`（HRCDRHCDIR2H、「Initial」）。
 - ページを記すようになった理由：`BS2000`（Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01 が動作の変わる構文を挙げ、残りは Siemens のマニュアルに譲る）、`SWITCH-TYPE"3"`（6V）、`CHECKDIV"ILZERO"`（Visual COBOL 12.0 の Z6vC1BSsRIsd7rmAXRBZ4A：JVM COBOL だけ）、`DEFAULTBYTE"255"`（2L）、`FDCLEAR"2"` と `"3"`（35）、`NOCANCEL`（CF）、`TRUNCCALLNAME`（99）、`TRUNCCOPY`（9A）、`COPYEXT`（27）の範囲外の値。
 - `CHECKDIV"ANSI"` のゼロ除算は受け取り側をそのままにしていましたが、2026-12-22 から起きたときに拒否します：次の段落を参照。
