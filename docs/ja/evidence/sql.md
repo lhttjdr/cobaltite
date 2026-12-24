@@ -190,6 +190,24 @@
   - 推論で、明記はありません：01 レベルのホスト変数は修飾なしで生成される。COPY の登録集の集団項目は修飾の連なりに入らない（GUID-0499C071）。
   - 探したが見つからなかったもの：Programmer's Guide 8.0.5 から 26（生成コードの SQLADR、"generated code"、SQ0001、SQLCTX、qualif、IN/OF。26 の 5.8.1.1 の SQ0001 FILLER リテラルと WHENEVER STOP の注記だけ）；Pro\*COBOL Supplement 1.8 ch1.htm（SQL 側の `:GROUP.ITEM` は完全修飾、8.0.5 から削除）；Getting Started for Windows 10.1 と 10.2；Database Error Messages 9.2 と 11.2（PCB-00223/00224 は COBOL の有効範囲に触れない）；2026-12-22 の Web 検索 "CALL "SQLADR" USING" "IN" Pro*COBOL generated code（Oracle のガイド A58232 ch04、A96109 とそのミラーだけ）。Oracle support はログインが必要で、試していません。
 
+<a id="procobol-tab-in-sql-text"></a>
+
+## Pro\*COBOL：EXEC SQL の行のタブ、USQ052（T0405、T0408、2026-12-25）
+
+Pro\*COBOL がタブをどう数えるかを書いた Oracle のページはありません。ガイドは入力行の書式を COBOL コンパイラに委ねているため、ブロックの行のタブは点 `USQ052`（[マニュアルが定めない動作](../unspecified-behaviour.md#points-of-exec-sql)）です。既定では拒否し、`unguaranteed` ではコンパイラのタブ位置で行を読みます。Cobaltite が知っているのは Micro Focus のタブ位置（SOURCETABSTOP）だけです。
+
+- **コンパイラへの委任。**
+  - Coding Areas：「These guidelines for source code format can be overridden by your compiler's rules.」…「Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements.」（26、2.2.4、GUID-776F3ADD；19c E96466、2.2.4、p. 2-9/2-10）。
+  - FORMAT：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」（26、14.8.19、GUID-B054DAC4；19c、p. 14-20；日本語版 26 も同じ）。8.0.5（p. 7-21）はシステム固有の Oracle マニュアルだけを挙げます。
+  - システム固有のマニュアル Database Administrator's Reference 19c for Linux and UNIX、6.4.5 FORMAT Precompiler Option（GUID-455A7B49-DAE8-4C10-9AE6-FEDC578E0F1E）：TERMINAL は 1 から 6 桁目を落とします。タブについては何もありません。
+- **コンパイラの側。** Micro Focus の SOURCETABSTOP、既定で 8 桁ごと（HRCDRHCDIRCE）、バイトで数えます（◐、[micro-focus.md](micro-focus.md#mf-tab-stops-in-bytes)）。
+  - COBSQL のみ：「COBSQL supports only a SOURCETABSTOP value of 8」（CSQL-I-049；Visual COBOL 9.0 ja GUID-B8B69057-9E0A-4AFF-A4B6-D40298210748、9.0 en adh1743705326097、ED 12.0 en aqq1742952538749）。9.0 から現れ、Cobaltite が拒否する COBSQL についてのもので、procob 単体のことではなく、誰がタブを展開するかも書いていません。
+- **検索して見つからなかったもの（2026-12-25、台帳 T0405）。**
+  - `reference/oracle`：Programmer's Guide 8.0.5、10.2、11.1、11.2、12.1、12.2、19、23、26（tab、tabs、white space、input lines）；日本語版 HTML 11.1 から 26 と PDF 10.1、10.2（タブ）；Getting Started for Windows 8.1.6 から 10.2；Release Notes 12.1 から 23；Precompilers 1.8 のガイドと Pro\*COBOL 1.8 の補足；8.0.5、10.1 ja、11.1 ja の README；Error Messages 11.2（PCB-00403 のほかにタブや桁の PCB メッセージはない）；procobol-samples（タブのバイトはない）。
+  - Web：docs.oracle.com の Database Administrator's Reference 19c 第 6 章（タブはない）；"Pro*COBOL" "tab characters" の検索（HP COBOL、RM/COBOL、ACUCOBOL、Actian だけ）と procob とタブ、PCB-00400、PCB-00401 の検索（CSQL-I-049 だけ。Rocket コミュニティ KM000011842、要ログイン）。
+  - `reference/micro-focus`：CSQL-I-049 は Visual COBOL と Enterprise Developer 9.0 から 12.0 だけ。ED 2.3 から 8.0 ja、VC 3.0、5.0、8.0 ja にはなく、VC 2.3 ja と 2.3 Update 2 ja には CSQL のページがありません。
+  - 台帳 T0412（2026-12-25）：Micro Focus のコンパイラのページと、Pro\*COBOL を Micro Focus と使うページを改めて検索：タブについては何もありません。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL が OpenESQL を通して呼ぶストアド プロシージャ

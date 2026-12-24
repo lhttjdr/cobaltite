@@ -161,6 +161,8 @@ impl Reader<'_> {
                 let full = full_name(file);
                 // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
                 let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
+                // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
+                settings.unspecified_command = o.unspecified_arguments.clone();
                 crate::reading::tell_encoding(project, Path::new(&*full));
                 if let Some(why) = settings.refused.first() {
                     complain(&format!("{}: {why}", file.display()));

@@ -377,6 +377,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
+| `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -429,7 +430,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝；目前没有任何级别能接受它们，因为都还没有 `values`。后来加入的 `USQ051`（台账 T0387）有 `values`（见下）。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ052`：Pro\*COBOL 的 EXEC SQL 块中某行含制表符，且不在注释行的文本中。没有手册说明它之后的文本在哪一列；手册把输入行的格式交给 COBOL 编译器（Coding Areas，GUID-776F3ADD；FORMAT，GUID-B054DAC4）。默认在读行时拒绝，在任何执行之前。
+
+- `measured`：预编译器没有可实测的来源（scope `SQL`），所以拒绝。
+- `unguaranteed`：值为 `compiler-tab-stops`。方言为 MF 时，该行按 SOURCETABSTOP 读取，默认每 8 列（HRCDRHCDIRCE），与 Cobaltite 读 Micro Focus 的任何行相同，程序运行并给出该点的警告。其他方言没有可取的编译器制表位，该行仍被拒绝，并带代码。
+- 级别来自 `--unspecified` 和项目的 `[unspecified]`（`--project` 加 `--unspecified` 也可）；策略经方言（`Dialect::with_unspecified`）到达读行处。
+- Java：`cobaltite java` 以同样方式读行，因此拒绝或接受相同的程序，给出同样的警告；Java 运行时不会遇到制表符。
+- 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8" 与 "4"、项目、`java`）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
+
+`USQ013` 已退役。默认拒绝；目前没有任何级别能接受它们，因为都还没有 `values`。后来加入的 `USQ051`（台账 T0387）有 `values`（见下）。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。

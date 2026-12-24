@@ -190,6 +190,24 @@
   - 推断，没有明文：01 级宿主变量生成时不带限定；COPY 副本文件中的组不进入限定链（GUID-0499C071）。
   - 查过但无结果：Programmer's Guide 8.0.5 至 26（生成代码中的 SQLADR、"generated code"、SQ0001、SQLCTX、qualif、IN/OF；只有 26 的 5.8.1.1 中 SQ0001 FILLER 字面量和 WHENEVER STOP 的说明）；Pro\*COBOL Supplement 1.8 ch1.htm（SQL 一侧的 `:GROUP.ITEM` 须完全限定，8.0.5 起删去）；Getting Started for Windows 10.1 和 10.2；Database Error Messages 9.2 和 11.2（PCB-00223/00224 不涉及 COBOL 作用域）；2026-12-22 网络搜索 "CALL "SQLADR" USING" "IN" Pro*COBOL generated code（只有 Oracle 指南 A58232 ch04、A96109 及其镜像）。Oracle support 需要登录，未尝试。
 
+<a id="procobol-tab-in-sql-text"></a>
+
+## Pro\*COBOL：EXEC SQL 行中的制表符，USQ052（T0405、T0408，2026-12-25）
+
+Oracle 没有任何一页说明 Pro\*COBOL 如何计算制表符。手册把输入行的格式交给 COBOL 编译器，所以块中行里的制表符是点 `USQ052`（[手册未定的行为](../unspecified-behaviour.md#points-of-exec-sql)）：默认拒绝；`unguaranteed` 按编译器的制表位读该行，而 Cobaltite 只知道 Micro Focus 的制表位（SOURCETABSTOP）。
+
+- **指向编译器的说法。**
+  - Coding Areas：“These guidelines for source code format can be overridden by your compiler's rules.” … “Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements.”（26，2.2.4，GUID-776F3ADD；19c E96466，2.2.4，p. 2-9/2-10）。
+  - FORMAT：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”（26，14.8.19，GUID-B054DAC4；19c，p. 14-20；日文版 26 相同）。8.0.5（p. 7-21）只提到各平台的 Oracle 手册。
+  - 平台手册 Database Administrator's Reference 19c for Linux and UNIX，6.4.5 FORMAT Precompiler Option（GUID-455A7B49-DAE8-4C10-9AE6-FEDC578E0F1E）：TERMINAL 去掉第 1 到 6 列；没有关于制表符的内容。
+- **编译器一侧。** Micro Focus 的 SOURCETABSTOP，默认每 8 列（HRCDRHCDIRCE），按字节计（◐，[micro-focus.md](micro-focus.md#mf-tab-stops-in-bytes)）。
+  - 仅 COBSQL：“COBSQL supports only a SOURCETABSTOP value of 8”（CSQL-I-049；Visual COBOL 9.0 ja GUID-B8B69057-9E0A-4AFF-A4B6-D40298210748，9.0 en adh1743705326097，ED 12.0 en aqq1742952538749）。9.0 才出现；说的是 Cobaltite 拒绝的 COBSQL，不是单独的 procob，也没说由谁展开制表符。
+- **检索无结果（2026-12-25，台账 T0405）。**
+  - `reference/oracle`：Programmer's Guide 8.0.5、10.2、11.1、11.2、12.1、12.2、19、23 和 26（tab、tabs、white space、input lines）；日文版 HTML 11.1 到 26 与 PDF 10.1、10.2（タブ）；Getting Started for Windows 8.1.6 到 10.2；Release Notes 12.1 到 23；Precompilers 1.8 手册与 Pro\*COBOL 1.8 补充；8.0.5、10.1 ja、11.1 ja 的 README；Error Messages 11.2（除 PCB-00403 外没有关于制表符或列的 PCB 消息）；procobol-samples（没有制表符字节）。
+  - 网络：docs.oracle.com 上 Database Administrator's Reference 19c 第 6 章（没有制表符）；搜索 "Pro*COBOL" "tab characters"（只有 HP COBOL、RM/COBOL、ACUCOBOL 和 Actian）及 procob 与 tab、PCB-00400、PCB-00401（只有 CSQL-I-049，Rocket 社区 KM000011842，需要登录）。
+  - `reference/micro-focus`：CSQL-I-049 只在 Visual COBOL 与 Enterprise Developer 9.0 到 12.0 中；ED 2.3 到 8.0 ja、VC 3.0、5.0、8.0 ja 中都没有；VC 2.3 ja 与 2.3 Update 2 ja 没有 CSQL 页面。
+  - 台账 T0412（2026-12-25）：重新检索 Micro Focus 编译器以及 Pro\*COBOL 与 Micro Focus 配合的页面：没有关于制表符的内容。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL 通过 OpenESQL 调用的存储过程

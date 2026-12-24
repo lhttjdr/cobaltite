@@ -377,6 +377,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
+| `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -429,7 +430,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。後から加わった `USQ051`（台帳 T0387）は `values` を持ちます（下記）。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ052`：Pro\*COBOL の EXEC SQL のブロックの行にあるタブで、コメント行のテキストの中ではないもの。その後のテキストが何桁目になるかを書いたガイドはなく、ガイドは入力行の書式を COBOL コンパイラに委ねています（Coding Areas、GUID-776F3ADD；FORMAT、GUID-B054DAC4）。既定では行を読むときに、何も実行する前に拒否します。
+
+- `measured`：プリコンパイラには測ってよい情報源がない（scope `SQL`）ため、拒否します。
+- `unguaranteed`：値は `compiler-tab-stops`。方言 MF では、Cobaltite が Micro Focus のどの行も読むのと同じく SOURCETABSTOP（既定で 8 桁ごと、HRCDRHCDIRCE）で行を読み、プログラムはこの点の警告付きで動きます。ほかの方言には取るべきコンパイラのタブ位置がないため、行はコード付きで拒否されたままです。
+- レベルは `--unspecified` とプロジェクトの `[unspecified]` から来ます（`--project` に `--unspecified` を付けても同じ）。ポリシーは方言（`Dialect::with_unspecified`）を通して行の読み取りに届きます。
+- Java：`cobaltite java` も同じように行を読むため、同じプログラムを拒否または受け付け、同じ警告を出します。Java のランタイムがタブに出会うことはありません。
+- テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8" と "4"、プロジェクト、`java`）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
+
+`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。後から加わった `USQ051`（台帳 T0387）は `values` を持ちます（下記）。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。

@@ -377,6 +377,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
+| `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -429,7 +430,16 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values. `USQ051` (ledger T0387) came later and has values (below).
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ052`: a tab in a line of a block of EXEC SQL of Pro\*COBOL, outside the text of a comment line. No guide tells in which column the text after it is; they leave the format of input lines to the COBOL compiler (Coding Areas, GUID-776F3ADD; FORMAT, GUID-B054DAC4). It is refused by default, while the lines are read, before anything runs.
+
+- `measured`: no source may be measured for the precompiler (scope `SQL`), so it is refused.
+- `unguaranteed`: the value `compiler-tab-stops`. With the dialect MF the line is read by SOURCETABSTOP, every 8 columns by default (HRCDRHCDIRCE), as Cobaltite reads any line of Micro Focus, and the program runs with the warning of the point. With another dialect there are no tab stops of a compiler to take, and the line is still refused, with the code.
+- The level comes from `--unspecified` and from `[unspecified]` of a project (also through `--project` with `--unspecified`); the policy reaches the reading of the lines through the dialect (`Dialect::with_unspecified`).
+- Java: `cobaltite java` reads the lines alike, so it refuses or accepts the same programs, with the same warning; the Java runtime meets no tab.
+- Tests: `tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4` (crates/cobaltite-rules), `pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4` (apps/cobaltite-cli/tests/input.rs: both levels, measured, the stops "8" and "4", a project, `java`).
+- The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
+
+`USQ013` is retired. They are refused by default, and no level accepts one yet: none has values. `USQ051` (ledger T0387) came later and has values (below).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.

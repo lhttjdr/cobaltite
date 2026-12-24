@@ -478,7 +478,9 @@ fn pro_cobol_format_and_ireclen() {
     refused(&["--sql", "oracle"], "line 10: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
     p.write("p.cob", &format!("{}{:<72}\n      -    'BB{}'.\n", program(&[]), "           DISPLAY 'AAAA", "B".repeat(65)));
     refused(&["--sql", "oracle"], "line 11: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
-    // A tab in EXEC SQL: no guide tells its column, also where Micro Focus makes it spaces.
+    // A tab in EXEC SQL: no guide tells its column, also where Micro Focus makes it spaces; they leave the format
+    // of input lines to the compiler (GUID-776F3ADD, GUID-B054DAC4). Point USQ052, see
+    // pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4.
     p.write("p.cob", &format!("{}           EXEC SQL DELETE FROM T\tWHERE ID = 1 END-EXEC.\n", program(&[])));
     refused(&["--sql", "oracle"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is");
     refused(&["--sql", "oracle", "--dialect", "MF"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL");
@@ -541,6 +543,78 @@ fn pro_cobol_format_and_ireclen() {
     p.write("cobaltite.toml", "[source]\nsql = \"oracle\"\n[copybooks]\nexpand = true\n");
     p.write("p.cob", &program(&[&to_80]));
     assert_eq!(project(&["--precompiler-option", "FORMAT=VARIABLE"]), (0, format!("ABC  \nABC  {}\n", "X".repeat(53)), String::new()));
+}
+
+/// A tab in a line of EXEC SQL is the point USQ052 of the registry: no guide of Pro*COBOL tells in which
+/// column the text after it is; they leave the format of input lines to the COBOL compiler: "These guidelines
+/// for source code format can be overridden by your compiler's rules" (Coding Areas, 26, GUID-776F3ADD; 19c,
+/// 2.2.4, 2-9/2-10) and "The format of input lines is system-dependent. Check your system-specific Oracle
+/// manuals, or your COBOL compiler" (FORMAT, 26, 14.8.19, GUID-B054DAC4; 19c, 14-20).
+/// - `refuse`, the default: refused, with the code, before anything runs.
+/// - `measured`: no source may be measured for the precompiler, so refused too.
+/// - `unguaranteed`: with the dialect MF the line is read by SOURCETABSTOP, every 8 columns by default
+///   (HRCDRHCDIRCE), and the program runs with the warning of the point; the literal shows the stops: the
+///   tab in column 50 becomes 7 spaces with "8" and 3 with "4". Without MF there are no tab stops of the
+///   compiler to take, and it is still refused, with the code. Also through a project, by its `[unspecified]`
+///   and by `--unspecified`, and for `java`, which reads the lines alike.
+#[test]
+fn pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4() {
+    let p = Place::new("pro-cobol-tab-usq052");
+    let head = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.", "PROCEDURE DIVISION."];
+    let lines: String = head.iter().map(|l| format!("       {l}\n")).collect();
+    // The quotation mark in column 48, A in 49, the tab in 50.
+    let sql = "           EXEC SQL DELETE FROM T WHERE NAME = 'A\tB' END-EXEC.";
+    assert_eq!(sql.find('\t'), Some(49));
+    p.write("p.cob", &format!("{lines}{sql}\n           DISPLAY 'DONE'.\n"));
+    p.write("eight.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'A       B'\"\nsqlcode = 0\n");
+    p.write("four.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'A   B'\"\nsqlcode = 0\n");
+    let run = |command: &str, input: &str, more: &[&str]| p.run(&[&[command, "--preprocess", "--input", input, "--sql", "oracle"], more, &["p.cob"]].concat());
+    let head = "line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944): they leave the format of input lines to the COBOL compiler (FORMAT, GUID-B054DAC4)";
+    let point = "(USQ052 unspecified.sql.tab-in-sql-line, unknown: a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives is not settled by the manuals (searched: ";
+    let refused = |more: &[&str], why: &str| {
+        let (code, out, messages) = run("run", "eight.toml", more);
+        assert!(code != 0 && out.is_empty() && messages.contains(head) && messages.contains(point) && messages.contains(why), "{more:?}: {code} {out} {messages}");
+    };
+    let accepts = "; [unspecified] in cobaltite.toml or --unspecified USQ052=<level> accepts it with unguaranteed)";
+    // refuse, the default, and given.
+    for dialect in [&[][..], &["--dialect", "MF"]] {
+        refused(dialect, accepts);
+        refused(&[dialect, &["--unspecified", "USQ052=refuse"]].concat(), accepts);
+        // measured: no source for the precompiler.
+        refused(&[dialect, &["--unspecified", "measured"]].concat(), "; measured was asked, but no source may be measured for SQL");
+    }
+    // unguaranteed without MF: no tab stops of the compiler.
+    refused(&["--unspecified", "USQ052=unguaranteed"], "; unguaranteed was asked, but its value compiler-tab-stops reads the line by the tab stops of the compiler, which only the dialect MF gives, by SOURCETABSTOP (HRCDRHCDIRCE)");
+    // unguaranteed with MF: the stops of SOURCETABSTOP, "8" by default, and "4".
+    let warning = "warning: USQ052 unspecified.sql.tab-in-sql-line, unknown: a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives: compiler-tab-stops is used, which no manual guarantees (the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4)";
+    for level in ["USQ052=unguaranteed", "unguaranteed"] {
+        let (code, out, messages) = run("run", "eight.toml", &["--dialect", "MF", "--unspecified", level]);
+        assert!(code == 0 && out == "DONE\n" && messages.matches(warning).count() == 1, "{level}: {code} {out} {messages}");
+        let (code, out, messages) = run("run", "four.toml", &["--dialect", "MF", "--directives", "SOURCETABSTOP\"4\"", "--unspecified", level]);
+        assert!(code == 0 && out == "DONE\n" && messages.contains(warning), "{level} 4: {code} {out} {messages}");
+        // The other stops do not give the statement of the description.
+        assert_ne!(run("run", "four.toml", &["--dialect", "MF", "--unspecified", level]).0, 0);
+    }
+    // Java reads the lines alike: refused by default, translated with the warning under unguaranteed.
+    let java = |more: &[&str]| p.run(&[&["java", "--preprocess", "--sql", "oracle", "--dialect", "MF"], more, &["p.cob"]].concat());
+    let (code, out, messages) = java(&[]);
+    assert!(code != 0 && messages.contains(head) && messages.contains(point), "{code} {out} {messages}");
+    let (code, out, messages) = java(&["--unspecified", "USQ052=unguaranteed"]);
+    assert!(code == 0 && out.contains("class") && messages.contains(warning), "{code} {messages}");
+
+    // A project: [unspecified] of cobaltite.toml, and --unspecified over it.
+    let project = |more: &[&str]| p.run(&[&["run", "--project", ".", "--input", "eight.toml"], more, &["p.cob"]].concat());
+    let config = "[source]\nsql = \"oracle\"\nformat = \"fixed\"\ndialect = \"mf\"\n[copybooks]\nexpand = true\n";
+    p.write("cobaltite.toml", config);
+    let (code, _, messages) = project(&[]);
+    assert!(code != 0 && messages.contains(head) && messages.contains(point), "{code} {messages}");
+    let (code, out, messages) = project(&["--unspecified", "USQ052=unguaranteed"]);
+    assert!(code == 0 && out == "DONE\n" && messages.contains(warning), "{code} {out} {messages}");
+    p.write("cobaltite.toml", &format!("{config}[unspecified]\nrules = {{ USQ052 = \"unguaranteed\" }}\n"));
+    let (code, out, messages) = project(&[]);
+    assert!(code == 0 && out == "DONE\n" && messages.contains(warning), "{code} {out} {messages}");
+    let (code, _, messages) = project(&["--unspecified", "refuse"]);
+    assert!(code != 0 && messages.contains(point), "{code} {messages}");
 }
 
 /// Strict mode follows SQLCHECK and COMMON_PARSER of Pro*COBOL from the command line and from a
