@@ -137,7 +137,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     let stops = settings.tab_stops.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",");
     let tab_stops = TabStops::from_csv(&stops).map_err(ApiError::new)?;
     let line_endings = match settings.line_endings.trim() {
-        "" => line_endings::defaults(),
+        "" => line_endings::cobol_source(),
         def => line_endings::decode_choices(def)
             .filter(|c| c.iter().any(|l| !l.is_empty()))
             .ok_or_else(|| ApiError::new(format!("Invalid line endings: {def}")))?,
@@ -381,7 +381,7 @@ impl Session {
     fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>) -> Result<cobaltite_parser::CobolParser, ApiError> {
         let opts = options(path, text, settings)?;
         // The parser of cobaltite_parser does not take them for one parse; only the GrammarParser does.
-        if opts.line_endings != line_endings::defaults() || settings.sticky_line_endings != ParserSettings::default().sticky_line_endings {
+        if opts.line_endings != line_endings::cobol_source() || settings.sticky_line_endings != ParserSettings::default().sticky_line_endings {
             return Err(ApiError::new("check, lint and format do not read with other line endings than the usual ones yet."));
         }
         let extensions: Vec<&str> = opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();

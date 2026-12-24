@@ -585,3 +585,12 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
   - `run.comp-5`：COMP-5 は機械のバイト順の BINARY で（LRM pp. 143-144）、合う値がありません。`run.program-names`：CALL は名前が「matches」するプログラムを探しますが（UG p. 240）、大文字小文字を区別するかは書かれておらず、語であるプログラム名の値は大文字です（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、すべてのファイルが依存する 5 つの `run.files.*`、RM/COBOL に該当機能がない規則（関数、Debug、Report Writer、表の SORT）：RM-run.toml を参照。
 - **算術について探したが答えがなかったもの**：`reference/rm-cobol/` の 7.5、8.0、9 の言語リファレンスと 7.5、8.0、9 のユーザーズ ガイド（7.5 と 8.0 の UG も 36 桁、「Arithmetic Statements」に中間結果の説明なし）、11 と 12.07 から 12.14 の補足、10.01 の readme（算術については Table 20（p. 204）の訂正と、PICTURE より少ないバイトの 2 進項目の SIZE ERROR の修正 1066808 のみ）。DIVIDE の、商と被除数が 19 桁を超えると「the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement」という記述（LRM p. 316、7.5 と 8.0 も同じ）は COMPUTE の制限をうかがわせますが、その内容は書かれていません。
 - **テスト**：`run_rules_from_the_manuals` と `run_rules_not_told`（cobaltite-rules、`tests/rm_cobol.rs`）、`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp、`tests/rm_cobol.rs`）。
+
+## ソースの改行（T0411、2026-12-25）
+
+COBOL ソースの各 LF は、前に CR があってもなくても行を終えます。単独の CR は行を終えません（[docs/using/input/README.md](../using/input/README.md#line-endings)）。
+
+- ISO/IEC FCD 1989:2001、6 Reference format、規則 1c：行の意味は処理系が定めます。2014 と 2023 のサンプルはそれ以上探していません。
+- Micro Focus：コンパイラのページには、どのバイトがソースの行を終えるかが書かれていません。ファイル ハンドラのページにはあります：既定ではすべての環境で LF、単独の CR が終端だったのは V3.1 より前の DOS と Windows だけです（Server Express 4.0 SP2 classic/fhcnfg.htm 6.3.1 L2、日本語、Object COBOL 4.1 fhmisc.htm 12.2.2、Server Express 1.0 と 2.0 の fhcnfg.htm）。行順ファイルは "source or text files" のためのものです（classic/fhfile.htm 15.2.1、Server Express 2.0 fhfile.htm 14.2.1）。
+- 探して答えがなかったところ：日本語の Enterprise Developer 2.3 のページ（`x"0D0A"`、キャリッジ リターン、改行文字）、英語の Visual COBOL 11.0 のページ（"record delimiter"：RECORD DELIMITER 句だけ）、`reference/micro-focus/` 全体で "source" の近くの "line sequential"、"carriage return"、"line feed"。
+- GnuCOBOL 3.2、`cobc -fsyntax-only`：LF の行を 1 つ含む CR LF ファイル、CR LF の行を 1 つ含む LF ファイル、注釈行に単独の CR がある CR LF ファイル、CR だけのファイル。LF と CR LF が行を終え、単独の CR は次の行を注釈につなげ、CR だけのファイルは 1 行になります（"line not terminated by a newline"）。

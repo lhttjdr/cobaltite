@@ -502,8 +502,10 @@ fn place_bad_bytes(text: &str, bad: Vec<(BadBytes, usize)>, mark: usize) -> Vec<
         while at < index {
             let Some((_, c)) = chars.next() else { break };
             match c {
+                // The lines of COBOL source end at LF, after a CR or not; a lone CR is a character of
+                // its line (`sources::line_endings::cobol_source`, T0411).
                 '\r' if chars.peek().is_some_and(|&(_, next)| next == '\n') => {}
-                '\r' | '\n' => {
+                '\n' => {
                     line += 1;
                     column = 1;
                 }
@@ -1202,7 +1204,7 @@ mod tests {
     }
 
     /// Reading a source file checked: the text of `read_source_file_with`, and the bad bytes by
-    /// line and column, after `\r\n`, `\r` and `\n`, with the offset in the file.
+    /// line and column, after `\r\n` and `\n` (a lone `\r` is a character), with the offset in the file.
     #[test]
     fn reading_checked() {
         let path = std::env::temp_dir().join(format!("cobaltite-checked-{}", std::process::id()));
@@ -1216,7 +1218,9 @@ mod tests {
             checked.1.bad.into_iter().map(|b| (b.to_string(), b.bad.offset)).collect::<Vec<_>>()
         };
         let place = |s: &str, offset: usize| (s.to_string(), offset);
-        assert_eq!(read(b"\xef\xbb\xbfAB\xff\r\n\xef\xbf\xbdC\xfe\rD\n\xc3", None, true), [place("1:3: bytes X'FF'", 5), place("2:3: bytes X'FE'", 12), place("4:1: bytes X'C3'", 16)]);
+        assert_eq!(read(b"\xef\xbb\xbfAB\xff\r\n\xef\xbf\xbdC\xfe\rD\n\xc3", None, true), [place("1:3: bytes X'FF'", 5), place("2:3: bytes X'FE'", 12), place("3:1: bytes X'C3'", 16)]);
+        // A lone CR is a character of its line, as in the LineSplitter (T0411).
+        assert_eq!(read(b"A\rB\xff\nC\r\n\xfe", None, true), [place("1:4: bytes X'FF'", 3), place("3:1: bytes X'FE'", 8)]);
         assert_eq!(read(b"\x93\xfa\x81\xfd\r\n  \x82\xa0\xa0\x1a", Some("Shift_JIS"), true), [place("1:2: bytes X'81FD'", 2), place("2:4: bytes X'A0'", 10)]);
         assert_eq!(read(b"\x93\xfa\x81\xfd\r\n  \x82\xa0\xa0\x1a\xff", Some("Shift_JIS"), false), [place("1:2: bytes X'81FD'", 2), place("2:4: bytes X'A0'", 10), place("2:6: bytes X'FF'", 12)]);
         assert_eq!(read(b"\xa4\xa2\n\xa4\xa2\xa4", Some("EUC-JP"), true), [place("2:2: bytes X'A4'", 5)]);

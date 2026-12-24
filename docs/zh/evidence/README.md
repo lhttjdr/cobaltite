@@ -585,3 +585,12 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
   - `run.comp-5`：COMP-5 是按机器字节顺序的 BINARY（LRM pp. 143-144），没有合适的取值。`run.program-names`：CALL 找名字“matches”的程序（UG p. 240），大小写是否有区别未说明，而作为单词的程序名其值为大写（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、每个文件都依赖的 5 条 `run.files.*` 规则，以及 RM/COBOL 没有对应功能的规则（函数、Debug、Report Writer、表的 SORT）：见 RM-run.toml。
 - **关于算术，查找过但没有答案**：`reference/rm-cobol/` 中 7.5、8.0、9 的语言参考手册和 7.5、8.0、9 的用户指南（7.5 和 8.0 的 UG 同样是 36 位；“Arithmetic Statements”没有中间结果的说明），11 和 12.07 至 12.14 的补充文档以及 10.01 的 readme（关于算术只有 Table 20（p. 204）的更正，以及字节少于图片所需的二进制数据项的 SIZE ERROR 修复 1066808）。DIVIDE 处的说明，即商和被除数超过 19 位时“the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement”（LRM p. 316；7.5 和 8.0 也有），暗示 COMPUTE 有限制，但没有说明。
 - **测试**：`run_rules_from_the_manuals` 和 `run_rules_not_told`（cobaltite-rules，`tests/rm_cobol.rs`）；`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp，`tests/rm_cobol.rs`）。
+
+## 源文件的换行符（T0411，2026-12-25）
+
+COBOL 源文件中每个 LF 结束一行，前面有没有 CR 都一样；单独的 CR 不结束行（[docs/using/input/README.md](../using/input/README.md#line-endings)）。
+
+- ISO/IEC FCD 1989:2001，6 Reference format，规则 1c：行的含义由实现者规定。2014 和 2023 的样本未再查找。
+- Micro Focus：编译器的页面没有说明哪些字节结束源文件的一行。文件处理器的页面有说明：默认在所有环境中都是 LF，单独的 CR 只在 V3.1 以前的 DOS 和 Windows 上是终止符（Server Express 4.0 SP2 classic/fhcnfg.htm 6.3.1 L2，日文；Object COBOL 4.1 fhmisc.htm 12.2.2；Server Express 1.0 和 2.0 fhcnfg.htm）。行顺序文件用于 "source or text files"（classic/fhfile.htm 15.2.1；Server Express 2.0 fhfile.htm 14.2.1）。
+- 查找但没有结果：日文 Enterprise Developer 2.3 的页面（`x"0D0A"`、キャリッジ リターン、改行文字），英文 Visual COBOL 11.0 的页面（"record delimiter"：只有 RECORD DELIMITER 子句），以及整个 `reference/micro-focus/` 中 "source" 附近的 "line sequential"、"carriage return" 或 "line feed"。
+- GnuCOBOL 3.2，`cobc -fsyntax-only`：含一行 LF 的 CR LF 文件、含一行 CR LF 的 LF 文件、注释行中有单独 CR 的 CR LF 文件，以及只有 CR 的文件。LF 和 CR LF 结束行；单独的 CR 把下一行接到注释上；只有 CR 的文件是一行（"line not terminated by a newline"）。

@@ -18,7 +18,7 @@ use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for};
-use cobaltite_core::sources::{line_endings, LineSplitter, SourceBytes};
+use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
@@ -636,10 +636,7 @@ impl CobolParser {
         // program with them is not executed (crate::bad_bytes).
         let mut bad_bytes = Vec::new();
         if !bad.is_empty() {
-            let splitter = match file {
-                Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
-                None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
-            };
+            let splitter = LineSplitter::for_source(file, text);
             bad_bytes = crate::bad_bytes::placed(splitter.with_column_rule(columns_for(&self.project, file, self.dialect)), text, bad);
         }
         if let Some(copy) = parse.source_mut().find_source::<CopyInclude>() {

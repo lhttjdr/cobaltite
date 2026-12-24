@@ -226,6 +226,17 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 - 以 UTF-16 字节顺序标记（小端 X'FFFE'，大端 X'FEFF'）开头的文件被拒绝，并写明该标记；但若它本来就用该 UTF-16 读取（`--encoding` 或 `encoding`），则标记不进入文本。Micro Focus 会用 UTF-16 读取它；用其他编码读取会把并非文本的字节当成文本。
 - 测试：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b` 和 `byte_order_mark_of_utf16_guid_8d8bb85b`（crates/cobaltite-core）；`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b` 和 `program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）；`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b` 和 `byte_order_mark_of_utf16_is_refused_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）；`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）；`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）和 `cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
 
+<a id="line-endings"></a>
+
+**源文件中每个 LF 结束一行，前面有没有 CR 都一样；单独的 CR 不结束行。** 在 Windows 和 UNIX 上都编辑过的程序、副本或成员可能混用 CR LF 和 LF，其行保持不变：check、run 和 `--json` 报告的是编辑器显示的行号，注释行也不会吞掉下一行。以前文件的第一种换行符是唯一的换行符，所以在 CR LF 文件中出现单独的 LF 之后，报告的行号少一。
+
+- ISO 把行交给实现者："The implementor shall specify the meaning of lines and character positions"（ISO/IEC FCD 1989:2001，6 Reference format，规则 1c）。
+- Micro Focus：运行时系统默认 "treats a line-feed character (x"0A") as a record terminator on all environments"；单独的 x"0D" 只在 V3.1 以前的 DOS 和 Windows 上是终止符（Server Express 4.0 SP2，classic/fhcnfg.htm，6.3.1 L2；Object COBOL 4.1，fhmisc.htm，12.2.2）。行顺序文件 "designed to enable you to read source or text files"，UNIX 和 Windows 的文件在两边都能读（Server Express 4.0 SP2，classic/fhfile.htm，15.2.1）。
+- GnuCOBOL 3.2 实测：两种文件中 LF 和 CR LF 都结束一行；单独的 CR 不结束行，所以注释行中的单独 CR 使该行其余部分也成为注释，只有 CR 的文件是一行。
+- 不属于编码字符的字节，其位置也按同样方式数行。
+- `cobaltite.toml` 中 `[parser]` 的 `line-endings` 默认为 `"13-10,10"`，`sticky-line-endings` 默认为 false。语法文件的记号保持 Koopa 的换行符（CR LF、CR、LF，sticky）。
+- 测试：`check_tells_the_lines_of_a_mixed_file_fhcnfg_l2`、`run_keeps_the_lines_and_comments_of_a_mixed_file_fhcnfg_l2` 和 `a_copybook_with_mixed_endings_fhcnfg_l2`（apps/cobaltite-cli/tests/line_endings.rs，带与不带 `--dialect MF`）；`cobol_source_ends_lines_at_lf_and_cr_lf_fhcnfg_l2` 和 `reading_checked`（crates/cobaltite-core）；`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）；`mixed_line_endings_fhcnfg_l2`（crates/cobaltite-backend/tests/backend.rs，`[parser]` 的默认值）；Koopa 的 golden（crates/cobaltite-core/tests/golden.rs）。
+
 ## 按键
 
 `keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](../../dialects/compatibility/screens.md#micro-focus-的屏幕)，`--dialect GC` [也支持](../../dialects/compatibility/screens.md#gnucobol-的屏幕)：

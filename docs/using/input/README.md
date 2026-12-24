@@ -230,6 +230,17 @@ A name which a literal gives is the characters of the literal in the encoding of
 - A file which begins with the byte order mark of UTF-16 (X'FFFE' little endian, X'FEFF' big endian) is refused, naming the mark, unless it is read in that UTF-16 anyway (`--encoding` or `encoding`), where the mark is left out of the text. Micro Focus would read it in UTF-16; reading it in another encoding would make text of bytes which are none.
 - Tests: `byte_order_mark_makes_a_file_utf8_guid_8d8bb85b` and `byte_order_mark_of_utf16_guid_8d8bb85b` (crates/cobaltite-core); `copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`, `bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b` and `program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b` (crates/cobaltite-parser/tests/source_bytes.rs); `copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`, `program_with_a_byte_order_mark_guid_8d8bb85b` and `byte_order_mark_of_utf16_is_refused_guid_8d8bb85b` (apps/cobaltite-cli/tests/project_encoding.rs); `a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b` (apps/cobaltite-cli/tests/format.rs); `byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b` (apps/cobaltite-lsp/tests/server.rs) and `cobaltite_encoding_against_the_project` (apps/cobaltite-lsp/tests/environment.rs).
 
+<a id="line-endings"></a>
+
+**Each LF ends a line of a source, with a CR before it or not; a lone CR ends none.** A program, copybook or member edited on both Windows and UNIX may mix CR LF and LF, and keeps its lines: check, run and `--json` tell the line an editor shows, and a comment line does not take the next line with it. Before, the first ending of a file was the only one, so after a lone LF in a file of CR LF the lines were told one short.
+
+- ISO leaves lines to the implementor: "The implementor shall specify the meaning of lines and character positions" (ISO/IEC FCD 1989:2001, 6 Reference format, rule 1c).
+- Micro Focus: by default the run-time system "treats a line-feed character (x"0A") as a record terminator on all environments"; a lone x"0D" was the terminator on DOS and Windows only before V3.1 (Server Express 4.0 SP2, classic/fhcnfg.htm, 6.3.1 L2; Object COBOL 4.1, fhmisc.htm, 12.2.2). Line sequential files are those "designed to enable you to read source or text files", and files of UNIX and of Windows are read on either (Server Express 4.0 SP2, classic/fhfile.htm, 15.2.1).
+- GnuCOBOL 3.2, measured: LF and CR LF end a line in either kind of file; a lone CR does not, so a lone CR inside a comment line makes the rest of the line comment, and a file of CRs only is one line.
+- The places of bytes which are no character of the encoding count lines the same way.
+- `[parser]` `line-endings` of `cobaltite.toml` is `"13-10,10"` by default, and `sticky-line-endings` is false. The tokens of the grammars keep the endings of Koopa (CR LF, CR, LF, sticky).
+- Tests: `check_tells_the_lines_of_a_mixed_file_fhcnfg_l2` and `run_keeps_the_lines_and_comments_of_a_mixed_file_fhcnfg_l2` and `a_copybook_with_mixed_endings_fhcnfg_l2` (apps/cobaltite-cli/tests/line_endings.rs), with and without `--dialect MF`; `cobol_source_ends_lines_at_lf_and_cr_lf_fhcnfg_l2` and `reading_checked` (crates/cobaltite-core); `indexes_follow_the_lines_of_the_reader` (crates/cobaltite-parser); `mixed_line_endings_fhcnfg_l2` (crates/cobaltite-backend/tests/backend.rs, the defaults of `[parser]`); the goldens of Koopa (crates/cobaltite-core/tests/golden.rs).
+
 ## Keys
 
 `keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`

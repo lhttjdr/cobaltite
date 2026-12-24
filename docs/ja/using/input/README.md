@@ -226,6 +226,17 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 - UTF-16 のバイト順マーク（リトルエンディアン X'FFFE'、ビッグエンディアン X'FEFF'）で始まるファイルは、マークを示して拒否します。ただし、もともとその UTF-16 で読む場合（`--encoding` または `encoding`）は、マークをテキストから除きます。Micro Focus はそれを UTF-16 で読みます。別のエンコーディングで読むと、テキストでないバイトをテキストにしてしまいます。
 - テスト：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b`、`byte_order_mark_of_utf16_guid_8d8bb85b`（crates/cobaltite-core）、`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b`、`program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）、`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b`、`byte_order_mark_of_utf16_is_refused_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）、`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）、`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）、`cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
 
+<a id="line-endings"></a>
+
+**ソースの各 LF は、前に CR があってもなくても行を終えます。単独の CR は行を終えません。** Windows と UNIX の両方で編集したプログラム、コピーブック、メンバーは CR LF と LF が混ざることがありますが、行はそのまま保たれます。check、run、`--json` はエディタが示す行を報告し、注釈行が次の行を取り込むこともありません。以前はファイルで最初に現れた改行だけが改行だったため、CR LF のファイルに単独の LF があると、その後の行番号が 1 つ少なく報告されました。
+
+- ISO は行の意味を処理系に任せています："The implementor shall specify the meaning of lines and character positions"（ISO/IEC FCD 1989:2001、6 Reference format、規則 1c）。
+- Micro Focus：ランタイム システムは既定で "treats a line-feed character (x"0A") as a record terminator on all environments"。単独の x"0D" が終端だったのは V3.1 より前の DOS と Windows だけです（Server Express 4.0 SP2、classic/fhcnfg.htm、6.3.1 L2、Object COBOL 4.1、fhmisc.htm、12.2.2）。行順ファイルは "designed to enable you to read source or text files" であり、UNIX と Windows のファイルはどちらでも読めます（Server Express 4.0 SP2、classic/fhfile.htm、15.2.1）。
+- GnuCOBOL 3.2 の実測：どちらの種類のファイルでも LF と CR LF が行を終えます。単独の CR は終えないので、注釈行の中の単独の CR はその行の残りも注釈にし、CR だけのファイルは 1 行になります。
+- 符号化の文字でないバイトの位置も、同じ数え方で行を数えます。
+- `cobaltite.toml` の `[parser]` の `line-endings` は既定で `"13-10,10"`、`sticky-line-endings` は既定で false です。文法ファイルのトークンは Koopa の改行（CR LF、CR、LF、sticky）のままです。
+- テスト：`check_tells_the_lines_of_a_mixed_file_fhcnfg_l2`、`run_keeps_the_lines_and_comments_of_a_mixed_file_fhcnfg_l2`、`a_copybook_with_mixed_endings_fhcnfg_l2`（apps/cobaltite-cli/tests/line_endings.rs、`--dialect MF` の有無とも）、`cobol_source_ends_lines_at_lf_and_cr_lf_fhcnfg_l2`、`reading_checked`（crates/cobaltite-core）、`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_fhcnfg_l2`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、Koopa の golden（crates/cobaltite-core/tests/golden.rs）。
+
 ## キー
 
 `keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](../../dialects/compatibility/screens.md#micro-focus-の画面)、`--dialect GC` にも[あります](../../dialects/compatibility/screens.md#gnucobol-の画面)：

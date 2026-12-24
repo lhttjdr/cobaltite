@@ -11,7 +11,7 @@ use cobaltite_cobol::sources::{
 use cobaltite_cobol::{column_rule, CobolProject, TabStops};
 use cobaltite_core::data::ColumnRule;
 use cobaltite_core::grammar::Grammars;
-use cobaltite_core::sources::{line_endings, LineSplitter, Source, StackOfSources, TokenSeparator};
+use cobaltite_core::sources::{LineSplitter, Source, StackOfSources, TokenSeparator};
 use cobaltite_grammars::dialects::Dialect;
 use cobaltite_grammars::tokens::directive_parser;
 
@@ -59,10 +59,7 @@ pub fn cobol_tokens_with_codes(
     codes: SharedCodes,
 ) -> Box<dyn Source> {
     let mut input_stack = StackOfSources::new();
-    let splitter = match file {
-        Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
-        None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
-    };
+    let splitter = LineSplitter::for_source(file, text);
     input_stack.push(Box::new(splitter.with_column_rule(columns_for(project, file, dialect))));
     // What some characters are, as the directives say.
     let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters()).unwrap_or_default()));
