@@ -22,14 +22,15 @@ test = "crates/cobaltite-interp/tests/programs.rs::omitted_argument_condition_of
 name = "unspecified.calls.null-address-omitted-gc"
 class = "unknown"
 scope = "GC"
-what = "a null address as the argument of a CALL, NULL or a BASED or LINKAGE item which has no address: whether the omitted-argument condition of the parameter which gets it is true"
+what = "a null address as the argument of a CALL, NULL or a BASED or LINKAGE item which has no address, and SET ADDRESS of a formal parameter: whether the omitted-argument condition follows the address the parameter has now"
 searched = "the GnuCOBOL Manual 3.2 has no omitted-argument condition, and the OpenCOBOL 1.1 Programmers Guide (6.1.4.2.2, note 6, p. 6-6) tells only of OMITTED; MF takes no NULL as an argument (HRLHLHPDF804); docs/evidence/README.md, IS OMITTED and INSTANCE OF (T0426)"
-values = ["omitted"]
+values = ["by-address"]
 
 # cobc 3.2 finds the parameter omitted for NULL BY REFERENCE, BY CONTENT and without either, and for a BASED item and an
-# item of the LINKAGE SECTION which have no address (measured 2026-12-25 with -std=default and mf).
+# item of the LINKAGE SECTION which have no address; after SET ADDRESS of the parameter it follows its address: false once an
+# omitted one was given an address, true once one which was there was set to NULL (measured 2026-12-25 with -std=default and mf).
 [[UCA002.measured]]
 source = "cobc"
 version = "3.2"
-value = "omitted"
+value = "by-address"
 test = "crates/cobaltite-interp/tests/programs.rs::omitted_argument_condition_of_gnucobol_uca001_uca002"

@@ -1769,7 +1769,14 @@ impl<'a> Gen<'a> {
             _ => None,
         };
         let Some(n) = copied else { return self.operation_as_is(operation) };
-        let present = self.parameter_if_present(n).2;
+        let mut present = self.parameter_if_present(n).2;
+        // One which was omitted and which SET ADDRESS gave an address is copied, and refused at the CALL (`passed_on_argument`).
+        if let Some(b) = self.programs[self.program].based.iter().position(|b| b.parameter == Some(n)) {
+            let has = self.has_address(self.program, b);
+            let either = self.value();
+            self.line(format!("{either} = or i1 {present}, {has}"));
+            present = either;
+        }
         let (copy, after) = (self.label(), self.label());
         self.line(format!("br i1 {present}, label %{copy}, label %{after}"));
         self.start(&copy);
@@ -3838,8 +3845,10 @@ impl<'a> Gen<'a> {
                 }
             }
         }
+        if let Some(n) = passed_on {
+            return self.passed_on_argument(a, n, refused);
+        }
         let present = match a.place.area {
-            _ if passed_on.is_some() => Some(self.parameter_if_present(passed_on.expect("it is passed on")).2),
             Area::Parameter(n) if is_for_cics || (self.rules().has_gnucobol_pointers() && a.place.address == 0) => Some(self.parameter_if_present(n).2),
             Area::Based(n) if is_for_cics => Some(self.has_address(self.program, n)),
             Area::OuterBased(up, n) if is_for_cics => Some(self.has_address(self.outer(up), n)),
@@ -3866,6 +3875,79 @@ impl<'a> Gen<'a> {
         let (p, l) = (self.value(), self.value());
         self.line(format!("{p} = phi ptr [ {ptr}, %{from} ], [ null, %{none} ]"));
         self.line(format!("{l} = phi i64 [ {len}, %{from} ], [ 0, %{none} ]"));
+        (p, l)
+    }
+
+    /// The argument which passes on the formal parameter `n` of this program, or is the copy of it, as `passes_omitted` of
+    /// the interpreter: as it is while it has storage, its address now if ADDRESS OF it is used, which SET ADDRESS can
+    /// change; omitted, as null, while it was omitted and has no address; [GC] with `refused`, UCA001 ends the run there
+    /// instead. A null address which SET ADDRESS gave a parameter which was there: [GC] null; [MF] as it is, which ends the
+    /// run as the record has no address. [MF] One which was omitted and which SET ADDRESS gave an address: refused there,
+    /// as HRLHLHPDF60L tells only of its condition.
+    fn passed_on_argument(&mut self, a: &cobaltite_ir::Argument, n: usize, refused: Option<String>) -> (String, String) {
+        let program = self.program;
+        let is_gnucobol = self.programs[program].gnucobol_omitted;
+        let based = self.programs[program].based.iter().position(|b| b.parameter == Some(n));
+        let present = self.parameter_if_present(n).2;
+        let has = based.map(|b| self.has_address(program, b));
+        let mut ends: Vec<(String, String, String)> = Vec::new();
+        let join = self.label();
+        let (have, none) = (self.label(), self.label());
+        self.line(format!("br i1 {}, label %{have}, label %{none}", has.as_deref().unwrap_or(present.as_str())));
+        self.start(&have);
+        if has.is_some() && !is_gnucobol {
+            let (ok, bad) = (self.label(), self.label());
+            self.line(format!("br i1 {present}, label %{ok}, label %{bad}"));
+            self.start(&bad);
+            let name = self.programs[program].parameters[n].clone();
+            self.fail(&format!(
+                "not supported: {name}, a formal parameter which was omitted and then given an address by SET ADDRESS, passed on in a CALL, \
+                 as HRLHLHPDF60L (general rule 1c) tells only of its omitted-argument condition, not of what the program which is called \
+                 then gets"
+            ));
+            self.start(&ok);
+        }
+        let (ptr, len) = self.argument_range(a);
+        let from = self.label();
+        self.line(format!("br label %{from}"));
+        self.start(&from);
+        self.line(format!("br label %{join}"));
+        ends.push((ptr, len, from));
+        self.start(&none);
+        if has.is_some() {
+            // It has no address now: it was there, and SET ADDRESS made it null, or it was omitted.
+            let (was, omitted) = (self.label(), self.label());
+            self.line(format!("br i1 {present}, label %{was}, label %{omitted}"));
+            self.start(&was);
+            if is_gnucobol {
+                self.line(format!("br label %{join}"));
+                ends.push(("null".into(), "0".into(), was));
+            } else {
+                let (ptr, len) = self.argument_range(a);
+                let from = self.label();
+                self.line(format!("br label %{from}"));
+                self.start(&from);
+                self.line(format!("br label %{join}"));
+                ends.push((ptr, len, from));
+            }
+            self.start(&omitted);
+        }
+        let last = self.label();
+        self.line(format!("br label %{last}"));
+        self.start(&last);
+        match refused {
+            Some(text) => self.fail(&text),
+            None => {
+                self.line(format!("br label %{join}"));
+                ends.push(("null".into(), "0".into(), last));
+            }
+        }
+        self.start(&join);
+        let (p, l) = (self.value(), self.value());
+        let ptrs: Vec<String> = ends.iter().map(|(p, _, b)| format!("[ {p}, %{b} ]")).collect();
+        let lens: Vec<String> = ends.iter().map(|(_, l, b)| format!("[ {l}, %{b} ]")).collect();
+        self.line(format!("{p} = phi ptr {}", ptrs.join(", ")));
+        self.line(format!("{l} = phi i64 {}", lens.join(", ")));
         (p, l)
     }
 

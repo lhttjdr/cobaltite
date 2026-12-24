@@ -70,7 +70,7 @@ impl<'a> Machine<'a> {
         Ok((range.start, Some(range.end)))
     }
 
-    fn address_of_based(&self, program: usize, n: usize) -> u64 {
+    pub(crate) fn address_of_based(&self, program: usize, n: usize) -> u64 {
         let pointer = &self.programs[program].based[n].pointer;
         let start = self.loaded[program].as_ref().expect("it was called").base + pointer.address;
         address_in(pointer, &self.memory[start..start + pointer.size])

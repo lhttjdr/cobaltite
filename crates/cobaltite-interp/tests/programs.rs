@@ -559,6 +559,60 @@ fn omitted_argument_condition_of_gnucobol_uca001_uca002() {
     assert_eq!((text.as_str(), reached), ("STARTED\nP\nX-O Y-P\n", vec!["UCA001".to_string(), "UCA002".to_string()]));
 }
 
+/// SET ADDRESS of a formal parameter and the omitted-argument condition:
+/// - GnuCOBOL follows the address the parameter has now (cobc 3.2, measured 2026-12-25, -std=default): omitted and then
+///   given an address, `IS OMITTED` is false and the CALL passes that storage on; there and given a null address, `IS
+///   OMITTED` is true and the CALL passes the null address on. No document tells it: the point UCA002, refused by default
+///   where `IS OMITTED` is evaluated, followed with `measured`.
+/// - Micro Focus tells the condition of the argument of the activating statement (HRLHLHPDF60L, general rule 1), and
+///   not what a CALL passes of an omitted parameter which SET ADDRESS gave an address (general rule 1c): refused there.
+#[test]
+fn omitted_parameter_and_set_address_hrlhlhpdf60l_uca002() {
+    use cobaltite_semantics::Dialect;
+    let source = |call: &str, set: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\n01 B PIC X VALUE 'B'.\n\
+             PROCEDURE DIVISION.\n    {call}\n    STOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X VALUE 'W'.\nLINKAGE SECTION.\n01 X PIC X.\n\
+             01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n    IF X IS OMITTED DISPLAY 'P: X OMITTED' END-IF\n    {set}\n\
+             IF X IS OMITTED DISPLAY 'P: STILL OMITTED' ELSE DISPLAY 'P: NOW ' X END-IF\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM P.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             IF X IS OMITTED DISPLAY 'S: X OMITTED' ELSE DISPLAY 'S: X=' X END-IF\n    GOBACK.\nEND PROGRAM S.\n"
+        )
+    };
+    let shown = |source: &str, dialect: Dialect, levels: &[&str]| {
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        let mut out = Vec::new();
+        let result = run(&lowered_with(source, rules.into()).unwrap(), &mut out, &mut Vec::new());
+        let mut text = String::from_utf8(out).unwrap();
+        match result {
+            Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+            Err(other) => panic!("{other}"),
+            Ok(_) => {}
+        }
+        text
+    };
+    let given = source("CALL 'P' USING OMITTED B", "SET ADDRESS OF X TO ADDRESS OF W");
+    let nulled = source("CALL 'P' USING A B", "SET ADDRESS OF X TO NULL");
+    let point = "(UCA002 unspecified.calls.null-address-omitted-gc, unknown:";
+    let refused = shown(&given, Dialect::GnuCobol, &[]);
+    assert!(refused.starts_with("P: X OMITTED\nX IS OMITTED, where X was omitted, and then given an address by SET ADDRESS") && refused.contains(point), "{refused}");
+    let refused = shown(&nulled, Dialect::GnuCobol, &[]);
+    assert!(refused.starts_with("X IS OMITTED, where SET ADDRESS made the address of X null") && refused.contains(point), "{refused}");
+    // As cobc 3.2 does.
+    assert_eq!(shown(&given, Dialect::GnuCobol, &["UCA002=measured"]), "P: X OMITTED\nP: NOW W\nS: X=W\n");
+    assert_eq!(shown(&nulled, Dialect::GnuCobol, &["UCA002=measured"]), "P: STILL OMITTED\nS: X OMITTED\n");
+    assert_eq!(
+        shown(&given, Dialect::MicroFocus, &[]),
+        "P: X OMITTED\nP: STILL OMITTED\nnot supported: X, a formal parameter which was omitted and then given an address by SET ADDRESS, passed \
+         on in a CALL, as HRLHLHPDF60L (general rule 1c) tells only of its omitted-argument condition, not of what the program which is \
+         called then gets"
+    );
+}
+
 /// The rules of other dialects do not pass an omitted parameter on, also not as the record of ADDRESS OF it (IBM: the
 /// omitted-argument condition is not executed, see `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`): the CALL
 /// fails where it uses the storage which the parameter does not have.

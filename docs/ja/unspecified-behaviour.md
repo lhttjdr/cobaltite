@@ -417,7 +417,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - `UCA001`、`UCA002`（台帳 T0426、GC）：OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2、注 6、p. 6-6）が挙げていない形で記憶域を受け取らなかった仮引数の省略引数条件（`IS OMITTED`）。GnuCOBOL Manual 3.2 にはこの条件がありません。
   - `UCA001`：それ自身が省略された仮引数を `CALL` で全体として `BY REFERENCE` で渡すこと。既定ではそれを渡す `CALL` で拒否します。`measured` は cobc 3.2 と同じく省略として渡し、警告を出します。Micro Focus はマニュアルのページに従い省略として渡します（HRLHLHPDF60L、一般規則 1c）。
-  - `UCA002`：引数としての空アドレス：`NULL`、またはアドレスのない `BASED` 項目や `LINKAGE` 項目。既定では `IS OMITTED` を評価する箇所で拒否します。`measured` は cobc 3.2 と同じく条件を真にし、警告を出します。
+  - `UCA002`：引数としての空アドレス：`NULL`、またはアドレスのない `BASED` 項目や `LINKAGE` 項目、および `SET ADDRESS` でアドレスが変わったパラメータ。既定では `IS OMITTED` を評価する箇所で拒否します。`measured` は cobc 3.2 と同じく条件をパラメータの今のアドレスに従わせ、警告を出します。
   - `unguaranteed` はどちらも拒否します。記録された選択がないためです。実測は [evidence](evidence/README.md#omitted-and-instance-of-t0426) にあります。
 - `UCI001` から `UCI052`（CICS、台帳 T0368）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。

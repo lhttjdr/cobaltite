@@ -801,21 +801,12 @@ impl<'a> Machine<'a> {
     /// The omitted-argument condition of the formal parameter `n` of the current program (HRLHLHPDF60L; ISO/IEC FCD
     /// 1989:2001 8.8.4.1.7, general rule 1): true if the CALL gave OMITTED, left out the trailing argument, or passed on
     /// a parameter of its own which was omitted (see `parameters_for`). [GC] A null address, NULL or an item without an
-    /// address, is the point UCA002: no document of GnuCOBOL tells it, and `measured` makes the condition true, as cobc
+    /// address, and an address which SET ADDRESS changed, are the point UCA002: no document of GnuCOBOL tells them, and
+    /// `measured` follows the address the parameter has now, as cobc
     /// 3.2 does (measured 2026-12-25). A storage which is gone was passed. The main program was activated by no
     /// statement, of whose arguments the rules speak, and cobc 3.2 makes no executable program of one with USING
     /// ("executable program requested but PROCEDURE/ENTRY has USING clause"), so it is refused there.
     fn is_omitted(&self, n: usize) -> Result1<bool> {
-        if self.current.given_null.get(n).copied().unwrap_or(false) {
-            use cobaltite_rules::unspecified::registry;
-            let name = &self.programs[self.current.program].parameters[n];
-            let place = format!(
-                "{name} IS OMITTED, where {name} was given a null address, which no document of GnuCOBOL tells; cobc 3.2 makes \
-                 the condition true (measured 2026-12-25)"
-            );
-            registry().decide("UCA002", &self.programs[0].unspecified).noted().map_err(|r| Problem::Text(r.with(&place)))?;
-            return Ok(true);
-        }
         let program = self.current.program;
         if self.callers.is_empty() {
             let name = &self.programs[program].parameters[n];
@@ -824,7 +815,31 @@ impl<'a> Machine<'a> {
                  is told for the arguments of the activating statement (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7)"
             )));
         }
-        Ok(self.parameter(program, n).is_none())
+        let omitted = self.parameter(program, n).is_none();
+        let given_null = self.current.given_null.get(n).copied().unwrap_or(false);
+        // [GC] What its address is now, which SET ADDRESS can have changed (cobc 3.2, measured 2026-12-25); Micro Focus
+        // tells the condition of the argument of the activating statement.
+        let now = match self.parameter_address(n) {
+            Some(has) if self.programs[program].gnucobol_omitted => !has,
+            _ => omitted || given_null,
+        };
+        if given_null || now != omitted {
+            use cobaltite_rules::unspecified::registry;
+            let name = &self.programs[program].parameters[n];
+            let why = match (given_null, now) {
+                (true, true) => format!("{name} was given a null address"),
+                (true, false) => format!("{name} was given a null address, and then an address by SET ADDRESS"),
+                (false, true) => format!("SET ADDRESS made the address of {name} null"),
+                (false, false) => format!("{name} was omitted, and then given an address by SET ADDRESS"),
+            };
+            let place = format!(
+                "{name} IS OMITTED, where {why}, which no document of GnuCOBOL tells; cobc 3.2 makes the condition {} (measured \
+                 2026-12-25)",
+                if now { "true" } else { "false" }
+            );
+            registry().decide("UCA002", &self.programs[0].unspecified).noted().map_err(|r| Problem::Text(r.with(&place)))?;
+        }
+        Ok(now)
     }
 
     fn parameter_is_missing(&self, area: Area) -> bool {
@@ -1042,7 +1057,7 @@ impl<'a> Machine<'a> {
                 }
                 // For GnuCOBOL what has no address is the same.
                 _ if self.is_missing(a) => None,
-                _ => match self.passes_omitted(a) {
+                _ => match self.passes_omitted(a)? {
                     Some(n) => {
                         null = self.passes_on(n, a)?;
                         None
@@ -1079,7 +1094,7 @@ impl<'a> Machine<'a> {
     /// - BY REFERENCE: the parameter itself, also as the record of ADDRESS OF it; a part of it uses its storage, which
     ///   it does not have. Only by the rules of Micro Focus and GnuCOBOL (`Program::parameter_items`).
     /// - [MF] BY CONTENT and BY VALUE: the copy of it, which was not made (`Program::parameter_copies`).
-    fn passes_omitted(&self, a: &Argument) -> Option<usize> {
+    fn passes_omitted(&self, a: &Argument) -> Result1<Option<usize>> {
         let program = &self.programs[self.current.program];
         let n = match a.place.area {
             _ if a.is_copy && matches!(a.place.area, Area::Own) => program.parameter_copies.iter().find(|(at, _)| *at == a.place.address).map(|&(_, n)| n),
@@ -1088,7 +1103,30 @@ impl<'a> Machine<'a> {
             Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| program.parameter_items.len() > n),
             _ => None,
         };
-        n.filter(|&n| self.parameter(self.current.program, n).is_none())
+        let Some(n) = n else { return Ok(None) };
+        let omitted = self.parameter(self.current.program, n).is_none();
+        match self.parameter_address(n) {
+            // [MF] The page tells only of the condition, not of the storage which SET ADDRESS gave the parameter.
+            Some(true) if omitted && !program.gnucobol_omitted => Err(Problem::Text(format!(
+                "not supported: {}, a formal parameter which was omitted and then given an address by SET ADDRESS, passed on in a CALL, \
+                 as HRLHLHPDF60L (general rule 1c) tells only of its omitted-argument condition, not of what the program which is called \
+                 then gets",
+                self.programs[self.current.program].parameters[n]
+            ))),
+            // What its address is now: [GC] as cobc 3.2 (measured 2026-12-25), the storage which SET ADDRESS gave it; a null
+            // address which SET ADDRESS gave it is passed as one (`has_no_address`), and for Micro Focus it has none.
+            Some(true) => Ok(None),
+            Some(false) if !omitted => Ok(None),
+            _ => Ok(omitted.then_some(n)),
+        }
+    }
+
+    /// Whether the formal parameter `n` of the current program has an address now, if ADDRESS OF it is used (its based
+    /// record), which SET ADDRESS can change.
+    fn parameter_address(&self, n: usize) -> Option<bool> {
+        let program = self.current.program;
+        let b = self.programs[program].based.iter().position(|b| b.parameter == Some(n))?;
+        Some(self.address_of_based(program, b) != 0)
     }
 
     /// [GC] The omitted formal parameter `n` of the calling program is passed on as `a`: the point UCA001, as no
@@ -1116,7 +1154,8 @@ impl<'a> Machine<'a> {
         }
         let Operation::Move { from: Operand::Item(_), to } = operation else { return false };
         let [to] = to.as_slice() else { return false };
-        matches!(to.area, Area::Own) && program.parameter_copies.iter().any(|&(at, n)| at == to.address && self.parameter(self.current.program, n).is_none())
+        matches!(to.area, Area::Own)
+            && program.parameter_copies.iter().any(|&(at, n)| at == to.address && self.parameter(self.current.program, n).is_none() && self.parameter_address(n) != Some(true))
     }
 
     /// What a program can use of an argument.

@@ -678,6 +678,52 @@ fn omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// SET ADDRESS of a formal parameter which is then passed on: compiled programs do what `run` does. GnuCOBOL passes the
+/// address the parameter has now (cobc 3.2, measured 2026-12-25): omitted and then given one, that storage; there and set
+/// to NULL, a null address. Micro Focus refuses an omitted parameter which SET ADDRESS gave an address where the CALL
+/// passes it, as HRLHLHPDF60L (general rule 1c) tells only of its condition.
+#[test]
+fn set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0426-set-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |call: &str, set: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 A PIC X VALUE \"A\".",
+            "PROCEDURE DIVISION.", call, "    STOP RUN.", "END PROGRAM M.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 W PIC X VALUE \"W\".",
+            "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING X.", "    DISPLAY \"P\"", set, "    CALL \"S\" USING X", "    GOBACK.",
+            "END PROGRAM P.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING X.",
+            "    IF ADDRESS OF X = NULL DISPLAY \"X-O\"", "    ELSE DISPLAY \"X-P \" X END-IF", "    GOBACK.", "END PROGRAM S."];
+        lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let cases = [
+        ("given-gc", "GC", "    CALL \"P\" USING OMITTED", "    SET ADDRESS OF X TO ADDRESS OF W", "P\nX-P W\n", true),
+        ("nulled-gc", "GC", "    CALL \"P\" USING A", "    SET ADDRESS OF X TO NULL", "P\nX-O\n", true),
+        ("given-mf", "MF", "    CALL \"P\" USING OMITTED", "    SET ADDRESS OF X TO ADDRESS OF W", "P\n", false),
+    ];
+    for (name, dialect, call, set, out, ok) in cases {
+        let file = work.join(format!("{name}.cbl"));
+        fs::write(&file, source(call, set)).unwrap();
+        let ran = cobaltite().arg("run").args(["--dialect", dialect]).arg(&file).output().unwrap();
+        let program = work.join(name);
+        let made = cobaltite().arg("compile").args(options).args(["--dialect", dialect]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        let compiled = Command::new(&program).output().unwrap();
+        for o in [&ran, &compiled] {
+            assert_eq!((o.status.success(), String::from_utf8_lossy(&o.stdout).into_owned()), (ok, out.to_string()), "{name}: {}", shown(o));
+            if !ok {
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(errors.contains("not supported: X, a formal parameter which was omitted and then given an address by SET ADDRESS"), "{errors}");
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// COMP of Micro Focus without a value (HRCDRHCDIR1Z) and SWITCH-TYPE"2" (HRCDRHCDIR6V): `run` refuses a number which
 /// does not fit a binary item, and a switch read after the program which set it ended, when they happen, which compiled
 /// code does not check, so a program with COMP, and SET of a switch with SWITCH-TYPE"2" in a run of more than one

@@ -697,6 +697,7 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 - `IS OMITTED`、GnuCOBOL、2026-12-25 に再測定（cobc 3.2、`-std=default` と `mf`）。点 `UCA001` と `UCA002` のため：
   - 省略されたパラメータを `BY REFERENCE` で渡す：省略。`BY CONTENT`：「attempt to reference invalid memory address (signal)」。`BY VALUE` には到達せず。
   - `NULL` を `BY REFERENCE`、`BY CONTENT`、どちらもなしで渡す、アドレスのない `BASED` 項目、`USING` にないアドレスのない `LINKAGE` 項目：省略。
+  - パラメータの `SET ADDRESS`（T0426 の 2 回目のレビュー）：省略されたパラメータに `WORKING-STORAGE` 項目のアドレスを与えると省略ではなくなり、`BY REFERENCE` で渡すと呼ばれたプログラムはその項目を得る。あったパラメータを `NULL` にすると省略になり、渡すと省略として届く。
 - Micro Focus の版。`reference/micro-focus/` で「omitted-argument」「instance-of」と文「The simple conditions are」（lrpdf6、lhpdf609）を検索：
   - 省略引数条件があるもの：Net Express 4.0 と Server Express 4.0（lrpdf6）、Server Express 4.0 SP1 から 5.1 WP2、Net Express 5.0 と 5.1 WP1、Mainframe Express 3.0（lhpdf609、lhpdf60l）。INSTANCE OF 条件：同じ本の lhpdf60m と、Net Express 4.0 と Server Express 4.0 の lrpdf6 の「Instance-of Condition」。
   - どちらもないもの：HP MPE/iX 5.0 の COBOL 3.2（language-reference-44）、Object COBOL 4.1 と UNIX 版 4.1.20、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1、Mainframe Express 2.5 SP1（lrpdf6：「relation, class, condition-name, switch-status, and sign conditions」）。

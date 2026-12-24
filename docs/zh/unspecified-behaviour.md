@@ -417,7 +417,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - `UCA001`、`UCA002`（台账 T0426，GC）：形式参数以 OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2，注 6，p. 6-6）未提到的方式没有得到存储时的省略实参条件（`IS OMITTED`）；GnuCOBOL Manual 3.2 没有这一条件。
   - `UCA001`：本身被省略的形式参数在 `CALL` 中整体以 `BY REFERENCE` 传下去。默认在传递它的 `CALL` 处拒绝；`measured` 像 cobc 3.2 那样把它作为省略传下去，并给出警告。Micro Focus 按其手册页把它作为省略传下去（HRLHLHPDF60L，一般规则 1c）。
-  - `UCA002`：空地址作为实参：`NULL`，或没有地址的 `BASED` 或 `LINKAGE` 项。默认在求值 `IS OMITTED` 处拒绝；`measured` 像 cobc 3.2 那样使条件为真，并给出警告。
+  - `UCA002`：空地址作为实参：`NULL`，或没有地址的 `BASED` 或 `LINKAGE` 项；以及地址被 `SET ADDRESS` 改变的形参。默认在求值 `IS OMITTED` 处拒绝；`measured` 像 cobc 3.2 那样使条件跟随形参现在的地址，并给出警告。
   - `unguaranteed` 两者都拒绝，因为没有记录的选择。实测记录在 [evidence](evidence/README.md#omitted-and-instance-of-t0426)。
 - `UCI001` 至 `UCI052`（CICS，台账 T0368）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。

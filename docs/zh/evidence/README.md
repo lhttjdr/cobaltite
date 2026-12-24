@@ -697,6 +697,7 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
 - `IS OMITTED`，GnuCOBOL，2026-12-25 再次实测（cobc 3.2，`-std=default` 和 `mf`），用于 `UCA001` 和 `UCA002` 两个点：
   - 被省略的形参以 `BY REFERENCE` 传下去：省略；`BY CONTENT`：“attempt to reference invalid memory address (signal)”；`BY VALUE` 没有执行到；
   - `NULL` 以 `BY REFERENCE`、`BY CONTENT` 和不带二者传递，没有地址的 `BASED` 项，不在 `USING` 中且没有地址的 `LINKAGE` 项：省略。
+  - 形参的 `SET ADDRESS`（T0426 第二次审查）：被省略的形参得到 `WORKING-STORAGE` 数据项的地址后不再是省略的，以 `BY REFERENCE` 传下去时被调用的程序得到该数据项；存在的形参被设为 `NULL` 后是省略的，传下去时到达处也是省略的。
 - Micro Focus 的版本，在 `reference/micro-focus/` 中检索 “omitted-argument”、“instance-of” 以及句子 “The simple conditions are”（lrpdf6、lhpdf609）：
   - 有省略实参条件的：Net Express 4.0 和 Server Express 4.0（lrpdf6），Server Express 4.0 SP1 至 5.1 WP2，Net Express 5.0 和 5.1 WP1，Mainframe Express 3.0（lhpdf609、lhpdf60l）；INSTANCE OF 条件：同样这些书的 lhpdf60m，以及 Net Express 4.0 和 Server Express 4.0 的 lrpdf6 中的 “Instance-of Condition”；
   - 两者都没有的：HP MPE/iX 5.0 的 COBOL 3.2（language-reference-44），Object COBOL 4.1 和 UNIX 版 4.1.20，Object COBOL Developer Suite 4.1.40 和 4.2，Net Express 3.0 和 3.1，Server Express 1.0 至 2.2 SP1，Mainframe Express 2.5 SP1（lrpdf6：“relation, class, condition-name, switch-status, and sign conditions”）。
