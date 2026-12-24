@@ -246,9 +246,20 @@ How the tables differ:
   - `NOFASTINIT` up to 2.3 Update 2, `FASTINIT` from 3.0 (GUID-4ADDAE29); before level 16 as `NOFASTINIT` (no `FASTINIT` in cyadir up to level 12, levels 13 to 15 as 12 and 16; evidence/micro-focus.md);
   - `SOURCE-ENCODING"OEM"` up to 2.3 Update 1, `"ANSI"` from 2.3 Update 2 (GUID-8D8BB85B);
   - `ARITHMETIC` in no `$SET` in 2.2 and 2.2 Update 1 ("$SET: 不可", HRCDRHCDIR1A).
-- Some directives of 2.1 to 2.3 Update 2 still go by the pages of 11.0, though the pages of 2.3 differ (all in `tools/mf-manuals/ja-23-directive-changes.tsv`; search record in [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)):
-  - the sets of `DIALECT` are those of 11.0; whether 2.1 to 2.3 Update 2 call the dialect `COB370` or `COBOL370` is unclear, as their pages disagree;
-  - `RECMODE"COB370"`, the name on the page of 2.3 (HRCDRHCDIR5H), is refused, and `COBOL370`, its name from 2.3 Update 1, taken, at every level.
+- What `DIALECT` sets follows the pages of each product from 2.1 to 5.0; those of 6.0 to 10.0 are those of 11.0 (HRCDRHCDIRB0 to HRCDRHCDIRBC, GUID-890698BF for DOSVS; T0401, tests `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` in `options.rs` and `micro_focus_dialects.rs` of cobaltite-interp):
+  - `DIALECT"MF"` sets `FASTINIT` only from 3.0 on (HRCDRHCDIRB7), so in 2.1 to 2.3 Update 2 a `FASTINIT` or `NOFASTINIT` before it stays; in 2.1 to 2.2 Update 1 it also sets `COMP5-BYTE-ORDER"NATIVE"`, the default, which changes nothing (HRCDRHCDIRCD);
+  - `DIALECT"ANS85"` sets `COMS85` up to 4.0 (HRCDRHCDIRB0), which is refused from level 13 on (COBCH1895), so it is refused there; from 5.0 on it is taken;
+  - `DIALECT"DOSVS"` is refused in 2.1 and 2.2: their DIALECT page links HRCDRHCDIRB4, which is not there, and they have no GUID-890698BF;
+  - the mainframe dialects differ in more items (`HOSTNUMMOVE"2"`, `COMS85`, `RECMODE"COB370"` and others) but stay refused at every level, as they set `COBFSTATCONV` or `NOANS85`; `BS2000` is refused for the directive `BS2000` it also sets (HRCDRHCDIR1K);
+  - the dialects of COBOL/370 are `COBOL370` in the list of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) and `COB370`, `COB371` and `COB372` on their own page in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3): both names are taken there, and the dialect is refused by either, as it sets `COBFSTATCONV`; at the other levels `COB370` is refused for its name;
+  - `RECMODE"COB370"` is taken in 2.1 to 2.3 and `COBOL370` from 2.3 Update 1 on (HRCDRHCDIR5H); `PERFORM-TYPE"COB370"` in 2.1 to 4.0, `COBOL370` and `OS390` from 5.0 on (HRCDRHCDIR53); each is refused at the other levels.
+- Before level 16, `DIALECT"MF"` and `DIALECT"ANS85"` are refused, before anything runs; the other dialects are refused there for what they set (test `dialect_mf_and_ans85_refused_before_level_16_cyadir` in `micro_focus_dialects.rs` of cobaltite-interp):
+  - the lists of the dialects in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) differ from those of 2.1 and later: `DIALECT"MF"` of Server Express 4.0 SP2 has no `FASTINIT` and has `NOCOMS85`, `DBCS"3"`, `SEG` and `MF"11"`;
+  - of levels 13 to 15 no book of the directives is here.
+- `COMP5-BYTE-ORDER` is a directive of 2.1 to 2.2 Update 2 only (HRCDRHCDIRCD; test `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd` in `micro_focus_dialects.rs`):
+  - `NATIVE`, its default, is taken and changes nothing;
+  - `PORTABLE`, COMP-5 big-endian whatever the machine, is refused, as COMP-5 items are kept in the order of the bytes of the machine;
+  - from 2.3 on, and at level 18 alone, which stands for 2.3 Update 2, the directive is refused: its page is gone (`tools/mf-manuals/ja-editions-directives.tsv`); the other levels do not have it either.
 - Values and forms which came after 2.3 are refused at the products before them and at the lower levels, from outside the source too (T0400; tests in `options.rs` and in `micro_focus_values.rs` of cobaltite-interp):
   - from 2.3 Update 1: `NO-SOURCETABSTOP` (HRCDRHCDIRCE), the dialect and mode values of `SIGN` (HRCDRHCDIR61; 2.3 has only `ASCII` and `EBCDIC`), `RECMODE"RMCOBOL"` (HRCDRHCDIR5H), `DIALECT"ACU"` (HRCDRHCDIR2P) and `NOPRINT-EXT` (HRCDRHCDIR58);
   - from 2.3 Update 2: `COMP"opt"` (HRCDRHCDIR1Z);
