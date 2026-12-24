@@ -1,3 +1,596 @@
 # Behaviour no manual settles: the points of the area objects (codes UOO000-UOO999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+
+[UOO001]
+name = "unspecified.objects.sorted-before-resort"
+class = "undefined"
+scope = "MF"
+what = "a message to a SortedCollection after addNoSort and before reSort"
+searched = "clsrtd03, which calls the behaviour undefined of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO002]
+name = "unspecified.objects.does-not-understand-parameters"
+class = "unknown"
+scope = "MF"
+what = "a doesNotUnderstand written in COBOL with parameters or RETURNING"
+searched = "the pages of Base (clbase00) and the OO chapters of Server Express 4.0 SP2, which do not tell what such a method gets of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO003]
+name = "unspecified.objects.does-not-understand-returning"
+class = "unknown"
+scope = "MF"
+what = "RETURNING of a message which goes to doesNotUnderstand"
+searched = "the pages of Base (clbase00) and the OO chapters of Server Express 4.0 SP2, which do not tell what it gets after doesNotUnderstand of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO004]
+name = "unspecified.objects.method-twice-with-extensions"
+class = "unknown"
+scope = "MF"
+what = "a method which a class has more than once with its class extensions"
+searched = "the OO chapters of Server Express 4.0 SP2 on class extensions (HRLHLHOOXT01 to 08), which do not tell which is executed"
+
+[UOO005]
+name = "unspecified.objects.set-delegate-null"
+class = "unknown"
+scope = "MF"
+what = "setDelegate with a null object reference"
+searched = "clbase1x and clbase1r of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO006]
+name = "unspecified.objects.class-name-or-file-name"
+class = "unknown"
+scope = "MF"
+what = "the name of a class whose CLASS-ID differs from the name of its file"
+searched = "the pages of Base and Behavior (clbase00, clbeha00), which do not tell which name the class library takes of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO007]
+name = "unspecified.objects.message-longer-than-30"
+class = "unknown"
+scope = "MF"
+what = "a message name of more than 30 characters given to a Callback, entryCallback or SortedCollection"
+searched = "clcalb00 ('the maximum message length is 30 characters') of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO008]
+name = "unspecified.objects.get-parameter-beyond"
+class = "unknown"
+scope = "MF"
+what = "getParameter of an entryCallback beyond the parameters it has"
+searched = "clentr07 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO009]
+name = "unspecified.objects.entry-point-case"
+class = "unknown"
+scope = "MF"
+what = "equal of entryCallbacks whose entry-point names differ only in case"
+searched = "clentr04, clcalb02 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO010]
+name = "unspecified.objects.entry-callback-equal-callback"
+class = "unknown"
+scope = "MF"
+what = "equal of an entryCallback with a Callback"
+searched = "clentr04, clcalb02 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO011]
+name = "unspecified.objects.exception-handler-again"
+class = "unknown"
+scope = "MF"
+what = "register of an object which already has an exception handler"
+searched = "clexpt06 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO012]
+name = "unspecified.objects.class-extension-procedure"
+class = "unknown"
+scope = "MF"
+what = "the PROCEDURE DIVISION of a class extension"
+searched = "opclap of the Object COBOL programming guide of Server Express 4.0 SP2, which does not tell when it is executed"
+
+[UOO026]
+name = "unspecified.objects.array-element-not-stored"
+class = "unknown"
+scope = "MF"
+what = "an element of an Array which atPut did not store"
+searched = "the pages of Array and Collection (clarry00, clcoll00, clseqn00) and opfwcl of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO028]
+name = "unspecified.objects.with-all-of-another-object"
+class = "unknown"
+scope = "MF"
+what = "withAll with an object which is not one of the collections"
+searched = "clcoll07, clcoll10, clcoll13, which do not tell the template and size of another object of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO029]
+name = "unspecified.objects.identity-of-intrinsic-data"
+class = "unknown"
+scope = "MF"
+what = "a comparison by identity of elements or data which are intrinsic data"
+searched = "the pages of IdentitySet and IdentityDictionary (clidst00, clidic00) and bag.cbl and collectn.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO030]
+name = "unspecified.objects.association-key-moved"
+class = "unknown"
+scope = "MF"
+what = "setkey of an Association which a Dictionary ofAssociations holds, where the place of the key is not known"
+searched = "cldict00, classn00 and associtn.cbl of Personal COBOL for Windows 1.1; no page tells the hash of Base of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO031]
+name = "unspecified.objects.association-key-hash"
+class = "unknown"
+scope = "MF"
+what = "setkey of an Association which a Dictionary ofAssociations holds, to a key whose hash is not known"
+searched = "cldict00, classn00 and associtn.cbl of Personal COBOL for Windows 1.1; no page tells the hash of Base of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO033]
+name = "unspecified.objects.with-do-of-values"
+class = "unknown"
+scope = "MF"
+what = "withDo with collections ofValues"
+searched = "clseqn12 and sequence.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO036]
+name = "unspecified.objects.undefined-contents"
+class = "undefined"
+scope = "MF"
+what = "a method which reads a CharacterArray or ByteArray whose contents are undefined"
+searched = "clchar14 and clchar1e, which call the contents undefined of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO037]
+name = "unspecified.objects.fold-not-ascii"
+class = "unknown"
+scope = "MF"
+what = "folding the case of a byte which is not of ASCII"
+searched = "clchar06, clchar0a, clbyar06, clbyar0a of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO038]
+name = "unspecified.objects.internal-filename-quote"
+class = "unknown"
+scope = "MF"
+what = "asInternalFilename of a name with a quote at one end only"
+searched = "clchar05, clbyar05 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO039]
+name = "unspecified.objects.as-comp5-not-digits"
+class = "unknown"
+scope = "MF"
+what = "asCOMP5 of a string which is not only digits of a number up to 999999999"
+searched = "clchar02, clbyar02 and chararry.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO040]
+name = "unspecified.objects.spies"
+class = "unknown"
+scope = "MF"
+what = "addSpy, addSpyCallback, removeSpy and removeSpyCallback of Base"
+searched = "clbase01, clbase02, clbase1s, clbase1t of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO041]
+name = "unspecified.objects.signal-handlers"
+class = "unknown"
+scope = "MF"
+what = "getSignalHandlers of Base"
+searched = "clbase0v of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO042]
+name = "unspecified.objects.disconnect-signal"
+class = "unknown"
+scope = "MF"
+what = "disconnectSignal of Base"
+searched = "clbase0k of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO043]
+name = "unspecified.objects.signal-dependency-list"
+class = "unknown"
+scope = "MF"
+what = "removeSignalDependant of Base"
+searched = "clbase1v of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO044]
+name = "unspecified.objects.duplicates-not-ok"
+class = "unknown"
+scope = "MF"
+what = "duplicatesNotOK of Base"
+searched = "clbase0r of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO045]
+name = "unspecified.objects.copy-contents"
+class = "unknown"
+scope = "MF"
+what = "copyContents of Base"
+searched = "clbase0e of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO046]
+name = "unspecified.objects.trace-level"
+class = "unknown"
+scope = "MF"
+what = "getTraceLevel and setTraceLevel of Base"
+searched = "clbase0w, clbase1z of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO047]
+name = "unspecified.objects.order-of-classes"
+class = "unknown"
+scope = "MF"
+what = "the order of allClasses, allInstances, allmethods and immediatesubclasses of Behavior"
+searched = "clbeha01, clbeha02, clbeha03, clbeha0g of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO048]
+name = "unspecified.objects.file-name-object"
+class = "unknown"
+scope = "MF"
+what = "getFileName of Behavior"
+searched = "clbeha08 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO049]
+name = "unspecified.objects.number-of-objects"
+class = "unknown"
+scope = "MF"
+what = "GetNumberOfObjects of Behavior"
+searched = "clbeha09 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO050]
+name = "unspecified.objects.handle-from-file-name"
+class = "unknown"
+scope = "MF"
+what = "handlefromfilename and handlefromfilenameAndClassName of Behavior"
+searched = "clbeha0a, clbeha0h of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO051]
+name = "unspecified.objects.indexed-instance"
+class = "unknown"
+scope = "MF"
+what = "newIndexedInstance of Behavior"
+searched = "clbeha0k of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO052]
+name = "unspecified.objects.what-didnt-i-understand"
+class = "undefined"
+scope = "MF"
+what = "whatdidntIUnderstand outside a doesNotUnderstand which Base called"
+searched = "clbase25 ('you may get unpredictable results') of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO053]
+name = "unspecified.objects.becomes-null"
+class = "unknown"
+scope = "MF"
+what = "becomes with a null object reference"
+searched = "clbase04 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO054]
+name = "unspecified.objects.becomes-class"
+class = "unknown"
+scope = "MF"
+what = "becomes of a class object or with one"
+searched = "clbase04 ('It is not advised') of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO055]
+name = "unspecified.objects.becomes-delegate"
+class = "unknown"
+scope = "MF"
+what = "becomes of an object which has a delegate or with one"
+searched = "clbase04 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO056]
+name = "unspecified.objects.becomes-dependents"
+class = "unknown"
+scope = "MF"
+what = "becomes of an object which has dependents or is one, or with one"
+searched = "clbase04 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO057]
+name = "unspecified.objects.becomes-exception-handler"
+class = "unknown"
+scope = "MF"
+what = "becomes of an object which has an exception handler or with one"
+searched = "clbase04 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO058]
+name = "unspecified.objects.becomes-while-executing"
+class = "unknown"
+scope = "MF"
+what = "becomes while a method of one of the objects is executing"
+searched = "clbase04 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO059]
+name = "unspecified.objects.nil-storing-objects"
+class = "unknown"
+scope = "MF"
+what = "storingObjects of the NilObject"
+searched = "clnill0b; evidence.md, Micro Focus: storingObjects of the NilObject of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO060]
+name = "unspecified.objects.nil-base-methods"
+class = "unknown"
+scope = "MF"
+what = "a method of Base or Behavior sent to the NilObject"
+searched = "clnill00 to clnill0b of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO064]
+name = "unspecified.objects.hash-beyond-nine-digits"
+class = "unknown"
+scope = "MF"
+what = "hash of data whose hash has more than nine digits on the way"
+searched = "clchar0e, clbyar0d, classn07 and the class-library source of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO065]
+name = "unspecified.objects.byte-array-description"
+class = "unknown"
+scope = "MF"
+what = "description of a ByteArray"
+searched = "clbyar0i; chararry.cbl and picx.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO066]
+name = "unspecified.objects.as-hex-not-hex"
+class = "unknown"
+scope = "MF"
+what = "asHEX of a string which does not hold one to eight hexadecimal digits"
+searched = "clchar04, clbyar04 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO067]
+name = "unspecified.objects.compatible-strings"
+class = "unknown"
+scope = "MF"
+what = "isCompatible of a ByteArray with another kind of string"
+searched = "clchar0y, clbyar0x of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO068]
+name = "unspecified.objects.position-from-0-or-1"
+class = "unknown"
+scope = "MF"
+what = "the position of getValueWithSizeAtPosition"
+searched = "clchar0w, clbyar0v of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO069]
+name = "unspecified.objects.value-with-size-beyond"
+class = "unknown"
+scope = "MF"
+what = "getValueWithSize of more bytes than the string has"
+searched = "clchar0w, clbyar0v of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO070]
+name = "unspecified.objects.at-into-larger"
+class = "unknown"
+scope = "MF"
+what = "at of a string into an item of more than one byte"
+searched = "clchar0b, clbyar0b, clarry01 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO071]
+name = "unspecified.objects.index-of-from"
+class = "unknown"
+scope = "MF"
+what = "a search of a string from outside it, or for an empty string"
+searched = "clchar0h, clchar13, clbyar0g, clbyar12 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO072]
+name = "unspecified.objects.copy-from-to-range"
+class = "unknown"
+scope = "MF"
+what = "copyFromTo of a string with indices outside it"
+searched = "clchar03, clbyar03 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO073]
+name = "unspecified.objects.filename-trailing-spaces"
+class = "unknown"
+scope = "MF"
+what = "equal of Filenames which differ only by spaces at the end"
+searched = "clflnm0a, clflnm0b; evidence.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO075]
+name = "unspecified.objects.equal-other-class"
+class = "unknown"
+scope = "MF"
+what = "a comparison of a string with an object of another class in a collection"
+searched = "clchar14, chararry.cbl and picx.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO077]
+name = "unspecified.objects.association-template"
+class = "unknown"
+scope = "MF"
+what = "a Dictionary ofAssociations given an object which is not an instance of its Association template"
+searched = "cldict0r of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO078]
+name = "unspecified.objects.system-dictionary-empty-key"
+class = "undefined"
+scope = "MF"
+what = "a key of length zero for the SystemDictionary"
+searched = "systemd.cbl of Personal COBOL for Windows 1.1, whose reference modification of length zero is undefined of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO079]
+name = "unspecified.objects.symbol-trailing-space"
+class = "unknown"
+scope = "MF"
+what = "a key of a SymbolTable which ends with a space"
+searched = "clsymb01, clsymb02 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO080]
+name = "unspecified.objects.bag-remove-missing"
+class = "unknown"
+scope = "MF"
+what = "remove or removeAll of a Bag which does not have the element"
+searched = "clbagg09, clbagg0c and bag.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO083]
+name = "unspecified.objects.intrinsic-of-another-class"
+class = "unknown"
+scope = "MF"
+what = "a collection of intrinsic data of another class or size as a parameter"
+searched = "the pages of the collections (clcoll00, clseqn00) of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO084]
+name = "unspecified.objects.range-out-of-bounds"
+class = "unknown"
+scope = "MF"
+what = "a range of indices outside a collection"
+searched = "clseqn00, cldyar00 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO086]
+name = "unspecified.objects.index-out-of-bounds"
+class = "unknown"
+scope = "MF"
+what = "an index outside a collection, of the methods which do not raise an exception for it"
+searched = "clseqn0h, clseqn0i, clseqn0m, clseqn0p, cldyar0i, cldyar0j, clseqn0z of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO087]
+name = "unspecified.objects.not-a-sequence"
+class = "unknown"
+scope = "MF"
+what = "a parameter which is not an Array, OrderedCollection or SortedCollection, where another collection is taken"
+searched = "clseqn0m, cldyar0d, cldyar0i, cldyar0j of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO088]
+name = "unspecified.objects.empty-sub-collection"
+class = "unknown"
+scope = "MF"
+what = "indexOfSubCollection or copyReplaceAll with an empty collection"
+searched = "clseqn0q, cldyar0e of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO093]
+name = "unspecified.objects.overlapping-occurrences"
+class = "unknown"
+scope = "MF"
+what = "copyReplaceAll where the occurrences overlap"
+searched = "cldyar0e of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO099]
+name = "unspecified.objects.compatible-template"
+class = "unknown"
+scope = "MF"
+what = "isCompatible with an object which is not one of the collections"
+searched = "clcoll12, clcoll03 and collectn.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO101]
+name = "unspecified.objects.empty-collection"
+class = "unknown"
+scope = "MF"
+what = "first, last, max, min and the like of an empty collection"
+searched = "clcoll06, clcoll0z, clseqn00 and collectn.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO105]
+name = "unspecified.objects.grow-to-returning"
+class = "unknown"
+scope = "MF"
+what = "growTo with RETURNING"
+searched = "clseqn0k of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO108]
+name = "unspecified.objects.growth"
+class = "unknown"
+scope = "MF"
+what = "capacity or clear of a collection which has grown"
+searched = "cldyar08, cldyar0o, cldyar0p, cldyar0u of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO110]
+name = "unspecified.objects.sorted-replace-all"
+class = "unknown"
+scope = "MF"
+what = "replaceAll of a SortedCollection"
+searched = "clsrtd09 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO114]
+name = "unspecified.objects.minus-comparison"
+class = "unknown"
+scope = "MF"
+what = "minus of sets which compare their elements otherwise"
+searched = "clvalu00, clidst00 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO115]
+name = "unspecified.objects.new-class-size"
+class = "unknown"
+scope = "MF"
+what = "newClass of an intrinsic class for data of an unusual size"
+searched = "intrnsic.cbl of Personal COBOL for Windows 1.1 and the pages of the intrinsic classes of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO116]
+name = "unspecified.objects.association-object-part"
+class = "unknown"
+scope = "MF"
+what = "a size or value method of an Association whose part is an object"
+searched = "classn02 to classn0t of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO118]
+name = "unspecified.objects.invoke-as-size"
+class = "unknown"
+scope = "MF"
+what = "INVOKE ... AS a class of data of another size than the item"
+searched = "classn06, base.cbl and intrnsic.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO120]
+name = "unspecified.objects.get-address"
+class = "unknown"
+scope = "MF"
+what = "getAddress of intrinsic data"
+searched = "clintr05; the class-library source of 1996 has no such method of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO124]
+name = "unspecified.objects.filename-wildcards"
+class = "unknown"
+scope = "MF"
+what = "expandWildcards and findFirst of Filename"
+searched = "clflnm0d, clflnm0h; evidence.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO125]
+name = "unspecified.objects.filename-unknown-file"
+class = "unknown"
+scope = "MF"
+what = "a Filename whose file the system does not tell of"
+searched = "clflnm00; evidence.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO126]
+name = "unspecified.objects.filename-part"
+class = "unknown"
+scope = "MF"
+what = "a part of a Filename which is empty or has a separator or a point"
+searched = "clflnm05, clflnm0e of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO127]
+name = "unspecified.objects.size-of-file"
+class = "unknown"
+scope = "MF"
+what = "sizeOfFile of a directory or of a file of more than 999999999 bytes"
+searched = "clflnm10 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO128]
+name = "unspecified.objects.filename-class"
+class = "unknown"
+scope = "MF"
+what = "the class of what the methods of Filename give back"
+searched = "clflnm05, clflnm0e, clflnm0r, clflnm0f of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO129]
+name = "unspecified.objects.filename-attributes"
+class = "unknown"
+scope = "MF"
+what = "which files are hidden, read-only or system files"
+searched = "clflnm0o, clflnm0p, clflnm0q of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO130]
+name = "unspecified.objects.error-message-user"
+class = "unknown"
+scope = "MF"
+what = "errorMessage of an exception number which is not one of the class library"
+searched = "clexpt03 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO131]
+name = "unspecified.objects.class-name-of-class-object"
+class = "unknown"
+scope = "MF"
+what = "className of a class object"
+searched = "clbase07 and base.cbl of Personal COBOL for Windows 1.1 of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO132]
+name = "unspecified.objects.deep-copy-of-cobol-object"
+class = "unknown"
+scope = "MF"
+what = "deepCopy and the deep finalize methods of an object of a class written in COBOL"
+searched = "clbase0g, clbase0h, clbase0q, clbase1q of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+
+[UOO133]
+name = "unspecified.objects.what-didnt-i-understand-case"
+class = "unknown"
+scope = "MF"
+what = "whatdidntIUnderstand of a message name with upper case letters"
+searched = "clbase25 of the class library reference of Server Express 2.0 and 4.0 SP2, and OOCTRL(+F) (optrbl of Server Express 4.0 SP2), which does not tell whether it folds a name in an item"
+
+[retired]
+UOO061 = "merged into UOO001 (T0363): the same question, a SortedCollection after addNoSort and before reSort"
+UOO121 = "not a point (T0363): a collection of values always has an element there, as element_in makes one for each part of a template and iteration refuses an Array element which atPut did not store (UOO026); the arm is unreachable!"
+UOO122 = "not a point (T0363): an unreachable! of to_undefined, not a refusal"

@@ -368,8 +368,12 @@ impl<'a> Lowerer<'a> {
         crate::environment::all_below(&self.program.node, "procedureDivision", &mut divisions);
         let class = self.program.node.child_named("classDefinition");
         let initializes = divisions.iter().any(|d| d.parent().is_some_and(|p| class.as_ref().is_some_and(|c| Rc::ptr_eq(&p, c))));
+        // Refused when the class is lowered, before any run unit exists, so with the policy of
+        // the class's own source and not that of the first program, as the class library asks at
+        // run time. Every source of one `cobaltite run` or compile takes the same rules, so the
+        // two policies are the same (docs/unspecified-behaviour.md).
         if initializes && extended.is_some() {
-            return error(heading, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none");
+            return error(heading, cobaltite_runtime::objects::decide("UOO012", &self.program.settings.rules.unspecified, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none".into()));
         }
         let parent = match parents.first() {
             Some(p) => self.file_of_class(&upper(p), p)?,

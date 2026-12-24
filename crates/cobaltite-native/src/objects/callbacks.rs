@@ -6,7 +6,7 @@
 
 use std::ops::Range;
 
-use cobaltite_runtime::objects::{callback_refused, default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, text_in_encoding, wrong, Host as _, Library, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
+use cobaltite_runtime::objects::{callback_refused, decide, default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, text_in_encoding, wrong, Host as _, Library, Objects, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
 
 use super::{Arg, Call, Given, BY_CONTENT, BY_VALUE, TO_CLASS};
 use crate::meta::UnitMeta;
@@ -98,7 +98,7 @@ impl Ctx {
             return wrong(format!("not supported: a name with x\"00\" in it for {which}, as its pages tell only of a space after it"));
         }
         if message.len() > 30 {
-            return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", message.len()));
+            return wrong(decide("UOO007", Objects::unspecified(self), format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", message.len())));
         }
         Ok((self.name_in_source(message, &format!("the name which {name} gives to {which}"))?, message.to_vec()))
     }
@@ -158,7 +158,7 @@ impl Ctx {
             }
             let i = integer_of(n);
             let Some(range) = usize::try_from(i).ok().filter(|&i| i >= 1).and_then(|i| parameters.get(i - 1)) else {
-                return wrong(format!("not supported: \"getParameter\" {i} of {which} with {} parameters, as the page does not tell what it gives back then (clentr07)", parameters.len()));
+                return wrong(decide("UOO008", Objects::unspecified(&*self), format!("not supported: \"getParameter\" {i} of {which} with {} parameters, as the page does not tell what it gives back then (clentr07)", parameters.len())));
             };
             // SAFETY: "new" stored where the object reference is.
             let all = unsafe { bytes(range.start as *const u8, range.len() as u64) };
@@ -183,11 +183,11 @@ impl Ctx {
             let is_same = match (receiver, other) {
                 (Some(r), Some(Library::Callback { receiver, message: m, .. })) => r == receiver && m.eq_ignore_ascii_case(&message),
                 (None, Some(Library::EntryCallback { entry, .. })) if entry != message && entry.eq_ignore_ascii_case(&message) => {
-                    return wrong(format!("not supported: \"equal\" of entryCallbacks for {message:?} and {entry:?}, as the page does not tell whether names of entry-points have case"));
+                    return wrong(decide("UOO009", Objects::unspecified(&*self), format!("not supported: \"equal\" of entryCallbacks for {message:?} and {entry:?}, as the page does not tell whether names of entry-points have case")));
                 }
                 (None, Some(Library::EntryCallback { entry, .. })) => entry == message,
                 (None, Some(Library::Callback { .. })) => {
-                    return wrong("not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it".into());
+                    return wrong(decide("UOO010", Objects::unspecified(&*self), "not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it".into()));
                 }
                 _ => false,
             };
@@ -339,7 +339,7 @@ impl Ctx {
                 _ => return wrong(format!("the method \"register\" takes a Callback as the handler, but {handler_name} does not refer to one")),
             };
             if self.objects.handlers.iter().any(|&(o, _)| o == object) {
-                return wrong(format!("not supported: \"register\" of {} again, which has an exception handler, as the pages do not tell whether the new one replaces it", self.object_for_people(object)));
+                return wrong(decide("UOO011", Objects::unspecified(&*self), format!("not supported: \"register\" of {} again, which has an exception handler, as the pages do not tell whether the new one replaces it", self.object_for_people(object))));
             }
             self.objects.handlers.push((object, callback));
         } else if is("cancel") {

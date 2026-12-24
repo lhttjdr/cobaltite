@@ -32,7 +32,7 @@
 
 use std::ops::Range;
 
-use super::{equality_in, first_of, give_copy, give_element, raised, wrong, Given, Host, Library, Species, Template, SHAPE_BINARY, SHAPE_OBJECT, SHAPE_SIGNED};
+use super::{decide, equality_in, first_of, give_copy, give_element, raised, wrong, Given, Host, Library, Species, Template, SHAPE_BINARY, SHAPE_OBJECT, SHAPE_SIGNED};
 
 /// [MF] The names of the iterator methods which [`iteration`] executes.
 pub const ITERATORS: &[&str] = &[
@@ -325,7 +325,7 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
     };
     if let Some(Library::Ordered { sorted: Some(s), .. }) = h.library(object) {
         if s.is_unsorted {
-            return wrong(format!("{method:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"));
+            return wrong(decide("UOO001", h.unspecified(), format!("{method:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)")));
         }
     }
     // A Bag or ValueSet "stores non-ordered elements" (clbagg00, clvalu00): with two which are
@@ -393,10 +393,10 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
                 return raised(format!("Collections are of differing sizes, for \"withDo\" of {which} of {} elements with {}, which has {}", elements.len(), h.name_of(c), theirs.len()));
             }
             if values.is_some() || h.library(o).and_then(elements_of).is_some_and(|(_, _, v)| v.is_some()) {
-                return wrong("not supported: \"withDo\" with collections \"ofValues\", as sequence.cbl of Personal COBOL 1.1 passes the data of the other collection with the length of the elements of this one, which the pages do not tell of".into());
+                return wrong(decide("UOO033", h.unspecified(), "not supported: \"withDo\" with collections \"ofValues\", as sequence.cbl of Personal COBOL 1.1 passes the data of the other collection with the length of the elements of this one, which the pages do not tell of".into()));
             }
             let Some(theirs) = theirs.into_iter().collect::<Option<Vec<_>>>() else {
-                return wrong(format!("not supported: \"withDo\" with {}, an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds", h.name_of(c)));
+                return wrong(decide("UOO026", h.unspecified(), format!("not supported: \"withDo\" with {}, an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds", h.name_of(c))));
             };
             theirs
         }
@@ -507,7 +507,7 @@ impl Iteration {
         let (index, element) = self.order[self.next];
         self.next += 1;
         let Some(e) = element else {
-            return wrong(format!("not supported: {:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds", self.name));
+            return wrong(decide("UOO026", h.unspecified(), format!("not supported: {:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds", self.name)));
         };
         let passed = match self.part {
             // dictinry.cbl: the data, the key, the two, or the association, of the copy which

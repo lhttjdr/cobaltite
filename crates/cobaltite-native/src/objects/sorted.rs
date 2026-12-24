@@ -10,7 +10,7 @@
 //! references which [`cbl_left_arguments`](super::cbl_left_arguments) gives; it gives the answer
 //! to [`cbl_sort_answer`] and executes the INVOKE again, which goes on with the sort.
 
-use cobaltite_runtime::objects::{characters_come_first, element_in, members_for_set, raised, to_ordered, value_comes_first, wrong, Host, Library, Make, SortStep, Sorted, Sorter, ORDER_KEPT};
+use cobaltite_runtime::objects::{characters_come_first, decide, element_in, members_for_set, raised, to_ordered, value_comes_first, wrong, Host, Library, Make, Objects, SortStep, Sorted, Sorter, ORDER_KEPT};
 
 use super::{put, Arg, Call, Given, DONE};
 use crate::meta::UnitMeta;
@@ -58,7 +58,7 @@ impl Ctx {
         // Invoking any other methods on the collection without doing the resort has undefined
         // behavior" (clsrtd03).
         if sorted.is_unsorted && !(is("addNoSort") || is("reSort") || is("finalize")) {
-            return wrong(format!("{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"));
+            return wrong(decide("UOO001", Objects::unspecified(&*self), format!("{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)")));
         }
         let given_name = (!given.ptr.is_null()).then(|| self.text(given.name).to_string());
         let nothing_back = |m: &str| -> Result<(), String> {
@@ -228,7 +228,7 @@ impl Ctx {
             if is_default && !all[first].is_gone {
                 if let Some(receiver) = &all[first].library {
                     let other = all[second].library.as_ref().filter(|_| !all[second].is_gone);
-                    if let Some(r) = characters_come_first(receiver, other, &self.object_for_people(second)) {
+                    if let Some(r) = characters_come_first(Objects::unspecified(&*self), receiver, other, &self.object_for_people(second)) {
                         answer = Some(r?);
                         continue;
                     }

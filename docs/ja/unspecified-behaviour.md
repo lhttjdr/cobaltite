@@ -184,6 +184,90 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 |---|---|---|---|---|
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
+| `UOO002` | `unspecified.objects.does-not-understand-parameters` | unknown | MF | refuse |
+| `UOO003` | `unspecified.objects.does-not-understand-returning` | unknown | MF | refuse |
+| `UOO004` | `unspecified.objects.method-twice-with-extensions` | unknown | MF | refuse |
+| `UOO005` | `unspecified.objects.set-delegate-null` | unknown | MF | refuse |
+| `UOO006` | `unspecified.objects.class-name-or-file-name` | unknown | MF | refuse |
+| `UOO007` | `unspecified.objects.message-longer-than-30` | unknown | MF | refuse |
+| `UOO008` | `unspecified.objects.get-parameter-beyond` | unknown | MF | refuse |
+| `UOO009` | `unspecified.objects.entry-point-case` | unknown | MF | refuse |
+| `UOO010` | `unspecified.objects.entry-callback-equal-callback` | unknown | MF | refuse |
+| `UOO011` | `unspecified.objects.exception-handler-again` | unknown | MF | refuse |
+| `UOO012` | `unspecified.objects.class-extension-procedure` | unknown | MF | refuse |
+| `UOO026` | `unspecified.objects.array-element-not-stored` | unknown | MF | refuse |
+| `UOO028` | `unspecified.objects.with-all-of-another-object` | unknown | MF | refuse |
+| `UOO029` | `unspecified.objects.identity-of-intrinsic-data` | unknown | MF | refuse |
+| `UOO030` | `unspecified.objects.association-key-moved` | unknown | MF | refuse |
+| `UOO031` | `unspecified.objects.association-key-hash` | unknown | MF | refuse |
+| `UOO033` | `unspecified.objects.with-do-of-values` | unknown | MF | refuse |
+| `UOO036` | `unspecified.objects.undefined-contents` | undefined | MF | refuse |
+| `UOO037` | `unspecified.objects.fold-not-ascii` | unknown | MF | refuse |
+| `UOO038` | `unspecified.objects.internal-filename-quote` | unknown | MF | refuse |
+| `UOO039` | `unspecified.objects.as-comp5-not-digits` | unknown | MF | refuse |
+| `UOO040` | `unspecified.objects.spies` | unknown | MF | refuse |
+| `UOO041` | `unspecified.objects.signal-handlers` | unknown | MF | refuse |
+| `UOO042` | `unspecified.objects.disconnect-signal` | unknown | MF | refuse |
+| `UOO043` | `unspecified.objects.signal-dependency-list` | unknown | MF | refuse |
+| `UOO044` | `unspecified.objects.duplicates-not-ok` | unknown | MF | refuse |
+| `UOO045` | `unspecified.objects.copy-contents` | unknown | MF | refuse |
+| `UOO046` | `unspecified.objects.trace-level` | unknown | MF | refuse |
+| `UOO047` | `unspecified.objects.order-of-classes` | unknown | MF | refuse |
+| `UOO048` | `unspecified.objects.file-name-object` | unknown | MF | refuse |
+| `UOO049` | `unspecified.objects.number-of-objects` | unknown | MF | refuse |
+| `UOO050` | `unspecified.objects.handle-from-file-name` | unknown | MF | refuse |
+| `UOO051` | `unspecified.objects.indexed-instance` | unknown | MF | refuse |
+| `UOO052` | `unspecified.objects.what-didnt-i-understand` | undefined | MF | refuse |
+| `UOO053` | `unspecified.objects.becomes-null` | unknown | MF | refuse |
+| `UOO054` | `unspecified.objects.becomes-class` | unknown | MF | refuse |
+| `UOO055` | `unspecified.objects.becomes-delegate` | unknown | MF | refuse |
+| `UOO056` | `unspecified.objects.becomes-dependents` | unknown | MF | refuse |
+| `UOO057` | `unspecified.objects.becomes-exception-handler` | unknown | MF | refuse |
+| `UOO058` | `unspecified.objects.becomes-while-executing` | unknown | MF | refuse |
+| `UOO059` | `unspecified.objects.nil-storing-objects` | unknown | MF | refuse |
+| `UOO060` | `unspecified.objects.nil-base-methods` | unknown | MF | refuse |
+| `UOO064` | `unspecified.objects.hash-beyond-nine-digits` | unknown | MF | refuse |
+| `UOO065` | `unspecified.objects.byte-array-description` | unknown | MF | refuse |
+| `UOO066` | `unspecified.objects.as-hex-not-hex` | unknown | MF | refuse |
+| `UOO067` | `unspecified.objects.compatible-strings` | unknown | MF | refuse |
+| `UOO068` | `unspecified.objects.position-from-0-or-1` | unknown | MF | refuse |
+| `UOO069` | `unspecified.objects.value-with-size-beyond` | unknown | MF | refuse |
+| `UOO070` | `unspecified.objects.at-into-larger` | unknown | MF | refuse |
+| `UOO071` | `unspecified.objects.index-of-from` | unknown | MF | refuse |
+| `UOO072` | `unspecified.objects.copy-from-to-range` | unknown | MF | refuse |
+| `UOO073` | `unspecified.objects.filename-trailing-spaces` | unknown | MF | refuse |
+| `UOO075` | `unspecified.objects.equal-other-class` | unknown | MF | refuse |
+| `UOO077` | `unspecified.objects.association-template` | unknown | MF | refuse |
+| `UOO078` | `unspecified.objects.system-dictionary-empty-key` | undefined | MF | refuse |
+| `UOO079` | `unspecified.objects.symbol-trailing-space` | unknown | MF | refuse |
+| `UOO080` | `unspecified.objects.bag-remove-missing` | unknown | MF | refuse |
+| `UOO083` | `unspecified.objects.intrinsic-of-another-class` | unknown | MF | refuse |
+| `UOO084` | `unspecified.objects.range-out-of-bounds` | unknown | MF | refuse |
+| `UOO086` | `unspecified.objects.index-out-of-bounds` | unknown | MF | refuse |
+| `UOO087` | `unspecified.objects.not-a-sequence` | unknown | MF | refuse |
+| `UOO088` | `unspecified.objects.empty-sub-collection` | unknown | MF | refuse |
+| `UOO093` | `unspecified.objects.overlapping-occurrences` | unknown | MF | refuse |
+| `UOO099` | `unspecified.objects.compatible-template` | unknown | MF | refuse |
+| `UOO101` | `unspecified.objects.empty-collection` | unknown | MF | refuse |
+| `UOO105` | `unspecified.objects.grow-to-returning` | unknown | MF | refuse |
+| `UOO108` | `unspecified.objects.growth` | unknown | MF | refuse |
+| `UOO110` | `unspecified.objects.sorted-replace-all` | unknown | MF | refuse |
+| `UOO114` | `unspecified.objects.minus-comparison` | unknown | MF | refuse |
+| `UOO115` | `unspecified.objects.new-class-size` | unknown | MF | refuse |
+| `UOO116` | `unspecified.objects.association-object-part` | unknown | MF | refuse |
+| `UOO118` | `unspecified.objects.invoke-as-size` | unknown | MF | refuse |
+| `UOO120` | `unspecified.objects.get-address` | unknown | MF | refuse |
+| `UOO124` | `unspecified.objects.filename-wildcards` | unknown | MF | refuse |
+| `UOO125` | `unspecified.objects.filename-unknown-file` | unknown | MF | refuse |
+| `UOO126` | `unspecified.objects.filename-part` | unknown | MF | refuse |
+| `UOO127` | `unspecified.objects.size-of-file` | unknown | MF | refuse |
+| `UOO128` | `unspecified.objects.filename-class` | unknown | MF | refuse |
+| `UOO129` | `unspecified.objects.filename-attributes` | unknown | MF | refuse |
+| `UOO130` | `unspecified.objects.error-message-user` | unknown | MF | refuse |
+| `UOO131` | `unspecified.objects.class-name-of-class-object` | unknown | MF | refuse |
+| `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
+| `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
 | `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
 | `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
 | `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
@@ -194,6 +278,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
+- `UOO001` から `UOO133`（84 点。`UOO061`、`UOO121`、`UOO122` は廃止し、理由は `objects.toml` にあります）：Micro Focus のネイティブ OO クラス・ライブラリで、リファレンス（Server Express 2.0 と 4.0 SP2）と Personal COBOL for Windows 1.1 のクラス・ライブラリ・ソースが書いていない、または結果を未定義とする箇所。どの点にも値は記録されていないので、どのレベルでも拒否します。元の拒否文が先に、登録簿が加える文は括弧内に続きます。インタープリターとコンパイル済みプログラムは、実行単位の文字セットと同じく、実行単位の最初のプログラムのポリシーで判定します。`UOO012` は例外です。クラス拡張を中間表現に変換する時点、つまり実行単位ができる前に拒否するので、そのクラス自身のソースのポリシーを使います。1 回の実行やコンパイルのソースはすべて同じ規則を使うので、ポリシーは同じです。
 - `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。
 - `URR014`、`URR015`、`URR020`：`MF-run.toml` に値のない三つの実行時規則で、調べたどのマニュアルも述べていません（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `IBM-run.toml` または `GC-run.toml` の値を取ります。
 - `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。

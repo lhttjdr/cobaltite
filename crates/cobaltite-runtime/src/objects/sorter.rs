@@ -13,7 +13,7 @@
 //! method of "setSortMethod" gets both (opfwcl, rhclex05). [`Sorter`] does that one question at a
 //! time, as the interpreter and compiled programs enter a method written in COBOL for each.
 
-use super::{compare_characters, dbcs_branch, value_order, wrong, Intrinsic, Library, Template};
+use super::{compare_characters, dbcs_branch, decide, value_order, wrong, Intrinsic, Library, Policy, Template};
 
 /// What a SortedCollection does next.
 pub enum Step {
@@ -187,12 +187,12 @@ pub fn value_comes_first(t: Template, a: &[u8], b: &[u8], is_little: bool, envir
 /// `name`, which the default sort method sends to an element (srtdclln.cbl): as the class
 /// library answers it of a CharacterArray, a ByteArray or an instance of cobolpicx (clchar10,
 /// clbyar0z, chararry.cbl). None if `receiver` is neither.
-pub fn characters_come_first(receiver: &Library, other: Option<&Library>, name: &str) -> Option<Result<bool, String>> {
+pub fn characters_come_first(policy: &Policy, receiver: &Library, other: Option<&Library>, name: &str) -> Option<Result<bool, String>> {
     let Library::Characters(characters, _) = receiver else { return None };
     Some(match other {
         Some(Library::Characters(c, _)) => Ok(compare_characters(characters, c).is_le()),
         Some(Library::Value(t, bytes)) if t.intrinsic == Intrinsic::PicX => Ok(compare_characters(characters, bytes).is_le()),
-        Some(Library::Undefined(_, t)) => wrong(format!("not supported: \"lessThanOrEqual\" with {name}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", t.a())),
+        Some(Library::Undefined(_, t)) => wrong(decide("UOO036", policy, format!("not supported: \"lessThanOrEqual\" with {name}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", t.a()))),
         _ => wrong(format!("not supported: \"lessThanOrEqual\" with {name}, which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx")),
     })
 }

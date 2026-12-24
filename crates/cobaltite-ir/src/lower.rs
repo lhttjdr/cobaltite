@@ -680,6 +680,7 @@ fn program<'a>(
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         native_floating_point: l.program.settings.native_floats,
         oracle: l.oracle,
+        unspecified: l.program.settings.rules.unspecified.clone(),
         watched: Vec::new(),
         carries_undefined: false,
         global_storage: Vec::new(),
