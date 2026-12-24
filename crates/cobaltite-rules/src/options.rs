@@ -559,6 +559,30 @@ fn product_before(rules: &Rules, first: &str) -> bool {
     rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).is_some_and(|version| crate::micro_focus_product_before(version, first))
 }
 
+/// [MF] Whether DBSPACE and NODBSPACE may be in any $SET: "$SET: 任意" on the page of DBSPACE of 2.1, 2.2, 2.2 Update 1,
+/// 2.2 Update 2 and 2.3, "初期" from 2.3 Update 1 (HRCDRHCDIR2J of each). The levels 16 and 17 are 2.2 and 2.2 Update 1;
+/// level 18 alone stands for 2.3 Update 2. The levels before 16, whose manuals were not read for it, stay Initial.
+fn dbspace_is_anywhere(rules: &Rules) -> bool {
+    level_of_micro_focus(rules).is_some_and(|l| (16..=17).contains(&l)) || product_before(rules, "2.3U1")
+}
+
+/// [MF] Why DBSPACE or NODBSPACE in a program is refused where its page allows it ([`dbspace_is_anywhere`]).
+const DBSPACE_IN_PROGRAM: &str = "which is in a program: the page of DBSPACE of 2.3 lets it be in any $SET (HRCDRHCDIR2J of Enterprise Developer 2.3: \"$SET: 任意\"), but no page tells what it does to the statements around it, and the settings of a program are those before it here";
+
+/// [MF] Why CHECKREFMOD is refused, by the page of each product (GUID-874F9C72): that of 2.3 has no restriction but
+/// does not tell what a failed check does; those of 2.3 Update 1 and Update 2 support it only for managed COBOL, and
+/// that of 11.0 only for JVM COBOL, neither of which is made here.
+fn checkrefmod_refused(rules: &Rules) -> &'static str {
+    match level_of_micro_focus(rules) {
+        Some(l) if l < 18 => CHECKREFMOD_UNTOLD,
+        Some(18) if product_before(rules, "2.3U1") => CHECKREFMOD_UNTOLD,
+        Some(18) => "which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2), which is not made here",
+        _ => "which its page tells is supported only for JVM COBOL (GUID-874F9C72)",
+    }
+}
+
+const CHECKREFMOD_UNTOLD: &str = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
+
 /// Why a directive of Micro Focus is refused at a level below the last, 24, which the rules have (see
 /// [`Rules::with_syntax`]): its books do not have it, or none of the level is here. The options here are
 /// those of the pages of Visual COBOL 11.0, of level 24, which tell themselves what they do not support.
@@ -1536,12 +1560,22 @@ impl Settings {
                 return Err(refused(&format!("the option {}", s.text), "as NCHAR and DBCS exclude each other (HRCDRHCDIR4J)"));
             }
         }
+        // DBSPACE and NODBSPACE: "$SET: 任意" in 2.1 to 2.3, "初期" from 2.3 Update 1 (HRCDRHCDIR2J of each).
+        let is_dbspace = family == Family::MicroFocus && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE");
+        let is_dbspace_anywhere = is_dbspace && dbspace_is_anywhere(&before.rules);
         let is_for_all = match family {
             Family::Ibm => s.is_definition(),
-            Family::MicroFocus => !ANYWHERE.contains(&s.name.replace('-', "").as_str()),
+            Family::MicroFocus => !ANYWHERE.contains(&s.name.replace('-', "").as_str()) && !is_dbspace_anywhere,
             _ => false,
         };
         let is_late = place == Place::InProgram || is_for_all && !matches!(place, Place::Outside | Place::BeforeAll);
+        // There it is taken between programs, as the other directives which can be anywhere; in a program it is
+        // refused where it changes a setting, as the settings of a program are those before it here and no page tells
+        // what it does to the statements around it.
+        if is_late && is_dbspace_anywhere && !self.does_same(&before) {
+            *self = before;
+            return Err(refused(&format!("the option {}", s.text), DBSPACE_IN_PROGRAM));
+        }
         // DIALECT is refused there even where it changes no setting, as it sets the format, which
         // the reader would take ("$SET: Initial": only in a $SET before the first line of COBOL
         // code, HRCDRHCDIR2P; that meaning of Initial is in cyadir of Object COBOL 4.1).
@@ -1570,12 +1604,14 @@ impl Settings {
         }
         // All other Initial directives (`INITIAL`), also where they change no setting, which `does_same` below would
         // let pass: "$SET: 最初の行" is only before the first line of COBOL code (HRCDRHCDIR0X).
-        if is_late && family == Family::MicroFocus {
+        if is_late && family == Family::MicroFocus && !is_dbspace_anywhere {
             let name = s.name.replace('-', "").to_uppercase();
             let bare = name.strip_prefix("NO").filter(|b| INITIAL.iter().any(|(n, _)| n == b)).unwrap_or(name.as_str());
             if let Some((_, page)) = INITIAL.iter().find(|(n, _)| *n == bare) {
+                // The page of DBSPACE has "初期" from 2.3 Update 1 to 4.0 (levels 18 and 19), "最初の行" from 5.0.
+                let is_early_dbspace = is_dbspace && level_of_micro_focus(&before.rules).is_some_and(|l| (18..=19).contains(&l));
                 *self = before;
-                let word = if INITIAL_EARLY.contains(page) { "初期" } else { "最初の行" };
+                let word = if INITIAL_EARLY.contains(page) || is_early_dbspace { "初期" } else { "最初の行" };
                 return Err(refused(
                     &format!("the option {}", s.text),
                     &format!("which is not before the first line of COBOL code (HRCDRHCDIR{page}: \"$SET: {word}\", Initial, HRCDRHCDIR0X)"),
@@ -3916,6 +3952,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // which is not made here; the defaults change nothing.
         ("METHODDEFAULT", Some(m)) if m.eq_ignore_ascii_case("REFERENCE") => Effect::None,
         ("NOCHECKREFMOD" | "NOMAINFRAMEFLOATINGPOINT", _) if is_plain => Effect::None,
+        // CHECKREFMOD by the page of each product, which 2.3 does not restrict (see `checkrefmod_refused`).
+        ("CHECKREFMOD", _) if is_plain => Refused(checkrefmod_refused(given)),
         ("METHODDEFAULT" | "CHECKREFMOD" | "MAINFRAMEFLOATINGPOINT", _) => Refused("which its page tells is supported only for JVM COBOL"),
         // GUID-9803B53C: with FCDCAT a file is accessed with what the catalog of Enterprise Server has on it.
         ("NOFCDCAT", _) if is_plain => Effect::None,
@@ -5094,6 +5132,77 @@ mod tests {
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {last}, as with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\"")), "{text}: {all:?}");
         }
         assert!(refused("DBSPACE\"MIXED\" CHARSET\"ASCII\"").is_empty());
+    }
+
+    /// Where DBSPACE and NODBSPACE may be, by the page of each product (HRCDRHCDIR2J): "$SET: 任意" in 2.1, 2.2,
+    /// 2.2 Update 1, 2.2 Update 2 and 2.3, so taken between programs and refused in a program where they change a
+    /// setting (no page tells what they do to the statements around them); "初期" in 2.3 Update 1, 2.3 Update 2, 3.0 and
+    /// 4.0 and "最初の行" from 5.0, Initial (HRCDRHCDIR0X), so refused after the first line of COBOL code. Level 18
+    /// alone stands for 2.3 Update 2; the levels before 16 stay Initial. T0398.
+    #[test]
+    fn micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j() {
+        let at = |syntax: &str, line: &str, place: Place| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let refused = settings.apply(&Line::Set(line.into()), place);
+            (refused, settings.dbcs_space)
+        };
+        let in_program = "which is in a program: the page of DBSPACE of 2.3 lets it be in any $SET (HRCDRHCDIR2J of Enterprise Developer 2.3: \"$SET: 任意\"), but no page tells what it does to the statements around it, and the settings of a program are those before it here";
+        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+            // Between programs it is taken for the programs after it.
+            assert_eq!(at(syntax, "NODBSPACE", Place::BetweenPrograms), (vec![], false), "{syntax}");
+            assert_eq!(at(syntax, "NODBSPACE DBSPACE", Place::BetweenPrograms), (vec![], true), "{syntax}");
+            // In a program only where it changes nothing: DBSPACE is the default above MF"7".
+            assert_eq!(at(syntax, "DBSPACE", Place::InProgram), (vec![], true), "{syntax}");
+            let (refused, space) = at(syntax, "NODBSPACE", Place::InProgram);
+            assert_eq!(refused, [format!("not supported: the option NODBSPACE, {in_program}")], "{syntax}");
+            assert!(space, "{syntax}: the settings stay those before it");
+        }
+        let initial = |text: &str, word: &str| {
+            format!("not supported: the option {text}, which is not before the first line of COBOL code (HRCDRHCDIR2J: \"$SET: {word}\", Initial, HRCDRHCDIR0X)")
+        };
+        for (syntax, word) in [
+            ("MF:2.3U1", "初期"),
+            ("MF:2.3U2", "初期"),
+            ("MF:18", "初期"),
+            ("MF:3.0", "初期"),
+            ("MF:4.0", "初期"),
+            ("MF:5.0", "最初の行"),
+            ("MF", "最初の行"),
+            ("MF:12", "最初の行"),
+        ] {
+            for place in [Place::BetweenPrograms, Place::InProgram] {
+                for text in ["DBSPACE", "NODBSPACE"] {
+                    assert_eq!(at(syntax, text, place).0, [initial(text, word)], "{syntax} {text} {place:?}");
+                }
+            }
+            assert_eq!(at(syntax, "NODBSPACE", Place::BeforeAll), (vec![], false), "{syntax}");
+        }
+    }
+
+    /// CHECKREFMOD stays refused, with the reason of the page of each product (GUID-874F9C72): that of Enterprise
+    /// Developer 2.3 has no restriction but does not tell what a failed check does (so also the levels 16 and 17, and
+    /// 2.1 to 2.2 Update 2); those of 2.3 Update 1 and Update 2 (and Visual COBOL 2.3 Update 2) support it only for
+    /// managed COBOL, level 18 alone being 2.3 Update 2; that of 11.0 only for JVM COBOL. NOCHECKREFMOD, the default,
+    /// is taken at every level. T0398.
+    #[test]
+    fn micro_focus_checkrefmod_reason_by_product_guid_874f9c72() {
+        let at = |syntax: &str, text: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            settings.apply(&Line::Set(text.into()), Place::BeforeAll)
+        };
+        let untold = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
+        let managed = "which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2), which is not made here";
+        let jvm = "which its page tells is supported only for JVM COBOL (GUID-874F9C72)";
+        for (syntaxes, why) in [
+            (&["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"][..], untold),
+            (&["MF:2.3U1", "MF:2.3U2", "MF:18"][..], managed),
+            (&["MF:3.0", "MF:11.0", "MF"][..], jvm),
+        ] {
+            for syntax in syntaxes {
+                assert_eq!(at(syntax, "CHECKREFMOD"), [format!("not supported: the option CHECKREFMOD, {why}")], "{syntax}");
+                assert_eq!(at(syntax, "NOCHECKREFMOD"), [""; 0], "{syntax}");
+            }
+        }
     }
 
     /// DBSPACE"MIXED" came with 2.3 Update 1: the page of DBSPACE of Enterprise Developer 2.3 has only DBSPACE and

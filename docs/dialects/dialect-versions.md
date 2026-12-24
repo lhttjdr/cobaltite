@@ -236,6 +236,8 @@ How the tables differ:
 - 2.3 Update 1 and 2: their main table (HRLHLHARES01U005 of `ED23U1` and `VC23U2`, the same) is that of 3.0 without `ALLOCATE`, `FREE`, `JSON` and `END-JSON`, which 3.0 reserves at 19, and their table of context-sensitive words is that of 2.3; so up to 18 they take the table of 3.0. Unlike 2.3 they reserve `JOINING` at 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` at 14, `DATE-AND-TIME` at 17 and `ATTRIBUTE` at 18, and not `TRANSACTION`.
 - 2.3 Update 1 and 2 differ from 2.3 in their directives too (pages of `ED23`, `ED23U1` and `VC23U2` on amc; `ED23U2` is not there):
   - `DBSPACE"MIXED"` first in 2.3 Update 1 (HRCDRHCDIR2J); refused with `MF:2.3` and before.
+  - `$SET DBSPACE` and `NODBSPACE` may be anywhere up to 2.3 ("$SET: 任意"), and are Initial from 2.3 Update 1 on ("初期", HRCDRHCDIR2J); see "Report pages and Initial directives" in compatibility/options.md.
+  - `CHECKREFMOD` has no restriction in 2.3, is for managed COBOL only in 2.3 Update 1 and 2, and for JVM COBOL only in 11.0 (GUID-874F9C72); refused at every level, with the reason of its product.
   - `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` first in 2.3 Update 2 (its list of the directives, HRCDRHCDIR0W).
   - From 2.3 Update 1 on, a directive of `cobol.dir` which the compiler rejects stops compilation, as from 3.0 on (HHBUCHCOMP09); 2.3 and before go on without it.
   - The page of `DBCS` of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). See `UDI007` in unspecified-behaviour.md.

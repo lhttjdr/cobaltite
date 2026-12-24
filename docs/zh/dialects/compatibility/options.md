@@ -237,6 +237,10 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - Initial 指令：Visual COBOL 11.0 有 135 个页面写着“$SET: 最初の行”（125 个）或“初期”（10 个），两者都表示 Initial，意思是只能写在 COBOL 代码第一行之前的 `$SET` 中（HRCDRHCDIR0X，指令的读法）。
   - 这样的指令写在程序之间或程序之中时，连同其页面及该页面的原话一起拒绝，包括其默认值、`NO` 形式和带连字符的名称（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）。以前不改变设置时会放行。
   - “$SET: 任意”的指令仍可写在任何位置（`KEYCHECK`，HRCDRHCDIR3Z）。
+  - `DBSPACE` 和 `NODBSPACE` 按版本处理（自 T0398 起）：其页面在 2.1 到 2.3 写“$SET: 任意”，在 2.3 Update 1 到 4.0 写“初期”，从 5.0 起写“最初の行”（各版本的 HRCDRHCDIR2J）。
+    - `MF:2.1` 到 `MF:2.3`、`MF:16` 和 `MF:17` 下，写在程序之间时接受。写在程序之中且改变设置的拒绝：没有页面说明它对前后语句的作用，而这里程序的设置是它之前的设置。
+    - `MF:2.3U1` 及以后，以及代表 2.3 Update 2 的 `MF:18` 下，写在 COBOL 代码第一行之后时拒绝，并给出页面的原话。16 以前的级别没有为此查阅手册，仍按 Initial 处理。
+    - 测试：options.rs 的 `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
 - 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`；Java 中同样的页（cobaltite-java reports.rs 的 `hard_pages_of_micro_focus_hrcdrhcdir5t`）和编译后的程序（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`，自 T0228 起）。
 - `DBSPACE"MIXED"`（HRCDRHCDIR2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
 

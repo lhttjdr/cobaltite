@@ -231,7 +231,11 @@
 - 拒绝：
   - `EBC-COL-SEQ"2"`（`MFCODESET` 所设代码集表的顺序）。
   - `SORTTYPE"SYNCSORT"`（页面只给出名字）。
-  - `METHODDEFAULT"value"`、`CHECKREFMOD` 和 `MAINFRAME-FLOATING-POINT`（页面说只用于 JVM COBOL）。
+  - `METHODDEFAULT"value"` 和 `MAINFRAME-FLOATING-POINT`（页面说只用于 JVM COBOL）。
+  - `CHECKREFMOD`，理由按其产品的页面给出（GUID-874F9C72，自 T0398 起；测试为 options.rs 的 `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）：
+    - 2.1 到 2.3、`MF:16` 和 `MF:17`：2.3 的页面没有限制，但没有说明检查失败时怎样。
+    - 2.3 Update 1 和 2，以及 `MF:18`：只用于托管 COBOL。
+    - 3.0 及以后，以及 `MF`：按 11.0 的页面，只用于 JVM COBOL。
   - `FCDCAT`（GUID-9803B53C，使用 Enterprise Server 的目录）。
   - `PROTOTYPE` 的其他值（这里不按调用原型检查调用）。
 - Micro Focus 的 `ZWB` 只是把 `HOST-NUMCOMPARE` 适用的比较缩小到无符号项的比较（Server Express 2.0 的 cyadir；Visual COBOL 11.0 只说它不是给用户用的，HRCDRHCDIR9B），而 `HOST-NUMCOMPARE` 在它可能适用的任何比较处都会使程序停止，所以 `ZWB` 被接受且没有效果。`SYSPUNCH"n"`（HRCDRHCDIR7I）只是 `SYSPUNCH` 的记录长度，而 `DISPLAY UPON SYSPUNCH` 会被拒绝，所以它也被接受且没有效果。

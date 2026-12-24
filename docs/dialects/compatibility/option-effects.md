@@ -728,7 +728,11 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - Refused:
   - `EBC-COL-SEQ"2"`, the order of the code set table which `MFCODESET` sets.
   - `SORTTYPE"SYNCSORT"`, as the page tells no more than its name.
-  - `METHODDEFAULT"value"`, `CHECKREFMOD` and `MAINFRAME-FLOATING-POINT`, which their pages tell are for JVM COBOL only.
+  - `METHODDEFAULT"value"` and `MAINFRAME-FLOATING-POINT`, which their pages tell are for JVM COBOL only.
+  - `CHECKREFMOD`, with the reason of the page of its product (GUID-874F9C72, since T0398; test `micro_focus_checkrefmod_reason_by_product_guid_874f9c72` in options.rs):
+    - 2.1 to 2.3, `MF:16` and `MF:17`: the page of 2.3 has no restriction, but does not tell what a failed check does.
+    - 2.3 Update 1 and 2, and `MF:18`: for managed COBOL only.
+    - 3.0 and later, and `MF`: for JVM COBOL only, as the page of 11.0 tells.
   - `FCDCAT` (GUID-9803B53C), which uses the catalog of Enterprise Server.
   - The other values of `PROTOTYPE`, as calls are not checked against call prototypes here.
 - `ZWB` of Micro Focus only narrows the comparisons which `HOST-NUMCOMPARE` applies to, to those of unsigned items
