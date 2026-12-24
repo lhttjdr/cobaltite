@@ -643,7 +643,13 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
 
-JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読みません。`cobaltite-runtime` のテスト `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3`、`where_the_file_is_bkfhfhcnfgu002`、`cobaltite-interp` の `index_format_hrcdrhcdir3n`、`cobaltite-cli` のコンパイル テストの `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、`extfh-option-mf`（インタープリターとネイティブ コード）がこれを固定します。
+同じ EXTERNAL 索引ファイルを記述するプログラムで `IDXFORMAT` が異なる場合は拒否します。どのプログラムの指令で開かれるかを述べるページがないためです。インタープリターとネイティブ コードは一致します。
+
+- ファイル ハンドラー構成ファイルの `IDXFORMAT` がここで扱わない形式のとき、あるプログラムがそのファイルを開き、それを記述するプログラムのどれかに `IDXFORMAT` がなければ、どのプログラムが先でも実行は開始時に拒否します（`extfh-idxformat-external-mf`、`extfh-idxformat-external-first-mf`）。内側のプログラムでだけ開かれる `GLOBAL` ファイルも同じく拒否します（`extfh-idxformat-global-mf`）。
+- 記述の形式が他と異なるプログラムは、EXTERNAL ファイルの記述の他の違いと同じく、呼ばれたときに拒否します（`external-idxformat-differs-mf`）。`"0"`、`"8"`、指令なしは同じ形式とみなします（`external-idxformat-same-mf`）。
+- 調べたもの：EXTERNAL 句（HRLHLHPDF409）はファイル処理のマニュアルを参照させ、ファイル管理記述項（HRLHLHPDF209）は同じでなければならない句だけを挙げています。[検索記録](../../evidence/README.md)の T0430 の節を参照してください。
+
+JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読みません。`cobaltite-runtime` のテスト `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3`、`where_the_file_is_bkfhfhcnfgu002`、`cobaltite-interp` の `index_format_hrcdrhcdir3n`、`cobaltite-cli` のコンパイル テストの `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上の 5 つの EXTERNAL と GLOBAL のケース、`extfh-option-mf`（インタープリターとネイティブ コード）がこれを固定します。
 
 ## 実行できるもの
 

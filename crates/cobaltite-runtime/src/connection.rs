@@ -69,7 +69,8 @@ pub struct KeyedShape {
     #[serde(default)]
     pub unchecked_keys: bool,
     /// [MF] The program has IDXFORMAT for this indexed file, which wins over the file handler configuration file
-    /// (HRCDRHCDIR3N), see [`Shape::refused_by_handler`].
+    /// (HRCDRHCDIR3N), see [`Shape::refused_by_handler`]. For an EXTERNAL file: each program which describes it has
+    /// IDXFORMAT, as no page tells which program's directive it is opened with (HRLHLHPDF409).
     #[serde(default)]
     pub index_format_given: bool,
     /// Some statement opens it (OPEN, or SORT or MERGE with USING or GIVING), see [`Shape::refused_by_handler`].

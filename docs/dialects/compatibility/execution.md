@@ -1077,10 +1077,23 @@ The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255
 `ANS85`. With `"0"` or `"8"` a program runs as without it; with another format, a program which opens an indexed file
 is refused at that statement when it is compiled, and one which opens none runs.
 
+An EXTERNAL indexed file whose programs differ in `IDXFORMAT` is refused, as no page tells which program's directive
+it is opened with. The interpreter and native code agree:
+
+- With a file handler configuration file whose `IDXFORMAT` is not done here, the run is refused when it starts if one
+  program opens the file and one program which describes it has no `IDXFORMAT`, whichever program comes first
+  (`extfh-idxformat-external-mf`, `extfh-idxformat-external-first-mf`). A `GLOBAL` file opened only in a program
+  inside its own is refused in the same way (`extfh-idxformat-global-mf`).
+- A program whose description has another format than the others is refused when it is called, as other differences
+  in the descriptions of an EXTERNAL file are (`external-idxformat-differs-mf`). `"0"`, `"8"` and no directive count
+  as the same format (`external-idxformat-same-mf`).
+- Searched: the EXTERNAL clause (HRLHLHPDF409) refers to the manuals of file handling, and the File Control Entry
+  (HRLHLHPDF209) lists only clauses which must be the same; see [the search record](../../evidence/README.md#micro-focus-idxformat-of-external-files-t0430-2026-12-25).
+
 The JVM translation does not read the file handler configuration file yet. The tests `options_of_the_list_hrflrhexfh0p`,
 `lines_of_the_file_guid_040699e3` and `where_the_file_is_bkfhfhcnfgu002` of `cobaltite-runtime`,
 `index_format_hrcdrhcdir3n` of `cobaltite-interp`, and `extfh-idxformat-mf`, `extfh-idxformat-sort-mf`, `extfh-idxformat-none-mf`,
-`extfh-idxformat-given-mf` and `extfh-option-mf` of the compile tests of `cobaltite-cli` (the interpreter and native
+`extfh-idxformat-given-mf`, the five EXTERNAL and GLOBAL cases above and `extfh-option-mf` of the compile tests of `cobaltite-cli` (the interpreter and native
 code) pin it.
 
 ## What can be executed
