@@ -59,11 +59,17 @@ The levels are those of `LANGLEVEL` (HRCDRHCDIR4E of 11.0): 3.0 and 4.0 are 19, 
 and 7.0 are 21, 8.0 and 9.0 are 22. 10.0 and 11.0 (23 and 24) are checked as `MF`, as the grammar
 has no later level than 22.
 
-Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3 (levels 16, 16, 17, 18, 18) are partial
-versions of the book (`partial` in `tests/diagrams.rs`):
+Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3, and Visual COBOL and Enterprise Developer
+2.3U1 and 2.3U2 (levels 16, 16, 17, 18, 18, 18, 18) are partial versions of the book (`partial` in
+`tests/diagrams.rs`):
 
 - A spec names one only where the image of 3.0 which it transcribes has the same bytes in the folder
-  of that version (`reference/micro-focus/enterprise-developer-<v>-ja`).
+  of that version (`reference/micro-focus/enterprise-developer-<v>-ja`; for 2.3U1
+  `enterprise-developer-2.3-u1-ja`, for 2.3U2 both `enterprise-developer-2.3-u2-ja` and
+  `visual-cobol-2.3-u2-ja`).
+- 2.3U1 and 2.3U2 show, on most pages, the pictures of 2.3. Where they show a picture of 3.0
+  instead, the spec of 3.0 names them and a `#` line says which page draws it; the `@2.1-2.3`
+  file of the same diagram then stops at 2.3 or 2.3U1. The file names keep the versions they had.
 - Only those specs check them. `by_level` and `before:` start at 3.0, the first version which is not
   partial, so a diagram which a partial version lacks needs no `before:` yet.
 - A `known:` line of level 19 covers the same check at their levels.

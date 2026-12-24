@@ -2,6 +2,7 @@ id: GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D
 page: HRLHLHPDF402 データ記述項の骨組み, format 1
 versions: 2.1-11.0
 # 2.1: the English pages (enterprise-developer-2.1-en) show GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D with the bytes of 3.0 (its capture of 2013-06-14 on the Wayback Machine); the Japanese pages of 2.1 to 2.3 do not draw it. What 2.1 has, 2.2 to 2.3 keep.
+# 2.3 Update 1 (ED23U1): HRLHLHPDF402 shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF402 draws GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D with the bytes of 3.0
 place: working-storage
 template: 01 G1.
 template: 05 DN2 PIC X.

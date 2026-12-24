@@ -1,6 +1,6 @@
 id: GUID-4651A6A5-99DE-4374-8859-A277AEF4577C
 page: GUID-323EADF9-1D67-4125-8849-233B2DFC2367 INSPECT 文 (JVM COBOL), TALLYING and REPLACING
-versions: 2.2U1-2.3 3.0-12.0
+versions: 2.2U1-12.0
 # 2.2 Update 1 to 2.3: the page GUID-323EADF9-1D67-4125-8849-233B2DFC2367 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED22U1, ED22U2, ED23/html) references GUID-4651A6A5-99DE-4374-8859-A277AEF4577C-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (inspect-format3-mgd_guid-4651a6a5-99de-4374-88_fut1742957214, page hTxCtQQlomN4crto8fXp6Q) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure

@@ -1,6 +1,7 @@
 id: GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34
 page: HRLHLHPDF60C 文字作用対象の比較 (比較条件), 一般形式
-versions: 3.0-12.0
+versions: 2.3U1-12.0
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF60C draws GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34 with the bytes of 3.0, where 2.1 to 2.3 draw the picture of GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34@2.1-2.3
 place: procedure
 template: IF {} DISPLAY "A".
 also: working-storage | 01 AI1 PIC X. 01 AI2 PIC X.

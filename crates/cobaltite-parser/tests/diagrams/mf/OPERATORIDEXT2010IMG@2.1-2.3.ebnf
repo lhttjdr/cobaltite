@@ -2,6 +2,7 @@ id: OPERATORIDEXT2010IMG
 page: HRLHLHPDFX11 演算子名段落
 versions: 2.1-2.3
 # 2.1 to 2.3: lhpdfx11.gif (the same bytes in all five); 3.0 draws OPERATORIDEXT2010IMG
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDFX11 draws OPERATORIDEXT2010IMG with the bytes of 3.0 (OPERATORIDEXT2010IMG)
 place: source
 template: CLASS-ID. C1.
 template: {}.

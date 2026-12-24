@@ -1,6 +1,6 @@
 id: GUID-3C4C384E-7623-42A9-B6ED-00C186A12570
 page: GUID-DA75663F-6357-4064-8112-C87E7457DE51 デリゲートおよびイベント, delegate-header
-versions: 2.3 3.0-12.0
+versions: 2.3-12.0
 # 2.3: the page GUID-DA75663F-6357-4064-8112-C87E7457DE51 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-3C4C384E-7623-42A9-B6ED-00C186A12570-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (delegate-idmanagedpng_guid-3c4c384e-7623-42a9-_khq1742957193, page 2r~nUOrdOq1549K6bc2zWw) has the size of the Japanese image of 11.0, with the same syntax
 place: source

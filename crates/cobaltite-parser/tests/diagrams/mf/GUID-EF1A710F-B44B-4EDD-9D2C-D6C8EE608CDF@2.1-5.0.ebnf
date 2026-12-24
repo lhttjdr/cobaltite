@@ -6,6 +6,7 @@ image: 4.0 | HRLHLHPDF309IMG
 image: 5.0 | HRLHLHPDF309IMG
 # WHEN SET TO FALSE is boxed ISO2002 MF; 6.0 to 11.0 add ENT
 # 2.1: the English page (HRLHLHPDF402 of enterprise-developer-2.1-en) has HRLHLHPDF309IMG with the bytes of 3.0. The Japanese pages of 2.1 to 2.3 draw an older picture, lrpdf309, without IS before literal-4 and boxed MF alone; IS is drawn there by lrpdf415 of the VALUE clause. What 2.1 has, 2.2 to 2.3 keep.
+# 2.3 Update 1 (ED23U1): HRLHLHPDF402 shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF402 draws HRLHLHPDF309IMG with the bytes of 3.0
 place: working-storage
 template: 01 X1 PIC X(4).
 template: {}.

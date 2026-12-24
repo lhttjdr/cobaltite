@@ -2,6 +2,7 @@ id: HRLHLHPDF325IMG
 page: HRLHLHPDF304 スレッド局所記憶節
 versions: 2.1-12.0
 # 2.1: the English pages (enterprise-developer-2.1-en) have HRLHLHPDF325IMG with the bytes of 5.0; the Japanese pages of 2.1 to 2.3 do not draw it. What 2.1 has, 2.2 to 2.3 keep.
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF304 shows the same pictures as 2.3, so what is said of 2.3 holds for them
 place: data-division
 template: DATA DIVISION.
 template: {}

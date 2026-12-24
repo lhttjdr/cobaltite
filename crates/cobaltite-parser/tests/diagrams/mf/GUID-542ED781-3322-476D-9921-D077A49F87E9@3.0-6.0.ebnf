@@ -6,6 +6,7 @@ image: 3.0 | HRLHLHPDF920IMG
 image: 4.0 | HRLHLHPDF920IMG
 image: 5.0 | HRLHLHPDF920IMG
 image: 6.0 | HRLHLHPDF920IMG
+# 2.3 Update 1 (ED23U1): HRLHLHPDF90C shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF90C draws HRLHLHPDF920IMG with the bytes of 3.0
 place: procedure
 template: {}.
 icons: ANS85 | the box around the diagram of format 4

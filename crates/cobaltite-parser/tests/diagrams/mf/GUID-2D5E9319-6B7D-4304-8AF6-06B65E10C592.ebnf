@@ -4,6 +4,7 @@ versions: 2.1-12.0
 # 2.1 to 2.3: the page GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592-low.png with the bytes of 3.0 (SHA-256 c3d96890…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
 # 2.1 to 2.3, partial: amc serves the bytes of 3.0 in its 2.x bundles, so the picture alone does not date the syntax; the example of the page of 2.1 (method-id, a data item, procedure division, end method) agrees with method-header, local-data-item, procedure-division and END METHOD, while constraints-paragraph rests on the picture alone
 # 12.0: the English image (methodspecmanaged_guid-2d5e9319-6b7d-4304-8af6_glk1742957191, page L~sgAzfTLui2B4yRxcgBDA) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 (ED23U1): GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B draws GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592 with the bytes of 3.0
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: source
 icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX06, the METHOD-ID paragraph of the COBOL language reference

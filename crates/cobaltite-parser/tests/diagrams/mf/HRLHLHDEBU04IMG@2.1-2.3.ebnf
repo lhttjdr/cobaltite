@@ -1,6 +1,6 @@
 id: HRLHLHDEBU04IMG
 page: HRLHLHDEBU0A USE FOR DEBUGGING 文
-versions: 2.1-2.3
+versions: 2.1-2.3U2
 # 2.1 to 2.3: atdebu04.gif (the same bytes in all five), on the page HRLHLHDEBU01 of 2.x; 3.0 draws HRLHLHDEBU04IMG
 place: source
 template: IDENTIFICATION DIVISION.

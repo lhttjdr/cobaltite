@@ -170,7 +170,12 @@ const MICRO_FOCUS: Book = Book {
     // COBOL reference of 2.x (the managed COBOL reference, www.amc.rocketsoftware.co.jp/manuals/
     // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
     // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence/micro-focus.md).
-    partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
+    // Visual COBOL and Enterprise Developer 2.3 Update 1 and 2 (level 18 too; ED23U1, ED23U2 and
+    // VC23U2 in reference/micro-focus) are read the same way against the specs of 2.3 and 3.0:
+    // most of their pages show the pictures of 2.3, some those of 3.0 (the SERVICE and JVM
+    // pictures of 2.3 Update 2, the relation conditions of both); tests/diagrams/
+    // mf-ja-editions-differs.tsv lists what is left.
+    partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2"],
     coverage: MF_COVERAGE,
     strict: MF_STRICT,
 };
@@ -323,6 +328,8 @@ const VERSIONS: &[(&str, &str)] = &[
     ("2.2U1", "MF:17"),
     ("2.2U2", "MF:18"),
     ("2.3", "MF:18"),
+    ("2.3U1", "MF:18"),
+    ("2.3U2", "MF:18"),
     ("3.0", "MF:19"),
     ("4.0", "MF:19"),
     ("5.0", "MF:20"),
