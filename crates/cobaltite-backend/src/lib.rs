@@ -248,7 +248,11 @@ impl CobaltiteBackend {
         let settings = settings.clone();
         self.main.call(move |w| {
             let (retained, model) = w.model(parse_id, &settings)?;
-            Ok(semantics::names(retained, model))
+            let mut names = semantics::names(retained, model);
+            if let Some(why) = cobaltite_project::storage_unknown(&settings) {
+                withhold_storage(why, &mut names.definitions, &mut [], &mut names.messages);
+            }
+            Ok(names)
         })
     }
 
@@ -417,6 +421,19 @@ fn row(file: &str, settings: &ParserSettings, parsed: Result<(&ParseResult, Vec<
     }
 }
 
+/// Withholds where data items are and how long they are, at a version of a dialect where its storage rules are not
+/// known to hold (T0415, `cobaltite_project::storage_unknown`, which gives `why`): `layout` and `run` refuse such a
+/// version, and the hover of the language server and the desktop application show no offsets or lengths there
+/// either. The names, their clauses and the rows of the records stay; one warning, without a place, says why.
+fn withhold_storage(why: String, definitions: &mut [cobaltite_api::DefinitionInfo], layouts: &mut [cobaltite_api::ProgramLayout], messages: &mut Vec<Message>) {
+    definitions.iter_mut().for_each(|d| d.layout = None);
+    for row in layouts.iter_mut().flat_map(|p| p.rows.iter_mut()) {
+        (row.offset, row.size, row.moves, row.assumed) = (None, None, false, false);
+    }
+    let text = format!("{why} Offsets and lengths of data items are not shown.");
+    messages.push(Message { severity: Severity::Warning, text, line: None, column: None, start: None, end: None, token_text: None, resource: None });
+}
+
 /// To be done before looking for copybooks. Parsing only does it when it
 /// expands them.
 fn set_copybook_extensions(settings: &ParserSettings) {
@@ -572,6 +589,7 @@ impl Backend for CobaltiteBackend {
 
     fn semantics_with(&self, parse_id: ParseId, settings: &ParserSettings, executed: &[ExecutedSql]) -> Result<Semantics, ApiError> {
         let rules = session::rules(settings)?;
+        let storage = cobaltite_project::storage_unknown(settings);
         let executed = executed.to_vec();
         let linked = self.linked.clone();
         self.main.call(move |w| {
@@ -584,7 +602,12 @@ impl Backend for CobaltiteBackend {
                 if linked.files.contains(&retained.file.name) { linked.programs.clone() } else { Arc::default() }
             };
             let parse_sql = |sql: &str| session.parse_sql(sql);
-            semantics::semantics(retained, rules, &Outside { programs: &programs, parse_sql: &parse_sql, executed: &executed })
+            let mut s = semantics::semantics(retained, rules, &Outside { programs: &programs, parse_sql: &parse_sql, executed: &executed })?;
+            if let Some(why) = storage {
+                withhold_storage(why.clone(), &mut s.definitions, &mut s.layouts, &mut s.messages);
+                s.storage_unknown = Some(why);
+            }
+            Ok(s)
         })
     }
 

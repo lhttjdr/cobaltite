@@ -29,6 +29,9 @@ pub struct Analysis {
     found: Option<Found>,
     /// What the editor's text has which the file read in the encoding of the project has not, see [`crate::encoding`].
     encoding: Vec<Diagnostic>,
+    /// Why the storage rules of the settings are not known, where they are not (T0415,
+    /// cobaltite_project::storage_unknown): the backend then gives no offsets or lengths, and hover says why.
+    storage: Option<String>,
 }
 
 struct Found {
@@ -83,7 +86,8 @@ impl Analysis {
     pub fn new(backend: Arc<CobaltiteBackend>, resource: String, source: String, settings: ParserSettings) -> Analysis {
         let text = Text::new(&source);
         let mut a =
-            Analysis { diagnostics: Vec::new(), symbols: Vec::new(), backend, text, resource, settings, found: None, encoding: Vec::new() };
+            Analysis { diagnostics: Vec::new(), symbols: Vec::new(), backend, text, resource, settings, found: None, encoding: Vec::new(), storage: None };
+        a.storage = cobaltite_project::storage_unknown(&a.settings);
         a.encoding = crate::encoding::diagnostics(&source, &a.text, &a.resource, &a.settings);
         if let Err(e) = a.parse(source) {
             let failed = failure(e);
@@ -337,6 +341,9 @@ impl Analysis {
         }
         if let Some(layout) = &d.layout {
             out += &format!("\n\n{layout}");
+        } else if let Some(why) = self.storage.as_ref().filter(|_| HAS_STORAGE.contains(&&*d.kind)) {
+            // The backend withholds them at such a version (T0415), as `layout` refuses it.
+            out += &format!("\n\nOffset and length not shown: {why}");
         }
         let line = d.place.line.map(|l| format!(", line {l}")).unwrap_or_default();
         if self.is_own(&d.place.resource) {
@@ -384,6 +391,9 @@ impl Analysis {
         out
     }
 }
+
+/// The kinds of declaration (cobaltite_backend's `describe`) which have bytes, and so an offset and a length.
+const HAS_STORAGE: [&str; 6] = ["data item", "group item", "record", "renaming", "linkage record", "communication record"];
 
 /// The places of all programs in an outline, nested ones too.
 fn programs_in(outline: &[OutlineItem], out: &mut Vec<(usize, usize)>) {

@@ -747,6 +747,10 @@ pub struct Semantics {
     /// not see (a missing copybook) or do not support.
     pub messages: Vec<Message>,
     pub elapsed_ms: u64,
+    /// Why the storage rules of the settings are not known, where they are not (T0415,
+    /// `cobaltite_project::storage_unknown`): the layouts then have no offsets or lengths.
+    #[serde(default)]
+    pub storage_unknown: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
