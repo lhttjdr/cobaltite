@@ -276,6 +276,8 @@ impl Project {
             custom_columns: c.columns.clone(),
             refused: Vec::new(),
             unspecified: self.unspecified_for(path),
+            // A project has no command line; its caller adds --unspecified.
+            unspecified_command: Vec::new(),
         };
         // The tab length which is set, told apart from the default.
         let mut tab_length = c.source.tab_length;
@@ -472,14 +474,23 @@ pub fn rules_of(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_ru
     let mut rules = rules_cached(settings)?;
     // The policy for behaviour no manual settles goes with the rules (docs/unspecified-behaviour.md), for every
     // caller alike: the command line, the language server and the desktop application.
-    if !settings.unspecified.is_empty() {
-        let mut policy = cobaltite_rules::unspecified::Policy::default();
-        for (key, level) in &settings.unspecified {
-            policy.set(key, level).map_err(|e| format!("[unspecified]: {key} = {level}: {e}"))?;
-        }
-        std::sync::Arc::make_mut(&mut rules).unspecified = policy;
+    if !settings.unspecified.is_empty() || !settings.unspecified_command.is_empty() {
+        std::sync::Arc::make_mut(&mut rules).unspecified = policy_of(settings)?;
     }
     Ok(rules)
+}
+
+/// The policy for behaviour no manual settles of the settings: [`ParserSettings::unspecified`] in the layer
+/// of the project, and [`ParserSettings::unspecified_command`] in that of the command line, which wins.
+pub fn policy_of(settings: &ParserSettings) -> Result<cobaltite_rules::unspecified::Policy, String> {
+    let mut policy = cobaltite_rules::unspecified::Policy::default();
+    for (key, level) in &settings.unspecified {
+        policy.set(key, level).map_err(|e| format!("[unspecified]: {key} = {level}: {e}"))?;
+    }
+    for argument in &settings.unspecified_command {
+        policy.take(argument).map_err(|e| format!("--unspecified {argument}: {e}"))?;
+    }
+    Ok(policy)
 }
 
 fn rules_cached(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
@@ -745,6 +756,27 @@ fn walk(folder: &Path, visit: &mut dyn FnMut(&Path)) {
     let (files, folders) = entries(folder);
     files.iter().for_each(|f| visit(f));
     folders.iter().for_each(|f| walk(f, visit));
+}
+
+/// Why the storage rules of the settings are not known, where they are not (T0415): `syntax` is a version of the
+/// dialect of the built-in rules, as `dialect = "mf"` with `syntax = "MF:12"`, at which those rules are not known to
+/// hold (cobaltite_rules::STORAGE_CHECKED). What lays out or runs programs refuses such settings, as `--dialect MF:12`
+/// on the command line; `rules`, or another dialect, gives the storage rules. None for rule files, which say what
+/// they are for, and for a syntax of another dialect, as the storage rules are then chosen apart from it.
+pub fn storage_unknown(settings: &ParserSettings) -> Option<String> {
+    if !settings.rules.is_empty() || !settings.syntax.contains(':') {
+        return None;
+    }
+    let syntax = cobaltite_grammars::dialects::Dialect::from_name(&settings.syntax)?;
+    let full = syntax.full_name();
+    // That of the built-in rules themselves, before Rules::with_syntax gives them the version.
+    let plain = ParserSettings { syntax: String::new(), ..settings.clone() };
+    let own = rules_of(&plain).ok()?.syntax.clone().unwrap_or_default();
+    let name = |s: &str| s.split(':').next().unwrap_or_default().to_ascii_uppercase();
+    if name(&full) != name(&own) || own.eq_ignore_ascii_case(&full) || cobaltite_rules::storage_checked(&full) {
+        return None;
+    }
+    Some(cobaltite_rules::storage_unknown(&syntax.full_title(), &full, "`rules` in cobaltite.toml"))
 }
 
 #[cfg(test)]

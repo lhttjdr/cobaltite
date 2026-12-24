@@ -1116,7 +1116,9 @@ impl Dialect {
         // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
         let directives = match self.pro_cobol {
             Some(_) => {
-                let input = self.pro_cobol_options.input;
+                // The tab stops of the compiler, where the dialect gives them (SOURCETABSTOP of Micro Focus,
+                // HRCDRHCDIRCE): what `unguaranteed` of a tab in a line of EXEC SQL takes.
+                let input = cobaltite_rules::oracle::InputLines { compiler_tab_stops: self.own_tab_length().is_some(), ..self.pro_cobol_options.input };
                 directives.with_precompiler_lines(move |line| {
                     // The encoding counts only for a line with a character which is not ASCII; that of its file,
                     // which may be a copybook with one of its own.
@@ -1368,7 +1370,19 @@ impl Dialect {
     /// is wrong with them for its version (see [`crate::pro_cobol::Options::of`]).
     pub fn with_pro_cobol_options(self, levels: &[&[String]]) -> Result<Dialect, String> {
         let Some(version) = self.pro_cobol else { return Ok(self) };
-        Ok(Dialect { pro_cobol_options: crate::pro_cobol::Options::of(levels, version)?, ..self })
+        let mut options = crate::pro_cobol::Options::of(levels, version)?;
+        // The level of the point of a tab, which the policy gave (Dialect::with_unspecified), stays.
+        options.input.tabs = self.pro_cobol_options.input.tabs;
+        Ok(Dialect { pro_cobol_options: options, ..self })
+    }
+
+    /// With the policy for behaviour no manual settles (docs/unspecified-behaviour.md) where a point is met
+    /// while the lines are read, before any rules: the level of a tab in a line of EXEC SQL of Pro*COBOL
+    /// ([`cobaltite_rules::oracle::TAB_IN_SQL_LINE`]), which the check of the lines of Pro*COBOL asks.
+    pub fn with_unspecified(mut self, policy: &cobaltite_rules::unspecified::Policy) -> Dialect {
+        let code = cobaltite_rules::oracle::TAB_IN_SQL_LINE;
+        self.pro_cobol_options.input.tabs = policy.level_of(code, cobaltite_rules::unspecified::registry().point(code));
+        self
     }
 
     /// With OpenESQL as the precompiler, or not, as `--sql openesql` gives it.

@@ -33,7 +33,29 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
   - This is only in the procedure division, or before any division, as in a copybook: elsewhere NOTE is a name, as in `CLASS NOTE IS 'A'`, which strict mode reports where NOTE is reserved.
 - `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since that version, `WORD 12 21` from 12 to before 21, `WORD` in all. ISO has a file for each standard.
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
-- Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict mode if it is another one. Layouts do not depend on the version.
+- Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict mode if it is another one.
+- Storage rules of a version (T0415): a version takes the built-in storage rules of its dialect only where they are known to hold there (`cobaltite_rules::STORAGE_CHECKED`). `layout`, `run` and `rules` refuse any other version, on the command line and through a project (`dialect` with `syntax`) alike, with a message that names `--rules` or `rules`; `check` goes on with the rules of the dialect.
+  - Known: `MF:11.0` and `IBM:6.4`, whose manuals MF.toml and IBM.toml cite; `MF:12.0`, whose storage pages are those of 11.0 ([note 6](compatibility-notes/README.md#note-6)); `FUJITSU:10.2`, as FUJITSU.toml rests on the COBOL文法書 of V10.2 (B1WD-1361-03Z0: 1.3.5, 5.4.12, 5.4.15; BINARY of 2, 4, 8 bytes, INDEX and POINTER 4, SYNCHRONIZED on 2 and 4 bytes); `MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3`, `MF:2.3U1`, `MF:2.3U2` (and the levels 16 to 18, which stand for them), whose storage pages say what MF.toml says (table below).
+  - Not known: the other levels of Micro Focus (before 2.1, 3.0 to 10.0), IBM before 6.4, Fujitsu after V10.2. From 4.0 on COMP-X takes up to 16 bytes and USAGE BINARY takes a number of bytes (HRLHLHPDF40Q), which shows that the layouts of a dialect can change between versions.
+  - `dialect = "MF:2.3U2"` in `cobaltite.toml` is `dialect = "mf"` with `syntax = "MF:2.3U2"`; `ibm:` and `fujitsu:` likewise.
+  - What differs at a known version comes from `Rules::with_syntax`, as the Net Express truncation table.
+  - `check` at such a version warns once a file (`check.dialect.storage-unchecked`, kind `uncertain`) and goes on with the rules of the dialect. `layout` does not take `--project`. The hover of the language server and the inspector of the desktop application still show layouts by the rules of the dialect at any version ([todo](../todo.md)).
+
+The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Developer books of each, and Visual COBOL 2.3 Update 2), read for T0415. Each says the same in all seven, and what MF.toml has:
+
+| Page | What it says | Rule |
+| --- | --- | --- |
+| HRCDRHCDIR61 | default SIGN"ASCII"; from 2.3 Update 1 the default also has SIGN"TRAILING" | `storage.embedded-sign`, `storage.default-sign` |
+| HRLHLHCLANU933 | a signed item without a SIGN clause has the sign in the trailing digit | `storage.default-sign` |
+| HRCDRHCDIR1T | default CHARSET"ASCII" | `storage.charset` |
+| HRCDRHCDIR83 | default NOMFSYNC | `storage.sync` |
+| HRLHLHPDF40N | SYNCHRONIZED is documentary without IBMCOMP | `storage.sync` |
+| HRLHLHCLANU935 | byte-storage sizes of COMP: 1 to 8 bytes for up to 18 digits, the same table in all | `storage.binary`, `storage.comp-5` |
+| HRLHLHPDF40Q | an object reference has 4 bytes; COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18 digits; no USAGE BINARY with a number of bytes | `storage.usage.OBJECT-REFERENCE`, `storage.comp-x` |
+| HRCDRHCDIR4N | default NOODOSLIDE | `storage.after-variable-table` |
+| HRLHLHEDBC0O | NCHAR pictures have only N, B, / and 0; SYNCHRONIZED is ignored | `storage.usage.NCHAR` |
+
+`storage.binary.given-bytes` is about USAGE BINARY with a number of bytes, which 2.x does not have.
 
 Everything is parsed whatever the version; versions only matter for strict mode. A warning names the version only where versions of that dialect differ.
 
@@ -246,9 +268,25 @@ How the tables differ:
   - `NOFASTINIT` up to 2.3 Update 2, `FASTINIT` from 3.0 (GUID-4ADDAE29); before level 16 as `NOFASTINIT` (no `FASTINIT` in cyadir up to level 12, levels 13 to 15 as 12 and 16; evidence/micro-focus.md);
   - `SOURCE-ENCODING"OEM"` up to 2.3 Update 1, `"ANSI"` from 2.3 Update 2 (GUID-8D8BB85B);
   - `ARITHMETIC` in no `$SET` in 2.2 and 2.2 Update 1 ("$SET: 不可", HRCDRHCDIR1A).
-- Some directives of 2.1 to 2.3 Update 2 still go by the pages of 11.0, though the pages of 2.3 differ (all in `tools/mf-manuals/ja-23-directive-changes.tsv`; search record in [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)):
-  - values which came later but are taken at `MF:2.3`: `NO-SOURCETABSTOP`, the dialect and mode values of `SIGN`, `RECMODE"RMCOBOL"`, `DIALECT"ACU"` and `NOPRINT-EXT` (2.3 Update 1), `COMP"opt"` (2.3 Update 2), `CHECKDIV"ACOS"` and `"ISO2002"` (4.0);
-  - the sets of `DIALECT` are those of 11.0; whether 2.1 to 2.3 Update 2 call the dialect `COB370` or `COBOL370` is unclear, as their pages disagree.
+- What `DIALECT` sets follows the pages of each product from 2.1 to 5.0; those of 6.0 to 10.0 are those of 11.0 (HRCDRHCDIRB0 to HRCDRHCDIRBC, GUID-890698BF for DOSVS; T0401, tests `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` in `options.rs` and `micro_focus_dialects.rs` of cobaltite-interp):
+  - `DIALECT"MF"` sets `FASTINIT` only from 3.0 on (HRCDRHCDIRB7), so in 2.1 to 2.3 Update 2 a `FASTINIT` or `NOFASTINIT` before it stays; in 2.1 to 2.2 Update 1 it also sets `COMP5-BYTE-ORDER"NATIVE"`, the default, which changes nothing (HRCDRHCDIRCD);
+  - `DIALECT"ANS85"` sets `COMS85` up to 4.0 (HRCDRHCDIRB0), which is refused from level 13 on (COBCH1895), so it is refused there; from 5.0 on it is taken;
+  - `DIALECT"DOSVS"` is refused in 2.1 and 2.2: their DIALECT page links HRCDRHCDIRB4, which is not there, and they have no GUID-890698BF;
+  - the mainframe dialects differ in more items (`HOSTNUMMOVE"2"`, `COMS85`, `RECMODE"COB370"` and others) but stay refused at every level, as they set `COBFSTATCONV` or `NOANS85`; `BS2000` is refused for the directive `BS2000` it also sets (HRCDRHCDIR1K);
+  - the dialects of COBOL/370 are `COBOL370` in the list of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) and `COB370`, `COB371` and `COB372` on their own page in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3): both names are taken there, and the dialect is refused by either, as it sets `COBFSTATCONV`; at the other levels `COB370` is refused for its name;
+  - `RECMODE"COB370"` is taken in 2.1 to 2.3 and `COBOL370` from 2.3 Update 1 on (HRCDRHCDIR5H); `PERFORM-TYPE"COB370"` in 2.1 to 4.0, `COBOL370` and `OS390` from 5.0 on (HRCDRHCDIR53); each is refused at the other levels.
+- Before level 16, `DIALECT"MF"` and `DIALECT"ANS85"` are refused, before anything runs; the other dialects are refused there for what they set (test `dialect_mf_and_ans85_refused_before_level_16_cyadir` in `micro_focus_dialects.rs` of cobaltite-interp):
+  - the lists of the dialects in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) differ from those of 2.1 and later: `DIALECT"MF"` of Server Express 4.0 SP2 has no `FASTINIT` and has `NOCOMS85`, `DBCS"3"`, `SEG` and `MF"11"`;
+  - of levels 13 to 15 no book of the directives is here.
+- `COMP5-BYTE-ORDER` is a directive of 2.1 to 2.2 Update 2 only (HRCDRHCDIRCD; test `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd` in `micro_focus_dialects.rs`):
+  - `NATIVE`, its default, is taken and changes nothing;
+  - `PORTABLE`, COMP-5 big-endian whatever the machine, is refused, as COMP-5 items are kept in the order of the bytes of the machine;
+  - from 2.3 on, and at level 18 alone, which stands for 2.3 Update 2, the directive is refused: its page is gone (`tools/mf-manuals/ja-editions-directives.tsv`); the other levels do not have it either.
+- Values and forms which came after 2.3 are refused at the products before them and at the lower levels, from outside the source too (T0400; tests in `options.rs` and in `micro_focus_values.rs` of cobaltite-interp):
+  - from 2.3 Update 1: `NO-SOURCETABSTOP` (HRCDRHCDIRCE), the dialect and mode values of `SIGN` (HRCDRHCDIR61; 2.3 has only `ASCII` and `EBCDIC`), `RECMODE"RMCOBOL"` (HRCDRHCDIR5H), `DIALECT"ACU"` (HRCDRHCDIR2P) and `NOPRINT-EXT` (HRCDRHCDIR58);
+  - from 2.3 Update 2: `COMP"opt"` (HRCDRHCDIR1Z);
+  - from 4.0: `CHECKDIV"ACOS"` and `"ISO2002"` (HRCDRHCDIR1U);
+  - from 11.0: the parameter `ROCKET`, the new name of `MF`, of `SIGN`, `DIALECT`, `ARITHMETIC`, `PERFORM-TYPE` and `FLAG` ("What was new in 11.0", p. 28 of the Cumulative Changes of 12.0).
 - Levels 19 to 22:
   - 3.0, 4.0 and 5.0 have the same table, but for that of Enterprise Developer 3.0, which has no `JSON`, `END-JSON`, `ALLOCATE` and `FREE`, though its pages have the statements (`JSON GENERATE`, `ALLOCATE`): it is taken as incomplete.
   - 6.0 and 7.0 have the same table; 8.0 adds `POINTER-32`.

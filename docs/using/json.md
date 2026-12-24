@@ -105,6 +105,7 @@ not by the text.
 | `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
 | `check.dialect.strict` | syntax which the dialect does not have (--strict) |
+| `check.dialect.storage-unchecked` | a version of the dialect at which its storage rules are not known to hold; check goes on with them |
 | `check.names.undefined` | a name which is not defined |
 | `check.names.no-procedure` | a section or paragraph which is not there |
 | `check.names.ambiguous` | a name with several definitions |
@@ -141,6 +142,7 @@ not by the text.
 | `check.data.currency-sign` | a CURRENCY SIGN which cannot be one |
 | `check.data.currency-symbol` | a currency symbol which cannot be one |
 | `check.data.currency-case` | two currency symbols which differ only in case |
+| `check.data.bwz-star` | BLANK WHEN ZERO of a picture with * under NOBWZSTAR |
 | `check.types.typedef-level` | TYPEDEF of an item which is not of level 01 |
 | `check.types.typedef-filler` | TYPEDEF without a name |
 | `check.types.beside-typedef` | a clause which cannot be beside TYPEDEF |

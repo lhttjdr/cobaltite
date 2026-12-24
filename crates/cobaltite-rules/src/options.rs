@@ -110,7 +110,7 @@ pub struct Settings {
     /// and object references. With NOINITPTR it does not change them (the page INITPTR and
     /// HRLHLHPDF90B in Visual COBOL 8.0). Only Micro Focus looks at it.
     pub initializes_pointers: bool,
-    /// FASTINIT of Micro Focus, its default from 3.0 on, which DIALECT"MF" sets as well: in a table of groups
+    /// FASTINIT of Micro Focus, its default from 3.0 on, which DIALECT"MF" sets as well from 3.0 on (HRCDRHCDIRB7; not in 2.1 to 2.3 Update 2): in a table of groups
     /// which INITIALIZE goes through, the FILLER items, pointers and object references of the
     /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
     /// COBOL 8.0). NOFASTINIT is the default up to 2.3 Update 2 (GUID-4ADDAE29 of 2.1 to 2.3 Update 2), and
@@ -430,7 +430,7 @@ const MF_LEVELS: &[(&str, u8)] = &[
     ("BROWSE", 0b000001), ("CALLADIS", 0b000001), ("CALLMAP", 0b000001), ("CALLMCS", 0b000001), ("CANCEL", 0b111110),
     ("CHECKREFMOD", 0b111110), ("CHECKSTACK", 0b000001), ("CHIP", 0b000001), ("CICSCPY", 0b000001),
     ("CICSOPT", 0b000001), ("CICSOPTIMIZE", 0b000001), ("COLLECTION", 0b111110), ("COMMANDLINELINKAGE", 0b111110),
-    ("COMP1", 0b111110), ("COMP2", 0b111110), ("COMS85", 0b000001), ("CONVERTPTR", 0b000001), ("COPYPATH", 0b111110),
+    ("COMP1", 0b111110), ("COMP2", 0b111110), ("COMP5BYTEORDER", 0b000000), ("COMS85", 0b000001), ("CONVERTPTR", 0b000001), ("COPYPATH", 0b111110),
     ("COPYSEARCH", 0b111110), ("DATA", 0b111110), ("DATALIT", 0b000001), ("DECLARE", 0b111110), ("DEFFILE", 0b000001),
     ("DEFFILETYPE", 0b000001), ("DEFINE", 0b111110), ("DISPLAY", 0b111110), ("DISPLAYAT", 0b111100),
     ("DISPLAYPICU", 0b111000), ("DISPSIGN", 0b111110), ("DLL", 0b000001), ("DOTNET", 0b111110),
@@ -491,7 +491,7 @@ const MF_LEVELS_16_TO_19: &[(&str, u8)] = &[
     ("ASMLIST", 0b0000), ("ASSUME", 0b0000), ("BADSIGNS", 0b0000), ("BINLIT", 0b1111), ("BROWSE", 0b0000),
     ("CALLADIS", 0b0000), ("CALLMAP", 0b0000), ("CALLMCS", 0b1111), ("CANCEL", 0b1111), ("CHECKREFMOD", 0b1111),
     ("CHECKSTACK", 0b0000), ("CHIP", 0b0000), ("CICSCPY", 0b0000), ("CICSOPT", 0b0000), ("CICSOPTIMIZE", 0b0000),
-    ("COLLECTION", 0b1000), ("COMMANDLINELINKAGE", 0b1000), ("COMP1", 0b1111), ("COMP2", 0b1111), ("COMS85", 0b1111),
+    ("COLLECTION", 0b1000), ("COMMANDLINELINKAGE", 0b1000), ("COMP1", 0b1111), ("COMP2", 0b1111), ("COMP5BYTEORDER", 0b0111), ("COMS85", 0b1111),
     ("CONVERTPTR", 0b0000), ("COPYPATH", 0b1111), ("COPYSEARCH", 0b1111), ("DATA", 0b1111), ("DATALIT", 0b0000),
     ("DECLARE", 0b0000), ("DEFFILE", 0b0000), ("DEFFILETYPE", 0b0000), ("DEFINE", 0b0000), ("DISPLAY", 0b1111),
     ("DISPLAYAT", 0b0000), ("DISPLAYPICU", 0b0000), ("DISPSIGN", 0b1000), ("DLL", 0b1111), ("DOTNET", 0b1111),
@@ -551,6 +551,20 @@ const MF_CAME_WITH: &[(&str, u32, &str, &str)] = &[
 const CHECKREFMOD_CAME_WITH_2_2: &str = "which came with Visual COBOL and Enterprise Developer 2.2: the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it, nor do the books of the levels before 16";
 
 const CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72; the lists of the directives, HRCDRHCDIR0W, of 2.3 and 2.3 Update 1 do not have it)";
+
+/// [MF] Why COMP5-BYTE-ORDER"PORTABLE" is refused where the directive is there (levels 16 to 18, up to 2.2 Update 2).
+const COMP5_PORTABLE: &str = "which makes COMP-5 items big-endian, as on the mainframe, whatever the machine (HRCDRHCDIRCD of Enterprise Developer 2.1 to 2.2 Update 2): COMP-5 items are in the order of the bytes of the machine here (COMP5-BYTE-ORDER\"NATIVE\", the default), and the other order is not made";
+
+/// The directives of Micro Focus which went with a product of levels 16 to 18 after the first one of their level which
+/// has them, by the pages of each Japanese edition (tools/mf-manuals/ja-editions-directives.tsv): the name without hyphens,
+/// the level, the first product without it (refused there and at the later products of that level, and at level 18
+/// alone, which stands for 2.3 Update 2), and why. The later levels do not have it either (MF_LEVELS_16_TO_19, MF_LEVELS).
+const MF_GONE_WITH: &[(&str, u32, &str, &str)] = &[("COMP5BYTEORDER", 18, "2.3", COMP5_BYTE_ORDER_GONE_WITH_2_3)];
+
+/// [MF] HRCDRHCDIRCD, the page of COMP5-BYTE-ORDER, is in the books of the directives of Enterprise Developer 2.1 to 2.2
+/// Update 2 and in none from 2.3 on (tools/mf-manuals/ja-editions-directives.tsv: absent in 2.3, 2.3 Update 1, 2.3 Update 2
+/// and 3.0 to 11.0; the list of the directives, HRCDRHCDIR0W, of 2.3 does not have it).
+const COMP5_BYTE_ORDER_GONE_WITH_2_3: &str = "which went with Visual COBOL and Enterprise Developer 2.3: its page (HRCDRHCDIRCD) is in the books of the directives of Enterprise Developer 2.1 to 2.2 Update 2 only, not in those of 2.3, 2.3 Update 1 and 2.3 Update 2, nor in their lists of the directives (HRCDRHCDIR0W)";
 
 /// [MF] The products whose page of DBCS gives NODBCS as the default with no platform (see [`Settings::dbcs_level`]), and the
 /// levels which stand for the latest of them, 16 to 19 (2.2, 2.2 Update 1, 2.3 Update 2, 4.0).
@@ -643,6 +657,67 @@ fn checkrefmod_refused(rules: &Rules) -> Effect {
 
 const CHECKREFMOD_UNTOLD: &str = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
 
+/// [MF] Why a value or a form of a directive of Micro Focus which its product does not have is refused, where the
+/// directive itself is there (see [`missing_at_level`]): those which came with 2.3 Update 1, 2.3 Update 2 or 4.0, by the
+/// pages of each Japanese Enterprise Developer edition (tools/mf-manuals/ja-23-directive-changes.tsv, T0395), and the
+/// parameter ROCKET, which came with 11.0 (Cumulative Changes 12.0, p. 28). Each is
+/// refused at the products of its level before the first one which has it and at all lower levels, whose books do not
+/// have it either (the pages of 2.1 to 2.3, cyadir of Object COBOL 4.1 and Server Express 4.0 SP2). A level alone stands
+/// for its latest product, so `MF:18` has what 2.3 Update 2 has and `MF:19` what 4.0 has. Only what is given is checked,
+/// not what a DIALECT sets (DIALECT"ACU" sets SIGN"ACU").
+fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
+    let before = |level: u32, first: &str| level_of_micro_focus(rules).is_some_and(|l| l < level) || product_before(rules, first);
+    let name = s.name.replace('-', "");
+    let argument = match s.whole.as_slice() {
+        [] => None,
+        [one] => Some(one.as_str()),
+        _ => return None,
+    };
+    match (name.as_str(), argument) {
+        ("NOSOURCETABSTOP", None) if before(18, "2.3U1") => Some(NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1),
+        // The parameter ROCKET, a new name of MF, came with 11.0, the only product of level 24 before 12.0.
+        ("SIGN" | "DIALECT" | "ARITHMETIC" | "PERFORMTYPE" | "FLAG", Some("ROCKET")) if before(24, "11.0") => Some(ROCKET_CAME_WITH_11_0),
+        ("SIGN", Some(value)) if !matches!(value, "ASCII" | "EBCDIC") && before(18, "2.3U1") => Some(SIGN_CAME_WITH_2_3_UPDATE_1),
+        ("COMP", Some(_)) if before(18, "2.3U2") => Some(COMP_VALUE_CAME_WITH_2_3_UPDATE_2),
+        ("RECMODE", Some("RMCOBOL")) if before(18, "2.3U1") => Some(RMCOBOL_CAME_WITH_2_3_UPDATE_1),
+        ("CHECKDIV", Some("ACOS" | "ISO2002")) if before(19, "4.0") => Some(CHECKDIV_CAME_WITH_4_0),
+        ("DIALECT", Some("ACU")) if before(18, "2.3U1") => Some(DIALECT_ACU_CAME_WITH_2_3_UPDATE_1),
+        ("NOPRINTEXT", None) if before(18, "2.3U1") => Some(NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1),
+        // The names of the dialect of COBOL/370 by product (T0401): COB370 for DIALECT in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3), for
+        // RECMODE up to 2.3 (HRCDRHCDIR5H) and for PERFORM-TYPE up to 4.0 (HRCDRHCDIR53); COBOL370 after them.
+        ("DIALECT", Some("COB370" | "COB371" | "COB372")) if !level_of_micro_focus(rules).is_some_and(|l| (16..=18).contains(&l)) => Some(COB370_NAME_OF_2X),
+        ("RECMODE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(16..=18)) || !before(18, "2.3U1") => Some(RECMODE_COB370_UP_TO_2_3),
+        ("RECMODE", Some("COBOL370")) if before(18, "2.3U1") => Some(RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1),
+        ("PERFORMTYPE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(16..=19)) => Some(PERFORM_TYPE_COB370_UP_TO_4_0),
+        ("PERFORMTYPE", Some("COBOL370" | "OS390")) if before(20, "5.0") => Some(PERFORM_TYPE_CAME_WITH_5_0),
+        _ => None,
+    }
+}
+
+const RECMODE_COB370_UP_TO_2_3: &str = "which is the name on the page of RECMODE of Enterprise Developer 2.1 to 2.3 only (HRCDRHCDIR5H): from 2.3 Update 1 on it is COBOL370 (HRCDRHCDIR5H of 2.3 Update 1 to 11.0), and before 2.1 the page has only F, V and OSVS (cyadir of Server Express 4.0 SP2)";
+
+const RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.1 to 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.1 to 2.3) names this format COB370, and that of Server Express 4.0 SP2 (cyadir) has only F, V and OSVS";
+
+const PERFORM_TYPE_COB370_UP_TO_4_0: &str = "which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53): from 5.0 on it is COBOL370 (HRCDRHCDIR53 of 5.0 to 11.0), and before 2.1 the page has only MF, OSVS and RM (cyadir of Server Express 4.0 SP2)";
+
+const PERFORM_TYPE_CAME_WITH_5_0: &str = "which came with Visual COBOL and Enterprise Developer 5.0: the page of PERFORM-TYPE of 2.1 to 4.0 (HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0) has MF, RM, COB370, ENTCOBOL, OSVS and VSC2, and that of Server Express 4.0 SP2 (cyadir) only MF, OSVS and RM";
+
+const NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP\"number\", as those of the products before it have";
+
+const ROCKET_CAME_WITH_11_0: &str = "which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET (\"What was new in 11.0\", p. 28 of the Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0: DIALECT, SIGN, PERFORM-TYPE, FLAG, COPYSEARCH, FP-ROUNDING and ARITHMETIC); the products before it do not have ROCKET";
+
+const SIGN_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SIGN of 2.3 (HRCDRHCDIR61 of Enterprise Developer 2.3) has only ASCII and EBCDIC, as the books of the products before it have";
+
+const COMP_VALUE_CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z of Enterprise Developer 2.3 and 2.3 Update 1) has only COMP and NOCOMP, with no parameter, as those of the products before it have";
+
+const RMCOBOL_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.3) does not have RMCOBOL, nor do the books of the products before it";
+
+const CHECKDIV_CAME_WITH_4_0: &str = "which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U of Enterprise Developer 2.3, 2.3 Update 1, 2.3 Update 2 and 3.0) has only ANSI, COBOL370, ENTCOBOL, MVS, OS390, OSVS and VSC2, and the books of the products before it have no ACOS or ISO2002 either";
+
+const DIALECT_ACU_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it";
+
+const NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of PRINT-EXT of 2.3 (HRCDRHCDIR58 of Enterprise Developer 2.3) has no NO form, as those of the products before it have none";
+
 /// Why a directive of Micro Focus is refused at a level below the last, 24, which the rules have (see
 /// [`Rules::with_syntax`]): its books do not have it, or none of the level is here. The options here are
 /// those of the pages of Visual COBOL 11.0, of level 24, which tell themselves what they do not support.
@@ -659,6 +734,12 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
     let came = |n: &str| MF_CAME_WITH.iter().find(|(each, ..)| *each == n);
     if let Some((_, from, first, why)) = came(&name).or_else(|| name.strip_prefix("NO").and_then(came)) {
         return (level < *from || product_before(rules, first)).then_some(*why);
+    }
+    let gone = |n: &str| MF_GONE_WITH.iter().find(|(each, ..)| *each == n);
+    if let Some((_, at, first, why)) = gone(&name).or_else(|| name.strip_prefix("NO").and_then(gone)) {
+        if level == *at && !product_before(rules, first) {
+            return Some(*why);
+        }
     }
     match level {
         0..=12 if !has(0) => Some(
@@ -1276,12 +1357,16 @@ impl Settings {
                 out.extend(preprocessor(s, &given, place));
             } else if let Some(why) = is_micro_focus.then(|| missing_at_level(&s.name, &self.rules)).flatten() {
                 // Not of the level: only those which are given are refused so, not those which DIALECT
-                // and the like set, which are of the pages of Visual COBOL 11.0.
+                // and the like set, which are of the pages of the product (DIALECT, see micro_focus_dialect_of) or of 11.0.
                 if own.is_some_and(|own| own[at]) {
                     passed.push(format!("the directive {} of cobol.dir is passed over: the compiler of this level rejects it, {why}, and goes on without it ({PASSES_OVER})", s.text));
                 } else {
                     out.push(refused(&format!("the option {}", s.text), why));
                 }
+            } else if let Some(why) = is_micro_focus.then(|| value_missing_at_level(s, &self.rules)).flatten() {
+                // A value or form which came with a later product: refused wherever it is given, cobol.dir too, as
+                // no page tells what the compiler of an earlier product does with a value it does not have.
+                out.push(refused(&format!("the option {}", s.text), why));
             } else if is_micro_focus && place != Place::Outside && s.name.eq_ignore_ascii_case("ARITHMETIC") && arithmetic_not_in_set(&self.rules) {
                 // Only the one given in $SET, not one which a DIALECT there sets.
                 out.push(refused(&format!("the option {}", s.text), ARITHMETIC_NOT_IN_SET));
@@ -3249,6 +3334,219 @@ const MF_DIALECTS: &[(&str, &str)] = &[
         RTNCODESIZE"2" SAA"2" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
 ];
 
+/// [MF] The books whose pages of the dialects (HRCDRHCDIRB0 to BC, GUID-890698BF for DOSVS) differ from those of 11.0
+/// in [`MF_DIALECTS`], by the Japanese Enterprise Developer editions on amc.rocketsoftware.co.jp (T0401): 2.1 and 2.2
+/// (level 16), 2.2 Update 1 (17), 2.2 Update 2 and 2.3, 2.3 Update 1 and 2.3 Update 2 (18), 3.0 and 4.0 (19), and 5.0
+/// (20). Those of 6.0 to 10.0 are those of 11.0, item for item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum DialectBook {
+    Ed21To22,
+    Ed22U1,
+    Ed22U2To23,
+    Ed23U1To23U2,
+    Ed30,
+    Ed40,
+    Ed50,
+}
+
+/// [MF] Why DIALECT"MF" and DIALECT"ANS85" are refused before level 16: their lists in the books of the directives up to
+/// level 12 differ from those of 2.1 and later, which are what is done here (cyadir of Server Express 4.0 SP2: DIALECT"MF"
+/// has no FASTINIT and has NOCOMS85, DBCS"3", SEG and MF"11"), and of levels 13 to 15 no book of the directives is here.
+const DIALECT_LISTS_BEFORE_16: &str = "as what it sets before level 16 is not checked here: the lists of the dialects in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) differ from those of Enterprise Developer 2.1 and later (DIALECT\"MF\" of Server Express 4.0 SP2 has no FASTINIT and has NOCOMS85, DBCS\"3\", SEG and MF\"11\"), and no book of the directives of levels 13 to 15 is here (searched: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here, and the Wayback Machine)";
+
+/// [MF] The book of the dialects for the product of the rules; `None` where those of 11.0 count: from level 21 on, for `MF`
+/// alone, and before level 16, where DIALECT"MF" and "ANS85" are refused ([`DIALECT_LISTS_BEFORE_16`]) and the other dialects for what they set. A level alone
+/// stands for its latest product: `MF:16` for 2.2, `MF:18` for 2.3 Update 2, `MF:19` for 4.0.
+fn dialect_book(rules: &Rules) -> Option<DialectBook> {
+    use DialectBook::*;
+    Some(match level_of_micro_focus(rules)? {
+        16 => Ed21To22,
+        17 => Ed22U1,
+        18 if product_before(rules, "2.3U1") => Ed22U2To23,
+        18 => Ed23U1To23U2,
+        19 if product_before(rules, "4.0") => Ed30,
+        19 => Ed40,
+        20 => Ed50,
+        _ => return None,
+    })
+}
+
+/// [MF] How the page of a dialect in an earlier book differs from that of 11.0 in [`MF_DIALECTS`]: the books, the dialects,
+/// and the change, each item with `-` if only 11.0 has it and `+` if only the earlier page has it, the names without
+/// hyphens. An added item takes the place of a removed one with the same name, else it comes at the end: the items which
+/// come at the end (NOEXTINDEX, NOOLDSTRSUB, NOFLAGCD, FLAGCD"W", INTLEVEL, COMS85, COMP5-BYTE-ORDER, INDD, OUTDD, ...) set
+/// nothing that another item of the list sets. Removing an item which the list of 11.0 here leaves out (FCDCAT) changes
+/// nothing. The pages keep their slips: NONSYMBOL"NATIONAL" (ENTCOBOL, 2.2 Update 2 and 2.3) and COPYCOMMENT"7" (VSC23 and
+/// VSC24, 2.2 Update 2 to 2.3 Update 2), which are no directives and refuse their dialects, as the others of those
+/// dialects do in any case. DOSVS has no page in 2.1 and 2.2 (see [`DOSVS_WITHOUT_PAGE`]).
+const MF_DIALECT_CHANGES: &[(&[DialectBook], &[&str], &str)] = {
+    use DialectBook::*;
+    const UP_TO_22U1: &[DialectBook] = &[Ed21To22, Ed22U1];
+    const FROM_22U2_TO_23U2: &[DialectBook] = &[Ed22U2To23, Ed23U1To23U2];
+    const ALL_2X: &[DialectBook] = &[Ed21To22, Ed22U1, Ed22U2To23, Ed23U1To23U2];
+    // Of 2.1 to 2.2 Update 1 the mainframe dialects have INDD, OUTDD and STICKY-LINKAGE without a value, and lack what
+    // 2.2 Update 2 added (COPYLISTCOMMENT, ERRLIST, HOSTCONTZERO, SEG, SYSPUNCH, TRUNCCALLNAME).
+    const OLD_MAINFRAME: &str = r#"-COPYLISTCOMMENT"7" -ERRLIST"VERBOSE" -NOFASTINIT -FCDCAT -HOSTCONTZERO -HOSTFD -HOSTNUMCOMPARE
+        -HOSTNUMMOVE -INDD"SYSIN 80 R" -OUTDD"SYSOUT 121 R" -STICKYLINKAGE"1" -SYSPUNCH"80" +NOEXTINDEX +FLAGCD"W"
+        +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2" +INDD +OUTDD"#;
+    &[
+        // HRCDRHCDIRB7: no FASTINIT and no OPT before 3.0 (FASTINIT came with 3.0, GUID-4ADDAE29; OPT with 3.0, HRCDRHCDIR14).
+        (UP_TO_22U1, &["MF"], r#"-ALIGN"8 OPT" -FASTINIT +ALIGN"8" +COMP5BYTEORDER"NATIVE" +NOEXTINDEX +NOFLAGCD +NOOLDSTRSUB"#),
+        (FROM_22U2_TO_23U2, &["MF"], r#"-ALIGN"8 OPT" -FASTINIT +ALIGN"8" +NOEXTINDEX +NOFLAGCD +NOOLDSTRSUB"#),
+        (&[Ed30, Ed40, Ed50], &["MF"], "+NOEXTINDEX +NOFLAGCD +NOOLDSTRSUB"),
+        // HRCDRHCDIRB0: COMS85 up to 4.0, TRUNCCALLNAME"8" from 3.0.
+        (ALL_2X, &["ANS85"], r#"-ALIGN"8 OPT" -NOFASTINIT -TRUNCCALLNAME"8" +ALIGN"8" +COMS85 +NOEXTINDEX +FLAGCD"W" +INTLEVEL"2" +NOOLDSTRSUB"#),
+        (&[Ed30], &["ANS85"], r#"+COMS85 +NOEXTINDEX +INTLEVEL"2" +NOOLDSTRSUB"#),
+        (&[Ed40], &["ANS85"], "+COMS85 +NOEXTINDEX +NOOLDSTRSUB"),
+        (&[Ed50], &["ANS85"], "+NOEXTINDEX +NOOLDSTRSUB"),
+        // HRCDRHCDIRB6
+        (UP_TO_22U1, &["ISO2002"], r#"-ALIGN"8 OPT" -NOFASTINIT +ALIGN"8" +NOEXTINDEX +FLAGCD"W" +INTLEVEL"4" +NOOLDSTRSUB"#),
+        (FROM_22U2_TO_23U2, &["ISO2002"], r#"-ALIGN"8 OPT" -NOFASTINIT +ALIGN"8" +NOEXTINDEX +INTLEVEL"4" +NOOLDSTRSUB"#),
+        (&[Ed30], &["ISO2002"], r#"+NOEXTINDEX +INTLEVEL"4" +NOOLDSTRSUB"#),
+        (&[Ed40, Ed50], &["ISO2002"], "+NOEXTINDEX +NOOLDSTRSUB"),
+        // HRCDRHCDIRB1, B2
+        (ALL_2X, &["BS2000"], r#"-ALIGN"8 OPT" -NOFASTINIT -FCDCAT -INFORETURN"0" -RTNCODETYPE"COMP5" +ALIGN"8" +COMP5BYTEORDER"NATIVE"
+            +NOEXTINDEX +FLAGCD"W" +INFORETURN"U" +INTLEVEL"4" +NOOLDSTRSUB"#),
+        (ALL_2X, &["BS2000-OFFLOAD"], r#"-ALIGN"8 OPT" -BS2000 -NOFASTINIT -FCDCAT -INFORETURN"0" -RTNCODETYPE"COMP5" +ALIGN"8"
+            +BS2000OFFLOAD +COMP5BYTEORDER"NATIVE" +NOEXTINDEX +FLAGCD"W" +INFORETURN"U" +INTLEVEL"4" +NOOLDSTRSUB"#),
+        (&[Ed30], &["BS2000"], r#"-INFORETURN"0" -RTNCODETYPE"COMP5" +NOEXTINDEX +INFORETURN"U" +INTLEVEL"4" +NOOLDSTRSUB"#),
+        (&[Ed30], &["BS2000-OFFLOAD"], r#"-BS2000 -INFORETURN"0" -RTNCODETYPE"COMP5" +BS2000OFFLOAD +NOEXTINDEX +INFORETURN"U" +INTLEVEL"4" +NOOLDSTRSUB"#),
+        (&[Ed40, Ed50], &["BS2000"], r#"-INFORETURN"0" +NOEXTINDEX +INFORETURN"U" +NOOLDSTRSUB"#),
+        (&[Ed40, Ed50], &["BS2000-OFFLOAD"], r#"-BS2000 -INFORETURN"0" +BS2000OFFLOAD +NOEXTINDEX +INFORETURN"U" +NOOLDSTRSUB"#),
+        // HRCDRHCDIRB3: RECMODE"COB370" and PERFORM-TYPE"COB370", their names before 2.3 Update 1 and 5.0 (HRCDRHCDIR5H, 53).
+        (UP_TO_22U1, &["COBOL370", "COBOL371", "COBOL372"], OLD_MAINFRAME),
+        (UP_TO_22U1, &["COBOL370", "COBOL371", "COBOL372"], r#"-ALIGN"8 OPT" -PERFORMTYPE"COBOL370" -RECMODE"COBOL370" -NOSEG -TRUNCCALLNAME"8"
+            +ALIGN"8" +COMS85 +PERFORMTYPE"COB370" +RECMODE"COB370" +STICKYLINKAGE"#),
+        (FROM_22U2_TO_23U2, &["COBOL370", "COBOL371", "COBOL372"], r#"-ALIGN"8 OPT" -NOFASTINIT -FCDCAT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE
+            -PERFORMTYPE"COBOL370" -RECMODE"COBOL370" +ALIGN"8" +COMS85 +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2" +PERFORMTYPE"COB370"
+            +RECMODE"COB370""#),
+        // HRCDRHCDIRB5: TRUNCCALLNAME"8" and HOSTFD from 2.3 Update 1.
+        (UP_TO_22U1, &["ENTCOBOL"], OLD_MAINFRAME),
+        (UP_TO_22U1, &["ENTCOBOL"], r#"-ALIGN"4 OPT" -DPCINDATA"XML" -NSYMBOL"NATIONAL" -NOSEG -TRUNCCALLNAME"8" +ALIGN"4"
+            +COMP5BYTEORDER"NATIVE" +COMS85 +STICKYLINKAGE"2""#),
+        (&[Ed22U2To23], &["ENTCOBOL"], r#"-ALIGN"4 OPT" -DPCINDATA"XML" -NOFASTINIT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE -NSYMBOL"NATIONAL"
+            -TRUNCCALLNAME"8" +ALIGN"4" +COMS85 +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2" +NONSYMBOL"NATIONAL""#),
+        (&[Ed23U1To23U2], &["ENTCOBOL"], r#"-ALIGN"4 OPT" -DPCINDATA"XML" -NOFASTINIT -HOSTNUMCOMPARE -HOSTNUMMOVE +ALIGN"4" +COMS85
+            +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (&[Ed30, Ed40], &["ENTCOBOL"], r#"-DPCINDATA"XML" -HOSTNUMCOMPARE -HOSTNUMMOVE +COMS85 +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (&[Ed50], &["ENTCOBOL"], r#"-DPCINDATA"XML" -HOSTNUMCOMPARE -HOSTNUMMOVE +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        // HRCDRHCDIRB8, B9
+        (UP_TO_22U1, &["MVS"], OLD_MAINFRAME),
+        (UP_TO_22U1, &["MVS"], r#"-ALIGN"4 OPT" -RECMODE"COBOL370" -NOSEG -TRUNCCALLNAME"8" +ALIGN"4" +COMS85 +RECMODE"COB370" +STICKYLINKAGE"2""#),
+        (FROM_22U2_TO_23U2, &["MVS"], r#"-ALIGN"4 OPT" -NOFASTINIT -FCDCAT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE -RECMODE"COBOL370" +ALIGN"4"
+            +COMS85 +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2" +RECMODE"COB370""#),
+        (UP_TO_22U1, &["OS390"], OLD_MAINFRAME),
+        (UP_TO_22U1, &["OS390"], r#"-ALIGN"4 OPT" -NOSEG -TRUNCCALLNAME"8" +ALIGN"4" +COMP5BYTEORDER"NATIVE" +COMS85 +STICKYLINKAGE"2""#),
+        (FROM_22U2_TO_23U2, &["OS390"], r#"-ALIGN"4 OPT" -ERRLIST"VERBOSE" -NOFASTINIT -FCDCAT -HOSTNUMCOMPARE -HOSTNUMMOVE +ALIGN"4" +COMS85
+            +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (&[Ed30, Ed40], &["COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "VSC23", "VSC24"], r#"-HOSTNUMCOMPARE -HOSTNUMMOVE +COMS85 +NOEXTINDEX
+            +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (&[Ed50], &["COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "VSC23", "VSC24"], r#"-HOSTNUMCOMPARE -HOSTNUMMOVE +NOEXTINDEX
+            +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        // HRCDRHCDIRBA, BB, BC
+        (UP_TO_22U1, &["OSVS"], OLD_MAINFRAME),
+        (UP_TO_22U1, &["OSVS"], r#"-ALIGN"8 OPT" -SEG -TRUNCCALLNAME"8" +ALIGN"8" +STICKYLINKAGE"#),
+        (FROM_22U2_TO_23U2, &["OSVS"], r#"-ALIGN"8 OPT" -ERRLIST"VERBOSE" -NOFASTINIT -FCDCAT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE +ALIGN"8"
+            +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (UP_TO_22U1, &["VSC21", "VSC22"], OLD_MAINFRAME),
+        (UP_TO_22U1, &["VSC21", "VSC22"], r#"-ALIGN"8 OPT" -NOSEG -TRUNCCALLNAME"8" +ALIGN"8" +STICKYLINKAGE"#),
+        (FROM_22U2_TO_23U2, &["VSC21", "VSC22"], r#"-ALIGN"8 OPT" -NOFASTINIT -FCDCAT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE -OUTDD"SYSOUT 121 R"
+            +ALIGN"8" +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (UP_TO_22U1, &["VSC23", "VSC24"], OLD_MAINFRAME),
+        (UP_TO_22U1, &["VSC23", "VSC24"], r#"-ALIGN"8 OPT" -NOSEG +ALIGN"8" +COMS85 +STICKYLINKAGE"#),
+        (FROM_22U2_TO_23U2, &["VSC23", "VSC24"], r#"-ALIGN"8 OPT" -COPYLISTCOMMENT"7" -NOFASTINIT -FCDCAT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE
+            +ALIGN"8" +COMS85 +COPYCOMMENT"7" +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (&[Ed30, Ed40, Ed50], &["OSVS", "VSC21", "VSC22", "DOSVS"], r#"-HOSTNUMCOMPARE -HOSTNUMMOVE +NOEXTINDEX +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        // GUID-890698BF: HOSTFD from 2.3 Update 1.
+        (&[Ed22U1, Ed22U2To23], &["DOSVS"], r#"-ALIGN"8 OPT" -NOFASTINIT -HOSTFD -HOSTNUMCOMPARE -HOSTNUMMOVE +ALIGN"8" +NOEXTINDEX
+            +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
+        (&[Ed23U1To23U2], &["DOSVS"], r#"-ALIGN"8 OPT" -NOFASTINIT -HOSTNUMCOMPARE -HOSTNUMMOVE +ALIGN"8" +NOEXTINDEX +HOSTNUMCOMPARE"2"
+            +HOSTNUMMOVE"2""#),
+    ]
+};
+
+/// [MF] Why DIALECT"DOSVS" is refused in 2.1 and 2.2: the DIALECT page of their books (HRCDRHCDIR2P of Enterprise Developer
+/// 2.1 and 2.2) links its list as HRCDRHCDIRB4, which answers 404 on amc.rocketsoftware.co.jp, and the page of DOSVS of
+/// the later books (GUID-890698BF) is not there either (fetched 2026-12-25); 2.2 Update 1 has it.
+const DOSVS_WITHOUT_PAGE: &str = "as the page of what it sets is not in the books of Enterprise Developer 2.1 and 2.2: their page of DIALECT (HRCDRHCDIR2P) links HRCDRHCDIRB4, which is not there, nor is GUID-890698BF, the page of DOSVS from 2.2 Update 1 on";
+
+/// [MF] The name in [`MF_DIALECTS`] of COB370, COB371 or COB372, the names of the dialects of COBOL/370 on their page in 2.1 to
+/// 2.3 Update 2 (HRCDRHCDIRB3); `None` for another dialect.
+fn cob370_of_2x(dialect: &str) -> Option<&'static str> {
+    ["COBOL370", "COBOL371", "COBOL372"].into_iter().find(|d| d.replacen("COBOL", "COB", 1).eq_ignore_ascii_case(dialect))
+}
+
+/// [MF] Why DIALECT"COB370", "COB371" or "COB372" is refused outside 2.1 to 2.3 Update 2, whose page of these dialects
+/// names them so (HRCDRHCDIRB3).
+const COB370_NAME_OF_2X: &str = "which is the name of the dialect on its page in Enterprise Developer 2.1 to 2.3 Update 2 only (HRCDRHCDIRB3): from 3.0 on that page names it COBOL370, COBOL371 or COBOL372 (HRCDRHCDIRB3 of 3.0 to 11.0), and before 2.1 the list of DIALECT has COBOL370 (cyadir of Server Express 4.0 SP2)";
+
+/// The name of a directive of a list without the hyphens, with its parameters as they are.
+fn without_hyphens(item: &str) -> String {
+    match item.find(['"', '(']) {
+        Some(at) => item[..at].replace('-', "") + &item[at..],
+        None => item.replace('-', ""),
+    }
+}
+
+/// [MF] The changes of [`MF_DIALECT_CHANGES`] for a dialect, by its name in [`MF_DIALECTS`], in a book, in their order:
+/// whether each item is added (`+`) or removed (`-`), and the item. The items are separated by blanks outside quotation
+/// marks.
+fn dialect_changes(book: DialectBook, dialect: &str) -> Vec<(bool, String)> {
+    let mut out = Vec::new();
+    for (_, _, change) in MF_DIALECT_CHANGES.iter().filter(|(books, dialects, _)| books.contains(&book) && dialects.contains(&dialect)) {
+        let (mut item, mut quoted) = (String::new(), false);
+        for c in change.chars().chain([' ']) {
+            match c {
+                '"' => {
+                    quoted = !quoted;
+                    item.push(c);
+                }
+                c if c.is_whitespace() && !quoted => {
+                    if let Some(rest) = item.strip_prefix(['-', '+']) {
+                        out.push((item.starts_with('+'), rest.to_string()));
+                    }
+                    item.clear();
+                }
+                c => item.push(c),
+            }
+        }
+    }
+    out
+}
+
+/// [MF] What DIALECT sets for this dialect in the book of the product of the rules: the list of 11.0 ([`MF_DIALECTS`])
+/// with the changes of [`MF_DIALECT_CHANGES`]. `None` for a dialect not known.
+fn micro_focus_dialect_of(dialect: &str, rules: &Rules) -> Option<&'static str> {
+    let all = micro_focus_dialect(dialect)?;
+    let Some(book) = dialect_book(rules) else { return Some(all) };
+    let name = micro_focus_dialect_name(dialect);
+    static MADE: std::sync::OnceLock<std::sync::Mutex<Vec<(DialectBook, &'static str, &'static str)>>> = std::sync::OnceLock::new();
+    let mut made = MADE.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((.., list)) = made.iter().find(|(b, d, _)| *b == book && *d == name) {
+        return Some(list);
+    }
+    let mut items: Vec<String> = settings(all).expect("the lists of DIALECT are directives").into_iter().map(|s| without_hyphens(&s.text)).collect();
+    let (removed, added): (Vec<_>, Vec<_>) = dialect_changes(book, name).into_iter().partition(|(is_added, _)| !is_added);
+    let name_of = |item: &str| item.split(['"', '(']).next().unwrap_or_default().to_string();
+    let mut gaps = Vec::new();
+    for (_, gone) in removed {
+        if let Some(at) = items.iter().position(|i| *i == gone) {
+            items[at].clear();
+            gaps.push((name_of(&gone), at));
+        }
+    }
+    for (_, new) in added {
+        match gaps.iter().position(|(n, _)| *n == name_of(&new)) {
+            Some(g) => items[gaps.remove(g).1] = new,
+            None => items.push(new),
+        }
+    }
+    items.retain(|i| !i.is_empty());
+    let list: &'static str = Box::leak(items.join(" ").into_boxed_str());
+    made.push((book, name, list));
+    Some(list)
+}
+
 /// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P).
 const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
     // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E of Visual COBOL 8.0 and 11.0 and Enterprise Developer 11.0. LOCK MODE IS
@@ -3320,7 +3618,9 @@ fn is_mixed(value: &str) -> bool {
 }
 
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
-/// known; see [`MF_DIALECTS`].
+/// known, by the pages of Visual COBOL 11.0; see [`MF_DIALECTS`]. Those of the product of the rules are in
+/// `micro_focus_dialect_of`. The grammars read only COPYEXT, FOLDCOPYNAME, NOLIBRARIAN, NOPANVALET, MFCOMMENT and
+/// SOURCEFORMAT of these, in which the pages of 2.1 to 10.0 do not differ (MF_DIALECT_CHANGES).
 pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
     // DIALECT"MF" is called DIALECT"ROCKET" since Visual COBOL 11.0, and both work ("What was new
     // in 11.0", page 28 of the Cumulative Changes of 12.0). So are the other values below.
@@ -3642,7 +3942,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("RECMODE", Some("F")) => rule("run.files.record-contains", "\"fixed\""),
         // Fixed only if all records are described with the same length; RECORD CONTAINS does not make it so (HRCDRHCDIR5H).
         ("RECMODE", Some("OSVS" | "VSC21" | "VSC22")) => rule("run.files.record-contains", "\"by-records\""),
-        ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
+        ("RECMODE", Some("COBOL370" | "COB370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
         ("RECMODE", Some("V")) => rule("run.files.record-contains", "\"variable\""),
         // RECORD CONTAINS with a range makes a file variable, even if all its records have the same length.
         ("RECMODE", Some("RMCOBOL")) => rule("run.files.record-contains", "\"by-records-or-range\""),
@@ -3654,6 +3954,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("COMP2", Some("DECIMAL")) => rule("storage.comp-2", "\"decimal\""),
         // HRCDRHCDIR21: it counts only for COMP-6 items, which are refused for Micro Focus.
         ("COMP6", Some("1" | "2" | "3")) => Effect::None,
+        // HRCDRHCDIRCD of Enterprise Developer 2.1 to 2.2 Update 2: NATIVE, the order of the bytes of the machine, is its
+        // default ("省略値: COMP5-BYTE-ORDER"NATIVE""), so it changes nothing; DIALECT"MF" of 2.1 to 2.2 Update 1 sets it
+        // (HRCDRHCDIRB7). PORTABLE, big-endian whatever the machine, is not done. From 2.3 on the books do not have it (MF_GONE_WITH, MF_LEVELS).
+        ("COMP5BYTEORDER", Some("NATIVE")) if matches!(level_of_micro_focus(given), Some(16..=18)) => Effect::None,
+        ("COMP5BYTEORDER", Some("PORTABLE")) if matches!(level_of_micro_focus(given), Some(16..=18)) => Refused(COMP5_PORTABLE),
+        ("COMP5BYTEORDER", _) if level_of_micro_focus(given).is_none_or(|level| level >= 24) => {
+            Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")
+        }
         // HRCDRHCDIR83: MFSYNC, SYNC since 11.0, aligns COMP, COMP-X and COMP-5 items with SYNC
         // of 2, 4 and 8 bytes by their size, up to the boundary it has, 4 without one; the page
         // does not tell the other sizes, nor how it goes with NOIBMCOMP, under which the clause is
@@ -3970,7 +4278,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("HOSTNUMCOMPARE", _) if is_plain => Effect::HostNumCompare(true),
         ("NOHOSTNUMCOMPARE", _) if is_plain => Effect::HostNumCompare(false),
         ("PERFORMTYPE", Some("MF")) => Effect::PerformDepth(None),
-        ("PERFORMTYPE", Some("OSVS" | "VSC2" | "COBOL370" | "ENTCOBOL" | "OS390")) => Effect::PerformDepth(Some(2)),
+        ("PERFORMTYPE", Some("OSVS" | "VSC2" | "COBOL370" | "COB370" | "ENTCOBOL" | "OS390")) => Effect::PerformDepth(Some(2)),
         ("PERFORMTYPE", Some("RM")) => Effect::PerformDepth(Some(1)),
         // Only the page of DIALECT"MVS" names it (HRCDRHCDIRB8 of Visual COBOL 11.0); that of
         // PERFORM-TYPE in 11.0 and those of Server Express 1.0, 2.0 and 2.2 SP1 and Object COBOL 4.1 do not.
@@ -4109,7 +4417,26 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // when the file is opened and closed, nor what a shorter record or an
         // ACCEPT at the end of the file does.
         ("INDD" | "OUTDD", _) => Refused("as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
-        ("DIALECT", Some(dialect)) => match (micro_focus_dialect(dialect), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
+        // Before level 16 the lists of the dialects of the books of the directives are not followed (T0401, T0420); MF and
+        // ANS85 are the only dialects which would be taken there, all others are refused for what they set.
+        ("DIALECT", Some(dialect)) if level_of_micro_focus(given).is_some_and(|l| l < 16) && matches!(micro_focus_dialect_name(dialect), "MF" | "ANS85") => {
+            Refused(DIALECT_LISTS_BEFORE_16)
+        }
+        // DOSVS has no page in 2.1 and 2.2 (level 16).
+        ("DIALECT", Some(dialect)) if dialect.eq_ignore_ascii_case("DOSVS") && dialect_book(given) == Some(DialectBook::Ed21To22) => Refused(DOSVS_WITHOUT_PAGE),
+        // The pages of 2.1 to 2.3 Update 2 name the dialects of COBOL/370 both ways: COBOL370 in the list of the DIALECT page of 2.1
+        // to 2.3 (HRCDRHCDIR2P), DIALECT"COB370", "COB371" and "COB372" on their own page (HRCDRHCDIRB3 of 2.1 to 2.3 Update 2, whose
+        // English title is "COB370, COB371 and COB372 DIALECT settings"; the DIALECT page of 2.3 Update 1 and 2 lists that title).
+        // Both names are taken there for the same list; from 3.0 on that page has COBOL370 to COBOL372 (HRCDRHCDIRB3 of 3.0 to
+        // 11.0), and before 2.1 the list of DIALECT has COBOL370 (cyadir of Server Express 4.0 SP2). Which name the compiler of
+        // 2.1 to 2.3 Update 2 takes is not settled, but no program depends on it: each of these lists sets COBFSTATCONV, which
+        // is refused here, so the dialect is refused by either name. Should COBFSTATCONV ever be done, this is to become a point
+        // of the registry of unspecified behaviour (docs/evidence/micro-focus.md, T0401).
+        ("DIALECT", Some(dialect)) if dialect_book(given).is_some_and(|b| b <= DialectBook::Ed23U1To23U2) && cob370_of_2x(dialect).is_some() => {
+            let name = cob370_of_2x(dialect).unwrap_or_default();
+            Effect::Dialect(name, micro_focus_dialect_of(name, given).unwrap_or_default())
+        }
+        ("DIALECT", Some(dialect)) => match (micro_focus_dialect_of(dialect, given), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
             (Some(directives), _) => Effect::Dialect(micro_focus_dialect_name(dialect), directives),
             (None, Some((_, why))) => Refused(why),
             (None, None) => Refused(""),
@@ -4988,8 +5315,13 @@ mod tests {
             assert_eq!(at(level, "NOTRUNC"), [""; 0], "{level}");
         }
         assert!(!MF_LEVELS.iter().any(|(name, _)| matches!(*name, "MF" | "MFLEVEL" | "TRUNC")));
-        // What DIALECT sets is of the pages of 11.0, and is not checked by the level.
-        assert_eq!(at("MF:12", "DIALECT\"ANS85\""), at("MF", "DIALECT\"ANS85\""));
+        // Before level 16 DIALECT"MF" and "ANS85" are refused, as their lists there are not followed (T0401; cyadir of
+        // Server Express 4.0 SP2 differs from HRCDRHCDIRB0 and B7 of 2.1 and later).
+        for level in ["MF:10", "MF:12", "MF:SX4.0SP2", "MF:15"] {
+            for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\""] {
+                assert_eq!(at(level, line), [format!("not supported: the option {line}, {DIALECT_LISTS_BEFORE_16}")], "{line} {level}");
+            }
+        }
     }
 
     /// The directives which only the books up to level 12 have (cyadir of Object COBOL 4.1, OC, and Server Express
@@ -5214,6 +5546,285 @@ mod tests {
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {last}, as with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\"")), "{text}: {all:?}");
         }
         assert!(refused("DBSPACE\"MIXED\" CHARSET\"ASCII\"").is_empty());
+    }
+
+    /// The values and forms which the pages of Enterprise Developer 2.3 do not have and a later product brought
+    /// (T0400, tools/mf-manuals/ja-23-directive-changes.tsv): NO-SOURCETABSTOP (HRCDRHCDIRCE), the SIGN values besides
+    /// ASCII and EBCDIC (HRCDRHCDIR61), RECMODE"RMCOBOL" (HRCDRHCDIR5H), DIALECT"ACU" (HRCDRHCDIR2P) and NOPRINT-EXT
+    /// (HRCDRHCDIR58) from 2.3 Update 1, COMP"opt" (HRCDRHCDIR1Z) from 2.3 Update 2, CHECKDIV"ACOS" and "ISO2002"
+    /// (HRCDRHCDIR1U) from 4.0. Refused at the products before and the lower levels, from outside the source too; at the
+    /// first product, at the level alone (its latest product) and at the last level as before. What DIALECT"ACU" sets
+    /// (SIGN"ACU") is not checked.
+    #[test]
+    fn micro_focus_values_by_product_hrcdrhcdirce_61_1z_5h_1u_2p_58() {
+        let refused = |syntax: &str, line: &str, place: Place| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            settings.apply(&Line::Set(line.into()), place)
+        };
+        let u1 = ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF"];
+        let before_u1 = ["MF:2.3", "MF:2.2U2", "MF:2.2U1", "MF:2.1", "MF:17", "MF:16"];
+        for (line, page) in [
+            ("NO-SOURCETABSTOP", "HRCDRHCDIRCE"),
+            ("SIGN\"MF\"", "HRCDRHCDIR61"),
+            ("SIGN\"IBM\"", "HRCDRHCDIR61"),
+            ("SIGN\"ACU\"", "HRCDRHCDIR61"),
+            ("SIGN\"MBP\"", "HRCDRHCDIR61"),
+            ("SIGN\"NCR\"", "HRCDRHCDIR61"),
+            ("SIGN\"REALIA\"", "HRCDRHCDIR61"),
+            ("SIGN\"VAX\"", "HRCDRHCDIR61"),
+            ("SIGN\"INCLUDED\"", "HRCDRHCDIR61"),
+            ("SIGN\"TRAILING\"", "HRCDRHCDIR61"),
+            ("SIGN\"SEPARATE\"", "HRCDRHCDIR61"),
+            ("SIGN\"TRAILING-SEPARATE\"", "HRCDRHCDIR61"),
+            ("SIGN\"LEADING\"", "HRCDRHCDIR61"),
+            ("SIGN\"LEADING-SEPARATE\"", "HRCDRHCDIR61"),
+            ("RECMODE\"RMCOBOL\"", "HRCDRHCDIR5H"),
+            ("DIALECT\"ACU\"", "HRCDRHCDIR2P"),
+            ("NOPRINT-EXT", "HRCDRHCDIR58"),
+        ] {
+            for syntax in before_u1 {
+                for place in [Place::Outside, Place::BeforeAll] {
+                    let all = refused(syntax, line, place);
+                    let why = format!("not supported: the option {line}, which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of ");
+                    assert!(all.len() == 1 && all[0].starts_with(&why) && all[0].contains(&format!("({page} of Enterprise Developer 2.3)")), "{line} {syntax}: {all:?}");
+                }
+            }
+            for syntax in u1 {
+                assert_eq!(refused(syntax, line, Place::BeforeAll), refused("MF", line, Place::BeforeAll), "{line} {syntax}");
+            }
+        }
+        // The levels up to 12 have SIGN too, with ASCII and EBCDIC only (cyadir of Object COBOL 4.1 and Server Express 4.0 SP2).
+        for syntax in ["MF:12", "MF:SX4.0SP2", "MF:OC4.1"] {
+            assert!(refused(syntax, "SIGN\"LEADING\"", Place::BeforeAll)[0].contains("came with Visual COBOL and Enterprise Developer 2.3 Update 1"), "{syntax}");
+        }
+        for syntax in before_u1.iter().chain(&u1) {
+            assert_eq!(refused(syntax, "SIGN\"ASCII\" SIGN\"EBCDIC\" SOURCETABSTOP\"4\" PRINT-EXT\"PRN\" RECMODE\"F\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        // COMP"opt" from 2.3 Update 2; COMP and NOCOMP are on the page of 2.3.
+        for syntax in ["MF:2.3U1", "MF:2.3", "MF:2.1", "MF:17", "MF:12"] {
+            for line in ["COMP\"BINARY\"", "COMP\"DISPLAY\"", "COMP\"PACKED\"", "COMP\"UNPACKED\""] {
+                let all = refused(syntax, line, Place::BeforeAll);
+                assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z")), "{line} {syntax}: {all:?}");
+            }
+            assert_eq!(refused(syntax, "COMP NOCOMP", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        for syntax in ["MF:2.3U2", "MF:18", "MF:4.0", "MF"] {
+            assert_eq!(refused(syntax, "COMP\"PACKED\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        // CHECKDIV"ACOS" and "ISO2002" from 4.0; 3.0 is of the same level 19, which alone stands for 4.0.
+        for syntax in ["MF:3.0", "MF:2.3U2", "MF:2.3", "MF:18", "MF:16", "MF:12"] {
+            for line in ["CHECKDIV\"ACOS\"", "CHECKDIV\"ISO2002\""] {
+                let all = refused(syntax, line, Place::BeforeAll);
+                assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U")), "{line} {syntax}: {all:?}");
+            }
+            assert_eq!(refused(syntax, "CHECKDIV\"OSVS\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        for syntax in ["MF:4.0", "MF:19", "MF:5.0", "MF"] {
+            assert_eq!(refused(syntax, "CHECKDIV\"ACOS\" CHECKDIV\"ISO2002\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+        // The parameter ROCKET, the name of MF from 11.0 ("What was new in 11.0", p. 28 of the Cumulative Changes of
+        // 12.0), is refused before 11.0, also at 2.3 where SIGN has only ASCII and EBCDIC (HRCDRHCDIR61).
+        let rocket = "which came with Visual COBOL and Enterprise Developer 11.0, which renamed the parameter MF to ROCKET (\"What was new in 11.0\", p. 28 of the Cumulative Changes";
+        for line in ["SIGN\"ROCKET\"", "DIALECT\"ROCKET\"", "ARITHMETIC\"ROCKET\"", "PERFORM-TYPE\"ROCKET\"", "FLAG\"ROCKET\""] {
+            for syntax in ["MF:10.0", "MF:23", "MF:5.0", "MF:4.0", "MF:2.3U1", "MF:2.3", "MF:16"] {
+                for place in [Place::Outside, Place::BeforeAll] {
+                    let all = refused(syntax, line, place);
+                    assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}, {rocket}")), "{line} {syntax}: {all:?}");
+                }
+            }
+            for syntax in ["MF:11.0", "MF:12.0", "MF:24", "MF"] {
+                assert_eq!(refused(syntax, line, Place::BeforeAll), Vec::<String>::new(), "{line} {syntax}");
+            }
+        }
+        for syntax in ["MF:10.0", "MF:2.3U1"] {
+            assert_eq!(refused(syntax, "SIGN\"MF\" DIALECT\"MF\" ARITHMETIC\"MF\" PERFORM-TYPE\"MF\" FLAG\"MF\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+        }
+    }
+
+    /// What DIALECT sets by the pages of each product (HRCDRHCDIRB0 to BC and GUID-890698BF of the Japanese Enterprise
+    /// Developer 2.1 to 5.0; those of 6.0 to 10.0 are those of 11.0), T0401: the lists, and what differs through the
+    /// settings: FASTINIT, which DIALECT"MF" sets only from 3.0 on (HRCDRHCDIRB7), COMS85, which DIALECT"ANS85" sets up to
+    /// 4.0 (HRCDRHCDIRB0) and which is refused from level 13 on, COMP5-BYTE-ORDER"NATIVE" (HRCDRHCDIRCD), which DIALECT"MF"
+    /// sets in 2.1 to 2.2 Update 1, DOSVS without a page in 2.1 and 2.2, and the names of COBOL/370 (HRCDRHCDIRB3, 5H, 53).
+    #[test]
+    fn micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc() {
+        let rules = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        let applied = |syntax: &str, line: &str, place: Place| {
+            let mut settings = Settings::new(rules(syntax));
+            let out = settings.apply(&Line::Set(line.into()), place);
+            (settings, out)
+        };
+        let refused = |syntax: &str, line: &str| applied(syntax, line, Place::BeforeAll).1;
+        let taken = |syntax: &str, line: &str| {
+            let (settings, out) = applied(syntax, line, Place::BeforeAll);
+            assert_eq!(out, Vec::<String>::new(), "{line} {syntax}");
+            settings
+        };
+        let books = [
+            ("MF:2.1", DialectBook::Ed21To22),
+            ("MF:16", DialectBook::Ed21To22),
+            ("MF:2.2U1", DialectBook::Ed22U1),
+            ("MF:2.2U2", DialectBook::Ed22U2To23),
+            ("MF:2.3", DialectBook::Ed22U2To23),
+            ("MF:2.3U1", DialectBook::Ed23U1To23U2),
+            ("MF:18", DialectBook::Ed23U1To23U2),
+            ("MF:3.0", DialectBook::Ed30),
+            ("MF:4.0", DialectBook::Ed40),
+            ("MF:19", DialectBook::Ed40),
+            ("MF:5.0", DialectBook::Ed50),
+        ];
+        for (syntax, book) in books {
+            assert_eq!(dialect_book(&rules(syntax)), Some(book), "{syntax}");
+        }
+        for syntax in ["MF:6.0", "MF:10.0", "MF:24", "MF", "MF:12", "MF:15"] {
+            assert_eq!(dialect_book(&rules(syntax)), None, "{syntax}");
+        }
+        // Each change names known dialects, and each item it removes is in the list of 11.0 but FCDCAT, which that list
+        // leaves out; no list loses an item without the page saying so.
+        for (books, dialects, _) in MF_DIALECT_CHANGES {
+            for dialect in *dialects {
+                let all: Vec<String> = settings(micro_focus_dialect(dialect).unwrap()).unwrap().iter().map(|s| without_hyphens(&s.text)).collect();
+                for book in *books {
+                    for (is_added, item) in dialect_changes(*book, dialect) {
+                        assert!(is_added || item == "FCDCAT" || all.contains(&item), "{dialect} {book:?}: -{item}");
+                        assert!(settings(&item).is_ok_and(|s| s.len() == 1), "{dialect} {book:?}: {item}");
+                    }
+                }
+            }
+        }
+        let list = |dialect: &str, syntax: &str| micro_focus_dialect_of(dialect, &rules(syntax)).unwrap().split_whitespace().map(String::from).collect::<Vec<_>>();
+        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:2.3U2", "MF:18"] {
+            let mf = list("MF", syntax);
+            assert!(mf.contains(&"ALIGN\"8\"".into()) && !mf.iter().any(|i| i.contains("FASTINIT")) && mf.contains(&"NOEXTINDEX".into()), "{syntax}: {mf:?}");
+            // The position of the item which takes another's place stays.
+            assert_eq!(mf.iter().position(|i| i == "ALIGN\"8\""), Some(1), "{syntax}");
+            assert!(list("ANS85", syntax).contains(&"COMS85".into()) && !list("ANS85", syntax).iter().any(|i| i.starts_with("TRUNCCALLNAME")), "{syntax}");
+            assert!(list("COBOL370", syntax).contains(&"RECMODE\"COB370\"".into()) && list("COBOL370", syntax).contains(&"HOSTNUMMOVE\"2\"".into()), "{syntax}");
+        }
+        assert!(list("MF", "MF:2.1").contains(&"COMP5BYTEORDER\"NATIVE\"".into()) && !list("MF", "MF:2.2U2").iter().any(|i| i.starts_with("COMP5BYTEORDER")));
+        assert!(list("ENTCOBOL", "MF:2.3").contains(&"NONSYMBOL\"NATIONAL\"".into()) && list("ENTCOBOL", "MF:2.3U1").contains(&"TRUNCCALLNAME\"8\"".into()));
+        assert!(list("ANS85", "MF:3.0").contains(&"TRUNCCALLNAME\"8\"".into()) && list("ANS85", "MF:4.0").contains(&"COMS85".into()) && !list("ANS85", "MF:5.0").contains(&"COMS85".into()));
+        assert!(list("MF", "MF:3.0").contains(&"FASTINIT".into()) && list("MF", "MF:5.0").contains(&"NOFLAGCD".into()) && !list("MF", "MF").contains(&"NOFLAGCD".into()));
+        assert_eq!(micro_focus_dialect_of("MF", &rules("MF:12")), micro_focus_dialect("MF"));
+
+        // FASTINIT: DIALECT"MF" leaves it as it is in 2.1 to 2.3 Update 2, and sets it from 3.0 on.
+        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:16", "MF:17", "MF:18"] {
+            assert!(!taken(syntax, "NOFASTINIT DIALECT\"MF\"").fast_init && taken(syntax, "FASTINIT DIALECT\"MF\"").fast_init, "{syntax}");
+            // DIALECT"MF" sets the defaults again; COMP5-BYTE-ORDER"NATIVE" of 2.1 to 2.2 Update 1 is the default.
+            assert!(taken(syntax, "DIALECT\"MF\"").does_same(&Settings::new(rules(syntax))), "{syntax}");
+        }
+        for syntax in ["MF:3.0", "MF:4.0", "MF:5.0", "MF:6.0", "MF"] {
+            assert!(taken(syntax, "NOFASTINIT DIALECT\"MF\"").fast_init, "{syntax}");
+        }
+        // ANS85 sets COMS85 up to 4.0, which the compilers of these levels do not support (COBCH1895).
+        let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
+        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19"] {
+            assert_eq!(refused(syntax, "DIALECT\"ANS85\""), [coms85], "{syntax}");
+        }
+        for syntax in ["MF:5.0", "MF:20", "MF"] {
+            assert_eq!(taken(syntax, "DIALECT\"ANS85\"").call_names_cut, Some(8), "{syntax}");
+        }
+        // DOSVS has no page in 2.1 and 2.2; from 2.2 Update 1 on it is refused as it sets NOANS85, as at 11.0.
+        let dosvs = format!("not supported: the option DIALECT\"DOSVS\", {DOSVS_WITHOUT_PAGE}");
+        for syntax in ["MF:2.1", "MF:2.2", "MF:16"] {
+            assert_eq!(refused(syntax, "DIALECT\"DOSVS\""), [dosvs.clone()], "{syntax}");
+            assert_eq!(applied(syntax, "DIALECT\"DOSVS\"", Place::Outside).1, [dosvs.clone()], "{syntax}");
+        }
+        for syntax in ["MF:2.2U1", "MF:2.3", "MF:3.0"] {
+            assert_eq!(refused(syntax, "DIALECT\"DOSVS\""), refused("MF", "DIALECT\"DOSVS\""), "{syntax}");
+        }
+        // COB370 to COB372, the names on their page in 2.1 to 2.3 Update 2, and COBOL370 to COBOL372, those of the list of
+        // DIALECT there, give the same list, which is refused by either name as it sets COBFSTATCONV.
+        let cobfstatconv = |line: &str| format!("not supported: the option {line}, as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called");
+        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:2.3U2", "MF:16", "MF:17", "MF:18"] {
+            for (old, new) in [("COB370", "COBOL370"), ("COB371", "COBOL371"), ("COB372", "COBOL372")] {
+                for line in [format!("DIALECT\"{old}\""), format!("DIALECT\"{new}\"")] {
+                    assert_eq!(refused(syntax, &line), [cobfstatconv(&line)], "{syntax}");
+                }
+                assert_eq!(cob370_of_2x(&old.to_lowercase()), Some(new));
+            }
+        }
+        for syntax in ["MF:3.0", "MF:19", "MF:5.0", "MF", "MF:12"] {
+            for old in ["COB370", "COB371", "COB372"] {
+                for place in [Place::BeforeAll, Place::Outside] {
+                    let line = format!("DIALECT\"{old}\"");
+                    assert_eq!(applied(syntax, &line, place).1, [format!("not supported: the option {line}, {COB370_NAME_OF_2X}")], "{syntax} {place:?}");
+                }
+            }
+            assert_eq!(refused(syntax, "DIALECT\"COBOL370\""), [cobfstatconv("DIALECT\"COBOL370\"")], "{syntax}");
+        }
+        // RECMODE: COB370 up to 2.3, COBOL370 from 2.3 Update 1 (HRCDRHCDIR5H); before 2.1 neither (F, V and OSVS in cyadir).
+        let records = |s: &Settings| s.rules.run.record_lengths.clone();
+        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+            assert_eq!(records(&taken(syntax, "RECMODE\"COB370\"")), records(&taken("MF", "RECMODE\"COBOL370\"")), "{syntax}");
+            for place in [Place::BeforeAll, Place::Outside] {
+                let all = applied(syntax, "RECMODE\"COBOL370\"", place).1;
+                assert_eq!(all, [format!("not supported: the option RECMODE\"COBOL370\", {RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1}")], "{syntax}");
+            }
+        }
+        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF", "MF:12"] {
+            for place in [Place::BeforeAll, Place::Outside] {
+                assert_eq!(applied(syntax, "RECMODE\"COB370\"", place).1, [format!("not supported: the option RECMODE\"COB370\", {RECMODE_COB370_UP_TO_2_3}")], "{syntax}");
+            }
+        }
+        assert_eq!(refused("MF:12", "RECMODE\"COBOL370\""), [format!("not supported: the option RECMODE\"COBOL370\", {RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1}")]);
+        // PERFORM-TYPE: COB370 up to 4.0, COBOL370 and OS390 from 5.0 (HRCDRHCDIR53).
+        for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
+            assert_eq!(refused("MF:12", line), [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_5_0}")]);
+        }
+        for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19"] {
+            assert_eq!(taken(syntax, "PERFORM-TYPE\"COB370\"").perform_depth, taken("MF", "PERFORM-TYPE\"COBOL370\"").perform_depth, "{syntax}");
+            for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
+                assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_5_0}")], "{syntax}");
+            }
+        }
+        for syntax in ["MF:5.0", "MF:20", "MF", "MF:12"] {
+            for place in [Place::BeforeAll, Place::Outside] {
+                assert_eq!(applied(syntax, "PERFORM-TYPE\"COB370\"", place).1, [format!("not supported: the option PERFORM-TYPE\"COB370\", {PERFORM_TYPE_COB370_UP_TO_4_0}")], "{syntax}");
+            }
+        }
+        for syntax in ["MF:5.0", "MF"] {
+            taken(syntax, "PERFORM-TYPE\"COBOL370\" PERFORM-TYPE\"OS390\"");
+        }
+        // COMP5-BYTE-ORDER is a directive of 2.1 to 2.2 Update 2 (HRCDRHCDIRCD), NATIVE its default; gone from 2.3 on.
+        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:16", "MF:17"] {
+            assert!(taken(syntax, "COMP5-BYTE-ORDER\"NATIVE\"").does_same(&Settings::new(rules(syntax))), "{syntax}");
+            assert_eq!(refused(syntax, "COMP5-BYTE-ORDER\"PORTABLE\""), [format!("not supported: the option COMP5-BYTE-ORDER\"PORTABLE\", {COMP5_PORTABLE}")], "{syntax}");
+        }
+        for syntax in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:18"] {
+            for line in ["COMP5-BYTE-ORDER\"NATIVE\"", "COMP5-BYTE-ORDER\"PORTABLE\""] {
+                assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {COMP5_BYTE_ORDER_GONE_WITH_2_3}")], "{syntax}");
+            }
+        }
+        for syntax in ["MF:19", "MF", "MF:12"] {
+            let all = refused(syntax, "COMP5-BYTE-ORDER\"NATIVE\"");
+            assert!(all.len() == 1 && all[0].starts_with("not supported: the option COMP5-BYTE-ORDER\"NATIVE\", "), "{syntax}: {all:?}");
+        }
+    }
+
+    /// The values which came with a later product are refused also in cobol.dir, where the compiler of 2.3 and before
+    /// goes on without a directive it rejects (see `passes_over_rejected_in_cobol_dir`): such a directive is passed
+    /// over, but a value is not, as no page tells what that compiler does with it. HRCDRHCDIRCE,
+    /// HRCDRHCDIR61 of Enterprise Developer 2.3.
+    #[test]
+    fn micro_focus_values_by_product_in_cobol_dir_hrcdrhcdirce_61() {
+        let at = |syntax: &str, text: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let own = vec![true; text.split_whitespace().count()];
+            settings.apply_cobol_dir(text, &own)
+        };
+        for (text, why) in [
+            ("NO-SOURCETABSTOP", "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE"),
+            ("SIGN\"LEADING\"", "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SIGN of 2.3 (HRCDRHCDIR61"),
+            ("SIGN\"ROCKET\"", "which came with Visual COBOL and Enterprise Developer 11.0"),
+        ] {
+            let (refused, passed) = at("MF:2.3", text);
+            assert!(refused.len() == 1 && refused[0].starts_with(&format!("not supported: the option {text}, {why}")), "{text}: {refused:?}");
+            assert!(passed.is_empty(), "{text}: {passed:?}");
+        }
+        // A directive which 2.3 does not have is passed over there, as before.
+        let (refused, passed) = at("MF:2.3", "EBC-COL-SEQ");
+        assert!(refused.is_empty() && passed.len() == 1 && passed[0].contains("is passed over"), "{refused:?} {passed:?}");
     }
 
     /// Where DBSPACE and NODBSPACE may be, by the page of each product (HRCDRHCDIR2J): "$SET: 任意" in 2.1, 2.2,

@@ -19,7 +19,7 @@ Manuals are the specification. Behaviour that no document states is refused, but
 ## When a manual is silent or unclear
 
 1. Search other manuals of the vendor, other versions, release notes, the old manuals in `reference/micro-focus/`.
-2. Then the web: docs.rocketsoftware.com, amc.rocketsoftware.co.jp, the Wayback Machine, vendor knowledge bases.
+2. Then the web: docs.rocketsoftware.com, amc.rocketsoftware.co.jp (walk `support/manuals.asp` and each `mf-toc.html`), the Wayback Machine, vendor knowledge bases. WebSearch alone is not enough: also search Google, Bing and DuckDuckGo through Playwright (cached Chromium, headless), in English, Japanese and Chinese, and open the hits.
 3. Download pages found into `reference/` (with a README row and SHA256SUMS line).
 4. Record every place searched, and what it answered, in `docs/evidence/README.md`.
 5. Only then refuse, with a message that says what was looked up. Do not ask the user to choose between refusing and accepting before the search is done.

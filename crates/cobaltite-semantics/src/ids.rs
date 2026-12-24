@@ -21,6 +21,7 @@ ids! {
     PREPROCESSING = "check.preprocessing.problem", "a problem of the preprocessor, such as a missing copybook";
     ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";
     DIALECT_STRICT = "check.dialect.strict", "syntax which the dialect does not have (--strict)";
+    DIALECT_STORAGE = "check.dialect.storage-unchecked", "a version of the dialect at which its storage rules are not known to hold; check goes on with them";
 
     // Names.
     NAMES_UNDEFINED = "check.names.undefined", "a name which is not defined";
@@ -65,6 +66,7 @@ ids! {
     DATA_CURRENCY_SIGN = "check.data.currency-sign", "a CURRENCY SIGN which cannot be one";
     DATA_CURRENCY_SYMBOL = "check.data.currency-symbol", "a currency symbol which cannot be one";
     DATA_CURRENCY_CASE = "check.data.currency-case", "two currency symbols which differ only in case";
+    DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.
     TYPES_TYPEDEF_LEVEL = "check.types.typedef-level", "TYPEDEF of an item which is not of level 01";

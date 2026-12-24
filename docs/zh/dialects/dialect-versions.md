@@ -35,7 +35,29 @@
   - 这只发生在过程部中，或在任何部之前（如副本文件中）：在其他地方 NOTE 是名称，如 `CLASS NOTE IS 'A'`，在 NOTE 被保留时由严格模式报告。
 - `crates/cobaltite-grammars/words/*.txt`：保留字。`WORD 6.1` 表示自该版本起保留，`WORD 12 21` 表示从 12 起到 21 之前保留，`WORD` 表示在所有版本中保留。ISO 每个标准一个文件。
 - `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
-- 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。布局不依赖于版本。
+- 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。
+- 版本的存储规则（T0415）：只有在已知内置存储规则在该版本成立时（`cobaltite_rules::STORAGE_CHECKED`），版本才沿用其方言的存储规则。其他版本一律被 `layout`、`run` 和 `rules` 拒绝，命令行和项目（`dialect` 加 `syntax`）都一样，消息会指明 `--rules` 或 `rules`；`check` 则继续使用该方言的规则。
+  - 已知：`MF:11.0` 和 `IBM:6.4`，即 MF.toml 和 IBM.toml 所引用手册的版本；存储相关页面与 11.0 相同的 `MF:12.0`（[注 6](compatibility-notes/README.md#note-6)）；`FUJITSU:10.2`，因为 FUJITSU.toml 依据 V10.2 的 COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15；BINARY 为 2、4、8 字节，INDEX 和 POINTER 为 4 字节，SYNCHRONIZED 对齐到 2 和 4 字节）；`MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2`（以及代表它们的级别 16 到 18），其存储相关页面与 MF.toml 一致（见下表）。
+  - 未知：Micro Focus 的其他级别（2.1 之前、3.0 到 10.0）、6.4 之前的 IBM、V10.2 之后的 Fujitsu。从 4.0 起 COMP-X 最多可占 16 字节，USAGE BINARY 可指定字节数（HRLHLHPDF40Q），说明方言的布局会随版本变化。
+  - `cobaltite.toml` 中的 `dialect = "MF:2.3U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:2.3U2"`；`ibm:` 和 `fujitsu:` 同理。
+  - 已知版本特有的差异来自 `Rules::with_syntax`，例如 Net Express 的截断表。
+  - 在这样的版本下，`check` 对每个文件警告一次（`check.dialect.storage-unchecked`，种类 `uncertain`），并继续使用该方言的规则。`layout` 不接受 `--project`。语言服务器的悬停提示和桌面应用程序的检查器在任何版本下仍按该方言的规则显示布局（[todo](../../todo.md)）。
+
+为 T0415 核对的 Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Enterprise Developer 手册，以及 Visual COBOL 2.3 Update 2）。每页在这七个版本中说法相同，且与 MF.toml 一致：
+
+| 页面 | 内容 | 规则 |
+| --- | --- | --- |
+| HRCDRHCDIR61 | 默认 SIGN"ASCII"；从 2.3 Update 1 起默认还包括 SIGN"TRAILING" | `storage.embedded-sign`、`storage.default-sign` |
+| HRLHLHCLANU933 | 没有 SIGN 子句的带符号项，符号在末位数字中 | `storage.default-sign` |
+| HRCDRHCDIR1T | 默认 CHARSET"ASCII" | `storage.charset` |
+| HRCDRHCDIR83 | 默认 NOMFSYNC | `storage.sync` |
+| HRLHLHPDF40N | 没有 IBMCOMP 时 SYNCHRONIZED 仅作说明 | `storage.sync` |
+| HRLHLHCLANU935 | COMP 的字节存储大小：最多 18 位数字占 1 到 8 字节，各版本表格相同 | `storage.binary`、`storage.comp-5` |
+| HRLHLHPDF40Q | 对象引用占 4 字节；COMP-X 为 1 到 8 字节，对应 2、4、7、9、12、14、16、18 位数字；没有指定字节数的 USAGE BINARY | `storage.usage.OBJECT-REFERENCE`、`storage.comp-x` |
+| HRCDRHCDIR4N | 默认 NOODOSLIDE | `storage.after-variable-table` |
+| HRLHLHEDBC0O | NCHAR 的图形字符串只含 N、B、/ 和 0；SYNCHRONIZED 被忽略 | `storage.usage.NCHAR` |
+
+`storage.binary.given-bytes` 涉及指定字节数的 USAGE BINARY，2.x 没有这种写法。
 
 无论版本如何，一切都会被解析；版本只对严格模式有意义。只有在该方言的各版本有差异时，警告才指出版本。
 
@@ -248,9 +270,25 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 到 2.3 Update 2 为止为 `NOFASTINIT`，3.0 起为 `FASTINIT`（GUID-4ADDAE29）；级别 16 之前按 `NOFASTINIT`（到级别 12 为止 cyadir 中没有 `FASTINIT`，级别 13 到 15 取 12 和 16 都有的；见 evidence/micro-focus.md）；
   - 到 2.3 Update 1 为止为 `SOURCE-ENCODING"OEM"`，2.3 Update 2 起为 `"ANSI"`（GUID-8D8BB85B）；
   - 2.2 和 2.2 Update 1 中 `ARITHMETIC` 不能写在任何 `$SET` 中（"$SET: 不可"，HRCDRHCDIR1A）。
-- 2.1 到 2.3 Update 2 的一些指令仍按 11.0 的页面处理，尽管 2.3 的页面不同（全部列在 `tools/mf-manuals/ja-23-directive-changes.tsv`；查找记录见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
-  - 后来才有、但 `MF:2.3` 也接受的取值：`NO-SOURCETABSTOP`、`SIGN` 的方言值和模式值、`RECMODE"RMCOBOL"`、`DIALECT"ACU"` 和 `NOPRINT-EXT`（2.3 Update 1），`COMP"opt"`（2.3 Update 2），`CHECKDIV"ACOS"` 和 `"ISO2002"`（4.0）；
-  - `DIALECT` 的设定组取自 11.0；2.1 到 2.3 Update 2 把方言叫作 `COB370` 还是 `COBOL370` 不清楚，因为它们的页面互相矛盾。
+- `DIALECT` 设定的内容从 2.1 到 5.0 按各产品的页面处理；6.0 到 10.0 的页面与 11.0 相同（HRCDRHCDIRB0 到 HRCDRHCDIRBC，DOSVS 为 GUID-890698BF；T0401，测试为 `options.rs` 中的 `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` 和 cobaltite-interp 的 `micro_focus_dialects.rs`）：
+  - `DIALECT"MF"` 从 3.0 起才设定 `FASTINIT`（HRCDRHCDIRB7），因此在 2.1 到 2.3 Update 2 中，它之前的 `FASTINIT` 或 `NOFASTINIT` 保持不变；在 2.1 到 2.2 Update 1 中它还设定默认值 `COMP5-BYTE-ORDER"NATIVE"`，不改变任何东西（HRCDRHCDIRCD）；
+  - `DIALECT"ANS85"` 到 4.0 为止设定 `COMS85`（HRCDRHCDIRB0），而 `COMS85` 从级别 13 起被拒绝（COBCH1895），所以它在这些版本中被拒绝；5.0 起被接受；
+  - `DIALECT"DOSVS"` 在 2.1 和 2.2 中被拒绝：它们的 DIALECT 页面链接到不存在的 HRCDRHCDIRB4，也没有 GUID-890698BF；
+  - 大型机方言还有更多项不同（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` 等），但因为设定 `COBFSTATCONV` 或 `NOANS85`，在所有级别仍被拒绝；`BS2000` 因它同时设定的指令 `BS2000` 被拒绝（HRCDRHCDIR1K）；
+  - COBOL/370 的方言在 2.1 到 2.3 的 DIALECT 页面列表中叫 `COBOL370`（HRCDRHCDIR2P），在 2.1 到 2.3 Update 2 自己的页面上叫 `COB370`、`COB371` 和 `COB372`（HRCDRHCDIRB3）：这些版本两个名称都接受，而该方言无论用哪个名称都因设定 `COBFSTATCONV` 被拒绝；在其他级别，`COB370` 因名称被拒绝；
+  - `RECMODE"COB370"` 在 2.1 到 2.3 中接受，`COBOL370` 从 2.3 Update 1 起接受（HRCDRHCDIR5H）；`PERFORM-TYPE"COB370"` 在 2.1 到 4.0 中接受，`COBOL370` 和 `OS390` 从 5.0 起接受（HRCDRHCDIR53）；在其他级别各自被拒绝。
+- 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 在执行任何东西之前被拒绝；其他方言在那里因其设定的内容被拒绝（cobaltite-interp 的 `micro_focus_dialects.rs` 中的测试 `dialect_mf_and_ans85_refused_before_level_16_cyadir`）：
+  - 到级别 12 为止的指令手册（Object COBOL 4.1 和 Server Express 1.0、2.0、2.2 SP1、4.0 SP2 的 cyadir）中的方言列表与 2.1 及以后的不同：Server Express 4.0 SP2 的 `DIALECT"MF"` 没有 `FASTINIT`，而有 `NOCOMS85`、`DBCS"3"`、`SEG` 和 `MF"11"`；
+  - 级别 13 到 15 的指令手册这里没有。
+- `COMP5-BYTE-ORDER` 只是 2.1 到 2.2 Update 2 的指令（HRCDRHCDIRCD；`micro_focus_dialects.rs` 中的测试 `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd`）：
+  - 默认值 `NATIVE` 被接受，不改变任何东西；
+  - `PORTABLE`（不论机器，COMP-5 一律为大端序）被拒绝，因为这里 COMP-5 项按机器的字节序存放；
+  - 从 2.3 起，以及单独的级别 18（代表 2.3 Update 2），该指令被拒绝：它的页面已不存在（`tools/mf-manuals/ja-editions-directives.tsv`）；其他级别也没有它。
+- 2.3 之后才有的取值和写法，在它们之前的产品和更低的级别上被拒绝，来自源程序之外时也一样（T0400；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_values.rs`）：
+  - 2.3 Update 1 起：`NO-SOURCETABSTOP`（HRCDRHCDIRCE）、`SIGN` 的方言值和模式值（HRCDRHCDIR61；2.3 只有 `ASCII` 和 `EBCDIC`）、`RECMODE"RMCOBOL"`（HRCDRHCDIR5H）、`DIALECT"ACU"`（HRCDRHCDIR2P）和 `NOPRINT-EXT`（HRCDRHCDIR58）；
+  - 2.3 Update 2 起：`COMP"opt"`（HRCDRHCDIR1Z）；
+  - 4.0 起：`CHECKDIV"ACOS"` 和 `"ISO2002"`（HRCDRHCDIR1U）；
+  - 11.0 起：`SIGN`、`DIALECT`、`ARITHMETIC`、`PERFORM-TYPE` 和 `FLAG` 的参数 `ROCKET`，即 `MF` 的新名称（“What was new in 11.0”，12.0 的 Cumulative Changes 第 28 页）。
 - 级别 19 至 22：
   - 3.0、4.0 和 5.0 的表相同，但 Enterprise Developer 3.0 的表没有 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，尽管其页面有这些语句（`JSON GENERATE`、`ALLOCATE`），所以视为不完整。
   - 6.0 和 7.0 的表相同；8.0 增加 `POINTER-32`。

@@ -1,3 +1,27 @@
 # Behaviour no manual settles: the points of the area data (codes UDT000-UDT999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+
+[UDT042]
+name = "unspecified.data.parenthesized-nonnumeric-operand-mf"
+class = "undefined"
+scope = "MF"
+what = "what the compiler does with an identifier which is not numeric in parentheses as an operand of a relation condition, as (A OF T1)"
+searched = "HRLHLHPDF60A and HRLHLPDF603 of Enterprise Developer 2.1 to 2.3 Update 2 (VC 12.0 vhwR3haDc2wyc8Tsy9uNTA, q0PTTUfJimHFzCIkocBJFw) make it an arithmetic expression, whose identifiers must be numeric, and allow only a nonnumeric literal in parentheses; the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names this case (docs/evidence/README.md)"
+values = ["as-without-parentheses"]
+
+[UDT042.unguaranteed]
+value = "as-without-parentheses"
+why = "the item is compared as if the parentheses were not there, as cobc 3.2 does with every -std; no page of Micro Focus tells what its compiler does"
+
+[UDT043]
+name = "unspecified.data.string-into-number-mf"
+class = "undefined"
+scope = "MF"
+what = "what the compiler does with STRING INTO a number of USAGE DISPLAY"
+searched = "HRLHLHPDFC07 of Enterprise Developer 2.1 to 2.3 Update 2 (NE 3.0 lrpdfc.htm, VC 12.0 hTLo1dF188xJCHq_aJW34Q; Level II COBOL 1985, p. 3-113); the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names this case (docs/evidence/README.md)"
+values = ["as-alphanumeric"]
+
+[UDT043.unguaranteed]
+value = "as-alphanumeric"
+why = "the characters are moved as from alphanumeric to alphanumeric without space filling, the rule of ISO 1985 and 2002 and IBM Enterprise COBOL, which allow such a receiver; no page of Micro Focus tells what its compiler does"

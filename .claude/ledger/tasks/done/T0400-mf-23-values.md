@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0400-mf-23-refuse-values
 branch: t0400-mf-23-refuse-values
 depends: T0399 (same file)
@@ -44,3 +44,4 @@ Commit e084f97c2 on t0400-mf-23-refuse-values (on T0399 tip c21f16f83). options.
 - 2026-12-25 02:09 pm: verified e084f97c2; review dispatched (incl. SIGN"ROCKET" accepted at all levels).
 - 2026-12-25 02:11 pm: review must-fix (ROCKET names before 11.0) + nit (cobol.dir test) sent back to author.
 - 2026-12-25 02:16 pm: verified 648a1af92 (ROCKET before 11.0 refused, cobol.dir test); ready-to-merge (batch 243).
+- 2026-12-25 03:06 pm: merged in batch 243, main be5c393f4 (3256 passed, golden 3/3, NIST same, oracle 84, mq 21).

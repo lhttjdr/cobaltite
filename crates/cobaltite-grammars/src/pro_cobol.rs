@@ -120,7 +120,7 @@ pub enum SqlCheck {
 
 impl Options {
     /// Those of none given.
-    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80, ascii_only: true }, userid: false };
+    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80, ascii_only: true, tabs: cobaltite_rules::unspecified::Level::Refuse, compiler_tab_stops: false }, userid: false };
 
     /// Those of the options at each level, `NAME=VALUE`, the lowest level first, for a version. A
     /// name may be an abbreviation (Programmer's Guide 26, 14.3; [`cobaltite_rules::oracle::full_names`]).

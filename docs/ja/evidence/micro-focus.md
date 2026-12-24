@@ -885,14 +885,25 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 - どちらの Update もレベル 18 です（`ED23U1` と `VC23U2` の HRCDRHCDIR4E）。予約語は `ED23U1` と `VC23U2` の HRLHLHARES01U005（同じページ）です。
 - ほかの違いは T0395 が読みました（次の段落）。
 
-2.3 の指令の文は、いくつかの既定値と値で 11.0 と違います（T0395、2026-12-24 と 25 日）。T0399 から Cobaltite は既定値と ARITHMETIC の `$SET` に製品ごとに従います。値と DIALECT の設定はまだです。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
+2.3 の指令の文は、いくつかの既定値と値で 11.0 と違います（T0395、2026-12-24 と 25 日）。T0399 から Cobaltite は既定値と ARITHMETIC の `$SET` に製品ごとに従います。後から加わった値は T0400 から製品ごとに拒否します。DIALECT の設定は T0401 から製品ごとに従います。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
 
 - 既定値、製品ごとに従うもの（T0399）：NOPRESERVECASE（2.1 ～ 2.3 の HRCDRHCDIRC9、2.1 の英語のページを含む。DIALECT"ENTCOBOL" のときと 2.3 Update 1 からは PRESERVECASE）、NOFASTINIT（2.1 ～ 2.3 Update 2 の GUID-4ADDAE29。3.0 から FASTINIT）、SOURCE-ENCODING"OEM"（2.1 ～ 2.3 Update 1 の GUID-8D8BB85B。2.3 Update 2 から "ANSI"）。コマンド行の SOURCETABSTOP"8" と SIGN"ASCII" には以前から従っています。
 - ARITHMETIC：2.2 と 2.2 Update 1 だけが "$SET: 不可"（HRCDRHCDIR1A）、2.1 と 2.2 Update 2 からは "初期"。製品ごとに従います（T0399）。
-- `MF:2.3` で受け付けるが、そのページにない値：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
+- 2.3 のページにない値。T0400 から製品ごとに拒否します：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
 - INDD（HRCDRHCDIR3O）と USE（HRCDRHCDIR74）は 2.3 Update 2 で書き方が増えます。Cobaltite はどちらもすべての書き方で拒否します。
-- DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC）は 11.0 のものです。2.1 ～ 2.3 Update 2 では違います（OPT のない ALIGN、DIALECT"MF" に FASTINIT がない、3.0 より前の ANS85 に TRUNCCALLNAME"8" がない、RECMODE と PERFORM-TYPE の名前 COB370、4.0 までの COMS85）。
-- 不明：2.1 ～ 2.3 Update 2 の DIALECT のページは COBOL370 と書き、HRCDRHCDIRB3 は DIALECT"COB370"、"COB371"、"COB372" と書きます（3.0 から COBOL370 ～ 372）。調べて見つからなかったもの：`reference/micro-focus/enterprise-developer-2.1-en`（指令のページがない）、microfocus.com の英語版 Visual COBOL と Enterprise Developer 2.3（404 へリダイレクト、既出の記録どおり）。
+- DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC、DOSVS は GUID-890698BF）は T0401 から製品ごとに従います。2.1、2.2、2.2 Update 1、2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2、3.0、4.0、5.0 ～ 10.0 の日本語ページの項目一覧を 11.0 と項目ごとに比べました（`options.rs` の `MF_DIALECT_CHANGES`）。
+  - 2.1 ～ 2.3 Update 2：OPT のない ALIGN、MF に FASTINIT がない、ANS85 とほとんどのメインフレーム方言に COMS85、HOSTNUMMOVE"2" と HOSTNUMCOMPARE"2"、RECMODE"COB370" と PERFORM-TYPE"COB370"、NOEXTINDEX と NOOLDSTRSUB、MF には NOFLAGCD、ANS85 に TRUNCCALLNAME"8" がない。
+  - 2.1 ～ 2.2 Update 1 ではさらに：COMP5-BYTE-ORDER"NATIVE"（MF、ENTCOBOL、OS390、BS2000）、値のない INDD・OUTDD・STICKY-LINKAGE、FLAGCD"W"。2.3 Update 1 は ENTCOBOL に TRUNCCALLNAME"8" と HOSTFD を、DOSVS に HOSTFD を加えます。
+  - 3.0 と 4.0：ANS85 とメインフレーム方言にまだ COMS85、HOSTNUMMOVE"2"、NOEXTINDEX。5.0：COMS85 なし。6.0 ～ 10.0 は 11.0 と同じ。
+  - ページの誤記はそのまま残します：NONSYMBOL"NATIONAL"（2.2 Update 2 と 2.3 の ENTCOBOL）と COPYCOMMENT"7"（2.2 Update 2 ～ 2.3 Update 2 の VSC23 と VSC24）。これらの方言はいずれにしても拒否されます。
+- COB370 か COBOL370 か（2026-12-25 調査）：2.1 ～ 2.3 のページは食い違っています。そこでは DIALECT の名前を両方とも受け付けます。どちらの名前でも、一覧が COBFSTATCONV を設定して拒否されるので、名前に依存するプログラムはありません。COBFSTATCONV を将来サポートするなら、この名前は未規定動作の登録簿の項目になります。
+  - 2.1 ～ 2.3：DIALECT のページ（HRCDRHCDIR2P）は COBOL370 だけを挙げ、HRCDRHCDIRB3 にリンクしています。そのページは DIALECT"COB370"、"COB371"、"COB372" と書き、英語のタイトルは "COB370, COB371 and COB372 DIALECT settings" です。
+  - 2.3 Update 1 と 2：DIALECT のページは方言のページのタイトル "COB370, COB371, COB372" を挙げます。HRCDRHCDIRB3 は 2.3 と同じです。
+  - 3.0 ～ 11.0：HRCDRHCDIRB3 は DIALECT"COBOL370" ～ "COBOL372" と書きます。日本語のタイトルは COB370 のままで、英語のタイトルは "COBOL370, COBOL371 and COBOL372 DIALECT settings" です（3.0 のページのフィードバックの件名、英語版 7.0 ～ 12.0 の目次）。
+  - Server Express 4.0 SP2（cyadir）：DIALECT は COBOL370 を挙げ、COBOL371 と COBOL372 はありません。DIALECT"COBOL370" の一覧には PERFORM-TYPE"COB370" がありますが、そこの PERFORM-TYPE のページには MF、OSVS、RM しかありません。
+  - RECMODE（HRCDRHCDIR5H）：2.1 ～ 2.3 は COB370、2.3 Update 1 から COBOL370。PERFORM-TYPE（HRCDRHCDIR53）：2.1 ～ 4.0 は COB370、5.0 から COBOL370 と OS390。どちらも製品ごとに従います（T0401）。
+  - ほかに調べて見つからなかったもの：`reference/micro-focus/enterprise-developer-2.1-en`（指令のページがない）、microfocus.com の英語版 Visual COBOL と Enterprise Developer 2.3（404 へリダイレクト、既出の記録どおり）、ここにある英語版 7.0 ～ 12.0（指令のページに COB370 はない）。
+- DOSVS（2026-12-25 取得）：2.1 ～ 2.3 の DIALECT のページがリンクする HRCDRHCDIRB4 は、`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`（`html/`）で 404 です。GUID-890698BF は `ED21` と `ED22` で 404、`ED22U1`、`ED22U2`、`ED23`（`html/`）と `ED30`、`ED40`、`ED50`、`ED60`、`ED70`、`ED80`、`ED100`、`ED110`（`Eclipse/`）で 200 です。そのため DIALECT"DOSVS" は 2.1 と 2.2 で拒否します。
 - 2026-12-24 と 25 日に取得（すべて 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`（`html/`。2.1 と 2.2 は英語の文を返す）の GUID-8D8BB85B、`ED23/html/` の GUID 指令ページ 45、`ED110/Eclipse/` の 78、`ED30`、`ED40`、`ED50`（`Eclipse/`）の GUID-4ADDAE29。README 行とスクリプト（`reference/micro-focus/other-books/t0395/`）は T0395 のものです。
 - 調べていないもの：3.0 ～ 10.0 の GUID 指令ページ（FASTINIT を除く）、Visual Studio 版、指令のマニュアル以外のページ。
 - 2026-12-25 に取得（T0399、すべて 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`（`html/`。2.1 と 2.2 は英語）の GUID-4ADDAE29。4 つとも既定値は NOFASTINIT です。
@@ -925,3 +936,15 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - COPYSEARCH（2.3 と 11.0 の GUID-FBE3DF53）："MF" はソースのフォルダーと COBCPY、"RM" はカレント フォルダー、"RM-EXPANDED" は RM と同じで、次に COBCPY。
 - 探したが、それ以上はなし：`reference/` の Visual COBOL 10.0 から 12.0 の英語のページ（COBCPY に触れるのは CP と OpenESQL のページだけ）。
 - 保存：取得した 28 版すべての HHBUCHCOMP0D を、`reference/micro-focus/` の各版のフォルダーに（T0419 の README の行）。
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus：NOBWZSTAR と省略時の通貨記号（2026-12-25）
+
+NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し、CURRENCY-SIGN がないときの通貨記号は `$` だけです（T0414、監査 T0409 から）。以前は NOBWZSTAR でこの句を黙って無視し、すべての方言で `\` と `¥` も通貨記号としていました。
+
+- BWZSTAR 英語版："If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected"、段階は構文チェック（Object COBOL 4.1、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir）。
+- BWZSTAR 日本語版：「NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない」、省略値 BWZSTAR、段階 構文チェック（Enterprise Developer 2.1 から 11.0、2.3 Update 1 と 2 を含む、Visual COBOL 2.3 Update 2 から 11.0 の HRCDRHCDIR1L）。
+- Server Express 4.0 SP2、5.0、5.1 の日本語版 cyadir は「無効になります」。エラーか効果なしかを区別しない語なので、英語版の "rejected" と読みます。
+- CURRENCY-SIGN：省略値 `CURRENCY-SIGN"36"`（すなわち "$"）、$SET 初期（Enterprise Developer 2.1 から 2.3 Update 2、Visual COBOL 2.3 Update 2 の HRCDRHCDIR2B）。
+- ほかの方言は従来どおり `$`、`\`、`¥` を取ります（2026-12-12 の Fujitsu と Hitachi のサポートから）。このタスクではそれらのページを確認していません。

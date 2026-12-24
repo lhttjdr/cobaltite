@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0407-diag-line-after-copy
 branch: t0407-diag-line-after-copy
 depends: none
@@ -42,3 +42,4 @@ Commit 3b9568633 (branch t0407-diag-line-after-copy). Cause: `Reader::simple` (c
 - PM: a CRLF source with one lone-LF line is counted one line short after that line (probe: error told at 13 for a statement at 14). Cause: sticky line endings of LineSplitter (crates/cobaltite-core/src/sources/line_endings.rs, `are_sticky`, Koopa behaviour): after the first CRLF a lone LF is no line ending, so two lines become one token (it may also merge a comment line with the next line; not verified). Not changed here (core, Koopa cross-checks, golden full); suggest a task: what MF/cobc take as a line end, and whether to make LF always end a line.
 - 2026-12-25 02:03 pm: verified 3b9568633; review dispatched. Line-ending defect -> T0411.
 - 2026-12-25 02:06 pm: review pass; ready-to-merge (batch 243). Nit 2 (EVALUATE WHEN positions, unsupported(self.node), lost DBCS flag of an EVALUATE-abbreviated subject) -> T0410.
+- 2026-12-25 03:06 pm: merged in batch 243, main be5c393f4 (3256 passed, golden 3/3, NIST same, oracle 84, mq 21).

@@ -218,7 +218,9 @@ pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars:
     let dialect = dialect.with_pro_cobol_options(&levels).map_err(ApiError::new)?;
     // OpenESQL: its keywords as names in SQL.
     let dialect = dialect.with_open_esql(settings.sql == SqlPrecompiler::OpenEsql);
-    Ok(dialect)
+    // The policy for behaviour no manual settles, for the points met while the lines are read.
+    let policy = cobaltite_project::policy_of(settings).map_err(ApiError::new)?;
+    Ok(dialect.with_unspecified(&policy))
 }
 
 /// Why the tab length or tab stops of the settings cannot be taken: a tab of Micro Focus is what
