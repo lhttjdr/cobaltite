@@ -4349,11 +4349,11 @@ final class CobolSql {
 
         /**
          * `Executing::measured_lob`: the decision at the point {@code code} of a LOB statement which the database answers (USQ006 to
-         * USQ008): nothing after the notice of the value measured on Oracle Database Free, which has to be {@code value}, or the
-         * refusal at {@code place}. {@code message} is the text of the error which the database gave, if any, measured with NLS_LANG
+         * USQ008): the decision which accepts the value measured on Oracle Database Free, which has to be {@code value}, for the
+         * caller to note when the statement takes that value, or the refusal at {@code place}. {@code message} is the text of the error which the database gave, if any, measured with NLS_LANG
          * in AMERICAN: with another language of NLS_LANG its text is not known, and the place refuses at every level.
          */
-        void measuredLob(String code, String place, String value, String message) {
+        Unspecified.Decision measuredLob(String code, String place, String value, String message) {
             String level = program.statement.unspecified.getOrDefault(code, "refuse");
             if (!level.equals("refuse") && !level.equals("measured") && !level.equals("unguaranteed")) {
                 throw wrong(refusedAt(code, place));
@@ -4373,7 +4373,7 @@ final class CobolSql {
                             + nls.language() + ", which NLS_LANG asks for, was not measured)");
                 }
             }
-            noted(d);
+            return d;
         }
 
         /** `oracle_ending` of lob.rs: the ending of the error ORA-{@code code} of the database, with its SQLSTATE as with a database. */
@@ -4389,7 +4389,7 @@ final class CobolSql {
         private static final String LOB_OPENED = "ORA-22293: LOB already opened in the same transaction";
 
         /** What `Executing::open_file` gives: the content of the file, and the ending of ORA-22289 if the locator did not open it (USQ008). */
-        record OpenedFile(byte[] content, Result2 unopened) {
+        record OpenedFile(byte[] content, Result2 unopened, Unspecified.Decision notice) {
         }
 
         Executing(Memory m, CobolDescription.Description description, Session session, int[] given, Statement program) {
@@ -10998,7 +10998,11 @@ final class CobolSql {
                     // A BFILE which its locator did not open (USQ008, measured): ORA-22289, and nothing when there is nothing to load,
                     // as the database is then not asked.
                     if (opened.unopened() != null) {
-                        return bytes.length == 0 ? result : opened.unopened();
+                        if (bytes.length == 0) {
+                            return result;
+                        }
+                        noted(opened.notice());
+                        return opened.unopened();
                     }
                     String toKind = session.locators.get(toHandle).kind;
                     List<Integer> units = new ArrayList<>();
@@ -11027,7 +11031,7 @@ final class CobolSql {
                         }
                         if (session.locators.get(handle).isOpen) {
                             // USQ006, measured: no error; the BFILE stays open by its locator, as one of SESSION_MAX_OPEN_FILES, and one CLOSE closes it.
-                            measuredLob("USQ006", "not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "no-error", null);
+                            noted(measuredLob("USQ006", "not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "no-error", null));
                             return result;
                         }
                         if (session.locators.values().stream().filter(x -> x.isOpen).count() >= OPEN_FILES) {
@@ -11038,7 +11042,7 @@ final class CobolSql {
                         int i = internal(s, source, "OPEN");
                         if (session.lobs.get(i).open != null) {
                             // USQ007, measured: ORA-22293, whatever the two modes; the LOB stays open as it was.
-                            measuredLob("USQ007", "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "ora-22293", LOB_OPENED);
+                            noted(measuredLob("USQ007", "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "ora-22293", LOB_OPENED));
                             return oracleEnding(22293, LOB_OPENED);
                         }
                         if (session.lobs.stream().filter(x -> x.open != null).count() >= OPEN_LOBS) {
@@ -11080,16 +11084,17 @@ final class CobolSql {
             String[] names = new String[2];
             CobolDescription.Bfile found = file(s, h, handle, names);
             Result2 unopened = null;
+            Unspecified.Decision notice = null;
             if (!session.locators.get(handle).isOpen) {
                 String text = "not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)";
                 String message = "ORA-22289: cannot perform " + operation + " operation on an unopened file or LOB";
-                measuredLob("USQ008", text, "ora-22289", message);
+                notice = measuredLob("USQ008", text, "ora-22289", message);
                 unopened = oracleEnding(22289, message);
             }
             if (found == null) {
                 throw wrong("the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input");
             }
-            return new OpenedFile(found.content(), unopened);
+            return new OpenedFile(found.content(), unopened, notice);
         }
 
         /** `Executing::lob_read`: READ, in one piece, or by polling (13-15). */
@@ -11103,11 +11108,10 @@ final class CobolSql {
             long handle = locator(s, src);
             String kind = src.handle;
             List<Integer> units;
-            Result2 unopened = null;
+            OpenedFile opened = null;
             if (kind.equals("Bfile")) {
                 units = new ArrayList<>();
-                OpenedFile opened = openFile(s, src, handle, "READ", "FILEREAD");
-                unopened = opened.unopened();
+                opened = openFile(s, src, handle, "READ", "FILEREAD");
                 for (byte b : opened.content()) {
                     units.add(b & 0xFF);
                 }
@@ -11122,8 +11126,9 @@ final class CobolSql {
             long wanted = polling ? left : Math.min(left, amount);
             // A BFILE which its locator did not open (USQ008, measured): ORA-22289 when the database would be asked for data; the
             // amount and the buffer stay as they are.
-            if (unopened != null && wanted > 0) {
-                return unopened;
+            if (opened != null && opened.unopened() != null && wanted > 0) {
+                noted(opened.notice());
+                return opened.unopened();
             }
             int taken = 0;
             java.io.ByteArrayOutputStream data = new java.io.ByteArrayOutputStream();

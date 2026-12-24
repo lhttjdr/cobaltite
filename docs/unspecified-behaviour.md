@@ -468,12 +468,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ008` | READ or LOAD FROM FILE of a BFILE which its locator did not open | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB", LOADFROMFILE for LOAD; the amount and the buffer stay as they were |
 
 - Measured on 2026-12-25 with DBMS_LOB.OPEN, READ and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program.
-- READ or LOAD which asks for no data (nothing after the offset) gives no error, as the database is then not asked.
+- READ or LOAD which asks for no data (nothing after the offset) gives no error, as the database is then not asked, and no warning, as no measured value is used; by default it is refused as the others.
 - DESCRIBE is no place of `USQ008`: the attributes of a BFILE need no OPEN (DBMS_LOB.GETLENGTH gave the length of an unopened BFILE).
 - The texts of ORA-22293 and ORA-22289 were measured with NLS_LANG in AMERICAN. With another language in NLS_LANG their text is not known, and `measured` refuses `USQ007` and `USQ008` too; `USQ006` has no text.
 - With `[database]` and `connect` these statements go to the database, and no point is decided: the points are those of the answers of a description.
 - Java does the same, and tells the warning when the run ends, as `run` does ("warning: ... (reached n times)").
-- Not yet: a compiled program writes no warning for a point accepted while it runs, as for `USQ051`, and these points are not tested compiled.
+- A compiled program does the same, and tells the warnings when it ends, as `run` does (apps/cobaltite-cli/tests/compile: `sql-oracle-lob-measured`, `sql-oracle-lob-refused`).
 - Tests: `lob_points_no_manual_settles` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `unguaranteed`, `measured`, NLS_LANG in JAPANESE), `accepted_lob_points_warn_as_run_does_13_14_13_16` (crates/cobaltite-java/tests/sql.rs), `lob_points_measured_on_oracle_free_13_14_13_16` (crates/cobaltite-rules/tests/unspecified_sql.rs), `lob_points_measured_usq006_usq007_usq008` (apps/cobaltite-cli/tests/oracle.rs: the database, the answers at both levels, Java with both).
 
 `USQ051`: a block of PL/SQL gives a CHARF host variable, or an element of a CHARF host table, a value longer than its bytes. It is refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning.

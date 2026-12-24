@@ -468,12 +468,12 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `USQ008` | 对其定位器未打开的 BFILE 执行 READ 或 LOAD FROM FILE | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB"，LOAD 时为 LOADFROMFILE；数量和缓冲区保持不变 |
 
 - 2026-12-25 用 DBMS_LOB.OPEN、READ 和 LOADFROMFILE 实测，即 `run` 连接数据库时发送的调用，在 SQL\*Plus 和程序中都测了。
-- 不要求数据的 READ 或 LOAD（偏移之后已无数据）不报错，因为此时不询问数据库。
+- 不要求数据的 READ 或 LOAD（偏移之后已无数据）不报错，因为此时不询问数据库；也不给出警告，因为没有用到实测值；默认级别下与其他情形一样拒绝。
 - DESCRIBE 不是 `USQ008` 的位置：BFILE 的属性不需要 OPEN（对未打开的 BFILE，DBMS_LOB.GETLENGTH 给出了长度）。
 - ORA-22293 和 ORA-22289 的文本是在 NLS_LANG 为 AMERICAN 时实测的。NLS_LANG 为其他语言时文本未知，`measured` 对 `USQ007` 和 `USQ008` 也拒绝；`USQ006` 没有文本。
 - 有 `[database]` 和 `connect` 时，这些语句发给数据库，不判定任何点：这些点属于描述文件的应答。
 - Java 的做法相同，并在运行结束时像 `run` 一样给出警告（"warning: ... (reached n times)"）。
-- 尚未完成：编译后的程序对运行中接受的点不输出警告，与 `USQ051` 相同；这些点也还没有以编译后的程序测试。
+- 编译后的程序做法相同，并在结束时像 `run` 一样给出警告（apps/cobaltite-cli/tests/compile：`sql-oracle-lob-measured`、`sql-oracle-lob-refused`）。
 - 测试：`lob_points_no_manual_settles`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认、`unguaranteed`、`measured`、NLS_LANG 为 JAPANESE）、`accepted_lob_points_warn_as_run_does_13_14_13_16`（crates/cobaltite-java/tests/sql.rs）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq006_usq007_usq008`（apps/cobaltite-cli/tests/oracle.rs：数据库、两种级别下的应答、两者的 Java）。
 
 `USQ051`：PL/SQL 块赋给 CHARF 宿主变量或 CHARF 宿主表的元素一个比其字节更长的值。默认拒绝；`measured` 按 Oracle Database Free 23.26.4 的做法执行，并给出警告。

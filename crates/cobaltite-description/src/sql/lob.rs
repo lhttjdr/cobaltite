@@ -4,6 +4,7 @@
 
 use super::*;
 use cobaltite_runtime::sql::{LobAttribute, LobPiece, LobRole, LobStatement, LobVerb};
+use cobaltite_rules::unspecified::Notice;
 
 mod database;
 
@@ -686,8 +687,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let bytes: Vec<u8> = content.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
                 // A BFILE which its locator did not open (USQ008, measured): ORA-22289, and nothing when
                 // there is nothing to load, as the database is then not asked (`LobOp::Load` of oracle.rs).
-                if let Some(ending) = unopened {
-                    return Ok(if bytes.is_empty() { result } else { Result2 { ending, ..Result2::default() } });
+                if let Some((ending, notice)) = unopened {
+                    if bytes.is_empty() {
+                        return Ok(result);
+                    }
+                    cobaltite_rules::unspecified::note(&notice);
+                    return Ok(Result2 { ending, ..Result2::default() });
                 }
                 let to_kind = self.session.locators[&to_handle].kind;
                 let units: Vec<u32> = if to_kind == HandleKind::Blob {
@@ -713,7 +718,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // USQ006, measured: no error; the BFILE stays open by its locator, as one of
                         // SESSION_MAX_OPEN_FILES, and one CLOSE closes it.
                         let place = format!("not supported: {}, as {} opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name);
-                        self.measured_lob("USQ006", place, "no-error", None)?;
+                        cobaltite_rules::unspecified::note(&self.measured_lob("USQ006", place, "no-error", None)?);
                         return Ok(result);
                     }
                     if self.session.locators.values().filter(|l| l.is_open).count() >= OPEN_FILES {
@@ -725,7 +730,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if self.session.lobs[i].open.is_some() {
                         // USQ007, measured: ORA-22293, whatever the two modes; the LOB stays open as it was.
                         let place = format!("not supported: {}, as the LOB of {} is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name);
-                        self.measured_lob("USQ007", place, "ora-22293", Some(LOB_OPENED))?;
+                        cobaltite_rules::unspecified::note(&self.measured_lob("USQ007", place, "ora-22293", Some(LOB_OPENED))?);
                         return Ok(Result2 { ending: oracle_ending(22293, LOB_OPENED.to_string()), ..Result2::default() });
                     }
                     if self.session.lobs.iter().filter(|l| l.open.is_some()).count() >= OPEN_LOBS {
@@ -763,15 +768,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// only when the locator opened it (13-15, 13-16). One which it did not open is the point
     /// USQ008: refused by default; with the value measured on Oracle Database Free, the ending of
     /// ORA-22289 for the `operation` of DBMS_LOB which the database names (FILEREAD for READ,
-    /// LOADFROMFILE for LOAD), which the caller gives when the database would be asked for data.
-    fn open_file(&self, s: &Sql<M::Place>, h: &Host<M::Place>, handle: u64, what: &str, operation: &str) -> Done<(&'a [u8], Option<Ending>)> {
+    /// LOADFROMFILE for LOAD), which the caller gives, with the notice of the point, only when the
+    /// database would be asked for data. A statement which asks for none is done as with an open
+    /// BFILE, without the notice, as no measured value is used then.
+    fn open_file(&self, s: &Sql<M::Place>, h: &Host<M::Place>, handle: u64, what: &str, operation: &str) -> Done<(&'a [u8], Option<(Ending, Notice)>)> {
         let (d, f, found) = self.file(s, h, handle)?;
         let mut unopened = None;
         if !self.session.locators[&handle].is_open {
             let text = format!("not supported: {}, as {} did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of {what} (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)", short(&s.text), h.name);
             let message = format!("ORA-22289: cannot perform {operation} operation on an unopened file or LOB");
-            self.measured_lob("USQ008", text, "ora-22289", Some(&message))?;
-            unopened = Some(oracle_ending(22289, message));
+            let notice = self.measured_lob("USQ008", text, "ora-22289", Some(&message))?;
+            unopened = Some((oracle_ending(22289, message), notice));
         }
         match found {
             Some(b) => Ok((&b.content, unopened)),
@@ -780,11 +787,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// The decision at the point `code` of a LOB statement which the database answers (USQ006 to
-    /// USQ008, `unspecified/sql.toml`): `Ok` after the notice of the value measured on Oracle
-    /// Database Free, which has to be `value`, or the refusal at `place`. `message` is the text of
+    /// USQ008, `unspecified/sql.toml`): the notice of the value measured on Oracle Database Free,
+    /// which has to be `value`, for the caller to note when the statement takes that value, or the
+    /// refusal at `place`. `message` is the text of
     /// the error which the database gave, if any, measured with NLS_LANG in AMERICAN: with another
     /// language of NLS_LANG its text is not known, and the place refuses at every level.
-    fn measured_lob(&self, code: &str, place: String, value: &str, message: Option<&str>) -> Done<()> {
+    fn measured_lob(&self, code: &str, place: String, value: &str, message: Option<&str>) -> Done<Notice> {
         match self.decide(code) {
             Err(defect) => wrong(format!("{place} ({defect})")),
             Ok(Decision::Refuse(r)) => wrong(r.with(&place)),
@@ -799,8 +807,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return wrong(format!("{place} ({code}: Oracle Database Free{version} gave \"{message}\" with NLS_LANG in AMERICAN; its text in {language}, which NLS_LANG asks for, was not measured)"));
                     }
                 }
-                cobaltite_rules::unspecified::note(&notice);
-                Ok(())
+                Ok(notice)
             }
         }
     }
@@ -833,7 +840,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let wanted = if polling { left } else { left.min(amount as usize) };
         // A BFILE which its locator did not open (USQ008, measured): ORA-22289 when the database
         // would be asked for data (`lob_read_on_database`); the amount and the buffer stay as they are.
-        if let Some(ending) = unopened.filter(|_| wanted > 0) {
+        if let Some((ending, notice)) = unopened.filter(|_| wanted > 0) {
+            cobaltite_rules::unspecified::note(&notice);
             return Ok(Result2 { ending, ..Result2::default() });
         }
         let mut taken = 0;

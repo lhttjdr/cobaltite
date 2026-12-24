@@ -468,12 +468,12 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `USQ008` | ロケーターが開いていない BFILE の READ または LOAD FROM FILE | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB"、LOAD では LOADFROMFILE。量とバッファーは元のまま |
 
 - 2026-12-25 に、`run` がデータベースに送る DBMS_LOB.OPEN、READ、LOADFROMFILE で、SQL\*Plus とプログラムの両方で測定しました。
-- データを求めない READ や LOAD（オフセットの後にデータがない）はエラーになりません。そのときデータベースに問い合わせないからです。
+- データを求めない READ や LOAD（オフセットの後にデータがない）はエラーになりません。そのときデータベースに問い合わせないからです。測定値を使わないので警告も出しません。既定ではほかと同じく拒否します。
 - DESCRIBE は `USQ008` の場所ではありません。BFILE の属性に OPEN は要りません（開いていない BFILE でも DBMS_LOB.GETLENGTH は長さを返しました）。
 - ORA-22293 と ORA-22289 のテキストは NLS_LANG が AMERICAN のときに測定しました。NLS_LANG がほかの言語ならテキストは分からないので、`measured` でも `USQ007` と `USQ008` を拒否します。`USQ006` にはテキストがありません。
 - `[database]` と `connect` があれば、これらの文はデータベースに送られ、点は判定しません。これらの点は記述ファイルの応答のものです。
 - Java も同じに動き、実行の終わりに `run` と同じ警告を出します（"warning: ... (reached n times)"）。
-- 未対応：コンパイルしたプログラムは、実行中に受け入れた点の警告を出しません（`USQ051` と同じ）。これらの点はコンパイルしたプログラムではまだテストしていません。
+- コンパイルしたプログラムも同じに動き、終わるときに `run` と同じ警告を出します（apps/cobaltite-cli/tests/compile：`sql-oracle-lob-measured`、`sql-oracle-lob-refused`）。
 - テスト：`lob_points_no_manual_settles`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`unguaranteed`、`measured`、NLS_LANG が JAPANESE）、`accepted_lob_points_warn_as_run_does_13_14_13_16`（crates/cobaltite-java/tests/sql.rs）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq006_usq007_usq008`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベルでの応答、両方での Java）。
 
 `USQ051`：PL/SQL ブロックが CHARF のホスト変数、または CHARF のホスト表の要素に、そのバイト数より長い値を与えるもの。既定では拒否し、`measured` では Oracle Database Free 23.26.4 と同じに動き、警告を出します。

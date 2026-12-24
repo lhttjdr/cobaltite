@@ -4312,7 +4312,21 @@ fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32,
     let blob = format!("{files}{}", answer("SELECT B INTO ...", "rows = [[{ hex = '0102' }]]"));
     refused(&blob, &load(1), "USQ008", None);
     assert_eq!(measured(&blob, &load(1), "USQ008"), ok("-0000022289 99999 ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o\n"));
-    assert_eq!(measured(&blob, &load(20).replace(shown, "DISPLAY SQLCODE."), "USQ008"), ok("+0000000000\n"));
+    // A LOAD or READ which asks for no data uses no measured value, so it gives no notice: nothing is
+    // loaded, and READ after the end is NOT FOUND, as with an open BFILE. The default refuses them too.
+    let unasked = |toml: &str, procedure: &str| {
+        let ended = with_unspecified("USQ008=measured", || run(toml, procedure));
+        assert!(cobaltite_interp::reached().reached.is_empty(), "{procedure}");
+        ended
+    };
+    let nothing = load(20).replace(shown, "DISPLAY SQLCODE.");
+    refused(&blob, &nothing, "USQ008", None);
+    assert_eq!(unasked(&blob, &nothing), ok("+0000000000\n"));
+    let after_end = format!("{set} MOVE 4 TO AMT. MOVE 20 TO OFF. SQL{{LOB READ :AMT FROM :A-BFILE AT :OFF INTO :BUF}}. DISPLAY SQLCODE AMT.");
+    assert_eq!(unasked(files, &after_end), ok("+0000001403+000000000\n"));
+    // Nor does a statement which is not done: a file which is not in `bfiles`.
+    let elsewhere = files.replace("a.txt", "b.txt");
+    assert!(unasked(&elsewhere, closed).1.unwrap_err().contains("is not in `bfiles` of the description of the input"));
     // The texts were measured with NLS_LANG in AMERICAN: in another language they are not known, and
     // the place refuses at measured too; USQ006 has no text.
     let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{files}");
