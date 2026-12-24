@@ -552,6 +552,20 @@ const CHECKREFMOD_CAME_WITH_2_2: &str = "which came with Visual COBOL and Enterp
 
 const CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72; the lists of the directives, HRCDRHCDIR0W, of 2.3 and 2.3 Update 1 do not have it)";
 
+/// [MF] Why COMP5-BYTE-ORDER"PORTABLE" is refused where the directive is there (levels 16 to 18, up to 2.2 Update 2).
+const COMP5_PORTABLE: &str = "which makes COMP-5 items big-endian, as on the mainframe, whatever the machine (HRCDRHCDIRCD of Enterprise Developer 2.1 to 2.2 Update 2): COMP-5 items are in the order of the bytes of the machine here (COMP5-BYTE-ORDER\"NATIVE\", the default), and the other order is not made";
+
+/// The directives of Micro Focus which went with a product of levels 16 to 18 after the first one of their level which
+/// has them, by the pages of each Japanese edition (tools/mf-manuals/ja-editions-directives.tsv): the name without hyphens,
+/// the level, the first product without it (refused there and at the later products of that level, and at level 18
+/// alone, which stands for 2.3 Update 2), and why. The later levels do not have it either (MF_LEVELS_16_TO_19, MF_LEVELS).
+const MF_GONE_WITH: &[(&str, u32, &str, &str)] = &[("COMP5BYTEORDER", 18, "2.3", COMP5_BYTE_ORDER_GONE_WITH_2_3)];
+
+/// [MF] HRCDRHCDIRCD, the page of COMP5-BYTE-ORDER, is in the books of the directives of Enterprise Developer 2.1 to 2.2
+/// Update 2 and in none from 2.3 on (tools/mf-manuals/ja-editions-directives.tsv: absent in 2.3, 2.3 Update 1, 2.3 Update 2
+/// and 3.0 to 11.0; the list of the directives, HRCDRHCDIR0W, of 2.3 does not have it).
+const COMP5_BYTE_ORDER_GONE_WITH_2_3: &str = "which went with Visual COBOL and Enterprise Developer 2.3: its page (HRCDRHCDIRCD) is in the books of the directives of Enterprise Developer 2.1 to 2.2 Update 2 only, not in those of 2.3, 2.3 Update 1 and 2.3 Update 2, nor in their lists of the directives (HRCDRHCDIR0W)";
+
 /// [MF] The products whose page of DBCS gives NODBCS as the default with no platform (see [`Settings::dbcs_level`]), and the
 /// levels which stand for the latest of them, 16 to 19 (2.2, 2.2 Update 1, 2.3 Update 2, 4.0).
 const NODBCS_ON_EVERY_PLATFORM: [&str; 13] = ["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0", "16", "17", "18", "19"];
@@ -720,6 +734,12 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
     let came = |n: &str| MF_CAME_WITH.iter().find(|(each, ..)| *each == n);
     if let Some((_, from, first, why)) = came(&name).or_else(|| name.strip_prefix("NO").and_then(came)) {
         return (level < *from || product_before(rules, first)).then_some(*why);
+    }
+    let gone = |n: &str| MF_GONE_WITH.iter().find(|(each, ..)| *each == n);
+    if let Some((_, at, first, why)) = gone(&name).or_else(|| name.strip_prefix("NO").and_then(gone)) {
+        if level == *at && !product_before(rules, first) {
+            return Some(*why);
+        }
     }
     match level {
         0..=12 if !has(0) => Some(
@@ -3329,8 +3349,13 @@ enum DialectBook {
     Ed50,
 }
 
+/// [MF] Why DIALECT"MF" and DIALECT"ANS85" are refused before level 16: their lists in the books of the directives up to
+/// level 12 differ from those of 2.1 and later, which are what is done here (cyadir of Server Express 4.0 SP2: DIALECT"MF"
+/// has no FASTINIT and has NOCOMS85, DBCS"3", SEG and MF"11"), and of levels 13 to 15 no book of the directives is here.
+const DIALECT_LISTS_BEFORE_16: &str = "as what it sets before level 16 is not checked here: the lists of the dialects in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) differ from those of Enterprise Developer 2.1 and later (DIALECT\"MF\" of Server Express 4.0 SP2 has no FASTINIT and has NOCOMS85, DBCS\"3\", SEG and MF\"11\"), and no book of the directives of levels 13 to 15 is here (searched: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here, and the Wayback Machine)";
+
 /// [MF] The book of the dialects for the product of the rules; `None` where those of 11.0 count: from level 21 on, for `MF`
-/// alone, and before level 16, whose books (cyadir of Server Express) are not followed for DIALECT yet. A level alone
+/// alone, and before level 16, where DIALECT"MF" and "ANS85" are refused ([`DIALECT_LISTS_BEFORE_16`]) and the other dialects for what they set. A level alone
 /// stands for its latest product: `MF:16` for 2.2, `MF:18` for 2.3 Update 2, `MF:19` for 4.0.
 fn dialect_book(rules: &Rules) -> Option<DialectBook> {
     use DialectBook::*;
@@ -3931,8 +3956,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("COMP6", Some("1" | "2" | "3")) => Effect::None,
         // HRCDRHCDIRCD of Enterprise Developer 2.1 to 2.2 Update 2: NATIVE, the order of the bytes of the machine, is its
         // default ("省略値: COMP5-BYTE-ORDER"NATIVE""), so it changes nothing; DIALECT"MF" of 2.1 to 2.2 Update 1 sets it
-        // (HRCDRHCDIRB7). PORTABLE, big-endian whatever the machine, is not done. The later books do not have it (MF_LEVELS).
+        // (HRCDRHCDIRB7). PORTABLE, big-endian whatever the machine, is not done. From 2.3 on the books do not have it (MF_GONE_WITH, MF_LEVELS).
         ("COMP5BYTEORDER", Some("NATIVE")) if matches!(level_of_micro_focus(given), Some(16..=18)) => Effect::None,
+        ("COMP5BYTEORDER", Some("PORTABLE")) if matches!(level_of_micro_focus(given), Some(16..=18)) => Refused(COMP5_PORTABLE),
         ("COMP5BYTEORDER", _) if level_of_micro_focus(given).is_none_or(|level| level >= 24) => {
             Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")
         }
@@ -4379,6 +4405,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // when the file is opened and closed, nor what a shorter record or an
         // ACCEPT at the end of the file does.
         ("INDD" | "OUTDD", _) => Refused("as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
+        // Before level 16 the lists of the dialects of the books of the directives are not followed (T0401, T0420); MF and
+        // ANS85 are the only dialects which would be taken there, all others are refused for what they set.
+        ("DIALECT", Some(dialect)) if level_of_micro_focus(given).is_some_and(|l| l < 16) && matches!(micro_focus_dialect_name(dialect), "MF" | "ANS85") => {
+            Refused(DIALECT_LISTS_BEFORE_16)
+        }
         // DOSVS has no page in 2.1 and 2.2 (level 16).
         ("DIALECT", Some(dialect)) if dialect.eq_ignore_ascii_case("DOSVS") && dialect_book(given) == Some(DialectBook::Ed21To22) => Refused(DOSVS_WITHOUT_PAGE),
         // The pages of 2.1 to 2.3 Update 2 name the dialects of COBOL/370 both ways: COBOL370 in the list of the DIALECT page of 2.1
@@ -5272,8 +5303,13 @@ mod tests {
             assert_eq!(at(level, "NOTRUNC"), [""; 0], "{level}");
         }
         assert!(!MF_LEVELS.iter().any(|(name, _)| matches!(*name, "MF" | "MFLEVEL" | "TRUNC")));
-        // Before level 16 what DIALECT sets is of the pages of 11.0, and its items are not checked by the level.
-        assert_eq!(at("MF:12", "DIALECT\"ANS85\""), at("MF", "DIALECT\"ANS85\""));
+        // Before level 16 DIALECT"MF" and "ANS85" are refused, as their lists there are not followed (T0401; cyadir of
+        // Server Express 4.0 SP2 differs from HRCDRHCDIRB0 and B7 of 2.1 and later).
+        for level in ["MF:10", "MF:12", "MF:SX4.0SP2", "MF:15"] {
+            for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\""] {
+                assert_eq!(at(level, line), [format!("not supported: the option {line}, {DIALECT_LISTS_BEFORE_16}")], "{line} {level}");
+            }
+        }
     }
 
     /// The directives which only the books up to level 12 have (cyadir of Object COBOL 4.1, OC, and Server Express
@@ -5721,6 +5757,9 @@ mod tests {
         }
         assert_eq!(refused("MF:12", "RECMODE\"COBOL370\""), [format!("not supported: the option RECMODE\"COBOL370\", {RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1}")]);
         // PERFORM-TYPE: COB370 up to 4.0, COBOL370 and OS390 from 5.0 (HRCDRHCDIR53).
+        for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
+            assert_eq!(refused("MF:12", line), [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_5_0}")]);
+        }
         for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19"] {
             assert_eq!(taken(syntax, "PERFORM-TYPE\"COB370\"").perform_depth, taken("MF", "PERFORM-TYPE\"COBOL370\"").perform_depth, "{syntax}");
             for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
@@ -5735,10 +5774,15 @@ mod tests {
         for syntax in ["MF:5.0", "MF"] {
             taken(syntax, "PERFORM-TYPE\"COBOL370\" PERFORM-TYPE\"OS390\"");
         }
-        // COMP5-BYTE-ORDER is a directive of 2.1 to 2.2 Update 2 (HRCDRHCDIRCD), NATIVE its default.
-        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:16", "MF:17", "MF:18"] {
+        // COMP5-BYTE-ORDER is a directive of 2.1 to 2.2 Update 2 (HRCDRHCDIRCD), NATIVE its default; gone from 2.3 on.
+        for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:16", "MF:17"] {
             assert!(taken(syntax, "COMP5-BYTE-ORDER\"NATIVE\"").does_same(&Settings::new(rules(syntax))), "{syntax}");
-            assert_eq!(refused(syntax, "COMP5-BYTE-ORDER\"PORTABLE\"").len(), 1, "{syntax}");
+            assert_eq!(refused(syntax, "COMP5-BYTE-ORDER\"PORTABLE\""), [format!("not supported: the option COMP5-BYTE-ORDER\"PORTABLE\", {COMP5_PORTABLE}")], "{syntax}");
+        }
+        for syntax in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:18"] {
+            for line in ["COMP5-BYTE-ORDER\"NATIVE\"", "COMP5-BYTE-ORDER\"PORTABLE\""] {
+                assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {COMP5_BYTE_ORDER_GONE_WITH_2_3}")], "{syntax}");
+            }
         }
         for syntax in ["MF:19", "MF", "MF:12"] {
             let all = refused(syntax, "COMP5-BYTE-ORDER\"NATIVE\"");

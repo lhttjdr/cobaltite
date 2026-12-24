@@ -107,7 +107,7 @@
 2.1 到 11.0 的日文手册来自 amc 的索引 `manuals.asp`，Cobaltite 引用其中的 Eclipse 手册（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
 - Visual Studio 手册列出相同的页面；文字不同的页面（多是 Eclipse 写 JVM 的地方写成 .NET（ILGEN））按各版本最新的 IDE 放在 `reference/` 中。
-- 2.1 到 2.3 Update 2 的指令在 `DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`，`DBCS`、`PRESERVECASE`、`FASTINIT` 和 `SOURCE-ENCODING` 的默认值，`ARITHMETIC` 的 `$SET` 以及拒绝 `CHECKREFMOD` 的理由上按各自的页面处理。2.3 之后才有的取值（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV` 和 `PRINT-EXT` 的取值，以及 11.0 的参数 `ROCKET`）在其产品之前被拒绝（T0400）；`DIALECT` 设定的内容以及 `DIALECT`、`RECMODE` 和 `PERFORM-TYPE` 的名称 `COB370` 从 2.1 到 5.0 按各产品的页面处理（T0401）（[列表](../../evidence/micro-focus.md#mf-amc-ja-editions)）。
+- 2.1 到 2.3 Update 2 的指令在 `DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`，`DBCS`、`PRESERVECASE`、`FASTINIT` 和 `SOURCE-ENCODING` 的默认值，`ARITHMETIC` 的 `$SET` 以及拒绝 `CHECKREFMOD` 的理由上按各自的页面处理。2.3 之后才有的取值（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV` 和 `PRINT-EXT` 的取值，以及 11.0 的参数 `ROCKET`）在其产品之前被拒绝（T0400）；`DIALECT` 设定的内容以及 `DIALECT`、`RECMODE` 和 `PERFORM-TYPE` 的名称 `COB370` 从 2.1 到 5.0 按各产品的页面处理（T0401）（[列表](../../evidence/micro-focus.md#mf-amc-ja-editions)）。`COMP5-BYTE-ORDER` 只在 2.1 到 2.2 Update 2 中被接受（HRCDRHCDIRCD）；级别 16 之前 `DIALECT"MF"` 和 `DIALECT"ANS85"` 被拒绝，因为 cyadir 的列表与 2.1 的不同且未遵循（T0401，[dialect-versions.md](../dialect-versions.md)）。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams)。
 

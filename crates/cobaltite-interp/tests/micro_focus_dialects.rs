@@ -153,23 +153,60 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
             refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer 5.0"));
         }
     }
+    // Before 2.1 the page of PERFORM-TYPE has only MF, OSVS and RM (cyadir of Server Express 4.0 SP2).
+    for value in ["COBOL370", "OS390"] {
+        refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), "MF:12"), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer 5.0"));
+    }
     for syntax in ["MF:5.0", "MF"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"COBOL370\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
         refused(at(&program("PERFORM-TYPE\"COB370\""), syntax), "not supported: the option PERFORM-TYPE\"COB370\", which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53)");
     }
 }
 
-/// HRCDRHCDIRCD: COMP5-BYTE-ORDER is a directive of 2.1 to 2.2 Update 2 (level 18 has what one of its products has), with
-/// NATIVE, the order of the bytes of the machine, as its default, so NATIVE changes nothing; PORTABLE is not done. The books
-/// of the other levels do not have it.
+/// HRCDRHCDIRCD: COMP5-BYTE-ORDER is a directive of 2.1 to 2.2 Update 2, with NATIVE, the order of the bytes of the machine,
+/// as its default, so NATIVE changes nothing; PORTABLE, big-endian whatever the machine, is not done. The page is gone from
+/// 2.3 on (tools/mf-manuals/ja-editions-directives.tsv), so level 18, which 2.2 Update 2 shares with 2.3 to 2.3 Update 2 and
+/// which alone stands for 2.3 Update 2, refuses it; the books of the other levels do not have it.
 #[test]
 fn comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd() {
     let data = "01 C PIC S9(4) COMP-5 VALUE -2.\n01 X REDEFINES C PIC X(2).";
     let procedure = "    DISPLAY C";
-    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:16", "MF:17", "MF:18"] {
+    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.2U2", "MF:16", "MF:17"] {
         assert_eq!(shown(at(&fixed("COMP5-BYTE-ORDER\"NATIVE\"", data, procedure), syntax)), shown(at(&fixed("", data, procedure), syntax)), "{syntax}");
-        refused(at(&fixed("COMP5-BYTE-ORDER\"PORTABLE\"", data, procedure), syntax), "not supported: the option COMP5-BYTE-ORDER\"PORTABLE\"");
+        refused(
+            at(&fixed("COMP5-BYTE-ORDER\"PORTABLE\"", data, procedure), syntax),
+            "not supported: the option COMP5-BYTE-ORDER\"PORTABLE\", which makes COMP-5 items big-endian, as on the mainframe, whatever the machine (HRCDRHCDIRCD",
+        );
+    }
+    for syntax in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:18"] {
+        for value in ["NATIVE", "PORTABLE"] {
+            refused(
+                at(&fixed(&format!("COMP5-BYTE-ORDER\"{value}\""), data, procedure), syntax),
+                &format!("not supported: the option COMP5-BYTE-ORDER\"{value}\", which went with Visual COBOL and Enterprise Developer 2.3: its page (HRCDRHCDIRCD)"),
+            );
+            refused(lowered(&fixed("", data, procedure), syntax, &[&format!("COMP5-BYTE-ORDER\"{value}\"")]), "which went with Visual COBOL and Enterprise Developer 2.3");
+        }
     }
     refused(at(&fixed("COMP5-BYTE-ORDER\"NATIVE\"", data, procedure), "MF:19"), "not supported: the option COMP5-BYTE-ORDER\"NATIVE\", which is no directive of level 19");
     refused(at(&fixed("COMP5-BYTE-ORDER\"NATIVE\"", data, procedure), "MF"), "not supported: the option COMP5-BYTE-ORDER\"NATIVE\", which none of the 430 pages of the directives of Visual COBOL 11.0 has");
+}
+
+/// Before level 16 DIALECT"MF" and DIALECT"ANS85" are refused before anything runs: the lists of the dialects in the books
+/// of the directives up to level 12 differ from those of 2.1 and later (cyadir of Server Express 4.0 SP2: DIALECT"MF" has no
+/// FASTINIT and has NOCOMS85, DBCS"3" and SEG; HRCDRHCDIRB0, B7 of 2.1 to 11.0), and of levels 13 to 15 no book of the
+/// directives is here. Without DIALECT the program runs as without FASTINIT, which no book up to level 12 has; DIALECT"MF" would
+/// else set the FASTINIT of 3.0 and later.
+#[test]
+fn dialect_mf_and_ans85_refused_before_level_16_cyadir() {
+    let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).";
+    let procedure = "    MOVE 'abcdef' TO TV\n    INITIALIZE T\n    DISPLAY '[' TV ']'";
+    let why = "as what it sets before level 16 is not checked here: the lists of the dialects in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) differ";
+    for syntax in ["MF:10", "MF:12", "MF:SX4.0SP2", "MF:13", "MF:15"] {
+        for dialect in ["MF", "ANS85"] {
+            let expected = format!("not supported: the option DIALECT\"{dialect}\", {why}");
+            refused(at(&fixed(&format!("DIALECT\"{dialect}\""), data, procedure), syntax), &expected);
+            refused(lowered(&fixed("", data, procedure), syntax, &[&format!("DIALECT\"{dialect}\"")]), &expected);
+        }
+        assert_eq!(shown(at(&fixed("", data, procedure), syntax)), "[a c e ]\n", "{syntax}");
+    }
 }

@@ -252,10 +252,16 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - `DIALECT"MF"` 从 3.0 起才设定 `FASTINIT`（HRCDRHCDIRB7），因此在 2.1 到 2.3 Update 2 中，它之前的 `FASTINIT` 或 `NOFASTINIT` 保持不变；在 2.1 到 2.2 Update 1 中它还设定默认值 `COMP5-BYTE-ORDER"NATIVE"`，不改变任何东西（HRCDRHCDIRCD）；
   - `DIALECT"ANS85"` 到 4.0 为止设定 `COMS85`（HRCDRHCDIRB0），而 `COMS85` 从级别 13 起被拒绝（COBCH1895），所以它在这些版本中被拒绝；5.0 起被接受；
   - `DIALECT"DOSVS"` 在 2.1 和 2.2 中被拒绝：它们的 DIALECT 页面链接到不存在的 HRCDRHCDIRB4，也没有 GUID-890698BF；
-  - 大型机方言还有更多项不同（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` 等），但因为设定 `COBFSTATCONV` 或 `NOANS85`，在所有级别仍被拒绝；
+  - 大型机方言还有更多项不同（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` 等），但因为设定 `COBFSTATCONV` 或 `NOANS85`，在所有级别仍被拒绝；`BS2000` 因它同时设定的指令 `BS2000` 被拒绝（HRCDRHCDIR1K）；
   - COBOL/370 的方言在 2.1 到 2.3 的 DIALECT 页面列表中叫 `COBOL370`（HRCDRHCDIR2P），在 2.1 到 2.3 Update 2 自己的页面上叫 `COB370`、`COB371` 和 `COB372`（HRCDRHCDIRB3）：这些版本两个名称都接受，而该方言无论用哪个名称都因设定 `COBFSTATCONV` 被拒绝；在其他级别，`COB370` 因名称被拒绝；
   - `RECMODE"COB370"` 在 2.1 到 2.3 中接受，`COBOL370` 从 2.3 Update 1 起接受（HRCDRHCDIR5H）；`PERFORM-TYPE"COB370"` 在 2.1 到 4.0 中接受，`COBOL370` 和 `OS390` 从 5.0 起接受（HRCDRHCDIR53）；在其他级别各自被拒绝。
-- 级别 16 之前，`DIALECT` 设定的是 11.0 页面给出的内容：这些级别的 cyadir 列表尚未遵循。
+- 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 在执行任何东西之前被拒绝；其他方言在那里因其设定的内容被拒绝（cobaltite-interp 的 `micro_focus_dialects.rs` 中的测试 `dialect_mf_and_ans85_refused_before_level_16_cyadir`）：
+  - 到级别 12 为止的指令手册（Object COBOL 4.1 和 Server Express 1.0、2.0、2.2 SP1、4.0 SP2 的 cyadir）中的方言列表与 2.1 及以后的不同：Server Express 4.0 SP2 的 `DIALECT"MF"` 没有 `FASTINIT`，而有 `NOCOMS85`、`DBCS"3"`、`SEG` 和 `MF"11"`；
+  - 级别 13 到 15 的指令手册这里没有。
+- `COMP5-BYTE-ORDER` 只是 2.1 到 2.2 Update 2 的指令（HRCDRHCDIRCD；`micro_focus_dialects.rs` 中的测试 `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd`）：
+  - 默认值 `NATIVE` 被接受，不改变任何东西；
+  - `PORTABLE`（不论机器，COMP-5 一律为大端序）被拒绝，因为这里 COMP-5 项按机器的字节序存放；
+  - 从 2.3 起，以及单独的级别 18（代表 2.3 Update 2），该指令被拒绝：它的页面已不存在（`tools/mf-manuals/ja-editions-directives.tsv`）；其他级别也没有它。
 - 2.3 之后才有的取值和写法，在它们之前的产品和更低的级别上被拒绝，来自源程序之外时也一样（T0400；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_values.rs`）：
   - 2.3 Update 1 起：`NO-SOURCETABSTOP`（HRCDRHCDIRCE）、`SIGN` 的方言值和模式值（HRCDRHCDIR61；2.3 只有 `ASCII` 和 `EBCDIC`）、`RECMODE"RMCOBOL"`（HRCDRHCDIR5H）、`DIALECT"ACU"`（HRCDRHCDIR2P）和 `NOPRINT-EXT`（HRCDRHCDIR58）；
   - 2.3 Update 2 起：`COMP"opt"`（HRCDRHCDIR1Z）；
