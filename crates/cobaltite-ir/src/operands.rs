@@ -377,12 +377,20 @@ impl Lowerer<'_> {
             if text.trim_start().to_uppercase().starts_with("ALL ") {
                 return error(p, format!("{text} cannot be in a concatenation expression, as it is a figurative constant with ALL"));
             }
-            let operand = match p.name() {
-                Some("literalValue") => self.literal_text(&text, p)?,
-                Some("literal") => self.literal(p)?,
-                Some("constant") => self.operand(&only(p)?)?,
-                _ => self.operand(p)?,
-            };
+            // [MF] An NCHAR literal is a quoted literal, not an expression (Net Express 5.1 WP1 lhedbc01.htm "NCHAR Literals"; the
+            // Japanese HRLHLHEDBC01 of 2.1 to 2.3 Update 2, s012): no quoted part of one is taken as an NCHAR literal, see `old_nchar_literal`.
+            let quoted = unquoted(text.trim()).is_some();
+            let outer = quoted.then(|| self.dbcs_literals.replace(None));
+            let operand = (|| match p.name() {
+                Some("literalValue") => self.literal_text(&text, p),
+                Some("literal") => self.literal(p),
+                Some("constant") => self.operand(&only(p)?),
+                _ => self.operand(p),
+            })();
+            if let Some(outer) = outer {
+                self.dbcs_literals.set(outer);
+            }
+            let operand = operand?;
             operands.push((operand, p));
         }
         let is_national = operands.iter().any(|(o, _)| matches!(o, Operand::National(_)));
@@ -493,7 +501,11 @@ impl Lowerer<'_> {
         }
         if let Some(quoted) = unquoted(text) {
             return match quoted {
-                Some(t) if !t.is_empty() => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
+                // [MF] Up to level 15, with NCHAR, of DBCS characters only it is an NCHAR literal (white paper 6.1-2).
+                Some(t) if !t.is_empty() => match self.old_nchar_literal(&t, node)? {
+                    Some(bytes) => Ok(Operand::Text(bytes)),
+                    None => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
+                },
                 // Such as one which is continued on the next line.
                 _ => error(node, format!("not supported: the literal {text}")),
             };
