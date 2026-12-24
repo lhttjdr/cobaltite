@@ -885,11 +885,11 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 - どちらの Update もレベル 18 です（`ED23U1` と `VC23U2` の HRCDRHCDIR4E）。予約語は `ED23U1` と `VC23U2` の HRLHLHARES01U005（同じページ）です。
 - ほかの違いは T0395 が読みました（次の段落）。
 
-2.3 の指令の文は、いくつかの既定値と値で 11.0 と違います（T0395、2026-12-24 と 25 日）。T0399 から Cobaltite は既定値と ARITHMETIC の `$SET` に製品ごとに従います。値と DIALECT の設定はまだです。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
+2.3 の指令の文は、いくつかの既定値と値で 11.0 と違います（T0395、2026-12-24 と 25 日）。T0399 から Cobaltite は既定値と ARITHMETIC の `$SET` に製品ごとに従います。後から加わった値は T0400 から製品ごとに拒否します。DIALECT の設定はまだです。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
 
 - 既定値、製品ごとに従うもの（T0399）：NOPRESERVECASE（2.1 ～ 2.3 の HRCDRHCDIRC9、2.1 の英語のページを含む。DIALECT"ENTCOBOL" のときと 2.3 Update 1 からは PRESERVECASE）、NOFASTINIT（2.1 ～ 2.3 Update 2 の GUID-4ADDAE29。3.0 から FASTINIT）、SOURCE-ENCODING"OEM"（2.1 ～ 2.3 Update 1 の GUID-8D8BB85B。2.3 Update 2 から "ANSI"）。コマンド行の SOURCETABSTOP"8" と SIGN"ASCII" には以前から従っています。
 - ARITHMETIC：2.2 と 2.2 Update 1 だけが "$SET: 不可"（HRCDRHCDIR1A）、2.1 と 2.2 Update 2 からは "初期"。製品ごとに従います（T0399）。
-- `MF:2.3` で受け付けるが、そのページにない値：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
+- 2.3 のページにない値。T0400 から製品ごとに拒否します：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
 - INDD（HRCDRHCDIR3O）と USE（HRCDRHCDIR74）は 2.3 Update 2 で書き方が増えます。Cobaltite はどちらもすべての書き方で拒否します。
 - DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC）は 11.0 のものです。2.1 ～ 2.3 Update 2 では違います（OPT のない ALIGN、DIALECT"MF" に FASTINIT がない、3.0 より前の ANS85 に TRUNCCALLNAME"8" がない、RECMODE と PERFORM-TYPE の名前 COB370、4.0 までの COMS85）。
 - 不明：2.1 ～ 2.3 Update 2 の DIALECT のページは COBOL370 と書き、HRCDRHCDIRB3 は DIALECT"COB370"、"COB371"、"COB372" と書きます（3.0 から COBOL370 ～ 372）。調べて見つからなかったもの：`reference/micro-focus/enterprise-developer-2.1-en`（指令のページがない）、microfocus.com の英語版 Visual COBOL と Enterprise Developer 2.3（404 へリダイレクト、既出の記録どおり）。
