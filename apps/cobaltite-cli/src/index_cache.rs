@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 use cobaltite_api::{FileIndex, IndexJob, ReadInputs};
 use serde_json::{json, Value};
@@ -147,7 +147,7 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Opt
 /// that time after `since` may carry an earlier time, which [`unchanged_since`] cannot see; the
 /// tests wait longer than this before they edit.
 #[cfg(test)]
-pub const FILE_TIME_LAG: Duration = Duration::from_millis(20);
+pub const FILE_TIME_LAG: std::time::Duration = std::time::Duration::from_millis(20);
 
 /// Whether none of the files a key reads ([`key_of`]) was changed since `since`, a time before the
 /// file was read for what is kept under the key: the source, the files read or looked for (one
