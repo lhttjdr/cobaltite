@@ -693,3 +693,61 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 - ストライプ化（T0416 のレビュー）：2.3 Update 2 の BKFHFHCNFGS008 は取得済みでしたが、最初はオプションのページとして読んでいませんでした。さらに 6 つのオプション、MAXSTRIPEDIGITS（2）、MAXSTRIPEFILES（16）、MAXSTRIPESIZE（1 GB、1,073,741,824 バイト）、STRIPE-x（デフォルトなし）、STRIPENAMETYPE（0）、STRIPING（OFF）があり、「ストライプ化オプションでは、大文字と小文字を区別しません」と述べています。BKFHFHCNFGS009 は `Striping=on`、`Stripe-1=dir2` と書きます。HRFLRHEXFH15 は、IDXFORMAT 17 ～ 21 は [XFH-DEFAULT] の下に置けないと述べています。
 - IDXFORMAT：`"0"` は指令（HRCDRHCDIR3N、2.3 Update 2 ～ 11.0）でもオプション（HRFLRHEXFH15）でも「オペレーティング システムのデフォルトの形式 (8 と同等)」です。指令がこのファイルより優先します。HRCDRHCDIR3N は IDXFORMAT"2" を ANS85 と一緒に使えないことも述べています。
 - 道具：amc のミラーに curl。VC23U2 の目次（`tocView.html`）は 404 なので、BKFHFHCNFGU002 からリンクをたどってページを取得しました。
+
+<a id="browser-search-t0435"></a>
+
+## 欠けている Language Reference のブラウザーによる再調査（T0435、2026-12-25）
+
+実際のブラウザー（Playwright MCP ツール、ヘッドレス Chromium）で探し直し、これまでの curl、Wayback CDX、WebSearch による調査で見落としていたマニュアルを 9 点見つけました。[reference/README.md](../../../reference/README.md) の T0435 の行にあります。Micro Focus のレベル 2～9 と 13～15、COBOL 3.2 と 3.2J、富士通 NetCOBOL 13、日立の 標準仕様編 は見つかりませんでした。
+
+見つかったもの：
+
+- Micro Focus Net Express 3.0 J：Language Reference と Additional Topics の PDF。構文図を含みます（`amc …/manuals/NE/books/Language_Reference.pdf`、`Language_Reference_Additional_Topics.pdf`）。amc の `support/manuals.asp` が「3.0 J」の下に挙げています。以前の記録は、フォルダー `NE` が 403 を返すことだけを記していました。
+- Micro Focus Net Express 4.0 J：Language Reference の PDF（`NE40/books/bklr.pdf`、741 ページ、2003 年 5 月）。Yahoo! JAPAN のヒット `NE40/books/bkmc.pdf` から見つけました。`bk??.pdf` のすべての名前を試すと 16 冊で、`manuals.asp` と同じです。
+- ACUCOBOL-GT 9.2.5：docs.rocketsoftware.com にある Reference Manual 全体と付録 B、F（map `QjVsiGgw1dSZ_0w6TnJ99g`）。その検索 API（`/api/khub/clustered-search`）で見つけました。
+- ACUCOBOL-GT 10.0、10.0.1、10.2：Wayback Machine にあるヘルプの CHM。5 MiB で切れていますが、`hh.exe -decompile` で各版の Reference Manual 239 ページを取り出せ、すべて完全です。
+- IBM Enterprise COBOL 3.1（SC27-1408-00）、3.3（SC27-1408-02）、5.1.1（SC14-7381-02）：`publibfp.dhe.ibm.com/epubs/pdf/igy3lr00.pdf`、`igy3lr20.pdf`、`igy5lr11.pdf`。
+- 富士通 NetCOBOL V13.0.0 リリース情報（B1WD-3695-01Z0）：リリース情報であり、文法書ではありません。
+
+検索エンジン（2026-12-25）：
+
+- Google：最初の検索で `/sorry/`、HTTP 429（キャプチャ）。回避していません。
+- DuckDuckGo：`html.duckduckgo.com` も `duckduckgo.com` もキャプチャ（アヒルの写ったマスを選ぶ）。回避していません。
+- Bing（`www.bing.com`、`ensearch=1` 付きの `cn.bing.com`、`setlang=en-US&cc=US`）：応答はありますが、COBOL のどの検索にも無関係な結果（Netflix、GEICO、Hikvision、DAC のレビュー）を返すので、使いませんでした。
+- Yahoo! JAPAN（Google のインデックス）：使えます。結果ページから同一オリジンの fetch で、英語・日本語・中国語の検索を約 90 件実行しました。途中しばらく空のページが返ったので、その分はやり直しました。
+
+Yahoo! JAPAN での検索と結果：
+
+- `site:amc.rocketsoftware.co.jp`（と `/manuals/NE40`、`NE50`、`NE51`、`NE60`、`SE22`、`SE51`、`SE60`、`VCR1`）：`NE40/books/bkmc.pdf`、`NE50/books/capubb.pdf`、`NE51/Readme/00hwsw.htm`、`NE/books/*.pdf`、`SE/index.htm`。`NE60`、`SE60`、`VCR1`、`NX60` はヒットなし。
+- "Net Express" / "Server Express" 5.1 WrapPack、6.0、"Visual COBOL R1"、"Studio Enterprise Edition" と "Language Reference"、および `lhpubb.pdf`、`lrpubb.pdf`、`nx60indx.htm`：既知のページ（docs.rocketsoftware.com の NE 5.1 WP1）か無関係なものだけ。
+- "COBOL/2" "Language Reference" "Micro Focus"、"Micro Focus COBOL" 3.1/3.2 "Language Reference" / "System Reference"、"COBOL Workbench"、"Object COBOL" 4.0、Micro Focus COBOL 3.2J / 3.1J マニュアル / 言語リファレンス、マイクロフォーカス COBOL/2 マニュアル、Micro Focus COBOL 语言参考 手册：typewritten.org（3.2 のノート、既にあり）、3kranger（既にあり）、roug.org（CIS COBOL と LEVEL II のみ）、archive.org の貸出用 "Micro Focus COBOL for DOS, Windows and OS/2"（1993、本文なし）、RM/COBOL だけ。
+- `site:archive.org`、`site:bitsavers.org` と Micro Focus COBOL：新しいものなし。bitsavers には Micro Focus のフォルダーがありません。
+- NetCOBOL V13 COBOL文法書（`site:resources.global.fujitsu`、`site:docs.fujitsu` 付きも）、"NetCOBOL" V13 "Language Reference"、NetCOBOL V13 语法 手册：V10.2 の文法書（既にあり）、V13 のユーザーズガイド、入門ガイド B1WD-3697、マニュアル体系 B1WD-3696、リリース情報 B1WD-3695 だけ。
+- "COBOL2002 言語 標準仕様編"、`site:itpfdoc.hitachi.co.jp` 標準仕様編、"3021-3-604"、"3020-3-D44"、日立 COBOL2002 標準仕様編 PDF：拡張仕様編 のページ、標準仕様編 の名前を挙げるマニュアル一覧、manualzz にある他の COBOL2002 マニュアルの写しだけ。
+- "SC27-8713-04"、`site:ibm.com` "Enterprise COBOL" 6.5 "Language Reference"：`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`。
+- "ACUCOBOL-GT" "Reference Manual" 10.2 / "Version 10"、`site:docs.rocketsoftware.com` acucobol、`site:microfocus.com` extend-acucobol：docs.rocketsoftware.com の 9.2.5 と 10.5.1、microfocus.com の `acuarchive` と `acumanuals<v>` のページ。
+
+直接開いた・試したところ：
+
+- amc `support/manuals.asp`（ページ全体）：Net Express 5.0 J、4.0 J（PDF 16 点 `NE40/books/bk??.pdf`）、3.0 J（PDF 20 点 `NE/books/<name>.pdf`）、Server Express 5.0 J、4.0 J SP2、4.0 J、2.2 J、2.0 J（`SE/index.htm`）。
+- amc `SE/books/`：`SE/index.htm`（Server Express 2.0）がリンクする Language Reference を `lrtocc.htm` からたどりました。118 ページと図 544 点で、ナビゲーション画像 3 点を除き `SE22/books/`（`server-express-2.2-ja` として既にあり）と同じバイトです。したがって Server Express 2.0 の新しい図はありません。
+- amc `NE40/books/` に `NE50/books/` の 13 のファイル名（`lrpubb.pdf` など）：404。`NE30`、`NE31`、`NE50`、`NE51`、`NE60`、`SE20`～`SE60`、`OC41`、`NX40` の `bklr.pdf`：404。`NE51`、`NE51WS1`、`NE51WP1`、`NE60`、`NE30`、`NE31`、`SE40`、`SE51`、`SE60`、`OC41`、`NE41`、`NE45`、`NE40SP1`、`NE40SP2` の `lrpubb.pdf`、`bklr.pdf`、`lhpubb.pdf`：404。
+- docs.rocketsoftware.com：`/api/khub/maps` は 1000 の map を返し、Net Express はなく、Server Express は 5.1 WrapPack 2 だけで、Visual COBOL R1 もありません。`/bundle?labelkey=prod_net_express` は 404 のページ。検索 API で見つかる ACUCOBOL-GT は 9.2.5、10.5.0、10.5.1 だけです。"ACUCOBOL-GT Version 9.0 / 9.1 / 10.0 / 10.1 / 10.2 Documentation Set" を検索しても、それらの版は見つかりません。
+- microfocus.com（ブラウザー）：`ja-jp/documentation/extend-acucobal/acuarchive/` は 8.1.3 以前だけを挙げます。`acumanuals900`～`acumanuals925`、`acumanuals1001`、`1010`、`1020` はリリースノートと CHM またはオンラインヘルプへのリンク。`acumanuals1000`、`1030`、`1040` は 404。10.2 の Web ヘルプは opentext.com へ転送されます。
+- Wayback CDX（ときどき "Temporarily Offline" になり、やり直しました）：
+  - `supportline …/books/Acu/<v>/extend_<v>.chm`：`10`、`1001`、`1010`、`925` にキャプチャがあります。1010 は 1 MiB で切れています。
+  - `www.microfocus.com/documentation/extend-acucobol/1020/`：`extend_1020.chm` と Web ヘルプの 1 ページ。
+  - `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.extendACUSuite`：381 のアドレス。どれも単独のページで、取得していません。
+  - `microfglobal.http.internapcdn.net/…/acu/900/`：なし。`supportline …/ACU/901/`：ヘルプなし。
+  - 9.0～9.2.4 の CHM：なし。
+  - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`：なし。
+- www.ibm.com（ブラウザー）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` と `lrmvs.pdf` は 403（"IBM notice: The page you requested cannot be displayed"）。回避していません。
+- publibfp.dhe.ibm.com：`igy3lr00`、`igy3lr20`、`igy5lr11` は 200（取得済み）。`igy5lr00`、`igy5lr01`、`igy5lr10`、`igy5lr12`、`igy5lr13`、`igy5lr21`、`igy3lr01`、`igy3lr21`、`igy6lr41`、`igy6lr5`、`igy6lr50`～`igy6lr54`、`igy65lr`：404。
+- resources.global.fujitsu：`b1wd-1361/{07..10}z000/`：404。`b1wd-36{90..95,99}`、`b1wd-37{00..15}` `/01z000/`：3695 はリリース情報 V13.0.0、3699 は NetCOBOL Studio ユーザーズガイド V13.0、3704 と 3708 は他の製品、残りは 404。リリース情報とマニュアル体系（B1WD-3696）によると、V13 のマニュアルは製品の中で読むオンラインマニュアルです（"NetCOBOLソフトウェア説明書" の "マニュアルの参照と検索方法"）。
+- archive.org の詳細検索（タイトル "micro focus" AND cobol、"net express"、"server express"、"object cobol"、"cobol/2"、主題 "micro focus"）：
+  - Object COBOL の本は貸出用のスキャンだけで、Personal COBOL 1.1 はディスクイメージです。
+  - アイテム `net-express` は 1999 年のフランスの雑誌 CD で、Micro Focus ではありません。
+  - `MicrofocusVisualObjectCobol1.0Beta2` は 1995 年のベータ版の 530 MB の ISO で、取得していません。
+- www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00。既にあるものと同じ版で（バイトは異なる）、保存していません。
+
+行わなかったこと：Google と DuckDuckGo のキャプチャ、www.ibm.com の 403 は回避していません。archive.today はキャプチャのため試していません。

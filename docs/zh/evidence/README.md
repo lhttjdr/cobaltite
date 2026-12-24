@@ -693,3 +693,61 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
 - 条带化（T0416 的审查）：2.3 Update 2 的 BKFHFHCNFGS008 已下载，但起初没有当作选项页面阅读；它另有六个选项：MAXSTRIPEDIGITS（2）、MAXSTRIPEFILES（16）、MAXSTRIPESIZE（1 GB，即 1,073,741,824 字节）、STRIPE-x（无默认值）、STRIPENAMETYPE（0）和 STRIPING（OFF），并说 "ストライプ化オプションでは、大文字と小文字を区別しません"；BKFHFHCNFGS009 写作 `Striping=on` 和 `Stripe-1=dir2`。HRFLRHEXFH15 说 IDXFORMAT 17 到 21 不能在 [XFH-DEFAULT] 之下。
 - IDXFORMAT：`"0"` 在指令（HRCDRHCDIR3N，2.3 Update 2 到 11.0）和选项（HRFLRHEXFH15）中都是"オペレーティング システムのデフォルトの形式 (8 と同等)"；指令优先于此文件。HRCDRHCDIR3N 还说明 IDXFORMAT"2" 不能与 ANS85 同用。
 - 工具：用 curl 访问 amc 镜像；VC23U2 的目录（`tocView.html`）返回 404，因此从 BKFHFHCNFGU002 沿链接获取各页面。
+
+<a id="browser-search-t0435"></a>
+
+## 用浏览器重新查找缺少的 Language Reference（T0435，2026-12-25）
+
+用真实浏览器（Playwright MCP 工具，无头 Chromium）重新查找，找到了 9 份此前用 curl、Wayback CDX 和 WebSearch 没有找到的手册，见 [reference/README.md](../../../reference/README.md) 中标 T0435 的行。Micro Focus 的级别 2～9 和 13～15、COBOL 3.2 和 3.2J、富士通 NetCOBOL 13、日立 標準仕様編仍未找到。
+
+找到的：
+
+- Micro Focus Net Express 3.0 J：Language Reference 和 Additional Topics 的 PDF，含语法图（`amc …/manuals/NE/books/Language_Reference.pdf`、`Language_Reference_Additional_Topics.pdf`）。amc 的 `support/manuals.asp` 把两者列在「3.0 J」下。以前的记录只写了文件夹 `NE` 返回 403。
+- Micro Focus Net Express 4.0 J：Language Reference 的 PDF（`NE40/books/bklr.pdf`，741 页，2003 年 5 月）。从 Yahoo! JAPAN 命中的 `NE40/books/bkmc.pdf` 找到。逐一探测所有 `bk??.pdf` 名，共 16 本，与 `manuals.asp` 一致。
+- ACUCOBOL-GT 9.2.5：docs.rocketsoftware.com 上完整的 Reference Manual 及附录 B、F（map `QjVsiGgw1dSZ_0w6TnJ99g`），用其搜索 API（`/api/khub/clustered-search`）找到。
+- ACUCOBOL-GT 10.0、10.0.1、10.2：Wayback Machine 中的帮助 CHM，在 5 MiB 处被截断。`hh.exe -decompile` 仍能取出每个版本 239 页 Reference Manual，全部完整。
+- IBM Enterprise COBOL 3.1（SC27-1408-00）、3.3（SC27-1408-02）、5.1.1（SC14-7381-02）：`publibfp.dhe.ibm.com/epubs/pdf/igy3lr00.pdf`、`igy3lr20.pdf`、`igy5lr11.pdf`。
+- 富士通 NetCOBOL V13.0.0 リリース情報（B1WD-3695-01Z0）：发布信息，不是语言参考。
+
+搜索引擎（2026-12-25）：
+
+- Google：第一次查询即返回 `/sorry/`，HTTP 429（验证码）；未绕过。
+- DuckDuckGo：`html.duckduckgo.com` 和 `duckduckgo.com` 都要求验证码（选出有鸭子的格子）；未绕过。
+- Bing（`www.bing.com`、带 `ensearch=1` 的 `cn.bing.com`、`setlang=en-US&cc=US`）：有回应，但对所有 COBOL 查询都返回无关结果（Netflix、GEICO、海康威视、DAC 评测），因此未使用。
+- Yahoo! JAPAN（Google 索引）：可用。在其结果页上以同源 fetch 运行了约 90 个英、日、中查询。中途有一段时间返回空页，之后重新运行。
+
+Yahoo! JAPAN 上的查询及结果：
+
+- 带 `site:amc.rocketsoftware.co.jp`（及 `/manuals/NE40`、`NE50`、`NE51`、`NE60`、`SE22`、`SE51`、`SE60`、`VCR1`）：`NE40/books/bkmc.pdf`、`NE50/books/capubb.pdf`、`NE51/Readme/00hwsw.htm`、`NE/books/*.pdf`、`SE/index.htm`。`NE60`、`SE60`、`VCR1`、`NX60` 无结果。
+- "Net Express" / "Server Express" 5.1 WrapPack、6.0、"Visual COBOL R1"、"Studio Enterprise Edition" 加 "Language Reference"，以及 `lhpubb.pdf`、`lrpubb.pdf`、`nx60indx.htm`：只有已知页面（docs.rocketsoftware.com 上的 NE 5.1 WP1）或无关内容。
+- "COBOL/2" "Language Reference" "Micro Focus"、"Micro Focus COBOL" 3.1/3.2 "Language Reference" / "System Reference"、"COBOL Workbench"、"Object COBOL" 4.0、Micro Focus COBOL 3.2J / 3.1J マニュアル / 言語リファレンス、マイクロフォーカス COBOL/2 マニュアル、Micro Focus COBOL 语言参考 手册：只有 typewritten.org（3.2 的说明，已在）、3kranger（已在）、roug.org（只有 CIS COBOL 和 LEVEL II）、archive.org 借阅库中的 "Micro Focus COBOL for DOS, Windows and OS/2"（1993，无文本）以及 RM/COBOL。
+- `site:archive.org`、`site:bitsavers.org` 加 Micro Focus COBOL：没有新内容。bitsavers 没有 Micro Focus 文件夹。
+- NetCOBOL V13 COBOL文法書（也加 `site:resources.global.fujitsu`、`site:docs.fujitsu`）、"NetCOBOL" V13 "Language Reference"、NetCOBOL V13 语法 手册：只有 V10.2 文法書（已在）、V13 用户指南、入門ガイド B1WD-3697、マニュアル体系 B1WD-3696、リリース情報 B1WD-3695。
+- "COBOL2002 言語 標準仕様編"、`site:itpfdoc.hitachi.co.jp` 標準仕様編、"3021-3-604"、"3020-3-D44"、日立 COBOL2002 標準仕様編 PDF：只有 拡張仕様編 的页面、提到 標準仕様編 的手册列表，以及 manualzz 上其他 COBOL2002 手册的副本。
+- "SC27-8713-04"、`site:ibm.com` "Enterprise COBOL" 6.5 "Language Reference"：`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`。
+- "ACUCOBOL-GT" "Reference Manual" 10.2 / "Version 10"、`site:docs.rocketsoftware.com` acucobol、`site:microfocus.com` extend-acucobol：docs.rocketsoftware.com 上 9.2.5 和 10.5.1 的手册，以及 microfocus.com 上的 `acuarchive` 和 `acumanuals<v>` 页面。
+
+直接打开或探测的地方：
+
+- amc `support/manuals.asp`（整页）：Net Express 5.0 J、4.0 J（16 个 PDF `NE40/books/bk??.pdf`）、3.0 J（20 个 PDF `NE/books/<name>.pdf`），Server Express 5.0 J、4.0 J SP2、4.0 J、2.2 J、2.0 J（`SE/index.htm`）。
+- amc `SE/books/`：`SE/index.htm`（Server Express 2.0）所链接的 Language Reference，从 `lrtocc.htm` 爬取，118 页、544 张图。除 3 张导航图外，与 `SE22/books/`（已作为 `server-express-2.2-ja` 保存）字节相同，所以 Server Express 2.0 没有新的图。
+- amc `NE40/books/` 用 `NE50/books/` 的 13 个文件名（`lrpubb.pdf` 等）：404。`NE30`、`NE31`、`NE50`、`NE51`、`NE60`、`SE20`～`SE60`、`OC41`、`NX40` 下的 `bklr.pdf`：404。`NE51`、`NE51WS1`、`NE51WP1`、`NE60`、`NE30`、`NE31`、`SE40`、`SE51`、`SE60`、`OC41`、`NE41`、`NE45`、`NE40SP1`、`NE40SP2` 下的 `lrpubb.pdf`、`bklr.pdf`、`lhpubb.pdf`：404。
+- docs.rocketsoftware.com：`/api/khub/maps` 返回 1000 个 map，其中没有 Net Express，Server Express 只有 5.1 WrapPack 2，也没有 Visual COBOL R1。`/bundle?labelkey=prod_net_express` 返回 404 页。搜索 API 只找到 ACUCOBOL-GT 的 9.2.5、10.5.0、10.5.1。搜索 "ACUCOBOL-GT Version 9.0 / 9.1 / 10.0 / 10.1 / 10.2 Documentation Set" 找不到这些版本。
+- microfocus.com（浏览器）：`ja-jp/documentation/extend-acucobal/acuarchive/` 只列出 8.1.3 及更早版本。`acumanuals900`～`acumanuals925`、`acumanuals1001`、`1010`、`1020` 给出发布说明及 CHM 或在线帮助的链接。`acumanuals1000`、`1030`、`1040` 为 404。10.2 的网页帮助重定向到 opentext.com。
+- Wayback CDX（有时显示 "Temporarily Offline"，重试后得到结果）：
+  - `supportline …/books/Acu/<v>/extend_<v>.chm`：`10`、`1001`、`1010`、`925` 有快照；1010 在 1 MiB 处被截断。
+  - `www.microfocus.com/documentation/extend-acucobol/1020/`：`extend_1020.chm` 和网页帮助的一页。
+  - `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.extendACUSuite`：381 个地址，都是单页，未取。
+  - `microfglobal.http.internapcdn.net/…/acu/900/`：无。`supportline …/ACU/901/`：没有帮助。
+  - 9.0～9.2.4 的 CHM：无。
+  - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`：无。
+- www.ibm.com（浏览器）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` 和 `lrmvs.pdf` 返回 403（"IBM notice: The page you requested cannot be displayed"）；未绕过。
+- publibfp.dhe.ibm.com：`igy3lr00`、`igy3lr20`、`igy5lr11` 返回 200（已取）。`igy5lr00`、`igy5lr01`、`igy5lr10`、`igy5lr12`、`igy5lr13`、`igy5lr21`、`igy3lr01`、`igy3lr21`、`igy6lr41`、`igy6lr5`、`igy6lr50`～`igy6lr54`、`igy65lr`：404。
+- resources.global.fujitsu：`b1wd-1361/{07..10}z000/`：404。`b1wd-36{90..95,99}`、`b1wd-37{00..15}` `/01z000/`：3695 是 リリース情報 V13.0.0，3699 是 NetCOBOL Studio ユーザーズガイド V13.0，3704 和 3708 是其他产品，其余为 404。据 リリース情報 和 マニュアル体系（B1WD-3696），V13 的手册是在产品中阅读的在线手册（"NetCOBOLソフトウェア説明書" 的 "マニュアルの参照と検索方法"）。
+- archive.org 高级搜索（标题 "micro focus" AND cobol、"net express"、"server express"、"object cobol"、"cobol/2"，主题 "micro focus"）：
+  - Object COBOL 的书只在借阅库中，Personal COBOL 1.1 只有磁盘映像。
+  - 条目 `net-express` 是 1999 年的法国杂志光盘，与 Micro Focus 无关。
+  - `MicrofocusVisualObjectCobol1.0Beta2` 是 1995 年测试版的 530 MB ISO，未取。
+- www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00，与已有的是同一版次（字节不同），未保存。
+
+排除的做法：Google、DuckDuckGo 的验证码和 www.ibm.com 的 403 都没有绕过。archive.today 要求验证码，未尝试。
