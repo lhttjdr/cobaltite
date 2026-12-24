@@ -2,11 +2,13 @@
        PROGRAM-ID. SJISLNGC.
       * A LONG column with X'4182' of JA16SJIS, a first byte at the
       * end. Pro*COBOL gets the bytes (Database Globalization Support
-      * Guide 19, GUID-372A5104). Java refuses it: the driver gives a
-      * LONG only as characters, from which the server drops X'82' at
-      * the end (GUID-B53EF51C), and no function of SQL takes a LONG
-      * (SQL Language Reference 19, LONG Data Type; T0353). A LONG of
-      * NULL is fetched first: it loses nothing.
+      * Guide 19, GUID-372A5104). The driver gives a LONG only as
+      * characters, from which the server drops X'82' at the end
+      * (GUID-B53EF51C), and no function of SQL takes a LONG (SQL
+      * Language Reference 19, LONG Data Type), so Java reads it
+      * through DBMS_SQL, COLUMN_VALUE (PL/SQL Packages and Types
+      * Reference 19, GUID-4BD2A96C), as a RAW (T0357). A LONG of NULL
+      * is fetched first.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

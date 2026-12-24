@@ -91,9 +91,16 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - TO_CHAR 给出的文本不会更长，所以语句执行后不再拒绝任何东西；运行时读出的表达式个数与 INTO 不同的 returning_clause 在执行前被拒绝；
     - 日志中写的是程序的文本。
   - 块把每个文本以其包装中变量的 `UTL_RAW.CAST_TO_RAW(Qk)` 返回，即 PL/SQL 所持有的字节（GUID-E837A246；`block-4182`）。
-  - 拒绝（T0353）：驱动只按字符给出下列文本，运行时的包装也够不到它们。这种文本末尾的 JA16SJIS 首字节会无声无息地丢失，因为服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。NULL 不被拒绝。
-    - LONG 列，SQL 的任何函数都不接受它（`longcolumn-4182`）；
-    - 游标变量的 CHAR 数据列，其查询在打开它的块中（`curvar-4182`）；
+  - LONG 列（SQL 的任何函数都不接受它）和游标变量（其查询在打开它的块中）通过 DBMS_SQL 读取，每个文本按 PL/SQL 所持有的字节取得（T0357；`longcolumn-4182`、`curvar-4182`、`dbms-4182`；PL/SQL Packages and Types Reference 19，DBMS_SQL）：
+    - 带 LONG 列的查询在块中作为 REF CURSOR 打开，游标变量是其块的包装中的局部 REF CURSOR；之后由 TO_CURSOR_NUMBER 把它变成 DBMS_SQL 的游标（GUID-C105E213）；
+    - DESCRIBE_COLUMNS（GUID-E7924792）给出其类型；有 CHAR、VARCHAR2 或 LONG 列、其余只有 NUMBER 列时，在那里定义每一列（DEFINE_COLUMN，GUID-7D8E4D94），每个文本（LONG 也一样）定义为 32767 字节的 VARCHAR2；否则由 TO_REFCURSOR（GUID-6006977D）把它变回 REF CURSOR；
+    - 每次 FETCH 是一个带 FETCH_ROWS 的块，把每个文本以 `UTL_RAW.CAST_TO_RAW`（GUID-E837A246）返回，送入 PIC N 时用 TO_NCHAR；超过 32767 字节的 LONG（COLUMN_VALUE 以其“截断之前”的 actual_length 或 column_error 中的 ORA-01406 表明，GUID-4BD2A96C）在取得任何字节之前被拒绝（`longbig-4182`）；LONG 送入 PIC N 只在有行时被拒绝，与 `run` 相同（`picn-long-4182`）；
+    - 这些块中的错误去掉 SYS.DBMS_SQL 和块本身的 ORA-06512 行，因为 OCI 直接执行查询，SQLERRMC 中没有这些行；查询调用的函数的行保留，与 `run` 相同（`dbms-error-4182`）；TO_CURSOR_NUMBER 之后的错误在抛出前先关闭该游标；
+    - LONG 不用 DEFINE_COLUMN_LONG 和 COLUMN_VALUE_LONG 读取：FETCH_ROWS 与定义不在同一次调用中时（每次 FETCH 都是如此），对于第二行 LONG 为 NULL 的两行，它们没有给出第一行的任何字节（用 Oracle Free 23.26.4 实测）；
+    - NOT FOUND 之后不再发送 FETCH_ROWS，因为 DBMS_SQL 此时会引发 ORA-01002（用 Oracle Free 23.26.4 实测）；CLOSE 发送 CLOSE_CURSOR。
+  - 拒绝（T0353，T0357）：驱动只按字符给出下列文本，运行时的包装也够不到它们。这种文本末尾的 JA16SJIS 首字节会无声无息地丢失，因为服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。NULL 不被拒绝。
+    - 可滚动游标的 LONG 列，或与定位符或 CHAR、VARCHAR2、LONG、NUMBER 以外类型的列并列的 LONG 列（`longscroll-4182`、`longdate-4182`）；
+    - 与这种其他类型的列并列的游标变量的 CHAR 数据列（`dbms-4182.java.out`）；
     - 块中的文本宿主表，驱动只按字符返回其元素（`getPlsqlIndexTable`；`blocktable-4182`）；
     - 带文本绑定变量的 CALL，它按原样绑定例程的变量，所以无法在其外面加函数：静态的、动态的（PREPARE 和 EXECUTE USING）以及与游标变量并列的（`call-82a0`、`call-dynamic-82a0`、`call-curvar-82a0`，`.java.out`）。
   - 拒绝：多表查询的 FOR UPDATE，因为不知道连接的 WITH 的 FOR UPDATE 锁定的行是否就是查询本身锁定的行（`raw-forupdate.java.out`）；以及 WITH 中带有函数的查询，Oracle 不在另一个 WITH 内接受它（`raw-withfunction`）。

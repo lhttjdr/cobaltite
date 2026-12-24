@@ -42,13 +42,22 @@
 //! - What comes back as text, with X'4182', a first byte at the end, which the driver would lose
 //!   (T0353): RETURNING as the pieces of DUMP, with X'8790' where two pieces meet, a CHAR, a
 //!   NUMBER and a DATE (`returning-4182`, `returning-8790`), and a block as UTL_RAW.CAST_TO_RAW
-//!   of the variables of its wrap (`block-4182`): the same in Java as in `run`. Refused in Java,
-//!   as the driver gives them only as characters and no wrap reaches them: a LONG column
-//!   (`longcolumn-4182`), a column of a cursor variable (`curvar-4182`), a host table which a
-//!   block gives back (`blocktable-4182`), and CALL with a text, static, dynamic and beside a
-//!   cursor variable (`call-82a0`, `call-dynamic-82a0`, `call-curvar-82a0`, `.java.out`); a NULL
-//!   before them is not refused. RETURNING takes texts of up to 32767 bytes in 33 pieces, so it
-//!   refuses nothing after the statement ran (`raw_route_returning_and_block_wrap_t0353`).
+//!   of the variables of its wrap (`block-4182`): the same in Java as in `run`. A LONG column
+//!   (`longcolumn-4182`) and the columns of a cursor variable (`curvar-4182`), which no wrap of
+//!   SQL reaches, Java reads through DBMS_SQL, each text as a RAW (T0357): the same as `run`,
+//!   also with a bind variable, NULLs, NOT FOUND and a LONG with X'8790' (`dbms-4182`), but a
+//!   cursor variable with a column of another type than CHAR, VARCHAR2, LONG and NUMBER is
+//!   refused in Java (`dbms-4182.java.out`), as are a LONG of a scrollable cursor or beside a DATE
+//!   (`longscroll-4182`, `longdate-4182`) and a LONG of more than 32767 bytes, the text of a view
+//!   (`longbig-4182`); a LONG into PIC N is refused only with a row (`picn-long-4182`), and an
+//!   error at a FETCH has the SQLERRMC of `run`, without the lines ORA-06512 of DBMS_SQL but with
+//!   that of a function which the query calls, written as JDBC writes a message
+//!   (`dbms-error-4182.java.out`). Refused in Java, as the driver gives them only as characters
+//!   and no wrap reaches them: a host table which a block gives back (`blocktable-4182`), and
+//!   CALL with a text, static, dynamic and beside a cursor variable (`call-82a0`,
+//!   `call-dynamic-82a0`, `call-curvar-82a0`, `.java.out`); a NULL before them is not refused.
+//!   RETURNING takes texts of up to 32767 bytes in 33 pieces, so it refuses nothing
+//!   after the statement ran (`raw_route_returning_and_block_wrap_t0353`).
 //! - The wrap of the query for those bytes (T0337): DUMP pieces above 2000 bytes (`raw-long`),
 //!   FOR UPDATE OF with CURRENT OF, CHAR, two columns of one name and `SELECT *` (`raw-cursor`),
 //!   an ANSI descriptor (`raw-dynamic`), FOR UPDATE OF a column not selected and comments in the
@@ -78,7 +87,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 54;
+const PROGRAM_COUNT: usize = 60;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,
