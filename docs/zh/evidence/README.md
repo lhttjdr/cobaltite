@@ -607,6 +607,26 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
   - `A = 2 OR F-ON`、`A = 3 OR NOT F-ON`、`NOT A = 2 AND F-ON`：OR 或 AND 之后不带运算符的条件名是一个独立的条件（HRLHLHPDF60Q）；Cobaltite 与 cobc 一样执行。
 - **测试**：`condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54`、`operator_before_a_condition_name_of_gnucobol_udt044`（cobaltite-interp，`tests/programs.rs`）。
 
+<a id="abbreviation-past-condition-name-t0427"></a>
+## 条件名之后的缩写关系条件（T0427，2026-12-25）
+
+同一序列中条件名或开关状态之后的缩写关系条件，如 `A = 1 OR F-ON AND = 3` 中的 `3`，没有主语，会在执行任何内容之前被拒绝。T0427 之前会插入条件名之前写出的主语和运算符，于是 A 与 3 比较。对 GnuCOBOL，cobc 3.2 会插入它们，这是点 `UDT045`（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+
+- **规则**：省略的主语和关系运算符的插入，在遇到一个完整的简单条件时结束。
+  - Micro Focus：Abbreviated Combined Relation Conditions，HRLHLHPDF60Q（ED 2.1 en）。
+  - ANSI X3.23-1985 6.3.3，VI-61；ISO/IEC FCD 1989:2001 8.8.4.2.4.3，通用规则 1（p. 138）。
+  - IBM Enterprise COBOL 4.2 Language Reference，"Abbreviated combined relation conditions"，规则 10b，p. 297：遇到"a condition-name"时插入结束。
+  - ACUCOBOL-GT 8.1.3 Reference Manual，6.3.8，p. 6-16。
+  - GnuCOBOL：GnuCOBOL Manual 3.2-dev 没有关系条件一节；OpenCOBOL 1.1 Programmer's Guide（6.1.4.2.6，p. 6-8）只给出 `A = 1 OR 2 OR 7`。
+  - 其他方言：拒绝，消息中列出查过的手册。
+- **GnuCOBOL 3.2**，以 -std=default、mf、ibm、cobol85 实测（A 先为 3 后为 4；F-ON 为真；开关以 `COB_SWITCH_1` 关和开）。在试过的每种写法中都插入条件名之前写出的主语和运算符，没有警告（`UDT045`）：
+  - `A = 1 OR F-ON AND = 3`、`A > 5 OR F-ON AND 2`（即 `A > 2`）、`A = 1 OR F-ON OR > 3`；
+  - NOT 之后：`A = 1 OR NOT F-ON AND = 3`、`A = 1 OR F-ON AND NOT = 3`、`A = 1 OR F-ON AND NOT 3`（即 `NOT A = 3`）；
+  - 括号中 `A = 1 OR (F-ON AND = 3)`，以及 WHEN 中 `EVALUATE A WHEN = 1 OR F-ON AND = 3`；
+  - 开关状态之后：`A = 1 OR S-ON AND = 3`、`A = 1 OR S-ON OR 3`。
+  - `UDT044` 单独取的条件名之后：`A = 3 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND 4`、`A = 1 OR = S-ON AND = 4`（-std=default、mf、cobol85）；`measured` 同时接受两个点。
+- **测试**：`abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61`、`abbreviation_after_a_condition_name_of_gnucobol_udt045`（cobaltite-interp，`tests/programs.rs`）。
+
 ## 源文件的换行符（T0411，2026-12-25）
 
 只有 Micro Focus 的 `SOURCEFORMAT"TERMINAL"` 有编译器页面说明同时含有 CR LF 和 LF、或含有单独 CR 的源文件有哪些行：CR 或换行结束一行（GUID-69AC447D）。对 Micro Focus 的其他格式，这是点 `USR001`，其 `unguaranteed` 按该页面的方式读取；对 GC 以外的其他方言，这是 `USR002`（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 经过实测，其读法是 GC 的规则，也是 `USR002` 的 `unguaranteed` 的选择。

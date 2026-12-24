@@ -607,6 +607,26 @@ A condition-name, or the name of a switch status, written as the object of a rel
   - `A = 2 OR F-ON`, `A = 3 OR NOT F-ON`, `NOT A = 2 AND F-ON`: a condition-name after OR or AND without an operator is a condition of its own (HRLHLHPDF60Q); Cobaltite runs these as cobc does.
 - **Tests**: `condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54`, `operator_before_a_condition_name_of_gnucobol_udt044` (cobaltite-interp, `tests/programs.rs`).
 
+<a id="abbreviation-past-condition-name-t0427"></a>
+## An abbreviated relation after a condition-name (T0427, 2026-12-25)
+
+An abbreviated relation after a condition-name or switch status in the same sequence, as `3` in `A = 1 OR F-ON AND = 3`, has no subject and is refused before anything runs. Before T0427 the subject and operator stated before the condition-name were inserted, so A was compared with 3. For GnuCOBOL, where cobc 3.2 inserts them, it is the point `UDT045` ([unspecified-behaviour.md](../unspecified-behaviour.md)).
+
+- **The rules**: the insertion of an omitted subject and relational operator ends once a complete simple condition is encountered.
+  - Micro Focus: Abbreviated Combined Relation Conditions, HRLHLHPDF60Q (ED 2.1 en).
+  - ANSI X3.23-1985 6.3.3, VI-61; ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1 (p. 138).
+  - IBM Enterprise COBOL 4.2 Language Reference, "Abbreviated combined relation conditions", rule 10b, p. 297: insertion ends when "a condition-name is encountered".
+  - ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16.
+  - GnuCOBOL: the GnuCOBOL Manual 3.2-dev has no section on relation conditions; the OpenCOBOL 1.1 Programmer's Guide (6.1.4.2.6, p. 6-8) shows only `A = 1 OR 2 OR 7`.
+  - Other dialects: refused with a message that names the manuals looked up.
+- **GnuCOBOL 3.2**, measured with -std=default, mf, ibm, cobol85 (A = 3, then 4; F-ON true; the switch with `COB_SWITCH_1` off and on). It inserts the subject and operator stated before the condition-name, without a warning, in every form tried (`UDT045`):
+  - `A = 1 OR F-ON AND = 3`, `A > 5 OR F-ON AND 2` (as `A > 2`), `A = 1 OR F-ON OR > 3`;
+  - after NOT: `A = 1 OR NOT F-ON AND = 3`, `A = 1 OR F-ON AND NOT = 3`, `A = 1 OR F-ON AND NOT 3` (as `NOT A = 3`);
+  - in parentheses, `A = 1 OR (F-ON AND = 3)`, and in a WHEN, `EVALUATE A WHEN = 1 OR F-ON AND = 3`;
+  - after a switch status, `A = 1 OR S-ON AND = 3`, `A = 1 OR S-ON OR 3`.
+  - after a condition-name taken alone by `UDT044`: `A = 3 OR = F-ON AND = 4`, `A = 1 OR = F-ON AND = 4`, `A = 1 OR = F-ON AND 4`, `A = 1 OR = S-ON AND = 4` (-std=default, mf, cobol85); `measured` takes both points.
+- **Tests**: `abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61`, `abbreviation_after_a_condition_name_of_gnucobol_udt045` (cobaltite-interp, `tests/programs.rs`).
+
 ## The line endings of a source (T0411, 2026-12-25)
 
 Only for `SOURCEFORMAT"TERMINAL"` of Micro Focus does a compiler page tell which lines a source with both CR LF and LF, or with a lone CR, has: a CR or a new-line ends a line (GUID-69AC447D). For the other formats of Micro Focus that is the point `USR001`, whose `unguaranteed` reads as that page does; for the other dialects but GC it is `USR002` ([docs/using/input/README.md](../using/input/README.md#line-endings)). GnuCOBOL 3.2 was measured, and its reading is the rule for GC and the choice of `unguaranteed` for `USR002`.

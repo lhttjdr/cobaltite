@@ -607,6 +607,26 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
   - `A = 2 OR F-ON`、`A = 3 OR NOT F-ON`、`NOT A = 2 AND F-ON`：OR や AND の後に演算子なしで書いた条件名は独立した条件である（HRLHLHPDF60Q）。Cobaltite も cobc と同じく実行する。
 - **テスト**：`condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54`、`operator_before_a_condition_name_of_gnucobol_udt044`（cobaltite-interp、`tests/programs.rs`）。
 
+<a id="abbreviation-past-condition-name-t0427"></a>
+## 条件名の後の省略された比較条件（T0427、2026-12-25）
+
+同じ並びの中で条件名またはスイッチ状態の後にある省略された比較条件（`A = 1 OR F-ON AND = 3` の `3`）には主語がなく、何も実行する前に拒否する。T0427 より前は条件名の前に書かれた主語と演算子を挿入し、A を 3 と比較していた。GnuCOBOL では cobc 3.2 がそれらを挿入するので、点 `UDT045` とする（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+
+- **規則**：省略された主語と比較演算子の挿入は、完全な単純条件に出会ったところで終わる。
+  - Micro Focus：Abbreviated Combined Relation Conditions、HRLHLHPDF60Q（ED 2.1 en）。
+  - ANSI X3.23-1985 6.3.3、VI-61。ISO/IEC FCD 1989:2001 8.8.4.2.4.3、一般規則 1（p. 138）。
+  - IBM Enterprise COBOL 4.2 Language Reference、"Abbreviated combined relation conditions"、規則 10b、p. 297：「a condition-name」に出会うと挿入は終わる。
+  - ACUCOBOL-GT 8.1.3 Reference Manual、6.3.8、p. 6-16。
+  - GnuCOBOL：GnuCOBOL Manual 3.2-dev には比較条件の節がなく、OpenCOBOL 1.1 Programmer's Guide（6.1.4.2.6、p. 6-8）は `A = 1 OR 2 OR 7` を示すだけである。
+  - その他の方言：調べたマニュアルを挙げるメッセージで拒否する。
+- **GnuCOBOL 3.2**、-std=default、mf、ibm、cobol85 で実測（A は 3、次に 4。F-ON は真。スイッチは `COB_SWITCH_1` をオフとオンで）。試したすべての書き方で、条件名の前に書かれた主語と演算子を警告なしに挿入する（`UDT045`）：
+  - `A = 1 OR F-ON AND = 3`、`A > 5 OR F-ON AND 2`（`A > 2` として）、`A = 1 OR F-ON OR > 3`。
+  - NOT の後：`A = 1 OR NOT F-ON AND = 3`、`A = 1 OR F-ON AND NOT = 3`、`A = 1 OR F-ON AND NOT 3`（`NOT A = 3` として）。
+  - 括弧の中 `A = 1 OR (F-ON AND = 3)`、および WHEN の中 `EVALUATE A WHEN = 1 OR F-ON AND = 3`。
+  - スイッチ状態の後：`A = 1 OR S-ON AND = 3`、`A = 1 OR S-ON OR 3`。
+  - `UDT044` が単独で取る条件名の後：`A = 3 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND 4`、`A = 1 OR = S-ON AND = 4`（-std=default、mf、cobol85）。`measured` は両方の点を受け付ける。
+- **テスト**：`abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61`、`abbreviation_after_a_condition_name_of_gnucobol_udt045`（cobaltite-interp、`tests/programs.rs`）。
+
 ## ソースの改行（T0411、2026-12-25）
 
 CR LF と LF の両方、または単独の CR を含むソースがどの行を持つかを述べるコンパイラのページは、Micro Focus の `SOURCEFORMAT"TERMINAL"` のものだけです。CR または改行が行を終えます（GUID-69AC447D）。Micro Focus のほかの形式では点 `USR001` で、その `unguaranteed` はそのページと同じく読みます。GC 以外のほかの方言では `USR002` です（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 は実測し、その読み方を GC の規則と `USR002` の `unguaranteed` の選択にしています。

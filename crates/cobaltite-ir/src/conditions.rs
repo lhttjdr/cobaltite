@@ -79,7 +79,7 @@ impl Lowerer<'_> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
         let evaluated = subject.is_some();
-        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened };
+        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened, ended: None };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
@@ -264,6 +264,48 @@ impl Lowerer<'_> {
             Ok(_) => Ok(c),
             Err(text) => error(at, text),
         }
+    }
+
+    /// An abbreviated relation after a condition-name or switch status in the same sequence, as `3` in
+    /// `A = 1 OR F-ON AND = 3` or `A = 1 OR F-ON OR 3`: the insertion of an omitted subject and relational operator ends
+    /// at a complete simple condition, so this relation has no subject. Refused before anything runs, instead of
+    /// comparing A with 3 (T0427). `at` is where the relation is written, `ended` the condition-name.
+    ///
+    /// [GC] No manual of GnuCOBOL tells it; cobc 3.2 carries the subject and the operator past the condition-name in
+    /// every form measured (2026-12-25, -std=default, mf, ibm, cobol85; docs/evidence/README.md), which is the point
+    /// UDT045, which `measured` follows.
+    fn carried_past_condition_name(&self, at: &Rc<Tree>, ended: &Rc<Tree>) -> Result<()> {
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let (object, name) = (upper(at), upper(ended));
+        let pages = match family {
+            "MF" => "HRLHLHPDF60Q",
+            "ISO" if version == "1985" => "ANSI X3.23-1985 6.3.3, VI-61",
+            "ISO" => "ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1",
+            "IBM" => "Enterprise COBOL 4.2 Language Reference, \"Abbreviated combined relation conditions\", rule 10b, p. 297",
+            "ACU" => "ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16",
+            "GC" => {
+                let place = format!(
+                    "the relation of {object} after the condition-name {name} leaves out its subject, which no manual of GnuCOBOL tells \
+                     how to insert; cobc 3.2 inserts the subject and operator stated before {name} (measured 2026-12-25)"
+                );
+                return match self.decide("UDT045", &place) {
+                    Ok(_) => Ok(()),
+                    Err(text) => error(at, text),
+                };
+            }
+            _ => {
+                return error(at, format!(
+                    "the relation of {object} after the condition-name {name} leaves out its subject, and Cobaltite does not insert one \
+                     past a condition-name, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, ACUCOBOL-GT and \
+                     GnuCOBOL"
+                ))
+            }
+        };
+        error(at, format!(
+            "the relation of {object} after the condition-name {name} has no subject: the insertion of an omitted subject and \
+             relational operator ends at a complete simple condition ({pages})"
+        ))
     }
 
     /// `node` has the sign, and maybe a NOT.
@@ -669,6 +711,9 @@ struct Reader<'a, 'b> {
     evaluated: bool,
     /// Whether a parenthesis was just opened: the next simple condition is the first in it.
     opened: bool,
+    /// The condition-name or switch status, a complete simple condition, read since a subject was last written: the
+    /// insertion of an omitted subject and operator ends there (HRLHLHPDF60Q; T0427).
+    ended: Option<Rc<Tree>>,
 }
 
 impl Reader<'_, '_> {
@@ -710,6 +755,7 @@ impl Reader<'_, '_> {
         if let Some(Item::Subject(s, is_dbcs, at)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
             self.subject = Some((s, is_dbcs));
             self.relation = None;
+            self.ended = None;
             written = Some(at);
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
@@ -718,14 +764,25 @@ impl Reader<'_, '_> {
             self.relation = Some(if negated { r.inverse() } else { r });
             stated = true;
         }
+        // `A = 1 OR F-ON AND = 3`: the subject, and the operator where it is left out too, would come from before the
+        // condition-name, where their insertion ended.
+        if let (None, Some(ended), Some(Item::Object(_, _, at))) = (&written, &self.ended, self.items.peek()) {
+            self.lowerer.carried_past_condition_name(at, ended)?;
+        }
         match self.items.next() {
             Some(Item::Condition(c)) => Ok(c),
             // `A = C` or `A = 1 OR = C` of a condition-name C: the object of a relation, which it cannot be.
             Some(Item::Named(c, at, switch)) if stated => {
                 let form = Form { switch, subject: written.is_some(), opened, evaluated: self.evaluated, abbreviated };
-                self.lowerer.condition_name_as_object(c, &at, form)
+                let c = self.lowerer.condition_name_as_object(c, &at, form)?;
+                // [GC] Taken alone (UDT044), it is a complete simple condition too, as `F-ON` in `A = 1 OR = F-ON AND = 4`.
+                self.ended = Some(at);
+                Ok(c)
             }
-            Some(Item::Named(c, ..)) => Ok(c),
+            Some(Item::Named(c, at, _)) => {
+                self.ended = Some(at);
+                Ok(c)
+            }
             // The grammar gives none of the orders below which are internal errors: a condition in parentheses is closed,
             // a relation has its subject and its operator before its first object (relationCondition looks ahead for the
             // operator, also in the OSVS form `X (= A OR > B)`; a partial expression of EVALUATE starts with it), and a
