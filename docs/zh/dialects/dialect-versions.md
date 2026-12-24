@@ -36,6 +36,11 @@
 - `crates/cobaltite-grammars/words/*.txt`：保留字。`WORD 6.1` 表示自该版本起保留，`WORD 12 21` 表示从 12 起到 21 之前保留，`WORD` 表示在所有版本中保留。ISO 每个标准一个文件。
 - `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
 - 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。布局不依赖于版本。
+- 版本沿用其方言的存储规则，项目和命令行都一样（T0415）：
+  - `--dialect MF:2.3U2` 不需要 `--rules`；`cobaltite.toml` 中的 `dialect = "MF:2.3U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:2.3U2"`。`ibm:` 和 `fujitsu:` 同理。
+  - 某个版本特有的差异来自 `Rules::with_syntax`，例如 Net Express 的截断表。
+  - 已对 Micro Focus 2.3 Update 2 核对：`MF.toml` 引用的页面在 Visual COBOL 2.3 Update 2（日文）中说法相同：SIGN"ASCII" 和 SIGN"TRAILING"（HRCDRHCDIR61）、CHARSET"ASCII"（HRCDRHCDIR1T）、NOMFSYNC（HRCDRHCDIR83）、无 IBMCOMP 时 SYNCHRONIZED 仅作说明（HRLHLHPDF40N）、对象引用占 4 字节以及 1 到 8 字节的 COMP-X（HRLHLHPDF40Q）、COMP 的字节存储大小（HRLHLHCLANU935）。
+  - 没有存储规则的方言（ILE、ACU、TANDEM、1985 之后的 ISO）会被 `layout`、`run` 和 `rules` 拒绝，消息会指明 `--rules`。
 
 无论版本如何，一切都会被解析；版本只对严格模式有意义。只有在该方言的各版本有差异时，警告才指出版本。
 

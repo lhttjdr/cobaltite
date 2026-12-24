@@ -133,8 +133,10 @@ fn the_standard() {
     // Nothing in its rules is only assumed.
     assert_eq!(run("ISO:1985").1, "");
     assert_eq!(lines("GC"), ["", "FIRST", "ALTERED"], "{}", run("GC").1);
-    // The rules of later ones are not known.
-    assert!(run("ISO:2002").1.contains("The storage rules of ISO standard COBOL are not known"));
+    // The rules of later ones are not known, and the message says what gives them (T0415).
+    let (out, error) = run("ISO:2002");
+    assert_eq!(out, "");
+    assert!(error.contains("The storage rules of ISO standard COBOL 2002 are not known: give them with --rules"), "{error}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
@@ -162,5 +164,84 @@ fn showing_rules() {
     assert!(mf.lines().any(|l| l.starts_with("compare.alphanumeric.pointer ") && l.ends_with(" ?")), "{mf}");
     let (out, warning) = run(&["run", "--format", "FREE", "--rules", "our.toml", "p.cob"]);
     assert_eq!((out.trim(), warning.trim().rsplit(": ").next()), ("X", Some("run.max-digits, storage.address")));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// `--dialect MF:2.3U2` without --rules, and `dialect = "MF:2.3U2"` in cobaltite.toml (T0415): a version has the
+/// storage rules of its dialect, as record layouts do not depend on the version (dialect-versions.md); the
+/// pages which MF.toml cites say the same in Visual COBOL 2.3 Update 2 (HRCDRHCDIR61, HRCDRHCDIR1T,
+/// HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935). layout, rules, check and run take it, with --json
+/// too, as with --dialect MF; IBM:6.2 alike. A dialect without storage rules is refused before anything is
+/// read, with the setting which gives them.
+#[test]
+fn dialect_with_a_version_has_its_storage_rules() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-dialect-version-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(3) COMP VALUE 250.
+       PROCEDURE DIVISION.
+           ADD 1 TO A.
+           DISPLAY A.
+           STOP RUN.
+";
+    std::fs::write(folder.join("P.cbl"), program).unwrap();
+    let cobaltite = |arguments: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&folder).output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    };
+    let json = |arguments: &[&str]| {
+        let (out, error, code) = cobaltite(arguments);
+        let document: serde_json::Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{arguments:?}: {e}: {out}{error}"));
+        (document, code)
+    };
+    let size_of_a = |out: &str| {
+        let line = out.lines().find(|l| l.split_whitespace().any(|w| w == "A")).unwrap_or_else(|| panic!("{out}"));
+        line.split_whitespace().filter_map(|w| w.parse::<u64>().ok()).nth(1)
+    };
+    for dialect in ["MF:2.3U2", "MF:18", "MF:SX4.0SP2", "IBM:6.2"] {
+        let plain = dialect.split(':').next().unwrap();
+        // layout: the storage rules of the dialect, 2 bytes for PIC 9(3) COMP in both.
+        let (out, error, code) = cobaltite(&["layout", "--dialect", dialect, "P.cbl"]);
+        assert_eq!((code, size_of_a(&out)), (Some(0), Some(2)), "{dialect}: {out}{error}");
+        assert_eq!(out, cobaltite(&["layout", "--dialect", plain, "P.cbl"]).0, "{dialect}");
+        let (out, error, code) = cobaltite(&["rules", "--dialect", dialect]);
+        assert!(code == Some(0) && out.lines().any(|l| l.starts_with("storage.address ")), "{dialect}: {out}{error}");
+        let (check, code) = json(&["check", "--json", "--dialect", dialect, "P.cbl"]);
+        assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{dialect}: {check}");
+        let (run, code) = json(&["run", "--json", "--dialect", dialect, "P.cbl"]);
+        assert_eq!((code, &run["end"], &run["output"]), (Some(0), &serde_json::json!("returned"), &serde_json::json!("251\n")), "{dialect}: {run}");
+        let (same, _) = json(&["run", "--json", "--dialect", plain, "P.cbl"]);
+        assert_eq!((&run["output"], &run["exit"]), (&same["output"], &same["exit"]), "{dialect}");
+        // Without --json alike.
+        let (out, error, code) = cobaltite(&["run", "--dialect", dialect, "P.cbl"]);
+        assert_eq!((code, out.trim()), (Some(0), "251"), "{dialect}: {error}");
+    }
+
+    // The same from cobaltite.toml.
+    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:2.3U2\" # production\n").unwrap();
+    let (check, code) = json(&["check", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{check}");
+    let (run, code) = json(&["run", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!((code, &run["end"], &run["output"]), (Some(0), &serde_json::json!("returned"), &serde_json::json!("251\n")), "{run}");
+    // A version which is not one: refused with its line, nothing run.
+    std::fs::write(folder.join("cobaltite.toml"), "[source]\nformat = \"fixed\"\ndialect = \"MF:2.4\"\n").unwrap();
+    let (out, error, code) = cobaltite(&["run", "--project", ".", "P.cbl"]);
+    assert_eq!((out.as_str(), code), ("", Some(2)), "{error}");
+    assert!(error.contains("line 3: unknown version in dialect = \"MF:2.4\""), "{error}");
+    std::fs::remove_file(folder.join("cobaltite.toml")).unwrap();
+
+    // Without storage rules: refused before anything is read or run, naming --rules.
+    for (command, dialect, title) in [("layout", "ILE", "IBM ILE COBOL"), ("run", "ISO:2014", "ISO standard COBOL 2014"), ("rules", "ACU", "ACUCOBOL-GT"), ("layout", "TANDEM", "HP NonStop COBOL")] {
+        let (out, error, code) = cobaltite(&[command, "--dialect", dialect, "P.cbl"]);
+        assert_eq!((out.as_str(), code), ("", Some(2)), "{command} {dialect}: {error}");
+        let message = format!("The storage rules of {title} are not known: give them with --rules, as a rule file or the built-in rules of a dialect");
+        assert!(error.contains(&message), "{command} {dialect}: {error}");
+    }
+    // With --rules they are known.
+    let (out, error, code) = cobaltite(&["run", "--dialect", "ISO:2014", "--rules", "MF", "P.cbl"]);
+    assert_eq!((code, out.trim()), (Some(0), "251"), "{error}");
     std::fs::remove_dir_all(&folder).unwrap();
 }

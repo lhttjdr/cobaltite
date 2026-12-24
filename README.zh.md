@@ -106,8 +106,8 @@
 
 - **严格模式**只对已知某方言缺少的语法提出异议，因此没有警告并不能证明程序能够编译。对于只有 RM/COBOL 和 ACUCOBOL-GT 才有或才缺少的内容，所知甚少。
 - **保留字**：严格模式是否也报告该方言保留的名称。
-- **记录布局**：`cobaltite layout` 拒绝没有存储规则的方言。此时 `cobaltite check` 使用最接近的规则：ACUCOBOL-GT 和 RM/COBOL 使用 Micro Focus 的，其他方言使用 IBM 的。
-- 在项目（`cobaltite.toml`）和桌面应用程序中，`dialect` 选择记录布局，如果严格模式要用另一种方言，则由 `syntax` 选择该方言及其版本。
+- **记录布局**：版本沿用其方言的存储规则，所以 `--dialect MF:2.3U2` 不需要 `--rules` 就采用 Micro Focus 的存储规则。`cobaltite layout`、`run` 和 `rules` 拒绝没有存储规则的方言（ILE、ACU、TANDEM、1985 之后的 ISO），消息会指明可提供规则的 `--rules`。此时 `cobaltite check` 使用最接近的规则：ACUCOBOL-GT 使用 Micro Focus 的，其他方言使用 IBM 的。
+- 在项目（`cobaltite.toml`）和桌面应用程序中，`dialect` 选择记录布局，如果严格模式要用另一种方言，则由 `syntax` 选择该方言及其版本。版本也可以直接写在 `dialect` 中：`dialect = "MF:2.3U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:2.3U2"`（`ibm:` 和 `fujitsu:` 同理）。
 
 ### 超出通用 COBOL 的语法
 

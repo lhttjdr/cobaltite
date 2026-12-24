@@ -119,7 +119,7 @@ impl Reader<'_> {
         };
         let Some(folder) = &o.project else {
             if !o.storage_known {
-                return Err(wrong(format!("The storage rules of {} are not known.", o.syntax.title)));
+                return Err(wrong(crate::storage_unknown(o)));
             }
             return Ok(Reader::Options(o, executing_parser(o, target).map_err(wrong)?));
         };

@@ -36,6 +36,11 @@
 - `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
 - プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。配置はバージョンに依存しません。
+- バージョンはその方言の記憶域の規則を使います。プロジェクトでもコマンド行でも同じです（T0415）：
+  - `--dialect MF:2.3U2` に `--rules` は要りません。`cobaltite.toml` の `dialect = "MF:2.3U2"` は `dialect = "mf"` と `syntax = "MF:2.3U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
+  - バージョンごとの違いは `Rules::with_syntax` から来ます（Net Express の切り捨ての表など）。
+  - Micro Focus 2.3 Update 2 について確認済み：`MF.toml` が引くページは Visual COBOL 2.3 Update 2（日本語）でも同じことを述べています：SIGN"ASCII" と SIGN"TRAILING"（HRCDRHCDIR61）、CHARSET"ASCII"（HRCDRHCDIR1T）、NOMFSYNC（HRCDRHCDIR83）、IBMCOMP なしでは SYNCHRONIZED は説明のためだけ（HRLHLHPDF40N）、オブジェクト参照は 4 バイト、COMP-X は 1 から 8 バイト（HRLHLHPDF40Q）、COMP のバイト記憶モードの大きさ（HRLHLHCLANU935）。
+  - 記憶域の規則を持たない方言（ILE、ACU、TANDEM、1985 より後の ISO）は `layout`、`run`、`rules` で拒否され、メッセージは `--rules` を示します。
 
 バージョンにかかわらず、すべてを構文解析します。バージョンが意味を持つのは厳格モードだけです。警告がバージョンを挙げるのは、その方言のバージョン間で違いがある場合だけです。
 

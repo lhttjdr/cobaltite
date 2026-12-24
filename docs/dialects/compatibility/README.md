@@ -21,7 +21,8 @@ Look up your compiler and its version. Where the table has a **name**, strict mo
 goes by the rules of that version, as with `--dialect IBM:6.2`; without a version
 it is the latest. All other versions of a dialect get the same rules, which come
 from the versions with a source in the table. Record layouts never depend on the
-version. Programs for versions which are not listed are parsed all the same, and
+version: a version takes the storage rules of its dialect, as `--dialect MF:2.3U2`
+and `dialect = "MF:2.3U2"` in `cobaltite.toml` do without `--rules`. Programs for versions which are not listed are parsed all the same, and
 text which the grammar does not know is skipped and reported. How old each version is can be found in
 [dialect-history.md](../dialect-history.md).
 

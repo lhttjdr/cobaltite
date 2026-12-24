@@ -339,6 +339,115 @@ fn updates_of_sql_with_a_version() {
     assert_eq!(Config::parse(&new).unwrap(), c);
 }
 
+/// `dialect = "MF:2.3U2"` is `--dialect MF:2.3U2` (T0415): `dialect = "mf"` with `syntax = "MF:2.3U2"`, in
+/// `[source]` and in an `[[override]]`; the storage rules are those of Micro Focus, and the version is that of the
+/// rules (cobaltite_rules::Rules::with_syntax), as the record layouts do not depend on it. A level, as `MF:18`
+/// (HRCDRHCDIR4E of 2.3 Update 2), stands for its product. IBM and Fujitsu alike; ISO:2002 has no storage rules.
+#[test]
+fn dialect_with_a_version() {
+    let c = Config::parse("[source]\ndialect = \"MF:2.3U2\"\n").unwrap();
+    assert_eq!((c.source.dialect, c.source.syntax.as_str()), (Dialect::Mf, "MF:2.3U2"));
+    assert_eq!(c, Config::parse("[source]\ndialect = \"mf\"\nsyntax = \"MF:2.3U2\"\n").unwrap());
+    for (given, dialect, syntax) in [
+        ("mf:2.3u2", Dialect::Mf, "MF:2.3U2"),
+        ("MF:18", Dialect::Mf, "MF:2.3U2"),
+        ("MF:12", Dialect::Mf, "MF:NE5.1"),
+        ("IBM:6.2", Dialect::Ibm, "IBM:6.2"),
+        ("fujitsu:12", Dialect::Fujitsu, "FUJITSU:12"),
+        ("ISO:1985", Dialect::Iso1985, ""),
+    ] {
+        let c = Config::parse(&format!("[source]\ndialect = \"{given}\"\n")).unwrap();
+        assert_eq!((c.source.dialect, c.source.syntax.as_str()), (dialect, syntax), "{given}");
+    }
+    // The same version given in syntax as well: taken as it is written.
+    let c = Config::parse("[source]\ndialect = \"MF:2.3U2\"\nsyntax = \"MF:18\"\n").unwrap();
+    assert_eq!((c.source.dialect, c.source.syntax.as_str()), (Dialect::Mf, "MF:18"));
+
+    let text = "[source]\ndialect = \"MF:2.3U2\" # production\n\
+                [[override]]\nfiles = \"old/**\"\ndialect = \"MF:SX4.0SP2\"\n\
+                [[override]]\nfiles = \"ibm/**\"\ndialect = \"ibm\"\nsyntax = \"IBM:6.2\"\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    let at = |f: &str| {
+        let s = p.settings_for(Path::new(f));
+        (s.dialect, s.syntax.clone(), crate::rules_of(&s).unwrap().name.clone(), crate::rules_of(&s).unwrap().syntax.clone())
+    };
+    assert_eq!(at("x/A.cbl"), (Dialect::Mf, "MF:2.3U2".into(), "MF".into(), Some("MF:2.3U2".into())));
+    assert_eq!(at("x/old/A.cbl"), (Dialect::Mf, "MF:SX4.0SP2".into(), "MF".into(), Some("MF:SX4.0SP2".into())));
+    assert_eq!(at("x/ibm/A.cbl").0, Dialect::Ibm);
+    let inline = Config::parse("override = [{ files = \"a\", dialect = \"MF:2.3U1\" }]\n").unwrap();
+    assert_eq!((inline.overrides[0].dialect, inline.overrides[0].syntax.as_deref()), (Some(Dialect::Mf), Some("MF:2.3U1")));
+
+    // Refused, with the line and what is wrong.
+    let wrong = |t: &str| Config::parse(t).unwrap_err();
+    for (text, message, line) in [
+        ("[source]\ndialect = \"MF:2.4\"\n", "unknown version in dialect = \"MF:2.4\", expected \"iso:1985\", or the name of ibm, mf or fujitsu", 2),
+        ("[source]\ndialect = \"MF:\"\n", "unknown version in dialect = \"MF:\"", 2),
+        ("[source]\ndialect = \"gc:3.2\"\n", "unknown dialect \"gc:3.2\", expected \"iso:1985\"", 2),
+        ("[source]\ndialect = \"hitachi:11\"\n", "unknown dialect \"hitachi:11\", expected \"iso:1985\"", 2),
+        (
+            "[source]\ndialect = \"ISO:2002\"\n",
+            "unknown dialect \"ISO:2002\", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `syntax = \"ISO:2002\"`",
+            2,
+        ),
+        ("[source]\nstrict = true\n[[override]]\nfiles = \"a\"\ndialect = \"MF:99\"\n", "unknown version in dialect = \"MF:99\"", 5),
+        (
+            "[source]\ndialect = \"MF:2.3U2\"\nsyntax = \"MF:2.3U1\"\n",
+            "dialect = \"MF:2.3U2\" and syntax = \"MF:2.3U1\" disagree: give the version of the dialect in one of them",
+            3,
+        ),
+    ] {
+        let e = wrong(text);
+        assert!(e.message.starts_with(message), "{text}: {e:?}");
+        assert_eq!(e.line, Some(line), "{text}");
+    }
+    assert!(wrong("[source]\ndialect = \"MF:2.4\"\n").message.contains("MF:2.3U2, MF:3.0"));
+    // Without a version the deserializer still says what it takes.
+    assert!(wrong("[source]\ndialect = \"MF\"\n").message.contains("unknown variant"));
+    // The lines of other messages are where they were.
+    assert_eq!(wrong("[source]\ndialect = \"MF:2.3U2\"\nformat = \"wide\"\n").line, Some(3));
+
+    // The names listed are those of serde, all of them.
+    for dialect in [
+        Dialect::Ibm,
+        Dialect::Mf,
+        Dialect::Fujitsu,
+        Dialect::Fujitsu64,
+        Dialect::Hitachi,
+        Dialect::Hitachi64,
+        Dialect::Gc,
+        Dialect::Iso1985,
+        Dialect::Rm,
+    ] {
+        let c = Config { source: Source { dialect, ..Source::default() }, ..Config::default() };
+        let written = toml_edit::ser::to_document(&c).unwrap();
+        assert_eq!(written["source"]["dialect"].as_str(), Some(crate::config::dialect_name(dialect)));
+        assert_eq!(Config::parse(&update("", &c).unwrap()).unwrap().source.dialect, dialect);
+    }
+}
+
+/// update keeps `dialect = "MF:2.3U2"` and gives it the new version, without a syntax beside it; with another
+/// dialect the two are written apart.
+#[test]
+fn updates_of_dialect_with_a_version() {
+    let text = "[source]\ndialect = \"MF:2.3U2\" # production\nstrict = true\n";
+    let mut c = Config::parse(text).unwrap();
+    assert_eq!(update(text, &c).unwrap(), text);
+    c.source.syntax = "MF:2.3U1".into();
+    let new = update(text, &c).unwrap();
+    assert_eq!(new, "[source]\ndialect = \"MF:2.3U1\" # production\nstrict = true\n");
+    assert_eq!(Config::parse(&new).unwrap(), c);
+    c.source.syntax = String::new();
+    let new = update(text, &c).unwrap();
+    assert_eq!(Config::parse(&new).unwrap(), c);
+    assert!(new.contains("dialect = \"mf\" # production"), "{new}");
+    // Another dialect, the syntax kept: written apart, not lost.
+    let mut c = Config::parse(text).unwrap();
+    c.source.dialect = Dialect::Ibm;
+    let new = update(text, &c).unwrap();
+    assert_eq!(Config::parse(&new).unwrap(), c);
+    assert!(new.contains("dialect = \"ibm\"") && new.contains("syntax = \"MF:2.3U2\""), "{new}");
+}
+
 #[test]
 fn dialog_system_for_some_files() {
     let text = "[source]\ndialog-system = \"character\"\n[[override]]\nfiles = \"gui/**\"\ndialog-system = \"by-names\"\n";

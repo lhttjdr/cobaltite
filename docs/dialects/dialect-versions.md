@@ -34,6 +34,11 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
 - `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since that version, `WORD 12 21` from 12 to before 21, `WORD` in all. ISO has a file for each standard.
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
 - Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict mode if it is another one. Layouts do not depend on the version.
+- A version takes the storage rules of its dialect, in projects and on the command line alike (T0415):
+  - `--dialect MF:2.3U2` needs no `--rules`; `dialect = "MF:2.3U2"` in `cobaltite.toml` is `dialect = "mf"` with `syntax = "MF:2.3U2"`. `ibm:` and `fujitsu:` work the same way.
+  - What differs at a version comes from `Rules::with_syntax`, as the Net Express truncation table.
+  - Checked for Micro Focus 2.3 Update 2: the pages which `MF.toml` cites say the same in Visual COBOL 2.3 Update 2 (Japanese): SIGN"ASCII" and SIGN"TRAILING" (HRCDRHCDIR61), CHARSET"ASCII" (HRCDRHCDIR1T), NOMFSYNC (HRCDRHCDIR83), SYNCHRONIZED documentary without IBMCOMP (HRLHLHPDF40N), 4 bytes for an object reference and COMP-X of 1 to 8 bytes (HRLHLHPDF40Q), the byte-storage sizes of COMP (HRLHLHCLANU935).
+  - Dialects without storage rules (ILE, ACU, TANDEM, ISO after 1985) are refused by `layout`, `run` and `rules`, with a message that names `--rules`.
 
 Everything is parsed whatever the version; versions only matter for strict mode. A warning names the version only where versions of that dialect differ.
 
