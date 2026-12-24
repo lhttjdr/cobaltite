@@ -19,7 +19,7 @@
 
 ## 方言とバージョン
 
-お使いのコンパイラとそのバージョンを探してください。表に**名前**がある場合、厳格モードはそのバージョンの規則に従います。`--dialect IBM:6.2` のように指定し、バージョンを省くと最新のものになります。方言の他のバージョンはすべて同じ規則になり、その規則は表で出典があるバージョンから来ています。バージョンがその方言の記憶域の規則を使うのは、その規則が成り立つとわかっているバージョンだけです：`MF:2.1` から `MF:2.3U2`、`MF:11.0`、`MF:12.0`、`IBM:6.4`（[dialect-versions.md](../dialect-versions.md)）。`--dialect MF:2.3U2` や `cobaltite.toml` の `dialect = "MF:2.3U2"` がこれにあたります。それ以外のバージョンでは `layout` と `run` が `--rules` を求め、レイアウトは ◐ です。一覧にないバージョン向けのプログラムも同じように構文解析され、文法が知らないテキストは読み飛ばされて報告されます。各バージョンがどれほど古いかは [dialect-history.md](../dialect-history.md) でわかります。
+お使いのコンパイラとそのバージョンを探してください。表に**名前**がある場合、厳格モードはそのバージョンの規則に従います。`--dialect IBM:6.2` のように指定し、バージョンを省くと最新のものになります。方言の他のバージョンはすべて同じ規則になり、その規則は表で出典があるバージョンから来ています。バージョンがその方言の記憶域の規則を使うのは、その規則が成り立つとわかっているバージョンだけです：`MF:2.1` から `MF:2.3U2`、`MF:11.0`、`MF:12.0`、`IBM:6.4`、`FUJITSU:10.2`（[dialect-versions.md](../dialect-versions.md)）。`--dialect MF:2.3U2` や `cobaltite.toml` の `dialect = "MF:2.3U2"` がこれにあたります。それ以外のバージョンでは `layout` と `run` が `--rules` を求め、レイアウトは ◐ です。一覧にないバージョン向けのプログラムも同じように構文解析され、文法が知らないテキストは読み飛ばされて報告されます。各バージョンがどれほど古いかは [dialect-history.md](../dialect-history.md) でわかります。
 
 - **構文の出典**：その構文についての知識がどこから来ているか。そのバージョンを調べていない場合は*なし*。
 - **厳格モード**：方言にない構文についての警告。
@@ -70,7 +70,7 @@
 | | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](../dialect-versions.md)。10.1.1 と 10.2.1 のものは見つからない |
 | RM/COBOL、`RM` | 12 ⁹ | マニュアル ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
-| NetCOBOL | 10.2（`FUJITSU:10.2`） | マニュアル ⁹ | ✔ | ✔ | ◐ | – | ✔ [言語解説書](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
+| NetCOBOL | 10.2（`FUJITSU:10.2`） | マニュアル ⁹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
 | `FUJITSU`、`FUJITSU64` | 10.4、11.0、11.1、12（`FUJITSU:10.4` ...） | 予約語、リリースノート、11.0、11.1、12.2 の構文図 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf)、[11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf)、[12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf)；✘ 10.4 |
 | | 13（`FUJITSU:13`） | ユーザーズガイド ⁹ | ◐ | ◐ | ◐ | – | ◐ [ユーザーズガイド](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | 個々の句 | ✘ | ✘ | ✘ | – | ✘ |

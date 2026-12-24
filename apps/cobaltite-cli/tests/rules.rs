@@ -199,6 +199,10 @@ fn dialect_with_a_version_has_its_storage_rules() {
         let document: serde_json::Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{arguments:?}: {e}: {out}{error}"));
         (document, code)
     };
+    let has_storage_warning = |check: &serde_json::Value| {
+        let all = check["diagnostics"].as_array().cloned().unwrap_or_default();
+        all.iter().any(|d| d["id"] == "check.dialect.storage-unchecked" && d["kind"] == "uncertain" && d["severity"] == "warning")
+    };
     let size_of_a = |out: &str| {
         let line = out.lines().find(|l| l.split_whitespace().any(|w| w == "A")).unwrap_or_else(|| panic!("{out}"));
         line.split_whitespace().filter_map(|w| w.parse::<u64>().ok()).nth(1)
@@ -213,6 +217,7 @@ fn dialect_with_a_version_has_its_storage_rules() {
         assert!(code == Some(0) && out.lines().any(|l| l.starts_with("storage.address ")), "{dialect}: {out}{error}");
         let (check, code) = json(&["check", "--json", "--dialect", dialect, "P.cbl"]);
         assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{dialect}: {check}");
+        assert!(!has_storage_warning(&check), "{dialect}: {check}");
         let (run, code) = json(&["run", "--json", "--dialect", dialect, "P.cbl"]);
         assert_eq!((code, &run["end"], &run["output"]), (Some(0), &serde_json::json!("returned"), &serde_json::json!("251\n")), "{dialect}: {run}");
         let (same, _) = json(&["run", "--json", "--dialect", plain, "P.cbl"]);
@@ -221,6 +226,19 @@ fn dialect_with_a_version_has_its_storage_rules() {
         let (out, error, code) = cobaltite(&["run", "--dialect", dialect, "P.cbl"]);
         assert_eq!((code, out.trim()), (Some(0), "251"), "{dialect}: {error}");
     }
+    // FUJITSU:10.2, whose COBOL文法書 (B1WD-1361-03Z0, 1.3.5, 5.4.12, 5.4.15) FUJITSU.toml is: laid out as FUJITSU,
+    // with no warning of check. Fujitsu has no rules for running.
+    let (out, error, code) = cobaltite(&["layout", "--dialect", "FUJITSU:10.2", "P.cbl"]);
+    assert_eq!((code, size_of_a(&out)), (Some(0), Some(2)), "{out}{error}");
+    assert_eq!(out, cobaltite(&["layout", "--dialect", "FUJITSU", "P.cbl"]).0);
+    let (check, code) = json(&["check", "--json", "--dialect", "FUJITSU:10.2", "P.cbl"]);
+    assert!(code == Some(0) && !has_storage_warning(&check), "{check}");
+
+    // layout does not take --project at all, so it lays out nothing by the settings of a project.
+    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:SX4.0SP2\"\n").unwrap();
+    let (out, error, code) = cobaltite(&["layout", "--project", ".", "P.cbl"]);
+    assert_eq!((out.as_str(), code), ("", Some(2)), "{error}");
+    assert!(error.starts_with("--project is only for check,"), "{error}");
 
     // The same from cobaltite.toml.
     std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:2.3U2\" # production\n").unwrap();
@@ -242,6 +260,7 @@ fn dialect_with_a_version_has_its_storage_rules() {
         assert!(error.contains("P.cbl: The storage rules of ") && error.contains("give them with `rules` in cobaltite.toml"), "{toml}: {error}");
         let (check, code) = json(&["check", "--json", "--project", ".", "P.cbl"]);
         assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{toml}: {check}");
+        assert!(has_storage_warning(&check), "{toml}: {check}");
     }
     // With rules the project gives them.
     std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:SX4.0SP2\"\nrules = [\"MF\"]\n").unwrap();
@@ -257,8 +276,13 @@ fn dialect_with_a_version_has_its_storage_rules() {
         assert_eq!((out.as_str(), code), ("", Some(2)), "{command} {dialect}: {error}");
         assert!(error.contains(" are not known: give them with --rules") && error.contains("known to hold only at MF:2.1,"), "{command} {dialect}: {error}");
     }
+    // check warns (check.dialect.storage-unchecked, uncertain), in the text and with --json.
     let (check, code) = json(&["check", "--json", "--dialect", "MF:SX4.0SP2", "P.cbl"]);
     assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{check}");
+    assert!(has_storage_warning(&check), "{check}");
+    let (_, error, code) = cobaltite(&["check", "--dialect", "MF:SX4.0SP2", "P.cbl"]);
+    assert_eq!(code, Some(0), "{error}");
+    assert!(error.contains("P.cbl: warning: The storage rules of Micro Focus Server Express 4.0 SP2") && error.contains("check uses the built-in ones of the dialect"), "{error}");
     for (command, dialect, title) in [("layout", "ILE", "IBM ILE COBOL"), ("run", "ISO:2014", "ISO standard COBOL 2014"), ("rules", "ACU", "ACUCOBOL-GT"), ("layout", "TANDEM", "HP NonStop COBOL")] {
         let (out, error, code) = cobaltite(&[command, "--dialect", dialect, "P.cbl"]);
         assert_eq!((out.as_str(), code), ("", Some(2)), "{command} {dialect}: {error}");

@@ -744,9 +744,6 @@ fn walk(folder: &Path, visit: &mut dyn FnMut(&Path)) {
     folders.iter().for_each(|f| walk(f, visit));
 }
 
-#[cfg(test)]
-mod tests;
-
 /// Why the storage rules of the settings are not known, where they are not (T0415): `syntax` is a version of the
 /// dialect of the built-in rules, as `dialect = "mf"` with `syntax = "MF:12"`, at which those rules are not known to
 /// hold (cobaltite_rules::STORAGE_CHECKED). What lays out or runs programs refuses such settings, as `--dialect MF:12`
@@ -767,3 +764,6 @@ pub fn storage_unknown(settings: &ParserSettings) -> Option<String> {
     }
     Some(cobaltite_rules::storage_unknown(&syntax.full_title(), &full, "`rules` in cobaltite.toml"))
 }
+
+#[cfg(test)]
+mod tests;

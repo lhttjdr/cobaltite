@@ -562,8 +562,10 @@ pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
 /// CHARSET"ASCII" (HRCDRHCDIR1T), NOMFSYNC (HRCDRHCDIR83), SYNCHRONIZED documentary under NOIBMCOMP
 /// (HRLHLHPDF40N), an object reference of 4 bytes and COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18
 /// digits (HRLHLHPDF40Q), and the byte-storage sizes of COMP (HRLHLHCLANU935). Other versions are not known:
-/// 4.0 on lets COMP-X have 16 bytes (HRLHLHPDF40Q), and no one read the pages of the others.
-pub const STORAGE_CHECKED: &[&str] = &["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:11.0", "MF:12.0", "IBM:6.4"];
+/// 4.0 on lets COMP-X have 16 bytes (HRLHLHPDF40Q), and no one read the pages of the others. FUJITSU.toml is
+/// the COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0): 1.3.5, 5.4.12 and 5.4.15 there give its sizes and
+/// boundaries (BINARY 2, 4, 8 bytes; INDEX and POINTER 4; SYNCHRONIZED on 2 and 4 bytes, COMP-1 4, COMP-2 8).
+pub const STORAGE_CHECKED: &[&str] = &["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:11.0", "MF:12.0", "IBM:6.4", "FUJITSU:10.2"];
 
 /// Whether the built-in storage rules of a dialect hold at the syntax `syntax`, a full name as `MF:2.3U2` (that of
 /// cobaltite_grammars, so a level is the product of the level): without a version they do, with one only where
@@ -584,6 +586,12 @@ pub fn storage_unknown(title: &str, syntax: &str, setting: &str) -> String {
         text += &format!(" The built-in ones are known to hold only at {}, whose storage pages were read.", STORAGE_CHECKED.join(", "));
     }
     text
+}
+
+/// The warning of `check` at a version where the storage rules are not known, `why` as [`storage_unknown`] tells it:
+/// it goes on with the built-in ones of the dialect, which may not be those of that version.
+pub fn storage_unchecked(why: &str) -> String {
+    format!("{why} check uses the built-in ones of the dialect, which may lay out data otherwise at this version.")
 }
 
 /// [MF] The products whose manuals give the bytes which fit for a size error of a NOTRUNC item without ON SIZE

@@ -22,7 +22,7 @@ goes by the rules of that version, as with `--dialect IBM:6.2`; without a versio
 it is the latest. All other versions of a dialect get the same rules, which come
 from the versions with a source in the table. A version takes the storage rules of
 its dialect only where they are known to hold there: `MF:2.1` to `MF:2.3U2`, `MF:11.0`,
-`MF:12.0` and `IBM:6.4` ([dialect-versions.md](../dialect-versions.md)), as
+`MF:12.0`, `IBM:6.4` and `FUJITSU:10.2` ([dialect-versions.md](../dialect-versions.md)), as
 `--dialect MF:2.3U2` or `dialect = "MF:2.3U2"` in `cobaltite.toml`; at other versions
 `layout` and `run` ask for `--rules`, and their layouts are ◐. Programs for versions
 which are not listed are parsed all the same, and
@@ -82,7 +82,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](../compatibility-notes/diagrams.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](../dialect-versions.md); not found: 10.1.1, 10.2.1 |
 | RM/COBOL, `RM` | 12 ⁹ | manual ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
-| NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ⁹ | ✔ | ✔ | ◐ | – | ✔ [language reference](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
+| NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ⁹ | ✔ | ✔ | ✔ | – | ✔ [language reference](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
 | `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes, syntax diagrams of 11.0, 11.1 and 12.2 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf), [11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf), [12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf); ✘ 10.4 |
 | | 13 (`FUJITSU:13`) | user's guide ⁹ | ◐ | ◐ | ◐ | – | ◐ [user's guide](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | – | ✘ |

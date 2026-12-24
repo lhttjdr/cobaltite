@@ -167,12 +167,13 @@ matters for strict mode and for record layouts:
 - **Reserved words**: whether strict mode also reports names which the dialect
   reserves.
 - **Record layouts**: a version has the storage rules of its dialect only where its
-  storage pages were read: `MF:2.1` to `MF:2.3U2`, `MF:11.0`, `MF:12.0` and `IBM:6.4`
+  storage pages were read: `MF:2.1` to `MF:2.3U2`, `MF:11.0`, `MF:12.0`, `IBM:6.4` and `FUJITSU:10.2`
   ([dialect-versions.md](docs/dialects/dialect-versions.md)). So `--dialect MF:2.3U2`
   needs no `--rules`. `cobaltite layout`, `run` and `rules` refuse other versions and
   dialects without storage rules (ILE, ACU, TANDEM, ISO after 1985), and the message
   names `--rules`, which gives them. `cobaltite check` then uses the nearest ones: those
-  of Micro Focus for ACUCOBOL-GT and levels of Micro Focus, and those of IBM for the others.
+  of Micro Focus for ACUCOBOL-GT and levels of Micro Focus, and those of IBM for the others;
+  at a version it warns that they are not known to hold there.
 - In projects (`cobaltite.toml`) and the desktop application, `dialect` chooses the
   record layouts, and `syntax` the dialect and version for strict mode if it is
   another one. The version can be written in `dialect` instead: `dialect = "MF:2.3U2"`

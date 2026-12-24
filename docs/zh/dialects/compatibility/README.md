@@ -19,7 +19,7 @@
 
 ## 方言和版本
 
-查找你的编译器及其版本。表中给出了**名称**的版本，严格模式按该版本的规则进行，例如 `--dialect IBM:6.2`；不指定版本时为最新版本。某方言的其他所有版本都使用同一套规则，这些规则来自表中有来源的那些版本。只有在已知存储规则在该版本成立时，版本才沿用其方言的存储规则：`MF:2.1` 到 `MF:2.3U2`、`MF:11.0`、`MF:12.0` 和 `IBM:6.4`（[dialect-versions.md](../dialect-versions.md)），例如 `--dialect MF:2.3U2` 或 `cobaltite.toml` 中的 `dialect = "MF:2.3U2"`；其他版本 `layout` 和 `run` 要求 `--rules`，其布局为 ◐。未列出的版本的程序同样会被解析，文法不认识的文本会被跳过并报告。各版本的年代见 [dialect-history.md](../dialect-history.md)。
+查找你的编译器及其版本。表中给出了**名称**的版本，严格模式按该版本的规则进行，例如 `--dialect IBM:6.2`；不指定版本时为最新版本。某方言的其他所有版本都使用同一套规则，这些规则来自表中有来源的那些版本。只有在已知存储规则在该版本成立时，版本才沿用其方言的存储规则：`MF:2.1` 到 `MF:2.3U2`、`MF:11.0`、`MF:12.0`、`IBM:6.4` 和 `FUJITSU:10.2`（[dialect-versions.md](../dialect-versions.md)），例如 `--dialect MF:2.3U2` 或 `cobaltite.toml` 中的 `dialect = "MF:2.3U2"`；其他版本 `layout` 和 `run` 要求 `--rules`，其布局为 ◐。未列出的版本的程序同样会被解析，文法不认识的文本会被跳过并报告。各版本的年代见 [dialect-history.md](../dialect-history.md)。
 
 - **语法依据**：我们对其语法的了解从何而来；如果我们没有查看该版本，则为*无*。
 - **严格模式**：对该方言没有的语法发出警告。
@@ -70,7 +70,7 @@
 | | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](../dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明 |
 | RM/COBOL、`RM` | 12 ⁹ | 手册 ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
-| NetCOBOL | 10.2（`FUJITSU:10.2`） | 手册 ⁹ | ✔ | ✔ | ◐ | – | ✔ [语言参考](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
+| NetCOBOL | 10.2（`FUJITSU:10.2`） | 手册 ⁹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
 | `FUJITSU`、`FUJITSU64` | 10.4、11.0、11.1、12（`FUJITSU:10.4` ...） | 保留字、发行说明、11.0、11.1 和 12.2 的语法图 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf)、[11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf)、[12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf)；✘ 10.4 |
 | | 13（`FUJITSU:13`） | 用户指南 ⁹ | ◐ | ◐ | ◐ | – | ◐ [用户指南](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
