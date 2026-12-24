@@ -1663,7 +1663,10 @@ fn cmd_format(o: &Options) -> ExitCode {
         let formatted = match (&mut project, &parser) {
             (Some((project, session)), _) => {
                 let full = run::full_name(file);
-                let settings = project.settings_for(Path::new(&*full));
+                let mut settings = project.settings_for(Path::new(&*full));
+                // As run and check read it (Dialect::with_unspecified); format takes no --unspecified, so this
+                // is empty, and as it executes nothing it refuses no point either.
+                settings.unspecified_command = o.unspecified_arguments.clone();
                 reading::tell_encoding(project, Path::new(&*full));
                 match session.formatting(&full, &settings) {
                     Ok(f) => {

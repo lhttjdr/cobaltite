@@ -430,16 +430,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ052`：Pro\*COBOL の EXEC SQL のブロックの行にあるタブで、コメント行のテキストの中ではないもの。その後のテキストが何桁目になるかを書いたガイドはなく、ガイドは入力行の書式を COBOL コンパイラに委ねています（Coding Areas、GUID-776F3ADD；FORMAT、GUID-B054DAC4）。既定では行を読むときに、何も実行する前に拒否します。
-
-- `measured`：プリコンパイラには測ってよい情報源がない（scope `SQL`）ため、拒否します。
-- `unguaranteed`：値は `compiler-tab-stops`。方言 MF では、Cobaltite が Micro Focus のどの行も読むのと同じく SOURCETABSTOP（既定で 8 桁ごと、HRCDRHCDIRCE）で行を読み、プログラムはこの点の警告付きで動きます。ほかの方言には取るべきコンパイラのタブ位置がないため、行はコード付きで拒否されたままです。
-- レベルは `--unspecified` とプロジェクトの `[unspecified]` から来ます（`--project` に `--unspecified` を付けても同じ）。ポリシーは方言（`Dialect::with_unspecified`）を通して行の読み取りに届きます。
-- Java：`cobaltite java` も同じように行を読むため、同じプログラムを拒否または受け付け、同じ警告を出します。Java のランタイムがタブに出会うことはありません。
-- テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8" と "4"、プロジェクト、`java`）。
-- 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
-
-`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。後から加わった `USQ051`（台帳 T0387）は `values` を持ちます（下記）。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）は `values` を持ちます（下記）。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -464,6 +455,15 @@ Oracle Database Free でまだ測定すべきもの。どの点も先に `values
 - テスト：`a_longer_value_for_a_charf_table_in_a_block_usq051`、`a_longer_value_by_call_usq051`、`a_longer_value_by_dynamic_sql_usq051`（TO_NUMBER とフランス語を含む）、`a_longer_value_by_dynamic_sql_with_arraylen_usq051`、`a_longer_value_by_dynamic_sql_once_for_each_element_usq051`（tests/oracle.rs、両方のレベルと両方の文字セット）、`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`（description）、`a_longer_value_for_a_charf_table_in_a_block_guid_edb24807`（登録表）。
 - まだのもの：PL/SQL インタプリタはそのような表を CHAR(2000) としてモデル化しています（台帳 T0391）。Java はブロックが値を与えうるそのようなスカラーと、そのような表を、ブロックの実行前に拒否します（[java.md](translation/java.md)）。
 - 検索の記録は [evidence.md](evidence/sql.md) の「Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051」にあります。
+
+`USQ052`：Pro\*COBOL の EXEC SQL のブロックの行にあるタブで、コメント行のテキストの中ではないもの。その後のテキストが何桁目になるかを書いたガイドはなく、ガイドは入力行の書式を COBOL コンパイラに委ねています（Coding Areas、GUID-776F3ADD；FORMAT、GUID-B054DAC4）。既定では行を読むときに、何も実行する前に拒否します。
+
+- `measured`：プリコンパイラには測ってよい情報源がない（scope `SQL`）ため、拒否します。
+- `unguaranteed`：値は `compiler-tab-stops`。方言 MF では、Cobaltite が Micro Focus のどの行も読むのと同じく SOURCETABSTOP（既定で 8 桁ごと、NOSOURCETABSTOP ではタブが 1 桁、HRCDRHCDIRCE）で行を読み、プログラムはこの点の警告付きで動きます。ほかの方言には取るべきコンパイラのタブ位置がないため、行はコード付きで拒否されたままです。
+- レベルは `--unspecified` とプロジェクトの `[unspecified]` から来ます（`--project` に `--unspecified` を付けても同じ）。ポリシーは方言（`Dialect::with_unspecified`）を通して行の読み取りに届きます。
+- Java：`cobaltite java` も同じように行を読むため、同じプログラムを拒否または受け付け、同じ警告を出します。Java のランタイムがタブに出会うことはありません。
+- テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8"、"4" と NOSOURCETABSTOP、プロジェクト、`java`、`format`）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
 

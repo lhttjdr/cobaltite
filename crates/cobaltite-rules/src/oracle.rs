@@ -504,7 +504,7 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
 /// in the sink of the thread (`unspecified::note`), which the command line tells as a warning. Without such
 /// a dialect `unguaranteed` has no tab stops to take, and the line is refused, with the code.
 fn tab_refused(lines: InputLines) -> Option<String> {
-    use crate::unspecified::{registry, Decision, Level, Policy};
+    use crate::unspecified::{refusal_text, registry, Decision, Policy, Why};
     const PLACE: &str = "not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944): they leave the format of input lines to the COBOL compiler (FORMAT, GUID-B054DAC4); only one after column 7 of a comment line, whose text is all comment, is taken (Comments, GUID-EA15DD4C)";
     // TAB_IN_SQL_LINE, written out, as the test of the registry finds the codes asked for by `decide("`.
     match registry().decide("USQ052", &Policy::all(lines.tabs)) {
@@ -513,13 +513,12 @@ fn tab_refused(lines: InputLines) -> Option<String> {
             crate::unspecified::note(&notice);
             None
         }
-        Decision::Accept { .. } => {
-            let point = registry().point(TAB_IN_SQL_LINE)?;
-            let unguaranteed = Level::Unguaranteed;
-            Some(format!(
-                "{PLACE} ({} {}, {}: {} is not settled by the manuals (searched: {}); {unguaranteed} was asked, but its value compiler-tab-stops reads the line by the tab stops of the compiler, which only the dialect MF gives, by SOURCETABSTOP (HRCDRHCDIRCE); give --dialect MF, or remove the tab)",
-                point.code, point.name, point.class, point.what, point.searched
-            ))
+        Decision::Accept { notice, .. } => {
+            // The point is in the registry, as `decide` accepted it.
+            let point = registry().point(&notice.code).expect("internal error: USQ052 accepted and not in the registry");
+            // No level takes it in this dialect: the registry's text with that, and why after the place.
+            let text = refusal_text(point, notice.level, Why::Refused, &[]);
+            Some(format!("{PLACE}; {} takes the tab stops of the compiler, which only the dialect MF gives, by SOURCETABSTOP (HRCDRHCDIRCE); give --dialect MF, or remove the tab ({text})", notice.level))
         }
     }
 }
@@ -1444,7 +1443,7 @@ mod tests {
             }
         }
         let found = check(Level::Unguaranteed, false);
-        assert!(found.len() == 1 && found[0].1.contains("USQ052 unspecified.sql.tab-in-sql-line, unknown: ") && found[0].1.contains("only the dialect MF gives"), "{found:?}");
+        assert!(found.len() == 1 && found[0].1.contains("USQ052 unspecified.sql.tab-in-sql-line, unknown: ") && found[0].1.contains("only the dialect MF gives") && found[0].1.ends_with("; no level accepts it)"), "{found:?}");
         assert!(take_reached().is_empty());
         assert!(check(Level::Unguaranteed, true).is_empty());
         let reached = take_reached();
