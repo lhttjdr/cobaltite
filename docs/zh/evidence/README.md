@@ -672,16 +672,36 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
 <a id="conditions-where-read-t0418"></a>
 ## 某一方言的条件：在读到的地方执行或拒绝（T0418，2026-12-25）
 
-语法只为某一方言接受的六种条件，现在在读到的地方决定，各附其页面，此前不执行任何内容。一种被执行，其余被拒绝。
+语法只为某一方言接受的六种条件，现在在读到的地方决定，各附其页面，此前不执行任何内容。一种被执行，其余被拒绝；`IS OMITTED` 和 `IS INSTANCE OF` 自 T0426 起执行。
 
 - **执行**：ACU `EVALUATE ... WHEN = cond`，“[=] cond-obj”（ACUCOBOL-GT 8.1.3 Reference Manual，EVALUATE，pp. 6-221 至 6-223，语法规则 2 和 9b，一般规则 1c 和 2b）：条件的真值与主体的真值比较，主体必须是 TRUE、FALSE 或条件；主体是值时拒绝。
 - **拒绝**：
   - GC `XOR`：GnuCOBOL Manual 3.2-dev，Appendix B，p. 64（“XOR ... No”）；cobc 3.2 报告“'XOR' is a reserved word, but isn't supported”（用 -std=default、mf、ibm 实测）。
-  - `IS OMITTED`（GC 和 MF）：HRLHLHPDF60L，ISO/IEC FCD 1989:2001 8.8.4.1.7；尚未执行。
-  - MF `IS INSTANCE OF`：HRLHLHPDF60M；尚未执行。
   - 托管 COBOL 的 `CONTAINS`：GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16；不执行托管 COBOL。
   - Hitachi 的数据库条件（`CURRENT IS NULL`）：3021-3-605-60，19.1.2 (12)，pp. 372-373；没有这样的数据库。
-- **测试**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp，`tests/programs.rs`）；`instance_of_and_contains_are_refused_hrlhlhpdf60m`（`tests/micro_focus.rs`）。
+- **此后执行（T0426）**：`IS OMITTED` 按 MF 和 GC 的规则执行，按其他方言的规则拒绝；MF 的 `IS INSTANCE OF`。见[省略实参条件和 INSTANCE OF 条件](#omitted-and-instance-of-t0426)。
+- **测试**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp，`tests/programs.rs`）；`contains_is_refused_guid_cf8f85bd`（`tests/micro_focus.rs`）。
+
+<a id="omitted-and-instance-of-t0426"></a>
+## 省略实参条件和 INSTANCE OF 条件（T0426，2026-12-25）
+
+两者都按其页面所述执行；页面未说明的情况被拒绝（[execution.md](../dialects/compatibility/execution.md#the-omitted-argument-condition)、[oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#the-instance-of-condition)）。
+
+- `IS OMITTED`，Micro Focus：HRLHLHPDF60L（英文 Enterprise Developer 2.1；日文 Enterprise Developer 和 Visual COBOL 3.0 至 11.0；这里的 2.1 至 2.3 日文页面中没有），文字与 ISO/IEC FCD 1989:2001 8.8.4.1.7 相同（语法规则 1，一般规则 1a 至 1c），另见 FCD 14.10.4 `CALL` 语句，一般规则 11 和 12（p. 432）。
+- `IS OMITTED`，GnuCOBOL：
+  - GnuCOBOL Manual 3.2-dev（`reference/gnucobol/gnucobol-manual.pdf`）：搜索“omitted”；只有保留字中的 `OMITTED` 和异常 EC-PROGRAM-ARG-OMITTED、EC-FUNCTION-ARG-OMITTED、EC-OO-ARG-OMITTED，没有这个条件。
+  - OpenCOBOL 1.1 Programmers Guide（2009，`reference/gnucobol/opencobol-programmers-guide.pdf`），6.1.4.2.2，注 6，p. 6-6：`OMITTED` 类条件，其标识符“must be a LINKAGE SECTION item defined on the USING clause”。
+  - cobc 3.2，`-std=default` 和 `mf`，2026-12-25 实测：`OMITTED`、省略的末尾实参、在被省略时传下去的形参，以及 `BY REFERENCE` 的 `NULL` 都算被省略；对 `WORKING-STORAGE` 数据项、形参下的数据项和不在 `USING` 中的 `LINKAGE` 数据项写 `IS OMITTED`，编译时没有消息；带 `USING` 的主程序被拒绝（“executable program requested but PROCEDURE/ENTRY has USING clause”）。
+- `IS INSTANCE OF`，Micro Focus：HRLHLHPDF60M（英文 Enterprise Developer 2.1；日文 Enterprise Developer 2.1 至 11.0 和 Visual COBOL 2.3 Update 2 至 11.0）。一般规则 2（有 `FACTORY` 无 `ONLY`）只说“the factory of the class named by class-name-1”，而规则 4 加上“and not one of its subclasses”：在这里子类的工厂被拒绝。
+- `IS OMITTED`，传下去（T0426 的复查）：HRLHLHPDF60L 的一般规则 1c 没有指定传递方式，FCD 14.10.4 的一般规则 12 只排除“as an argument”的使用；所以按 Micro Focus，被省略的形参整个以 `BY CONTENT` 或 `BY VALUE` 传下去时也是省略的。
+- `IS OMITTED`，GnuCOBOL，2026-12-25 再次实测（cobc 3.2，`-std=default` 和 `mf`），用于 `UCA001` 和 `UCA002` 两个点：
+  - 被省略的形参以 `BY REFERENCE` 传下去：省略；`BY CONTENT`：“attempt to reference invalid memory address (signal)”；`BY VALUE` 没有执行到；
+  - `NULL` 以 `BY REFERENCE`、`BY CONTENT` 和不带二者传递，没有地址的 `BASED` 项，不在 `USING` 中且没有地址的 `LINKAGE` 项：省略。
+  - 形参的 `SET ADDRESS`（T0426 第二次审查）：被省略的形参得到 `WORKING-STORAGE` 数据项的地址后不再是省略的，以 `BY REFERENCE` 传下去时被调用的程序得到该数据项；存在的形参被设为 `NULL` 后是省略的，传下去时到达处也是省略的。
+- Micro Focus 的版本，在 `reference/micro-focus/` 中检索 “omitted-argument”、“instance-of” 以及句子 “The simple conditions are”（lrpdf6、lhpdf609）：
+  - 有省略实参条件的：Net Express 4.0 和 Server Express 4.0（lrpdf6），Server Express 4.0 SP1 至 5.1 WP2，Net Express 5.0 和 5.1 WP1，Mainframe Express 3.0（lhpdf609、lhpdf60l）；INSTANCE OF 条件：同样这些书的 lhpdf60m，以及 Net Express 4.0 和 Server Express 4.0 的 lrpdf6 中的 “Instance-of Condition”；
+  - 两者都没有的：HP MPE/iX 5.0 的 COBOL 3.2（language-reference-44），Object COBOL 4.1 和 UNIX 版 4.1.20，Object COBOL Developer Suite 4.1.40 和 4.2，Net Express 3.0 和 3.1，Server Express 1.0 至 2.2 SP1，Mainframe Express 2.5 SP1（lrpdf6：“relation, class, condition-name, switch-status, and sign conditions”）。
+- NilObject：“A null object handle is always taken to refer to the NilObject”（"OO Programming with Object COBOL" 10.6.1）；它的类 "nil" 继承 Base（`class-id. nilobject ... inherits from base`，Personal COBOL for Windows 1.1 的 nil.cbl，`reference/micro-focus/personal-cobol-1.1/`）。
 
 ## Micro Focus：文件处理器配置文件与 IDXFORMAT（T0416，2026-12-25）
 
@@ -760,3 +780,65 @@ Yahoo! JAPAN 上的查询及结果：
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00，与已有的是同一版次（字节不同），未保存。
 
 排除的做法：Google、DuckDuckGo 的验证码和 www.ibm.com 的 403 都没有绕过。archive.today 要求验证码，未尝试。
+
+<a id="number-in-parentheses-vs-characters-t0422"></a>
+## 括号中的数字与字符比较（T0422，2026-12-25）
+
+N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z` 在 Micro Focus、ISO 方言和 IBM 中被拒绝，拒绝信息现在注明了页面。括号中的数字是算术表达式，而与字符比较的数字操作数必须是整数数据项或整数字面量。
+
+- **Micro Focus**：
+  - Comparison of Nonnumeric Operands，HRLHLHPDF60C（ED 2.1 en；ED 2.1 至 2.3 U2 ja；VC 2.3 U2 ja；VC 3.0 至 11.0 ja；VC 11.0 en Vxh3lsxQsU4dRYdy8bgVSA；VC 12.0 en ijW50SIhwvZIpfrdytckiQ）："If one of the operands is specified as numeric, it must be an integer data item or an integer literal"；"A non-integer numeric operand cannot be compared to a nonnumeric operand."
+  - 日文正文，ED 2.3 ja 与 VC 2.3 U2 ja 的 HRLHLHDPF608：「一方の作用対象が数字である場合、整数データ項目または整数定数にする。」
+  - `(N)` 是算术表达式：HRLHLHPDF60A 和 HRLHLPDF603（见上面 T0406 一节）。
+- **其他方言**：
+  - ANSI X3.23-1985 6.3.1.1.2，第 VI-55 页：同一句。
+  - ISO/IEC FCD 1989:2001 8.8.4.1.1.4："The numeric integer operand shall be an integer literal or an integer numeric data item of usage display or national."
+  - IBM Enterprise COBOL 4.2 Language Reference，Table 24，p. 282：包含 "Arithmetic expression" 的 "Native numeric items" 行在字母数字各列没有条目（"Blank: Comparison is not allowed"）。
+  - OpenCOBOL 1.1 Programmers Guide 6.1.4.2.5（p. 6-8）：未提及。
+- **GnuCOBOL 3.2**，以 -std=default、mf、ibm、cobol85、cobol2002 实测（只作 GC 方言的证据），N PIC 9(3) VALUE 12，无诊断：
+
+  | 条件 | 结果 |
+  | --- | --- |
+  | `(N) = Z`，Z = "012" | 相等 |
+  | `(N) = Z`，Z = "12 " | 不等 |
+  | `(N) = Z`，Z PIC X(2) "12" | 不等 |
+  | `(N + 1) = "013"` | 相等 |
+  | `EVALUATE (N) WHEN (Z)`，Z = "012" | 相等 |
+
+  即 cobc 把值当作移入与其位数相同的数字串后比较。GC 方言目前仍拒绝；按 cobc 执行是另一项运行时改动。
+- **检索范围**：本地 reference/micro-focus（ED 2.1 en/ja、2.2 至 2.3 U2 ja、VC 2.3 U2 至 12.0）、reference/iso（X3.23-1985、FCD 1989:2001）、reference/ibm（Enterprise COBOL 4.2、6.4）、reference/gnucobol（GnuCOBOL Manual 3.2-dev、OpenCOBOL 1.1 Programmers Guide），2026-12-25。本地 Micro Focus 手册已能定论，因此不需要网络检索。
+- **测试**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp，`tests/micro_focus.rs`）；`arithmetic_expression_compared_with_characters_by_dialect_vi_55`（IBM、ISO 1985 与 GC，`tests/gnucobol.rs`）。
+
+<a id="length-nchar-t0443"></a>
+
+## Micro Focus：NCHAR 与 DBCS 项目和字面量的 FUNCTION LENGTH（T0443，2026-12-25）
+
+没有任何 Micro Focus 页面明说 LENGTH 对 NCHAR 或 DBCS 的项目、字面量返回什么。项目的证据指向字符数；NCHAR 与 DBCS 字面量没有任何页面能定下来；COBOL 3.2 禁止 DBCS 参数。
+
+各页面的说法：
+
+- LENGTH，从 Object COBOL 4.1 到 Visual COBOL 11.0（OC 4.1、NE 3.0～4.0、SE 1.0～2.2 SP1 以及 amc 上 SE40 的 lrpdf7；NE 5.0、5.1 WP1、SE 4.0 SP1～5.1 WP2、SE 5.1 ja 的 lhpdf70o；ED 2.1 en 与 2.1～11.0 ja 的 HRLHLHPDF70O；VC 11.0 `ticpU4pG~nzD4cO9Pbadsg`）："If argument-1 is an alphanumeric literal or is an elementary data item of class other than national ... the length of argument-1 in alphanumeric character positions"；national 项目和字面量按 national character positions 计。Argument-1 "can be a nonnumeric literal or a data item of any class or category"。OC 4.1、NE 3.0、3.1 规则相同，只是顺序不同（"Otherwise, if argument-1 is an alphanumeric literal or an elementary data item"）。NE 5.1 WP1 与 ED 2.1 措辞相同，所以 2.1 并没有定下 15 级定不下的东西。
+- COBOL 3.2 的 LENGTH（Language Reference，Issue 14 April 1994，HP 为 MPE/iX 5.0 的翻印本，`language-reference-48.htm`）："the length of argument-1 in character positions"，Arguments 下写着 "For MF only: It must not be DBCS."
+- NCHAR 一章（Wayback 上 NE 3.1 的 lhedbc01、NE 5.1 WP1、amc 上 SE 4.0 ja 的 `atedbc.htm`、SE 5.1 ja；ED 2.1～11.0 的 HRLHLHEDBC01；COBOL 3.2 `additional-topics-45.htm`）："each "N", "B", "/" or "0" represents one 2-byte character position. Except where otherwise stated, the length of the data item for all purposes is the number of "N"s, "B"s, "/"s and "0"s"；引用修饰按 "DBCS characters, not bytes" 计；对 NCHAR 项目的 INSPECT 计数是 "DBCS characters, not bytes"（lhedbc0w）；VALUE 子句中的 NCHAR 字面量 "must not exceed the size given by the PICTURE character-string"（HRLHLHEDBC0P、lhedbc0p）。
+- DBCS 一章（lhdbcs01、HRLHLHDBCS01S010、COBOL 3.2 `additional-topics-31.htm`）："G" 与 "B" 同样规则。
+- NCHAR 与 DBCS 字面量："a fourth type of literal in addition to the nonnumeric, numeric and national literals"；"All DBCS literals can be used wherever nonnumeric literals can be used"（lhedbc01 "Category of NCHAR Literals"、HRLHLHDBCS01S014）。混合字面量是 alphanumeric，"not NCHAR"。DBCS 下的 N 字面量 "equivalent to the DBCS literal"（lhdbcs01、HRLHLHDBCS01S012）。
+- Character position："The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（术语表 lrglos、lhglos01、HRLHLHGLOS01）。概念一章写作 "Extra character positions (bytes)" 和 "Character-Position (Byte) Storage Assignment"（lhclan，NE 5.1 WP1）。
+- AMC Software Japan 白皮书 074《UTF-8 標準の Linux 上での COBOL の活用手法》（MFWPV3-2402-00MFB，2024 年 2 月，面向 Visual COBOL 2.2 Update 2）：把 PIC G、N USAGE DISPLAY-1 与 PIC N USAGE JAPANESE/NCHAR 称为 "２バイト文字項目"；`FUNCTION LENGTH("あいうえお")` 在 SJIS 下为 10、UTF-8 下为 15；对双字节项目，改为 USAGE NATIONAL 后 LENGTH "UTF-8 環境に移行後も同様に ... 文字数単位で計数させることが可能"。可见在 SJIS 下 LENGTH 对这些项目按字符计数。已存为 `reference/micro-focus/other-books/t0443/white_paper_074.pdf`。
+
+结论：
+
+- NCHAR 项目（NCHAR"1"、NCHAR"2"）与 DBCS 项目：字符数。章节规则 "for all purposes" 和白皮书 074 都指向字符数。字节数只靠借术语表把 "alphanumeric character positions" 读成字节，没有任何页面对这些字类说是字节。
+- NCHAR 字面量（NCHAR 下引号括起的 DBCS 字符、NCHAR 下的 N"..."）与 DBCS 字面量（G"..."、DBCS 下的 N"..."）：在所有级别都没有定论。LENGTH 只提到 alphanumeric 与 national 字面量；字面量各章只说可以用在哪里；VALUE 规则拿字面量与按字符计的 PICTURE 大小比较；白皮书 074 只量过 alphanumeric 字面量。应作为拒绝的未规定点。
+- 不在 NCHAR 下、引号括起的 DBCS 字符是混合字面量，属于 alphanumeric：字节数（HRLHLHPDF70O；白皮书 074，SJIS 下为 10）。
+- COBOL 3.2（`MF:3.2`）：DBCS 项目或字面量的 LENGTH 拒绝（"It must not be DBCS"）。NCHAR 项目："character positions" 加上该章的 "2-byte character position"，读作字符数。
+
+未找到结果的搜索（2026-12-25）：
+
+- 本地 `reference/micro-focus/`：上面列出的所有含 LENGTH 页或 NCHAR、DBCS 章的文件夹，日文版 SE 2.2、4.0 SP1、5.0、5.1，COBOL 3.2.20 与 4.0.5（DG/UX）及 3.2（Sun）的发行说明，COBOL 3.2 的 Getting Started 与 Compatibility Guide，`VC_compatibility_nxsx_vc8.0.pdf`，T0424 的 196 页 AMC FAQ。都没说 LENGTH 对 NCHAR 或 DBCS 操作数返回什么。BYTE-LENGTH（VC 11.0）按字节定义，没提 LENGTH。
+- 用 curl 访问 amc.rocketsoftware.co.jp：`manuals/SE40/atdbcs.htm`、`SE40/atedbc.htm`、`SE40/lrpdf7.htm`、`SE40/prnals.htm`、`SE50/prnals.htm`（各国語対応 一章：没有 LENGTH），白皮书 059（Unicode：只有 ULENGTH）与 074（见上）。
+- microfocus.com `documentation/net-express/nx31books/atedbc.htm`、`atdbcs.htm`：curl 得 404，WebFetch 得 403。Wayback（`web.archive.org/web/2010id_/…`，2021-06-22 的快照）两页都有，文字与 NE 5.1 WP1 相同。
+- WebSearch："Micro Focus COBOL FUNCTION LENGTH PIC N NCHAR returns bytes or characters"、"Micro Focus COBOL PIC N NCHAR LENGTH関数 バイト数 文字数"。命中的是上面列出的 LENGTH、LENGTH-AN、BYTE-LENGTH、NCHAR、DBCS 页面和 IBM 页面。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。结果是 SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、白皮书 059 与 074，另有日立、IBM、富士通页面；最后一个查询没有结果。
+  - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。结果与查询无关（知乎、Microsoft、Wikipedia）。
+  - Google 与 DuckDuckGo 会出验证码（T0435），没有尝试。

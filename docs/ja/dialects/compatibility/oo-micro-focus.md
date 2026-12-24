@@ -137,6 +137,25 @@ NilObject のうち拒否するもの（clnill02）：
 - `storingObjects`。そのページ（clnill0b）は NilObject に対して何を返すかを述べていません。intrinsic と Association のものと同じ文章、"whether this static structure contains objects or not"（clintr0p、classn0t）で、NilObject はそのような構造ではありません。Server Express 2.0 のページも同じです。調査の記録は [evidence.md](../../evidence/micro-focus.md#mf-oo-nilobject-storingobjects) にあります。
 - Base と Behavior のメソッド。NilObject がそれらをどう扱うかをリファレンスは述べていません。
 
+<a id="the-instance-of-condition"></a>
+## INSTANCE OF 条件
+
+`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` は、COBOL で書かれたクラスのオブジェクトについて HRLHLHPDF60M のとおりに実行し、ページが述べないことは拒否します（テスト `micro_focus_instance_of_hrlhlhpdf60m`）。
+
+- そのクラスまたはサブクラスのインスタンスなら真（一般規則 1）。`ONLY` があればサブクラスは含まない（規則 3）。
+- `FACTORY` があれば、そのクラスのクラスオブジェクトなら真（規則 2 と 4）。
+- 主体はオブジェクト参照（構文規則 1）で、`SELF` や `NIL` でもよい。クラスは `CLASS-CONTROL` のクラス（構文規則 2）で、実行時にはそのファイルで名前が決まります。
+- null の参照と `NIL` は NilObject を指します（10.6.1）。そのクラス "nil" は Base を継承します（Personal COBOL for Windows 1.1 の nil.cbl）。"nil" と Base のインスタンスで、ほかのクラスのインスタンスではありません。
+
+評価する場所で拒否：
+
+- `FACTORY` があり `ONLY` がないときのサブクラスのクラスオブジェクト。規則 2 はそのクラス自身のファクトリについてだけ述べ、規則 4 は「and not one of its subclasses」を加えるため。
+- `FACTORY` なしでクラスオブジェクトを任意のクラスと比べること。そのメタクラスは Base を継承する Behavior で、ページはここではインスタンスについてだけ述べるため。
+- COBOL で書かれていないクラスライブラリのオブジェクト（CharacterArray など）。その階層はここにはありません。
+- class-name-1 としてのクラス拡張。クラスにメソッドを加えるもので、自分のオブジェクトを持ちません。
+
+プログラムの実行前に拒否：Micro Focus のレベル 12 未満。この条件は Net Express 4.0 と Server Express 4.0 からのため（Server Express 4.0 SP1 の lhpdf60m。Net Express 3.1 と Server Express 2.2 SP1 の Language Reference にはありません）。インタフェース（interface-name-1）、インタフェースは実行しないため。マネージ COBOL の instance-of-expression で、主体が任意の式か、型がクラス名でないもの（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）。オブジェクト参照でない主体。Java とコンパイル済みプログラムはこの条件を、そのページを示して拒否します。
+
 ## Base と Behavior のメソッド
 
 クラスライブラリのうち：

@@ -1579,3 +1579,24 @@ fn character_array_by_the_dbcs_environment_as_in_the_interpreter() {
     let failures = java_failures("oo-chararray-dbcs-unset-why", &[vec![client("Why", runs[11])]], Dialect::MicroFocus);
     assert!(failures.contains("gives the whole work to DBCSCharacterArray by \"withValue\" (line 130)"), "{failures}");
 }
+
+/// The instance-of condition (HRLHLHPDF60M), which the interpreter executes, is not translated to Java yet: it is refused
+/// with its page.
+#[test]
+fn instance_of_is_not_translated_hrlhlhpdf60m() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Base IS CLASS \"base\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O OBJECT REFERENCE.
+       PROCEDURE DIVISION.
+           IF O IS INSTANCE OF Base DISPLAY \"Y\" END-IF
+           STOP RUN.
+";
+    let errors = refused(source);
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: the instance-of condition (HRLHLHPDF60M)")), "{errors:?}");
+}

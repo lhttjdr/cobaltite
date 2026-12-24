@@ -672,16 +672,36 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 <a id="conditions-where-read-t0418"></a>
 ## ある方言だけの条件：読んだ場所で実行または拒否（T0418、2026-12-25）
 
-文法がある方言だけに受け付ける 6 つの条件は、読んだ場所でそれぞれのページを示して決まり、それより前には何も実行されません。1 つは実行され、残りは拒否されます。
+文法がある方言だけに受け付ける 6 つの条件は、読んだ場所でそれぞれのページを示して決まり、それより前には何も実行されません。1 つは実行され、残りは拒否されます。`IS OMITTED` と `IS INSTANCE OF` は T0426 から実行されます。
 
 - **実行**：ACU の `EVALUATE ... WHEN = cond`、「[=] cond-obj」（ACUCOBOL-GT 8.1.3 Reference Manual、EVALUATE、pp. 6-221～6-223、構文規則 2 と 9b、一般規則 1c と 2b）。条件の真理値を主体の真理値と比較します。主体は TRUE、FALSE または条件でなければならず、値の主体に対しては拒否します。
 - **拒否**：
   - GC の `XOR`：GnuCOBOL Manual 3.2-dev、Appendix B、p. 64（「XOR ... No」）。cobc 3.2 は「'XOR' is a reserved word, but isn't supported」と報告します（-std=default、mf、ibm で測定）。
-  - `IS OMITTED`（GC と MF）：HRLHLHPDF60L、ISO/IEC FCD 1989:2001 8.8.4.1.7。まだ実行しません。
-  - MF の `IS INSTANCE OF`：HRLHLHPDF60M。まだ実行しません。
   - マネージ COBOL の `CONTAINS`：GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16。マネージ COBOL は実行しません。
   - Hitachi のデータベース条件（`CURRENT IS NULL`）：3021-3-605-60、19.1.2 (12)、pp. 372-373。そのようなデータベースはありません。
-- **テスト**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`instance_of_and_contains_are_refused_hrlhlhpdf60m`（`tests/micro_focus.rs`）。
+- **その後実行（T0426）**：`IS OMITTED` は MF と GC の規則で実行し、ほかの方言の規則では拒否します。MF の `IS INSTANCE OF`。[省略引数条件と INSTANCE OF 条件](#omitted-and-instance-of-t0426)を参照。
+- **テスト**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`contains_is_refused_guid_cf8f85bd`（`tests/micro_focus.rs`）。
+
+<a id="omitted-and-instance-of-t0426"></a>
+## 省略引数条件と INSTANCE OF 条件（T0426、2026-12-25）
+
+どちらもページのとおりに実行し、ページが述べないことは拒否します（[execution.md](../dialects/compatibility/execution.md#the-omitted-argument-condition)、[oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#the-instance-of-condition)）。
+
+- `IS OMITTED`、Micro Focus：HRLHLHPDF60L（英語の Enterprise Developer 2.1、日本語の Enterprise Developer と Visual COBOL 3.0～11.0。ここにある 2.1～2.3 の日本語のページにはない）。ISO/IEC FCD 1989:2001 8.8.4.1.7 と同じ文（構文規則 1、一般規則 1a～1c）。FCD の 14.10.4 `CALL` 文、一般規則 11 と 12（p. 432）も参照。
+- `IS OMITTED`、GnuCOBOL：
+  - GnuCOBOL Manual 3.2-dev（`reference/gnucobol/gnucobol-manual.pdf`）：「omitted」を検索。予約語の `OMITTED` と例外 EC-PROGRAM-ARG-OMITTED、EC-FUNCTION-ARG-OMITTED、EC-OO-ARG-OMITTED だけで、この条件はない。
+  - OpenCOBOL 1.1 Programmers Guide（2009、`reference/gnucobol/opencobol-programmers-guide.pdf`）、6.1.4.2.2、注 6、p. 6-6：`OMITTED` の字類条件で、その識別子は「must be a LINKAGE SECTION item defined on the USING clause」。
+  - cobc 3.2、`-std=default` と `mf`、2026-12-25 に測定：`OMITTED`、省略した末尾の引数、省略されたまま渡したパラメータ、`BY REFERENCE` の `NULL` は省略されたものになる。`WORKING-STORAGE` の項目、パラメータの下の項目、`USING` にない `LINKAGE` の項目に対する `IS OMITTED` はメッセージなしでコンパイルされる。`USING` のある主プログラムは拒否される（「executable program requested but PROCEDURE/ENTRY has USING clause」）。
+- `IS INSTANCE OF`、Micro Focus：HRLHLHPDF60M（英語の Enterprise Developer 2.1、日本語の Enterprise Developer 2.1～11.0 と Visual COBOL 2.3 Update 2～11.0）。一般規則 2（`FACTORY` があり `ONLY` がない）は「the factory of the class named by class-name-1」についてだけ述べ、規則 4 は「and not one of its subclasses」を加える。そのためサブクラスのファクトリはここで拒否する。
+- `IS OMITTED`、渡すこと（T0426 のレビュー）：HRLHLHPDF60L の一般規則 1c は渡し方を指定せず、FCD 14.10.4 の一般規則 12 は「as an argument」の使用だけを除外しています。そのため Micro Focus では、省略されたパラメータを全体のまま `BY CONTENT` や `BY VALUE` で渡しても省略です。
+- `IS OMITTED`、GnuCOBOL、2026-12-25 に再測定（cobc 3.2、`-std=default` と `mf`）。点 `UCA001` と `UCA002` のため：
+  - 省略されたパラメータを `BY REFERENCE` で渡す：省略。`BY CONTENT`：「attempt to reference invalid memory address (signal)」。`BY VALUE` には到達せず。
+  - `NULL` を `BY REFERENCE`、`BY CONTENT`、どちらもなしで渡す、アドレスのない `BASED` 項目、`USING` にないアドレスのない `LINKAGE` 項目：省略。
+  - パラメータの `SET ADDRESS`（T0426 の 2 回目のレビュー）：省略されたパラメータに `WORKING-STORAGE` 項目のアドレスを与えると省略ではなくなり、`BY REFERENCE` で渡すと呼ばれたプログラムはその項目を得る。あったパラメータを `NULL` にすると省略になり、渡すと省略として届く。
+- Micro Focus の版。`reference/micro-focus/` で「omitted-argument」「instance-of」と文「The simple conditions are」（lrpdf6、lhpdf609）を検索：
+  - 省略引数条件があるもの：Net Express 4.0 と Server Express 4.0（lrpdf6）、Server Express 4.0 SP1 から 5.1 WP2、Net Express 5.0 と 5.1 WP1、Mainframe Express 3.0（lhpdf609、lhpdf60l）。INSTANCE OF 条件：同じ本の lhpdf60m と、Net Express 4.0 と Server Express 4.0 の lrpdf6 の「Instance-of Condition」。
+  - どちらもないもの：HP MPE/iX 5.0 の COBOL 3.2（language-reference-44）、Object COBOL 4.1 と UNIX 版 4.1.20、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1、Mainframe Express 2.5 SP1（lrpdf6：「relation, class, condition-name, switch-status, and sign conditions」）。
+- NilObject：「A null object handle is always taken to refer to the NilObject」（"OO Programming with Object COBOL" 10.6.1）。そのクラス "nil" は Base を継承する（`class-id. nilobject ... inherits from base`、Personal COBOL for Windows 1.1 の nil.cbl、`reference/micro-focus/personal-cobol-1.1/`）。
 
 ## Micro Focus：ファイル ハンドラー構成ファイルと IDXFORMAT（T0416、2026-12-25）
 
@@ -760,3 +780,65 @@ Yahoo! JAPAN での検索と結果：
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00。既にあるものと同じ版で（バイトは異なる）、保存していません。
 
 行わなかったこと：Google と DuckDuckGo のキャプチャ、www.ibm.com の 403 は回避していません。archive.today はキャプチャのため試していません。
+
+<a id="number-in-parentheses-vs-characters-t0422"></a>
+## 括弧で囲んだ数字と文字の比較（T0422、2026-12-25）
+
+N が数字項目、Z が英数字項目のとき、`IF (N) = Z` と `EVALUATE (N) WHEN Z` は Micro Focus、ISO の方言、IBM で拒否され、拒否のメッセージにページを示すようになりました。括弧で囲んだ数字は算術式であり、文字と比較する数字の作用対象は整数データ項目か整数定数でなければなりません。
+
+- **Micro Focus**：
+  - Comparison of Nonnumeric Operands、HRLHLHPDF60C（ED 2.1 en、ED 2.1 から 2.3 U2 ja、VC 2.3 U2 ja、VC 3.0 から 11.0 ja、VC 11.0 en Vxh3lsxQsU4dRYdy8bgVSA、VC 12.0 en ijW50SIhwvZIpfrdytckiQ）：「If one of the operands is specified as numeric, it must be an integer data item or an integer literal」「A non-integer numeric operand cannot be compared to a nonnumeric operand.」
+  - 日本語本文、ED 2.3 ja と VC 2.3 U2 ja の HRLHLHDPF608：「一方の作用対象が数字である場合、整数データ項目または整数定数にする。」
+  - `(N)` が算術式であること：HRLHLHPDF60A と HRLHLPDF603（上の T0406 の節を参照）。
+- **他の方言**：
+  - ANSI X3.23-1985 6.3.1.1.2、VI-55 ページ：同じ文。
+  - ISO/IEC FCD 1989:2001 8.8.4.1.1.4：「The numeric integer operand shall be an integer literal or an integer numeric data item of usage display or national.」
+  - IBM Enterprise COBOL 4.2 Language Reference の Table 24、p. 282：「Arithmetic expression」を含む「Native numeric items」の行は英数字の列に記入がありません（「Blank: Comparison is not allowed」）。
+  - OpenCOBOL 1.1 Programmers Guide 6.1.4.2.5（p. 6-8）：記述なし。
+- **GnuCOBOL 3.2** を -std=default、mf、ibm、cobol85、cobol2002 で測定（GC 方言だけの証拠）、N PIC 9(3) VALUE 12、診断なし：
+
+  | 条件 | 結果 |
+  | --- | --- |
+  | `(N) = Z`、Z = "012" | 等しい |
+  | `(N) = Z`、Z = "12 " | 等しくない |
+  | `(N) = Z`、Z PIC X(2) "12" | 等しくない |
+  | `(N + 1) = "013"` | 等しい |
+  | `EVALUATE (N) WHEN (Z)`、Z = "012" | 等しい |
+
+  つまり cobc は値をその桁数の数字列に転記したものとして比較します。GC 方言はまだ拒否します。cobc に合わせるのは別の実行時の変更です。
+- **検索した範囲**：ローカルの reference/micro-focus（ED 2.1 en/ja、2.2 から 2.3 U2 ja、VC 2.3 U2 から 12.0）、reference/iso（X3.23-1985、FCD 1989:2001）、reference/ibm（Enterprise COBOL 4.2、6.4）、reference/gnucobol（GnuCOBOL Manual 3.2-dev、OpenCOBOL 1.1 Programmers Guide）、2026-12-25。ローカルの Micro Focus のマニュアルで決まるので、Web 検索は不要でした。
+- **テスト**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp、`tests/micro_focus.rs`）、`arithmetic_expression_compared_with_characters_by_dialect_vi_55`（IBM、ISO 1985、GC、`tests/gnucobol.rs`）。
+
+<a id="length-nchar-t0443"></a>
+
+## Micro Focus：NCHAR・DBCS の項目と定数に対する FUNCTION LENGTH（T0443、2026-12-25）
+
+NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言する Micro Focus のページはありません。項目については証拠が文字数を指し、NCHAR・DBCS 定数を決めるページはなく、COBOL 3.2 は DBCS の引数を禁じています。
+
+各ページの記述：
+
+- LENGTH、Object COBOL 4.1 から Visual COBOL 11.0 まで（OC 4.1、NE 3.0～4.0、SE 1.0～2.2 SP1、amc の SE40 の lrpdf7；NE 5.0、5.1 WP1、SE 4.0 SP1～5.1 WP2、SE 5.1 ja の lhpdf70o；ED 2.1 en と 2.1～11.0 ja の HRLHLHPDF70O；VC 11.0 `ticpU4pG~nzD4cO9Pbadsg`）："If argument-1 is an alphanumeric literal or is an elementary data item of class other than national ... the length of argument-1 in alphanumeric character positions"（日本語版「字類が各国語型以外の基本データ項目 … 英数字文字位置にある引数-1の長さ」）。national の項目と定数は national character positions。Argument-1 は "can be a nonnumeric literal or a data item of any class or category"。OC 4.1、NE 3.0、3.1 は順序が違うだけで同じ規則です（"Otherwise, if argument-1 is an alphanumeric literal or an elementary data item"）。NE 5.1 WP1 と ED 2.1 の文言は同じなので、2.1 で決まってレベル 15 で決まらないことはありません。
+- COBOL 3.2 の LENGTH（Language Reference、Issue 14 April 1994、HP の MPE/iX 5.0 向け再版、`language-reference-48.htm`）："the length of argument-1 in character positions"。Arguments に "For MF only: It must not be DBCS."
+- NCHAR の章（Wayback の NE 3.1 の lhedbc01、NE 5.1 WP1、amc の SE 4.0 ja `atedbc.htm`、SE 5.1 ja；ED 2.1～11.0 の HRLHLHEDBC01；COBOL 3.2 `additional-topics-45.htm`）："each "N", "B", "/" or "0" represents one 2-byte character position. Except where otherwise stated, the length of the data item for all purposes is the number of "N"s, "B"s, "/"s and "0"s"（日本語版「NCHARデータ項目の長さは … の数で表わす。ただし、例外として別途規定している場合がある」）。部分参照は "DBCS characters, not bytes"。NCHAR 項目の INSPECT の計数は "DBCS characters, not bytes"（lhedbc0w）。VALUE 句の NCHAR 定数は "must not exceed the size given by the PICTURE character-string"（HRLHLHEDBC0P、lhedbc0p）。
+- DBCS の章（lhdbcs01、HRLHLHDBCS01S010、COBOL 3.2 `additional-topics-31.htm`）："G" と "B" に同じ規則。
+- NCHAR・DBCS 定数："a fourth type of literal in addition to the nonnumeric, numeric and national literals"。"All DBCS literals can be used wherever nonnumeric literals can be used"（lhedbc01 "Category of NCHAR Literals"、HRLHLHDBCS01S014）。混合定数は英数字で "not NCHAR"。DBCS 指令での N 定数は "equivalent to the DBCS literal"（lhdbcs01、HRLHLHDBCS01S012）。
+- Character position："The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（用語集 lrglos、lhglos01、HRLHLHGLOS01）。概念の章は "Extra character positions (bytes)"、"Character-Position (Byte) Storage Assignment" と書いています（lhclan、NE 5.1 WP1）。
+- AMC Software Japan のホワイトペーパー 074「UTF-8 標準の Linux 上での COBOL の活用手法」（MFWPV3-2402-00MFB、2024 年 2 月、Visual COBOL 2.2 Update 2 を対象）：PIC G・N USAGE DISPLAY-1 と PIC N USAGE JAPANESE/NCHAR を「２バイト文字項目」と呼び、`FUNCTION LENGTH("あいうえお")` は SJIS で 10、UTF-8 で 15。２バイト文字項目は USAGE NATIONAL にすれば「UTF-8 環境に移行後も同様に LENGTH 組み込み関数に文字数単位で計数させることが可能」。つまり SJIS ではこれらの項目について LENGTH が文字数で数えます。`reference/micro-focus/other-books/t0443/white_paper_074.pdf` に保存しました。
+
+結論：
+
+- NCHAR 項目（NCHAR"1"、NCHAR"2"）と DBCS 項目：文字数。章の規則 "for all purposes" とホワイトペーパー 074 が文字数を示します。バイト数は "alphanumeric character positions" を用語集でバイトと読むことにしか拠らず、これらの字類についてバイトと書くページはありません。
+- NCHAR 定数（NCHAR 指令での引用符内の 2 バイト文字、NCHAR 指令での N"..."）と DBCS 定数（G"..."、DBCS 指令での N"..."）：どのレベルでも決まりません。LENGTH が挙げるのは英数字定数と national 定数だけで、定数の章は使える場所を述べるだけです。VALUE の規則は定数を文字数で数える PICTURE の大きさと比べ、ホワイトペーパー 074 が測ったのは英数字定数だけです。拒否する未規定点になります。
+- NCHAR 指令なしで引用符に 2 バイト文字だけを書いたものは混合定数で英数字：バイト数（HRLHLHPDF70O；ホワイトペーパー 074、SJIS で 10）。
+- COBOL 3.2（`MF:3.2`）：DBCS の項目・定数の LENGTH は拒否（"It must not be DBCS"）。NCHAR 項目は "character positions" と章の "2-byte character position" から文字数と読めます。
+
+結果のなかった検索（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：上に挙げた LENGTH のページや NCHAR・DBCS の章を持つすべてのフォルダー、日本語版 SE 2.2、4.0 SP1、5.0、5.1、COBOL 3.2.20 と 4.0.5（DG/UX）と 3.2（Sun）のリリースノート、COBOL 3.2 の Getting Started と Compatibility Guide、`VC_compatibility_nxsx_vc8.0.pdf`、T0424 の AMC FAQ 196 ページ。NCHAR・DBCS の作用対象に LENGTH が何を返すかを書いたものはありません。BYTE-LENGTH（VC 11.0）はバイトで定義され、LENGTH には触れていません。
+- curl で amc.rocketsoftware.co.jp：`manuals/SE40/atdbcs.htm`、`SE40/atedbc.htm`、`SE40/lrpdf7.htm`、`SE40/prnals.htm`、`SE50/prnals.htm`（各国語対応 の章：LENGTH の記述なし）、ホワイトペーパー 059（Unicode：ULENGTH のみ）と 074（上記）。
+- microfocus.com `documentation/net-express/nx31books/atedbc.htm`、`atdbcs.htm`：curl では 404、WebFetch では 403。Wayback（`web.archive.org/web/2010id_/…`、2021-06-22 の取得）には両方あり、本文は NE 5.1 WP1 と同じ。
+- WebSearch："Micro Focus COBOL FUNCTION LENGTH PIC N NCHAR returns bytes or characters"、"Micro Focus COBOL PIC N NCHAR LENGTH関数 バイト数 文字数"。ヒットは上記の LENGTH、LENGTH-AN、BYTE-LENGTH、NCHAR、DBCS のページと IBM のページ。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。結果は SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、ホワイトペーパー 059 と 074、ほかに日立・IBM・富士通のページ。最後の検索はヒットなし。
+  - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。検索と無関係な結果（知乎、Microsoft、Wikipedia）。
+  - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。

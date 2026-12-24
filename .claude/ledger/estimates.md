@@ -419,3 +419,13 @@ Retro: T0433 overestimated because the gap was a counting artefact, not missing 
 | T0434 | 1.5 | 41 | 0.46 | 76 pages fetched |
 
 Retro: one red batch run (~25 min of box) from a fix whose task tests did not cover the cli Oracle refusal path. Change: briefs for Java/cli changes must name `tools/oracle-test.sh` cli oracle when messages pass through run.rs. Also a fix commit landed on a detached HEAD — briefs now say "commit on the branch". Estimates remain ~2x high for M tasks (median factor ~0.4); review rounds dominate actual time. Median |factor-1| of last 10 ≈ 0.6.
+
+### Batch 250 (2026-12-25 08:08, main ea21fdb64)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0422 | 1.0 | 13 | 0.22 | research settled it; one review round (tests per dialect) |
+| T0426 | 2.0 | 99 | 0.83 | four review rounds: Based branch, rule 1c, GC points, Java/compiled parity, SET ADDRESS |
+| T0443 | 1.0 | 20 | 0.33 | research; widened once |
+
+Retro: T0426's rounds came from scope the brief did not name (compiled/Java parity, SET ADDRESS). Briefs for parameter/condition semantics must name: run, compiled and Java; every way the address of a parameter can change. Reviewers catch "refusal for manual-silent behaviour must be a registered point" repeatedly (T0403, T0431) - briefs now say: a new refusal where no manual settles it is a registered unspecified point with default + non-default tests.

@@ -672,16 +672,36 @@ No manual of Micro Focus tells what its compiler does with `IF (A OF T1) NOT = (
 <a id="conditions-where-read-t0418"></a>
 ## Conditions of one dialect: executed or refused where they are read (T0418, 2026-12-25)
 
-Six conditions that the grammar takes for one dialect are decided where they are read, each with its page, before anything runs. One is executed, the others are refused.
+Six conditions that the grammar takes for one dialect are decided where they are read, each with its page, before anything runs. One is executed, the others are refused; `IS OMITTED` and `IS INSTANCE OF` are executed since T0426.
 
 - **Executed**: ACU `EVALUATE ... WHEN = cond`, "[=] cond-obj" (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223, syntax rules 2 and 9b, general rules 1c and 2b): the truth value of the condition is compared with that of the subject, which must be TRUE, FALSE or a condition; against a value subject it is refused.
 - **Refused**:
   - GC `XOR`: GnuCOBOL Manual 3.2-dev, Appendix B, p. 64 ("XOR ... No"); cobc 3.2 says "'XOR' is a reserved word, but isn't supported" (measured with -std=default, mf, ibm).
-  - `IS OMITTED` (GC and MF): HRLHLHPDF60L, ISO/IEC FCD 1989:2001 8.8.4.1.7; not executed yet.
-  - MF `IS INSTANCE OF`: HRLHLHPDF60M; not executed yet.
   - `CONTAINS` of managed COBOL: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16; managed COBOL is not executed.
   - Hitachi database conditions (`CURRENT IS NULL`): 3021-3-605-60, 19.1.2 (12), pp. 372-373; there is no such database.
-- **Tests**: `equals_before_a_condition_of_acu_p_6_221`, `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `instance_of_and_contains_are_refused_hrlhlhpdf60m` (`tests/micro_focus.rs`).
+- **Since executed (T0426)**: `IS OMITTED` by the rules of MF and GC, refused by those of other dialects; MF `IS INSTANCE OF`. See [the omitted-argument condition](#omitted-and-instance-of-t0426).
+- **Tests**: `equals_before_a_condition_of_acu_p_6_221`, `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `contains_is_refused_guid_cf8f85bd` (`tests/micro_focus.rs`).
+
+<a id="omitted-and-instance-of-t0426"></a>
+## The omitted-argument and instance-of conditions (T0426, 2026-12-25)
+
+Both are executed as their pages tell them; what the pages leave open is refused ([execution.md](../dialects/compatibility/execution.md#the-omitted-argument-condition), [oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#the-instance-of-condition)).
+
+- `IS OMITTED`, Micro Focus: HRLHLHPDF60L (Enterprise Developer 2.1 in English; Enterprise Developer and Visual COBOL 3.0 to 11.0 in Japanese; not among the Japanese pages of 2.1 to 2.3 here), the same text as ISO/IEC FCD 1989:2001 8.8.4.1.7 (syntax rule 1, general rules 1a to 1c), with 14.10.4 of the FCD, `CALL` statement, general rules 11 and 12 (p. 432).
+- `IS OMITTED`, GnuCOBOL:
+  - GnuCOBOL Manual 3.2-dev (`reference/gnucobol/gnucobol-manual.pdf`): searched for "omitted"; only `OMITTED` in the reserved words and the exceptions EC-PROGRAM-ARG-OMITTED, EC-FUNCTION-ARG-OMITTED, EC-OO-ARG-OMITTED; no condition.
+  - OpenCOBOL 1.1 Programmers Guide (2009, `reference/gnucobol/opencobol-programmers-guide.pdf`), 6.1.4.2.2, note 6, p. 6-6: an `OMITTED` class condition, whose identifier "must be a LINKAGE SECTION item defined on the USING clause".
+  - cobc 3.2, `-std=default` and `mf`, measured 2026-12-25: `OMITTED`, a trailing argument left out, a parameter passed on while omitted, and `NULL` `BY REFERENCE` are omitted; `IS OMITTED` of a `WORKING-STORAGE` item, of an item under a parameter and of a `LINKAGE` item not in `USING` compiles without a message; a main program with `USING` is refused ("executable program requested but PROCEDURE/ENTRY has USING clause").
+- `IS INSTANCE OF`, Micro Focus: HRLHLHPDF60M (Enterprise Developer 2.1 in English; Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0 in Japanese). General rule 2 (`FACTORY` without `ONLY`) tells only of "the factory of the class named by class-name-1", while rule 4 adds "and not one of its subclasses": the factory of a subclass is refused there.
+- `IS OMITTED`, passing on (review of T0426): general rule 1c of HRLHLHPDF60L names no way of passing, and FCD 14.10.4 general rule 12 excepts only use "as an argument"; so with Micro Focus a whole parameter passed on `BY CONTENT` or `BY VALUE` is omitted too.
+- `IS OMITTED`, GnuCOBOL, measured again 2026-12-25 (cobc 3.2, `-std=default` and `mf`), for the points `UCA001` and `UCA002`:
+  - an omitted parameter passed on `BY REFERENCE`: omitted; `BY CONTENT`: "attempt to reference invalid memory address (signal)"; `BY VALUE` was not reached;
+  - `NULL` `BY REFERENCE`, `BY CONTENT` and without either, a `BASED` item without an address, a `LINKAGE` item not in `USING` without an address: omitted.
+  - `SET ADDRESS` of a parameter (second review of T0426): an omitted one given the address of a `WORKING-STORAGE` item is no longer omitted, and passed on `BY REFERENCE` the program called gets that item; one that was there, set to `NULL`, is omitted, and passed on it arrives omitted.
+- Micro Focus versions, searched in `reference/micro-focus/` for "omitted-argument" and "instance-of" and for the sentence "The simple conditions are" (lrpdf6, lhpdf609):
+  - with the omitted-argument condition: Net Express 4.0 and Server Express 4.0 (lrpdf6), Server Express 4.0 SP1 to 5.1 WP2, Net Express 5.0 and 5.1 WP1, Mainframe Express 3.0 (lhpdf609, lhpdf60l); the instance-of condition: lhpdf60m of the same books, and "Instance-of Condition" in lrpdf6 of Net Express 4.0 and Server Express 4.0;
+  - without either: COBOL 3.2 for HP MPE/iX 5.0 (language-reference-44), Object COBOL 4.1 and 4.1.20 for UNIX, Object COBOL Developer Suite 4.1.40 and 4.2, Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1, Mainframe Express 2.5 SP1 (lrpdf6: "relation, class, condition-name, switch-status, and sign conditions").
+- The NilObject: "A null object handle is always taken to refer to the NilObject" (10.6.1 of "OO Programming with Object COBOL"); its class "nil" inherits from Base (`class-id. nilobject ... inherits from base`, nil.cbl of Personal COBOL for Windows 1.1, `reference/micro-focus/personal-cobol-1.1/`).
 
 ## Micro Focus: the file handler configuration file and IDXFORMAT (T0416, 2026-12-25)
 
@@ -760,3 +780,65 @@ Places opened or probed directly:
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`: the Enterprise COBOL 4.1 Language Reference, SC23-8528-00, the edition that is already here (other bytes). Not kept.
 
 Ruled out: Google and DuckDuckGo captchas and the 403 of www.ibm.com were not bypassed. archive.today was not tried (a captcha).
+
+<a id="number-in-parentheses-vs-characters-t0422"></a>
+## A number in parentheses compared with characters (T0422, 2026-12-25)
+
+`IF (N) = Z` and `EVALUATE (N) WHEN Z`, with N numeric and Z alphanumeric, are refused in Micro Focus, the ISO dialects and IBM, and the refusal now names its pages. A number in parentheses is an arithmetic expression, and a numeric operand compared with characters must be an integer data item or an integer literal.
+
+- **Micro Focus**:
+  - Comparison of Nonnumeric Operands, HRLHLHPDF60C (ED 2.1 en; ED 2.1 to 2.3 U2 ja; VC 2.3 U2 ja; VC 3.0 to 11.0 ja; VC 11.0 en Vxh3lsxQsU4dRYdy8bgVSA; VC 12.0 en ijW50SIhwvZIpfrdytckiQ): "If one of the operands is specified as numeric, it must be an integer data item or an integer literal"; "A non-integer numeric operand cannot be compared to a nonnumeric operand."
+  - Japanese body, ED 2.3 ja and VC 2.3 U2 ja HRLHLHDPF608: 「一方の作用対象が数字である場合、整数データ項目または整数定数にする。」
+  - That `(N)` is an arithmetic expression: HRLHLHPDF60A and HRLHLPDF603 (see the T0406 section above).
+- **Other dialects**:
+  - ANSI X3.23-1985 6.3.1.1.2, page VI-55: the same sentence.
+  - ISO/IEC FCD 1989:2001 8.8.4.1.1.4: "The numeric integer operand shall be an integer literal or an integer numeric data item of usage display or national."
+  - IBM Enterprise COBOL 4.2 Language Reference, Table 24, p. 282: the row "Native numeric items", which includes "Arithmetic expression", has no entry in the alphanumeric columns ("Blank: Comparison is not allowed").
+  - OpenCOBOL 1.1 Programmers Guide 6.1.4.2.5 (p. 6-8): silent.
+- **GnuCOBOL 3.2**, measured with -std=default, mf, ibm, cobol85 and cobol2002 (evidence for GC dialects only), N PIC 9(3) VALUE 12, no diagnostic:
+
+  | Condition | Result |
+  | --- | --- |
+  | `(N) = Z`, Z = "012" | equal |
+  | `(N) = Z`, Z = "12 " | not equal |
+  | `(N) = Z`, Z PIC X(2) "12" | not equal |
+  | `(N + 1) = "013"` | equal |
+  | `EVALUATE (N) WHEN (Z)`, Z = "012" | equal |
+
+  So cobc compares the value as if moved to digits of its own size. The GC dialect still refuses it; following cobc there is a separate runtime change.
+- **Searched**: local reference/micro-focus (ED 2.1 en/ja, 2.2 to 2.3 U2 ja, VC 2.3 U2 to 12.0), reference/iso (X3.23-1985, FCD 1989:2001), reference/ibm (Enterprise COBOL 4.2, 6.4), reference/gnucobol (GnuCOBOL Manual 3.2-dev, OpenCOBOL 1.1 Programmers Guide), 2026-12-25. The local Micro Focus manuals settle the question, so no web search was needed.
+- **Tests**: `arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c` (cobaltite-interp, `tests/micro_focus.rs`); `arithmetic_expression_compared_with_characters_by_dialect_vi_55` (IBM, ISO 1985 and GC, `tests/gnucobol.rs`).
+
+<a id="length-nchar-t0443"></a>
+
+## Micro Focus: FUNCTION LENGTH of NCHAR and DBCS items and literals (T0443, 2026-12-25)
+
+No Micro Focus page says in so many words what LENGTH returns for an NCHAR or DBCS item or literal. For items the evidence points to characters, for NCHAR and DBCS literals nothing settles it, and COBOL 3.2 forbids DBCS arguments.
+
+What the pages say:
+
+- LENGTH, from Object COBOL 4.1 to Visual COBOL 11.0 (lrpdf7 of OC 4.1, NE 3.0 to 4.0, SE 1.0 to 2.2 SP1 and SE40 on amc; lhpdf70o of NE 5.0, 5.1 WP1, SE 4.0 SP1 to 5.1 WP2, SE 5.1 ja; HRLHLHPDF70O of ED 2.1 en and 2.1 to 11.0 ja; VC 11.0 `ticpU4pG~nzD4cO9Pbadsg`): "If argument-1 is an alphanumeric literal or is an elementary data item of class other than national ... the length of argument-1 in alphanumeric character positions"; national items and literals in national character positions. Argument-1 "can be a nonnumeric literal or a data item of any class or category". OC 4.1, NE 3.0 and 3.1 have the same rule in another order ("Otherwise, if argument-1 is an alphanumeric literal or an elementary data item"). The wording of NE 5.1 WP1 and ED 2.1 is the same, so 2.1 settles nothing that level 15 does not.
+- LENGTH in COBOL 3.2 (Language Reference, Issue 14 April 1994, HP's reprint for MPE/iX 5.0, `language-reference-48.htm`): "the length of argument-1 in character positions", and under Arguments "For MF only: It must not be DBCS."
+- The NCHAR chapter (lhedbc01 of NE 3.1 on the Wayback Machine, NE 5.1 WP1, SE 4.0 ja `atedbc.htm` on amc, SE 5.1 ja; HRLHLHEDBC01 of ED 2.1 to 11.0; COBOL 3.2 `additional-topics-45.htm`): "each "N", "B", "/" or "0" represents one 2-byte character position. Except where otherwise stated, the length of the data item for all purposes is the number of "N"s, "B"s, "/"s and "0"s"; reference modification counts "DBCS characters, not bytes"; INSPECT tallying of an NCHAR item counts "DBCS characters, not bytes" (lhedbc0w); an NCHAR literal in a VALUE clause "must not exceed the size given by the PICTURE character-string" (HRLHLHEDBC0P, lhedbc0p).
+- The DBCS chapter (lhdbcs01, HRLHLHDBCS01S010, COBOL 3.2 `additional-topics-31.htm`): the same rule for "G" and "B".
+- NCHAR and DBCS literals: "a fourth type of literal in addition to the nonnumeric, numeric and national literals"; "All DBCS literals can be used wherever nonnumeric literals can be used" (lhedbc01 "Category of NCHAR Literals", HRLHLHDBCS01S014). A mixed literal is alphanumeric, "not NCHAR". The N-literal under DBCS is "equivalent to the DBCS literal" (lhdbcs01, HRLHLHDBCS01S012).
+- Character position: "The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY" (glossary lrglos, lhglos01, HRLHLHGLOS01). The concepts chapter writes "Extra character positions (bytes)" and "Character-Position (Byte) Storage Assignment" (lhclan, NE 5.1 WP1).
+- White paper 074 of AMC Software Japan, "UTF-8 標準の Linux 上での COBOL の活用手法" (MFWPV3-2402-00MFB, February 2024, written for Visual COBOL 2.2 Update 2): it names PIC G and N USAGE DISPLAY-1 and PIC N USAGE JAPANESE/NCHAR as "２バイト文字項目"; `FUNCTION LENGTH("あいうえお")` gives 10 under SJIS and 15 under UTF-8; for the double-byte items, USAGE NATIONAL lets LENGTH "UTF-8 環境に移行後も同様に ... 文字数単位で計数させることが可能". So for those items LENGTH counts characters under SJIS. Kept as `reference/micro-focus/other-books/t0443/white_paper_074.pdf`.
+
+Conclusions:
+
+- NCHAR item (NCHAR"1", NCHAR"2") and DBCS item: characters. The chapter rule "for all purposes" and white paper 074 say characters. Bytes rests only on reading "alphanumeric character positions" through the glossary, and no page says bytes for these classes.
+- NCHAR literal (quoted DBCS characters under NCHAR, N"..." under NCHAR) and DBCS literal (G"...", N"..." under DBCS): not settled, at every level. LENGTH names only alphanumeric and national literals. The literal chapters only say where the literals may be used. The VALUE rule measures the literal against the PICTURE size, which counts characters. White paper 074 measures only an alphanumeric literal. This makes a refused unspecified point.
+- A quoted literal of DBCS characters without NCHAR is a mixed literal, which is alphanumeric: bytes (HRLHLHPDF70O; white paper 074, 10 under SJIS).
+- COBOL 3.2 (`MF:3.2`): LENGTH of a DBCS item or literal is refused ("It must not be DBCS"). For NCHAR items, "character positions" together with the chapter's "2-byte character position" reads as characters.
+
+Searched without result (2026-12-25):
+
+- Local `reference/micro-focus/`: every folder with a LENGTH page or an NCHAR or DBCS chapter (above), the Japanese SE 2.2, 4.0 SP1, 5.0 and 5.1 folders, the release notes of COBOL 3.2.20 and 4.0.5 (DG/UX) and 3.2 (Sun), the COBOL 3.2 Getting Started and Compatibility Guide, `VC_compatibility_nxsx_vc8.0.pdf` and the 196 AMC FAQ pages of T0424. None says what LENGTH returns for an NCHAR or DBCS operand. BYTE-LENGTH (VC 11.0) is defined in bytes and says nothing of LENGTH.
+- amc.rocketsoftware.co.jp with curl: `manuals/SE40/atdbcs.htm`, `SE40/atedbc.htm`, `SE40/lrpdf7.htm`, `SE40/prnals.htm`, `SE50/prnals.htm` (各国語対応 chapter: nothing on LENGTH), white papers 059 (Unicode: only ULENGTH) and 074 (above).
+- microfocus.com `documentation/net-express/nx31books/atedbc.htm`, `atdbcs.htm`: 404 to curl and 403 to WebFetch. Wayback (`web.archive.org/web/2010id_/…`, captures of 2021-06-22) gives both, with the same text as NE 5.1 WP1.
+- WebSearch: "Micro Focus COBOL FUNCTION LENGTH PIC N NCHAR returns bytes or characters" and "Micro Focus COBOL PIC N NCHAR LENGTH関数 バイト数 文字数". The hits were the LENGTH, LENGTH-AN, BYTE-LENGTH, NCHAR and DBCS pages listed above, and IBM pages.
+- Browser (Playwright MCP, headless Chromium):
+  - Yahoo! JAPAN: `"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`, `site:amc.rocketsoftware.co.jp LENGTH "PIC N"`, `COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`, `site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`. They gave the SE 4.0 `atdbcs.htm`, SE 5.0 `prnals.htm` and white papers 059 and 074, plus Hitachi, IBM and Fujitsu pages. The last query gave no hits.
+  - Bing: `"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"` and `Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`. The results had nothing to do with the query (Zhihu, Microsoft, Wikipedia).
+  - Google and DuckDuckGo were not tried because they show captchas (T0435).

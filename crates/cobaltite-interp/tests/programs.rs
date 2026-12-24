@@ -396,9 +396,10 @@ fn alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85() {
 
 /// Conditions of one dialect which are refused where they are read, each with its page: XOR, which the grammar takes for
 /// GnuCOBOL, but which GnuCOBOL 3.2 does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64: "XOR ... No"; cobc 3.2
-/// says "'XOR' is a reserved word, but isn't supported", measured 2026-12-25); the omitted-argument condition (MF
-/// HRLHLHPDF60L, ISO/IEC FCD 1989:2001 8.8.4.1.7), not executed yet; the database conditions of Hitachi (3021-3-605-60,
-/// 19.1.2 (12), pp. 372-373). Nothing runs before.
+/// says "'XOR' is a reserved word, but isn't supported", measured 2026-12-25); the omitted-argument condition (ISO/IEC FCD
+/// 1989:2001 8.8.4.1.7) by the rules of IBM, as it is executed only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL
+/// (`omitted_argument_condition_hrlhlhpdf60l`); the database conditions of Hitachi (3021-3-605-60, 19.1.2 (12),
+/// pp. 372-373). Nothing runs before.
 #[test]
 fn conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l() {
     use cobaltite_semantics::Dialect;
@@ -417,15 +418,286 @@ fn conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l() {
     let errors = at(Dialect::GnuCobol, "", "IF A = 1 XOR B = 2 DISPLAY 'T' END-IF.");
     let xor = "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")";
     assert!(errors.iter().any(|e| e == xor), "{errors:?}");
-    for dialect in [Dialect::GnuCobol, Dialect::MicroFocus] {
-        let errors = at(dialect, "LINKAGE SECTION.\n01 L PIC X.\n", "IF L IS OMITTED DISPLAY 'O' END-IF GOBACK.");
-        let omitted = "not supported: the omitted-argument condition L IS OMITTED (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7), as Cobaltite does not execute it yet";
-        assert!(errors.iter().any(|e| e == omitted), "{dialect:?}: {errors:?}");
-    }
+    let errors = at(Dialect::Ibm, "LINKAGE SECTION.\n01 L PIC X.\n", "IF L IS OMITTED DISPLAY 'O' END-IF GOBACK.");
+    let omitted = "not supported: the omitted-argument condition L IS OMITTED (ISO/IEC FCD 1989:2001 8.8.4.1.7) by the rules of IBM, as Cobaltite \
+                   executes it only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL";
+    assert!(errors.iter().any(|e| e == omitted), "{errors:?}");
     let errors = at(Dialect::Hitachi, "", "IF CURRENT IS NULL DISPLAY 'N' END-IF.");
     let database = "not supported: CURRENT IS NULL, a database condition of the XDM/SD simulation of Hitachi (19.1.2 (12), pp. 372-373 of \
                     3021-3-605-60), as Cobaltite has no such database";
     assert!(errors.iter().any(|e| e == database), "{errors:?}");
+}
+
+/// The omitted-argument condition `data-name-1 IS [NOT] OMITTED`: true for OMITTED, for a trailing argument left out, and
+/// for a parameter which the calling program passes on while it is omitted itself (HRLHLHPDF60L, general rule 1a to 1c;
+/// ISO/IEC FCD 1989:2001 8.8.4.1.7, and 14.10.4, general rule 12). Rule 1c names no way of passing, so with Micro Focus a
+/// whole parameter passed on BY REFERENCE, BY CONTENT or BY VALUE while omitted is omitted in the program which is called;
+/// the copy is made while it is not omitted. GnuCOBOL: the OpenCOBOL 1.1 Programmers Guide has the condition (6.1.4.2.2,
+/// note 6, p. 6-6) and tells of OMITTED; passing on is the point UCA001, refused by default where the CALL passes it
+/// (`omitted_argument_condition_of_gnucobol_uca001_uca002`).
+#[test]
+fn omitted_argument_condition_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let source = |relay: &str, called: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\n01 B PIC X VALUE 'B'.\n\
+             PROCEDURE DIVISION.\n    CALL 'S' USING A B\n    CALL 'S' USING OMITTED B\n    CALL 'S' USING A OMITTED\n    CALL 'S' USING A\n\
+             CALL 'S'\n    CALL 'P' USING A B\n    CALL 'P' USING OMITTED B\n    STOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             DISPLAY 'P'\n    CALL 'S' USING X Y\n{relay}    GOBACK.\nEND PROGRAM P.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             IF X IS OMITTED DISPLAY 'X-O' WITH NO ADVANCING ELSE DISPLAY 'X-P' WITH NO ADVANCING END-IF\n\
+             IF Y IS NOT OMITTED DISPLAY ' Y-P' ELSE DISPLAY ' Y-O' END-IF\n    GOBACK.\nEND PROGRAM S.\n{called}"
+        )
+    };
+    let shown = |source: &str, dialect: Dialect| {
+        let mut out = Vec::new();
+        let result = run(&lowered_with(source, readable(cobaltite_semantics::Rules::of(dialect))).unwrap(), &mut out, &mut Vec::new());
+        let mut text = String::from_utf8(out).unwrap();
+        match result {
+            Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+            Err(other) => panic!("{other}"),
+            Ok(_) => {}
+        }
+        text
+    };
+    let direct = "X-P Y-P\nX-O Y-P\nX-P Y-O\nX-P Y-O\nX-O Y-O\n";
+    // Micro Focus: BY REFERENCE, BY CONTENT and BY VALUE; the copies are made while X is not omitted.
+    let relay = "    CALL 'S' USING BY CONTENT X Y\n    CALL 'V' USING BY VALUE X\n";
+    let called = "IDENTIFICATION DIVISION.\nPROGRAM-ID. V.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING BY VALUE X.\n\
+                  IF X IS OMITTED DISPLAY 'V-O' ELSE DISPLAY 'V-P ' X END-IF\n    GOBACK.\nEND PROGRAM V.\n";
+    assert_eq!(
+        shown(&source(relay, called), Dialect::MicroFocus),
+        format!("{direct}P\nX-P Y-P\nX-P Y-P\nV-P A\nP\nX-O Y-P\nX-O Y-P\nV-O\n")
+    );
+    // GnuCOBOL: passing X on while it is omitted is UCA001, refused by default where the CALL passes it.
+    let refused = shown(&source("", ""), Dialect::GnuCobol);
+    let start = format!("{direct}P\nX-P Y-P\nP\nX is a formal parameter which is omitted, passed on BY REFERENCE in a CALL");
+    assert!(refused.starts_with(&start) && refused.contains("(UCA001 unspecified.calls.omitted-parameter-passed-on-gc, unknown:"), "{refused}");
+    // A part of a parameter which is omitted uses its storage, which it does not have: the call fails where it happens.
+    let part = source("", "").replace("CALL 'S' USING X Y", "CALL 'S' USING X(1:1) Y");
+    assert_eq!(shown(&part, Dialect::MicroFocus), format!("{direct}P\nX-P Y-P\nP\nX is used, but the program was called without it"));
+    // GnuCOBOL: a copy BY CONTENT of it stops cobc 3.2 with a signal (measured 2026-12-25); here the CALL fails where it happens.
+    let copy = source("", "").replace("CALL 'S' USING X Y", "CALL 'S' USING BY CONTENT X Y");
+    assert_eq!(shown(&copy, Dialect::GnuCobol), format!("{direct}P\nX-P Y-P\nP\nX is used, but the program was called without it"));
+    // The main program was activated by no CALL, and cobc 3.2 refuses it with USING ("executable program requested but
+    // PROCEDURE/ENTRY has USING clause"): refused where the condition is evaluated.
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n\
+                DISPLAY 'STARTED'\n    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n";
+    let why = "not supported: L IS OMITTED in the main program, which no CALL activated: the omitted-argument condition is told for the \
+               arguments of the activating statement (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7)";
+    assert_eq!(shown(main, Dialect::MicroFocus), format!("STARTED\n{why}"));
+    assert_eq!(shown(main, Dialect::GnuCobol), format!("STARTED\n{why}"));
+}
+
+/// [GC] Two ways in which a parameter of GnuCOBOL gets no storage, which no document of GnuCOBOL tells (the GnuCOBOL Manual
+/// 3.2 has no omitted-argument condition; the OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6, tells of OMITTED):
+/// - UCA001: a formal parameter which is omitted itself, passed on whole BY REFERENCE, refused by default where the CALL
+///   passes it; cobc 3.2 passes it on as omitted (measured 2026-12-25, -std=default and mf);
+/// - UCA002: a null address as the argument, NULL or a BASED item without an address, refused by default where IS OMITTED is
+///   evaluated; cobc 3.2 makes the condition true (measured 2026-12-25, -std=default and mf).
+///
+/// `measured` follows cobc with a warning; `unguaranteed` refuses, as no choice is recorded.
+#[test]
+fn omitted_argument_condition_of_gnucobol_uca001_uca002() {
+    use cobaltite_semantics::Dialect;
+    let source = |calls: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 B PIC X VALUE 'B'.\n01 W PIC X BASED.\n\
+             PROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n{calls}    STOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             DISPLAY 'P'\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM P.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             IF X IS OMITTED DISPLAY 'X-O' WITH NO ADVANCING ELSE DISPLAY 'X-P' WITH NO ADVANCING END-IF\n\
+             IF Y IS NOT OMITTED DISPLAY ' Y-P' ELSE DISPLAY ' Y-O' END-IF\n    GOBACK.\nEND PROGRAM S.\n"
+        )
+    };
+    let shown = |calls: &str, levels: &[&str]| {
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        let mut out = Vec::new();
+        let result = run(&lowered_with(&source(calls), rules.into()).unwrap(), &mut out, &mut Vec::new());
+        let mut reached: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+        reached.sort();
+        let mut text = String::from_utf8(out).unwrap();
+        match result {
+            Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+            Err(other) => panic!("{other}"),
+            Ok(_) => {}
+        }
+        (text, reached)
+    };
+    let passed_on = "    CALL 'P' USING OMITTED B\n";
+    let nulls = ["    CALL 'S' USING BY REFERENCE NULL B\n", "    CALL 'S' USING BY CONTENT NULL B\n", "    CALL 'S' USING NULL B\n", "    CALL 'S' USING W B\n"];
+    let uca001 = "STARTED\nP\nX is a formal parameter which is omitted, passed on BY REFERENCE in a CALL, which no document of GnuCOBOL tells; cobc 3.2 \
+                  passes it on as omitted (measured 2026-12-25) (UCA001 unspecified.calls.omitted-parameter-passed-on-gc, unknown:";
+    let uca002 = "STARTED\nX IS OMITTED, where X was given a null address, which no document of GnuCOBOL tells; cobc 3.2 makes the condition \
+                  true (measured 2026-12-25) (UCA002 unspecified.calls.null-address-omitted-gc, unknown:";
+    let no_choice = "unguaranteed was asked, but no choice is recorded";
+    for levels in [&[][..], &["unguaranteed"]] {
+        let (text, _) = shown(passed_on, levels);
+        assert!(text.starts_with(uca001) && (levels.is_empty() || text.contains(no_choice)), "{levels:?}: {text}");
+        for calls in nulls {
+            let (text, _) = shown(calls, levels);
+            assert!(text.starts_with(uca002) && (levels.is_empty() || text.contains(no_choice)), "{levels:?} {calls}: {text}");
+        }
+    }
+    for levels in [&["UCA001=measured", "UCA002=measured"][..], &["measured"]] {
+        let (text, reached) = shown(passed_on, levels);
+        assert_eq!((text.as_str(), reached), ("STARTED\nP\nX-O Y-P\n", vec!["UCA001".to_string()]), "{levels:?}");
+        for calls in nulls {
+            let (text, reached) = shown(calls, levels);
+            assert_eq!((text.as_str(), reached), ("STARTED\nX-O Y-P\n", vec!["UCA002".to_string()]), "{levels:?} {calls}");
+        }
+    }
+    // NULL passed on: UCA001 where P passes it, UCA002 where S asks; with only UCA001 accepted, S is refused.
+    let (text, _) = shown("    CALL 'P' USING NULL B\n", &["UCA001=measured"]);
+    assert!(text.starts_with("STARTED\nP\nX IS OMITTED, where X was given a null address"), "{text}");
+    let (text, reached) = shown("    CALL 'P' USING NULL B\n", &["measured"]);
+    assert_eq!((text.as_str(), reached), ("STARTED\nP\nX-O Y-P\n", vec!["UCA001".to_string(), "UCA002".to_string()]));
+}
+
+/// SET ADDRESS of a formal parameter and the omitted-argument condition:
+/// - GnuCOBOL follows the address the parameter has now (cobc 3.2, measured 2026-12-25, -std=default): omitted and then
+///   given an address, `IS OMITTED` is false and the CALL passes that storage on; there and given a null address, `IS
+///   OMITTED` is true and the CALL passes the null address on. No document tells it: the point UCA002, refused by default
+///   where `IS OMITTED` is evaluated, followed with `measured`.
+/// - Micro Focus tells the condition of the argument of the activating statement (HRLHLHPDF60L, general rule 1), and
+///   not what a CALL passes of an omitted parameter which SET ADDRESS gave an address (general rule 1c): refused there.
+#[test]
+fn omitted_parameter_and_set_address_hrlhlhpdf60l_uca002() {
+    use cobaltite_semantics::Dialect;
+    let source = |call: &str, set: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\n01 B PIC X VALUE 'B'.\n\
+             PROCEDURE DIVISION.\n    {call}\n    STOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X VALUE 'W'.\nLINKAGE SECTION.\n01 X PIC X.\n\
+             01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n    IF X IS OMITTED DISPLAY 'P: X OMITTED' END-IF\n    {set}\n\
+             IF X IS OMITTED DISPLAY 'P: STILL OMITTED' ELSE DISPLAY 'P: NOW ' X END-IF\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM P.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             IF X IS OMITTED DISPLAY 'S: X OMITTED' ELSE DISPLAY 'S: X=' X END-IF\n    GOBACK.\nEND PROGRAM S.\n"
+        )
+    };
+    let shown = |source: &str, dialect: Dialect, levels: &[&str]| {
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        let mut out = Vec::new();
+        let result = run(&lowered_with(source, rules.into()).unwrap(), &mut out, &mut Vec::new());
+        let mut text = String::from_utf8(out).unwrap();
+        match result {
+            Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+            Err(other) => panic!("{other}"),
+            Ok(_) => {}
+        }
+        text
+    };
+    let given = source("CALL 'P' USING OMITTED B", "SET ADDRESS OF X TO ADDRESS OF W");
+    let nulled = source("CALL 'P' USING A B", "SET ADDRESS OF X TO NULL");
+    let point = "(UCA002 unspecified.calls.null-address-omitted-gc, unknown:";
+    let refused = shown(&given, Dialect::GnuCobol, &[]);
+    assert!(refused.starts_with("P: X OMITTED\nX IS OMITTED, where X was omitted, and then given an address by SET ADDRESS") && refused.contains(point), "{refused}");
+    let refused = shown(&nulled, Dialect::GnuCobol, &[]);
+    assert!(refused.starts_with("X IS OMITTED, where SET ADDRESS made the address of X null") && refused.contains(point), "{refused}");
+    // As cobc 3.2 does.
+    assert_eq!(shown(&given, Dialect::GnuCobol, &["UCA002=measured"]), "P: X OMITTED\nP: NOW W\nS: X=W\n");
+    assert_eq!(shown(&nulled, Dialect::GnuCobol, &["UCA002=measured"]), "P: STILL OMITTED\nS: X OMITTED\n");
+    assert_eq!(
+        shown(&given, Dialect::MicroFocus, &[]),
+        "P: X OMITTED\nP: STILL OMITTED\nnot supported: X, a formal parameter which was omitted and then given an address by SET ADDRESS, passed \
+         on in a CALL, as HRLHLHPDF60L (general rule 1c) tells only of its omitted-argument condition, not of what the program which is \
+         called then gets"
+    );
+}
+
+/// The rules of other dialects do not pass an omitted parameter on, also not as the record of ADDRESS OF it (IBM: the
+/// omitted-argument condition is not executed, see `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`): the CALL
+/// fails where it uses the storage which the parameter does not have.
+#[test]
+fn omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 B PIC X VALUE 'B'.\n\
+                  PROCEDURE DIVISION.\n    CALL 'P' USING OMITTED B\n    STOP RUN.\nEND PROGRAM M.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+                  IF ADDRESS OF X = NULL DISPLAY 'NULL' END-IF\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM P.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+                  DISPLAY 'S'\n    GOBACK.\nEND PROGRAM S.\n";
+    let mut out = Vec::new();
+    let result = run(&lowered_with(source, readable(cobaltite_semantics::Rules::of(Dialect::Ibm))).unwrap(), &mut out, &mut Vec::new());
+    let text = match result {
+        Err(Failure::Program { text, .. }) => text,
+        Err(other) => panic!("{other}"),
+        Ok(_) => panic!("it ran"),
+    };
+    assert_eq!((String::from_utf8(out).unwrap(), text.as_str()), ("NULL\n".to_string(), "X is used, but it has no address"));
+}
+
+/// What the omitted-argument condition is not executed for, refused before anything runs: a data-name which is not a formal
+/// parameter of the program (HRLHLHPDF60L, syntax rule 1; OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6, while
+/// cobc 3.2 takes any item); a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA; a program with an ENTRY statement,
+/// as a CALL of an entry point passes nothing to the parameters of the header here (HRLHLHPDF902); a level of Micro Focus
+/// before 12, whose Language Reference has no such condition (lrpdf6 of Net Express 3.1).
+#[test]
+fn omitted_argument_condition_refused_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let errors = |dialect: Dialect, linkage: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X.\nLINKAGE SECTION.\n01 L.\n    05 L1 PIC X.\n\
+             01 K PIC X.\n{linkage}PROCEDURE DIVISION USING L.\n    DISPLAY 'STARTED'\n{procedure}\n    GOBACK.\n"
+        );
+        lowered_with(&source, readable(cobaltite_semantics::Rules::of(dialect))).map(|_| ()).unwrap_err()
+    };
+    let has = |errors: Vec<String>, expected: &str| assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+    has(
+        errors(Dialect::MicroFocus, "", "    IF W IS OMITTED DISPLAY 'O' END-IF"),
+        "W is not a formal parameter of this program, which the data-name of the omitted-argument condition W IS OMITTED has to be \
+         (HRLHLHPDF60L, syntax rule 1)",
+    );
+    has(
+        errors(Dialect::MicroFocus, "", "    IF K IS OMITTED DISPLAY 'O' END-IF"),
+        "K is not a formal parameter of this program, which the data-name of the omitted-argument condition K IS OMITTED has to be \
+         (HRLHLHPDF60L, syntax rule 1)",
+    );
+    has(
+        errors(Dialect::GnuCobol, "", "    IF L1 IS NOT OMITTED DISPLAY 'O' END-IF"),
+        "L1 is not a formal parameter of this program, which the data-name of the omitted-argument condition L1 IS NOT OMITTED has to \
+         be (OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6)",
+    );
+    has(
+        errors(Dialect::MicroFocus, "", "    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n    ENTRY 'E'."),
+        "not supported: the omitted-argument condition L IS OMITTED in a program with an ENTRY statement, as a CALL of an entry point \
+         passes nothing to the parameters of the PROCEDURE DIVISION header here (only ENTRY with the name alone is executed, \
+         HRLHLHPDF902), so what the condition is then is not known",
+    );
+    has(
+        errors(Dialect::MicroFocus, "01 DFHCOMMAREA PIC X.\n", "    IF L IS OMITTED DISPLAY 'O' END-IF\n    EXEC CICS RETURN END-EXEC"),
+        "not supported: the omitted-argument condition L IS OMITTED in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, \
+         while the condition is told for the arguments of a CALL (HRLHLHPDF60L)",
+    );
+    // Before level 12 of Micro Focus: the condition came with Net Express 4.0 and Server Express 4.0 (lrpdf6 of NE 4.0 lists it
+    // among the simple conditions, that of NE 3.1 and SX 2.2 SP1 does not).
+    let at = |syntax: &str| {
+        let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n\
+                      DISPLAY 'STARTED'\n    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n";
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::MicroFocus))).clone();
+        rules.syntax = Some(syntax.to_string());
+        lowered_with(source, rules.into()).map(|_| ())
+    };
+    for (syntax, level) in [("MF:NE3.1", 11), ("MF:SX2.2", 11), ("MF:11", 11), ("MF:3.2", 10)] {
+        has(
+            at(syntax).unwrap_err(),
+            &format!(
+                "not supported: the omitted-argument condition L IS OMITTED at level {level} of Micro Focus, as it came with Net Express 4.0 \
+                 and Server Express 4.0 (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"
+            ),
+        );
+    }
+    for syntax in ["MF:NE4.0", "MF:SX4.0SP1", "MF:12", "MF:2.3U2"] {
+        assert_eq!(at(syntax), Ok(()), "{syntax}");
+    }
 }
 
 /// [ACU] "[=] cond-obj" in EVALUATE: a conditional expression, whose truth value is compared with that of the subject, which

@@ -974,6 +974,8 @@ impl Translator<'_> {
             Condition::Sql(outcome) => Test::simple(self.sql_ended(*outcome), negated),
             Condition::Failed | Condition::Succeeded | Condition::Fail(_) => return self.no("this condition"),
             Condition::Like(..) => return self.no("the LIKE condition of RM/COBOL"),
+            Condition::Omitted(_) => return self.no("the omitted-argument condition (HRLHLHPDF60L)"),
+            Condition::InstanceOf { .. } => return self.no("the instance-of condition (HRLHLHPDF60M)"),
         })
     }
 

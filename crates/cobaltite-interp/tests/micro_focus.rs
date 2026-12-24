@@ -4398,10 +4398,11 @@ fn alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903() {
     assert_eq!(shown(Ok(programs)), "S-1\nO-N\nRANGE\n");
 }
 
-/// The instance-of condition (HRLHLHPDF60M) and the contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
-/// are refused where they are read, with their pages, before anything runs.
+/// The contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16) is refused where it is read, with
+/// its page, before anything runs. The instance-of condition (HRLHLHPDF60M) is executed: `micro_focus_instance_of_hrlhlhpdf60m`
+/// in tests/objects.rs.
 #[test]
-fn instance_of_and_contains_are_refused_hrlhlhpdf60m() {
+fn contains_is_refused_guid_cf8f85bd() {
     let at = |data: &str, procedure: &str| {
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    CLASS C AS \"c\".\n\
@@ -4409,9 +4410,6 @@ fn instance_of_and_contains_are_refused_hrlhlhpdf60m() {
         );
         lowered_as(&source, SourceFormat::FREE, None).map(|_| ()).unwrap_err()
     };
-    let errors = at("01 O OBJECT REFERENCE.", "    IF O IS INSTANCE OF C DISPLAY 'I' END-IF");
-    let instance = "not supported: the instance-of condition O IS INSTANCE OF C (HRLHLHPDF60M), as Cobaltite does not execute it yet";
-    assert!(errors.iter().any(|e| e == instance), "{errors:?}");
     let errors = at("01 X PIC X(4) VALUE 'AB'.", "    IF X CONTAINS 'A' DISPLAY 'C' END-IF");
     let contains = "not supported: X CONTAINS 'A', a contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as \
                     Cobaltite does not execute managed COBOL";
@@ -4936,4 +4934,23 @@ fn floating_corresponding_receivers_uar001_hrlhlpdf603s005() {
     let programs = lowered_under(&["UAR001=unguaranteed"], "", data, procedure).unwrap();
     assert!(programs[0].unspecified_notices.iter().any(|n| n.code == "UAR001"));
     assert_eq!(shown(Ok(programs)), "NOT HERE\n .15000000E 01\n .30000000E 01\n");
+}
+
+/// A parenthesized numeric item is an arithmetic expression (HRLHLPDF603), and a numeric operand compared with characters
+/// "must be an integer data item or an integer literal" (HRLHLHPDF60C of ED 2.1-2.3 and VC 3.0-11.0, ja body HRLHLHDPF608
+/// of ED 2.3, ijW50SIhwvZIpfrdytckiQ of VC 12.0). So `(N) = Z` is refused, with the page, while `N = Z` is compared.
+#[test]
+fn arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c() {
+    let data = "01 N PIC 9(3) VALUE 12.\n01 Z PIC X(3) VALUE '012'.";
+    let refusal = "an arithmetic expression cannot be compared with characters: a numeric operand compared with characters must be \
+                   an integer data item or an integer literal (Micro Focus HRLHLHPDF60C; ANSI X3.23-1985 6.3.1.1.2; \
+                   ISO/IEC FCD 1989:2001 8.8.4.1.1.4; IBM Enterprise COBOL 4.2 Language Reference, Table 24, p. 282)";
+    for procedure in [
+        "    IF (N) = Z DISPLAY 'EQ' END-IF",
+        "    IF Z = (N + 1) DISPLAY 'EQ' END-IF",
+        "    EVALUATE (N) WHEN Z DISPLAY 'EQ' END-EVALUATE",
+    ] {
+        refused(data, procedure, refusal);
+    }
+    check(data, "    IF N = Z DISPLAY 'EQ' END-IF", "EQ\n");
 }
