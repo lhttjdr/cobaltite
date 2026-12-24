@@ -395,12 +395,12 @@ fn alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85() {
 }
 
 /// Conditions of one dialect which are refused where they are read, each with its page: XOR, which the grammar takes for
-/// GnuCOBOL, but which GnuCOBOL 3.2 does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 65: "XOR ... No"; cobc 3.2
+/// GnuCOBOL, but which GnuCOBOL 3.2 does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64: "XOR ... No"; cobc 3.2
 /// says "'XOR' is a reserved word, but isn't supported", measured 2026-12-25); the omitted-argument condition (MF
 /// HRLHLHPDF60L, ISO/IEC FCD 1989:2001 8.8.4.1.7), not executed yet; the database conditions of Hitachi (3021-3-605-60,
 /// 19.1.2 (12), pp. 372-373). Nothing runs before.
 #[test]
-fn conditions_refused_where_read_appendix_b_p65_hrlhlhpdf60l() {
+fn conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l() {
     use cobaltite_semantics::Dialect;
     let at = |dialect: Dialect, linkage: &str, procedure: &str| {
         let source = format!(
@@ -415,7 +415,7 @@ fn conditions_refused_where_read_appendix_b_p65_hrlhlhpdf60l() {
         lowered_with(&source, rules.into()).map(|_| ()).unwrap_err()
     };
     let errors = at(Dialect::GnuCobol, "", "IF A = 1 XOR B = 2 DISPLAY 'T' END-IF.");
-    let xor = "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 65; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")";
+    let xor = "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")";
     assert!(errors.iter().any(|e| e == xor), "{errors:?}");
     for dialect in [Dialect::GnuCobol, Dialect::MicroFocus] {
         let errors = at(dialect, "LINKAGE SECTION.\n01 L PIC X.\n", "IF L IS OMITTED DISPLAY 'O' END-IF GOBACK.");

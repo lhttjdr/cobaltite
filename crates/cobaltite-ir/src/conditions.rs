@@ -93,11 +93,11 @@ impl Lowerer<'_> {
                             "(" => Item::Open(node.clone()),
                             ")" => Item::Close,
                             // [GC] The grammar takes XOR for GnuCOBOL, but GnuCOBOL 3.2 does not implement it: "XOR ... No"
-                            // in its list of reserved words (GnuCOBOL Manual 3.2-dev, Appendix B, p. 65), and cobc 3.2 says
+                            // in its list of reserved words (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64), and cobc 3.2 says
                             // "'XOR' is a reserved word, but isn't supported" (measured 2026-12-25, -std=default, mf, ibm).
                             "XOR" => {
                                 return error(node, "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, \
-                                                    Appendix B, p. 65; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")")
+                                                    Appendix B, p. 64; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")")
                             }
                             // NOT, AND, OR, XOR and parentheses are the only words of these rules.
                             _ => return internal(node, "a word of a condition"),
