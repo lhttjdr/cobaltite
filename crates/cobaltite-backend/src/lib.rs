@@ -293,7 +293,10 @@ impl CobaltiteBackend {
                 let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
-                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names };
+                // Where the storage rules of the version are not known, the graph tells no offsets, lengths or sizes
+                // either, and says why (T0436), as names and semantics_with do ([`withhold_storage`]).
+                let storage = cobaltite_project::storage_unknown(&job.settings);
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref() };
                 let mut graph = cobaltite_graph::unit_with(&tree, &model, &source, with_reaches);
                 // Bytes which are no character of the encoding, which the graph has as U+FFFD (cobaltite_parser::bad_bytes).
                 graph.bad_bytes = result

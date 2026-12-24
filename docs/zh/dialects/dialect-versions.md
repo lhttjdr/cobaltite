@@ -46,6 +46,7 @@
     - 数据项的悬停提示写 "Offset and length not shown" 并附上原因。
     - 桌面应用程序的检查器和布局表显示原因，而不是字节。
     - 测试：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（语言服务器），各在 `MF:3.0` 和 `MF:11.0` 下。
+  - 索引工具读取的 `analyze` 图导出在这样的版本下也不写偏移、长度和组的大小；每个 `Program` 以 `storage_unknown` 给出原因，每个 `DataItem` 带 `unknown: ["storage-rules"]`（[图导出](../ai/graph-export/README.md#存储规则未知)，T0436）。测试：`apps/cobaltite-cli/tests/graph.rs` 的 `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`，在 `MF:3.0` 和 `MF:11.0` 下。
 
 为 T0415 核对的 Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Enterprise Developer 手册，以及 Visual COBOL 2.3 Update 2）。每页在这七个版本中说法相同，且与 MF.toml 一致：
 

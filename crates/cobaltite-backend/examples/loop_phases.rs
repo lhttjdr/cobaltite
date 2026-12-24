@@ -234,7 +234,8 @@ fn cycle(session: &mut Session, set: &GrammarSet, root: &Path, open: &mut Open, 
         _ if skip => 0,
         Some(tree) => {
             let parse_sql = |sql: &str| session.parse_sql(sql);
-            let source = cobaltite_graph::Source { unit: &open.unit, root, file: Path::new(&open.path), parse_sql: &parse_sql, shared_names: &[] };
+            let storage = cobaltite_project::storage_unknown(&open.settings);
+            let source = cobaltite_graph::Source { unit: &open.unit, root, file: Path::new(&open.path), parse_sql: &parse_sql, shared_names: &[], storage_unknown: storage.as_deref() };
             cobaltite_graph::unit(tree, &model, &source).lines.len()
         }
         None => 0,

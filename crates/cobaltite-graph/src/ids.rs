@@ -18,10 +18,16 @@ use crate::source_words;
 /// programs with one PROGRAM-ID in one file. Programs with one PROGRAM-ID in two files are told apart
 /// otherwise (docs/ai/graph-export/README.md).
 pub fn program_ids(model: &Model) -> Vec<String> {
+    program_ids_sized(model, true)
+}
+
+/// [`program_ids`]; `sizes` false where the storage rules are not known (`Source::storage_unknown`, T0436): the
+/// size of a group parameter of a method is then not told, `G?` ([`type_of`]).
+pub(crate) fn program_ids_sized(model: &Model, sizes: bool) -> Vec<String> {
     let mut ids: Vec<String> = Vec::with_capacity(model.programs.len());
     let mut seen: HashMap<(Option<usize>, String), usize> = HashMap::new();
     for (i, p) in model.programs.iter().enumerate() {
-        let own = own_name(p);
+        let own = own_name(p, sizes);
         let n = seen.entry((p.parent, own.clone())).or_insert(0);
         *n += 1;
         let own = if *n > 1 { format!("{own}~{n}") } else { own };
@@ -51,7 +57,7 @@ pub fn program_ids(model: &Model) -> Vec<String> {
 ///   `PROPERTY` or `ITERATOR`, so that no id ends with `/`.
 /// - `%`, `/`, `~`, `,` and `@` in a name are written `%25`, `%2F`, `%7E`, `%2C` and `%40`: `/` parts the names,
 ///   `~` comes before the number of a repeated name and `,` parts the parameters of a signature, `@` comes before the unit of a program whose PROGRAM-ID another file has.
-pub(crate) fn own_name(p: &Program) -> String {
+pub(crate) fn own_name(p: &Program, sizes: bool) -> String {
     let node = &p.node;
     if node.is_node_named("methodDefinition") {
         let literal = first_named(node, "methodIdParagraph").and_then(|m| m.children().iter().find(|c| c.is_node_named("alphanumericLiteral")).cloned());
@@ -60,7 +66,7 @@ pub(crate) fn own_name(p: &Program) -> String {
             None if !p.name.trim().is_empty() => p.name.trim().to_uppercase(),
             None => "METHOD".into(),
         };
-        return format!("{}({})", escaped(&name), signature(p).join(","));
+        return format!("{}({})", escaped(&name), signature(p, sizes).join(","));
     }
     // An iterator of Micro Focus is named by its iteratorName (HRLHLHPDFX14), which the semantics does not take.
     if node.is_node_named("iteratorDefinition") && p.name.trim().is_empty() {
@@ -102,7 +108,7 @@ fn escaped(name: &str) -> String {
 /// formal parameters", without what RETURNING gives, which is no part of it (Enterprise COBOL 6.4
 /// Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
 /// removing or moving another method of the same name does not change the name of this one.
-fn signature(p: &Program) -> Vec<String> {
+fn signature(p: &Program, sizes: bool) -> Vec<String> {
     let Some(using) = first_named(&p.node, "procedureDivision").and_then(|d| d.child_named("header")).and_then(|h| h.child_named("using")) else {
         return Vec::new();
     };
@@ -122,7 +128,7 @@ fn signature(p: &Program) -> Vec<String> {
             });
             let ty = match (item, a.child_named("asTypeName")) {
                 (_, Some(t)) => t.child_named("typeName").map(|t| source_words(&t).concat().to_uppercase()).unwrap_or_else(|| "?".into()),
-                (Some(i), None) => type_of(i),
+                (Some(i), None) => type_of(i, sizes),
                 (None, None) => "?".into(),
             };
             out.push(format!("{mode}{}", escaped(&ty)));
@@ -132,11 +138,15 @@ fn signature(p: &Program) -> Vec<String> {
 }
 
 /// The type of a parameter: its picture, with repeated symbols written `X(3)`, then `:` and its usage
-/// unless DISPLAY; a group `G` and its size in bytes; `[n]` for a table of n.
-fn type_of(i: &DataItem) -> String {
+/// unless DISPLAY; a group `G` and its size in bytes, `G?` where that is not known (`sizes` false: the storage rules
+/// are not known, T0436; or its layout cannot be told, as with a missing copybook); `[n]` for a table of n.
+fn type_of(i: &DataItem, sizes: bool) -> String {
     let mut out = match &i.picture {
         Some(picture) => canonical_picture(&picture.text),
-        None if i.is_group() => format!("G{}", i.layout.as_ref().map_or(0, |l| l.size)),
+        None if i.is_group() => match (&i.layout, sizes) {
+            (Some(l), true) => format!("G{}", l.size),
+            _ => "G?".into(),
+        },
         None => String::new(),
     };
     let usage = match &i.usage {

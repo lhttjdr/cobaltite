@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 13）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 14）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 13（2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 14（2026-12-25：形式 13 で、バージョンの記憶域規則が分からないときにオフセット、長さ、集団項目のサイズを書かないようにしたもの。[記憶域規則が分からないとき](#記憶域規則が分からないとき)を参照。形式 13 は 2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -121,7 +121,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを大文字にしたもので、前にそれを含むプログラムの名前が付く。そのような名前がないプログラムや同じ名前のプログラムは、次のように名付ける。`run` のカバレッジも同じ名前を使う（[coverage.md](../../execution/coverage.md#ファイル)）。
 
 - クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER`。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
-- メソッドは名前とシグネチャ：USING のパラメーターの型をそれぞれ `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT。集団項目は `G<バイト数>`）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
+- メソッドは名前とシグネチャ：USING のパラメーターの型をそれぞれ `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT。集団項目は `G<バイト数>`、サイズが分からないときは `G?`：[記憶域規則が分からないとき](#記憶域規則が分からないとき)、または見つからない copybook）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
 - リテラルで書いたメソッド名は大文字小文字をそのまま保つ。Enterprise COBOL は「大文字小文字を区別して」処理する（p. 111）。Micro Focus が呼び出すメソッド名を小文字にするのは OOCTRL(+F) のときだけで、Java のためである（HRLHLHOOXT01）。
 - 名前の中の `%`、`/`、`~`、`,`、`@` は `%25`、`%2F`、`%7E`、`%2C`、`%40` と書く。そのため `@<unit>` の `@` が名前の一部になることはない：リテラルの `PROGRAM-ID. "P@X.CBL".` は `P%40X.CBL` で、単位 `X.CBL` の `P` ではない。
 - 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112）のときだけ起きる。
@@ -155,12 +155,12 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
 | 型 | 何か | `id`、`unit`、位置のほかのプロパティ |
 |---|---|---|
-| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false） |
+| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false）、`storage_unknown`（どのデータ項目にもオフセットと長さがない理由：[記憶域規則が分からないとき](#記憶域規則が分からないとき)） |
 | `Section` | 手続き部の節 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)）、`bytes`（`text` のある文字のソースでのコードがテキストから分からないとき。[二つのコードを持つ文字](#二つのコードを持つ文字)） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
-| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)） |
+| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)。記憶域規則が分からないときは三つともない） |
 | `Definitions` | データ項目の、その読み取りに届く書き込みの集合（[データフロー](#データフロー)） | `item`（データ項目の ID）。位置はない |
 | `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
@@ -287,6 +287,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `offset_varies: true`：前にある OCCURS DEPENDING ON で位置が動く（`layout` の `~`）。このとき位置は出現回数が最大のときのもの
   - `assumed: ["layout"]`：仮定にすぎない規則で決まる（`layout` の `!`）
   - 分からないとき（`layout` の `?`。見つからない copybook を含むレコードなど）は、どちらも書かず、`unknown` に `layout` を入れる（[不明](#不明)）
+  - バージョンの記憶域規則が分からないときは、これらをどれも書かず、`unknown` に `storage-rules` を入れる（[記憶域規則が分からないとき](#記憶域規則が分からないとき)）。
   ある項目と、それが REDEFINES する項目の位置は同じである。
 
 ## プログラム間
@@ -367,6 +368,16 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
+
+### 記憶域規則が分からないとき
+
+方言のそのバージョンの記憶域規則が分からないとき、グラフはオフセット、長さ、集団項目のサイズを書かず、各プログラムが理由を持つ。`cobaltite layout` と `run` はそのようなバージョンを拒否し、言語サーバーのホバーもそこではオフセットを示さない。
+
+- どのバージョンか：`cobaltite_rules::STORAGE_CHECKED` のうち読んでいないもの。たとえば `dialect = "MF:3.0"`。Micro Focus 4.0 以降は COMP-X に 16 バイトを許す（HRLHLHPDF40Q）ので、2.x の規則はそのまま使えない。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- `Program`：`storage_unknown`。理由のテキストで、"The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..." のようになる。規則が分かるときは書かない。
+- `DataItem`：`offset`、`length`、`offset_varies`、`assumed` を持たず、代わりに `unknown: ["storage-rules"]` を持つ。名前、レベル、picture、usage、OCCURS、REDEFINES と辺は残る。
+- メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:3.0 では `show(G?)`、MF:11.0 では `show(G5)`。
+- 形式 14 はこのときから。形式 13 の基底層は拒否する。そのようなバージョンの単位にオフセットがあったため。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

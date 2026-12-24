@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 13);
+    assert_eq!(manifest["format"], 14);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1110,8 +1110,9 @@ fn units_plain_and_gzip_graph() {
 }
 
 /// A base manifest of another format is refused, with the reason: format 1; format 11, whose
-/// REACHES went from statement to statement (format 12 has the Definitions vertices); and format 12, whose
-/// ids of the factory, object, CLASS-OBJECT and methods of a class were not their own (format 13).
+/// REACHES went from statement to statement (format 12 has the Definitions vertices); format 12, whose
+/// ids of the factory, object, CLASS-OBJECT and methods of a class were not their own (format 13); and format 13,
+/// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1119,14 +1120,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12] {
+    for old in [1, 11, 12, 13] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 13") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 14") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2093,4 +2094,65 @@ fn coverage_ids_with_a_repeated_name_in_one_file() {
     std::fs::write(root.join("src/q.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\n").unwrap();
     assert_eq!(ids(&root).0, vec!["program:P@src/p.cbl", "program:P~2"]);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED: 3.0 is not
+/// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), `analyze` tells no offset or length of a data item and
+/// no size of a group parameter in the id of a method; each data item has `unknown: ["storage-rules"]` and each
+/// program the reason as `storage_unknown`, as `layout` refuses such a version and the backend withholds them
+/// (T0415, T0425, T0436). At 11.0, whose pages were read, they are there and no program has `storage_unknown`.
+#[test]
+fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n    05 A PIC X(3).\n    05 B PIC 9(4) COMP-X.\n\
+                   PROCEDURE DIVISION.\n    MOVE 'ABC' TO A.\n    MOVE 1 TO B.\n    GOBACK.\n";
+    let class = "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+                 CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
+                 IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 G.\n    05 C PIC X(3).\n    05 D PIC 9(4) COMP-X.\n\
+                 PROCEDURE DIVISION USING G.\n    DISPLAY C.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS Shows.\n";
+    let at = |dialect: &str| {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-storage-{}-{}", dialect.replace([':', '.'], "-"), std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        std::fs::write(root.join("t.cbl"), program).unwrap();
+        std::fs::write(root.join("shows.cbl"), class).unwrap();
+        let out = root.join("out");
+        analyze(&root, &out);
+        let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+        for unit in ["t.cbl", "shows.cbl"] {
+            assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
+        }
+        assert_eq!(manifest["format"], serde_json::json!(14));
+        let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let _ = std::fs::remove_dir_all(&root);
+        let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {
+            graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == label).map(|v| (v["id"].as_str().unwrap().to_string(), v["properties"].clone())).collect()
+        };
+        (nodes("Program"), nodes("DataItem"))
+    };
+    use serde_json::json;
+
+    let (programs, items) = at("MF:11.0");
+    assert!(programs.contains_key("program:SHOWS/OBJECT/show(G5)"), "{programs:?}");
+    assert!(programs.values().all(|p| p.get("storage_unknown").is_none()), "{programs:?}");
+    let place = |id: &str| (items[id]["offset"].clone(), items[id]["length"].clone(), items[id].get("unknown").cloned());
+    assert_eq!(place("data:T/R"), (json!(0), json!(5), None));
+    assert_eq!(place("data:T/R.B"), (json!(3), json!(2), None));
+    assert_eq!(place("data:SHOWS/OBJECT/show(G5)/G"), (json!(0), json!(5), None));
+
+    let (programs, items) = at("MF:3.0");
+    assert_eq!(programs.keys().cloned().collect::<Vec<_>>(), ["program:SHOWS", "program:SHOWS/OBJECT", "program:SHOWS/OBJECT/show(G?)", "program:T"]);
+    for (id, p) in &programs {
+        let why = p["storage_unknown"].as_str().unwrap_or_else(|| panic!("{id}: {p}"));
+        assert!(why.starts_with("The storage rules of ") && why.contains("MF:2.1, MF:2.2"), "{id}: {why}");
+    }
+    assert!(items.contains_key("data:T/R.B") && items.contains_key("data:SHOWS/OBJECT/show(G?)/G.D"), "{items:?}");
+    for (id, p) in &items {
+        assert_eq!(p["unknown"], json!(["storage-rules"]), "{id}: {p}");
+        for key in ["offset", "length", "offset_varies", "assumed"] {
+            assert!(p.get(key).is_none(), "{id}: {p}");
+        }
+    }
+    // The rest of the item stays.
+    assert_eq!((items["data:T/R.B"]["usage"].clone(), items["data:T/R.B"]["picture"].clone()), (json!("comp-x"), json!("9(4)")));
 }

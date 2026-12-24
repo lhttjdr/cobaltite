@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 13）
+# 图导出：控制流与数据流的 JSON lines（格式 14）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 13（2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 14（2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -121,7 +121,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 程序在 ID 里的名字是它的 PROGRAM-ID、CLASS-ID 等，大写，前面是包含它的程序的名字。没有这样的名字、或名字相同的程序，按下面的规则命名。`run` 的覆盖率用同样的名字（[coverage.md](../../execution/coverage.md#文件)）。
 
 - 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；Micro Focus 的索引器为 `INDEXER`。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
-- 方法为名字加签名：USING 参数的类型，每个写作 `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT；组项为 `G<字节数>`），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
+- 方法为名字加签名：USING 参数的类型，每个写作 `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT；组项为 `G<字节数>`，大小未知时为 `G?`：见[存储规则未知](#存储规则未知)，或缺失的 copybook），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
 - 用字面量写的方法名保留大小写。Enterprise COBOL "以区分大小写的方式" 处理它（第 111 页）；Micro Focus 只在 OOCTRL(+F) 时把调用的方法名转成小写，为了 Java（HRLHLHOOXT01）。
 - 名字里的 `%`、`/`、`~`、`,` 和 `@` 写作 `%25`、`%2F`、`%7E`、`%2C` 和 `%40`，所以 `@<unit>` 的 `@` 不会出现在名字里：字面量 `PROGRAM-ID. "P@X.CBL".` 是 `P%40X.CBL`，而不是单元 `X.CBL` 里的 `P`。
 - 在同一个源文件里，同一程序内或顶层与前面同名的程序为 `NAME~n`，即该名字的第 n 个，从 2 起。只有两个 PROGRAM-ID 相同的顶层程序，或两个签名相同的方法（Enterprise COBOL 不接受，第 112 页）才会这样。
@@ -155,12 +155,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 | 类型 | 是什么 | `id`、`unit` 和位置之外的属性 |
 |---|---|---|
-| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false） |
+| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false）、`storage_unknown`（为何没有数据项带偏移和长度：见[存储规则未知](#存储规则未知)） |
 | `Section` | 过程部的节 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)）；`bytes`：`text` 中某字符在源程序中的码位无法从文本得知时（[有两种码位的字符](#有两种码位的字符)） |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
-| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)） |
+| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)；存储规则未知时三者都没有） |
 | `Definitions` | 一个数据项的、到达它某次读的那些写的集合（[数据流](#数据流)） | `item`（数据项的 ID）；没有位置 |
 | `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
 | `File` | 外部文件，程序之间共享 | `name` |
@@ -287,6 +287,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `offset_varies: true`：前面有 OCCURS DEPENDING ON 使该项位置变化（`layout` 的 `~`）；此时偏移按最多出现次数计算；
   - `assumed: ["layout"]`：取决于只是假定的规则（`layout` 的 `!`）；
   - 算不出时（`layout` 的 `?`，例如记录里有缺失的 copybook），两者都不写，`unknown` 里有 `layout`（[未知](#未知)）。
+  - 版本的存储规则未知时，以上都不写，`unknown` 里有 `storage-rules`（[存储规则未知](#存储规则未知)）。
   一个项与它 REDEFINES 的项偏移相同。
 
 ## 程序之间
@@ -367,6 +368,16 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
+
+### 存储规则未知
+
+方言在该版本的存储规则未知时，图不写偏移、长度和组的大小，每个程序说明原因。`cobaltite layout` 和 `run` 拒绝这样的版本，语言服务器的悬停在那里也不显示偏移。
+
+- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:3.0"`。Micro Focus 4.0 及以后允许 COMP-X 有 16 字节（HRLHLHPDF40Q），所以 2.x 的规则不能沿用。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- `Program`：`storage_unknown`，原因的文本，如 "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..."。规则已知时不写。
+- `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
+- 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:3.0 下是 `show(G?)`，MF:11.0 下是 `show(G5)`。
+- 格式 14 从这里开始。格式 13 的基础层被拒绝，因为其中这类版本的单元带偏移。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)
