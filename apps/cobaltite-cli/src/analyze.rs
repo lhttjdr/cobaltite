@@ -785,7 +785,7 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     let (lines, interface, bad_bytes, warnings, mut errors, mut message) = match lines {
         Ok(u) => {
             let bad = u.bad_bytes.iter().map(|b| json!({"file": relative(ctx.root, Path::new(&b.file)), "line": b.line, "column": b.column, "text": b.text, "in": if b.in_comment { "comment" } else { "program" }})).collect();
-            let warnings = u.warnings.iter().map(|w| json!({"file": relative(ctx.root, Path::new(&w.file)), "line": w.line, "column": w.column, "id": w.id, "kind": w.kind, "name": w.name, "level": w.level, "text": w.text})).collect();
+            let warnings = u.warnings.iter().map(|w| warning(ctx.root, w)).collect();
             (Some(u.lines), u.interface, bad, warnings, Vec::new(), None)
         }
         Err(e) => (None, Vec::new(), Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
@@ -945,11 +945,27 @@ impl UnitState {
     }
 }
 
+/// A warning of what was read for a unit (`cobaltite_graph::Warning`), as `check --json` has it: a point accepted as
+/// `cobaltite_cli::unspecified::noticed` gives it, another as `json::diagnostic` does (docs/using/json.md). Its
+/// `copy` is empty, as in check: the place is in the file read, copybook or not.
+fn warning(root: &Path, w: &cobaltite_graph::Warning) -> Value {
+    let position = json!({"file": relative(root, Path::new(&w.file)), "line": w.line, "column": w.column, "copy": []});
+    let mut d = json!({"severity": "warning", "kind": w.kind, "id": w.id, "text": w.text, "position": position});
+    if w.kind == cobaltite_cli::unspecified::KIND {
+        d["name"] = json!(w.name);
+        d["class"] = json!(w.class);
+        d["level"] = json!(w.level);
+        d["source"] = w.source.as_ref().map_or(Value::Null, |(name, version)| json!({"name": name, "version": version}));
+    }
+    d
+}
+
 /// The warnings of a unit analyzed (`Analyzed::warnings`) on standard error, a line each, as check tells them.
 fn tell_warnings(warnings: &[Value]) {
     for w in warnings {
-        let text = |key: &str| w[key].as_str().map_or_else(|| w[key].to_string(), str::to_string);
-        eprintln!("{}:{}:{}: warning: {}", text("file"), w["line"], w["column"], text("text"));
+        let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_string);
+        let p = &w["position"];
+        eprintln!("{}:{}:{}: warning: {}", text(&p["file"]), p["line"], p["column"], text(&w["text"]));
     }
 }
 
@@ -1636,6 +1652,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let mut analyzed_map: HashMap<usize, Analyzed> = HashMap::new();
     for k in 0..first.len() {
         if let Some(a) = first_results.get(k) {
+            tell_warnings(&a.warnings);
             analyzed_map.insert(first[k], Analyzed { unit: a.unit.clone(), key: a.key.clone(), inputs: a.inputs.clone(), read: a.read.clone(), interface: a.interface.clone(), interface_hash: a.interface_hash.clone(), errors: a.errors.clone(), bad_bytes: a.bad_bytes.clone(), warnings: a.warnings.clone(), message: a.message.clone(), programs: a.programs.clone(), file: a.file.clone() });
         }
     }

@@ -122,9 +122,12 @@ pub struct Warning {
     pub id: String,
     /// As `check --json` has it: `unspecified` for a point, else the kind of the warning (`source`).
     pub kind: String,
-    /// Of a point: its name and the level which accepted it; `None` otherwise.
+    /// Of a point: its name, its class, the level which accepted it and, with `measured`, the source as name and
+    /// version; `None` otherwise.
     pub name: Option<String>,
+    pub class: Option<String>,
     pub level: Option<String>,
+    pub source: Option<(String, String)>,
     pub text: String,
 }
 

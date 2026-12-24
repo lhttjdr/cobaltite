@@ -239,8 +239,8 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 - 読み方は、符号化と同じく各ファイルの方言に従います。`[[override]]` で一部のファイルに別の方言を与えたプロジェクトでは、各ファイルをそれぞれの方言で読み、判定します（`Dialect::cr_ends_lines`、そのファイルの構文解析に設定）。
 - `COBALTITE_LINE_ENDINGS` は改行そのものを与えます。それで読み、点は問いません。そのため使わない読み方について GUID-69AC447D を示す警告は出ません。
 - `analyze`、`export`、`find` はバックエンドを通して読み、バックエンドはコマンドラインと同じく判定します。拒否したファイルはグラフも索引も作らず、その位置で拒否をファイルのエラーとして示すだけです。受け入れると `run` と同じく読みます。
-- 受け入れた点の警告は、グラフではなく `analyze` の manifest にあります。ユニットの `warnings` に `check --json` と同じ名前で（`id` は `USR001`、`kind` は `unspecified`、それに `name` と `level`）挙げ、標準エラーにも出します。警告 `check.source.lone-cr` もそこにあります（[units.md](../../ai/graph-export/units.md)）。`export` と `find` は文書を出さないので、警告を標準エラーに出します。
-- `parse`、`query`、`batch`、`unknown`、`dialects` は `check` と同じく判定します。拒否すると、そのファイルについては拒否だけを示します（木もヒットも行もありません）。デスクトップアプリケーションの構文解析も判定します。拒否すると拒否だけを示し、受け入れると警告がメッセージにあります。
+- 受け入れた点の警告は、グラフではなく `analyze` の manifest にあります。ユニットの `warnings` に `check --json` の診断と同じ形で（`id` は `USR001`、`kind` は `unspecified`、それに `name`、`class`、`level`、`source`、`position`）挙げ、標準エラーにも出します。警告 `check.source.lone-cr` もそこにあります（[units.md](../../ai/graph-export/units.md)）。`export` と `find` は文書を出さないので、警告を標準エラーに出します。
+- `parse`、`query`、`batch`、`unknown`、`dialects` は `check` と同じく判定します。拒否すると、そのファイルについては拒否だけを示し（木もヒットも行もありません）、実行は失敗します（終了コード 1。`batch --expected` も同じ）。これらは `--unspecified` を受け付けないので、ここでそのようなファイルを読むのは GC だけです。デスクトップアプリケーションの構文解析とバッチも判定します。拒否すると拒否だけを示し、受け入れると警告がメッセージにあります。エディタのテキストは、それ自身の設定による単独の CR の読み方で読みます。
 - 単独の CR を行の終わりとしない読み方（GC、または `USR002` を受け入れたとき）では、同じ行のその後に文字がある単独の CR に警告 `check.source.lone-cr` が出ます。その文字はその行の一部なので、注釈の標識の後では注釈になりますが、エディタでは別の行に表示されることがあります。
 - 以前はファイルで最初に現れた改行だけが改行だったため、CR LF のファイルに単独の LF があると、その後の行番号が 1 つ少なく報告されました。
 - 符号化の文字でないバイトの位置も同じ数え方で行を数え、`COBALTITE_LINE_ENDINGS` が設定されていればその改行を使います。
@@ -249,7 +249,7 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 - テスト：
   - apps/cobaltite-cli/tests/line_endings.rs：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`every_command_decides_the_line_endings_usr001_usr002`、`the_refusal_comes_before_the_parse_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`cobaltite_line_endings_asks_no_point`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d`、`terminal_format_from_outside_guid_69ac447d`、`gnucobol_reads_mixed_endings_as_measured`、`a_copybook_with_mixed_endings_usr002`、`analyze_decides_the_line_endings_usr001`、`export_decides_the_line_endings_usr001`、`parse_and_query_decide_the_line_endings_usr001_usr002`、`bad_bytes_follow_cobaltite_line_endings`。
   - crates/cobaltite-core：`cobol_source_ends_lines_at_lf_and_cr_lf_usr002`、`mixed_endings_and_lone_cr_are_found_usr001`、`micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d`、`reading_checked`、Koopa の golden（tests/golden.rs）。
-  - そのほか：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、`the_parse_of_a_file_decides_the_line_endings_usr001_usr002`（デスクトップアプリケーションの構文解析）、`places_of_the_parser_after_a_lone_cr_and_mixed_endings` と `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d`（apps/cobaltite-lsp）。
+  - そのほか：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、`the_parse_of_a_file_decides_the_line_endings_usr001_usr002`（デスクトップアプリケーションの構文解析とバッチ）、`the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d`、`places_of_the_parser_after_a_lone_cr_and_mixed_endings` と `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d`（apps/cobaltite-lsp）。
 
 ## キー
 

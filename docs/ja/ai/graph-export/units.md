@@ -83,10 +83,11 @@
 
 単位の項目の `bad_bytes` は、ソースとそれが取り込むものの中で、エンコーディングの文字でないバイトを挙げる。それぞれ `{"file", "line", "column", "text", "in"}`（`in` は `comment` か `program`）で、位置はその U+FFFD のところである。グラフではそこが U+FFFD になる（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 
-単位の項目の `warnings` は、読んだものについての警告のうちグラフに現れないものを、それぞれその位置で、`check --json` と同じ名前で挙げる。`analyze` はそれを標準エラーにも出す。
+単位の項目の `warnings` は、読んだものについての警告のうちグラフに現れないものを、それぞれ `check --json` が出す診断と同じ形で挙げる（[json.md](../../using/json.md)）。`analyze` はそれを標準エラーにも出す。
 
-- 行の終わりについて受け入れた、マニュアルが定めない振る舞いの点 `USR001` または `USR002`：`{"file", "line", "column", "id", "kind": "unspecified", "name", "level", "text"}`。
-- 行のその後にテキストがある単独の CR：`id` は `check.source.lone-cr`、`kind` は `source`、`name` と `level` は null。
+- 行の終わりについて受け入れた、マニュアルが定めない振る舞いの点 `USR001` または `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`。
+- 行のその後にテキストがある単独の CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。
+- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。`copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。
 - 拒否したファイルには警告がない。その単位は `errors` に拒否を持ち、プログラムを持たない（[input.md](../../using/input/README.md#line-endings)）。
 
 下層のフォルダの中身：

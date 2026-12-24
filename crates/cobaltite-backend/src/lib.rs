@@ -314,7 +314,9 @@ impl CobaltiteBackend {
                         id: e.notice.as_ref().map_or(cobaltite_semantics::ids::SOURCE_LONE_CR.to_string(), |n| n.code.clone()),
                         kind: if e.notice.is_some() { "unspecified" } else { "source" }.to_string(),
                         name: e.notice.as_ref().map(|n| n.name.clone()),
+                        class: e.notice.as_ref().map(|n| n.class.name().to_string()),
                         level: e.notice.as_ref().map(|n| n.level.name().to_string()),
+                        source: e.notice.as_ref().and_then(|n| n.source.as_ref()).map(|s| (s.name.clone(), s.version.clone())),
                         text: e.text,
                     })
                     .collect();

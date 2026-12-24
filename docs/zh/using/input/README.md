@@ -239,8 +239,8 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 - 读法随每个文件的方言而定，与编码相同：在 `[[override]]` 给部分文件指定其他方言的项目中，每个文件按自己的方言读取和判定（`Dialect::cr_ends_lines`，为该文件的解析设定）。
 - `COBALTITE_LINE_ENDINGS` 自己给出换行符：按它读取，不询问点，所以不会有警告为未使用的读法写明 GUID-69AC447D。
 - `analyze`、`export` 和 `find` 通过后端读取，后端与命令行一样判定：被拒绝的文件不产生图和索引，只在其位置把拒绝作为该文件的错误报告。被接受时按 `run` 的方式读取。
-- 被接受的点的警告在 `analyze` 的 manifest 中，不在图中：即该单元的 `warnings` 列表，命名方式与 `check --json` 相同（`id` 为 `USR001`，`kind` 为 `unspecified`，以及 `name`、`level`），同时输出到标准错误。警告 `check.source.lone-cr` 也在其中（[units.md](../../ai/graph-export/units.md)）。`export` 和 `find` 不输出文档，所以把警告输出到标准错误。
-- `parse`、`query`、`batch`、`unknown` 和 `dialects` 与 `check` 一样判定：被拒绝时，关于该文件只报告拒绝（没有树、命中或行）。桌面应用的解析也作判定：被拒绝时只显示拒绝；被接受时警告在消息中。
+- 被接受的点的警告在 `analyze` 的 manifest 中，不在图中：即该单元的 `warnings` 列表，每条的形式与 `check --json` 的诊断相同（`id` 为 `USR001`，`kind` 为 `unspecified`，以及 `name`、`class`、`level`、`source`、`position`），同时输出到标准错误。警告 `check.source.lone-cr` 也在其中（[units.md](../../ai/graph-export/units.md)）。`export` 和 `find` 不输出文档，所以把警告输出到标准错误。
+- `parse`、`query`、`batch`、`unknown` 和 `dialects` 与 `check` 一样判定：被拒绝时，关于该文件只报告拒绝（没有树、命中或行），且运行失败（退出码 1，`batch --expected` 也是如此）。这些命令不接受 `--unspecified`，所以在这里只有 GC 读取这样的文件。桌面应用的解析和批处理也作判定：被拒绝时只显示拒绝；被接受时警告在消息中。编辑器中的文本按其自身设置对单独 CR 的读法读取。
 - 单独的 CR 不被当作行结束时（GC，或接受 `USR002`），同一行后面还有文字的单独 CR 会得到警告 `check.source.lone-cr`。那些文字属于这一行，所以在注释指示符之后它们是注释，尽管编辑器可能把它们显示在单独的一行。
 - 以前文件的第一种换行符是唯一的换行符，所以在 CR LF 文件中出现单独的 LF 之后，报告的行号少一。
 - 不属于编码字符的字节，其位置也按同样方式数行；设置了 `COBALTITE_LINE_ENDINGS` 时使用其中的换行符。
@@ -249,7 +249,7 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 - 测试：
   - apps/cobaltite-cli/tests/line_endings.rs：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`every_command_decides_the_line_endings_usr001_usr002`、`the_refusal_comes_before_the_parse_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`cobaltite_line_endings_asks_no_point`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d`、`terminal_format_from_outside_guid_69ac447d`、`gnucobol_reads_mixed_endings_as_measured`、`a_copybook_with_mixed_endings_usr002`、`analyze_decides_the_line_endings_usr001`、`export_decides_the_line_endings_usr001`、`parse_and_query_decide_the_line_endings_usr001_usr002` 和 `bad_bytes_follow_cobaltite_line_endings`。
   - crates/cobaltite-core：`cobol_source_ends_lines_at_lf_and_cr_lf_usr002`、`mixed_endings_and_lone_cr_are_found_usr001`、`micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d` 和 `reading_checked`；Koopa 的 golden（tests/golden.rs）。
-  - 其他：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）；`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs，`[parser]` 的默认值）和 `the_parse_of_a_file_decides_the_line_endings_usr001_usr002`（桌面应用的解析）；`places_of_the_parser_after_a_lone_cr_and_mixed_endings` 和 `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d`（apps/cobaltite-lsp）。
+  - 其他：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）；`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs，`[parser]` 的默认值）和 `the_parse_of_a_file_decides_the_line_endings_usr001_usr002`（桌面应用的解析和批处理）和 `the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d`；`places_of_the_parser_after_a_lone_cr_and_mixed_endings` 和 `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d`（apps/cobaltite-lsp）。
 
 ## 按键
 

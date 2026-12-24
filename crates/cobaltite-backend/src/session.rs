@@ -168,11 +168,11 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     };
     let stops = settings.tab_stops.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",");
     let tab_stops = TabStops::from_csv(&stops).map_err(ApiError::new)?;
-    // The default of the settings is the reading of COBOL source, which a lone CR may end too where the run says so
-    // (Dialect::cr_ends_lines, line_endings::set_thread_cr_ends_lines, T0411).
+    // The default of the settings is the reading of COBOL source, which a lone CR may end too where the settings say
+    // so (Dialect::cr_ends_lines, T0411): from the settings, not from what this thread last read (T0429).
     let line_endings = match settings.line_endings.trim() {
-        "" => line_endings::cobol_source(),
-        def if def == ParserSettings::default().line_endings => line_endings::cobol_source(),
+        "" => line_endings::cobol_source_with(cr_ends_lines(settings)),
+        def if def == ParserSettings::default().line_endings => line_endings::cobol_source_with(cr_ends_lines(settings)),
         def => line_endings::decode_choices(def)
             .filter(|c| c.iter().any(|l| !l.is_empty()))
             .ok_or_else(|| ApiError::new(format!("Invalid line endings: {def}")))?,
@@ -377,8 +377,10 @@ impl Session {
         kept: Option<&mut KeptParse>,
     ) -> Result<Parsed, ApiError> {
         let started = Instant::now();
-        // Copybooks get read while parsing.
+        // Copybooks get read while parsing, with the reading of a lone CR of these settings (T0411), whatever this
+        // thread read before: the text of an editor too, which read_source_checked did not read (T0429).
         set_thread_encodings(settings)?;
+        line_endings::set_thread_cr_ends_lines(cr_ends_lines(settings));
         let outside = directives(settings)?;
         let oracle = oracle(settings)?;
         let encoding = convert::program_encoding(Path::new(path), settings)?;
@@ -448,7 +450,7 @@ impl Session {
     fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>) -> Result<cobaltite_parser::CobolParser, ApiError> {
         let opts = options(path, text, settings)?;
         // The parser of cobaltite_parser does not take them for one parse; only the GrammarParser does.
-        if opts.line_endings != line_endings::cobol_source() || settings.sticky_line_endings != ParserSettings::default().sticky_line_endings {
+        if opts.line_endings != line_endings::cobol_source_with(cr_ends_lines(settings)) || settings.sticky_line_endings != ParserSettings::default().sticky_line_endings {
             return Err(ApiError::new("check, lint and format do not read with other line endings than the usual ones yet."));
         }
         let extensions: Vec<&str> = opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();

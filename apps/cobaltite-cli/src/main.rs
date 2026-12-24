@@ -1971,7 +1971,7 @@ fn cmd_batch(o: &Options) -> ExitCode {
 
     let start = Instant::now();
     let mut parse_time = Duration::ZERO;
-    let (mut failed, mut matching, mut differing, mut unknown) = (0, 0, 0, 0);
+    let (mut failed, mut matching, mut differing, mut unknown, mut refused) = (0, 0, 0, 0, 0);
     let mut out = std::io::stdout().lock();
     if expected.is_none() && writeln!(out, "{}", report::HEADER).is_err() {
         return ExitCode::from(3);
@@ -1985,8 +1985,10 @@ fn cmd_batch(o: &Options) -> ExitCode {
             }
         };
         parse_time += results.time;
+        // Refused, it has no row to compare: it fails the run with or without --expected.
         if !line_endings_taken(o, file, &results) {
             failed += 1;
+            refused += 1;
             continue;
         }
         if !results.valid {
@@ -2027,7 +2029,7 @@ fn cmd_batch(o: &Options) -> ExitCode {
     );
     if expected.is_some() {
         eprintln!("{} match, {} differ, {} not in the expected results", matching, differing, unknown);
-        if differing > 0 || unknown > 0 {
+        if differing > 0 || unknown > 0 || refused > 0 {
             return ExitCode::from(1);
         }
         return ExitCode::SUCCESS;

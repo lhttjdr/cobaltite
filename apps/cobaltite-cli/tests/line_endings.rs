@@ -388,15 +388,23 @@ fn analyze_decides_the_line_endings_usr001() {
     assert_eq!((&unit["errors"], &unit["programs"]), (&json!([]), &json!(["program:MIX"])), "{unit}");
     let warnings = unit["warnings"].as_array().unwrap();
     assert_eq!(warnings.len(), 1, "{unit}");
+    // The shape of the warning of check --json, as the indexer reads both.
+    let (_, out, _) = cobaltite(&f.0, &["check", "--json", "--dialect", "MF", "--unspecified", "USR001=unguaranteed", "MIX.cbl"]);
+    let d = document(&out);
+    assert_eq!(warnings[0], *with_id(&d, "USR001")[0], "{unit} {d}");
     let w = &warnings[0];
-    assert_eq!((&w["file"], &w["id"], &w["kind"], &w["name"], &w["level"]), (&json!("MIX.cbl"), &json!("USR001"), &json!("unspecified"), &json!("unspecified.source.mixed-line-endings"), &json!("unguaranteed")), "{w}");
+    assert_eq!((&w["severity"], &w["kind"], &w["name"], &w["class"], &w["level"], &w["source"]), (&json!("warning"), &json!("unspecified"), &json!("unspecified.source.mixed-line-endings"), &json!("unknown"), &json!("unguaranteed"), &Value::Null), "{w}");
+    assert_eq!((&w["position"]["file"], &w["position"]["copy"]), (&json!("MIX.cbl"), &json!([])), "{w}");
     assert!(w["text"].as_str().unwrap().contains("GUID-69AC447D"), "{w}");
-    assert!(err.contains(&format!("MIX.cbl:{}:{}: warning: USR001 ", w["line"], w["column"])), "{err}");
+    assert!(err.contains(&format!("MIX.cbl:{}:{}: warning: USR001 ", w["position"]["line"], w["position"]["column"])), "{err}");
     project(&f, "gc", "");
     let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "graph3"]);
     assert_eq!(code, Some(0), "{out} {err}");
     let unit = unit_entry(&f, "graph3");
-    assert_eq!(unit["warnings"], json!([{ "file": "MIX.cbl", "line": 6, "column": 18, "id": "check.source.lone-cr", "kind": "source", "name": null, "level": null, "text": "this CR ends no line, so what follows it is part of this line, though an editor may show it on a line of its own" }]), "{unit}");
+    let lone = json!({ "severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text": "this CR ends no line, so what follows it is part of this line, though an editor may show it on a line of its own", "position": { "file": "MIX.cbl", "line": 6, "column": 18, "copy": [] } });
+    assert_eq!(unit["warnings"], json!([lone]), "{unit}");
+    let (_, out, _) = cobaltite(&f.0, &["check", "--json", "--dialect", "GC", "MIX.cbl"]);
+    assert_eq!(*with_id(&document(&out), "check.source.lone-cr")[0], lone, "{out}");
 }
 
 /// export (and find, through the same index of the backend): a refused file gives nothing of its calls, only why, at
@@ -441,10 +449,14 @@ fn parse_and_query_decide_the_line_endings_usr001_usr002() {
         // These end with a summary on standard error: the file failed, and nothing else of it is told.
         for command in ["unknown", "dialects", "batch"] {
             let (code, out, err) = cobaltite(&f.0, &[&[command][..], dialect, &["U.cbl"]].concat());
-            assert!(code == Some(1) || command == "batch", "{command} {dialect:?}: {code:?}");
+            assert_eq!(code, Some(1), "{command} {dialect:?}");
             assert!(err.lines().next().is_some_and(|l| l.contains(&point)) && err.contains("1 files, 1 failed to parse") && !err.contains("Could not parse"), "{command} {dialect:?}: {err}");
             assert!(!out.contains("U.cbl"), "{command} {dialect:?}: {out}");
         }
+        // With --expected too: a refused file has no row to compare, and fails the run.
+        std::fs::write(f.0.join("expected.tsv"), "header\nU.cbl\tanything\n").unwrap();
+        let (code, _, err) = cobaltite(&f.0, &[&["batch", "--expected", "expected.tsv"][..], dialect, &["U.cbl"]].concat());
+        assert!(code == Some(1) && err.contains(&point), "batch --expected {dialect:?}: {code:?} {err}");
     }
     let mix = Folder::new("parse-gc", "MIX.cbl", program(CALL).as_bytes());
     let (code, out, err) = cobaltite(&mix.0, &["query", "--dialect", "GC", "//displayStatement", "MIX.cbl"]);

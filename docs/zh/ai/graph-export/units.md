@@ -83,10 +83,11 @@
 
 单元条目的 `bad_bytes` 列出源文件及其包含的文件中不是该编码字符的字节，每一处为 `{"file", "line", "column", "text", "in"}`（`in` 为 `comment` 或 `program`），位置是其 U+FFFD 所在处；图中那里是 U+FFFD（[input.md](../../using/input/README.md#源程序的编码)）。
 
-单元条目的 `warnings` 列出读取中图所不显示的警告，每条在其位置，命名方式与 `check --json` 相同；`analyze` 也把它们输出到标准错误：
+单元条目的 `warnings` 列出读取中图所不显示的警告，每条的形式与 `check --json` 给出的诊断相同（[json.md](../../using/json.md)）；`analyze` 也把它们输出到标准错误：
 
-- 因换行符而被接受的、没有手册规定的行为的点 `USR001` 或 `USR002`：`{"file", "line", "column", "id", "kind": "unspecified", "name", "level", "text"}`；
-- 其所在行后面还有文本的单独 CR：`id` 为 `check.source.lone-cr`，`kind` 为 `source`，`name` 和 `level` 为 null。
+- 因换行符而被接受的、没有手册规定的行为的点 `USR001` 或 `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`；
+- 其所在行后面还有文本的单独 CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。
+- `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目；`copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。
 - 被拒绝的文件没有警告：其单元在 `errors` 中有拒绝，没有程序（[input.md](../../using/input/README.md#line-endings)）。
 
 底层目录里有：

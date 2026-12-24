@@ -870,5 +870,33 @@ fn the_parse_of_a_file_decides_the_line_endings_usr001_usr002() {
     let lone: Vec<&Message> = gc.messages.iter().filter(|m| m.text == cobaltite_semantics::line_endings::LONE_CR).collect();
     assert_eq!(lone.iter().map(|m| (m.line, m.column)).collect::<Vec<_>>(), [(Some(6), Some(18))], "{:?}", gc.messages);
     assert!(!gc.messages.iter().any(|m| m.text.starts_with("USR00")), "{:?}", gc.messages);
+    // The batch of the desktop application and the program ids of analyze give nothing of a refused file, only why.
+    let row = b.batch_row(&path, &ParserSettings::default());
+    assert!(row.status != FileStatus::Ok && row.messages.iter().any(|m| m.severity == Severity::Error && m.text.contains("(USR002 ")), "{row:?}");
+    let (ids, _) = b.top_program_ids(&IndexJob { file: path.clone(), settings: ParserSettings::default() });
+    assert!(ids.unwrap_err().message.contains("(USR002 "));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The text of an editor (parse_text, parse_again; preprocessing or not) is read with the reading of a lone CR of its
+/// own settings, whatever the same backend parsed before in another dialect (T0429): with USR001 accepted a lone CR
+/// ends a line (GUID-69AC447D), in GC it does not.
+#[test]
+fn the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d() {
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. P.\r\n      * X\r       PROCEDURE DIVISION.\r\n           DISPLAY \"U\".\r\n           STOP RUN.\r\n";
+    let b = CobaltiteBackend::new();
+    let display = |r: &ParseResult| {
+        let chars: Vec<char> = r.text.chars().collect();
+        r.tokens.iter().find(|t| chars[t.start..t.end].iter().collect::<String>() == "DISPLAY").map(|t| t.line)
+    };
+    for preprocessing in [false, true] {
+        let gc = ParserSettings { dialect: Dialect::Gc, preprocessing, ..Default::default() };
+        let mf = ParserSettings { dialect: Dialect::Mf, unspecified_command: vec!["USR001=unguaranteed".into()], preprocessing, ..Default::default() };
+        for _ in 0..2 {
+            assert_eq!(display(&b.parse_text("p.cbl", text.to_string(), &gc).unwrap()), Some(4), "GC: {preprocessing}");
+            assert_eq!(display(&b.parse_text("p.cbl", text.to_string(), &mf).unwrap()), Some(5), "MF: {preprocessing}");
+            assert_eq!(display(&b.parse_again("q.cbl", text.to_string(), &gc).unwrap()), Some(4), "GC again: {preprocessing}");
+            assert_eq!(display(&b.parse_again("r.cbl", text.to_string(), &mf).unwrap()), Some(5), "MF again: {preprocessing}");
+        }
+    }
 }
