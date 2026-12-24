@@ -586,6 +586,24 @@ Six rules which every program needs are settled from the manuals of RM/COBOL 12;
 - **Searched without an answer** for arithmetic: the Language Reference Manuals of 7.5, 8.0 and 9 and the User's Guides of 7.5, 8.0 and 9 in `reference/rm-cobol/` (the same 36 digits, UG of 7.5 and 8.0; "Arithmetic Statements" without intermediate results), the supplements of 11 and 12.07 to 12.14 and the readme of 10.01 (on arithmetic only a correction of Table 20, p. 204, and the fix 1066808 of SIZE ERROR for binary items with fewer bytes than their picture). The remark of DIVIDE that with more than 19 digits in the quotient and the dividend "the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement" (LRM p. 316; 7.5 and 8.0 too) suggests a limit of COMPUTE but does not tell it.
 - **Tests**: `run_rules_from_the_manuals` and `run_rules_not_told` (cobaltite-rules, `tests/rm_cobol.rs`); `programs_run_with_the_rules_of_rm_ug448`, `arithmetic_not_told_lrm_p201`, `incompatible_data_lrm_p203`, `bytes_of_index_data_items_lrm_p145`, `return_code_lrm_p21`, `refused_where_a_rule_is_not_told`, `files_not_told` (cobaltite-interp, `tests/rm_cobol.rs`).
 
+## A condition-name as the object of a relation condition (T0423, 2026-12-25)
+
+A condition-name written as the object of a relation condition, as in `IF A = F-ON`, `A = 3 OR = F-ON` or `EVALUATE A WHEN = F-ON`, is refused in every dialect before anything runs. Before T0423 it ran as the condition alone, and the comparison was dropped.
+
+- **The rules**: the operands of a relation condition are identifiers, literals, arithmetic expressions (and index-names); a condition-name is none of them.
+  - Micro Focus: Relation Condition, HRLHLHPDF60A (ED 2.1 en).
+  - ANSI X3.23-1985 6.3.1.1, VI-54; ISO/IEC FCD 1989:2001 8.8.4.1.1.1.
+  - IBM Enterprise COBOL 4.2 Language Reference, "General relation conditions", p. 279.
+  - ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.1, pp. 6-8 to 6-9 ("an arithmetic expression, a data name, or a literal").
+  - Other dialects: refused with a message that names the manuals looked up.
+- **GnuCOBOL 3.2**, measured with -std=default, mf, ibm, cobol85 (the GnuCOBOL Manual 3.2-dev has no section on relation conditions):
+  - `IF A = F-ON`, `IF F-ON = A` and `EVALUATE A WHEN = F-ON`: "invalid expression: unfinished expression".
+  - `EVALUATE A WHEN F-ON`: "invalid use of 88 level in WHEN expression" (Cobaltite already refused it).
+  - `A = 3 OR = F-ON`, `A = 3 OR NOT = F-ON`, `A = 3 OR > F-ON`: run as `A = 3 OR F-ON`, the operator and its NOT dropped, without a warning. Not taken over: it contradicts the operator written, and no manual tells it.
+  - `IF NOT A = F-ON`: cobc stops with "unknown (signal)".
+  - `A = 2 OR F-ON`, `A = 3 OR NOT F-ON`, `NOT A = 2 AND F-ON`: a condition-name after OR or AND without an operator is a condition of its own (HRLHLHPDF60Q); Cobaltite runs these as cobc does.
+- **Test**: `condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54` (cobaltite-interp, `tests/programs.rs`).
+
 <a id="mf-syntax-rule-violations-t0412"></a>
 ## Micro Focus: an alphanumeric item in parentheses, and STRING INTO a number (T0406, T0410, T0412, 2026-12-25)
 

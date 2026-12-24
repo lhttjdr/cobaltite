@@ -28,6 +28,9 @@ enum Item {
     Open(Rc<Tree>),
     Close,
     Condition(Condition),
+    /// A condition-name or switch written where an abbreviated relation could have its object, as `C` in `A = 1 OR C`;
+    /// with where it is written. Right after a subject or an operator it is an object, which is refused (T0423).
+    Named(Condition, Rc<Tree>),
     /// With whether it is a DBCS literal of Micro Focus, and where it is written.
     Subject(Value, bool, Rc<Tree>),
     Relation(Relation),
@@ -116,12 +119,12 @@ impl Lowerer<'_> {
             "operand" => {
                 let inner = only(node)?;
                 if let Some(c) = self.switch_condition(&inner)? {
-                    out.push(Item::Condition(self.observed(c, &inner)));
+                    out.push(Item::Named(self.observed(c, &inner), inner.clone()));
                     return Ok(());
                 }
                 // It looks like an abbreviation, but the name is a condition.
                 match self.condition_name(&inner) {
-                    Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&inner, i)?, &inner))),
+                    Some(i) => out.push(Item::Named(self.observed(self.named_condition(&inner, i)?, &inner), inner.clone())),
                     None => {
                         let inner = self.parenthesized_operand(&inner)?;
                         let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
@@ -176,6 +179,43 @@ impl Lowerer<'_> {
             _ => return internal(node, "a kind of condition"),
         }
         Ok(())
+    }
+
+    /// A condition-name (or the name of a switch status) written as the object of a relation condition, as in `IF A = C`,
+    /// `A = 1 OR = C` or `EVALUATE A WHEN = C`: the operands of a relation condition are identifiers, literals,
+    /// arithmetic expressions and index-names, and a condition-name is none of them. Refused before anything runs,
+    /// instead of taking the condition alone and dropping the comparison (T0423).
+    fn condition_name_as_object<T>(&self, at: &Rc<Tree>) -> Result<T> {
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let pages = match family {
+            "MF" => "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)",
+            "ISO" if version == "1985" => {
+                "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ANSI X3.23-1985 \
+                 6.3.1.1, VI-54)"
+            }
+            "ISO" => {
+                "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ISO/IEC FCD \
+                 1989:2001 8.8.4.1.1.1)"
+            }
+            "IBM" => {
+                "the operands of a general relation condition are identifiers, literals, arithmetic expressions and index-names \
+                 (Enterprise COBOL 4.2 Language Reference, \"General relation conditions\", p. 279)"
+            }
+            "ACU" => {
+                "the operands of a relation condition are arithmetic expressions, data names and literals (ACUCOBOL-GT 8.1.3 Reference \
+                 Manual, 6.3.1, pp. 6-8 to 6-9)"
+            }
+            // Measured 2026-12-25 with -std=default, mf, ibm and cobol85: `IF A = C` and `EVALUATE A WHEN = C` are errors. In
+            // `A = 3 OR = C` and `A = 3 OR NOT = C` cobc 3.2 drops the operator, NOT included, and takes C alone, without a
+            // warning; that is not taken over, as no manual of GnuCOBOL tells it and it contradicts the operator written.
+            "GC" => "cobc 3.2 says \"invalid expression: unfinished expression\" (measured 2026-12-25)",
+            _ => {
+                "Cobaltite does not take one there, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, \
+                 ACUCOBOL-GT and GnuCOBOL"
+            }
+        };
+        error(at, format!("{} is a condition-name, and cannot be the object of a relation condition: {pages}", upper(at)))
     }
 
     /// `node` has the sign, and maybe a NOT.
@@ -614,11 +654,16 @@ impl Reader<'_, '_> {
             written = Some(at);
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
+        let mut stated = written.is_some();
         if let Some(Item::Relation(r)) = self.items.next_if(|i| matches!(i, Item::Relation(_))) {
             self.relation = Some(if negated { r.inverse() } else { r });
+            stated = true;
         }
         match self.items.next() {
             Some(Item::Condition(c)) => Ok(c),
+            // `A = C` or `A = 1 OR = C` of a condition-name C: the object of a relation, which it cannot be.
+            Some(Item::Named(_, at)) if stated => self.lowerer.condition_name_as_object(&at),
+            Some(Item::Named(c, _)) => Ok(c),
             // The grammar gives none of the orders below which are internal errors: a condition in parentheses is closed,
             // a relation has its subject and its operator before its first object (relationCondition looks ahead for the
             // operator, also in the OSVS form `X (= A OR > B)`; a partial expression of EVALUATE starts with it), and a

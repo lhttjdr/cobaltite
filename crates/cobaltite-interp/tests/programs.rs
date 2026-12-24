@@ -452,6 +452,84 @@ fn equals_before_a_condition_of_acu_p_6_221() {
     assert!(errors.iter().any(|e| e.contains("a condition cannot be compared with a value")), "{errors:?}");
 }
 
+/// A condition-name as the object of a relation condition (`IF A = F-ON`, `A = 3 OR = F-ON`, `EVALUATE A WHEN = F-ON`) is
+/// refused before anything runs, with the page of each dialect: the operands of a relation condition are identifiers,
+/// literals, arithmetic expressions and index-names (MF HRLHLHPDF60A; ANSI X3.23-1985 6.3.1.1, VI-54; ISO/IEC FCD 1989:2001
+/// 8.8.4.1.1.1; Enterprise COBOL 4.2 Language Reference, "General relation conditions", p. 279; ACUCOBOL-GT 8.1.3 Reference
+/// Manual, 6.3.1, pp. 6-8 to 6-9). cobc 3.2 says "invalid expression: unfinished expression" for `IF A = F-ON` and `WHEN =
+/// F-ON` (measured 2026-12-25, -std=default, mf, ibm, cobol85); it runs `A = 3 OR = F-ON` and `A = 3 OR NOT = F-ON` as
+/// `A = 3 OR F-ON`, dropping the operator, which is not taken over. Before T0423 these ran as the condition alone. A
+/// condition-name after OR or AND without an operator is a condition of its own (HRLHLHPDF60Q), as cobc 3.2 runs it.
+#[test]
+fn condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 2.\n01 F PIC 9 VALUE 5.\n\
+             88 F-ON VALUE 2.\nPROCEDURE DIVISION.\nDISPLAY 'STARTED' {procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let pages = [
+        (Dialect::MicroFocus, None, "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)"),
+        (
+            Dialect::Iso1985,
+            None,
+            "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ANSI X3.23-1985 6.3.1.1, VI-54)",
+        ),
+        (
+            Dialect::Iso1985,
+            Some("ISO:2002"),
+            "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ISO/IEC FCD 1989:2001 8.8.4.1.1.1)",
+        ),
+        (
+            Dialect::Ibm,
+            None,
+            "the operands of a general relation condition are identifiers, literals, arithmetic expressions and index-names (Enterprise COBOL 4.2 \
+             Language Reference, \"General relation conditions\", p. 279)",
+        ),
+        (
+            Dialect::Ibm,
+            Some("ACU"),
+            "the operands of a relation condition are arithmetic expressions, data names and literals (ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.1, \
+             pp. 6-8 to 6-9)",
+        ),
+        (Dialect::GnuCobol, None, "cobc 3.2 says \"invalid expression: unfinished expression\" (measured 2026-12-25)"),
+        (
+            Dialect::Ibm,
+            Some("FUJITSU"),
+            "Cobaltite does not take one there, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, ACUCOBOL-GT and GnuCOBOL",
+        ),
+    ];
+    let cases = [
+        "IF A = F-ON DISPLAY 'EQ' END-IF.",
+        "IF NOT A = F-ON DISPLAY 'NE' END-IF.",
+        "IF A = 3 OR = F-ON DISPLAY 'EQ' END-IF.",
+        "IF A = 3 OR NOT = F-ON DISPLAY 'NE' END-IF.",
+        "IF A > 3 OR < F-ON DISPLAY 'LT' END-IF.",
+        "EVALUATE A WHEN = F-ON DISPLAY 'EQ' END-EVALUATE.",
+    ];
+    for (dialect, syntax, page) in pages {
+        for procedure in cases {
+            let errors = at(dialect, syntax, procedure).map(|_| ()).unwrap_err();
+            let text = format!("F-ON is a condition-name, and cannot be the object of a relation condition: {page}");
+            assert!(errors.iter().any(|e| *e == text), "{dialect:?} {syntax:?} {procedure}: {errors:?}");
+        }
+    }
+    // Without an operator after OR or AND it is a condition of its own; cobc 3.2 shows the same (measured 2026-12-25).
+    let procedure = "IF A = 2 OR F-ON DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF IF A = 3 OR F-ON DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF \
+                     IF A = 3 OR NOT F-ON DISPLAY 'T3' ELSE DISPLAY 'F3' END-IF IF NOT A = 2 AND F-ON DISPLAY 'T4' ELSE DISPLAY 'F4' END-IF.";
+    for dialect in [Dialect::GnuCobol, Dialect::MicroFocus] {
+        let mut out = Vec::new();
+        run(&at(dialect, None, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "STARTED\nT1\nF2\nT3\nF4\n", "{dialect:?}");
+    }
+}
+
 #[test]
 fn unstring() {
     let over = "ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'FINE' END-UNSTRING DISPLAY A '|' B '|' D C P K";
