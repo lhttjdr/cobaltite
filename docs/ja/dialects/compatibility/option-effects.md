@@ -242,7 +242,12 @@
 - 拒否するもの：
   - `EBC-COL-SEQ"2"`（`MFCODESET` が設定するコードセット表の順序）。
   - `SORTTYPE"SYNCSORT"`（ページは名前しか述べていない）。
-  - `METHODDEFAULT"value"`、`CHECKREFMOD`、`MAINFRAME-FLOATING-POINT`（ページによれば JVM COBOL 専用）。
+  - `METHODDEFAULT"value"`、`MAINFRAME-FLOATING-POINT`（ページによれば JVM COBOL 専用）。
+  - `CHECKREFMOD`。理由はその製品のページによります（GUID-874F9C72、T0398 から。テストは options.rs の `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）。
+    - 2.2 より前：ありません。Enterprise Developer 2.1 の指令の一覧（HRCDRHCDIR0W）にないためです。`NOCHECKREFMOD` も拒否します。
+    - 2.2 から 2.3、`MF:16`、`MF:17`：2.3 のページには制約がありませんが、チェックに失敗したときどうなるかを書いていません。
+    - 2.3 Update 1 から 5.0、`MF:18` から `MF:20`：マネージ COBOL 専用（2.3 Update 1 と 2 の GUID-874F9C72、3.0、4.0、5.0 の HRCDRHCDIR0D）。
+    - 6.0 以降と `MF`：JVM COBOL 専用（6.0 から 10.0 の HRCDRHCDIR0D、11.0 のページ）。
   - `FCDCAT`（GUID-9803B53C。Enterprise Server のカタログを使う）。
   - `PROTOTYPE` のほかの値（ここでは呼び出しを呼び出しプロトタイプと照合しない）。
 - Micro Focus の `ZWB` は、`HOST-NUMCOMPARE` が適用される比較を符号なしの項目のものに狭めるだけで（Server Express 2.0 の cyadir。Visual COBOL 11.0 はユーザーが使用するものではないとだけ述べています、HRCDRHCDIR9B）、`HOST-NUMCOMPARE` は適用され得るどの比較でもプログラムを止めるので、`ZWB` は効果なしで受け付けます。`SYSPUNCH"n"`（HRCDRHCDIR7I）は `SYSPUNCH` のレコード長にすぎず、`DISPLAY UPON SYSPUNCH` は拒否するので、これも効果なしで受け付けます。

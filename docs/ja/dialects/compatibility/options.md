@@ -237,6 +237,12 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - Initial の指令：Visual COBOL 11.0 の 135 のページが「$SET: 最初の行」（125）または「初期」（10）としています。どちらも Initial を表します。COBOL のコードの第 1 行目の前の `$SET` でだけ使えるという意味です（HRCDRHCDIR0X、コンパイラ指令の読み方）。
   - そのような指令をプログラムの間やプログラムの中に書くと、そのページとページの文言とともに拒否します。デフォルト値、`NO` 形式、ハイフン付きの名前（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）も同じです。以前は設定を変えない場合には通していました。
   - 「$SET: 任意」の指令はどこでも書けます（`KEYCHECK`、HRCDRHCDIR3Z）。
+  - `DBSPACE` と `NODBSPACE` はバージョンによります（T0398 から）。ページは 2.1 から 2.3 では「$SET: 任意」、2.3 Update 1 から 4.0 では「初期」、5.0 からは「最初の行」です（各版の HRCDRHCDIR2J）。
+    - 古いマニュアルもどこにでも書けるとしています：Object COBOL 4.1（レベル 10）と Server Express 2.2 SP1（レベル 11）の cyadir は「$SET: Any」、Server Express 4.0 SP2（レベル 12）の cyadir は「$SET 任意の行」です。レベル 13 から 15 は 12 と 16 に共通するものとします。
+    - `MF:2.1` から `MF:2.3` と 17 以下のレベルでは、プログラムの間にあれば受け付けます。
+    - プログラムの中で設定を変えるものは、Cobaltite の制限として拒否します。マニュアルは定めています：後の `$SET` の指令は、その `$SET` 以降のコンパイルで有効になります（Enterprise Developer 2.3 の HHBUCHCOMP08）。ここではプログラムの中の位置ごとの設定は行わず、プログラムの設定はその前の設定です（`LITVAL-SIZE` と同じ）。
+    - `MF:2.3U1` 以降と、2.3 Update 2 を表す `MF:18` では、COBOL のコードの第 1 行目より後にあれば、ページの文言とともに拒否します。
+    - テスト：options.rs の `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
 - テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。Java での同じページ（cobaltite-java reports.rs の `hard_pages_of_micro_focus_hrcdrhcdir5t`）とコンパイルしたプログラム（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`、T0228 から）。
 - `DBSPACE"MIXED"`（HRCDRHCDIR2J）は T0228 から受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO` は T0232 から受け付けます。「SPZERO」を参照。
 

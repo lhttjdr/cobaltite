@@ -246,6 +246,12 @@ Changed by this test:
 - Initial directives: 135 pages of Visual COBOL 11.0 give "$SET: 最初の行" (125) or "初期" (10). Both stand for Initial, which means only in a `$SET` before the first line of COBOL code (HRCDRHCDIR0X, the key to the directives).
   - Such a directive between programs or in a program is refused with its page and the words of that page, also its default, its `NO` form and a hyphenated name (`$SET TERMPAGE`, `NOALTER`, `NO-SOURCETABSTOP`). Before, it passed where it changed no setting.
   - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
+  - `DBSPACE` and `NODBSPACE` by version (since T0398): their page has "$SET: 任意" in 2.1 to 2.3, "初期" in 2.3 Update 1 to 4.0 and "最初の行" from 5.0 (HRCDRHCDIR2J of each).
+    - The older books also allow them anywhere: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12). Levels 13 to 15 take what 12 and 16 both have.
+    - With `MF:2.1` to `MF:2.3` and the levels up to 17 they are taken between programs.
+    - In a program one which changes a setting is refused, as a limit of Cobaltite. The manual settles it: a directive in a later `$SET` counts for what is compiled after that `$SET` (HHBUCHCOMP08 of Enterprise Developer 2.3). Settings by position in a program are not done here; the settings of a program are those before it, as for `LITVAL-SIZE`.
+    - With `MF:2.3U1` and later, and `MF:18`, which stands for 2.3 Update 2, they are refused after the first line of COBOL code, with the word of the page.
+    - Test: `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j` in options.rs.
 - Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs; the same pages in Java (`hard_pages_of_micro_focus_hrcdrhcdir5t` in cobaltite-java reports.rs) and compiled (`rwhardpage-hardpg1-mf.cbl`, `rwhardpage-hardpg2-mf.cbl`, since T0228).
 - `DBSPACE"MIXED"` (HRCDRHCDIR2J) is accepted since T0228, from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `DIRECTIVES-IN-COMMENTS` is accepted since T0226, see "Directives in comment lines", and `SPZERO` since T0232, see "SPZERO".
 
