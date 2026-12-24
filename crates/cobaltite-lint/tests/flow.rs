@@ -1,4 +1,4 @@
-//! Tests of the flow rules of the linter (docs/lint.md).
+//! Tests of the flow rules of the linter (docs/using/lint.md).
 
 mod common;
 use common::*;

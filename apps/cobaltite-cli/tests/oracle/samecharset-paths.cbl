@@ -9,7 +9,7 @@
       * CHARF and STRING (4-34), Method 4 with a SQLDA,
       * and a CLOB of characters, by SELECT and LOB READ (13-15). Java
       * gets them by getBytes of the JDBC driver
-      * (docs/evidence.md#jdbc-bytes), a CLOB by getString, and they
+      * (docs/evidence/sql.md#jdbc-bytes), a CLOB by getString, and they
       * have to be the same.
        DATA DIVISION.
        WORKING-STORAGE SECTION.

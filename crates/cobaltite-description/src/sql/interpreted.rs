@@ -1,7 +1,7 @@
 //! [`Database`] whose blocks of PL/SQL the interpreter of cobaltite-plsql executes, of
 //! `plsql = "interpreter"` of `[database]`: with `connect`, the other statements, and the SQL in a
 //! block, go to that database; without it the answers of the description of the input have them,
-//! and only the blocks come here (input.md, "The interpreter of PL/SQL").
+//! and only the blocks come here (docs/using/input/interpreters.md, "The interpreter of PL/SQL").
 
 use std::collections::HashMap;
 
@@ -602,7 +602,7 @@ impl Sql for Answers<'_> {
     }
 
     /// The session functions from `[database.session]` of the description of the input
-    /// (input.md, "The interpreter of PL/SQL"): USER and UID from `user` and `uid`, and
+    /// (docs/using/input/interpreters.md, "The interpreter of PL/SQL"): USER and UID from `user` and `uid`, and
     /// SYS_CONTEXT('USERENV', parameter) from `userenv`, with SESSION_USER the same as USER and
     /// SESSION_USERID the same as UID (SQL Language Reference 23, SYS_CONTEXT, Table 18, and
     /// USER, UID: the session user who logged on). SYS_GUID, another namespace and a parameter

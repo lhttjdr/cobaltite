@@ -1,6 +1,6 @@
 //! The graph of the programs of a source file: typed vertices and edges, written as the JSON
 //! lines of the APOC export of Neo4j, which the Neo4j importer of ArcadeDB reads. The format,
-//! the ids and the positions are those of `docs/graph-export.md`.
+//! the ids and the positions are those of `docs/ai/graph-export/README.md`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
@@ -146,7 +146,7 @@ pub struct Source<'a> {
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
     /// The ids of the programs of this file which are in no other program ([`top_program_ids`]) and
     /// which another file of the project has too: their ids get `@<unit>` after that name, and so do
-    /// all ids under them (docs/graph-export.md#ids). Empty where no other file has one of them.
+    /// all ids under them (docs/ai/graph-export/README.md#ids). Empty where no other file has one of them.
     pub shared_names: &'a [String],
 }
 
@@ -185,7 +185,7 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
 /// The names of the programs of a model in their ids ([`program_ids`]), where those of `shared_names`
 /// (programs in no other one whose id another file of the project has too) are `NAME@<unit>`, and the
 /// programs in them are under that: `NAME@<unit>/INNER`. `~n` counts within one file, `@<unit>` tells
-/// files apart: `T@src/t.cbl`, `T~2`, `T@src/t2.cbl` (docs/graph-export.md, "Names of programs").
+/// files apart: `T@src/t.cbl`, `T~2`, `T@src/t2.cbl` (docs/ai/graph-export/README.md, "Names of programs").
 pub fn program_ids_in(model: &Model, unit: &str, shared_names: &[String]) -> Vec<String> {
     let plain = program_ids(model);
     let mut ids: Vec<String> = Vec::with_capacity(plain.len());
@@ -534,7 +534,7 @@ fn text(words: &[String]) -> String {
 /// `Statement`), where one of its characters which the encoding has more than one code for has in
 /// the source another code than the one which encoding the text back gives: ≒ X'8790' (NEC row 13)
 /// of Shift_JIS, not X'81E0' (JIS X 0208). For Micro Focus these are two characters
-/// (HRLHLHDBCS0ZU902; docs/input.md), but the text of both is the same. `None` where the text
+/// (HRLHLHDBCS0ZU902; docs/using/input/README.md), but the text of both is the same. `None` where the text
 /// tells the bytes, and where the code of one of its characters is not known (the text was not read
 /// from a file, or the reader did not see the bytes of a character).
 fn text_bytes(s: &Tree, codes: &SourceBytes) -> Option<String> {

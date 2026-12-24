@@ -2,7 +2,7 @@
        PROGRAM-ID. ORATOOMANY.
       * Pro*COBOL with a database, refused: SQLERRD(3) after SQL-02112
       * of SELECT INTO host tables, which no manual tells (Pro*COBOL
-      * Programmer's Guide 23, 7-6, 8-9; input.md).
+      * Programmer's Guide 23, 7-6, 8-9; docs/using/input/README.md).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

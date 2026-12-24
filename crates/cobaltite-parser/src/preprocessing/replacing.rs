@@ -26,7 +26,7 @@ pub fn all_phrases_from(definitions: &[Rc<Tree>], debugging_lines: bool, codes: 
 /// The codes of the characters of the files of a parse which the encoding has more than one code
 /// for, for comparing text-words: two codes of one character, as X'8790' and X'81E0' of ≒ in
 /// Shift_JIS, are two characters, so that text-words which have it in different codes do not
-/// match (T0281, docs/evidence.md "two-code-characters"):
+/// match (T0281, docs/evidence/micro-focus.md "two-code-characters"):
 ///
 /// - Micro Focus, COPY (HRLHLHCOMP02) and REPLACE (HRLHLHCOMP03): text matches "if, and only if,
 ///   ... equal, character for character";

@@ -1,4 +1,4 @@
-//! Two codes of one character are two characters (T0281, docs/evidence.md "two-code-characters"):
+//! Two codes of one character are two characters (T0281, docs/evidence/micro-focus.md "two-code-characters"):
 //! in Shift_JIS (CP932) ≒ is X'8790' (NEC row 13) and X'81E0' (JIS X 0208), 纊 X'ED40'
 //! (NEC-selected IBM extension) and X'FA5C' (IBM extension). Decoding makes one character of Unicode
 //! of each pair; the reader keeps the code of the source (T0275), literals take it (T0276,

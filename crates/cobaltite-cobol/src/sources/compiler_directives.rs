@@ -296,7 +296,7 @@ impl CompilerDirectives {
             "{resource}line {}: not supported: a line of ${} indented in free format: it is no directive here, as the $ \
              of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; \
              Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the \
-             compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (evidence.md, mf-dollar-column)",
+             compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)",
             first.start().linenumber,
             word.to_ascii_uppercase()
         ));

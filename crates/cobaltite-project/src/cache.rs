@@ -1,6 +1,6 @@
 //! What [`rules_of`](crate::rules_of), [`outside_directives`](crate::outside_directives) and
 //! [`syntax_of`](crate::syntax_of) find for settings, kept for this process, so that the many files of a
-//! project (the indexer of docs/ai-loop.md, `export`, `find`, the language server) do not load the same rule
+//! project (the indexer of docs/ai/ai-loop.md, `export`, `find`, the language server) do not load the same rule
 //! files and read the same `cobol.dir` once per file and several times for each.
 //!
 //! What is kept is right as long as all it was found from is the same: the settings it was asked with and the
@@ -294,7 +294,7 @@ mod tests {
         assert!(crate::outside_directives(&s).unwrap_err().contains("Unknown encoding: no-such-code-set"));
     }
 
-    /// A rule file and the one it extends (docs/rules.md): a change of either is seen; without one the rules
+    /// A rule file and the one it extends (docs/execution/semantic-rules.md): a change of either is seen; without one the rules
     /// are not loaded again (T0219).
     #[test]
     fn rule_files_changed_or_not() {

@@ -607,7 +607,7 @@ fn a_numeric_literal_ends_at_a_separator() {
 ///   and p. 228; [Tandem] NonStop COBOL Manual 862332-003, p. 58 and p. 274.
 /// - [GnuCOBOL] cobc 3.2 takes every case below (measured 2026-12-23 with `-std=default`, `mf`,
 ///   `ibm`, `cobol85` and `acu`), so `GC` takes them and strict mode of the others reports them.
-/// - [Hitachi] COBOL2002 "supports the main functions of ISO/IEC 1989:2002" (言語 拡張仕様編 3021-3-605-60, はじめに), so ISO 2002 8.3.2 and 8.7 decide for it; its 標準仕様編 is not published online (T0321, docs/evidence.md).
+/// - [Hitachi] COBOL2002 "supports the main functions of ISO/IEC 1989:2002" (言語 拡張仕様編 3021-3-605-60, はじめに), so ISO 2002 8.3.2 and 8.7 decide for it; its 標準仕様編 is not published online (T0321, docs/evidence/README.md).
 #[test]
 fn an_operator_or_a_quote_is_no_separator() {
     let data = "01 A PIC S9(4)V9.\n01 B PIC X(4).\n01 C PIC 9.";
@@ -2957,7 +2957,7 @@ fn flags_of_micro_focus() {
 }
 
 /// "A nonnumeric literal can be enclosed in parentheses" in a relation condition, boxed OSVS VSC2 and
-/// not MF (HRLHLHPDF60A, of every version: compatibility-notes.md, Note 22), on either side, as the rule
+/// not MF (HRLHLHPDF60A, of every version: docs/dialects/compatibility-notes/README.md, Note 22), on either side, as the rule
 /// names none. It needs no word, so it is there without a directive (HRLHLHNOTN); FLAG reports it
 /// only for the dialects which have neither icon: ANS85 and ISO2002. COBOL370, OS390 and ENTCOBOL
 /// have all that is boxed VSC2 (HRLHLHNOTN), and MF every icon.
@@ -5659,7 +5659,7 @@ fn versions_of_pro_cobol() {
     // (Executable Embedded SQL)", and chapter 3, ALTER SESSION SET) and of the Oracle8 SQL Reference 8.0.5.
     none("1.8", x, "ROLLBACK WORK FORCE '1.2.3'");
     none("1.8", x, "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'");
-    // TRUE and FALSE as values may be names before 23 (input.md): not reported.
+    // TRUE and FALSE as values may be names before 23 (docs/using/input/README.md): not reported.
     none("21", x, "SELECT A INTO :X FROM T WHERE B = TRUE");
     // WITH READ ONLY and WITH CHECK OPTION: of a view from 8.0 (CREATE VIEW, 4-364 of the Oracle8 SQL
     // Reference 8.0.5); of the subquery of DELETE, INSERT and UPDATE from 8.1.5 (DELETE,

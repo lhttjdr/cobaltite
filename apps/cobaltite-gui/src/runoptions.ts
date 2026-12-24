@@ -20,7 +20,7 @@ function remember(file: string, options: RunOptions): void {
   void savePrefs();
 }
 
-/** Descriptions of what a program gets, see docs/input.md. */
+/** Descriptions of what a program gets, see docs/using/input/README.md. */
 export async function pickDescriptions(root: string, multiple: boolean): Promise<string[]> {
   const picked = await open({ multiple, defaultPath: root, title: t.run.input, filters: [{ name: "TOML", extensions: ["toml"] }] });
   return picked === null ? [] : [picked].flat();

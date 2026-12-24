@@ -3,7 +3,7 @@
 //! reads keeps one U+FFFD for each, as Koopa's `InputStreamReader` has it, so the tree does not
 //! change; the parser tells the bytes, where it has their U+FFFD: a warning when parsing and
 //! checking, an error which executes nothing when executing, in every dialect. No manual of a
-//! compiler tells what such bytes are; Cobaltite refuses to guess (docs/input.md, "Encodings").
+//! compiler tells what such bytes are; Cobaltite refuses to guess (docs/using/input/README.md, "Encodings").
 
 use std::path::{Path, PathBuf};
 

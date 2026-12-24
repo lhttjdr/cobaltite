@@ -47,7 +47,7 @@
 //! ends it when a message asks for that. [`Operator`] does this.
 //!
 //! With `COBALTITE_NIST_COMPILE=1` each program is compiled with `cobaltite compile` instead, and
-//! the native program is executed; see docs/native.md. Its row has to be that of the table, or
+//! the native program is executed; see docs/translation/native.md. Its row has to be that of the table, or
 //! else it was refused. Those which need `--input`, `--debugging` or the operator are refused, as
 //! compiled programs do not have them yet. The work is in `target/tmp/nist-compiled/<dialect>`;
 //! `messages.tsv` there tells what keeps how many programs from being compiled. A program
@@ -56,7 +56,7 @@
 //! (with exit code 1), as a disk which is full or clang which failed, is an error of the test.
 //!
 //! With `COBALTITE_NIST_JAVA=1` each program is also translated with `cobaltite java`, compiled
-//! with `javac` and executed with `java`, which have to be on the PATH; see docs/java.md. Its
+//! with `javac` and executed with `java`, which have to be on the PATH; see docs/translation/java.md. Its
 //! report has to be the same as that of `cobaltite run`, which is executed as always, next to it.
 //! Those which need `--input` or `--debugging` are not tried, as Java does not have them; the
 //! operator answers OBNC1M in Java too. The work is in `target/tmp/nist-java/<dialect>`:

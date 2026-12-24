@@ -83,7 +83,7 @@ fn run_rules_from_the_manuals() {
 }
 
 /// Those which the manuals do not tell, or which no value of the rule fits: the comments of
-/// rules/RM-run.toml have the pages, and docs/evidence.md#rm-run-rules what was searched. None of them
+/// rules/RM-run.toml have the pages, and docs/evidence/README.md#rm-run-rules what was searched. None of them
 /// is needed by every program, so programs run, and what depends on one is refused where it is.
 #[test]
 fn run_rules_not_told() {

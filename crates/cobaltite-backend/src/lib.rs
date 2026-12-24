@@ -266,7 +266,7 @@ impl CobaltiteBackend {
         Ok(entry)
     }
 
-    /// The graph of the programs of a file, as JSON lines (`docs/graph-export.md`), with what was
+    /// The graph of the programs of a file, as JSON lines (`docs/ai/graph-export/README.md`), with what was
     /// read for it besides the file. `unit` is the path of the file in the project, `root` the
     /// folder of the project.
     pub fn graph(&self, job: &IndexJob, root: &Path, unit: &str) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {

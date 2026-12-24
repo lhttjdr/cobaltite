@@ -8,7 +8,7 @@
 #   shell is refused: a refusal ends the shell which sources it.
 #
 # What it takes from IBM, all under one licence, L-HYGL-6STWD6 (IBM MQ Advanced for Developers
-# 9.4), and only on the machine which runs it (docs/communication.md, "IBM MQ against a real
+# 9.4), and only on the machine which runs it (docs/execution/communication.md, "IBM MQ against a real
 # queue manager"):
 #   - the image icr.io/ibm-messaging/mq 9.4.5.1-r1, pinned by its digest;
 #   - the C redistributable client 9.4.5.1 for Linux x64, checked by its SHA-256, in ~/mq/redist;

@@ -1,6 +1,6 @@
 //! Requests, answers and messages as bytes, for the connection to a service
 //! and for its journal: numbers with the highest byte first, and texts and
-//! lists with their length in front, in four bytes. docs/communication.md has
+//! lists with their length in front, in four bytes. docs/execution/communication.md has
 //! the values which tell one kind from another.
 
 use crate::engine::{Change, Spot};

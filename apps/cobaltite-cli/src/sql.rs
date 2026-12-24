@@ -30,7 +30,7 @@ struct Run {
 
 fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
     if o.inputs.is_empty() {
-        eprintln!("sql needs at least one --input, see docs/input.md.");
+        eprintln!("sql needs at least one --input, see docs/using/input/README.md.");
         return Err(ExitCode::from(2));
     }
     let mut descriptions = o.inputs.iter().map(|p| description(p)).collect::<Result<Vec<_>, _>>()?;

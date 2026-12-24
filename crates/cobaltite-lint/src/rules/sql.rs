@@ -24,7 +24,7 @@ pub const UNCHECKED: &str = "lint.sql.unchecked";
 
 /// A character host variable (PIC X, A or alphanumeric-edited) shorter than the column which it gets, in a
 /// SELECT ... INTO or a FETCH INTO of a cursor: fewer characters than the CHAR_LENGTH of a VARCHAR2 or CHAR
-/// column of the table (docs/lint.md). Needs the database.
+/// column of the table (docs/using/lint.md). Needs the database.
 pub const HOST_LENGTH: &str = "lint.sql.host-length";
 
 fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
@@ -200,7 +200,7 @@ pub(super) fn model_rules(model: &Model, settings: &Settings, schema: Option<&mu
     Ok(())
 }
 
-/// Host variables shorter than the columns which they get (docs/lint.md, lint.sql.host-length).
+/// Host variables shorter than the columns which they get (docs/using/lint.md, lint.sql.host-length).
 fn host_length(model: &Model, schema: &mut dyn Schema, found: &mut Vec<(&'static str, Rc<Tree>, String)>) -> Result<(), String> {
     use std::collections::{HashMap, HashSet};
     let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();

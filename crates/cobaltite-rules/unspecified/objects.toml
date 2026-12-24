@@ -294,7 +294,7 @@ name = "unspecified.objects.nil-storing-objects"
 class = "unknown"
 scope = "MF"
 what = "storingObjects of the NilObject"
-searched = "clnill0b; evidence.md, Micro Focus: storingObjects of the NilObject of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+searched = "clnill0b; docs/evidence/micro-focus.md, Micro Focus: storingObjects of the NilObject of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
 
 [UOO060]
 name = "unspecified.objects.nil-base-methods"
@@ -371,7 +371,7 @@ name = "unspecified.objects.filename-trailing-spaces"
 class = "unknown"
 scope = "MF"
 what = "equal of Filenames which differ only by spaces at the end"
-searched = "clflnm0a, clflnm0b; evidence.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+searched = "clflnm0a, clflnm0b; docs/evidence/micro-focus.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
 
 [UOO075]
 name = "unspecified.objects.equal-other-class"
@@ -525,14 +525,14 @@ name = "unspecified.objects.filename-wildcards"
 class = "unknown"
 scope = "MF"
 what = "expandWildcards and findFirst of Filename"
-searched = "clflnm0d, clflnm0h; evidence.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+searched = "clflnm0d, clflnm0h; docs/evidence/micro-focus.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
 
 [UOO125]
 name = "unspecified.objects.filename-unknown-file"
 class = "unknown"
 scope = "MF"
 what = "a Filename whose file the system does not tell of"
-searched = "clflnm00; evidence.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
+searched = "clflnm00; docs/evidence/micro-focus.md, Micro Focus: the pages of Filename in other versions of the class library reference of Server Express 2.0 and 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2)"
 
 [UOO126]
 name = "unspecified.objects.filename-part"

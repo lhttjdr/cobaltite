@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Where the time of the AI edit loop goes on programs of real size, and whether reparsing is
-the bottleneck (docs/ai-loop.md, "Is reparsing the bottleneck?").
+the bottleneck (docs/ai/ai-loop.md, "Is reparsing the bottleneck?").
 
 Two kinds of measurement, on made-up Pro*COBOL repositories for Micro Focus written by
 `parse_speed write-corpus` (3,000, 10,000 and 30,000 lines a program, shared copybooks with

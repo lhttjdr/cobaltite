@@ -230,14 +230,14 @@ impl ProgramArea {
     ///   space U+3000 across 72, which is blank on both sides, where no literal is open: none which the line
     ///   leaves open, and not a continuation line), in variable format after column 6, 7 or 250 (6 or 7 in a comment line),
     ///   in TANDEM after column 1. Where the columns are bytes ([`ProgramArea::with_byte_columns`]),
-    ///   no page found tells in which area the compiler takes a character split so (evidence.md,
+    ///   no page found tells in which area the compiler takes a character split so (docs/evidence/README.md,
     ///   characters-across-the-end-of-an-area; Micro Focus searched from Object COBOL 4.1 to Visual COBOL
     ///   12.0): Micro Focus says only that the programmer keeps the two halves of a DBCS code together
     ///   (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 in
     ///   bytes (COBCH0570, qfg1742953180060); Enterprise COBOL lets no DBCS word, literal or comment run
     ///   onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117); for GnuCOBOL,
     ///   cobc 3.2 rejects such a line after column 6 or 7 and keeps the bytes up to column 72 of one split there (then no character), measured with -std=default, mf and ibm, and compiles it in a
-    ///   comment line. In UTF-8, whose bytes are the columns of the same dialects (evidence.md,
+    ///   comment line. In UTF-8, whose bytes are the columns of the same dialects (docs/evidence/README.md,
     ///   utf8-source-columns), a character split so is refused as well: IBM COBOL for Linux on x86 lets
     ///   no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and
     ///   48), and cobc 3.2 rejects one split after column 6 or 7 and keeps the bytes of one split after
@@ -278,7 +278,7 @@ impl ProgramArea {
     /// precompiler's alone: it comments the lines of a block out before the compiler reads the source, and
     /// its check refuses such a character only where it changes what the precompiler reads. For Pro*COBOL
     /// that leaves out comment lines, the end of area A, and the end of area B in a comment of SQL
-    /// (input.md, procobol-block-area-ends); one rule, so the two checks cannot differ.
+    /// (docs/using/input/procobol-options.md, procobol-block-area-ends); one rule, so the two checks cannot differ.
     pub fn problems_but(&self, refused: &[RefusedLine], block: &[(Option<String>, i32)], executing: bool) -> Vec<String> {
         let same = |p: &AreaProblem, r: &RefusedLine| {
             r.resource == p.resource
@@ -307,7 +307,7 @@ impl ProgramArea {
     }
 
     /// Why no page tells the area of a character across the end of one, where the columns are bytes.
-    /// In UTF-8 (evidence.md, utf8-source-columns) Micro Focus has no rule for a split sequence of UTF-8
+    /// In UTF-8 (docs/evidence/README.md, utf8-source-columns) Micro Focus has no rule for a split sequence of UTF-8
     /// either; IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the
     /// next line (SC28-3117-01, pp. 12 and 48); cobc 3.2 rejects a character split after column 6
     /// or 7 ("invalid indicator") and keeps the bytes of one split after column 72 or 250 up to there, in UTF-8, Shift_JIS and EUC-JP, which are
@@ -342,7 +342,7 @@ impl ProgramArea {
         let utf8 = self.encoding.as_deref() == Some("UTF-8");
         match (self.dialect, utf8) {
             (Some("MF"), false) => "Micro Focus HRCDRHCDIRCH and HRLHLHINTR01U999",
-            (Some("MF"), true) => "Micro Focus, on indirect evidence: 256 bytes of source in UTF8 in free format, qEqyn_rdUHZxTI1S~ofKyA, and a column as the storage of one character, UlZubuEfG3a7MzmmzMWEYg; evidence.md, utf8-source-columns",
+            (Some("MF"), true) => "Micro Focus, on indirect evidence: 256 bytes of source in UTF8 in free format, qEqyn_rdUHZxTI1S~ofKyA, and a column as the storage of one character, UlZubuEfG3a7MzmmzMWEYg; docs/evidence/README.md, utf8-source-columns",
             (Some("IBM"), false) => "IBM SC27-8713-03, p. 809",
             (Some("IBM"), true) => "IBM COBOL for Linux on x86 1.2, SC28-3117-01, p. 648, with a source in UTF-8, SC28-3118-01, p. 205",
             (Some("GC"), _) => "cobc 3.2 of GnuCOBOL, measured",
@@ -373,7 +373,7 @@ impl ProgramArea {
                     "not supported: the format {name} in a source in {e}: the columns of this dialect are bytes of the \
                      encoding ({}), and no page found tells what a column of fixed or variable format is in UTF-16, where \
                      a character has two or four bytes (SOURCE-ENCODING\"UTF16\" of Micro Focus, GUID-8D8BB85B, says \
-                     nothing of columns; evidence.md, characters-across-the-end-of-an-area); read the source with \
+                     nothing of columns; docs/evidence/README.md, characters-across-the-end-of-an-area); read the source with \
                      --format FREE",
                     self.bytes_evidence()
                 );
@@ -435,7 +435,7 @@ impl ProgramArea {
                 let text = format!(
                     "not supported: U+{:04X} in column {} of a line in the format {name}, {what}: how many bytes it has, \
                      and so in which area the text after it is, is not known, as the columns of this dialect are bytes \
-                     of the encoding ({}; input.md, the encoding of the source)",
+                     of the encoding ({}; docs/using/input/README.md, the encoding of the source)",
                     c as u32,
                     start + 1,
                     self.bytes_evidence()
@@ -462,7 +462,7 @@ impl ProgramArea {
                 ),
             };
             let text = format!(
-                "not supported: U+{:04X} in columns {} to {}, {why} (evidence.md, characters-across-the-end-of-an-area)",
+                "not supported: U+{:04X} in columns {} to {}, {why} (docs/evidence/README.md, characters-across-the-end-of-an-area)",
                 c as u32,
                 start + 1,
                 columns
@@ -476,7 +476,7 @@ impl ProgramArea {
     /// to single-byte spaces, kept as it is in a source in UTF-8 ([`Tag::KEPT_DOUBLE_BYTE_SPACES`]): CONVSPACE
     /// "converts double-byte space characters in COBOL source files to single-byte spaces on input"
     /// (HRCDRHCDIR26), two, x"2020", for the two bytes of a DBCS code (HRCDRHCDIR2J), and no page tells how
-    /// many it becomes in UTF-8, where it has three bytes (evidence.md, convspace-utf8). With fewer than three
+    /// many it becomes in UTF-8, where it has three bytes (docs/evidence/README.md, convspace-utf8). With fewer than three
     /// the text after it moves left by one or two columns. That matters, and the line is refused, where the
     /// space is
     /// - in the sequence number or indicator area (columns 1 to 7 of fixed and variable format): the
@@ -557,7 +557,7 @@ impl ProgramArea {
             "not supported: the double-byte space U+3000 in column {column}, {place}, in a source in UTF-8 with CONVSPACE and \
              NODBSPACE: CONVSPACE converts it to single-byte spaces (HRCDRHCDIR26), two, x\"2020\", for the two bytes of a \
              DBCS code (HRCDRHCDIR2J), but in UTF-8 it has three bytes, and no page tells how many it becomes, so {what} is \
-             not known; NOCONVSPACE or DBSPACE keep it (evidence.md, convspace-utf8)"
+             not known; NOCONVSPACE or DBSPACE keep it (docs/evidence/README.md, convspace-utf8)"
         );
         self.note(line, "convspace", text);
     }
@@ -653,7 +653,7 @@ impl ProgramArea {
             "not supported: the double-byte space U+3000 in column {column}, {place}, in a source in UTF-8 with CONVSPACE and \
              NODBSPACE: CONVSPACE converts it to single-byte spaces (HRCDRHCDIR26), two, x\"2020\", for the two bytes of a \
              DBCS code (HRCDRHCDIR2J), but in UTF-8 it has three bytes, and no page tells how many it becomes, so {what} is \
-             not known; NOCONVSPACE or DBSPACE keep it (evidence.md, convspace-utf8)"
+             not known; NOCONVSPACE or DBSPACE keep it (docs/evidence/README.md, convspace-utf8)"
         );
         self.note(&t, "convspace", text);
     }
@@ -684,7 +684,7 @@ impl ProgramArea {
                      UTF-8 with CONVSPACE and NODBSPACE: CONVSPACE converts it to single-byte spaces (HRCDRHCDIR26), two, \
                      x\"2020\", for the two bytes of a DBCS code (HRCDRHCDIR2J), but in UTF-8 it has three bytes, and no page \
                      tells how many it becomes, so in which column and area the text after it is is not known; NOCONVSPACE or \
-                     DBSPACE keep it (evidence.md, convspace-utf8)"
+                     DBSPACE keep it (docs/evidence/README.md, convspace-utf8)"
                 );
                 self.note(&space, "convspace", text);
             }
@@ -714,7 +714,7 @@ impl ProgramArea {
     /// -fformat=variable and -std=default, mf and ibm). Elsewhere [`ProgramArea::problems`] tells it:
     /// - Micro Focus restricts the line to "250 single-byte or 125 double-byte characters"
     ///   (HRLHLHINTR01U999; Visual COBOL 12.0, OBGYGeKWSP4ZyaeXvNcpBQ), and no page found tells what
-    ///   the compiler does with text after that (evidence.md, variable-format-column-250);
+    ///   the compiler does with text after that (docs/evidence/README.md, variable-format-column-250);
     /// - IBM has no format VARIABLE; its extended source format, whose area B ends at column 252
     ///   (COBOL for Linux on x86 1.2, SC28-3117-01, p. 45), is another format, not supported;
     /// - for the other dialects no page found gives the length of a line in the format VARIABLE.
@@ -740,7 +740,7 @@ impl ProgramArea {
         };
         let text = format!(
             "not supported: text in column {column} of a line in the format VARIABLE, after column 250, where its program \
-             text ends: {why} (evidence.md, variable-format-column-250)"
+             text ends: {why} (docs/evidence/README.md, variable-format-column-250)"
         );
         self.note(line, "beyond", text);
     }
@@ -857,7 +857,7 @@ impl ProgramArea {
     /// and あ three. Micro Focus (HRCDRHCDIRCH, HRLHLHINTR01U999; in UTF-8 on indirect evidence,
     /// qEqyn_rdUHZxTI1S~ofKyA), IBM (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, p. 809: "a byte
     /// position"; COBOL for Linux on x86 1.2, SC28-3117-01, p. 648) and cobc 3.2 of GnuCOBOL, measured, do
-    /// so; evidence.md, euc-halfwidth-kana-columns and utf8-source-columns. Without it the columns of Koopa,
+    /// so; docs/evidence/micro-focus.md, euc-halfwidth-kana-columns and utf8-source-columns. Without it the columns of Koopa,
     /// one for a character of half width and two for one of full width.
     pub fn with_byte_columns(self, yes: bool) -> ProgramArea {
         let encoding = if yes { byte_encoding() } else { None };
@@ -915,7 +915,7 @@ impl ProgramArea {
              fixed-format source, or column 1 in free-format source\", Conditional Compilation, HRLHLHCOMP0J of Enterprise \
              Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free \
              format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with \
-             such a line (evidence.md, mf-dollar-column)",
+             such a line (docs/evidence/micro-focus.md, mf-dollar-column)",
             format.name()
         );
         self.note(dollar, "dollar", text);

@@ -111,7 +111,7 @@ fn sql() {
     let (code, out, messages) = p.run(&["run", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"]);
     assert_eq!((code, out.as_str()), (3, ""));
     assert!(messages.contains("q.cob:11:5: EXEC SQL is only executed with a description of the input"), "{messages}");
-    // Translated to Java, whose runtime has the same rules of EXEC SQL (docs/java.md, "EXEC SQL"):
+    // Translated to Java, whose runtime has the same rules of EXEC SQL (docs/translation/java.md, "EXEC SQL"):
     // with the description it does what `run` does, and without one it ends as `run` ends.
     let (code, _, messages) = p.run(&["java", "--format", "FREE", "--preprocess", "--sql", "db2", "-o", "java", "q.cob"]);
     assert_eq!(code, 0, "{messages}");
@@ -225,7 +225,7 @@ PROGRAM Q
     let out = short(out);
     assert!(out.starts_with(all) && out.contains("CLEAR writes T24, with a.toml"), "{out}");
     let (code, _, messages) = run(&[]);
-    assert_eq!((code, messages.as_str()), (2, "sql needs at least one --input, see docs/input.md.\n"));
+    assert_eq!((code, messages.as_str()), (2, "sql needs at least one --input, see docs/using/input/README.md.\n"));
 }
 
 /// A parameter which the description does not have is not known, but it can be part of the
@@ -874,7 +874,7 @@ fn literals_in_the_encoding_of_the_source() {
     assert_eq!(without_cr(&written), [literal, &b"\n"[..]].concat());
     let out = run(&["run", "--format", "FREE", "p.cob"]);
     let messages = String::from_utf8_lossy(&out.stderr);
-    // The reader tells each byte at its place, and nothing runs (docs/input.md, the encoding of the
+    // The reader tells each byte at its place, and nothing runs (docs/using/input/README.md, the encoding of the
     // source); the refusal of the literal when it is lowered is not reached any more.
     assert!(out.status.code() != Some(0) && messages.contains("p.cob: error: 12:14: bytes X'82' are no character of UTF-8"), "{messages}");
 }
@@ -888,7 +888,7 @@ fn literals_in_the_encoding_of_the_source() {
 ///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809).
 /// - GnuCOBOL: cobc 3.2 gives the same with -std=default, mf and ibm (measured).
 /// - Other dialects keep the columns of Koopa, a katakana of half width one, as their manuals were not
-///   found to say (evidence.md, euc-halfwidth-kana-columns).
+///   found to say (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns).
 #[test]
 fn fixed_format_columns_count_bytes_of_the_encoding() {
     let p = Place::new("euc-columns");
@@ -920,7 +920,7 @@ fn fixed_format_columns_count_bytes_of_the_encoding() {
 /// A tab goes to its stop in the columns of the line, which are bytes of `--encoding`: here seven of the
 /// bytes before the tab are bytes of multibyte characters beyond their first, so counting each character
 /// as one column would stop the tab at 56 counted in characters, column 63 in bytes, and push
-/// `DISPLAY 'B'` across column 72 (evidence.md, mf-tab-stops-in-bytes).
+/// `DISPLAY 'B'` across column 72 (docs/evidence/micro-focus.md, mf-tab-stops-in-bytes).
 /// - Micro Focus: SOURCETABSTOP"8", the default of the command line, pads a tab with spaces to "the next
 ///   specified tab position" (HRCDRHCDIRCE); the tabs are expanded before the areas are told (Upgrading to
 ///   Visual COBOL for Visual Studio 10.0, p. 15), and the columns are bytes (FLAGEUC, message 1092,
@@ -952,8 +952,8 @@ fn tab_stops_count_bytes_of_the_encoding() {
 }
 
 /// Pro*COBOL counts the columns of a line in bytes of its encoding (the user's decision of 2026-12-22;
-/// evidence.md, procobol-multibyte-columns), and so does Cobaltite (MF HRCDRHCDIRCH, HRLHLHINTR01U999;
-/// evidence.md, euc-halfwidth-kana-columns): a katakana of half width in EUC, two bytes, is no longer
+/// docs/evidence/sql.md, procobol-multibyte-columns), and so does Cobaltite (MF HRCDRHCDIRCH, HRLHLHINTR01U999;
+/// docs/evidence/micro-focus.md, euc-halfwidth-kana-columns): a katakana of half width in EUC, two bytes, is no longer
 /// refused, and `OR X=2` after it is in columns 73 to 80 of EXEC SQL, which are ignored ("columns 73
 /// through 80 are ignored", Programmer's Guide 8.0.5, 3-2; area B, GUID-776F3ADD), where it is in area
 /// B in Shift_JIS.
@@ -997,7 +997,7 @@ fn pro_cobol_columns_of_euc_and_shift_jis() {
 /// Visual COBOL 11.0, ErOIdWdzdhiEX9h8JCbgXw; IBM SC27-8713-03, p. 809; cobc 3.2
 /// with -fformat=variable, measured: three katakana of half width and `*` are a comment line in EUC and
 /// not in Shift_JIS). RM, whose manuals were not found to say, keeps the columns of Koopa, so a katakana
-/// of half width takes one column in EUC as well (evidence.md, euc-halfwidth-kana-columns).
+/// of half width takes one column in EUC as well (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns).
 #[test]
 fn byte_columns_in_copybooks_includes_and_variable_format() {
     let p = Place::new("byte-columns");
@@ -1048,7 +1048,7 @@ fn byte_columns_in_copybooks_includes_and_variable_format() {
 }
 
 /// A character other than a space across the end of an area of fixed or variable format is refused, as no
-/// page found tells in which area the compiler takes it (evidence.md, characters-across-the-end-of-an-area):
+/// page found tells in which area the compiler takes it (docs/evidence/README.md, characters-across-the-end-of-an-area):
 /// - Micro Focus, searched from Object COBOL 4.1 to Visual COBOL 12.0, says only that the programmer keeps
 ///   the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and
 ///   that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060);
@@ -1122,7 +1122,7 @@ fn characters_across_the_end_of_an_area() {
 }
 
 /// The same in a copybook, whose lines name it, and from a command which does not execute the program: a
-/// warning there (evidence.md, characters-across-the-end-of-an-area; MF HRLHLHDBCS01S015). TANDEM, whose
+/// warning there (docs/evidence/README.md, characters-across-the-end-of-an-area; MF HRLHLHDBCS01S015). TANDEM, whose
 /// area of the indicator is column 1, by Cobaltite's convention for the columns, as no page of the
 /// NonStop manual gives those of a character of full width.
 #[test]
@@ -1188,7 +1188,7 @@ fn pro_cobol_comment_lines_of_a_block_are_read() {
     let tab = b"      *  \tCOMMENT AFTER A TAB\n".to_vec();
     // テ across 72/73 in a comment of SQL: after `--`, and on a line inside `/* ... */` opened on the line
     // before (GUID-EA15DD4C; "columns 73 through 80 are ignored", 8.0.5, 3-2). The check of the columns for the
-    // compiler leaves lines of a block to the one of Pro*COBOL, which comments them out (input.md,
+    // compiler leaves lines of a block to the one of Pro*COBOL, which comments them out (docs/using/input/procobol-options.md,
     // procobol-block-area-ends).
     let dashes = [format!("{:<71}", "               -- COMMENT").as_bytes(), te, b"\n"].concat();
     let open = [b"               /* START\n".as_slice(), format!("{:<71}", "                  GOES ON").as_bytes(), te, b"\n                  END */\n"].concat();
@@ -1220,7 +1220,7 @@ fn pro_cobol_comment_lines_of_a_block_are_read() {
 }
 
 /// Whether the reader told X'FF', no character of `encoding`, as in a comment: a warning, which does not
-/// keep the program from running (docs/input.md, the encoding of the source).
+/// keep the program from running (docs/using/input/README.md, the encoding of the source).
 fn told_in_comment(messages: &str, encoding: &str) -> bool {
     messages.contains(&format!("bytes X'FF' are no character of {encoding}")) && messages.contains("; in a comment, which does not change what runs")
 }
@@ -1268,7 +1268,7 @@ fn characters_of_unknown_bytes_in_the_areas() {
 }
 
 /// With a source in UTF-8 the columns of MF, IBM and GC are its bytes, not characters and not the widths
-/// of Koopa (evidence.md, utf8-source-columns):
+/// of Koopa (docs/evidence/README.md, utf8-source-columns):
 /// - Micro Focus, on indirect evidence: "256 bytes of source when represented in UTF8 encoding" in free
 ///   format (Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA; HRLHLHINTR01U008 from 3.0), and a column is a
 ///   character position, the storage of one character of USAGE DISPLAY (glossary, UlZubuEfG3a7MzmmzMWEYg);
@@ -1317,7 +1317,7 @@ fn utf8_columns_count_bytes() {
 }
 
 /// A character of UTF-8 whose bytes cross the end of an area is refused in MF, IBM and GC, as one of
-/// Shift_JIS or EUC is ([`characters_across_the_end_of_an_area`]; evidence.md, utf8-source-columns):
+/// Shift_JIS or EUC is ([`characters_across_the_end_of_an_area`]; docs/evidence/README.md, utf8-source-columns):
 /// - Micro Focus says only that the programmer keeps the two halves of a DBCS code together
 ///   (HRLHLHDBCS01S015), nothing of a split sequence of UTF-8;
 /// - IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the next line
@@ -1398,7 +1398,7 @@ fn utf8_characters_across_an_area_are_refused() {
 /// Pro*COBOL from 11.1 on refuses a character of UTF-8 which is not ASCII on any line it reads
 /// (Programmer's Guide 11.1, B28428-03, 4-30; 26, GUID-E8EED541), whatever its columns, and only its
 /// message is given for such a line, also where the bytes of the character cross column 72 of the host
-/// dialect (evidence.md, utf8-source-columns). Its message names the file, as those of the areas do.
+/// dialect (docs/evidence/README.md, utf8-source-columns). Its message names the file, as those of the areas do.
 #[test]
 fn pro_cobol_utf8_non_ascii_still_refused_once() {
     let p = Place::new("pro-cobol-utf8");

@@ -1400,7 +1400,7 @@ mod plsql_cases {
     }
 
     /// CONNECT checks the major version of `kind = "oracle:V"` against that of the server, and
-    /// refuses another (input.md, "A database for Pro*COBOL"): measured with Oracle AI Database
+    /// refuses another (docs/using/input/databases.md, "A database for Pro*COBOL"): measured with Oracle AI Database
     /// 26ai Free, release 23.26, of major version 23; with `kind = "oracle"` there is no check.
     #[test]
     #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -1574,7 +1574,7 @@ mod in_the_character_set_of_nls_lang {
     /// or Thai of the BMP, goes to its replacement character X'8148' (Globalization Support Guide
     /// 19, GUID-372A5104: the database converts to the set of the client), measured on Oracle AI
     /// Database 26ai Free 23.26.4 both by UTL_I18N.STRING_TO_RAW and by the connection in
-    /// JA16SJIS, and that is what Cobaltite's table gives (docs/evidence.md, T0289).
+    /// JA16SJIS, and that is what Cobaltite's table gives (docs/evidence/sql.md, T0289).
     #[test]
     #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
     fn characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104() {

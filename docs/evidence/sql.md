@@ -1,0 +1,579 @@
+# Search records: Pro*COBOL, OpenESQL, COBSQL and T-SQL
+
+English · [简体中文](../zh/evidence/sql.md) · [日本語](../ja/evidence/sql.md)
+
+Part of [Search records](README.md). Related: [all docs](../README.md)
+
+<a id="mf-cobsql"></a>
+
+## Micro Focus: COBSQL, the precompilers which the compiler runs
+
+The manuals tell what `PREPROCESS(cobsql)` does with Pro\*COBOL; a few points they leave open. Searched on 2026-12-21 and 2026-12-22. Conclusion: [compatibility.md](../dialects/compatibility/README.md#cobsql-of-micro-focus).
+
+Where:
+
+- `reference/micro-focus/`: COBSQL pages are in all versions of Visual COBOL and Enterprise Developer (3.0 to 12.0, in Japanese and in English), Enterprise Developer 2.1 to 2.3 in Japanese, Net Express 3.0 to 5.1, Server Express 2.0 to 5.1 and Object COBOL 4.1. The English pages of the reference node (PREPROCESS(cobsql), the COBSQL options, the CSQL messages) were there already.
+- The whole COBSQL chapter in one page (`BKDBDBCSQL`) only in the Japanese Enterprise Developer 2.1 to 2.3. From 3.0 on, the chapter is split into pages, and these were not downloaded.
+- docs-be.rocketsoftware.com, bundle `visualcobolvs_ug_120` (Visual COBOL 12.0 for Visual Studio): 13 pages of the chapter fetched through `/api/bundle/<bundle>/page/<page>` on 2026-12-22 and saved in `reference/micro-focus/visual-cobol-12.0-en/` (`sources.tsv`). The pages: COBSQL (Known Issues), COBSQL, Setting the COBSQL Preprocessor and Compiler Directive Options, Building COBSQL Applications, Troubleshooting, Using the CP Preprocessor, Oracle Considerations, Migration and Development, Oracle 8 and Rocket COBOL, Database Access Preprocessors, Migrating Pro\*COBOL Applications to OpenESQL with ADO.NET, and the two SQLCA pages for COBSQL.
+- Oracle: Pro\*COBOL Developer's Guide 26ai (G44201-03, appendix F.1.4, "The COBSQL Command"), Pro\*COBOL Getting Started, Releases 9.2 and 1.8.77 for Windows (A96113-04, 2-3 and 2-4), Programmer's Guide 10.2 (3-12) and 26ai (3.5, a failed program's transaction is rolled back).
+- History: Object COBOL 4.1 (1996, `fhorac.htm`, "Interface to Oracle DBMS") already points to COBSQL. Server Express 2.0 has COBSQLTYPE ORACLE, SYBASE and INFORMIX-NEW, and Server Express 4.0 SP2 adds ORACLE8.
+- GnuCOBOL (cobc 3.2, measured 2026-12-22): `$SET X=1` and `$SET CSQLT=ORA NOSEG` fail with "syntax error, unexpected =" under `-std=default` and `-std=mf`, and nothing is compiled. So `NAME=value` in a `$SET` is refused for GnuCOBOL too.
+
+What they leave open:
+
+- Whether a `$SET` may have the `==` of the UNIX examples (`cob -C "p(cobsql) csqlt==ora …"`). The pages show `==` only in `cob` command lines. Refused for now.
+- The order of Pro\*COBOL options of a `$SET` against those of the command line and of `pcbcfg.cfg`: no page compares them.
+- Whether the default conversion of COMP to COMP-5 depends on the Pro\*COBOL option COMP5. The page of MAKESYN does not say; that of KEEPCOMP names `COMP5=yes`; the CP page says that with `comp5=yes` MAKESYN converts the SQLCA. It also depends on DECLARE_SECTION and MODE=ANSI, which limit the conversion to the Declare Section (wsr1742952511382), and with `comp5=yes` BINARY items are converted too (znh1742952511316). Oracle's guide says that with COBSQL MAKESYN "is provided automatically" (Pro\*COBOL 26ai, F.1), against the default of neither MAKESYN nor NOMAKESYN on the page of MAKESYN (fcx1742952535182). Ledger T0069 studies COMP5.
+- Nested programs: the Known Issues page refuses them, but Migration and Development, of the same version, tells how to move them to Pro\*COBOL 8.
+- What the Micro Focus run time does at an abnormal end without CSTOP: not stated. Oracle rolls back the transaction of a failed program (Pro\*COBOL 26ai, 3.5), but whether each path of Cobaltite (Rust with ODPI-C, Java with JDBC, the description) does so is not tested, so CSTOP is planned as refused until it is.
+- What "Constants in a Value clause" means among the items that Pro\*COBOL 8 and later reject (Oracle 8 and Rocket COBOL, usv1742952511467, Visual COBOL 12.0): the page gives no example; other pages were not yet searched for it (docs/todo.md). Literals cannot be meant, as the host variables of Oracle's guides have VALUE literals. Two readings are left: the name of a level-78 constant in a VALUE clause, or a level-78 definition itself. Both are refused outside copybooks (tests `cobsql_constant_in_value_refused` of cobaltite-interp).
+
+## Pro*COBOL: the refused statements in the manuals on docs.oracle.com
+
+Checked on 2026-12-21 for the three statements of [input.md](../using/input/sql.md#statements-of-procobol-which-are-refused) which are refused, and for a subquery over more than one table as the table of DML. All are the pages of Oracle on docs.oracle.com, the official manuals; no other site is used.
+
+- **`WHENEVER ... DO CALL` of an unquoted name.**
+  - Pro\*COBOL Programmer's Guide 26ai, Error Handling and Diagnostics, WHENEVER Directive: `EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`, "The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive", example `WHENEVER SQLERROR DO CALL "SQL-ERROR"`. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai, Embedded SQL Statements and Precompiler Directives, WHENEVER, `subprogram_name`: "The subprogram to be executed. It may have to be inside quotes".
+  - The same sentence in the guides of 21c, 19c (E96466-02), 12c (https://docs.oracle.com/database/121/LNPCB/pco08err.htm), 11.2 (e10826), 9.2 (A97385_01/a96109.pdf).
+  - Pro\*FORTRAN Supplement 21c, Error Handling and Diagnostics, WHENEVER: `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`, example `DO CALL INSERR`; the name is a FORTRAN subroutine. https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ has no DO CALL (its WHENEVER uses DO with a C function call).
+  - None says what a name without quotes is in COBOL.
+- **Host tables in `RETURNING ... INTO`.**
+  - Pro\*COBOL Programmer's Guide 26ai, Embedded SQL, DML Returning Clause: `{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`; "The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause." No word of host tables or several rows. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai, Host Tables: "You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements"; "Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed." No word of RETURNING. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai, Host Arrays: the same sentence of INSERT, UPDATE, DELETE and SELECT, FETCH INTO, and of mixing; no word of RETURNING. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai, Embedded SQL, DML Returning Clause: "Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL." https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai, INSERT, returning_clause: "When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays." https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html (UPDATE and DELETE the same).
+  - Oracle Call Interface Programmer's Guide, Binding and Defining in OCI, "Array Interface for DML RETURNING Statements in OCI": an interface of OCI, not of Pro\*COBOL.
+  - None tells how host tables are used in `RETURNING ... INTO`.
+- **A subquery over more than one table as the table of INSERT, UPDATE and DELETE.**
+  - SQL Language Reference 26ai, Using Subqueries: "You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements." https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai, CREATE VIEW, Notes on Updatable Views (key-preserved tables); DELETE: a DELETE of a join view uses the first key-preserved table, ORA-01752 if none. https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c, 24.1.5 DML Statements and Join Views (24.1.5.1 rules: one base table, UPDATE rule with ORA-01779 in 24.1.5.3.1, DELETE rule, INSERT rule with ORA-01776 in 24.1.5.3.3; 24.1.5.2 Key-Preserved Tables). https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - These rules depend on the keys of the database, so the statement is not refused: its answer or the database decides (crates/cobaltite-ir/src/sql.rs, not_updatable; tests/oracle/subquery.cbl).
+
+<a id="procobol-comp5-format"></a>
+## Pro*COBOL: the options COMP5 and FORMAT
+
+Checked on 2026-12-21 and 2026-12-22 for [input.md](../using/input/procobol-options.md#comp5-and-format) (ledger T0069).
+
+- **Local manuals, `reference/oracle/`, searched for COMP5, COMP-5, FORMAT=, TERMINAL, VARIABLE, pcbcfg.**
+  - Programmer's Guides 8.0.5, 8.1.5, 8.1.6, 9.0 (A89865-01), 9.2 (A96109-01), 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26 (PDF), and the Japanese HTML of 26: COMP5 is never in a table of options. The guides only have the note on byte-swapped platforms (14-7 of 10.2), "Byte-Order of Binary Data" (A-2 of 10.2; A.1.7 of 26, GUID-1DC74BAF), COMP5 for the SQLDA and for INTEGER buffers on byte-swapped platforms (11-3 and Table 11-2 of 10.2; GUID-BD97527B and GUID-55C667BD of 26), and from 26 on "not supported on SPARC Solaris 64 bit" (GUID-AFBB4EE2) and "not available on SPARC Solaris 64 bit" (GUID-2A80FF01).
+  - FORMAT: `{ANSI | TERMINAL}` in 8.0.5 to 10.2; TERMINAL "columns 1 through 6 are omitted, making column 7 the left-most column" in 8.0.5 (3-2), "can begin in column 1 (the left-most column), or column one can be the indicator area" from 8.1.5 on (8.1.5, 2-12; 9.0, 9.2 and 10.2 the same); `{ANSI | TERMINAL | VARIABLE}` from 11.1 on (11.1, 14-17; 26, GUID-B054DAC4); "Flexible B Area Length" from 11.1 on (11.1, 5-16; 26, GUID-B871F7A4).
+  - Getting Started for Windows 8.1.6 (A73024-01, 2-3), 9.0.1 (A90168-01, 2-3), 9.2 (A96113-01, 2-3), 10.1 (A96113-03), 10.2 (A96113-04, 2-2) and the Japanese of 10.1 (B13655-01) and 10.2 (E05651-01, `build.htm#sthref64`): the only description of the option, `COMP-5= yes | no` in `pcbcfg.cfg`, with what YES and NO do. 8.1.6 has it for Fujitsu COBOL too ("comp5 must be set to yes").
+  - Pro\*COBOL Supplement 1.8 (A42524-1, chapter 1 Coding Area; chapter 4, SQLDA): TERMINAL drops columns 1 to 6; COMP5 for the SQLDA on byte-swapped platforms. Programmer's Guide to the Oracle Precompilers 1.8 (A42525-1, chapter 6): COMP5 "on byte-swapped platforms that use MicroFocus COBOL"; `FORMAT={ANSI|TERMINAL}`.
+  - Release Notes 12.1 to 23: "Pro*COBOL no longer creates over 72 columns when a variable is modified by varying with comp5=yes (14708769)" (12.2 and 23, fixed bugs). README of 11.1 (Japanese, E05740-04), fixed bugs: 453141, comp5=yes did not change COMP-4 into COMP-5 (so COMP-4 is converted too); 470161, COMP5 was generated instead of COMP-5 on some platforms; 707568, a line starting in column 1 with FORMAT=TERMINAL gave a precompiler error; 804021, with format=terminal the generated sql-runtime-vars were put in column 7, not 0. None tells which items are converted.
+  - IRECLEN, 2026-12-22: `IRECLEN=integer`, default 80, "Cannot be entered inline", "should not exceed the value of ORECLEN", maximum "system-dependent", in every release: Precompilers 1.8 (A42525-1, chapter 6), 8.0.5 (7-25), 9.2 (14-25), 10.2 (14-19), 11.1 (14-20), 26 (14.8.25, GUID-251BA944); ORECLEN default 80 (26, GUID-0CB1B401). No page tells what happens to text after column IRECLEN.
+- **Web, 2026-12-22.**
+  - Pro\*COBOL Precompiler for Windows NT and Windows 95/98, Getting Started, 8.1.5 (A67993-01), chapter 2, https://docs.oracle.com/cd/A69464_01/nt_815/server.815/a67993/Output/ch2.htm: the same table for Fujitsu and Micro Focus; the configuration file of 8.1.5 "has the following option: comp5=yes". No default for the option itself.
+  - Searches for an Administrator's Reference for Linux and UNIX with COMP5: none found. A search result names My Oracle Support note 412258.1: on Linux x86-64 and Solaris x86-64, 10.2.0.1 to 10.2.0.4, precompiling with COMP5 gives "PCB-S-0001: CMD-LINE: Option does not exist: comp5". The note needs a login and was not read.
+  - The mirror of the Getting Started 8.0.4 (a55974) at www.bnl.gov redirects to another host and was not followed: it is not a site of Oracle.
+- **Columns 73 to 80 with FORMAT=ANSI, 2026-12-22.** Only 8.0.5 speaks of them: "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Programmer's Guide 8.0.5, 3-2). The guides 8.1.5, 9.2, 10.2, 11.2, 12.2, 19, 23 and 26 only give area B, columns 12 to 72 (10.2, 2-8; 26, GUID-776F3ADD), and are silent on columns 73 to 80. Cobaltite follows 8.0.5 and ignores them without a remark.
+- **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column IRECLEN.
+
+<a id="openesql-odbc"></a>
+
+## Micro Focus: OpenESQL through ODBC
+
+Searched on 2026-12-22 for [A database through ODBC](../using/input/openesql.md#a-database-through-odbc): how OpenESQL finds the database, the forms of CONNECT, SQLCODE and SQLSTATE of errors of the driver, and the binding of host variables.
+
+- **Found, in `reference/micro-focus/visual-cobol-11.0-ja/`:** CONNECT (HRDBRHESQL07), SQL/COBOL データ型マッピング (HRDBRHESQL13), the SQLCA (HRDBRHESQL15), SQLSTATE 値 (HRDBRHESQL16), SQLCODE 値 (HRDBRHESQL17), DB, DBMAN, TARGETDB, ALLOWNULLCHAR, AUTOFETCH (HRDBRHSQLO0G, 0H, 12, 04, 07), WHERECURRENT (GUID-DC52546D), DBMAN ユース ケース (GUID-0CF47CF6), COBES0201 and COBES0208.
+- **Fetched on 2026-12-22 into `visual-cobol-11.0-ja/`**, from `https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>`: ODBC (GUID-59EAB9A1), ODBC ドライバーとデータ ソース名 (GUID-48A46C68), ODBC での OpenESQL の使用 (GUID-B2350B0D), データベース接続 of OpenESQL (GUID-CFEF4211) and of JDBC (GUID-0FF2CB36), and the two pages of the database file handler (GUID-40748F62, GUID-2B444A32), whose connection strings are for MFDBFH, not for `EXEC SQL`.
+- **Fetched into `visual-cobol-12.0-en/`** by `tools/mf-manuals/rocket.js` from the bundle `visualcobolvs_ug_120`: OpenESQL Preprocessor Options (lnp1742952472170), DBMAN Use Case Scenarios (hib1742952472498), Database Connections (nbj1742952474252), the ODBC subtree (ivi1742952477591, with SQL Error Mapping rzl1742952189757), COBOL Program Migration Support (xva1742952473999), Database Management Systems (txg1742951277566), and the pages of datetimes, fixed-length strings, cursors, stored procedures, data type mapping and known issues. CONNECT (bcj1764777205979), TARGETDB (qqt1742952490982) and the data type mappings (uie1742952528511) were there already.
+- **Fetched into `vcedmessages-12.0-en/`** from the bundle `vcedmessages_rg_120`, which the page OpenESQL Messages (npf1769159809345) of 12.0 points to: SQLSTATE Values (fne1742952527671) and SQLCODE Values (hqm1742952528237). Ten guessed names of that bundle (`visualcobol_msgs_120` and others) answered 404; its name was in the link of npf1769159809345.
+- **Fetched into `enterprise-developer-12.0-en/`** from `enterprisedevelopereclwin_ug_120`: DIALECT of HCOSS (tko1742951800123) and of HCOPG (ogr1742952786371), with the subtrees of HCOSS (fic1742951274375) and HCOPG (yst1742952179873).
+- **SQLCODE of an error of the driver.** The SQLSTATE page says -10000 for every class but `01` and `IM` in Server Express 5.1 WP2 (rhesql16), Visual COBOL 11.0 (HRDBRHESQL16) and the messages of 12.0 (fne1742952527671). The SQLCODE page says "database-provided SQLCODE values" from Visual COBOL 8.0 on (HRDBRHESQL17 of 3.0 to 7.0 lists the values without that sentence), but its only value for an error of ODBC is still -10000. No page gives the SQLCODE of class `IM`, nor says that the native error of ODBC goes to SQLCODE.
+- **The web** (2026-12-22): a search for the messages reference with "-10000" found the pages above on microfocus.com and docs.rocketsoftware.com, and a thread of the Rocket community, which is no manual.
+- **Not found:** a directive or an option which chooses the database; what `CONNECT WITH PROMPT` does without a dialog; what of the diagnostics of ODBC goes to `SQLERRD(1)` and `SQLERRD(2)` ("SQL server error number", "SQL server severity": iaf1742952518103 of 12.0, rhesql15 of Server Express 5.1 WP2); the SQLSTATE of a failed `INIT`; which `SELECT`s OpenESQL recognises with `NOALLOWSERVERSELECT`; OS authentication with databases other than Oracle, Db2 and SQL Server.
+- **Conflicts and gaps noted on review (2026-12-22):** `DB` is the ODBC DSN in HRDBRHSQLO0G, but GUID-CFEF4211 has `INIT` name the data source and `DB` the database. The 11.0 page of `WHERECURRENT` has "Windows only" in an HTML comment, not shown; hff1742952527287 of 12.0 has no such note. `DIALECT` is absent from the option list of Visual COBOL 12.0 (iog1742952486558), which is the only ground for "Visual COBOL has no such option". All four were searched again the same day (below).
+
+### Searched again: WITH NO PROMPT, INIT and DB, WHERECURRENT, DIALECT, statement prefixes
+
+Searched on 2026-12-22 (T0131), on the user's request to search unclear points wider, in other versions and languages and on the web.
+
+- **`WITH NO PROMPT`: not described anywhere; `WITH PROMPT` differs by platform.**
+  - Local `reference/micro-focus/`: the CONNECT pages of Server Express 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 (`dbembe.htm`) and 5.1 WP2 (`rhesql07.htm`), Visual COBOL and Enterprise Developer 3.0 to 11.0 in English and Japanese (`HRDBRHESQL07`), 12.0 (`bcj1764777205979`). All have `WITH [NO] PROMPT` in the syntax and explain only `WITH PROMPT`. The Japanese pages translate the same sentence.
+  - Server Express 2.0 to 4.0 `dbembe.htm`: "The WITH PROMPT option has no effect in a UNIX environment." Server Express 5.1 WP2 dropped the note.
+  - `dbesql.htm`, under Oracle OCI: "WITH PROMPT parameter on CONNECT statement (not available on UNIX)" in Net Express 5.0, 5.0 WS3, 5.1 WP1 and 6.0 and Server Express 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2 (also the Japanese `classic/dbesql.htm`), 5.0 and 5.1 WP2. Net Express 4.0 has "WITH PROMPT parameter on CONNECT statement" without the parenthesis (corrected on review, 2026-12-22); Net Express 3.0 and 3.1 have no such list.
+  - No local page has `NOPROMPT`, `SQL_DRIVER_` or `SQLDriverConnect`.
+  - The search API of docs.rocketsoftware.com (`https://docs-be.rocketsoftware.com/api/search?q=<words>&page=<n>`, found on 2026-12-22; `/api/bundle` and `/api/bundles` answer 404): "CONNECT WITH NO PROMPT OpenESQL", "SQLDriverConnect", "NOPROMPT ODBC connection OpenESQL" found only the CONNECT pages above and pages of the OpenESQL Assistant.
+  - The bundle `netexpress_ug_51wrappack1_html` has no `rhesql07.htm` (404).
+  - The web (English, Japanese): Microsoft's SQLDriverConnect reference, Db2 CLI and MariaDB Connector/ODBC describe `SQL_DRIVER_NOPROMPT` of ODBC, which is not OpenESQL. A thread of the Rocket community (2012, "sql error 19703 in connect command ...") uses `CONNECT TO :svr USER :usr-pass WITH NO PROMPT` in a sample but explains nothing. microfocus.com `server-express/sx11/books/dbembe.htm` answered 404; its pages of Visual COBOL 4.0 redirect to opentext.com 404.
+  - The Wayback Machine (`archive.org/wayback/available`, CDX) answered "Temporarily Offline" on 2026-12-22.
+  - Searched again on review (2026-12-22) for whether a form without `WITH PROMPT` prompts, without an answer, so the doc states it as Cobaltite's decision:
+    - grep of `reference/micro-focus/` for `NO PROMPT`, `NOPROMPT` and "prompt(ed) for the connection, login, password or user": only `-noprompt` of cbl2xml (Server Express 4.0 SP2 `dixmls.htm`) and an exit prompt of the SQL utilities (Server Express 5.0 `rhsqup0h.htm`).
+    - Net Express 3.0 and 3.1 `dbesql.htm`, the sample connect.app: "Four tests which perform connects and disconnects using a variety of syntax options are run. The fifth test displays an SQL Data Sources dialog." The page does not say which syntax each test uses, and the source of the sample is not in `reference/`.
+    - The Japanese HRDBRHESQL07 of Visual COBOL 11.0 translates the one sentence on `WITH PROMPT` and says nothing more.
+    - The search API: "WITH PROMPT CONNECT" found only rhesql07 of Server Express 5.1 WP2 and CONNECT of Enterprise Developer 10.0 (cne1764778501751); "SQL_DRIVER_COMPLETE", "ODBC driver prompt connection dialog" and "prompt connection details" found pages of other Rocket products (Vertica, Cypress, SB/XA).
+    - A web search for `"WITH NO PROMPT" "EXEC SQL CONNECT" OpenESQL` found the CONNECT pages of Visual COBOL 4.0 and Server Express 1.1 and 2.0, and the OpenESQL Assistant page HCOMDBSASSS022 (it generates "a CONNECT statement" from the current data source, without saying which clause; Japanese copy of Enterprise Developer 2.3 in `reference/`). microfocus.com `visual-cobol/vc60/EclWin/HCOMDBSASSS022.html` answered 301.
+- **INIT and DB: resolved for the pages of the options.**
+  - Net Express 3.0 `dbesql.htm` (Wayback copy of supportline nx30books), 7.4 Database Connections: "the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option."
+  - `DB` "The name of the data source to connect to": Net Express 3.0, 3.1, 4.0 and Server Express 2.0 to 4.0 SP2 `dbesql.htm`, Server Express 5.1 WP2 `rhsqlo0g.htm`, Enterprise Developer 2.2 and 2.3 Japanese `HRDBRHSQLO0G`. "An ODBC DSN": VC 11.0 HRDBRHSQLO0G, 12.0 njx1742952484881.
+  - `INIT` has no name to give: `INIT[={[PROT|P]}]` (ibk1742952485065 of 12.0, HRDBRHSQLO0P of 8.0); the `INIT` of the Db2 preprocessor (pev1742952501134) and its `DB`, "the name of the database" (vlq1742952498715), are other options.
+  - `INIT=S` and `INIT=X`, which the Comments of ibk1742952485065 (also 11.0, HRDBRHSQLO0P of 3.0 to 11.0 in English and Japanese) name, are values of that Db2 `INIT`: `INIT[={[PROT|P] | S | X}]`, shared and exclusive mode (pev1742952501134 of 11.0 and 12.0, Japanese HRDBRHDB2O10 of 3.0, 10.0 and 11.0). The OpenESQL syntax has them in no version: `INIT[={[PROT|P]}]` (ibk1742952485065, HRDBRHSQLO0P), `[NO]INIT` (Server Express 4.0 SP2 `dbesql.htm`, 5.1 WP2 `rhsqlo0p.htm`).
+  - The search API found "INIT - to identify the data source name" only on the overview Database Connections: Enterprise Developer 8.0 (GUID-CFEF4211), Visual COBOL 9.0 (bxw1743705254836), Enterprise Developer 10.0 (qek1743377705641) and 12.0 (nbj1742952474252).
+- **WHERECURRENT "Windows only": an old note, withdrawn.**
+  - GUID-DC52546D in `reference/micro-focus/`: the note is shown in Visual COBOL 4.0 and Enterprise Developer 4.0 (Japanese); inside `<!-- -->` in the Japanese pages of 5.0, 6.0, 7.0, 8.0, 10.0 and 11.0; absent in the Japanese pages of 9.0 and the English pages of 5.0 to 8.0. The search API finds it in Enterprise Developer 8.0, Visual COBOL 9.0 and Enterprise Developer 10.0 and 12.0 without a note.
+  - The contents of `visualcoboleclux_ug_120` and `enterprisedevelopereclux_ug_120` (Visual COBOL and Enterprise Developer 12.0 for Eclipse on Linux/UNIX) have `WHERECURRENT` (hff1742952527287). Fetched by `tools/mf-manuals/rocket.js` into `reference/micro-focus/visual-cobol-12.0-eclux-en/`, with CONNECT, DB, INIT and Database Connections of that book.
+  - Bundle names tried for the Linux/UNIX books: `visualcoboleclipseunix_ug_{90,100,110,120}`, `visualcobolunix_ug_120`, `enterprisedevelopereclunix_ug_120`, `visualcoboleclipselinux_ug_120`, `enterpriseserverunix_ug_120` answered 404; `visualcoboleclux_ug_120` and `enterprisedevelopereclux_ug_120` answered 200; the search API also shows `visualcoboleclipseux_ug_90`, `_100` and `entdeveclipseux_ug_100`.
+- **DIALECT: Enterprise Developer only.**
+  - iog1742952486558, the general list of SQL compiler directive options, is the same page in Visual COBOL and Enterprise Developer 11.0 and 12.0 and has no `DIALECT` in either.
+  - Enterprise Developer 12.0 has `DIALECT` under "SQL Compiler Directive Options - HCOSS" (rtw1742951807493) and "- HCOPG" (aod1742952786018). The contents of Visual COBOL 12.0 for Visual Studio (`visualcobolvs_ug_120`) and for Eclipse on Linux/UNIX (`visualcoboleclux_ug_120`) have neither; the Linux/UNIX book of Enterprise Developer 12.0 has `DIALECT` (tko1742951800123).
+  - rme1742952214503 (Enterprise Developer 12.0, Developer: My Application Uses DB2): "Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server." Fetched into `enterprise-developer-12.0-en/`.
+  - Enterprise Developer 2.2 Update 1, 2.2 Update 2 and 2.3 (Japanese, GUID-CC2FB14F) have the default `DIALECT=MAINFRAME`; 12.0 has `DIALECT=NONE`.
+- **Statement prefixes.**
+  - omn1742951800388 (HCOSS): `[NOPLAN]`, `[MAINFRAME]`, `[NODIALECT]`; pul1742952785439 (HCOPG): `[MAINFRAME]`, `[NODIALECT]`.
+  - yke1742951800539, Application Progression from DB2 to SQL Server, stage 4, `DIALECT` `NONE`: "Remove all [MAINFRAME] and [NODIALECT] statement prefixes specified for previous stages. These prefixes cause compilation errors when DIALECT is set to NONE. However, you can specify the [NOPLAN] prefix on statements of your choice."
+  - No Visual COBOL page has `NOPLAN` (local grep; search API "NOPLAN statement prefix" found only Enterprise Developer 7.0, 10.0 and 12.0).
+  - omn1742951800388 and pul1742952785439, Dependencies: "Statement prefixes must be used in conjunction with the DIALECT compiler directive option." omn1742951800388 on `[NOPLAN]`: "not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time"; its Example 1 adds the bind script and the stored procedures of `ACCESS`. No page found says how the results of such a statement differ from those without the prefix (searched on review, 2026-12-22: the pages above, tko1742951800123, yke1742951800539).
+  - The `DIALECT` page of HCOPG lists no prefix for `NONE` (ogr1742952786371), and qqt1742952490982 says "When using HCOPG, the TARGETDB directive is mandatory as well as DIALECT=MAINFRAME"; no page says which of the two `DIALECT` pages holds for `NONE` with `TARGETDB` of PostgreSQL.
+
+<a id="procobol-multibyte-columns"></a>
+
+## Pro*COBOL: multibyte characters in the columns, IRECLEN and ORECLEN
+
+Checked on 2026-12-22 for [input.md](../using/input/procobol-options.md#procobol-ireclen) (ledger T0139). No Oracle page says whether Pro\*COBOL counts the columns of an input line (12 to 72, 73 to 80) and IRECLEN in bytes or in characters, and none mentions a tab. Where Oracle does name a unit for Pro\*COBOL lines, it is bytes. From 11.1 on the guide does not support Unicode source; it says nothing on other multibyte sets, but the fixed bugs of the READMEs show Pro\*COBOL used with them (Shift-based sets, half-width kana).
+
+- **What the pages say.**
+  - From 11.1 on: "Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code." (Programmer's Guide 11.1, B28428-03, 4-30, "Unicode Support for Pro*COBOL"; the same in 11.2 to 23; 26, 4.10, GUID-E8EED541; Japanese 26: 「Pro*COBOLでは、Unicodeで記述されたソース・コードをサポートしていません」). Not in 8.0.5 to 10.2.
+  - Pro\*COBOL 1.7.3/1.6.9, fixed bug 265143: "Pro*Cobol did string continuation based on columns instead of bytes, which caused problems for COBOL compilers that limit the line length to 72 *bytes* not columns." (README of Pro\*COBOL 1.8.27 for 8.0.5; the same in the Japanese README of 10.1, B56292-13). This is about the generated lines: from then on they are cut by bytes.
+  - Pro\*COBOL 1.8.27 and 8.0.5, fixed bug 606918 (also in the Japanese README of 10.1): "In a multi-byte environment, the line break could have occurred between bytes of a multi-byte character, causing compile time errors." It keeps a break out of a character, and gives no unit after the fix.
+  - Fixed in Pro\*COBOL 8.0.3, bug 495491: "Source lines longer than IRECLEN usually resulted in spurious errors."; in 8.0.4, bug 547565: "Pro*COBOL would hang when IRECLEN was exceeded." (README of Pro\*COBOL 8.0.5). They do not say what a longer line does after the fix.
+  - Fixed in 8.1.6, bug 706465 (Japanese README of 10.1): code after column 72 is accepted with the option EOL_PADDING=FALSE, and IRECLEN must then be set larger than the length of such lines. No unit is given.
+  - Japanese README of 11.1 (E05740-04, `reference/oracle/pro-cobol-11.1-readme-ja/`), fixed bugs: 652497 (8.1.5), Pro\*COBOL generated wrong code for applications in Shift-based multibyte character sets; 616759 (8.1.5), spurious errors for multibyte characters other than letters and digits in names; 750712 (8.1.5), invalid code for programs with multibyte characters; 1885390 (9.2.0), Pro\*COBOL did not generate the right length for the filler holding an SQL statement with Japanese half-width kana longer than the largest literal. None gives the unit of a column.
+  - IRECLEN and ORECLEN: "Specifies the record length of the input file" / "of the output file", no unit, in every release (26, GUID-251BA944 and GUID-0CB1B401; Japanese 「入力ファイルのレコード長を指定します」). "The IRECLEN and ORECLEN parameters do not have maximum values" (Administrator's Reference for Linux and UNIX 19, chapter 6, "Value of IRECLEN and ORECLEN parameters").
+  - The coding areas "can be overridden by your compiler's rules", and "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler." (26, GUID-776F3ADD and GUID-B054DAC4).
+- **Other product, Pro\*C/C++ 9.2 (A97269), COMP_CHARSET:** "It is intended for use by developers working in a multibyte client-side environment (for example, when NLS_LANG is set to a multibyte character set)"; the backslash "in the second byte of a double-byte character" is escaped; "The need for this feature is common when developing in a Shift-JIS environment"; "This option has no effect when NLS_LANG is set to a single-byte character set." The option concerns the generated C code. That an Oracle precompiler reads its source as bytes of the NLS_LANG set is an inference from it, not a sentence of the page. Pro\*COBOL has no such page.
+- **Searched without a result.**
+  - Programmer's Guides 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23, 26 (PDF in `reference/oracle/`), the Japanese HTML of 11.1 to 26 and the Japanese PDF of 10.1 and 10.2: IRECLEN, ORECLEN, multibyte, multi-byte, NLS, NCHAR, PIC N, DBCS, column, character set, tab. The multibyte pages are about host variables (NLS_LOCAL, PIC N and PIC G, blank padding), not about lines.
+  - Pro\*COBOL Supplement 1.8 (A42524-1) and Programmer's Guide to the Oracle Precompilers 1.8 (A42525-1): the same; the 1.8 guide gives CHAR and VARCHAR2 widths "in bytes, not characters", for database columns.
+  - Release Notes 12.1 to 23 and Getting Started for Windows 8.1.6 to 10.2 (with the Japanese of 10.1): only `ireclen=132` in the sample batch files.
+  - Globalization Support Guide 19, "Programming with Unicode" (https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/programming-with-unicode.html), and `reference/oracle/dl-nls/`: nothing on precompiler sources.
+  - Web searches in English and Japanese (Pro\*COBOL IRECLEN multibyte; 全角 72桁 バイト; IRECLEN 漢字 シフトJIS), 2026-12-22: only the pages above, and compiler manuals of other vendors.
+  - Pro\*C/C++ 19 guide PDF (https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpcc/pro-c-c-programmers-guide.pdf) and its globalization page: empty answer and 404.
+  - English READMEs of 10.1, 10.2 and 11.2 on docs.oracle.com (`readmes.112/e41331`, `readmes.102/b14227`, `readmes.101/b12813`): 404; the Wayback Machine has none of them.
+- **Where the pages are.** The README of 1.8.27 and of 8.0.5 is read from a mirror of the Oracle 8.0.5 documentation at Brookhaven (https://www.sdcc.bnl.gov/phobos/Detectors/Computing/Orant/doc/relnote.805/w27.htm and w28.htm); the Japanese README of 10.1 from https://docs.oracle.com/cd/E16338_01/readmes.112/b56292/procobol101_readme.htm and https://docs.oracle.com/cd/F25597_01/document/products/oracle10g/101/generic/B13723-07/ch09.htm; Pro\*C/C++ 9.2 from https://docs.oracle.com/cd/B10500_01/appdev.920/a97269/pc_10opt.htm; the UNIX reference from https://docs.oracle.com/en/database/oracle/oracle-database/19/unxar/using-oracle-precompilers-and-oracle-call-interface.html.
+- **What this means for Cobaltite.**
+  - A source read as UTF-8 with a character above ASCII is outside what 11.1 to 26 support, whatever the columns say. Counting UTF-8 bytes there rests on no page.
+  - A source in Shift_JIS, EUC or another multibyte set (`--encoding`) is refused by no page, and the READMEs show such sets in use (652497, 1885390). The unit that Oracle names for Pro\*COBOL lines is bytes (265143), Pro\*C by inference reads its source as bytes of the NLS_LANG set, and the guide leaves the format of lines to the compiler. For the input columns and IRECLEN this is indirect: no page says it.
+  - Tabs: no page of any release.
+
+<a id="procobol-areas-tabs-host-whenever"></a>
+
+## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM
+
+Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, area A matters only for where the EXEC keyword starts (PCB-00403). Comment lines and SQL comments do not depend on any area end after column 7. Pro\*COBOL does not parse COPY. A missing DO PERFORM target is reported by the COBOL compiler (COBCH0348). No page tells how a tab is counted. What Cobaltite does: [input.md](../using/input/procobol-options.md#procobol-block-area-ends).
+
+- **Found.**
+  - Pro\*COBOL 26: GUID-776F3ADD, GUID-EA15DD4C, GUID-11119814, GUID-0499C071, GUID-1F3428EE, GUID-3B5CE55B, GUID-97E271FE, GUID-CA276F71 and GUID-0B66770E (`reference/oracle/pro-cobol-26-programmers-guide-ja/`).
+  - Pro\*COBOL 19c E96466-02: 2-9/2-10, 2-12, 2-17 to 2-19, 4-18, 8-14 to 8-17, 14-6.
+  - Database Error Messages 9.2 A96525-01, pp. 43-9 and 43-19, and 11.2 E17766-03, p. 108-15: PCB-00223, PCB-00224 and PCB-00403. 8.0.5 and 10.2 have them as well.
+  - Visual COBOL/ED Messages 12.0, COBCH0348 (ovb1742952362934, fetched through docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/).
+  - SE 4.0 SP2 classic/emsynt.htm and utcsin.htm; Object COBOL Developer Suite 4.2 cyadir.htm (CHANGE-MESSAGE).
+  - Visual COBOL 12.0 for VS cpe1742952510998 (CP).
+- **Searched without a result.**
+  - Programmer's Guides 8.0.5, 8.1.5, 9.2, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 21, 23, 26 (text of the PDFs in `reference/oracle/`): tab, tab stop, area A/B outside 2.2.4, PCB-; nothing on tabs or on multibyte characters at area ends.
+  - Database Error Messages 12.1, 12.2, 18, 19, 21: no PCB chapter (0 hits for PCB-00403).
+  - docs.oracle.com/en/error-help/db/pcb-00403/, pcb-00224, pcb-00223: 404. ora-01403 answers 200, so the PCB codes are simply absent.
+  - COBSQL pages of Visual COBOL 12.0 for VS (the 13 in `reference/micro-focus/visual-cobol-12.0-en/`): no tab rule.
+  - MF message lists: no severity for 0348.
+  - Web searches on 2026-12-22: "Pro*COBOL precompiler tab character source line column" found only HP/Compaq COBOL tab stops, Actian Ingres ESQL, Sun f77 tab format and MF columns 73 to 80. "Pro*COBOL PCB-S-00224 ambiguously referenced variable COPY copybook" found only IBM pages. "Pro*COBOL プリコンパイル タブ 全角 コメント EXEC SQL 桁 エラー" found only the Oracle guides already held.
+- **How the generated code names a host variable (follow-up, 2026-12-22).** Pro\*COBOL passes it as `CALL "SQLADR" USING <item> IN <group> ...`, qualified by the groups of its declaration as Pro\*COBOL parsed it.
+  - Bug 634854 (fixed in 8.0.4/8.0.5; Japanese README of 11.1, E05740-04, `reference/oracle/pro-cobol-11.1-readme-ja/procobol_readme.htm`; Japanese README of 10.1, ch09.htm): with MODE=ANSI and a Declare Section below `01 EMP-REC-VARS. 10 EMP-REC.`, the fix gives `EMP-NAME-LEN IN EMP-NAME`, without the groups outside the Declare Section.
+  - Bug 693570 (same READMEs): a FILLER group in `01 EMP-REC` gave `TEST-NUMBER IN EMP-NUMBER IN EMP-REC` and compile errors.
+  - Bug 631374 (README of 8.0.5, `reference/oracle/pro-cobol-1.8-8.0.5-readme/w28.htm`; Japanese README of 11.1): `01 EMPNAME. 49 EMPNAME-LEN` was generated as `EMPNAME-LEN`, fixed to `EMPNAME-LEN IN EMPNAME`.
+  - The compiler side: "The complete set of qualifiers for a data-name must not be the same as any partial set of qualifiers for another data-name" (Object COBOL 4.1 LR 2.6.5.1, lrclan.htm; Enterprise Developer 2.1, HRLHLHCLANU045F001; Net Express 5.1 WP1 lhclan.htm).
+  - Inferred, not stated: a level-01 host variable is generated without qualifiers; groups in copybooks of COPY are left out of the chain (GUID-0499C071).
+  - Searched without a result: Programmer's Guides 8.0.5 to 26 (SQLADR in generated code, "generated code", SQ0001, SQLCTX, qualif, IN/OF; only SQ0001 FILLER literals in 26, 5.8.1.1, and the WHENEVER STOP note); Pro\*COBOL Supplement 1.8 ch1.htm (`:GROUP.ITEM` fully qualified on the SQL side, dropped from 8.0.5 on); Getting Started for Windows 10.1 and 10.2; Database Error Messages 9.2 and 11.2 (PCB-00223/00224 say nothing of the COBOL scope); web search on 2026-12-22 for "CALL "SQLADR" USING" "IN" Pro*COBOL generated code (only Oracle guides A58232 ch04, A96109 and mirrors). Oracle support was not reachable without login.
+
+<a id="tsql"></a>
+
+## T-SQL: the procedures which COBOL calls through OpenESQL
+
+Researched on 2026-12-22 for [The interpreter of T-SQL](../using/input/interpreters.md#the-interpreter-of-t-sql) (ledger T0068). Nothing is built yet. An OpenESQL program reaches T-SQL only through `CALL` or `EXECSP` of a stored procedure, alone or as the query of a cursor. What comes back is output parameters, a return status, result sets and messages. An interpreter would run the bodies of those procedures and send their statements of SQL to the database or to the answers, as the PL/SQL interpreter does. It would be for SQL Server 2017, 2019, 2022 and 2025: the versions of the Transact-SQL reference on Microsoft Learn, and the versions OpenESQL of Visual COBOL 12.0 was tested with.
+
+- **What OpenESQL calls** (Visual COBOL 12.0, `reference/micro-focus/visual-cobol-12.0-en/`):
+  - `CALL`, format 1: `[FOR :host_integer] [:result_hvar =] CALL stored_procedure_name [(parameter, ...)]`. A parameter is a literal, a DECLARE CURSOR ("only with Oracle 8 or later") or `[keyword =] :param_hvar [IN | INPUT | INOUT | OUT | OUTPUT]`, and INPUT is "(default)". `result_hvar` is "A host variable to receive the procedure or function result" (iaq1742951816041).
+  - `CALL`, format 2, `CALL function_name (parm_list) INTO :result_hvar`, is for "A *ProCOBOL database function" (iaq1742951816041), not for SQL Server.
+  - `EXECSP` "is an alternative to the CALL statement and provides backward compatibility with the Rocket Software Embedded SQL Toolkit for Microsoft SQL Server". Its parameters are literals or `[keyword =] :param_hvar [OUT | OUTPUT]`, and `WITH RECOMPILE` "Is ignored and has no effect" (gmc1742952483983).
+  - "If a stored procedure returns one or more result sets, you must first declare it using the DECLARE CURSOR statement", then OPEN and FETCH. After SQLCODE 100, `GET NEXT RESULT SET` "makes the next result set available", and "If additional result sets are not available, GET NEXT RESULT SET returns an SQLCODE of 100 and sets SQLSTATE to 02000" (qez1742952484255). That it gives 0 when there is another result set is implied: neither the page nor its example states it (yiw1742952217328, qez1742952484255). DECLARE CURSOR takes "A valid stored procedure call which returns a result set" (vrs1742952484075).
+  - Arrays: "The stored procedure "sees" one call for each "row" of parameters" (yiw1742952217328).
+  - "stored procedure calls are much less portable between data sources than other OpenESQL statements" (yiw1742952217328). Net Express 3.0 (dbesql.htm, 7.12, 1998) has the same list with "Return a result", and "Currently OpenESQL supports only a single result set".
+  - "For this release, OpenESQL was tested with: ... SQL Server 2017, 2019, 2022, and 2025" (txg1742951277566).
+  - SQL CLR stored procedures written in COBOL (SPDISPLAY, SQLCLRTRANS and the other pages under yiw1742952217328) run inside SQL Server under .NET. They are not T-SQL and are out of scope.
+- **What SQL Server gives back** (Microsoft Learn, fetched on 2026-12-22 into `reference/microsoft/sql-server-tsql/`, see its `sources.tsv`; the page ID is the name of the page in the URL):
+  - "SQL Server stored procedures have four mechanisms used to return data": a result set for each SELECT, output parameters, a cursor output parameter, and "an integer return code". "Output parameters and return codes are the last items returned to the client by SQL Server; they are not returned to the application until SQLMoreResults returns SQL_NO_DATA." "any Transact-SQL stored procedure that contains an output cursor parameter cannot be called by ODBC applications" (processing-stored-procedure-results, SQL Server Native Client, monikers 2017 and 2019).
+  - RETURN: "Stored procedures can return an integer value to a calling procedure or an application". "If a procedure tries to return a null value (for example, using RETURN @status when @status is NULL), a warning message is generated and a value of 0 is returned" (return-transact-sql). No page gives the SQLSTATE or SQLCODE which this warning brings to an OpenESQL program, so the interpreter refuses it (see the refusals below).
+  - Messages: "PRINT statements cause the SQL statement execution to return SQL_SUCCESS_WITH_INFO, and a subsequent call to SQLGetDiagRec returns a SQLState of 01000. A RAISERROR with a severity of ten or lower behaves the same as PRINT. A RAISERROR with a severity of 11 or higher causes the execute to return SQL_ERROR, and a subsequent call to SQLGetDiagRec returns SQLState 42000." (processing-statements-that-generate-messages, SQL Server Native Client). With the SQLSTATE page of OpenESQL (fne1742952527671), PRINT is then SQLCODE 1 and RAISERROR of severity 11 or more SQLCODE -10000.
+  - THROW: "When THROW is used to initiate the exception, the severity is always set to 16"; its number is from 50,000 to 2,147,483,647 (throw-transact-sql). RAISERROR with a text raises error 50000, and "Severity levels from 20 through 25 are considered fatal. If a fatal severity level is encountered, the client connection is terminated" (raiserror-transact-sql).
+  - TRY...CATCH "catches all execution errors that have a severity higher than 10 that don't close the database connection", but not compile errors and name resolution errors at its own level. "Errors trapped by a CATCH block aren't returned to the calling application." ERROR_NUMBER, ERROR_SEVERITY, ERROR_STATE, ERROR_PROCEDURE, ERROR_LINE and ERROR_MESSAGE give the error (try-catch-transact-sql).
+  - For an error of a statement which the database ran, the driver gives the number (SQL_DIAG_NATIVE) and SQL_DIAG_SS_SEVERITY, SQL_DIAG_SS_MSGSTATE, SQL_DIAG_SS_PROCNAME and SQL_DIAG_SS_LINE (sqlgetdiagfield of SQL Server Native Client): what ERROR_* returns.
+  - Inference for 2022 and 2025: the pages above on output parameters coming last, PRINT (01000), RAISERROR (42000) and the diagnostic fields are pages of SQL Server Native Client, with the monikers 2017 and 2019 only. No page found states these rules for 2022 and 2025, which OpenESQL was also tested with (txg1742951277566); that they hold there is an inference.
+  - "A local temporary table created in a stored procedure is dropped automatically when the stored procedure is finished. The table can be referenced by any nested stored procedures executed by the stored procedure that created the table. The table can't be referenced by the process that called the stored procedure that created the table." (create-table-transact-sql).
+  - `SELECT @v = ...`: "If the SELECT statement returns more than one value, the variable gets the last value that the query returns. If the SELECT statement returns no rows, the variable keeps its current value." (select-local-variable-transact-sql).
+  - EXECUTE: "Exceeding the maximum of 32 nesting levels causes the complete calling chain to fail"; "A parameter isn't part of a transaction"; DEFAULT gives the default of the parameter, and an error if it has none (execute-transact-sql).
+- **Versions.**
+  - The pages of the Transact-SQL reference on Learn have the monikers sql-server-2017, sql-server-ver15 (2019), sql-server-ver16 (2022) and sql-server-ver17 (2025), and an "Applies to" line where an element is newer.
+  - "To access the online documentation for SQL Server 2005 - 2014, see SQL Server previous versions documentation", and "SQL Server 2014 (12.x) Transact-SQL content is only available offline" (previous-versions-sql-server). None of the pages read has a moniker of SQL Server 2016.
+  - What came with each version, from the "What's new" page of the version:
+
+| Version (`kind`) | Learn moniker | Language added, as the page lists it |
+| --- | --- | --- |
+| 2017 (`"sqlserver:2017"`) | sql-server-2017 | CONCAT_WS, TRANSLATE, TRIM, WITHIN GROUP of STRING_AGG; graph tables and MATCH |
+| 2019 (`"sqlserver:2019"`) | sql-server-ver15 | APPROX_COUNT_DISTINCT; UTF-8 collations; scalar UDF inlining (no change of results) |
+| 2022 (`"sqlserver:2022"`) | sql-server-ver16 | WINDOW clause, IS [NOT] DISTINCT FROM, DATE_BUCKET, GENERATE_SERIES, IGNORE/RESPECT NULLS of FIRST_VALUE and LAST_VALUE, ISJSON, JSON_PATH_EXISTS, JSON_OBJECT, JSON_ARRAY, APPROX_PERCENTILE_CONT and _DISC, GREATEST, LEAST, DATETRUNC, LEFT_SHIFT, RIGHT_SHIFT, BIT_COUNT, GET_BIT, SET_BIT; new arguments of older functions: `enable_ordinal` of STRING_SPLIT, the characters of LTRIM and RTRIM, LEADING, TRAILING and BOTH of TRIM |
+| 2025 (`"sqlserver:2025"`) | sql-server-ver17 | REGEXP_LIKE, _REPLACE, _SUBSTR, _INSTR, _COUNT, _MATCHES, _SPLIT_TO_TABLE; JSON_OBJECTAGG, JSON_ARRAYAGG, the json type; SUBSTRING without length; bigint of DATEADD; UNISTR, PRODUCT, CURRENT_DATE, EDIT_DISTANCE, EDIT_DISTANCE_SIMILARITY, JARO_WINKLER_DISTANCE and _SIMILARITY, BASE64_ENCODE and _DECODE, `\|\|`; vector type and functions |
+
+The page of 2022 lists STRING_SPLIT, LTRIM, RTRIM and TRIM among what is new, but the functions are older (TRIM is in the 2017 row). Their reference pages mark only the new arguments "SQL Server 2022 (16.x) and later" (string-split-transact-sql, ltrim-transact-sql, rtrim-transact-sql, trim-transact-sql, fetched on 2026-12-22). A version gate refuses these arguments, not the functions.
+
+- **How it fits the design** (proposal, as [input.md](../using/input/interpreters.md#the-interpreter-of-t-sql) says):
+  - A crate of its own, `crates/cobaltite-tsql`, after the Transact-SQL reference and the errors of SQL Server; not a mode of `cobaltite-plsql`. It shares the frame of embedded SQL: host variables, the SQLCA, the answers.
+  - `[database] tsql = "database" | "interpreter" | "mock"`, as `plsql` is: the key that [A database through ODBC](../using/input/openesql.md#a-database-through-odbc) leaves to be named. `"interpreter"` needs `kind = "sqlserver:V"` with V one of 2017, 2019, 2022 and 2025; another V, or none, is refused with the list.
+  - Where the bodies come from: `CREATE PROCEDURE` which the program runs with `EXEC SQL`, kept in the session, as for PL/SQL; and files of T-SQL named in the description (a new key, `[database] procedures`). A `CALL` of a procedure which neither gives goes to the database with `connect` and is refused without it.
+  - Statements of SQL in a body (SELECT, INSERT, UPDATE, DELETE, MERGE, CREATE TABLE #t, transactions) go to the database with `connect`, and to the answers without it, with the local variables as parameters. There is no SQL engine of our own.
+  - The interpreter keeps the rules of the pages above: the return status (RETURN of NULL is refused, below), output parameters only after the last result set, the result sets of SELECT in order, PRINT and RAISERROR as diagnostics with their SQLSTATE, TRY...CATCH by severity, `SELECT @v` keeps the last row, temporary tables dropped when their procedure ends, 32 levels.
+  - It also gives the indexer the flow and data of the procedures after the COBOL program (priority 1), with a database or without one.
+- **Tests to pin each conclusion** (names to be chosen by the tasks; each names its page):
+  - `:RC = CALL P(:A IN, :B OUT)` puts the return status into RC and the output into B (iaq1742951816041, return-transact-sql).
+  - `EXECSP P :A, :B OUT` does the same; `WITH RECOMPILE` changes nothing (gmc1742952483983).
+  - `RETURN` of NULL is refused, and the message names return-transact-sql and the missing SQLSTATE.
+  - Two SELECTs in a procedure under `DECLARE C CURSOR FOR CALL P`: FETCH to 100, `GET NEXT RESULT SET` 0 (implied, see above), then 100 and `02000` (yiw1742952217328, qez1742952484255).
+  - PRINT and RAISERROR of severity 10: SQLSTATE 01000, SQLCODE 1; RAISERROR of severity 16: 42000, SQLCODE -10000, error 50000 (processing-statements-that-generate-messages, fne1742952527671, raiserror-transact-sql).
+  - An error inside BEGIN TRY goes to the CATCH block with ERROR_NUMBER and ERROR_MESSAGE; a CATCH which does not raise again gives the program SQLCODE 0 (try-catch-transact-sql).
+  - `SELECT @v = col` over several rows keeps the last, over none keeps the old value (select-local-variable-transact-sql).
+  - A `#t` made in a procedure is gone after it returns, and a nested procedure sees it (create-table-transact-sql).
+  - A 33rd nested EXECUTE fails (execute-transact-sql).
+  - A function of 2022 under `"sqlserver:2019"`, and one of 2025 under `"sqlserver:2022"`, are refused, and so is `enable_ordinal` of STRING_SPLIT under `"sqlserver:2019"`, while STRING_SPLIT without it runs (what's new pages, string-split-transact-sql).
+  - `kind = "sqlserver"` without a version, or `"sqlserver:2016"`, with `tsql = "interpreter"` is refused with the list of versions (previous-versions-sql-server, txg1742951277566).
+  - The same programs with `tsql = "database"` against SQL Server and with the interpreter give the same SQLCA, host variables and result sets.
+- **Refused from the start, with the reason:**
+  - RETURN of NULL: SQL Server gives 0 with a warning (return-transact-sql), but no page gives the SQLSTATE or SQLCODE which the warning brings to the program, nor whether OpenESQL reports it at all.
+  - A cursor output parameter: "cannot be called by ODBC applications" (processing-stored-procedure-results).
+  - Output host variables of a procedure called through `DECLARE CURSOR`: SQL Server sends them only after the last result set, and no OpenESQL page says when it moves them into the host variables (the SQL CLR note of yiw1742952217328 is about SQL CLR only).
+  - SQLSTATE after THROW, and after an error which the interpreter raises itself (division by zero, conversion): no page gives the SQLSTATE that the driver gives for them. The SQLCODE is -10000, as the severity is above 10, so the class is neither 01 nor IM (fne1742952527671). The SQLSTATE of PRINT and RAISERROR is known (above).
+  - `SQLERRMC` and `MFSQLMESSAGETEXT` after an error which the interpreter raises without a database: the text starts with what the driver puts in front of it, and only examples show that.
+  - RAISERROR of severity 20 to 25: it closes the connection.
+  - Comparing and ordering texts without a database, except in a binary collation: the result depends on the collation of the database, and the interpreter has none of its own.
+  - Table variables, T-SQL cursors (DECLARE CURSOR inside a body), dynamic SQL (EXEC of a string, sp_executesql) without a database, and SQL CLR procedures: for later units, refused until then.
+  - CALL format 2 (`INTO`): a Pro*COBOL function, not SQL Server (iaq1742951816041).
+- **Searched without a result.**
+  - The Visual COBOL 12.0 pages of stored procedures, CALL, EXECSP, DECLARE CURSOR, GET NEXT RESULT SET, the SQLCA, and SQLSTATE and SQLCODE Values: none says when the output parameters of a cursor CALL reach the host variables, nor what OpenESQL puts into SQLERRD(3) after CALL.
+  - Microsoft Learn: a table from the numbers of errors of SQL Server to the SQLSTATE of ODBC Driver 17 or 18 for SQL Server was not found. The page of messages is a SQL Server Native Client page (monikers 2017 and 2019 only), and Native Client is removed from SQL Server 2022 on ("What's new in SQL Server 2022", Platform). No page of the ODBC Driver for SQL Server says that it gives other SQLSTATEs.
+  - The archived T-SQL reference of SQL Server 2014 and before: only offline (previous-versions-sql-server). It was not downloaded, as Visual COBOL 12.0 was not tested with those versions.
+  - Programs: no OpenESQL program with `EXECSP`, `BEGIN TRY` or `RAISERROR` in the corpora of this repository (`grep` of `*.cbl`, `*.cob`, `*.sql` and `*.toml`, 2026-12-22). Which elements programs really use is therefore not measured. The scope above follows the brief and the pages.
+
+<a id="cobsql-comp-items"></a>
+
+## Micro Focus COBSQL: COMP, COMP-4 and BINARY items with Oracle
+
+**Searched on 2026-12-22 (ledger T0185).** No page describes the conversion of binary items to COMP-5 exactly enough to implement it: the pages disagree on which items, which sections and which program converts them. All of them limit it to USAGE COMP, COMP-4 and BINARY, so the refusal of COBSQL programs can be narrowed to programs with such items. Conclusion: [compatibility.md](../dialects/compatibility/README.md#cobsql-comp-items).
+
+- **Read, local `reference/`** (all already there, nothing downloaded):
+  - MAKESYN, fcx1742952535182 (Enterprise Developer 11.0 and 12.0, English), and HRDBRHCSQL09 (Visual COBOL 3.0, English): with MAKESYN COMP and COMP-4 of a Declare Section, without MAKESYN and NOMAKESYN "all variables in Working-Storage defined as COMP or COMP-4" become COMP-5; "Default: None".
+  - KEEPCOMP, vue1742952535100 (Enterprise Developer 11.0) and GUID-180AA399 (Visual COBOL 3.0): "Maintains all COMP variables as COMP when the Oracle Pro*COBOL COMP5=yes directive is specified"; overrides MAKESYN.
+  - Migration and Development, wsr1742952511382 (Visual COBOL 12.0): with DECLARE_SECTION=NO "Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5"; DECLARE_SECTION=YES, MODE=ANSI, or COMP5=NO with MAKESYN limit it to the Declare Section; NOMAKESYN gives COMP host variables "incompatible with the native byte order expected by Oracle" on x86.
+  - Oracle Considerations, znh1742952511316 (Visual COBOL 12.0): BINARY host variables are treated as COMP and "converted to COMP-5 when the Pro*Cobol comp5=yes option is used".
+  - PREPROCESS(cobsql), qfm1742952511753 (Enterprise Developer 12.0): only examples with `comp5=yes` between END-C and ENDP; no sentence on which COMP5 value COBSQL passes.
+  - Server Express 4.0 SP2 `dbcsql.htm` (and `classic/dbcsql.htm`): MAKESYN "Converts all COMP host variables to COMP-5 host variables. If neither MAKESYN nor NOMAKESYN is set (the default), all variables (not just host variables) defined as COMP or COMP-4 are converted to COMP-5", with "Default: NOMAKESYN" on the same page; sqlca.cob, oraca.cob and sqlda.cob have COMP items, and with comp5=yes MAKESYN converts the SQLCA; the troubleshooting entry "COMP/COMP-5 Conflicts" only says to check the vendor's documentation.
+  - Net Express 3.0 to 5.0 and Server Express 2.0 and 5.1 `dbcsql.htm`: "if MAKESYN is not set, … all variables (not just host variables) are converted from COMP to COMP-5", no section named.
+  - Object COBOL 4.1 `fhorac.htm` (Oracle 7): "If the original source has host variables defined as COMP, the Pro*Cobol option of comp5=no should be used. If comp5=yes is used when host variables are defined as COMP, COBSQL cannot process the program correctly." Later manuals say the opposite, and they win.
+  - Pro\*COBOL Getting Started for Windows 10.2 (A96113-04, 2-2): COMP-5=yes converts "All COMP data items (if they are potential host variables)"; COMP-5=no "ignores COMP-5 host variables", and "Precompiled files generally do not run on Intel platforms"; workaround `MAKESYN "COMP-5" = "COMP"`.
+  - Pro\*COBOL Developer's Guide 26ai (G44201-03), F.1: with COBSQL "The MAKEYSYN directive is provided automatically"; F.1.2: "MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)", hence `MAKESYN "COMP-5" = "COMP"`.
+- **What none of them says:** whether the conversion covers the Linkage, File and Local-Storage Sections and copybooks which Pro\*COBOL does not open; whether COBSQL or Pro\*COBOL converts; which COMP5 value COBSQL passes when none is given; which of the two defaults of the Server Express 4.0 SP2 page holds. No page converts COMP-5, COMP-X or any other usage.
+- **Searched without a result:** `comp5=yes` in all of `reference/micro-focus/` (Enterprise Developer 2.1 to 12.0, Net Express 3.0 to 5.1, Object COBOL 4.1, Server Express 2.0): only the pages above and their copies. The amc.rocketsoftware.co.jp mirror was not needed, as `reference/` already has the Server Express 4.0 SP2 pages.
+
+<a id="procobol-cwh-prefetch-cobsql-twice"></a>
+
+## Pro*COBOL: the options of chapter 14, CWH_SQL99, the range of PREFETCH, an option both in PREPROCESS(cobsql) and elsewhere
+
+Searched on 2026-12-22 for [input.md](../using/input/procobol-options.md#options-of-procobol) (ledger T0201, T0203, T0202). The guides are the Programmer's Guides 8.0.5 to 23 and the Developer's Guide 26 (G44201-03) in `reference/oracle`, read with pdftotext.
+
+- **The options of chapter 14.** Table 14-2 of each guide and the pages 14.8.1 to 14.8.60 of 26. Every name in a table is decided in `cobaltite_rules::oracle` (`OPTIONS`); no other name is in any table. 14.3 of 26 (14-3 of 10.2, the same in 8.0.5) lets a name be abbreviated "unless the abbreviation is ambiguous", and lets the options of YES or NO take TRUE or FALSE and 1 or 0; that sentence is in every guide searched (`pdftotext` of 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23, 26, and `ch06.htm` of Precompilers 1.8), with no release which lacks it (2026-12-22). The release of each option is that of the first guide whose syntax has it: CHARSET_PICX and CHARSET_PICN 10.2; DB2_ARRAY, FILE_ID, IMPLICIT_SVPT, MAX_ROW_INSERT, OUTLINE, OUTLNPREFIX, PICN_ENDIAN, RUNOUTLINE, STMT_CACHE 11.1; CWH_SQL99 11.2; the PLAN_ options 12.1.
+- **Searched without result.** What HOST=COB74 changes beyond "COB74 refers to the 1974 version" (26, 14.8.21; nothing in 8.0.5 to 26). A maximum of PREFETCH on its option page (none in any guide). Host-table truncation with DBMS=NATIVE and MODE=ORACLE beyond 7.4.6 of 26 (nothing).
+- **CWH_SQL99.** Found in 11.2 to 26 only: 11.2 What's New xxvii ("By default, CWH_SQL99, is set to YES and held cursors are closed after ROLLBACK. Set CWH_SQL99 to NO for backward compatible behavior"), Table 14-2 and E-18 DECLARE CURSOR; 26 Table 14-2 and E.14. No guide has a page of the option; Table 14-2 has no asterisk and E-18 calls it a "command-line option". Not in 11.1 or earlier.
+- **PREFETCH.** Not in 8.0.5; new in 8.1.3 (9.2, xli; 8.1.5, A-2). One section in chapter 5 with 0 to 9999 in 8.1.5 to 10.2 (8.1.5, 5-20; 9.2, 5-18; 10.2, 5-13). From 11.1 on a second section, under Scrollable Cursors, with 0 to 65535 (11.1, 5-16; 26, 5.6.3), beside the first (11.1, 5-13; 26, 5.5.9); the Japanese 11.1 (pco05sql.htm) and 26 (LNPCB370, LNPCB378) have the same pair. The option page has no range in any guide (8.1.5, 14-36; 10.2, 14-26; 11.1, 14-29; 26, 14.8.50). Pro\*C/C++ 9.2 (pc_10opt.htm) gives 0 to 65535, but it is another product.
+- **An option both in PREPROCESS(cobsql) and elsewhere.** Enterprise Developer 11.0 qfm1742952511753 and its pages with "cobsql" (55); Visual COBOL 12.0 vpw1742952351254, which only recommends one place; dbcsql.htm of Server Express 4.0 SP2 (Japanese), Net Express 5.0 and Server Express 5.1, which order COBSQL's own reading; Pro\*COBOL 26, 14.3.1, which orders the levels; one web search (BKDBDBCSQLS005 of Visual COBOL 4.0 to 7.0 and Enterprise Developer 4.0, pco14opt of Oracle 9.2 and 10g). None says which value counts when one option is given twice.
+## OpenESQL: BEHAVIOR=UNOPTIMIZED, AUTOCOMMIT, TRANSACTION=AUTO and ESQLVERSION=2.0 (T0234, 2026-12-23)
+
+What these options do is in [input.md](../using/input/openesql.md#openesql). This is what was read, and what is still open.
+
+- Enterprise Developer 11.0 (Japanese): HRDBRHSQLO08 (`BEHAVIOR`: UNOPTIMIZED "未確定カーソルの更新およびスクロールが可能"; its tables of primitive directives have columns for OPTIMIZED, MAINFRAME, JCL, ANSI and CICS only), GUID-A6D23CA1 and GUID-773F494B (with UNOPTIMIZED `CLOSE_ON_COMMIT` and `CLOSE_ON_ROLLBACK` are ignored and the cursors stay open), HRDBRHSQLO05 (`ANSI92ENTRY` closes cursors without HOLD at the end of a transaction), HRDBRHESQL0Y (`SET SCROLLOPTION` needs UNOPTIMIZED; default DYNAMIC, KEYSET with `ESQLVERSION=2.0`, FORWARD if the driver has no DYNAMIC).
+- Enterprise Developer 2.3 (Japanese): GUID-643BE97C ("読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能") and GUID-F83D3B45 (UNOPTIMIZED for programs with SET CONCURRENCY, SET SCROLLOPTION, SET CURSORTYPE or FETCH after COMMIT).
+- Enterprise Developer 11.0 (Japanese): HRDBRHSQLO06 (`AUTOCOMMIT`: every statement committed; `SET AUTOCOMMIT` overrides it; `BEGIN TRANSACTION` starts a transaction until the next COMMIT or ROLLBACK), GUID-89019343 (`TRANSACTION=AUTO` the same), HRDBRHSQLO0K (`ESQLVERSION=2.0` sets AUTOCOMMIT and CURSORCASE, and SET CONCURRENCY=OPTCC, SET SCROLLOPTION=KEYSET).
+- Not found: whether a cursor declared `FOR READ ONLY` scrolls with UNOPTIMIZED (a scrolling `FETCH` of it is refused); what a primitive directive does after UNOPTIMIZED (refused); which of ANSI92ENTRY and UNOPTIMIZED wins (refused); whether the commit of autocommit mode closes the open cursors (a `FETCH` then needs its own answer). GEN-SQLCA: see the next section.
+
+<a id="openesql-gen-sqlca"></a>
+
+## OpenESQL: GEN-SQLCA (T0237, T0322, 2026-12-23)
+
+GEN-SQLCA gives a program without its own SQLCA, SQLCODE or SQLSTATE the SQLCA of `EXEC SQL INCLUDE SQLCA`. What it does is in [input.md](../using/input/openesql.md#openesql). Where the program declares its own SQLCODE or SQLSTATE, the manuals together tell what happens (T0322): the generated SQLCA keeps those two fields under names the program cannot use, and after each `EXEC SQL` statement their values are copied into the program's items. Cobaltite does this since T0325, with the pictures of Db2 (tests `gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015`, `gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol`).
+
+- GUID-F3AFCCF2 (Enterprise Developer 7.0 and 8.0 English, 3.0 to 11.0 Japanese; the same text in English as tlz1743705309072 of 9.0, rdc1743377755734 of 10.0 and yez1742952524397 of 11.0 and 12.0): "Generates an SQLCA equivalent to coding an EXEC SQL INCLUDE SQLCA statement". Its Comments: if the program defines SQLCODE (SQLSTATE), "the generated copybook defines SQLCODE and ensures that SQLCODE is updated"; if not, "the generated copybook defines them"; "equivalent to STDSQL(YES) on mainframe DB2 z/OS".
+- HRDBRHSQLE01 (Enterprise Developer 11.0 Japanese): COBES0003, "More than one definition exists of one or more of the following fields: SQLCA, SQLCODE, or SQLSTATE"; COBES0004, nested or multi-source programs are not supported.
+- HRDBRHESQL15 (Visual COBOL 11.0 Japanese): the layout of the SQLCA, 136 bytes, the same as the copybook which Cobaltite brings.
+- BKDBDBESQLS015 (Visual COBOL 11.0 Japanese): without `INCLUDE SQLCA` the compiler still allocates an SQLCA that the program cannot reach, and copies its SQLCODE and SQLSTATE into items of those names the program declares.
+- BKDBDBDATAS003 and BKDBDBDATAS004 (SQLCODE and SQLSTATE variables): nothing on GEN-SQLCA beyond the link to it.
+- `EXEC SQL INCLUDE SQLCA` together with GEN-SQLCA, and any other name of the SQLCA (SQLERRD, SQLWARN0 ...) that the program declares: the page calls the added SQLCA "equivalent to coding an EXEC SQL INCLUDE SQLCA statement", so the SQLCA, or that name, is then declared twice (COBES0003 for the SQLCA), and no page tells which one the names mean. Refused (test `gen_sqlca_of_open_esql_guid_f3afccf2`).
+
+The program's own SQLCODE and SQLSTATE with GEN-SQLCA (T0322). The STDSQL(YES) that GUID-F3AFCCF2 calls equivalent is described in Db2 for z/OS, now in `reference/ibm/`:
+
+- Db2 12 for z/OS SQL Reference, SC27-8859-02 (2017), "SQL standard language" (db2z_sqlstandardlanguage), p. 334-335:
+  - "When STDSQL(YES) is specified, the Db2 precompiler or coprocessor automatically generates an SQLCA that includes the variable name SQLCADE instead of SQLCODE and SQLSTAT instead of SQLSTATE."
+  - "After each SQL statement executes, Db2 assigns status information to SQLCODE and SQLSTATE": "Db2 assigns the value in SQLCADE to SQLCODE", "Db2 assigns the value in SQLSTAT to SQLSTATE"; with neither declared, SQLCADE goes to SQLCODE.
+  - "SQLCODE should be defined as a fullword integer and SQLSTATE should be defined as a 5-byte character string. SQLCODE and SQLSTATE cannot be part of any structure."
+  - "An SQLCA must not be defined in your program, either by coding its definition manually or by using the INCLUDE SQLCA statement." An INCLUDE SQLCA is ignored with a warning; a hand-coded SQLCA, SQLCADE or SQLSTAT conflicts with the generated one at compile time.
+- Db2 12 for z/OS Application Programming and SQL Guide, SC27-8845-02 (2017):
+  - "Defining the SQL communications area, SQLSTATE, and SQLCODE in COBOL" (db2z_definesqlcommunicationcobol), p. 323-324: "For COBOL programs, when you specify STDSQL(YES), you must declare an SQLCODE variable. Db2 declares an SQLCA area for you in the WORKING-STORAGE SECTION." SQLCODE is declared "as PIC S9(9) BINARY, PIC S9(9) COMP-4, PIC S9(9) COMP-5, or PICTURE S9(9) COMP", SQLSTATE "as PICTURE X(5)"; "Do not declare an SQLSTATE variable as an element of a structure."
+  - p. 195: "If you specify the STDSQL(YES) precompiler option, these host variables receive the return codes, and you should not include an SQLCA in your program."
+  - Table 141 (db2z_descriptionprocessingoptions), p. 928: STDSQL(YES) "indicates that the precompiled SQL statements in the source program conform to certain rules of the SQL standard"; it implies NOFOR.
+- Db2 13 for z/OS on ibm.com/docs (SSEPEK_13.0.0, the same two topics), read only through a summarising fetch tool: the same rules. Not downloadable (403).
+- The copy into the program's items is as old as OpenESQL. Net Express 3.0 `dbesql.htm` (OpenESQL): "if you declare either of the data items sqlcode or sqlstate separately, the COBOL Compiler generates code to copy the corresponding fields in the SQLCA to the user-defined fields after each EXEC SQL statement". Server Express 4.0 SP2 `dbesql.htm` has the same sentence, and BKDBDBESQLS015 of Visual COBOL 11.0 the same in Japanese.
+- Net Express 3.0 `dbedb2.htm` (DB2 ECM): the same copy, "provided for ANSI compatibility".
+- Net Express 3.0 `dbesql.htm` and BKDBDBESQLS015 (注): SQLCA, SQLCODE and SQLSTATE need not be declared as host variables.
+
+Reading:
+
+- The name `SQLCODE` (`SQLSTATE`) means the program's item. The generated SQLCA holds its field under another name (SQLCADE, SQLSTAT in Db2), so there is no second definition (COBES0003).
+- After each `EXEC SQL` statement the item receives the value of the SQLCA's field: GUID-F3AFCCF2 "updated appropriately on every SQL statement", BKDBDBESQLS015 "各 EXEC SQL 文の実行後", Db2 "After each SQL statement executes".
+- The one of the two that the program does not declare is defined by the generated SQLCA ("If SQLCODE or SQLSTATE is not defined in the application, the generated copybook defines them"). Db2 then has no SQLSTATE at all; for OpenESQL the Micro Focus page wins.
+- The other fields (SQLERRD, SQLWARN0, SQLERRM ...) are those of the SQLCA, as with INCLUDE SQLCA: Db2 renames only SQLCODE and SQLSTATE.
+- Picture and usage: no Micro Focus page states them. The Db2 rules are what "equivalent" points to: SQLCODE `PIC S9(9)` with BINARY, COMP, COMP-4 or COMP-5; SQLSTATE `PIC X(5)`; neither inside a group. Any other declaration stays refused.
+- A DECLARE SECTION, which Db2 requires with STDSQL(YES), is not needed: Micro Focus says these items need not be host variables.
+- Still refused: a reference to SQLCADE or SQLSTAT (no Micro Focus page names the renamed fields); `EXEC SQL INCLUDE SQLCA` with GEN-SQLCA (Db2 ignores it with a warning, but no Micro Focus page says so, and COBES0003 names a second SQLCA an error); other SQLCA names declared by the program (neither manual speaks of them).
+- So implementing the copy is warranted, for SQLCODE and SQLSTATE at level 01 or 77 with the Db2 pictures above.
+
+Searched without result (2026-12-23):
+
+- ibm.com/docs, Db2 13 and 12 (`/docs/api/v1/content/SSEPEK_13.0.0/...`, `/docs/en/SSEPEK_13.0.0/pdf/db2z_13_apsgbook.pdf`, `db2z_13_sqlrefbook.pdf`, the topic URLs): 403 to curl, with and without browser headers.
+- web.archive.org (availability API and CDX for `db2z_sqlstandardlanguage`): "Temporarily Offline".
+- public.dhe.ibm.com `ps/products/db2/info/vr{11,12,13}/pdf/en_US/db2z_<v>_{apsgbook,sqlrefbook}.pdf`: 404.
+- publib.boulder.ibm.com `epubs/pdf/`: `dsnsqo00`, `dsnapo00`, `dsnsqq00`, `dsnapq00`, `dsnsqp03`, `dsnapp03` 404. Found there, besides the two kept: DB2 10 (`dsnsqm00`, `dsnapm00`), DB2 11 (`dsnsqn00`, `dsnapn00`) and Db2 12 editions -00 and -01; the latest Db2 12 editions (-02) were kept.
+- Micro Focus pages in `reference/micro-focus/` (all versions) for `STDSQL`, `SQLCADE` and `SQLSTAT`: only GUID-F3AFCCF2 and its English copies; SQLCADE nowhere.
+- BKDBDBDATAS003, BKDBDBDATAS004: nothing on pictures of SQLCODE or SQLSTATE.
+
+<a id="procobol-include-levels"></a>
+
+## Pro*COBOL: INCLUDE= at more than one level
+
+No page tells whether the folders of INCLUDE= given on the command line add to those of a configuration file or replace them, nor in which order they are searched if they add (T0248, 2026-12-23). So a member is taken only where all three readings give the same file ([input.md](../using/input/procobol-options.md#procobol-include-option)).
+
+- Programmer's Guide 19c: 14.7.24 INCLUDE (GUID-FEDE115B) and 2.3.3.2 Search Paths (GUID-29FE45D4) order only several INCLUDE= "on the command line"; 14.3.1 orders the levels of the value of an option (command line over user and system configuration files); 14.4.3 Configuration Files ("one option, with its associated value or values" a line) says nothing of INCLUDE. The same in 26 (14.8.24).
+- Programmer's Guides 8.0.5 to 26 and Precompilers 1.8 (chapter 6): the same INCLUDE text; no "accumulate", "cumulative" or "multiple INCLUDE" about options.
+- Getting Started for Windows 8.1.6, 9.0, 9.2, 10.1, 10.2 (2-2 or 2-3): `pcbcfg.cfg` has `include=ORACLE_BASE\ORACLE_HOME\precomp\public`, which lets the provided `.cob` files be included "without an explicit INCLUDE= option at the command line". This fits both readings.
+- Pro\*C/C++ Programmer's Guide 9.2, INCLUDE: another precompiler, with `INCLUDE=(path_1,...)` and SYS_INCLUDE; not taken as evidence for Pro\*COBOL.
+
+## Pro\*COBOL: the language and territory of the session (T0249, 2026-12-23)
+
+What Cobaltite does is in [input.md](../using/input/sqlca.md#the-language-and-territory-of-the-session). This is what was read, and what is still open.
+
+- Database Globalization Support Guide 19 and 23 (`reference/oracle/dl-nls/setting-up-19.html`, `-23.html`): GUID-86A29834 (the components of NLS_LANG; "If the language is not specified, then the value defaults to AMERICAN"; "If the territory is not specified, then the value is derived from the language value"; without `_` the value "is parsed as a language name"), GUID-1344B558 ("If the NLS_LANG parameter is not set, then the server session environment remains initialized with values of NLS_LANGUAGE, NLS_TERRITORY, and other NLS instance parameters"; the same in 9.2 and 10.2), GUID-7ADAF88C (ALTER SESSION overrides them), GUID-372A5104 (equal character sets: no conversion).
+- Database Reference 19, NLS_LANGUAGE (GUID-0DD64F19) and NLS_TERRITORY (GUID-161ABCAF), the same in 23 and 26: the instance value "is overridden by a client-side value if the client uses the Oracle JDBC driver or if the client is OCI-based and the NLS_LANG client setting (environment variable) is defined".
+- Database Installation Guide 19, GUID-78A71337: "Oracle JDBC maps the default locale of the Java VM ... to the Oracle Database language and territory settings"; JDBC Developer's Guide 19: NLS_LANG "has no effect" on JDBC.
+- NLS_LANG FAQ of Oracle (oracle.com, faq-nls-lang): item 5, `.WE8MSWIN1252` gives AMERICAN_AMERICA; item 4, `ITALIAN_.WE8MSWIN1252` gives ITALY; item 7, without NLS_LANG the values of NLS_INSTANCE_PARAMETERS. SQL*Plus User's Guide 19, 11.2 (GUID-EABC3386): the territory of the default language is AMERICA.
+- Oracle8i NLS Guide 8.1.5 (1999): "If territory is not specified, the value defaults to America"; from 9.2 on "derived from the language value", and the later manuals win.
+
+Searched without result:
+
+- Which territory each language derives: `setting-up-19/23.html`, `loc-appendix-A-locale-data.html` (lists of languages and territories only, whose names have letters and blanks), Globalization Support Guide 19 "Customizing Locale Data" (Locale Builder names no default), the appendix of 8.1.5, the NLS_LANG FAQ (only ITALIAN, ITALY). So NLS_LANG without a territory is refused.
+- Pro\*COBOL Programmer's Guide 19 (datatypes and host variables): nothing on NLS_LANG which is not set. Administrator's Reference 19 for Linux and UNIX: no default of NLS_LANG.
+- 404: `19/jjdbc/JDBC-and-globalization-support.html`, `19/nlspg/programming-in-multilingual-environment.html`, `19/lnoci/oci-globalization-support.html`, `19/nlspg/database-globalization-support-guide.pdf`, `19/ladbi/setting-language-preferences-for-client-connections.html`.
+- Not checked: the mapping of the locales of Java to languages and territories of Oracle (GDK LocaleMapper); Cobaltite sets the session itself after CONNECT, so it is not used.
+
+## Pro\*COBOL: bytes as they are with the character set of the database (T0251, 2026-12-23)
+
+ODPI-C can pass the bytes of host variables as they are: a connection takes the character set of NLS_LANG as its encoding, and then every text in and out is bytes of that set. JDBC has no such way, so Java keeps the refusal of [input.md](../using/input/sqlca.md#the-same-character-set-as-the-database). The crate oracle has the functions for it (`vendor/oracle/README.cobaltite.md`), and the Rust runtime uses them since T0252. This is what was read.
+
+- ODPI-C (odpi-c.readthedocs.io, `structs/dpiCommonCreateParams.html`): `encoding` "Specifies the encoding to use for CHAR data ... Either an IANA or Oracle specific character set name is expected", `nencoding` the same for NCHAR; the default is `dpiContextCreateParams.defaultEncoding`, which is "UTF-8" when not set (`structs/dpiContextCreateParams.html`). The crate oracle 0.6.3 (`vendor/oracle/src/context.rs`) leaves the default, so Cobaltite connects in UTF-8 today.
+- ODPI-C, the texts of a connection in that encoding: the SQL of `dpiConn_prepareStmt` ("as a byte string in the encoding used for CHAR data", `functions/dpiConn.html`), the user name and password, `dpiQueryInfo.name` (the column names), `dpiBytes.ptr` of CHAR values, and `dpiErrorInfo.message`, whose `encoding` "For OCI errors ... is the CHAR encoding used when the connection was created" (`structs/dpiErrorInfo.html`). `dpiVar_setFromBytes` takes the bytes as given (`functions/dpiVar.html`).
+- The crate oracle 0.6.3 reads all of these as UTF-8 (`String::from_utf8_lossy` in `src/lib.rs` and `src/sql_value.rs`, `str::from_utf8` for CLOBs in `src/sql_type/lob.rs`) and has no setter for `encoding`. Passing bytes needs a patch: the encoding of the connector, statements from bytes, CHAR values and CLOBs as bytes, error messages and column names as bytes.
+- The database's character set is known only after CONNECT (T0249's session block), but the encoding is fixed when ODPI-C connects. So the connection must take the character set of NLS_LANG always, as Pro\*COBOL's OCI does; with a different database character set Oracle then converts, not Cobaltite's tables.
+- JDBC Developer's Guide 19, 4.4.3 "Class oracle.sql.CHAR" (GUID-CFA6BCB6): "All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set"; GUID-98B72A83: "oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String". Chapter 19 "Globalization Support": NLS_LANG "has no effect". So JDBC gives no bytes of the database for CHAR data; only SQL which casts to RAW (UTL_RAW) would, and that changes the statement. T0292 measured otherwise for a CHAR in the set of the database ([below](#jdbc-bytes)).
+- A JA16SJIS database for the tests: gvenzl/oracle-free (the image of `tools/oracle-db.sh`) has a database made in advance and no setting of its character set (its README has none). oracle/docker-images, `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free`, builds Oracle Free from the RPM of download.oracle.com, and its `createDB.sh` puts `ORACLE_CHARACTERSET` (default AL32UTF8) into `CHARSET` of `oracle-free-26ai.conf` before `oracle-free-26ai configure` makes the database. So `-e ORACLE_CHARACTERSET=JA16SJIS` on the first start of that image gives one. Tried on 2026-12-23 (T0253): `tools/oracle-db.sh` with `COBALTITE_ORACLE_CHARSET=JA16SJIS` builds it from commit e8be1c6e0738 with the RPM 23.26.4 (`--build-arg INSTALL_FILE_1`), and NLS_DATABASE_PARAMETERS then has NLS_CHARACTERSET JA16SJIS; tests/oracle-sjis runs against it.
+
+<a id="jdbc-bytes"></a>
+
+## Pro\*COBOL in Java: the bytes of CHAR and VARCHAR2 through JDBC (T0292, 2026-12-23)
+
+The Oracle JDBC driver can keep the bytes, although its guide says that all character data goes through UCS2. It does so at a database in AL32UTF8, not at one in JA16SJIS (T0293, below). An `oracle.sql.CHAR` in the character set of the database is sent with its bytes as they are, and `getBytes` and `getCHAR` give the bytes of a column. Since T0292 the Java runtime sends the bytes of host variables this way, and since T0314 it gets those of CHAR data by `getBytes`; statement texts with such codes are still refused at a database of the set of NLS_LANG ([input.md](../using/input/sqlca.md#the-same-character-set-as-the-database)).
+
+- Read: JDBC Developer's Guide 19 and 23 (`reference/oracle/jdbc-{19,23}-developers-guide/`), the same text in both.
+  - 4.4.3 "Class oracle.sql.CHAR" (GUID-CFA6BCB6): all drivers handle character data in UCS2, and CHAR "does not prevent conversions"; its only use is "character data in the form of raw bytes encoded in an Oracle Globalization Support character set".
+  - 19 "Globalization Support" (GUID-CE02B998): NLS_LANG has no effect; other character sets need orai18n.jar.
+  - Neither says what `getBytes` of a CHAR column gives, nor whether `setCHAR` converts a CHAR in the set of the database.
+- Measured with Oracle Database Free 23.26.4 (AL32UTF8 database) and ojdbc11 23.26.2 and 23.26.4 (test `jdbc_keeps_the_bytes_of_the_set_of_the_database`, cobaltite-cli tests/oracle.rs):
+  - `setCHAR` of `new CHAR(X'8790', AL32UTF8)`, bytes which are no UTF-8, stores 87,90 (DUMP). `getBytes` and `getCHAR().getBytes()` give X'8790', `getString` U+FFFD U+FFFD.
+  - `setBytes` on a VARCHAR2 binds a RAW, which the database stores as the hexadecimal characters `8790`.
+  - A CHAR of another set goes through UCS2: `setCHAR` of `new CHAR(X'8790', JA16SJIS)` and of X'81E0' both store U+2252 (e2,89,92); X'ED40' and X'FA5C' both U+7E8A; X'85' is refused (ORA-17154). Without orai18n.jar a JA16SJIS CHAR is refused (ORA-17056). On the client, `new CHAR("≒", JA16SJIS)` has X'81E0'.
+- Measured at a JA16SJIS database (T0293, port 1522 of `tools/oracle-db.sh`, Oracle Database Free 23.26.4, ojdbc11 23.26.4; test `jdbc_converts_the_bytes_in_ja16sjis_guid_cfa6bcb6`, cobaltite-cli tests/oracle_sjis.rs): the driver keeps no bytes there.
+  - Without orai18n.jar a JA16SJIS CHAR is refused (ORA-17056), also at a database of that set.
+  - With it, `setCHAR` of a JA16SJIS CHAR converts through the characters: X'8790' and X'81E0' are both stored as 81,e0, X'ED40' as fa,5c.
+  - `getBytes` and `getCHAR().getBytes()` give the column in UTF-8 (X'E28992' for 81,e0, X'E7BA8A' for fa,5c), with orai18n.jar or without, so Java cannot tell X'8790' from X'81E0' in a column.
+  - So `setChars` (T0292) and the fetch by `getBytes` (T0314) keep the bytes only at a database in AL32UTF8. Used (T0323): Java takes the driver to keep them only at AL32UTF8 (`CobolDatabase.DRIVER_KEEPS`, the only set measured to); at a database in JA16SJIS it sends and gets texts as characters and refuses what would differ from `run`, and each program of tests/oracle-sjis does what `run` does or is refused in Java.
+- Used (T0292): at a database of the set of NLS_LANG, Java binds the text of a host variable whose bytes are not ASCII as an oracle.sql.CHAR of those bytes (`Bind.sent`, `setChars` in `CobolDatabase.java`). Its log writes these bytes, and the text of a statement with its codes, as the log of ODPI-C does (`dynamic_text_with_other_codes_in_java_guid_372a5104`). Still refused there: codes in the texts of statements, and host variables in blocks of PL/SQL.
+- Used (T0314): `getBytes` of CHAR, VARCHAR2 and LONG columns, of the texts of RETURNING (`getReturnResultSet`) and of OUT bind variables of blocks and CALL (`CallableStatement.getBytes`), as `Value.chars`; tests/oracle/samecharset-bytes.cbl checks each against `run` on 1521 (AL32UTF8).
+- Searched for the text of a statement as bytes (T0314): the JDBC Developer's Guide 19 and 23 (`reference/oracle/jdbc-*`, chapters 4 and 19) have only `prepareStatement` and `prepareCall` with a `java.lang.String`, and say that all drivers handle character data in UCS2 (GUID-CFA6BCB6); no form of the text in bytes, so codes in it stay refused at a database of the set of NLS_LANG.
+
+<a id="plane16-ja16sjis"></a>
+
+## Pro\*COBOL: characters which JA16SJIS does not have (T0289, 2026-12-23)
+
+Oracle converts a character which JA16SJIS does not have, also one of the private use planes 15 and 16, to the replacement character X'8148'. Cobaltite's table does the same, so no refusal is kept for these planes.
+
+- Searched first: the Database Globalization Support Guide 19 and 23 give no mapping of JA16SJIS (Table A-4 only names the set), and no conversion of supplementary characters to it.
+- Measured on Oracle AI Database 26ai Free 23.26.4 (gvenzl/oracle-free:23-slim, AL32UTF8, NCHAR AL16UTF16), 2026-12-23:
+
+| Character | `UTL_I18N.STRING_TO_RAW(UNISTR(..), 'JA16SJIS')` | `CONVERT(TO_CHAR(..), 'JA16SJIS', 'AL32UTF8')` |
+| --- | --- | --- |
+| U+100041 (plane 16) | 8148 | 81,48 |
+| U+F0000 (plane 15) | 8148 | |
+| U+1F600 (emoji) | 8148 | |
+| U+0E01 (Thai, BMP) | 8148 | |
+| U+3042 (control) | 82A0 | |
+| U+E000 (BMP private use) | F040 | |
+
+- `TO_CHAR` of the plane-16 character gives X'8148' too, so the conversion from AL16UTF16 through the database set gives the same.
+- Test: `characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104` (sql/oracle.rs) repeats this through the connection in JA16SJIS and checks Cobaltite's table against it.
+
+<a id="procobol-sql-text-not-nls"></a>
+
+## Pro\*COBOL: SQL text when the source encoding is not the NLS_LANG set (T0301, 2026-12-23)
+
+Pro\*COBOL does not convert the SQL text from the encoding of the source: Oracle's pages take the statement to be in the client character set of NLS_LANG, and Pro\*COBOL has no option which names an encoding of the source. With NLS_LANG in UTF8 or AL32UTF8 a source with characters above ASCII is outside what Pro\*COBOL supports. For the other pairs of sets no Pro\*COBOL page says what happens. Host variables are taken as bytes of the NLS_LANG set and converted by Oracle.
+
+- **Pro\*COBOL and Unicode.** "Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code." (Programmer's Guide 11.1, B28428-03, 4-30; the same in 11.2 to 23; 19, 4.9, GUID-E8EED541; 26, 4.10). Japanese 19: 「ロケールにUTF8を設定する場合は、ASCIIコードのみを使用してソース・コードを記述する必要があります」. Not in 8.0.5 to 10.2. The page says "locale", not NLS_LANG; the name UTF8 is the Oracle name of the set.
+- **The statement is in the client character set.** "Being part of a SQL or PL/SQL statement, the text of any literal, with or without the prefix N, is encoded in the same character set as the rest of the statement. On the client side, the statement is in the client character set, which is determined by the client character set defined in NLS_LANG, or specified in the OCIEnvNlsCreate() call, or predefined as UTF-16 in JDBC. On the server side, the statement is in the database character set." and "When the SQL or PL/SQL statement is transferred from client to the database server, its character set is converted accordingly." (Database Globalization Support Guide 19, E96349-17, "NCHAR String Literal Replacement", GUID-50BE1BB8; the same in 10.2, B14225-02, and in the 23 page, G43222-10).
+- **Other product, Pro\*C/C++.** "Pro*C/C++ does not use the Unicode OCI API for SQL text. As a result, embedded SQL text must be encoded in the character set specified in the NLS_LANG environment variable." (Globalization Support Guide 19, "Pro*C/C++ Programming with Unicode", GUID-302CBDBC; the same sentence in 9.2, A96529-01, and 10.2, B14225-02, and in the 23 page). The Globalization Support Guides of 9.2, 10.2, 19 and 23 do not name COBOL anywhere; that Pro\*COBOL's SQLLIB does the same is an inference.
+- **NLS_LANG labels, it does not convert.** "The character set defined with the NLS_LANG parameter does NOT CHANGE your client's character set. It is used to let Oracle know what character set you are USING on the client side, so Oracle can do the proper conversion." (Oracle, NLS_LANG FAQ, faq-nls-lang). "When these settings are the same, Oracle Database assumes that the data being sent or received is encoded in the same character set as the database character set, so character set validation or conversion may not be performed. This can lead to corrupt data if the client code page and the database character set are different" (Globalization Support Guide 19, GUID-372A5104).
+- **Host variables.** The table of 4.9.7 "Working With New Options" gives the "character set of host variables" of PIC X as NLS_LANG, or NLS_NCHAR with CHARSET_PICX=NCHAR_CHARSET when NLS_NCHAR is set (Programmer's Guide 19, GUID-1AEFC772). CHARSET_PICX: "the PIC X bind or define buffer is converted according to server-side Database Character Set" (19, 14.7.4, GUID-580951D4; CHARSET_PICN 14.7.5, GUID-974C52A4). No page converts a host variable from the encoding of the source; a VALUE literal is what the COBOL compiler made of the source bytes.
+- **Options.** The options of chapter 14 (19: ASACC to XREF, CHARSET_PICX, CHARSET_PICN, NLS_LOCAL, PICX, PICN_ENDIAN) have none for the encoding of the source; NLS_LOCAL is about blank padding of multibyte host variables (14.7.35). Pro\*COBOL has no NLS_CHAR (that is Pro\*C).
+- **Searched without a result.**
+  - Programmer's Guides 8.0.5, 9.2, 10.2, 11.1, 11.2, 12.1, 12.2, 19 and 26 (PDF in `reference/oracle/`) and the Japanese HTML of 19, for NLS_LANG, Globalization, character set, Unicode, code page, source, convert: only the pages above. 4.8 "Globalization Support" (GUID-77DA3012) says the set of NLS_LANG "specifies the encoding scheme used for the terminal"; 4.9.2 (GUID-B1D97B84) only gives the form N'...'.
+  - Globalization Support Guide 19, "Supporting Multilingual Databases with Unicode" (https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/supporting-multilingual-databases-with-unicode.html): nothing on precompilers.
+  - OCI Programmer's Guide 19, "OCI Programming Basics" and "Statement Functions" (`lnoci/OCI-programming-basics.html`, `lnoci/statement-functions.html`): OCIStmtPrepare2 gives the statement text and its length, no character set.
+  - The 26 URL of "Programming with Unicode" (`.../26/nlspg/programming-with-unicode.html`) answers the same bytes as the 23 URL.
+  - Web searches, 2026-12-23: "Pro*COBOL NLS_LANG source code character set embedded SQL text Shift-JIS" and 「Pro*COBOL ソースコード 文字コード NLS_LANG 埋込みSQL 変換 SJIS UTF8」: only the Programmer's Guides, Micro Focus pages on COBLANG and the NLS_LANG FAQ. My Oracle Support needs a login and was not tried.
+- **Where the pages are.** Saved in `reference/oracle/dl-nls/`: `programming-with-unicode-19.html`, `-23.html`, `-10.2.htm`, `-9.2.htm` and `faq-nls-lang.html` (from https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/programming-with-unicode.html, the same for 23, https://docs.oracle.com/cd/B19306_01/server.102/b14225/ch7progrunicode.htm, https://docs.oracle.com/cd/B10501_01/server.920/a96529/ch6.htm and https://www.oracle.com/database/technologies/faq-nls-lang.html).
+- **What this means for Cobaltite.**
+  - Never convert the SQL text from the encoding of the source to the NLS_LANG set: no page does it.
+  - NLS_LANG UTF8 or AL32UTF8 and a statement with a character above ASCII from a source in another encoding: refuse, citing GUID-E8EED541 (and GUID-302CBDBC).
+  - Other pairs (for example a source in EUC and NLS_LANG JA16SJIS): the statement is taken as bytes of the NLS_LANG set (GUID-50BE1BB8), so sending the source bytes labeled as that set is what the pages describe, but a text which is not valid in that set is not described anywhere; refusing non-ASCII statement text whenever the two sets differ is the safe reading.
+  - Host variables: the bytes as they are, labeled as the NLS_LANG set (GUID-1AEFC772), as T0251 does.
+
+<a id="procobol-orasfnmc-bytes"></a>
+
+## Pro\*COBOL: the bytes of the file name in ORASFNMC (T0319, 2026-12-23)
+
+No Pro\*COBOL page says in which bytes ORASFNMC holds the file name. Cobaltite takes the bytes of the name in the encoding of the source, as a literal has them, cut before a character, and marks the field not known where a character has no code or more than one ([input.md](../using/input/sqlca.md#the-oraca)).
+
+- **What the Guide says.** "This string field holds the filename. At most, the first 70 characters are stored." and ORASFNML "holds the length of the filename stored in ORASFNMC" (Programmer's Guide 19, E96466-02, 8.4.5.9, 8-23); PIC X(70) in Figure 8-3 (8-20). Japanese 19 (F16159-02, `error-handling-and-diagnostics.html`): 「先頭から最長70文字分が保存されます」.
+- **Why not NLS_LANG.** The name is that of the precompiled file, which only the generated program has when SQLLIB fills the ORACA; no data of the database is involved, and no page converts the program's own data to NLS_LANG.
+- **Searched without a result.** Programmer's Guide 19 (English PDF and Japanese HTML): "ORASFNM", "filename", "file name", "INAME", "NLS_LANG"; no word on the generated code that holds the name, nor on its encoding.
+
+<a id="ja16sjis-round-trip"></a>
+
+## Pro\*COBOL: the codes of JA16SJIS where tables of Shift-JIS differ, and bytes which are none (T0328, 2026-12-23)
+
+At a database in JA16SJIS with NLS_LANG in JA16SJIS, Oracle keeps every byte, also those which are no character, and `run` and compiled do the same; Java gets what the server converts to UTF-8, so it refuses what it cannot know, but it cannot see a first byte dropped at the end of a text.
+
+- Searched first, Database Globalization Support Guide 19 (E96349-17), saved in `reference/oracle/dl-nls/`:
+  - Table A-4 "Recommended ASCII Database Character Sets" (GUID-9529D1B5): JA16SJIS is "Shift-JIS 16-bit Japanese", MB, ASCII, UDC; JA16SJISTILDE "The same as JA16SJIS except for the way that the wave dash and the tilde are mapped to and from Unicode". The 23 guide says the same.
+  - "Character Sets" of Appendix A (GUID-344E34CA): "Oracle Database does not document individual code page layouts"; the repertoire and code points are in Oracle Locale Builder. So the mapping of X'815F', X'817C', X'8191', X'8192' and X'81CA' is not in any guide; it was measured (`sql/nls.rs`, T0251).
+  - "Character Sets with User-Defined Characters" (GUID-EB114CE0): Shift-JIS has 1880 code points for user-defined characters, X'F040' to X'F9FC' (Table 12-1), and JA16SJIS has 1880 (Table 12-2); "User-Defined Character Cross-References Between Character Sets" (GUID-F40ADCD2): "the Shift-JIS UDC value F040 and the IBM Host UDC value 6941 are mapped to the same Unicode PUA value E000".
+  - "Data Conversion for Thin Drivers", Table 7-6 (Programming with Unicode, GUID-B53EF51C): for CHAR data of a database whose set is not US7ASCII, WE8ISO8859P1, WE8DEC or WE8MSWIN1252, "conversion between the UTF-16 encoding of a Java string and UTF-8 happens in the thin driver. Then, conversion between UTF-8 and the database character set happens in the database server."
+- Measured on Oracle AI Database Free 23.26.4 in JA16SJIS (port 1522 of `tools/oracle-db.sh`), each code put in by `UTL_RAW.CAST_TO_VARCHAR2` and from a host variable, then fetched (tests/oracle-sjis `round-*`, `invalid-*`):
+
+| Bytes | Stored | `run`, compiled | JDBC getString | Java |
+| --- | --- | --- | --- | --- |
+| 8160 815F 817C 8191 8192 | the same | the same | U+301C U+FF3C U+FF0D U+FFE0 U+FFE1 | the same bytes |
+| F040 F9FC | the same | the same | U+E000 U+E757 | the same bytes |
+| 81CA | 81CA | 81CA | U+FFE2 | refused: also X'EEF9', X'FA54' |
+| 8540 | 8540 | 8540 | U+FFFD U+0040 | refused |
+| 81AD | 81AD | 81AD | U+FFFD | refused |
+| 8220 | 8220; 82 from a host variable, which strips the blank (PICX=VARCHAR2) | the same | U+FFFD | refused |
+| EAA7 | EAA7 | EAA7 | U+4953 | refused |
+| 4182 | 4182 | 4182 | U+0041 | X'4120': not yet |
+| 82 | 82 | 82 | NULL | not yet |
+
+- The characters which JDBC gets are those of `sql/nls.rs`, which were taken by UTL_I18N: CP932 and JA16SJIS agree on all codes tested but X'8160'.
+- The defect: the server drops a first byte of JA16SJIS at the end of a text when it converts to UTF-8, and gives NULL for one alone, which Java cannot see in the value it gets; the column Java above is as T0328 found it. Queries now get the stored bytes from the server (T0337) and texts of host variables go as RAWs in `UTL_RAW.CAST_TO_VARCHAR2` (T0350), so `invalid-*` are the same in Java as in `run`, and `JAVA_NOT_YET` of tests/oracle_sjis.rs is empty. RETURNING and what a block gives back in a host variable come as their bytes too (DUMP, UTL_RAW.CAST_TO_RAW, T0353); LONG columns, columns of cursor variables, host tables which a block gives back and CALL with a text, which no wrap reaches, are refused, as the driver gives them only as characters ([java.md](../translation/java.md)).
+- Tests: `two_codes_of_one_character_in_ja16sjis` and `jdbc_gets_what_the_server_converts_guid_b53ef51c` (apps/cobaltite-cli tests/oracle_sjis.rs).
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Pro\*COBOL in Java: a JDBC way to the stored bytes of CHAR data at a JA16SJIS database (T0334, 2026-12-23)
+
+No setting of the thin driver gives the stored bytes of CHAR data at a JA16SJIS database. The server can give them: `UTL_RAW.CAST_TO_RAW` around each CHAR and VARCHAR2 column of the query returns every stored byte, X'4182', X'82' and X'8790' included.
+
+- Searched, Oracle Database JDBC Developer's Guide 19:
+  - 21.2.3 "About Defining Column Types", Table 21-1 (GUID-4E1011BD): a CHAR or VARCHAR2 column can be defined as CHAR or VARCHAR only, not as a binary type. `defineColumnType` is deprecated since 12.1.
+  - 19 "Globalization Support" (GUID-CE02B998) and 4.4.3 "Class oracle.sql.CHAR" (GUID-CFA6BCB6), already in `reference/oracle/jdbc-19-developers-guide/`: no property that sets the character set of the client.
+  - The Javadoc of `oracle.jdbc.OracleConnection`, 19 and 23: no documented property for the character set of the client. The class has the property `JDBCDriverCharSetId`, which is not in the Javadoc.
+- Searched for the server side: PL/SQL Packages and Types Reference 19, UTL_RAW, "CAST_TO_RAW Function" (GUID-E837A246): "The data itself is not modified in any way, but its datatype is recast to a RAW datatype". Also SQL Language Reference 19:
+  - DUMP (GUID-A05793C9): `start_position` and `length` select bytes of the internal representation.
+  - SUBSTR (GUID-C8A20B57): SUBSTRB counts bytes.
+  - SELECT (GUID-CFA006CA): `subquery_factoring_clause` with a list of column aliases.
+- Measured on Oracle AI Database Free 23.26.4 in JA16SJIS (port 1522), with ojdbc11 23.26.4, without and with orai18n.jar:
+
+| Way | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes, getBinaryStream, getAsciiStream | 41 | NULL | E28992 (UTF-8) |
+| defineColumnType VARBINARY, BINARY, RAW | 41 | NULL | E28992 |
+| property `JDBCDriverCharSetId=832` | ORA-17056 without orai18n.jar; 41 with it | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`, `DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- Limits of the server route, measured:
+  - A RAW has at most 2000 bytes in SQL: CAST_TO_RAW of a longer value is ORA-06502, and so is UTL_RAW.SUBSTR over it.
+  - SUBSTRB turns half a character at either end into a blank, so the value cannot be cut in pieces with it: X'8790' across byte 2000 comes back as X'20' twice.
+  - `DUMP(col, 16, start, length)` gives exact bytes. Its text is cut silently at 3996 characters, so at most about 1300 bytes per call. A start beyond the end gives NULL.
+  - A CHAR column comes with its blanks, NULL stays NULL, and a NUMBER becomes its text.
+- A query of unknown columns can be wrapped as `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W`. Its columns come from `getMetaData` before execution, as the runtime already does for DATE and RAW. Measured:
+  - It works with two columns of one name, `SELECT *`, a WITH of the query's own, UNION ALL, ORDER BY (the rows keep the order), FETCH FIRST, and bind variables.
+  - FOR UPDATE inside the WITH is ORA-00907. After the outer query it works.
+- More of the wrap, measured on both databases (ports 1521 and 1522) with a probe of T0337, 2026-12-23:
+  - FOR UPDATE OF a column of the tables after the outer query is ORA-00904; OF its alias (Ci) works. NOWAIT, SKIP LOCKED, and ORDER BY inside the WITH with FOR UPDATE after it work.
+  - A LONG column passes through the WITH. A CURSOR expression in the WITH is ORA-22902.
+  - DUMP of NULL is the text `NULL`; the bytes are hexadecimal in lower case without a leading zero (`Typ=1 Len=2: a,41`).
+  - `getPrecision` gives 10 for VARCHAR2(10 BYTE) and VARCHAR2(10 CHAR) alike, so the bytes of a column are not known from it.
+  - Pinned by tests/oracle-sjis `raw-long`, `raw-cursor`, `raw-dynamic` and `raw-forupdate`; `raw-forupdate` checks with NOWAIT from a second connection which rows a join FOR UPDATE OF locks in `run`, which Java refuses.
+- Blocks, RETURNING and sending, measured:
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` gives the bytes; so does CAST_TO_RAW inside a block.
+  - An OUT bind of a VARCHAR2 registered as VARBINARY is read as hexadecimal (ORA-06502).
+  - Bytes sent with `setBytes` to `UTL_RAW.CAST_TO_VARCHAR2(?)` are stored unchanged: X'8790', X'4182' and X'82'.
+- Test: `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246` (apps/cobaltite-cli tests/oracle_sjis.rs, probe tests/jdbc/SjisRaw.java). The Java runtime takes this route for the CHAR and VARCHAR2 columns of queries since T0337 (`CobolDatabase.raw`).
+
+<a id="ja16sjis-first-byte"></a>
+
+## Pro\*COBOL: a first byte of JA16SJIS without its second (T0335, 2026-12-23)
+
+Oracle converts a first byte of JA16SJIS which has no second byte by one rule for all 55 first bytes: before a byte which cannot follow it both are one U+FFFD, at the end of the text it is dropped, alone the text is NULL. `sql/nls.rs` does the same, but refuses one alone and one before blanks at the end.
+
+- Searched first: the Database Globalization Support Guide 19 says nothing of bytes which are no character of a multibyte set, and Oracle "does not document individual code page layouts" (GUID-344E34CA). `sql/nls.rs` took the mappings with UTL_I18N (T0251), which gives an error for a first byte at the end, so it refused it as not known.
+- T0328 measured the conversion of the server to UTF-8 for the JDBC thin driver at the database in JA16SJIS (Table 7-6, GUID-B53EF51C): X'4182' is A, X'82' NULL, X'8220' one U+FFFD ([above](#ja16sjis-round-trip)).
+- Measured here what Pro\*COBOL gets: OCI with NLS_LANG in JA16SJIS sends host variables to Oracle AI Database Free 23.26.4 in AL32UTF8 (port 1521 of `tools/oracle-db.sh`), and the stored bytes are read with RAWTOHEX (tests/oracle `sjisend`, `sjislead`, `sjiscut`):
+
+| Bytes of the host variable | Stored | For |
+| --- | --- | --- |
+| X'41' and a first byte | 41 | each of the 55 first bytes |
+| a first byte, a byte X'00' to X'3F', X'7F', X'FD' to X'FF', and A | EFBFBD41 | all 3740 (55 × 68) |
+| X'85', X'86', X'EB', X'EC' or X'EF', which are no character of their own, such a byte, and A | EFBFBD, the byte (EFBFBD for X'FD' to X'FF'), 41 | all 340 |
+| X'82' in `PIC X(1)` | NULL | |
+| X'8220' in `PIC X(2)` | NULL: the blank is taken away first (PICX=VARCHAR2, 10.2, 14-25), then X'82' is dropped | |
+| X'82A082' | E38182 | also from a block of PL/SQL |
+
+- Refused in `sql/nls.rs`, with these measurements in the message: a first byte alone, which a database of the set of NLS_LANG keeps (GUID-372A5104) while there is no character before it to tell which bytes change; and one before blanks at the end, as Pro\*COBOL takes the blanks of `PIC X` away before it sends, and Cobaltite reads the characters first (`host_text` of sql.rs), so that the two rules would give U+FFFD where Oracle has NULL.
+- Not measured: JA16EUC, which stays refused (GUID-344E34CA); the interpreter of PL/SQL refuses U+FFFD in any text (sql/interpreted.rs), so `sjislead` runs only with the database.
+- Tests: `a_first_byte_without_its_second_t0335` (sql/nls.rs); tests/oracle `sjisend` with `sjisend.interpreter`, `sjislead`, `sjiscut`.
+
+## Pro\*COBOL: points of EXEC SQL no manual settles (T0362, 2026-12-24)
+
+The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.toml` are refusals that existed before T0362, each with its page. T0362 moved them onto the registry, and retired `USQ013`, which no place reaches (unspecified-behaviour.md). What T0362 itself checked, and what it carried over unchecked, are kept apart below.
+
+- **Checked in T0362, by reading** the Pro\*COBOL Programmer's Guide 26 (G44201-03):
+  - 13.4.14 OPEN: at most 32 LOBs open; READ WRITE of a BFILE and WRITE after READ ONLY are errors; nothing on OPEN of a LOB or BFILE that is open already (`USQ006`, `USQ007`).
+  - 13.4.17 WRITE and 13.4.19 polling: "Polling is begun by using FIRST, then NEXT to write subsequent pieces. The LAST keyword is used to write the final piece"; "No offset is needed in the LOB WRITE NEXT". Nothing on ONE or FIRST during a polling write, NEXT without FIRST, or NEXT and LAST with an offset (`USQ001` to `USQ003`).
+  - 5.3.3 DML Returning Clause: the clause and its host variables; nothing on a statement that returns no row (`USQ013`).
+- **Checked in T0362, by phrase search** of the guides 8.0.5 to 26 in `reference/oracle/` as text: "already open" occurs only for cursors and a PL/SQL sample; "without flushing" only for buffered INSERT (26, 7.15). The hits of the other phrases ("SQLDNUM", "RETURNED_LENGTH", "02112", "ORA-01405", "SQLROWIDGET") were counted, not read.
+- **Carried over, not re-checked in T0362**: the pages which the refusal texts cite, written when each refusal was made: Pro\*COBOL Programmer's Guide 10.2 (13-5, 13-11, 13-16, 8-9, 8-20, 10-11 to 10-19, 11-5 to 11-9, 14-30), 23 (7-6, 8-9), the Programmer's Guide to the Oracle Precompilers 1.8, the Error Messages manuals (`USQ017`), the SQL Reference of Db2 for z/OS (`USQ029`) and the OpenESQL pages of Visual COBOL 11.0 (`USQ033`, `USQ044`, `USQ046`, `USQ047`).
+- **Open**: reading those pages in the other releases, and a search of docs.oracle.com for the LOB points.

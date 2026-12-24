@@ -1,5 +1,5 @@
 //! Programs of Micro Focus COBOL 3.2 (3.2J in Japan) from Solaris on SPARC, which is big-endian,
-//! by the rule file of the recipe in docs/semantic-rules.md ("Micro Focus COBOL 3.2J on Solaris").
+//! by the rule file of the recipe in docs/execution/semantic-rules.md ("Micro Focus COBOL 3.2J on Solaris").
 //!
 //! The COBOL for UNIX User Guide (HP MPE/iX 5.0 reprint of COBOL 3.2, user-guide-23.htm,
 //! "Data Types"): "COMP-X data is stored with the most significant byte first", "COMP-5 is
@@ -15,7 +15,7 @@ use cobaltite_rules::Platform;
 use cobaltite_semantics::{Dialect, Options, Rules};
 use std::sync::Arc;
 
-/// The rule file of the recipe, as it is in docs/semantic-rules.md.
+/// The rule file of the recipe, as it is in docs/execution/semantic-rules.md.
 const SOLARIS: &str = "format = 1\nname = \"mf-solaris\"\nextends = [\"MF\"]\nplatform = \"unix\"\n\n[run]\nbyte-order = \"big-endian\"\n";
 
 /// The rules of the recipe, read from a file as `--rules` and `rules = [...]` of cobaltite.toml read it.

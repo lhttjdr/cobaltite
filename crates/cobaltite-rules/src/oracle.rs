@@ -383,11 +383,11 @@ pub type InputLineProblem = (&'static str, String, bool);
 ///   (`comment_line`), whose text means nothing in any column.
 /// - Columns count bytes of the encoding of the source (the user's decision of 2026-12-22, on indirect
 ///   evidence: the fixed bugs 265143 and 606918 cut lines by bytes, Pro*C reads its source as bytes of
-///   NLS_LANG by COMP_CHARSET, and GUID-776F3ADD leaves the format of lines to the compiler; evidence.md,
+///   NLS_LANG by COMP_CHARSET, and GUID-776F3ADD leaves the format of lines to the compiler; docs/evidence/sql.md,
 ///   procobol-multibyte-columns): text after IRECLEN in bytes, and in a block in FIXED a character
 ///   across one of the ends of areas which change what Pro*COBOL reads (`straddle`). Cobaltite reads
 ///   the columns of a source in Shift_JIS or EUC as bytes too, as Micro Focus, IBM and GnuCOBOL count
-///   them (evidence.md, euc-halfwidth-kana-columns), so a katakana of half width in EUC takes two columns
+///   them (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns), so a katakana of half width in EUC takes two columns
 ///   and is no longer refused for that.
 /// - In UTF-8: from 11.1 on any character which is not ASCII (GUID-E8EED541); before, its bytes as in
 ///   any other encoding, which is how Cobaltite reads a source of Pro*COBOL as well
@@ -446,7 +446,7 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
                         true => "bytes which are no character of UTF-8".to_string(),
                         false => format!("bytes which are no character of {encoding}, a character which {encoding} does not have, or one which sequences of bytes of different lengths stand for"),
                     };
-                    out.push(("bytes", format!("not supported: U+{:04X} in a line of Pro*COBOL, {what}: how many bytes they are, and so the column of the text after them, is not known, and Pro*COBOL counts columns in bytes (the user's decision of 2026-12-22; evidence.md, procobol-multibyte-columns)", c as u32), true));
+                    out.push(("bytes", format!("not supported: U+{:04X} in a line of Pro*COBOL, {what}: how many bytes they are, and so the column of the text after them, is not known, and Pro*COBOL counts columns in bytes (the user's decision of 2026-12-22; docs/evidence/sql.md, procobol-multibyte-columns)", c as u32), true));
                     return (out, false);
                 }
             },
@@ -459,7 +459,7 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
     if last > ireclen {
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond IRECLEN={ireclen}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it"), true));
     } else if lines.variable && last > 250 {
-        out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (compatibility.md), though IRECLEN={ireclen} goes on; no page of Oracle gives that limit"), true));
+        out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (docs/dialects/compatibility/README.md), though IRECLEN={ireclen} goes on; no page of Oracle gives that limit"), true));
     }
     // In a block in FIXED, but for a comment line: each character on one side of the ends of areas which
     // change what Pro*COBOL reads (see `straddle`).
@@ -1285,7 +1285,7 @@ mod tests {
         assert!(EXEC_IN_COPYBOOK.contains("GUID-0499C071") && EXEC_IN_COPYBOOK.contains("8.0.5, 2-12"));
     }
 
-    /// How the columns are counted (the user's decision of 2026-12-22; evidence.md,
+    /// How the columns are counted (the user's decision of 2026-12-22; docs/evidence/sql.md,
     /// procobol-multibyte-columns): a tab in a block of EXEC SQL is refused, as no page tells its
     /// column (GUID-776F3ADD, GUID-251BA944); columns 73 to 80 of a block are ignored, "columns 73
     /// through 80 are ignored" (Programmer's Guide 8.0.5, 3-2); a source in Shift_JIS or EUC counts
@@ -1345,7 +1345,7 @@ mod tests {
         assert!(check(ansi, Some("EUC-JP"), &numbered, true, false).is_empty());
         only(check(ansi, sjis, &format!("{:<72}テストテ0", "           DISPLAY 'A'."), false, false), "IRECLEN", "text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
         // EUC: a katakana of half width has two bytes and takes two columns, as Cobaltite reads the
-        // source too (MF HRCDRHCDIRCH, HRLHLHINTR01U999; evidence.md, euc-halfwidth-kana-columns): the
+        // source too (MF HRCDRHCDIRCH, HRLHLHINTR01U999; docs/evidence/micro-focus.md, euc-halfwidth-kana-columns): the
         // text after it moves into columns 73 to 80, which are ignored, and only one across the end of
         // an area is refused.
         let kana = |pad: usize| format!("{:<pad$}'{}'", "           EXEC SQL SELECT A FROM T WHERE B =", "ｱ".repeat(6));
@@ -1355,7 +1355,7 @@ mod tests {
         assert!(check(ansi, sjis, &kana(64), true, false).is_empty());
         only(check(ansi, Some("EUC-JP"), &format!("{:<70}{}", "           DISPLAY 'A'.", "ｱ".repeat(6)), false, false), "IRECLEN", "text in column 82 of a line of Pro*COBOL, beyond IRECLEN=80");
         // Bytes which were no character: their number, and so the column of the text after them, is not
-        // known, and Pro*COBOL counts bytes (the user's decision of 2026-12-22; evidence.md,
+        // known, and Pro*COBOL counts bytes (the user's decision of 2026-12-22; docs/evidence/sql.md,
         // procobol-multibyte-columns).
         only(check(ansi, sjis, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD");
         only(check(old, None, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD in a line of Pro*COBOL, bytes which are no character of UTF-8");

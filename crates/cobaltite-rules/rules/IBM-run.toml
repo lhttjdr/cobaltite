@@ -1,5 +1,5 @@
 # How IBM Enterprise COBOL executes programs. From its manuals, except for what
-# docs/compatibility.md says is not certain. Not compared with the compiler.
+# docs/dialects/compatibility/README.md says is not certain. Not compared with the compiler.
 format = 1
 name = "IBM-run"
 
@@ -27,7 +27,7 @@ size-error-bytes = "cut"
 # NOT ON SIZE ERROR alone keeps the targets at a size error and skips the phrase: the sentence of p. 296 is for
 # statements with no SIZE ERROR phrase at all (a statement with NOT ON SIZE ERROR is not imperative, p. 290), and
 # IBM COBOL/370 V1R1 was certified with no nonconformities (NISTIR 5510 2.7.1, p. 2-8, NIST-94/1081) against
-# CCVS85 4.2, whose NC170A MPY-TEST-F2-23 expects the targets unchanged. docs/evidence.md#not-on-size-error-alone-ibm.
+# CCVS85 4.2, whose NC170A MPY-TEST-F2-23 expects the targets unchanged. docs/evidence/README.md#not-on-size-error-alone-ibm.
 not-on-size-error-alone = "keep"
 independent-segments = "initial"
 # Incompatible data: "your results are unpredictable" (Programming Guide 6.4, page 53), and with

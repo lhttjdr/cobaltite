@@ -1,6 +1,6 @@
 # docs-split
 
-Splits the big docs by heading and moves all docs into chapter folders, in English, Chinese and Japanese alike, and rewrites every link and path that cites them. It is re-runnable: run it on any checkout and it does the whole split or nothing. Step 1 of ledger task T0127; the split itself has not been run yet.
+Splits the big docs by heading and moves all docs into chapter folders, in English, Chinese and Japanese alike, and rewrites every link and path that cites them. It is re-runnable: run it on any checkout and it does the whole split or nothing. Step 1 of ledger task T0127. The split was run on 2026-12-24 (T0343, from main b71d490f8).
 
 - `split.mjs`: the tool (Node 18 or later, no packages, no network).
 - `map.json`: the plan, which says which file goes where and which heading goes to which part.
@@ -31,7 +31,7 @@ These are the chapters of `docs/README.md` (T0125), one folder each. The same tr
 | `translation/` | java.md, native.md |
 | `dialects/` | dialect-versions.md, dialect-history.md, gnucobol-layout.md, typedef.md, syntax-diagrams.md and `syntax-diagrams/` (generated), `compatibility/` and `compatibility-notes/` (split, with mf-item7.tsv) |
 | `evidence/` | evidence.md (split) |
-| (stays) | `docs/README.md` (table of contents), `docs/todo.md` (to be retired in a later step of T0127) |
+| (stays) | `docs/README.md` (table of contents), `docs/todo.md` (to be retired in a later step of T0127), `docs/unspecified-behaviour.md` and `unspecified-inventory.tsv` (added after the plan; chapter 7 of the contents, and `manual_pages` skips the `evidence/` folder) |
 
 The README translations are moved as well (T0125, Notes). Today `docs/zh/README.md` and `docs/ja/README.md` hold the translated root README with the table of contents at the end. After the split:
 
@@ -44,13 +44,13 @@ Each split document becomes a folder. Its `README.md` (the index) keeps the open
 
 | Old | Index keeps | Parts (lines in the scratch run, en / zh / ja) |
 | --- | --- | --- |
-| compatibility.md (5476) | intro, Dialects and versions (all version tables, Pro*COBOL included), Features, Translating to Java, Compiling programs, What it was compared with, Platforms: 887 | sources.md 356 / 208 / 208; execution.md 1158 / 695 / 695; national-dbcs.md 609 / 311 / 311; oo-micro-focus.md 1050 / 1048 / 1048; options.md 519 / 510 / 510; option-effects.md 926 / 302 / 315 |
+| compatibility.md (5476) | intro, Dialects and versions (all version tables, Pro*COBOL included), Features, Translating to Java, Compiling programs, What it was compared with, Platforms: 887 | sources.md 356 / 208 / 208; execution.md 1108 / 690 / 690; screens.md 232 / 141 / 141 (the screens of Micro Focus and GnuCOBOL, split from execution.md in T0343, which had grown to 1332 lines); national-dbcs.md 609 / 311 / 311; oo-micro-focus.md 1050 / 1048 / 1048; options.md 519 / 510 / 510; option-effects.md 926 / 302 / 315 |
 | input.md (2936) | intro, encoding, keys, values, parameters, CICS, IMS, OpenTP1, calls, messages, finding dynamic SQL, MF directives: 543 | sql.md 887; sqlca.md 165; procobol-options.md 196; databases.md 462; interpreters.md 420; openesql.md 295 |
 | compatibility-notes.md (1530) | intro, notes 2, 6, 21 to 24: 227 | diagrams.md 669 (MF, IBM, RM, Hitachi, ACU); strict-mode.md 238 (notes 4, 5); procobol.md 423 (notes 17, 18, 19) |
 | evidence.md (2901) | intro and records not matched below: 464 | sql.md 471 (Pro*COBOL, OpenESQL, COBSQL, T-SQL); plsql.md 818; cics-mq.md 429 (CICS, IMS, IBM MQ); micro-focus.md 745 |
 | graph-export.md (1329) | intro to "Unknown" (the format): 509 | units.md 256; arcadedb.md 220; speed.md 370 (with Tests and What it is built from) |
 
-No file is over 1200 lines. The longest are compatibility/execution.md (1158) and oo-micro-focus.md (1050).
+No file is over 1200 lines. The longest are compatibility/execution.md (1108) and oo-micro-focus.md (1050) (T0343 run).
 
 ### How headings are claimed
 
@@ -103,6 +103,8 @@ Run these on EC2 after the split. They read docs files, or assert strings that t
 | `cargo test -p cobaltite-lint --test lint the_docs_have_the_rules` | `docs/{,zh/,ja/}using/lint.md` |
 | `cargo test -p cobaltite-cli --test json ids_in_the_docs` | `docs/{,zh/,ja/}using/json.md` |
 | `cargo test -p cobaltite-parser --test diagrams syntax_diagram_overview_is_current` | the generated overview at its new place |
+| `cargo test -p cobaltite-rules --test docs_contents` | every doc is in the contents of `docs/{,zh/,ja/}README.md` (a part through its index), every entry exists, the three languages list the same docs, every doc opens with a Related line (T0343) |
+| `cargo test -p cobaltite-rules --test unspecified_cics` | the `searched` paths of `unspecified/cics.toml`, now `docs/evidence/cics-mq.md#cics-…` |
 | `cargo test -p cobaltite-cli --test input dynamic_sql` | the message `see docs/using/input/README.md.` (also changed in `apps/cobaltite-cli/src/sql.rs`) |
 
 Messages in many crates change together with the tests that assert them, for example the undefined-READ message of `cobaltite-runtime` and its copies in `cobaltite-interp/tests/{gnucobol,options}.rs`, and the `cobaltite-plsql` refusals. The split touches non-doc files in 20 crates and 3 apps, so the split step runs the full workspace test (`--no-fail-fast --locked`) and `cargo check --locked --workspace --tests`. No grammar or core logic changes, so golden full is not needed.
@@ -114,7 +116,7 @@ Messages in many crates change together with the tests that assert them, for exa
 3. `node tools/docs-split/split.mjs --write`, then run it once more: it must report `0 written or changed`.
 4. Commit the moved docs, the rewritten files and `map.lock.json` in one commit. `git diff -M --stat` shows the moves as renames.
 5. EC2: the tests above, then the full workspace test.
-6. Later steps of T0127: retire `docs/todo.md`; add the test that every doc is listed in `docs/README.md` and opens with a Related line (T0125 Result); add the opener of `syntax-diagrams.md` in `diagrams.rs`.
+6. Later steps of T0127: retire `docs/todo.md`. Done in T0343: the contents and Related-line test (`cobaltite-rules --test docs_contents`) and the Related line of `syntax-diagrams.md`, written by `diagrams.rs`.
 
 Branches merged after the split: run `node tools/docs-split/split.mjs --write` after the merge. The lock rewrites any old paths and anchors they added. A branch that edited an old document is a modify/delete conflict. The tool refuses while an old file and its new files both exist. Port such edits by hand into the parts.
 

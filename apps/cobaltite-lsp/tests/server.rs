@@ -264,7 +264,7 @@ fn definitions_after_euc_half_width_katakana_are_at_the_name() {
 }
 
 /// The same in UTF-8, whose bytes are the columns of Micro Focus too (on indirect evidence: 256 bytes of
-/// source in UTF8, Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA; evidence.md, utf8-source-columns): after
+/// source in UTF8, Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA; docs/evidence/README.md, utf8-source-columns): after
 /// あい, three bytes each, and é, two, a definition is at the name, and so is a diagnostic in the program.
 #[test]
 fn definitions_after_utf8_characters_are_at_the_name() {
@@ -808,7 +808,7 @@ fn completion_follows_the_directives_of_cobol_dir() {
 }
 
 /// The editor decodes a file in its own encoding, `check`, `run` and the copybooks read it in that of the project
-/// (`encoding` of `cobaltite.toml`; docs/input.md, bytes which are no character). The server tells where the two
+/// (`encoding` of `cobaltite.toml`; docs/using/input/README.md, bytes which are no character). The server tells where the two
 /// differ: a Shift_JIS file which the editor read as UTF-8, bytes which are no character of EUC-JP, named in hex at
 /// their U+FFFD, and a U+FFFD which no bytes explain.
 #[test]

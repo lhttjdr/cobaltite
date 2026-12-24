@@ -25,7 +25,7 @@ Other Claude sessions on this machine can be reached with ListAgents / SendMessa
 
 ## Priorities
 
-1. The goal of 2026-12-20: AI develops COBOL with Cobaltite. CFG/DFD JSON for the indexer (incremental), check/run/test feedback, formatter, linter (`docs/ai-loop.md`).
+1. The goal of 2026-12-20: AI develops COBOL with Cobaltite. CFG/DFD JSON for the indexer (incremental), check/run/test feedback, formatter, linter (`docs/ai/ai-loop.md`).
 2. Micro Focus and Pro*COBOL, equal top priority.
 3. Coverage high; the debugger only if the user asks.
 4. Open items in `docs/todo.md`.

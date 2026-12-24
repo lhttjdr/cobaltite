@@ -1,0 +1,276 @@
+# リンター
+
+`cobaltite lint` の設計とルールです。
+
+関連：[formatter](formatter.md) · [json](json.md) · [semantic-rules](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
+
+`cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、`SQL003` のような安定したルールのコード付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
+
+状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールと後のルールのうち 17 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+
+## エラーとリント
+
+`check` が報告するものは、今の種類と重大度のままです。正しいが疑わしいものだけがリントです：
+
+| `check` が今報告するもの | 種類 | リントか |
+|---|---|---|
+| 構文解析できないソース | syntax error | いいえ：常にエラー |
+| 選んだ方言にない構文（`--strict`） | dialect | いいえ：方言のチェックが決める |
+| 失敗した COPY、REPLACE、指令 | preprocessing | いいえ |
+| 誤ったプログラム（`Certainty::Sure`）：未定義の名前、誤った型や長さ、引数の不一致 | problem | いいえ：常にエラーで、抑止できない |
+| Cobaltite が判断できないもの（`Certainty::Unsure`）：見つからない copybook、未対応の構文 | uncertain | いいえ：プログラムではなく Cobaltite についてのもの |
+| コンパイルできるが何もしないもの（`Certainty::Remark`） | remark | はい：それぞれ下のルールのコードを持つ |
+
+したがって：
+
+- エラーと uncertain は無効にも抑止にもできません。リントの設定が欠陥を隠すことはありません。
+- `check` の remark はリントのルールになり、コードは[表](#ルール)のとおりです。`check` は今と同じく出力し、コードを付けます。`lint` ではほかのルールと同じように設定できます。
+
+## ルール
+
+各ルールが持つもの：
+
+- **コード：** グループの 3 文字と 3 桁の数字で、`SQL003` のように ruff のコードと同じ形です。各グループはここの表の順に `001` から数えます。一度付けたコードは変えず、再利用しません：廃止したルールも表にコードを残し、廃止と記します。グループ：`FLW` flow、`DAT` data、`SQL` sql、`SCP` scope、`STY` style、`SIZ` size、`CPY` copy、`CIC` cics、`FIL` file、`NAM` names、`CAL` call、`PRT` portability、`MET` meta。
+- **名前：** `lint.<group>.<name>`。小文字で、ルールが何についてかを示します。これも変えず、再利用しません。
+- **出典：** ルールの根拠の出どころ：`ISO`（標準）、`MF`、`IBM`、`CICS`、`Oracle`（コンパイラーや製品のマニュアル）、`check`（`check` の解析）、`style`（スタイル）、または `lint`（linter 自身のコメント）。
+- **既定の重大度：** `error`、`warning`、`info` または `off`。
+- **根拠：** マニュアルのページ、規格、または「スタイル」。スタイルのルールはそう書きます。未定義や廃要素だと言うルールはそのページを示し、テストもそのページを示します。
+- **テスト：** 報告されるプログラムと、似ているが報告されないプログラムを少なくとも一つずつ、`crates/cobaltite-lint/tests` に置きます。
+
+`cobaltite lint --list-rules` は 1 行に 1 つのルールを、タブ区切りでコード、名前、既定値、出典、内容、根拠の順に一覧します。テストがそれとこの表を比べるので、両者はずれません。
+
+ルールを指す所、つまり `--rule`、`[lint] rules`、抑止コメントでは、コード（大文字小文字は問わない）、名前、または ruff の `select` のようにコードの頭を書けます：グループ（`SQL`）やグループと数字の一部（`SQL0`）は、コードがそれで始まるすべてのルールを選びます。
+
+### `check` の remark のルール
+
+既にあるもので、コードと設定を付けます。`check` は各 remark をコード付きで出力します：`remark: text [FLW001]`。
+
+| コード | 名前 | 既定 | 出典 | 内容 | 根拠 |
+|---|---|---|---|---|---|
+| `FLW001` | `lint.flow.never-executed` | warning | check | どの経路からも到達しない段落、節、文（`EXIT` だけの段落は除く） | `check` の制御フロー解析 |
+| `DAT001` | `lint.data.never-used` | warning | check | 項目に与えた後、使われない値 | `check` のデータフロー |
+| `DAT002` | `lint.data.used-before-set` | warning | check | どの文も値を与える前に使われ、`VALUE` もない項目 | `check` のデータフロー |
+| `DAT003` | `lint.data.never-set` | warning | check | 使われるが、何も値を与えない項目 | `check` のデータフロー |
+| `DAT004` | `lint.data.impossible-value` | warning | check | 条件名の値で、その項目が取りえないもの | `check` |
+| `DAT005` | `lint.data.never-equal` | warning | check | 項目が決して持ちえない定数との等価比較 | `check` |
+| `DAT006` | `lint.data.truncated` | warning | check | 行き先で符号、小数、上位の桁または文字を失う値 | `check` |
+| `DAT007` | `lint.data.not-a-number` | warning | check | 数字項目に対する、数でない値 | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | 必要より添字の少ない表の項目。最初の出現とみなすコンパイラーもある | `check` |
+| `DAT009` | `lint.data.undefined-after-constant` | warning | check | 定数の条件の後の未定義の名前。cobc は警告だけを出す | `check` |
+| `CAL001` | `lint.call.unknown-program` | info | check | 呼ぶプログラムがすべては分からない `CALL` | `check` |
+| `CAL002` | `lint.call.arguments` | warning | check | 分かる範囲で、呼ばれるプログラムのパラメーターに合わないかもしれない引数 | `check` |
+| `PRT001` | `lint.portability.not-all-compilers` | warning | check | すべてのコンパイラーができるわけではないこと：ある種のデータの転記、比較、計算、受け渡し | `check`、各コンパイラーの規則による |
+| `CIC001` | `lint.cics.commarea` | warning | check | 収まらないかもしれない COMMAREA、コンテナー、`START` のデータ | `check` |
+| `SQL001` | `lint.sql.oracle-ifdef` | info | check | どこでも定義されていない `EXEC ORACLE IFDEF` と `IFNDEF` の記号 | `check` |
+| `SQL002` | `lint.sql.values-first-element` | warning | Oracle | `VALUES` でホスト表とスカラーを混ぜ、最初の要素だけが使われるもの | Pro\*COBOL Programmer's Guide 10.2、7-10 |
+| `SQL007` | `lint.sql.cobsql-type` | info | MF | `PREPROCESS(cobsql)` の最後の `COBSQLTYPE` の値が誤りで、COBSQL が Oracle を使うもの：メッセージ CSQL-I-003 | Visual COBOL 12.0、CSQL-I-003 (xqe1742952536056)。COBSQLTYPE (pbg1742952534367) |
+| `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | 選んだレベルのコンパイラにない `cobol.dir` の指令。Enterprise Developer 2.1～2.3 と Server Express 4.0 SP2 のコンパイラはそれを飛ばしてコンパイルを続け、Cobaltite も同じです。ほかのレベルではそのような指令を拒否します | Enterprise Developer 2.1～2.3 の HHBUCHCOMP09。Server Express 4.0 SP2 cycobc の 10.2.6.2.1 |
+
+抑止コメント自体もルールの結果です：
+
+| コード | 名前 | 既定 | 出典 | 内容 | 根拠 |
+|---|---|---|---|---|---|
+| `MET001` | `lint.meta.unused-allow` | warning | lint | 何も無効にしない抑止コメント | このページ |
+| `MET002` | `lint.meta.bad-allow` | error | lint | ルールを書いていない、または決まった形でない抑止コメント | このページ |
+
+### 最初のルール
+
+この順に作ります。テストが入ったら完了です：7 つとも済みです。
+
+| コード | 名前 | 既定 | 出典 | 内容 | 根拠 |
+|---|---|---|---|---|---|
+| `FLW002` | `lint.flow.alter` | warning | ISO | `ALTER` | ANSI X3.23-1985 の廃要素（付録 C）で、ISO/IEC 1989:2002 にはない。GnuCOBOL 3.2 の `config/cobol85.conf`（`alter-statement: obsolete`）と `cobol2002.conf`（`unconformable`） |
+| `FLW003` | `lint.flow.go-to` | off | style | `GO TO` | スタイル |
+| `FLW004` | `lint.flow.fall-through` | info | style | `PERFORM` で実行され、次の段落にも落ちていく段落 | スタイル。`check` の制御フロー解析が見つける |
+| `DAT010` | `lint.data.unreferenced` | info | style | どの文からもほかの項目からも参照されないデータ項目 | スタイル |
+| `SCP001` | `lint.scope.implicit-end` | info | style | `IF`、`EVALUATE`、`READ` など範囲終了符を持つ文が、`END-` ではなく終止符で終わるもの | スタイル。明示範囲終了符は ISO 1989:1985 から |
+| `SQL003` | `lint.sql.no-where` | warning | style | 埋め込み SQL で、自分の `WHERE` がない `UPDATE` か `DELETE`（`WHERE CURRENT OF` はあるものとみなす）で、対象のインライン・ビューにも `WHERE` がない（それが変える行を選ぶ） | スタイル：すべての行を変える |
+| `SQL004` | `lint.sql.select-star` | warning | style | 列が `INTO` かカーソルでホスト変数に入る `SELECT *` か `SELECT t.*`。副問合せと `INSERT ... SELECT` のは除く | スタイル：列が変わるとホスト変数が合わなくなる |
+
+### 後のルール
+
+次の後のルールは完了しています：
+
+| コード | 名前 | 既定 | 出典 | 内容 | 根拠 |
+|---|---|---|---|---|---|
+| `STY001` | `lint.style.magic-number` | off | style | 手続き部の 0 と 1 以外の数字定数、および `allowed` にないもの | スタイル |
+| `SIZ001` | `lint.size.nesting` | warning | style | 入れ子が `max-depth` より深い文（`IF`、`EVALUATE`、インラインの `PERFORM`、`SEARCH`） | スタイル |
+| `SIZ002` | `lint.size.paragraph` | warning | style | 行数が `max-lines` より多い段落 | スタイル |
+| `SQL005` | `lint.sql.unchecked` | warning | style | 有効な `WHENEVER SQLERROR`（段落へ移る、実行する、止める）がなく、次の SQL 文までに制御が届く `SQLCODE` か `SQLSTATE` の検査もない埋め込み SQL | スタイル：エラーが扱われない。WHENEVER は Pro*COBOL Programmer's Guide 10.2, 8-15 |
+| `FLW005` | `lint.flow.go-to-out-of-range` | warning | MF | 実行中の `PERFORM` の範囲内から範囲外への `GO TO` | スタイル：そのときどの `PERFORM` から戻るかはコンパイラーと設定で違う（HRCDRHCDIR6T、PERFORM-TYPE。docs/dialects/compatibility/README.md） |
+| `CPY001` | `lint.copy.replacing-clash` | warning | style | `COPY ... REPLACING` の結果、プログラムのほかの名前と同じになる名前 | スタイル：二つの名前が同じになる |
+| `SQL006` | `lint.sql.host-length` | warning | Oracle | `SELECT ... INTO` か `FETCH INTO` で受ける VARCHAR2 または CHAR の列の `CHAR_LENGTH` より文字数の少ない文字型ホスト変数 | Pro*COBOL Programmer's Guide 10.2, 4-19（テキストはホスト変数に切られる）。データベースが必要 |
+| `CIC002` | `lint.cics.resp-unchecked` | warning | CICS | 例外条件を返しうる `EXEC CICS` コマンドで、`RESP`、`RESP2`、`NOHANDLE` がなく、プログラムにも `HANDLE CONDITION` も `IGNORE CONDITION` もないもの | CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）1.5 節 42–44 ページ：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの異常終了。スタイル：条件が扱われない |
+| `CIC003` | `lint.cics.resp2-without-resp` | warning | CICS | `RESP` なしで `RESP2` がある `EXEC CICS` コマンド | CICS TS for z/OS、RESP and RESP2 options：`RESP2` は `RESP` があるときだけ指定できる。スタイル：コマンドが誤り |
+| `FIL001` | `lint.file.status-unchecked` | warning | ISO | `FILE STATUS` を持つファイルの入出力文の後、同じファイルの次の入出力文までに、状態を検査する到達可能な文がないもの | ISO/IEC FCD 1989:2001（COBOL 2002）、9.1.13 と 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` の I-O 状態は `FILE STATUS` の項目にある。スタイル：状態が検査されない |
+| `SCP002` | `lint.scope.missing-end-program` | warning | MF | 他のソース単位を含む、他のソース単位に含まれる、または他のソース単位に先行するのに `END PROGRAM` がないプログラム | Micro Focus Language Reference（Enterprise Developer 10.0 の HRLHLHPDF102）、End markers、構文規則：他のソース単位を含む、含まれる、または先行するソース単位には終了見出しが必要。スタイル：コンパイラーが必要とする |
+| `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | 同じ節（節にないときは同じプログラム）の別の段落と同じ名前の段落、またはプログラムの別の節と同じ名前の節 | ISO/IEC FCD 1989:2001（COBOL 2002）、8.4.1.1.2 規則 5：明示的に参照される段落名は同じ節の中で重複してはならない。スタイル：二つの手続きが同じ名前になる |
+| `FLW006` | `lint.flow.repeated-when` | warning | style | 同じ文の前の `WHEN` と同じ値を持つ `EVALUATE` の `WHEN`（先のものが選ばれる） | style：`WHEN` は順に調べられ、最初に一致したものが取られる |
+| `STY002` | `lint.style.evaluate-no-other` | info | style | `WHEN OTHER` のない `EVALUATE` | style：どの `WHEN` にも一致しないと、その `EVALUATE` の文は実行されない |
+| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主プログラム（`STOP RUN` を含むもの）の `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002）、EXIT PROGRAM：呼び出されていないプログラムでは何もしない；style：プログラムの終わりに見えるがそうではない |
+| `SCP004` | `lint.scope.main-no-stop-run` | info | style | `STOP RUN` も `GOBACK` もない主プログラム | style：手続き部の終わりに達して終わる。終わりを明示する |
+| `CIC004` | `lint.cics.handle-after-command` | warning | CICS | `RESP`、`RESP2`、`NOHANDLE` を付けず、`HANDLE CONDITION` や `IGNORE CONDITION` が有効になる前に実行されうる `EXEC CICS` コマンド | CICS TS for z/OS、HANDLE CONDITION：それに続くコマンドに適用される；CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）、1.5、pp. 42-44：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの終了；style：条件が扱われていない |
+
+いま候補はありません。
+
+**`lint.sql.host-length` のデータベース：** `SELECT ... INTO` とカーソルの `FETCH INTO` で、選択リストがすべて
+単純な列参照のとき、選択リストの列と順に文字型ホスト変数（`PIC X`、`A`、英数字編集型：`PICTURE` の文字桁数）を
+比べます。`VARCHAR2` または `CHAR` の列で、`CHAR_LENGTH` がホスト変数の文字数より大きいものだけを調べます。
+`NUMBER` の列と数値型ホスト変数はまだ調べません。長さは `ALL_TAB_COLUMNS`（接続ユーザーのスキーマの表の
+`CHAR_LENGTH` と `DATA_LENGTH`）から取るので、このルールにはデータベースが必要です：
+
+- `cobaltite lint --sql oracle --input <desc.toml>`：記述ファイルの `[database]` に `connect` があること。
+  `--input` がない、`connect` がない、ルールが `off` のときは何もせず、接続もしません。`--project` で
+  `sql = "oracle"` にしたファイルはまだ調べません。
+- 資格情報はファイルに書かず、環境変数 `COBALTITE_DATABASE_USER` と `COBALTITE_DATABASE_PASSWORD` で与えます。
+  どちらかがなければ lint はその旨を出して終了コード 2 で止まり、接続できない、または拒否されたときは終了コード 3 で止まります。
+- cargo の feature `oracle` が必要です。ほかの Oracle のテストと同じく、`COBALTITE_ORACLE` がないと `ignored` になり、その旨を出します（`tools/oracle-test.sh`）。
+
+## 設定
+
+設定は `cobaltite.toml` の `[lint]` 節に書き、ほかのコマンドと同じく `--project` で読みます：
+
+```toml
+[lint]
+# ある出典のすべてのルールの重大度："error"、"warning"、"info" または "off"。
+sources = { style = "info" }
+# コード、コードの頭、または名前でルールの重大度を設定する。書かないルールは既定のまま。
+rules = { FLW003 = "warning", SQL004 = "off", SIZ = "info" }
+
+# 一部のファイルだけ：[lint] の後なので、そのファイルではこちらが勝つ。
+[[override]]
+files = "old/**"
+lint = { rules = { FLW003 = "off" } }
+```
+
+- ファイルごとの順序：既定値、次に `[lint]` と `files` がそのファイルに合う各 `[[override]]` の `sources`、次に同じ順でそれらの `rules`、最後にコマンド行の `--rule CODE=severity`（何度でも指定できる）。そのため、個別に指定したルールはその出典より優先します。
+- ルールのコード、コードの頭、名前のどれでもないもの、[ルール](#ルール)にない出典、4 つのどれでもない重大度は `cobaltite.toml` の誤りです。どのファイルを読む場合でも、`check` と `lint` は終了コード 2 で止まります。
+- `check` のエラーや uncertain の設定も同じ誤りです。ここにコードはありません。
+- `--project` があると、`check` と `lint` は各ファイルをプロジェクトのそのファイル用の設定（形式、方言、コピーブック、SQL など）で読みます。`run` と同じです。同じことを言うコマンド行のオプションは、ほかのコマンドと同じく拒否します。
+- `--grammars` と `--word-length` もその一つで、`--project` を取るどのコマンドでも、フォルダーが存在しないときも拒否します：プロジェクトはそれを `[parser]` の `grammars` と `word-length` で与え、メッセージもそう伝えます（テスト `grammars_with_a_project_are_refused`）。
+- `[lint]` は `check` の出力を変えません。
+- オプションを持つルールは `[lint.options."CODE"]` にコードか名前で書きます：`SIZ002` の `max-lines`（既定 100）、`SIZ001` の `max-depth`（既定 5）、`STY001` の `allowed`（数の一覧、既定は空。0 と 1 は常に許します）。オプションのないルールに書いたもの、ないオプション名、型の違う値、最小値（1）より小さい数は、ルールでないコードと同じくファイルの誤りです。`[[override]]` もそのファイル用のオプションを取ります。
+- 未対応：通常以外の改行（`[parser]` の `line-endings`、`sticky-line-endings`）。`--project` のとき `check` と `lint` はこれを拒否します。その構文解析器は 1 ファイルごとにこの設定を取れないからです。
+
+## ソース内の抑止
+
+コメントで、ソースの一部のルールを無効にします。普通のコメントなので、どのコンパイラーも無視します：
+
+- 固定形式ではコメント行：標識領域の `*`。すべての方言が受け付けます（Micro Focus の `MFCOMMENT` でも同じ、HRCDRHCDIR4F）。
+- 行内の `*>` は、それを持つ方言でだけ使います。構文解析もその方言でだけ受け付けます。
+
+コメント記号の後のテキスト：
+
+| テキスト | 無効にする範囲 |
+|---|---|
+| 行末の `*>` の後の `cobaltite-lint: allow CODE[, CODE...]` | その行 |
+| 単独行の `cobaltite-lint: allow-next CODE[, CODE...]` | 次のコメントでない行 |
+| 段落か節の中の `cobaltite-lint: allow-paragraph CODE[, CODE...]` | その段落か節 |
+| どこでもよい `cobaltite-lint: allow-file CODE[, CODE...]` | そのファイル、またはそれがある copybook |
+
+```cobol
+      * cobaltite-lint: allow-next FLW003
+           GO TO 9000-ABEND.
+```
+
+- ルールは一つずつ、コード、コードの頭（`SQL`）または名前で書きます。「all」はありません。ルールでないものはエラーとして報告します（`MET002`）。
+- 何も無効にしない抑止はそれ自体を `MET001`（warning）として報告し、古くなった抑止が見つかるようにします。
+- `check` のエラーと uncertain は抑止できません。
+
+## 出力
+
+- **テキスト：** `check` と同じ：`file:line:column: severity: text [CODE]`。
+- **JSON：** `cobaltite lint --json`。`check --json` の文書で、`"command":"lint"` です。各結果はルールのコードを `id` とし、`name`、`group`、`source`、`severity`、`position` を持ち、書き方は `check --json` と同じで、位置は制御フローとデータフローのエクスポートと同じです：行は 1 から、桁は文字で数え、`copy` は `COPY` 文の連鎖です。ルールは `related`（たとえば落ちていく段落の `PERFORM`）を、直し方が確かなときは `fixes` を付けられます。
+- **終了コード：**
+  - 0 何もない。
+  - 1 エラー、または重大度 error か warning のリントの結果がある。
+  - 2 設定かコマンド行が誤り。
+  - 3 ファイルが読めない。
+
+  重大度 info の結果は終了コードを変えません。
+
+## 実装の場所
+
+- **crate：** `crates/cobaltite-lint`。ルールの各グループは `src/rules/` に自分のファイルを持ち（「ルールの書き方」を参照）、名前、コード、既定値、根拠、見つける関数を持ちます。`cobaltite-semantics` のモデル（`Program`、その制御フローとデータフロー、構文木）をたどります。
+- **設定：** `cobaltite-project` の `Config` の `[lint]` フィールド。
+- **コマンド：** `apps/cobaltite-cli` の `check` と並ぶ `lint`。
+- **後で：** 言語サーバーが結果を表示し、ルールのコードを診断のコードにします。
+
+## ルールの書き方
+
+各ルールは `crates/cobaltite-lint/src/rules/` の所属グループのファイルに置きます。1 人 1 ファイルです：
+
+- `flow.rs`、`scope.rs`、`sql.rs`、`data.rs`、`size.rs`、`style.rs`、`copy.rs`、`cics.rs`、`file.rs`、`names.rs` は各グループのルール、`meta.rs` は linter 自身についてのルールの名前、`mod.rs` は各グループの関数を順に呼びます。新しいグループは新しいファイルで、`rules/mod.rs` に `pub mod <group>;` を加えます。
+- `crates/cobaltite-lint/src/lib.rs` の `RULES` 表と `RuleOption` が登録表です。編集するのは linter の担当者だけです（`rules/mod.rs` も）：新ルールはここに名前、コード、出典、既定の重大度、`what`、`basis`、オプションを登録します。
+- ルールは `(name, node, text)` を返します。node が結果の位置で、その最初のトークンの行と桁が出力の位置です。重大度、`off`、抑止コメント、`--rule` は `lib.rs` の `finding()` が扱うので、ルール自身は見ません。モデルのルールは `check` の注意と同じく、欠けのあるプログラム（`flow.complete`、`gaps`）を飛ばします。
+
+同じ変更で次も書きます：
+
+- **名前とコード：** グループのファイルに `pub const X: &str = "lint.<group>.<name>";` を宣言し（小文字、名前に `-`、グループはファイル名）、`rules/mod.rs` で再公開します。`RULES` にはそのグループの次の空いたコード（新しいグループは `GROUPS` に自分の 3 文字を持つ）と出典を書きます。どちらも変えず、再利用しません。
+- **根拠：** マニュアルのページ（`HRLHLHPDF…`、`HRCDRHCDIR…`、`GUID-…` などの ID とその内容）、標準（ANSI X3.23-1985 付録 C など）、「実測」とその方法、または「スタイル」と数語の理由。ベンダーのコンパイラーとは比較しません（GnuCOBOL はどの `-std` でも可）。文書やルールで引用したページは `cargo test -p cobaltite-rules --test manual_pages` が調べるので、テストにその ID を書きます。
+- **オプション：** オプションを持つルールは `RULES` に `RuleOption`（名前、説明、既定値、最小値）として書き、`settings.int`/`settings.ints` で読み、既定値と拒否される値をテストします。
+- **文書、同じコミットで：** `docs/using/lint.md`、`docs/zh/using/lint.md`、`docs/ja/using/lint.md` の[ルール](#ルール)の表に行を加えます：`| `CODE` | `name` | 既定 | 出典 | 内容 | 根拠 |`。`the_docs_have_the_rules` が名前、既定値、出典を `RULES` と比べ、`every_remark_has_a_rule` と `codes_and_sources` が名前とコードの形と一意性を調べます。[設定](#設定) にオプションを書きます。
+- **テスト：** `crates/cobaltite-lint/tests/<group>.rs` で `mod common; use common::*;` を使います（`lint`、`lint_with`、`lint_options`、`lint_in` は行、名前、重大度を返します）。見つけるもの、見つけないもの、コメントで消えることをテストし、テストのコメントに根拠を書きます。CLI の通しのテスト（`--project`、`--rule`、`--json`）は新しいファイル `apps/cobaltite-cli/tests/lint_<group>.rs` に置きます：`--json` では `id` がルールのコード、`kind` が `"lint"`、位置は `check --json` と同じです。
+- **コミットの前に：** まず `main` を合流し、小さな単位で頻繁に。`cargo check --tests` に警告がないこと、`cobaltite-lint` と `cobaltite-cli` のテストを通すこと、sha を報告すること。
+
+## MF、Pro*COBOL、CICS のコードでの検証
+
+2026-12-21、各ルールの既定の設定で、Micro Focus と Pro*COBOL 向けの NIST でないコードに linter を実行しました。コーパスは解析できた 355 本のプログラムで、解析できなかった 8 本は除きました。ルールは合わせて 35,272 件を報告しました。偽陽性は 6 つのルールで修正し、残りは見つかったコードに対する妥当な結果です。生成したコーパスは `parse_speed write-corpus DIR 200 120` で、24 個の登録集原文を 1 回だけ数えると 25,252 行です。
+
+| コーパス | ファイル | 解析できた | lint の結果 | 結果のあったルール |
+|---|---:|---:|---:|---:|
+| 生成した Pro*COBOL プログラム、各約 120 行、MF、共有の登録集原文、EXEC SQL | 200 | 200 | 34,167 | 7 |
+| `apps/cobaltite-cli/tests/oracle` の Pro*COBOL のサンプル、それぞれのオプション付き | 38 | 38 | 755 | 6 |
+| `crates/cobaltite-interp/tests` と `crates/cobaltite-java/tests` の文字列リテラルにある完全なプログラム、重複を除き、テストが読むとおり MF・GC・RM の方言、自由形式 | 125 | 117 | 350 | 11 |
+
+| ルール | 既定 | 生成 | Oracle | テストのソース | 合計 | 内容 |
+|---|---:|---:|---:|---:|---:|---|
+| `DAT010` | info | 28,322 | 4 | 36 | 28,362 | 参照されないデータ項目。共有の登録集原文のレコードは、プログラムが使わない多くの項目を持つ |
+| `SCP001` | info | 1,600 | 38 | 191 | 1,829 | `END-` で終えない文。テストのプログラムは短く、文を句点で区切る |
+| `DAT003` | warning | 1,725 | 0 | 1 | 1,726 | 使われて値を与えられない項目。生成したプログラムでは SQL が送るレコードの項目が設定されず、テストの 1 つは値のない `COMP-2` に足す |
+| `SQL005` | warning | 800 | 695 | 5 | 1,500 | エラー処理のない SQL。生成したエラーの段落は `WHENEVER SQLERROR CONTINUE` の後に `ROLLBACK` を実行し、Pro*COBOL のサンプルはエラーを検査しないテスト |
+| `DAT001` | warning | 1,113 | 3 | 5 | 1,121 | 使われない値。読まれる前に上書きされるか、読まれない。生成したプログラムとサンプル 3 本にある |
+| `FLW001` | warning | 600 | 0 | 3 | 603 | 実行されない段落と節。生成した各プログラムは PERFORM されないエラーの段落を 3 つコピーする |
+| `FIL001` | warning | 0 | 0 | 87 | 87 | 入出力の後に `FILE STATUS` を検査しない。テストのプログラムは状態を表示するが検査しない |
+| `SCP004` | info | 0 | 0 | 19 | 19 | ほかのコードから呼ばれず、`LINKAGE SECTION` もパラメーターもない、`STOP RUN` も `GOBACK` もないプログラム。手続き部の終わりで終わる |
+| `SQL003` | warning | 0 | 11 | 1 | 12 | `WHERE` のない `UPDATE` か `DELETE`。サンプルは 1 行の表の行やすべての行を意図して変える |
+| `CAL002` | warning | 7 | 0 | 0 | 7 | 大きさの違うレコードをプログラムに渡す。生成したレコードの大きさが違う |
+| `FLW002` | warning | 0 | 4 | 1 | 5 | 廃止された `ALTER` |
+| `STY002` | info | 0 | 0 | 1 | 1 | `WHEN OTHER` のない `EVALUATE` |
+
+ほかの既定で有効なルールは何も見つけませんでした。CICS のルールは、コーパスに CICS のプログラムがないため試していません。
+
+修正した偽陽性：
+
+- `SCP003` と `SCP004` は、入れ子でないすべてのプログラムを主プログラムと見なしていました。今は、ほかのプログラムから呼ばれるプログラム、`LINKAGE SECTION` かパラメーターがあるプログラムは副プログラムとして除外します。`SCP003` は `STOP RUN` があるプログラムの `EXIT PROGRAM` だけを報告し、`SCP004` は `EXIT PROGRAM` があるプログラムも除外します。`SCP003` は 6 本から 0 本に、`SCP004` は 31 本から 19 本になりました。
+- `CAL001` は、プログラム名としての国家文字または DBCS のリテラル（`CALL G"日本"`、`CALL N'SUB'`）を知りませんでした。今はプログラム名として解釈します。2 件から 0 件になりました。
+- `DAT001` と `DAT003` は、`DESCRIBE` や `OPEN ... USING DESCRIPTOR` などが使う Pro*COBOL の記述子の項目で、名前をコロンなしで書くもの（`INTO BNDDSC`）を報告しました。また、アドレスを記述子に保持させる `SET DESCRIPTOR ... REF` のインジケーターも報告しました。今は SQL がほかのホスト変数と同じく記述子の項目を使うとみなし、`REF` のホスト変数は後の文が読み書きするとみなします。
+- `SQL003` は、`WHERE` を内側に持つ `DELETE FROM (SELECT ... WHERE ...)` を報告しました。そのインライン・ビューはすべての行を変えません。今は対象のインライン・ビューの `WHERE` も数えます。
+
+### CICS のルール
+
+2026-12-21、`CIC001` から `CIC004` を既定の設定で EXEC CICS のプログラムに実行しました。409 本が解析でき、69 本は除きました。合わせて 482 件を報告し、偽陽性はありませんでした。
+
+| コーパス | ファイル | 解析できた | CIC の結果 | `CIC001` | `CIC002` | `CIC003` | `CIC004` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| リポジトリの EXEC CICS プログラム：`apps/cobaltite-cli/tests/compile`（`refused` の下も含む）と `apps/cobaltite-cli/tests/graph` のサンプル。テストが読むとおり固定形式または自由形式 | 20 | 20 | 68 | 0 | 67 | 0 | 1 |
+| `parse_speed write-cics DIR 140` で生成した EXEC CICS プログラム（`tests/common/cics_corpus.rs`）：140 本のプログラムと、それらが LINK する `CICSUB` プログラム。自由形式、`--dialect ibm` | 141 | 141 | 70 | 10 | 20 | 10 | 30 |
+| `crates/cobaltite-interp/tests` とほかのテスト群の文字列リテラルにある EXEC CICS プログラム：`CICS{...}` を展開し、各手続きをそのテストの DATA と LINKAGE で包み、重複を除いたもの。自由形式、`--dialect ibm` | 317 | 248 | 344 | 0 | 343 | 1 | 0 |
+
+結果はどれも妥当です：
+
+- `CIC001`（10 件）：生成したプログラムのパターン 13 は 4 バイトを `CICSUB` に渡しますが、`CICSUB` は DFHCOMMAREA を 100 バイトと宣言し、10 バイトを使います。
+- `CIC002`（430 件）：RESP、RESP2、NOHANDLE がなく、プログラムに HANDLE CONDITION も IGNORE CONDITION もないコマンド。サンプルとテストのプログラムは小さく、扱いを書いていません。生成したプログラムのパターン 10 には HANDLE AID だけがあります。
+- `CIC003`（11 件）：生成したプログラムのパターン 4 は RESP なしで RESP2 を付け、テストの 1 つも同様です。
+- `CIC004`（31 件）：生成したプログラムのパターン 5・7・11 は、扱いの前、取り消した後、設定されない経路でコマンドを実行します。`cics-handle-ibm.cbl` のプログラム HNDB は HANDLE CONDITION の前に ASSIGN を実行します。
+
+ルールの変更は要りませんでした。
+
+## 手順
+
+1. この設計（en/zh/ja）。
+2. 完了：crate、テキスト出力の `cobaltite lint`、`--rule` と `--list-rules`、抑止コメント、`check` の remark のコード。
+3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
+4. 完了：最初のルール。それぞれテスト付きです。
+5. 完了：`lint` の JSON 出力。`check --json` の文書で、`"command": "lint"`（docs/using/json.md）。
+6. 後のルール。完了：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`、`lint.cics.resp-unchecked`、`lint.cics.resp2-without-resp`、`lint.file.status-unchecked`、`lint.scope.missing-end-program`、`lint.names.duplicate-procedure`。

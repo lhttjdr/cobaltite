@@ -2,7 +2,7 @@
 //!
 //! A rule file says how one environment behaves: a compiler with its options.
 //! It can extend others, and then only has what is different. The built-in
-//! dialects are such files as well, in `rules`. See `docs/semantic-rules.md`.
+//! dialects are such files as well, in `rules`. See `docs/execution/semantic-rules.md`.
 //!
 //! What no file says is `None` here: not known, and never guessed.
 
@@ -515,7 +515,7 @@ pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
 /// The products of Micro Focus which are versions of their own (`MF:NE4.0`), as each has its
 /// own table of reserved words, with the level of `MFLEVEL` (`LANGLEVEL`) which they are: by the
 /// page of that directive (HRCDRHCDIR4E of 2.2 Update 2 and 11.0) and by the highest level in the
-/// table (`lrares`, `lhares01`, HRLHLHARES01U005). See docs/dialect-versions.md.
+/// table (`lrares`, `lhares01`, HRLHLHARES01U005). See docs/dialects/dialect-versions.md.
 pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
     // MF(10): "additional features in Micro Focus COBOL Version 3.2" (Appendix D of the Language Reference, Issue 14,
     // HP MPE/iX 5.0 reprint), and its default ("The default setting of the MF directive is now MF(10)", changes.1).
@@ -603,7 +603,7 @@ impl Rules {
         let mut rules = Rules { syntax: Some(syntax.to_string()), ..(**self).clone() };
         // [MF] The truncation table of Net Express 3.0 to 4.0 (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940 of those versions)
         // gives 7 for NOTRUNC "ADD 250" to PIC 99 COMP 13, the byte which fits; from Net Express 5.0 on it has
-        // "undefined results" (docs/evidence.md#mf-size-error-without-phrase), which `run.size-error-bytes` of MF says.
+        // "undefined results" (docs/evidence/micro-focus.md#mf-size-error-without-phrase), which `run.size-error-bytes` of MF says.
         let is_old = syntax.strip_prefix("MF:").is_some_and(|v| NET_EXPRESS_BYTES.iter().any(|n| n.eq_ignore_ascii_case(v)));
         if is_old && rules.run.bytes_size_errors == Some(SizeErrors::Undefined) {
             rules.run.bytes_size_errors = Some(SizeErrors::NotruncCut);

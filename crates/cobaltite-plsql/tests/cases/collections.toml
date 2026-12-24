@@ -519,14 +519,14 @@ message = ["ORA-06550: line 1, column 70:", "PLS-00382: expression is of wrong t
 
 [[case]]
 name = "IS NULL of an associative array is refused"
-manual = "LR 23, ch. 6, Collection Comparisons: an associative array is not compared to NULL; Oracle takes it (docs/evidence.md)"
+manual = "LR 23, ch. 6, Collection Comparisons: an associative array is not compared to NULL; Oracle takes it (docs/evidence/plsql.md)"
 block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; BEGIN IF a IS NULL THEN :1 := 'null'; END IF; END;"
 binds = [{ type = "text" }]
 refused = "IS NULL of an associative array"
 
 [[case]]
 name = "= NULL of a collection is refused"
-manual = "LR 23, ch. 6, Collection Comparisons: = and <> of a nested table and NULL are not allowed; Oracle takes it (docs/evidence.md)"
+manual = "LR 23, ch. 6, Collection Comparisons: = and <> of a nested table and NULL are not allowed; Oracle takes it (docs/evidence/plsql.md)"
 block = "DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN IF a = NULL THEN :1 := 'eq'; END IF; END;"
 binds = [{ type = "text" }]
 refused = "of a collection and NULL"

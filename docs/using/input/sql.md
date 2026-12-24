@@ -1,0 +1,887 @@
+# SQL
+
+English · [简体中文](../../zh/using/input/sql.md) · [日本語](../../ja/using/input/sql.md)
+
+Part of [Describing the input of a program](README.md). Related: [all docs](../../README.md)
+
+Without `[database]` there is no database, and nothing here knows what a statement does: `EXEC SQL` gets what the
+file has for its text; with it, an Oracle Database executes the statements of Pro\*COBOL, see
+[A database for Pro\*COBOL](databases.md#a-database-for-procobol). Without a description, programs with it are not executed.
+
+```toml
+other-sql = { sqlcode = 0, row-count = 1 }   # for INSERT, COMMIT, PREPARE...
+
+[[sql]]
+statement = "SELECT TABNAME INTO ... FROM CONFIG WHERE ..."
+rows = [["CUST2024"]]
+
+[[sql]]                                      # opens a cursor
+statement = "SELECT NAME, CITY FROM CUST2024"
+rows = [["SMITH", "BERN"], ["MEIER", { null = true }]]
+
+[[sql]]
+statement = "DELETE FROM CUST2024 ..."
+sqlcode = -911
+sqlstate = "40001"
+```
+
+`statement` is compared word by word, without regard to upper and lower case, spaces and line
+ends; `...` stands for any words. It can be the statement as it is in the program, such as
+`OPEN C1` or `EXECUTE S1 ...`, or the one which that executes: the query of the cursor, or the
+text given to `PREPARE` or `EXECUTE IMMEDIATE`. Each entry is for one execution, in the order of
+the file, and with `repeat = true` for all from then on.
+
+| Statement | What it needs |
+| --- | --- |
+| `SELECT ... INTO`, `VALUES ... INTO`, `SET :A = ...` | `rows` with one row, or with none for "not found" |
+| `OPEN` | `rows`, which the `FETCH` statements get one after another |
+| `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
+| `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
+| `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
+| `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."`; and `opens` with the rows of the cursor variables which it opens, see below |
+| `CALL ... INTO` of Pro*COBOL | the same as `CALL`, and `rows` with one row for the value which is returned, or with none |
+| `INSERT`, `UPDATE` or `DELETE` with `RETURNING ... INTO` of Pro*COBOL | the same as `SELECT ... INTO`: `rows` with one row, or with none for "not found" |
+| Any other | `sqlcode`; if it has no entry, what `other-sql` says |
+
+With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
+structure one for each item in it. Tables get one row in each occurrence. `{ null = true }` needs an indicator, and leaves the variable as
+it was. These can be there as well:
+
+- `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
+  an error if it is not there, and one of the programs uses `SQLSTATE`.
+- `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
+- `rowid`: Pro*COBOL, the ROWID of the last row which the statement inserted, updated or selected, which `CALL "SQLROWIDGET"` gives (G 10.2, 4-27).
+- `message`: for `SQLERRM`, which is empty without it.
+
+An entry can be for certain values in the host variables which the statement uses, and for
+`OPEN` also those in the query of the cursor. The others with the same text are for other values:
+
+```toml
+[[sql]]
+statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
+with = { WS-ID = 5 }                         # a text, a number, true, false or { null = true }
+rows = [["SMITH"]]
+```
+
+A name in `with` is written as in the statement; one of a table is `"NAMES(2)"`, one in a
+structure `"REC.ID"`. It is an error if the statement does not use it.
+
+In `OPEN ... USING`, the names in `with` are those of the host variables of the query of the cursor. A table
+of `USING` gives a value for each of its elements, `NAME(1)` to `NAME(n)`: `n` is the number of `FOR :n OPEN`,
+and without it all the elements of the smallest table. The answer can be written with or without the `FOR :n`.
+A scalar is a table of one element, and the smallest table counts (G 7-10, 7-7): with a scalar in `USING` as
+well only `NAME(1)` is given, and `FOR :n` can only be 1, as it must not exceed the smallest table (G 7-12).
+The same holds for `FOR :n OPEN` without tables, and for INSERT with tables and scalars in `VALUES`, which
+Pro*COBOL executes for the first element of the tables with a warning (G 7-10); so does Cobaltite.
+
+## Several rows, and not the next one
+
+`FETCH` with `PRIOR`, `FIRST`, `LAST`, `CURRENT`, `BEFORE`, `AFTER`, `ABSOLUTE` and `RELATIVE` needs a
+cursor with `SCROLL`. For Pro\*COBOL, with answers as with a database, a scrollable cursor follows OCI
+(under "A database for Pro\*COBOL" below). For the others, where it is after a `FETCH` beyond the ends
+is as in the SQL Reference of Db2. That tells two things about `NEXT` after the last row and `PRIOR`
+before the first one, so a `FETCH` for which it matters needs its own entry then.
+
+| | Db2: `FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle and HiRDB: `FETCH C INTO ...` with tables |
+| --- | --- | --- |
+| Rows | as `FOR` says, or else as many as the last rowset | as many as the shortest table has, or as `FOR :N FETCH` says |
+| Less than these are left | they are put into the tables, and it is "not found" | the same |
+| `SQLERRD(3)` | the rows of this `FETCH` | all rows of the cursor up to now |
+
+The form of the statement decides, not `--sql`. Rowsets need `WITH ROWSET POSITIONING` at the cursor.
+`PRIOR ROWSET` gives the `SQLCODE` 20237 if there are less rows before it.
+
+After the last row, and after `FETCH LAST`, Db2 tells how many rows a cursor with `INSENSITIVE` or
+`SENSITIVE STATIC` has, in `SQLERRD(1)` and `SQLERRD(2)`. Only `SQLERRD(2)` is set to that number. A
+program which looks at `SQLERRD(1)` then is stopped: the SQL Reference says that it has the number as
+well, other documents that both are one doubleword. It is stopped as well if it looks at either
+of them when it is not clear whether Db2 tells it there:
+
+- after another `FETCH` which ends on the last row;
+- for a cursor without `INSENSITIVE` and `SENSITIVE STATIC`, for which it depends on Db2;
+- after a `FETCH` which has its own entry.
+
+`SELECT ... INTO` with tables needs `sqlcode` if there are less rows than occurrences, as the
+documents do not tell it. `INSERT`, `UPDATE`, `DELETE` and `EXECUTE` with tables are one
+execution, for as many rows as the shortest table, `FOR :N INSERT`, `FOR :N ROWS` (Db2) or `BY :N ROWS`
+(`EXECUTE` of HiRDB) say. For `INSERT ... VALUES` the `row-count` is that number if its own entry does
+not have one. `statement` can leave out the `FOR :N` before the statement.
+
+## Keywords of Pro*COBOL as names
+
+A variable may have the name of one of the keywords of Pro*COBOL (G appendix B on B-1 to B-3; 256 words, the same in 10.1, 10.2 and 11.2); such names are not refused.
+
+- Appendix B says that such a name cannot be "used as variables in your program(s)", but 2-5 says that "any valid COBOL identifier can be used as a host variable identifier".
+- The manual's own programs and examples declare variables with these names and use them in SQL: `CONTEXT` (`EXEC SQL CONTEXT ALLOCATE :CONTEXT`) in the Sample Program ORACON (chapter 12 of 10.1, 10.2, 11.2 and 26), `PRECISION` and `SCALE` in Sample Program 10 (11-33), `FILENAME` and `DIRECTORY` (13-6, 13-19), `DATA` (10-15), and `HOUR` and `MINUTE` (4-17).
+- "An error may result if they are used as the name of a database object such as a column" (B-1) is the database, which is not here.
+
+All versions say the same (checked 2026-12-18):
+
+- The rule is in appendix C of the Programmer's Guide 8.1.5 to 9.2 ("should not be used" in 8.1.5 and 8.1.6, "cannot" from 9.0) and appendix B of 10.1 to 26, whose lists all have HOUR, PRECISION, SCALE and CONTEXT.
+- The guides of 8.0.5 to 26 have the host variables HOUR, PRECISION and SCALE in their examples, from 8.1.6 on `:CONTEXT` too.
+- The guide of 8.0.5 lists only the reserved words of Oracle8 (appendix C), for "database objects", and the Precompilers 1.8 Programmer's Guide (appendix B) the reserved words of Oracle, which "cannot be redefined", and its keywords, which "can be redefined"; neither has the rule.
+
+The names of programs are not refused either: Table B-1 (B-3) of "Reserved Namespaces" asks to "avoid" names of subprograms which begin as those of the libraries of Oracle (O, S, L, NS...), "because of potential name conflicts" when they are linked; it names no symbols.
+
+### Reserved words of PL/SQL in SQL
+
+In SQL it is the reserved words of PL/SQL which Pro\*COBOL refuses as names: it "generates an error when PL/SQL reserved words are used in SQL statements", unless they are in double quotes (SQLCHECK: 14-28 of the Programmer's Guide 10.2, the same in 8.1.5 to 26; 7-35 of 8.0.5 and chapter 6 of the Precompilers 1.8 Programmer's Guide with SQLCHECK=SYNTAX or SEMANTICS, SYNTAX being its default).
+
+- With SQLCHECK=NONE of 1.8 and 8.0.5, in `precompiler-options`, with `--precompiler-option`, or in EXEC ORACLE OPTION from where it is on, they are not reported.
+- From 8.1.5 on SQLCHECK has no NONE (14-28 of 10.2), which is then refused.
+- SQLCHECK in the program cannot be higher than from outside it (7-35 of 8.0.5).
+
+Strict mode with `--sql oracle` reports them with the list of the PL/SQL of the same release:
+
+- appendix E or F of the PL/SQL User's Guide and Reference 2.3 (for 1.8), 8.0, 8.1.5, 8.1.6 (8.1.6 and 8.1.7), 9.0.1 and 9.2 (9.2 and 10.1), and Table D-1 of 10.2;
+- Table D-1 of the PL/SQL Language Reference 11.1 and 11.2 to 26 (85 words, the same in all of them).
+
+The list of 9.0.1 breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE are in the lists of 8.1.6 and 9.2 both, so they are taken for 9.0 too. That of 2.3 is an image.
+
+Where they are reported:
+
+- Reported where a name names a database object: a table, its schema and alias, the alias of a column, and the columns of DECLARE TABLE, of the lists of INSERT and SET and of expressions.
+- Not reported: the pseudocolumns and functions without arguments which are reserved words, CURRVAL, LEVEL, NEXTVAL, ROWID (also after a table), ROWLABEL, ROWNUM, SYSDATE, UID and USER (Tables 3-2 and 3-3 of the Precompilers 1.8 Programmer's Guide); a host variable; anything in PL/SQL.
+- Those of later releases, as ORA_ROWSCN or SYSTIMESTAMP, are not reserved words, and a column may have their names.
+
+### SQLCHECK of Pro\*COBOL
+
+Strict mode follows SQLCHECK as the page of the option says: with SYNTAX, the default, a block of PL/SQL is reported; with SEMANTICS (or FULL) the names of the data manipulation statements are checked against DECLARE TABLE. Running a program does not depend on SQLCHECK.
+
+- "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed" (Programmer's Guide 19c, 14.7.54, GUID-314BF652; 10.2, 14-28; 8.0.5, 7-35, also for NONE; chapter 6 of the Precompilers 1.8 Programmer's Guide). "You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block" (6.1.4, GUID-10E4FE55). CALL is no block and is not reported.
+- With SEMANTICS the tables of SELECT, INSERT, UPDATE, DELETE and the query of DECLARE CURSOR (the statements which 14.7.54 names) must be in a DECLARE TABLE unless USERID is given: "every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement" (D.3.1.2, GUID-5667B44F).
+- With USERID Pro*COBOL reads the other tables from the data dictionary, which strict mode does not; but "A DECLARE TABLE definition overrides a data dictionary definition", so the columns of a declared table are still checked (D.3, GUID-A93A8256).
+- A column is reported when it is not in the DECLARE TABLE of its table: qualified by the table or its alias, or unqualified where every table of the statement is declared with its columns.
+- SQLCHECK lowered in the program (EXEC ORACLE OPTION) holds from where it stands.
+- Test `sqlcheck_semantics_of_pro_cobol`.
+
+Not checked, and why:
+
+- Statements with AT, as "Pro*COBOL checks only the syntax of remote data manipulation statements"; tables of a database link (`@`).
+- The names in a block of PL/SQL, which may be those of the block itself; MERGE and the other statements, which 14.7.54 does not name.
+- Unqualified columns beside a table of the data dictionary, a common table expression, a derived table or JSON_TABLE, whose columns strict mode does not know.
+- The pseudocolumns of chapter 3 of the SQL Language Reference 19 and the functions without arguments (CURRENT_DATE, SYSTIMESTAMP and the others), and the aliases of the select list.
+- 14.7.54 and 6.1.4 also ask for USERID with a block of PL/SQL, while D.3.1.2 says a check without connecting works "as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block". Strict mode cannot tell such calls from the block's own subprograms, so it does not ask for USERID.
+
+MAXLITERAL in the program counts once, before the first EXEC SQL statement: "Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement" (14.7.31, GUID-EF5CB1FC). Strict mode reports such a statement; it changes nothing when the program runs.
+
+## EXEC SQL VAR and ARRAYLEN of Pro*COBOL
+
+`EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66), which changes what it sends and what it receives. A host variable of `PIC N` or `PIC G` cannot have a VAR.
+
+- `CHARF` keeps trailing blanks, `VARCHAR2` strips them, `STRING` and `CHARZ` end with LOW-VALUE, and `RAW` sends the bytes as they are.
+- `VARCHAR`, `VARRAW`, `LONG VARCHAR` and `LONG VARRAW` have a length field before the data (which a group can hold as its first item).
+- The scale of `DECIMAL` and `DISPLAY` rounds the value.
+- ANSI dynamic SQL takes its type code and length from the VAR when `TYPE` and `LENGTH` are not set.
+- `NUMBER` and `VARNUM` hold the internal format of Oracle numbers (an exponent byte and up to 20 base-100 digits, G 8.0.5 4-13, Table 4-13 on 4-38 of 10.2), which a number of the description is put in. Only the bytes of the number are set, after a length byte for VARNUM, and the rest stays as it was. On input NUMBER takes all bytes of the host variable, VARNUM as many as its length byte says.
+- `DATE` holds the 7 bytes of Table 4-3 on 4-4, which a text `YYYY-MM-DD` or `YYYY-MM-DD HH:MI:SS` of the description is put in (a negative year is before the Common Era), and which input gives as `YYYY-MM-DD HH:MI:SS`.
+- `{ hex = ... }` puts its bytes as they are into any of them.
+- `ROWID` keeps the bytes of the description and of the host variable as they are: the manuals say that one "can assume nothing about its contents" (10.2, 4-7) and that its size is system-specific (8.0.5, 4-14).
+- `CONVBUFSZ` has no effect, as there is no conversion between character sets.
+
+`EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12, 6-13): a statement uses that many elements, or fewer if the table is shorter.
+
+- When a host table of `EXECUTE ... USING` has `ARRAYLEN ... EXECUTE`, each host variable there has to be such a table or a scalar, else the program is in error, as Pro*COBOL gives an error when it precompiles (6-13).
+- A host table in a block of PL/SQL (`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`) is passed whole, or as many elements as ARRAYLEN says, and the block is executed once (6-11, 6-12): `with` gives the elements, as `NAMES(1)`.
+- A block, or a procedure it calls, can also give such a table back, OUT or IN OUT, as Sample Program 9 does
+  (6-10, 6-18 to 6-21): `sets` gives its elements, as `"NAMES(2)" = "X"`, and those it does not give keep their
+  values. `sets` cannot give the table itself, nor an element beyond those passed.
+
+A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `sets`, as `sets = { COMM = { null = true } }`. It is the same with `[database]`.
+
+- With an indicator the host variable is left as it is and the indicator gets -1, as a value sets it to 0 (G 6-2, 6-9).
+- Without one it is ORA-01405 with SQLSTATE 22002, whatever UNSAFE_NULL is, as the option "has no effect on host variables in an embedded PL/SQL block" (14-30). The host variable is left. As the manual does not tell what the other host variables of the block get then, none is set, and the interpreter ends a program which uses one of them before it is given a value (a compiled program refuses the block when it gives back others as well).
+
+Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is refused (G 4-21, 14-31).
+
+The indicator of a host group can be a group (of which there can be fewer than the items, the first ones) or an elementary indicator table; for a table of groups it can be one elementary indicator table (G 4-20, 7-15). A shorter elementary indicator table for an elementary host table is refused.
+
+`EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and after themselves as the other data definition statements do (SQL Language Reference 23, chapter 10).
+
+`CALL "SQLGLM"` and `CALL "SQLGLS"` work in the interpreter and in compiled programs:
+
+- `CALL "SQLGLM"` gives the full message of the last answer with `message` (`SQLERRMC` holds its first 70 bytes and `SQLERRML` their length), cut to MAX-SIZE and at most 512 bytes, blank-padded in MSG-TEXT, with its length in MSG-LENGTH. The Programmer's Guide of 8.0.5 to 26 gives no format of the message beyond that of SQLERRMC; the message is what `message` of the description has.
+- `CALL "SQLGLS"` gives the text of the most recently parsed SQL statement — of a prepared statement after PREPARE, or the dynamic statement of EXECUTE IMMEDIATE and EXECUTE — blank-padded in SQLSTM, its length in STMLEN (0 if there is none or the buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNECT, COMMIT, FETCH, ROLLBACK and RELEASE).
+  - SQLSTM gets the bytes which Pro\*COBOL has for the text, in the interpreter, compiled programs and Java alike (T0300). These are the bytes of the source or of the host variable of dynamic SQL, in the character set of NLS_LANG (12.2, 4-33; GUID-50BE1BB8), cut before a character; STMLEN counts bytes.
+  - A character which the encoding has at two codes keeps the code of the source (GUID-372A5104): X'8790' of Shift_JIS for ≒ comes back as X'8790', not as X'81E0', the code of JA16SJIS.
+  - Refused where those bytes are not known, two codes of one character in the text or a text not read from a file, but only when such a character lies within the bytes given (STMLEN); the bytes before it are given. A prepared statement keeps its codes until EXECUTE and OPEN.
+  - Also refused: a text with characters other than ASCII when the description does not tell NLS_LANG, and a character which the set of NLS_LANG does not have (US7ASCII when NLS_LANG is not set). A static text meets this only with a host variable whose name is not ASCII: the name is in the text which Pro\*COBOL has, but not in the one which goes to the database (T0301). Test: `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22` (also in Java).
+  - Tests: `sqlgls_gives_the_codes_of_the_source_8_16` (cobaltite-interp tests/sql/cases.rs, also in Java); tests/compile/sql-oracle-sqlgls-sjis.cbl (cobaltite-cli, compiled as with `run`).
+
+`CALL "SQLROWIDGET" USING context rowid` puts the ROWID of the last row inserted, updated or selected in that runtime context into the universal ROWID `rowid` (G 10.2, 4-27). It works in the interpreter, in compiled programs and in Java:
+
+- The ROWID comes from `rowid` in the answer of that statement, or with `[database]` from the database. Oracle Database Free 23 gives one after `INSERT`, `UPDATE` and `DELETE` (that of the last row), but none after a query, even `FOR UPDATE`, nor after a block of PL/SQL, so with `[database]` a call after those is refused. Tests: `sqlrowidget_of_pro_cobol` in crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/compile/sql-oracle-rowid and tests/oracle/rowidget.
+- Both arguments must be allocated: the context by `CONTEXT ALLOCATE`, the ROWID by `ALLOCATE`. Otherwise the call is refused, as the manual says that they have to be, but not what happens then (4-27).
+- Refused: a call after a statement which found no row or ended with an error, or whose answer has no `rowid`, or for which the database gave none. A call before any such statement in the context is refused too. The manual does not say what SQLROWIDGET gives then.
+
+<a id="sqlrowidget"></a>
+
+The default runtime context of `SQLROWIDGET` is a null address or 0 `BY VALUE`, and works in the interpreter and in compiled programs; Java refuses it. The guide passes `NULL`, or `BY VALUE` an item of `S9(9) COMP VALUE 0` "If your compiler does not allow using the figurative constant NULL in a CALL statement" (G 10.2, 4-27; 26ai, 4.8.1).
+
+- `CALL "SQLROWIDGET" USING NULL rowid`, the form of the guide, where the dialect allows `NULL` as an argument: GnuCOBOL, which passes a null address for it ([compatibility.md](../../dialects/compatibility/README.md#null-as-an-argument-of-call)). Micro Focus, IBM, NetCOBOL, Hitachi, RM/COBOL, ISO 1985 and cobc `-std=cobol85` refuse it, each with its page.
+- `CALL "SQLROWIDGET" USING BY VALUE NULL-CONTEXT BY REFERENCE rowid` with `01 NULL-CONTEXT PIC S9(9) COMP VALUE ZERO`, in every dialect which has `BY VALUE`. Another value `BY VALUE` is refused, as the guide passes only 0 so.
+- `CALL "SQLROWIDGET" USING OMITTED rowid`, as `OMITTED` passes the null address that `NULL` stands for: "equivalent to passing a null address" (Micro Focus, HRLHLHPDF804); the program which is called finds the address of the parameter NULL (IBM, "Testing for OMITTED arguments", Enterprise COBOL 6.4 Programming Guide, p. 567; RM/COBOL Language Reference Manual, second edition, p. 281; cobc 3.2, measured).
+- An item of `SQL-CONTEXT` which holds 0 (after `CONTEXT FREE`, E-15) passed `BY REFERENCE` is still a context which is not allocated, not the default one: the routine gets its address, not a null one.
+- An item of `SQL-ROWID` or another handle without a `VALUE` starts null where pointers do, as with GnuCOBOL, whose items without a `VALUE` get a first value. Before T0023 that first value was refused for the handles, which made every GnuCOBOL program with `SQL-ROWID` fail to run.
+- Java refuses the translation of a call with the context `BY VALUE`, and of any `CALL` with `OMITTED` or `NULL`, as `CobolSql.sqllib` is not told how an argument is passed yet.
+- Tests: `sqlrowidget_in_the_default_context_of_pro_cobol` in crates/cobaltite-interp/tests/sql/cases.rs (GnuCOBOL with `NULL`, IBM and Micro Focus with `OMITTED` and 0 `BY VALUE`); apps/cobaltite-cli/tests/compile/sql-oracle-rowid-null-gc (GnuCOBOL, `NULL`) and sql-oracle-rowid-default (Micro Focus, 0 `BY VALUE` and `OMITTED`), each with a `.shows`; with Oracle Database Free tests/oracle/rowidget-default (IBM, 0 `BY VALUE`).
+
+Without a `message`, a statement which ends with "no data found", SQLCODE +1403 or +100 with MODE=ANSI, gets `ORA-01403: no data found` in SQLERRMC and its length in SQLERRML, with answers and with `[database]`:
+
+- SQLERRMC holds "the message text for the error code stored in SQLCODE" (Programmer's Guide 12.2, 8-9, 8-13; the same in 8.0.5 and 26).
+- The text is that of Oracle Database Error Messages 8.0.5 (15-111), 11.2 (3-39), 12.2 (68-47) and 21 (72-59), the same in all of them.
+
+A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE` and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones back with `sets`, named by the host variable of USING or by the placeholder of the block; the tables in the block are found from its statements (G 9-22).
+
+## Pseudotypes of Pro*COBOL
+
+`SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB` and `SQL-BFILE` are
+pseudotypes of Pro*COBOL for host variables without a picture (G Table 4-6 on 4-12, 4-25, 6-23, 12-6, 13-5).
+What the precompiler makes of them is mostly not told: a `SQL-CURSOR` variable "is implemented as a COBOL
+group item in the code that Pro*COBOL generates" (6-22), without its fields, and the others are handles to
+memory which `ALLOCATE` gives (E-7, E-37). Checked in the Programmer's Guide of 8.0.5 to 26, the Release Notes
+of 12.1 to 23, the Precompilers 1.8 Programmer's Guide and the Pro*COBOL 1.8 Supplement: no version tells more.
+Here they are opaque handles. `SQL-CONTEXT` has the 4 bytes of the `S9(9) COMP` items which the manual's
+example passes to a subprogram that redeclares them as `SQL-CONTEXT` (12-5, 12-6), and counts as a signed
+binary number of 9 digits. The others have the length of an address of the dialect, and count as pointer
+items, so COBOL statements do not compute with them, and the description of the input puts no value into them.
+
+## Handles and runtime contexts of Pro*COBOL
+
+`ALLOCATE :v` and `FREE :v` take a host variable of `SQL-CURSOR`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`,
+`SQL-NCLOB` or `SQL-BFILE`, and `CONTEXT ALLOCATE :c` and `CONTEXT FREE :c` one of `SQL-CONTEXT` (E-7, E-14,
+E-15, E-37, 13-6); another one is refused. None asks the database, except that with a database an internal
+LOB of `ALLOCATE` is made empty there (see below): `ALLOCATE` puts a new handle into the
+variable, which is not 0, and `FREE` gives it back. `CONTEXT FREE` puts a null pointer, 0, into the variable
+(E-15); `FREE` does not, as the manual does not say so. `FREE` of a handle which is not allocated, or no
+more, stops the run, as the manual only says that it has to be (E-15, E-37). `ALLOCATE` and `FREE` of a
+table of locators are for as many elements as `FOR :n` says, or for all (13-6).
+
+`CONTEXT USE :c` and `CONTEXT USE DEFAULT` count for the executable statements after them in the source, as
+`WHENEVER` does (12-6, E-15). Each runtime context has its own connections (12-7, example 1), so here its own
+prepared statements, open cursors and descriptors: a cursor opened in one is not open in another. A statement
+after `CONTEXT USE :c` with a context which is not allocated stops the run (12-6, E-15).
+
+A host variable of `SQL-CONTEXT` in any other SQL statement is refused: a runtime context has no external
+datatype (Table 4-6 on 4-12), and the guide takes one only in `CONTEXT ALLOCATE`, `USE` and `FREE` and in
+`CALL "SQLROWIDGET"` (12-6, 4-27, E-14, E-15). Test: `handles_of_pro_cobol` in
+crates/cobaltite-interp/tests/sql/cases.rs.
+
+`ENABLE THREADS` needs the precompiler option THREADS=YES, and is refused without it (E-27). It must be
+executed once, before all other executable statements (12-6, E-27); a second one, or one after another
+statement, stops the run, as the manual does not say which error it is. With THREADS=YES each executable
+statement other than `ENABLE THREADS`, `CONTEXT ALLOCATE` and `CONTEXT FREE` must be after a `CONTEXT USE` of
+a context, not of `DEFAULT`, or it is refused, as the precompiler does (12-5, 14-29). The threads themselves
+are not started here: COBOL starts them, not SQL.
+
+## Cursor variables of Pro*COBOL
+
+A cursor variable, of `SQL-CURSOR`, is opened by a block of PL/SQL, directly with `OPEN :cv FOR ...` or by
+a stored procedure which it calls (6-23, 6-24). Its answer gives the rows of the query in `opens`, by the name
+of the host variable, which must have been allocated:
+
+```toml
+[[sql]]
+statement = "EXECUTE BEGIN demo_cur_pkg.open_emp_cur(..."
+sqlcode = 0
+[sql.opens]
+EMP-CURSOR = [["ADAMS"], ["BLAKE"]]
+```
+
+Opening one which is open opens it again, as `OPEN ... FOR` of PL/SQL does. `FETCH :cv INTO ...` gets the next
+row, or the next rows into tables, as `FETCH` of a cursor does: with NOT FOUND when there are fewer, and
+SQLERRD(3) counting all which were fetched (6-24, 8-6); an answer for the `FETCH` itself is taken first. It has
+no other form, nor a descriptor (6-24). `CLOSE :cv` closes it (6-25), and `FREE :cv` too. `FETCH` of a cursor
+variable which is not allocated or not open stops the run, as the manual only says that it cannot be done
+(6-25). After `COMMIT` or `ROLLBACK` a `FETCH` needs an answer, as whether the cursor variable is still open
+depends on its query, which Pro*COBOL does not see. A cursor variable in `USING` of dynamic SQL is refused, and
+so is `opens` in the answer of a block of dynamic SQL: "Cursor variables are not supported in dynamic SQL" (6-27).
+
+## LOBs of Pro*COBOL
+
+A locator of `SQL-BLOB`, `SQL-CLOB` or `SQL-NCLOB` gets an empty LOB from `ALLOCATE` (13-5); one of `SQL-BFILE` has no file until `LOB FILE SET` or a statement gives it one (13-6). NULL is a locator which is not initialized, and needs no indicator (13-8).
+
+- A statement which gets a LOB into such a host variable takes it from its answer: the text of a CLOB or NCLOB, a text or `{ hex = "..." }` for a BLOB, and `"directory/filename"` for a BFILE, split at the first `/`.
+- The other way round, a locator in `VALUES` or `WITH` gives the database the text of the CLOB, the bytes of the BLOB in hexadecimal, two upper-case digits each, or `directory/filename`, and NULL if it is not initialized.
+- A host variable of `SQL-ROWID` keeps the text which an answer gives it in the same way.
+- A block of PL/SQL, also one of dynamic SQL, sets a locator through the `sets` of its answer, as an OUT or IN OUT parameter, which the manual implies when it allows only IN for a locator written through the LOB Buffering Subsystem and not flushed (13-7). Such a locator, and `SELECT` into a locator for which buffering is enabled, stop the run.
+
+The files of BFILEs are in the description of the input, by the alias of their `DIRECTORY` and their `FILENAME`
+as `LOB FILE SET` or `BFILENAME` give them, which must be the same, also in case:
+
+```toml
+[[bfiles]]
+directory = "LOB_DIR"
+filename = "image.gif"
+content = { hex = "474946383961" }  # or a text
+```
+
+The statements of LOBs (13-8 to 13-19, E-42 to E-50) are executed without asking the database. Amounts and
+offsets are of bytes for BLOBs and BFILEs, of characters for CLOBs and NCLOBs, and an offset starts at 1, which
+is also its default (13-7, 13-8):
+
+- `READ` reads from the offset into the buffer, whose length is `WITH LENGTH`, else that of the host variable,
+  the text of `VARCHAR`, or what follows the length field of `EXEC SQL VAR`; characters are put in as UTF-8,
+  and only as many as fit. An amount of 0, or one larger than the buffer, reads by polling: each `READ` gives
+  the next piece, and the one which reaches the end gives NOT FOUND, 1403 or what MODE makes of it, with the
+  amount of that last piece (13-15, 13-20). Read at once, NOT FOUND comes only when the offset is after the
+  end. A CLOB is padded with spaces in a buffer of fixed length; for a BLOB the rest of the buffer is left as
+  it was. A BFILE must have been opened by that locator (13-16).
+- `WRITE` writes the buffer at the offset, or at the end with `APPEND`, with zero bytes or spaces before it if
+  that is after the end; `ONE`, the default, writes the amount, which the buffer must have; `FIRST`, `NEXT` and
+  `LAST` write each piece after the one before, and `LAST` puts the sum into the amount, which must not be
+  less than that of `FIRST` (13-17). `NEXT` and `LAST` with an offset are refused, as the manual does not
+  have one there.
+- `COPY` and `LOAD FROM FILE` stop at the end of the source without an error, and fill a gap with zero bytes
+  or spaces (13-10, 13-14). `LOAD` puts the bytes of the file into a CLOB or an NCLOB as AL16UTF16, pairs
+  of bytes, big-endian, as the database reads them (below), without converting them, and drops a byte left
+  over; it needs a BFILE which that locator opened, as `READ` does; the manual does not say so for `LOAD`.
+- `ERASE` overwrites with zero bytes or spaces up to the end, and returns how many (13-12); `TRIM` to a
+  length larger than the current one is an error (13-17); `APPEND` adds a LOB of the same type (13-8).
+- `ASSIGN` makes both locators refer to the same LOB, or file (13-9); a BFILE is open only by the locator
+  which opened it (13-14).
+- `CREATE TEMPORARY` gives an empty temporary LOB, and `FREE TEMPORARY` frees it and leaves the locator not
+  initialized (13-10, 13-13).
+- `OPEN` opens a LOB READ ONLY, its default, or READ WRITE, and `CLOSE` closes it; for an internal LOB that is
+  of the LOB, for a BFILE of the locator (13-14). At most 32 LOBs and 10 BFILEs are open at once, the latter
+  being the default of `SESSION_MAX_OPEN_FILES`. `FILE CLOSE ALL` closes all BFILEs (13-12).
+- `DESCRIBE` puts the attributes into their host variables, and SQLERRD(3) tells how many (13-18, 13-19).
+  `DIRECTORY` and `FILENAME` are cut to fit, and their indicator gets their length then. `CHUNKSIZE` is
+  refused, as the database chooses it.
+- `ENABLE BUFFERING`, `DISABLE BUFFERING` and `FLUSH BUFFER` follow whether buffering is enabled; writes are
+  made at once, but as with the LOB Buffering Subsystem, other statements than `ASSIGN`, `READ` and `WRITE`
+  with such a locator, writing after the end, `DISABLE BUFFERING` before `FLUSH`, and `COMMIT` before it,
+  are refused (13-7, 13-11).
+
+The manual calls these errors, without saying which; they stop the run:
+
+- a LOB or BFILE which is not initialized; a locator which is not allocated;
+- types which differ in `APPEND`, `ASSIGN` and `COPY`;
+- a BFILE where only an internal LOB is meant, or the other way round;
+- writing to a LOB opened READ ONLY, or to a BFILE;
+- closing what is not open;
+- `COMMIT` while a LOB is open (13-9);
+- locators of different databases in one statement (13-7);
+- an amount or offset beyond 4 gigabytes (13-7).
+
+What the manual leaves open stops the run as well:
+
+- changing the empty LOB of `ALLOCATE`, which is in no table;
+- changing a LOB of a table whose row was not locked, by `FOR UPDATE` or by the `INSERT` or `UPDATE` whose `RETURNING` gave it (13-5);
+- a locator of a LOB of a table after its transaction ended, by `COMMIT`, `ROLLBACK` or a data definition statement (13-3);
+- opening what is open.
+
+`ROLLBACK` discards the LOBs which are open (13-9).
+
+## COMMIT of Pro*COBOL
+
+`COMMIT` has `COMMENT 'text'` and `FORCE 'text' [, integer]` as alternatives, and `RELEASE` comes after
+`COMMIT [WORK]` or after `COMMENT`, not after `FORCE` (G E-11):
+`COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`.
+`COMMIT` with `COMMENT` ends the current transaction as `COMMIT` does; `COMMIT FORCE` commits only the
+in-doubt transaction and leaves the current one, so it does not close a cursor which is FOR UPDATE (G 3-17, E-11).
+
+## DESCRIBE
+
+Only the `SQLDA` of Db2 is filled, with the names of columns:
+
+```toml
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"   # or "DESCRIBE S1 ..."
+columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRICE", type = 485, length = [7, 2] }]
+```
+
+`type` and `length` are `SQLTYPE` and `SQLLEN`, for decimal numbers the precision and the scale. A
+statement which is not a query has `columns = []`. An entry with `columns` is only for `DESCRIBE`, so
+`OPEN` needs another one with `rows`. If `SQLN` is less than the number of columns, only
+`SQLD` tells that; add `sqlcode = 236` if the database does so. A column of characters or graphic
+characters (`SQLTYPE` 448 to 473) needs its `ccsid`, which goes into the last two bytes of `SQLDATA`; it is 65535
+for `FOR BIT DATA`. Large objects are refused. `OPEN`, `FETCH` and `EXECUTE` with a
+descriptor need `SQLDATA` and `SQLIND` which are pointers. A `SQLNAME` of 8 bytes which starts with `X'0000'` and has
+the flag `X'0001'` in bytes 5 and 6 describes a host-variable array, with the number of its elements in bytes 7 and 8:
+a `FETCH` of a rowset needs them, a `FETCH` of one row fills the first elements, and `EXECUTE ... FOR n ROWS` takes `n`
+of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`.
+
+## Descriptors of Pro*COBOL
+
+With `--precompiler-option DYNAMIC=ANSI`, or `MODE=ANSI`, Pro*COBOL keeps the descriptors of ANSI dynamic SQL (Pro\*COBOL Programmer's Guide 10.2, chapter 10). Without the option they are refused.
+
+- Taken: `ALLOCATE`, `DEALLOCATE`, `SET` and `GET DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING [SQL] DESCRIPTOR` of `EXECUTE` and `OPEN`, and `INTO [SQL] DESCRIPTOR` of `FETCH`.
+- Refused: `INTO DESCRIPTOR` of `EXECUTE` and `OPEN`, as the manual does not say which descriptor the host variables of `RETURNING` belong to.
+- The descriptors live as long as the program runs; `GLOBAL` ones are known to all files, `LOCAL` ones (the default) only to the file which allocated them.
+
+`DESCRIBE OUTPUT` needs an answer with `columns`, each with what the database tells about the column:
+
+```toml
+[[sql]]
+statement = "DESCRIBE OUTPUT S1 ..."
+columns = [
+  { name = "ENAME", oracle-type = 1, oracle-length = 10, nullable = 1 },
+  { name = "EMPNO", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 },
+]
+```
+
+`oracle-type` is the type code which the database gives: an Oracle type with `TYPE_CODE=ORACLE`, an ANSI code of Table 10-1 or the negative of an Oracle code with `TYPE_CODE=ANSI`. `oracle-length` is `LENGTH`, in characters for NCHAR and otherwise in bytes. The others are optional:
+
+- `precision`, `scale`;
+- `nullable` (1 if the column can have NULL values);
+- `octet-length`, `internal-length`, `character-set`;
+- `national-character` (2 for NCHAR or NVARCHAR2, 1 for a character column, 0 otherwise).
+
+A column has either `type` and `length` of Db2 or these, not both. `DESCRIBE INPUT` tells `COUNT` and the names of the bind variables, as the text of the statement has them.
+
+The DATA of an item is converted by its TYPE as the codes of Table 11-2 (11-12) have it: TYPE_CODE=ORACLE takes those codes, TYPE_CODE=ANSI those of Table 10-1 (10-3) and the negative of an Oracle code. With value semantics TYPE has to be set before DATA. For a host variable of `PIC X(n)`, as `EXEC SQL VAR` gives them (4-6 to 4-8):
+
+- VARCHAR (9) and VARRAW (15) have a length field of two bytes before the data;
+- LONG VARCHAR (94) and LONG VARRAW (95) one of four;
+- RAW (23) and LONG RAW (24) are the bytes as they are;
+- NUMBER (2) is the bytes of the internal format of Oracle (4-7), as with `EXEC SQL VAR ... IS NUMBER`: Table
+  11-2 gives it `PIC X(n)`.
+
+VARCHAR2 (1) is for a `PIC X(n)` with any MODE. Table 11-2 tells which COBOL datatype goes with a code ("PIC X(n)
+when MODE=ANSI" is the one which is VARCHAR2 by itself), not which codes may be set: "you must set the type to be
+the external type of your host variable" (10-12). Sample Program 12 sets 1 for a `PIC X(80)` with DYNAMIC=ANSI only
+(10-22 to 10-25), and the samples of Method 4 coerce to 1 (11-16). The guides of 8.1.5 to 26 have the same table
+and samples; 8.0.5 has no ANSI dynamic SQL.
+
+An output item needs only TYPE and LENGTH before the `FETCH`, set or from `DESCRIBE OUTPUT`. Without DATA the
+`FETCH` keeps each value in the item, by its TYPE and LENGTH, and `GET DESCRIPTOR ... DATA` copies it into its
+host variable, as into any host variable: a number as characters for a `PIC X`, and cut with `SQLWARN1` if it does
+not fit. The guide says to set the outputs "before doing a FETCH", and "After the FETCH of the output descriptor,
+use GET DESCRIPTOR to access the returned data" (10-4); ANSI value semantics "makes a copy", which only `REF DATA`
+does not (10-5). Sample Program 12 does this (10-24, 10-25), in all the guides of 8.1.5 to 26.
+
+What is refused, as the manuals do not tell it:
+
+- VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),
+  and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING, as the manual does not
+  say which COBOL datatypes they are for;
+- LENGTH without a value with TYPE_CODE=ANSI (the default lengths are not in the manual); RETURNED_LENGTH for
+  anything but VARCHAR2 (1) and LONG (8), as it is "undefined for fixed-length character types" (10-12, 10-19);
+  RETURNED_LENGTH in `PIC S9(9) COMP`, which 10-4 does not allow and the example on 10-6 has;
+- what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not (10-10,
+  10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number of the bind
+  variables, OPEN without USING for a statement which has them (10-18), and an item number which is not above 0
+  (10-11). Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index", but not which
+  statements give them.
+  - Looked for in the Programmer's Guide 8.1.5 to 26 (chapter 10, appendix E, Table 8-4), the
+  Release Notes 12.1 to 23, Getting Started 8.1.6 to 10.2, the Pro\*COBOL Supplement and the Pro\*C/C++ Programmer's
+  Guide 1.8, and the SQL Language Reference 19, 23 and 26;
+- INTO DESCRIPTOR of EXECUTE and OPEN, which is for the returning clause of DML (10-17, 10-18): no manual says which
+  descriptor the host variables of RETURNING belong to, nor has an example (the Programmer's Guide 8.0.5 to 26, the
+  SQL Language Reference 19, 23 and 26, the Pro\*C/C++ Programmer's Guide 19).
+
+`FETCH ... USING DESCRIPTOR` is taken as `INTO DESCRIPTOR`: the example on 10-7 writes USING, the syntax on 10-19
+INTO.
+
+### The SQLDA of Method 4
+
+The SQLDA of Oracle dynamic SQL Method 4 is a group item of the program, named without a colon or quotes (Pro\*COBOL Programmer's Guide 10.2, chapter 11):
+
+- `DESCRIBE [SELECT LIST FOR] statement INTO group` and `DESCRIBE BIND VARIABLES FOR statement INTO group`;
+- `USING DESCRIPTOR group` of `OPEN`, `EXECUTE` and `FETCH`.
+
+How these statements get their data:
+
+- `DESCRIBE BIND VARIABLES FOR` takes the names of the placeholders from the text of the prepared statement, so it needs no answer.
+- `DESCRIBE SELECT LIST FOR` needs one with `columns`, as for `DESCRIBE OUTPUT`; for the SQLDA `nullable` is required, and `precision` and `scale` for a NUMBER column.
+- `OPEN` and `EXECUTE ... USING DESCRIPTOR` take the values of the bind variables from the buffers which the SQLDA addresses, and match an answer by their names in the text of the statement.
+- `FETCH ... USING DESCRIPTOR` puts the rows into those buffers, with the types and lengths of the SQLDA.
+
+The buffers, by external datatype:
+
+- NUMBER (2), FLOAT (4), VARNUM (6), VARCHAR (9), ROWID (11), DATE (12), VARRAW (15), RAW (23), LONG RAW (24), LONG VARCHAR (94) and LONG VARRAW (95) have the format which EXEC SQL VAR gives them (Table 11-2 on 11-12 refers to chapter 4 for it), with the length field of VARCHAR and the like in the buffer; with little-endian rules that length field is in the byte order of the machine, unlike EXEC SQL VAR (see below). So a NUMBER column which is not coerced is fetched in the internal format of Oracle (11-14).
+- DECIMAL (7) needs a conversion format string, `PP.+SS` or `PP.-SS` at the address in SELDFMT or BNDDFMT with its length in SELDFMTL or BNDDFMTL, which gives its precision and scale (11-7, 11-8). The format is only read for it, as the manual has formats only for packed decimals, and a negative scale is refused.
+- Refused: STRING (5) and CHARZ (97), as Table 11-2 has them for EXEC SQL VAR only; UNSIGNED (68), as it has it as not supported; DISPLAY (91), as the SQLDA has no scale for it.
+
+More of Method 4, as it is here:
+
+- The SQLDA is found by the names of its fields (11-4 to 11-10): SQLDNUM, SQLDFND, and a table which
+  OCCURS (SELDVAR or BNDDVAR) of SELD*/BNDD* V, FMT, VLN, FMTL, VTYP, I, H-VNAME, H-MAX-VNAMEL,
+  H-CUR-VNAMEL, and optionally I-VNAME, I-MAX-VNAMEL and I-CUR-VNAMEL. SELDFCLP/BNDDFCLP and
+  SELDFCRCP/BNDDFCRCP (reserved, zero, 11-10) are not looked at. `DESCRIBE statement INTO group` is
+  `DESCRIBE SELECT LIST FOR` (11-17).
+- `CALL "SQLADR"` stores the address of BUFFER in ADDRESS (11-10); `CALL "SQLPRC"` and `CALL "SQLPR2"`
+  give the precision and scale of a length (11-14, 11-15); `CALL "SQLNUL"` clears the high bit of a datatype
+  code and gives the NULL status (11-15). They work in the interpreter and in compiled programs, as the
+  SQLDA does.
+- DESCRIBE BIND VARIABLES FOR sets SQLDFND (negative when there are more than SQLDNUM, 11-5), the names of
+  the placeholders and their lengths (and those of indicators, written `:NAME:IND`), and the datatype codes
+  to zero (11-11). A `?` placeholder, whose name is not told, gets `?`. A name longer than MAX-VNAMEL is
+  refused, as the manual does not tell what Oracle writes then (11-9). A statement with RETURNING ... INTO
+  is refused: Method 4 does not support DML RETURNING (11-1).
+- DESCRIBE SELECT LIST FOR sets SQLDFND, the names, the internal datatype codes of Table 11-1 with the high
+  bit set when the column allows NULL (11-8, 11-15), and SELDVLN: `oracle-length`, or for NUMBER the
+  precision in the next-higher byte and the scale in the low byte (11-7, 11-14). The manual does not tell how
+  a negative scale is written there; here the low byte is a signed byte of two's complement. Not told either
+  in the Programmer's Guide 10.1 to 26, the Pro*COBOL Supplement 1.8 or the Pro*C/C++ Programmer's Guide 1.8.
+- SQLPRC gives zero for "certain SQL datatypes" (11-15): here those whose scale is -127, which Table 11-4 on
+  11-15 has for FLOAT, FLOAT(n), REAL and DOUBLE PRECISION; SQLPR2 gives them back.
+- FETCH left-justifies characters and right-justifies numbers (11-28), and sets the indicator to -1 for a
+  NULL, 0, or the length when a text is cut (11-8). A NUMBER of the rows of the description goes into a
+  character buffer as the description writes it, as the rows do not tell the scale of the column: 482.50 in
+  a NUMBER(7,2) column is 482.5 there.
+- The indicator at SELDI/BNDDI is written as a fullword of 4 bytes: Figure 11-1 (11-4) declares PIC S9(4)
+  COMP, the examples on 11-18 and 11-26 PIC S9(9) COMP. With `FOR :n` of EXECUTE and FETCH, the element for
+  the next row of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29), and its indicator 4
+  bytes after the one before it, which is not told either.
+- The buffers of INTEGER (3) and the indicators are read and written in the byte order of the machine, which the rules tell (`run.byte-order`); without that rule the program is refused.
+  - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA" (10.2, 11-3; 26, GUID-55C667BD), and Table 11-2 (11-12) has COMP5 for INTEGER there.
+  - So with the rules of IBM (big-endian) COMP works as in Figure 11-1; with those of Micro Focus (little-endian) the buffers are COMP-5. A COMP buffer there holding 1 is read as 16777216, as SQLLIB would read it.
+  - The type is not taken from the USAGE of the buffer: SQLADR gives only an address.
+  - The fields of a COMP-5 SQLDA hold whatever fits their bytes, as those of COMP do, so the high bit which DESCRIBE sets in SELDVTYP for a column which allows NULL (11-8) fits there.
+  - Pinned by `oracle_method_4_integer_byte_order` in `crates/cobaltite-interp/tests/sql/cases.rs`, which the Java runtime runs too, and with a database by `apps/cobaltite-cli/tests/oracle/method4mf.cbl`, `method4.cbl` with COMP-5 and the rules of Micro Focus.
+- The length fields of VARCHAR (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW (95) in such a buffer are read and written in the same byte order of the machine.
+  - Note 2 of Table 11-2 (11-12): "Include the n-byte length field". Pro*COBOL declares it `PIC S9(4) COMP` (10.2, 4-21).
+  - With `COMP-5=yes` the items which the precompiler generates are COMP-5, and with `COMP-5=no` "precompiled files generally do not run on Intel platforms" (Getting Started for Windows 10.2, 2-2). So SQLLIB reads the length field in the order of the machine.
+  - With the rules of Micro Focus the length field therefore has to be COMP-5. A buffer of `CALL "SQLADR"` which is a group beginning with a COMP, BINARY or COMP-4 item of 2 or 4 bytes is refused before the program runs, whatever it holds: read byte-swapped, 256 would be 1, and the manual does not tell what happens with `COMP-5=no`.
+  - `PIC X(n) VARYING` makes its -LEN COMP here, as the option COMP5 is refused (see "COMP5 and FORMAT"), so under those rules a VARYING item given to `CALL "SQLADR"` is refused in the same way.
+  - EXEC SQL VAR keeps the high-order byte first: no page says whether `COMP-5=yes` converts a length field which the program declares itself ("potential host variables").
+- A buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table 11-2 on 11-12): hexadecimal with the rules of IBM, binary with those of Micro Focus (`run.floating-point`).
+  - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system" (10.2, 11-14).
+  - Before 2026-12-22 it was read as binary floating point under every rule set.
+- Both are pinned by `oracle_method_4_length_fields` and `oracle_method_4_float` in `crates/cobaltite-interp/tests/sql/cases.rs`, and host variables of COMP-1 and COMP-2 outside Method 4 by `comp_1_and_comp_2_host_variables`. The Java runtime runs all three and gives the same bytes.
+- Open: the fields of the SQLDA itself (SQLDNUM, SELDV, SELDVLN and the others) are read by their USAGE, so a COMP SQLDA also works with little-endian rules, although the same note of 11-3 asks for COMP5 there. Real SQLLIB on such a platform would probably misread it; no page says what it does, so here it is more forgiving than SQLLIB.
+- OPEN or EXECUTE when the number of placeholders is not SQLDNUM is refused, as the manual does not tell
+  what happens then.
+- The names SELLN, SELTYP, SELPREC, SELSCL, SELNUL and SELNAM, which a short list of the fields of Method 4
+  had, are in no SQLDA of Method 4 of the Programmer's Guide 8.0.5 to 26: SELTYP, SELPREC, SELLEN and SELNAME
+  are items of ANSI dynamic SQL (10-6), and SELSCL and SELNUL do not occur at all.
+
+## WHENEVER of Pro*COBOL
+
+The scope of a `WHENEVER` is positional: it holds to the end of the source file, also for the SQL
+statements of the program units after the one it is in, until another `WHENEVER` for the same
+condition replaces it (G 8-15, E-69). Its action is put at the statement, so the paragraph its label
+names is one of the program with the statement; with none of that name there, it is not defined. A name
+which is not defined is refused before the run, where a statement in the scope uses it: `DO PERFORM`
+puts a PERFORM after each statement in the scope (Pro*COBOL Programmer's Guide 12.2, 8-14), with "the
+usual rules for PERFORMing a paragraph" (8-15), and an action which names what is not in the program
+unit is an error "at compile or run time" (8-17); the guides and the Error Messages do not have a
+message of the precompiler for it, so it is the compiler which reports it. Without a statement in the
+scope there is no PERFORM, and nothing is refused.
+
+A `DO PERFORM` or `GOTO` whose paragraph the program does not have stays refused before the run, and the message says why and what to do: define the section or paragraph. There is no option to defer the refusal to the moment the action would fire, as no compiler accepts such a program.
+
+- Pro\*COBOL generates a plain PERFORM there, to which "the usual rules for PERFORMing a paragraph or section apply" (Programmer's Guide 26, GUID-CA276F71; 19c 8.3.9.1, 8-15); `GOTO` "branches to the specified paragraph or section" (GUID-3BA38460; 19c 8.3.8.9, 8-14).
+- The COBOL compiler refuses an undeclared procedure name as COBCH0348 (Visual COBOL 12.0 Messages, ovb1742952362934; SE 4.0 SP2 emsynt 0348). A serious error is one for which "the compiler will not generate code unless corrected" (SE 4.0 SP2 emsynt), and CHANGE-MESSAGE cannot lower a serious error unless a directive raised it to serious (Object COBOL Developer Suite 4.2 and SE 4.0 SP2, cyadir.htm, CHANGE-MESSAGE).
+- A deferred refusal for test doubles was considered and rejected (user, 2026-12-22): it is not what the compiler accepts, and no manual grounds it.
+- `cobaltite check` reports it before any run, as an error with the ID `check.names.no-procedure` and the same text, at the label of the WHENEVER (a warning, with a note, when text of the program was not understood). The interpreter, Java and native code share the refusal: it comes from the lowering they all use. Tests: `whenever_of_pro_cobol`, `check_a_whenever_of_pro_cobol_without_its_paragraph`. Search record: [evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever).
+
+## A subquery as the table of Pro*COBOL
+
+The table of INSERT, UPDATE and DELETE can be a subquery (G E-23, E-40, E-64), whose rows are those of its base table, as with a view.
+
+The SQL Language Reference 23 (CREATE VIEW, "Notes on Updatable Views", and DELETE) lets the rows of a view be changed only through INSTEAD OF triggers, which a subquery does not have, if its query has:
+
+- a set operator, DISTINCT, an aggregate or analytic function;
+- a GROUP BY, ORDER BY, CONNECT BY or START WITH clause;
+- a subquery in its list of columns.
+
+The subquery of these statements cannot have ORDER BY at all (DELETE). The database refuses such a statement, so its answer must be an error (a negative SQLCODE); one with another SQLCODE is an error of the description.
+
+- HAVING counts as GROUP BY does, as its rows are groups.
+- The aggregate functions are those of the list in that manual ("Aggregate Functions"), with an analytic one known by `OVER`.
+- A query in `FROM` is looked at as well.
+
+For these the answer tells what happens, as it depends on the database: what the rows of a join, of other functions (the database may have aggregates of the user) and of expressions come to. That is on which tables are key-preserved (CREATE VIEW, and ORA-01752 of DELETE), which functions are aggregates, and what an UPDATE which refers to an expression does, of which the manual says only that it cannot "update base table rows". The Oracle Database Administrator's Guide 19c, 24.1.5 ("DML Statements and Join Views"), gives the same rules with ORA-01779 for UPDATE and ORA-01776 for INSERT, and the SQL Language Reference 26 ("Using Subqueries") says that a subquery may stand in place of a table in `INSERT`, `UPDATE` and `DELETE`. So a subquery over more than one table is not refused, by its answer or by the database.
+
+A subquery with a `FOR UPDATE` or `FOR READ ONLY` clause, or with what is not parsed in it, such as a MODEL clause or `WITH READ ONLY`, is one of which the manual does not tell whether its rows can be changed. Without a database the statement is refused when it is executed.
+
+- Of `FOR UPDATE` the SQL Language Reference 23 (SELECT) says only that it is "in general not supported on views", and that it can succeed where the optimizer merges the view.
+- Only the database of [`[database]`](databases.md#a-database-for-procobol) decides it, and an answer cannot stand for it.
+- Oracle Database Free 23 gave ORA-00907 to `FOR UPDATE` and `FOR READ ONLY` there, ORA-42399 to `WITH READ ONLY` and ORA-01732 to MODEL (apps/cobaltite-cli/tests/oracle/subquery.cbl).
+
+## What statements and directives of Pro*COBOL do here
+
+These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's Guide ("G") says. Each was checked against the 10.2 and 10.1 Guides, the Pro\*COBOL 1.8 Supplement and the Precompilers 1.8 Programmer's Guide where they say more (2026-12-16), and each has a test.
+
+| Statement or directive | What it does here | Pages | Tests |
+| --- | --- | --- | --- |
+| `EXEC ORACLE OPTION` | Left out where it only tells how the precompiler works; refuses the program where it changes what the program does, in any division ([options](procobol-options.md#options-of-procobol)) | G 14-5 to 14-7 | `oracle_options`, `options_of_pro_cobol_in_strict_mode` |
+| `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` on a line of their own | Directives. CMS, MVS, UNIX and VMS, which Pro\*COBOL may define itself, refuse the program unless `--define` defines them; other symbols count as not defined, with a remark. Which symbols a Pro\*COBOL defines is not known beyond these four | G 2-18 | `conditional_precompilation` |
+| `PIC X(n) VARYING` | A VARCHAR, also as the text of a dynamic statement | | `varying_of_pro_cobol` |
+| NULL without an indicator | SQLCODE -1405 and SQLSTATE 22002, and no more rows are put; SQLERRMC as in [options](procobol-options.md#options-of-procobol) | G 14-30, 7-4, 7-7, 8-9 | `null_without_indicator`, `defaults_of_pro_cobol` |
+| `ROLLBACK TO sp`, with or without SAVEPOINT; `ROLLBACK FORCE` | End no cursor | G E-56, E-57 | `defaults_of_pro_cobol`, `rollback_force_of_pro_cobol` |
+| `COMMIT`, `ROLLBACK` | End only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, with CLOSE_ON_COMMIT=NO; with YES all without WITH HOLD. A FETCH of such a cursor then needs an answer. From 11.2 on ROLLBACK also ends those WITH HOLD, unless CWH_SQL99=NO | G 3-11, 3-12, 5-11, 14-11; 11.2, What's New xxvii; 26, E.14 | `defaults_of_pro_cobol`, `cursors_after_commit`, `cwh_sql99_rollback_closes_held_cursor` |
+| ALTER, ANALYZE, AUDIT, COMMENT, CREATE, DROP, GRANT, NOAUDIT, RENAME, REVOKE, TRUNCATE | End cursors as COMMIT does, also when they fail. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart | G 3-11, E-57, Table 2-1; SQL Language Reference 23, chapter 10 | `defaults_of_pro_cobol` |
+| `OPEN` of an open cursor | Opens it again, except with MODE=ANSI | G 14-22, 5-11 | `defaults_of_pro_cobol` |
+| The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
+| `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
+| `MINUS`, `START WITH`, `CONNECT BY`; `LOCK TABLE` of one or more tables | Parsed and executed | G E-60, 3-17 | `start_with`, `sql_of_oracle`, `oracle_sql_of_pro_cobol` |
+| `EXECUTE IMMEDIATE` | Its text may be without quotes, or a host variable without its colon | G E-32, 10-17 | `execute_immediate_of_pro_cobol` |
+| `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP`, `NOTFOUND` | As the Guide says ([WHENEVER](#whenever-of-procobol)) | G E-68, 8-11 to 8-13 | `whenever_of_pro_cobol` |
+| `RETURNING ... INTO` of INSERT, UPDATE and DELETE | Gives a row back as `SELECT ... INTO` does, and is NOT FOUND without one | G 5-7, E-23, E-40, E-64, 8-15 | `returning_of_pro_cobol` |
+| `FOR :n OPEN` | Tells how many elements of the tables of `USING` are processed ([SQL](#sql)) | G 7-12, E-51, 9-21 | `for_of_open`, `open_with_scalars_of_pro_cobol` |
+| `CALL ... INTO` | Receives the value which the function returns, with its indicator | G E-9, 6-16 | `call_into_of_pro_cobol` |
+| `COMMIT ... COMMENT`, `COMMIT ... FORCE` | COMMENT ends the current transaction as `COMMIT` does; FORCE commits only the in-doubt transaction and leaves the current one ([COMMIT](#commit-of-procobol)) | G E-11, 3-17 | `commit_of_pro_cobol` |
+| `PARTITION (p)` of the table of INSERT, UPDATE and DELETE | Changes the rows of that partition of the table | G E-23, E-40, E-64 | `partition_of_pro_cobol` |
+| A subquery as the table of INSERT, UPDATE and DELETE | Changes the rows of its base table as that of a view ([subquery](#a-subquery-as-the-table-of-procobol)) | G E-23, E-40, E-64 | `subquery_as_the_table` |
+| A database link after a table or a procedure | Told apart from its name ([finding dynamic SQL](README.md#finding-dynamic-sql)) | | `database_links` |
+
+## Statements of Pro*COBOL which are refused
+
+These are refused, with the reason, because the manuals do not say what they do. "G" is the
+Pro\*COBOL 10.2 Programmer's Guide.
+
+- `WHENEVER ... DO CALL` of a name without quotes. The manual says only that the name "may have to be
+  in double quotes" (G 8-13), and its example has them. The Programmer's Guide of 8.1.5 to 26 has the
+  same sentence and example (8.0.5 has no DO CALL); the Japanese guides of 11.1 and 26 have the same
+  ("二重引用符で囲むことが必要な場合があります"); the Release Notes of 12.1 to 23, the Getting Started
+  guides and the Pro\*COBOL 1.8 Supplement do not mention it, and in the Precompilers 1.8 Programmer's
+  Guide DO CALL is for FORTRAN. Checked again on docs.oracle.com on 2026-12-21: the Pro\*COBOL
+  Programmer's Guide of 26ai, 21c, 19c, 12c, 11.2 and 9.2 has the same sentence (Error Handling and
+  Diagnostics; 26ai, Embedded SQL Statements and Precompiler Directives: "The subprogram to be
+  executed. It may have to be inside quotes"); the Pro\*FORTRAN Supplement 21c has `EXEC SQL WHENEVER
+  <condition> DO CALL <subroutine_name>` with names of FORTRAN subroutines; Pro\*C/C++ has no DO CALL.
+  None says what a name without quotes is in COBOL.
+- Tables of host variables in `RETURNING ... INTO`. The manual does not tell how they are used (G 5-7,
+  E-23, E-40, E-64), nor do its versions of 8.1.5 to 26 (8.0.5 has no RETURNING), the FOR clause and
+  the chapter on host tables (G 7-12; also the Japanese guide of 26), or the tables of ANSI dynamic
+  SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
+  26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
+  bind arrays". Checked again on docs.oracle.com on 2026-12-21: the Pro\*COBOL Programmer's Guide 26ai
+  has the same words for the DML Returning Clause (Embedded SQL), and its chapter Host Tables lists
+  host tables only as "input variables in the INSERT, UPDATE, and DELETE statements and as output
+  variables in the INTO clause of SELECT and FETCH statements", not mixed with scalars "in the VALUES,
+  SET, INTO, or WHERE clause", with no word of RETURNING; the Pro\*C/C++ Programmer's Guide 26ai says
+  the same of Host Arrays, and of the DML Returning Clause that "Support for DML statements with a DML
+  returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL"; the SQL
+  Language Reference 26ai repeats "in bind arrays" for INSERT, UPDATE and DELETE. The array interface
+  for DML RETURNING is that of OCI (Oracle Call Interface Programmer's Guide, "Array Interface for DML
+  RETURNING Statements in OCI"), not Pro\*COBOL. None tells how host tables are used in
+  `RETURNING ... INTO`.
+- A statement with `q'...'` or `nq'...'`, the literals of Oracle with a quote of their own, with or
+  without `--strict`. No guide of Pro\*COBOL says how the precompiler reads them, and the tokens of
+  COBOL split such a literal at each quote in it, so what follows it, up to `END-EXEC`, cannot be
+  relied on. PL/SQL has them from 10.1 (2-6 of the PL/SQL User's Guide and Reference 10.1). Searched,
+  without a find:
+  - the Programmer's Guides of Pro\*COBOL 1.8 and 8.0.5 to 26 (PDF and HTML, English and Japanese),
+    their Release Notes and Getting Started;
+  - the Pro\*C/C++ Programmer's Guide 19;
+  - for `q'[`, `q'{`, `q'(`, `q'<`, `q'!`, `nq'`, "quoting mechanism" and "alternative quoting".
+
+  Only Q or NQ right before a string in apostrophes is looked at; the tokens of other dialects and
+  other precompilers are as before (test `q_quotes_of_pro_cobol` of the interpreter).
+
+## REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
+
+`REQUEST BEGIN` and `REQUEST END` of 23.6, with `AT` or without it, are answered by the description of
+the input as other statements are (5.10 of the guide 26). `REQUEST END` rolls back a transaction which
+is not committed, and `REQUEST BEGIN` replaces the connection by a new one if a planned maintenance was
+notified or the connection does not answer. Whether that happens only the database knows: so after
+`REQUEST END` the cursors which `ROLLBACK` may close may be closed, after `REQUEST BEGIN` all of them, and
+a `FETCH` of them needs its own answer; a locator of a LOB of a table is no more known to be for it.
+With a LOB open they stop, as `ROLLBACK` discards it (13-9). The ORACA does not get their text.
+
+A BOOLEAN column of 23 is `true` or `false` in an answer. A `PIC 9` gets 1 or 0, a `PIC X` "a true or
+false value" (5.4 of the guide 23; Table 4-3 has `PIC 9(1)` and `PIC X(5)`), which is `TRUE` or `FALSE`
+with spaces after it, as a CAST of BOOLEAN to CHAR(n) gives it; a `PIC X` too short for it stops, as the
+CAST is an error then (SQL Language Reference 23, Boolean Data Type). Other external datatypes of `VAR`
+are refused for it, and so are descriptors, for which the guide tells BOOLEAN of C only (9.18). A host
+variable of `EXEC SQL VAR ... IS BOOLEAN` gives TRUE for "TRUE", "true" and an integer other than 0, and
+FALSE for "FALSE", "false" and 0; other values stop (4.1.2.24). Table 4-2 gives BOOLEAN no length and no
+code, so `BOOLEAN(n)` and BOOLEAN in Method 4 are refused. In `with` of an answer `true` and `false` match
+a text as the database takes it: the literals of Table 2-6 of the SQL Language Reference 23 (`true`,
+`yes`, `on`, `1`, `t`, `y` and the others) in any case, and numbers.
+
+## SQL99 in the SQL of Pro*COBOL
+
+The SQL of a version of Pro\*COBOL is that of the SQL Reference of the same release. With `--strict` and
+`--sql oracle:V` the 41 features of the appendix "Oracle and Standard SQL" of the SQL Language Reference
+11.1 (Tables B-1 to B-6: Core SQL:2003 and the optional features of SQL/Foundation:2003) whose syntax is in
+`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE` or the query of a cursor were checked in the SQL References
+8.0 to 26 (`reference/oracle`). A form is reported for V before the first release whose SQL Reference has
+it. From 11.1 on it is also reported without COMMON_PARSER=YES ("SQL99 Syntax Support", 2-8, and 14-13 of the
+guide 11.1) if it is new in SQL99: in Table B-1 or B-2 of the SQL Reference 9.0.1 (Core SQL:1999, B-3 to
+B-7), not in what the SQL References 8.0 and 8.1.5 say of SQL92 (Entry SQL, and Table B-1 of 8.1.5 on
+B-2), and with a syntax of its own, not the call of a function. The test is `forms_of_sql99_of_pro_cobol`
+of the parser; the pages of each form are in `crates/cobaltite-grammars/src/pro_cobol/forms.rs`.
+
+| Feature | Form | First release | New in SQL99 |
+| --- | --- | --- | --- |
+| E021-09 | `TRIM` | 8.1.5 | no: SQL92 Transitional 7 |
+| E071-03, F302 | `EXCEPT`, `INTERSECT ALL`, `MINUS ALL` | 20 | no |
+| F051 | `DATE` and `TIMESTAMP` literals; `CURRENT_DATE`, `CURRENT_TIMESTAMP`, `LOCALTIMESTAMP` | 9.0 | yes |
+| F052 | interval literals | 8.1.6 | no: not Core SQL:1999 |
+| F201 | `CAST` to a built-in type (8.0 casts only to a collection type, 3-84) | 8.1.5 | yes |
+| F221 | `DEFAULT` as a value of `INSERT` and `UPDATE` | 9.0 | yes |
+| F261 | searched `CASE` 8.1.6; simple `CASE` 9.0; `NULLIF` and `COALESCE` 9.0 | 8.1.6, 9.0 | yes; `NULLIF` and `COALESCE` no, as calls of functions |
+| F312 | `MERGE`; with one of `WHEN MATCHED` and `WHEN NOT MATCHED`, or with `DELETE`, 10.1 | 9.0, 10.1 | no |
+| F411 | `AT TIME ZONE`, `AT LOCAL` | 9.0 | no |
+| F421 | `N'text'` | 8.0.5 | no: SQL92 Intermediate 42 |
+| F471 | a scalar subquery in `VALUES` 8.1.7, as an expression 9.0 | 8.1.7, 9.0 | yes |
+| F571 | `IS TRUE`, `IS FALSE` | 23 | no |
+| S111 | `ONLY` | 9.0 | no |
+| S151 | `IS OF` | 9.0 | no |
+| S161 | `TREAT` | 9.0 | no |
+| T121, T122 | `WITH` | 9.0 | no |
+| T431, T432 | `ROLLUP` and `CUBE` 8.1.5; `GROUPING SETS` 9.0 | 8.1.5, 9.0 | yes |
+| T611 | `OVER` | 8.1.6 | yes |
+| T612 | `WITHIN GROUP` 9.0; `WIDTH_BUCKET` 9.0 (T612.b in Table B-2 of 9.0.1) | 9.0 | `WITHIN GROUP` yes; `WIDTH_BUCKET` no, a function |
+
+In no release, so reported in all: E021-06, `SUBSTRING (... FROM ...)` (only `SUBSTR`), and E021-11,
+`POSITION (... IN ...)` (only `INSTR`): Table B-2 of 11.1, B-5, and the same in 9.0.1 to 26; E051-08, `AS`
+before the alias of a table, in `FROM` and after the table of `UPDATE`, `DELETE` and `MERGE` (also the
+exceptions of F312 and F591 in Table B-6): no `AS` before `t_alias` in `table_reference` of 8.0 to 26.
+
+E121-17, `WITH HOLD` of `DECLARE CURSOR`, is of the precompiler, before `FOR`, so not of the body of the
+cursor which COMMON_PARSER has: it is reported before 8.0.5 ("Starting with Pro\*COBOL 8.0", 8-5 of the
+guide 8.0.5; no `HOLD` in the Precompilers 1.8), with the statements (test `versions_of_pro_cobol`).
+
+The joins, F041, F401, F402 (`USING`) and F403 (the partitioned outer join, `PARTITION BY` in a join, of 10.1:
+"What's New", p. xxxvi, and 19-4 of its SQL Reference), are reported as the joins of SQL99 (note ¹⁵ of
+compatibility.md): before 11.1, which is after 10.1, and from it without COMMON_PARSER=YES.
+
+Not reported, as the Oracle8 SQL Reference 8.0 has them already, or they have no syntax of their own:
+
+- T641, `SET (column, ...) = (subquery)` of `UPDATE` (diagram, 4-543).
+- F591, a subquery in `FROM` (4-532).
+- F281, `LIKE` with a pattern which is a value, and `ESCAPE` (3-8).
+- T631, `IN` of a list of one: `expr_list` (3-91).
+- T441 and T621: `ABS`, `CEIL`, `EXP`, `FLOOR`, `LN`, `MOD`, `POWER`, `SQRT` (3-18 to 3-24); the
+  `WIDTH_BUCKET` of T621 in SQL:2003 is T612.b in 9.0.1, above.
+- F831, `FOR UPDATE` with `ORDER BY`: "FOR UPDATE Clause" (4-503) lists what it "cannot be used with", and
+  `ORDER BY` is not among them. Silence only, so not reported.
+- F441, F442 and F801, the set functions of an expression, with `DISTINCT` and with outer references;
+  F481, `IS NULL` (SQL92 Intermediate 48 in Table B-1 of 8.1.5); F561, full value expressions; F555, the
+  fractions of seconds, only in the datetime types and literals of 9.0, reported as F051 and in
+  `DECLARE TABLE`: none has a syntax of its own.
+- E021-04 and E021-05, `CHARACTER_LENGTH` and `OCTET_LENGTH`, which Oracle has as `LENGTH` and `LENGTHB`
+  (Table B-2 of 9.0.1 and 11.1): a call of a function, which may be one of the user.
+
+## Oracle's own SQL in Pro*COBOL
+
+The forms of Oracle's own SQL in the same statements are reported in the same way, before the first
+release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes in This Release" (from
+12.1) and the syntax diagram of the statement (test `oracle_sql_of_pro_cobol` and `versions_of_pro_cobol`; the pages are in
+`crates/cobaltite-grammars/src/pro_cobol/forms.rs` and `pro_cobol.rs`). The SQL References were compared for each word
+(`reference/oracle`, 8.0 to 26):
+
+| Form | First release |
+| --- | --- |
+| `SAMPLE` | 8.1.5 (`sample_clause`, 7-542; the `SAMPLE` of 8.0 is that of `ANALYZE`) |
+| `ORDER SIBLINGS BY`; `INSERT ALL` and `INSERT FIRST` | 9.0 (17-10; 16-56) |
+| `AS OF SCN`, `AS OF TIMESTAMP` | 9.2 (18-4, 18-6) |
+| `VERSIONS BETWEEN`; `MODEL`; `CONNECT BY NOCYCLE`; `CONNECT_BY_ROOT` | 10.1 (19-6; 19-10; 9-3; 4-6) |
+| `LOG ERRORS` | 10.2 (17-44) |
+| `PIVOT`, `UNPIVOT`; `SKIP LOCKED` | 11.1 (19-7; 19-13) |
+| the recursive `WITH`: a list of columns after the name of a query | 11.2 (19-5) |
+| `WITH FUNCTION` and `PROCEDURE`; `LATERAL`; `CROSS APPLY`, `OUTER APPLY`; `OFFSET` and `FETCH FIRST` or `NEXT` in a query; `MATCH_RECOGNIZE`; `IS JSON`; `JSON_TABLE` | 12.1 (19-17; 19-22; 19-32; 19-41; 19-44; 6-21; 7-154) |
+| `WINDOW` | 20 (p. xxxii) |
+| `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
+| `QUALIFY` | 26 |
+| `NULLS FIRST`, `NULLS LAST` of `ORDER BY` | 8.1.6 (`order_by_clause`, 7-580 of the Oracle8i SQL Reference 8.1.6) |
+| `WAIT n` of `FOR UPDATE` | 9.0 (`for_update_clause`, 17-11 of the Oracle9i SQL Reference 9.0.1) |
+| `CREATE MATERIALIZED VIEW` | 8.1.5 (`CREATE MATERIALIZED VIEW / SNAPSHOT`, 7-300 of the Oracle8i SQL Reference 8.1.5) |
+| `GLOBAL TEMPORARY TABLE`, and `ON COMMIT` of it | 8.1.5 (`CREATE TABLE`, 7-359 of the Oracle8i SQL Reference 8.1.5) |
+| a virtual column, `GENERATED ALWAYS AS (...)` | 11.1 (`virtual_column_definition::=`, 12-9 of the SQL Language Reference 11.1) |
+| `GENERATED ... AS IDENTITY` | 12.1 (`identity_clause::=`, 12-13 of the SQL Language Reference 12.1) |
+| `PARTITION BY HASH`; `PARTITION BY LIST` | 8.1.5 (`hash_partitioning::=`, 7-365 of the Oracle8i SQL Reference 8.1.5); 9.0 (`list_partitioning::=`, 14-15 of the Oracle9i SQL Reference 9.0.1) |
+| an index on an expression (a function-based index) | 8.1.5 (`CREATE INDEX`, 7-273 of the Oracle8i SQL Reference 8.1.5) |
+| `REGEXP_LIKE` as a condition | 10.1 (p. xxxix, 6-27) |
+| `LISTAGG ... WITHIN GROUP` | 11.2 (5-136) |
+| `CONTAINERS` in `FROM`; `JSON_EXISTS` and `JSON_TEXTCONTAINS` as conditions; `JSON_VALUE` and `JSON_QUERY` with their clauses | 12.1 (19-6, 19-9; 6-24, 6-27; 7-162, 7-147) |
+| `HIERARCHIES` of an analytic view; `ON OVERFLOW` of `LISTAGG`; `JSON_ARRAY`, `JSON_ARRAYAGG`, `JSON_OBJECT` and `JSON_OBJECTAGG` with their clauses | 12.2 (19-43; 7-191; 7-153 to 7-159) |
+| `SHARDS` in `FROM`; `ANALYTIC VIEW` in `FROM`; `OVER (HIERARCHY ...)`; `JSON_EQUAL` as a condition | 18 (p. xxxii, 19-47; 19-41, 19-43; 5-4; 6-26) |
+| `JSON_MERGEPATCH`, `JSON_SERIALIZE` and `JSON_TRANSFORM` with their clauses | 19 (pages 151, 165 and 177 of chapter 7, E96310-34) |
+| `JSON_SCALAR` with its clauses | 20 (7-176) |
+| `TRUE`, `FALSE`, a name or a host variable as a condition (`BOOLEAN`); `VECTOR_EMBEDDING` with `USING`; `<->`, `<=>` and `<#>` | 23 (p. ii, page 34 of chapter 2; page 490 of chapter 7; page 2 of chapter 4) |
+| `WITH READ ONLY`, `WITH CHECK OPTION` of a view | 8.0.5 (CREATE VIEW, 4-364 of the Oracle8 SQL Reference 8.0.5) |
+| `WITH READ ONLY`, `WITH CHECK OPTION` of the subquery of `DELETE`, `INSERT` and `UPDATE` | 8.1.5 (DELETE, `dml_table_expression_clause::=`, 7-438 of the Oracle8i SQL Reference 8.1.5) |
+| `ORGANIZATION HEAP` and `INDEX` of `CREATE TABLE` | 8.0.5 (CREATE TABLE, 4-308 of the Oracle8 SQL Reference 8.0.5) |
+| `CREATE SEQUENCE` with `KEEP`, `NOKEEP`, `SESSION` or `GLOBAL`; `SHARING`; `SCALE`, `EXTEND`, `NOEXTEND` or `NOSCALE`; `SHARD`, `NOSHARD` or `IF NOT EXISTS` | 12.1 (`create_sequence::=`, 15-97 of the SQL Language Reference 12.1); 12.2, 18 (15-3); 19 (page 3) |
+
+`ROLLBACK ... FORCE` and `ALTER SESSION SET` are older than 8.0: the Precompilers 1.8 Guide has them
+(appendix F, "ROLLBACK (Executable Embedded SQL)"; chapter 3, ALTER SESSION SET), as the Oracle8 SQL
+Reference 8.0.5 does, and so does `CREATE SEQUENCE` without the options above (4-281). These and the
+rows of `WITH READ ONLY`, `ORGANIZATION` and `CREATE SEQUENCE` above are of the test
+`versions_of_pro_cobol`.
+
+The last rows are checked by the test `versions_of_pro_cobol`; the common SQL of the diagram names
+of the SQL Language Reference 23ai, which `SELECT`, the DML and the DDL must understand, is tested by
+`common_sql_of_oracle_is_understood` (crates/cobaltite-parser/tests/sql_syntax.rs).
+
+The SQL/JSON functions of this table have rules of the grammar; their clauses, each by its own
+release, and what PL/SQL forbids in its expressions are in
+[compatibility-notes.md](../../dialects/compatibility-notes/procobol.md#the-other-sqljson-functions).
+
+The `FETCH` of the precompiler (`FETCH NEXT C`, `FETCH NEXT ROWSET FROM C FOR n ROWS`) is not the row
+limiting clause, nor `QUALIFY(...)` of the analytic views (12.2) the `QUALIFY` of 26. The grammar takes the
+flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after a table, so neither is
+taken for an alias; `PRIOR` of `CONNECT BY`, `ALL` of `INSERT ALL` and `GROUP BY ALL`, and the `FROM` or
+`USING` of a join of `UPDATE` and `DELETE` are not names, so not reported as reserved words of PL/SQL.
+
+The rest of what was listed here as not checked was decided on 2026-12-19 by the SQL Reference of each release (test `oracle_sql_of_pro_cobol`).
+
+Reported, as no name has this syntax:
+
+- A call of a function "with its clauses": a word right after a value, or a word right before a string, in its parentheses, as `JSON_VALUE(D, '$.a' RETURNING NUMBER)`. A function of the user is `name ( [DISTINCT | ALL] expr, ... )` and cannot have that (user_defined_function::=, 6-222 of the SQL Reference 9.2).
+- A call of `REGEXP_LIKE`, `JSON_EXISTS`, `JSON_TEXTCONTAINS` or `JSON_EQUAL` as a condition. Before 23 no function of the user can be one: "Oracle SQL does not support calling of functions with boolean parameters or returns" (6-222 of 9.2).
+- `TRUE`, `FALSE`, a name or a host variable alone as a condition, as `WHERE TRUE` or `CASE WHEN :X THEN`: before 23 no value is a condition.
+- `CONTAINERS(...)` and `SHARDS(...)` as a table of `FROM`, `HIERARCHIES (...)`, `ANALYTIC VIEW (...)` and `OVER (HIERARCHY ...)`: before their releases no table reference or window has that form.
+
+Not reported, as they may be names, which the precompiler takes and the database judges:
+
+- Calls with only expressions in their parentheses, as `REGEXP_SUBSTR(A, 'x')`, `JSON_VALUE(D, '$.a')` or `VECTOR_DISTANCE(A, B, COSINE)`. A function of the user has the same syntax, "anywhere SQL functions can appear" (6-222 of 9.2).
+- `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), and `TRUE` and `FALSE` as values (23). None is in the reserved words of the releases before (Appendix C, C-1 to C-4 of 9.2), so each can be a column or a function without parameters (Name Precedence, 6-224 of 9.2).
+- From 23 on, a call of any function as a condition, as a function can then give a `BOOLEAN`.
+
+The other functions of chapter 7 of the SQL Language Reference 26 with clauses of their own are reported in the same way, by the first release whose SQL Reference has each with its clauses (2026-12-19; same test, pages in `forms.rs`). A call with only expressions is not reported, as above.
+
+| Function or clause | First release |
+| --- | --- |
+| `TRANSLATE ... USING`, `CHR ... USING NCHAR_CS` | 8.0.5 (3-48, 3-25 of the Oracle8 SQL Reference 8.0) |
+| `EXTRACT (datetime)`, as `EXTRACT(YEAR FROM D)`; `KEEP (DENSE_RANK FIRST ...)` | 9.0 (6-57; 6-59) |
+| `XMLAGG`, `XMLCOLATTVAL`, `XMLELEMENT` and its `XMLATTRIBUTES`, `XMLFOREST` | 9.2 (6-210 to 6-217) |
+| `IGNORE NULLS` in the parentheses of `FIRST_VALUE` and `LAST_VALUE` | 10.1 (7-79) |
+| `PREDICTION`, `PREDICTION_COST`, `PREDICTION_DETAILS`, `PREDICTION_PROBABILITY`, `PREDICTION_SET`, `CLUSTER_ID`, `CLUSTER_PROBABILITY`, `CLUSTER_SET`, `FEATURE_ID`, `FEATURE_SET`, `FEATURE_VALUE` with `USING`; `XMLPARSE`, `XMLPI`, `XMLQUERY`, `XMLROOT`, `XMLSERIALIZE`, `XMLTABLE` | 10.2 (5-29 to 5-126; 5-227 to 5-232) |
+| `COLLECT ... ORDER BY`, `PREDICTION_BOUNDS`, `XMLCAST`; `XMLEXISTS` as a condition | 11.1 (5-49, 5-179, 5-334; 5-344) |
+| `RESPECT NULLS`, and `IGNORE NULLS` after the arguments or in `LAG` and `LEAD`; `FROM FIRST` or `LAST` of `NTH_VALUE` | 11.2 (5-103, 5-124, 5-167) |
+| `CLUSTER_DETAILS`, `CLUSTER_DISTANCE`, `FEATURE_DETAILS`; the data mining functions with `OVER` | 12.1 (7-44, 7-48, 7-111; p. xxxiii) |
+| `DEFAULT ... ON CONVERSION ERROR` and a format in `CAST`; `VALIDATE_CONVERSION`, `APPROX_MEDIAN`, `APPROX_PERCENTILE` (`DETERMINISTIC`), `FEATURE_COMPARE` | 12.2 (p. xxxvi, 7-51; 7-395, 7-30, 7-33, 7-119) |
+| `APPROX_RANK` with `PARTITION BY` and `ORDER BY` | 18 (7-40) |
+| `FROM_VECTOR`, `VECTOR_SERIALIZE` (`RETURNING`), `VECTOR_CHUNKS`, `TIME_BUCKET` (`ON OVERFLOW`) | 23 (pages 168, 493, 477 and 412 of chapter 7) |
+| `GRAPHQL` with `PASSING` | 26 (page 194 of chapter 7) |
+
+The other functions of that chapter have only expressions, or strings, in their parentheses, as `DATEADD (DAY, 1, D)` and `CALENDAR_YEAR (D)` (26). The words of these clauses which the grammar takes as names, the field of `EXTRACT`, `ASC` and `DESC` after `ORDER BY` in a call, and `INTO` of a data mining function, are not reported as reserved words of PL/SQL.
+
+The SQL macros (19) are declared by `SQL_MACRO`, which "can appear in the following SQL statement: CREATE FUNCTION Statement" ("SQL_MACRO Clause", page 154 of chapter 13 of the PL/SQL Language Reference 19, E96448-09). A program can embed `CREATE FUNCTION` ("Creating Stored Subprograms", 6-16 of the Programmer's Guide 19, the same in 8.0.5 to 26), so there:
+
+- `SQL_MACRO` is reported before 19;
+- `SQL_MACRO (SCALAR)` and `SQL_MACRO (TABLE)`, with or without `TYPE =>`, before 21 (14-166 of the PL/SQL Language Reference 21c);
+- the call of a macro is not reported, as it is that of any function, in `FROM` (a table macro) or, from 21, where other functions can be (a scalar macro).
+
+Pro*COBOL embeds `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]` (Pro\*COBOL Programmer's Guide 23, "Creating Stored Subprograms", 6-16, the CALL Example, 6-18, and SQLWARN5, 8-10; PL/SQL Language Reference 23, "CREATE PACKAGE Statement", 15-35 to 15-39, and "CREATE PACKAGE BODY Statement", 15-39 to 15-41). The grammar takes the package with the rules of PL/SQL, so `:=` is an assignment and not a host variable, and a host variable is bound by its name as in a block of PL/SQL. The database gets the text with the semicolon after its last `END`, which the grammar leaves outside the statement as it does for a block. Tests: `create_package_and_body_of_pro_cobol` (parser), `create_package_body_of_pro_cobol` (interpreter and Java), and tests/oracle/packagebody.
+
+Not reported either, by decision:
+
+- `GROUP BY` by an alias or a position (23). Its syntax, a name or a constant, is that of the older releases; before 23 the database judges the name and takes the constant as a value, and from 23 a position counts only with the parameter `group_by_position_enabled`, which is false by default ("Changes in This Release", p. ii, and "Restrictions on the GROUP BY Clause" of SELECT, chapter 19 of the SQL Language Reference 23ai).
+
+## Programs of one source
+
+Cursors and prepared statements can be used by all programs in the same source file, and a
+cursor can only be declared once in it. The documents of all three precompilers tell that.
+`OPEN` in another program than the one with the `DECLARE` is refused if the query has
+host variables, as it is not told which ones are meant there, unless `OPEN` has `USING`. Its host
+variables give the values of those of the query, one for one, as in `DECLARE CURSOR` of the SQL
+Reference of Db2; in an entry they still have the names of the query.
+
+## After COMMIT, and the SQLCA
+
+After `COMMIT` a cursor without `WITH HOLD`, and after `ROLLBACK` any, can be closed or not,
+depending on the database. So a `FETCH` needs its own entry then. Opening a cursor which
+is open is an error for the same reason.
+
+The copybook of the `SQLCA` has to be found, with `--preprocess`, and `--sql` for the built-in one.
+With `--sql hirdb` it is there without a copybook, as the preprocessor of HiRDB adds it; it is the
+same one in all programs. It is refused for dialects with addresses of 64 bits, where its numbers
+depend on the operating system.
+
+- [The SQLCA and the answers of Pro*COBOL](sqlca.md)
+- [Options of Pro*COBOL](procobol-options.md)
+- [A database for Pro\*COBOL](databases.md#a-database-for-procobol)
+- [Databases of COBOL](databases.md#databases-of-cobol)
+- [The interpreter of PL/SQL](interpreters.md#the-interpreter-of-plsql)
+- [The interpreter of T-SQL](interpreters.md#the-interpreter-of-t-sql)
+- [OpenESQL](openesql.md)

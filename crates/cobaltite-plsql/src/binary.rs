@@ -109,7 +109,7 @@ pub(super) fn to_number(v: &Value, at: Pos) -> Done<Number> {
     if x.is_nan() {
         return Err(value_error(None, at));
     }
-    let beyond = || Stop::Refused("a BINARY_FLOAT or BINARY_DOUBLE infinity, or one of 1.0E+126 or more, as a NUMBER, which Oracle Database Free 23.26.4 makes a NUMBER it shows as ~ (docs/evidence.md)".into());
+    let beyond = || Stop::Refused("a BINARY_FLOAT or BINARY_DOUBLE infinity, or one of 1.0E+126 or more, as a NUMBER, which Oracle Database Free 23.26.4 makes a NUMBER it shows as ~ (docs/evidence/plsql.md)".into());
     if x.is_infinite() {
         return Err(beyond());
     }

@@ -1,5 +1,5 @@
 # GnuCOBOL with -std=default, 64-bit. Measured with cobc 3.2, see
-# docs/gnucobol-layout.md.
+# docs/dialects/gnucobol-layout.md.
 format = 1
 name = "GC"
 syntax = "GC"
@@ -88,7 +88,7 @@ hp-octal-literals = false
 # is dropped. The same with -std=ibm and -std=mf.
 numeric-literals = "gnucobol"
 # NULL without BY VALUE: a null address, as for OMITTED. Measured with -std=default, mf,
-# ibm, mvs, gcos, cobol2002, cobol2014, bs2000 and rm (docs/evidence.md, T0023).
+# ibm, mvs, gcos, cobol2002, cobol2014, bs2000 and rm (docs/evidence/README.md, T0023).
 null-arguments = "null-address"
 
 # Measured with each pair, as cobc -fsyntax-only does it.

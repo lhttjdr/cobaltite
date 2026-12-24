@@ -1,5 +1,5 @@
 //! What a message control system has, as it is in a `.toml` file. See
-//! docs/communication.md.
+//! docs/execution/communication.md.
 
 use std::fmt;
 use std::ops::Range;

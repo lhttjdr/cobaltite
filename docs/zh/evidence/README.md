@@ -1,0 +1,587 @@
+# 查找记录
+
+[English](../../evidence/README.md) · 简体中文 · [日本語](../../ja/evidence/README.md)
+
+在哪里查找过手册和页面，以及每处的结果。
+
+相关：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [todo](../../todo.md) · [文档目录](../README.md#文档目录)
+
+文档中说某个页面或手册找不到时，这个文件保存查找的记录：查过的文件夹、镜像和 URL，它们的回应，以及查找的时间。结论在 [compatibility.md](../dialects/compatibility/README.md) 和 [compatibility-notes.md](../dialects/compatibility-notes/README.md) 中；这里的每一节都由它所属的段落链接过来。
+
+- [查找记录：Micro Focus](micro-focus.md)
+
+<a id="hitachi-functions"></a>
+
+## Hitachi：標準仕様編和函数名
+
+没有找到《COBOL2002 言語 標準仕様編》，也没有手册提到列出的以外的函数。结论：[compatibility.md](../dialects/compatibility/execution.md#执行程序)，`HITACHI` 的函数。
+
+为找標準仕様編查过的地方（2026-12-17）：
+
+- itpfdoc.hitachi.co.jp 上 3021-3-604（版次 -00 到 -70）、3020-3-D44（版次 A0 到 Z0 和 10 到 60）和 4010-1J-804（-10 到 -30）的 PDF，都没有。
+- ユーザーズガイド（3020-3-D62）和使用の手引（3000-3-D08、3021-3-602-30 和 -40）中关于函数的页面。
+- NDL Search，只有《COBOL2002解説》；CiNii Books，没有。
+
+为找函数名再查过的地方（2026-12-18）：
+
+- 使用の手引 手引編 3021-3-602-50。
+- itpfdoc.hitachi.co.jp 上的 HTML 手册，使用の手引 操作編（3021-3-603-40）、操作ガイド（3021-3-601-60）和 Cosminexus連携機能ガイド（3021-3-606-50）的全部页面。
+- 3021-3-604（-00 到 -80）和 3020-3-D44 的 HTML 版，都没有。
+- 日立关于 ISO 标准的页面（`function_iso.html`），只提到 2014 的 `TRIM`。
+- 它们没有提到上面以外的函数。
+
+又查了一次（2026-12-18）：
+
+- 这里的拡張仕様編旧版（3020-3-D45-Q0，对应 01-02 至 03-05，以及 3021-3-605-40 和 -50）和使用の手引 3021-3-602-30 的全部文字：没有别的名称（25.5.5 中的 `NCHARPOS` 是数据项）。
+
+<a id="hitachi-opentp1"></a>
+
+## 日立：OpenTP1 的 CALL 接口
+
+**找到于 2026-12-21。**OpenTP1 Version 7 的 COBOL 参考手册及其 TCP/IP 协议手册描述了每个调用，所需内容没有缺失。结论：[input.md](../using/input/README.md#opentp1)。
+
+- `reference/hitachi/` 中没有 OpenTP1 手册，只有 COBOL2002 的语言手册和使用指南。
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編，3000-3-D55-A0（2024 年 4 月，TP1/Server Base 07-60）：HTML 页面 PCBL0001 至 PCBL0216，位于 <https://itpfdoc.hitachi.co.jp/manuals/3000/30003D55A0/>，同处有 PDF `A03D55A0.PDF`，本地保存为 `reference/hitachi/3000-3-d55-a0.pdf`（SHA-256 89d458db0a52a0ea8df45f7d03876f7cf85890433d18dbd2b3209e0b562c58d5）。
+- 同一网站上的旧版：3000-3-D55-90（2023 年 7 月，`30003D5590/A03D5590.PDF`）、3000-3-D55-50（`30003D5550/c3D5550.PDF`），以及 2010 年的英文版 3000-3-D55-30(E)（`30003D5530e/PCBL0001.HTM`）。引用的是最新的日文版。
+- COBOL 参考手册把 `CBLDCMCF` 的 `SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC` 和 `RESEND` 的格式指向协议手册（PCBL0088）。找到了：OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編，3000-3-D70-50（2024 年 4 月），HTML TCPI0001 至 TCPI0217，位于 <https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/>，PDF `A03D7050.PDF`，本地保存为 `reference/hitachi/3000-3-d70-50.pdf`（SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec）。AIX 版是 `30003D7020/c3D7020.PDF`。
+- 没有下载的，因为只有使用这些协议的程序才需要：OSI TP 等其他协议的手册，以及含用户服务定义语法的 OpenTP1 システム定義（改由描述指出每个服务的程序）。
+
+<a id="invalid-zoned-search-terms"></a>
+
+## IBM 和 Micro Focus：字符不是数字的数
+
+2026-12-17 在网上查找 IBM 和 Micro Focus 如何处理这类数时用的检索词。找到的内容：[compatibility.md](../dialects/compatibility/execution.md#字符不是数字的数)。
+
+- "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"
+- "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"
+- "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"
+- "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"
+- "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"
+- "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"
+- "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"
+- "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
+- "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
+
+<a id="ibm-rest-of-area"></a>
+
+## IBM：READ 之后记录区的其余部分
+
+`READ` 读到比记录区短的记录后，记录区其余字节的内容，IBM 的手册和支持页面都没有给出。凡提到的都说是未定义（undefined），从 1983 年的 OS/VS COBOL 到 Enterprise COBOL 6.4 都一样，所以 `run.files.rest-of-area = "undefined"` 保持不变。检索于 2026-12-22（T0107）。
+
+决定：使用这些字节的程序继续拒绝。用户在扩大检索和检查下面 14 个 NIST 程序之后，于 2026-12-22 作出这一决定；这些程序中没有一个让这些字节决定 PASS 或 FAIL。
+
+- ANSI X3.23-1985，READ 通用规则 13（p. VII-47）。
+- ISO/IEC FCD 1989:2001，B.2 第 39 项（p. 701），以及 ISO/IEC CD 1.2 1989:20xx（2009），A.2 第 42 项（p. 728）：明确未定义。
+
+手册原文（各版 Language Reference 的 READ 中都是同一句）：
+
+| 手册 | 页 | 原文 |
+| --- | --- | --- |
+| IBM VS COBOL for OS/VS，GC26-3857-3（1983） | p. 148 | "only those data items within the range of the current record are replaced; data items stored beyond that range are undefined" |
+| COBOL for VSE/ESA 1.1 Language Reference，SC26-8073-02 | p. 295 | 同上 |
+| COBOL for OS/390 & VM 2.2 Language Reference，SC26-9046-04 | p. 344 | 同上 |
+| Enterprise COBOL 3.2，SC27-1408-01；3.4，SC27-1408-03；4.1，SC23-8528-00；4.2，SC23-8528-01 | pp. 351、402、415、424 | 同上（"Multiple record processing"） |
+| Enterprise COBOL 5.2、6.1、6.2、6.3 | pp. 404、359、379、401 | 同上，另有 "When a shorter record is read, the content of the remaining record area is undefined" |
+| Enterprise COBOL 6.4，SC27-8713-03 | p. 426 | 同上，并有最后 10 个字节为 "?" 的例子："The "?" characters are undefined characters in input area" |
+| Enterprise COBOL 6.4，SC27-8713-03 | p. 429，"READ statement notes" | "the portion of the record area that is to the right of the last valid character read is undefined"；READ 失败后 "the contents of the associated record area ... are undefined" |
+| COBOL/400 V3R0M5 Reference；ILE COBOL 7.3 Language Reference，SC09-2539-09 | pp. 328、384 | 与 OS/VS COBOL 相同 |
+
+说法一致的其他 IBM 资料：
+
+- Enterprise COBOL 6.4 Programming Guide，SC27-8714-03，"VLR"（p. 423）：同一句；在 VLR(STANDARD) 下程序 "can add code to test for FS=04 to avoid accessing undefined data in a record"。
+- 同一手册 "Optimizing buffer and device space"（p. 10）：文件不是 EXTERNAL、不在 SAME RECORD AREA 中、也没有用 AWO 编译时，"the data in the record area is not guaranteed to be accessible by the program (storage undefined)"。
+- Enterprise COBOL 6.4 Migration Guide，GC27-8715-03，"Variable length records - wrong length READ"（p. 204）：引用 1985 年标准（"the portion of the record area which is to the right of the last valid character read is undefined"），并说 VS COBOL II、COBOL/370 和 COBOL for MVS & VM 实现了这一逻辑（状态 04），装了某些 APAR 修正的除外。
+- 技术说明 swg21242182 "ABEND0C4 When MOVING Fixed Area from FD After READ of Variable-Length Record"（Enterprise COBOL 3.4 到 4.2、COBOL for OS/390 & VM、COBOL for VSE/ESA）：公开的只有摘要，其余要 IBM 登录。
+- 技术说明 swg21515326 "Excess CPU Usage When Using READ ... INTO on Variable-Block (VB) QSAM Files"：`READ ... INTO` 把读到的记录 "from the file buffer to the work area. Then the remainder of the work area is padded with blanks"。这说的是 INTO 的数据项而不是记录区，与 Cobaltite 的做法一致。
+- 唯一的例外是行顺序文件，填空格（Programming Guide 6.4 第 11 章 "Reading records from line-sequential files"；规则中已有）。
+
+检索无结果：
+
+- `reference/ibm`：全部 Language Reference 与 Programming Guide（4.2 到 6.4）、6.4 Migration Guide、COBOL/400 和 ILE COBOL：只有 "undefined"。
+- publibfp.dhe.ibm.com：`igy3lr10.pdf`（3.2）、`igy3lr30.pdf`（3.4）、`igy3lr40.pdf`（4.1）、`igylr205.pdf`、`igypg205.pdf`、`igymg202.pdf`（COBOL for OS/390 & VM 2.2），均已取得（HTTP 200）；public.dhe.ibm.com `s390/zos/vse/pdf3/manuals/sc268073.pdf` 和 `sc268072.pdf`（COBOL for VSE/ESA）：只有 "undefined"；各 Programming Guide 对记录区其余部分只字未提。
+- bitsavers（mirrorservice.org）`pdf/ibm/370/OS_VS/cobol/`：取得 GC26-3857-3；该目录没有 VS COBOL II 和 COBOL for MVS & VM 的手册。`pdf/ibm/370/DOS_VS/cobol/` 只有 DOS/VS COBOL 的书。
+- VS COBOL II Application Programming Language Reference（GC26-4047）和 COBOL for MVS & VM Language Reference（SC26-4769）：IBM 服务器和 bitsavers 上都没有；SC26-4769-04 只有 Scribd 上的上传，程序无法取得。
+- IBM Support：APAR PH17873（SAME RECORD AREA 中的变长排序记录错位 4 字节）讲的是缺陷，与记录区其余部分无关。"COBOL for OS/390 & VM documentation library" 页面给出了上面的 PDF 链接。
+- Wayback Machine：`web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` 和 `www-1` 主机返回 404；`www.ibm.com` 的那个重定向到 IBM 登录页；CDX 检索返回 "Temporarily Offline"。
+- 网页检索："VS COBOL II" "Application Programming Language Reference" GC26-4047；"COBOL for MVS & VM" "Language Reference" SC26-4769；IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote。
+
+### 扩大检索（T0129）
+
+COBOL 手册之外也没有任何资料规定这些字节。标准把它们列为明确未定义（explicitly undefined），而不是由实现者定义（implementor-defined），所以 IBM 无须写明；QSAM 和 VSAM 只是搬动记录或指向缓冲区中的记录；涉及这些字节的 14 个 CCVS85 程序中，也没有一个让它们决定 PASS 或 FAIL。`run.files.rest-of-area = "undefined"` 保持不变（见上面的决定）。检索于 2026-12-22（T0129），语种为英、日、德、法、中。
+
+标准：
+
+- ANSI X3.23-1985（FIPS PUB 21-2），Sequential I-O，READ，通用规则 13（p. VII-47）："the portion of the record area which is to the right of the last valid character read is undefined"（扫描件识别为 "to be right"）。
+- 同一标准 "Undefined Language Element List" 第 (14) 项（p. XVII-97）："The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." 它指向 READ 通用规则 6（p. VII-45：多个记录描述共用一个记录区），而不是规则 13；1985 年的列表中没有一项引用规则 13。1.6 节（p. I-9）：允许出现这种情况的程序 "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL"。
+- ISO/IEC FCD 1989:2001，14.10.29 READ 通用规则 13（p. 504），以及 B.2 "Undefined language element list" 第 39 项（p. 701），该项直接引用通用规则 13。不在 B.1（实现者必须写明的 implementor-defined 列表）中。
+- ISO/IEC 1989:20xx CD 1.2（2009 年，2014 版的草案），14.9.29 READ 通用规则 13（p. 535），以及 A.2 第 42 项（p. 728），该项直接引用通用规则 13；不在 A.1 中。3.4 节（p. 7）："the resultant execution is not defined by standard COBOL"。
+- ISO/IEC 1989:2014 和 2023：这里只有样章（目录），正式文本由 ISO 出售。
+
+CCVS85 本身：按 IBM 规则使用这些字节的 14 个程序中，没有一个让它们决定 PASS 或 FAIL。每一处使用都属于以下之一：信息测试、从不比较的复制、向更短数据项的 MOVE，或测试接受两种状态的 `REWRITE`。2026-12-22 在 `../koopa/testsuite/cobol85` 中检查；数字为 `.CBL` 文件的行号。
+
+| 程序 | 这些字节决定 PASS/FAIL 吗？ | 行 |
+| --- | --- | --- |
+| SQ107A | 否：信息测试。`IF SQ-VS7-RECNO` 只选择备注 "MAXIMUM RECORD SIZE WRITTEN" 或 "NO DEFINITE CONCLUSION POSSIBLE" | 节 637–703；IF 649、669、691 |
+| SQ218A | 否：同样的信息节（`SQ-VS6-RECNO`）。0001 节对短记录只看前 120 个字节（489–496） | 628–694；IF 640、660、682 |
+| SQ219A | 否：同上 | 631–697；IF 643、663、685 |
+| SQ220A | 否：同上（`SQ-VS7-RECNO`） | 649–715；IF 661、681、703 |
+| SQ221A | 否：同上 | 646–712；IF 658、678、700 |
+| SQ222A | 否：同上 | 630–696；IF 642、662、684 |
+| SQ223A | 否：同上 | 640–706；IF 652、672、694 |
+| SQ224A | 否：只是复制。每次 READ 之后，`MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` 复制全部 2048 个字符。测试只比较 `RECORD-LENGTH` 与计数（490）；副本被 `READ ... INTO`（504）覆盖，从不比较 | 484–493、504 |
+| IX105A | 否：信息测试。读到短记录 KEY00010、KEY00100 和 KEY00071 之后，`IF REC-NUMBER-1B/2B/3B` 只设置 COMPUTED-A 和 SHORT-SW，备注为 "INFO ONLY-SEE PROGRAM"；SHORT-SW 只选择文字（579–581、717–721、860–864）。PASS 测试读的是长记录（574、712、802、855） | 536–552、676–692、819–835 |
+| RL106A | 否：信息测试。读到短记录 10、5、6 和 2 之后，`IF REC-NUMBER-4B/5B/6B` 只把 COMPUTED-A 设为 "FIXED LENGTH RECORDS"。PASS 测试读的是长记录 7 和 12（755、804） | 570–587、660–691、769–791 |
+| IX217A | 否：只是复制。读到短记录 26–50（200 个字符）之后，`MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` 把第 201–240 字节放进 ALTERNATE-KEY2 和填充项；测试只比较 `XRECORD-NUMBER`（662、672） | 655–675 |
+| IX121A | 否：只是写出。五次 READ 240 个字符的记录之后，`REWRITE IX-VS2R1-F-G-280` 写出 280 个字符，其中 241–280 从未赋值。测试在状态 00 或 44 时都通过（743–746），之后也没有程序再读这个文件 | 734–756 |
+| RL207A | 否：向更短数据项的 MOVE。记录 1–10 有 120 个字符（RL206A 407–418），`MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` 只用到这些字符。较长的 MOVE（701、747、793、856、919）读的记录至少一样长；948–1062 不会执行到（947 跳到 CCVS-EXIT）。自 [compatibility.md](../dialects/compatibility/README.md) 的 MOVE 规则起可以运行 | 444、521、657 |
+| RL209A | 否：向更短数据项的 MOVE。记录 1–250 有 120 个字符；测试比较 `XRECORD-NUMBER`（448）。自 MOVE 规则起可以运行 | 438 |
+
+因此 12 个程序继续被拒绝，RL207A 和 RL209A 可以运行。
+
+SQ224A 为什么用到记录区的其余部分：它用一个最大长度的数据项 `SQ-VS7R1-FIRST PIC X(2048)`（第 74 行）描述记录，读取时把这个数据项整体 MOVE 到工作副本，正好是第 437 行写出的反向操作。`MOVE` 取发送项的全部字符，所以对第一条 18 个字符的记录，它取了 READ 没有给出的 2030 个字节。
+
+信息测试问的是：写短记录时，实现是否写出整个记录区。SQ107A 在其节中明说了这一点（"THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"）；这些字节存在时，RL106A 打印 "FIXED LENGTH RECORDS"，IX105A 打印 "LONG RECORD CREATED"。两种结果都被接受。
+
+- CCVS85 User Guide 2.0 版（1986，NTIS PB89151310，161 页）：National Technical Reports Library 只给出摘要，没有全文。
+
+COBOL 之下的数据管理（z/OS DFSMS）：
+
+- z/OS 2.1 DFSMS Using Data Sets，SC23-6855-02，第 21 章 "Queued Access Method"（p. 348）："Move Mode. The system moves the record from a system input buffer to your work area"；"Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." p. 352："the record address returned from the most recent GET macro remains valid until you issue the next GET"。对短记录之后的字节只字未提。
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets，SC23-6852-01，GENCB--RPL，AREA（p. 46）："a work area to and from which VSAM moves a data record"（OPTCD=MVE），或在 OPTCD=LOC 时 "the address of a data record within the I/O buffer"。对工作区其余部分只字未提。
+- COBOL 用哪种方式：COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05，p. 12）和 Enterprise COBOL 4.2 Programming Guide（p. 13）："The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." 6.4 的指南（p. 10，见上）说法相同，其 SYSADATA 符号记录有 "Locate mode" 标志（Table 139，p. 935）。因此输入文件通常在缓冲区中处理。至于短记录之后的字节就是缓冲区中那里的内容，这是我们从 6.4 指南的 "storage undefined" 推断出来的，没有任何手册这样说，也没有任何文档描述这些字节。
+- Enterprise COBOL 6.4 Performance Tuning Guide，SC27-9202-02（"AWO" p. 16；"Using QSAM files" p. 57；"QSAM buffers"）：只讲速度和缓冲区位置。
+- Enterprise COBOL 6.4 Programming Guide "File-definition (FD) storage"（p. 592）：每次调用程序时 FD 存储 "is allocated and available in its last-used state"。说的是调用，不是 READ。
+
+Language Environment：
+
+- Enterprise COBOL 6.4 Programming Guide "Location of data areas"（p. 41）：RENT 程序的 FD 记录区分配在哪里由 DATA 选项和 HEAP 运行时选项决定；只涉及位置。
+- LE 的 STORAGE 运行时选项（z/OS LE Programming Reference，`ceea500/clstora.htm`，经检索找到；ibm.com/docs 对 curl 返回 403）在分配或释放时设置堆存储。Migration Guide 6.4 说某些情况下（跨块文件）它不能初始化 WORKING-STORAGE。两者都没有涉及 READ。
+
+同一批 IBM 手册的其他语言版本（IBM Docs 6.4，`rlpsreada.html` 和 `rlpsreade.html`，用 WebFetch 读取；PDF `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` 返回 403）：
+
+- 日语："短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" 日语 PDF 也一样：Enterprise COBOL 6.1 言語解説書，SC43-3031-04（publibfp `c4330314.pdf`），pp. 450、451、454；Enterprise COBOL 3.1 言語解説書，SC88-9117-00（`c8891170.pdf`），p. 372："この範囲を超えて格納されているデータ項目は定義されていません。"
+- 德语："Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."；"Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."；READ 注意事项："der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert"。
+- 法语："la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."；"Le "?" sont des caractères non définis dans la zone de saisie."
+- 中文："读取较短的记录时，未定义其余记录区域的内容。"；"如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APAR 和其他 IBM 页面（都是缺陷或其他主题）：
+
+- APAR PI95094（Enterprise COBOL 6.2，2018）："Extraneous garbage characters are seen in the output after a READ INTO of a variable length file"，条件是 INTO 数据项比最大记录长：INTO 填充的编译器缺陷，已修正；与记录区无关。
+- APAR PH08300 和 PH19230（6.2、6.3）：SAME RECORD AREA 中的变长排序记录错位 4 字节；PH60896（6.4）：对变长排序文件 RETURN 得到意外字符。都是缺陷。
+- APAR PI63286（V5）：越过 PIC X(1) 连接节数据项的引用；与文件无关。
+- IBM Ideas COBOLVUE-I-60：V5.1 对长度不符的读取给出状态 04；兼容开关已在 5.1.1 的 2014 年 9 月 PTF 中提供。对内容只字未提。
+- COBOL Set for AIX Programming Guide（SC26-8423-03）和日语 COBOL for AIX 3.1 プログラミング・ガイド（SC88-5744-00）：没有相关内容。
+
+论坛，仅作线索：
+
+- IBM-MAIN（listserv.ua.edu）：档案检索需要登录。
+- Broadcom 知识文章 53830（Easytrieve，不是 IBM COBOL）：缓冲区不清空，短记录会显示之前记录的字节。属于其他厂商的产品，不是 IBM COBOL 的证据。
+- 检索找到的 tek-tips 和 community.ibm.com 帖子：未引用任何 IBM 文档。
+
+网页检索：DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record；Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義；"Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"；ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"；IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer；Language Environment STORAGE heap_alloc_value COBOL FD record area；"COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"；"VS COBOL II" "Application Programming Guide" SC26-4045（未找到）；CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide。
+
+已下载到 `reference/ibm/`（待在 README 和 SHA256SUMS 中登记）：`zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf`（publibfp `dgt3d402.pdf`）、`zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf`（publibz `dgt3d501.pdf`）、`enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`、`enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`、`enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf`（`igy6tg40.pdf`），以及 `support/apar-PI95094.html`、`apar-PH19230.html`、`apar-PH08300.html`、`apar-PH60896.html`。
+
+<a id="xml-json-registry"></a>
+
+## XML 和 JSON：登记表中的点
+
+IBM 关于 XML 的页面没有说明在 `DECIMAL-POINT IS COMMA` 时 `XML GENERATE` 写出哪种小数点，所以带小数的数字仍被拒绝（`UXJ010`）。结论：[unspecified-behaviour.md](../unspecified-behaviour.md#已登记的点)。
+
+查过的地方（2026-12-24）：
+
+- Enterprise COBOL 6.4 的 Language Reference（`reference/ibm/enterprise-cobol-6.4-language-reference.pdf`）：`XML GENERATE` 及其“Operation of XML GENERATE”（第 479–488 页）没有提到该子句。`JSON GENERATE` 则说小数点“regardless of whether the DECIMAL-POINT IS COMMA clause is specified”都是句点。
+- Enterprise COBOL 6.4 的 Programming Guide：第 38 章“Producing XML output”（第 663–676 页）既没有提到该子句，也没有提到小数逗号。
+
+该领域的其他点依据已有的检索记录：[XML 的四个未决点](micro-focus.md#mf-xml-four-points)，以及 [compatibility.md](../dialects/compatibility/execution.md#xml-和-json) 中“XML 和 JSON”“Micro Focus 的 JSON”“Micro Focus 的 XML”各节。
+
+- [查找记录：Pro\*COBOL、OpenESQL、COBSQL 和 T-SQL](sql.md)
+- [查找记录：PL/SQL](plsql.md)
+- [查找记录：CICS、IMS 和 IBM MQ](cics-mq.md)
+
+<a id="nist-suite-and-copybooks-licence"></a>
+## 许可：NIST COBOL 85 测试套件与内置副本文件
+
+于 2026-12-22 检索（台账 T0111）。这里记录的是各来源怎么说，不是法律意见。
+
+**NIST COBOL 85 测试套件（CCVS85，`newcob.val`）不是美国政府作品，也没有找到它的许可。** NIST 写明作者是英国 National Computing Centre，程序本身打印“COPY - NOT FOR DISTRIBUTION”，分发它的各方都没有写明条款。因此仓库中不含该套件的任何程序。测试像 GnuCOBOL 和 GCC 那样在测试时从套件读取 `NC215A.CBL` 和 `SQ101M.CBL`（`crates/cobaltite-cobol/tests/golden.rs` 的 `nist_programs_match_java`）；`crates/cobaltite-cobol/tests/licence.rs` 检查测试数据中没有这些程序。
+
+- NIST，“COBOL Test Suites”，`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback 存档，1997-06-16 至 2023-05-31）：“The COBOL85 test suite is a product of the National Computing Centre, UK.”页面没有许可，也没有版权声明。1997 年下载前要求填写姓名、电子邮件和单位；1999 至 2023 年直接链接 `newcob.val.Z`（4417 KB，5/27/99）。2026-12-22 该页和 `suites/newcob.val.Z` 都重定向到 `https://www.nist.gov/itl`。
+- 17 U.S.C. 101 与 105（law.cornell.edu）：“Copyright protection under this title is not available for any work of the United States Government”。这种作品是“prepared by an officer or employee of the United States Government as part of that person's official duties”。National Computing Centre 两者都不是。
+- NIST，“Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications”（2026-11-05 更新）：“The software developed by NIST employees is not subject to copyright protection within the United States”；“Some works published by NIST may have been written by third parties and may be subject to copyright protection.”
+- NTIS 记录 PB89151310，“COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)”，1986：团体作者为曼彻斯特的 National Computing Centre Ltd. 和 Falls Church 的 Office of Software Development and Information Technology（GSA）。套件本身以磁带 PB89-151260 出售。记录没有条款。
+- GnuCOBOL 镜像的套件（`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`，2016-04-22 的 `newcob.val`，首行“CCVS85 VERSION 4.0 01 OCT 1992”）：
+  - 程序的标题行写着“CCVS85 4.2 COPY - NOT FOR DISTRIBUTION”（`CCVS-H-2A` 的三个 FILLER）、“FOR OFFICIAL USE ONLY”和“COPYRIGHT 1985”（有的是“COPYRIGHT 1985,1986”）。`NC215A.CBL`（第 146 至 171 行）和 `SQ101M.CBL`（第 357 至 380 行）有相同的行。
+  - 通信和调试模块的程序写着“CCVS74 NCC COPY, NOT FOR DISTRIBUTION.”。
+  - 没有一行写出版权持有人，也没有一行给出许可。
+- GnuCOBOL 3.2 不附带该套件。`tests/cobol85/README` 和 `Makefile.am` 从 `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` 或 `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz` 下载。Debian 的源码包 `gnucobol3` 3.2-4（sources.debian.org）的 `tests/cobol85` 中也没有 `newcob.val`。
+- GCC 邮件列表：
+  - Tim Josling，2003-05-06，gcc 列表：“While they have given permission to use the suite freely, it is not public domain, nor copyright FSF.”Geoff Keating 的回答：“It would depend on the exact license.”
+  - James K. Lowden，2025-02-04，gcc-patches，“Re: The COBOL front end, in 8 notes + toplevel patch”：“The code has neither license nor copyright notice.”他还说 CCVS 用户指南印有“Copyright 1993 The National Computing Centre Limited All rights reserved”，并说“CCVS funding came from the US government”。
+  - Richard Biener，Simon Sobisch 于 2025-04-07 引用：一个测试框架“plus a contrib/download_cobol_nist script that downloads the NIST file”。即在测试时下载，而不是把副本放进源码树。
+- Koopa（`../koopa`，2009 年的 BSD 许可）。`README.md`：“a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site.”`testsuite/cobol85/README.txt`：“I am unsure of the license, but it seems to be in the public domain.”Cobaltite 的 NIST 测试在测试时从这个文件夹读取套件。
+- NIST VPL 1997-10-17 的通知（`vpl/newvplnotice.htm`，Wayback）：“All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing.”这只涉及 ITL 自己开发的材料，不涉及 NIST 称为 NCC 产品的 CCVS85。
+- 现在谁持有权利不明。National Computing Centre 的商业部分于 1999 年成为 NCC Group；其余部分进入破产管理，一家新公司改名为 The National Computing Centre Limited（Companies House 04225835）并收购了其资产。没有来源说明 CCVS85 的版权归谁。
+
+没有找到：
+
+- NIST、NTIS、National Computing Centre 或其继承者的许可、授权或公有领域声明。CCVS85 用户指南本身（NTIS PB89151310）在网上找不到，网络检索也一无所获。
+- Wayback 上 `cobol_form.htm` 周围的页面（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）没有提到 COBOL 套件的条款。`language.htm` 只说副本“can be downloaded”。
+
+**43 个内置副本文件中，6 个是 Cobaltite 自己的文本，1 个采用 Apache License 2.0，36 个照录厂商印出的声明。这 36 个没有找到许可。** 每个文件的头部写明了来源（`crates/cobaltite-copybooks/builtin`）。
+
+- 自己的文本，依据事实编写。手册给出名称，顺序和值由其他页面推出：
+  - `cics/DFHAID.cpy` 与 `cics/DFHBMSCA.cpy`：名称来自 CICS TS，值来自 3270 Data Stream Programmer's Reference。
+  - `le/CEEIGZCT.cpy` 与 `le/IGZIGZCT.cpy`：条件标记由 Language Environment Run-Time Messages（SA22-7566）的编号和 Programming Guide（SA22-7561）的格式算出。
+  - `mfunit/mfunit.cpy` 与 `mfunit/mfunit_prototypes.cpy`：依据头部所列的 Visual COBOL 11.0 页面编写。
+  - 没有发现妨碍以项目许可（BSD-3-Clause）发布这 6 个文件的东西。但它们的名称取自 IBM 的列表（CICS、Language Environment）和 Micro Focus 的页面，只有值和顺序是推出的。因此它们的地位也属于下面照录声明的同一个未决法律问题。
+- Apache License 2.0：`mq/CMQV.cpy`，取自 `mq-mqi-nodejs` 的值（`lib/mqidefs_*.js`，“Copyright (c) IBM Corporation 1993,2026”）。
+  - 条款已满足：许可副本（`builtin/mq/LICENSE-APACHE`）、版权行，以及说明“Changed: turned into COBOL, and without the constants for PCF”。
+  - 该仓库没有 `NOTICE` 文件（GitHub API，2026-12-22），所以第 4(d) 条不适用。
+  - 因为这个文件，crate 的 `license` 字段写为 `BSD-3-Clause AND Apache-2.0`（由 `crates/cobaltite-copybooks/tests/licence.rs` 检查）。
+- 照录厂商印出的声明（“As in …”、“Written after figure …”）：
+  - `oracle/`（5 个）：Pro\*COBOL Developer's Guide 的图 8-2 和 8-3。其前言（Programmer's Guide 23）写道：“Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means.”
+  - `db2/`（2 个）：Db2 for z/OS SQL Reference 的“The included SQLCA”和“The included SQLDA”。
+  - `hirdb/`（5 个）：HiRDB Version 10 UAP Development Guide 的附录 A.2、B.2 和 E.2。
+  - `openesql/SQLCA.cpy`：Visual COBOL 11.0 的页面 HRDBRHESQL15。
+  - `dialog-character/`（2 个）：Net Express 3.0 Dialog System 手册的 10.1.1.4 节。
+  - `dialog/DS-CNTRL.MF`：Micro Focus 自己的 `ds-cntrl.mf`（Dialog System 2）的数据项，取自一名学生贴到 COBOL 新闻组的展开列表（`reference/README.md`，`ds-cntrl-listing.html`）。文件的名称、图样、值和顺序与该列表相同；注释行是 Cobaltite 的。
+  - `mq/`（14 个，`CMQV.cpy` 以外）：IBM MQ Application Programming Reference 中 MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM 和 MQTMC2 的 COBOL 声明。
+  - `xopen/`（6 个）：X/Open XATMI 与 TX 规范的 TPINTRO 和 TXINTRO。
+  - 读过条款的手册中，没有一本授予复制或再分发其声明的权利（见下）。程序为互操作必须遵循的记录布局能否受保护，是法律问题；手册没有回答，这次检索也无法回答。
+
+没有找到：
+
+- Oracle、IBM、Hitachi、Micro Focus（Rocket Software）或 The Open Group 对其印出的声明给出的许可或授权。读过的条款：
+  - Oracle：Pro\*COBOL Programmer's Guide 23 的前言（上面已引）和 Pro\*COBOL Supplement 1.8（A42524-1）的前言：“provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law”。
+  - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 写有“© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.”，没有复制许可。
+  - Micro Focus：`reference/micro-focus/net-express-3.0` 中 Net Express 3.0 的页面写着：“Copyright © 1998 Micro Focus Limited. All rights reserved.”
+  - 没有读其条款的：HiRDB UAP Development Guide 和 X/Open 规范，两者都不在 `reference/` 中。
+
+<a id="characters-across-the-end-of-an-area"></a>
+
+## 列中跨过区末尾的字符、字节数未知的字符和 UTF-16
+
+2026-12-22 查证（工作台账 T0169）。没有手册说明跨过固定格式或可变格式某个区末尾的字符由编译器归入哪个区，也没有手册说明 UTF-16 中的列是什么。所以有这种行的程序不执行（[input.md](../using/input/README.md#源程序的编码)）。
+
+- **Micro Focus：没有说明** 跨过 6|7、7|8 或 72|73 的字符、那里字节数未知的字符，以及 UTF-16 源程序的列。手册说明的只有：
+  - DBCS 字符是两个字节、两个字符位置：“250 single-byte or 125 double-byte characters”（Server Express 4.0 SP2 `lhintr.htm`；Visual COBOL 11.0 Variable Format `ErOIdWdzdhiEX9h8JCbgXw`）；“All Double Byte Character Set (DBCS) symbols are two bytes (two characters) long”（COBCH1008，`kqb1742953214043`）。
+  - “It is the programmer's responsibility to ensure that the two halves of a DBCS code do not get separated”，针对数据和字面量（Server Express 4.0 SP2 `lhdbcs01.htm`、`lhedbc01.htm`；Enterprise Developer 2.1 `HRLHLHDBCS01S011`、`HRLHLHDBCS01S015`；Visual COBOL 和 Enterprise Developer 3.0 到 11.0 日文版 `HRLHLHDBCS01S015`）。
+  - DBCS 字面量和 N 字面量“cannot be continued across lines”（Enterprise Developer 2.1 `HRLHLHDBCS01S013`、`HRLHLHDBCS01S012`；Server Express 4.0 SP2 `lhdbcs01.htm`）。
+  - COBCH0570（`qfg1742953180060`）：“You do not have sufficient space in area B for SO/SI characters to be inserted for the DBCS items”：B 区按字节计到第 72 列；对跨过它的字符没有说明。
+  - COBCH1001（`soh1742953213426`）：编译器无法解释的第 7 列字符当作空格。这讲的是整个字符，不是半个，不据此接受跨区的字符。
+  - 只涉及编辑器：“You cannot split DBCS characters across margin boundaries”（Object COBOL 4.1 和 Server Express 2.0 `prnals.htm`；Server Express 4.0 SP2 日文版 `classic/prnals.htm`）。
+  - `SOURCE-ENCODING` 可取 `UTF16`（`GUID-8D8BB85B`，Visual COBOL 3.0 到 11.0），对列没有说明。对 Unicode 源程序行唯一的度量是自由格式的“256 bytes of source when represented in UTF8 encoding”（Visual COBOL 11.0 和 12.0 Free Format，`XXEVosWDQ2d60fSqs5d3mw`、`qEqyn_rdUHZxTI1S~ofKyA`）。
+- **IBM：DBCS 字符串不得延续到下一行**，这包括一行程序文本结束的第 72 列；没有页面说明编译器如何处理在那里被分开的字符（Enterprise COBOL 6.4 Language Reference，SC27-8713-03）：
+  - 第 12 页：“Words formed with DBCS characters cannot be continued across lines.”
+  - 第 48 页：“The embedding of DBCS characters in a comment line must be done on a line-by-line basis. Words containing those characters cannot be continued to a following line.”
+  - 第 58 页：DBCS 用户定义字、DBCS 字面量和含 DBCS 字符的字面量不能续行。
+  - 第 117 页：“When a comment-entry that is contained on multiple lines uses DBCS characters, shift-out and shift-in characters must be paired on a line.”
+  - Programming Guide 6.4 和 4.2：只讲数据的分割（“Avoid operations that might split a multibyte character”），对源程序的列没有说明。
+- **GnuCOBOL 实测**（cobc 3.2，MSYS2 版，`-std=default`、`mf` 和 `ibm`，EUC-JP，テ = X'A5C6'）：
+  - `DISPLAY 'C'` 之后 X'A5' 在第 72 列、X'C6' 在第 73 列：“'?' is not defined”，不编译。
+  - 同样位置在字面量中、引号在其后：“continuation character expected”。
+  - 同样位置在下一行续写的字面量中：编译通过，字面量只保留 X'A5'（输出在 `YZ` 之前为 `a5 59 5a`）；Shift_JIS 中 あ = X'82A0' 在第 72 和 73 列时同样，保留 X'82'（2026-12-22 实测，台账 T0177）。
+  - X'A5' 在第 6 列、X'C6' 在第 7 列：“invalid indicator '?' at column 7”。
+  - 同一字符在注释行（第 7 列为 `*`）的第 72 和 73 列：编译并执行。
+  - 可变格式（`-fformat=variable`）：三个 EUC 半角片假名（六个字节）加 `*` 构成注释行；Shift_JIS 中（三个字节）该行是程序文本。
+- **字节数未知。** 从源程序解码出、却无法再得知其字节的字符：表示不是字符的字节的 U+FFFD，EUC-JP 中 JIS X 0212 的字符（三个字节；encoding_rs 能解码，从不编码），或由长度不同的字节序列表示的字符。列按字节计数时，其后文本所在的区就无法得知。
+- **查过但没有结果**（2026-12-22；第一轮，以及工作台账 T0169 中更广的一轮）：
+  - 本地 `reference/micro-focus/` 全部 43927 个 `.html` 和 9193 个 `.htm` 页面：DBCS、double-byte、multi-byte 或 UTF 靠近 column 72、73、7、8、margin R 或 area B；split、straddle、cross 与 column 或 margin；日文 2 バイト、DBCS、全角、日本語 靠近 72 桁、7 桁目、カラム、列、領域 B。只有上面的编辑器说明和行长度。
+  - Server Express 4.0 SP2（`https://www.amc.rocketsoftware.co.jp/manuals/SE40SP2/` 的本地副本）：英文 `lhintr.htm`、`lhdbcs01.htm`、`lhedbc01.htm`、`lhglos01.htm`；日文 `classic/`（895 页，由 CP932 转换）：`atdbcs.htm`、`atedbc.htm`、`prnals.htm`、`emsynt.htm`（消息 0004、0570、0717、0718、1001、1008、1048）、`cyadir.htm`（DBCS、DBCSSOSI、DBCHECK、NCHAR、SOURCEFORMAT）。没有关于被分开的字符的内容。
+  - Visual COBOL 10.0 到 12.0 和 Enterprise Developer 12.0 英文版：源程序格式页面（`VRvo1vP6nBgcvQF_SDO65A`、`hDrIghe8eoQbbYdkD352SA`、`Z51KXvriH2AzFlWb1sNDDg`、`D6XoYVyaifhU7kvFj5Ke4Q`、`Ktk3TfS4OK2hff5Kl6M0Iw`、`ErOIdWdzdhiEX9h8JCbgXw`、`XXEVosWDQ2d60fSqs5d3mw`）、续行（`T7mCy8tjreKqZeLecgKgUg`）、术语表、UTF-8 字面量（`embiVkXp2eYHNBn35gOp7w`）。
+  - Enterprise Developer 2.1 英文版的 16 个 `HRLHLHDBCS01*` 页面；Visual COBOL 和 Enterprise Developer 3.0 到 11.0 日文版：`HRLHLHDBCS01*`、`GUID-8D8BB85B`、`GUID-12D27CD2`、含 7 桁 或 72 列 的指令页面（`HRCDRHCDIR0X`、`HRCDRHCDIR2S`、`HRCDRHCDIR9J`）、`HRLHLHINTR01U904`；Visual COBOL 11.0 日文版中同时含 DBCS 和 分割 的页面。
+  - Visual COBOL 和 Enterprise Developer 12.0 的消息（`https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<id>.html`）：全部 1939 个 COBCH 标题和其他标题中的 split、column、half、encoding、UTF；取得了 COBCH0004、0010、0570、0706、0717、0797、1001、1008 和 1048。没有一条讲被列分开的字符。COBCH0570、1001 和 1008 保存在 `reference/micro-focus/t0169/`。
+  - Wayback Machine 上的 Net Express 4.0 `atdbcs.htm`（`https://web.archive.org/web/20041119164413id_/http://supportline.microfocus.com:80/documentation/books/nx40/atdbcs.htm`）：与 `lhdbcs01.htm` 相同。microfocus.com 上 Net Express 3.1 的 `atdbcs.htm` 和 `atedbc.htm`：404。
+  - Visual COBOL 9.0 “Specifying character encoding”（`GUID-B456C3FA`）：microfocus.com 为 444，Wayback Machine 和 amc 为 404。
+  - 网络搜索：“Visual COBOL SOURCE-ENCODING directive UTF16 source fixed format columns”、“Micro Focus COBOL DBCS character column 72 split fixed format source”、“docs.rocketsoftware.com Visual COBOL 12.0 SOURCE-ENCODING UTF16”：只有上面的页面和一个社区帖子。
+  - IBM 6.4 Language Reference 中 DBCS 与 column 72、split、across、Area B：只有上面的规则；Programming Guide 6.4 和 4.2。
+- **对 Cobaltite 的意义。** `ProgramArea::problems`（crates/cobaltite-cobol）记下这样的行；`run`、`ir`、`compile` 和 `java` 不执行它们，其他命令给出警告。
+  - 每个方言的消息只引用该方言的依据：MF 是上面这些页面的沉默（HRLHLHDBCS01S015、`lhdbcs01.htm`、COBCH0570），IBM 是 SC27-8713-03 第 12、48、58 和 117 页，只有 GC 引用 cobc 的实测（GnuCOBOL 只是 GC 的依据）。
+  - Cobaltite 按自己的约定计列时（全角字符两列：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO），上面的页面讲的是 DBCS 代码的字节，并不适用；拒绝依据的是这个约定。MF、IBM 和 GC 也按 UTF-8 的字节计数（[utf8-source-columns](#utf8-source-columns)）。
+  - 不拒绝：Micro Focus 第 1 列为 `*` 的整行注释（GUID-66D06BD6）；注释行的第 72 列；跨过第 72 列的 U+3000（两边都是空白），前提是那里没有未结束的字面量（该行没有留下未闭合的字面量，也不是续行）；其后只有空白、且无论有几个字节都在最后一个区结束前结束的字节数未知的字符。
+  - 在 FIXED 的 EXEC SQL 块中，只给出 Pro\*COBOL 自己的拒绝消息（oracle.rs）。
+  - 测试：`characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`pro_cobol_refuses_a_character_across_an_area_once`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
+
+<a id="utf8-source-columns"></a>
+
+## MF、IBM 和 GC 中 UTF-8 源程序的列
+
+2026-12-22 调查（台账 T0172），在 T0175 中实现。源程序为 UTF-8 时，MF、IBM 和 GC 按 UTF-8 的字节计算固定格式和可变格式的列，既不按字符，也不按显示宽度。字节跨过 6|7、7|8 或 72|73 的 UTF-8 字符因此被分开，就像 DBCS 代码可能被分开一样，会被拒绝（[input.md](../using/input/README.md#源程序的编码)）。
+
+- **Micro Focus：间接**（◐）。没有页面给出 UTF-8 源程序中固定格式列的单位。凡是给出源程序行单位的页面都给的是字节，其中一处明确针对 UTF-8。加上术语表，这与 Shift_JIS 和 EUC 采用字节时的证据等级相同（[euc-halfwidth-kana-columns](micro-focus.md#euc-halfwidth-kana-columns)）。
+  - 英文 Visual COBOL 11.0（`XXEVosWDQ2d60fSqs5d3mw`）和 12.0（`qEqyn_rdUHZxTI1S~ofKyA`）的 Free Format：“There is no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 256 bytes of source when represented in UTF8 encoding.” 日文的 Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `HRLHLHINTR01U008`，本地 18 份副本都相同。
+  - Server Express 4.0 SP2（`lhintr.htm`）和 Enterprise Developer 2.1（`HRLHLHINTR01U008`）：“250 single-byte or 125 double-byte characters”，没有关于 UTF-8 的句子。3.0 之前没有记载 UTF-8 源程序（SE 4.0 SP2、SE 5.1、NX 5.1 WS1 中 UTF-8 只出现在 XML 示例和 `lhares01.htm` 中）。
+  - Variable Format（Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`，12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）：“250 single-byte or 125 double-byte characters”。
+  - Visual COBOL 12.0 术语表（`UlZubuEfG3a7MzmmzMWEYg`）：“column: A character position within a print line or a screen line”；“character position: The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY”。
+  - Fixed Format（`_TBm1Hdg69jDh9cV7lKJOA`）：“up to a maximum of 80 columns”，没有单位。
+  - `SOURCE-ENCODING`（Visual COBOL 11.0 日文 `GUID-8D8BB85B`；12.0 英文 `eY4vVVGe4sV0CftO_viVtA`，保存在 `reference/micro-focus/t0172/`）：ANSI、OEM、UTF8、UTF16、UTF16P，字节顺序标记优先；对列没有说明。COBOL for Visual Studio Code（`GUID-07A6E876`，已保存）：“When utf8bom is set, the Compiler will recognise the file encoding as UTF8.”
+  - 关于被分开字符最接近的规定是 DBCS 的：程序员要保证 DBCS 代码的两个字节不被分开（`HRLHLHDBCS01S015`）；对被分开的 UTF-8 字节序列没有说明。
+- **IBM：对它的 UTF-8 编译器是直接的。**
+  - Enterprise COBOL for z/OS 没有 UTF-8 源程序：“ccsid must be an integer that represents a valid CCSID for an EBCDIC code page”（Programming Guide 6.4，SC27-8714-03，CODEPAGE，第 353 页）。
+  - COBOL for Linux on x86 1.2 按区域设置的代码页编译：“The code page that is used for compilation is based on the locale setting at compile time”（Programming Guide，SC28-3118-01，第 201 页），表 20 列出代码页 utf-8（第 205 页）。
+  - 它的 Language Reference（SC28-3117-01）定义“column: A byte position within a print line or within a reference format line”（术语表，第 648 页），与 Enterprise COBOL 相同（SC27-8713-03，第 809 页）。由多字节字符组成的字不能延续（第 12 页）；含多字节字符的字面量不能延续（第 35 和 48 页）。
+  - 仅作背景，是编辑器：IBM LPEX 的 `useSourceColumns` 默认按 Unicode 字符计数，对 DBCS/MBCS 源程序编码按字节计数，“to better emulate the editing of host files”（保存在 `reference/ibm/t0172/`）。
+- **GnuCOBOL，实测**（cobc 3.2.0，MSYS2 ucrt64；`-std=default`、`mf` 和 `ibm` 结果相同；除注明外为固定格式；源程序为不带字节顺序标记的 UTF-8）：
+
+| 情况 | 按字符 | 按字节 | cobc 3.2 |
+| --- | --- | --- | --- |
+| `DISPLAY 'éééééé'`，然后 `'B'` 在第 68 到 70 个字符 | 显示 `B` | `'B'` 在 74 到 76，被忽略 | 只显示 `éééééé` |
+| 同上，改为 `'eeeeee'` | 显示 `B` | 显示 `B` | `eeeeeeB` |
+| `DISPLAY 'ああ'`，`'B'` 在第 68 到 70 个字符 | 正常 | `'B` 从 72 开始：字面量未闭合 | “continuation character expected” |
+| 八个 あ，`'B'` 在第 60 到 62 个字符（Koopa 的第 68 到 70 列，字节 76 到 78） | 显示 `B` | 被忽略 | 不显示 `B` |
+| `12345あ`（字节 6 到 8） | 指示符为空格 | 指示符为 X'81' | “invalid indicator at column 7” |
+| `12345é`（字节 6 和 7） | 指示符为空格 | 指示符为 X'A9' | “invalid indicator at column 7” |
+| `123456é`（字节 7 和 8） | 指示符为 é | 指示符为 X'C3' | “invalid indicator at column 7” |
+| 字面量到第 71 列，é 在字节 72 和 73，用 `'YZ'` 延续 | 以 é 结尾 | 以 X'C3' 结尾 | 能编译；输出以 `c3 59 5a` 结尾，单独的首字节 |
+| 同上，あ 在字节 72 到 74 | 以 あ 结尾 | 以 X'E3' 结尾 | 能编译；输出以 `e3 59 5a` 结尾 |
+| `*` 注释行，é 跨过 72 | 注释 | 注释 | 能编译 |
+| `-fformat=variable`，六个 é，`'B'` 在第 246 到 248 个字符 | 显示 `B` | 超过 250，被忽略 | 只显示 `éééééé` |
+
+- **决定**（PM，2026-12-22）：MF、IBM 和 GC 按 UTF-8 的字节计数；在 6|7、7|8 或 72|73 被分开的字符被拒绝，GC 也一样，尽管 cobc 在 72|73 保留单独的字节：Cobaltite 不执行残缺的字节。MF 保持 ◐。Pro\*COBOL 从 11.1 起继续拒绝 UTF-8 中任何非 ASCII 字符。
+- **查过但没有结果**（2026-12-22）：
+  - 本地 `reference/micro-focus/`：日文 Visual COBOL 11.0 中所有含 UTF-8 和 桁、カラム、列位置、文字位置、72、ソース行 或 ソース プログラム 的页面：只有字面量、指令、SQL、`HRCDRHCDIR0X`（第 72 列的 $SET，没有单位）和 `GUID-03D75585`（UTF-8 字面量）。英文 Visual COBOL 11.0 和 12.0 中的“right margin”、`SOURCE-ENCODING`、“UTF-8 source”：只有上面的页面。Enterprise Developer 2.1 到 3.0、Visual COBOL 2.0、3.0 和 5.0 的本地副本（部分镜像）中没有 `SOURCE-ENCODING`。
+  - docs.rocketsoftware.com（地图 `kqSEc7PNreRDjTSXypD2pg`，Windows 上的 Visual COBOL 12.0 for Eclipse）：`SOURCE-ENCODING`、`RUNTIME-ENCODING`（`u0hIaEMU1nBpGX6YmomW3A`）、Unicode Support（`dFfHA2nJK4vtE80sl2838g`）、cobutf8（`zUfW~ByOd16aGFjVldmQPg`）、COBOL and character encoding（`nM6RujG6IaVkbN5jmUBHKA`）、UNIX 和 Windows 的 character encoding（`Dj5kZykmzhZniJbLUh9saQ`、`K0LZTqpwRuHNAfI1Ls6iZw`）：都能找到，都没有说到源程序的列。
+  - docs-be.rocketsoftware.com 的 `visualcobol_dg4_80_html` 包：UTF-8 Data（`GUID-ED574236`，只讲数据项）；“Specifying character encoding”（`GUID-B456C3FA`）：在 80、90、100 包和 cabs.microfocus.com 上都是 404。
+  - microfocus.com/documentation/visual-cobol/ 的 VC22、VC23、VC24、VC30、VC40 `GUID-8D8BB85B`：重定向到 opentext.com 的 404；Wayback Machine 没有快照。
+  - 网页搜索 Visual COBOL 的 UTF-8 源程序、固定格式、第 72 列和字节，日文的 固定形式 72 桁 バイト 全角，含双字节字符的编辑器边界，以及 COBOL for Linux on x86 的 UTF-8 列：没有超出上述页面的内容。
+  - IBM Enterprise COBOL 6.4 Programming Guide（本地 PDF）：UTF-8 与 source、column、compile，ASCII 与 source、compile，“source ... EBCDIC”：只有 CODEPAGE，第 353 页。ibm.com/docs 的 `SS7FZ2_1.2.0` PDF：curl 得到 403，通过网页抓取读取并保存在 `reference/ibm/`。
+- **测试**：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`、`pro_cobol_utf8_non_ascii_still_refused_once`（apps/cobaltite-cli/tests/input.rs），`columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs），`definitions_after_utf8_characters_are_at_the_name`（apps/cobaltite-lsp/tests/server.rs），`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs），`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）。
+
+<a id="variable-format-column-250"></a>
+
+## 可变格式行的结尾；IBM 含多字节字符的字面量
+
+2026-12-22 调查（台账 T0177）。可变格式的程序文本在第 250 列结束，与其他列一样按字节计数（[utf8-source-columns](#utf8-source-columns)）。GnuCOBOL 忽略其后的文本；Micro Focus 只给出上限，所以其后的文本在该方言中被拒绝；IBM 没有可变格式。另外，IBM 不允许续写含多字节字符的字面量。
+
+- **Micro Focus：只有上限。**
+  - "The only difference from fixed format is that the B area has no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1，`HRLHLHINTR01U999`；Enterprise Developer 2.1 到 11.0 的日文版相同；Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`，12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）。
+  - 没有找到说明编译器如何处理第 250 列之后文本的页面：截断、报错还是继续读取。
+- **IBM：没有可变格式。** 其参考格式为固定格式（B 区到第 72 列）或扩展格式（B 区到第 252 列），由 `SRCFORMAT` 选择（COBOL for Linux on x86 1.2，SC28-3117-01，第 45 页）。Cobaltite 的 VARIABLE 是 Micro Focus 的格式；扩展格式不支持，所以在 IBM 方言中第 250 列之后的文本被拒绝。
+- **IBM：续写的字面量。** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"，而十六进制表示的字面量可以续写（SC28-3117-01，第 48 页；国家字面量另见第 35 页）。Enterprise COBOL 6.4 对 DBCS 字符说法相同（SC27-8713-03，第 58 页）。
+- **Micro Focus：续写的 DBCS 字面量。** N 字面量 "can not be split over two lines"（`HRLHLHDBCS01S012`），DBCS 字面量 "cannot be continued across lines"（`HRLHLHDBCS01S013`；Enterprise Developer 2.1；Visual COBOL 3.0 到 11.0 的日文页面相同：「N 定数を複数行にわたって続けることはできない」、「複数行にわたって DBCS 定数を記述することはできない」）。混合字面量可以续写："A mixed literal cannot be continued across lines. This restriction has been removed"（`HRLHLHDBCS01S015`）。据此拒绝；中间的空白行不结束字面量（IBM："A blank line can be anywhere in a program"，SC28-3117-01，第 51 页）。
+- **GnuCOBOL，实测**（cobc 3.2.0，MSYS2 ucrt64；`-fformat=variable`；除注明外源程序为 UTF-8）：
+
+| 情形 | cobc 3.2 |
+| --- | --- |
+| `DISPLAY 'A'`，`'B'` 在第 248 到 250 列（250 字节的行） | 显示 `AB` |
+| 同上，`'B'` 在第 251 到 253 列 | 显示 `A`：被忽略；`-std=mf` 和 `-std=ibm` 相同 |
+| `'B'` 在第 249 到 251 列 | "continuation character expected"：字面量在第 250 列未闭合 |
+| 第 250 列的 `X` | "'X' cannot be used here"：第 250 列是程序文本 |
+| あ 在第 250 到 252 字节 | 对字节 X'E3' 报 "... is not defined"：第一个字节被保留 |
+| 字面量到第 249 列，é 在第 250 和 251 字节，以 `'YZ'` 续写 | 编译通过；输出以 `c3 59 5a` 结尾（`-std=mf`、`ibm` 相同） |
+| 同上，Shift_JIS 的 あ（X'82A0'） | 编译通过；输出以 `82 59 5a` 结尾 |
+| 注释行（第 7 列为 `*`），第 250 列之后有文本 | 编译通过 |
+
+- **决定**：GC 与 cobc 一样忽略第 250 列之后的文本；MF、IBM 和其他方言拒绝非注释行中该处的非空白文本；跨第 250 列的字符对所有方言都拒绝，GC 也拒绝，因为 cobc 会留下残缺的字节。Pro\*COBOL 保留自己的消息（IRECLEN）。在 IBM 方言中，续写含编码中多字节字符的字面量的续行被拒绝。
+- **查找无结果**（2026-12-22）：
+  - 本地 `reference/micro-focus/`（Enterprise Developer 2.1 到 12.0，Visual COBOL 2.0 到 12.0，英文和日文）："250 single-byte"、「最長 250」：只有 `HRLHLHINTR01U999` 和 `HRLHLHINTR01U008`；"too long"、"exceed"：只有 COBSQL（CSQL-F-046，命令行）、OpenESQL（COBDB0101、COBDB0119）的消息和一个示例程序，都与源程序行无关。
+- **测试**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
+
+
+<a id="not-on-size-error-alone"></a>
+## 没有 ON SIZE ERROR 的 NOT ON SIZE ERROR（2026-12-22，T0220）
+
+只有 NOT ON SIZE ERROR 时目标是否保持不变因方言而异：ISO1985、IBM 和 GnuCOBOL 保持不变；Micro Focus（`COMP-5` 和 `COMP-X` 目标除外）和 RM/COBOL 与没有短语相同。规则为 `run.not-on-size-error-alone`。IBM 起初被 T0220 理解为截断，见[下文](#not-on-size-error-alone-ibm)。
+
+- ANSI X3.23-1985（FIPS PUB 21-2）6.4.2，VI-68：“If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored.” VI-67：有 ON SIZE ERROR 时 “the values of the affected resultant identifiers remain unchanged”。IV-37 把 “SIZE ERROR or NOT ON SIZE ERROR phrase” 列为条件短语。
+- ISO/IEC FCD 1989:2001（COBOL 2002 草案）附录 D.1 第 17 项，第 824 页：“If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not.” 于是 14.8.4 规则 1-2（第 407 页）保持目标不变；规则 3b 跳过 NOT 短语；FLAG-85 g)（第 52 页）标记这样的语句。
+- ISO/IEC 1989:20xx CD 1.2（2009，COBOL 2014 草案）14.7.4，第 430-431 页：只有 “specified” 和 “not specified”（EC-SIZE）；规则 3b 和 FLAG-85 NOT SIZE 已删除。这里的方言不需要它。
+- NIST NC170A 的 MPY-TEST-F2-23（ANSI 参照 “V1-67 6.4.2”）：只有 NOT ON SIZE ERROR 的 MULTIPLY 999999 BY 999999 GIVING 两位目标，期望目标为 0（之前的值；截断得 01），且不执行该短语。NC106A、NC171A 至 NC173A、NC175A 至 NC177A、NC202A、NC253A 相同：用 “no-phrase” 时这十个失败。
+- Micro Focus Visual COBOL 11.0 语言参考：“ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g）：未定义，“the NOT ON SIZE phrase, if specified, is ignored”；“ON SIZE ERROR Phrase Specified”（X~izEPBZ_fizqEGvwTzZCw）：“If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”；V6~82dbDQqwsEQvtWxh6_A 和 KzS1vKYA3GXq1GkgcvzoqQ 没有更多内容。Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2（s026、s027）、Net Express 3.0 和 Mainframe Express 3.0 文字相同。
+- Micro Focus 的例外，“COMPUTATIONAL-X and COMPUTATIONAL-5 Formats”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 lhclan.htm s043）：“When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored.”
+- IBM Enterprise COBOL 6.4 语言参考（SC27-8713-03）SIZE ERROR phrases，第 296-297 页：没有 ON SIZE ERROR 时 “truncation rules apply”；没有关于只有 NOT 且发生长度错误的说明。Programming Guide 6.4 第 34 页相同；COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1 和 COBOL for Linux x86 1.2 没有说明。ILE COBOL（IBM i 7.3，SC09-2539-09）第 252 页是 ANSI 的写法。 这句话只适用于没有任何 SIZE ERROR 短语的语句：只有 NOT ON SIZE ERROR 时 IBM 保持目标不变（NISTIR 5510 2.7.1，[下文](#not-on-size-error-alone-ibm)）。
+- RM/COBOL 语言参考手册第二版（版本 12）第 202 页：未定义，“the NOT SIZE ERROR phrase, if specified, is ignored”。
+- GnuCOBOL 3.2 实测：只有 NOT ON SIZE ERROR 的 MULTIPLY 999999 BY 999999 GIVING T PIC 99 和 ADD 999999 TO U PIC 99 保持 00 并跳过该短语；没有短语时为 01 和 99。`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf` 和 `rm` 都一样。
+- **查过但没有更多结果：** Visual COBOL 11.0 的 ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT 页面（只链接到短语页面）；本地的 Visual COBOL 12.0 和 Enterprise Developer 12.0 手册；Server Express 4.0 SP2 的 cyadir（日文）；Enterprise COBOL 6.4 Migration Guide；docs.rocketsoftware.com 的 map kqSEc7PNreRDjTSXypD2pg、nB056o8QN_tlVXpGJ0JQxA 和 zDdr5T1zcWtSWe2Dz9ygsA（404）。
+
+<a id="convspace-utf8"></a>
+
+## UTF-8 源程序中 U+3000 的 CONVSPACE 和 NODBSPACE
+
+2026-12-22 调查（台账 T0218）。没有页面说明 UTF-8 源程序中的 U+3000 被 CONVSPACE 变成几个单字节空格；它在 UTF-8 中有三个字节，因此占三列（[utf8-source-columns](#utf8-source-columns)）。在 `NODBSPACE` 和 `CONVSPACE` 会转换它的地方，Cobaltite 保留原样，并在空格个数有影响的地方拒绝（序号区或标志区、字面量中、该行其他文本之前）；DBCS 编码中仍是两个空格。
+
+- CONVSPACE“converts double-byte space characters in COBOL source files to single-byte spaces on input”，并且“only has an effect when the DBSPACE Compiler directive is off”：没有个数，也没有编码。
+  - Visual COBOL 8.0 和 11.0（日文，`HRCDRHCDIR26`，本地）；Object COBOL 4.1、Server Express 2.0、4.0 SP2 和 5.1 的 cyadir（本地）；Enterprise Developer 12.0 英文（`flt1742953116941_1`，docs-be.rocketsoftware.com，2026-12-22 获取）：文字相同。
+- DBSPACE：`NODBSPACE` 时“the double-byte space character was two ASCII space characters (x"2020")”。这是 DBCS 编码的两个字节对应两个字节；没有讲 UTF-8。
+  - Visual COBOL 11.0 日文 `HRCDRHCDIR2J`（本地）；Enterprise Developer 12.0 英文 `scz1742953135728_1`（2026-12-22 获取）。
+- `SOURCE-ENCODING`（Visual COBOL 12.0，`eY4vVVGe4sV0CftO_viVtA`，`reference/micro-focus/t0172/`）：只有编码，没有讲双字节空格。
+- Enterprise Developer 12.0 的两个页面保存在 `reference/micro-focus/t0218/`。
+- 未找到结果：上述页面中的“UTF”（只有 HTML 的字符集，以及 Server Express 4.0 SP2 cyadir 中国家数据的 UTF-16）。
+- 未采用：像 x"2020" 那样每个字节一个空格，变成三个。这样列不变，但没有页面这样说；变成两个则行的其余部分相对各区域左移一列。
+- 测试：`double_byte_spaces_of_the_source`（crates/cobaltite-interp/tests/micro_focus.rs）。
+
+<a id="not-on-size-error-alone-ibm"></a>
+
+## IBM：发生大小错误时只有 NOT ON SIZE ERROR，第三方资料与勘误（2026-12-22，T0225）
+
+证据支持 IBM Enterprise COBOL 为“保持不变”（keep）：IBM 自己的 COBOL/370 按 CCVS85 4.2 认证且没有不符合项，而该版 NC170A 等十个程序要求目标保持不变。没有 IBM 文字明说这一点；Language Reference 只说“ON SIZE ERROR phrase is not specified”时“truncation”。本节补充 [只有 NOT ON SIZE ERROR](#not-on-size-error-alone)（T0220）的记录。
+
+- **ANSI X3.23b-1993 = ISO 1989:1985/Amd 2:1994**，IBM 声称支持的勘误修正案（FIPS PUB 21-4B，`reference/iso/fips-21-4b-ansi-x3.23b-1993.pdf`）。它对第 VI 部分的修改不涉及 6.4.2（VI-67、VI-68），只增加了 B-28 第 45 项和 B-35 第 8 项“Size error condition without ON SIZE ERROR phrase”：“If a size error condition occurs and an ON SIZE ERROR phrase has not been specified, the program will continue and the value of any affected resultant identifier is undefined.” 理由讲的是控制转移，没有提到 NOT ON SIZE ERROR。所以该修正案没有解决只有 NOT 的情况；FCD 1989:2001 D.1 第 17 项仍称规则“not clear”。
+- **NIST Validated Products List 1994 No. 4**（NISTIR 5510，1994 年 10 月）和 **1995 No. 4**（NISTIR 5731），`reference/iso/nistir-*.pdf`：
+  - 2.5：当前 COBOL 测试套件为“COBOL 85 (CCVS85) 4.2 PB93-504918”。
+  - 2.4：只有在“no new version of the validation system has been officially released during the interim period”时证书才可不重测而延长。
+  - 2.7.1“Language processors with certificates – no nonconformities”，两册均在第 2-8 页：“IBM SAA AD/CYCLE COBOL/370 Version 1 Release 1”，High 子集，NIST-94/1081 和 NIST-94/1082（1994），NIST-94/1923（有效期至 1996-06-01）。
+  - CCVS85 4.2（“COBOL 85 VERSION 4.2, Apr 1993”）的 NC170A MPY-TEST-F2-23：MULTIPLY 999999 BY 999999 GIVING PIC 99 的目标、只写 NOT ON SIZE ERROR，要求目标仍为 0；截断会得到 01。NC 属于核心模块，每个子集都测试。
+  - 因此 Enterprise COBOL 的前身 COBOL/370 保持了目标不变。网上没有找到 VSR（含测试细节），所用套件版本是按日期和 2.4 的规则推断的。
+- **NISTIR 5103**（VPL 1993 No. 1）：COBOL/370 V1R1 NIST-93/1021 和 93/1022，High，NONCONFORMITIES 栏没有“Yes”；当时列出的套件为 CCVS85 3.1，因此不能说明只有 NOT 的测试。
+- **这里所有版本的 IBM Language Reference 都有同一句**：“If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply and the value of the affected resultant identifier is computed.” COBOL/VSE 1.1（SC26-8073-02）、COBOL for OS/390 & VM 2.2（SC26-9046-04）、Enterprise COBOL 3.2、3.4、4.1、4.2、5.2、6.1、6.2、6.3、6.4（第 296-297 页）、COBOL for Linux x86 1.2，以及在线的 Enterprise COBOL 6.5（`SS6SG3_6.5/lr/ref/rlpdssiz.html`，2026-12-22 获取）。都没有针对“只有 NOT 且发生大小错误”的句子。
+- **同书中指向“进行检查”的线索**：命令语句列表只在“Without the ON SIZE ERROR or the NOT ON SIZE ERROR phrase”时把 ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT 算作命令语句（6.4 LR）；表 32 用“a SIZE ERROR clause”；附录 H 声称支持 ISO 1989:1985 及 AMD1、AMD2，“All required modules are supported at the highest level”。
+- **IBM i（不是 z/OS）**：COBOL/400 V3R0M5 Reference 第 189 页：没有 ON SIZE ERROR 时“the value of the affected resultant identifier is unpredictable”；ILE COBOL 7.3 第 252 页为 ANSI 的措辞。COBOL/400 V2R2（NIST-92/2071）和 V3R1（NIST-94/2121）也列为 Intermediate、没有不符合项。
+- **搜索而没有结果**：
+  - 本地 `reference/ibm`：Enterprise COBOL 6.4 Programming Guide（第 34 页“If you do not specify the ON SIZE ERROR phrase, the assignment is carried out with truncation”；“Handling errors in arithmetic operations”只提 ON SIZE ERROR）、6.2 和 4.2 的 Programming Guide、6.4 Migration Guide 和 COBOL for OS/390 & VM 2.2 Migration Guide（只有 DIVIDE 和 MULTIPLY 中间结果的变化）、6.4 Performance Tuning Guide、FLAGSTD 分类（6.4 PG 表 125：没有 NOT SIZE 的分类）、OS/VS COBOL 2.4（没有 NOT 短语）、日文 3.1 和 6.1 LR（pdftotext 丢失日文文字）；
+  - COBOL/VSE Migration Guide GC26-8070-00（public.dhe.ibm.com）：只有 DIVIDE 和 MULTIPLY 的中间结果；
+  - IBM COBOL for MVS & VM Release 2 的发布公告（public.dhe.ibm.com `cobolwpl.txt`）：“meets the specifications of ... FIPS Publication 21-3”，没有关于 SIZE ERROR 的内容；
+  - `reference/ibm/support` 的 APAR 以及网上的 APAR（PH47833、PH48674、PH49828：19 位二进制/压缩十进制结果时 ON SIZE ERROR 未执行；没有关于只有 NOT ON SIZE ERROR 的）；
+  - VS COBOL II Language Reference GC26-4047：bitsavers（`pdf/IndexByDate.txt`）没有，网上搜索也没有找到；COBOL/370 Language Reference：没有找到；
+  - NISTIR 5693（VPL 1995 No. 3）：nvlpubs 返回 404；VSR NIST-94/1081、1082、1923：没有找到（NTIS、DTIC、网上）；
+  - 网上搜索（2026-12-22，7 次）：IBM 文档、IBM-MAIN、ibmmainframes、教程网站（mainframestechhelp、ibmmainframer、datafield.dev、srinimf）：没有一处说明 IBM 在只有 NOT 且发生大小错误时怎么做；
+  - ibm.com/docs 的 API（`/docs/api/v1/content/...`）：对 curl 返回 403，改用抓取工具读取该页面。
+
+## IBM、GnuCOBOL 和 Micro Focus：审查中没有结果的指令（T0200，2026-12-22）
+
+T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没有找到页面，仍被拒绝（报错）。
+
+- Micro Focus 的 `CBL` 和 `PROCESS` 语句：在 `reference/micro-focus/**/*.htm*` 中搜索 "CBL 文"、"PROCESS 文"、"CBL/PROCESS" 和 "PROCESS statement"，只找到 Enterprise Developer 5.0 到 11.0 目录（`mf-toc.html`）的条目，都与 Micro Focus 的指令无关。网络搜索只找到 IBM 的 PROCESS (CBL) 页面和 Micro Focus 的 `$SET` 页面（HHBUCHCOMP08）。
+- Micro Focus 的 `>>TURN`、`>>PROPAGATE`、`>>CALL-CONVENTION`、`LEAP-SECOND`：在 Visual COBOL 8.0 和 11.0（日文）的页面和 `toc.tsv` 中都没有。
+- IBM `SQL('...')` 的 Db2 SQL 处理选项（`APOSTSQL`、`DATE`、`DEC`、`STDSQL`、`CONNECT` 等）：`reference/` 中没有 Db2 for z/OS 手册；那个只读任务没有下载。
+
+## 作为 CALL 实参的 NULL，以及默认上下文中的 SQLROWIDGET（T0023，2026-12-23）
+
+GnuCOBOL 接受 `NULL` 作为 `CALL` 的实参（`-std=cobol85` 和 `xopen` 除外），并为它传递空地址；RM/COBOL 允许它，但没有说明传递什么；Micro Focus、IBM、Fujitsu、Hitachi、ANSI 1985 和 ISO 的手册在 Cobaltite 所支持的格式中都不允许它。Pro\*COBOL 用于 `SQLROWIDGET` 默认上下文的 `NULL` 就是这个空地址，其手册为不接受它的编译器给出了 `BY VALUE` 的 0（[compatibility.md](../dialects/compatibility/README.md#作为-call-实参的-null)、[input.md](../using/input/sql.md#sqlrowidget)）。
+
+- Pro\*COBOL Programmer's Guide 10.2，4-26 和 4-27（26ai 的 4.8.1 相同）："To use the default context, pass the figurative constant NULL as the first parameter in the call to SQLROWIDGET"，以及 "If your compiler does not allow using the figurative constant NULL in a CALL statement, you can declare a variable with picture S9(9) COMP VALUE 0 and use that with the BY VALUE clause"：例程得到的是空地址。
+- Micro Focus，Visual COBOL 和 Enterprise Developer 4.0 至 11.0 的 HRLHLHPDF804（CALL 语句，日文，`reference/micro-focus/*/HRLHLHPDF804.html`）："literal-3, literal-4 および literal-5 は、表意定数であってはならない"，即语法图（11.0 的 GUID-53ED6D97）中 BY REFERENCE、BY CONTENT 和 BY VALUE 的字面量。Enterprise Developer 2.1 和 Server Express 6.0（英文）："Literal-1, literal-2, and literal-3 cannot be a figurative constant"。同一页：OMITTED "is equivalent to passing a null address"，"identical to BY VALUE 0"。
+- Micro Focus，Visual COBOL 11.0 的 HRLHLHCLANU014F004（表意常量）：NULL 和 NULLS 是表意常量，表示不含地址的指针。
+- IBM Enterprise COBOL for z/OS 6.4 Language Reference，CALL 语句，318 至 322 页：BY REFERENCE 不接受字面量；BY CONTENT 的 literal-2 为 "A figurative constant (except ALL literal or NULL/NULLS)"；BY VALUE 的 literal-3 为数值字面量、ZERO、一个字符或单字节表意常量（SPACE、QUOTE、HIGH-VALUE、LOW-VALUE）。COBOL for Linux on x86 1.2 Language Reference（SC28-3117-01）相同。
+- Fujitsu NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0），6.4.6：BY REFERENCE 和 BY VALUE 只接受标识符；BY CONTENT 的 literal-2 "must be a nonnumeric literal, hexadecimal nonnumeric literal, or national nonnumeric literal"。
+- ISO/IEC 1989 CD 1.2（2009），8.4.2.10.2：NULL "may be used only as a sending operand in an INITIALIZE or a SET statement; as an argument in a program-prototype format CALL statement, a function-prototype format function activation, or a method invocation; or in a pointer-or-object-reference relation condition"。在那里它 "references a data item of category data-pointer that contains the null address"（8.4.2.10.3）。
+- GnuCOBOL 3.2，2026-12-23 用 cobc 实测：`CALL 'CALLEE' USING NULL R`、`BY REFERENCE NULL`、`BY CONTENT NULL` 和 `NULLS`，在 `-std=default`、`mf`、`ibm`、`cobol2014` 和 `rm` 下，被调程序看到其形参的 `ADDRESS OF` 为 NULL。`BY VALUE NULL` 生成带 `*(NULL)` 的 C 代码，gcc 拒绝（"invalid use of void expression"），`-std=rm` 除外。GnuCOBOL 手册中有 `call "CBL_GC_HOSTED" using null "argc"`。
+- Hitachi COBOL2002 言語 拡張仕様編，04-70（3021-3-605-60），16.3.2（带 BY VALUE 的 CALL），语法规则 3：`BY VALUE` 的常量是字母数字常量、数值常量或 ZERO，没有 NULL。T0024（2026-12-23）更正：同一本书的 25.4.5 允许 `NULL` 作为 `BY VALUE` 的常量，25.1.4 (e) 也是如此；只有 `BY REFERENCE` 和 `BY CONTENT` 不接受它（[hitachi-call-constants](#hitachi-call-constants)）。
+- RM/COBOL Language Reference Manual 第二版（版本 12）：NULL "may only be used in VALUE clauses associated with a pointer data item, in relation conditions involving another pointer item, in the USING phrase of the CALL statement, ..."（p. 26）；不带短语的字面量以 BY CONTENT 传递（p. 282）；CALL 的格式有 BY REFERENCE 和 BY CONTENT，没有 BY VALUE，OMITTED 的操作数 "have a null address"（p. 281）；"A pointer is a 24-byte structure that includes address, offset, and length fields"，取决于实现（p. 145）。以 BY CONTENT 传递的 NULL 在这 24 个字节中是什么没有说明，所以不支持。
+- IBM Enterprise COBOL for z/OS 6.4 Programming Guide，"Testing for OMITTED arguments"，p. 567："you can test whether an argument was passed as OMITTED by comparing the address of the corresponding parameter to NULL"；Language Reference 只说 "Indicates that no argument is passed"。
+- ANSI X3.23-1985，4.2.2.2.3（IV-10）：表意常量是 ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE 和 ALL literal（以及符号字符），没有 NULL。
+- GnuCOBOL 3.2，2026-12-23 用 cobc 对同一程序的更多实测：`-std=mvs`、`gcos`、`cobol2002`、`bs2000`、`acu`、`realia` 和 `mf-strict`：空地址（`NONE ABCD`；`acu` 和 `realia` 用 `DISPLAY ... UPON SYSOUT`，因为它们的 `DISPLAY` 会打开终端）。`-std=cobol85` 和 `xopen`："'NULL' is not defined, but is a reserved word in another dialect"。`-std=ibm-strict`：`USING NULL R` 传递空地址，`BY CONTENT NULL` 报 "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE"，与 IBM 的页面一致；Cobaltite 没有 `ibm-strict` 的规则。
+- `compile --dialect gc` 曾拒绝 `01 MY-ROWID SQL-ROWID.`（"not supported: 01 MY-ROWID SQL-ROWID."）：在 GnuCOBOL 中每个没有 VALUE 的数据项都有初始值，而 Pro\*COBOL 的句柄是指针数据项，却被送去用 SPACE 或 ZERO 清空，指针不能接受这些值，而不是像指针那样初始为空。这是 Cobaltite 的缺陷，已在 crates/cobaltite-ir/src/lower.rs 中修复（`is_sql_handle`）；手册没有给这些数据项 VALUE（G 10.2，4-12，E-7）。
+
+<a id="characters-written-as-another"></a>
+
+## 代码解码成另一个字符的字符：¥、‾、− 和 ISO-2022-JP 的半角片假名（T0313，2026-12-23）
+
+编码器给出的代码解码后变成另一个字符的，Cobaltite 不为它写出代码：Shift_JIS 和 EUC-JP 中的 ¥（U+00A5）、‾（U+203E）和 −（U+2212），ISO-2022-JP 中的 − 和半角片假名（[input.md](../using/input/README.md#characters-written-as-another)）。COBOL 手册都未提及这些字符，编码标准提到了。
+
+- WHATWG Encoding Standard，2026-12-21 版（`reference/whatwg/encoding-standard.html`），12.3.2 "Shift_JIS encoder"："If codePoint is U+00A5 (¥), then return byte 0x5C. If codePoint is U+203E (‾), then return byte 0x7E. … If codePoint is U+2212 (−), then set it to U+FF0D (－)." 12.1.2 "EUC-JP encoder" 有同样的三步。解码器（12.1.1、12.3.1）把 ASCII 字节返回为同值的码点，因此 X'5C' 是 U+005C，X'7E' 是 U+007E；X'817C' 和 X'A1DD' 是 U+FF0D（index jis0208）。
+- 同一标准的 12.2.2 "ISO-2022-JP encoder"：¥ 和 ‾ 是 Roman 状态（JIS X 0201）的 X'5C' 和 X'7E'，其解码器读回 ¥ 和 ‾；− 在那里也被换成 U+FF0D，半角片假名（U+FF61 至 U+FF9F）被换成 index ISO-2022-JP katakana 的码点，即 JIS X 0208 的全角片假名（ｱ 换成 ア，U+30A2），因为它没有 JIS X 0201 片假名的状态。
+- Microsoft CP932 to Unicode table 2.01，1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`，`reference/unicode/vendors/CP932.TXT`）：0x5C 是 U+005C，0x7E 是 U+007E，0x817C 是 U+FF0D；U+00A5、U+203E 和 U+2212 不在任何一行。
+- Java 运行时原本就只有其解码器的代码（`Cobol.codesOf`，供 `bytesIn` 和类库的名字使用），所以拒绝这三个字符，而 cobaltite-core 的 `encode_with` 写出 X'5C'、X'7E' 和 X'817C'（T0311 发现）。修改的是 core；现在 Rust 和 Java 的字节一致。
+- 未采用：unicode.org 已废弃的 JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`），它把 X'5C' 读成 ¥（JIS X 0201 罗马字）。Cobaltite 按 WHATWG 标准（即 CP932 的映射）解码 Shift_JIS，只在它所用的解码器能回到该字符时才写出代码。
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5：手册，以及相对 6.4 的变化（T0013，2026-12-23）
+
+Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，2026 年 5 月 31 日更新版）和日文语言参考（© 1991, 2025）现在都在 `reference/ibm/` 中，均取自 Wayback Machine。英文语言参考（SC27-8713-04）无法用程序取得。保留字与 6.4 相同；上下文相关字增加了三个。
+
+- **文件的来源。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf` 和 `igy6pg50.pdf` 返回 404（6.4 的文件名是 `igy6lr40` 等）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip` 和 `Local_build_files/pdfversion.html` 对 curl 返回 “IBM notice” 页面（HTTP 403）。IBM Support 页面 “Enterprise COBOL for z/OS documentation library”（`ibm.com/support/pages/node/611415`）列出了这些地址，并写明语言参考为 SC27-8713-04。
+- **Wayback Machine，2026-12-23。** 有 `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf` 和 `Ent_COBOL_zos_6_5_LPS.pdf`，以及 `docs/ja/SS6SG3_6.5/pdf/` 下的 `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf` 和 `msg.pdf`。没有英文的 `lrmvs.pdf`（`SS6SG3_6.5` 和 `SS6SG3_6.5.0` 下都没有），也没有文档的 zip。6.5 下的日文 `mg.pdf` 是 6.4 的迁移指南（GC27-8715-03，2022），没有保留。编程指南没有下载。
+- **变更摘要只写到 6.4。** 6.5 迁移指南的 “Summary of changes”（pp. xvi-xvii）和在线 6.5 语言参考的同名页面（`SS6SG3_6.5/lr/rlsummvs.html`，用 web fetch 读取）只列出 6.4 及其 PTF。6.5 新增的内容在页面 “What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed”（`SS6SG3_6.5/new/sum.html`，用 web fetch 读取）。
+
+6.5 在语言上新增的内容，页码为日文语言参考（2025）的页码：
+
+- `TYPEDEF` 和 `TYPE` 子句，即用户定义类型（p. 65；`TYPEDEF` p. 242，`TYPE` pp. 243-244）。`TYPEDEF ... STRONG` 和限定类型的指针随 PTF PH73209（2026 年 9 月）加入，只在在线文档中。
+- 用 `::` 从最高层向下限定，如 `Move space to A::B::C`（pp. 49-50、69-76），索引名也可以，如 `Set mytab2::idx1 to 7`（p. 79）。
+- `PROCEDURE DIVISION USING` 中 `BY REFERENCE` 之后的 `OPTIONAL`（pp. 267、269），以及省略实参条件 `data-name-1 IS [NOT] OMITTED`（p. 291）。
+- `JSON GENERATE` 的 `COUNT BYTES identifier-11`（pp. 379、383）。
+- `FUNCTION ULENGTH` 的两个可选实参（pp. 669-670）。
+- VSAMDB 文件，即 VSAM 中的 JSON 文档（pp. 142-146 以及各文件语句）。
+- 只在在线文档中、晚于日文版的 PTF：指令 `PUSH` 和 `POP`（PH73031），UTF-8 与数值项的 `MOVE` 和比较（PH69556）。
+- 编译选项，不是语法：`ARCH(15)`，去掉 `ARCH(10)`，默认 `ARCH(11)`；`TUNE` 相同（迁移指南 p. 187）；`SMARTBIN(NAMES|NONAMES)`；`ADATA(EMBEDDED|SEPARATE)`（PH70635）；`TERM(SOURCELINE)`（PH72005）。`cjbuild` 向数据集输出 DLL 时不再加 “LIB” 前缀（迁移指南 p. 189）。
+
+保留字，6.4 与 6.5 的比较：
+
+- **保留字表没有变化。** 6.4 语言参考（SC27-8713-03，Table 83，pp. 761-778）的 61 个潜在保留字和 52 个仅标准保留字，与在线 6.5 页面 “Reserved words”（用 web fetch 读取）相同。日文 6.5 语言参考（pp. 773-787）中能读出的行列相同；有 49 行的单词用了 pdftotext 没有 CMap 就读不出的字体，其数目与日文版缺少的 6.4 单词数相同。
+- **`TYPEDEF` 在 6.5 中仍是潜在保留字**，尽管 6.5 已有该子句：日文语言参考 p. 786、在线页面，以及迁移指南，其中 `TYPEDEF` 和 `::` 为 RFD，即 “reserved for future development”（附录 B，pp. 295 和 298）。`TYPE`、`OPTIONAL` 和 `OMITTED` 在 6.4 中已是保留字。`STRONG` 不在表中。
+- **上下文相关字。** 6.4（Table 84，p. 779）有 18 个。日文 6.5 版（p. 788）增加了 `IGNORING`（`JSON PARSE`）；在线页面还增加了 `CODEPAGE`（`ENCODING` 短语）和 `STRONG`（`TYPEDEF` 子句）。`CODEPAGE` 和 `IGNORING` 在 6.4 版的语法中已有，只是没有列入表中。
+
+查过但没有结果：在上述地址，以及 Wayback Machine 中 en、de、zh、es、it、ko、pt-br 和 zh-tw 各语言版本下查找英文 6.5 语言参考（fr 时存档服务离线）。
+
+<a id="national-items-of-other-dialects"></a>
+
+## 其他方言：国家字符、DBCS 和 PIC U 数据项（T0042，2026-12-23）
+
+NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterprise COBOL 6.4 的手册回答了国家字符、DBCS 和 `PIC U` 数据项采用哪种编码；结论见 [compatibility.md](../dialects/compatibility/execution.md#其他方言的国家字符和-dbcs-数据项)。有两点仍不明确。
+
+- **在 `reference/` 中阅读并得到答案的。**
+  - NetCOBOL：Language Reference 12.2（B1WD-3477-04ENZ0），1.2.3.4、1.2.4、4.2.3.4、5.4.4、5.4.9 和 6.3.4；User's Guide V13.0 Windows（B1WD-3698-01Z0），6.2.3、6.2.4、6.3、A.3.14、A.3.36、A.3.42 和 M.4.1。
+  - COBOL2002：言語 拡張仕様編 04-70（3021-3-605-60），1.2、1.2.1、表 1-1、1.6.4、1.6.5、24.3.5 和 25.5.1；使用の手引 手引編（3021-3-602-50），第 27 章。
+  - ILE COBOL Language Reference 7.3（SC09-2539-09），pp. 7–11、34、180、186 和 240。
+  - ACUCOBOL-GT 8.1.3 Reference Manual（p. 5-52）和 Appendices（B-10、B-11、H-44、H-107）；extend 9.0 至 10.2 的发行说明（10.1 的 ECN-4363）。
+  - RM/COBOL 12 Language Reference（pp. 124、140）和 User's Guide（p. 374）。
+  - ISO/IEC FCD 1989:2001 和 2009 年的 CD 1.2，8.1.1。
+  - Enterprise COBOL 6.4 Language Reference，pp. 7–8，以及 Programming Guide，CODEPAGE，pp. 353–354；拒绝 `PIC U` 时（T0333）引用 Language Reference 的 p. 176（每字符 4 字节）、p. 195（`DYNAMIC LENGTH`）和 p. 207（`BYTE-LENGTH`）。
+  - ANSI X3.23-1985（FIPS PUB 21-2），5.9.4，p. VI-29：数据有五种类别，其中没有国家字符（T0333）。
+- **下载的。** NetCOBOL V12.2 User's Guide Linux(64)，J2UL-2305-03Z0，来自 resources.global.fujitsu（200，PDF），用于 Linux 上 `ENCODE` 的默认值；保存为 `reference/fujitsu/j2ul-2305-03z0.pdf`。同一文件在 software.fujitsu.com 和 www.fujitsu.com/jp 返回的是 Vercel 安全检查页面而不是 PDF，Wayback Machine 没有快照（`2024id_`）。
+- **查过但没有结果。**
+  - ACUCOBOL-GT：在 8.1.3 的 Reference Manual 和 Appendices 中查「national」「PIC N」「DBCS」「double-byte」「UTF-16」：没有国家字符数据项。www.microfocus.com 上 extend-acucobol 9.2.5 的页面（BKRFRFDATAS043、BKUSUSCOMPUS2.2.10）重定向后返回「Access Denied」；网络搜索没有找到 docs.rocketsoftware.com 上关于 ACUCOBOL-GT 国家字符数据项的页面。
+  - RM/COBOL 12：在 Language Reference 和 User's Guide 中查「national」「PIC N」「unicode」「UTF-16」：只有 TERM-ATTR 的终端 DBCS。
+  - COBOL2002：不指定 `-UniObjGen` 和 `-JPN,V3JPNSpace` 时的国家字符空格只由 24.3.5 的示例给出，而该选项的说明还提到 `-CompatiV3`；1.2.1 和表 1-1 只对 `-UniObjGen` 给出它。AIX 的 EUC 环境下 `PIC N` 的编码没有给出（25.5.1 只列出函数）。标准仕様編不在 `reference/` 中（见上文 [Hitachi：標準仕様編](#hitachi-functions)）。
+  - Hitachi 和 Fujitsu：`reference/` 中它们的手册都没有 `PIC U`。
+
+<a id="hitachi-call-constants"></a>
+
+## 日立 COBOL2002：作为 CALL 实参的常量（T0024，2026-12-23）
+
+標準仕様編 的 CALL 语句（10.8.4）仍然无法获得，但 拡張仕様編 的 25.4.5 说明了 CALL 接受哪些常量：`BY CONTENT` 和 `BY VALUE` 接受，`BY REFERENCE` 不接受，`NULL` 只用于 `BY VALUE`。以前的理解（常量只在 `BY VALUE` 中、没有 `NULL`，依据 16.3.2）是错的。结论：[compatibility.md](../dialects/compatibility/README.md#constants-as-arguments-of-call-in-cobol2002)。
+
+- **找到的。**
+  - 04-70 的言語 拡張仕様編（3021-3-605-60），25.4.5「CALL 文の引数指定の拡張」，p. 502：格式中 `定数3` 在 `BY CONTENT` 下，`定数4` 在 `BY VALUE` 下；语法规则 1「定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる」；一般规则 3：`定数3` 以 `[BY REFERENCE]` 接收，「(a) 英数字定数：指定した定数と同じ長さの項目 (b) 数字定数／表意定数 ZERO：4 バイトの 2 進項目 (c) 浮動小数点定数：USAGE COMP-2 の項目」。它引用「標準仕様編 10.8.4 CALL 文」。
+  - 3021-3-605-40（p. 426）和 -50（p. 503）的 25.4.5，3020-3-D45-Q0（2017；PDF 和 HTML 页 GD450550，图 ZU352700.GIF）的 26.4.5，3020-3-D45-J0（2013；HTML 页 GD450532，同一个图重新绘制）的 24.4.5，文字相同。
+  - 25.1.4 表意定数（POINTER 項目），一般规则 1 (e)：NULL 可以写在「CALL 文，INVOKE 文の BY VALUE に指定する定数」中（04-70 p. 484；-Q0 的 26.1.4，GD450535；-J0 的 24.1.4，GD450517）。
+  - 使用の手引 手引編 3021-3-602-50，17.1.3 (2)「CALL 文での定数指定の引数」，pp. 345-346，-30 和 -40 相同：「数字定数，および ZERO は 4 バイトの 2 進形式」「浮動小数点数字定数は，倍精度浮動小数点形式」「AIX(32)，Linux(x86)の場合，NULL はポインタ（4 バイト 2 進形式）」「AIX(64)，Linux(x64)の場合，NULL はポインタ（8 バイト 2 進形式）」；表 17-1 说明每种常量可以对应哪些接收数据项，`NULL` 为索引、地址和指针数据项。该页只讲 `BY VALUE`，也没有给出 Windows 上 `NULL` 的大小。
+  - 3020-3-D45-Q0 中引用 10.8.4 的其他页只补充了：USING 中的浮点数据项（6.8.2 (3)）、19 至 38 位的数据项（21.9.5、21.11.2）、动态长度数据项（22.6.2）、OLE 对象（18.4 (2)）、程序名（26.1.6）、`NULL`（26.1.4），以及 `-UscoreStart` 下以下划线开头的常量（26.4.6）。使用の手引 引用 10.8.4 (3) 只是为了 CALL 中的异常。
+- **查过但没有结果**（找 10.8.4 本身）：
+  - `reference/hitachi/`（七个 COBOL2002 PDF）的全部文字，找「10.8.4」：只有上面的引用。
+  - 网络搜索，2026-12-23：「COBOL2002 言語 標準仕様編 CALL文 10.8.4」「site:itpfdoc.hitachi.co.jp COBOL2002 CALL文 BY CONTENT 定数」「"標準仕様編" COBOL2002 日立 CALL文 PDF」「日立 COBOL85 言語 マニュアル CALL文 itpfdoc」「itpfdoc.hitachi.co.jp manuals link cobol_CDRM」：只有 拡張仕様編、使用の手引 和 ユーザーズガイド 的各版本。
+  - https://itpfdoc.hitachi.co.jp/manuals/link/cobol_CDRM3203A0/，一张 CD-ROM 的文件：只知道 `WUSERS2/c3D4290.PDF`（使用の手引 手引編 3000-3-D42-90，2011，UNIX；其文字层没有可用的日文）；该文件夹回答 302，转到一个回答 401 的列表。猜测的名字（`WUSERS1`、`WUSERS3`、`WLANG`、`WSTD`、`WEXT`、`WGRAM`、`WREF` 等，配 `c3D40`…`c3D45` + `90`）：404。Wayback CDX 中 `itpfdoc.hitachi.co.jp/manuals/link/`：`cobol_CDRM3203A0` 下只有那个 PDF 和 `WUSERS2.epub`。
+  - https://itpfdoc.hitachi.co.jp/manuals/3000/ 下 3000-3-D40、D41、D43 和 D44 的 PDF（版本 10 至 90 和 A0 至 M0）：404。
+  - 2026-12-17 和 -18 对 標準仕様編 的搜索（[hitachi-functions](#hitachi-functions)）没有重复。
+- **下载的。** `reference/hitachi/3020-3-d45-j0/` 和 `3020-3-d45-q0/`：上面的 HTML 页及其图，以及目录页 GD450001。
+- **对 Cobaltite 的意义。** 已在 T0339 中完成：`calls.numeric-literals = "hitachi"` 接受 `BY CONTENT` 的常量，拒绝 `BY REFERENCE` 的常量；`calls.null-arguments = "pointer-by-value"` 只在 `BY VALUE` 中接受 `NULL`，理由引用 25.4.5（[compatibility.md](../dialects/compatibility/README.md#constants-as-arguments-of-call-in-cobol2002)）。表 17-1 随后从 3021-3-602-50 渲染后的第 345-346 页读取，因为其文本层没有日文。
+
+<a id="ibm-numcheck-arith-extend-gnucobol-callfh-remove"></a>
+
+## IBM 带 ABD 的 NUMCHECK 与 ARITH(EXTEND) 下的浮点，GnuCOBOL 的 CALLFH 与 REMOVE（T0047，2026-12-23）
+
+带 `ABD` 的 `NUMCHECK` 仍被拒绝，二进制数据项和区位、压缩十进制数据项都是如此；`ARITH(EXTEND)` 下的浮点只在手册使其与 `ARITH(COMPAT)` 相同之处执行。GnuCOBOL 中单独的 `CALLFH` 和 `CALLFH"EXTFH"` 被接受，其他处理程序和 `REMOVE` 仍被拒绝（[compatibility.md](../dialects/compatibility/options.md#源程序中的选项)）。
+
+- **NUMCHECK，手册所说。** 6.4 版 Programming Guide（SC27-8714-03）的 "NUMCHECK"，第 388-392 页：检查 "sending data items"，在每条语句使用数据之前；ZON、PAC、BIN（"similar to ON SIZE ERROR" 的代码，不含 COMP-5）、ALPHNUM、LAX、MSG 和 ABD；编译时发现无效的检查给出 "a compile-time error-level message"，且 "the check is removed regardless of whether MSG or ABD is in effect"；"There may be fewer messages at higher OPT levels"（第 389 页）。"Checking for incompatible data"，第 53-54 页：类别测试也按 NUMPROC 检查符号。
+- **NUMCHECK，6.4 版 Migration Guide（GC27-8715-03）。** 第 xl 页（6.3 的变更）："invalid data found at compile time will produce a compile-time error message and the check will be removed"；第 172 页相同；第 xli 页的 PH08642（去掉多余检查，部分在编译时进行）、PH11667（TRUNC(BIN) 下的 BIN）。没有给出异常终止的 IGZ 消息。
+- **NUMCHECK，没有说明的。** 下标、引用修饰符、DISPLAY 或比较的操作数、OCCURS DEPENDING ON 的对象、PERFORM TIMES 或 VARYING、SET 或 GO TO DEPENDING ON 是否是 "sending data item"；编译器在编译时发现并去掉哪些检查。检索过：6.4 版和 6.2 版 Programming Guide（SC27-8714-01）、6.4 版 Language Reference（没有 NUMCHECK）、6.4 版和 6.5 版 Migration Guide（GC27-8715-04）、6.4 版 Performance Tuning Guide（SC27-9202-02，第 22 页："IS NUMERIC class tests ... whenever a numeric data item is used as a sender"）。
+- **ARITH(EXTEND)，手册所说。** 6.4 版 Programming Guide 第 794-800 页的 "Intermediate results and arithmetic precision" 和 "Floating-point data and intermediate results"：扩展模式下，"if all receivers and operands are COMP-1 data items and the expression contains no multiplication or exponentiation operations" 时用单精度，都是 COMP-1 或 COMP-2、至少一个 COMP-2 且没有这些运算时用长精度，"in all other cases, extended precision"；兼容模式下同一条件用单精度，否则用长精度。因此这两种情况在两个选项下计算相同，Cobaltite 执行它们。
+- **ARITH(EXTEND)，没有说明的。** 扩展精度的每次运算保留多少位十六进制数字、如何舍入；定点接收项得到多少位数字（"Conversions and precision" 只给出 COMP-1 的 9 位和 COMP-2 的 18 位）；扩展精度下浮点函数的结果。检索范围同上；Principles of Operation（SA22-7832-13）描述指令，不说明编译器使用哪些指令。
+- **GnuCOBOL 的 CALLFH，用 cobc 3.2 实测**（Windows MSYS2 版）：对 `$SET CALLFH`、`CALLFH"EXTFH"`、`CALLFH(EXTFH)`、`CALL-FH "EXTFH"` 和 `>>SET CALLFH"EXTFH"`，`cobc -C` 不生成任何 `cob_extfh_*` 调用，与没有时相同，`-fcallfh=EXTFH` 也一样；`CALLFH"MYFH"` 和 `CALLFH"extfh"` 会在每个 OPEN、WRITE、READ 和 CLOSE 时调用该程序（`cob_extfh_open (MYFH, …)`），没有它时链接失败。`NOCALLFH` 不会撤销之前的处理程序。GnuCOBOL 3.2 手册只有 "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module"；测试套件（`run_file.at`）用 `-fcallfh=EXTFH` 编译，"back to our own EXTFH entry point"，也用 C 处理程序 `TSTFH`。
+- **GnuCOBOL 的 REMOVE，用 cobc 3.2 实测。** 任何 `$SET REMOVE`（"TITLE"、(TITLE)、非保留字；`-std=default`、`mf`、`ibm`）在 Windows 上使 cobc 以状态 127 结束且没有消息，在 Linux（EC2 版）上给出 "unknown (signal)" 和浮点异常。手册没有描述 REMOVE（只有 `-fno-reserved=word`）；`syn_misc.at` 称该形式有效，但所在测试因其他行而编译失败。
+
+## 常量的分隔符：`&` 前后的空格和其他厂商（T0321，2026-12-23）
+
+- **Micro Focus 当前页面。** Concatenation Expressions（HRLHLHCLANU014F006，Enterprise Developer 2.1 到 11.0）没有提到空格。Separators（HRLHLHCLANU904）列出了可以跟在闭定界符之后、位于开定界符之前的分隔符，其中没有 `&`。
+- **Micro Focus 旧页面。** 为 MPE/iX 5.0 再版的 COBOL for UNIX Language Reference（`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-6.htm`，1994 年 4 月版）的 "Definition of the Concatenation Operator"：“&”，前后必须紧接分隔符空格。Net Express 3.0 的 `lrclan` 和 Mainframe Express 3.0 的 `lhclan` 与当前页面相同，没有空格的规则。
+- **其他厂商。** ISO/IEC FCD 1989:2001 8.7.3（p. 120）；NetCOBOL V11.1 Language Reference 1.2.1（p. 3）；RM/COBOL 12 Language Reference Manual 的 Separators（p. 6、7），`&` 不是分隔符。
+- **其他方言的分隔符和运算符。** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）、p. 6-6；RM/COBOL 12 的 p. 6、7、205；NetCOBOL V11.1 的 p. 2、3、242；ILE COBOL 7.3（SC09-2539-09）的 p. 40、228；NonStop COBOL 862332-003 的 p. 58、274；IBM Enterprise COBOL 6.4 的 p. 50、267。
+- **Hitachi。** `reference/hitachi/` 中的 COBOL2002 手册（扩展规格编 3021-3-605、使用手引 3021-3-602、3000-3-D55、3000-3-D70、3020-3-D45）除 VOS3 兼容选项（`-V3RecEased,QuoteCheck`）外没有提到分隔符。扩展规格编把标准语法交给《COBOL2002 言語 標準仕様編》；其相关手册为 3021-3-600 到 3021-3-609（PDF 中取不出书名），600 到 605 中唯一不在网上的 3021-3-604 被认为就是这一卷。itpfdoc.hitachi.co.jp（2026-12-23）上 3021-3-600（`3021360010`）、3021-3-601（`3021360110`）、3021-3-603（`3021360310`）和 3021-3-605（`3021360560`）的 HTML 可以访问，但 NN 为 00 到 99 的 `manuals/3021/30213604NN/INDEX.HTM` 和 NN 为 00 到 60 的 `H03604NN.PDF` 都返回 404；Wayback Machine 的 CDX 没有响应。3021-3-605-60 的前言（はじめに，`GD450002.HTM`）说 COBOL2002“支持 COBOL2002 规格（ISO/IEC 1989:2002）的主要功能”，指定 COBOL85 兼容选项时符合 ISO 85 的高级水准。因此按 PM 的决定（不接受未知的规则），Hitachi 按 ISO 2002 8.3.2 和 8.7 报告。
+
+<a id="rm-run-rules"></a>
+## RM/COBOL：执行程序的规则（T0040，2026-12-24）
+
+所有程序都需要的 6 条规则已按 RM/COBOL 12 的手册确定；其余 22 条手册未说明，只拒绝依赖它们的部分（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
+
+- **已确定**（Language Reference Manual 第二版，“LRM”；User's Guide 第二版，“UG”）：
+  - `run.division-by-zero = "undefined"`：除以零“always causes a size error condition”，没有 SIZE ERROR 时目标“are undefined”（LRM p. 202）。
+  - `run.invalid-zoned = "error"`，因此 `run.zoned-moves = "by-value"`：“No checking is done ... results are undefined”（LRM p. 203，Incompatible Data）。
+  - `run.return-code = "s9(4)-binary"`：RETURN-CODE 是 `PICTURE S9999 COMP-4`（LRM p. 21）；索引数据项存放出现序号，因为 RM/COBOL“treats index data items as if they contained occurrence numbers”（LRM p. 407），占 4 个字节（UG p. 168）。
+  - `run.data-without-value = "spaces"`：填充字符（默认为空格）在 WORKING-STORAGE 中没有 VALUE 的数据项里（F 选项，UG p. 205；FILL-CHARACTER，UG p. 367）。EXTERNAL 记录也是这样的数据项，而该规则把它们当作 LOW-VALUES，所以拒绝它们。
+  - `run.length-digits = "as-needed"`：LENGTH OF“may be used wherever an integer literal may be used”（LRM p. 17；p. 149）。
+- **未说明**，因此在需要处拒绝：
+  - `run.arithmetic`：除 COMPUTE 外操作数合成长度最多 30 位（LRM pp. 201, 292），且“The maximum guaranteed precision for mathematical calculations is 36 decimal digits”，乘方为 18 位（UG p. 448）。商保留多少位小数、更长的中间结果如何截断，均未说明。只做加、减、乘且每个结果不超过 30 位的表达式，在该规则的任何取值下都精确计算，因此可以执行；除法、乘方和更长的结果被拒绝。
+  - `run.comp-5`：COMP-5 是按机器字节顺序的 BINARY（LRM pp. 143-144），没有合适的取值。`run.program-names`：CALL 找名字“matches”的程序（UG p. 240），大小写是否有区别未说明，而作为单词的程序名其值为大写（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、每个文件都依赖的 5 条 `run.files.*` 规则，以及 RM/COBOL 没有对应功能的规则（函数、Debug、Report Writer、表的 SORT）：见 RM-run.toml。
+- **关于算术，查找过但没有答案**：`reference/rm-cobol/` 中 7.5、8.0、9 的语言参考手册和 7.5、8.0、9 的用户指南（7.5 和 8.0 的 UG 同样是 36 位；“Arithmetic Statements”没有中间结果的说明），11 和 12.07 至 12.14 的补充文档以及 10.01 的 readme（关于算术只有 Table 20（p. 204）的更正，以及字节少于图片所需的二进制数据项的 SIZE ERROR 修复 1066808）。DIVIDE 处的说明，即商和被除数超过 19 位时“the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement”（LRM p. 316；7.5 和 8.0 也有），暗示 COMPUTE 有限制，但没有说明。
+- **测试**：`run_rules_from_the_manuals` 和 `run_rules_not_told`（cobaltite-rules，`tests/rm_cobol.rs`）；`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp，`tests/rm_cobol.rs`）。

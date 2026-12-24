@@ -1657,7 +1657,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// - UTF8 or AL32UTF8: Pro*COBOL does not support a source which is not ASCII then (Pro*COBOL
     ///   Programmer's Guide 19, 4.9, GUID-E8EED541), even one in UTF-8.
     /// - Another set which is not that of the source ([`nls::Charset::is_that_of`]): no page tells
-    ///   what becomes of such a text (docs/evidence.md, procobol-sql-text-not-nls).
+    ///   what becomes of such a text (docs/evidence/sql.md, procobol-sql-text-not-nls).
     /// - NLS_LANG not told: the set is not known ([`Executing::not_told`]).
     ///
     /// The texts are those which go to the database: that of a static statement without its host
@@ -1694,7 +1694,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(format!(
                 "not supported: {}, as {has}: Pro*COBOL does not convert the text, but sends the bytes of the source, which Oracle takes as \
                  those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of characters \
-                 other than ASCII then (docs/evidence.md, procobol-sql-text-not-nls)",
+                 other than ASCII then (docs/evidence/sql.md, procobol-sql-text-not-nls)",
                 short(&s.text)
             ));
         }
@@ -3094,7 +3094,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// Whether the database of `[database]` executes a statement, and not the answers of the
-    /// description (input.md, "A database for Pro*COBOL"): with `connect` each statement but the
+    /// description (docs/using/input/databases.md, "A database for Pro*COBOL"): with `connect` each statement but the
     /// blocks of PL/SQL of `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
     fn to_the_database(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
         let Some(d) = &self.description.database else {
@@ -6381,7 +6381,7 @@ mod tests {
 /// E-65). Nor do the Pro*C/C++ guides of the same runtime (DML Returning Clause of 19c and 23ai, Host
 /// Arrays of 8.0 to 19c), where SELECT_ERROR and SQL-02112 are for SELECT only; OCI (9.2, 19c, "Array
 /// Interface for DML RETURNING Statements") gives OCI_SUCCESS_WITH_INFO for it, but not what SQLLIB
-/// makes of that. The full list: docs/input.md.
+/// makes of that. The full list: docs/using/input/README.md.
 pub(crate) const RETURNING_ROWS: &str = "not supported: RETURNING of more than one row into host variables which are not tables, as no Pro*COBOL Programmer's Guide (8.1.5 to 26; 10.2, 5-7, E-24, E-42, E-65) tells what they get then";
 
 /// Where a scrollable cursor of Pro*COBOL is after a FETCH which does not get its row: OCI gives

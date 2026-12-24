@@ -1,4 +1,4 @@
-//! The rules of the linter which look at the syntax tree and the model (docs/lint.md). Each group
+//! The rules of the linter which look at the syntax tree and the model (docs/using/lint.md). Each group
 //! has a file of its own; the table of all rules (`RULES`) is in the parent, `lib.rs`, and is the
 //! only place where the groups meet.
 

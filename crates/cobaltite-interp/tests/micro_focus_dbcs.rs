@@ -770,7 +770,7 @@ fn nchar2_moves() {
 /// characters moved unchanged and its single-byte characters "converted into the equivalent double-byte characters"
 /// (G1). The only one with a rule is the space, x"20", which becomes one DBCS space (HRCDRHCDIR4J); the receiver is
 /// cut or padded with DBCS spaces. Any other character of one byte stops the program when it is moved, as no
-/// manual of any edition has the table (docs/evidence.md); so does half a DBCS character. An alphanumeric literal,
+/// manual of any edition has the table (docs/evidence/README.md); so does half a DBCS character. An alphanumeric literal,
 /// also a hexadecimal one and ALL with one, is converted when the program is lowered, and refused then.
 #[test]
 fn nchar2_move_alphanumeric_converted_hrlhlhedbc0y() {

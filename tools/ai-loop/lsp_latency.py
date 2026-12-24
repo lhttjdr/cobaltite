@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The latency of the language server per edit, on programs of 1,000, 3,000, 10,000 and 30,000 lines
-(docs/performance.md, "Language server: latency per edit").
+(docs/execution/performance.md, "Language server: latency per edit").
 
 For each size it writes a made-up Pro*COBOL repository for Micro Focus with
 `parse_speed write-corpus` (as `measure.py` does), starts `cobaltite-lsp` on it, and talks to it

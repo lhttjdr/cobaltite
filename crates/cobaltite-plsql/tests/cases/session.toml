@@ -1,6 +1,6 @@
 # The session functions of SQL: USER, UID, SYS_CONTEXT and SYS_GUID, in blocks of PL/SQL (SQL
 # Language Reference 23, chapter 7: USER, UID, SYS_CONTEXT with Table 18 "USERENV Parameters",
-# SYS_GUID; measured on Oracle Database Free 23.26.4; docs/evidence.md#plsql-session-functions).
+# SYS_GUID; measured on Oracle Database Free 23.26.4; docs/evidence/plsql.md#plsql-session-functions).
 # The cases with `database = true` need the session of a database; the others run without one:
 # the errors of the compilation, the errors which the interpreter raises before it asks the
 # description of the input, and the NULLs which need no value.

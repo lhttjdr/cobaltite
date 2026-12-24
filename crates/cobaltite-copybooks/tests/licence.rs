@@ -1,4 +1,4 @@
-//! The licence of the built-in copybooks (docs/evidence.md#nist-suite-and-copybooks-licence).
+//! The licence of the built-in copybooks (docs/evidence/README.md#nist-suite-and-copybooks-licence).
 //!
 //! Each copybook names its source in the comments it starts with. Only mq/CMQV.cpy is cleared for
 //! publishing: its values are those of mq-mqi-nodejs, under the Apache License 2.0. The 6 of our
@@ -92,7 +92,7 @@ fn header(path: &str) -> String {
     lines.collect::<Vec<_>>().join(" ")
 }
 
-/// docs/evidence.md#nist-suite-and-copybooks-licence: the table above has every copybook, and
+/// docs/evidence/README.md#nist-suite-and-copybooks-licence: the table above has every copybook, and
 /// nothing else is under `builtin` but the licence of CMQV.cpy.
 #[test]
 fn every_builtin_copybook_is_classed() {
@@ -105,7 +105,7 @@ fn every_builtin_copybook_is_classed() {
     assert_eq!(all, expected);
 }
 
-/// docs/evidence.md#nist-suite-and-copybooks-licence: each header says that the copybook comes
+/// docs/evidence/README.md#nist-suite-and-copybooks-licence: each header says that the copybook comes
 /// with Cobaltite and names its source.
 #[test]
 fn every_builtin_copybook_names_its_source() {
@@ -116,7 +116,7 @@ fn every_builtin_copybook_names_its_source() {
     }
 }
 
-/// docs/evidence.md#nist-suite-and-copybooks-licence: exactly 1 copybook is cleared for
+/// docs/evidence/README.md#nist-suite-and-copybooks-licence: exactly 1 copybook is cleared for
 /// publishing, CMQV.cpy, whose licence is next to it and in the licence field of the crate. The 6
 /// of our own text and the 36 vendor-derived ones are pending.
 #[test]

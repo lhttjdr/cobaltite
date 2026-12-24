@@ -4503,7 +4503,7 @@ final class CobolSql {
         /**
          * `Executing::text_in_nls_lang`: refuses a statement of Pro*COBOL whose text from the source, which goes to the database, has a
          * character other than ASCII, where NLS_LANG is UTF8 or AL32UTF8 (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541) or a set
-         * whose bytes are not those of the source (docs/evidence.md, procobol-sql-text-not-nls), or is not told: Pro*COBOL sends the bytes
+         * whose bytes are not those of the source (docs/evidence/sql.md, procobol-sql-text-not-nls), or is not told: Pro*COBOL sends the bytes
          * of the source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8, GUID-302CBDBC).
          */
         void textInNlsLang(Sql s) {
@@ -4554,7 +4554,7 @@ final class CobolSql {
             if (!same) {
                 throw wrong("not supported: " + shortly(s.text) + ", as " + has + ": Pro*COBOL does not convert the text, but sends the bytes of the source, "
                         + "which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of "
-                        + "characters other than ASCII then (docs/evidence.md, procobol-sql-text-not-nls)");
+                        + "characters other than ASCII then (docs/evidence/sql.md, procobol-sql-text-not-nls)");
             }
         }
 
@@ -6512,7 +6512,7 @@ final class CobolSql {
 
         /**
          * `Executing::to_the_database`: whether the database of `[database]` executes a statement, and not the answers of the
-         * description (input.md, "A database for Pro*COBOL"): with `connect` each statement but the blocks of PL/SQL of
+         * description (docs/using/input/databases.md, "A database for Pro*COBOL"): with `connect` each statement but the blocks of PL/SQL of
          * `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
          */
         boolean toTheDatabase(Sql s, String other) {
@@ -10934,7 +10934,7 @@ final class CobolSql {
                         }
                     } else {
                         // The bytes as AL16UTF16, pairs of bytes, big-endian, as the database took them
-                        // (measured; see input.md); a byte left over is dropped.
+                        // (measured; see docs/using/input/README.md); a byte left over is dropped.
                         int n = bytes.length - bytes.length % 2;
                         new String(bytes, 0, n, StandardCharsets.UTF_16BE).codePoints().forEach(units::add);
                     }

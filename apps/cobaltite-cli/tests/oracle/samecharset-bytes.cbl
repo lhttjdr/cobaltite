@@ -9,7 +9,7 @@
       * Programmer's Guide 10.2, 4-19), from VARCHAR2, CHAR and LONG,
       * by SELECT, FETCH, RETURNING and a block. ODPI-C connects in
       * that set; Java gets the bytes by getBytes of the JDBC driver
-      * (docs/evidence.md#jdbc-bytes), and they have to be the same.
+      * (docs/evidence/sql.md#jdbc-bytes), and they have to be the same.
       * X'E38182FF' goes from a host variable to the database as
       * it is too, as Java sends it as an oracle.sql.CHAR of AL32UTF8
       * there (T0323), with the two blanks of PIC X(6), which

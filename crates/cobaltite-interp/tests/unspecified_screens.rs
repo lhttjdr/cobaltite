@@ -144,7 +144,7 @@ fn before_time_bkuiuiwnsys003f001() {
 }
 
 /// USC023, USC024 and the values of WITH COLOR, USC030, USC036, USC037, when they are literals
-/// (BKUIUIWNSYS003F001 to F003; evidence.md#acu-window-characters).
+/// (BKUIUIWNSYS003F001 to F003; docs/evidence/micro-focus.md#acu-window-characters).
 #[test]
 fn window_syntax_when_lowered_bkuiuiwnsys003f003() {
     let data = "01 S PIC X(10).";
@@ -159,7 +159,7 @@ fn window_syntax_when_lowered_bkuiuiwnsys003f003() {
 }
 
 /// The points of windows reached while running take the level of the statement which reaches them,
-/// as it was lowered (BKUIUIWNSYS003F001 to F003, uiwnsy; evidence.md#acu-window-characters).
+/// as it was lowered (BKUIUIWNSYS003F001 to F003, uiwnsy; docs/evidence/micro-focus.md#acu-window-characters).
 #[test]
 fn window_syntax_when_run_bkuiuiwnsys003f002() {
     let data = "01 S PIC X(10).\n01 T PIC X(10).\n01 A PIC X.";
@@ -183,7 +183,7 @@ fn control_character_bkciciadiss011() {
 
 
 /// USC003: CURSOR for an ACCEPT in a window of the window syntax; USC043 for a window itself, with REVERSED and
-/// LOWLIGHT (BKUIUIWNSYS003F001 to F003, uiwnsy of Server Express 4.0 SP2; evidence.md#acu-window-characters).
+/// LOWLIGHT (BKUIUIWNSYS003F001 to F003, uiwnsy of Server Express 4.0 SP2; docs/evidence/micro-focus.md#acu-window-characters).
 #[test]
 fn windows_when_run_bkuiuiwnsys003f001() {
     let data = "01 A PIC X.\n01 C PIC 9(4) VALUE 0101.";

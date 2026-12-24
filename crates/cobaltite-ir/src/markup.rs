@@ -260,7 +260,7 @@ impl<'a> Lowerer<'a> {
             _ if self.rules.is_limited() => Ok(()),
             _ if self.rules.is_exact() && !is_parse => Ok(()),
             _ if self.rules.is_exact() => error(s, format!("not supported: {verb}, which cobc 3.2 does not execute")),
-            // See "XML and JSON" in docs/compatibility.md.
+            // See "XML and JSON" in docs/dialects/compatibility/execution.md.
             _ if self.is_micro_focus() => Ok(()),
             _ => error(s, format!("not supported: {verb}, as it is not known how it is executed")),
         }

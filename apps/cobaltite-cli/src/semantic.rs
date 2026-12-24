@@ -31,7 +31,7 @@ pub fn problems(source: &Path, model: &Model) -> (Vec<String>, usize) {
     (lines, issues().filter(|i| i.certainty == Certainty::Sure).count())
 }
 
-/// `file:line:column: kind: text`; with the ID of its rule after a remark (docs/lint.md).
+/// `file:line:column: kind: text`; with the ID of its rule after a remark (docs/using/lint.md).
 pub fn issue_line(place: &str, certainty: Certainty, id: &str, text: &str) -> String {
     match certainty {
         Certainty::Sure => format!("{place}: problem: {text}"),
@@ -62,7 +62,7 @@ pub fn call_findings<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Finding<P>>, usiz
     (found, certain)
 }
 
-/// A problem for `check --json` (docs/json.md): a certain one is an error, an uncertain one a
+/// A problem for `check --json` (docs/using/json.md): a certain one is an error, an uncertain one a
 /// warning, a remark an info.
 pub fn json_finding(certainty: Certainty, id: &str, text: &str, position: serde_json::Value) -> serde_json::Value {
     let (severity, kind) = match certainty {

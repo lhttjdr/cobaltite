@@ -6,7 +6,7 @@
       * ODPI-C gives the bytes of the CLOB in the set of NLS_LANG; the
       * JDBC driver gives a CLOB only as characters (getString), so
       * that Java does not know the bytes and refuses it
-      * (docs/evidence.md#jdbc-bytes).
+      * (docs/evidence/sql.md#jdbc-bytes).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

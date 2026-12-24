@@ -117,7 +117,7 @@ impl<'m> Owners<'m> {
     /// The name of the innermost program which a node is in, upper case; empty if it is in none.
     /// Up the parents, not a search of the tree: the first program on the way is the innermost,
     /// as a nested program's node is inside that of the program which contains it. The search was
-    /// quadratic in the size of the file (docs/performance.md, "Language server: latency per edit").
+    /// quadratic in the size of the file (docs/execution/performance.md, "Language server: latency per edit").
     fn program_of(&self, node: &Rc<Tree>) -> String {
         let mut at = Some(node.clone());
         while let Some(n) = at {

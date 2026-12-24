@@ -6,7 +6,7 @@
       * write, and X'FF' is
       * no character of AL32UTF8: refused with `run`, compiled and in
       * Java, which gets the bytes by getBytes of the JDBC driver
-      * (docs/evidence.md#jdbc-bytes).
+      * (docs/evidence/sql.md#jdbc-bytes).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

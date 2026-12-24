@@ -220,7 +220,7 @@ impl Lowerer<'_> {
                     Some("DYNAMIC") => access = Access::Dynamic,
                     _ => return unsupported(&c),
                 },
-                // No other program uses the files at the same time, see docs/compatibility.md.
+                // No other program uses the files at the same time, see docs/dialects/compatibility/README.md.
                 "lockModeClause" if self.rules.has_gnucobol_statuses && !upper(&c).ends_with("MASS-UPDATE") => {}
                 "sharingClause" if self.rules.has_gnucobol_statuses => {}
                 // MS: there is only one run unit, so the locks do nothing (HRLHLHDMSO01U913).

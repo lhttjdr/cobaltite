@@ -1,4 +1,4 @@
-//! Tests of the size rules of the linter (docs/lint.md).
+//! Tests of the size rules of the linter (docs/using/lint.md).
 
 mod common;
 use common::*;

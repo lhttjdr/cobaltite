@@ -12,7 +12,7 @@
 //!
 //! The statements and their status keys are those of the COBOL 85 standard,
 //! as "The Communication Module" of the Micro Focus Object COBOL 4.1 manual
-//! describes them. What is left to the implementor is in docs/communication.md.
+//! describes them. What is left to the implementor is in docs/execution/communication.md.
 
 pub mod cd;
 mod client;

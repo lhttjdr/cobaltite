@@ -1,4 +1,4 @@
-//! `cobaltite lint` with duplicate procedure names (docs/lint.md, the group of `lint.names`).
+//! `cobaltite lint` with duplicate procedure names (docs/using/lint.md, the group of `lint.names`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

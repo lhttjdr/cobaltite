@@ -46,7 +46,7 @@
 //! database object, as Pro*COBOL refuses them there, but not with SQLCHECK=NONE of 1.8 and 8.0.5
 //! (see [`plsql_reserved`](cobaltite_plsql_base::reserved::plsql_reserved) and [`Options`]); its
 //! keywords of appendix B (C before 10.1) are not, as its guides have host variables with these
-//! names (docs/input.md).
+//! names (docs/using/input/README.md).
 //!
 //! SQLCHECK: with SYNTAX, the default, and NONE a block of PL/SQL is reported, as "PL/SQL blocks are
 //! not allowed"; with SEMANTICS the names of the data manipulation statements are checked against
@@ -1190,7 +1190,7 @@ mod tests {
     use cobaltite_rules::oracle::{input_line_problems, InputLine, InputLineProblem, InputLines};
 
     /// The lines which Pro*COBOL reads, by the columns in which Cobaltite reads them: Pro*COBOL counts
-    /// bytes of the encoding (the user's decision of 2026-12-22; evidence.md, procobol-multibyte-columns),
+    /// bytes of the encoding (the user's decision of 2026-12-22; docs/evidence/sql.md, procobol-multibyte-columns),
     /// and so does Cobaltite in Shift_JIS or EUC (MF HRCDRHCDIRCH, HRLHLHINTR01U999; IBM SC27-8713-03, p. 809);
     /// § and × have two bytes there, and U+FFE8 none (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944).
     #[test]
@@ -1204,7 +1204,7 @@ mod tests {
         assert!(check(&format!("{sql:<60}'テスト'    00000010"), sjis, true).is_empty());
         let across = check(&format!("{sql:<71}テ"), sjis, true);
         assert!(across.len() == 1 && across[0].1.contains("in columns 72 to 73 counted in bytes of Shift_JIS"), "{across:?}");
-        // § and ×: two bytes, so two columns, as Cobaltite reads a source in Shift_JIS too (evidence.md,
+        // § and ×: two bytes, so two columns, as Cobaltite reads a source in Shift_JIS too (docs/evidence/micro-focus.md,
         // euc-halfwidth-kana-columns).
         assert!(check(&format!("{sql:<60}'§×'"), sjis, true).is_empty());
         let moved = check(&format!("{sql:<70}'§'"), sjis, true);

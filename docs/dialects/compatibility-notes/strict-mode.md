@@ -1,0 +1,238 @@
+# Strict mode and reserved words of Micro Focus
+
+English · [简体中文](../../zh/dialects/compatibility-notes/strict-mode.md) · [日本語](../../ja/dialects/compatibility-notes/strict-mode.md)
+
+Part of [Notes on the versions table](README.md). Related: [all docs](../../README.md)
+
+<a id="note-4"></a>
+
+## Note 4: strict mode by level of Micro Focus
+
+Strict mode goes by each level of 3.0 to 11.0 (levels 19 to 24). A level changes the reserved words, and syntax which needs a word is only there where the word is reserved (HRLHLHNOTN); the marks of the grammar with a level (`MF<20`, `MF>=21` and the like) do the rest.
+
+The tests of the diagrams check it (`diagrams_of_micro_focus` in `crates/cobaltite-parser/tests/diagrams.rs`):
+
+- Each specification gives the versions whose image has the diagram, and their levels must take each sentence; the levels of the other versions of the diagram must report what those cannot make.
+- A diagram which 3.0 does not have says with `before:` whether the levels before its first version report its syntax, which came with that version by the lists of changes (Cumulative Changes 12.0, and that of Visual COBOL for Visual Studio 10.0), or take it, as another page or an older image has it. The test fails on one without `before:` (67 of 67 have it).
+- A level does not tell its versions apart (3.0 and 4.0 are 19, 8.0 and 9.0 are 22), nor managed from native code: where their pages differ, the level takes what either has, and the `known:` lines of the specifications name each such sentence with its pages.
+
+Other cases:
+
+- Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
+- What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](diagrams.md#micro-focus-diagrams), and parameterized sections) is reported at level 23 alone (`MF:10.0`), by the marks `MF<23 MF>=24` and `MF=23` of the grammar (`=` marks one level): the English pages of 11.0 and 12.0, level 24, draw it again.
+- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](diagrams.md#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. From 3.0 on each level is measured, and none is ✔ yet: note 4 of the [version table](../compatibility/README.md) gives what each level reports, its sourced exceptions and its gaps.
+- Enterprise Developer 2.1 to 2.3 (levels 16 to 18) are partial versions of the book of diagrams, checked in part (below).
+- For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 to 2.3, in part
+
+Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (levels 16, 16, 17, 18 and 18) are in the book of diagrams as partial versions (`partial` of `MICRO_FOCUS` in `crates/cobaltite-parser/tests/diagrams.rs`). Their Strict and Syntax cells stay ◐.
+
+- A spec names one of them where the picture of that version (`reference/micro-focus/enterprise-developer-<v>-ja`) draws the syntax of the image of 3.0 which it transcribes. That is so for 547 of the 677 families in 2.1 and 2.2, 558 in 2.2 Update 1, 564 in 2.2 Update 2 and 571 in 2.3, specs `@2.1-…` included (2026-12-22); the test prints these counts.
+  - Most of these pictures have the same bytes as the image of 3.0, also where the page of 2.x has another name (`lrpdfb13.gif` of `PERFORM` is on `HRLHLHPDFB01` in 2.x, on GUID-FF194F09 in 3.0).
+  - The others are drawn again in Japanese (`atrwri01.gif` of the report writer for `HRLHLHRWRI01IMG`, `lrpdf216.gif` of the repository paragraph for its nine specs). They were read one by one against the spec; a `#` line of the spec names the picture.
+  - The pages of 2.1 and 2.2 link to `Lrpdf616.gif` to `Lrpdf623.gif`, the table of relational operators, which the first download lacked; the site serves them as `lrpdf…`, with the bytes of the images of 3.0 (reference/README.md).
+- Their levels must take each sentence of those specs, and report what a later version draws beyond them.
+- A `known:` line at level 19, the level of 3.0, holds for these levels too, as the syntax is the same (1306 checks).
+- `by_level` and `before:` start at 2.1 (2026-12-22, T0102): each family which 2.x lacks says `before:`, and its value is checked at the levels of 2.1 to 2.3 as well. `before: accepted from <version>` names the version with which the syntax came: `NAME`, `TYPE` and `SUPPRESS` of XML GENERATE from 2.2 Update 2 (GUID-117DEEB2, GUID-846684AB), `CONSTANT` on a field from 2.2 Update 1 (GUID-E062B05B), by the Cumulative Changes of 12.0, pp. 84 and 88.
+- `PARTIAL_OPEN` is empty: the checks at 16 to 18 run for all 47 families, which T0103 took out (evidence: [evidence.md](../../evidence/README.md), "the English pictures of 2.1 to 2.3 left on amc").
+  - Marks by level (`Cobol.kg`, `Directives.kg`; the test `micro_focus_2x_later_syntax_by_level`). From 19: `ACCEPT FROM DATE-AND-TIME` and `DAY-AND-TIME`, `ACCEPT FROM ENVIRONMENT` (format 6), `ON EXCEPTION` and `ON OVERFLOW` of `CHAIN`, the class tests DBCS, KANJI and JAPANESE, `$REGION`, the managed contains-expression, `[x:y]` and property initializers, `COMPUTATIONAL(n)`, `ADDRESS OF` before `UP` and `DOWN` in `SET`, `ADDRESS`, `LENGTH` without `OF` and `SIZE` without `IS` in `INVOKE` (lrpdf922 of 2.1 to 3.0 underlines them, 4.0 does not), and identifiers among the values of `SET CONTENT`. From 18: statements of a constructor without the header of the procedure division (GUID-123C80FB of 2.1 to 2.2 Update 2 draws the whole procedure division), `NOT AT END` or `NOT INVALID KEY` before the phrase without `NOT` in `READ` (in order they stay unflagged; the English 2.1 page HRLHLHPDFB02 names pictures with the fixed order, the sites of 2.2 Update 2 and 2.3 hold only pictures in any order and no page of theirs shows the fixed order), `INVALID KEY`, `NOT INVALID KEY` and the end marker after a literal key or a value in `READ` and `DELETE` of a collection, a constant field without a type and without a value, `=` for `TO` in `SET`, `SERIALIZABLE`, `NUMERIC SIGN TRAILING` without `SEPARATE`, and `BINARY(n)`, `COMP-4(n)`, `COMP-5(n)`.
+  - `known:` lines with their pages, where the grammar takes the same words from another page of that version, or a list of changes dates the syntax: `RECORD DELIMITER` (format 1 of the file control entry of 2.1), `CALL BY CONTENT` and `BY VALUE` with an arithmetic expression (format 2 of `CALL` of 2.1), `USAGE BIT`, and `BINARY`, `COMP-3`, `COMP-4`, `COMP-5` in the RM chapter (GUID-BA7A2ACD of 2.1), `=` in the native `SET` formats and `(n)` at 18 (pages of 2.3), several receiving items of `SET` (format 1 of 2.1), `ENTRY` with a literal and the repeated groups of `SET ... TO TRUE` (English pictures of 2.1), `KEY` and `VALUE` of `PERFORM VARYING` and of `READ`, `WRITE`, `REWRITE` and `DELETE` of a collection (Cumulative Changes 12.0, p. 101), `WRITE` of a list (formats 1 and 3 of `WRITE` of 2.1), a constant field with `VALUE` alone (format 4 of 2.1), the declaration of the iterator (Cumulative Changes for VS 10.0, p. 90), the access modifier and the attribute clause of `ITERATOR-ID` (the method header of the managed COBOL reference of 2.1, GUID-CCCCC604, with bytes of its own), `AS`, the access modifiers, `OVERRIDE`, `REDEFINE`, `FINAL` and `ABSTRACT` alone in `METHOD-ID` (`HRLHLHPDFX06` of 2.1),, the method signature from 17 (Cumulative Changes 12.0, pp. 87 and 88), and in the RM chapter `AT` identifier, `MODE IS BLOCK`, `WITH` with a screen phrase and `ON EXCEPTION` of `ACCEPT` and `DISPLAY` (formats 5 of `ACCEPT` and 3 of `DISPLAY` of 2.1).
+  - Gaps, as `known:` lines without a source and open in [todo.md](../../todo.md): `POSITION` after `AT` (no page of 2.1 to 2.3 has it; the RM chapter draws `POSITION` without `AT` and `NUMBER`), `NOT` before `>=`, `<=`, `EQUALS` and `EXCEEDS` (not in `HRLHLHPDF605IMG` of the English 2.1 nor in `lhpdf605.gif` of the Japanese 2.1, which HRLHLHPDF60C draws; the grammar shares the operator with `START`, and other specs take `NOT EQUALS` before 3.0 by the pages of 3.0), `USING` of `PERFORM` at 16 and 17 (other specs take it before 3.0 by the pages of 3.0), `SET CONTENT ... TO (identifier)` with one value (taken as an arithmetic expression), and `EQUAL`, `EQUALS` and a boolean function in the boolean `COMPUTE` (the text of 2.1 gives only `=`; the grammar cannot tell format 2 from format 1), and the order and the combinations of the modifiers of `METHOD-ID` and `FOR TYPE` (the pictures of 2.1 to 2.3 draw a fixed order and `FOR interface-name`; the grammar takes any order), and in the RM chapter the screen phrases of `ACCEPT` and `DISPLAY` without `WITH`, `AT` or `COLUMN` with an alphanumeric literal, `COLUMN` without `AT`, `PROMPT CHARACTER` with an identifier and `NEXT SENTENCE` after `ON EXCEPTION` (formats 5 of `ACCEPT` and 3 of `DISPLAY` of 2.1 underline `WITH`).
+  - A picture which only the amc site of a version holds, with no readable page of that version naming it, does not move a level earlier: `DATE-AND-TIME` stays at 19 although the site of 2.2 Update 1 has a picture with it.
+- Pictures of 2.x which draw other syntax than 3.0 get specs of their own, with the marks of the grammar for 16 to 18 which they need: the qualification by the name of a communication description (`lrclan20.gif`, `lrclan26.gif`, `atdebu04.gif`), `CLASS-ID` without `AS`, `FINAL`, more than one class after `INHERITS` and `USING` (`lrooxt01.gif`), the relation condition without `NOT` before `>=` and `<=` and without `NOT EQUALS` and `NOT EXCEEDS` (`lrpdf605.gif`), subscripts without arithmetic expressions (`lrclan24.gif`), and others.
+- Every family names 2.1, has a spec of its own for 2.x, or says `before:` (2026-12-22). Pictures dated only by a file name which the English pages of 2.1 reference, with the bytes which amc serves, are not used: amc serves files of 3.0 in its bundles of 2.x. `STOP ITERATOR`, format 5 of `INSPECT`, `ITERATOR-ID` and `XML PARSE` are transcribed from the text of 2.1 instead (`@2.1-2.3`, `@2.1-2.2U1`); where the text does not settle the order of the phrases, the spec says so in a note.
+- The 15 pictures which a page of 2.x names and which have the bytes of 3.0 (stored in `reference/micro-focus/enterprise-developer-3.0-ja`) are checked against the text of that page: it agrees with 11; for four (DISPLAY, EXIT, the method and MOVE of the managed COBOL reference) a part rests on the picture alone, which their specs say. The specs of 2.x write their operands with the names of 3.0 where the text of 2.1 means the same items (the relation conditions of HRLHLHPDF60B and 60C), and read the brace of ACCEPT and DISPLAY of the chapter for RM/COBOL version 2.0 as 3.0 does, so that no check differs by naming or by drawing alone.
+- The managed COBOL reference of 2.x (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23) is checked the same way: each of its families names the 2.x versions whose page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence/README.md).
+
+<a id="micro-focus-12"></a>
+
+### Visual COBOL 12.0
+
+12.0 has the level of 11.0 (24), so strict mode cannot tell the two apart: at that level it takes what either draws. Every syntax image of its Language Reference and its JVM COBOL reference was compared with the specifications by 2026-12-20, and 653 specification files have 12.0. Its strict mode is ◐, as that of its level is (note 4 of the [version table](../compatibility/README.md)).
+
+How its English Language Reference was compared with that of 11.0, by the `data-hash` of each of its 571 images:
+
+- 556 have the same bytes as in 11.0; 6 are new, 5 changed and 2 gone.
+- 467 specifications have 12.0 in their versions: 432 whose image of 12.0 is that of 11.0 and has the size of the Japanese image which the specification transcribes, and 35 of the 82 images of another size which have the syntax of their specification (below).
+- The 11 new and changed diagrams have specifications of 12.0 (`@12.0`, and `lists/b12.tsv` for the 7 images with new names).
+
+What the grammar takes from them at level 24, and reports before it:
+
+- SET formats 24 and 25: `SET LENGTH OF` and `SET SIZE OF` with `UP BY` and `DOWN BY`;
+- control literals, `C"..."` or `c'...'` with escape sequences;
+- `CONSTANT` after an operand of format 2 of `ENTRY`;
+- `AS FIXED LENGTH` after an operand of `CALL`;
+- `ULENGTH` with argument-2 and argument-3;
+- `COUNT BYTES IN` and `COUNT CHARACTERS IN` of JSON GENERATE.
+
+What else changed:
+
+- `INDICATING`, `IGNORING` and JSON `NULL` of JSON GENERATE and JSON PARSE, before refused for Micro Focus, are taken from level 24: they came with 11.0 ("They now also have NULL support", the release notes of 11.0), and the English pages of 11.0 and 12.0 draw them.
+- Qualification format 6 of 12.0 is format 5 of 9.0, `::`; it is marked ENT as well.
+- GROUP-USAGE is drawn as in the Japanese pages of 6.0 to 11.0.
+- Where 12.0 marks syntax ENT which 11.0 does not (`OPTIONAL` of the procedure division header, `OMITTED` of `CALL`, `::`, `TYPE TO`, `VOLATILE`), `FLAG"ENTCOBOL"` follows 12.0 at level 24; the specifications of 11.0 which draw them name those sentences in `known:` lines.
+- A literal after `LENGTH OF`, which 12.0 boxes ROCKET in `CALL`, is of the dialect MF at every level (HRLHLHCLANU020), and `FLAG` reports it.
+
+The 18 diagrams which the English pages of 11.0 and 12.0 have and the Japanese pages of 11.0 do not have specifications of 11.0 and 12.0 too (`lists/b12.tsv`). What the grammar takes from them:
+
+- JSON PARSE (ENCODING, IGNORING, INDICATING, `NAME OF ... IS OMITTED`, CONVERTING), dated by the release notes (8.0, 10.0, 11.0); `literal AND literal` of the indicating phrase without `IN identifier` from level 24;
+- `OCCURS ... COUNT IN data-name` (OCCURS format 4) from level 22: the English pages of 9.0 draw it first, those of 7.0 and 8.0 do not (The OCCURS Clause, GyHFf_dA_o7BdlHw5wlU5w; HRLHLHPDF40F), and no list of changes names it; 8.0 shares level 22;
+- `SET SIZE OF` of PIC N DYNAMIC (11.0), `OF` optional;
+- `ENTRY-NAME` and `ENTRY-INTERFACE` of FUNCTION-ID from level 23 (10.0, CC p. 32), marked ENT as the English pages box them;
+- format 2 of the concatenation expression, `&`, marked NET and JVM;
+- pointer dereferencing from level 23, executed (above, "From level 23: pointer dereferencing").
+
+MOVE format 3, method definition format 2, qualification format 5 and the comparison of procedure pointers have the words of syntax which the grammar already takes; their `known:` lines name what `FLAG` does not report. Qualification format 5 with subscripts is reported under `FLAG` by the analysis ("From level 23", above).
+
+The images of another size:
+
+- 82 images of 12.0 whose size is not that of the Japanese image of 11.0, compared with their specs on 2026-12-19: 2 are examples of HRLHLHNOTN; 4 are the changed diagrams above; 35 have the syntax of their spec and have 12.0 now (in 4 specs a word which the images do not underline was required since 3.0, corrected); 41 differ (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`), transcribed on 2026-12-20: 9 have 12.0, as their box moved into the line of icons over the format or a period is gone; 32 have a spec `<id>@12.0` with the versions 11.0 and 12.0. What they need was added at level 24: VALUE with an arithmetic expression, ** and B-AND, B-OR, B-XOR, B-NOT in constant expressions, POINTER TO typedef-name, ASYNC of METHOD-ID, a conditional expression in SET format 20, and the PERFORM phrases which 9.0 had and 10.0 left out. Where 12.0 draws what is no syntax (an F before the literal of EXTERNAL, TRUE | 1 among the operators, a second period in the class and interface headers), the spec says so and the sentences are refused or written as in 11.0.
+
+The rest, compared on 2026-12-20: the diagrams of the lists of the newest version which no 12.0 image was paired with by its name (113) and the 12.0 images no specification had (the JVM COBOL reference of 12.0 was fetched for it, `reference/README.md`):
+
+- 89 have the size of the Japanese image and the same syntax, or other names only; they have 12.0. RECORDING MODE format 2 is drawn with the image of format 3, the same syntax.
+- 13 differ, with specifications `<id>@12.0`: of the JVM COBOL reference (12.0 only, as its English pages of 11.0 are not here) NULLABLE, `AS IF`, the parameter list with `= default-value`, ITERATOR-ID of `self`, the constant fields, the enum, the fields with PROPERTY or EVENT, METHOD-ID with NEW and ASYNC, TABLE OF with an expression, `[IS] [NOT] CONTAINS`, `NOT INSTANCE OF`; of the Language Reference (11.0 and 12.0) the generic suppress phrase with CONTENT and the general format of the data division. Format 2 of MOVE of the JVM COBOL reference is new (`lists/b12.tsv`).
+- 9 Japanese diagrams of 11.0 are replaced in 12.0 by ones which have specifications: FUNCTION-ID formats 1 and 2, JSON PARSE, qualification format 1, identifier format 2, the procedure division with sections, the comparison of procedure pointers, the PERFORM of JVM COBOL; the declaration of local data items has one image less.
+- 11 diagrams of 9.0 which 10.0 left out are drawn again by the English pages of 11.0 and 12.0 (the PERFORM of JVM COBOL by 12.0): parameterized sections, CONTENT-OF, CALL format 2 (with ON EXCEPTION, `@12.0`), the ENTCOBOL compilation group, qualification and identifier format 1. The grammar takes them from level 24 again and reports them at 23 alone, as the PERFORM phrases.
+
+The grammar takes at level 24: VALUE with an arithmetic expression, `**` and the bitwise operators in constant expressions, POINTER TO typedef-name, ASYNC of METHOD-ID, a conditional expression in SET format 20, `[IS] [NOT] CONTAINS`, `NOT INSTANCE OF`.
+
+### By the lists of changes
+
+The lists of changes are Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, CC, and from Net Express to Visual COBOL for Visual Studio 10.0, VS, which agree; 2010 R4 is taken as level 16, the first with a product known to be of it, 2.1. What they list is reported at the level before in strict mode.
+
+From level 16:
+
+- the `SYNC` modifier of a method (2010 R4, CC p. 104, VS p. 95; lrpdf109 of Enterprise Developer 2.1 to 4.0, the same image in all, is the page of the native method header and has none of the managed syntax of those versions);
+- `CREATE`, `RESET` and the `KEY` and `VALUE` phrases of `READ`, `WRITE`, `REWRITE`, `DELETE` and `PERFORM VARYING`, which came with `LIST` and `DICTIONARY` (2.0, CC p. 101; these two are names of types, not reserved words);
+- subscripts in square brackets (2.0, CC p. 102);
+- `METHOD` before a method group (2.1, VS p. 88; on JVM with 2.1 Update 1, CC p. 95, which is the target, not syntax);
+- `PARAM` and `PARAMETER` before a named argument, while a name and `=` alone stay, as custom attributes had them before, and optional parameters (2.2, CC p. 92).
+
+From level 17: parameters and `RETURNING` in the header of a method, an indexer, an iterator, a constructor and a delegate, and `CONSTANT` on a field (2.2 Update 1, CC pp. 87 and 88).
+
+From level 18:
+
+- `ANY` as a type argument, as in `TYPE OF type-name[ANY ...]` (2.3, CC p. 81);
+- `USING` in `ITERATOR-ID`, a generic iterator, which the grammar did not have before (2.3 Update 1, CC p. 75; GUID-EE7AAA74 names the iterator among the contexts of the generic `USING` phrase);
+- the class conditions `DBCS`, `KANJI` and `JAPANESE` (CC p. 76; HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of Net Express and Server Express 5.0 say that the `DBCS` and `KANJI` tests "are not supported", and the page of 3.0 tells what all three do);
+- the directive `NATIONAL`, by which numbers and edited items have `USAGE NATIONAL` (2.3 Update 2, CC p. 72; national items are refused at every level).
+
+Nothing to mark:
+
+- the RM/Panels syntax (2.3 Update 1, CC p. 76), which is the program runpan2.cob, its copybooks and an ADISCTRL configuration under `DIALECT"RM"` (GUID-30E5A736, GUID-3623E30C of Visual COBOL 8.0);
+- the "portable syntax for SET - set[string]" of 5.0 (CC p. 57), whose form no page tells: the `SET` pages of 4.0 and 5.0 (HRLHLHPDFC03, GUID-F54BF74D) are the same, text and images, no page here has `>>SET`, and two web searches found nothing (2026-12-17).
+
+A type-of-expression (`TYPE OF type-name`), a primary-expression (GUID-CF8F85BD), was skipped, alone and before a member, and is taken now.
+
+Tests: `micro_focus_managed_by_the_lists_of_changes` in `crates/cobaltite-parser/tests/dialects.rs` and `micro_focus_levels` in `crates/cobaltite-rules/src/options.rs`.
+
+Each language item of these lists, from 2010 R4 to 10.0 (CC pp. 32 to 104), was gone through on 2026-12-17, 52 in all: `docs/dialects/compatibility-notes/mf-item7.tsv` gives for each its version, level, page, kind and what was done with it. None is left open.
+
+### Constants of conditional compilation
+
+From 9.0 on the compiler defines constants of conditional compilation itself, each without a value, for `$IF ... DEFINED`:
+
+- `__unix` or `__windows` for the platform which compiles;
+- `__dotnet`, `__jvm` or `__native` for the code it compiles to.
+
+Sources: the pages of `$IF` and `$DISPLAY` of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K; CC p. 37 and VS among what 9.0 added.
+
+Which versions define them:
+
+- They are defined for `MF:9.0` and later, `MF:22` and `MF`, not for `MF:8.0`, also of level 22, whose pages do not have them.
+- The pages of 10.0 and 11.0 no longer tell of them, but neither list of changes takes them away (what 10.0 does not support or deprecates in VS is SafeNet and `HOSTSIGNS`), so they stay.
+
+How their values are set:
+
+- The platform is that of the rules (`platform = "windows"` or `"unix"`), not the computer Cobaltite runs on. When it is not known, neither is defined, and `$IF`, `$ELIF` or `$WHEN` with one of them is refused, telling how to give it, unless `-D __windows` or `-D __unix` does (then the other is not defined).
+- `run`, `compile` and the other commands count as native code, `cobaltite java` as `__jvm`; nothing is `__dotnet`, as there is no .NET code here.
+- Names given with `-D` are defined with them.
+- A name of a condition may start with underscores, for Micro Focus alone; before, `$IF __native DEFINED` was an unknown condition and both branches were compiled.
+
+Checked too, without more: the same two pages of 8.0, 10.0 and 11.0 (amc, VC80, VC100, VC110, and Enterprise Developer 11.0); the English pages of microfocus.com refuse automated requests.
+
+Tests: `constants_which_micro_focus_defines` in `crates/cobaltite-parser/tests/dialects.rs` and `crates/cobaltite-backend/tests/backend.rs`, `compiled_as_native_code` and `platform_constants_not_known` in `crates/cobaltite-interp/tests/micro_focus.rs`, `compiled_for_the_jvm_or_natively` in `apps/cobaltite-cli/tests/input.rs`.
+
+<a id="note-5"></a>
+
+## Note 5: reserved words of each Micro Focus version
+
+Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` in the source chooses its words up to that level (HRCDRHCDIR4E). A level above that of the version is refused, as no manual says what it does.
+
+The tables:
+
+- Appendix D of the Language Reference of COBOL 3.2 (HP's reprint for MPE/iX 5.0) as its release notes (`changes.1`) correct it, for COBOL 3.2 ([dialect-versions.md](../dialect-versions.md#mf-3-2-version));
+- `lrares` of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1;
+- `lhares01` of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0;
+- HRLHLHARES01U005 and HRLHLHARES04 of 2.1 to 9.0, checked 2026-12-17;
+- the Reserved Words Tables of 10.0 to 12.0 on docs.rocketsoftware.com, checked 2026-12-18.
+
+Products of one level whose tables differ are versions apart:
+
+- At 10, COBOL 3.2 does not reserve `MODIFIED`, `COMP-6` and `COMPUTATIONAL-6`, nor `AS` and `CLASS-OBJECT` with `MF-OO`, which Object COBOL 4.1 does.
+- At 11, Net Express 3.0 reserves `FORMAT`; 3.1 and Server Express 2.0 and 2.2 SP1 do not.
+- At 12: Net Express 4.0 (words of object orientation only with `MF-OO`, no names of SQL types, `FORMAT`), Server Express 4.0 SP1 (that of Net Express 4.0 with `NESTED`, and the words of object orientation at level 11), Server Express 4.0 SP2 and Net Express 5.0 and 5.1, which differ in `INTRINSIC`.
+- At 22, 9.0 has `FIXED` only as context-sensitive, unlike 8.0.
+
+Tables which are the same are one:
+
+- 2.1, 2.2 and 2.2 Update 1;
+- 2.2 Update 2 and 2.3;
+- 3.0, 4.0 and 5.0, but for the table of Enterprise Developer 3.0, which lacks `JSON`, `END-JSON`, `ALLOCATE` and `FREE` though its pages have these statements, so it is taken as incomplete;
+- 6.0 and 7.0;
+- 11.0 and 12.0.
+
+Left out:
+
+- what the tables of 2.1 to 5.0 call context-sensitive;
+- `CHAR-VARYING` from 6.0 on, which their tables still give to every dialect, the standards of 1974 and 1985 too, but which is an SQL type as the others are (GUID-4F4D6B22 of 11.0) and the only one their context tables leave out.
+
+Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`, `micro_focus_object_orientation_directive` and `levels_of_micro_focus` in `crates/cobaltite-parser/tests/dialects.rs`.
+
+### Levels 1 to 9
+
+Levels 1 to 9 take the table of Appendix D (pp. 81 to 83) of the Language Reference of Micro Focus COBOL for UNIX, as HP printed it for MPE/iX 5.0 (`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`), whose column MF gives for each word the level of the directive, MF(1) to MF(10) (COBOL 3.2), which reserves it. On these levels it agrees with the table of Object COBOL 4.1 but for three things:
+
+- It has no `MODIFIED` (Object COBOL 4.1: level 7).
+- It marks `RIGHT-JUSTIFY` `MF` with no number, taken here as 3, the level of `LEFT-JUSTIFY` in it and of both in Object COBOL 4.1.
+- With MFOO it reserves only `SELFCLASS` (p. 83), not `SELF`, `METHOD`, `INVOKE` and the other words of object orientation.
+
+### Levels 13 to 16
+
+Levels 13 to 15 take the table of Net Express 5.0 with the words which the guides "Upgrading to Visual COBOL" of 2.0 and 10.0 (pp. 5 and 6, "MFLEVEL of some Micro Focus product releases and reserved words added for them") list as added:
+
+- at 13: none;
+- at 14 (Net Express and Server Express 6.0): `BIT`, `BOOLEAN`, `GROUP-USAGE`;
+- at 15 (6.0 WrapPack 2 and 5.1 WrapPack 5): `DATA-POINTER`, `OBJECT-REFERENCE`.
+
+The table of REUZE Developer 6.0d (`lhares01` on microfocus.com, 2026-12-17), whose levels go up to MF14, "Net Express 6.0 and Server Express 6.0", is that of Net Express 5.0 but for a second row of `BINARY`, and has none of the three at 14; the tables of 3.0 on date them at 14 as the guides do.
+
+The words which the guides list as added at 16 (Visual COBOL R4: `ATTRIBUTES`, `ENCODING`, `NAMESPACE`, `NAMESPACE-PREFIX`, `VALIDATING`, `XML-DECLARATION`, `XML-SCHEMA`) are reserved at 16 by the tables of 2.1 to 2.3 too, which have no column above MF15 and list five of them with no mark. The guides print `NAMESPACE-` and `XML-`, cut short, and the tables of 3.0 have the two at 16.
+
+◐: 13 to 15 rest on these lists, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5, Studio Enterprise Edition 6.0 or Visual COBOL R1 was found, neither a `lhares01.htm` nor a `HRLHLHARES01.html` (2026-12-17, checked again 2026-12-18; search record in [evidence.md](../../evidence/micro-focus.md#mf-reserved-words-13-15)).
+
+### Server Express 4.0, 5.0 and 5.1
+
+- Server Express 5.0 has the table of Net Express 5.0 (`lhares01.htm` of `supportline.microfocus.com/Documentation/books/sx50/` in the Wayback Machine, seven captures of 2006 to 2012 with one digest), not the Japanese `lhares01.htm` of `SE50` and `SE51` on the amc mirror (2006), which is the table of Net Express 4.0 without the `NESTED` of 4.0 SP1, so not brought up to date.
+- Server Express 4.0 without a service pack and 5.1 have no table here. These are left as they are: no table of these products is to be had (2026-12-17; search record in [evidence.md](../../evidence/micro-focus.md#mf-reserved-words-server-express)).
+
+### 10.0 to 12.0
+
+12.0 takes the Reserved Words Table of its Language Reference on docs.rocketsoftware.com (`jutqn6Ry1JwIvl3NwdEOsg` of Visual COBOL 12.0 for Eclipse (Windows), edition of 2026-12-02, in English; the same in Enterprise Developer 12.0 for Eclipse and Visual COBOL 12.0 for Visual Studio; `reference/micro-focus/visual-cobol-12.0-en/`).
+
+- Its levels end at 24, as the page of `LANGLEVEL` of 12.0 says ("24: Visual COBOL and Enterprise Developer 11.0 or later"), so `MF:24` and `MF` are 12.0.
+- Unlike the tables of 6.0 to 9.0 it has `CONSTANT`, `LOC` and `UTF-8` at 21, `BOOL` and `BYTE-LENGTH` at 22, `CODEPAGE` at 23, `CONDITION-VALUE` and `IGNORING` at 24 and `VALIDATING` at 16, and no `FIXED`; `CHAR-VARYING` is left out as from 6.0 on.
+- It has `DISJOINING`, `JOINING`, `PREFIXING` and `SUFFIXING` at 13, as the tables of 3.0 on do, and no `DATA-POINTER`.
+
+10.0 and 11.0 take the English tables of docs.rocketsoftware.com too (`ts_AAzlpNLhEtIU66aNXAg` of Visual COBOL 10.0 for Eclipse (Windows), edition of 2026-11-10; `FS3BfOSjm3z70o3SWTOicQ` of 11.0, 2026-11-25, the same as that of 12.0; `reference/micro-focus/visual-cobol-10.0-en/`, `visual-cobol-11.0-en/`), not the Japanese ones of amc:
+
+- For 10.0 and 11.0 the Japanese tables of amc are the file of 8.0 byte for byte (`HRLHLHARES01U005` of VC80, VC100 and VC110 alike, uploaded 2024-10-28 and 2025-12-17), with no word at 23 or 24, though the page of the directive in the same folders gives `MF"23"` (VC100) and `LANGLEVEL"24"` (VC110) as the default (HRCDRHCDIR4E).
+- The release notes of 10.0 (2024-06-26) tell of "a new default level (MF"23") of reserved words" and that "a number of reserved and context-sensitive words have been added" (666134); those of 11.0 (2025-09-05) of the `IGNORING` phrase of `JSON PARSE` and of `CONDITION-VALUE` in native code, and those for Visual Studio of "a new LANGLEVEL (LANGLEVEL"24")".
+- The English table of 9.0 as microfocus.com had it in 2025 (Wayback Machine, `vc90/EclUNIX`, 2025-03-20) is word for word that of docs.rocketsoftware.com, so the tables there were not changed when they were published again.
+- Against it, 10.0 adds `VALIDATING` at 16, `CONSTANT`, `LOC` and `UTF-8` at 21, `BOOL` and `BYTE-LENGTH` at 22 and `CODEPAGE` at 23, and has `FIXED` only as context-sensitive; 11.0 adds `CONDITION-VALUE` and `IGNORING` at 24.
+
+No English table of 10.0 or 11.0 from their own year was found (search record in [evidence.md](../../evidence/micro-focus.md#mf-reserved-words-10-11)), so the single words are not dated by a table of that year, but all that is dated agrees with these tables and not with those of amc (2026-12-18).

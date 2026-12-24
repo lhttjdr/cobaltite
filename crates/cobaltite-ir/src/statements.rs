@@ -20,7 +20,7 @@ use crate::*;
 
 type Part = crate::syntax::Part;
 
-/// Coverage: which case each edge of the next branch is (docs/graph-export.md, "Control flow"); `None`
+/// Coverage: which case each edge of the next branch is (docs/ai/graph-export/README.md, "Control flow"); `None`
 /// for one which is not counted.
 pub(crate) enum Cases {
     /// Of [`End::Branch`], where it goes if the condition holds and if not; of [`End::Call`] with
@@ -114,7 +114,7 @@ enum Update {
 pub(crate) const EXTENDED_FLOATS: &str = "which is computed in extended-precision (128-bit) floating point: the Programming Guide of \
     Enterprise COBOL 6.4 (SC27-8714-03, pp. 794-800) does not tell how many hexadecimal digits each operation keeps and how it \
     rounds to them, nor how many digits a fixed-point receiver gets from such a number (\"Conversions and precision\" has 9 for \
-    COMP-1 and 18 for COMP-2 only); see docs/evidence.md";
+    COMP-1 and 18 for COMP-2 only); see docs/evidence/README.md";
 
 /// ARITH(EXTEND): an arithmetic statement with something in floating point is computed in extended precision, which
 /// is refused, but in single or long precision, as with ARITH(COMPAT), where all receivers and operands are COMP-1

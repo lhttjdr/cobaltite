@@ -371,7 +371,7 @@ fn utf8_items_are_refused_with_the_reason() {
 /// rules of their pages, which the runtime does not have yet: 4 bytes a character, x'20' padding, cut on a character
 /// boundary (UTF-8 data, GUID-ED574236), BYTE-LENGTH (HRLHLHPDF40G), VALUE (HRLHLHPDF40R), U and UX literals
 /// (GUID-03D75585), MOVE (HRLHLHPDFA02), comparison (HRLHLHPDF60C), GROUP-USAGE UTF-8 (HRLHLHPDF40V), LENGTH
-/// (HRLHLHPDF70O) and DISPLAY-PICU (GUID-D7ABC936). It is not "IBM only" (evidence.md#mf-pic-u).
+/// (HRLHLHPDF70O) and DISPLAY-PICU (GUID-D7ABC936). It is not "IBM only" (docs/evidence/micro-focus.md#mf-pic-u).
 #[test]
 fn micro_focus_utf8_items_from_level_21_are_refused_with_their_pages() {
     let pages = [

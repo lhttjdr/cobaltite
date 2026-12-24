@@ -9,12 +9,12 @@
 ## Structure
 
 - Each paragraph: a conclusion in one or two sentences first; evidence, cases, versions and "searched but not found" as lists; one topic per paragraph.
-- No run-on lines packed with page IDs and paths. Long search records (URLs, mirrors, 404s, dates) go to `docs/evidence.md`, linked from the note.
+- No run-on lines packed with page IDs and paths. Long search records (URLs, mirrors, 404s, dates) go to `docs/evidence/README.md`, linked from the note.
 - Directive measurements in tables or lists.
 - Apply this to paragraphs you add or change. Do not reflow other people's paragraphs in your commit.
 
 ## Keeping docs current
 
-- `docs/todo.md` holds only open items. A handled item (done, or researched and decided) moves its conclusion and what was searched into the proper doc (Pro*COBOL in `input.md`, MF rules in `MF-run.toml` and `semantic-rules.md`, …) and is deleted from todo.md. Count open items, not lines.
-- The version tables of `docs/compatibility.md`, Pro*COBOL rows included, are updated in the same commit as any change of support or any manual added to `reference/`. Each cell needs a source; unsure stays ◐ with a reason, never inflated to ✔.
-- A change to a diagram spec or list under `crates/cobaltite-parser/tests/diagrams` regenerates the overview: on EC2 `COBALTITE_WRITE_OVERVIEW=1 cargo test -p cobaltite-parser --test diagrams syntax_diagram_overview`, then copy `docs/{,zh/,ja/}syntax-diagrams{.md,/}` back. Do this after merging main too. Diffs that are only LF/CRLF are noise: check `git diff --stat`.
+- `docs/todo.md` holds only open items. A handled item (done, or researched and decided) moves its conclusion and what was searched into the proper doc (Pro*COBOL in the folder `docs/using/input/`, MF rules in `MF-run.toml` and `docs/execution/semantic-rules.md`, …) and is deleted from todo.md. Count open items, not lines.
+- The version tables of `docs/dialects/compatibility/README.md`, Pro*COBOL rows included, are updated in the same commit as any change of support or any manual added to `reference/`. Each cell needs a source; unsure stays ◐ with a reason, never inflated to ✔.
+- A change to a diagram spec or list under `crates/cobaltite-parser/tests/diagrams` regenerates the overview: on EC2 `COBALTITE_WRITE_OVERVIEW=1 cargo test -p cobaltite-parser --test diagrams syntax_diagram_overview`, then copy `docs/{,zh/,ja/}dialects/syntax-diagrams{.md,/}` back. Do this after merging main too. Diffs that are only LF/CRLF are noise: check `git diff --stat`.

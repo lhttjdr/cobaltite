@@ -10,10 +10,10 @@
 //! JUnit report, and the name of a JUnit report without -junit-packname. These were looked for in
 //! the pages of Visual COBOL and Enterprise Developer 5.0 to 11.0 (Japanese), in the tutorials
 //! CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT, and in the English pages of 7.0 to 12.0 on
-//! docs.rocketsoftware.com (docs/evidence.md, "the reports of a failed MFUnit test case").
+//! docs.rocketsoftware.com (docs/evidence/micro-focus.md, "the reports of a failed MFUnit test case").
 //!
 //! With `--coverage` or `COBALTITE_COVERAGE` each test case is counted in a session of its name
-//! (docs/coverage.md, "Unit tests"), which is Cobaltite's own.
+//! (docs/execution/coverage.md, "Unit tests"), which is Cobaltite's own.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -89,7 +89,7 @@ struct Runner {
     /// Whether the test suite is translated to Java, and each test case run in a JVM of its own.
     java: bool,
     /// With `--json`: what file names are made relative to. The outcome is then one JSON document
-    /// (docs/json.md), and what the test cases display goes into it.
+    /// (docs/using/json.md), and what the test cases display goes into it.
     json: Option<json::Paths>,
 }
 
@@ -345,7 +345,7 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
         }
         // Its place is in the text when the test case ran as a process of its own.
         let (plain, at) = called.failure_at.unwrap_or_else(|| (text.clone(), serde_json::Value::Null));
-        // The code of a point of behaviour no manual settles which the run refused, also of Java (docs/json.md).
+        // The code of a point of behaviour no manual settles which the run refused, also of Java (docs/using/json.md).
         let id = cobaltite_rules::unspecified::registry().named_in(&text).map(|p| p.code.as_str());
         let error = Some(serde_json::json!({ "text": plain, "id": id, "position": at }));
         return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started, error, output: Vec::new(), errors: Vec::new() });
@@ -485,24 +485,24 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
 }
 
 /// The agent of coverage, as for `cobaltite run`: `--coverage[=<file>]`, or `COBALTITE_COVERAGE`
-/// (docs/coverage.md). Not in Java, where JaCoCo counts.
+/// (docs/execution/coverage.md). Not in Java, where JaCoCo counts.
 fn counting(o: &crate::Options, runner: &Runner) -> Result<Option<Agent>, Stop> {
     let agent = match &o.coverage {
         _ if runner.java && o.coverage.is_some() => {
-            return Err(stop(INVALID_ARGUMENT, "test --java takes no --coverage: in Java JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL (docs/coverage.md)."));
+            return Err(stop(INVALID_ARGUMENT, "test --java takes no --coverage: in Java JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL (docs/execution/coverage.md)."));
         }
         _ if runner.java && Agent::from_env().is_some() => {
-            return Err(stop(INVALID_ARGUMENT, "test --java does not count with COBALTITE_COVERAGE: in Java JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL (docs/coverage.md)."));
+            return Err(stop(INVALID_ARGUMENT, "test --java does not count with COBALTITE_COVERAGE: in Java JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL (docs/execution/coverage.md)."));
         }
         _ if runner.java => None,
         Some(path) => Some(Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: Agent::from_env().and_then(|a| a.session), output: None, address: "127.0.0.1:6300".into() }),
         None => Agent::from_env(),
     };
     if agent.as_ref().is_some_and(|a| a.output.is_some()) {
-        return Err(stop(INVALID_ARGUMENT, "output= of COBALTITE_COVERAGE is for run: test writes the counts of each test case when it ends (docs/coverage.md)."));
+        return Err(stop(INVALID_ARGUMENT, "output= of COBALTITE_COVERAGE is for run: test writes the counts of each test case when it ends (docs/execution/coverage.md)."));
     }
     if agent.as_ref().is_some_and(|a| a.destfile.contains(',')) {
-        return Err(stop(INVALID_ARGUMENT, "the file of coverage of test has no comma, as COBALTITE_COVERAGE takes it so (docs/coverage.md)."));
+        return Err(stop(INVALID_ARGUMENT, "the file of coverage of test has no comma, as COBALTITE_COVERAGE takes it so (docs/execution/coverage.md)."));
     }
     Ok(agent)
 }
@@ -516,7 +516,7 @@ fn session_of(agent: &Agent, case: &TestCase) -> String {
     }
 }
 
-/// The document of `test --json` (docs/json.md).
+/// The document of `test --json` (docs/using/json.md).
 fn document(o: &crate::Options, sink: Sink, ran: &[Ran], code: u8) -> Result<ExitCode, Stop> {
     let Sink::Json(paths, diagnostics) = sink else { unreachable!("document is only for --json") };
     let cases: Vec<serde_json::Value> = ran

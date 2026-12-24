@@ -1,4 +1,4 @@
-//! The rules, their settings and suppression by comments (docs/lint.md): the registry tests
+//! The rules, their settings and suppression by comments (docs/using/lint.md): the registry tests
 //! and the tests which belong to no group.
 
 mod common;
@@ -26,12 +26,12 @@ fn every_remark_has_a_rule() {
     }
 }
 
-/// The tables of docs/lint.md, in each language, have each rule with its code, name, default and source, so that they
+/// The tables of docs/using/lint.md, in each language, have each rule with its code, name, default and source, so that they
 /// cannot drift from the tool.
 #[test]
 fn the_docs_have_the_rules() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
-    for doc in ["lint.md", "zh/lint.md", "ja/lint.md"] {
+    for doc in ["using/lint.md", "zh/using/lint.md", "ja/using/lint.md"] {
         let text = std::fs::read_to_string(root.join(doc)).unwrap();
         // The rows of the tables: | `CODE` | `name` | default | source | what | basis |. Other
         // tables in the page, such as the validation table, have no `lint.` name in that column.
@@ -141,7 +141,7 @@ fn options() {
 }
 
 /// Each rule has a code: the three letters of its group and three digits, each code once, the
-/// digits of a group from 001 without gaps; and a source of [`SOURCES`] (docs/lint.md, Rules).
+/// digits of a group from 001 without gaps; and a source of [`SOURCES`] (docs/using/lint.md, Rules).
 #[test]
 fn codes_and_sources() {
     let mut seen = HashSet::new();

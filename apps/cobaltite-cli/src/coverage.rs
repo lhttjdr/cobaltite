@@ -1,7 +1,7 @@
 //! Coverage of `cobaltite run --coverage[=<file>]`: what each program counted, written as JSON, added
 //! to what the file has, as the agent of JaCoCo adds to its exec file with `append=true`.
 //!
-//! Positions and ids are those of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids",
+//! Positions and ids are those of the JSON output and the CFG/DFD export (docs/ai/graph-export/README.md, "Ids",
 //! "Positions" and "Control flow"): a position is `{file, line, column, copy}`, the file relative to
 //! the current folder with `/`, `copy` the COPY statements which brought the text in, outermost
 //! first; ids are `program:PROG` (the name of the export, `cobaltite_graph::program_ids`, so that the two
@@ -41,7 +41,7 @@ fn file_of(p: &Position, file: &Path) -> String {
     f.replace('\\', "/")
 }
 
-/// The programs of a project whose ids have `@<unit>`, as `analyze` gives them (docs/graph-export.md,
+/// The programs of a project whose ids have `@<unit>`, as `analyze` gives them (docs/ai/graph-export/README.md,
 /// "Names of programs"): for each file of the project, the ids of its programs in no other one which
 /// another file of the project has too. Empty without a project.
 #[derive(Default, Debug)]

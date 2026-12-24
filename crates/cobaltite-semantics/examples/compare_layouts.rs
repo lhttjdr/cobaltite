@@ -6,7 +6,7 @@
 //! The first program has an item of each kind in a record of its own. The others
 //! have random records with groups, tables, REDEFINES and SYNCHRONIZED. Some end with
 //! an OCCURS DEPENDING ON; of those only the places are compared, as cobc has errors in
-//! their length, see docs/gnucobol-layout.md. Each is compiled and executed, and tells the address and length of all its items.
+//! their length, see docs/dialects/gnucobol-layout.md. Each is compiled and executed, and tells the address and length of all its items.
 //!
 //! `--std ibm --rules GC,GC+IBM` compares other rules with what cobc does with
 //! `-std=ibm`.

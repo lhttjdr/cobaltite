@@ -1,6 +1,6 @@
 # Harbor Books order batch
 
-The sample project of the AI loop rehearsal (`tools/ai-loop`, docs/ai-loop.md). Nothing here is
+The sample project of the AI loop rehearsal (`tools/ai-loop`, docs/ai/ai-loop.md). Nothing here is
 from a vendor; the programs and the data are made up.
 
 - `src/batch/ORD001.cbl` is the main program: it reads `data/orders.dat`, validates each order

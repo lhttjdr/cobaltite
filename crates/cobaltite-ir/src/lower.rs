@@ -869,7 +869,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Gives an error which is in a copybook the COPY statements which brought it in, which the
-    /// errors of the statements already have (docs/json.md, Positions).
+    /// errors of the statements already have (docs/using/json.md, Positions).
     pub fn with_copies(&self, errors: &mut [Error]) {
         for e in errors {
             if e.position.copied_at.is_none() {

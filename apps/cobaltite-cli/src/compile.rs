@@ -1,4 +1,4 @@
-//! `cobaltite compile`: makes a native program, with LLVM. docs/native.md tells how.
+//! `cobaltite compile`: makes a native program, with LLVM. docs/translation/native.md tells how.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};

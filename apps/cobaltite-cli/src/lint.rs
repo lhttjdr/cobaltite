@@ -1,4 +1,4 @@
-//! `cobaltite lint` (docs/lint.md): what `check` finds, with its remarks as findings of the rules of
+//! `cobaltite lint` (docs/using/lint.md): what `check` finds, with its remarks as findings of the rules of
 //! the linter, under the severities of `--rule`, less what comments in the sources turn off.
 
 use std::path::Path;

@@ -193,7 +193,7 @@ pub enum Layout {
 /// `$DISPLAY`: "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source"
 /// (HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0). The look before
 /// parsing, the semantics and the reader all take it from here: the reader refuses a directive of Micro Focus with
-/// its `$` elsewhere (`ProgramArea::with_dollar_column`, evidence.md, mf-dollar-column).
+/// its `$` elsewhere (`ProgramArea::with_dollar_column`, docs/evidence/micro-focus.md, mf-dollar-column).
 pub fn dollar_column(layout: Layout) -> usize {
     match layout {
         Layout::Fixed | Layout::Variable => 7,
@@ -373,7 +373,7 @@ pub fn of_source_in(outside: &[String], text: &[u8], layout: Layout, encoding: O
 /// the command line or in a project (`others`), cannot be taken together: when both name an option, which of
 /// them counts is not told: qfm1742952511753 says only that COBSQL passes them, vpw1742952351254 only
 /// recommends one place, and Pro*COBOL 26, 14.3.1 orders the levels, not one option twice in one level
-/// (search: evidence.md, procobol-cwh-prefetch-cobsql-twice). DEFINE may be in both, as
+/// (search: docs/evidence/sql.md, procobol-cwh-prefetch-cobsql-twice). DEFINE may be in both, as
 /// each one adds a symbol (Pro*COBOL 26ai, 14-14). An abbreviation is the option it stands for (26, 14.3).
 pub fn named_twice(cobsql: &[String], others: &[&[String]]) -> Option<String> {
     let name = |o: &String| {

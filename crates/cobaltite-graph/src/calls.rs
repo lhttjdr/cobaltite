@@ -253,7 +253,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     };
     // The programs that each name enters, with the USING of that entry.
     let mut by_name: BTreeMap<String, Vec<(String, Value, bool)>> = BTreeMap::new();
-    // The programs by their ids without `@<unit>` (docs/graph-export.md#ids): a CICS transaction
+    // The programs by their ids without `@<unit>` (docs/ai/graph-export/README.md#ids): a CICS transaction
     // names a program by its PROGRAM-ID.
     let mut programs: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for s in summaries {

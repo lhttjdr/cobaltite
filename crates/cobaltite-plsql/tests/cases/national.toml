@@ -1,6 +1,6 @@
 # NCHAR, NVARCHAR2, SOUNDEX, COMPOSE, DECOMPOSE and NCHR (PL/SQL Language Reference 23, ch. 4,
 # PL/SQL Data Types; SQL Language Reference 23, ch. 7, LENGTH, SOUNDEX, COMPOSE, DECOMPOSE, NCHR).
-# Values are those of Oracle AI Database 26ai Free 23.26.4 (docs/evidence.md).
+# Values are those of Oracle AI Database 26ai Free 23.26.4 (docs/evidence/plsql.md).
 
 [[case]]
 name = "NVARCHAR2 and NCHAR: lengths in characters and bytes, and blank padding"

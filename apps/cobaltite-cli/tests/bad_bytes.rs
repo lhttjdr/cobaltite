@@ -1,6 +1,6 @@
 //! Bytes of a source or a copybook which are no character of the encoding (`--encoding`, or
 //! `encoding` of the project), as `check --json`, `run --json` and the manifest of `analyze` tell
-//! them (docs/input.md, "Encodings"; docs/json.md, `check.encoding.bytes`): a warning where the
+//! them (docs/using/input/README.md, "Encodings"; docs/using/json.md, `check.encoding.bytes`): a warning where the
 //! parser has their U+FFFD, and an error which executes nothing when running.
 
 use std::path::{Path, PathBuf};
@@ -108,7 +108,7 @@ fn run_json_executes_nothing_with_such_bytes() {
     }
 }
 
-/// The manifest of `analyze` has them for the unit, for the indexer (docs/graph-export.md).
+/// The manifest of `analyze` has them for the unit, for the indexer (docs/ai/graph-export/README.md).
 #[test]
 fn analyze_tells_them_in_the_manifest() {
     let f = Folder::new("analyze", &[("P.cbl", program(KANJI_SJIS, "")), ("cobaltite.toml", b"[source]\nformat = \"fixed\"\n".to_vec())]);

@@ -55,7 +55,7 @@ pub struct Step {
 }
 
 /// Why a step follows another: the branch of a statement, or what a PERFORM, GO TO or
-/// WHENEVER does. The names are those of docs/graph-export.md.
+/// WHENEVER does. The names are those of docs/ai/graph-export/README.md.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Case {
     /// The next statement, or the one after a statement with branches.
@@ -88,7 +88,7 @@ pub enum Case {
 }
 
 impl Case {
-    /// The name of docs/graph-export.md.
+    /// The name of docs/ai/graph-export/README.md.
     pub fn name(&self) -> String {
         match self {
             Case::Next => "next".into(),

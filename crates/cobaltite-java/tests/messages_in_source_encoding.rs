@@ -164,7 +164,7 @@ fn interpreted_described(source: &str, toml: &str, recording: bool) -> (String, 
 }
 
 /// [MF] A parameter of the program which is started, which the description of the input does not have
-/// (docs/input.md), is not known: a statement which uses it ends the run, with the data-name in its characters
+/// (docs/using/input/README.md), is not known: a statement which uses it ends the run, with the data-name in its characters
 /// (unknown.rs `known`, `knownBool`; strings.rs `before`, `split`, `count`, `tally`; functions.rs TRIM; T0306).
 /// Java, started with the description in COBALTITE_INPUT, says what the interpreter says, and shows the same
 /// before it.

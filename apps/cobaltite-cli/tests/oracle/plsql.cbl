@@ -60,7 +60,7 @@
            END-EXEC.
            PERFORM SHOW-CODE.
       * A shorter message, whose first 70 bytes reach its last line,
-      * Help: with the page of the error (Oracle 26ai, docs/evidence.md).
+      * Help: with the page of the error (Oracle 26ai, docs/evidence/).
            EXEC SQL EXECUTE
              DECLARE X NUMBER NOT NULL := 1; Y NUMBER;
              BEGIN X := Y; END;
@@ -73,7 +73,7 @@
            PERFORM SHOW-CODE.
       * A block which sets :N, then raises: N keeps what it had, as
       * what a block sets is given back only when it ends without an
-      * error (docs/java.md).
+      * error (docs/translation/java.md).
            MOVE 7 TO N.
            EXEC SQL EXECUTE
              DECLARE X VARCHAR2(1);
