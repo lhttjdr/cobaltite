@@ -441,7 +441,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 
 The programs of that suite are also executed, and the results of their tests
 compared with tables: see [nist.rs](apps/cobaltite-cli/tests/nist.rs), and
-[what does not work yet](docs/todo.md#the-cobol-85-test-suite).
+[the results and the tests which fail](docs/dialects/compatibility/README.md#the-cobol-85-test-suite).
 
 Many tests compare results with the Java version, and need its sources: in a
 folder `koopa` next to this one, or in the folder `KOOPA_JAVA` names. Where

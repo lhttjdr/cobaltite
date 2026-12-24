@@ -327,7 +327,7 @@ Micro Focus 源程序外的指令先于源程序中的指令：`cobol.dir`、`co
 - 它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。
 - 关于函数的修正案不在该文本中。
 - 这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。
-- COBOL 85 测试套件中有四个测试[用它仍然失败](../../todo.md#the-cobol-85-test-suite)。
+- COBOL 85 测试套件中有四个测试[用它仍然失败](../dialects/compatibility/README.md#cobol-85-测试套件)。
 
 ### Micro Focus
 

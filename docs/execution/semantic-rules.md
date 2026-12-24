@@ -444,7 +444,7 @@ standard.
 - This is not the same as `cobc -std=cobol85`. By the programs of `probe` that has only three of the
   rules in `run` otherwise than cobc by default: `independent-segments`, which then is as in the
   standard, `data-without-value` and `files.assigned-name`.
-- Four tests of the COBOL 85 test suite [still fail with it](../todo.md#the-cobol-85-test-suite).
+- Four tests of the COBOL 85 test suite [still fail with it](../dialects/compatibility/README.md#the-cobol-85-test-suite).
 
 ### Micro Focus
 
