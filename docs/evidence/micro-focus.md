@@ -949,3 +949,46 @@ NOBWZSTAR rejects `BLANK WHEN ZERO` of a picture with `*`, and without CURRENCY-
 - BWZSTAR, Japanese of Server Express 4.0 SP2, 5.0 and 5.1 (cyadir): "無効になります"; read as "rejected", the English text, as the word does not tell between an error and no effect.
 - CURRENCY-SIGN: default `CURRENCY-SIGN"36"` (すなわち "$"), $SET 初期 (HRCDRHCDIR2B of Enterprise Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2).
 - The other dialects keep `$`, `\` and `¥` as before (from the support of Fujitsu and Hitachi, 2026-12-12): no page of theirs was checked in this task.
+
+<a id="mf-browser-search-t0424"></a>
+
+## Micro Focus: the searches again with a browser (T0424, 2026-12-25)
+
+The searches behind the recent "not found" records were run again with a real browser. They found four sources that no earlier search had: the public FAQ of AMC, an AMC white paper on compatibility, the directive book of REUZE Developer 6.0d, and (for Pro\*COBOL) an older guide ([sql.md](sql.md#procobol-browser-search-t0424)). The NCHAR table and the rules for parentheses and `STRING` are still not found. Two earlier conclusions may change (below); the PM decides.
+
+- **How**: Playwright 1.66.1 with the cached Chromium 1255, headless. 46 queries in English, Japanese and Chinese, with and without `site:` (amc.rocketsoftware.co.jp, docs.rocketsoftware.com, community.rocketsoftware.com, docs.oracle.com). Scripts, queries and results: `reference/micro-focus/other-books/t0424/search/`.
+- **Engines**: Google, Brave and Mojeek answered a captcha. Bing gave results unrelated to the query (Japanese celebrities, Reddit). DuckDuckGo (html) and Yahoo! JAPAN, which shows Google's index, answered all 46 queries. DuckDuckGo gave a captcha later, at the 93rd query. No way around a captcha was tried.
+
+**May change: quoted literals of DBCS characters only.** Cobaltite takes such a literal as an NCHAR literal in `VALUE` up to level 18, from the Japanese HRLHLHEDBC01 of 2.1 to 2.3 Update 2 (s012, [national-dbcs.md](../dialects/compatibility/national-dbcs.md)). It refuses the literal from 3.0. A later vendor document calls the old reading a defect that Visual COBOL fixed.
+
+- AMC white paper "Visual COBOL アプリケーション互換性ガイド" (updated 2025-12-11), 6.1 "COBOL コンパイラの改善・改修により顕在化された主な事象", item 2: "2 バイト文字定数として扱うには「N」または「G」を引用符の前に指定する必要があります。しかし、あるバージョンまではこれらの記号を指定しなくとも引用符に囲まれる文字が全て 2 バイト文字であれば 2 バイト文字定数として扱われてしまう不具合があり、Visual COBOL で修正されました。"
+- Its example: `IF A-WK = "あいう"` with `A-WK PIC X(08)` is true in Visual COBOL (the literal padded with single-byte spaces). In the old products it was false (padded with DBCS spaces).
+- It does not name the version, or say whether `NCHAR` was set. A Japanese install sets `NCHAR"2"` in `cobol.dir` (FAQ CB05002, below).
+- If it is followed, a quoted literal is alphanumeric from Visual COBOL on (2.1 and later). HRLHLHDBCS01S015 says the same from 3.0. The NCHAR-literal reading would then hold only up to level 15 (Net Express, Server Express).
+
+**May change: the lists of DIALECT before level 16.** `DIALECT"MF"` and `"ANS85"` are refused below level 16, because no directive book of levels 13 to 15 was known (T0401; [the search for those lists](#mf-directives-13-15)). One has now been found.
+
+- Micro Focus REUZE Developer 6.0d (2009), `microfocus.com/documentation/reuze/60d/`, still served: `rhcdir0w.htm` lists 288 directives. `rhcdir2p.htm` (DIALECT) gives the values ANS85, BS2000, BS2000-OFFLOAD, COBOL370, DOSVS, ENTCOBOL, ISO2002, MF, MVS, OS390, OSVS and VSC21 to VSC24. The lists are `rhcdirb0.htm` to `rhcdirbc.htm`.
+- The 12 lists that Enterprise Developer 2.1 also has (`HRCDRHCDIRB0` to `BC` but `B4`) have the same words. DOSVS (`rhcdirb4.htm`) is in REUZE but not in 2.1.
+- The level of the book is not clear. Its table of reserved words goes up to MF14, "Net Express 6.0 and Server Express 6.0" (`lhares01.htm`, already held). Its `MF` page (`rhcdir4e.htm`) names levels 1 to 12 only, with default `MF"12"`.
+- Its NCHAR page (`rhcdir4j.htm`) has only the sentence on x"2020", as the other books do. It has no COPYPATH.
+- Stored: `reference/micro-focus/reuze-developer-6.0d/t0424/`.
+
+**COPY and COBCPY.** A Server Express FAQ states the order in which COBCPY is searched. This is a note for T0419, which owns the search order.
+
+- AMC FAQ SX03005, "UNIX マシン上の COPY 句を探索する順序を教えてください": COBCPY "は、単純な COPY ファイル名が、指定されたライブラリ、またはデフォルトのライブラリで検出されなかった場合、検索対象ディレクトリをコンパイラに追加指定します". COBCPY "は、修飾された COPY ファイル名を指定した場合は作用しません". With `COBCPY=/usr/group/sharedcopy:.:/usr/mydir/mcpy` the folders are searched in that order, `.` being the current folder.
+- AMC FAQ NX03001 and NX03003 (Net Express): the IDE and the compiler use COBCPY for copy files that are not in the project.
+- Micro Focus KB KM000037005, "COPYPATH directive is not detected correctly if multiple paths…" (found by DuckDuckGo): portal.microfocus.com now sends it to a login page. The Wayback copy of 2025-02-10 is a script page that shows no text when rendered.
+- Found on the way: the REUZE page of RDFPATH (`rhcdir5g.htm`) searches repository files in the source folder (or RDFPATH), then in COBCPY.
+
+**Not found again, conclusions unchanged.**
+
+- The SBCS to DBCS table of `MOVE` to NCHAR, and further rules of `NCHAR"1"` ([above](#micro-focus-nchar-the-sbcs-to-dbcs-table-of-move)): 13 queries (q1). New sources, none with a table:
+  - AMC FAQ VC02020: "Visual COBOL のコンパイラ及びランタイムは様々な場面でマルチバイト文字に対して OS の機能で値チェック・変換を行っています".
+  - AMC FAQ CB05002 and VC02020: a Japanese install writes `CURRENCY-SIGN"92" NCHAR"2"` to `$COBDIR/etc/cobol.dir`. These are values of an install, not defaults of the directives. A program built with that file has `\` as its currency sign, not the `$` of HRCDRHCDIR2B (T0414).
+  - The white paper above, items on NCHAR and `INSPECT`, `STRING` and `INITIALIZE` with DBSPACE.
+  - Third-party pages (Qiita, intronational.com, canon-its.co.jp, okwave), not evidence.
+- An alphanumeric item in parentheses, and `STRING INTO` a number ([README.md](README.md#mf-syntax-rule-violations-t0412)): 10 queries (q2). Only the pages already cited (HRLHLHPDFC07, HRERRHSERR1D, SE40 `emsynt.htm`) and other vendors. The white paper's lists of fixed defects (6.1) and undefined cases (chapter 5) have neither case.
+- The AMC FAQ: all 190 entries were read by keyword (NCHAR, 全角, PIC N, STRING, 括弧, タブ, Pro\*COBOL, COBCPY, COPYPATH, DIALECT). Only the entries named above apply. Stored: `reference/micro-focus/other-books/t0424/amc-faq/`.
+- Studio Enterprise Edition 6.0 SP2 WS2 for Windows, web help of 2016 (`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`, COPYPATH, found by DuckDuckGo): microfocus.com now answers 444 (opentext.com/404). The Wayback Machine has only its `index.html` (2025-09-17); `toc.html`, `HRCDRHCDIRCQ`, `HRCDRHCDIR0W`, `HRCDRHCDIR4E`, `HRCDRHCDIR2P`, `HRLHLHARES01` and `HHBUCHCOMP0D` answer 404, in both URL encodings. The CDX answered 503.
+- docs.rocketsoftware.com `netexpress_ug_51wrappack1_html`: Net Express 5.1 WP1 (level 12), whose pages are held already.

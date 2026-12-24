@@ -618,3 +618,17 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - ODPI-C 对每个 CHAR 绑定都设置 OCI_ATTR_MAXDATA_SIZE（`dpiStmt__bind`），OCI 手册不建议对 PL/SQL 这样做；原生 OCI 设与不设得到相同的大小。
   - Oracle 在会话之间共享块的游标。以更大绑定解析的子游标保留其大小（V$SQL_BIND_METADATA：之前 CHAR(2000) 绑定的子游标 MAX_LENGTH 为 4000，新文本为 4），之后以较小大小绑定的表即使得到较短的值也报 ORA-06502“host bind array too small”。其他字符集的会话也一样（`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`）。
   - 赋给 CHAR 绑定的值末尾单独的 JA16SJIS 首字节被丢弃（tests/oracle-sjis `blocktable-charf`、`block-4182`）。
+
+<a id="procobol-browser-search-t0424"></a>
+
+## Pro\*COBOL：EXEC SQL 中的制表符与宿主表的 CHAR 绑定，用浏览器重新检索（T0424，2026-12-25）
+
+浏览器检索找到了一本以前未收录的指南：Oracle8 8.0.3 的 Pro\*COBOL 指南。它对这两点同样没有说明。两条结论都不变：SQL 文本中的制表符被拒绝（[上文](#procobol-areas-tabs-host-whenever)），块中 CHAR 绑定的大小是 `USQ051`（上文"PL/SQL 块中的 CHARF，USQ051"一节）。浏览器的运行方式：[micro-focus.md](micro-focus.md#mf-browser-search-t0424)。
+
+- **新来源**：Programmer's Guide to the Oracle Pro\*COBOL Precompiler, Release 8.0, A54659-01（8.0.3），取自 UMBC 镜像的 Wayback 副本（`reference/oracle/pro-cobol-8.0.3-programmers-guide/`；前言、第 5 章和附录 C、E 未存档）。
+  - "Coding Area"（ch04）："You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)"；FORMAT=TERMINAL 时 "columns 1 through 6 are omitted, making column 7 the left-most column"。没有关于制表符的内容。
+  - "Using Host Tables"（ch06）："By default, when binding such a host table, Pro\*COBOL use its declared dimension"；表 6-1 只把 CHARF 映射到 CHAR 类型的 PL/SQL 表；"PL/SQL does not raise an exception when a truncated string value is assigned to a host variable"。与 8.0.5 至 26ai 相同；没有绑定长度。
+  - ch03：多字节 NLS 变量的 CHARF 输入 "is stripped of any trailing double-byte spaces"（PIC N，与本点无关）。
+- **查询**（q3，12 个，DuckDuckGo 和 Yahoo! JAPAN）："Pro\*COBOL tab character in EXEC SQL source"、"Pro\*COBOL precompiler tab expansion column"、"\"Pro\*COBOL\" tab stop source format TERMINAL ANSI"、"Pro\*COBOL タブ文字 EXEC SQL プリコンパイル"、"Pro\*COBOL 制表符 EXEC SQL 预编译"、"site:docs.oracle.com Pro\*COBOL tab character"、"procob tab character PCB-S error"、"Pro\*COBOL CHARF host table PL/SQL block bind length"、"Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\""、"Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length"、"site:docs.oracle.com \"host bind array too small\""、"Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ"。
+- **检索结果**：已收录的指南（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai 及其日文版），docs.oracle.com/cd/F25597_01 上 8.1.5（A62771-1）、9.0.1（J04180-01）和 9.2（J06298-01）的日文 PDF（已收录英文版的译本），9.2 和 8.0.3 的 Pro\*COBOL 消息（PCB，已收录），21c 的 "Running the Oracle Precompilers"（zzpre），NEC 的《COBOL SQL アクセス プログラミングの手引》（其他厂商），以及关于 ORA-06502 "host bind array too small" 的论坛帖子（Stack Overflow、Experts Exchange、orafaq、Tek-Tips；不算证据）。都没有说明制表符如何计数，或 PL/SQL 中宿主表的 CHAR 绑定有多长。
+- **AMC FAQ**（Micro Focus 方面）：CB05007、SX03009 和 VC05001 讲的是加载 Oracle 运行库（`rtsora`、`ORASQL8`）；与制表符和绑定无关。
