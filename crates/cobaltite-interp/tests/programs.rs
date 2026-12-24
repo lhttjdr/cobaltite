@@ -340,6 +340,60 @@ fn alphanumeric_item_in_parentheses_by_dialect_vi_51() {
     runs(Dialect::GnuCobol, None, measured, "NE\nLT\nEQ-PAD\nEQ-LIT\nEQ-NUM\nEQ-12\n");
 }
 
+/// In EVALUATE a selection subject or object in parentheses is an arithmetic expression too (ANSI X3.23-1985 6.13.3
+/// syntax rule 6a and 6.13.4 general rule 1c, VI-85, with 6.2.1, VI-51; ISO/IEC FCD 1989:2001 14.10.12 syntax rule 7a
+/// with 8.8.1; Enterprise COBOL 4.2 Language Reference, EVALUATE statement, p. 356, with "Arithmetic expressions", p.
+/// 270): an alphanumeric item there is refused with the same pages as in a relation condition, as a subject, an object,
+/// after NOT and in a range, and a numeric one is compared in every dialect. cobc 3.2
+/// takes all of these with -std=default, mf, ibm and cobol85 and compares as without the parentheses (measured
+/// 2026-12-25: EVALUATE (X) WHEN 'AB', EVALUATE X WHEN (Y), EVALUATE (A OF R) WHEN NOT (B OF R), EVALUATE (Z) WHEN 12,
+/// EVALUATE A WHEN (A OF R) THRU (B OF R)), so the GC dialect does the same.
+#[test]
+fn alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n 05 A PIC X VALUE 'A'.\n 05 B PIC X VALUE 'B'.\n\
+             01 N PIC 99 VALUE 12.\n01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(2) VALUE 'AB'.\n01 Z PIC X(2) VALUE '12'.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let pages = [
+        (Dialect::Iso1985, None, "(ANSI X3.23-1985 6.2.1, VI-51; the operands of a relation condition, 6.3.1.1, VI-54)"),
+        (Dialect::Iso1985, Some("ISO:2002"), "(ISO/IEC FCD 1989:2001 8.8.1; the operands of a relation condition, 8.8.4.1.1.1)"),
+        (Dialect::Ibm, None, "(Enterprise COBOL 4.2 Language Reference, \"Arithmetic expressions\", p. 270)"),
+        (Dialect::Ibm, Some("FUJITSU"), "looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+    ];
+    let cases = [
+        ("EVALUATE (X) WHEN 'AB' DISPLAY 'S' END-EVALUATE.", "X"),
+        ("EVALUATE X WHEN (Y) DISPLAY 'O' END-EVALUATE.", "Y"),
+        ("EVALUATE A OF R WHEN NOT (B OF R) DISPLAY 'O' END-EVALUATE.", "B OF R"),
+        ("EVALUATE A WHEN (A OF R) THRU (B OF R) DISPLAY 'O' END-EVALUATE.", "A OF R"),
+    ];
+    for (dialect, syntax, page) in pages {
+        for (procedure, name) in cases {
+            let errors = at(dialect, syntax, &format!("DISPLAY 'STARTED' {procedure}")).map(|_| ()).unwrap_err();
+            let expected = format!("({name}) is an arithmetic expression, as an operand in parentheses is one, and {name} is not numeric: ");
+            assert!(errors.iter().any(|e| e.contains(&expected) && e.contains(page)), "{dialect:?} {syntax:?} {procedure}: {errors:?}");
+        }
+        let mut out = Vec::new();
+        run(&at(dialect, syntax, "EVALUATE (N) WHEN 12 DISPLAY 'N-12' END-EVALUATE.").unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "N-12\n", "{dialect:?} {syntax:?}");
+    }
+    let measured = "EVALUATE (X) WHEN 'AB' DISPLAY 'S-LIT' WHEN OTHER DISPLAY 'S-OTHER' END-EVALUATE \
+                    EVALUATE X WHEN (Y) DISPLAY 'O-PAD' WHEN OTHER DISPLAY 'O-OTHER' END-EVALUATE \
+                    EVALUATE (A OF R) WHEN (B OF R) DISPLAY 'AB-EQ' WHEN NOT (B OF R) DISPLAY 'AB-NOT' END-EVALUATE \
+                    EVALUATE (Z) WHEN 12 DISPLAY 'Z-12' WHEN OTHER DISPLAY 'Z-OTHER' END-EVALUATE \
+                    EVALUATE A WHEN (A OF R) THRU (B OF R) DISPLAY 'RANGE' WHEN OTHER DISPLAY 'NORANGE' END-EVALUATE.";
+    let mut out = Vec::new();
+    run(&at(Dialect::GnuCobol, None, measured).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "S-LIT\nO-PAD\nAB-NOT\nZ-12\nRANGE\n");
+}
+
 #[test]
 fn unstring() {
     let over = "ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'FINE' END-UNSTRING DISPLAY A '|' B '|' D C P K";

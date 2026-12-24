@@ -73,7 +73,9 @@ impl Lowerer<'_> {
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
-            Some(_) => unsupported(node),
+            // A condition read by `Reader::or` ends where only AND, OR or a closing parenthesis may follow, and the
+            // grammar gives no tree with anything else after it.
+            Some(_) => internal(node, "a condition with more after its end"),
         }
     }
 
@@ -343,7 +345,39 @@ impl Lowerer<'_> {
     /// The node to lower in place of `node`: the identifier where the parentheses are taken away.
     fn parenthesized_operand(&self, node: &Rc<Tree>) -> Result<Rc<Tree>> {
         let Some(atom) = parenthesized_identifier(node) else { return Ok(node.clone()) };
-        let numeric = match self.value(&atom)? {
+        Ok(if self.parenthesized_is_numeric(node, &atom)? { node.clone() } else { atom })
+    }
+
+    /// [EVALUATE] A selection subject or object which is a name in parentheses, as `(X)` or `((A OF R))`, which the
+    /// grammar reads as a condition in parentheses: it is an arithmetic expression, which must be a valid operand for
+    /// comparison as in a relation condition and is assigned the value of an arithmetic expression (HRLHLHPDF903, syntax
+    /// rule 6a and general rule 1c), so it is checked as [`Self::parenthesized_operand`] does. Its value: that of the
+    /// arithmetic expression if the name is numeric, else that of the name where the parentheses are taken away.
+    /// `None` if `node` is no such name; a condition in parentheses stays one.
+    fn parenthesized_name(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
+        let written = match nodes(node).as_slice() {
+            [n] if node.is_node_named("condition") => n.clone(),
+            _ => node.clone(),
+        };
+        if !written.is_node_named("parenthesizedCondition") {
+            return None;
+        }
+        let mut inner = written.clone();
+        while inner.is_node_named("parenthesizedCondition") {
+            inner = only(&inner).ok()?;
+        }
+        let name = only(&inner).ok().filter(|_| self.is_value(&inner))?;
+        Some(match self.parenthesized_is_numeric(&written, &name) {
+            Ok(true) => self.raw(&name).map(Value::Expression),
+            Ok(false) => self.value(&name),
+            Err(e) => Err(e),
+        })
+    }
+
+    /// Whether the identifier `atom`, written in parentheses at `node`, is numeric; if it is not, whether the dialect (or
+    /// the policy, for Micro Focus) takes it as without the parentheses (`false`), else the refusal with its pages.
+    fn parenthesized_is_numeric(&self, node: &Rc<Tree>, atom: &Rc<Tree>) -> Result<bool> {
+        let numeric = match self.value(atom)? {
             Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
             Value::Operand(Operand::Figurative(f)) => matches!(f, Figurative::Zero),
             // A constant of level 78, or a function of characters.
@@ -351,21 +385,21 @@ impl Lowerer<'_> {
             _ => true,
         };
         if numeric {
-            return Ok(node.clone());
+            return Ok(true);
         }
         let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
         let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
-        let name = upper(&atom);
+        let name = upper(atom);
         let refused = |pages: &str| format!("({name}) is an arithmetic expression, as an operand in parentheses is one, and {name} is not numeric: {pages}");
         let text = match family {
-            "GC" => return Ok(atom),
+            "GC" => return Ok(false),
             "MF" => {
                 let place = refused(
                     "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
                      relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)",
                 );
                 match self.decide("UDT042", &place) {
-                    Ok(_) => return Ok(atom),
+                    Ok(_) => return Ok(false),
                     Err(text) => text,
                 }
             }
@@ -391,8 +425,12 @@ impl Lowerer<'_> {
     pub fn subject(&self, node: &Rc<Tree>) -> Result<Subject> {
         let inner = only(node)?;
         if !inner.is_node_named("condition") {
-            let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+            let (value, is_dbcs) = self.value_or_dbcs_literal(&self.parenthesized_operand(&inner)?)?;
             return Ok(Subject::Value(value, is_dbcs));
+        }
+        // `(X)` of a name X which is no condition.
+        if let Some(value) = self.parenthesized_name(&inner) {
+            return Ok(Subject::Value(value?, false));
         }
         match nodes(&inner).as_slice() {
             [n] if n.is_node_named("true") => Ok(Subject::Truth(true)),
@@ -421,16 +459,26 @@ impl Lowerer<'_> {
         };
         // [MF] DBCS literals as in relation conditions (HRLHLHDBCS01S014, HRLHLHDBCS0ZU902).
         // An error of the comparison is told at the operand it is with, which in a range is not where the object starts.
-        let relation = |relation: Relation, n: &Rc<Tree>| {
+        // An operand in parentheses is checked as in a relation condition (HRLHLHPDF903, syntax rule 6a), see
+        // `parenthesized_operand`; `named` is the value of a name in parentheses, see `parenthesized_name`.
+        let compare = |relation: Relation, n: &Rc<Tree>, named: Option<Value>| {
             let whole = crate::syntax::position(node);
-            compared_with_literals(self, value()?, relation, self.value_or_dbcs_literal(n)?, node).map_err(|mut e| {
+            let a = value()?;
+            let b = match named {
+                Some(b) => (b, false),
+                None => self.value_or_dbcs_literal(&self.parenthesized_operand(n)?)?,
+            };
+            compared_with_literals(self, a, relation, b, node).map_err(|mut e| {
                 if e.position == whole {
                     e.position = crate::syntax::position(n);
                 }
                 e
             })
         };
+        let relation = |relation: Relation, n: &Rc<Tree>| compare(relation, n, None);
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
+        // `(X)` and `NOT (X)` of a name X which is no condition, compared with a value.
+        let named = |n: &Rc<Tree>| matches!(subject, Subject::Value(..)).then(|| self.parenthesized_name(n)).flatten();
 
         match parts(node).as_slice() {
             [Part::Word(w)] if w == "ANY" => Ok(Condition::Always(true)),
@@ -444,6 +492,14 @@ impl Lowerer<'_> {
                     [c] if c.is_node_named("negation") && !no_word(c) && only(c).is_ok_and(|x| self.is_value(&x)) => {
                         relation(Relation::NotEqual, &only(&*only(c)?)?)
                     }
+                    [c] if c.is_node_named("parenthesizedCondition") => match named(c) {
+                        Some(b) => compare(Relation::Equal, c, Some(b?)),
+                        None => is(self.condition(n)?),
+                    },
+                    [c] if c.is_node_named("negation") && !no_word(c) => match only(c).ok().and_then(|x| named(&x)) {
+                        Some(b) => compare(Relation::NotEqual, c, Some(b?)),
+                        None => is(self.condition(n)?),
+                    },
                     _ => is(self.condition(n)?),
                 },
                 "rangeExpression" => match parts(n).as_slice() {
@@ -453,7 +509,8 @@ impl Lowerer<'_> {
                     [Part::Word(_), Part::Node(a), Part::Word(_), Part::Node(b)] => {
                         Ok(or(relation(Relation::Less, a)?, relation(Relation::Greater, b)?))
                     }
-                    _ => unsupported(n),
+                    // [NOT] operand THROUGH operand is all the grammar gives.
+                    _ => internal(n, "a range of an EVALUATE other than [NOT] operand THROUGH operand"),
                 },
                 // WHEN ZERO, for example.
                 "abbreviatedSignCondition" => self.sign(value()?.0, n),
@@ -522,13 +579,15 @@ impl Reader<'_, '_> {
         }
         match self.items.next() {
             Some(Item::Condition(c)) => Ok(c),
-            // The grammar gives none of the orders refused below; should a tree have one, it is told where it is, not
-            // at the start of the whole condition.
+            // The grammar gives none of the orders below which are internal errors: a condition in parentheses is closed,
+            // a relation has its subject and its operator before its first object (relationCondition looks ahead for the
+            // operator, also in the OSVS form `X (= A OR > B)`; a partial expression of EVALUATE starts with it), and a
+            // subject comes only first. No program reaches them, so they are no refusals; they are told where they are.
             Some(Item::Open(within)) => {
                 let out = self.or()?;
                 match self.items.next() {
                     Some(Item::Close) => Ok(out),
-                    _ => unsupported(&within),
+                    _ => internal(&within, "a condition in parentheses without its closing parenthesis"),
                 }
             }
             Some(Item::Object(object, b_dbcs, at)) => match (&self.subject, self.relation) {
@@ -542,12 +601,21 @@ impl Reader<'_, '_> {
                     })?;
                     Ok(self.lowerer.observed(compared, &at))
                 }
-                _ => unsupported(&at),
+                _ => internal(&at, "an object of a relation without its subject or operator"),
             },
-            Some(Item::Subject(_, _, at)) => unsupported(&at),
-            _ => unsupported(written.as_ref().unwrap_or(self.node)),
+            Some(Item::Subject(_, _, at)) => internal(&at, "a subject of a relation after its operator"),
+            _ => internal(written.as_ref().unwrap_or(self.node), "a relation without its object"),
         }
     }
+}
+
+/// A tree which the grammar does not give, which the code has a case for only because the island parser might make an odd
+/// one: an internal error, said where it is; not a refusal, as no program reaches it, and not a panic (`unreachable!`).
+fn internal<T>(node: &Tree, what: &str) -> Result<T> {
+    let text = text_of(node);
+    let short: String = text.chars().take(60).collect();
+    let dots = if short.len() < text.len() { "..." } else { "" };
+    error(node, format!("internal error: {what} which the grammar does not give: {short}{dots}"))
 }
 
 /// The identifier of an arithmetic expression which is one in parentheses, as `(A OF T1)` or `((A))`.
@@ -575,7 +643,8 @@ pub(crate) fn or(a: Condition, b: Condition) -> Condition {
 }
 
 pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
-    let Some(operator) = nodes(relop).into_iter().find(|n| !n.is_node_named("not")) else { return unsupported(relop) };
+    // Each alternative of relop in the grammar has one of the operators below.
+    let Some(operator) = nodes(relop).into_iter().find(|n| !n.is_node_named("not")) else { return internal(relop, "a relational operator") };
     let r = match operator.name().unwrap_or_default() {
         "greaterThanOp" | "exceedsOp" => Relation::Greater,
         "lessThanOp" => Relation::Less,
@@ -583,7 +652,7 @@ pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
         "greaterOrEqualOp" => Relation::GreaterOrEqual,
         "lessOrEqualOp" => Relation::LessOrEqual,
         "unequalToOp" => Relation::NotEqual,
-        _ => return unsupported(relop),
+        _ => return internal(relop, "a relational operator"),
     };
     Ok(if relop.has_child("not") { r.inverse() } else { r })
 }
