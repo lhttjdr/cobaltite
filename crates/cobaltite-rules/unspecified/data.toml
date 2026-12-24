@@ -41,3 +41,19 @@ source = "cobc"
 version = "3.2"
 value = "condition-alone"
 test = "crates/cobaltite-interp/tests/programs.rs::operator_before_a_condition_name_of_gnucobol_udt044"
+
+[UDT045]
+name = "unspecified.data.abbreviation-past-condition-name-gc"
+class = "unknown"
+scope = "GC"
+what = "an abbreviated relation after a condition-name or switch status in the same sequence, as 3 in A = 1 OR C AND = 3 or A = 1 OR C OR 3, where the insertion of the omitted subject and operator ends at the condition-name"
+searched = "the GnuCOBOL Manual 3.2-dev has no section on relation conditions and the OpenCOBOL 1.1 Programmer's Guide (6.1.4.2.6) shows only A = 1 OR 2 OR 7; MF HRLHLHPDF60Q, ANSI X3.23-1985 6.3.3 (VI-61), ISO/IEC FCD 1989:2001 8.8.4.2.4.3 rule 1, IBM Enterprise COBOL 4.2 LR rule 10b (p. 297) and ACUCOBOL-GT 8.1.3 6.3.8 end the insertion at a complete simple condition; docs/evidence/README.md, an abbreviation after a condition-name (T0427)"
+values = ["carried"]
+
+# cobc 3.2 inserts the subject and operator stated before the condition-name, without a warning (measured 2026-12-25
+# with -std=default, mf, ibm, cobol85; IF and EVALUATE WHEN, in parentheses, after NOT, the switch with COB_SWITCH_1 off and on).
+[[UDT045.measured]]
+source = "cobc"
+version = "3.2"
+value = "carried"
+test = "crates/cobaltite-interp/tests/programs.rs::abbreviation_after_a_condition_name_of_gnucobol_udt045"

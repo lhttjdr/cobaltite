@@ -636,6 +636,149 @@ fn operator_before_a_condition_name_of_gnucobol_udt044() {
     }
 }
 
+/// An abbreviated relation after a condition-name in the same sequence, as `3` in `A = 1 OR F-ON AND = 3`, has no subject:
+/// the insertion of an omitted subject and relational operator ends once a complete simple condition is encountered (MF
+/// HRLHLHPDF60Q; ANSI X3.23-1985 6.3.3, VI-61; ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1; Enterprise COBOL 4.2
+/// Language Reference, rule 10b, p. 297, which names the condition-name; ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16).
+/// It is refused before anything runs; before T0427 A was compared with 3. A subject written again starts a new
+/// sequence. GnuCOBOL: `abbreviation_after_a_condition_name_of_gnucobol_udt045`.
+#[test]
+fn abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, procedure: &str| {
+        // The name of a switch status (HRLHLHPDF60J) only for Micro Focus.
+        let special = match dialect {
+            Dialect::MicroFocus => "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. SWITCH-1 IS SW1 ON STATUS IS S-ON.\n",
+            _ => "",
+        };
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n{special}\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 3.\n01 F PIC 9 VALUE 2.\n88 F-ON VALUE 2.\nPROCEDURE DIVISION.\n\
+             DISPLAY 'STARTED' {procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let pages = [
+        (Dialect::MicroFocus, None, "HRLHLHPDF60Q"),
+        (Dialect::Iso1985, None, "ANSI X3.23-1985 6.3.3, VI-61"),
+        (Dialect::Iso1985, Some("ISO:2002"), "ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1"),
+        (Dialect::Ibm, None, "Enterprise COBOL 4.2 Language Reference, \"Abbreviated combined relation conditions\", rule 10b, p. 297"),
+        (Dialect::Ibm, Some("ACU"), "ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16"),
+    ];
+    let cases = [
+        ("IF A = 1 OR F-ON AND = 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A > 5 OR F-ON AND 2 DISPLAY 'T' END-IF.", "2", "F-ON"),
+        ("IF A = 1 OR NOT F-ON AND = 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A = 1 OR F-ON AND NOT = 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A = 1 OR F-ON AND NOT 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A = 1 OR F-ON OR > 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A = 1 OR (F-ON AND = 3) DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("EVALUATE A WHEN = 1 OR F-ON AND = 3 DISPLAY 'T' END-EVALUATE.", "3", "F-ON"),
+    ];
+    for (dialect, syntax, page) in pages {
+        for (procedure, object, name) in cases {
+            let errors = at(dialect, syntax, procedure).map(|_| ()).unwrap_err();
+            let text = format!(
+                "the relation of {object} after the condition-name {name} has no subject: the insertion of an omitted subject and relational operator \
+                 ends at a complete simple condition ({page})"
+            );
+            assert!(errors.iter().any(|e| *e == text), "{dialect:?} {syntax:?} {procedure}: {errors:?}");
+        }
+    }
+    let errors = at(Dialect::MicroFocus, None, "IF A = 1 OR S-ON AND = 3 DISPLAY 'T' END-IF.").map(|_| ()).unwrap_err();
+    let text = "the relation of 3 after the condition-name S-ON has no subject: the insertion of an omitted subject and relational operator ends at a \
+                complete simple condition (HRLHLHPDF60Q)";
+    assert!(errors.iter().any(|e| e == text), "{errors:?}");
+    let errors = at(Dialect::Ibm, Some("FUJITSU"), cases[0].0).map(|_| ()).unwrap_err();
+    let text = "the relation of 3 after the condition-name F-ON leaves out its subject, and Cobaltite does not insert one past a condition-name, as \
+                the rules were looked up only in the manuals of Micro Focus, ISO, IBM, ACUCOBOL-GT and GnuCOBOL";
+    assert!(errors.iter().any(|e| e == text), "{errors:?}");
+    // A subject written again after the condition-name starts a new sequence.
+    let procedure = "IF A = 1 OR F-ON AND A = 4 OR 3 DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF \
+                     IF A = 1 OR F-ON AND F < 1 OR 3 DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF.";
+    for (dialect, syntax, _) in pages {
+        let mut out = Vec::new();
+        run(&at(dialect, syntax, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "STARTED\nT1\nT2\n", "{dialect:?} {syntax:?}");
+    }
+}
+
+/// [GC] An abbreviated relation after a condition-name or switch status, which no manual of GnuCOBOL tells: cobc 3.2 inserts
+/// the subject and operator stated before the condition-name, in IF and WHEN, after NOT and in parentheses (measured
+/// 2026-12-25, -std=default, mf, ibm, cobol85; the switch off and on). That is the point UDT045: refused by default, run as
+/// cobc does with `measured`, with a warning naming cobc 3.2; refused with `unguaranteed`, as no choice is recorded.
+#[test]
+fn abbreviation_after_a_condition_name_of_gnucobol_udt045() {
+    use cobaltite_semantics::Dialect;
+    let at = |levels: &[&str], procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. SWITCH-1 IS SW1 ON STATUS IS S-ON.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 3.\n01 F PIC 9 VALUE 2.\n88 F-ON VALUE 2.\nPROCEDURE DIVISION.\n\
+             DISPLAY 'STARTED' {procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        lowered_with(&source, rules.into())
+    };
+    let shown = |programs: &[cobaltite_ir::Program], switches: Vec<bool>| {
+        let mut out = Vec::new();
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches, arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+        run_in(programs, world).unwrap();
+        String::from_utf8(out).unwrap().replace('\n', " ")
+    };
+    let point = "(UDT045 unspecified.data.abbreviation-past-condition-name-gc, unknown:";
+    let place = |object: &str, name: &str| {
+        format!(
+            "the relation of {object} after the condition-name {name} leaves out its subject, which no manual of GnuCOBOL tells how to insert; cobc 3.2 \
+             inserts the subject and operator stated before {name} (measured 2026-12-25) {point}"
+        )
+    };
+    // Each is run with A = 3, then with A = 4; F-ON is true.
+    let forms = [
+        ("IF A = 1 OR F-ON AND = 3 DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF", "3", "F-ON"),
+        ("IF A > 5 OR F-ON AND 2 DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF", "2", "F-ON"),
+        ("IF A = 1 OR NOT F-ON AND = 3 DISPLAY 'T3' ELSE DISPLAY 'F3' END-IF", "3", "F-ON"),
+        ("EVALUATE A WHEN = 1 OR F-ON AND = 3 DISPLAY 'T4' WHEN OTHER DISPLAY 'F4' END-EVALUATE", "3", "F-ON"),
+        ("IF A = 1 OR F-ON AND NOT = 3 DISPLAY 'T5' ELSE DISPLAY 'F5' END-IF", "3", "F-ON"),
+        ("IF A = 1 OR (F-ON AND = 3) DISPLAY 'T6' ELSE DISPLAY 'F6' END-IF", "3", "F-ON"),
+        ("IF A = 1 OR F-ON AND NOT 3 DISPLAY 'T7' ELSE DISPLAY 'F7' END-IF", "3", "F-ON"),
+        ("IF A = 1 OR F-ON OR > 3 DISPLAY 'T8' ELSE DISPLAY 'F8' END-IF", "3", "F-ON"),
+        ("IF A = 1 OR S-ON AND = 3 DISPLAY 'T9' ELSE DISPLAY 'F9' END-IF", "3", "S-ON"),
+    ];
+    for (procedure, object, name) in forms {
+        let errors = at(&[], &format!("{procedure}.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(&place(object, name))), "{procedure}: {errors:?}");
+        let errors = at(&["unguaranteed"], &format!("{procedure}.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(point) && e.contains("unguaranteed was asked, but no choice is recorded")), "{procedure}: {errors:?}");
+    }
+    let all: Vec<&str> = forms.iter().map(|(p, ..)| *p).collect();
+    let procedure = format!("{} MOVE 4 TO A {}.", all.join(" "), all.join(" "));
+    for levels in [&["UDT045=measured"][..], &["measured"]] {
+        let programs = at(levels, &procedure).unwrap();
+        let notices: Vec<&str> = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UDT")).collect();
+        assert_eq!(notices, ["UDT045"], "{levels:?}");
+        let notice = programs.iter().flat_map(|p| &p.unspecified_notices).find(|n| n.code == "UDT045").unwrap();
+        assert!(notice.text.ends_with("the value carried measured on GnuCOBOL cobc 3.2 is used"), "{}", notice.text);
+        // As cobc 3.2 printed (A = 3, then A = 4).
+        assert_eq!(
+            shown(&programs, vec![]),
+            "STARTED T1 T2 F3 T4 F5 T6 F7 T8 F9 F1 T2 F3 F4 T5 F6 T7 T8 F9 ",
+            "{levels:?}"
+        );
+        assert_eq!(
+            shown(&programs, vec![false, true]),
+            "STARTED T1 T2 F3 T4 F5 T6 F7 T8 T9 F1 T2 F3 F4 T5 F6 T7 T8 F9 ",
+            "{levels:?}"
+        );
+    }
+}
+
 #[test]
 fn unstring() {
     let over = "ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'FINE' END-UNSTRING DISPLAY A '|' B '|' D C P K";
