@@ -911,3 +911,15 @@ The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI
 - HRCDRHCDIR2I of 2.1 to 4.0 (`VC23U2/Eclipse/` among them): default NODBCS, with no platform. From 5.0 on: DBCS"3" on Windows, NODBCS on UNIX.
 - HRCDRHCDIR2P and HRCDRHCDIRB7: DIALECT"MF", the default dialect, sets DBCS"3".
 - So without DBCS or NODBCS a program of `MF:2.1` to `MF:4.0` (and `MF:16` to `MF:19`) that uses a DBCS item or literal is refused by default (`UDI007`); `unguaranteed` takes DBCS"3" with a warning. Tests `micro_focus_dbcs_levels` (`options.rs`) and `dbcs_default_of_2_3_hrcdrhcdir2i` (`micro_focus_dbcs.rs`).
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus: NOBWZSTAR and the default currency symbol (2026-12-25)
+
+NOBWZSTAR rejects `BLANK WHEN ZERO` of a picture with `*`, and without CURRENCY-SIGN the only currency symbol is `$` (T0414, from the audit T0409). Before, the clause was silently ignored under NOBWZSTAR, and `\` and `¥` were taken as currency symbols for every dialect.
+
+- BWZSTAR, English: "If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected", phase syntax check (cyadir of Object COBOL 4.1, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1).
+- BWZSTAR, Japanese: "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない", default BWZSTAR, phase 構文チェック (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0, 2.3 Update 1 and 2 included, and Visual COBOL 2.3 Update 2 to 11.0).
+- BWZSTAR, Japanese of Server Express 4.0 SP2, 5.0 and 5.1 (cyadir): "無効になります"; read as "rejected", the English text, as the word does not tell between an error and no effect.
+- CURRENCY-SIGN: default `CURRENCY-SIGN"36"` (すなわち "$"), $SET 初期 (HRCDRHCDIR2B of Enterprise Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2).
+- The other dialects keep `$`, `\` and `¥` as before (from the support of Fujitsu and Hitachi, 2026-12-12): no page of theirs was checked in this task.

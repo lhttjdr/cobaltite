@@ -2166,8 +2166,7 @@ impl<'a> Lowerer<'a> {
         justified: bool,
     ) -> std::result::Result<Kind, String> {
         let comma = self.program.pictures.decimal_point_is_comma;
-        // NOBWZSTAR of Micro Focus: BLANK WHEN ZERO does not count for a picture with `*` (HRCDRHCDIR1L).
-        let blank_when_zero = blank_when_zero && (self.program.settings.flags.bwz_star || !picture.text.contains('*'));
+        // NOBWZSTAR of Micro Focus rejects BLANK WHEN ZERO with `*` (HRCDRHCDIR1L): see `check.data.bwz-star`.
         let numeric = || {
             Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(|e| Kind::Edited(self.with_currency_string(e, &picture.text)))
         };

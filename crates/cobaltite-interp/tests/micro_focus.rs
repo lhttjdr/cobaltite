@@ -4385,13 +4385,55 @@ fn no_alter() {
     assert!(errors.iter().any(|e| e.contains("ALTER with NOALTER") && e.contains("(HRCDRHCDIR16)")), "{errors:?}");
 }
 
-/// NOBWZSTAR (HRCDRHCDIR1L): BLANK WHEN ZERO does not count for a picture with `*`.
+/// BWZSTAR, the default, and NOBWZSTAR (HRCDRHCDIR1L): with BWZSTAR BLANK WHEN ZERO counts for a picture with `*`;
+/// with NOBWZSTAR "PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない" (HRCDRHCDIR1L of Enterprise Developer
+/// 2.3), "is rejected" (cyadir of Server Express 2.0): the program is refused before anything runs, at the clause,
+/// while BLANK WHEN ZERO of a picture without `*` is still executed.
 #[test]
 fn no_bwz_star() {
     let data = "01 E PIC **9 BLANK WHEN ZERO.\n01 F PIC ZZ9 BLANK WHEN ZERO.";
     let procedure = "MOVE 0 TO E F DISPLAY '[' E '][' F ']'";
     assert_eq!(shown(lowered_as(&fixed("", data, procedure), SourceFormat::FIXED, None)), "[   ][   ]\n");
-    assert_eq!(shown(lowered_as(&fixed("NOBWZSTAR", data, procedure), SourceFormat::FIXED, None)), "[**0][   ]\n");
+    assert_eq!(shown(lowered_as(&fixed("BWZSTAR", data, procedure), SourceFormat::FIXED, None)), "[   ][   ]\n");
+    let errors = lowered_as(&fixed("NOBWZSTAR", data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    let expected = "BLANK WHEN ZERO cannot be given for the picture **9, which has *, with NOBWZSTAR (HRCDRHCDIR1L)";
+    assert_eq!(errors.iter().filter(|e| e.contains(expected)).count(), 1, "{errors:?}");
+    assert!(!errors.iter().any(|e| e.contains("ZZ9")), "{errors:?}");
+    let data = "01 F PIC ZZ9 BLANK WHEN ZERO.";
+    assert_eq!(shown(lowered_as(&fixed("NOBWZSTAR", data, "MOVE 0 TO F DISPLAY '[' F ']'"), SourceFormat::FIXED, None)), "[   ]\n");
+}
+
+/// NOBWZSTAR (HRCDRHCDIR1L) also rejects BLANK WHEN ZERO with `*` in the screen section, which is in the data
+/// division.
+#[test]
+fn no_bwz_star_in_screens() {
+    let source = "      $SET NOBWZSTAR\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n\
+                  \x20      WORKING-STORAGE SECTION.\n       01 N PIC 9(3) VALUE 0.\n       SCREEN SECTION.\n\
+                  \x20      01 S.\n         05 LINE 1 COLUMN 1 PIC **9 FROM N BLANK WHEN ZERO.\n\
+                  \x20      PROCEDURE DIVISION.\n           DISPLAY S\n           STOP RUN.\n";
+    let errors = lowered_as(source, SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the picture **9, which has *, with NOBWZSTAR (HRCDRHCDIR1L)")), "{errors:?}");
+}
+
+/// CURRENCY-SIGN (HRCDRHCDIR2B of Enterprise Developer 2.3): by default "CURRENCY-SIGN"36" (すなわち "$")", so `\`
+/// is no currency symbol of a picture then, and with CURRENCY-SIGN"92" it is one, and `$` is not.
+#[test]
+fn currency_sign_default() {
+    let shown_by = |options: &str, picture: &str| {
+        let source = fixed(options, &format!("01 E PIC {picture}."), "MOVE 12 TO E DISPLAY '[' E ']'");
+        lowered_as(&source, SourceFormat::FIXED, None).map(|p| shown(Ok(p)))
+    };
+    assert_eq!(shown_by("", "$$$9"), Ok("[ $12]\n".to_string()));
+    let refused = |options: &str, picture: &str, symbol: char, rule: &str| {
+        let errors = shown_by(options, picture).unwrap_err();
+        let why = format!("the length of E is not known: unsupported symbol {symbol} in picture {picture}, which is no currency symbol {rule} (HRCDRHCDIR2B)");
+        assert!(errors.iter().any(|e| e == &why), "{errors:?}");
+    };
+    let default = "without CURRENCY-SIGN, whose default is \"36\", that is $";
+    refused("", r"\\\9", '\\', default);
+    refused("", "¥¥¥9", '¥', default);
+    assert_eq!(shown_by(r#"CURRENCY-SIGN"92""#, r"\\\9"), Ok("[ \\12]\n".to_string()));
+    refused(r#"CURRENCY-SIGN"92""#, "$$$9", '$', r#"with CURRENCY-SIGN"92", that is \ alone"#);
 }
 
 /// NOIOCONV (HRCDRHCDIR3U): READ INTO and WRITE FROM are moves of groups, not moves by the rules of MOVE.

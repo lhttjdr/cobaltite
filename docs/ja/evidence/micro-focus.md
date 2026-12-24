@@ -911,3 +911,15 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
 - したがって DBCS も NODBCS もない `MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）で DBCS の項目や定数を使うプログラムは既定では拒否します（`UDI007`）。`unguaranteed` では警告付きで DBCS"3" を採ります。テスト `micro_focus_dbcs_levels`（`options.rs`）と `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus：NOBWZSTAR と省略時の通貨記号（2026-12-25）
+
+NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し、CURRENCY-SIGN がないときの通貨記号は `$` だけです（T0414、監査 T0409 から）。以前は NOBWZSTAR でこの句を黙って無視し、すべての方言で `\` と `¥` も通貨記号としていました。
+
+- BWZSTAR 英語版："If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected"、段階は構文チェック（Object COBOL 4.1、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir）。
+- BWZSTAR 日本語版：「NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない」、省略値 BWZSTAR、段階 構文チェック（Enterprise Developer 2.1 から 11.0、2.3 Update 1 と 2 を含む、Visual COBOL 2.3 Update 2 から 11.0 の HRCDRHCDIR1L）。
+- Server Express 4.0 SP2、5.0、5.1 の日本語版 cyadir は「無効になります」。エラーか効果なしかを区別しない語なので、英語版の "rejected" と読みます。
+- CURRENCY-SIGN：省略値 `CURRENCY-SIGN"36"`（すなわち "$"）、$SET 初期（Enterprise Developer 2.1 から 2.3 Update 2、Visual COBOL 2.3 Update 2 の HRCDRHCDIR2B）。
+- ほかの方言は従来どおり `$`、`\`、`¥` を取ります（2026-12-12 の Fujitsu と Hitachi のサポートから）。このタスクではそれらのページを確認していません。
