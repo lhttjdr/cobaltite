@@ -93,7 +93,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - ブロックは各テキストを、包みの変数の `UTL_RAW.CAST_TO_RAW(Qk)`、つまり PL/SQL が持つバイトとして返します（GUID-E837A246、`block-4182`）。
   - ブロックの中の VARCHAR2 のホスト表（Programmer's Guide 10.2、6-10 から 6-13）は、ブロックの包みの局所表 `Qk` にします。そのため要素はバイトとして入り、バイトとして戻ります（T0358、`blocktable-4182`、`blocktable-8790`）。
     - ブロックの前に、要素はそのバイトの 16 進文字を持つバインドされた表から `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW、GUID-E972F35F）で作ります。16 進文字はドライバがそのまま送ります。ブロックの後に `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）で別のバインドされた表へ、同じ添字で戻します。
-    - 要素のバイトはそのホスト変数のバイトで、X'8790' と X'ED40' も同じです。16383 バイトを超える要素は、その 16 進文字が PL/SQL の VARCHAR2 に入らないので、ブロックの実行前に拒否します。
+    - 要素のバイトはそのホスト変数のバイトで、X'8790' と X'ED40' も同じです。16383 バイトを超える要素は、その 16 進文字が PL/SQL の VARCHAR2 に入らないので、ブロックの実行前に拒否します（`blocktable-long.java.out`）。ブロックの中の CHARF（PICX の既定値）のホスト表は、以前と同じくどのデータベースでも拒否します（`blocktable-charf.java.out`）。
     - 局所表の要素は 8000 文字で、`run` のバインドと同じです。表はブロックの中に何度あってもかまいません。要素 `:k(i)` やメソッド `:k.COUNT` によらず表全体を使うブロックは、実行前に拒否します。局所表は独自の型で、パラメータの型ではないためです（`blocktable-whole.java.out`）。
   - LONG の列（SQL のどの関数も受け付けません）とカーソル変数（その問い合わせはそれを開いたブロックの中にあります）は DBMS_SQL で読み、各テキストを PL/SQL が持つバイトとして受け取ります（T0357、`longcolumn-4182`、`curvar-4182`、`dbms-4182`、PL/SQL Packages and Types Reference 19、DBMS_SQL）。
     - LONG の列を持つ問い合わせはブロックの中で REF CURSOR として開き、カーソル変数はそのブロックの包みの局所 REF CURSOR にします。その後 TO_CURSOR_NUMBER で DBMS_SQL のカーソルにします（GUID-C105E213）。
@@ -103,14 +103,14 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
     - これらの行は最も内側の呼び出しから外へ並ぶので、除くのは最後の行だけです。末尾の単位名のない行（ランタイムのブロック）、その前の SYS.DBMS_SQL の行です。それより前の単位名のない行（プログラムのブロックが動的 SQL で開いた問い合わせの WITH の関数の行）は残ります（T0358、`curvar-with-4182`）。そのような関数を持つカーソルの問い合わせは、ランタイム自身のブロックでは開きません。そこでは行を関数の行と区別できないためです。ほかの問い合わせと同じに扱います（`raw`、CHAR データがあればそこで拒否、`raw-withfunction`）。
     - LONG は DEFINE_COLUMN_LONG と COLUMN_VALUE_LONG では読みません。FETCH_ROWS が定義と別の呼び出しで実行されるとき（各 FETCH がそうです）、2 行目の LONG が NULL である 2 行について、1 行目のバイトを返しませんでした（Oracle Free 23.26.4 で実測）。
     - NOT FOUND の後は FETCH_ROWS を送りません。DBMS_SQL はそのとき ORA-01002 を出すためです（Oracle Free 23.26.4 で実測）。CLOSE は CLOSE_CURSOR を送ります。
-    - 閉じたカーソル変数や、ブロックがもう一度開いたカーソル変数はその行を失います。それを開いたブロックの文は、その REF CURSOR をほかのカーソル変数がまだ読むことがあるので、どれも読まなくなったときにだけ閉じます（T0358、`curvar-shared`）。
+    - 閉じたカーソル変数（`curvar-shared`）や、COMMIT WORK（データベースではカーソルを開いたままにします）の後にブロックがもう一度開いたカーソル変数（`curvar-commit`、T0358）はその行を失います。それを開いたブロックの文は、その REF CURSOR をほかのカーソル変数がまだ読むことがあるので、どれも読まなくなったときにだけ閉じます。
   - 拒否（T0353、T0357）：ドライバが文字としてしか返さず、ランタイムの包みも届かないもの。そのようなテキスト末尾の JA16SJIS の第 1 バイトは、サーバーがドライバ向けに UTF-8 へ変換するときに落とすので（GUID-B53EF51C）、跡を残さずに失われます。NULL は拒否しません。
     - スクロール可能なカーソルの LONG の列、WITH に関数を持つ問い合わせの LONG の列、またはロケータや CHAR、VARCHAR2、LONG、NUMBER 以外の型の列と並ぶ LONG の列（`longscroll-4182`、`longwith-4182`、`longdate-4182`）。スクロール可能なカーソルでは、`run` は FETCH FIRST で SQLCODE -24390 を得ます（`longscroll-4182.out`）。Java はその FETCH を拒否します。
     - そのようなほかの型の列と並ぶカーソル変数の CHAR データの列（`dbms-4182.java.out`）。
     - テキストのバインド変数を持つ CALL。ルーチンの変数をそのままバインドするので、関数をかぶせられません。静的なもの、動的なもの（PREPARE と EXECUTE USING）、カーソル変数と並ぶもの（`call-82a0`、`call-dynamic-82a0`、`call-curvar-82a0`、`.java.out`）。
   - 拒否：複数の表の問い合わせの FOR UPDATE（結合の WITH の FOR UPDATE がロックする行が、問い合わせ自身がロックする行と同じかはわかりません、`raw-forupdate.java.out`）と、WITH に関数を持つ問い合わせ（Oracle は別の WITH の中では受け付けません、`raw-withfunction`）。
   - データベースが文字として持つもの（CLOB、NCHAR、NVARCHAR2、Oracle が作るテキスト）は、Oracle が各文字の一つのコードを返し（U+2252 は X'81E0'）、Java も同じです（`Value.held`、`held-8790.cbl`）。
-  - テスト：`tests/oracle-sjis` の 65 のプログラム（`tests/oracle_sjis.rs` の `two_codes_of_one_character_in_ja16sjis`）。それぞれ Java で `run` と同じになるか拒否されます（`<name>.java.out`）。
+  - テスト：`tests/oracle-sjis` の 68 のプログラム（`tests/oracle_sjis.rs` の `two_codes_of_one_character_in_ja16sjis`）。それぞれ Java で `run` と同じになるか拒否されます（`<name>.java.out`）。
 - **メッセージと列名**（T0323）：ドライバはエラーのメッセージ（SQLERRMC、`CALL "SQLGLM"`）と DESCRIBE の列名をどのデータベースでも文字として返しますが、Pro*COBOL は NLS_LANG と同じ文字セットのデータベースが持つバイトを受け取ります（GUID-372A5104）。そこでは Java は複数のコードを持つ文字や U+FFFD を含むものを拒否します（`charactersOfTheDatabase`）。対象は SQLERRMC や MSG-TEXT に入る部分だけです。テストは `tests/oracle-sjis` の `glm-8790.cbl`、`glm-long.cbl`（SQLERRMC の 70 バイトより後なので拒否しない）、`name-8790.cbl` です。
 - **データベースからのテキストのバイト**（`Value.chars`、Rust の `Value::Chars`、T0314）：NLS_LANG と同じ文字セットで AL32UTF8 のデータベース（`Database.carriesBytes`）では、ランタイムは `getBytes` でデータベースが持つバイトを受け取ります（[根拠](evidence.md#jdbc-bytes)）。対象は CHAR、VARCHAR2、LONG の列、RETURNING のテキスト、ブロックや CALL がバインド変数に返す値です。`run` と同じ経路を通ります。
   - PIC X、VARCHAR、文字の外部データ型（テスト済みは CHARF と STRING）にはそのまま入り、文字の前で切られ、標識変数はバイト数を持ちます（Pro\*COBOL Programmer's Guide 10.2、4-19）。Method 4 と ANSI 記述子でも同じで、WHERE CURRENT OF の ROWID は ASCII なのでそのまま使えます。

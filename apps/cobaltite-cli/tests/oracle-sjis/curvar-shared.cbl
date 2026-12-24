@@ -5,9 +5,10 @@
       * as REF CURSORs of the statement of that block (TO_REFCURSOR,
       * PL/SQL Packages and Types Reference 19, DBMS_SQL,
       * GUID-6006977D; T0357); the first is closed and a second block
-      * opens it again. The second still gives its row, as in run:
-      * Java closes the statement of the first block only where no
-      * cursor variable has it any more (T0358).
+      * opens it again. The second still gives its row, as in run: at
+      * CLOSE Java closes the statement of the first block only where
+      * no cursor variable has it any more (CobolDatabase close; a
+      * block which opens it again without CLOSE: curvar-commit).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

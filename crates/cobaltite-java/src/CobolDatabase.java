@@ -2829,8 +2829,9 @@ final class CobolDatabase {
     /**
      * The hexadecimal characters of the bytes of each element of the host table `b` of a block (`wrapped`, "TextTable"), null for NULL:
      * those of its host variable (`Bound.sent`), or for a text without them, as one of ASCII, its characters in `set`, the bytes which
-     * OCI sends for them where NLS_LANG has that set (GUID-372A5104). Refused before the block runs: a character which `set` does not
-     * have, more than the 16383 bytes of `TABLE_HEX_MOST`.
+     * OCI sends for them where NLS_LANG has that set (GUID-372A5104). Refused before the block runs: more than the 16383 bytes of
+     * `TABLE_HEX_MOST`. Such a text was read from bytes of `set` (CobolSql `chars`), so that it has its characters; one which it has
+     * not is an internal error.
      */
     static String[] tableHex(Bound b, int place, String set) throws Failed {
         String[] out = new String[b.elements.size()];
@@ -2844,8 +2845,9 @@ final class CobolDatabase {
                 try {
                     bytes = CobolSql.Charset.of(set).encode(value);
                 } catch (CobolDescription.Why w) {
-                    throw Failed.refused("not supported in Java: the element " + (j + 1) + " of the host table of the bind variable " + place
-                            + ", which goes into the block as its bytes, has a character which " + set + " does not have (" + w.getMessage() + ", T0358)");
+                    // Not reached: an element without the bytes of its host variable is a text read from bytes of `set`.
+                    throw new IllegalStateException("internal error: the element " + (j + 1) + " of the host table of the bind variable " + place
+                            + " has a character which " + set + " does not have (" + w.getMessage() + ")", w);
                 }
             }
             if (bytes.length * 2 > TABLE_HEX_MOST) {

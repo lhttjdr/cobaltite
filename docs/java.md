@@ -223,7 +223,9 @@ with why; nothing is made up in its place.
       driver sends as they are, by `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))` (UTL_RAW, GUID-E972F35F); after it they go
       back by `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))` (GUID-E837A246) into another bound table, at the same indexes;
     - the bytes of an element are those of its host variable, X'8790' and X'ED40' too; an element of more than 16383
-      bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, is refused before the block runs;
+      bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, is refused before the block runs
+      (`blocktable-long.java.out`); a host table of CHARF (the default PICX) in a block is refused at any database, as
+      before (`blocktable-charf.java.out`);
     - the local table has elements of 8000 characters, as `run` binds them; the table may be in the block more than
       once, and a block which uses it whole, not by its elements, `:k(i)`, or its methods, `:k.COUNT`, is refused
       before it runs, as the local table is of a type of its own, not that of a parameter (`blocktable-whole.java.out`).
@@ -254,9 +256,9 @@ with why; nothing is made up in its place.
       (measured with Oracle Free 23.26.4);
     - after NOT FOUND no FETCH_ROWS is sent, as DBMS_SQL then raises ORA-01002 (measured with Oracle Free 23.26.4);
       CLOSE sends CLOSE_CURSOR;
-    - a cursor variable which is closed, or which a block opens again, loses its rows; the statement of the block
-      which opened it, whose REF CURSORs other cursor variables may still read, is closed only when none does (T0358,
-      `curvar-shared`).
+    - a cursor variable which is closed (`curvar-shared`), or which a block opens again after COMMIT WORK, which leaves
+      it open in the database (`curvar-commit`, T0358), loses its rows; the statement of the block which opened it, whose
+      REF CURSORs other cursor variables may still read, is closed only when none does.
   - Refused, as the driver gives them only as characters and no wrap of the runtime reaches them (T0353, T0357). A first
     byte of JA16SJIS at the end of such a text would be lost without a sign, as the server drops it when it converts to
     UTF-8 for the driver (GUID-B53EF51C). A NULL is not refused.
@@ -273,7 +275,7 @@ with why; nothing is made up in its place.
     Oracle does not take inside another WITH (`raw-withfunction`).
   - Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes, Oracle gives the one
     code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`).
-  - Tests: the 65 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
+  - Tests: the 68 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
     `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
 - **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
   the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of
