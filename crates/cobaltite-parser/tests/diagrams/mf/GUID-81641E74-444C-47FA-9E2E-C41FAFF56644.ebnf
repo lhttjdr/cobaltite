@@ -1,6 +1,6 @@
 id: GUID-81641E74-444C-47FA-9E2E-C41FAFF56644
 page: GUID-D45B9275-4555-47FD-801D-7F8BC6999D66 DELETE コレクション文 (JVM COBOL)
-versions: 2.3 3.0-12.0
+versions: 2.3-12.0
 # 2.3: the page GUID-D45B9275-4555-47FD-801D-7F8BC6999D66 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-81641E74-444C-47FA-9E2E-C41FAFF56644-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (deletecollectionstmtmanaged_guid-81641e74-444c_kdl1742957200, page PmQ73yttsi2dazA16HYjpA) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure

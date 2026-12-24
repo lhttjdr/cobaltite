@@ -1,7 +1,8 @@
 id: HRLHLHPDF421IMG
 page: HRLHLHPDF40R VALUE 句, format 5
-versions: 2.1-2.3 5.0-12.0
+versions: 2.1-2.3U2 5.0-12.0
 # 2.1: the English pages (enterprise-developer-2.1-en) have HRLHLHPDF421IMG with the bytes of 5.0; the Japanese pages of 2.1 to 2.3 do not draw it, and 3.0 and 4.0 give the syntax as text (before:). What 2.1 has, 2.2 to 2.3 keep.
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF40R shows the same pictures as 2.3, so what is said of 2.3 holds for them
 place: working-storage
 template: 01 X1 PIC 1 {}.
 before: accepted | format 5 of HRLHLHPDF40R is in Enterprise Developer 2.1 (HRLHLHPDF40R, Format 5, for USAGE CONDITION-VALUE), level 16; the Japanese books of 2.3 to 4.0 leave it out

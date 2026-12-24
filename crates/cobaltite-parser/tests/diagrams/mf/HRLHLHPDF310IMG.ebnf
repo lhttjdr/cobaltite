@@ -1,6 +1,7 @@
 id: HRLHLHPDF310IMG
 page: HRLHLHPDF402 データ記述項の骨組み, format 4 (level 78)
-versions: 3.0-12.0
+versions: 2.3U2-12.0
+# 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF402 draws HRLHLHPDF310IMG with the bytes of 3.0, where 2.3 and 2.3 Update 1 draw the picture of HRLHLHPDF310IMG@2.1-2.3
 place: working-storage
 template: {}.
 note: the diagram writes the name "indentifier-name". Neither HRLHLHPDF402 nor HRLHLHPDF40R says what a constant-boolean is, nor does the web (searched "Micro Focus COBOL 78 level constant-boolean VALUE IS", 2026-12-17): it is taken as a boolean literal.
@@ -9,6 +10,8 @@ note: IS is not underlined.
 known: 78 K1 VALUE IS 2 + 3 | MF:16,MF:17,MF:18 flagged (sourced) | lrpdf310 of 2.1 to 2.3 draws it as literal-5 + integer-1 (HRLHLHPDF310IMG@2.1-2.3), whose sentences write the literal "LIT1"
 known: 78 K1 VALUE 2 + 3 | MF:16,MF:17,MF:18 flagged (sourced) | the same
 known: 78 K1 VALUE B"1" | MF:16,MF:17,MF:18 flagged (sourced) | a boolean literal is a literal (Boolean Data Rules of HRLHLHPDF40G of 2.1: B"1110"), literal-5 of lrpdf310
+known: 78 K1 VALUE TRUE | MF:18 accepted | a gap: 2.3 Update 2, level 18, draws HRLHLHPDF310IMG with the bytes of 3.0 on HRLHLHPDF402 (ED23U2, VC23U2), while 2.1 to 2.3 Update 1 draw lrpdf310.gif without TRUE and FALSE (HRLHLHPDF310IMG@2.1-2.3); the grammar takes them from 19 and cannot yet tell 2.3 Update 2 from 2.3 and Update 1, which share level 18 (T0392)
+known: 78 K1 VALUE FALSE | MF:18 accepted | a gap: 2.3 Update 2, level 18, draws HRLHLHPDF310IMG with the bytes of 3.0 on HRLHLHPDF402 (ED23U2, VC23U2), while 2.1 to 2.3 Update 1 draw lrpdf310.gif without TRUE and FALSE (HRLHLHPDF310IMG@2.1-2.3); the grammar takes them from 19 and cannot yet tell 2.3 Update 2 from 2.3 and Update 1, which share level 18 (T0392)
 ---
 78 identifier-name VALUE [ IS ]
   { constant-integer-arithmetic-expression | literal | constant-boolean | TRUE | FALSE }

@@ -1,6 +1,7 @@
 id: HRLHLHPDF605IMG
 page: HRLHLHPDF60B 数字作用対象の比較 (比較条件)
-versions: 3.0-12.0
+versions: 2.3U1-12.0
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF60B draws HRLHLHPDF605IMG with the bytes of 3.0, where 2.1 to 2.3 draw the picture of HRLHLHPDF605IMG@2.1-2.3
 place: procedure
 template: IF {} DISPLAY "A".
 known: 2 + 3 IS NOT GREATER THAN OR EQUAL TO 2 + 3 | MF:16,MF:17,MF:18 flagged | a gap: HRLHLHPDF605IMG of the English 2.1 (named by HRLHLHPDF60C) has no NOT before GREATER THAN OR EQUAL TO, >=, LESS THAN OR EQUAL TO or <=, and the grammar shares relop with the START statement, whose own drawing is not dated for 2.x here; no mark of level yet (docs/todo.md)

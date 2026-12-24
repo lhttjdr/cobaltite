@@ -1,7 +1,8 @@
 id: HRLHLHPDF310IMG
 page: HRLHLHPDF402 データ記述項の骨組み, format 4 (level 78)
-versions: 2.1-2.3
+versions: 2.1-2.3U1
 # 2.1 to 2.3: lrpdf310.gif (the same bytes in all five); 3.0 draws HRLHLHPDF310IMG
+# 2.3 Update 1 (ED23U1): HRLHLHPDF402 shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF402 draws HRLHLHPDF310IMG with the bytes of 3.0 (HRLHLHPDF310IMG)
 place: working-storage
 template: {}.
 also: working-storage | 01 DN1 PIC X. 01 DN2 PIC X. 01 DN3 PIC X. 01 DN4 PIC X.

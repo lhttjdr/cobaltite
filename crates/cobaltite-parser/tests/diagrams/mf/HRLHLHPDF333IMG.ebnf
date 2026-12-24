@@ -2,6 +2,7 @@ id: HRLHLHPDF333IMG
 page: HRLHLHPDF40F OCCURS 句, format 3
 versions: 2.1-12.0
 # 2.1: the English pages (enterprise-developer-2.1-en) have HRLHLHPDF333IMG with the bytes of 3.0; the Japanese pages of 2.1 to 2.3 do not draw it. What 2.1 has, 2.2 to 2.3 keep.
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF40F shows the same pictures as 2.3, so what is said of 2.3 holds for them
 place: working-storage
 template: 01 X1 PIC X {}.
 known: OCCURS ANY 3 | refused | the rules of HRLHLHPDF40F: with ANY, every dimension is ANY

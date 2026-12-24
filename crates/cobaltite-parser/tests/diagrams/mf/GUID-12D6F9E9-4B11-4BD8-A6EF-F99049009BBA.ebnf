@@ -1,6 +1,6 @@
 id: GUID-12D6F9E9-4B11-4BD8-A6EF-F99049009BBA
 page: GUID-A70711D9-32FD-4C3E-A7FC-84676903700E コンストラクター, constructor-header
-versions: 2.3 3.0-12.0
+versions: 2.3-12.0
 # 2.3: the page GUID-A70711D9-32FD-4C3E-A7FC-84676903700E of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-12D6F9E9-4B11-4BD8-A6EF-F99049009BBA-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (constuctor-headermanaged-png_guid-12d6f9e9-4b1_hec1742957245, page 3j3mu~pwp6RFLAc40OW12g) has the size of the Japanese image of 11.0, with the same syntax
 place: source

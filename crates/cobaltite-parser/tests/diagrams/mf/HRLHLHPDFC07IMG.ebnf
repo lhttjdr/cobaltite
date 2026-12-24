@@ -2,6 +2,7 @@ id: HRLHLHPDFC07IMG
 page: HRLHLHPDFC02 SERVICE 文
 versions: 2.1-12.0
 # 2.1 to 2.3: lrpdfc07.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
+# 2.3 Update 1 (ED23U1): HRLHLHPDFC02 shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDFC02 draws HRLHLHPDFC07IMG with the bytes of 3.0
 place: procedure
 template: {}.
 icons: OSVS VSC2 | the line of icons of HRLHLHPDFC02

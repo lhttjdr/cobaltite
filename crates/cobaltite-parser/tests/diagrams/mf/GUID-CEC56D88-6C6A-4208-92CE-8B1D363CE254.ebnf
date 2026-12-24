@@ -1,6 +1,7 @@
 id: GUID-CEC56D88-6C6A-4208-92CE-8B1D363CE254
 page: GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 DECLARE 文
-versions: 3.0-12.0
+versions: 2.3U2-12.0
+# 2.3 Update 2 (ED23U2, VC23U2): GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 draws GUID-CEC56D88-6C6A-4208-92CE-8B1D363CE254 with the bytes of 3.0; 2.3 Update 1 (ED23U1) has no page that shows it
 place: procedure
 template: {}.
 icons: MF | the line of icons of GUID-E7356F19

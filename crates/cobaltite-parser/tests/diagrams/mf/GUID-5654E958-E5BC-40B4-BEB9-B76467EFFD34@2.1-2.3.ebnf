@@ -2,6 +2,7 @@ id: GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34
 page: HRLHLHPDF60C 文字作用対象の比較 (比較条件), 一般形式
 versions: 2.1-2.3
 # 2.1 to 2.3: the page HRLHLHPDF60C of ED21 to ED23 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) draws lhpdf605.gif (2.1 to 2.2 Update 1) or HRLHLHPDF605IMG-low.gif (2.2 Update 2, 2.3), both with the bytes of the picture of GUID-63DF25DD of 3.0 (SHA-256 d399a093…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja): the comparison with index names of HRLHLHPDF60D, which these pages draw too
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF60C draws GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34 with the bytes of 3.0 (GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34)
 place: procedure
 template: IF {} DISPLAY "A".
 also: working-storage | 01 AI1 PIC X. 01 AI2 PIC X.

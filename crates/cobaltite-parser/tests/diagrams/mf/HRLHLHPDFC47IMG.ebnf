@@ -3,6 +3,7 @@ page: HRLHLHPDFC0D WAIT 文, format 2 (event)
 versions: 2.1-12.0
 # 2.1 to 2.3: lrpdfc47.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 # 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax: the line of icons of the page, ROCKET, in place of the box
+# 2.3 Update 1 (ED23U1): HRLHLHPDFC0D shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDFC0D draws HRLHLHPDFC47IMG with the bytes of 3.0
 place: procedure
 template: {}.
 also: working-storage | 01 EP1 USAGE EVENT-POINTER.

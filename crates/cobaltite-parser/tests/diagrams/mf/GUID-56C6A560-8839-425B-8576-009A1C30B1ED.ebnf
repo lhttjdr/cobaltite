@@ -2,6 +2,7 @@ id: GUID-56C6A560-8839-425B-8576-009A1C30B1ED
 page: HRLHLHPDFC0H TRY 文
 versions: 2.1-12.0
 # 2.1: the English Language Reference of Enterprise Developer 2.1 (HRLHLHPDFC0H, Wayback 2013-03-10) references GUID-56C6A560-low.png, the image of 3.0 (no capture of the image), and its general rule 1 lets identifier-1 be omitted (EXCEPTION-OBJECT); the managed COBOL reference of 2.1 to 2.3 (GUID-A29D74AC) draws TRY without CATCH. The Japanese pages of 2.1 to 2.3 draw lrpdfc0h.gif, the picture of Server Express 5.0, with { CATCH identifier-1 imperative-statement-2 } ...
+# 2.3 Update 1 (ED23U1): HRLHLHPDFC0H shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDFC0H draws GUID-56C6A560-8839-425B-8576-009A1C30B1ED with the bytes of 3.0
 place: procedure
 template: {}.
 icons: NET JVM | the line of icons over the page

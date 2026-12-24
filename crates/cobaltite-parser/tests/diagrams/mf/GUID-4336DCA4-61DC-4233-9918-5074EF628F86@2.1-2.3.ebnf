@@ -1,6 +1,6 @@
 id: GUID-4336DCA4-61DC-4233-9918-5074EF628F86
 page: HRLHLHPDF40F OCCURS 句, format 2
-versions: 2.1-2.3
+versions: 2.1-2.3U2
 # 2.1 to 2.3: lrpdf323.gif (the same bytes in all five); 3.0 draws GUID-4336DCA4
 place: working-storage
 template: 01 G1.

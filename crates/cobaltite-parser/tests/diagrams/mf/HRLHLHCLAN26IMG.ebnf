@@ -1,6 +1,6 @@
 id: HRLHLHCLAN26IMG
 page: HRLHLHCLANU045F006 一意名, format 2
-versions: 2.1-2.3 3.0 4.0 5.0 6.0 7.0 8.0 10.0 11.0
+versions: 2.1-8.0 10.0-11.0
 # 2.1: the English page (HRLHLHCLANU045F006 of enterprise-developer-2.1-en) has HRLHLHCLAN26IMG with the bytes of 3.0. The Japanese pages of 2.1 to 2.3 draw an older picture, lrclan26, which also qualifies by the name of a communication description, a name which no program of these levels can declare (the communication section is refused from level 13 on: COBCH1895). What 2.1 has, 2.2 to 2.3 keep.
 place: procedure
 template: MOVE {} TO ID1.

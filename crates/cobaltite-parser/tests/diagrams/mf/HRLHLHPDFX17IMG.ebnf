@@ -1,7 +1,8 @@
 id: HRLHLHPDFX17IMG
 page: HRLHLHPDFX08 関数名段落, format 2 (prototype)
-versions: 2.1-2.3 5.0-11.0
+versions: 2.1-2.3U2 5.0-11.0
 # 2.1: the English pages (enterprise-developer-2.1-en) have HRLHLHPDFX17IMG with the bytes of 5.0; the Japanese pages of 2.1 to 2.3 do not draw it, and 3.0 and 4.0 give the syntax as text (before:). What 2.1 has, 2.2 to 2.3 keep.
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDFX08 gives the same general format as text as 2.3
 place: source
 template: {}
 template: PROCEDURE DIVISION.

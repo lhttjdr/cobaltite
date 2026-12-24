@@ -1,6 +1,7 @@
 id: HRLHLHGLOS01IMG
 page: HRLHLHGLOS01 用語集, D (部の見出し)
-versions: 3.0-12.0
+versions: 2.3U1-12.0
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHGLOS01 draws HRLHLHGLOS01IMG with the bytes of 3.0
 before: accepted | the division headers are older than the page: the glossary of 2.1 to 2.3 (HRLHLHGLOS01) has the entry "部の見出し" with no picture after "The division headers are:", and the headers are in the pictures of the divisions of 2.x (lrpdf603 of the procedure division header, the general format of HRLHLHPDF601)
 place: source
 template: {pre}
