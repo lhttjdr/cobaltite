@@ -915,7 +915,7 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 
 DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するかは、製品ごとのページに従います（T0398、2026-12-25）。
 
-- DBSPACE：Object COBOL 4.1 と Server Express 2.2 SP1 の `cyadir` は "$SET: Any"、Server Express 4.0 SP2 のものは "$SET 任意の行"。2.1 ～ 2.3 の HRCDRHCDIR2J は "$SET: 任意"、2.3 Update 1 からは "初期"。後の `$SET` はその後にコンパイルされるものに効きます（2.3 の HHBUCHCOMP08）。ここではプログラム内の位置による設定をしないので、プログラム内で設定を変える DBSPACE は制限として拒否します。
+- DBSPACE：Object COBOL 4.1 と Server Express 2.2 SP1 の `cyadir` は "$SET: Any"、Server Express 4.0 SP2 のものは "$SET 任意の行"。2.1 ～ 2.3 の HRCDRHCDIR2J は "$SET: 任意"、2.3 Update 1 からは "初期"。後の `$SET` はその後にコンパイルされるものに効きます（2.3 の HHBUCHCOMP08）。T0403 から、その後の各データ記述と各文にこれを適用するので、プログラム内の DBSPACE はもう拒否しません。
 - CHECKREFMOD：2.3 の GUID-874F9C72 には制約がなく、チェックに失敗したときどうなるかも書かれていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これは `UDI008` の点で、ポリシーのどのレベルでも拒否します（T0399）。2.3 Update 1 と 2 の GUID-874F9C72 と 3.0 ～ 5.0 の HRCDRHCDIR0D ではマネージ COBOL のみ、6.0 ～ 10.0 の HRCDRHCDIR0D と 11.0 の GUID-874F9C72 では JVM COBOL のみで、11.0 の HRCDRHCDIR6Q は SSRANGE"2" と "3" と比べています。
 
 2.1 ～ 4.0 の `DBCS` の既定値ははっきりせず、未定義動作点 `UDI007` として登録しています（T0389、[unspecified-behaviour.md](../unspecified-behaviour.md)）。

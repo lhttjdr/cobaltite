@@ -240,8 +240,10 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - “$SET: 任意”的指令仍可写在任何位置（`KEYCHECK`，HRCDRHCDIR3Z）。
   - `DBSPACE` 和 `NODBSPACE` 按版本处理（自 T0398 起）：其页面在 2.1 到 2.3 写“$SET: 任意”，在 2.3 Update 1 到 4.0 写“初期”，从 5.0 起写“最初の行”（各版本的 HRCDRHCDIR2J）。
     - 更早的手册也允许写在任何位置：Object COBOL 4.1（级别 10）和 Server Express 2.2 SP1（级别 11）的 cyadir 写“$SET: Any”，Server Express 4.0 SP2（级别 12）的 cyadir 写“$SET 任意の行”。级别 13 到 15 取 12 和 16 共同的内容。
-    - `MF:2.1` 到 `MF:2.3` 以及 17 及以下的级别，写在程序之间时接受。
-    - 写在程序之中且改变设置的拒绝，这是 Cobaltite 的限制。手册对此有规定：后面的 `$SET` 中的指令对该 `$SET` 之后编译的部分有效（Enterprise Developer 2.3 的 HHBUCHCOMP08）。这里不按位置区分程序内的设置；程序的设置是它之前的设置，与 `LITVAL-SIZE` 相同。
+    - `MF:2.1` 到 `MF:2.3` 以及 17 及以下的级别，写在程序之间和程序之中都接受（自 T0403 起）。
+    - 写在程序之中时，对该 `$SET` 之后编译的部分有效（Enterprise Developer 2.3 的 HHBUCHCOMP08）。其后每个数据描述的 `VALUE` 和其后每个语句按该设置取 DBCS 空格，用于 `SPACE` 和填充；`$SET` 之前的部分保持之前的设置。
+      - 测试：cobaltite-interp 的 micro_focus_dbcs.rs 中的 `dbspace_later_set_hhbuchcomp08`、`dbspace_later_set_move_to_alphanumeric_hhbuchcomp08` 和 `dbspace_later_set_convspace_hhbuchcomp08`；编译：`dbspace-later-set-mf.cbl`。
+      - Java 没有 DBCS 数据项，总是拒绝它们。
     - `MF:2.3U1` 及以后，以及代表 2.3 Update 2 的 `MF:18` 下，写在 COBOL 代码第一行之后时拒绝，并给出页面的原话。
     - 测试：options.rs 的 `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
   - `ARITHMETIC` 按版本处理（自 T0399 起）：其页面在 2.2 和 2.2 Update 1 写“$SET: 不可”（各自的 HRCDRHCDIR1A），所以在 `MF:2.2`、`MF:2.2U1`、`MF:16` 和 `MF:17` 下，它在任何 `$SET` 中都被拒绝，从源代码外部给出时被接受；在 2.1 和 2.2 Update 2 起写“初期”（测试 `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`）。

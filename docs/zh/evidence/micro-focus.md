@@ -914,7 +914,7 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 
 DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都按各产品的页面（T0398，2026-12-25）。
 
-- DBSPACE：Object COBOL 4.1 和 Server Express 2.2 SP1 的 `cyadir` 为 "$SET: Any"，Server Express 4.0 SP2 的为 "$SET 任意の行"；2.1 到 2.3 的 HRCDRHCDIR2J 为 "$SET: 任意"，2.3 Update 1 起为 "初期"。后面的 `$SET` 对其后编译的内容生效（2.3 的 HHBUCHCOMP08）；这里不做程序内按位置的设定，所以程序内改变设定的 DBSPACE 作为限制被拒绝。
+- DBSPACE：Object COBOL 4.1 和 Server Express 2.2 SP1 的 `cyadir` 为 "$SET: Any"，Server Express 4.0 SP2 的为 "$SET 任意の行"；2.1 到 2.3 的 HRCDRHCDIR2J 为 "$SET: 任意"，2.3 Update 1 起为 "初期"。后面的 `$SET` 对其后编译的内容生效（2.3 的 HHBUCHCOMP08）。自 T0403 起，这对其后的每个数据描述和每个语句生效，所以程序内的 DBSPACE 不再被拒绝。
 - CHECKREFMOD：2.3 的 GUID-874F9C72 没有限制，也没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL；这是 `UDI008` 点，策略的所有级别都拒绝（T0399）。2.3 Update 1 和 2 的 GUID-874F9C72 以及 3.0 到 5.0 的 HRCDRHCDIR0D 为仅托管 COBOL；6.0 到 10.0 的 HRCDRHCDIR0D 和 11.0 的 GUID-874F9C72 为仅 JVM COBOL，11.0 的 HRCDRHCDIR6Q 把它与 SSRANGE"2" 和 "3" 相比。
 
 2.1 到 4.0 中 `DBCS` 的默认值不明确，登记为未定义行为点 `UDI007`（T0389；[unspecified-behaviour.md](../unspecified-behaviour.md)）。

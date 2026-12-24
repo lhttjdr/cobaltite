@@ -1165,3 +1165,95 @@ fn nchar2_refusals() {
     refused_in("    ACCEPT N AT 0101", "ACCEPT for N on the screen, which is of class NCHAR: characters of one byte typed into it are converted into \"their double-byte equivalent\" (HRLHLHEDBC0V)");
     refused_in("    ACCEPT R AT 0101 MODE IS BLOCK", "as one field with NCHAR, as it holds items of class NCHAR");
 }
+
+/// Parsed, read and lowered at the level or product `syntax` of Micro Focus (`MF:2.3`), on Windows, with the source in
+/// Shift JIS; then what it shows, or why it is refused.
+fn at_level(source: &str, syntax: &str) -> Result<Vec<u8>, Vec<String>> {
+    cobaltite_core::util::set_thread_source_encoding(Some(SJIS)).unwrap();
+    let config = ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name(syntax), executing: true, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+    rules.platform = Some(Platform::Windows);
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    let programs = lowered?;
+    let mut out = Vec::new();
+    match run(&programs, &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    Ok(out)
+}
+
+/// The levels and products whose page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of Enterprise Developer 2.1 to 2.3; cyadir
+/// of Object COBOL 4.1, Server Express 2.2 SP1 and 4.0 SP2), DBSPACE being their default (above MF"7").
+const DBSPACE_ANYWHERE: [&str; 9] = ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:12", "MF:OC4.1"];
+
+/// DBSPACE and NODBSPACE in a later $SET, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to 2.3): "最初の
+/// $SET 以外の $SET に設定した指令は、その指令が設定された $SET 以降のコンパイルで有効になります" (HHBUCHCOMP08 of Enterprise
+/// Developer 2.3). So the DBCS space which SPACE stands for and which pads (HRCDRHCDIR2J: x"8140" in Shift JIS with
+/// DBSPACE, x"2020" with NODBSPACE) is that of the place of each data description, for its VALUE, and of each statement,
+/// for its MOVE; what is compiled before the $SET keeps the setting before it. T0403.
+#[test]
+fn dbspace_later_set_hhbuchcomp08() {
+    let program = "      $SET DBCS\"3\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                   \x20      01 A PIC N(2) VALUE N\"日\".\n      $SET NODBSPACE\n       01 B PIC N(2) VALUE N\"日\".\n       01 C PIC N(2).\n\
+                   \x20      PROCEDURE DIVISION.\n           MOVE N\"日\" TO C\n           DISPLAY A \"|\" B \"|\" C \"|\"\n      $SET DBSPACE\n\
+                   \x20          MOVE N\"日\" TO C\n           DISPLAY C \"|\"\n           MOVE SPACE TO C\n           DISPLAY C \"|\"\n\
+                   \x20     $SET NODBSPACE\n           MOVE SPACE TO C\n           DISPLAY C \"|\"\n           IF C = SPACE DISPLAY \"S\" END-IF\n           STOP RUN.\n";
+    let expected = bytes(&[
+        &NICHI, &SPACE, b"|", &NICHI, b"  |", &NICHI, b"  |\n",
+        &NICHI, &SPACE, b"|\n",
+        &SPACE, &SPACE, b"|\n",
+        b"    |\n",
+        b"S\n",
+    ]);
+    for syntax in DBSPACE_ANYWHERE {
+        assert_eq!(at_level(program, syntax), Ok(expected.clone()), "{syntax}");
+    }
+    // Where the page has "初期" (2.3 Update 1 to 4.0) or "最初の行" (from 5.0), a later $SET is refused, before anything runs.
+    for (syntax, word) in [("MF:2.3U1", "初期"), ("MF:18", "初期"), ("MF:4.0", "初期"), ("MF", "最初の行")] {
+        let e = at_level(program, syntax).unwrap_err();
+        let expected = format!("not supported: the option NODBSPACE, which is not before the first line of COBOL code (HRCDRHCDIR2J: \"$SET: {word}\", Initial, HRCDRHCDIR0X)");
+        assert!(e.iter().any(|e| e.contains(&expected)), "{syntax}: {e:?}");
+    }
+}
+
+/// The MOVE of a DBCS item to a longer alphanumeric one by the setting of DBSPACE at the statement (HHBUCHCOMP08): after a
+/// later `$SET NODBSPACE` it is padded with x"20" (as `dbcs_move_to_longer_alphanumeric_nodbspace_pads_sbcs`), after a
+/// later `$SET DBSPACE` it is refused at that statement, as the pages conflict there (HRLHLHDBCS16,
+/// 40QTXoFe5w1Rp8oV1~mJeQ, coCjRdkXPXzYULBDaoBD8g), and nothing runs. T0403.
+#[test]
+fn dbspace_later_set_move_to_alphanumeric_hhbuchcomp08() {
+    let program = |first: &str, later: &str| {
+        format!(
+            "      $SET DBCS\"3\" {first}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+             \x20      01 N PIC N(2) VALUE N\"日本\".\n       01 X4 PIC X(4).\n       01 X6 PIC X(6).\n       PROCEDURE DIVISION.\n\
+             \x20          MOVE N TO X4\n           DISPLAY X4 \"|\"\n      $SET {later}\n           MOVE N TO X6\n           DISPLAY X6 \"|\"\n           STOP RUN.\n"
+        )
+    };
+    for syntax in DBSPACE_ANYWHERE {
+        assert_eq!(at_level(&program("", "NODBSPACE"), syntax), Ok(bytes(&[&NICHI, &HON, b"|\n", &NICHI, &HON, b"  |\n"])), "{syntax}");
+        let e = at_level(&program("NODBSPACE", "DBSPACE"), syntax).unwrap_err();
+        for page in ["HRLHLHDBCS16", "40QTXoFe5w1Rp8oV1~mJeQ", "coCjRdkXPXzYULBDaoBD8g", "NODBSPACE"] {
+            assert!(e.iter().any(|e| e.contains(page) && e.contains("moving N to X6")), "{syntax} {page}: {e:?}");
+        }
+    }
+}
+
+/// CONVSPACE, the default, makes each double-byte space of the source two single-byte spaces "if the DBSPACE Compiler
+/// directive is off" (HRCDRHCDIR26); a later `$SET NODBSPACE` or `DBSPACE` counts from its line on (HHBUCHCOMP08), so a
+/// literal before it keeps the double-byte space and one after it has two spaces, and back. T0403.
+#[test]
+fn dbspace_later_set_convspace_hhbuchcomp08() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           DISPLAY \"A\u{3000}B\"\n\
+                   \x20     $SET NODBSPACE\n           DISPLAY \"A\u{3000}B\"\n      $SET DBSPACE\n           DISPLAY \"A\u{3000}B\"\n           STOP RUN.\n";
+    // Alphanumeric literals are shown in UTF-8 here (`utf8` of the options of lowering).
+    let wide = "A\u{3000}B\n".as_bytes();
+    for syntax in DBSPACE_ANYWHERE {
+        assert_eq!(at_level(program, syntax), Ok(bytes(&[wide, b"A  B\n", wide])), "{syntax}");
+    }
+}
