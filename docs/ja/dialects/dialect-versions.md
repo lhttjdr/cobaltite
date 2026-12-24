@@ -41,7 +41,11 @@
   - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 10.0）、6.4 より前の IBM、V10.2 より後の Fujitsu。4.0 からは COMP-X が 16 バイトまでとなり、USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
   - `cobaltite.toml` の `dialect = "MF:2.3U2"` は `dialect = "mf"` と `syntax = "MF:2.3U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
   - わかっているバージョンでの違いは `Rules::with_syntax` から来ます（Net Express の切り捨ての表など）。
-  - そのようなバージョンでは `check` がファイルごとに一度警告し（`check.dialect.storage-unchecked`、種類 `uncertain`）、方言の規則で続けます。`layout` は `--project` を受け付けません。言語サーバーのホバーとデスクトップアプリケーションのインスペクターは、どのバージョンでも方言の規則でレイアウトを表示します（[todo](../../todo.md)）。
+  - そのようなバージョンでは `check` がファイルごとに一度警告し（`check.dialect.storage-unchecked`、種類 `uncertain`）、方言の規則で続けます。`layout` は `--project` を受け付けません。
+  - そのようなバージョンでは、言語サーバーとデスクトップアプリケーションはオフセットと長さを表示しません（T0425）。名前、句、レコードの行は残り、ファイルに一つの警告が理由を示します。
+    - データ項目のホバーは "Offset and length not shown" と理由を表示します。
+    - デスクトップアプリケーションのインスペクターとレイアウトの表は、バイトの代わりに理由を表示します。
+    - テスト：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（言語サーバー）、それぞれ `MF:3.0` と `MF:11.0` で。
 
 T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
 

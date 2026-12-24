@@ -903,15 +903,3 @@ The policy refuse / measured / unguaranteed is in [unspecified-behaviour.md](uns
 
 - `SELDOM_NEEDED` replaced by the resolver, and the rules read for other subjects split.
 - The 490 places of [unspecified-inventory.tsv](unspecified-inventory.tsv) moved onto the resolver, area by area.
-
-## Layouts at versions whose storage rules are not known (T0415)
-
-`layout` and `run` refuse a version of a dialect at which its storage rules are not known to hold, and `check` warns
-([dialect-versions.md](dialects/dialect-versions.md)). Two places still show layouts by the rules of the dialect at any
-version, without a word:
-
-- the hover of the language server (`apps/cobaltite-lsp/src/analysis.rs`, the offset and length of an item);
-- the inspector of the desktop application (`apps/cobaltite-gui/src/inspector.ts`).
-
-They should say that the storage rules are not known at that version (`cobaltite_project::storage_unknown`), or not
-show the numbers.
