@@ -22,7 +22,7 @@ use std::sync::OnceLock;
 use toml_edit::{DocumentMut, Item, Table};
 
 /// The class of a point, after the terms of the ISO COBOL standard.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Class {
     /// The manual or the standard says that the result is undefined, or that a program must not do it.
     Undefined,
@@ -55,7 +55,7 @@ impl fmt::Display for Class {
 }
 
 /// What the user chooses for a point.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Level {
     /// Nothing is executed.
     #[default]
@@ -477,7 +477,7 @@ pub fn notice_text(point: &Point, level: Level, value: &str, source: Option<&Sou
 /// Levels by key: a default, classes, and codes or prefixes of codes (names are kept as their codes).
 /// Within a layer a point takes, from the most specific to the least, the level of its code, of the
 /// longest prefix of its code, of its class, or the default.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Layer {
     pub default: Option<Level>,
     pub classes: BTreeMap<Class, Level>,
@@ -527,7 +527,7 @@ impl Layer {
 ///
 /// A point takes the level of the command line for it (code, prefix or class), else its default,
 /// else that of the project for it, else the default of the project, else `refuse`.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Policy {
     pub project: Layer,
     pub command: Layer,

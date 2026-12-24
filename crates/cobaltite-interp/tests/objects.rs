@@ -95,6 +95,16 @@ fn refused(sources: &[&str], dialect: Dialect, expected: &str) {
     assert!(wrong.contains(expected), "{dialect:?}: {wrong}\n{}", sources.join("\n"));
 }
 
+/// [MF] The text of a place of the class library which no manual settles, with what the registry of
+/// such points adds under the default policy (docs/unspecified-behaviour.md, `unspecified/objects.toml`):
+/// refused, with the code of the point, which no level accepts.
+fn unsettled(code: &str, place: &str) -> &'static str {
+    match cobaltite_rules::unspecified::registry().decide(code, &Default::default()) {
+        cobaltite_rules::unspecified::Decision::Refuse(r) => r.with(place).leak(),
+        other => panic!("{code} is accepted: {other:?}"),
+    }
+}
+
 /// A program which uses the classes, with these items in its WORKING-STORAGE.
 fn client(classes: &str, data: &str, statements: &str) -> String {
     format!(
@@ -576,14 +586,14 @@ fn micro_focus_base_and_behavior() {
     );
     mf_check(
         "INVOKE Account \"allInstances\" RETURNING A",
-        "not supported: the method \"allInstances\" of Behavior of the class library, as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
+        unsettled("UOO047", "not supported: the method \"allInstances\" of Behavior of the class library, as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)"),
     );
     // "basicnew" and "Name" of Behavior (clbeha05, clbeha0i of the copy of Server Express 4.0 SP2).
     mf_check("INVOKE Account \"basicNew\" RETURNING A\nINVOKE A \"deposit\" USING N\nINVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\nINVOKE Account \"Name\" RETURNING B\nINVOKE B \"display\"", " 0000010.00\naccount");
-    mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells");
+    mf_check("INVOKE Account \"className\" RETURNING B", unsettled("UOO131", "not supported: the method \"className\" of Base of the class library, for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells"));
     mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
-    mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
-    mf_check("INVOKE A \"storingObjects\" RETURNING N", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
+    mf_check("INVOKE NIL \"isClass\" RETURNING N", unsettled("UOO060", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"));
+    mf_check("INVOKE A \"storingObjects\" RETURNING N", unsettled("UOO059", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back"));
     // "Return NULL" (clnill03, clnill04, clnill07 of the copy of Server Express 4.0 SP2), and "new"
     // raises an exception (clnill09).
     mf_check(
@@ -611,7 +621,7 @@ fn micro_focus_other_methods_of_base_and_behavior() {
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"superclass\" RETURNING B", "an object of account does not understand \"superclass\", so Base stops the run");
     mf_check(
         "INVOKE Account \"new\" RETURNING A\nINVOKE A \"addSpy\" USING A B",
-        "not supported: the method \"addSpy\" of Base of the class library, as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)",
+        unsettled("UOO040", "not supported: the method \"addSpy\" of Base of the class library, as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)"),
     );
 }
 
@@ -688,7 +698,7 @@ fn micro_focus_components() {
     );
     check(
         "INVOKE Account \"new\" RETURNING A\nINVOKE A \"getSignalHandlers\" USING X RETURNING B",
-        "not supported: the method \"getSignalHandlers\" of Base of the class library, as the page does not tell which objects the handlers are which it gives back (clbase0v)",
+        unsettled("UOO041", "not supported: the method \"getSignalHandlers\" of Base of the class library, as the page does not tell which objects the handlers are which it gives back (clbase0v)"),
     );
 }
 
@@ -714,16 +724,16 @@ fn micro_focus_base_and_behavior_page_by_page() {
     ];
     let mut cases: Vec<(&str, String, String)> = vec![
         ("clbase05", "INVOKE A \"class\" RETURNING C\nINVOKE C \"new\" RETURNING C\nINVOKE Account \"made\" RETURNING M\nDISPLAY M".into(), "0003\n".into()),
-        ("clbase0e", "INVOKE A \"copyContents\" USING B RETURNING Same".into(), base("copyContents", "the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)")),
-        ("clbase0g", "INVOKE A \"deepCopy\" RETURNING C".into(), base("deepCopy", deep)),
-        ("clbase0h", "INVOKE A \"deepfinalize\" RETURNING C".into(), base("deepfinalize", deep)),
-        ("clbase0k", "INVOKE A \"disconnectSignal\" USING X".into(), base("disconnectSignal", "the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)")),
+        ("clbase0e", "INVOKE A \"copyContents\" USING B RETURNING Same".into(), unsettled("UOO045", &base("copyContents", "the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)")).to_string()),
+        ("clbase0g", "INVOKE A \"deepCopy\" RETURNING C".into(), unsettled("UOO132", &base("deepCopy", deep)).to_string()),
+        ("clbase0h", "INVOKE A \"deepfinalize\" RETURNING C".into(), unsettled("UOO132", &base("deepfinalize", deep)).to_string()),
+        ("clbase0k", "INVOKE A \"disconnectSignal\" USING X".into(), unsettled("UOO042", &base("disconnectSignal", "the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)")).to_string()),
         ("clbase0l", "INVOKE A \"dispatchEvent\" USING B".into(), base("dispatchEvent", events)),
         ("clbase0m", "INVOKE A \"display\"\nDISPLAY \"|\"".into(), "an instance of the class account|\n".into()),
         ("clbase0o", "INVOKE A \"doEvent\" USING B".into(), base("doEvent", events)),
-        ("clbase0q", "MOVE 2 TO K\nINVOKE A \"deepFinalizeWithDepth\" USING K RETURNING C".into(), base("deepfinalizeWithDepth", deep)),
+        ("clbase0q", "MOVE 2 TO K\nINVOKE A \"deepFinalizeWithDepth\" USING K RETURNING C".into(), unsettled("UOO132", &base("deepfinalizeWithDepth", deep)).to_string()),
         ("clbase0t", "INVOKE A \"equal\" USING B RETURNING Same\nDISPLAY Same\nINVOKE A \"equal\" USING A RETURNING Same\nDISPLAY Same".into(), "000\n001\n".into()),
-        ("clbase0w", "INVOKE A \"getTraceLevel\" RETURNING K".into(), base("getTraceLevel", trace)),
+        ("clbase0w", "INVOKE A \"getTraceLevel\" RETURNING K".into(), unsettled("UOO046", &base("getTraceLevel", trace)).to_string()),
         ("clbase0x", "INVOKE A \"hash\" RETURNING K\nINVOKE A \"hash\" RETURNING K2\nIF K = K2 DISPLAY \"same\" END-IF".into(), "same\n".into()),
         // A class method of Base (clbase07), which an instance does not understand.
         ("clbase0y", "INVOKE Account \"initializeclass\"\nDISPLAY \"class\"\nINVOKE A \"initializeclass\"".into(), "class\nan object of account does not understand \"initializeclass\", so Base stops the run".into()),
@@ -736,22 +746,22 @@ fn micro_focus_base_and_behavior_page_by_page() {
             " \nException: 10 not trapped by an instance of the class account.\nDescription: \"Collections are incompatible\" \nHit enter to terminate program.\n\
              there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"".into(),
         ),
-        ("clbase1q", "INVOKE A \"reallydeepfinalize\" RETURNING C".into(), base("reallydeepfinalize", deep)),
+        ("clbase1q", "INVOKE A \"reallydeepfinalize\" RETURNING C".into(), unsettled("UOO132", &base("reallydeepfinalize", deep)).to_string()),
         ("clbase1u", "INVOKE A \"registerBaseMessageFile\" USING X".into(), base("registerBaseMessageFile", "the message file handler which it gives back is of a class which is not executed (clbase1u)")),
-        ("clbase1v", "INVOKE A \"removeSignalDependant\" USING X".into(), base("removeSignalDependant", "the page does not tell what the signal dependency list is (clbase1v)")),
+        ("clbase1v", "INVOKE A \"removeSignalDependant\" USING X".into(), unsettled("UOO043", &base("removeSignalDependant", "the page does not tell what the signal dependency list is (clbase1v)")).to_string()),
         ("clbase1y", "INVOKE A \"setEvent\" USING B".into(), base("setEvent", events)),
-        ("clbase1z", "MOVE 1 TO K\nINVOKE A \"setTraceLevel\" USING K".into(), base("setTraceLevel", trace)),
+        ("clbase1z", "MOVE 1 TO K\nINVOKE A \"setTraceLevel\" USING K".into(), unsettled("UOO046", &base("setTraceLevel", trace)).to_string()),
         ("clbase23", "INVOKE A \"translateEvent\" USING B".into(), base("translateEvent", events)),
         ("clbase24", "INVOKE A \"translateEventToSignal\" USING B".into(), base("translateEventToSignal", events)),
         ("clbeha07", "INVOKE Account \"description\" RETURNING C\nINVOKE C \"display\"\nDISPLAY \"|\"".into(), "the class account|\n".into()),
-        ("clbeha08", "INVOKE Account \"getFileName\" RETURNING C".into(), behavior("getFileName", "the page does not tell of which class the object is which it gives back (clbeha08)")),
-        ("clbeha09", "INVOKE Account \"GetNumberOfObjects\" RETURNING K".into(), behavior("GetNumberOfObjects", "the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)")),
-        ("clbeha0a", "INVOKE Account \"handlefromfilename\" USING X RETURNING C".into(), behavior("handlefromfilename", files)),
+        ("clbeha08", "INVOKE Account \"getFileName\" RETURNING C".into(), unsettled("UOO048", &behavior("getFileName", "the page does not tell of which class the object is which it gives back (clbeha08)")).to_string()),
+        ("clbeha09", "INVOKE Account \"GetNumberOfObjects\" RETURNING K".into(), unsettled("UOO049", &behavior("GetNumberOfObjects", "the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)")).to_string()),
+        ("clbeha0a", "INVOKE Account \"handlefromfilename\" USING X RETURNING C".into(), unsettled("UOO050", &behavior("handlefromfilename", files)).to_string()),
         ("clbeha0c", "INVOKE Account \"initializeclass\"\nDISPLAY \"done\"".into(), "done\n".into()),
         ("clbeha0d", "INVOKE Account \"isClass\" RETURNING Same\nDISPLAY Same".into(), "001\n".into()),
-        ("clbeha0h", "INVOKE Account \"handlefromfilenameAndClassName\" USING X X RETURNING C".into(), behavior("handlefromfilenameAndClassName", files)),
+        ("clbeha0h", "INVOKE Account \"handlefromfilenameAndClassName\" USING X X RETURNING C".into(), unsettled("UOO050", &behavior("handlefromfilenameAndClassName", files)).to_string()),
         ("clbeha0j", "INVOKE Account \"new\" RETURNING C\nINVOKE Account \"made\" RETURNING M\nDISPLAY M".into(), "0003\n".into()),
-        ("clbeha0k", "MOVE 2 TO K\nINVOKE Account \"newIndexedInstance\" USING K RETURNING C".into(), behavior("newIndexedInstance", "the page does not tell how a class written in COBOL reaches the indexed part of its instances (clbeha0k)")),
+        ("clbeha0k", "MOVE 2 TO K\nINVOKE Account \"newIndexedInstance\" USING K RETURNING C".into(), unsettled("UOO051", &behavior("newIndexedInstance", "the page does not tell how a class written in COBOL reaches the indexed part of its instances (clbeha0k)")).to_string()),
     ];
     for (page, m) in answers_false {
         cases.push((page, format!("INVOKE A {m:?} RETURNING Same\nDISPLAY Same"), "000\n".into()));
@@ -819,7 +829,7 @@ fn micro_focus_arguments_nil_and_initialize() {
     // What "doesNotUnderstand" gets, the manual does not tell.
     assert_eq!(
         mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"what\" RETURNING T", &class),
-        "not supported: \"what\", which an object of account does not understand, with T after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\""
+        unsettled("UOO003", "not supported: \"what\", which an object of account does not understand, with T after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"")
     );
 }
 
@@ -848,18 +858,18 @@ fn micro_focus_what_was_not_understood() {
     // whether it folds that in an item, no page tells.
     assert_eq!(
         mf_run(data, "INVOKE Account \"new\" RETURNING A\nMOVE \"Swim\" TO M\nINVOKE A M", &class),
-        "not supported: \"whatdidntIUnderstand\" for \"Swim\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item"
+        unsettled("UOO133", "not supported: \"whatdidntIUnderstand\" for \"Swim\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item")
     );
     assert_eq!(
         mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"ask\"", &class),
-        "\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)"
+        unsettled("UOO052", "\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)")
     );
     // So the message is not what it gets, and with parameters or RETURNING no page tells what it gets.
     let taking = mf_method("doesNotUnderstand", "LINKAGE SECTION.\n01 L PIC X(10).", " USING L", "DISPLAY L");
     let taking = mf_class("Account INHERITS FROM Base", "", "", &taking);
     assert_eq!(
         mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"fly\"", &taking),
-        "not supported: \"doesNotUnderstand\" of account with parameters or RETURNING, as the manual does not tell what it gets"
+        unsettled("UOO002", "not supported: \"doesNotUnderstand\" of account with parameters or RETURNING, as the manual does not tell what it gets")
     );
 }
 
@@ -945,7 +955,7 @@ fn micro_focus_character_array() {
         ("INVOKE CharacterArray \"withValue\" USING X RETURNING S".to_string(), "the method \"withValue\" takes a string which ends with a null, but X has none"),
         ("INVOKE CharacterArray \"withLengthValue\" USING W X RETURNING S".to_string(), "the method \"withLengthValue\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
         ("INVOKE CharacterArray \"new\" USING W RETURNING S".to_string(), "the method \"new\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
-        (format!("{new}INVOKE S \"hash\" RETURNING L"), "not supported: \"hash\" of a CharacterArray whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then"),
+        (format!("{new}INVOKE S \"hash\" RETURNING L"), unsettled("UOO064", "not supported: \"hash\" of a CharacterArray whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then")),
         (format!("{new}INVOKE S \"setValue\" USING H"), "not supported: \"setValue\" reads 6 characters from H, which has 3: what is after it is not read"),
         ("MOVE 11 TO I\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S".to_string(),
          "not supported: \"withLengthValue\" with 11 bytes of X, which has 10: what is after it is not read"),
@@ -987,7 +997,7 @@ fn micro_focus_dictionary_and_class_names() {
                INVOKE Account \"new\" RETURNING A\n";
     let refused = [
         (format!("{new}INVOKE D \"atPut\" USING S A\nINVOKE D \"atPut\" USING A S"),
-         "not supported: \"atPut\" of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
+         unsettled("UOO075", "not supported: \"atPut\" of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then")),
         (format!("{new}INVOKE Dictionary \"ofValues\" USING A I RETURNING D"),
          "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association and its clones are executed"),
         (format!("{new}INVOKE D \"removeKey\" USING S"),
@@ -1014,8 +1024,8 @@ fn micro_focus_bag() {
                       INVOKE D \"remove\" USING U";
     assert_eq!(
         mf_characters(statements),
-        "+0000000003\n+0000000003\n000\n001\n+0000000002\n000\n000\n\
-         not supported: \"remove\" of a Bag which does not have U, as the class library reference does not tell what it does then"
+        unsettled("UOO080", "+0000000003\n+0000000003\n000\n001\n+0000000002\n000\n000\n\
+         not supported: \"remove\" of a Bag which does not have U, as the class library reference does not tell what it does then")
     );
     assert_eq!(
         mf_characters("INVOKE Bag \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING NIL"),
@@ -1243,13 +1253,13 @@ fn micro_focus_character_array_of_undefined_contents() {
                       INVOKE ByteArray \"withLength\" USING I RETURNING U\nINVOKE U \"sizeInBytes\" RETURNING L\nDISPLAY L\nINVOKE U \"display\"";
     assert_eq!(
         mf_characters(statements),
-        "+0000000006\nbanana|\n001\n+0000000006\n\
-         not supported: the method \"display\" of a ByteArray whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e): \"setValue\", \"moveValue\" or \"resetValue\" gives it characters"
+        unsettled("UOO036", "+0000000006\nbanana|\n001\n+0000000006\n\
+         not supported: the method \"display\" of a ByteArray whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e): \"setValue\", \"moveValue\" or \"resetValue\" gives it characters")
     );
     let statements = "INVOKE CharacterArray \"new\" USING I RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\nINVOKE T \"concat\" USING S RETURNING U";
     assert_eq!(
         mf_characters(statements),
-        "not supported: \"concat\" with S, a CharacterArray whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)"
+        unsettled("UOO036", "not supported: \"concat\" with S, a CharacterArray whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)")
     );
 }
 
@@ -1279,11 +1289,11 @@ fn micro_focus_filename() {
     // of a directory (clflnm10).
     assert_eq!(
         mf_characters("INVOKE Filename \"withValue\" USING FS RETURNING U\nINVOKE U \"sizeOfFile\" RETURNING K"),
-        "not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes, as the class library reference does not tell what it gives back then (clflnm10)"
+        unsettled("UOO127", "not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes, as the class library reference does not tell what it gives back then (clflnm10)")
     );
     assert_eq!(
         mf_characters("MOVE 20 TO L\nINVOKE Filename \"withLengthValue\" USING L FP RETURNING U\nINVOKE U \"basename\" RETURNING T"),
-        "not supported: \"basename\" of Filename, as the class library reference does not tell the class of the object which it gives back (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed"
+        unsettled("UOO128", "not supported: \"basename\" of Filename, as the class library reference does not tell the class of the object which it gives back (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed")
     );
 }
 
@@ -1303,8 +1313,8 @@ fn micro_focus_text_pages() {
          \"ofReferences\" is not a valid message for CharacterArray, so it raises an exception, which ends the run as no exception handler is registered"
     );
     let made = "MOVE 20 TO L\nINVOKE Filename \"withLengthValue\" USING L FP RETURNING U\n";
-    let hidden = |m: &str| format!("not supported: \"{m}\" of Filename, as the class library reference does not tell which files of the system are hidden, read-only or system files (clflnm0o, clflnm0p, clflnm0q)");
-    let wildcards = |m: &str| format!("not supported: \"{m}\" of Filename, as the class library reference does not tell which wildcards there are, nor in which order it gives the files (clflnm0d, clflnm0h)");
+    let hidden = |m: &str| unsettled("UOO129", &format!("not supported: \"{m}\" of Filename, as the class library reference does not tell which files of the system are hidden, read-only or system files (clflnm0o, clflnm0p, clflnm0q)")).to_string();
+    let wildcards = |m: &str| unsettled("UOO124", &format!("not supported: \"{m}\" of Filename, as the class library reference does not tell which wildcards there are, nor in which order it gives the files (clflnm0d, clflnm0h)")).to_string();
     let refusals = [
         (format!("{made}INVOKE U \"AppendDir\" USING FQ"), "not supported: \"AppendDir\" of Filename, whose example puts c:\\windows\\tmp where c:\\dos was (clflnm01)".to_string()),
         (format!("{made}INVOKE U \"asInternalFilename\" RETURNING T"), "not supported: \"asInternalFilename\" of Filename, whose page tells only \"Return the internal filename\" (clflnm03)".to_string()),
@@ -1642,11 +1652,11 @@ fn micro_focus_collections_of_values() {
     );
     assert_eq!(
         mf_characters("INVOKE IdentitySet \"ofValues\" USING COBOLComp5 I RETURNING D"),
-        "not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them"
+        unsettled("UOO029", "not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them")
     );
     assert_eq!(
         mf_characters("MOVE 9 TO L\nINVOKE cobolcompx \"newClass\" USING L RETURNING T"),
-        "not supported: \"newClass\" of cobolcompx for data of 9 bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell"
+        unsettled("UOO115", "not supported: \"newClass\" of cobolcompx for data of 9 bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell")
     );
 }
 
@@ -1774,7 +1784,7 @@ fn micro_focus_invoke_as() {
     // What the pages do not tell.
     assert_eq!(
         run("INVOKE W AS COBOLComp5 \"size\" RETURNING L"),
-        "not supported: INVOKE W AS a class of data of 4 bytes, as W has 2 and the manual does not tell which bytes the instance has then"
+        unsettled("UOO118", "not supported: INVOKE W AS a class of data of 4 bytes, as W has 2 and the manual does not tell which bytes the instance has then")
     );
     // "Convert this comp-5 to a characterArray representation in HEX" (clcmp504) does not tell
     // the case, the width or the order of the digits, and the source of 1996 has no such method.
@@ -2089,18 +2099,18 @@ fn micro_focus_becomes() {
         "beta \nalpha\nbeta \nclerk\nbeta \n"
     );
     // What the page does not tell.
-    assert_eq!(run("INVOKE A \"becomes\" USING N"), "not supported: \"becomes\" with N, which is null, as the page does not tell whether references to the object become null (clbase04)");
+    assert_eq!(run("INVOKE A \"becomes\" USING N"), unsettled("UOO053", "not supported: \"becomes\" with N, which is null, as the page does not tell whether references to the object become null (clbase04)"));
     assert_eq!(
         run("INVOKE A \"becomes\" USING Account"),
-        "not supported: \"becomes\" of a class object or with one, as \"It is not advised to send this message to a class or to send a class as a parameter\" (clbase04) and the page does not tell what it does then"
+        unsettled("UOO054", "not supported: \"becomes\" of a class object or with one, as \"It is not advised to send this message to a class or to send a class as a parameter\" (clbase04) and the page does not tell what it does then")
     );
     assert_eq!(
         run("INVOKE A \"setDelegate\" USING K\nINVOKE B \"becomes\" USING A"),
-        "not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the object (clbase04)"
+        unsettled("UOO055", "not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the object (clbase04)")
     );
     assert_eq!(
         run("INVOKE A \"swap\" USING B"),
-        "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data are then (clbase04)"
+        unsettled("UOO058", "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data are then (clbase04)")
     );
     assert_eq!(run("INVOKE A \"finalize\" RETURNING N\nINVOKE B \"becomes\" USING C"), "\"becomes\" with C, which refers to an object which \"finalize\" destroyed");
 }
@@ -2173,7 +2183,7 @@ fn micro_focus_intrinsic_methods() {
     // What neither the pages nor the source tell.
     assert_eq!(
         run("INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE Q AS C \"hash\" RETURNING L"),
-        "not supported: \"hash\" of cobolpicx data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then"
+        unsettled("UOO064", "not supported: \"hash\" of cobolpicx data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then")
     );
     assert_eq!(
         run("INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE S AS C \"trimBlanks\" RETURNING U"),
@@ -2302,7 +2312,7 @@ fn micro_focus_delegation() {
     // What the pages do not tell.
     assert_eq!(
         run("INVOKE A \"setDelegate\" USING B"),
-        "not supported: \"setDelegate\" with B, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one"
+        unsettled("UOO005", "not supported: \"setDelegate\" with B, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one")
     );
     assert_eq!(
         run("INVOKE C \"setDelegate\" USING A\nINVOKE C \"nothing\""),
@@ -2357,7 +2367,7 @@ fn micro_focus_class_extensions() {
     assert_eq!(run("CALL \"extra\" USING N", &[&extra]), "not supported: CALL of the class extension extra with USING or RETURNING, as the manual tells only that the CALL registers its methods");
     let other = mf_class_of("Other EXTEND Savings", "Other", &all, "", &methods[0]);
     let statements = "CALL \"extra\"\nCALL \"other\"\nINVOKE Gold \"new\" RETURNING A\nINVOKE A \"double\" USING N";
-    assert_eq!(run(statements, &[&extra, &other]), "not supported: \"double\" to savings, which it has more than once with its class extensions, as the manual does not tell which is executed");
+    assert_eq!(run(statements, &[&extra, &other]), unsettled("UOO004", "not supported: \"double\" to savings, which it has more than once with its class extensions, as the manual does not tell which is executed"));
     let program = client("");
     let itself = mf_class_of("Savings EXTEND Savings", "Savings", &all, "", "");
     refused(&[&program, &itself], mf, "the class extension SAVINGS has a name of its own, not that of the class it extends (17.3)");
@@ -2399,7 +2409,7 @@ fn micro_focus_array_and_ordered_collection() {
     let statements = format!("{make}INVOKE Array \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING S");
     assert_eq!(mf_characters(&statements), "elements cannot be added to an Array with \"add\", so it raises an exception, which ends the run as no exception handler is registered");
     let statements = format!("{make}INVOKE Array \"ofReferences\" USING I RETURNING D\nINVOKE D \"occurrencesOf\" USING S RETURNING L");
-    assert_eq!(mf_characters(&statements), "not supported: \"occurrencesOf\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+    assert_eq!(mf_characters(&statements), unsettled("UOO026", "not supported: \"occurrencesOf\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds"));
     // An OrderedCollection, in the order of "add", "addFirst", "addLast" and the others
     // (clordc00, cldyar00): "Add anElement to this Collection" (cldyar01), "at" (cldyar04) and
     // "Return the number of elements within this Collection" (cldyar0u).
@@ -2428,7 +2438,7 @@ fn micro_focus_array_and_ordered_collection() {
         "L is 1, which is out of the bounds of the OrderedCollection, 1 to 0, for \"atPut\", so it raises an exception, which ends the run as no exception handler is registered"
     );
     let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE D \"first\" RETURNING A");
-    assert_eq!(mf_characters(&statements), "not supported: \"first\" of an OrderedCollection which is empty, as the class library reference does not tell what it does then");
+    assert_eq!(mf_characters(&statements), unsettled("UOO101", "not supported: \"first\" of an OrderedCollection which is empty, as the class library reference does not tell what it does then"));
     // A collection in a collection would be compared by its own "equal" (clseqn0d).
     let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE Bag \"ofReferences\" USING I RETURNING A\nINVOKE D \"add\" USING A\nINVOKE D \"includes\" USING A RETURNING R");
     assert_eq!(mf_characters(&statements), "not supported: \"includes\" of a collection with an element which is a collection, whose \"equal\" is not executed from another collection");
@@ -2499,10 +2509,10 @@ fn micro_focus_sequenced_collections() {
     let statements = format!("{}{}", values_of("D", "SortedCollection", &[3, 1, 2]), index("firstIndexOf", 2, 1, 3));
     assert_eq!(mf_sequences(&statements), "+0000000002\n");
     let refusals = [
-        (index("firstIndexOf", 5, 0, 2), "not supported: \"firstIndexOf\" from 0 to 2 of the OrderedCollection, which has 2 elements, as its page does not tell what it does then"),
+        (index("firstIndexOf", 5, 0, 2), unsettled("UOO084", "not supported: \"firstIndexOf\" from 0 to 2 of the OrderedCollection, which has 2 elements, as its page does not tell what it does then")),
         (
             index("firstIndexOfIdentity", 5, 1, 2),
-            "not supported: \"firstIndexOfIdentity\" of an OrderedCollection \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them",
+            unsettled("UOO029", "not supported: \"firstIndexOfIdentity\" of an OrderedCollection \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them"),
         ),
         (
             "INVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nMOVE 1 TO F\nMOVE 1 TO G\nINVOKE D \"addSubCollectionFirst\" USING B F G".to_string(),
@@ -2511,16 +2521,16 @@ fn micro_focus_sequenced_collections() {
         // "Append the contents of aCollection" (clordc04): of a Bag, in which order, no page tells.
         (
             "INVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"addAllLast\" USING B".to_string(),
-            "not supported: \"addAllLast\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come",
+            unsettled("UOO087", "not supported: \"addAllLast\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come"),
         ),
         (
             "INVOKE OrderedCollection \"ofReferences\" USING N RETURNING B\nINVOKE D \"addAllLast\" USING B".to_string(),
             "\"addAllLast\" of an OrderedCollection with B: \"You can't mix objects and intrinsics inside a single collection\" (7.2)",
         ),
-        ("MOVE 3 TO F\nINVOKE D \"isat\" USING E F RETURNING R".to_string(), "not supported: \"isat\" with F, which is 3, out of the bounds of the OrderedCollection, as its page does not tell what it does then"),
+        ("MOVE 3 TO F\nINVOKE D \"isat\" USING E F RETURNING R".to_string(), unsettled("UOO086", "not supported: \"isat\" with F, which is 3, out of the bounds of the OrderedCollection, as its page does not tell what it does then")),
         (
             "INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 N RETURNING B\nMOVE 1 TO F\nINVOKE D \"indexOfSubCollection\" USING B F RETURNING K".to_string(),
-            "not supported: \"indexOfSubCollection\" of an OrderedCollection with B, which is empty, as its page does not tell what it gives back then",
+            unsettled("UOO088", "not supported: \"indexOfSubCollection\" of an OrderedCollection with B, which is empty, as its page does not tell what it gives back then"),
         ),
     ];
     for (statements, expected) in refusals {
@@ -2562,7 +2572,7 @@ fn micro_focus_remove_and_finalize() {
         ),
         (
             format!("{}INVOKE D \"addNoSort\" USING E\nMOVE 1 TO F\nINVOKE D \"removeLastandFinalize\" USING F", values_of("D", "SortedCollection", &[5])),
-            "\"removeLastandFinalize\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)",
+            unsettled("UOO001", "\"removeLastandFinalize\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"),
         ),
         (
             format!("{}MOVE 1 TO F\nINVOKE D \"removeFirstandFinalize\" USING F RETURNING S", values_of("D", "OrderedCollection", &[5])),
@@ -2669,23 +2679,23 @@ fn micro_focus_copies_of_sequenced_collections() {
         ),
         (
             format!("{}{}INVOKE D \"copyReplaceAll\" USING B B RETURNING S", values_of("D", "OrderedCollection", &[5, 5, 5]), values_of("B", "OrderedCollection", &[5, 5])),
-            "not supported: \"copyReplaceAll\" of an OrderedCollection in which occurrences of B overlap, as its page does not tell which it replaces (cldyar0e)".to_string(),
+            unsettled("UOO093", "not supported: \"copyReplaceAll\" of an OrderedCollection in which occurrences of B overlap, as its page does not tell which it replaces (cldyar0e)").to_string(),
         ),
         (
             format!("{}INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"copyReplaceAll\" USING B B RETURNING S", values_of("D", "OrderedCollection", &[5])),
-            "not supported: \"copyReplaceAll\" of an OrderedCollection with B, which is empty, as its page does not tell what it replaces then".to_string(),
+            unsettled("UOO088", "not supported: \"copyReplaceAll\" of an OrderedCollection with B, which is empty, as its page does not tell what it replaces then").to_string(),
         ),
         (
             format!("{}MOVE 3 TO F\nINVOKE D \"insertAllAfter\" USING F D RETURNING S", values_of("D", "OrderedCollection", &[5])),
-            "not supported: \"insertAllAfter\" after F, which is 3, out of the bounds of the OrderedCollection, as its page does not tell what it does then".to_string(),
+            unsettled("UOO086", "not supported: \"insertAllAfter\" after F, which is 3, out of the bounds of the OrderedCollection, as its page does not tell what it does then").to_string(),
         ),
         (
             format!("{}INVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"concat\" USING B RETURNING S", values_of("D", "OrderedCollection", &[5])),
-            "not supported: \"concat\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come".to_string(),
+            unsettled("UOO087", "not supported: \"concat\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come").to_string(),
         ),
         (
             "MOVE 2 TO F\nINVOKE Array \"ofValues\" USING COBOLComp5 F RETURNING D\nINVOKE D \"reverse\" RETURNING S".to_string(),
-            "not supported: \"reverse\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds".to_string(),
+            unsettled("UOO026", "not supported: \"reverse\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds").to_string(),
         ),
     ];
     for (statements, expected) in refusals {
@@ -2752,7 +2762,7 @@ fn micro_focus_conversions_of_collections() {
     let picx = "MOVE 1 TO F\nINVOKE cobolpicx \"newClass\" USING L RETURNING C\nINVOKE OrderedCollection \"ofValues\" USING C N RETURNING D\nMOVE \"pear\" TO W\nINVOKE D \"add\" USING W\nINVOKE D \"containsCharacters\" RETURNING R\nDISPLAY R\nINVOKE D \"display\"";
     assert_eq!(mf_collections(picx), "001\n(pear  )");
     let refusals = [
-        (format!("{ordered}INVOKE D \"asIdentitySet\" RETURNING S"), "not supported: \"asIdentitySet\" of an OrderedCollection \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them".to_string()),
+        (format!("{ordered}INVOKE D \"asIdentitySet\" RETURNING S"), unsettled("UOO029", "not supported: \"asIdentitySet\" of an OrderedCollection \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them").to_string()),
         (format!("{ordered}INVOKE D \"asBag\" RETURNING B\nINVOKE B \"asArray\" RETURNING S"), "not supported: \"asArray\" of a Bag, which \"stores non-ordered elements\" (clbagg00, clvalu00), as no page tells in which order it gives them".to_string()),
         (format!("{ordered}INVOKE D \"asBag\" RETURNING B\nINVOKE D \"addAll\" USING B"), "not supported: \"addAll\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as no page tells in which order it gives its elements".to_string()),
         (format!("{ordered}INVOKE D \"asArray\" RETURNING S\nINVOKE S \"addAll\" USING D"), format!("elements cannot be added to an Array with \"add\", which \"addAll\" sends{raises}")),
@@ -2784,7 +2794,7 @@ fn micro_focus_sorted_and_private_collections() {
     let replaced = format!("{sorted}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"replaceAll\" USING E K F G");
     assert_eq!(
         mf_collections(&replaced),
-        "not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it"
+        unsettled("UOO110", "not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it")
     );
     // Every method page of RecursiveSet, each method on two pages (clrcrs00).
     let pages = [
@@ -2927,7 +2937,7 @@ fn micro_focus_hexadecimal_contents() {
     let hex = "INVOKE S \"asHEX\" RETURNING H\nDISPLAY H";
     assert_eq!(run("CharacterArray", "1fA0", hex), "0000008096\n");
     assert_eq!(run("ByteArray", "FFFFFFFF", hex), "4294967295\n");
-    let refused = "not supported: \"asHEX\" of a CharacterArray which does not hold one to eight hexadecimal digits, as its page does not tell what it gives back then";
+    let refused = unsettled("UOO066", "not supported: \"asHEX\" of a CharacterArray which does not hold one to eight hexadecimal digits, as its page does not tell what it gives back then");
     assert_eq!(run("CharacterArray", "12 4", hex), refused);
     assert_eq!(run("CharacterArray", "123456789", hex), refused);
     assert_eq!(run("CharacterArray", "1f", "INVOKE S \"asHEX\" RETURNING N"), "the method \"asHEX\" gives back PIC 9(9) COMP-5, but N is not described so");
@@ -2936,7 +2946,7 @@ fn micro_focus_hexadecimal_contents() {
     assert_eq!(run("CharacterArray", "ab", compatible), "001\n");
     assert_eq!(
         run("ByteArray", "ab", compatible),
-        "not supported: \"isCompatible\" of a ByteArray with T, which is not a ByteArray, as the pages do not tell which collections are compatible"
+        unsettled("UOO067", "not supported: \"isCompatible\" of a ByteArray with T, which is not a ByteArray, as the pages do not tell which collections are compatible")
     );
     // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte character"
     // (clchar0c).
@@ -3047,9 +3057,9 @@ fn micro_focus_character_array_by_its_source() {
     assert_eq!(mf_strings(&bytes), "-0000000001\n+0000004703\n001\n001\n");
     let refused = [
         (format!("{}INVOKE S \"hash\" RETURNING H", made("S", "CharacterArray", "abcdefgh")),
-         "not supported: \"hash\" of a CharacterArray whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then"),
+         unsettled("UOO064", "not supported: \"hash\" of a CharacterArray whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then")),
         (format!("{}INVOKE S \"description\" RETURNING T", made("S", "ByteArray", "ab")),
-         "not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray"),
+         unsettled("UOO065", "not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray")),
         (format!("{}{}INVOKE S \"equalsIgnoreCase\" USING T RETURNING R", made("S", "ByteArray", "ab"), made("T", "ByteArray", "AB ")),
          "not supported: \"equalsIgnoreCase\" of ByteArrays of 2 and 3 bytes which differ only by spaces at the end, as chararry.cbl gives true then and picx.cbl, of cobolpicx, which \"provides the same functionality as ByteArray\" (clbyar00), false"),
         ("MOVE \"pear tree\" TO X\nINVOKE ByteArray \"withSpaceTerminator\" USING X RETURNING T".to_string(),
@@ -3059,11 +3069,11 @@ fn micro_focus_character_array_by_its_source() {
         (format!("{}INVOKE S \"getAddress\" RETURNING P", made("S", "CharacterArray", "ab")),
          "not supported: \"getAddress\" of a CharacterArray, which gives \"the address of the value in this instance\" (clchar0o), as the characters of objects of the class library are not in storage of the run which a pointer addresses"),
         (format!("{}MOVE 1 TO N\nINVOKE S \"getValueWithSizeAtPosition\" USING N N RETURNING G", made("S", "ByteArray", "ab")),
-         "not supported: \"getValueWithSizeAtPosition\" of a ByteArray, as its page does not tell whether the position lnkOffset counts from 0 or from 1 (clbyar0v), the same in Server Express 2.0, and chararry.cbl of Personal COBOL for Windows 1.1 has no such method"),
+         unsettled("UOO068", "not supported: \"getValueWithSizeAtPosition\" of a ByteArray, as its page does not tell whether the position lnkOffset counts from 0 or from 1 (clbyar0v), the same in Server Express 2.0, and chararry.cbl of Personal COBOL for Windows 1.1 has no such method")),
         ("MOVE 0 TO N\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"asPicX\" RETURNING U".to_string(),
          "not supported: \"asPicX\" of a CharacterArray of no characters, as \"newClass\" of cobolpicx, which it sends, makes a clone for 1 byte or more"),
         (format!("{}INVOKE S \"asCOMP5Object\" RETURNING U", made("S", "CharacterArray", "4x")),
-         "not supported: \"asCOMP5Object\" of a CharacterArray which is not only digits of a number up to 999999999, as the class library reference does not tell what it does then"),
+         unsettled("UOO039", "not supported: \"asCOMP5Object\" of a CharacterArray which is not only digits of a number up to 999999999, as the class library reference does not tell what it does then")),
         (format!("{}{}INVOKE S \"lessThan\" USING T RETURNING R", made("S", "CharacterArray", "ab"), "INVOKE Filename \"withLengthValue\" USING N X RETURNING T\n"),
          "not supported: \"lessThan\" with T, which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx"),
     ];
@@ -3149,7 +3159,7 @@ fn micro_focus_association_instances() {
     assert_eq!(run(objects), "null\nban.\nself\n001\n");
     assert_eq!(
         run("INVOKE Association \"getkeySize\" RETURNING W"),
-        "not supported: \"getkeySize\" of an Association whose key is an object, as its page does not tell what it gives back then"
+        unsettled("UOO116", "not supported: \"getkeySize\" of an Association whose key is an object, as its page does not tell what it gives back then")
     );
     assert_eq!(
         run("INVOKE Association \"key\" USING A RETURNING A\nINVOKE A \"deepCopy\" RETURNING A"),
@@ -3208,7 +3218,7 @@ fn micro_focus_dictionary_of_associations() {
     // What the pages do not tell.
     assert_eq!(
         run(&format!("{make}INVOKE Association \"key\" USING D RETURNING B\nINVOKE D \"add\" USING B")),
-        "not supported: \"add\" of a Dictionary \"ofAssociations\" with B, which is not an instance of the Association template of the Dictionary, as the pages do not tell what it does then"
+        unsettled("UOO077", "not supported: \"add\" of a Dictionary \"ofAssociations\" with B, which is not an instance of the Association template of the Dictionary, as the pages do not tell what it does then")
     );
     assert_eq!(
         run(&format!("{make}MOVE \"xyz\" TO K\nINVOKE D \"associationAt\" USING K RETURNING B")),
@@ -3325,7 +3335,7 @@ fn micro_focus_dictionary_family() {
     let refusals = [
         ("MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "not supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and their keys are never the same"),
         ("MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "the Dictionary does not contain V for \"keyAtData\", so it raises an exception, which ends the run as no exception handler is registered"),
-        ("INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K", "not supported: \"keyAtDataByIdentity\" of a Dictionary whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"),
+        ("INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K", unsettled("UOO029", "not supported: \"keyAtDataByIdentity\" of a Dictionary whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them")),
         ("INVOKE D \"remove\" USING V", "Dictionary should not implement \"remove\", so it raises an exception, which ends the run as no exception handler is registered"),
         // "ofReferences" (cldict0t) and "withAll" (cldict13) send "shouldNotImplement" (dictinry.cbl).
         ("INVOKE Dictionary \"ofReferences\" USING N RETURNING E", "Dictionary should not implement \"ofReferences\", so it raises an exception, which ends the run as no exception handler is registered"),
@@ -3342,8 +3352,8 @@ fn micro_focus_dictionary_family() {
         ("MOVE \"MFCLtest\" TO Y\nINVOKE SystemDictionary \"at\" USING Y RETURNING P", "not supported: \"at\" of the SystemDictionary with a key which begins with \"MFCL\", as \"all class library keys are prefixed by the letters \"MFCL\"\" (clsyst00), and the class library keeps none of its own here"),
         ("INVOKE SystemDictionary \"at\" USING K RETURNING P", "the method \"at\" of the SystemDictionary takes a key of 32 characters, but K has 3, so it would read what is after it"),
         ("MOVE ALL \"a\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P", "not supported: \"atz\" of the SystemDictionary with Z, which has no null in its first 33 characters, as a key \"can be a maximum of 32 bytes excluding the null character\" (clsyst03)"),
-        ("MOVE X\"00\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P", "not supported: \"atz\" of the SystemDictionary with Z, whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined"),
-        ("INVOKE SymbolTable \"new\" RETURNING E\nMOVE \"abc\" TO Y\nINVOKE E \"atPut\" USING Y D", "not supported: \"atPut\" of a SymbolTable with Y, whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)"),
+        ("MOVE X\"00\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P", unsettled("UOO078", "not supported: \"atz\" of the SystemDictionary with Z, whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined")),
+        ("INVOKE SymbolTable \"new\" RETURNING E\nMOVE \"abc\" TO Y\nINVOKE E \"atPut\" USING Y D", unsettled("UOO079", "not supported: \"atPut\" of a SymbolTable with Y, whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)")),
         ("INVOKE SymbolTable \"new\" RETURNING E\nINVOKE E \"at\" USING Y RETURNING P", "not supported: the method \"at\" of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings (clsymb01, clsymb02), and not what its other methods do with them, in Server Express 2.0, 4.0 SP2 and 5.1 alike, of whose file symbtab.cbl Personal COBOL 1.1 has no source"),
         ("INVOKE SymbolTable \"ofValues\" USING C N RETURNING E", "not supported: the method \"ofValues\" of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which \"ofValues\" makes holds, in Server Express 2.0, 4.0 SP2 and 5.1 alike, of whose file symbtab.cbl Personal COBOL 1.1 has no source"),
         ("MOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nMOVE 2 TO W\nINVOKE A \"equalbyLengthValue\" USING W K RETURNING R", "not supported: \"equalbyLengthValue\" of an Association whose key has 3 bytes with the length 2, as associtn.cbl compares the size of the key, and the page tells of aLength"),
@@ -3388,7 +3398,7 @@ fn micro_focus_class_initialization() {
         "CLASS-ID. Extra EXTEND Account.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}\n    Extra IS CLASS \"extra\".\n\
          PROCEDURE DIVISION.\n    EXIT PROGRAM.\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Extra.\n"
     );
-    refused(&[&client(""), &extension], mf, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none");
+    refused(&[&client(""), &extension], mf, unsettled("UOO012", "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none"));
 }
 
 #[test]
@@ -3629,7 +3639,7 @@ fn micro_focus_callbacks() {
     );
     assert_eq!(
         run("INVOKE entryCallback \"new\" USING \"abcdefghijklmnopqrstuvwxyz12345\" RETURNING E"),
-        "not supported: a name of 31 characters for entryCallback, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one"
+        unsettled("UOO007", "not supported: a name of 31 characters for entryCallback, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one")
     );
     assert_eq!(run("INVOKE entryCallback \"new\" USING \"none\" RETURNING E\nINVOKE E \"invoke\""), "not supported: \"invoke\" of an entryCallback for \"none\", which is not a program of this run");
     // Page by page: of Callback "equal" (clcalb02), "finalize" (clcalb03) and "getReceiver"
@@ -3705,7 +3715,7 @@ fn micro_focus_exception_manager() {
     );
     let twice = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
                  INVOKE ExceptionManager \"register\" USING G C\nINVOKE ExceptionManager \"register\" USING G C";
-    assert_eq!(run(twice), "not supported: \"register\" of an object of greeter again, which has an exception handler, as the pages do not tell whether the new one replaces it");
+    assert_eq!(run(twice), unsettled("UOO011", "not supported: \"register\" of an object of greeter again, which has an exception handler, as the pages do not tell whether the new one replaces it"));
     let library = "SET G TO CharacterArray\nINVOKE ExceptionManager \"register\" USING G C";
     assert_eq!(run(library), "not supported: an exception handler for G, an object of the class library, whose exceptions have numbers in its message file, which no page gives");
     // "errorMessage": the messages of the class library, word for word those of oocobol.err of
@@ -3724,7 +3734,7 @@ fn micro_focus_exception_manager() {
     );
     assert_eq!(
         run("MOVE 10000 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T"),
-        "not supported: \"errorMessage\" of the exception 10000, whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)"
+        unsettled("UOO130", "not supported: \"errorMessage\" of the exception 10000, whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)")
     );
     assert_eq!(
         run("INVOKE ExceptionManager \"registerMessageString\" USING T RETURNING L"),
@@ -3898,7 +3908,7 @@ fn micro_focus_sorted_collection() {
     );
     assert_eq!(
         run(&format!("{make}{}INVOKE D \"size\" RETURNING N", add("addNoSort", &[1]))),
-        "\"size\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
+        unsettled("UOO001", "\"size\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)")
     );
     // "withAllandSortMethod" (clsrtd0e) of a collection of values, as for "setSortMethod".
     assert_eq!(
@@ -4026,10 +4036,10 @@ fn micro_focus_iterators_of_collections() {
         // "If acollection is of different size to this collection then raise an exception"
         // (clseqn12): "Collections are of differing sizes" (oocobol.err).
         (format!("{}{}INVOKE D \"withDo\" USING B M", values_of("B", "OrderedCollection", &[1]), callback("both")), format!("Collections are of differing sizes, for \"withDo\" of an OrderedCollection of 4 elements with B, which has 1{raises}")),
-        (format!("{}INVOKE D \"withDo\" USING D M", callback("both")), "not supported: \"withDo\" with collections \"ofValues\", as sequence.cbl of Personal COBOL 1.1 passes the data of the other collection with the length of the elements of this one, which the pages do not tell of".to_string()),
+        (format!("{}INVOKE D \"withDo\" USING D M", callback("both")), unsettled("UOO033", "not supported: \"withDo\" with collections \"ofValues\", as sequence.cbl of Personal COBOL 1.1 passes the data of the other collection with the length of the elements of this one, which the pages do not tell of").to_string()),
         (format!("{}{}INVOKE B \"do\" USING M", values_of("B", "Bag", &[5, 7]), callback("show")), "not supported: \"do\" of a Bag with elements which are not equal, as it \"stores non-ordered elements\" (clbagg00, clvalu00) and no page tells in which order it passes them".to_string()),
         (format!("{}INVOKE B \"reverseDo\" USING M", values_of("B", "Bag", &[5])), "not supported: the method \"reverseDo\" of a Bag, which its class does not have: of the iterator methods it has those of Collection (clcoll00) and of its own class".to_string()),
-        (format!("INVOKE Array \"ofValues\" USING COBOLComp5 L RETURNING T\n{}INVOKE T \"do\" USING M", callback("show")), "not supported: \"do\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds".to_string()),
+        (format!("INVOKE Array \"ofValues\" USING COBOLComp5 L RETURNING T\n{}INVOKE T \"do\" USING M", callback("show")), unsettled("UOO026", "not supported: \"do\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds").to_string()),
         ("SET B TO D\nINVOKE D \"do\" USING B".to_string(), "not supported: \"do\" with B, which is not a Callback, as its pages tell only of \"a Callback pointing to a method\" (clcoll0k, opfwcl)".to_string()),
     ];
     for (statements, expected) in &refusals {
@@ -4048,10 +4058,10 @@ fn micro_focus_collection_pages() {
     let refusals = [
         // "Remove the element at index position anIndex" (cldyar0n), which does not tell what it
         // does with an index out of bounds.
-        (format!("{ordered}MOVE 3 TO F\nINVOKE D \"removeAtIndex\" USING F RETURNING E"), "not supported: \"removeAtIndex\" of F, which is 3, out of the bounds of the OrderedCollection, as the class library reference does not tell what it does then".to_string()),
+        (format!("{ordered}MOVE 3 TO F\nINVOKE D \"removeAtIndex\" USING F RETURNING E"), unsettled("UOO086", "not supported: \"removeAtIndex\" of F, which is 3, out of the bounds of the OrderedCollection, as the class library reference does not tell what it does then").to_string()),
         // "Cause this Sequenced collection to become larger or smaller" (clseqn0k), which does not
         // tell what it gives back.
-        (format!("{ordered}INVOKE D \"asArray\" RETURNING T\nINVOKE T \"growTo\" USING N RETURNING K"), "not supported: \"growTo\" with K after RETURNING, as the class library reference does not tell what it gives back".to_string()),
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING T\nINVOKE T \"growTo\" USING N RETURNING K"), unsettled("UOO105", "not supported: \"growTo\" with K after RETURNING, as the class library reference does not tell what it gives back").to_string()),
         (format!("{}INVOKE D \"setSortEntry\" USING W", values_of("D", "SortedCollection", &[5])), "not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".to_string()),
         // "privatenew" (clvalu0e) with a length of an element other than "ofValues" and
         // "ofReferences" send (valueset.cbl).
@@ -4260,13 +4270,13 @@ fn micro_focus_whole_collections() {
         ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as of the class library it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
         // "of the same species" (cldyar0h, clsrtd0d), or a "copy" (dynarray.cbl).
         (format!("{sorted}INVOKE D \"deepCopy\" RETURNING S"), "not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".to_string()),
-        (format!("{sorted}MOVE 3 TO E\nINVOKE D \"addNoSort\" USING E\nINVOKE D \"deepCopy\" RETURNING S"), "\"deepCopy\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)".to_string()),
+        (format!("{sorted}MOVE 3 TO E\nINVOKE D \"addNoSort\" USING E\nINVOKE D \"deepCopy\" RETURNING S"), unsettled("UOO001", "\"deepCopy\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)").to_string()),
         // "going down lnkDepth levels" (clcoll0m), of a Bag "up to a depth lnkDepth" (clbagg0e).
         (format!("{ordered}MOVE 0 TO U\nINVOKE D \"deepFinalizeWithDepth\" USING U RETURNING S"), "not supported: \"deepFinalizeWithDepth\" with lnkDepth 0, as its page tells what 1 and 2 do, going down lnkDepth levels (clcoll0m)".to_string()),
         (format!("INVOKE Bag \"ofReferences\" USING N RETURNING B\n{apple}INVOKE B \"add\" USING T\nINVOKE B \"add\" USING T\nMOVE 1 TO U\nINVOKE B \"deepFinalizeWithDepth\" USING U RETURNING S"), "not supported: \"deepFinalizeWithDepth\" of a Bag, which would send \"finalize\" twice to a CharacterArray, which it holds more than once, as its page tells that it destroys the elements and not that it destroys one again (clcoll0m)".to_string()),
         // The sort method gets object references (opfwcl, rhclex05).
         (format!("{ordered}INVOKE D \"asSortedCollectionWithSort\" USING D W RETURNING S"), "not supported: \"asSortedCollectionWithSort\" of an OrderedCollection \"ofValues\", as the sort method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data".to_string()),
-        ("INVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE T \"asSortedCollection\" RETURNING S".to_string(), "not supported: \"asSortedCollection\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds".to_string()),
+        ("INVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE T \"asSortedCollection\" RETURNING S".to_string(), unsettled("UOO026", "not supported: \"asSortedCollection\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds").to_string()),
     ];
     for (statements, expected) in &refusals {
         assert_eq!(mf_collections(statements), *expected, "{statements}");
@@ -4382,13 +4392,13 @@ fn micro_focus_dictionary_keys_with_equal_and_hash() {
                    INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE A \"setkey\" USING S";
     assert_eq!(
         keyed(&hash_and_equal(), unknown),
-        "hash 01\nnot supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds with a new key whose \"hash\" is not known, by which \"findKey\" would look for it, as that of Base is the object handle, which no page tells"
+        unsettled("UOO031", "hash 01\nnot supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds with a new key whose \"hash\" is not known, by which \"findKey\" would look for it, as that of Base is the object handle, which no page tells")
     );
     let plain = "INVOKE Dictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\n\
                  INVOKE Association \"key\" USING S RETURNING A\nINVOKE D \"add\" USING A\nINVOKE A \"setkey\" USING K1";
     assert_eq!(
         keyed(&hash_and_equal(), plain),
-        "not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, which then finds it by its new key in the place of the old one, which is not known, as the dictionary holds keys of a \"hash\" of the class library, for which the places are not kept, as that of Base is the object handle, which no page tells"
+        unsettled("UOO030", "not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, which then finds it by its new key in the place of the old one, which is not known, as the dictionary holds keys of a \"hash\" of the class library, for which the places are not kept, as that of Base is the object handle, which no page tells")
     );
     let identity = "INVOKE IdentityDictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE Association \"key\" USING K1 RETURNING A\nINVOKE D \"add\" USING A\n\
                     INVOKE A \"setkey\" USING K2";
@@ -4567,4 +4577,53 @@ fn undefined_bytes_passed_by_invoke() {
         &format!("Account 000001 balance        0\nABCD|\n{undefined}"),
     );
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// [MF] The points of the class library which no manual settles (`unspecified/objects.toml`, codes
+/// UOO; docs/unspecified-behaviour.md): each is of Micro Focus, records no value, and is refused at
+/// every level, with its search record, which names the pages of the class library reference of
+/// Server Express 2.0 and 4.0 SP2 that are silent or call the result undefined (as clsrtd03,
+/// clchar14, clbase04, clbase25, clflnm0d).
+#[test]
+fn micro_focus_class_library_points_are_refused_at_every_level() {
+    use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
+    let points: Vec<_> = registry().points().filter(|p| p.code.starts_with("UOO")).collect();
+    assert_eq!(points.len(), 85);
+    for p in points {
+        assert_eq!(p.scope, "MF", "{}", p.code);
+        assert!(p.values.is_empty() && p.measured.is_empty() && p.unguaranteed.is_none(), "{}: the class library executes no value", p.code);
+        for level in Level::ALL {
+            let Decision::Refuse(r) = registry().decide(&p.code, &Policy::all(level)) else { panic!("{} is accepted at {level}", p.code) };
+            assert!(r.levels.is_empty() && r.text.contains(&p.searched) && r.text.ends_with("; no level accepts it"), "{}", r.text);
+            assert!(r.text.starts_with(&format!("{} {}, {}: ", p.code, p.name, p.class)), "{}", r.text);
+        }
+    }
+}
+
+/// [MF] The class library asks the registry with the policy of the run unit, that of its first
+/// program, as the characters of the run are: at each level the point is refused, and the text tells
+/// why ("className" of a class object, UOO131: no page tells it, clbase07 and base.cbl of Personal
+/// COBOL for Windows 1.1). The text of the place stays first; what the registry adds is in brackets.
+#[test]
+fn micro_focus_class_library_points_by_the_policy() {
+    use cobaltite_rules::unspecified::{registry, Level, Policy};
+    let sources = [mf_client(MF_DATA, "INVOKE Account \"className\" RETURNING B"), mf_account()];
+    let sources: Vec<&str> = sources.iter().map(String::as_str).collect();
+    let point = registry().point("UOO131").unwrap();
+    let place = "not supported: the method \"className\" of Base of the class library, for a class object";
+    for (level, why) in [
+        (Level::Refuse, String::new()),
+        (Level::Measured, "; measured was asked, but no source may be measured for MF".to_string()),
+        (Level::Unguaranteed, "; unguaranteed was asked, but no choice is recorded".to_string()),
+    ] {
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        rules.unspecified = Policy::all(level);
+        let programs = lowered_by(&sources, Dialect::MicroFocus, std::sync::Arc::new(rules)).unwrap();
+        let text = outcome_of(&programs, "");
+        let added = format!(
+            " (UOO131 unspecified.objects.class-name-of-class-object, unknown: className of a class object is not settled by the manuals (searched: {}){why}; no level accepts it)",
+            point.searched
+        );
+        assert!(text.starts_with(place) && text.ends_with(&added), "{level}: {text}");
+    }
 }

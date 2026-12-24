@@ -580,6 +580,7 @@ impl<'a> Gen<'a> {
                 external_files,
                 name: p.name.clone(),
                 rules: p.rules,
+                unspecified: p.unspecified.clone(),
                 windows: p.windows,
                 native_floating_point: p.native_floating_point,
                 comma_is_point: p.comma_is_point,

@@ -246,6 +246,10 @@ pub struct Program {
     /// The places of its reports, which no item has.
     pub report_storage: ReportStorage,
     pub rules: Rules,
+    /// The policy of the user for behaviour no manual settles, for the file of the program
+    /// (docs/unspecified-behaviour.md): what the places which are reached while it runs ask
+    /// [`cobaltite_rules::unspecified::Registry::decide`] with, as the class library does.
+    pub unspecified: cobaltite_rules::unspecified::Policy,
     /// Whether the platform of its rules is Windows, or UNIX; `None` if it is not known.
     pub windows: Option<bool>,
     /// [MF] Compiled with NATIVE-FLOATING-POINT: its COMP-1 and COMP-2 are IEEE whatever MAINFRAME_FLOATING_POINT and

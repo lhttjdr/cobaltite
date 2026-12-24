@@ -577,10 +577,10 @@ impl<'a> Machine<'a> {
         };
         let program = &self.programs[own];
         if !program.parameters.is_empty() || program.returning.is_some() {
-            return wrong(format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets"));
+            return wrong(decide("UOO002", self.unspecified(), format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets")));
         }
         if let Returning::Item(to) = &invoke.returning {
-            return wrong(format!("not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"", to.name));
+            return wrong(decide("UOO003", self.unspecified(), format!("not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"", to.name)));
         }
         // It can ask for the message with "whatdidntIUnderstand" (clbase25).
         self.not_understood.push((self.callers.len() + 1, object, name.to_string()));
@@ -712,10 +712,10 @@ impl<'a> Machine<'a> {
                 [] => {}
                 [one] => return Ok(Some(*one)),
                 [..] => {
-                    return wrong(format!(
+                    return wrong(decide("UOO004", self.unspecified(), format!(
                         "not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed",
                         self.class_name(k)
-                    ))
+                    )))
                 }
             }
         }
@@ -904,7 +904,7 @@ impl<'a> Machine<'a> {
                         return wrong(format!("the method {method:?} takes an object, but {} is not an object reference", delegate.place.name));
                     }
                     let Some(d) = self.object_in(&delegate.place)? else {
-                        return wrong(format!("not supported: \"setDelegate\" with {}, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one", delegate.place.name));
+                        return wrong(decide("UOO005", self.unspecified(), format!("not supported: \"setDelegate\" with {}, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one", delegate.place.name)));
                     };
                     self.delegates.insert(object, d);
                 }
@@ -928,7 +928,7 @@ impl<'a> Machine<'a> {
                     has_dependents: m.dependents.has_any(x),
                     is_executing: m.current.object == Some(x) || m.callers.iter().any(|f| f.object == Some(x)),
                 };
-                if let Some(why) = becomes_refused(of(self, object), found.map(|x| of(self, x)), &other.place.name) {
+                if let Some(why) = becomes_refused(self.unspecified(), of(self, object), found.map(|x| of(self, x)), &other.place.name) {
                     return wrong(why);
                 }
                 self.objects.swap(object, found.expect("it is not null"));
@@ -1080,7 +1080,7 @@ impl<'a> Machine<'a> {
             "whatdidntIUnderstand" => {
                 no_arguments(method)?;
                 let running = self.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.as_str());
-                let message = cobaltite_runtime::objects::not_understood(running).map_err(Problem::Text)?;
+                let message = cobaltite_runtime::objects::not_understood(self.unspecified(), running).map_err(Problem::Text)?;
                 let made = self.new_characters(self.in_source(method, &message)?);
                 self.give_object(method, invoke, Some(made))?;
             }
@@ -1168,7 +1168,7 @@ impl<'a> Machine<'a> {
             }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
-                return wrong(cobaltite_runtime::objects::not_executed(method, of));
+                return wrong(cobaltite_runtime::objects::not_executed(self.unspecified(), method, of));
             }
         }
         Ok(invoke.then)
@@ -1269,9 +1269,9 @@ impl<'a> Machine<'a> {
     fn name_for_people(&self, method: &str, class: usize) -> Result1<String> {
         let Unit::Class { name, word, .. } = &self.programs[class].unit else { unreachable!("it is a class") };
         if word.to_lowercase() != *name {
-            return wrong(format!(
+            return wrong(decide("UOO006", self.unspecified(), format!(
                 "not supported: {method:?} of an object of {word}, whose file is {name:?}: whether the class library takes the name of CLASS-ID or that of the file, the manual does not tell"
-            ));
+            )));
         }
         Ok(name.clone())
     }
@@ -1498,7 +1498,7 @@ impl<'a> Machine<'a> {
             return wrong(format!("not supported: a name with x\"00\" in it for {which}, as its pages tell only of a space after it"));
         }
         if name.len() > 30 {
-            return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len()));
+            return wrong(decide("UOO007", self.unspecified(), format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len())));
         }
         Ok((self.name_in_source(name, &format!("the name which {} gives to {which}", argument.place.name))?, name.to_vec()))
     }
@@ -1555,7 +1555,7 @@ impl<'a> Machine<'a> {
             }
             let i = self.integer(&n.place)?;
             let Some(range) = usize::try_from(i).ok().filter(|&i| i >= 1).and_then(|i| parameters.get(i - 1)) else {
-                return wrong(format!("not supported: \"getParameter\" {i} of {which} with {} parameters, as the page does not tell what it gives back then (clentr07)", parameters.len()));
+                return wrong(decide("UOO008", self.unspecified(), format!("not supported: \"getParameter\" {i} of {which} with {} parameters, as the page does not tell what it gives back then (clentr07)", parameters.len())));
             };
             let bytes = &self.memory[range.clone()];
             let o = bytes.iter().fold(0u64, |n, b| n << 8 | *b as u64);
@@ -1578,11 +1578,11 @@ impl<'a> Machine<'a> {
             let is_same = match (receiver, other) {
                 (Some(r), Some(Library::Callback { receiver, message: m, .. })) => r == receiver && m.eq_ignore_ascii_case(&message),
                 (None, Some(Library::EntryCallback { entry, .. })) if entry != message && entry.eq_ignore_ascii_case(&message) => {
-                    return wrong(format!("not supported: \"equal\" of entryCallbacks for {message:?} and {entry:?}, as the page does not tell whether names of entry-points have case"));
+                    return wrong(decide("UOO009", self.unspecified(), format!("not supported: \"equal\" of entryCallbacks for {message:?} and {entry:?}, as the page does not tell whether names of entry-points have case")));
                 }
                 (None, Some(Library::EntryCallback { entry, .. })) => entry == message,
                 (None, Some(Library::Callback { .. })) => {
-                    return wrong("not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it".into());
+                    return wrong(decide("UOO010", self.unspecified(), "not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it".into()));
                 }
                 _ => false,
             };
@@ -1740,7 +1740,7 @@ impl<'a> Machine<'a> {
                 _ => return wrong(format!("the method \"register\" takes a Callback as the handler, but {} does not refer to one", handler.place.name)),
             };
             if self.handlers.iter().any(|&(o, _)| o == object) {
-                return wrong(format!("not supported: \"register\" of {} again, which has an exception handler, as the pages do not tell whether the new one replaces it", self.object_for_people(object)));
+                return wrong(decide("UOO011", self.unspecified(), format!("not supported: \"register\" of {} again, which has an exception handler, as the pages do not tell whether the new one replaces it", self.object_for_people(object))));
             }
             self.handlers.push((object, callback));
         } else if is("cancel") {
@@ -2053,6 +2053,12 @@ impl<'a> Objects for Machine<'a> {
         }
     }
 
+    /// That of the run unit, of its first program, as the characters of the run are (`run_in`), in compiled
+    /// programs too.
+    fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
+        &self.programs[0].unspecified
+    }
+
     fn is_finalizing(&self, object: usize) -> bool {
         self.finalizings.iter().any(|f| f.removed && f.collection == object)
     }
@@ -2127,6 +2133,10 @@ impl Objects for Call<'_, '_, '_> {
 
     fn error_text(error: Problem) -> String {
         <Machine as Objects>::error_text(error)
+    }
+
+    fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
+        Objects::unspecified(&*self.m)
     }
 
     fn is_finalizing(&self, object: usize) -> bool {

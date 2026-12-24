@@ -325,7 +325,7 @@ impl Ctx {
                 [] => {}
                 [one] => return Ok(Some(*one)),
                 [..] => {
-                    return Err(format!("not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed", self.class_name(k)));
+                    return Err(library::decide("UOO004", library::Objects::unspecified(self), format!("not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed", self.class_name(k))));
                 }
             }
         }
@@ -477,13 +477,13 @@ impl Ctx {
             self.fail(&format!("{what} {class_name} does not understand {name:?}, so Base stops the run"));
         };
         if let UnitMeta::Method { returns: true, .. } | UnitMeta::Method { has_parameters: true, .. } = self.unit(own) {
-            self.fail(&format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets"));
+            self.fail(&library::decide("UOO002", library::Objects::unspecified(&*self), format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets")));
         }
         if !given.ptr.is_null() {
-            let text = format!(
+            let text = library::decide("UOO003", library::Objects::unspecified(&*self), format!(
                 "not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"",
                 self.text(given.name)
-            );
+            ));
             self.fail(&text);
         }
         // Without the arguments. It can ask for the message with "whatdidntIUnderstand" (clbase25).
@@ -682,7 +682,7 @@ impl Ctx {
                         self.fail(&text);
                     }
                     let Some(d) = self.object_in(delegate.ptr, delegate.len, delegate.name) else {
-                        let text = format!("not supported: \"setDelegate\" with {}, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one", self.text(delegate.name));
+                        let text = library::decide("UOO005", library::Objects::unspecified(&*self), format!("not supported: \"setDelegate\" with {}, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one", self.text(delegate.name)));
                         self.fail(&text);
                     };
                     self.objects.delegates.insert(object, (d, delegate.len));
@@ -711,7 +711,7 @@ impl Ctx {
                     is_executing: objects.current.contains(&x),
                 };
                 let name = self.text(other.name).to_string();
-                if let Some(why) = library::becomes_refused(of(object), found.map(of), &name) {
+                if let Some(why) = library::becomes_refused(library::Objects::unspecified(&*self), of(object), found.map(of), &name) {
                     self.fail(&why);
                 }
                 self.objects.all.swap(object, found.expect("it is not null"));
@@ -848,7 +848,7 @@ impl Ctx {
             "whatdidntIUnderstand" => {
                 no_arguments(self, method);
                 let running = self.objects.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.clone());
-                match cobaltite_runtime::objects::not_understood(running.as_deref()) {
+                match cobaltite_runtime::objects::not_understood(library::Objects::unspecified(&*self), running.as_deref()) {
                     Ok(message) => {
                         let bytes = self.in_source(method, &message);
                         self.give_characters(program, method, given, bytes);
@@ -934,7 +934,8 @@ impl Ctx {
             }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
-                self.fail(&library::not_executed(method, of));
+                let text = library::not_executed(library::Objects::unspecified(&*self), method, of);
+                self.fail(&text);
             }
         }
         DONE
@@ -982,9 +983,9 @@ impl Ctx {
     fn name_for_people(&mut self, method: &str, class: usize) -> String {
         let UnitMeta::Class { name, word, .. } = self.unit(class).clone() else { unreachable!("it is a class") };
         if word.to_lowercase() != name {
-            self.fail(&format!(
+            self.fail(&library::decide("UOO006", library::Objects::unspecified(&*self), format!(
                 "not supported: {method:?} of an object of {word}, whose file is {name:?}: whether the class library takes the name of CLASS-ID or that of the file, the manual does not tell"
-            ));
+            )));
         }
         name
     }
@@ -1187,6 +1188,11 @@ impl library::Objects for Ctx {
         error
     }
 
+    /// That of the run unit, of its first program, as the characters of the run are, in the interpreter too.
+    fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
+        &self.meta.programs[0].unspecified
+    }
+
     fn is_finalizing(&self, object: usize) -> bool {
         self.objects.finalizings.iter().any(|f| f.removed && f.collection == object)
     }
@@ -1273,6 +1279,10 @@ impl library::Objects for Call<'_, '_> {
 
     fn error_text(error: String) -> String {
         error
+    }
+
+    fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
+        library::Objects::unspecified(&*self.ctx)
     }
 
     fn is_finalizing(&self, object: usize) -> bool {

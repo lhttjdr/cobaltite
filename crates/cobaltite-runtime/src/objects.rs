@@ -14,6 +14,8 @@ pub use hashing::Table;
 pub use sorter::{characters_come_first, value_comes_first, Sorter, Step as SortStep};
 pub use iterating::{iteration, quit_elsewhere_refused, quits_iteration, Answer, Answered, Call as IteratorCall, How, Iteration, Passed, ITERATORS};
 
+use cobaltite_rules::unspecified::{registry, Decision, Policy};
+
 use crate::{is_little, Kind, Repr};
 
 /// [MF] The file of CharacterArray in the class library: "CharacterArray is class "chararry""
@@ -54,9 +56,9 @@ impl Text {
 
 /// [MF] Characters folded to lower or upper case (clchar06, clchar0a, clbyar06, clbyar0a):
 /// those of ASCII; what folding does to others, the pages do not tell.
-pub fn folded(text: &[u8], upper: bool, method: &str, which: &str) -> Result<Vec<u8>, String> {
+pub fn folded(policy: &Policy, text: &[u8], upper: bool, method: &str, which: &str) -> Result<Vec<u8>, String> {
     if let Some(b) = text.iter().find(|b| !b.is_ascii()) {
-        return Err(format!("not supported: {method:?} of {which} with the byte x\"{b:02X}\", which is not of ASCII, as the class library reference does not tell how it is folded"));
+        return Err(decide("UOO037", policy, format!("not supported: {method:?} of {which} with the byte x\"{b:02X}\", which is not of ASCII, as the class library reference does not tell how it is folded")));
     }
     Ok(if upper { text.to_ascii_uppercase() } else { text.to_ascii_lowercase() })
 }
@@ -64,13 +66,13 @@ pub fn folded(text: &[u8], upper: bool, method: &str, which: &str) -> Result<Vec
 /// [MF] "converting this instance from an external filename to an internal one. This means
 /// stripping any enclosing quotes from the value" (clchar05, clbyar05): a quote or an apostrophe
 /// at both ends. One at a single end, the page does not tell what becomes of.
-pub fn internal_filename(text: &[u8], which: &str) -> Result<Vec<u8>, String> {
+pub fn internal_filename(policy: &Policy, text: &[u8], which: &str) -> Result<Vec<u8>, String> {
     let is_quote = |b: Option<&u8>| matches!(b, Some(b'"' | b'\''));
     match (text.first(), text.last()) {
         (Some(f), Some(l)) if text.len() >= 2 && is_quote(Some(f)) && f == l => Ok(text[1..text.len() - 1].to_vec()),
-        (f, l) if is_quote(f) || is_quote(l) => Err(format!(
+        (f, l) if is_quote(f) || is_quote(l) => Err(decide("UOO038", policy, format!(
             "not supported: \"asInternalFilename\" of {which} which has a quote at one end only, or different ones at its ends, as the class library reference does not tell what it does then"
-        )),
+        ))),
         _ => Ok(text.to_vec()),
     }
 }
@@ -91,8 +93,8 @@ pub fn lines(text: &[u8]) -> Vec<Vec<u8>> {
 
 /// [MF] "Assumes contents of this instance are numbers and returns as a PIC S9(9) COMP-5"
 /// (clchar02, clbyar02): of digits only, as what it does with others, the pages do not tell.
-pub fn digits_value(text: &[u8], which: &str) -> Result<i32, String> {
-    let refused = || format!("not supported: \"asCOMP5\" of {which} which is not only digits of a number up to 999999999, as the class library reference does not tell what it does then");
+pub fn digits_value(policy: &Policy, text: &[u8], which: &str) -> Result<i32, String> {
+    let refused = || decide("UOO039", policy, format!("not supported: \"asCOMP5\" of {which} which is not only digits of a number up to 999999999, as the class library reference does not tell what it does then"));
     if text.is_empty() || text.len() > 9 || !text.iter().all(u8::is_ascii_digit) {
         return Err(refused());
     }
@@ -619,6 +621,18 @@ pub fn wrong<T, E: From<String>>(text: String) -> Result<T, E> {
     Err(E::from(text))
 }
 
+/// [MF] A place of the class library which no manual settles (docs/unspecified-behaviour.md): the
+/// text of the place, `place`, with what the registry decides at its point `code` under `policy`,
+/// the policy of the run unit ([`Objects::unspecified`]). No point of the class library records a
+/// value which a level could take (`unspecified/objects.toml`), so each is refused at every level;
+/// a value recorded later is refused here too, with the code, until the class library executes it.
+pub fn decide(code: &str, policy: &Policy, place: String) -> String {
+    match registry().decide(code, policy) {
+        Decision::Refuse(r) => r.with(&place),
+        Decision::Accept { value, notice } => format!("{place} ({}: {} takes {value}, which the class library of Cobaltite does not execute)", notice.code, notice.level),
+    }
+}
+
 /// [MF] What a collection raises, which ends the run, as no exception handler is registered
 /// (20.2.6). If the program set a system exception handler of its own, the exception goes to it,
 /// with a number of the class library which no page gives.
@@ -716,6 +730,10 @@ pub trait Objects {
     fn object_for_people(&self, object: usize) -> String;
     /// The text of an error, for a comparison which ends a method of the class library.
     fn error_text(error: Self::Error) -> String;
+    /// The policy of the user for behaviour no manual settles, of the run unit: that of its first
+    /// program, as the characters of the run are, in the interpreter and compiled programs alike.
+    /// [`decide`] asks the registry with it.
+    fn unspecified(&self) -> &Policy;
     /// [MF] Whether it is an OrderedCollection or SortedCollection which sends "finalize" to the
     /// elements which "removeFirstandFinalize" or "removeLastandFinalize" removed, see
     /// [`Left::Finalize`].
@@ -1137,28 +1155,29 @@ pub fn chararry_branch<O: Host + ?Sized>(h: &O, text: Text, name: &str, read: &[
     }
 }
 
-/// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
-pub fn not_executed(method: &str, of: &str) -> String {
-    let why = match method {
-        "className" => ", for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells",
-        "addSpy" | "addSpyCallback" | "removeSpy" | "removeSpyCallback" => ", as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)",
-        "getSignalHandlers" => ", as the page does not tell which objects the handlers are which it gives back (clbase0v)",
-        "disconnectSignal" => ", as the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)",
-        "removeSignalDependant" => ", as the page does not tell what the signal dependency list is (clbase1v)",
-        "duplicatesNotOK" => ", as the page does not tell which exception it raises (clbase0r)",
-        "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" | "translateEventToSignal" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase0l, clbase0o, clbase1y, clbase23, clbase24), which are not executed",
-        "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
-        "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)",
-        "getTraceLevel" | "setTraceLevel" => ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)",
-        "registerBaseMessageFile" => ", as the message file handler which it gives back is of a class which is not executed (clbase1u)",
-        "allClasses" | "allInstances" | "allmethods" | "immediatesubclasses" => ", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
-        "getFileName" => ", as the page does not tell of which class the object is which it gives back (clbeha08)",
-        "GetNumberOfObjects" => ", as the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)",
-        "handlefromfilename" | "handlefromfilenameAndClassName" => ", as the page does not tell what it gives for a file which no class of the run has, nor whether it loads one (clbeha0a, clbeha0h)",
-        "newIndexedInstance" => ", as the page does not tell how a class written in COBOL reaches the indexed part of its instances (clbeha0k)",
-        _ => "",
-    };
-    format!("not supported: the method {method:?} of {of} of the class library{why}")
+/// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short;
+/// where the page is silent, with the decision of the registry under `policy`.
+pub fn not_executed(policy: &Policy, method: &str, of: &str) -> String {
+    let place = |why: &str| format!("not supported: the method {method:?} of {of} of the class library{why}");
+    match method {
+        "className" => decide("UOO131", policy, place(", for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells")),
+        "addSpy" | "addSpyCallback" | "removeSpy" | "removeSpyCallback" => decide("UOO040", policy, place(", as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)")),
+        "getSignalHandlers" => decide("UOO041", policy, place(", as the page does not tell which objects the handlers are which it gives back (clbase0v)")),
+        "disconnectSignal" => decide("UOO042", policy, place(", as the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)")),
+        "removeSignalDependant" => decide("UOO043", policy, place(", as the page does not tell what the signal dependency list is (clbase1v)")),
+        "duplicatesNotOK" => decide("UOO044", policy, place(", as the page does not tell which exception it raises (clbase0r)")),
+        "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" | "translateEventToSignal" => place(", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase0l, clbase0o, clbase1y, clbase23, clbase24), which are not executed"),
+        "copyContents" => decide("UOO045", policy, place(", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)")),
+        "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => decide("UOO132", policy, place(", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)")),
+        "getTraceLevel" | "setTraceLevel" => decide("UOO046", policy, place(", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)")),
+        "registerBaseMessageFile" => place(", as the message file handler which it gives back is of a class which is not executed (clbase1u)"),
+        "allClasses" | "allInstances" | "allmethods" | "immediatesubclasses" => decide("UOO047", policy, place(", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)")),
+        "getFileName" => decide("UOO048", policy, place(", as the page does not tell of which class the object is which it gives back (clbeha08)")),
+        "GetNumberOfObjects" => decide("UOO049", policy, place(", as the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)")),
+        "handlefromfilename" | "handlefromfilenameAndClassName" => decide("UOO050", policy, place(", as the page does not tell what it gives for a file which no class of the run has, nor whether it loads one (clbeha0a, clbeha0h)")),
+        "newIndexedInstance" => decide("UOO051", policy, place(", as the page does not tell how a class written in COBOL reaches the indexed part of its instances (clbeha0k)")),
+        _ => place(""),
+    }
 }
 
 /// [MF] "whatdidntIUnderstand" of Base: "Return the message this object did not understand. This
@@ -1169,12 +1188,12 @@ pub fn not_executed(method: &str, of: &str) -> String {
 /// the only one here, folds "method names invoked by the program being compiled to lower case"
 /// (optrbl of Server Express 4.0 SP2), which is what a literal gives; whether it folds the name
 /// in an item, no page tells, which matters only for one with upper case letters.
-pub fn not_understood(running: Option<&str>) -> Result<String, String> {
+pub fn not_understood(policy: &Policy, running: Option<&str>) -> Result<String, String> {
     let Some(message) = running else {
-        return Err("\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)".into());
+        return Err(decide("UOO052", policy, "\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)".into()));
     };
     if message.chars().any(|c| c.is_uppercase()) {
-        return Err(format!("not supported: \"whatdidntIUnderstand\" for {message:?}, which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item"));
+        return Err(decide("UOO133", policy, format!("not supported: \"whatdidntIUnderstand\" for {message:?}, which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item")));
     }
     Ok(message.to_string())
 }
@@ -1223,28 +1242,28 @@ pub struct Becoming {
 /// what an object has besides its data and class, a delegate or exception handlers, and a
 /// method of it which is executing, whose SELF and data would change under it, the page does
 /// not tell of. Why it is not executed, if it is not; `other` is `None` for null.
-pub fn becomes_refused(receiver: Becoming, other: Option<Becoming>, name: &str) -> Option<String> {
+pub fn becomes_refused(policy: &Policy, receiver: Becoming, other: Option<Becoming>, name: &str) -> Option<String> {
     let Some(other) = other else {
-        return Some(format!("not supported: \"becomes\" with {name}, which is null, as the page does not tell whether references to the object become null (clbase04)"));
+        return Some(decide("UOO053", policy, format!("not supported: \"becomes\" with {name}, which is null, as the page does not tell whether references to the object become null (clbase04)")));
     };
     let either = |f: fn(&Becoming) -> bool| f(&receiver) || f(&other);
     if either(|b| b.is_class) {
-        return Some(r#"not supported: "becomes" of a class object or with one, as "It is not advised to send this message to a class or to send a class as a parameter" (clbase04) and the page does not tell what it does then"#.to_string());
+        return Some(decide("UOO054", policy, r#"not supported: "becomes" of a class object or with one, as "It is not advised to send this message to a class or to send a class as a parameter" (clbase04) and the page does not tell what it does then"#.to_string()));
     }
     if other.is_gone {
         return Some(format!("\"becomes\" with {name}, which refers to an object which \"finalize\" destroyed"));
     }
     if either(|b| b.has_delegate) {
-        return Some("not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the object (clbase04)".to_string());
+        return Some(decide("UOO055", policy, "not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the object (clbase04)".to_string()));
     }
     if either(|b| b.has_dependents) {
-        return Some("not supported: \"becomes\" of an object which has dependents or is one, or with one, as the page does not tell whether they go with the object (clbase04)".to_string());
+        return Some(decide("UOO056", policy, "not supported: \"becomes\" of an object which has dependents or is one, or with one, as the page does not tell whether they go with the object (clbase04)".to_string()));
     }
     if either(|b| b.has_handler) {
-        return Some("not supported: \"becomes\" of an object for which the ExceptionManager registered a handler or with one, as the page does not tell whether the handler goes with the object (clbase04)".to_string());
+        return Some(decide("UOO057", policy, "not supported: \"becomes\" of an object for which the ExceptionManager registered a handler or with one, as the page does not tell whether the handler goes with the object (clbase04)".to_string()));
     }
     if either(|b| b.is_executing) {
-        return Some("not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data are then (clbase04)".to_string());
+        return Some(decide("UOO058", policy, "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data are then (clbase04)".to_string()));
     }
     None
 }
@@ -1311,12 +1330,12 @@ pub fn to_nil<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<()
         // "Raise an exception as there can be no instances of NULL" (clnill09).
         Some("new") => return raised("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09)".into()),
         Some("storingObjects") => {
-            return wrong("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back".into());
+            return wrong(decide("UOO059", h.unspecified(), "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back".into()));
         }
         Some(_) => unreachable!("all methods of the NilObject are above"),
         // What the NilObject has of Behavior and Base, the reference does not tell.
         None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => {
-            return wrong(format!("not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"));
+            return wrong(decide("UOO060", h.unspecified(), format!("not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior")));
         }
         // "Should you accidentally send a message to the NilObject it will raise a
         // "doesNotUnderstand" exception" (10.6.1).
@@ -1390,7 +1409,7 @@ fn remove_and_finalize<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], 
     let which = if sorted.is_some() { "a SortedCollection" } else { "an OrderedCollection" };
     // (clsrtd03)
     if sorted.as_ref().is_some_and(|s| s.is_unsorted) {
-        return wrong(format!("{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"));
+        return wrong(decide("UOO001", h.unspecified(), format!("{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)")));
     }
     let [n] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
     if let Some(Given { name: to, .. }) = h.returning() {
@@ -1688,7 +1707,7 @@ pub fn compared_with<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg
     match h.object_in(argument)?.filter(|&o| !h.is_gone(o)).and_then(|o| h.library(o)) {
         Some(Library::Characters(c, _)) => Ok(c.clone()),
         Some(Library::Value(t, bytes)) if t.intrinsic == Intrinsic::PicX => Ok(bytes.clone()),
-        Some(Library::Undefined(_, t)) => wrong(format!("not supported: {method:?} with {}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", h.name_of(argument), t.a())),
+        Some(Library::Undefined(_, t)) => wrong(decide("UOO036", h.unspecified(), format!("not supported: {method:?} with {}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", h.name_of(argument), t.a()))),
         _ => wrong(format!("not supported: {method:?} with {}, which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx", h.name_of(argument))),
     }
 }
@@ -1703,7 +1722,7 @@ pub fn string_of<O: Objects + ?Sized>(h: &O, method: &str, text: Text, argument:
     }
     match h.object_in(argument)?.filter(|&o| !h.is_gone(o)).and_then(|o| h.library(o)) {
         Some(Library::Characters(c, t)) if *t == text => Ok(c.clone()),
-        Some(Library::Undefined(_, t)) if *t == text => wrong(format!("not supported: {method:?} with {}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", h.name_of(argument), text.a())),
+        Some(Library::Undefined(_, t)) if *t == text => wrong(decide("UOO036", h.unspecified(), format!("not supported: {method:?} with {}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", h.name_of(argument), text.a()))),
         _ => wrong(format!("not supported: {method:?} with {}, which does not refer to {}", h.name_of(argument), text.a())),
     }
 }
@@ -1745,9 +1764,9 @@ fn by_length_value<H: Host>(h: &H, method: &str, arguments: &[H::Arg]) -> Result
 /// ByteArray, of which there is no source, picx.cbl of cobolpicx, which "provides the same
 /// functionality as ByteArray" (clbyar00), gives false for strings of other lengths: where the two
 /// differ, it is not executed.
-fn equal_ignoring_case(text: Text, method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
+fn equal_ignoring_case(policy: &Policy, text: Text, method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
     let which = text.a();
-    let (x, y) = (folded(x, true, method, &which)?, folded(y, true, method, &which)?);
+    let (x, y) = (folded(policy, x, true, method, &which)?, folded(policy, y, true, method, &which)?);
     let is_equal = compare_characters(&x, &y) == std::cmp::Ordering::Equal;
     if is_equal && x.len() != y.len() && text == Text::ByteArray {
         return wrong(format!(
@@ -1807,7 +1826,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         let others = string_of(h, name, text, other)?;
         let is_equal = match is("equal") {
             true => compare_characters(&characters, &others) == std::cmp::Ordering::Equal,
-            false => equal_ignoring_case(text, name, &characters, &others)?,
+            false => equal_ignoring_case(h.unspecified(), text, name, &characters, &others)?,
         };
         h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
     } else if is("equalsIgnoreCasebyLengthValue") {
@@ -1816,7 +1835,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // CharacterArray of them and sends "equalsIgnoreCase".
         let others = by_length_value(h, name, arguments)?;
         chararry_branch(h, text, name, &others)?;
-        let is_equal = equal_ignoring_case(text, name, &characters, &others)?;
+        let is_equal = equal_ignoring_case(h.unspecified(), text, name, &characters, &others)?;
         h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
     } else if let Some(wanted) = compared(name) {
         // "Return 1 if this instance is greater than anArray. Return -1 if this instance is less
@@ -1845,7 +1864,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         no_arguments(name)?;
         match hash_of(Template { intrinsic: Intrinsic::PicX, size: characters.len() }, &characters, h.is_little_endian()) {
             Some(value) => h.give_integer(name, value)?,
-            None => return wrong(format!("not supported: \"hash\" of {which} whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then")),
+            None => return wrong(decide("UOO064", h.unspecified(), format!("not supported: \"hash\" of {which} whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then"))),
         }
     } else if is("description") && text == Text::CharacterArray {
         // "Returns a string containing a description of this string" (clchar0j): chararry.cbl
@@ -1853,9 +1872,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         no_arguments(name)?;
         made = Some([&b"\""[..], &characters, b"\""].concat());
     } else if is("description") {
-        return wrong(
-            "not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray".into(),
-        );
+        return wrong(decide("UOO065", h.unspecified(), "not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray".into()));
     } else if is("asHEX") {
         // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9)
         // COMP-5" (clchar04, clbyar04; cldbar06 of DBCSCharacterArray: "the comp5 equivalent"),
@@ -1864,9 +1881,9 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         no_arguments("asHEX")?;
         let digits = std::str::from_utf8(&characters).ok().filter(|d| (1..=8).contains(&d.len()) && d.bytes().all(|b| b.is_ascii_hexdigit()));
         let Some(digits) = digits else {
-            return wrong(format!(
+            return wrong(decide("UOO066", h.unspecified(), format!(
                 "not supported: \"asHEX\" of {which} which does not hold one to eight hexadecimal digits, as its page does not tell what it gives back then"
-            ));
+            )));
         };
         let value = u32::from_str_radix(digits, 16).expect("hexadecimal digits");
         h.give_word("asHEX", value)?;
@@ -1879,7 +1896,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         let object = object_of(h, "isCompatible", other)?;
         let same = matches!(object.and_then(|o| h.library(o)), Some(Library::Characters(_, t)) if *t == text);
         if text == Text::ByteArray && !same {
-            return wrong(format!("not supported: \"isCompatible\" of {which} with {}, which is not {which}, as the pages do not tell which collections are compatible", h.name_of(other)));
+            return wrong(decide("UOO067", h.unspecified(), format!("not supported: \"isCompatible\" of {which} with {}, which is not {which}, as the pages do not tell which collections are compatible", h.name_of(other))));
         }
         h.give_boolean("isCompatible", true, "PIC 99 COMP-5")?;
     } else if is("getAddress") {
@@ -1888,10 +1905,10 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
             if text == Text::CharacterArray { "clchar0o" } else { "clbyar0n" }
         ));
     } else if is("getValueWithSizeAtPosition") {
-        return wrong(format!(
+        return wrong(decide("UOO068", h.unspecified(), format!(
             "not supported: \"getValueWithSizeAtPosition\" of {which}, as its page does not tell whether the position lnkOffset counts from 0 or from 1 ({}), the same in Server Express 2.0, and chararry.cbl of Personal COBOL for Windows 1.1 has no such method",
             if text == Text::CharacterArray { "clchar0w" } else { "clbyar0v" }
-        ));
+        )));
     } else if is("getValue") {
         // "Returns the value of this instance into buffer lnkString", which has to be "long
         // enough to hold the value of this instance" (clchar0p, clbyar0o).
@@ -1910,7 +1927,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         let size = one(name)?;
         let size = h.size_in(name, size)?;
         if size > characters.len() {
-            return wrong(format!("not supported: \"getValueWithSize\" of {size} bytes of {which} of {}, as the class library reference does not tell what it gives after them", characters.len()));
+            return wrong(decide("UOO069", h.unspecified(), format!("not supported: \"getValueWithSize\" of {size} bytes of {which} of {}, as the class library reference does not tell what it gives after them", characters.len())));
         }
         h.give_bytes(name, &characters[..size])?;
     } else if is("setValue") {
@@ -1956,7 +1973,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         let i = at(h, "at", index)?;
         if let Some(Given { name: to, size, .. }) = &returning {
             if *size != 1 {
-                return wrong(format!("not supported: \"at\" of {which} into {to}, which has {size} bytes, as the class library reference does not tell what it puts after the character"));
+                return wrong(decide("UOO070", h.unspecified(), format!("not supported: \"at\" of {which} into {to}, which has {size} bytes, as the class library reference does not tell what it puts after the character")));
             }
         }
         h.give_bytes("at", &characters[i..=i])?;
@@ -1973,7 +1990,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         h.give_boolean(name, true, "PIC 99 COMP-5")?;
     } else if is("asCOMP5") {
         no_arguments(name)?;
-        let value = digits_value(&characters, &which)?;
+        let value = digits_value(h.unspecified(), &characters, &which)?;
         h.give_integer(name, value)?;
     } else if is("indexOfSubCollection") {
         // "Search through this instance starting at position lnkStartCharIndexPosition,
@@ -1984,7 +2001,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         let from = h.index_in(name, start)?;
         let from = match usize::try_from(from) {
             Ok(f) if (1..=characters.len()).contains(&f) && !search.is_empty() => f,
-            _ => return wrong(format!("not supported: {name:?} of {which} of {} characters from {from}, or of an empty string, as the class library reference does not tell what it does then", characters.len())),
+            _ => return wrong(decide("UOO071", h.unspecified(), format!("not supported: {name:?} of {which} of {} characters from {from}, or of an empty string, as the class library reference does not tell what it does then", characters.len()))),
         };
         let found = i32::try_from(index_of(&characters, &search, from)).map_err(|_| format!("{which} is too long for {name:?}"))?;
         h.give_integer(name, found)?;
@@ -1995,10 +2012,10 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         made = Some(characters.clone());
     } else if is("asLowercase") || is("asUppercase") {
         no_arguments(name)?;
-        made = Some(folded(&characters, is("asUppercase"), name, &which)?);
+        made = Some(folded(h.unspecified(), &characters, is("asUppercase"), name, &which)?);
     } else if is("asInternalFilename") {
         no_arguments(name)?;
-        made = Some(internal_filename(&characters, &which)?);
+        made = Some(internal_filename(h.unspecified(), &characters, &which)?);
     } else if is("trimBlanks") {
         // "Returns a new instance stripped of all leading and trailing spaces" (clchar1c,
         // clbyar1b).
@@ -2047,7 +2064,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // COMP-5, in an instance of COBOLComp5" (clchar03, clbyar03): what "asCOMP5" gives
         // (clchar02), in an instance of COBOLComp5, four bytes.
         no_arguments(name)?;
-        let value = digits_value(&characters, &which).map_err(|e| e.replacen("\"asCOMP5\"", "\"asCOMP5Object\"", 1))?;
+        let value = digits_value(h.unspecified(), &characters, &which).map_err(|e| e.replacen("\"asCOMP5\"", "\"asCOMP5Object\"", 1))?;
         let bytes = number_bytes(Intrinsic::Comp5, value as u128, 4, h.is_little_endian());
         let new = h.new_library(Library::Value(Template { intrinsic: Intrinsic::Comp5, size: 4 }, bytes), false);
         h.give_object(name, Some(new))?;
@@ -2067,7 +2084,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         let (f, t) = (h.index_in(name, from)?, h.index_in(name, to)?);
         let len = i128::try_from(characters.len()).unwrap_or(i128::MAX);
         if !(1 <= f && f <= t && t <= len) {
-            return wrong(format!("not supported: \"copyFromTo\" of {which} of {len} characters from {f} to {t}, as the class library reference does not tell what it does then"));
+            return wrong(decide("UOO072", h.unspecified(), format!("not supported: \"copyFromTo\" of {which} of {len} characters from {f} to {t}, as the class library reference does not tell what it does then")));
         }
         made = Some(characters[f as usize - 1..t as usize].to_vec());
     } else if is("asArrayOfSubStrings") || is("asSeparateLines") {
@@ -2132,12 +2149,12 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
 /// (clflnm0a, clflnm0b). Names of other lengths are equal only if the longer one has spaces
 /// after the shorter one; whether they are then, the pages do not tell, and of Filename there is
 /// no source.
-pub fn same_characters(method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
+pub fn same_characters(policy: &Policy, method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
     let (short, long) = if x.len() <= y.len() { (x, y) } else { (y, x) };
     if short.len() == long.len() || !long.starts_with(short) || long[short.len()..].iter().any(|&b| b != b' ') {
         return Ok(x == y);
     }
-    wrong(format!("not supported: {method:?} of Filenames of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
+    wrong(decide("UOO073", policy, format!("not supported: {method:?} of Filenames of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len())))
 }
 
 /// [MF] A Dictionary: "Send the message "ofValues" to create a dictionary which stores
@@ -2282,7 +2299,7 @@ pub fn are_equal_in<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
     for o in [a, b] {
         match o.and_then(|o| h.library(o)) {
             Some(Library::Undefined(_, t)) => {
-                return wrong(format!("not supported: {method:?} of a collection with {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", t.a()));
+                return wrong(decide("UOO036", h.unspecified(), format!("not supported: {method:?} of a collection with {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", t.a())));
             }
             Some(Library::Filename(_)) => {
                 return wrong(format!("not supported: {method:?} of a collection with a Filename, whose \"equal\" is not executed from a collection"));
@@ -2298,11 +2315,11 @@ pub fn are_equal_in<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
         // As "equal" of CharacterArray and ByteArray compares them (chararry.cbl, picx.cbl).
         (Some((x, s)), Some((y, t))) if s == t => return Ok(compare_characters(x, y) == std::cmp::Ordering::Equal),
         (Some((_, t)), _) | (_, Some((_, t))) => {
-            return wrong(format!(
+            return wrong(decide("UOO075", h.unspecified(), format!(
                 "not supported: {method:?} of a collection, which compares {} with an object of another class, as the class library reference does not tell what \"equal\" of {} does then",
                 t.a(),
                 t.name()
-            ));
+            )));
         }
         (None, None) => {}
     }
@@ -2451,7 +2468,7 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         let value = one(name)?;
         let by_identity = is("keyAtDataByIdentity");
         if by_identity && data.is_some() {
-            return wrong(format!("not supported: \"keyAtDataByIdentity\" of {which} whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"));
+            return wrong(decide("UOO029", h.unspecified(), format!("not supported: \"keyAtDataByIdentity\" of {which} whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them")));
         }
         let d = part_in(h, name, value, data)?;
         let mut found = Vec::new();
@@ -2884,10 +2901,10 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
     let pair_in = |this: &H, m: &str, a: &H::Arg| -> Result<usize, H::Error> {
         match object_of(this, m, a)? {
             Some(p) if matches!(this.library(p), Some(Library::Pair { templates, .. }) if *templates == (keys, data)) => Ok(p),
-            _ => wrong(format!(
+            _ => wrong(decide("UOO077", this.unspecified(), format!(
                 "not supported: {m:?} of {which} with {}, which is not an instance of the Association template of the {the}, as the pages do not tell what it does then",
                 this.name_of(a)
-            )),
+            ))),
         }
     };
     // "Raise an exception if the dictionary does not contain aKey" (cldict02, cldict05, cldict0z).
@@ -3066,10 +3083,10 @@ pub fn to_names<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
                 None => 32,
             };
             if system && length == 0 {
-                return wrong(format!("not supported: {m:?} of the SystemDictionary with {}, whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined", this.name_of(argument)));
+                return wrong(decide("UOO078", this.unspecified(), format!("not supported: {m:?} of the SystemDictionary with {}, whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined", this.name_of(argument))));
             }
             if !system && bytes[..length].ends_with(b" ") {
-                return wrong(format!("not supported: {m:?} of a SymbolTable with {}, whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)", this.name_of(argument)));
+                return wrong(decide("UOO079", this.unspecified(), format!("not supported: {m:?} of a SymbolTable with {}, whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)", this.name_of(argument))));
             }
             let mut key = bytes[..length].to_vec();
             if system {
@@ -3273,7 +3290,7 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         let there = bag_remove(h, "remove", &mut table, &mut elements, &mut counts, o, which)?;
         h.forget(o);
         if !there {
-            return wrong(format!("not supported: \"remove\" of a Bag which does not have {}, as the class library reference does not tell what it does then", h.name_of(e)));
+            return wrong(decide("UOO080", h.unspecified(), format!("not supported: \"remove\" of a Bag which does not have {}, as the class library reference does not tell what it does then", h.name_of(e))));
         }
     } else if is("size") {
         // "Return the number of elements stored within this bag" (clbagg0d): all the occurrences.
@@ -3381,21 +3398,21 @@ pub fn sequence_in<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argume
     let name = h.name_of(argument);
     let (all, of) = match h.library(o) {
         Some(Library::Ordered { sorted: Some(s), .. }) if s.is_unsorted => {
-            return wrong(format!(
+            return wrong(decide("UOO001", h.unspecified(), format!(
                 "{method:?} of {which} with {name}, a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
-            ))
+            )))
         }
         Some(Library::Ordered { elements, values, .. }) => (elements.clone(), *values),
         Some(Library::Array { elements, values }) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
             Some(all) => (all, *values),
-            None => return wrong(format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds")),
+            None => return wrong(decide("UOO026", h.unspecified(), format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds"))),
         },
         _ => return Ok(None),
     };
     match (of, values) {
         _ if of == values => Ok(Some(all)),
         (Some(_), None) | (None, Some(_)) => wrong(format!("{method:?} of {which} with {name}: \"You can't mix objects and intrinsics inside a single collection\" (7.2)")),
-        _ => wrong(format!("not supported: {method:?} of {which} with {name}, whose elements are intrinsic data of another class or size, as the class library reference does not tell what it does then")),
+        _ => wrong(decide("UOO083", h.unspecified(), format!("not supported: {method:?} of {which} with {name}, whose elements are intrinsic data of another class or size, as the class library reference does not tell what it does then"))),
     }
 }
 
@@ -3405,7 +3422,7 @@ fn range_in<O: Objects + ?Sized>(h: &O, method: &str, the: &str, from: &O::Arg, 
     let (f, t) = (h.index_in(method, from)?, h.index_in(method, to)?);
     match 1 <= f && f <= t && t <= len as i128 {
         true => Ok(f as usize - 1..t as usize),
-        false => wrong(format!("not supported: {method:?} from {f} to {t} of {the}, which has {len} elements, as its page does not tell what it does then")),
+        false => wrong(decide("UOO084", h.unspecified(), format!("not supported: {method:?} from {f} to {t} of {the}, which has {len} elements, as its page does not tell what it does then"))),
     }
 }
 
@@ -3426,7 +3443,7 @@ fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, th
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let identity = is("firstIndexOfIdentity") || is("isatIdentity");
     if identity && values.is_some() {
-        return wrong(format!("not supported: {name:?} of {which} \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them"));
+        return wrong(decide("UOO029", h.unspecified(), format!("not supported: {name:?} of {which} \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them")));
     }
     let same = |h: &H, a: usize, b: usize| -> Result<bool, H::Error> { if identity { Ok(a == b) } else { are_equal_in(h, name, Some(a), Some(b), values) } };
     if is("firstIndexOf") || is("lastIndexOf") || is("firstIndexOfIdentity") {
@@ -3456,7 +3473,7 @@ fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, th
         let [e, index] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
         let i = h.index_in(name, index)?;
         let Some(k) = usize::try_from(i).ok().filter(|k| (1..=all.len()).contains(k)) else {
-            return wrong(format!("not supported: {name:?} with {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+            return wrong(decide("UOO086", h.unspecified(), format!("not supported: {name:?} with {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index))));
         };
         let o = element_in(h, name, which, e, values)?;
         let is_there = same(h, all[k - 1], o)?;
@@ -3468,14 +3485,14 @@ fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, th
         // contained within this SequencedCollection, then return zero" (clseqn0q).
         let [c, index] = arguments else { return wrong("the method \"indexOfSubCollection\" has two parameters".into()) };
         let Some(sub) = sequence_in(h, name, which, c, values)? else {
-            return wrong(format!("not supported: \"indexOfSubCollection\" of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell what it does then", h.name_of(c)));
+            return wrong(decide("UOO087", h.unspecified(), format!("not supported: \"indexOfSubCollection\" of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell what it does then", h.name_of(c))));
         };
         if sub.is_empty() {
-            return wrong(format!("not supported: \"indexOfSubCollection\" of {which} with {}, which is empty, as its page does not tell what it gives back then", h.name_of(c)));
+            return wrong(decide("UOO088", h.unspecified(), format!("not supported: \"indexOfSubCollection\" of {which} with {}, which is empty, as its page does not tell what it gives back then", h.name_of(c))));
         }
         let i = h.index_in(name, index)?;
         let Some(start) = usize::try_from(i).ok().filter(|k| (1..=all.len()).contains(k)) else {
-            return wrong(format!("not supported: \"indexOfSubCollection\" from {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+            return wrong(decide("UOO086", h.unspecified(), format!("not supported: \"indexOfSubCollection\" from {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index))));
         };
         let mut found = 0;
         'at: for k in start - 1..(all.len() + 1).saturating_sub(sub.len()) {
@@ -3530,18 +3547,20 @@ fn give_copy<H: Host>(h: &mut H, name: &str, species: Species, elements: Vec<Opt
 fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the: &str, elements: &[Option<usize>], species: Species, values: Option<Template>) -> Result<Option<Vec<Option<usize>>>, H::Error> {
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let len = elements.len();
+    // The closures below are used while `h` is changed: they keep a copy of the policy.
+    let policy = h.unspecified().clone();
     let stored = || -> Result<Vec<usize>, H::Error> {
         Ok(elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
-            format!("not supported: {name:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")
+            decide("UOO026", &policy, format!("not supported: {name:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds"))
         })?)
     };
     let sequence = |h: &H, c: &H::Arg| -> Result<Vec<usize>, H::Error> {
         match sequence_in(h, name, which, c, values)? {
             Some(all) => Ok(all),
-            None => wrong(format!(
+            None => wrong(decide("UOO087", h.unspecified(), format!(
                 "not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come",
                 h.name_of(c)
-            )),
+            ))),
         }
     };
     let is_ordered = matches!(species, Species::Ordered { .. });
@@ -3598,7 +3617,7 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
         let sub = sequence(h, c)?;
         let by = sequence(h, c2)?;
         if sub.is_empty() {
-            return wrong(format!("not supported: \"copyReplaceAll\" of {which} with {}, which is empty, as its page does not tell what it replaces then", h.name_of(c)));
+            return wrong(decide("UOO088", h.unspecified(), format!("not supported: \"copyReplaceAll\" of {which} with {}, which is empty, as its page does not tell what it replaces then", h.name_of(c))));
         }
         let mut found = Vec::new();
         let mut k = 0;
@@ -3613,10 +3632,10 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
             k += if is_ordered { 1 } else { sub.len() };
         }
         if found.windows(2).any(|w| w[1] < w[0] + sub.len()) {
-            return wrong(format!(
+            return wrong(decide("UOO093", h.unspecified(), format!(
                 "not supported: \"copyReplaceAll\" of {which} in which occurrences of {} overlap, as its page does not tell which it replaces (cldyar0e)",
                 h.name_of(c)
-            ));
+            )));
         }
         let mut made = Vec::new();
         let mut at = 0;
@@ -3673,7 +3692,7 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
         let [index, c] = arguments else { return wrong("the method \"insertAllAfter\" has two parameters".into()) };
         let i = h.index_in(name, index)?;
         let Some(at) = usize::try_from(i).ok().filter(|&k| k <= len) else {
-            return wrong(format!("not supported: \"insertAllAfter\" after {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+            return wrong(decide("UOO086", h.unspecified(), format!("not supported: \"insertAllAfter\" after {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index))));
         };
         let all = stored()?;
         let other = sequence(h, c)?;
@@ -3693,7 +3712,7 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
             Some(Library::Array { .. }) => Some(Species::Array),
             Some(Library::Ordered { sorted: None, capacity, .. }) => Some(Species::Ordered { capacity: *capacity, is_sorted: false }),
             Some(Library::Ordered { sorted: Some(_), .. }) => None,
-            _ => return wrong(format!("not supported: \"concat\" of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come", h.name_of(c))),
+            _ => return wrong(decide("UOO087", h.unspecified(), format!("not supported: \"concat\" of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come", h.name_of(c)))),
         };
         let Some(kind) = kind else {
             return raised("SortedCollections should not implement \"insertAllAfter\", which \"concat\" sends to the collection which it is given".into());
@@ -3716,7 +3735,7 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
         let other = sequence(h, c)?;
         let s = h.index_in(name, source)?;
         let Some(start) = usize::try_from(s).ok().filter(|&k| k >= 1) else {
-            return wrong(format!("not supported: \"replaceSubCollection\" from {}, which is {s}, as its page does not tell what it does then", h.name_of(source)));
+            return wrong(decide("UOO086", h.unspecified(), format!("not supported: \"replaceSubCollection\" from {}, which is {s}, as its page does not tell what it does then", h.name_of(source))));
         };
         if other.len() + 1 < start + range.len() {
             return raised(format!("Size of the replacement collection does not match size indicated by indices, for \"replaceSubCollection\" of {} elements from {} of {}, which has {}", range.len(), start, h.name_of(c), other.len()));
@@ -3784,9 +3803,11 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         Some(Given { name: to, .. }) => wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING")),
         None => Ok(()),
     } };
+    // The closures below are used while `h` is changed: they keep a copy of the policy.
+    let policy = h.unspecified().clone();
     let stored = || -> Result<Vec<usize>, H::Error> {
         Ok(elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
-            format!("not supported: {name:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")
+            decide("UOO026", &policy, format!("not supported: {name:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds"))
         })?)
     };
     let unordered = || wrong::<bool, H::Error>(format!("not supported: {name:?} of {which}, which \"stores non-ordered elements\" (clbagg00, clvalu00), as no page tells in which order it gives them"));
@@ -3808,7 +3829,7 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         } else {
             let identity = is("asIdentitySet");
             if identity && values.is_some() {
-                return wrong(format!("not supported: \"asIdentitySet\" of {which} \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them"));
+                return wrong(decide("UOO029", h.unspecified(), format!("not supported: \"asIdentitySet\" of {which} \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them")));
             }
             let which = if identity { "an IdentitySet" } else { "a ValueSet" };
             let mut members = Vec::new();
@@ -3841,7 +3862,7 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         let [c] = arguments else { return wrong("the method \"isCompatible\" has one parameter".into()) };
         let other = match object_of(h, name, c)?.and_then(|o| h.library(o)) {
             Some(Library::Bag { values, .. } | Library::Set { values, .. } | Library::Array { values, .. } | Library::Ordered { values, .. }) => *values,
-            _ => return wrong(format!("not supported: \"isCompatible\" of {which} with {}, which is not a Bag, ValueSet, IdentitySet, Array, OrderedCollection or SortedCollection, as the class library reference does not tell what the template of another object is", h.name_of(c))),
+            _ => return wrong(decide("UOO099", h.unspecified(), format!("not supported: \"isCompatible\" of {which} with {}, which is not a Bag, ValueSet, IdentitySet, Array, OrderedCollection or SortedCollection, as the class library reference does not tell what the template of another object is", h.name_of(c)))),
         };
         h.give_boolean(name, other == values, "PIC 99 COMP-5")?;
     } else if is("addAll") || is("removeAll") {
@@ -3887,7 +3908,7 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
             Library::Bag { elements, counts, table, .. } => {
                 for m in members {
                     if !bag_remove(h, name, table, elements, counts, m, "a Bag")? {
-                        return wrong(format!("not supported: \"removeAll\" of a Bag which does not have an element of {}, as the class library reference does not tell what \"remove\" does then", h.name_of(c)));
+                        return wrong(decide("UOO080", h.unspecified(), format!("not supported: \"removeAll\" of a Bag which does not have an element of {}, as the class library reference does not tell what \"remove\" does then", h.name_of(c))));
                     }
                 }
             }
@@ -3976,7 +3997,7 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         }
         let all = stored()?;
         if all.is_empty() {
-            return wrong(format!("not supported: {name:?} of {which} which is empty, as its page does not tell what it gives back then"));
+            return wrong(decide("UOO101", h.unspecified(), format!("not supported: {name:?} of {which} which is empty, as its page does not tell what it gives back then")));
         }
         let mut made = Vec::new();
         for (k, &e) in all.iter().enumerate() {
@@ -4046,12 +4067,14 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
             _ => raised(format!("{} is {i}, which is outside the bounds of the Array, 1 to {}, for {m:?}", h.name_of(a), elements.len())),
         }
     };
+    // The closures below are used while `h` is changed: they keep a copy of the policy.
+    let policy = h.unspecified().clone();
     let stored = |m: &str, elements: &[Option<usize>]| -> Result<Vec<usize>, H::Error> {
         Ok(elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
-            format!("not supported: {m:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")
+            decide("UOO026", &policy, format!("not supported: {m:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds"))
         })?)
     };
-    let unstored = |m: &str| wrong::<(), H::Error>(format!("not supported: {m:?} of an element of an Array which \"atPut\" did not store, as the class library reference does not tell what it holds"));
+    let unstored = |m: &str| wrong::<(), H::Error>(decide("UOO026", &policy, format!("not supported: {m:?} of an element of an Array which \"atPut\" did not store, as the class library reference does not tell what it holds")));
     if is("atPut") {
         // "Store aValue at position anIndex. Raise an exception if anIndex is outside the
         // bounds of the array" (clarry02).
@@ -4065,7 +4088,7 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         let i = match arguments {
             [index] if is("at") => at(h, "at", index, &elements)?,
             [] if !is("at") && !elements.is_empty() => if is("first") { 0 } else { elements.len() - 1 },
-            [] if !is("at") => return wrong(format!("not supported: {name:?} of an Array of size 0, as the class library reference does not tell what it does then")),
+            [] if !is("at") => return wrong(decide("UOO101", h.unspecified(), format!("not supported: {name:?} of an Array of size 0, as the class library reference does not tell what it does then"))),
             _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "no" })),
         };
         let Some(e) = elements[i] else { return unstored(name) };
@@ -4102,7 +4125,7 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         // requiredSize parameter" (clseqn0k). What it gives back, the page does not tell.
         let [size] = arguments else { return wrong("the method \"growTo\" has one parameter".into()) };
         if let Some(Given { name: to, .. }) = &returning {
-            return wrong(format!("not supported: \"growTo\" with {} after RETURNING, as the class library reference does not tell what it gives back", to));
+            return wrong(decide("UOO105", h.unspecified(), format!("not supported: \"growTo\" with {} after RETURNING, as the class library reference does not tell what it gives back", to)));
         }
         let size = h.size_in("growTo", size)?;
         elements.resize(size, None);
@@ -4269,7 +4292,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         no_arguments(name)?;
         let found = if is("first") { elements.first() } else { elements.last() };
         let Some(&found) = found else {
-            return wrong(format!("not supported: {name:?} of {which} which is empty, as the class library reference does not tell what it does then"));
+            return wrong(decide("UOO101", h.unspecified(), format!("not supported: {name:?} of {which} which is empty, as the class library reference does not tell what it does then")));
         };
         give_element(h, name, Some(found), values)?;
     } else if is("remove") {
@@ -4290,7 +4313,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         let [index] = arguments else { return wrong("the method \"removeAtIndex\" has one parameter".into()) };
         let i = h.index_in("removeAtIndex", index)?;
         let Some(k) = usize::try_from(i).ok().filter(|k| (1..=elements.len()).contains(k)) else {
-            return wrong(format!("not supported: \"removeAtIndex\" of {}, which is {i}, out of the bounds of {the}, as the class library reference does not tell what it does then", h.name_of(index)));
+            return wrong(decide("UOO086", h.unspecified(), format!("not supported: \"removeAtIndex\" of {}, which is {i}, out of the bounds of {the}, as the class library reference does not tell what it does then", h.name_of(index))));
         };
         let removed = elements.remove(k - 1);
         give_element(h, "removeAtIndex", Some(removed), values)?;
@@ -4315,7 +4338,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         // by how much it grows, no page tells.
         no_arguments("capacity")?;
         if elements.len() > capacity {
-            return wrong(format!("not supported: \"capacity\" of {which} which has grown, as the class library reference does not tell by how much it grows"));
+            return wrong(decide("UOO108", h.unspecified(), format!("not supported: \"capacity\" of {which} which has grown, as the class library reference does not tell by how much it grows")));
         }
         let size = i32::try_from(capacity).map_err(|_| format!("{the} is too large for \"capacity\""))?;
         h.give_integer("capacity", size)?;
@@ -4325,7 +4348,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         no_arguments("clear")?;
         nothing_back("clear")?;
         if elements.len() > capacity {
-            return wrong(format!("not supported: \"clear\" of {which} which has grown, as the class library reference does not tell by how much it grows"));
+            return wrong(decide("UOO108", h.unspecified(), format!("not supported: \"clear\" of {which} which has grown, as the class library reference does not tell by how much it grows")));
         }
         elements.clear();
     } else if is("includes") || is("occurrencesOf") {
@@ -4365,7 +4388,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         }
         elements.iter_mut().for_each(|x| *x = o);
     } else if is("replaceAll") && sorted.is_some() {
-        return wrong("not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it".into());
+        return wrong(decide("UOO110", h.unspecified(), "not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it".into()));
     } else if is("replaceAll") {
         nothing_back("replaceAll")?;
         replace_all(h, arguments, which, the, &mut elements, values)?;
@@ -4376,7 +4399,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         let [c] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         nothing_back(name)?;
         let Some(all) = sequence_in(h, name, which, c, values)? else {
-            return wrong(format!("not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come", h.name_of(c)));
+            return wrong(decide("UOO087", h.unspecified(), format!("not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come", h.name_of(c))));
         };
         match is("addAllFirst") {
             true => drop(elements.splice(0..0, all)),
@@ -4448,7 +4471,7 @@ pub fn to_sets<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &
         false => made_for(h, which, arguments, name)?,
     };
     if identity && values.is_some() {
-        return wrong("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into());
+        return wrong(decide("UOO029", h.unspecified(), "not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into()));
     }
     let library = Library::Set { elements: Vec::new(), identity, values, table: Table::new(capacity) };
     let made = h.new_library(library, false);
@@ -4525,7 +4548,7 @@ pub fn members_for_set<O: Objects + ?Sized>(h: &O, method: &str, which: &str, ar
         Some(Library::Set { elements, identity, values, .. }) => (elements.clone(), *identity, *values),
         Some(Library::Array { elements, values }) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
             Some(all) => (all, false, *values),
-            None => return wrong(format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds")),
+            None => return wrong(decide("UOO026", h.unspecified(), format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds"))),
         },
         _ => return not_one(),
     };
@@ -4678,7 +4701,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
                     }
                     (made_elements, made_table)
                 } else {
-                    return wrong(format!("not supported: \"minus\" of {which} with {}, which compares its elements otherwise, as the class library reference does not tell which comparison is used", h.name_of(other)));
+                    return wrong(decide("UOO114", h.unspecified(), format!("not supported: \"minus\" of {which} with {}, which compares its elements otherwise, as the class library reference does not tell which comparison is used", h.name_of(other))));
                 }
             }
             _ => return wrong(format!("the method {name:?} has {} parameters", if is("copy") { "no" } else { "one" })),
@@ -4798,7 +4821,7 @@ pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H
     // in the COBOLCOMPX class returns eight" (18.3.1); maxsize of comp5.cbl is 8 as well, and
     // "newClass" raises an exception for more (intrnsic.cbl).
     if size == 0 || (is_number && size > 8) {
-        return wrong(format!("not supported: \"newClass\" of {class} for data of {size} bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell"));
+        return wrong(decide("UOO115", h.unspecified(), format!("not supported: \"newClass\" of {class} for data of {size} bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell")));
     }
     let clone = Library::Intrinsic(Template { intrinsic: template.intrinsic, size });
     let made = h.new_library(clone, true);
@@ -4866,7 +4889,7 @@ fn association_types<H: Host>(h: &mut H, templates: (Option<Template>, Option<Te
     let of_data = ["getDataSize", "getDataTemplate", "dataSize", "dataType"].iter().any(|m| is(m));
     let (part, template) = if of_data { ("data", templates.1) } else { ("key", templates.0) };
     let Some(t) = template else {
-        return wrong(format!("not supported: {name:?} of an Association whose {part} is an object, as its page does not tell what it gives back then"));
+        return wrong(decide("UOO116", h.unspecified(), format!("not supported: {name:?} of an Association whose {part} is an object, as its page does not tell what it gives back then")));
     };
     if ["getDataSize", "getkeySize", "dataSize", "keySize"].iter().any(|m| is(m)) {
         return h.give_word(name, t.size as u32);
@@ -4961,7 +4984,7 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
         };
         return match hash_of(t, &bytes, h.is_little_endian()) {
             Some(value) => h.give_integer("hash", value),
-            None => wrong(format!("not supported: \"hash\" of an Association whose key is {} data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then", t.intrinsic.name())),
+            None => wrong(decide("UOO064", h.unspecified(), format!("not supported: \"hash\" of an Association whose key is {} data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then", t.intrinsic.name()))),
         };
     }
     if is("equalbyLengthValue") || is("lessThanbyLengthValue") || is("GreaterThanbyLengthValue") {
@@ -5114,13 +5137,13 @@ pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
     };
     let bytes = h.bytes_of(item)?;
     if bytes.len() != t.size {
-        return wrong(format!(
+        return wrong(decide("UOO118", h.unspecified(), format!(
             "not supported: INVOKE {} AS a class of data of {} bytes, as {} has {} and the manual does not tell which bytes the instance has then",
             h.name_of(item),
             t.size,
             h.name_of(item),
             bytes.len()
-        ));
+        )));
     }
     to_intrinsic_data(h, t, &bytes, Holder::Item(item), arguments, name)
 }
@@ -5388,7 +5411,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // "The comparison is not case sensitive" (clpicx0g), in PIC 99 COMP-X: false if the sizes
         // differ, else the two in upper case (picx.cbl).
         let (_, o) = instance_in(h, "equalsIgnoreCase", one("equalsIgnoreCase")?)?;
-        let up = |s: &[u8]| folded(s, true, "equalsIgnoreCase", class);
+        let up = |s: &[u8]| folded(h.unspecified(), s, true, "equalsIgnoreCase", class);
         let same = o.len() == bytes.len() && up(bytes)? == up(&o)?;
         h.give_boolean("equalsIgnoreCase", same, "PIC 99 COMP-X")
     } else if is("compareTo") && is_picx {
@@ -5480,7 +5503,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         let o = other(h, "equalsIgnoreCasebyLengthValue")?;
         // picx.cbl makes it with "withValue" (line 165).
         picx_branch(h, "equalsIgnoreCasebyLengthValue", "isDBCSStringLengthValue", &[&o])?;
-        let up = |s: &[u8]| folded(s, true, "equalsIgnoreCasebyLengthValue", class);
+        let up = |s: &[u8]| folded(h.unspecified(), s, true, "equalsIgnoreCasebyLengthValue", class);
         let same = o.len() == bytes.len() && up(bytes)? == up(&o)?;
         h.give_boolean("equalsIgnoreCasebyLengthValue", same, truth)
     } else if (is("isComp5") && t.intrinsic.is_comp5()) || (is("isCompX") && t.intrinsic == Intrinsic::CompX) {
@@ -5522,7 +5545,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         no_arguments("hash")?;
         match hash_of(t, bytes, is_little) {
             Some(value) => h.give_integer("hash", value),
-            None => wrong(format!("not supported: \"hash\" of {class} data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then")),
+            None => wrong(decide("UOO064", h.unspecified(), format!("not supported: \"hash\" of {class} data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then"))),
         }
     } else if is("display") && is_picx {
         // "Display the value of this CobolPICX" (clpicx0f), without ending the line, as "display"
@@ -5583,7 +5606,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
             }
             (made, Template { intrinsic: Intrinsic::PicX, size })
         } else {
-            (folded(bytes, is("asUppercase"), name, class)?, t)
+            (folded(h.unspecified(), bytes, is("asUppercase"), name, class)?, t)
         };
         // Of an object, a new one by "withValue" or "withLengthValue" (picx.cbl, lines 544, 755
         // and 353); "asPicX" by "basicCopy" (line 378).
@@ -5611,9 +5634,9 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         let made = h.new_library(Library::Characters([&b"\""[..], bytes, b"\""].concat(), Text::CharacterArray), false);
         h.give_object(name, Some(made))
     } else if is("getAddress") {
-        wrong(format!(
+        wrong(decide("UOO120", h.unspecified(), format!(
             "not supported: \"getAddress\" of {class} (clintr05), as the page does not tell how long the address stays good, nor whether with INVOKE ... AS it is that of the item, and the source of 1996 does not have the method"
-        ))
+        )))
     } else if let Holder::Object(o) = holder {
         if is("finalize") {
             // Of Base: "Destroys the object to which this message is sent. The result is always
@@ -5687,7 +5710,7 @@ pub fn give_element<H: Host>(h: &mut H, method: &str, element: Option<usize>, va
     let returning = h.returning();
     let Some(t) = values else { return h.give_object(method, element) };
     let Some(e) = element else {
-        return wrong(format!("not supported: {method:?} of a collection of values which gives back no element, as the class library reference does not tell what it puts into the data then"));
+        return wrong(decide("UOO121", h.unspecified(), format!("not supported: {method:?} of a collection of values which gives back no element, as the class library reference does not tell what it puts into the data then")));
     };
     let Some(Library::Value(_, bytes)) = h.library(e).cloned() else { unreachable!("an element of a collection of values is one") };
     if let Some(Given { name: to, size, shape }) = &returning {
@@ -5716,10 +5739,10 @@ pub fn to_undefined<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], nam
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let writes = is("setValue") || is("moveValue") || is("resetValue");
     if !(writes || is("size") || is("sizeInBytes") || is("finalize") || is("isClass") || is("containsCharacters")) {
-        return wrong(format!(
+        return wrong(decide("UOO036", h.unspecified(), format!(
             "not supported: the method {name:?} of {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e): \"setValue\", \"moveValue\" or \"resetValue\" gives it characters",
             text.a()
-        ));
+        )));
     }
     // These do not read the characters, and those which write give all of them.
     h.set_library(object, Library::Characters(vec![b' '; size], text));
@@ -5791,7 +5814,7 @@ pub fn to_filenames<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Res
         }
         made
     } else if is("expandWildcards") || is("findFirst") {
-        return wrong(format!("not supported: {name:?} of Filename, as the class library reference does not tell which wildcards there are, nor in which order it gives the files (clflnm0d, clflnm0h)"));
+        return wrong(decide("UOO124", h.unspecified(), format!("not supported: {name:?} of Filename, as the class library reference does not tell which wildcards there are, nor in which order it gives the files (clflnm0d, clflnm0h)")));
     } else {
         return wrong(format!("not supported: the method {name:?} of the class Filename of the class library"));
     };
@@ -5810,14 +5833,14 @@ fn system_path(name: &[u8], method: &str) -> Result<std::path::PathBuf, String> 
 
 /// [MF] What the system tells of the file which a Filename names, or None if there is none, as
 /// for an empty name.
-fn file_there(name: &[u8], method: &str) -> Result<Option<std::fs::Metadata>, String> {
+fn file_there(policy: &Policy, name: &[u8], method: &str) -> Result<Option<std::fs::Metadata>, String> {
     if name.is_empty() {
         return Ok(None);
     }
     match std::fs::metadata(system_path(name, method)?) {
         Ok(m) => Ok(Some(m)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(_) => Err(format!("not supported: {method:?} of a Filename whose file the system does not tell of, as the class library reference does not tell what it gives back then")),
+        Err(_) => Err(decide("UOO125", policy, format!("not supported: {method:?} of a Filename whose file the system does not tell of, as the class library reference does not tell what it gives back then"))),
     }
 }
 
@@ -5848,7 +5871,7 @@ fn split_extension<'n>(file: &'n [u8], method: &str) -> Result<(&'n [u8], &'n [u
 /// [MF] A part which "setPathZ", "setBasenameZ" or "setExtensionZ" puts into a name, as their
 /// examples have it: a path which ends with "\", and a basename or an extension without "\", "/"
 /// or a point, which is not empty.
-fn new_part(part: &[u8], method: &str, is_path: bool) -> Result<(), String> {
+fn new_part(policy: &Policy, part: &[u8], method: &str, is_path: bool) -> Result<(), String> {
     let fits = match is_path {
         true => part.ends_with(b"\\") && !part.contains(&b'/'),
         false => !part.is_empty() && !part.iter().any(|b| matches!(b, b'\\' | b'/' | b'.')),
@@ -5856,7 +5879,7 @@ fn new_part(part: &[u8], method: &str, is_path: bool) -> Result<(), String> {
     match fits {
         true => Ok(()),
         false if is_path => Err(format!("not supported: {method:?} with a path which does not end with \"\\\", or has \"/\", as the class library reference shows only paths such as c:\\windows\\")),
-        false => Err(format!("not supported: {method:?} with a part which is empty or has \"\\\", \"/\" or a point, as the class library reference does not tell what the name becomes then")),
+        false => Err(decide("UOO126", policy, format!("not supported: {method:?} with a part which is empty or has \"\\\", \"/\" or a point, as the class library reference does not tell what the name becomes then"))),
     }
 }
 
@@ -5902,8 +5925,8 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
         // another Filename, as "equal" of CharacterArray compares (see `same_characters`).
         let other = filename_of(h, name, one(name)?)?;
         let is_equal = match is("equal") {
-            true => same_characters(name, &filename, &other)?,
-            false => same_characters(name, &folded(&filename, false, name, "a Filename")?, &folded(&other, false, name, "a Filename")?)?,
+            true => same_characters(h.unspecified(), name, &filename, &other)?,
+            false => same_characters(h.unspecified(), name, &folded(h.unspecified(), &filename, false, name, "a Filename")?, &folded(h.unspecified(), &other, false, name, "a Filename")?)?,
         };
         h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
     } else if is("asExternalFilename") {
@@ -5921,23 +5944,23 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
     } else if is("exists") {
         // "Returns 1 if this file exists otherwise returns zero" (clflnm0c).
         no_arguments(name)?;
-        let there = file_there(&filename, name)?.is_some();
+        let there = file_there(h.unspecified(), &filename, name)?.is_some();
         h.give_boolean(name, there, "PIC 99 COMP-5")?;
     } else if is("IsDirectory") {
         // "returns 1 is this file is a directory otherwise returns zero. If this file does not
         // exist then zero is returned" (clflnm0n).
         no_arguments(name)?;
-        let is_directory = file_there(&filename, name)?.is_some_and(|m| m.is_dir());
+        let is_directory = file_there(h.unspecified(), &filename, name)?.is_some_and(|m| m.is_dir());
         h.give_boolean(name, is_directory, "PIC 99 COMP-5")?;
     } else if is("sizeOfFile") {
         // "Returns this size of this file in bytes if it exists. If it does not exist then zero
         // is returned" (clflnm10), in PIC 9(9) COMP-5: of a directory, or of more bytes than
         // nine digits hold, the page does not tell.
         no_arguments(name)?;
-        let size = match file_there(&filename, name)? {
+        let size = match file_there(h.unspecified(), &filename, name)? {
             None => 0,
             Some(m) if m.is_file() && m.len() <= 999_999_999 => m.len() as u32,
-            Some(_) => return wrong(format!("not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes, as the class library reference does not tell what it gives back then (clflnm10)")),
+            Some(_) => return wrong(decide("UOO127", h.unspecified(), format!("not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes, as the class library reference does not tell what it gives back then (clflnm10)"))),
         };
         h.give_word(name, size)?;
     } else if is("setPathZ") || is("setBasenameZ") || is("setExtensionZ") || is("setPath") || is("setBasename") || is("setExtension") {
@@ -5958,7 +5981,7 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
         }
         let is_path = is("setPathZ") || is("setPath");
         let (path, file) = split_directory(&filename, name)?;
-        new_part(&part, name, is_path)?;
+        new_part(h.unspecified(), &part, name, is_path)?;
         let changed = if is_path {
             [&part[..], file].concat()
         } else {
@@ -5980,9 +6003,9 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
         no_arguments(name)?;
         h.give_boolean(name, false, "PIC 99 COMP-5")?;
     } else if is("basename") || is("extension") || is("path") || is("filenameWithOutDir") {
-        return wrong(format!(
+        return wrong(decide("UOO128", h.unspecified(), format!(
             "not supported: {name:?} of Filename, as the class library reference does not tell the class of the object which it gives back (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed"
-        ));
+        )));
     } else if is("fullfilename") {
         return wrong("not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)".into());
     } else if is("AppendDir") {
@@ -5992,7 +6015,7 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
     } else if is("containsDBCSCharacters") {
         return wrong("not supported: \"containsDBCSCharacters\" of Filename, whose page tells what \"containsCharacters\" does (clflnm07)".into());
     } else if is("IsHidden") || is("IsReadOnly") || is("IsSystemFile") {
-        return wrong(format!("not supported: {name:?} of Filename, as the class library reference does not tell which files of the system are hidden, read-only or system files (clflnm0o, clflnm0p, clflnm0q)"));
+        return wrong(decide("UOO129", h.unspecified(), format!("not supported: {name:?} of Filename, as the class library reference does not tell which files of the system are hidden, read-only or system files (clflnm0o, clflnm0p, clflnm0q)")));
     } else if is("getAddress") {
         return wrong("not supported: \"getAddress\" of Filename, whose page gives back the address in an OBJECT (clflnm0k)".into());
     } else if is("asInternalFilename") {
@@ -6190,9 +6213,9 @@ pub fn error_message<H: Host>(h: &mut H, arguments: &[H::Arg]) -> Result<(), H::
     let text = match n {
         0..=9999 => usize::try_from(n - 1).ok().and_then(|i| OOCOBOL_MESSAGES.get(i)).map_or(&b""[..], |m| m.as_bytes()),
         _ => {
-            return wrong(format!(
+            return wrong(decide("UOO130", h.unspecified(), format!(
                 "not supported: \"errorMessage\" of the exception {n}, whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)"
-            ));
+            )));
         }
     };
     let made = h.new_library(Library::Characters(text.to_vec(), Text::CharacterArray), false);
