@@ -85,6 +85,7 @@
 
 mod jdbc;
 mod native;
+mod parallel;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -216,57 +217,69 @@ fn two_codes_of_one_character_in_ja16sjis() {
     for (name, _) in JAVA_NOT_YET {
         assert!(names.iter().any(|n| n == name), "{name} of JAVA_NOT_YET is no program of tests/oracle-sjis");
     }
-    let mut wrong = Vec::new();
-    for name in &names {
-        let e = expected(name, "out");
-        let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
-        let ours = work.join(format!("{name}-odpi.log"));
-        let _ = fs::remove_file(&ours);
-        let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(args(name)).arg(&source).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
-        wrong.extend(differs(name, "run", &ran, &e));
-        let program = work.join(name);
-        let compiled = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
-        if !compiled.status.success() {
-            wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
-        } else {
-            let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
-            wrong.extend(differs(name, "compiled", &executed, &e));
-        }
-        let folder = work.join(format!("{name}-java"));
-        let main = match in_java(name, &source, &folder) {
-            Ok(main) => main,
-            Err(why) => {
-                wrong.push(why);
-                continue;
-            }
-        };
-        if let Some((_, why)) = JAVA_NOT_YET.iter().find(|(n, _)| *n == name.as_str()) {
-            eprintln!("not yet in Java: {name}: {why}");
-            continue;
-        }
-        let in_java = if Path::new(PROGRAMS).join(format!("{name}.java.out")).exists() { expected(name, "java.out") } else { e };
-        let theirs = work.join(format!("{name}-jdbc.log"));
-        let o = java(&main, &folder, &[ojdbc.clone(), orai18n.clone()], &database, &theirs, &work);
-        wrong.extend(differs(name, "in Java", &o, &in_java));
-        // The ROWIDs of CURRENT OF are others each time the tables are made (raw-cursor).
-        let (sent, sent_by_java) = (jdbc::without_rowids(&fs::read_to_string(&ours).unwrap_or_default()), jdbc::without_rowids(&fs::read_to_string(&theirs).unwrap_or_default()));
-        let compared = match in_java.refused {
-            Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
-            None => sent == sent_by_java,
-        };
-        if !compared {
-            let first = sent.lines().zip(sent_by_java.lines()).position(|(a, b)| a != b).unwrap_or_else(|| sent.lines().count().min(sent_by_java.lines().count()));
-            let line = |t: &str| t.lines().nth(first).unwrap_or("(nothing)").to_string();
-            wrong.push(format!("{name}: Java sends the database otherwise than ODPI-C, first in line {}:\n  ODPI-C {}\n  JDBC   {}", first + 1, line(&sent), line(&sent_by_java)));
-        }
-        // Without orai18n.jar the driver fails a second logon in the JVM at a database in JA16SJIS (ORA-17056), which Java
-        // refuses: `<name>.without-orai18n.out` (`second-logon`, T0350).
-        let without_expected = if Path::new(PROGRAMS).join(format!("{name}.without-orai18n.out")).exists() { expected(name, "without-orai18n.out") } else { in_java };
-        let without = java(&main, &folder, &[ojdbc.clone()], &database, &theirs, &work);
-        wrong.extend(differs(name, "in Java without orai18n.jar", &without, &without_expected));
-    }
+    let checked = parallel::each(&names, || (), |_, name| one_program(name, &work, &database, options, &ojdbc, &orai18n));
+    let wrong: Vec<String> = checked.into_iter().flatten().collect();
     assert!(wrong.is_empty(), "{} of {} runs differ from what they should do:\n{}", wrong.len(), 4 * names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
+}
+
+/// What is wrong with the program `name` of `tests/oracle-sjis`, with `run`, compiled and in Java
+/// with and without orai18n.jar, at `database`, in its own folder of `work`. The programs run on
+/// several threads (`tests/parallel`): each makes and drops tables of its own only, no name of a
+/// table, view or function being in two programs (`CBL_SJIS_*`), and a program which makes none
+/// (`curvar-commit`, `second-logon`, `blocktable-*`, `raw-withfunction`) touches no object of
+/// another.
+fn one_program(name: &str, work: &Path, database: &Path, options: &[String], ojdbc: &Path, orai18n: &Path) -> Vec<String> {
+    let mut wrong = Vec::new();
+    let work = work.join(name);
+    fs::create_dir_all(&work).unwrap();
+    let e = expected(name, "out");
+    let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+    let ours = work.join(format!("{name}-odpi.log"));
+    let _ = fs::remove_file(&ours);
+    let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(database).args(args(name)).arg(&source).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
+    wrong.extend(differs(name, "run", &ran, &e));
+    let program = work.join(name);
+    let compiled = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).current_dir(&work).output().unwrap();
+    if !compiled.status.success() {
+        wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
+    } else {
+        let executed = Command::new(&program).env("COBALTITE_INPUT", database).current_dir(&work).output().unwrap();
+        wrong.extend(differs(name, "compiled", &executed, &e));
+    }
+    let folder = work.join(format!("{name}-java"));
+    let main = match in_java(name, &source, &folder) {
+        Ok(main) => main,
+        Err(why) => {
+            wrong.push(why);
+            return wrong;
+        }
+    };
+    if let Some((_, why)) = JAVA_NOT_YET.iter().find(|(n, _)| *n == name) {
+        eprintln!("not yet in Java: {name}: {why}");
+        return wrong;
+    }
+    let in_java = if Path::new(PROGRAMS).join(format!("{name}.java.out")).exists() { expected(name, "java.out") } else { e };
+    let theirs = work.join(format!("{name}-jdbc.log"));
+    let o = java(&main, &folder, &[ojdbc.to_path_buf(), orai18n.to_path_buf()], database, &theirs, &work);
+    wrong.extend(differs(name, "in Java", &o, &in_java));
+    // The ROWIDs of CURRENT OF are others each time the tables are made (raw-cursor).
+    let (sent, sent_by_java) = (jdbc::without_rowids(&fs::read_to_string(&ours).unwrap_or_default()), jdbc::without_rowids(&fs::read_to_string(&theirs).unwrap_or_default()));
+    let compared = match in_java.refused {
+        Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
+        None => sent == sent_by_java,
+    };
+    if !compared {
+        let first = sent.lines().zip(sent_by_java.lines()).position(|(a, b)| a != b).unwrap_or_else(|| sent.lines().count().min(sent_by_java.lines().count()));
+        let line = |t: &str| t.lines().nth(first).unwrap_or("(nothing)").to_string();
+        wrong.push(format!("{name}: Java sends the database otherwise than ODPI-C, first in line {}:\n  ODPI-C {}\n  JDBC   {}", first + 1, line(&sent), line(&sent_by_java)));
+    }
+    // Without orai18n.jar the driver fails a second logon in the JVM at a database in JA16SJIS (ORA-17056), which Java
+    // refuses: `<name>.without-orai18n.out` (`second-logon`, T0350).
+    let without_expected = if Path::new(PROGRAMS).join(format!("{name}.without-orai18n.out")).exists() { expected(name, "without-orai18n.out") } else { in_java };
+    let without = java(&main, &folder, &[ojdbc.to_path_buf()], database, &theirs, &work);
+    wrong.extend(differs(name, "in Java without orai18n.jar", &without, &without_expected));
+    wrong
 }
 
 /// What the Oracle JDBC driver does with the bytes of CHAR data at the database in JA16SJIS
