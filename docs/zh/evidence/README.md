@@ -693,3 +693,12 @@ Micro Focus 的手册都没有说明其编译器如何处理 `IF (A OF T1) NOT =
 - 条带化（T0416 的审查）：2.3 Update 2 的 BKFHFHCNFGS008 已下载，但起初没有当作选项页面阅读；它另有六个选项：MAXSTRIPEDIGITS（2）、MAXSTRIPEFILES（16）、MAXSTRIPESIZE（1 GB，即 1,073,741,824 字节）、STRIPE-x（无默认值）、STRIPENAMETYPE（0）和 STRIPING（OFF），并说 "ストライプ化オプションでは、大文字と小文字を区別しません"；BKFHFHCNFGS009 写作 `Striping=on` 和 `Stripe-1=dir2`。HRFLRHEXFH15 说 IDXFORMAT 17 到 21 不能在 [XFH-DEFAULT] 之下。
 - IDXFORMAT：`"0"` 在指令（HRCDRHCDIR3N，2.3 Update 2 到 11.0）和选项（HRFLRHEXFH15）中都是"オペレーティング システムのデフォルトの形式 (8 と同等)"；指令优先于此文件。HRCDRHCDIR3N 还说明 IDXFORMAT"2" 不能与 ANS85 同用。
 - 工具：用 curl 访问 amc 镜像；VC23U2 的目录（`tocView.html`）返回 404，因此从 BKFHFHCNFGU002 沿链接获取各页面。
+
+## Micro Focus：EXTERNAL 文件的 IDXFORMAT（T0430，2026-12-25）
+
+描述同一 EXTERNAL 索引文件的程序 `IDXFORMAT` 不同时，没有页面说明打开它时采用哪个程序的指令，因此这样的运行被拒绝（[execution.md](../dialects/compatibility/execution.md)）。
+
+- EXTERNAL 子句（HRLHLHPDF409，Visual COBOL 2.3 Update 2）要求相同的外部名和记录长度，关于 EXTERNAL 文件则指向文件处理的手册。
+- File Control Entry（HRLHLHPDF209，2.3 Update 2）以及 COBOL for UNIX 5.0 的同一条目（`user-guide-63.htm`）只要求外部文件连接器的某些子句相同，例如 PADDING CHARACTER 和键；没有提到任何指令。
+- IDXFORMAT（HRCDRHCDIR3N，2.3 Update 2）可以在任何位置用 `$SET` 设置，没有提到 EXTERNAL 文件。2.3 Update 2、Enterprise Developer 11.0 和 Visual COBOL 8.0 在本地的文件处理页面（`BKFHFHNAME*`、`HHFLCHNAME*`）只讲外部文件名（ASSIGN TO EXTERNAL），不讲 EXTERNAL 子句。
+- 网络：2026-12-25 通过 Playwright（无头 Chromium）在 Bing、DuckDuckGo 和 Google 上搜索 "IDXFORMAT EXTERNAL file Micro Focus"、"IDXFORMAT 指令 EXTERNAL ファイル"、"IDXFORMAT 外部文件 Micro Focus"、"Micro Focus EXTERNAL file connector compiled with different directives"、"site:docs.rocketsoftware.com EXTERNAL files file handler FCD shared programs"、"外部ファイル結合子 指令 Micro Focus 索引ファイル 形式"。Google 对无头浏览器没有返回结果。命中的是 IDXFORMAT 页面（指令和选项）、SimoTime 页面、FCD 页面，以及 Rocket 社区帖子 "Scope of inline usage of IDXFORMAT"（2015），它在没有 EXTERNAL 文件的程序中组合使用指令、`$SET` 和 `extfh.cfg`；没有一个讲 EXTERNAL 文件。

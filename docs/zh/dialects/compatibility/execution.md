@@ -643,7 +643,13 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）接受 0 到 255 的任何整数，但 `"2"` 除外，它不能与 `ANS85` 同用。取 `"0"` 或 `"8"` 时程序与没有该指令时相同；取其他格式时，打开索引文件的程序在编译时于该语句处被拒绝，不打开索引文件的程序照常运行。
 
-JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf` 和 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
+描述同一 EXTERNAL 索引文件的程序 `IDXFORMAT` 不同时被拒绝，因为没有页面说明打开它时采用哪个程序的指令。解释器和原生代码一致：
+
+- 文件处理器配置文件的 `IDXFORMAT` 是这里不实现的格式时，若某个程序打开该文件，而描述它的某个程序没有 `IDXFORMAT`，则无论哪个程序在前，运行都在开始时被拒绝（`extfh-idxformat-external-mf`、`extfh-idxformat-external-first-mf`）。只在其内部程序中打开的 `GLOBAL` 文件同样被拒绝（`extfh-idxformat-global-mf`）。
+- 描述中格式与其他程序不同的程序在被调用时被拒绝，与 EXTERNAL 文件描述中的其他差异相同（`external-idxformat-differs-mf`）。`"0"`、`"8"` 和没有该指令视为同一格式（`external-idxformat-same-mf`）。
+- 查找过的：EXTERNAL 子句（HRLHLHPDF409）指向文件处理的手册，File Control Entry（HRLHLHPDF209）只列出必须相同的子句；见[检索记录](../../evidence/README.md)中 T0430 一节。
+
+JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上述五个 EXTERNAL 和 GLOBAL 用例以及 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
 
 ## 可以执行的内容
 

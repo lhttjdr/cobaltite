@@ -693,3 +693,12 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 - ストライプ化（T0416 のレビュー）：2.3 Update 2 の BKFHFHCNFGS008 は取得済みでしたが、最初はオプションのページとして読んでいませんでした。さらに 6 つのオプション、MAXSTRIPEDIGITS（2）、MAXSTRIPEFILES（16）、MAXSTRIPESIZE（1 GB、1,073,741,824 バイト）、STRIPE-x（デフォルトなし）、STRIPENAMETYPE（0）、STRIPING（OFF）があり、「ストライプ化オプションでは、大文字と小文字を区別しません」と述べています。BKFHFHCNFGS009 は `Striping=on`、`Stripe-1=dir2` と書きます。HRFLRHEXFH15 は、IDXFORMAT 17 ～ 21 は [XFH-DEFAULT] の下に置けないと述べています。
 - IDXFORMAT：`"0"` は指令（HRCDRHCDIR3N、2.3 Update 2 ～ 11.0）でもオプション（HRFLRHEXFH15）でも「オペレーティング システムのデフォルトの形式 (8 と同等)」です。指令がこのファイルより優先します。HRCDRHCDIR3N は IDXFORMAT"2" を ANS85 と一緒に使えないことも述べています。
 - 道具：amc のミラーに curl。VC23U2 の目次（`tocView.html`）は 404 なので、BKFHFHCNFGU002 からリンクをたどってページを取得しました。
+
+## Micro Focus：EXTERNAL ファイルの IDXFORMAT（T0430、2026-12-25）
+
+同じ EXTERNAL 索引ファイルを記述するプログラムの `IDXFORMAT` が異なるとき、どのプログラムの指令で開かれるかを述べるページはないため、そのような実行は拒否します（[execution.md](../dialects/compatibility/execution.md)）。
+
+- EXTERNAL 句（HRLHLHPDF409、Visual COBOL 2.3 Update 2）は同じ外部名とレコード長を求め、EXTERNAL ファイルについてはファイル処理のマニュアルを参照させています。
+- ファイル管理記述項（HRLHLHPDF209、2.3 Update 2）と COBOL for UNIX 5.0 の同じ項（`user-guide-63.htm`）は、外部ファイル結合子について PADDING CHARACTER やキーなど一部の句が同じであることだけを求め、指令には触れていません。
+- IDXFORMAT（HRCDRHCDIR3N、2.3 Update 2）は `$SET` でどこでも設定でき、EXTERNAL ファイルには触れていません。2.3 Update 2、Enterprise Developer 11.0、Visual COBOL 8.0 の手元のファイル処理ページ（`BKFHFHNAME*`、`HHFLCHNAME*`）は外部ファイル名（ASSIGN TO EXTERNAL）だけを扱い、EXTERNAL 句は扱いません。
+- Web：2026-12-25 に Playwright（ヘッドレス Chromium）で Bing、DuckDuckGo、Google を検索しました。"IDXFORMAT EXTERNAL file Micro Focus"、"IDXFORMAT 指令 EXTERNAL ファイル"、"IDXFORMAT 外部文件 Micro Focus"、"Micro Focus EXTERNAL file connector compiled with different directives"、"site:docs.rocketsoftware.com EXTERNAL files file handler FCD shared programs"、"外部ファイル結合子 指令 Micro Focus 索引ファイル 形式"。Google はヘッドレス ブラウザーに結果を返しませんでした。ヒットしたのは IDXFORMAT のページ（指令とオプション）、SimoTime のページ、FCD のページ、Rocket コミュニティの投稿 "Scope of inline usage of IDXFORMAT"（2015）で、この投稿は EXTERNAL ファイルのないプログラムで指令、`$SET`、`extfh.cfg` を組み合わせています。EXTERNAL ファイルを扱うものはありませんでした。

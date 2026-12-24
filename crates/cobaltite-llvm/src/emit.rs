@@ -3896,9 +3896,12 @@ impl<'a> Gen<'a> {
 
 /// [MF] A file which another program opens, through EXTERNAL or GLOBAL, is opened for the check of the file handler
 /// configuration file when the run starts (`Shape::refused_by_handler` of cobaltite-runtime), as `cobaltite run` has it.
+/// An EXTERNAL file counts as without IDXFORMAT if one of the programs which describe it does not have it: no page
+/// tells which program's directive it is opened with (HRCDRHCDIR3N, HRLHLHPDF409).
 fn opened(meta: &mut FileMeta, f: &cobaltite_ir::File) {
     if let (Some(k), Some(theirs)) = (meta.shape.keyed.as_mut(), f.keyed.as_ref()) {
         k.is_opened |= theirs.is_opened;
+        k.index_format_given &= theirs.index_format.is_some();
     }
 }
 
