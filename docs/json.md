@@ -74,7 +74,7 @@ How the kinds map to severities:
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
-| `unspecified` | `error` when refused, `warning` when accepted | yes for `error` | behaviour no manual settles, decided before the run (see below) |
+| `unspecified` | `error` when refused, `warning` when accepted | yes for `error` | behaviour no manual settles, decided before the run (see below); a refusal of lowering has this kind instead of `not-executable` |
 
 Related places and fixes are reserved, for the linter:
 
@@ -205,7 +205,13 @@ A point where no manual settles what a program does is a diagnostic of kind `uns
 - `class`: `undefined`, `unspecified` or `unknown`.
 - `level`: the level which the policy asked for: `refuse`, `measured` or `unguaranteed`. A point refused at `measured` or `unguaranteed`, as it has no value for that level, has that level and severity `error`.
 - `source`: `{"name", "version"}` of the source of a measured value, such as `{"name": "ibm-mq", "version": "9.4"}`; else `null`.
-- No place asks for a point while running yet. When one does, the document of run gets the list `unspecified`, `[{"id", "name", "class", "level", "source", "count", "position"}]`, with the first position of each point and how often it was reached.
+- `position`: where the point was decided. A point accepted while the sources are read or lowered has only the file, without a line.
+
+The code travels in the text of the error of each back end, which the resolver wrote, so the interpreter, compiled programs and Java give it alike.
+
+- An error of lowering (`cobaltite_ir::Error::refused`) which refuses a point is this diagnostic, an `error`, instead of `not-executable`; `text` is that of the place with the refusal.
+- A run which ends with a refused point has its code as `failure.id` (see the document of run); `test` gives it as `error.id`, also with `--java`.
+- The points accepted while running are the list `unspecified` of the document of run: `[{"id", "name", "class", "level", "source", "count", "position"}]`, each point once, with the position of the statement where it was first reached and how often it was reached. Without `--json` each is a line `warning: ... (reached N times)` on standard error, after what the program wrote.
 
 ## Positions
 
@@ -258,8 +264,10 @@ These are the same with and without `--json`. `--json` with another command than
   "return_code": null,
   "failure": {
     "text": "there is no program \"NOT-THERE\"",
+    "id": null,
     "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
+  "unspecified": [],
   "sql": null,
   "output": "BEFORE\n",
   "errors": "",
@@ -283,9 +291,12 @@ These are the same with and without `--json`. `--json` with another command than
 | `not-run` | a source has mistakes, or what cannot be executed; nothing was executed | 1 |
 
 - `return_code`: the return code (RETURN-CODE) when the run unit ended, else `null`.
-- `failure`: `{"text", "position"}` for `error`, `input` and `output`, else `null`. The
+- `failure`: `{"text", "id", "position"}` for `error`, `input` and `output`, else `null`. The
   position of a run-time error is that of the statement, with `copy` as in check, and without
   `end_line` and `end_column`. The position of the others is `null`.
+  - `id`: the code of the point of behaviour no manual settles which the run refused, such as `UMQ001`; else `null`.
+- `unspecified`: the points of behaviour no manual settles which the run reached and accepted, see
+  [Behaviour no manual settles](#behaviour-no-manual-settles); `[]` if none.
 - `sql`: what the EXEC SQL statements which were executed ended with, see below; `null` if no EXEC
   SQL statement was executed.
 - `output`: what the program displayed on standard output. `errors`: what it displayed upon
@@ -365,7 +376,7 @@ The reports are still written as the options of the runner say.
 | `outcome` | `passed`, `failed` or `errored` |
 | `return_code` | the RETURN-CODE of the test case; `null` when it errored |
 | `messages` | the messages of the unit test routines, such as MFU-ASSERT-FAIL-Z, in order |
-| `error` | for `errored`: `{"text", "position"}`; else `null` |
+| `error` | for `errored`: `{"text", "id", "position"}`, with `id` as `failure.id` of run; else `null` |
 | `millis` | how long it ran, in milliseconds |
 | `output`, `errors` | what it displayed, and displayed upon SYSERR, as in the document of run |
 

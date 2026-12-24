@@ -208,7 +208,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - テキスト出力では、各通知は最後に、プログラムが書いたものの後で、標準エラーに 1 行で出ます。
 - `run.rules.assumed` は、実行時規則が登録簿に移るまで残ります。
 - 診断と一覧は `cobaltite_cli::unspecified` が書き、[json.md](json.md) が説明します。診断の ID は lint と同じく点のコードなので、`cobaltite_semantics::ids` には載せません。
-- 実行中に問い合わせる箇所はまだないので、`run` の文書にはまだ `unspecified` の一覧がありません。最初のそうした箇所とともに加わります。
+- `run` の文書には常に `unspecified` の一覧があり、どの点にも到達しなければ `[]` です。今のところ埋めるのはインタプリタだけです。`test --java` と `test --compiled` では拒否が失敗のテキストから `error.id` を得ますが、受け入れた点はまだ並びません。
 
 ## テスト
 

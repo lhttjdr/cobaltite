@@ -165,7 +165,7 @@ fn run_a_program_which_ends() {
     assert_eq!((errors.as_str(), code), ("", Some(4)), "{document}");
     let expected = json!({
         "version": 1, "command": "run", "files": ["HELLO.cbl"], "diagnostics": [],
-        "end": "returned", "return_code": 4, "failure": null, "sql": null, "output": "HELLO\n", "errors": "OOPS\n", "exit": 4,
+        "end": "returned", "return_code": 4, "failure": null, "unspecified": [], "sql": null, "output": "HELLO\n", "errors": "OOPS\n", "exit": 4,
     });
     assert_eq!(document, expected);
 }
@@ -185,7 +185,7 @@ fn run_a_program_which_fails() {
     let (document, errors, code) = run(&f.0, &["run", "--json", "--preprocess", "FAIL.cbl"]);
     assert_eq!((errors.as_str(), code), ("", Some(3)), "{document}");
     assert_eq!((&document["end"], &document["return_code"], &document["output"], &document["exit"]), (&json!("error"), &Value::Null, &json!("BEFORE\n"), &json!(3)));
-    let failure = json!({ "text": "there is no program \"NOT-THERE\"", "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] } });
+    let failure = json!({ "text": "there is no program \"NOT-THERE\"", "id": null, "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] } });
     assert_eq!(document["failure"], failure);
     let text = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["run", "--preprocess", "FAIL.cbl"]).output().unwrap();
     assert_eq!(text.status.code(), Some(3));
@@ -246,7 +246,7 @@ fn test_cases_of_each_outcome() {
         json!({ "name": "MFUT_Code", "outcome": "failed", "return_code": 4, "messages": [], "error": null, "output": "", "errors": "" }),
         json!({ "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."], "error": null, "output": "", "errors": "" }),
         json!({ "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
-                "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
+                "error": { "text": "there is no program \"NoSuchProgram\"", "id": null, "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
                 "output": "", "errors": "before\n" }),
     ];
     assert_eq!(cases.iter().map(without_time).collect::<Vec<_>>(), expected);

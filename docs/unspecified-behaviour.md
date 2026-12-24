@@ -208,7 +208,7 @@ Points reach the JSON of `check`, `run` and `test` by one path.
 - In text output a notice is one line on standard error at the end, after what the program wrote.
 - `run.rules.assumed` stays until the run-time rules move onto the registry.
 - `cobaltite_cli::unspecified` writes the diagnostic and the list, and [json.md](json.md) describes them. The ID of the diagnostic is the code of the point, as for lint, so `cobaltite_semantics::ids` does not list them.
-- No place asks during a run yet, so the document of `run` does not have the list `unspecified` yet. It comes with the first such place.
+- The document of `run` always has the list `unspecified`, `[]` when no point was reached. Only the interpreter fills it so far: under `test --java` and `test --compiled` a refusal gets its `error.id` from the failure text, but accepted points are not listed yet.
 
 ## Tests
 

@@ -621,3 +621,126 @@ impl<P> Notices<P> {
         }
     }
 }
+
+impl<P> Notices<P> {
+    /// As [`Notices::record`], for a point reached `count` times, as [`take_reached`] gives them.
+    pub fn record_times(&mut self, notice: &Notice, count: u64, position: impl FnOnce() -> P) {
+        match self.reached.iter_mut().find(|r| r.notice.code == notice.code) {
+            Some(r) => r.count += count,
+            None => self.reached.push(Reached { notice: notice.clone(), position: position(), count }),
+        }
+    }
+}
+
+// -- the one sink of notices, and codes in texts ------------------------------------------------
+//
+// A refusal reaches the JSON of check and run with its code, and an accepted point with its notice,
+// by one path whatever the crate which asked (docs/unspecified-behaviour.md, "JSON"):
+//
+// - A refusal travels as the text of the error of its crate (`cobaltite_ir::Error`, a failure of the
+//   interpreter, an exception of Java), which [`Refusal::with`] made. [`Registry::named_in`] finds the
+//   point again in that text, so that no error type of a back end needs a field of its own for it.
+// - A notice goes to the sink of the thread, as charset and the like of `cobaltite-runtime` are of the
+//   run unit: [`Decision::noted`] puts it there, and whoever knows where it was reached takes it with
+//   [`take_reached`]: the command line after lowering, the interpreter after each operation.
+
+thread_local! {
+    /// The notices given since they were last taken, each with how often.
+    static REACHED: std::cell::RefCell<Vec<(Notice, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Whether [`REACHED`] has any, which the interpreter asks after every operation.
+    static ANY_REACHED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Records that a point was accepted with its notice; [`take_reached`] gives it to whoever knows where.
+pub fn note(notice: &Notice) {
+    REACHED.with(|r| {
+        let mut r = r.borrow_mut();
+        match r.iter_mut().find(|(n, _)| n.code == notice.code) {
+            Some((_, count)) => *count += 1,
+            None => r.push((notice.clone(), 1)),
+        }
+    });
+    ANY_REACHED.with(|a| a.set(true));
+}
+
+/// Whether a notice was recorded since [`take_reached`] was last called.
+pub fn any_reached() -> bool {
+    ANY_REACHED.with(|a| a.get())
+}
+
+/// The notices recorded since this was last called, in the order in which they were first given,
+/// each with how often it was given.
+pub fn take_reached() -> Vec<(Notice, u64)> {
+    ANY_REACHED.with(|a| a.set(false));
+    REACHED.with(|r| std::mem::take(&mut *r.borrow_mut()))
+}
+
+impl<'r> Decision<'r> {
+    /// The value to use, after the notice went to the sink ([`note`]); or the refusal. Every place which
+    /// can accept a point asks `registry().decide(code, policy).noted()`.
+    pub fn noted(self) -> Result<&'r str, Refusal> {
+        match self {
+            Decision::Accept { value, notice } => {
+                note(&notice);
+                Ok(value)
+            }
+            Decision::Refuse(r) => Err(r),
+        }
+    }
+}
+
+impl Registry {
+    /// The point whose refusal or notice is in `text`, as [`refusal_text`] and [`notice_text`] start
+    /// it: its code, its name and its class (`UDI006 unspecified.directives.dbspace-mixed-ebcdic,
+    /// undefined: `). The first, if the text names several. Nothing else in a text is taken for a point.
+    pub fn named_in(&self, text: &str) -> Option<&Point> {
+        let bytes = text.as_bytes();
+        (0..bytes.len().saturating_sub(5)).filter(|&i| bytes[i] == b'U' && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())).find_map(|i| {
+            let code = text.get(i..i + 6)?;
+            let point = self.points.get(code).filter(|_| is_code(code))?;
+            text[i..].starts_with(&format!("{} {}, {}: ", point.code, point.name, point.class)).then_some(point)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn policy(argument: &str) -> Policy {
+        let mut p = Policy::default();
+        p.take(argument).unwrap();
+        p
+    }
+
+    /// UDI006 (HRCDRHCDIR2J): the text of the place with the refusal names the point; texts which
+    /// only mention a code, or which are of no point, name none.
+    #[test]
+    fn refusal_in_a_text_names_its_point_hrcdrhcdir2j() {
+        let Decision::Refuse(r) = registry().decide("UDI006", &Policy::default()) else { panic!("refused") };
+        let text = r.with("DBSPACE\"MIXED\" with CHARSET\"EBCDIC\"");
+        assert_eq!(registry().named_in(&text).map(|p| p.code.as_str()), Some("UDI006"));
+        assert_eq!(registry().named_in(&r.text).map(|p| p.code.as_str()), Some("UDI006"));
+        for none in ["", "UDI006", "see UDI006 in the docs", "XUDI006 unspecified.directives.dbspace-mixed-ebcdic, undefined: ", "UZZ999 unspecified.zz.z, unknown: "] {
+            assert!(registry().named_in(none).is_none(), "{none}");
+        }
+    }
+
+    /// URR035 (HRLHLHCLANU944): an accepted point goes to the sink once, with how often it was given,
+    /// and is gone after it was taken; a refused one does not go there.
+    #[test]
+    fn accepted_points_go_to_the_sink_hrlhlhclanu944() {
+        take_reached();
+        assert_eq!(registry().decide("URR035", &policy("URR035=unguaranteed")).noted(), Ok("little-endian"));
+        assert!(registry().decide("URR035", &policy("URR035=unguaranteed")).noted().is_ok());
+        assert!(registry().decide("UMQ001", &policy("measured")).noted().is_err());
+        assert!(any_reached());
+        let reached = take_reached();
+        assert_eq!(reached.iter().map(|(n, c)| (n.code.as_str(), *c)).collect::<Vec<_>>(), [("URR035", 2)]);
+        assert!(!any_reached() && take_reached().is_empty());
+        let mut notices = Notices::default();
+        notices.record_times(&reached[0].0, 2, || 1);
+        notices.record_times(&reached[0].0, 3, || 9);
+        assert_eq!((notices.reached.len(), notices.reached[0].count, notices.reached[0].position), (1, 5, 1));
+    }
+}

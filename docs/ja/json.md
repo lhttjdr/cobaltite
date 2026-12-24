@@ -72,7 +72,7 @@
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
-| `unspecified` | 拒否なら `error`、受け入れなら `warning` | `error` がはい | 実行前に決まる、マニュアルが定めていない動作（下記） |
+| `unspecified` | 拒否なら `error`、受け入れなら `warning` | `error` がはい | 実行前に決まる、マニュアルが定めていない動作（下記）。IR への変換（lowering）での拒否は `not-executable` ではなくこの種類 |
 
 関連する位置と修正は linter のために予約済みです：
 
@@ -201,7 +201,13 @@
 - `class`：`undefined`、`unspecified`、`unknown` のいずれか。
 - `level`：方針が求めたレベル：`refuse`、`measured`、`unguaranteed`。`measured` や `unguaranteed` でもそのレベルの値がなくて拒否された点は、そのレベルを持ち、重大度は `error` です。
 - `source`：測定値の測定元 `{"name", "version"}`、たとえば `{"name": "ibm-mq", "version": "9.4"}`。それ以外は `null`。
-- 実行中に点を問い合わせる箇所はまだありません。できると、run の文書に `unspecified` の一覧 `[{"id", "name", "class", "level", "source", "count", "position"}]` が加わり、各点の最初の位置と到達した回数を持ちます。
+- `position`：点を判定した位置。ソースの読み込みや IR への変換のときに受け入れた点はファイルだけで、行はありません。
+
+コードは各バックエンドのエラーのテキストに載って運ばれます。そのテキストは判定器が書くので、インタプリタ、コンパイルしたプログラム、Java が同じように出します。
+
+- 点を拒否する IR への変換のエラー（`cobaltite_ir::Error::refused`）は、`not-executable` ではなくこの診断で、`error` です。`text` はその箇所のテキストに拒否の説明を加えたものです。
+- 点の拒否で終わった実行は、そのコードを `failure.id` に持ちます（run の文書を参照）。`test` は `error.id` に持ち、`--java` でも同じです。
+- 実行中に受け入れた点は run の文書の一覧 `unspecified` です。`[{"id", "name", "class", "level", "source", "count", "position"}]` で、点ごとに 1 つ、最初に到達した文の位置と到達した回数を持ちます。`--json` なしでは、点ごとに標準エラーへ 1 行 `warning: ... (reached N times)` を、プログラムの出力の後に出します。
 
 ## 位置
 
@@ -245,8 +251,10 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
   "return_code": null,
   "failure": {
     "text": "there is no program \"NOT-THERE\"",
+    "id": null,
     "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
+  "unspecified": [],
   "sql": null,
   "output": "BEFORE\n",
   "errors": "",
@@ -270,9 +278,11 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 | `not-run` | ソースに誤り、または実行できないものがある。何も実行していない | 1 |
 
 - `return_code`：実行単位が終わったときの戻りコード（RETURN-CODE）。それ以外は `null`。
-- `failure`：`error`、`input`、`output` のとき `{"text", "position"}`、それ以外は `null`。
+- `failure`：`error`、`input`、`output` のとき `{"text", "id", "position"}`、それ以外は `null`。
+  - `id`：実行が拒否した、マニュアルが定めていない動作の点のコード。`UMQ001` など。それ以外は `null`。
   - 実行時エラーの位置はその文の位置です。`copy` は check と同じで、`end_line` と `end_column` はありません。
   - 残りの 2 つの position は `null` です。
+- `unspecified`：実行中に到達して受け入れた、マニュアルが定めていない動作の点。[マニュアルが定めていない動作](#マニュアルが定めていない動作)を参照。なければ `[]`。
 - `sql`：実行した EXEC SQL 文の結果。下を参照。EXEC SQL 文を 1 つも実行しなかったときは `null`。
 - `output`：プログラムが標準出力に表示したもの。`errors`：UPON SYSERR（標準エラー）に表示したもの。
   - バイトが UTF-8 でないときはそのフィールドが `null` になり、`output_hex` または `errors_hex` にバイトが 16 進で入ります。
@@ -342,7 +352,7 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
 | `outcome` | `passed`、`failed`、`errored` のいずれか |
 | `return_code` | テスト ケースの RETURN-CODE。errored のときは `null` |
 | `messages` | 単体テスト ルーチン（MFU-ASSERT-FAIL-Z など）のメッセージ。順に並ぶ |
-| `error` | errored のとき `{"text", "position"}`、それ以外は `null` |
+| `error` | errored のとき `{"text", "id", "position"}`。`id` は run の `failure.id` と同じ。それ以外は `null` |
 | `millis` | 実行時間（ミリ秒） |
 | `output`、`errors` | 表示したもの、UPON SYSERR に表示したもの。run の文書と同じ |
 
