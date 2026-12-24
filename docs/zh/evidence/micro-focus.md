@@ -910,3 +910,17 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
 - 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）中使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+## Micro Focus：副本的查找顺序、COBCPY 与 COPYPATH（T0419，2026-12-25）
+
+"コピーブックの検索順序"（HHBUCHCOMP0D）在 2.1 至 11.0 的每个日文版中都有，其顺序在 4.0 改变。按版本遵循（[sources.md](../dialects/compatibility/sources.md#cobcpy-与-copypath)）。
+
+- 4.0 至 11.0：库的文件夹、主源程序的文件夹、项目的副本路径、COBCPY。已取得（200）：`VC40`、`VC50`、`VC60`、`VC70`、`VC80`、`VC90`、`VC100`、`VC110`、`ED40`、`ED50`、`ED60`、`ED70`、`ED80`、`ED90`、`ED100`、`ED110`（`Eclipse/`）。
+- 2.1 至 3.0：先查副本路径，再查库、主源程序、COBCPY。已取得（200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`、`ED23U1`（`html/`）；`ED23U2`、`VC23U2`（`Eclipse/` 和 `VS2015/`）；`VC30`、`ED30`（`Eclipse/`）。
+- T0417 的 "2.3 的 404" 是路径问题：`ED23/Eclipse/` 和 `ED23U1/Eclipse/` 返回 404，`ED23/html/` 和 `ED23U1/html/` 有该页；`VC23/html/`、`VC23/Eclipse/`、`VC23U2/html/`、`ED23U2/html/` 和 `html2/` 返回 404。
+- 2.1 之前：Server Express 4.0 SP2 编译器一章（`cycomp.htm`，日文）的 6.6.1 和 6.6.2：库的文件夹，未指定库时为主源程序的文件夹，然后是 COBCPY；表 6-1 表明库不是 COBCPY 下的子文件夹。那里没有项目的副本路径。
+- COBCPY：Server Express 4.0 SP2 的 `cyaenv.htm`：UNIX 上用 `:` 分隔文件夹，空文件夹是当前文件夹。Visual COBOL 11.0 的环境变量一览只列出其名。
+- COPYPATH（HRCDRHCDIRCQ，`reference/` 中的所有版本）：2.1 至 2.3 Update 1 说它用于 Visual Studio 中的 .NET，对 UNIX 和 Windows 非托管代码 "無効"；2.3 Update 2 起：用于命令行，有它时不查 COBCPY；分号分隔；"$SET: なし"；参数中不能用环境变量，尽管默认值写作 COPYPATH($COBCPY)。没有任何一页说明 NOCOPYPATH 或空文件夹的作用。
+- COPYSEARCH（2.3 和 11.0 的 GUID-FBE3DF53）："MF" 为源程序文件夹和 COBCPY；"RM" 为当前文件夹；"RM-EXPANDED" 同 RM，然后是 COBCPY。
+- 查找后没有更多结果：`reference/` 中 Visual COBOL 10.0 至 12.0 的英文页（只有 CP 和 OpenESQL 的页提到 COBCPY）。
+- 已保存：取得的全部 28 个版本的 HHBUCHCOMP0D，放在 `reference/micro-focus/` 中各版本的文件夹里（T0419 的 README 行）。

@@ -3355,7 +3355,7 @@ const ODOOSVS: &str = "as no manual tells which changes of the object of OCCURS 
 /// 8.0 (HRCDRHCDIR0W). Here and below without the hyphens, as the lists there do not agree on them.
 const MF_WITHOUT_EFFECT: &[&str] = &[
     "ALIGN", "ANIM", "BELL", "BOUND", "BOUNDOPT", "BRIEF", "CHANGEMESSAGE", "CHECK", "CHECKNUM", "COBIDY", "COLLECTION", "CONFIRM",
-    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "COPYPATH", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
+    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
     "FLAGEUC", "FLAGMIG", "FLAGQ", "FLAGSINEDIT", "FOLDCOPYNAME", "FORM", "GNT", "HIDEMESSAGE", "IDYSRCPATH", "IMPLICITSCOPE",
     "INFORETURN", "INT", "LINECOUNT", "LINKCHECK", "LIST", "LISTPATH", "LISTWIDTH", "LITLINK", "LW", "MAXERROR", "MOVELENCHECK", "OBJ", "OPT",
     "PPLITLINK", "PREPLIST", "PRINT", "PROFILE", "QUERY", "RAWLIST", "RDFPATH", "RECURSECHECK", "REENTRANT", "REF", "REFNO", "REPOSITORY",
@@ -3945,6 +3945,18 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // 10 characters, which the parser does, see `copy_extensions` in cobaltite-grammars.
         ("COPYEXT", Some(list)) if list.split(',').count() <= 25 && list.split(',').all(|e| e.trim().len() <= 10) => Effect::None,
         ("COPYEXT", Some(_)) => Refused("as it lists up to 25 extensions of up to 10 characters (HRCDRHCDIR27)"),
+        // HRCDRHCDIRCQ: the folders which the compiler looks in for copybooks in place of those of COBCPY, parted by
+        // semicolons, which the parser does (`Dialect::copy_later` in cobaltite-grammars); "$SET: なし". An
+        // environment variable cannot be its parameter, the page says, though it writes its default as
+        // COPYPATH($COBCPY): what the compiler does with one, the page does not tell. Nor what an empty folder in
+        // the list is.
+        ("COPYPATH", Some(list)) if list.contains('$') => {
+            Refused("with an environment variable, as its page says that one cannot be its parameter, though it writes its default as COPYPATH($COBCPY), and does not tell what the compiler does with one (HRCDRHCDIRCQ)")
+        }
+        ("COPYPATH", Some(list)) if list.split(';').any(|f| f.trim().trim_matches(['"', '\'']).is_empty()) => {
+            Refused("with an empty folder in its list, as its page does not tell what one is (HRCDRHCDIRCQ)")
+        }
+        ("COPYPATH", Some(_)) | ("NOCOPYPATH", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")"),
         ("DPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(true),
         ("NODPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(false),
         // The grammars take its words away, see WordDirectives in cobaltite-grammars.

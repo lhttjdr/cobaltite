@@ -55,6 +55,8 @@ pub struct ParseOptions {
     /// The folders of INCLUDE= of Pro*COBOL by level, for EXEC SQL INCLUDE: see
     /// [`cobaltite_parser::ParserConfig::sql_include_folders`].
     pub sql_include_folders: Vec<Vec<PathBuf>>,
+    /// See [`cobaltite_parser::ParserConfig::cobcpy`].
+    pub cobcpy: Vec<PathBuf>,
     /// See [`cobaltite_parser::ParserConfig::target`].
     pub target: CodeTarget,
     /// What reading the text found of its bytes ([`cobaltite_core::util::read_source_file_checked`]): those which
@@ -367,6 +369,7 @@ impl Parser for PreprocessingParser {
             executing: opts.executing,
             defines: opts.defines.clone(),
             sql_include_folders: opts.sql_include_folders.clone(),
+            cobcpy: opts.cobcpy.clone(),
             target: opts.target,
             ..Default::default()
         };

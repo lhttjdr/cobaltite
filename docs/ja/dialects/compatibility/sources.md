@@ -129,12 +129,12 @@
 
 ## コピーブックを探す場所
 
-名前にフォルダーを含まないコピーブックは、まず 1 つのフォルダーで、次にコピーブックのパス（`-I`、またはプロジェクトの `paths`）で、最後に組み込みのコピーブックの中で探します。最初にどのフォルダーを探すかは方言によります：
+名前にフォルダーを含まないコピーブックは、まず 1 つのフォルダーで、次にコピーブックのパス（`-I`、またはプロジェクトの `paths`）で、方言が COBCPY を読む場合はそのフォルダーで（[下記](#cobcpy-と-copypath)）、最後に組み込みのコピーブックの中で探します。最初にどのフォルダーを探すかは方言によります：
 
 | | 最初に探すフォルダー |
 | --- | --- |
 | IBM（既定） | プログラムのフォルダーではなく、コンパイラのカレント フォルダー：プロジェクト（`cobaltite.toml`）ではプロジェクトのフォルダー（`cobol.dir` と同じ）、それ以外は Cobaltite を実行するフォルダー（Enterprise COBOL 6.1 と 6.2 の "Copy member search order"、rlcdscopc；4.2 の Programming Guide、SC23-8529-01、283、288、364 ページ："1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable"） |
-| Micro Focus | メイン ソース プログラムのフォルダー。コピーブックがコピーするコピーブックでも同じです（HHBUCHCOMP0D；Server Express 4.0 SP2 のコンパイラの章の 6.6.1「検索順序」）。プログラムをフォルダーなしで指定したとき（`cobaltite run MAIN.cbl`）、そのフォルダーはカレント フォルダーです。`COPYSEARCH"RM-EXPANDED"` ではカレント フォルダー、次にコピーブックのパス。`COPYSEARCH"RM"`（`DIALECT"RM"` が設定します）ではカレント フォルダーだけを探します。コピーブックのパスにしかないコピーブックは拒否します。`"RM"` がそこを探すかどうかがページに書かれていないためです（GUID-FBE3DF53） |
+| Micro Focus | メイン ソース プログラムのフォルダー。コピーブックがコピーするコピーブックでも同じです（HHBUCHCOMP0D；Server Express 4.0 SP2 のコンパイラの章の 6.6.1「検索順序」）。プログラムをフォルダーなしで指定したとき（`cobaltite run MAIN.cbl`）、そのフォルダーはカレント フォルダーです。`COPYSEARCH"RM-EXPANDED"` ではカレント フォルダー、次にコピーブックのパス。`COPYSEARCH"RM"`（`DIALECT"RM"` が設定します）ではカレント フォルダーだけを探します。コピーブックのパスにしかないコピーブックは拒否します。`"RM"` がそこを探すかどうかがページに書かれていないためです（GUID-FBE3DF53）。2.1 から 3.0 ではコピーブックのパスがそのフォルダーより先です（[下記](#cobcpy-と-copypath)） |
 | GnuCOBOL | コンパイラのカレント フォルダー、次に `-I`。プログラムのフォルダーではありません。cobc 3.2 の実際の動作に従います（下の "GnuCOBOL：最初に探すフォルダー" を参照） |
 | その他の方言 | これまでどおりプログラムのフォルダー |
 | Pro\*COBOL の `EXEC SQL INCLUDE` | カレント フォルダー：Pro\*COBOL は "searches first in the current directory, then in the directory specified by INCLUDE"（そのガイド 8.0.5 から 26 の INCLUDE オプション）。その後 INCLUDE= のフォルダーを順に、登録集のフォルダーより前に探します（[INCLUDE](../../using/input/procobol-options.md#procobol-include-option)）。`COPY` はコンパイラのものです。OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探します |
@@ -149,6 +149,39 @@
 
 - cobc 3.2.0、2026-12-19、Linux と Windows：`main` の 1 つ上のフォルダーで `cobc -E -I lib main/T.cbl` を実行したところ、`T.cbl` の横のコピーブックは見つからず、カレント フォルダーのものが見つかりました。
 - ガイドは "the folder in which the program being compiled resides" としています：OpenCOBOL 1.1 Programmers Guide の 7.1.8、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
+
+### COBCPY と COPYPATH
+
+**Micro Focus と GnuCOBOL は、コピーブックのパスの後に COBCPY のフォルダーを探します。Cobaltite は、与えられた COBCPY（`--cobcpy`、または `cobaltite.toml` の `[copybooks]` の `cobcpy`）だけを使い、自分の環境変数は読みません。** ほかの方言は探しません。そのコンパイラが COBCPY を読まないためです。
+
+- `--cobcpy <folders>` は COBCPY と同じ形の値を取り、Cobaltite を実行するコンピューターの `PATH` と同じ区切り（UNIX は `:`、Windows は `;`）で分けます。複数回指定でき、フォルダーは順序を保ちます。相対フォルダーと空のフォルダーは、コンパイラのカレント フォルダーからです。
+- `[copybooks]` の `cobcpy = ["copy", ""]`：プロジェクトのフォルダーからの相対パスです。`""` はそのフォルダー、つまりそこでのコンパイラのカレント フォルダーです。存在しないフォルダーも、コンパイラと同じように探します。
+- COBCPY の空のフォルダーはカレント フォルダーです："COBCPY=/home/group/sharedcopy::mydir/mycpy" は 2 番目にカレント フォルダーを探します（Server Express 4.0 SP2 の cyaenv）。
+
+**Micro Focus：フォルダーの順序はバージョンによります。** 各版の「コピーブックの検索順序」（HHBUCHCOMP0D）がフォルダーを挙げています：
+
+| バージョン | 順序 |
+| --- | --- |
+| 4.0 から 11.0（と最新の `MF`） | ライブラリまたはメイン ソース プログラムのフォルダー、コピーブックのパス、COBCPY のフォルダー（「指定順」）（Visual COBOL と Enterprise Developer 4.0 から 11.0 の HHBUCHCOMP0D） |
+| 2.1 から 3.0 | まずコピーブックのパス、次にライブラリまたはメイン ソース プログラムのフォルダー、次に COBCPY（Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3、2.3 Update 1 と 2、3.0、Visual COBOL 2.3 Update 2 と 3.0 の HHBUCHCOMP0D） |
+| 2.1 より前 | ライブラリのフォルダー、またはメイン ソース プログラムのフォルダー、次に COBCPY（Server Express 4.0 SP2 のコンパイラの章の 6.6.1「検索順序」）。コピーブックのパスと COBCPY のどちらが先かを書いたページはありません：2 つの順序で別のファイルになるコピーブックは、両方を示して拒否します |
+
+- コピーブックのパスは `-I` とプロジェクトの `paths` で、IDE のプロジェクトのコピーブック パスに当たります。
+- `COPY X OF LIB` のライブラリは COBCPY の各フォルダーの下のフォルダーではありません：COBCPY が `/dir2` のとき、`COPY f1 IN dir1` は `dir1/f1`、次に `/dir2/f1` を探します（同じ章の表 6-1）。
+- `COPYSEARCH"RM"` では COBCPY を探しません：カレント フォルダーだけを探し、`"RM-EXPANDED"` は「RM と同じ」で COBCPY を加えます（GUID-FBE3DF53）。`"RM-EXPANDED"` ではカレント フォルダーが最初です。コピーブックのパスと COBCPY のどちらが先かはそのページに書かれていないため、2 つの順序で別のファイルになるコピーブックは拒否します。
+- OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探し、COBCPY も探します（HRDBRHESQL0J）。Pro\*COBOL のものは COBCPY を探しません。
+
+**2.3 Update 2 からは、COPYPATH が COBCPY の代わりにフォルダーを挙げます**（各バージョンの HRCDRHCDIRCQ）：「この指令を使用すると、コンパイラは COBCPY 環境変数の検索を行いません」。
+
+- フォルダーはどのプラットフォームでもセミコロンで区切ります。空白を含むフォルダーは引用符で囲みます：`COPYPATH"cpy;'/u/my copy'"`。相対フォルダーはコンパイラのカレント フォルダーからです。
+- ソースの外でだけ指定できます（`--directives`、`[source]` の `directives`、`cobol.dir`）：そのページは「$SET: なし」なので、`$SET COPYPATH` は拒否します。
+- 2.3 Update 1 までは、そのページによれば Visual Studio の .NET プログラム用で、UNIX と Windows のアンマネージ コードでは「無効」です：そこでは何も変えず、COBCPY が有効です。
+- そのページを示して拒否するもの：環境変数を含むフォルダー（「環境変数はこの指令のパラメーターとして指定できません」。ただしページは既定値を `COPYPATH($COBCPY)` と書いています）、リストの空のフォルダー（ページに説明がありません）、リストのない `COPYPATH`（構文が許しません）。
+- NOCOPYPATH：そのときコンパイラが COBCPY をまた探すのか、どのフォルダーも探さないのか、ページに書かれていません。2 つの読み方で別のファイルになるコピーブックは拒否します。
+
+**GnuCOBOL：カレント フォルダー、順に `-I`、次に順に COBCPY。** 1 つのフォルダーですべての拡張子を試してから次へ進みます。ライブラリがあれば、COBCPY の各フォルダーの下のフォルダーでもあります。
+
+- cobc 3.2.0、2026-12-25、Windows（COBCPY は `;` 区切り）と Linux（`:` 区切り）：`COBCPY=cpy cobc -E -I inc main/T.cbl` は `cpy/X.cpy` ではなく `inc/X.cpy` を取りました。`COBCPY=cpy2;cpy` は `cpy2/X.cpy`、`COBCPY=cpy` での `COPY X OF L` は `cpy/L/X.cpy` を取りました。
 
 **拡張子。** 拡張子のない名前について、各方言は次の順に試します：
 

@@ -517,6 +517,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | 源程序是为哪个编译器编写的 | `detect`，[判断方式](../dialect-versions.md#detect-如何判定) | ✘ |
 | 严格模式 | `--strict` | ✔ |
 | `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔ |
+| COBCPY 与 COPYPATH，按各版本的顺序，见 [sources.md](sources.md#cobcpy-与-copypath) | `--cobcpy`、`[copybooks]` 中的 `cobcpy`、`COPYPATH` | ✔ Micro Focus（HHBUCHCOMP0D、HRCDRHCDIRCQ）与 GnuCOBOL（cobc 3.2）；其他方言不读取，因为它们的编译器不读取 |
 | 条件编译的变量 | `-D` | ✘ |
 | 内置拷贝簿 | `--preprocess`、`--sql` | ✔ |
 | 记录布局 | `layout` | ✔ |

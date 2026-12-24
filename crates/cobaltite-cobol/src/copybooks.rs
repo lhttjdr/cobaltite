@@ -146,33 +146,135 @@ fn locate_by_name_from(
     copybook_paths: &[PathBuf],
     case: NameCase,
 ) -> Option<PathBuf> {
-    // Unquote the copybook and library names if needed.
-    let text_name = unquote(text_name);
-    let library_name = library_name.map(unquote);
-    let exact_case = case == NameCase::Exact;
+    let stops = arranged(text_name, library_name, source_file, start, copybook_paths, &Later::default(), None).remove(0).0;
+    by_name_in(text_name, source_file, &stops, case)
+}
 
+/// One folder which is looked in: the first folder (that of the source, or the current one),
+/// where only copybooks are taken, or one of the copybook paths or of those after them (COBCPY),
+/// where also copybooks named like programs and the built-in ones are.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Stop {
+    pub(crate) folder: PathBuf,
+    pub(crate) first: bool,
+}
+
+/// The first file of the name in the stops, in their order; in one folder the very name first.
+fn by_name_in(text_name: &str, source_file: Option<&Path>, stops: &[Stop], case: NameCase) -> Option<PathBuf> {
+    let text_name = unquote(text_name);
+    let exact_case = case == NameCase::Exact;
     // Candidates must differ from the current file (avoiding recursion), and
     // must be a copybook with a matching name.
     let filter = util::and(vec![util::exclude(source_file), Box::new(IsCopybookNamed::in_case(text_name, case))]);
-
     let exact = util::and(vec![util::exclude(source_file), Box::new(IsNamed(text_name.into(), exact_case))]);
-
-    if start.is_some() {
-        let folders = util::offset_path(library_name, start);
-        let found = [&exact, &filter].iter().find_map(|f| util::find(&folders, &***f, &util::first));
-        if found.is_some() {
-            return found;
-        }
-    }
     let named_as_source = util::and(vec![util::exclude(source_file), Box::new(IsSourceNamed(text_name.into(), exact_case))]);
     let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(text_name.into()));
-    util::offset_paths(library_name, copybook_paths).iter().find_map(|folder| {
-        if !cobaltite_copybooks::is_meant(folder, text_name, source_file) {
-            return None;
-        }
-        let folder = std::slice::from_ref(folder);
-        [&exact, &filter, &named_as_source, &built_in].iter().find_map(|f| util::find(folder, &***f, &util::first))
+    stops.iter().find_map(|stop| {
+        let folder = std::slice::from_ref(&stop.folder);
+        let filters = if stop.first { &[&exact, &filter][..] } else { &[&exact, &filter, &named_as_source, &built_in][..] };
+        filters.iter().find_map(|f| util::find(folder, &***f, &util::first))
     })
+}
+
+/// Where the copybook paths come against the first folder (that of the source, or the current
+/// one) and the folders after them ([`Later`]). The built-in copybooks come last in any case.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PathsOrder {
+    /// The first folder, the copybook paths, the later folders: Micro Focus from Visual COBOL and
+    /// Enterprise Developer 4.0 on ("Copybook search order", HHBUCHCOMP0D of 4.0 to 11.0), and
+    /// GnuCOBOL, whose cobc 3.2 looks in the current folder, then in those of -I, then in those
+    /// of COBCPY.
+    #[default]
+    AfterFirst,
+    /// The copybook paths, the first folder, the later folders: Micro Focus 2.1 to 3.0
+    /// (HHBUCHCOMP0D of Enterprise Developer 2.1 to 3.0 and Visual COBOL 2.3 Update 2 and 3.0).
+    BeforeFirst,
+    /// The first folder, then the copybook paths and the later folders in an order which no
+    /// manual gives, for the reason given: an error where the two orders give other files.
+    NotKnown(&'static str),
+}
+
+/// The folders which are looked in after the copybook paths: those of COBCPY, or of COPYPATH of
+/// Micro Focus in its place (HRCDRHCDIRCQ), in their order, and where the copybook paths come
+/// (see [`PathsOrder`]). An empty folder is the current one of the compiler.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Later {
+    pub folders: Vec<PathBuf>,
+    pub order: PathsOrder,
+    /// Whether the library of `COPY X OF LIB` is a folder under each of them, as under the
+    /// copybook paths: so cobc 3.2 does. Micro Focus looks in them as they are: `COPY f1 IN dir1`
+    /// with COBCPY `/dir2` looks for `dir1/f1` and `/dir2/f1` (table 6-1 of 6.6.2 of the Compiler
+    /// chapter of Server Express 4.0 SP2).
+    pub under_library: bool,
+    /// Another reading, without these folders, which has to give the same file, for the reason
+    /// given: NOCOPYPATH, whose page does not tell whether COBCPY is looked in again.
+    pub or_none: Option<&'static str>,
+}
+
+/// The stops of each reading of the order, in their order, each with why it is unsure (none for
+/// the first): the first folder `start` and the copybook paths, both under the library, then the
+/// later folders, as `later` says.
+pub(crate) fn arranged(
+    text_name: &str,
+    library_name: Option<&str>,
+    source_file: Option<&Path>,
+    start: Option<&Path>,
+    copybook_paths: &[PathBuf],
+    later: &Later,
+    working: Option<&Path>,
+) -> Vec<(Vec<Stop>, Option<&'static str>)> {
+    let text_name = unquote(text_name);
+    let library_name = library_name.map(unquote);
+    let first: Vec<Stop> = util::offset_path(library_name, start).into_iter().map(|folder| Stop { folder, first: true }).collect();
+    let (built_in, paths): (Vec<Stop>, Vec<Stop>) = util::offset_paths(library_name, copybook_paths)
+        .into_iter()
+        .filter(|f| cobaltite_copybooks::is_meant(f, text_name, source_file))
+        .map(|folder| Stop { folder, first: false })
+        .partition(|s| cobaltite_copybooks::is_built_in(&s.folder));
+    // Relative ones, and an empty one, are of the current folder of the compiler.
+    let current = |f: &PathBuf| match working {
+        Some(w) if f.is_relative() => w.join(f),
+        _ => f.clone(),
+    };
+    let later_folders: Vec<PathBuf> = later.folders.iter().map(current).collect();
+    let later_stops: Vec<Stop> = if later.under_library { util::offset_paths(library_name, &later_folders) } else { later_folders }
+        .into_iter()
+        .map(|folder| Stop { folder, first: false })
+        .collect();
+    let joined = |parts: [&[Stop]; 3]| -> Vec<Stop> { parts.concat().into_iter().chain(built_in.iter().cloned()).collect() };
+    let orders = |later_stops: &[Stop]| -> Vec<(Vec<Stop>, Option<&'static str>)> {
+        match later.order {
+            PathsOrder::AfterFirst => vec![(joined([&first, &paths, later_stops]), None)],
+            PathsOrder::BeforeFirst => vec![(joined([&paths, &first, later_stops]), None)],
+            PathsOrder::NotKnown(why) => vec![(joined([&first, &paths, later_stops]), None), (joined([&first, later_stops, &paths]), Some(why))],
+        }
+    };
+    let mut readings = orders(&later_stops);
+    if let Some(why) = later.or_none {
+        readings.extend(orders(&[]).into_iter().map(|(stops, _)| (stops, Some(why))));
+    }
+    // The same stops are one reading.
+    let mut distinct: Vec<(Vec<Stop>, Option<&'static str>)> = Vec::new();
+    for reading in readings {
+        if !distinct.iter().any(|d| d.0 == reading.0) {
+            distinct.push(reading);
+        }
+    }
+    distinct
+}
+
+/// What each reading finds, if they agree; else why the copybook is not taken.
+pub(crate) fn agreed(readings: Vec<(Vec<Stop>, Option<&'static str>)>, find: impl Fn(&[Stop]) -> Result<Option<PathBuf>, String>) -> Result<Option<PathBuf>, String> {
+    let mut readings = readings.into_iter();
+    let Some((stops, _)) = readings.next() else { return Ok(None) };
+    let found = find(&stops)?;
+    for (stops, why) in readings {
+        let other = find(&stops)?;
+        if other != found {
+            return Err(format!("not supported: it is {} by one reading and {} by the other, as {}", shown(&found), shown(&other), why.unwrap_or("the order is not known")));
+        }
+    }
+    Ok(found)
 }
 
 /// In which order the extensions are tried for the name of a copybook which has none. A name
@@ -319,7 +421,9 @@ pub(crate) fn either(on_windows: Result<Option<PathBuf>, String>, on_unix: Resul
 
 /// As [`locate_by_name`], with the extensions tried in this order, and `first` before the
 /// copybook paths: the folder of the source file or `working`, the current folder of the
-/// compiler. An error if the order is not known and matters.
+/// compiler, and the later folders (COBCPY) where `later` says. An error if the order is not
+/// known and matters.
+#[allow(clippy::too_many_arguments)]
 pub fn locate_in_order(
     text_name: &str,
     library_name: Option<&str>,
@@ -328,14 +432,18 @@ pub fn locate_in_order(
     working: Option<&Path>,
     copybook_paths: &[PathBuf],
     extensions: &Extensions,
+    later: &Later,
 ) -> Result<Option<PathBuf>, String> {
-    let from = |start: Option<&Path>, paths: &[PathBuf]| locate_from(text_name, library_name, source_file, start, paths, extensions);
+    let from = |start: Option<&Path>, paths: &[PathBuf], later: &Later| {
+        let readings = arranged(text_name, library_name, source_file, start, paths, later, working);
+        agreed(readings, |stops| locate_from(text_name, source_file, stops, extensions))
+    };
     match first {
-        FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths),
-        FirstFolder::Working => from(working, copybook_paths),
-        FirstFolder::OnlyWorking => match from(working, &[])? {
+        FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths, later),
+        FirstFolder::Working => from(working, copybook_paths, later),
+        FirstFolder::OnlyWorking => match from(working, &[], &Later::default())? {
             Some(found) => Ok(Some(found)),
-            None => match from(working, copybook_paths)? {
+            None => match from(working, copybook_paths, &Later::default())? {
                 Some(found) => Err(only_in_copybook_paths(working, &found)),
                 None => Ok(None),
             },
@@ -373,7 +481,8 @@ pub fn library_folders(library_name: &str, working: Option<&Path>) -> Result<Vec
 /// statements in which you have not coded an explicit library-name" (p. 283 of the Programming
 /// Guide of Enterprise COBOL 6.4).
 pub fn locate_in_library(text_name: &str, source_file: Option<&Path>, folders: &[PathBuf], extensions: &Extensions) -> Result<Option<PathBuf>, String> {
-    locate_from(text_name, None, source_file, None, folders, extensions)
+    let stops = arranged(text_name, None, source_file, None, folders, &Later::default(), None).remove(0).0;
+    locate_from(text_name, source_file, &stops, extensions)
 }
 
 /// Whether the file is one of the built-in copybooks.
@@ -406,17 +515,10 @@ pub(crate) fn only_in_copybook_paths(working: Option<&Path>, found: &Path) -> St
     )
 }
 
-/// [`locate_in_order`] from `start`.
-fn locate_from(
-    text_name: &str,
-    library_name: Option<&str>,
-    source_file: Option<&Path>,
-    start: Option<&Path>,
-    copybook_paths: &[PathBuf],
-    extensions: &Extensions,
-) -> Result<Option<PathBuf>, String> {
+/// [`locate_in_order`] in these stops.
+fn locate_from(text_name: &str, source_file: Option<&Path>, stops: &[Stop], extensions: &Extensions) -> Result<Option<PathBuf>, String> {
     let unquoted = unquote(text_name);
-    let any_case = |case: NameCase| locate_by_name_from(text_name, library_name, source_file, start, copybook_paths, case);
+    let any_case = |case: NameCase| by_name_in(text_name, source_file, stops, case);
     if !extensions.applies_to(unquoted) {
         return match extensions {
             Extensions::Only(_, case) => Ok(any_case(*case)),
@@ -424,14 +526,8 @@ fn locate_from(
             _ => Ok(any_case(NameCase::Ignored)),
         };
     }
-    let library_name = library_name.map(unquote);
-    let mut folders = Vec::new();
-    folders.extend(util::offset_path(library_name, start));
-    let paths: Vec<PathBuf> = util::offset_paths(library_name, copybook_paths)
-        .into_iter()
-        .filter(|f| cobaltite_copybooks::is_meant(f, unquoted, source_file))
-        .collect();
-    folders.extend(paths.iter().cloned());
+    let folders: Vec<PathBuf> = stops.iter().map(|s| s.folder.clone()).collect();
+    let paths: Vec<PathBuf> = stops.iter().filter(|s| !s.first).map(|s| s.folder.clone()).collect();
     // Ours stand for those which come with the compiler, whatever the extensions are.
     let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(unquoted.into()));
     let only = |extensions: &[String], case: NameCase| -> Result<Option<PathBuf>, String> {

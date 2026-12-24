@@ -911,3 +911,17 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
 - したがって DBCS も NODBCS もない `MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）で DBCS の項目や定数を使うプログラムは既定では拒否します（`UDI007`）。`unguaranteed` では警告付きで DBCS"3" を採ります。テスト `micro_focus_dbcs_levels`（`options.rs`）と `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+## Micro Focus：コピーブックの検索順序、COBCPY と COPYPATH（T0419、2026-12-25）
+
+「コピーブックの検索順序」（HHBUCHCOMP0D）は 2.1 から 11.0 のすべての日本語版にあり、その順序は 4.0 で変わりました。バージョンごとに従います（[sources.md](../dialects/compatibility/sources.md#cobcpy-と-copypath)）。
+
+- 4.0 から 11.0：ライブラリのフォルダー、メイン ソース プログラムのフォルダー、プロジェクトのコピーブック パス、COBCPY。取得（200）：`VC40`、`VC50`、`VC60`、`VC70`、`VC80`、`VC90`、`VC100`、`VC110`、`ED40`、`ED50`、`ED60`、`ED70`、`ED80`、`ED90`、`ED100`、`ED110`（`Eclipse/`）。
+- 2.1 から 3.0：まずコピーブック パス、次にライブラリ、メイン ソース プログラム、COBCPY。取得（200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`、`ED23U1`（`html/`）、`ED23U2`、`VC23U2`（`Eclipse/` と `VS2015/`）、`VC30`、`ED30`（`Eclipse/`）。
+- T0417 の「2.3 の 404」はパスの問題でした：`ED23/Eclipse/` と `ED23U1/Eclipse/` は 404、`ED23/html/` と `ED23U1/html/` にはページがあります。`VC23/html/`、`VC23/Eclipse/`、`VC23U2/html/`、`ED23U2/html/` と `html2/` は 404。
+- 2.1 より前：Server Express 4.0 SP2 のコンパイラの章（`cycomp.htm`、日本語）の 6.6.1 と 6.6.2：ライブラリのフォルダー、ライブラリがなければメイン ソース プログラムのフォルダー、次に COBCPY。表 6-1 から、ライブラリは COBCPY の下のフォルダーではありません。プロジェクトのコピーブック パスはそこにありません。
+- COBCPY：Server Express 4.0 SP2 の `cyaenv.htm`：UNIX では `:` 区切り、空のフォルダーはカレント フォルダー。Visual COBOL 11.0 の環境変数の一覧は名前を挙げるだけです。
+- COPYPATH（HRCDRHCDIRCQ、`reference/` のすべての版）：2.1 から 2.3 Update 1 は Visual Studio の .NET 用で、UNIX と Windows のアンマネージ コードでは「無効」。2.3 Update 2 から：コマンド ライン用で、指定すると COBCPY を検索しません。セミコロン区切り、「$SET: なし」、パラメーターに環境変数は不可（ただし既定値は COPYPATH($COBCPY) と書かれています）。NOCOPYPATH と空のフォルダーが何をするかを書いたページはありません。
+- COPYSEARCH（2.3 と 11.0 の GUID-FBE3DF53）："MF" はソースのフォルダーと COBCPY、"RM" はカレント フォルダー、"RM-EXPANDED" は RM と同じで、次に COBCPY。
+- 探したが、それ以上はなし：`reference/` の Visual COBOL 10.0 から 12.0 の英語のページ（COBCPY に触れるのは CP と OpenESQL のページだけ）。
+- 保存：取得した 28 版すべての HHBUCHCOMP0D を、`reference/micro-focus/` の各版のフォルダーに（T0419 の README の行）。

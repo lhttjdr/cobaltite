@@ -911,3 +911,17 @@ The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI
 - HRCDRHCDIR2I of 2.1 to 4.0 (`VC23U2/Eclipse/` among them): default NODBCS, with no platform. From 5.0 on: DBCS"3" on Windows, NODBCS on UNIX.
 - HRCDRHCDIR2P and HRCDRHCDIRB7: DIALECT"MF", the default dialect, sets DBCS"3".
 - So without DBCS or NODBCS a program of `MF:2.1` to `MF:4.0` (and `MF:16` to `MF:19`) that uses a DBCS item or literal is refused by default (`UDI007`); `unguaranteed` takes DBCS"3" with a warning. Tests `micro_focus_dbcs_levels` (`options.rs`) and `dbcs_default_of_2_3_hrcdrhcdir2i` (`micro_focus_dbcs.rs`).
+
+## Micro Focus: the copybook search order, COBCPY and COPYPATH (T0419, 2026-12-25)
+
+"Copybook search order" (HHBUCHCOMP0D) is in every Japanese edition from 2.1 to 11.0, and its order changed at 4.0. Followed by version ([sources.md](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
+
+- 4.0 to 11.0: the folder of the library, the folder of the main source program, the copybook paths of the project, COBCPY. Fetched (200): `VC40`, `VC50`, `VC60`, `VC70`, `VC80`, `VC90`, `VC100`, `VC110`, `ED40`, `ED50`, `ED60`, `ED70`, `ED80`, `ED90`, `ED100`, `ED110` (`Eclipse/`).
+- 2.1 to 3.0: the copybook paths first, then the library, the main source program, COBCPY. Fetched (200): `ED21`, `ED22`, `ED22U1`, `ED22U2`, `ED23`, `ED23U1` (`html/`); `ED23U2`, `VC23U2` (`Eclipse/` and `VS2015/`); `VC30`, `ED30` (`Eclipse/`).
+- The "404 of 2.3" of T0417 was the path: `ED23/Eclipse/` and `ED23U1/Eclipse/` answer 404, `ED23/html/` and `ED23U1/html/` have the page; `VC23/html/`, `VC23/Eclipse/`, `VC23U2/html/`, `ED23U2/html/` and `html2/` answer 404.
+- Before 2.1: 6.6.1 and 6.6.2 of the Compiler chapter of Server Express 4.0 SP2 (`cycomp.htm`, in Japanese): the folder of the library, or of the main source program if none is named, then COBCPY; table 6-1 shows that the library is not a folder under COBCPY. No copybook paths of a project there.
+- COBCPY: `cyaenv.htm` of Server Express 4.0 SP2: folders parted by `:` on UNIX, an empty one the current folder. The list of environment variables of Visual COBOL 11.0 only names it.
+- COPYPATH (HRCDRHCDIRCQ, all editions in `reference/`): 2.1 to 2.3 Update 1 say it is for .NET in Visual Studio and of no effect ("無効") for UNIX and unmanaged Windows code; 2.3 Update 2 on: for the command line, with it COBCPY is not searched; semicolons; "$SET: なし"; no environment variable as parameter, though the default is written COPYPATH($COBCPY). No page tells what NOCOPYPATH or an empty folder does.
+- COPYSEARCH (GUID-FBE3DF53 of 2.3 and 11.0): "MF" the source folder and COBCPY; "RM" the current folder; "RM-EXPANDED" as RM, then COBCPY.
+- Searched without more: the English Visual COBOL 10.0 to 12.0 pages in `reference/` (only CP and OpenESQL pages mention COBCPY).
+- Saved: HHBUCHCOMP0D of all 28 editions fetched, in the folder of each edition in `reference/micro-focus/` (README row of T0419).

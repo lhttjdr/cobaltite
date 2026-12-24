@@ -259,6 +259,9 @@ impl Project {
                 .filter(|p| p.is_dir())
                 .map(|p| p.to_string_lossy().into_owned())
                 .collect(),
+            // Relative ones of the folder of the project, as the compiler would be started there; one which
+            // is not there is looked in all the same, as the compiler does.
+            cobcpy: c.copybooks.cobcpy.iter().map(|p| if p.is_empty() { String::new() } else { self.resolve(p).to_string_lossy().into_owned() }).collect(),
             copybook_extensions: c.copybooks.extensions.clone(),
             extended_word_chars_in_copybooks: !c.copybooks.extra_word_characters.is_empty(),
             extended_word_chars: c.copybooks.extra_word_characters.clone(),

@@ -186,6 +186,7 @@ fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings)
         _ => Vec::new(),
     };
     let keeps_programs = settings.copybook_paths.iter().any(|p| canonical(Path::new(p)) == here)
+        || settings.cobcpy.iter().any(|p| canonical(&working.join(p)) == here)
         || include.iter().any(|p| canonical(&working.join(p)) == here)
         || settings.directives.iter().any(|d| d.to_uppercase().contains("COPYEXT"));
     let is_program = |name: &str| {

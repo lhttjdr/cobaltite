@@ -234,13 +234,14 @@ source may be meant for a compiler which reads longer lines. It is only a remark
 ## Where copybooks are looked for
 
 A copybook whose name has no folder is looked for in one folder first, then in the copybook
-paths (`-I`, or `paths` of the project), then among the built-in copybooks. Which folder comes
+paths (`-I`, or `paths` of the project), then in the folders of COBCPY where the dialect reads it
+([below](#cobcpy-and-copypath)), then among the built-in copybooks. Which folder comes
 first depends on the dialect:
 
 | | First folder |
 | --- | --- |
 | IBM, the default | The current folder of the compiler, not that of the program: in a project (`cobaltite.toml`) the folder of the project, as for `cobol.dir`, otherwise the folder Cobaltite runs in ("Copy member search order" of Enterprise COBOL 6.1 and 6.2, rlcdscopc; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and 364: "1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable") |
-| Micro Focus | The folder of the main source program, also for a copybook which a copybook copies (HHBUCHCOMP0D; 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2). Where the program is named without a folder (`cobaltite run MAIN.cbl`), that folder is the current one. With `COPYSEARCH"RM-EXPANDED"` the current folder, then the copybook paths. With `COPYSEARCH"RM"`, which `DIALECT"RM"` sets, only the current folder; a copybook which only a copybook path has is refused there, as the page does not tell whether `"RM"` looks in them (GUID-FBE3DF53) |
+| Micro Focus | The folder of the main source program, also for a copybook which a copybook copies (HHBUCHCOMP0D; 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2). Where the program is named without a folder (`cobaltite run MAIN.cbl`), that folder is the current one. With `COPYSEARCH"RM-EXPANDED"` the current folder, then the copybook paths. With `COPYSEARCH"RM"`, which `DIALECT"RM"` sets, only the current folder; a copybook which only a copybook path has is refused there, as the page does not tell whether `"RM"` looks in them (GUID-FBE3DF53). In 2.1 to 3.0 the copybook paths come before that folder ([below](#cobcpy-and-copypath)) |
 | GnuCOBOL | The current folder of the compiler, then `-I`, not the folder of the program, as cobc 3.2 does (see "GnuCOBOL: the first folder" below) |
 | The others | The folder of the program, as before |
 | `EXEC SQL INCLUDE` of Pro\*COBOL | The current folder: Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26), then in the folders of INCLUDE= in their order, before the folders of copybooks ([INCLUDE](../../using/input/procobol-options.md#procobol-include-option)). `COPY` is that of the compiler. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does |
@@ -264,6 +265,39 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 - The guides say "the folder in which the program being compiled resides": 7.1.8 of the
   OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's
   Guide, 3.1.
+
+### COBCPY and COPYPATH
+
+**Micro Focus and GnuCOBOL look in the folders of COBCPY after the copybook paths; Cobaltite takes COBCPY only as it is given (`--cobcpy`, or `cobcpy` in `[copybooks]` of a `cobaltite.toml`), never from its own environment.** The other dialects do not look in it, as their compilers do not read it.
+
+- `--cobcpy <folders>` takes the value as COBCPY has it, parted as `PATH` is on the computer Cobaltite runs on (`:` on UNIX, `;` on Windows), and can be given more than once; the folders keep their order. A relative folder, and an empty one, are of the current folder of the compiler.
+- `cobcpy = ["copy", ""]` in `[copybooks]`: relative to the folder of the project; `""` is that folder, the current one of the compiler there. A folder which is not there is looked in all the same, as the compiler would.
+- An empty folder in COBCPY is the current one: "COBCPY=/home/group/sharedcopy::mydir/mycpy" looks in the current folder second (cyaenv of Server Express 4.0 SP2).
+
+**Micro Focus: the order of the folders depends on the version.** Each edition of "Copybook search order" (HHBUCHCOMP0D) lists the folders:
+
+| Version | Order |
+| --- | --- |
+| 4.0 to 11.0 (and `MF`, the latest) | the folder of the library or of the main source program, the copybook paths, the folders of COBCPY in their order (指定順) (HHBUCHCOMP0D of Visual COBOL and Enterprise Developer 4.0 to 11.0) |
+| 2.1 to 3.0 | the copybook paths first, then the folder of the library or of the main source program, then COBCPY (HHBUCHCOMP0D of Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, 2.3, 2.3 Update 1 and 2, and 3.0; Visual COBOL 2.3 Update 2 and 3.0) |
+| before 2.1 | the folder of the library, or of the main source program, then COBCPY (6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2). No page there tells where copybook paths come against COBCPY: a copybook which the two orders find in other files is refused, naming both |
+
+- The copybook paths are those of `-I` and `paths` of the project, which stand for the copybook paths of the project of the IDE.
+- The library of `COPY X OF LIB` is no folder under those of COBCPY: `COPY f1 IN dir1` with COBCPY `/dir2` looks for `dir1/f1`, then `/dir2/f1` (table 6-1 of the same chapter).
+- With `COPYSEARCH"RM"` COBCPY is not looked in: it looks only in the current folder, and `"RM-EXPANDED"` is "the same as RM" but adds COBCPY (GUID-FBE3DF53). With `"RM-EXPANDED"` the current folder comes first; where the copybook paths come against COBCPY that page does not tell, so a copybook which the two orders find in other files is refused.
+- `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does, COBCPY too (HRDBRHESQL0J). That of Pro\*COBOL does not look in COBCPY.
+
+**COPYPATH lists the folders in place of COBCPY, from 2.3 Update 2 on** (HRCDRHCDIRCQ of each version): with it the compiler does not look in COBCPY.
+
+- Its folders are parted by semicolons on every platform; a folder with spaces is in quotes, `COPYPATH"cpy;'/u/my copy'"`. A relative one is of the current folder of the compiler.
+- It is given outside the source only (`--directives`, `directives` in `[source]`, `cobol.dir`): its page says "$SET: なし", so `$SET COPYPATH` is refused.
+- Up to 2.3 Update 1 its page says it is for .NET programs in Visual Studio and "無効" (of no effect) for UNIX and unmanaged Windows code: there it changes nothing, and COBCPY counts.
+- Refused, with its page named: a folder with an environment variable, as the page says that an environment variable cannot be its parameter, though the page writes the default as `COPYPATH($COBCPY)`; an empty folder in the list, which the page does not explain; and `COPYPATH` without a list, which its syntax does not allow.
+- NOCOPYPATH: the page does not tell whether the compiler then looks in COBCPY again or in no folder. A copybook which the two readings find in other files is refused.
+
+**GnuCOBOL: the current folder, `-I` in its order, then COBCPY in its order**, each folder with all its extensions before the next. With a library, it is a folder under those of COBCPY too.
+
+- cobc 3.2.0, 2026-12-25, on Windows (COBCPY parted by `;`) and on Linux (by `:`): `COBCPY=cpy cobc -E -I inc main/T.cbl` took `inc/X.cpy` over `cpy/X.cpy`; `COBCPY=cpy2;cpy` took `cpy2/X.cpy`; `COPY X OF L` with `COBCPY=cpy` took `cpy/L/X.cpy`.
 
 **Extensions.** For a name without one, each dialect tries these, in this order:
 

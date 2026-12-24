@@ -1,7 +1,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use crate::copybooks::{first_listed, only_in_copybook_paths, Extensions, FirstFolder, NameCase};
+use crate::copybooks::{agreed, arranged, first_listed, only_in_copybook_paths, Extensions, FirstFolder, Later, NameCase, Stop};
 use crate::files::CobolFiles;
 use crate::util::{self, eq_ignore_case, extension_of, name_of, FilenameFilter};
 
@@ -95,17 +95,17 @@ fn locate_sql_include_from(
     let exact = util::and(vec![util::exclude(source_file), Box::new(IsExactlyNamed(text_name.to_string(), case))]);
     let named = util::and(vec![util::exclude(source_file), Box::new(IsSqlIncludeNamed::in_case(text_name, case))]);
 
-    // The folders keep their order; within one the exact name comes first.
-    let mut folders = Vec::new();
-    if start.is_some() {
-        folders.push(util::offset_path(None, start));
-    }
-    if let Some(paths) = copybook_paths {
-        folders.extend(util::offset_paths(None, paths).into_iter().map(|p| vec![p]));
-    }
-    for folder in &folders {
-        for filter in [&exact, &named] {
-            if let Some(found) = util::find(folder, &**filter, &util::first) {
+    let mut folders: Vec<PathBuf> = util::offset_path(None, start);
+    folders.extend(util::offset_paths(None, copybook_paths.unwrap_or_default()));
+    in_folders(&*exact, &*named, &folders)
+}
+
+/// The first file which the filters take in the folders, in their order; within one the exact
+/// name comes first.
+fn in_folders(exact: &dyn FilenameFilter, named: &dyn FilenameFilter, folders: &[PathBuf]) -> Option<PathBuf> {
+    for folder in folders.iter().map(std::slice::from_ref) {
+        for filter in [exact, named] {
+            if let Some(found) = util::find(folder, filter, &util::first) {
                 return Some(found);
             }
         }
@@ -118,7 +118,9 @@ fn locate_sql_include_from(
 /// Focus those of COPY, as its INCLUDE "is the same as the COBOL COPY" (HRDBRHESQL0J). `first`
 /// comes before the copybook paths, as for [`crate::locate_in_order`]: Pro*COBOL "searches
 /// first in the current directory" (the INCLUDE option of its guide, 8.0.5 to 26). An error if
-/// the order is not known and matters.
+/// the order is not known and matters. The folders of `later` (COBCPY) where it says, as for
+/// COPY.
+#[allow(clippy::too_many_arguments)]
 pub fn locate_sql_include_in_order(
     text_name: &str,
     source_file: Option<&Path>,
@@ -126,14 +128,18 @@ pub fn locate_sql_include_in_order(
     working: Option<&Path>,
     copybook_paths: Option<&[PathBuf]>,
     extensions: &Extensions,
+    later: &Later,
 ) -> Result<Option<PathBuf>, String> {
-    let from = |start: Option<&Path>, paths: Option<&[PathBuf]>| include_from(text_name, source_file, start, paths, extensions);
+    let from = |start: Option<&Path>, paths: Option<&[PathBuf]>, later: &Later| {
+        let readings = arranged(text_name, None, source_file, start, paths.unwrap_or_default(), later, working);
+        agreed(readings, |stops| include_from(text_name, source_file, stops, extensions))
+    };
     match first {
-        FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths),
-        FirstFolder::Working => from(working, copybook_paths),
-        FirstFolder::OnlyWorking => match from(working, None)? {
+        FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths, later),
+        FirstFolder::Working => from(working, copybook_paths, later),
+        FirstFolder::OnlyWorking => match from(working, None, &Later::default())? {
             Some(found) => Ok(Some(found)),
-            None => match from(working, copybook_paths)? {
+            None => match from(working, copybook_paths, &Later::default())? {
                 Some(found) => Err(only_in_copybook_paths(working, &found)),
                 None => Ok(None),
             },
@@ -141,15 +147,14 @@ pub fn locate_sql_include_in_order(
     }
 }
 
-/// [`locate_sql_include_in_order`] from `start`.
-fn include_from(
-    text_name: &str,
-    source_file: Option<&Path>,
-    start: Option<&Path>,
-    copybook_paths: Option<&[PathBuf]>,
-    extensions: &Extensions,
-) -> Result<Option<PathBuf>, String> {
-    let with_case = |case: NameCase| locate_sql_include_from(text_name, source_file, start, copybook_paths, case);
+/// [`locate_sql_include_in_order`] in these stops.
+fn include_from(text_name: &str, source_file: Option<&Path>, stops: &[Stop], extensions: &Extensions) -> Result<Option<PathBuf>, String> {
+    let folders: Vec<PathBuf> = stops.iter().map(|s| s.folder.clone()).collect();
+    let with_case = |case: NameCase| {
+        let exact = util::and(vec![util::exclude(source_file), Box::new(IsExactlyNamed(text_name.to_string(), case))]);
+        let named = util::and(vec![util::exclude(source_file), Box::new(IsSqlIncludeNamed::in_case(text_name, case))]);
+        in_folders(&*exact, &*named, &folders)
+    };
     if *extensions == Extensions::Any {
         return Ok(with_case(NameCase::Ignored));
     }
@@ -159,11 +164,6 @@ fn include_from(
             Extensions::EitherOf { .. } => crate::copybooks::either(Ok(with_case(NameCase::Ignored)), Ok(with_case(NameCase::Exact))),
             _ => Ok(with_case(NameCase::Ignored)),
         };
-    }
-    let mut folders = Vec::new();
-    folders.extend(util::offset_path(None, start));
-    if let Some(paths) = copybook_paths {
-        folders.extend(util::offset_paths(None, paths));
     }
     let only = |listed: &[String], case: NameCase| first_listed(&folders, text_name, listed, source_file, case);
     match extensions {

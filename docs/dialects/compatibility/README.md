@@ -679,6 +679,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | For which compiler the sources were written | `detect`, [how](../dialect-versions.md#how-detect-decides) | ✘ |
 | Strict mode | `--strict` | ✔ |
 | `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔ |
+| COBCPY and COPYPATH, in the order of each version, see [sources.md](sources.md#cobcpy-and-copypath) | `--cobcpy`, `cobcpy` in `[copybooks]`, `COPYPATH` | ✔ Micro Focus (HHBUCHCOMP0D, HRCDRHCDIRCQ) and GnuCOBOL (cobc 3.2); not read for the others, as their compilers do not read it |
 | Variables for conditional compilation | `-D` | ✘ |
 | Built-in copybooks | `--preprocess`, `--sql` | ✔ |
 | Record layouts | `layout` | ✔ |
