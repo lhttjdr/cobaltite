@@ -4306,25 +4306,34 @@ fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32,
         measured(files, &read_closed, "USQ008"),
         ok("-0000022289 99999 ORA-22289: cannot perform FILEREAD operation on an unopened file or LO\nXXXXX+000000004\n")
     );
-    // ORA-22289 of LOADFROMFILE; nothing to load, as from after the end of the file, is no error.
+    // ORA-22289 of LOADFROMFILE, also with nothing left to load, from after the end of the file.
     let load = |from: u32| format!("{set} SQL{{ALLOCATE :A-BLOB}}. SQL{{SELECT B INTO :A-BLOB FROM T FOR UPDATE}}. MOVE 4 TO AMT. MOVE {from} TO OFF. MOVE 1 TO LEN.
         SQL{{LOB LOAD :AMT FROM FILE :A-BFILE AT :OFF INTO :A-BLOB AT :LEN}}. {shown}");
     let blob = format!("{files}{}", answer("SELECT B INTO ...", "rows = [[{ hex = '0102' }]]"));
     refused(&blob, &load(1), "USQ008", None);
     assert_eq!(measured(&blob, &load(1), "USQ008"), ok("-0000022289 99999 ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o\n"));
-    // A LOAD or READ which asks for no data uses no measured value, so it gives no notice: nothing is
-    // loaded, and READ after the end is NOT FOUND, as with an open BFILE. The default refuses them too.
+    // Measured on Oracle Database Free 23.26.4 too: after the end of an unopened BFILE, LOADFROMFILE
+    // and READ (FILEREAD) give ORA-22289, where an open one loads nothing or gives NOT FOUND.
+    let nothing = load(20).replace(shown, "DISPLAY SQLCODE SQLSTATE.");
+    refused(&blob, &nothing, "USQ008", None);
+    assert_eq!(measured(&blob, &nothing, "USQ008"), ok("-000002228999999\n"));
+    let after_end = format!("{set} MOVE 4 TO AMT. MOVE 20 TO OFF. SQL{{LOB READ :AMT FROM :A-BFILE AT :OFF INTO :BUF}}. DISPLAY SQLCODE AMT.");
+    refused(files, &after_end, "USQ008", None);
+    assert_eq!(measured(files, &after_end, "USQ008"), ok("-0000022289+000000004\n"));
+    // A statement which is not done gives no notice.
     let unasked = |toml: &str, procedure: &str| {
         let ended = with_unspecified("USQ008=measured", || run(toml, procedure));
         assert!(cobaltite_interp::reached().reached.is_empty(), "{procedure}");
         ended
     };
-    let nothing = load(20).replace(shown, "DISPLAY SQLCODE.");
-    refused(&blob, &nothing, "USQ008", None);
-    assert_eq!(unasked(&blob, &nothing), ok("+0000000000\n"));
-    let after_end = format!("{set} MOVE 4 TO AMT. MOVE 20 TO OFF. SQL{{LOB READ :AMT FROM :A-BFILE AT :OFF INTO :BUF}}. DISPLAY SQLCODE AMT.");
-    assert_eq!(unasked(files, &after_end), ok("+0000001403+000000000\n"));
-    // Nor does a statement which is not done: a file which is not in `bfiles`.
+    // LOAD of an amount of 0 is refused at measured too: DBMS_LOB.LOADFROMFILE gave ORA-21560 for it
+    // on Oracle Database Free, opened or not, which is not a value of USQ008 (13-14 says nothing).
+    let none = load(1).replace("MOVE 4 TO AMT", "MOVE 0 TO AMT").replace(shown, "DISPLAY 'LOADED'.");
+    refused(&blob, &none, "USQ008", None);
+    let failed = unasked(&blob, &none);
+    assert_eq!(failed.0, "");
+    assert!(failed.1.unwrap_err().contains("did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008"));
+    // Nor a file which is not in `bfiles`.
     let elsewhere = files.replace("a.txt", "b.txt");
     assert!(unasked(&elsewhere, closed).1.unwrap_err().contains("is not in `bfiles` of the description of the input"));
     // The texts were measured with NLS_LANG in AMERICAN: in another language they are not known, and

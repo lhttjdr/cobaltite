@@ -685,11 +685,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // NCLOB the bytes are AL16UTF16, pairs of bytes, big-endian, as the database took them
                 // (measured; see docs/using/input/README.md), and a byte left over is dropped.
                 let bytes: Vec<u8> = content.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
-                // A BFILE which its locator did not open (USQ008, measured): ORA-22289, and nothing when
-                // there is nothing to load, as the database is then not asked (`LobOp::Load` of oracle.rs).
+                // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when
+                // nothing is left to load. An amount of 0 gave ORA-21560 on Oracle Database Free
+                // through DBMS_LOB.LOADFROMFILE, opened or not, which is no value of this point.
                 if let Some((ending, notice)) = unopened {
-                    if bytes.is_empty() {
-                        return Ok(result);
+                    if amount == 0 {
+                        return wrong(format!("not supported: {}, as {} did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008", short(&s.text), file.name));
                     }
                     cobaltite_rules::unspecified::note(&notice);
                     return Ok(Result2 { ending, ..Result2::default() });
@@ -768,9 +769,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// only when the locator opened it (13-15, 13-16). One which it did not open is the point
     /// USQ008: refused by default; with the value measured on Oracle Database Free, the ending of
     /// ORA-22289 for the `operation` of DBMS_LOB which the database names (FILEREAD for READ,
-    /// LOADFROMFILE for LOAD), which the caller gives, with the notice of the point, only when the
-    /// database would be asked for data. A statement which asks for none is done as with an open
-    /// BFILE, without the notice, as no measured value is used then.
+    /// LOADFROMFILE for LOAD), which the caller gives with the notice of the point, also when
+    /// nothing is left to read or load (measured too).
     fn open_file(&self, s: &Sql<M::Place>, h: &Host<M::Place>, handle: u64, what: &str, operation: &str) -> Done<(&'a [u8], Option<(Ending, Notice)>)> {
         let (d, f, found) = self.file(s, h, handle)?;
         let mut unopened = None;
@@ -838,9 +838,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let left = units.len().saturating_sub((start - 1) as usize);
         // As many as fit into the buffer, a character of a CLOB in its bytes of UTF-8.
         let wanted = if polling { left } else { left.min(amount as usize) };
-        // A BFILE which its locator did not open (USQ008, measured): ORA-22289 when the database
-        // would be asked for data (`lob_read_on_database`); the amount and the buffer stay as they are.
-        if let Some((ending, notice)) = unopened.filter(|_| wanted > 0) {
+        // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also beyond its end
+        // (`lob_read_on_database`); the amount and the buffer stay as they are.
+        if let Some((ending, notice)) = unopened {
             cobaltite_rules::unspecified::note(&notice);
             return Ok(Result2 { ending, ..Result2::default() });
         }

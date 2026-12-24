@@ -188,9 +188,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let wanted = if polling { left } else { left.min(amount) };
         // At most as many as the buffer has bytes, as each takes one at least.
         let asked = wanted.min(room as u64);
+        // Nothing left of a BFILE which its locator did not open: the database still gives ORA-22289
+        // (USQ008, measured on Oracle Database Free 23.26.4: DBMS_LOB.READ beyond the end of an
+        // unopened BFILE), so it is asked for one byte, which it refuses.
+        let unopened = asked == 0
+            && kind == HandleKind::Bfile
+            && match self.on_database(s, LobOp::IsOpen(handle))? {
+                Ok(LobDone::Flag(open)) => !open,
+                Ok(_) => unreachable!("ISOPEN is a flag"),
+                Err(ending) => return Ok(Result2 { ending, ..Result2::default() }),
+            };
         let data = match asked {
-            0 => LobData::Bytes(Vec::new()),
-            _ => match self.on_database(s, LobOp::Read { handle, at: start, amount: asked })? {
+            0 if !unopened => LobData::Bytes(Vec::new()),
+            _ => match self.on_database(s, LobOp::Read { handle, at: start, amount: asked.max(1) })? {
                 Ok(LobDone::Data(d)) => d,
                 Ok(_) => unreachable!("READ gives data"),
                 Err(ending) => return Ok(Result2 { ending, ..Result2::default() }),

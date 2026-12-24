@@ -598,7 +598,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **T0362 按短语检索**了 `reference/oracle/` 中 8.0.5 到 26 的指南文本："already open" 只出现在游标和一个 PL/SQL 示例中；"without flushing" 只出现在缓冲 INSERT（26，7.15）。其他短语（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）只统计了命中数，没有逐条阅读。
 - **沿用，T0362 未重新核对**：各拒绝文本在当初写成时引用的页：Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 到 10-19、11-5 到 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages 手册（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 的 OpenESQL 各页（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
 - **未完成**：在其他版本中阅读这些页，以及在 docs.oracle.com 上检索 LOB 各点。
-- **T0380 实测（2026-12-25）**：在任务容器的 Oracle Database Free 23.26.4 上，用 SQL\*Plus 中的 DBMS_LOB 以及连接数据库运行的程序（`lob_points_measured_usq006_usq007_usq008`）实测，`USQ006` 到 `USQ008` 的值见 [手册没有确定的行为](../unspecified-behaviour.md#exec-sql-的点)。同时实测到：BFILE 的第二次 OPEN 在 SESSION_MAX_OPEN_FILES 中只算一次（10：另外打开九个定位器，第十个得到 ORA-22290），DBMS_LOB.GETLENGTH 对未打开的 BFILE 也给出长度。
+- **T0380 实测（2026-12-25）**：在任务容器的 Oracle Database Free 23.26.4 上，用 SQL\*Plus 中的 DBMS_LOB 以及连接数据库运行的程序（`lob_points_measured_usq006_usq007_usq008`）实测，`USQ006` 到 `USQ008` 的值见 [手册没有确定的行为](../unspecified-behaviour.md#exec-sql-的点)。同时实测到：BFILE 的第二次 OPEN 在 SESSION_MAX_OPEN_FILES 中只算一次（10：另外打开九个定位器，第十个得到 ORA-22290），DBMS_LOB.GETLENGTH 对未打开的 BFILE 也给出长度。对未打开的 BFILE，从末尾之后执行 DBMS_LOB.READ（5 字节文件的偏移 6 和 20）给出 ORA-22289 FILEREAD，从偏移 20 以数量 3 执行 LOADFROMFILE 给出 ORA-22289 LOADFROMFILE；数量为 0 的 LOADFROMFILE 无论是否打开都给出 ORA-21560；对已打开的 BFILE 从末尾之后 READ 给出 NO_DATA_FOUND。没有打开任何文件时 DBMS_LOB.FILECLOSEALL 给出 ORA-22289（FILECLOSEALL）。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

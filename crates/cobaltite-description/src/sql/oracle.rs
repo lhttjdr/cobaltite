@@ -1115,7 +1115,13 @@ impl Database for Oracle {
                 let load = matches!(op, LobOp::Load { .. });
                 // Up to the end of the source, without an error (13-10, 13-14).
                 let left = self.held(from)?.size().map_err(fail)?.saturating_sub(from_at - 1);
-                let amount = amount.min(left);
+                let capped = amount.min(left);
+                // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives
+                // ORA-22289 (USQ008, measured on Oracle Database Free 23.26.4), so it is called with
+                // the amount asked, which it refuses. An amount of 0 is not sent (DBMS_LOB gives
+                // ORA-21560 for it, which is not what Pro*COBOL is documented to do).
+                let unopened = load && capped == 0 && amount > 0 && matches!(self.lob_flag("DBMS_LOB.ISOPEN", from)?, LobDone::Flag(false));
+                let amount = if unopened { amount } else { capped };
                 if amount == 0 {
                     return Ok(LobDone::Nothing);
                 }

@@ -2235,6 +2235,16 @@ final class CobolDatabase {
                         len.handle = op.from;
                         long left = Math.max(lob(len).count - (op.fromAt - 1), 0);
                         long amount = Math.min(op.amount, left);
+                        // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives ORA-22289 (USQ008, measured
+                        // on Oracle Database Free 23.26.4), so it is called with the amount asked, which it refuses. An amount of 0 is
+                        // not sent (DBMS_LOB gives ORA-21560 for it, which is not what Pro*COBOL is documented to do).
+                        if (load && amount == 0 && op.amount > 0) {
+                            LobOp open = new LobOp("IsOpen");
+                            open.handle = op.from;
+                            if (!lob(open).flag) {
+                                amount = op.amount;
+                            }
+                        }
                         if (amount == 0) {
                             return LobDone.nothing();
                         }

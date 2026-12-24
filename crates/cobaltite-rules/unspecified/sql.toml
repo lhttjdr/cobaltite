@@ -86,6 +86,8 @@ values = ["ora-22289"]
 
 # What the database does (T0380): ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB" for READ,
 # LOADFROMFILE for LOAD FROM FILE; DESCRIBE (DBMS_LOB.GETLENGTH and the other attributes) needs no open BFILE.
+# Also after the end of the file (READ from offset 6 or 20 of 5 bytes, LOADFROMFILE of 3 from 20). An amount of 0 gave
+# ORA-21560 to LOADFROMFILE, opened or not: no value of this point, so LOAD of 0 stays refused at measured.
 [[USQ008.measured]]
 source = "oracle-free"
 version = "23.26.4"

@@ -468,7 +468,8 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `USQ008` | ロケーターが開いていない BFILE の READ または LOAD FROM FILE | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB"、LOAD では LOADFROMFILE。量とバッファーは元のまま |
 
 - 2026-12-25 に、`run` がデータベースに送る DBMS_LOB.OPEN、READ、LOADFROMFILE で、SQL\*Plus とプログラムの両方で測定しました。
-- データを求めない READ や LOAD（オフセットの後にデータがない）はエラーになりません。そのときデータベースに問い合わせないからです。測定値を使わないので警告も出しません。既定ではほかと同じく拒否します。
+- BFILE の終わりより後でも ORA-22289 です。測定結果です：開いていない BFILE の終わりより後からの DBMS_LOB.READ と、そこからの 0 でない量の LOADFROMFILE はこのエラーを返し、開いている BFILE なら NOT FOUND になるか、何も読み込みません。データベースにつないでいるとき、Cobaltite はこの場合もデータベースに問い合わせ（ISOPEN のあと 1 バイトを読むか、求められた量で読み込む）、エラーはデータベースが返します。
+- 開いていない BFILE からの量 0 の LOAD FROM FILE は `measured` でも拒否します。DBMS_LOB.LOADFROMFILE は開いているかどうかにかかわらず ORA-21560 "argument at position 3 is null, invalid, or out of range" を返し、これは `USQ008` の値ではありません。量 0 で何をするかは 13-14 にも書かれていません。
 - DESCRIBE は `USQ008` の場所ではありません。BFILE の属性に OPEN は要りません（開いていない BFILE でも DBMS_LOB.GETLENGTH は長さを返しました）。
 - ORA-22293 と ORA-22289 のテキストは NLS_LANG が AMERICAN のときに測定しました。NLS_LANG がほかの言語ならテキストは分からないので、`measured` でも `USQ007` と `USQ008` を拒否します。`USQ006` にはテキストがありません。
 - `[database]` と `connect` があれば、これらの文はデータベースに送られ、点は判定しません。これらの点は記述ファイルの応答のものです。

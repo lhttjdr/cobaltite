@@ -500,6 +500,7 @@ fn lob_points_measured_usq006_usq007_usq008() {
         "01 BL SQL-BLOB.",
         "01 AMT PIC S9(9) COMP.",
         "01 N PIC S9(9) COMP.",
+        "01 OFF PIC S9(9) COMP.",
         "01 SHOWN PIC -(8)9.",
         "01 BUF PIC X(10).",
         "01 MSG PIC X(70).",
@@ -522,6 +523,12 @@ fn lob_points_measured_usq006_usq007_usq008() {
         "EXEC SQL LOB READ :AMT FROM :BF INTO :BUF END-EXEC.",
         "PERFORM SHOW-CODE. MOVE AMT TO SHOWN. DISPLAY BUF SHOWN.",
         "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "MOVE 20 TO OFF.",
+        "EXEC SQL LOB READ :AMT FROM :BF AT :OFF INTO :BUF END-EXEC.",
+        "PERFORM SHOW-CODE. MOVE AMT TO SHOWN. DISPLAY BUF SHOWN.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF AT :OFF INTO :BL",
+        "  END-EXEC.",
         "PERFORM SHOW-CODE.",
         "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
         "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
@@ -584,6 +591,10 @@ fn lob_points_measured_usq006_usq007_usq008() {
         line(-22289, "ORA-22289: cannot perform FILEREAD operation on an unopened file or LO"),
         format!("XXXXX     {:>9}\n", 3),
         line(-22289, "ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o"),
+        // After the end of the unopened BFILE too.
+        line(-22289, "ORA-22289: cannot perform FILEREAD operation on an unopened file or LO"),
+        format!("XXXXX     {:>9}\n", 3),
+        line(-22289, "ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o"),
         line(0, ""),
         format!("ISOPEN{:>9}\n", 1),
         line(0, ""),
@@ -610,7 +621,7 @@ fn lob_points_measured_usq006_usq007_usq008() {
             d => panic!("{code}: {d:?}"),
         }
     };
-    let warnings = format!("warning: {} (reached 2 times)\nwarning: {} (reached 1 times)\nwarning: {} (reached 1 times)\n", notice("USQ008"), notice("USQ006"), notice("USQ007"));
+    let warnings = format!("warning: {} (reached 4 times)\nwarning: {} (reached 1 times)\nwarning: {} (reached 1 times)\n", notice("USQ008"), notice("USQ006"), notice("USQ007"));
     let measured = run(&answers, Some("USQ=measured"));
     assert_eq!(shown(&measured), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "with the answers at measured");
     // Java: the same with the answers and with the database (JDBC).

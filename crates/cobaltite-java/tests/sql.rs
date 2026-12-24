@@ -304,10 +304,11 @@ include!("../../cobaltite-interp/tests/sql/cases.rs");
 /// compared with the interpreter by `lob_points_no_manual_settles`.
 #[test]
 fn accepted_lob_points_warn_as_run_does_13_14_13_16() {
-    let decl = "01 A-BFILE SQL-BFILE. 01 BUF PIC X(5). 01 DIR PIC X(10) VARYING. 01 FNAME PIC X(20) VARYING. 01 AMT PIC S9(9) COMP.";
+    let decl = "01 A-BFILE SQL-BFILE. 01 BUF PIC X(5). 01 DIR PIC X(10) VARYING. 01 FNAME PIC X(20) VARYING. 01 AMT PIC S9(9) COMP. 01 OFF PIC S9(9) COMP. 01 A-BLOB SQL-BLOB.";
     let procedure = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN. MOVE 4 TO AMT.
         EXEC SQL ALLOCATE :A-BFILE END-EXEC. EXEC SQL LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME END-EXEC.
         EXEC SQL LOB READ :AMT FROM :A-BFILE INTO :BUF END-EXEC. DISPLAY SQLCODE.
+        MOVE 20 TO OFF. EXEC SQL LOB READ :AMT FROM :A-BFILE AT :OFF INTO :BUF END-EXEC. DISPLAY SQLCODE.
         EXEC SQL LOB OPEN :A-BFILE READ ONLY END-EXEC. EXEC SQL LOB OPEN :A-BFILE READ ONLY END-EXEC. EXEC SQL LOB OPEN :A-BFILE READ ONLY END-EXEC.
         DISPLAY SQLCODE.";
     let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n");
@@ -315,13 +316,28 @@ fn accepted_lob_points_warn_as_run_does_13_14_13_16() {
     with_unspecified("USQ=measured", || {
         let model = model_with(&program, Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap()));
         let (_, _, out, end, errors) = in_java(&[model], true, Some(&toml), "accepted_lob_points");
-        assert_eq!((out.as_str(), end), ("-0000022289\n+0000000000\n", Ok(0)), "{errors}");
+        // After the end of the unopened BFILE too (measured).
+        assert_eq!((out.as_str(), end), ("-0000022289\n-0000022289\n+0000000000\n", Ok(0)), "{errors}");
         let notice = |code: &str| match registry_decision(code) {
             cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
             d => panic!("{code}: {d:?}"),
         };
-        let expected = format!("warning: {} (reached 1 times)\nwarning: {} (reached 2 times)\n", notice("USQ008"), notice("USQ006"));
+        let expected = format!("warning: {} (reached 2 times)\nwarning: {} (reached 2 times)\n", notice("USQ008"), notice("USQ006"));
         assert_eq!(errors, expected);
+        // LOAD of an amount of 0 from the unopened BFILE is refused at measured too (ORA-21560 on Oracle Database Free, no
+        // value of USQ008): nothing is shown, and stderr has the refusal and no warning.
+        let load = procedure.replace(
+            "EXEC SQL LOB READ :AMT FROM :A-BFILE INTO :BUF END-EXEC. DISPLAY SQLCODE.",
+            "MOVE 0 TO AMT. EXEC SQL ALLOCATE :A-BLOB END-EXEC. EXEC SQL LOB CREATE TEMPORARY :A-BLOB END-EXEC.
+        EXEC SQL LOB LOAD :AMT FROM FILE :A-BFILE INTO :A-BLOB END-EXEC. DISPLAY 'LOADED'.",
+        );
+        let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{load}\n");
+        let model = model_with(&program, Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap()));
+        let (_, _, out, end, errors) = in_java(&[model], true, Some(&toml), "zero_amount_load");
+        assert_eq!(out, "");
+        let why = "did not open its BFILE and the amount is 0: the manual does not say what LOAD does then";
+        assert!(end.as_ref().is_err_and(|e| e.contains(why)), "{end:?}");
+        assert!(!errors.contains("warning: ") && errors.contains(why), "{errors}");
     });
 }
 

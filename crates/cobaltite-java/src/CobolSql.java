@@ -10995,11 +10995,12 @@ final class CobolSql {
                     int start = (int) Math.min(fromAt - 1, content.length);
                     int end = (int) Math.min(start + amount, content.length);
                     byte[] bytes = Arrays.copyOfRange(content, start, end);
-                    // A BFILE which its locator did not open (USQ008, measured): ORA-22289, and nothing when there is nothing to load,
-                    // as the database is then not asked.
+                    // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when nothing is left to load. An
+                    // amount of 0 gave ORA-21560 on Oracle Database Free through DBMS_LOB.LOADFROMFILE, opened or not, which is no value
+                    // of this point.
                     if (opened.unopened() != null) {
-                        if (bytes.length == 0) {
-                            return result;
+                        if (amount == 0) {
+                            throw wrong("not supported: " + shortly(s.text) + ", as " + source.name + " did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008");
                         }
                         noted(opened.notice());
                         return opened.unopened();
@@ -11124,9 +11125,9 @@ final class CobolSql {
             long left = Math.max(units.size() - (start - 1), 0);
             // As many as fit into the buffer, a character of a CLOB in its bytes of UTF-8.
             long wanted = polling ? left : Math.min(left, amount);
-            // A BFILE which its locator did not open (USQ008, measured): ORA-22289 when the database would be asked for data; the
-            // amount and the buffer stay as they are.
-            if (opened != null && opened.unopened() != null && wanted > 0) {
+            // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also beyond its end; the amount and the buffer
+            // stay as they are.
+            if (opened != null && opened.unopened() != null) {
                 noted(opened.notice());
                 return opened.unopened();
             }
@@ -11559,12 +11560,22 @@ final class CobolSql {
             long left = Math.max(length - (start - 1), 0);
             long wanted = polling ? left : Math.min(left, amount);
             long asked = Math.min(wanted, room);
+            // Nothing left of a BFILE which its locator did not open: the database still gives ORA-22289 (USQ008, measured on Oracle
+            // Database Free 23.26.4: DBMS_LOB.READ beyond the end of an unopened BFILE), so it is asked for one byte, which it refuses.
+            boolean unopened = false;
+            if (asked == 0 && kind.equals("Bfile")) {
+                LobResult open = onDatabase(s, handleOp("IsOpen", handle));
+                if (open.ending != null) {
+                    return lobEnding(open.ending);
+                }
+                unopened = !open.done.flag;
+            }
             byte[] bytes = new byte[0];
             long taken = 0;
-            if (asked > 0) {
+            if (asked > 0 || unopened) {
                 CobolDatabase.LobOp op = handleOp("Read", handle);
                 op.at = start;
-                op.amount = asked;
+                op.amount = Math.max(asked, 1);
                 LobResult r = onDatabase(s, op);
                 if (r.ending != null) {
                     return lobEnding(r.ending);
