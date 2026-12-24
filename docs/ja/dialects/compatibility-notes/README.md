@@ -81,6 +81,12 @@
 
 どちらも既定では拒否のままである。そのようなプログラムをコンパイラがどう扱うかを述べるページはない（メッセージの重大度は指令によって変わる、HRERRHSERR01）。そのため[登録簿](../../unspecified-behaviour.md)の点 `UDT042` と `UDT043` であり、`unguaranteed` で受け付けられる。ISO、IBM、GnuCOBOL は USAGE DISPLAY の数字項目を `STRING` の受け取り側として認め、GnuCOBOL はかっこ内の項目をかっこがないものとして比較する（[証拠](../../evidence/README.md#mf-syntax-rule-violations-t0412)）。
 
+`EVALUATE` のかっこ内の選択主体や選択対象も算術式であり（HRLHLHPDF903、構文規則 6a と一般規則 1c、T0418、2026-12-25）、同じである：
+
+- MF：そこにある英数字項目は、主体、対象、NOT の後、入れ子、範囲のどこでも `UDT042` である。数字項目はどの点にも当たらない（テスト `alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903`）。
+- ISO 1985（6.13.3 規則 6a、VI-85）、ISO 2002（14.10.12 規則 7a）、IBM（EVALUATE、p. 356）：比較条件のページを示して拒否する（テスト `alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85`）。
+- GnuCOBOL：cobc 3.2 は -std=default、mf、ibm、cobol85 のいずれでもかっこがないものとして比較し、GC 方言も同じである（同じテスト）。
+
 2026-12-19 に `reference/micro-focus` の 86 フォルダすべてを、英語と日本語で、文言とページ ID の両方で調べ、方言アイコンもすべて見た（alt テキスト、GIF の `dialov.gif`、コメント `<!--DIAL TYPE=OV-->`）。
 
 `STRING` の規則はどの版でも同じで、identifier-3 "must represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause"（一意名-3は、基本英数字データ項目とする。編集記号またはJUSTIFIED句を伴っていてはならない）であり、アイコンはない。受け取り側項目にあるアイコンは次だけである：

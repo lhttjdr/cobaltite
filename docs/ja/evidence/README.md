@@ -639,10 +639,30 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
   - ISO/IEC FCD 1989:2001：8.8.1 と 8.8.4.1.1.1。14.10.39.2 規則 1、3、4（DISPLAY または NATIONAL）、一般規則 4a（英数字から英数字への転記、空白の補充なし）。CD 1.2 2009 14.9.39.2 も同じです。
   - IBM Enterprise COBOL 4.2 Language Reference：「Arithmetic expressions」p. 270、STRING 文 p. 462（DISPLAY、DISPLAY-1 または NATIONAL、編集なし、外部浮動小数点なし、JUSTIFIED なし）。
   - GnuCOBOL 3.2 を -std=default、mf、ibm、cobol85（STRING は cobol2002 も）で測定：`(A OF R) NOT = (B OF R)`、`(X) = (Y)`、`(X) = 'AB'`、`(Z) = N`、`(Z) = 12` は括弧がないものとして比較されます。STRING "12" "34" INTO PIC 9(010) VALUE 0 は 1234000000、"12" INTO PIC S9(4) VALUE -1 は -1201 です。編集項目、JUSTIFIED、2 進の受け取り側も受け付けてバイトを左詰めで入れますが、Cobaltite は ISO 2002 の規則 4 によりこれらを拒否したままです。
+- **EVALUATE**（T0418）：括弧で囲んだ選択主体や選択対象も算術式なので、同じ規則がそこにも当てはまります。GnuCOBOL はここでも括弧がないものとして比較します。
+  - MF：HRLHLHPDF903 の構文規則 6a（主体や対象は比較に使える正しいオペランドでなければならない）と一般規則 1c（算術式の値をとる）、および HRLHLPDF603。そこにある英数字項目は、主体、対象、NOT の後、入れ子、範囲のどこでも点 `UDT042` です。数字項目は算術式で、どの点にも当たりません。
+  - ANSI X3.23-1985 6.13.3 構文規則 6a と 6.13.4 一般規則 1c（VI-85）、ISO/IEC FCD 1989:2001 14.10.12 構文規則 7a、Enterprise COBOL 4.2 Language Reference の EVALUATE 文 p. 356。比較条件のページを示して拒否します。
+  - GnuCOBOL 3.2 を -std=default、mf、ibm、cobol85 で測定：`EVALUATE (X) WHEN 'AB'`、`EVALUATE X WHEN (Y)`、`EVALUATE (A OF R) WHEN NOT (B OF R)`、`EVALUATE (Z) WHEN 12`、`EVALUATE A WHEN (A OF R) THRU (B OF R)` は括弧がないものとして比較され、GC 方言も同じです。
+  - 未解決：cobc は括弧で囲んだ数字と英数字項目の比較（`IF (N) = Z`、`EVALUATE (N) WHEN (Z)`）も等しいとしますが、Cobaltite は拒否します（T0422）。
 - **検索したが結果なし**（2026-12-25）：
   - ローカル：SE 4.0 SP2 ja `classic/emsynt.htm`（全構文メッセージ）、ED 2.3 U2 ja の HRCDRHCDIR 全 344 ページ、ED/VC 2.3 と 2.3 U2 ja の重大度、`vcedmessages-12.0-en/toc.json` の COBCH 見出し 1939 件（parenth、STRING、receiv、treat、assumed、ignored）、Level II COBOL 1984 と 1985、reference/micro-focus の ED 2.1 en/ja、2.2、2.2 U1/U2、2.3、2.3 U1/U2 ja、VC 2.3 U2 ja、11.0、12.0、NE 3.0/4.0/5.0/5.1、SE 5.1。
   - Web：amc `ED23/html/HRERRHSERR00` は 404（208 個の ID が 404）、`01`、`02`、`1D`、`1F` は 200。`ED23U2/Eclipse/HRERRHSERR02`、`1D`、`1F`、`HRCMRHCOML16`、`BKCYCYFLAGS001F029` は 200。`ED23U2/html`、`VC23U2/html`、`VC23/html`、`CS23/html` は 404。上記の docs-be 12.0 API のページ。Web 検索「Micro Focus COBOL STRING INTO numeric receiving field」「COBCH0034 OR COBCH0036 severity」：関係する結果なし。
-- **テスト**：`alphanumeric_items_in_parentheses_are_refused`、`string_into_a_number_is_refused`（cobaltite-interp、`tests/micro_focus.rs`）、`alphanumeric_item_in_parentheses_by_dialect_vi_51`、`string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07`（`tests/programs.rs`）、`operand_errors_are_told_at_the_operand_hrlhlhpdf903`（cobaltite-cli、`tests/copy_positions.rs`）。
+- **テスト**：`alphanumeric_items_in_parentheses_are_refused`、`alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903`、`string_into_a_number_is_refused`（cobaltite-interp、`tests/micro_focus.rs`）、`alphanumeric_item_in_parentheses_by_dialect_vi_51`、`alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85`、`string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07`（`tests/programs.rs`）、`operand_errors_are_told_at_the_operand_hrlhlhpdf903`（cobaltite-cli、`tests/copy_positions.rs`）。
+
+<a id="conditions-where-read-t0418"></a>
+## ある方言だけの条件：読んだ場所で実行または拒否（T0418、2026-12-25）
+
+文法がある方言だけに受け付ける 6 つの条件は、読んだ場所でそれぞれのページを示して決まり、それより前には何も実行されません。1 つは実行され、残りは拒否されます。
+
+- **実行**：ACU の `EVALUATE ... WHEN = cond`、「[=] cond-obj」（ACUCOBOL-GT 8.1.3 Reference Manual、EVALUATE、pp. 6-221～6-223、構文規則 2 と 9b、一般規則 1c と 2b）。条件の真理値を主体の真理値と比較します。主体は TRUE、FALSE または条件でなければならず、値の主体に対しては拒否します。
+- **拒否**：
+  - GC の `XOR`：GnuCOBOL Manual 3.2-dev、Appendix B、p. 64（「XOR ... No」）。cobc 3.2 は「'XOR' is a reserved word, but isn't supported」と報告します（-std=default、mf、ibm で測定）。
+  - `IS OMITTED`（GC と MF）：HRLHLHPDF60L、ISO/IEC FCD 1989:2001 8.8.4.1.7。まだ実行しません。
+  - MF の `IS INSTANCE OF`：HRLHLHPDF60M。まだ実行しません。
+  - マネージ COBOL の `CONTAINS`：GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16。マネージ COBOL は実行しません。
+  - Hitachi のデータベース条件（`CURRENT IS NULL`）：3021-3-605-60、19.1.2 (12)、pp. 372-373。そのようなデータベースはありません。
+- **テスト**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`instance_of_and_contains_are_refused_hrlhlhpdf60m`（`tests/micro_focus.rs`）。
+
 ## Micro Focus：ファイル ハンドラー構成ファイルと IDXFORMAT（T0416、2026-12-25）
 
 2.3 のページはファイル名とオプションを示しますが、`extfh.cfg` がどこにあるかは述べていません。場所はそれを述べるページから取りました（[execution.md](../dialects/compatibility/execution.md#micro-focus-のファイル-ハンドラー構成)）。

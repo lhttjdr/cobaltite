@@ -268,6 +268,7 @@ each row tells how far that version's programs are understood. The columns are t
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
 | Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../../../reference/README.md)) |
+| | 8.0.3 (Oracle8 8.0.3) | manual of 10.2 ¹⁴; this guide was read only for a tab in SQL text and the CHAR binds of host tables, on which it is silent ([evidence](../../evidence/sql.md#procobol-browser-search-t0424)) | ◐ 8.0.3 is not a version of `--sql oracle:V` (an unknown version is refused, test `sql_with_the_version_of_pro_cobol`); the nearest, `oracle:8.0.5`, reports what came after 8.0.5 ¹⁵ | ◐ those of 8.0.5 ¹⁶; its appendix C, the reserved words, is not archived | ◐ ¹⁷ | ◐ programmer's guide A54659-01, HTML, without the preface, chapter 5 and appendixes C and E ([reference](../../../reference/README.md)) |
 | | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../../../reference/README.md) |
 | | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../../../reference/README.md) |
 | | 10.1, 10.2 | manual ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../../../reference/README.md), also in Japanese |

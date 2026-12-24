@@ -639,10 +639,30 @@ No manual of Micro Focus tells what its compiler does with `IF (A OF T1) NOT = (
   - ISO/IEC FCD 1989:2001: 8.8.1 and 8.8.4.1.1.1; 14.10.39.2 rules 1, 3 and 4 (DISPLAY or NATIONAL), general rule 4a (moved as alphanumeric to alphanumeric, no space filling). CD 1.2 2009 14.9.39.2 the same.
   - IBM Enterprise COBOL 4.2 Language Reference: "Arithmetic expressions", p. 270; STRING statement, p. 462 (DISPLAY, DISPLAY-1 or NATIONAL; not edited, not external floating point, not JUSTIFIED).
   - GnuCOBOL 3.2, measured with -std=default, mf, ibm, cobol85 (and cobol2002 for STRING): `(A OF R) NOT = (B OF R)`, `(X) = (Y)`, `(X) = 'AB'`, `(Z) = N`, `(Z) = 12` compare as without the parentheses; STRING "12" "34" INTO PIC 9(010) VALUE 0 gives 1234000000, "12" INTO PIC S9(4) VALUE -1 gives -1201. It also takes edited, JUSTIFIED and binary receivers and puts the bytes there left-justified; Cobaltite still refuses those by ISO 2002 rule 4.
+- **EVALUATE** (T0418): a selection subject or object in parentheses is an arithmetic expression too, so the same rules hold there; GnuCOBOL again compares as without the parentheses.
+  - MF: HRLHLHPDF903 syntax rule 6a (a subject or object must be a valid operand for comparison) and general rule 1c (it gets the value of an arithmetic expression), with HRLHLPDF603. An alphanumeric item there is the point `UDT042`, as a subject, as an object, after NOT, nested and in a range; a numeric item is an arithmetic expression and reaches no point.
+  - ANSI X3.23-1985 6.13.3 syntax rule 6a and 6.13.4 general rule 1c (VI-85); ISO/IEC FCD 1989:2001 14.10.12 syntax rule 7a; Enterprise COBOL 4.2 Language Reference, EVALUATE statement, p. 356. Refused with the pages of the relation condition.
+  - GnuCOBOL 3.2, measured with -std=default, mf, ibm and cobol85: `EVALUATE (X) WHEN 'AB'`, `EVALUATE X WHEN (Y)`, `EVALUATE (A OF R) WHEN NOT (B OF R)`, `EVALUATE (Z) WHEN 12` and `EVALUATE A WHEN (A OF R) THRU (B OF R)` compare as without the parentheses, and the GC dialect does the same.
+  - Still open: cobc also takes a number in parentheses against an alphanumeric item (`IF (N) = Z`, `EVALUATE (N) WHEN (Z)`) as equal, which Cobaltite refuses (T0422).
 - **Searched without result** (2026-12-25):
   - Local: SE 4.0 SP2 ja `classic/emsynt.htm` (all syntax messages); ED 2.3 U2 ja all 344 HRCDRHCDIR pages; ED/VC 2.3 and 2.3 U2 ja for severity; `vcedmessages-12.0-en/toc.json`, 1939 COBCH titles (parenth, STRING, receiv, treat, assumed, ignored); Level II COBOL 1984 and 1985; reference/micro-focus ED 2.1 en/ja, 2.2, 2.2 U1/U2, 2.3, 2.3 U1/U2 ja, VC 2.3 U2 ja, 11.0, 12.0, NE 3.0/4.0/5.0/5.1, SE 5.1.
   - Web: amc `ED23/html/HRERRHSERR00` 404 (208 of the IDs answer 404), `01`, `02`, `1D`, `1F` 200; `ED23U2/Eclipse/HRERRHSERR02`, `1D`, `1F`, `HRCMRHCOML16`, `BKCYCYFLAGS001F029` 200; `ED23U2/html`, `VC23U2/html`, `VC23/html`, `CS23/html` 404; docs-be 12.0 API pages above. Web searches "Micro Focus COBOL STRING INTO numeric receiving field" and "COBCH0034 OR COBCH0036 severity": nothing relevant.
-- **Tests**: `alphanumeric_items_in_parentheses_are_refused`, `string_into_a_number_is_refused` (cobaltite-interp, `tests/micro_focus.rs`); `alphanumeric_item_in_parentheses_by_dialect_vi_51`, `string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07` (`tests/programs.rs`); `operand_errors_are_told_at_the_operand_hrlhlhpdf903` (cobaltite-cli, `tests/copy_positions.rs`).
+- **Tests**: `alphanumeric_items_in_parentheses_are_refused`, `alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903`, `string_into_a_number_is_refused` (cobaltite-interp, `tests/micro_focus.rs`); `alphanumeric_item_in_parentheses_by_dialect_vi_51`, `alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85`, `string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07` (`tests/programs.rs`); `operand_errors_are_told_at_the_operand_hrlhlhpdf903` (cobaltite-cli, `tests/copy_positions.rs`).
+
+<a id="conditions-where-read-t0418"></a>
+## Conditions of one dialect: executed or refused where they are read (T0418, 2026-12-25)
+
+Six conditions that the grammar takes for one dialect are decided where they are read, each with its page, before anything runs. One is executed, the others are refused.
+
+- **Executed**: ACU `EVALUATE ... WHEN = cond`, "[=] cond-obj" (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223, syntax rules 2 and 9b, general rules 1c and 2b): the truth value of the condition is compared with that of the subject, which must be TRUE, FALSE or a condition; against a value subject it is refused.
+- **Refused**:
+  - GC `XOR`: GnuCOBOL Manual 3.2-dev, Appendix B, p. 64 ("XOR ... No"); cobc 3.2 says "'XOR' is a reserved word, but isn't supported" (measured with -std=default, mf, ibm).
+  - `IS OMITTED` (GC and MF): HRLHLHPDF60L, ISO/IEC FCD 1989:2001 8.8.4.1.7; not executed yet.
+  - MF `IS INSTANCE OF`: HRLHLHPDF60M; not executed yet.
+  - `CONTAINS` of managed COBOL: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16; managed COBOL is not executed.
+  - Hitachi database conditions (`CURRENT IS NULL`): 3021-3-605-60, 19.1.2 (12), pp. 372-373; there is no such database.
+- **Tests**: `equals_before_a_condition_of_acu_p_6_221`, `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `instance_of_and_contains_are_refused_hrlhlhpdf60m` (`tests/micro_focus.rs`).
+
 ## Micro Focus: the file handler configuration file and IDXFORMAT (T0416, 2026-12-25)
 
 The 2.3 pages give the name of the file and its options, but not where `extfh.cfg` is; that is taken from the pages which tell it ([execution.md](../dialects/compatibility/execution.md#the-file-handler-configuration-of-micro-focus)).

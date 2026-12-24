@@ -218,6 +218,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../../../reference/README.md)） |
+| | 8.0.3（Oracle8 8.0.3） | 10.2 的手册 ¹⁴；本指南只查过 SQL 文本中的制表符和宿主表的 CHAR 绑定，它对两者都没有说明（[证据](../../evidence/sql.md#procobol-browser-search-t0424)） | ◐ 8.0.3 不是 `--sql oracle:V` 的版本（未知版本被拒绝，测试 `sql_with_the_version_of_pro_cobol`）；最接近的 `oracle:8.0.5` 报告 8.0.5 之后才有的内容 ¹⁵ | ◐ 同 8.0.5 ¹⁶；其附录 C（保留字）没有存档 | ◐ ¹⁷ | ◐ Programmer's Guide A54659-01，HTML，缺前言、第 5 章和附录 C、E（[参考资料](../../../../reference/README.md)） |
 | | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../../../reference/README.md) |
 | | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../../../reference/README.md) |
 | | 10.1、10.2 | 手册 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../../../reference/README.md)，另有日文版 |
