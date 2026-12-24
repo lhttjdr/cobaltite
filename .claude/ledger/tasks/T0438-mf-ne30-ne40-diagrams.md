@@ -7,9 +7,9 @@ size: L
 estimate_h: 4.0
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0438-mf-ne30-ne40-diagrams
+branch: t0438-mf-ne30-ne40-diagrams
 depends: [T0434, T0437]
 claims: [crates/cobaltite-parser/tests/diagrams/mf/**, diagrams.rs, syntax-diagrams docs]
 ---
@@ -27,3 +27,4 @@ Transcribe/compare the diagrams of reference/micro-focus/net-express-3.0-ja and 
 ## Result
 
 ## Notes for others
+- 2026-12-25 07:21 pm: dispatched code-first from origin/main 36c1ae5ff.

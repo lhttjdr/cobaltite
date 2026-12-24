@@ -760,3 +760,37 @@ Yahoo! JAPAN での検索と結果：
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00。既にあるものと同じ版で（バイトは異なる）、保存していません。
 
 行わなかったこと：Google と DuckDuckGo のキャプチャ、www.ibm.com の 403 は回避していません。archive.today はキャプチャのため試していません。
+
+<a id="length-nchar-t0443"></a>
+
+## Micro Focus：NCHAR・DBCS の項目と定数に対する FUNCTION LENGTH（T0443、2026-12-25）
+
+NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言する Micro Focus のページはありません。項目については証拠が文字数を指し、NCHAR・DBCS 定数を決めるページはなく、COBOL 3.2 は DBCS の引数を禁じています。
+
+各ページの記述：
+
+- LENGTH、Object COBOL 4.1 から Visual COBOL 11.0 まで（OC 4.1、NE 3.0～4.0、SE 1.0～2.2 SP1、amc の SE40 の lrpdf7；NE 5.0、5.1 WP1、SE 4.0 SP1～5.1 WP2、SE 5.1 ja の lhpdf70o；ED 2.1 en と 2.1～11.0 ja の HRLHLHPDF70O；VC 11.0 `ticpU4pG~nzD4cO9Pbadsg`）："If argument-1 is an alphanumeric literal or is an elementary data item of class other than national ... the length of argument-1 in alphanumeric character positions"（日本語版「字類が各国語型以外の基本データ項目 … 英数字文字位置にある引数-1の長さ」）。national の項目と定数は national character positions。Argument-1 は "can be a nonnumeric literal or a data item of any class or category"。OC 4.1、NE 3.0、3.1 は順序が違うだけで同じ規則です（"Otherwise, if argument-1 is an alphanumeric literal or an elementary data item"）。NE 5.1 WP1 と ED 2.1 の文言は同じなので、2.1 で決まってレベル 15 で決まらないことはありません。
+- COBOL 3.2 の LENGTH（Language Reference、Issue 14 April 1994、HP の MPE/iX 5.0 向け再版、`language-reference-48.htm`）："the length of argument-1 in character positions"。Arguments に "For MF only: It must not be DBCS."
+- NCHAR の章（Wayback の NE 3.1 の lhedbc01、NE 5.1 WP1、amc の SE 4.0 ja `atedbc.htm`、SE 5.1 ja；ED 2.1～11.0 の HRLHLHEDBC01；COBOL 3.2 `additional-topics-45.htm`）："each "N", "B", "/" or "0" represents one 2-byte character position. Except where otherwise stated, the length of the data item for all purposes is the number of "N"s, "B"s, "/"s and "0"s"（日本語版「NCHARデータ項目の長さは … の数で表わす。ただし、例外として別途規定している場合がある」）。部分参照は "DBCS characters, not bytes"。NCHAR 項目の INSPECT の計数は "DBCS characters, not bytes"（lhedbc0w）。VALUE 句の NCHAR 定数は "must not exceed the size given by the PICTURE character-string"（HRLHLHEDBC0P、lhedbc0p）。
+- DBCS の章（lhdbcs01、HRLHLHDBCS01S010、COBOL 3.2 `additional-topics-31.htm`）："G" と "B" に同じ規則。
+- NCHAR・DBCS 定数："a fourth type of literal in addition to the nonnumeric, numeric and national literals"。"All DBCS literals can be used wherever nonnumeric literals can be used"（lhedbc01 "Category of NCHAR Literals"、HRLHLHDBCS01S014）。混合定数は英数字で "not NCHAR"。DBCS 指令での N 定数は "equivalent to the DBCS literal"（lhdbcs01、HRLHLHDBCS01S012）。
+- Character position："The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（用語集 lrglos、lhglos01、HRLHLHGLOS01）。概念の章は "Extra character positions (bytes)"、"Character-Position (Byte) Storage Assignment" と書いています（lhclan、NE 5.1 WP1）。
+- AMC Software Japan のホワイトペーパー 074「UTF-8 標準の Linux 上での COBOL の活用手法」（MFWPV3-2402-00MFB、2024 年 2 月、Visual COBOL 2.2 Update 2 を対象）：PIC G・N USAGE DISPLAY-1 と PIC N USAGE JAPANESE/NCHAR を「２バイト文字項目」と呼び、`FUNCTION LENGTH("あいうえお")` は SJIS で 10、UTF-8 で 15。２バイト文字項目は USAGE NATIONAL にすれば「UTF-8 環境に移行後も同様に LENGTH 組み込み関数に文字数単位で計数させることが可能」。つまり SJIS ではこれらの項目について LENGTH が文字数で数えます。`reference/micro-focus/other-books/t0443/white_paper_074.pdf` に保存しました。
+
+結論：
+
+- NCHAR 項目（NCHAR"1"、NCHAR"2"）と DBCS 項目：文字数。章の規則 "for all purposes" とホワイトペーパー 074 が文字数を示します。バイト数は "alphanumeric character positions" を用語集でバイトと読むことにしか拠らず、これらの字類についてバイトと書くページはありません。
+- NCHAR 定数（NCHAR 指令での引用符内の 2 バイト文字、NCHAR 指令での N"..."）と DBCS 定数（G"..."、DBCS 指令での N"..."）：どのレベルでも決まりません。LENGTH が挙げるのは英数字定数と national 定数だけで、定数の章は使える場所を述べるだけです。VALUE の規則は定数を文字数で数える PICTURE の大きさと比べ、ホワイトペーパー 074 が測ったのは英数字定数だけです。拒否する未規定点になります。
+- NCHAR 指令なしで引用符に 2 バイト文字だけを書いたものは混合定数で英数字：バイト数（HRLHLHPDF70O；ホワイトペーパー 074、SJIS で 10）。
+- COBOL 3.2（`MF:3.2`）：DBCS の項目・定数の LENGTH は拒否（"It must not be DBCS"）。NCHAR 項目は "character positions" と章の "2-byte character position" から文字数と読めます。
+
+結果のなかった検索（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：上に挙げた LENGTH のページや NCHAR・DBCS の章を持つすべてのフォルダー、日本語版 SE 2.2、4.0 SP1、5.0、5.1、COBOL 3.2.20 と 4.0.5（DG/UX）と 3.2（Sun）のリリースノート、COBOL 3.2 の Getting Started と Compatibility Guide、`VC_compatibility_nxsx_vc8.0.pdf`、T0424 の AMC FAQ 196 ページ。NCHAR・DBCS の作用対象に LENGTH が何を返すかを書いたものはありません。BYTE-LENGTH（VC 11.0）はバイトで定義され、LENGTH には触れていません。
+- curl で amc.rocketsoftware.co.jp：`manuals/SE40/atdbcs.htm`、`SE40/atedbc.htm`、`SE40/lrpdf7.htm`、`SE40/prnals.htm`、`SE50/prnals.htm`（各国語対応 の章：LENGTH の記述なし）、ホワイトペーパー 059（Unicode：ULENGTH のみ）と 074（上記）。
+- microfocus.com `documentation/net-express/nx31books/atedbc.htm`、`atdbcs.htm`：curl では 404、WebFetch では 403。Wayback（`web.archive.org/web/2010id_/…`、2021-06-22 の取得）には両方あり、本文は NE 5.1 WP1 と同じ。
+- WebSearch："Micro Focus COBOL FUNCTION LENGTH PIC N NCHAR returns bytes or characters"、"Micro Focus COBOL PIC N NCHAR LENGTH関数 バイト数 文字数"。ヒットは上記の LENGTH、LENGTH-AN、BYTE-LENGTH、NCHAR、DBCS のページと IBM のページ。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。結果は SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、ホワイトペーパー 059 と 074、ほかに日立・IBM・富士通のページ。最後の検索はヒットなし。
+  - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。検索と無関係な結果（知乎、Microsoft、Wikipedia）。
+  - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。

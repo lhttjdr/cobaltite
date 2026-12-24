@@ -7,9 +7,9 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0403-dbspace-later-set
+branch: t0403-dbspace-later-set
 depends: T0398 merged
 claims: crates/cobaltite-semantics, crates/cobaltite-interp (DBCS space in SPACE, padding, CONVSPACE), crates/cobaltite-rules/src/options.rs (remove the limit)
 ---
@@ -27,3 +27,4 @@ T0398 keeps refusing a DBSPACE inside a program that changes the setting, as a C
 ## Result
 
 ## Notes for others
+- 2026-12-25 07:21 pm: dispatched code-first from origin/main 36c1ae5ff.

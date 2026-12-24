@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0422-n-vs-alnum-page
+branch: t0422-n-vs-alnum-page
 depends: T0418
 claims: crates/cobaltite-ir/src/conditions.rs
 ---
@@ -27,3 +27,4 @@ IF (N) = Z / EVALUATE (N) WHEN (Z), N numeric, Z alphanumeric: Cobaltite refuses
 ## Result
 
 ## Notes for others
+- 2026-12-25 07:21 pm: dispatched code-first from origin/main 36c1ae5ff.

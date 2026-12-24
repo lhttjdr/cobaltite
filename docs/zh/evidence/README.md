@@ -760,3 +760,37 @@ Yahoo! JAPAN 上的查询及结果：
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00，与已有的是同一版次（字节不同），未保存。
 
 排除的做法：Google、DuckDuckGo 的验证码和 www.ibm.com 的 403 都没有绕过。archive.today 要求验证码，未尝试。
+
+<a id="length-nchar-t0443"></a>
+
+## Micro Focus：NCHAR 与 DBCS 项目和字面量的 FUNCTION LENGTH（T0443，2026-12-25）
+
+没有任何 Micro Focus 页面明说 LENGTH 对 NCHAR 或 DBCS 的项目、字面量返回什么。项目的证据指向字符数；NCHAR 与 DBCS 字面量没有任何页面能定下来；COBOL 3.2 禁止 DBCS 参数。
+
+各页面的说法：
+
+- LENGTH，从 Object COBOL 4.1 到 Visual COBOL 11.0（OC 4.1、NE 3.0～4.0、SE 1.0～2.2 SP1 以及 amc 上 SE40 的 lrpdf7；NE 5.0、5.1 WP1、SE 4.0 SP1～5.1 WP2、SE 5.1 ja 的 lhpdf70o；ED 2.1 en 与 2.1～11.0 ja 的 HRLHLHPDF70O；VC 11.0 `ticpU4pG~nzD4cO9Pbadsg`）："If argument-1 is an alphanumeric literal or is an elementary data item of class other than national ... the length of argument-1 in alphanumeric character positions"；national 项目和字面量按 national character positions 计。Argument-1 "can be a nonnumeric literal or a data item of any class or category"。OC 4.1、NE 3.0、3.1 规则相同，只是顺序不同（"Otherwise, if argument-1 is an alphanumeric literal or an elementary data item"）。NE 5.1 WP1 与 ED 2.1 措辞相同，所以 2.1 并没有定下 15 级定不下的东西。
+- COBOL 3.2 的 LENGTH（Language Reference，Issue 14 April 1994，HP 为 MPE/iX 5.0 的翻印本，`language-reference-48.htm`）："the length of argument-1 in character positions"，Arguments 下写着 "For MF only: It must not be DBCS."
+- NCHAR 一章（Wayback 上 NE 3.1 的 lhedbc01、NE 5.1 WP1、amc 上 SE 4.0 ja 的 `atedbc.htm`、SE 5.1 ja；ED 2.1～11.0 的 HRLHLHEDBC01；COBOL 3.2 `additional-topics-45.htm`）："each "N", "B", "/" or "0" represents one 2-byte character position. Except where otherwise stated, the length of the data item for all purposes is the number of "N"s, "B"s, "/"s and "0"s"；引用修饰按 "DBCS characters, not bytes" 计；对 NCHAR 项目的 INSPECT 计数是 "DBCS characters, not bytes"（lhedbc0w）；VALUE 子句中的 NCHAR 字面量 "must not exceed the size given by the PICTURE character-string"（HRLHLHEDBC0P、lhedbc0p）。
+- DBCS 一章（lhdbcs01、HRLHLHDBCS01S010、COBOL 3.2 `additional-topics-31.htm`）："G" 与 "B" 同样规则。
+- NCHAR 与 DBCS 字面量："a fourth type of literal in addition to the nonnumeric, numeric and national literals"；"All DBCS literals can be used wherever nonnumeric literals can be used"（lhedbc01 "Category of NCHAR Literals"、HRLHLHDBCS01S014）。混合字面量是 alphanumeric，"not NCHAR"。DBCS 下的 N 字面量 "equivalent to the DBCS literal"（lhdbcs01、HRLHLHDBCS01S012）。
+- Character position："The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（术语表 lrglos、lhglos01、HRLHLHGLOS01）。概念一章写作 "Extra character positions (bytes)" 和 "Character-Position (Byte) Storage Assignment"（lhclan，NE 5.1 WP1）。
+- AMC Software Japan 白皮书 074《UTF-8 標準の Linux 上での COBOL の活用手法》（MFWPV3-2402-00MFB，2024 年 2 月，面向 Visual COBOL 2.2 Update 2）：把 PIC G、N USAGE DISPLAY-1 与 PIC N USAGE JAPANESE/NCHAR 称为 "２バイト文字項目"；`FUNCTION LENGTH("あいうえお")` 在 SJIS 下为 10、UTF-8 下为 15；对双字节项目，改为 USAGE NATIONAL 后 LENGTH "UTF-8 環境に移行後も同様に ... 文字数単位で計数させることが可能"。可见在 SJIS 下 LENGTH 对这些项目按字符计数。已存为 `reference/micro-focus/other-books/t0443/white_paper_074.pdf`。
+
+结论：
+
+- NCHAR 项目（NCHAR"1"、NCHAR"2"）与 DBCS 项目：字符数。章节规则 "for all purposes" 和白皮书 074 都指向字符数。字节数只靠借术语表把 "alphanumeric character positions" 读成字节，没有任何页面对这些字类说是字节。
+- NCHAR 字面量（NCHAR 下引号括起的 DBCS 字符、NCHAR 下的 N"..."）与 DBCS 字面量（G"..."、DBCS 下的 N"..."）：在所有级别都没有定论。LENGTH 只提到 alphanumeric 与 national 字面量；字面量各章只说可以用在哪里；VALUE 规则拿字面量与按字符计的 PICTURE 大小比较；白皮书 074 只量过 alphanumeric 字面量。应作为拒绝的未规定点。
+- 不在 NCHAR 下、引号括起的 DBCS 字符是混合字面量，属于 alphanumeric：字节数（HRLHLHPDF70O；白皮书 074，SJIS 下为 10）。
+- COBOL 3.2（`MF:3.2`）：DBCS 项目或字面量的 LENGTH 拒绝（"It must not be DBCS"）。NCHAR 项目："character positions" 加上该章的 "2-byte character position"，读作字符数。
+
+未找到结果的搜索（2026-12-25）：
+
+- 本地 `reference/micro-focus/`：上面列出的所有含 LENGTH 页或 NCHAR、DBCS 章的文件夹，日文版 SE 2.2、4.0 SP1、5.0、5.1，COBOL 3.2.20 与 4.0.5（DG/UX）及 3.2（Sun）的发行说明，COBOL 3.2 的 Getting Started 与 Compatibility Guide，`VC_compatibility_nxsx_vc8.0.pdf`，T0424 的 196 页 AMC FAQ。都没说 LENGTH 对 NCHAR 或 DBCS 操作数返回什么。BYTE-LENGTH（VC 11.0）按字节定义，没提 LENGTH。
+- 用 curl 访问 amc.rocketsoftware.co.jp：`manuals/SE40/atdbcs.htm`、`SE40/atedbc.htm`、`SE40/lrpdf7.htm`、`SE40/prnals.htm`、`SE50/prnals.htm`（各国語対応 一章：没有 LENGTH），白皮书 059（Unicode：只有 ULENGTH）与 074（见上）。
+- microfocus.com `documentation/net-express/nx31books/atedbc.htm`、`atdbcs.htm`：curl 得 404，WebFetch 得 403。Wayback（`web.archive.org/web/2010id_/…`，2021-06-22 的快照）两页都有，文字与 NE 5.1 WP1 相同。
+- WebSearch："Micro Focus COBOL FUNCTION LENGTH PIC N NCHAR returns bytes or characters"、"Micro Focus COBOL PIC N NCHAR LENGTH関数 バイト数 文字数"。命中的是上面列出的 LENGTH、LENGTH-AN、BYTE-LENGTH、NCHAR、DBCS 页面和 IBM 页面。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。结果是 SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、白皮书 059 与 074，另有日立、IBM、富士通页面；最后一个查询没有结果。
+  - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。结果与查询无关（知乎、Microsoft、Wikipedia）。
+  - Google 与 DuckDuckGo 会出验证码（T0435），没有尝试。
