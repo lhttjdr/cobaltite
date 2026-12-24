@@ -359,3 +359,14 @@ Retro: research and small rules tasks keep landing at 0.2-0.3; halve S research 
 | T0417 | S | 1.0 | 10 | 0.17 | |
 
 Retro: runtime S/M fixes keep coming in at 0.15–0.4; T0408 left the batch red because a registry addition did not update the registry count test — briefs adding a point must name tests/unspecified_<scope>.rs. Batch merge itself 40 min (one red rerun).
+
+### Batch 244 (2026-12-25, main 518d98092)
+
+| Task | Size | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0401 | M | 3.0 | 49 | 0.27 | one review return (COMP5 after 2.2U2, levels < 16) |
+| T0408 | S | 1.5 | 41 | 0.46 | red alone in batch 243 (registry count test) |
+| T0415 | S | 1.0 | 49 | 0.82 | three review rounds; scope grew (project route, check warning, FUJITSU) |
+| T0418 | S | 1.0 | 26 | 0.43 | two review returns (kept refusals untested; wrong page) |
+
+Retro: review returns are now the main cost driver (T0415 3 rounds). Briefs must list every route a refusal applies to (CLI, project, check, LSP, GUI) and require a test at each. Median |factor−1| of last 10 ≈ 0.7 (estimates still about 3× too high for S/M fixes; halve S fix estimates to 0.5 h).

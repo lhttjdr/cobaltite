@@ -5,13 +5,13 @@ owner: grammar-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 37
+actual_min: 41
 progress: 100
-state: running
+state: merged
 started: 2026-12-25 02:04
-finished: 2026-12-25 02:45
-updated: 2026-12-25 02:45
-commits: [510b30147, 98e5c29d4]
+finished: 2026-12-25 03:10
+updated: 2026-12-25 03:10
+commits: [510b30147, 98e5c29d4, 3145c4a9b, f00d9c708]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0408-sql-tab-point
 branch: t0408-sql-tab-point
 depends: batch 242 merged (Unspecified.java regenerated there)
@@ -25,6 +25,7 @@ T0405 (tasks/T0405-procobol-tab-and-ambiguous-host.md, Result) found no Oracle p
 ## Time
 - 2026-12-25 02:04 → 02:32 grammar-engineer (28 min)
 - 2026-12-25 02:36 → 02:45 grammar-engineer (9 min)
+- 2026-12-25 03:06 → 03:10 grammar-engineer (4 min)
 
 ## Log
 
@@ -38,6 +39,7 @@ T0405 (tasks/T0405-procobol-tab-and-ambiguous-host.md, Result) found no Oracle p
 
 - 2026-12-25 02:35 reviewer: review of 510b30147: PASS with nits. Design ok: one policy (cobaltite_project::policy_of shared by rules_of and syntax_of; CLI o.rules.unspecified into Dialect::with_unspecified), registry decide for refuse/measured/unguaranteed; every level driven by a program at its place (run, java, project [unspecified], --unspecified over a project) with code and message, stdout empty on refusal; Unspecified.java row; docs en/zh/ja; evidence in docs/evidence/sql.md. Nits: (1) docs/{,zh/,ja/}unspecified-behaviour.md: USQ052 was spliced into the USQ001-047 paragraph, leaving "`USQ013` is retired. They are refused by default, and no level accepts one yet: none has values" after the USQ052 block, which now reads as if USQ052 had no values; give USQ052 its own paragraph after USQ051 and restore the old sentence. (2) oracle.rs tab_refused: `registry().point(TAB_IN_SQL_LINE)?` returns None, i.e. accepts silently, if the point were missing; make it an expect/internal error. The hand-built text for unguaranteed-without-MF duplicates refusal_text. (3) main.rs format with --project: settings_for gets no unspecified_command, so `format --project . --unspecified USQ052=unguaranteed` still refuses while run/check accept (untested). (4) NOSOURCETABSTOP (Tabs::OneColumn) counts as compiler tab stops; untested. (5) --unspecified travels twice on the project path (settings.unspecified_command and the o.unspecified merge); idempotent, two carriers. (6) "no source may be measured for SQL" is the generic registry wording (Oracle Free is a SQL source for USQ051); pre-existing.
 - 2026-12-25 02:44 grammar-engineer: nits 1-4 fixed in 98e5c29d4. (1) USQ052 has its own paragraph after USQ051, old sentence restored (en/zh/ja). (2) tab_refused: expect() for a missing point; refusal_text(..., &[]) for unguaranteed without MF. (3) format --project passes unspecified_command; test: format refuses no point with or without [unspecified], and --unspecified for format exits 2. (4) NOSOURCETABSTOP test: refused by default; under unguaranteed runs with warning, tab kept in the statement text. EC2: check 0 warnings; rules lib oracle 26/26, rules unspecified 19/19, manual_pages 3/3, java unspecified 2/2, cli input 48/48, cli format 39/39. Nits 5-6 left as asked.
+- 2026-12-25 03:10 grammar-engineer: red fix. Merged main be5c393f4 (3145c4a9b, no conflicts; Unspecified.java already had USQ052). f00d9c708: tests/unspecified_sql.rs to the registry: 28 points, 19 in scope SQL (last USQ052), USQ052 search record docs/evidence/sql.md, procobol-tab-in-sql-text; USQ052 out of the refused-at-every-level loop like USQ051, new test a_tab_in_a_line_of_exec_sql_guid_776f3add (default Refused, measured NoSource, unguaranteed compiler-tab-stops with notice). Status line docs/{,zh/,ja/}unspecified-behaviour.md 223 -> 224, USQ 27 -> 28 (toml count 224). EC2: check --workspace --tests 0 warnings; cobaltite-rules 15 result lines all ok (unspecified_sql 4/4); cli input 48/48. (EC2 line in ec2.md not written: python missing locally, edit failed; run ~5 min.)
 
 ## Result
 
@@ -50,6 +52,7 @@ T0405 (tasks/T0405-procobol-tab-and-ambiguous-host.md, Result) found no Oracle p
 - Runs (EC2): check --workspace --tests 0 warnings; rules lib oracle 26/26; rules unspecified 19/19; manual_pages 3/3; java unspecified 2/2; project 44/44; cli input 48/48; mf_tabs 3/3; golden full 0 differ; semantics+interp+backend 68 result lines ok. Not run: NIST (batch).
 - Docs en/zh/ja: evidence/sql.md#procobol-tab-in-sql-text (search record incl. T0412); unspecified-behaviour.md (table row and USQ052 paragraph); using/input/procobol-options.md (the tab bullet). Plus unspecified-inventory.tsv row. Compatibility tables unchanged: support stays refused by default; unguaranteed is opt-in.
 - Merge note: T0410 also edits unspecified/*.toml, Unspecified.java and unspecified-behaviour.md. Regenerate Unspecified.java (COBALTITE_WRITE_UNSPECIFIED=1) after merging both; the registry table must hold both rows.
+- Red fix (f00d9c708, after merging main be5c393f4): rules tests/unspecified_sql.rs counts USQ052 (28 points, 19 SQL) and tests its levels; status line 224 points, USQ 28 (en/zh/ja).
 
 ## Notes for others
 - 2026-12-25 02:03 pm: batch 242 merged; dispatched from main 6fc7a3406.
@@ -57,3 +60,5 @@ T0405 (tasks/T0405-procobol-tab-and-ambiguous-host.md, Result) found no Oracle p
 - 2026-12-25 02:35 pm: review pass w/ nits; 1-4 sent back (doc paragraph, missing point = internal error, format --project policy, NOSOURCETABSTOP test).
 - 2026-12-25 02:45 pm: verified 98e5c29d4 (nits 1-4); ready-to-merge (batch 243).
 - 2026-12-25 03:06 pm: taken out of batch 243: red on its own. 510b30147 adds USQ052 but tests/unspecified_sql.rs still expects 27 points / 18 in scope SQL / USQ051 only with values (sql_points_and_their_scopes l.27, sql_points_are_refused_at_every_level l.47). Fix on branch after merging main be5c393f4 (status line count now 223 without USQ052).
+- 2026-12-25 03:10 pm: verified 3145c4a9b + f00d9c708 (registry tests 28/19, new level test, status 224); ready-to-merge (batch 244).
+- 2026-12-25 03:33 pm: merged in batch 244, main 518d98092 (3276 passed, golden 3/3, NIST same, oracle 84, mq 21).
