@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 01:13)
+# Board (updated 2026-12-25 01:43)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 215/220 merged, 3 active, 0 blocked | 97% of 337.1 h | 125.1 | 8.6 h | see 进度 | 0 without estimate |
+| High priority | 215/223 merged, 6 active, 0 blocked | 97% of 340.6 h | 125.8 | 9.1 h | see 进度 | 0 without estimate |
 | Medium priority | 62/92 merged, 0 active, 3 blocked | 56% of 149.5 h | 34.0 | 66.1 h | see 进度 | 6 without estimate |
 | Low priority | 18/58 merged, 0 active, 8 blocked | 37% of 63.1 h | 7.7 | 39.7 h | see 进度 | 29 without estimate |
 
@@ -16,9 +16,12 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0399](tasks/T0399-mf-23-defaults.md) | MF 2.3: directive defaults by version (PRESERVECASE, FASTINIT, SOURCE-ENCODING) | runtime-engineer | high | running | 0% | T0398 (same file) |
-| [T0404](tasks/T0404-mf-23-update-grammar-marks.md) | MF grammar: marks by product for 2.3U1/2.3U2 (OPERATOR-ID B-NOT/B-LEFT/B-RIGHT, 78 VALUE TRUE/FALSE, DBCS class tests, $REGION) | grammar-engineer | high | running | 0% | T0392 merged (same spec files) |
-| [T0387](tasks/T0387-charf-bind-host-bytes.md) | Pro*COBOL run: bind a CHARF PIC X host table/variable in a PL/SQL block as CHAR of the item's bytes (not CHAR(2000)); over-long block values = unspecified point (refuse / measured) | procobol-engineer | high | review | 98% | T0384 research (merged with this batch or cited from its branch a9ab80704) |
+| [T0399](tasks/T0399-mf-23-defaults.md) | MF 2.3: directive defaults by version (PRESERVECASE, FASTINIT, SOURCE-ENCODING) | runtime-engineer | high | running | 85% | T0398 (same file) |
+| [T0404](tasks/T0404-mf-23-update-grammar-marks.md) | MF grammar: marks by product for 2.3U1/2.3U2 (OPERATOR-ID B-NOT/B-LEFT/B-RIGHT, 78 VALUE TRUE/FALSE, DBCS class tests, $REGION) | grammar-engineer | high | running | 80% | T0392 merged (same spec files) |
+| [T0405](tasks/T0405-procobol-tab-and-ambiguous-host.md) | Pro*COBOL: tab in EXEC SQL lines; same-named host variables without DECLARE_SECTION | manual-researcher | high | running | 0% | none |
+| [T0406](tasks/T0406-mf-paren-operand-string-numeric.md) | MF 2.3J: parenthesized alphanumeric operand in a condition; STRING INTO a numeric display item | manual-researcher | high | running | 0% | none |
+| [T0407](tasks/T0407-diag-line-after-copy.md) | Diagnostic line/column after COPY expansion points at the wrong source line | runtime-engineer | high | running | 0% | none |
+| [T0387](tasks/T0387-charf-bind-host-bytes.md) | Pro*COBOL run: bind a CHARF PIC X host table/variable in a PL/SQL block as CHAR of the item's bytes (not CHAR(2000)); over-long block values = unspecified point (refuse / measured) | procobol-engineer | high | ready-to-merge | 100% | T0384 research (merged with this batch or cited from its branch a9ab80704) |
 | [T0400](tasks/T0400-mf-23-values.md) | MF 2.3: directive values by version (refuse values the 2.3 pages lack) | runtime-engineer | high | planned | 0% | T0399 (same file) |
 | [T0401](tasks/T0401-mf-23-dialect-sets.md) | MF 2.x: DIALECT directive sets by version; COB370 vs COBOL370 as unspecified point | runtime-engineer | high | planned | 0% | T0400 (same file) |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
@@ -90,7 +93,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 01:13)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 01:43)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 

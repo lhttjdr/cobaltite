@@ -5,11 +5,11 @@ owner: procobol-engineer
 priority: high
 size: M
 estimate_h: 3.0
-actual_min: 101
-progress: 98
-state: review
-commits: [171214fbf, fceec0d34 (merge main 42477dc69), 4c3c33f74]
-updated: 2026-12-25 01:04
+actual_min: 107
+progress: 100
+state: ready-to-merge
+commits: [171214fbf, fceec0d34 (merge main 42477dc69), 4c3c33f74, 79347538a]
+updated: 2026-12-25 01:26
 worktree: ../koopa-rs-t0387-charf-bind-bytes
 branch: t0387-charf-bind-bytes
 depends: [T0384 research (merged with this batch or cited from its branch a9ab80704)]
@@ -45,6 +45,8 @@ The box is started by the PM. Write the code first, then report "waiting for box
 - 2026-12-24 23:30 → 2026-12-25 00:30 procobol-engineer (60 min)
 - 2026-12-25 00:40 → 01:04 procobol-engineer (24 min, review fixes)
 - 2026-12-25 00:34 → 00:39 rules-reviewer (5 min, review)
+- 2026-12-25 01:17 → 01:19 rules-reviewer (2 min, re-review)
+- 2026-12-25 01:20 → 01:26 procobol-engineer (6 min, re-review fixes)
 
 ## Log
 
@@ -64,6 +66,9 @@ The box is started by the PM. Write the code first, then report "waiting for box
 - 2026-12-25 00:30 procobol-engineer: r5 green (check, rules, java, description lib, Oracle subsets incl. oracle_sjis 272 runs); manual_pages 3/3. Docs zh/ja done, split --check 0 broken. Committed 171214fbf. Full oracle-test.sh (r6) green: 49/49, 13/13, 11/11, 6/6.
 - 2026-12-24 23:47 procobol-engineer: box (PM 23:41). `cargo check --locked --workspace --tests`: 0 warnings, 0 errors. Unspecified.java regenerated (3 lines USQ048), copied back. cobaltite-java --test unspecified 2/2; rules unspecified_sql 3/3; rules unspecified 18/19, the failure is `docs_list_the_points_of_the_registry` (USQ048 row missing in docs, expected until T0343 merges).
 - 2026-12-25 00:39 rules-reviewer: review of 171214fbf: MUST-FIX. (1) Java diverges from run without refusing: block-4182.java.out pins a different successful result (65 130 vs 65 32), and a CHARF scalar given an over-long value in a block runs in Java (VARCHAR2, cut + indicator) where run refuses USQ051; breaks design.md (Java does the same or refuses) and oracle_sjis.rs:170 ("each program does what run does or is refused"). Java must refuse such a scalar before execute as not yet (or bind CHAR(n BYTE) + USQ051); needs a claim on CobolDatabase.java/CobolSql.java. (2) USQ051 places not driven: executed_call (to_database.rs:748, static block without tables) only at measured (the default runs stop at the table block first); dynamic block/CALL (:825), dynamic block with tables (:812), repeated-rows loop (:779/:783, own charf computation) not at all; testing.md wants a program at each place at default and a non-default level, or removal if unreachable. (3) picn-nvarchar2.cbl:10 comment still says USQ048. OK: nothing runs before the differing-charset refusal; vendor patch minimal and correct; sql.toml, Unspecified.java rows, docs row and counts (27, ORACLE 4) consistent; en/zh/ja done; todo 45 removed. Doubts: usq051_after refuses every ORA-06502 of a block with a given CHARF bind (also VALUE_ERROR of TO_NUMBER etc.), could narrow by message; vendor init_char_bytes_handle records oratype Char(size), so a later bind(Char(n)) at that position would reuse the byte-sized var; the interpreter's 6502 is also labelled as the Oracle Free measurement.
+- 2026-12-25 01:19 rules-reviewer: re-review of 4c3c33f74 (merge fceec0d34 ignored): MUST-FIX, one item. (1) The Java refusal at a CALL (CobolDatabase.java:1230, `execute`, non-block PL/SQL) is reached by no program: block-4182 and overload/plsql/samecharset-bytes/storedsql all go through `executeBlock` (:1318); call.cbl binds only numbers; the call-*-82a0 programs refuse earlier on the RAW route; the Java probe calls `refuseCharfGiven` directly, which tests the function, not the place (testing.md). Add a program with `EXEC SQL CALL p(:PICX-OUT ...)` run through Java (e.g. a tests/oracle program in REFUSED_IN_JAVA, or the program of `a_longer_value_by_call_usq051` translated to Java). Nit: CobolDatabase.java:2807 names a test `given_values_like_rust` that does not exist (it is `binds_a_block_may_give_values_in_java_guid_edb24807`). Resolved: Java now refuses a given CHARF in a block before execute (block-4182.java.out ends in that refusal); USQ051 driven at static CALL (:748), dynamic scalar (:825), ARRAYLEN (:812), per element (:779/:783), at default and measured, in both charsets; `too_small` limits USQ051 to the measured EN/JA texts (checked against T0387-afcm.out), TO_NUMBER goes to SQLCODE at default, French refused; USQ048 comment fixed; docs en/zh/ja match the code.
+- 2026-12-25 01:26 procobol-engineer: re-review fixes, 79347538a. (1) New tests/oracle program call-charf (static `EXEC SQL CALL CBL_CALLCHARF(:NM, 'Q')`, OUT CHAR into CHARF PIC X(4); run/compiled/answers give [Q   ]); REFUSED_IN_JAVA entry ("call-charf", "with the database", refusal text incl. "bind variable 1, to which the block of PL/SQL or CALL may give a value"): the text starts with CALL, so isBlock is false and the refusal comes from `execute` (CobolDatabase.java:1232), before prepareCall. (2) givenValues comment names `binds_a_block_may_give_values_in_java_guid_edb24807`. EC2: check --workspace --tests 0 warnings; java --test sql 181/181; `flock /tmp/cobaltite-oracle.lock env COBALTITE_ORACLE_KEEP=1 bash tools/oracle-test.sh --no-fail-fast with_the_database` → cli oracle 4/4 (with_the_database_and_with_the_answers, in_java_with_the_database, refused_with_the_database, host_length_with_the_database). target/tmp removed.
+
 ## Result
 
 Committed 171214fbf on t0387-charf-bind-bytes (after merging main 15cd4931f).
@@ -77,7 +82,7 @@ Committed 171214fbf on t0387-charf-bind-bytes (after merging main 15cd4931f).
 - Tests (EC2, merged tree): `cargo check --workspace --tests` clean; rules manual_pages 3/3, unspecified 19/19, unspecified_sql 3/3; java unspecified 2/2; description --lib 39/39; Oracle: description a_charf 1/1, cli a_charf 1/1, a_longer_value_usq051 1/1, oracle_sjis two_codes 1/1 (272 runs). Full oracle-test.sh (r6): description-oracle 49/49, 13/13, cli oracle 11/11, oracle_sjis 6/6.
 
 ### Open
-- USQ051 places reached by tests: the static block (both levels, both charsets). The static CALL arm, the dynamic paths and the per-element repeated-block loop call the same functions but no program drives them.
+- Re-review 01:26: the Java refusal at a static CALL is now driven by tests/oracle/call-charf (REFUSED_IN_JAVA). USQ051 places reached by tests: the static block (both levels, both charsets). The static CALL arm, the dynamic paths and the per-element repeated-block loop call the same functions but no program drives them.
 - PL/SQL interpreter still models CHARF tables as CHAR(2000) (T0391).
 - Java: CHARF scalar in a block as VARCHAR2 without USQ051 (diverges from run for over-long values and lone JA16SJIS first bytes).
 
@@ -87,3 +92,5 @@ Committed 171214fbf on t0387-charf-bind-bytes (after merging main 15cd4931f).
 - 2026-12-24 23:35 pm: user decided: scalar PIC X (CHARF) in blocks also bound as CHAR(n) (item bytes), over-long under USQ048 like tables. Box restart after T0389/T0390 code is ready.
 - 2026-12-25 00:34 pm: 171214fbf verified; to rules-reviewer. USQ051 (not 048).
 - 2026-12-25 00:39 pm: review must-fix sent back; PM decision: Java refuses CHARF scalar in a block as not yet (claims added); narrow ORA-06502 handling.
+- 2026-12-25 01:18 pm: old author session stopped (stuck background job, reports refused); fresh procobol-engineer for the last item (Java static CALL refusal reached by a program) + nit.
+- 2026-12-25 01:26 pm: verified 79347538a (call-charf program reaches the Java static-CALL refusal via REFUSED_IN_JAVA with the full message; comment fixed; trailer ok, tree clean). Last must-fix of the re-review closed; ready-to-merge for batch 242.
