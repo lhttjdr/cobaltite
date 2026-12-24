@@ -608,6 +608,16 @@ fn initialize_of_tables_with_filler() {
     check("mf-fastinit", data, procedure);
 }
 
+/// NOFASTINIT, the default of Enterprise Developer 2.1 to 2.3 Update 2 (GUID-4ADDAE29 of each; FASTINIT from 3.0): there
+/// INITIALIZE leaves the FILLER items of the other elements as they are, in Java as in the interpreter. T0399.
+#[test]
+fn initialize_of_tables_without_fastinit_2_3_guid_4addae29() {
+    let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).\n";
+    let procedure = "MOVE 'abcdef' TO TV INITIALIZE T DISPLAY TV MOVE 'abcdef' TO TV INITIALIZE TE(2) DISPLAY TV STOP RUN.";
+    let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:2.3")).clone();
+    common::with_rules(rules, || check("mf-nofastinit-2-3", data, procedure));
+}
+
 /// A program with a LOCAL-STORAGE SECTION is recursive (HRLHLHPDFX02, HRLHLHPDF306): each call has
 /// its own LOCAL-STORAGE and parameters, and WORKING-STORAGE is shared.
 #[test]

@@ -2,12 +2,16 @@
        PROGRAM-ID. SJISBLKC.
       * A host table of PIC X with the default PICX=CHARF, which a
       * block of PL/SQL sets to X'4182' of JA16SJIS, a first byte at
-      * the end. Pro*COBOL binds it as a PL/SQL table of CHAR (Pro*COBOL
-      * Programmer's Guide 10.2, 6-11, Table 6-1) and gets the bytes
-      * (Database Globalization Support Guide 19, GUID-372A5104). Java
+      * the end. Pro*COBOL binds it as a PL/SQL table of CHAR of the 4
+      * bytes of its element (Pro*COBOL Programmer's Guide 19c, 4.1.2.2,
+      * 6.6; T0387). Oracle Database Free 23.26.4 then gives back X'41'
+      * blank-padded: the first byte alone at the end is dropped. Java
       * refuses a host table of CHARF in a block before it runs, at any
       * database, as the JDBC driver binds it as one of VARCHAR2
       * (.java.out, T0358).
+      * NULL; keeps the text of the block apart from the one which
+      * Cobaltite bound as CHAR(2000) before T0387: Oracle shares that
+      * cursor, whose larger bind gives ORA-06502 here (USQ051).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -44,6 +48,7 @@
            EXEC SQL EXECUTE
              BEGIN
                :ELEM(1) := UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('4182'));
+               NULL;
              END;
            END-EXEC.
            PERFORM SHOW-CODE.

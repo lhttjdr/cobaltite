@@ -126,6 +126,7 @@ fn program(
         all_intrinsic: false,
         // The configuration section applies to contained programs.
         pictures: parent.map_or_else(|| pictures(&settings), |p| before[p].pictures.clone()),
+        currency_by_clause: false,
         settings,
         assigned,
         spaces_zero: Rc::default(),
@@ -219,6 +220,7 @@ fn program(
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
         DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
+        p.blank_when_zero_with_star(&d);
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
@@ -243,19 +245,52 @@ fn pictures(settings: &Settings) -> PictureSettings {
         Some(c) if c.to_ascii_uppercase() != c && family != "GC" => vec![(c, c.to_string())],
         _ => Vec::new(),
     };
+    // [MF] Without CURRENCY-SIGN the currency symbol is `$` alone: "省略値: CURRENCY-SIGN"36" (すなわち "$")"
+    // (HRCDRHCDIR2B of Enterprise Developer 2.3); the default of the others, which also takes `\` and `¥`, is not
+    // from a page of Micro Focus.
+    let by_default = if family == "MF" { vec!['$'] } else { default.currency.clone() };
+    let currency_rule = (family == "MF").then(|| match settings.currency {
+        None => "which is no currency symbol without CURRENCY-SIGN, whose default is \"36\", that is $ (HRCDRHCDIR2B)".to_string(),
+        Some(c) => format!("which is no currency symbol with CURRENCY-SIGN\"{}\", that is {c} alone (HRCDRHCDIR2B)", c as u32),
+    });
     PictureSettings {
-        currency: settings.currency.map_or(default.currency, |c| vec![c]),
+        currency: settings.currency.map_or(by_default, |c| vec![c]),
         numeric_sign,
         floating_form,
         currency_strings,
         // For IBM currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of
         // Enterprise COBOL 6.4); see `PictureSettings::currency_case_sensitive`.
         currency_case_sensitive: family == "IBM",
+        currency_rule,
         ..default
     }
 }
 
 impl Program {
+    /// [MF] With NOBWZSTAR "a BLANK WHEN ZERO clause associated with a PIC * field is rejected" (BWZSTAR, cyadir of
+    /// Server Express 1.0 to 2.2 SP1 and Object COBOL 4.1); "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN
+    /// ZERO句は使用できない" (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). Its phase is the syntax check, so the
+    /// program is wrong, whichever section of the data division the item is in. With BWZSTAR, the default, the item
+    /// is blank when it is zero.
+    fn blank_when_zero_with_star(&mut self, division: &Rc<Tree>) {
+        if self.settings.flags.bwz_star {
+            return;
+        }
+        for clause in all_below(division, "blankWhenZeroClause") {
+            let mut entry = clause.parent();
+            while let Some(e) = entry.clone().filter(|e| !e.name().unwrap_or_default().ends_with("DescriptionEntry")) {
+                entry = e.parent();
+            }
+            let picture = entry.and_then(|e| e.children().iter().find(|c| c.is_node_named("pictureClause")).cloned());
+            let Some(string) = picture.and_then(|p| first_below(&p, "pictureString")).map(|s| text_of(&s)) else { continue };
+            if string.contains('*') {
+                self.issue(Certainty::Sure, ids::DATA_BWZ_STAR, &clause, format!(
+                    "BLANK WHEN ZERO cannot be given for the picture {string}, which has *, with NOBWZSTAR (HRCDRHCDIR1L)"
+                ));
+            }
+        }
+    }
+
     fn define(&mut self, name: &str, definition: Definition) {
         self.names.entry(name.to_string()).or_default().push(definition);
     }
@@ -466,11 +501,14 @@ impl Program {
             },
         };
         // The clause takes the place of the default and of the option CURRENCY, which is then ignored ("CURRENCY"
-        // in the Programming Guide of 6.4, SC27-8714-03, p. 358), with the currency string of its sign.
+        // in the Programming Guide of 6.4, SC27-8714-03, p. 358), with the currency string of its sign. Only the
+        // first clause does: the next ones add their symbols, also when the list is still that of the default, as
+        // `$` alone of Micro Focus after CURRENCY SIGN IS "$".
         let by_default = pictures(&self.settings);
-        if self.pictures.currency == by_default.currency {
+        if !std::mem::replace(&mut self.currency_by_clause, true) && self.pictures.currency == by_default.currency {
             self.pictures.currency.clear();
             self.pictures.currency_strings.retain(|s| !by_default.currency_strings.contains(s));
+            self.pictures.currency_rule = None;
         }
         // For IBM "D" and "d" are different currency symbols (p. 129-130), and pictures are read here in
         // upper case.

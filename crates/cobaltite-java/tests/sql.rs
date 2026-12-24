@@ -1233,3 +1233,71 @@ fn raw_route_host_tables_of_blocks_t0358() {
     assert_eq!(lines[5], "ORA-01476: divisor is equal to zero|ORA-06512: at line 1||https://docs.oracle.com/error-help/db/ora-01476/");
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// The probe of `binds_a_block_may_give_values_in_java_guid_edb24807`.
+const GIVEN_PROBE: &str = r#"import java.util.List;
+
+public class GivenValues {
+    public static void main(String[] a) throws Exception {
+        String[] texts = {
+            "BEGIN INSERT INTO T VALUES (:K, :H2); END;",
+            "BEGIN :1 := 'Q'; :2 := LENGTH(:1); END;",
+            "BEGIN :T(2) := :T(1); END;",
+            "BEGIN :X:XI := 'A'; :Y INDICATOR :YI := 'B'; END;",
+            "BEGIN SELECT REGEXP_SUBSTR(DUMP(:TXT, 1016), 'A') INTO :OUT FROM DUAL; END;",
+            "BEGIN SELECT A INTO :V FROM T WHERE B = :W; END;",
+            "BEGIN P(:A, UPPER(:B)); :C := F(:D); END;",
+            "BEGIN EXECUTE IMMEDIATE 'X' USING :A, OUT :B, IN OUT :C; END;",
+            "CALL PROC(:A)",
+            "BEGIN IF (:A = ':B := 1') THEN NULL; END IF; -- :C := 1\n /* :D := 2 */ END;",
+        };
+        for (String t : texts) {
+            System.out.println(java.util.Arrays.toString(CobolDatabase.givenValues(t)));
+        }
+        CobolDatabase.refuseCharfGiven("BEGIN IF :1 = 'A' THEN SELECT B INTO :2 FROM T; END IF; END;", List.of("Char", "Number"));
+        System.out.println("read only: not refused");
+        try {
+            CobolDatabase.refuseCharfGiven("BEGIN :1 := 'Q'; END;", List.of("Char"));
+        } catch (CobolDatabase.Failed f) {
+            System.out.println(f.getMessage());
+        }
+    }
+}
+"#;
+
+/// The bind variables to which a block of PL/SQL may give a value, in Java as in Rust (`given_values` of
+/// cobaltite-description, its test `binds_a_block_may_give_values_guid_edb24807`, the same cases): Java
+/// refuses a CHARF host variable among them before the block runs, as not yet (T0387), as `run` binds it
+/// as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3) and the JDBC driver
+/// has no such bind. At a database, tests/oracle-sjis `block-4182.java.out`.
+#[test]
+fn binds_a_block_may_give_values_in_java_guid_edb24807() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("given-values-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("GivenValues.java"), GIVEN_PROBE).unwrap();
+    javac(&folder, &["GivenValues.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("GivenValues").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let lines: Vec<&str> = shown.lines().collect();
+    assert_eq!(
+        lines[..10],
+        [
+            "[false, false]",
+            "[true, true]",
+            "[true]",
+            "[true, true]",
+            "[false, true]",
+            "[true, false]",
+            "[true, false, true, true]",
+            "[false, true, true]",
+            "[true]",
+            "[false]",
+        ],
+        "{shown}"
+    );
+    assert_eq!(lines[10], "read only: not refused");
+    assert!(lines[11].starts_with("not supported in Java yet: the CHARF host variable of the bind variable 1, to which"), "{shown}");
+    let _ = std::fs::remove_dir_all(&folder);
+}

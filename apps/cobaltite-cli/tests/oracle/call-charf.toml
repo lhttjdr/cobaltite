@@ -1,0 +1,8 @@
+format = 1
+# What Oracle Database Free gave to call-charf.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "CALL CBL_CALLCHARF(:NM, 'Q')"
+sqlcode = 0
+sets = { NM = "Q" }

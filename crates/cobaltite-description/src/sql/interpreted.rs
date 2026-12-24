@@ -905,7 +905,7 @@ impl Database for Interpreted {
                 Bound::Table { kind, elements } => cobaltite_plsql::BlockBind::Table {
                     kind: match kind {
                         TableKind::Number => cobaltite_plsql::TableKind::Number,
-                        TableKind::Char => cobaltite_plsql::TableKind::Char,
+                        TableKind::Char | TableKind::Charf(_) => cobaltite_plsql::TableKind::Char,
                         TableKind::Varchar2 => cobaltite_plsql::TableKind::Varchar2,
                     },
                     elements: elements.iter().map(|e| e.as_ref().map(|c| p.text(c)).transpose()).collect::<database::Answered<_>>()?,

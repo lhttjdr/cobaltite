@@ -239,14 +239,23 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
 - 2.3 Update 1 和 2 的指令也与 2.3 不同（amc 上 `ED23`、`ED23U1` 和 `VC23U2` 的页面；`ED23U2/html/` 返回 404，因为该版本按 IDE 分目录）：
   - `DBSPACE"MIXED"` 从 2.3 Update 1 起才有（HRCDRHCDIR2J）；`MF:2.3` 及以前拒绝。
   - `$SET DBSPACE` 和 `NODBSPACE` 到 2.3 为止可写在任何位置（“$SET: 任意”），从 2.3 Update 1 起是 Initial（“初期”，HRCDRHCDIR2J）；见 compatibility/options.md 的“报表页和 Initial 指令”。
-  - `CHECKREFMOD` 在 2.3 中没有限制，从 2.3 Update 1 到 5.0 只用于托管 COBOL，从 6.0 起只用于 JVM COBOL（GUID-874F9C72、HRCDRHCDIR0D）；各级别都拒绝，理由按其产品给出。
+  - `CHECKREFMOD` 在 2.3 中没有限制，从 2.3 Update 1 到 5.0 只用于托管 COBOL，从 6.0 起只用于 JVM COBOL（GUID-874F9C72、HRCDRHCDIR0D）；各级别都拒绝，理由按其产品给出；到 2.3 为止，页面没有说检查失败时怎样，这是 unspecified-behaviour.md 的 `UDI008` 点。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从 2.3 Update 2 起才有（其指令列表 HRCDRHCDIR0W）。
   - 从 2.3 Update 1 起，`cobol.dir` 中被编译器拒绝的指令会终止编译，与 3.0 以后相同（HHBUCHCOMP09）；2.3 及以前忽略它继续。
   - 2.1 至 4.0 的 `DBCS` 页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。参见 unspecified-behaviour.md 的 `UDI007`。
+- 2.1 到 2.3 Update 2 的默认值按它们自己的页面（T0399；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_defaults.rs`）：
+  - 到 2.3 为止为 `NOPRESERVECASE`，2.3 Update 1 起为 `PRESERVECASE`（HRCDRHCDIRC9）；`DIALECT"ENTCOBOL"` 带来的 `PRESERVECASE` 不会出现，因为这里拒绝该方言；
+  - 到 2.3 Update 2 为止为 `NOFASTINIT`，3.0 起为 `FASTINIT`（GUID-4ADDAE29）；级别 16 之前按 `NOFASTINIT`（到级别 12 为止 cyadir 中没有 `FASTINIT`，级别 13 到 15 取 12 和 16 都有的；见 evidence/micro-focus.md）；
+  - 到 2.3 Update 1 为止为 `SOURCE-ENCODING"OEM"`，2.3 Update 2 起为 `"ANSI"`（GUID-8D8BB85B）；
+  - 2.2 和 2.2 Update 1 中 `ARITHMETIC` 不能写在任何 `$SET` 中（"$SET: 不可"，HRCDRHCDIR1A）。
 - 2.1 到 2.3 Update 2 的一些指令仍按 11.0 的页面处理，尽管 2.3 的页面不同（全部列在 `tools/mf-manuals/ja-23-directive-changes.tsv`；查找记录见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
-  - 默认值：2.2 到 2.3 的 `NOPRESERVECASE`、到 2.3 Update 2 为止的 `NOFASTINIT`、到 2.3 Update 1 为止的 `SOURCE-ENCODING"OEM"`；
-  - 后来才有、但 `MF:2.3` 也接受的取值：`NO-SOURCETABSTOP`、`SIGN` 的方言值和模式值、`RECMODE"RMCOBOL"`、`DIALECT"ACU"` 和 `NOPRINT-EXT`（2.3 Update 1），`COMP"opt"`（2.3 Update 2），`CHECKDIV"ACOS"` 和 `"ISO2002"`（4.0）；
-  - `DIALECT` 的设定组取自 11.0；2.1 到 2.3 Update 2 把方言叫作 `COB370` 还是 `COBOL370` 不清楚，因为它们的页面互相矛盾。
+  - `DIALECT` 的设定组取自 11.0；2.1 到 2.3 Update 2 把方言叫作 `COB370` 还是 `COBOL370` 不清楚，因为它们的页面互相矛盾；
+  - 2.3 页面上的名称 `RECMODE"COB370"`（HRCDRHCDIR5H）在所有级别都被拒绝，2.3 Update 1 起的名称 `COBOL370` 在所有级别都被接受。
+- 2.3 之后才有的取值和写法，在它们之前的产品和更低的级别上被拒绝，来自源程序之外时也一样（T0400；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_values.rs`）：
+  - 2.3 Update 1 起：`NO-SOURCETABSTOP`（HRCDRHCDIRCE）、`SIGN` 的方言值和模式值（HRCDRHCDIR61；2.3 只有 `ASCII` 和 `EBCDIC`）、`RECMODE"RMCOBOL"`（HRCDRHCDIR5H）、`DIALECT"ACU"`（HRCDRHCDIR2P）和 `NOPRINT-EXT`（HRCDRHCDIR58）；
+  - 2.3 Update 2 起：`COMP"opt"`（HRCDRHCDIR1Z）；
+  - 4.0 起：`CHECKDIV"ACOS"` 和 `"ISO2002"`（HRCDRHCDIR1U）；
+  - 11.0 起：`SIGN`、`DIALECT`、`ARITHMETIC`、`PERFORM-TYPE` 和 `FLAG` 的参数 `ROCKET`，即 `MF` 的新名称（“What was new in 11.0”，12.0 的 Cumulative Changes 第 28 页）。
 - 级别 19 至 22：
   - 3.0、4.0 和 5.0 的表相同，但 Enterprise Developer 3.0 的表没有 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，尽管其页面有这些语句（`JSON GENERATE`、`ALLOCATE`），所以视为不完整。
   - 6.0 和 7.0 的表相同；8.0 增加 `POINTER-32`。

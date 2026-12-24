@@ -929,14 +929,16 @@ private def operatorSymbol =
     )
 end
 
-# [MF] B-NOT, B-LEFT and B-RIGHT are drawn from 3.0 (level 19, OPERATORIDEXT2010IMG); 2.1 to 2.3
-# (lrpdfx11, OPERATORIDEXT2010IMG@2.1-2.3) have neither, and B-LEFT and B-RIGHT are on no page of 2.x.
+# [MF] B-NOT, B-LEFT and B-RIGHT are drawn from 2.3 Update 1 (level 18): HRLHLHPDFX11 of ED23U1,
+# ED23U2 and VC23U2 draws OPERATORIDEXT2010IMG with the bytes of 3.0; 2.1 to 2.3 (lrpdfx11,
+# OPERATORIDEXT2010IMG@2.1-2.3) have none of them. The mark names the product, as 2.2 Update 2 and
+# 2.3 are level 18 too; MF:18 stands for 2.3 Update 2.
 # EXTENSION is not in that picture either, but extending operators came with 2010 R4 (level 16;
 # Cumulative Changes 12.0, p. 104).
 def operatorIdParagraph =
     OPERATOR-ID [.]
     ( '=' [EXTENSION]
-    | %except(MF<19) (%at (B-NOT | B-LEFT | B-RIGHT)) operatorSymbol
+    | %except(MF<2.3U1) (%at (B-NOT | B-LEFT | B-RIGHT)) operatorSymbol
     | operatorSymbol
     )
     signature
@@ -3321,11 +3323,12 @@ def constantValueClause =
     | %only(MF RM) (SIZE [OF] dataName)
     | %only(MF RM) ('(' arithmeticExpression ')')
     | %only(MF RM) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R)
-    # [MF] TRUE and FALSE are drawn for level 78 from 3.0 (level 19, HRLHLHPDF310IMG); lrpdf310 of
-    # Enterprise Developer 2.1 to 2.3 and HRLHLHPDF310IMG of the English pages of 2.1 do not have
-    # them (HRLHLHPDF310IMG@2.1-2.3). What serves the later picture comes first, as a mark objects
-    # to what took the words.
-    | %except(MF<19) (%at (TRUE | FALSE)) literal
+    # [MF] TRUE and FALSE are drawn for level 78 from 2.3 Update 2 (level 18): HRLHLHPDF402 of ED23U2
+    # and VC23U2 draws HRLHLHPDF310IMG with the bytes of 3.0; lrpdf310 of Enterprise Developer 2.1
+    # to 2.3 Update 1 and HRLHLHPDF310IMG of the English pages of 2.1 do not have them
+    # (HRLHLHPDF310IMG@2.1-2.3). What serves the later picture comes first, as a mark objects to
+    # what took the words.
+    | %except(MF<2.3U2) (%at (TRUE | FALSE)) literal
     | literal                    # MF and GNU COBOL
     | constant                   # MF
     )
@@ -9108,13 +9111,13 @@ def classType =
     # DBCS and KANJI are Micro Focus (HRLHLHPDF60H, HRLHLHDBCS0ZU903 of Enterprise Developer 11.0).
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) ALPHABETIC-LOWER
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) ALPHABETIC-UPPER
-    # [MF] From level 19: the class conditions DBCS and KANJI came with 2.3 Update 1
-    # (Cumulative Changes 12.0, p. 76); HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of
-    # Net Express and Server Express 5.0 say that DBCS and KANJI "are not supported", and the page of
-    # 3.0 tells what all three do. 2.3 Update 1 is level 18 too, but the level follows the pages of 2.3
-    # (HRLHLHDBCS0ZU903 of ED23: "DBCS and KANJI class tests are not supported"; GUID-30277FCB).
-    | %except(MF<19 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DBCS
-    | %except(MF<19 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KANJI
+    # [MF] From 2.3 Update 1 (level 18): the class conditions DBCS and KANJI came with it
+    # (Cumulative Changes 12.0, p. 76), and HRLHLHDBCS0ZU903 of ED23U1, ED23U2 and VC23U2 draws
+    # GUID-30277FCB with the bytes of 3.0 and tells what all three do. HRLHLHDBCS0ZU903 of Enterprise
+    # Developer 2.1 to 2.3 and lhdbcs0z of Net Express and Server Express 5.0 say that DBCS and KANJI
+    # "are not supported". The mark names the product, as 2.2 Update 2 and 2.3 are level 18 too.
+    | %except(MF<2.3U1 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DBCS
+    | %except(MF<2.3U1 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KANJI
     # Micro Focus, with DBCS and KANJI (HRLHLHDBCS0ZU903 of Enterprise Developer 11.0). JAPANESE is older
     # than they, from level 10: the NCHAR extension has it from COBOL 3.2 (chapter 6 of the Language
     # Reference - Additional Topics of COBOL for UNIX as HP printed it for MPE/iX 5.0,

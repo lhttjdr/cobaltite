@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。220 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 26、`UCI` 43、`UDI` 1、`UDT` 2、`UMQ` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。223 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 27、`UCI` 43、`UDI` 3、`UDT` 2、`UMQ` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -227,6 +227,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
+| `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
@@ -377,6 +378,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
+| `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -410,6 +412,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 一覧のうち点ではないコードは、理由とともに `cics.toml` と `dli.toml` で退役扱いにしています。DL/I に点はありません。
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UDI007`：2.1 から 4.0 では `DBCS` のページがすべてのプラットフォームで既定値を `NODBCS` としていますが、既定の方言 `DIALECT"MF"` は `DBCS"3"` を設定します（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7）。`DBCS` も `NODBCS` も与えずに DBCS 項目を使うプログラムは、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採り、`measured` は拒否します。MF には測定してよいソースがないためです。
+- `UDI008`：2.2 ～ 2.3 では `CHECKREFMOD` のページ（Enterprise Developer 2.3 の GUID-874F9C72）が部分参照の境界チェックをオンにし、制約はありませんが、チェックに失敗したときどうなるかを書いていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これらのレベルの `$SET CHECKREFMOD` は、採る値がないため、ポリシーのどのレベルでも拒否します。2.3 Update 1 からはページがマネージ COBOL または JVM COBOL に限っており、ここではどちらも作りません。
 - `UDT042`、`UDT043`（台帳 T0410）：Micro Focus の構文規則に反するが、実際の 2.3 のプログラムではそのコンパイラでビルドされている 2 つの書き方です。そのときコンパイラが何をするかを述べるページはありません。コンパイラメッセージの本は重大度を示さず（指令によって変わるため、HRERRHSERR01）、どちらの場合を名指すメッセージもありません。どちらも既定では拒否され、何も実行されません。`measured` は拒否します。MF には測定してよいソースがないためです。検索記録は[証拠](evidence/README.md#mf-syntax-rule-violations-t0412)にあります。
   - `UDT042`：関係条件の作用対象として、数字でない一意名を括弧で囲んだもの（`(A OF T1)` など）。このような作用対象は算術式で、その一意名は数字でなければならず（HRLHLPDF603）、括弧で囲めるのは非数字定数だけです（HRLHLHPDF60A）。`unguaranteed` は cobc 3.2 と同じく、括弧がないものとして比較します。
   - `UDT043`：USAGE DISPLAY の数字項目への `STRING ... INTO`。一意名-3 は英数字基本項目でなければなりません（HRLHLHPDFC07）。`unguaranteed` は ISO 1985、ISO 2002、IBM と同じく文字を転記します（英数字から英数字へ、空白の補充なし）。編集項目と `JUSTIFIED` の受け取り側は、どのレベルでも拒否されたままです。
@@ -431,11 +434,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。後から加わった `USQ051`（台帳 T0387）は `values` を持ちます（下記）。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
-- 範囲：`SQL` が 18（プリコンパイラーまたは SQLLIB が決めるもので、測定元なし）、`ORACLE` が 3（データベースが答えるもので、Oracle Database Free で測定できる）、`MF` が 4（OpenESQL）、`IBM` が 1（Db2）。
+- 範囲：`SQL` が 18（プリコンパイラーまたは SQLLIB が決めるもので、測定元なし）、`ORACLE` が 4（データベースが答えるもので、Oracle Database Free で測定できる）、`MF` が 4（OpenESQL）、`IBM` が 1（Db2）。
 - 検索の記録は [evidence.md](evidence/README.md) の「Pro\*COBOL：マニュアルが決めていない EXEC SQL の点」にあります。
 
 Oracle Database Free でまだ測定すべきもの。どの点も先に `values` を、その場所はそれを受け取るコードを必要とします。
@@ -445,6 +448,17 @@ Oracle Database Free でまだ測定すべきもの。どの点も先に `values
 | `USQ006` | ロケーターが開いた BFILE をもう一度 OPEN する：エラーになるか、どのエラーか |
 | `USQ007` | 開いている内部 LOB をもう一度 OPEN する：エラーになるか、どのエラーか |
 | `USQ008` | 開いていない BFILE の READ、LOAD FROM FILE または DESCRIBE：どのエラーか、どの値か |
+
+`USQ051`：PL/SQL ブロックが CHARF のホスト変数、または CHARF のホスト表の要素に、そのバイト数より長い値を与えるもの。既定では拒否し、`measured` では Oracle Database Free 23.26.4 と同じに動き、警告を出します。
+
+- バインド：マニュアルのとおり、データ項目のバイト数の CHAR で、表は OCCURS の数の要素を持ちます（Pro\*COBOL Programmer's Guide 19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、6.6.1 GUID-FD098D13）。短い値は空白を補って返ります。
+- マニュアルは、長い値は切り詰められ、標識変数が元の長さを受け取るとしています（6.1.3.2 GUID-EDB24807、6.5.2 GUID-DB2A26EF）。OCI のマニュアルは PL/SQL がバインドをどれだけの大きさにするかを決めていません（19c、GUID-2A4C92CD）。
+- 測定：NLS_LANG がデータベースの文字セットのとき、ブロックは ORA-06502 で終わります。別の文字セットのとき、PL/SQL にはバイト数に文字の幅を掛けた大きさが見え、値は切り詰められて標識変数 0 で返ります。
+- Oracle はブロックのカーソルを共有します。より大きなバインドで解析された子カーソル（別の文字セット、または T0387 より前の Cobaltite の CHAR(2000)）はその大きさを保ち、表は短い値でも ORA-06502「host bind array too small」になります。これも同じ点です。
+- 拒否する場所：静的なブロックまたは CALL、ホスト表のある、またはない動的 SQL のブロック、要素ごとに一度ずつ実行されるブロック。文の後：テキストがバッファまたはホスト・バインド配列が小さすぎるというもの（英語または日本語）の ORA-06502。Cobaltite はブロック自身の変数が小さすぎる場合と区別できない。ほかの ORA-06502（TO_NUMBER のものなど）は SQLCODE に入る。ほかの言語のものは、どちらか分からないので拒否する。文の前：文字セットが異なり、文がそのような変数に値を与えうるとき（切り詰めは跡を残さない）。
+- テスト：`a_longer_value_for_a_charf_table_in_a_block_usq051`、`a_longer_value_by_call_usq051`、`a_longer_value_by_dynamic_sql_usq051`（TO_NUMBER とフランス語を含む）、`a_longer_value_by_dynamic_sql_with_arraylen_usq051`、`a_longer_value_by_dynamic_sql_once_for_each_element_usq051`（tests/oracle.rs、両方のレベルと両方の文字セット）、`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`（description）、`a_longer_value_for_a_charf_table_in_a_block_guid_edb24807`（登録表）。
+- まだのもの：PL/SQL インタプリタはそのような表を CHAR(2000) としてモデル化しています（台帳 T0391）。Java はブロックが値を与えうるそのようなスカラーと、そのような表を、ブロックの実行前に拒否します（[java.md](translation/java.md)）。
+- 検索の記録は [evidence.md](evidence/sql.md) の「Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051」にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
 

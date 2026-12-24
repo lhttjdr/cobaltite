@@ -236,14 +236,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
 43. The text which is only shown of the bytes of a host variable that go to a database as they are differs:
     Rust shows X'4182' as `A\u{FFFD}` (`decode_shown`), Java as `A` (`decode`). What is sent is the same; only the
     log or the description shows it differently. Make the two show the same (T0342 notes, T0352).
-45. In a block of PL/SQL a CHARF `PIC X` goes with its trailing blanks but as a VARCHAR2 (`plsql` of `bound` in
-    sql/oracle.rs, `plsql` of `bind` in CobolDatabase.java, the interpreter's VARCHAR2 bind), so the block
-    compares it nonpadded. A CHAR bind would compare blank-padded, but measured through OCI on Oracle Free
-    23.26.4 (`a_char_bind_in_a_block_and_in_sql_t0352`, T0352) it pads a text which the block gives it to the
-    size of the bind (a CHAR of 8191 characters makes `'ABCDEFGH'` 32767 long), so the length of a cut value,
-    which the guide gives the indicator (26, 6.1.3.2), would be lost. The guides do not say how SQLLIB binds a
-    CHARF in a block. Find that (OCI Programmer's Guide on SQLT_AFC in PL/SQL, Pro*C/C++ guides), then bind so
-    or refuse a comparison of a CHARF in a block.
 
 Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what is refused. The directive is read and its options are
 checked ([compatibility.md](dialects/compatibility/README.md#cobsql-of-micro-focus)); to be done, each with a test that names its
@@ -689,8 +681,8 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
 - Strict mode (◐ before 3.0, note ⁴; for 3.0 to 12.0 the gaps above): the diagrams of 3.0 to 12.0 check each level. Before 3.0
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: docs/dialects/compatibility-notes/diagrams.md#micro-focus-diagrams).
-  - Enterprise Developer 2.1 to 2.3 are partial versions of the book (docs/dialects/compatibility-notes/strict-mode.md#micro-focus-2x):
-    547 of 677 families in 2.1 and 2.2, 558 in 2.2 Update 1, 564 in 2.2 Update 2, 571 in 2.3 (2026-12-22); each of the others says `before:`, which is checked at the levels of 2.1 to 2.3 too. To make them
+  - Enterprise Developer 2.1 to 2.3 Update 2 are partial versions of the book (docs/dialects/compatibility-notes/strict-mode.md#micro-focus-2x):
+    547 of 677 families in 2.1 and 2.2, 558 in 2.2 Update 1, 564 in 2.2 Update 2, 571 in 2.3 (2026-12-22), 575 in 2.3 Update 1, 577 in 2.3 Update 2 (2026-12-25); each of the others says `before:`, which is checked at the levels of 2.1 to 2.3 Update 2 too. To make them
     full, in batches:
     - the English pages of 2.1 (`reference/micro-focus/enterprise-developer-2.1-en`, and their images on the
       Wayback Machine) draw for many families the images of 3.0 with the same bytes, where the Japanese
@@ -703,8 +695,8 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
         `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG` and 13 more had no capture on 2026-12-21, or the archive was
         offline) and compare them with 3.0; where they have its bytes, drop the spec `@2.1…` of the Japanese
         picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
-        below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
-        B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence/README.md);
+        below 18; `OPERATOR-ID` B-NOT, B-LEFT and B-RIGHT from 2.3 Update 1, and
+        `UNBOUNDED` from 19). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence/README.md);
     - `partial` can drop 2.1 to 2.3 now that `PARTIAL_OPEN` is empty (T0103, 2026-12-22; compatibility-notes.md, the paragraph of `PARTIAL_OPEN`);
     - gaps at 16 to 18, `known:` lines without a source (T0103): `POSITION` after `AT` (HRLHLHPDF804IMG,
       805, 821, 822) and `NOT` before `>=`, `<=`, `EQUALS`, `EXCEEDS` (HRLHLHPDF605IMG); a mark needs relop of

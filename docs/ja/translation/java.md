@@ -93,7 +93,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - ブロックは各テキストを、包みの変数の `UTL_RAW.CAST_TO_RAW(Qk)`、つまり PL/SQL が持つバイトとして返します（GUID-E837A246、`block-4182`）。
   - ブロックの中の VARCHAR2 のホスト表（Programmer's Guide 10.2、6-10 から 6-13）は、ブロックの包みの局所表 `Qk` にします。そのため要素はバイトとして入り、バイトとして戻ります（T0358、`blocktable-4182`、`blocktable-8790`）。
     - ブロックの前に、要素はそのバイトの 16 進文字を持つバインドされた表から `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW、GUID-E972F35F）で作ります。16 進文字はドライバがそのまま送ります。ブロックの後に `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）で別のバインドされた表へ、同じ添字で戻します。
-    - 要素のバイトはそのホスト変数のバイトで、X'8790' と X'ED40' も同じです。16383 バイトを超える要素は、その 16 進文字が PL/SQL の VARCHAR2 に入らないので、ブロックの実行前に拒否します（`blocktable-long.java.out`）。ブロックの中の CHARF（PICX の既定値）のホスト表は、以前と同じくどのデータベースでも拒否します（`blocktable-charf.java.out`）。
+    - 要素のバイトはそのホスト変数のバイトで、X'8790' と X'ED40' も同じです。16383 バイトを超える要素は、その 16 進文字が PL/SQL の VARCHAR2 に入らないので、ブロックの実行前に拒否します（`blocktable-long.java.out`）。ブロックの中の CHARF（PICX の既定値）のホスト表は、以前と同じくどのデータベースでも拒否します（`blocktable-charf.java.out`）。`run` がバインドする要素のバイト数の CHAR（T0387）にはまだしていません。ドライバがバインドする索引付き表を Oracle は VARCHAR2 の表とも見なすためです。ブロックが値を与えうる CHARF のスカラーも、JDBC にバイト単位の大きさの CHAR のバインドがないため、ブロックの実行前に拒否します（`block-4182.java.out`、`binds_a_block_may_give_values_in_java_guid_edb24807`）。
     - 局所表の要素は 8000 文字で、`run` のバインドと同じです。表はブロックの中に何度あってもかまいません。要素 `:k(i)` やメソッド `:k.COUNT` によらず表全体を使うブロックは、実行前に拒否します。局所表は独自の型で、パラメータの型ではないためです（`blocktable-whole.java.out`）。
   - LONG の列（SQL のどの関数も受け付けません）とカーソル変数（その問い合わせはそれを開いたブロックの中にあります）は DBMS_SQL で読み、各テキストを PL/SQL が持つバイトとして受け取ります（T0357、`longcolumn-4182`、`curvar-4182`、`dbms-4182`、PL/SQL Packages and Types Reference 19、DBMS_SQL）。
     - LONG の列を持つ問い合わせはブロックの中で REF CURSOR として開き、カーソル変数はそのブロックの包みの局所 REF CURSOR にします。その後 TO_CURSOR_NUMBER で DBMS_SQL のカーソルにします（GUID-C105E213）。

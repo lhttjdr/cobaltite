@@ -129,7 +129,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 
 - 接受并实现：
   - `NOALTER`（HRCDRHCDIR16）：拒绝 `ALTER`，因为页面只说程序中没有它。
-  - `NOBWZSTAR`（1L）：图像中有 `*` 时，`BLANK WHEN ZERO` 不起作用。
+  - `NOBWZSTAR`（1L）：图像中有 `*` 时，`BLANK WHEN ZERO` 是错误 `check.data.bwz-star`，报在该子句上，数据部的每个节都一样，什么都不执行（Server Express 1.0 至 2.2 SP1 的 cyadir 说 "rejected"；Enterprise Developer 2.1 至 11.0 的 HRCDRHCDIR1L 说"使用できない"）。默认的 `BWZSTAR` 下，该项为零时显示为空白。
   - `NOIOCONV`（3U）：`READ INTO` 和 `WRITE FROM` 按组项传送。
   - `NOQUAL` 和 `NOQUALPROC`（5B、5C）：拒绝限定名或限定的过程名，因为页面只说源程序中没有它们。
   - `NOTERMPAGE`（6Y）：报表的最后一页不填充（见下文 TERMPAGE）。
@@ -176,6 +176,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 级别 12 及以下的 `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT` 和 `XNIM`（Object COBOL 4.1 的 cyadir）：与 `COBOLDIR` 一样从命令行和指令文件接受，因为它们用于工具，条目只禁止 `$SET`。`CICS-CPY`、`CICSOPT` 和 `CICSOPTIMIZE` 仍然拒绝，因为它们改变 CICS 的 BLL 单元的处理方式。
 - 拒绝，理由更窄：
   - `CURRENCY-SIGN`（HRCDRHCDIR2B）为 `PICTURE` 符号时，页面不允许：数字，大小写的 `A B C D E G L N P R S V X Z`，以及 `+ - , . * / ; ( ) " =`，依据 `CURRENCY SIGN` 子句的规则（Visual COBOL 11.0 的 UzGKIpm87v9hkZzljl_NVA；某些方言在那里允许的 `C`、`L` 和 `R` 也拒绝）。不是符号的小写字母（`"97"` 到 `"122"`）也拒绝，因为同一页面有一种方言“不允许小写字母”，并把小写符号当作大写。128 及以上的代码拒绝，因为不知道 ANSI 代码页；`"92"`，即反斜杠（Shift-JIS 的日元符号），接受。
+  - 没有 `CURRENCY-SIGN` 时，图像的货币符号只有 `$`，即 HRCDRHCDIR2B（Enterprise Developer 2.3）的默认值 `CURRENCY-SIGN"36"`；`\` 和 `¥`（2026-12-25 之前也被接受）此时使图像出错。有 `CURRENCY-SIGN"92"` 时只有 `\`；在 Shift_JIS 源程序中它就是显示为日元符号的字节 X'5C'，编辑时放入的也是这个字节。
   - COBOL 代码第一行之后的 `DBCHECK` 和 `NODBCHECK`（HRCDRHCDIR2H，“Initial”）。
 - 现在写明页面的理由：`BS2000`（Server Express 4.0 SP2 和 Net Express 5.0 的 lhdsni01 列出用它时行为不同的语法，其余交给 Siemens 的手册）、`SWITCH-TYPE"3"`（6V）、`CHECKDIV"ILZERO"`（Visual COBOL 12.0 的 Z6vC1BSsRIsd7rmAXRBZ4A：只用于 JVM COBOL）、`DEFAULTBYTE"255"`（2L）、`FDCLEAR"2"` 和 `"3"`（35）、`NOCANCEL`（CF），以及 `TRUNCCALLNAME`（99）、`TRUNCCOPY`（9A）和 `COPYEXT`（27）超出范围的值。
 - `CHECKDIV"ANSI"` 的除以零此前仍保持接收项不变，自 2026-12-22 起在发生时拒绝：见下一段。
@@ -194,7 +195,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `run` 在实参较少的 `CALL` 发生时拒绝，因为页面此时要求 `PARAMCOUNTCHECK`。
   - 有 `LINKAGE SECTION` 的主程序也需要 `PARAMCOUNTCHECK`；`run` 只在其 `USING` 的参数得不到存储时于运行开始前拒绝。由 `COMMAND-LINE-LINKAGE` 或描述的 `parm` 和 `parameters` 给出的参数、没有 `USING` 的 `LINKAGE SECTION`，以及由运行给出 EIB 和 COMMAREA 的 CICS 程序，都照常运行。
   - Java 和编译后的程序不检查实参个数，所以带 `NOPARAMCOUNTCHECK` 且有参数的程序在翻译时拒绝（编译后的程序也包括 CICS 程序）。
-- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` 写出的数据名为大写，“如 COBOL 通常所做”；`NAME OF` 给出的名字保持原样。`$SET` 可以在任何地方写它，但这里只在程序之间。
+- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` 写出的数据名为大写，“如 COBOL 通常所做”；`NAME OF` 给出的名字保持原样。`$SET` 可以在任何地方写它，但这里只在程序之间。到 2.3 为止它是默认值（2.1 到 2.3 的 HRCDRHCDIRC9；`MF:16`、`MF:17`），所以在这些版本中不给出 `PRESERVECASE` 时 `PROPERTY` 被拒绝；2.3 Update 1 起默认为 `PRESERVECASE`（测试 `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
   - 有它时拒绝 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。
 - 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
@@ -243,6 +244,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
     - 写在程序之中且改变设置的拒绝，这是 Cobaltite 的限制。手册对此有规定：后面的 `$SET` 中的指令对该 `$SET` 之后编译的部分有效（Enterprise Developer 2.3 的 HHBUCHCOMP08）。这里不按位置区分程序内的设置；程序的设置是它之前的设置，与 `LITVAL-SIZE` 相同。
     - `MF:2.3U1` 及以后，以及代表 2.3 Update 2 的 `MF:18` 下，写在 COBOL 代码第一行之后时拒绝，并给出页面的原话。
     - 测试：options.rs 的 `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
+  - `ARITHMETIC` 按版本处理（自 T0399 起）：其页面在 2.2 和 2.2 Update 1 写“$SET: 不可”（各自的 HRCDRHCDIR1A），所以在 `MF:2.2`、`MF:2.2U1`、`MF:16` 和 `MF:17` 下，它在任何 `$SET` 中都被拒绝，从源代码外部给出时被接受；在 2.1 和 2.2 Update 2 起写“初期”（测试 `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`）。
 - 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`；Java 中同样的页（cobaltite-java reports.rs 的 `hard_pages_of_micro_focus_hrcdrhcdir5t`）和编译后的程序（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`，自 T0228 起）。
 - `DBSPACE"MIXED"`（HRCDRHCDIR2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
 
@@ -461,7 +463,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）和 `RUNTIME-ENCODING`（GUID-12D27CD2）：源文件按项目或 `--encoding` 的设定读取，带 UTF-8 字节顺序标记的文件用 UTF-8 读取（[input.md](../../using/input/README.md#byte-order-mark)），而字母数字数据按这两个指令所定的源文件编码来编码：
 
-- 默认是 `ANSI`；有字节顺序标记时是 UTF（读取时会去掉它；`run` 等命令会在文件中检查它，语言服务器不知道它）；给出 `RUNTIME-ENCODING` 时按它的值，任何 UTF 都对应 UTF-8。
+- 默认是 `ANSI`（2.1 到 2.3 Update 1、`MF:16` 和 `MF:17` 为 `OEM`：这些版本的 GUID-8D8BB85B；测试 `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`）；有字节顺序标记时是 UTF（读取时会去掉它；`run` 等命令会在文件中检查它，语言服务器不知道它）；给出 `RUNTIME-ENCODING` 时按它的值，任何 UTF 都对应 UTF-8。
 - 两者相同时，字面量的字节就是文件中的字节。
 - 两者不同，或者不知道源文件的编码时，字母数字字面量中的非 ASCII 字符会被拒绝，因为这里不知道转换所涉及的系统代码页 `ANSI` 和 `OEM`；ASCII 在所有这些编码中都相同。
 - `SOURCE-ENCODING` 接受 `ANSI`、`OEM`、`UTF8` 和 `UTF16`，出现在 `$SET` 中会被拒绝，因为它的页面不允许；`RUNTIME-ENCODING` 接受 `ANSI`、`OEM` 和 `UTF8`，须在第一个程序之前。

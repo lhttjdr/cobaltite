@@ -580,3 +580,23 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **T0362 按短语检索**了 `reference/oracle/` 中 8.0.5 到 26 的指南文本："already open" 只出现在游标和一个 PL/SQL 示例中；"without flushing" 只出现在缓冲 INSERT（26，7.15）。其他短语（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）只统计了命中数，没有逐条阅读。
 - **沿用，T0362 未重新核对**：各拒绝文本在当初写成时引用的页：Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 到 10-19、11-5 到 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages 手册（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 的 OpenESQL 各页（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
 - **未完成**：在其他版本中阅读这些页，以及在 docs.oracle.com 上检索 LOB 各点。
+
+## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
+
+块中的 CHARF 宿主变量或宿主表按手册作为其字节数的 CHAR 绑定；较长的值怎样处理是 `USQ051` 这一点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)）。
+
+- **手册所说**：
+  - Pro\*COBOL Programmer's Guide 19c（E96466-02），4.1.2.2 CHARF（GUID-C6E97CC3），21c、23c、26ai 相同：输入时 Oracle 读取宿主变量的字节，保留末尾空格；输出时补空格，较长的值被截断，指示变量得到其长度。
+  - 同书 6.6 Host Tables and PL/SQL（GUID-F737A34F）及 Table 6-1，10.2 到 26ai 相同：CHARF “can only be mapped to PL/SQL tables of type CHAR”。
+  - 同书 6.6.1 ARRAYLEN（GUID-FD098D13），8.0.5、10.2 和 Precompilers 1.8（A42525-1，第 5 章）也一样：宿主表按其声明的维数绑定。
+  - 同书 6.1.3.2（GUID-EDB24807）和 6.5.2（GUID-DB2A26EF）：PL/SQL 为宿主变量截断值时不引发异常，并把指示变量设为原长度。这需要比宿主数据项更大的绑定，但没有说大多少。
+  - PL/SQL Language Reference 19c（E96448-09），“How Blank-Padding Works”：CHAR 接收方补空格到其最大大小，绑定变量的最大大小没有给出。
+  - OCI Developer's Guide 19c（E96204-10）：CHAR 输入传送全部 `value_sz` 字节（GUID-B57A3BE0）；PL/SQL Indexed Table Binding（GUID-9603C427）只给出客户端一侧的 `value_sz` 和 `maxarr_len`；Buffer Expansion During OCI Binding（GUID-2A4C92CD）和 OCI_ATTR_MAXDATA_SIZE（GUID-AD86F080）把 PL/SQL 变量的大小交给 OCI 的 “best estimates”。26ai（G43197-06）相同；OCI 7.3（A32546-1，1996）没有该属性，同样未说明。
+  - Pro\*C/C++ 19c（E96467-01）7.5 Table 7-1：CHARF 只映射到 CHAR 的 PL/SQL 表；CHAR_MAP 没有提到块。Pro\*COBOL 19c 14.7.43 PICX（GUID-A4D334AC）讲的是局部 CHAR 变量，不是绑定。
+- **查过但没有结果**：`reference/oracle/` 中的 Pro\*COBOL 手册 8.0.5、10.2、19c、21c、23c、26ai（CHARF、PL/SQL、blank-pad、declared dimension）；Precompilers 1.8 第 5、6、10 章和附录 E；PL/SQL User's Guide 8.0.5、9.2、10.2；docs.oracle.com（2026-12-24）上 OCI 19c 和 26 的绑定与数据类型页面（OCI 23 的 URL 重定向到 26）、OCI 7.3 第 2 到 6 章、Pro\*C 19c 的七个页面；网络检索 PL/SQL 中 SQLT_AFC 的 `value_sz`，只找到 usenet 讨论（未采用）。
+- **实测**：Oracle Database Free 23.26.4，原生 OCI 和经 ODPI-C（台账 T0384-afc.c/.out、T0387-afcm.c/.out），AL32UTF8 和 JA16SJIS 的数据库：
+  - 客户端与数据库字符集相同：PL/SQL 看到数据项的字节数；较短的值补空格到该长度并补空格比较，较长的值使块以 ORA-06502 结束。
+  - 客户端为其他字符集：PL/SQL 看到字节数乘以字符宽度（4 字节在 AL32UTF8 下为 12，在 JA16SJIS 下为 8）；较长的值被截断后返回，指示变量为 0。
+  - ODPI-C 对每个 CHAR 绑定都设置 OCI_ATTR_MAXDATA_SIZE（`dpiStmt__bind`），OCI 手册不建议对 PL/SQL 这样做；原生 OCI 设与不设得到相同的大小。
+  - Oracle 在会话之间共享块的游标。以更大绑定解析的子游标保留其大小（V$SQL_BIND_METADATA：之前 CHAR(2000) 绑定的子游标 MAX_LENGTH 为 4000，新文本为 4），之后以较小大小绑定的表即使得到较短的值也报 ORA-06502“host bind array too small”。其他字符集的会话也一样（`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`）。
+  - 赋给 CHAR 绑定的值末尾单独的 JA16SJIS 首字节被丢弃（tests/oracle-sjis `blocktable-charf`、`block-4182`）。

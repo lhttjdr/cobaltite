@@ -2174,9 +2174,14 @@ impl Dialect {
         }
         // Do some other versions have it?
         let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.std.is_none() && t.dialect.name == self.name);
+        // A product of Micro Focus by its name: "Visual COBOL and Enterprise Developer 2.3 Update 1".
+        let named = |v: &'static str| match MF_VERSIONS.iter().find(|(x, ..)| *x == v).filter(|_| self.name == "MF") {
+            Some((.., title)) => *title,
+            None => v,
+        };
         let when = match (mark.except, term.map(|t| t.range)) {
-            (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {v}"),
-            (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
+            (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {}", named(v)),
+            (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {} removed", named(v)),
             (true, _) => return format!("{}: {} does not have this {}.", word, self.title, rule),
             (false, _) => {
                 // FLAG only takes syntax away: it is no dialect which has it.
@@ -2647,6 +2652,15 @@ struct Term {
     std: Option<&'static str>,
 }
 
+/// [MF] Whether the version `own` comes before `bound` of a mark: a level, as `19`, which its products
+/// are, or a product, as `2.3U1`, which the products of its level before it are not (2.2 Update 2 and
+/// 2.3 come before 2.3 Update 1, all of level 18). A level alone stands for its latest product
+/// (`MF:18` is 2.3 Update 2), so it is never before a product of its level.
+fn micro_focus_before(own: &str, bound: &str) -> bool {
+    let (mine, theirs) = (cobaltite_rules::micro_focus_level(own), cobaltite_rules::micro_focus_level(bound));
+    mine < theirs || (mine == theirs && cobaltite_rules::micro_focus_product_before(own, bound))
+}
+
 /// The directives of Micro Focus in marks, with their levels.
 const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("DG", &[]), ("BS2000", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[]), ("BASIS", &[]), ("LIBRARIAN", &[]), ("PANVALET", &[])];
 
@@ -2687,14 +2701,16 @@ impl Term {
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
             None if flag => return None,
-            // Marks of Micro Focus name levels, which its products are (see `Dialect::age`).
+            // Marks of Micro Focus name levels, which its products are (see `Dialect::age`), or a
+            // product where the products of one level differ, as `MF<2.3U1` (see `micro_focus_before`).
             None if name == "MF" => (Dialect::from_name("MF")?, MF_LEVEL_NAMES, None),
             None => {
                 let d = *DIALECTS.iter().find(|d| d.name == name)?;
                 (d, d.versions, None)
             }
         };
-        let version = |v: &str| versions.iter().find(|x| **x == v).copied();
+        let products = if name == "MF" && directive.is_none() { dialect.versions } else { &[] };
+        let version = |v: &str| versions.iter().chain(products).find(|x| **x == v).copied();
         let range = match range.strip_prefix('<') {
             Some(v) => Range::Before(version(v)?),
             None if range.is_empty() => Range::All,
@@ -2750,6 +2766,16 @@ impl Term {
                     Range::Since(v) => l >= number(v),
                     Range::At(v) => l == number(v),
                 });
+        }
+        if self.dialect.name == "MF" && d.name == "MF" {
+            let own = d.version.unwrap_or_default();
+            return match self.range {
+                Range::All => true,
+                Range::Before(v) => micro_focus_before(own, v),
+                Range::Since(v) => !micro_focus_before(own, v),
+                Range::At(v) if MF_LEVEL_NAMES.contains(&v) => d.age(own) == d.age(v),
+                Range::At(v) => own.eq_ignore_ascii_case(v),
+            };
         }
         let own = d.version.and_then(|v| d.age(v));
         self.dialect.name == d.name

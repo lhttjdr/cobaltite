@@ -202,6 +202,20 @@ impl SqlValue<'_> {
         Ok(val)
     }
 
+    /// As [`SqlValue::for_array_bind`], an array of CHAR whose `size` counts bytes, not
+    /// characters (`Statement::bind_char_array_bytes`).
+    pub(crate) fn for_char_array_bind_bytes(
+        conn: Conn,
+        query_params: QueryParams,
+        size: u32,
+        count: u32,
+    ) -> Result<SqlValue<'static>> {
+        let mut val = SqlValue::new(conn, LobBindType::Locator, query_params, count);
+        val.is_array = true;
+        val.new_var(&OracleType::Char(size), true)?;
+        Ok(val)
+    }
+
     pub(crate) fn for_column(
         conn: Conn,
         query_params: QueryParams,
@@ -282,8 +296,21 @@ impl SqlValue<'_> {
         if self.handle_is_reusable(oratype)? {
             return Ok(false);
         }
+        self.new_var(oratype, false)?;
+        Ok(true)
+    }
+
+    /// A new CHAR variable of one element whose `size` counts bytes, not characters
+    /// (`Statement::bind_char_bytes`).
+    pub(crate) fn init_char_bytes_handle(&mut self, size: u32) -> Result<()> {
+        self.new_var(&OracleType::Char(size), true)
+    }
+
+    /// A new variable of `oratype`; with `size_in_bytes` its size counts bytes, not characters
+    /// (the `sizeIsBytes` of `dpiConn_newVar`), as `OracleType::Raw` does.
+    fn new_var(&mut self, oratype: &OracleType, size_in_bytes: bool) -> Result<()> {
         self.data = DpiData::Null;
-        let param = match self.lob_bind_type {
+        let mut param = match self.lob_bind_type {
             LobBindType::Bytes => match oratype {
                 OracleType::CLOB => &OracleType::Long,
                 OracleType::NCLOB => {
@@ -298,6 +325,9 @@ impl SqlValue<'_> {
             LobBindType::Locator => oratype,
         }
         .var_create_param()?;
+        if size_in_bytes {
+            param.size_is_byte = 1;
+        }
         let mut handle = ptr::null_mut();
         let mut data = ptr::null_mut();
         let native_type_num = param.native_type.to_native_type_num();
@@ -328,7 +358,7 @@ impl SqlValue<'_> {
                 }
             }
         }
-        Ok(true)
+        Ok(())
     }
 
     /// Sets element `pos` (from 0) of an array bound to a PL/SQL table, `None` for NULL.

@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 220 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 26、`UCI` 43、`UDI` 1、`UDT` 2、`UMQ` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 223 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 27、`UCI` 43、`UDI` 3、`UDT` 2、`UMQ` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -227,6 +227,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
+| `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
@@ -377,6 +378,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
+| `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -410,6 +412,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 清单中不属于点的代码在 `cics.toml` 和 `dli.toml` 中作为已退役记录，并写明理由。DL/I 没有点。
 - `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
 - `UDI007`：在 2.1 至 4.0 中，`DBCS` 的页面给出的默认值在所有平台上都是 `NODBCS`，而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7）。程序既不给出 `DBCS` 也不给出 `NODBCS` 又用到 DBCS 项目时，默认被拒绝。`unguaranteed` 采用 `DBCS"3"` 并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
+- `UDI008`：在 2.2 到 2.3 中，`CHECKREFMOD` 的页面（Enterprise Developer 2.3 的 GUID-874F9C72）打开部分引用的边界检查，没有限制，但没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL。这些级别下的 `$SET CHECKREFMOD` 在策略的所有级别都被拒绝，因为没有可采用的值；从 2.3 Update 1 起页面把它限于托管或 JVM COBOL，这里不生成这两种。
 - `UDT042`、`UDT043`（台账 T0410）：两种违反 Micro Focus 语法规则、但在实际的 2.3 程序中能被其编译器构建的写法。没有页面说明编译器此时怎么做：编译器消息手册不给严重度，因为它取决于指令（HRERRHSERR01），也没有消息指名这两种情况。两者默认都被拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。检索记录见[证据](evidence/README.md#mf-syntax-rule-violations-t0412)。
   - `UDT042`：关系条件的操作数是括在括号里的非数字标识符，如 `(A OF T1)`。这样的操作数是算术表达式，其标识符必须是数字的（HRLHLPDF603），只有非数字文字可以括在括号里（HRLHLHPDF60A）。`unguaranteed` 按去掉括号的方式比较该项目，与 cobc 3.2 相同。
   - `UDT043`：`STRING ... INTO` 一个 USAGE DISPLAY 的数字项目，而 identifier-3 必须是基本字母数字项目（HRLHLHPDFC07）。`unguaranteed` 按 ISO 1985、ISO 2002 和 IBM 的方式传送字符（字母数字到字母数字，不填空格）。编辑项目和 `JUSTIFIED` 接收项目在所有级别下仍被拒绝。
@@ -431,11 +434,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝；目前没有任何级别能接受它们，因为都还没有 `values`。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝；目前没有任何级别能接受它们，因为都还没有 `values`。后来加入的 `USQ051`（台账 T0387）有 `values`（见下）。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
-- 范围：18 个 `SQL`（由预编译器或 SQLLIB 决定，没有实测来源），3 个 `ORACLE`（由数据库回答，可在 Oracle Database Free 上实测），4 个 `MF`（OpenESQL），1 个 `IBM`（Db2）。
+- 范围：18 个 `SQL`（由预编译器或 SQLLIB 决定，没有实测来源），4 个 `ORACLE`（由数据库回答，可在 Oracle Database Free 上实测），4 个 `MF`（OpenESQL），1 个 `IBM`（Db2）。
 - 检索记录见 [evidence.md](evidence/README.md) 的“Pro\*COBOL：手册未规定的 EXEC SQL 各点”一节。
 
 还要在 Oracle Database Free 上实测的项目。每个点要先有 `values`，其所在处要先有取用这些值的代码。
@@ -445,6 +448,17 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `USQ006` | 对其定位器已打开的 BFILE 再次 OPEN：是否报错、报哪个错 |
 | `USQ007` | 对已打开的内部 LOB 再次 OPEN：是否报错、报哪个错 |
 | `USQ008` | 对未打开的 BFILE 执行 READ、LOAD FROM FILE 或 DESCRIBE：报哪个错，或得到什么值 |
+
+`USQ051`：PL/SQL 块赋给 CHARF 宿主变量或 CHARF 宿主表的元素一个比其字节更长的值。默认拒绝；`measured` 按 Oracle Database Free 23.26.4 的做法执行，并给出警告。
+
+- 绑定：按手册，作为数据项字节数的 CHAR，表的元素个数为其 OCCURS（Pro\*COBOL Programmer's Guide 19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F，6.6.1 GUID-FD098D13）。较短的值补空格后返回。
+- 手册说较长的值被截断，指示变量得到原长度（6.1.3.2 GUID-EDB24807，6.5.2 GUID-DB2A26EF）。OCI 手册没有说 PL/SQL 把绑定变量定为多大（19c，GUID-2A4C92CD）。
+- 实测：NLS_LANG 与数据库字符集相同时，块以 ORA-06502 结束。字符集不同时，PL/SQL 看到的是字节数乘以字符宽度，值被截断后返回，指示变量为 0。
+- Oracle 共享块的游标：以更大的绑定解析的子游标（另一字符集，或 T0387 之前 Cobaltite 的 CHAR(2000)）保留其大小，之后表即使得到较短的值也会报 ORA-06502“host bind array too small”。这也属于这一点。
+- 拒绝处：静态的块或 CALL、带或不带宿主表的动态 SQL 块，以及按每个元素执行一次的块。语句执行后：文本为缓冲区或宿主绑定数组太小（英文或日文）的 ORA-06502，Cobaltite 无法把它与块自身变量太小区分；其他 ORA-06502（如 TO_NUMBER 的）进入 SQLCODE；其他语言的 ORA-06502 被拒绝，因为无法判断是哪一种。语句执行前：字符集不同且语句可能给这种变量赋值时，因为截断不留痕迹。
+- 测试：`a_longer_value_for_a_charf_table_in_a_block_usq051`、`a_longer_value_by_call_usq051`、`a_longer_value_by_dynamic_sql_usq051`（含 TO_NUMBER 和法语）、`a_longer_value_by_dynamic_sql_with_arraylen_usq051`、`a_longer_value_by_dynamic_sql_once_for_each_element_usq051`（tests/oracle.rs，两个级别、两种字符集），`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`（description），`a_longer_value_for_a_charf_table_in_a_block_guid_edb24807`（登记表）。
+- 尚未：PL/SQL 解释器把这种表建模为 CHAR(2000)（台账 T0391）；块可能给这种标量赋值时以及对这种表，Java 在块执行前拒绝（[java.md](translation/java.md)）。
+- 检索记录见 [evidence.md](evidence/sql.md) 的“Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051”一节。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。
 

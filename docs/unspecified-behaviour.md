@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 220 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 26, `UCI` 43, `UDI` 1, `UDT` 2, `UMQ` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 223 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 27, `UCI` 43, `UDI` 3, `UDT` 2, `UMQ` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -227,6 +227,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
+| `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
@@ -377,6 +378,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
+| `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -410,6 +412,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Codes of the inventory which are no points are retired in `cics.toml` and `dli.toml`, with the reason. DL/I has no point.
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UDI007`: with 2.1 to 4.0 the page of `DBCS` gives `NODBCS` as the default on every platform, while `DIALECT"MF"`, the default dialect, sets `DBCS"3"` (HRCDRHCDIR2I, HRCDRHCDIR2P, HRCDRHCDIRB7). A program which gives neither `DBCS` nor `NODBCS` and uses a DBCS item is refused by default. `unguaranteed` takes `DBCS"3"` with a warning; `measured` refuses, as no source may be measured for MF.
+- `UDI008`: with 2.2 to 2.3 the page of `CHECKREFMOD` (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification, with no restriction, but does not tell what a failed check does, and HRCDRHCDIR0D of the same book says managed COBOL. `$SET CHECKREFMOD` at those levels is refused at every level of the policy, as there is no value to take; from 2.3 Update 1 on the pages restrict it to managed or JVM COBOL, which is not made here.
 - `UDT042`, `UDT043` (ledger T0410): two programs that break a syntax rule of Micro Focus but are built by its compiler in real 2.3 programs. No page tells what the compiler then does: the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names either case. Both are refused by default, before anything runs; `measured` refuses, as no source may be measured for MF. The search is in [evidence](evidence/README.md#mf-syntax-rule-violations-t0412).
   - `UDT042`: an identifier that is not numeric enclosed in parentheses as an operand of a relation condition, as `(A OF T1)`. Such an operand is an arithmetic expression, whose identifiers must be numeric (HRLHLPDF603), and only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A). `unguaranteed` compares the item as without the parentheses, as cobc 3.2 does.
   - `UDT043`: `STRING ... INTO` a number of USAGE DISPLAY, where identifier-3 must be an elementary alphanumeric item (HRLHLHPDFC07). `unguaranteed` moves the characters as ISO 1985, ISO 2002 and IBM do (as alphanumeric to alphanumeric, no space filling). Edited and `JUSTIFIED` receivers stay refused at every level.
@@ -431,11 +434,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values. `USQ051` (ledger T0387) came later and has values (below).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
-- Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 3 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
+- Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 4 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 Measurements still to make on Oracle Database Free. Each point first needs its `values`, and its place the code which takes them.
@@ -445,6 +448,17 @@ Measurements still to make on Oracle Database Free. Each point first needs its `
 | `USQ006` | OPEN of a BFILE which its locator opened already: an error, and which, or none |
 | `USQ007` | OPEN of an internal LOB which is open already: an error, and which, or none |
 | `USQ008` | READ, LOAD FROM FILE or DESCRIBE of a BFILE which was not opened: an error, and which, or a value |
+
+`USQ051`: a block of PL/SQL gives a CHARF host variable, or an element of a CHARF host table, a value longer than its bytes. It is refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning.
+
+- Binding: as the guide says, a CHAR of the bytes of the item, and for a table as many elements as its OCCURS (Pro\*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F, 6.6.1 GUID-FD098D13). A shorter value comes back blank-padded.
+- The guide says a longer value is cut, and the indicator gets its length (6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF). The OCI guide leaves open how large PL/SQL makes the bind (19c, GUID-2A4C92CD).
+- Measured with NLS_LANG in the character set of the database: the block ends with ORA-06502. In another character set PL/SQL sees the bytes times the width of a character, and the value comes back cut, with the indicator 0.
+- Oracle shares the cursor of a block: a child parsed with a larger bind (another character set, or the CHAR(2000) of Cobaltite before T0387) keeps its size, and a table then gets ORA-06502 "host bind array too small" even for a shorter value. This is the same point.
+- Places: a static block or CALL, a block of dynamic SQL with or without host tables, and one executed once for each element. After the statement, an ORA-06502 whose text is that of a buffer or host bind array too small (in English or Japanese), which Cobaltite cannot tell from a variable of the block itself too small; another ORA-06502, such as of TO_NUMBER, goes to SQLCODE; one in another language is refused, as Cobaltite cannot tell which it is. Before the statement, when the character sets differ and it may give such a variable a value, as the cut leaves no trace.
+- Tests: `a_longer_value_for_a_charf_table_in_a_block_usq051` and `a_longer_value_by_call_usq051`, `a_longer_value_by_dynamic_sql_usq051` (with TO_NUMBER and French), `a_longer_value_by_dynamic_sql_with_arraylen_usq051`, `a_longer_value_by_dynamic_sql_once_for_each_element_usq051` (tests/oracle.rs, both levels, both character sets), `a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f` (description), `a_longer_value_for_a_charf_table_in_a_block_guid_edb24807` (registry).
+- Not yet: the PL/SQL interpreter models such a table as CHAR(2000) (ledger T0391); Java refuses, before the block runs, such a scalar to which the block may give a value, and such a table ([java.md](translation/java.md)).
+- The search is in [evidence.md](evidence/sql.md#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 

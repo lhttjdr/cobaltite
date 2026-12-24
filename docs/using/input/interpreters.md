@@ -378,7 +378,9 @@ the block gives back as many elements as the PL/SQL table has after it.
   of SELECT).
 - The elements are those which the database binds (Pro\*COBOL Programmer's Guide 10.2, 6-11, Table
   6-1): NUMBER for a numeric host table, CHAR(2000) for a PIC X one (CHARF) and VARCHAR2(8000) for
-  PICX=VARCHAR2 or EXEC SQL VAR VARCHAR2.
+  PICX=VARCHAR2 or EXEC SQL VAR VARCHAR2. The database now gets a CHARF element as a CHAR of its
+  bytes (19c, 6.6 GUID-F737A34F; T0387); the interpreter does not model that yet (ledger T0391), so
+  a shorter value which a block gives a CHARF element is still refused there after the block.
   - A CHAR element keeps the length of the value which OCI gave it, and of a copy from another
     element of the same table; an assignment of any other value pads it to 2000 characters
     (measured: LENGTH(:T(3)) of "C" is 1; :T(2) := 'ZZ' gives 2000 characters).

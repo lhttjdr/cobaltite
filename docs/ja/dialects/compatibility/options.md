@@ -129,7 +129,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 - 受け付けて実装：
   - `NOALTER`（HRCDRHCDIR16）：`ALTER` を拒否します。ページはプログラムにそれがないとしか書いていないためです。
-  - `NOBWZSTAR`（1L）：PICTURE に `*` があるとき、`BLANK WHEN ZERO` は効きません。
+  - `NOBWZSTAR`（1L）：PICTURE に `*` がある項目の `BLANK WHEN ZERO` はエラー `check.data.bwz-star` で、その句で報告し、データ部のどの節でも同じで、何も実行しません（Server Express 1.0 から 2.2 SP1 の cyadir は "rejected"、Enterprise Developer 2.1 から 11.0 の HRCDRHCDIR1L は「使用できない」）。省略値の `BWZSTAR` では、ゼロのとき項目は空白になります。
   - `NOIOCONV`（3U）：`READ INTO` と `WRITE FROM` は集団項目として転記します。
   - `NOQUAL` と `NOQUALPROC`（5B、5C）：修飾された名前、または修飾された手続き名を拒否します。ページはソースにそれがないとしか書いていないためです。
   - `NOTERMPAGE`（6Y）：報告書の最後のページを埋めません（下の TERMPAGE を参照）。
@@ -176,6 +176,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - レベル 12 以下の `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT`、`XNIM`（Object COBOL 4.1 の cyadir）：`COBOLDIR` と同じくコマンド行と指令ファイルから受け付けます。ツール用で、項目が禁じているのは `$SET` だけだからです。`CICS-CPY`、`CICSOPT`、`CICSOPTIMIZE` は CICS の BLL セルの扱いを変えるので拒否のままです。
 - より狭い理由で拒否するもの：
   - `PICTURE` の記号を指す `CURRENCY-SIGN`（HRCDRHCDIR2B）。ページが認めていません：数字、大文字・小文字の `A B C D E G L N P R S V X Z`、`+ - , . * / ; ( ) " =`。`CURRENCY SIGN` 句の規則によります（Visual COBOL 11.0 の UzGKIpm87v9hkZzljl_NVA。方言によってはそこで認められる `C`、`L`、`R` も拒否します）。記号でない小文字（`"97"` から `"122"`）も拒否します。同じページに「小文字の英字は不可」の方言があり、小文字の記号を大文字として扱うためです。128 以上のコードは ANSI コード ページが分からないので拒否します。`"92"`、すなわちバックスラッシュ（Shift-JIS の円記号）は受け付けます。
+  - `CURRENCY-SIGN` がないとき、PICTURE の通貨記号は `$` だけで、HRCDRHCDIR2B（Enterprise Developer 2.3）の省略値 `CURRENCY-SIGN"36"` によります。`\` と `¥`（2026-12-25 までは受け付けていた）はそのとき PICTURE の誤りになります。`CURRENCY-SIGN"92"` では `\` だけです。Shift_JIS のソースでは、円記号と表示されるバイト X'5C' がそれで、編集ではそのバイトが入ります。
   - COBOL コードの最初の行より後の `DBCHECK` と `NODBCHECK`（HRCDRHCDIR2H、「Initial」）。
 - ページを記すようになった理由：`BS2000`（Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01 が動作の変わる構文を挙げ、残りは Siemens のマニュアルに譲る）、`SWITCH-TYPE"3"`（6V）、`CHECKDIV"ILZERO"`（Visual COBOL 12.0 の Z6vC1BSsRIsd7rmAXRBZ4A：JVM COBOL だけ）、`DEFAULTBYTE"255"`（2L）、`FDCLEAR"2"` と `"3"`（35）、`NOCANCEL`（CF）、`TRUNCCALLNAME`（99）、`TRUNCCOPY`（9A）、`COPYEXT`（27）の範囲外の値。
 - `CHECKDIV"ANSI"` のゼロ除算は受け取り側をそのままにしていましたが、2026-12-22 から起きたときに拒否します：次の段落を参照。
@@ -194,7 +195,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `run` は、引数の少ない `CALL` を起きたときに拒否します。ページはそのとき `PARAMCOUNTCHECK` を求めているためです。
   - `LINKAGE SECTION` のある主プログラムも `PARAMCOUNTCHECK` を必要とします。`run` は、`USING` のパラメーターが記憶域を得られない場合に限り、実行の開始前に拒否します。`COMMAND-LINE-LINKAGE` や記述の `parm` と `parameters` が与えるパラメーター、`USING` のない `LINKAGE SECTION`、実行が EIB と COMMAREA を与える CICS のプログラムはそのまま実行します。
   - Java とコンパイルしたプログラムは引数の数を調べないので、`NOPARAMCOUNTCHECK` でパラメーターのあるプログラムは変換時に拒否します（コンパイルしたプログラムでは CICS のプログラムも）。
-- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` が書くデータ名は「COBOL が通常行うように」大文字になります。`NAME OF` が与える名前は書いたとおりです。`$SET` ではどこにでも書けますが、ここではプログラムの間だけです。
+- `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` が書くデータ名は「COBOL が通常行うように」大文字になります。`NAME OF` が与える名前は書いたとおりです。`$SET` ではどこにでも書けますが、ここではプログラムの間だけです。2.3 まではこれが既定値なので（2.1 ～ 2.3 の HRCDRHCDIRC9。`MF:16`、`MF:17`）、そこでは `PRESERVECASE` を与えない限り `PROPERTY` を拒否します。2.3 Update 1 からは `PRESERVECASE` が既定値です（テスト `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
@@ -243,6 +244,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
     - プログラムの中で設定を変えるものは、Cobaltite の制限として拒否します。マニュアルは定めています：後の `$SET` の指令は、その `$SET` 以降のコンパイルで有効になります（Enterprise Developer 2.3 の HHBUCHCOMP08）。ここではプログラムの中の位置ごとの設定は行わず、プログラムの設定はその前の設定です（`LITVAL-SIZE` と同じ）。
     - `MF:2.3U1` 以降と、2.3 Update 2 を表す `MF:18` では、COBOL のコードの第 1 行目より後にあれば、ページの文言とともに拒否します。
     - テスト：options.rs の `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
+  - `ARITHMETIC` はバージョンによります（T0399 から）。ページは 2.2 と 2.2 Update 1 では「$SET: 不可」（それぞれの HRCDRHCDIR1A）なので、`MF:2.2`、`MF:2.2U1`、`MF:16`、`MF:17` ではどの `$SET` でも拒否し、ソースの外から与えれば受け付けます。2.1 と 2.2 Update 2 からは「初期」です（テスト `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`）。
 - テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。Java での同じページ（cobaltite-java reports.rs の `hard_pages_of_micro_focus_hrcdrhcdir5t`）とコンパイルしたプログラム（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`、T0228 から）。
 - `DBSPACE"MIXED"`（HRCDRHCDIR2J）は T0228 から受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO` は T0232 から受け付けます。「SPZERO」を参照。
 
@@ -461,7 +463,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）と `RUNTIME-ENCODING`（GUID-12D27CD2）：ソースはプロジェクトまたは `--encoding` の指定どおりに、UTF-8 のバイト順マークを持つファイルは UTF-8 で読みますが（[input.md](../../using/input/README.md#byte-order-mark)）、英数字データはこれらの指令によるソースのエンコーディングで符号化します：
 
-- 既定は `ANSI`、バイト順マークがあれば UTF です（読み込み時に取り除くため、`run` などのコマンドはファイルを見て確かめます。言語サーバは分かりません）。`RUNTIME-ENCODING` があればその値で、どの UTF も UTF-8 になります。
+- 既定は `ANSI`（2.1 ～ 2.3 Update 1、`MF:16`、`MF:17` では `OEM`：それらの版の GUID-8D8BB85B。テスト `source_encoding_default_until_2_3_update_1_guid_8d8bb85b`）、バイト順マークがあれば UTF です（読み込み時に取り除くため、`run` などのコマンドはファイルを見て確かめます。言語サーバは分かりません）。`RUNTIME-ENCODING` があればその値で、どの UTF も UTF-8 になります。
 - 両者が同じなら、リテラルのバイトはファイルのバイトそのままです。
 - 異なるとき、またはソースのエンコーディングが分からないときは、英数字リテラルの ASCII 以外の文字を拒否します。変換に関わるシステムのコードページ `ANSI` と `OEM` がここでは分からないためです。ASCII はどれでも同じです。
 - `SOURCE-ENCODING` は `ANSI`、`OEM`、`UTF8`、`UTF16` を受け付け、`$SET` にあれば拒否します（そのページが認めていないため）。`RUNTIME-ENCODING` は `ANSI`、`OEM`、`UTF8` を受け付け、最初のプログラムより前に書きます。
