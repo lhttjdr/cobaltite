@@ -866,7 +866,7 @@ Refused:
   of at most 2^30 bytes in all, and without room the pointer gets `NULL`. Its characters are one array
   of Java `char`, made with zeros directly and never copied, so the most (2^30 characters) takes 2 GiB of the heap.
   Before, zeros were made as a `String` in the middle, three arrays of that size at once (6 GiB), and the Java process
-  of the test which allocates the most was ended by the system under memory pressure (batch 80; todo item 5). 
+  of the test which allocates the most was ended by the system under memory pressure (batch 80). 
 - `FREE` forgets its addresses and makes the pointer `NULL`; an address which `ALLOCATE` did
   not give ends the program, but for GnuCOBOL nothing happens. An argument in a record where a
   pointer says is shared with the parameter, so that it is gone for the program called when

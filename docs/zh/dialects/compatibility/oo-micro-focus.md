@@ -1065,3 +1065,11 @@ ExceptionManager（`Exceptionmanager is class "exptnmgr"`，clexpt00）：
 ## 类库的其他类
 
 类库的其他类被拒绝：程序在 `CLASS-CONTROL` 中以 `"<file>"` 指定其中一个类时，向它发消息会结束运行，因为没有这个名字的类。
+
+## 类库的运行时例程
+
+类库的源程序本身不能作为类库运行：它们调用 17 个运行时例程 `oops...`，没有任何手册提到这些例程。因此它们以此为理由被拒绝，方法的行为则按各方法的页面执行。
+
+- 调用最多的是 `oopsindexeddataoffset`、`oopsnewindexedinstance`、`oopsallocmemory`、`oopsnewinstance`；另有 `oopsgrow`、`oopsbecomes`、`oopsshallowcopy` 等（源程序在 `reference/micro-focus/personal-cobol-1.1`）。
+- GUI 类还需要 PANELS2。
+- 查找范围：在 `reference/micro-focus` 中所有产品、所有版本的全部页面里搜索 `oops`（2026-12-21）；没有一页提到这些例程，类库参考只记载方法。

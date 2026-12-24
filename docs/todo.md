@@ -1,6 +1,6 @@
 # To do
 
-The open items, by area. Each names its task of the work ledger, `(Tnnnn)`, where it has one.
+The open items, by area. Each names its task of the work ledger, `(Tnnnn)`. An item without a task waits for a decision of the user or is shelved.
 
 Related: [evidence](evidence/README.md) · [compatibility](dialects/compatibility/README.md) · [all docs](README.md)
 
@@ -54,12 +54,7 @@ for Pro\*COBOL").
      2: reference modifications out of range; 4: classes not in CLASS-CONTROL (persist, systemd, p2emgr); 3: `WITH
      DATA` of a class whose source is not in the folder (scrollbr) or is the class itself (picx32); 1: OBJECTDELETED.
 
-   Running the library itself also needs 17 routines `oops...` of the run-time, called by the sources (most:
-   `oopsindexeddataoffset`, `oopsnewindexedinstance`, `oopsallocmemory`, `oopsnewinstance`; also `oopsgrow`,
-   `oopsbecomes`, `oopsshallowcopy` and others), and PANELS2 for the GUI classes. None of the manuals in
-   `reference/micro-focus`, of any product or version, names any of them (searched for `oops` in all the pages on
-   2026-12-21); the class library references document only the methods. So they stay refused, with that reason,
-   and are not guessed; what the methods do is executed from their pages instead, as now.
+   Running the library itself as the library is not possible: see [the run-time routines of the class library](dialects/compatibility/oo-micro-focus.md#run-time-routines-of-the-class-library).
 
 ## Pro*COBOL
 
@@ -212,6 +207,9 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
         NUMBER and should now give values of these types (then NaN and the infinities need no
         refusal), and CAST_FROM_BINARY_* of them. An infinity or a value of 1.0E+126 or more into a
         NUMBER stays refused: Oracle Free 23.26.4 makes a NUMBER shown as ~.
+      - the alternative quoting mechanism of text literals (`q'...'`, `nq'...'`; SQL Language Reference 23, Text
+        Literals, 2-62), which Oracle takes and the parser of blocks refuses as not yet done (`not_yet` in
+        crates/cobaltite-plsql/src/parser.rs; case "the alternative quoting mechanism" of tests/cases/blocks.toml) (T0475).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 41. A lint rule of the group SQL (a new code `SQL0nn`, `lint.sql.<name>`, source Oracle) which shows text in
@@ -354,10 +352,10 @@ Still open:
 test suite of GnuCOBOL 3.2 which cobc compiles (counted on 2026-12-15, at 773f92a). How to repeat it is in
 [corpus.md](ai/corpus.md). What is left:
 
-- `@OPTIONS` of Fujitsu, with `-std=default`.
+- `@OPTIONS` of Fujitsu, with `-std=default` (T0474).
 - 10 programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
   the `COBOLX` format, the graphical controls of ACUCOBOL, and superfluous or missing
-  periods, commas and semicolons (`syn_misc.at`: "redundant periods", "optional dots", "whitespace handling").
+  periods, commas and semicolons (`syn_misc.at`: "redundant periods", "optional dots", "whitespace handling") (T0474).
 - `-freserved="XX*=BYTE-LENGTH"`: an alias with `*` only counts where its target is a
   keyword. That is not modelled; `compare_cobc` leaves such an alias out, and its test
   passes anyway (T0022).
@@ -647,7 +645,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
         below 18; `OPERATOR-ID` B-NOT, B-LEFT and B-RIGHT from 2.3 Update 1, and
         `UNBOUNDED` from 19). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence/README.md);
     - `partial` can drop 2.1 to 2.3 now that `PARTIAL_OPEN` is empty (T0103, 2026-12-22; compatibility-notes.md, the paragraph of `PARTIAL_OPEN`);
-    - gaps at 16 to 18, `known:` lines without a source (T0103): `POSITION` after `AT` (HRLHLHPDF804IMG,
+    - gaps at 16 to 18, `known:` lines without a source: `POSITION` after `AT` (HRLHLHPDF804IMG,
       805, 821, 822) and `NOT` before `>=`, `<=`, `EQUALS`, `EXCEEDS` (HRLHLHPDF605IMG); a mark needs relop of
       `START` apart from that of the relation condition, and a decision on the `before: accepted` of
       GUID-DE5C25AD and HRLHLHPDF607IMG, which rest on the pages of 3.0; `USING` of `PERFORM` at 16 and 17
@@ -756,7 +754,7 @@ declares, without `USING`. `DESCRIBE INPUT` needs its page of the SQL Reference 
 says that `SQLERRD(1)` and `SQLERRD(2)` each contain the rows of a static scrollable cursor after the last row, and
 "Determining the number of rows in the result table for a static scrollable cursor" in the Application Programming and
 SQL Guide that "together [they] form a double-word value", `SQLERRD(1)` being the high-order word. A program which
-looks at it then is stopped.
+looks at it then is stopped (T0473).
 The answers in a [description](using/input/sql.md#sql) cannot depend on what is in host variables (T0467).
 
 Of `EXEC CICS`, [cics.md](execution/cics.md#commands) has what is refused: of entry-sequenced files, `SYNCPOINT ROLLBACK` of a
@@ -781,8 +779,6 @@ programs which use pointers (T0045).
 
 Of the [XML and JSON statements](dialects/compatibility/execution.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services (T0046).
-Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
-size of files: it can write to its temporary file without end.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement of the same program which
 is not followed and does not tell what it changes, such as `STRING` or `INSPECT`, not through items which point into the area, and not for a file whose records
@@ -836,7 +832,7 @@ Decided 2026-12-21: these are to be done; they are drawn in grey in [architectur
 - An interpreter of T-SQL, for the procedures of SQL Server which COBOL programs call through OpenESQL (variables, IF and WHILE, TRY/CATCH, functions, temporary tables), only as far as programs need it (input.md). After the ODBC path.
 - DL/I under CICS: a status of `EXEC DLI` which the program does not get ends the task with the abend DH and the status (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, 1991, p. 263), which `HANDLE ABEND` would get; today it is refused, naming the code, as the abend does not reach the machinery of CICS in the interpreter and in compiled programs (`exec_dli` of cobaltite-description, `cbl_dli` of cobaltite-native). T0470 (from T0368).
 - IMS TM: message queues (`GU`, `GN`, `ISRT`, `CHNG`, `PURG` on the I/O PCB and alternate PCBs) and MFS formats, beside DL/I of IMS DB, which is executed (T0064).
-- IBM MQ, the steps still open: answered by a description (`[mq]` in mode "mock", T0355), and tests which run the same programs with it and with the mode "ibm-mq"; Cobaltite's own MQI after the IBM MQ manuals, checked against the real queue manager (T0117); MQCNO version 2 to 5 and MQOD and MQPMO version 2 and later, which have pointers. Done: the CFG/DFD export of 18 calls ([graph-export.md](ai/graph-export/README.md#ibm-mq); open there: MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT, MQSUBRQ, MQCB_FUNCTION and the fields of MQOD in the data flow, [evidence.md](evidence/cics-mq.md#ibm-mq-calls)), and the mode "ibm-mq", which passes 12 calls to a real queue manager from `cobaltite run` and from compiled programs alike, refuses the others with their pages, and which Java refuses ([communication.md](execution/communication.md#ibm-mq-the-mode-ibm-mq)). A modern broker only as a transport later.
+- IBM MQ, the steps still open: answered by a description (`[mq]` in mode "mock", T0355), and tests which run the same programs with it and with the mode "ibm-mq"; Cobaltite's own MQI after the IBM MQ manuals, checked against the real queue manager (T0117); MQCNO version 2 to 5 and MQOD and MQPMO version 2 and later, which have pointers (T0472). Done: the CFG/DFD export of 18 calls ([graph-export.md](ai/graph-export/README.md#ibm-mq); open there: MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT, MQSUBRQ, MQCB_FUNCTION and the fields of MQOD in the data flow, [evidence.md](evidence/cics-mq.md#ibm-mq-calls)), and the mode "ibm-mq", which passes 12 calls to a real queue manager from `cobaltite run` and from compiled programs alike, refuses the others with their pages, and which Java refuses ([communication.md](execution/communication.md#ibm-mq-the-mode-ibm-mq)). A modern broker only as a transport later.
 - `CBL XOPTS(...)` without the option `CICS` says that the program has no CICS commands (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 86); a program with `EXEC CICS` and such a card is executed all the same, as nothing checks which commands the translator was told to take ([translator options](execution/cics.md#translator-options)) (T0470).
 - `EXEC CICS` and `EXEC DLI` under `CHARSET"EBCDIC"`, which `DIALECT"ENTCOBOL"` sets: a part of EXEC CICS runs in EBCDIC, and the IBM dialect runs in ASCII ([cics.md](execution/cics.md#charsetebcdic)). The rest needs the data of the description (COMMAREA, files, queues, inputs) and the output converted, BMS and terminals a 3270 stream in EBCDIC, and DL/I its segments, SSAs and PCB status converted (T0470).
 - OpenTP1 of Hitachi, a transaction monitor as CICS is: its services called by `CALL` (RPC, transactions, MCF messages, DAM and TAM files, and XATMI and TX of X/Open), answered by a description. Today only its copybooks are known (`opentp1_copybooks` in crates/cobaltite-backend/tests/project.rs). High priority (user, 2026-12-21; T0470). Also its DML under `--dialect HITACHI` (`HITACHI-run.toml`):
