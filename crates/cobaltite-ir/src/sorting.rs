@@ -44,6 +44,7 @@ impl Lowerer<'_> {
         if let Some(using) = s.child_named("using") {
             for n in using.children_named("fileName") {
                 let from = self.file(&n)?;
+                self.check_index_format(from, &n)?;
                 self.fits(from, file, &n)?;
                 let merges = is_merge.then(|| keys.clone());
                 self.add(Operation::SortUsing { file, from, merges }, &n);
@@ -54,6 +55,7 @@ impl Lowerer<'_> {
         if let Some(giving) = s.child_named("giving") {
             for n in giving.children_named("fileName") {
                 let to = self.file(&n)?;
+                self.check_index_format(to, &n)?;
                 self.fits(file, to, &n)?;
                 self.add(Operation::SortGiving { file, to }, &n);
             }

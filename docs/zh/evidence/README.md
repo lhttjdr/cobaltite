@@ -585,3 +585,13 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
   - `run.comp-5`：COMP-5 是按机器字节顺序的 BINARY（LRM pp. 143-144），没有合适的取值。`run.program-names`：CALL 找名字“matches”的程序（UG p. 240），大小写是否有区别未说明，而作为单词的程序名其值为大写（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、每个文件都依赖的 5 条 `run.files.*` 规则，以及 RM/COBOL 没有对应功能的规则（函数、Debug、Report Writer、表的 SORT）：见 RM-run.toml。
 - **关于算术，查找过但没有答案**：`reference/rm-cobol/` 中 7.5、8.0、9 的语言参考手册和 7.5、8.0、9 的用户指南（7.5 和 8.0 的 UG 同样是 36 位；“Arithmetic Statements”没有中间结果的说明），11 和 12.07 至 12.14 的补充文档以及 10.01 的 readme（关于算术只有 Table 20（p. 204）的更正，以及字节少于图片所需的二进制数据项的 SIZE ERROR 修复 1066808）。DIVIDE 处的说明，即商和被除数超过 19 位时“the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement”（LRM p. 316；7.5 和 8.0 也有），暗示 COMPUTE 有限制，但没有说明。
 - **测试**：`run_rules_from_the_manuals` 和 `run_rules_not_told`（cobaltite-rules，`tests/rm_cobol.rs`）；`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp，`tests/rm_cobol.rs`）。
+
+## Micro Focus：文件处理器配置文件与 IDXFORMAT（T0416，2026-12-25）
+
+2.3 的页面给出了文件名和选项，但没有说明 `extfh.cfg` 在哪里；位置取自说明了它的页面（[execution.md](../dialects/compatibility/execution.md#micro-focus-的文件处理器配置)）。
+
+- 已下载：Visual COBOL 2.3 Update 2 Eclipse 版的文件处理指南（`https://www.amc.rocketsoftware.co.jp/manuals/VC23U2/Eclipse/<page>`），共 96 页：BKFHFHCNFG*、GUID-E050FCC9、GUID-040699E3 及其标记页面、HRFLRHEXFH0P 以及 71 个选项各自的页面（HRFLRHEXFH0Q 到 HRFLRHEXFH32、GUID-*）；放在 `reference/micro-focus/visual-cobol-2.3-u2-ja/`。
+- 文件的位置：2.3 Update 2 的 BKFHFHCNFGU002 只给出 EXTFH 和默认文件名。Server Express 4.0 SP2（UNIX）的 fhcnfg 6.1：EXTFH、`COBDIR/etc/extfh.cfg`、当前文件夹。Visual COBOL 8.0 的 BKFHFHCNFGU002：UNIX 上相同；Windows 上为 EXTFH、当前文件夹、`%COBDIR%\etc\extfh.cfg`。Net Express 3.0 和 3.1（fhcnfg）只给出 EXTFH。
+- 注释：说明格式的页面（GUID-040699E3、各标记页面、Server Express 4.0 SP2 和 Net Express 3.1 的 fhcnfg）都没有提到注释行；只说条带化选项不区分大小写（"ストライピングオプションでは、大文字小文字を区別しません"，Server Express 4.0 SP2 的 fhcnfg）。
+- IDXFORMAT：`"0"` 在指令（HRCDRHCDIR3N，2.3 Update 2 到 11.0）和选项（HRFLRHEXFH15）中都是"オペレーティング システムのデフォルトの形式 (8 と同等)"；指令优先于此文件。HRCDRHCDIR3N 还说明 IDXFORMAT"2" 不能与 ANS85 同用。
+- 工具：用 curl 访问 amc 镜像；VC23U2 的目录（`tocView.html`）返回 404，因此从 BKFHFHCNFGU002 沿链接获取各页面。

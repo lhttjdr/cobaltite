@@ -58,6 +58,10 @@ pub struct KeyedShape {
     /// [`KeyedFile::without_key_check`].
     #[serde(default)]
     pub unchecked_keys: bool,
+    /// [MF] The program has IDXFORMAT for this indexed file, which wins over the file handler configuration file
+    /// (HRCDRHCDIR3N), see [`KeyedFile::refused_before_open`].
+    #[serde(default)]
+    pub index_format_given: bool,
 }
 
 /// A file, or for the interpreter the work file of a SORT, which is `S`.
@@ -75,7 +79,8 @@ impl<S> Opened<S> {
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
                     .optional_for_update(shape.is_optional_for_update)
-                    .without_key_check(k.unchecked_keys);
+                    .without_key_check(k.unchecked_keys)
+                    .with_index_format_given(k.index_format_given);
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,
@@ -134,6 +139,15 @@ impl<S> Opened<S> {
             Opened::Sequential(f) => f.is_open(),
             Opened::Keyed(f) => f.is_open(),
             Opened::Sort(_) => false,
+        }
+    }
+
+    /// [MF] Before an OPEN: why it is refused, if the file is indexed and the file handler configuration file has a
+    /// format which is not done here, see [`KeyedFile::refused_before_open`].
+    pub fn refused_before_open(&self, name: &str) -> Option<String> {
+        match self {
+            Opened::Keyed(f) => f.refused_before_open(name),
+            _ => None,
         }
     }
 

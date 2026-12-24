@@ -268,6 +268,12 @@ impl<'a> Machine<'a> {
     pub(crate) fn open(&mut self, id: FileId, mode: OpenMode, no_rewind: bool) -> Result1<()> {
         let path = self.located(&self.programs[self.current.program].files[id])?;
         self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
+        // [MF] An indexed file in a format of the file handler configuration file which is not done here (HRFLRHEXFH15).
+        let programs = self.programs;
+        let name = &programs[self.current.program].files[id].name;
+        if let Some(why) = self.home(id).connection.opened.refused_before_open(name) {
+            return Err(Problem::Text(why));
+        }
         let mut status = match path {
             Ok(Ok(path)) => self.home(id).connection.open(&path, mode),
             Ok(Err(device)) => {

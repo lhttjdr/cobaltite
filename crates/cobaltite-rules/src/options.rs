@@ -318,6 +318,12 @@ pub struct Settings {
     /// of the program, and only I/O which names a key that does not match gets 3/9 (HRCDRHCDIR3Z); see
     /// `Keyed::checks_keys` in cobaltite-ir. KEYCHECK, the default, gives 3/9 at OPEN.
     pub checks_keys: bool,
+    /// IDXFORMAT of Micro Focus, if it is given: the format in which indexed files are made or opened, which wins over
+    /// that of the file handler configuration file (HRCDRHCDIR3N, HRFLRHEXFH15 of Visual COBOL 2.3 Update 2). Indexed
+    /// files are kept here in a format of their own, which stands for the default, "0", and for "8", which the page
+    /// makes the same; an OPEN of an indexed file with another format is refused, see `Keyed::index_format` in
+    /// cobaltite-ir.
+    pub index_format: Option<u8>,
     /// COMP of Micro Focus without a value: what the code for COMP items does when a number does not fit them is not
     /// that of ANSI, and the page does not tell what it is (HRCDRHCDIR1Z), so that such a store is refused when it
     /// happens; see `Program::comp_overflow_undefined` in cobaltite-ir.
@@ -940,6 +946,8 @@ enum Effect {
     IsoSwitches(bool),
     /// KEYCHECK and NOKEYCHECK (HRCDRHCDIR3Z).
     KeyCheck(bool),
+    /// IDXFORMAT with its value (HRCDRHCDIR3N).
+    IndexFormat(u8),
     /// COMP without a value (`true`) and NOCOMP (HRCDRHCDIR1Z).
     CompOverflow(bool),
     PreserveCase(bool),
@@ -1165,6 +1173,7 @@ impl Settings {
             own_switches: is_micro_focus,
             iso_switches: false,
             checks_keys: true,
+            index_format: None,
             comp_overflow_undefined: false,
             alphabet_start: 1,
             symbol_start: 1,
@@ -1561,6 +1570,7 @@ impl Settings {
             Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links) = (Some(true), true),
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
             Effect::KeyCheck(checks) => self.checks_keys = checks,
+            Effect::IndexFormat(format) => self.index_format = Some(format),
             Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
             Effect::MapNames(maps) => self.maps_names = maps,
@@ -3072,7 +3082,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE", "SPZERO", "NOSPZERO"];
+const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "IDXFORMAT", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE", "SPZERO", "NOSPZERO"];
 
 /// [MF] The pages in `INITIAL` with "$SET: 初期" in place of "最初の行": AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP,
 /// DIALECT, IBMCOMP, RECMODE, REENTRANT and DB2.
@@ -4527,6 +4537,16 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // Here, before the defaults, so that NOHOSTARITHMETIC sets it back.
         ("HOSTARITHMETIC", _) if is_plain => rule("run.size-error-decimal", "\"host-arithmetic\""),
         ("NOHOSTARITHMETIC", _) if is_plain => rule("run.size-error-decimal", "\"undefined\""),
+        // HRCDRHCDIR3N (Visual COBOL 2.3 Update 2 to 11.0): an "integer", 0 to 21, and 22 to 255 reserved. It tells
+        // only the format of indexed files, so it is taken, and an OPEN of an indexed file with a format other than "0"
+        // or "8" (which "0" is the same as) is refused where it is (`Keyed::index_format` in cobaltite-ir). Before the
+        // defaults, as a given "0" wins over the file handler configuration file. "2" cannot be with ANS85, which is
+        // always in effect here (NOANS85 is refused), and the page does not tell what then happens.
+        ("IDXFORMAT", Some("2")) => Refused(IDXFORMAT_2),
+        ("IDXFORMAT", Some(n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u8>().is_ok() => {
+            Effect::IndexFormat(n.parse().expect("a number up to 255"))
+        }
+        ("IDXFORMAT", _) => Refused("as its value is an integer from 0 to 255 (HRCDRHCDIR3N)"),
         // The rest of the alphabetical list of Visual COBOL 11.0 (HRCDRHCDIR0W); their defaults are taken.
         _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) => Effect::None,
         // For .NET or JVM COBOL only; native programs are as without them.
@@ -4553,7 +4573,6 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("CALLSORT", _) => Refused("as SORT and MERGE are done here, not by a program of the user (HRCDRHCDIR1P)"),
         ("DATACOMPRESS" | "KEYCOMPRESS", Some(_)) => Refused("as files are not compressed here (HRCDRHCDIR2E, 40)"),
         ("NODATACOMPRESS" | "NOKEYCOMPRESS", None) => Effect::None,
-        ("IDXFORMAT", _) => Refused("as indexed files are not written in other formats than the default here (HRCDRHCDIR3N)"),
         ("IXNLSKEY" | "IXNUMKEY", _) => Refused("as the keys of indexed files are in the order of their characters here (HRCDRHCDIR3W, 3X)"),
         ("LOCKTYPE", _) => Refused("as locks are only those of the run here, not of other programs or in a file (HRCDRHCDIR4A)"),
         ("FCDREG", _) if is_plain => Refused("as the FCD and the key definition block of a file are not kept here (HRCDRHCDIR34)"),
@@ -4612,6 +4631,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         _ => Refused(""),
     }
 }
+
+/// [MF] Why IDXFORMAT"2" is refused (HRCDRHCDIR3N).
+pub const IDXFORMAT_2: &str = "as with IDXFORMAT\"2\" ANS85, which is always in effect here, cannot be, and its page does not \
+                               tell what the program then does (HRCDRHCDIR3N)";
 
 /// [MF] OOCTRL, "the language options for compiling native OO COBOL classes and interfaces"
 /// (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Of the options, A (the OLE class library for
@@ -6239,7 +6262,7 @@ mod tests {
         // what is refused in any case, or for .NET and JVM code, as the NO forms.
         for none in [
             "CALLSORT\"EXTSM\"", "CURRENT-DATE\"MMDDYY\"", "DE-EDIT\"2\"", "SYMBSTART\"1\"", "DATACOMPRESS\"0\"", "NODATACOMPRESS",
-            "IDXFORMAT\"0\"", "KEYCOMPRESS\"0\"", "NOKEYCOMPRESS", "LINKALIAS\"ALL\"", "LITVAL-SIZE\"4\"", "LOCKTYPE\"0\"",
+            "KEYCOMPRESS\"0\"", "NOKEYCOMPRESS", "LINKALIAS\"ALL\"", "LITVAL-SIZE\"4\"", "LOCKTYPE\"0\"",
             "NONUMPROC", "FASTLINK", "FIXOPT", "PROGID-INT-NAME", "JAVA-CALLABLE", "INTLEVEL\"2\"", "NOINTLEVEL",
             "LOCALCOUNT\"5\"", "TRUNCINC\"12\"", "NOTRUNCINC", "PRINT-EXT\"PRN\"", "DISPSIGN\"SEP\"", "NLS-CURRENCY-LENGTH\"3\"",
             "DATA\"24\"", "SHARE-OUTDD", "OLDSTRMIX", "NOILGEN", "NOILVERIFY", "NOJVMGEN", "NOMANAGED-FNC-PARAM-BY",
@@ -6263,7 +6286,10 @@ mod tests {
             ("CALLSORT\"MYSORT\"", "as SORT and MERGE are done here, not by a program of the user (HRCDRHCDIR1P)"),
             ("DATACOMPRESS\"1\"", "as files are not compressed here (HRCDRHCDIR2E, 40)"),
             ("KEYCOMPRESS\"7\"", "as files are not compressed here (HRCDRHCDIR2E, 40)"),
-            ("IDXFORMAT\"8\"", "as indexed files are not written in other formats than the default here (HRCDRHCDIR3N)"),
+            ("IDXFORMAT", "as its value is an integer from 0 to 255 (HRCDRHCDIR3N)"),
+            ("IDXFORMAT\"256\"", "as its value is an integer from 0 to 255 (HRCDRHCDIR3N)"),
+            ("IDXFORMAT\"+3\"", "as its value is an integer from 0 to 255 (HRCDRHCDIR3N)"),
+            ("IDXFORMAT\"2\"", IDXFORMAT_2),
             ("IXNUMKEY", "as the keys of indexed files are in the order of their characters here (HRCDRHCDIR3W, 3X)"),
             ("IXNLSKEY", "as the keys of indexed files are in the order of their characters here (HRCDRHCDIR3W, 3X)"),
             ("LOCKTYPE\"2\"", "as locks are only those of the run here, not of other programs or in a file (HRCDRHCDIR4A)"),
@@ -6744,6 +6770,17 @@ mod tests {
         assert!(plain.checks_keys && !set(Dialect::MicroFocus, "NOKEYCHECK").checks_keys);
         assert!(set(Dialect::MicroFocus, "NOKEYCHECK KEYCHECK").checks_keys);
         assert_eq!(mf("NOKEYCHECK", Place::BetweenPrograms), [""; 0]);
+        // HRCDRHCDIR3N (Visual COBOL 2.3 Update 2): IDXFORMAT is taken with any format, also in a program without
+        // indexed files; the OPEN of an indexed file with one other than 0 and 8 is refused by cobaltite-ir. A given "0"
+        // is kept, as it wins over the file handler configuration file (HRFLRHEXFH15); "$SET: 任意".
+        assert_eq!(plain.index_format, None);
+        for (text, format) in [("IDXFORMAT\"0\"", 0), ("IDXFORMAT\"3\"", 3), ("IDXFORMAT\"8\"", 8), ("IDXFORMAT\"21\"", 21), ("IDXFORMAT\"255\"", 255)] {
+            assert_eq!(set(Dialect::MicroFocus, text).index_format, Some(format), "{text}");
+            assert_eq!(mf(text, Place::BetweenPrograms), [""; 0], "{text}");
+        }
+        assert_eq!(set(Dialect::MicroFocus, "IDXFORMAT\"3\" IDXFORMAT\"0\"").index_format, Some(0));
+        // In a program it is refused where it changes a setting, as the settings of a program are those before it here.
+        assert_eq!(mf("IDXFORMAT\"3\"", Place::InProgram), ["not supported: the option IDXFORMAT\"3\", which is not before a program"]);
         // HRCDRHCDIR6V: SWITCH-TYPE"2", the switches of ISO 2002, shared by the run unit; "$SET: 任意".
         assert!(plain.own_switches && !plain.iso_switches);
         let iso = set(Dialect::MicroFocus, "SWITCH-TYPE\"2\"");

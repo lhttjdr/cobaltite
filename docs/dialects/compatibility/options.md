@@ -116,7 +116,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `DE-EDIT` | HRCDRHCDIR2K | without a value, `"1"`, `"3"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
-| `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"2"`; the others but `"0"` and `"8"` where an indexed file is opened ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | without a value, `"PARAMDISJOINT"`, `"NONE"` |

@@ -1638,6 +1638,11 @@ pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas,
     let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
     let path = ctx.located(file, areas);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
+    // [MF] An indexed file in a format of the file handler configuration file which is not done here, as `cobaltite
+    // run` (HRFLRHEXFH15).
+    if let Some(why) = ctx.files[file as usize].opened.refused_before_open(&ctx.meta.files[file as usize].name) {
+        ctx.fail(&why);
+    }
     let status = match path {
         Ok(Ok(path)) => ctx.files[file as usize].open(&path, mode),
         Ok(Err(device)) => ctx.open_device(file, device, mode),
@@ -2202,6 +2207,10 @@ impl Ctx {
     /// Opens a file of USING or GIVING. `false` if it is left out.
     fn sort_open(&mut self, file: u32, areas: &Areas, mode: OpenMode, sort_return: &Item) -> bool {
         self.check_print(file, "SORT with", false);
+        // [MF] As OPEN and `cobaltite run` (HRFLRHEXFH15).
+        if let Some(why) = self.files[file as usize].opened.refused_before_open(&self.meta.files[file as usize].name) {
+            self.fail(&why);
+        }
         let path = self.located(file, areas);
         let status = match path {
             _ if self.files[file as usize].is_locked => *b"38",

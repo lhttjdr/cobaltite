@@ -946,7 +946,8 @@ run_rules! {
     assigns_to_items: bool = "files.assigned-name", |v| choice(v, &[("after-last-hyphen", false), ("item-or-name", true)]);
     /// The run reads the run-time configuration file of Micro Focus, which COBCONFIG names: its run-time tuners and,
     /// on UNIX, environment variables (HRRTRHRTCF01 of Enterprise Developer 11.0; see
-    /// `cobaltite_runtime::configuration`). Otherwise there is none.
+    /// `cobaltite_runtime::configuration`), and then the file handler configuration file which EXTFH names
+    /// (BKFHFHCNFGU002; `cobaltite_runtime::handler`). Otherwise there is none.
     reads_configuration: bool = "configuration", |v| choice(v, &[("none", false), ("micro-focus", true)]);
     /// What the environment variables with the name which a file is assigned to hold, see [`VariableContents`].
     variable_contents: VariableContents = "files.variable-contents", |v| choice(v, &[

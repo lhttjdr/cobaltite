@@ -585,3 +585,13 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
   - `run.comp-5`：COMP-5 は機械のバイト順の BINARY で（LRM pp. 143-144）、合う値がありません。`run.program-names`：CALL は名前が「matches」するプログラムを探しますが（UG p. 240）、大文字小文字を区別するかは書かれておらず、語であるプログラム名の値は大文字です（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、すべてのファイルが依存する 5 つの `run.files.*`、RM/COBOL に該当機能がない規則（関数、Debug、Report Writer、表の SORT）：RM-run.toml を参照。
 - **算術について探したが答えがなかったもの**：`reference/rm-cobol/` の 7.5、8.0、9 の言語リファレンスと 7.5、8.0、9 のユーザーズ ガイド（7.5 と 8.0 の UG も 36 桁、「Arithmetic Statements」に中間結果の説明なし）、11 と 12.07 から 12.14 の補足、10.01 の readme（算術については Table 20（p. 204）の訂正と、PICTURE より少ないバイトの 2 進項目の SIZE ERROR の修正 1066808 のみ）。DIVIDE の、商と被除数が 19 桁を超えると「the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement」という記述（LRM p. 316、7.5 と 8.0 も同じ）は COMPUTE の制限をうかがわせますが、その内容は書かれていません。
 - **テスト**：`run_rules_from_the_manuals` と `run_rules_not_told`（cobaltite-rules、`tests/rm_cobol.rs`）、`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp、`tests/rm_cobol.rs`）。
+
+## Micro Focus：ファイル ハンドラー構成ファイルと IDXFORMAT（T0416、2026-12-25）
+
+2.3 のページはファイル名とオプションを示しますが、`extfh.cfg` がどこにあるかは述べていません。場所はそれを述べるページから取りました（[execution.md](../dialects/compatibility/execution.md#micro-focus-のファイル-ハンドラー構成)）。
+
+- 取得したもの：Visual COBOL 2.3 Update 2 Eclipse 版のファイル処理ガイド（`https://www.amc.rocketsoftware.co.jp/manuals/VC23U2/Eclipse/<page>`）、96 ページ。BKFHFHCNFG*、GUID-E050FCC9、GUID-040699E3 とそのタグのページ、HRFLRHEXFH0P と 71 のオプションそれぞれのページ（HRFLRHEXFH0Q ～ HRFLRHEXFH32、GUID-*）。`reference/micro-focus/visual-cobol-2.3-u2-ja/` にあります。
+- ファイルの場所：2.3 Update 2 の BKFHFHCNFGU002 は EXTFH とデフォルトの名前だけを示します。Server Express 4.0 SP2（UNIX）の fhcnfg 6.1：EXTFH、`COBDIR/etc/extfh.cfg`、カレント フォルダー。Visual COBOL 8.0 の BKFHFHCNFGU002：UNIX では同じ、Windows では EXTFH、カレント フォルダー、`%COBDIR%\etc\extfh.cfg`。Net Express 3.0 と 3.1（fhcnfg）は EXTFH だけを示します。
+- コメント：形式を述べるページ（GUID-040699E3、タグのページ、Server Express 4.0 SP2 と Net Express 3.1 の fhcnfg）は、どれもコメント行を述べていません。大文字・小文字を区別しないと述べるのはストライピングのオプションだけです（「ストライピングオプションでは、大文字小文字を区別しません」、Server Express 4.0 SP2 の fhcnfg）。
+- IDXFORMAT：`"0"` は指令（HRCDRHCDIR3N、2.3 Update 2 ～ 11.0）でもオプション（HRFLRHEXFH15）でも「オペレーティング システムのデフォルトの形式 (8 と同等)」です。指令がこのファイルより優先します。HRCDRHCDIR3N は IDXFORMAT"2" を ANS85 と一緒に使えないことも述べています。
+- 道具：amc のミラーに curl。VC23U2 の目次（`tocView.html`）は 404 なので、BKFHFHCNFGU002 からリンクをたどってページを取得しました。

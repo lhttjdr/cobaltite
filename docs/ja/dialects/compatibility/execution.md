@@ -470,7 +470,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 `DIALECT"ACU"` でコンパイルすると、サブパスを含む名前も、含まない名前と同じく COBDATA の各場所で探します。「RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります」（Enterprise Developer と Visual COBOL 3.0 から 11.0 の HRENRHENVV01）。
 
 - そのため `COBDATA=/a:/b` のとき、`d/in.txt` は `/a/d/in.txt` と `/b/d/in.txt` のうち最初に読めるものです。
-- ここでそうするのは `DIALECT"ACU"` だけです。`DIALECT"RM"` と `"0"` 以外の `IDXFORMAT` はコンパイル時に拒否し、`ACU` 指令だけでは DIALECT ではありません。
+- ここでそうするのは `DIALECT"ACU"` だけです。`DIALECT"RM"` はコンパイル時に、`"0"` と `"8"` 以外の `IDXFORMAT` は索引ファイルを開くところで拒否し（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）、`ACU` 指令だけでは DIALECT ではありません。
 - 拒否するもの：ルートからの名前（`/` か `\` で始まるもの、Windows ではドライブ付きのもの）。場所の後に付けるかどうかをページが述べていないためです。
 - テスト：`cobaltite-runtime` の `cobdata`、`cobaltite-java` の `cobdata_subpaths`、`cobaltite-cli` のコンパイル テストの `cobdata-acu-mf`（インタープリターとネイティブ・コード）。
 
@@ -612,6 +612,36 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない |
 
 この構成はネイティブ COBOL のものです。JVM COBOL は COBCONFIGJVM を読みます。これは Java のプロパティ ファイルで、そのキーを挙げるページはありません（HRRTRHRTCF01）。そのため COBCONFIGJVM が設定されていると Java は実行を拒否します。`cobaltite-runtime` のテスト `tuners_of_the_configuration_file`、`where_the_file_is`、`date_and_time_of_the_configuration` 、`cobaltite-interp` の `run_time_configuration`、`cobaltite-java` の `configuration_of_jvm_cobol` がこれを固定します。ネイティブ・コードはインタープリターと同じです。
+
+## Micro Focus のファイル ハンドラー構成
+
+ファイル ハンドラー構成ファイルは、実行の開始時、実行時構成ファイルの後に、同じ規則 `run.configuration = "micro-focus"` によって読みます。プログラムから見える動作を変えるオプションはデフォルト値のときだけ受け付けます。索引ファイルの形式がデフォルト以外なら、索引ファイルを開くところで拒否します。
+
+ファイルの場所（特に記さないものは Visual COBOL 2.3 Update 2 のページ）：
+
+- EXTFH が指定します。実行時構成ファイルの `setenv` が設定した EXTFH も含みます。それがなければ `extfh.cfg` です（BKFHFHCNFGU002）。
+- `extfh.cfg` がどこにあるかを 2.3 のページは述べていません。述べているページは一致しています。UNIX では `$COBDIR/etc/extfh.cfg`、次にカレント フォルダー（Server Express 4.0 SP2 の fhcnfg 6.1、Visual COBOL 8.0 の BKFHFHCNFGU002）。Windows ではカレント フォルダー、次に `%COBDIR%\etc\extfh.cfg`（Visual COBOL 8.0 の BKFHFHCNFGU002）。
+- このうち最初にあるものを使います。どれもなければエラーではありません。プラットフォームがわからないときは、後の二つが両方あるときだけ実行を拒否します。
+
+ファイルの内容：
+
+- 角括弧に入ったタグ。後に続くオプションがどのファイルに適用されるかを示します（`[XFH-DEFAULT]`、フォルダー、拡張子、ファイル名。GUID-040699E3）。そして `NAME=value` の形のオプション（HRFLRHEXFH0P）。
+- タグがどのファイルに適用されるかは、ここでは決めません。拒否する値は、どのタグの下でも拒否します。
+- 実行の開始時、最初の文の前に拒否するもの：タグでもオプションでもない行（このファイルのコメントを述べるページはありません）、HRFLRHEXFH0P の 71 のオプションにない名前（大文字・小文字の違う書き方も含む）。
+
+71 のオプションは、それぞれのページで決めました（HRFLRHEXFH0Q ～ HRFLRHEXFH32 と、一覧の `GUID-` ページ）：
+
+| オプション | 受け付けるもの |
+| --- | --- |
+| `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`、`WRITETHRU`（16 個） | どの値も。速度、メモリ、トレース、ログ、Fileshare、ディスク上の内容だけを変えるため |
+| `IDXFORMAT` | デフォルトの `0` と、`0` と同じ `8`（「8 と同等」、HRFLRHEXFH15）。その他の形式も受け付けますが、索引ファイルを開くところ（`OPEN`、または `USING`、`GIVING` 付きの `SORT`、`MERGE`）で実行を拒否します。ただしプログラムに `IDXFORMAT` 指令があれば、指令がこのファイルより優先します |
+| `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | プラットフォームのデフォルトだけ（Windows では `0`、`ON`、`0D0A`、`0D0A`、UNIX では `1`、`OFF`、`0A`、`0A`）。プラットフォームがわからなければ拒否 |
+| `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP` | まったく受け付けません。デフォルトがなく、その働きをここでは行わないため |
+| その他の 44 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8` |
+
+`IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
+
+JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読みません。`cobaltite-runtime` のテスト `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3`、`where_the_file_is_bkfhfhcnfgu002`、`cobaltite-interp` の `index_format_hrcdrhcdir3n`、`cobaltite-cli` のコンパイル テストの `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-given-mf`、`extfh-option-mf`（インタープリターとネイティブ コード）がこれを固定します。
 
 ## 実行できるもの
 

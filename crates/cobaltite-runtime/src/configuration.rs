@@ -620,7 +620,8 @@ fn floating_point(c: &Configuration, native: NativeFloats, found: &dyn Fn(&str) 
 
 static STARTED: OnceLock<Configuration> = OnceLock::new();
 
-/// Reads the configuration when the run starts, once, and sets the environment variables which it has. A
+/// Reads the configuration when the run starts, once, and sets the environment variables which it has; then the file
+/// handler configuration file ([`crate::handler::start`]). A
 /// configuration which is wrong, or not supported, stops the run before its first statement. `native` tells which
 /// programs of the run were compiled with NATIVE-FLOATING-POINT.
 pub fn start(windows: Option<bool>, native: NativeFloats) -> Result<(), String> {
@@ -633,6 +634,8 @@ pub fn start(windows: Option<bool>, native: NativeFloats) -> Result<(), String> 
         // SAFETY: the run has not started, so nothing else of it reads the environment yet.
         unsafe { std::env::set_var(name, value) };
     }
+    // The file handler configuration file, which EXTFH, also by `setenv`, names (BKFHFHCNFGU002).
+    crate::handler::start(windows)?;
     let _ = STARTED.set(c);
     Ok(())
 }
