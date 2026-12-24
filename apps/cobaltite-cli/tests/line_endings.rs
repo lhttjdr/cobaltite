@@ -366,3 +366,24 @@ fn analyze_decides_the_line_endings_usr001() {
     let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "graph2"]);
     assert!(code == Some(0) && !err.contains("USR001"), "{out} {err}");
 }
+
+/// The refusal comes before the parse is told: a lone CR which takes PROCEDURE DIVISION into a comment makes the
+/// refused reading unparsable, yet run, run --json and java tell the refusal and nothing of that reading.
+#[test]
+fn the_refusal_comes_before_the_parse_usr001_usr002() {
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. U.\r\n      * X\r       PROCEDURE DIVISION.\r\n           DISPLAY \"U\".\r\n           STOP RUN.\r\n";
+    let f = Folder::new("before-parse", "U.cbl", text.as_bytes());
+    for (dialect, code_of) in [(&[][..], "USR002"), (MF, "USR001")] {
+        let point = format!("U.cbl:3:10: a source with a CR which ends no line, from here on ({code_of} ");
+        for command in ["run", "java"] {
+            let (code, out, err) = cobaltite(&f.0, &[&[command][..], dialect, &["U.cbl"]].concat());
+            assert!(code.is_some_and(|c| c != 0) && out.is_empty() && err.contains(&point), "{command} {dialect:?}: {code:?} {out} {err}");
+            assert_eq!(err.lines().count(), 1, "{command} {dialect:?}: {err}");
+        }
+        let (code, out, err) = cobaltite(&f.0, &[&["run", "--json"][..], dialect, &["U.cbl"]].concat());
+        assert_eq!((code, err.as_str()), (Some(1), ""), "{out}");
+        let d = document(&out);
+        let ids: Vec<&Value> = d["diagnostics"].as_array().unwrap().iter().map(|d| &d["id"]).collect();
+        assert_eq!(ids, [&json!(code_of)], "{dialect:?}: {d}");
+    }
+}
