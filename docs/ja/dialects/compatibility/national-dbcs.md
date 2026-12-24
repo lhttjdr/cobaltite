@@ -44,6 +44,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - `DBCS"3"` はそのすべてを、`DBCS"2"` は `PIC G` と G 定数だけを許します（HRCDRHCDIR2I）。
 - 水準はプログラムが与えるか、既定のもので、Windows では `DBCS"3"`、UNIX では `NODBCS` です（HRCDRHCDIR2I）。そのため規則が `platform` を示す必要があり（semantic-rules.md を参照）、示さなければこれらの項目は拒否されます。
 - UNIX では、プログラムが `DBCS` か `NODBCS` を与えない限り拒否されます。既定の方言 `DIALECT"MF"` が `DBCS"3"` を設定し（HRCDRHCDIR2P、HRCDRHCDIRB7）、そのページと食い違うためです。
+- 2.1 から 4.0（`MF:2.1` から `MF:4.0`、および `MF:16` から `MF:19`）では `DBCS` のページがすべてのプラットフォームで `NODBCS` としているので、Windows でも同じです。これは [unspecified-behaviour.md](../../unspecified-behaviour.md) の点 `UDI007` で、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採ります。
 - `SAA`、`VSC2"2"`、`VSC2"3"`、`MF"7"` は `DBCS"2"` を、`COBOL370`、`MF"8"` 以上、`XOPEN` は `DBCS"3"` を設定します（HRCDRHCDIR2I）。
 
 文字と空白：
@@ -51,7 +52,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - 文字はソースのコードページのもので、`--encoding` が Shift_JIS か EUC-JP として与えます。与えなければこれらの項目は拒否されます。
 - 固定形式と可変形式の桁はそのコードページのバイトで数えるので、EUC の半角カタカナは 2 桁です（FLAGEUC のメッセージ 1092、HRCDRHCDIRCH；HRLHLHINTR01U999）。IBM と GC も同じです（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 - `DBSPACE`（`MF"7"` より上で既定）では、DBCS の空白はシフト JIS で X'8140'、EUC で X'A1A1' です（HRLHLHEDBC0N）。`NODBSPACE` では x"2020" です（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` は受け付けます（T0228 から）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
+- `DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます（T0228 から）。`MF:2.3` 以前では拒否します。2.3 のページに MIXED がないためです（ED23 の HRCDRHCDIR2J）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
   - `IF`、`EVALUATE`、`PERFORM UNTIL` での、データ項目と `SPACE` の等しい・等しくないの比較はページのとおりです。PIC G または N の項目は、2 バイトの各組が 2 バイトの空白か 1 バイトの空白 2 つなら `SPACE` と等しくなります。英数字項目（集団項目と部分参照も）は、1 バイトの空白と 2 バイトの空白だけなら `SPACE` と等しくなります。2 バイトの空白はどのバイト位置でもよく、項目の長さの中に収まる必要があります。
   - 長さの違う 2 つのデータ項目は、短い方の長さの中で違いがなく、長い方の残りが上の規則で `SPACE` と等しければ等しくなります。
   - ページはほかの比較を挙げていません：大小（`<`、`>`、`THRU`）、定数、レベル 88、`SEARCH`、ほかの表意定数です。これらは一般の規則のまま実行します。ページの規則では等しく、一般の規則では等しくなく、そのため関係の結果が等しい場合と変わるところだけ、HRCDRHCDIR2J を示すメッセージでプログラムを止めます。

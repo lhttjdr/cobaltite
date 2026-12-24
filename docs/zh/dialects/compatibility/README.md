@@ -54,7 +54,9 @@
 | | Net Express 5.1 WrapPack 2 至 6.0 SP1、Visual COBOL R1（`MF:13` 至 `MF:15`） | 各级别新增的保留字、手册（部分）³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0 和 Studio Enterprise Edition 6.0 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
 | | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
-| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`、`MF:18`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
+| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
+| | 2.3 Update 1（`MF:2.3U1`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 保留字、`MFLEVEL` 和指令页面（日文，amc `ED23U1`）；reference/ 中没有整本手册（[dialect-versions.md](../dialect-versions.md)） |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 保留字、`MFLEVEL` 和指令页面（日文，amc `VC23U2`）；reference/ 中没有整本手册（[dialect-versions.md](../dialect-versions.md)） |
 | | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |

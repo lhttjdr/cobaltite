@@ -659,8 +659,8 @@ pub const DIALECTS: &[Dialect] = &[
     // has products stands for the latest of them (see MF_LEVELS).
     versioned("MF", "Micro Focus", &[
         "1", "2", "3", "4", "5", "6", "7", "8", "9", "3.2", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
-        "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0",
-        "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0",
+        "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0",
+        "5.0", "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0",
     ]),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
@@ -721,6 +721,13 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("2.2U1", "2.1", "Visual COBOL and Enterprise Developer 2.2 Update 1"),
     ("2.2U2", "2.3", "Visual COBOL and Enterprise Developer 2.2 Update 2"),
     ("2.3", "2.3", "Visual COBOL and Enterprise Developer 2.3"),
+    // The MF column of the tables of 2.3 Update 1 and 2 (HRLHLHARES01U005 of ED23U1 and VC23U2, the same) is that of
+    // 3.0 without ALLOCATE, FREE, JSON and END-JSON, which 3.0 reserves at 19, their table of context-sensitive words
+    // (HRLHLHARES04) that of 2.3; so up to 18, their last level, they take the table of 3.0. Unlike 2.3 they reserve
+    // JOINING, DISJOINING, PREFIXING and SUFFIXING at 13, BIT, BOOLEAN and GROUP-USAGE at 14, DATE-AND-TIME and
+    // DAY-AND-TIME at 17, ATTRIBUTE at 18, TIMESTAMP-OFFSET and TIMESTAMP-OFFSET-RECORD at 1, and not TRANSACTION.
+    ("2.3U1", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 1"),
+    ("2.3U2", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
     // 3.0 to 5.0 have the same table, but for that of Enterprise Developer 3.0, which lacks
     // ALLOCATE, FREE, JSON and END-JSON though its pages have these statements.
     ("3.0", "3.0", "Visual COBOL and Enterprise Developer 3.0"),
@@ -753,7 +760,7 @@ const MF_LEVELS: &[(&str, &str)] = &[
     ("12", "NE5.1"),
     ("16", "2.2"),
     ("17", "2.2U1"),
-    ("18", "2.3"),
+    ("18", "2.3U2"),
     ("19", "4.0"),
     ("20", "5.0"),
     ("21", "7.0"),

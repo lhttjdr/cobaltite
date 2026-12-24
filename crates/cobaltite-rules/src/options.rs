@@ -534,14 +534,30 @@ const MF_LEVELS_16_TO_19: &[(&str, u8)] = &[
 
 /// The directives of Micro Focus which came with a product of levels 13 to 19 after the one whose list of
 /// directives is here (see MF_LEVELS_16_TO_19), by the lists of changes: the name without hyphens, the first level,
-/// and why it is refused before.
-const MF_CAME_WITH: &[(&str, u32, &str)] = &[
-    ("NATIONAL", 18, CAME_WITH_2_3_UPDATE_2),
-    ("COMMANDLINELINKAGE", 18, CAME_WITH_2_3_UPDATE_2),
-    ("EBCCOLSEQ", 18, CAME_WITH_2_3_UPDATE_2),
+/// the first level, the first product (refused at the products of that level before it), and why it is refused
+/// before. The list of the directives of 2.3 Update 2 (HRCDRHCDIR0W of VC23U2) has NATIONAL, COMMAND-LINE-LINKAGE and
+/// EBC-COL-SEQ; those of 2.2 Update 2, 2.3 and 2.3 Update 1 (ED22U2, ED23, ED23U1) do not.
+const MF_CAME_WITH: &[(&str, u32, &str, &str)] = &[
+    ("NATIONAL", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
+    ("COMMANDLINELINKAGE", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
+    ("EBCCOLSEQ", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
 ];
 
-const CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72)";
+const CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72; the lists of the directives, HRCDRHCDIR0W, of 2.3 and 2.3 Update 1 do not have it)";
+
+/// [MF] The products whose page of DBCS gives NODBCS as the default with no platform (see [`Settings::dbcs_level`]), and the
+/// levels which stand for the latest of them, 16 to 19 (2.2, 2.2 Update 1, 2.3 Update 2, 4.0).
+const NODBCS_ON_EVERY_PLATFORM: [&str; 13] = ["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0", "16", "17", "18", "19"];
+
+/// [MF] DBSPACE"MIXED", which the page of DBSPACE of Enterprise Developer 2.3 does not have (HRCDRHCDIR2J of ED23: only
+/// DBSPACE and NODBSPACE), and that of 2.3 Update 1 has (HRCDRHCDIR2J of ED23U1), as all later ones.
+const MIXED_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3) has only DBSPACE and NODBSPACE, and those of the levels before 18 have no MIXED either";
+
+/// [MF] Whether the rules are for a product of Micro Focus which came before `first` and has its level (see
+/// [`crate::micro_focus_product_before`]).
+fn product_before(rules: &Rules, first: &str) -> bool {
+    rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).is_some_and(|version| crate::micro_focus_product_before(version, first))
+}
 
 /// Why a directive of Micro Focus is refused at a level below the last, 24, which the rules have (see
 /// [`Rules::with_syntax`]): its books do not have it, or none of the level is here. The options here are
@@ -557,8 +573,8 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
     };
     let level = level_of_micro_focus(rules)?;
     let came = |n: &str| MF_CAME_WITH.iter().find(|(each, ..)| *each == n);
-    if let Some((_, from, why)) = came(&name).or_else(|| name.strip_prefix("NO").and_then(came)) {
-        return (level < *from).then_some(*why);
+    if let Some((_, from, first, why)) = came(&name).or_else(|| name.strip_prefix("NO").and_then(came)) {
+        return (level < *from || product_before(rules, first)).then_some(*why);
     }
     match level {
         0..=12 if !has(0) => Some(
@@ -1649,10 +1665,30 @@ impl Settings {
     /// [MF] The level of DBCS, 0 for NODBCS: given, or else the default of the platform, DBCS"3" on
     /// Windows (HRCDRHCDIR2I). On UNIX the page of DBCS gives NODBCS, but DIALECT"MF", the default
     /// dialect (HRCDRHCDIR2P), sets DBCS"3" (HRCDRHCDIRB7), so there it is not known. The error is why.
+    /// The pages of DBCS of 2.1 to 4.0 give NODBCS as the default with no platform (HRCDRHCDIR2I of ED21, ED22,
+    /// ED22U1, ED22U2, ED23, ED23U1, VC23U2, VC30, ED30, VC40); DBCS"3" on Windows came with 5.0. DIALECT"MF" is their
+    /// default dialect too, and sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7 of the same books), so with these products
+    /// the default is not known on any platform: the point UDI007 of the registry of behaviour no manual settles, which
+    /// the policy of the rules decides (refused by default; `unguaranteed` takes DBCS"3" with a warning).
     pub fn dbcs_level(&self) -> Result<u8, String> {
+        self.dbcs_level_noticed().map(|(level, _)| level)
+    }
+
+    /// [MF] [`Settings::dbcs_level`], with the warning of the point UDI007 where the policy accepted it.
+    pub fn dbcs_level_noticed(&self) -> Result<(u8, Option<crate::unspecified::Notice>), String> {
+        use crate::unspecified::{registry, Decision};
+        let version = self.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).unwrap_or_default();
+        let nodbcs_everywhere = NODBCS_ON_EVERY_PLATFORM.iter().any(|v| v.eq_ignore_ascii_case(version));
+        let label = if version.parse::<u32>().is_ok() { format!("level {version}") } else { version.to_string() };
         match (self.dbcs, self.rules.platform) {
-            (Some(level), _) => Ok(level),
-            (None, Some(Platform::Windows)) => Ok(3),
+            (Some(level), _) => Ok((level, None)),
+            (None, _) if nodbcs_everywhere => match registry().decide("UDI007", &self.rules.unspecified) {
+                Decision::Accept { value, notice } => Ok((value.parse().expect("the values of UDI007 are levels"), Some(notice))),
+                Decision::Refuse(r) => Err(r.with(&format!(
+                    "as the page of DBCS of {label} gives NODBCS as the default on every platform (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program"
+                ))),
+            },
+            (None, Some(Platform::Windows)) => Ok((3, None)),
             (None, Some(Platform::Unix)) => Err(String::from("as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program")),
             (None, None) => Err(format!(
                 "as the default of DBCS is DBCS\"3\" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: {}",
@@ -1752,14 +1788,16 @@ const APOSTROPHES: &str = "as a parameter of a directive is in quotation marks o
 const PASSES_OVER: &str = "HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2";
 
 /// [MF] Whether the compiler of the level of the rules goes on without a directive of `cobol.dir` which it rejects.
-/// So say Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, and 2.3, all the products of levels 16 to 18
-/// (HHBUCHCOMP09), and Server Express 4.0 SP2 (10.2.6.2.1 of cycobc); from Visual COBOL and Enterprise Developer 3.0
+/// So say Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, and 2.3, the products of levels 16 to 18 before 2.3
+/// Update 1 (HHBUCHCOMP09), and Server Express 4.0 SP2 (10.2.6.2.1 of cycobc); from Visual COBOL and Enterprise Developer 3.0
 /// on such a directive ends compilation (HHBUCHCOMP09 of 3.0 to 11.0). Of the other products of level 12, and of the
-/// levels up to 11 and 13 to 15, no page here tells, so there it stays refused, as at the later levels.
+/// levels up to 11 and 13 to 15, no page here tells, so there it stays refused, as at the later levels. From 2.3
+/// Update 1 on the page says what those of 3.0 on say (HHBUCHCOMP09 of ED23U1 and VC23U2: compilation stops), so it
+/// stays refused at 2.3 Update 1 and 2, and at level 18 alone, which stands for 2.3 Update 2.
 pub fn passes_over_rejected_in_cobol_dir(rules: &Rules) -> bool {
     let Some(version) = rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
     match crate::micro_focus_level(version) {
-        Some(16..=18) => true,
+        Some(16..=18) => !(version == "18" || crate::micro_focus_product_before("2.3", version)),
         Some(12) => version.eq_ignore_ascii_case("SX4.0SP2"),
         _ => false,
     }
@@ -3975,6 +4013,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("DBCS", None) if is_plain => Refused("as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),
         ("NODBCS" | "NODBCHECK" | "NODBSPACE" | "DBSPACE", _) if is_plain => Effect::None,
         // DBSPACE"MIXED" too, whose comparisons with SPACE lowering makes `Condition::MixedTexts` of cobaltite-ir (HRCDRHCDIR2J).
+        // Not before 2.3 Update 1 (HRCDRHCDIR2J of ED23 and ED23U1).
+        ("DBSPACE", Some("MIXED")) if level_of_micro_focus(given).is_some_and(|l| l < 18) || product_before(given, "2.3U1") => Refused(MIXED_CAME_WITH_2_3_UPDATE_1),
         ("DBSPACE", Some("MIXED")) => Effect::None,
         // XML GENERATE and XML PARSE are those of XMLSS, the default (GUID-958A71F1); COMPAT is refused. PRESERVECASE,
         // the default, keeps the case of the names, and NOPRESERVECASE upper-cases those of XML GENERATE (HRCDRHCDIRC9).
@@ -4813,12 +4853,13 @@ mod tests {
         // NATIONAL, which allows numbers and edited items with USAGE NATIONAL, came with 2.3 Update 2, of level 18
         // (Cumulative Changes 12.0, p. 72), with COMMAND-LINE-LINKAGE and EBC-COL-SEQ: known there, although the list
         // of 2.3 does not have them, and from there answered as at the last level (where national items are refused,
-        // whatever it says).
+        // whatever it says). The products of level 18 before 2.3 Update 2 do not have them (HRCDRHCDIR0W of ED22U2,
+        // ED23 and ED23U1; that of VC23U2 has them); level 18 alone stands for 2.3 Update 2.
         for line in ["NATIONAL\"2\"", "COMMAND-LINE-LINKAGE", "EBC-COL-SEQ"] {
-            for level in ["MF:12", "MF:17"] {
+            for level in ["MF:12", "MF:17", "MF:2.2U2", "MF:2.3", "MF:2.3U1"] {
                 assert!(at(level, line)[0].contains("2.3 Update 2"), "{line} {level}");
             }
-            for level in ["MF:18", "MF:19", "MF:20"] {
+            for level in ["MF:18", "MF:2.3U2", "MF:19", "MF:20"] {
                 assert_eq!(at(level, line), at("MF", line), "{line} {level}");
             }
         }
@@ -5010,6 +5051,14 @@ mod tests {
         assert_eq!(level("MF:NE4.0"), Some(12));
         assert_eq!(level("MF:SX2.2"), Some(11));
         assert_eq!(level("MF:2.2U1"), Some(17));
+        // 2.3 Update 1 and 2 add no level (HRCDRHCDIR4E of ED23U1 and VC23U2 end at 18, as that of ED23). Among the
+        // products of one level, the order of MICRO_FOCUS_PRODUCTS tells which came before; a level alone is none.
+        for version in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:2.3u1"] {
+            assert_eq!(level(version), Some(18), "{version}");
+        }
+        assert!(crate::micro_focus_product_before("2.3", "2.3U1") && crate::micro_focus_product_before("2.2U2", "2.3U2"));
+        assert!(!crate::micro_focus_product_before("2.3U1", "2.3U1") && !crate::micro_focus_product_before("2.3U2", "2.3U1"));
+        assert!(!crate::micro_focus_product_before("18", "2.3U2") && !crate::micro_focus_product_before("2.2U1", "2.3U1"));
         assert_eq!(level("MF:9.0"), Some(22));
         assert_eq!(level("MF:11.0"), Some(24));
         // 12.0 adds no level: its default is LANGLEVEL"24" ("24: Visual COBOL and Enterprise Developer 11.0 or
@@ -5045,6 +5094,31 @@ mod tests {
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {last}, as with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\"")), "{text}: {all:?}");
         }
         assert!(refused("DBSPACE\"MIXED\" CHARSET\"ASCII\"").is_empty());
+    }
+
+    /// DBSPACE"MIXED" came with 2.3 Update 1: the page of DBSPACE of Enterprise Developer 2.3 has only DBSPACE and
+    /// NODBSPACE, that of 2.3 Update 1 has MIXED (HRCDRHCDIR2J of ED23 and ED23U1), and so has that of 2.3 Update 2
+    /// (VC23U2). Refused before, also at the levels below 18; level 18 alone stands for 2.3 Update 2.
+    #[test]
+    fn micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j() {
+        let at = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let refused = settings.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (refused, settings.dbcs_space_mixed)
+        };
+        let why = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3)";
+        for syntax in ["MF:2.3", "MF:2.2U2", "MF:2.1", "MF:17", "MF:16"] {
+            for line in ["DBSPACE\"MIXED\"", "DBSPACE(MIXED)"] {
+                let (refused, mixed) = at(syntax, line);
+                assert!(refused.len() == 1 && refused[0].starts_with(&format!("not supported: the option {line}, {why}")), "{syntax} {line}: {refused:?}");
+                assert!(!mixed, "{syntax} {line}");
+            }
+            // DBSPACE and NODBSPACE are on every page.
+            assert_eq!(at(syntax, "NODBSPACE DBSPACE").0, [""; 0], "{syntax}");
+        }
+        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19", "MF"] {
+            assert_eq!(at(syntax, "DBSPACE\"MIXED\""), (vec![], true), "{syntax}");
+        }
     }
 
     /// The level of DBCS and DBSPACE, given or set by other directives "immediately" (HRCDRHCDIR2I,
@@ -5100,6 +5174,60 @@ mod tests {
         assert!(on(None, "").unwrap_err().contains("do not tell the platform"));
         assert_eq!(on(Some(Platform::Unix), "NODBCS"), Ok(0));
         assert_eq!(on(None, "DBCS\"2\""), Ok(2));
+        // The pages of DBCS of 2.1 to 4.0 give NODBCS with no platform (HRCDRHCDIR2I of ED21 to VC40, among them ED23,
+        // ED23U1 and VC23U2), while DIALECT"MF" sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7 of the same books): not known
+        // on any platform. DBCS"3" on Windows came with 5.0.
+        let of_version = |syntax: &str, platform: Option<Platform>, text: &str| {
+            let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            rules.platform = platform;
+            let mut s = Settings::new(Arc::new(rules));
+            if !text.is_empty() {
+                assert_eq!(s.apply(&Line::Set(text.into()), Place::BeforeAll), [""; 0]);
+            }
+            s.dbcs_level()
+        };
+        for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:3.0", "MF:4.0"] {
+            for platform in [Some(Platform::Windows), Some(Platform::Unix), None] {
+                let why = of_version(syntax, platform, "").unwrap_err();
+                assert!(why.contains(&format!("the page of DBCS of {} gives NODBCS as the default on every platform (HRCDRHCDIR2I)", &syntax[3..])) && why.contains("HRCDRHCDIRB7"), "{syntax} {platform:?}: {why}");
+                // The point UDI007 of the registry, refused at the default level, with how to accept it.
+                assert!(why.contains("(UDI007 unspecified.directives.dbcs-default-2x, unknown: ") && why.contains("--unspecified UDI007=<level> accepts it with unguaranteed"), "{syntax}: {why}");
+            }
+            assert_eq!(of_version(syntax, Some(Platform::Windows), "NODBCS"), Ok(0), "{syntax}");
+            assert_eq!(of_version(syntax, Some(Platform::Unix), "DBCS\"3\""), Ok(3), "{syntax}");
+        }
+        // The levels 16 to 19 alone stand for the latest of their products.
+        for level in ["16", "18", "19"] {
+            let why = of_version(&format!("MF:{level}"), Some(Platform::Windows), "").unwrap_err();
+            assert!(why.contains(&format!("the page of DBCS of level {level} gives NODBCS")), "{level}: {why}");
+        }
+        for syntax in ["MF:5.0", "MF:20", "MF:12"] {
+            assert_eq!(of_version(syntax, Some(Platform::Windows), ""), Ok(3), "{syntax}");
+        }
+        // unguaranteed takes DBCS"3", what DIALECT"MF" sets, with the warning of UDI007; measured stays refused, as no
+        // source may be measured for Micro Focus; a level given is not the point.
+        let with_policy = |syntax: &str, levels: &[&str], text: &str| {
+            let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            rules.platform = Some(Platform::Unix);
+            for level in levels {
+                rules.unspecified.take(level).unwrap();
+            }
+            let mut s = Settings::new(Arc::new(rules));
+            if !text.is_empty() {
+                assert_eq!(s.apply(&Line::Set(text.into()), Place::BeforeAll), [""; 0]);
+            }
+            s.dbcs_level_noticed()
+        };
+        for levels in [&["UDI007=unguaranteed"][..], &["unguaranteed"], &["UDI=unguaranteed"]] {
+            let (level, notice) = with_policy("MF:2.3", levels, "").unwrap();
+            let notice = notice.unwrap();
+            assert_eq!((level, notice.code.as_str(), notice.value.as_str()), (3, "UDI007", "3"), "{levels:?}");
+            assert!(notice.text.contains("3 is used, which no manual guarantees"), "{}", notice.text);
+        }
+        let why = with_policy("MF:2.3U2", &["UDI007=measured"], "").unwrap_err();
+        assert!(why.contains("measured was asked, but no source may be measured for MF"), "{why}");
+        assert_eq!(with_policy("MF:2.3", &["UDI007=unguaranteed"], "NODBCS"), Ok((0, None)));
+        assert_eq!(with_policy("MF:5.0", &["UDI007=unguaranteed"], "DBCS\"2\""), Ok((2, None)));
     }
 
     #[test]
