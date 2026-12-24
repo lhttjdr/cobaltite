@@ -291,6 +291,9 @@ fn sql_with_the_version_of_pro_cobol() {
     for (text, message, line) in [
         ("[source]\nsql = \"oracle:8.2\"\n", "unknown version of Pro*COBOL in sql = \"oracle:8.2\"", 2),
         ("[source]\nsql = \"oracle:\"\n", "unknown version of Pro*COBOL in sql = \"oracle:\"", 2),
+        // 8.0.3 has a guide in reference/ (Programmer's Guide to the Oracle Pro*COBOL Precompiler, Release 8.0,
+        // A54659-01), but strict mode has no rules of its own for it: it is not a version, and 8.0.5 is the nearest.
+        ("[source]\nsql = \"oracle:8.0.3\"\n", "unknown version of Pro*COBOL in sql = \"oracle:8.0.3\"", 2),
         ("[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"a\"\nsql = \"oracle:23.4\"\n", "unknown version of Pro*COBOL in sql = \"oracle:23.4\"", 5),
         ("[source]\nsql = \"db2:12\"\n", "unknown sql \"db2:12\"", 2),
         ("[source]\nsql = \"pro*cobol\"\n", "unknown sql \"pro*cobol\"", 2),
