@@ -842,3 +842,32 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
   - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。结果是 SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、白皮书 059 与 074，另有日立、IBM、富士通页面；最后一个查询没有结果。
   - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。结果与查询无关（知乎、Microsoft、Wikipedia）。
   - Google 与 DuckDuckGo 会出验证码（T0435），没有尝试。
+
+## COBSQL：“Constants in a Value clause”（T0448，2026-12-25）
+
+没有手册说明 “Constants in a Value clause” 指什么。字面量和表意常量可以排除；按 Micro Focus 的用语，它指 78 级常量或 VALUE 子句中的常量名。Oracle 自己的手册从 8.1.6 起给出了一个含 78 级条目、由 Pro\*COBOL 预编译的程序。
+
+找到的：
+
+- 各版本的列表相同，都没有例子：“Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause”（Server Express 2.0 `dbcsql.htm`；Net Express 3.1 `dbcsql.htm`；Enterprise Developer 2.3 ja `BKDBDBCSQL`，“Value 句の定数”；Visual COBOL 12.0 usv1742952511467，“Pro\*COBOL 8.x (or later)”）。
+- Micro Focus 把 78 级条目称为 VALUE 子句的常量：
+  - “The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name”（Visual COBOL 12.0，The VALUE Clause，t62PrCl8FDmbM3_1MLt2iA）。
+  - “Format 3 can be used only in a constant-name entry”（Net Express 3.1 LRM `lrpdf4.htm`，Constant-Name Rules）。
+- 常量名可以在任何 VALUE 子句中代替字面量：“A constant-name may be used wherever a literal appears in a format”（Net Express 3.1 `lrclan.htm`），“can be used wherever a literal is allowed”（Visual COBOL 12.0，Constant-names，sCuf~87RxfV~V5EqX8y_MQ）。
+- 日文页面里 “literal” 也译作 定数，所以日文版同样不能说明问题。例如 COBCH1007 “VALUE literal size size1 > data item size size2” 的日文标题是 “VALUE 句の定数サイズ”（Visual COBOL 5.0 ja，HRERRHSERRKK）。
+- Pro\*COBOL 接受 VALUE 子句中的字面量和表意常量：
+  - “You can initialize host variables, except pseudo-type host variables, using the VALUE clause”，例子是 `VALUE "SCOTT"`（Pro\*COBOL Programmer's Guide 8.0.5，3-18）。
+  - 示例程序 QUERY 在 DECLARE SECTION 中用 `VALUE ZERO`（同一手册，2-17）。
+- Pro\*COBOL 8.1.6 及以后接受主源文件中的 78 级定义、指针、EXTERNAL 项目和 Thread-Local-Storage Section。示例 `orathrd2.pco`（“Precompile with THREADS=YES”）有 `78 MAX-LOOPS VALUE 10.`、`USAGE POINTER`、`USAGE THREAD-POINTER OCCURS MAX-LOOPS`、EXTERNAL 项目和 `THREAD-LOCAL-STORAGE SECTION`。它在 Pro\*COBOL Programmer's Guide 8.1.6，12-15；19 和 26，12.5 “Multithreaded Example”，12-12。另有 8.1.6 “New Features”：“declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections”（10.2 手册，What's New）。没有 Oracle 页面给出在另一项目的 VALUE 子句中使用常量名的例子。
+- 宿主变量只能用 01 到 49 级和 77 级（“Level Numbers”，8.0.5 3-5；19，2.2.18）。78 级条目不是宿主变量，这条规则与它无关。
+
+查找无果（2026-12-25）：
+
+- 本地 `reference/micro-focus/`：Visual COBOL 12.0 的其他 COBSQL 页面（qzy1742952329320、mwm1742952510851、vpw1742952351254、zir1742952510930、czc1742952511148、cpe1742952510998、znh1742952511316、wsr1742952511382、pda1742952467598、fvj1742952479855、xcr1742952469651、udl1742952469882），都没有提到常量或 VALUE。另查了 Visual COBOL 11.0 ja 的 73 个 COBSQL 与 CSQL 页面，以及 Net Express 3.0、3.1、4.0 和 Server Express 2.0、4.0 SP2 的 COBSQL 章节，都没有解释这一条。
+- 本地 `reference/oracle/`：Pro\*COBOL Programmer's Guide 8.0.5、8.1.6、9.2、10.2、19、23、26，8.0.3 HTML 版，Pro\*COBOL 1.8 与 8.0.5 的 readme（w27、w28）。查的是 level 78、constant、VALUE clause、pointer、Local-Storage。readme 中唯一相关的是缺陷 571777：“An error was produced when FALSE was used in the VALUE clause of a variable declaration”。
+- WebSearch：`"Constants in a Value clause" Pro*COBOL`、`Pro*COBOL level 78 constant VALUE clause PCC error Micro Focus`。命中的是 Micro Focus 和其他厂商的 VALUE 子句页面，没有 Oracle 关于 78 级的内容。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Yahoo! JAPAN：`"Value 句の定数" Pro*COBOL` 得到 amc 的 VALUE 句、COBCH1007 和 VC 4.0 的 “Oracle 8 および Micro Focus COBOL”（`BKDBDBCSQLU002`，同一列表）。`"Pro*COBOL" "level 78" OR "78 level" precompiler` 与 `Pro*COBOL COBSQL 常量 VALUE子句 78` 得到 Oracle 手册（8.1.5、9.2 ja、12.1 ja、26）、amc 的 “Oracle を使用する際の考察事項” 和 SE40 `dbcsql.htm`，以及入门文章，没有新内容。
+  - Bing：`"Pro*COBOL" "78" level constant COBSQL rejected`。结果与查询无关。
+  - Google 与 DuckDuckGo 会出验证码（T0435），没有尝试。
+- Wayback Machine：Net Express 3.1、Server Express 2.0 与 4.0 SP2 的 COBSQL 页面已在 `reference/` 中，所以不需要。

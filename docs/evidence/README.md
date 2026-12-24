@@ -842,3 +842,32 @@ Searched without result (2026-12-25):
   - Yahoo! JAPAN: `"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`, `site:amc.rocketsoftware.co.jp LENGTH "PIC N"`, `COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`, `site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`. They gave the SE 4.0 `atdbcs.htm`, SE 5.0 `prnals.htm` and white papers 059 and 074, plus Hitachi, IBM and Fujitsu pages. The last query gave no hits.
   - Bing: `"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"` and `Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`. The results had nothing to do with the query (Zhihu, Microsoft, Wikipedia).
   - Google and DuckDuckGo were not tried because they show captchas (T0435).
+
+## COBSQL: "Constants in a Value clause" (T0448, 2026-12-25)
+
+No manual says what "Constants in a Value clause" means. Literals and figurative constants are ruled out. In Micro Focus terms it means level-78 constants or their names in a VALUE clause. Oracle's own guide, from 8.1.6 on, shows a level-78 entry in a program that Pro\*COBOL precompiles.
+
+Found:
+
+- The list is the same in every version, and none gives an example: "Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause" (Server Express 2.0 `dbcsql.htm`; Net Express 3.1 `dbcsql.htm`; Enterprise Developer 2.3 ja `BKDBDBCSQL`, "Value 句の定数"; Visual COBOL 12.0 usv1742952511467, "Pro\*COBOL 8.x (or later)").
+- Micro Focus calls level-78 entries the constants of the VALUE clause:
+  - "The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name" (Visual COBOL 12.0, The VALUE Clause, t62PrCl8FDmbM3_1MLt2iA).
+  - "Format 3 can be used only in a constant-name entry" (Net Express 3.1 LRM `lrpdf4.htm`, Constant-Name Rules).
+- A constant-name may replace a literal in any VALUE clause: "A constant-name may be used wherever a literal appears in a format" (Net Express 3.1 `lrclan.htm`), and "can be used wherever a literal is allowed" (Visual COBOL 12.0, Constant-names, sCuf~87RxfV~V5EqX8y_MQ).
+- In the Japanese pages 定数 is also how "literal" is translated, so they do not settle the question either. For example, COBCH1007 "VALUE literal size size1 > data item size size2" is titled "VALUE 句の定数サイズ" (Visual COBOL 5.0 ja, HRERRHSERRKK).
+- Pro\*COBOL accepts literals and figurative constants in a VALUE clause:
+  - "You can initialize host variables, except pseudo-type host variables, using the VALUE clause", with `VALUE "SCOTT"` (Pro\*COBOL Programmer's Guide 8.0.5, 3-18).
+  - `VALUE ZERO` is used inside the DECLARE SECTION of the sample program QUERY (same guide, 2-17).
+- Pro\*COBOL 8.1.6 and later accept a level-78 definition, pointers, EXTERNAL items and the Thread-Local-Storage Section in the main source file. The sample `orathrd2.pco` ("Precompile with THREADS=YES") has `78 MAX-LOOPS VALUE 10.`, `USAGE POINTER`, `USAGE THREAD-POINTER OCCURS MAX-LOOPS`, EXTERNAL items and a `THREAD-LOCAL-STORAGE SECTION`. It is in the Pro\*COBOL Programmer's Guide 8.1.6, 12-15; 19 and 26, 12.5 "Multithreaded Example", 12-12. Also, 8.1.6 "New Features": "declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections" (10.2 guide, What's New). No Oracle page shows a constant-name inside the VALUE clause of another item.
+- Host variables may have only levels 01 to 49 and 77 ("Level Numbers", 8.0.5 3-5; 19, 2.2.18). A level-78 entry is not a host variable, so this rule does not touch it.
+
+Searched without result (2026-12-25):
+
+- Local `reference/micro-focus/`: the other COBSQL pages of Visual COBOL 12.0 (qzy1742952329320, mwm1742952510851, vpw1742952351254, zir1742952510930, czc1742952511148, cpe1742952510998, znh1742952511316, wsr1742952511382, pda1742952467598, fvj1742952479855, xcr1742952469651, udl1742952469882): nothing on constants or VALUE. Also the 73 COBSQL and CSQL pages of Visual COBOL 11.0 ja, and the COBSQL chapters of Net Express 3.0, 3.1 and 4.0, Server Express 2.0 and 4.0 SP2: none of them explains the item.
+- Local `reference/oracle/`: the Pro\*COBOL Programmer's Guides 8.0.5, 8.1.6, 9.2, 10.2, 19, 23 and 26, the 8.0.3 HTML guide, and the readme files of Pro\*COBOL 1.8 and 8.0.5 (w27, w28). Searched for level 78, constant, VALUE clause, pointer and Local-Storage. The only related readme entry is bug 571777, "An error was produced when FALSE was used in the VALUE clause of a variable declaration".
+- WebSearch: `"Constants in a Value clause" Pro*COBOL` and `Pro*COBOL level 78 constant VALUE clause PCC error Micro Focus`. The hits were Micro Focus and other vendors' VALUE clause pages; nothing from Oracle about level 78.
+- Browser (Playwright MCP, headless Chromium):
+  - Yahoo! JAPAN: `"Value 句の定数" Pro*COBOL` gave amc VALUE 句, COBCH1007 and the VC 4.0 page "Oracle 8 および Micro Focus COBOL" (`BKDBDBCSQLU002`, the same list). `"Pro*COBOL" "level 78" OR "78 level" precompiler` and `Pro*COBOL COBSQL 常量 VALUE子句 78` gave Oracle's guides (8.1.5, 9.2 ja, 12.1 ja, 26), the amc pages "Oracle を使用する際の考察事項" and SE40 `dbcsql.htm`, and introductions: nothing new.
+  - Bing: `"Pro*COBOL" "78" level constant COBSQL rejected`. The results had nothing to do with the query.
+  - Google and DuckDuckGo were not tried because they show captchas (T0435).
+- Wayback Machine: not needed, as the Net Express 3.1 and Server Express 2.0 and 4.0 SP2 COBSQL pages are already in `reference/`.

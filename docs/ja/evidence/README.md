@@ -842,3 +842,32 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
   - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。結果は SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、ホワイトペーパー 059 と 074、ほかに日立・IBM・富士通のページ。最後の検索はヒットなし。
   - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。検索と無関係な結果（知乎、Microsoft、Wikipedia）。
   - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。
+
+## COBSQL：「Constants in a Value clause」（T0448、2026-12-25）
+
+「Constants in a Value clause」が何を指すかを述べたマニュアルはありません。定数（literal）と表意定数は除外できます。Micro Focus の用語では、レベル 78 の定数か、VALUE 句の中の定数名を指します。Oracle 自身のマニュアルは 8.1.6 以降、レベル 78 の記述項を含み Pro\*COBOL でプリコンパイルされるプログラムを載せています。
+
+見つかったもの：
+
+- 一覧はどの版でも同じで、例はありません：「Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause」（Server Express 2.0 `dbcsql.htm`、Net Express 3.1 `dbcsql.htm`、Enterprise Developer 2.3 ja `BKDBDBCSQL`「Value 句の定数」、Visual COBOL 12.0 usv1742952511467「Pro\*COBOL 8.x (or later)」）。
+- Micro Focus はレベル 78 の記述項を VALUE 句の定数と呼びます：
+  - 「The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name」（Visual COBOL 12.0、The VALUE Clause、t62PrCl8FDmbM3_1MLt2iA）。
+  - 「Format 3 can be used only in a constant-name entry」（Net Express 3.1 LRM `lrpdf4.htm`、Constant-Name Rules）。
+- 定数名はどの VALUE 句でも定数（literal）の代わりに書けます：「A constant-name may be used wherever a literal appears in a format」（Net Express 3.1 `lrclan.htm`）、「can be used wherever a literal is allowed」（Visual COBOL 12.0、Constant-names、sCuf~87RxfV~V5EqX8y_MQ）。
+- 日本語版では「literal」も 定数 と訳されるので、日本語版でも決まりません。たとえば COBCH1007「VALUE literal size size1 > data item size size2」の日本語の題は「VALUE 句の定数サイズ」です（Visual COBOL 5.0 ja、HRERRHSERRKK）。
+- Pro\*COBOL は VALUE 句の定数（literal）と表意定数を受け付けます：
+  - 「You can initialize host variables, except pseudo-type host variables, using the VALUE clause」、例は `VALUE "SCOTT"`（Pro\*COBOL Programmer's Guide 8.0.5、3-18）。
+  - サンプルプログラム QUERY は DECLARE SECTION の中で `VALUE ZERO` を使います（同じマニュアル、2-17）。
+- Pro\*COBOL 8.1.6 以降は、主ソースファイルにあるレベル 78 の定義、ポインター、EXTERNAL 項目、Thread-Local-Storage Section を受け付けます。サンプル `orathrd2.pco`（「Precompile with THREADS=YES」）には `78 MAX-LOOPS VALUE 10.`、`USAGE POINTER`、`USAGE THREAD-POINTER OCCURS MAX-LOOPS`、EXTERNAL 項目と `THREAD-LOCAL-STORAGE SECTION` があります。載っているのは Pro\*COBOL Programmer's Guide 8.1.6 の 12-15、19 と 26 の 12.5「Multithreaded Example」12-12 です。また 8.1.6 の「New Features」：「declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections」（10.2 のマニュアル、What's New）。別の項目の VALUE 句で定数名を使う例を載せた Oracle のページはありません。
+- ホスト変数に使えるレベル番号は 01 から 49 と 77 だけです（「Level Numbers」、8.0.5 3-5、19 2.2.18）。レベル 78 の記述項はホスト変数ではないので、この規則とは関係しません。
+
+見つからなかった検索（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：Visual COBOL 12.0 の他の COBSQL ページ（qzy1742952329320、mwm1742952510851、vpw1742952351254、zir1742952510930、czc1742952511148、cpe1742952510998、znh1742952511316、wsr1742952511382、pda1742952467598、fvj1742952479855、xcr1742952469651、udl1742952469882）は、定数にも VALUE にも触れていません。Visual COBOL 11.0 ja の COBSQL・CSQL の 73 ページ、Net Express 3.0・3.1・4.0 と Server Express 2.0・4.0 SP2 の COBSQL の章も調べましたが、この項目の説明はありません。
+- ローカルの `reference/oracle/`：Pro\*COBOL Programmer's Guide 8.0.5、8.1.6、9.2、10.2、19、23、26、8.0.3 の HTML 版、Pro\*COBOL 1.8 と 8.0.5 の readme（w27、w28）。level 78、constant、VALUE clause、pointer、Local-Storage で検索しました。readme で関係するのは不具合 571777「An error was produced when FALSE was used in the VALUE clause of a variable declaration」だけです。
+- WebSearch：`"Constants in a Value clause" Pro*COBOL`、`Pro*COBOL level 78 constant VALUE clause PCC error Micro Focus`。ヒットは Micro Focus と他社の VALUE 句のページで、レベル 78 についての Oracle の記述はありません。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"Value 句の定数" Pro*COBOL` では amc の VALUE 句、COBCH1007、VC 4.0 の「Oracle 8 および Micro Focus COBOL」（`BKDBDBCSQLU002`、同じ一覧）が出ました。`"Pro*COBOL" "level 78" OR "78 level" precompiler` と `Pro*COBOL COBSQL 常量 VALUE子句 78` では、Oracle のマニュアル（8.1.5、9.2 ja、12.1 ja、26）、amc の「Oracle を使用する際の考察事項」と SE40 `dbcsql.htm`、入門記事が出ました。新しい内容はありません。
+  - Bing：`"Pro*COBOL" "78" level constant COBSQL rejected`。検索と無関係な結果でした。
+  - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。
+- Wayback Machine：Net Express 3.1、Server Express 2.0・4.0 SP2 の COBSQL ページは `reference/` にあるため不要でした。
