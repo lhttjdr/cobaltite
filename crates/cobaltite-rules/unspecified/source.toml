@@ -1,0 +1,15 @@
+# Behaviour no manual settles: the points of the area source (codes USR000-USR999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.
+
+[USR001]
+name = "unspecified.source.mixed-line-endings"
+class = "unknown"
+scope = "SOURCE"
+what = "a source, copybook or member whose lines end in CR LF and in LF, or with a CR which ends no line, in any dialect but GC"
+searched = "docs/evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25: no compiler page tells which bytes end a line of source, but SOURCEFORMAT\"TERMINAL\" (a CR or a new-line, GUID-69AC447D), which is not read here; the pages of the file handler are about line sequential files"
+values = ["lf-and-cr-lf"]
+
+[USR001.unguaranteed]
+value = "lf-and-cr-lf"
+why = "each LF ends a line, with a CR before it or not, and a lone CR ends none, as GnuCOBOL 3.2 does (measured)"

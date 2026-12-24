@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。220 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 26、`UCI` 43、`UDI` 3、`UMQ` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。221 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 26、`UCI` 43、`UDI` 3、`UMQ` 1、`USR` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -165,6 +165,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA` | CALL、ENTRY、プログラム名 |
 | `UCB` | COPY と登録集の探索 |
 | `UDI` | 指令、オプション、実行時の構成 |
+| `USR` | ソースのテキスト：その行 |
 | `USC` | 画面、ACCEPT と DISPLAY |
 | `UXJ` | XML と JSON |
 | `UOO` | Micro Focus のクラスライブラリ |
@@ -377,6 +378,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
+| `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -422,6 +424,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 測定どおりに実行：`BEFORE TIME` は `TIMEOUT` と同じく秒（`USC007`）、`UPDATE` と `SIZE`（`USC009`）、符号なし整数の `SECURE`・`NO ECHO`・`UPPER`・`LOWER`（`USC010`）、`BELL` のある項目ごとに 1 回、フィールドが 1 つの画面を ACCEPT するときそのフィールドは 2 回鳴る（`USC011`、`USC012`）、`ACCEPT` では `BLANK SCREEN` は消去し `BLANK LINE` と `ERASE` は何もしない（`USC014`）、数字の Backspace と Delete は末尾に 0 を入れる（`USC027`）、両端の Left と Right は反対の端へ回る（`USC028`、`USC029`）。
   - 測ったがまだ実行しないので拒否のまま：`ACCEPT OMITTED`（`USC006`）、`UPDATE` 付きの `BLANK WHEN ZERO`（`USC008`）、数字編集項目への入力（`USC013`）、空白を含む数字での Backspace と Delete（`USC027`）。`USC001` と `USC002` は、項目に前から数字がなかった場合だけ拒否のままです。その場合は測っていません。
   - テスト：`crates/cobaltite-interp/tests/screens_gnucobol.rs` の `measured_points_of_gnucobol_usc`。
+- `USR001`（台帳 T0411）：GC 以外の方言で、行が CR LF と LF の両方で終わる、または行を終えない CR を含むソース、コピーブック、メンバー。そのようなファイルがどの行を持つかを述べるコンパイラのページはありません。検索の記録は[証拠](evidence/README.md#ソースの改行t04112026-12-25)にあります。すべての行が同じように終わるファイルはこの点ではありません。`run`、`compile`、`java`、`test` はそのファイルを拒否し、`check` は拒否をエラーとして報告します。`unguaranteed` は GnuCOBOL 3.2（実測）と同じく、各 LF が前の CR の有無にかかわらず行を終え、単独の CR は終えないものとして読みます。GC ではこの読み方が規則です。テスト：`mixed_endings_are_refused_by_default_usr001`、`mixed_endings_unguaranteed_usr001`、`gnucobol_reads_mixed_endings_as_measured`（apps/cobaltite-cli/tests/line_endings.rs）。
 - `UXJ001` から `UXJ028`：XML と JSON で、IBM と Micro Focus のページが何も書いていないところ（検索の記録は [compatibility.md](dialects/compatibility/execution.md#xml-と-json) と [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。文に取れる値がないので、どのレベルも受け入れません。
   - 同じ箇所が IBM でも Micro Focus でも通るときは、調べたページが違うので方言ごとに点があります。
   - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java は XML と JSON の文をすべて拒否します。

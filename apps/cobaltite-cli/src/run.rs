@@ -266,6 +266,23 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
             code = 1;
             continue;
         }
+        // Mixed line endings, which USR001 decides (T0411); a refused file is not executed.
+        let endings = cobaltite_ir::line_endings::line_endings(&source_bytes, &rules);
+        for w in &endings.warnings {
+            let line = format!("{}:{}:{}: warning: {}", place(file, &w.position), w.position.line, w.position.column, w.text);
+            sink.warning(&line, "source", ids::SOURCE_LONE_CR, &w.text, |p| json::ir_position(p, file, &w.position));
+        }
+        if !endings.refused.is_empty() {
+            for e in endings.refused {
+                let line = format!("{}:{}", place(file, &e.position), e);
+                match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
+                    Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
+                    None => unreachable!("a refusal of USR001 names it"),
+                }
+            }
+            code = 1;
+            continue;
+        }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
         let lowering = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage });

@@ -385,7 +385,7 @@ pub fn character_starts_with(bytes: &[u8], encoding: Option<&str>) -> Vec<bool> 
 /// Bytes of a source file which are no character of its encoding, and where they are.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BadSourceBytes {
-    /// The line, from 1; a line ends with `\r\n`, `\r` or `\n`.
+    /// The line, from 1, as the tokens count lines (`sources::line_endings::source_endings`).
     pub line: usize,
     /// The column of their U+FFFD in the decoded line, in characters from 1.
     pub column: usize,
@@ -420,7 +420,8 @@ pub fn read_source_file_checked(path: impl AsRef<std::path::Path>, cuts_ctrl_z: 
     let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
     let (decoded, bad, codes) = decode_kept(&text[..end], encoding.as_deref());
     let placed = place_bad_bytes(&decoded, bad, mark);
-    Ok((decoded, ReadBytes { bad: placed, codes: crate::sources::CharCodes::new(encoding.as_deref(), codes) }))
+    let endings = crate::sources::line_endings::mixed_in(&decoded);
+    Ok((decoded, ReadBytes { bad: placed, codes: crate::sources::CharCodes::new(encoding.as_deref(), codes).with_endings(endings) }))
 }
 
 /// The places (in characters from 1) and bytes of the characters of the input which more than one
@@ -495,24 +496,15 @@ fn decode_codes_whatwg(bytes: &[u8], encoding: &'static encoding_rs::Encoding, t
 
 /// The lines and columns of the bad bytes from the indexes of their U+FFFD in the text.
 fn place_bad_bytes(text: &str, bad: Vec<(BadBytes, usize)>, mark: usize) -> Vec<BadSourceBytes> {
+    // The lines as the tokens have them: the configured line endings of COBOL source
+    // (`sources::line_endings::source_endings`, T0411).
+    let chars: Vec<char> = text.chars().collect();
+    let starts: Vec<usize> = std::iter::once(0).chain(crate::sources::line_endings::source_endings(&chars).into_iter().map(|(at, len)| at + len)).collect();
     let mut placed = Vec::with_capacity(bad.len());
-    let (mut line, mut column, mut at) = (1, 1, 0);
-    let mut chars = text.char_indices().peekable();
     for (mut bytes, index) in bad {
-        while at < index {
-            let Some((_, c)) = chars.next() else { break };
-            match c {
-                // The lines of COBOL source end at LF, after a CR or not; a lone CR is a character of
-                // its line (`sources::line_endings::cobol_source`, T0411).
-                '\r' if chars.peek().is_some_and(|&(_, next)| next == '\n') => {}
-                '\n' => {
-                    line += 1;
-                    column = 1;
-                }
-                _ => column += 1,
-            }
-            at = chars.peek().map_or(text.len(), |&(i, _)| i);
-        }
+        let at = text[..index.min(text.len())].chars().count();
+        let line = starts.partition_point(|&s| s <= at);
+        let column = at - starts[line - 1] + 1;
         bytes.offset += mark;
         placed.push(BadSourceBytes { line, column, bad: bytes });
     }

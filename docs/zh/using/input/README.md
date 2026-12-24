@@ -228,14 +228,17 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 
 <a id="line-endings"></a>
 
-**源文件中每个 LF 结束一行，前面有没有 CR 都一样；单独的 CR 不结束行。** 在 Windows 和 UNIX 上都编辑过的程序、副本或成员可能混用 CR LF 和 LF，其行保持不变：check、run 和 `--json` 报告的是编辑器显示的行号，注释行也不会吞掉下一行。以前文件的第一种换行符是唯一的换行符，所以在 CR LF 文件中出现单独的 LF 之后，报告的行号少一。
+**所有行都以 CR LF 结束、或都以 LF 结束的源文件按原样读取；两者混用、或含有不结束行的 CR 的源文件是[手册未规定的行为](../../unspecified-behaviour.md#已登记的点)中的点 `USR001`，默认拒绝。** 对 GC，下面的读法是规则。
 
-- ISO 把行交给实现者："The implementor shall specify the meaning of lines and character positions"（ISO/IEC FCD 1989:2001，6 Reference format，规则 1c）。
-- Micro Focus：运行时系统默认 "treats a line-feed character (x"0A") as a record terminator on all environments"；单独的 x"0D" 只在 V3.1 以前的 DOS 和 Windows 上是终止符（Server Express 4.0 SP2，classic/fhcnfg.htm，6.3.1 L2；Object COBOL 4.1，fhmisc.htm，12.2.2）。行顺序文件 "designed to enable you to read source or text files"，UNIX 和 Windows 的文件在两边都能读（Server Express 4.0 SP2，classic/fhfile.htm，15.2.1）。
-- GnuCOBOL 3.2 实测：两种文件中 LF 和 CR LF 都结束一行；单独的 CR 不结束行，所以注释行中的单独 CR 使该行其余部分也成为注释，只有 CR 的文件是一行。
-- 不属于编码字符的字节，其位置也按同样方式数行。
+- 读法：每个 LF 结束一行，前面有没有 CR 都一样，单独的 CR 不结束行。GnuCOBOL 3.2 这样读取（实测：两种文件中 LF 和 CR LF 都结束行；注释行中的单独 CR 使该行其余部分也成为注释；只有 CR 的文件是一行）。
+- 对其他方言没有编译器页面规定这一点。ISO 把行交给实现者（ISO/IEC FCD 1989:2001，6 Reference format，规则 1c）。Micro Focus 关于源文件的行如何结束的唯一页面是 `SOURCEFORMAT"TERMINAL"` 的页面："the line ends when a carriage-return or new-line is found"（GUID-69AC447D），这种格式这里不读取；文件处理器的页面讲的是行顺序文件。查找记录见[证据](../../evidence/README.md#源文件的换行符t04112026-12-25)。
+- 默认情况下 `run`、`compile`、`java` 和 `test` 拒绝这样的文件，`check` 把拒绝报告为错误，带有代码以及第一个不同换行符或单独 CR 的位置。`--unspecified USR001=unguaranteed` 或 `cobaltite.toml` 的 `[unspecified]` 按上面的读法读取，并给出不保证的警告。
+- 读取这样的文件时（GC，或 `unguaranteed`），同一行后面还有文字的单独 CR 会得到警告 `check.source.lone-cr`：那些文字属于这一行，所以在注释指示符之后它们是注释，尽管编辑器可能把它们显示在单独的一行。
+- 以前文件的第一种换行符是唯一的换行符，所以在 CR LF 文件中出现单独的 LF 之后，报告的行号少一。
+- 不属于编码字符的字节，其位置也按同样方式数行；设置了 `COBALTITE_LINE_ENDINGS` 时使用其中的换行符。
+- 语言服务器按解析器的行映射解析器给出的位置。编辑器在单独的 CR 处也结束一行（语言服务器协议也是如此），所以单独 CR 之后的位置显示在编辑器中更靠后的一行。语言服务器不报告 `USR001`。
 - `cobaltite.toml` 中 `[parser]` 的 `line-endings` 默认为 `"13-10,10"`，`sticky-line-endings` 默认为 false。语法文件的记号保持 Koopa 的换行符（CR LF、CR、LF，sticky）。
-- 测试：`check_tells_the_lines_of_a_mixed_file_fhcnfg_l2`、`run_keeps_the_lines_and_comments_of_a_mixed_file_fhcnfg_l2` 和 `a_copybook_with_mixed_endings_fhcnfg_l2`（apps/cobaltite-cli/tests/line_endings.rs，带与不带 `--dialect MF`）；`cobol_source_ends_lines_at_lf_and_cr_lf_fhcnfg_l2` 和 `reading_checked`（crates/cobaltite-core）；`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）；`mixed_line_endings_fhcnfg_l2`（crates/cobaltite-backend/tests/backend.rs，`[parser]` 的默认值）；Koopa 的 golden（crates/cobaltite-core/tests/golden.rs）。
+- 测试：`mixed_endings_are_refused_by_default_usr001`、`mixed_endings_unguaranteed_usr001`、`gnucobol_reads_mixed_endings_as_measured`、`a_copybook_with_mixed_endings_usr001` 和 `bad_bytes_follow_cobaltite_line_endings`（apps/cobaltite-cli/tests/line_endings.rs）；`cobol_source_ends_lines_at_lf_and_cr_lf_usr001`、`mixed_endings_and_lone_cr_are_found_usr001` 和 `reading_checked`（crates/cobaltite-core）；`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）；`mixed_line_endings_usr001`（crates/cobaltite-backend/tests/backend.rs，`[parser]` 的默认值）；`places_of_the_parser_after_a_lone_cr_and_mixed_endings`（apps/cobaltite-lsp）；Koopa 的 golden（crates/cobaltite-core/tests/golden.rs）。
 
 ## 按键
 

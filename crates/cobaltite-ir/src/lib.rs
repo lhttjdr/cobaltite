@@ -26,6 +26,7 @@ mod declaratives;
 mod ebcdic;
 mod environment;
 pub mod externals;
+pub mod line_endings;
 mod files;
 mod functions;
 mod lower;

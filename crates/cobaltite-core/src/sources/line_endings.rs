@@ -18,24 +18,20 @@
 //! default of Java), and not sticky for COBOL source ([`are_sticky_in_source`]).
 //!
 //! COBOL source is read with [`cobol_source`], not sticky (T0411): each line
-//! ends at a line feed, with or without a carriage return before it, so a file
-//! moved between Windows and UNIX which mixes the two keeps its lines. Sticky
-//! line endings took a lone LF in a file which began with CR LF as part of the
-//! line, so the lines after it were numbered one short and a comment line took
-//! the next line with it.
-//! - ISO/IEC FCD 1989:2001, 6 Reference format, rule 1c: "The implementor
-//!   shall specify the meaning of lines and character positions."
-//! - Micro Focus: line sequential files "are designed to enable you to read
-//!   source or text files created with the system editor"; the record
-//!   delimiter is LF on UNIX and CR LF on Windows, and files of either are read
-//!   on the other (Server Express 4.0 SP2 classic/fhfile.htm, 15.2.1; Server
-//!   Express 2.0 fhfile.htm, 14.2.1). By default the run-time system "treats a
-//!   line-feed character (x"0A") as a record terminator on all environments";
-//!   x"0D" alone ended a record on DOS and Windows only before V3.1 (Server
-//!   Express 4.0 SP2 classic/fhcnfg.htm, 6.3.1 L2; Object COBOL 4.1
-//!   fhmisc.htm, 12.2.2). So a lone CR ends no line.
-//! - GnuCOBOL 3.2 (measured): LF and CR LF end a line in either kind of file;
-//!   a lone CR does not, and a file of CRs only is one line.
+//! ends at a line feed, with or without a carriage return before it, and a
+//! lone CR ends none. Sticky line endings took a lone LF in a file which began
+//! with CR LF as part of the line, so the lines after it were numbered one
+//! short and a comment line took the next line with it.
+//! - A file whose lines all end in CR LF, or all in LF, reads the same either
+//!   way. Which lines a file with both, or with a lone CR, has, no compiler
+//!   page of a dialect but GnuCOBOL settles (ISO/IEC FCD 1989:2001, 6 rule 1c,
+//!   leaves lines to the implementor; the search: docs/evidence/README.md,
+//!   "The line endings of a source"). [`mixed_in`] finds such a file, and the
+//!   point USR001 of the registry of behaviour no manual settles decides it
+//!   (`cobaltite_ir::line_endings`).
+//! - GnuCOBOL 3.2, measured: LF and CR LF end a line in either kind of file;
+//!   a lone CR does not, and a file of CRs only is one line. That is the reading
+//!   here.
 //!
 //! Note: as in Java, [`LineSplitter::new`](super::LineSplitter::new) uses the
 //! [`defaults`], not the configured [`choices`]; it is the COBOL source
@@ -162,6 +158,89 @@ pub fn set_sticky(sticky: bool) {
     *sticky_cell().lock().unwrap_or_else(|e| e.into_inner()) = Some(sticky);
 }
 
+/// The line endings of COBOL source in a text, as [`LineSplitter::for_source`](super::LineSplitter::for_source)
+/// finds them with the configured [`choices`] and [`are_sticky_in_source`]: the index of each, in characters from
+/// 0, and its length. So the places of what the reader finds count lines as the tokens do.
+pub fn source_endings(text: &[char]) -> Vec<(usize, usize)> {
+    let choices = choices();
+    let sticky = are_sticky_in_source();
+    let mut detected: Option<usize> = None;
+    let mut found = Vec::new();
+    let mut i = 0;
+    while i < text.len() {
+        let at = |e: &LineEnding| !e.is_empty() && text[i..].starts_with(e);
+        let matched = match (detected, sticky) {
+            (Some(d), true) => at(&choices[d]).then_some(d),
+            _ => choices.iter().position(at),
+        };
+        match matched {
+            Some(k) => {
+                if sticky {
+                    detected = Some(k);
+                }
+                found.push((i, choices[k].len()));
+                i += choices[k].len();
+            }
+            None => i += 1,
+        }
+    }
+    found
+}
+
+/// A lone CR of a source: one which ends no line ([`source_endings`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LoneCr {
+    /// Its line and its place in the line, from 1, as the tokens count them.
+    pub line: i32,
+    pub column: i32,
+    /// Whether characters other than spaces follow it on its line: text which an editor which ends
+    /// a line at a CR shows on a line of its own.
+    pub text_after: bool,
+}
+
+/// How the lines of a source end, where not all in the same way (T0411): what no page settles for a
+/// dialect but GnuCOBOL (see the module).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Mixed {
+    /// The first line whose ending is not that of the first line: its line and the place of the
+    /// ending in it, from 1.
+    pub other_ending: Option<(i32, i32)>,
+    /// The first lone CR.
+    pub lone_cr: Option<LoneCr>,
+}
+
+impl Mixed {
+    pub fn is_mixed(&self) -> bool {
+        self.other_ending.is_some() || self.lone_cr.is_some()
+    }
+}
+
+/// Whether the lines of a source end in more than one way, or a CR ends none ([`Mixed`]).
+pub fn mixed_in(text: &str) -> Mixed {
+    let chars: Vec<char> = text.chars().collect();
+    let endings = source_endings(&chars);
+    let mut mixed = Mixed::default();
+    let (mut start, mut line) = (0, 1);
+    let first = endings.first().map(|&(at, len)| &chars[at..at + len]);
+    let mut next = endings.iter().peekable();
+    while start <= chars.len() {
+        let end = next.peek().map_or(chars.len(), |&&(at, _)| at);
+        if mixed.lone_cr.is_none() {
+            if let Some(cr) = (start..end).find(|&i| chars[i] == '\r') {
+                let text_after = chars[cr + 1..end].iter().any(|c| !c.is_whitespace());
+                mixed.lone_cr = Some(LoneCr { line, column: (cr - start + 1) as i32, text_after });
+            }
+        }
+        let Some(&(at, len)) = next.next() else { break };
+        if mixed.other_ending.is_none() && Some(&chars[at..at + len]) != first {
+            mixed.other_ending = Some((line, (at - start + 1) as i32));
+        }
+        start = at + len;
+        line += 1;
+    }
+    mixed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,12 +278,11 @@ mod tests {
             .collect()
     }
 
-    /// COBOL source ends a line at LF and at CR LF, in any mix, and not at a lone CR (T0411; ISO FCD 1989:2001
-    /// 6 rule 1c; Server Express 4.0 SP2 classic/fhcnfg.htm 6.3.1 L2 and classic/fhfile.htm 15.2.1; GnuCOBOL 3.2
-    /// measured). Unless `COBALTITE_LINE_ENDINGS` or `COBALTITE_LINE_ENDINGS_STICKY` say otherwise, which the
+    /// COBOL source ends a line at LF and at CR LF, in any mix, and not at a lone CR (T0411: GnuCOBOL 3.2
+    /// measured; for other dialects the reading which USR001 accepts with `unguaranteed`). Unless `COBALTITE_LINE_ENDINGS` or `COBALTITE_LINE_ENDINGS_STICKY` say otherwise, which the
     /// tests do not set.
     #[test]
-    fn cobol_source_ends_lines_at_lf_and_cr_lf_fhcnfg_l2() {
+    fn cobol_source_ends_lines_at_lf_and_cr_lf_usr001() {
         assert_eq!(cobol_source(), vec![vec!['\r', '\n'], vec!['\n']]);
         assert_eq!(encode_choices(&cobol_source()), "13-10,10");
         assert_eq!(choices(), cobol_source());
@@ -219,5 +297,21 @@ mod tests {
         // A lone CR is a character of its line.
         assert_eq!(lines_of("a\r\nb\rc\r\nd"), [line(1, "a"), line(2, "b\rc"), line(3, "d")]);
         assert_eq!(lines_of("a\rb\r"), [line(1, "a\rb\r")]);
+    }
+
+    /// A source whose lines all end alike is not mixed; one with both endings, or a lone CR, is, with the place of
+    /// the first other ending and of the first lone CR as the tokens count them (USR001).
+    #[test]
+    fn mixed_endings_and_lone_cr_are_found_usr001() {
+        for same in ["", "a", "a\r\nb\r\n", "a\nb\n", "a\nb"] {
+            assert!(!mixed_in(same).is_mixed(), "{same:?}");
+        }
+        assert_eq!(mixed_in("ab\r\ncd\nef\r\n"), Mixed { other_ending: Some((2, 3)), lone_cr: None });
+        assert_eq!(mixed_in("ab\ncd\r\n"), Mixed { other_ending: Some((2, 3)), lone_cr: None });
+        let cr = |line, column, text_after| Some(LoneCr { line, column, text_after });
+        assert_eq!(mixed_in("ab\r\n* c\r   d\r\n"), Mixed { other_ending: None, lone_cr: cr(2, 4, true) });
+        assert_eq!(mixed_in("ab\r  \r\n"), Mixed { other_ending: None, lone_cr: cr(1, 3, false) });
+        assert_eq!(mixed_in("a\rb\r"), Mixed { other_ending: None, lone_cr: cr(1, 2, true) });
+        assert_eq!(source_endings(&"a\r\nb\nc".chars().collect::<Vec<_>>()), [(1, 2), (4, 1)]);
     }
 }

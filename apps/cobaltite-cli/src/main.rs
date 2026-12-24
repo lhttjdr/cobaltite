@@ -1553,6 +1553,26 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             return found;
         }
     };
+    // Mixed line endings, which USR001 decides (T0411): an error where it is refused, as run refuses the
+    // file; a warning at a lone CR with text after it.
+    if matches!(show, Show::Problems) {
+        let endings = cobaltite_ir::line_endings::line_endings(&read.semantics.source_bytes, &read.semantics.rules);
+        let place = |p: &cobaltite_ir::Position| format!("{}:{}:{}", p.file.as_deref().map_or_else(|| file.display().to_string(), run::from_here), p.line, p.column);
+        for e in &endings.refused {
+            found.failed += 1;
+            match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &read.semantics.rules.unspecified)) {
+                Some((point, level)) if o.json => found.diagnostics.push(cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(paths, file, &e.position))),
+                _ => found.errors.push_str(&format!("{}: {}\n", place(&e.position), e.text)),
+            }
+        }
+        for w in &endings.warnings {
+            if o.json {
+                found.diagnostics.push(json::diagnostic("warning", "source", ids::SOURCE_LONE_CR, &w.text, json::ir_position(paths, file, &w.position)));
+            } else {
+                found.errors.push_str(&format!("{}: warning: {}\n", place(&w.position), w.text));
+            }
+        }
+    }
     let model = cobaltite_semantics::analyze(tree, read.semantics);
     // The points of behaviour no manual settles which the analysis accepted: warnings of the file
     // (docs/using/json.md, "Behaviour no manual settles").

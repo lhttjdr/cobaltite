@@ -100,6 +100,7 @@
 | `check.syntax.skipped` | 语法不认识、被跳过的子句 |
 | `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook |
 | `check.encoding.bytes` | 源程序、copybook 或成员中不是其编码字符的字节 |
+| `check.source.lone-cr` | 不结束行的 CR，其后同一行还有文字 |
 | `check.dialect.strict` | 方言没有的语法（--strict） |
 | `check.names.undefined` | 没有定义的名字 |
 | `check.names.no-procedure` | 不存在的节或段落 |

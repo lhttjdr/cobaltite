@@ -409,25 +409,12 @@ pub fn placed(mut splitter: LineSplitter, text: &str, bad: &[BadSourceBytes]) ->
 }
 
 /// The index in `text`, in characters from 0, of the U+FFFD of each bad sequence, from the line
-/// and column of [`cobaltite_core::util::read_source_file_checked`]: its lines end with `\r\n`
-/// or `\n` (a lone `\r` is a character, T0411), and its columns count characters from 1.
+/// and column of [`cobaltite_core::util::read_source_file_checked`]: its lines end where the
+/// tokens end them (`cobaltite_core::sources::line_endings::source_endings`, T0411), and its columns count
+/// characters from 1.
 fn char_indexes(text: &str, bad: &[BadSourceBytes]) -> Vec<Option<usize>> {
     let chars: Vec<char> = text.chars().collect();
-    let mut starts = vec![0];
-    let mut i = 0;
-    while i < chars.len() {
-        match chars[i] {
-            '\r' if chars.get(i + 1) == Some(&'\n') => {
-                i += 2;
-                starts.push(i);
-            }
-            '\n' => {
-                i += 1;
-                starts.push(i);
-            }
-            _ => i += 1,
-        }
-    }
+    let starts: Vec<usize> = std::iter::once(0).chain(cobaltite_core::sources::line_endings::source_endings(&chars).into_iter().map(|(at, len)| at + len)).collect();
     bad.iter()
         .map(|b| {
             let at = starts.get(b.line.checked_sub(1)?)? + b.column.checked_sub(1)?;

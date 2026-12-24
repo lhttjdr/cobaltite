@@ -228,14 +228,17 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 
 <a id="line-endings"></a>
 
-**ソースの各 LF は、前に CR があってもなくても行を終えます。単独の CR は行を終えません。** Windows と UNIX の両方で編集したプログラム、コピーブック、メンバーは CR LF と LF が混ざることがありますが、行はそのまま保たれます。check、run、`--json` はエディタが示す行を報告し、注釈行が次の行を取り込むこともありません。以前はファイルで最初に現れた改行だけが改行だったため、CR LF のファイルに単独の LF があると、その後の行番号が 1 つ少なく報告されました。
+**すべての行が CR LF で終わる、またはすべて LF で終わるソースはそのまま読みます。両方が混ざる、または行を終えない CR を含むソースは[マニュアルが定めない動作](../../unspecified-behaviour.md#登録済みの点)の点 `USR001` で、既定では拒否します。** GC では下の読み方が規則です。
 
-- ISO は行の意味を処理系に任せています："The implementor shall specify the meaning of lines and character positions"（ISO/IEC FCD 1989:2001、6 Reference format、規則 1c）。
-- Micro Focus：ランタイム システムは既定で "treats a line-feed character (x"0A") as a record terminator on all environments"。単独の x"0D" が終端だったのは V3.1 より前の DOS と Windows だけです（Server Express 4.0 SP2、classic/fhcnfg.htm、6.3.1 L2、Object COBOL 4.1、fhmisc.htm、12.2.2）。行順ファイルは "designed to enable you to read source or text files" であり、UNIX と Windows のファイルはどちらでも読めます（Server Express 4.0 SP2、classic/fhfile.htm、15.2.1）。
-- GnuCOBOL 3.2 の実測：どちらの種類のファイルでも LF と CR LF が行を終えます。単独の CR は終えないので、注釈行の中の単独の CR はその行の残りも注釈にし、CR だけのファイルは 1 行になります。
-- 符号化の文字でないバイトの位置も、同じ数え方で行を数えます。
+- 読み方：各 LF は前に CR があってもなくても行を終え、単独の CR は行を終えません。GnuCOBOL 3.2 はこう読みます（実測：どちらの種類のファイルでも LF と CR LF が行を終える。注釈行の中の単独の CR はその行の残りも注釈にする。CR だけのファイルは 1 行になる）。
+- ほかの方言では、これを定めるコンパイラのページはありません。ISO は行の意味を処理系に任せています（ISO/IEC FCD 1989:2001、6 Reference format、規則 1c）。ソースの行がどう終わるかを述べる Micro Focus の唯一のページは `SOURCEFORMAT"TERMINAL"` のページで、"the line ends when a carriage-return or new-line is found"（GUID-69AC447D）とありますが、この形式はここでは読みません。ファイル ハンドラのページは行順ファイルについてのものです。検索の記録は[証拠](../../evidence/README.md#ソースの改行t04112026-12-25)にあります。
+- 既定では `run`、`compile`、`java`、`test` はそのようなファイルを拒否し、`check` は拒否をエラーとして、コードと、最初の異なる改行または単独の CR の位置とともに報告します。`--unspecified USR001=unguaranteed`、または `cobaltite.toml` の `[unspecified]` で、上の読み方で読み、保証されないという警告を出します。
+- そのようなファイルを読むとき（GC、または `unguaranteed`）、同じ行のその後に文字がある単独の CR には警告 `check.source.lone-cr` が出ます。その文字はその行の一部なので、注釈の標識の後では注釈になりますが、エディタでは別の行に表示されることがあります。
+- 以前はファイルで最初に現れた改行だけが改行だったため、CR LF のファイルに単独の LF があると、その後の行番号が 1 つ少なく報告されました。
+- 符号化の文字でないバイトの位置も同じ数え方で行を数え、`COBALTITE_LINE_ENDINGS` が設定されていればその改行を使います。
+- 言語サーバーは構文解析器の位置を構文解析器の行で対応付けます。エディタは単独の CR でも行を終えるため（言語サーバーのプロトコルも同じ）、単独の CR の後の位置はエディタではより後の行に表示されます。言語サーバーは `USR001` を報告しません。
 - `cobaltite.toml` の `[parser]` の `line-endings` は既定で `"13-10,10"`、`sticky-line-endings` は既定で false です。文法ファイルのトークンは Koopa の改行（CR LF、CR、LF、sticky）のままです。
-- テスト：`check_tells_the_lines_of_a_mixed_file_fhcnfg_l2`、`run_keeps_the_lines_and_comments_of_a_mixed_file_fhcnfg_l2`、`a_copybook_with_mixed_endings_fhcnfg_l2`（apps/cobaltite-cli/tests/line_endings.rs、`--dialect MF` の有無とも）、`cobol_source_ends_lines_at_lf_and_cr_lf_fhcnfg_l2`、`reading_checked`（crates/cobaltite-core）、`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_fhcnfg_l2`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、Koopa の golden（crates/cobaltite-core/tests/golden.rs）。
+- テスト：`mixed_endings_are_refused_by_default_usr001`、`mixed_endings_unguaranteed_usr001`、`gnucobol_reads_mixed_endings_as_measured`、`a_copybook_with_mixed_endings_usr001`、`bad_bytes_follow_cobaltite_line_endings`（apps/cobaltite-cli/tests/line_endings.rs）、`cobol_source_ends_lines_at_lf_and_cr_lf_usr001`、`mixed_endings_and_lone_cr_are_found_usr001`、`reading_checked`（crates/cobaltite-core）、`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_usr001`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、`places_of_the_parser_after_a_lone_cr_and_mixed_endings`（apps/cobaltite-lsp）、Koopa の golden（crates/cobaltite-core/tests/golden.rs）。
 
 ## キー
 

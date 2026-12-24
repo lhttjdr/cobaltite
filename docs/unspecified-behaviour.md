@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 220 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 26, `UCI` 43, `UDI` 3, `UMQ` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 221 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 26, `UCI` 43, `UDI` 3, `UMQ` 1, `USR` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -165,6 +165,7 @@ Codes are 3 letters and 3 digits, like the lint codes, and all start with `U`. N
 | `UCA` | CALL, ENTRY, program names |
 | `UCB` | COPY and copybook search |
 | `UDI` | directives, options, run-time configuration |
+| `USR` | the text of a source: its lines |
 | `USC` | screens, ACCEPT and DISPLAY |
 | `UXJ` | XML and JSON |
 | `UOO` | the Micro Focus class library |
@@ -377,6 +378,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
+| `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -422,6 +424,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.
   - Test: `measured_points_of_gnucobol_usc` in `crates/cobaltite-interp/tests/screens_gnucobol.rs`.
+- `USR001` (ledger T0411): a source, copybook or member whose lines end in CR LF and in LF, or with a CR which ends no line, in any dialect but GC. No compiler page tells which lines such a file has: the search is in [evidence](evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25). A file whose lines all end alike is no point. `run`, `compile`, `java` and `test` refuse the file, and `check` tells the refusal as an error; `unguaranteed` reads it as GnuCOBOL 3.2 does (measured), each LF ending a line, with a CR before it or not, and a lone CR none. For GC that reading is the rule. Tests: `mixed_endings_are_refused_by_default_usr001`, `mixed_endings_unguaranteed_usr001` and `gnucobol_reads_mixed_endings_as_measured` (apps/cobaltite-cli/tests/line_endings.rs).
 - `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
   - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
   - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java refuses the statements for XML and JSON altogether.

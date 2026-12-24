@@ -97,9 +97,10 @@ pub const SOURCES: &[(&str, &str, &[&str])] = &[
 ];
 
 /// The scopes a point can have: a dialect, as rule files name them, or a subsystem. `ORACLE` is
-/// what the database answers to Pro*COBOL; what the precompiler or SQLLIB decide is `SQL`.
+/// what the database answers to Pro*COBOL; what the precompiler or SQLLIB decide is `SQL`. `SOURCE` is how
+/// every dialect but GC reads the text of a source, such as its lines (USR001).
 pub const SCOPES: &[&str] =
-    &["MF", "IBM", "GC", "RM", "ACU", "FJ", "HI", "ISO", "CICS", "DLI", "SQL", "ORACLE", "PLSQL", "MQ"];
+    &["MF", "IBM", "GC", "RM", "ACU", "FJ", "HI", "ISO", "SOURCE", "CICS", "DLI", "SQL", "ORACLE", "PLSQL", "MQ"];
 
 /// The areas of the registry: the prefix of their codes, the file, and what they are about.
 pub const AREAS: &[(&str, &str, &str)] = &[
@@ -111,6 +112,7 @@ pub const AREAS: &[(&str, &str, &str)] = &[
     ("UCA", "calls", "CALL, ENTRY, program names"),
     ("UCB", "copybooks", "COPY and copybook search"),
     ("UDI", "directives", "directives, options, run-time configuration"),
+    ("USR", "source", "the text of a source: its lines"),
     ("USC", "screens", "screens, ACCEPT and DISPLAY"),
     ("UXJ", "markup", "XML and JSON"),
     ("UOO", "objects", "the Micro Focus class library"),
@@ -130,6 +132,7 @@ const FILES: &[(&str, &str)] = &[
     ("calls", include_str!("../unspecified/calls.toml")),
     ("copybooks", include_str!("../unspecified/copybooks.toml")),
     ("directives", include_str!("../unspecified/directives.toml")),
+    ("source", include_str!("../unspecified/source.toml")),
     ("screens", include_str!("../unspecified/screens.toml")),
     ("markup", include_str!("../unspecified/markup.toml")),
     ("objects", include_str!("../unspecified/objects.toml")),
