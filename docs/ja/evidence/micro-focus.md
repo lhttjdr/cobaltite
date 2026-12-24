@@ -1100,3 +1100,15 @@ DBCS 項目のレベル 88 の値が、その記述項の DBSPACE でコンパ�
 - DBCS：HRLHLHDBCS0X（VALUE 句 (DBCS)、10.0 と 11.0 の日本語版、2.1 の英語版）は定数の項類だけを定めます。Visual COBOL 2.3 日本語版の HRLHLHEDBC01 は、NCHAR の SPACE が DBSPACE の影響を受けるとしています。
 - Web：DuckDuckGo の英語（`DBSPACE "level 88" "$SET" Micro Focus`、結果なし）と日本語（`DBSPACE 条件名 $SET Micro Focus COBOL`）：Server Express 4.0 と Visual COBOL 5.0 の HRCDRHCDIR2J、$SET の解説（intronational.com）で、この場合に触れたものはありません。Playwright（ヘッドレス Chromium、2026-12-25）で Bing を英語と日本語で 8 回検索しました（`DBSPACE "level 88" "$SET" Micro Focus COBOL`、`Micro Focus COBOL DBSPACE condition-name level 88`、`DBSPACE 条件名 $SET Micro Focus COBOL`、`DBSPACE NODBSPACE レベル88 SPACE 2バイト空白` など）：結果なし、または無関係な結果（Microsoft アカウント、「Micro」の Wikipedia、株価、旅行）だけで、COBOL に関するものはなく、開くものはありませんでした。Google：キャプチャが出たので使っていません。
 - テスト：cobaltite-interp の micro_focus_dbcs.rs の `dbspace_later_set_level_88_hhbuchcomp08`。
+
+## Micro Focus：Net Express 4.0 J 言語リファレンスの図を一枚ずつ読む（T0440、2026-12-25）
+
+Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 の仕様と照合しました。678 のファミリーのうち、同じに描かれたものが 334、違うものが 47、描かれていないものが 297 です。各行は [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv) にあります。仕様と文法はまだ変えていません（T0441 が取り込みます）。
+
+- 出典：`reference/micro-focus/net-express-4.0-ja/bklr.pdf`（741 ページ、2002 年）の 1 から 600 ページ。付録 A（601 から 656 ページ）は一般形式の繰り返しで、見たページは本文と一致します。
+- 方法：図は高さ 1 ピクセルのラスターの帯です。帯をまとめて描画し、仕様と並べて目で読みました。抽出できるテキストは見出しとキーワード検索に使いました。いくつかの形式は組版された文字で、下線が見えません。
+- ないもの：報告書作成機能、デバッグ、区分化、DBCS、XML 構文拡張、各方言（RM/COBOL、Microsoft、Data General、Siemens、ACUCOBOL-GT）の章がなく、マネージ（JVM、.NET）の構文もありません。INSPECT に TRAILING の形式はありません（形式 1 から 4 だけ、446 ページ）。付録 A の報告書作成機能とデバッグの形式には、図の代わりに壊れた画像のプレースホルダーがあります。
+- 違い、たとえば：DISPLAY の形式 2 と 3 に POSITION がない。ACCEPT に DATE-AND-TIME、DAY-AND-TIME、POSITION がない。CHAIN に ON EXCEPTION と ON OVERFLOW がない。CALL と添字に算術式を書けない。SET のポインタ演算に ADDRESS OF がない。WAIT は一意名にだけ返す。XML PARSE に ENCODING、RETURNING NATIONAL、VALIDATING がない。OO の章のクラス定義（17.2、566 ページ）では CLASS-ID の後に AS、FINAL、USING がない。
+- 仕様より早いもの：定義済み条件、>>IF 指令、>>EVALUATE TRUE は仕様どおりに描かれていますが、仕様は 5.0 からです。値をとる >>EVALUATE もあり、形が少し違います。手続きポインタの比較と定数式もありますが、形が違います。
+- 図の誤記はすべて記録しました。綴りを誤ったキーワードは同じとします（ROLLBLACK。WRITE で FROM が FORM）。誤った作用対象や選択肢は違いとします（字類条件で ALPHABETIC-LOWER が二回。SEARCH ALL で condition-name-1 が condition-1。SET … ENTRY の後の literal-1 が integer-1）。
+- ファミリーのない形式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD、YEAR-TO-YYYY（組版された文字、343 から 372 ページ）と >>REPOSITORY UPDATE（588 ページ）。

@@ -1,0 +1,696 @@
+# Net Express 4.0 J Language Reference (reference/micro-focus/net-express-4.0-ja/bklr.pdf, 741 pages, 2002), every syntax picture of the body (pages 1 to 600) read by eye against the 4.0 specs (T0440, 2026-12-25)
+# One row per family of mf/*.ebnf: 678 families, 334 same, 47 differs, 297 absent; and 2 rows ne-only.
+# A reading record only: no test reads this file yet; T0441 wires it into the specs and VERSIONS.
+# Spec compared: the file of the family that names 4.0; else the one naming 3.0 (both level 19); a family whose files start later (from 5.0 to 12.0) or end earlier is compared with its newest file, and its note says "the spec starts at X" where NE 4.0 nevertheless draws it.
+# Method: the pictures are raster strips 1 pixel high; the strips of each page were grouped into bands, rendered at 2.6 times and read by eye beside the spec body. The text of the PDF is extractable and served for headings and to search for keywords.
+# Typed formats: some formats are typed text, not pictures (CLASS-ID p126, FACTORY p128, OBJECT p129, INTERFACE-ID p131, FUNCTION-ID p132, ENVIRONMENT DIVISION p135, INPUT-OUTPUT SECTION p155, ANY LENGTH p192, THREAD-LOCAL p234, OMITTED condition p303, >>directive p583, DEFINED p586, >>IF p587, XML PARSE p563, some functions); their underlines are not visible, so key words and optional words cannot be told apart there.
+# Limits: some pictures are cut off at the foot of the page in the PDF itself (the data description entry format 1, the screen description entry): only the part shown was compared. The ZERO-FILL format area (p280) is empty.
+# Not compared pair by pair: Appendix A (p601 to 656, the general formats); the pages looked at repeat the body. Its report writer and debugging headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, verbs in A.6 such as p631, p632, p638) show a broken-image placeholder instead of a picture.
+# The book has no chapters for the report writer, debugging, segmentation, DBCS, XML syntax extension, RM/COBOL, Microsoft, Data General, Siemens or ACUCOBOL (Appendix A p601 points to the Additional Topics book), and no managed (JVM, .NET) syntax: those families are absent.
+# Verdicts:
+#   same      the picture draws the syntax of the spec: no difference seen in words, brackets, alternatives or dialect boxes (a box around a whole format is noted, not counted)
+#   differs   the picture draws other syntax; the note says what
+#   absent    no picture of the family in the body; the note says why
+#   ne-only   a format of NE 4.0 J with no family
+# Slips: a misspelt keyword (ROLLBLACK, FORM for FROM) counts as same and is noted; a wrong operand or choice (condition-1 for condition-name-1, integer-1 for literal-1, a choice drawn twice) counts as differs and is noted as a probable slip.
+# family	NE4.0 page	verdict	note
+BKUIUIWNSY01IMG	-	absent	dialect syntax (ACUCOBOL-GT): not in this book; Appendix A (p601) points to the Additional Topics book for it
+BKUIUIWNSY02IMG	-	absent	dialect syntax (ACUCOBOL-GT): not in this book; Appendix A (p601) points to the Additional Topics book for it
+BKUIUIWNSY03IMG	-	absent	dialect syntax (ACUCOBOL-GT): not in this book; Appendix A (p601) points to the Additional Topics book for it
+CLASSIDID2010IMG	p.126	differs	5.3 CLASS-ID (typed text, not a picture): [ IS FINAL ] only, no PARTIAL or ABSTRACT
+DELEGATEID2010IMG	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+ENDMARKERID2010IMG	p.119	same	4.3 end marker
+ENUMID2010IMG	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-003D2E80-8466-4EE3-BC11-8119A04FF671	-	absent	the spec starts at 8.0; not in NE 4.0
+GUID-05E825F2-86C7-428A-88D1-94C8DBC7F8AD	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-0663983E-39ED-41F3-B820-C527A00242F3	p.587	same	18.2.6 IF directive (typed text; the spec starts at 5.0): >>IF constant-conditional-expression-1 [ text-1 ] [ >>ELSE [ text-2 ] ] >>END-IF
+GUID-0740A5E1-E861-4B1D-B305-254535DBBA7B	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-089C6A29-68F8-4C5F-9F15-079FEA4F829C	-	absent	ULENGTH: chapter 11 has no Unicode functions
+GUID-08D4E27F-2FA0-4899-92C6-714CE8320DEA	-	absent	the spec starts at 5.0; not in NE 4.0
+GUID-09582974-899A-4995-9FC8-B6EF614F7868	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-09861D8F-C782-4269-AC06-6F9E2D523E00	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34	p.404	differs	12.6 CHAIN: no ON EXCEPTION or ON OVERFLOW phrase; BY VALUE literal-1 [ SIZE IS identifier-2 ] where the spec has integer-1 [ SIZE IS integer-2 ]
+GUID-0A827FF0-2AF0-49C4-94FF-2F4F5A6BC94B	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-0C9AF9FA-84E6-467B-8336-FED89B855246	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-0DF76551-1D44-4B61-BFCE-9616564F77A8	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-11257470-2B70-4CF0-A450-A107431A2BD7	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-1178AD23-034B-41A7-8AC5-ABEEB83BC946	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E	-	absent	the spec starts at 5.0; not in NE 4.0
+GUID-11A5C99A-59FE-4572-9BE1-CAAAF7E2CD3B	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-11E58AD1-E341-412E-9F08-DDF25034F581	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-120E9C49-153C-4499-A1B4-892D103C31CF	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+GUID-1216C8E3-92B2-4447-A8FC-523E5B338F8C	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-12D6F9E9-4B11-4BD8-A6EF-F99049009BBA	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-133F7EF0-9A25-4CB5-B7D5-51E0C52B748A	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-13482D7C-3F51-4C09-BAD7-DFDC026DB2D7	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-14C1BFE4-6B61-4F86-BC76-0172B2BFF4CB	-	absent	the spec starts at 5.0; not in NE 4.0
+GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493	-	absent	the spec starts at 7.0; not in NE 4.0
+GUID-1822C6C6-89A6-4365-8BE9-89A16ED46E40	-	absent	the spec starts at 7.0; not in NE 4.0
+GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-19C46888-347A-4429-A4BD-B6733DBC2594	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+GUID-1B9CC09E-167F-4640-A71E-9256D95F2E4B	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0	p.479	differs	15.1 NE 4.0 draws PERFORM as the four formats basic, TIMES, UNTIL and VARYING (rows lrpdfb13-16), not as out-of-line and in-line formats; no NET JVM inline-declaration
+GUID-1CDEB574-FD3E-4B22-AEA8-54C7F3F14041	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+GUID-1DA1E20E-DD2B-4F2A-9E98-70F407B13D7F	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-23BEDA32-A46D-4E09-9292-B5A3CCCD8FB2	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-279929B9-7449-4E76-9541-BD19DFF728A5	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+GUID-27D6C615-0638-461D-BFA2-FC746383BE0C	-	absent	the spec starts at 8.0; not in NE 4.0
+GUID-2936B490-C36E-4F99-9C95-A7A7B034AE5F	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B	p.236	differs	8.26 USAGE: no ( integer-1 ) after BINARY, COMP, COMP-4 or COMP-5; no BIT; no NET JVM types (CHARACTER, class-name, CONDITION-VALUE, DECIMAL, OBJECT, STRING) and no EVENT after OBJECT REFERENCE; COMP drawn without a box; COMP-5 boxed MF XOPEN OS/390
+GUID-2A8A67B5-4CB1-40C1-8450-4D7D153E6434	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E	p.374	differs	12.1 ACCEPT format 2: DATE [ YYYYMMDD ], DAY [ YYYYDDD ], DAY-OF-WEEK (boxed ANS85) and TIME only; no DATE-AND-TIME or DAY-AND-TIME
+GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-2E962680-1B04-479D-9509-82295C9EFFF4	p.114	differs	4.2 compilation group: the same choices without the NET definitions (delegate, enum, operator, valuetype)
+GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F	-	absent	the spec starts at 8.0; not in NE 4.0
+GUID-2F3635EB-D392-4368-97A4-C45948886661	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-2F64F727-FC4E-4814-965B-AF9A498DEED3	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-2F7146F0-ADD0-44A1-9DC2-02770CB6722E	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-30277FCB-100A-4407-9EB1-AE222EE707EB	-	absent	DBCS support syntax: no DBCS chapter in this book
+GUID-331BF2A9-A570-432E-B453-3035AF75A24D	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-33597538-8F44-40C4-AD3C-8AB52AD1E2CD	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-37768407-623E-4FD9-A466-8D69480826D7	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-384CA591-7CE3-41AD-B6C2-E04A19A6B7B0	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-39FA2022-6091-4704-BF68-02E1D91BABCD	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-3C4C384E-7623-42A9-B6ED-00C186A12570	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-3D15DAE2-EFFC-4D22-9775-FDC8B65255C6	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-3E11AFEC-002D-4EE1-94CE-AE80AAEFB861	p.446	same	13.12 INSPECT format 2
+GUID-3EC44C91-7A88-4E77-B9AF-92B40DE01604	-	absent	the spec starts at 8.0; not in NE 4.0
+GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F	p.285	differs	10.2 procedure division header format 1: no OPTIONAL before data-name-1; [ RETURNING data-name-4 ] boxed ISO2002 (the spec boxes it ENT VSC2 OSVS OS390)
+GUID-4336DCA4-61DC-4233-9918-5074EF628F86	p.205	differs	8.15 OCCURS format 2: integer-2 only, no UNBOUNDED (boxed ENT in the spec)
+GUID-44434CA3-005B-4CFE-9BEA-46B709424D58	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7	-	absent	13.12 INSPECT has formats 1-4 only (p446); no TRAILING format
+GUID-461206A0-9DD5-4B65-97E3-AB85A218F770	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-4651A6A5-99DE-4374-8859-A277AEF4577C	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-479B0384-A14C-497D-938D-9BED2AB28BA3	-	absent	UVALID: chapter 11 has no Unicode functions
+GUID-47BAA2A3-BD5A-4D13-BE12-1263327FE10F	p.446	same	13.12 INSPECT format 3
+GUID-49AC93D0-D118-4AEB-9DB4-7B56C4CE0A4A	p.440	same	13.10 IF, THEN boxed OSVS ANS85, OTHERWISE boxed OSVS, END-IF boxed ANS85
+GUID-4CEDEAB2-A979-47FE-B4BE-A153ECED6C78	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-4D853FB7-4FA6-4243-91AB-791473982EB9	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+GUID-4E4ADEB5-EEAE-4FA8-9FAE-FC059BD11B76	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE	-	absent	15.1 PERFORM format 3 of the spec (VARYING THROUGH, KEY/VALUE, USING local-name) is managed syntax; NE 4.0 has no such format
+GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-507DB86F-6B40-48CF-93F9-C3DE678C880F	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-52989D8B-864E-4CD5-A406-5C462373A226	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E	p.389	differs	12.4 CALL format 1: BY CONTENT takes identifier-4, literal-3 or LENGTH OF identifier-5 and BY VALUE identifier-6, literal-1 [ SIZE IS literal-2 ] or LENGTH OF identifier-7, with no arithmetic expression; BY VALUE is boxed MF (the spec boxes it MF COB370)
+GUID-542ED781-3322-476D-9921-D077A49F87E9	p.447	same	13.12 INSPECT format 4 (CONVERTING), boxed ANS85
+GUID-54329B52-3484-462F-902F-178FA0B80367	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-56416943-AF54-4F46-BEC2-1DD2C107D787	p.151	same	6.2.4 class-specifier
+GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34	-	absent	alphanumeric operands comparison: 10.4.1.1 has no format of its own for it (the general format on page 294 covers it)
+GUID-566C33AF-0D9D-4A51-9373-7779C6F0EA61	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-56C6A560-8839-425B-8576-009A1C30B1ED	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-58631C6D-1382-472C-82D7-2DEAC332E8C3	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-59636E7F-5B06-4FA1-9B90-31C2A27E6587	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-59F456BD-787C-49C8-B7C4-4140B925B043	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B	p.512	differs	16.3 SET format 2 (condition names): FALSE boxed, the repetition boxed MF only (the spec: no box on FALSE, repetition boxed MF NET JVM)
+GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349	p.442	same	13.11 INITIALIZE; category-list drawn as ALPHABETIC, ALPHANUMERIC, ALPHANUMERIC-EDITED, DATA-POINTER (ISO2002 MF), DBCS (MF VSC2), NATIONAL, NATIONAL-EDITED (ISO2002 MF), NUMERIC, NUMERIC-EDITED, OBJECT-REFERENCE, PROGRAM-POINTER (ISO2002 MF)
+GUID-5C44960A-C114-4662-A9A9-A963549976A1	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-5D2A7FDC-7BCD-4ECE-A27F-EA18973D8374	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-5EE24FE6-0405-4521-8B63-CC50AB9A69C1	-	absent	>>DEFINE is not in 18.2 (p583-588) of NE 4.0
+GUID-6175E0CB-B14E-4A2D-9602-3A1AD9546BE7	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-628E45F0-8C6B-444E-A771-E39B07E23EBF	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2	p.294	same	10.4.1.1 relation condition: NE 4.0 draws this operand list (identifier, literal, arithmetic expression, index name) as the general format of the relation condition
+GUID-64EF8F43-564F-4339-B534-EAA693CE1A6A	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-6503CD8F-C9CD-4F5F-9E7B-BB126E480431	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-651DDF89-8289-4FD4-83C8-9779BD96363D	-	absent	the spec starts at 7.0; not in NE 4.0
+GUID-6528D8C4-88D9-487C-B869-589962AA42B7	p.151	same	6.2.4 interface-specifier
+GUID-680B224B-38F3-4997-8585-48B69C76D4C9	-	absent	the spec starts at 5.0; not in NE 4.0
+GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116	-	absent	the spec starts at 8.0; not in NE 4.0
+GUID-70DC1648-9BFA-4C1A-83F7-51C016295093	p.151	same	6.2.4 property-specifier
+GUID-718D1097-B3FD-4178-8197-8CCED1D2F27E	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-727B842B-E1A1-4210-BC15-D98163B814AD	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-7313A3DF-55E7-4836-A729-F3E4F6896E45	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-744EA489-2028-4843-B824-C6F625684F2F	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-75666983-2D4F-4DA9-9AB2-1382F5C7163C	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-76466D08-3D72-4B33-93C4-CD7C45D0159B	-	absent	COPY format 3 (Fujitsu JOINING): 18.1.1 has one COPY format
+GUID-7691A938-367F-4C32-BBA3-3F6D499895E6	p.159	differs	6.3.2 file control entry format 4 (indexed): SHARING WITH adds READ ONLY
+GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3	p.479	differs	15.1 as G-1C3D56C7: no separate in-line format; no NET JVM inline-declaration and no MF ISO2002 NET JVM AFTER box
+GUID-7829092E-91D5-44BC-8BD2-E72D06B76B31	p.586	differs	18.2.5 EVALUATE directive format 1 (the spec starts at 5.0): present in NE 4.0; source text-1 is outside the THROUGH bracket, so it may follow a WHEN without THROUGH
+GUID-79A3B97F-AE8F-4E53-B1D5-68790F0BE8DF	-	absent	the spec starts at 5.0; not in NE 4.0
+GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A	-	absent	SET of CONDITION-VALUE is managed syntax; not in NE 4.0
+GUID-7F66976D-2CEB-4584-9165-640D1EFE2DA7	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-81641E74-444C-47FA-9E2E-C41FAFF56644	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-81D704E6-825B-4E53-A604-65C74166762D	p.586	same	18.2.5 EVALUATE directive format 2 (>>EVALUATE TRUE; the spec starts at 5.0)
+GUID-820A7196-D7FD-41EE-A7A9-3F23CF159E15	-	absent	UWIDTH: chapter 11 has no Unicode functions
+GUID-826CC815-249A-47F3-9E3F-8687B3B0C44D	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-846684AB-89AE-4ECA-81E4-73C651A98581	-	absent	the spec starts at 5.0; not in NE 4.0
+GUID-8869DDAB-EAE5-413A-907F-7C7B925B5C41	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-88A576ED-F9BF-4AA1-8DEB-A197565C68A6	-	absent	COPY format 4 (Fujitsu DISJOINING): 18.1.1 has one COPY format
+GUID-895E0A58-709C-4944-BAC6-21F9AAEE2596	p.263	same	9.9 CONTROL clause, the attribute keywords allowed in the control value
+GUID-8A3CA9A1-3A38-42F4-9EA9-81129B956D5E	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-8DFE6307-C6BF-464D-8A0C-20A528E38BE4	-	absent	ACCEPT FROM ENVIRONMENT (format 6): 12.1 draws formats 1 to 5 only
+GUID-8ECCA4E9-8D3C-4F0C-A056-90D82CD7D359	-	absent	COPY format 2 (Hitachi PREFIXING/SUFFIXING): 18.1.1 has one COPY format
+GUID-9065B63C-5B3F-4924-97BC-BD3DC32F258E	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-924AD690-08EE-4983-BCAD-D6DE0D989609	-	absent	SET CONTENT (array content) is managed syntax; not in NE 4.0
+GUID-92EF57AD-2280-41E3-B11F-3F1D35B53212	-	absent	the spec starts at 7.0; not in NE 4.0
+GUID-93C595A6-788A-4C5F-B242-5CC2C4E2A9B5	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-94F4AF3B-3C9C-4519-AF35-1AA3FBFECAE6	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-958C77DD-6861-430C-811B-3D876931B8C0	p.151	differs	6.2.4 REPOSITORY: class, interface, program, property and function specifiers only, no NET delegate or enum specifier
+GUID-966A7D65-1631-4134-B25B-4BCC949A765E	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-988723B4-20EB-4FAB-BB8A-C905096689D3	-	absent	NET enum-specifier: 6.2.4 has none
+GUID-9B718B40-2336-4ED1-AC97-C2165B2562F4	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-9CE96DF9-9457-4DAF-8197-B95F6B23CD82	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-9DC35258-8915-49FF-A749-703A1350E671	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39	p.209	same	8.16 PICTURE
+GUID-9E570BF6-3B61-4C13-B26A-412BC3B87E7B	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-9E6464A9-4A67-4E44-AB7A-7268FCF02BCF	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-A0E3FF58-F372-4588-8B12-A3A8E8FE303E	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-A29D74AC-6851-4133-ACCA-12DE6DE42414	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41	p.244	differs	8.27 VALUE format 3, boxed MF: the constant expression is drawn in place, VALUE IS { literal-5 | NEXT | LENGTH OF identifier-1 | START OF identifier-2 } [ { + | - | * | / | AND | OR } { integer-1 | NEXT | LENGTH OF identifier-3 | START OF identifier-4 } ] ...
+GUID-A3722925-09A7-4B1C-9373-55AABE97BB72	-	absent	the spec starts at 7.0; not in NE 4.0
+GUID-A39F9673-A55C-4072-9436-7756E53215BA	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-A3F68AA4-DFC3-4C53-9A0A-3C8AC738C66D	-	absent	the spec starts at 5.0; not in NE 4.0
+GUID-A564417D-F9CC-48E1-8613-AAC360267733	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-A79BE08E-68C5-4BB6-A69C-2D74C1143007	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-AA225442-024F-49F4-8C6F-224FAE927D1E	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-AA41CC19-4E55-46AC-9BD4-115C2548F271	p.151	same	6.2.4 program-specifier
+GUID-AA6C5B10-316D-45E2-989B-C4ECE107DACF	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-AB3FF1CF-7C6A-47C9-9BD8-CCB9EF6B3B0A	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B	-	absent	JSON GENERATE: not in NE 4.0 (text search of p1-600)
+GUID-AC747432-0BC8-49BE-8DC9-1043A672C23D	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-AF08148C-F045-41BF-8D30-64C2188BDDBA	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD	p.130	differs	5.6 METHOD-ID: no AS literal-2 after the property name, no REDEFINE, no NET access modifiers, ABSTRACT, CUSTOM-ATTRIBUTE or FOR
+GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-B06EF9E6-B4F0-49DB-A554-3AD8B315B11C	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+GUID-B1058764-C7CA-461D-A723-5D6D8FCF9C1F	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B	p.122	differs	5.1 identification division: no NET paragraphs (delegate-id, enum-id, operator-id, valuetype-id); ID boxed OSVS VSC2 MF, REMARKS boxed OSVS as in the spec
+GUID-B4ED2598-FF11-4333-840E-20B240C98DEA	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-B59C563A-10BC-42B3-B3F4-8D770C5C3617	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-B6315C0C-610E-4A95-8AC3-EEDB260E268A	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-B6ABC36A-2731-49BB-B371-4393DFD6DB61	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-B76959B4-E1C8-4EA7-A6B3-356F01AD0826	p.244	differs	constant-expression (spec from 5.0): NE 4.0 draws a narrower form inside VALUE format 3 (8.27): no SIZE, DATE-COMPILED, parentheses, EXCLUSIVE OR or NOT, and the operands after an operator are integer-1, NEXT, LENGTH OF and START OF only
+GUID-B920BABB-A067-44D7-9093-00BA839DCE59	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-BA83AAC3-DE3A-4842-B38E-939A19BDB8B7	-	absent	STOP ITERATOR is managed syntax; NE 4.0 STOP has formats 1-2 only (p538)
+GUID-BAC342D0-673B-4775-BD5D-1BE9DB681975	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D	p.188	differs	8.2 data description entry format 1: USAGE and OCCURS are drawn out in full (USAGE also lists EVENT-POINTER, FLOAT-SHORT, FLOAT-LONG, MONITOR-POINTER, MUTEX-POINTER, OBJECT REFERENCE, SEMAPHORE-POINTER, THREAD-POINTER, typedef-name-1), a VALUE IS literal-1 and a VALUE IS | VALUES ARE literal-2 [ THRU literal-3 ] ... line; no VALUE ... FROM ( subscript ) form, no PROPERTY and no NET JVM clauses; the picture is cut off at the foot of the page after VALUE, so SYNCHRONIZED, JUSTIFIED, BLANK WHEN and ANY LENGTH are not shown
+GUID-BBD63924-59F3-4111-89BF-8BE7F8FCBEEE	-	absent	>>EVALUATE FALSE: 18.2.5 has formats 1 and 2 only (p586)
+GUID-BC58F069-A6EB-4CE5-9CCE-78228FE26CD8	-	absent	the spec starts at 5.0; not in NE 4.0
+GUID-BCF10108-9F8F-4AB3-9319-A4DAF8B5C90E	p.151	same	6.2.4 function-specifier format 1 (user-defined)
+GUID-BDFEB990-447D-4E03-B93A-CE5A1A5923FB	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-BEC9A678-FA4A-46DF-A3C7-E8CA33509428	p.540	same	16.7 STRING
+GUID-BEFE7D3F-04FB-4899-A41F-D37696904801	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-C15CCEE4-CCD8-4F5F-8CDD-AFB5344AC4F3	p.151	same	6.2.4 function-specifier format 2 (intrinsic)
+GUID-C1E6F5C5-3181-4CA5-AD21-F7094FF54A10	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-C2794E6B-651A-4285-9F70-D769B73D812C	p.586	same	18.2.4 defined condition (typed text; the spec starts at 5.0): compilation-variable-name-1 IS [ NOT ] DEFINED, IS written without brackets (underlines not visible)
+GUID-C37C8AC1-3FA2-4752-9E87-A443D9680B14	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-C417ACF5-DACD-4E9C-AE71-A0A32C080DCC	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-C4662DEF-19A6-4B82-9C11-188230D46C95	-	absent	UPOS: chapter 11 has no Unicode functions
+GUID-C49355E8-0466-49FE-89E7-0DB7F2D64B05	-	absent	SET SIZE (array size) is managed syntax; NE 4.0 SET has formats 1-16 only (p512-514)
+GUID-C74EFDFF-591F-4C81-A954-72E8BBF57C8A	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-C79668E3-B8AE-4CCC-B5E1-4065D18B81BB	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58	p.157	differs	6.3.2 file control entry format 2 (line sequential): no RECORD DELIMITER; SHARING WITH adds READ ONLY and is boxed ISO2002 (the spec boxes it MF); PASSWORD drawn without a box
+GUID-C858519F-7D8C-46F0-95C9-E76416320A9B	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-C88F0B8F-AFE4-4AEE-AAD7-998F6D43F10F	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-C995F192-7A7E-4364-A7FF-0F6CD635CD22	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-CA13B7CA-EF29-4B5B-8F14-365C7731B50F	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942	-	absent	SET data assignment with = is managed syntax; not in NE 4.0
+GUID-CC160DE6-8556-4310-BF8C-373F40024209	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-CC1F738A-466B-403C-9588-0B55F98EE16C	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-CC6330AE-FE2C-4017-AFD1-33F722483202	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-CC7AE3C9-9CBB-40FB-A43E-F68A84CAC505	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-CCCCC604-AFD0-41C3-BC47-ECB709723CFA	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-CEC56D88-6C6A-4208-92CE-8B1D363CE254	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-CECE5B23-01FA-48F6-9711-FDBE9B6197B7	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-D063F048-2CC6-4F06-BEFE-25492E76F30E	p.136	same	6.2 configuration section
+GUID-D2247C4E-B5E2-4A5B-AD20-80BED537680D	-	absent	USUPPLEMENTARY: chapter 11 has no Unicode functions
+GUID-D3C3B626-228F-4129-87AA-EA68E59552E9	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-D757EF4D-28E0-462E-B50C-298B37CB82BD	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-D782A2EF-7CAE-40A4-A060-3E5BF4FADCB1	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-D7B34C6C-8A53-4EE4-A134-26AA6F1AD2A4	-	absent	USUBSTR: chapter 11 has no Unicode functions
+GUID-D8820FEE-516E-44C4-B4D1-DDBD3D9E369A	-	absent	the spec starts at 9.0; not in NE 4.0
+GUID-D8CE0A3D-AC3E-4FDC-9A8A-0E444597CB3D	-	absent	NET delegate-specifier: 6.2.4 has none
+GUID-D98D505C-991D-45B9-B6A9-A76EB1928223	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18	-	absent	COMPUTE format 2 (boolean): 12.9 draws one format only
+GUID-DB2BF052-107F-4BA0-AF02-65AF6B7E99C8	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-DD6E037E-3BA0-451D-B607-2BA19919315C	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-DE5C25AD-269B-4FEE-8DD1-AD4534B743AB	-	absent	the spec starts at 7.0; not in NE 4.0
+GUID-DE841EF9-6C34-47E5-80B3-51F8D19A278F	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-DEEDFECB-74EF-47FF-AAA0-8C9FE539A5B8	-	absent	the spec starts at 8.0; not in NE 4.0
+GUID-DFCD0020-35BF-4FAF-83E7-507150680859	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-E062B05B-9519-41F6-831A-C9E046F97962	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-E2C30DB8-39A6-4BBC-9B04-C9AFCA7D00BB	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-E5D100E0-BA03-4B26-A998-1FC04CF8730F	-	absent	the spec starts at 6.0; not in NE 4.0
+GUID-E65B76A3-2337-432B-AC21-F34D530302C2	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-E680C92B-2CBF-4411-9F72-FC9D4307D7F8	p.140	differs	6.2.3 SPECIAL-NAMES: after the switch or system name, two more choices without a mnemonic name, ON STATUS IS condition-name-1 [ OFF STATUS IS condition-name-2 ] and OFF STATUS IS condition-name-2 [ ON STATUS IS condition-name-1 ]; the rest (ALPHABET to CRT STATUS) as in the spec
+GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-E9E78C9E-A3AD-423E-8300-92F573A95356	p.414	same	12.13 DISPLAY format 1
+GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-EE1CD0E2-524F-4D68-9186-9383BE9C0AA7	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF	p.189	differs	8.2 data description entry format 3 (level 88): [ WHEN SET TO FALSE literal-4 ] boxed MF, without IS before literal-4 (the spec has [ IS ] and boxes it ISO2002 MF)
+GUID-EF684172-FC8A-497D-A879-2D96E7C57057	p.446	same	13.12 INSPECT format 1, the repetitions boxed ANS85
+GUID-EF801D78-D8FA-43CB-8B1E-D9B2DFE5D5EA	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-F5B0C316-E4CD-4260-A297-3D8FB802F387	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-F6C97724-2D0B-4454-8F19-46F633863CE4	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-F772A985-2BEE-4F53-9B90-5384D821CE4B	-	absent	not in NE 4.0: no such statement or clause in chapters 8-18 (text search of p1-600)
+GUID-F78E46E0-D9E0-4D1D-B22B-1C03C765BFDD	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-F9CE37EA-BB53-403D-91D7-C63A8691BAFA	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-FB81E549-CC80-44F0-BF40-678F0370FEF2	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+GUID-FCE41781-4391-4E69-A843-9CAEAB3A368E	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+HRLHLHCLAN03IMG	p.28	same	2.2.4.2.2 floating-point numeric literal
+HRLHLHCLAN04IMG	p.32	same	2.2.4.6 concatenation expression
+HRLHLHCLAN20IMG	p.60	differs	2.6.5.1 qualification format 1: the last qualifier is { file-name-1 | cd-name-1 } (communication description name), which the spec lacks
+HRLHLHCLAN21IMG	p.60	same	2.6.5.1 qualification format 2
+HRLHLHCLAN22IMG	p.60	same	2.6.5.1 qualification format 3
+HRLHLHCLAN23IMG	p.60	same	2.6.5.1 qualification format 4, boxed MF XOPEN
+HRLHLHCLAN24IMG	p.62	differs	2.6.5.1 subscripting: no arithmetic-expression-1 (the spec has it boxed ISO2002 MF); ALL and +/- integer-2 boxed ANS85 as in the spec
+HRLHLHCLAN26IMG	p.70	differs	2.6.5.6 identifier format 2: the last qualifier also takes cd-name (communication description name)
+HRLHLHCLAN27IMG	p.70	same	2.6.5.6 identifier format 1: function-identifier-1 boxed ANS85
+HRLHLHCLAN30IMG	p.65	same	2.6.5.4 function-identifier
+HRLHLHCLAN31IMG	p.28	same	2.2.4.3 national literal, format 1
+HRLHLHCLAN32IMG	p.29	same	2.2.4.3 national literal, format 2 (NX)
+HRLHLHCLAN33IMG	p.73	same	2.6.5.8 inline method invocation
+HRLHLHCLAN34IMG	p.74	same	2.6.5.9 object view
+HRLHLHCLAN35IMG	p.70	same	2.6.5.6 identifier, numbered format 6 in NE 4.0
+HRLHLHCLAN36IMG	p.75	same	2.6.5.11 program-address-identifier: OF drawn as an optional word, not underlined
+HRLHLHCOMP01IMG	p.590	same	18.3.1 BASIS
+HRLHLHCOMP02IMG	p.576	same	18.1.1 COPY, external-file-name literal boxed XOPEN MF OSVS VSC2, library literal and SUPPRESS boxed OSVS VSC2 MF, LEADING/TRAILING boxed ISO2002 MF
+HRLHLHCOMP03IMG	p.591	same	18.3.2 DELETE (BASIS)
+HRLHLHCOMP04IMG	p.594	same	18.5.1 $DISPLAY format 1
+HRLHLHCOMP05IMG	p.598	same	18.6.1 EJECT
+HRLHLHCOMP06IMG	p.596	same	18.5.2 $ELSE
+HRLHLHCOMP07IMG	p.596	same	18.5.3 $END
+HRLHLHCOMP08IMG	p.597	same	18.5.4 $IF format 1
+HRLHLHCOMP09IMG	p.597	same	18.5.4 $IF format 2
+HRLHLHCOMP10IMG	p.593	same	18.4.1 -INC
+HRLHLHCOMP11IMG	p.593	same	18.4.2 ++INCLUDE
+HRLHLHCOMP12IMG	p.592	same	18.3.3 INSERT (BASIS)
+HRLHLHCOMP13IMG	p.581	same	18.1.2 REPLACE format 1
+HRLHLHCOMP14IMG	p.581	same	18.1.2 REPLACE format 2
+HRLHLHCOMP15IMG	p.599	same	18.6.2 SKIP1, SKIP2, SKIP3
+HRLHLHCOMP16IMG	p.600	same	18.6.3 TITLE
+HRLHLHCOMP23IMG	p.597	same	18.5.4 $IF format 3
+HRLHLHCOMP24IMG	p.595	same	18.5.1 $DISPLAY format 2
+HRLHLHDBCS01IMG	-	absent	DBCS support syntax: no DBCS chapter in this book
+HRLHLHDBCS02IMG	-	absent	DBCS support syntax: no DBCS chapter in this book
+HRLHLHDDGI01IMG	-	absent	dialect syntax (Data General): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDDGI02IMG	-	absent	dialect syntax (Data General): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDDGI03IMG	-	absent	dialect syntax (Data General): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDEBU01IMG	-	absent	no debugging chapter; WITH DEBUGGING MODE appears only inside the SOURCE-COMPUTER format (6.2.1 p136, row HRLHLHPDF202IMG)
+HRLHLHDEBU02IMG	-	absent	debugging module: no debugging chapter in this book; Appendix A A.6 shows broken-image placeholders where such verbs would go
+HRLHLHDEBU03IMG	-	absent	debugging module: no debugging chapter in this book; Appendix A A.6 shows broken-image placeholders where such verbs would go
+HRLHLHDEBU04IMG	-	absent	debugging module: no debugging chapter in this book; Appendix A A.6 shows broken-image placeholders where such verbs would go
+HRLHLHDMSO01IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO02IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO03IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO04IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO06IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO07IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO08IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO09IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO10IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO11IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDMSO12IMG	-	absent	dialect syntax (Microsoft COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDRMF01IMG	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDRMF02IMG	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDRMF03IMG	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDRMF07IMG	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDRMF08IMG	-	absent	dialect syntax (RM/COBOL): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDSNI01IMG	-	absent	dialect syntax (Siemens BS2000): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHDSNI02IMG	-	absent	dialect syntax (Siemens BS2000): not in this book; Appendix A (p601) points to the Additional Topics book for it
+HRLHLHEDBC01IMG	-	absent	DBCS support syntax: no DBCS chapter in this book
+HRLHLHGLOS01IMG	p.731	same	glossary, division header (typed text): PROCEDURE DIVISION [ { USING | CHAINING } data-name-1 [ data-name-2 ] ... ]
+HRLHLHOOXT01IMG	p.566	differs	17.2 class definition: CLASS-ID. class-name-1 [ IS ABSTRACT | IS EXTERNAL ] [ DATA IS ... ] [ INHERITS FROM class-name-2 [ WITH DATA ] ]; no AS literal-1, no IS FINAL, a single inherited class, no USING
+HRLHLHOOXT02IMG	p.567	same	17.3 class extension
+HRLHLHOOXT03IMG	p.568	same	17.4 class body format 1 (CLASS-CONTROL with "external-name-1")
+HRLHLHOOXT04IMG	p.569	same	17.4 class body format 2
+HRLHLHOOXT05IMG	p.570	same	17.5 class object
+HRLHLHOOXT06IMG	p.571	same	17.6 object program
+HRLHLHOOXT07IMG	p.571	same	17.7 method
+HRLHLHOOXT08IMG	p.573	same	17.8 method interface definition, INVOKED AS with AS not underlined
+HRLHLHOOXT09IMG	p.573	same	17.8 verb signature: < OBJECT >, < SELF >, < THIS >, < data-name-3 >, compulsory word, noise word, parentheses
+HRLHLHOOXT10IMG	p.176	same	7.5 object-storage section
+HRLHLHOOXT12IMG	p.299	same	10.4.1.1.3 comparison of object items
+HRLHLHPDF12907IMG	p.433	same	13.6 EXHIBIT
+HRLHLHPDF202IMG	p.136	same	6.2.1 SOURCE-COMPUTER
+HRLHLHPDF203IMG	p.137	same	6.2.2 OBJECT-COMPUTER
+HRLHLHPDF205IMG	p.155	same	6.3.1 FILE-CONTROL paragraph, FILE-CONTROL boxed MF
+HRLHLHPDF206IMG	p.156	differs	6.3.2 file control entry format 1 (record sequential): SHARING WITH { ALL OTHER | NO OTHER | READ ONLY }, READ ONLY not in the spec; the rest as in the spec
+HRLHLHPDF208IMG	p.158	differs	6.3.2 file control entry format 3 (relative): SHARING WITH adds READ ONLY
+HRLHLHPDF210IMG	p.160	same	6.3.2 file control entry format 5 (sort-merge)
+HRLHLHPDF211IMG	p.168	same	6.3.3 I-O-CONTROL: SAME AREA file-name-3 { file-name-4 } ... as in the spec (the brace before file-name-4 is the same glyph as the one before file-name-5)
+HRLHLHPDF212IMG	-	absent	CONSTRAINTS paragraph (generics): not in this book
+HRLHLHPDF301IMG	p.183	same	8.1 file description entry format 1 (record sequential)
+HRLHLHPDF302IMG	p.184	same	8.1 file description entry format 2 (line sequential), boxed MF XOPEN
+HRLHLHPDF303IMG	p.185	same	8.1 file description entry format 3 (relative and indexed)
+HRLHLHPDF304IMG	p.186	same	8.1 sort-merge file description entry
+HRLHLHPDF305IMG	p.174	same	7.3 working-storage section
+HRLHLHPDF306IMG	p.177	same	7.6 local-storage section
+HRLHLHPDF308IMG	p.189	same	8.2 data description entry format 2 (level 66)
+HRLHLHPDF310IMG	p.189	differs	8.2 data description entry format 4 (level 78), boxed MF: VALUE IS { integer-5 | NEXT | START OF data-name-1 | LENGTH OF data-name-2 } [ { + | - | * | / | AND | OR } { integer-1 | NEXT | START OF data-name-3 | LENGTH OF data-name-4 } ] ...; no literal, constant-boolean, TRUE or FALSE choice as in the spec
+HRLHLHPDF311IMG	p.193	same	8.4 BLANK WHEN ZERO
+HRLHLHPDF312IMG	p.193	same	8.5 BLOCK CONTAINS
+HRLHLHPDF313IMG	p.194	same	8.6 CODE-SET
+HRLHLHPDF314IMG	p.195	same	8.7 DATA RECORDS
+HRLHLHPDF315IMG	p.196	same	8.8 data-name and FILLER
+HRLHLHPDF316IMG	p.197	same	8.9 EXTERNAL: AS boxed ISO2002, BY boxed MF, as the spec of 2.1 to 3.0
+HRLHLHPDF317IMG	p.198	same	8.10 GLOBAL
+HRLHLHPDF318IMG	p.199	same	8.11 JUSTIFIED
+HRLHLHPDF319IMG	p.200	same	8.12 LABEL RECORDS
+HRLHLHPDF320IMG	p.201	same	8.13 level number
+HRLHLHPDF321IMG	p.202	same	8.14 LINAGE
+HRLHLHPDF322IMG	p.204	same	8.15 OCCURS format 1
+HRLHLHPDF325IMG	p.175	same	7.4 thread-local-storage section
+HRLHLHPDF330IMG	p.172	same	7.1 data division, general description
+HRLHLHPDF333IMG	-	absent	OCCURS format 3 (OCCURS ANY): 8.15 draws formats 1 and 2 only
+HRLHLHPDF401IMG	p.211	same	8.16 PICTURE, rule of external floating-point items
+HRLHLHPDF402IMG	p.223	same	8.18 RECORD format 1
+HRLHLHPDF403IMG	p.223	same	8.18 RECORD format 2, boxed ANS85
+HRLHLHPDF404IMG	p.223	same	8.18 RECORD format 3
+HRLHLHPDF405IMG	p.226	same	8.19 RECORDING MODE format 1
+HRLHLHPDF406IMG	p.226	same	8.19 RECORDING MODE format 2, boxed MF
+HRLHLHPDF407IMG	p.226	same	8.19 RECORDING MODE format 3, boxed MF
+HRLHLHPDF408IMG	p.227	same	8.20 REDEFINES
+HRLHLHPDF409IMG	p.229	same	8.21 RENAMES
+HRLHLHPDF410IMG	p.231	same	8.22 SIGN
+HRLHLHPDF411IMG	p.232	same	8.23 SYNCHRONIZED
+HRLHLHPDF412IMG	p.234	same	8.25 TYPEDEF
+HRLHLHPDF414IMG	p.244	same	8.27 VALUE format 1
+HRLHLHPDF415IMG	p.244	same	8.27 VALUE format 2, [ WHEN SET TO FALSE IS literal-4 ] boxed MF
+HRLHLHPDF417IMG	p.250	same	8.28 VALUE OF format 1
+HRLHLHPDF419IMG	p.219	same	8.17 PROPERTY
+HRLHLHPDF420IMG	p.245	same	8.27 VALUE format 4 (FROM ... TO), boxed ISO2002 MF
+HRLHLHPDF421IMG	-	absent	VALUE format 5 (VALUE TRUE | FALSE): 8.27 draws formats 1 to 4 only
+HRLHLHPDF500IMG	p.180	same	7.8 screen section
+HRLHLHPDF501IMG	p.253	differs	9.1 screen description entry: FROM { identifier-6 | integer-2 } where the spec has literal-2; the picture is cut off at the foot of the page after REQUIRED, so PROMPT, OCCURS, FULL and ZERO-FILL are not shown; the rest as in the spec
+HRLHLHPDF502IMG	p.256	same	9.2 AUTO
+HRLHLHPDF503IMG	p.257	same	9.3 BACKGROUND-COLOR
+HRLHLHPDF504IMG	p.258	same	9.4 BELL
+HRLHLHPDF505IMG	p.259	same	9.5 BLANK
+HRLHLHPDF506IMG	p.260	same	9.6 BLANK WHEN ZERO in the screen section
+HRLHLHPDF507IMG	p.260	same	9.7 BLINK
+HRLHLHPDF508IMG	p.261	same	9.8 COLUMN
+HRLHLHPDF509IMG	p.262	same	9.9 CONTROL clause of the screen section (the spec is on the RM/COBOL page)
+HRLHLHPDF511IMG	p.264	same	9.10 ERASE
+HRLHLHPDF512IMG	p.265	same	9.11 FOREGROUND-COLOR
+HRLHLHPDF513IMG	p.266	same	9.12 FROM
+HRLHLHPDF514IMG	p.267	same	9.13 FULL
+HRLHLHPDF515IMG	p.268	same	9.14 GRID
+HRLHLHPDF516IMG	p.268	same	9.15 HIGHLIGHT
+HRLHLHPDF517IMG	p.269	same	9.16 JUSTIFIED in the screen section
+HRLHLHPDF518IMG	p.269	same	9.17 LEFTLINE
+HRLHLHPDF519IMG	p.270	same	9.18 LINE
+HRLHLHPDF520IMG	p.271	same	9.19 LOWLIGHT
+HRLHLHPDF521IMG	p.272	same	9.20 OCCURS in the screen section
+HRLHLHPDF522IMG	p.273	same	9.21 OVERLINE
+HRLHLHPDF523IMG	p.273	same	9.22 PICTURE in the screen section
+HRLHLHPDF524IMG	p.274	same	9.23 PROMPT
+HRLHLHPDF525IMG	p.275	same	9.24 REQUIRED
+HRLHLHPDF526IMG	p.276	same	9.25 REVERSE-VIDEO
+HRLHLHPDF527IMG	p.276	same	9.26 SECURE
+HRLHLHPDF528IMG	p.277	same	9.27 SIGN in the screen section
+HRLHLHPDF529IMG	p.277	same	9.28 SIZE
+HRLHLHPDF530IMG	p.278	same	9.29 TO
+HRLHLHPDF531IMG	p.279	same	9.30 UNDERLINE
+HRLHLHPDF532IMG	p.279	same	9.31 USAGE in the screen section
+HRLHLHPDF533IMG	p.279	same	9.32 USING
+HRLHLHPDF534IMG	p.280	same	9.33 VALUE in the screen section
+HRLHLHPDF535IMG	p.280	same	9.34 ZERO-FILL, boxed MF; the format area on p280 is empty in the PDF, the heading and the rules (p281) name the single word ZERO-FILL
+HRLHLHPDF601IMG	p.282	same	10.1 procedure division format 1 (with sections)
+HRLHLHPDF602IMG	p.283	same	10.1 procedure division format 2 (without sections)
+HRLHLHPDF604IMG	p.285	same	10.2 procedure division header format 2, boxed MF
+HRLHLHPDF605IMG	-	absent	numeric operands comparison: 10.4.1.1 has no format of its own for it (the general format on page 294 covers it)
+HRLHLHPDF606IMG	p.297	same	10.4.1.1.1 comparison of pointer items
+HRLHLHPDF607IMG	p.298	differs	10.4.1.1.2 comparison of procedure-pointer items (spec from 5.0): NE 4.0 has it, with identifier-1 and identifier-2 (not object identifiers) and EQUALS without NOT
+HRLHLHPDF608IMG	p.299	differs	10.4.1.2 class condition: the picture reads NUMERIC, ALPHABETIC-LOWER and, boxed ANS85, ALPHABETIC-LOWER, ALPHABETIC-UPPER, class-name-1; ALPHABETIC is missing (a slip of the drawing)
+HRLHLHPDF609IMG	p.302	same	10.4.1.3 condition-name condition
+HRLHLHPDF610IMG	p.303	same	10.4.1.5 sign condition
+HRLHLHPDF611IMG	p.305	same	10.4.2.1 negated simple condition
+HRLHLHPDF612IMG	p.306	same	10.4.2.2 combined and negated combined condition
+HRLHLHPDF613IMG	p.307	same	10.4.3 abbreviated combined relation condition
+HRLHLHPDF615IMG	p.283	same	10.1 procedure division format 3 (interface object or factory), boxed ISO2002 MF
+HRLHLHPDF616IMG	p.295	same	10.4.1.1 table of relational operators (greater)
+HRLHLHPDF617IMG	p.295	same	10.4.1.1 table of relational operators (less)
+HRLHLHPDF618IMG	p.295	same	10.4.1.1 table of relational operators (equal), IS <> boxed MF
+HRLHLHPDF619IMG	p.295	same	10.4.1.1 table of relational operators (greater or equal), boxed ANS85
+HRLHLHPDF620IMG	p.295	same	10.4.1.1 table of relational operators (less or equal), boxed ANS85
+HRLHLHPDF621IMG	p.295	same	10.4.1.1 table of relational operators (EQUALS), boxed MF
+HRLHLHPDF622IMG	p.295	same	10.4.1.1 table of relational operators (UNEQUAL), boxed MF
+HRLHLHPDF623IMG	p.296	same	10.4.1.1 table of relational operators (EXCEEDS), boxed MF
+HRLHLHPDF624IMG	p.304	same	10.4.1.7 INSTANCE-OF condition
+HRLHLHPDF701IMG	p.337	same	11.9 ABS
+HRLHLHPDF702IMG	p.338	same	11.9 ACOS
+HRLHLHPDF703IMG	p.338	same	11.9 ANNUITY
+HRLHLHPDF704IMG	p.339	same	11.9 ASIN
+HRLHLHPDF705IMG	p.339	same	11.9 ATAN
+HRLHLHPDF706IMG	p.340	same	11.9 CHAR
+HRLHLHPDF707IMG	p.341	same	11.9 CHAR-NATIONAL
+HRLHLHPDF708IMG	p.341	same	11.9 COS
+HRLHLHPDF709IMG	p.342	same	11.9 CURRENT-DATE
+HRLHLHPDF710IMG	p.343	same	11.9 DATE-OF-INTEGER
+HRLHLHPDF711IMG	p.344	same	11.9 DAY-OF-INTEGER
+HRLHLHPDF712IMG	p.346	same	11.9 DISPLAY-OF
+HRLHLHPDF713IMG	p.346	same	11.9 E
+HRLHLHPDF714IMG	p.347	same	11.9 EXP
+HRLHLHPDF715IMG	p.347	same	11.9 EXP10
+HRLHLHPDF716IMG	p.348	same	11.9 FACTORIAL
+HRLHLHPDF717IMG	p.348	same	11.9 FRACTION-PART
+HRLHLHPDF718IMG	p.349	same	11.9 INTEGER
+HRLHLHPDF719IMG	p.349	same	11.9 INTEGER-OF-DATE
+HRLHLHPDF720IMG	p.350	same	11.9 INTEGER-OF-DAY
+HRLHLHPDF721IMG	p.350	same	11.9 INTEGER-PART
+HRLHLHPDF722IMG	p.351	same	11.9 LENGTH
+HRLHLHPDF723IMG	p.352	same	11.9 LENGTH-AN
+HRLHLHPDF724IMG	p.352	same	11.9 LOG
+HRLHLHPDF725IMG	p.353	same	11.9 LOG10
+HRLHLHPDF726IMG	p.353	same	11.9 LOWER-CASE
+HRLHLHPDF727IMG	p.354	same	11.9 MAX
+HRLHLHPDF728IMG	p.355	same	11.9 MEAN
+HRLHLHPDF729IMG	p.355	same	11.9 MEDIAN
+HRLHLHPDF730IMG	p.356	same	11.9 MIDRANGE
+HRLHLHPDF731IMG	p.356	same	11.9 MIN
+HRLHLHPDF732IMG	p.357	same	11.9 MOD
+HRLHLHPDF733IMG	p.358	same	11.9 NATIONAL-OF
+HRLHLHPDF734IMG	p.359	same	11.9 NUMVAL
+HRLHLHPDF735IMG	p.359	same	11.9 NUMVAL (argument format 1)
+HRLHLHPDF736IMG	p.359	same	11.9 NUMVAL (argument format 2)
+HRLHLHPDF737IMG	p.360	same	11.9 NUMVAL-C
+HRLHLHPDF738IMG	p.360	same	11.9 NUMVAL-C (argument format 1)
+HRLHLHPDF739IMG	p.360	same	11.9 NUMVAL-C (argument format 2)
+HRLHLHPDF740IMG	p.361	same	11.9 ORD
+HRLHLHPDF741IMG	p.361	same	11.9 ORD-MAX
+HRLHLHPDF742IMG	p.362	same	11.9 ORD-MIN
+HRLHLHPDF743IMG	p.362	same	11.9 PI
+HRLHLHPDF744IMG	p.363	same	11.9 PRESENT-VALUE
+HRLHLHPDF745IMG	p.363	same	11.9 RANDOM
+HRLHLHPDF746IMG	p.364	same	11.9 RANGE
+HRLHLHPDF747IMG	p.365	same	11.9 REM
+HRLHLHPDF748IMG	p.365	same	11.9 REVERSE
+HRLHLHPDF749IMG	p.366	same	11.9 SIGN
+HRLHLHPDF750IMG	p.366	same	11.9 SIN
+HRLHLHPDF751IMG	p.367	same	11.9 SQRT
+HRLHLHPDF752IMG	p.367	same	11.9 STANDARD-DEVIATION
+HRLHLHPDF753IMG	p.368	same	11.9 SUM
+HRLHLHPDF754IMG	p.369	same	11.9 TAN
+HRLHLHPDF755IMG	p.369	same	11.9 UPPER-CASE
+HRLHLHPDF756IMG	p.370	same	11.9 VARIANCE
+HRLHLHPDF757IMG	p.370	same	11.9 WHEN-COMPILED
+HRLHLHPDF801IMG	p.374	same	12.1 ACCEPT format 1
+HRLHLHPDF803IMG	p.374	same	12.1 ACCEPT format 3, boxed MF
+HRLHLHPDF804IMG	p.375	differs	12.1 ACCEPT format 4 (screen-name): COLUMN or COL only, no POSITION
+HRLHLHPDF805IMG	p.376	differs	12.1 ACCEPT format 5: COLUMN or COL only, no POSITION; PROMPT [ CHARACTER IS [ literal-1 ] ] with literal-1 optional
+HRLHLHPDF806IMG	p.386	same	12.2 ADD format 1
+HRLHLHPDF807IMG	p.386	same	12.2 ADD format 2, TO boxed ANS85 OSVS
+HRLHLHPDF808IMG	p.386	same	12.2 ADD format 3
+HRLHLHPDF809IMG	p.387	same	12.3 ALTER
+HRLHLHPDF811IMG	p.402	same	12.5 CANCEL
+HRLHLHPDF813IMG	p.405	same	12.7 CLOSE format 1 (record sequential)
+HRLHLHPDF814IMG	p.406	same	12.7 CLOSE format 2, drawn as file-name-1 [ WITH LOCK ] [ file-name-2 [ WITH LOCK ] ] ...
+HRLHLHPDF815IMG	p.410	same	12.8 COMMIT
+HRLHLHPDF816IMG	p.411	same	12.9 COMPUTE format 1, EQUAL boxed OSVS VSC2 MF
+HRLHLHPDF817IMG	p.412	same	12.10 CONTINUE
+HRLHLHPDF818IMG	p.412	same	12.11 DELETE
+HRLHLHPDF819IMG	p.413	same	12.12 DELETE FILE
+HRLHLHPDF821IMG	p.414	differs	12.13 DISPLAY format 2: column choice is COLUMN | COL only (no POSITION); COL not in an MF box
+HRLHLHPDF822IMG	p.415	differs	12.13 DISPLAY format 3: column choice COLUMN | COL only (no POSITION)
+HRLHLHPDF823IMG	p.420	same	12.14 DIVIDE format 1
+HRLHLHPDF824IMG	p.420	same	12.14 DIVIDE format 2
+HRLHLHPDF825IMG	p.420	same	12.14 DIVIDE format 3
+HRLHLHPDF826IMG	p.421	same	12.14 DIVIDE format 4 (drawn across two pictures)
+HRLHLHPDF827IMG	p.421	same	12.14 DIVIDE format 5
+HRLHLHPDF828IMG	p.423	same	13.1 ENTER
+HRLHLHPDF901IMG	p.424	same	13.2 ENTRY format 1, BY REFERENCE and BY VALUE boxed MF
+HRLHLHPDF902IMG	p.424	same	13.2 ENTRY format 2, boxed MF
+HRLHLHPDF903IMG	p.427	same	13.3 EVALUATE, partial-expression boxed MF (drawn in five pictures; the WHEN keyword is outside the rendered strips)
+HRLHLHPDF904IMG	p.430	same	13.4 EXAMINE format 1
+HRLHLHPDF905IMG	p.430	same	13.4 EXAMINE format 2
+HRLHLHPDF906IMG	p.432	same	13.5 EXEC(UTE) format 2
+HRLHLHPDF907IMG	p.434	same	13.7 EXIT format 3, boxed MF
+HRLHLHPDF908IMG	p.434	same	13.7 EXIT format 1
+HRLHLHPDF909IMG	p.434	same	13.7 EXIT format 2, boxed MF
+HRLHLHPDF911IMG	p.434	same	13.7 EXIT format 4, GIVING/RETURNING boxed MF, drawn as { [ ADDRESS OF ] identifier-1 | integer-1 }
+HRLHLHPDF912IMG	p.438	same	13.8 GOBACK, GIVING/RETURNING boxed MF, drawn as { [ ADDRESS OF ] identifier-1 | integer-1 }
+HRLHLHPDF913IMG	p.439	same	13.9 GO TO format 1
+HRLHLHPDF914IMG	p.439	same	13.9 GO TO format 2
+HRLHLHPDF921IMG	p.434	same	13.7 EXIT format 5, boxed ISO2002 MF
+HRLHLHPDF922IMG	p.452	differs	13.13 INVOKE: OMITTED and the arithmetic-expression choices (BY CONTENT, BY VALUE) are boxed ISO2002 MF; the spec has them unboxed
+HRLHLHPDF923IMG	p.434	same	13.7 EXIT format 6, boxed ISO2002
+HRLHLHPDF924IMG	p.431	same	13.5 EXEC(UTE) format 1, boxed OSVS VSC2 MF; the text after CICS, SQL or DLI is named text-data
+HRLHLHPDFA01IMG	p.458	same	14.1 MERGE, IS boxed OSVS, the repeated GIVING file boxed ANS85
+HRLHLHPDFA02IMG	p.462	same	14.2 MOVE format 1
+HRLHLHPDFA03IMG	p.462	same	14.2 MOVE format 2, the repetition of identifier-2 boxed OSVS MF
+HRLHLHPDFA04IMG	p.468	same	14.3 MULTIPLY format 1
+HRLHLHPDFA05IMG	p.468	same	14.3 MULTIPLY format 2
+HRLHLHPDFA06IMG	p.469	same	14.4 NEXT SENTENCE
+HRLHLHPDFA07IMG	p.469	same	14.5 NOTE
+HRLHLHPDFA08IMG	p.470	same	14.6 ON
+HRLHLHPDFA09IMG	p.471	same	14.7 OPEN format 1 (record sequential)
+HRLHLHPDFA10IMG	p.472	same	14.7 OPEN format 2 (line sequential, relative, indexed)
+HRLHLHPDFA12IMG	p.472	same	14.7 OPEN format 3 (synchronization items), typed text
+HRLHLHPDFB06IMG	p.491	same	15.2 READ format 1 (record sequential), WITH LOCK boxed MF, NOT AT END boxed ANS85
+HRLHLHPDFB07IMG	p.491	same	15.2 READ format 2 (line sequential), boxed MF
+HRLHLHPDFB08IMG	p.491	same	15.2 READ format 3 (relative and indexed), PREVIOUS and WITH LOCK boxed MF
+HRLHLHPDFB09IMG	p.492	same	15.2 READ format 4 (relative)
+HRLHLHPDFB10IMG	p.492	differs	15.2 READ format 5 (indexed): split-key-name boxed MF only (the spec boxes it ISO2002 MF)
+HRLHLHPDFB11IMG	p.499	same	15.3 RELEASE
+HRLHLHPDFB12IMG	p.500	same	15.4 RETURN
+HRLHLHPDFC02IMG	p.501	same	15.5 REWRITE format 2 (record sequential)
+HRLHLHPDFC03IMG	p.501	same	15.5 REWRITE format 3 (relative and indexed)
+HRLHLHPDFC04IMG	p.505	same	15.6 ROLLBACK (the picture misspells it ROLLBLACK)
+HRLHLHPDFC05IMG	p.506	same	16.1 SEARCH format 1; the statement after WHEN is optional in an MF-boxed bracket, END-SEARCH boxed ANS85
+HRLHLHPDFC06IMG	p.506	differs	16.1 SEARCH ALL: the third WHEN choice is drawn as condition-1 and condition-2 (the spec: condition-name-1, condition-name-2), probably a slip; the AND branch reuses arithmetic-expression-1
+HRLHLHPDFC07IMG	p.511	same	16.2 SERVICE
+HRLHLHPDFC08IMG	p.512	same	16.3 SET format 1 (switches), boxed ANS85
+HRLHLHPDFC10IMG	p.512	same	16.3 SET format 3 (data pointers), boxed MF VSC2, ADDRESS OF with OF required
+HRLHLHPDFC11IMG	p.512	differs	16.3 SET format 4 (pointer arithmetic): { pointer-name-3 } ... only, no ADDRESS OF identifier choice; LENGTH OF identifier-4 without parentheses
+HRLHLHPDFC12IMG	p.513	same	16.3 SET format 5 (index assignment)
+HRLHLHPDFC13IMG	p.513	same	16.3 SET format 6 (index arithmetic)
+HRLHLHPDFC14IMG	p.513	differs	16.3 SET format 7 (procedure pointers), boxed MF: ENTRY { identifier-8 | integer-1 } (the spec: literal-1), probably a slip
+HRLHLHPDFC15IMG	p.524	same	16.4 SORT format 1, IS boxed OSVS, WITH DUPLICATES boxed ANS85
+HRLHLHPDFC16IMG	p.525	same	16.4 SORT format 2 (table sort), boxed MF
+HRLHLHPDFC17IMG	p.532	same	16.5 START format 1 (relative)
+HRLHLHPDFC18IMG	p.533	same	16.5 START format 2 (indexed), split-key-name and WITH SIZE boxed MF
+HRLHLHPDFC19IMG	p.538	same	16.6 STOP format 1
+HRLHLHPDFC20IMG	p.538	same	16.6 STOP format 2, boxed MF
+HRLHLHPDFC22IMG	p.542	same	16.8 SUBTRACT format 1
+HRLHLHPDFC23IMG	p.542	same	16.8 SUBTRACT format 2
+HRLHLHPDFC24IMG	p.542	same	16.8 SUBTRACT format 3
+HRLHLHPDFC25IMG	p.544	same	16.9 TRANSFORM (CHARACTERS not underlined)
+HRLHLHPDFC26IMG	p.544	same	16.10 UNLOCK
+HRLHLHPDFC28IMG	p.549	same	16.12 USE format 1, GLOBAL boxed ANS85, GIVING boxed OSVS
+HRLHLHPDFC29IMG	p.549	same	16.12 USE format 2 (record sequential), boxed OSVS VSC2
+HRLHLHPDFC30IMG	p.549	same	16.12 USE format 3 (relative and indexed), boxed OSVS VSC2
+HRLHLHPDFC31IMG	p.555	same	16.14 WRITE format 1, FROM literal and TAB/FORMFEED boxed MF, END-OF-PAGE phrases boxed ANS85
+HRLHLHPDFC32IMG	p.555	same	16.14 WRITE format 2, boxed OSVS (the picture misspells FROM as FORM)
+HRLHLHPDFC33IMG	p.555	same	16.14 WRITE format 3, boxed OSVS VSC2 MF, NOT INVALID KEY and END-WRITE boxed MF (FROM misspelt FORM)
+HRLHLHPDFC34IMG	p.556	same	16.14 WRITE format 4 (relative and indexed) (FROM misspelt FORM)
+HRLHLHPDFC35IMG	p.513	same	16.3 SET format 8 (object references), boxed ISO2002 MF
+HRLHLHPDFC36IMG	p.513	same	16.3 SET format 9 (event pointer value), boxed MF
+HRLHLHPDFC37IMG	p.513	same	16.3 SET format 10 (event pointer address)
+HRLHLHPDFC38IMG	p.514	same	16.3 SET format 11 (monitor pointer value)
+HRLHLHPDFC39IMG	p.514	same	16.3 SET format 12 (monitor pointer address)
+HRLHLHPDFC40IMG	p.501	same	15.5 REWRITE format 1 (line sequential), boxed MF
+HRLHLHPDFC41IMG	p.514	same	16.3 SET format 14 (mutex pointer address)
+HRLHLHPDFC42IMG	p.514	same	16.3 SET format 15 (semaphore pointer value)
+HRLHLHPDFC43IMG	p.514	same	16.3 SET format 16 (semaphore pointer address)
+HRLHLHPDFC44IMG	p.514	same	16.3 SET format 13 (mutex pointer value)
+HRLHLHPDFC45IMG	p.533	same	16.5 START format 3 (threads), boxed MF
+HRLHLHPDFC46IMG	p.552	differs	16.13 WAIT format 1 (thread): RETURNING INTO identifier-1 only (the spec: { pointer-1 | identifier-1 })
+HRLHLHPDFC47IMG	p.553	same	16.13 WAIT format 2 (event)
+HRLHLHPDFC48IMG	p.563	differs	16.9 XML PARSE: no ENCODING, RETURNING NATIONAL or VALIDATING phrase; PROCESSING PROCEDURE is required
+HRLHLHPDFC49IMG	-	absent	XML GENERATE: not in this book (chapter 16 has XML PARSE only)
+HRLHLHPDFC55IMG	-	absent	NE 4.0 has one data-pointer format (16.3 format 3, p512) and draws OF as required; no second format with ADDRESS [ OF ]
+HRLHLHPDFX05IMG	p.123	same	5.2 PROGRAM-ID format 1
+HRLHLHPDFX06IMG	p.123	same	5.2 PROGRAM-ID format 2
+HRLHLHPDFX07IMG	p.133	same	5.9 DATE-COMPILED
+HRLHLHPDFX08IMG	p.124	same	5.2 PROGRAM-ID format 3, boxed MF
+HRLHLHPDFX12IMG	p.128	differs	5.4 FACTORY paragraph (typed text): FACTORY only, no STATIC
+HRLHLHPDFX14IMG	p.129	same	5.5 OBJECT paragraph (typed text); the spec names neither 3.0 nor 4.0
+HRLHLHPDFX16IMG	p.132	same	5.8 FUNCTION-ID format 1 (typed text); the spec names neither 3.0 nor 4.0
+HRLHLHPDFX17IMG	p.132	same	5.8 FUNCTION-ID format 2 (typed text, so underlines are not shown); the spec names neither 3.0 nor 4.0
+HRLHLHPDFX20IMG	p.124	same	5.2 PROGRAM-ID format 4
+HRLHLHPDZ112IMG	p.115	same	4.2 call-prototype, boxed MF
+HRLHLHPDZ113IMG	p.116	same	4.2 program-definition, the boxes as in the spec
+HRLHLHPDZ114IMG	p.117	differs	4.2 class-definition: FACTORY only, no STATIC
+HRLHLHPDZ115IMG	p.117	same	4.2 interface-definition
+HRLHLHPDZ116IMG	p.118	differs	4.2 method-definition: format 1 only, no NET OPERATOR-ID format
+HRLHLHPDZ117IMG	p.115	same	4.2 function-prototype
+HRLHLHPDZ118IMG	p.116	same	4.2 function-definition
+HRLHLHPDZ119IMG	p.115	same	4.2 program-prototype
+HRLHLHRWRI01IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI02IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI03IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI04IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI05IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI06IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI07IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI08IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI09IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI10IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI11IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI12IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI13IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI14IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI15IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI16IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI17IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI18IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI19IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI20IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI21IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI22IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI23IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI24IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI25IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI26IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI27IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI28IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHRWRI29IMG	-	absent	report writer: no report writer chapter; Appendix A has the headings (A.3.1.5 p612, A.3.3 and A.3.4 p614, the verbs in A.6) with broken-image placeholders instead of pictures
+HRLHLHSEGM01IMG	-	absent	segmentation: no segmentation chapter in this book
+HRLHLHSEGM02IMG	-	absent	no segmentation chapter; SEGMENT-LIMIT appears only inside the OBJECT-COMPUTER format (6.2.2 p137, row HRLHLHPDF203IMG) and is treated as a comment
+HRLHLHXMLS01IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS02IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS03IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS04IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS05IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS06IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS07IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS08IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS09IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS10IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS11IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS12IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+HRLHLHXMLS13IMG	-	absent	XML syntax extension (XD files, XML I/O): not in this book
+INTERFACEID2010IMG	p.131	differs	5.7 INTERFACE-ID (typed text): no IS PUBLIC or INTERNAL, no attribute-clause; USING without the NET JVM box; the spec names neither 3.0 nor 4.0
+ITERATORID2010IMG	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+OPERATORIDEXT2010IMG	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+VALUETYPEID2010IMG	-	absent	managed (JVM/.NET) syntax: not in NE 4.0
+coloncolonpointers_guid-d7476b0f-919b-4771-b36	-	absent	the spec starts at 10.0; not in NE 4.0
+concat-expression-2	-	absent	the spec starts at 11.0; not in NE 4.0
+control_literal	-	absent	the spec starts at 12.0; not in NE 4.0
+converting-phrase-2-json-parse_guid-557e1ee7-9	-	absent	the spec starts at 11.0; not in NE 4.0
+converting-phrase-2_guid-a9804747-89c7-4d8e-b3	-	absent	the spec starts at 11.0; not in NE 4.0
+data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787	-	absent	the spec starts at 10.0; not in NE 4.0
+function-id-definition_guid-715f3638-107b-45be	-	absent	the spec starts at 11.0; not in NE 4.0
+function-id-prototype_guid-fecbb10f-1387-4b8b-	-	absent	the spec starts at 11.0; not in NE 4.0
+ignoring-phrase-1_guid-747d3026-f133-407c-8bd8	-	absent	the spec starts at 11.0; not in NE 4.0
+indicating-phrase-1_guid-10ea18f2-cb39-41bd-80	-	absent	the spec starts at 11.0; not in NE 4.0
+indicating_phrase_1_json_parse	-	absent	the spec starts at 11.0; not in NE 4.0
+json-parse-statement-mf-cobol_guid-eb630bc2-5a	-	absent	the spec starts at 11.0; not in NE 4.0
+lrpdf418	p.250	same	8.28 VALUE OF format 2 (FILE-ID), boxed MF
+lrpdf509	p.262	same	9.9 CONTROL clause: CONTROL IS identifier-1
+lrpdf829	p.390	same	12.4 CALL format 2 (program prototype), boxed ISO2002 MF
+lrpdfa11	p.472	same	14.7 OPEN sharing phrase: SHARING WITH { ALL OTHER | NO OTHER | READ ONLY }
+lrpdfb13	p.479	same	15.1 PERFORM format 1 (basic), procedure range boxed ANS85, in-line part boxed ANS85 with END-PERFORM boxed MF
+lrpdfb14	p.479	same	15.1 PERFORM format 2 (TIMES)
+lrpdfb15	p.480	same	15.1 PERFORM format 3 (UNTIL), WITH TEST boxed ANS85, EXIT boxed MF
+lrpdfb16	p.480	same	15.1 PERFORM format 4 (VARYING)
+lrpdfc48	p.563	same	16.9 XML PARSE (typed text): PROCESSING PROCEDURE, ON EXCEPTION, END-XML, as Enterprise Developer 3.0 and 4.0
+method_definition_format_2	-	absent	the spec starts at 11.0; not in NE 4.0
+move-format-3_guid-65484b9b-bc9b-4616-9183-d55	-	absent	the spec starts at 11.0; not in NE 4.0
+move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d	-	absent	the spec starts at 12.0; not in NE 4.0
+occurs-clause-format-4_guid-6c1d6850-e8dc-4144	-	absent	the spec starts at 9.0; not in NE 4.0
+qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e	-	absent	the spec starts at 10.0; not in NE 4.0
+set-size-of-dynamic_guid-ca163582-1519-4a3a-af	-	absent	the spec starts at 11.0; not in NE 4.0
+set_statement_format_24	-	absent	the spec starts at 12.0; not in NE 4.0
+set_statement_format_25	-	absent	the spec starts at 12.0; not in NE 4.0
+simple-condition-object-reference-comparison_h	-	absent	the spec starts at 11.0; not in NE 4.0
+unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9	p.545	same	16.11 UNSTRING
+using_phrase_2_json_parse	-	absent	the spec starts at 11.0; not in NE 4.0
+-	p.343	ne-only	11.9.11 DATE-TO-YYYYMMDD, 11.9.13 DAY-TO-YYYYDDD (345), 11.9.56 YEAR-TO-YYYY (372): typed formats, no family
+-	p.588	ne-only	18.2.7 >>REPOSITORY UPDATE { ON | OFF [ WITH CHECKING ] }: no family

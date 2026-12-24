@@ -1099,3 +1099,15 @@ Net Express 3.0 J《语言参考》正文的每张语法图都已对照 3.0 的�
 - DBCS：HRLHLHDBCS0X（VALUE (DBCS)，10.0 和 11.0 日文版，2.1 英文版）只规定字面量的类；Visual COBOL 2.3 日文版的 HRLHLHEDBC01 说 NCHAR 的 SPACE 受 DBSPACE 影响。
 - 网络：DuckDuckGo 英文（`DBSPACE "level 88" "$SET" Micro Focus`，无结果）和日文（`DBSPACE 条件名 $SET Micro Focus COBOL`）：Server Express 4.0 和 Visual COBOL 5.0 的 HRCDRHCDIR2J，以及一篇 $SET 教程（intronational.com），都没有涉及这种情况。通过 Playwright（无头 Chromium，2026-12-25）在 Bing 上用英文和日文查了 8 次（`DBSPACE "level 88" "$SET" Micro Focus COBOL`、`Micro Focus COBOL DBSPACE condition-name level 88`、`DBSPACE 条件名 $SET Micro Focus COBOL`、`DBSPACE NODBSPACE レベル88 SPACE 2バイト空白` 等）：没有结果，或只有无关结果（Microsoft 账户、关于“Micro”的 Wikipedia、股价、旅游），没有一条与 COBOL 有关，因此没有可打开的。Google：出现验证码，未使用。
 - 测试：cobaltite-interp 的 micro_focus_dbcs.rs 中的 `dbspace_later_set_level_88_hhbuchcomp08`。
+
+## Micro Focus：逐张读 Net Express 4.0 J 语言参考的图（T0440，2026-12-25）
+
+Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对照：678 个家族中，画法相同的 334 个，不同的 47 个，没有画出的 297 个。各行见 [mf-ne40-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne40-ja-reading.tsv)；规格和语法尚未修改（由 T0441 接入）。
+
+- 来源：`reference/micro-focus/net-express-4.0-ja/bklr.pdf`（741 页，2002 年），第 1 至 600 页。附录 A（第 601 至 656 页）重复一般格式；看过的页与正文一致。
+- 方法：图是高 1 像素的光栅条。将其合成带状区域后渲染，与各规格并排目视阅读；可提取的文本用于标题和关键字搜索。有些格式是排版文字，看不出下划线。
+- 没有的：本书没有报表编写器、调试、分段、DBCS、XML 语法扩展以及各方言（RM/COBOL、Microsoft、Data General、Siemens、ACUCOBOL-GT）的章节，也没有托管（JVM、.NET）语法。INSPECT 没有 TRAILING 格式（只有格式 1 至 4，第 446 页）。附录 A 中报表编写器和调试的格式处只有一个损坏图片的占位符。
+- 不同之处，例如：DISPLAY 格式 2 和 3 没有 POSITION；ACCEPT 没有 DATE-AND-TIME、DAY-AND-TIME 和 POSITION；CHAIN 没有 ON EXCEPTION 和 ON OVERFLOW；CALL 和下标不接受算术表达式；SET 指针运算没有 ADDRESS OF；WAIT 只返回到标识符；XML PARSE 没有 ENCODING、RETURNING NATIONAL 和 VALIDATING；OO 章的类定义（17.2，第 566 页）在 CLASS-ID 后没有 AS、FINAL 和 USING。
+- 早于规格的：DEFINED 条件、>>IF 指令和 >>EVALUATE TRUE 的画法与规格相同，而规格从 5.0 开始。带值的 >>EVALUATE 也有，形状略有不同。过程指针比较和常量表达式也有，但形式不同。
+- 图中的笔误都已记录。拼错的关键字算作相同（ROLLBLACK；WRITE 中把 FROM 写成 FORM）；错误的操作数或选项算作不同（字类条件中 ALPHABETIC-LOWER 出现两次；SEARCH ALL 中把 condition-name-1 写成 condition-1；SET … ENTRY 后把 literal-1 写成 integer-1）。
+- 没有家族的格式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD 和 YEAR-TO-YYYY（排版文字，第 343 至 372 页）以及 >>REPOSITORY UPDATE（第 588 页）。
