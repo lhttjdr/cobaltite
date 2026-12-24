@@ -5,7 +5,7 @@ use cobaltite_runtime::cics::{EibKind, EIB_FIELDS};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Number, Signs, Repr};
 
-use super::wrong;
+use super::{decide, unsettled, wrong};
 use crate::cics::Cics;
 use crate::executing::Problem;
 
@@ -111,7 +111,7 @@ pub fn in_ebcdic(cics: &Cics) -> Result<(), Problem> {
 pub fn known(name: &str, uses: &[&str], unknown: &[&str], is_started: bool) -> Result<(), Problem> {
     let Some(field) = uses.iter().find(|f| unknown.contains(f)) else { return Ok(()) };
     if is_started && !matches!(*field, "EIBDATE" | "EIBTIME") {
-        return wrong(format!("not supported: {name} uses {field}, which is not known in a task which START started"));
+        return unsettled(decide("UCI020"), format!("not supported: {name} uses {field}, which is not known in a task which START started"));
     }
     let key = match *field {
         "EIBTRNID" => "`cics.transaction`",
@@ -120,7 +120,7 @@ pub fn known(name: &str, uses: &[&str], unknown: &[&str], is_started: bool) -> R
         "EIBCPOSN" => "`cics.cursor`",
         "EIBAID" => "`cics.aid` or an input",
         "EIBDATE" | "EIBTIME" => "`now`",
-        _ => return wrong(format!("not supported: {field}, as it is not known what it has here")),
+        _ => return unsettled(decide("UCI021"), format!("not supported: {field}, as it is not known what it has here")),
     };
     wrong(format!("{name} uses {field}, so the description of the input needs {key}"))
 }

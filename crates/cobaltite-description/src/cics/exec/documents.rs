@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Done, Executes};
+use super::{decide, has, option, raised, unsettled, wrong, Done, Executes};
 use crate::executing::Problem;
 
 /// "Up to 32 levels of embedding are allowed."
@@ -150,7 +150,7 @@ pub trait Docs: Executes {
                 let name = self.name_in(c, "SYMBOL")?.unwrap_or_default();
                 let document = &self.state().documents.all[&token];
                 let Some(s) = document.symbols.get(name.trim_end().as_bytes()) else {
-                    return wrong(format!("not supported: SYMBOL('{name}') which has no value, as the API reference does not say what then: {}", c.text));
+                    return unsettled(decide("UCI013"), format!("not supported: SYMBOL('{name}') which has no value, as the API reference does not say what then: {}", c.text));
                 };
                 new.push(Piece::Data(s.value.clone()));
             }
@@ -161,7 +161,7 @@ pub trait Docs: Executes {
                     return raised("INVREQ", 2);
                 }
                 if name == "TOP" {
-                    return wrong(format!("not supported: BOOKMARK('TOP'), the bookmark which CICS has, as the API reference does not say what then: {}", c.text));
+                    return unsettled(decide("UCI014"), format!("not supported: BOOKMARK('TOP'), the bookmark which CICS has, as the API reference does not say what then: {}", c.text));
                 }
                 new.push(Piece::Bookmark(name));
             }
@@ -174,7 +174,7 @@ pub trait Docs: Executes {
                 return if given.first() == Some(&"BOOKMARK") {
                     raised("DUPREC", 0)
                 } else {
-                    wrong(format!("not supported: inserting the bookmark {m} which the document has already, as the API reference does not say what then: {}", c.text))
+                    unsettled(decide("UCI015"), format!("not supported: inserting the bookmark {m} which the document has already, as the API reference does not say what then: {}", c.text))
                 };
             }
         }
@@ -202,7 +202,7 @@ pub trait Docs: Executes {
             _ => at,
         };
         if document.pieces[at..to].iter().any(|p| matches!(p, Piece::Bookmark(_))) {
-            return wrong(format!("not supported: an overlay of bookmarks, as the API reference does not say whether they go too: {}", c.text));
+            return unsettled(decide("UCI016"), format!("not supported: an overlay of bookmarks, as the API reference does not say whether they go too: {}", c.text));
         }
         self.state_mut().documents.all.get_mut(&token).expect("it is there").pieces.splice(at..to, new);
         Ok(())
@@ -234,7 +234,7 @@ pub trait Docs: Executes {
                 }
                 Some(_) => {}
                 None => {
-                    return wrong(format!(
+                    return unsettled(decide("UCI017"), format!(
                         "not supported: the template command <!--{}-->, as RESP2 of TEMPLATERR is its offset, and the pages do not say from where it counts: {}",
                         String::from_utf8_lossy(command),
                         c.text
@@ -322,11 +322,11 @@ pub trait Docs: Executes {
             let list = self.sent_bytes(c, "SYMBOLLIST", self.part_of(c, "SYMBOLLIST", length)?, length)?.to_vec();
             for definition in list.split(|b| *b == delimiter) {
                 let Some(equals) = definition.iter().position(|b| *b == b'=') else {
-                    return wrong(format!("not supported: a symbol list with {:?}, which has no equals sign, as the pages do not say what then: {}", String::from_utf8_lossy(definition), c.text));
+                    return unsettled(decide("UCI018"), format!("not supported: a symbol list with {:?}, which has no equals sign, as the pages do not say what then: {}", String::from_utf8_lossy(definition), c.text));
                 };
                 let name = definition[..equals].to_vec();
                 if !is_symbol_name(&name) {
-                    return wrong(format!(
+                    return unsettled(decide("UCI019"), format!(
                         "not supported: the symbol {:?} which is not valid in a symbol list, as RESP2 of SYMBOLERR is its offset, and the pages do not say from where it counts: {}",
                         String::from_utf8_lossy(&name),
                         c.text

@@ -9,10 +9,11 @@
 
 use std::collections::BTreeMap;
 
+use cobaltite_rules::unspecified::Decision;
 use cobaltite_runtime::cics::{Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, wrong, Done, Executes, Stop};
+use super::{decide, has, option, quoted, raised, unsettled, wrong, Done, Executes, Stop};
 use crate::executing::Problem;
 
 /// The channel which all programs of the task can use.
@@ -101,15 +102,15 @@ const UTF16: [i128; 3] = [1200, 1201, 1202];
 ///     whose "endianness is determined by byte order mark". The sources do not agree.
 ///   - 1201 and 1202: no page says what a mark does there.
 /// - No page says what CICS does with an odd number of bytes; that is refused too.
-fn utf16_converted(mut data: Vec<u8>, from: i128, to: i128) -> Result<Vec<u8>, &'static str> {
+fn utf16_converted(mut data: Vec<u8>, from: i128, to: i128) -> Result<Vec<u8>, (Decision<'static>, &'static str)> {
     if data.len() % 2 != 0 {
-        return Err("the pages of CICS do not say what it does with UTF-16 data of an odd number of bytes");
+        return Err((decide("UCI003"), "the pages of CICS do not say what it does with UTF-16 data of an odd number of bytes"));
     }
     if matches!(data.get(..2), Some([0xFE, 0xFF] | [0xFF, 0xFE])) {
-        return Err(match from {
+        return Err((decide("UCI004"), match from {
             1200 => "the pages of CICS do not say whether it gives on a byte order mark at the start of data of CCSID 1200, and IBM's CCSID 1200 (encoding scheme 7200) and the Unicode Standard (D96, D98) do not settle it",
             _ => "the pages of CICS say nothing of a byte order mark in data of CCSID 1201 or 1202",
-        });
+        }));
     }
     if (from == 1202) != (to == 1202) {
         for unit in data.chunks_exact_mut(2) {
@@ -319,7 +320,7 @@ pub trait Containers: Executes {
         let (from, to) = (self.ccsid_of(from, c)?, self.ccsid_of(to, c)?);
         if UTF16.contains(&from) && UTF16.contains(&to) {
             return utf16_converted(data, from, to)
-                .or_else(|why| wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as {why}: {}", c.text)));
+                .or_else(|(decision, why)| unsettled(decision, format!("not supported: {verb} which converts from CCSID {from} to {to}, as {why}: {}", c.text)));
         }
         wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as which of them CICS converts between is not in the description: {}", c.text))
     }
@@ -348,7 +349,7 @@ pub trait Containers: Executes {
                 (false, false) => return raised("INVREQ", 4),
                 (true, false) => return raised("INVREQ", 1),
                 (false, true) => return raised("INVREQ", 2),
-                (true, true) => return wrong(format!("not supported: {}, without a channel, as the API reference does not say whether that is INVREQ 1 or 2", c.text)),
+                (true, true) => return unsettled(decide("UCI005"), format!("not supported: {}, without a channel, as the API reference does not say whether that is INVREQ 1 or 2", c.text)),
             },
         };
         let name = self.container_name(c, "CONTAINER")?;
@@ -405,7 +406,7 @@ pub trait Containers: Executes {
             false => self.ccsid_in(c, "INTOCCSID")?,
         };
         if no_conversion && into.is_some() {
-            return wrong(format!("not supported: {}, as the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into", c.text));
+            return unsettled(decide("UCI006"), format!("not supported: {}, as the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into", c.text));
         }
         // "The data was created with a data type of BIT. Code page conversion is not possible. The
         // data was returned without any code page conversion."
@@ -423,7 +424,7 @@ pub trait Containers: Executes {
             (done, None) => done,
             (Ok(()), Some(condition)) => raised(condition, 3),
             (Err(Stop::Raised(..)), Some(condition)) => {
-                wrong(format!("not supported: {}, as the API reference does not say which condition comes first, this or {condition} 3", c.text))
+                unsettled(decide("UCI007"), format!("not supported: {}, as the API reference does not say which condition comes first, this or {condition} 3", c.text))
             }
             (Err(e), Some(_)) => Err(e),
         }
@@ -456,7 +457,7 @@ pub trait Containers: Executes {
             None => self.area_in(c, "INTO")?.unwrap_or(0),
         };
         if offset.is_some() && rest.len() > most {
-            return wrong(format!("not supported: {}, as the API reference does not say whether LENGERR is raised when BYTEOFFSET leaves more than there is room for", c.text));
+            return unsettled(decide("UCI009"), format!("not supported: {}, as the API reference does not say whether LENGERR is raised when BYTEOFFSET leaves more than there is room for", c.text));
         }
         let n = rest.len().min(most);
         let at = self.part_of(c, "INTO", n)?;

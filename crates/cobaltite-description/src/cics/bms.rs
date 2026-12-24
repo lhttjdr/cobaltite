@@ -6,6 +6,8 @@
 //! pages of IBM: DFHMSD (dfhp47j), DFHMDI (dfhp47g), DFHMDF (dfhp473), "Writing BMS macros"
 //! (dfhp3cf) and "Building the output screen" (dfhp3c3). See docs/cics.md.
 
+use super::exec::{decide, unsettled_text};
+
 /// A mapset: what one file of macros has, from DFHMSD to DFHMSD TYPE=FINAL.
 #[derive(Clone, Debug)]
 pub struct Mapset {
@@ -182,7 +184,7 @@ fn statements(source: &[u8], encoding: Option<&str>) -> Result<Vec<Statement>, P
                 let start = (0..71).rev().find(|&k| starts[k]).unwrap_or(0);
                 let end = (72..l.len()).find(|&k| starts[k]).unwrap_or(l.len());
                 let bytes: String = l[start..end].iter().map(|b| format!("{b:02X}")).collect();
-                return Err((format!("the character X'{bytes}' is in columns 71 and 72, so it is not known whether column 72 continues the line"), number));
+                return Err((unsettled_text(decide("UCI001"), &format!("the character X'{bytes}' is in columns 71 and 72, so it is not known whether column 72 continues the line")), number));
             }
         }
         Ok(l.get(71).copied().unwrap_or(b' ') != b' ')
@@ -712,7 +714,7 @@ fn field(s: &Statement, map: &Map, encoding: Option<&str>) -> Result<Field, Stri
     // Micro Focus cuts it to LENGTH (BMSCH1083W).
     // A character whose bytes LENGTH cuts is refused: what BMS then puts on the screen is not told.
     if is_text && initial.len() > length && !cobaltite_core::util::character_starts_with(&initial, encoding)[length] {
-        return Err(format!("LENGTH={length} cuts a character of INITIAL in two; the pages do not say what BMS then does (BMSCH1083W)"));
+        return Err(unsettled_text(decide("UCI002"), &format!("LENGTH={length} cuts a character of INITIAL in two; the pages do not say what BMS then does (BMSCH1083W)")));
     }
     initial.truncate(length);
     // LEFT goes with BLANK and RIGHT with ZERO; without JUSTIFY, RIGHT,ZERO with NUM and

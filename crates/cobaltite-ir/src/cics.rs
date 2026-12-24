@@ -14,6 +14,7 @@ use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 pub use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::cics::{Command, Parts};
 use cobaltite_rules::options::CicsUnsupported;
+use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Reference, Section, Target};
 
 use crate::lower::Lowerer;
@@ -671,6 +672,17 @@ impl<'l> Reader<'l, '_> {
     }
 }
 
+/// The text of a refusal at a point of CICS which no manual settles (docs/unspecified-behaviour.md,
+/// `crates/cobaltite-rules/unspecified/cics.toml`), decided with the policy of the program: the text the
+/// place had, with the code of the point and what was searched. No point of CICS has a level which
+/// accepts it (`crates/cobaltite-rules/tests/unspecified_cics.rs`), so every policy refuses them.
+fn unsettled(decision: Decision, place: &str) -> String {
+    match decision {
+        Decision::Refuse(r) => r.with(place),
+        Decision::Accept { notice, .. } => unreachable!("{}: no point of CICS has a level which accepts it", notice.code),
+    }
+}
+
 fn number(n: i32) -> Operand {
     Operand::Number(Decimal::new(n as i128, 0), n.to_string().len() as u32)
 }
@@ -861,7 +873,8 @@ impl Lowerer<'_> {
             }
         }
         if given("COMMAREA") && given("CHANNEL") {
-            return error(&s, format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then"));
+            let place = format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then");
+            return error(&s, unsettled(registry().decide("UCI051", &self.program.settings.rules.unspecified), &place));
         }
         if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Read | CicsCommand::ReadNext | CicsCommand::ReadPrevious)
             && !given("INTO") && !given("SET") {
@@ -1195,7 +1208,8 @@ impl Lowerer<'_> {
             errors.push(fail(&r.node, format!("not supported: ADDRESS OF {}, which has the address of the EIB, other than in SET ADDRESS OF ... TO a pointer from ADDRESS EIB, {why}", r.name)));
         }
         for r in reads.unplaced {
-            errors.push(fail(&r.node, format!("not supported: {}, in a record which has the address of the EIB, as where it is in the record is not known", r.name)));
+            let place = format!("not supported: {}, in a record which has the address of the EIB, as where it is in the record is not known", r.name);
+            errors.push(fail(&r.node, unsettled(registry().decide("UCI052", &self.program.settings.rules.unspecified), &place)));
         }
         (reads.fields, [errors, self.whole_eib(division)].concat())
     }

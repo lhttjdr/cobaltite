@@ -419,11 +419,13 @@ fn a_roll_back_forgets_changes_and_messages() {
     check(&toml, &source, "DL/I ROLB\n  |001ALICE  \nDL/I CHKP 'CHK2    '\n  \n  |001ALICE  \n");
 }
 
+/// The abend after a status which the program does not get is DH and the status, "xx is the HLPI status code"
+/// (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, 1991, p. 263); HANDLE ABEND for it is not executed yet.
 #[test]
 fn exec_dli_in_cics() {
     let toml = format!("now = 2024-12-31T08:30:05+01:00\n[cics]\n[ims]\npsb = 'SHOPPSB'\n{SHOP}");
     let procedure = "DLI{GU SEGMENT(CUST) INTO(AREA)}.";
-    fails(&toml, &program("", "", "", &format!("CICS{{ASKTIME}}. {procedure}")), "the status TH");
+    fails(&toml, &program("", "", "", &format!("CICS{{ASKTIME}}. {procedure}")), "not supported: the abend DHTH, which ends the task or goes to the exit of HANDLE ABEND, after the status TH");
     let procedure = "CICS{ASKTIME}. DLI{SCHD PSB(OTHER) NODHABEND}. DISPLAY DIBSTAT.
         DLI{SCHD PSB(SHOPPSB)}. DLI{GU SEGMENT(CUST) INTO(AREA)}. DISPLAY DIBSTAT '|' AREA(1:10).
         DLI{TERM}. DLI{TERM}. DISPLAY DIBSTAT.

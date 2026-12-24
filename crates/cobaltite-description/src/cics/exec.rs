@@ -41,6 +41,7 @@ use std::collections::HashSet;
 use std::io::Write;
 use std::ops::Add;
 
+use cobaltite_rules::unspecified::{registry, Decision, Policy};
 use cobaltite_runtime::cics::{Command, Parts, Value};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind, Repr};
@@ -139,6 +140,33 @@ pub fn raised<T>(condition: &'static str, resp2: i32) -> Done<T> {
 
 pub fn wrong<T, E: From<Problem>>(text: impl Into<String>) -> Result<T, E> {
     Err(Problem::Text(text.into()).into())
+}
+
+/// What the resolver decides at a point of CICS which no manual settles, found while running
+/// (docs/unspecified-behaviour.md; the points are in `crates/cobaltite-rules/unspecified/cics.toml`).
+///
+/// It decides without the policy of the program, which does not reach the runtime: no point of
+/// CICS has a level which accepts it (no source may be measured for CICS, and none has a recorded
+/// choice), so every policy refuses them alike, and the text of `refuse` says that none accepts it.
+/// `crates/cobaltite-rules/tests/unspecified_cics.rs` keeps it so; a point which gets a choice needs
+/// the policy of the program here first.
+pub fn decide(code: &str) -> Decision<'static> {
+    registry().decide(code, &Policy::default())
+}
+
+/// The text of a refusal by [`decide`]: the text the place had, with the code of the point and what
+/// was searched.
+pub fn unsettled_text(decision: Decision, place: &str) -> String {
+    match decision {
+        Decision::Refuse(r) => r.with(place),
+        Decision::Accept { notice, .. } => unreachable!("{}: the policy of refuse accepts no point", notice.code),
+    }
+}
+
+/// Refuses at a point which no manual settles, as [`wrong`] refuses: with the text of the place, the
+/// code of the point and what was searched.
+pub fn unsettled<T, E: From<Problem>>(decision: Decision, place: impl Into<String>) -> Result<T, E> {
+    wrong(unsettled_text(decision, &place.into()))
 }
 
 pub fn option<'c, P: Parts>(c: &'c Command<P>, name: &str) -> Option<&'c Value<P>> {

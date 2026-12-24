@@ -1,3 +1,11 @@
 # Behaviour no manual settles: the points of the area dli (codes UDL000-UDL999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+#
+# The three places the inventory (T0356) proposed are no points (T0368); the search is in
+# docs/evidence.md, "CICS and DL/I: points no manual settles".
+
+[retired]
+UDL001 = "proposed by the inventory (T0356), the code of the abend after a status of EXEC DLI under CICS: CICS/MVS 2.1.2 Messages and Codes (SC33-0514-2, 1991) p. 263 gives it, DH and the status; that HANDLE ABEND gets it is not implemented yet (T0368)"
+UDL002 = "proposed by the inventory (T0356), going on to the next root where the roots are not in the order of their keys: their order is that of the database, which the description does not tell; not a point (T0368)"
+UDL003 = "proposed by the inventory (T0356), going on to the next root after roots were inserted: the same; not a point (T0368)"

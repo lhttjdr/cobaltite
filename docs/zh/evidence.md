@@ -3185,3 +3185,26 @@ Micro Focus 从 Visual COBOL 和 Enterprise Developer 6.0（级别 `MF"21"`）�
   - `run.comp-5`：COMP-5 是按机器字节顺序的 BINARY（LRM pp. 143-144），没有合适的取值。`run.program-names`：CALL 找名字“matches”的程序（UG p. 240），大小写是否有区别未说明，而作为单词的程序名其值为大写（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、每个文件都依赖的 5 条 `run.files.*` 规则，以及 RM/COBOL 没有对应功能的规则（函数、Debug、Report Writer、表的 SORT）：见 RM-run.toml。
 - **关于算术，查找过但没有答案**：`reference/rm-cobol/` 中 7.5、8.0、9 的语言参考手册和 7.5、8.0、9 的用户指南（7.5 和 8.0 的 UG 同样是 36 位；“Arithmetic Statements”没有中间结果的说明），11 和 12.07 至 12.14 的补充文档以及 10.01 的 readme（关于算术只有 Table 20（p. 204）的更正，以及字节少于图片所需的二进制数据项的 SIZE ERROR 修复 1066808）。DIVIDE 处的说明，即商和被除数超过 19 位时“the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement”（LRM p. 316；7.5 和 8.0 也有），暗示 COMPUTE 有限制，但没有说明。
 - **测试**：`run_rules_from_the_manuals` 和 `run_rules_not_told`（cobaltite-rules，`tests/rm_cobol.rs`）；`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp，`tests/rm_cobol.rs`）。
+
+<a id="cics-and-dli-points-no-manual-settles"></a>
+## CICS 与 DL/I：手册未确定的点（T0368，2026-12-24）
+
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 中 CICS 与 DL/I 的 55 处已对照 CICS/MVS 2.1.2（1991）检查；在 CICS TS 未说明之处它是证据。其中一部分已确定，43 处仍是登记表中的点（[unspecified-behaviour.md](unspecified-behaviour.md)），其余不是点。
+
+- **已确定，现在执行。**
+  - OVERFLOW、SIGNAL、SESSBUSY、SYSBUSY 的默认动作是 "ignore the condition"，RTEFAIL、RTESOME 是 "return control to the application program"（CICS TS 5.3 API 参考 SC34-7402-00；CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1 第 218、262 页）。
+  - ENDINPT 以 abend AEIH 结束任务，NOTALLOC 以 AEYY（CICS/MVS 2.1.2 Messages and Codes SC33-0514-2 第 232 页）。`reference/` 中 CICS TS 的页面未列出这两个代码。
+  - CICS 下 EXEC DLI 的状态之后的 abend 是 DH 加状态码："xx is the HLPI status code"（SC33-0514-2 第 263 页）。拒绝信息现在写出该代码；HANDLE ABEND 接收它尚未实现（[todo.md](../todo.md)）。
+- **已调查，未确定**（点保留）：
+  - 第二次 READ UPDATE：SC33-0512-1 第 84、99 页规定 READ UPDATE 未完成时为 INVREQ，代码已有（INVREQ 28）；但当时没有 TOKEN，所以 `UCI031`、`UCI034` 保留。
+  - 向已有记录的相对记录号 WRITE（`UCI032`）：两份手册的 DUPREC 都只说键（SC34-7402-00 DUPREC 150；SC33-0512-1 第 99 页）。
+  - 以其他长度 REWRITE ESDS 记录（`UCI033`）："The length of records in an ESDS or an RRDS can never be altered"（SC33-0512-1 第 81–82 页），没有写条件。
+  - EIB 字段（`UCI020`、`UCI021`）：SC33-0512-1 附录 A 描述了它们，但没有说设置它们的命令之外的值。
+  - 通道与容器、文档、WEB、SPOOL 和 START CHANNEL（`UCI003` 至 `UCI019`、`UCI022`、`UCI023`、`UCI035` 至 `UCI051`）：CICS/MVS 2.1.2 中没有。
+  - 其他没有默认动作或代码的条件（`UCI010`），如 NOSTG、NOJBUFSP、NOSPOOL、ALLOCERR、SPOLBUSY、TEMPLATERR：两份手册都没有。
+  - 含多字节字符的 BMS 宏（`UCI001`、`UCI002`）：SC33-0512-1 中没有；Enterprise Developer 的 BMSCH1083W 只说 INITIAL 被截到 LENGTH。
+- **不是点**（代码在 `cics.toml`、`dli.toml` 中退役）：
+  - Cobaltite 没有空间的存储（`UCI008`、`UCI024` 至 `UCI026`、`UCI028`、`UCI038`）：这是 Cobaltite 的限制；手册给出 NOSTG 和 LENGERR。
+  - 描述文件没有给出的内容：远程系统的 START 请求（`UCI011`），START NOCHECK 的本地排队（`UCI012`），数据库根段的顺序（`UDL002`、`UDL003`）。
+  - 运行中程序的加载模块的字节（`UCI027`）。
+- **测试**：`points_of_cics_and_dli_are_these`、`cics_points_are_refused_at_every_level`（cobaltite-rules，`tests/unspecified_cics.rs`）；`default_actions_of_conditions_sc33_0514_2`、`points_no_manual_settles_dfhp473` 以及用 `point` 固定的拒绝（cobaltite-interp，`tests/cics.rs`）。

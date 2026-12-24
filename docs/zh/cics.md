@@ -217,6 +217,7 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
 - 每个 `LINK` 和 `XCTL` 得到一个带新存储的程序。`CALL` 启动的程序保持其存储，与没有 CICS 时相同。如果它也有 `EXEC CICS`，则调用它时必须先传 `DFHEIBLK` 和 `DFHCOMMAREA`，因为翻译器需要这样。
 - 程序所处理的条件不适用于它所调用的程序，与 `CBLPSHPOP(ON)` 相同。如果被包含的程序有一个只由其外层程序处理的条件，则被拒绝（报错）。
 - 未被处理的条件以其异常终止码结束任务，例如 `NOTFND` 对应 `AEIM`。这种情况和 `ABEND` 都转到该程序的 `HANDLE ABEND LABEL`，或用 `LINK` 启动它的那些程序的 `HANDLE ABEND LABEL`。COBOL 本身的错误，例如不是数字的数字项，与没有 CICS 时一样结束程序，不会转到那里。
+- 默认动作为继续执行的条件：`EOC`、`RDATT`、`WRBRK`、`RETPAGE`、`EXPIRED`，以及 `OVERFLOW`、`SIGNAL`、`SESSBUSY`、`SYSBUSY`、`RTEFAIL`、`RTESOME`（CICS TS 5.3 API 参考）。`ENDINPT` 以 `AEIH`、`NOTALLOC` 以 `AEYY` 结束任务，依据 CICS/MVS 2.1.2 Messages and Codes（SC33-0514-2，1991）第 232 页。没有任何页面给出默认动作的条件被拒绝，即点 `UCI010`（[证据](evidence.md#cics-and-dli-points-no-manual-settles)）。
 - `HANDLE ABEND PROGRAM` 在发出它的程序所在的层级上运行该程序（它必须在源代码中），使用该层级的 COMMAREA 和通道，依据 CICS 的“How it works: Abend exit code”（dfht2c00140）和“Creating a program-level abend program or routine”（dfhp3mh）。
   - 出口在该程序运行前就被停用，所以其中的异常终止转到上面层级的出口。
   - 它的 `RETURN` 回到上一层级 `LINK` 之后；在最高层级则正常结束任务。

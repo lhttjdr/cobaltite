@@ -49,7 +49,9 @@ pub trait Commands: Executes {
         }
         let shown = String::from_utf8_lossy(&status).to_string();
         if self.dli().is_cics {
-            wrong(format!("the task ends with a DHxx abend, which no HANDLE ABEND gets here as its code is not known: the status {shown} after EXEC DLI {}", c.text))
+            // "xx is the HLPI status code" (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, 1991, p. 263, "DHxx (IMS)
+            // abend codes"), where the manuals of CICS TS in reference/ are silent. HANDLE ABEND is not executed for it yet.
+            wrong(format!("not supported: the abend DH{shown}, which ends the task or goes to the exit of HANDLE ABEND, after the status {shown} of EXEC DLI {}", c.text))
         } else {
             wrong(format!("the program ends with the abend U1041: the status {shown} after EXEC DLI {}", c.text))
         }
