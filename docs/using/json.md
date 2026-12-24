@@ -104,6 +104,7 @@ not by the text.
 | `check.syntax.skipped` | a clause which the grammar does not know, and skips |
 | `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
+| `check.source.lone-cr` | a CR which ends no line, with text after it on its line |
 | `check.dialect.strict` | syntax which the dialect does not have (--strict) |
 | `check.dialect.storage-unchecked` | a version of the dialect at which its storage rules are not known to hold; check goes on with them |
 | `check.names.undefined` | a name which is not defined |

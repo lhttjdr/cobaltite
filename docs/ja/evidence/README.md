@@ -607,6 +607,19 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
   - `A = 2 OR F-ON`、`A = 3 OR NOT F-ON`、`NOT A = 2 AND F-ON`：OR や AND の後に演算子なしで書いた条件名は独立した条件である（HRLHLHPDF60Q）。Cobaltite も cobc と同じく実行する。
 - **テスト**：`condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54`、`operator_before_a_condition_name_of_gnucobol_udt044`（cobaltite-interp、`tests/programs.rs`）。
 
+## ソースの改行（T0411、2026-12-25）
+
+CR LF と LF の両方、または単独の CR を含むソースがどの行を持つかを述べるコンパイラのページは、Micro Focus の `SOURCEFORMAT"TERMINAL"` のものだけです。CR または改行が行を終えます（GUID-69AC447D）。Micro Focus のほかの形式では点 `USR001` で、その `unguaranteed` はそのページと同じく読みます。GC 以外のほかの方言では `USR002` です（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 は実測し、その読み方を GC の規則と `USR002` の `unguaranteed` の選択にしています。
+
+- ISO/IEC FCD 1989:2001、6 Reference format、規則 1c：行の意味は処理系が定めます。2014 と 2023 のサンプルはそれ以上探していません。
+- Micro Focus のコンパイラ：ソースの行がどう終わるかについて見つかった唯一のページは `SOURCEFORMAT"TERMINAL"` のページです："The line ends when a carriage-return or new-line is found"（GUID-69AC447D、"Source Formats"、Enterprise Developer 2.3 Update 1、2.3 Update 2、3.0、4.0、Visual COBOL 2.3 Update 2 から 4.0 と 11.0、日本語の Enterprise Developer 2.3 Update 1 の `BKUSUSCOMPS033`）。TERMINAL はここでは読まず、FIXED、VARIABLE、FREE のページはこれについて何も述べていません。
+- Micro Focus のファイル ハンドラ（ソースの根拠にはならない）：既定ではすべての環境で LF が行順ファイルのレコード終端で、単独の CR が終端だったのは V3.1 より前の DOS と Windows だけです（Server Express 4.0 SP2 classic/fhcnfg.htm 6.3.1 L2、Object COBOL 4.1 fhmisc.htm 12.2.2、Server Express 1.0 と 2.0 の fhcnfg.htm）。行順ファイルはプログラムが "source or text files" を読むためのものです（classic/fhfile.htm 15.2.1、Server Express 2.0 fhfile.htm 14.2.1）。これはプログラムが読むものであり、コンパイラが受け取るものではありません。
+- Net Express 3.0、UNIX Option、Import Wizard："Convert UNIX Text file to PC" はコピーのときにテキスト ファイルの行終端を変換します（uoimpt.htm、supportline.microfocus.com/documentation/books/nx30books/ の Wayback Machine 2012-03-26 のスナップショット）。変換が用意されていることは分かりますが、変換しないときにコンパイラが何をするかは分かりません。Net Express 5.1 のこのページは microfocus.com では今は別の場所にリダイレクトされ、Wayback Machine にも写しはありません。
+- docs.rocketsoftware.com、2026-12-25 にその検索（`api/khub/clustered-search`）で "COBOL source file line feed"、"source file line endings"、"carriage return line feed source"、"source line carriage return character"、"illegal character in source carriage return"、"record terminator source program"、"x"0A" source file"、"end of record source file x"0D""、"line sequential files source text editor" を検索：上の TERMINAL のページ、行順ファイルのページ、メッセージ ガイドの LINE ADVANCING、ほかの製品（ChangeMan ZMF、Data Express）のナレッジ ベース記事だけでした。
+- Web（DuckDuckGo）、2026-12-25："micro focus cobol compiler source file unix line endings CRLF"、"Net Express compile source UNIX line feed only"、"Visual COBOL compile source file LF only Windows"、"Server Express source file DOS carriage return compile error"、"micro focus cobol source file ^M carriage return compile"、community.rocketsoftware.com で "cobol source CRLF LF compile"：データ ファイルについてのスレッド（レコード末尾の `x'0D0A'`、RM/COBOL と ACUCOBOL の行順ファイル）と Enterprise Analyzer のソース形式についてのスレッドで、コンパイラがソースの行をどう終えるかについてのものはありませんでした。
+- ローカルのマニュアル：日本語の Enterprise Developer 2.3 のページ（`x"0D0A"`、キャリッジ リターン、改行文字、改行）、英語の Visual COBOL 11.0 のページ（"record delimiter"、"new-line"、"line terminator"）、`reference/micro-focus/` 全体で "source" の近くの "line sequential"、"carriage return"、"line feed"。
+- GnuCOBOL 3.2、`cobc -fsyntax-only`：LF の行を 1 つ含む CR LF ファイル、CR LF の行を 1 つ含む LF ファイル、注釈行に単独の CR がある CR LF ファイル、CR だけのファイル。LF と CR LF が行を終え、単独の CR は次の行を注釈につなげ、CR だけのファイルは 1 行になります（"line not terminated by a newline"）。
+
 <a id="mf-syntax-rule-violations-t0412"></a>
 ## Micro Focus：括弧で囲んだ英数字項目と、数字項目への STRING INTO（T0406、T0410、T0412、2026-12-25）
 

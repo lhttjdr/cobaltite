@@ -226,6 +226,29 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 - 以 UTF-16 字节顺序标记（小端 X'FFFE'，大端 X'FEFF'）开头的文件被拒绝，并写明该标记；但若它本来就用该 UTF-16 读取（`--encoding` 或 `encoding`），则标记不进入文本。Micro Focus 会用 UTF-16 读取它；用其他编码读取会把并非文本的字节当成文本。
 - 测试：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b` 和 `byte_order_mark_of_utf16_guid_8d8bb85b`（crates/cobaltite-core）；`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b` 和 `program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）；`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b` 和 `byte_order_mark_of_utf16_is_refused_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）；`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）；`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）和 `cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
 
+<a id="line-endings"></a>
+
+**所有行都以 CR LF 结束、或都以 LF 结束的源文件按原样读取；两者混用、或含有不结束行的 CR 的源文件是[手册未规定的行为](../../unspecified-behaviour.md#已登记的点)中的点，默认拒绝：Micro Focus 方言中是 `USR001`，GC 以外的其他方言中是 `USR002`。** 对 GC，下面 GnuCOBOL 的读法是规则。
+
+- GnuCOBOL 的读法：每个 LF 结束一行，前面有没有 CR 都一样，单独的 CR 不结束行。GnuCOBOL 3.2 这样读取（实测：两种文件中 LF 和 CR LF 都结束行；注释行中的单独 CR 使该行其余部分也成为注释；只有 CR 的文件是一行）。
+- Micro Focus 对一种格式作了规定：在 `SOURCEFORMAT"TERMINAL"` 下，"the line ends when a carriage-return or new-line is found"（GUID-69AC447D）。所以这样的源文件不是点；该格式本身因这里不读取而被拒绝（HRCDRHCDIR63）。
+- 对 FIXED、VARIABLE 和 FREE 格式，Micro Focus 没有页面说明：`USR001`。`--unspecified USR001=unguaranteed`（或 `cobaltite.toml` 的 `[unspecified]`）按该页面的方式读取：CR、LF 和 CR LF 各自结束一行。警告中写明该页面。这时只有 CR 的文件所有行以同样方式结束，但这是按策略选择的读法，所以也会得到警告（默认在其第一个 CR 处被拒绝）。
+- 其他方言：ISO 把行交给实现者（ISO/IEC FCD 1989:2001，6 Reference format，规则 1c），它们的编译器也没有页面说明：`USR002`。`--unspecified USR002=unguaranteed` 按 GnuCOBOL 的方式读取，并给出不保证的警告。
+- Micro Focus 文件处理器的页面讲的是行顺序文件，不是源文件。查找记录见[证据](../../evidence/README.md#源文件的换行符t04112026-12-25)。
+- 被拒绝时，`run`、`compile`、`java` 和 `test` 不执行也不翻译该文件的任何部分。`check`、`lint`、`flow`、`uses` 和 `layout` 把拒绝报告为该文件的错误，不报告该文件的其他任何内容：被拒绝的读法不产生诊断。位置是第一个不同换行符或单独 CR 的位置。
+- 读法随每个文件的方言而定，与编码相同：在 `[[override]]` 给部分文件指定其他方言的项目中，每个文件按自己的方言读取和判定（`Dialect::cr_ends_lines`，为该文件的解析设定）。
+- `COBALTITE_LINE_ENDINGS` 自己给出换行符：按它读取，不询问点，所以不会有警告为未使用的读法写明 GUID-69AC447D。
+- `analyze` 通过后端读取，后端与命令行一样判定（`export` 通过后端的同一解析读取，尚未测试）：被拒绝的文件不产生图和索引，只在其位置把拒绝作为该文件的错误报告。被接受时按 `run` 的方式读取；点的警告不在图中。
+- 单独的 CR 不被当作行结束时（GC，或接受 `USR002`），同一行后面还有文字的单独 CR 会得到警告 `check.source.lone-cr`。那些文字属于这一行，所以在注释指示符之后它们是注释，尽管编辑器可能把它们显示在单独的一行。
+- 以前文件的第一种换行符是唯一的换行符，所以在 CR LF 文件中出现单独的 LF 之后，报告的行号少一。
+- 不属于编码字符的字节，其位置也按同样方式数行；设置了 `COBALTITE_LINE_ENDINGS` 时使用其中的换行符。
+- 语言服务器按解析器的行（按 GnuCOBOL 的方式读取）映射解析器给出的位置。编辑器在单独的 CR 处也结束一行（语言服务器协议也是如此），所以单独 CR 之后的位置显示在编辑器中更靠后的一行。语言服务器既不报告 `USR001` 也不报告 `USR002`。
+- `cobaltite.toml` 中 `[parser]` 的 `line-endings` 默认为 `"13-10,10"`，即上面的读法（接受 `USR001` 时也包括单独的 CR），`sticky-line-endings` 默认为 false。语法文件的记号保持 Koopa 的换行符（CR LF、CR、LF，sticky）。
+- 测试：
+  - apps/cobaltite-cli/tests/line_endings.rs：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`every_command_decides_the_line_endings_usr001_usr002`、`the_refusal_comes_before_the_parse_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`cobaltite_line_endings_asks_no_point`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d`、`terminal_format_from_outside_guid_69ac447d`、`gnucobol_reads_mixed_endings_as_measured`、`a_copybook_with_mixed_endings_usr002`、`analyze_decides_the_line_endings_usr001` 和 `bad_bytes_follow_cobaltite_line_endings`。
+  - crates/cobaltite-core：`cobol_source_ends_lines_at_lf_and_cr_lf_usr002`、`mixed_endings_and_lone_cr_are_found_usr001`、`micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d` 和 `reading_checked`；Koopa 的 golden（tests/golden.rs）。
+  - 其他：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）；`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs，`[parser]` 的默认值）；`places_of_the_parser_after_a_lone_cr_and_mixed_endings`（apps/cobaltite-lsp）。
+
 ## 按键
 
 `keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](../../dialects/compatibility/screens.md#micro-focus-的屏幕)，`--dialect GC` [也支持](../../dialects/compatibility/screens.md#gnucobol-的屏幕)：

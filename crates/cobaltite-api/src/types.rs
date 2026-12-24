@@ -116,7 +116,8 @@ pub struct ParserSettings {
     pub extended_word_chars: String,
     /// Line ending choices, encoded as in Java `LineEndings`:
     /// comma-separated choices of dash-separated char codes,
-    /// e.g. `"13-10,13,10"`.
+    /// e.g. `"13-10,13,10"`. The default, `"13-10,10"` and not sticky, is that of COBOL source
+    /// (`cobaltite_core::sources::line_endings::cobol_source`, T0411).
     pub line_endings: String,
     pub sticky_line_endings: bool,
     pub tab_length: u32,
@@ -225,8 +226,8 @@ impl Default for ParserSettings {
             cobol_word_length: 0,
             extended_word_chars_in_copybooks: false,
             extended_word_chars: String::new(),
-            line_endings: "13-10,13,10".to_string(),
-            sticky_line_endings: true,
+            line_endings: "13-10,10".to_string(),
+            sticky_line_endings: false,
             tab_length: 8,
             tab_stops: Vec::new(),
             custom_columns: Vec::new(),

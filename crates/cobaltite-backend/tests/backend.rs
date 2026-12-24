@@ -819,3 +819,24 @@ fn micro_focus_tabs_of_the_settings_hrcdrhcdirce() {
     let why = b.parse_text("p.cbl", text, &ibm_with_mf_rules).err().map(|e| e.message).unwrap_or_default();
     assert!(why.starts_with("p.cbl: tab length 4 and tab stops in the settings:") && why.contains("here every 8 columns"), "{why}");
 }
+
+/// The batch parse reads COBOL source as check and run do: each LF ends a line, after a CR or
+/// not, and a lone CR ends none; the settings say so by default. This is the reading GnuCOBOL 3.2
+/// measures and the one USR002 accepts with `unguaranteed`; text given to the editor is not
+/// checked for USR001 or USR002 (T0411, docs/using/input/README.md#line-endings).
+#[test]
+fn mixed_line_endings_usr002() {
+    let settings = ParserSettings::default();
+    assert_eq!((settings.line_endings.as_str(), settings.sticky_line_endings), ("13-10,10", false));
+    let b = CobaltiteBackend::new();
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. MIX.\r\n       PROCEDURE DIVISION.\r\n      * A COMMENT LINE\n           DISPLAY \"A\".\r\n      * A LONE CR\r           DISPLAY \"HIDDEN\".\r\n           DISPLAY \"B\".\n           STOP RUN.\r\n";
+    let r = b.parse_text("mix.cbl", text.to_string(), &settings).unwrap();
+    assert!(r.valid_input, "{:?}", r.messages);
+    let chars: Vec<char> = r.text.chars().collect();
+    let words: Vec<(String, u32, u32)> = r.tokens.iter().map(|t| (chars[t.start..t.end].iter().collect::<String>(), t.line, t.column)).filter(|(w, _, _)| w.chars().all(|c| c.is_ascii_alphabetic() || c == '"')).collect();
+    let displays: Vec<u32> = words.iter().filter(|(w, _, _)| w == "DISPLAY").map(|(_, line, _)| *line).collect();
+    assert_eq!(displays, [5, 7], "{words:?}");
+    assert!(words.contains(&("STOP".to_string(), 8, 12)), "{words:?}");
+    assert!(!words.iter().any(|(w, _, _)| w.contains("HIDDEN")), "{words:?}");
+    check_consistency(&r);
+}

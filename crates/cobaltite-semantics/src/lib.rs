@@ -35,6 +35,7 @@ pub mod hirdb;
 pub mod ids;
 mod layout;
 mod never;
+pub mod line_endings;
 pub mod open_esql;
 mod options;
 pub mod picture;
@@ -54,6 +55,7 @@ use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
 
+pub use options::names_terminal_format;
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
 pub use cobaltite_rules::directives::Directives;

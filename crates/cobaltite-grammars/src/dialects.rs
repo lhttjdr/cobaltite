@@ -100,6 +100,10 @@ pub struct Dialect {
     /// Whether strict mode checks the layout of the source too, not only its syntax; see
     /// [`Dialect::without_layout_checks`].
     pub layout_checks: bool,
+    /// Whether a lone CR ends a line of its sources too: in a dialect of Micro Focus whose USR001 the policy accepts
+    /// (T0411, GUID-69AC447D); see [`Dialect::with_unspecified`]. The reader and the parser read with it
+    /// (`cobaltite_core::sources::line_endings::set_thread_cr_ends_lines`).
+    pub cr_ends_lines: bool,
 }
 
 /// The directives of Micro Focus which change its reserved words, by the table of Visual
@@ -676,11 +680,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -1380,10 +1384,14 @@ impl Dialect {
 
     /// With the policy for behaviour no manual settles (docs/unspecified-behaviour.md) where a point is met
     /// while the lines are read, before any rules: the level of a tab in a line of EXEC SQL of Pro*COBOL
-    /// ([`cobaltite_rules::oracle::TAB_IN_SQL_LINE`]), which the check of the lines of Pro*COBOL asks.
+    /// ([`cobaltite_rules::oracle::TAB_IN_SQL_LINE`]), which the check of the lines of Pro*COBOL asks; and whether a lone CR ends
+    /// a line ([`Dialect::cr_ends_lines`]).
     pub fn with_unspecified(mut self, policy: &cobaltite_rules::unspecified::Policy) -> Dialect {
         let code = cobaltite_rules::oracle::TAB_IN_SQL_LINE;
         self.pro_cobol_options.input.tabs = policy.level_of(code, cobaltite_rules::unspecified::registry().point(code));
+        // A file whose lines do not all end alike, or with a lone CR: in a dialect of Micro Focus, accepted, a lone CR
+        // ends a line too, as on the page of SOURCEFORMAT"TERMINAL" (GUID-69AC447D, T0411).
+        self.cr_ends_lines = self.name == "MF" && matches!(cobaltite_rules::unspecified::registry().decide("USR001", policy), cobaltite_rules::unspecified::Decision::Accept { .. });
         self
     }
 

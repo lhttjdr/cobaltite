@@ -385,7 +385,7 @@ pub fn character_starts_with(bytes: &[u8], encoding: Option<&str>) -> Vec<bool> 
 /// Bytes of a source file which are no character of its encoding, and where they are.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BadSourceBytes {
-    /// The line, from 1; a line ends with `\r\n`, `\r` or `\n`.
+    /// The line, from 1, as the tokens count lines (`sources::line_endings::source_endings`).
     pub line: usize,
     /// The column of their U+FFFD in the decoded line, in characters from 1.
     pub column: usize,
@@ -420,7 +420,8 @@ pub fn read_source_file_checked(path: impl AsRef<std::path::Path>, cuts_ctrl_z: 
     let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
     let (decoded, bad, codes) = decode_kept(&text[..end], encoding.as_deref());
     let placed = place_bad_bytes(&decoded, bad, mark);
-    Ok((decoded, ReadBytes { bad: placed, codes: crate::sources::CharCodes::new(encoding.as_deref(), codes) }))
+    let endings = crate::sources::line_endings::mixed_in(&decoded);
+    Ok((decoded, ReadBytes { bad: placed, codes: crate::sources::CharCodes::new(encoding.as_deref(), codes).with_endings(endings) }))
 }
 
 /// The places (in characters from 1) and bytes of the characters of the input which more than one
@@ -495,22 +496,15 @@ fn decode_codes_whatwg(bytes: &[u8], encoding: &'static encoding_rs::Encoding, t
 
 /// The lines and columns of the bad bytes from the indexes of their U+FFFD in the text.
 fn place_bad_bytes(text: &str, bad: Vec<(BadBytes, usize)>, mark: usize) -> Vec<BadSourceBytes> {
+    // The lines as the tokens have them: the configured line endings of COBOL source
+    // (`sources::line_endings::source_endings`, T0411).
+    let chars: Vec<char> = text.chars().collect();
+    let starts: Vec<usize> = std::iter::once(0).chain(crate::sources::line_endings::source_endings(&chars).into_iter().map(|(at, len)| at + len)).collect();
     let mut placed = Vec::with_capacity(bad.len());
-    let (mut line, mut column, mut at) = (1, 1, 0);
-    let mut chars = text.char_indices().peekable();
     for (mut bytes, index) in bad {
-        while at < index {
-            let Some((_, c)) = chars.next() else { break };
-            match c {
-                '\r' if chars.peek().is_some_and(|&(_, next)| next == '\n') => {}
-                '\r' | '\n' => {
-                    line += 1;
-                    column = 1;
-                }
-                _ => column += 1,
-            }
-            at = chars.peek().map_or(text.len(), |&(i, _)| i);
-        }
+        let at = text[..index.min(text.len())].chars().count();
+        let line = starts.partition_point(|&s| s <= at);
+        let column = at - starts[line - 1] + 1;
         bytes.offset += mark;
         placed.push(BadSourceBytes { line, column, bad: bytes });
     }
@@ -1202,7 +1196,7 @@ mod tests {
     }
 
     /// Reading a source file checked: the text of `read_source_file_with`, and the bad bytes by
-    /// line and column, after `\r\n`, `\r` and `\n`, with the offset in the file.
+    /// line and column, after `\r\n` and `\n` (a lone `\r` is a character), with the offset in the file.
     #[test]
     fn reading_checked() {
         let path = std::env::temp_dir().join(format!("cobaltite-checked-{}", std::process::id()));
@@ -1216,7 +1210,9 @@ mod tests {
             checked.1.bad.into_iter().map(|b| (b.to_string(), b.bad.offset)).collect::<Vec<_>>()
         };
         let place = |s: &str, offset: usize| (s.to_string(), offset);
-        assert_eq!(read(b"\xef\xbb\xbfAB\xff\r\n\xef\xbf\xbdC\xfe\rD\n\xc3", None, true), [place("1:3: bytes X'FF'", 5), place("2:3: bytes X'FE'", 12), place("4:1: bytes X'C3'", 16)]);
+        assert_eq!(read(b"\xef\xbb\xbfAB\xff\r\n\xef\xbf\xbdC\xfe\rD\n\xc3", None, true), [place("1:3: bytes X'FF'", 5), place("2:3: bytes X'FE'", 12), place("3:1: bytes X'C3'", 16)]);
+        // A lone CR is a character of its line, as in the LineSplitter (T0411).
+        assert_eq!(read(b"A\rB\xff\nC\r\n\xfe", None, true), [place("1:4: bytes X'FF'", 3), place("3:1: bytes X'FE'", 8)]);
         assert_eq!(read(b"\x93\xfa\x81\xfd\r\n  \x82\xa0\xa0\x1a", Some("Shift_JIS"), true), [place("1:2: bytes X'81FD'", 2), place("2:4: bytes X'A0'", 10)]);
         assert_eq!(read(b"\x93\xfa\x81\xfd\r\n  \x82\xa0\xa0\x1a\xff", Some("Shift_JIS"), false), [place("1:2: bytes X'81FD'", 2), place("2:4: bytes X'A0'", 10), place("2:6: bytes X'FF'", 12)]);
         assert_eq!(read(b"\xa4\xa2\n\xa4\xa2\xa4", Some("EUC-JP"), true), [place("2:2: bytes X'A4'", 5)]);

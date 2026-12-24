@@ -87,13 +87,24 @@ impl LineSplitter {
         }
     }
 
-    /// For text read from a file. The resource name becomes the file's
+    /// For COBOL source read from a file. The resource name becomes the file's
     /// canonical path (falling back to its file name if that fails, as in
-    /// Java). Uses the global stickiness setting.
+    /// Java). Uses the stickiness of COBOL source
+    /// ([`line_endings::are_sticky_in_source`], not sticky by default: T0411).
     pub fn for_file(file: &Path, text: &str, line_endings: Vec<LineEnding>) -> LineSplitter {
-        let mut splitter = LineSplitter::with_line_endings(Some(canonical_name(file)), text, line_endings);
+        let sticky = line_endings::are_sticky_in_source();
+        let mut splitter = LineSplitter::with_options(Some(canonical_name(file)), text, line_endings, sticky);
         splitter.file = Some(file.to_path_buf());
         splitter
+    }
+
+    /// For COBOL source, from a file or not: the configured
+    /// [`line_endings::choices`] and the stickiness of COBOL source.
+    pub fn for_source(file: Option<&Path>, text: &str) -> LineSplitter {
+        match file {
+            Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
+            None => LineSplitter::with_options(None, text, line_endings::choices(), line_endings::are_sticky_in_source()),
+        }
     }
 
     /// How wide characters are, for [`Position::column`]. Without this each

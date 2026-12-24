@@ -1573,6 +1573,38 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             return found;
         }
     };
+    // Mixed line endings, which USR001 (Micro Focus) or USR002 decides (T0411), for every command which reads with
+    // this (check, lint, flow, uses, layout): refused, the refusal is all that is told of the file, as nothing of a
+    // reading which is refused may be; accepted, the warning of the point; and one at a lone CR with text after it.
+    let endings = {
+        let terminal = read.results.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &read.semantics.directives));
+        cobaltite_ir::line_endings::line_endings(&read.semantics.source_bytes, &read.semantics.rules, terminal)
+    };
+    let place = |p: &cobaltite_ir::Position| format!("{}:{}:{}", p.file.as_deref().map_or_else(|| file.display().to_string(), run::from_here), p.line, p.column);
+    if !endings.refused.is_empty() {
+        for e in &endings.refused {
+            found.failed += 1;
+            match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &read.semantics.rules.unspecified)) {
+                Some((point, level)) if o.json => found.diagnostics.push(cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(paths, file, &e.position))),
+                _ => found.errors.push_str(&format!("{}: {}\n", place(&e.position), e.text)),
+            }
+        }
+        return found;
+    }
+    let mut told_endings = Vec::new();
+    let mut endings_text = String::new();
+    for (notice, at) in &endings.accepted {
+        match o.json {
+            true => told_endings.push(cobaltite_cli::unspecified::noticed(notice, json::ir_position(paths, file, at))),
+            false => endings_text.push_str(&format!("{}: warning: {}\n", place(at), notice.text)),
+        }
+    }
+    for w in &endings.warnings {
+        match o.json {
+            true => told_endings.push(json::diagnostic("warning", "source", ids::SOURCE_LONE_CR, &w.text, json::ir_position(paths, file, &w.position))),
+            false => endings_text.push_str(&format!("{}: warning: {}\n", place(&w.position), w.text)),
+        }
+    }
     let results = &read.results;
     // What --strict finds, which check and lint count as problems.
     let strict = match &results.tree {
@@ -1584,6 +1616,8 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
     } else {
         found.errors = messages(file, results);
     }
+    found.diagnostics.extend(told_endings);
+    found.errors.push_str(&endings_text);
     let tree = match &results.tree {
         Some(t) if results.valid => t,
         _ => {

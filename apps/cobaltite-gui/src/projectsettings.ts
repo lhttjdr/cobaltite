@@ -20,7 +20,7 @@ export interface SettingsHost {
 
 const FORMATS: SourceFormat[] = ["fixed", "free", "variable", "tandem", "auto"];
 const ENCODINGS = ["UTF-8", "GBK", "GB18030", "Big5", "Shift_JIS", "EUC-JP", "EUC-KR", "windows-1252"].map((e): [string, string] => [e, e]);
-const LINE_ENDINGS: [string, string][] = [["13-10,13,10", "CRLF, CR, LF"], ["13-10", "CRLF"], ["10", "LF"], ["13", "CR"]];
+const LINE_ENDINGS: [string, string][] = [["13-10,10", "CRLF, LF"], ["13-10,13,10", "CRLF, CR, LF"], ["13-10", "CRLF"], ["10", "LF"], ["13", "CR"]];
 
 const byForm = Annotation.define<boolean>();
 

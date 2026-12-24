@@ -18,7 +18,7 @@ use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for};
-use cobaltite_core::sources::{line_endings, LineSplitter, SourceBytes};
+use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
@@ -388,6 +388,8 @@ impl CobolParser {
     /// told ([`crate::bad_bytes`]): a warning, an error when executing.
     pub fn parse_file(&self, path: impl AsRef<Path>) -> std::io::Result<ParseResults> {
         let path = path.as_ref();
+        // How a lone CR is read goes with the dialect (Dialect::cr_ends_lines, T0411), for this thread.
+        cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(self.dialect.is_some_and(|d| d.cr_ends_lines));
         let (text, read) = cobaltite_core::util::read_source_file_checked(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
         Ok(self.parse_read(Some(path), &text, &read))
     }
@@ -424,6 +426,8 @@ impl CobolParser {
     /// `read`: what reading `text` from `file` found of its bytes; `None` for text not read.
     fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
         let start = Instant::now();
+        // How a lone CR is read goes with the dialect (Dialect::cr_ends_lines, T0411): the lines and the copybooks.
+        cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(self.dialect.is_some_and(|d| d.cr_ends_lines));
         if let Some(folder) = std::env::var_os("COBALTITE_DUMP_SOURCES") {
             self.dump_source_into(Path::new(&folder), file, text);
         }
@@ -641,10 +645,7 @@ impl CobolParser {
         // program with them is not executed (crate::bad_bytes).
         let mut bad_bytes = Vec::new();
         if !bad.is_empty() {
-            let splitter = match file {
-                Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
-                None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
-            };
+            let splitter = LineSplitter::for_source(file, text);
             bad_bytes = crate::bad_bytes::placed(splitter.with_column_rule(columns_for(&self.project, file, self.dialect)), text, bad);
         }
         if let Some(copy) = parse.source_mut().find_source::<CopyInclude>() {

@@ -24,12 +24,25 @@ pub struct CharCodes {
     /// Sorted by place. Empty bytes: the decoder gave the character together with others, so that
     /// its own bytes are not known.
     codes: Vec<(i32, Box<[u8]>)>,
+    /// How its lines end, where not all alike (T0411).
+    endings: crate::sources::line_endings::Mixed,
 }
 
 impl CharCodes {
     pub(crate) fn new(encoding: Option<&str>, codes: Vec<(i32, Box<[u8]>)>) -> CharCodes {
         debug_assert!(codes.windows(2).all(|w| w[0].0 < w[1].0));
-        CharCodes { encoding: encoding.map(str::trim).filter(|e| !e.is_empty()).map(str::to_string), codes }
+        CharCodes { encoding: encoding.map(str::trim).filter(|e| !e.is_empty()).map(str::to_string), codes, endings: Default::default() }
+    }
+
+    /// With how the lines of the file end ([`crate::sources::line_endings::mixed_in`]).
+    pub(crate) fn with_endings(mut self, endings: crate::sources::line_endings::Mixed) -> CharCodes {
+        self.endings = endings;
+        self
+    }
+
+    /// How the lines of the file end, where not all alike: what the points USR001 and USR002 decide (T0411).
+    pub fn endings(&self) -> &crate::sources::line_endings::Mixed {
+        &self.endings
     }
 
     /// The encoding the file was read in, as it was named; `None` for the default, UTF-8.

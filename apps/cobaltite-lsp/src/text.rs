@@ -6,8 +6,11 @@ use lsp_types::{Position, Range};
 
 pub struct Text {
     chars: Vec<char>,
-    /// Where each line starts.
+    /// Where each line starts, as LSP counts lines: a lone CR ends one too.
     lines: Vec<usize>,
+    /// Where each line starts as the parser counts lines, whose places [`Text::offset_at`] takes: a lone CR ends
+    /// none (`cobaltite_core::sources::line_endings::source_endings`, T0411).
+    source_lines: Vec<std::ops::Range<usize>>,
 }
 
 impl Text {
@@ -15,7 +18,14 @@ impl Text {
         let chars: Vec<char> = text.chars().collect();
         let ends_line = |i: usize| chars[i] == '\n' || (chars[i] == '\r' && chars.get(i + 1) != Some(&'\n'));
         let lines = std::iter::once(0).chain((0..chars.len()).filter(|&i| ends_line(i)).map(|i| i + 1)).collect();
-        Text { chars, lines }
+        let mut source_lines = Vec::new();
+        let mut start = 0;
+        for (at, len) in cobaltite_core::sources::line_endings::source_endings(&chars) {
+            source_lines.push(start..at);
+            start = at + len;
+        }
+        source_lines.push(start..chars.len());
+        Text { chars, lines, source_lines }
     }
 
     /// A line, counted from 0, without its end.
@@ -59,8 +69,9 @@ impl Text {
     /// character in its line, as the places of the backend have it (`position_in_line`), not the
     /// column of the reader, which counts tabs to their stop, two for a character of full width,
     /// and bytes of the encoding where the dialect says so (`Dialect::counts_bytes`).
+    /// The line is one of the parser, which a lone CR does not end, unlike a line of LSP (T0411).
     pub fn offset_at(&self, line: u32, column: u32) -> usize {
-        let line = self.line(line.saturating_sub(1) as usize);
+        let Some(line) = self.source_lines.get(line.saturating_sub(1) as usize) else { return self.chars.len() };
         (line.start + column.saturating_sub(1) as usize).min(line.end)
     }
 
@@ -117,6 +128,22 @@ mod tests {
         assert_eq!(t.position(4), Position::new(0, 4));
         assert_eq!(t.position(99), Position::new(3, 0));
         assert_eq!(t.offset_at(2, 4), 8);
+    }
+
+    /// The places of the parser count lines as it does, where a lone CR ends none and LF and CR LF mix; LSP
+    /// counts a lone CR as the end of a line, so a place after one is on a later line of the editor (T0411).
+    #[test]
+    fn places_of_the_parser_after_a_lone_cr_and_mixed_endings() {
+        // Lines of the parser: "a", "b\rc", "d", "e"; of LSP: "a", "b", "c", "d", "e".
+        let t = Text::new("a\r\nb\rc\nd\r\ne");
+        assert_eq!(t.offset_at(2, 3), 5);
+        assert_eq!(t.position(t.offset_at(2, 3)), Position::new(2, 0));
+        assert_eq!(t.offset_at(3, 1), 7);
+        assert_eq!(t.position(t.offset_at(3, 1)), Position::new(3, 0));
+        assert_eq!(t.position(t.offset_at(4, 1)), Position::new(4, 0));
+        // Beyond the end of a line of the parser, and of the text.
+        assert_eq!(t.offset_at(2, 9), 6);
+        assert_eq!(t.offset_at(9, 1), 11);
     }
 
     #[test]

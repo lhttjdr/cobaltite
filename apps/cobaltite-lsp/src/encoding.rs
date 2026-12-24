@@ -60,7 +60,8 @@ pub fn diagnostics(source: &str, text: &Text, resource: &str, settings: &ParserS
         }
     } else if let Some(theirs) = editor_encoding(source, &bytes) {
         let first = source.chars().zip(read.chars()).position(|(a, b)| a != b).unwrap_or(source.chars().count().min(read.chars().count()));
-        let start = text.offset_at(text.position(first).line + 1, 1);
+        // The start of the line of the editor (LSP), not of the parser (T0411).
+        let start = text.offset(lsp_types::Position::new(text.position(first).line, 0));
         let message = format!(
             "the editor reads this file as {theirs}, while it is read as {described}, by cobaltite check and run and for its \
              copybooks; the first difference is in this line. Open it in the editor as {encoding} (in VS Code: Reopen with \

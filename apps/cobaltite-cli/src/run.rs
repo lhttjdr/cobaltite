@@ -131,7 +131,11 @@ impl Reader<'_> {
         Ok(Reader::Project(project, Session::default(), o, target))
     }
 
-    /// Reports the mistakes, to `sink`.
+    /// Reports the mistakes, to `sink`. A file whose lines do not all end alike is decided here, for every
+    /// command which reads with this (run, compile, java, test): refused, it is told and `None`; accepted, the
+    /// warning of its point (T0411, `cobaltite_ir::line_endings`).
+    /// It is decided right after the parse, before any message of it and before whether it parsed: nothing of a
+    /// reading which is refused is told, the refusal is told even where that reading does not parse.
     pub fn read(&mut self, file: &Path, sink: &mut Sink) -> Result<Option<Source>, ExitCode> {
         match self {
             Reader::Options(o, parser) => {
@@ -139,6 +143,9 @@ impl Reader<'_> {
                     complain(&format!("{}: {e}", file.display()));
                     ExitCode::from(3)
                 })?;
+                if !line_endings_decided(file, &results.source_bytes, &o.rules, results.tree.as_ref(), &o.directives, sink) {
+                    return Ok(None);
+                }
                 let tree = results.tree.as_ref().filter(|_| results.valid);
                 let strict = match tree {
                     Some(t) if o.strict => o.syntax.check(&results.dialect_uses, Some(t), &[]),
@@ -183,6 +190,9 @@ impl Reader<'_> {
                 let directives = session::directives(&settings).map_err(failed)?;
                 let oracle = session::oracle(&settings).map_err(failed)?;
                 let outcome = session.outcome(&full, &settings, *target).map_err(failed)?;
+                if !line_endings_decided(file, &outcome.source_bytes, &rules, outcome.tree.as_ref(), &directives, sink) {
+                    return Ok(None);
+                }
                 let told = |(token, text): &(Option<TokenRef>, String)| match token.as_ref().map(|t| t.start()) {
                     Some(p) => {
                         let name = p.resource().map_or_else(|| file.display().to_string(), |r| from_here(r));
@@ -626,4 +636,30 @@ fn with_transactions(o: &Options, mut d: Description) -> Result<Description, Exi
         cics.transactions.entry(id.clone()).or_insert_with(|| program.clone());
     }
     Ok(d)
+}
+
+/// The line endings of a file read, which USR001 (Micro Focus) or USR002 decides (T0411): told to `sink`;
+/// `false` if refused, when nothing of the file may be executed, translated or told.
+pub(crate) fn line_endings_decided(file: &Path, bytes: &cobaltite_core::sources::SourceBytes, rules: &Rules, tree: Option<&Rc<Tree>>, directives: &cobaltite_semantics::Directives, sink: &mut Sink) -> bool {
+    let terminal = tree.is_some_and(|t| cobaltite_semantics::names_terminal_format(t, directives));
+    let found = cobaltite_ir::line_endings::line_endings(bytes, rules, terminal);
+    for e in &found.refused {
+        let line = format!("{}:{}", place(file, &e.position), e);
+        match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
+            Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
+            None => unreachable!("a refusal of USR001 or USR002 names it"),
+        }
+    }
+    if !found.refused.is_empty() {
+        return false;
+    }
+    for (notice, at) in &found.accepted {
+        let line = format!("{}:{}:{}: warning: {}", place(file, at), at.line, at.column, notice.text);
+        sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(notice, json::ir_position(p, file, at)));
+    }
+    for w in &found.warnings {
+        let line = format!("{}:{}:{}: warning: {}", place(file, &w.position), w.position.line, w.position.column, w.text);
+        sink.warning(&line, "source", ids::SOURCE_LONE_CR, &w.text, |p| json::ir_position(p, file, &w.position));
+    }
+    true
 }

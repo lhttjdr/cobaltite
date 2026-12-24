@@ -2170,6 +2170,24 @@ fn source_format(s: &Setting) -> Option<Effect> {
     Some(if is_read { Effect::None } else { Refused("as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)") })
 }
 
+/// [MF] Whether the options of a `$SET` line, or of one from outside the source, give
+/// SOURCEFORMAT"TERMINAL" (HRCDRHCDIR63), whose lines end "when a carriage-return or new-line is
+/// found" (GUID-69AC447D): how its lines end is settled, so no USR001 (T0411). The format itself is
+/// refused where its directive is taken ([`source_format`]).
+pub fn names_terminal_format(text: &str) -> bool {
+    settings(text).is_ok_and(|all| all.iter().any(|s| s.name.replace('-', "") == "SOURCEFORMAT" && s.argument().is_some_and(|f| f.eq_ignore_ascii_case("TERMINAL"))))
+}
+
+/// Whether the rules are of a dialect of Micro Focus.
+pub fn is_micro_focus(rules: &Rules) -> bool {
+    Family::of(rules) == Some(Family::MicroFocus)
+}
+
+/// Whether the rules are of a dialect of GnuCOBOL.
+pub fn is_gnucobol(rules: &Rules) -> bool {
+    Family::of(rules) == Some(Family::GnuCobol)
+}
+
 /// Why another directive is refused.
 fn other(family: Family, name: &str) -> Option<&'static str> {
     match (family, name) {

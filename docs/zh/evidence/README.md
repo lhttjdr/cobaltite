@@ -607,6 +607,19 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
   - `A = 2 OR F-ON`、`A = 3 OR NOT F-ON`、`NOT A = 2 AND F-ON`：OR 或 AND 之后不带运算符的条件名是一个独立的条件（HRLHLHPDF60Q）；Cobaltite 与 cobc 一样执行。
 - **测试**：`condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54`、`operator_before_a_condition_name_of_gnucobol_udt044`（cobaltite-interp，`tests/programs.rs`）。
 
+## 源文件的换行符（T0411，2026-12-25）
+
+只有 Micro Focus 的 `SOURCEFORMAT"TERMINAL"` 有编译器页面说明同时含有 CR LF 和 LF、或含有单独 CR 的源文件有哪些行：CR 或换行结束一行（GUID-69AC447D）。对 Micro Focus 的其他格式，这是点 `USR001`，其 `unguaranteed` 按该页面的方式读取；对 GC 以外的其他方言，这是 `USR002`（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 经过实测，其读法是 GC 的规则，也是 `USR002` 的 `unguaranteed` 的选择。
+
+- ISO/IEC FCD 1989:2001，6 Reference format，规则 1c：行的含义由实现者规定。2014 和 2023 的样本未再查找。
+- Micro Focus 编译器：唯一找到的关于源文件的行如何结束的页面是 `SOURCEFORMAT"TERMINAL"` 的页面："The line ends when a carriage-return or new-line is found"（GUID-69AC447D，"Source Formats"，Enterprise Developer 2.3 Update 1、2.3 Update 2、3.0 和 4.0，Visual COBOL 2.3 Update 2 至 4.0 和 11.0；日文 Enterprise Developer 2.3 Update 1 的 `BKUSUSCOMPS033`）。这里不读取 TERMINAL，FIXED、VARIABLE 和 FREE 的页面对此没有说明。
+- Micro Focus 文件处理器（不能作为源文件的依据）：默认在所有环境中 LF 是行顺序文件的记录终止符，单独的 CR 只在 V3.1 以前的 DOS 和 Windows 上是终止符（Server Express 4.0 SP2 classic/fhcnfg.htm 6.3.1 L2；Object COBOL 4.1 fhmisc.htm 12.2.2；Server Express 1.0 和 2.0 fhcnfg.htm）。行顺序文件让程序读取 "source or text files"（classic/fhfile.htm 15.2.1；Server Express 2.0 fhfile.htm 14.2.1）。这是程序读取的内容，不是编译器接受的内容。
+- Net Express 3.0，UNIX Option，Import Wizard："Convert UNIX Text file to PC" 在复制时转换文本文件的行终止符（uoimpt.htm，supportline.microfocus.com/documentation/books/nx30books/ 在 Wayback Machine 2012-03-26 的快照）。它说明提供了转换，没有说明不转换时编译器怎么做。Net Express 5.1 的该页面在 microfocus.com 上现在重定向到别处，Wayback Machine 没有其副本。
+- docs.rocketsoftware.com，2026-12-25 通过其搜索（`api/khub/clustered-search`）查找 "COBOL source file line feed"、"source file line endings"、"carriage return line feed source"、"source line carriage return character"、"illegal character in source carriage return"、"record terminator source program"、"x"0A" source file"、"end of record source file x"0D"" 和 "line sequential files source text editor"：只有上面的 TERMINAL 页面、行顺序文件的页面、消息指南中的 LINE ADVANCING，以及其他产品（ChangeMan ZMF、Data Express）的知识库文章。
+- 网络（DuckDuckGo），2026-12-25："micro focus cobol compiler source file unix line endings CRLF"、"Net Express compile source UNIX line feed only"、"Visual COBOL compile source file LF only Windows"、"Server Express source file DOS carriage return compile error"、"micro focus cobol source file ^M carriage return compile"，以及 community.rocketsoftware.com 上的 "cobol source CRLF LF compile"：有关于数据文件的帖子（记录末尾的 `x'0D0A'`、RM/COBOL 和 ACUCOBOL 的行顺序文件）和一个关于 Enterprise Analyzer 源格式的帖子；没有关于编译器如何结束源文件的一行的。
+- 本地手册：日文 Enterprise Developer 2.3 的页面（`x"0D0A"`、キャリッジ リターン、改行文字、改行），英文 Visual COBOL 11.0 的页面（"record delimiter"、"new-line"、"line terminator"），以及整个 `reference/micro-focus/` 中 "source" 附近的 "line sequential"、"carriage return" 或 "line feed"。
+- GnuCOBOL 3.2，`cobc -fsyntax-only`：含一行 LF 的 CR LF 文件、含一行 CR LF 的 LF 文件、注释行中有单独 CR 的 CR LF 文件，以及只有 CR 的文件。LF 和 CR LF 结束行；单独的 CR 把下一行接到注释上；只有 CR 的文件是一行（"line not terminated by a newline"）。
+
 <a id="mf-syntax-rule-violations-t0412"></a>
 ## Micro Focus：括号中的字母数字项目，以及 STRING INTO 数字项目（T0406、T0410、T0412，2026-12-25）
 
