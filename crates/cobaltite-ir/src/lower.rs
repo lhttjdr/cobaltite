@@ -685,7 +685,7 @@ fn program<'a>(
         carries_undefined: false,
         global_storage: Vec::new(),
         addresses_linkage: false,
-        unspecified: l.unspecified_notices(),
+        unspecified_notices: l.unspecified_notices(),
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another

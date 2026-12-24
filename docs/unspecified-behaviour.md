@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. Three points are registered to prove the path; no place of the back ends asks for one yet, so behaviour has not changed. The [area tasks](#implementation) move the places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 218 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 26, `UCI` 43, `UDI` 1, `UMQ` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence.md) are done and recorded there.
 
@@ -512,15 +512,15 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 490 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 520 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ.
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 440 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 30 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 470 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
-| `URR` | 39 | 4 undefined, 6 unspecified, 29 unknown | GC values for `ISO1985` only |
+| `URR` | 42 | 4 undefined, 6 unspecified, 32 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
 | `UDT` | 41 | 4 undefined, 37 unknown | 1 GnuCOBOL |
 | `UNC` | 18 | 1 undefined, 17 unknown | none |
@@ -529,8 +529,8 @@ The three must do the same at every level.
 | `UCB` | 5 | 5 unknown | none |
 | `UDI` | 58 | 5 undefined, 53 unknown | none |
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
-| `UXJ` | 16 | 16 unknown | none |
-| `UOO` | 130 | 14 undefined, 116 unknown | none |
+| `UXJ` | 28 | 28 unknown | none |
+| `UOO` | 133 | 14 undefined, 119 unknown | none |
 | `USQ` | 50 | 4 undefined, 46 unknown | 47 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |

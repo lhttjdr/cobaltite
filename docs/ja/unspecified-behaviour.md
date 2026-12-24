@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。経路全体を確かめるために三つの点を登録しました。バックエンドのどの箇所もまだ問い合わせないので、動作は変わっていません。箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。218 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 26、`UCI` 43、`UDI` 1、`UMQ` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -512,15 +512,15 @@ Oracle Database Free でまだ測定すべきもの。どの点も先に `values
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 490 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 520 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ です。
-- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 440。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、30 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行）です。
+- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 470。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
 |---|---|---|---|
-| `URR` | 39 | undefined 4、unspecified 6、unknown 29 | `ISO1985` だけ GC の値 |
+| `URR` | 42 | undefined 4、unspecified 6、unknown 32 | `ISO1985` だけ GC の値 |
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
 | `UDT` | 41 | undefined 4、unknown 37 | GnuCOBOL 1 |
 | `UNC` | 18 | undefined 1、unknown 17 | なし |
@@ -529,8 +529,8 @@ Oracle Database Free でまだ測定すべきもの。どの点も先に `values
 | `UCB` | 5 | unknown 5 | なし |
 | `UDI` | 58 | undefined 5、unknown 53 | なし |
 | `USC` | 46（12 行は T0365 が発見） | unknown 46 | GnuCOBOL 14 |
-| `UXJ` | 16 | unknown 16 | なし |
-| `UOO` | 130 | undefined 14、unknown 116 | なし |
+| `UXJ` | 28 | unknown 28 | なし |
+| `UOO` | 133 | undefined 14、unknown 119 | なし |
 | `USQ` | 50 | undefined 4、unknown 46 | 47 はおそらく Oracle Free（データベースが返す部分） |
 | `UMQ` | 3 | unknown 3 | IBM MQ の開発者向けキューマネージャー |
 | `UCI` | 52 | unknown 52 | なし |

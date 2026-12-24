@@ -314,7 +314,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
 fn accepted_points(programs: &[Program], file: &Path, sink: &mut Sink) {
     use cobaltite_rules::unspecified::Decision;
     let mut seen = std::collections::HashSet::new();
-    for notice in programs.iter().flat_map(|p| &p.unspecified).filter(|n| seen.insert(n.code.clone())) {
+    for notice in programs.iter().flat_map(|p| &p.unspecified_notices).filter(|n| seen.insert(n.code.clone())) {
         match sink {
             Sink::Text => eprintln!("{}: warning: {}", file.display(), notice.text),
             Sink::Json(paths, found) => {
