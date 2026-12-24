@@ -5,13 +5,15 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 3.0
-actual_min: 0
-progress: 0
+actual_min: 39
+progress: 80
 state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0401-mf-23-dialect-sets
 branch: t0401-mf-23-dialect-sets
 depends: T0400 (same file)
 claims: crates/cobaltite-rules/src/options.rs and its tests
+commits: [fcce4f116]
+updated: 2026-12-25 02:55
 ---
 
 ## Brief
@@ -21,15 +23,30 @@ Source: T0395 Result (tasks/T0395-mf-directives-23-text.md, test names per area)
 
 ## Time
 
-- 2026-12-25 02:16 → (open) runtime-engineer
+- 2026-12-25 02:16 → 02:55 runtime-engineer (39 min)
 
 ## Log
 
 - 2026-12-25 pm: created from T0395's proposed areas.
+- 2026-12-25 02:40 runtime-engineer: research done. Extracted the item lists of HRCDRHCDIRB0-BC (+ DOSVS GUID-890698BF) of ED 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0-10.0 and diffed with 11.0: groups 2.1-2.2U1 / 2.2U2-2.3 / 2.3U1-U2 (only ENTCOBOL, DOSVS differ) / 3.0 / 4.0 / 5.0; 6.0-10.0 = 11.0. MF at 2.x: ALIGN"8", no FASTINIT, +NOEXTINDEX NOFLAGCD NOOLDSTRSUB (also 3.0-5.0), +COMP5-BYTE-ORDER"NATIVE" (2.1-2.2U1). ANS85: +COMS85 up to 4.0 (so refused there as standalone COMS85 is), no TRUNCCALLNAME before 3.0. Fetched DOSVS GUID-890698BF of ED22U1, ED22U2, ED23 (2.1/2.2: 404; their 2P links HRCDRHCDIRB4, 404) and ED30-ED110 Eclipse: reference/ (README row + SHA256SUMS pending).
+- 2026-12-25 02:40 runtime-engineer: COB370 search: 2P of 2.1-2.3 lists COBOL370 (link to B3), B3 body DIALECT"COB370/371/372" in 2.1-2.3U2, English <title> "COB370, COB371 and COB372 DIALECT settings" (2.x); 2P of 2.3U1/U2 lists the page titles (COB370); 3.0-11.0 B3 body COBOL370..372, ja title still COB370 but English title COBOL370 (3.0 feedback subject; 7.0-12.0 en toc); SX 4.0 SP2 cyadir DIALECT list COBOL370 (only), its set PERFORM-TYPE"COB370". PERFORM-TYPE page (53): COB370 2.1-4.0, COBOL370 and OS390 from 5.0. RECMODE (5H): COB370 to 2.3, COBOL370 from 2.3U1. Decision: at 2.1-2.3U2 both DIALECT names lead to the same set, which is refused (COBFSTATCONV) at every level, so no program depends on the name: no registry point now (also unspecified/*.toml is claimed by T0410); the code says it becomes one if COBFSTATCONV is ever supported.
+- 2026-12-25 02:40 runtime-engineer: PM cobol.dir question: HHBUCHCOMP09 of ED 2.3 says "cobol.dir ファイルに指定された指令がコンパイラに拒否された場合は、コンパイルは継続されます": the pass-over (with remark PRT002, docs/using/input/README.md:528) follows the page; not a hidden refusal. progress 30% (research done; code, tests, docs left).
+
+- 2026-12-25 02:55 runtime-engineer: committed fcce4f116 (options.rs DialectBook deltas per product, COB370 names of DIALECT/RECMODE/PERFORM-TYPE by product, COMP5-BYTE-ORDER"NATIVE" 2.1-2.2U2; new interp tests micro_focus_dialects.rs; docs en/zh/ja; reference README+SHA256SUMS). EC2: rules all ok (lib 77/77, manual_pages 3/3), interp micro_focus 167 (+4 ignored), dbcs 43, defaults 5, values 8, dialects 7/7; java micro_focus 62/62; workspace check 0 warnings. progress 100.
+
+- 2026-12-25 03:15 reviewer: review of fcce4f116 (648a1af92..HEAD), read-only: MUST-FIX. (1) COMP5-BYTE-ORDER is taken at 2.3, 2.3U1, 2.3U2 and MF:18 (options.rs MF_LEVELS_16_TO_19 0b0111 + arm `Some(16..=18)`; tests micro_focus_dialects.rs:175 and options.rs pin MF:18 as taken), but HRCDRHCDIRCD is absent from 2.3 on (tools/mf-manuals/ja-editions-directives.tsv:338; 0W 2.2U2->2.3 drops comp5-byte-order), and dialect_book in the same commit reads MF:18 as 2.3U2: refuse after 2.2U2 (a "gone with" counterpart of MF_CAME_WITH), test at MF:2.3/2.3U2/18. (2) Levels <16: DIALECT still executes the 11.0 lists although the commit knows they differ (SE 4.0 SP2 cyadir DIALECT"MF" has no FASTINIT, has NOCOMS85, DBCS"3", SEG ...); e.g. MF:12 `NOFASTINIT DIALECT"MF"` + INITIALIZE of a table with FILLER runs FASTINIT. Documented only as a statement in dialect-versions.md ("not followed yet"), not in todo.md, not refused: refuse DIALECT at levels <16 where the cyadir list differs (or follow it), at least a todo.md item + PM task. NITS: COMP5-BYTE-ORDER"PORTABLE" refused without reason text, and the standalone directive is in no doc; PERFORM-TYPE"COBOL370"/"OS390" refusal at MF:12 untested; dialect-versions "refused as they set COBFSTATCONV or NOANS85" omits BS2000. OK: MF/ANS85 deltas (the only observable dialects; the rest stay refused) match TSV B0/B7/CD; COB370 analysis and no-registry decision sound and documented; DOSVS 2.1/2.2; RECMODE/PERFORM-TYPE names with program tests; en/zh/ja, compat rows, reference README + 11 SHA lines (files in main reference/, gitignored as usual); cobol.dir pass-over cites HHBUCHCOMP09 (PASSES_OVER).
 
 ## Result
+
+DIALECT at MF 2.1-5.0 now uses the item lists of each product (HRCDRHCDIRB0-BC, GUID-890698BF), as deltas to 11.0: groups 2.1-2.2U1, 2.2U2-2.3, 2.3U1-U2, 3.0, 4.0, 5.0; 6.0-10.0 = 11.0. DIALECT"MF" at 2.x no longer sets FASTINIT; ANS85 sets COMS85 up to 4.0 (refused there); DOSVS at 2.1/2.2 refused (no page). COB370 vs COBOL370: both accepted at 2.1-2.3U2 (same set, refused via COBFSTATCONV at every level), so no registry point; RECMODE"COB370" to 2.3, "COBOL370" from 2.3U1; PERFORM-TYPE"COB370" 2.1-4.0, "COBOL370"/"OS390" from 5.0. Search record in docs/evidence/micro-focus.md. The T0400 note "SIGN DYNAMIC/EXTERNAL" is ASSIGN"DYNAMIC"/"EXTERNAL", same in 2.x pages: no change. cobol.dir pass-over is backed by HHBUCHCOMP09 (ED 2.1-2.3).
+
+Tests: see last log line. Docs: dialects/dialect-versions.md, dialects/compatibility/README.md, evidence/micro-focus.md (en/zh/ja); reference/README.md, SHA256SUMS.
+
+Open: levels <16 still use the 11.0 DIALECT lists (cyadir lists differ, e.g. DIALECT"MF" sets FASTINIT at 12); PERFORM-TYPE ENTCOBOL/VSC2 values at <=12 unchecked; COB370 naming becomes a registry point only if COBFSTATCONV is ever supported.
 
 ## Notes for others
 - 2026-12-25 pm: from T0399 (tasks/T0399-mf-23-defaults.md Notes): $SET DIALECT"MF" at 2.x still turns FASTINIT on (dialect sets from 11.0); handle here.
 - 2026-12-25 pm: from T0400 review (tasks/T0400-mf-23-values.md Log): the 11.0 DIALECT sets also apply at 2.x DIALECT"MF" SIGN"DYNAMIC" and BS2000-OFFLOAD SIGN"EXTERNAL"; handle with the dialect sets by version.
 - 2026-12-25 02:16 pm: dispatched from t0400 tip 648a1af92. Also check: a directive 2.3 lacks (e.g. EBC-COL-SEQ) given in cobol.dir is passed over silently (T0400 Result) — is that what the 2.3 pages say for cobol.dir, or a hidden refusal?
+- 2026-12-25 02:56 pm: verified fcce4f116; review dispatched.
+- 2026-12-25 03:00 pm: review must-fix (Log above): (1) refuse COMP5-BYTE-ORDER after 2.2U2, tests at MF:2.3, MF:2.3U2, MF:18; (2) levels below 16: refuse DIALECT"MF"/"ANS85" with a message naming the unchecked per-version lists, add todo.md item (en only) and PM task T0420 for the per-version lists; nits: PORTABLE reason + doc, PERFORM-TYPE COBOL370/OS390 at MF:12 test, BS2000 wording. Fresh runtime-engineer dispatched.
