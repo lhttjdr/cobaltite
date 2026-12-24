@@ -167,6 +167,9 @@ pub struct Settings {
     /// FP-ROUNDING of Micro Focus, but with "ISO2002": all receivers of an arithmetic statement are
     /// rounded if one of the sending items is in floating point (HRCDRHCDIR8R).
     pub rounds_after_floating: bool,
+    /// FP-ROUNDING of Micro Focus, but with "ISO2002" and "OSVS": all receivers of an arithmetic statement are
+    /// rounded if one of them is in floating point (HRCDRHCDIR8R).
+    pub rounds_with_floating_receiver: bool,
     /// TRUNCCALLNAME of Micro Focus: the names which CALL and CANCEL call are cut to so many
     /// characters (HRCDRHCDIR99).
     pub call_names_cut: Option<usize>,
@@ -894,7 +897,8 @@ enum Effect {
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
-    RoundsAfterFloating(bool),
+    /// FP-ROUNDING: `sending` sets `rounds_after_floating`, `receiving` `rounds_with_floating_receiver`.
+    RoundsAfterFloating { sending: bool, receiving: bool },
     CallNamesCut(Option<usize>),
     CommaInSubscripts(bool),
     /// For XML, for JSON.
@@ -1125,6 +1129,7 @@ impl Settings {
             flag_cd: None,
             zero_length_false: false,
             rounds_after_floating: false,
+            rounds_with_floating_receiver: false,
             call_names_cut: None,
             comma_in_subscripts: false,
             comma_in_xml: true,
@@ -1549,7 +1554,10 @@ impl Settings {
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
             Effect::ZeroLengthFalse(is_false) => self.zero_length_false = is_false,
-            Effect::RoundsAfterFloating(rounds) => self.rounds_after_floating = rounds,
+            Effect::RoundsAfterFloating { sending, receiving } => {
+                self.rounds_after_floating = sending;
+                self.rounds_with_floating_receiver = receiving;
+            }
             Effect::CallNamesCut(length) => self.call_names_cut = length,
             Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
             Effect::CommaInData(xml, json) => (self.comma_in_xml, self.comma_in_json) = (xml, json),
@@ -4238,12 +4246,13 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("RTNCODESIZE", Some("4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
         ("RTNCODESIZE", Some("8")) if level_of_micro_focus(given).is_some_and(|l| l <= 15) => Refused(RETURN_CODE_8_BEFORE_16),
         ("RTNCODESIZE", Some("8")) => rule("run.return-code", "\"s9(18)-comp-5\""),
-        // HRCDRHCDIR8R: with these all receivers are rounded where a sending item is in floating
-        // point, and also where a receiver is, but with OSVS. Receivers in floating point are refused
-        // for Micro Focus, see `can_compute_with` in cobaltite-ir, so the values do the same here.
-        ("FPROUNDING", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => Effect::RoundsAfterFloating(true),
-        ("FPROUNDING", Some("ISO2002")) => Effect::RoundsAfterFloating(false),
-        ("NOFPROUNDING", _) if is_plain => Effect::RoundsAfterFloating(false),
+        // HRCDRHCDIR8R: with these all receivers are rounded where a sending item is in floating point, and also where a
+        // receiver is, but with OSVS ("compute numeric-field floating-field = 7.7 + 1" gives 9 with VSC2, 8 with OSVS).
+        // A COMP-1 or COMP-2 item with ARITHMETIC"MF" is point UAR001, see `can_compute_with` in cobaltite-ir.
+        ("FPROUNDING", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC2")) => Effect::RoundsAfterFloating { sending: true, receiving: true },
+        ("FPROUNDING", Some("OSVS")) => Effect::RoundsAfterFloating { sending: true, receiving: false },
+        ("FPROUNDING", Some("ISO2002")) => Effect::RoundsAfterFloating { sending: false, receiving: false },
+        ("NOFPROUNDING", _) if is_plain => Effect::RoundsAfterFloating { sending: false, receiving: false },
         // HRCDRHCDIR9A: the names of copybooks are cut to so many characters, which the parser does,
         // see `copy_names` in cobaltite-grammars.
         ("TRUNCCOPY", Some(length)) => match length.parse::<u8>() {

@@ -296,7 +296,7 @@ impl Lowerer<'_> {
         if self.program.settings.record_words {
             return error(s, "not supported: a pointer which goes up or down with RDW, as the 4 bytes before the record area of a file, where RDW puts the length of the record, are not kept here");
         }
-        let by = self.number_of(self.value(value)?, value)?;
+        let by = self.integer_of(self.value(value)?, value)?;
         if by.is_float() || matches!(&by, Expression::Number(n) if n.scale > 0) {
             return error(value, "not supported: this number for a pointer to go up or down by, as it is not an integer");
         }
@@ -387,7 +387,7 @@ impl Lowerer<'_> {
     }
 
     fn bytes_to_allocate(&self, node: &Rc<Tree>) -> Result<Expression> {
-        let mut e = self.number_of(self.value(node)?, node)?;
+        let mut e = self.integer_of(self.value(node)?, node)?;
         let wanted = decimals(&e);
         shape(&mut e, wanted, crate::rules::most_digits(&self.rules));
         if e.is_float() || has_quotient(&e) {

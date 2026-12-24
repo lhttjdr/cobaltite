@@ -471,7 +471,7 @@ impl Translator<'_> {
             };
             let code = match has_hexadecimal_floats(&self.ir.rules) {
                 true => self.moved_hexadecimal(&value, to)?,
-                false => self.floating(&value, to)?,
+                false => self.floating(&value, to, false)?,
             };
             return Ok(assigned(&target, &code));
         }
@@ -898,7 +898,7 @@ impl Translator<'_> {
             Condition::Numbers(a, r, b) if has_hexadecimal_floats(&self.ir.rules) && (a.is_float() || b.is_float()) => {
                 self.compare_hexadecimal(a, relation(r), b)?
             }
-            Condition::Numbers(a, r, b) if is_about_the_same(a, b) => self.compare_floating(a, relation(r), b)?,
+            Condition::Numbers(a, r, b) if is_about_the_same(&self.ir.rules, a, b) => self.compare_floating(a, relation(r), b)?,
             Condition::Numbers(a, r, b) => {
                 let (a, b) = (self.number(a)?, self.number(b)?);
                 compare_numbers(a, relation(r), b)
@@ -1009,7 +1009,7 @@ impl Translator<'_> {
         let mut codes = Vec::new();
         for e in [a, b] {
             codes.push(match e {
-                Expression::Number(n) => floating_constant(*n, Floating::Long).expect("has few digits"),
+                Expression::Number(n) => floating_constant(*n, Floating::Long, false).expect("has few digits"),
                 Expression::Item(p) if floating_of(p).is_some() => self.path(p)?,
                 _ => format!("Cobol.toDouble({})", self.number(e)?.code),
             });
@@ -1079,14 +1079,8 @@ fn leaves<'c>(c: &'c Condition, out: &mut Vec<&'c Place>) -> bool {
 /// Whether two numbers are also equal if they differ a little: one of them is
 /// in floating point, and the other one is too, or has decimals. Neither is
 /// computed.
-fn is_about_the_same(a: &Expression, b: &Expression) -> bool {
-    let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if floating_of(p).is_some());
-    let has_decimals = |e: &Expression| match e {
-        Expression::Number(n) => n.scale > 0,
-        Expression::Item(p) => number_of(p).is_some_and(|n| n.scale > 0),
-        _ => false,
-    };
-    (is_floating(a) && (is_floating(b) || has_decimals(b))) || (is_floating(b) && has_decimals(a))
+fn is_about_the_same(rules: &cobaltite_ir::Rules, a: &Expression, b: &Expression) -> bool {
+    cobaltite_ir::arithmetic::ordered_with(rules, a, b) == cobaltite_ir::arithmetic::Ordered::Floating
 }
 
 /// For the operands the other way round.

@@ -979,7 +979,7 @@ impl Lowerer<'_> {
                 // It has storage of its own.
                 CicsValue::Area(Argument { end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false })
             }
-            (Count | OptCount, value) => CicsValue::Number(self.number_of(value, node)?),
+            (Count | OptCount, value) => CicsValue::Number(self.integer_of(value, node)?),
             _ => return unsupported(node),
         })
     }

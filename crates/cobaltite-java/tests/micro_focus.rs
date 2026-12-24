@@ -1326,3 +1326,21 @@ fn dbspace_mixed_hrcdrhcdir2j() {
     assert!(interpreted.contains(cobaltite_runtime::MIXED_SPACES), "{interpreted}");
     assert_eq!(failures.matches(cobaltite_runtime::MIXED_SPACES).count(), undefined.len(), "{failures}");
 }
+
+/// UAR001 at `unguaranteed` (docs/unspecified-behaviour.md): COMP-1 and COMP-2 in arithmetic and comparisons with
+/// ARITHMETIC"MF" are computed in the register of 40 digits (HRLHLPDF603S005) with the exact value of the item, and a
+/// floating-point receiver gets the nearest binary number (HRLHLHDPF60R), in Java as in the interpreter. By default the
+/// program is refused before Java gets it (`crates/cobaltite-interp/tests/micro_focus.rs`).
+#[test]
+fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UAR001=unguaranteed").unwrap();
+    let data = "01 F COMP-2 VALUE 0.1.\n01 G COMP-1 VALUE 1.5.\n01 D COMP-2.\n01 N PIC 9(3)V9(4).\n01 I PIC 9.";
+    let procedure = "COMPUTE N = G * 3 + 0.25 DISPLAY N. IF G > 1.4 DISPLAY 'GT' END-IF. IF F < 0.1 DISPLAY 'LT' END-IF.
+                     ADD 1 TO G DISPLAY G. COMPUTE D = F * 3 DISPLAY D. COMPUTE D = 1 / 4 DISPLAY D. COMPUTE I = G * 3 DISPLAY I.
+                     EVALUATE G WHEN 2.5 DISPLAY 'TWO AND A HALF' END-EVALUATE. SUBTRACT G FROM D DISPLAY D. STOP RUN.";
+    let program = vec![source("MFUAR001", data, procedure)];
+    let shown = common::with_rules(rules.clone(), || common::interpreted_by(&program, Dialect::MicroFocus));
+    assert_eq!(shown, "0047500\nGT\nLT\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n-.225000000000000000E 01\n");
+    common::with_rules(rules, || check_groups_by("mf-uar001", &[program], &[], Dialect::MicroFocus));
+}

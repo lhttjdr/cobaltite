@@ -156,7 +156,7 @@ impl Lowerer<'_> {
             return unsupported(s);
         }
         let what = match device.as_str() {
-            "ARGUMENT-NUMBER" => Outside::ChooseArgument(self.number_of(self.value(item)?, item)?),
+            "ARGUMENT-NUMBER" => Outside::ChooseArgument(self.integer_of(self.value(item)?, item)?),
             "COMMAND-LINE" => Outside::SetLine(self.name_outside(item)?),
             "ENVIRONMENT-NAME" => Outside::Name(self.name_outside(item)?),
             _ => Outside::SetValue(self.name_outside(item)?),

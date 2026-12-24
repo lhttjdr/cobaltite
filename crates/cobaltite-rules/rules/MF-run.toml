@@ -48,7 +48,9 @@ name = "MF-run"
 # of the Programmer's Guide of Server Express 2.0), and the result of an operation in
 # floating point is always rounded (lrpdf6 of Net Express 4.0), but no page tells how they take part
 # in arithmetic of 40 digits, nor the precision of exponents which are not integers or of SQRT
-# (HRLHLHPDF71D): such programs are refused. Only for OSVS and VSC2 is it told that an expression
+# (HRLHLHPDF71D): such programs are refused. Computing with COMP-1 and COMP-2 is the point UAR001 of
+# unspecified/arithmetic.toml, whose `unguaranteed` takes the register of 40 digits
+# (docs/evidence/micro-focus.md#mf-floating-items). Only for OSVS and VSC2 is it told that an expression
 # with a floating-point operand is then evaluated in floating point (10.3.4 of lrpdf6 of Server
 # Express 4.0 SP2); with NOFP-ROUNDING, the default, a fixed-point target of a calculation in
 # floating point is truncated without ROUNDED (cyadir of Server Express 4.0 SP2), and a function

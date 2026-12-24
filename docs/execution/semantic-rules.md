@@ -474,7 +474,8 @@ What is still not known for Micro Focus, after all the manuals here were searche
 - How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
   precision of functions such as `SQRT`. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
   of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), with 2 digits in the exponent only (1.3 of the Programmer's Guide of Server Express 2.0), and the result of an operation in floating point is
-  always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done.
+  always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done. This is the registered point `UAR001`: `--unspecified UAR001=unguaranteed` takes the register of 40 digits with
+  the exact value of the item, and rounds a floating-point receiver to the nearest number ([evidence](../evidence/micro-focus.md#mf-floating-items)).
 
 Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at
 the end is concluded from the separate sign, and so done.

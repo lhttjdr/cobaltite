@@ -938,6 +938,29 @@ The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI
 - Searched without more: the English Visual COBOL 10.0 to 12.0 pages in `reference/` (only CP and OpenESQL pages mention COBCPY).
 - Saved: HHBUCHCOMP0D of all 28 editions fetched, in the folder of each edition in `reference/micro-focus/` (README row of T0419).
 
+<a id="mf-floating-items"></a>
+
+## Micro Focus: COMP-1 and COMP-2 in arithmetic and comparisons (T0413, 2026-12-25)
+
+No page tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of `ARITHMETIC"MF"`, nor how a result is stored back into one. This is the registered point `UAR001` ([unspecified-behaviour.md](../unspecified-behaviour.md)): refused by default; `unguaranteed` takes the register the page gives, with the exact binary value of the item, and rounds a floating-point receiver to the nearest number.
+
+- **What the pages tell:**
+  - HRLHLPDF603S005 (Intermediate Results, ED 2.1; the same text in HRLHLPDF603 of ED 2.3 Update 2): with `ARITHMETIC"MF"` each intermediate result is in "an internal floating-point register of 40 decimal digits"; "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree". Among the limits of the OSVS and VSC2 options it says that if an expression "contains any floating-point operands or any operation which causes it to be evaluated in floating point", all truncation of intermediate results ceases.
+  - HRLHLHCLANU941 (ED 2.1): COMP-1 and COMP-2 are the Single and Double Format of IEEE 754 where the system has them, "accurate to 7 decimal digits" and "to 16".
+  - HRLHLHPDF60S (ED 2.1) and HRLHLHDPF60R (ED 2.3 Update 2): "In a floating-point arithmetic operation, the ROUNDED phrase is treated as documentary; the result of a floating-point operation is always rounded".
+  - HRCDRHCDIR8R (FP-ROUNDING): with a dialect other than ISO2002, the receivers are rounded when a sending item is in floating point; with NOFP-ROUNDING, the default, a fixed-point receiver is cut without ROUNDED.
+  - HRCDRHCDIRBD (NATIVE-FLOATING-POINT): IEEE for all floating-point items.
+  - HRLHLHCLANU038 (ED 2.1): a function is COMP-2 "if one or more function arguments are COMP-2".
+- **Not told:** how many digits of the binary value enter the register (a COMP-2 can have hundreds of decimals), and when a COMP-1 is rounded to single precision.
+- **Searched without an answer:**
+  - the 76 pages of ED 2.1 (English) and the 76 of ED 2.3 Update 2 (Japanese) that name floating point: the statements, the intrinsic functions, USAGE, VALUE, the directives COMP1, COMP2 and ILEXPONENTIATION (managed COBOL);
+  - lrpdf6 of Net Express 3.0 to 5.1, Mainframe Express 2.5 and 3.0, and Server Express 4.0 SP2, which have the same text as HRLHLPDF603S005;
+  - the older books listed in [semantic-rules.md](../execution/semantic-rules.md#micro-focus).
+- **The choice of `unguaranteed`:** the register of 40 digits, not IEEE arithmetic, as it is the register the page states for `ARITHMETIC"MF"`. So 0.1 in a COMP-2 times 3 gives 0.299999999999999989 in 18 digits, where IEEE multiplication gives 0.30000000000000004.
+- **Another reading:** the sentence on floating-point operands stands among the limits of OSVS and VSC2, but it does not say that evaluation in floating point happens only with them. Read alone, "any operation which causes it to be evaluated in floating point" may hold with `ARITHMETIC"MF"` too, which would give IEEE arithmetic (0.30000000000000004 for the example above). That the page allows both readings is one more reason the point is refused by default.
+- **Still refused with `unguaranteed`:** a function with a COMP-1 or COMP-2 argument, which is COMP-2 (HRLHLHCLANU038), a format the register does not give it.
+- **Tests:** `floating_items_refused_by_default_uar001_hrlhlpdf603s005`, `floating_items_unguaranteed_uar001_hrlhlpdf603s005` and `floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c` (cobaltite-interp, `tests/micro_focus.rs`); `run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005` (cobaltite-cli, `tests/unspecified.rs`); `tests/compile/floats-uar001-mf.cbl` (compiled as run); `floating_items_unguaranteed_uar001_hrlhlpdf603s005` (cobaltite-java, `tests/micro_focus.rs`); `nearest_for_micro_focus_hrlhlhdpf60r` (cobaltite-runtime).
+
 <a id="mf-bwzstar-currency-2026-12-25"></a>
 
 ## Micro Focus: NOBWZSTAR and the default currency symbol (2026-12-25)

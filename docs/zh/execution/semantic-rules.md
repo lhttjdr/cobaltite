@@ -344,7 +344,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - 嵌套在另一程序中的程序是否有自己的 `SORT-RETURN`（`sort.sort-return`）。只有 `JSON-CODE` 和 `JSON-STATUS` 被说明为最外层程序中的 `GLOBAL`（HRLHLHCLANU020）。
 - 文件关闭时，针对 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的声明适用于哪些文件（`files.declaratives-after-close`，HRLHLHPDFC0C），因而外层程序的声明按什么顺序查找（`files.first-declarative`）也未知，后者只对 `USE BEFORE REPORTING` 有说明（HRLHLHRWRI1C）。
 - `DISPLAY` 把 `COMP-3`、非分离的 `SIGN LEADING` 和 `COMP-X` 的符号放在哪里：只说明它们得到一个分离的符号（HRLHLHPDF80D，所有较旧的书中也是同一规则）。
-- `COMP-1` 和 `COMP-2` 如何参与 40 位的运算，包括非整数的指数，以及 `SQRT` 等函数的精度。它们是 6 至 7 位和 15 至 16 位的 IEEE 数（Object COBOL 4.1 的 Programmer's Guide 1.4，以及 HP MPE/iX 的 User Guide），指数只有 2 位（Server Express 2.0 的 Programmer's Guide 1.3），浮点运算的结果总是舍入（Net Express 4.0 的 lrpdf6），但没有说明运算以什么精度进行。
+- `COMP-1` 和 `COMP-2` 如何参与 40 位的运算，包括非整数的指数，以及 `SQRT` 等函数的精度。它们是 6 至 7 位和 15 至 16 位的 IEEE 数（Object COBOL 4.1 的 Programmer's Guide 1.4，以及 HP MPE/iX 的 User Guide），指数只有 2 位（Server Express 2.0 的 Programmer's Guide 1.3），浮点运算的结果总是舍入（Net Express 4.0 的 lrpdf6），但没有说明运算以什么精度进行。这是登记的点 `UAR001`：`--unspecified UAR001=unguaranteed` 采用 40 位寄存器，项目以其精确值进入，浮点接收项舍入到最近的数（[证据](../evidence/micro-focus.md#mf-floating-items)）。
 
 依赖这些的程序会被拒绝。USAGE `DISPLAY` 的正数末尾有 `+`，这是从分离符号推断的，并按此执行。
 

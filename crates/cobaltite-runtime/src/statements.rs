@@ -22,7 +22,8 @@ pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
 pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> Result<bool, Fault> {
     Ok(match kind {
         Kind::Number(n) => n.put(bytes, number, rounded, checked),
-        Kind::Floating(f) => match f.put(bytes, &number.exact()) {
+        // Only arithmetic of Micro Focus rounds one (`Floating::put_nearest`).
+        Kind::Floating(f) => match if rounded { f.put_nearest(bytes, &number.exact()) } else { f.put(bytes, &number.exact()) } {
             Err(fault) if !checked => return Err(fault),
             result => result.is_ok(),
         },
