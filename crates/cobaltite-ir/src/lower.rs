@@ -1498,7 +1498,7 @@ impl<'a> Lowerer<'a> {
         // by the version, `nchar_value` tells.
         let literal = match (&*kind, lowered?) {
             (Kind::Dbcs(Some(_), _, Some(code)), literal) if !is_dbcs_literal && !matches!(literal, Operand::Figurative(Figurative::Space)) => {
-                self.nchar_value(&literal, item, *code, &clause)?
+                self.nchar_value(&literal, one, item, *code, &clause)?
             }
             (_, literal) => literal,
         };

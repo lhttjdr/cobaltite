@@ -201,32 +201,58 @@ impl Lowerer<'_> {
     /// From 3.0, and for `MF` without a version, the Japanese pages too send the literals of the NCHAR chapter to the DBCS
     /// chapter (HRLHLHEDBC01S010): there a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only SPACE is a DBCS literal
     /// (HRLHLHDBCS01U777), so these are refused.
-    pub(crate) fn nchar_value(&self, literal: &Operand, item: &sem::DataItem, code: NcharCode, clause: &Tree) -> Result<Operand> {
+    ///
+    /// `value` is the VALUE as the source has it: only a quoted string is an NCHAR literal by s012, so a hexadecimal
+    /// literal, a concatenation expression, whose operands are alphanumeric or national (HRLHLHCLANU014F006), a
+    /// constant-name and a symbolic character are refused whatever their bytes.
+    pub(crate) fn nchar_value(&self, literal: &Operand, value: &Rc<Tree>, item: &sem::DataItem, code: NcharCode, clause: &Tree) -> Result<Operand> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         let is_dbcs_only = |t: &[u8]| !t.is_empty() && t.len() % 2 == 0 && t.chunks_exact(2).all(|c| code.is_lead(c[0]) && code.is_trail(c[1]));
         let up_to_2_3 = self.program.settings.rules.mf_level().is_some_and(|level| level <= 18);
         let old_pages = "the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, \"表意定数\" and \"表意定数の値\" (s015, s016)";
-        let figurative = |f: &Figurative| match f {
-            Figurative::Zero => "ZERO",
-            Figurative::HighValue => "HIGH-VALUE",
-            Figurative::Character(_) if self.order.is_none() => "QUOTE",
-            Figurative::Character(_) => "HIGH-VALUE or LOW-VALUE",
-            Figurative::LowValue => "LOW-VALUE",
-            Figurative::Quote => "QUOTE",
-            _ => "ALL with a literal",
+        let text = text_of(value);
+        let s012 = "an NCHAR literal is a string of DBCS characters between quotation marks or apostrophes (the Japanese HRLHLHEDBC01 of \
+                    Enterprise Developer 2.1 to 2.3 Update 2, \"NCHAR 定数\", s012), and from 3.0 a quoted literal is alphanumeric \
+                    (HRLHLHEDBC01S010, HRLHLHDBCS01S015)";
+        let refused = |what: &str| {
+            error(clause, format!("not supported: {text} as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): {what}"))
         };
+        // HIGH-VALUE and LOW-VALUE with a PROGRAM COLLATING SEQUENCE, and QUOTE with APOST, are characters too (`literal_text`).
+        let word = text.trim().to_uppercase().replace("ALL ", "");
+        let is_named = ["QUOTE", "QUOTES", "HIGH-VALUE", "HIGH-VALUES", "LOW-VALUE", "LOW-VALUES"].contains(&word.as_str());
+        if matches!(literal, Operand::Figurative(Figurative::Character(_))) && !is_named {
+            return refused(&format!(
+                "a symbolic character is a character of one byte, and the figurative constants which are NCHAR literals are ZERO, SPACE, \
+                 HIGH-VALUE, LOW-VALUE and QUOTE up to 2.3 Update 2 ({old_pages}), and only SPACE from 3.0 (HRLHLHDBCS01U777)"
+            ));
+        }
+        if matches!(literal, Operand::Text(_)) {
+            let upper = text.trim().to_uppercase();
+            if value.is_node_named("constant") {
+                return refused(&format!("a constant-name stands for the literal of its VALUE (GUID-286A88B5), which is not traced here; {s012}"));
+            }
+            if value.has_child("concatenatedLiteral") {
+                return refused(&format!("a concatenation expression joins alphanumeric or national operands (HRLHLHCLANU014F006); {s012}"));
+            }
+            if upper.starts_with('X') {
+                return refused(&format!("a hexadecimal literal is alphanumeric whatever its bytes; {s012}"));
+            }
+            if !upper.starts_with(['"', '\'']) {
+                return refused(s012);
+            }
+        }
         let shift_jis = matches!(code, NcharCode::ShiftJis);
         match literal {
             Operand::Text(t) if is_dbcs_only(t) && up_to_2_3 => Ok(literal.clone()),
             Operand::Figurative(f) if up_to_2_3 => {
-                let value: [u8; 2] = match f {
+                let bytes: [u8; 2] = match f {
                     Figurative::Zero if shift_jis => [0x82, 0x4F],
                     Figurative::Zero => [0xA3, 0xB0],
                     Figurative::HighValue => [0xFF, 0xFF],
                     Figurative::LowValue => [0x00, 0x00],
                     Figurative::Quote if shift_jis => [0x81, 0x8D],
                     Figurative::Quote => [0xA1, 0xED],
-                    Figurative::Character(_) if self.order.is_none() => {
+                    Figurative::Character(_) if word.starts_with("QUOTE") => {
                         return error(
                             clause,
                             format!(
@@ -239,9 +265,9 @@ impl Lowerer<'_> {
                         return error(
                             clause,
                             format!(
-                                "not supported: HIGH-VALUE, LOW-VALUE or QUOTE as the VALUE of {name}, which is of class NCHAR, in a program with a PROGRAM \
+                                "not supported: {word} as the VALUE of {name}, which is of class NCHAR, in a program with a PROGRAM \
                                  COLLATING SEQUENCE: HIGH-VALUE and LOW-VALUE are then the highest and lowest character of that sequence, for \
-                                 which their table gives no DBCS value, nor does it for QUOTE with APOST ({old_pages})"
+                                 which their table gives no DBCS value ({old_pages})"
                             ),
                         )
                     }
@@ -255,7 +281,7 @@ impl Lowerer<'_> {
                         )
                     }
                 };
-                Ok(Operand::Figurative(Figurative::All(value.to_vec())))
+                Ok(Operand::Figurative(Figurative::All(bytes.to_vec())))
             }
             Operand::Text(t) if is_dbcs_only(t) => error(
                 clause,
@@ -267,14 +293,14 @@ impl Lowerer<'_> {
                      DBCS characters only (HRLHLHDBCS01S015); N\"...\" is an NCHAR literal by both"
                 ),
             ),
-            Operand::Figurative(f) => error(
+            Operand::Figurative(_) => error(
                 clause,
                 format!(
                     "not supported: {} as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): up to \
                      Enterprise Developer and Visual COBOL 2.3 Update 2 ZERO, HIGH-VALUE, LOW-VALUE and QUOTE are NCHAR literals there \
                      ({old_pages}; Net Express 5.1 WP1 lhedbc01.htm \"Figurative Constants\"), but from 3.0 they are taken from the DBCS \
                      chapter (HRLHLHEDBC01S010), where only SPACE is one (HRLHLHDBCS01U777)",
-                    figurative(f)
+                    text.trim()
                 ),
             ),
             _ => error(

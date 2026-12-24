@@ -660,7 +660,8 @@ fn nchar2_value_needs_nchar_literal_hrlhlhedbc0p() {
 /// item (s030), padded with DBCS spaces and not longer than the item. ZERO, HIGH-VALUE, LOW-VALUE and QUOTE are then
 /// NCHAR literals with the values of the table "表意定数の値" (s015, s016): X"824F", X"FFFF", X"0000", X"818D" in Shift JIS,
 /// X"A3B0" and X"A1ED" for ZERO and QUOTE in EUC. Refused: QUOTE with APOST and HIGH-VALUE with a PROGRAM COLLATING
-/// SEQUENCE, for which the table gives no value, ALL with a literal, and a literal with characters of one byte. From
+/// SEQUENCE, for which the table gives no value, ALL with a literal, a literal with characters of one byte, and, as s012
+/// defines an NCHAR literal by its form, a hexadecimal literal, a concatenation expression and a symbolic character. From
 /// 3.0 the Japanese HRLHLHEDBC01S010 sends the literals to the DBCS chapter, where a quoted literal is alphanumeric
 /// (HRLHLHDBCS01S015) and only SPACE is a DBCS literal (HRLHLHDBCS01U777): refused at 3.0 and 12.0. Under the directive
 /// DBCS a quoted literal stays alphanumeric in every version (HRLHLHDBCS01S015, HRCDRHCDIR4J).
@@ -711,6 +712,24 @@ fn nchar2_value_by_version_hrlhlhedbc01_s012() {
     refused_at("MF:2.3", &sequence, "in a program with a PROGRAM COLLATING SEQUENCE: HIGH-VALUE and LOW-VALUE are then the highest and lowest character");
     refused_at("MF:2.3", &value("ALL \"日\""), "not supported: ALL with a literal as the VALUE of N, which is of class NCHAR");
     refused_at("MF:2.3", &value("\"a日\""), "N is of class NCHAR, and its VALUE has to be an NCHAR literal, such as N\"...\", or SPACE (HRLHLHEDBC0P)");
+    // s012 defines an NCHAR literal by its form, a quoted string: a hexadecimal literal of DBCS bytes, and a
+    // concatenation expression (HRLHLHCLANU014F006), also with an X part, are not one, at 2.3 nor at 3.0.
+    for syntax in ["MF:2.3", "MF:3.0"] {
+        let hex = "not supported: X\"93FA967B\" as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): a \
+                   hexadecimal literal is alphanumeric whatever its bytes; an NCHAR literal is a string of DBCS characters between quotation \
+                   marks or apostrophes (the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, \"NCHAR 定数\", s012)";
+        refused_at(syntax, &value("X\"93FA967B\""), hex);
+        for joined in ["\"日\" & \"本\"", "\"日\" & X\"967B\""] {
+            refused_at(syntax, &value(joined), "a concatenation expression joins alphanumeric or national operands (HRLHLHCLANU014F006)");
+        }
+    }
+    // A symbolic character is no NCHAR literal, with its own message (not that of QUOTE).
+    let symbolic = source("NCHAR\"2\"", "CONFIGURATION SECTION.\nSPECIAL-NAMES.\n    SYMBOLIC CHARACTERS SQ IS 40.", "01 N PIC N(2) VALUE SQ.", "    DISPLAY N");
+    for syntax in ["MF:2.3", "MF:12.0"] {
+        let e = lowered_with(&symbolic, syntax, win, Some(SJIS), false).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("not supported: SQ as the VALUE of N") && e.contains("a symbolic character is a character of one byte")), "{syntax}: {e:?}");
+        assert!(!e.iter().any(|e| e.contains("QUOTE with APOST")), "{syntax}: {e:?}");
+    }
     // From 3.0 refused, also at 12.0.
     for syntax in ["MF:3.0", "MF:12.0", "MF:19"] {
         refused_at(syntax, &value("\"日本\""), "from 3.0 the literals of the NCHAR chapter are those of the DBCS chapter (HRLHLHEDBC01S010)");
