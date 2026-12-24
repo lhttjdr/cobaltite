@@ -19,6 +19,7 @@ claims: [docs/todo.md, docs/translation notes target, docs/execution/nist (targe
 From docs/todo.md (section whole file). Sections 'Translations of the documentation' and 'The COBOL 85 test suite' hold no open items: move their text into the proper docs (en/zh/ja). Pro*COBOL has two items numbered 41. Add (Tnnnn) to each open item; list items without a task in Result for the PM.
 
 ## Time
+- 2026-12-25 08:08 → (open) docs-writer
 
 ## Log
 

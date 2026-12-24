@@ -6,7 +6,9 @@ priority: medium
 size: S
 estimate_h: 1.0
 actual_min: 0
-progress: 0
+progress: 5
+started: 2026-12-25 08:08
+updated: 2026-12-25 08:08
 state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0450-mf-invoked-as
 branch: t0450-mf-invoked-as
@@ -20,6 +22,8 @@ From docs/todo.md (section Syntax of Micro Focus). Research only; if nothing set
 
 ## Time
 
+- 2026-12-25 08:08 → (open) manual-researcher
+
 ## Log
 
 - 2026-12-25 pm: created from todo items without a task (user: 必须做).
@@ -27,3 +31,4 @@ From docs/todo.md (section Syntax of Micro Focus). Research only; if nothing set
 ## Result
 
 ## Notes for others
+- 2026-12-25 08:08 manual-researcher: started; reading todo and reference/.

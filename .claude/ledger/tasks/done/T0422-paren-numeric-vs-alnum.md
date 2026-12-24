@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 13
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0422-n-vs-alnum-page
 branch: t0422-n-vs-alnum-page
 depends: T0418
@@ -54,3 +54,4 @@ Open: the GC runtime change; the line "Still open ... (T0422)" in the T0406/T041
 - 2026-12-25 07:34 pm: 224cca63e reported ((N) = expression; refusal correct, HRLHLHPDF60C cited); review dispatched. GC measured follow-up -> T0442 (low).
 - 2026-12-25 07:35 pm: review 2 must-fix (tests for IBM/ISO/GC at the refusal; cite FCD 2001 not 2002, name IBM page) sent back.
 - 2026-12-25 07:38 pm: 295bf99d2 checked (FCD 2001 + IBM Table 24 cited; IBM/ISO/GC test at the refusal); ready-to-merge.
+- 2026-12-25 08:09 pm: merged in batch 250 (main ea21fdb64), moved to done.

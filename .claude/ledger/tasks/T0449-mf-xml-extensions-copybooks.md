@@ -20,6 +20,8 @@ From docs/todo.md (section Syntax of Micro Focus). Research only: amc, Wayback, 
 
 ## Time
 
+- 2026-12-25 08:08 → (open) manual-researcher
+
 ## Log
 
 - 2026-12-25 pm: created from todo items without a task (user: 必须做).

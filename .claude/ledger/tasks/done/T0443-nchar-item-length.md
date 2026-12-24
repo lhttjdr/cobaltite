@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 20
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0443-nchar-item-length
 branch: t0443-nchar-item-length
 depends: []
@@ -62,3 +62,4 @@ Tests that should pin these (each named after its page):
 ## Notes for others
 - 2026-12-25 07:59 manual-researcher: outside claims, I added only one row to reference/README.md and one line to SHA256SUMS (white paper 074). No running or review task claims these files. The PDF itself is in the main checkout's reference/ (gitignored).
 - 2026-12-25 08:01 pm: 11920f214 checked (research + evidence + ref row); PM decision: items count characters per lhedbc01 "for all purposes"; literals refused point; done via T0431. ready-to-merge.
+- 2026-12-25 08:09 pm: merged in batch 250 (main ea21fdb64), moved to done.

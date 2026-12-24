@@ -8,7 +8,7 @@ estimate_h: 2.0
 actual_min: 99
 progress: 100
 started: 2026-12-25 05:05
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0426-mf-omitted-instance-of
 branch: t0426-mf-omitted-instance-of
 depends: T0418, T0423
@@ -71,3 +71,4 @@ Committed dc358979b and review fixes 03d046264 in t0426-mf-omitted-instance-of. 
 - 2026-12-25 07:27 pm: re-review 2 must-fix (GC SET ADDRESS ignored in is_omitted/passes_omitted/emit passed_on; MF omitted-with-address passed with no storage) sent back.
 - 2026-12-25 07:40 pm: 380c0b5cb reported; third review dispatched.
 - 2026-12-25 07:42 pm: third review passed; ready-to-merge. Minor untested: MF BY CONTENT/VALUE copy of omitted-then-SET, UCA002 SET ADDRESS at unguaranteed (noted for T0367).
+- 2026-12-25 08:09 pm: merged in batch 250 (main ea21fdb64), moved to done.
