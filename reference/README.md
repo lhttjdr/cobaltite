@@ -479,18 +479,18 @@ is from. We take facts from them, never their text.
 The published standards of 2002, 2014 and 2023 are sold by ISO and are not here. A draft can
 differ from what was published, so say so where a rule is only based on one.
 
-Looked for and not found, or not to be had by a program: IBM Enterprise COBOL 3.1, 3.3 and 5.1 (3.2, 3.4 and 4.1 are here), the English Language Reference of 6.5 (its Japanese text and the English migration guide are here),
+Looked for and not found, or not to be had by a program: IBM Enterprise COBOL 5.1.0 (3.1 to 3.4, 4.1 and 5.1.1 are here), the English Language Reference of 6.5 (its Japanese text and the English migration guide are here),
 VS COBOL II and COBOL for MVS & VM (only on Scribd), and the programmer's guide of ILE COBOL; COBOL 68 and 74; NetCOBOL V10.4
-and the language reference of V13; the old manuals of Micro Focus which the Wayback Machine has not
+and the language reference of V13 (read only in the product; its release information is here); the old manuals of Micro Focus which the Wayback Machine has not
 captured (see [tools/mf-manuals](../tools/mf-manuals/README.md)), among them most pictures of the
 English Language References of Object COBOL 4.1, Net Express 3.0 to 6.0, Server Express 1.0 to 5.0 and
-Mainframe Express 2.5 SP1 and 3.0; of Micro Focus also the manuals of the levels 2 to 9 (COBOL/2,
+Mainframe Express 2.5 SP1 and 3.0 (those of the Japanese Net Express 3.0 J and 4.0 J are here, in PDFs with their diagrams); of Micro Focus also the manuals of the levels 2 to 9 (COBOL/2,
 Microsoft COBOL 3.0, IBM COBOL/2: archive.org has them only in its lending library) and 13 to 15
 (Net Express 5.1 WrapPack 2 to 6.0, Visual COBOL R1: not on amc.rocketsoftware.co.jp, which answers
 404 or 403 for NE30 to NE60, SX, VC10 and VCR1, nor whole in the Wayback Machine); ACUCOBOL-GT before
-8.1.3; NonStop COBOL for TNS; of Hitachi the standard part of the language and the user's guide;
+8.1.3, and the Reference Manuals of 9.0 to 9.2.4 and 10.1 (8.1.3, 9.2.5, 10.0, 10.0.1 and 10.2 are here); NonStop COBOL for TNS; of Hitachi the standard part of the language and the user's guide;
 and of Oracle Pro*COBOL a PDF of the Oracle7 books (1.8), the release notes of 26ai, the Japanese
-editions of 9.2 and older and of 21c, and the rest of the Japanese 11.1 guide.
+editions of 9.2 and older and of 21c, and the rest of the Japanese 11.1 guide. The search with a browser of 2026-12-25: [evidence](../docs/evidence/README.md#browser-search-t0435).
 
 The pages at `software.fujitsu.com` can only be read in a browser; the same manuals are at
 `resources.global.fujitsu`.

@@ -31,9 +31,9 @@
 | 方言 | バージョン（名前） | 構文の出典 | 厳格モード | 予約語 | レイアウト | 比較 | 資料 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **IBM** | | | | | | | |
-| Enterprise COBOL for z/OS | 3.x、4.1 | なし | ◐ | ◐ | ◐ | – | ◐ [3.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr10.pdf)（SC27-1408-01）、[3.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr30.pdf)（SC27-1408-03）、[4.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr40.pdf)（SC23-8528-00）の言語解説書。3.1 と 3.3 のもの、プログラミング ガイドはなし |
+| Enterprise COBOL for z/OS | 3.x、4.1 | なし | ◐ | ◐ | ◐ | – | ◐ [3.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr00.pdf)（SC27-1408-00）、[3.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr10.pdf)（SC27-1408-01）、[3.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr20.pdf)（SC27-1408-02）、[3.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr30.pdf)（SC27-1408-03）、[4.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr40.pdf)（SC23-8528-00）の言語解説書。プログラミング ガイドはなし。構文図はまだ書き起こしていないため、構文はこれらに拠っていない（[注](../compatibility-notes/diagrams.md#ibm-diagrams)） |
 | `IBM` | 4.2（`IBM:4.2`） | マニュアル | ✔ | ✔ | ◐ | – | ✔ [言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
-| | 5.1（`IBM:5.1`） | 変更点の一覧 | ✔ | ✔ | ◐ | – | ✘、[6.4 の移行ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf)のみ |
+| | 5.1（`IBM:5.1`） | 変更点の一覧 | ✔ | ✔ | ◐ | – | ◐ 補助の証拠として [5.1.1 の言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr11.pdf)（SC14-7381-02、後のモディフィケーション レベル）と [6.4 の移行ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf)。5.1.0 のものはなし（`igy5lr10` は 404、[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | | 5.2、6.1、6.2、6.3（`IBM:5.2` ...） | 予約語、変更点の一覧 ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf)、[6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf)、[6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf)、[6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4（`IBM:6.4`） | マニュアルの一部；変更点の一覧 ¹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
 | | 6.5 | なし | ◐ | ◐ | ◐ | – | ◐ [日本語の言語解説書](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf)（2025）と[移行ガイド](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf)（GC27-8715-04）。英語の言語解説書はなし（[evidence.md](../../evidence/README.md#ibm-6-5-manuals)） |
@@ -45,9 +45,9 @@
 | Micro Focus COBOL | レベル 1 から 9（`MF:1` から `MF:9`）² | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL の言語リファレンス（レベル 1、1984 年と 1985 年）、HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2、1994 年 4 月の Issue 14、その予約語がレベル 1 から 9 を与える）の言語リファレンスと、その Additional Topics、User Guide、Getting Started、Compatibility Guide、Solaris 2.3 版と DG/UX 版 COBOL 3.2.20 のリリースノート（[dialect-versions.md](../dialect-versions.md#cobol-32-and-32j)）：[reference](../../../../reference/README.md) を参照 |
 | `MF` | COBOL 3.2 と 3.2J（`MF:3.2`） | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ HP が MPE/iX 5.0 向けに再版した 3.2 の言語リファレンス（1994 年 4 月の Issue 14）と Solaris 2.3 版 3.2.20 のリリースノート。3.2J のマニュアルはなし（[dialect-versions.md](../dialect-versions.md#mf-3-2-version)） |
 | | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ Object COBOL 4.1、4.1.20 の言語リファレンスとほかの本：[reference](../../../../reference/README.md) を参照 |
-| | Net Express 3.0（`MF:NE3.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス：[reference](../../../../reference/README.md) を参照 |
+| | Net Express 3.0（`MF:NE3.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 日本語版 3.0 J の言語リファレンスと追加トピックの全体（PDF、構文図を含む）、および英語版の 27 ページ（図なし）。日本語版の構文図はまだ文法と照合していない：[reference](../../../../reference/README.md)、[注](../compatibility-notes/diagrams.md#micro-focus-diagrams) を参照 |
 | | Net Express 3.1、Server Express 2.0、2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンスと、Server Express 1.0、2.0 のほかの本：[reference](../../../../reference/README.md) を参照 |
-| | Net Express 4.0（`MF:NE4.0`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。前後の版の本から推定、[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス：[reference](../../../../reference/README.md) を参照 |
+| | Net Express 4.0（`MF:NE4.0`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。前後の版の本から推定、[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 日本語版 4.0 J の言語リファレンス全体（741 ページの PDF、構文図を含む）、および英語版の 26 ページ（図は 3 つ）。日本語版の構文図はまだ文法と照合していない：[reference](../../../../reference/README.md)、[注](../compatibility-notes/diagrams.md#micro-focus-diagrams) を参照 |
 | | Server Express 4.0 SP1（`MF:SX4.0SP1`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。前後の版の本から推定、[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス、英語と日本語：[reference](../../../../reference/README.md) を参照 |
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
 | | Net Express 5.0、5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語、Server Express 5.0 と 5.1 の言語リファレンス（日本語）、Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照 |
@@ -67,12 +67,12 @@
 | | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
-| | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](../dialect-versions.md)。10.1.1 と 10.2.1 のものは見つからない |
+| | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](../dialect-versions.md)。10.1.1 と 10.2.1 のものは見つからない。9.2.5、10.0、10.0.1、10.2 のリファレンスマニュアルと付録 B（予約語）、F（組み込み関数）。10.x のものは 5 MiB で切れたヘルプ ファイルから取り出したもので、リファレンスマニュアルのページは完全。8.1.3 の構文図とはまだ照合しておらず、構文は 8.1.3 と同じまま。9.0、9.1、9.2.0 から 9.2.4、10.1 のものはなし（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | RM/COBOL、`RM` | 12 ⁹ | マニュアル ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | マニュアル ⁹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
 | `FUJITSU`、`FUJITSU64` | 10.4、11.0、11.1、12（`FUJITSU:10.4` ...） | 予約語、リリースノート、11.0、11.1、12.2 の構文図 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf)、[11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf)、[12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf)；✘ 10.4 |
-| | 13（`FUJITSU:13`） | ユーザーズガイド ⁹ | ◐ | ◐ | ◐ | – | ◐ [ユーザーズガイド](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
+| | 13（`FUJITSU:13`） | ユーザーズガイド ⁹ | ◐ | ◐ | ◐ | – | ◐ [ユーザーズガイド](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf)と、V13 で加わったものを挙げる[リリース情報](https://resources.global.fujitsu/software/manual/b1wd-3695/01z000/b1wd-3695-01z0.pdf)（B1WD-3695-01Z0）。V13 の COBOL文法書は製品の中でしか読めず、ここにはない（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | NetCOBOL for .NET | | 個々の句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
 | COBOL2002、`HITACHI`、`HITACHI64` | 記録なし ⁹ | マニュアル、拡張仕様編 04-70 の構文図 | ✔ | ✘ | ✔ | – | ◐ 拡張仕様のみ：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 から 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
@@ -169,7 +169,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 - 数えないもの：そのページの規則が拒否する文（`known: … | refused`）と、実行時に与える文字列（`check:`）。「欠けている画像」には、一覧のうち画像でない行（ボタン、`about:blank`、スクリプト）を含めません。
 - 欠けがなく画像の欠けもないバージョンは「構文」が ✔ です。数が変わるとテストが失敗するので、この表も合わせて変わります。
 
-⁸ マニュアルに記載のないものは、ないものとして扱います。ACUCOBOL-GT のマニュアルは関数と予約語が別の冊子にあり、それが手元にないため、これらについての警告はありません。ACUCOBOL-GT のウィンドウとコントロールは一部しか理解しません。
+⁸ マニュアルに記載のないものは、ないものとして扱います。ACUCOBOL-GT 8.1.3 のマニュアルは関数と予約語が別の冊子にあり、それが手元にないため、これらについての警告はありません。9.2.5、10.0、10.0.1、10.2 の付録 B と F にはそれらがあり、[reference](../../../../reference/README.md) に収めましたが、まだ使っていません。ACUCOBOL-GT のウィンドウとコントロールは一部しか理解しません。
 
 ⁹ マニュアルは次のとおりです。
 

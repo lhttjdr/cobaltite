@@ -31,9 +31,9 @@
 | 方言 | 版本（名称） | 语法依据 | 严格模式 | 保留字 | 布局 | 已比较 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **IBM** | | | | | | | |
-| Enterprise COBOL for z/OS | 3.x、4.1 | 无 | ◐ | ◐ | ◐ | – | ◐ [3.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr10.pdf)（SC27-1408-01）、[3.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr30.pdf)（SC27-1408-03）和 [4.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr40.pdf)（SC23-8528-00）的语言参考；没有 3.1 和 3.3 的，也没有编程指南 |
+| Enterprise COBOL for z/OS | 3.x、4.1 | 无 | ◐ | ◐ | ◐ | – | ◐ [3.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr00.pdf)（SC27-1408-00）、[3.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr10.pdf)（SC27-1408-01）、[3.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr20.pdf)（SC27-1408-02）、[3.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr30.pdf)（SC27-1408-03）和 [4.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr40.pdf)（SC23-8528-00）的语言参考；没有编程指南。其语法图尚未转写，因此语法并非依据它们（[说明](../compatibility-notes/diagrams.md#ibm-diagrams)） |
 | `IBM` | 4.2（`IBM:4.2`） | 手册 | ✔ | ✔ | ◐ | – | ✔ [语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
-| | 5.1（`IBM:5.1`） | 变更列表 | ✔ | ✔ | ◐ | – | ✘，只有 [6.4 的迁移指南](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf) |
+| | 5.1（`IBM:5.1`） | 变更列表 | ✔ | ✔ | ◐ | – | ◐ [5.1.1 的语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr11.pdf)（SC14-7381-02，较晚的修订级别，作为辅助证据）和 [6.4 的迁移指南](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf)；没有 5.1.0 的（`igy5lr10` 返回 404，[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | | 5.2、6.1、6.2、6.3（`IBM:5.2` ...） | 保留字、变更列表 ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf)、[6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf)、[6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf)、[6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4（`IBM:6.4`） | 手册（部分）；变更列表 ¹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
 | | 6.5 | 无 | ◐ | ◐ | ◐ | – | ◐ [日文语言参考](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf)（2025）和[迁移指南](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf)（GC27-8715-04）；没有英文语言参考（[evidence.md](../../evidence/README.md#ibm-6-5-manuals)） |
@@ -45,9 +45,9 @@
 | Micro Focus COBOL | 级别 1 至 9（`MF:1` 至 `MF:9`）² | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL 的语言参考（级别 1；1984 年和 1985 年），HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2，1994 年 4 月 Issue 14；其保留字给出级别 1 至 9）的语言参考及其 Additional Topics、User Guide、Getting Started 和 Compatibility Guide，以及 Solaris 2.3 版和 DG/UX 版 COBOL 3.2.20 的发行说明（[dialect-versions.md](../dialect-versions.md#cobol-32-and-32j)）：见 [reference](../../../../reference/README.md) |
 | `MF` | COBOL 3.2 和 3.2J（`MF:3.2`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ HP 为 MPE/iX 5.0 重印的 3.2 语言参考（1994 年 4 月 Issue 14）和 Solaris 2.3 版 3.2.20 的发行说明；没有 3.2J 的手册（[dialect-versions.md](../dialect-versions.md#mf-3-2-version)） |
 | | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ Object COBOL 4.1 和 4.1.20 的语言参考及其他书：参见 [reference](../../../../reference/README.md) |
-| | Net Express 3.0（`MF:NE3.0`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 语言参考：参见 [reference](../../../../reference/README.md) |
+| | Net Express 3.0（`MF:NE3.0`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 日文版 3.0 J 的完整语言参考及其补充主题（PDF，含语法图），以及英文版的 27 页（不含图片）；日文语法图尚未与语法比对：参见 [reference](../../../../reference/README.md)、[说明](../compatibility-notes/diagrams.md#micro-focus-diagrams) |
 | | Net Express 3.1、Server Express 2.0 和 2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 语言参考，以及 Server Express 1.0 和 2.0 的其他书：参见 [reference](../../../../reference/README.md) |
-| | Net Express 4.0（`MF:NE4.0`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；由前后版本的手册推定，[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 语言参考：参见 [reference](../../../../reference/README.md) |
+| | Net Express 4.0（`MF:NE4.0`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；由前后版本的手册推定，[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 日文版 4.0 J 的完整语言参考（741 页的 PDF，含语法图），以及英文版的 26 页（含 3 张图片）；日文语法图尚未与语法比对：参见 [reference](../../../../reference/README.md)、[说明](../compatibility-notes/diagrams.md#micro-focus-diagrams) |
 | | Server Express 4.0 SP1（`MF:SX4.0SP1`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；由前后版本的手册推定，[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考，英文和日文：参见 [reference](../../../../reference/README.md) |
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 语言参考（日文），Server Express 4.0、5.0、5.1 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字，Server Express 5.0 和 5.1 的语言参考（日文），Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的语言参考（英文）：参见 [reference](../../../../reference/README.md) |
@@ -67,12 +67,12 @@
 | | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
-| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](../dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明 |
+| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](../dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明。9.2.5、10.0、10.0.1 和 10.2 的参考手册，以及附录 B（保留字）和 F（内置函数）；10.x 的取自被截断在 5 MiB 的帮助文件，其中参考手册的页面是完整的。尚未与 8.1.3 的语法图比对，因此语法仍同 8.1.3。没有 9.0、9.1、9.2.0 至 9.2.4 和 10.1 的（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | RM/COBOL、`RM` | 12 ⁹ | 手册 ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | 手册 ⁹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
 | `FUJITSU`、`FUJITSU64` | 10.4、11.0、11.1、12（`FUJITSU:10.4` ...） | 保留字、发行说明、11.0、11.1 和 12.2 的语法图 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf)、[11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf)、[12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf)；✘ 10.4 |
-| | 13（`FUJITSU:13`） | 用户指南 ⁹ | ◐ | ◐ | ◐ | – | ◐ [用户指南](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
+| | 13（`FUJITSU:13`） | 用户指南 ⁹ | ◐ | ◐ | ◐ | – | ◐ [用户指南](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf)和[发布信息](https://resources.global.fujitsu/software/manual/b1wd-3695/01z000/b1wd-3695-01z0.pdf)（B1WD-3695-01Z0），其中列出 V13 新增的内容；没有 V13 的 COBOL文法書，它只能在产品中阅读（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | NetCOBOL for .NET | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
 | COBOL2002、`HITACHI`、`HITACHI64` | 未记录 ⁹ | 手册、拡張仕様編 04-70 的语法图 | ✔ | ✘ | ✔ | – | ◐ 仅扩展部分：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 至 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
@@ -169,7 +169,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 - 不计入：被所在页面的规则拒绝的句子（`known: … | refused`），以及运行时给出的字符串（`check:`）。“缺失的图”不含列表中并非图片的行（按钮、`about:blank`、脚本）。
 - 版本没有缺口且没有缺失的图时，“语法”为 ✔。数字一变测试就失败，因此此表随之更新。
 
-⁸ 手册中未提及的内容被标记为缺失。ACUCOBOL-GT 的函数和保留字在另一本书中，我们没有这本书，因此对这些没有警告。ACUCOBOL-GT 的窗口和控件只认识一部分。
+⁸ 手册中未提及的内容被标记为缺失。ACUCOBOL-GT 8.1.3 的函数和保留字在另一本书中，我们没有这本书，因此对这些没有警告。9.2.5、10.0、10.0.1 和 10.2 的附录 B 和 F 列出了它们，现已收入 [reference](../../../../reference/README.md)，但尚未使用。ACUCOBOL-GT 的窗口和控件只认识一部分。
 
 ⁹ 所依据的手册：
 
