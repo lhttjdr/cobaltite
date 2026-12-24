@@ -73,8 +73,8 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
     // Each file by its own settings of the project, as `run` reads it: its dialect, rules and encoding.
     let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() });
     let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
-    // The literals of each are lowered in the encoding of its file.
-    let encodings = sources.iter().map(|(_, s)| cobaltite_java::SourceEncoding { utf8: s.utf8, name: s.encoding.clone() }).collect();
+    // The literals of each are lowered in the encoding of its file, named as it was written, as messages name it.
+    let encodings = sources.iter().map(|(_, s)| cobaltite_java::SourceEncoding { utf8: s.utf8, name: s.encoding_name.clone() }).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
     let options = cobaltite_java::Options { utf8: first.utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, files: files.iter().map(|f| f.display().to_string()).collect(), encodings };
