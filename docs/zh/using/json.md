@@ -137,6 +137,7 @@
 | `check.data.currency-sign` | 不能作为货币符号的 CURRENCY SIGN |
 | `check.data.currency-symbol` | 不能作为货币符号的符号 |
 | `check.data.currency-case` | 只有大小写不同的两个货币符号 |
+| `check.data.bwz-star` | NOBWZSTAR 下图像中有 * 的项的 BLANK WHEN ZERO |
 | `check.types.typedef-level` | 不是 01 级的项上的 TYPEDEF |
 | `check.types.typedef-filler` | 没有名字的 TYPEDEF |
 | `check.types.beside-typedef` | 不能与 TYPEDEF 同时出现的子句 |

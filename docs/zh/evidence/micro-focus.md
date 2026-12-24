@@ -910,3 +910,15 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
 - 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）中使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus：NOBWZSTAR 与默认货币符号（2026-12-25）
+
+NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-SIGN 时货币符号只有 `$`（T0414，来自审查 T0409）。此前 NOBWZSTAR 下该子句被静默忽略，且所有方言都把 `\` 和 `¥` 当作货币符号。
+
+- BWZSTAR 英文："If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected"，阶段为语法检查（Object COBOL 4.1，Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir）。
+- BWZSTAR 日文："NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない"，默认 BWZSTAR，阶段 構文チェック（Enterprise Developer 2.1 至 11.0，含 2.3 Update 1 和 2，以及 Visual COBOL 2.3 Update 2 至 11.0 的 HRCDRHCDIR1L）。
+- Server Express 4.0 SP2、5.0 和 5.1 日文版 cyadir 写作"無効になります"；按英文 "rejected" 理解，因为这个词分不清是错误还是不起作用。
+- CURRENCY-SIGN：默认 `CURRENCY-SIGN"36"`（すなわち "$"），$SET 初期（Enterprise Developer 2.1 至 2.3 Update 2 和 Visual COBOL 2.3 Update 2 的 HRCDRHCDIR2B）。
+- 其他方言仍取 `$`、`\` 和 `¥`（来自 2026-12-12 对 Fujitsu 和 Hitachi 的支持）：本任务没有查它们的页面。

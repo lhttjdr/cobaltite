@@ -219,6 +219,7 @@ fn program(
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
         DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
+        p.blank_when_zero_with_star(&d);
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
@@ -243,8 +244,12 @@ fn pictures(settings: &Settings) -> PictureSettings {
         Some(c) if c.to_ascii_uppercase() != c && family != "GC" => vec![(c, c.to_string())],
         _ => Vec::new(),
     };
+    // [MF] Without CURRENCY-SIGN the currency symbol is `$` alone: "省略値: CURRENCY-SIGN"36" (すなわち "$")"
+    // (HRCDRHCDIR2B of Enterprise Developer 2.3); the default of the others, which also takes `\` and `¥`, is not
+    // from a page of Micro Focus.
+    let by_default = if family == "MF" { vec!['$'] } else { default.currency.clone() };
     PictureSettings {
-        currency: settings.currency.map_or(default.currency, |c| vec![c]),
+        currency: settings.currency.map_or(by_default, |c| vec![c]),
         numeric_sign,
         floating_form,
         currency_strings,
@@ -256,6 +261,30 @@ fn pictures(settings: &Settings) -> PictureSettings {
 }
 
 impl Program {
+    /// [MF] With NOBWZSTAR "a BLANK WHEN ZERO clause associated with a PIC * field is rejected" (BWZSTAR, cyadir of
+    /// Server Express 1.0 to 2.2 SP1 and Object COBOL 4.1); "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN
+    /// ZERO句は使用できない" (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). Its phase is the syntax check, so the
+    /// program is wrong, whichever section of the data division the item is in. With BWZSTAR, the default, the item
+    /// is blank when it is zero.
+    fn blank_when_zero_with_star(&mut self, division: &Rc<Tree>) {
+        if self.settings.flags.bwz_star {
+            return;
+        }
+        for clause in all_below(division, "blankWhenZeroClause") {
+            let mut entry = clause.parent();
+            while let Some(e) = entry.clone().filter(|e| !e.name().unwrap_or_default().ends_with("DescriptionEntry")) {
+                entry = e.parent();
+            }
+            let picture = entry.and_then(|e| e.children().iter().find(|c| c.is_node_named("pictureClause")).cloned());
+            let Some(string) = picture.and_then(|p| first_below(&p, "pictureString")).map(|s| text_of(&s)) else { continue };
+            if string.contains('*') {
+                self.issue(Certainty::Sure, ids::DATA_BWZ_STAR, &clause, format!(
+                    "BLANK WHEN ZERO cannot be given for the picture {string}, which has *, with NOBWZSTAR (HRCDRHCDIR1L)"
+                ));
+            }
+        }
+    }
+
     fn define(&mut self, name: &str, definition: Definition) {
         self.names.entry(name.to_string()).or_default().push(definition);
     }
