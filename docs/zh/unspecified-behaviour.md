@@ -184,11 +184,20 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 |---|---|---|---|---|
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
+| `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
+| `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
 | `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
+| `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
+| `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
 
 - `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
 - `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取 `MF-run.toml` 假定的小端。
+- `URR014`、`URR015`、`URR020`：`MF-run.toml` 中没有值的三条运行时规则，查过的手册都没有说明（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` 取登记表中写明的 `IBM-run.toml` 或 `GC-run.toml` 的值。
+- `URR040`：cobc 3.2 在 `-std=acu` 和 `-std=rm` 下的 `run.accept`，探测程序没能实测。`unguaranteed` 取 `-std=default` 的行为；用 `cobc` 实测之后它就成为规则。
+- `URR041`、`URR042`：RM/COBOL 的 `run.arithmetic` 和 `run.program-names`，其手册没有确定（LRM p. 201、UG p. 448；UG p. 240）。没有记录选择，所以没有级别能接受它们。
 
 ## JSON
 
@@ -219,20 +228,22 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## 没有值的运行时规则
 
-解析器取代 `cobaltite-rules` 的 `run.rs` 中 `SELDOM_NEEDED` 的替代值。
+方言因为手册没有确定而没有值的运行时规则是登记表中的点，由解析器在降低（lowering）程序时决定（台账 T0360）。
 
-现在：
+- `cobaltite-rules` 的 `run.rs` 中的 `POINTS` 按范围列出每条这样的规则的点：即上面的 `URR014`、`URR015`、`URR020`、`URR040`、`URR041`、`URR042` 六个点。
+- `Rules::for_programs` 用规则携带的策略逐条询问解析器。被拒绝的点仍是未知，`cobaltite-ir` 的 `needs` 拒绝依赖它的部分。其文本以该点的拒绝结尾，说明怎样接受它。
+- 被接受的点把记录的值或实测值给予其规则。程序带着通知，`run`、`ir`、`compile` 和 `java` 把它显示为 `unspecified` 类的警告，每个源文件一次。
+- 解释器、Java 和编译后的程序降低同样的程序，所以作出同样的决定。
+- 点被拒绝期间，其规则取该点 values 中的第一个值。只有所有值都得到相同结果的位置才读它，例如 RM/COBOL 的 `run.arithmetic` 只在最多 30 位的 `+`、`-`、`*` 中被读取。
 
-- `Run::for_programs` 用替代值填上方言没有值的 20 条规则，并保留它们的键。程序需要其中之一时，`cobaltite-ir` 拒绝它（`needs`，“there is no rule for ...”）。
-- 不在这 20 条之中的规则（例如 `run.arithmetic`）没有值时，该方言的所有程序都被拒绝（“it is not known how ... executes programs”）。
-- 有些规则被用于其本身以外的事。`run.arithmetic` 的 `is_limited` 和 `is_exact` 还决定参数的符号、Micro Focus 的国家字符项和函数：`cobaltite-ir` 的 `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`，`cobaltite-runtime` 的 `calls.rs`，`cobaltite-interp` 的 `lib.rs`。
+仍未完成（这部分的规模估计偏小，见台账任务）：
 
-有了解析器之后：
-
-- 每条运行时规则有一个代码（`URR`），与方言无关。某个方言没有它的值，就是该方言在登记表中的一个点。
-- `RunRules` 把没有值的规则保存为未知，而不是替代值。它的访问函数采用解析器的决定：规则文件中的值、实测值、记录的选择（即现在的替代值，附上理由），或者带代码的拒绝。
-- `RunRules` 的字段只能通过这些访问函数读取，因此不经决定就无法读到替代值。由编译器检查：字段是私有的。
-- 把一条规则用于其本身以外的事是缺陷：那件事要有自己的规则或自己的点。这样 `run.arithmetic` 没有值时，只拒绝需要算术的部分，而不是所有程序。
+- `SELDOM_NEEDED` 保留，用于不适用于某个方言的规则，或者手册说明的行为不是该规则任何值的规则。RM/COBOL 没有值的规则大多属于此类，例如 `run.integer-dates`，因为 RM/COBOL 没有内部函数。它们不是手册没有确定的行为，所以不是点（见“不在登记表中的内容”）。
+- `RunRules` 的字段是公开的。要让访问函数询问解析器、使任何位置都不能不经决定就读到值，每个读取的位置都必须处理拒绝：约 1,100 处。
+- `run.arithmetic` 的 `is_limited` 和 `is_exact` 仍被用于其本身以外的事：`cobaltite-ir` 的 `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`，`cobaltite-runtime` 的 `calls.rs`，`cobaltite-interp` 的 `lib.rs`。
+- 降低时发现的拒绝是 `not-executable` 类的诊断，文本中带有代码。它还不是以代码为 `id` 的 `unspecified` 类，因为 `cobaltite_ir::Error` 没有存放代码的字段。
+- 以证据 `open` 或 `assumed` 执行的 14 条规则（清单中的 `URR026` 到 `URR039`，`URR035` 也在其中）还没有被询问。默认拒绝它们会拒绝每个带文件、`CALL` 或 `COMP-5` 项的 Micro Focus 程序，所以各 crate 的测试和示例要先显式设置级别。
+- `SELDOM_NEEDED` 仍为 `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close` 和 `run.files.first-declarative` 保留替代值。语法有对应的点时，由解析器设定规则；用户的规则文件没有对应的点时，与以前一样，只在程序需要处才被拒绝。去掉这些替代值是台账 T0375 的工作。
 
 ## 解释器、Java 和编译后的程序
 

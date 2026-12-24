@@ -1,7 +1,7 @@
 # How RM/COBOL 12 executes programs, with its default configuration: only from its Language
 # Reference Manual, second edition ("LRM"), and its User's Guide, second edition ("UG"). Not
 # compared with the compiler. The rules which are not here are unknown, and what depends on one of
-# them is refused with its name, where cobaltite-ir asks for it (SELDOM_NEEDED of run.rs); the
+# them is refused with its name, where cobaltite-ir asks for it (SELDOM_NEEDED and POINTS of run.rs); the
 # manuals of 7.5, 8.0 and 9 in reference/rm-cobol were searched as well (docs/evidence.md#rm-run-rules).
 #
 # Not here, so unknown, as the manuals do not tell or no value of the rule fits:

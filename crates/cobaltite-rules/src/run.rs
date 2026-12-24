@@ -3,6 +3,7 @@
 use toml_edit::Value;
 
 use crate::file::choice;
+use crate::unspecified::{registry, Decision, Notice, Policy, Refusal};
 
 /// How an index and RETURN-CODE are kept. SORT-RETURN is the same.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -502,8 +503,13 @@ pub enum Surroundings {
     MicroFocus,
 }
 
-/// Rules which few programs depend on, or only some of their statements. `cobaltite-ir` refuses
-/// those which do where one is not known, and so the values here are never used for them.
+/// Rules which few programs depend on, or only some of their statements, and which the rules of a
+/// dialect leave without a value because they do not apply to it or because its manual tells a
+/// behaviour which no value of the rule has (rules/RM-run.toml): not behaviour which no manual
+/// settles, so not points of the registry (docs/unspecified-behaviour.md, "What is not in the
+/// registry"). `cobaltite-ir` refuses what depends on one of them where it is not known (`needs`), and
+/// so the values here are never used for them. Where a rule is without a value because no manual
+/// settles it, [`POINTS`] has its point, and the resolver decides.
 const SELDOM_NEEDED: Run = Run {
     shown: Some(Shown::MicroFocus),
     has_lilian_dates: Some(false),
@@ -514,27 +520,26 @@ const SELDOM_NEEDED: Run = Run {
     by_value: Some(ByValue::AsDescribed),
     pointers: Some(Pointers::Ibm),
     surroundings: Some(Surroundings::None),
-    closed_files_have_modes: Some(false),
-    finds_files_before_modes: Some(false),
     external_files_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
     advancing_names: Some(AdvancingNames::ByName),
     reports: Some(Reports::Cobol85),
-    shares_sort_return: Some(false),
     objects: Some(Objects::None),
     recursion: Some(Recursion::None),
     lines_of_micro_focus: Some(false),
     // For rules which do not have it: the run refuses what depends on it when it gets there, as a
     // message can be sent to any object.
     dbcs_environment: Some(None),
-    // Those which RM/COBOL leaves unknown, each refused where cobaltite-ir asks for it (`needs`):
-    // arithmetic where an expression divides, raises to a power or has more than 30 digits in a result
-    // (see `exact_without_rule` there); with fewer digits and only +, - and * every value of the rule
-    // computes the same. `limited` is also read outside arithmetic, where it refuses or does not matter for
-    // RM/COBOL: the class of a zoned item with a sign which is not separate is refused (`is_exact`), and the
-    // rest is for what RM/COBOL does not have or is refused without its own rule: intrinsic functions
-    // (LRM p. 445), floating-point literals, national and DBCS items (LRM pp. 124, 140), CALL (run.program-names).
+    // Those which RM/COBOL does not have or tells no value of (rules/RM-run.toml), each refused where
+    // cobaltite-ir asks for it (`needs`). run.arithmetic and run.program-names, which its manuals leave
+    // open, are points of the registry (URR041, URR042).
+    // Rules which are points of the registry for some scopes (URR014, URR015, URR041, URR042): where
+    // a point is looked up, the resolver sets the rule; for a rule file without a point for them (a
+    // syntax of the user), they are refused only where needed, as before (ledger T0375 removes this).
+    closed_files_have_modes: Some(false),
+    finds_files_before_modes: Some(false),
     precision: Some(Precision::Limited),
+    program_names: Some(ProgramNames::AnyCase),
     // COMP-5 items.
     wraps_binaries: Some(false),
     // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
@@ -545,10 +550,6 @@ const SELDOM_NEEDED: Run = Run {
     // USE FOR DEBUGGING.
     debugs_by_cause: Some(false),
     debugs_all: Some(false),
-    // CALL, CANCEL and ENTRY.
-    program_names: Some(ProgramNames::AnyCase),
-    // ACCEPT from the console and SYSIN.
-    accepts_numbers: Some(true),
     // Files: all of them where one of these is not known (`files.rs` of cobaltite-ir).
     assigns_to_items: Some(true),
     record_header: Some(RecordHeader::CountsRecord),
@@ -557,20 +558,137 @@ const SELDOM_NEEDED: Run = Run {
     record_lengths: Some(RecordLengths::AsDescribed),
     // SORT of a table.
     sorts_tables_by_collation: Some(false),
+    // SORT-RETURN, which RM/COBOL does not have (LRM p. 410).
+    shares_sort_return: Some(false),
+    // ACCEPT from the console and SYSIN, which RM/COBOL ends the run at the end of (UG p. 44).
+    accepts_numbers: Some(true),
     ..Run::NONE
 };
+
+/// The points of the registry of behaviour no manual settles (`unspecified/run.toml`) for run-time
+/// rules which the rules of a dialect leave without a value as its manuals do not settle them: the
+/// scope of the dialect ([`crate::Rules::scope`]), the key, and the code. [`Run::for_programs`] asks
+/// the resolver for each such rule. While a point is refused, its rule has the first of the values of
+/// the point, which is read only where every value does the same, as `exact_without_rule` of
+/// cobaltite-ir reads `run.arithmetic` (`needs` refuses the rest).
+pub const POINTS: &[(&str, &str, &str)] = &[
+    // MF-run.toml: the manuals checked do not tell them (PROBE39, PROBE40, PROBE29 of the probes).
+    ("MF", "run.files.declaratives-after-close", "URR014"),
+    ("MF", "run.files.first-declarative", "URR015"),
+    ("MF", "run.sort.sort-return", "URR020"),
+    // GC+ACU and GC+RM: the probe could not measure it with -std=acu and -std=rm (tests/files.rs of
+    // cobaltite-rules, other_standards_of_cobc).
+    ("GC", "run.accept", "URR040"),
+    // RM-run.toml: how many decimals a quotient keeps is not told (LRM pp. 200-205, 292; UG p. 448), nor
+    // whether the case of a name counts for CALL (UG p. 240; LRM p. 21).
+    ("RM", "run.arithmetic", "URR041"),
+    ("RM", "run.program-names", "URR042"),
+];
+
+/// The code of the point of the rule `key` without a value in the rules of `scope`.
+pub fn point_of(scope: &str, key: &str) -> Option<&'static str> {
+    POINTS.iter().find(|(s, k, _)| *s == scope && *k == key).map(|(_, _, code)| *code)
+}
 
 /// The rules for files which every file depends on: where one is not known, cobaltite-ir refuses
 /// each file (see [`SELDOM_NEEDED`]).
 pub const FILE_RULES: [&str; 5] = ["run.files.assigned-name", "run.files.length-of-record", "run.files.rest-of-area", "run.files.status", "run.files.record-contains"];
 
+/// The run-time rules for executing programs, with what the resolver decided for those without a
+/// value (docs/unspecified-behaviour.md, "Run-time rules without a value").
+#[derive(Clone, Debug)]
+pub struct Decided {
+    pub rules: RunRules,
+    /// The keys of the rules which are still not known, in the order of [`Run::complete`]: programs
+    /// which depend on one of these are refused (`needs` of cobaltite-ir).
+    pub unknown: Vec<&'static str>,
+    /// Of those, the ones whose point the resolver refused, with its refusal, which says how the user
+    /// can accept it.
+    pub refused: Vec<(&'static str, Refusal)>,
+    /// The points of rules without a value which the policy accepted, each with its warning.
+    pub notices: Vec<Notice>,
+}
+
+impl Decided {
+    /// The refusal of the point of `key`, if it is one of [`Decided::refused`].
+    pub fn refusal(&self, key: &str) -> Option<&Refusal> {
+        self.refused.iter().find(|(k, _)| *k == key).map(|(_, r)| r)
+    }
+}
+
+/// A value of a point as a rule file would have it: `true`, `false` and numbers as such, else a text.
+fn value_of(text: &str) -> Value {
+    match (text, text.parse::<i64>()) {
+        ("true", _) => Value::from(true),
+        ("false", _) => Value::from(false),
+        (_, Ok(n)) => Value::from(n),
+        _ => Value::from(text),
+    }
+}
+
 impl Run {
-    /// Enough to execute programs, with the keys of those which are still not
-    /// known: programs which depend on these have to be refused. The error has
-    /// all which are not known, if some are needed for any program.
-    pub fn for_programs(&self) -> Result<(RunRules, Vec<&'static str>), Vec<&'static str>> {
+    /// Enough to execute programs, for the rules of `scope` and with `policy` for the rules which no
+    /// manual settles ([`POINTS`]). The result has the keys of those which are still not known:
+    /// programs which depend on these have to be refused. The error has all which are not known, if
+    /// some are needed for any program.
+    pub fn for_programs(&self, scope: Option<&str>, policy: &Policy) -> Result<Decided, Vec<&'static str>> {
         let missing = self.complete().err().unwrap_or_default();
-        self.or(&SELDOM_NEEDED).complete().map(|rules| (rules, missing.clone())).map_err(|_| missing)
+        let mut run = self.or(&SELDOM_NEEDED);
+        let (mut unknown, mut refused, mut notices) = (Vec::new(), Vec::new(), Vec::new());
+        for &key in &missing {
+            let Some(code) = scope.and_then(|s| point_of(s, key)) else {
+                if SELDOM_NEEDED.has(key) {
+                    unknown.push(key);
+                    continue;
+                }
+                return Err(missing);
+            };
+            let all = registry();
+            // The tests of the registry hold that each code of POINTS is there, with values which the
+            // rule reads.
+            let point = all.point(code).unwrap_or_else(|| panic!("{code} of POINTS is not in the registry"));
+            let value = match all.decide(code, policy) {
+                Decision::Accept { value, notice } => {
+                    notices.push(notice);
+                    value
+                }
+                Decision::Refuse(refusal) => {
+                    unknown.push(key);
+                    refused.push((key, refusal));
+                    point.values.first().map_or("", String::as_str)
+                }
+            };
+            let short = key.strip_prefix("run.").unwrap_or(key);
+            run.set(short, Some(&value_of(value))).unwrap_or_else(|e| panic!("{code}: the value {value} of {key} {e}"));
+        }
+        match run.complete() {
+            Ok(rules) => Ok(Decided { rules, unknown, refused, notices }),
+            Err(_) => Err(missing),
+        }
+    }
+
+    /// Whether this has a value for `key`.
+    fn has(&self, key: &str) -> bool {
+        !self.complete().err().unwrap_or_default().contains(&key)
+    }
+}
+
+impl crate::Rules {
+    /// The scope of the registry of behaviour no manual settles which these rules are for: that of the
+    /// dialect of their syntax, `MF` for `MF:12`. `None` for a syntax which is none of them.
+    pub fn scope(&self) -> Option<&'static str> {
+        let dialect = self.syntax.as_deref()?.split(':').next()?;
+        let scope = match dialect {
+            "FUJITSU" => "FJ",
+            "HITACHI" => "HI",
+            other => other,
+        };
+        crate::unspecified::SCOPES.iter().copied().find(|s| *s == scope)
+    }
+
+    /// [`Run::for_programs`] with the scope of these rules and the policy they carry.
+    pub fn for_programs(&self) -> Result<Decided, Vec<&'static str>> {
+        self.run.for_programs(self.scope(), &self.unspecified)
     }
 }
 

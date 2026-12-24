@@ -15,12 +15,23 @@ fn root() -> PathBuf {
 
 /// What a probe displays, or why it is not executed.
 fn probe(source: &str) -> Result<String, String> {
+    probe_with(source, &[])
+}
+
+/// As [`probe`], with these levels for behaviour no manual settles, as `--unspecified` gives them
+/// (docs/unspecified-behaviour.md).
+fn probe_with(source: &str, levels: &[&str]) -> Result<String, String> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     if !results.valid {
         return Err(format!("not parsed: {:?}", results.errors));
     }
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let options = Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) };
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
     let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false })
         .map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("; "))?;
     let mut out = Vec::new();
@@ -64,9 +75,21 @@ fn probes_of_micro_focus() {
         let name = path.file_stem().unwrap().to_string_lossy().into_owned();
         all.insert(name, probe(&source));
     }
+    let mut wrong = Vec::new();
+    for (name, levels, expected) in ACCEPTED {
+        let source = std::fs::read_to_string(probes.join(format!("{name}.cbl"))).unwrap();
+        let result = probe_with(&source, levels);
+        let is_right = match (expected, &result) {
+            (Shown(text), Ok(shown)) => shown == text,
+            (Fails(part), Err(why)) => why.contains(part),
+            _ => false,
+        };
+        if !is_right {
+            wrong.push(format!("{name} with {levels:?}: {result:?}"));
+        }
+    }
     std::env::set_current_dir(before).unwrap();
     let _ = std::fs::remove_dir_all(&folder);
-    let mut wrong = Vec::new();
     for (name, _, expected, _) in PROBES {
         let result = all.remove(*name).unwrap_or_else(|| panic!("there is no {name}"));
         let is_right = match (expected, &result) {
@@ -81,6 +104,26 @@ fn probes_of_micro_focus() {
     assert!(all.is_empty(), "probes which are not in PROBES: {:?}", all.keys());
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+/// The probes of the rules which no manual of Micro Focus settles (points of the registry, `unspecified/run.toml`
+/// of cobaltite-rules), with levels of `--unspecified` and what they then give. Refused by default, with the code
+/// of the point and how to accept it; `unguaranteed` takes the recorded choice; `measured` refuses, as nothing may
+/// be measured for Micro Focus.
+const ACCEPTED: &[(&str, &[&str], Expected)] = &[
+    // URR020: HRLHLHCLANU020, lrclan and lrpdfa of Server Express 2.0, cyadir of Object COBOL 4.1, udpmda of Server
+    // Express 4.0 SP2 do not tell whether a contained program has its own SORT-RETURN.
+    ("PROBE29", &[], Fails("there is no rule for run.sort.sort-return (URR020 unspecified.run.sort-return-mf, unknown: ")),
+    ("PROBE29", &[], Fails("--unspecified URR020=<level> accepts it with unguaranteed")),
+    ("PROBE29", &["URR020=unguaranteed"], Shown("RULE run.sort.sort-return own\n")),
+    ("PROBE29", &["measured"], Fails("measured was asked, but no source may be measured for MF")),
+    // URR014: HRLHLHPDFC0C (the USE statement) does not tell for which files a declarative for a mode is. With "no",
+    // the WRITE after CLOSE has no declarative, and ends the run.
+    ("PROBE39", &[], Fails("there is no rule for run.files.declaratives-after-close (URR014 ")),
+    ("PROBE39", &["URR014=unguaranteed"], Fails("RULE run.files.declaratives-after-close started\n")),
+    // URR015: only told for USE BEFORE REPORTING (HRLHLHRWRI1C); with URR014 refused, PROBE40 is refused for it first.
+    ("PROBE40", &["URR015=unguaranteed"], Fails("there is no rule for run.files.declaratives-after-close (URR014 ")),
+    ("PROBE40", &["URR=unguaranteed"], Shown("RULE run.files.first-declarative innermost\n")),
+];
 
 /// What a probe has to give with the rules of Micro Focus.
 enum Expected {
