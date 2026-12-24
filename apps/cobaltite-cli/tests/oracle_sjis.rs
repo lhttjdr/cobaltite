@@ -106,6 +106,21 @@ const PROGRAM_COUNT: usize = 68;
 /// (`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`, T0334, T0337).
 const JAVA_NOT_YET: &[(&str, &str)] = &[];
 
+/// The programs which tests of this file other than `two_codes_of_one_character_in_ja16sjis` run
+/// too (`block_with_the_interpreter_names_the_first_host_variable`,
+/// `a_first_byte_at_the_end_with_the_interpreter_t0335`): their tables (CBL_SJIS_BLK2,
+/// CBL_SJIS_R4182, CBL_SJIS_R82, CBL_SJIS_R8220) are dropped and made again by each run, so one
+/// run of such a program at a time, under [`SHARED`].
+const SHARED_PROGRAMS: &[&str] = &["block-two", "invalid-4182", "invalid-82", "invalid-8220"];
+
+/// Held while one of [`SHARED_PROGRAMS`] runs. A test which failed holding it leaves it poisoned,
+/// which the others ignore: it guards the database, not data of the test.
+static SHARED: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn shared() -> std::sync::MutexGuard<'static, ()> {
+    SHARED.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
 }
@@ -217,6 +232,9 @@ fn two_codes_of_one_character_in_ja16sjis() {
     for (name, _) in JAVA_NOT_YET {
         assert!(names.iter().any(|n| n == name), "{name} of JAVA_NOT_YET is no program of tests/oracle-sjis");
     }
+    for name in SHARED_PROGRAMS {
+        assert!(names.iter().any(|n| n == name), "{name} of SHARED_PROGRAMS is no program of tests/oracle-sjis");
+    }
     let checked = parallel::each(&names, || (), |_, name| one_program(name, &work, &database, options, &ojdbc, &orai18n));
     let wrong: Vec<String> = checked.into_iter().flatten().collect();
     assert!(wrong.is_empty(), "{} of {} runs differ from what they should do:\n{}", wrong.len(), 4 * names.len(), wrong.join("\n\n"));
@@ -225,12 +243,13 @@ fn two_codes_of_one_character_in_ja16sjis() {
 
 /// What is wrong with the program `name` of `tests/oracle-sjis`, with `run`, compiled and in Java
 /// with and without orai18n.jar, at `database`, in its own folder of `work`. The programs run on
-/// several threads (`tests/parallel`): each makes and drops tables of its own only, no name of a
-/// table, view or function being in two programs (`CBL_SJIS_*`), and a program which makes none
-/// (`curvar-commit`, `second-logon`, `blocktable-*`, `raw-withfunction`) touches no object of
-/// another.
+/// several threads (`tests/parallel`): no name of a table, view or function is in two programs
+/// (`CBL_SJIS_*`), and a program which makes none (`curvar-commit`, `second-logon`, `blocktable-*`,
+/// `raw-withfunction`) touches no object of another. The programs which other tests of this file
+/// run too, at the same time and in the same schema, wait for them on [`SHARED`].
 fn one_program(name: &str, work: &Path, database: &Path, options: &[String], ojdbc: &Path, orai18n: &Path) -> Vec<String> {
     let mut wrong = Vec::new();
+    let _shared = SHARED_PROGRAMS.contains(&name).then(shared);
     let work = work.join(name);
     fs::create_dir_all(&work).unwrap();
     let e = expected(name, "out");
@@ -609,6 +628,7 @@ fn block_with_the_interpreter_names_the_first_host_variable() {
     fs::create_dir_all(&work).unwrap();
     let database = work.join("database.toml");
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"interpreter\"\n")).unwrap();
+    let _shared = shared();
     let source = Path::new(PROGRAMS).join("block-two.cbl");
     let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(args("block-two")).arg(&source).current_dir(&work).output().unwrap();
     let e = expected("block-two", "java.out");
@@ -639,6 +659,7 @@ fn a_first_byte_at_the_end_with_the_interpreter_t0335() {
     fs::create_dir_all(&work).unwrap();
     let database = work.join("database.toml");
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"interpreter\"\n")).unwrap();
+    let _shared = shared();
     let fetched = "SQLCODE   -29275\nFETCHED 20202020\n";
     for (name, why, out_ends) in [
         ("invalid-4182", "not supported: the bytes X'4182' in TXT, which JA16SJIS reads as U+0041, which Cobaltite sends, and which the database stores as X'41'", fetched),
