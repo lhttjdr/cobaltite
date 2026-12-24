@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 00:08)
+# Board (updated 2026-12-25 00:34)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 208/218 merged, 3 active, 1 blocked | 96% of 334.6 h | 122.1 | 12.7 h | see 进度 | 0 without estimate |
+| High priority | 211/218 merged, 4 active, 0 blocked | 97% of 334.6 h | 123.4 | 11.3 h | see 进度 | 0 without estimate |
 | Medium priority | 62/91 merged, 0 active, 3 blocked | 56% of 148.0 h | 34.0 | 64.6 h | see 进度 | 6 without estimate |
 | Low priority | 18/58 merged, 0 active, 8 blocked | 37% of 63.1 h | 7.7 | 39.7 h | see 进度 | 29 without estimate |
 
@@ -16,13 +16,10 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0387](tasks/T0387-charf-bind-host-bytes.md) | Pro*COBOL run: bind a CHARF PIC X host table/variable in a PL/SQL block as CHAR of the item's bytes (not CHAR(2000)); over-long block values = unspecified point (refuse / measured) | procobol-engineer | high | running | 55% | T0384 research (merged with this batch or cited from its branch a9ab80704) |
-| [T0390](tasks/T0390-nchar-quoted-literal-by-version.md) | MF NCHAR: quoted DBCS literal is an NCHAR literal up to 2.3 U2 (version difference) | runtime-engineer | high | running | 100% | none (docs text after T0343: put it under "Docs to apply" in Result) |
-| [T0395](tasks/T0395-mf-directives-23-text.md) | MF directives: read 2.3 / 2.3U1 / 2.3U2 text changes of cited pages (first part) | manual-researcher | high | ready-to-merge | 100% | T0386 (branched from it) |
-| [T0389](tasks/T0389-mf-23-update-versions.md) | MF versions 2.3U1 and 2.3U2 (MF:2.3U1, MF:2.3U2) with what differs: DBSPACE\"MIXED\" only from 2.3 U1; NODBCS default in 2.3 | runtime-engineer | high | blocked | 90% |  |
-| [T0388](tasks/T0388-docs-t0384-t0385.md) | Docs: evidence and dialect notes from T0384 (CHARF bind in PL/SQL blocks) and T0385 (Japanese MF editions: NCHAR table, NCHAR\"1\", DBSPACE\"MIXED\" from 2.3 U1, 2.3 NODBCS default) | docs-writer | high | planned | 0% | batch 240 (T0387, T0389, T0390 edit the same evidence and compatibility files) |
-| [T0392](tasks/T0392-mf-23-updates-diagram-versions.md) | MF diagrams: 2.3U1/2.3U2 as versions, settle their differs rows | grammar-engineer | high | planned | 0% | T0389, T0386 merged |
-| [T0398](tasks/T0398-mf-23-set-and-reasons.md) | MF 2.3: DBSPACE $SET placement by version, refusal reasons by version | runtime-engineer | high | planned | 0% | T0389, T0395 merged |
+| [T0388](tasks/T0388-docs-t0384-t0385.md) | Docs: evidence and dialect notes from T0384 (CHARF bind in PL/SQL blocks) and T0385 (Japanese MF editions: NCHAR table, NCHAR\"1\", DBSPACE\"MIXED\" from 2.3 U1, 2.3 NODBCS default) | docs-writer | high | running | 5% | batch 240 (merged) |
+| [T0392](tasks/T0392-mf-23-updates-diagram-versions.md) | MF diagrams: 2.3U1/2.3U2 as versions, settle their differs rows | grammar-engineer | high | running | 0% | T0389, T0386 merged |
+| [T0398](tasks/T0398-mf-23-set-and-reasons.md) | MF 2.3: DBSPACE $SET placement by version, refusal reasons by version | runtime-engineer | high | running | 0% | T0389, T0395 merged |
+| [T0387](tasks/T0387-charf-bind-host-bytes.md) | Pro*COBOL run: bind a CHARF PIC X host table/variable in a PL/SQL block as CHAR of the item's bytes (not CHAR(2000)); over-long block values = unspecified point (refuse / measured) | procobol-engineer | high | review | 95% | T0384 research (merged with this batch or cited from its branch a9ab80704) |
 | [T0399](tasks/T0399-mf-23-defaults.md) | MF 2.3: directive defaults by version (PRESERVECASE, FASTINIT, SOURCE-ENCODING) | runtime-engineer | high | planned | 0% | T0398 (same file) |
 | [T0400](tasks/T0400-mf-23-values.md) | MF 2.3: directive values by version (refuse values the 2.3 pages lack) | runtime-engineer | high | planned | 0% | T0399 (same file) |
 | [T0401](tasks/T0401-mf-23-dialect-sets.md) | MF 2.x: DIALECT directive sets by version; COB370 vs COBOL370 as unspecified point | runtime-engineer | high | planned | 0% | T0400 (same file) |
@@ -95,7 +92,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 00:08)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 00:34)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -238,6 +235,9 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0384](tasks/done/T0384-run-charf-block-refuse-before.md) | run: refuse a CHARF host table in a PL/SQL block before the block runs (now after, sql.rs:4226) | manual-researcher | high | merged | 100% | T0358 (merged in batch 238; adds blocktable-charf) |
 | [T0385](tasks/done/T0385-mf-23j-manuals-nchar.md) | Research: the Japanese 2.3J-11.0 manuals on amc.rocketsoftware.co.jp/support/manuals.asp (index never used): NCHAR table of MOVE, NCHAR\"1\", and what 2.3J states | manual-researcher | high | merged | 100% |  |
 | [T0386](tasks/done/T0386-mf-ja-editions-coverage.md) | Audit: every Japanese MF edition on amc.rocketsoftware.co.jp/support/manuals.asp against reference/ and against what the diagrams, directives and rules cite | manual-researcher | high | merged | 100% |  |
+| [T0389](tasks/done/T0389-mf-23-update-versions.md) | MF versions 2.3U1 and 2.3U2 (MF:2.3U1, MF:2.3U2) with what differs: DBSPACE\"MIXED\" only from 2.3 U1; NODBCS default in 2.3 | runtime-engineer | high | merged | 100% |  |
+| [T0390](tasks/done/T0390-nchar-quoted-literal-by-version.md) | MF NCHAR: quoted DBCS literal is an NCHAR literal up to 2.3 U2 (version difference) | runtime-engineer | high | merged | 100% | none (docs text after T0343: put it under "Docs to apply" in Result) |
+| [T0395](tasks/done/T0395-mf-directives-23-text.md) | MF directives: read 2.3 / 2.3U1 / 2.3U2 text changes of cited pages (first part) | manual-researcher | high | merged | 100% | T0386 (branched from it) |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |

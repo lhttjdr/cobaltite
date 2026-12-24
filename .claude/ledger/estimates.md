@@ -316,3 +316,24 @@ Batch 208 first run red (2 failures, one per task tip). T0239's author filtered 
 - Merge test now takes 592–748 s with full-merge4.sh, down from about 951 s serial. The long pole is oracle_sjis at about 560 s (T0383).
 - Running the merge test in parallel with the re-review saved about 10 min of box time. Keep doing this when the review only checks fixes.
 - Cost: box up 12:29–13:55 (about $2.1); 12-24 total about $10.7.
+
+### History 2026-12-25 (batches 239, 240)
+
+| Task | Kind | Size | Est h | Actual h | Factor | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| T0343 | docs | M | 2.0 | 0.78 | 0.39 | scripted split; review fixes 12 min |
+| T0383 | infra | S | 1.0 | 0.25 | 0.25 | one lock fix after review |
+| T0384 | research | S | 1.0 | 0.35 | 0.35 | premise wrong, turned into research |
+| T0385 | research | S | 1.5 | 0.43 | 0.29 | missed the NCHAR literal rule (fixed by T0390) |
+| T0386 | research | M | 2.0 | 0.60 | 0.30 | scripted comparison |
+| T0389 | impl | S | 1.5 | 0.78 | 0.52 | docs fix after review |
+| T0390 | impl | M | 2.0 | 0.45 | 0.23 | two review rounds (hex, constant-name) |
+| T0395 | research | M | 3.0 | 0.30 | 0.10 | scripted field diff |
+
+Retrospective 2026-12-25 00:40 (batches 239, 240):
+- Research and docs with scripts finish at 0.1–0.4 of the estimate. New rule: research M = 1.0 h, scripted docs moves = 1.0 h.
+- Impl tasks with review rounds: 0.2–0.5. The time is in review returns (refusal tests missing, docs boundary text), not in code. Briefs now list "each refusal tested at its place, by form" up front.
+- Over estimate: T0387 (3.0 h estimated, 1.3 h so far, scope grew by the scalar decision).
+- Merge test: 254–757 s; 254 s when the Oracle lane did not wait for the lock.
+- Box idle-stopped once at 23:27 between rounds; restart needed approval (about 14 min lost, downtime).
+- Median |factor − 1| of the last 10 finished: about 0.7 (estimates far too high). Next: halve the research and docs sizes.

@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0398-mf-23-set-reasons
+branch: t0398-mf-23-set-reasons
 depends: T0389, T0395 merged
 claims: crates/cobaltite-rules/src/options.rs and its tests
 ---

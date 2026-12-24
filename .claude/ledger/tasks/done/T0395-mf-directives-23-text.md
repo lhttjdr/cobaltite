@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.0
 actual_min: 18
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0395-mf-directives-23
 branch: t0395-mf-directives-23 (from t0386-mf-ja-coverage)
 depends: T0386 (branched from it)
@@ -67,3 +67,5 @@ Not checked: GUID directive pages of 3.0-10.0 other than FASTINIT; VS books; pag
 ## Notes for others
 - PM: the result needs T0389 (products MF:2.3U1/2.3U2) before areas A-C can tell 2.3 from its updates; area D needs a decision on DIALECT"COB370" vs "COBOL370" for 2.1-2.3U2 (pages disagree). SHA256SUMS: this branch appends 139 lines after T0386's tail (joins like the T0385 tail).
 - 2026-12-25 00:06 pm: ec79fd178 verified (research/tsv/reference only); ready-to-merge (batch 240, on top of T0386). Follow-ups T0398-T0401. COB370 vs COBOL370: register as unspecified point per policy (T0401).
+- 2026-12-25 00:25 pm: batch 240 dispatched (without T0387, to unblock T0398-T0401).
+- 2026-12-25 00:33 pm: merged in batch 240 (main 42477dc69, pushed).

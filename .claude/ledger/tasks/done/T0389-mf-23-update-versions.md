@@ -5,9 +5,13 @@ owner: runtime-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 35
-progress: 90
-state: blocked
+actual_min: 47
+progress: 100
+state: merged
+started: 2026-12-24 23:16
+finished: 2026-12-25 00:14
+updated: 2026-12-25 00:26
+commits: [3ab52f2ea, a9898beee]
 worktree: ../koopa-rs-t0389-mf-23-updates
 branch: t0389-mf-23-updates
 depends: []
@@ -32,6 +36,7 @@ Done:
 The PM starts the box. Write the code first.
 
 ## Time
+- 2026-12-25 00:15 → 00:35 rules-reviewer (review, 20 min, not counted in actual_min of the author)
 
 ## Log
 
@@ -44,8 +49,13 @@ The PM starts the box. Write the code first.
 - 2026-12-24 23:47 runtime-engineer: box up (PM, 23:41). Run 1 (before UDI007): check 0 warnings; rules+grammars+parser and interp/semantics subsets: 45 result lines, 1 failure (mf_directives rejected_directive: bare NATIONAL at 2.3U2 is refused as at the last level, my test expected empty) -> test fixed to compare with MF.
 - 2026-12-24 23:55 runtime-engineer: user decision via PM: DBCS default of 2.1-4.0 -> registry point. Added UDI007 unspecified.directives.dbcs-default-2x (unknown, MF, values 3/0, unguaranteed 3). Settings::dbcs_level_noticed decides it with rules.unspecified; IR Lowerer.dbcs_notice records the notice when a DBCS item needs the level (into program.unspecified_notices). Unspecified.java regenerated on EC2 (+3 rows) and copied back. Tests: rules options (default refusal text with UDI007; unguaranteed by code/default/prefix -> 3 + notice; measured refused; given level unaffected), interp micro_focus_dbcs (default refused with UDI007; unguaranteed runs and warns; measured refused; program without DBCS items gets no notice). Run 2: interp micro_focus_dbcs 42/42, java unspecified green after regeneration, rules green except docs_list_the_points_of_the_registry (needs the docs row; waiting for T0343 per PM).
 - 2026-12-24 23:56 runtime-engineer: mf-assumed preset does not exist yet (T0377 planned); UDI007 has the unguaranteed choice, so T0377 can list it in the preset.
+- 2026-12-25 00:14 runtime-engineer: merged main 6fed997bb (ff), Unspecified.java conflict taken from main and regenerated (+3 UDI007 rows); split.mjs --check 0 broken; docs applied en/zh/ja (unspecified-behaviour registry row + UDI007 bullet; compatibility rows 2.3 U1/U2 with ◐ source; national-dbcs; dialect-versions tables and directive differences). EC2: check 0 warnings; -p rules (incl. unspecified, manual_pages), grammars, parser, ir; interp micro_focus_dbcs, micro_focus, programs, national; semantics options; java unspecified: all green. Commit 3ab52f2ea.
+- 2026-12-25 00:35 rules-reviewer: review of 3ab52f2ea: MUST-FIX (docs only). Code correct: boundaries (2.2U2/2.3 refuse MIXED+NATIONAL, 2.3U1 MIXED ok/NATIONAL refused, 2.3U2 and MF:18 all ok; cobol.dir pass-over only 16..18 before 2.3U1, 17 and 16 still pass), UDI007 tested at its place (interp micro_focus_dbcs) at default, unguaranteed and measured; u128 safe (literals infer Set, assert <= BITS); reserved ranges consistent with words/mf/3.0 capped at 18; local page copies confirm 2J (ED23 no MIXED, ED23U1 MIXED), 0W (NATIONAL in VC23U2/ED23U2 only), 2I (NODBCS no platform ED23/ED40, platform split VC50). Must fix: docs/using/input/README.md:528 (+zh/ja) still says cobol.dir pass-over at "levels 16 to 18" (MF:18 now ends compilation). Should fix: national-dbcs.md:79 and options.md:71/210/250 say DBSPACE"MIXED" accepted with no "from 2.3 Update 1"; HHBUCHCOMP09 of ED23U1/VC23U2 only in scratch, not in reference/ (T0388 to add with SHA256SUMS).
+
+- 2026-12-25 00:26 runtime-engineer: review fixes a9898beee: PRT002 docs (input README, semantic-rules, lint; en/zh/ja) say passed over before 2.3 Update 1 and stop at 2.3U1/2.3U2/MF:18; DBSPACE"MIXED" "from 2.3 Update 1" in national-dbcs and options (3 places); 19 pages of ED23/ED23U1/VC23U2 stored in reference/micro-focus/visual-cobol-2.3-ja (README row, SHA256SUMS, sources.tsv). split --check 0 broken; EC2 -p cobaltite-rules 15/15 binaries green (manual_pages incl.), lint 8/8.
 
 ## Result
+Committed 3ab52f2ea on t0389-mf-23-updates (main 6fed997bb + 1). Not done: the search record for docs/evidence/micro-focus.md (left for T0388, the docs follow-up of T0385).
 
 Not committed (worktree koopa-rs-t0389-mf-23-updates, 11 files). Tests green on EC2 but docs_list_the_points_of_the_registry, which needs the docs row (Docs to apply); per PM, commit after T0343 has merged: merge main, add the row in en/zh/ja, rerun -p cobaltite-rules --test unspecified and --test manual_pages, commit.
 
@@ -106,3 +116,8 @@ docs/evidence.md: the search record above (pages fetched 2026-12-24; ED23U2 404;
 ## Notes for others
 - 2026-12-24 23:43 pm: user decided: DBCS default 2.1–4.0 -> unspecified point (refuse; unguaranteed/mf-assumed DBCS"3" WARN); MF:18 = 2.3U2. Box up 23:41; run tests.
 - 2026-12-24 23:56 pm: code green except docs row for UDI007; waits for T0343 in main (batch 239). mf-assumed preset is T0377: note UDI007 there.
+- 2026-12-25 00:15 pm: 3ab52f2ea verified; to rules-reviewer. Evidence record -> T0388.
+- 2026-12-25 00:21 pm: review must-fix (docs: cobol.dir levels, DBSPACE MIXED boundary, HHBUCHCOMP09 into reference) sent back.
+- 2026-12-25 00:25 pm: a9898beee (docs fixes, sources held) verified; ready-to-merge (batch 240).
+- 2026-12-25 00:25 pm: batch 240 dispatched (without T0387, to unblock T0398-T0401).
+- 2026-12-25 00:33 pm: merged in batch 240 (main 42477dc69, pushed).

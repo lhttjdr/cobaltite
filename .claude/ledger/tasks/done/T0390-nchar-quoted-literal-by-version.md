@@ -5,13 +5,13 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 2.0
-actual_min: 23
+actual_min: 27
 progress: 100
 started: 2026-12-24 23:28
-finished: 2026-12-24 23:58
-commits: [4cfffd65b, 6c5576c8c, e222d197b]
-updated: 2026-12-24 23:58
-state: running
+finished: 2026-12-25 00:11
+commits: [4cfffd65b, 6c5576c8c, e222d197b, 392eb795f (merge main), c856d2468]
+updated: 2026-12-25 00:11
+state: merged
 worktree: ../koopa-rs-t0390-nchar-quoted-literal
 branch: t0390-nchar-quoted-literal
 depends: none (docs text after T0343: put it under "Docs to apply" in Result)
@@ -42,6 +42,7 @@ Done: tests on EC2 (`ec2.sh t0390-nchar-quoted-literal`, -p cobaltite-ir -p coba
 - 2026-12-24 23:43 → 23:48 runtime-engineer (5 min)
 - 2026-12-24 23:51 → 23:56 runtime-engineer (5 min)
 - 2026-12-24 23:56 → 23:58 runtime-engineer (2 min)
+- 2026-12-25 00:07 → 00:11 runtime-engineer (4 min)
 
 ## Log
 
@@ -54,6 +55,7 @@ Done: tests on EC2 (`ec2.sh t0390-nchar-quoted-literal`, -p cobaltite-ir -p coba
 - 2026-12-24 23:51 rules-reviewer: review of 4cfffd65b: RETURN (1 must-fix). Must-fix: national.rs nchar_value arm `Operand::Text(t) if is_dbcs_only(t) && up_to_2_3` also takes a hexadecimal literal, since literal_text lowers X"..." to Operand::Text (operands.rs ~517): at MF:2.3 `01 N PIC N(2) VALUE X"824F824F".` is stored as an NCHAR literal, but s012 defines the NCHAR literal as a quoted string of DBCS characters; a hex literal is alphanumeric. Keep it refused (check the source form of the literal; concatenations with X parts likewise) and add the case to nchar2_value_by_version_hrlhlhedbc01_s012. Checked OK: gate level<=18 (2.2U2/2.3 = 18 accepted, 3.0 = 19 refused, plain MF has no level and is refused, NE/SX/3.2 products accepted; tested at 2.1, 2.2U1, 2.2U2, 2.3, 18, NE5.1, SX4.0SP2, 3.2 and 3.0, 12.0, 19); s016 values match the ED 2.3 ja page (ZERO 824F/A3B0, HIGH FFFF, LOW 0000, QUOTE 818D/A1ED); every refusal is reached by a test with its message (APOST QUOTE, collating HIGH-VALUE, ALL, mixed, too long, 3.0+ quoted and figurative, DBCS at 2.3 and 12.0); lowering only, nothing runs before a refusal; the test name cites the page ID. Doubts (not blocking): a symbolic character as VALUE lowers to Figurative::Character, so at <=18 it is refused with the APOST-QUOTE (or collating) message and at 3.0+ named "QUOTE": right refusal, wrong text. MF:13-15 (no book) accepted by inference; SX 5.1 lhtocc.htm lists "NCHAR Literals", which supports it, but uncited. Docs deferred per brief.
 - 2026-12-24 23:56 runtime-engineer: review fix 6c5576c8c. nchar_value takes the VALUE node and decides by the source form: hex literal, concatenation expression (also with X parts) and constant-name refused at every version with a message citing s012 (and HRLHLHCLANU014F006 / GUID-286A88B5); symbolic character (Figurative::Character whose text is not QUOTE/HIGH-VALUE/LOW-VALUE) has its own refusal; Character arms of 2.x now chosen by the word, not by self.order. Test nchar2_value_by_version_hrlhlhedbc01_s012 extended (hex and both concatenations at 2.3 and 3.0; symbolic at 2.3 and 12.0). EC2: check 0 warnings; micro_focus_dbcs 41/41, micro_focus 167 passed 4 ignored, national 28/28, -p cobaltite-ir green.
 - 2026-12-24 23:58 runtime-engineer: constant-name refusal tested (78 K VALUE "日本", VALUE K at MF:2.3) in nchar2_value_by_version_hrlhlhedbc01_s012; micro_focus_dbcs 41/41, manual_pages 3/3; commit e222d197b.
+- 2026-12-25 00:11 runtime-engineer: merged main (T0343 docs layout) 392eb795f, no conflicts; docs c856d2468: docs/dialects/compatibility/national-dbcs.md (new paragraph up to level 18 with pages, values, en ED 2.1 vs ja 2.x conflict, refusals by form; refused bullet narrowed to 3.0+ and MOVE) and docs/evidence/micro-focus.md, en/zh/ja. Version table unchanged: no cell for NCHAR literals (columns syntax/strict/reserved/layouts). split.mjs --check 0 broken; EC2: check 0 warnings, micro_focus_dbcs 41/41, micro_focus 167 (4 ignored), national 28/28, manual_pages 3/3.
 
 - 2026-12-24 23:59 rules-reviewer: re-review of 4cfffd65b..e222d197b: PASS. Must-fix resolved: nchar_value decides by the source form of the VALUE node; hex (X"93FA967B"), concatenation (also with an X part) refused at 2.3 and 3.0, constant-name with a text value refused at 2.3, each tested at its place with its message; symbolic character has its own refusal, tested at 2.3 and 12.0; APOST/collating arms chosen by the word. Nothing runs before a refusal (lowering). Remaining doubt (not blocking): a constant-name whose VALUE is a figurative (78 K VALUE ZERO, then VALUE K) is accepted at <=18 as that figurative, consistent with GUID-286A88B5; but 78 K VALUE QUOTE under APOST (or HIGH-VALUE with a collating sequence) is refused with the symbolic-character message, since the word is "K": right refusal, wrong text.
 
@@ -89,3 +91,6 @@ zh/ja: same content.
 - 2026-12-24 23:48 pm: 4cfffd65b verified; sent to rules-reviewer.
 - 2026-12-24 23:51 pm: review must-fix (hex literal accepted) + symbolic-character message sent back to the author.
 - 2026-12-24 23:59 pm: re-review pass; ready-to-merge (batch 240). Nit left: 78 K VALUE QUOTE (APOST) / HIGH-VALUE (collating) used as VALUE K is refused with the symbolic-character text; still refused, wording only.
+- 2026-12-25 00:11 pm: c856d2468 docs verified; ready-to-merge (batch 240).
+- 2026-12-25 00:25 pm: batch 240 dispatched (without T0387, to unblock T0398-T0401).
+- 2026-12-25 00:33 pm: merged in batch 240 (main 42477dc69, pushed).
