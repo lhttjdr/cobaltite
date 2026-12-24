@@ -669,12 +669,18 @@ fn pages_and_lengths_of_files() {
     };
     sort("RECORD CONTAINS 5.\n01 R PIC X(3).", "RECORD CONTAINS with more characters than in the records of F");
     sort("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "records with fewer characters than RECORD CONTAINS has in F");
+    // A file without records is refused before Java, by the lowering.
+    let text = with_files("T", "SELECT F ASSIGN TO 'f'.", "FD F RECORD CONTAINS 5.", "01 N PIC 9.", "OPEN OUTPUT F. CLOSE F. STOP RUN.");
+    let errors = translated_together(&[text], Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("F has no records")), "{errors:?}");
 }
 
 /// RECORD CONTAINS with more characters than a record has. For IBM all records have the length of
 /// the clause, and WRITE of a shorter one gives the file what the record area has after it; for
 /// GnuCOBOL each record keeps its own length. The storage for the records is as long as the clause,
 /// and READ fills it. As `lengths_by_record_contains` of the interpreter's tests, and REWRITE too.
+/// SC27-8713-03 (Enterprise COBOL 6.4 Language Reference), pp. 186-187: format 1 of the RECORD clause gives
+/// "the number of bytes contained in each record in the file".
 #[test]
 fn lengths_by_record_contains() {
     let data = "01 S PIC XX.\n01 W PIC X(9).";

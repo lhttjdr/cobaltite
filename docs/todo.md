@@ -511,6 +511,12 @@ refused with an error. Still missing, with what is probably needed most first:
       IR puts the calls of the sections inside the statements (`End::Debug` after `Condition::Debugging`), which the
       translation, by statements, does not have places for yet.
     - `--input`: the CM programs, whose communication module Java refuses anyway, and DB205A.
+  - A program without `EXEC SQL` or parameters does not read the description of the input
+    (`COBALTITE_INPUT`), so it neither uses nor refuses what it has: `CALL` of a program which is not given
+    goes on as without one (`calls.rs`, where the interpreter looks in the description and ends the run if
+    nothing there tells of the program), and its keys which Java refuses (`accept`, `calls`, …) are not
+    refused. Only STOP with a literal reads it there (T0029). Needs main to read the description whenever
+    one is given, and `CobolDescription` in every run.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`). After a `PERFORM` only what may be unset

@@ -588,9 +588,11 @@ impl Translator<'_> {
             // (`has_longer_area`).
             let file = self.program.files.iter().position(|f| f.records.contains(&first));
             if let (Some(a), true) = (start, file.is_some_and(|f| self.has_longer_area(f)) && end < size) {
-                if let Some(there) = self.ir.memory.get(a + end..a + size) {
-                    bytes[end..].copy_from_slice(there);
-                }
+                let Some(there) = self.ir.memory.get(a + end..a + size) else {
+                    let text = format!("the storage of {} ends before its record area, which RECORD CONTAINS makes {size} long", self.program.items[first].name.as_deref().unwrap_or("the record"));
+                    return error(&self.program.items[first].node, text);
+                };
+                bytes[end..].copy_from_slice(there);
             }
             all.push(characters(&bytes));
         }

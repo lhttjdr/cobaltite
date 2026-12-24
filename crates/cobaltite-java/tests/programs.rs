@@ -4,7 +4,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_all, check_groups_by, interpreted_by, model_by, source, translated};
+use common::{check_all, check_groups_by, interpreted_by, model_by, source, translated, translated_together};
 
 const N: &str = "01 N PIC 9(3) VALUE 0.\n01 M PIC S9(3)V99 VALUE 0.\n01 I PIC 99 VALUE 0.\n01 J PIC 99 VALUE 0.\n\
                  01 B PIC S9(9) COMP VALUE 0.\n01 X PIC X(5) VALUE SPACES.";
@@ -511,6 +511,8 @@ fn what_is_refused() {
 /// STOP with a literal shows it and waits for a line of the standard input, which is not kept; at the end of the
 /// input the program goes on at once. As `stop_with_a_literal` of the interpreter's tests, whose line for each
 /// STOP the input of the tests gives here, also the one with a carriage return, and ACCEPT gets the next one.
+/// SC27-8713-03 (Enterprise COBOL 6.4 Language Reference), p. 457: "the literal is communicated to the operator",
+/// and execution "continues at the next executable statement in sequence".
 #[test]
 fn stop_with_a_literal() {
     let procedure = "DISPLAY 'a' NO ADVANCING STOP 'HELLO' STOP 7 STOP -1.5 STOP ZERO STOP QUOTE ACCEPT X DISPLAY X STOP 'END' DISPLAY 'z'. STOP RUN.";
@@ -521,25 +523,46 @@ fn stop_with_a_literal() {
     let procedure = "A. STOP 'GO ON'. DISPLAY 'a'. GO TO C. B. DISPLAY 'b'. C. DISPLAY 'c'. STOP 'AGAIN'. D. DISPLAY 'd'. STOP RUN.";
     check_groups_by("stop-literal-go-to", &[vec![source("STOPG", "01 X PIC X(3).", procedure)]], &[], Dialect::GnuCobol);
     // With a description of the input only its `accept = "standard-input"` gives an operator, a key which Java
-    // refuses when it reads the description; so with one which Java takes the program goes on at once.
+    // refuses; main reads the description before the program starts, so that this is refused before anything is
+    // executed, and with one which Java takes the program goes on at once. As `cobaltite java` writes them: the
+    // classes and only the runtime classes which they need, here CobolDescription without EXEC SQL.
     let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("stop-descriptions-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
     let (empty, accept) = (folder.join("empty.toml"), folder.join("accept.toml"));
     std::fs::write(&empty, "format = 1\n").unwrap();
     std::fs::write(&accept, "format = 1\naccept = \"standard-input\"\n").unwrap();
-    let group = [vec![source("STOPD", "01 X PIC X(3).", "STOP 'HELLO'. DISPLAY 'z'. STOP RUN.")]];
-    let run = |what: &str, path: &std::path::Path, without: &[&str]| {
-        common::java_run_without(what, &group, Dialect::GnuCobol, &[("COBALTITE_INPUT", &path.display().to_string())], without)
+    let classes = translated_together(&[source("STOPD", "", "DISPLAY 'a'. STOP 'HELLO'. DISPLAY 'z'. STOP RUN.")], Dialect::GnuCobol).unwrap();
+    let runtime = cobaltite_java::runtime(&classes);
+    assert!(runtime.iter().any(|(name, _)| *name == "CobolDescription"), "{:?}", runtime.iter().map(|r| r.0).collect::<Vec<_>>());
+    let mut files = Vec::new();
+    for (name, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime.iter().copied()) {
+        files.push(format!("{name}.java"));
+        std::fs::write(folder.join(files.last().unwrap()), text).unwrap();
+    }
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let run = |description: Option<&std::path::Path>| {
+        use std::io::Write;
+        let mut java = std::process::Command::new("java");
+        java.args(common::JAVA_FLAGS).args(["-cp", "."]).arg(&classes[0].name).current_dir(&folder).env_remove("COBALTITE_INPUT");
+        if let Some(path) = description {
+            java.env("COBALTITE_INPUT", path);
+        }
+        let mut child = java.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap();
+        child.stdin.take().unwrap().write_all(b"typed\n").unwrap();
+        let out = child.wait_with_output().unwrap();
+        (out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
     };
-    let (ended, failures) = run("stop-literal-empty", &empty, &[]);
-    assert!(ended && failures.is_empty(), "{failures}");
-    let (_, failures) = run("stop-literal-accept", &accept, &[]);
-    assert!(failures.contains("accept is not taken by a program translated to Java"), "{failures}");
-    // Java reads a description only with EXEC SQL (CobolDescription is not written without it), so there STOP
-    // with a literal is refused at run time rather than going on without knowing its `accept`.
-    let (_, failures) = run("stop-literal-no-sql", &empty, &["CobolDescription"]);
-    assert!(failures.contains("not supported: STOP with a literal with a description of the input"), "{failures}");
+    assert_eq!(run(None), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
+    assert_eq!(run(Some(&empty)), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
+    let (code, out, err) = run(Some(&accept));
+    assert!(code != Some(0) && out.is_empty() && err.contains("accept is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
     let _ = std::fs::remove_dir_all(&folder);
+    // The interpreter shows it on the screen once the screen is used; Java has no screen, and refuses it then.
+    let screen = source("STOPW", "01 FN PIC X.\n01 GR PIC X(4).", "CALL X\"AF\" USING FN GR. STOP 'A'. STOP RUN.");
+    let errors = translated_together(&[screen], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: STOP with a literal in a run which uses the screen")), "{errors:?}");
 }
 
 /// COPY is still in the tree after preprocessing.

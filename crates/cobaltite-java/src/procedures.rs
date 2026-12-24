@@ -946,6 +946,16 @@ impl Translator<'_> {
         if all.map(|(o, _)| o).any(is_sql) {
             out.push("        CobolSql.needsDescription();".into());
         }
+        // STOP with a literal waits for the operator only without a description of the input: it is read before
+        // the program starts, so that what Java refuses of it is refused before anything is executed.
+        let pauses = |o: &cobaltite_ir::Operation| matches!(o, cobaltite_ir::Operation::Pause { .. });
+        let all = self.world.all.iter().flat_map(|(_, l)| &l.blocks).flat_map(|b| &b.operations);
+        if all.map(|(o, _)| o).any(pauses) {
+            out.push("        if (CobolDescription.given()) {".into());
+            out.push("            CobolDescription.description();".into());
+            out.push("            Cobol.describedRun = true;".into());
+            out.push("        }".into());
+        }
         // CALL "SQLROWIDGET" (Pro*COBOL Programmer's Guide 10.2, 4-27): only then does the JDBC driver ask
         // for the ROWIDs of the rows which INSERT and UPDATE changed (CobolDatabase.java).
         let uses_rowid = self.world.all.iter().any(|(_, l)| {
