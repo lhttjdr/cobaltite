@@ -119,7 +119,7 @@ impl Reader<'_> {
         };
         let Some(folder) = &o.project else {
             if !o.storage_known {
-                return Err(wrong(format!("The storage rules of {} are not known.", o.syntax.title)));
+                return Err(wrong(crate::storage_unknown(o)));
             }
             return Ok(Reader::Options(o, executing_parser(o, target).map_err(wrong)?));
         };
@@ -131,8 +131,15 @@ impl Reader<'_> {
         Ok(Reader::Project(project, Session::default(), o, target))
     }
 
-    /// Reports the mistakes, to `sink`.
+    /// Reports the mistakes, to `sink`. A file whose lines do not all end alike is decided here, for every
+    /// command which reads with this (run, compile, java, test): refused, it is told and `None`; accepted, the
+    /// warning of its point (T0411, `cobaltite_ir::line_endings`).
     pub fn read(&mut self, file: &Path, sink: &mut Sink) -> Result<Option<Source>, ExitCode> {
+        let Some(source) = self.read_parsed(file, sink)? else { return Ok(None) };
+        Ok(line_endings_decided(file, &source.source_bytes, &source.rules, &source.tree, &source.directives, sink).then_some(source))
+    }
+
+    fn read_parsed(&mut self, file: &Path, sink: &mut Sink) -> Result<Option<Source>, ExitCode> {
         match self {
             Reader::Options(o, parser) => {
                 let results = parser.parse_file(file).map_err(|e| {
@@ -161,6 +168,13 @@ impl Reader<'_> {
                 let full = full_name(file);
                 // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
                 let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
+                // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
+                settings.unspecified_command = o.unspecified_arguments.clone();
+                // A version whose storage rules are not known, as --dialect MF:12 (T0415): nothing is read or run.
+                if let Some(why) = cobaltite_project::storage_unknown(&settings) {
+                    complain(&format!("{}: {why}", file.display()));
+                    return Err(ExitCode::from(2));
+                }
                 crate::reading::tell_encoding(project, Path::new(&*full));
                 if let Some(why) = settings.refused.first() {
                     complain(&format!("{}: {why}", file.display()));
@@ -173,8 +187,6 @@ impl Reader<'_> {
                     ExitCode::from(3)
                 };
                 let rules = crate::with_unspecified(session::rules(&settings).map_err(failed)?, o);
-                // [MF] With USR001 accepted a lone CR ends a line of source too (T0411); before the file is read.
-                cobaltite_core::sources::line_endings::set_cr_ends_lines(cobaltite_ir::line_endings::cr_ends_lines(&rules));
                 let directives = session::directives(&settings).map_err(failed)?;
                 let oracle = session::oracle(&settings).map_err(failed)?;
                 let outcome = session.outcome(&full, &settings, *target).map_err(failed)?;
@@ -265,23 +277,6 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
         // [MF OO COBOL] WITH DATA copies the data of a class of a source before it.
         if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
             sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, &e.to_string(), |p| p.file(file));
-            code = 1;
-            continue;
-        }
-        // Mixed line endings, which USR001 (Micro Focus) or USR002 decides (T0411); a refused file is not executed.
-        let endings = cobaltite_ir::line_endings::line_endings(&source_bytes, &rules, cobaltite_semantics::names_terminal_format(&tree, &directives));
-        for w in &endings.warnings {
-            let line = format!("{}:{}:{}: warning: {}", place(file, &w.position), w.position.line, w.position.column, w.text);
-            sink.warning(&line, "source", ids::SOURCE_LONE_CR, &w.text, |p| json::ir_position(p, file, &w.position));
-        }
-        if !endings.refused.is_empty() {
-            for e in endings.refused {
-                let line = format!("{}:{}", place(file, &e.position), e);
-                match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
-                    Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
-                    None => unreachable!("a refusal of USR001 or USR002 names it"),
-                }
-            }
             code = 1;
             continue;
         }
@@ -638,4 +633,29 @@ fn with_transactions(o: &Options, mut d: Description) -> Result<Description, Exi
         cics.transactions.entry(id.clone()).or_insert_with(|| program.clone());
     }
     Ok(d)
+}
+
+/// The line endings of a file read, which USR001 (Micro Focus) or USR002 decides (T0411): told to `sink`;
+/// `false` if refused, when nothing of the file may be executed, translated or told.
+pub(crate) fn line_endings_decided(file: &Path, bytes: &cobaltite_core::sources::SourceBytes, rules: &Rules, tree: &Rc<Tree>, directives: &cobaltite_semantics::Directives, sink: &mut Sink) -> bool {
+    let found = cobaltite_ir::line_endings::line_endings(bytes, rules, cobaltite_semantics::names_terminal_format(tree, directives));
+    for e in &found.refused {
+        let line = format!("{}:{}", place(file, &e.position), e);
+        match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
+            Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
+            None => unreachable!("a refusal of USR001 or USR002 names it"),
+        }
+    }
+    if !found.refused.is_empty() {
+        return false;
+    }
+    for (notice, at) in &found.accepted {
+        let line = format!("{}:{}:{}: warning: {}", place(file, at), at.line, at.column, notice.text);
+        sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(notice, json::ir_position(p, file, at)));
+    }
+    for w in &found.warnings {
+        let line = format!("{}:{}:{}: warning: {}", place(file, &w.position), w.position.line, w.position.column, w.text);
+        sink.warning(&line, "source", ids::SOURCE_LONE_CR, &w.text, |p| json::ir_position(p, file, &w.position));
+    }
+    true
 }

@@ -187,6 +187,24 @@ Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, 
   - Inferred, not stated: a level-01 host variable is generated without qualifiers; groups in copybooks of COPY are left out of the chain (GUID-0499C071).
   - Searched without a result: Programmer's Guides 8.0.5 to 26 (SQLADR in generated code, "generated code", SQ0001, SQLCTX, qualif, IN/OF; only SQ0001 FILLER literals in 26, 5.8.1.1, and the WHENEVER STOP note); Pro\*COBOL Supplement 1.8 ch1.htm (`:GROUP.ITEM` fully qualified on the SQL side, dropped from 8.0.5 on); Getting Started for Windows 10.1 and 10.2; Database Error Messages 9.2 and 11.2 (PCB-00223/00224 say nothing of the COBOL scope); web search on 2026-12-22 for "CALL "SQLADR" USING" "IN" Pro*COBOL generated code (only Oracle guides A58232 ch04, A96109 and mirrors). Oracle support was not reachable without login.
 
+<a id="procobol-tab-in-sql-text"></a>
+
+## Pro\*COBOL: a tab in a line of EXEC SQL, USQ052 (T0405, T0408, 2026-12-25)
+
+No Oracle page says how Pro\*COBOL counts a tab. The guides leave the format of input lines to the COBOL compiler, so a tab in a line of a block is the point `USQ052` ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)): refused by default; `unguaranteed` reads the line by the tab stops of the compiler, which Cobaltite knows only for Micro Focus (SOURCETABSTOP).
+
+- **Referrals to the compiler.**
+  - Coding Areas: "These guidelines for source code format can be overridden by your compiler's rules." … "Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements." (26, 2.2.4, GUID-776F3ADD; 19c E96466, 2.2.4, p. 2-9/2-10).
+  - FORMAT: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler." (26, 14.8.19, GUID-B054DAC4; 19c, p. 14-20; the Japanese guide 26 alike). 8.0.5 (p. 7-21) names only the system-specific Oracle manuals.
+  - The system-specific manual, Database Administrator's Reference 19c for Linux and UNIX, 6.4.5 FORMAT Precompiler Option (GUID-455A7B49-DAE8-4C10-9AE6-FEDC578E0F1E): TERMINAL drops columns 1 to 6; nothing on tabs.
+- **The compiler side.** SOURCETABSTOP of Micro Focus, every 8 columns by default (HRCDRHCDIRCE), the stops counted in bytes (◐, [micro-focus.md](micro-focus.md#mf-tab-stops-in-bytes)).
+  - COBSQL only: "COBSQL supports only a SOURCETABSTOP value of 8" (CSQL-I-049; Visual COBOL 9.0 ja GUID-B8B69057-9E0A-4AFF-A4B6-D40298210748, 9.0 en adh1743705326097, ED 12.0 en aqq1742952538749). First in 9.0; it is about COBSQL, which Cobaltite refuses, not about procob alone, and says nothing of who expands the tab.
+- **Searched without a result (2026-12-25, ledger T0405).**
+  - `reference/oracle`: Programmer's Guides 8.0.5, 10.2, 11.1, 11.2, 12.1, 12.2, 19, 23 and 26 (tab, tabs, white space, input lines); the Japanese guides, HTML 11.1 to 26 and PDF 10.1 and 10.2 (タブ); Getting Started for Windows 8.1.6 to 10.2; Release Notes 12.1 to 23; the Precompilers 1.8 guide and the Pro\*COBOL 1.8 supplement; the READMEs of 8.0.5, 10.1 ja and 11.1 ja; Error Messages 11.2 (no PCB message on tabs or columns but PCB-00403); procobol-samples (no tab bytes).
+  - Web: docs.oracle.com, Database Administrator's Reference 19c, chapter 6 (no tabs); searches for "Pro*COBOL" "tab characters" (only HP COBOL, RM/COBOL, ACUCOBOL and Actian) and for procob with tab, PCB-00400 and PCB-00401 (only CSQL-I-049, Rocket community KM000011842, behind a login).
+  - `reference/micro-focus`: CSQL-I-049 only in Visual COBOL and Enterprise Developer 9.0 to 12.0; not in ED 2.3 to 8.0 ja nor VC 3.0, 5.0 and 8.0 ja; VC 2.3 ja and 2.3 Update 2 ja have no CSQL pages.
+  - Ledger T0412 (2026-12-25): the pages of the Micro Focus compiler and of Pro\*COBOL with Micro Focus, searched again: nothing on tabs.
+
 <a id="tsql"></a>
 
 ## T-SQL: the procedures which COBOL calls through OpenESQL

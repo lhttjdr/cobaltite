@@ -383,6 +383,8 @@ impl CobolParser {
     /// told ([`crate::bad_bytes`]): a warning, an error when executing.
     pub fn parse_file(&self, path: impl AsRef<Path>) -> std::io::Result<ParseResults> {
         let path = path.as_ref();
+        // How a lone CR is read goes with the dialect (Dialect::cr_ends_lines, T0411), for this thread.
+        cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(self.dialect.is_some_and(|d| d.cr_ends_lines));
         let (text, read) = cobaltite_core::util::read_source_file_checked(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
         Ok(self.parse_read(Some(path), &text, &read))
     }
@@ -419,6 +421,8 @@ impl CobolParser {
     /// `read`: what reading `text` from `file` found of its bytes; `None` for text not read.
     fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
         let start = Instant::now();
+        // How a lone CR is read goes with the dialect (Dialect::cr_ends_lines, T0411): the lines and the copybooks.
+        cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(self.dialect.is_some_and(|d| d.cr_ends_lines));
         if let Some(folder) = std::env::var_os("COBALTITE_DUMP_SOURCES") {
             self.dump_source_into(Path::new(&folder), file, text);
         }

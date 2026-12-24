@@ -176,6 +176,10 @@ pub struct ParserSettings {
     /// for the file (`cobaltite_project::Project::unspecified_for`). The rules of the settings carry it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unspecified: Vec<(String, String)>,
+    /// The arguments of `--unspecified` of a command line, as `unguaranteed` or `USQ052=unguaranteed`, which
+    /// win over [`ParserSettings::unspecified`] (`cobaltite_rules::unspecified::Policy::take`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unspecified_command: Vec<String>,
 }
 
 /// The encoding of the files which `files` has: patterns as in an `[[override]]` of a `cobaltite.toml`,
@@ -237,6 +241,7 @@ impl Default for ParserSettings {
             file_encodings: Vec::new(),
             refused: Vec::new(),
             unspecified: Vec::new(),
+            unspecified_command: Vec::new(),
         }
     }
 }

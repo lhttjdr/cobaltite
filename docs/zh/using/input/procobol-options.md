@@ -155,7 +155,7 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
 | 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（用户于 2026-12-22 决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
 
 - 第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。FORMAT=ANSI 且取默认值 80 时，一行的第 73 到 80 列是标识区，其后不能再有文本。
-- 没有哪一页说明制表符之后的文本在哪一列，所以 EXEC SQL 块中的行含有制表符时被拒绝，Micro Focus 已把它换成空格时也一样，即使只换成一个空格。块中注释行第 7 列之后的制表符被接受，因为那里的文本全是注释（[见下](#procobol-block-area-ends)）。
+- 没有哪一页说明制表符之后的文本在哪一列，所以 EXEC SQL 块中的行含有制表符时被拒绝，Micro Focus 已把它换成空格时也一样，即使只换成一个空格；手册把输入行的格式交给编译器（GUID-776F3ADD、GUID-B054DAC4）。这是[手册未定的行为](../../unspecified-behaviour.md#points-of-exec-sql)中的点 `USQ052`：使用 `--unspecified USQ052=unguaranteed` 且方言为 MF 时，该行按 SOURCETABSTOP（HRCDRHCDIRCE）读取，并在警告下运行。块中注释行第 7 列之后的制表符被接受，因为那里的文本全是注释（[见下](#procobol-block-area-ends)）。
 - 列、IRECLEN 和 ORECLEN 按读取源程序所用编码（`--encoding`）的字节计数，这是用户于 2026-12-22 的决定。依据是间接的，没有哪一页对输入行这样说（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
   - bug 265143 和 606918（8.0.5 与 10.1 的 README）按字节截断生成的行：“72 *bytes* not columns”；
   - Pro\*C 把源程序按 NLS_LANG 字符集的字节读取（COMP_CHARSET，Pro\*C/C++ 9.2）；

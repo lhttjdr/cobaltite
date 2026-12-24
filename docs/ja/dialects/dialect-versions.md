@@ -35,7 +35,29 @@
   - これは手続き部の中、またはどの部よりも前（登録集原文の中など）に限ります：それ以外では NOTE は名前で、`CLASS NOTE IS 'A'` のように、NOTE が予約されているときは厳格モードが報告します。
 - `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
-- プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。配置はバージョンに依存しません。
+- プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。
+- バージョンの記憶域の規則（T0415）：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`cobaltite_rules::STORAGE_CHECKED`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
+  - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:12.0`（[注 6](compatibility-notes/README.md#note-6)）、FUJITSU.toml の元である V10.2 の COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15。BINARY は 2、4、8 バイト、INDEX と POINTER は 4 バイト、SYNCHRONIZED は 2 と 4 バイト境界）による `FUJITSU:10.2`、記憶域のページが MF.toml と同じことを述べている `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2`（とそれらを表すレベル 16 から 18）（下の表）。
+  - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 10.0）、6.4 より前の IBM、V10.2 より後の Fujitsu。4.0 からは COMP-X が 16 バイトまでとなり、USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
+  - `cobaltite.toml` の `dialect = "MF:2.3U2"` は `dialect = "mf"` と `syntax = "MF:2.3U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
+  - わかっているバージョンでの違いは `Rules::with_syntax` から来ます（Net Express の切り捨ての表など）。
+  - そのようなバージョンでは `check` がファイルごとに一度警告し（`check.dialect.storage-unchecked`、種類 `uncertain`）、方言の規則で続けます。`layout` は `--project` を受け付けません。言語サーバーのホバーとデスクトップアプリケーションのインスペクターは、どのバージョンでも方言の規則でレイアウトを表示します（[todo](../../todo.md)）。
+
+T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
+
+| ページ | 内容 | 規則 |
+| --- | --- | --- |
+| HRCDRHCDIR61 | 省略値 SIGN"ASCII"。2.3 Update 1 からは省略値に SIGN"TRAILING" も入る | `storage.embedded-sign`、`storage.default-sign` |
+| HRLHLHCLANU933 | SIGN 句のない符号付き項目は末尾の桁に符号を持つ | `storage.default-sign` |
+| HRCDRHCDIR1T | 省略値 CHARSET"ASCII" | `storage.charset` |
+| HRCDRHCDIR83 | 省略値 NOMFSYNC | `storage.sync` |
+| HRLHLHPDF40N | IBMCOMP なしでは SYNCHRONIZED は説明のためだけ | `storage.sync` |
+| HRLHLHCLANU935 | COMP のバイト記憶モードの大きさ：18 桁まで 1 から 8 バイト、表はすべて同じ | `storage.binary`、`storage.comp-5` |
+| HRLHLHPDF40Q | オブジェクト参照は 4 バイト。COMP-X は 1 から 8 バイトで 2、4、7、9、12、14、16、18 桁。バイト数を書く USAGE BINARY はない | `storage.usage.OBJECT-REFERENCE`、`storage.comp-x` |
+| HRCDRHCDIR4N | 省略値 NOODOSLIDE | `storage.after-variable-table` |
+| HRLHLHEDBC0O | NCHAR の PICTURE は N、B、/、0 だけ。SYNCHRONIZED は無視される | `storage.usage.NCHAR` |
+
+`storage.binary.given-bytes` はバイト数を書く USAGE BINARY についての規則で、2.x にはその書き方がありません。
 
 バージョンにかかわらず、すべてを構文解析します。バージョンが意味を持つのは厳格モードだけです。警告がバージョンを挙げるのは、その方言のバージョン間で違いがある場合だけです。
 
@@ -248,9 +270,20 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 2.3 Update 2 までは `NOFASTINIT`、3.0 からは `FASTINIT`（GUID-4ADDAE29）。レベル 16 より前は `NOFASTINIT` として扱います（レベル 12 までは cyadir に `FASTINIT` がなく、レベル 13 ～ 15 は 12 と 16 の両方にあるもの。evidence/micro-focus.md を参照）。
   - 2.3 Update 1 までは `SOURCE-ENCODING"OEM"`、2.3 Update 2 からは `"ANSI"`（GUID-8D8BB85B）。
   - 2.2 と 2.2 Update 1 では `ARITHMETIC` をどの `$SET` にも書けません（「$SET: 不可」、HRCDRHCDIR1A）。
-- 2.1 から 2.3 Update 2 のいくつかの指令は、2.3 のページが違うのに、まだ 11.0 のページに従っています（すべて `tools/mf-manuals/ja-23-directive-changes.tsv` にあります。探した記録は [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
-  - `DIALECT` の設定は 11.0 のものです。2.1 から 2.3 Update 2 が方言を `COB370` と呼ぶか `COBOL370` と呼ぶかは、ページどうしが食い違っていて不明です。
-  - 2.3 のページの名前 `RECMODE"COB370"`（HRCDRHCDIR5H）はすべてのレベルで拒否し、2.3 Update 1 からの名前 `COBOL370` はすべてのレベルで受け付けます。
+- `DIALECT` が設定する内容は、2.1 から 5.0 まで各製品のページに従います。6.0 から 10.0 のページは 11.0 と同じです（HRCDRHCDIRB0 ～ HRCDRHCDIRBC、DOSVS は GUID-890698BF。T0401、テストは `options.rs` の `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` と cobaltite-interp の `micro_focus_dialects.rs`）：
+  - `DIALECT"MF"` が `FASTINIT` を設定するのは 3.0 からです（HRCDRHCDIRB7）。そのため 2.1 ～ 2.3 Update 2 では、その前の `FASTINIT` や `NOFASTINIT` がそのまま残ります。2.1 ～ 2.2 Update 1 では既定値の `COMP5-BYTE-ORDER"NATIVE"` も設定しますが、何も変わりません（HRCDRHCDIRCD）。
+  - `DIALECT"ANS85"` は 4.0 まで `COMS85` を設定します（HRCDRHCDIRB0）。`COMS85` はレベル 13 から拒否されるので（COBCH1895）、そこでは拒否します。5.0 からは受け付けます。
+  - `DIALECT"DOSVS"` は 2.1 と 2.2 では拒否します。DIALECT のページのリンク先 HRCDRHCDIRB4 がなく、GUID-890698BF もありません。
+  - メインフレームの方言はさらに多くの項目で違います（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` など）が、`COBFSTATCONV` か `NOANS85` を設定するので、すべてのレベルで拒否のままです。`BS2000` は、あわせて設定する指令 `BS2000` のために拒否されます（HRCDRHCDIR1K）。
+  - COBOL/370 の方言は、2.1 ～ 2.3 の DIALECT のページの一覧では `COBOL370`（HRCDRHCDIR2P）、2.1 ～ 2.3 Update 2 の専用ページでは `COB370`、`COB371`、`COB372` です（HRCDRHCDIRB3）。そこではどちらの名前も受け付け、どちらでも `COBFSTATCONV` を設定するので拒否します。ほかのレベルでは `COB370` を名前のために拒否します。
+  - `RECMODE"COB370"` は 2.1 ～ 2.3、`COBOL370` は 2.3 Update 1 から受け付けます（HRCDRHCDIR5H）。`PERFORM-TYPE"COB370"` は 2.1 ～ 4.0、`COBOL370` と `OS390` は 5.0 から受け付けます（HRCDRHCDIR53）。それ以外のレベルではそれぞれ拒否します。
+- レベル 16 より前では、`DIALECT"MF"` と `DIALECT"ANS85"` は何かを実行する前に拒否されます。ほかの方言はそこでは設定する内容のために拒否されます（cobaltite-interp の `micro_focus_dialects.rs` のテスト `dialect_mf_and_ans85_refused_before_level_16_cyadir`）。
+  - レベル 12 までの指令の本（Object COBOL 4.1 と Server Express 1.0、2.0、2.2 SP1、4.0 SP2 の cyadir）の方言の一覧は 2.1 以降のものと違います。Server Express 4.0 SP2 の `DIALECT"MF"` には `FASTINIT` がなく、`NOCOMS85`、`DBCS"3"`、`SEG`、`MF"11"` があります。
+  - レベル 13 ～ 15 の指令の本はここにありません。
+- `COMP5-BYTE-ORDER` は 2.1 ～ 2.2 Update 2 だけの指令です（HRCDRHCDIRCD。`micro_focus_dialects.rs` のテスト `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd`）。
+  - 既定値の `NATIVE` は受け付け、何も変えません。
+  - `PORTABLE`（マシンにかかわらず COMP-5 をビッグエンディアンにする）は拒否します。ここでは COMP-5 項目をマシンのバイト順で持つためです。
+  - 2.3 から、およびレベル 18 単独（2.3 Update 2 を表す）では、この指令を拒否します。そのページがなくなっているためです（`tools/mf-manuals/ja-editions-directives.tsv`）。ほかのレベルにもありません。
 - 2.3 より後に加わった値と書き方は、それより前の製品と低いレベルでは拒否します。ソースの外から与えたときも同じです（T0400。テストは `options.rs` と cobaltite-interp の `micro_focus_values.rs`）：
   - 2.3 Update 1 から：`NO-SOURCETABSTOP`（HRCDRHCDIRCE）、`SIGN` の方言とモードの値（HRCDRHCDIR61。2.3 には `ASCII` と `EBCDIC` だけ）、`RECMODE"RMCOBOL"`（HRCDRHCDIR5H）、`DIALECT"ACU"`（HRCDRHCDIR2P）、`NOPRINT-EXT`（HRCDRHCDIR58）。
   - 2.3 Update 2 から：`COMP"opt"`（HRCDRHCDIR1Z）。

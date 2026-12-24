@@ -4348,6 +4348,75 @@ fn alphanumeric_items_in_parentheses_are_refused() {
     assert_eq!(shown(Ok(programs)), "EQ\n");
 }
 
+/// In EVALUATE a selection subject or object in parentheses is an arithmetic expression, which must be a valid operand
+/// for comparison as in a relation condition (HRLHLHPDF903, syntax rule 6a) and is assigned the value of an arithmetic
+/// expression (general rule 1c), whose identifiers must be numeric (HRLHLPDF603). So an alphanumeric item there reaches
+/// the point UDT042 as in IF: as a subject, as an object, after NOT, nested, and in a range, refused by default at the
+/// operand with both pages before anything runs; `unguaranteed` compares as without the parentheses (as cobc 3.2 does
+/// with every -std, measured 2026-12-25), with a warning; `measured` stays refused. A numeric item in parentheses is an
+/// arithmetic expression which may be there, and reaches no point.
+#[test]
+fn alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903() {
+    let data = "01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(4) VALUE 'AB'.\n01 R.\n    05 A PIC X VALUE 'A'.\n    05 B PIC X VALUE 'B'.\n01 N PIC 9 VALUE 1.";
+    let pages = "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
+                 relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)";
+    let refused = |name: &str| format!("({name}) is an arithmetic expression, as an operand in parentheses is one, and {name} is not numeric: {pages}");
+    let point = "(UDT042 unspecified.data.parenthesized-nonnumeric-operand-mf, undefined:";
+    let cases = [
+        ("    EVALUATE (X) WHEN 'AB' DISPLAY 'S' END-EVALUATE", refused("X")),
+        ("    EVALUATE X WHEN (Y) DISPLAY 'O' END-EVALUATE", refused("Y")),
+        ("    EVALUATE ((A OF R)) WHEN 'A' DISPLAY 'S' END-EVALUATE", refused("A OF R")),
+        ("    EVALUATE A OF R WHEN NOT ((B OF R)) DISPLAY 'O' END-EVALUATE", refused("B OF R")),
+        ("    EVALUATE A WHEN (A OF R) THRU 'C' DISPLAY 'O' END-EVALUATE", refused("A OF R")),
+        ("    EVALUATE A WHEN 'A' THRU (B OF R) DISPLAY 'O' END-EVALUATE", refused("B OF R")),
+        ("    EVALUATE N ALSO X\n      WHEN 1 ALSO (Y) DISPLAY 'O' END-EVALUATE", refused("Y")),
+    ];
+    for set in ["", "OSVS"] {
+        for (procedure, expected) in &cases {
+            let procedure = format!("    DISPLAY 'STARTED'\n{procedure}");
+            let errors = lowered_as(&fixed(set, data, &procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(expected.as_str()) && e.contains(point)), "{set}: {procedure}: {errors:?}");
+        }
+    }
+    let procedure = "    EVALUATE (X) WHEN 'AB' DISPLAY 'S-LIT'\n      WHEN OTHER DISPLAY 'S-OTHER' END-EVALUATE\n\
+                     \x20   EVALUATE X WHEN (Y) DISPLAY 'O-PAD'\n      WHEN OTHER DISPLAY 'O-OTHER' END-EVALUATE\n\
+                     \x20   EVALUATE (A OF R) WHEN (B OF R) DISPLAY 'AB-EQ'\n      WHEN NOT (B OF R) DISPLAY 'AB-NOT' END-EVALUATE\n\
+                     \x20   EVALUATE A WHEN (A OF R) THRU (B OF R) DISPLAY 'RANGE'\n      WHEN OTHER DISPLAY 'NORANGE' END-EVALUATE";
+    for levels in [&["UDT042=unguaranteed"][..], &["UDT=unguaranteed"], &["unguaranteed"]] {
+        let programs = lowered_policy(&fixed("", data, procedure), levels).unwrap();
+        assert!(!noticed(&programs).is_empty() && noticed(&programs).iter().all(|c| *c == "UDT042"), "{levels:?}");
+        assert_eq!(shown(Ok(programs)), "S-LIT\nO-PAD\nAB-NOT\nRANGE\n", "{levels:?}");
+    }
+    let errors = lowered_policy(&fixed("", data, procedure), &["measured"]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(point) && e.contains("measured was asked, but no source may be measured for MF")), "{errors:?}");
+    // A numeric item in parentheses, as a subject, an object and in a range.
+    let procedure = "    EVALUATE (N) WHEN 1 DISPLAY 'S-1' END-EVALUATE\n    EVALUATE N WHEN ((N)) DISPLAY 'O-N' END-EVALUATE\n\
+                     \x20   EVALUATE N WHEN (N) THRU 2 DISPLAY 'RANGE' END-EVALUATE";
+    let programs = lowered_policy(&fixed("", data, procedure), &["unguaranteed"]).unwrap();
+    assert!(noticed(&programs).is_empty());
+    assert_eq!(shown(Ok(programs)), "S-1\nO-N\nRANGE\n");
+}
+
+/// The instance-of condition (HRLHLHPDF60M) and the contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
+/// are refused where they are read, with their pages, before anything runs.
+#[test]
+fn instance_of_and_contains_are_refused_hrlhlhpdf60m() {
+    let at = |data: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    CLASS C AS \"c\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n{procedure}\n    STOP RUN.\n"
+        );
+        lowered_as(&source, SourceFormat::FREE, None).map(|_| ()).unwrap_err()
+    };
+    let errors = at("01 O OBJECT REFERENCE.", "    IF O IS INSTANCE OF C DISPLAY 'I' END-IF");
+    let instance = "not supported: the instance-of condition O IS INSTANCE OF C (HRLHLHPDF60M), as Cobaltite does not execute it yet";
+    assert!(errors.iter().any(|e| e == instance), "{errors:?}");
+    let errors = at("01 X PIC X(4) VALUE 'AB'.", "    IF X CONTAINS 'A' DISPLAY 'C' END-IF");
+    let contains = "not supported: X CONTAINS 'A', a contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as \
+                    Cobaltite does not execute managed COBOL";
+    assert!(errors.iter().any(|e| e == contains), "{errors:?}");
+}
+
 /// A nonnumeric literal in parentheses on either side of a relation condition (HRLHLHPDF60A, boxed
 /// OSVS VSC2) is compared as the literal, with and without OSVS.
 #[test]

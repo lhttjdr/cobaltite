@@ -82,6 +82,9 @@ pub fn read_source_checked(path: &str, settings: &ParserSettings) -> Result<(Str
     // Micro Focus leaves the Ctrl-Z after the text to EOF-1A (see `Dialect::keeps_ctrl_z`). Without a syntax, as
     // for `detect_dialect`, it is read as for the others, as it is parsed without a dialect.
     let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
+    // How a lone CR is read goes with the syntax of the file (Dialect::cr_ends_lines, T0411), for this thread, as the
+    // encoding does: its lines, its copybooks and the parse after it.
+    cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(syntax_of(settings).is_ok_and(|d| d.cr_ends_lines));
     cobaltite_core::util::read_source_file_checked(path, cuts_ctrl_z).map_err(|e| ApiError::new(format!("{path}: {e}")))
 }
 
@@ -137,7 +140,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     let stops = settings.tab_stops.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",");
     let tab_stops = TabStops::from_csv(&stops).map_err(ApiError::new)?;
     // The default of the settings is the reading of COBOL source, which a lone CR may end too where the run says so
-    // (line_endings::set_cr_ends_lines, T0411).
+    // (Dialect::cr_ends_lines, line_endings::set_thread_cr_ends_lines, T0411).
     let line_endings = match settings.line_endings.trim() {
         "" => line_endings::cobol_source(),
         def if def == ParserSettings::default().line_endings => line_endings::cobol_source(),
@@ -213,7 +216,9 @@ pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars:
     let dialect = dialect.with_pro_cobol_options(&levels).map_err(ApiError::new)?;
     // OpenESQL: its keywords as names in SQL.
     let dialect = dialect.with_open_esql(settings.sql == SqlPrecompiler::OpenEsql);
-    Ok(dialect)
+    // The policy for behaviour no manual settles, for the points met while the lines are read.
+    let policy = cobaltite_project::policy_of(settings).map_err(ApiError::new)?;
+    Ok(dialect.with_unspecified(&policy))
 }
 
 /// Why the tab length or tab stops of the settings cannot be taken: a tab of Micro Focus is what
@@ -421,7 +426,15 @@ impl Session {
 
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
         let (text, bad) = read_source_checked(path, settings)?;
-        self.parse_read(path, text, bad, settings)
+        let parsed = self.parse_read(path, text, bad, settings)?;
+        // A file whose lines do not all end alike, which USR001 (Micro Focus) or USR002 decides (T0411): refused,
+        // nothing of it is given (the graph and the index of `analyze` and `export` included), only why.
+        let terminal = parsed.retained.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &directives(settings).unwrap_or_default()));
+        let found = cobaltite_semantics::line_endings::decide(&parsed.retained.source_bytes, &*rules(settings)?, terminal);
+        if let Some((p, text)) = found.refused.into_iter().next() {
+            return Err(ApiError::new(format!("{}:{}:{}: {text}", p.file.as_deref().unwrap_or(path), p.line, p.column)));
+        }
+        Ok(parsed)
     }
 
     /// For which compiler a file was written, by what is in it: as `cobaltite detect`

@@ -35,7 +35,7 @@
 //! - Micro Focus: under SOURCEFORMAT"TERMINAL" a CR or a new-line ends a line
 //!   (GUID-69AC447D); that format is refused as not read. For its other formats,
 //!   where no page speaks, USR001 accepted with `unguaranteed` reads a lone CR
-//!   as the end of a line too, as that page does ([`set_cr_ends_lines`]).
+//!   as the end of a line too, as that page does ([`set_thread_cr_ends_lines`]).
 //!
 //! Note: as in Java, [`LineSplitter::new`](super::LineSplitter::new) uses the
 //! [`defaults`], not the configured [`choices`]; it is the COBOL source
@@ -57,9 +57,9 @@ pub fn defaults() -> Vec<LineEnding> {
 
 /// `\r\n` and `\n`: the line endings of COBOL source (see the module), and the
 /// [`choices`] unless `COBALTITE_LINE_ENDINGS` gives others. With
-/// [`set_cr_ends_lines`], `\r\n`, `\r` and `\n` ([`cobol_source_with`]).
+/// [`set_thread_cr_ends_lines`], `\r\n`, `\r` and `\n` ([`cobol_source_with`]).
 pub fn cobol_source() -> Vec<LineEnding> {
-    cobol_source_with(CR_ENDS_LINES.load(std::sync::atomic::Ordering::Relaxed))
+    cobol_source_with(CR_ENDS_LINES.with(|c| c.get()))
 }
 
 /// The line endings of COBOL source: `\r\n` and `\n`; with `cr_ends_lines` also a lone `\r`, after
@@ -73,14 +73,30 @@ pub fn cobol_source_with(cr_ends_lines: bool) -> Vec<LineEnding> {
     }
 }
 
-static CR_ENDS_LINES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+thread_local! {
+    /// Whether a lone CR ends a line of the source being read on this thread ([`set_thread_cr_ends_lines`]).
+    static CR_ENDS_LINES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
-/// Whether a lone CR ends a line of COBOL source too ([`cobol_source_with`]), for the whole run: the
-/// command line sets it for a dialect of Micro Focus whose USR001 is accepted
-/// (`cobaltite_ir::line_endings::cr_ends_lines`), before any source is read. `COBALTITE_LINE_ENDINGS`
-/// still wins.
-pub fn set_cr_ends_lines(on: bool) {
-    CR_ENDS_LINES.store(on, std::sync::atomic::Ordering::Relaxed);
+/// Whether a lone CR ends a line of COBOL source too ([`cobol_source_with`]) in what this thread reads
+/// from now on: the dialect of a parse says so (`Dialect::cr_ends_lines`, a dialect of Micro Focus whose
+/// USR001 is accepted), and the reader and the parser set it from it before they read a file, as they
+/// set its encoding, so that files of other dialects read on other threads keep theirs.
+/// `COBALTITE_LINE_ENDINGS` still wins.
+pub fn set_thread_cr_ends_lines(on: bool) {
+    CR_ENDS_LINES.with(|c| c.set(on));
+}
+
+/// Whether a lone CR ends a line in what this thread reads: [`set_thread_cr_ends_lines`], unless
+/// `COBALTITE_LINE_ENDINGS` gives the line endings.
+pub fn cr_ends_lines() -> bool {
+    !are_given() && CR_ENDS_LINES.with(|c| c.get())
+}
+
+/// Whether `COBALTITE_LINE_ENDINGS` or [`set_choices`] gave the line endings: then they are what is read,
+/// and how a dialect reads is not asked.
+pub fn are_given() -> bool {
+    choices_cell().lock().unwrap_or_else(|e| e.into_inner()).is_some()
 }
 
 /// The choices set by `COBALTITE_LINE_ENDINGS` or [`set_choices`]; `None` for [`cobol_source`].
@@ -234,11 +250,14 @@ pub struct Mixed {
     pub other_ending: Option<(i32, i32)>,
     /// The first lone CR.
     pub lone_cr: Option<LoneCr>,
+    /// The first lone CR which ends a line, where a lone CR ends one ([`cr_ends_lines`]): its line and its place in
+    /// it, from 1. Then even a file of CRs only is read as the policy chose (USR001).
+    pub cr_ending: Option<(i32, i32)>,
 }
 
 impl Mixed {
     pub fn is_mixed(&self) -> bool {
-        self.other_ending.is_some() || self.lone_cr.is_some()
+        self.other_ending.is_some() || self.lone_cr.is_some() || self.cr_ending.is_some()
     }
 }
 
@@ -264,6 +283,9 @@ pub fn mixed_in_with(text: &str, choices: &[LineEnding], sticky: bool) -> Mixed 
             }
         }
         let Some(&(at, len)) = next.next() else { break };
+        if mixed.cr_ending.is_none() && chars[at..at + len] == ['\r'] {
+            mixed.cr_ending = Some((line, (at - start + 1) as i32));
+        }
         if mixed.other_ending.is_none() && Some(&chars[at..at + len]) != first {
             mixed.other_ending = Some((line, (at - start + 1) as i32));
         }
@@ -338,18 +360,18 @@ mod tests {
         for same in ["", "a", "a\r\nb\r\n", "a\nb\n", "a\nb"] {
             assert!(!mixed_in(same).is_mixed(), "{same:?}");
         }
-        assert_eq!(mixed_in("ab\r\ncd\nef\r\n"), Mixed { other_ending: Some((2, 3)), lone_cr: None });
-        assert_eq!(mixed_in("ab\ncd\r\n"), Mixed { other_ending: Some((2, 3)), lone_cr: None });
+        assert_eq!(mixed_in("ab\r\ncd\nef\r\n"), Mixed { other_ending: Some((2, 3)), lone_cr: None, cr_ending: None });
+        assert_eq!(mixed_in("ab\ncd\r\n"), Mixed { other_ending: Some((2, 3)), lone_cr: None, cr_ending: None });
         let cr = |line, column, text_after| Some(LoneCr { line, column, text_after });
-        assert_eq!(mixed_in("ab\r\n* c\r   d\r\n"), Mixed { other_ending: None, lone_cr: cr(2, 4, true) });
-        assert_eq!(mixed_in("ab\r  \r\n"), Mixed { other_ending: None, lone_cr: cr(1, 3, false) });
-        assert_eq!(mixed_in("a\rb\r"), Mixed { other_ending: None, lone_cr: cr(1, 2, true) });
+        assert_eq!(mixed_in("ab\r\n* c\r   d\r\n"), Mixed { other_ending: None, lone_cr: cr(2, 4, true), cr_ending: None });
+        assert_eq!(mixed_in("ab\r  \r\n"), Mixed { other_ending: None, lone_cr: cr(1, 3, false), cr_ending: None });
+        assert_eq!(mixed_in("a\rb\r"), Mixed { other_ending: None, lone_cr: cr(1, 2, true), cr_ending: None });
         assert_eq!(source_endings(&"a\r\nb\nc".chars().collect::<Vec<_>>()), [(1, 2), (4, 1)]);
     }
 
     /// Micro Focus with USR001 accepted: a lone CR ends a line too, as the nearest page, that of
-    /// SOURCEFORMAT"TERMINAL", says (GUID-69AC447D); CR LF stays one ending. A file of CRs only is then
-    /// uniform; one with CR and CR LF is mixed, at the first CR.
+    /// SOURCEFORMAT"TERMINAL", says (GUID-69AC447D); CR LF stays one ending. A file of CRs only ends
+    /// its lines alike, but as the policy chose, so it is decided too, at its first CR (`cr_ending`).
     #[test]
     fn micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d() {
         let mf = cobol_source_with(true);
@@ -357,7 +379,9 @@ mod tests {
         assert_eq!(cobol_source_with(false), cobol_source());
         let chars = |s: &str| s.chars().collect::<Vec<_>>();
         assert_eq!(source_endings_with(&chars("a\r\nb\rc\nd"), &mf, false), [(1, 2), (4, 1), (6, 1)]);
-        assert!(!mixed_in_with("a\rb\r", &mf, false).is_mixed());
-        assert_eq!(mixed_in_with("ab\r\n* c\r   d\r\n", &mf, false), Mixed { other_ending: Some((2, 4)), lone_cr: None });
+        // A file of CRs only ends all its lines alike, but as the policy chose: decided by USR001 too.
+        assert_eq!(mixed_in_with("a\rb\r", &mf, false), Mixed { other_ending: None, lone_cr: None, cr_ending: Some((1, 2)) });
+        assert_eq!(mixed_in_with("a\r\nb\n", &mf, false), Mixed { other_ending: Some((2, 2)), lone_cr: None, cr_ending: None });
+        assert_eq!(mixed_in_with("ab\r\n* c\r   d\r\n", &mf, false), Mixed { other_ending: Some((2, 4)), lone_cr: None, cr_ending: Some((2, 4)) });
     }
 }

@@ -198,13 +198,18 @@ fn micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d() {
     let d = document(&out);
     assert_eq!(d["failure"]["position"], json!({ "file": "MIX.cbl", "line": 9, "column": 12, "copy": [] }), "{d}");
     assert_eq!(with_id(&d, "USR001").len(), 1, "{d}");
-    // A file of CRs only ends all its lines alike: no point.
+    // A file of CRs only ends all its lines alike, but as the policy chose (a lone CR ends a line): the warning too.
     let cr = Folder::new("mf-cr", "CR.cbl", b"       IDENTIFICATION DIVISION.\r       PROGRAM-ID. CR.\r       PROCEDURE DIVISION.\r           DISPLAY \"C\".\r           STOP RUN.\r");
     let (code, out, err) = cobaltite(&cr.0, &[&["run", "--json"][..], &options, &["CR.cbl"]].concat());
     assert_eq!((code, err.as_str()), (Some(0), ""), "{out}");
     let d = document(&out);
     assert_eq!(d["output"], json!("C\n"), "{d}");
-    assert!(with_id(&d, "USR001").is_empty(), "{d}");
+    let point = with_id(&d, "USR001");
+    assert_eq!(point.len(), 1, "{d}");
+    assert_eq!(point[0]["position"], json!({ "file": "CR.cbl", "line": 1, "column": 32, "copy": [] }), "{d}");
+    // By default it is refused, at its first CR, which ends no line there.
+    let (code, out, err) = cobaltite(&cr.0, &["run", "--dialect", "MF", "CR.cbl"]);
+    assert!(code == Some(1) && out.is_empty() && err.contains("CR.cbl:1:32: a source with a CR which ends no line, from here on (USR001 "), "{code:?} {out} {err}");
 }
 
 /// MF, SOURCEFORMAT"TERMINAL": its lines end at a CR or a new-line (GUID-69AC447D), so a lone CR is no
@@ -273,4 +278,91 @@ fn bad_bytes_follow_cobaltite_line_endings() {
     assert_eq!((&bad[0]["position"]["line"], &bad[0]["position"]["column"]), (&json!(4), &json!(9)), "{d}");
     // All its lines end alike, in the endings given, so it is no point.
     assert!(with_id(&d, "USR001").is_empty() && with_id(&d, "USR002").is_empty(), "{d}");
+}
+
+/// Every command which reads source decides the point once a file: java and compile translate nothing of a refused
+/// file; check, lint, flow, uses and layout tell the refusal and nothing else of it (not the undefined name of a
+/// reading which is refused); with `unguaranteed`, java translates it, with the warning.
+#[test]
+fn every_command_decides_the_line_endings_usr001_usr002() {
+    let f = Folder::new("commands", "MIX.cbl", program(UNDEFINED).as_bytes());
+    let run = Folder::new("commands-run", "MIX.cbl", program(CALL).as_bytes());
+    for (dialect, code_of) in [(&[][..], "USR002"), (MF, "USR001")] {
+        let point = format!("({code_of} ");
+        let (code, out, err) = cobaltite(&run.0, &[&["java"][..], dialect, &["MIX.cbl"]].concat());
+        assert!(code.is_some_and(|c| c != 0) && out.is_empty() && err.contains(&point), "java {dialect:?}: {code:?} {out} {err}");
+        let (code, out, err) = cobaltite(&run.0, &[&["compile"][..], dialect, &["-o", "mix", "MIX.cbl"]].concat());
+        assert!(code.is_some_and(|c| c != 0) && err.contains(&point) && !run.0.join("mix").exists(), "compile {dialect:?}: {code:?} {out} {err}");
+        let (code, out, err) = cobaltite(&f.0, &[&["check", "--json"][..], dialect, &["MIX.cbl"]].concat());
+        assert_eq!((code, err.as_str()), (Some(1), ""), "{out}");
+        let d = document(&out);
+        let ids: Vec<&Value> = d["diagnostics"].as_array().unwrap().iter().map(|d| &d["id"]).collect();
+        assert_eq!(ids, [&json!(code_of)], "check {dialect:?}: {d}");
+        for command in ["lint", "flow", "uses", "layout"] {
+            let (code, out, err) = cobaltite(&f.0, &[&[command][..], dialect, &["MIX.cbl"]].concat());
+            assert!(code != Some(0) && format!("{out}{err}").contains(&point) && !format!("{out}{err}").contains("UNDEFINED-ONE"), "{command} {dialect:?}: {code:?} {out} {err}");
+        }
+    }
+    let (code, out, err) = cobaltite(&run.0, &["java", "--dialect", "MF", "--unspecified", "USR001=unguaranteed", "MIX.cbl"]);
+    assert!(code == Some(0) && !out.is_empty() && err.contains("GUID-69AC447D") && !err.contains("this CR ends no line"), "{code:?} {err}");
+    let (code, out, err) = cobaltite(&run.0, &["java", "--unspecified", "USR002=unguaranteed", "MIX.cbl"]);
+    assert!(code == Some(0) && !out.is_empty() && err.contains("(measured)") && err.contains("this CR ends no line"), "{code:?} {err}");
+}
+
+/// A project whose files have dialects of their own: the policy and the reading go with each file, so an MF file with
+/// USR001 accepted is read with a CR ending a line, while an IBM file beside it is refused by USR002 (the reading is
+/// set for the parse of each file, not for the run).
+#[test]
+fn a_project_decides_each_file_with_its_dialect_usr001_usr002() {
+    let f = Folder::new("project", "MIX.cbl", program(CALL).as_bytes());
+    std::fs::write(f.0.join("IBM.cbl"), program(CALL)).unwrap();
+    let toml = "[project]\nname = \"endings\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n\n[unspecified]\nrules = { USR001 = \"unguaranteed\" }\n\n[[override]]\nfiles = \"IBM.cbl\"\ndialect = \"ibm\"\n";
+    std::fs::write(f.0.join("cobaltite.toml"), toml).unwrap();
+    let (code, out, err) = cobaltite(&f.0, &["run", "--project", ".", "MIX.cbl"]);
+    assert_eq!((code, out.as_str()), (Some(3), "A\nHIDDEN\nB\n"), "{err}");
+    assert!(err.contains("MIX.cbl:9:12") && err.contains("GUID-69AC447D"), "{err}");
+    let (code, out, err) = cobaltite(&f.0, &["run", "--project", ".", "IBM.cbl"]);
+    assert!(code == Some(1) && out.is_empty() && err.contains("(USR002 "), "{code:?} {out} {err}");
+    let (code, out, err) = cobaltite(&f.0, &["check", "--json", "--project", ".", "MIX.cbl", "IBM.cbl"]);
+    assert_eq!((code, err.as_str()), (Some(1), ""), "{out}");
+    let d = document(&out);
+    assert_eq!(with_id(&d, "USR001").len(), 1, "{d}");
+    assert_eq!(with_id(&d, "USR001")[0]["severity"], json!("warning"), "{d}");
+    assert_eq!(with_id(&d, "USR002").len(), 1, "{d}");
+    assert_eq!(with_id(&d, "USR002")[0]["severity"], json!("error"), "{d}");
+}
+
+/// COBALTITE_LINE_ENDINGS gives the line endings itself: they are read, and no point is asked, so no warning names
+/// GUID-69AC447D for a reading which is not used.
+#[test]
+fn cobaltite_line_endings_asks_no_point() {
+    let f = Folder::new("given", "MIX.cbl", program(UNDEFINED).as_bytes());
+    let (code, out, err) = cobaltite_with(&f.0, &["check", "--json", "--dialect", "MF", "--unspecified", "USR001=unguaranteed", "MIX.cbl"], Some("13-10,10"));
+    assert_eq!((code, err.as_str()), (Some(1), ""), "{out}");
+    let d = document(&out);
+    assert!(with_id(&d, "USR001").is_empty() && !out.contains("GUID-69AC447D"), "{d}");
+    assert_eq!(with_id(&d, "check.source.lone-cr").len(), 1, "{d}");
+}
+
+/// SOURCEFORMAT"TERMINAL" from outside the source (--directives) settles the line endings as in it (GUID-69AC447D):
+/// no USR001; the format is refused (HRCDRHCDIR63).
+#[test]
+fn terminal_format_from_outside_guid_69ac447d() {
+    let f = Folder::new("terminal-outside", "MIX.cbl", program(CALL).as_bytes());
+    let (code, out, err) = cobaltite(&f.0, &["run", "--dialect", "MF", "--directives", "SOURCEFORMAT\"TERMINAL\"", "MIX.cbl"]);
+    assert!(code != Some(0) && out.is_empty() && err.contains("HRCDRHCDIR63") && !err.contains("USR001"), "{code:?} {out} {err}");
+}
+
+/// analyze (the graph for the indexer, read through the backend as export is): a refused file gives no graph, only
+/// why, at its place; with USR001 accepted it is read with a CR ending a line, as run reads it.
+#[test]
+fn analyze_decides_the_line_endings_usr001() {
+    let f = Folder::new("analyze", "MIX.cbl", program(CALL).as_bytes());
+    std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"endings\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
+    let (_, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "graph"]);
+    let column = COMMENT.len() + 1;
+    assert!(err.contains(&format!("MIX.cbl:4:{column}: a source with lines which do not all end in the same way, from here on (USR001 ")), "{out} {err}");
+    std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"endings\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n\n[unspecified]\nrules = { USR001 = \"unguaranteed\" }\n").unwrap();
+    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "graph2"]);
+    assert!(code == Some(0) && !err.contains("USR001"), "{out} {err}");
 }

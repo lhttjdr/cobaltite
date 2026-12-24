@@ -207,5 +207,17 @@ version = "23.26.4"
 value = "oracle"
 test = "apps/cobaltite-cli/tests/oracle.rs::a_longer_value_for_a_charf_table_in_a_block_usq051"
 
+[USQ052]
+name = "unspecified.sql.tab-in-sql-line"
+class = "unknown"
+scope = "SQL"
+what = "a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives"
+searched = "Pro*COBOL Programmer's Guide 8.0.5 to 26 (Coding Areas GUID-776F3ADD, FORMAT GUID-B054DAC4, IRECLEN GUID-251BA944, Comments GUID-EA15DD4C), Database Administrator's Reference 19c for Linux and UNIX 6.4.5 (GUID-455A7B49), Error Messages 9.2 and 11.2; docs/evidence/sql.md, procobol-tab-in-sql-text (ledger T0189, T0405, T0408)"
+values = ["compiler-tab-stops"]
+
+[USQ052.unguaranteed]
+value = "compiler-tab-stops"
+why = "the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4), and the tab stops of Micro Focus are those of SOURCETABSTOP, every 8 columns by default (HRCDRHCDIRCE); for the dialect MF only"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

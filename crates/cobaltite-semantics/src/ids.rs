@@ -22,6 +22,7 @@ ids! {
     ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";
     SOURCE_LONE_CR = "check.source.lone-cr", "a CR which ends no line, with text after it on its line";
     DIALECT_STRICT = "check.dialect.strict", "syntax which the dialect does not have (--strict)";
+    DIALECT_STORAGE = "check.dialect.storage-unchecked", "a version of the dialect at which its storage rules are not known to hold; check goes on with them";
 
     // Names.
     NAMES_UNDEFINED = "check.names.undefined", "a name which is not defined";

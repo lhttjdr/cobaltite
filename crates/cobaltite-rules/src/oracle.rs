@@ -267,7 +267,24 @@ pub struct InputLines {
     /// code" (11.1, B28428-03, 4-30; 26, GUID-E8EED541).
     #[serde(default = "ascii_only")]
     pub ascii_only: bool,
+    /// The level which the policy gives the point [`TAB_IN_SQL_LINE`], a tab in a line of a block
+    /// (docs/unspecified-behaviour.md, "Points of EXEC SQL"): `refuse` by default.
+    #[serde(default)]
+    pub tabs: crate::unspecified::Level,
+    /// Whether the dialect gives the tab stops of the compiler, as SOURCETABSTOP of Micro Focus does
+    /// (HRCDRHCDIRCE), by which the source is then read: what `unguaranteed` of [`TAB_IN_SQL_LINE`] takes.
+    #[serde(default)]
+    pub compiler_tab_stops: bool,
 }
+
+/// The point of the registry for a tab in a line of a block of EXEC SQL: no guide tells in which column
+/// the text after it is. They leave the format of input lines to the COBOL compiler: "These guidelines for
+/// source code format can be overridden by your compiler's rules" (Coding Areas, 26, GUID-776F3ADD; 19c,
+/// 2.2.4, 2-9/2-10) and "The format of input lines is system-dependent. Check your system-specific Oracle
+/// manuals, or your COBOL compiler" (FORMAT, 26, 14.8.19, GUID-B054DAC4; 19c, 14-20). Its `unguaranteed`
+/// value `compiler-tab-stops` reads the line as the compiler does, by SOURCETABSTOP of Micro Focus
+/// (HRCDRHCDIRCE), for the dialect MF only.
+pub const TAB_IN_SQL_LINE: &str = "USQ052";
 
 fn ascii_only() -> bool {
     true
@@ -279,7 +296,7 @@ fn yes() -> bool {
 
 impl Default for InputLines {
     fn default() -> InputLines {
-        InputLines { variable: false, ireclen: 80, ascii_only: true }
+        InputLines { variable: false, ireclen: 80, ascii_only: true, tabs: crate::unspecified::Level::Refuse, compiler_tab_stops: false }
     }
 }
 
@@ -422,7 +439,9 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
     let comment = comment_line(line);
     let tab_in_comment = matches!((line.tab, comment), (Some(tab), Some(indicator)) if tab > indicator);
     if line.tab.is_some() && line.in_block && !tab_in_comment {
-        out.push(("tab", "not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944); only one after column 7 of a comment line, whose text is all comment, is taken (Comments, GUID-EA15DD4C)".to_string(), true));
+        if let Some(text) = tab_refused(lines) {
+            out.push(("tab", text, true));
+        }
     }
     let utf8 = cobaltite_core::util::is_utf8(line.encoding);
     if utf8 && lines.ascii_only && !line.text.iter().all(char::is_ascii) {
@@ -476,6 +495,32 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
         out.push(("multibyte", format!("not supported: a character of more than one byte in a line of EXEC SQL of Pro*COBOL in {bytes} counted in bytes of {encoding}, across the end of an area (Coding Areas, GUID-776F3ADD; 10.2, 2-8), as no guide tells in which area Pro*COBOL takes it"), true));
     }
     (out, open)
+}
+
+/// What is told of a tab in a line of a block outside the text of a comment line: the point
+/// [`TAB_IN_SQL_LINE`] at the level of `lines.tabs`. Refused, with the text of the place and that of the
+/// registry; or taken with `unguaranteed`, where the dialect gives the tab stops of the compiler, by which
+/// the line was read already (SOURCETABSTOP of Micro Focus, HRCDRHCDIRCE), with the notice of the point
+/// in the sink of the thread (`unspecified::note`), which the command line tells as a warning. Without such
+/// a dialect `unguaranteed` has no tab stops to take, and the line is refused, with the code.
+fn tab_refused(lines: InputLines) -> Option<String> {
+    use crate::unspecified::{refusal_text, registry, Decision, Policy, Why};
+    const PLACE: &str = "not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944): they leave the format of input lines to the COBOL compiler (FORMAT, GUID-B054DAC4); only one after column 7 of a comment line, whose text is all comment, is taken (Comments, GUID-EA15DD4C)";
+    // TAB_IN_SQL_LINE, written out, as the test of the registry finds the codes asked for by `decide("`.
+    match registry().decide("USQ052", &Policy::all(lines.tabs)) {
+        Decision::Refuse(r) => Some(r.with(PLACE)),
+        Decision::Accept { notice, .. } if lines.compiler_tab_stops => {
+            crate::unspecified::note(&notice);
+            None
+        }
+        Decision::Accept { notice, .. } => {
+            // The point is in the registry, as `decide` accepted it.
+            let point = registry().point(&notice.code).expect("internal error: USQ052 accepted and not in the registry");
+            // No level takes it in this dialect: the registry's text with that, and why after the place.
+            let text = refusal_text(point, notice.level, Why::Refused, &[]);
+            Some(format!("{PLACE}; {} takes the tab stops of the compiler, which only the dialect MF gives, by SOURCETABSTOP (HRCDRHCDIRCE); give --dialect MF, or remove the tab ({text})", notice.level))
+        }
+    }
 }
 
 /// The index in its text of the indicator of a comment line, `*` alone in column 7 counted in bytes
@@ -1200,7 +1245,7 @@ mod tests {
     /// 2-12; 26, GUID-776F3ADD).
     #[test]
     fn format_values() {
-        assert_eq!(lines(&[], None), Ok(InputLines { variable: false, ireclen: 80, ascii_only: true }));
+        assert_eq!(lines(&[], None), Ok(InputLines::default()));
         assert_eq!(lines(&["FORMAT=ANSI"], Some(802)), Ok(InputLines { ascii_only: false, ..InputLines::default() }));
         assert!(lines(&["format=variable"], Some(1101)).unwrap().variable);
         assert!(lines(&["FORMAT=VARIABLE", "FORMAT=ANSI"], Some(2600)).is_ok_and(|l| !l.variable));
@@ -1223,7 +1268,7 @@ mod tests {
     #[test]
     fn ireclen_values() {
         assert_eq!(lines(&["IRECLEN=72"], None).unwrap().ireclen, 72);
-        assert_eq!(lines(&["IRECLEN=300", "ORECLEN=300", "FORMAT=VARIABLE"], Some(2600)), Ok(InputLines { variable: true, ireclen: 300, ascii_only: true }));
+        assert_eq!(lines(&["IRECLEN=300", "ORECLEN=300", "FORMAT=VARIABLE"], Some(2600)), Ok(InputLines { variable: true, ireclen: 300, ..InputLines::default() }));
         let above = lines(&["FORMAT=VARIABLE", "IRECLEN=300"], Some(2600)).unwrap_err();
         assert!(above.contains("IRECLEN=300 above ORECLEN=80") && above.contains("GUID-251BA944") && above.contains("GUID-0CB1B401"), "{above}");
         assert!(lines(&["ORECLEN=60"], None).unwrap_err().contains("IRECLEN=80 above ORECLEN=60"));
@@ -1375,6 +1420,34 @@ mod tests {
         assert!(check(ansi, sjis, &format!("{:<60}'\u{3231}\u{2160}'", "           EXEC SQL SELECT A FROM T WHERE B ="), true, false).is_empty());
         // Spaces of ASCII after text which moved change nothing: UTF-8 before 11.1, padded to column 80.
         assert!(check(old, None, &format!("{:<74}", literal(60)), true, false).is_empty());
+    }
+
+    /// A tab in a line of a block is the point USQ052: no guide tells its column, and they leave the format of
+    /// input lines to the compiler (Coding Areas, GUID-776F3ADD; FORMAT, GUID-B054DAC4). Refused at `refuse` and
+    /// `measured` (no source for the precompiler); taken at `unguaranteed`, with the notice of the point, where the
+    /// dialect gives the tab stops of the compiler (SOURCETABSTOP of Micro Focus, HRCDRHCDIRCE), else still refused.
+    #[test]
+    fn tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4() {
+        use crate::unspecified::{take_reached, Level};
+        let text: Vec<char> = "           EXEC SQL DELETE FROM T WHERE ID = 1".chars().collect();
+        let check = |tabs: Level, compiler_tab_stops: bool| {
+            let lines = InputLines { tabs, compiler_tab_stops, ..InputLines::default() };
+            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, in_block: true, tab: Some(20), encoding: None, in_comment: false, in_copybook: false })
+        };
+        take_reached();
+        for (tabs, why) in [(Level::Refuse, "accepts it with unguaranteed)"), (Level::Measured, "measured was asked, but no source may be measured for SQL")] {
+            for stops in [false, true] {
+                let found = check(tabs, stops);
+                assert!(found.len() == 1 && found[0].0 == "tab" && found[0].2, "{found:?}");
+                assert!(found[0].1.contains("GUID-B054DAC4") && found[0].1.contains("(USQ052 unspecified.sql.tab-in-sql-line, unknown: ") && found[0].1.contains(why), "{found:?}");
+            }
+        }
+        let found = check(Level::Unguaranteed, false);
+        assert!(found.len() == 1 && found[0].1.contains("USQ052 unspecified.sql.tab-in-sql-line, unknown: ") && found[0].1.contains("only the dialect MF gives") && found[0].1.ends_with("; no level accepts it)"), "{found:?}");
+        assert!(take_reached().is_empty());
+        assert!(check(Level::Unguaranteed, true).is_empty());
+        let reached = take_reached();
+        assert!(reached.len() == 1 && reached[0].0.code == TAB_IN_SQL_LINE && reached[0].0.value == "compiler-tab-stops", "{reached:?}");
     }
 
     /// Comment lines of a block, by `*` in column 7 counted in bytes: "You can place COBOL comment

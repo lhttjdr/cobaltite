@@ -32,6 +32,8 @@ pub struct Read {
     pub strict: bool,
     pub semantics: cobaltite_semantics::Options,
     pub lint: Settings,
+    /// Why the storage rules are not known at its version, where they are not (T0415): check warns and goes on.
+    pub storage: Option<String>,
 }
 
 /// What went wrong, told, and the exit code.
@@ -142,7 +144,7 @@ impl Reading {
                     encoding: Some(convert::program_encoding(file, &ParserSettings { encoding: cobaltite_core::util::source_encoding().unwrap_or_default(), ..Default::default() }).map_err(|e| io(e.message))?),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
+                Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint, storage: crate::unchecked_storage(o) })
             }
             Reading::Project(project, session, _) => {
                 let full = crate::run::full_name(file);
@@ -151,12 +153,12 @@ impl Reading {
                 if let Some(why) = settings.refused.first() {
                     return Err(io(why.clone()));
                 }
+                // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
+                settings.unspecified_command = o.unspecified_arguments.clone();
                 tell_encoding(project, Path::new(&*full));
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);
-                // [MF] With USR001 accepted a lone CR ends a line of source too (T0411); before the file is read.
-                cobaltite_core::sources::line_endings::set_cr_ends_lines(cobaltite_ir::line_endings::cr_ends_lines(&crate::with_unspecified(session::rules(&settings).map_err(wrong)?, o)));
                 let checking = session.checking(&full, &settings).map_err(wrong)?;
                 let results = checking.parser.parse_read(Some(file), &checking.text, &checking.read);
                 // Those of the project, then those of --transaction which it does not have, as for run.
@@ -178,7 +180,8 @@ impl Reading {
                     encoding: Some(convert::program_encoding(Path::new(&*full), &settings).map_err(wrong)?),
                 };
                 let lint = crate::lint::settings(&project.lint_sources_for(Path::new(&*full)), &project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint })
+                let storage = cobaltite_project::storage_unknown(&settings);
+                Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint, storage })
             }
         }
     }

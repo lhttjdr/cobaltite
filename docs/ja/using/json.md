@@ -102,6 +102,7 @@
 | `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
 | `check.source.lone-cr` | 行を終えない CR で、同じ行のその後に文字があるもの |
 | `check.dialect.strict` | 方言にない構文（--strict） |
+| `check.dialect.storage-unchecked` | 記憶域の規則が成り立つとわかっていない方言のバージョン。check はその規則のまま続ける |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |
 | `check.names.ambiguous` | 定義が複数ある名前 |

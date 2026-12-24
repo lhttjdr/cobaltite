@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 225 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 27, `UCI` 43, `UDI` 3, `UDT` 2, `UMQ` 1, `USR` 2; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 226 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 2, `UMQ` 1, `USR` 2; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -380,6 +380,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
+| `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -431,10 +432,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.
   - Test: `measured_points_of_gnucobol_usc` in `crates/cobaltite-interp/tests/screens_gnucobol.rs`.
 - `USR001` and `USR002` (ledger T0411): a source, copybook or member whose lines end in CR LF and in LF, or with a CR which ends no line; `USR001` in the dialects of Micro Focus, `USR002` in the others but GC. A file whose lines all end alike is no point. The search is in [evidence](evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25).
-  - Refused, `run`, `compile`, `java` and `test` execute nothing of the file, and `check` tells the refusal as an error.
+  - Refused, `run`, `compile`, `java` and `test` execute nothing of the file, and `check`, `lint`, `flow`, `uses` and `layout` tell only the refusal; `analyze` gives no graph of it, only the refusal.
   - `USR001`: Micro Focus settles only `SOURCEFORMAT"TERMINAL"`, whose lines end at a CR or a new-line (GUID-69AC447D); there it is no point (the format itself is refused as not read, HRCDRHCDIR63). For the other formats `unguaranteed` reads as that page does, a CR, an LF and CR LF each ending a line, with a warning naming the page.
   - `USR002`: `unguaranteed` reads as GnuCOBOL 3.2 does (measured): each LF ends a line, with a CR before it or not, and a lone CR none. For GC that reading is the rule.
-  - Tests: `mixed_endings_are_refused_by_default_usr001_usr002`, `mixed_endings_unguaranteed_usr002`, `micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`, `terminal_format_ends_lines_at_a_cr_guid_69ac447d` and `gnucobol_reads_mixed_endings_as_measured` (apps/cobaltite-cli/tests/line_endings.rs).
+  - Tests: `mixed_endings_are_refused_by_default_usr001_usr002`, `mixed_endings_unguaranteed_usr002`, `every_command_decides_the_line_endings_usr001_usr002`, `a_project_decides_each_file_with_its_dialect_usr001_usr002`, `micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`, `terminal_format_ends_lines_at_a_cr_guid_69ac447d` and `gnucobol_reads_mixed_endings_as_measured` (apps/cobaltite-cli/tests/line_endings.rs).
 - `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
   - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
   - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java refuses the statements for XML and JSON altogether.
@@ -442,7 +443,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values. `USQ051` (ledger T0387) came later and has values (below).
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values. `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values (below).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -467,6 +468,15 @@ Measurements still to make on Oracle Database Free. Each point first needs its `
 - Tests: `a_longer_value_for_a_charf_table_in_a_block_usq051` and `a_longer_value_by_call_usq051`, `a_longer_value_by_dynamic_sql_usq051` (with TO_NUMBER and French), `a_longer_value_by_dynamic_sql_with_arraylen_usq051`, `a_longer_value_by_dynamic_sql_once_for_each_element_usq051` (tests/oracle.rs, both levels, both character sets), `a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f` (description), `a_longer_value_for_a_charf_table_in_a_block_guid_edb24807` (registry).
 - Not yet: the PL/SQL interpreter models such a table as CHAR(2000) (ledger T0391); Java refuses, before the block runs, such a scalar to which the block may give a value, and such a table ([java.md](translation/java.md)).
 - The search is in [evidence.md](evidence/sql.md#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24).
+
+`USQ052`: a tab in a line of a block of EXEC SQL of Pro\*COBOL, outside the text of a comment line. No guide tells in which column the text after it is; they leave the format of input lines to the COBOL compiler (Coding Areas, GUID-776F3ADD; FORMAT, GUID-B054DAC4). It is refused by default, while the lines are read, before anything runs.
+
+- `measured`: no source may be measured for the precompiler (scope `SQL`), so it is refused.
+- `unguaranteed`: the value `compiler-tab-stops`. With the dialect MF the line is read by SOURCETABSTOP, every 8 columns by default, or with a tab as one column under NOSOURCETABSTOP (HRCDRHCDIRCE), as Cobaltite reads any line of Micro Focus, and the program runs with the warning of the point. With another dialect there are no tab stops of a compiler to take, and the line is still refused, with the code.
+- The level comes from `--unspecified` and from `[unspecified]` of a project (also through `--project` with `--unspecified`); the policy reaches the reading of the lines through the dialect (`Dialect::with_unspecified`).
+- Java: `cobaltite java` reads the lines alike, so it refuses or accepts the same programs, with the same warning; the Java runtime meets no tab.
+- Tests: `tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4` (crates/cobaltite-rules), `pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4` (apps/cobaltite-cli/tests/input.rs: both levels, measured, the stops "8" and "4" and NOSOURCETABSTOP, a project, `java`, `format`).
+- The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 
