@@ -1015,3 +1015,37 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - AMC FAQ：全部 190 条按关键词（NCHAR、全角、PIC N、STRING、括弧、タブ、Pro\*COBOL、COBCPY、COPYPATH、DIALECT）读过。只有上面列出的条目相关。已保存：`reference/micro-focus/other-books/t0424/amc-faq/`。
 - Studio Enterprise Edition 6.0 SP2 WS2 for Windows 2016 年 web help（`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`，COPYPATH，DuckDuckGo 找到）：microfocus.com 现在返回 444（opentext.com/404）。Wayback Machine 只有其 `index.html`（2025-09-17）；`toc.html`、`HRCDRHCDIRCQ`、`HRCDRHCDIR0W`、`HRCDRHCDIR4E`、`HRCDRHCDIR2P`、`HRLHLHARES01` 和 `HHBUCHCOMP0D` 两种 URL 编码都返回 404。CDX 返回 503。
 - docs.rocketsoftware.com `netexpress_ug_51wrappack1_html`：Net Express 5.1 WP1（12 级），其页面已收录。
+
+<a id="mf-dialect-before-16"></a>
+
+## Micro Focus：级别 16 之前的 DIALECT"MF" 和 "ANS85"（T0420，2026-12-25）
+
+级别 16 以下，`DIALECT"MF"` 和 `DIALECT"ANS85"` 按各产品联机帮助中的列表处理。这回答了上面 T0424 的“可能变化”一段和[级别 13 到 15 列表的检索](#mf-directives-13-15)。代码：`options.rs` 中的 `old_dialect_book`。测试：`micro_focus_dialects_before_16_rhcdirb7_rhcdirb0`（cobaltite-rules）和 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`（cobaltite-interp）。
+
+| 级别和产品 | 手册 | 方言的效果 |
+| --- | --- | --- |
+| 13 到 15、单独给出的级别 12、Net Express 5.1 | Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1、REUZE Developer 6.0d 的 rhcdirb7（MF）和 rhcdirb0（ANS85） | 与 Enterprise Developer 2.1 的列表（HRCDRHCDIRB7、B0）逐字相同 |
+| 12：Net Express 4.0 和 5.0，Server Express 4.0 SP1、4.0 SP2 和 5.0 | Server Express 4.0、4.0 SP2、5.0 和 Net Express 5.0 的 rhcdirb7、rhcdirb0 | 相同列表，多 `NOAMODE`，没有 `COMP5-BYTE-ORDER"NATIVE"`（MF）和 `DPC-IN-SUBSCRIPT`（ANS85） |
+| 11：Server Express 2.0 和 2.2 | Server Express 2.0 和 2.2 SP1 的 cyadir | 因其设定的内容被拒绝：`NOAPOST`（MF）、`CURRENT-DATE"MMDDYYYY"`（ANS85） |
+| 11：Net Express 3.0 和 3.1 | 这里没有 | 拒绝 |
+| 10 及以下 | Object COBOL 4.1 的 cyadir 没有 `DIALECT` | 拒绝 |
+
+证据：
+
+- 级别 12 的帮助（amc `SE40`、`SE40SP2`、`SE50`、`SE51`）：`rhcdir4e` 列出级别 1 到 12，默认 `MF"12"`；`rhcdir2p` 给出默认 `DIALECT"MF"`。
+- Server Express 5.1 带来了 `COMP5-BYTE-ORDER`（`rhcdircd`，默认 `NATIVE`）和 `DPC-IN-SUBSCRIPT`（`rhcdircg`）。它们在 5.1 的列表中，不在 4.0 到 5.0 的列表中。
+- 级别 13 到 15 没有自己的手册。级别 12（5.1）、级别 16（2.1）和 REUZE Developer 6.0d（其保留字到 MF14）的列表相同，因此采用它。
+- 级别 11 的 cyadir（Server Express 2.0.11 SP1 和 2.2 SP1）：MF 有 66 项，其中有 `MF"11"`、`NOAPOST`、`SEG`、`NOCOMP`、`TERMPAGE`、`NATIVE"ASCII"` 和 `SIGN"ASCII"`；ANS85 有 77 项，其中有 `CURRENT-DATE"MMDDYYYY"` 和 `NODBCSOSSI`。Server Express 2.0 另在两个列表中有 `NOAMODE`，在 ANS85 中有 `NESTCALL`。
+- Server Express 4.0 SP2、5.0 和 5.1 的日文 cyadir 重复了 2.2 SP1 的表。其中 `MF` 的页面止于级别 11，默认 `MF"10"`，与同一产品级别 12 的帮助相矛盾，因此不采用。
+- Server Express 5.0 的英文帮助（Wayback，2007）和 Net Express 5.0 WrapPack 3 的 MF 还有 `NOIBMCOMP5`。那是后来的 WrapPack，不采用。
+- 级别 12 页面上的 `PERFORM-TYPE`（`rhcdir53`）和 `RECMODE`（`rhcdir5h`）：
+  - `PERFORM-TYPE`：MF、RM、COB370、ENTCOBOL、OSVS 和 VSC2；
+  - `RECMODE`：F、V、OSVS、VSC21、VSC22、COB370、ENTCOBOL、MVS、OS390、VSC23 和 VSC24；
+  - 到级别 11 为止的 cyadir（Object COBOL 4.1、Server Express 2.0 和 2.2 SP1）只有 MF、OSVS、RM 以及 F、V、OSVS。其他取值在那里被拒绝（测试 `recmode_cob370_up_to_2_3_hrcdrhcdir5h`、`perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+- 保存于：`reference/micro-focus/other-books/t0420/`（44 页）。
+
+检索无果（2026-12-25）：
+
+- Wayback，`rhcdirb7.htm`：`sx40sp2`、`nx40`、`sx51` 和 `nx51ws01` 到 `nx51ws04` 为 404。`nx51`、`nx51ws05`、`sx51ws01`、`nx60`、`nx60sp1` 和 `sx60` 出错或超时。CDX 前缀查询回答 "Temporarily Offline"。
+- Net Express 3.0 和 3.1 的指令手册，以及级别 1 到 9 的指令手册，这里和上述镜像都没有。
+- 无需浏览器检索：列表直接在镜像上找到。

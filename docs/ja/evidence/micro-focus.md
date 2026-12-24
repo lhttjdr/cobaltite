@@ -1016,3 +1016,37 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - AMC FAQ：190 件すべてをキーワード（NCHAR、全角、PIC N、STRING、括弧、タブ、Pro\*COBOL、COBCPY、COPYPATH、DIALECT）で読みました。関係するのは上に挙げたものだけです。保存先：`reference/micro-focus/other-books/t0424/amc-faq/`。
 - Studio Enterprise Edition 6.0 SP2 WS2 for Windows の 2016 年の Web ヘルプ（`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`、COPYPATH、DuckDuckGo で発見）：microfocus.com は今は 444（opentext.com/404）を返します。Wayback Machine にあるのは `index.html`（2025-09-17）だけで、`toc.html`、`HRCDRHCDIRCQ`、`HRCDRHCDIR0W`、`HRCDRHCDIR4E`、`HRCDRHCDIR2P`、`HRLHLHARES01`、`HHBUCHCOMP0D` はどちらの URL エンコードでも 404 です。CDX は 503 でした。
 - docs.rocketsoftware.com の `netexpress_ug_51wrappack1_html`：Net Express 5.1 WP1（レベル 12）で、そのページは収録済みです。
+
+<a id="mf-dialect-before-16"></a>
+
+## Micro Focus：レベル 16 より前の DIALECT"MF" と "ANS85"（T0420、2026-12-25）
+
+レベル 16 より下では、`DIALECT"MF"` と `DIALECT"ANS85"` は各製品のオンラインヘルプの一覧に従います。上の T0424 の「変わりうる点」の段落と[レベル 13 ～ 15 の一覧の検索](#mf-directives-13-15)への答えです。コード：`options.rs` の `old_dialect_book`。テスト：`micro_focus_dialects_before_16_rhcdirb7_rhcdirb0`（cobaltite-rules）と `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`（cobaltite-interp）。
+
+| レベルと製品 | 本 | 方言の働き |
+| --- | --- | --- |
+| 13 ～ 15、レベル 12 だけの指定、Net Express 5.1 | Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1、REUZE Developer 6.0d の rhcdirb7（MF）と rhcdirb0（ANS85） | Enterprise Developer 2.1 の一覧（HRCDRHCDIRB7、B0）と一字一句同じ |
+| 12：Net Express 4.0、5.0、Server Express 4.0 SP1、4.0 SP2、5.0 | Server Express 4.0、4.0 SP2、5.0 と Net Express 5.0 の rhcdirb7、rhcdirb0 | 同じ一覧に `NOAMODE` があり、`COMP5-BYTE-ORDER"NATIVE"`（MF）と `DPC-IN-SUBSCRIPT`（ANS85）がない |
+| 11：Server Express 2.0、2.2 | Server Express 2.0 と 2.2 SP1 の cyadir | 設定する内容のために拒否：`NOAPOST`（MF）、`CURRENT-DATE"MMDDYYYY"`（ANS85） |
+| 11：Net Express 3.0、3.1 | ここにない | 拒否 |
+| 10 以下 | Object COBOL 4.1 の cyadir に `DIALECT` がない | 拒否 |
+
+根拠：
+
+- レベル 12 のヘルプ（amc `SE40`、`SE40SP2`、`SE50`、`SE51`）：`rhcdir4e` はレベル 1 ～ 12 を挙げ、既定値は `MF"12"` です。`rhcdir2p` の既定値は `DIALECT"MF"` です。
+- Server Express 5.1 で `COMP5-BYTE-ORDER`（`rhcdircd`、既定値 `NATIVE`）と `DPC-IN-SUBSCRIPT`（`rhcdircg`）が加わりました。5.1 の一覧にはあり、4.0 ～ 5.0 の一覧にはありません。
+- レベル 13 ～ 15 には自分の本がありません。レベル 12（5.1）、レベル 16（2.1）、REUZE Developer 6.0d（予約語は MF14 まで）の一覧が同じなので、それを採ります。
+- レベル 11 の cyadir（Server Express 2.0.11 SP1 と 2.2 SP1）：MF は 66 項目で、`MF"11"`、`NOAPOST`、`SEG`、`NOCOMP`、`TERMPAGE`、`NATIVE"ASCII"`、`SIGN"ASCII"` を含みます。ANS85 は 77 項目で、`CURRENT-DATE"MMDDYYYY"` と `NODBCSOSSI` を含みます。Server Express 2.0 は両方の一覧に `NOAMODE` が、ANS85 に `NESTCALL` があります。
+- Server Express 4.0 SP2、5.0、5.1 の日本語の cyadir は 2.2 SP1 の表を繰り返しています。その `MF` のページはレベル 11 で終わり既定値は `MF"10"` で、同じ製品のレベル 12 のヘルプと矛盾するので従いません。
+- Server Express 5.0 の英語のヘルプ（Wayback、2007）と Net Express 5.0 WrapPack 3 の MF には `NOIBMCOMP5` もあります。後の WrapPack なので使いません。
+- レベル 12 のページの `PERFORM-TYPE`（`rhcdir53`）と `RECMODE`（`rhcdir5h`）：
+  - `PERFORM-TYPE`：MF、RM、COB370、ENTCOBOL、OSVS、VSC2。
+  - `RECMODE`：F、V、OSVS、VSC21、VSC22、COB370、ENTCOBOL、MVS、OS390、VSC23、VSC24。
+  - レベル 11 までの cyadir（Object COBOL 4.1、Server Express 2.0、2.2 SP1）には MF、OSVS、RM と F、V、OSVS しかありません。ほかの値はそこでは拒否します（テスト `recmode_cob370_up_to_2_3_hrcdrhcdir5h`、`perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+- 保存先：`reference/micro-focus/other-books/t0420/`（44 ページ）。
+
+見つからなかった検索（2026-12-25）：
+
+- Wayback の `rhcdirb7.htm`：`sx40sp2`、`nx40`、`sx51`、`nx51ws01` ～ `nx51ws04` は 404。`nx51`、`nx51ws05`、`sx51ws01`、`nx60`、`nx60sp1`、`sx60` はエラーかタイムアウト。CDX の前方一致検索は "Temporarily Offline" でした。
+- Net Express 3.0、3.1 の指令の本、レベル 1 ～ 9 の指令の本は、ここにも上のミラーにもありません。
+- ブラウザ検索は不要でした。一覧はミラーで直接見つかりました。

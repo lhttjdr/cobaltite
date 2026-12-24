@@ -1016,3 +1016,37 @@ The searches behind the recent "not found" records were run again with a real br
 - The AMC FAQ: all 190 entries were read by keyword (NCHAR, 全角, PIC N, STRING, 括弧, タブ, Pro\*COBOL, COBCPY, COPYPATH, DIALECT). Only the entries named above apply. Stored: `reference/micro-focus/other-books/t0424/amc-faq/`.
 - Studio Enterprise Edition 6.0 SP2 WS2 for Windows, web help of 2016 (`microfocus.com/documentation/studio-enterprise-edition/studioee60sp2ws2/…/HRCDRHCDIRCQ.html`, COPYPATH, found by DuckDuckGo): microfocus.com now answers 444 (opentext.com/404). The Wayback Machine has only its `index.html` (2025-09-17); `toc.html`, `HRCDRHCDIRCQ`, `HRCDRHCDIR0W`, `HRCDRHCDIR4E`, `HRCDRHCDIR2P`, `HRLHLHARES01` and `HHBUCHCOMP0D` answer 404, in both URL encodings. The CDX answered 503.
 - docs.rocketsoftware.com `netexpress_ug_51wrappack1_html`: Net Express 5.1 WP1 (level 12), whose pages are held already.
+
+<a id="mf-dialect-before-16"></a>
+
+## Micro Focus: DIALECT"MF" and "ANS85" before level 16 (T0420, 2026-12-25)
+
+Below level 16, `DIALECT"MF"` and `DIALECT"ANS85"` follow the lists of the online help of each product. This answers the "May change" paragraph of T0424 above and the [search for the lists of levels 13 to 15](#mf-directives-13-15). Code: `old_dialect_book` in `options.rs`. Tests: `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` (cobaltite-rules) and `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0` (cobaltite-interp).
+
+| Levels and products | Book | What the dialects do |
+| --- | --- | --- |
+| 13 to 15, level 12 given alone, Net Express 5.1 | rhcdirb7 (MF) and rhcdirb0 (ANS85) of Server Express 5.1, 5.1 WrapPack 2, Net Express 5.1 WrapPack 1, REUZE Developer 6.0d | the lists of Enterprise Developer 2.1 (HRCDRHCDIRB7, B0), word for word |
+| 12: Net Express 4.0 and 5.0, Server Express 4.0 SP1, 4.0 SP2 and 5.0 | rhcdirb7 and rhcdirb0 of Server Express 4.0, 4.0 SP2 and 5.0 and of Net Express 5.0 | the same lists, plus `NOAMODE`, without `COMP5-BYTE-ORDER"NATIVE"` (MF) and `DPC-IN-SUBSCRIPT` (ANS85) |
+| 11: Server Express 2.0 and 2.2 | cyadir of Server Express 2.0 and 2.2 SP1 | refused for what they set: `NOAPOST` (MF), `CURRENT-DATE"MMDDYYYY"` (ANS85) |
+| 11: Net Express 3.0 and 3.1 | none here | refused |
+| 10 and below | cyadir of Object COBOL 4.1 has no `DIALECT` | refused |
+
+Evidence:
+
+- The level-12 help (amc `SE40`, `SE40SP2`, `SE50`, `SE51`): `rhcdir4e` names levels 1 to 12 with the default `MF"12"`; `rhcdir2p` gives the default `DIALECT"MF"`.
+- Server Express 5.1 brought `COMP5-BYTE-ORDER` (`rhcdircd`, default `NATIVE`) and `DPC-IN-SUBSCRIPT` (`rhcdircg`). They are in the 5.1 lists and not in those of 4.0 to 5.0.
+- Levels 13 to 15 have no book of their own. Level 12 (5.1), level 16 (2.1) and REUZE Developer 6.0d, whose reserved words go up to MF14, give the same lists, so those are taken.
+- The cyadir of level 11 (Server Express 2.0.11 SP1 and 2.2 SP1): MF has 66 entries, among them `MF"11"`, `NOAPOST`, `SEG`, `NOCOMP`, `TERMPAGE`, `NATIVE"ASCII"` and `SIGN"ASCII"`. ANS85 has 77, among them `CURRENT-DATE"MMDDYYYY"` and `NODBCSOSSI`. Server Express 2.0 also has `NOAMODE` in both lists and `NESTCALL` in ANS85.
+- The Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 repeats the table of 2.2 SP1. Its `MF` page ends at level 11 with the default `MF"10"`, against the level-12 help of the same products, so it is not followed.
+- The English help of Server Express 5.0 (Wayback, 2007) and of Net Express 5.0 WrapPack 3 also has `NOIBMCOMP5` in MF. That is a later WrapPack and is not used.
+- `PERFORM-TYPE` (`rhcdir53`) and `RECMODE` (`rhcdir5h`) on the level-12 pages:
+  - `PERFORM-TYPE`: MF, RM, COB370, ENTCOBOL, OSVS and VSC2;
+  - `RECMODE`: F, V, OSVS, VSC21, VSC22, COB370, ENTCOBOL, MVS, OS390, VSC23 and VSC24;
+  - the cyadir up to level 11 (Object COBOL 4.1, Server Express 2.0 and 2.2 SP1) has only MF, OSVS and RM, and F, V and OSVS. The other values are refused there (tests `recmode_cob370_up_to_2_3_hrcdrhcdir5h`, `perform_type_cob370_up_to_4_0_hrcdrhcdir53`).
+- Stored: `reference/micro-focus/other-books/t0420/` (44 pages).
+
+Searched without result (2026-12-25):
+
+- Wayback, `rhcdirb7.htm`: 404 for `sx40sp2`, `nx40`, `sx51` and `nx51ws01` to `nx51ws04`. Errors or timeouts for `nx51`, `nx51ws05`, `sx51ws01`, `nx60`, `nx60sp1` and `sx60`. The CDX prefix queries answered "Temporarily Offline".
+- No directive book of Net Express 3.0 or 3.1, and none of levels 1 to 9, here or on the mirrors above.
+- No browser search was needed: the lists were found on the mirrors directly.
