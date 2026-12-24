@@ -524,6 +524,13 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     renewing it, as in the interpreter.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
+- **STOP with a literal** is `Cobol.pause(text)`: it shows the text and waits for a line of the standard input, as
+  the interpreter does (IBM SC27-8713-03, p. 457: the literal goes to the operator, and the program goes on after
+  the operator). With a description of the input (`COBALTITE_INPUT`) it goes on at once, as there with one
+  without `accept = "standard-input"`. main reads the description before the program starts (so the
+  runtime has `CobolDescription` also without `EXEC SQL`), and Java refuses that key there, before anything is
+  executed. Only the programs translated together count: a program translated separately and called still waits
+  for a line with a description (docs/todo.md). A run which uses the screen is refused with it: Java has no screen.
 - **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
   on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to
@@ -970,6 +977,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
   largest of them; a smaller record is a part of it. Also those of a `SORT` file. The area is declared before the
   record which is described first, whatever the order of the `SELECT`s is.
+- **`RECORD CONTAINS` with more characters than a record** (`has_longer_area`): the records are a `Cobol.Area`
+  as long as the clause, as the storage of the interpreter is, and its bytes after the first record start as the
+  interpreter has them. Where all records have the length of the clause (for IBM, and Micro Focus with `RECMODE"F"`),
+  `WRITE` and `REWRITE` of a shorter one give the file all of the area. A `SORT` file with it is still refused.
 - **`EXTERNAL`** records are areas whose storage `Cobol.external(record, name, size, program, canBeShorter)` gives:
   the first program makes it, with bytes 0, and the others get the same, as long as the size allows it. A program
   which describes it longer, or shorter where the rules do not allow that, ends the run with the message of the

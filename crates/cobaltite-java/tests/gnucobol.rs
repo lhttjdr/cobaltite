@@ -654,22 +654,59 @@ fn control_characters_in_lines() {
 
 #[test]
 fn pages_and_lengths_of_files() {
-    let refused = |fd: &str, procedure: &str, dialect, expected: &str| {
-        let text = with_files("T", "SELECT F ASSIGN TO 'f'.", &format!("FD F {fd}"), "01 N PIC 9.", procedure);
-        let errors = translated_together(&[text], dialect).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {expected}"))), "{fd} {dialect:?} {errors:?}");
-    };
     for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
-        let more = "RECORD CONTAINS with more characters than in the records of F";
-        refused("RECORD CONTAINS 5.\n01 R PIC X(3).", "OPEN OUTPUT F.", dialect, more);
         let data = "01 N PIC 9.\nREPORT SECTION.\nRD Q PAGE 10.\n01 D TYPE DE LINE PLUS 1.\n 03 COLUMN 1 PIC 9 SOURCE N.";
         let procedure = "OPEN OUTPUT F. INITIATE Q. GENERATE D. TERMINATE Q.";
         let text = with_files("T", "SELECT F ASSIGN TO 'f'.", "FD F REPORT IS Q.", data, procedure);
         // Reports are translated: see `reports.rs`.
         translated_together(&[text], dialect).unwrap_or_else(|e| panic!("{e:?}"));
     }
-    let fewer = "records with fewer characters than RECORD CONTAINS has in F";
-    refused("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "OPEN OUTPUT F.", Dialect::Ibm, fewer);
+    // Only a SORT file is still refused with them: see `lengths_by_record_contains` for the others.
+    let sort = |fd: &str, expected: &str| {
+        let text = with_files("T", "SELECT F ASSIGN TO 'f'.", &format!("SD F {fd}"), "01 N PIC 9.", "STOP RUN.");
+        let errors = translated_together(&[text], Dialect::Ibm).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {expected}"))), "{fd} {errors:?}");
+    };
+    sort("RECORD CONTAINS 5.\n01 R PIC X(3).", "RECORD CONTAINS with more characters than in the records of F");
+    sort("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "records with fewer characters than RECORD CONTAINS has in F");
+    // A file without records is refused before Java, by the lowering.
+    let text = with_files("T", "SELECT F ASSIGN TO 'f'.", "FD F RECORD CONTAINS 5.", "01 N PIC 9.", "OPEN OUTPUT F. CLOSE F. STOP RUN.");
+    let errors = translated_together(&[text], Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("F has no records")), "{errors:?}");
+}
+
+/// RECORD CONTAINS with more characters than a record has. For IBM all records have the length of
+/// the clause, and WRITE of a shorter one gives the file what the record area has after it; for
+/// GnuCOBOL each record keeps its own length. The storage for the records is as long as the clause,
+/// and READ fills it. As `lengths_by_record_contains` of the interpreter's tests, and REWRITE too.
+/// SC27-8713-03 (Enterprise COBOL 6.4 Language Reference), pp. 186-187: format 1 of the RECORD clause gives
+/// "the number of bytes contained in each record in the file".
+#[test]
+fn lengths_by_record_contains() {
+    let data = "01 S PIC XX.\n01 W PIC X(9).";
+    let one = "OPEN OUTPUT F. WRITE R FROM 'abc'. DISPLAY S. CLOSE F. OPEN INPUT F. MOVE ALL '-' TO W. READ F INTO W.\n\
+               DISPLAY S ' ' R '|' W '|'. CLOSE F. OPEN I-O F. READ F. MOVE 'xyz' TO R. REWRITE R. DISPLAY S. CLOSE F.\n\
+               OPEN INPUT F. READ F. DISPLAY S ' ' R. CLOSE F. STOP RUN.";
+    // Not REWRITE: a LINE SEQUENTIAL file is not opened I-O (refused in Java).
+    let lines = "OPEN OUTPUT F. WRITE R FROM 'abc'. DISPLAY S. CLOSE F. OPEN INPUT F. MOVE ALL '-' TO W. READ F INTO W.\n\
+                 DISPLAY S ' ' R '|' W '|'. CLOSE F. STOP RUN.";
+    let two = "OPEN OUTPUT F. WRITE Q FROM 'defgh'. WRITE R FROM 'abc'. CLOSE F.\n\
+               OPEN INPUT F. READ F INTO W. DISPLAY W '|'. READ F INTO W. DISPLAY W '|' Q '|'. CLOSE F. STOP RUN.";
+    let cases = [
+        ("", "RECORD CONTAINS 5 CHARACTERS.\n01 R PIC X(3).", one),
+        ("ORGANIZATION LINE SEQUENTIAL", "RECORD 5.\n01 R PIC X(3).", lines),
+        ("ORGANIZATION RELATIVE", "RECORD 5.\n01 R PIC X(3).", one),
+        ("", "RECORD 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two),
+        ("", "RECORD 2 TO 3.\n01 R PIC X(3).", one),
+    ];
+    for (i, dialect) in [Dialect::GnuCobol, Dialect::Ibm].into_iter().enumerate() {
+        let group = cases.iter().enumerate().map(|(n, (kind, fd, procedure))| {
+            let select = format!("SELECT F ASSIGN TO '@/f{n}' {kind} FILE STATUS S.");
+            with_files(&format!("CONTAINS{n}"), &select, &format!("FD F {fd}"), data, procedure)
+        });
+        let groups: Vec<Vec<String>> = group.map(|g| vec![g]).collect();
+        check_groups_by(&format!("record-contains-{i}"), &groups, &[], dialect);
+    }
 }
 
 /// LINAGE: lines on logical pages, END-OF-PAGE and LINAGE-COUNTER. Only

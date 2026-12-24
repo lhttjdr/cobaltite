@@ -37,6 +37,25 @@ impl Translator<'_> {
         self.keeps_rest(f) && (f.is_for_sort || f.keyed.as_ref().is_some_and(|k| k.keys.is_empty()))
     }
 
+    /// Whether the record area of a file is longer than one of its records in a way which
+    /// only an area keeps: RECORD CONTAINS says more characters than its longest record has,
+    /// or all records have the length of the clause and one is shorter. The interpreter's
+    /// storage for the records is as long as the clause (`Lowerer::longest_by_clause`), and
+    /// READ fills all of it.
+    pub(crate) fn has_longer_area(&self, file: FileId) -> bool {
+        let (f, described) = (&self.ir.files[file], &self.program.files[file]);
+        let lengths = described.records.iter().filter_map(|&r| self.program.items[r].layout).map(|l| l.total() as usize);
+        !f.has_reports && lengths.clone().any(|n| n < f.record.size) && (lengths.max() < Some(f.record.size) || f.smallest == f.record.size)
+    }
+
+    /// Whether WRITE and REWRITE of this record give all of the record area to the file: a
+    /// record which is shorter than all records of a file have, which is not one of lines. The
+    /// rest is what the area has after it (`connection::record_bytes` with no length).
+    fn writes_whole_area(&self, f: &File, record: &Place) -> bool {
+        let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
+        f.length.is_none() && record.size < f.smallest && f.smallest == f.record.size && !is_text
+    }
+
     /// The area of the records of a file, and only as much of it as the file has: files
     /// with the same record area can have records of other lengths.
     pub(crate) fn record_area(&self, file: FileId) -> Option<(String, usize)> {
@@ -90,9 +109,10 @@ impl Translator<'_> {
         }
         // Those with a length of their own are written as they are in storage,
         // and so are those with an OCCURS DEPENDING ON.
-        // Nor are those of files which can leave bytes undefined, whose records are areas.
+        // Nor are those of files which can leave bytes undefined, whose records are areas, or
+        // whose area is longer than a record (`has_longer_area`).
         let files = p.files.iter().zip(&self.ir.files).enumerate();
-        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i)).map(|(_, f)| f).collect::<Vec<_>>();
+        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i) && !self.has_longer_area(*i)).map(|(_, f)| f).collect::<Vec<_>>();
         for &r in files.into_iter().flat_map(|(f, _)| &f.records) {
             let i = &p.items[r];
             if !p.has(r) || self.table_in(r).is_some() {
@@ -668,6 +688,10 @@ impl Translator<'_> {
                     };
                     text = self.area_text(file)?;
                     if description.is_for_sort { String::new() } else { format!("withLength({size}).") }
+                }
+                None if !matches!(o, Operation::Release { .. }) && self.writes_whole_area(description, record) => {
+                    text = self.area_text(file)?;
+                    String::new()
                 }
                 None => String::new(),
             };

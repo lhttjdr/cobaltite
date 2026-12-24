@@ -219,6 +219,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 段号从 50 起的段的每个段落，在控制从另一个段进来时（通过 `PERFORM`、`GO TO` 或从前一个段的末尾）更新它的 `GO TO`，并把自己的段号放进去；其他段落放 0。
   - 从被执行的内容返回的控制回到原来的段，不更新它，与解释器相同。
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
+- **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。main 在程序开始之前读取描述（因此即使没有 `EXEC SQL`，运行时也带有 `CobolDescription`），Java 在那里拒绝该键，此时什么都还没有执行。只考虑一起翻译的程序：单独翻译并被调用的程序在有描述时仍会等待一行（docs/todo.md）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
 - **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。
 
 ### 程序和调用
@@ -388,6 +389,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 文件末尾**不完整的定长记录**按 GnuCOBOL 的规则结束程序（`onlyWhole`）：记录区的其余部分会保持原样，为此每个 `READ` 都得检查它。
 - 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节：`READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`，`WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。
 - **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。`SORT` 文件的记录也是如此。不论 `SELECT` 的顺序如何，这个区都在最先描述的记录之前声明。
+- **字符数多于记录的 `RECORD CONTAINS`**（`has_longer_area`）：记录是一个与该子句一样长的 `Cobol.Area`，与解释器的存储相同；第一条记录之后的字节开始时与解释器中的相同。所有记录都是该子句的长度时（IBM，以及带 `RECMODE"F"` 的 Micro Focus），较短记录的 `WRITE` 和 `REWRITE` 把整个区交给文件。带它的 `SORT` 文件仍被拒绝。
 - **`EXTERNAL`** 记录是区域，其存储由 `Cobol.external(record, name, size, program, canBeShorter)` 给出：第一个程序创建它，字节都为 0，其他程序在长度允许时得到同一个存储。把它描述得更长的程序（或在规则不允许时更短的程序）在第一次被调用时结束运行，什么都不执行，消息与解释器相同（`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`）：它的对象此时在类的初始化中创建，`main` 报告 `ExceptionInInitializerError` 里的失败（`Cobol.failed`）。对尚未调用的程序的 `CANCEL` 与解释器一样什么都不做，也不触及它的类（`Cobol.isLoaded`）。`EXTERNAL` 文件是同一个 `CobolFile`，由 `CobolFile.external(name, () -> ...)` 为第一个程序创建；每个程序仍设置自己的 `FILE STATUS`，并有自己的说明性过程。
 - **`LINAGE`**：每次 `OPEN` 和 `WRITE` 之前，文件取得该子句此时的值 `f.paged(lines, footing, top, bottom)`，并像运行时的 `write_on_page` 那样自己记住页面和 `LINAGE-COUNTER`（`f.linageCounter()`）。带 `END-OF-PAGE` 的 `WRITE` 之后询问 `f.isAtEndOfPage()`；`WRITE` 没有出错且没有到达页尾时执行 `NOT END-OF-PAGE`。
 - **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。外层程序中的 `USE GLOBAL` 说明性过程是该程序的类的字段，这个类包含本程序的类：`Outer.this.errUse`。

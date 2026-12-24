@@ -187,7 +187,7 @@ pub struct Class {
     pub uses_functions: bool,
     /// Whether [`UNIT_TEST`] is needed: of the driver of a test suite.
     pub uses_unit_test: bool,
-    /// Whether [`SQL`] and [`DESCRIPTION`] are needed.
+    /// Whether [`SQL`] and [`DESCRIPTION`] are needed: for EXEC SQL, or to read the description of the input.
     pub uses_sql: bool,
 }
 
@@ -330,6 +330,8 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let what = match () {
                 // Only reports are printed to it, which has no records.
                 _ if f.has_reports => continue,
+                // The area of the others keeps what is after a shorter record: `has_longer_area`.
+                _ if !f.is_for_sort => continue,
                 _ if lengths.clone().max() != Some(f.record.size) => "RECORD CONTAINS with more characters than in the records of",
                 _ if !lengths.clone().all(is_whole) => "records with fewer characters than RECORD CONTAINS has in",
                 _ => continue,
@@ -761,7 +763,8 @@ impl<'a> Translator<'a> {
         }
         // A host variable of the hexadecimal floating point of IBM, which EXEC SQL names in its JSON, is one too.
         let uses_floats = uses("HexFloat") || body.iter().any(|l| l.contains("HexadecimalShort") || l.contains("HexadecimalLong"));
-        let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql."));
+        // STOP with a literal reads the description of the input too (`Cobol.describedRun`).
+        let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription."));
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));

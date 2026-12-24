@@ -157,6 +157,27 @@ final class Cobol {
         System.out.write('\n');
     }
 
+    /**
+     * Whether the run has a description of the input: main of a program with STOP and a literal reads it before
+     * the program starts (CobolDescription), which refuses the key `accept` there.
+     */
+    static boolean describedRun;
+
+    /**
+     * STOP with a literal: the text is displayed, and the operator lets the program go on with a line, which is
+     * not kept; at the end of the input it goes on at once, as `pause` of the interpreter does. With a description
+     * of the input only its `accept = "standard-input"` gives an operator, and Java refuses that key, so the
+     * program goes on at once then.
+     */
+    static void pause(String text) {
+        outPrintln(text);
+        if (describedRun) {
+            System.out.flush();
+            return;
+        }
+        typedLine();
+    }
+
     /** DISPLAY UPON SYSERR of a text, as [`outPrint`]. */
     static void errPrint(String text) {
         System.err.write(bytesOfChars(text), 0, text.length());
