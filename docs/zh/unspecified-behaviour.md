@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 230 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UAR` 1、`USR` 2、`UNC` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 233 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 1、`USR` 2、`UCA` 2；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -184,6 +184,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | 代码 | 名称 | 分类 | 范围 | 级别 |
 |---|---|---|---|---|
 | `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
+| `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -235,6 +237,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
 | `UDT045` | `unspecified.data.abbreviation-past-condition-name-gc` | unknown | GC | refuse, measured |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
 | `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
 | `UOO002` | `unspecified.objects.does-not-understand-parameters` | unknown | MF | refuse |
@@ -414,6 +417,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
+- `UCA001`、`UCA002`（台账 T0426，GC）：形式参数以 OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2，注 6，p. 6-6）未提到的方式没有得到存储时的省略实参条件（`IS OMITTED`）；GnuCOBOL Manual 3.2 没有这一条件。
+  - `UCA001`：本身被省略的形式参数在 `CALL` 中整体以 `BY REFERENCE` 传下去。默认在传递它的 `CALL` 处拒绝；`measured` 像 cobc 3.2 那样把它作为省略传下去，并给出警告。Micro Focus 按其手册页把它作为省略传下去（HRLHLHPDF60L，一般规则 1c）。
+  - `UCA002`：空地址作为实参：`NULL`，或没有地址的 `BASED` 或 `LINKAGE` 项；以及地址被 `SET ADDRESS` 改变的形参。默认在求值 `IS OMITTED` 处拒绝；`measured` 像 cobc 3.2 那样使条件跟随形参现在的地址，并给出警告。
+  - `unguaranteed` 两者都拒绝，因为没有记录的选择。实测记录在 [evidence](evidence/README.md#omitted-and-instance-of-t0426)。
 - `UCI001` 至 `UCI052`（CICS，台账 T0368）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
@@ -433,6 +440,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
+- `UNC019`（台账 T0403，MF 2.1 到 2.3 及 17 以下的级别）：DBCS 数据项的 88 级条件名，在因后面的 `$SET DBSPACE` 或 `NODBSPACE` 而与其条目处设置不同的语句中使用。后面的 `$SET` 中的指令对其后编译的部分有效（HHBUCHCOMP08），而没有页面说明 88 级的值的 DBCS 空格取条目处的还是语句处的。
+  - 默认在条件和 `SET ... TO TRUE` 中拒绝，什么都不执行。`unguaranteed` 取语句处的 DBCS 空格，并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
+  - 对条件变量写的 `USE FOR DEBUGGING`（这样的条件名会提到它）只显示数据项，不触及该点。
+  - 查找记录见[证据](evidence/micro-focus.md#dbspace-level-88)。
 - `UOO001` 至 `UOO133`（84 个点；`UOO061`、`UOO121` 和 `UOO122` 已退役，原因写在 `objects.toml`）：Micro Focus 原生 OO 类库中，类库参考（Server Express 2.0 和 4.0 SP2）和 Personal COBOL for Windows 1.1 类库源码没有写明、或称结果未定义的地方。没有一个点记录了值，所以每个级别都拒绝；原有的拒绝文本在前，登记表补充的文本放在括号里。解释器和编译后的程序都按运行单元第一个程序的策略判定，与运行单元字符集的选法相同。`UOO012` 例外：它在类扩展转换为中间表示时就被拒绝，那时还没有运行单元，所以用类自身源码的策略；同一次运行或编译的所有源码使用同一套规则，所以策略相同。
 - `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取 `MF-run.toml` 假定的小端。
 - `URR014`、`URR015`、`URR020`：`MF-run.toml` 中没有值的三条运行时规则，查过的手册都没有说明（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` 取登记表中写明的 `IBM-run.toml` 或 `GC-run.toml` 的值。
@@ -564,10 +575,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 526 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 527 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；36 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，476 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；37 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，477 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
@@ -575,7 +586,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `URR` | 42 | 4 undefined、6 unspecified、32 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
 | `UDT` | 41 | 4 undefined、37 unknown | 1 个 GnuCOBOL |
-| `UNC` | 18 | 1 undefined、17 unknown | 无 |
+| `UNC` | 19 | 1 undefined、18 unknown | 无 |
 | `UFI` | 14 | 6 undefined、8 unknown | 无 |
 | `UCA` | 16 | 1 undefined、1 unspecified、14 unknown | 无 |
 | `UCB` | 10 | 10 unknown | 无 |

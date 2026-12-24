@@ -249,8 +249,13 @@ Changed by this test:
   - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
   - `DBSPACE` and `NODBSPACE` by version (since T0398): their page has "$SET: 任意" in 2.1 to 2.3, "初期" in 2.3 Update 1 to 4.0 and "最初の行" from 5.0 (HRCDRHCDIR2J of each).
     - The older books also allow them anywhere: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12). Levels 13 to 15 take what 12 and 16 both have.
-    - With `MF:2.1` to `MF:2.3` and the levels up to 17 they are taken between programs.
-    - In a program one which changes a setting is refused, as a limit of Cobaltite. The manual settles it: a directive in a later `$SET` counts for what is compiled after that `$SET` (HHBUCHCOMP08 of Enterprise Developer 2.3). Settings by position in a program are not done here; the settings of a program are those before it, as for `LITVAL-SIZE`.
+    - With `MF:2.1` to `MF:2.3` and the levels up to 17 they are taken between programs and in a program (since T0403).
+    - In a program they count for what is compiled after their `$SET` (HHBUCHCOMP08 of Enterprise Developer 2.3). The `VALUE` of each later data description and each later statement take the DBCS space of that setting, for `SPACE` and for padding; what is before the `$SET` keeps the setting before it.
+      - A GLOBAL item of a program around, used in a nested program, takes the setting of the statement which uses it.
+      - A level 88 of a DBCS item is refused where DBSPACE differs between its entry and the statement which uses it, in a condition and in `SET ... TO TRUE`. No page tells whether the DBCS space of its values is that of the entry or of the statement. It is the point `UNC019` ([unspecified-behaviour.md](../../unspecified-behaviour.md)): `unguaranteed` takes the statement's DBCS space, with a warning.
+      - `NCHAR`-edited items with `B` stay refused at each statement with `NODBSPACE`, also after a later `$SET`.
+      - Tests: `dbspace_later_set_hhbuchcomp08`, `dbspace_later_set_move_to_alphanumeric_hhbuchcomp08`, `dbspace_later_set_convspace_hhbuchcomp08`, `dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08`, `dbspace_later_set_nested_global_hhbuchcomp08` and `dbspace_later_set_level_88_hhbuchcomp08` in micro_focus_dbcs.rs of cobaltite-interp; compiled: `dbspace-later-set-mf.cbl` and `dbspace-later-set-nested-mf.cbl`.
+      - Java has no DBCS items and refuses them in any case.
     - With `MF:2.3U1` and later, and `MF:18`, which stands for 2.3 Update 2, they are refused after the first line of COBOL code, with the word of the page.
     - Test: `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j` in options.rs.
   - `ARITHMETIC` by version (since T0399): its page has "$SET: 不可" in 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of each), so with `MF:2.2`, `MF:2.2U1`, `MF:16` and `MF:17` it is refused in any `$SET` and taken from outside the source; "初期" in 2.1 and from 2.2 Update 2 on (test `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`).

@@ -672,16 +672,36 @@ CR LF と LF の両方、または単独の CR を含むソースがどの行を
 <a id="conditions-where-read-t0418"></a>
 ## ある方言だけの条件：読んだ場所で実行または拒否（T0418、2026-12-25）
 
-文法がある方言だけに受け付ける 6 つの条件は、読んだ場所でそれぞれのページを示して決まり、それより前には何も実行されません。1 つは実行され、残りは拒否されます。
+文法がある方言だけに受け付ける 6 つの条件は、読んだ場所でそれぞれのページを示して決まり、それより前には何も実行されません。1 つは実行され、残りは拒否されます。`IS OMITTED` と `IS INSTANCE OF` は T0426 から実行されます。
 
 - **実行**：ACU の `EVALUATE ... WHEN = cond`、「[=] cond-obj」（ACUCOBOL-GT 8.1.3 Reference Manual、EVALUATE、pp. 6-221～6-223、構文規則 2 と 9b、一般規則 1c と 2b）。条件の真理値を主体の真理値と比較します。主体は TRUE、FALSE または条件でなければならず、値の主体に対しては拒否します。
 - **拒否**：
   - GC の `XOR`：GnuCOBOL Manual 3.2-dev、Appendix B、p. 64（「XOR ... No」）。cobc 3.2 は「'XOR' is a reserved word, but isn't supported」と報告します（-std=default、mf、ibm で測定）。
-  - `IS OMITTED`（GC と MF）：HRLHLHPDF60L、ISO/IEC FCD 1989:2001 8.8.4.1.7。まだ実行しません。
-  - MF の `IS INSTANCE OF`：HRLHLHPDF60M。まだ実行しません。
   - マネージ COBOL の `CONTAINS`：GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16。マネージ COBOL は実行しません。
   - Hitachi のデータベース条件（`CURRENT IS NULL`）：3021-3-605-60、19.1.2 (12)、pp. 372-373。そのようなデータベースはありません。
-- **テスト**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`instance_of_and_contains_are_refused_hrlhlhpdf60m`（`tests/micro_focus.rs`）。
+- **その後実行（T0426）**：`IS OMITTED` は MF と GC の規則で実行し、ほかの方言の規則では拒否します。MF の `IS INSTANCE OF`。[省略引数条件と INSTANCE OF 条件](#omitted-and-instance-of-t0426)を参照。
+- **テスト**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`contains_is_refused_guid_cf8f85bd`（`tests/micro_focus.rs`）。
+
+<a id="omitted-and-instance-of-t0426"></a>
+## 省略引数条件と INSTANCE OF 条件（T0426、2026-12-25）
+
+どちらもページのとおりに実行し、ページが述べないことは拒否します（[execution.md](../dialects/compatibility/execution.md#the-omitted-argument-condition)、[oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#the-instance-of-condition)）。
+
+- `IS OMITTED`、Micro Focus：HRLHLHPDF60L（英語の Enterprise Developer 2.1、日本語の Enterprise Developer と Visual COBOL 3.0～11.0。ここにある 2.1～2.3 の日本語のページにはない）。ISO/IEC FCD 1989:2001 8.8.4.1.7 と同じ文（構文規則 1、一般規則 1a～1c）。FCD の 14.10.4 `CALL` 文、一般規則 11 と 12（p. 432）も参照。
+- `IS OMITTED`、GnuCOBOL：
+  - GnuCOBOL Manual 3.2-dev（`reference/gnucobol/gnucobol-manual.pdf`）：「omitted」を検索。予約語の `OMITTED` と例外 EC-PROGRAM-ARG-OMITTED、EC-FUNCTION-ARG-OMITTED、EC-OO-ARG-OMITTED だけで、この条件はない。
+  - OpenCOBOL 1.1 Programmers Guide（2009、`reference/gnucobol/opencobol-programmers-guide.pdf`）、6.1.4.2.2、注 6、p. 6-6：`OMITTED` の字類条件で、その識別子は「must be a LINKAGE SECTION item defined on the USING clause」。
+  - cobc 3.2、`-std=default` と `mf`、2026-12-25 に測定：`OMITTED`、省略した末尾の引数、省略されたまま渡したパラメータ、`BY REFERENCE` の `NULL` は省略されたものになる。`WORKING-STORAGE` の項目、パラメータの下の項目、`USING` にない `LINKAGE` の項目に対する `IS OMITTED` はメッセージなしでコンパイルされる。`USING` のある主プログラムは拒否される（「executable program requested but PROCEDURE/ENTRY has USING clause」）。
+- `IS INSTANCE OF`、Micro Focus：HRLHLHPDF60M（英語の Enterprise Developer 2.1、日本語の Enterprise Developer 2.1～11.0 と Visual COBOL 2.3 Update 2～11.0）。一般規則 2（`FACTORY` があり `ONLY` がない）は「the factory of the class named by class-name-1」についてだけ述べ、規則 4 は「and not one of its subclasses」を加える。そのためサブクラスのファクトリはここで拒否する。
+- `IS OMITTED`、渡すこと（T0426 のレビュー）：HRLHLHPDF60L の一般規則 1c は渡し方を指定せず、FCD 14.10.4 の一般規則 12 は「as an argument」の使用だけを除外しています。そのため Micro Focus では、省略されたパラメータを全体のまま `BY CONTENT` や `BY VALUE` で渡しても省略です。
+- `IS OMITTED`、GnuCOBOL、2026-12-25 に再測定（cobc 3.2、`-std=default` と `mf`）。点 `UCA001` と `UCA002` のため：
+  - 省略されたパラメータを `BY REFERENCE` で渡す：省略。`BY CONTENT`：「attempt to reference invalid memory address (signal)」。`BY VALUE` には到達せず。
+  - `NULL` を `BY REFERENCE`、`BY CONTENT`、どちらもなしで渡す、アドレスのない `BASED` 項目、`USING` にないアドレスのない `LINKAGE` 項目：省略。
+  - パラメータの `SET ADDRESS`（T0426 の 2 回目のレビュー）：省略されたパラメータに `WORKING-STORAGE` 項目のアドレスを与えると省略ではなくなり、`BY REFERENCE` で渡すと呼ばれたプログラムはその項目を得る。あったパラメータを `NULL` にすると省略になり、渡すと省略として届く。
+- Micro Focus の版。`reference/micro-focus/` で「omitted-argument」「instance-of」と文「The simple conditions are」（lrpdf6、lhpdf609）を検索：
+  - 省略引数条件があるもの：Net Express 4.0 と Server Express 4.0（lrpdf6）、Server Express 4.0 SP1 から 5.1 WP2、Net Express 5.0 と 5.1 WP1、Mainframe Express 3.0（lhpdf609、lhpdf60l）。INSTANCE OF 条件：同じ本の lhpdf60m と、Net Express 4.0 と Server Express 4.0 の lrpdf6 の「Instance-of Condition」。
+  - どちらもないもの：HP MPE/iX 5.0 の COBOL 3.2（language-reference-44）、Object COBOL 4.1 と UNIX 版 4.1.20、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1、Mainframe Express 2.5 SP1（lrpdf6：「relation, class, condition-name, switch-status, and sign conditions」）。
+- NilObject：「A null object handle is always taken to refer to the NilObject」（"OO Programming with Object COBOL" 10.6.1）。そのクラス "nil" は Base を継承する（`class-id. nilobject ... inherits from base`、Personal COBOL for Windows 1.1 の nil.cbl、`reference/micro-focus/personal-cobol-1.1/`）。
 
 ## Micro Focus：ファイル ハンドラー構成ファイルと IDXFORMAT（T0416、2026-12-25）
 
@@ -760,6 +780,34 @@ Yahoo! JAPAN での検索と結果：
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00。既にあるものと同じ版で（バイトは異なる）、保存していません。
 
 行わなかったこと：Google と DuckDuckGo のキャプチャ、www.ibm.com の 403 は回避していません。archive.today はキャプチャのため試していません。
+
+<a id="number-in-parentheses-vs-characters-t0422"></a>
+## 括弧で囲んだ数字と文字の比較（T0422、2026-12-25）
+
+N が数字項目、Z が英数字項目のとき、`IF (N) = Z` と `EVALUATE (N) WHEN Z` は Micro Focus、ISO の方言、IBM で拒否され、拒否のメッセージにページを示すようになりました。括弧で囲んだ数字は算術式であり、文字と比較する数字の作用対象は整数データ項目か整数定数でなければなりません。
+
+- **Micro Focus**：
+  - Comparison of Nonnumeric Operands、HRLHLHPDF60C（ED 2.1 en、ED 2.1 から 2.3 U2 ja、VC 2.3 U2 ja、VC 3.0 から 11.0 ja、VC 11.0 en Vxh3lsxQsU4dRYdy8bgVSA、VC 12.0 en ijW50SIhwvZIpfrdytckiQ）：「If one of the operands is specified as numeric, it must be an integer data item or an integer literal」「A non-integer numeric operand cannot be compared to a nonnumeric operand.」
+  - 日本語本文、ED 2.3 ja と VC 2.3 U2 ja の HRLHLHDPF608：「一方の作用対象が数字である場合、整数データ項目または整数定数にする。」
+  - `(N)` が算術式であること：HRLHLHPDF60A と HRLHLPDF603（上の T0406 の節を参照）。
+- **他の方言**：
+  - ANSI X3.23-1985 6.3.1.1.2、VI-55 ページ：同じ文。
+  - ISO/IEC FCD 1989:2001 8.8.4.1.1.4：「The numeric integer operand shall be an integer literal or an integer numeric data item of usage display or national.」
+  - IBM Enterprise COBOL 4.2 Language Reference の Table 24、p. 282：「Arithmetic expression」を含む「Native numeric items」の行は英数字の列に記入がありません（「Blank: Comparison is not allowed」）。
+  - OpenCOBOL 1.1 Programmers Guide 6.1.4.2.5（p. 6-8）：記述なし。
+- **GnuCOBOL 3.2** を -std=default、mf、ibm、cobol85、cobol2002 で測定（GC 方言だけの証拠）、N PIC 9(3) VALUE 12、診断なし：
+
+  | 条件 | 結果 |
+  | --- | --- |
+  | `(N) = Z`、Z = "012" | 等しい |
+  | `(N) = Z`、Z = "12 " | 等しくない |
+  | `(N) = Z`、Z PIC X(2) "12" | 等しくない |
+  | `(N + 1) = "013"` | 等しい |
+  | `EVALUATE (N) WHEN (Z)`、Z = "012" | 等しい |
+
+  つまり cobc は値をその桁数の数字列に転記したものとして比較します。GC 方言はまだ拒否します。cobc に合わせるのは別の実行時の変更です。
+- **検索した範囲**：ローカルの reference/micro-focus（ED 2.1 en/ja、2.2 から 2.3 U2 ja、VC 2.3 U2 から 12.0）、reference/iso（X3.23-1985、FCD 1989:2001）、reference/ibm（Enterprise COBOL 4.2、6.4）、reference/gnucobol（GnuCOBOL Manual 3.2-dev、OpenCOBOL 1.1 Programmers Guide）、2026-12-25。ローカルの Micro Focus のマニュアルで決まるので、Web 検索は不要でした。
+- **テスト**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp、`tests/micro_focus.rs`）、`arithmetic_expression_compared_with_characters_by_dialect_vi_55`（IBM、ISO 1985、GC、`tests/gnucobol.rs`）。
 
 <a id="length-nchar-t0443"></a>
 

@@ -240,8 +240,13 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - 「$SET: 任意」の指令はどこでも書けます（`KEYCHECK`、HRCDRHCDIR3Z）。
   - `DBSPACE` と `NODBSPACE` はバージョンによります（T0398 から）。ページは 2.1 から 2.3 では「$SET: 任意」、2.3 Update 1 から 4.0 では「初期」、5.0 からは「最初の行」です（各版の HRCDRHCDIR2J）。
     - 古いマニュアルもどこにでも書けるとしています：Object COBOL 4.1（レベル 10）と Server Express 2.2 SP1（レベル 11）の cyadir は「$SET: Any」、Server Express 4.0 SP2（レベル 12）の cyadir は「$SET 任意の行」です。レベル 13 から 15 は 12 と 16 に共通するものとします。
-    - `MF:2.1` から `MF:2.3` と 17 以下のレベルでは、プログラムの間にあれば受け付けます。
-    - プログラムの中で設定を変えるものは、Cobaltite の制限として拒否します。マニュアルは定めています：後の `$SET` の指令は、その `$SET` 以降のコンパイルで有効になります（Enterprise Developer 2.3 の HHBUCHCOMP08）。ここではプログラムの中の位置ごとの設定は行わず、プログラムの設定はその前の設定です（`LITVAL-SIZE` と同じ）。
+    - `MF:2.1` から `MF:2.3` と 17 以下のレベルでは、プログラムの間でもプログラムの中でも受け付けます（T0403 から）。
+    - プログラムの中では、その `$SET` 以降のコンパイルで有効になります（Enterprise Developer 2.3 の HHBUCHCOMP08）。後のデータ記述の `VALUE` と後の文は、その設定の DBCS 空白を `SPACE` と埋め字に使います。`$SET` より前のものは前の設定のままです。
+      - 外側のプログラムの GLOBAL 項目を入れ子のプログラムで使うと、それを使う文の設定になります。
+      - DBCS 項目のレベル 88 は、その記述項と使う文とで DBSPACE が違えば、条件でも `SET ... TO TRUE` でも拒否します。その値の DBCS 空白が記述項のものか文のものかを述べたページはありません。これは点 `UNC019` です（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。`unguaranteed` は文の DBCS 空白を使い、警告を出します。
+      - `B` のある `NCHAR` 編集項目は、後の `$SET` の後でも、`NODBSPACE` の文ごとに拒否したままです。
+      - テスト：cobaltite-interp の micro_focus_dbcs.rs の `dbspace_later_set_hhbuchcomp08`、`dbspace_later_set_move_to_alphanumeric_hhbuchcomp08`、`dbspace_later_set_convspace_hhbuchcomp08`、`dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08`、`dbspace_later_set_nested_global_hhbuchcomp08`、`dbspace_later_set_level_88_hhbuchcomp08`。コンパイル：`dbspace-later-set-mf.cbl` と `dbspace-later-set-nested-mf.cbl`。
+      - Java には DBCS 項目がなく、どの場合も拒否します。
     - `MF:2.3U1` 以降と、2.3 Update 2 を表す `MF:18` では、COBOL のコードの第 1 行目より後にあれば、ページの文言とともに拒否します。
     - テスト：options.rs の `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
   - `ARITHMETIC` はバージョンによります（T0399 から）。ページは 2.2 と 2.2 Update 1 では「$SET: 不可」（それぞれの HRCDRHCDIR1A）なので、`MF:2.2`、`MF:2.2U1`、`MF:16`、`MF:17` ではどの `$SET` でも拒否し、ソースの外から与えれば受け付けます。2.1 と 2.2 Update 2 からは「初期」です（テスト `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`）。

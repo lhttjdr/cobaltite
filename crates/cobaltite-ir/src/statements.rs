@@ -418,8 +418,11 @@ impl Lowerer<'_> {
         let s = only(node)?;
         // [MF] SPZERO counts for the statements after its $SET (HRCDRHCDIR64), see `sem::Program::spaces_zero`.
         let outer_spaces_zero = self.spaces_zero.replace(self.program.spaces_zero.contains(&(Rc::as_ptr(&s) as usize)));
+        // [MF] So does DBSPACE where its page has "$SET: 任意" (HHBUCHCOMP08), see `sem::Program::dbcs_space_turned`.
+        let outer_dbcs_space = self.dbcs_space_turned.replace(self.program.dbcs_space_turned.contains(&(Rc::as_ptr(&s) as usize)));
         let done = self.statement_with_flag(node, &s, context);
         self.spaces_zero = outer_spaces_zero;
+        self.dbcs_space_turned.set(outer_dbcs_space);
         done
     }
 

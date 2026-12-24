@@ -915,7 +915,7 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
 
 Where DBSPACE may be in `$SET` and why CHECKREFMOD is refused follow the page of each product (T0398, 2026-12-25).
 
-- DBSPACE: "$SET: Any" in `cyadir` of Object COBOL 4.1 and Server Express 2.2 SP1, "$SET 任意の行" in that of Server Express 4.0 SP2; "$SET: 任意" in HRCDRHCDIR2J of 2.1 to 2.3, "初期" from 2.3 Update 1. A later `$SET` counts for what is compiled after it (HHBUCHCOMP08 of 2.3); settings by position in a program are not done here, so a DBSPACE in a program which changes a setting is refused as a limit.
+- DBSPACE: "$SET: Any" in `cyadir` of Object COBOL 4.1 and Server Express 2.2 SP1, "$SET 任意の行" in that of Server Express 4.0 SP2; "$SET: 任意" in HRCDRHCDIR2J of 2.1 to 2.3, "初期" from 2.3 Update 1. A later `$SET` counts for what is compiled after it (HHBUCHCOMP08 of 2.3). Since T0403 this is done for each data description and statement after it, so a DBSPACE in a program is no longer refused there.
 - CHECKREFMOD: GUID-874F9C72 of 2.3 has no restriction and does not tell what a failed check does, while HRCDRHCDIR0D of the same book says managed COBOL; this is the point `UDI008`, refused at every level of the policy (T0399). Managed COBOL only in GUID-874F9C72 of 2.3 Update 1 and 2 and HRCDRHCDIR0D of 3.0 to 5.0; JVM COBOL only in HRCDRHCDIR0D of 6.0 to 10.0 and GUID-874F9C72 of 11.0, where HRCDRHCDIR6Q compares it with SSRANGE"2" and "3".
 
 The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI007` (T0389; [unspecified-behaviour.md](../unspecified-behaviour.md)).
@@ -1078,3 +1078,15 @@ Every picture of the Japanese Language References of 2.1 to 2.2 Update 2 was com
 - Read by eye: `HRLHLHPDF603IMG` and `HRLHLHPDF625IMG` (HRLHLHDPF602), `atarmf01.gif` to `atarmf08.gif`, `HRLHLHDRMF03IMG`, GUID-C3B69CFA and GUID-D82F2E72 of ED22U2. Each spec has a `#` line on what it saw.
 - Not syntax: `a_left.gif` and `a_right.gif` (navigation, 2.1 and 2.2), the pictures of pages of other books (DB2, the OpenESQL Assistant, the features added in 2.1, the SQL options), and those which T0433 lists.
 
+<a id="dbspace-level-88"></a>
+
+## Micro Focus: a level 88 across a later $SET DBSPACE (T0403, 2026-12-25)
+
+No page tells whether the values of a level 88 of a DBCS item are compiled with the DBSPACE of its entry or with that of the statement which uses it. It is the point `UNC019`: refused by default; `unguaranteed` takes the statement's DBCS space, with a warning.
+
+- HHBUCHCOMP08 (Enterprise Developer 2.3; Visual COBOL 8.0 and 11.0, the same text): a directive in a $SET other than the first counts for what is compiled after that $SET. It does not tell where the values of a level 88 are compiled.
+- DBSPACE: HRCDRHCDIR2J of 2.1 to 2.3 ("$SET: 任意") and of Visual COBOL 5.0 (amc, VC50/VS2019), cyadir of Object COBOL 4.1, Server Express 2.2 SP1 and 4.0 SP2 ("$SET: Any"): SPACE as a DBCS figurative constant is the system's DBCS space with DBSPACE, x"2020" with NODBSPACE. Nothing on condition-names.
+- Condition-names: HRLHLHPDF60I (condition-name condition) of Enterprise Developer 2.3 and 11.0 in Japanese compares by the rules of relation conditions; HRLHLHPDF40R (VALUE clause, format 2) makes the nature of a condition-name that of its conditional variable. Neither says when the values are compiled.
+- DBCS: HRLHLHDBCS0X (VALUE (DBCS), 10.0 and 11.0 in Japanese, 2.1 in English) has only the class of the literals; HRLHLHEDBC01 of Visual COBOL 2.3 in Japanese says that SPACE of NCHAR follows DBSPACE.
+- Web: DuckDuckGo in English (`DBSPACE "level 88" "$SET" Micro Focus`, no hits) and in Japanese (`DBSPACE 条件名 $SET Micro Focus COBOL`): HRCDRHCDIR2J of Server Express 4.0 and Visual COBOL 5.0, and a tutorial on $SET (intronational.com), none on this case. Bing through Playwright (headless Chromium, 2026-12-25), 8 queries in English and Japanese (`DBSPACE "level 88" "$SET" Micro Focus COBOL`, `Micro Focus COBOL DBSPACE condition-name level 88`, `DBSPACE 条件名 $SET Micro Focus COBOL`, `DBSPACE NODBSPACE レベル88 SPACE 2バイト空白` and four more): no hits, or only hits about other things (Microsoft accounts, Wikipedia on "Micro", stock prices, travel), none about COBOL, so none to open. Google: captcha, not used.
+- Tests: `dbspace_later_set_level_88_hhbuchcomp08` in micro_focus_dbcs.rs of cobaltite-interp.

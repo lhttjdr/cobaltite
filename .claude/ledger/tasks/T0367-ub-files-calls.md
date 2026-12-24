@@ -36,3 +36,5 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 - 2026-12-25: from T0430 (tasks/T0430-idxformat-external-followups.md): new plain "no page tells" refusals for EXTERNAL IDXFORMAT across programs (start of run and CALL); register them in files.toml when this task runs. T0416 IDXFORMAT refusals likewise.
 
 - 2026-12-25: from T0430 review: Java check_external (crates/cobaltite-java/src/files.rs:275) refuses EXTERNAL files whose descriptions differ (now incl. IDXFORMAT); no test reaches it. Add one when migrating.
+- 2026-12-25 07:42 pm: note from T0426 review: add tests for MF BY CONTENT/VALUE pass-on of an omitted-then-SET ADDRESS parameter and UCA002 at unguaranteed.
+- 2026-12-25 07:52 pm: note: if T0380 makes the native runtime print unspecified warnings, the UCA001 compile refusal (emit.rs) can become warn-and-run; follow-up for T0367.

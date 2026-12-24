@@ -352,6 +352,10 @@ pub extern "C" fn cbl_leave(ctx: &mut Ctx, id: u32) {
 /// A copy BY VALUE whose bytes are to be in the other order, see `cobaltite_ir::Passed`.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_reverse(ptr: *mut u8, len: u64) {
+    // [MF] A copy BY VALUE of a formal parameter which is omitted is not made, and is passed on as omitted.
+    if ptr.is_null() {
+        return;
+    }
     crate::bytes_mut(ptr, len).reverse();
 }
 

@@ -88,6 +88,61 @@ impl<'a> Machine<'a> {
         Ok(self.hierarchy(c)?.into_iter().any(|k| self.class_name(k) == class))
     }
 
+    /// [MF] The instance-of condition (HRLHLHPDF60M, general rules 1 to 4): whether the object which `object` refers to
+    /// is one of `class` or of a subclass, with `only` not of a subclass; with `factory` whether it is the class object
+    /// of `class`. `None` is NIL.
+    /// - A null reference refers to the NilObject (10.6.1 of "OO Programming with Object COBOL"), of the class "nil",
+    ///   which inherits from Base (nil.cbl of Personal COBOL for Windows 1.1, 1996).
+    /// - A class object tested without FACTORY: its metaclass is Behavior, which inherits from Base, so it may be an
+    ///   instance of Behavior and Base; the page tells only of instances there, so that is refused for every class.
+    /// - With FACTORY and without ONLY, rule 2 tells only of the factory of `class` itself, while rule 4 adds "and not one
+    ///   of its subclasses" with ONLY: for the factory of a subclass that is refused.
+    /// - An object of the class library which is not written in COBOL: its hierarchy is not held here, so that is refused.
+    pub(crate) fn instance_of(&self, object: Option<&Place>, class: &str, factory: bool, only: bool) -> Result1<bool> {
+        let name = object.map_or("NIL", |p| p.name.as_str());
+        let refused = |why: &str| wrong(format!("not supported: {name} IS INSTANCE OF {class}, {why} (HRLHLHPDF60M)"));
+        if self.class(class).is_some_and(|c| matches!(&self.programs[c].unit, Unit::Class { extends: Some(_), .. })) {
+            return refused("as the file names a class extension, which adds methods to another class and has no objects of its own");
+        }
+        let object = match object {
+            Some(p) => self.object_in(p)?,
+            None => None,
+        };
+        let Some(object) = object else {
+            return Ok(!factory && (class == "nil" || !only && class == BASE));
+        };
+        let o = &self.objects[object];
+        if o.is_gone {
+            return wrong(format!("{name} IS INSTANCE OF {class}: {name} refers to an object which \"finalize\" destroyed"));
+        }
+        if let Some(l) = &o.library {
+            return refused(&format!("as {name} refers to an object of {} of the class library, whose hierarchy is not held here", l.class()));
+        }
+        let Some(own) = o.class else { return refused(&format!("as {name} refers to an object without a class")) };
+        let hierarchy = self.hierarchy(own)?;
+        let is_own = self.class_name(own) == class;
+        let inherits = hierarchy.iter().any(|&k| self.class_name(k) == class) || match self.root_of(own)? {
+            // Dependent "is an abstract class" whose superclass is Base (cldepn00).
+            DEPENDENT => class == DEPENDENT || class == BASE,
+            BASE => class == BASE,
+            _ => false,
+        };
+        Ok(match (o.is_class, factory) {
+            (false, true) => false,
+            (true, false) => {
+                return refused(&format!(
+                    "as {name} refers to the class object of {}, whose metaclass is Behavior, which inherits from Base, and without FACTORY the page \
+                     tells only of instances",
+                    self.class_name(own)
+                ))
+            }
+            (false, false) => is_own || !only && inherits,
+            (true, true) if is_own => true,
+            (true, true) if only || !inherits => false,
+            (true, true) => return refused(&format!("as {name} refers to the class object of {}, a subclass of {class}, and without ONLY the page tells only of the factory of the class itself", self.class_name(own))),
+        })
+    }
+
     fn name_of_object(&self, object: usize) -> &'a str {
         match &self.objects[object] {
             Instance { library: Some(l), .. } => l.class(),
@@ -412,6 +467,7 @@ impl<'a> Machine<'a> {
             local,
             saved: Vec::new(),
             again: None,
+            given_null: Vec::new(),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -685,6 +741,7 @@ impl<'a> Machine<'a> {
             local: base,
             saved: Vec::new(),
             again: Some(invoke),
+            given_null: Vec::new(),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -824,6 +881,7 @@ impl<'a> Machine<'a> {
             local,
             saved: Vec::new(),
             again: None,
+            given_null: std::mem::take(&mut self.pending_nulls),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;

@@ -667,6 +667,10 @@ fn lengths() {
                      \x20   MOVE FUNCTION LENGTH(G(2:2)) TO L\n    DISPLAY L\n\
                      \x20   MOVE FUNCTION BYTE-LENGTH(G\"日\") TO L\n    DISPLAY L\n    MOVE FUNCTION BYTE-LENGTH(G) TO L\n    DISPLAY L";
     assert_eq!(shown(&source("", "", data, procedure), SJIS), b"03\n03\n02\n02\n06\n");
+    // A reference modification with a variable length is measured when the program runs (NationalLength of the runtime):
+    // characters too, 2 of G(2:K) with K = 2, and 3 of G(1:K) after K = 3.
+    let varying = "    MOVE FUNCTION LENGTH(G(2:K)) TO L\n    DISPLAY L\n    MOVE 3 TO K\n    MOVE FUNCTION LENGTH(G(1:K)) TO L\n    DISPLAY L";
+    assert_eq!(shown(&source("", "", &format!("{data}\n01 K PIC 9 VALUE 2."), varying), SJIS), b"02\n03\n");
     let reverse = source("", "", "01 X PIC X(4).", "    MOVE FUNCTION REVERSE(G\"日本\") TO X");
     refused(&reverse, Some(Platform::Windows), Some(SJIS), "only in VALUE, MOVE, relation conditions");
 }
@@ -1053,6 +1057,13 @@ fn length_dbcs_refused_mf32_language_reference_48() {
     let mut out = Vec::new();
     run(&programs, &mut out, &mut Vec::new()).unwrap();
     assert_eq!(out, b"03\n");
+    // An NCHAR literal at 3.2 is not DBCS: it reaches the point UNC020, as at the other levels, not the refusal above.
+    let point = "(UNC020 unspecified.national.length-of-dbcs-literal-mf, unknown:";
+    for literal in ["N\"日本\"", "\"日本\""] {
+        let program = source("NCHAR\"2\"", "", "01 L PIC 99.", &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({literal}) TO L"));
+        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:3.2")).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(point)) && !e.iter().any(|e| e.contains("For MF only")), "{literal}: {e:?}");
+    }
 }
 
 /// The note of white paper 6.1 item 2 on a refused comparison is given where an operand of the relation is a quoted
@@ -1321,4 +1332,201 @@ fn nchar2_refusals() {
     refused_in("    ACCEPT N", "not supported: ACCEPT for N, which is of class NCHAR: the page says only that characters of one byte typed are not converted (HRLHLHEDBC0V)");
     refused_in("    ACCEPT N AT 0101", "ACCEPT for N on the screen, which is of class NCHAR: characters of one byte typed into it are converted into \"their double-byte equivalent\" (HRLHLHEDBC0V)");
     refused_in("    ACCEPT R AT 0101 MODE IS BLOCK", "as one field with NCHAR, as it holds items of class NCHAR");
+}
+
+/// Parsed, read and lowered at the level or product `syntax` of Micro Focus (`MF:2.3`), on Windows, with the source in
+/// Shift JIS; then what it shows, or why it is refused.
+fn at_level(source: &str, syntax: &str) -> Result<Vec<u8>, Vec<String>> {
+    at_level_policy(source, syntax, &[]).map(|(out, _)| out)
+}
+
+/// As [`at_level`], with these levels of `--unspecified` (docs/unspecified-behaviour.md), and the codes of the points whose
+/// warnings the programs have (of the area UNC, as `unguaranteed` alone accepts the run-time rules too).
+fn at_level_policy(source: &str, syntax: &str, levels: &[&str]) -> Result<(Vec<u8>, Vec<String>), Vec<String>> {
+    cobaltite_core::util::set_thread_source_encoding(Some(SJIS)).unwrap();
+    let config = ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name(syntax), executing: true, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+    rules.platform = Some(Platform::Windows);
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    let programs = lowered?;
+    let noticed = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.clone()).filter(|c| c.starts_with("UNC")).collect();
+    let mut out = Vec::new();
+    match run(&programs, &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    Ok((out, noticed))
+}
+
+/// The levels and products whose page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of Enterprise Developer 2.1 to 2.3; cyadir
+/// of Object COBOL 4.1, Server Express 2.2 SP1 and 4.0 SP2), DBSPACE being their default (above MF"7").
+const DBSPACE_ANYWHERE: [&str; 9] = ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:12", "MF:OC4.1"];
+
+/// DBSPACE and NODBSPACE in a later $SET, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to 2.3): "最初の
+/// $SET 以外の $SET に設定した指令は、その指令が設定された $SET 以降のコンパイルで有効になります" (HHBUCHCOMP08 of Enterprise
+/// Developer 2.3). So the DBCS space which SPACE stands for and which pads (HRCDRHCDIR2J: x"8140" in Shift JIS with
+/// DBSPACE, x"2020" with NODBSPACE) is that of the place of each data description, for its VALUE, and of each statement,
+/// for its MOVE; what is compiled before the $SET keeps the setting before it. T0403.
+#[test]
+fn dbspace_later_set_hhbuchcomp08() {
+    let program = "      $SET DBCS\"3\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                   \x20      01 A PIC N(2) VALUE N\"日\".\n      $SET NODBSPACE\n       01 B PIC N(2) VALUE N\"日\".\n       01 C PIC N(2).\n\
+                   \x20      PROCEDURE DIVISION.\n           MOVE N\"日\" TO C\n           DISPLAY A \"|\" B \"|\" C \"|\"\n      $SET DBSPACE\n\
+                   \x20          MOVE N\"日\" TO C\n           DISPLAY C \"|\"\n           MOVE SPACE TO C\n           DISPLAY C \"|\"\n\
+                   \x20     $SET NODBSPACE\n           MOVE SPACE TO C\n           DISPLAY C \"|\"\n           IF C = SPACE DISPLAY \"S\" END-IF\n           STOP RUN.\n";
+    let expected = bytes(&[
+        &NICHI, &SPACE, b"|", &NICHI, b"  |", &NICHI, b"  |\n",
+        &NICHI, &SPACE, b"|\n",
+        &SPACE, &SPACE, b"|\n",
+        b"    |\n",
+        b"S\n",
+    ]);
+    for syntax in DBSPACE_ANYWHERE {
+        assert_eq!(at_level(program, syntax), Ok(expected.clone()), "{syntax}");
+    }
+    // Where the page has "初期" (2.3 Update 1 to 4.0) or "最初の行" (from 5.0), a later $SET is refused, before anything runs.
+    for (syntax, word) in [("MF:2.3U1", "初期"), ("MF:18", "初期"), ("MF:4.0", "初期"), ("MF", "最初の行")] {
+        let e = at_level(program, syntax).unwrap_err();
+        let expected = format!("not supported: the option NODBSPACE, which is not before the first line of COBOL code (HRCDRHCDIR2J: \"$SET: {word}\", Initial, HRCDRHCDIR0X)");
+        assert!(e.iter().any(|e| e.contains(&expected)), "{syntax}: {e:?}");
+    }
+}
+
+/// The MOVE of a DBCS item to a longer alphanumeric one by the setting of DBSPACE at the statement (HHBUCHCOMP08): after a
+/// later `$SET NODBSPACE` it is padded with x"20" (as `dbcs_move_to_longer_alphanumeric_nodbspace_pads_sbcs`), after a
+/// later `$SET DBSPACE` it is refused at that statement, as the pages conflict there (HRLHLHDBCS16,
+/// 40QTXoFe5w1Rp8oV1~mJeQ, coCjRdkXPXzYULBDaoBD8g), and nothing runs. T0403.
+#[test]
+fn dbspace_later_set_move_to_alphanumeric_hhbuchcomp08() {
+    let program = |first: &str, later: &str| {
+        format!(
+            "      $SET DBCS\"3\" {first}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+             \x20      01 N PIC N(2) VALUE N\"日本\".\n       01 X4 PIC X(4).\n       01 X6 PIC X(6).\n       PROCEDURE DIVISION.\n\
+             \x20          MOVE N TO X4\n           DISPLAY X4 \"|\"\n      $SET {later}\n           MOVE N TO X6\n           DISPLAY X6 \"|\"\n           STOP RUN.\n"
+        )
+    };
+    for syntax in DBSPACE_ANYWHERE {
+        assert_eq!(at_level(&program("", "NODBSPACE"), syntax), Ok(bytes(&[&NICHI, &HON, b"|\n", &NICHI, &HON, b"  |\n"])), "{syntax}");
+        let e = at_level(&program("NODBSPACE", "DBSPACE"), syntax).unwrap_err();
+        for page in ["HRLHLHDBCS16", "40QTXoFe5w1Rp8oV1~mJeQ", "coCjRdkXPXzYULBDaoBD8g", "NODBSPACE"] {
+            assert!(e.iter().any(|e| e.contains(page) && e.contains("moving N to X6")), "{syntax} {page}: {e:?}");
+        }
+    }
+}
+
+/// CONVSPACE, the default, makes each double-byte space of the source two single-byte spaces "if the DBSPACE Compiler
+/// directive is off" (HRCDRHCDIR26); a later `$SET NODBSPACE` or `DBSPACE` counts from its line on (HHBUCHCOMP08), so a
+/// literal before it keeps the double-byte space and one after it has two spaces, and back. T0403.
+#[test]
+fn dbspace_later_set_convspace_hhbuchcomp08() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           DISPLAY \"A\u{3000}B\"\n\
+                   \x20     $SET NODBSPACE\n           DISPLAY \"A\u{3000}B\"\n      $SET DBSPACE\n           DISPLAY \"A\u{3000}B\"\n           STOP RUN.\n";
+    // Alphanumeric literals are shown in UTF-8 here (`utf8` of the options of lowering).
+    let wide = "A\u{3000}B\n".as_bytes();
+    for syntax in DBSPACE_ANYWHERE {
+        assert_eq!(at_level(program, syntax), Ok(bytes(&[wide, b"A  B\n", wide])), "{syntax}");
+    }
+}
+
+/// NCHAR-EDITED with B under a later `$SET NODBSPACE` (HHBUCHCOMP08): B puts in the DBCS space of the code set
+/// (HRLHLHEDBC0N), and with NODBSPACE that space is x"2020" (HRCDRHCDIR2J); which of them B then puts in, no page tells.
+/// NCHAR"2" sets DBSPACE, so the statements before the $SET edit with x"8140"; the first statement after it which uses
+/// the item is refused, and the program does not run at all (nothing is shown). T0403.
+#[test]
+fn dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08() {
+    let program = |later: &str| {
+        format!(
+            "      $SET NCHAR\"2\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+             \x20      01 E PIC NBN.\n       PROCEDURE DIVISION.\n           DISPLAY \"BEFORE\"\n           MOVE N\"日本\" TO E\n\
+             \x20          DISPLAY E \"|\"\n{later}           DISPLAY E \"|\"\n           STOP RUN.\n"
+        )
+    };
+    let edited = bytes(&[&NICHI, &SPACE, &HON, b"|\n"]);
+    for syntax in DBSPACE_ANYWHERE {
+        // Without the later $SET it runs, with the DBCS space of DBSPACE.
+        assert_eq!(at_level(&program(""), syntax), Ok(bytes(&[b"BEFORE\n", &edited, &edited])), "{syntax}");
+        // With it, refused at the statement after it, before anything runs.
+        let shown = at_level(&program("      $SET NODBSPACE\n"), syntax);
+        let e = shown.expect_err(syntax);
+        let why = "E is NCHAR-EDITED with B and NODBSPACE: B puts in the DBCS space x\"8140\" of the code set (HRLHLHEDBC0N), and with NODBSPACE the DBCS space is x\"2020\" (HRCDRHCDIR2J); which of them B puts in, no page tells";
+        assert!(e.iter().any(|e| e.contains(why)), "{syntax}: {e:?}");
+    }
+}
+
+/// A GLOBAL DBCS item of the program around, used in a statement of a nested program after a later `$SET NODBSPACE`,
+/// has the setting of that statement (HHBUCHCOMP08): MOVE pads it with x"2020" there, with x"8140" before (HRCDRHCDIR2J).
+/// T0403.
+#[test]
+fn dbspace_later_set_nested_global_hhbuchcomp08() {
+    let program = "      $SET DBCS\"3\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. OUTER.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                   \x20      01 G PIC N(2) GLOBAL.\n       PROCEDURE DIVISION.\n           CALL \"INNER\"\n           DISPLAY G \"|\"\n           STOP RUN.\n\
+                   \x20      IDENTIFICATION DIVISION.\n       PROGRAM-ID. INNER.\n       PROCEDURE DIVISION.\n           MOVE N\"日\" TO G\n\
+                   \x20          DISPLAY G \"|\"\n      $SET NODBSPACE\n           MOVE N\"日\" TO G\n           DISPLAY G \"|\"\n           EXIT PROGRAM.\n\
+                   \x20      END PROGRAM INNER.\n       END PROGRAM OUTER.\n";
+    let expected = bytes(&[&NICHI, &SPACE, b"|\n", &NICHI, b"  |\n", &NICHI, b"  |\n"]);
+    for syntax in DBSPACE_ANYWHERE {
+        assert_eq!(at_level(program, syntax), Ok(expected.clone()), "{syntax}");
+    }
+}
+
+/// A level 88 of a DBCS item and a statement which uses it with another setting of DBSPACE between them: a later $SET
+/// counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the
+/// level 88 (SPACE here, and the padding of the others) is that of the entry or that of the statement (HRCDRHCDIR2J). So
+/// the condition-name is refused there by default, in a condition and in SET TO TRUE, and nothing runs: the point UNC019 of
+/// the registry, which `unguaranteed` accepts with the DBCS space of the statement. With the same setting at both it runs,
+/// by that setting. USE FOR DEBUGGING on the item, which a condition-name of it mentions, only shows the item. T0403.
+#[test]
+fn dbspace_later_set_level_88_hhbuchcomp08() {
+    let program = |before_data: &str, before_statement: &str, statement: &str| {
+        format!(
+            "      $SET DBCS\"3\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+             {before_data}       01 C PIC N(2).\n          88 EMPTY VALUE SPACE.\n       PROCEDURE DIVISION.\n           DISPLAY \"BEFORE\"\n\
+             \x20          MOVE SPACE TO C\n{before_statement}{statement}\n           DISPLAY C \"|\"\n           STOP RUN.\n"
+        )
+    };
+    let set = "      $SET NODBSPACE\n";
+    let is_empty = "           IF EMPTY DISPLAY \"E\" END-IF";
+    let to_true = "           MOVE N\"日\" TO C\n           SET EMPTY TO TRUE";
+    let why = "not supported: the condition-name EMPTY, whose conditional variable C has DBCS characters, as DBSPACE is not the same at its level 88 entry and at this statement";
+    let point = "(UNC019 unspecified.national.dbspace-later-set-level-88, unknown: ";
+    let debugged = "      $SET DBCS\"3\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n\
+                    \x20      SOURCE-COMPUTER. PC WITH DEBUGGING MODE.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 C PIC N(2).\n\
+                    \x20         88 EMPTY VALUE SPACE.\n       PROCEDURE DIVISION.\n       DECLARATIVES.\n       D SECTION.\n           USE FOR DEBUGGING ON C.\n\
+                    \x20      D1.\n           DISPLAY \"DEBUG\".\n       END DECLARATIVES.\n       M SECTION.\n       M1.\n      $SET NODBSPACE\n\
+                    \x20          MOVE SPACE TO C\n           IF EMPTY DISPLAY \"E\" END-IF\n           STOP RUN.\n";
+    for syntax in DBSPACE_ANYWHERE {
+        // The same setting at both: DBSPACE, or NODBSPACE from before the data.
+        assert_eq!(at_level(&program("", "", is_empty), syntax), Ok(bytes(&[b"BEFORE\nE\n", &SPACE, &SPACE, b"|\n"])), "{syntax}");
+        assert_eq!(at_level(&program(set, "", is_empty), syntax), Ok(b"BEFORE\nE\n    |\n".to_vec()), "{syntax}");
+        assert_eq!(at_level(&program(set, "", to_true), syntax), Ok(b"BEFORE\n    |\n".to_vec()), "{syntax}");
+        // Another one at the statement: the point UNC019, refused at the default level and with measured (no source may be
+        // measured for MF), before anything runs; unguaranteed takes the DBCS space of the statement, with its warning.
+        for statement in [is_empty, to_true] {
+            let e = at_level(&program("", set, statement), syntax).expect_err(syntax);
+            assert!(e.iter().any(|e| e.contains(why) && e.contains(point) && e.contains("HHBUCHCOMP08") && e.contains("HRCDRHCDIR2J")), "{syntax}: {e:?}");
+            let e = at_level_policy(&program("", set, statement), syntax, &["measured"]).expect_err(syntax);
+            assert!(e.iter().any(|e| e.contains(point) && e.contains("measured was asked, but no source may be measured for MF")), "{syntax}: {e:?}");
+        }
+        for levels in [&["UNC019=unguaranteed"][..], &["UNC=unguaranteed"], &["unguaranteed"]] {
+            // C has the DBCS spaces of the MOVE before the $SET, and SPACE of the IF those of NODBSPACE: not equal.
+            let shown = at_level_policy(&program("", set, is_empty), syntax, levels);
+            assert_eq!(shown, Ok((bytes(&[b"BEFORE\n", &SPACE, &SPACE, b"|\n"]), vec!["UNC019".to_string()])), "{syntax} {levels:?}");
+            let shown = at_level_policy(&program("", set, to_true), syntax, levels);
+            assert_eq!(shown, Ok((b"BEFORE\n    |\n".to_vec(), vec!["UNC019".to_string()])), "{syntax} {levels:?}");
+        }
+        // USE FOR DEBUGGING on C, which the condition-name mentions, only shows the item and does not reach the point: the IF reaches it once,
+        // refused by default with one error, and with unguaranteed the program runs with the one warning.
+        let e = at_level(debugged, syntax).expect_err(syntax);
+        assert_eq!(e.iter().filter(|e| e.contains(point)).count(), 1, "{syntax}: {e:?}");
+        let (out, noticed) = at_level_policy(debugged, syntax, &["unguaranteed"]).unwrap();
+        assert!(out.ends_with(b"E\n") && noticed == ["UNC019"], "{syntax}: {out:?} {noticed:?}");
+    }
 }

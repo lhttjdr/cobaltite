@@ -100,6 +100,11 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) moved_dbcs_literal: Cell<bool>,
     /// [MF] `old_nchar_literal` has taken a quoted literal for an NCHAR literal, see `value_or_dbcs_literal`.
     pub(crate) quoted_dbcs_literal: Cell<bool>,
+    /// [MF] Whether DBSPACE is turned, the other setting than the program has, for the statement or data description which
+    /// is lowered (`sem::Program::dbcs_space_turned`, HHBUCHCOMP08): what [`Self::micro_focus_dbcs`] gives for the DBCS
+    /// space of items and SPACE there. The programs it is in share it, as the same statement is lowered for all of them: a
+    /// GLOBAL item of one around it, used in a statement of this one, has the setting of that statement.
+    pub(crate) dbcs_space_turned: Rc<Cell<bool>>,
     /// Where the literal being lowered is written, when that is not the node which uses it: the
     /// definition of a constant, the VALUE of an item. [`Lowerer::bytes_of`] finds the codes of its
     /// characters there; see [`Lowerer::with_codes_of`].
@@ -114,6 +119,8 @@ pub(crate) struct Lowerer<'a> {
     /// (docs/unspecified-behaviour.md), as UDT042 and UDT043.
     pub(crate) notices: std::cell::RefCell<Vec<cobaltite_rules::unspecified::Notice>>,
     pub parameters: Vec<ItemId>,
+    /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
+    pub(crate) parameter_copies: Vec<(usize, usize)>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
@@ -374,6 +381,7 @@ fn program<'a>(
     let by_storage = rules.recursion == cobaltite_rules::Recursion::MicroFocus
         && (below(&p.node, "localStorageSection").is_some() || outer.as_ref().is_some_and(|o| o.is_recursive));
     let is_recursive = says("RECURSIVE") || unit == Some("method") || by_storage;
+    let dbcs_space_turned = outer.as_ref().map_or_else(Rc::default, |o| o.dbcs_space_turned.clone());
     let l = lowerer.insert(Lowerer {
         program: p,
         oracle: model.pro_cobol.then_some(model.oracle),
@@ -406,11 +414,13 @@ fn program<'a>(
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
         quoted_dbcs_literal: Cell::new(false),
+        dbcs_space_turned,
         codes_of: Default::default(),
         mixed_defined: Cell::new(false),
         dbcs_notice: std::cell::RefCell::new(None),
         notices: Default::default(),
         parameters: Vec::new(),
+        parameter_copies: Vec::new(),
         by_value: Vec::new(),
         returning: None,
         has_giving: false,
@@ -648,6 +658,13 @@ fn program<'a>(
         checks_parameter_count: p.settings.checks_parameter_count,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
+        // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
+        parameter_items: match p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
+            Some("MF" | "GC") => l.parameters.clone(),
+            _ => Vec::new(),
+        },
+        parameter_copies: l.parameter_copies.clone(),
+        gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
         by_value,
         has_giving: l.has_giving,
         returning,
@@ -1484,6 +1501,15 @@ impl<'a> Lowerer<'a> {
 
     /// The bytes of all occurrences.
     pub fn initial_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
+        // [MF] By the setting of DBSPACE where the item is described (HHBUCHCOMP08), see `sem::Program::dbcs_space_turned`.
+        let is_turned = self.program.dbcs_space_turned.contains(&(Rc::as_ptr(&self.program.items[id].node) as usize));
+        let outer = self.dbcs_space_turned.replace(is_turned);
+        let value = self.initial_value_here(id);
+        self.dbcs_space_turned.set(outer);
+        value
+    }
+
+    fn initial_value_here(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
         let clause = item.value_clause.clone().expect("the clause of the value");
         let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };

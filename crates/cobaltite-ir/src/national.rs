@@ -139,6 +139,7 @@ impl Lowerer<'_> {
     /// or an N literal, which DBCS"3" allows (HRCDRHCDIR2I). The space is that of the code page with DBSPACE, X'8140' in
     /// Shift JIS and X'A1A1' in EUC (the space B inserts, HRLHLHEDBC0N), and with NODBSPACE x"2020"
     /// (HRCDRHCDIR2J); NCHAR"2" sets DBSPACE. The code page is that of the source, as Micro Focus takes that of the locale.
+    /// DBSPACE is that of the statement or data description being lowered (`sem::Program::dbcs_space_turned`).
     pub(crate) fn micro_focus_dbcs(&self, n: bool) -> std::result::Result<[u8; 2], String> {
         let settings = &self.program.settings;
         // PIC G and G literals are of the directive DBCS (HRCDRHCDIR2I), which NCHAR excludes, also where DBCS"3"
@@ -173,7 +174,9 @@ impl Lowerer<'_> {
             }
             return Err("as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP".into());
         };
-        Ok(if settings.dbcs_space { code.space() } else { [b' ', b' '] })
+        // DBSPACE as at the statement or data description, which a later $SET can turn (HHBUCHCOMP08).
+        let dbcs_space = settings.dbcs_space != self.dbcs_space_turned.get();
+        Ok(if dbcs_space { code.space() } else { [b' ', b' '] })
     }
 
     /// [MF] A DBCS literal, `G"..."`, or `N"..."` with NSYMBOL"DBCS" (HRCDRHCDIR8A): its bytes in the code

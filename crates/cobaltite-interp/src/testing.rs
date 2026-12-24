@@ -86,7 +86,7 @@ impl Machine<'_> {
     /// The first program, called again at an entry point by what runs the tests.
     fn called_by_runner(&mut self, at: cobaltite_ir::BlockId) -> Result<i32, Failure> {
         let base = self.load(0).map_err(|p| p.at(0, &Position::default()))?;
-        self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new(), again: None };
+        self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new(), again: None, given_null: Vec::new() };
         (self.given, self.has_stopped) = (None, false);
         self.tell_addresses().map_err(|p| p.at(0, &Position::default()))?;
         self.run_at(at)

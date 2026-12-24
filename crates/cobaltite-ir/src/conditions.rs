@@ -157,17 +157,9 @@ impl Lowerer<'_> {
                     None => return error(node, format!("{} is not a condition", text_of(node))),
                 }
             }
+            "omittedArgumentCondition" => out.push(Item::Condition(self.observed(self.omitted(node)?, node))),
+            "instanceCondition" => out.push(Item::Condition(self.observed(self.instance_condition(node)?, node))),
             // The kinds of simple conditions which are not executed, each with its page.
-            "omittedArgumentCondition" => {
-                return error(node, format!(
-                    "not supported: the omitted-argument condition {} (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7), as Cobaltite does not \
-                     execute it yet",
-                    upper(node)
-                ))
-            }
-            "instanceCondition" => {
-                return error(node, format!("not supported: the instance-of condition {} (HRLHLHPDF60M), as Cobaltite does not execute it yet", upper(node)))
-            }
             "containsCondition" => {
                 return error(node, format!(
                     "not supported: {}, a contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as Cobaltite does \
@@ -186,6 +178,66 @@ impl Lowerer<'_> {
             _ => return internal(node, "a kind of condition"),
         }
         Ok(())
+    }
+
+    /// The omitted-argument condition, `data-name-1 IS [NOT] OMITTED` (ISO/IEC FCD 1989:2001 8.8.4.1.7), by the rules of:
+    /// - Micro Focus: HRLHLHPDF60L, from level 12 (see `before_net_express_4`); data-name-1 is a formal
+    ///   parameter of the source element (syntax rule 1);
+    /// - GnuCOBOL: no manual of 3.2 tells it. The OpenCOBOL 1.1 Programmers Guide (2009) has it as a class condition,
+    ///   whose identifier "must be a LINKAGE SECTION item defined on the USING clause" (6.1.4.2.2, note 6, p. 6-6), and
+    ///   cobc 3.2 (measured 2026-12-25, -std=default and mf) finds omitted what OMITTED and a trailing argument left out
+    ///   give, as Micro Focus and the FCD tell (general rule 1). A parameter passed on while omitted, and a null address,
+    ///   which no document tells, are the points UCA001 and UCA002, decided where they happen in the interpreter.
+    ///
+    /// Others are refused, as only these manuals were read for it. So is the condition in a program for CICS, which CICS
+    /// gives DFHEIBLK and DFHCOMMAREA, and in one with an ENTRY statement, as only ENTRY with the name alone is executed,
+    /// and passes nothing to the parameters of the PROCEDURE DIVISION header.
+    fn omitted(&self, node: &Rc<Tree>) -> Result<Condition> {
+        use cobaltite_semantics::{Definition, Target};
+        let text = upper(node);
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let family = syntax.split(':').next().unwrap_or_default();
+        let rule = match family {
+            "MF" => "HRLHLHPDF60L, syntax rule 1",
+            "GC" => "OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6",
+            _ => {
+                return error(node, format!(
+                    "not supported: the omitted-argument condition {text} (ISO/IEC FCD 1989:2001 8.8.4.1.7) by the rules of {}, as \
+                     Cobaltite executes it only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL",
+                    if family.is_empty() { "no dialect" } else { family }
+                ))
+            }
+        };
+        if let Some(why) = self.before_net_express_4("the omitted-argument condition", &text) {
+            return error(node, why);
+        }
+        if self.cics_area.is_some() {
+            return error(node, format!(
+                "not supported: the omitted-argument condition {text} in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, \
+                 while the condition is told for the arguments of a CALL (HRLHLHPDF60L)"
+            ));
+        }
+        let division = std::iter::successors(Some(node.clone()), |n| n.parent()).find(|n| n.is_node_named("procedureDivision"));
+        if division.is_some_and(|d| has_below(&d, "entryStatement")) {
+            return error(node, format!(
+                "not supported: the omitted-argument condition {text} in a program with an ENTRY statement, as a CALL of an entry point \
+                 passes nothing to the parameters of the PROCEDURE DIVISION header here (only ENTRY with the name alone is executed, \
+                 HRLHLHPDF902), so what the condition is then is not known"
+            ));
+        }
+        let Some(name) = node.child_named("dataName") else { return internal(node, "an omitted-argument condition without its data-name") };
+        let n = match self.resolved(&name)? {
+            Some(Target { program, definition: Definition::Item(i) }) if program == self.id => self.parameters.iter().position(|&p| p == i),
+            _ => None,
+        };
+        let Some(n) = n else {
+            return error(&name, format!(
+                "{} is not a formal parameter of this program, which the data-name of the omitted-argument condition {text} has to be ({rule})",
+                upper(&name)
+            ));
+        };
+        let c = Condition::Omitted(n);
+        Ok(if node.has_child("not") { Condition::Not(Box::new(c)) } else { c })
     }
 
     /// A condition-name (or the name of a switch status) written as the object of a relation condition, as in `IF A = C`,
@@ -834,6 +886,11 @@ fn parenthesized_identifier(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     inner.is_node_named("identifierAtom").then_some(inner)
 }
 
+/// Whether there is a node of this name below, not in the programs which are in this one.
+fn has_below(node: &Rc<Tree>, name: &str) -> bool {
+    node.children().iter().any(|c| c.is_node_named(name) || (!c.is_node_named("sourceUnit") && has_below(c, name)))
+}
+
 pub(crate) fn not(c: Condition) -> Condition {
     Condition::Not(Box::new(c))
 }
@@ -989,7 +1046,16 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
             if allowed { Ok(o) } else { error(node, "only an integer with USAGE DISPLAY can be compared with characters") }
         }
         Value::Address(_) => unreachable!("was looked at before"),
-        Value::Expression(_) => error(node, "an arithmetic expression cannot be compared with characters"),
+        // A numeric operand compared with characters "must be an integer data item or an integer literal": Micro Focus
+        // HRLHLHPDF60C (ED 2.1-2.3, VC 3.0-11.0; ja body HRLHLHDPF608 of ED 2.3; VC 12.0 ijW50SIhwvZIpfrdytckiQ),
+        // ANSI X3.23-1985 6.3.1.1.2 (VI-55), ISO/IEC FCD 1989:2001 8.8.4.1.1.4; Enterprise COBOL 4.2 Table 24 allows
+        // no comparison of an arithmetic expression with alphanumeric items. cobc 3.2 accepts it (T0422, GC only).
+        Value::Expression(_) => error(
+            node,
+            "an arithmetic expression cannot be compared with characters: a numeric operand compared with characters must be \
+             an integer data item or an integer literal (Micro Focus HRLHLHPDF60C; ANSI X3.23-1985 6.3.1.1.2; ISO/IEC FCD 1989:2001 8.8.4.1.1.4; \
+             IBM Enterprise COBOL 4.2 Language Reference, Table 24, p. 282)",
+        ),
     };
     let (mut a, mut b) = (characters(a)?, characters(b)?);
     if !lowerer.program.settings.removes_signs {
@@ -1119,4 +1185,20 @@ struct Form {
     evaluated: bool,
     /// An operator came before in the same condition: the relation is an abbreviation.
     abbreviated: bool,
+}
+
+impl Lowerer<'_> {
+    /// [MF] Why `what` is refused at a level of Micro Focus before 12: the omitted-argument and instance-of conditions came
+    /// with Net Express 4.0 and Server Express 4.0, whose Language Reference has them (lrpdf6: "The simple conditions are
+    /// the relation, class, condition-name, switch-status, sign and omitted-argument conditions"; lhpdf60l and lhpdf60m of
+    /// Server Express 4.0 SP1 and later). Those of Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1 and Object
+    /// COBOL 4.1 have neither: their simple conditions are "the relation, class, condition-name, switch-status, and sign
+    /// conditions" (lrpdf6), and no page tells of an instance-of condition.
+    pub(crate) fn before_net_express_4(&self, what: &str, text: &str) -> Option<String> {
+        let level = self.program.settings.rules.mf_level().filter(|&l| l < 12)?;
+        Some(format!(
+            "not supported: {what} {text} at level {level} of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 \
+             (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"
+        ))
+    }
 }

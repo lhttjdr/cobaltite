@@ -178,6 +178,12 @@ pub struct Program {
     /// those after a `$SET SPZERO`, before the program or in it, up to a `$SET NOSPZERO` ("$SET: Any", Phase Both,
     /// HRCDRHCDIR64). The programs in it have the same set.
     pub spaces_zero: Rc<std::collections::HashSet<usize>>,
+    /// [MF] The statements and data description entries compiled with the other setting of DBSPACE than `settings` has,
+    /// by the address of their node (`Rc::as_ptr`), such as `moveStatement` and `dataDescriptionEntry`: those after a
+    /// `$SET DBSPACE` or `NODBSPACE` in the program, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to
+    /// 2.3), up to one which sets it back: a later $SET counts for what is compiled after it (HHBUCHCOMP08 of Enterprise
+    /// Developer 2.3). The programs in it have the same set.
+    pub dbcs_space_turned: Rc<std::collections::HashSet<usize>>,
     /// Options and other directives which are not supported, and why. They are in the program, before
     /// it, or after it if it is the last one.
     pub refused: Vec<(Rc<Tree>, String)>,

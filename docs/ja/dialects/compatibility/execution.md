@@ -44,7 +44,29 @@ Micro Focus については、その Language Reference によります：
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
 - Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。ただし、整数でないもの（`GIVING` の後の英数字項目など）から `RETURN-CODE` を得ることは拒否します。
 
-`RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。IBM のマニュアルがこれを未定義としているためです。`OMITTED` のパラメータを使うことはエラーです。`IF X OMITTED` でそれを調べることはサポートしておらず、`CALL` の `SIZE` と `UNSIGNED` もサポートしていません。
+`RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。IBM のマニュアルがこれを未定義としているためです。`OMITTED` のパラメータを使うことはエラーで、`CALL` の `SIZE` と `UNSIGNED` はサポートしていません。条件 `IF X IS OMITTED` は IBM の規則では拒否します（[後述](#the-omitted-argument-condition)）。
+
+<a id="the-omitted-argument-condition"></a>
+### 省略引数条件
+
+`data-name-1 IS [NOT] OMITTED` は Micro Focus と GnuCOBOL の規則で実行し、ほかの方言の規則では拒否します。`CALL` が `OMITTED` を与えたとき、末尾の引数を省略したとき、またはこの条件が真である自分のパラメータを全体のまま渡したときに真です。
+
+- Micro Focus：HRLHLHPDF60L。ISO/IEC FCD 1989:2001 8.8.4.1.7 と同じ。data-name-1 はプログラムの仮パラメータでなければなりません（構文規則 1）。ほかの項目はプログラムの実行前に拒否します。
+- Micro Focus、渡すこと：一般規則 1c は渡し方を指定していません。そのため、省略されたパラメータを全体のまま `BY REFERENCE`、`BY CONTENT`、`BY VALUE` で渡すと、呼ばれたプログラムでも省略されています。このときコピーは作りません。
+- Micro Focus、`SET ADDRESS`：省略されたパラメータに `SET ADDRESS` でアドレスを与えてから渡したとき、呼ばれたプログラムが何を得るかを述べるページはありません。その `CALL` は拒否します。
+- Micro Focus、版：この条件は Net Express 4.0 と Server Express 4.0（レベル 12）からです。その Language Reference は単純条件の中にこれを挙げています（lrpdf6）。Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1、Object COBOL 4.1 のものは関係条件、字類条件、条件名条件、スイッチ状態条件、符号条件だけを挙げています。レベル 12 未満ではプログラムの実行前に拒否します。
+- GnuCOBOL：3.2 のマニュアルにはありません。OpenCOBOL 1.1 Programmers Guide（2009）はこれを字類条件として持ち、その項目は「must be a LINKAGE SECTION item defined on the USING clause」です（6.1.4.2.2、注 6、p. 6-6）。cobc 3.2 はほかの項目も受け付けますが、ガイドが認めないのでここでは拒否します。
+- GnuCOBOL、文書が述べていないこと：[未規定動作のポリシー](../../unspecified-behaviour.md#登録済みの点)の二つの点で、既定では拒否し、`measured` は cobc 3.2 と同じに動きます（`-std=default` と `mf` で測定）。
+  - `UCA001`：省略されたパラメータを全体のまま `BY REFERENCE` で渡すこと。それを渡す `CALL` で拒否します。
+  - `UCA002`：引数としての空アドレス（`NULL`、またはアドレスのない `BASED` 項目）と、`SET ADDRESS` でアドレスが変わったパラメータ。`IS OMITTED` を評価する箇所で拒否します。`measured` では、cobc 3.2 と同じく条件はパラメータの今のアドレスに従います：省略されたパラメータにアドレスを与えると偽、あったパラメータを `NULL` にすると真です。渡すときは、そのアドレスで渡します。
+  - 省略されたパラメータの `BY CONTENT` のコピーで cobc 3.2 はシグナルで止まります。ここでは、パラメータにない記憶域をコピーが使うので、`CALL` はエラーで終わります。
+- プログラムの実行前に拒否：CICS のプログラム（CICS が DFHEIBLK と DFHCOMMAREA を与える）、および `ENTRY` 文のあるプログラム。ここでは入口点の `CALL` は見出しのパラメータに何も渡さないためです。
+- 評価する場所で拒否：どの `CALL` も起動していない主プログラム。cobc 3.2 は `USING` のあるプログラムから実行可能プログラムを作りません。
+- ほかの方言：省略されたパラメータは渡されません。その `ADDRESS OF` のレコードとしても渡されず、`CALL` はエラーで終わります。
+- Java とコンパイル済みプログラムはこの条件を、そのページを示して拒否します。
+- 渡すこと：コンパイル済みプログラムは `run` と同じです。Micro Focus ではパラメータを省略として渡し、GnuCOBOL ではそれを渡す `CALL` で `UCA001` を拒否します。`UCA001` を受け入れたときは、GnuCOBOL のパラメータを全体のまま `BY REFERENCE` で渡すすべての `CALL` について、一度も省略されないものも含めてコンパイルを拒否します。コンパイル済みプログラムはその警告を出せないためです。`SET ADDRESS` の後はパラメータの今のアドレスを渡し、Micro Focus では `run` と同じく、アドレスを与えられた省略パラメータを拒否します。Java は、そこで省略されうるパラメータを渡す `CALL` や `INVOKE` を、何かを実行する前に拒否します：最初のプログラムのパラメータと、`ADDRESS OF` を使うパラメータです。プログラムやメソッドが使うほかのパラメータは、Java が翻訳するどの `CALL` と `INVOKE` も与えます。
+- 渡すことのテスト：`omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001` と `set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l`（cobaltite-cli、`tests/compile.rs`）、`omitted_parameter_and_set_address_hrlhlhpdf60l_uca002`（cobaltite-interp、`tests/programs.rs`）、`omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l`（cobaltite-java、`tests/micro_focus.rs`）。
+- テスト：`omitted_argument_condition_hrlhlhpdf60l`、`omitted_argument_condition_of_gnucobol_uca001_uca002`、`omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l`、`omitted_argument_condition_refused_hrlhlhpdf60l`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`micro_focus_instance_of_hrlhlhpdf60m`（メソッドの中、`tests/objects.rs`）、`omitted_argument_condition_is_not_translated_hrlhlhpdf60l`（cobaltite-java、`tests/micro_focus.rs`）、`omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m`（cobaltite-cli、`tests/compile.rs`）。
 
 `SORT` は、キーが同じレコードおよび出現の順序を常に保ちます。cobc 3.2 は表についてはそうせず、`DUPLICATES` があっても同様です。プログラムの二つの `SORT` が同じ作業ファイルを使い、二つ目にだけ `COLLATING SEQUENCE` がある場合、cobc はそれを両方に使います。
 
@@ -667,6 +689,8 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読
 | 最初のプログラムのパラメータ | ✔ `--input` の記述どおり。`PARM` としても |
 | Micro Focus の `ENTRY` | ◐ 名前だけのもの。一番外側のプログラムの中で、そのプログラム自体が呼ばれた後に。`USING` 付きのもの、前の文から制御が来るときはサポートしません。[mfunit.md](../../execution/mfunit.md#entry) を参照 |
 | `CALL` および `PROCEDURE DIVISION` の見出しでの `BY VALUE` と `RETURNING`、`OMITTED` | ◐ [後述](#by-value-と-returning)を参照 |
+| 省略引数条件 `IS OMITTED` | ◐ Micro Focus と GnuCOBOL の規則で。[前述](#the-omitted-argument-condition)を参照 |
+| Micro Focus の INSTANCE OF 条件 `IS INSTANCE OF` | ◐ COBOL で書かれたクラス。[oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) を参照 |
 | 順ファイルと `LINE SEQUENTIAL` ファイル、長さの異なるレコード、`FILE STATUS` | ✔ Micro Focus では、そのマニュアルが記述するヘッダ付きで。ただしファイルの作成時刻は除く。短いレコードはヘッダ込みで 8 バイトを占める（こちらの解釈による） |
 | 副キーを持つ索引ファイル | ✔ 順ファイルとして保持する；他の製品のものは読めない |
 | 相対ファイル | ✔ GnuCOBOL と同じ形で保持する |

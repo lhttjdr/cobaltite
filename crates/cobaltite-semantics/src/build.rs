@@ -46,16 +46,21 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
             // Those in it are for the programs in it as well.
-            let (settings, assigned, spaces_zero) = match parent {
-                Some(p) => (model.programs[p].settings.clone(), model.programs[p].assigned.clone(), model.programs[p].spaces_zero.clone()),
+            let (settings, assigned, spaces_zero, dbcs_space_turned) = match parent {
+                Some(p) => {
+                    let parent = &model.programs[p];
+                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone())
+                }
                 None => {
-                    let (settings, assigned, changes) = options.of_unit(&c);
+                    let (settings, assigned, changes, dbcs_space) = options.of_unit(&c);
                     let spaces_zero = crate::options::statements_with_spaces_zero(&c, settings.spaces_zero, &changes);
-                    (settings, Rc::new(assigned), Rc::new(spaces_zero))
+                    let dbcs_space_turned = crate::options::turned_dbcs_space(&c, settings.dbcs_space, &dbcs_space);
+                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned))
                 }
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, encodings);
             p.spaces_zero = spaces_zero;
+            p.dbcs_space_turned = dbcs_space_turned;
             p.refused.extend(options.refused());
             // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
             // Database Access Preprocessors, pda1742952467598).
@@ -130,6 +135,7 @@ fn program(
         settings,
         assigned,
         spaces_zero: Rc::default(),
+        dbcs_space_turned: Rc::default(),
         refused: Vec::new(),
         items: Vec::new(),
         conditions: Vec::new(),
