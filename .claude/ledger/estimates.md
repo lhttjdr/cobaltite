@@ -381,3 +381,15 @@ Retro: review returns are now the main cost driver (T0415 3 rounds). Briefs must
 | T0423 | S | 1.0 | 37 | 0.62 | defect confirmed; GC policy point UDT044 added after review |
 
 Retro: two batches in one box round (20 min of merging). Review rounds remain the cost driver; the policy point (refuse/measured/unguaranteed) must be in the brief whenever a GC measurement is involved. Median |factor−1| of last 10 ≈ 0.55 (down from 0.7).
+
+### Batch 247 (2026-12-25, main a5d096140)
+
+| Task | Est h | Actual min | Factor | Why |
+| --- | --- | --- | --- | --- |
+| T0411 | 2.5 | 149 | 0.99 | Two review returns: global flag, then decision applied per command and before diagnostics |
+| T0416 | 2.0 | 67 | 0.56 | One return: OPEN-time refusal moved to run start |
+| T0421 | 0.5 | 9 | 0.30 | Docs only |
+| T0427 | 0.5 | 24 | 0.80 | One return: ended flag |
+| T0428 | 1.0 | 33 | 0.55 | One return: level-88 regression at <=15 |
+
+Retro: high priority is done (240/240). Review returns were again the cost driver: T0411 grew because "every command" was not listed in the brief (run/compile/java/test, check/lint/flow/uses/layout, analyze/export/index, and "before any diagnostic"). Briefs for a decision taken at read time must list every entry path and say "decide before any message". Merge brief miscounted points (228 vs 229): give the count as "recompute", not a number. Median |factor-1| of the last 10 (T0419 T0424 T0413 T0423 + these 5 + T0418): about 0.45, down from 0.55.

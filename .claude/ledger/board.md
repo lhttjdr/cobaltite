@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 04:06)
+# Board (updated 2026-12-25 04:50)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,21 +8,14 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 233/240 merged, 6 active, 0 blocked | 99% of 364.1 h | 137.9 | 2.2 h | see 进度 | 0 without estimate |
-| Medium priority | 62/96 merged, 0 active, 3 blocked | 54% of 155.5 h | 34.0 | 72.1 h | see 进度 | 6 without estimate |
+| High priority | 240/240 merged, 0 active, 0 blocked | 100% of 364.1 h | 140.2 | 0.0 h | see 进度 | 0 without estimate |
+| Medium priority | 62/100 merged, 0 active, 3 blocked | 53% of 157.3 h | 34.0 | 73.8 h | see 进度 | 6 without estimate |
 | Low priority | 18/58 merged, 0 active, 8 blocked | 37% of 63.1 h | 7.7 | 39.7 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0411](tasks/T0411-mixed-line-endings.md) | Core: a lone LF in a CRLF file is not its own line (sticky line endings) — wrong line numbers, maybe merged comment lines | runtime-engineer | high | running | 70% | none |
-| [T0416](tasks/T0416-idxformat-extfh.md) | MF: IDXFORMAT"3" refused without indexed files; extfh.cfg / $EXTFH not read and nothing says so | runtime-engineer | high | running | 75% | T0401 (options.rs) |
-| [T0427](tasks/T0427-abbrev-relation-carry-over.md) | After `A = 1 OR F-ON`, the subject and operator still carry into a later `AND = 3` | runtime-engineer | high | running | 70% | T0423 |
-| [T0428](tasks/T0428-dbcs-quoted-literal-alnum.md) | MF 16-18: a quoted literal of DBCS characters only (no N/G) is alphanumeric, not NCHAR (AMC white paper 6.1-2) | runtime-engineer | high | running | 70% | claims: national/DBCS literal classification (semantics/ir), tests, docs/execution/national-dbcs.md (en/zh/ja) |
-| [T0413](tasks/T0413-float-uar001.md) | MF: COMP-1/COMP-2 arithmetic and comparison as registered unspecified point UAR001 | runtime-engineer | high | ready-to-merge | 100% | none |
-| [T0423](tasks/T0423-relation-with-condition-name.md) | IF A = FLAG-88 / WHEN = FLAG-88 silently runs as IF FLAG-88 | runtime-engineer | high | ready-to-merge | 100% | T0418 |
-| [T0421](tasks/T0421-evaluate-paren-docs.md) | Docs for T0418: cobc EVALUATE measurement and test names | docs-writer | high | planned | 0% | T0418, T0413 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -92,7 +85,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 04:06)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 04:50)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -253,13 +246,20 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0408](tasks/done/T0408-procobol-tab-unspecified-point.md) | Pro*COBOL: tab in an EXEC SQL line as a registered unspecified point (unguaranteed: compiler tab stops) | grammar-engineer | high | merged | 100% | batch 242 merged (Unspecified.java regenerated there) |
 | [T0409](tasks/done/T0409-mf-23u2-directive-set-audit.md) | Audit: a typical MF 2.3U2 (UNIX) directive set — what Cobaltite does with each directive and value | runtime-engineer | high | merged | 100% | none |
 | [T0410](tasks/done/T0410-paren-operand-string-receiver.md) | Parenthesized non-numeric operand and STRING INTO non-alphanumeric: page-citing refusals, registered points, dialect rule for STRING | runtime-engineer | high | merged | 100% | T0407 (condition positions in the same reader), batch 242 (Unspecified.java) |
+| [T0411](tasks/done/T0411-mixed-line-endings.md) | Core: a lone LF in a CRLF file is not its own line (sticky line endings) — wrong line numbers, maybe merged comment lines | runtime-engineer | high | merged | 100% | none |
 | [T0412](tasks/done/T0412-violations-compiler-messages.md) | Research: what MF 2.3 / Pro*COBOL do with the rule violations behind the 7 failures (message severity, extensions, dialect rules) | manual-researcher | high | merged | 100% | none |
+| [T0413](tasks/done/T0413-float-uar001.md) | MF: COMP-1/COMP-2 arithmetic and comparison as registered unspecified point UAR001 | runtime-engineer | high | merged | 100% | none |
 | [T0414](tasks/done/T0414-bwz-currency.md) | MF: NOBWZSTAR silently ignored on PIC *; currency symbol default takes backslash and yen | runtime-engineer | high | merged | 100% | none |
 | [T0415](tasks/done/T0415-dialect-version-config.md) | Project setup: dialect = "MF:2.3U2" in cobaltite.toml, and --dialect MF:<version> without --rules | runtime-engineer | high | merged | 100% | none |
+| [T0416](tasks/done/T0416-idxformat-extfh.md) | MF: IDXFORMAT"3" refused without indexed files; extfh.cfg / $EXTFH not read and nothing says so | runtime-engineer | high | merged | 100% | T0401 (options.rs) |
 | [T0417](tasks/done/T0417-mf-copybook-relative.md) | MF: copybook next to the program not found when the program is given by a relative path | runtime-engineer | high | merged | 100% | none |
 | [T0418](tasks/done/T0418-evaluate-paren-structural.md) | EVALUATE subject/WHEN object in parentheses; condition-reader structural refusals as internal errors | runtime-engineer | high | merged | 100% | T0410 (same reader; start from its tip once ready) |
 | [T0419](tasks/done/T0419-mf-cobcpy-copypath.md) | MF copybook search: COBCPY / COPYPATH as explicit settings, full search order (HHBUCHCOMP0D) | runtime-engineer | high | merged | 100% | T0417 (same util::find / copybook search; start from its tip once reviewed) |
+| [T0421](tasks/done/T0421-evaluate-paren-docs.md) | Docs for T0418: cobc EVALUATE measurement and test names | docs-writer | high | merged | 100% | T0418, T0413 |
+| [T0423](tasks/done/T0423-relation-with-condition-name.md) | IF A = FLAG-88 / WHEN = FLAG-88 silently runs as IF FLAG-88 | runtime-engineer | high | merged | 100% | T0418 |
 | [T0424](tasks/done/T0424-browser-research-sweep.md) | Re-search recent 'not found' conclusions with a real browser (Google/Bing/DDG via Playwright) | manual-researcher | high | merged | 100% | updated: 2026-12-25 03:48 |
+| [T0427](tasks/done/T0427-abbrev-relation-carry-over.md) | After `A = 1 OR F-ON`, the subject and operator still carry into a later `AND = 3` | runtime-engineer | high | merged | 100% | T0423 |
+| [T0428](tasks/done/T0428-dbcs-quoted-literal-alnum.md) | MF 16-18: a quoted literal of DBCS characters only (no N/G) is alphanumeric, not NCHAR (AMC white paper 6.1-2) | runtime-engineer | high | merged | 100% | claims: national/DBCS literal classification (semantics/ir), tests, docs/execution/national-dbcs.md (en/zh/ja) |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
@@ -296,6 +296,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0422](tasks/T0422-paren-numeric-vs-alnum.md) | (N) compared with an alphanumeric item: refusal cites no page; GC accepts | manual-researcher | medium | planned | 0% | T0418 |
 | [T0425](tasks/T0425-lsp-gui-storage-unchecked.md) | LSP hover and GUI inspector show layouts at versions whose storage rules are unchecked | runtime-engineer | medium | planned | 0% | T0415 |
 | [T0426](tasks/T0426-mf-omitted-instance-of.md) | MF: implement IS OMITTED and INSTANCE OF conditions (now refused) | runtime-engineer | medium | planned | 0% | T0418, T0423 |
+| [T0429](tasks/T0429-line-endings-followups.md) | Line endings: export test; accepted-point warnings in the analyze/export graph | runtime-engineer | medium | planned | 0% | T0411 |
+| [T0430](tasks/T0430-idxformat-external-followups.md) | IDXFORMAT: EXTERNAL file across programs; compile case for GLOBAL/EXTERNAL propagation | runtime-engineer | medium | planned | 0% | T0416 |
+| [T0431](tasks/T0431-dbcs-literal-followups.md) | Quoted DBCS literal: LENGTH/BYTE-LENGTH at MF <=15; operand flag for the 6.1 note | runtime-engineer | medium | planned | 0% | T0428 |
+| [T0432](tasks/T0432-zh-ja-broken-anchor.md) | Fix 4 broken zh/ja links to #points-of-exec-sql | docs-writer | medium | planned | 0% |  |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |

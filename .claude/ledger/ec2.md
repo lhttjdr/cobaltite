@@ -6,9 +6,6 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0427 runtime-engineer since 2026-12-25 04:05: check, interp programs, rules unspecified/manual_pages, java unspecified; own target w/t0427-abbrev-carry
-- T0428 runtime-engineer since 2026-12-25 03:57: check, interp micro_focus_dbcs + ir tests; own target w/t0428-dbcs-literal
-- T0411 runtime-engineer since 2026-12-25 03:51: merge main, check, cli/core/parser/backend/ir tests, golden full; own target w/t0411-mixed-line-endings
 
 
 
@@ -69,7 +66,9 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 04:51 merge-247 (batch 247: T0411 0e8eb9934, T0416 88b76f0f7, T0421 9bbc60734, T0427 b8795e628, T0428 afab3076f) used ~10 min on the box (green; evidence README en/zh/ja all sections kept (T0418 Tests line from T0421 is the superset), unspecified-behaviour status line recounted from unspecified/*.toml to 229 (UDT 4, UAR 1, USR 2; 226+USR001+USR002+UDT045, the brief said 228), Unspecified.java auto-merged and its sync test passed; reference README/SHA256SUMS merged cleanly; split.mjs --check 4 broken anchors, same as main before; check 0 warnings x3, 255 binaries 3317/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 84 (merge slot, wait 0), mq 21, total_secs 266; main a5d096140 pushed; worktree, branch and w/merge-247, w/t0411*,t0416*,t0421*,t0427*,t0428* removed; merge-warm kept)
 - 2026-12-25 03:48 T0416 runtime-engineer used ~30 min (check 0 warnings; rules all, runtime handler, interp mf_run_time_directives + micro_focus, cli compile; target/tmp removed; box left up)
+- 2026-12-25 04:16 T0416 runtime-engineer used ~8 min (review rework: check 0 warnings; rules all, runtime handler 3/3, interp mf 9/9 + 171/171, cli compile 1/1; target/tmp removed; box left up)
 - 2026-12-25 03:21 T0415 runtime-engineer used ~2 min (round 3: check 0 warnings, cli rules 5/5 + json 20/20, manual_pages 3/3; 957783c1f; target/tmp removed; box left up for the PM)
 - 2026-12-25 03:10 T0408 grammar-engineer used ~5 min (red fix f00d9c708: check 0 warnings, rules all, cli input; target/tmp removed; box left up)
 - 2026-12-25 02:49 T0410 runtime-engineer used ~5 min (review fixes ad796c346: check 0 warnings, interp 3 binaries, rules unspecified+manual_pages, cli 2, java 2 green; target/tmp removed; box left up)
@@ -586,3 +585,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 01:31 pm: box down (idle, T0387 tested; T0399/T0404 still coding). Round 23:41-01:31 ~1.8 h, ~$2.7.
 - 2026-12-25 01:32 pm: MISTAKE: the 01:31 down cut T0404 full test run (it started between my rustc check and down). Lesson: before down, also ask running agents / check their last log lines, not only pgrep.
 - 2026-12-25 01:42 pm: box up (user approved) for T0404 + T0399 tests, then batch 242.
+- 2026-12-25 04:36 pm: user approved restart after the 04:41 auto-stop for batch 247 (T0411 T0416 T0421 T0427 T0428), about 1 h.
+- 2026-12-25 04:41 pm: box restarted (same instance, new IP 54.250.164.252) for batch 247. Previous round 01:41-04:41 about $3.5.
+- 2026-12-25 04:49 pm: batch 247 green (3317 unit, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, Oracle 84, MQ 21, 0 warnings), pushed a5d096140. Box down 04:49. Round 04:41-04:49 about $0.3; today about $6.5. Old merged dirs deleted, disk 46%.
