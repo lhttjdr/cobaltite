@@ -676,46 +676,55 @@ impl Interpreted {
         self
     }
 
-    /// Why the interpreter cannot give a CHARF bind the size which Oracle gives it, or `None`: the
-    /// interpreter binds a CHARF host variable or element of a host table as a CHAR of the bytes
-    /// of the item, as the database path does (Pro*COBOL Programmer's Guide 19c, 4.1.2.2
-    /// GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387), and counts the bytes of a CHAR in UTF-8
-    /// (AL32UTF8), which are not those of the item in another character set; where NLS_LANG is not
-    /// that of the database, Oracle Database Free 23.26.4 gives PL/SQL a larger CHAR (12 bytes for
-    /// a PIC X(4) with NLS_LANG in JA16SJIS or US7ASCII at a database in AL32UTF8, 8 with NLS_LANG
-    /// in AL32UTF8 or US7ASCII at one in JA16SJIS; ledger T0384-afc.out, T0387-afcm.out), which no
-    /// manual tells (OCI Programmer's Guide 19c, GUID-2A4C92CD). Without `connect` the interpreter
-    /// stands for a database in AL32UTF8.
-    fn unsized_charf(&self) -> Option<String> {
+    /// The character sets of NLS_LANG and of the database, as names of Oracle: without NLS_LANG
+    /// AL32UTF8, and without `connect` the interpreter stands for a database in AL32UTF8, as it
+    /// counts the bytes of texts in UTF-8.
+    fn charsets(&self) -> (&'static str, String) {
         let client = self.client.0.map_or("AL32UTF8", |c| c.name());
         let database = self.inner.as_ref().and_then(|inner| inner.charset()).unwrap_or_else(|| "AL32UTF8".into());
-        if client != "AL32UTF8" {
-            Some(format!("NLS_LANG in {client}"))
-        } else if !database.eq_ignore_ascii_case("AL32UTF8") {
-            Some(format!("a database in {database}"))
-        } else {
-            None
-        }
+        (client, database)
     }
 
     /// A block (or CALL) `text` which may give a value to one of its CHARF binds (`charf[i]` for
-    /// the bind i; `given_values` of to_database.rs) where [`Interpreted::unsized_charf`]: refused
-    /// before it runs. By default USQ051 refuses it before (to_database.rs, `usq051_before`, as
-    /// [`Database::charsets_differ`] is true then), so this is the place of `measured`, whose cut
-    /// needs the size of Oracle. A block which only reads such a bind runs: its value is as it
-    /// came (`LENGTH(:C)` of "AB  " is 4 in each of the measured cases).
+    /// the bind i; `given_values` of to_database.rs), where NLS_LANG or the database is not in
+    /// AL32UTF8: refused before it runs. The interpreter binds a CHARF host variable or element of
+    /// a host table as a CHAR of the bytes of the item, as the database path does (Pro*COBOL
+    /// Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387), but counts the
+    /// bytes of a CHAR in UTF-8 (AL32UTF8), which are not those of the item in another set.
+    /// - NLS_LANG in the set of the database, not AL32UTF8 (JA16SJIS at a database in JA16SJIS):
+    ///   Oracle gives PL/SQL the CHAR of the bytes in that set, which the interpreter does not
+    ///   count: refused at every level, as USQ051 does not refuse it before
+    ///   ([`Database::charsets_differ`] is false, as for Oracle).
+    /// - NLS_LANG in another set than the database: Oracle Database Free 23.26.4 gives PL/SQL a
+    ///   larger CHAR (12 bytes for a PIC X(4) with NLS_LANG in JA16SJIS or US7ASCII at a database
+    ///   in AL32UTF8, 8 with NLS_LANG in AL32UTF8 or US7ASCII at one in JA16SJIS; ledger
+    ///   T0384-afc.out, T0387-afcm.out), which no manual tells (OCI Programmer's Guide 19c,
+    ///   GUID-2A4C92CD), and cuts a longer value when it comes back. By default USQ051 refuses the
+    ///   block before (to_database.rs, `usq051_before`), so this is the place of `measured`.
+    /// A block which only reads such a bind runs: its value is as it came (`LENGTH(:C)` of "AB  "
+    /// is 4 in each of the measured cases).
     fn charf_given_unsized(&self, text: &str, charf: &[bool]) -> database::Answered<()> {
-        let Some(why) = self.unsized_charf() else { return Ok(()) };
+        let (client, database) = self.charsets();
+        if client == "AL32UTF8" && database.eq_ignore_ascii_case("AL32UTF8") {
+            return Ok(());
+        }
         let given = super::to_database::given_values(text);
         if !charf.iter().enumerate().any(|(i, c)| *c && given.get(i).copied().unwrap_or(true)) {
             return Ok(());
         }
+        if database.eq_ignore_ascii_case(client) {
+            return Err(database::Failed::Refused(format!(
+                "not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG and the \
+                 database in {client}: Oracle gives PL/SQL a CHAR of the bytes of the item in {client} (Pro*COBOL Programmer's Guide 19c, \
+                 4.1.2.2 GUID-C6E97CC3), and the interpreter counts the bytes of a CHAR in AL32UTF8, not in {client} (T0391)"
+            )));
+        }
         Err(database::Failed::Refused(format!(
-            "not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with {why}: the interpreter \
-             counts the bytes of a CHAR in AL32UTF8, which are not those of the item in another character set, and where NLS_LANG is not \
-             the character set of the database Oracle Database Free 23.26.4 gives PL/SQL a larger CHAR (12 bytes for a PIC X(4) from \
-             JA16SJIS to AL32UTF8) and cuts a longer value to the bytes when it comes back (USQ051), a size which no manual tells (OCI \
-             Programmer's Guide 19c, GUID-2A4C92CD; T0391)"
+            "not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG in {client} \
+             and a database in {database}: the interpreter counts the bytes of a CHAR in AL32UTF8, which are not those of the item in \
+             another character set, and where NLS_LANG is not the character set of the database Oracle Database Free 23.26.4 gives \
+             PL/SQL a larger CHAR (12 bytes for a PIC X(4) from JA16SJIS to AL32UTF8) and cuts a longer value to the bytes when it \
+             comes back (USQ051), a size which no manual tells (OCI Programmer's Guide 19c, GUID-2A4C92CD; T0391)"
         )))
     }
 
@@ -1085,11 +1094,14 @@ impl Database for Interpreted {
         self.inner.as_ref().and_then(|inner| inner.charset())
     }
 
-    /// The interpreter stands for a database in AL32UTF8 (it counts the bytes of texts in UTF-8),
-    /// or is beside one of `connect`: the character sets differ where NLS_LANG, or that database,
-    /// is not AL32UTF8, so that USQ051 is refused before a block as for Oracle (T0391).
+    /// NLS_LANG is not the character set of the database of `connect`, or without it of the
+    /// database in AL32UTF8 which the interpreter stands for (it counts the bytes of texts in
+    /// UTF-8), so that USQ051 is refused before a block as for Oracle (T0391). NLS_LANG and the
+    /// database in one other set are the same, as for Oracle; the interpreter refuses what it
+    /// cannot count there itself (`charf_given_unsized`).
     fn charsets_differ(&self) -> bool {
-        self.unsized_charf().is_some()
+        let (client, database) = self.charsets();
+        !database.eq_ignore_ascii_case(client)
     }
 
     /// A CLOB is written and read through the connection in UTF-8.

@@ -386,11 +386,16 @@ the block gives back as many elements as the PL/SQL table has after it.
     PIC X(4), LENGTH(:T(1)) of "AB  " is 4, and 4 after :T(2) := 'ZZ' and after :C := 'Q').
   - A longer value is VALUE_ERROR, which a handler of the block takes; one which ends the block is
     `USQ051`, as with the database ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
-  - The interpreter counts the bytes of a CHAR in AL32UTF8. With NLS_LANG, or the database of
-    `connect`, in another character set, a block which may give such a variable or element a value
-    is refused before it runs: by `USQ051` at the default level, and by the interpreter at
-    `measured`, as the larger CHAR which Oracle gives PL/SQL then is in no manual. A block which only
-    reads them runs.
+  - The interpreter counts the bytes of a CHAR in AL32UTF8 (without `connect` it stands for a
+    database in AL32UTF8). Where NLS_LANG or the database of `connect` is in another character set,
+    a block which may give such a variable or element a value is refused before it runs; a block
+    which only reads them runs.
+    - NLS_LANG and the database in different sets: by `USQ051` at the default level, and by the
+      interpreter at `measured`, as the larger CHAR which Oracle gives PL/SQL then is in no manual.
+    - NLS_LANG and the database in one set other than AL32UTF8 (JA16SJIS for both): by the
+      interpreter at every level, as it does not count the bytes of that set (not yet,
+      [todo](../../todo.md)). Test: `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`
+      (tests/oracle_sjis.rs, both cases).
   - A CHAR(2000) element keeps the length of the value which OCI gave it, and of a copy from another
     element of the same table; an assignment of any other value pads it to 2000 characters
     (measured: LENGTH(:T(3)) of "C" is 1; :T(2) := 'ZZ' gives 2000 characters).

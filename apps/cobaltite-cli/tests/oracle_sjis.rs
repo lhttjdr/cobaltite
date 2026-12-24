@@ -639,6 +639,94 @@ fn block_with_the_interpreter_names_the_first_host_variable() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// The interpreter of PL/SQL beside the database in JA16SJIS (`plsql = "interpreter"`), with a
+/// block which gives a CHARF host variable a value (T0391). The database binds it as a CHAR of the
+/// bytes of the item (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; T0387), and the
+/// interpreter counts the bytes of a CHAR in AL32UTF8:
+/// - NLS_LANG in JA16SJIS, the set of the database: the sets are the same, so no USQ051, and the
+///   interpreter refuses the block before it runs at every level, as it does not count those
+///   bytes; the database runs the program;
+/// - NLS_LANG in AL32UTF8 at this database: the sets differ, so USQ051 refuses before the block by
+///   default, and with `measured` the interpreter, naming the database in JA16SJIS.
+/// A block which only reads the variable runs with the interpreter.
+#[test]
+#[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
+fn a_charf_given_a_value_with_the_interpreter_at_this_database_t0391() {
+    let Ok(at) = std::env::var("COBALTITE_ORACLE_JA16SJIS") else {
+        eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh");
+        return;
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sjis-t0391-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("t0391.cbl");
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. T0391SJ.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 NM PIC X(4) VALUE \"AB\".",
+        "01 L1 PIC 9 VALUE 0.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "    EXEC SQL EXECUTE BEGIN :L1 := LENGTH(:NM); END; END-EXEC.",
+        "    DISPLAY \"READ \" L1.",
+        "    EXEC SQL EXECUTE BEGIN :NM := 'Q'; NULL; NULL; END;",
+        "    END-EXEC.",
+        "    DISPLAY \"GIVEN [\" NM \"]\".",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    fs::write(&source, lines.map(|l| format!("       {l}\n")).concat()).unwrap();
+    let _shared = shared();
+    let run = |nls_lang: &str, interpreter: bool, level: Option<&str>| {
+        let database = work.join("database.toml");
+        let plsql = if interpreter { "plsql = \"interpreter\"\n" } else { "" };
+        fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{nls_lang}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap()
+    };
+    let out = |o: &Output| (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+    // The database, in the set of NLS_LANG: a CHAR of the 4 bytes.
+    let ran = run(NLS_LANG, false, None);
+    assert_eq!(out(&ran).0, "READ 4\nGIVEN [Q   ]\n", "{}", shown(&ran));
+    assert_eq!(ran.status.code(), Some(0), "{}", shown(&ran));
+    let same = "not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG and the database in JA16SJIS";
+    for level in [None, Some("USQ051=measured")] {
+        let refused = run(NLS_LANG, true, level);
+        let (o, e) = out(&refused);
+        assert_eq!(o, "READ 4\n", "{level:?}: {}", shown(&refused));
+        assert!(e.contains(same) && !e.contains("USQ051"), "{level:?}: {}", shown(&refused));
+        assert_ne!(refused.status.code(), Some(0), "{level:?}: {}", shown(&refused));
+    }
+    let utf8 = "AMERICAN_AMERICA.AL32UTF8";
+    let refused = run(utf8, true, None);
+    let (o, e) = out(&refused);
+    assert_eq!(o, "READ 4\n", "{}", shown(&refused));
+    assert!(e.contains("with NLS_LANG in another character set than the database") && e.contains("USQ051"), "{}", shown(&refused));
+    let refused = run(utf8, true, Some("USQ051=measured"));
+    let (o, e) = out(&refused);
+    assert_eq!(o, "READ 4\n", "{}", shown(&refused));
+    assert!(e.contains("with NLS_LANG in AL32UTF8 and a database in JA16SJIS"), "{}", shown(&refused));
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// `invalid-4182`, `invalid-82` and `invalid-8220` with the interpreter of PL/SQL beside the
 /// database, which has the characters of host variables: Cobaltite reads X'4182' as A, as Oracle
 /// converts a first byte of JA16SJIS at the end of a text (tests/oracle `sjisend`, T0335), and
