@@ -580,3 +580,23 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **T0362 が語句で検索した** `reference/oracle/` の 8.0.5 から 26 のガイドのテキスト："already open" はカーソルと PL/SQL の例にしか出ない。"without flushing" はバッファー INSERT（26、7.15）にしか出ない。ほかの語句（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）はヒット数を数えただけで、読んではいない。
 - **引き継いだもので、T0362 は確かめ直していない**：各拒否のテキストが書かれたときに引いたページ。Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 から 10-19、11-5 から 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages のマニュアル（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 の OpenESQL の各ページ（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
 - **残り**：それらのページをほかのリリースで読むこと、docs.oracle.com で LOB の点を検索すること。
+
+## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
+
+ブロックの CHARF のホスト変数とホスト表は、マニュアルのとおりそのバイト数の CHAR としてバインドします。それより長い値をどうするかが点 `USQ051` です（[マニュアルが定めていない動作](../unspecified-behaviour.md#exec-sql-の点)）。
+
+- **マニュアルが言うこと**：
+  - Pro\*COBOL Programmer's Guide 19c（E96466-02）、4.1.2.2 CHARF（GUID-C6E97CC3）、21c、23c、26ai も同じ：入力では Oracle はホスト変数のバイトを読み、末尾の空白を残す。出力では空白を補い、長い値は切り詰め、標識変数がその長さを受け取る。
+  - 同書 6.6 Host Tables and PL/SQL（GUID-F737A34F）と Table 6-1、10.2 から 26ai まで同じ：CHARF は「can only be mapped to PL/SQL tables of type CHAR」。
+  - 同書 6.6.1 ARRAYLEN（GUID-FD098D13）、8.0.5、10.2、Precompilers 1.8（A42525-1、第 5 章）も同じ：ホスト表は宣言した次元でバインドされる。
+  - 同書 6.1.3.2（GUID-EDB24807）と 6.5.2（GUID-DB2A26EF）：PL/SQL はホスト変数のために値を切り詰めても例外を出さず、標識変数を元の長さにする。これにはホスト項目より大きなバインドが要るが、どれだけ大きいかは書かれていない。
+  - PL/SQL Language Reference 19c（E96448-09）、「How Blank-Padding Works」：CHAR の受け手は最大の大きさまで空白を補う。バインド変数の最大の大きさは書かれていない。
+  - OCI Developer's Guide 19c（E96204-10）：CHAR の入力は `value_sz` バイトすべてを送る（GUID-B57A3BE0）。PL/SQL Indexed Table Binding（GUID-9603C427）はクライアント側の `value_sz` と `maxarr_len` だけを示す。Buffer Expansion During OCI Binding（GUID-2A4C92CD）と OCI_ATTR_MAXDATA_SIZE（GUID-AD86F080）は PL/SQL 変数の大きさを OCI の「best estimates」に任せる。26ai（G43197-06）も同じ。その属性のない OCI 7.3（A32546-1、1996）も書いていない。
+  - Pro\*C/C++ 19c（E96467-01）7.5 Table 7-1：CHARF は CHAR の PL/SQL 表にだけ対応する。CHAR_MAP はブロックについて書いていない。Pro\*COBOL 19c 14.7.43 PICX（GUID-A4D334AC）はローカルの CHAR 変数のことで、バインドのことではない。
+- **探したが見つからなかったもの**：`reference/oracle/` の Pro\*COBOL マニュアル 8.0.5、10.2、19c、21c、23c、26ai（CHARF、PL/SQL、blank-pad、declared dimension）。Precompilers 1.8 の第 5、6、10 章と付録 E。PL/SQL User's Guide 8.0.5、9.2、10.2。docs.oracle.com（2026-12-24）の OCI 19c と 26 のバインドとデータ型のページ（OCI 23 の URL は 26 にリダイレクト）、OCI 7.3 の第 2 から 6 章、Pro\*C 19c の 7 ページ。PL/SQL での SQLT_AFC の `value_sz` についての Web 検索では usenet のスレッドだけが見つかった（使っていない）。
+- **測定**：Oracle Database Free 23.26.4、生の OCI と ODPI-C 経由（台帳 T0384-afc.c/.out、T0387-afcm.c/.out）、AL32UTF8 と JA16SJIS のデータベース：
+  - クライアントがデータベースの文字セットのとき：PL/SQL にはデータ項目のバイト数が見える。短い値はそこまで空白を補われ、空白を補って比較される。長い値はブロックを ORA-06502 で終わらせる。
+  - クライアントが別の文字セットのとき：PL/SQL にはバイト数に文字の幅を掛けた大きさが見える（4 バイトは AL32UTF8 で 12、JA16SJIS で 8）。長い値は切り詰められ、標識変数 0 で返る。
+  - ODPI-C はすべての CHAR のバインドに OCI_ATTR_MAXDATA_SIZE を設定する（`dpiStmt__bind`）。OCI のマニュアルは PL/SQL にはそうしないよう勧めている。生の OCI で設定してもしなくても大きさは同じ。
+  - Oracle はブロックのカーソルをセッションの間で共有する。より大きなバインドで解析された子カーソルはその大きさを保ち（V$SQL_BIND_METADATA：以前の CHAR(2000) のバインドの子は MAX_LENGTH 4000、新しいテキストでは 4）、小さくバインドした表は短い値でも ORA-06502「host bind array too small」になる。別の文字セットのセッションも同じ（`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`）。
+  - CHAR のバインドに与えた値の末尾にある JA16SJIS の第 1 バイトだけのものは捨てられる（tests/oracle-sjis `blocktable-charf`、`block-4182`）。

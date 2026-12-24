@@ -8,6 +8,12 @@
       * variable of its wrap of the block (PL/SQL Packages and Types
       * Reference 19, UTL_RAW, GUID-E837A246; T0353), as the driver
       * would drop X'82' at the end (GUID-B53EF51C).
+      * BACK-1 goes as a CHAR of its 4 bytes (Pro*COBOL Programmer's
+      * Guide 19c, 4.1.2.2; T0387), blank-padded, so RTRIM keeps the
+      * assignment within the 4 bytes of BACK-2. As a CHAR, Oracle
+      * Database Free 23.26.4 drops the first byte alone at the end:
+      * SELECT INTO gives X'41' blank-padded. Java still binds BACK-1 as
+      * a VARCHAR2 and gets X'4182' (.java.out; not yet, T0387).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -56,7 +62,7 @@
              BEGIN
                SELECT T INTO :BACK-1 FROM CBL_SJIS_BLKR;
                :BACK-2 := UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('8790'))
-                 || :BACK-1;
+                 || RTRIM(:BACK-1);
              END;
            END-EXEC.
            PERFORM SHOW-CODE.

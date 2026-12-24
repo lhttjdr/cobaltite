@@ -1265,3 +1265,115 @@ fn host_bytes_in_java_at_the_set_of_the_database_guid_372a5104() {
     assert_eq!(theirs, ours, "the log of Java and that of run");
     let _ = fs::remove_dir_all(&work);
 }
+
+/// A host table of CHARF in a block of PL/SQL is bound as a CHAR of the bytes of its element, and a
+/// CHARF host variable as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c, 4.1.2.2
+/// GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387): a shorter value which the block gives one comes back blank-padded to the element (PL/SQL Language
+/// Reference 19c, "How Blank-Padding Works"). A longer one is USQ051, which no manual settles (6.1.3.2
+/// GUID-EDB24807; OCI Programmer's Guide 19c, GUID-2A4C92CD), measured on Oracle Database Free
+/// 23.26.4 with the AL32UTF8 database of tools/oracle-db.sh:
+/// - without NLS_LANG, in the character set of the database, it ends with ORA-06502: refused after
+///   the block by default, the SQLCODE -6502 of the database with `measured`, with the notice;
+/// - with NLS_LANG in JA16SJIS it comes back cut to the bytes of the element with no sign of it:
+///   refused by default before the first block runs, cut with `measured`, with the notice.
+/// Java refuses a host table of CHARF in a block before it runs (`blocktable-charf.java.out`).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_for_a_charf_table_in_a_block_usq051() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-usq051-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("usq051.cbl");
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 SHOWN PIC -(8)9.",
+        "01 ELEM PIC X(4) OCCURS 2 TIMES.",
+        "01 NM PIC X(4).",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "MOVE \"AB\" TO ELEM(1). MOVE \"CD\" TO ELEM(2).",
+        "EXEC SQL EXECUTE BEGIN :ELEM(1) := 'Z';",
+        "  @ END;",
+        "END-EXEC.",
+        "MOVE SQLCODE TO SHOWN.",
+        "DISPLAY \"SHORT\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+        "MOVE \"AB\" TO NM.",
+        "EXEC SQL EXECUTE BEGIN :NM := 'Q';",
+        "  @ END;",
+        "END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"ONE\" SHOWN \" [\" NM \"]\".",
+        "EXEC SQL EXECUTE BEGIN :ELEM(1) := 'ABCDEF';",
+        "  @ END;",
+        "END-EXEC.",
+        "MOVE SQLCODE TO SHOWN.",
+        "DISPLAY \"LONG\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+        "EXEC SQL EXECUTE BEGIN :NM := 'ABCDEF';",
+        "  @ END;",
+        "END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"ONELONG\" SHOWN \" [\" NM \"]\".",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. USQ051.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    // Oracle shares the cursor of a block between sessions with the size of each bind which the session
+    // that parsed it gave PL/SQL, so a session of the other character set would get ORA-06502 "host bind
+    // array too small" for the table even with a shorter value (measured, T0387): the blocks of the runs
+    // with NLS_LANG in JA16SJIS differ by one more NULL;, and from those other tests run.
+    let run = |nls_lang: Option<&str>, level: Option<&str>| {
+        let source = source.replace('@', if nls_lang.is_some() { "NULL; NULL;" } else { "NULL;" });
+        assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+        fs::write(&program, source).unwrap();
+        let input = work.join("database.toml");
+        let environment = nls_lang.map_or(String::new(), |n| format!("environment = {{ NLS_LANG = \"{n}\" }}\n"));
+        fs::write(&input, format!("format = 1\n{environment}[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&input).arg(&program).current_dir(&work).output().unwrap()
+    };
+    let point = "USQ051 unspecified.sql.block-charf-longer, unknown: ";
+    let short = format!("SHORT{:>9} [Z   ][CD  ]\nONE{:>9} [Q   ]\n", 0, 0);
+    // In the character set of the database: ORA-06502.
+    let refused = run(None, None);
+    let (out, errors) = (String::from_utf8_lossy(&refused.stdout).into_owned(), String::from_utf8_lossy(&refused.stderr).into_owned());
+    assert_eq!(out, short, "{}", shown(&refused));
+    assert!(errors.contains("ended with ORA-06502") && errors.contains(point) && errors.contains("--unspecified USQ051=<level> accepts it with measured"), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+    let measured = run(None, Some("USQ051=measured"));
+    let (out, errors) = (String::from_utf8_lossy(&measured.stdout).into_owned(), String::from_utf8_lossy(&measured.stderr).into_owned());
+    assert_eq!(out, format!("{short}LONG{:>9} [Z   ][CD  ]\nONELONG{:>9} [Q   ]\n", -6502, -6502), "{}", shown(&measured));
+    assert!(errors.contains(point) && errors.contains("the value oracle measured on Oracle Database Free 23.26.4 is used"), "{}", shown(&measured));
+    assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
+    // NLS_LANG in another character set: cut with no sign of it, so refused before the first block.
+    let sjis = Some("JAPANESE_JAPAN.JA16SJIS");
+    let refused = run(sjis, None);
+    let (out, errors) = (String::from_utf8_lossy(&refused.stdout).into_owned(), String::from_utf8_lossy(&refused.stderr).into_owned());
+    assert_eq!(out, "", "{}", shown(&refused));
+    assert!(errors.contains("with NLS_LANG in another character set than the database") && errors.contains(point), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+    let measured = run(sjis, Some("USQ051=measured"));
+    let (out, errors) = (String::from_utf8_lossy(&measured.stdout).into_owned(), String::from_utf8_lossy(&measured.stderr).into_owned());
+    assert_eq!(out, format!("{short}LONG{:>9} [ABCD][CD  ]\nONELONG{:>9} [ABCD]\n", 0, 0), "{}", shown(&measured));
+    assert!(errors.contains(point) && errors.contains("measured on Oracle Database Free 23.26.4"), "{}", shown(&measured));
+    assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
+    let _ = fs::remove_dir_all(&work);
+}

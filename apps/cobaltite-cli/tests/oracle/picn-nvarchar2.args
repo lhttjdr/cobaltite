@@ -1,1 +1,1 @@
---dialect ibm --sql oracle
+--dialect ibm --sql oracle --precompiler-option PICX=VARCHAR2

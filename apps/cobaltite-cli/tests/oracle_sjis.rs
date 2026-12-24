@@ -42,7 +42,9 @@
 //! - What comes back as text, with X'4182', a first byte at the end, which the driver would lose
 //!   (T0353): RETURNING as the pieces of DUMP, with X'8790' where two pieces meet, a CHAR, a
 //!   NUMBER and a DATE (`returning-4182`, `returning-8790`), and a block as UTL_RAW.CAST_TO_RAW
-//!   of the variables of its wrap (`block-4182`): the same in Java as in `run`. A LONG column
+//!   of the variables of its wrap (`block-4182`): the same in Java as in `run`, but that `run`
+//!   binds a CHARF in a block as a CHAR of its bytes (T0387), whose X'82' alone at the end Oracle
+//!   drops, and Java not yet (`block-4182.java.out`). A LONG column
 //!   (`longcolumn-4182`) and the columns of a cursor variable (`curvar-4182`), which no wrap of
 //!   SQL reaches, Java reads through DBMS_SQL, each text as a RAW (T0357): the same as `run`,
 //!   also with a bind variable, NULLs, NOT FOUND and a LONG with X'8790' (`dbms-4182`), but a
