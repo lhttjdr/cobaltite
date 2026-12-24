@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。224 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 2、`UMQ` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。225 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 3、`UMQ` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -230,6 +230,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
+| `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
 | `UOO002` | `unspecified.objects.does-not-understand-parameters` | unknown | MF | refuse |
@@ -417,6 +418,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT042`、`UDT043`（台帳 T0410）：Micro Focus の構文規則に反するが、実際の 2.3 のプログラムではそのコンパイラでビルドされている 2 つの書き方です。そのときコンパイラが何をするかを述べるページはありません。コンパイラメッセージの本は重大度を示さず（指令によって変わるため、HRERRHSERR01）、どちらの場合を名指すメッセージもありません。どちらも既定では拒否され、何も実行されません。`measured` は拒否します。MF には測定してよいソースがないためです。検索記録は[証拠](evidence/README.md#mf-syntax-rule-violations-t0412)にあります。
   - `UDT042`：関係条件の作用対象として、数字でない一意名を括弧で囲んだもの（`(A OF T1)` など）。このような作用対象は算術式で、その一意名は数字でなければならず（HRLHLPDF603）、括弧で囲めるのは非数字定数だけです（HRLHLHPDF60A）。`unguaranteed` は cobc 3.2 と同じく、括弧がないものとして比較します。
   - `UDT043`：USAGE DISPLAY の数字項目への `STRING ... INTO`。一意名-3 は英数字基本項目でなければなりません（HRLHLHPDFC07）。`unguaranteed` は ISO 1985、ISO 2002、IBM と同じく文字を転記します（英数字から英数字へ、空白の補充なし）。編集項目と `JUSTIFIED` の受け取り側は、どのレベルでも拒否されたままです。
+- `UDT044`（台帳 T0423、GC）：省略形の比較条件で条件名の前に書いた比較演算子（`A = 3 OR = C`、`A = 3 OR NOT = C`、`A > 3 OR < C`）、またはスイッチ状態名の前に書いた比較演算子（`A = S`、`NOT A = S`、`A NOT = S`、`EVALUATE A WHEN = S`）。GnuCOBOL のマニュアルには記述がなく、ほかの方言は条件名を比較条件の作用対象として認めません（MF HRLHLHPDF60A）。
+  - 既定では拒否します。`measured` は cobc 3.2 と同じく、演算子とその NOT を落として条件だけを取り、警告を出します。`unguaranteed` は選択が記録されていないので拒否します。
+  - cobc 3.2 が拒否する、または止まる書き方（`A = C`、`NOT A = C`、`(A = C)`、`EVALUATE A WHEN = C`、`A = 3 OR (= C)`）は、どのレベルでも cobc の動作を示して拒否します。ほかの方言はどの書き方もそれぞれのページで拒否します。検索と実測は[証拠](evidence/README.md#condition-name-relation-object-t0423)にあります。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
 - `UOO001` から `UOO133`（84 点。`UOO061`、`UOO121`、`UOO122` は廃止し、理由は `objects.toml` にあります）：Micro Focus のネイティブ OO クラス・ライブラリで、リファレンス（Server Express 2.0 と 4.0 SP2）と Personal COBOL for Windows 1.1 のクラス・ライブラリ・ソースが書いていない、または結果を未定義とする箇所。どの点にも値は記録されていないので、どのレベルでも拒否します。元の拒否文が先に、登録簿が加える文は括弧内に続きます。インタープリターとコンパイル済みプログラムは、実行単位の文字セットと同じく、実行単位の最初のプログラムのポリシーで判定します。`UOO012` は例外です。クラス拡張を中間表現に変換する時点、つまり実行単位ができる前に拒否するので、そのクラス自身のソースのポリシーを使います。1 回の実行やコンパイルのソースはすべて同じ規則を使うので、ポリシーは同じです。
 - `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。

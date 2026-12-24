@@ -452,14 +452,13 @@ fn equals_before_a_condition_of_acu_p_6_221() {
     assert!(errors.iter().any(|e| e.contains("a condition cannot be compared with a value")), "{errors:?}");
 }
 
-/// A condition-name as the object of a relation condition (`IF A = F-ON`, `A = 3 OR = F-ON`, `EVALUATE A WHEN = F-ON`) is
-/// refused before anything runs, with the page of each dialect: the operands of a relation condition are identifiers,
-/// literals, arithmetic expressions and index-names (MF HRLHLHPDF60A; ANSI X3.23-1985 6.3.1.1, VI-54; ISO/IEC FCD 1989:2001
-/// 8.8.4.1.1.1; Enterprise COBOL 4.2 Language Reference, "General relation conditions", p. 279; ACUCOBOL-GT 8.1.3 Reference
-/// Manual, 6.3.1, pp. 6-8 to 6-9). cobc 3.2 says "invalid expression: unfinished expression" for `IF A = F-ON` and `WHEN =
-/// F-ON` (measured 2026-12-25, -std=default, mf, ibm, cobol85); it runs `A = 3 OR = F-ON` and `A = 3 OR NOT = F-ON` as
-/// `A = 3 OR F-ON`, dropping the operator, which is not taken over. Before T0423 these ran as the condition alone. A
-/// condition-name after OR or AND without an operator is a condition of its own (HRLHLHPDF60Q), as cobc 3.2 runs it.
+/// A condition-name as the object of a relation condition (`IF A = F-ON`, `A = 3 OR = F-ON`, `EVALUATE A WHEN = F-ON`), or
+/// the name of a switch status there (`IF A = S-ON`), is refused before anything runs, with the page of each dialect: the
+/// operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (MF HRLHLHPDF60A;
+/// ANSI X3.23-1985 6.3.1.1, VI-54; ISO/IEC FCD 1989:2001 8.8.4.1.1.1; Enterprise COBOL 4.2 Language Reference, "General
+/// relation conditions", p. 279; ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.1, pp. 6-8 to 6-9). Before T0423 these ran as the
+/// condition alone. GnuCOBOL: `operator_before_a_condition_name_of_gnucobol_udt044`. A condition-name after OR or AND
+/// without an operator is a condition of its own (HRLHLHPDF60Q), as cobc 3.2 runs it.
 #[test]
 fn condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54() {
     use cobaltite_semantics::Dialect;
@@ -474,8 +473,9 @@ fn condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54() {
         }
         lowered_with(&source, rules.into())
     };
+    let mf = "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)";
     let pages = [
-        (Dialect::MicroFocus, None, "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)"),
+        (Dialect::MicroFocus, None, mf),
         (
             Dialect::Iso1985,
             None,
@@ -498,7 +498,6 @@ fn condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54() {
             "the operands of a relation condition are arithmetic expressions, data names and literals (ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.1, \
              pp. 6-8 to 6-9)",
         ),
-        (Dialect::GnuCobol, None, "cobc 3.2 says \"invalid expression: unfinished expression\" (measured 2026-12-25)"),
         (
             Dialect::Ibm,
             Some("FUJITSU"),
@@ -520,6 +519,19 @@ fn condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54() {
             assert!(errors.iter().any(|e| *e == text), "{dialect:?} {syntax:?} {procedure}: {errors:?}");
         }
     }
+    // The name of a switch status (HRLHLHPDF60J) likewise.
+    let switch = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. SWITCH-1 IS SW1 ON STATUS IS S-ON.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 2.\nPROCEDURE DIVISION.\nDISPLAY 'STARTED' {procedure}\n"
+        );
+        lowered_with(&source, readable(cobaltite_semantics::Rules::of(Dialect::MicroFocus)))
+    };
+    for procedure in ["IF A = S-ON DISPLAY 'EQ' END-IF.", "IF A = 3 OR = S-ON DISPLAY 'EQ' END-IF.", "EVALUATE A WHEN = S-ON DISPLAY 'EQ' END-EVALUATE."] {
+        let errors = switch(procedure).map(|_| ()).unwrap_err();
+        let text = format!("S-ON is a condition-name, and cannot be the object of a relation condition: {mf}");
+        assert!(errors.iter().any(|e| *e == text), "{procedure}: {errors:?}");
+    }
     // Without an operator after OR or AND it is a condition of its own; cobc 3.2 shows the same (measured 2026-12-25).
     let procedure = "IF A = 2 OR F-ON DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF IF A = 3 OR F-ON DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF \
                      IF A = 3 OR NOT F-ON DISPLAY 'T3' ELSE DISPLAY 'F3' END-IF IF NOT A = 2 AND F-ON DISPLAY 'T4' ELSE DISPLAY 'F4' END-IF.";
@@ -527,6 +539,93 @@ fn condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54() {
         let mut out = Vec::new();
         run(&at(dialect, None, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
         assert_eq!(String::from_utf8(out).unwrap(), "STARTED\nT1\nF2\nT3\nF4\n", "{dialect:?}");
+    }
+}
+
+/// [GC] A condition-name or the name of a switch status as the object of a relation condition, which no manual of GnuCOBOL
+/// tells, follows what cobc 3.2 does (measured 2026-12-25, -std=default, mf, ibm, cobol85; the switch off and on):
+/// - where it takes the condition alone, dropping the operator and its NOT (`A = 3 OR = F-ON`, `A = 3 OR NOT = F-ON`,
+///   `A > 3 OR < F-ON`; `A = S-ON`, `NOT A = S-ON`, `(A = S-ON)`, `A NOT = S-ON`, `A = 3 OR NOT = S-ON`, `WHEN = S-ON`), it
+///   is the point UDT044: refused by default, run as cobc does with `measured`, with a warning naming cobc 3.2; refused with
+///   `unguaranteed`, as no choice is recorded;
+/// - where cobc refuses it or stops (`A = F-ON`, `NOT A = F-ON`, `(A = F-ON)`, `WHEN = F-ON`, `A = 3 OR (= F-ON)`), it is
+///   refused at every level, with what cobc did.
+#[test]
+fn operator_before_a_condition_name_of_gnucobol_udt044() {
+    use cobaltite_semantics::Dialect;
+    let at = |levels: &[&str], procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. SWITCH-1 IS SW1 ON STATUS IS S-ON.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 2.\n01 F PIC 9 VALUE 5.\n88 F-ON VALUE 2.\n01 G PIC 9 VALUE 2.\n88 G-ON VALUE 2.\n\
+             PROCEDURE DIVISION.\nDISPLAY 'STARTED' {procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        lowered_with(&source, rules.into())
+    };
+    let shown = |programs: &[cobaltite_ir::Program], switches: Vec<bool>| {
+        let mut out = Vec::new();
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches, arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+        run_in(programs, world).unwrap();
+        String::from_utf8(out).unwrap().replace('\n', " ")
+    };
+    let point = "(UDT044 unspecified.data.operator-before-condition-name-gc, unknown:";
+    let place = |name: &str| {
+        format!("{name} is a condition-name as the object of a relation condition, which no manual of GnuCOBOL tells; cobc 3.2 takes the condition alone, dropping the operator and its NOT (measured 2026-12-25) {point}")
+    };
+    // F-ON is false, G-ON true: with the operator dropped `A = 3 OR = G-ON` is true, though A is 2, not G.
+    let accepted = [
+        ("IF A = 3 OR = F-ON DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF", "F-ON"),
+        ("IF A = 3 OR = G-ON DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF", "G-ON"),
+        ("IF A = 3 OR NOT = G-ON DISPLAY 'T3' ELSE DISPLAY 'F3' END-IF", "G-ON"),
+        ("IF A > 3 OR < G-ON DISPLAY 'T4' ELSE DISPLAY 'F4' END-IF", "G-ON"),
+        ("IF A = S-ON DISPLAY 'T5' ELSE DISPLAY 'F5' END-IF", "S-ON"),
+        ("IF NOT A = S-ON DISPLAY 'T6' ELSE DISPLAY 'F6' END-IF", "S-ON"),
+        ("IF (A = S-ON) DISPLAY 'T7' ELSE DISPLAY 'F7' END-IF", "S-ON"),
+        ("IF A NOT = S-ON DISPLAY 'T8' ELSE DISPLAY 'F8' END-IF", "S-ON"),
+        ("IF A = 3 OR NOT = S-ON DISPLAY 'T9' ELSE DISPLAY 'F9' END-IF", "S-ON"),
+        ("EVALUATE A WHEN = S-ON DISPLAY 'TA' WHEN OTHER DISPLAY 'FA' END-EVALUATE", "S-ON"),
+    ];
+    for (procedure, name) in accepted {
+        let errors = at(&[], &format!("{procedure}.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(&place(name))), "{procedure}: {errors:?}");
+        let errors = at(&["unguaranteed"], &format!("{procedure}.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(point) && e.contains("unguaranteed was asked, but no choice is recorded")), "{procedure}: {errors:?}");
+    }
+    let all: Vec<&str> = accepted.iter().map(|(p, _)| *p).collect();
+    let procedure = all.join(" ") + ".";
+    for levels in [&["UDT044=measured"][..], &["measured"]] {
+        let programs = at(levels, &procedure).unwrap();
+        let notices: Vec<&str> = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UDT")).collect();
+        assert_eq!(notices, ["UDT044"], "{levels:?}");
+        let notice = programs.iter().flat_map(|p| &p.unspecified_notices).find(|n| n.code == "UDT044").unwrap();
+        assert!(notice.text.ends_with("the value condition-alone measured on GnuCOBOL cobc 3.2 is used"), "{}", notice.text);
+        assert_eq!(shown(&programs, vec![]), "STARTED F1 T2 T3 T4 F5 T6 F7 F8 F9 FA ", "{levels:?}");
+        assert_eq!(shown(&programs, vec![false, true]), "STARTED F1 T2 T3 T4 T5 F6 T7 T8 T9 TA ", "{levels:?}");
+    }
+    let unfinished = "cobc 3.2 says \"invalid expression: unfinished expression\"";
+    let with_subject = format!(
+        "{unfinished} when the relation has its subject, and stops with \"unknown (signal)\" when the condition begins with NOT or a parenthesis before it"
+    );
+    let refused = [
+        ("IF A = F-ON DISPLAY 'EQ' END-IF.", with_subject.clone()),
+        ("IF NOT A = F-ON DISPLAY 'NE' END-IF.", with_subject.clone()),
+        ("IF (A = F-ON) DISPLAY 'EQ' END-IF.", with_subject.clone()),
+        ("IF A = 3 OR A = F-ON DISPLAY 'EQ' END-IF.", with_subject.clone()),
+        ("EVALUATE A WHEN = F-ON DISPLAY 'EQ' END-EVALUATE.", format!("{unfinished} after the operator of a WHEN")),
+        ("EVALUATE A WHEN NOT = F-ON DISPLAY 'NE' END-EVALUATE.", format!("{unfinished} after the operator of a WHEN")),
+        ("IF A = 3 OR (= F-ON) DISPLAY 'EQ' END-IF.", format!("{unfinished} when it is the first in parentheses without its subject")),
+        ("IF A = 3 OR (= S-ON) DISPLAY 'EQ' END-IF.", format!("{unfinished} when it is the first in parentheses without its subject")),
+    ];
+    for (procedure, what) in &refused {
+        let name = if procedure.contains("S-ON") { "S-ON" } else { "F-ON" };
+        let text = format!("{name} is a condition-name as the object of a relation condition, which no manual of GnuCOBOL tells; {what} (measured 2026-12-25)");
+        for levels in [&[][..], &["measured"], &["unguaranteed"]] {
+            let errors = at(levels, procedure).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| *e == text), "{procedure} {levels:?}: {errors:?}");
+        }
     }
 }
 
