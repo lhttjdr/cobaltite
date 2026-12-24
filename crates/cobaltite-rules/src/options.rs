@@ -707,25 +707,27 @@ fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
         ("RECMODE", Some("COBOL370")) if before(18, "2.3U1") => Some(RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1),
         ("PERFORMTYPE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(12..=19)) => Some(PERFORM_TYPE_COB370_UP_TO_4_0),
         ("PERFORMTYPE", Some("COBOL370" | "OS390")) if before(20, "5.0") => Some(PERFORM_TYPE_CAME_WITH_5_0),
-        // Up to level 11 the pages have only F, V and OSVS, and MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0
-        // and 2.2 SP1); the others came with level 12 (rhcdir5h and rhcdir53 of Server Express 4.0, T0420).
-        ("RECMODE", Some("ENTCOBOL" | "MVS" | "OS390" | "VSC21" | "VSC22" | "VSC23" | "VSC24")) if up_to_11 => Some(RECMODE_CAME_WITH_LEVEL_12),
+        // Up to level 11 the page of RECMODE gives F, V and OSVS as parameters and describes VSC23 too, under Comments, with the
+        // rule of rhcdir5h (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): VSC23 is taken there. The
+        // page of PERFORM-TYPE describes MF, OSVS and RM; the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370",
+        // which no page of theirs describes. The others came with level 12 (rhcdir5h and rhcdir53 of Server Express 4.0, T0420).
+        ("RECMODE", Some("ENTCOBOL" | "MVS" | "OS390" | "VSC21" | "VSC22" | "VSC24")) if up_to_11 => Some(RECMODE_CAME_WITH_LEVEL_12),
         ("PERFORMTYPE", Some("ENTCOBOL" | "VSC2")) if up_to_11 => Some(PERFORM_TYPE_CAME_WITH_LEVEL_12),
         _ => None,
     }
 }
 
-const RECMODE_COB370_UP_TO_2_3: &str = "which is the name on the page of RECMODE of Enterprise Developer 2.1 to 2.3 only (HRCDRHCDIR5H): from 2.3 Update 1 on it is COBOL370 (HRCDRHCDIR5H of 2.3 Update 1 to 11.0); the pages of level 12 (rhcdir5h of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while those up to level 11 have only F, V and OSVS (cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1)";
+const RECMODE_COB370_UP_TO_2_3: &str = "which is the name on the page of RECMODE of Enterprise Developer 2.1 to 2.3 only (HRCDRHCDIR5H): from 2.3 Update 1 on it is COBOL370 (HRCDRHCDIR5H of 2.3 Update 1 to 11.0); the pages of level 12 (rhcdir5h of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while those up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1)";
 
-const RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.1 to 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.1 to 2.3) names this format COB370, as do those of level 12 (rhcdir5h of Server Express 4.0 to 5.1), and those up to level 11 have only F, V and OSVS (cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1)";
+const RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.1 to 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.1 to 2.3) names this format COB370, as do those of level 12 (rhcdir5h of Server Express 4.0 to 5.1), and those up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1)";
 
-const PERFORM_TYPE_COB370_UP_TO_4_0: &str = "which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53): from 5.0 on it is COBOL370 (HRCDRHCDIR53 of 5.0 to 11.0); the pages of level 12 (rhcdir53 of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while those up to level 11 have only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1)";
+const PERFORM_TYPE_COB370_UP_TO_4_0: &str = "which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53): from 5.0 on it is COBOL370 (HRCDRHCDIR53 of 5.0 to 11.0); the pages of level 12 (rhcdir53 of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE\"VSC2\" and \"COB370\", which none of their pages describes";
 
-const PERFORM_TYPE_CAME_WITH_5_0: &str = "which came with Visual COBOL and Enterprise Developer 5.0: the page of PERFORM-TYPE of 2.1 to 4.0 (HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0) has MF, RM, COB370, ENTCOBOL, OSVS and VSC2, as have those of level 12 (rhcdir53 of Server Express 4.0 to 5.1), and those up to level 11 only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1)";
+const PERFORM_TYPE_CAME_WITH_5_0: &str = "which came with Visual COBOL and Enterprise Developer 5.0: the page of PERFORM-TYPE of 2.1 to 4.0 (HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0) has MF, RM, COB370, ENTCOBOL, OSVS and VSC2, as have those of level 12 (rhcdir53 of Server Express 4.0 to 5.1), and the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE\"VSC2\" and \"COB370\", which none of their pages describes";
 
-const RECMODE_CAME_WITH_LEVEL_12: &str = "which came with level 12: the pages of RECMODE up to level 11 have only F, V and OSVS (cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1), that of Server Express 4.0 (rhcdir5h) has also COB370, ENTCOBOL, MVS, OS390 and VSC21 to VSC24";
+const RECMODE_CAME_WITH_LEVEL_12: &str = "which came with level 12: the pages of RECMODE up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1), that of Server Express 4.0 (rhcdir5h) has also COB370, ENTCOBOL, MVS, OS390, VSC21, VSC22 and VSC24";
 
-const PERFORM_TYPE_CAME_WITH_LEVEL_12: &str = "which came with level 12: the pages of PERFORM-TYPE up to level 11 have only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1), that of Server Express 4.0 (rhcdir53) has also COB370, ENTCOBOL and VSC2";
+const PERFORM_TYPE_CAME_WITH_LEVEL_12: &str = "which came with level 12: the pages of PERFORM-TYPE up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE\"VSC2\" and \"COB370\", which none of their pages describes; that of Server Express 4.0 (rhcdir53) describes also COB370, ENTCOBOL and VSC2";
 
 const NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP\"number\", as those of the products before it have";
 
@@ -3513,7 +3515,7 @@ const MF_OLD_DIALECTS: &[(OldDialectBook, &str, &str)] = {
 const DIALECT_CAME_WITH_LEVEL_11: &str = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT, which the books of Server Express have from 1.0 on, and of the levels before 10 no book of the directives is here";
 
 /// [MF] Why DIALECT"MF" and DIALECT"ANS85" are refused with Net Express 3.0 and 3.1 (level 11).
-const DIALECT_WITHOUT_BOOK_NE_3: &str = "as no book of the directives of Net Express 3.0 or 3.1 is here, and the books of level 11 (cyadir of Server Express 2.0 and 2.2 SP1) differ in what it sets";
+const DIALECT_WITHOUT_BOOK_NE_3: &str = "as no book of the directives of Net Express 3.0 or 3.1 was found: none in reference/micro-focus, none among the 20 books of Net Express 3.0 J and the 16 of 4.0 J listed by support/manuals.asp of amc, and none by the searches with a browser of T0435 (Yahoo! JAPAN in English, Japanese and Chinese, the Wayback Machine, archive.org, docs.rocketsoftware.com); and the books of level 11 (cyadir of Server Express 2.0 and 2.2 SP1) differ in what it sets";
 
 /// [MF] The book of what DIALECT"MF" and DIALECT"ANS85" set before level 16 ([`OldDialectBook`]): `Ok(None)` from level
 /// 16 on, `Err` with why they are refused where no page gives their lists. A level alone stands for its latest product
@@ -3944,6 +3946,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         *n == name && if value.is_empty() { s.arguments.is_empty() } else { s.argument() == Some(value) }
     };
     let is_plain = s.arguments.is_empty();
+    // [MF] DIALECT"MF" and "ANS85" before level 16 (MF_OLD_DIALECTS, T0420), looked up once.
+    let old_dialect = match (name.as_str(), s.argument()) {
+        ("DIALECT", Some(dialect)) => old_dialect_list(micro_focus_dialect_name(dialect), given).map(|old| match old {
+            Ok(directives) => Effect::Dialect(micro_focus_dialect_name(dialect), directives),
+            Err(why) => Refused(why),
+        }),
+        _ => None,
+    };
     match (name.as_str(), s.argument()) {
         // Directives on by default, and their NO forms, which change what a program does: see `Flags`.
         (flag, None) if flag_of(flag).is_some() => {
@@ -4626,12 +4636,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // Up to level 10 there is no DIALECT (cyadir of Object COBOL 4.1). Before level 16 MF and ANS85 set what the books
         // of their products give (MF_OLD_DIALECTS, T0420); all other dialects are refused there for what they set.
         ("DIALECT", Some(_)) if level_of_micro_focus(given).is_some_and(|l| l <= 10) => Refused(DIALECT_CAME_WITH_LEVEL_11),
-        ("DIALECT", Some(dialect)) if old_dialect_list(micro_focus_dialect_name(dialect), given).is_some() => {
-            match old_dialect_list(micro_focus_dialect_name(dialect), given).unwrap_or(Err("")) {
-                Ok(directives) => Effect::Dialect(micro_focus_dialect_name(dialect), directives),
-                Err(why) => Refused(why),
-            }
-        }
+        ("DIALECT", Some(_)) if old_dialect.is_some() => old_dialect.expect("the guard checked it"),
         // DOSVS has no page in 2.1 and 2.2 (level 16).
         ("DIALECT", Some(dialect)) if dialect.eq_ignore_ascii_case("DOSVS") && dialect_book(given) == Some(DialectBook::Ed21To22) => Refused(DOSVS_WITHOUT_PAGE),
         // The pages of 2.1 to 2.3 Update 2 name the dialects of COBOL/370 both ways: COBOL370 in the list of the DIALECT page of 2.1
@@ -6142,7 +6147,8 @@ mod tests {
         }
 
         // RECMODE and PERFORM-TYPE: the values of the mainframe dialects came with level 12 (rhcdir5h, rhcdir53 of Server
-        // Express 4.0); up to level 11 the pages have F, V and OSVS, and MF, OSVS and RM.
+        // Express 4.0); up to level 11 the pages have F, V and OSVS, and MF, OSVS and RM. RECMODE"VSC23" is described there too,
+        // under Comments of the RECMODE page of cyadir (Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1, 2.2 SP1): taken.
         for syntax in ["MF:11", "MF:SX2.2", "MF:10", "MF:OC4.1"] {
             for value in ["ENTCOBOL", "MVS", "OS390", "VSC21", "VSC24"] {
                 let line = format!("RECMODE\"{value}\"");
@@ -6152,7 +6158,7 @@ mod tests {
                 let line = format!("PERFORM-TYPE\"{value}\"");
                 assert_eq!(applied(syntax, &line).1, [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_LEVEL_12}")], "{syntax}");
             }
-            for line in ["RECMODE\"OSVS\"", "PERFORM-TYPE\"OSVS\"", "PERFORM-TYPE\"RM\""] {
+            for line in ["RECMODE\"OSVS\"", "RECMODE\"VSC23\"", "PERFORM-TYPE\"OSVS\"", "PERFORM-TYPE\"RM\""] {
                 assert_eq!(applied(syntax, line).1, Vec::<String>::new(), "{syntax} {line}");
             }
         }

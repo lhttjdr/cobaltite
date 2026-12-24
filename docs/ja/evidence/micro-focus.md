@@ -1038,15 +1038,19 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - レベル 13 ～ 15 には自分の本がありません。レベル 12（5.1）、レベル 16（2.1）、REUZE Developer 6.0d（予約語は MF14 まで）の一覧が同じなので、それを採ります。
 - レベル 11 の cyadir（Server Express 2.0.11 SP1 と 2.2 SP1）：MF は 66 項目で、`MF"11"`、`NOAPOST`、`SEG`、`NOCOMP`、`TERMPAGE`、`NATIVE"ASCII"`、`SIGN"ASCII"` を含みます。ANS85 は 77 項目で、`CURRENT-DATE"MMDDYYYY"` と `NODBCSOSSI` を含みます。Server Express 2.0 は両方の一覧に `NOAMODE` が、ANS85 に `NESTCALL` があります。
 - Server Express 4.0 SP2、5.0、5.1 の日本語の cyadir は 2.2 SP1 の表を繰り返しています。その `MF` のページはレベル 11 で終わり既定値は `MF"10"` で、同じ製品のレベル 12 のヘルプと矛盾するので従いません。
-- Server Express 5.0 の英語のヘルプ（Wayback、2007）と Net Express 5.0 WrapPack 3 の MF には `NOIBMCOMP5` もあります。後の WrapPack なので使いません。
+- Server Express 5.0 の英語のヘルプ（Wayback のコピー）と Net Express 5.0 WrapPack 3 の MF には `NOIBMCOMP5` もあります。amc の Server Express 5.0 のヘルプと `nx50` の Wayback のコピーにはありません。四つのページはどれも "Copyright (C) 2006" で、どの更新で加わったかは書かれていません。コードは amc のヘルプと `nx50` に従います。加わった時期を示すページがあれば変わりえます。
 - レベル 12 のページの `PERFORM-TYPE`（`rhcdir53`）と `RECMODE`（`rhcdir5h`）：
   - `PERFORM-TYPE`：MF、RM、COB370、ENTCOBOL、OSVS、VSC2。
   - `RECMODE`：F、V、OSVS、VSC21、VSC22、COB370、ENTCOBOL、MVS、OS390、VSC23、VSC24。
-  - レベル 11 までの cyadir（Object COBOL 4.1、Server Express 2.0、2.2 SP1）には MF、OSVS、RM と F、V、OSVS しかありません。ほかの値はそこでは拒否します（テスト `recmode_cob370_up_to_2_3_hrcdrhcdir5h`、`perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+  - レベル 11 までの cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1、2.2 SP1）の RECMODE のページは、パラメータに F、V、OSVS を挙げ、Comments で VSC23 も説明しています。"Fixed or variable length depending on the file's record definitions. If all record definitions for the file are the same length, and are fixed length and/or the FD entry has a RECORD CONTAINS x CHARACTERS clause, the file is fixed length record format." `RECMODE"VSC23"` はそこで受け付けます。
+  - その PERFORM-TYPE のページが説明するのは MF、OSVS、RM だけです。Server Express 2.0 と 2.2 SP1 の DIALECT の表は `PERFORM-TYPE"VSC2"` と `"COB370"` を設定しますが、それを説明するページはないので、単独で指定すると拒否します。
+  - ほかの値はレベル 11 までは拒否します（テスト `recmode_cob370_up_to_2_3_hrcdrhcdir5h`、`perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
 - 保存先：`reference/micro-focus/other-books/t0420/`（44 ページ）。
 
 見つからなかった検索（2026-12-25）：
 
 - Wayback の `rhcdirb7.htm`：`sx40sp2`、`nx40`、`sx51`、`nx51ws01` ～ `nx51ws04` は 404。`nx51`、`nx51ws05`、`sx51ws01`、`nx60`、`nx60sp1`、`sx60` はエラーかタイムアウト。CDX の前方一致検索は "Temporarily Offline" でした。
 - Net Express 3.0、3.1 の指令の本、レベル 1 ～ 9 の指令の本は、ここにも上のミラーにもありません。
-- ブラウザ検索は不要でした。一覧はミラーで直接見つかりました。
+- amc の `support/manuals.asp`（2026-12-25 取得）：題名を見る限り、Net Express 3.0 J の 20 の PDF（`NE/books/<name>.pdf`）と 4.0 J の 16 の PDF（`NE40/books/bk??.pdf`）にコンパイラ指令の本はありません。推測した名前（`NE/books/Compiler_Directives.pdf`、`Compiler_Directives_Reference.pdf`、`Directives.pdf`、`cyadir.pdf`）は 404 でした。
+- T0435 のブラウザ検索（[その記録](README.md#browser-search-t0435)：Yahoo! JAPAN で英語、日本語、中国語。Google と DuckDuckGo はキャプチャで止まり、Bing は無関係な結果。Wayback Machine、archive.org、docs.rocketsoftware.com）でも、レベル 2 ～ 9 の本は見つからず、Net Express 3.0 は言語リファレンスと Additional Topics だけでした。そのため Net Express 3.0、3.1 とレベル 1 ～ 9 は拒否のままです。
+- レベル 12 ～ 15 の一覧そのものは、ブラウザを使わずミラーで直接見つかりました。

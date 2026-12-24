@@ -283,7 +283,9 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - レベル 11（Server Express 2.0、2.2）：cyadir の表で、設定する内容のために拒否します。`NOAPOST`（`MF`）と `CURRENT-DATE"MMDDYYYY"`（`ANS85`）です。指令の本がここにない Net Express 3.0 と 3.1 は拒否します。
   - レベル 10 までは `DIALECT` がありません（Object COBOL 4.1 の cyadir）。どの `DIALECT` も拒否します。
   - Server Express 4.0 SP2、5.0、5.1 の cyadir は 2.2 SP1 の表（`MF"11"` と `SEG` を含む）を繰り返していますが、そこの `MF` のページはまだレベル 11 で終わっており、同じ製品のオンラインヘルプはレベル 12 です。これには従いません。
-- `RECMODE"COB370"` と `PERFORM-TYPE"COB370"`、およびメインフレームの方言のほかの値（`ENTCOBOL`、`VSC2`。`MVS`、`OS390`、`VSC21` ～ `VSC24`）はレベル 12 で加わりました（Server Express 4.0 ～ 5.1 と REUZE Developer 6.0d の rhcdir5h、rhcdir53）。レベル 12 ～ 15 では受け付け、レベル 11 までは拒否します。そのページには `F`、`V`、`OSVS` と `MF`、`OSVS`、`RM` しかありません（T0420。`micro_focus_dialects.rs` のテスト `recmode_cob370_up_to_2_3_hrcdrhcdir5h` と `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+- `RECMODE"COB370"` と `PERFORM-TYPE"COB370"`、およびメインフレームの方言のほかの値（`ENTCOBOL`、`VSC2`。`MVS`、`OS390`、`VSC21`、`VSC22`、`VSC24`）はレベル 12 で加わりました（Server Express 4.0 ～ 5.1 と REUZE Developer 6.0d の rhcdir5h、rhcdir53）。レベル 12 ～ 15 では受け付け、レベル 11 までは拒否します（T0420。`micro_focus_dialects.rs` のテスト `recmode_cob370_up_to_2_3_hrcdrhcdir5h` と `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+  - レベル 11 までの cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1、2.2 SP1）の RECMODE のページは、パラメータに `F`、`V`、`OSVS` を挙げ、Comments で `VSC23` を rhcdir5h と同じ規則で説明しています。`RECMODE"VSC23"` はそこで受け付けます。
+  - その PERFORM-TYPE のページが説明するのは `MF`、`OSVS`、`RM` だけです。同じ本の DIALECT の表は `PERFORM-TYPE"VSC2"` と `"COB370"` を設定しますが、それを説明するページはないので、単独で指定すると拒否します。
 - `COMP5-BYTE-ORDER` は 2.1 ～ 2.2 Update 2 だけの指令です（HRCDRHCDIRCD。`micro_focus_dialects.rs` のテスト `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd`）。
   - 既定値の `NATIVE` は受け付け、何も変えません。
   - `PORTABLE`（マシンにかかわらず COMP-5 をビッグエンディアンにする）は拒否します。ここでは COMP-5 項目をマシンのバイト順で持つためです。

@@ -1038,15 +1038,19 @@ Evidence:
 - Levels 13 to 15 have no book of their own. Level 12 (5.1), level 16 (2.1) and REUZE Developer 6.0d, whose reserved words go up to MF14, give the same lists, so those are taken.
 - The cyadir of level 11 (Server Express 2.0.11 SP1 and 2.2 SP1): MF has 66 entries, among them `MF"11"`, `NOAPOST`, `SEG`, `NOCOMP`, `TERMPAGE`, `NATIVE"ASCII"` and `SIGN"ASCII"`. ANS85 has 77, among them `CURRENT-DATE"MMDDYYYY"` and `NODBCSOSSI`. Server Express 2.0 also has `NOAMODE` in both lists and `NESTCALL` in ANS85.
 - The Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 repeats the table of 2.2 SP1. Its `MF` page ends at level 11 with the default `MF"10"`, against the level-12 help of the same products, so it is not followed.
-- The English help of Server Express 5.0 (Wayback, 2007) and of Net Express 5.0 WrapPack 3 also has `NOIBMCOMP5` in MF. That is a later WrapPack and is not used.
+- The English help of Server Express 5.0 (a Wayback copy) and that of Net Express 5.0 WrapPack 3 also have `NOIBMCOMP5` in MF; the amc help of Server Express 5.0 and the Wayback copy of `nx50` do not. All four pages say "Copyright (C) 2006", and none says which update added it. The code follows the amc help and `nx50`. This may change if a page dates the addition.
 - `PERFORM-TYPE` (`rhcdir53`) and `RECMODE` (`rhcdir5h`) on the level-12 pages:
   - `PERFORM-TYPE`: MF, RM, COB370, ENTCOBOL, OSVS and VSC2;
   - `RECMODE`: F, V, OSVS, VSC21, VSC22, COB370, ENTCOBOL, MVS, OS390, VSC23 and VSC24;
-  - the cyadir up to level 11 (Object COBOL 4.1, Server Express 2.0 and 2.2 SP1) has only MF, OSVS and RM, and F, V and OSVS. The other values are refused there (tests `recmode_cob370_up_to_2_3_hrcdrhcdir5h`, `perform_type_cob370_up_to_4_0_hrcdrhcdir53`).
+  - the RECMODE page of cyadir up to level 11 (Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1) gives F, V and OSVS as parameters, and under Comments also describes VSC23: "Fixed or variable length depending on the file's record definitions. If all record definitions for the file are the same length, and are fixed length and/or the FD entry has a RECORD CONTAINS x CHARACTERS clause, the file is fixed length record format." `RECMODE"VSC23"` is taken there;
+  - its PERFORM-TYPE page describes only MF, OSVS and RM. The DIALECT tables of Server Express 2.0 and 2.2 SP1 set `PERFORM-TYPE"VSC2"` and `"COB370"`, but no page of those books describes them, so they are refused when given;
+  - the other values are refused up to level 11 (tests `recmode_cob370_up_to_2_3_hrcdrhcdir5h`, `perform_type_cob370_up_to_4_0_hrcdrhcdir53`).
 - Stored: `reference/micro-focus/other-books/t0420/` (44 pages).
 
 Searched without result (2026-12-25):
 
 - Wayback, `rhcdirb7.htm`: 404 for `sx40sp2`, `nx40`, `sx51` and `nx51ws01` to `nx51ws04`. Errors or timeouts for `nx51`, `nx51ws05`, `sx51ws01`, `nx60`, `nx60sp1` and `sx60`. The CDX prefix queries answered "Temporarily Offline".
 - No directive book of Net Express 3.0 or 3.1, and none of levels 1 to 9, here or on the mirrors above.
-- No browser search was needed: the lists were found on the mirrors directly.
+- amc `support/manuals.asp` (fetched 2026-12-25): the 20 PDFs of Net Express 3.0 J (`NE/books/<name>.pdf`) and the 16 of 4.0 J (`NE40/books/bk??.pdf`) have no book of compiler directives, by their titles. Guessed names (`NE/books/Compiler_Directives.pdf`, `Compiler_Directives_Reference.pdf`, `Directives.pdf`, `cyadir.pdf`) gave 404.
+- The browser search of T0435 ([its record](README.md#browser-search-t0435): Yahoo! JAPAN in English, Japanese and Chinese, with Google and DuckDuckGo blocked by captchas and Bing off topic; the Wayback Machine, archive.org, docs.rocketsoftware.com) found no book of levels 2 to 9 and nothing of Net Express 3.0 but its Language Reference and Additional Topics. So Net Express 3.0 and 3.1 and levels 1 to 9 stay refused.
+- The lists of levels 12 to 15 themselves were found on the mirrors directly, without a browser.

@@ -119,7 +119,8 @@ fn dialect_cob370_names_hrcdrhcdirb3() {
 /// HRCDRHCDIR5H: RECMODE"COB370" of 2.1 to 2.3, COBOL370 from 2.3 Update 1: a file is of fixed length if all its records
 /// are of the same length or the FD has RECORD CONTAINS. COB370 and the other values of the mainframe came with level 12
 /// (rhcdir5h of Server Express 4.0 SP2 and 5.1, REUZE Developer 6.0d; levels 13 to 15 as 12 and 16); up to level 11 the
-/// page has F, V and OSVS (cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1; T0420).
+/// page has F, V and OSVS, and describes VSC23 under Comments with the same rule (cyadir of Object COBOL 4.1, Server
+/// Express 2.0, 2.0.11 SP1 and 2.2 SP1; T0420), so RECMODE"VSC23" works there.
 #[test]
 fn recmode_cob370_up_to_2_3_hrcdrhcdir5h() {
     let program = |set: &str| {
@@ -142,8 +143,10 @@ fn recmode_cob370_up_to_2_3_hrcdrhcdir5h() {
     }
     for syntax in ["MF:11", "MF:SX2.2", "MF:OC4.1"] {
         assert!(!fixed_length(at(&program("RECMODE\"OSVS\""), syntax)), "{syntax}");
-        refused(at(&program("RECMODE\"COB370\""), syntax), "while those up to level 11 have only F, V and OSVS");
-        refused(at(&program("RECMODE\"ENTCOBOL\""), syntax), "not supported: the option RECMODE\"ENTCOBOL\", which came with level 12: the pages of RECMODE up to level 11 have only F, V and OSVS");
+        // cyadir, RECMODE, Comments: VSC23 is fixed length if the FD has RECORD CONTAINS x CHARACTERS.
+        assert!(fixed_length(at(&program("RECMODE\"VSC23\""), syntax)), "{syntax}");
+        refused(at(&program("RECMODE\"COB370\""), syntax), "while those up to level 11 have F, V and OSVS, and VSC23 under Comments");
+        refused(at(&program("RECMODE\"ENTCOBOL\""), syntax), "not supported: the option RECMODE\"ENTCOBOL\", which came with level 12: the pages of RECMODE up to level 11 have F, V and OSVS, and VSC23 under Comments");
     }
 }
 
@@ -162,12 +165,13 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
             refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer 5.0"));
         }
     }
-    // Up to level 11 the page of PERFORM-TYPE has only MF, OSVS and RM (cyadir); OSVS works there.
+    // Up to level 11 the page of PERFORM-TYPE describes only MF, OSVS and RM (cyadir; its DIALECT tables set VSC2 and COB370,
+    // which no page describes); OSVS works there.
     for syntax in ["MF:11", "MF:SX2.2", "MF:OC4.1"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"OSVS\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
-        refused(at(&program("PERFORM-TYPE\"COB370\""), syntax), "while those up to level 11 have only MF, OSVS and RM");
+        refused(at(&program("PERFORM-TYPE\"COB370\""), syntax), "while the pages up to level 11 describe only MF, OSVS and RM");
         for value in ["ENTCOBOL", "VSC2"] {
-            refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with level 12: the pages of PERFORM-TYPE up to level 11 have only MF, OSVS and RM"));
+            refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with level 12: the pages of PERFORM-TYPE up to level 11 describe only MF, OSVS and RM"));
         }
     }
     for syntax in ["MF:5.0", "MF"] {

@@ -1037,15 +1037,19 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - 级别 13 到 15 没有自己的手册。级别 12（5.1）、级别 16（2.1）和 REUZE Developer 6.0d（其保留字到 MF14）的列表相同，因此采用它。
 - 级别 11 的 cyadir（Server Express 2.0.11 SP1 和 2.2 SP1）：MF 有 66 项，其中有 `MF"11"`、`NOAPOST`、`SEG`、`NOCOMP`、`TERMPAGE`、`NATIVE"ASCII"` 和 `SIGN"ASCII"`；ANS85 有 77 项，其中有 `CURRENT-DATE"MMDDYYYY"` 和 `NODBCSOSSI`。Server Express 2.0 另在两个列表中有 `NOAMODE`，在 ANS85 中有 `NESTCALL`。
 - Server Express 4.0 SP2、5.0 和 5.1 的日文 cyadir 重复了 2.2 SP1 的表。其中 `MF` 的页面止于级别 11，默认 `MF"10"`，与同一产品级别 12 的帮助相矛盾，因此不采用。
-- Server Express 5.0 的英文帮助（Wayback，2007）和 Net Express 5.0 WrapPack 3 的 MF 还有 `NOIBMCOMP5`。那是后来的 WrapPack，不采用。
+- Server Express 5.0 的英文帮助（Wayback 副本）和 Net Express 5.0 WrapPack 3 的 MF 还有 `NOIBMCOMP5`；amc 上 Server Express 5.0 的帮助和 `nx50` 的 Wayback 副本没有。四个页面都写着 "Copyright (C) 2006"，都没有说明是哪次更新加入的。代码按 amc 的帮助和 `nx50` 处理。若有页面给出加入的时间，这一点可能改变。
 - 级别 12 页面上的 `PERFORM-TYPE`（`rhcdir53`）和 `RECMODE`（`rhcdir5h`）：
   - `PERFORM-TYPE`：MF、RM、COB370、ENTCOBOL、OSVS 和 VSC2；
   - `RECMODE`：F、V、OSVS、VSC21、VSC22、COB370、ENTCOBOL、MVS、OS390、VSC23 和 VSC24；
-  - 到级别 11 为止的 cyadir（Object COBOL 4.1、Server Express 2.0 和 2.2 SP1）只有 MF、OSVS、RM 以及 F、V、OSVS。其他取值在那里被拒绝（测试 `recmode_cob370_up_to_2_3_hrcdrhcdir5h`、`perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+  - 到级别 11 为止的 cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1 和 2.2 SP1）的 RECMODE 页面以 F、V、OSVS 为参数，并在 Comments 中说明了 VSC23："Fixed or variable length depending on the file's record definitions. If all record definitions for the file are the same length, and are fixed length and/or the FD entry has a RECORD CONTAINS x CHARACTERS clause, the file is fixed length record format." `RECMODE"VSC23"` 在那里被接受；
+  - 其 PERFORM-TYPE 页面只说明 MF、OSVS 和 RM。Server Express 2.0 和 2.2 SP1 的 DIALECT 表设定 `PERFORM-TYPE"VSC2"` 和 `"COB370"`，但这些手册没有页面说明它们，因此单独给出时被拒绝；
+  - 其他取值到级别 11 为止被拒绝（测试 `recmode_cob370_up_to_2_3_hrcdrhcdir5h`、`perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
 - 保存于：`reference/micro-focus/other-books/t0420/`（44 页）。
 
 检索无果（2026-12-25）：
 
 - Wayback，`rhcdirb7.htm`：`sx40sp2`、`nx40`、`sx51` 和 `nx51ws01` 到 `nx51ws04` 为 404。`nx51`、`nx51ws05`、`sx51ws01`、`nx60`、`nx60sp1` 和 `sx60` 出错或超时。CDX 前缀查询回答 "Temporarily Offline"。
 - Net Express 3.0 和 3.1 的指令手册，以及级别 1 到 9 的指令手册，这里和上述镜像都没有。
-- 无需浏览器检索：列表直接在镜像上找到。
+- amc `support/manuals.asp`（2026-12-25 获取）：按标题看，Net Express 3.0 J 的 20 个 PDF（`NE/books/<name>.pdf`）和 4.0 J 的 16 个（`NE40/books/bk??.pdf`）中没有编译器指令手册。猜测的文件名（`NE/books/Compiler_Directives.pdf`、`Compiler_Directives_Reference.pdf`、`Directives.pdf`、`cyadir.pdf`）返回 404。
+- T0435 的浏览器检索（[其记录](README.md#browser-search-t0435)：Yahoo! JAPAN，英文、日文和中文，Google 和 DuckDuckGo 被验证码阻挡，Bing 结果无关；Wayback Machine、archive.org、docs.rocketsoftware.com）没有找到级别 2 到 9 的手册，Net Express 3.0 也只找到语言参考和 Additional Topics。因此 Net Express 3.0、3.1 和级别 1 到 9 仍被拒绝。
+- 级别 12 到 15 的列表本身是直接在镜像上找到的，没有用浏览器。

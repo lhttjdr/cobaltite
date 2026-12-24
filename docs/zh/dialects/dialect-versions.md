@@ -283,7 +283,9 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 级别 11（Server Express 2.0 和 2.2）：cyadir 的表，因其设定的内容被拒绝：`NOAPOST`（`MF`）和 `CURRENT-DATE"MMDDYYYY"`（`ANS85`）。Net Express 3.0 和 3.1 这里没有指令手册，被拒绝；
   - 到级别 10 为止没有 `DIALECT`（Object COBOL 4.1 的 cyadir）：所有 `DIALECT` 都被拒绝；
   - Server Express 4.0 SP2、5.0 和 5.1 的 cyadir 重复了 2.2 SP1 的表（含 `MF"11"` 和 `SEG`），但其中 `MF` 的页面仍止于级别 11，而同一产品的联机帮助是级别 12：不采用。
-- `RECMODE"COB370"` 和 `PERFORM-TYPE"COB370"` 以及大型机方言的其他取值（`ENTCOBOL`、`VSC2`；`MVS`、`OS390`、`VSC21` 到 `VSC24`）随级别 12 而来（Server Express 4.0 到 5.1 和 REUZE Developer 6.0d 的 rhcdir5h、rhcdir53）：在级别 12 到 15 被接受，到级别 11 为止被拒绝，那些级别的页面只有 `F`、`V`、`OSVS` 以及 `MF`、`OSVS`、`RM`（T0420；`micro_focus_dialects.rs` 中的测试 `recmode_cob370_up_to_2_3_hrcdrhcdir5h` 和 `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+- `RECMODE"COB370"` 和 `PERFORM-TYPE"COB370"` 以及大型机方言的其他取值（`ENTCOBOL`、`VSC2`；`MVS`、`OS390`、`VSC21`、`VSC22`、`VSC24`）随级别 12 而来（Server Express 4.0 到 5.1 和 REUZE Developer 6.0d 的 rhcdir5h、rhcdir53）：在级别 12 到 15 被接受，到级别 11 为止被拒绝（T0420；`micro_focus_dialects.rs` 中的测试 `recmode_cob370_up_to_2_3_hrcdrhcdir5h` 和 `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）：
+  - 到级别 11 为止的 cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1 和 2.2 SP1）的 RECMODE 页面以 `F`、`V`、`OSVS` 为参数，并在 Comments 中按 rhcdir5h 的规则说明了 `VSC23`：`RECMODE"VSC23"` 在那里被接受；
+  - 其 PERFORM-TYPE 页面只说明 `MF`、`OSVS` 和 `RM`；同一手册的 DIALECT 表设定 `PERFORM-TYPE"VSC2"` 和 `"COB370"`，但没有页面说明它们，因此单独给出时仍被拒绝。
 - `COMP5-BYTE-ORDER` 只是 2.1 到 2.2 Update 2 的指令（HRCDRHCDIRCD；`micro_focus_dialects.rs` 中的测试 `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd`）：
   - 默认值 `NATIVE` 被接受，不改变任何东西；
   - `PORTABLE`（不论机器，COMP-5 一律为大端序）被拒绝，因为这里 COMP-5 项按机器的字节序存放；
