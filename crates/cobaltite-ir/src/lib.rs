@@ -429,6 +429,10 @@ pub struct Keyed {
     /// file handler configuration file does not count for it (HRFLRHEXFH15); with another value an OPEN of it is
     /// refused where it is (`Lowerer::open` and SORT and MERGE with USING and GIVING).
     pub index_format: Option<u8>,
+    /// Some statement opens it: OPEN, or SORT or MERGE with USING or GIVING. The run is refused when it starts if
+    /// the file handler configuration file has a format of indexed files which is not done here (HRFLRHEXFH15;
+    /// `cobaltite_runtime::handler`).
+    pub is_opened: bool,
 }
 
 /// How READ finds a record: by one of [`Keyed::keys`] for a key.

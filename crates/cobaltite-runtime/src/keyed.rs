@@ -228,8 +228,6 @@ pub struct KeyedFile {
     fits: Option<(usize, usize)>,
     /// [MF] KEYCHECK, the default: see [`KeyedFile::without_key_check`].
     checks_keys: bool,
-    /// [MF] The program has IDXFORMAT for it: see [`KeyedFile::with_index_format_given`].
-    index_format_given: bool,
     /// The last OPEN gave 39 as the keys of the records did not match those of the program.
     keys_differ: bool,
 }
@@ -264,7 +262,6 @@ impl KeyedFile {
             fits: None,
             checks_keys: true,
             keys_differ: false,
-            index_format_given: false,
         }
     }
 
@@ -306,22 +303,6 @@ impl KeyedFile {
     /// Why the last OPEN, which gave 39, is refused: with NOKEYCHECK, when the keys did not match.
     pub fn refused_open(&self, name: &str) -> Option<String> {
         (!self.checks_keys && self.keys_differ).then(|| unchecked_keys_text(name))
-    }
-
-    /// [MF] The program has IDXFORMAT for this indexed file, which wins over the format of the file handler
-    /// configuration file (HRCDRHCDIR3N, HRFLRHEXFH15).
-    pub fn with_index_format_given(self, index_format_given: bool) -> KeyedFile {
-        KeyedFile { index_format_given, ..self }
-    }
-
-    /// [MF] Why an OPEN of this file is refused before it is done: when it is indexed, the program does not have
-    /// IDXFORMAT and the file handler configuration file of the run has a format other than 0 and 8, which are not
-    /// written or read here (see [`crate::handler`]).
-    pub fn refused_before_open(&self, name: &str) -> Option<String> {
-        if self.keys.is_empty() {
-            return None;
-        }
-        crate::handler::current().refused_open(name, self.index_format_given)
     }
 
     /// For a RELATIVE KEY with this many digits.

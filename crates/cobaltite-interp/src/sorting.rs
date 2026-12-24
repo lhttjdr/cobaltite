@@ -110,11 +110,6 @@ impl<'a> Machine<'a> {
     /// Opens a file of USING or GIVING. `false` if it is left out.
     fn sort_open(&mut self, id: FileId, path: Result<Result<std::path::PathBuf, files::Device>, files::Status>, mode: OpenMode) -> Result1<bool> {
         self.check_print(id, "SORT with", false)?;
-        // [MF] As OPEN: an indexed file in a format which is not done here (HRFLRHEXFH15).
-        let name = &self.description(id).name;
-        if let Some(why) = self.file(id).refused_before_open(name) {
-            return Err(Problem::Text(why));
-        }
         let status = match path {
             Ok(Ok(path)) => self.open_file(id, &path, mode),
             Ok(Err(device)) => {

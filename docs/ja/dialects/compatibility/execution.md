@@ -615,33 +615,35 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 
 ## Micro Focus のファイル ハンドラー構成
 
-ファイル ハンドラー構成ファイルは、実行の開始時、実行時構成ファイルの後に、同じ規則 `run.configuration = "micro-focus"` によって読みます。プログラムから見える動作を変えるオプションはデフォルト値のときだけ受け付けます。索引ファイルの形式がデフォルト以外なら、索引ファイルを開くところで拒否します。
+ファイル ハンドラー構成ファイルは、実行の開始時、実行時構成ファイルの後に、同じ規則 `run.configuration = "micro-focus"` によって読みます。プログラムから見える動作を変えるオプションはデフォルト値のときだけ受け付けます。索引ファイルの形式がデフォルト以外なら、索引ファイルを開く実行を開始時に拒否します。
 
 ファイルの場所（特に記さないものは Visual COBOL 2.3 Update 2 のページ）：
 
 - EXTFH が指定します。実行時構成ファイルの `setenv` が設定した EXTFH も含みます。それがなければ `extfh.cfg` です（BKFHFHCNFGU002）。
 - `extfh.cfg` がどこにあるかを 2.3 のページは述べていません。述べているページは一致しています。UNIX では `$COBDIR/etc/extfh.cfg`、次にカレント フォルダー（Server Express 4.0 SP2 の fhcnfg 6.1、Visual COBOL 8.0 の BKFHFHCNFGU002）。Windows ではカレント フォルダー、次に `%COBDIR%\etc\extfh.cfg`（Visual COBOL 8.0 の BKFHFHCNFGU002）。
 - このうち最初にあるものを使います。どれもなければエラーではありません。プラットフォームがわからないときは、後の二つが両方あるときだけ実行を拒否します。
+- COBDIR に複数のパス（Windows では `;`、UNIX では `:` で区切る）があれば拒否します。どれを探すかを述べるページがないためです。
 
 ファイルの内容：
 
 - 角括弧に入ったタグ。後に続くオプションがどのファイルに適用されるかを示します（`[XFH-DEFAULT]`、フォルダー、拡張子、ファイル名。GUID-040699E3）。そして `NAME=value` の形のオプション（HRFLRHEXFH0P）。
 - タグがどのファイルに適用されるかは、ここでは決めません。拒否する値は、どのタグの下でも拒否します。
-- 実行の開始時、最初の文の前に拒否するもの：タグでもオプションでもない行（このファイルのコメントを述べるページはありません）、HRFLRHEXFH0P の 71 のオプションにない名前（大文字・小文字の違う書き方も含む）。
+- 実行の開始時、最初の文の前に拒否するもの：タグでもオプションでもない行（このファイルのコメントを述べるページはありません）、最初のタグより前のオプション（どのファイルに適用されるかを述べるページはありません）、HRFLRHEXFH0P の 71 のオプションにもストライプ化の 6 つのオプション（BKFHFHCNFGS008）にもない名前（71 のオプションの大文字・小文字の違う書き方も含む）。ストライプ化オプションの名前と値は大文字・小文字を区別しません（「大文字と小文字を区別しません」、BKFHFHCNFGS008。BKFHFHCNFGS009 の `Striping=on`）。その他のオプションについてそう述べるページはありません。
 
-71 のオプションは、それぞれのページで決めました（HRFLRHEXFH0Q ～ HRFLRHEXFH32 と、一覧の `GUID-` ページ）：
+77 のオプションは、それぞれのページで決めました（HRFLRHEXFH0Q ～ HRFLRHEXFH32、一覧の `GUID-` ページ、ストライプ化は BKFHFHCNFGS008）：
 
 | オプション | 受け付けるもの |
 | --- | --- |
 | `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`、`WRITETHRU`（16 個） | どの値も。速度、メモリ、トレース、ログ、Fileshare、ディスク上の内容だけを変えるため |
-| `IDXFORMAT` | デフォルトの `0` と、`0` と同じ `8`（「8 と同等」、HRFLRHEXFH15）。その他の形式も受け付けますが、索引ファイルを開くところ（`OPEN`、または `USING`、`GIVING` 付きの `SORT`、`MERGE`）で実行を拒否します。ただしプログラムに `IDXFORMAT` 指令があれば、指令がこのファイルより優先します |
+| `IDXFORMAT` | デフォルトの `0` と、`0` と同じ `8`（「8 と同等」、HRFLRHEXFH15）。`17` ～ `21` は `[XFH-DEFAULT]` の下には置けず（HRFLRHEXFH15）、そこでは拒否します。その他の形式も受け付けますが、索引ファイルを開く文（`OPEN`、または `USING`、`GIVING` 付きの `SORT`、`MERGE`）を持つ実行を、開始時、最初の文の前に拒否します。ただしプログラムに `IDXFORMAT` 指令があれば、指令がこのファイルより優先します |
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | プラットフォームのデフォルトだけ（Windows では `0`、`ON`、`0D0A`、`0D0A`、UNIX では `1`、`OFF`、`0A`、`0A`）。プラットフォームがわからなければ拒否 |
-| `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP` | まったく受け付けません。デフォルトがなく、その働きをここでは行わないため |
+| `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | まったく受け付けません。デフォルトがなく、その働きをここでは行わないため |
+| `MAXSTRIPEDIGITS`、`MAXSTRIPEFILES`、`MAXSTRIPESIZE`、`STRIPENAMETYPE`、`STRIPING`（ストライプ化、BKFHFHCNFGS008） | デフォルトだけ。`2`、`16`、`1073741824`（1 GB）、`0`、`OFF` |
 | その他の 44 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8` |
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
 
-JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読みません。`cobaltite-runtime` のテスト `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3`、`where_the_file_is_bkfhfhcnfgu002`、`cobaltite-interp` の `index_format_hrcdrhcdir3n`、`cobaltite-cli` のコンパイル テストの `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-given-mf`、`extfh-option-mf`（インタープリターとネイティブ コード）がこれを固定します。
+JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読みません。`cobaltite-runtime` のテスト `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3`、`where_the_file_is_bkfhfhcnfgu002`、`cobaltite-interp` の `index_format_hrcdrhcdir3n`、`cobaltite-cli` のコンパイル テストの `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、`extfh-option-mf`（インタープリターとネイティブ コード）がこれを固定します。
 
 ## 実行できるもの
 

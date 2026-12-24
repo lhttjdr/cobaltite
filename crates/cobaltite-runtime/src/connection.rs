@@ -48,6 +48,16 @@ pub struct Shape {
     pub keyed: Option<KeyedShape>,
 }
 
+impl Shape {
+    /// [MF] Why the run is refused when it starts, before its first statement: the file `name` is indexed, some statement
+    /// opens it, the program does not have IDXFORMAT, and the file handler configuration file of the run has a format of
+    /// indexed files which is not done here (HRFLRHEXFH15; see [`crate::handler`]).
+    pub fn refused_by_handler(&self, name: &str, handler: &crate::handler::Handler) -> Option<String> {
+        let k = self.keyed.as_ref().filter(|k| k.is_opened && !k.keys.is_empty())?;
+        handler.refused_open(name, k.index_format_given)
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct KeyedShape {
     pub access: Access,
@@ -59,9 +69,12 @@ pub struct KeyedShape {
     #[serde(default)]
     pub unchecked_keys: bool,
     /// [MF] The program has IDXFORMAT for this indexed file, which wins over the file handler configuration file
-    /// (HRCDRHCDIR3N), see [`KeyedFile::refused_before_open`].
+    /// (HRCDRHCDIR3N), see [`Shape::refused_by_handler`].
     #[serde(default)]
     pub index_format_given: bool,
+    /// Some statement opens it (OPEN, or SORT or MERGE with USING or GIVING), see [`Shape::refused_by_handler`].
+    #[serde(default)]
+    pub is_opened: bool,
 }
 
 /// A file, or for the interpreter the work file of a SORT, which is `S`.
@@ -79,8 +92,7 @@ impl<S> Opened<S> {
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
                     .optional_for_update(shape.is_optional_for_update)
-                    .without_key_check(k.unchecked_keys)
-                    .with_index_format_given(k.index_format_given);
+                    .without_key_check(k.unchecked_keys);
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,
@@ -139,15 +151,6 @@ impl<S> Opened<S> {
             Opened::Sequential(f) => f.is_open(),
             Opened::Keyed(f) => f.is_open(),
             Opened::Sort(_) => false,
-        }
-    }
-
-    /// [MF] Before an OPEN: why it is refused, if the file is indexed and the file handler configuration file has a
-    /// format which is not done here, see [`KeyedFile::refused_before_open`].
-    pub fn refused_before_open(&self, name: &str) -> Option<String> {
-        match self {
-            Opened::Keyed(f) => f.refused_before_open(name),
-            _ => None,
         }
     }
 

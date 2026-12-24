@@ -615,33 +615,35 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 ## Micro Focus 的文件处理器配置
 
-文件处理器配置文件在运行开始时、运行时配置文件之后读取，由同一规则 `run.configuration = "micro-focus"` 决定。改变程序所见行为的选项只在取默认值时接受；索引文件的格式不是默认值时，在打开索引文件处拒绝。
+文件处理器配置文件在运行开始时、运行时配置文件之后读取，由同一规则 `run.configuration = "micro-focus"` 决定。改变程序所见行为的选项只在取默认值时接受；索引文件的格式不是默认值时，打开索引文件的运行在开始时被拒绝。
 
 文件的位置（未注明的均为 Visual COBOL 2.3 Update 2 的页面）：
 
 - 由 EXTFH 指定，运行时配置文件的 `setenv` 设置的 EXTFH 也算；否则为 `extfh.cfg`（BKFHFHCNFGU002）。
 - 2.3 的页面没有说明 `extfh.cfg` 在哪里。说明了的页面一致：UNIX 上先 `$COBDIR/etc/extfh.cfg`，再当前文件夹（Server Express 4.0 SP2 的 fhcnfg 6.1；Visual COBOL 8.0 的 BKFHFHCNFGU002）；Windows 上先当前文件夹，再 `%COBDIR%\etc\extfh.cfg`（Visual COBOL 8.0 的 BKFHFHCNFGU002）。
 - 使用其中第一个存在的文件；都不存在不是错误。平台未知时，只有后两者都存在才拒绝运行。
+- COBDIR 含有多个路径（Windows 上用 `;`，UNIX 上用 `:` 分隔）时拒绝，因为没有页面说明在其中哪一个里查找。
 
 文件的内容：
 
 - 方括号中的标记，说明其后的选项适用于哪些文件（`[XFH-DEFAULT]`、文件夹、扩展名、文件名；GUID-040699E3），以及 `NAME=value` 形式的选项（HRFLRHEXFH0P）。
 - 这里不判定标记适用于哪些文件：被拒绝的值在任何标记下都被拒绝。
-- 在运行开始时、第一条语句之前拒绝：既不是标记也不是选项的行（没有页面说明此文件中的注释），以及不在 HRFLRHEXFH0P 的 71 个选项之中的名字，大小写不同的写法也算。
+- 在运行开始时、第一条语句之前拒绝：既不是标记也不是选项的行（没有页面说明此文件中的注释），第一个标记之前的选项（没有页面说明它适用于哪些文件），以及既不在 HRFLRHEXFH0P 的 71 个选项之中、也不是 6 个条带化选项（BKFHFHCNFGS008）的名字，71 个选项的大小写不同的写法也算。条带化选项的名字和值不区分大小写（"大文字と小文字を区別しません"，BKFHFHCNFGS008；BKFHFHCNFGS009 中的 `Striping=on`）；其他选项没有页面这样说明。
 
-71 个选项，每个都按其页面决定（HRFLRHEXFH0Q 到 HRFLRHEXFH32，以及列表中的 `GUID-` 页面）：
+77 个选项，每个都按其页面决定（HRFLRHEXFH0Q 到 HRFLRHEXFH32、列表中的 `GUID-` 页面，条带化为 BKFHFHCNFGS008）：
 
 | 选项 | 接受 |
 | --- | --- |
 | `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`、`WRITETHRU`（16 个） | 任何值：它们只改变速度、内存、跟踪、日志、Fileshare 或磁盘上的内容 |
-| `IDXFORMAT` | 默认值 `0`，以及与 `0` 相同的 `8`（"8 と同等"，HRFLRHEXFH15）；其他格式也接受，但运行在打开索引文件处（`OPEN`，或带 `USING`、`GIVING` 的 `SORT`、`MERGE`）被拒绝，除非程序带有 `IDXFORMAT` 指令，指令优先于此文件 |
+| `IDXFORMAT` | 默认值 `0`，以及与 `0` 相同的 `8`（"8 と同等"，HRFLRHEXFH15）；`17` 到 `21` 不能在 `[XFH-DEFAULT]` 之下（HRFLRHEXFH15），在那里被拒绝；其他格式也接受，但带有打开索引文件的语句（`OPEN`，或带 `USING`、`GIVING` 的 `SORT`、`MERGE`）的运行在开始时、第一条语句之前被拒绝，除非程序带有 `IDXFORMAT` 指令，指令优先于此文件 |
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | 只接受平台的默认值（Windows 上为 `0`、`ON`、`0D0A`、`0D0A`；UNIX 上为 `1`、`OFF`、`0A`、`0A`）；平台未知时拒绝 |
-| `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP` | 完全不接受：它们没有默认值，其作用这里没有实现 |
+| `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | 完全不接受：它们没有默认值，其作用这里没有实现 |
+| `MAXSTRIPEDIGITS`、`MAXSTRIPEFILES`、`MAXSTRIPESIZE`、`STRIPENAMETYPE`、`STRIPING`（条带化，BKFHFHCNFGS008） | 只接受默认值 `2`、`16`、`1073741824`（1 GB）、`0` 和 `OFF` |
 | 其余 44 个 | 只接受默认值，例如 `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0` 和 `FILEMAXSIZE=8` |
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）接受 0 到 255 的任何整数，但 `"2"` 除外，它不能与 `ANS85` 同用。取 `"0"` 或 `"8"` 时程序与没有该指令时相同；取其他格式时，打开索引文件的程序在编译时于该语句处被拒绝，不打开索引文件的程序照常运行。
 
-JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-given-mf` 和 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
+JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf` 和 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
 
 ## 可以执行的内容
 

@@ -409,7 +409,7 @@ impl Lowerer<'_> {
         // [MF] NOKEYCHECK counts for indexed files only (HRCDRHCDIR3Z).
         let checks_keys = self.program.settings.checks_keys || !is_indexed;
         let index_format = self.program.settings.index_format.filter(|_| is_indexed);
-        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format });
+        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format, is_opened: false });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
             return unsupported(select);
         }
@@ -648,8 +648,11 @@ impl Lowerer<'_> {
     /// operating system, and for "8", which the page makes the same ("8 と同等"); the other formats (C-ISAM,
     /// Btrieve, Vision, a database, ...) are not written or read here, so that opening an indexed file in one of them,
     /// by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement. A program which does not open
-    /// an indexed file is not.
-    pub(crate) fn check_index_format(&self, file: FileId, at: &Rc<Tree>) -> Result<()> {
+    /// an indexed file is not. It marks the file as opened (`Keyed::is_opened`).
+    pub(crate) fn check_index_format(&mut self, file: FileId, at: &Rc<Tree>) -> Result<()> {
+        if let Some(k) = self.files[file].as_mut().and_then(|f| f.keyed.as_mut()) {
+            k.is_opened = true;
+        }
         let Some(f) = self.files[file].as_ref() else { return Ok(()) };
         match f.keyed.as_ref().and_then(|k| k.index_format) {
             Some(format) if format != 0 && format != 8 => error(

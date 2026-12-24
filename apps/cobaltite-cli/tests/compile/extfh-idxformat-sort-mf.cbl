@@ -1,6 +1,6 @@
       * IDXFORMAT=3 in the file handler configuration file
-      * (HRFLRHEXFH15): the open of the indexed file which SORT USING
-      * does is refused as OPEN is; compiled as with run.
+      * (HRFLRHEXFH15): SORT USING opens the indexed file, so the run
+      * is refused when it starts, as with OPEN; compiled as with run.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. EXTFHSRT.
        ENVIRONMENT DIVISION.

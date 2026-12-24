@@ -1,8 +1,8 @@
       * The file handler configuration file which EXTFH names
       * (BKFHFHCNFGU002) has IDXFORMAT=3, a format which is not done
-      * here (HRFLRHEXFH15): the sequential file is written, and the
-      * OPEN of the indexed file is refused before it is done; compiled
-      * as with run.
+      * here (HRFLRHEXFH15): as the program opens an indexed file, the
+      * run is refused when it starts, before its first statement;
+      * compiled as with run.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. EXTFHIDX.
        ENVIRONMENT DIVISION.
