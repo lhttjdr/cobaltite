@@ -281,9 +281,15 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - メインフレームの方言はさらに多くの項目で違います（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` など）が、`COBFSTATCONV` か `NOANS85` を設定するので、すべてのレベルで拒否のままです。`BS2000` は、あわせて設定する指令 `BS2000` のために拒否されます（HRCDRHCDIR1K）。
   - COBOL/370 の方言は、2.1 ～ 2.3 の DIALECT のページの一覧では `COBOL370`（HRCDRHCDIR2P）、2.1 ～ 2.3 Update 2 の専用ページでは `COB370`、`COB371`、`COB372` です（HRCDRHCDIRB3）。そこではどちらの名前も受け付け、どちらでも `COBFSTATCONV` を設定するので拒否します。ほかのレベルでは `COB370` を名前のために拒否します。
   - `RECMODE"COB370"` は 2.1 ～ 2.3、`COBOL370` は 2.3 Update 1 から受け付けます（HRCDRHCDIR5H）。`PERFORM-TYPE"COB370"` は 2.1 ～ 4.0、`COBOL370` と `OS390` は 5.0 から受け付けます（HRCDRHCDIR53）。それ以外のレベルではそれぞれ拒否します。
-- レベル 16 より前では、`DIALECT"MF"` と `DIALECT"ANS85"` は何かを実行する前に拒否されます。ほかの方言はそこでは設定する内容のために拒否されます（cobaltite-interp の `micro_focus_dialects.rs` のテスト `dialect_mf_and_ans85_refused_before_level_16_cyadir`）。
-  - レベル 12 までの指令の本（Object COBOL 4.1 と Server Express 1.0、2.0、2.2 SP1、4.0 SP2 の cyadir）の方言の一覧は 2.1 以降のものと違います。Server Express 4.0 SP2 の `DIALECT"MF"` には `FASTINIT` がなく、`NOCOMS85`、`DBCS"3"`、`SEG`、`MF"11"` があります。
-  - レベル 13 ～ 15 の指令の本はここにありません。
+- レベル 16 より前では、`DIALECT"MF"` と `DIALECT"ANS85"` は各製品の本の一覧を設定します（T0420。`options.rs` のテスト `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` と cobaltite-interp の `micro_focus_dialects.rs` の `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`。[根拠](../evidence/micro-focus.md#mf-dialect-before-16)）。ほかの方言はそこでも設定する内容のために拒否されます。
+  - レベル 13 ～ 15、レベル 12 だけの指定、Net Express 5.1：Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1、REUZE Developer 6.0d のオンラインヘルプで、2.1 の一覧（HRCDRHCDIRB7、B0）と一字一句同じです。`DIALECT"MF"` は既定値を設定し直し、`FASTINIT` は設定しません。`DIALECT"ANS85"` はレベル 12 では受け付け、13 からは `COMS85` を設定するので拒否します（COBCH1895）。
+  - Server Express 4.0、4.0 SP1、4.0 SP2、5.0、Net Express 4.0、5.0：Server Express 4.0、4.0 SP2、5.0 と Net Express 5.0 のオンラインヘルプで、同じ一覧に `NOAMODE` があり、`COMP5-BYTE-ORDER"NATIVE"` と `DPC-IN-SUBSCRIPT` がありません。どちらの方言も受け付けます。
+  - レベル 11（Server Express 2.0、2.2）：cyadir の表で、設定する内容のために拒否します。`NOAPOST`（`MF`）と `CURRENT-DATE"MMDDYYYY"`（`ANS85`）です。指令の本がここにない Net Express 3.0 と 3.1 は拒否します。
+  - レベル 10 までは `DIALECT` がありません（Object COBOL 4.1 の cyadir）。どの `DIALECT` も拒否します。
+  - Server Express 4.0 SP2、5.0、5.1 の cyadir は 2.2 SP1 の表（`MF"11"` と `SEG` を含む）を繰り返していますが、そこの `MF` のページはまだレベル 11 で終わっており、同じ製品のオンラインヘルプはレベル 12 です。これには従いません。
+- `RECMODE"COB370"` と `PERFORM-TYPE"COB370"`、およびメインフレームの方言のほかの値（`ENTCOBOL`、`VSC2`。`MVS`、`OS390`、`VSC21`、`VSC22`、`VSC24`）はレベル 12 で加わりました（Server Express 4.0 ～ 5.1 と REUZE Developer 6.0d の rhcdir5h、rhcdir53）。レベル 12 ～ 15 では受け付け、レベル 11 までは拒否します（T0420。`micro_focus_dialects.rs` のテスト `recmode_cob370_up_to_2_3_hrcdrhcdir5h` と `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+  - レベル 11 までの cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1、2.2 SP1）の RECMODE のページは、パラメータに `F`、`V`、`OSVS` を挙げ、Comments で `VSC23` を rhcdir5h と同じ規則で説明しています。`RECMODE"VSC23"` はそこで受け付けます。
+  - その PERFORM-TYPE のページが説明するのは `MF`、`OSVS`、`RM` だけです。同じ本の DIALECT の表は `PERFORM-TYPE"VSC2"` と `"COB370"` を設定しますが、それを説明するページはないので、単独で指定すると拒否します。
 - `COMP5-BYTE-ORDER` は 2.1 ～ 2.2 Update 2 だけの指令です（HRCDRHCDIRCD。`micro_focus_dialects.rs` のテスト `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd`）。
   - 既定値の `NATIVE` は受け付け、何も変えません。
   - `PORTABLE`（マシンにかかわらず COMP-5 をビッグエンディアンにする）は拒否します。ここでは COMP-5 項目をマシンのバイト順で持つためです。

@@ -281,9 +281,15 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 大型机方言还有更多项不同（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` 等），但因为设定 `COBFSTATCONV` 或 `NOANS85`，在所有级别仍被拒绝；`BS2000` 因它同时设定的指令 `BS2000` 被拒绝（HRCDRHCDIR1K）；
   - COBOL/370 的方言在 2.1 到 2.3 的 DIALECT 页面列表中叫 `COBOL370`（HRCDRHCDIR2P），在 2.1 到 2.3 Update 2 自己的页面上叫 `COB370`、`COB371` 和 `COB372`（HRCDRHCDIRB3）：这些版本两个名称都接受，而该方言无论用哪个名称都因设定 `COBFSTATCONV` 被拒绝；在其他级别，`COB370` 因名称被拒绝；
   - `RECMODE"COB370"` 在 2.1 到 2.3 中接受，`COBOL370` 从 2.3 Update 1 起接受（HRCDRHCDIR5H）；`PERFORM-TYPE"COB370"` 在 2.1 到 4.0 中接受，`COBOL370` 和 `OS390` 从 5.0 起接受（HRCDRHCDIR53）；在其他级别各自被拒绝。
-- 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 在执行任何东西之前被拒绝；其他方言在那里因其设定的内容被拒绝（cobaltite-interp 的 `micro_focus_dialects.rs` 中的测试 `dialect_mf_and_ans85_refused_before_level_16_cyadir`）：
-  - 到级别 12 为止的指令手册（Object COBOL 4.1 和 Server Express 1.0、2.0、2.2 SP1、4.0 SP2 的 cyadir）中的方言列表与 2.1 及以后的不同：Server Express 4.0 SP2 的 `DIALECT"MF"` 没有 `FASTINIT`，而有 `NOCOMS85`、`DBCS"3"`、`SEG` 和 `MF"11"`；
-  - 级别 13 到 15 的指令手册这里没有。
+- 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品手册中的列表（T0420；`options.rs` 中的测试 `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` 和 cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`；[证据](../evidence/micro-focus.md#mf-dialect-before-16)）；其他方言在那里仍因其设定的内容被拒绝：
+  - 级别 13 到 15、单独的级别 12 和 Net Express 5.1：Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1 和 REUZE Developer 6.0d 的联机帮助，与 2.1 的列表逐字相同（HRCDRHCDIRB7、B0）。`DIALECT"MF"` 重新设定默认值，不设定 `FASTINIT`；`DIALECT"ANS85"` 在级别 12 被接受，从 13 起因设定 `COMS85` 被拒绝（COBCH1895）；
+  - Server Express 4.0、4.0 SP1、4.0 SP2 和 5.0，Net Express 4.0 和 5.0：Server Express 4.0、4.0 SP2、5.0 和 Net Express 5.0 的联机帮助，列表相同，但多 `NOAMODE`，没有 `COMP5-BYTE-ORDER"NATIVE"` 和 `DPC-IN-SUBSCRIPT`；两个方言都被接受；
+  - 级别 11（Server Express 2.0 和 2.2）：cyadir 的表，因其设定的内容被拒绝：`NOAPOST`（`MF`）和 `CURRENT-DATE"MMDDYYYY"`（`ANS85`）。Net Express 3.0 和 3.1 这里没有指令手册，被拒绝；
+  - 到级别 10 为止没有 `DIALECT`（Object COBOL 4.1 的 cyadir）：所有 `DIALECT` 都被拒绝；
+  - Server Express 4.0 SP2、5.0 和 5.1 的 cyadir 重复了 2.2 SP1 的表（含 `MF"11"` 和 `SEG`），但其中 `MF` 的页面仍止于级别 11，而同一产品的联机帮助是级别 12：不采用。
+- `RECMODE"COB370"` 和 `PERFORM-TYPE"COB370"` 以及大型机方言的其他取值（`ENTCOBOL`、`VSC2`；`MVS`、`OS390`、`VSC21`、`VSC22`、`VSC24`）随级别 12 而来（Server Express 4.0 到 5.1 和 REUZE Developer 6.0d 的 rhcdir5h、rhcdir53）：在级别 12 到 15 被接受，到级别 11 为止被拒绝（T0420；`micro_focus_dialects.rs` 中的测试 `recmode_cob370_up_to_2_3_hrcdrhcdir5h` 和 `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）：
+  - 到级别 11 为止的 cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1 和 2.2 SP1）的 RECMODE 页面以 `F`、`V`、`OSVS` 为参数，并在 Comments 中按 rhcdir5h 的规则说明了 `VSC23`：`RECMODE"VSC23"` 在那里被接受；
+  - 其 PERFORM-TYPE 页面只说明 `MF`、`OSVS` 和 `RM`；同一手册的 DIALECT 表设定 `PERFORM-TYPE"VSC2"` 和 `"COB370"`，但没有页面说明它们，因此单独给出时仍被拒绝。
 - `COMP5-BYTE-ORDER` 只是 2.1 到 2.2 Update 2 的指令（HRCDRHCDIRCD；`micro_focus_dialects.rs` 中的测试 `comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd`）：
   - 默认值 `NATIVE` 被接受，不改变任何东西；
   - `PORTABLE`（不论机器，COMP-5 一律为大端序）被拒绝，因为这里 COMP-5 项按机器的字节序存放；

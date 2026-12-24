@@ -117,7 +117,10 @@ fn dialect_cob370_names_hrcdrhcdirb3() {
 }
 
 /// HRCDRHCDIR5H: RECMODE"COB370" of 2.1 to 2.3, COBOL370 from 2.3 Update 1: a file is of fixed length if all its records
-/// are of the same length or the FD has RECORD CONTAINS.
+/// are of the same length or the FD has RECORD CONTAINS. COB370 and the other values of the mainframe came with level 12
+/// (rhcdir5h of Server Express 4.0 SP2 and 5.1, REUZE Developer 6.0d; levels 13 to 15 as 12 and 16); up to level 11 the
+/// page has F, V and OSVS, and describes VSC23 under Comments with the same rule (cyadir of Object COBOL 4.1, Server
+/// Express 2.0, 2.0.11 SP1 and 2.2 SP1; T0420), so RECMODE"VSC23" works there.
 #[test]
 fn recmode_cob370_up_to_2_3_hrcdrhcdir5h() {
     let program = |set: &str| {
@@ -129,7 +132,7 @@ fn recmode_cob370_up_to_2_3_hrcdrhcdir5h() {
             )
     };
     let fixed_length = |programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>| programs.unwrap()[0].files[0].organization == cobaltite_runtime::files::Organization::Fixed;
-    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:16", "MF:17"] {
+    for syntax in ["MF:2.1", "MF:2.2U1", "MF:2.3", "MF:16", "MF:17", "MF:12", "MF:SX4.0SP2", "MF:15"] {
         assert!(fixed_length(at(&program("RECMODE\"COB370\""), syntax)), "{syntax}");
         assert!(!fixed_length(at(&program("RECMODE\"OSVS\""), syntax)), "{syntax}");
         refused(at(&program("RECMODE\"COBOL370\""), syntax), "not supported: the option RECMODE\"COBOL370\", which came with Visual COBOL and Enterprise Developer 2.3 Update 1");
@@ -138,24 +141,38 @@ fn recmode_cob370_up_to_2_3_hrcdrhcdir5h() {
         assert!(fixed_length(at(&program("RECMODE\"COBOL370\""), syntax)), "{syntax}");
         refused(at(&program("RECMODE\"COB370\""), syntax), "not supported: the option RECMODE\"COB370\", which is the name on the page of RECMODE of Enterprise Developer 2.1 to 2.3 only (HRCDRHCDIR5H)");
     }
+    for syntax in ["MF:11", "MF:SX2.2", "MF:OC4.1"] {
+        assert!(!fixed_length(at(&program("RECMODE\"OSVS\""), syntax)), "{syntax}");
+        // cyadir, RECMODE, Comments: VSC23 is fixed length if the FD has RECORD CONTAINS x CHARACTERS.
+        assert!(fixed_length(at(&program("RECMODE\"VSC23\""), syntax)), "{syntax}");
+        refused(at(&program("RECMODE\"COB370\""), syntax), "while those up to level 11 have F, V and OSVS, and VSC23 under Comments");
+        refused(at(&program("RECMODE\"ENTCOBOL\""), syntax), "not supported: the option RECMODE\"ENTCOBOL\", which came with level 12: the pages of RECMODE up to level 11 have F, V and OSVS, and VSC23 under Comments");
+    }
 }
 
 /// HRCDRHCDIR53: PERFORM-TYPE"COB370" of 2.1 to 4.0, COBOL370 and OS390 from 5.0: the end of a procedure comes back from any
-/// PERFORM which ends there, as with OSVS.
+/// PERFORM which ends there, as with OSVS. COB370, ENTCOBOL and VSC2 came with level 12 (rhcdir53 of Server Express 4.0 SP2
+/// and 5.1, REUZE Developer 6.0d); up to level 11 the page has MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express
+/// 2.0 and 2.2 SP1; T0420).
 #[test]
 fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
     let out = "    PERFORM A THRU A-EXIT\n    DISPLAY \"BACK\"\n    STOP RUN.\nA.\n    PERFORM B THRU B-EXIT.\n    DISPLAY \"AFTER B\".\n\
                A-EXIT.\n    DISPLAY \"A-EXIT\".\nB.\n    ADD 1 TO N\n    IF N = 1 GO TO A-EXIT.\n    DISPLAY \"B \" N.\nB-EXIT.\n    DISPLAY \"B-EXIT\".\nZ.";
     let program = |set: &str| fixed(set, "01 N PIC 9 VALUE 0.", out);
-    for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:4.0", "MF:19"] {
+    for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:4.0", "MF:19", "MF:12", "MF:SX4.0SP2", "MF:15"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"COB370\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
         for value in ["COBOL370", "OS390"] {
             refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer 5.0"));
         }
     }
-    // Before 2.1 the page of PERFORM-TYPE has only MF, OSVS and RM (cyadir of Server Express 4.0 SP2).
-    for value in ["COBOL370", "OS390"] {
-        refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), "MF:12"), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer 5.0"));
+    // Up to level 11 the page of PERFORM-TYPE describes only MF, OSVS and RM (cyadir; its DIALECT tables set VSC2 and COB370,
+    // which no page describes); OSVS works there.
+    for syntax in ["MF:11", "MF:SX2.2", "MF:OC4.1"] {
+        assert_eq!(shown(at(&program("PERFORM-TYPE\"OSVS\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
+        refused(at(&program("PERFORM-TYPE\"COB370\""), syntax), "while the pages up to level 11 describe only MF, OSVS and RM");
+        for value in ["ENTCOBOL", "VSC2"] {
+            refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with level 12: the pages of PERFORM-TYPE up to level 11 describe only MF, OSVS and RM"));
+        }
     }
     for syntax in ["MF:5.0", "MF"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"COBOL370\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
@@ -191,22 +208,40 @@ fn comp5_byte_order_of_2_1_to_2_2_update_2_hrcdrhcdircd() {
     refused(at(&fixed("COMP5-BYTE-ORDER\"NATIVE\"", data, procedure), "MF"), "not supported: the option COMP5-BYTE-ORDER\"NATIVE\", which none of the 430 pages of the directives of Visual COBOL 11.0 has");
 }
 
-/// Before level 16 DIALECT"MF" and DIALECT"ANS85" are refused before anything runs: the lists of the dialects in the books
-/// of the directives up to level 12 differ from those of 2.1 and later (cyadir of Server Express 4.0 SP2: DIALECT"MF" has no
-/// FASTINIT and has NOCOMS85, DBCS"3" and SEG; HRCDRHCDIRB0, B7 of 2.1 to 11.0), and of levels 13 to 15 no book of the
-/// directives is here. Without DIALECT the program runs as without FASTINIT, which no book up to level 12 has; DIALECT"MF" would
-/// else set the FASTINIT of 3.0 and later.
+/// Before level 16 DIALECT"MF" and DIALECT"ANS85" set the lists of the books of their products (T0420): rhcdirb7 and rhcdirb0
+/// of the online help of Server Express 4.0 SP2 and 5.1 (level 12), which for 5.1 are those of 2.1 (HRCDRHCDIRB7, B0), as for
+/// levels 13 to 15 (REUZE Developer 6.0d). DIALECT"MF" has no FASTINIT there, so INITIALIZE leaves the FILLER items as they
+/// are; DIALECT"ANS85" sets COMS85, which level 12 has (atcomm of Server Express 4.0 SP2) and later levels do not
+/// (COBCH1895). The lists of cyadir of level 11 are refused for what they set (NOAPOST), and up to level 10 there is no
+/// DIALECT (cyadir of Object COBOL 4.1).
 #[test]
-fn dialect_mf_and_ans85_refused_before_level_16_cyadir() {
+fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
     let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).";
     let procedure = "    MOVE 'abcdef' TO TV\n    INITIALIZE T\n    DISPLAY '[' TV ']'";
-    let why = "as what it sets before level 16 is not checked here: the lists of the dialects in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) differ";
-    for syntax in ["MF:10", "MF:12", "MF:SX4.0SP2", "MF:13", "MF:15"] {
+    let standard = "[a c e ]\n";
+    for syntax in ["MF:12", "MF:NE5.1", "MF:SX4.0SP2", "MF:SX5.0", "MF:13", "MF:15"] {
+        assert_eq!(shown(at(&fixed("DIALECT\"MF\"", data, procedure), syntax)), standard, "{syntax}");
+        assert_eq!(shown(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"MF\""])), standard, "{syntax}");
+        assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
+    }
+    for syntax in ["MF:12", "MF:SX4.0SP2"] {
+        assert_eq!(shown(at(&fixed("DIALECT\"ANS85\"", data, procedure), syntax)), standard, "{syntax}");
+    }
+    let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
+    for syntax in ["MF:13", "MF:15"] {
+        refused(at(&fixed("DIALECT\"ANS85\"", data, procedure), syntax), coms85);
+        refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"ANS85\""]), coms85);
+    }
+    for syntax in ["MF:11", "MF:SX2.2", "MF:SX2.0"] {
+        refused(at(&fixed("DIALECT\"MF\"", data, procedure), syntax), "not supported: the option DIALECT\"MF\", as it sets NOAPOST");
+        assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
+    }
+    let none = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT";
+    for syntax in ["MF:10", "MF:OC4.1"] {
         for dialect in ["MF", "ANS85"] {
-            let expected = format!("not supported: the option DIALECT\"{dialect}\", {why}");
-            refused(at(&fixed(&format!("DIALECT\"{dialect}\""), data, procedure), syntax), &expected);
-            refused(lowered(&fixed("", data, procedure), syntax, &[&format!("DIALECT\"{dialect}\"")]), &expected);
+            refused(at(&fixed(&format!("DIALECT\"{dialect}\""), data, procedure), syntax), none);
+            refused(lowered(&fixed("", data, procedure), syntax, &[&format!("DIALECT\"{dialect}\"")]), none);
         }
-        assert_eq!(shown(at(&fixed("", data, procedure), syntax)), "[a c e ]\n", "{syntax}");
+        assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
     }
 }

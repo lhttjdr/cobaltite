@@ -1026,3 +1026,41 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - 人工阅读：`atamso01.gif` 到 `atamso12.gif`（HRLHLHDMSO01）、`atadgi01.gif` 到 `atadgi03.gif`（HRLHLHDDGI01）、`lrpdf605.gif` 和 `lrpdf607.gif`（HRLHLHDPF608）、`lrpdf307.gif` 和 `lrpdf308.gif`（2.1 到 2.3U1 的 HRLHLHPDF402）。每张图在所有含它的 2.x 文件夹中字节相同。
 - 不是语法：`lrclan02.gif`、`lrclan06.gif`、`lrclan07.gif`、`lrclan10.gif` 到 `lrclan12.gif`（插图；其 11.0 的图在列表中为 `not-syntax`）、`lrpdfc01.gif`（流程图）、`lrfrnt01.gif`（记法页面）、`lhglos01.gif`（勾号）、新功能页面上的一张截图，以及 2.3 文件夹中其他书的 JPEG 和 `HCOMTHESQL*` 图。
 - ED23 和 ED23U1 英文页面 GUID-FF194F09 上 4.0 的 `PERFORM` 图：各文件夹的 `sources.tsv` 给出 URL；ED23 只提供 GUID-4FAFD785。
+
+<a id="mf-dialect-before-16"></a>
+
+## Micro Focus：级别 16 之前的 DIALECT"MF" 和 "ANS85"（T0420，2026-12-25）
+
+级别 16 以下，`DIALECT"MF"` 和 `DIALECT"ANS85"` 按各产品联机帮助中的列表处理。这回答了上面 T0424 的“可能变化”一段和[级别 13 到 15 列表的检索](#mf-directives-13-15)。代码：`options.rs` 中的 `old_dialect_book`。测试：`micro_focus_dialects_before_16_rhcdirb7_rhcdirb0`（cobaltite-rules）和 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`（cobaltite-interp）。
+
+| 级别和产品 | 手册 | 方言的效果 |
+| --- | --- | --- |
+| 13 到 15、单独给出的级别 12、Net Express 5.1 | Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1、REUZE Developer 6.0d 的 rhcdirb7（MF）和 rhcdirb0（ANS85） | 与 Enterprise Developer 2.1 的列表（HRCDRHCDIRB7、B0）逐字相同 |
+| 12：Net Express 4.0 和 5.0，Server Express 4.0 SP1、4.0 SP2 和 5.0 | Server Express 4.0、4.0 SP2、5.0 和 Net Express 5.0 的 rhcdirb7、rhcdirb0 | 相同列表，多 `NOAMODE`，没有 `COMP5-BYTE-ORDER"NATIVE"`（MF）和 `DPC-IN-SUBSCRIPT`（ANS85） |
+| 11：Server Express 2.0 和 2.2 | Server Express 2.0 和 2.2 SP1 的 cyadir | 因其设定的内容被拒绝：`NOAPOST`（MF）、`CURRENT-DATE"MMDDYYYY"`（ANS85） |
+| 11：Net Express 3.0 和 3.1 | 这里没有 | 拒绝 |
+| 10 及以下 | Object COBOL 4.1 的 cyadir 没有 `DIALECT` | 拒绝 |
+
+证据：
+
+- 级别 12 的帮助（amc `SE40`、`SE40SP2`、`SE50`、`SE51`）：`rhcdir4e` 列出级别 1 到 12，默认 `MF"12"`；`rhcdir2p` 给出默认 `DIALECT"MF"`。
+- Server Express 5.1 带来了 `COMP5-BYTE-ORDER`（`rhcdircd`，默认 `NATIVE`）和 `DPC-IN-SUBSCRIPT`（`rhcdircg`）。它们在 5.1 的列表中，不在 4.0 到 5.0 的列表中。
+- 级别 13 到 15 没有自己的手册。级别 12（5.1）、级别 16（2.1）和 REUZE Developer 6.0d（其保留字到 MF14）的列表相同，因此采用它。
+- 级别 11 的 cyadir（Server Express 2.0.11 SP1 和 2.2 SP1）：MF 有 66 项，其中有 `MF"11"`、`NOAPOST`、`SEG`、`NOCOMP`、`TERMPAGE`、`NATIVE"ASCII"` 和 `SIGN"ASCII"`；ANS85 有 77 项，其中有 `CURRENT-DATE"MMDDYYYY"` 和 `NODBCSOSSI`。Server Express 2.0 另在两个列表中有 `NOAMODE`，在 ANS85 中有 `NESTCALL`。
+- Server Express 4.0 SP2、5.0 和 5.1 的日文 cyadir 重复了 2.2 SP1 的表。其中 `MF` 的页面止于级别 11，默认 `MF"10"`，与同一产品级别 12 的帮助相矛盾，因此不采用。
+- Server Express 5.0 的英文帮助（Wayback 副本）和 Net Express 5.0 WrapPack 3 的 MF 还有 `NOIBMCOMP5`；amc 上 Server Express 5.0 的帮助和 `nx50` 的 Wayback 副本没有。四个页面都写着 "Copyright (C) 2006"，都没有说明是哪次更新加入的。代码按 amc 的帮助和 `nx50` 处理。若有页面给出加入的时间，这一点可能改变。
+- 级别 12 页面上的 `PERFORM-TYPE`（`rhcdir53`）和 `RECMODE`（`rhcdir5h`）：
+  - `PERFORM-TYPE`：MF、RM、COB370、ENTCOBOL、OSVS 和 VSC2；
+  - `RECMODE`：F、V、OSVS、VSC21、VSC22、COB370、ENTCOBOL、MVS、OS390、VSC23 和 VSC24；
+  - 到级别 11 为止的 cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1 和 2.2 SP1）的 RECMODE 页面以 F、V、OSVS 为参数，并在 Comments 中说明了 VSC23："Fixed or variable length depending on the file's record definitions. If all record definitions for the file are the same length, and are fixed length and/or the FD entry has a RECORD CONTAINS x CHARACTERS clause, the file is fixed length record format." `RECMODE"VSC23"` 在那里被接受；
+  - 其 PERFORM-TYPE 页面只说明 MF、OSVS 和 RM。Server Express 2.0 和 2.2 SP1 的 DIALECT 表设定 `PERFORM-TYPE"VSC2"` 和 `"COB370"`，但这些手册没有页面说明它们，因此单独给出时被拒绝；
+  - 其他取值到级别 11 为止被拒绝（测试 `recmode_cob370_up_to_2_3_hrcdrhcdir5h`、`perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+- 保存于：`reference/micro-focus/other-books/t0420/`（44 页）。
+
+检索无果（2026-12-25）：
+
+- Wayback，`rhcdirb7.htm`：`sx40sp2`、`nx40`、`sx51` 和 `nx51ws01` 到 `nx51ws04` 为 404。`nx51`、`nx51ws05`、`sx51ws01`、`nx60`、`nx60sp1` 和 `sx60` 出错或超时。CDX 前缀查询回答 "Temporarily Offline"。
+- Net Express 3.0 和 3.1 的指令手册，以及级别 1 到 9 的指令手册，这里和上述镜像都没有。
+- amc `support/manuals.asp`（2026-12-25 获取）：按标题看，Net Express 3.0 J 的 20 个 PDF（`NE/books/<name>.pdf`）和 4.0 J 的 16 个（`NE40/books/bk??.pdf`）中没有编译器指令手册。猜测的文件名（`NE/books/Compiler_Directives.pdf`、`Compiler_Directives_Reference.pdf`、`Directives.pdf`、`cyadir.pdf`）返回 404。
+- T0435 的浏览器检索（[其记录](README.md#browser-search-t0435)：Yahoo! JAPAN，英文、日文和中文，Google 和 DuckDuckGo 被验证码阻挡，Bing 结果无关；Wayback Machine、archive.org、docs.rocketsoftware.com）没有找到级别 2 到 9 的手册，Net Express 3.0 也只找到语言参考和 Additional Topics。因此 Net Express 3.0、3.1 和级别 1 到 9 仍被拒绝。
+- 级别 12 到 15 的列表本身是直接在镜像上找到的，没有用浏览器。

@@ -682,6 +682,7 @@ const CHECKREFMOD_UNTOLD: &str = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C
 /// not what a DIALECT sets (DIALECT"ACU" sets SIGN"ACU").
 fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
     let before = |level: u32, first: &str| level_of_micro_focus(rules).is_some_and(|l| l < level) || product_before(rules, first);
+    let up_to_11 = level_of_micro_focus(rules).is_some_and(|l| l <= 11);
     let name = s.name.replace('-', "");
     let argument = match s.whole.as_slice() {
         [] => None,
@@ -699,23 +700,34 @@ fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
         ("DIALECT", Some("ACU")) if before(18, "2.3U1") => Some(DIALECT_ACU_CAME_WITH_2_3_UPDATE_1),
         ("NOPRINTEXT", None) if before(18, "2.3U1") => Some(NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1),
         // The names of the dialect of COBOL/370 by product (T0401): COB370 for DIALECT in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3), for
-        // RECMODE up to 2.3 (HRCDRHCDIR5H) and for PERFORM-TYPE up to 4.0 (HRCDRHCDIR53); COBOL370 after them.
+        // RECMODE up to 2.3 (HRCDRHCDIR5H) and for PERFORM-TYPE up to 4.0 (HRCDRHCDIR53), from level 12 on (rhcdir5h and rhcdir53
+        // of Server Express 4.0 to 5.1 and REUZE Developer 6.0d, T0420); COBOL370 after them.
         ("DIALECT", Some("COB370" | "COB371" | "COB372")) if !level_of_micro_focus(rules).is_some_and(|l| (16..=18).contains(&l)) => Some(COB370_NAME_OF_2X),
-        ("RECMODE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(16..=18)) || !before(18, "2.3U1") => Some(RECMODE_COB370_UP_TO_2_3),
+        ("RECMODE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(12..=18)) || !before(18, "2.3U1") => Some(RECMODE_COB370_UP_TO_2_3),
         ("RECMODE", Some("COBOL370")) if before(18, "2.3U1") => Some(RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1),
-        ("PERFORMTYPE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(16..=19)) => Some(PERFORM_TYPE_COB370_UP_TO_4_0),
+        ("PERFORMTYPE", Some("COB370")) if !matches!(level_of_micro_focus(rules), Some(12..=19)) => Some(PERFORM_TYPE_COB370_UP_TO_4_0),
         ("PERFORMTYPE", Some("COBOL370" | "OS390")) if before(20, "5.0") => Some(PERFORM_TYPE_CAME_WITH_5_0),
+        // Up to level 11 the page of RECMODE gives F, V and OSVS as parameters and describes VSC23 too, under Comments, with the
+        // rule of rhcdir5h (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): VSC23 is taken there. The
+        // page of PERFORM-TYPE describes MF, OSVS and RM; the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370",
+        // which no page of theirs describes. The others came with level 12 (rhcdir5h and rhcdir53 of Server Express 4.0, T0420).
+        ("RECMODE", Some("ENTCOBOL" | "MVS" | "OS390" | "VSC21" | "VSC22" | "VSC24")) if up_to_11 => Some(RECMODE_CAME_WITH_LEVEL_12),
+        ("PERFORMTYPE", Some("ENTCOBOL" | "VSC2")) if up_to_11 => Some(PERFORM_TYPE_CAME_WITH_LEVEL_12),
         _ => None,
     }
 }
 
-const RECMODE_COB370_UP_TO_2_3: &str = "which is the name on the page of RECMODE of Enterprise Developer 2.1 to 2.3 only (HRCDRHCDIR5H): from 2.3 Update 1 on it is COBOL370 (HRCDRHCDIR5H of 2.3 Update 1 to 11.0), and before 2.1 the page has only F, V and OSVS (cyadir of Server Express 4.0 SP2)";
+const RECMODE_COB370_UP_TO_2_3: &str = "which is the name on the page of RECMODE of Enterprise Developer 2.1 to 2.3 only (HRCDRHCDIR5H): from 2.3 Update 1 on it is COBOL370 (HRCDRHCDIR5H of 2.3 Update 1 to 11.0); the pages of level 12 (rhcdir5h of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while those up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1)";
 
-const RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.1 to 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.1 to 2.3) names this format COB370, and that of Server Express 4.0 SP2 (cyadir) has only F, V and OSVS";
+const RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of RECMODE of 2.1 to 2.3 (HRCDRHCDIR5H of Enterprise Developer 2.1 to 2.3) names this format COB370, as do those of level 12 (rhcdir5h of Server Express 4.0 to 5.1), and those up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1)";
 
-const PERFORM_TYPE_COB370_UP_TO_4_0: &str = "which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53): from 5.0 on it is COBOL370 (HRCDRHCDIR53 of 5.0 to 11.0), and before 2.1 the page has only MF, OSVS and RM (cyadir of Server Express 4.0 SP2)";
+const PERFORM_TYPE_COB370_UP_TO_4_0: &str = "which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53): from 5.0 on it is COBOL370 (HRCDRHCDIR53 of 5.0 to 11.0); the pages of level 12 (rhcdir53 of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE\"VSC2\" and \"COB370\", which none of their pages describes";
 
-const PERFORM_TYPE_CAME_WITH_5_0: &str = "which came with Visual COBOL and Enterprise Developer 5.0: the page of PERFORM-TYPE of 2.1 to 4.0 (HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0) has MF, RM, COB370, ENTCOBOL, OSVS and VSC2, and that of Server Express 4.0 SP2 (cyadir) only MF, OSVS and RM";
+const PERFORM_TYPE_CAME_WITH_5_0: &str = "which came with Visual COBOL and Enterprise Developer 5.0: the page of PERFORM-TYPE of 2.1 to 4.0 (HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0) has MF, RM, COB370, ENTCOBOL, OSVS and VSC2, as have those of level 12 (rhcdir53 of Server Express 4.0 to 5.1), and the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE\"VSC2\" and \"COB370\", which none of their pages describes";
+
+const RECMODE_CAME_WITH_LEVEL_12: &str = "which came with level 12: the pages of RECMODE up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1), that of Server Express 4.0 (rhcdir5h) has also COB370, ENTCOBOL, MVS, OS390, VSC21, VSC22 and VSC24";
+
+const PERFORM_TYPE_CAME_WITH_LEVEL_12: &str = "which came with level 12: the pages of PERFORM-TYPE up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE\"VSC2\" and \"COB370\", which none of their pages describes; that of Server Express 4.0 (rhcdir53) describes also COB370, ENTCOBOL and VSC2";
 
 const NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP\"number\", as those of the products before it have";
 
@@ -3391,13 +3403,158 @@ enum DialectBook {
     Ed50,
 }
 
-/// [MF] Why DIALECT"MF" and DIALECT"ANS85" are refused before level 16: their lists in the books of the directives up to
-/// level 12 differ from those of 2.1 and later, which are what is done here (cyadir of Server Express 4.0 SP2: DIALECT"MF"
-/// has no FASTINIT and has NOCOMS85, DBCS"3", SEG and MF"11"), and of levels 13 to 15 no book of the directives is here.
-const DIALECT_LISTS_BEFORE_16: &str = "as what it sets before level 16 is not checked here: the lists of the dialects in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) differ from those of Enterprise Developer 2.1 and later (DIALECT\"MF\" of Server Express 4.0 SP2 has no FASTINIT and has NOCOMS85, DBCS\"3\", SEG and MF\"11\"), and no book of the directives of levels 13 to 15 is here (searched: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here, and the Wayback Machine)";
+/// [MF] The books of what DIALECT"MF" and DIALECT"ANS85" set before level 16 (T0420; docs/evidence/micro-focus.md). Two
+/// kinds of book give the lists: the User's Guide (`cyadir`), in one table, and from Server Express 4.0 on the online help,
+/// a page for each dialect (`rhcdirb7`, `rhcdirb0`, as HRCDRHCDIRB7 and B0 later).
+/// - `Se20`: cyadir of Server Express 2.0 (level 11).
+/// - `Se22`: cyadir of Server Express 2.0.11 SP1 and 2.2 SP1 (level 11), the same lists. The cyadir of 4.0 SP2, 5.0 and
+///   5.1 (Japanese, amc.rocketsoftware.co.jp) repeats them, but is not followed: its MF page there still ends at level 11,
+///   with the default MF"10", while the online help of the same products has level 12 and the default MF"12" (rhcdir4e).
+/// - `Se40To50`: the online help of Server Express 4.0, 4.0 SP2 and 5.0 (amc `SE40`, `SE40SP2`, `SE50`) and of Net
+///   Express 5.0 (supportline `nx50`, Wayback Machine, 2006), the same lists: those of `Se51` with NOAMODE, and without
+///   COMP5-BYTE-ORDER"NATIVE" (MF) and DPC-IN-SUBSCRIPT (ANS85).
+/// - `Se51`: the online help of Server Express 5.1 (amc `SE51`), Server Express 5.1 WrapPack 2 and Net Express 5.1
+///   WrapPack 1 (docs.rocketsoftware.com) and REUZE Developer 6.0d (2009), the same lists, word for word those of
+///   Enterprise Developer 2.1 (HRCDRHCDIRB0, B7; [`DialectBook::Ed21To22`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum OldDialectBook {
+    Se20,
+    Se22,
+    Se40To50,
+    Se51,
+}
+
+/// [MF] DIALECT"MF" and DIALECT"ANS85" of the books before level 16 ([`OldDialectBook`]), as after `$SET`, in the order of
+/// their pages, the names without hyphens; NOCOBSTATCONV of the online help is NOCOBFSTATCONV (HRCDRHCDIR1W). The lists of
+/// cyadir keep what is no directive: NOAPOST (the page of APOST there has no NO form) and NODBCSOSSI.
+const MF_OLD_DIALECTS: &[(OldDialectBook, &str, &str)] = {
+    use OldDialectBook::*;
+    &[
+        // cyadir of Server Express 2.0, DIALECT
+        (Se20, "MF", r#"ANS85 NOAMODE NOAPOST NOAREACHECK ARITHMETIC"MF" ASSIGN"DYNAMIC" BOUND NOBYTEMODEMOVE CHARSET"ASCII"
+            CHECKDIV"ANSI" NOCOBFSTATCONV NOCOBOL370 NOCOMP NOCOMS85 NOCOPYLBR DBCHECK DBCS"3" NODBCSSOSI DBSPACE
+            DEFAULTBYTE"32" NODG NODOSVS DYNAM NOFDCLEAR NOFLAG NOFLAGAS NOFLAGCD NOFLAGSTD NOFOLDCALLNAME NOFOLDCOPYNAME
+            NOFPROUNDING NOHOSTNUMCOMPARE NOIBMCOMP NOINDD NOMAPNAME MF"11" MFCOMMENT NOMS NATIVE"ASCII" NONESTCALL
+            NOODOOSVS NOODOSLIDE OPTIONALFILE NOOSVS NOOUTDD PERFORMTYPE"MF" QUOTE NORDW RECMODE"F" REPORTLINE"256" RESEQ
+            NORM RTNCODESIZE"4" NOSAA SEG SIGN"ASCII" NOSTICKYLINKAGE NOSTICKYPERFORM TERMPAGE NOTRACE TRUNC"ANSI"
+            NOTRUNCCOPY NOVSC2 WARNING"1" NOXOPEN NOZEROLENGTHFALSE NOZWB"#),
+        (Se20, "ANS85", r#"ALIGN"8" ALPHASTART"1" ALTER NOAMODE ANS85 ARITHMETIC"MF" NOBS2000 CALLFH CALLSORT"EXTSM" CANCELLBR
+            CHARSET"ASCII" CHECKDIV"ANSI" COMS85 COPYEXT"cbl,CPY," COPYLBR CURRENTDATE"MMDDYYYY" NODBCHECK NODBCS
+            NODBCSOSSI NODBSPACE DEEDIT"2" DEFAULTBYTE"32" NODG DYNAM ECHO NOEXTINDEX NOFDCLEAR NOFLAG NOFLAGAS FLAGCD"w"
+            NOFLAGMIG FLAGSTD"H C2 D2 S2 R O" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE NOHOSTNUMMOVE
+            NOIBMMS INFORETURN"U" INTLEVEL"2" IOCONV NOISO2000 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS NESTCALL
+            NOODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1
+            PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ
+            NORM NOSEQCHK SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" TRUNC"ANSI"
+            NOTRUNCCOPY WARNING"3" NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+        // cyadir of Server Express 2.0.11 SP1 and 2.2 SP1, DIALECT
+        (Se22, "MF", r#"ANS85 NOAPOST NOAREACHECK ARITHMETIC"MF" ASSIGN"DYNAMIC" BOUND NOBYTEMODEMOVE CHARSET"ASCII" CHECKDIV"ANSI"
+            NOCOBFSTATCONV NOCOBOL370 NOCOMP NOCOMS85 NOCOPYLBR DBCHECK DBCS"3" NODBCSSOSI DBSPACE DEFAULTBYTE"32" NODG
+            NODOSVS DYNAM NOFDCLEAR NOFLAG NOFLAGAS NOFLAGCD NOFLAGSTD NOFOLDCALLNAME NOFOLDCOPYNAME NOFPROUNDING
+            NOHOSTNUMCOMPARE NOIBMCOMP NOINDD NOMAPNAME MF"11" MFCOMMENT NOMS NATIVE"ASCII" NONESTCALL NOODOOSVS
+            NOODOSLIDE OPTIONALFILE NOOSVS NOOUTDD PERFORMTYPE"MF" QUOTE NORDW RECMODE"F" REPORTLINE"256" RESEQ NORM
+            RTNCODESIZE"4" NOSAA SEG SIGN"ASCII" NOSTICKYLINKAGE NOSTICKYPERFORM TERMPAGE NOTRACE TRUNC"ANSI" NOTRUNCCOPY
+            NOVSC2 WARNING"1" NOXOPEN NOZEROLENGTHFALSE NOZWB"#),
+        (Se22, "ANS85", r#"ALIGN"8" ALPHASTART"1" ALTER ANS85 ARITHMETIC"MF" NOBS2000 CALLFH CALLSORT"EXTSM" CANCELLBR CHARSET"ASCII"
+            CHECKDIV"ANSI" COMS85 COPYEXT"cbl,CPY," COPYLBR CURRENTDATE"MMDDYYYY" NODBCHECK NODBCS NODBCSOSSI NODBSPACE
+            DEEDIT"2" DEFAULTBYTE"32" NODG DYNAM ECHO NOEXTINDEX NOFDCLEAR NOFLAG NOFLAGAS FLAGCD"w" NOFLAGMIG
+            FLAGSTD"H C2 D2 S2 R O" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE NOHOSTNUMMOVE NOIBMMS
+            INFORETURN"U" INTLEVEL"2" IOCONV NOISO2000 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS NOODOSLIDE NOOLDCOPY
+            NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT
+            NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM NOSEQCHK SOURCEFORMAT"FIXED"
+            NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" TRUNC"ANSI" NOTRUNCCOPY WARNING"3" NOXOPEN
+            ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+        // rhcdirb7 and rhcdirb0 of Server Express 4.0 SP2 (the same in 4.0, 5.0, and Net Express 5.0)
+        (Se40To50, "MF", r#"NOADV ALIGN"8" ALPHASTART"1" ALTER NOAMODE ANS85 APOST NOAREACHECK ARITHMETIC"MF" ASSIGN"DYNAMIC" BOUND
+            NOBYTEMODEMOVE CALLFH CALLSORT"EXTSM" CANCELLBR CHARSET"ASCII" CHECKDIV"ANSI" NOCOBOL370 NOCOBFSTATCONV
+            NOCOMS85 COPYEXT"cbl,CPY," NOCOPYLBR COPYLIST CURRENTDATE"MMDDYY" DATE DBCHECK DBCS"3" NODBCSSOSI DBSPACE
+            DEEDIT"2" DEFAULTBYTE"32" NODG NODOSVS DYNAM ECHO NOENTCOBOL NOEXTINDEX NOFDCLEAR NOFLAG NOFLAGAS NOFLAGCD
+            NOFLAGMIG NOFLAGSTD NOFOLDCALLNAME NOFOLDCOPYNAME FORM"60" NOFPROUNDING NOHOSTNUMCOMPARE NOHOSTNUMMOVE NOIBMMS
+            NOIBMCOMP NOINDD INFORETURN"0" NOLIBRARIAN LISTWIDTH"80" NOMAPNAME MF MFCOMMENT NOMS NOODOOSVS NOODOSLIDE
+            NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOLDSTRSUB OPTIONALFILE NOOS390 NOOSVS NOOUTDD
+            NOPANVALET NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F"
+            REMAINDER"1" REPORTLINE"256" RESEQ NORM RTNCODESIZE"4" NOSAA NOSEQCHK SEQUENTIAL"RECORD" SETTINGS
+            SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" NOTRACE TRUNC"ANSI" NOTRUNCCOPY
+            NOVSC2 WARNING"1" NOXOPEN NOXREF NOZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+        (Se40To50, "ANS85", r#"NOADV ALIGN"8" ALPHASTART"1" ALTER NOAMODE ANS85 ARITHMETIC"MF" NOBS2000 CALLFH CALLSORT"EXTSM" CANCELLBR
+            CHARSET"ASCII" CHECKDIV"ANSI" COMS85 COPYEXT"cbl,CPY," COPYLBR CURRENTDATE"MMDDYY" NODBCHECK NODBCS NODBCSSOSI
+            NODBSPACE DEEDIT"2" DEFAULTBYTE"32" NODG DYNAM ECHO NOENTCOBOL NOEXTINDEX NOFDCLEAR NOFLAG NOFLAGAS FLAGCD"W"
+            NOFLAGMIG FLAGSTD"H C2 D2 S2 R O" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE NOHOSTNUMMOVE
+            NOIBMMS INFORETURN"U" INTLEVEL"2" IOCONV NOISO2002 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS NOODOSLIDE
+            NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1 PERFORMTYPE"MF"
+            NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM NOSEQCHK
+            SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" TRUNC"ANSI" NOTRUNCCOPY WARNING"3"
+            NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+        // rhcdirb7 and rhcdirb0 of Server Express 5.1 (the same in 5.1 WrapPack 2, Net Express 5.1 WrapPack 1 and REUZE
+        // Developer 6.0d)
+        (Se51, "MF", r#"NOADV ALIGN"8" ALPHASTART"1" ALTER ANS85 APOST NOAREACHECK ARITHMETIC"MF" ASSIGN"DYNAMIC" BOUND NOBYTEMODEMOVE
+            CALLFH CALLSORT"EXTSM" CANCELLBR CHARSET"ASCII" CHECKDIV"ANSI" NOCOBOL370 NOCOBFSTATCONV
+            COMP5BYTEORDER"NATIVE" NOCOMS85 COPYEXT"cbl,CPY," NOCOPYLBR COPYLIST CURRENTDATE"MMDDYY" DATE DBCHECK DBCS"3"
+            NODBCSSOSI DBSPACE DEEDIT"2" DEFAULTBYTE"32" NODG NODOSVS DYNAM ECHO NOENTCOBOL NOEXTINDEX NOFDCLEAR NOFLAG
+            NOFLAGAS NOFLAGCD NOFLAGMIG NOFLAGSTD NOFOLDCALLNAME NOFOLDCOPYNAME FORM"60" NOFPROUNDING NOHOSTNUMCOMPARE
+            NOHOSTNUMMOVE NOIBMMS NOIBMCOMP NOINDD INFORETURN"0" NOLIBRARIAN LISTWIDTH"80" NOMAPNAME MF MFCOMMENT NOMS
+            NOODOOSVS NOODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOLDSTRSUB OPTIONALFILE NOOS390
+            NOOSVS NOOUTDD NOPANVALET NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW
+            RECMODE"F" REMAINDER"1" REPORTLINE"256" RESEQ NORM RTNCODESIZE"4" NOSAA NOSEQCHK SEQUENTIAL"RECORD" SETTINGS
+            SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" NOTRACE TRUNC"ANSI" NOTRUNCCOPY
+            NOVSC2 WARNING"1" NOXOPEN NOXREF NOZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+        (Se51, "ANS85", r#"NOADV ALIGN"8" ALPHASTART"1" ALTER ANS85 ARITHMETIC"MF" NOBS2000 CALLFH CALLSORT"EXTSM" CANCELLBR
+            CHARSET"ASCII" CHECKDIV"ANSI" COMS85 COPYEXT"cbl,CPY," COPYLBR CURRENTDATE"MMDDYY" NODBCHECK NODBCS NODBCSSOSI
+            NODBSPACE DEEDIT"2" DEFAULTBYTE"32" NODG DPCINSUBSCRIPT DYNAM ECHO NOENTCOBOL NOEXTINDEX NOFDCLEAR NOFLAG
+            NOFLAGAS FLAGCD"W" NOFLAGMIG FLAGSTD"H C2 D2 S2 R O" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE
+            NOHOSTNUMMOVE NOIBMMS INFORETURN"U" INTLEVEL"2" IOCONV NOISO2002 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS
+            NOODOSLIDE NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOLDSTRSUB NOOPTIONALFILE NOPC1
+            PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ
+            NORM NOSEQCHK SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" TRUNC"ANSI"
+            NOTRUNCCOPY WARNING"3" NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    ]
+};
+
+/// [MF] Why DIALECT is refused up to level 10: the book of the directives of Object COBOL 4.1 (cyadir, level 10) has no
+/// DIALECT, and of the levels before it no book of the directives is here; it is in those of Server Express from 1.0 on.
+const DIALECT_CAME_WITH_LEVEL_11: &str = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT, which the books of Server Express have from 1.0 on, and of the levels before 10 no book of the directives is here";
+
+/// [MF] Why DIALECT"MF" and DIALECT"ANS85" are refused with Net Express 3.0 and 3.1 (level 11).
+const DIALECT_WITHOUT_BOOK_NE_3: &str = "as no book of the directives of Net Express 3.0 or 3.1 was found: none in reference/micro-focus, none among the 20 books of Net Express 3.0 J and the 16 of 4.0 J listed by support/manuals.asp of amc, and none by the searches with a browser of T0435 (Yahoo! JAPAN in English, Japanese and Chinese, the Wayback Machine, archive.org, docs.rocketsoftware.com); and the books of level 11 (cyadir of Server Express 2.0 and 2.2 SP1) differ in what it sets";
+
+/// [MF] The book of what DIALECT"MF" and DIALECT"ANS85" set before level 16 ([`OldDialectBook`]): `Ok(None)` from level
+/// 16 on, `Err` with why they are refused where no page gives their lists. A level alone stands for its latest product
+/// (`MF:11` for Server Express 2.2, `MF:12` for Net Express and Server Express 5.1). Levels 13 to 15 take `Se51`: no book
+/// of a product of theirs names its level, but the lists of level 12 (5.1) and of level 16 (HRCDRHCDIRB0, B7 of 2.1) are
+/// the same, and so are those of REUZE Developer 6.0d (2009), whose table of reserved words goes up to MF14. Net Express
+/// 4.0 and Server Express 4.0 SP1, of which no list is here, take those of Server Express 4.0 and 5.0 and Net Express 5.0,
+/// which are the same.
+fn old_dialect_book(rules: &Rules) -> Result<Option<OldDialectBook>, &'static str> {
+    use OldDialectBook::*;
+    let Some(level) = level_of_micro_focus(rules) else { return Ok(None) };
+    let version = rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).unwrap_or_default().to_ascii_uppercase();
+    Ok(Some(match (level, version.as_str()) {
+        (16.., _) => return Ok(None),
+        (13..=15, _) => Se51,
+        (12, "NE4.0" | "SX4.0SP1" | "SX4.0SP2" | "NE5.0" | "SX5.0") => Se40To50,
+        (12, _) => Se51,
+        (11, "SX2.0") => Se20,
+        (11, "NE3.0" | "NE3.1") => return Err(DIALECT_WITHOUT_BOOK_NE_3),
+        (11, _) => Se22,
+        _ => return Err(DIALECT_CAME_WITH_LEVEL_11),
+    }))
+}
+
+/// [MF] What DIALECT"MF" or DIALECT"ANS85" (by its name in [`MF_DIALECTS`]) sets before level 16; `None` from level 16 on
+/// and for the other dialects.
+fn old_dialect_list(dialect: &str, rules: &Rules) -> Option<Result<&'static str, &'static str>> {
+    if !matches!(dialect, "MF" | "ANS85") {
+        return None;
+    }
+    match old_dialect_book(rules) {
+        Ok(None) => None,
+        Ok(Some(book)) => MF_OLD_DIALECTS.iter().find(|(b, d, _)| *b == book && *d == dialect).map(|(.., list)| Ok(*list)),
+        Err(why) => Some(Err(why)),
+    }
+}
 
 /// [MF] The book of the dialects for the product of the rules; `None` where those of 11.0 count: from level 21 on, for `MF`
-/// alone, and before level 16, where DIALECT"MF" and "ANS85" are refused ([`DIALECT_LISTS_BEFORE_16`]) and the other dialects for what they set. A level alone
+/// alone, and before level 16, where DIALECT"MF" and "ANS85" follow [`MF_OLD_DIALECTS`] and the other dialects are refused for what they set. A level alone
 /// stands for its latest product: `MF:16` for 2.2, `MF:18` for 2.3 Update 2, `MF:19` for 4.0.
 fn dialect_book(rules: &Rules) -> Option<DialectBook> {
     use DialectBook::*;
@@ -3789,6 +3946,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         *n == name && if value.is_empty() { s.arguments.is_empty() } else { s.argument() == Some(value) }
     };
     let is_plain = s.arguments.is_empty();
+    // [MF] DIALECT"MF" and "ANS85" before level 16 (MF_OLD_DIALECTS, T0420), looked up once.
+    let old_dialect = match (name.as_str(), s.argument()) {
+        ("DIALECT", Some(dialect)) => old_dialect_list(micro_focus_dialect_name(dialect), given).map(|old| match old {
+            Ok(directives) => Effect::Dialect(micro_focus_dialect_name(dialect), directives),
+            Err(why) => Refused(why),
+        }),
+        _ => None,
+    };
     match (name.as_str(), s.argument()) {
         // Directives on by default, and their NO forms, which change what a program does: see `Flags`.
         (flag, None) if flag_of(flag).is_some() => {
@@ -3999,7 +4164,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIRCD of Enterprise Developer 2.1 to 2.2 Update 2: NATIVE, the order of the bytes of the machine, is its
         // default ("省略値: COMP5-BYTE-ORDER"NATIVE""), so it changes nothing; DIALECT"MF" of 2.1 to 2.2 Update 1 sets it
         // (HRCDRHCDIRB7). PORTABLE, big-endian whatever the machine, is not done. From 2.3 on the books do not have it (MF_GONE_WITH, MF_LEVELS).
-        ("COMP5BYTEORDER", Some("NATIVE")) if matches!(level_of_micro_focus(given), Some(16..=18)) => Effect::None,
+        // The online help of Server Express 5.1 and REUZE Developer 6.0d has the same page (rhcdircd), whose DIALECT"MF" sets it
+        // too (rhcdirb7, MF_OLD_DIALECTS): so at levels 12 to 15 it is taken where DIALECT"MF" sets it, while given by itself it is
+        // refused as missing at the level before this (MF_LEVELS has the books up to 4.0 SP2, T0420).
+        ("COMP5BYTEORDER", Some("NATIVE")) if matches!(level_of_micro_focus(given), Some(12..=18)) => Effect::None,
         ("COMP5BYTEORDER", Some("PORTABLE")) if matches!(level_of_micro_focus(given), Some(16..=18)) => Refused(COMP5_PORTABLE),
         ("COMP5BYTEORDER", _) if level_of_micro_focus(given).is_none_or(|level| level >= 24) => {
             Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")
@@ -4465,11 +4633,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // when the file is opened and closed, nor what a shorter record or an
         // ACCEPT at the end of the file does.
         ("INDD" | "OUTDD", _) => Refused("as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
-        // Before level 16 the lists of the dialects of the books of the directives are not followed (T0401, T0420); MF and
-        // ANS85 are the only dialects which would be taken there, all others are refused for what they set.
-        ("DIALECT", Some(dialect)) if level_of_micro_focus(given).is_some_and(|l| l < 16) && matches!(micro_focus_dialect_name(dialect), "MF" | "ANS85") => {
-            Refused(DIALECT_LISTS_BEFORE_16)
-        }
+        // Up to level 10 there is no DIALECT (cyadir of Object COBOL 4.1). Before level 16 MF and ANS85 set what the books
+        // of their products give (MF_OLD_DIALECTS, T0420); all other dialects are refused there for what they set.
+        ("DIALECT", Some(_)) if level_of_micro_focus(given).is_some_and(|l| l <= 10) => Refused(DIALECT_CAME_WITH_LEVEL_11),
+        ("DIALECT", Some(_)) if old_dialect.is_some() => old_dialect.expect("the guard checked it"),
         // DOSVS has no page in 2.1 and 2.2 (level 16).
         ("DIALECT", Some(dialect)) if dialect.eq_ignore_ascii_case("DOSVS") && dialect_book(given) == Some(DialectBook::Ed21To22) => Refused(DOSVS_WITHOUT_PAGE),
         // The pages of 2.1 to 2.3 Update 2 name the dialects of COBOL/370 both ways: COBOL370 in the list of the DIALECT page of 2.1
@@ -5376,12 +5543,15 @@ mod tests {
             assert_eq!(at(level, "NOTRUNC"), [""; 0], "{level}");
         }
         assert!(!MF_LEVELS.iter().any(|(name, _)| matches!(*name, "MF" | "MFLEVEL" | "TRUNC")));
-        // Before level 16 DIALECT"MF" and "ANS85" are refused, as their lists there are not followed (T0401; cyadir of
-        // Server Express 4.0 SP2 differs from HRCDRHCDIRB0 and B7 of 2.1 and later).
-        for level in ["MF:10", "MF:12", "MF:SX4.0SP2", "MF:15"] {
-            for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\""] {
-                assert_eq!(at(level, line), [format!("not supported: the option {line}, {DIALECT_LISTS_BEFORE_16}")], "{line} {level}");
+        // Up to level 10 there is no DIALECT (cyadir of Object COBOL 4.1); before level 16 MF and ANS85 set the lists of the
+        // books of their products (T0420, see micro_focus_dialects_before_16_rhcdirb7_rhcdirb0).
+        for level in ["MF:10", "MF:OC4.1", "MF:3.2", "MF:5"] {
+            for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\"", "DIALECT\"OSVS\""] {
+                assert_eq!(at(level, line), [format!("not supported: the option {line}, {DIALECT_CAME_WITH_LEVEL_11}")], "{line} {level}");
             }
+        }
+        for level in ["MF:12", "MF:SX4.0SP2", "MF:15"] {
+            assert_eq!(at(level, "DIALECT\"MF\""), [""; 0], "{level}");
         }
     }
 
@@ -5814,16 +5984,18 @@ mod tests {
             }
             assert_eq!(refused(syntax, "DIALECT\"COBOL370\""), [cobfstatconv("DIALECT\"COBOL370\"")], "{syntax}");
         }
-        // RECMODE: COB370 up to 2.3, COBOL370 from 2.3 Update 1 (HRCDRHCDIR5H); before 2.1 neither (F, V and OSVS in cyadir).
+        // RECMODE: COB370 up to 2.3, COBOL370 from 2.3 Update 1 (HRCDRHCDIR5H); COB370 from level 12 on (rhcdir5h of Server
+        // Express 4.0 SP2 and 5.1, REUZE Developer 6.0d; levels 13 to 15 as 12 and 16), up to level 11 neither (F, V and OSVS in
+        // cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1; T0420).
         let records = |s: &Settings| s.rules.run.record_lengths.clone();
-        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:12", "MF:SX4.0SP2", "MF:13", "MF:15"] {
             assert_eq!(records(&taken(syntax, "RECMODE\"COB370\"")), records(&taken("MF", "RECMODE\"COBOL370\"")), "{syntax}");
             for place in [Place::BeforeAll, Place::Outside] {
                 let all = applied(syntax, "RECMODE\"COBOL370\"", place).1;
                 assert_eq!(all, [format!("not supported: the option RECMODE\"COBOL370\", {RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1}")], "{syntax}");
             }
         }
-        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF", "MF:12"] {
+        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF", "MF:11", "MF:SX2.2", "MF:10"] {
             for place in [Place::BeforeAll, Place::Outside] {
                 assert_eq!(applied(syntax, "RECMODE\"COB370\"", place).1, [format!("not supported: the option RECMODE\"COB370\", {RECMODE_COB370_UP_TO_2_3}")], "{syntax}");
             }
@@ -5833,13 +6005,13 @@ mod tests {
         for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
             assert_eq!(refused("MF:12", line), [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_5_0}")]);
         }
-        for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19"] {
+        for syntax in ["MF:2.1", "MF:2.3", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19", "MF:12", "MF:SX4.0SP2", "MF:13", "MF:15"] {
             assert_eq!(taken(syntax, "PERFORM-TYPE\"COB370\"").perform_depth, taken("MF", "PERFORM-TYPE\"COBOL370\"").perform_depth, "{syntax}");
             for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
                 assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_5_0}")], "{syntax}");
             }
         }
-        for syntax in ["MF:5.0", "MF:20", "MF", "MF:12"] {
+        for syntax in ["MF:5.0", "MF:20", "MF", "MF:11", "MF:SX2.0", "MF:OC4.1"] {
             for place in [Place::BeforeAll, Place::Outside] {
                 assert_eq!(applied(syntax, "PERFORM-TYPE\"COB370\"", place).1, [format!("not supported: the option PERFORM-TYPE\"COB370\", {PERFORM_TYPE_COB370_UP_TO_4_0}")], "{syntax}");
             }
@@ -5860,6 +6032,140 @@ mod tests {
         for syntax in ["MF:19", "MF", "MF:12"] {
             let all = refused(syntax, "COMP5-BYTE-ORDER\"NATIVE\"");
             assert!(all.len() == 1 && all[0].starts_with("not supported: the option COMP5-BYTE-ORDER\"NATIVE\", "), "{syntax}: {all:?}");
+        }
+    }
+
+    /// What DIALECT"MF" and DIALECT"ANS85" set before level 16 (T0420; docs/evidence/micro-focus.md): rhcdirb7 and rhcdirb0
+    /// of the online help of Server Express 4.0 to 5.1 (amc.rocketsoftware.co.jp), Server Express 5.1 WrapPack 2 and Net
+    /// Express 5.1 WrapPack 1 (docs.rocketsoftware.com), Net Express 5.0 (Wayback Machine) and REUZE Developer 6.0d, the same
+    /// as HRCDRHCDIRB7 and HRCDRHCDIRB0 of 2.1; DIALECT in cyadir of Server Express 2.0 and 2.2 SP1; no DIALECT in cyadir of
+    /// Object COBOL 4.1. Also RECMODE (rhcdir5h) and PERFORM-TYPE (rhcdir53), whose values of mainframe dialects came with
+    /// level 12.
+    #[test]
+    fn micro_focus_dialects_before_16_rhcdirb7_rhcdirb0() {
+        use OldDialectBook::*;
+        let rules = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        let applied = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(rules(syntax));
+            let out = settings.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (settings, out)
+        };
+        let sorted = |list: &str| {
+            let mut all: Vec<String> = settings(list).unwrap().iter().map(|s| without_hyphens(&s.text)).collect();
+            all.sort();
+            all
+        };
+        let old = |book: OldDialectBook, dialect: &str| MF_OLD_DIALECTS.iter().find(|(b, d, _)| *b == book && *d == dialect).map(|(.., list)| *list).unwrap();
+        let differ = |a: &str, b: &str| {
+            let (a, b) = (sorted(a), sorted(b));
+            (a.iter().filter(|i| !b.contains(i)).cloned().collect::<Vec<_>>(), b.iter().filter(|i| !a.contains(i)).cloned().collect::<Vec<_>>())
+        };
+
+        // The book of each product and level; a level alone stands for its latest product.
+        let books = [
+            ("MF:SX2.0", Se20),
+            ("MF:SX2.2", Se22),
+            ("MF:11", Se22),
+            ("MF:NE4.0", Se40To50),
+            ("MF:SX4.0SP1", Se40To50),
+            ("MF:SX4.0SP2", Se40To50),
+            ("MF:NE5.0", Se40To50),
+            ("MF:SX5.0", Se40To50),
+            ("MF:NE5.1", Se51),
+            ("MF:12", Se51),
+            ("MF:13", Se51),
+            ("MF:14", Se51),
+            ("MF:15", Se51),
+        ];
+        for (syntax, book) in books {
+            assert_eq!(old_dialect_book(&rules(syntax)), Ok(Some(book)), "{syntax}");
+        }
+        for syntax in ["MF:16", "MF:2.1", "MF:18", "MF:5.0", "MF"] {
+            assert_eq!(old_dialect_book(&rules(syntax)), Ok(None), "{syntax}");
+        }
+        for syntax in ["MF:NE3.0", "MF:NE3.1"] {
+            assert_eq!(old_dialect_book(&rules(syntax)), Err(DIALECT_WITHOUT_BOOK_NE_3), "{syntax}");
+        }
+        for syntax in ["MF:OC4.1", "MF:3.2", "MF:10", "MF:1"] {
+            assert_eq!(old_dialect_book(&rules(syntax)), Err(DIALECT_CAME_WITH_LEVEL_11), "{syntax}");
+        }
+
+        // The lists against each other: 5.1 is 2.1 word for word (HRCDRHCDIRB7, B0); 4.0 to 5.0 have NOAMODE and lack
+        // COMP5-BYTE-ORDER"NATIVE" and DPC-IN-SUBSCRIPT; Server Express 2.0 has NOAMODE, and NESTCALL in ANS85, besides 2.2 SP1.
+        for dialect in ["MF", "ANS85"] {
+            assert_eq!(sorted(old(Se51, dialect)), sorted(micro_focus_dialect_of(dialect, &rules("MF:2.1")).unwrap()), "{dialect}");
+        }
+        assert_eq!(differ(old(Se40To50, "MF"), old(Se51, "MF")), (vec!["NOAMODE".to_string()], vec!["COMP5BYTEORDER\"NATIVE\"".to_string()]));
+        assert_eq!(differ(old(Se40To50, "ANS85"), old(Se51, "ANS85")), (vec!["NOAMODE".to_string()], vec!["DPCINSUBSCRIPT".to_string()]));
+        assert_eq!(differ(old(Se20, "MF"), old(Se22, "MF")), (vec!["NOAMODE".to_string()], vec![]));
+        assert_eq!(differ(old(Se20, "ANS85"), old(Se22, "ANS85")), (vec!["NESTCALL".to_string(), "NOAMODE".to_string()], vec![]));
+        assert_eq!((settings(old(Se22, "MF")).unwrap().len(), settings(old(Se22, "ANS85")).unwrap().len()), (66, 77));
+        assert_eq!((settings(old(Se51, "MF")).unwrap().len(), settings(old(Se51, "ANS85")).unwrap().len()), (104, 80));
+
+        // Levels 12 to 15: DIALECT"MF" sets the defaults again, as at level 16; it has no FASTINIT.
+        for syntax in ["MF:12", "MF:NE5.1", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE4.0", "MF:13", "MF:15"] {
+            let (settings, out) = applied(syntax, "DIALECT\"MF\"");
+            assert_eq!(out, Vec::<String>::new(), "{syntax}");
+            assert!(settings.does_same(&Settings::new(rules(syntax))), "{syntax}");
+            assert!(!settings.fast_init, "{syntax}");
+        }
+        // DIALECT"ANS85": taken at level 12, which has the communication module with COMS85 (atcomm of Server Express 4.0 SP2);
+        // refused from level 13 on, as it sets COMS85 (COBCH1895).
+        for syntax in ["MF:12", "MF:SX4.0SP2", "MF:SX5.0"] {
+            let (settings, out) = applied(syntax, "DIALECT\"ANS85\"");
+            assert_eq!(out, Vec::<String>::new(), "{syntax}");
+            assert_eq!(settings.mf_dialect, "ANS85", "{syntax}");
+        }
+        let coms85 = "not supported: the option DIALECT\"ANS85\", as it sets COMS85: not supported: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)";
+        for syntax in ["MF:13", "MF:15"] {
+            assert_eq!(applied(syntax, "DIALECT\"ANS85\"").1, [coms85], "{syntax}");
+        }
+        // Level 11: the lists of cyadir are refused for what they set: NOAPOST, which the page of APOST there does not have,
+        // and CURRENT-DATE"MMDDYYYY".
+        for syntax in ["MF:11", "MF:SX2.2", "MF:SX2.0"] {
+            assert_eq!(applied(syntax, "DIALECT\"MF\"").1, ["not supported: the option DIALECT\"MF\", as it sets NOAPOST: not supported: the option NOAPOST"], "{syntax}");
+            assert_eq!(
+                applied(syntax, "DIALECT\"ANS85\"").1,
+                ["not supported: the option DIALECT\"ANS85\", as it sets CURRENTDATE\"MMDDYYYY\": not supported: the option CURRENTDATE\"MMDDYYYY\", as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"],
+                "{syntax}"
+            );
+        }
+        for syntax in ["MF:NE3.0", "MF:NE3.1"] {
+            for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\""] {
+                assert_eq!(applied(syntax, line).1, [format!("not supported: the option {line}, {DIALECT_WITHOUT_BOOK_NE_3}")], "{syntax}");
+            }
+        }
+        // Up to level 10 no DIALECT at all, from outside the source too.
+        for syntax in ["MF:10", "MF:OC4.1"] {
+            let mut settings = Settings::new(rules(syntax));
+            let out = settings.apply(&Line::Set("DIALECT\"ANS85\"".into()), Place::Outside);
+            assert_eq!(out, [format!("not supported: the option DIALECT\"ANS85\", {DIALECT_CAME_WITH_LEVEL_11}")], "{syntax}");
+        }
+        // The other dialects stay refused there for what they set.
+        for syntax in ["MF:11", "MF:12", "MF:15"] {
+            assert!(applied(syntax, "DIALECT\"OSVS\"").1[0].starts_with("not supported: the option DIALECT\"OSVS\", as it sets "), "{syntax}");
+        }
+
+        // RECMODE and PERFORM-TYPE: the values of the mainframe dialects came with level 12 (rhcdir5h, rhcdir53 of Server
+        // Express 4.0); up to level 11 the pages have F, V and OSVS, and MF, OSVS and RM. RECMODE"VSC23" is described there too,
+        // under Comments of the RECMODE page of cyadir (Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1, 2.2 SP1): taken.
+        for syntax in ["MF:11", "MF:SX2.2", "MF:10", "MF:OC4.1"] {
+            for value in ["ENTCOBOL", "MVS", "OS390", "VSC21", "VSC24"] {
+                let line = format!("RECMODE\"{value}\"");
+                assert_eq!(applied(syntax, &line).1, [format!("not supported: the option {line}, {RECMODE_CAME_WITH_LEVEL_12}")], "{syntax}");
+            }
+            for value in ["ENTCOBOL", "VSC2"] {
+                let line = format!("PERFORM-TYPE\"{value}\"");
+                assert_eq!(applied(syntax, &line).1, [format!("not supported: the option {line}, {PERFORM_TYPE_CAME_WITH_LEVEL_12}")], "{syntax}");
+            }
+            for line in ["RECMODE\"OSVS\"", "RECMODE\"VSC23\"", "PERFORM-TYPE\"OSVS\"", "PERFORM-TYPE\"RM\""] {
+                assert_eq!(applied(syntax, line).1, Vec::<String>::new(), "{syntax} {line}");
+            }
+        }
+        for syntax in ["MF:12", "MF:SX4.0SP2", "MF:15"] {
+            for line in ["RECMODE\"ENTCOBOL\"", "RECMODE\"VSC24\"", "PERFORM-TYPE\"ENTCOBOL\"", "PERFORM-TYPE\"VSC2\""] {
+                assert_eq!(applied(syntax, line).1, Vec::<String>::new(), "{syntax} {line}");
+            }
         }
     }
 
