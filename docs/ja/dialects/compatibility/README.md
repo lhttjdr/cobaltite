@@ -107,7 +107,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 2.1 から 11.0 の日本語マニュアルは amc の索引 `manuals.asp` から取り、Cobaltite はその Eclipse 版を引用します（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
 - Visual Studio 版も同じページを載せています。文が違うページ（多くは Eclipse が JVM と書くところを .NET（ILGEN）とするもの）は、各版の最新 IDE の分を `reference/` に置いています。
-- 2.1 から 2.3 Update 2 の指令は、`DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`、`DBCS`・`PRESERVECASE`・`FASTINIT`・`SOURCE-ENCODING` の既定値、`ARITHMETIC` の `$SET`、`CHECKREFMOD` を拒否する理由ではそれぞれのページに従います。いくつかの値（2.3 の `SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT` の値）と `DIALECT` の設定はまだ 11.0 に従っています（[一覧](../../evidence/micro-focus.md#mf-amc-ja-editions)）。
+- 2.1 から 2.3 Update 2 の指令は、`DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`、`DBCS`・`PRESERVECASE`・`FASTINIT`・`SOURCE-ENCODING` の既定値、`ARITHMETIC` の `$SET`、`CHECKREFMOD` を拒否する理由ではそれぞれのページに従います。2.3 より後に加わった値（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV`、`PRINT-EXT` の値）は、その製品より前では拒否します（T0400）。2.3 の名前 `RECMODE"COB370"` と `DIALECT` の設定はまだ 11.0 に従っています（[一覧](../../evidence/micro-focus.md#mf-amc-ja-editions)）。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%、2026-12-18）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams) を参照してください。
 

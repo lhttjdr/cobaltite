@@ -247,8 +247,12 @@ How the tables differ:
   - `SOURCE-ENCODING"OEM"` up to 2.3 Update 1, `"ANSI"` from 2.3 Update 2 (GUID-8D8BB85B);
   - `ARITHMETIC` in no `$SET` in 2.2 and 2.2 Update 1 ("$SET: 不可", HRCDRHCDIR1A).
 - Some directives of 2.1 to 2.3 Update 2 still go by the pages of 11.0, though the pages of 2.3 differ (all in `tools/mf-manuals/ja-23-directive-changes.tsv`; search record in [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)):
-  - values which came later but are taken at `MF:2.3`: `NO-SOURCETABSTOP`, the dialect and mode values of `SIGN`, `RECMODE"RMCOBOL"`, `DIALECT"ACU"` and `NOPRINT-EXT` (2.3 Update 1), `COMP"opt"` (2.3 Update 2), `CHECKDIV"ACOS"` and `"ISO2002"` (4.0);
-  - the sets of `DIALECT` are those of 11.0; whether 2.1 to 2.3 Update 2 call the dialect `COB370` or `COBOL370` is unclear, as their pages disagree.
+  - the sets of `DIALECT` are those of 11.0; whether 2.1 to 2.3 Update 2 call the dialect `COB370` or `COBOL370` is unclear, as their pages disagree;
+  - `RECMODE"COB370"`, the name on the page of 2.3 (HRCDRHCDIR5H), is refused, and `COBOL370`, its name from 2.3 Update 1, taken, at every level.
+- Values and forms which came after 2.3 are refused at the products before them and at the lower levels, from outside the source too (T0400; tests in `options.rs` and in `micro_focus_values.rs` of cobaltite-interp):
+  - from 2.3 Update 1: `NO-SOURCETABSTOP` (HRCDRHCDIRCE), the dialect and mode values of `SIGN` (HRCDRHCDIR61; 2.3 has only `ASCII` and `EBCDIC`), `RECMODE"RMCOBOL"` (HRCDRHCDIR5H), `DIALECT"ACU"` (HRCDRHCDIR2P) and `NOPRINT-EXT` (HRCDRHCDIR58);
+  - from 2.3 Update 2: `COMP"opt"` (HRCDRHCDIR1Z);
+  - from 4.0: `CHECKDIV"ACOS"` and `"ISO2002"` (HRCDRHCDIR1U).
 - Levels 19 to 22:
   - 3.0, 4.0 and 5.0 have the same table, but for that of Enterprise Developer 3.0, which has no `JSON`, `END-JSON`, `ALLOCATE` and `FREE`, though its pages have the statements (`JSON GENERATE`, `ALLOCATE`): it is taken as incomplete.
   - 6.0 and 7.0 have the same table; 8.0 adds `POINTER-32`.

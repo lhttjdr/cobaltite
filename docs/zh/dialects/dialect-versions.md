@@ -249,8 +249,12 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 到 2.3 Update 1 为止为 `SOURCE-ENCODING"OEM"`，2.3 Update 2 起为 `"ANSI"`（GUID-8D8BB85B）；
   - 2.2 和 2.2 Update 1 中 `ARITHMETIC` 不能写在任何 `$SET` 中（"$SET: 不可"，HRCDRHCDIR1A）。
 - 2.1 到 2.3 Update 2 的一些指令仍按 11.0 的页面处理，尽管 2.3 的页面不同（全部列在 `tools/mf-manuals/ja-23-directive-changes.tsv`；查找记录见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
-  - 后来才有、但 `MF:2.3` 也接受的取值：`NO-SOURCETABSTOP`、`SIGN` 的方言值和模式值、`RECMODE"RMCOBOL"`、`DIALECT"ACU"` 和 `NOPRINT-EXT`（2.3 Update 1），`COMP"opt"`（2.3 Update 2），`CHECKDIV"ACOS"` 和 `"ISO2002"`（4.0）；
-  - `DIALECT` 的设定组取自 11.0；2.1 到 2.3 Update 2 把方言叫作 `COB370` 还是 `COBOL370` 不清楚，因为它们的页面互相矛盾。
+  - `DIALECT` 的设定组取自 11.0；2.1 到 2.3 Update 2 把方言叫作 `COB370` 还是 `COBOL370` 不清楚，因为它们的页面互相矛盾；
+  - 2.3 页面上的名称 `RECMODE"COB370"`（HRCDRHCDIR5H）在所有级别都被拒绝，2.3 Update 1 起的名称 `COBOL370` 在所有级别都被接受。
+- 2.3 之后才有的取值和写法，在它们之前的产品和更低的级别上被拒绝，来自源程序之外时也一样（T0400；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_values.rs`）：
+  - 2.3 Update 1 起：`NO-SOURCETABSTOP`（HRCDRHCDIRCE）、`SIGN` 的方言值和模式值（HRCDRHCDIR61；2.3 只有 `ASCII` 和 `EBCDIC`）、`RECMODE"RMCOBOL"`（HRCDRHCDIR5H）、`DIALECT"ACU"`（HRCDRHCDIR2P）和 `NOPRINT-EXT`（HRCDRHCDIR58）；
+  - 2.3 Update 2 起：`COMP"opt"`（HRCDRHCDIR1Z）；
+  - 4.0 起：`CHECKDIV"ACOS"` 和 `"ISO2002"`（HRCDRHCDIR1U）。
 - 级别 19 至 22：
   - 3.0、4.0 和 5.0 的表相同，但 Enterprise Developer 3.0 的表没有 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，尽管其页面有这些语句（`JSON GENERATE`、`ALLOCATE`），所以视为不完整。
   - 6.0 和 7.0 的表相同；8.0 增加 `POINTER-32`。
