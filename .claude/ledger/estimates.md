@@ -299,8 +299,20 @@ Batch 208 first run red (2 failures, one per task tip). T0239's author filtered 
 | T0359 | runtime (UB core) | 4.0 | 23 | 0.10 | design already done in T0356 |
 | T0356 | design/inventory | 3.0 | 13 | 0.07 | grep-driven inventory |
 | T0354 | ops script | 1.0 | 30 (live test open) | 0.50 | |
+| T0029 | impl | M | 2.0 | 2.15 | 1.08 | 3 | three review rounds (refusal tests at their place, STOP literal reworked to read the description before the run) |
+| T0358 | impl | M | 1.5 | 1.68 | 1.12 | 3 | review round 2: COMMIT WORK reopen path needed a program; one must-fix was the reviewer's miss |
+| T0382 | infra | S | 1.5 | 1.10 | 0.73 | 2 | timings skewed by Oracle lock waits from T0358; 4-lane script worked first time |
 
 - Median factor of these 8: ≈0.30; median |factor − 1| ≈ 0.70 (12-23: ≈0.65). Estimates are still far too high.
 - Change: implementation tasks get raw guess × 0.35; design/inventory/research × 0.15; reworks after a red review keep × 0.7.
 - Time lost: ~4 h wall clock 20:00–23:50 (12-23) and 00:03–03:52 waiting for box approval; reviews found real defects in 6 of 8 tasks (all fixed before merge), so the review step stays.
 - Cost: 12-24 so far ~$5.4 (one 2.35 h box + $0.5 aborted box). Batching three merges on one box worked; the box stopped itself on idle as intended.
+
+### Retrospective 2026-12-24 14:00 (batch 238)
+
+- Over estimate: T0029 (×1.08) and T0358 (×1.12). In both, the cause was review rounds, not coding. Change: Java tasks that refuse something are estimated with one extra review round (+0.3 h).
+- Under estimate: T0382 (×0.73).
+- Spot reclaim at 11:05 cost about 1.4 h of wall clock: the restart failed, and an AMI plus a new box in another zone took about 1 h. That is downtime, so it is not counted in actual time.
+- Merge test now takes 592–748 s with full-merge4.sh, down from about 951 s serial. The long pole is oracle_sjis at about 560 s (T0383).
+- Running the merge test in parallel with the re-review saved about 10 min of box time. Keep doing this when the review only checks fixes.
+- Cost: box up 12:29–13:55 (about $2.1); 12-24 total about $10.7.

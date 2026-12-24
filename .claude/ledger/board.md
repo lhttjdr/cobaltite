@@ -1,4 +1,4 @@
-# Board (updated 2026-12-24 13:30)
+# Board (updated 2026-12-24 13:56)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,18 +8,18 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 201/205 merged, 2 active, 0 blocked | 99% of 309.4 h | 117.9 | 3.3 h | see 进度 | 0 without estimate |
-| Medium priority | 61/87 merged, 1 active, 3 blocked | 60% of 139.0 h | 34.0 | 55.6 h | see 进度 | 6 without estimate |
+| High priority | 202/206 merged, 1 active, 0 blocked | 99% of 310.4 h | 118.2 | 4.1 h | see 进度 | 0 without estimate |
+| Medium priority | 62/87 merged, 0 active, 3 blocked | 60% of 139.0 h | 34.0 | 55.6 h | see 进度 | 6 without estimate |
 | Low priority | 18/57 merged, 0 active, 8 blocked | 37% of 62.6 h | 7.7 | 39.2 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0358](tasks/T0358-java-sjis-block-tables.md) | Java at JA16SJIS: host tables of texts in PL/SQL blocks as exact bytes (hex texts through the block wrapper) | java-engineer | high | running | 85% | T0353 |
 | [T0354](tasks/T0354-box-stop-not-terminate.md) | box.sh: stop the Spot box instead of terminating it, so tools, Oracle containers and target dirs survive | general-purpose | high | review | 90% | none |
 | [T0343](tasks/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | planned | 0% | T0127 |
 | [T0383](tasks/T0383-oracle-sjis-parallel.md) | oracle_sjis: run the per-program loop of two_codes_of_one_character_in_ja16sjis in parallel | procobol-engineer | high | planned | 0% | T0358 (also edits apps/cobaltite-cli/tests/oracle_sjis.rs) |
+| [T0384](tasks/T0384-run-charf-block-refuse-before.md) | run: refuse a CHARF host table in a PL/SQL block before the block runs (now after, sql.rs:4226) | procobol-engineer | high | planned | 0% | T0358 (merged in batch 238; adds blocktable-charf) |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -89,7 +89,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 13:30)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 13:56)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -222,12 +222,12 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0353](tasks/done/T0353-java-sjis-returning-out-long.md) | Java at JA16SJIS: exact bytes for RETURNING INTO, OUT binds, block host tables, LONG and cursor variables; refuse where not exact | java-engineer | high | merged | 100% | T0350, T0352 |
 | [T0356](tasks/done/T0356-unspecified-behaviour-policy.md) | Policy for behaviour no manual settles: refuse (ERR) / accept as measured (WARN) / accept unguaranteed (WARN); design and inventory | runtime-engineer | high | merged | 100% | none |
 | [T0357](tasks/done/T0357-java-sjis-dbms-sql.md) | Java at JA16SJIS: LONG columns and cursor-variable CHAR columns as exact bytes via DBMS_SQL (TO_CURSOR_NUMBER, COLUMN_VALUE_LONG) returned as RAW | java-engineer | high | merged | 100% | T0353 |
+| [T0358](tasks/done/T0358-java-sjis-block-tables.md) | Java at JA16SJIS: host tables of texts in PL/SQL blocks as exact bytes (hex texts through the block wrapper) | java-engineer | high | merged | 100% | T0353 |
 | [T0359](tasks/done/T0359-ub-registry.md) | UB module: module, registry, resolver, config, check/run JSON, generated Unspecified.java | runtime-engineer | high | merged | 100% | T0356 |
 | [T0373](tasks/done/T0373-ub-diagnostic-codes.md) | UB module: refusals carry their point code into check/run JSON (IR error code field, runtime failure.id) | runtime-engineer | high | merged | 100% | T0359 |
 | [T0382](tasks/done/T0382-merge-test-faster.md) | Merge test faster: measure where full-merge3.sh spends its time and cut the serial tail | general-purpose | high | merged | 100% | batch 237 finished (needs its timings and a free box) |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0029](tasks/T0029-java-statements.md) | Java: statements still refused and missing pieces | java-engineer | medium | ready-to-merge | 100% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -256,6 +256,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
+| [T0029](tasks/done/T0029-java-statements.md) | Java: statements still refused and missing pieces | java-engineer | medium | merged | 100% |  |
 | [T0034](tasks/done/T0034-mf-acu-window-syntax.md) | MF PREPROCESS\"window1\": source checks; ACU window characters | grammar-engineer | medium | merged | 100% |  |
 | [T0035](tasks/done/T0035-mf-xml-limits.md) | MF XML syntax: limits of HRLHLHXMLS16; XML Extensions | grammar-engineer | medium | merged | 100% |  |
 | [T0040](tasks/done/T0040-rm-run-rules.md) | RM/COBOL group R: rules of execution | runtime-engineer | medium | merged | 100% |  |

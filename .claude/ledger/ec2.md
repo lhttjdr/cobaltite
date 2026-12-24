@@ -6,7 +6,6 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- 2026-12-24 13:27 T0358 java-engineer (worktree t0358-java-sjis-block-tables): review fixes, oracle_sjis
 
 
 
@@ -64,6 +63,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-24 13:54 merge-238 (batch 238: T0029 44d617db8, T0358 5e6d724aa) used ~12 min (green, no conflicts; full-merge4 592 s warm: check 0 warnings incl. oracle and mq features, 249 binaries 3212/0, golden full 3/3, NIST Java IBM 384 GC 387 ISO 386 (up from 382/385/384), compiled 392/403/403, oracle 47+13+10+6, mq 13+8; main e97aa4423 pushed; w/merge-238, w/t0029-*, w/t0358-* removed, merge-warm tmp removed, merge-warm kept; box left up for the PM)
+- 2026-12-24 13:41 T0358 java-engineer used ~14 min (check workspace + oracle features 0 new warnings, cobaltite-java sql 176/176, oracle_sjis 6/6 with 68 programs; green, 5e6d724aa; target/tmp removed; box left up for the PM)
 - 2026-12-24 13:29 T0382 general-purpose used ~54 min on m6a (old merge flow cold 951 s; full-merge4 cold 748 s, warm with core touched 1050 s incl. ~440 s Oracle lock wait (T0358); all green same counts; w/t0382-merge-speed removed; w/merge-warm kept (8.7 GB) for the next batch; box left up: T0358 in use)
 - 2026-12-24 11:10 T0382 general-purpose used ~9 min (cold baseline in w/t0382-merge-speed: fm3 169 s green 3208/0, golden 3/3, NIST same, compiled 392/403/403; oracle+mq checks 0 warnings; box stopped mid oracle-test.sh; my In-use line had not been written (local python missing), sorry; w/t0382-merge-speed and its target dirs left on the disk for the rerun)
 - 2026-12-24 10:35 T0029 java-engineer used ~15 min (review fixes: check, cobaltite-java, NIST Java OBNC1M; green, 36b0186ba; tmp and release removed; box left up: others in use)
@@ -544,3 +545,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-24 11:15 pm: restart failed (InsufficientInstanceCapacity; Spot cannot change type). User approved retrying the same box every 5 min for 1 h.
 - 2026-12-24 11:28 pm: user chose AMI + Spot in another AZ; create-image ami-04b006adf088a90b1 from i-02654fcefdec8f109 (stopped).
 - 2026-12-24 12:35 pm: AMI ami-04b006adf088a90b1 ready 12:28; launched i-07551972fe8713faa m6a.32xlarge Spot (persistent, stop) in ap-northeast-1c from it, no user-data; tools, Oracle containers, worktrees present; 3-hour limit at 15:29. box.sh id now new instance; old i-02654fcefdec8f109 parked (id.parked-*), its persistent request still open (may start itself; idle check stops it). Note: /var/lib/tools is a file.
+- 2026-12-24 13:55 pm: batch 238 pushed (e97aa4423); box stopped (box.sh down). Up 12:29-13:55 (~1.4 h, ~$2.1). Day total ~$10.7.

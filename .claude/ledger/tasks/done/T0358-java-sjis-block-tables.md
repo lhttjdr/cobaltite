@@ -5,16 +5,16 @@ owner: java-engineer
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 87
-progress: 85
+actual_min: 101
+progress: 100
 started: 2026-12-24 10:27
-updated: 2026-12-24 13:28
-state: running
+updated: 2026-12-24 13:46
+state: merged
 worktree: ../koopa-rs-t0358-java-sjis-block-tables
 branch: t0358-java-sjis-block-tables
 depends: T0353
 claims: crates/cobaltite-java/src/CobolDatabase.java, CobolSql.java, crates/cobaltite-java/tests/sql.rs, tests/oracle-sjis
-commits: [37b829aac]
+commits: [37b829aac, 5e6d724aa]
 ---
 
 ## Brief
@@ -24,8 +24,9 @@ Follow-up of T0353 (see tasks/T0353-java-sjis-returning-out-long.md Result, "Ope
 ## Time
 - 2026-12-24 10:27 → 11:07 java-engineer (40 min)
 - 2026-12-24 12:35 → 13:22 java-engineer (47 min)
-- 2026-12-24 13:27 → (open) java-engineer
+- 2026-12-24 13:27 → 13:41 java-engineer (14 min)
 - 2026-12-24 13:22 → 13:28 reviewer (6 min)
+- 2026-12-24 13:42 → 13:46 reviewer (4 min)
 
 ## Log
 
@@ -50,7 +51,15 @@ Follow-up of T0353 (see tasks/T0353-java-sjis-returning-out-long.md Result, "Ope
   Doubts: tableHex refusal "a character which <set> does not have" (CobolDatabase.java ~2846) has no test and may be unreachable (sent==null only for texts decoded from SJIS bytes): drive it or make it an internal error. The 16383-byte refusal is tested only by the probe calling tableHex (computed before prepareCall, so nothing runs first): acceptable, weaker than testing.md asks. An element of 8001-16383 bytes passes tableHex and fails in PL/SQL (VARCHAR2(8000 CHAR)); equality with run not pinned.
   OK: docs en/zh/ja java.md and compatibility.md together, CJK spacing fine; no downstream/下游 in changed files; whole-table refusal tested at its place before execution (blocktable-whole.java.out); curvar-with/longwith pin the T0357 nits; withoutBlockLines correct incl. edge without an ORA-06512 line; no vendor comparison; no Cargo change; sql.rs test appended at file end.
 
+- 2026-12-24 13:30 java-engineer: review fixes: (1) a CHARF table in a block is still refused before it runs by the existing refusal in the bind loop (CobolDatabase "a host table of CHARF", any database); pinned by new blocktable-charf (no PICX option; run itself refuses after the block, .out measured). (2) curvar-commit (COMMIT WORK, then reopen C1; run: SECOND 2, FIRST 3, measured) pins forget(was); curvar-shared header and docs en/zh/ja reworded (close path). Doubts: tableHex unmappable char -> internal error with comment; 16383 refusal driven by new blocktable-long (run: DPI-1019; Java refuses before). PROGRAM_COUNT 68. Testing now.
+
+- 2026-12-24 13:41 java-engineer: review fixes tested and committed 5e6d724aa: check --workspace --tests and cli --features oracle --tests exit 0, no new warnings (the only warning, FILE_TIME_LAG in index_cache.rs, comes from the base and is fixed on main by fb30b8096); cobaltite-java sql 176/176; oracle_sjis 6/6 with 68 programs x 4 runs (blocktable-charf, curvar-commit, blocktable-long included). target/tmp removed, ec2 line removed. State review.
+
+- 2026-12-24 13:46 reviewer: re-review of 5e6d724aa: PASS. Must-fix 1 withdrawn: a CHARF table in a block was already refused before execute by the bind loop (CobolDatabase.java:1359, "a host table of CHARF", before statement.execute); now pinned at its place by blocktable-charf.java.out (default PICX). Must-fix 2 resolved: curvar-commit (COMMIT WORK, reopen C1, FETCH :C2 = 2) reaches executeBlock forget(was); curvar-shared header and docs en/zh/ja now say which path each pins. tableHex unmappable branch is an IllegalStateException with a "not reached" comment (testing.md: unreachable place = internal error). blocktable-long pins the 16384-byte refusal through a program. PROGRAM_COUNT 68, docs three languages with CJK spacing, no downstream/下游, trailer right. Note (not this task): run refuses blocktable-charf only after the block ran (sql.rs:4226, Rust side, pre-existing).
+
 ## Result
+
+Review round 2, commit 5e6d724aa: a CHARF (default PICX) table in a block stays refused before the block runs (blocktable-charf, Java and run); forget(was) is reached and pinned by curvar-commit (blocks open C1 and C2, COMMIT WORK, a second block reopens C1, FETCH :C2 gives 2 in all 4 runs); blocktable-long pins the 16384-byte element refusal; the unmappable-character branch of tableHex is an internal error (encode maps to X'8148', never throws). Tests: checks 0 new warnings, sql 176/176, oracle_sjis 6/6 with 68 programs x 4 = 272/272. Not pinned: equality with run for elements of 8001-16383 bytes (run refuses beyond 16000 with DPI-1019).
 
 Commit 37b829aac on t0358-java-sjis-block-tables (from T0357 tip e7c9e339e). At a JA16SJIS database, VARCHAR2 host tables in PL/SQL blocks go in and come back as exact bytes through a local table of the block wrapper (hex text, UTL_RAW.CAST_TO_VARCHAR2 GUID-E972F35F / CAST_TO_RAW GUID-E837A246); Java refusal removed (blocktable-4182 = run); refused before the block runs: whole-table use (blocktable-whole.java.out), element > 16383 bytes. T0357 nits all done: header page IDs (GUID-B086571D, GUID-974C52A4), longbig message "more than 32767 bytes" (measured ORA-01406 with actual_length 32767), longscroll run line (-24390) in java.md, ORA-06512 stripping keeps a WITH FUNCTION line (curvar-with-4182), LONG with WITH FUNCTION refused at FETCH (longwith-4182), executeBlock forget(was) instead of quietly(was) (curvar-shared pins the shared statement via CLOSE; reopening an open cursor variable is refused in run and Java alike, G 6-23).
 
@@ -65,3 +74,6 @@ Tests: check --workspace --tests and cli --features oracle --tests 0 warnings; c
 - 2026-12-24 12:35 pm: new box i-07551972fe8713faa up; resumed.
 - 2026-12-24 13:22 pm: verified 37b829aac (trailer ok, tree clean, 32 files). Review dispatched. Untested: forget path in executeBlock (author note).
 - 2026-12-24 13:27 pm: review must-fix 2 (CHARF table in block loses bytes; forget path reachable via COMMIT WORK) sent back to the author; box up until 15:29.
+- 2026-12-24 13:42 pm: verified 5e6d724aa (trailer, clean). Re-review sent; batch 238 merge test started in parallel, push gated on the verdict.
+- 2026-12-24 13:43 pm: re-review pass (must-fix 1 withdrawn, refusal already existed; 2 fixed). ready-to-merge, in batch 238. Follow-up T0384: Rust run refuses blocktable-charf only after the block ran (sql.rs:4226).
+- 2026-12-24 13:55 pm: merged in batch 238 (main e97aa4423, pushed). Worktree and branch removed.

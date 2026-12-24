@@ -2,7 +2,7 @@
 id: T0029
 title: "Java: statements still refused and missing pieces"
 owner: java-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: M
 estimate_h: 2.0
@@ -112,3 +112,4 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 10:35 pm: fixes 36b0186ba verified; quick re-review dispatched.
 - 2026-12-24 10:37 pm: re-review: code fixed; doc must-fix (compat row source + screen refusal, java.md citation place), areas.rs comment/test, subprogram note. Sent back.
 - 2026-12-24 10:39 pm: 44d617db8 verified -> ready-to-merge (batch 238).
+- 2026-12-24 13:55 pm: merged in batch 238 (main e97aa4423, pushed). Worktree and branch removed.
