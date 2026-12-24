@@ -149,7 +149,7 @@ fn identification_findings(source: &str, set: &[(&str, &str)]) -> Vec<(i32, i32,
 /// Programmer's Guide 8.0.5, 3-2). Not a comment line of the block, whose text is all comment, nor a line
 /// outside a block; a word which reaches column 72 is named as possibly cut. By code, name and prefix.
 #[test]
-fn sql_identification_area_by_programmers_guide_8_0_5_3_2() {
+fn sql_identification_area_by_programmers_guide_805_page_3_2() {
     let source = [
         fixed_line("       IDENTIFICATION DIVISION.", ""),
         fixed_line("       PROGRAM-ID. T.", ""),
@@ -169,13 +169,14 @@ fn sql_identification_area_by_programmers_guide_8_0_5_3_2() {
     let found = identification_findings(&source, &[]);
     let lines: Vec<(i32, i32, Severity)> = found.iter().map(|f| (f.0, f.1, f.2)).collect();
     assert_eq!(lines, [(7, 73, Severity::Info), (10, 73, Severity::Info)]);
-    assert!(found[0].3.starts_with("`CHG00001` in columns 73 to 80 of a line of EXEC SQL, which Pro*COBOL ignores with FORMAT=ANSI (Programmer's Guide 8.0.5, 3-2)"), "{}", found[0].3);
+    assert!(found[0].3.starts_with("`CHG00001` in the identification area of a line of EXEC SQL or EXEC ORACLE, which Pro*COBOL ignores with FORMAT=ANSI (\"columns 73 through 80 are ignored\", Programmer's Guide 8.0.5, 3-2)"), "{}", found[0].3);
     assert!(!found[0].3.contains("cut"), "{}", found[0].3);
-    assert!(found[1].3.starts_with("`DEF` in columns 73 to 80") && found[1].3.ends_with("so a word may be cut there"), "{}", found[1].3);
+    assert!(found[1].3.starts_with("`DEF` in the identification area") && found[1].3.ends_with("so a word may be cut there"), "{}", found[1].3);
     // Its severity by code, by name and by a prefix of codes; off.
     for (id, severity) in [("SQL008", "warning"), (IDENTIFICATION_AREA, "error"), ("SQL0", "warning"), ("sql", "warning")] {
         let want = Severity::parse(severity).unwrap();
-        assert!(identification_findings(&source, &[(id, severity)]).iter().all(|f| f.2 == want), "{id}");
+        let lines: Vec<(i32, i32, Severity)> = identification_findings(&source, &[(id, severity)]).iter().map(|f| (f.0, f.1, f.2)).collect();
+        assert_eq!(lines, [(7, 73, want), (10, 73, want)], "{id}");
     }
     assert_eq!(identification_findings(&source, &[("SQL008", "off")]), []);
     // Turned off for a line by a comment line before it, by code or by name; one which turns off nothing is reported.
@@ -185,4 +186,28 @@ fn sql_identification_area_by_programmers_guide_8_0_5_3_2() {
     assert_eq!(identification_findings(&by_name, &[]).iter().map(|f| f.0).collect::<Vec<_>>(), [11]);
     let stale = source.replace("           STOP RUN.", "      * cobaltite-lint: allow-next SQL008\n           STOP RUN.");
     assert_eq!(identification_findings(&stale, &[]).iter().map(|f| (f.0, f.2)).collect::<Vec<_>>(), [(7, Severity::Info), (10, Severity::Info), (12, Severity::Warning)]);
+}
+
+/// `lint.sql.identification-area` on EXEC ORACLE too, which the same sentence names: "You must code EXEC SQL
+/// and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Pro*COBOL
+/// Programmer's Guide 8.0.5, page 3-2): EXEC ORACLE OPTION over two lines, and IFDEF and ENDIF on one line each.
+#[test]
+fn sql_identification_area_of_exec_oracle_by_programmers_guide_805_page_3_2() {
+    let source = [
+        fixed_line("       IDENTIFICATION DIVISION.", ""),
+        fixed_line("       PROGRAM-ID. T.", ""),
+        fixed_line("       PROCEDURE DIVISION.", ""),
+        fixed_line("           EXEC ORACLE OPTION (ORACA=YES)", "ORA00004"),
+        fixed_line("           END-EXEC.", ""),
+        fixed_line("           EXEC ORACLE IFDEF XYZ END-EXEC.", "ORA00006"),
+        fixed_line("           EXEC ORACLE ENDIF END-EXEC.", ""),
+        fixed_line("           STOP RUN.", "STOPRUN1"),
+    ]
+    .concat();
+    let found = identification_findings(&source, &[]);
+    let lines: Vec<(i32, i32, Severity)> = found.iter().map(|f| (f.0, f.1, f.2)).collect();
+    // The directive takes the rest of its line, from column 43, as a comment: the finding is at the directive.
+    assert_eq!(lines, [(4, 73, Severity::Info), (6, 12, Severity::Info)], "{found:?}");
+    assert!(found[1].3.starts_with("`ORA00006` in the identification area"), "{}", found[1].3);
+    assert!(found[0].3.starts_with("`ORA00004` in the identification area of a line of EXEC SQL or EXEC ORACLE"), "{}", found[0].3);
 }

@@ -110,7 +110,7 @@
 | `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主プログラム（`STOP RUN` を含むもの）の `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002）、EXIT PROGRAM：呼び出されていないプログラムでは何もしない；style：プログラムの終わりに見えるがそうではない |
 | `SCP004` | `lint.scope.main-no-stop-run` | info | style | `STOP RUN` も `GOBACK` もない主プログラム | style：手続き部の終わりに達して終わる。終わりを明示する |
 | `CIC004` | `lint.cics.handle-after-command` | warning | CICS | `RESP`、`RESP2`、`NOHANDLE` を付けず、`HANDLE CONDITION` や `IGNORE CONDITION` が有効になる前に実行されうる `EXEC CICS` コマンド | CICS TS for z/OS、HANDLE CONDITION：それに続くコマンドに適用される；CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）、1.5、pp. 42-44：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの終了；style：条件が扱われていない |
-| `SQL008` | `lint.sql.identification-area` | info | Oracle | 固定形式（Pro\*COBOL の FORMAT=ANSI）の `EXEC SQL` ブロックのプログラム本文の行で、73 から 80 桁目にあるテキスト。これは無視される | Pro\*COBOL Programmer's Guide 8.0.5、3-2：「columns 73 through 80 are ignored」 |
+| `SQL008` | `lint.sql.identification-area` | info | Oracle | 固定形式（Pro\*COBOL の FORMAT=ANSI）の `EXEC SQL` または `EXEC ORACLE` のブロックの行で、識別領域（73 から 80 桁目）にあるテキスト。これは無視される | Pro\*COBOL Programmer's Guide 8.0.5、3-2：「columns 73 through 80 are ignored」 |
 
 いま候補はありません。
 
@@ -129,14 +129,16 @@
 
 <a id="lint-sql-identification-area"></a>
 
-**`lint.sql.identification-area`（`SQL008`）：** 固定形式の `EXEC SQL` ブロックの行で 73 から 80 桁目にあるテキストを示します。72 桁目で切れた文は残りなしで読まれるからです。Pro\*COBOL は FORMAT=ANSI でこれらの桁を無視し、Cobaltite も何も言わずに無視します（[FORMAT](input/procobol-options.md#comp5-and-format)）。
+**`lint.sql.identification-area`（`SQL008`）：** 固定形式の `EXEC SQL` または `EXEC ORACLE` のブロックの行で、識別領域（73 から 80 桁目）にあるテキストを示します。72 桁目で切れた文は残りなしで読まれるからです。Pro\*COBOL は FORMAT=ANSI でこれらの桁を無視し、Cobaltite も同じです（[FORMAT](input/procobol-options.md#comp5-と-format)）。構文解析は、`END-EXEC` そのものが 72 桁目を越えるときだけ警告します。文に終わりがなくなるからです。
 
 - 根拠：「You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)」（Pro\*COBOL Programmer's Guide 8.0.5、3-2）。後のガイドは括弧内を削り、これらの桁に触れません。
-- 1 行に 1 件、73 桁目に、そのテキストを添えて報告します。その前のテキストが 72 桁目まで届くときは、語がそこで切れているかもしれないことを付け加えます。
+- 1 行に 1 件、識別領域の始まる位置に、そのテキストを添えて報告します。その前のテキストが空白なしで識別領域まで続くときは、語がそこで切れているかもしれないことを付け加えます。
+- 識別領域は行を読む桁（バイト、タブ）で数え、80 桁目より後も含みます。
+- 文としての `EXEC ORACLE`（`OPTION`）は `EXEC SQL` と同じに調べます。1 行の指令（`EXEC ORACLE IFDEF ... END-EXEC.`）は行の残りを注釈とするので、報告はその指令の位置に置き、73 桁目からのテキストを示します。
 - ブロック内の注釈行（テキストがすべて注釈）とブロック外の行には報告しません。ブロック外の 73 から 80 桁目はコンパイラの識別領域です。
 - 既定値は info です。これらの桁には一連番号や変更記号がよく入るためです。`--rule SQL008=warning` でコマンドを失敗させます。
 - 固定形式の行には 72 桁目の後に `*>` を置く場所がないので、`allow-next`、`allow-paragraph`、`allow-file` で止めます。
-- テスト `sql_identification_area_by_programmers_guide_8_0_5_3_2`（crates/cobaltite-lint/tests/sql.rs）。
+- テスト `sql_identification_area_by_programmers_guide_805_page_3_2` と `sql_identification_area_of_exec_oracle_by_programmers_guide_805_page_3_2`（crates/cobaltite-lint/tests/sql.rs）。
 
 ## 設定
 
