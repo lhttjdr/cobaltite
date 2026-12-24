@@ -193,6 +193,16 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 
 JA16SJIS のデータベースは 2 つ目のコンテナで、`tests/oracle_sjis.rs` のためのものです。`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` は、そのマシンで最初に実行したときに oracle/docker-images からイメージを作り（30 〜 40 分ほど。gvenzl のイメージは AL32UTF8 だけ）、コンテナ `cobaltite-oracle-ja16sjis` をポート 1522 で残します。接続文字列は `COBALTITE_ORACLE_JA16SJIS` にあります。`COBALTITE_ORACLE_JA16SJIS=start` を設定すると `tools/oracle-test.sh` もこれを起動します。このデータベースがなければ、これらのテストはスキップします。
 
+`COBALTITE_ORACLE_SLOT` は、これらのコンテナの 2 つの組から 1 つを選びます。マージのテストとタスクの Oracle のテストが互いを待たないためです。`tools/oracle-test.sh` は実行の間ずっとそのスロットのロックを持ち、同じスロットの 2 つの実行は順番に行います。
+
+| スロット | コンテナ | ポート | ロック |
+| --- | --- | --- | --- |
+| `task`（既定） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 | `/tmp/cobaltite-oracle-task.lock` |
+| `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 | `/tmp/cobaltite-oracle-merge.lock` |
+
+- 各コンテナは自分のデータベースを持ちます。イメージは共有なので、2 つ目のスロットのために作るものはありません。
+- マージのテストは `merge`、タスクは `task` を使います。
+
 データベースのテストは 1 つずつではなく同時に実行します。`tests/oracle` の各プログラムは自分の表（`CBL_...`）を作って消し、プログラムを実行するテストは最大 16 スレッドでそれを行い、表を共有するプログラム（`nothing` と `nothing-ansi`）は順に実行します。`with_the_database_and_with_the_answers` と `in_java_with_the_database` は同じプログラムをユーザー COBALTITE で実行し、互いを待ちます：`loop` と `tables` がデータベースのエラーにスキーマ名を出す（`COBALTITE.CBL_EMP_PK`）ため、このユーザーは変えられません。
 
 EC2 ビルド マシンでの実測、2026-12-21：

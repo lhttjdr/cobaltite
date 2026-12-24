@@ -393,6 +393,18 @@ minutes; the image of gvenzl has AL32UTF8 only) and keeps the container `cobalti
 1522, in `COBALTITE_ORACLE_JA16SJIS`. `tools/oracle-test.sh` starts it too with `COBALTITE_ORACLE_JA16SJIS=start`;
 without that database those tests are skipped.
 
+`COBALTITE_ORACLE_SLOT` chooses one of two sets of these containers, so that the Oracle tests of a merge and
+those of a task do not wait for each other. `tools/oracle-test.sh` holds the lock of its slot for the whole run;
+two runs on one slot take turns.
+
+| Slot | Containers | Ports | Lock |
+| --- | --- | --- | --- |
+| `task` (default) | `cobaltite-oracle`, `cobaltite-oracle-ja16sjis` | 1521, 1522 | `/tmp/cobaltite-oracle-task.lock` |
+| `merge` | `cobaltite-oracle-merge`, `cobaltite-oracle-merge-ja16sjis` | 1531, 1532 | `/tmp/cobaltite-oracle-merge.lock` |
+
+- Each container has its own database; the images are shared, so the second slot builds nothing.
+- The merge test uses `merge`; tasks use `task`.
+
 The tests of the database run at once, not one after another. Each program of `tests/oracle` makes and drops
 its own tables (`CBL_...`), and the tests that run the programs do them on up to 16 threads, the programs
 which share a table (`nothing` and `nothing-ansi`) one after the other. `with_the_database_and_with_the_answers`

@@ -193,6 +193,16 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 
 JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` 在一台机器上第一次运行时从 oracle/docker-images 构建镜像（约 30 到 40 分钟；gvenzl 的镜像只有 AL32UTF8），并保留容器 `cobaltite-oracle-ja16sjis`，端口 1522，连接串在 `COBALTITE_ORACLE_JA16SJIS` 中。设置 `COBALTITE_ORACLE_JA16SJIS=start` 时 `tools/oracle-test.sh` 也启动它；没有这个数据库时这些测试被跳过。
 
+`COBALTITE_ORACLE_SLOT` 在两套这样的容器中选一套，使合并测试和任务的 Oracle 测试互不等待。`tools/oracle-test.sh` 在整个运行期间持有其槽位的锁；同一槽位上的两次运行依次进行。
+
+| 槽位 | 容器 | 端口 | 锁 |
+| --- | --- | --- | --- |
+| `task`（默认） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 | `/tmp/cobaltite-oracle-task.lock` |
+| `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 | `/tmp/cobaltite-oracle-merge.lock` |
+
+- 每个容器有自己的数据库；镜像是共用的，所以第二个槽位不需要再构建镜像。
+- 合并测试用 `merge`，任务用 `task`。
+
 数据库测试同时运行，而不是逐个运行。`tests/oracle` 的每个程序建立并删除自己的表（`CBL_...`），运行这些程序的测试最多用 16 个线程运行它们，共享同一个表的程序（`nothing` 和 `nothing-ansi`）依次运行。`with_the_database_and_with_the_answers` 和 `in_java_with_the_database` 运行相同的程序，都用用户 COBALTITE，因此互相等待：这个用户不能改，因为 `loop` 和 `tables` 在数据库的错误信息中打印其模式名（`COBALTITE.CBL_EMP_PK`）。
 
 在 EC2 构建机上实测，2026-12-21：

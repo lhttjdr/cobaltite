@@ -16,17 +16,27 @@
 # (apps/cobaltite-cli/tests/oracle.rs); two tests which run the same programs lock each other.
 #
 # Variables:
+#   COBALTITE_ORACLE_SLOT   which set of containers: task, by default, or merge, see below
 #   COBALTITE_ORACLE_IMAGE  the image; by default Oracle AI Database 26ai Free 23.26.4, which the
 #                           cases of tests and docs/evidence/README.md were measured with
-#   COBALTITE_ORACLE_KEEP   when sourced: the container cobaltite-oracle, which stays, rather than
-#                           one which is removed when the shell ends
-#   COBALTITE_ORACLE_PORT   the port on this machine, 1521
+#   COBALTITE_ORACLE_KEEP   when sourced: the container cobaltite-oracle (of the slot), which stays,
+#                           rather than one which is removed when the shell ends
+#   COBALTITE_ORACLE_PORT   the port on this machine, 1521 (1531 in the slot merge)
 #   COBALTITE_ORACLE_WAIT   how many minutes the database may take to start, 10 (30 with another
 #                           character set, whose database is made at the first start)
 #   COBALTITE_INSTANT_CLIENT  where Instant Client is, ~/oracle/instantclient
 #   COBALTITE_ORACLE_CHARSET  the character set of the database: AL32UTF8, that of the image
 #                           above, by default; another one, such as JA16SJIS, is a database of
 #                           its own, see below
+#
+# Slots: two sets of containers, so that the Oracle tests of a merge and those of a task do not
+# wait for each other. Each slot has its own containers (and so its own databases), ports and lock:
+#
+#   slot   containers                                            ports       lock
+#   task   cobaltite-oracle, cobaltite-oracle-<set>              1521, 1522  /tmp/cobaltite-oracle-task.lock
+#   merge  cobaltite-oracle-merge, cobaltite-oracle-merge-<set>  1531, 1532  /tmp/cobaltite-oracle-merge.lock
+#
+# tools/oracle-test.sh takes the lock of its slot; this script takes none. The images are shared.
 #
 # With another character set, such as COBALTITE_ORACLE_CHARSET=JA16SJIS, the image is built here,
 # as that of gvenzl has its database made already, in AL32UTF8:
@@ -41,12 +51,19 @@
 #
 # The image cobaltite/oracle-free-<set>:23.26.4 stays on this machine and is built once: some 15 to
 # 20 minutes, some 25 GB of disk while it is built and 10 GB after. The container
-# cobaltite-oracle-<set> always stays, as its database takes some 10 to 20 minutes to make; the
-# port is 1522 unless COBALTITE_ORACLE_PORT tells another. The connect string is in
-# COBALTITE_ORACLE_<set>, such as COBALTITE_ORACLE_JA16SJIS, not in COBALTITE_ORACLE, so that both
-# databases can be up together; the tests which need one are skipped without it
-# (apps/cobaltite-cli/tests/oracle_sjis.rs).
+# cobaltite-oracle-<set> (cobaltite-oracle-merge-<set>) always stays, as its database takes some 10
+# to 20 minutes to make; the port is 1522 (1532) unless COBALTITE_ORACLE_PORT tells another. The
+# connect string is in COBALTITE_ORACLE_<set>, such as COBALTITE_ORACLE_JA16SJIS, not in
+# COBALTITE_ORACLE, so that both databases can be up together; the tests which need one are
+# skipped without it (apps/cobaltite-cli/tests/oracle_sjis.rs).
 set -euo pipefail
+
+slot=${COBALTITE_ORACLE_SLOT:-task}
+case "$slot" in
+  task) prefix=cobaltite-oracle offset=0 ;;
+  merge) prefix=cobaltite-oracle-merge offset=10 ;;
+  *) echo "COBALTITE_ORACLE_SLOT is task or merge, not $slot"; exit 1 ;;
+esac
 
 charset=${COBALTITE_ORACLE_CHARSET:-AL32UTF8}
 charset=${charset^^}
@@ -60,16 +77,16 @@ keep=${COBALTITE_ORACLE_KEEP:-}
 [ "${BASH_SOURCE[0]}" = "$0" ] && keep=1
 if [ "$charset" = AL32UTF8 ]; then
   image=${COBALTITE_ORACLE_IMAGE:-gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844}
-  [ -n "$keep" ] && name=cobaltite-oracle || name=cobaltite-oracle-$$
-  port=${COBALTITE_ORACLE_PORT:-1521}
+  [ -n "$keep" ] && name=$prefix || name=$prefix-$$
+  port=${COBALTITE_ORACLE_PORT:-$((1521 + offset))}
   variable=COBALTITE_ORACLE
   wait=${COBALTITE_ORACLE_WAIT:-10}
 else
   lower=$(printf '%s' "$charset" | tr 'A-Z' 'a-z')
   image=${COBALTITE_ORACLE_IMAGE:-cobaltite/oracle-free-$lower:23.26.4}
   keep=1
-  name=cobaltite-oracle-$lower
-  port=${COBALTITE_ORACLE_PORT:-1522}
+  name=$prefix-$lower
+  port=${COBALTITE_ORACLE_PORT:-$((1522 + offset))}
   variable=COBALTITE_ORACLE_$charset
   wait=${COBALTITE_ORACLE_WAIT:-30}
 fi
