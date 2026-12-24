@@ -44,7 +44,29 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - `CALL ... GIVING ADDRESS OF` 将 `LINKAGE SECTION` 中某记录的地址设为系统区中的内容，该内容必须是地址。
 - Java 翻译通过系统区给出和接收以上全部内容，只有从非整数（例如 `GIVING` 之后的字母数字数据项）得到 `RETURN-CODE` 会被拒绝。
 
-使用 `RETURNING` 时，`CALL` 不改变 `RETURN-CODE`。在另一程序设置之前，其返回值为 `LOW-VALUES`，因为 IBM 的手册未对此作定义。使用 `OMITTED` 的形参是错误；用 `IF X OMITTED` 检查它不受支持，`CALL` 中的 `SIZE` 和 `UNSIGNED` 也不受支持。
+使用 `RETURNING` 时，`CALL` 不改变 `RETURN-CODE`。在另一程序设置之前，其返回值为 `LOW-VALUES`，因为 IBM 的手册未对此作定义。使用 `OMITTED` 的形参是错误，`CALL` 中的 `SIZE` 和 `UNSIGNED` 不受支持。条件 `IF X IS OMITTED` 按 IBM 的规则被拒绝（[下文](#the-omitted-argument-condition)）。
+
+<a id="the-omitted-argument-condition"></a>
+### 省略实参条件
+
+`data-name-1 IS [NOT] OMITTED` 按 Micro Focus 和 GnuCOBOL 的规则执行，按其他方言的规则拒绝。`CALL` 给了 `OMITTED`、省略了末尾的实参，或把自己的一个此条件为真的形参整个传下去时，它为真。
+
+- Micro Focus：HRLHLHPDF60L，与 ISO/IEC FCD 1989:2001 8.8.4.1.7 相同。data-name-1 必须是本程序的形参（语法规则 1）；其他数据项在程序运行前被拒绝。
+- Micro Focus，传下去：一般规则 1c 没有指定传递方式。所以被省略的形参整个以 `BY REFERENCE`、`BY CONTENT` 或 `BY VALUE` 传下去时，在被调用的程序中也是省略的。此时不制作副本。
+- Micro Focus，`SET ADDRESS`：被省略的形参经 `SET ADDRESS` 得到地址后再传下去时，被调用的程序得到什么，没有页面说明；这样的 `CALL` 被拒绝。
+- Micro Focus，版本：这个条件从 Net Express 4.0 和 Server Express 4.0（级别 12）开始。它们的 Language Reference 把它列在简单条件中（lrpdf6）；Net Express 3.0 和 3.1、Server Express 1.0 至 2.2 SP1 以及 Object COBOL 4.1 的只列出关系、类、条件名、开关状态和符号条件。级别 12 以下在程序运行前拒绝。
+- GnuCOBOL：3.2 的手册中没有。OpenCOBOL 1.1 Programmers Guide（2009）把它作为类条件，其数据项“must be a LINKAGE SECTION item defined on the USING clause”（6.1.4.2.2，注 6，p. 6-6）。cobc 3.2 也接受其他数据项，这里拒绝，因为该指南不允许。
+- GnuCOBOL，没有文档说明的部分：[未规定行为策略](../../unspecified-behaviour.md#已登记的点)的两个点，默认拒绝，`measured` 按 cobc 3.2 的做法执行（用 `-std=default` 和 `mf` 实测）。
+  - `UCA001`：被省略的形参整个以 `BY REFERENCE` 传下去。在传递它的 `CALL` 处拒绝。
+  - `UCA002`：空地址作为实参（`NULL`，或没有地址的 `BASED` 项），以及地址被 `SET ADDRESS` 改变的形参。在求值 `IS OMITTED` 处拒绝。使用 `measured` 时，条件跟随形参现在的地址，与 cobc 3.2 相同：被省略的形参得到地址后为假，存在的形参被设为 `NULL` 后为真。传下去时，形参带着这个地址传递。
+  - 被省略的形参的 `BY CONTENT` 副本使 cobc 3.2 因信号停止；这里 `CALL` 以错误结束，因为副本要用该形参没有的存储。
+- 在程序运行前拒绝：在 CICS 程序中（CICS 给它 DFHEIBLK 和 DFHCOMMAREA），以及在有 `ENTRY` 语句的程序中，因为这里对入口点的 `CALL` 不向头部的形参传递任何内容。
+- 在求值处拒绝：在主程序中，它不是由 `CALL` 激活的；cobc 3.2 不为带 `USING` 的程序生成可执行程序。
+- 其他方言：被省略的形参不会被传下去，作为其 `ADDRESS OF` 的记录也不会；`CALL` 以错误结束。
+- Java 和编译后的程序拒绝这个条件，并给出其页面。
+- 传下去：编译后的程序与 `run` 相同：按 Micro Focus 把形参作为省略传下去，按 GnuCOBOL 在传递它的 `CALL` 处拒绝 `UCA001`；接受 `UCA001` 时，凡是把 GnuCOBOL 形参整个以 `BY REFERENCE` 传下去的 `CALL` 都拒绝编译，从未被省略的形参也是如此，因为编译后的程序不能给出其警告。`SET ADDRESS` 之后，它们传递形参现在的地址；按 Micro Focus，与 `run` 相同，拒绝已得到地址的被省略形参。Java 在任何内容运行前拒绝把在那里可能被省略的形参传下去的 `CALL` 或 `INVOKE`：第一个程序的形参，以及使用了 `ADDRESS OF` 的形参。程序或方法使用的其他形参，Java 翻译的每个 `CALL` 和 `INVOKE` 都会给出。
+- 传下去的测试：`omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001` 和 `set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l`（cobaltite-cli，`tests/compile.rs`）；`omitted_parameter_and_set_address_hrlhlhpdf60l_uca002`（cobaltite-interp，`tests/programs.rs`）；`omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l`（cobaltite-java，`tests/micro_focus.rs`）。
+- 测试：`omitted_argument_condition_hrlhlhpdf60l`、`omitted_argument_condition_of_gnucobol_uca001_uca002`、`omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l`、`omitted_argument_condition_refused_hrlhlhpdf60l` 和 `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp，`tests/programs.rs`）；`micro_focus_instance_of_hrlhlhpdf60m`（方法中，`tests/objects.rs`）；`omitted_argument_condition_is_not_translated_hrlhlhpdf60l`（cobaltite-java，`tests/micro_focus.rs`）；`omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m`（cobaltite-cli，`tests/compile.rs`）。
 
 `SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`，cobc 对两者都使用它。
 
@@ -667,6 +689,8 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | 第一个程序的参数 | ✔ 按 `--input` 的描述，也可以作为 `PARM` |
 | Micro Focus 的 `ENTRY` | ◐ 只有名字，在最外层程序中，并且在程序本身被调用之后；不支持 `USING`，也不支持控制从前一条语句来到它，参见 [mfunit.md](../../execution/mfunit.md#entry) |
 | `CALL` 中和 `PROCEDURE DIVISION` 头部中的 `BY VALUE` 和 `RETURNING`、`OMITTED` | ◐ 参见[下文](#by-value-和-returning) |
+| 省略实参条件 `IS OMITTED` | ◐ 按 Micro Focus 和 GnuCOBOL 的规则，参见[上文](#the-omitted-argument-condition) |
+| Micro Focus 的 INSTANCE OF 条件 `IS INSTANCE OF` | ◐ 用 COBOL 编写的类，参见 [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
 | 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解 |
 | 索引文件，带备用键 | ✔ 以顺序文件形式保存；不读取其他产品的索引文件 |
 | 相对文件 | ✔ 按 GnuCOBOL 的方式保存 |

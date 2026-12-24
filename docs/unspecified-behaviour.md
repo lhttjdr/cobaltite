@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 229 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UAR` 1, `USR` 2; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 231 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UAR` 1, `USR` 2, `UCA` 2; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -184,6 +184,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | Code | Name | Class | Scope | Levels |
 |---|---|---|---|---|
 | `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
+| `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -413,6 +415,10 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
+- `UCA001`, `UCA002` (ledger T0426, GC): the omitted-argument condition (`IS OMITTED`) of a parameter which got no storage in a way the OpenCOBOL 1.1 Programmers Guide (6.1.4.2.2, note 6, p. 6-6) does not name; the GnuCOBOL Manual 3.2 has no such condition.
+  - `UCA001`: a formal parameter which is omitted itself, passed on whole `BY REFERENCE` in a `CALL`. Refused by default where the `CALL` passes it; `measured` passes it on as omitted, as cobc 3.2 does, with a warning. Micro Focus passes it on as omitted by its page (HRLHLHPDF60L, general rule 1c).
+  - `UCA002`: a null address as the argument: `NULL`, or a `BASED` or `LINKAGE` item without an address; and a parameter whose address `SET ADDRESS` changed. Refused by default where `IS OMITTED` is evaluated; `measured` makes the condition follow the address the parameter has now, as cobc 3.2 does, with a warning.
+  - `unguaranteed` refuses both, as no choice is recorded. The measurements are in [evidence](evidence/README.md#omitted-and-instance-of-t0426).
 - `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).

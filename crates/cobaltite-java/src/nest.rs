@@ -518,6 +518,8 @@ fn condition(c: &mut Condition, f: Change) {
         }
         Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => {}
         Condition::Same(a, b) => std::iter::once(a).chain(b).for_each(|p| place(p, f)),
+        Condition::InstanceOf { object, .. } => object.iter_mut().for_each(|p| place(p, f)),
+        Condition::Omitted(_) => {}
         Condition::Addresses(a, _, b) => {
             address(a, f);
             address(b, f);

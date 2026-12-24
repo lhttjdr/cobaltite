@@ -628,6 +628,14 @@ impl Display for Condition {
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),
             Condition::Fail(text) => write!(f, "fail: {text}"),
             Condition::Like(a, b, how) => write!(f, "{a} like {b} {how:?}"),
+            Condition::Omitted(n) => write!(f, "parameter {n} omitted"),
+            Condition::InstanceOf { object, class, factory, only } => {
+                match object {
+                    Some(p) => write!(f, "{p}")?,
+                    None => write!(f, "nil")?,
+                }
+                write!(f, " instance of {}{class}{}", if *factory { "factory of " } else { "" }, if *only { " only" } else { "" })
+            }
         }
     }
 }

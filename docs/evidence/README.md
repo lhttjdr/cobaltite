@@ -672,16 +672,36 @@ No manual of Micro Focus tells what its compiler does with `IF (A OF T1) NOT = (
 <a id="conditions-where-read-t0418"></a>
 ## Conditions of one dialect: executed or refused where they are read (T0418, 2026-12-25)
 
-Six conditions that the grammar takes for one dialect are decided where they are read, each with its page, before anything runs. One is executed, the others are refused.
+Six conditions that the grammar takes for one dialect are decided where they are read, each with its page, before anything runs. One is executed, the others are refused; `IS OMITTED` and `IS INSTANCE OF` are executed since T0426.
 
 - **Executed**: ACU `EVALUATE ... WHEN = cond`, "[=] cond-obj" (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223, syntax rules 2 and 9b, general rules 1c and 2b): the truth value of the condition is compared with that of the subject, which must be TRUE, FALSE or a condition; against a value subject it is refused.
 - **Refused**:
   - GC `XOR`: GnuCOBOL Manual 3.2-dev, Appendix B, p. 64 ("XOR ... No"); cobc 3.2 says "'XOR' is a reserved word, but isn't supported" (measured with -std=default, mf, ibm).
-  - `IS OMITTED` (GC and MF): HRLHLHPDF60L, ISO/IEC FCD 1989:2001 8.8.4.1.7; not executed yet.
-  - MF `IS INSTANCE OF`: HRLHLHPDF60M; not executed yet.
   - `CONTAINS` of managed COBOL: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16; managed COBOL is not executed.
   - Hitachi database conditions (`CURRENT IS NULL`): 3021-3-605-60, 19.1.2 (12), pp. 372-373; there is no such database.
-- **Tests**: `equals_before_a_condition_of_acu_p_6_221`, `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `instance_of_and_contains_are_refused_hrlhlhpdf60m` (`tests/micro_focus.rs`).
+- **Since executed (T0426)**: `IS OMITTED` by the rules of MF and GC, refused by those of other dialects; MF `IS INSTANCE OF`. See [the omitted-argument condition](#omitted-and-instance-of-t0426).
+- **Tests**: `equals_before_a_condition_of_acu_p_6_221`, `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `contains_is_refused_guid_cf8f85bd` (`tests/micro_focus.rs`).
+
+<a id="omitted-and-instance-of-t0426"></a>
+## The omitted-argument and instance-of conditions (T0426, 2026-12-25)
+
+Both are executed as their pages tell them; what the pages leave open is refused ([execution.md](../dialects/compatibility/execution.md#the-omitted-argument-condition), [oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#the-instance-of-condition)).
+
+- `IS OMITTED`, Micro Focus: HRLHLHPDF60L (Enterprise Developer 2.1 in English; Enterprise Developer and Visual COBOL 3.0 to 11.0 in Japanese; not among the Japanese pages of 2.1 to 2.3 here), the same text as ISO/IEC FCD 1989:2001 8.8.4.1.7 (syntax rule 1, general rules 1a to 1c), with 14.10.4 of the FCD, `CALL` statement, general rules 11 and 12 (p. 432).
+- `IS OMITTED`, GnuCOBOL:
+  - GnuCOBOL Manual 3.2-dev (`reference/gnucobol/gnucobol-manual.pdf`): searched for "omitted"; only `OMITTED` in the reserved words and the exceptions EC-PROGRAM-ARG-OMITTED, EC-FUNCTION-ARG-OMITTED, EC-OO-ARG-OMITTED; no condition.
+  - OpenCOBOL 1.1 Programmers Guide (2009, `reference/gnucobol/opencobol-programmers-guide.pdf`), 6.1.4.2.2, note 6, p. 6-6: an `OMITTED` class condition, whose identifier "must be a LINKAGE SECTION item defined on the USING clause".
+  - cobc 3.2, `-std=default` and `mf`, measured 2026-12-25: `OMITTED`, a trailing argument left out, a parameter passed on while omitted, and `NULL` `BY REFERENCE` are omitted; `IS OMITTED` of a `WORKING-STORAGE` item, of an item under a parameter and of a `LINKAGE` item not in `USING` compiles without a message; a main program with `USING` is refused ("executable program requested but PROCEDURE/ENTRY has USING clause").
+- `IS INSTANCE OF`, Micro Focus: HRLHLHPDF60M (Enterprise Developer 2.1 in English; Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0 in Japanese). General rule 2 (`FACTORY` without `ONLY`) tells only of "the factory of the class named by class-name-1", while rule 4 adds "and not one of its subclasses": the factory of a subclass is refused there.
+- `IS OMITTED`, passing on (review of T0426): general rule 1c of HRLHLHPDF60L names no way of passing, and FCD 14.10.4 general rule 12 excepts only use "as an argument"; so with Micro Focus a whole parameter passed on `BY CONTENT` or `BY VALUE` is omitted too.
+- `IS OMITTED`, GnuCOBOL, measured again 2026-12-25 (cobc 3.2, `-std=default` and `mf`), for the points `UCA001` and `UCA002`:
+  - an omitted parameter passed on `BY REFERENCE`: omitted; `BY CONTENT`: "attempt to reference invalid memory address (signal)"; `BY VALUE` was not reached;
+  - `NULL` `BY REFERENCE`, `BY CONTENT` and without either, a `BASED` item without an address, a `LINKAGE` item not in `USING` without an address: omitted.
+  - `SET ADDRESS` of a parameter (second review of T0426): an omitted one given the address of a `WORKING-STORAGE` item is no longer omitted, and passed on `BY REFERENCE` the program called gets that item; one that was there, set to `NULL`, is omitted, and passed on it arrives omitted.
+- Micro Focus versions, searched in `reference/micro-focus/` for "omitted-argument" and "instance-of" and for the sentence "The simple conditions are" (lrpdf6, lhpdf609):
+  - with the omitted-argument condition: Net Express 4.0 and Server Express 4.0 (lrpdf6), Server Express 4.0 SP1 to 5.1 WP2, Net Express 5.0 and 5.1 WP1, Mainframe Express 3.0 (lhpdf609, lhpdf60l); the instance-of condition: lhpdf60m of the same books, and "Instance-of Condition" in lrpdf6 of Net Express 4.0 and Server Express 4.0;
+  - without either: COBOL 3.2 for HP MPE/iX 5.0 (language-reference-44), Object COBOL 4.1 and 4.1.20 for UNIX, Object COBOL Developer Suite 4.1.40 and 4.2, Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1, Mainframe Express 2.5 SP1 (lrpdf6: "relation, class, condition-name, switch-status, and sign conditions").
+- The NilObject: "A null object handle is always taken to refer to the NilObject" (10.6.1 of "OO Programming with Object COBOL"); its class "nil" inherits from Base (`class-id. nilobject ... inherits from base`, nil.cbl of Personal COBOL for Windows 1.1, `reference/micro-focus/personal-cobol-1.1/`).
 
 ## Micro Focus: the file handler configuration file and IDXFORMAT (T0416, 2026-12-25)
 
