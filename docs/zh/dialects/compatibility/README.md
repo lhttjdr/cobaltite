@@ -147,6 +147,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 - 678 个家族中画出的：2.1 和 2.2 各 549，2.2 Update 1 为 560，2.2 Update 2 为 566，2.3 为 574，2.3 Update 1 为 576，2.3 Update 2 为 578。
 - T0434 还向网站逐一查询了不列出某版本的每个家族的页面：PERFORM 的 JVM 页面（GUID-F6C97724）在 2.1 至 4.0 中都有，而不是从 4.0 起；ATTACH 和 DETACH 的页面在 2.3 中也有。
+- 未读：2.1 英文版（`enterprise-developer-2.1-en`）的约 20 张图，因为依据的是日文版。ED23 不提供图 GUID-F6C97724（404），所以 2.3 是推断列出的：其页面引用该图，而 2.2 Update 2 和 2.3 Update 1 提供的该图字节与 4.0 相同。
 - 已结束：RM/COBOL 2.0 版一章的 VALUE OF LABEL 子句（`HRLHLHDRMF03IMG`，2.1 至 2.2 Update 2），2.3 连同页面一起删去。
 - 测试 `diagrams_of_micro_focus` 在某家族列出部分版本之前和之后的版本却不列出该版本时失败。
 

@@ -182,6 +182,7 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 
 - Families drawn, of 678: 549 in 2.1 and 2.2, 560 in 2.2 Update 1, 566 in 2.2 Update 2, 574 in 2.3, 576 in 2.3 Update 1, 578 in 2.3 Update 2.
 - T0434 also asked the site for the page of every family which does not name a version: the JVM page of PERFORM (GUID-F6C97724) is in 2.1 to 4.0, not from 4.0 on, and the ATTACH and DETACH pages are in 2.3 too.
+- Not read: about 20 pictures of the English book of 2.1 (`enterprise-developer-2.1-en`), as the Japanese books are the source. ED23 serves no picture GUID-F6C97724 (404), so 2.3 is named by inference: its page names that picture, and 2.2 Update 2 and 2.3 Update 1 serve it with the bytes of 4.0.
 - Ended: the VALUE OF LABEL clause of the chapter for RM/COBOL version 2.0 (`HRLHLHDRMF03IMG`, 2.1 to 2.2 Update 2), which 2.3 dropped with the page.
 - The test `diagrams_of_micro_focus` fails on a family which names versions before and after a partial version but not it.
 
