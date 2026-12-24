@@ -1064,3 +1064,16 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - amc `support/manuals.asp`（2026-12-25 获取）：按标题看，Net Express 3.0 J 的 20 个 PDF（`NE/books/<name>.pdf`）和 4.0 J 的 16 个（`NE40/books/bk??.pdf`）中没有编译器指令手册。猜测的文件名（`NE/books/Compiler_Directives.pdf`、`Compiler_Directives_Reference.pdf`、`Directives.pdf`、`cyadir.pdf`）返回 404。
 - T0435 的浏览器检索（[其记录](README.md#browser-search-t0435)：Yahoo! JAPAN，英文、日文和中文，Google 和 DuckDuckGo 被验证码阻挡，Bing 结果无关；Wayback Machine、archive.org、docs.rocketsoftware.com）没有找到级别 2 到 9 的手册，Net Express 3.0 也只找到语言参考和 Additional Topics。因此 Net Express 3.0、3.1 和级别 1 到 9 仍被拒绝。
 - 级别 12 到 15 的列表本身是直接在镜像上找到的，没有用浏览器。
+
+## Micro Focus：逐张读 2.1、2.2、2.2 Update 1 和 2.2 Update 2 的图（T0434，2026-12-25）
+
+2.1 至 2.2 Update 2 日文语言参考的每张图都已与规格对照，并向网站查询了不列出 2.1 至 2.3 Update 2 中某版本的每个家族的页面。有三个家族改变，新增一个；结论见 [diagrams.md](../dialects/compatibility-notes/diagrams.md#micro-focus-diagrams)。
+
+- 文件夹：`reference/micro-focus/enterprise-developer-2.1-ja`、`-2.2-ja`、`-2.2-u1-ja`、`-2.2-u2-ja`，与 `enterprise-developer-3.0-ja` 及更新的文件夹对照，使用 T0433 的脚本（按字节、按页面）。
+- 按字节：这些文件夹中页面显示的每张图，其字节都属于列出该版本的规格，或者是下面列出的图之一。
+- 逐页查询：对每个不列出该版本的家族，查询其页面 `https://www.amc.rocketsoftware.co.jp/manuals/<ED21|ED22|ED22U1|ED22U2|ED23|ED23U1>/html/<page>.html` 和 `<ED23U2|VC23U2|ED30>/Eclipse/`：2.1 至 2.2 Update 2 共 224 页，2.3 至 2.3 Update 2 共 168 页。除 GUID-A20DC585（PERFORM 的 JVM 页面；2.2 至 2.3 Update 2、3.0，以及文件夹中已有该页但缺图的 2.1）、HRLHLHPDF60F（2.1 至 2.3 Update 2）和仅 ED23 中的 GUID-C8E7DF38、GUID-55B785D7（ATTACH、DETACH）外，都返回 404。
+- GUID-F6C97724-…-low.png：ED21、ED22、ED22U1、ED22U2、ED23U1、ED23U2/Eclipse、VC23U2/Eclipse 和 ED30/Eclipse 提供的字节与 4.0 相同；ED23 在 `html` 和 `html2` 下返回 404，VC23 在 `html`、`html2` 和 `Eclipse` 下返回 404。
+- 补下载的缺失图片：ED21 至 ED22U2 的 `atarmf01.gif` 至 `atarmf08.gif`（HRLHLHDRMF01）和 `HRLHLHDRMF03IMG-low.gif`（HRLHLHDRMF01U906），四者字节相同；ED22U2 英文页面 GUID-FF194F09 的图。文件及其 URL 见 [reference/README.md](../../../reference/README.md) 中 T0434 一行。
+- 目视阅读：`HRLHLHPDF603IMG` 和 `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` 至 `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 的 GUID-C3B69CFA 和 GUID-D82F2E72。各规格都有一行 `#` 写明所见。
+- 不是语法：`a_left.gif` 和 `a_right.gif`（导航，2.1 和 2.2）、其他书籍页面的图（DB2、OpenESQL Assistant、2.1 新增的功能、SQL 选项），以及 T0433 列出的图。
+

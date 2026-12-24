@@ -64,9 +64,9 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ³, DIALECT sets (`MF`, `ANS85`; [rhcdirb7, rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)) | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../../../reference/README.md) |
 | | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³, DIALECT sets (`MF`, `ANS85`; [rhcdirb7, rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)) | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1, the Language References of Server Express 5.0 and 5.1 (in Japanese), the Language References of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 (in English): see [reference](../../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words added at each level, manual, in part ³, DIALECT sets (`MF`, `ANS85`; inferred from the books before and after it, [rhcdirb7, rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)) | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../../../reference/README.md) |
-| | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, directive defaults, DIALECT sets, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese): see [reference](../../../reference/README.md) |
-| | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words, directive defaults, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../../../reference/README.md) |
-| | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`) | reserved words, directive defaults, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../../../reference/README.md) |
+| | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, directive defaults, DIALECT sets, manual ⁷ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese): see [reference](../../../reference/README.md) |
+| | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | manual ⁷, reserved words, directive defaults, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../../../reference/README.md) |
+| | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`) | manual ⁷, reserved words, directive defaults, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../../../reference/README.md) |
 | | 2.3 Update 1 (`MF:2.3U1`) | manual ⁷, reserved words, directives, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference and the compiler directives (in Japanese, amc `ED23U1`, found through the index `manuals.asp`), with the pages of its Visual Studio book which differ: see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 2.3 Update 2 (`MF:2.3U2`, `MF:18`) | manual ⁷, reserved words, directives, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References and the compiler directives of Enterprise Developer and Visual COBOL (in Japanese, amc `ED23U2` and `VC23U2`, for Eclipse), with the pages of the Visual Studio 2015 books which differ, and the file handler configuration of Visual COBOL (`extfh.cfg` and its options, [execution.md](execution.md#the-file-handler-configuration-of-micro-focus)): see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words, DIALECT sets | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
@@ -120,8 +120,8 @@ The transcribed syntax diagrams of each dialect, by part of its manual, with the
 
 For Micro Focus, the grammar follows the Language References here: for 3.0 to 11.0 every diagram is compared
 with the grammar and transcribed into specs which the test `diagrams_of_micro_focus` checks. Before 3.0 the
-diagrams are images: 2.1 to 2.3 Update 2 are partial versions of those specs, and only the pictures of 2.3
-Update 1 and 2 (and 2.3) are read one by one (note 7); the other versions before 3.0 stay "in part". Which books are here or missing, and what each diagram changed:
+diagrams are images: 2.1 to 2.3 Update 2 are partial versions of those specs, and their pictures are read
+one by one (note 7); the other versions before 3.0 stay "in part". Which books are here or missing, and what each diagram changed:
 [compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams).
 
 The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and Cobaltite cites their Eclipse books ([dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)).
@@ -178,13 +178,19 @@ against MF.toml, so `layout` and `run` ask for `--rules` there ([dialect-version
 [compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)), but for 10 images which are not to
 be had (6 of Enterprise Developer 5.0,
 one of Visual COBOL 8.0, 3 which are not images).
-The pictures of the Japanese Language References of 2.3, 2.3 Update 1 and 2.3 Update 2 are read one by one against the specs too (T0433, 2026-12-25). Each family names the version where its page draws the picture; every other family begins with a later version, and its `before:` says what level 18 does with it. 2.3 shares its row with 2.2 Update 2, whose pictures are not read this way, so that cell stays as it is.
+The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read one by one against the specs too (2.3, 2.3 Update 1 and 2: T0433; 2.1, 2.2, 2.2 Update 1 and 2: T0434; 2026-12-25). Each family names the version where its page draws the picture; every other family begins with a later version, and its `before:` says what the level of the version does with it, or it ended before the version.
+
+- Families drawn, of 678: 549 in 2.1 and 2.2, 560 in 2.2 Update 1, 566 in 2.2 Update 2, 574 in 2.3, 576 in 2.3 Update 1, 578 in 2.3 Update 2.
+- T0434 also asked the site for the page of every family which does not name a version: the JVM page of PERFORM (GUID-F6C97724) is in 2.1 to 4.0, not from 4.0 on, and the ATTACH and DETACH pages are in 2.3 too.
+- Not read: about 20 pictures of the English book of 2.1 (`enterprise-developer-2.1-en`), as the Japanese books are the source. ED23 serves no picture GUID-F6C97724 (404), so 2.3 is named by inference: its page names that picture, and 2.2 Update 2 and 2.3 Update 1 serve it with the bytes of 4.0.
+- Ended: the VALUE OF LABEL clause of the chapter for RM/COBOL version 2.0 (`HRLHLHDRMF03IMG`, 2.1 to 2.2 Update 2), which 2.3 dropped with the page.
+- The test `diagrams_of_micro_focus` fails on a family which names versions before and after a partial version but not it.
 
 9.0 to 12.0 are complete: their levels take every sentence of their diagrams but the sourced exceptions. 3.0 to 8.0 still have gaps, sentences of their own diagrams which their level does not take, or images missing. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
 
 | Version | Level | Syntax | Diagrams without a gap | Sentences taken | Sourced exceptions | Gaps | Images missing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3.0 | `MF:19` | ◐ | 584 / 586 | 4479 / 4578 (97.8%) | 84 | 15 | 1 |
+| 3.0 | `MF:19` | ◐ | 585 / 587 | 4495 / 4594 (97.8%) | 84 | 15 | 1 |
 | 4.0 | `MF:19` | ◐ | 507 / 509 | 4061 / 4132 (98.3%) | 56 | 15 | 3 |
 | 5.0 | `MF:20` | ◐ | 600 / 601 | 4573 / 4658 (98.2%) | 83 | 2 | 6 |
 | 6.0 | `MF:21` | ◐ | 613 / 614 | 4671 / 4755 (98.2%) | 82 | 2 | 0 |

@@ -1065,3 +1065,16 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - amc の `support/manuals.asp`（2026-12-25 取得）：題名を見る限り、Net Express 3.0 J の 20 の PDF（`NE/books/<name>.pdf`）と 4.0 J の 16 の PDF（`NE40/books/bk??.pdf`）にコンパイラ指令の本はありません。推測した名前（`NE/books/Compiler_Directives.pdf`、`Compiler_Directives_Reference.pdf`、`Directives.pdf`、`cyadir.pdf`）は 404 でした。
 - T0435 のブラウザ検索（[その記録](README.md#browser-search-t0435)：Yahoo! JAPAN で英語、日本語、中国語。Google と DuckDuckGo はキャプチャで止まり、Bing は無関係な結果。Wayback Machine、archive.org、docs.rocketsoftware.com）でも、レベル 2 ～ 9 の本は見つからず、Net Express 3.0 は言語リファレンスと Additional Topics だけでした。そのため Net Express 3.0、3.1 とレベル 1 ～ 9 は拒否のままです。
 - レベル 12 ～ 15 の一覧そのものは、ブラウザを使わずミラーで直接見つかりました。
+
+## Micro Focus：2.1、2.2、2.2 Update 1、2.2 Update 2 の図を一枚ずつ読む（T0434、2026-12-25）
+
+2.1 から 2.2 Update 2 の日本語の言語リファレンスの図をすべて仕様と照合し、2.1 から 2.3 Update 2 のある版を挙げないファミリーのページをすべてサイトに問い合わせました。三つのファミリーが変わり、一つ増えました。結論は [diagrams.md](../dialects/compatibility-notes/diagrams.md#micro-focus-diagrams) にあります。
+
+- フォルダー：`reference/micro-focus/enterprise-developer-2.1-ja`、`-2.2-ja`、`-2.2-u1-ja`、`-2.2-u2-ja` を `enterprise-developer-3.0-ja` 以降のフォルダーと、T0433 のスクリプト（バイト列ごと、ページごと）で照合。
+- バイト列：これらのフォルダーのページが示す図は、すべてその版を挙げる仕様のバイト列を持つか、下に挙げるものです。
+- ページごとの問い合わせ：その版を挙げないファミリーごとに、そのページを `https://www.amc.rocketsoftware.co.jp/manuals/<ED21|ED22|ED22U1|ED22U2|ED23|ED23U1>/html/<page>.html` と `<ED23U2|VC23U2|ED30>/Eclipse/` に問い合わせました。2.1 から 2.2 Update 2 は 224 ページ、2.3 から 2.3 Update 2 は 168 ページ。GUID-A20DC585（PERFORM の JVM のページ。2.2 から 2.3 Update 2、3.0、およびフォルダーにページはあったが図がなかった 2.1）、HRLHLHPDF60F（2.1 から 2.3 Update 2）、ED23 だけの GUID-C8E7DF38 と GUID-55B785D7（ATTACH、DETACH）を除き、すべて 404 でした。
+- GUID-F6C97724-…-low.png：ED21、ED22、ED22U1、ED22U2、ED23U1、ED23U2/Eclipse、VC23U2/Eclipse、ED30/Eclipse は 4.0 と同じバイト列を返します。ED23 は `html` と `html2` で、VC23 は `html`、`html2`、`Eclipse` で 404 です。
+- 足りなかった図の取得：ED21 から ED22U2 の `atarmf01.gif` から `atarmf08.gif`（HRLHLHDRMF01）と `HRLHLHDRMF03IMG-low.gif`（HRLHLHDRMF01U906）。四つとも同じバイト列です。ED22U2 の英語のページ GUID-FF194F09 の図。ファイルと URL は [reference/README.md](../../../reference/README.md) の T0434 の行にあります。
+- 目で読んだもの：`HRLHLHPDF603IMG` と `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` から `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 の GUID-C3B69CFA と GUID-D82F2E72。各仕様の `#` 行に見たことを記しました。
+- 構文でないもの：`a_left.gif` と `a_right.gif`（ナビゲーション、2.1 と 2.2）、ほかの本のページの図（DB2、OpenESQL Assistant、2.1 で追加された機能、SQL のオプション）、T0433 が挙げたもの。
+

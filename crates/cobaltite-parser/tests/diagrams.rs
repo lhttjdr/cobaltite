@@ -99,7 +99,7 @@ const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
 /// version table in docs/dialects/compatibility/README.md gives, in all three languages, with the mark of each
 /// version (✔ where it has no gap and no image is missing). A change here changes that note too.
 const MF_COVERAGE: &[(&str, Coverage)] = &[
-    ("3.0", coverage(586, 2, 4578, 84, 15, 1)),
+    ("3.0", coverage(587, 2, 4594, 84, 15, 1)),
     ("4.0", coverage(509, 2, 4132, 56, 15, 3)),
     ("5.0", coverage(601, 1, 4658, 83, 2, 6)),
     ("6.0", coverage(614, 1, 4755, 82, 2, 0)),
@@ -175,8 +175,9 @@ const MICRO_FOCUS: Book = Book {
     // most of their pages show the pictures of 2.3, some those of 3.0 (the SERVICE and JVM
     // pictures of 2.3 Update 2, the relation conditions of both); tests/diagrams/
     // mf-ja-editions-differs.tsv lists what is left. Every picture of the Language References
-    // of 2.3, 2.3U1 and 2.3U2 was read against the specs (T0433): each family names the version
-    // or begins later, which `check` asserts for every partial version.
+    // of 2.3, 2.3U1 and 2.3U2 (T0433) and of 2.1, 2.2, 2.2U1 and 2.2U2 (T0434) was read against
+    // the specs: each family names the version, begins later or ended before (lists/old), which
+    // `check` asserts for every partial version.
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2"],
     coverage: MF_COVERAGE,
     strict: MF_STRICT,
@@ -2178,21 +2179,30 @@ fn check(book: &'static Book) {
     // version does with its syntax. A family which names versions before and after a partial
     // version but not that version would leave it unsettled (T0433: the pictures of 2.3,
     // 2.3U1 and 2.3U2 read page by page, docs/dialects/compatibility-notes/diagrams.md).
+    // A family which ends before the version is a picture which later books dropped, as the
+    // VALUE OF LABEL clause of the chapter for RM/COBOL version 2.0 (HRLHLHDRMF03IMG, 2.1 to
+    // 2.2U2; T0434): it is one of the lists of older versions, not of the newest.
     let position = |v: &str| book.versions.iter().position(|x| x.0 == v).unwrap();
     for v in book.partial {
         let at = position(v);
-        let (mut drawn, mut later) = (0, 0);
+        let (mut drawn, mut later, mut ended) = (0, 0, 0);
         for (id, family) in &families {
             let named: Vec<usize> = family.iter().flat_map(|s| s.versions.iter().chain(s.images.iter().map(|i| &i.0))).map(|x| position(x)).collect();
             if named.contains(&at) {
                 drawn += 1;
             } else if named.iter().all(|&x| x > at) {
                 later += 1;
+            } else if named.iter().all(|&x| x < at) {
+                ended += 1;
+                if !lists.iter().any(|(name, rows)| book.older.contains(&name.as_str()) && rows.iter().any(|r| r.0 == **id)) {
+                    failures.push(format!("{id}: ends before {v}: list it in a list of older versions ({:?})", book.older));
+                }
             } else {
                 failures.push(format!("{id}: names a version before {v} but not {v}: name {v} where its page draws the picture, or give the version a spec of its own"));
             }
         }
-        println!("{} {v}: {drawn} of {} families drawn, the other {later} later (`before:`)", book.title, families.len());
+        let ended = if ended > 0 { format!(", {ended} ended before") } else { String::new() };
+        println!("{} {v}: {drawn} of {} families drawn, the other {later} later (`before:`){ended}", book.title, families.len());
     }
     if !book.partial.is_empty() {
         println!("checks of the partial versions which a `known:` line of the first full version covers: {carried_known}");

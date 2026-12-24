@@ -52,9 +52,9 @@
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 语言参考（日文），Server Express 4.0、5.0、5.1 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字，Server Express 5.0 和 5.1 的语言参考（日文），Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的语言参考（英文）：参见 [reference](../../../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 至 6.0 SP1、Visual COBOL R1（`MF:13` 至 `MF:15`） | 各级别新增的保留字、手册（部分）³、DIALECT 设定组（`MF`、`ANS85`；由前后版本的手册推定，[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0 和 Studio Enterprise Edition 6.0 语言参考的部分页面：参见 [reference](../../../../reference/README.md) |
-| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、DIALECT 设定组、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../../../reference/README.md) |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
-| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
+| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、DIALECT 设定组、手册 ⁷ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../../../reference/README.md) |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 手册 ⁷、保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
+| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 手册 ⁷、保留字、指令默认值、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
 | | 2.3 Update 1（`MF:2.3U1`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 手册 ⁷、保留字、指令、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），Visual Studio 2015 手册中不同的页面，以及 Visual COBOL 的文件处理器配置（`extfh.cfg` 及其选项，[execution.md](execution.md#micro-focus-的文件处理器配置)）：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字、DIALECT 设定组 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
@@ -102,7 +102,7 @@
 
 各方言已转写的语法图，按其手册的各部分列出每张图的页、版本、规格以及严格模式检查的内容：[syntax-diagrams.md](../syntax-diagrams.md)。
 
-对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前的语法图都是图片：2.1 到 2.3 Update 2 是这些规格的部分版本，只有 2.3 Update 1 和 2（以及 2.3）的图逐张读过（注 7）；3.0 之前的其他版本仍是“部分”。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前的语法图都是图片：2.1 到 2.3 Update 2 是这些规格的部分版本，它们的图都逐张读过（注 7）；3.0 之前的其他版本仍是“部分”。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
 
 2.1 到 11.0 的日文手册来自 amc 的索引 `manuals.asp`，Cobaltite 引用其中的 Eclipse 手册（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
@@ -143,13 +143,19 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 ⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局；3.2 的语言参考尚未就布局做过对照。同样为 ◐ 的是 2.1 到 2.3 Update 2、11.0 和 12.0 以外的级别：其存储相关页面尚未与 MF.toml 核对，因此 `layout` 和 `run` 要求 `--rules`（[dialect-versions.md](../dialect-versions.md)）。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
-⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。2.3、2.3 Update 1 和 2.3 Update 2 日文语言参考的图也逐张与规格对照过（T0433，2026-12-25）：页面画出该图的版本由家族的规格列出；其余家族都从更晚的版本开始，由其 `before:` 说明级别 18 如何对待。2.3 与 2.2 Update 2 共用一行，而 2.2 Update 2 的图没有这样读过，所以那一格不变。
+⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。2.1 至 2.3 Update 2 日文语言参考的图也逐张与规格对照过（2.3、2.3 Update 1 和 2：T0433；2.1、2.2、2.2 Update 1 和 2：T0434；2026-12-25）：页面画出该图的版本由家族的规格列出；其余家族或从更晚的版本开始，由其 `before:` 说明该版本的级别如何对待，或在该版本之前已结束。
+
+- 678 个家族中画出的：2.1 和 2.2 各 549，2.2 Update 1 为 560，2.2 Update 2 为 566，2.3 为 574，2.3 Update 1 为 576，2.3 Update 2 为 578。
+- T0434 还向网站逐一查询了不列出某版本的每个家族的页面：PERFORM 的 JVM 页面（GUID-F6C97724）在 2.1 至 4.0 中都有，而不是从 4.0 起；ATTACH 和 DETACH 的页面在 2.3 中也有。
+- 未读：2.1 英文版（`enterprise-developer-2.1-en`）的约 20 张图，因为依据的是日文版。ED23 不提供图 GUID-F6C97724（404），所以 2.3 是推断列出的：其页面引用该图，而 2.2 Update 2 和 2.3 Update 1 提供的该图字节与 4.0 相同。
+- 已结束：RM/COBOL 2.0 版一章的 VALUE OF LABEL 子句（`HRLHLHDRMF03IMG`，2.1 至 2.2 Update 2），2.3 连同页面一起删去。
+- 测试 `diagrams_of_micro_focus` 在某家族列出部分版本之前和之后的版本却不列出该版本时失败。
 
 9.0 到 12.0 已完整：除有出处的例外外，其级别接受由其语法图生成的每个句子。3.0 到 8.0 仍有缺口（其级别不接受的、由它自己的语法图生成的句子）或缺失的图。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`，2026-12-22）：
 
 | 版本 | 级别 | 语法 | 没有缺口的语法图 | 被接受的句子 | 有出处的例外 | 缺口 | 缺失的图 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3.0 | `MF:19` | ◐ | 584 / 586 | 4479 / 4578 (97.8%) | 84 | 15 | 1 |
+| 3.0 | `MF:19` | ◐ | 585 / 587 | 4495 / 4594 (97.8%) | 84 | 15 | 1 |
 | 4.0 | `MF:19` | ◐ | 507 / 509 | 4061 / 4132 (98.3%) | 56 | 15 | 3 |
 | 5.0 | `MF:20` | ◐ | 600 / 601 | 4573 / 4658 (98.2%) | 83 | 2 | 6 |
 | 6.0 | `MF:21` | ◐ | 613 / 614 | 4671 / 4755 (98.2%) | 82 | 2 | 0 |

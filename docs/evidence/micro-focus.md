@@ -1065,3 +1065,16 @@ Searched without result (2026-12-25):
 - amc `support/manuals.asp` (fetched 2026-12-25): the 20 PDFs of Net Express 3.0 J (`NE/books/<name>.pdf`) and the 16 of 4.0 J (`NE40/books/bk??.pdf`) have no book of compiler directives, by their titles. Guessed names (`NE/books/Compiler_Directives.pdf`, `Compiler_Directives_Reference.pdf`, `Directives.pdf`, `cyadir.pdf`) gave 404.
 - The browser search of T0435 ([its record](README.md#browser-search-t0435): Yahoo! JAPAN in English, Japanese and Chinese, with Google and DuckDuckGo blocked by captchas and Bing off topic; the Wayback Machine, archive.org, docs.rocketsoftware.com) found no book of levels 2 to 9 and nothing of Net Express 3.0 but its Language Reference and Additional Topics. So Net Express 3.0 and 3.1 and levels 1 to 9 stay refused.
 - The lists of levels 12 to 15 themselves were found on the mirrors directly, without a browser.
+
+## Micro Focus: the pictures of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2 read one by one (T0434, 2026-12-25)
+
+Every picture of the Japanese Language References of 2.1 to 2.2 Update 2 was compared with the specs, and the site was asked for the page of every family which does not name a version of 2.1 to 2.3 Update 2. Three families change and one is added; the conclusion is in [diagrams.md](../dialects/compatibility-notes/diagrams.md#micro-focus-diagrams).
+
+- Folders: `reference/micro-focus/enterprise-developer-2.1-ja`, `-2.2-ja`, `-2.2-u1-ja`, `-2.2-u2-ja`, against `enterprise-developer-3.0-ja` and the later folders, with the scripts of T0433 (by bytes, by page).
+- By bytes: every picture shown by a page of these folders has the bytes of a spec which names the version, or is one listed below.
+- Asked page by page: for each family which does not name the version, its page at `https://www.amc.rocketsoftware.co.jp/manuals/<ED21|ED22|ED22U1|ED22U2|ED23|ED23U1>/html/<page>.html` and `<ED23U2|VC23U2|ED30>/Eclipse/`: 224 pages for 2.1 to 2.2 Update 2, 168 for 2.3 to 2.3 Update 2. All answered 404 but GUID-A20DC585 (the JVM page of PERFORM; 2.2 to 2.3 Update 2, 3.0, and 2.1, whose folder had it without its picture), HRLHLHPDF60F (2.1 to 2.3 Update 2) and, in ED23 only, GUID-C8E7DF38 and GUID-55B785D7 (ATTACH, DETACH).
+- GUID-F6C97724-…-low.png: the same bytes as in 4.0 from ED21, ED22, ED22U1, ED22U2, ED23U1, ED23U2/Eclipse, VC23U2/Eclipse and ED30/Eclipse; ED23 answers 404 on `html` and `html2`, VC23 on `html`, `html2` and `Eclipse`.
+- Missing pictures fetched: `atarmf01.gif` to `atarmf08.gif` (HRLHLHDRMF01) and `HRLHLHDRMF03IMG-low.gif` (HRLHLHDRMF01U906) from ED21 to ED22U2, the same bytes in all four; the pictures of the English GUID-FF194F09 of ED22U2. The files and their URLs are in the row T0434 of [reference/README.md](../../reference/README.md).
+- Read by eye: `HRLHLHPDF603IMG` and `HRLHLHPDF625IMG` (HRLHLHDPF602), `atarmf01.gif` to `atarmf08.gif`, `HRLHLHDRMF03IMG`, GUID-C3B69CFA and GUID-D82F2E72 of ED22U2. Each spec has a `#` line on what it saw.
+- Not syntax: `a_left.gif` and `a_right.gif` (navigation, 2.1 and 2.2), the pictures of pages of other books (DB2, the OpenESQL Assistant, the features added in 2.1, the SQL options), and those which T0433 lists.
+

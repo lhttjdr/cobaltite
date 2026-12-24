@@ -1,4 +1,4 @@
-# The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (not counted in the 628 of 11.0)
+# The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has
 # image	page	title	kind	versions
 GUID-19CC88E4-67AE-48DF-A71E-253E62547329	GUID-8D6B7358-AC35-4DAF-A445-607D8D97EBB2	Micro Focus Enterprise Developer 3.0 for Eclipse	not-syntax	3.0 4.0
 GUID-2D21FB94-EC6D-4F84-A764-D38653FC41A1	GUID-8D6B7358-AC35-4DAF-A445-607D8D97EBB2	Micro Focus Enterprise Developer 3.0 for Eclipse	not-syntax	3.0 4.0
@@ -325,7 +325,7 @@ lrpdfx03	HRLHLHPDFX03	クラス名段落	syntax	3.0 4.0
 lrpdfx12	HRLHLHPDFX04	ファクトリ段落	syntax	3.0 4.0
 lrpdf109	HRLHLHPDFX06	メソッド名段落	syntax	3.0 4.0
 lrpdf107	HRLHLHPDFX09	翻訳日付段落	syntax	3.0 4.0
-GUID-F6C97724-2D0B-4454-8F19-46F633863CE4	GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2	PERFORM 文	syntax	4.0
+GUID-F6C97724-2D0B-4454-8F19-46F633863CE4	GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2	PERFORM 文	syntax	2.1 2.2 2.2U1 2.2U2 2.3 2.3U1 2.3U2 3.0 4.0
 GUID-C3B69CFA-4940-40E8-8039-834A2B767AAA	GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4	PERFORM 文	syntax	4.0 5.0
 GUID-D82F2E72-B87A-4636-BE3C-C3514DF6114E	GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4	PERFORM 文	syntax	4.0 5.0
 HRLHLHPDF206IMG	HRLHLHPDF209	ファイル管理記述項	syntax	4.0
@@ -381,3 +381,4 @@ lhxmls11	HRLHLHXMLS11	XML 構文 - REWRITE 文 / 形式	syntax	3.0 4.0
 lhxmls12	HRLHLHXMLS12	XML 構文 - START 文 / 形式	syntax	3.0 4.0
 lrcomp23	HRLHLHCOMP0N	$IF 文	syntax	3.0 4.0
 lrcomp24	HRLHLHCOMP0K	$DISPLAY 文	syntax	3.0 4.0
+HRLHLHDRMF03IMG	HRLHLHDRMF01U906	VALUE OF LABEL 句 (RM/COBOL)	syntax	2.1 2.2 2.2U1 2.2U2

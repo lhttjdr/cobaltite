@@ -2,6 +2,7 @@ id: GUID-279929B9-7449-4E76-9541-BD19DFF728A5
 page: HRLHLHDRMF01U915 ACCEPT 文 (RM/COBOL), as the chapter for RM/COBOL version 2.0 draws it
 versions: 2.1-2.2U1
 # 2.1 to 2.2 Update 1: the page HRLHLHDRMF01U915 of ED21 to ED22U1 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U1/html) draws HRLHLHDRMF06IMG-low.gif (SHA-256 148138f5…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja); 2.2 Update 2 draws HRLHLHDRMF06IMG-low.png, 2.3 the picture GUID-279929B9 of 3.0 (3176993c…)
+# 2.1 to 2.2 Update 1: the one-page chapter HRLHLHDRMF01 of ED21 to ED22U1 draws this syntax again as atarmf06.gif (SHA-256 f3287f01…), the picture of Server Express 4.0 SP2 to 5.1, with the same syntax (read 2026-12-25, T0434); it draws the bracket of ON EXCEPTION with a stray closing bracket after ON EXCEPTION, read as HRLHLHDRMF06IMG draws it
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.

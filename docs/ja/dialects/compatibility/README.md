@@ -52,9 +52,9 @@
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
 | | Net Express 5.0、5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語、Server Express 5.0 と 5.1 の言語リファレンス（日本語）、Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照 |
 | | Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1（`MF:13` から `MF:15`） | 各レベルで追加された予約語、マニュアル（一部）³、DIALECT の設定（`MF`、`ANS85`。前後の版の本から推定、[rhcdirb7、rhcdirb0](../../evidence/micro-focus.md#mf-dialect-before-16)） | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0、Studio Enterprise Edition 6.0 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
-| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、指令の既定値、DIALECT の設定、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス：[reference](../../../../reference/README.md) を参照 |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`） | 予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、指令の既定値、DIALECT の設定、マニュアル ⁷ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス：[reference](../../../../reference/README.md) を参照 |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | マニュアル ⁷、予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`） | マニュアル ⁷、予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 2.3 Update 1（`MF:2.3U1`） | マニュアル ⁷、予約語、指令、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンスとコンパイラ指令（日本語、amc `ED23U1`、索引 `manuals.asp` から）、その Visual Studio 版の違うページ：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
 | | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | マニュアル ⁷、予約語、指令、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer と Visual COBOL の言語リファレンスとコンパイラ指令（日本語、amc `ED23U2` と `VC23U2`、Eclipse 版）、Visual Studio 2015 版の違うページ、Visual COBOL のファイル ハンドラー構成（`extfh.cfg` とそのオプション、[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)）：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
 | | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
@@ -102,7 +102,7 @@
 
 各方言の転記した構文図を、マニュアルの部ごとに、ページ、版、仕様、厳格モードが確かめることとともに一覧にしています：[syntax-diagrams.md](../syntax-diagrams.md)。
 
-Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前の構文図は画像です。2.1 から 2.3 Update 2 はそれらの仕様の部分的な版で、図を一枚ずつ読んだのは 2.3 Update 1 と 2（と 2.3）だけです（注 7）。3.0 より前のほかの版は「一部」のままです。どの本があるか、何が足りないか、各構文図が何を変えたか：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前の構文図は画像です。2.1 から 2.3 Update 2 はそれらの仕様の部分的な版で、その図はすべて一枚ずつ読みました（注 7）。3.0 より前のほかの版は「一部」のままです。どの本があるか、何が足りないか、各構文図が何を変えたか：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
 
 2.1 から 11.0 の日本語マニュアルは amc の索引 `manuals.asp` から取り、Cobaltite はその Eclipse 版を引用します（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
@@ -143,13 +143,19 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 ⁶ `THREAD-POINTER` はアドレスと同じ長さです。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` を持つ項目は、大きさを示すマニュアルがないため拒否します。◐：レベル 1 から 9 と 13 から 15 には自分の言語リファレンスがないため、最も近いバージョンのレイアウトを使います。3.2 の言語リファレンスはレイアウトについてまだ照合していません。2.1 から 2.3 Update 2、11.0、12.0 以外のレベルも ◐ です：記憶域のページを MF.toml と照合していないため、`layout` と `run` は `--rules` を求めます（[dialect-versions.md](../dialect-versions.md)）。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
-⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。2.3、2.3 Update 1、2.3 Update 2 の日本語の言語リファレンスの図も、一枚ずつ仕様と照合しました（T0433、2026-12-25）。ページがその図を描く版は、ファミリーの仕様がその版を挙げます。ほかのファミリーはすべて後の版から始まり、その `before:` がレベル 18 での扱いを示します。2.3 は 2.2 Update 2 と同じ行で、2.2 Update 2 の図はこのように読んでいないため、その欄は変えません。
+⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。2.1 から 2.3 Update 2 の日本語の言語リファレンスの図も、一枚ずつ仕様と照合しました（2.3、2.3 Update 1 と 2：T0433、2.1、2.2、2.2 Update 1 と 2：T0434、2026-12-25）。ページがその図を描く版は、ファミリーの仕様がその版を挙げます。ほかのファミリーは後の版から始まってその `before:` がその版のレベルでの扱いを示すか、その版より前に終わっています。
+
+- 678 のファミリーのうち描かれるもの：2.1 と 2.2 は 549、2.2 Update 1 は 560、2.2 Update 2 は 566、2.3 は 574、2.3 Update 1 は 576、2.3 Update 2 は 578。
+- T0434 は、ある版を挙げないファミリーのページを一つずつサイトに問い合わせました。PERFORM の JVM のページ（GUID-F6C97724）は 4.0 からではなく 2.1 から 4.0 まであり、ATTACH と DETACH のページは 2.3 にもあります。
+- 読んでいないもの：2.1 の英語版（`enterprise-developer-2.1-en`）の約 20 枚の図。日本語版を根拠にしたためです。ED23 は図 GUID-F6C97724 を提供しない（404）ので、2.3 は推定で挙げています。そのページはその図を参照し、2.2 Update 2 と 2.3 Update 1 は 4.0 と同じバイト列で提供します。
+- 終わったもの：RM/COBOL バージョン 2.0 の章の VALUE OF LABEL 句（`HRLHLHDRMF03IMG`、2.1 から 2.2 Update 2）。2.3 でページとともになくなりました。
+- テスト `diagrams_of_micro_focus` は、部分的な版の前と後の版を挙げながらその版を挙げないファミリーがあると失敗します。
 
 9.0 から 12.0 は完全です。そのレベルは、出典のある例外を除き、構文図から作る文をすべて受け付けます。3.0 から 8.0 にはまだ欠け（自分の構文図から作る文のうちそのレベルが受け付けないもの）か、欠けている図があります。テスト `diagrams_of_micro_focus` が各バージョンのカバー率を出力し、固定しています（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_COVERAGE`、2026-12-22）。
 
 | バージョン | レベル | 構文 | 欠けのない構文図 | 受け付ける文 | 出典のある例外 | 欠け | 欠けている画像 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3.0 | `MF:19` | ◐ | 584 / 586 | 4479 / 4578 (97.8%) | 84 | 15 | 1 |
+| 3.0 | `MF:19` | ◐ | 585 / 587 | 4495 / 4594 (97.8%) | 84 | 15 | 1 |
 | 4.0 | `MF:19` | ◐ | 507 / 509 | 4061 / 4132 (98.3%) | 56 | 15 | 3 |
 | 5.0 | `MF:20` | ◐ | 600 / 601 | 4573 / 4658 (98.2%) | 83 | 2 | 6 |
 | 6.0 | `MF:21` | ◐ | 613 / 614 | 4671 / 4755 (98.2%) | 82 | 2 | 0 |
