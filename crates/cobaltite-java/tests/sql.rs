@@ -950,6 +950,8 @@ public class DbmsRoute {
         System.out.println(w.slots());
         System.out.println(CobolDatabase.dbmsFetched(new int[] {2, 1, 8, 96}, List.of(false, false, false, true)));
         System.out.println(java.util.Arrays.toString(CobolDatabase.dbmsTypes("2,1,8,96,")));
+        java.sql.SQLException e = new java.sql.SQLException("ORA-01476: divisor is equal to zero\nORA-06512: at \"COBALTITE.CBL_F\", line 3\nORA-06512: at \"SYS.DBMS_SQL\", line 1955\nORA-06512: \u884c1\nORA-06512: at line 1", "22012", 1476);
+        System.out.println(CobolDatabase.withoutBlockLines(e).getMessage().replace("\n", "|") + " " + CobolDatabase.withoutBlockLines(e).getErrorCode());
     }
 }
 "#;
@@ -974,7 +976,7 @@ fn dbms_sql_route_for_long_and_cursor_variables_t0357() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
-    assert_eq!(lines.len(), 4, "{shown}");
+    assert_eq!(lines.len(), 5, "{shown}");
     // The block: Q1 a local REF CURSOR on the first line, the conversion after the block, each mark once.
     assert!(lines[0].starts_with("DECLARE Q1 SYS_REFCURSOR; Q2 NUMBER := :i2; BEGIN BEGIN OPEN Q1 FOR SELECT T FROM X; Q2 := 1; END; DECLARE COBALTITE_N INTEGER;"), "{}", lines[0]);
     for part in [
@@ -982,7 +984,8 @@ fn dbms_sql_route_for_long_and_cursor_variables_t0357() {
         " IF COBALTITE_D(COBALTITE_J).col_type IN (1, 8, 96) AND COBALTITE_D(COBALTITE_J).col_charsetform = 1 THEN COBALTITE_OK := TRUE;",
         " IF COBALTITE_D(COBALTITE_J).col_type = 2 THEN DBMS_SQL.DEFINE_COLUMN(COBALTITE_N, COBALTITE_J, COBALTITE_M); ELSE DBMS_SQL.DEFINE_COLUMN(COBALTITE_N, COBALTITE_J, COBALTITE_V, 32767); END IF; END LOOP;",
         " ELSE COBALTITE_R := DBMS_SQL.TO_REFCURSOR(COBALTITE_N); COBALTITE_N := NULL; COBALTITE_T := NULL; END IF; ELSE COBALTITE_R := Q1; END IF;",
-        " :n1 := COBALTITE_N; :t1 := COBALTITE_T; :r1 := COBALTITE_R; END; :o2 := Q2; END;",
+        " :n1 := COBALTITE_N; :t1 := COBALTITE_T; :r1 := COBALTITE_R; EXCEPTION WHEN OTHERS THEN IF COBALTITE_N IS NOT NULL THEN IF DBMS_SQL.IS_OPEN(COBALTITE_N) THEN \
+         DBMS_SQL.CLOSE_CURSOR(COBALTITE_N); END IF; END IF; RAISE; END; :o2 := Q2; END;",
     ] {
         assert!(lines[0].contains(part), "{part} not in {}", lines[0]);
     }
@@ -996,9 +999,12 @@ fn dbms_sql_route_for_long_and_cursor_variables_t0357() {
          BEGIN COBALTITE_F := DBMS_SQL.FETCH_ROWS(COBALTITE_N); :2 := COBALTITE_F; IF COBALTITE_F > 0 THEN \
          DBMS_SQL.COLUMN_VALUE(COBALTITE_N, 1, COBALTITE_M); :c1 := COBALTITE_M; \
          DBMS_SQL.COLUMN_VALUE(COBALTITE_N, 2, COBALTITE_V); :c2 := UTL_RAW.CAST_TO_RAW(COBALTITE_V); \
-         DBMS_SQL.COLUMN_VALUE(COBALTITE_N, 3, COBALTITE_V, COBALTITE_E, COBALTITE_A); :c3 := UTL_RAW.CAST_TO_RAW(COBALTITE_V); :e3 := COBALTITE_E; \
+         DBMS_SQL.COLUMN_VALUE(COBALTITE_N, 3, COBALTITE_V, COBALTITE_E, COBALTITE_A); :c3 := UTL_RAW.CAST_TO_RAW(COBALTITE_V); :e3 := COBALTITE_E; :a3 := COBALTITE_A; \
          DBMS_SQL.COLUMN_VALUE(COBALTITE_N, 4, COBALTITE_V); :c4 := TO_NCHAR(COBALTITE_V); END IF; END;"
     );
     assert_eq!(lines[3], "[2, 1, 8, 96]");
+    // The lines of ORA-06512 of SYS.DBMS_SQL and of the runtime's own block go, in English or Japanese (\u884c, "line"), as OCI runs the query
+    // itself; that of a function which the query calls stays (dbms-error-4182).
+    assert_eq!(lines[4], "ORA-01476: divisor is equal to zero|ORA-06512: at \"COBALTITE.CBL_F\", line 3 1476");
     let _ = std::fs::remove_dir_all(&folder);
 }

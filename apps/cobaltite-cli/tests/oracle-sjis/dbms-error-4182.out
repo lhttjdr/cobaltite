@@ -1,0 +1,20 @@
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+SQLERRML        0
+SQLERRMC                                                                       
+SQLCODE    -1476
+SQLERRML       70
+SQLERRMC ORA-01476: divisor is equal to zero
+Help: https://docs.oracle.com/erro
+SQLCODE        0
+SQLCODE        0
+SQLERRML        0
+SQLERRMC                                                                       
+SQLCODE    -1476
+SQLERRML       70
+SQLERRMC ORA-01476: divisor is equal to zero
+ORA-06512: at "COBALTITE.CBL_SJIS_
+SQLCODE        0

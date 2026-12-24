@@ -225,8 +225,12 @@ with why; nothing is made up in its place.
       columns, each is defined there (DEFINE_COLUMN, GUID-7D8E4D94), each text, a LONG too, as a VARCHAR2 of 32767
       bytes; otherwise TO_REFCURSOR (GUID-6006977D) makes it a REF CURSOR again;
     - each FETCH is a block with FETCH_ROWS, which gives each text as `UTL_RAW.CAST_TO_RAW` (GUID-E837A246), into
-      PIC N as TO_NCHAR; a LONG of more than 32767 bytes, which COLUMN_VALUE marks with ORA-01406 in its column_error
-      (GUID-4BD2A96C), is refused;
+      PIC N as TO_NCHAR; a LONG of more than 32767 bytes, which COLUMN_VALUE tells by its actual_length "before any
+      truncation" or by ORA-01406 in its column_error (GUID-4BD2A96C), is refused before any of its bytes are taken
+      (`longbig-4182`); a LONG into PIC N is refused only where there is a row, as in `run` (`picn-long-4182`);
+    - an error in these blocks loses the lines ORA-06512 of SYS.DBMS_SQL and of the block, as OCI runs the query
+      itself and SQLERRMC has none; those of a function which the query calls stay, as in `run`
+      (`dbms-error-4182`); an error after TO_CURSOR_NUMBER closes the cursor again before it is raised;
     - a LONG is not read by DEFINE_COLUMN_LONG and COLUMN_VALUE_LONG: these gave no bytes of the first of two rows
       whose second LONG was NULL, where FETCH_ROWS ran in another call than the definition, as each FETCH does
       (measured with Oracle Free 23.26.4);
@@ -236,7 +240,7 @@ with why; nothing is made up in its place.
     byte of JA16SJIS at the end of such a text would be lost without a sign, as the server drops it when it converts to
     UTF-8 for the driver (GUID-B53EF51C). A NULL is not refused.
     - a LONG column of a scrollable cursor, or beside a locator or a column of another type than CHAR, VARCHAR2, LONG
-      and NUMBER;
+      and NUMBER (`longscroll-4182`, `longdate-4182`);
     - a column of CHAR data of a cursor variable beside a column of such another type (`dbms-4182.java.out`);
     - a host table of texts in a block, whose elements the driver gives back only as characters
       (`getPlsqlIndexTable`; `blocktable-4182`);

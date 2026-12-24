@@ -1040,6 +1040,25 @@ final class CobolDatabase {
             heldLobs.entrySet().removeIf(e -> e.getValue().connection.equals(current));
         }
 
+        /**
+         * Ends `was`, which another cursor of its name replaced: a cursor of DBMS_SQL is closed, rows are closed, and their statement
+         * where no cursor which is kept has it, as `close` does (a block may give several cursor variables of one statement).
+         */
+        private void forget(Open was) {
+            if (was.dbms != null) {
+                dbmsClosed(was.dbms);
+                return;
+            }
+            try {
+                was.rows.close();
+            } catch (SQLException e) {
+                // Closed already.
+            }
+            if (cursors.values().stream().noneMatch(x -> x.statement == was.statement)) {
+                quietly(was);
+            }
+        }
+
         private static void quietly(Open o) {
             if (o.dbms != null) {
                 dbmsClosed(o.dbms);
@@ -1273,6 +1292,9 @@ final class CobolDatabase {
                 throw failed(e, firstLineExtra);
             }
             boolean kept = false;
+            // The cursors of DBMS_SQL which the block made, closed again where the block is not done (`dbmsConverted`).
+            List<CobolDescription.Pair<String, Dbms>> converted = new ArrayList<>();
+            boolean registered = false;
             try {
                 for (int p = 0; p < plan.size(); p++) {
                     int at = p + 1;
@@ -1325,7 +1347,6 @@ final class CobolDatabase {
                 }
                 statement.execute();
                 List<CobolDescription.Pair<String, ResultSet>> opened = new ArrayList<>();
-                List<CobolDescription.Pair<String, Dbms>> converted = new ArrayList<>();
                 BigDecimal dbmsNumber = null;
                 String dbmsTypes = null;
                 for (int p = 0; p < plan.size(); p++) {
@@ -1405,7 +1426,7 @@ final class CobolDatabase {
                 for (CobolDescription.Pair<String, Dbms> o : converted) {
                     Open was = cursors.put(o.first, new Open(current, null, null, List.of(), null, true, o.second));
                     if (was != null) {
-                        quietly(was);
+                        forget(was);
                     }
                 }
                 for (CobolDescription.Pair<String, ResultSet> o : opened) {
@@ -1415,10 +1436,16 @@ final class CobolDatabase {
                     }
                     kept = true;
                 }
+                registered = true;
                 return n;
             } catch (SQLException e) {
                 throw failed(e, firstLineExtra);
             } finally {
+                if (!registered) {
+                    for (CobolDescription.Pair<String, Dbms> o : converted) {
+                        dbmsClosed(o.second);
+                    }
+                }
                 if (!kept) {
                     try {
                         statement.close();
@@ -1635,7 +1662,16 @@ final class CobolDatabase {
                 BigDecimal number = statement.getBigDecimal(at);
                 Open made;
                 if (number != null) {
-                    made = new Open(current, null, null, List.copyOf(nationals), null, false, new Dbms(c, number.longValueExact(), dbmsTypes(statement.getString(at + 1))));
+                    long n = number.longValueExact();
+                    int[] types;
+                    try {
+                        types = dbmsTypes(statement.getString(at + 1));
+                    } catch (SQLException | RuntimeException e) {
+                        // Not left open in the session where it is not kept.
+                        dbmsClosed(new Dbms(c, n, new int[0]));
+                        throw e;
+                    }
+                    made = new Open(current, null, null, List.copyOf(nationals), null, false, new Dbms(c, n, types));
                 } else {
                     ResultSet rows = statement.getObject(at + 2, ResultSet.class);
                     rows.setFetchSize(1);
@@ -1644,10 +1680,11 @@ final class CobolDatabase {
                 }
                 Open was = cursors.put(cursor, made);
                 if (was != null) {
-                    quietly(was);
+                    forget(was);
                 }
             } catch (SQLException e) {
-                throw failed(e);
+                // The block is the runtime's own: its lines (ORA-06512) are not in the message of OCI, which runs the query.
+                throw failed(withoutBlockLines(e));
             } finally {
                 if (statement != null) {
                     try {
@@ -1781,7 +1818,7 @@ final class CobolDatabase {
                         out.add(row);
                     }
                 } catch (SQLException e) {
-                    throw failed(e);
+                    throw failed(withoutBlockLines(e));
                 }
                 return out;
             }
@@ -2418,7 +2455,8 @@ final class CobolDatabase {
      * `:n<s>` and the types in `:t<s>` as `1,2,`; else it makes it a REF CURSOR again (TO_REFCURSOR, GUID-6006977D: "OPENed, PARSEd,
      * and EXECUTEd", which TO_CURSOR_NUMBER gives, "in the same way as a DBMS_SQL cursor that has already been executed"; measured
      * after DESCRIBE_COLUMNS with Oracle Free 23.26.4), given in `:r<s>`, whose rows come as those of other cursor variables. One which
-     * is not open stays so, in `:r<s>`. Each mark is in the text once, as the JDBC driver binds by places (`wrapped`). A LONG is not
+     * is not open stays so, in `:r<s>`. Each mark is in the text once, as the JDBC driver binds by places (`wrapped`). An error after
+     * TO_CURSOR_NUMBER closes the cursor again (CLOSE_CURSOR) before it is raised, so that none is left in the session. A LONG is not
      * defined by DEFINE_COLUMN_LONG: COLUMN_VALUE_LONG then gave no bytes of the first of two rows, whose second LONG was NULL, when
      * FETCH_ROWS ran in another call than the definition (measured with Oracle Free 23.26.4, T0357), as each FETCH of the program is.
      */
@@ -2435,7 +2473,8 @@ final class CobolDatabase {
                 + " ELSE DBMS_SQL.DEFINE_COLUMN(COBALTITE_N, COBALTITE_J, COBALTITE_V, 32767); END IF; END LOOP;"
                 + " ELSE COBALTITE_R := DBMS_SQL.TO_REFCURSOR(COBALTITE_N); COBALTITE_N := NULL; COBALTITE_T := NULL; END IF;"
                 + " ELSE COBALTITE_R := " + ref + "; END IF;"
-                + " :n" + s + " := COBALTITE_N; :t" + s + " := COBALTITE_T; :r" + s + " := COBALTITE_R; END;";
+                + " :n" + s + " := COBALTITE_N; :t" + s + " := COBALTITE_T; :r" + s + " := COBALTITE_R;"
+                + " EXCEPTION WHEN OTHERS THEN IF COBALTITE_N IS NOT NULL THEN IF DBMS_SQL.IS_OPEN(COBALTITE_N) THEN DBMS_SQL.CLOSE_CURSOR(COBALTITE_N); END IF; END IF; RAISE; END;";
     }
 
     /** The types of the columns of a query which a cursor of DBMS_SQL takes (`dbmsConverted`), as the JDBC driver names them. */
@@ -2465,6 +2504,9 @@ final class CobolDatabase {
         return any;
     }
 
+    /** The most bytes of a text of `dbmsConverted`, a VARCHAR2 of PL/SQL, of 32767 bytes (PL/SQL Language Reference 19, VARCHAR2). */
+    static final int DBMS_TEXT_MOST = 32767;
+
     /** The types of `dbmsConverted` (`1,8,`), as DESCRIBE_COLUMNS gives them. */
     static int[] dbmsTypes(String t) {
         String[] parts = t == null ? new String[0] : t.split(",");
@@ -2479,8 +2521,9 @@ final class CobolDatabase {
      * The block which fetches the next row of a cursor of `Dbms` (FETCH_ROWS) and gives its cells: `:1` the number of the cursor, `:2`
      * 1 for a row and 0 for none, then for each column, in order, a text as UTL_RAW.CAST_TO_RAW of it, the bytes which PL/SQL has,
      * "not modified in any way" (UTL_RAW, GUID-E837A246), or into PIC N (`nationals`) as TO_NCHAR of it, as the database converts a
-     * column defined for one (`forRows`); a LONG so too, with the column_error of COLUMN_VALUE (GUID-4BD2A96C), ORA-01406 where it
-     * has more than the 32767 bytes of its definition (`dbmsConverted`); a NUMBER as it is.
+     * column defined for one (`forRows`); a LONG so too, also into PIC N (refused in `dbmsRow`), with the column_error and the
+     * actual_length "before any truncation" of COLUMN_VALUE (GUID-4BD2A96C), for `dbmsRow` to refuse one above 32767 bytes; a NUMBER as
+     * it is.
      */
     static String dbmsFetched(int[] types, List<Boolean> nationals) {
         StringBuilder b = new StringBuilder("DECLARE COBALTITE_N INTEGER := :1; COBALTITE_F INTEGER; COBALTITE_V VARCHAR2(32767); COBALTITE_M NUMBER;"
@@ -2490,7 +2533,7 @@ final class CobolDatabase {
             switch (types[j - 1]) {
                 case 2 -> b.append(" DBMS_SQL.COLUMN_VALUE(COBALTITE_N, ").append(j).append(", COBALTITE_M); :c").append(j).append(" := COBALTITE_M;");
                 case 8 -> b.append(" DBMS_SQL.COLUMN_VALUE(COBALTITE_N, ").append(j).append(", COBALTITE_V, COBALTITE_E, COBALTITE_A); :c")
-                        .append(j).append(" := UTL_RAW.CAST_TO_RAW(COBALTITE_V); :e").append(j).append(" := COBALTITE_E;");
+                        .append(j).append(" := UTL_RAW.CAST_TO_RAW(COBALTITE_V); :e").append(j).append(" := COBALTITE_E; :a").append(j).append(" := COBALTITE_A;");
                 default -> b.append(" DBMS_SQL.COLUMN_VALUE(COBALTITE_N, ").append(j).append(", COBALTITE_V); :c").append(j).append(" := ")
                         .append(national ? "TO_NCHAR(COBALTITE_V)" : "UTL_RAW.CAST_TO_RAW(COBALTITE_V)").append(';');
             }
@@ -2499,17 +2542,14 @@ final class CobolDatabase {
     }
 
     /**
-     * The next row of `d`, as `row` gives those of a ResultSet; null where there is none. A LONG into PIC N is refused, as in `row`
-     * (`nationalRefused`).
+     * The next row of `d`, as `row` gives those of a ResultSet; null where there is none. A LONG into PIC N is refused where there is
+     * a row, as in `row` and in oracle.rs (`nationalRefused`); with no row the FETCH finds nothing, as there. A LONG whose
+     * actual_length (COLUMN_VALUE, GUID-4BD2A96C) is above the 32767 bytes of its definition, or whose column_error is ORA-01406, is
+     * refused before any of its bytes are taken.
      */
     private static List<CobolDescription.Cell> dbmsRow(Dbms d, List<Boolean> nationals) throws SQLException, Failed {
         if (d.done) {
             return null;
-        }
-        for (int j = 0; j < d.types.length; j++) {
-            if (d.types[j] == 8 && j < nationals.size() && Boolean.TRUE.equals(nationals.get(j))) {
-                throw Failed.refused(nationalRefused(j + 1));
-            }
         }
         List<CobolDescription.Cell> out = new ArrayList<>();
         try (CallableStatement s = d.c.prepareCall(dbmsFetched(d.types, nationals))) {
@@ -2520,17 +2560,25 @@ final class CobolDatabase {
             for (int j = 0; j < d.types.length; j++) {
                 boolean national = j < nationals.size() && Boolean.TRUE.equals(nationals.get(j));
                 first[j] = at;
-                s.registerOutParameter(at, d.types[j] == 2 ? Types.NUMERIC : national ? Types.NVARCHAR : Types.VARBINARY);
+                // A LONG comes as a RAW also into PIC N, which is refused below (`dbmsFetched`).
+                s.registerOutParameter(at, d.types[j] == 2 ? Types.NUMERIC : national && d.types[j] != 8 ? Types.NVARCHAR : Types.VARBINARY);
                 at += 1;
                 if (d.types[j] == 8) {
-                    s.registerOutParameter(at, Types.INTEGER);
-                    at += 1;
+                    // column_error and actual_length.
+                    s.registerOutParameter(at, Types.NUMERIC);
+                    s.registerOutParameter(at + 1, Types.NUMERIC);
+                    at += 2;
                 }
             }
             s.execute();
             if (s.getInt(2) == 0) {
                 d.done = true;
                 return null;
+            }
+            for (int j = 0; j < d.types.length; j++) {
+                if (d.types[j] == 8 && j < nationals.size() && Boolean.TRUE.equals(nationals.get(j))) {
+                    throw Failed.refused(nationalRefused(j + 1));
+                }
             }
             for (int j = 0; j < d.types.length; j++) {
                 boolean national = j < nationals.size() && Boolean.TRUE.equals(nationals.get(j));
@@ -2545,17 +2593,20 @@ final class CobolDatabase {
                         throw Failed.refused("the number " + text + " of the column " + (j + 1) + " of a row is no NUMBER of Oracle (SQL Language Reference 23, 2-12)");
                     }
                     out.add(CobolDescription.Cell.value(CobolDescription.Value.number(n)));
-                } else if (national) {
-                    String t = s.getNString(first[j]);
-                    out.add(t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t)));
                 } else if (d.types[j] == 8) {
-                    if (s.getInt(first[j] + 1) == 1406) {
-                        throw Failed.refused(charsOnly("a LONG column " + (j + 1) + " of more than 32767 bytes", "the runtime reads a LONG through DBMS_SQL"
-                                + " as a VARCHAR2 of PL/SQL, of at most 32767 bytes (PL/SQL Packages and Types Reference 19, DBMS_SQL, COLUMN_VALUE,"
-                                + " GUID-4BD2A96C), as COLUMN_VALUE_LONG lost bytes when it was measured (T0357)"));
+                    BigDecimal error = s.getBigDecimal(first[j] + 1);
+                    BigDecimal actual = s.getBigDecimal(first[j] + 2);
+                    if (error != null && error.intValue() == 1406 || actual != null && actual.compareTo(BigDecimal.valueOf(DBMS_TEXT_MOST)) > 0) {
+                        throw Failed.refused(charsOnly("a LONG column " + (j + 1) + " of " + (actual == null ? "more than " + DBMS_TEXT_MOST : actual.toPlainString())
+                                + " bytes", "the runtime reads a LONG through DBMS_SQL as a VARCHAR2 of PL/SQL, of at most " + DBMS_TEXT_MOST + " bytes (PL/SQL"
+                                + " Packages and Types Reference 19, DBMS_SQL, COLUMN_VALUE, GUID-4BD2A96C), as COLUMN_VALUE_LONG lost bytes when it was"
+                                + " measured (T0357)"));
                     }
                     byte[] b = s.getBytes(first[j]);
                     out.add(b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b)));
+                } else if (national) {
+                    String t = s.getNString(first[j]);
+                    out.add(t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t)));
                 } else {
                     byte[] b = s.getBytes(first[j]);
                     out.add(b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b)));
@@ -3783,6 +3834,27 @@ final class CobolDatabase {
         } catch (ReflectiveOperationException e) {
             throw Failed.refused("not supported: this Oracle JDBC driver has no " + method + " (" + e + ")");
         }
+    }
+
+    /**
+     * `e` without the lines of ORA-06512 which an error gets in a block of the runtime's own (`openedByDbms`, `dbmsRow`): those of
+     * SYS.DBMS_SQL and of the anonymous block, which names no unit ("at "SYS.DBMS_SQL", line ...", "at line 1", in English or
+     * another language of the session): OCI runs the query itself, and its message has no such lines (T0357). The lines of a stored
+     * unit which the query calls, such as a function, stay, as OCI gives them too (`dbms-error-4182`).
+     */
+    static SQLException withoutBlockLines(SQLException e) {
+        String message = e.getMessage();
+        if (message == null || !message.contains("ORA-06512:")) {
+            return e;
+        }
+        StringBuilder kept = new StringBuilder();
+        for (String line : message.split("\n", -1)) {
+            boolean ours = line.startsWith("ORA-06512:") && (line.contains("\"SYS.DBMS_SQL\"") || line.indexOf('"') < 0);
+            if (!ours) {
+                kept.append(kept.length() == 0 ? "" : "\n").append(line);
+            }
+        }
+        return new SQLException(kept.toString(), e.getSQLState(), e.getErrorCode(), e);
     }
 
     /** `failed`: an error of the database, ORA-, or one of the driver, which is not of the database. */
