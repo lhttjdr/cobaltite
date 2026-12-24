@@ -93,7 +93,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 块把每个文本以其包装中变量的 `UTL_RAW.CAST_TO_RAW(Qk)` 返回，即 PL/SQL 所持有的字节（GUID-E837A246；`block-4182`）。
   - 块中 VARCHAR2 的宿主表（Programmer's Guide 10.2，6-10 至 6-13）是块的包装中的局部表 `Qk`，所以其元素按字节送入和返回（T0358；`blocktable-4182`、`blocktable-8790`）：
     - 块执行前，元素由一个绑定的表取得，该表存放其字节的十六进制字符，驱动按原样发送，经 `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW，GUID-E972F35F）转换；块执行后经 `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）放回另一个绑定的表，下标不变；
-    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；超过 16383 字节的元素，其十六进制字符放不进 PL/SQL 的 VARCHAR2，在块执行前被拒绝（`blocktable-long.java.out`）；块中 CHARF（PICX 的默认值）的宿主表在任何数据库上都与以前一样被拒绝（`blocktable-charf.java.out`）；尚未像 `run` 那样绑定为元素字节数的 CHAR（T0387），因为驱动绑定的索引表 Oracle 也会当作 VARCHAR2 的表；块中的 CHARF 标量在这里仍作为 VARCHAR2 发送，没有 `USQ051`；
+    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；超过 16383 字节的元素，其十六进制字符放不进 PL/SQL 的 VARCHAR2，在块执行前被拒绝（`blocktable-long.java.out`）；块中 CHARF（PICX 的默认值）的宿主表在任何数据库上都与以前一样被拒绝（`blocktable-charf.java.out`）；尚未像 `run` 那样绑定为元素字节数的 CHAR（T0387），因为驱动绑定的索引表 Oracle 也会当作 VARCHAR2 的表；块可能赋值的 CHARF 标量在这里也在块执行前被拒绝，因为 JDBC 没有以字节为大小的 CHAR 绑定（`block-4182.java.out`，`binds_a_block_may_give_values_in_java_guid_edb24807`）；
     - 局部表的元素为 8000 个字符，与 `run` 的绑定相同；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
   - LONG 列（SQL 的任何函数都不接受它）和游标变量（其查询在打开它的块中）通过 DBMS_SQL 读取，每个文本按 PL/SQL 所持有的字节取得（T0357；`longcolumn-4182`、`curvar-4182`、`dbms-4182`；PL/SQL Packages and Types Reference 19，DBMS_SQL）：
     - 带 LONG 列的查询在块中作为 REF CURSOR 打开，游标变量是其块的包装中的局部 REF CURSOR；之后由 TO_CURSOR_NUMBER 把它变成 DBMS_SQL 的游标（GUID-C105E213）；

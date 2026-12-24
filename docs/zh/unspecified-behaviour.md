@@ -448,9 +448,9 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 手册说较长的值被截断，指示变量得到原长度（6.1.3.2 GUID-EDB24807，6.5.2 GUID-DB2A26EF）。OCI 手册没有说 PL/SQL 把绑定变量定为多大（19c，GUID-2A4C92CD）。
 - 实测：NLS_LANG 与数据库字符集相同时，块以 ORA-06502 结束。字符集不同时，PL/SQL 看到的是字节数乘以字符宽度，值被截断后返回，指示变量为 0。
 - Oracle 共享块的游标：以更大的绑定解析的子游标（另一字符集，或 T0387 之前 Cobaltite 的 CHAR(2000)）保留其大小，之后表即使得到较短的值也会报 ORA-06502“host bind array too small”。这也属于这一点。
-- 拒绝处：ORA-06502 在块执行后（Cobaltite 无法把它与其他 ORA-06502 区分）；字符集不同且块可能给这种变量赋值时在块执行前，因为截断不留痕迹。
-- 测试：`a_longer_value_for_a_charf_table_in_a_block_usq051`（tests/oracle.rs，两个级别、两种字符集），`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`（description），`a_longer_value_for_a_charf_table_in_a_block_guid_edb24807`（登记表）。
-- 尚未：PL/SQL 解释器把这种表建模为 CHAR(2000)（台账 T0391）；Java 把块中的这种标量作为 VARCHAR2 绑定，并拒绝块中的这种表（[java.md](translation/java.md)）。
+- 拒绝处：静态的块或 CALL、带或不带宿主表的动态 SQL 块，以及按每个元素执行一次的块。语句执行后：文本为缓冲区或宿主绑定数组太小（英文或日文）的 ORA-06502，Cobaltite 无法把它与块自身变量太小区分；其他 ORA-06502（如 TO_NUMBER 的）进入 SQLCODE；其他语言的 ORA-06502 被拒绝，因为无法判断是哪一种。语句执行前：字符集不同且语句可能给这种变量赋值时，因为截断不留痕迹。
+- 测试：`a_longer_value_for_a_charf_table_in_a_block_usq051`、`a_longer_value_by_call_usq051`、`a_longer_value_by_dynamic_sql_usq051`（含 TO_NUMBER 和法语）、`a_longer_value_by_dynamic_sql_with_arraylen_usq051`、`a_longer_value_by_dynamic_sql_once_for_each_element_usq051`（tests/oracle.rs，两个级别、两种字符集），`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`（description），`a_longer_value_for_a_charf_table_in_a_block_guid_edb24807`（登记表）。
+- 尚未：PL/SQL 解释器把这种表建模为 CHAR(2000)（台账 T0391）；块可能给这种标量赋值时以及对这种表，Java 在块执行前拒绝（[java.md](translation/java.md)）。
 - 检索记录见 [evidence.md](evidence/sql.md) 的“Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051”一节。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。

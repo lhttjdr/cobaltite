@@ -1227,6 +1227,10 @@ final class CobolDatabase {
                     }
                 }
             }
+            // After the refusals of the RAW route, which come first as before.
+            if (plsql) {
+                refuseCharfGiven(text, binds.stream().map(b -> b.kind).toList());
+            }
             boolean keys = rowidUsed && !plsql && wantsGeneratedKeys(text);
             // In a block or CALL, whose parameters may give values back, the texts go as characters: CobolSql sends none there as a
             // RAW (`calls` of `fromDatabase`), and has refused those whose bytes characters would not keep (`asTheyAre`, T0350).
@@ -1306,6 +1310,12 @@ final class CobolDatabase {
                 }
             }
             // The hexadecimal characters of the bytes of the elements of each host table of the kind "TextTable" (`wrapped`).
+            // After the refusals of `wrapped` and of the RAW route, which come first as before; before anything runs.
+            List<String> charf = new ArrayList<>();
+            for (Bound b : binds) {
+                charf.add(b.is.equals("One") ? b.one.kind : b.is);
+            }
+            refuseCharfGiven(text, charf);
             Map<Integer, String[]> hexIn = new java.util.HashMap<>();
             for (Slot slot : plan) {
                 if (slot.how().equals("TableIn")) {
@@ -2750,6 +2760,169 @@ final class CobolDatabase {
     static boolean isPlsql(String text) {
         List<String> w = CobolDescription.words(text);
         return !w.isEmpty() && (w.get(0).equals("BEGIN") || w.get(0).equals("DECLARE") || w.get(0).equals("CALL"));
+    }
+
+    /**
+     * Refuses a CHARF host variable ("Char") of the block or CALL `text` to which it may give a value (`givenValues`). `run` binds it
+     * as a CHAR of its bytes, as Pro*COBOL does (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387),
+     * which pads a shorter value to them and makes a longer one the point USQ051; the JDBC driver has no CHAR bind of a size in bytes,
+     * so Java would give back another value (tests/oracle-sjis `block-4182`). Not yet; before anything is executed.
+     */
+    static void refuseCharfGiven(String text, List<String> kinds) throws Failed {
+        boolean[] given = givenValues(text);
+        for (int i = 0; i < kinds.size(); i++) {
+            if (kinds.get(i).equals("Char") && (i >= given.length || given[i])) {
+                throw Failed.refused("not supported in Java yet: the CHARF host variable of the bind variable " + (i + 1) + ", to which the"
+                        + " block of PL/SQL or CALL may give a value, which Pro*COBOL binds as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c,"
+                        + " 4.1.2.2 GUID-C6E97CC3), as run does (T0387), but for which the JDBC driver has no CHAR bind of a size in bytes");
+            }
+        }
+    }
+
+    private static final java.util.Set<String> READ_ONLY = java.util.Set.of(
+            "ABS", "ASCII", "ASCIISTR", "AVG", "CAST", "CEIL", "CHR", "COALESCE", "CONCAT", "CONVERT", "COUNT", "DECODE", "DUMP", "FLOOR",
+            "GREATEST", "HEXTORAW", "INITCAP", "INSTR", "INSTRB", "LEAST", "LENGTH", "LENGTHB", "LOWER", "LPAD", "LTRIM", "MAX", "MIN",
+            "MOD", "NULLIF", "NVL", "NVL2", "POWER", "RAWTOHEX", "REGEXP_INSTR", "REGEXP_LIKE", "REGEXP_REPLACE", "REGEXP_SUBSTR",
+            "REPLACE", "ROUND", "RPAD", "RTRIM", "SIGN", "SQRT", "SUBSTR", "SUBSTRB", "SUM", "TO_CHAR", "TO_DATE", "TO_MULTI_BYTE",
+            "TO_NCHAR", "TO_NUMBER", "TO_SINGLE_BYTE", "TO_TIMESTAMP", "TRANSLATE", "TRIM", "TRUNC", "UNISTR", "UPPER", "VSIZE",
+            "UTL_RAW.CAST_TO_RAW", "UTL_RAW.CAST_TO_VARCHAR2", "UTL_RAW.LENGTH");
+    private static final java.util.Set<String> NO_CALL = java.util.Set.of(
+            "ALL", "AND", "ANY", "CASE", "ELSE", "ELSIF", "EXISTS", "FROM", "IF", "IN", "NOT", "ON", "OR", "RETURN", "SELECT", "SOME", "THEN",
+            "VALUES", "WHEN", "WHERE", "WHILE");
+    private static final java.util.Set<String> END_INTO = java.util.Set.of(
+            "BEGIN", "ELSE", "END", "FROM", "GROUP", "HAVING", "LOOP", "ORDER", "RETURNING", "SELECT", "SET", "THEN", "USING", "VALUES", "WHEN",
+            "WHERE");
+
+    /** A token of `givenValues`: a word, a bind variable (with whether it is an indicator), `:=`, `(`, `)`, `;` or another. */
+    private record Token(String is, String name, boolean indicator) {
+    }
+
+    private static boolean isNameChar(int c) {
+        return c < 128 ? Character.isLetterOrDigit(c) || c == '_' || c == '$' || c == '#' || c == '-' : true;
+    }
+
+    /**
+     * `given_values` of to_database.rs: for each bind variable of the block or CALL `text`, in the order of its first place, whether
+     * it may give it a value: followed (after its indicator and a subscript) by `:=`, after INTO or OUT, or an argument of a call of
+     * no function of SQL which only reads. Kept equal to the Rust one by `given_values_like_rust`.
+     */
+    static boolean[] givenValues(String text) {
+        int[] cs = text.codePoints().toArray();
+        List<Token> tokens = new ArrayList<>();
+        int i = 0;
+        while (i < cs.length) {
+            int c = cs[i];
+            if (Character.isWhitespace(c)) {
+                i += 1;
+            } else if (c == '\'' || c == '"') {
+                int j = i + 1;
+                while (j < cs.length && !(cs[j] == c && (j + 1 >= cs.length || cs[j + 1] != c))) {
+                    j += cs[j] == c ? 2 : 1;
+                }
+                i = j + 1;
+                tokens.add(new Token("Other", null, false));
+            } else if (c == '-' && i + 1 < cs.length && cs[i + 1] == '-') {
+                while (i < cs.length && cs[i] != '\n') {
+                    i += 1;
+                }
+            } else if (c == '/' && i + 1 < cs.length && cs[i + 1] == '*') {
+                i += 2;
+                while (i < cs.length && !(cs[i] == '*' && i + 1 < cs.length && cs[i + 1] == '/')) {
+                    i += 1;
+                }
+                i += 2;
+            } else if (c == ':' && i + 1 < cs.length && cs[i + 1] == '=') {
+                tokens.add(new Token("Assign", null, false));
+                i += 2;
+            } else if (c == ':' && i + 1 < cs.length && isNameChar(cs[i + 1]) && cs[i + 1] != '-') {
+                int n = tokens.size();
+                boolean indicator = (n > 0 && tokens.get(n - 1).is.equals("Bind") && !Character.isWhitespace(cs[i - 1]))
+                        || (n >= 2 && tokens.get(n - 1).is.equals("Word") && tokens.get(n - 1).name.equals("INDICATOR") && tokens.get(n - 2).is.equals("Bind"));
+                int end = i + 1;
+                while (end < cs.length && (isNameChar(cs[end]) || cs[end] == '.')) {
+                    end += 1;
+                }
+                tokens.add(new Token("Bind", new String(cs, i + 1, end - i - 1).toUpperCase(java.util.Locale.ROOT), indicator));
+                i = end;
+            } else if (c == '(' || c == ')' || c == ';') {
+                tokens.add(new Token(c == '(' ? "Open" : c == ')' ? "Close" : "End", null, false));
+                i += 1;
+            } else if (isNameChar(c) && c != '-') {
+                int end = i;
+                while (end < cs.length && (isNameChar(cs[end]) || cs[end] == '.')) {
+                    end += 1;
+                }
+                tokens.add(new Token("Word", new String(cs, i, end - i).toUpperCase(java.util.Locale.ROOT), false));
+                i = end;
+            } else {
+                tokens.add(new Token("Other", null, false));
+                i += 1;
+            }
+        }
+        List<String> names = new ArrayList<>();
+        List<Boolean> given = new ArrayList<>();
+        java.util.ArrayDeque<Boolean> calls = new java.util.ArrayDeque<>();
+        boolean into = false;
+        for (int p = 0; p < tokens.size(); p++) {
+            Token t = tokens.get(p);
+            switch (t.is) {
+                case "Open" -> {
+                    Token before = p > 0 ? tokens.get(p - 1) : null;
+                    calls.push(before != null && before.is.equals("Word") && !NO_CALL.contains(before.name) && !READ_ONLY.contains(before.name));
+                }
+                case "Close" -> calls.poll();
+                case "End" -> into = false;
+                case "Word" -> {
+                    if (t.name.equals("INTO")) {
+                        into = true;
+                    } else if (END_INTO.contains(t.name)) {
+                        into = false;
+                    }
+                }
+                case "Bind" -> {
+                    if (t.indicator) {
+                        break;
+                    }
+                    int q = p + 1;
+                    if (q < tokens.size() && tokens.get(q).is.equals("Bind") && tokens.get(q).indicator) {
+                        q += 1;
+                    } else if (q + 1 < tokens.size() && tokens.get(q).is.equals("Word") && tokens.get(q).name.equals("INDICATOR") && tokens.get(q + 1).is.equals("Bind")) {
+                        q += 2;
+                    }
+                    if (q < tokens.size() && tokens.get(q).is.equals("Open")) {
+                        int depth = 0;
+                        while (q < tokens.size()) {
+                            Token u = tokens.get(q);
+                            q += 1;
+                            if (u.is.equals("Open")) {
+                                depth += 1;
+                            } else if (u.is.equals("Close")) {
+                                if (depth == 1) {
+                                    break;
+                                }
+                                depth -= 1;
+                            }
+                        }
+                    }
+                    boolean out = p > 0 && tokens.get(p - 1).is.equals("Word") && tokens.get(p - 1).name.equals("OUT");
+                    boolean gets = (q < tokens.size() && tokens.get(q).is.equals("Assign")) || into || out || Boolean.TRUE.equals(calls.peek());
+                    int at = names.indexOf(t.name);
+                    if (at >= 0) {
+                        given.set(at, given.get(at) || gets);
+                    } else {
+                        names.add(t.name);
+                        given.add(gets);
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        boolean[] result = new boolean[given.size()];
+        for (int k = 0; k < result.length; k++) {
+            result[k] = given.get(k);
+        }
+        return result;
     }
 
     /**

@@ -8,7 +8,7 @@
       * e-acute and U+1F600, which JA16SJIS does not have, reach the
       * database, and what a block gives back to it comes back whole.
       * PICX=VARCHAR2 (.args): with CHARF, OUT, which the block gives
-      * a value, would be USQ048 at this database of another character
+      * a value, would be USQ051 at this database of another character
       * set than NLS_LANG (T0387), which this program is not about.
        DATA DIVISION.
        WORKING-STORAGE SECTION.

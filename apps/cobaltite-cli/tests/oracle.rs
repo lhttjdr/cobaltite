@@ -250,6 +250,12 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // A first byte of JA16SJIS alone (X'82' in PIC X(1)), which Oracle makes NULL (measured through OCI, T0335): Java sends characters,
     // and refuses these as the interpreter of PL/SQL does (`CobolSql.sjisLeadWithoutTrail`, T0337). sjisend, sjislead and sjispad pass.
     ("sjiscut", "with the database", "is a first byte of a character alone, which Oracle converts to no character"),
+    // A CHARF host variable to which a block or CALL may give a value: `run` binds it as a CHAR of its bytes (Pro*COBOL
+    // Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; T0387), for which the JDBC driver has no bind (`CobolDatabase.refuseCharfGiven`).
+    ("overload", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
+    ("plsql", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
+    ("samecharset-bytes", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
+    ("storedsql", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
 ];
 
 /// The same programs translated to Java, whose runtime executes their statements through JDBC
@@ -1376,4 +1382,229 @@ fn a_longer_value_for_a_charf_table_in_a_block_usq051() {
     assert!(errors.contains(point) && errors.contains("measured on Oracle Database Free 23.26.4"), "{}", shown(&measured));
     assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
     let _ = fs::remove_dir_all(&work);
+}
+
+/// A program of the tests of USQ051 at each place which refuses it (to_database.rs, `executed_call`,
+/// `executed_block` and the loop of a block of dynamic SQL executed once for each element): the
+/// SQLCA, USR, PWD, SHOWN, ELEM (PIC X(4) OCCURS 2), NM (PIC X(4)), STMT (PIC X(120)), then `data` and
+/// `procedure`. `@` is where the runs with NLS_LANG in JA16SJIS make the text of a statement other
+/// than that of the runs without it, as Oracle shares a cursor with the sizes of the binds of the
+/// session which parsed it (T0387).
+struct Usq051 {
+    at: String,
+    work: PathBuf,
+    source: String,
+    apart: (&'static str, &'static str),
+}
+
+impl Usq051 {
+    fn new(name: &str, data: &[&str], procedure: &[&str], apart: (&'static str, &'static str)) -> Usq051 {
+        let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+        let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-{name}-{}", std::process::id()));
+        fs::create_dir_all(&work).unwrap();
+        let common = [
+            "01 SQLCA.",
+            "   05 SQLCAID PIC X(8).",
+            "   05 SQLCABC PIC S9(9) COMP-5.",
+            "   05 SQLCODE PIC S9(9) COMP-5.",
+            "   05 SQLERRM.",
+            "      49 SQLERRML PIC S9(4) COMP-5.",
+            "      49 SQLERRMC PIC X(70).",
+            "   05 SQLERRP PIC X(8).",
+            "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+            "   05 SQLWARN PIC X(8).",
+            "   05 SQLEXT PIC X(8).",
+            "01 USR PIC X(10) VALUE \"COBALTITE\".",
+            "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+            "01 SHOWN PIC -(8)9.",
+            "01 ELEM PIC X(4) OCCURS 2 TIMES.",
+            "01 NM PIC X(4).",
+            "01 STMT PIC X(120).",
+        ];
+        let source = format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+            name.to_uppercase(),
+            common.iter().chain(data).map(|l| format!("       {l}")).collect::<Vec<_>>().join("\n"),
+            procedure.iter().map(|l| format!("           {l}")).collect::<Vec<_>>().join("\n")
+        );
+        Usq051 { at, work, source, apart }
+    }
+
+    /// `run` of the program with NLS_LANG `nls_lang` (none: in the character set of the database) and
+    /// the level `level` of `--unspecified`.
+    fn run(&self, nls_lang: Option<&str>, level: Option<&str>) -> Output {
+        let source = self.source.replace('@', if nls_lang.is_some_and(|n| n.ends_with("JA16SJIS")) { self.apart.1 } else { self.apart.0 });
+        assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+        let program = self.work.join("usq051.cbl");
+        fs::write(&program, source).unwrap();
+        let input = self.work.join("database.toml");
+        let environment = nls_lang.map_or(String::new(), |n| format!("environment = {{ NLS_LANG = \"{n}\" }}\n"));
+        fs::write(&input, format!("format = 1\n{environment}[database]\nkind = \"oracle:23\"\nconnect = \"{}\"\n", self.at)).unwrap();
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&input).arg(&program).current_dir(&self.work).output().unwrap()
+    }
+
+    /// The four runs: in the character set of the database, refused after the statement by default
+    /// with `short` before, `short` and `same` with `measured`; with NLS_LANG in JA16SJIS refused
+    /// before the first statement by default, `short` and `sjis` with `measured`.
+    fn check(&self, short: &str, same: &str, sjis: &str) {
+        let point = "USQ051 unspecified.sql.block-charf-longer, unknown: ";
+        let out = |o: &Output| (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+        let refused = self.run(None, None);
+        let (o, e) = out(&refused);
+        assert_eq!(o, short, "{}", shown(&refused));
+        assert!(e.contains("ended with ORA-06502 of a buffer or host bind array too small") && e.contains(point), "{}", shown(&refused));
+        assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+        let measured = self.run(None, Some("USQ051=measured"));
+        let (o, e) = out(&measured);
+        assert_eq!(o, format!("{short}{same}"), "{}", shown(&measured));
+        assert!(e.contains(point) && e.contains("the value oracle measured on Oracle Database Free 23.26.4 is used"), "{}", shown(&measured));
+        assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
+        let japanese = Some("JAPANESE_JAPAN.JA16SJIS");
+        let refused = self.run(japanese, None);
+        let (o, e) = out(&refused);
+        assert_eq!(o, "", "{}", shown(&refused));
+        assert!(e.contains("with NLS_LANG in another character set than the database") && e.contains(point), "{}", shown(&refused));
+        assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+        let measured = self.run(japanese, Some("USQ051=measured"));
+        let (o, e) = out(&measured);
+        assert_eq!(o, format!("{short}{sjis}"), "{}", shown(&measured));
+        assert!(e.contains(point) && e.contains("measured on Oracle Database Free 23.26.4"), "{}", shown(&measured));
+        assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
+    }
+}
+
+impl Drop for Usq051 {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.work);
+    }
+}
+
+/// USQ051 at the CALL of a stored procedure with a CHARF host variable, which the procedure may give
+/// a value (`executed_call` of a static CALL; Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3,
+/// 6.1.3.2 GUID-EDB24807): a shorter value comes back blank-padded, a longer one is the point, as in
+/// `a_longer_value_for_a_charf_table_in_a_block_usq051`.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_by_call_usq051() {
+    let p = Usq051::new(
+        "usq051c",
+        &[],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "STRING \"CREATE OR REPLACE PROCEDURE CBL_U51C(X OUT CHAR,\"",
+            "  \" V VARCHAR2) IS BEGIN X := V; END;\"",
+            "  DELIMITED BY SIZE INTO STMT.",
+            "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
+            "MOVE \"AB\" TO NM.",
+            "EXEC SQL CALL CBL_U51C(:NM, 'Q' @) END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONE\" SHOWN \" [\" NM \"]\".",
+            "EXEC SQL CALL CBL_U51C(:NM, 'ABCDEF' @) END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONELONG\" SHOWN \" [\" NM \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("", "|| NULL"),
+    );
+    p.check(&format!("ONE{:>9} [Q   ]\n", 0), &format!("ONELONG{:>9} [Q   ]\n", -6502), &format!("ONELONG{:>9} [ABCD]\n", 0));
+}
+
+/// USQ051 at a block of dynamic SQL with CHARF host variables (`executed_call` of EXECUTE ... USING;
+/// Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.1.3.2 GUID-EDB24807). Another ORA-06502,
+/// of TO_NUMBER, is no USQ051: the program gets it in SQLCODE, at the default level too; and an
+/// ORA-06502 in a language whose texts Cobaltite does not know, French, is refused, as it cannot tell
+/// which it is (`too_small` of to_database.rs).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_by_dynamic_sql_usq051() {
+    let p = Usq051::new(
+        "usq051d",
+        &["01 SRC PIC X(8)."],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO NM. MOVE \"Q\" TO SRC.",
+            "MOVE \"BEGIN :A := RTRIM(:B); @ END;\" TO STMT.",
+            "EXEC SQL PREPARE S FROM :STMT END-EXEC.",
+            "EXEC SQL EXECUTE S USING :NM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONE\" SHOWN \" [\" NM \"]\".",
+            "MOVE \"BEGIN :A := TO_NUMBER('X'); @ END;\" TO STMT.",
+            "EXEC SQL PREPARE T FROM :STMT END-EXEC.",
+            "EXEC SQL EXECUTE T USING :NM END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"NUMBER\" SHOWN \" [\" NM \"]\".",
+            "MOVE \"ABCDEF\" TO SRC.",
+            "EXEC SQL EXECUTE S USING :NM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONELONG\" SHOWN \" [\" NM \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL;", "NULL; NULL;"),
+    );
+    let short = format!("ONE{:>9} [Q   ]\nNUMBER{:>9} [Q   ]\n", 0, -6502);
+    p.check(&short, &format!("ONELONG{:>9} [Q   ]\n", -6502), &format!("ONELONG{:>9} [ABCD]\n", 0));
+    let french = p.run(Some("FRENCH_FRANCE.AL32UTF8"), None);
+    let errors = String::from_utf8_lossy(&french.stderr);
+    assert!(errors.contains("in a language whose texts of ORA-06502 Cobaltite does not know"), "{}", shown(&french));
+    assert_ne!(french.status.code(), Some(0), "{}", shown(&french));
+}
+
+/// USQ051 at a block of dynamic SQL with a CHARF host table of ARRAYLEN ... EXECUTE (`executed_block`;
+/// Pro*COBOL Programmer's Guide 19c, 6.6 GUID-F737A34F, 6.6.1 GUID-FD098D13, 6.1.3.2 GUID-EDB24807).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_by_dynamic_sql_with_arraylen_usq051() {
+    let p = Usq051::new(
+        "usq051a",
+        &["01 SRC PIC X(8).", "01 DIM PIC S9(9) COMP VALUE 2.", "    EXEC SQL ARRAYLEN ELEM (DIM) EXECUTE END-EXEC."],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO ELEM(1). MOVE \"CD\" TO ELEM(2). MOVE \"Z\" TO SRC.",
+            "MOVE \"BEGIN :A(1) := RTRIM(:B); @ END;\" TO STMT.",
+            "EXEC SQL PREPARE S FROM :STMT END-EXEC.",
+            "EXEC SQL EXECUTE S USING :ELEM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"SHORT\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "MOVE \"ABCDEF\" TO SRC.",
+            "EXEC SQL EXECUTE S USING :ELEM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"LONG\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL;", "NULL; NULL;"),
+    );
+    p.check(&format!("SHORT{:>9} [Z   ][CD  ]\n", 0), &format!("LONG{:>9} [Z   ][CD  ]\n", -6502), &format!("LONG{:>9} [ABCD][CD  ]\n", 0));
+}
+
+/// USQ051 at a block of dynamic SQL with CHARF host tables without ARRAYLEN ... EXECUTE, which is
+/// executed once for each element (Pro*COBOL Programmer's Guide 10.2, 6-13; 19c, 4.1.2.2
+/// GUID-C6E97CC3, 6.1.3.2 GUID-EDB24807): the times before the longer value have set their elements.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_by_dynamic_sql_once_for_each_element_usq051() {
+    let p = Usq051::new(
+        "usq051e",
+        &["01 SRC PIC X(8) OCCURS 2 TIMES."],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO ELEM(1). MOVE \"CD\" TO ELEM(2).",
+            "MOVE \"Z\" TO SRC(1). MOVE \"Y\" TO SRC(2).",
+            "MOVE \"BEGIN :A := RTRIM(:B); @ END;\" TO STMT.",
+            "EXEC SQL PREPARE S FROM :STMT END-EXEC.",
+            "EXEC SQL EXECUTE S USING :ELEM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"SHORT\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "MOVE \"ABCDEF\" TO SRC(2).",
+            "EXEC SQL EXECUTE S USING :ELEM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"LONG\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL;", "NULL; NULL;"),
+    );
+    p.check(&format!("SHORT{:>9} [Z   ][Y   ]\n", 0), &format!("LONG{:>9} [Z   ][Y   ]\n", -6502), &format!("LONG{:>9} [Z   ][ABCD]\n", 0));
 }

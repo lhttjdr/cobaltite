@@ -12,8 +12,9 @@
       * Guide 19c, 4.1.2.2; T0387), blank-padded, so RTRIM keeps the
       * assignment within the 4 bytes of BACK-2. As a CHAR, Oracle
       * Database Free 23.26.4 drops the first byte alone at the end:
-      * SELECT INTO gives X'41' blank-padded. Java still binds BACK-1 as
-      * a VARCHAR2 and gets X'4182' (.java.out; not yet, T0387).
+      * SELECT INTO gives X'41' blank-padded. Java refuses the block
+      * before it runs (.java.out; not yet, T0387): JDBC has no CHAR
+      * bind of a size in bytes.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

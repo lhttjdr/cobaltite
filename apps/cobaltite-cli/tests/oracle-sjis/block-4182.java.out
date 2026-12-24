@@ -1,6 +1,4 @@
 SQLCODE        0
 SQLCODE        0
-SQLCODE        0
-SELECT INTO  65 130  32  32 
-ASSIGNED 135 144  65  32 
-SQLCODE        0
+--- refused
+not supported in Java yet: the CHARF host variable of the bind variable 1

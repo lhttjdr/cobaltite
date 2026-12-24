@@ -780,7 +780,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     for (r, row) in rows.into_iter().enumerate() {
                         let mut given = row;
                         let executed = db.execute(&t, &mut given);
-                        usq051_after(&self.unspecified, charf, &executed, &text)?;
+                        usq051_after(&self.unspecified, db.texts, charf, &executed, &text)?;
                         match executed {
                             Ok(_) => {}
                             Err(Failed::Database { code, message }) => {
@@ -1325,19 +1325,44 @@ fn usq051_before(db: &InText<'_>, levels: &[(String, String)], charf: bool, text
     ))
 }
 
-/// See [`usq051_before`]: after the block, which `done` tells how it ended.
-fn usq051_after<T>(levels: &[(String, String)], charf: bool, done: &Answered<T>, text: &str) -> Done<()> {
-    if !(charf && matches!(done, Err(Failed::Database { code: 6502, .. }))) {
-        return Ok(());
-    }
+/// See [`usq051_before`]: after the block, which `done` tells how it ended. Only an ORA-06502 whose
+/// text is that of a buffer too small ([`too_small`]) is the point; another one, such as a number
+/// which TO_NUMBER cannot read, is the error of the block, which the program gets in SQLCODE.
+fn usq051_after<T>(levels: &[(String, String)], texts: Texts, charf: bool, done: &Answered<T>, text: &str) -> Done<()> {
+    let message = match done {
+        Err(Failed::Database { code: 6502, message }) if charf => texts.message(message),
+        _ => return Ok(()),
+    };
+    let which = match too_small(&message) {
+        Some(false) => return Ok(()),
+        Some(true) => "a buffer or host bind array too small, which Oracle Database Free 23.26.4 gives",
+        None => "in a language whose texts of ORA-06502 Cobaltite does not know (it knows those of English and Japanese), so that it \
+                 cannot tell whether it is that of a buffer or host bind array too small, which Oracle Database Free 23.26.4 gives",
+    };
     longer_charf(levels, format!(
-        "not supported: the block of PL/SQL with a CHARF host variable or host table ended with ORA-06502, which Oracle Database Free \
-         23.26.4 gives, with NLS_LANG in the character set of the database, when the block gives one of them a value longer than its \
-         bytes, and for a host table also with a shorter value when the database shares a cursor of the block which a larger bind parsed first, and \
-         Cobaltite cannot tell it from another ORA-06502; {}: {}",
+        "not supported: the block of PL/SQL with a CHARF host variable or host table ended with ORA-06502 of {which}, with NLS_LANG in \
+         the character set of the database, when the block gives one of them a value longer than its bytes, and for a host table also \
+         with a shorter value when the database shares a cursor of the block which a larger bind parsed first; Cobaltite cannot tell \
+         it from a variable of the block itself too small; {}: {}",
         USQ051_WHY,
         short(text)
     ))
+}
+
+/// Whether the text of an ORA-06502 is that of a buffer or host bind array too small, as Oracle
+/// Database Free 23.26.4 gives it for a CHARF bind given a longer value (ledger T0384-afc.out,
+/// T0387-afcm.out; in English, and in Japanese with NLS_LANG JAPANESE_JAPAN): `Some(true)`; another
+/// ORA-06502 of those languages, `Some(false)`; a text of another language, `None`.
+fn too_small(message: &str) -> Option<bool> {
+    const TOO_SMALL: &[&str] = &["character string buffer too small", "host bind array too small", "文字列バッファが小さすぎます", "ホスト・バインド配列が小さ過ぎます"];
+    const ORA_06502: &[&str] = &["numeric or value error", "value or conversion error", "数値または値のエラー", "値または変換エラー"];
+    if TOO_SMALL.iter().any(|t| message.contains(t)) {
+        Some(true)
+    } else if ORA_06502.iter().any(|t| message.contains(t)) {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 const USQ051_WHY: &str = "the Pro*COBOL Programmer's Guide (19c, 6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF) says a longer value is cut with \
@@ -1364,7 +1389,7 @@ fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, giv
     });
     usq051_before(db, levels, charf, text)?;
     let done = db.execute_block_answered(t, given, answers);
-    usq051_after(levels, charf, &done, text)?;
+    usq051_after(levels, db.texts, charf, &done, text)?;
     Ok(done)
 }
 
@@ -1374,7 +1399,7 @@ fn executed_call(db: &mut InText<'_>, levels: &[(String, String)], t: &str, give
     let charf = charf_given(given, t);
     usq051_before(db, levels, charf, text)?;
     let done = db.execute_answered(t, given, answers);
-    usq051_after(levels, charf, &done, text)?;
+    usq051_after(levels, db.texts, charf, &done, text)?;
     Ok(done)
 }
 
@@ -1818,6 +1843,20 @@ mod tests {
         assert_eq!(given_values("BEGIN EXECUTE IMMEDIATE 'X' USING :A, OUT :B, IN OUT :C; END;"), [false, true, true]);
         assert_eq!(given_values("CALL PROC(:A)"), [true]);
         assert_eq!(given_values("BEGIN IF (:A = ':B := 1') THEN NULL; END IF; -- :C := 1\n /* :D := 2 */ END;"), [false]);
+    }
+
+    /// The texts of ORA-06502 which are USQ051 (`usq051_after`), as Oracle Database Free 23.26.4
+    /// gave them in English and Japanese (ledger T0384-afc.out, T0387-afcm.out; 19c, 6.1.3.2
+    /// GUID-EDB24807), and others which are not.
+    #[test]
+    fn ora_06502_of_a_buffer_too_small_guid_edb24807() {
+        assert_eq!(too_small("ORA-06502: PL/SQL: value or conversion error: character string buffer too small"), Some(true));
+        assert_eq!(too_small("ORA-06502: PL/SQL: value or conversion error: host bind array too small"), Some(true));
+        assert_eq!(too_small("ORA-06502: PL/SQL: 値または変換エラー: 文字列バッファが小さすぎます。が発生しました"), Some(true));
+        assert_eq!(too_small("ORA-06502: PL/SQL: 値または変換エラー: ホスト・バインド配列が小さ過ぎます。が発生しました"), Some(true));
+        assert_eq!(too_small("ORA-06502: PL/SQL: value or conversion error: character to number conversion error\nORA-06512: at line 1"), Some(false));
+        assert_eq!(too_small("ORA-06502: PL/SQL: numeric or value error: character to number conversion error"), Some(false));
+        assert_eq!(too_small("ORA-06502: PL/SQL : erreur numérique ou erreur sur une valeur"), None);
     }
 
     /// CONNECT with AT after the user, by a name or a host variable (Pro*COBOL Programmer's Guide

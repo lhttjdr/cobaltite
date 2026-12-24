@@ -228,8 +228,9 @@ with why; nothing is made up in its place.
       bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, is refused before the block runs
       (`blocktable-long.java.out`); a host table of CHARF (the default PICX) in a block is refused at any database, as
       before (`blocktable-charf.java.out`); not yet the CHAR of the bytes of the element which `run` binds (T0387),
-      as the driver binds an index-by table which Oracle takes for a table of VARCHAR2 too; a CHARF scalar in a
-      block still goes as a VARCHAR2 there, without `USQ051`;
+      as the driver binds an index-by table which Oracle takes for a table of VARCHAR2 too; a CHARF scalar to
+      which the block may give a value is refused too, before it runs, as JDBC has no CHAR bind of a size in bytes
+      (`block-4182.java.out`, `binds_a_block_may_give_values_in_java_guid_edb24807`);
     - the local table has elements of 8000 characters, as `run` binds them; the table may be in the block more than
       once, and a block which uses it whole, not by its elements, `:k(i)`, or its methods, `:k.COUNT`, is refused
       before it runs, as the local table is of a type of its own, not that of a parameter (`blocktable-whole.java.out`).
