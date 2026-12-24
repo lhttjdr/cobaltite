@@ -236,14 +236,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
 43. The text which is only shown of the bytes of a host variable that go to a database as they are differs:
     Rust shows X'4182' as `A\u{FFFD}` (`decode_shown`), Java as `A` (`decode`). What is sent is the same; only the
     log or the description shows it differently. Make the two show the same (T0342 notes, T0352).
-45. In a block of PL/SQL a CHARF `PIC X` goes with its trailing blanks but as a VARCHAR2 (`plsql` of `bound` in
-    sql/oracle.rs, `plsql` of `bind` in CobolDatabase.java, the interpreter's VARCHAR2 bind), so the block
-    compares it nonpadded. A CHAR bind would compare blank-padded, but measured through OCI on Oracle Free
-    23.26.4 (`a_char_bind_in_a_block_and_in_sql_t0352`, T0352) it pads a text which the block gives it to the
-    size of the bind (a CHAR of 8191 characters makes `'ABCDEFGH'` 32767 long), so the length of a cut value,
-    which the guide gives the indicator (26, 6.1.3.2), would be lost. The guides do not say how SQLLIB binds a
-    CHARF in a block. Find that (OCI Programmer's Guide on SQLT_AFC in PL/SQL, Pro*C/C++ guides), then bind so
-    or refuse a comparison of a CHARF in a block.
 
 Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what is refused. The directive is read and its options are
 checked ([compatibility.md](dialects/compatibility/README.md#cobsql-of-micro-focus)); to be done, each with a test that names its

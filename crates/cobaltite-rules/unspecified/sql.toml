@@ -191,5 +191,21 @@ scope = "MF"
 what = "a group host variable with a table in a group in it, under GEN-HV-FROM-GROUP"
 searched = "the page of GEN-HV-FROM-GROUP, Visual COBOL 11.0; docs/evidence/sql.md, points of EXEC SQL"
 
+[USQ051]
+name = "unspecified.sql.block-charf-longer"
+class = "unknown"
+scope = "ORACLE"
+what = "a block of PL/SQL which gives a CHARF host variable, or an element of a host table of CHARF, a value longer than its bytes, bound as a CHAR of them"
+searched = "Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F, 6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF; OCI Programmer's Guide 19c, GUID-2A4C92CD, GUID-9603C427; docs/evidence/sql.md, points of EXEC SQL (ledger T0384, T0387)"
+values = ["oracle"]
+
+# What the database does with the bind: ORA-06502 with NLS_LANG in the character set of the database,
+# else the value cut to the bytes of the element with the indicator 0 (ledger T0384-afc.out, T0387-afcm.out).
+[[USQ051.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "oracle"
+test = "apps/cobaltite-cli/tests/oracle.rs::a_longer_value_for_a_charf_table_in_a_block_usq051"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

@@ -375,6 +375,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
 | `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
+| `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -426,11 +427,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values. `USQ051` (ledger T0387) came later and has values (below).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
-- Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 3 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
+- Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 4 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 Measurements still to make on Oracle Database Free. Each point first needs its `values`, and its place the code which takes them.
@@ -440,6 +441,17 @@ Measurements still to make on Oracle Database Free. Each point first needs its `
 | `USQ006` | OPEN of a BFILE which its locator opened already: an error, and which, or none |
 | `USQ007` | OPEN of an internal LOB which is open already: an error, and which, or none |
 | `USQ008` | READ, LOAD FROM FILE or DESCRIBE of a BFILE which was not opened: an error, and which, or a value |
+
+`USQ051`: a block of PL/SQL gives a CHARF host variable, or an element of a CHARF host table, a value longer than its bytes. It is refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning.
+
+- Binding: as the guide says, a CHAR of the bytes of the item, and for a table as many elements as its OCCURS (Pro\*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F, 6.6.1 GUID-FD098D13). A shorter value comes back blank-padded.
+- The guide says a longer value is cut, and the indicator gets its length (6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF). The OCI guide leaves open how large PL/SQL makes the bind (19c, GUID-2A4C92CD).
+- Measured with NLS_LANG in the character set of the database: the block ends with ORA-06502. In another character set PL/SQL sees the bytes times the width of a character, and the value comes back cut, with the indicator 0.
+- Oracle shares the cursor of a block: a child parsed with a larger bind (another character set, or the CHAR(2000) of Cobaltite before T0387) keeps its size, and a table then gets ORA-06502 "host bind array too small" even for a shorter value. This is the same point.
+- Places: a static block or CALL, a block of dynamic SQL with or without host tables, and one executed once for each element. After the statement, an ORA-06502 whose text is that of a buffer or host bind array too small (in English or Japanese), which Cobaltite cannot tell from a variable of the block itself too small; another ORA-06502, such as of TO_NUMBER, goes to SQLCODE; one in another language is refused, as Cobaltite cannot tell which it is. Before the statement, when the character sets differ and it may give such a variable a value, as the cut leaves no trace.
+- Tests: `a_longer_value_for_a_charf_table_in_a_block_usq051` and `a_longer_value_by_call_usq051`, `a_longer_value_by_dynamic_sql_usq051` (with TO_NUMBER and French), `a_longer_value_by_dynamic_sql_with_arraylen_usq051`, `a_longer_value_by_dynamic_sql_once_for_each_element_usq051` (tests/oracle.rs, both levels, both character sets), `a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f` (description), `a_longer_value_for_a_charf_table_in_a_block_guid_edb24807` (registry).
+- Not yet: the PL/SQL interpreter models such a table as CHAR(2000) (ledger T0391); Java refuses, before the block runs, such a scalar to which the block may give a value, and such a table ([java.md](translation/java.md)).
+- The search is in [evidence.md](evidence/sql.md#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 

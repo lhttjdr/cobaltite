@@ -370,12 +370,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The type of each host table of a block (6-11, Table 6-1): a PIC X one is CHARF, or
         // VARCHAR2 with PICX=VARCHAR2, and with EXEC SQL VAR VARCHAR2 too.
         let varchar2 = s.oracle.is_some_and(|o| o.picx == Picx::Varchar2);
+        // A CHARF one is a CHAR of the bytes of its element (`BindKind::Char`): "Oracle reads the
+        // number of bytes specified for the input host variable" (Pro*COBOL Programmer's Guide 19c,
+        // 4.1.2.2 GUID-C6E97CC3), "this can only be mapped to PL/SQL tables of type CHAR" (6.6
+        // GUID-F737A34F; T0387). The other texts which go as a CHAR table, of EXEC SQL VAR such as
+        // STRING or CHARZ, keep the CHAR(2000) they had: the manuals give a PL/SQL table only for
+        // PIC X with CHARF or VARCHAR2 (Table 6-1).
         let kinds: Vec<TableKind> = hosts
             .iter()
-            .map(|h| match () {
+            .enumerate()
+            .map(|(i, h)| match () {
                 _ if self.is_number(h) => TableKind::Number,
                 _ if varchar2 || h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Varchar2)) => TableKind::Varchar2,
-                _ => TableKind::Char,
+                _ => match columns.get(i).and_then(|c| c.first()).map(|b| b.kind) {
+                    Some(BindKind::Char(n)) => TableKind::Charf(n),
+                    _ => TableKind::Char,
+                },
             })
             .collect();
         // A host table of PIC N is CHARF (12.2, Table 4-6 on 4-12), which Table 6-1 passes to a
@@ -685,7 +695,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number) }),
                 }).collect();
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
-                match db.execute_block_answered(&t, &mut given, &mut answers) {
+                match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let sets = table_sets(back, &places, &given, &hosts)?;
@@ -735,7 +745,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     None => Bind { value: None, kind: BindKind::of_number(returns_number) },
                 }).collect();
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
-                match db.execute_answered(&t, &mut given, &mut answers) {
+                match executed_call(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let (at, gave): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
@@ -763,9 +773,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // before set, as "processing stops at the row that caused the error" (7-6).
                     let mut items = Vec::new();
                     let mut ending = Ending::default();
-                    for (r, row) in chosen_rows(&at).into_iter().enumerate() {
+                    // A block binds its CHARF elements as a CHAR of their bytes, with USQ051.
+                    let rows = chosen_rows(&at);
+                    let charf = (is_plsql_block(&t) || words(&t).first().is_some_and(|w| w == "CALL")) && rows.iter().any(|r| charf_given(r, &t));
+                    usq051_before(db, &self.unspecified, charf, &text)?;
+                    for (r, row) in rows.into_iter().enumerate() {
                         let mut given = row;
-                        match db.execute(&t, &mut given) {
+                        let executed = db.execute(&t, &mut given);
+                        usq051_after(&self.unspecified, db.texts, charf, &executed, &text)?;
+                        match executed {
                             Ok(_) => {}
                             Err(Failed::Database { code, message }) => {
                                 ending = back.ending(code, message);
@@ -793,7 +809,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }).collect();
                     let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
                     let mut answers = Answers::new(self.description, &mut *self.given, names);
-                    return match db.execute_block_answered(&t, &mut given, &mut answers) {
+                    return match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                         Err(e) => finish(back, Err(e), &text),
                         Ok(_) => Ok(Answer::of_database(None, table_sets(back, &places, &given, &hosts)?, Ending::default())),
                     };
@@ -802,7 +818,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // The bind variables of a block of dynamic SQL go by their own names.
                 let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
                 let mut answers = Answers::new(self.description, &mut *self.given, names);
-                match db.execute_answered(&t, &mut given, &mut answers) {
+                // A block or CALL, which ODPI-C takes for PL/SQL: its CHARF host variables go as a CHAR of
+                // their bytes (`Oracle::bind_one`), with USQ051.
+                let plsql = is_plsql_block(&t) || words(&t).first().is_some_and(|w| w == "CALL");
+                let executed = match plsql {
+                    true => executed_call(db, &self.unspecified, &t, &mut given, &mut answers, &text)?,
+                    false => db.execute_answered(&t, &mut given, &mut answers),
+                };
+                match executed {
                     Err(e) => Err(e),
                     Ok(n) if !is_plsql_block(&t) => {
                         let first = words(&t).into_iter().next().unwrap_or_default();
@@ -1135,6 +1158,11 @@ impl InText<'_> {
         Back { texts: self.texts, bytes: self.db.carries_bytes() }
     }
 
+    /// See [`Database::charsets_differ`].
+    fn charsets_differ(&self) -> bool {
+        self.db.charsets_differ()
+    }
+
     /// The failure as the database gave it, with its message as bytes (see [`Back::ending`]).
     fn failed(&self, f: Failed) -> Failed {
         f
@@ -1262,6 +1290,285 @@ fn finish(back: Back, answered: Answered<Answer>, text: &str) -> Done<Answer> {
             let ending = back.ending(code, message);
             Ok(Answer::of_database(None, Vec::new(), ending))
         }
+    }
+}
+
+/// The point USQ051 of behaviour no manual settles: what becomes of a value which a block of PL/SQL
+/// (or CALL) gives a CHARF host variable, or an element of a host table of CHARF, and which is
+/// longer than its bytes. The guide says it is cut with no exception and that the indicator gets
+/// its length (Pro*COBOL Programmer's Guide 19c, 6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF); bound
+/// as it says, a CHAR of the bytes of the host variable or element (4.1.2.2 GUID-C6E97CC3, 6.6
+/// GUID-F737A34F), Oracle Database Free 23.26.4 does otherwise, and the OCI guide leaves the size
+/// PL/SQL gives the bind open (19c, GUID-2A4C92CD; T0384, T0387):
+/// - NLS_LANG in the character set of the database: ORA-06502. For a host table also with a shorter
+///   value, when a session with a larger bind parsed the block first (another character set, or a CHAR(2000)
+///   of Cobaltite before T0387): Oracle shares that cursor, whose bind PL/SQL keeps at the larger size
+///   ("host bind array too small"; measured in V$SQL_BIND_METADATA, T0387;
+///   description oracle.rs, `a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`).
+///   Cobaltite cannot tell it from another ORA-06502 of the block, so one which ends a block with
+///   such a bind is the point ([`usq051_after`]).
+/// - NLS_LANG in another one: the value comes back cut to the bytes, the indicator 0, with no sign
+///   of it. Cobaltite cannot tell whether that happened, so a block with such a bind is the point
+///   before it runs (this function).
+///
+/// At `measured` both go as Oracle did, with the notice. `charf`: the block has such a bind.
+fn usq051_before(db: &InText<'_>, levels: &[(String, String)], charf: bool, text: &str) -> Done<()> {
+    if !(charf && db.charsets_differ()) {
+        return Ok(());
+    }
+    longer_charf(levels, format!(
+        "not supported: a CHARF host variable or host table in a block of PL/SQL, with NLS_LANG in another character set than the \
+         database: Oracle Database Free 23.26.4 gives back a value which the block gives it and which is longer than its bytes cut to \
+         them, with the indicator 0, and Cobaltite cannot tell whether that happened; {}: {}",
+        USQ051_WHY,
+        short(text)
+    ))
+}
+
+/// See [`usq051_before`]: after the block, which `done` tells how it ended. Only an ORA-06502 whose
+/// text is that of a buffer too small ([`too_small`]) is the point; another one, such as a number
+/// which TO_NUMBER cannot read, is the error of the block, which the program gets in SQLCODE.
+fn usq051_after<T>(levels: &[(String, String)], texts: Texts, charf: bool, done: &Answered<T>, text: &str) -> Done<()> {
+    let message = match done {
+        Err(Failed::Database { code: 6502, message }) if charf => texts.message(message),
+        _ => return Ok(()),
+    };
+    let which = match too_small(&message) {
+        Some(false) => return Ok(()),
+        Some(true) => "a buffer or host bind array too small, which Oracle Database Free 23.26.4 gives",
+        None => "in a language whose texts of ORA-06502 Cobaltite does not know (it knows those of English and Japanese), so that it \
+                 cannot tell whether it is that of a buffer or host bind array too small, which Oracle Database Free 23.26.4 gives",
+    };
+    longer_charf(levels, format!(
+        "not supported: the block of PL/SQL with a CHARF host variable or host table ended with ORA-06502 of {which}, with NLS_LANG in \
+         the character set of the database, when the block gives one of them a value longer than its bytes, and for a host table also \
+         with a shorter value when the database shares a cursor of the block which a larger bind parsed first; Cobaltite cannot tell \
+         it from a variable of the block itself too small; {}: {}",
+        USQ051_WHY,
+        short(text)
+    ))
+}
+
+/// Whether the text of an ORA-06502 is that of a buffer or host bind array too small, as Oracle
+/// Database Free 23.26.4 gives it for a CHARF bind given a longer value (ledger T0384-afc.out,
+/// T0387-afcm.out; in English, and in Japanese with NLS_LANG JAPANESE_JAPAN): `Some(true)`; another
+/// ORA-06502 of those languages, `Some(false)`; a text of another language, `None`.
+fn too_small(message: &str) -> Option<bool> {
+    const TOO_SMALL: &[&str] = &["character string buffer too small", "host bind array too small", "文字列バッファが小さすぎます", "ホスト・バインド配列が小さ過ぎます"];
+    const ORA_06502: &[&str] = &["numeric or value error", "value or conversion error", "数値または値のエラー", "値または変換エラー"];
+    if TOO_SMALL.iter().any(|t| message.contains(t)) {
+        Some(true)
+    } else if ORA_06502.iter().any(|t| message.contains(t)) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+const USQ051_WHY: &str = "the Pro*COBOL Programmer's Guide (19c, 6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF) says a longer value is cut with \
+                          no exception and the indicator gets its length, and the OCI Programmer's Guide (19c, GUID-2A4C92CD) does not tell \
+                          how large PL/SQL makes the bind";
+
+/// Whether the block `t` may give a value to one of `binds` which is CHARF, which a block of PL/SQL
+/// binds as a CHAR of its bytes ([`given_values`]).
+fn charf_given(binds: &[Bind], t: &str) -> bool {
+    let given = given_values(t);
+    binds.iter().enumerate().any(|(i, b)| matches!(b.kind, BindKind::Char(_)) && given.get(i).copied().unwrap_or(true))
+}
+
+/// A block of PL/SQL with host tables, executed, with the point USQ051 ([`usq051_before`]).
+fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
+    let values = given_values(t);
+    let charf = given.iter().enumerate().any(|(i, b)| {
+        values.get(i).copied().unwrap_or(true)
+            && match b {
+                Bound::Table { kind: TableKind::Charf(_), .. } => true,
+                Bound::One(b) => matches!(b.kind, BindKind::Char(_)),
+                Bound::Table { .. } | Bound::Cursor(_) => false,
+            }
+    });
+    usq051_before(db, levels, charf, text)?;
+    let done = db.execute_block_answered(t, given, answers);
+    usq051_after(levels, db.texts, charf, &done, text)?;
+    Ok(done)
+}
+
+/// A block of PL/SQL or CALL without host tables, executed, with the point USQ051
+/// ([`usq051_before`]).
+fn executed_call(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
+    let charf = charf_given(given, t);
+    usq051_before(db, levels, charf, text)?;
+    let done = db.execute_answered(t, given, answers);
+    usq051_after(levels, db.texts, charf, &done, text)?;
+    Ok(done)
+}
+
+
+/// For each bind variable of the block of PL/SQL (or CALL) `text`, in the order in which OCI takes
+/// them by position (each name once, from its first place), whether the block may give it a value:
+/// it is followed, after its indicator and a subscript, by `:=`; it follows INTO (of SELECT, FETCH,
+/// RETURNING, EXECUTE IMMEDIATE) or OUT (of USING); or it is an argument of a call which is no
+/// function of SQL that only reads its arguments (a procedure or function may have OUT
+/// parameters). Elsewhere, as in an expression or VALUES, the block only reads it. What is not
+/// known counts as given a value, so that USQ051 refuses rather than misses a cut (`usq051_before`).
+fn given_values(text: &str) -> Vec<bool> {
+    const READ_ONLY: &[&str] = &[
+        "ABS", "ASCII", "ASCIISTR", "AVG", "CAST", "CEIL", "CHR", "COALESCE", "CONCAT", "CONVERT", "COUNT", "DECODE", "DUMP", "FLOOR",
+        "GREATEST", "HEXTORAW", "INITCAP", "INSTR", "INSTRB", "LEAST", "LENGTH", "LENGTHB", "LOWER", "LPAD", "LTRIM", "MAX", "MIN",
+        "MOD", "NULLIF", "NVL", "NVL2", "POWER", "RAWTOHEX", "REGEXP_INSTR", "REGEXP_LIKE", "REGEXP_REPLACE", "REGEXP_SUBSTR",
+        "REPLACE", "ROUND", "RPAD", "RTRIM", "SIGN", "SQRT", "SUBSTR", "SUBSTRB", "SUM", "TO_CHAR", "TO_DATE", "TO_MULTI_BYTE",
+        "TO_NCHAR", "TO_NUMBER", "TO_SINGLE_BYTE", "TO_TIMESTAMP", "TRANSLATE", "TRIM", "TRUNC", "UNISTR", "UPPER", "VSIZE",
+        "UTL_RAW.CAST_TO_RAW", "UTL_RAW.CAST_TO_VARCHAR2", "UTL_RAW.LENGTH",
+    ];
+    // Words before a parenthesis which is no call.
+    const NO_CALL: &[&str] = &[
+        "ALL", "AND", "ANY", "CASE", "ELSE", "ELSIF", "EXISTS", "FROM", "IF", "IN", "NOT", "ON", "OR", "RETURN", "SELECT", "SOME", "THEN",
+        "VALUES", "WHEN", "WHERE", "WHILE",
+    ];
+    // Words after which a bind variable is no longer one of INTO.
+    const END_INTO: &[&str] = &[
+        "BEGIN", "ELSE", "END", "FROM", "GROUP", "HAVING", "LOOP", "ORDER", "RETURNING", "SELECT", "SET", "THEN", "USING", "VALUES", "WHEN",
+        "WHERE",
+    ];
+    #[derive(PartialEq)]
+    enum Token {
+        Word(String),
+        Bind(String, bool),
+        Assign,
+        Open,
+        Close,
+        End,
+        Other,
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let is_name = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$' || c == '#' || c == '-' || !c.is_ascii();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            _ if c.is_whitespace() => i += 1,
+            '\'' | '"' => {
+                let mut j = i + 1;
+                while j < chars.len() && !(chars[j] == c && chars.get(j + 1) != Some(&c)) {
+                    j += if chars[j] == c { 2 } else { 1 };
+                }
+                i = j + 1;
+                tokens.push(Token::Other);
+            }
+            '-' if chars.get(i + 1) == Some(&'-') => {
+                while i < chars.len() && chars[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '/' if chars.get(i + 1) == Some(&'*') => {
+                i += 2;
+                while i < chars.len() && !(chars[i] == '*' && chars.get(i + 1) == Some(&'/')) {
+                    i += 1;
+                }
+                i += 2;
+            }
+            ':' if chars.get(i + 1) == Some(&'=') => {
+                tokens.push(Token::Assign);
+                i += 2;
+            }
+            ':' if chars.get(i + 1).is_some_and(|&c| is_name(c) && c != '-') => {
+                // Right after another one, with no blank, or after INDICATOR after one, it is its indicator.
+                let n = tokens.len();
+                let indicator = (matches!(tokens.last(), Some(Token::Bind(..))) && i > 0 && !chars[i - 1].is_whitespace())
+                    || (n >= 2 && matches!(&tokens[n - 1], Token::Word(w) if w == "INDICATOR") && matches!(tokens[n - 2], Token::Bind(..)));
+                let end = i + 1 + chars[i + 1..].iter().take_while(|&&c| is_name(c) || c == '.').count();
+                tokens.push(Token::Bind(chars[i + 1..end].iter().collect::<String>().to_uppercase(), indicator));
+                i = end;
+            }
+            '(' => {
+                tokens.push(Token::Open);
+                i += 1;
+            }
+            ')' => {
+                tokens.push(Token::Close);
+                i += 1;
+            }
+            ';' => {
+                tokens.push(Token::End);
+                i += 1;
+            }
+            _ if is_name(c) && c != '-' => {
+                let end = i + chars[i..].iter().take_while(|&&c| is_name(c) || c == '.').count();
+                tokens.push(Token::Word(chars[i..end].iter().collect::<String>().to_uppercase()));
+                i = end;
+            }
+            _ => {
+                tokens.push(Token::Other);
+                i += 1;
+            }
+        }
+    }
+    let mut names: Vec<String> = Vec::new();
+    let mut given: Vec<bool> = Vec::new();
+    // For each open parenthesis, whether it is the arguments of a call which may give values.
+    let mut calls: Vec<bool> = Vec::new();
+    let mut into = false;
+    for (p, token) in tokens.iter().enumerate() {
+        match token {
+            Token::Open => {
+                let call = match p.checked_sub(1).map(|q| &tokens[q]) {
+                    Some(Token::Word(w)) => !NO_CALL.contains(&w.as_str()) && !READ_ONLY.contains(&w.as_str()),
+                    _ => false,
+                };
+                calls.push(call);
+            }
+            Token::Close => {
+                calls.pop();
+            }
+            Token::End => into = false,
+            Token::Word(w) if w == "INTO" => into = true,
+            Token::Word(w) if END_INTO.contains(&w.as_str()) => into = false,
+            Token::Bind(name, false) => {
+                // After its indicator (:X:I or :X INDICATOR :I) and a subscript, :=.
+                let mut q = p + 1;
+                if matches!(tokens.get(q), Some(Token::Bind(_, true))) {
+                    q += 1;
+                } else if matches!(tokens.get(q), Some(Token::Word(w)) if w == "INDICATOR") && matches!(tokens.get(q + 1), Some(Token::Bind(..))) {
+                    q += 2;
+                }
+                if tokens.get(q) == Some(&Token::Open) {
+                    let mut depth = 0;
+                    while let Some(t) = tokens.get(q) {
+                        q += 1;
+                        match t {
+                            Token::Open => depth += 1,
+                            Token::Close if depth == 1 => break,
+                            Token::Close => depth -= 1,
+                            _ => {}
+                        }
+                    }
+                }
+                let out = matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "OUT");
+                let gets = tokens.get(q) == Some(&Token::Assign) || into || out || calls.last() == Some(&true);
+                match names.iter().position(|n| n == name) {
+                    Some(at) => given[at] |= gets,
+                    None => {
+                        names.push(name.clone());
+                        given.push(gets);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    given
+}
+/// The decision at USQ051 (`executed_block`): the refusal at `place`, or nothing after the notice
+/// of the value measured on Oracle Database Free.
+fn longer_charf(levels: &[(String, String)], place: String) -> Done<()> {
+    let decide = |code: &str| decide_at(code, levels);
+    match decide("USQ051") {
+        Err(defect) => wrong(format!("{place} ({defect})")),
+        Ok(d) => match d.noted() {
+            Ok(_) => Ok(()),
+            Err(r) => wrong(r.with(&place)),
+        },
     }
 }
 
@@ -1519,6 +1826,38 @@ fn connect_at(text: &str) -> Option<Named> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Which bind variables of a block of PL/SQL it may give a value (`given_values`), for USQ051
+    /// with NLS_LANG in another character set than the database (Pro*COBOL Programmer's Guide 19c,
+    /// 6.1.3.2 GUID-EDB24807; T0387): `:=`, INTO, OUT and the arguments of a call may; an
+    /// expression, VALUES, a function of SQL which only reads, strings and comments do not.
+    #[test]
+    fn binds_a_block_may_give_values_guid_edb24807() {
+        assert_eq!(given_values("BEGIN INSERT INTO T VALUES (:K, :H2); END;"), [false, false]);
+        assert_eq!(given_values("BEGIN :1 := 'Q'; :2 := LENGTH(:1); END;"), [true, true]);
+        assert_eq!(given_values("BEGIN :T(2) := :T(1); END;"), [true]);
+        assert_eq!(given_values("BEGIN :X:XI := 'A'; :Y INDICATOR :YI := 'B'; END;"), [true, true]);
+        assert_eq!(given_values("BEGIN SELECT REGEXP_SUBSTR(DUMP(:TXT, 1016), 'A') INTO :OUT FROM DUAL; END;"), [false, true]);
+        assert_eq!(given_values("BEGIN SELECT A INTO :V FROM T WHERE B = :W; END;"), [true, false]);
+        assert_eq!(given_values("BEGIN P(:A, UPPER(:B)); :C := F(:D); END;"), [true, false, true, true]);
+        assert_eq!(given_values("BEGIN EXECUTE IMMEDIATE 'X' USING :A, OUT :B, IN OUT :C; END;"), [false, true, true]);
+        assert_eq!(given_values("CALL PROC(:A)"), [true]);
+        assert_eq!(given_values("BEGIN IF (:A = ':B := 1') THEN NULL; END IF; -- :C := 1\n /* :D := 2 */ END;"), [false]);
+    }
+
+    /// The texts of ORA-06502 which are USQ051 (`usq051_after`), as Oracle Database Free 23.26.4
+    /// gave them in English and Japanese (ledger T0384-afc.out, T0387-afcm.out; 19c, 6.1.3.2
+    /// GUID-EDB24807), and others which are not.
+    #[test]
+    fn ora_06502_of_a_buffer_too_small_guid_edb24807() {
+        assert_eq!(too_small("ORA-06502: PL/SQL: value or conversion error: character string buffer too small"), Some(true));
+        assert_eq!(too_small("ORA-06502: PL/SQL: value or conversion error: host bind array too small"), Some(true));
+        assert_eq!(too_small("ORA-06502: PL/SQL: 値または変換エラー: 文字列バッファが小さすぎます。が発生しました"), Some(true));
+        assert_eq!(too_small("ORA-06502: PL/SQL: 値または変換エラー: ホスト・バインド配列が小さ過ぎます。が発生しました"), Some(true));
+        assert_eq!(too_small("ORA-06502: PL/SQL: value or conversion error: character to number conversion error\nORA-06512: at line 1"), Some(false));
+        assert_eq!(too_small("ORA-06502: PL/SQL: numeric or value error: character to number conversion error"), Some(false));
+        assert_eq!(too_small("ORA-06502: PL/SQL : erreur numérique ou erreur sur une valeur"), None);
+    }
 
     /// CONNECT with AT after the user, by a name or a host variable (Pro*COBOL Programmer's Guide
     /// 10.2, 3-4, 3-5, E-12).
