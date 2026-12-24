@@ -584,6 +584,15 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 
 `cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます：[todo.md](../../../todo.md#translating-to-java) を参照してください。
 
+一緒に翻訳するファイルは、`cobaltite run` と同じく、方言、規則、エンコーディングが違ってもかまいません（プロジェクトの `[[override]]`。T0372、[仕組み](../../translation/java.md#プログラムと呼び出し)）。
+
+- 各プログラムは自分のファイルの方言と規則に従い、そのリテラルは自分のファイルのエンコーディングのバイトを持ちます。
+- `run.invalid-zoned` と `run.zoned-moves` は実行単位全体に効き、インタプリターと同じく、実行を始めるプログラムのものです。
+- 実行を始める 2 つのプログラムで `run.invalid-zoned` または `run.zoned-moves` が違い、その両方から届くプログラムは拒否します。何をするかが実行の始まりによって変わるためです。
+- プログラムが INVOKE するクラスは、そのプログラムの実行に属します（Micro Focus OO COBOL：オブジェクト参照はどのクラスも指せるため、すべてのクラス）。
+- 一緒に翻訳したプログラムのどれからも実行が始まらないプログラム（パラメータを持ち、だれにも呼ばれないものなど）は自分の `run.invalid-zoned` と `run.zoned-moves` を保ちます。それと違う規則のプログラムを呼ぶものは拒否します。1 つの実行が両方を持つことはできないためです。
+- テスト：インタプリターと比べる `crates/cobaltite-java/tests/mixed_sources.rs`、`apps/cobaltite-cli/tests/terminal.rs` の `settings_of_the_project`。
+
 Micro Focus では次のものも含みます：
 
 - `VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X`（`BINARY(n)` と `COMP-5(n)` も）。

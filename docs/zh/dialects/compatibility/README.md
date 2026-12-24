@@ -584,6 +584,15 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 
 `cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者默认都拒绝（点 `UAR001`）；用 `--unspecified UAR001=unguaranteed` 时两者都在 40 位寄存器中计算，并把浮点接收项舍入到最近的数（`crates/cobaltite-java/tests/micro_focus.rs` 的 `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。尚未做到：`java` 不为该点给出警告，因为它在一次调用中翻译所有源文件，而该调用不返回下降时接受的点（`UDI007` 也一样）；`run` 和 `compile` 会给出。有指令 `NCHAR` 时，NCHAR 类数据项（`PIC N`、`USAGE NCHAR` 或 `JAPANESE`）被拒绝，因为 Java 运行时没有 DBCS 数据项；`cobaltite run` 执行它们（HRLHLHEDBC0O、HRLHLHEDBC0Y）。没有该指令时，作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`：参见 [todo.md](../../../todo.md#translating-to-java)。
 
+一起翻译的文件可以有不同的方言、规则和编码（项目的 `[[override]]`），与 `cobaltite run` 相同（T0372，[做法](../../translation/java.md#程序和调用)）：
+
+- 每个程序遵循它自己文件的方言和规则，它的字面量具有它自己文件的编码中的字节；
+- `run.invalid-zoned` 和 `run.zoned-moves` 对整个运行单元有效，与解释器相同，取运行开始时那个程序的规则；
+- 能从两个开始运行、而 `run.invalid-zoned` 或 `run.zoned-moves` 不同的程序到达的程序会被拒绝：它做什么将取决于运行从哪里开始；
+- 程序 INVOKE 的类属于该程序的运行（Micro Focus OO COBOL：任何类都算，因为对象引用可以指向任何类）；
+- 没有一起翻译的程序开始其运行的程序（例如带参数而无人调用的程序）保留自己的 `run.invalid-zoned` 和 `run.zoned-moves`；其中调用另一个规则不同的程序的会被拒绝，因为没有一个运行能同时有两者。
+- 测试：与解释器比较的 `crates/cobaltite-java/tests/mixed_sources.rs`；`apps/cobaltite-cli/tests/terminal.rs` 的 `settings_of_the_project`。
+
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数。对 Micro Focus，没有 `ON SIZE ERROR` 且值未定义的长度错误会结束程序，与 `run` 相同（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |

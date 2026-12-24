@@ -346,7 +346,8 @@ impl Translator<'_> {
     pub fn zoned_move_guard(&mut self, from: &Operand, to: &Place) -> Result<Option<String>> {
         let Operand::Item(p) = from else { return Ok(None) };
         let Some(n) = number_of(p).filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
-        if self.ir.rules.zoned_moves != cobaltite_runtime::ZonedMoves::ByCharacters {
+        // As the run moves them: by the rule of the program it starts with (`run_unit.rs`).
+        if self.world.run[self.id].zoned_moves != cobaltite_runtime::ZonedMoves::ByCharacters {
             return Ok(None);
         }
         let java = |what: &str| {

@@ -919,8 +919,8 @@ impl Translator<'_> {
         let parameters = self.parameters_call();
         out.push(String::new());
         out.push("    public static void main(String[] args) {".into());
-        // How the run reads numbers whose characters are not digits.
-        let rule = self.ir.rules.invalid_zoned;
+        // How the run reads numbers whose characters are not digits: by the rule of the program it starts with (`run_unit.rs`).
+        let rule = self.world.run[self.id].invalid_zoned;
         out.push(format!("        Cobol.readsLowBits = {};", rule == cobaltite_runtime::InvalidZoned::LowFourBits));
         if rule == cobaltite_runtime::InvalidZoned::Error163 {
             out.push("        Cobol.stopsWith163 = true;".into());
