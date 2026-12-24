@@ -2156,3 +2156,31 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
     // The rest of the item stays.
     assert_eq!((items["data:T/R.B"]["usage"].clone(), items["data:T/R.B"]["picture"].clone()), (json!("comp-x"), json!("9(4)")));
 }
+
+/// A group parameter whose size cannot be told, as with a missing copybook in it (the `?` of `layout`), is `G?` in
+/// the id of its method, not a guessed `G0` (T0436; docs/ai/graph-export/README.md, "Names of programs").
+#[test]
+fn group_parameter_of_unknown_size_is_g_question_mark() {
+    let class = "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+                 CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
+                 IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 G.\n    05 C PIC X(3).\n    COPY NOWHERE.\n\
+                 PROCEDURE DIVISION USING G.\n    DISPLAY C.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS Shows.\n";
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-unknown-group-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("shows.cbl"), class).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    let _ = std::fs::remove_dir_all(&root);
+    let programs: Vec<String> = graph
+        .lines()
+        .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "Program")
+        .map(|v| v["id"].as_str().unwrap().to_string())
+        .collect();
+    assert!(programs.iter().any(|p| p == "program:SHOWS/OBJECT/show(G?)"), "{programs:?}");
+    assert!(graph.contains("\"id\":\"data:SHOWS/OBJECT/show(G?)/G\""), "{graph}");
+    assert!(graph.contains("\"unknown\":[\"layout\"]"), "{graph}");
+}
