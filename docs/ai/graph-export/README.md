@@ -22,6 +22,7 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 - [Control flow](#control-flow)
 - [Data flow](#data-flow)
 - [Between programs](#between-programs)
+- [Storage rules not known](#storage-rules-not-known)
 - [Unknown](#unknown)
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)
@@ -525,6 +526,17 @@ as the parameter's direction says.
   routines. Only `CALLS` changes: each unit is analysed without the rest of the project, so the
   statement still has `mqi`, and `USES` and `REACHES` still follow the directions of the MQI.
 
+## Storage rules not known
+
+Where the storage rules of the dialect at its version are not known, the graph tells no offsets, lengths or group sizes, and each program says why. `cobaltite layout` and `run` refuse such a version, and the hover of the language server shows no offsets there either.
+
+- Which versions: those of `cobaltite_rules::STORAGE_CHECKED` that were not read, such as `dialect = "MF:3.0"`. Micro Focus 4.0 and later let COMP-X have 16 bytes (HRLHLHPDF40Q), so the rules of 2.x do not carry over. `rules` in `cobaltite.toml`, or another dialect, gives the storage rules ([dialect-versions.md](../../dialects/dialect-versions.md)).
+- `Program`: `storage_unknown`, the reason as text, as in "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ...". Not written where the rules are known.
+- `DataItem`: no `offset`, `length`, `offset_varies` or `assumed`; `unknown: ["storage-rules"]` instead. Name, level, picture, usage, OCCURS, REDEFINES and the edges stay.
+- Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:3.0 where MF:11.0 has `show(G5)`.
+- Overloads that differ only in the size of a group then have the same signature, and the second in the source is `show(G?)~2` ([Names of programs](#names-of-programs)). Their ids then depend on the order of the methods: moving one swaps them. An indexer that keys on these ids should not take such an id as the same method after a reorder.
+- Format 14 started with this. A base layer of format 13 is refused, since its units at such versions had offsets.
+
 ## Unknown
 
 What the analysis cannot know is said so, never guessed.
@@ -548,16 +560,6 @@ What the analysis cannot know is said so, never guessed.
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
   are only those which parsing gave; it has no `FLOWS_TO`, `USES` or `REACHES` edges.
 - A copybook that was not found has `found: false`.
-
-### Storage rules not known
-
-Where the storage rules of the dialect at its version are not known, the graph tells no offsets, lengths or group sizes, and each program says why. `cobaltite layout` and `run` refuse such a version, and the hover of the language server shows no offsets there either.
-
-- Which versions: those of `cobaltite_rules::STORAGE_CHECKED` that were not read, such as `dialect = "MF:3.0"`. Micro Focus 4.0 and later let COMP-X have 16 bytes (HRLHLHPDF40Q), so the rules of 2.x do not carry over. `rules` in `cobaltite.toml`, or another dialect, gives the storage rules ([dialect-versions.md](../../dialects/dialect-versions.md)).
-- `Program`: `storage_unknown`, the reason as text, as in "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ...". Not written where the rules are known.
-- `DataItem`: no `offset`, `length`, `offset_varies` or `assumed`; `unknown: ["storage-rules"]` instead. Name, level, picture, usage, OCCURS, REDEFINES and the edges stay.
-- Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:3.0 where MF:11.0 has `show(G5)`.
-- Format 14 started with this. A base layer of format 13 is refused, since its units at such versions had offsets.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

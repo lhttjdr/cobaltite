@@ -18,6 +18,7 @@
 - [制御フロー](#制御フロー)
 - [データフロー](#データフロー)
 - [プログラム間](#プログラム間)
+- [記憶域規則が分からないとき](#記憶域規則が分からないとき)
 - [不明](#不明)
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)
@@ -351,6 +352,17 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。MQOD のフィールドはまだ区別しない：ObjDesc として渡す実引数は全体として使う（input/output）。COBOL の宣言（q098100_）から ObjectName は 12-59 バイト目の PIC X(48) で、モデルキューの MQOPEN を除き input である（q098105_）。これは呼び出しの表に記録してあるが、まだ使っていない。
 - 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく `CALLS` の行き先になる。変わるのは `CALLS` だけである：各単位はプロジェクトのほかの部分を見ずに解析するので、文は `mqi` を持ったままで、`USES` と `REACHES` も MQI の方向に従う。
 
+## 記憶域規則が分からないとき
+
+方言のそのバージョンの記憶域規則が分からないとき、グラフはオフセット、長さ、集団項目のサイズを書かず、各プログラムが理由を持つ。`cobaltite layout` と `run` はそのようなバージョンを拒否し、言語サーバーのホバーもそこではオフセットを示さない。
+
+- どのバージョンか：`cobaltite_rules::STORAGE_CHECKED` のうち読んでいないもの。たとえば `dialect = "MF:3.0"`。Micro Focus 4.0 以降は COMP-X に 16 バイトを許す（HRLHLHPDF40Q）ので、2.x の規則はそのまま使えない。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- `Program`：`storage_unknown`。理由のテキストで、"The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..." のようになる。規則が分かるときは書かない。
+- `DataItem`：`offset`、`length`、`offset_varies`、`assumed` を持たず、代わりに `unknown: ["storage-rules"]` を持つ。名前、レベル、picture、usage、OCCURS、REDEFINES と辺は残る。
+- メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:3.0 では `show(G?)`、MF:11.0 では `show(G5)`。
+- 集団項目のサイズだけが違う多重定義はこのとき同じシグネチャになり、ソースで二つ目のものは `show(G?)~2` になる（[プログラムの名前](#プログラムの名前)）。その ID はメソッドの順序に依存し、一つを動かすと二つが入れ替わる。これらの ID をキーにするインデクサーは、並べ替えの後にそのような ID を同じメソッドとみなさないこと。
+- 形式 14 はこのときから。形式 13 の基底層は拒否する。そのようなバージョンの単位にオフセットがあったため。
+
 ## 不明
 
 解析でわからないことはそうと書き、推測しない。
@@ -368,16 +380,6 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
-
-### 記憶域規則が分からないとき
-
-方言のそのバージョンの記憶域規則が分からないとき、グラフはオフセット、長さ、集団項目のサイズを書かず、各プログラムが理由を持つ。`cobaltite layout` と `run` はそのようなバージョンを拒否し、言語サーバーのホバーもそこではオフセットを示さない。
-
-- どのバージョンか：`cobaltite_rules::STORAGE_CHECKED` のうち読んでいないもの。たとえば `dialect = "MF:3.0"`。Micro Focus 4.0 以降は COMP-X に 16 バイトを許す（HRLHLHPDF40Q）ので、2.x の規則はそのまま使えない。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
-- `Program`：`storage_unknown`。理由のテキストで、"The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..." のようになる。規則が分かるときは書かない。
-- `DataItem`：`offset`、`length`、`offset_varies`、`assumed` を持たず、代わりに `unknown: ["storage-rules"]` を持つ。名前、レベル、picture、usage、OCCURS、REDEFINES と辺は残る。
-- メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:3.0 では `show(G?)`、MF:11.0 では `show(G5)`。
-- 形式 14 はこのときから。形式 13 の基底層は拒否する。そのようなバージョンの単位にオフセットがあったため。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

@@ -18,6 +18,7 @@
 - [控制流](#控制流)
 - [数据流](#数据流)
 - [程序之间](#程序之间)
+- [存储规则未知](#存储规则未知)
 - [未知](#未知)
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)
@@ -351,6 +352,17 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。MQOD 的各字段尚未区分：作为 ObjDesc 传递的实参整体使用（input/output）。按 COBOL 声明（q098100_），ObjectName 是第 12-59 字节的 PIC X(48)，除 MQOPEN 打开模型队列外为 input（q098105_）；这已记在调用表中，尚未使用。
 - 项目里与调用同名的程序是 `CALLS` 的目标，与其他例程相同。改变的只有 `CALLS`：每个单元在不看项目其余部分的情况下分析，所以语句仍带 `mqi`，`USES` 和 `REACHES` 仍按 MQI 的方向。
 
+## 存储规则未知
+
+方言在该版本的存储规则未知时，图不写偏移、长度和组的大小，每个程序说明原因。`cobaltite layout` 和 `run` 拒绝这样的版本，语言服务器的悬停在那里也不显示偏移。
+
+- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:3.0"`。Micro Focus 4.0 及以后允许 COMP-X 有 16 字节（HRLHLHPDF40Q），所以 2.x 的规则不能沿用。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- `Program`：`storage_unknown`，原因的文本，如 "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..."。规则已知时不写。
+- `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
+- 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:3.0 下是 `show(G?)`，MF:11.0 下是 `show(G5)`。
+- 只在组的大小上不同的重载这时签名相同，源里的第二个是 `show(G?)~2`（[程序的名字](#程序的名字)）。它们的 ID 于是取决于方法的顺序：移动其中一个会使两者互换。以这些 ID 为键的索引工具不应在重排之后把这样的 ID 当作同一个方法。
+- 格式 14 从这里开始。格式 13 的基础层被拒绝，因为其中这类版本的单元带偏移。
+
 ## 未知
 
 分析不知道的地方明确标出，不猜。
@@ -368,16 +380,6 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
-
-### 存储规则未知
-
-方言在该版本的存储规则未知时，图不写偏移、长度和组的大小，每个程序说明原因。`cobaltite layout` 和 `run` 拒绝这样的版本，语言服务器的悬停在那里也不显示偏移。
-
-- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:3.0"`。Micro Focus 4.0 及以后允许 COMP-X 有 16 字节（HRLHLHPDF40Q），所以 2.x 的规则不能沿用。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
-- `Program`：`storage_unknown`，原因的文本，如 "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..."。规则已知时不写。
-- `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
-- 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:3.0 下是 `show(G?)`，MF:11.0 下是 `show(G5)`。
-- 格式 14 从这里开始。格式 13 的基础层被拒绝，因为其中这类版本的单元带偏移。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)
