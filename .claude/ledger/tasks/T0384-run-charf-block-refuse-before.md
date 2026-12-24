@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0384-run-charf-block
 branch: t0384-run-charf-block
 depends: T0358 (merged in batch 238; adds blocktable-charf)
@@ -36,3 +36,5 @@ Done:
 ## Result
 
 ## Notes for others
+- 2026-12-24 22:47 pm: dispatched (user approved). Write code first; the box is down and the PM starts it once the tasks wait on tests.
+- 2026-12-24 22:47 pm: T0384 must not edit docs/** (T0343 holds docs); T0383 owns oracle_sjis.rs, T0384 extends the blocktable-charf program without changing PROGRAM_COUNT.

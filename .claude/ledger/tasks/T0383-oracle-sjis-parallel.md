@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0383-oracle-sjis-parallel
 branch: t0383-oracle-sjis-parallel
 depends: T0358 (also edits apps/cobaltite-cli/tests/oracle_sjis.rs)
@@ -31,3 +31,4 @@ Goal: run the programs in parallel, with a bounded pool, so that the test takes 
 ## Result
 
 ## Notes for others
+- 2026-12-24 22:47 pm: dispatched (user approved). Write code first; the box is down and the PM starts it once the tasks wait on tests.

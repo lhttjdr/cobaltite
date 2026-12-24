@@ -1,4 +1,4 @@
-# Board (updated 2026-12-24 13:56)
+# Board (updated 2026-12-24 22:48)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 202/206 merged, 1 active, 0 blocked | 99% of 310.4 h | 118.2 | 4.1 h | see 进度 | 0 without estimate |
+| High priority | 203/206 merged, 3 active, 0 blocked | 99% of 310.4 h | 118.2 | 4.0 h | see 进度 | 0 without estimate |
 | Medium priority | 62/87 merged, 0 active, 3 blocked | 60% of 139.0 h | 34.0 | 55.6 h | see 进度 | 6 without estimate |
 | Low priority | 18/57 merged, 0 active, 8 blocked | 37% of 62.6 h | 7.7 | 39.2 h | see 进度 | 29 without estimate |
 
@@ -16,10 +16,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0354](tasks/T0354-box-stop-not-terminate.md) | box.sh: stop the Spot box instead of terminating it, so tools, Oracle containers and target dirs survive | general-purpose | high | review | 90% | none |
-| [T0343](tasks/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | planned | 0% | T0127 |
-| [T0383](tasks/T0383-oracle-sjis-parallel.md) | oracle_sjis: run the per-program loop of two_codes_of_one_character_in_ja16sjis in parallel | procobol-engineer | high | planned | 0% | T0358 (also edits apps/cobaltite-cli/tests/oracle_sjis.rs) |
-| [T0384](tasks/T0384-run-charf-block-refuse-before.md) | run: refuse a CHARF host table in a PL/SQL block before the block runs (now after, sql.rs:4226) | procobol-engineer | high | planned | 0% | T0358 (merged in batch 238; adds blocktable-charf) |
+| [T0343](tasks/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | running | 0% | T0127 |
+| [T0383](tasks/T0383-oracle-sjis-parallel.md) | oracle_sjis: run the per-program loop of two_codes_of_one_character_in_ja16sjis in parallel | procobol-engineer | high | running | 0% | T0358 (also edits apps/cobaltite-cli/tests/oracle_sjis.rs) |
+| [T0384](tasks/T0384-run-charf-block-refuse-before.md) | run: refuse a CHARF host table in a PL/SQL block before the block runs (now after, sql.rs:4226) | procobol-engineer | high | running | 0% | T0358 (merged in batch 238; adds blocktable-charf) |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -89,7 +88,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 13:56)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 22:48)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -220,6 +219,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0351](tasks/done/T0351-mf-u-functions-level.md) | Micro Focus U functions: available from level 18 (ED 2.2 Update 2) for alphanumeric arguments, not 5.0/level 20 | runtime-engineer | high | merged | 100% | T0349 |
 | [T0352](tasks/done/T0352-picx-charf-binds.md) | Pro*COBOL: scalar PIC X binds follow PICX (default CHARF keeps trailing blanks), Rust and Java | procobol-engineer | high | merged | 100% | T0350 T0342 |
 | [T0353](tasks/done/T0353-java-sjis-returning-out-long.md) | Java at JA16SJIS: exact bytes for RETURNING INTO, OUT binds, block host tables, LONG and cursor variables; refuse where not exact | java-engineer | high | merged | 100% | T0350, T0352 |
+| [T0354](tasks/done/T0354-box-stop-not-terminate.md) | box.sh: stop the Spot box instead of terminating it, so tools, Oracle containers and target dirs survive | general-purpose | high | merged | 100% | none |
 | [T0356](tasks/done/T0356-unspecified-behaviour-policy.md) | Policy for behaviour no manual settles: refuse (ERR) / accept as measured (WARN) / accept unguaranteed (WARN); design and inventory | runtime-engineer | high | merged | 100% | none |
 | [T0357](tasks/done/T0357-java-sjis-dbms-sql.md) | Java at JA16SJIS: LONG columns and cursor-variable CHAR columns as exact bytes via DBMS_SQL (TO_CURSOR_NUMBER, COLUMN_VALUE_LONG) returned as RAW | java-engineer | high | merged | 100% | T0353 |
 | [T0358](tasks/done/T0358-java-sjis-block-tables.md) | Java at JA16SJIS: host tables of texts in PL/SQL blocks as exact bytes (hex texts through the block wrapper) | java-engineer | high | merged | 100% | T0353 |

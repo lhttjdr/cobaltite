@@ -7,9 +7,9 @@ size: M
 estimate_h: 2.0
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0343-docs-split
+branch: t0343-docs-split
 depends: [T0127]
 claims: [docs/**, README*.md, tests that read docs paths, message strings that cite docs]
 evidence: T0127 Result; tools/docs-split/README.md (6-step procedure, test list)
@@ -29,3 +29,4 @@ Run the split from tools/docs-split/README.md on main when no open branch edits 
 ## Result
 
 ## Notes for others
+- 2026-12-24 22:47 pm: dispatched (user approved). Write code first; the box is down and the PM starts it once the tasks wait on tests.

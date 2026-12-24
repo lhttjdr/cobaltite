@@ -6,8 +6,8 @@ priority: high
 size: S
 estimate_h: 1.0
 actual_min: 30
-progress: 90
-state: review
+progress: 100
+state: merged
 worktree: none (C:/Users/lhttjdr/.cobaltite/ec2, outside the repo; plus .claude/rules/build-ec2.md in main)
 branch: none
 depends: none
@@ -51,3 +51,4 @@ NEVER run `box.sh up`, `down`, `destroy`, start/stop/terminate/run-instances: th
 - tools/oracle-db.sh (repo) still treats an old READY log line as ready after a restart; a later fix could use `docker logs --since` the container start. Until then wait for /run/oracle-ready.
 - Target dirs now persist: disk (100 GB) fills faster; build-ec2.md says to delete merged worktrees.
 - 2026-12-24 04:41 pm: verified 20fcdeea7 (rules only, trailer), bash -n ok, down still terminates one-time instances; live test at the next approved start. Follow-up idea: oracle-db.sh readiness via docker logs --since.
+- 2026-12-24 14:02 pm: live check done: Spot reclaim 11:05 stopped (not terminated) i-02654fcefdec8f109, and box.sh down at 13:55 stopped i-07551972fe8713faa (state stopped). Scripts live outside the repo. Closed.
