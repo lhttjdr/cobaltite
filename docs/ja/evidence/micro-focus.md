@@ -1078,3 +1078,13 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - 目で読んだもの：`HRLHLHPDF603IMG` と `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` から `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 の GUID-C3B69CFA と GUID-D82F2E72。各仕様の `#` 行に見たことを記しました。
 - 構文でないもの：`a_left.gif` と `a_right.gif`（ナビゲーション、2.1 と 2.2）、ほかの本のページの図（DB2、OpenESQL Assistant、2.1 で追加された機能、SQL のオプション）、T0433 が挙げたもの。
 
+## Micro Focus：Net Express 3.0 J の図を一枚ずつ読む（T0438、2026-12-25）
+
+Net Express 3.0 J の言語リファレンス本文の構文図をすべて、3.0 の仕様と目で照合した。3.0 に名のある 589 ファミリのうち、303 は同じ構文、22 は別の構文を描き、264 は図がない。ファミリごとのページと注記の表は [mf-ne30-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv)。Net Express はまだ構文図テストのバージョンではない（T0441、T0440 で NE 4.0 J を読んだ後）。
+
+- 本：`reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`、678 ページ。図は上下逆に格納されたラスタで GIF の 5.549 倍の大きさ。反転・縮小して 3.0 の図に重ねるか、横に並べて比べた。
+- 別の構文：多くは `@2.1-2.3` ファイルの構文、または仕様の `#` 行が挙げる古い日本語版の図（RECURSIVE なし、部分語の REPLACING なし、cd-name による修飾、古い USAGE、REPOSITORY、INITIALIZE、INVOKE、SET の図）。各行に違いを書いた。
+- 図なし：GUID ファミリ 144（JVM、.NET、後の機能）と、報告書作成機能、XML、スレッド、関数定義、DBCS などのページ。本文に `FUNCTION-ID`、`XML PARSE`、`EXIT FUNCTION` はない。
+- 3.0 のファミリがない図：部分参照（p.65）、`USAGE OBJECT REFERENCE`（p.519）、`>>EVALUATE`（p.537）、`>>REPOSITORY UPDATE`（p.539）、lrpdf607（p.271、HRLHLHPDF607IMG は 5.0 からしか挙げない）。
+- 一対ずつは比べていない：付録 A（550 から 617 ページ、一般形式）。見た行は本文の繰り返し。
+

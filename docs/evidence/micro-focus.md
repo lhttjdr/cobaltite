@@ -1078,3 +1078,13 @@ Every picture of the Japanese Language References of 2.1 to 2.2 Update 2 was com
 - Read by eye: `HRLHLHPDF603IMG` and `HRLHLHPDF625IMG` (HRLHLHDPF602), `atarmf01.gif` to `atarmf08.gif`, `HRLHLHDRMF03IMG`, GUID-C3B69CFA and GUID-D82F2E72 of ED22U2. Each spec has a `#` line on what it saw.
 - Not syntax: `a_left.gif` and `a_right.gif` (navigation, 2.1 and 2.2), the pictures of pages of other books (DB2, the OpenESQL Assistant, the features added in 2.1, the SQL options), and those which T0433 lists.
 
+## Micro Focus: the pictures of Net Express 3.0 J read one by one (T0438, 2026-12-25)
+
+Every syntax picture of the body of the Net Express 3.0 J Language Reference was read by eye against the specs of 3.0: of 589 families named in 3.0, 303 draw the same syntax, 22 draw other syntax and 264 have no picture. The table, with the page and a note per family, is [mf-ne30-ja-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv); Net Express is not yet a version of the diagram test (T0441, after NE 4.0 J in T0440).
+
+- Book: `reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`, 678 pages; the pictures are rasters stored upside down at 5.549 times the size of the GIFs, flipped, scaled and overlaid on the 3.0 picture or put beside it.
+- Differs: mostly the syntax of the `@2.1-2.3` files or of the older Japanese pictures the specs' `#` lines name (no RECURSIVE, no partial-word REPLACING, cd-name qualification, the older USAGE, REPOSITORY, INITIALIZE, INVOKE and SET pictures); each row says what.
+- Absent: 144 GUID families (JVM, .NET and later features) and others such as the report writer, XML, threads, function definitions and DBCS pages; the book's text has no `FUNCTION-ID`, `XML PARSE` or `EXIT FUNCTION`.
+- Pictures with no family of 3.0: reference modification (p.65), `USAGE OBJECT REFERENCE` (p.519), `>>EVALUATE` (p.537), `>>REPOSITORY UPDATE` (p.539) and lrpdf607 (p.271), which HRLHLHPDF607IMG names only from 5.0.
+- Not compared pair by pair: Appendix A (pages 550 to 617, the general formats); the rows looked at repeat the body.
+

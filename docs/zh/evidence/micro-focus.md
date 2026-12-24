@@ -1077,3 +1077,13 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - 目视阅读：`HRLHLHPDF603IMG` 和 `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` 至 `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 的 GUID-C3B69CFA 和 GUID-D82F2E72。各规格都有一行 `#` 写明所见。
 - 不是语法：`a_left.gif` 和 `a_right.gif`（导航，2.1 和 2.2）、其他书籍页面的图（DB2、OpenESQL Assistant、2.1 新增的功能、SQL 选项），以及 T0433 列出的图。
 
+## Micro Focus：逐张读 Net Express 3.0 J 的图（T0438，2026-12-25）
+
+Net Express 3.0 J《语言参考》正文的每张语法图都已对照 3.0 的规格逐张目视读过：3.0 中的 589 个族里，303 个画的是相同语法，22 个画的是不同语法，264 个没有图。按族列出页码和说明的表是 [mf-ne30-ja-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-ne30-ja-reading.tsv)；Net Express 还不是语法图测试的版本（T0441，在 T0440 读完 NE 4.0 J 之后）。
+
+- 书：`reference/micro-focus/net-express-3.0-ja/Language_Reference.pdf`，678 页；图是上下颠倒存储的位图，大小是 GIF 的 5.549 倍，翻转、缩放后与 3.0 的图叠合或并排比较。
+- 不同：多为 `@2.1-2.3` 文件的语法，或规格 `#` 行所指的较早日文图（无 RECURSIVE、无部分字 REPLACING、按 cd-name 限定、较早的 USAGE、REPOSITORY、INITIALIZE、INVOKE 和 SET 图）；每行写明差别。
+- 没有图：144 个 GUID 族（JVM、.NET 和后来的功能），以及报表编写器、XML、线程、函数定义、DBCS 等页；书的正文里没有 `FUNCTION-ID`、`XML PARSE` 或 `EXIT FUNCTION`。
+- 没有 3.0 族的图：引用修改（p.65）、`USAGE OBJECT REFERENCE`（p.519）、`>>EVALUATE`（p.537）、`>>REPOSITORY UPDATE`（p.539）和 lrpdf607（p.271），HRLHLHPDF607IMG 从 5.0 起才列出它。
+- 未逐对比较：附录 A（第 550 到 617 页，通用格式）；看过的行与正文重复。
+
