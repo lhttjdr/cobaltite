@@ -275,6 +275,36 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
 | `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
 | `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
+| `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
+| `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
+| `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
+| `USC015` | `unspecified.screens.space-with-size` | unknown | MF | refuse |
+| `USC016` | `unspecified.screens.position-without-line` | unknown | MF | refuse |
+| `USC017` | `unspecified.screens.position-without-column` | unknown | MF | refuse |
+| `USC018` | `unspecified.screens.display-at-one-colour` | unknown | MF | refuse |
+| `USC019` | `unspecified.screens.before-time-exception` | unknown | MF | refuse |
+| `USC020` | `unspecified.screens.before-time-status` | unknown | MF | refuse |
+| `USC021` | `unspecified.screens.ms-number-without-update` | unknown | MF | refuse |
+| `USC022` | `unspecified.screens.nchar-conversion` | unknown | MF | refuse |
+| `USC023` | `unspecified.screens.display-line-box` | unknown | MF | refuse |
+| `USC024` | `unspecified.screens.boxed-shadow` | unknown | MF | refuse |
+| `USC030` | `unspecified.screens.window-colour-reverse` | unknown | MF | refuse |
+| `USC031` | `unspecified.screens.adis-buffer-other-field` | unknown | MF | refuse |
+| `USC032` | `unspecified.screens.adis-buffer-earlier-accept` | unknown | MF | refuse |
+| `USC033` | `unspecified.screens.adis-cleared-number` | unknown | MF | refuse |
+| `USC034` | `unspecified.screens.adis-lengthened-number` | unknown | MF | refuse |
+| `USC035` | `unspecified.screens.adis-left-of-point` | unknown | MF | refuse |
+| `USC036` | `unspecified.screens.window-colour-underline-blink` | unknown | MF | refuse |
+| `USC037` | `unspecified.screens.window-colour-white-background` | unknown | MF | refuse |
+| `USC038` | `unspecified.screens.clear-after-window` | unknown | MF | refuse |
+| `USC039` | `unspecified.screens.control-character` | unknown | MF | refuse |
+| `USC040` | `unspecified.screens.cursor-in-no-field` | unknown | MF | refuse |
+| `USC041` | `unspecified.screens.status-after-last-field` | unknown | MF | refuse |
+| `USC042` | `unspecified.screens.window-without-position` | unknown | MF | refuse |
+| `USC043` | `unspecified.screens.reversed-intensity` | unknown | MF | refuse |
+| `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
+| `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
+| `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -309,6 +339,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `URR014`, `URR015`, `URR020`: the three run-time rules which `MF-run.toml` leaves without a value, as no manual checked tells them (HRLHLHPDFC0C, HRLHLHRWRI1C, HRLHLHCLANU020). `unguaranteed` takes the value of `IBM-run.toml` or `GC-run.toml` named in the registry.
 - `URR040`: `run.accept` of cobc 3.2 with `-std=acu` and `-std=rm`, which the probe could not measure. `unguaranteed` takes what `-std=default` does; measuring it with `cobc` makes it a rule.
 - `URR041`, `URR042`: `run.arithmetic` and `run.program-names` of RM/COBOL, which its manuals leave open (LRM p. 201, UG p. 448; UG p. 240). No choice is recorded, so no level accepts them.
+- `USC003` to `USC046`: the screen of Micro Focus, 30 points (ledger T0365; `USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
+- The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 on 2026-12-24 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
+  - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
+  - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.
+  - Test: `measured_points_of_gnucobol_usc` in `crates/cobaltite-interp/tests/screens_gnucobol.rs`.
 - `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](compatibility.md#xml-and-json) and [evidence.md](evidence.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
   - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
   - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java refuses the statements for XML and JSON altogether.
@@ -390,7 +425,7 @@ The three must do the same at every level.
 | `UCA` | 16 | 1 undefined, 1 unspecified, 14 unknown | none |
 | `UCB` | 5 | 5 unknown | none |
 | `UDI` | 58 | 5 undefined, 53 unknown | none |
-| `USC` | 34 | 34 unknown | 14 GnuCOBOL |
+| `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 16 | 16 unknown | none |
 | `UOO` | 130 | 14 undefined, 116 unknown | none |
 | `USQ` | 50 | 4 undefined, 46 unknown | 47 perhaps Oracle Free, where the database answers |

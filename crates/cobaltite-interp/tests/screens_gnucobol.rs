@@ -314,6 +314,53 @@ fn as_cobc_shows_them() {
     assert!(same.len() > refused.len(), "{same:?}");
 }
 
+/// The rows of GnuCOBOL in docs/unspecified-inventory.tsv (USC001, 002, 006 to 014, 027 to 029), measured
+/// with cobc 3.2 in the cases `u…` (2026-12-24). For GnuCOBOL a measured value is the evidence itself
+/// (docs/unspecified-behaviour.md, "Allowed measurement sources"): what was measured and fits the
+/// screen of the interpreter is executed as cobc did it; the rest stays refused, with the measurement
+/// recorded for the day it is executed.
+#[test]
+fn measured_points_of_gnucobol_usc() {
+    let records: BTreeMap<String, Vec<String>> = parsed(RECORDS).into_iter().collect();
+    let cases: BTreeMap<String, Vec<String>> = parsed(CASES).into_iter().collect();
+    let of = |name: &str| outcome(&cases[name], &records[name]);
+    // USC007 BEFORE TIME in seconds, as TIMEOUT; USC009 UPDATE with SIZE; USC010 SECURE, NO ECHO, UPPER
+    // and LOWER with digits; USC011 and USC012 how often BELL rings; USC014 BLANK and ERASE in ACCEPT;
+    // USC027 Backspace and Delete in a number; USC028 and USC029 Left and Right at the ends.
+    let executed = [
+        "u01a", "u01b", "u01c", "u01d", "u02a", "u07a", "u07b", "u07c", "u07d", "u07e", "u09a", "u09b", "u09c", "u10a", "u10b", "u10c", "u10d",
+        "u10e", "u11a", "u11b", "u12a", "u12b", "u12c", "u13b", "u13c", "u14a", "u14b", "u14c", "u14d", "u14e", "u14f", "u27a", "u27b", "u27c", "u27d", "u28a",
+        "u28b", "u28c", "u28d", "u28e",
+    ];
+    for name in executed {
+        assert!(matches!(of(name), Outcome::Same), "{name} is not as cobc shows it");
+    }
+    // USC006 ACCEPT OMITTED, USC008 BLANK WHEN ZERO with UPDATE, USC013 numeric-edited items typed into,
+    // USC027 Backspace and Delete in a number with spaces in it, and a sign typed after digits (USC002):
+    // measured, not yet executed.
+    let refused = [
+        ("u02b", "a sign which is not typed first"),
+        ("u06a", "ACCEPT OMITTED"),
+        ("u06b", "ACCEPT OMITTED"),
+        ("u06c", "ACCEPT OMITTED"),
+        ("u06d", "ACCEPT OMITTED"),
+        ("u08a", "a picture other than an alphanumeric one"),
+        ("u08b", "BLANK WHEN ZERO"),
+        ("u08c", "BLANK WHEN ZERO"),
+        ("u13a", "a picture other than an alphanumeric one"),
+        ("u13d", "a picture other than an alphanumeric one"),
+        ("u13e", "a picture other than an alphanumeric one"),
+        ("u27e", "Backspace and Delete in a number with spaces in it"),
+        ("u27f", "Backspace and Delete in a number with spaces in it"),
+    ];
+    for (name, why) in refused {
+        match of(name) {
+            Outcome::Refused(text) => assert!(text.contains(why), "{name}: {text}"),
+            _ => panic!("{name} is no longer refused: add it to those executed"),
+        }
+    }
+}
+
 /// What is displayed with the keys of a description of the input, and why it ended early.
 fn with_keys(code: &str, keys: &str) -> String {
     let c = BTreeMap::from([("data".to_string(), "01 A PIC X(5).".to_string()), ("code".to_string(), code.to_string())]);

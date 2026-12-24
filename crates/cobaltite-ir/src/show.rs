@@ -258,7 +258,7 @@ impl Display for Operation {
                 }
                 optional(f, "pop-up", &w.area)
             }
-            Operation::CallForScreen(ScreenCall::CloseWindow { area }) => write!(f, "close window {area}"),
+            Operation::CallForScreen(ScreenCall::CloseWindow { area, .. }) => write!(f, "close window {area}"),
             Operation::Sql(s) => {
                 write!(f, "sql {}", s.text)?;
                 s.into.iter().try_for_each(|h| write!(f, ", sets {}", h.name))

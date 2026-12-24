@@ -275,6 +275,36 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
 | `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
 | `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
+| `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
+| `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
+| `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
+| `USC015` | `unspecified.screens.space-with-size` | unknown | MF | refuse |
+| `USC016` | `unspecified.screens.position-without-line` | unknown | MF | refuse |
+| `USC017` | `unspecified.screens.position-without-column` | unknown | MF | refuse |
+| `USC018` | `unspecified.screens.display-at-one-colour` | unknown | MF | refuse |
+| `USC019` | `unspecified.screens.before-time-exception` | unknown | MF | refuse |
+| `USC020` | `unspecified.screens.before-time-status` | unknown | MF | refuse |
+| `USC021` | `unspecified.screens.ms-number-without-update` | unknown | MF | refuse |
+| `USC022` | `unspecified.screens.nchar-conversion` | unknown | MF | refuse |
+| `USC023` | `unspecified.screens.display-line-box` | unknown | MF | refuse |
+| `USC024` | `unspecified.screens.boxed-shadow` | unknown | MF | refuse |
+| `USC030` | `unspecified.screens.window-colour-reverse` | unknown | MF | refuse |
+| `USC031` | `unspecified.screens.adis-buffer-other-field` | unknown | MF | refuse |
+| `USC032` | `unspecified.screens.adis-buffer-earlier-accept` | unknown | MF | refuse |
+| `USC033` | `unspecified.screens.adis-cleared-number` | unknown | MF | refuse |
+| `USC034` | `unspecified.screens.adis-lengthened-number` | unknown | MF | refuse |
+| `USC035` | `unspecified.screens.adis-left-of-point` | unknown | MF | refuse |
+| `USC036` | `unspecified.screens.window-colour-underline-blink` | unknown | MF | refuse |
+| `USC037` | `unspecified.screens.window-colour-white-background` | unknown | MF | refuse |
+| `USC038` | `unspecified.screens.clear-after-window` | unknown | MF | refuse |
+| `USC039` | `unspecified.screens.control-character` | unknown | MF | refuse |
+| `USC040` | `unspecified.screens.cursor-in-no-field` | unknown | MF | refuse |
+| `USC041` | `unspecified.screens.status-after-last-field` | unknown | MF | refuse |
+| `USC042` | `unspecified.screens.window-without-position` | unknown | MF | refuse |
+| `USC043` | `unspecified.screens.reversed-intensity` | unknown | MF | refuse |
+| `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
+| `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
+| `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -309,6 +339,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR014`、`URR015`、`URR020`：`MF-run.toml` に値のない三つの実行時規則で、調べたどのマニュアルも述べていません（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `IBM-run.toml` または `GC-run.toml` の値を取ります。
 - `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。
 - `URR041`、`URR042`：RM/COBOL の `run.arithmetic` と `run.program-names` で、マニュアルが定めていません（LRM p. 201、UG p. 448；UG p. 240）。選択を記録していないので、どのレベルも受け入れません。
+- `USC003` から `USC046`：Micro Focus の画面、30 点（台帳 T0365。`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
+- GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は 2026-12-24 に cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
+  - 測定どおりに実行：`BEFORE TIME` は `TIMEOUT` と同じく秒（`USC007`）、`UPDATE` と `SIZE`（`USC009`）、符号なし整数の `SECURE`・`NO ECHO`・`UPPER`・`LOWER`（`USC010`）、`BELL` のある項目ごとに 1 回、フィールドが 1 つの画面を ACCEPT するときそのフィールドは 2 回鳴る（`USC011`、`USC012`）、`ACCEPT` では `BLANK SCREEN` は消去し `BLANK LINE` と `ERASE` は何もしない（`USC014`）、数字の Backspace と Delete は末尾に 0 を入れる（`USC027`）、両端の Left と Right は反対の端へ回る（`USC028`、`USC029`）。
+  - 測ったがまだ実行しないので拒否のまま：`ACCEPT OMITTED`（`USC006`）、`UPDATE` 付きの `BLANK WHEN ZERO`（`USC008`）、数字編集項目への入力（`USC013`）、空白を含む数字での Backspace と Delete（`USC027`）。`USC001` と `USC002` は、項目に前から数字がなかった場合だけ拒否のままです。その場合は測っていません。
+  - テスト：`crates/cobaltite-interp/tests/screens_gnucobol.rs` の `measured_points_of_gnucobol_usc`。
 - `UXJ001` から `UXJ028`：XML と JSON で、IBM と Micro Focus のページが何も書いていないところ（検索の記録は [compatibility.md](compatibility.md#xml-と-json) と [evidence.md](evidence.md#mf-xml-four-points)）。文に取れる値がないので、どのレベルも受け入れません。
   - 同じ箇所が IBM でも Micro Focus でも通るときは、調べたページが違うので方言ごとに点があります。
   - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java は XML と JSON の文をすべて拒否します。
@@ -390,7 +425,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA` | 16 | undefined 1、unspecified 1、unknown 14 | なし |
 | `UCB` | 5 | unknown 5 | なし |
 | `UDI` | 58 | undefined 5、unknown 53 | なし |
-| `USC` | 34 | unknown 34 | GnuCOBOL 14 |
+| `USC` | 46（12 行は T0365 が発見） | unknown 46 | GnuCOBOL 14 |
 | `UXJ` | 16 | unknown 16 | なし |
 | `UOO` | 130 | undefined 14、unknown 116 | なし |
 | `USQ` | 50 | undefined 4、unknown 46 | 47 はおそらく Oracle Free（データベースが返す部分） |

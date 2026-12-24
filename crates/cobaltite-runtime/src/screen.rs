@@ -768,7 +768,7 @@ impl Field {
 
     /// The keys which take characters away, with the restore and overflow buffers of Adis (BKCICIADISS043, Standard
     /// Adis Key Functions in uikeyc of Server Express 4.0 SP2). `Err` says why what they do cannot be known.
-    fn erase(&mut self, key: Key, inserts: bool, kept: &mut Buffers) -> Result<bool, &'static str> {
+    fn erase(&mut self, key: Key, inserts: bool, kept: &mut Buffers) -> Result<bool, Adis> {
         // "Data entry of simple numeric and numeric-edited fields with no zero suppression is similar to that for
         // alphanumeric fields" (uiadis of Server Express 4.0 SP2).
         let is_simple = matches!(&self.shape, Shape::Number { shown, most, .. } if shown == most);
@@ -848,8 +848,8 @@ impl Field {
                     false => match taken {
                         Some(Piece::Digit { old: Some(digit), place: Some((false, at)) }) if at == i => before[i] = digit,
                         Some(Piece::Digit { old: None, place: Some((false, at)) }) if at == i && i + 1 == before.len() => _ = before.pop(),
-                        Some(Piece::Number) => return Err(NUMBER),
-                        _ => return Err(LEFT_OF_POINT),
+                        Some(Piece::Number) => return Err(Adis::Number),
+                        _ => return Err(Adis::LeftOfPoint),
                     },
                 }
                 self.render();
@@ -1002,6 +1002,37 @@ const LEFT_OF_POINT: &str = "Backspace to the left of the decimal point of a num
 const NUMBER: &str = "Backspace taking back from the restore buffer of Adis what Clear to End of Field or Clear Field took from a numeric field with zero suppression, or from one where it took characters other than digits, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell which of its characters (digits, suppressed positions, decimal point, editing symbols, sign) these put there";
 const LENGTHENED: &str = "Backspace taking back from the restore buffer of Adis, at another place, a digit which made a numeric field with zero suppression one digit longer and so typed over no character, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell what is put back for it";
 
+/// What Backspace or Delete would do with the restore and overflow buffers of Adis where the pages do not settle it:
+/// points of behaviour no manual settles (crates/cobaltite-rules/unspecified/screens.toml).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Adis {
+    /// USC031
+    AnotherField,
+    /// USC032
+    Earlier,
+    /// USC035
+    LeftOfPoint,
+    /// USC033
+    Number,
+    /// USC034
+    Lengthened,
+}
+
+impl Adis {
+    /// The text of the refusal under `policy`, see [`program::unsettled`].
+    pub fn refusal(self, policy: &cobaltite_rules::unspecified::Policy) -> String {
+        let all = cobaltite_rules::unspecified::registry();
+        let (decision, why) = match self {
+            Adis::AnotherField => (all.decide("USC031", policy), ANOTHER_FIELD),
+            Adis::Earlier => (all.decide("USC032", policy), EARLIER),
+            Adis::LeftOfPoint => (all.decide("USC035", policy), LEFT_OF_POINT),
+            Adis::Number => (all.decide("USC033", policy), NUMBER),
+            Adis::Lengthened => (all.decide("USC034", policy), LENGTHENED),
+        };
+        program::unsettled(decision, &format!("not supported: {why}"))
+    }
+}
+
 impl Buffers {
     fn push(&mut self, overflow: bool, piece: Piece) {
         self.count += 1;
@@ -1015,19 +1046,19 @@ impl Buffers {
     /// What Backspace or Delete takes from a buffer, `None` if it is empty. What went there before the cursor came
     /// into this field, or an empty buffer after an earlier ACCEPT, cannot be known; but spaces are spaces, or
     /// zeros, in both readings.
-    fn pop(&mut self, overflow: bool) -> Result<Option<Piece>, &'static str> {
+    fn pop(&mut self, overflow: bool) -> Result<Option<Piece>, Adis> {
         let (stack, earlier) = match overflow {
             true => (&mut self.overflow, self.earlier[1]),
             false => (&mut self.restore, self.earlier[0]),
         };
         match stack.last() {
-            None if earlier => Err(EARLIER),
+            None if earlier => Err(Adis::Earlier),
             None => Ok(None),
             Some(kept) if kept.when <= self.entered && kept.piece.is_spaces() => {
                 stack.pop();
                 Ok(None)
             }
-            Some(kept) if kept.when <= self.entered => Err(ANOTHER_FIELD),
+            Some(kept) if kept.when <= self.entered => Err(Adis::AnotherField),
             Some(_) => Ok(stack.pop().map(|kept| kept.piece)),
         }
     }
@@ -1043,25 +1074,25 @@ impl Buffers {
 
 /// The digit which Backspace in a number puts back from what it took from the restore buffer: a zero for an empty
 /// buffer or what is not a digit (BKCICIADISS043).
-fn digit_of(taken: &Option<Piece>) -> Result<u8, &'static str> {
+fn digit_of(taken: &Option<Piece>) -> Result<u8, Adis> {
     match taken {
         Some(Piece::Digit { old: Some(digit), .. }) => Ok(*digit),
         Some(Piece::Text(t)) if t.len() == 1 && t[0].is_ascii_digit() => Ok(t[0]),
         None | Some(Piece::Text(_)) => Ok(b'0'),
-        Some(Piece::Digit { old: None, .. }) => Err(LENGTHENED),
-        Some(Piece::Number) => Err(NUMBER),
+        Some(Piece::Digit { old: None, .. }) => Err(Adis::Lengthened),
+        Some(Piece::Number) => Err(Adis::Number),
     }
 }
 
 /// The characters which Backspace or Delete in a text took from a buffer.
-fn text_of(taken: Option<Piece>) -> Result<Option<Vec<u8>>, &'static str> {
+fn text_of(taken: Option<Piece>) -> Result<Option<Vec<u8>>, Adis> {
     match taken {
         None => Ok(None),
         Some(Piece::Text(t)) => Ok(Some(t)),
         Some(Piece::Digit { old: Some(digit), .. }) => Ok(Some(vec![digit])),
         // Only from another field, which `pop` does not give.
-        Some(Piece::Digit { old: None, .. }) => Err(LENGTHENED),
-        Some(Piece::Number) => Err(NUMBER),
+        Some(Piece::Digit { old: None, .. }) => Err(Adis::Lengthened),
+        Some(Piece::Number) => Err(Adis::Number),
     }
 }
 
@@ -1080,8 +1111,8 @@ pub enum Reaction {
     Done,
     Refused,
     Ended(Ended),
-    /// What the key does is not known, for this reason.
-    Unsupported(&'static str),
+    /// What the key does is not settled by the manuals: a point of behaviour no manual settles.
+    Unsettled(Adis),
 }
 
 /// The fields of one ACCEPT, in the order in which they are filled in.
@@ -1210,7 +1241,7 @@ impl Form {
             }
             Key::Backspace | Key::Delete | Key::ClearField | Key::ClearToEnd | Key::Undo => match field.erase(key, inserts, &mut self.kept) {
                 Ok(did) => done(did),
-                Err(why) => Reaction::Unsupported(why),
+                Err(why) => Reaction::Unsettled(why),
             },
         }
     }
@@ -1547,19 +1578,19 @@ mod tests {
         // One which takes the decimal point too cannot be taken back.
         let plain = Kind::Edited(Editing::numeric("999.99", 5, 2, false, false).unwrap());
         let mut f = form(&plain, "123.45");
-        assert_eq!(after_keys(&mut f, &[ClearField, Right, Backspace]).2, Reaction::Unsupported(NUMBER));
+        assert_eq!(after_keys(&mut f, &[ClearField, Right, Backspace]).2, Reaction::Unsettled(Adis::Number));
         // With zero suppression, to the left of the point, other than right after typing there.
         let suppressed = Kind::Edited(Editing::numeric("ZZZ99.99", 7, 2, false, false).unwrap());
         let mut f = form(&suppressed, "   12.34");
-        assert_eq!(after_keys(&mut f, &[Right, Backspace]).2, Reaction::Unsupported(LEFT_OF_POINT));
+        assert_eq!(after_keys(&mut f, &[Right, Backspace]).2, Reaction::Unsettled(Adis::LeftOfPoint));
         let mut f = form(&suppressed, "   12.34");
-        assert_eq!(after_keys(&mut f, &[Character('9'), Right, Backspace]).2, Reaction::Unsupported(LEFT_OF_POINT));
+        assert_eq!(after_keys(&mut f, &[Character('9'), Right, Backspace]).2, Reaction::Unsettled(Adis::LeftOfPoint));
         let mut f = form(&suppressed, "   12.34");
-        assert_eq!(after_keys(&mut f, &[Right, Right, ClearToEnd, Backspace]).2, Reaction::Unsupported(NUMBER));
+        assert_eq!(after_keys(&mut f, &[Right, Right, ClearToEnd, Backspace]).2, Reaction::Unsettled(Adis::Number));
         // A digit which made the number longer typed over nothing: elsewhere it has nothing to put back.
         let mut f = form(&suppressed, "   00.00");
         assert_eq!(after_keys(&mut f, &[Character('1'), Character('2'), Character('3')]).0, "  123.00");
-        assert_eq!(after_keys(&mut f, &[Character('.'), Right, Backspace]).2, Reaction::Unsupported(LENGTHENED));
+        assert_eq!(after_keys(&mut f, &[Character('.'), Right, Backspace]).2, Reaction::Unsettled(Adis::Lengthened));
     }
 
     /// Undo brings the field back but leaves the buffers as they are: its page names none (uikeyc of Server Express
@@ -1572,7 +1603,7 @@ mod tests {
         assert_eq!(after_keys(&mut f, &[Right, Backspace]), ("CBCD".into(), 0, Reaction::Done));
         let suppressed = Kind::Edited(Editing::numeric("ZZZ99.99", 7, 2, false, false).unwrap());
         let mut f = form(&suppressed, "   12.34");
-        assert_eq!(after_keys(&mut f, &[Character('9'), Undo, Right, Backspace]).2, Reaction::Unsupported(LEFT_OF_POINT));
+        assert_eq!(after_keys(&mut f, &[Character('9'), Undo, Right, Backspace]).2, Reaction::Unsettled(Adis::LeftOfPoint));
     }
 
     /// What a buffer gives does not always fit (BKCICIADISS043 speaks of a character "not valid for the field", which
@@ -1620,7 +1651,7 @@ mod tests {
             Form::new(vec![field(&Kind::Text, a, FieldOptions::default()), second], Vec::new(), 80)
         };
         let mut f = two("AB", "CD");
-        assert_eq!(after_keys(&mut f, &[Character('x'), Tab, BackTab, Right, Backspace]).2, Reaction::Unsupported(ANOTHER_FIELD));
+        assert_eq!(after_keys(&mut f, &[Character('x'), Tab, BackTab, Right, Backspace]).2, Reaction::Unsettled(Adis::AnotherField));
         // A space is a space in both readings.
         let mut f = two("  ", "CD");
         assert_eq!(after_keys(&mut f, &[Character('x'), Tab, BackTab, Right, Backspace]), ("  ".into(), 0, Reaction::Done));
@@ -1631,14 +1662,28 @@ mod tests {
         let mut second = field(&zoned(2, 2, false), "45", FieldOptions::default());
         second.at = 80;
         let mut f = Form::new(vec![field(&Kind::Text, "ABCD", FieldOptions::default()), second], Vec::new(), 80);
-        assert_eq!(after_keys(&mut f, &[Insert, Character('x'), Tab, Delete]).2, Reaction::Unsupported(ANOTHER_FIELD));
+        assert_eq!(after_keys(&mut f, &[Insert, Character('x'), Tab, Delete]).2, Reaction::Unsettled(Adis::AnotherField));
         // An empty buffer after an earlier ACCEPT which left characters in it.
         let mut f = form(&Kind::Text, "AB").after([true, false]);
-        assert_eq!(after_keys(&mut f, &[Right, Backspace]).2, Reaction::Unsupported(EARLIER));
+        assert_eq!(after_keys(&mut f, &[Right, Backspace]).2, Reaction::Unsettled(Adis::Earlier));
         let mut f = form(&Kind::Text, "AB").after([true, false]);
         assert_eq!(after_keys(&mut f, &[Right, Delete]), ("A ".into(), 1, Reaction::Done));
         let mut f = form(&Kind::Text, "AB").after([false, true]);
-        assert_eq!(after_keys(&mut f, &[Delete]).2, Reaction::Unsupported(EARLIER));
+        assert_eq!(after_keys(&mut f, &[Delete]).2, Reaction::Unsettled(Adis::Earlier));
+    }
+
+    /// Each of these is a point of behaviour no manual settles (unspecified/screens.toml), refused at every
+    /// level with the text of the place and its code (BKCICIADISS043, uikeyc of Server Express 4.0 SP2).
+    #[test]
+    fn adis_buffers_ask_the_registry_bkciciadiss043() {
+        use cobaltite_rules::unspecified::Policy;
+        let all = [(Adis::AnotherField, "USC031", ANOTHER_FIELD), (Adis::Earlier, "USC032", EARLIER), (Adis::Number, "USC033", NUMBER), (Adis::Lengthened, "USC034", LENGTHENED), (Adis::LeftOfPoint, "USC035", LEFT_OF_POINT)];
+        for (adis, code, why) in all {
+            for policy in [Policy::default(), Policy::all(cobaltite_rules::unspecified::Level::Unguaranteed)] {
+                let text = adis.refusal(&policy);
+                assert!(text.starts_with(&format!("not supported: {why} ({code} unspecified.screens.")) && text.ends_with("; no level accepts it)"), "{text}");
+            }
+        }
     }
 
     #[test]

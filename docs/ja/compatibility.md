@@ -1343,6 +1343,8 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
 - 最後のフィールドから先に進んで終わった `ACCEPT`（`AUTO` など）の後の `CRT STATUS`：Language Reference は文字の 1（"PIC 9 DISPLAY"）、"Adis" の本は数値の 1 としています（BKCICIADISS031、032）。
 - 32 未満の文字の `DISPLAY`（何かを消去するものを除く）："Adis" の本では、そのコードの文字を表示します。たとえば 7 はひし形で、"or in some environments a space" です（BKCICIADISS011）。
 
+これらの拒否と、下のウィンドウ構文と Adis のバッファーの拒否は、どれも「マニュアルが決めていない動作」の登録表の点で、`USC003` から `USC046` です（[unspecified-behaviour.md](unspecified-behaviour.md)）。メッセージは元の文を保ち、コードと調べた場所を加えます。どれにも測定元も記録された選択もないので、`[unspecified]` や `--unspecified` のどのレベルでも受け入れません（テストは `crates/cobaltite-interp/tests/unspecified_screens.rs` と `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
+
 この 2 つの食い違いは、バージョンの間ではなく、同じバージョンの中にあります。Object COBOL 4.1 と Server Express 4.0 SP2 では、それぞれ同じバージョンの Language Reference（lrpdf2）と "Adis" の本（uiadis）の間で食い違っており、Visual COBOL 8.0 と 11.0（HRLHLHPDF205 と BKCICIADISS018、032）も同じです。Visual COBOL と Enterprise Developer 3.0 から 11.0、Net Express 3.0 から 4.0、Server Express 2.0 と 2.2 SP1 の Language Reference は同じことを書いています。microfocus.com の Visual COBOL 2.3 から 5.0 の英語ページもこれらと一致します。2026-12-17 に "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" と "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" で検索しましたが、どちらかを決めるページは見つかりませんでした。
 
 "Adis" の本（Visual COBOL 11.0、BKCICIADISS001 から 067）はさらに次のことを述べています：数字編集フィールドの打ち込めない文字の上にある `CURSOR` の位置は、その後の打ち込める次の文字へ、なければ最初のフィールドへ進みます（BKCICIADISS018）。固定形式で数値を打ち込む例は、ランタイムのテストになっています。
@@ -1407,7 +1409,7 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 
 ### GnuCOBOL の画面
 
-`--dialect GC` では、画面に対する `ACCEPT` と `DISPLAY` および `SCREEN SECTION` が、cobc 3.2 が curses と既定の構成で行うのと同じように実行されます。このいずれもマニュアルによるものではありません：360 の小さなプログラムを cobc でコンパイルし、25 行 80 桁の端末で実行して、キーを打ち込みました。[tools/screens](../../tools/screens/README.md) に、それらのプログラム、ドライバ、および観察したものがあります：キーのまとまりごとの画面の内容と色、カーソル、ベル、そしてその後の項目、`CRT STATUS`、`CURSOR` です。端末なしのテストが同じプログラムを実行して比較し、各プログラムは同じ動作をするか拒否されるかのどちらかです：243 が同じ動作をし、108 が拒否され、9 は `COB_SCREEN_ESC` のような環境の設定に依存しますが、それは読み込みません。`GC+IBM` と `GC+MF` では拒否されます。cobc は `-std=ibm` と `-std=mf` では別のものを表示するためです。コンパイルされたプログラムもこれを実行します。
+`--dialect GC` では、画面に対する `ACCEPT` と `DISPLAY` および `SCREEN SECTION` が、cobc 3.2 が curses と既定の構成で行うのと同じように実行されます。このいずれもマニュアルによるものではありません：413 の小さなプログラムを cobc でコンパイルし、25 行 80 桁の端末で実行して、キーを打ち込みました。[tools/screens](../../tools/screens/README.md) に、それらのプログラム、ドライバ、および観察したものがあります：キーのまとまりごとの画面の内容と色、カーソル、ベル、そしてその後の項目、`CRT STATUS`、`CURSOR` です。端末なしのテストが同じプログラムを実行して比較し、各プログラムは同じ動作をするか拒否されるかのどちらかです：287 が同じ動作をし、117 が拒否され、9 は `COB_SCREEN_ESC` のような環境の設定に依存しますが、それは読み込みません。`GC+IBM` と `GC+MF` では拒否されます。cobc は `-std=ibm` と `-std=mf` では別のものを表示するためです。コンパイルされたプログラムもこれを実行します。
 
 サポートしているもの：
 
@@ -1430,13 +1432,22 @@ cobc がそこで行い、こちらでも同じようにしていること：
 | フィールドが `REQUIRED` で空のとき、`FULL` で満たされていないとき、または数値が有効でないときの Enter | ベルが鳴り、カーソルはそのまま |
 | `CRT STATUS` | 0000；F1 から F12 は 1001 から 1012、Shift 付きは 1013 以降；Tab と BackTab が端に達したときは 2007 と 2008；画面にフィールドがなければ 8000；`TIMEOUT` の後は 8001 |
 | 画面のフィールド中の数値 | 数字を、空白を除いて整数として扱う；カーソルがフィールドを離れると格納された形で再表示される |
+| `BEFORE TIME` | `TIMEOUT` と同じ。単位は秒 |
+| 符号なし整数の `UPDATE` と `SIZE` | フィールドは `SIZE` 桁：表示された数値を、切り詰めるか後ろに空白を補う |
+| 符号なし整数の `SECURE`、`NO ECHO`、`UPPER`、`LOWER` | すべての桁に `*`、何も表示しない、変化なし |
+| `BELL` | それを持つ項目ごとに 1 回；フィールドが 1 つの受け付ける画面では、そのフィールドは 2 回 |
+| 受け付ける画面での `BLANK` と `ERASE` | `BLANK SCREEN` は画面を消去し、`BLANK LINE`、`ERASE EOL`、`ERASE EOS` は何もしない |
+| 数値の中での Backspace と Delete | 残りが左へ詰まり、末尾に 0 が入る |
+| 最初のフィールドの先頭での Left、最後のフィールドの末尾での Right | 最後のフィールドの末尾へ、または最初のフィールドの先頭へ |
+
+最後の 7 行は、[どのマニュアルも定めない動作](unspecified-behaviour.md)の一覧にある GnuCOBOL の行のために 2026-12-24 に測りました（ケース `u01a` から `u28e`）。
 
 次のものは拒否され、それぞれメッセージに理由が示されます：
 
-- cobc が受け付けないもの、またはクラッシュするもの：`ACCEPT` の中の `ERASE` と `BLANK`、`SCREEN SECTION` の中の `PROMPT`、`UPPER`、`LOWER`、`DISPLAY` の中での `SCREEN SECTION` の項目に対するオプション、位置指定はないがオプションを持つ `ACCEPT`。
+- cobc が受け付けないもの、またはクラッシュするもの：`ACCEPT` 文の句としての `ERASE` と `BLANK`（`SCREEN SECTION` の中のものは上の表）、`SCREEN SECTION` の中の `PROMPT`、`UPPER`、`LOWER`、`DISPLAY` の中での `SCREEN SECTION` の項目に対するオプション、位置指定はないがオプションを持つ `ACCEPT`。
 - cobc が別の場所に置くもの：画面上にない位置での `ACCEPT`、その行の中で終わらないフィールド、フィールドの内側を指す `CURSOR`、`ACCEPT` の `ON EXCEPTION` の後の `ACCEPT` または `DISPLAY`。
 - Esc。curses はその後に続くものがあるか待ち、次のキーと一緒に受け取るためです。
-- 測定した範囲を超えるものに依存するもの：受け付ける画面での、英数字以外または数字だけでない PICTURE、数値の中での Backspace と Delete、数値への挿入、最初に打ち込まれない符号、画面のフィールドに空白が打ち込まれた後の Backspace、Delete、挿入、`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`、`CONTROL`、`BEFORE TIME`、`SCREEN SECTION` の中の `OCCURS` と `SIZE`、そこでの `NO UPDATE` と `NO ECHO`、受け付ける画面での複数の `BELL`、`ACCEPT OMITTED`、`ACCEPT FROM CRT`、印字可能な ASCII 以外の文字、および 2 進数とパック 10 進数のバイト。
+- 測定した範囲を超えるものに依存するもの：受け付ける画面での、英数字以外または数字だけでない PICTURE、空白を含む数値の中での Backspace と Delete、数値への挿入、最初に打ち込まれない符号、画面のフィールドに空白が打ち込まれた後の Backspace、Delete、挿入、`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`、`CONTROL`、`SCREEN SECTION` の中の `OCCURS` と `SIZE`、そこでの `NO UPDATE` と `NO ECHO`、フィールドがないか複数ある受け付ける画面での `BELL`、`UPDATE` 付きの `BLANK WHEN ZERO`、`ACCEPT OMITTED`、`ACCEPT FROM CRT`、印字可能な ASCII 以外の文字、および 2 進数とパック 10 進数のバイト。
 
 端末がない場合は、入力の記述に[キー](input.md#キー)が必要であり、その場合 `TIMEOUT` は拒否されます。
 
