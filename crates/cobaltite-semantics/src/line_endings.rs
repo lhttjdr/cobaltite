@@ -47,6 +47,16 @@ pub struct Found {
 /// The text of the warning at a lone CR with text after it.
 pub const LONE_CR: &str = "this CR ends no line, so what follows it is part of this line, though an editor may show it on a line of its own";
 
+/// The codes of the points of the line endings: USR001 (Micro Focus) and USR002 (the other dialects).
+pub const POINTS: [&str; 2] = ["USR001", "USR002"];
+
+/// Whether `text` is that of a warning which [`decide`] found, as a message of the parse has it: an accepted point,
+/// whose text begins with its code, or [`LONE_CR`]. For those who have only the messages, as the index of
+/// `export` and `find` (T0429).
+pub fn is_warning(text: &str) -> bool {
+    text == LONE_CR || POINTS.iter().any(|code| text.strip_prefix(code).is_some_and(|rest| rest.starts_with(' ')))
+}
+
 /// The files of a parse whose lines do not all end alike, as the reader found them
 /// (`CharCodes::endings`), decided with the policy of `rules`; `terminal` if the source gives
 /// SOURCEFORMAT"TERMINAL" ([`crate::names_terminal_format`]). Text not read from a file has none.

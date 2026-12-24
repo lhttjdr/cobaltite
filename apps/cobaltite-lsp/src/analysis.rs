@@ -61,7 +61,7 @@ impl OnDisk<'_> {
     /// The word at a line and column.
     fn location(&mut self, resource: &str, line: u32, column: u32) -> Option<Location> {
         let settings = self.settings;
-        let read = || Some((Url::from_file_path(resource).ok()?, Text::new(&read_source(resource, settings).ok()?)));
+        let read = || Some((Url::from_file_path(resource).ok()?, Text::new(&read_source(resource, settings).ok()?, cobaltite_backend::session::cr_ends_lines(settings))));
         let (uri, text) = self.read.entry(resource.to_string()).or_insert_with(read).as_ref()?;
         let start = text.offset_at(line, column);
         Some(Location::new(uri.clone(), text.range(start, text.word_end(start))))
@@ -84,7 +84,7 @@ impl Analysis {
     /// `resource` has to be the name which the parser has for the file, see
     /// [`cobaltite_core::sources::canonical_name`].
     pub fn new(backend: Arc<CobaltiteBackend>, resource: String, source: String, settings: ParserSettings) -> Analysis {
-        let text = Text::new(&source);
+        let text = Text::new(&source, cobaltite_backend::session::cr_ends_lines(&settings));
         let mut a =
             Analysis { diagnostics: Vec::new(), symbols: Vec::new(), backend, text, resource, settings, found: None, encoding: Vec::new(), storage: None };
         a.storage = cobaltite_project::storage_unknown(&a.settings);

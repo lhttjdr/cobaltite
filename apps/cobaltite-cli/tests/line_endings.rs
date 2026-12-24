@@ -353,18 +353,125 @@ fn terminal_format_from_outside_guid_69ac447d() {
     assert!(code != Some(0) && out.is_empty() && err.contains("HRCDRHCDIR63") && !err.contains("USR001"), "{code:?} {out} {err}");
 }
 
-/// analyze (the graph for the indexer, read through the backend as export is): a refused file gives no graph, only
-/// why, at its place; with USR001 accepted it is read with a CR ending a line, as run reads it.
+/// The cobaltite.toml of a project of MIX.cbl in `dialect`, with the policy `unspecified` (as `USR001 = "unguaranteed"`).
+fn project(f: &Folder, dialect: &str, unspecified: &str) {
+    let policy = if unspecified.is_empty() { String::new() } else { format!("\n[unspecified]\nrules = {{ {unspecified} }}\n") };
+    let toml = format!("[project]\nname = \"endings\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"{dialect}\"\n{policy}");
+    std::fs::write(f.0.join("cobaltite.toml"), toml).unwrap();
+}
+
+/// The entry of MIX.cbl in the manifest of `analyze -o <out>`.
+fn unit_entry(f: &Folder, out: &str) -> Value {
+    let manifest = document(&std::fs::read_to_string(f.0.join(out).join("manifest.json")).unwrap());
+    manifest["units"]["MIX.cbl"].clone()
+}
+
+/// analyze (the graph for the indexer, read through the backend): a refused file gives no graph, only why, at its
+/// place, as the error of its unit; with USR001 accepted it is read with a CR ending a line, as run reads it, and the
+/// warning of the point is the list `warnings` of its unit in the manifest, as `check --json` names it, and on
+/// standard error (T0429). GC reads it as GnuCOBOL 3.2 does, with the warning at the lone CR (check.source.lone-cr).
 #[test]
 fn analyze_decides_the_line_endings_usr001() {
     let f = Folder::new("analyze", "MIX.cbl", program(CALL).as_bytes());
-    std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"endings\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
+    project(&f, "mf", "");
     let (_, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "graph"]);
     let column = COMMENT.len() + 1;
-    assert!(err.contains(&format!("MIX.cbl:4:{column}: a source with lines which do not all end in the same way, from here on (USR001 ")), "{out} {err}");
-    std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"endings\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n\n[unspecified]\nrules = { USR001 = \"unguaranteed\" }\n").unwrap();
+    let refusal = format!("MIX.cbl:4:{column}: a source with lines which do not all end in the same way, from here on (USR001 ");
+    assert!(err.contains(&refusal), "{out} {err}");
+    let unit = unit_entry(&f, "graph");
+    assert!(unit["errors"].as_array().unwrap().iter().any(|e| e.as_str().unwrap().contains(&refusal)), "{unit}");
+    assert_eq!((&unit["programs"], &unit["warnings"]), (&json!([]), &json!([])), "{unit}");
+    project(&f, "mf", "USR001 = \"unguaranteed\"");
     let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "graph2"]);
-    assert!(code == Some(0) && !err.contains("USR001"), "{out} {err}");
+    assert_eq!(code, Some(0), "{out} {err}");
+    let unit = unit_entry(&f, "graph2");
+    assert_eq!((&unit["errors"], &unit["programs"]), (&json!([]), &json!(["program:MIX"])), "{unit}");
+    let warnings = unit["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{unit}");
+    // The shape of the warning of check --json, as the indexer reads both.
+    let (_, out, _) = cobaltite(&f.0, &["check", "--json", "--dialect", "MF", "--unspecified", "USR001=unguaranteed", "MIX.cbl"]);
+    let d = document(&out);
+    assert_eq!(warnings[0], *with_id(&d, "USR001")[0], "{unit} {d}");
+    let w = &warnings[0];
+    assert_eq!((&w["severity"], &w["kind"], &w["name"], &w["class"], &w["level"], &w["source"]), (&json!("warning"), &json!("unspecified"), &json!("unspecified.source.mixed-line-endings"), &json!("unknown"), &json!("unguaranteed"), &Value::Null), "{w}");
+    assert_eq!((&w["position"]["file"], &w["position"]["copy"]), (&json!("MIX.cbl"), &json!([])), "{w}");
+    assert!(w["text"].as_str().unwrap().contains("GUID-69AC447D"), "{w}");
+    assert!(err.contains(&format!("MIX.cbl:{}:{}: warning: USR001 ", w["position"]["line"], w["position"]["column"])), "{err}");
+    project(&f, "gc", "");
+    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "graph3"]);
+    assert_eq!(code, Some(0), "{out} {err}");
+    let unit = unit_entry(&f, "graph3");
+    let lone = json!({ "severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text": "this CR ends no line, so what follows it is part of this line, though an editor may show it on a line of its own", "position": { "file": "MIX.cbl", "line": 6, "column": 18, "copy": [] } });
+    assert_eq!(unit["warnings"], json!([lone]), "{unit}");
+    let (_, out, _) = cobaltite(&f.0, &["check", "--json", "--dialect", "GC", "MIX.cbl"]);
+    assert_eq!(*with_id(&document(&out), "check.source.lone-cr")[0], lone, "{out}");
+    // An upper layer (--base): a unit analyzed again tells its warnings too; one reused keeps them in the manifest.
+    let base = f.0.join("graph3").join("manifest.json");
+    std::fs::write(f.0.join("MIX.cbl"), program("           CALL \"NOT-HERE\".")).unwrap();
+    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "upper", "--base", base.to_str().unwrap()]);
+    assert_eq!(code, Some(0), "{out} {err}");
+    assert!(err.contains("MIX.cbl:6:18: warning: this CR ends no line"), "{err}");
+    assert_eq!(unit_entry(&f, "upper")["warnings"], json!([lone]));
+    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "upper2", "--base", f.0.join("upper").join("manifest.json").to_str().unwrap()]);
+    assert!(code == Some(0) && !err.contains("this CR ends no line"), "{out} {err}");
+    assert_eq!(unit_entry(&f, "upper2")["warnings"], json!([lone]));
+}
+
+/// export (and find, through the same index of the backend): a refused file gives nothing of its calls, only why, at
+/// its place; with USR001 accepted its calls are there and the warning of the point is on standard error, as export
+/// writes no document (T0429).
+#[test]
+fn export_decides_the_line_endings_usr001() {
+    let f = Folder::new("export", "MIX.cbl", program(CALL).as_bytes());
+    project(&f, "mf", "");
+    let (code, out, err) = cobaltite(&f.0, &["export", "--project", ".", "--no-cache", "-o", "csv"]);
+    let column = COMMENT.len() + 1;
+    assert!(err.contains(&format!("MIX.cbl:4:{column}: a source with lines which do not all end in the same way, from here on (USR001 ")), "{code:?} {out} {err}");
+    let external = std::fs::read_to_string(f.0.join("csv").join("external.csv")).unwrap();
+    assert!(!external.contains("NOT-THERE"), "{external}");
+    let (_, out, err) = cobaltite(&f.0, &["find", "callees", "MIX", "--project", ".", "--no-cache"]);
+    assert!(err.contains("(USR001 ") && !out.contains("NOT-THERE"), "{out} {err}");
+    project(&f, "mf", "USR001 = \"unguaranteed\"");
+    let (code, out, err) = cobaltite(&f.0, &["export", "--project", ".", "--no-cache", "-o", "csv2"]);
+    assert_eq!(code, Some(0), "{out} {err}");
+    let external = std::fs::read_to_string(f.0.join("csv2").join("external.csv")).unwrap();
+    assert!(external.contains("NOT-THERE"), "{external}");
+    assert!(err.contains(": warning: USR001 ") && err.contains("GUID-69AC447D") && !err.contains("a source with"), "{err}");
+    let (code, out, err) = cobaltite(&f.0, &["find", "callees", "MIX", "--project", ".", "--no-cache"]);
+    assert!(code == Some(0) && out.contains("NOT-THERE") && err.contains(": warning: USR001 "), "{code:?} {out} {err}");
+}
+
+/// parse, query, batch, unknown and dialects decide it as check does (T0429): refused, the refusal is all that is
+/// told of the file, not the messages, the tree, the hits or the row of a reading which is refused, even where that
+/// reading does not parse. They take no --unspecified, so only GC reads such a file, as GnuCOBOL 3.2 does, with the
+/// warning at a lone CR with text after it.
+#[test]
+fn parse_and_query_decide_the_line_endings_usr001_usr002() {
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. U.\r\n      * X\r       PROCEDURE DIVISION.\r\n           DISPLAY \"U\".\r\n           STOP RUN.\r\n";
+    let f = Folder::new("parse", "U.cbl", text.as_bytes());
+    for (dialect, code_of) in [(&[][..], "USR002"), (MF, "USR001")] {
+        let point = format!("U.cbl:3:10: a source with a CR which ends no line, from here on ({code_of} ");
+        for command in [&["parse"][..], &["query", "//displayStatement"]] {
+            let (code, out, err) = cobaltite(&f.0, &[command, dialect, &["U.cbl"]].concat());
+            assert!(code == Some(1) && out.is_empty() && err.contains(&point), "{command:?} {dialect:?}: {code:?} {out} {err}");
+            assert_eq!(err.lines().count(), 1, "{command:?} {dialect:?}: {err}");
+        }
+        // These end with a summary on standard error: the file failed, and nothing else of it is told.
+        for command in ["unknown", "dialects", "batch"] {
+            let (code, out, err) = cobaltite(&f.0, &[&[command][..], dialect, &["U.cbl"]].concat());
+            assert_eq!(code, Some(1), "{command} {dialect:?}");
+            assert!(err.lines().next().is_some_and(|l| l.contains(&point)) && err.contains("1 files, 1 failed to parse") && !err.contains("Could not parse"), "{command} {dialect:?}: {err}");
+            assert!(!out.contains("U.cbl"), "{command} {dialect:?}: {out}");
+        }
+        // With --expected too: a refused file has no row to compare, and fails the run.
+        std::fs::write(f.0.join("expected.tsv"), "header\nU.cbl\tanything\n").unwrap();
+        let (code, _, err) = cobaltite(&f.0, &[&["batch", "--expected", "expected.tsv"][..], dialect, &["U.cbl"]].concat());
+        assert!(code == Some(1) && err.contains(&point), "batch --expected {dialect:?}: {code:?} {err}");
+    }
+    let mix = Folder::new("parse-gc", "MIX.cbl", program(CALL).as_bytes());
+    let (code, out, err) = cobaltite(&mix.0, &["query", "--dialect", "GC", "//displayStatement", "MIX.cbl"]);
+    assert!(code == Some(0) && out.contains("MIX.cbl:7\tdisplayStatement") && !out.contains("HIDDEN"), "{code:?} {out} {err}");
+    assert!(err.contains("MIX.cbl:6:18: warning: this CR ends no line") && !err.contains("(USR00"), "{err}");
 }
 
 /// The refusal comes before the parse is told: a lone CR which takes PROCEDURE DIVISION into a comment makes the

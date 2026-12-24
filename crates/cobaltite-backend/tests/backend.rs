@@ -841,6 +841,66 @@ fn mixed_line_endings_usr002() {
     check_consistency(&r);
 }
 
+/// The parse of a file, as the desktop application asks for it, decides its line endings as the command line does
+/// (T0411, T0429): refused by default (USR002; USR001 for Micro Focus), nothing of it is given, only why; accepted, the
+/// warning of the point is among the messages, at its place; GC reads it as GnuCOBOL 3.2 does, with the warning at
+/// the lone CR with text after it (check.source.lone-cr).
+#[test]
+fn the_parse_of_a_file_decides_the_line_endings_usr001_usr002() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-backend-endings-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("MIX.cbl");
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. MIX.\r\n       PROCEDURE DIVISION.\r\n      * A COMMENT LINE\n           DISPLAY \"A\".\r\n      * A LONE CR\r           DISPLAY \"HIDDEN\".\r\n           STOP RUN.\r\n";
+    std::fs::write(&path, text).unwrap();
+    let path = path.to_string_lossy().into_owned();
+    let b = CobaltiteBackend::new();
+    let parse = |settings: ParserSettings| b.parse(&ParseRequest { path: path.clone(), settings });
+    let refused = parse(ParserSettings::default()).unwrap_err().message;
+    assert!(refused.contains("MIX.cbl:4:23: a source with lines which do not all end in the same way, from here on (USR002 "), "{refused}");
+    let mf = ParserSettings { dialect: Dialect::Mf, ..Default::default() };
+    let refused = parse(mf.clone()).unwrap_err().message;
+    assert!(refused.contains("(USR001 "), "{refused}");
+    let accepted = parse(ParserSettings { unspecified_command: vec!["USR001=unguaranteed".into()], ..mf }).unwrap();
+    let warnings: Vec<&Message> = accepted.messages.iter().filter(|m| m.text.starts_with("USR001 ")).collect();
+    assert_eq!(warnings.len(), 1, "{:?}", accepted.messages);
+    assert_eq!(warnings[0].severity, Severity::Warning);
+    assert!(warnings[0].text.contains("GUID-69AC447D") && warnings[0].resource.as_deref().is_some_and(|r| r.ends_with("MIX.cbl")), "{:?}", warnings[0]);
+    let gc = parse(ParserSettings { dialect: Dialect::Gc, ..Default::default() }).unwrap();
+    let lone: Vec<&Message> = gc.messages.iter().filter(|m| m.text == cobaltite_semantics::line_endings::LONE_CR).collect();
+    assert_eq!(lone.iter().map(|m| (m.line, m.column)).collect::<Vec<_>>(), [(Some(6), Some(18))], "{:?}", gc.messages);
+    assert!(!gc.messages.iter().any(|m| m.text.starts_with("USR00")), "{:?}", gc.messages);
+    // The batch of the desktop application and the program ids of analyze give nothing of a refused file, only why.
+    let row = b.batch_row(&path, &ParserSettings::default());
+    assert!(row.status != FileStatus::Ok && row.messages.iter().any(|m| m.severity == Severity::Error && m.text.contains("(USR002 ")), "{row:?}");
+    let (ids, _) = b.top_program_ids(&IndexJob { file: path.clone(), settings: ParserSettings::default() });
+    assert!(ids.unwrap_err().message.contains("(USR002 "));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The text of an editor (parse_text, parse_again; preprocessing or not) is read with the reading of a lone CR of its
+/// own settings, whatever the same backend parsed before in another dialect (T0429): with USR001 accepted a lone CR
+/// ends a line (GUID-69AC447D), in GC it does not.
+#[test]
+fn the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d() {
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. P.\r\n      * X\r       PROCEDURE DIVISION.\r\n           DISPLAY \"U\".\r\n           STOP RUN.\r\n";
+    let b = CobaltiteBackend::new();
+    let display = |r: &ParseResult| {
+        let chars: Vec<char> = r.text.chars().collect();
+        r.tokens.iter().find(|t| chars[t.start..t.end].iter().collect::<String>() == "DISPLAY").map(|t| t.line)
+    };
+    for preprocessing in [false, true] {
+        let gc = ParserSettings { dialect: Dialect::Gc, preprocessing, ..Default::default() };
+        let mf = ParserSettings { dialect: Dialect::Mf, unspecified_command: vec!["USR001=unguaranteed".into()], preprocessing, ..Default::default() };
+        for _ in 0..2 {
+            assert_eq!(display(&b.parse_text("p.cbl", text.to_string(), &gc).unwrap()), Some(4), "GC: {preprocessing}");
+            assert_eq!(display(&b.parse_text("p.cbl", text.to_string(), &mf).unwrap()), Some(5), "MF: {preprocessing}");
+            assert_eq!(display(&b.parse_again("q.cbl", text.to_string(), &gc).unwrap()), Some(4), "GC again: {preprocessing}");
+            assert_eq!(display(&b.parse_again("r.cbl", text.to_string(), &mf).unwrap()), Some(5), "MF again: {preprocessing}");
+        }
+    }
+}
+
 /// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED; 3.0 is not
 /// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), the backend gives no offsets and lengths, in the
 /// layouts and the declarations alike, and says why once, as `cobaltite layout` refuses such a version (T0415,

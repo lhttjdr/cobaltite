@@ -64,6 +64,7 @@
       "file": "units/src/payroll.cbl.cgu.gz",
       "errors": [],
       "bad_bytes": [],
+      "warnings": [],
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
       "not_found": []
@@ -81,6 +82,13 @@
 单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`level` 是 `full` 或 `summary`（[摘要级别](#摘要级别)）。`format` 与本 cobaltite 的格式（12）不同、或 `level` 不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
 
 单元条目的 `bad_bytes` 列出源文件及其包含的文件中不是该编码字符的字节，每一处为 `{"file", "line", "column", "text", "in"}`（`in` 为 `comment` 或 `program`），位置是其 U+FFFD 所在处；图中那里是 U+FFFD（[input.md](../../using/input/README.md#源程序的编码)）。
+
+单元条目的 `warnings` 列出读取中图所不显示的警告，每条的形式与 `check --json` 给出的诊断相同（[json.md](../../using/json.md)）；`analyze` 也把它所解析的单元的警告输出到标准错误（使用 `--base` 时，从基础层复用的单元在 manifest 中保留其警告，不再输出）：
+
+- 因换行符而被接受的、没有手册规定的行为的点 `USR001` 或 `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`；
+- 其所在行后面还有文本的单独 CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。
+- `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目；`copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。
+- 被拒绝的文件没有警告：其单元在 `errors` 中有拒绝，没有程序（[input.md](../../using/input/README.md#line-endings)）。
 
 底层目录里有：
 

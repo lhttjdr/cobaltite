@@ -106,6 +106,29 @@ pub struct Unit {
     /// The bytes of the source and of what it includes which are no character of the encoding, which
     /// the graph reads as U+FFFD: filled in by whoever parsed the source.
     pub bad_bytes: Vec<BadBytes>,
+    /// The warnings of what was read which the graph does not show, such as a point of behaviour no manual settles
+    /// which was accepted (USR001, USR002 of the line endings, T0429): filled in by whoever parsed the source.
+    pub warnings: Vec<Warning>,
+}
+
+/// A warning of what was read for a unit, at its place.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Warning {
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    /// As `check --json` names it: the code of the point (`USR001`), or the ID of the warning
+    /// (`check.source.lone-cr`).
+    pub id: String,
+    /// As `check --json` has it: `unspecified` for a point, else the kind of the warning (`source`).
+    pub kind: String,
+    /// Of a point: its name, its class, the level which accepted it and, with `measured`, the source as name and
+    /// version; `None` otherwise.
+    pub name: Option<String>,
+    pub class: Option<String>,
+    pub level: Option<String>,
+    pub source: Option<(String, String)>,
+    pub text: String,
 }
 
 /// Bytes which are no character of the encoding, where the parser has their U+FFFD.
@@ -130,7 +153,7 @@ pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
 /// [`unit`], in the same order.
 pub fn unit_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Unit {
     let g = build_with(tree, model, source, with_reaches);
-    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new() }
+    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new(), warnings: Vec::new() }
 }
 
 /// Where the source file is.
