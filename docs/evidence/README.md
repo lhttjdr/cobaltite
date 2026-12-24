@@ -808,3 +808,37 @@ Ruled out: Google and DuckDuckGo captchas and the 403 of www.ibm.com were not by
   So cobc compares the value as if moved to digits of its own size. The GC dialect still refuses it; following cobc there is a separate runtime change.
 - **Searched**: local reference/micro-focus (ED 2.1 en/ja, 2.2 to 2.3 U2 ja, VC 2.3 U2 to 12.0), reference/iso (X3.23-1985, FCD 1989:2001), reference/ibm (Enterprise COBOL 4.2, 6.4), reference/gnucobol (GnuCOBOL Manual 3.2-dev, OpenCOBOL 1.1 Programmers Guide), 2026-12-25. The local Micro Focus manuals settle the question, so no web search was needed.
 - **Tests**: `arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c` (cobaltite-interp, `tests/micro_focus.rs`); `arithmetic_expression_compared_with_characters_by_dialect_vi_55` (IBM, ISO 1985 and GC, `tests/gnucobol.rs`).
+
+<a id="length-nchar-t0443"></a>
+
+## Micro Focus: FUNCTION LENGTH of NCHAR and DBCS items and literals (T0443, 2026-12-25)
+
+No Micro Focus page says in so many words what LENGTH returns for an NCHAR or DBCS item or literal. For items the evidence points to characters, for NCHAR and DBCS literals nothing settles it, and COBOL 3.2 forbids DBCS arguments.
+
+What the pages say:
+
+- LENGTH, from Object COBOL 4.1 to Visual COBOL 11.0 (lrpdf7 of OC 4.1, NE 3.0 to 4.0, SE 1.0 to 2.2 SP1 and SE40 on amc; lhpdf70o of NE 5.0, 5.1 WP1, SE 4.0 SP1 to 5.1 WP2, SE 5.1 ja; HRLHLHPDF70O of ED 2.1 en and 2.1 to 11.0 ja; VC 11.0 `ticpU4pG~nzD4cO9Pbadsg`): "If argument-1 is an alphanumeric literal or is an elementary data item of class other than national ... the length of argument-1 in alphanumeric character positions"; national items and literals in national character positions. Argument-1 "can be a nonnumeric literal or a data item of any class or category". OC 4.1, NE 3.0 and 3.1 have the same rule in another order ("Otherwise, if argument-1 is an alphanumeric literal or an elementary data item"). The wording of NE 5.1 WP1 and ED 2.1 is the same, so 2.1 settles nothing that level 15 does not.
+- LENGTH in COBOL 3.2 (Language Reference, Issue 14 April 1994, HP's reprint for MPE/iX 5.0, `language-reference-48.htm`): "the length of argument-1 in character positions", and under Arguments "For MF only: It must not be DBCS."
+- The NCHAR chapter (lhedbc01 of NE 3.1 on the Wayback Machine, NE 5.1 WP1, SE 4.0 ja `atedbc.htm` on amc, SE 5.1 ja; HRLHLHEDBC01 of ED 2.1 to 11.0; COBOL 3.2 `additional-topics-45.htm`): "each "N", "B", "/" or "0" represents one 2-byte character position. Except where otherwise stated, the length of the data item for all purposes is the number of "N"s, "B"s, "/"s and "0"s"; reference modification counts "DBCS characters, not bytes"; INSPECT tallying of an NCHAR item counts "DBCS characters, not bytes" (lhedbc0w); an NCHAR literal in a VALUE clause "must not exceed the size given by the PICTURE character-string" (HRLHLHEDBC0P, lhedbc0p).
+- The DBCS chapter (lhdbcs01, HRLHLHDBCS01S010, COBOL 3.2 `additional-topics-31.htm`): the same rule for "G" and "B".
+- NCHAR and DBCS literals: "a fourth type of literal in addition to the nonnumeric, numeric and national literals"; "All DBCS literals can be used wherever nonnumeric literals can be used" (lhedbc01 "Category of NCHAR Literals", HRLHLHDBCS01S014). A mixed literal is alphanumeric, "not NCHAR". The N-literal under DBCS is "equivalent to the DBCS literal" (lhdbcs01, HRLHLHDBCS01S012).
+- Character position: "The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY" (glossary lrglos, lhglos01, HRLHLHGLOS01). The concepts chapter writes "Extra character positions (bytes)" and "Character-Position (Byte) Storage Assignment" (lhclan, NE 5.1 WP1).
+- White paper 074 of AMC Software Japan, "UTF-8 標準の Linux 上での COBOL の活用手法" (MFWPV3-2402-00MFB, February 2024, written for Visual COBOL 2.2 Update 2): it names PIC G and N USAGE DISPLAY-1 and PIC N USAGE JAPANESE/NCHAR as "２バイト文字項目"; `FUNCTION LENGTH("あいうえお")` gives 10 under SJIS and 15 under UTF-8; for the double-byte items, USAGE NATIONAL lets LENGTH "UTF-8 環境に移行後も同様に ... 文字数単位で計数させることが可能". So for those items LENGTH counts characters under SJIS. Kept as `reference/micro-focus/other-books/t0443/white_paper_074.pdf`.
+
+Conclusions:
+
+- NCHAR item (NCHAR"1", NCHAR"2") and DBCS item: characters. The chapter rule "for all purposes" and white paper 074 say characters. Bytes rests only on reading "alphanumeric character positions" through the glossary, and no page says bytes for these classes.
+- NCHAR literal (quoted DBCS characters under NCHAR, N"..." under NCHAR) and DBCS literal (G"...", N"..." under DBCS): not settled, at every level. LENGTH names only alphanumeric and national literals. The literal chapters only say where the literals may be used. The VALUE rule measures the literal against the PICTURE size, which counts characters. White paper 074 measures only an alphanumeric literal. This makes a refused unspecified point.
+- A quoted literal of DBCS characters without NCHAR is a mixed literal, which is alphanumeric: bytes (HRLHLHPDF70O; white paper 074, 10 under SJIS).
+- COBOL 3.2 (`MF:3.2`): LENGTH of a DBCS item or literal is refused ("It must not be DBCS"). For NCHAR items, "character positions" together with the chapter's "2-byte character position" reads as characters.
+
+Searched without result (2026-12-25):
+
+- Local `reference/micro-focus/`: every folder with a LENGTH page or an NCHAR or DBCS chapter (above), the Japanese SE 2.2, 4.0 SP1, 5.0 and 5.1 folders, the release notes of COBOL 3.2.20 and 4.0.5 (DG/UX) and 3.2 (Sun), the COBOL 3.2 Getting Started and Compatibility Guide, `VC_compatibility_nxsx_vc8.0.pdf` and the 196 AMC FAQ pages of T0424. None says what LENGTH returns for an NCHAR or DBCS operand. BYTE-LENGTH (VC 11.0) is defined in bytes and says nothing of LENGTH.
+- amc.rocketsoftware.co.jp with curl: `manuals/SE40/atdbcs.htm`, `SE40/atedbc.htm`, `SE40/lrpdf7.htm`, `SE40/prnals.htm`, `SE50/prnals.htm` (各国語対応 chapter: nothing on LENGTH), white papers 059 (Unicode: only ULENGTH) and 074 (above).
+- microfocus.com `documentation/net-express/nx31books/atedbc.htm`, `atdbcs.htm`: 404 to curl and 403 to WebFetch. Wayback (`web.archive.org/web/2010id_/…`, captures of 2021-06-22) gives both, with the same text as NE 5.1 WP1.
+- WebSearch: "Micro Focus COBOL FUNCTION LENGTH PIC N NCHAR returns bytes or characters" and "Micro Focus COBOL PIC N NCHAR LENGTH関数 バイト数 文字数". The hits were the LENGTH, LENGTH-AN, BYTE-LENGTH, NCHAR and DBCS pages listed above, and IBM pages.
+- Browser (Playwright MCP, headless Chromium):
+  - Yahoo! JAPAN: `"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`, `site:amc.rocketsoftware.co.jp LENGTH "PIC N"`, `COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`, `site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`. They gave the SE 4.0 `atdbcs.htm`, SE 5.0 `prnals.htm` and white papers 059 and 074, plus Hitachi, IBM and Fujitsu pages. The last query gave no hits.
+  - Bing: `"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"` and `Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`. The results had nothing to do with the query (Zhihu, Microsoft, Wikipedia).
+  - Google and DuckDuckGo were not tried because they show captchas (T0435).
