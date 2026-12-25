@@ -549,16 +549,6 @@ refused with an error. Still missing, with what is probably needed most first:
 
 ## Syntax of Micro Focus
 
-Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered: level 78
-constants whose expressions need the
-place of an item outside of the LINKAGE SECTION and EXTERNAL records (`NEXT`, `START OF`, which there count from the
-start of the DATA DIVISION or of the LOCAL-STORAGE SECTION, and how the records are placed in it is not told: the
-directive ALIGN only says that a level 01 item starts a multiple of its bytes after the one before), `LENGTH OF` an item
-with `OCCURS` (one occurrence or all? "the size of the storage allocated for" it, HRLHLHPDF40R and lrpdf4 of Net
-Express 4.0, Server Express 2.0 and Object COBOL 4.1, and "the current number of bytes of storage used by" it,
-HRLHLHCLANU020 and lrclan, do not tell). Both are to become points of the registry, asked for where the constant
-is used (`crates/cobaltite-ir/src/operands.rs`, after T0480) (T0463).
-
 No manual we have tells of this, which is accepted because programs have it: a prototype or method with data but
 without the header of its section (T0463).
 

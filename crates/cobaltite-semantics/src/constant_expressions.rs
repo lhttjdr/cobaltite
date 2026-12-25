@@ -255,6 +255,7 @@ fn length(text: &str) -> Option<i64> {
 pub(crate) fn after_layout(p: &mut Program) {
     let logic = p.settings.rules.constant_logic;
     let compiled = date_compiled(&p.settings);
+    let is_micro_focus = cobaltite_rules::options::is_micro_focus(&p.settings.rules) && !p.settings.acu;
     // Those which are offsets in a record whose place is not known: they have no value, but those
     // after them may, as `NEXT - START OF R`.
     let mut relative: Vec<Option<Number>> = vec![None; p.constants.len()];
@@ -263,23 +264,46 @@ pub(crate) fn after_layout(p: &mut Program) {
         if integer(&p.constants[i].value).is_some() {
             continue;
         }
+        // What made it have no value, for the point of the registry: an offset in a record whose place is not known
+        // (UDT047), or LENGTH OF an item with OCCURS (UDT048), here or in a constant it names.
+        let (met_offset, met_table) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
         let earlier = |n: &str| {
             let j = p.constants[..i].iter().rposition(|c| c.name == n)?;
+            met_offset.set(met_offset.get() || p.constants[j].unknown == Some("UDT047") || relative[j].is_some_and(|r| r.record.is_some()));
+            met_table.set(met_table.get() || p.constants[j].unknown == Some("UDT048"));
             relative[j].or_else(|| integer(&p.constants[j].value).map(Number::plain))
         };
-        let length = |n: &str| item_length(p, n, &[]);
-        let offset = |name: Option<&str>| match name {
-            Some(n) => {
-                let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
-                let (id, _) = named.next().filter(|_| named.next().is_none())?;
-                let (layout, record) = known_offset(p, id)?;
-                Some(Number { record, n: i64::try_from(layout.offset).ok()? })
-            }
-            None => next(p, &p.constants[i].node),
+        let length = |n: &str| {
+            let mut named = p.items.iter().filter(|item| item.name.as_deref() == Some(n));
+            let is_table = named.next().filter(|_| named.next().is_none()).is_some_and(|item| item.occurs.is_some());
+            met_table.set(met_table.get() || is_table);
+            item_length(p, n, &[])
         };
-        match evaluate(&clause, logic, compiled, &earlier, &length, &offset) {
+        let offset = |name: Option<&str>| {
+            let found = match name {
+                Some(n) => {
+                    let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
+                    let (id, _) = named.next().filter(|_| named.next().is_none())?;
+                    let (layout, record) = known_offset(p, id)?;
+                    Some(Number { record, n: i64::try_from(layout.offset).ok()? })
+                }
+                None => next(p, &p.constants[i].node),
+            };
+            met_offset.set(met_offset.get() || found.is_some_and(|f| f.record.is_some()));
+            found
+        };
+        let value = evaluate(&clause, logic, compiled, &earlier, &length, &offset);
+        let unknown = match (met_table.get(), met_offset.get()) {
+            (true, _) => Some("UDT048"),
+            (false, true) => Some("UDT047"),
+            (false, false) => None,
+        };
+        match value {
             Some(Number { record: None, n }) => p.constants[i].value = n.to_string(),
-            v => relative[i] = v,
+            v => {
+                relative[i] = v;
+                p.constants[i].unknown = unknown.filter(|_| is_micro_focus);
+            }
         }
     }
 }

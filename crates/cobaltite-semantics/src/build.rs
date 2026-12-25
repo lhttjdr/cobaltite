@@ -163,7 +163,7 @@ fn program(
     for d in directives {
         let Some((name_node, value)) = constant_of_directive(d) else { continue };
         let name = name_node.all_text().trim().to_uppercase();
-        p.constants.push(Constant { name: name.clone(), node: d.clone(), name_node, global: true, value, by_directive: true });
+        p.constants.push(Constant { name: name.clone(), node: d.clone(), name_node, global: true, value, by_directive: true, unknown: None });
         p.define(&name, Definition::Constant(p.constants.len() - 1));
     }
     // [MF OO COBOL] The data of Base of the class library, for a class which inherits WITH DATA from
@@ -174,7 +174,7 @@ fn program(
             if p.names.contains_key(name) {
                 continue;
             }
-            p.constants.push(Constant { name: name.to_string(), node: class.clone(), name_node: class.clone(), global: true, value: value.to_string(), by_directive: false });
+            p.constants.push(Constant { name: name.to_string(), node: class.clone(), name_node: class.clone(), global: true, value: value.to_string(), by_directive: false, unknown: None });
             p.define(name, Definition::Constant(p.constants.len() - 1));
         }
     }
@@ -212,6 +212,7 @@ fn program(
                         global: c.global,
                         value: c.value.clone(),
                         by_directive: c.by_directive,
+                        unknown: c.unknown,
                     });
                     p.define(&name, Definition::Constant(p.constants.len() - 1));
                 }
@@ -964,6 +965,7 @@ impl DataBuilder<'_> {
             global: node.has_child("globalClause"),
             value,
             by_directive: false,
+            unknown: None,
         });
         self.p.define(&name, Definition::Constant(self.p.constants.len() - 1));
     }

@@ -1476,6 +1476,19 @@ fn binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpd
     assert!(errors.iter().any(|e| e.starts_with("not supported: N has USAGE BINARY(1), with fewer bytes than its picture needs") && e.contains(point)), "{errors:?}");
 }
 
+/// The points UDT047 and UDT048 (HRLHLHPDF40R): Java refuses a level 78 constant with NEXT or START OF an item outside
+/// the LINKAGE SECTION and EXTERNAL records, and one with LENGTH OF an item with OCCURS, before anything is translated,
+/// with the refusals `run` gives (`crates/cobaltite-interp/tests/micro_focus.rs`).
+#[test]
+fn constants_with_offsets_outside_linkage_and_lengths_of_tables_are_refused_as_by_run_udt047_udt048_hrlhlhpdf40r() {
+    let data = "01 W PIC X(5).\n78 W1 VALUE START OF W.\n01 T.\n 05 E PIC X OCCURS 3.\n78 L1 VALUE LENGTH OF E.";
+    for (name, point) in [("W1", "(UDT047 unspecified.data.constant-offset-outside-linkage-mf, unknown:"), ("L1", "(UDT048 unspecified.data.constant-length-of-table-mf, unknown:")] {
+        let program = source("MFPROG", data, &format!("DISPLAY {name}. STOP RUN."));
+        let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(&format!("not supported: {name}, a level 78 constant with")) && e.contains(point)), "{errors:?}");
+    }
+}
+
 /// LENGTH OF and SIZE OF an item in a constant which a PICTURE after it uses, as `PIC X(L)` (HRLHLHPDF40R), in Java as
 /// in the interpreter.
 #[test]

@@ -981,3 +981,11 @@ HRLHLHCOMP02 列为 `PREFIXING` 改名对象的地址名是 Hitachi 的，Micro 
 - Visual COBOL 8.0、11.0 和 Enterprise Developer 11.0 的 HRLHLHCOMP02 中的「アドレス名」是这里日文手册中该词唯一的用处（grep `visual-cobol-*-ja`、`enterprise-developer-*-ja`）。
 - Hitachi COBOL2002 言語 拡張仕様編（3021-3-605-60）15.2.1（第 308 页）：地址名是用户定义字，在工作存储节或局部存储节的数据描述项中由 ADDRESSED 子句定义。`ADDRESSED` 不在这里的任何 Micro Focus 手册中（grep `reference/micro-focus`），语法也只对 Hitachi 接受它。
 - Visual COBOL 11.0 的 HRLHLHPDF40Q：字节数可以小于、等于或大于图像的 9 所需的字节数；放不下的数怎样没有说明。TRUNC（HRCDRHCDIR73）只截到图像的位数。
+
+## Micro Focus：LINKAGE SECTION 以外的偏移的 78 级常量，表的 LENGTH OF（T0463，2026-12-25）
+
+没有页面说明 LINKAGE SECTION 和 EXTERNAL 记录以外的记录放在哪里，也没有说明有 `OCCURS` 的项的 `LENGTH OF` 是一次出现还是整个表；两者现在是点 UDT047 和 UDT048。
+
+- Visual COBOL 和 Enterprise Developer 的 HRLHLHPDF40R，以及 Net Express 4.0、Server Express 2.0 和 Object COBOL 4.1 的 lrpdf4：`NEXT` 和 `START OF` 在 LINKAGE SECTION 和 EXTERNAL 记录中从 01 级项的开头算起，在其他地方从 DATA DIVISION 或 LOCAL-STORAGE SECTION 的开头算起。
+- ALIGN（HRCDRHCDIR14）只把 01 级和 77 级项放在边界上；没有页面说明记录之间是什么。
+- `LENGTH OF`：项的“the size of the storage allocated for”（HRLHLHPDF40R、lrpdf4）；特殊寄存器：“the current number of bytes of storage used by”（HRLHLHCLANU020、lrclan）。两者都没有提到有 `OCCURS` 的项。

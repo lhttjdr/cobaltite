@@ -981,3 +981,11 @@ HRLHLHCOMP02 が `PREFIXING` で変わるものに挙げるアドレス名は Hi
 - Visual COBOL 8.0、11.0 と Enterprise Developer 11.0 の HRLHLHCOMP02 の「アドレス名」が、ここにある日本語の本でのこの語の唯一の用例です（`visual-cobol-*-ja`、`enterprise-developer-*-ja` を grep）。
 - Hitachi COBOL2002 言語 拡張仕様編（3021-3-605-60）15.2.1（308 ページ）：「アドレス名は，利用者定義語である … データ記述項の作業場所節または局所場所節で，ADDRESSED 句を指定することによって定義される」。`ADDRESSED` はここにある Micro Focus のどの本にもなく（`reference/micro-focus` を grep）、文法も Hitachi でだけ受け付けます。
 - Visual COBOL 11.0 の HRLHLHPDF40Q：バイト数は PICTURE の 9 に必要なバイト数より小さくても、等しくても、大きくてもよい。収まらない数がどうなるかは述べていません。TRUNC（HRCDRHCDIR73）は PICTURE の桁数までしか切りません。
+
+## Micro Focus：LINKAGE SECTION 以外のオフセットを持つレベル 78 の定数、表の LENGTH OF（T0463、2026-12-25）
+
+LINKAGE SECTION と EXTERNAL レコード以外のレコードがどこに置かれるかも、`OCCURS` を持つ項目の `LENGTH OF` が 1 回の出現か表全体かも、述べたページはありません。どちらも今は点 UDT047 と UDT048 です。
+
+- Visual COBOL と Enterprise Developer の HRLHLHPDF40R、Net Express 4.0、Server Express 2.0、Object COBOL 4.1 の lrpdf4：`NEXT` と `START OF` は LINKAGE SECTION と EXTERNAL レコードではレベル 01 の項目の先頭から、それ以外では DATA DIVISION または LOCAL-STORAGE SECTION の先頭から数えます。
+- ALIGN（HRCDRHCDIR14）はレベル 01 と 77 の項目を境界に置くだけで、レコードの間に何があるかは述べていません。
+- `LENGTH OF`：項目の「the size of the storage allocated for」（HRLHLHPDF40R、lrpdf4）、特殊レジスタ：「the current number of bytes of storage used by」（HRLHLHCLANU020、lrclan）。どちらも `OCCURS` を持つ項目には触れていません。

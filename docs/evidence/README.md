@@ -981,3 +981,11 @@ The address names which HRLHLHCOMP02 lists among what `PREFIXING` changes are Hi
 - アドレス名 on HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0 and Enterprise Developer 11.0 is the only use of the word in the Japanese books here (grep of `visual-cobol-*-ja`, `enterprise-developer-*-ja`).
 - Hitachi COBOL2002 言語 拡張仕様編 (3021-3-605-60), 15.2.1 (p. 308): "アドレス名は，利用者定義語である … データ記述項の作業場所節または局所場所節で，ADDRESSED 句を指定することによって定義される". `ADDRESSED` is in no Micro Focus book here (grep of `reference/micro-focus`), and the grammar takes it only for Hitachi.
 - HRLHLHPDF40Q of Visual COBOL 11.0: the number of bytes may be smaller than, equal to or larger than what the 9s of the picture need; nothing on a number that does not fit. TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture.
+
+## Micro Focus: level 78 constants with offsets outside the LINKAGE SECTION, LENGTH OF a table (T0463, 2026-12-25)
+
+No page tells where the records outside the LINKAGE SECTION and EXTERNAL records are placed, nor whether `LENGTH OF` an item with `OCCURS` is one occurrence or the table; both are now the points UDT047 and UDT048.
+
+- HRLHLHPDF40R of Visual COBOL and Enterprise Developer, and lrpdf4 of Net Express 4.0, Server Express 2.0 and Object COBOL 4.1: `NEXT` and `START OF` count from the start of the level 01 item in the LINKAGE SECTION and EXTERNAL records, elsewhere from the start of the DATA DIVISION or of the LOCAL-STORAGE SECTION.
+- ALIGN (HRCDRHCDIR14) only puts items of levels 01 and 77 on boundaries; nothing tells what is between records.
+- `LENGTH OF`: "the size of the storage allocated for" the item (HRLHLHPDF40R, lrpdf4); the special register: "the current number of bytes of storage used by" it (HRLHLHCLANU020, lrclan). Neither names an item with `OCCURS`.

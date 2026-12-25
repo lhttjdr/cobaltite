@@ -421,6 +421,10 @@ pub struct Constant {
     pub value: String,
     /// It is from a directive, and holds until the next one with its name.
     pub(crate) by_directive: bool,
+    /// [MF] The point of the registry (docs/unspecified-behaviour.md) for which a constant expression of level 78 has
+    /// no value: `UDT047` for `NEXT` and `START OF` which count from a place no page tells, `UDT048` for `LENGTH OF` an
+    /// item with `OCCURS` (see `constant_expressions::after_layout`).
+    pub unknown: Option<&'static str>,
 }
 
 #[derive(Debug)]
