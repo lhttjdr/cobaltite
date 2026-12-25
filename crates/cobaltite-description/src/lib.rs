@@ -13,6 +13,7 @@ pub mod dli;
 pub mod given;
 pub mod markup;
 pub mod mq;
+pub mod opentp1;
 pub mod screens;
 pub mod sql;
 
@@ -86,6 +87,8 @@ pub struct Description {
     pub database: Option<Database>,
     /// What executes the calls of the MQI of IBM MQ, `[mq]` (communication.md, "IBM MQ: the mode \"ibm-mq\"").
     pub mq: Option<mq::Mq>,
+    /// What the programs of Hitachi OpenTP1 give, `[opentp1]` (input/README.md, "OpenTP1").
+    pub opentp1: Option<opentp1::OpenTp1>,
     /// Its text and the folder of its paths, from which `cics` is read again in the encoding of the program: see
     /// [`Description::with_cics_in`].
     source: Rc<str>,
@@ -679,6 +682,7 @@ impl Description {
             bfiles: Vec::new(),
             database: None,
             mq: None,
+            opentp1: None,
             source: Rc::from(text),
             folder: folder.to_path_buf(),
         };
@@ -1028,6 +1032,7 @@ impl Description {
                 self.database = Some(Database { server: Server::Oracle, version, connect, plsql, session: session.map(|(s, _)| s) });
             }
             "mq" => self.mq = Some(mq::Mq::read(table(key, item)?)?),
+            "opentp1" => self.opentp1 = Some(opentp1::OpenTp1::read(table(key, item)?)?),
             "not-found" => {
                 let code = integer(key, item)?;
                 self.not_found = Some(code);

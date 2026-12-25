@@ -385,10 +385,47 @@ description has no `parameters` or `parm`.
 
 ## OpenTP1
 
-The services of Hitachi OpenTP1, which programs call by `CALL`, are not executed yet; only their copybooks are known.
-Until they are, each call can be answered as that of a program which is not there ([Calls](#calls)), with the status
-code in `sets`. What the manuals say, for the implementation, is below; the search record is in
+With `[opentp1]` in the description, `cobaltite run` executes part of the `CALL` interface of Hitachi OpenTP1: RPC to
+services which the description answers, transactions, locks and the message log. Every other program and request code
+is refused with its page. Without `[opentp1]`, each call can still be answered as that of a program which is not there
+([Calls](#calls)), with the status code in `sets`. The search record is in
 [evidence.md](../../evidence/README.md#hitachi-opentp1).
+
+```toml
+[opentp1]
+atomic-update = true        # the UAP has the transaction attribute (atomic_update), which CBLDCTRN needs
+
+[[opentp1.services]]        # a service which the program calls by CBLDCRPC('CALL    ')
+group = "SVGRP"             # data name F, the service group name
+name = "GREET"              # data name E, the service name
+answer = "HELLO"            # its answer, put into data name J with its length in I; or answer-hex = "C1C2"
+
+[[opentp1.services]]
+group = "SVGRP"
+name = "SLOW"
+status = "00307"            # or a status code of PCBL0114 which OpenTP1 gives instead
+```
+
+A run is one process of OpenTP1, such as a SUP or a client of RPC. The status codes are those of the pages:
+
+- **CBLDCRPC** ('OPEN    ', 'CLOSE   ', 'CALL    '; PCBL0124, PCBL0115, PCBL0114). OPEN again gives 00302, CALL before OPEN 00302, a data name C or a request code which is none 00301. C can be 0 (synchronous), 1 (no answer: I and J are not set) or 4 (chained), each also with 32 added. An answer longer than I gives 00309.
+- **CBLDCADM('COMPLETE')** (PCBL0034): 00000, or 01831 for Z not 0.
+- **CBLDCTRN** ('BEGIN   ', 'C-COMMIT', 'C-ROLL  ', 'U-COMMIT', 'U-ROLL  ', 'INFO    '; PCBL0139 to PCBL0145). BEGIN in a transaction, and a commit or rollback outside one, give 00905; C-COMMIT and C-ROLL start the next transaction, U-COMMIT and U-ROLL do not; INFO gives 00001 in a transaction, 00000 outside; a request code which is none gives 00908.
+- **CBLDCLCK** ('GET     ', 'RELALL  ', 'RELNAME '; PCBL0069 to PCBL0071). Nobody else contends, so GET always locks; with 'TEST  ' it locks nothing. Outside a transaction 00455, a wrong value 00401, nothing locked to release 00456. The end of a transaction releases its locks.
+- **CBLDCLOG('PRINT   ')** (PCBL0073): the message ID, the program ID and the text, up to its length or a NUL, go as one line to the messages of the run, without the line header, date and node of the message log file. 01901 before OPEN, 01900 for a wrong message ID, program ID, Z or H.
+
+What stops the run:
+
+- **Before it starts**: a `CALL` by a literal of a program of which nothing is executed yet (CBLDCDAM, CBLDCJNL, CBLDCMCF, CBLDCRSV, CBLDCTAM, TPCALL, TPRETURN, TPSVCSTART and the TX calls) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
+- **At the call**, as the request code is known only then: the refused request codes (CBLDCRPC POLLANYR, DISCARDF, DISCARDS, GETERDES, CLTSEND, GETCLADR, GETGWADR, GETSVPRI, SETSVPRI, GETWATCH, SETWATCH, SVRETRY; CBLDCADM COMMAND, STATUS; CBLDCTRN RMSELECT), asynchronous RPC (C = 2), a group with a domain (256 added), an input or answer of more than 1 MB, a service which `services` does not answer, and such a program called by an identifier.
+- **At the call**, where the program breaks a rule of a page which gives no status code for it: a call before CBLDCRPC('OPEN    ') (PCBL0124), any call after CBLDCRPC('CLOSE   ') and CLOSE before OPEN (PCBL0115), COMPLETE again (PCBL0034), CBLDCTRN without `atomic-update = true` (PCBL0139), another number of parameters, or a first parameter of less than 13 bytes (PCBL0027).
+- **At the call**, what the run cannot do exactly: the end of a transaction in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
+
+Compiled programs and programs translated to Java refuse `[opentp1]` before they start, as not there yet. Programs of
+the dialect HITACHI are refused by `cobaltite run` as a whole until its rules of execution are known (HITACHI-run.toml),
+so these calls run with the rules of another dialect, such as `--dialect MF`.
+
+What the manuals say about the whole interface, for the rest of the implementation:
 
 Manuals (Japanese, on itpfdoc.hitachi.co.jp; page IDs are the names of their HTML pages):
 

@@ -348,7 +348,41 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 ## OpenTP1
 
-程序用 `CALL` 调用的日立 OpenTP1 服务还不执行，目前只认识它的拷贝簿。在实现之前，每次调用可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。下面是手册所说的内容，供实现使用；查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
+描述中有 `[opentp1]` 时，`cobaltite run` 执行日立 OpenTP1 的 `CALL` 接口的一部分：对描述所回答的服务的 RPC、事务、锁和消息日志。其他程序和请求码都带着页面拒绝。没有 `[opentp1]` 时，每次调用仍可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
+
+```toml
+[opentp1]
+atomic-update = true        # UAP 有事务属性（atomic_update），CBLDCTRN 需要它
+
+[[opentp1.services]]        # 程序用 CBLDCRPC('CALL    ') 调用的服务
+group = "SVGRP"             # 数据名 F，服务组名
+name = "GREET"              # 数据名 E，服务名
+answer = "HELLO"            # 它的应答，放进数据名 J，长度放进 I；或 answer-hex = "C1C2"
+
+[[opentp1.services]]
+group = "SVGRP"
+name = "SLOW"
+status = "00307"            # 或 OpenTP1 代之返回的 PCBL0114 的状态码
+```
+
+一次运行是 OpenTP1 的一个进程，例如 SUP 或 RPC 的客户端。状态码都按页面：
+
+- **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '；PCBL0124、PCBL0115、PCBL0114）。再次 OPEN 得 00302，OPEN 之前 CALL 得 00302，数据名 C 或请求码无效得 00301。C 可以是 0（同步）、1（无应答：不设 I 和 J）或 4（链式），也都可以加 32。应答比 I 长得 00309。
+- **CBLDCADM('COMPLETE')**（PCBL0034）：00000，Z 不为 0 时 01831。
+- **CBLDCTRN**（'BEGIN   '、'C-COMMIT'、'C-ROLL  '、'U-COMMIT'、'U-ROLL  '、'INFO    '；PCBL0139 至 PCBL0145）。事务中 BEGIN、事务外提交或回滚得 00905；C-COMMIT 和 C-ROLL 开始下一个事务，U-COMMIT 和 U-ROLL 不开始；INFO 在事务中得 00001，在事务外得 00000；无效的请求码得 00908。
+- **CBLDCLCK**（'GET     '、'RELALL  '、'RELNAME '；PCBL0069 至 PCBL0071）。没有别人竞争，所以 GET 总能加锁；带 'TEST  ' 时什么也不锁。事务外 00455，值错误 00401，没有可释放的锁 00456。事务结束时释放它的锁。
+- **CBLDCLOG('PRINT   ')**（PCBL0073）：消息 ID、程序 ID 和文本（到其长度或 NUL 为止）作为一行写入运行的消息，不带消息日志文件的行头、日期和节点。OPEN 之前 01901，消息 ID、程序 ID、Z 或 H 错误时 01900。
+
+使运行停止的情况：
+
+- **开始之前**：用字面量 `CALL` 一个尚未执行（CBLDCDAM、CBLDCJNL、CBLDCMCF、CBLDCRSV、CBLDCTAM、TPCALL、TPRETURN、TPSVCSTART 和 TX 调用）或不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。
+- **在调用处**，因为请求码到那时才知道：被拒绝的请求码（CBLDCRPC 的 POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY；CBLDCADM 的 COMMAND、STATUS；CBLDCTRN 的 RMSELECT）、异步 RPC（C = 2）、带域的服务组（加 256）、超过 1 MB 的输入或应答、`services` 不回答的服务，以及用标识符调用上述程序。
+- **在调用处**，程序违反页面的规则而页面没有给出状态码时：CBLDCRPC('OPEN    ') 之前的调用（PCBL0124）、CBLDCRPC('CLOSE   ') 之后的任何调用和 OPEN 之前的 CLOSE（PCBL0115）、再次 COMPLETE（PCBL0034）、没有 `atomic-update = true` 的 CBLDCTRN（PCBL0139）、参数个数不同，或第一个参数不足 13 字节（PCBL0027）。
+- **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中结束事务，其数据库会是事务的资源管理器；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）。
+
+编译的程序和翻译成 Java 的程序在开始之前拒绝 `[opentp1]`，作为尚未支持。方言 HITACHI 的程序在其执行规则明确之前被 `cobaltite run` 整体拒绝（HITACHI-run.toml），所以这些调用要用其他方言的规则运行，例如 `--dialect MF`。
+
+下面是手册对整个接口所说的内容，供其余部分的实现使用：
 
 手册（日文，itpfdoc.hitachi.co.jp；页面 ID 是 HTML 页面的文件名）：
 

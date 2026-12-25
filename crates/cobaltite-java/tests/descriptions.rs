@@ -276,6 +276,17 @@ fn java_refuses_mq_q101640_() {
     );
 }
 
+/// Hitachi OpenTP1: `[opentp1]`, which the interpreter takes (input/README.md, "OpenTP1";
+/// OpenTP1 V7 3000-3-D55-A0 PCBL0114, the services), is refused by Java as not there yet, before
+/// the program starts.
+#[test]
+fn java_refuses_opentp1_pcbl0114() {
+    let text = "[opentp1]\natomic-update = true\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"OK\"\n";
+    assert!(ours(text).starts_with("OK"), "{}", ours(text));
+    let java = theirs(text);
+    assert!(java.starts_with("ERR ") && java.contains("opentp1 is not taken by a program translated to Java") && java.contains("nothing was executed"), "{java}");
+}
+
 /// OpenESQL through ODBC, `kind = "postgresql"` and the other kinds of `Server` (input.md, "A
 /// database through ODBC"; CONNECT, bcj1764777205979 of Visual COBOL 12.0), which the interpreter
 /// takes, is refused by Java as not there yet, not as a kind which is not known.

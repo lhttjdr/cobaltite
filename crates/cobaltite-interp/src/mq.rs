@@ -45,9 +45,9 @@ impl Machine<'_> {
 }
 
 /// The arguments of a CALL of the MQI, where they are in the memory.
-struct Args<'m, 'a, 'b> {
-    m: &'m mut Machine<'a>,
-    arguments: &'b [Argument],
+pub(crate) struct Args<'m, 'a, 'b> {
+    pub(crate) m: &'m mut Machine<'a>,
+    pub(crate) arguments: &'b [Argument],
 }
 
 impl Args<'_, '_, '_> {

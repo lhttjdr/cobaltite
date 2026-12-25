@@ -69,6 +69,10 @@ pub enum DataArea {
     Other,
 }
 
+/// Why a compiled program does not start with `[opentp1]` in its description.
+const OPENTP1_NOT_YET: &str = "not supported: [opentp1] in the description of a compiled program: the programs of OpenTP1 (CALL 'CBLDCRPC' and the others) \
+     are executed only by cobaltite run yet; nothing was executed";
+
 fn wrong(text: &str) -> ! {
     eprintln!("{text}");
     std::process::exit(2)
@@ -248,6 +252,11 @@ impl Ctx {
     /// `main_parameters` of the interpreter.
     fn make_parameters(&mut self) {
         let description = self.described.as_ref().map(|d| d.description.clone());
+        // `cobaltite run` executes the programs of OpenTP1 (cobaltite-description/src/opentp1.rs); compiled
+        // programs do not yet, so they do not start.
+        if description.as_ref().is_some_and(|d| d.opentp1.is_some()) {
+            self.not_given(OPENTP1_NOT_YET);
+        }
         // Before anything runs, also for the calls (CHARSET"EBCDIC", HRCDRHCDIR1T).
         if let Some(text) = description.as_ref().and_then(|d| given::texts_in_ebcdic(d).err()) {
             self.not_given(&text);
