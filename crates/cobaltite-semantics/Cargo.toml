@@ -6,6 +6,7 @@ license.workspace = true
 description = "Semantic model of COBOL programs: data items with their storage layout, and resolved names."
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 

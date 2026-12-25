@@ -752,6 +752,22 @@ fn not_yet_supported() {
     refused("01 N PIC 9(5) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2), with fewer bytes than its picture needs");
 }
 
+/// HRLHLHPDF40R of Visual COBOL 5.0 to 11.0: DATE-COMPILED in a constant is "an integer value representing the
+/// date the compilation started, in the format YYYYMMDD". The compilation is the analysis, so it is the date of this
+/// computer then; it is a number as any other in an expression.
+#[test]
+fn date_compiled_in_a_constant_hrlhlhpdf40r() {
+    let today = || {
+        use chrono::Datelike;
+        let t = chrono::Local::now();
+        i64::from(t.year()) * 10000 + i64::from(t.month()) * 100 + i64::from(t.day())
+    };
+    let before = today();
+    let out = shown(lowered("78 D VALUE DATE-COMPILED.\n78 Y VALUE DATE-COMPILED / 10000.\n01 N PIC 9(8).", "MOVE D TO N DISPLAY N ' ' Y."));
+    let after = today();
+    assert!([before, after].iter().any(|d| out == format!("{d:08} {}\n", d / 10000)), "{out}");
+}
+
 /// HRERRHSERRN6 (message COBCH1113 of Enterprise Developer 2.3 and 11.0): an ELSE or WHEN OTHER without
 /// statements is taken as CONTINUE, before END-IF, END-EVALUATE or the period. HRLHLHPDF60A of 2.3 Update 2
 /// and 11.0: "THEN may be used instead of THAN", which the compiler names (COBCH0676, HRERRHSERRHC).

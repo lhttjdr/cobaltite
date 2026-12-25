@@ -25,17 +25,19 @@ enum Piece {
 /// The value of the expression in the clause, if it is not just a literal and
 /// all of it can be worked out. `constant` gives the value of an earlier
 /// constant, `length` the bytes of an item, once they are known, and `offset` the
-/// value of `START OF` an item, or with `None` that of `NEXT`.
+/// value of `START OF` an item, or with `None` that of `NEXT`; `compiled` is what `DATE-COMPILED` gives, see
+/// [`date_compiled`].
 pub(crate) fn value(
     clause: &Rc<Tree>,
     logic: Option<ConstantLogic>,
+    compiled: Option<i64>,
     constant: &dyn Fn(&str) -> Option<String>,
     length: &dyn Fn(&str) -> Option<i64>,
     offset: &dyn Fn(Option<&str>) -> Option<i64>,
 ) -> Option<i64> {
     let constant = |name: &str| constant(name).as_deref().and_then(integer).map(Number::plain);
     let offset = |name: Option<&str>| offset(name).map(Number::plain);
-    evaluate(clause, logic, &constant, length, &offset).and_then(Number::known)
+    evaluate(clause, logic, compiled, &constant, length, &offset).and_then(Number::known)
 }
 
 /// A number, or an offset in a record whose own place is not known (`START OF` and `NEXT` outside
@@ -62,6 +64,7 @@ impl Number {
 fn evaluate(
     clause: &Rc<Tree>,
     logic: Option<ConstantLogic>,
+    compiled: Option<i64>,
     constant: &dyn Fn(&str) -> Option<Number>,
     length: &dyn Fn(&str) -> Option<i64>,
     offset: &dyn Fn(Option<&str>) -> Option<Number>,
@@ -79,7 +82,7 @@ fn evaluate(
     if !has_operator && is_literal {
         return None;
     }
-    let mut e = Evaluation { pieces: &pieces, at: 0, logic, constant, length, offset };
+    let mut e = Evaluation { pieces: &pieces, at: 0, logic, compiled, constant, length, offset };
     let v = e.expression()?;
     (e.at == pieces.len()).then_some(v)
 }
@@ -110,6 +113,8 @@ struct Evaluation<'a> {
     at: usize,
     /// Without it no operator is worked out.
     logic: Option<ConstantLogic>,
+    /// What `DATE-COMPILED` gives, if it is known: see [`date_compiled`].
+    compiled: Option<i64>,
     constant: &'a dyn Fn(&str) -> Option<Number>,
     length: &'a dyn Fn(&str) -> Option<i64>,
     offset: &'a dyn Fn(Option<&str>) -> Option<Number>,
@@ -183,6 +188,9 @@ impl Evaluation<'_> {
             let v = self.expression()?;
             return self.take(")").then_some(v);
         }
+        if self.take("DATE-COMPILED") {
+            return self.compiled.map(Number::plain);
+        }
         if self.take("NEXT") {
             return (self.offset)(None);
         }
@@ -246,6 +254,7 @@ fn length(text: &str) -> Option<i64> {
 /// or of one whose size varies, is not worked out.
 pub(crate) fn after_layout(p: &mut Program) {
     let logic = p.settings.rules.constant_logic;
+    let compiled = date_compiled(&p.settings);
     // Those which are offsets in a record whose place is not known: they have no value, but those
     // after them may, as `NEXT - START OF R`.
     let mut relative: Vec<Option<Number>> = vec![None; p.constants.len()];
@@ -279,7 +288,7 @@ pub(crate) fn after_layout(p: &mut Program) {
             }
             None => next(p, &p.constants[i].node),
         };
-        match evaluate(&clause, logic, &earlier, &length, &offset) {
+        match evaluate(&clause, logic, compiled, &earlier, &length, &offset) {
             Some(Number { record: None, n }) => p.constants[i].value = n.to_string(),
             v => relative[i] = v,
         }
@@ -329,4 +338,18 @@ fn entries_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
             _ => entries_in(&c, out),
         }
     }
+}
+
+/// What `DATE-COMPILED` in a constant gives for Micro Focus: "an integer value representing the date the
+/// compilation started, in the format YYYYMMDD" (HRLHLHPDF40R of Visual COBOL and Enterprise Developer 5.0 to 11.0;
+/// 3.0, 4.0 and 2.3 Update 2 do not have it). The compilation is the analysis here, which `run`, `java` and the
+/// compiler do first: so the date of this computer when it is done. `None` for ACU and the other dialects, RM/COBOL
+/// among them, whose manuals were not read for it: the constant is then not worked out.
+pub(crate) fn date_compiled(settings: &cobaltite_rules::options::Settings) -> Option<i64> {
+    use chrono::Datelike;
+    if !cobaltite_rules::options::is_micro_focus(&settings.rules) || settings.acu {
+        return None;
+    }
+    let today = chrono::Local::now();
+    Some(i64::from(today.year()) * 10000 + i64::from(today.month()) * 100 + i64::from(today.day()))
 }

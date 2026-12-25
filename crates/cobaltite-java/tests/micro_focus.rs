@@ -1458,3 +1458,10 @@ fn empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a() {
                      IF A GREATER THEN 1 DISPLAY 'G' END-IF IF A LESS THEN 2 DISPLAY 'X' END-IF. STOP RUN.";
     check("mf-empty-else", "01 A PIC 9 VALUE 2.", procedure);
 }
+
+/// DATE-COMPILED in a constant, the date the compilation started as YYYYMMDD (HRLHLHPDF40R of Visual COBOL 5.0 to
+/// 11.0): the analysis which comes before the translation, in Java as in the interpreter.
+#[test]
+fn date_compiled_in_a_constant_hrlhlhpdf40r() {
+    check("mf-date-compiled", "78 D VALUE DATE-COMPILED.\n78 Y VALUE DATE-COMPILED / 10000.\n01 N PIC 9(8).", "MOVE D TO N IF N > 20240000 DISPLAY 'DATED' END-IF DISPLAY Y. STOP RUN.");
+}
