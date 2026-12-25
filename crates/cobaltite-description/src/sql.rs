@@ -3391,15 +3391,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// The characters of bytes of a host variable which go to the database as they are: with a
-    /// database which takes them so ([`Executing::exact`]) they are only shown, for what is
-    /// recorded of the statement, and each code which is no character of the set is U+FFFD;
-    /// otherwise as [`Executing::chars`].
+    /// database which takes them so ([`Executing::exact`]) they are the characters which the
+    /// database reads them as ([`nls::Charset::decode`]): X'4182' of JA16SJIS is A, as Oracle drops
+    /// a first byte at the end (measured, `oracle_sjis.rs`, T0335; GUID-372A5104). Bytes which
+    /// `decode` refuses are only shown, for what is recorded of the statement, each code which is
+    /// no character of the set as U+FFFD ([`nls::Charset::decode_shown`]). Java reads them so too
+    /// (`sentChars` of CobolSql.java, T0454; `tests/oracle-sjis/lobwrite-4182`). Otherwise as
+    /// [`Executing::chars`].
     pub(super) fn sent_text(&self, bytes: &[u8], name: &str) -> Done<String> {
         if !self.exact() || bytes.is_ascii() {
             return self.chars(bytes, name);
         }
         match self.client_charset(false)? {
-            Some((_, c)) => Ok(c.decode_shown(bytes)),
+            Some((_, c)) => Ok(c.decode(bytes).unwrap_or_else(|_| c.decode_shown(bytes))),
             None => Err(self.not_told(false, name)),
         }
     }
