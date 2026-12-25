@@ -44,6 +44,7 @@ sqlstate = "40001"
 - `sqlstate`：なければ、0 に対しては `00000`、「見つからない」に対しては `02000` です。それ以外の `SQLCODE` では、これがなく、かついずれかのプログラムが `SQLSTATE` を使う場合はエラーになります。
 - `row-count`：`SQLERRD(3)` 用です。`INSERT`、`UPDATE`、`DELETE`、`MERGE` の後について、同じ規則に従います。
 - `rowid`：Pro*COBOL で、その文が最後に挿入、更新、選択した行の ROWID です。`CALL "SQLROWIDGET"` がこれを返します（G 10.2, 4-27）。
+- `parse-offset`：Pro*COBOL で、失敗した文の解析エラーのオフセットで、`SQLERRD(5)` に入ります。最初の文字が 0 です（G 19, 8.3.3.4, p. 8-7）。エラーの後にこれがなく、どれかのプログラムが `SQLERRD(5)` を参照するとエラーです。失敗しなかった文では 0 しか書けません。
 - `message`：`SQLERRM` 用です。なければ空です。
 
 エントリは、文が使うホスト変数の特定の値に対するものにでき、`OPEN` ではカーソルの問い合わせのホスト変数の値に対するものにもできます。同じテキストを持つほかのエントリは、ほかの値に対するものです：
@@ -494,6 +495,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | 行の終わり | `--sql oracle` では SQLCODE +1403、または END_OF_FETCH のとおり。記述に `not-found` があればそれに従います | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO の後は 1 か 0、FETCH の後は累計です | G 8-6 | `defaults_of_pro_cobol` |
 | `SQLERRD(1)`、`(2)`、`(4)`、`(6)` | 将来の使用のために確保：そのどれか、または数字でない添字の SQLERRD を参照するプログラムは実行前に拒否します（`USQ057`）。`USQ057=unguaranteed` では各文がそこに 0 を残します。値を入れることと SQLCA 全体の転記は拒否しません | 19 と 23、8.3.4.5、p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
+| `SQLERRD(5)` | 解析エラーのオフセット。Oracle が解析してエラーなしで終わった文の後は 0。エラーの後は応答の `parse-offset`、またはテキストがプログラムにあるとおりに送られたときにデータベースが返すオフセット。ガイドが決めていないとき（CONNECT、FETCH、COMMIT、CLOSE など Oracle が解析するとガイドが書いていない文。バインド変数のあるテキストでのオフセット。オフセットのないエラー）は、その文の後の値は不明で、プログラムはそれを参照するところで終わります。MOVE SQLCA のように SQLCA 全体を通して参照する場合も同じです（`USQ076`）。`USQ076=unguaranteed` ではデータベースのオフセットか 0 を取ります | 19、8.3.3.4、p. 8-7、8-8；10.2、8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`、`parse_error_offset_in_sqlerrd5_8_3_3_4`（Oracle） |
 | `MINUS`、`START WITH`、`CONNECT BY`、1 つ以上の表の `LOCK TABLE` | 解析して実行します | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |
 | `EXECUTE IMMEDIATE` | テキストは引用符なしでも、コロンのないホスト変数でもかまいません | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | Guide のとおりです（[WHENEVER](#procobol-の-whenever)） | G E-68、8-11〜8-13 | `whenever_of_pro_cobol` |

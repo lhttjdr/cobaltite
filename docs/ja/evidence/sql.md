@@ -770,6 +770,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - DESCRIBE 文（BKDBDBDATAS022、amc.rocketsoftware.co.jp/manuals/ED110/Eclipse/ から取得）：「DESCRIBE の戻り値はデータ ソースに依存」、一般に NUMERIC と DECIMAL は COMP-3、整数は COMP-5、整数の SQLLEN は「1、2、4、または 18」。BKDBDBDATAS019 から BKDBDBDATAS021：SQLDA を使う PREPARE INTO、FETCH、OPEN、EXECUTE。
   - DESCRIBEDTCHAR（GUID-158F8CE2：「BEHAVIOR=OPTIMIZED は自動的に DESCRIBEDTCHAR を設定」）、DESCRIBEDTREC（GUID-D9FDAD96：既定 DESCRIBEDTREC）、DESCRIBEVARCHAR49（GUID-AE7E4012）、DESCRIBEVARCHARPICX（GUID-56744C9F：既定）、BEHAVIOR（HRDBRHSQLO08：既定 BEHAVIOR=OPTIMIZED、MAINFRAME も同じ）。
   - 見つからないもの：「18」以外の BIGINT の SQLLEN、日付時刻・浮動小数点・長い列・Unicode の列の SQLLEN、ODBC の W 型がそのまま OpenESQL に届くか。
+- **`USQ076`、T0532 で検索（2026-12-25）**：解析エラーのオフセットについてのガイドが決めていないところで、Pro\*COBOL の SQLERRD(5) に何が入るか。
+  - Pro\*COBOL Programmer's Guide 19、8.3.3.4 "Parse Error Offset"、p. 8-7 と 8-8："If Oracle finds an error, an offset is stored in the SQLCA variable SQLERRD(5) ... The offset specifies the character position in the SQL statement at which the parse error begins. The first character occupies position zero"、および "If your SQL statement does not cause a parse error, Oracle sets SQLERRD(5) to zero"。Programmer's Guide to the Oracle Precompilers 1.8 第 8 章 "SQLERRD" も同じです。
+  - 10.2、8-20："Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA"。Oracle が解析しない文の後に SQLERRD(5) を設定するかはどのガイドにもありません。その文の範囲は `USQ028` と同じです。
+  - ホスト変数のある文についてプリコンパイラが Oracle に送るテキスト（データベースのオフセットはその中で数えます）はどのガイドにもありません。ODPI-C の `dpiErrorInfo.offset` はクライアントが送ったテキストのバイトで数えます（`dpiStmt_executeMany` では行のオフセット）。ojdbc11 23.26.4.0.0 は `oracle.jdbc.OracleDatabaseException` の `getErrorPosition` を返し、ドライバーがテキストを書き換えたときは `isSqlRewritten` が真です（ビルドマシンで javap により確認）。
+  - プリコンパイラは許された情報源ではありません（ユーザー、2026-12-25）。そのため `measured` レベルはありません。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

@@ -770,6 +770,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - DESCRIBE 文（BKDBDBDATAS022，取自 amc.rocketsoftware.co.jp/manuals/ED110/Eclipse/）：“DESCRIBE 的返回值取决于数据源”，一般 NUMERIC 和 DECIMAL 为 COMP-3，整数为 COMP-5，整数的 SQLLEN 为 “1、2、4 或 18”；BKDBDBDATAS019 到 BKDBDBDATAS021：带 SQLDA 的 PREPARE INTO、FETCH、OPEN 和 EXECUTE。
   - DESCRIBEDTCHAR（GUID-158F8CE2：“BEHAVIOR=OPTIMIZED 自动设置 DESCRIBEDTCHAR”）、DESCRIBEDTREC（GUID-D9FDAD96：默认 DESCRIBEDTREC）、DESCRIBEVARCHAR49（GUID-AE7E4012）、DESCRIBEVARCHARPICX（GUID-56744C9F：默认）；BEHAVIOR（HRDBRHSQLO08：默认 BEHAVIOR=OPTIMIZED，MAINFRAME 相同）。
   - 未找到：BIGINT 除 “18” 以外的 SQLLEN，日期时间、浮点、长列和 Unicode 列的 SQLLEN，以及 ODBC 的 W 类型是否原样到达 OpenESQL。
+- **`USQ076`，T0532 检索（2026-12-25）**：在关于解析错误偏移的手册没有确定的地方，Pro\*COBOL 的 SQLERRD(5) 中是什么。
+  - Pro\*COBOL Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8："If Oracle finds an error, an offset is stored in the SQLCA variable SQLERRD(5) ... The offset specifies the character position in the SQL statement at which the parse error begins. The first character occupies position zero"，以及 "If your SQL statement does not cause a parse error, Oracle sets SQLERRD(5) to zero"。Programmer's Guide to the Oracle Precompilers 1.8 第 8 章 "SQLERRD" 相同。
+  - 10.2，8-20："Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA"。Oracle 在不解析的语句之后是否设置 SQLERRD(5)，没有手册说明；这些语句的范围与 `USQ028` 相同。
+  - 带宿主变量的语句，预编译器发给 Oracle 的文本（数据库的偏移在其中计算）没有手册给出。ODPI-C 的 `dpiErrorInfo.offset` 按客户端发送的文本的字节计算（`dpiStmt_executeMany` 时是行的偏移）；ojdbc11 23.26.4.0.0 给出 `oracle.jdbc.OracleDatabaseException` 的 `getErrorPosition`，驱动改写文本时 `isSqlRewritten` 为真（在构建机上用 javap 确认）。
+  - 预编译器不是允许的来源（用户，2026-12-25），因此没有 `measured` 级别。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

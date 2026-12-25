@@ -136,9 +136,21 @@ pub fn national_text(chars: &Chars) -> Result<String, String> {
 pub enum Failed {
     /// ORA-n: the number, and the message with ORA-n in front, as the database gave it, in the
     /// character set of the connection.
-    Database { code: i32, message: Chars },
+    /// `offset` is the offset of a parse error which the database gave (`dpiErrorInfo.offset` of ODPI-C), for SQLERRD(5) of
+    /// Pro*COBOL (Programmer's Guide 19, 8.3.3.4, p. 8-7), with the text which it parsed where [`Offset::text`] has it.
+    Database { code: i32, message: Chars, offset: Option<Offset> },
     /// What is not supported, which is refused: a message of Cobaltite.
     Refused(String),
+}
+
+/// Where the database found the error of a statement: the offset which it gives, in bytes of `text`, the text of SQL which
+/// it parsed (`dpiErrorInfo.offset` of ODPI-C, 0 also for an error which is no parse error). `text` is `None` where it is
+/// not known which text the database had, as for a FETCH or a statement with host tables (whose offset is that of a
+/// row), and the offset is then not taken.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Offset {
+    pub at: u32,
+    pub text: Option<String>,
 }
 
 pub type Answered<T> = Result<T, Failed>;

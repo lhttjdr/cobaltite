@@ -435,6 +435,62 @@ fn oraca_text_not_known_stops_a_compiled_program_8_22() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Pro*COBOL: SQLERRD(5) after COMMIT, which the guide does not say Oracle parses (USQ076; Programmer's Guide 19,
+/// 8.3.3.4, p. 8-7; 10.2, 8-20). `run` marks it as not known; a compiled program cannot mark bytes, so one which looks
+/// at SQLERRD(5) stops at the statement, at the default level and at `measured`, and goes on at `unguaranteed`. One
+/// which only has EXEC SQL INCLUDE SQLCA does not look at it, and goes on at the default level.
+#[test]
+fn parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("usq076-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("usq076.toml");
+    fs::write(&input, "format = 1\nother-sql = { sqlcode = 0 }\n").unwrap();
+    let source = |name: &str, reading: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 WHERE-AT PIC -(8)9.", "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".", "    EXEC SQL COMMIT END-EXEC.", reading, "    DISPLAY \"DONE\".",
+            "    STOP RUN."];
+        let path = work.join(format!("{name}.cbl"));
+        fs::write(&path, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        path
+    };
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--preprocess"];
+    let compiled = |source: &Path, level: &[&str]| {
+        let program = work.join(source.file_stem().unwrap());
+        let made = cobaltite().arg("compile").args(options).args(language).args(level).arg(source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{level:?}: {}", shown(&made));
+        Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap()
+    };
+    // Only the SQLCA of EXEC SQL INCLUDE: no look at SQLERRD(5).
+    let included = compiled(&source("included", "    CONTINUE."), &[]);
+    assert_eq!((included.status.code(), String::from_utf8_lossy(&included.stdout).into_owned()), (Some(0), "STARTED\nDONE\n".to_string()), "{}", shown(&included));
+    let reads = source("reads", "    MOVE SQLERRD(5) TO WHERE-AT. DISPLAY WHERE-AT.");
+    let place = "not supported in a compiled program which looks at them: not supported: the program looks at SQLERRD(5) after COMMIT, of which the guide does not say whether Oracle parses it";
+    for level in [None, Some("USQ076=measured")] {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        let mut given = Vec::new();
+        if let Some(level) = level {
+            policy.take(level).unwrap();
+            given = vec!["--unspecified", level];
+        }
+        let refusal = match cobaltite_rules::unspecified::registry().decide("USQ076", &policy) {
+            cobaltite_rules::unspecified::Decision::Refuse(r) => r.text,
+            d => panic!("USQ076: {d:?}"),
+        };
+        let executed = compiled(&reads, &given);
+        let errors = String::from_utf8_lossy(&executed.stderr).into_owned();
+        assert_eq!(executed.status.code(), Some(3), "{level:?}: {}", shown(&executed));
+        assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{level:?}: {}", shown(&executed));
+        assert!(errors.contains(place) && errors.contains(&refusal), "{level:?}: {}", shown(&executed));
+    }
+    let accepted = compiled(&reads, &["--unspecified", "USQ076=unguaranteed"]);
+    assert_eq!((accepted.status.code(), String::from_utf8_lossy(&accepted.stdout).into_owned()), (Some(0), "STARTED\n        0\nDONE\n".to_string()), "{}", shown(&accepted));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 #[test]
 fn what_is_not_supported_is_reported() {
     let options = match native::options() {

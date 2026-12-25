@@ -93,7 +93,7 @@ impl Oracle {
 
     fn connection(&self) -> Answered<&Connection> {
         // As the database says when a statement is executed without a connection.
-        self.connections.get(&self.current).ok_or_else(|| Failed::Database { code: 1012, message: "ORA-01012: not logged on".into() })
+        self.connections.get(&self.current).ok_or_else(|| Failed::Database { code: 1012, message: "ORA-01012: not logged on".into(), offset: None })
     }
 
     /// Binds `b` at `at`. In a block of PL/SQL (`plsql`) a CHARF host variable is a CHAR of its
@@ -208,7 +208,7 @@ impl Oracle {
     fn cursor(&mut self, cursor: &str) -> Answered<&mut OpenCursor> {
         match self.cursors.get_mut(cursor) {
             Some(c) => Ok(c),
-            None => Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() }),
+            None => Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into(), offset: None }),
         }
     }
 
@@ -237,7 +237,7 @@ impl Codec {
     /// it is, without the blanks at its end; those of ODPI-C, DPI-, are not of the database.
     fn fail(self, e: oracle::Error) -> Failed {
         match e.db_error().filter(|_| e.kind() == ErrorKind::OciError) {
-            Some(d) => Failed::Database { code: d.code(), message: Chars(super::nls::trim_end_in(self.0, d.message_bytes()).to_vec()) },
+            Some(d) => Failed::Database { code: d.code(), message: Chars(super::nls::trim_end_in(self.0, d.message_bytes()).to_vec()), offset: Some(super::database::Offset { at: d.offset(), text: None }) },
             None => Failed::Refused(format!("the Oracle client failed: {e}")),
         }
     }
@@ -1406,7 +1406,7 @@ impl Oracle {
         let at = lobs.iter().find_map(|(h, _)| self.lobs.get(h).map(|(at, _)| at.clone())).unwrap_or_else(|| self.current.clone());
         let fail = self.codec.failer();
         let Some(c) = self.connections.get(&at) else {
-            return Err(Failed::Database { code: 1012, message: "ORA-01012: not logged on".into() });
+            return Err(Failed::Database { code: 1012, message: "ORA-01012: not logged on".into(), offset: None });
         };
         let mut statement = c.statement(text).build().map_err(fail)?;
         for (i, (handle, kind)) in lobs.iter().enumerate() {
@@ -1452,7 +1452,7 @@ mod plsql_cases {
             b.value = s.value.map(text);
         }
         done.map_err(|f| match f {
-            Failed::Database { code, message } => cobaltite_plsql_base::Failed::Database { code, message: text(message) },
+            Failed::Database { code, message, .. } => cobaltite_plsql_base::Failed::Database { code, message: text(message) },
             Failed::Refused(why) => cobaltite_plsql_base::Failed::Refused(why),
         })
     }
@@ -1835,7 +1835,7 @@ mod in_the_character_set_of_nls_lang {
         db.execute(&sjis_of("BEGIN :1 := UNISTR('\\2252\\3042'); END;"), &mut binds).unwrap();
         assert_eq!(binds[0].value, Some(sjis_of("\u{2252}\u{3042}")));
         let e = db.execute(&sjis_of("BEGIN RAISE_APPLICATION_ERROR(-20001, UNISTR('\\3042')); END;"), &mut []).unwrap_err();
-        assert!(matches!(&e, Failed::Database { code: 20001, message } if message.0.starts_with(&sjis_of("ORA-20001: \u{3042}").0)), "{e:?}");
+        assert!(matches!(&e, Failed::Database { code: 20001, message, .. } if message.0.starts_with(&sjis_of("ORA-20001: \u{3042}").0)), "{e:?}");
         let described = db.describe(&sjis_of("SELECT 1 AS \"\u{3042}\" FROM DUAL")).unwrap();
         assert_eq!(described[0].name, sjis_of("\u{3042}"));
         db.open("C1", &sjis_of("SELECT TO_CHAR(UNISTR('\\3042')), :1 FROM DUAL"), &[text(Chars(NEC_8790.to_vec()))], false, &[], &[], &[]).unwrap();

@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 324 个点（`URR` 15、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 47、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 325 个点（`URR` 15、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 48、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -471,6 +471,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ072` | `unspecified.sql.openesql-set-connection-unknown` | unknown | MF | refuse, unguaranteed |
 | `USQ074` | `unspecified.sql.openesql-describe-type-open` | unknown | MF | refuse, unguaranteed |
 | `USQ075` | `unspecified.sql.openesql-describe-datetime-default` | unknown | MF | refuse, unguaranteed |
+| `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -739,6 +740,19 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `unguaranteed`：值为 `minus-19701`；SQLCODE 为 -19701 "Connection name not found"，并给出该点的警告，因为 -19702 的另一种文本是关于关闭连接的。当前连接保持不变。
 - 测试：`set_connection_to_no_connection_of_openesql_yfj1742952516683`（crates/cobaltite-rules）、`set_connection_through_odbc_yfj1742952516683`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：在任何 CONNECT 之前和之后，两个级别）。
 - 搜索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
+
+`USQ076`：Pro*COBOL 程序查看 SQLERRD(5)（解析错误的偏移），而手册没有确定其中的值。手册在 "the SQL statement" 中计算偏移，并规定没有解析错误的语句之后为 0（Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8）。凡是这能确定的地方，Cobaltite 都设置 SQLERRD(5)；以下三种情况判定该点。拒绝时，该语句之后 SQLERRD(5) 的值未知：程序继续执行，在查看它的地方结束，也包括通过整个 SQLCA 查看（MOVE SQLCA 之后查看副本）；编译后的程序无法单独区分它，若查看 SQLERRD(5) 或 SQLCA，则在该语句处结束。三种情况：
+
+- 手册没有说 Oracle 会解析的语句："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2，8-20），以及 `USQ028` 的其他语句（CLOSE、DESCRIBE、LOB 语句等）。这时 Oracle 或 SQLLIB 是否设置 SQLERRD(5) 不得而知。
+- 数据库给出的解析错误偏移是在另一个文本中计算的，而不是程序中的语句本身，例如宿主变量作为绑定变量发送：没有手册给出预编译器发给 Oracle 的文本，而 ODPI-C 的偏移按客户端发送的文本的字节计算。
+- 数据库没有给出偏移的错误：SQLLIB 的错误、宿主表的错误（其偏移是行的偏移）或 PL/SQL 解释器的错误。
+- `measured`：预编译器没有可测量的来源（scope `SQL`），因此拒绝。
+- `unguaranteed`：取值 `database-or-zero`；取数据库给出的偏移，没有给出时取 0，并给出该点的警告。
+- 不属于该点：不查看 SQLERRD(5) 的程序；在值已知的地方它会被设置，否则保持原样。使用应答时，没有 `parse-offset` 的错误会拒绝查看 SQLERRD(5) 的程序（[SQL](using/input/sql.md)）。
+- 测试：`sqlerrd5_parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：有无 `parse-offset` 的应答，FETCH、CLOSE 和 COMMIT 在默认级别、`measured`、`unguaranteed` 下，OPEN，只写，MODE=ORACLE 与 ANSI，在查看处结束）、`sqlerrd5_through_the_sqlca_8_3_3_4_usq076`（同一文件：MOVE SQLCA 后查看副本；Java 尚未支持，它在 MOVE 处结束）、`parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-rules/tests/unspecified_sql.rs）和 `parse_error_offset_in_sqlerrd5_8_3_3_4`（apps/cobaltite-cli/tests/oracle.rs，连接数据库，`run` 与 Java：静态 DELETE 和 EXECUTE IMMEDIATE 的 ORA-00942，带绑定变量的 DELETE（之后查看 SQLERRD(5) 时被拒绝），CONNECT 和 COMMIT）以及 `parse_error_offset_without_offset_8_3_3_4_usq076`（同一文件：宿主表的 INSERT 和由 PL/SQL 解释器执行的块，即没有偏移的错误，在默认级别、`measured` 和 `unguaranteed` 下）。
+- 已知限制：在某处查看 SQLERRD(5) 的程序中，被拒绝的语句之后，可使用任意存储的语句（例如文件的 OPEN）会以 "storage not known" 结束，即使程序从不读取该标记；与 `USQ035` 相同。修复见 T0556。仅有 EXEC SQL INCLUDE SQLCA 不算查看 SQLERRD(5)：带它的编译后程序继续执行，而查看 SQLERRD(5) 的编译后程序在默认级别和 `measured` 下于该语句处停止（`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`，apps/cobaltite-cli/tests/compile.rs）。
+- 在 Java 中，Java 运行时以另一种文本发送的语句（它会包装的块、作为字节发送的绑定变量、带 LONG 列的查询）出错后，若程序查看 SQLERRD(5)，则以 "not supported in Java yet" 拒绝。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
 `USQ056`：由 PL/SQL 解释器或数据库执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。数据库路径把这种变量绑定为 NLS_LANG 字符集 8191 个字符的 VARCHAR2，没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
 

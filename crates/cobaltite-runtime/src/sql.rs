@@ -701,6 +701,11 @@ pub struct SqlArea<P> {
     /// `unguaranteed`), every statement leaves 0 in them.
     #[serde(default)]
     pub reserved: Vec<P>,
+    /// SQLERRD(5) of Pro*COBOL, the offset of a parse error: "If Oracle finds an error, an offset is stored in the
+    /// SQLCA variable SQLERRD(5)", and "If your SQL statement does not cause a parse error, Oracle sets SQLERRD(5) to
+    /// zero" (Programmer's Guide 19, 8.3.3.4 "Parse Error Offset", p. 8-7 and 8-8).
+    #[serde(default)]
+    pub offset: Option<P>,
     /// SQLERRML and SQLERRMC
     pub message: Option<(P, P)>,
     /// SQLWARN
@@ -725,6 +730,9 @@ pub struct SqlArea<P> {
     /// SQLERRD(1), (2), (4) or (6) of Pro*COBOL: see `reserved`.
     #[serde(default)]
     pub reads_reserved: bool,
+    /// SQLERRD(5) of Pro*COBOL, or SQLERRD with a subscript which is not a number: see `offset`.
+    #[serde(default)]
+    pub reads_offset: bool,
     /// The program has the names of the text, the file or the line of the ORACA, or of its
     /// statistics of the cursor cache, or of all of it.
     pub reads_oraca_text: bool,
@@ -757,6 +765,7 @@ impl<P> Default for SqlArea<P> {
             count: None,
             total: None,
             reserved: Vec::new(),
+            offset: None,
             message: None,
             warnings: None,
             long_message: None,
@@ -768,6 +777,7 @@ impl<P> Default for SqlArea<P> {
             reads_total: false,
             reads_first: false,
             reads_reserved: false,
+            reads_offset: false,
             reads_oraca_text: false,
             reads_oraca_statistics: false,
             oraca: None,
@@ -785,6 +795,7 @@ pub struct AreasUse {
     pub total: bool,
     pub first: bool,
     pub reserved: bool,
+    pub offset: bool,
     pub oraca_text: bool,
     pub oraca_statistics: bool,
 }
@@ -799,6 +810,7 @@ impl AreasUse {
             out.total |= a.reads_total;
             out.first |= a.reads_first;
             out.reserved |= a.reads_reserved;
+            out.offset |= a.reads_offset;
             out.oraca_text |= a.reads_oraca_text;
             out.oraca_statistics |= a.reads_oraca_statistics;
         }
@@ -1060,6 +1072,7 @@ impl<P> SqlArea<P> {
             count: self.count.as_ref().map(&mut *f),
             total: self.total.as_ref().map(&mut *f),
             reserved: self.reserved.iter().map(&mut *f).collect(),
+            offset: self.offset.as_ref().map(&mut *f),
             message: self.message.as_ref().map(|(l, t)| (f(l), f(t))),
             warnings: self.warnings.as_ref().map(&mut *f),
             long_message: self.long_message.as_ref().map(&mut *f),
@@ -1071,6 +1084,7 @@ impl<P> SqlArea<P> {
             reads_total: self.reads_total,
             reads_first: self.reads_first,
             reads_reserved: self.reads_reserved,
+            reads_offset: self.reads_offset,
             reads_oraca_text: self.reads_oraca_text,
             reads_oraca_statistics: self.reads_oraca_statistics,
             oraca: self.oraca.as_ref().map(|o| OracaArea {

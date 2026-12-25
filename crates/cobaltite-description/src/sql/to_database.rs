@@ -599,8 +599,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         .collect();
                     let (count, rows) = match db.returning(&t, &chosen(&at), &returning) {
                         Ok(r) => r,
-                        Err(Failed::Database { code, message }) => {
-                            let ending = back.ending(code, message);
+                        Err(Failed::Database { code, message, offset }) => {
+                            let ending = back.ending(code, message, offset);
                             return Ok(Answer::of_database(None, Vec::new(), ending));
                         }
                         Err(Failed::Refused(why)) => return wrong(format!("{why}: {text}")),
@@ -822,8 +822,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         usq056_after(db, &self.unspecified, &text)?;
                         match executed {
                             Ok(_) => {}
-                            Err(Failed::Database { code, message }) => {
-                                ending = back.ending(code, message);
+                            Err(Failed::Database { code, message, offset }) => {
+                                ending = back.ending(code, message, offset);
                                 break;
                             }
                             Err(e) => return finish(back, Err(e), &text),
@@ -971,7 +971,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // Not opened, or closed by COMMIT or ROLLBACK as the options of the precompiler
                     // have it (see `closes_cursors`).
                     let _ = db.close(&cursor);
-                    Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() })
+                    Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into(), offset: None })
                 } else if let Some(to) = to {
                     db.scroll(&cursor, to, &lob_into).map(|row| match row {
                         Some((cells, at)) => {
@@ -1270,28 +1270,36 @@ impl InText<'_> {
         self.db.charsets_differ()
     }
 
-    /// The failure as the database gave it, with its message as bytes (see [`Back::ending`]).
-    fn failed(&self, f: Failed) -> Failed {
-        f
+    /// The failure as the database gave it, with its message as bytes (see [`Back::ending`]), and with `text`, the text of
+    /// SQL which it parsed, in which the offset of its error counts; `None` where the call had no text, or one whose
+    /// offset is not of a parse error (`execute_many`, whose offset is that of a row: `dpiErrorInfo.offset` of ODPI-C).
+    fn failed(&self, f: Failed, text: Option<&str>) -> Failed {
+        match f {
+            Failed::Database { code, message, offset } => {
+                let offset = offset.zip(text).map(|(o, t)| super::database::Offset { at: o.at, text: Some(t.to_string()) });
+                Failed::Database { code, message, offset }
+            }
+            other => other,
+        }
     }
 
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
-        self.db.connect(user, password, using).map_err(|f| self.failed(f))
+        self.db.connect(user, password, using).map_err(|f| self.failed(f, None))
     }
 
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
-        let text = self.chars(text)?;
-        self.db.execute(&text, binds).map_err(|f| self.failed(f))
+        let sent = self.chars(text)?;
+        self.db.execute(&sent, binds).map_err(|f| self.failed(f, Some(text)))
     }
 
     fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
-        let text = self.chars(text)?;
-        self.db.execute_answered(&text, binds, answers).map_err(|f| self.failed(f))
+        let sent = self.chars(text)?;
+        self.db.execute_answered(&sent, binds, answers).map_err(|f| self.failed(f, Some(text)))
     }
 
     fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
-        let text = self.chars(text)?;
-        self.db.execute_block_answered(&text, binds, answers).map_err(|f| self.failed(f))
+        let sent = self.chars(text)?;
+        self.db.execute_block_answered(&sent, binds, answers).map_err(|f| self.failed(f, Some(text)))
     }
 
     fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
@@ -1300,57 +1308,57 @@ impl InText<'_> {
             Err(e) => return (0, Err(e)),
         };
         let (n, done) = self.db.execute_many(&text, rows);
-        (n, done.map_err(|f| self.failed(f)))
+        (n, done.map_err(|f| self.failed(f, None)))
     }
 
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
-        let text = self.chars(text)?;
-        self.db.returning(&text, binds, into).map_err(|f| self.failed(f))
+        let sent = self.chars(text)?;
+        self.db.returning(&sent, binds, into).map_err(|f| self.failed(f, Some(text)))
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
-        let text = self.chars(text)?;
-        self.db.open(cursor, &text, binds, scrollable, locators, nationals, raws).map_err(|f| self.failed(f))
+        let sent = self.chars(text)?;
+        self.db.open(cursor, &sent, binds, scrollable, locators, nationals, raws).map_err(|f| self.failed(f, Some(text)))
     }
 
     fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()> {
-        self.db.nationals(cursor, nationals, raws).map_err(|f| self.failed(f))
+        self.db.nationals(cursor, nationals, raws).map_err(|f| self.failed(f, None))
     }
 
     /// The columns, each with its name as it is shown (its bytes stay in [`Described::name`]).
     fn describe(&mut self, text: &str) -> Answered<Vec<(String, Described)>> {
-        let text = self.chars(text)?;
-        let described = self.db.describe(&text).map_err(|f| self.failed(f))?;
+        let sent = self.chars(text)?;
+        let described = self.db.describe(&sent).map_err(|f| self.failed(f, Some(text)))?;
         Ok(described.into_iter().map(|d| (self.texts.shown(&d.name), d)).collect())
     }
 
     fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>> {
-        self.db.scroll(cursor, to, into).map_err(|f| self.failed(f))
+        self.db.scroll(cursor, to, into).map_err(|f| self.failed(f, None))
     }
 
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
-        self.db.fetch(cursor, n, into).map_err(|f| self.failed(f))
+        self.db.fetch(cursor, n, into).map_err(|f| self.failed(f, None))
     }
 
     fn close(&mut self, cursor: &str) -> Answered<()> {
-        self.db.close(cursor).map_err(|f| self.failed(f))
+        self.db.close(cursor).map_err(|f| self.failed(f, None))
     }
 
     fn commit(&mut self) -> Answered<()> {
-        self.db.commit().map_err(|f| self.failed(f))
+        self.db.commit().map_err(|f| self.failed(f, None))
     }
 
     fn rollback(&mut self) -> Answered<()> {
-        self.db.rollback().map_err(|f| self.failed(f))
+        self.db.rollback().map_err(|f| self.failed(f, None))
     }
 
     fn disconnect(&mut self) -> Answered<()> {
-        self.db.disconnect().map_err(|f| self.failed(f))
+        self.db.disconnect().map_err(|f| self.failed(f, None))
     }
 
     /// A statement of LOBs without texts, as forgetting a locator.
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
-        self.db.lob(op).map_err(|f| self.failed(f))
+        self.db.lob(op).map_err(|f| self.failed(f, None))
     }
 
     fn last_rowid(&self) -> Option<String> {
@@ -1414,8 +1422,8 @@ fn finish(back: Back, answered: Answered<Answer>, text: &str) -> Done<Answer> {
     match answered {
         Ok(a) => Ok(a),
         Err(Failed::Refused(why)) => wrong(format!("{why}: {text}")),
-        Err(Failed::Database { code, message }) => {
-            let ending = back.ending(code, message);
+        Err(Failed::Database { code, message, offset }) => {
+            let ending = back.ending(code, message, offset);
             Ok(Answer::of_database(None, Vec::new(), ending))
         }
     }
@@ -1458,7 +1466,7 @@ fn usq051_before(db: &InText<'_>, levels: &[(String, String)], charf: bool, text
 /// which TO_NUMBER cannot read, is the error of the block, which the program gets in SQLCODE.
 fn usq051_after<T>(levels: &[(String, String)], texts: Texts, charf: bool, done: &Answered<T>, text: &str) -> Done<()> {
     let message = match done {
-        Err(Failed::Database { code: 6502, message }) if charf => texts.message(message),
+        Err(Failed::Database { code: 6502, message, .. }) if charf => texts.message(message),
         _ => return Ok(()),
     };
     let which = match too_small(&message) {
@@ -1759,8 +1767,8 @@ fn many(db: &mut InText<'_>, t: &str, rows: &[Vec<Bind>], first: &str, not_found
     let (n, done) = db.execute_many(t, rows);
     match done {
         Ok(()) => Ok(changed(first, n, not_found, mode)),
-        Err(Failed::Database { code, message }) => {
-            let ending = Ending { rows: i32::try_from(n).ok(), ..db.back().ending(code, message) };
+        Err(Failed::Database { code, message, offset }) => {
+            let ending = Ending { rows: i32::try_from(n).ok(), ..db.back().ending(code, message, offset) };
             Ok(Answer::of_database(None, Vec::new(), ending))
         }
         Err(e) => Err(e),
@@ -1860,12 +1868,17 @@ impl Back {
     /// An error of the database: its SQLCODE, SQLSTATE, and its message as it is shown, and as
     /// its bytes, which SQLERRMC and CALL "SQLGLM" then get as they are; without them the message
     /// is encoded as a text of the program (`message_start_in`).
-    fn ending(self, code: i32, message: Chars) -> Ending {
+    /// With the offset of the parse error which the database gave, where it is known in which text (SQLERRD(5), see
+    /// `Executing::parse_offset`).
+    fn ending(self, code: i32, message: Chars, offset: Option<super::database::Offset>) -> Ending {
+        let offset = offset.and_then(|o| o.text.map(|t| (o.at, t)));
         Ending {
             code: -code,
             state: Some(state_of_ora(code).into()),
             message: Some(self.texts.message(&message)),
             message_chars: self.bytes.then_some(message),
+            offset: offset.as_ref().map(|(at, _)| *at),
+            offset_in: offset.map(|(_, t)| t),
             ..Ending::default()
         }
     }

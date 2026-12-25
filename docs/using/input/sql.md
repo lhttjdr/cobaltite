@@ -51,6 +51,7 @@ it was. These can be there as well:
   an error if it is not there, and one of the programs uses `SQLSTATE`.
 - `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
 - `rowid`: Pro*COBOL, the ROWID of the last row which the statement inserted, updated or selected, which `CALL "SQLROWIDGET"` gives (G 10.2, 4-27).
+- `parse-offset`: Pro*COBOL, the offset of the parse error of a statement which failed, for `SQLERRD(5)`; the first character is 0 (G 19, 8.3.3.4, p. 8-7). It is an error if it is not there after an error and one of the programs looks at `SQLERRD(5)`, and with a statement which did not fail it can only be 0.
 - `message`: for `SQLERRM`, which is empty without it.
 
 An entry can be for certain values in the host variables which the statement uses, and for
@@ -683,6 +684,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
 | `SQLERRD(1)`, `(2)`, `(4)`, `(6)` | Reserved for future use: a program which looks at one, or at SQLERRD with a subscript which is not a number, is refused before it runs (`USQ057`); with `USQ057=unguaranteed` each statement leaves 0 in them. Giving one a value and moving the whole SQLCA are not refused | 19 and 23, 8.3.4.5, p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
+| `SQLERRD(5)` | The offset of a parse error. 0 after a statement which Oracle parses and which ends without an error; after an error the `parse-offset` of the answer, or the offset which the database gives where the text went as the program has it. Where the guide leaves it open (CONNECT, FETCH, COMMIT, CLOSE and the like, which it does not say Oracle parses; an offset in a text with bind variables; an error without an offset), it is not known after the statement, and the program ends where it looks at it, also through the SQLCA as a whole, as MOVE SQLCA (`USQ076`); with `USQ076=unguaranteed` the offset of the database, or 0 | 19, 8.3.3.4, p. 8-7, 8-8; 10.2, 8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`, `parse_error_offset_in_sqlerrd5_8_3_3_4` (Oracle) |
 | `MINUS`, `START WITH`, `CONNECT BY`; `LOCK TABLE` of one or more tables | Parsed and executed | G E-60, 3-17 | `start_with`, `sql_of_oracle`, `oracle_sql_of_pro_cobol` |
 | `EXECUTE IMMEDIATE` | Its text may be without quotes, or a host variable without its colon | G E-32, 10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP`, `NOTFOUND` | As the Guide says ([WHENEVER](#whenever-of-procobol)) | G E-68, 8-11 to 8-13 | `whenever_of_pro_cobol` |

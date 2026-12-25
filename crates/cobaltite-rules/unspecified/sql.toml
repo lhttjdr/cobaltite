@@ -486,5 +486,20 @@ values = ["records"]
 value = "records"
 why = "DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) say that the records are the default, BEHAVIOR (HRDBRHSQLO08) that BEHAVIOR=OPTIMIZED is, which sets DESCRIBEDTCHAR (GUID-158F8CE2); Cobaltite takes the records, ESQL-DATE-REC 386, ESQL-TIME-REC 390 and ESQL-TIMESTAMP-REC 394, which the pages of DESCRIBE and DESCRIBEDTREC name"
 
+# No measured level: the text which the precompiler gives Oracle, and what SQLLIB does with SQLERRD(5) after a statement
+# which Oracle does not parse, are no allowed source (user, 2026-12-25); Oracle Database Free gives the offset only in the
+# text which Cobaltite sends it.
+[USQ076]
+name = "unspecified.sql.parse-error-offset"
+class = "unknown"
+scope = "SQL"
+what = "SQLERRD(5) of Pro*COBOL, the offset of a parse error, which a program looks at after a statement which failed with a parse error in another text than the statement as the program has it (host variables sent as bind variables), after a statement which Oracle may not parse (CONNECT, FETCH, COMMIT, CLOSE, ...), or after an error for which the database gave no offset"
+searched = "Pro*COBOL Programmer's Guide 19, 8.3.3.4 \"Parse Error Offset\", p. 8-7 and 8-8 (\"the character position in the SQL statement\"; 0 after a statement without a parse error), 8.3.4.5 \"SQLERRD\"; 10.2, 8-20 (\"Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT\"); Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"; ODPI-C dpiErrorInfo.offset counts bytes of the text which the client sends; docs/evidence/sql.md, points of EXEC SQL (ledger T0532)"
+values = ["database-or-zero"]
+
+[USQ076.unguaranteed]
+value = "database-or-zero"
+why = "the guide counts the offset in the SQL statement and gives 0 after a statement without a parse error (8.3.3.4, p. 8-7, 8-8); Cobaltite takes the offset which the database gave in the text which Cobaltite sent it, and 0 where the database gave none"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

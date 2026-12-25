@@ -3033,3 +3033,288 @@ fn cursors_and_statements_after_release_and_connect() {
     let java = java_one_logged("t0538a", &again, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
 }
+
+/// SQLERRD(5), the offset of a parse error, with the database (T0532): "If Oracle finds an error, an offset is stored in
+/// the SQLCA variable SQLERRD(5) ... The first character occupies position zero", and 0 after a statement without a parse
+/// error (Pro*COBOL Programmer's Guide 19, 8.3.3.4 "Parse Error Offset", p. 8-7 and 8-8). The offset which the database
+/// gives (dpiErrorInfo.offset of ODPI-C; getErrorPosition of the JDBC driver) where the text went as the program has it:
+/// ORA-00942 at the thirteenth character of a static DELETE, at the eighth of the text of EXECUTE IMMEDIATE. The point
+/// USQ076 after CONNECT and COMMIT, which the guide does not say Oracle parses (10.2, 8-20), and after the DELETE with a
+/// host variable, which went with a bind variable instead: refused by default at CONNECT, before anything is shown;
+/// with `unguaranteed` the offset of the database, and 0 where it gave none, with the warning. `run` and Java alike.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn parse_error_offset_in_sqlerrd5_8_3_3_4() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sqlerrd5-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 Q PIC X(33) VALUE \"UPDATE CBL_NOSUCH_T0532 SET A = 1\".",
+        "01 N PIC S9(9) COMP VALUE 1.",
+        "01 SHOWN PIC -(8)9.",
+        "01 WHERE-AT PIC -(8)9.",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL DELETE FROM CBL_NOSUCH_T0532 END-EXEC.",
+        "PERFORM SHOW-OFFSET.",
+        "EXEC SQL DELETE FROM CBL_NOSUCH_T0532 WHERE 1 = :N",
+        "END-EXEC.",
+        "PERFORM SHOW-OFFSET.",
+        "EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.",
+        "PERFORM SHOW-OFFSET.",
+        "EXEC SQL SELECT 2 INTO :N FROM DUAL END-EXEC.",
+        "PERFORM SHOW-OFFSET.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+        "SHOW-OFFSET.",
+        "    MOVE SQLCODE TO SHOWN. MOVE SQLERRD(5) TO WHERE-AT.",
+        "    DISPLAY \"SQLCODE\" SHOWN \" OFFSET\" WHERE-AT.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SQLERRD5.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    let program = work.join("sqlerrd5.cbl");
+    fs::write(&program, source).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let options = ["--dialect", "ibm", "--sql", "oracle"];
+    let run = |level: Option<&str>| {
+        let mut c = cobaltite();
+        c.arg("run").args(options);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(&program).current_dir(&work).output().unwrap()
+    };
+    let refusal = |level: Option<&str>| {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        if let Some(level) = level {
+            policy.take(level).unwrap();
+        }
+        match cobaltite_rules::unspecified::registry().decide("USQ076", &policy) {
+            cobaltite_rules::unspecified::Decision::Refuse(r) => r.text,
+            d => panic!("USQ076: {d:?}"),
+        }
+    };
+    // Refused, SQLERRD(5) is not known after CONNECT, which the program does not look at; the static DELETE sets it,
+    // and the program ends where it looks at it after the DELETE whose host variable went as a bind variable.
+    let place = "not supported: the program looks at SQLERRD(5) after DELETE FROM CBL_NOSUCH_T0532 WHERE 1 = :N, which failed with a parse \
+                 error at the offset 12 of the text which Cobaltite gave the database";
+    let line = |code: i32, offset: i32| format!("SQLCODE{code:>9} OFFSET{offset:>9}\n");
+    for level in [None, Some("USQ076=measured")] {
+        let refused = run(level);
+        let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+        assert!(refused.stdout == line(-942, 12).as_bytes() && errors.contains(place) && errors.contains(&refusal(level)), "{level:?}: {}", shown(&refused));
+        assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+    }
+    let expected = [line(-942, 12), line(-942, 12), line(-942, 7), line(0, 0)].concat();
+    let notice = {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        policy.take("USQ076=unguaranteed").unwrap();
+        match cobaltite_rules::unspecified::registry().decide("USQ076", &policy) {
+            cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
+            d => panic!("USQ076: {d:?}"),
+        }
+    };
+    // CONNECT, the DELETE with a bind variable, and COMMIT.
+    let warned = format!("warning: {notice} (reached 3 times)\n");
+    let accepted = run(Some("USQ076=unguaranteed"));
+    assert_eq!(shown(&accepted), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warned}"), "run");
+    let java = java_one_logged("sqlerrd5", &program, &["--unspecified".to_string(), "USQ076=unguaranteed".to_string()], &database, &work, None).unwrap();
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warned}"), "java");
+    let refused = java_one_logged("sqlerrd5-refused", &program, &[], &database, &work, None).unwrap();
+    let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(refused.stdout == line(-942, 12).as_bytes() && errors.contains(place) && errors.contains(&refusal(None)), "java: {}", shown(&refused));
+    // A block which fails to compile: the database counts the offset in the block which went, BEGIN ... END;, not in the
+    // statement EXECUTE ... END as the program has it, so USQ076 decides (`run`); Java wraps the block and refuses (not yet).
+    let block = fs::read_to_string(&program).unwrap().replace(
+        "           EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.\n",
+        "           EXEC SQL EXECUTE BEGIN NULL X; END; END-EXEC.\n",
+    );
+    let blocked = work.join("sqlerrd5b.cbl");
+    fs::write(&blocked, block).unwrap();
+    let mut c = cobaltite();
+    c.arg("run").args(options).args(["--unspecified", "USQ076=unguaranteed"]);
+    let ran = c.arg("--input").arg(&database).arg(&blocked).current_dir(&work).output().unwrap();
+    let out = String::from_utf8_lossy(&ran.stdout).into_owned();
+    assert!(ran.status.code() == Some(0) && out.lines().nth(2).is_some_and(|l| l.starts_with("SQLCODE    -6550 OFFSET")), "run: {}", shown(&ran));
+    // At the default level, without the DELETE with a bind variable, the program ends where it looks at SQLERRD(5) after
+    // the block.
+    let exact = fs::read_to_string(&blocked).unwrap().replace(
+        "           EXEC SQL DELETE FROM CBL_NOSUCH_T0532 WHERE 1 = :N\n           END-EXEC.\n           PERFORM SHOW-OFFSET.\n",
+        "",
+    );
+    let exactly = work.join("sqlerrd5e.cbl");
+    fs::write(&exactly, exact).unwrap();
+    let mut c = cobaltite();
+    c.arg("run").args(options);
+    let at_default = c.arg("--input").arg(&database).arg(&exactly).current_dir(&work).output().unwrap();
+    let errors = String::from_utf8_lossy(&at_default.stderr).into_owned();
+    let place = "not supported: the program looks at SQLERRD(5) after EXECUTE BEGIN NULL X; END, which failed with a parse error at the offset";
+    assert!(at_default.stdout == line(-942, 12).as_bytes() && errors.contains(place) && errors.contains(&refusal(None)), "run at the default level: {}", shown(&at_default));
+    assert_ne!(at_default.status.code(), Some(0), "{}", shown(&at_default));
+    let java = java_one_logged("sqlerrd5b", &blocked, &["--unspecified".to_string(), "USQ076=unguaranteed".to_string()], &database, &work, None).unwrap();
+    let errors = String::from_utf8_lossy(&java.stderr).into_owned();
+    assert!(errors.contains("not supported in Java yet: the program looks at SQLERRD(5) after") && errors.contains("a block goes wrapped"), "java: {}", shown(&java));
+}
+
+/// An error for which the database gives no offset of a parse error: a host table (executeMany, whose offset is that
+/// of a row) and a block run by the interpreter of PL/SQL. Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7 counts the
+/// offset in the statement only, so USQ076 decides. The statement is in a nested program; SQLERRD(5)
+/// is not known after CONNECT and COMMIT of the outer one too (one SQLCA use for the source), whose warnings count.
+#[test]
+#[ignore = "needs COBALTITE_ORACLE"]
+fn parse_error_offset_without_offset_8_3_3_4_usq076() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sqlerrd5n-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let sqlca = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+    ];
+    let program = |statement: &[&str]| {
+        let lines: Vec<String> = [
+            "IDENTIFICATION DIVISION.",
+            "PROGRAM-ID. M.",
+            "DATA DIVISION.",
+            "WORKING-STORAGE SECTION.",
+        ]
+        .iter()
+        .map(|l| l.to_string())
+        .chain(sqlca.iter().map(|l| format!("    {l}")))
+        .chain(
+            [
+                "    01 USR PIC X(10) VALUE \"COBALTITE\".",
+                "    01 PWD PIC X(10) VALUE \"COBALTITE\".",
+                "PROCEDURE DIVISION.",
+                "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+                "    CALL \"INS\".",
+                "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+                "    STOP RUN.",
+                "IDENTIFICATION DIVISION.",
+                "PROGRAM-ID. INS.",
+                "DATA DIVISION.",
+                "WORKING-STORAGE SECTION.",
+            ]
+            .iter()
+            .map(|l| l.to_string()),
+        )
+        .chain(sqlca.iter().map(|l| format!("    {l}")))
+        .chain(
+            [
+                "    01 HT.",
+                "       05 T PIC S9(9) COMP OCCURS 3 TIMES.",
+                "    01 SHOWN PIC -(8)9.",
+                "    01 WHERE-AT PIC -(8)9.",
+                "PROCEDURE DIVISION.",
+                "    MOVE 1 TO T(1). MOVE 2 TO T(2). MOVE 3 TO T(3).",
+            ]
+            .iter()
+            .map(|l| l.to_string()),
+        )
+        .chain(statement.iter().map(|l| format!("    {l}")))
+        .chain(
+            [
+                "    MOVE SQLCODE TO SHOWN. MOVE SQLERRD(5) TO WHERE-AT.",
+                "    DISPLAY \"SQLCODE\" SHOWN \" OFFSET\" WHERE-AT.",
+                "    GOBACK.",
+                "END PROGRAM INS.",
+                "END PROGRAM M.",
+            ]
+            .iter()
+            .map(|l| l.to_string()),
+        )
+        .map(|l| format!("       {l}"))
+        .collect();
+        let source = lines.join("\n") + "\n";
+        assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+        source
+    };
+    let database = |plsql: &str| {
+        format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")
+    };
+    let options = ["--dialect", "ibm", "--sql", "oracle"];
+    let policy = |level: Option<&str>| {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        if let Some(level) = level {
+            policy.take(level).unwrap();
+        }
+        cobaltite_rules::unspecified::registry().decide("USQ076", &policy)
+    };
+    let refusal = |level: Option<&str>| match policy(level) {
+        cobaltite_rules::unspecified::Decision::Refuse(r) => r.text,
+        d => panic!("USQ076: {d:?}"),
+    };
+    let notice = match policy(Some("USQ076=unguaranteed")) {
+        cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
+        d => panic!("USQ076: {d:?}"),
+    };
+    let cases: [(&str, &[&str], &str, i32, bool); 2] = [
+        // A host table goes with executeMany, whose offset is not one in the statement.
+        ("table", &["EXEC SQL INSERT INTO CBL_NOSUCH_T0532 VALUES (:T)", "END-EXEC."], "", -942, true),
+        // The interpreter of PL/SQL gives the error of the block without an offset.
+        (
+            "block",
+            &["EXEC SQL EXECUTE", "BEGIN RAISE_APPLICATION_ERROR(-20001, 'T0532'); END;", "END-EXEC."],
+            "plsql = \"interpreter\"\n",
+            -20001,
+            false,
+        ),
+    ];
+    let place = "which failed with an error for which the database gave no offset of a parse error";
+    for (name, statement, plsql, code, java) in cases {
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, program(statement)).unwrap();
+        let input = work.join(format!("{name}.toml"));
+        fs::write(&input, database(plsql)).unwrap();
+        let run = |level: Option<&str>| {
+            let mut c = cobaltite();
+            c.arg("run").args(options);
+            if let Some(level) = level {
+                c.args(["--unspecified", level]);
+            }
+            c.arg("--input").arg(&input).arg(&source).current_dir(&work).output().unwrap()
+        };
+        for level in [None, Some("USQ076=measured")] {
+            let refused = run(level);
+            let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+            assert!(refused.stdout.is_empty() && errors.contains(place) && errors.contains(&refusal(level)), "{name} {level:?}: {}", shown(&refused));
+            assert_ne!(refused.status.code(), Some(0), "{name}: {}", shown(&refused));
+        }
+        let expected = format!("exit Some(0)\n--- out\nSQLCODE{code:>9} OFFSET{:>9}\n--- errors\nwarning: {notice} (reached 3 times)\n", 0);
+        assert_eq!(shown(&run(Some("USQ076=unguaranteed"))), expected, "{name}: run");
+        if java {
+            let accepted = java_one_logged(name, &source, &["--unspecified".to_string(), "USQ076=unguaranteed".to_string()], &input, &work, None).unwrap();
+            assert_eq!(shown(&accepted), expected, "{name}: java");
+            let refused = java_one_logged(&format!("{name}-refused"), &source, &[], &input, &work, None).unwrap();
+            let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+            assert!(refused.stdout.is_empty() && errors.contains(place) && errors.contains(&refusal(None)), "{name}: java: {}", shown(&refused));
+        }
+    }
+}
