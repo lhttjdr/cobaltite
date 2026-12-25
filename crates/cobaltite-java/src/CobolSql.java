@@ -7015,7 +7015,7 @@ final class CobolSql {
                 if (isLobHost(h)) {
                     intoReturns.add(new CobolDatabase.Returning(h.handle, handleOf(h)));
                 } else {
-                    intoReturns.add(new CobolDatabase.Returning(intoNumbers.get(k) ? "Number" : intoNationals.get(k) ? "National" : "Text"));
+                    intoReturns.add(new CobolDatabase.Returning(intoRaws.get(k) ? "Raw" : intoNumbers.get(k) ? "Number" : intoNationals.get(k) ? "National" : "Text"));
                 }
             }
             // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
@@ -7130,6 +7130,7 @@ final class CobolSql {
                                         row.add(one.get(k) == null ? CobolDescription.Cell.NULL
                                                 : CobolDescription.Cell.value(kind.isNumber() ? valueOf(one.get(k), true)
                                                         : kind.isNational() ? CobolDescription.Value.text(one.get(k))
+                                                        : kind.isRaw() ? CobolDescription.Value.bytes(oneChars.get(k))
                                                         : kind.isText() ? (oneChars.get(k) != null ? CobolDescription.Value.chars(oneChars.get(k)) : valueOf(one.get(k), false))
                                                         : CobolDescription.Value.text("")));
                                     }

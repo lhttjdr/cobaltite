@@ -507,8 +507,10 @@ fn cell(codec: Codec, row: &Row, i: usize) -> Answered<Cell> {
         // A RAW or LONG RAW into a RAW host variable, which is not converted (`column_define`):
         // its bytes (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15).
         OracleType::Raw(_) | OracleType::LongRaw => Ok(Cell::Value(Value::Bytes(v.get::<Vec<u8>>().map_err(fail)?))),
-        // Dates, times, intervals, RAW and BLOB are defined as texts (`open`), so that the database
-        // converts them as it does for a character host variable; these are the rest.
+        // Dates, times, intervals and BLOB are defined as texts (`column_define`), and so are RAW
+        // and LONG RAW columns which go into no RAW host variable, so that the database converts
+        // them as it does for a character host variable (the hexadecimal characters of a RAW,
+        // Table 4-9 note 3); these are the rest.
         other => Err(Failed::Refused(format!("not supported with a database yet: the column {} of the type {other}; TO_CHAR makes it a text", i + 1))),
     }
 }
@@ -694,6 +696,9 @@ impl Database for Oracle {
                 // In the national character set, as a PIC N host variable has it (14.8.5).
                 Returning::National => OracleType::NVarchar2(TEXT_BIND),
                 Returning::Boolean => OracleType::Boolean,
+                // A RAW host variable: a RAW, whose bytes come with no conversion (Table 4-9 on
+                // 4-31), of the size of the text above.
+                Returning::Raw => OracleType::Raw(32767),
                 Returning::Lob(_, kind) => lob_oratype(*kind),
             };
             statement.bind(binds.len() + j + 1, &t).map_err(fail)?;
@@ -725,6 +730,8 @@ impl Database for Oracle {
                 Returning::Number => Column::Text(statement.returned_values::<_, Option<String>>(i).map_err(fail)?.into_iter().map(|v| v.map(Chars::utf8)).collect()),
                 // In the character set of the connection, as it is (`Codec`).
                 Returning::Text => Column::Text(statement.returned_values::<_, Option<CharBytes>>(i).map_err(fail)?.into_iter().map(|b| b.map(|b| Chars(b.into_vec()))).collect()),
+                // The bytes of a RAW as they are, for a RAW host variable.
+                Returning::Raw => Column::Text(statement.returned_values::<_, Option<Vec<u8>>>(i).map_err(fail)?.into_iter().map(|b| b.map(Chars)).collect()),
                 // Characters in the UTF-8 of the connection, as the AL16UTF16 of a PIC N host variable.
                 Returning::National => Column::Text(statement.returned_values::<_, Option<String>>(i).map_err(fail)?.into_iter().map(|t| t.map(|t| national_chars(&t))).collect()),
             };

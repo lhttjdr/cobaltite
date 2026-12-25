@@ -270,7 +270,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && is_lob(h)) {
             return refuse("a host table of locators of LOBs in a block of PL/SQL, as Table 6-1 of the Pro*COBOL Programmer's Guide 10.2 (6-11) has no PL/SQL table of LOBs");
         }
-        // What a block gives back to a RAW host variable would be the hexadecimal characters.
+        // Not yet: a RAW host variable in a block, which Pro*COBOL binds as a RAW (Table 4-9 on 4-31)
+        // and whose bytes the block gives back; `given_back` of oracle.rs would give hexadecimal
+        // characters, and an IN OUT bind would need the size of what the block puts in it
+        // (tests/oracle-refused/raw-block.cbl).
         if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
             return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
         }
@@ -579,6 +582,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         .enumerate()
                         .map(|(j, &number)| match lob_into.get(j).and_then(|l| l.as_ref()) {
                             Some(LobInto { handles, kind }) => Returning::Lob(handles[0], *kind),
+                            // A RAW host variable gets a RAW as its bytes, as SELECT INTO does
+                            // (`into_raws`; Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22).
+                            None if into_raws[j] => Returning::Raw,
                             None if number => Returning::Number,
                             None if into_nationals[j] => Returning::National,
                             None => Returning::Text,
@@ -604,6 +610,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                     (Some(v), Returning::Text) => Cell::Value(back.value(v, BindKind::Text).or_else(wrong)?),
                                     (Some(v), Returning::National) => Cell::Value(back.value(v, BindKind::National).or_else(wrong)?),
                                     (Some(v), Returning::Boolean) => Cell::Boolean(v.ascii().is_some_and(|t| t.eq_ignore_ascii_case("TRUE"))),
+                                    (Some(v), Returning::Raw) => Cell::Value(Value::Bytes(v.0.clone())),
                                     (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
                             }

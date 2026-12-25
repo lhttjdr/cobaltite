@@ -262,13 +262,17 @@ pub enum LobOp {
 /// 5-7): a NUMBER, a text, or the LOB of a locator, by the handle of the locator (13-5, 13-8).
 /// `National` for a PIC N host variable, which gets the text in the national character set, as
 /// its AL16UTF16 ([`BindKind::National`]; CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide
-/// 26, 14.8.5).
+/// 26, 14.8.5). `Raw` for a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG
+/// VARRAW, which gets a RAW as its bytes, with no conversion (Pro*COBOL Programmer's Guide 10.2,
+/// Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22): its bind variable is a RAW, and what it gives back
+/// are the bytes, not a text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Returning {
     Number,
     Text,
     National,
     Boolean,
+    Raw,
     Lob(u64, LobKind),
 }
 
@@ -877,6 +881,7 @@ impl Database for Logged {
                 Returning::Text => Json::Bool(false),
                 Returning::National => Json::Text("National"),
                 Returning::Boolean => Json::Text("boolean"),
+                Returning::Raw => Json::Text("Raw"),
                 Returning::Lob(_, kind) => Json::Text(lob_kind_name(*kind)),
             })
             .collect();

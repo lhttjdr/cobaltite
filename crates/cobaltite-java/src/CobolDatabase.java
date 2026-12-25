@@ -189,8 +189,9 @@ final class CobolDatabase {
 
     /**
      * `Returning`: what RETURNING ... INTO gets: "Number", "Text", "National" (a PIC N host variable, in the national character set:
-     * Pro*COBOL Developer's Guide 26, 14.8.5), or a locator of a LOB by its type ("Blob", "Clob", "Nclob" or "Bfile"), with the
-     * handle of the locator which gets the LOB of the row.
+     * Pro*COBOL Developer's Guide 26, 14.8.5), "Raw" (a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW,
+     * which gets a RAW as its bytes: Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31), or a locator of a LOB by its type
+     * ("Blob", "Clob", "Nclob" or "Bfile"), with the handle of the locator which gets the LOB of the row.
      */
     record Returning(String kind, long handle) {
         Returning(String kind) {
@@ -207,6 +208,10 @@ final class CobolDatabase {
 
         boolean isNational() {
             return kind.equals("National");
+        }
+
+        boolean isRaw() {
+            return kind.equals("Raw");
         }
     }
 
@@ -1603,6 +1608,9 @@ final class CobolDatabase {
                         place += RETURNED_PIECES - 1;
                     } else if (r.isText()) {
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, place, Types.VARCHAR, 32767);
+                    } else if (r.isRaw()) {
+                        // A RAW, whose bytes come with no conversion (Table 4-9 on 4-31), as `oracle::returning` takes it.
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, place, Types.VARBINARY, 32767);
                     } else if (r.isNational()) {
                         // In the national character set, as a PIC N host variable has it (14.8.5), as `oracle::returning` takes an
                         // NVARCHAR2: a VARCHAR of the national form of use (the driver refuses NVARCHAR here with ORA-17068, measured
@@ -1639,6 +1647,11 @@ final class CobolDatabase {
                             } else if (r.isText()) {
                                 row.add(returned.getString(column[j]));
                                 rowChars.add(kept ? returned.getBytes(column[j]) : null);
+                            } else if (r.isRaw()) {
+                                // The bytes of the RAW as they are; the text only tells NULL from a value.
+                                byte[] b = returned.getBytes(column[j]);
+                                row.add(b == null ? null : "");
+                                rowChars.add(b);
                             } else if (r.isNational()) {
                                 row.add(returned.getNString(column[j]));
                                 rowChars.add(null);

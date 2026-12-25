@@ -11,7 +11,8 @@
       * answers of varmf.toml.
       * A RAW column comes into a PIC X host variable as hexadecimal
       * characters, into VARRAW and LONG VARRAW as its bytes, with
-      * no conversion, by SELECT INTO, a cursor and a cursor variable;
+      * no conversion, by SELECT INTO, a cursor, a cursor variable
+      * and RETURNING ... INTO;
       * a VARRAW goes to the database as a RAW, of type 23 for DUMP
       * (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23,
       * 4.1.2.15, 4.1.2.22).
@@ -124,6 +125,11 @@
            EXEC SQL FETCH :CUR INTO :VR END-EXEC.
            PERFORM SHOW-VR.
            EXEC SQL CLOSE :CUR END-EXEC.
+      * RETURNING ... INTO the VARRAW: the bytes too (T0516).
+           MOVE ALL "*" TO VR.
+           EXEC SQL UPDATE CBL_VARMF SET ID = 1 WHERE ID = 1
+             RETURNING R INTO :VR END-EXEC.
+           PERFORM SHOW-VR.
       * The LONG RAW into LONG VARRAW as its bytes.
            MOVE ALL "*" TO LR.
            EXEC SQL SELECT L INTO :LR FROM CBL_VARMF WHERE ID = 4

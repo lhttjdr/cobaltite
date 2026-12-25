@@ -52,6 +52,11 @@ sqlcode = 0
 CUR = [[{ hex = "0102" }]]
 
 [[sql]]
+statement = "UPDATE CBL_VARMF SET ID = 1 WHERE ID = 1 RETURNING R INTO :VR"
+rows = [[{ hex = "0102" }]]
+row-count = 1
+
+[[sql]]
 statement = "SELECT L INTO :LR FROM CBL_VARMF WHERE ID = 4"
 rows = [[{ hex = "0102" }]]
 
