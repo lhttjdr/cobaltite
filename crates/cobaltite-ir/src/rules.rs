@@ -62,6 +62,7 @@ pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::S
     let keyed = f.keyed.as_ref().map(|k| cobaltite_runtime::connection::KeyedShape {
         access: k.access,
         unchecked_keys: !k.checks_keys,
+        edition: k.edition,
         index_format_given: k.index_format.is_some(),
         is_opened: k.is_opened,
         keys: k.keys.clone(),

@@ -1044,6 +1044,7 @@ COBOL 3.2 には独自の 14 のランタイム チューナブルがあり、Sy
 
 - 一覧：System Reference Vol 2 p. 19（B2433-90046、BB243390046.15153/19）。
 - `isam_open_key_check=TRUE` は決まっています：OPEN 時にキーを検査し（p. 19）、固定ファイル属性の矛盾は OPEN を不成功にし（Language Reference p. 58 の OPEN 規則 6、BB243390047.15064）、キーは固定ファイル属性で（用語集 p. 85）、状態は 39 です（p. 80）。検査は 1.3 からで "is configurable" です（リリースノート `cobol-3.2-sun/changes.1.html` の "ISAM Key Check"）。ここの OPEN のとおり 39 で実行します。
+- `isam_open_key_check=FALSE`（既定値）："Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing"（p. 19）なので、OPEN 時にキーを照合しません。キーが合わないファイルに OPEN とその後の I/O が何をするかを探しました：p. 19、Vol 2 の索引（p. 105、p. 19 だけを指す）、Language Reference（pp. 58、80、85）、`changes.1.html` の "ISAM Key Check"（1.2.0 が固定長ファイルを検査しなかったとだけ述べる）。どれも述べていません：そのような OPEN は NOKEYCHECK（HRCDRHCDIR3Z）と同じく拒否します（T0527）。
 - `same_proc_excl_detection=TRUE` は決まっています：同じ実行単位の OPEN が、他の実行単位の OPEN と同じ検査を受けます（`changes.1.html` と `cobol-3.2.20-dgux/man2-changes.html` の "Detection of multiple OPENs"、User Guide p. 35、BB243390049.15066/35、Vol 1 p. 30、BB243390044.15145/30）。それは "file locked"、9/065 です（User Guide p. 36）。ここでは実行単位間のロックを実装していないので拒否します。
 - `long_filenames=FALSE` は未決：Vol 1 p. 59（BB243390044.15145/59）は長すぎる名前について、FILE STATUS があれば "a file status error"、なければ致命的エラー 188 とだけ述べ、状態コードはありません。
 - `command_line_linkage=FALSE` は未決：p. 19 と、索引が指す User Guide p. 18（Passing the Command Line、BB243390049.15066/18）は、TRUE で Linkage Section が何を受け取るかだけを述べています。

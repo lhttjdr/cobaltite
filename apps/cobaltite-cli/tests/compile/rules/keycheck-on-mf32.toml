@@ -1,0 +1,6 @@
+# COBOL 3.2 on UNIX, whose System Reference is of UNIX (ch 26, p. 19 of B2433-90046).
+format = 1
+name = 'keycheck-on-mf32'
+extends = ['MF']
+syntax = 'MF:3.2'
+platform = 'unix'

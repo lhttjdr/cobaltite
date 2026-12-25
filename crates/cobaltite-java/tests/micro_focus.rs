@@ -1553,16 +1553,22 @@ fn omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l() {
 
 /// The file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1, B2433-90044: BB243390044.15145/51),
 /// which the interpreter has (`crates/cobaltite-interp/tests/micro_focus_3_2_files.rs`), is not in CobolFile yet: a file of
-/// MF:3.2, or of level 10 alone, which may be 3.2, is refused before anything runs.
+/// MF:3.2, or of level 10 alone, which may be 3.2, is refused before anything runs. So is an indexed file, whose OPEN
+/// checks its keys only with the run-time tunable isam_open_key_check TRUE (ch 26, p. 19 of the System Reference Vol 2,
+/// B2433-90046: BB243390046.15153/19), which JVM COBOL does not read (HRRTRHRTCF01): Java does not reach that OPEN.
 #[test]
 fn filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51() {
     let select = "SELECT F ASSIGN TO 'F32' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.";
-    let group = [with_files("MAP32", select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.")];
-    for (syntax, which) in [("MF:3.2", ""), ("MF:10", ", which level 10 may have,")] {
+    let indexed = "SELECT F ASSIGN TO 'K32' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K FILE STATUS S.";
+    let groups = [
+        [with_files("MAP32", select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.")],
+        [with_files("KEY32", indexed, "FD F.\n01 R.\n   03 K PIC XX.", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.")],
+    ];
+    for ((syntax, which), group) in [("MF:3.2", ""), ("MF:10", ", which level 10 may have,")].into_iter().flat_map(|s| groups.iter().map(move |g| (s, g))) {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.platform = Some(cobaltite_semantics::Platform::Unix);
         rules.syntax = Some(syntax.to_string());
-        let errors = common::with_rules(rules, || translated_together(&group, Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        let errors = common::with_rules(rules, || translated_together(group, Dialect::MicroFocus)).map(|_| ()).unwrap_err();
         let error = format!(
             "not supported in Java: the file F, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1, \
              B2433-90044){which} is not translated to Java yet"

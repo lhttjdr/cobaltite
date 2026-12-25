@@ -88,6 +88,44 @@ pub fn unchecked_keys_text(name: &str) -> String {
          its page tells only that I/O which names such a key gets 3/9, not what other I/O does with the file (HRCDRHCDIR3Z)"
     )
 }
+
+/// [MF] Why keys of an indexed file which do not match those of the file are not checked when it is opened, so that
+/// such an OPEN is refused (see [`KeyedFile::unchecked_by`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unchecked {
+    /// NOKEYCHECK (HRCDRHCDIR3Z), see [`unchecked_keys_text`].
+    Directive,
+    /// A program of COBOL 3.2, whose run-time tunable isam_open_key_check is FALSE, its default: "Specifies whether or
+    /// not the key descriptions specified in the program should be verified with those in an existing file during open
+    /// processing" (ch 26, p. 19 of the System Reference Vol 2 of COBOL 3.2, B2433-90046), see [`unchecked_keys_of_cobol_32_text`].
+    Cobol32,
+    /// Level 10 alone, COBOL 3.2 or Object COBOL 4.1, with isam_open_key_check FALSE, see [`unchecked_keys_of_cobol_32_text`].
+    Level10,
+}
+
+/// [MF] Why an OPEN of a file whose keys do not match is refused for a program of COBOL 3.2 (`level_10` false) or of level
+/// 10 alone with isam_open_key_check FALSE, its default, with which 3.2 does not verify the keys at OPEN, while TRUE gives
+/// 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference of 3.2).
+pub fn unchecked_keys_of_cobol_32_text(name: &str, level_10: bool) -> String {
+    let page = crate::configuration::PAGE_32;
+    if level_10 {
+        format!(
+            "not supported: OPEN of {name}, as the keys of its records do not match those of the program: COBOL 3.2 does not \
+             verify them when the file is opened, as the run-time tunable isam_open_key_check is FALSE, its default ({page}), \
+             and Object COBOL 4.1 is run here as later levels are, which check them and give 39 (KEYCHECK, HRCDRHCDIR3Z) \
+             (level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:3.2 or MF:OC4.1, or set isam_open_key_check=TRUE)"
+        )
+    } else {
+        format!(
+            "not supported: OPEN of {name} by a program of COBOL 3.2, as the keys of its records do not match those of the \
+             program, and the run-time tunable isam_open_key_check is FALSE, its default, with which the keys are not \
+             verified when the file is opened: no page of 3.2 tells what the OPEN and other I/O then do with the file \
+             ({page}); with isam_open_key_check=TRUE such an OPEN gives 39 (Language Reference of COBOL 3.2, pp. 58, 80 \
+             and 85, BB243390047.15064)"
+        )
+    }
+}
+
 const FAILED: Status = *b"30";
 const NUMBER_TOO_LARGE: Status = *b"14";
 
@@ -226,8 +264,9 @@ pub struct KeyedFile {
     open: Option<Open>,
     /// See [`KeyedFile::with_fits`].
     fits: Option<(usize, usize)>,
-    /// [MF] KEYCHECK, the default: see [`KeyedFile::without_key_check`].
-    checks_keys: bool,
+    /// [MF] Why keys which do not match are not checked at OPEN, none with KEYCHECK, the default: see
+    /// [`KeyedFile::unchecked_by`].
+    unchecked: Option<Unchecked>,
     /// The last OPEN gave 39 as the keys of the records did not match those of the program.
     keys_differ: bool,
 }
@@ -260,7 +299,7 @@ impl KeyedFile {
             is_optional_for_update: false,
             open: None,
             fits: None,
-            checks_keys: true,
+            unchecked: None,
             keys_differ: false,
         }
     }
@@ -297,12 +336,23 @@ impl KeyedFile {
     /// such a file the page does not tell: so that OPEN is refused, see [`KeyedFile::refused_open`]. Where the keys
     /// match nothing changes.
     pub fn without_key_check(self, unchecked: bool) -> KeyedFile {
-        KeyedFile { checks_keys: !unchecked, ..self }
+        self.unchecked_by(unchecked.then_some(Unchecked::Directive))
     }
 
-    /// Why the last OPEN, which gave 39, is refused: with NOKEYCHECK, when the keys did not match.
+    /// As [`KeyedFile::without_key_check`], for the reason `why`: NOKEYCHECK, or the run-time tunable
+    /// isam_open_key_check FALSE of COBOL 3.2, with which the keys are not verified at OPEN either (ch 26, p. 19 of the
+    /// System Reference Vol 2, B2433-90046); none if they are checked.
+    pub fn unchecked_by(self, why: Option<Unchecked>) -> KeyedFile {
+        KeyedFile { unchecked: why, ..self }
+    }
+
+    /// Why the last OPEN, which gave 39, is refused: when the keys did not match and are not checked at OPEN.
     pub fn refused_open(&self, name: &str) -> Option<String> {
-        (!self.checks_keys && self.keys_differ).then(|| unchecked_keys_text(name))
+        match self.unchecked.filter(|_| self.keys_differ)? {
+            Unchecked::Directive => Some(unchecked_keys_text(name)),
+            Unchecked::Cobol32 => Some(unchecked_keys_of_cobol_32_text(name, false)),
+            Unchecked::Level10 => Some(unchecked_keys_of_cobol_32_text(name, true)),
+        }
     }
 
     /// For a RELATIVE KEY with this many digits.
@@ -1357,6 +1407,36 @@ mod tests {
         std::fs::write(&path, &content[..content.len() - 1]).unwrap();
         let mut cut = file(0..2, true);
         assert_eq!((cut.open(&path, OpenMode::Input), cut.refused_open("F")), (*b"39", None));
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// isam_open_key_check FALSE of COBOL 3.2, its default, with which the keys are not verified at OPEN (ch 26, p. 19
+    /// of the System Reference Vol 2, B2433-90046: BB243390046.15153/19): an OPEN which would give 39 as the keys do not
+    /// match is refused, with why, for 3.2 and for level 10 alone; with TRUE (none) it gives 39 (Language Reference of
+    /// 3.2, pp. 58, 80 and 85).
+    #[test]
+    fn unchecked_keys_of_cobol_3_2_bb243390046_15153_19() {
+        let path = path("unchecked-keys-32");
+        let file = |place, why| {
+            KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place, duplicates: false }], 3, FileRules::default())
+                .unchecked_by(why)
+        };
+        let mut f = file(0..2, None);
+        assert_eq!(f.open(&path, OpenMode::Output), OK);
+        assert_eq!([f.write(b"aaX", 3, None).0, f.write(b"bbX", 3, None).0], [OK, OK]);
+        assert_eq!(f.close(), OK);
+        let mut checked = file(2..3, None);
+        assert_eq!((checked.open(&path, OpenMode::Input), checked.refused_open("F")), (*b"39", None));
+        for (why, level_10) in [(Unchecked::Cobol32, false), (Unchecked::Level10, true)] {
+            let mut unchecked = file(2..3, Some(why));
+            assert_eq!(unchecked.open(&path, OpenMode::Input), *b"39");
+            assert_eq!(unchecked.refused_open("F"), Some(unchecked_keys_of_cobol_32_text("F", level_10)));
+            let mut matching = file(0..2, Some(why));
+            assert_eq!(matching.open(&path, OpenMode::Input), OK);
+            assert_eq!(matching.close(), OK);
+        }
+        assert!(unchecked_keys_of_cobol_32_text("F", false).contains("isam_open_key_check is FALSE") && unchecked_keys_of_cobol_32_text("F", false).contains("BB243390046.15153/19"));
+        assert!(unchecked_keys_of_cobol_32_text("F", true).contains("name the product, as MF:3.2 or MF:OC4.1"));
         std::fs::remove_file(&path).unwrap();
     }
 

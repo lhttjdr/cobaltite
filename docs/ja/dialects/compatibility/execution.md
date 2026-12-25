@@ -704,13 +704,17 @@ COBOL 3.2（`MF:3.2`）には上の 53 のチューナーではなく、独自�
 | `program_search_order`（1 から 3） | どの順序もまずランタイム システムにリンクされたプログラムを探し、ここでの実行のプログラムはそれにあたります。違うのはその後に探すフォルダーだけで、ここでの実行はフォルダーを探しません |
 
 - 既定値だけを受け入れ、他の値はここでは実装していないとして拒否：`noretry_on_decl`（RETRYLOCK のロック レコードの再試行）、`skip_on_lock`（NODETECTLOCK でロックされたレコードの後の READ NEXT）、`same_proc_excl_detection`（TRUE では同じ実行単位の OPEN が他の実行単位と同じ検査を受け、"file locked" 9/065 になります：3.2 のリリースノート、User Guide pp. 35・36、Vol 1 p. 30。実行単位間のロックはここでは実装していません）。
-- `isam_open_key_check` は両方の値を受け入れます。TRUE は OPEN 時にキーを検査し、矛盾すれば 39 です（Language Reference p. 58 の OPEN 規則 6、p. 80 の状態 39、p. 85 の Fixed File Attributes、リリースノートの "ISAM Key Check"）。これはここの OPEN の動作と同じです。既定の FALSE は検査しませんが、ここの OPEN はファイルの有無にかかわらず検査します（台帳 T0527）。
+- `isam_open_key_check` は両方の値を受け入れ、3.2 のプログラムが索引ファイルを OPEN するときにキーを検査するかを決めます。
+  - TRUE は OPEN 時にキーを検査し、矛盾すれば 39 です（Language Reference p. 58 の OPEN 規則 6、p. 80 の状態 39、p. 85 の Fixed File Attributes、リリースノートの "ISAM Key Check"）。
+  - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがレコードと合わない OPEN は、NOKEYCHECK と同じく拒否します。合っていれば TRUE と同じです。
+  - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルはファイルにかかわらず 39 です（KEYCHECK、HRCDRHCDIR3Z）。
+  - Java は 3.2 とレベル 10 のすべてのファイルを実行前に拒否するので（上のファイル名マッピング）、そのような OPEN には至りません。コンパイルしたプログラムは `run` と同じです。
 - 既定値だけを受け入れ、他の値は点 `URR044`（未規定の動作）です。ページが実行の結果を述べていないためです：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19。Vol 1 p. 59 は長すぎる名前に "a file status error" とだけ述べ、コードはありません）。
 - 点 `URR043`（すべてのレベルで拒否）：3.2 のチューナブルでない名前、コメント以外の 80 文字を超える行（ページは 80 をコメントについてだけ述べています）、行末を含めて 80 文字を超えるコメント（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、0 で始まる数値（ページは "integer" とだけ言い、8 進と 16 進は Server Express 4.0 SP2 の cyconf 14.3 のものです）。
 - チューナブルの構文が許さない値は、その行を示して実行を終えますが、ページが番号を挙げていないので COBRT079 の番号は付けません（"Any errors detected will be reported and the RTS will terminate"）。
 - Windows と、プラットフォームが不明な場合は、ファイルのすべての行を拒否します。`set` も `setenv` も同じです：この本は UNIX 版で、3.2 がそこでどのファイルをどう読むかを述べていません。
-- レベル 10 だけ（`MF:10`、3.2 または Object COBOL 4.1）では各行を両方で読み、読み方が違う行は製品の指定を求めて拒否します。
-- テスト：`cobaltite-runtime` の `tunables_of_cobol_3_2_bb243390046_15153_19`、`cobaltite-interp` の `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` と `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`。検索の記録は [evidence](../../evidence/README.md#mf-3-2-tunables) にあります。
+- レベル 10 だけ（`MF:10`、3.2 または Object COBOL 4.1）では各行を両方で読み、読み方が違う行は製品の指定を求めて拒否します。プラットフォームが不明な場合は、3.2 がファイルを UNIX でしか読まないので、代わりにプラットフォームを挙げて拒否します。
+- テスト：`cobaltite-runtime` の `tunables_of_cobol_3_2_bb243390046_15153_19` と `unchecked_keys_of_cobol_3_2_bb243390046_15153_19`、`cobaltite-interp` の `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`、`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`、`cobconfig_of_level_10_without_platform_bb243390046_15153_19`、コンパイル テストの `keycheck-mf32` と `keycheck-on-mf32`、`cobaltite-java` の `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。検索の記録は [evidence](../../evidence/README.md#mf-3-2-tunables) にあります。
 
 ## Micro Focus のファイル ハンドラー構成
 

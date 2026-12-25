@@ -450,6 +450,10 @@ pub struct Keyed {
     /// the file handler configuration file has a format of indexed files which is not done here (HRFLRHEXFH15;
     /// `cobaltite_runtime::handler`).
     pub is_opened: bool,
+    /// [MF] The run-time system of the program: COBOL 3.2 and level 10 alone check the keys of an indexed file at OPEN
+    /// only with the run-time tunable isam_open_key_check TRUE (BB243390046.15153/19), see
+    /// `cobaltite_runtime::connection::KeyedShape::unchecked`.
+    pub edition: cobaltite_runtime::configuration::Edition,
 }
 
 /// How READ finds a record: by one of [`Keyed::keys`] for a key.

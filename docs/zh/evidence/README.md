@@ -1044,6 +1044,7 @@ COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol
 
 - 列表：System Reference Vol 2 p. 19（B2433-90046，BB243390046.15153/19）。
 - `isam_open_key_check=TRUE` 已确定：OPEN 时检查键（p. 19）；固定文件属性冲突使 OPEN 失败（Language Reference p. 58 的 OPEN 规则 6，BB243390047.15064）；键是固定文件属性（术语表 p. 85）；状态为 39（p. 80）；该检查始于 1.3 且 "is configurable"（发行说明 `cobol-3.2-sun/changes.1.html` 的 "ISAM Key Check"）。按这里的 OPEN 执行，给出 39。
+- `isam_open_key_check=FALSE`（默认值）：“Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing”（p. 19），所以 OPEN 时不核对键。查找了此时 OPEN 和之后的 I/O 如何对待键不符的文件：p. 19、Vol 2 的索引（p. 105，只指向 p. 19）、Language Reference（pp. 58、80、85）和 `changes.1.html` 的 "ISAM Key Check"（只说 1.2.0 不检查定长文件）。都没有说明：这样的 OPEN 被拒绝（T0527），与 NOKEYCHECK（HRCDRHCDIR3Z）相同。
 - `same_proc_excl_detection=TRUE` 已确定：同一运行单元的 OPEN 受到与其他运行单元的 OPEN 相同的检查（`changes.1.html` 和 `cobol-3.2.20-dgux/man2-changes.html` 的 "Detection of multiple OPENs"；User Guide p. 35，BB243390049.15066/35；Vol 1 p. 30，BB243390044.15145/30），即 "file locked"，9/065（User Guide p. 36）。作为这里未实现而拒绝：没有运行单元之间的锁。
 - `long_filenames=FALSE` 未确定：Vol 1 p. 59（BB243390044.15145/59）对过长的名字只说有 FILE STATUS 时 "a file status error"，没有时致命错误 188；没有状态码。
 - `command_line_linkage=FALSE` 未确定：p. 19 和索引指向的 User Guide p. 18（Passing the Command Line，BB243390049.15066/18）只说明 TRUE 时 Linkage Section 得到什么。
