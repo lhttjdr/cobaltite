@@ -2615,6 +2615,10 @@ pub struct OpenEsqlOptions {
     /// TARGETDB=ORACLE, with which UPD_CURSOR=DYNAMIC is an error (COBES0208, GUID-BE5DA735).
     #[serde(default)]
     pub target_oracle: bool,
+    /// TARGETDB=POSTGRESQL, with which no page gives a statement prefix for DIALECT=NONE (ogr1742952786371,
+    /// pul1742952785439 of Enterprise Developer 12.0).
+    #[serde(default)]
+    pub target_postgresql: bool,
     /// UPD_CURSOR=DYNAMIC, as long as BEHAVIOR has not set the primitive directives again.
     #[serde(default)]
     pub upd_cursor_dynamic: bool,
@@ -2625,6 +2629,17 @@ pub struct OpenEsqlOptions {
     /// BKDBDBESQL08F006).
     pub ro_cursor_scrolls: Option<bool>,
     pub upd_cursor_scrolls: Option<bool>,
+    /// The type of database cursor which RO_CURSOR and UPD_CURSOR name, "standard ODBC types"
+    /// (BKDBDBESQL08F004, BKDBDBESQL08F006), which a database through ODBC asks the driver for; `None`
+    /// is what the tables of BEHAVIOR have (HRDBRHSQLO08).
+    #[serde(default)]
+    pub ro_cursor_type: Option<CursorType>,
+    #[serde(default)]
+    pub upd_cursor_type: Option<CursorType>,
+    /// UPD_CONCURRENCY, "standard ODBC types" (BKDBDBESQL08F005); `None` is LOCK, the default in both tables
+    /// of BEHAVIOR (HRDBRHSQLO08).
+    #[serde(default)]
+    pub upd_concurrency: Option<Concurrency>,
     /// DATE and DATEDELIM: how a date of the database is put into a PIC X host variable, and, with
     /// DETECTDATE, found in one which is sent (GUID-33CA5D04, GUID-E47A78EC).
     pub date: DateFormat,
@@ -2664,6 +2679,51 @@ pub struct OpenEsqlOptions {
     /// VARCHAR column; DESCRIBEVARCHARPICX, the default, that of PIC X (GUID-AE7E4012, GUID-56744C9F).
     #[serde(default)]
     pub describe_varchar49: bool,
+}
+
+/// A type of database cursor of OpenESQL, of RO_CURSOR and UPD_CURSOR (BKDBDBESQL08F004, BKDBDBESQL08F006) and of
+/// DECLARE CURSOR (vrs1742952484075 of Visual COBOL 12.0): SCROLL is "a scroll option, other than FORWARD, that is
+/// supported by the driver"; FF and IC_FH of SQL Server only go forward.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum CursorType {
+    Scroll,
+    Forward,
+    Dynamic,
+    Keyset,
+    Static,
+    FastForward,
+    Firehose,
+}
+
+/// The type of a value of RO_CURSOR or UPD_CURSOR, which the caller has matched.
+fn cursor_type(value: &str) -> CursorType {
+    match value {
+        "SCROLL" => CursorType::Scroll,
+        "DYNAMIC" => CursorType::Dynamic,
+        "KEYSET" => CursorType::Keyset,
+        "STATIC" => CursorType::Static,
+        "FF" => CursorType::FastForward,
+        "IC_FH" => CursorType::Firehose,
+        _ => CursorType::Forward,
+    }
+}
+
+impl CursorType {
+    /// Whether the database cursor scrolls.
+    pub fn scrolls(self) -> bool {
+        matches!(self, CursorType::Scroll | CursorType::Dynamic | CursorType::Keyset | CursorType::Static)
+    }
+}
+
+/// A concurrency of OpenESQL, of UPD_CONCURRENCY (BKDBDBESQL08F005) and of DECLARE CURSOR (vrs1742952484075 of
+/// Visual COBOL 12.0): OPTIMISTIC "selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by
+/// the driver"; LOCKCC is LOCK.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Concurrency {
+    Lock,
+    Optimistic,
+    OptCc,
+    OptCcVal,
 }
 
 /// PICXBINDING of OpenESQL: how a PIC X(n) host variable goes to the DBMS (ski1742952487030 of Visual COBOL
@@ -2710,11 +2770,18 @@ impl OpenEsqlOptions {
         if self.unoptimized {
             return updates != Some(false);
         }
-        if updates.unwrap_or(self.def_cursor_updates.unwrap_or(self.ansi_behavior)) {
+        if self.cursor_updates(updates) {
             self.upd_cursor_scrolls.unwrap_or(true)
         } else {
             self.ro_cursor_scrolls.unwrap_or(false)
         }
+    }
+
+    /// Whether a cursor is updatable: FOR UPDATE (`Some(true)`), FOR READ ONLY, or neither, which DEF_CURSOR
+    /// decides, and without it BEHAVIOR: updatable with ANSI, read only with OPTIMIZED and MAINFRAME
+    /// (HRDBRHSQLO08, BKDBDBESQL08F001). Not for UNOPTIMIZED.
+    pub fn cursor_updates(&self, updates: Option<bool>) -> bool {
+        updates.unwrap_or(self.def_cursor_updates.unwrap_or(self.ansi_behavior))
     }
 
     /// Whether each statement is committed after it, as long as the program does not change it with SET
@@ -2726,7 +2793,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, target_postgresql: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, ro_cursor_type: None, upd_cursor_type: None, upd_concurrency: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
     }
 }
 
@@ -2780,11 +2847,10 @@ pub enum SqlOption {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Primitive {
     DefCursorUpdates(bool),
-    RoCursorScrolls(bool),
-    UpdCursorScrolls(bool),
-    /// UPD_CURSOR=DYNAMIC, which scrolls.
-    UpdCursorDynamic,
-    /// Prefetching, concurrency and isolation, which the answers do not tell apart.
+    RoCursor(CursorType),
+    UpdCursor(CursorType),
+    UpdConcurrency(Concurrency),
+    /// Prefetching and isolation, which the answers do not tell apart.
     Other,
 }
 
@@ -2807,6 +2873,7 @@ impl OpenEsqlOptions {
                 self.unoptimized = false;
                 self.behavior_given = true;
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
+                (self.ro_cursor_type, self.upd_cursor_type, self.upd_concurrency) = (None, None, None);
                 self.upd_cursor_dynamic = false;
             }
             SqlOption::Unoptimized => {
@@ -2815,6 +2882,7 @@ impl OpenEsqlOptions {
                     self.describe_dt_char = Some(false);
                 }
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
+                (self.ro_cursor_type, self.upd_cursor_type, self.upd_concurrency) = (None, None, None);
                 self.upd_cursor_dynamic = false;
             }
             SqlOption::Autocommit(commits) => self.autocommit = commits,
@@ -2840,8 +2908,9 @@ impl OpenEsqlOptions {
                 self.target_given = target.is_some();
                 self.target_allows_behavior = matches!(target, Some("DB2" | "ORACLE"));
                 self.target_oracle = target == Some("ORACLE");
+                self.target_postgresql = target == Some("POSTGRESQL");
             }
-            SqlOption::Primitive(Primitive::UpdCursorDynamic) if self.target_oracle && self.behavior_given => {
+            SqlOption::Primitive(Primitive::UpdCursor(CursorType::Dynamic)) if self.target_oracle && self.behavior_given => {
                 return Err("as UPD_CURSOR=DYNAMIC cannot be given with TARGETDB=ORACLE (COBES0208, GUID-BE5DA735)");
             }
             SqlOption::Date(format) => self.date = format,
@@ -2862,9 +2931,9 @@ impl OpenEsqlOptions {
             }
             SqlOption::Primitive(p) => match p {
                 Primitive::DefCursorUpdates(updates) => self.def_cursor_updates = Some(updates),
-                Primitive::RoCursorScrolls(scrolls) => self.ro_cursor_scrolls = Some(scrolls),
-                Primitive::UpdCursorScrolls(scrolls) => (self.upd_cursor_scrolls, self.upd_cursor_dynamic) = (Some(scrolls), false),
-                Primitive::UpdCursorDynamic => (self.upd_cursor_scrolls, self.upd_cursor_dynamic) = (Some(true), true),
+                Primitive::RoCursor(t) => (self.ro_cursor_scrolls, self.ro_cursor_type) = (Some(t.scrolls()), Some(t)),
+                Primitive::UpdCursor(t) => (self.upd_cursor_scrolls, self.upd_cursor_dynamic, self.upd_cursor_type) = (Some(t.scrolls()), t == CursorType::Dynamic, Some(t)),
+                Primitive::UpdConcurrency(c) => self.upd_concurrency = Some(c),
                 Primitive::Other => {}
             },
             SqlOption::CheckSingleton(checks) => self.check_singleton = checks,
@@ -2968,16 +3037,16 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
             ("DEF_CURSOR", Some("RO")) => SqlOption::Primitive(Primitive::DefCursorUpdates(false)),
             ("DEF_CURSOR", Some("UPD")) => SqlOption::Primitive(Primitive::DefCursorUpdates(true)),
             // FF and IC_FH of SQL Server and FORWARD only go forward (BKDBDBESQL08F004, BKDBDBESQL08F006).
-            ("RO_CURSOR", Some("SCROLL" | "DYNAMIC" | "KEYSET" | "STATIC")) => SqlOption::Primitive(Primitive::RoCursorScrolls(true)),
-            ("RO_CURSOR", Some("FORWARD" | "FF" | "IC_FH")) => SqlOption::Primitive(Primitive::RoCursorScrolls(false)),
-            ("UPD_CURSOR", Some("DYNAMIC")) => SqlOption::Primitive(Primitive::UpdCursorDynamic),
-            ("UPD_CURSOR", Some("SCROLL" | "KEYSET" | "STATIC")) => SqlOption::Primitive(Primitive::UpdCursorScrolls(true)),
-            ("UPD_CURSOR", Some("FORWARD")) => SqlOption::Primitive(Primitive::UpdCursorScrolls(false)),
-            // How many rows are fetched at once, the concurrency and the isolation: the answers have the rows
-            // (BKDBDBESQL08F002, BKDBDBESQL08F003, BKDBDBESQL08F005, GUID-C30B590B; ISOLATION is in the tables of
-            // HRDBRHSQLO08, with the values of IC_FH_ISOLATION).
+            ("RO_CURSOR", Some(t @ ("SCROLL" | "FORWARD" | "DYNAMIC" | "KEYSET" | "STATIC" | "FF" | "IC_FH"))) => SqlOption::Primitive(Primitive::RoCursor(cursor_type(t))),
+            ("UPD_CURSOR", Some(t @ ("SCROLL" | "FORWARD" | "DYNAMIC" | "KEYSET" | "STATIC"))) => SqlOption::Primitive(Primitive::UpdCursor(cursor_type(t))),
+            // How many rows are fetched at once and the isolation: the answers have the rows (BKDBDBESQL08F002,
+            // BKDBDBESQL08F003, GUID-C30B590B; ISOLATION is in the tables of HRDBRHSQLO08, with the values of
+            // IC_FH_ISOLATION). The concurrency goes to a database through ODBC (BKDBDBESQL08F005).
             ("PF_RO_CURSOR" | "PF_UPD_CURSOR", Some(_)) => SqlOption::Primitive(Primitive::Other),
-            ("UPD_CONCURRENCY", Some("LOCK" | "OPTIMISTIC" | "OPTCC" | "OPTCCVAL")) => SqlOption::Primitive(Primitive::Other),
+            ("UPD_CONCURRENCY", Some("LOCK")) => SqlOption::Primitive(Primitive::UpdConcurrency(Concurrency::Lock)),
+            ("UPD_CONCURRENCY", Some("OPTIMISTIC")) => SqlOption::Primitive(Primitive::UpdConcurrency(Concurrency::Optimistic)),
+            ("UPD_CONCURRENCY", Some("OPTCC")) => SqlOption::Primitive(Primitive::UpdConcurrency(Concurrency::OptCc)),
+            ("UPD_CONCURRENCY", Some("OPTCCVAL")) => SqlOption::Primitive(Primitive::UpdConcurrency(Concurrency::OptCcVal)),
             ("IC_FH_ISOLATION" | "ISOLATION", Some("UR" | "CR" | "RR" | "SZ")) => SqlOption::Primitive(Primitive::Other),
             // The name of the file of the map, without .emap, as it is written (GUID-E6B632EE).
             ("ERRORMAP", Some(_)) => {

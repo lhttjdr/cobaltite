@@ -386,24 +386,110 @@ fn names(tree: &Rc<Tree>, word: &str) -> usize {
     tree.children().iter().map(|c| names(c, word)).sum()
 }
 
-/// Words of the grammar which IBM does not reserve. Nearly all of them are
-/// in syntax which it does not have.
-#[test]
-fn words_which_are_names_elsewhere() {
+/// The words of the COBOL grammar which the dialect does not reserve, and which are not always
+/// names when a program of the dialect defines them as data names.
+fn names_elsewhere(dialect: &str) -> Vec<String> {
     let text = cobaltite_grammars::GrammarSources::default().cobol.text;
     let code = text.lines().map(|l| l.split('#').next().unwrap());
     let words = code.flat_map(|l| l.split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-')).map(str::to_string));
     // Names which start with DFH are for CICS itself.
     let words: std::collections::BTreeSet<String> =
         words.filter(|w| w.len() > 1 && w.starts_with(|c: char| c.is_ascii_uppercase()) && !w.ends_with('-') && !w.starts_with("DFH")).collect();
-    let ibm = Dialect::from_name("IBM").unwrap();
-    let free: Vec<&String> = words.iter().filter(|w| ibm.reserves(w) == Some(false)).collect();
-    assert!(free.len() > 100, "{}", free.len());
+    let d = Dialect::from_name(dialect).unwrap();
+    let free: Vec<&String> = words.iter().filter(|w| d.reserves(w) == Some(false)).collect();
+    assert!(free.len() > 100, "{dialect}: {}", free.len());
     // The words are tried on several threads, each with its own parser.
-    let config = || ParserConfig { format: SourceFormat::FREE, dialect: Some(ibm), strict: Some(ibm), ..Default::default() };
+    let config = || ParserConfig { format: SourceFormat::FREE, dialect: Some(d), strict: Some(d), ..Default::default() };
     let results = parallel::each(&free, || CobolParser::new(config()).unwrap(), |parser, w| is_always_a_name_with(parser, w.as_str()));
-    let not: Vec<&String> = free.iter().zip(results).filter(|(_, ok)| !ok).map(|(w, _)| *w).collect();
-    assert_eq!(not, [""; 0]);
+    free.iter().zip(results).filter(|(_, ok)| !ok).map(|(w, _)| w.to_string()).collect()
+}
+
+/// Words of the grammar which a dialect does not reserve stay names in its programs, wherever a
+/// data name goes. Nearly all of them are in syntax which the dialect does not have; where it has
+/// the syntax, the word is a keyword only there. T0548: keyed by rule, the first words of the
+/// configuration section and of LOCAL-STORAGE became keywords of the whole program, and so
+/// CONSTRAINTS, CLASS-ATTRIBUTES and ASSEMBLY-ATTRIBUTES were reserved for Micro Focus and Fujitsu,
+/// and LOCAL-STORAGE and REPOSITORY for NonStop COBOL; a check of IBM alone did not see it.
+///
+/// IBM has none left. For the others, the words which are still keywords somewhere though the
+/// dialect does not reserve them are in `tests/names_elsewhere.tsv`: open defects of the grammar,
+/// to be driven to zero. A word added to them fails, and so does one which is a name again (take
+/// it out of the file; `COBALTITE_WRITE_NAMES=1` writes it anew).
+#[test]
+fn words_which_are_names_elsewhere() {
+    use std::collections::{BTreeMap, BTreeSet};
+    // ACU and HITACHI have no list of reserved words here, so no word is known to be free. Micro
+    // Focus: the default and every version (words/mf has the tables of the products).
+    let mut dialects: Vec<String> = ["IBM", "ILE", "MF", "GC", "RM", "FUJITSU", "TANDEM"].map(String::from).to_vec();
+    dialects.extend(Dialect::from_name("MF").unwrap().all_versions().map(|d| d.full_name()));
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/names_elsewhere.tsv");
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    let known: BTreeMap<&str, BTreeSet<&str>> = text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+        .map(|l| l.trim_end().split_once('\t').map_or((l.trim_end(), BTreeSet::new()), |(d, w)| (d, w.split(' ').collect())))
+        .collect();
+    let found: Vec<(&str, Vec<String>)> = dialects.iter().map(|d| (d.as_str(), names_elsewhere(d))).collect();
+    if std::env::var("COBALTITE_WRITE_NAMES").is_ok() {
+        let head = text.lines().take_while(|l| l.starts_with('#')).map(|l| format!("{l}\n")).collect::<String>();
+        let rows: String = found.iter().filter(|(_, w)| !w.is_empty()).map(|(d, w)| format!("{d}\t{}\n", w.join(" "))).collect();
+        std::fs::write(&file, head + &rows).unwrap();
+    }
+    let mut wrong = Vec::new();
+    for (d, words) in &found {
+        let words: BTreeSet<&str> = words.iter().map(String::as_str).collect();
+        let was = known.get(d).cloned().unwrap_or_default();
+        let new: Vec<&&str> = words.difference(&was).collect();
+        let gone: Vec<&&str> = was.difference(&words).collect();
+        if !new.is_empty() {
+            wrong.push(format!("{d}: not reserved, but keywords: {new:?}"));
+        }
+        if !gone.is_empty() {
+            wrong.push(format!("{d}: names now, to be taken out of names_elsewhere.tsv: {gone:?}"));
+        }
+    }
+    assert!(known.keys().all(|d| dialects.iter().any(|x| x == d)), "names_elsewhere.tsv: a dialect which is not tried");
+    assert_eq!(wrong, [""; 0]);
+}
+
+/// [MF] SD, FD and REPORT are reserved words from level 1 on (the table of reserved words,
+/// HRLHLHARES01U005; words/mf), so they are no program-name or section-name, which
+/// are user-defined words. Keyed by rule, the first words of the file and report sections are
+/// keywords of the whole program, so a program which names something so is not valid (T0548;
+/// before, keyed by name, they were taken as names).
+#[test]
+fn reserved_words_are_no_names_hrlhlhares01u005() {
+    let parse_mf = |source: &str| {
+        let mf = Dialect::from_name("MF").unwrap();
+        CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: Some(mf), ..Default::default() }).unwrap().parse_string(source)
+    };
+    for word in ["SD", "FD", "REPORT"] {
+        assert_eq!(Dialect::from_name("MF").unwrap().reserves(word), Some(true), "{word}");
+        let program_name = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {word}.\nPROCEDURE DIVISION.\nMAIN.\n    GOBACK.\n");
+        let section_name = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    PERFORM {word}.\n    GOBACK.\n{word} SECTION.\n    DISPLAY 'X'.\n");
+        for source in [&program_name, &section_name] {
+            assert!(!parse_mf(source).valid, "{word} taken as a name:\n{source}");
+            let other = source.replace(word, &format!("{word}X"));
+            let r = parse_mf(&other);
+            assert!(r.valid && r.errors.is_empty(), "{:?}\n{other}", r.errors);
+        }
+    }
+}
+
+/// [ACU] DISPLAY SCREEN [SIZE] {80 | 132}, format 4 of DISPLAY (ACUCOBOL-GT 8.1.3 Reference Manual,
+/// p. 6-152), with its exception phrases and END-DISPLAY: SCREEN is its key word, not a data item
+/// to display (T0548). Only ACUCOBOL-GT has the format, so the others report it.
+#[test]
+fn acu_display_screen_size_p6_152() {
+    for statement in ["DISPLAY SCREEN SIZE 80.", "DISPLAY SCREEN 132.", "DISPLAY SCREEN SIZE 132 ON EXCEPTION CONTINUE NOT ON EXCEPTION CONTINUE END-DISPLAY."] {
+        let source = program("01 A PIC X.", statement);
+        assert!(!complains(&source, "ACU"), "{statement}");
+        let tree = parse(&source, "ACU").tree.unwrap();
+        assert_eq!(nodes_named(&tree, "displayScreenSize"), 1, "{statement}");
+        assert_eq!(nodes_named(&tree, "identifier"), 0, "{statement}");
+    }
+    let others: Vec<&str> = DIALECTS.iter().map(|d| d.name).filter(|d| *d != "ACU").collect();
+    assert_eq!(who("01 A PIC X.", "DISPLAY SCREEN SIZE 80."), others);
 }
 
 /// A name which is also how some literals start, as N of N"text", does not keep syntax of
@@ -7346,6 +7432,13 @@ fn other_precompilers_in_open_esql() {
     // WITH RETURN, for SQL CLR stored procedures with DIALECT=MAINFRAME (HRDBRHESQL08 of Enterprise
     // Developer 7.0 to 10.0), and EXEC ADO of ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0).
     one("DECLARE C1 CURSOR WITH RETURN FOR SELECT A FROM T", "WITH RETURN: OpenESQL takes this only in a SQL CLR stored procedure", "HRDBRHESQL08 of Enterprise Developer 7.0 to 10.0");
+    // The statement prefixes, only with DIALECT of Enterprise Developer (omn1742951800388,
+    // pul1742952785439 of Enterprise Developer 12.0), which Visual COBOL 11.0 has not (HRDBRHSQLO03).
+    for prefix in ["NOPLAN", "MAINFRAME", "NODIALECT"] {
+        one(&format!("[{prefix}] DELETE FROM T WHERE A = 1"), &format!("[{prefix}]: a statement prefix, which OpenESQL takes only with the DIALECT directive"), "HRDBRHSQLO03");
+    }
+    let said = at(true, "", "EXEC SQL [NOPLAN][MAINFRAME] DELETE FROM T END-EXEC.");
+    assert!(said.len() == 2 && said[1].starts_with("[MAINFRAME]: a statement prefix") && said[0].contains("omn1742951800388"), "{said:?}");
     let ado = "EXEC ADO UNBIND CONNECTION END-EXEC.";
     let said = at(true, "", ado);
     assert!(said.len() == 1 && said[0].starts_with("EXEC ADO: the embedded ADO statements are of ADO.NET") && said[0].contains("GUID-85E9CEC5"), "{said:?}");

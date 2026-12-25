@@ -1,6 +1,7 @@
 id: simple-condition-object-reference-comparison_h
 page: Comparisons Involving Data Items with USAGE PROCEDURE-POINTER (Relation Condition), of the English pages of Visual COBOL 11.0 (uQ9OmUmpnK6lqj8lITUeHQ) and 12.0 (~W1acGljC5oJWtGmKyH_3Q)
 versions: 11.0-12.0
+# 11.0 (Japanese): HRLHLHPDF60F of Enterprise Developer and Visual COBOL 11.0 in Japanese draws the same comparison as HRLHLHPDF607IMG (its own spec); the claim of this picture rests on the English page of 11.0 named above, read 2026-12-25 (T0394)
 place: procedure
 template: IF {} DISPLAY "A".
 icons: MF COB370 | the line of icons of the page, ROCKET and COB370

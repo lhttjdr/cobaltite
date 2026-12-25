@@ -758,6 +758,19 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Pro\*COBOL Programmer's Guide 10.2：3-1（"must log on to Oracle before querying or manipulating data"），3-11 和 3-12（RELEASE "logs off the database"），3-14（Using the RELEASE Option，只讲程序的结束），9-10（Method 2："you log off and reconnect" 之后要重新 PREPARE），Table 8-4（8-23 到 8-26：SQLSTATE 08003 "connection does not exist" 没有对应的 Oracle 错误），Table E-2（E-3：各语句的用途），12-6（ENABLE THREADS 必须是第一个可执行语句）和 12-8（在 CONNECT 之前执行 CONTEXT ALLOCATE 的示例）；AUTO_CONNECT（14-10）只在第一个可执行语句时连接。19c 中文字相同。
   - Oracle Database Error Messages 8.0.5（15-73）、19 和 21（72-15）：ORA-01012 "not logged on"，原因是宿主语言程序未登录就发出 Oracle 调用，用的是 OCI 的说法（OLON、OLOGON），不是预编译器语句的说法；SQLLIB 的消息 SQL-02100 到 SQL-02140 中没有对应的（SQL-02125 讲的是没有连接时错误的文本）。
   - SQLLIB 无法在 Oracle Database Free 上实测，它不带 Pro\*COBOL。
+- **`USQ077`，T0552 检索（2026-12-25）**：未打开的游标的 FETCH 和 CLOSE 得到什么。已关闭游标的 CLOSE 有定论；其 FETCH，以及从未打开的游标的 CLOSE，没有定论。
+  - Pro\*COBOL Programmer's Guide 10.2：5-11（"You cannot fetch from a closed cursor because its active set becomes undefined"），E-10（"Rows cannot be fetched from a closed cursor"），14-22（MODE=ANSI："You cannot open a cursor that is already open or CLOSE a cursor that is already closed"），3-16（COMMIT 之后 FOR UPDATE 游标的 FETCH "generates a Fetch out of Sequence error"），Table 8-4（8-24：ORA-01001 到 ORA-01003 以及 SQL-02114 为 SQLSTATE 24000）。没有为 FETCH 指明错误。19 和 26 中文字相同。
+  - Oracle Database Error Messages 19（154-2）和 21（158-2）：SQL-02114 "Invalid SQL Cursor usage: trying to CLOSE a CLOSEd cursor"，"An attempt was made to CLOSE a cursor that was already CLOSEd with MODE={ANSI|ANSI14}. A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}."。这确定了再次 CLOSE；关于从未打开的游标什么也没说。
+  - Oracle Database Error Messages 19（72-13）和 21（72-14）：ORA-01001 "invalid cursor"，其原因是宿主语言调用中的无效游标，用 OCI 的说法（OOPEN、OLON），而不是预编译器的语句。
+  - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "close an already CLOSEd cursor"：MODE=ANSI 时 error -2114，MODE=ORACLE 时 no error；第 4 章（"You cannot fetch from a closed cursor"，MODE={ANSI|ANSI14} 时 COMMIT 关闭所有显式游标）；附录 F 的 CLOSE（"Rows cannot be fetched from a closed cursor"）。同样没有为 FETCH 指明错误。
+  - Pro\*C/C++ Programmer's Guide 19c，"Datatypes and Host Variables"："You cannot FETCH from a CLOSEd cursor variable"，没有错误。
+  - SQLLIB 无法在 Oracle Database Free 上实测，那里没有 Pro\*COBOL。
+  - T0547 的浏览器检索（Yahoo! JAPAN、docs.oracle.com、Oracle 错误帮助）：没有更多（[检索记录](README.md#exec-sql-browser-search-t0547)）。
+- **已打开游标的 OPEN，T0559 查阅（2026-12-25）**：已有定论，不是未规定点。MODE=ORACLE 时重新打开；MODE=ANSI、ANSI14 和 ANSI13 时为 SQL-02117，SQLSTATE 24000。
+  - Oracle Database Error Messages 19（154-3）和 21（158-3）：SQL-02117 "Invalid SQL Cursor usage: trying to OPEN an OPENed cursor"，"An attempt was made to OPEN a cursor that was already OPENed with MODE={ANSI|ANSI14|ANSI13}. An open cursor can be re-OPENed only when MODE=ORACLE."
+  - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "open an already OPENed cursor"：MODE=ANSI 时 error -2117，MODE=ORACLE 时 no error（DBMS=V7 和 V6）。
+  - Pro\*COBOL Programmer's Guide 10.2：14-22（MODE=ANSI："You cannot open a cursor that is already open ... (When MODE=ORACLE, you can reOPEN an open cursor to avoid re-parsing.)"），5-11（"When MODE=ANSI, you must close the cursor before reopening it"），C-5（重新打开是 Oracle 的扩展），8-24 的 Table 8-4（SQL-02117 的 SQLSTATE 为 24000）。指南只提到 MODE=ANSI；Error Messages 还提到 ANSI14 和 ANSI13，没有页面与之矛盾。
+  - 未定：REQUEST BEGIN 或 END 可能已关闭的游标是否仍然打开（26，5.10），因此 MODE=ANSI、ANSI14 或 ANSI13 时它的 OPEN 仍被拒绝。
 - **`USQ072`，T0511 检索（2026-12-25）**：SET CONNECTION 指定不是任何连接的名称时得到哪个 SQLCODE。没有页面说明。
   - SQLCODE Values（hqm1742952528237）：-19701 "NULL connection name" 或 "Connection name not found"，-19702 "Connection name not found" 或 "Attempt to close non-existent connection"；两者都 "occur when a program refers to a connection which does not exist"。
   - SET CONNECTION：Visual COBOL 12.0 的 yfj1742952516683，Visual COBOL 3.0 到 11.0 和 Enterprise Developer 2.1 到 11.0 的 HRDBRHESQL0W（`reference/micro-focus/`）：没有提到任何错误。
@@ -767,6 +780,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 12.2、19 和 26 版手册中相同的 Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`，短语 "external type of your host variable"），没有更多内容。
   - 这一转换由 SQLLIB 而不是数据库完成：Oracle Database Free 无法实测，所以该点没有来源（范围 `SQL`）。
   - 由同样几页确定、不是点的：RAW 类型的项保留字节（10-12 与表 4-9），SELDVTYP 为 RAW 类型的 SQLDA 缓冲区取得字节，因为 “These codes determine how Oracle data is converted when stored in the data buffers”（10.2，11-7）。
+  - T0547 的浏览器检索（Yahoo! JAPAN、docs.oracle.com、Oracle 错误帮助）：没有更多（[检索记录](README.md#exec-sql-browser-search-t0547)）。
 - **`USQ074` 和 `USQ075`，T0529 检索（2026-12-25）**：OpenESQL 的 DESCRIBE 对各列类型写入什么 SQLTYPE 和 SQLLEN，以及日期时间的默认形式。页面按名称给出 SQLTYPE 的值，SQLLEN 只给出一部分；日期的默认形式各页面说法不一。
   - SQLDA データ構造体（Visual COBOL 和 Enterprise Developer 10.0、11.0 日文版 HRDBRHESQL18；12.0 的 fnw1742952544182）：SQLDA 结构、SQLTYPE 的值（ESQL-CHAR 452 到 ESQL-PICX-VARYING 1208）、SQLLEN 为“值的长度”，DECIMAL 第一个字节为精度、第二个字节为小数位，派生列的 SQLNAMEC 为位置。
   - DESCRIBE（HRDBRHESQL0C）：默认为 DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD；BEHAVIOR=OPTIMIZED 时为字符串；“大多数驱动程序没有完全实现” DESCRIBE BIND VARIABLES。
@@ -778,6 +792,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 10.2，8-20："Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA"。Oracle 在不解析的语句之后是否设置 SQLERRD(5)，没有手册说明；这些语句的范围与 `USQ028` 相同。
   - 带宿主变量的语句，预编译器发给 Oracle 的文本（数据库的偏移在其中计算）没有手册给出。ODPI-C 的 `dpiErrorInfo.offset` 按客户端发送的文本的字节计算（`dpiStmt_executeMany` 时是行的偏移）；ojdbc11 23.26.4.0.0 给出 `oracle.jdbc.OracleDatabaseException` 的 `getErrorPosition`，驱动改写文本时 `isSqlRewritten` 为真（在构建机上用 javap 确认）。
   - 预编译器不是允许的来源（用户，2026-12-25），因此没有 `measured` 级别。
+- **DESCRIBE BIND VARIABLES FOR 的参数的 SQLNAME，`USQ074`，T0546 中查找（2026-12-25）**：DESCRIBE BIND VARIABLES FOR 为没有名称的输入参数放入什么 SQLNAME。
+  - DESCRIBE（Visual COBOL 11.0 日文 HRDBRHESQL0C；英文 elf1742952514882；Enterprise Developer 11.0 和 Visual COBOL 6.0 相同）：BIND VARIABLES FOR 返回“输入参数的信息，而不是结果列的信息”，没有说 SQLNAME。
+  - SQLDA データ構造体（HRDBRHESQL18）：SQLNAMEC 是“列名”，派生列为其在选择列表中的位置；没有说参数。
+  - BKDBDBDATAS019 到 BKDBDBDATAS022（SQLDA の使用，Visual COBOL 和 Enterprise Developer 11.0 字节相同；现已存入 `reference/`）：DESCRIBE 之后的 SQLD、SQLTYPE 和 SQLLEN，没有说 SQLNAME。
+  - 在 `reference/micro-focus/` 中对 Visual COBOL 6.0、11.0 和 Enterprise Developer 11.0 的所有页面查找 `BIND VARIABLES`，只找到上面的 DESCRIBE 页面。T0547 的浏览器检索没有找到更多（[检索记录](README.md#exec-sql-browser-search-t0547)）。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 
@@ -839,3 +858,40 @@ NLS_LANG 不是数据库字符集时，块中 VARCHAR2 宿主表的元素与文�
 - **查询**（q3，12 个，DuckDuckGo 和 Yahoo! JAPAN）："Pro\*COBOL tab character in EXEC SQL source"、"Pro\*COBOL precompiler tab expansion column"、"\"Pro\*COBOL\" tab stop source format TERMINAL ANSI"、"Pro\*COBOL タブ文字 EXEC SQL プリコンパイル"、"Pro\*COBOL 制表符 EXEC SQL 预编译"、"site:docs.oracle.com Pro\*COBOL tab character"、"procob tab character PCB-S error"、"Pro\*COBOL CHARF host table PL/SQL block bind length"、"Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\""、"Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length"、"site:docs.oracle.com \"host bind array too small\""、"Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ"。
 - **检索结果**：已收录的指南（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai 及其日文版），docs.oracle.com/cd/F25597_01 上 8.1.5（A62771-1）、9.0.1（J04180-01）和 9.2（J06298-01）的日文 PDF（已收录英文版的译本），9.2 和 8.0.3 的 Pro\*COBOL 消息（PCB，已收录），21c 的 "Running the Oracle Precompilers"（zzpre），NEC 的《COBOL SQL アクセス プログラミングの手引》（其他厂商），以及关于 ORA-06502 "host bind array too small" 的论坛帖子（Stack Overflow、Experts Exchange、orafaq、Tek-Tips；不算证据）。都没有说明制表符如何计数，或 PL/SQL 中宿主表的 CHAR 绑定有多长。
 - **AMC FAQ**（Micro Focus 方面）：CB05007、SX03009 和 VC05001 讲的是加载 Oracle 运行库（`rtsora`、`ORASQL8`）；与制表符和绑定无关。
+
+<a id="openesql-cursor-options-t0539"></a>
+
+## OpenESQL：没有页面说明的 ODBC 游标选项（T0539、2026-12-25）
+
+OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页面没有说明 OpenESQL 在这些情况下如何处理。用浏览器检索网络（T0547）没有找到能定下它们的页面，因此仍然拒绝（[检索记录](README.md#exec-sql-browser-search-t0547)）。在驱动程序的选项中选择以及读回由描述库的单元测试固定（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`），因为 psqlODBC 只能到达其中部分情况。
+
+- **没有滚动选项的并发**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 类型游标上的 `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）列出了选项但没有说明组合；BEHAVIOR（HRDBRHSQLO08）只给出各 DBMS 的默认值；RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）只说“标准 ODBC 类型”。都没有说明驱动改变并发时如何处理（psqlODBC 把 LOCK 和 VALUES 改为 ROWVER，01S02）。
+- **NOCURSORCASE 下的 ODBC 游标名**：UPDATE (Positioned)（bmh1742952517431）和 DELETE (Positioned)（fut1742952514698）说 OpenESQL “把 ODBC 游标名设为与 COBOL 游标名相同”；CURSORCASE（HRDBRHSQLO0F）说明 COBOL 游标名如何比较，没有说明 ODBC 名以何种大小写设置。在 NOCURSORCASE 下，对 DECLARE 以小写书写名称的游标使用 WHERE CURRENT OF 被拒绝。
+- **驱动支持多个选项时的 SCROLL 和 OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）说 OpenESQL 选择驱动支持的一个选项，没有说明选哪个。只有一个时采用它；有多个或没有时拒绝该游标。
+- **kind = "sqlserver" 且没有 RO_CURSOR 的只读游标**：BEHAVIOR（HRDBRHSQLO08）给出的默认值是 “FORWARD or IC_FH”，RO_CURSOR（BKDBDBESQL08F004）说在支持 MARS 的连接上 IC_FH 变为 FORWARD。连接是否支持 MARS 不在输入的描述中，因此拒绝该游标，而不是当作 FORWARD。
+- **驱动没有按设置保留属性**（设置后读回）：没有页面说明 OpenESQL 是让 OPEN 失败还是用改变后的属性继续。拒绝。
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL：未指定 CLOSE_ON_COMMIT 时 MODE=ANSI14 下 COMMIT 和 ROLLBACK 关闭什么（T0574，2026-12-25）
+
+没有定论：从 8.0 到 26ai 的每一版 Pro\*COBOL 指南里，Oracle 的页面都互相矛盾，也没有页面调和它们。MODE=ANSI14（或 ISO14）且未指定 CLOSE_ON_COMMIT 时，COMMIT 或 ROLLBACK 可能关闭所有未声明 WITH HOLD 的显式游标，也可能只关闭 FOR UPDATE 和 CURRENT OF 的游标。没有手册说明是哪一种，所以这是一个应登记到未规定行为登记表中的点（默认拒绝）。MODE=ANSI（全部关闭）以及 MODE=ANSI13 和 ORACLE（只关闭 FOR UPDATE 和 CURRENT OF）没有疑问。
+
+- **关闭所有显式游标**（Pro\*COBOL Developer's Guide 26ai，G44201-03；括号内为 19c E96466-02 的页码）：
+  - 3.6 Using the COMMIT Statement（LNPCB-GUID-F6D78EC6，19c 3-11）："If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed." 接着："When MODE={ANSI13 | ORACLE}, explicit cursors not referenced in a CURRENT OF clause remain open across commits."
+  - 3.7 Using the ROLLBACK Statement（LNPCB-GUID-C323E4D2，19c 3-13）："If MODE={ANSI | ANSI14}, then all explicit cursors are closed."
+  - 8.1.6 到 26ai 以及日文 26ai 指南中这两句相同。8.0.3、8.0.5 和 8.1.5 写作 "MODE={ANSI|ANSI14}, closes all explicit cursors"。
+  - Developer's Guide to the Oracle Precompilers，Release 26，G44321-01：6.7.47 MODE（ZZPRE-GUID-6D682FBD）说 "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)"。4.4.4 Closing a Cursor（ZZPRE-GUID-9ABBDACE）说 "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors"，7.5（ZZPRE-GUID-73E5DA28）对 ROLLBACK 也这样说。7.4（ZZPRE-GUID-A4B199D5）的 COMMIT 一条写作 "when MODE={ANSI13|ORACLE}, closes all explicit cursors"。紧接的一句说的正相反，1.8 中同一条写的是 "MODE={ANSI|ANSI14}"，所以这一条是笔误。
+  - Programmer's Guide to the Oracle Precompilers 1.8（A42525-1，1997）写于 CLOSE_ON_COMMIT 出现之前，在 ch04（Closing a Cursor）、ch06（MODE）和 ch07（COMMIT、ROLLBACK）中说法相同。
+  - Pro\*COBOL 8.0.3 和 8.0.5 中 CLOSE_ON_COMMIT 的用法说明写着 "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)"。8.1.5 到 10.2 的括号里写作 "When MODE=ORACLE"。11.1 起这句被删除。
+- **只关闭 FOR UPDATE 和 CURRENT OF 的游标**：
+  - 14.3.2 Macro and Micro Options（LNPCB-GUID-B8F5D2F9），Table 14-1（19c 14-4）："MODE=ANSI14 | ANSI13 | ISO14 | ISO13" 一行设定 CLOSE_ON_COMMIT=NO、DECLARE_SECTION=YES 和 END_OF_FETCH=100。日文 26ai 的表相同，8.0.5 起各版指南的这张表（8.0.5 中为 Table 7-1）也相同。
+  - CLOSE_ON_COMMIT=NO 的含义：14.8.6 CLOSE_ON_COMMIT（LNPCB-GUID-839B1E64，19c 14-14）说 "When CLOSE_ON_COMMIT=NO (when MODE=ORACLE), issuing a COMMIT or ROLLBACK will close only cursors that are declared using the FOR UPDATE clause or are referenced in a CURRENT OF clause"。5.5.4 Closing a Cursor（LNPCB-GUID-7EFA839A）说法相同。
+- **为什么哪一方都不胜出**：
+  - 8.0 起每一版指南的同一版次里两种说法并存，所以“较新的手册优先”的规则无法裁定。
+  - 只有当 MODE=ANSI14 在微选项之外另行关闭游标时，两种说法才能同时成立。8.0.3 的 CLOSE_ON_COMMIT 说明提到 "the existing behavior which is associated with the MODE option"。但对 MODE=ANSI，指南说 CLOSE_ON_COMMIT=NO 会让游标保持打开（5.5.1 Declaring a Cursor，LNPCB-GUID-925C6FC9："Setting CLOSE_ON_COMMIT=NO when MODE=ANSI results in performance improvement"）。可见在那里 MODE 并不在微选项之外关闭游标，而没有页面说 ANSI14 不同。
+  - 14.8.6 和 5.5.4 把 NO 与 MODE=ORACLE、YES 与 MODE=ANSI 对应起来，没有提到 ANSI14。
+  - SQL-02114（Database Error Messages 19 和 21）只就 CLOSE 一个已关闭的游标提到 MODE={ANSI|ANSI14}，没有说 COMMIT 关闭什么。
+  - Pro\*C/C++ 没有 MODE=ANSI14：Pro\*C 9.2 的 Table 10-1 只列出 ANSI 和 ORACLE。
+  - 无法实测。这一行为在预编译器的运行时（SQLLIB）中，不在数据库里，而 Pro\*C 不是允许的来源。
+- **查找范围**：`reference/oracle/` 中的指南、docs.oracle.com、Yahoo! JAPAN、Bing 和 WebSearch。Google 和 DuckDuckGo 出现了验证，没有通过。见 [README.md](README.md#procobol-ansi14-close-on-commit-t0574)。

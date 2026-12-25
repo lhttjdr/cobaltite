@@ -1866,6 +1866,60 @@ mod plsql_cases {
         assert!(rows.is_empty() || cuts > 0, "no value was cut");
     }
 
+    /// T0497: n of LPAD and RPAD is the length of the result as displayed on a terminal, which in
+    /// some multibyte character sets differs from the number of characters (SQL Language
+    /// Reference 23, ch. 7, LPAD, RPAD). Oracle Database Free 23.26.4 has a display length of 2
+    /// for CJK characters, in AL32UTF8 as in JA16SJIS, and of 1 or 2 for others by the character
+    /// set, which no manual gives; the interpreter refuses each of these blocks.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn lpad_and_rpad_count_the_display_length_sql_lr_23_ch_7_t0497() {
+        // The block, then what Oracle gives in AL32UTF8 and in JA16SJIS.
+        let cases = [
+            ("BEGIN :1 := LPAD('\u{65E5}\u{672C}', 5, '*'); END;", "*\u{65E5}\u{672C}", "*\u{65E5}\u{672C}"),
+            ("BEGIN :1 := LPAD('\u{65E5}\u{672C}', 3); END;", " \u{65E5}", " \u{65E5}"),
+            ("BEGIN :1 := RPAD('\u{65E5}\u{672C}', 3, '*'); END;", "\u{65E5} ", "\u{65E5} "),
+            ("BEGIN :1 := RPAD('a', 3, '\u{30A2}'); END;", "a\u{30A2}", "a\u{30A2}"),
+            ("BEGIN :1 := LPAD('a', 4, '\u{30A2}'); END;", " \u{30A2}a", " \u{30A2}a"),
+            ("BEGIN :1 := LPAD('\u{0391}', 3, '*'); END;", "**\u{0391}", "*\u{0391}"),
+            ("BEGIN :1 := LPAD('\u{0416}', 3, '*'); END;", "**\u{0416}", "*\u{0416}"),
+            ("BEGIN :1 := LPAD('\u{FF71}', 3, '*'); END;", "**\u{FF71}", "**\u{FF71}"),
+            ("DECLARE x NVARCHAR2(10) := '\u{65E5}\u{672C}'; BEGIN :1 := LPAD(x, 5, '*'); END;", "*\u{65E5}\u{672C}", "*\u{65E5}\u{672C}"),
+        ];
+        let mut wrong = Vec::new();
+        let mut runs = 0;
+        for (db_env, column) in [("COBALTITE_ORACLE", 0), ("COBALTITE_ORACLE_JA16SJIS", 1)] {
+            let Ok(at) = std::env::var(db_env) else {
+                eprintln!("Skipped: {db_env} is not set, see tools/oracle-db.sh");
+                continue;
+            };
+            let open = || {
+                let mut db = Oracle::new(at.clone(), Some(23));
+                db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                db
+            };
+            let mut oracle = open();
+            let mut interpreter = Interpreted::new(Some(Box::new(open())), 23);
+            for (block, utf8, sjis) in cases {
+                runs += 1;
+                let expected = if column == 0 { utf8 } else { sjis };
+                let mut binds = [cobaltite_plsql_base::Bind { value: None, kind: BindKind::Text }];
+                match in_utf8(&mut oracle, block, &mut binds) {
+                    Ok(_) if binds[0].value.as_deref() == Some(expected) => {}
+                    other => wrong.push(format!("{db_env} Oracle: {block}: {other:?} {:?}, expected {expected:?}", binds[0].value)),
+                }
+                oracle.rollback().unwrap();
+                let mut binds = [cobaltite_plsql_base::Bind { value: None, kind: BindKind::Text }];
+                match in_utf8(&mut interpreter, block, &mut binds) {
+                    Err(cobaltite_plsql_base::Failed::Refused(m)) if m.contains("of a text with characters other than ASCII: n is the length of the result as displayed on a terminal") => {}
+                    other => wrong.push(format!("{db_env} the interpreter: {block}: {other:?}, expected a refusal")),
+                }
+                interpreter.rollback().unwrap();
+            }
+        }
+        assert!(wrong.is_empty(), "{} of {runs} blocks are not as measured:\n{}", wrong.len(), wrong.join("\n"));
+    }
+
     /// T0535 (measuring): what a block gives an element of a host table of VARCHAR2 (bound as a PL/SQL table
     /// of VARCHAR2(8000), `execute_block`) and a national bind (NVARCHAR2(8191)), with NLS_LANG in each set,
     /// at a database in AL32UTF8 and in JA16SJIS; the OCI guide leaves the sizes open (OCI Programmer's

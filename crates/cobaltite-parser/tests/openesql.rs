@@ -281,3 +281,30 @@ fn statements_of_openesql() {
         ("UNBIND CONNECTION", "unbindConnectionStatement"),
     ]);
 }
+
+/// The statement prefixes of Enterprise Developer, before the statement: "EXEC SQL [ statementPrefix
+/// ]... SQLStatement END-EXEC", with [NOPLAN] first, and its examples (SQL Statement Prefixes for
+/// DIALECT Directive, omn1742951800388 of HCOSS, Enterprise Developer 12.0; pul1742952785439 of
+/// HCOPG). They are nodes of their own beside sqlStatement, whose statement is what it is without
+/// them; each prefix is one of the three.
+#[test]
+fn statement_prefixes_omn1742951800388() {
+    all_known(&[
+        ("[NOPLAN] SELECT A INTO :X FROM T", "selectStatement"),
+        ("[MAINFRAME] DELETE FROM T WHERE A = 1", "deleteStatement"),
+        ("[NOPLAN][MAINFRAME] UPDATE T SET A = 1", "updateStatement"),
+        ("[NODIALECT] INSERT INTO T VALUES (1)", "insertStatement"),
+        ("[NOPLAN] [NODIALECT] DECLARE C1 CURSOR FOR SELECT A FROM T", "declareCursorStatement"),
+        ("[noplan] COMMIT", "commitStatement"),
+    ]);
+    let prefixes = |sql: &str| {
+        let r = free(&code(&format!("EXEC SQL {sql} END-EXEC")));
+        let mut found = Vec::new();
+        below(r.tree.as_ref().unwrap(), "statementPrefix", &mut found);
+        found.iter().map(text).collect::<Vec<_>>()
+    };
+    assert_eq!(prefixes("[NOPLAN][NODIALECT] DELETE FROM T"), ["[NOPLAN]", "[NODIALECT]"]);
+    // A word in brackets which is no prefix is not taken as one.
+    assert!(prefixes("[PLAN] DELETE FROM T").is_empty());
+    assert!(statement("[PLAN] DELETE FROM T").is_err());
+}

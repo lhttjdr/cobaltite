@@ -565,3 +565,50 @@ Retro: the batch was deferred once (17:17) because 8 tips sat on a pre-266 main 
 | T0015 | – | 20 | – | research, third-party copy dropped on review |
 
 Retro: research branches each needed one return for reference hygiene (missing table links, third-party copy); briefs for research now state "owner-published only, link every saved file from the table it supports". Merge took 665 s, unchanged.
+
+### Batch 269 (2026-12-25 19:40, main 88b4df16d)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0532 | 1.5 | 106 | 1.18 | three review returns (compiled-program test, a doc line reported but not committed) |
+| T0533 | 1 | 45 | 0.75 | one return |
+| T0534 | 1.5 | 11 | 0.12 | |
+| T0535 | 2.5 | 53 | 0.35 | two returns (US7ASCII parity, evidence record) |
+| T0543 | 1.5 | 32 | 0.36 | one return (level texts) |
+| T0038 | – | 50 | – | research |
+
+Retro: review returns dominate (T0532 1.18). Most returns were "a claim or a refusal not pinned at its place" and "reported but not committed". Briefs now ask authors to verify each claimed change with git show --stat before reporting. Merge 711 s with registry conflicts resolved in one pass.
+
+### Batch 270 (2026-12-25 20:20, main 5b64b76ce)
+| Task | Size | Est h | Actual | Note |
+| --- | --- | --- | --- | --- |
+| T0552 | S | 0.8 | 58 min | batch 270 |
+| T0540 | S | 2 | 39 min | batch 270 |
+| T0546 | S | 2 | 25 min | batch 270 |
+| T0539 | S | 2 | 60 min | batch 270 |
+| T0554 | S | 0.5 | 7 min | batch 270 |
+| T0555 | M | 1 | 7 min | batch 270 |
+| T0557 | S | 1 | 14 min | batch 270 |
+Retro: first run red through T0552 (USQ077 changed an old expectation in input.rs the author had not grepped); rerun green in 705 s. Rule kept: authors grep the whole repo for replaced refusal texts. Units 3629, Oracle 126.
+
+Retro 2026-12-25 21:28 batch 271: red on two tasks whose own runs missed the failing suites. T0548 (grammar) ran core/grammars/kg/parser/semantics/interp + golden but not cobaltite-java and cli mq_mode, which hold programs using SD/REPORT as names. T0551 and T0541 both measured a JDBC text limit on separate branches and disagree. Change: grammar briefs must also list -p cobaltite-java and cli mq_mode; two tasks touching the same runtime limit (Jdbc/CobolDatabase) are serialized, the second merging the first before review.
+
+### Batch 271b (2026-12-25 22:05, main 45294fdc8)
+| Task | Size | Est h | Actual | Note |
+| --- | --- | --- | --- | --- |
+| T0541 | S | 1 | 41 min | batch 271b |
+| T0544 | S | 1.5 | 26 min | batch 271b |
+| T0542 | S | 1 | 8 min | batch 271b |
+| T0556 | S | 0.6 | 33 min | batch 271b |
+| T0558 | S | 1 | 14 min | batch 271b |
+| T0497 | S | 1 | 41 min | batch 271b |
+| T0478 | S | 0.75 | 18 min | batch 271b |
+| T0394 | S | 1.0 | 18 min | batch 271b |
+| T0547 | S | 0.5 | 21 min | batch 271b |
+| T0559 | S | 1 | 38 min | batch 271b |
+Retro: batch 271 red (T0548 reserved words in test programs; T0551 vs T0541 JDBC limit); 271b red twice with T0461 (intermittent -1012 in cli oracle), green without it. Units 3651, Oracle 130. Lesson: Java runtime changes touching run() startup must run cli --features oracle tests before review.
+
+### Batch 272 (2026-12-25 22:08-23:13, ~65 min, 3 full runs)
+
+- Merged T0548 T0378 T0574 (main ea4d11447). T0551 out (USQ077 conflict in its test). Runs 1-2 hit the Oracle -1012 flake (T0582).
+- Retro: the -1012 flake under full-merge4 cost two extra full runs here and made me drop T0461 wrongly from 271b. Rule: a tip whose tests do not reach the failing code is not dropped for an Oracle flake; rerun, and keep oracle.log.

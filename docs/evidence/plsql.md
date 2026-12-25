@@ -181,6 +181,19 @@ The interpreter follows chapter 7 of the SQL Language Reference 23 for UPPER, LO
 - **SUBSTRB which cuts a character** gives a space for each of its bytes in the part taken; when the part begins in a character at one of the first three bytes of the text, the spaces go to the end of that character, beyond the length (`SUBSTRB('é日a', 4, 1)` is one space, `SUBSTRB('日', 2, 1)` is two, `SUBSTRB('a😀', 3, 1)` is three, `SUBSTRB('é日a', 1, 3)` is `é `). Measured on 1581 positions and lengths, which the model of src/functions.rs gives all.
 - **SUBSTRB of NCHAR or NVARCHAR2** counts the bytes of AL16UTF16 and takes the whole units of two bytes: `SUBSTRB(N'é日a', 2, 3)` is `日`, `SUBSTRB(N'é日a', 2, 2)` is NULL. Measured on 1314 positions and lengths. Half of a character beyond U+FFFF, which Oracle keeps alone, is refused.
 - **NEXT_DAY** reads the day in the case of LOWER: `'frİ'` is Friday, `'frı'` ORA-01846, though UPPER of ı is I; `'FRIé'` and `'SUNDAY日'` are taken, the three first letters being enough. A format of ROUND or TRUNC of a date with any character other than ASCII is ORA-01821 "date format not recognized", even one whose UPPER is ASCII (`'ıw'`, `'MMé'`).
+- **LPAD and RPAD count the display length, which no manual gives for a character** (T0497). The SQL Language Reference says n is the length of the result as displayed on a terminal, which in some multibyte character sets differs from the number of characters (19c, 23ai and 26ai, ch. 7, LPAD and RPAD); the Globalization Support Guide repeats it for RPAD of NCHAR ("Programming with Unicode") and gives no width of a character either. So the interpreter refuses LPAD and RPAD of a character other than ASCII which would be counted, in every character set. Measured in PL/SQL on Oracle Database Free 23.26.4 at a database in AL32UTF8 and one in JA16SJIS (2026-12-25; the test `lpad_and_rpad_count_the_display_length_sql_lr_23_ch_7_t0497` of cobaltite-description checks it):
+
+  | Block | AL32UTF8 | JA16SJIS |
+  | --- | --- | --- |
+  | `LPAD('日本', 5, '*')` | `*日本` | `*日本` |
+  | `LPAD('日本', 3)`, `RPAD('日本', 3, '*')` | ` 日`, `日 ` (a cut wide character becomes a blank, not the pad) | the same |
+  | `LPAD('a', 4, 'ア')` | ` アa` | the same |
+  | `LPAD('Α', 3, '*')`, `LPAD('Ж', 3, '*')` | `**Α`, `**Ж` (1 column) | `*Α`, `*Ж` (2 columns) |
+  | `LPAD('ｱ', 3, '*')`, `LPAD('é', 3, '*')`, combining U+0301 | 1 column each | ｱ 1 column |
+  | 가, Ａ, 😀 | 2 columns each | Ａ 2 columns |
+  | ①, ─, ¥ | 1 column each | ① and ─ 2 columns |
+  | `LPAD(CHR(9), 3, '*')`, `LPAD(CHR(0), 3, '*')`, `RPAD(CHR(127), 3, CHR(7))` | 1 column each | the same |
+  | NVARCHAR2 `LPAD(x, 5, '*')` of 日本 | `*日本` | the same |
 
 <a id="plsql-national-functions"></a>
 

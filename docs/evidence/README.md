@@ -1216,7 +1216,7 @@ Found:
   - So poppler-data is not needed.
 - HPE NonStop: no second release from HP or HPE themselves. "HP COBOL Manual for TNS/E Programs", 520347-006 (August 2010), exists only as a Wayback copy of `nonstoptools.com/manuals/ECobol.pdf` (2015-02-20; the site answers 503), a third-party site; not used and not kept. HP's own copies of 520347-003 and -004 on `docs.hp.com/en/520347-00{3,4}/` (Wayback, 2008) are cut at about 130 KB and do not open; -005 has only a 301 of 2024. `support.hpe.com/hpesc/public/api/document/c02126620` is 862332-001 (May 2016), the first edition of the manual we have (862332-003), so no other release; not kept.
 - ISO 1985, intrinsic functions: FIPS PUB 21-3 is the whole text of ANSI X3.23a-1989, "Intrinsic Function Module for COBOL" (`nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf`). ISO 1989:1985/Amd 1:1992 adopts it. Its 42 functions are sections 2.5 (ACOS) to 2.46 (WHEN-COMPILED), with Table 1 on pp. A-30 to A-32. The scan's text layer is OCR.
-- ISO 2014: ISO/IEC FCD 1989 (FCD 1.0, 2010-07-13), which SC22 posted openly as N4561 (`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`, 901 pages). It is newer than CD 1.2 (2009). Its 8.9 reserved words and its 86 functions (clause 15) are the same as those of CD 1.2. Compared with the FCD of 2001 it adds 11 functions: COMBINED-DATETIME, FORMATTED-CURRENT-DATE, FORMATTED-DATE, FORMATTED-DATETIME, FORMATTED-TIME, INTEGER-OF-FORMATTED-DATE, LOCALE-TIME-FROM-SECONDS, SECONDS-FROM-FORMATTED-TIME, SECONDS-PAST-MIDNIGHT, TEST-FORMATTED-DATETIME and TRIM.
+- ISO 2014: ISO/IEC FCD 1989 (FCD 1.0, 2010-07-13), which SC22 posted openly as N4561 (`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`, 901 pages). It is newer than CD 1.2 (2009). Its 8.9 reserved words and its 87 functions (clause 15, 15.7 ABS to 15.93 YEAR-TO-YYYY) are the same as those of CD 1.2. Compared with the FCD of 2001 it adds 11 functions: COMBINED-DATETIME, FORMATTED-CURRENT-DATE, FORMATTED-DATE, FORMATTED-DATETIME, FORMATTED-TIME, INTEGER-OF-FORMATTED-DATE, LOCALE-TIME-FROM-SECONDS, SECONDS-FROM-FORMATTED-TIME, SECONDS-PAST-MIDNIGHT, TEST-FORMATTED-DATETIME and TRIM.
 - ISO 2023: only a list of new features. COBOL Consortium, "2023年版COBOL国際規格の新機能の概要" (W. Takagi, convener of SC22/WG4; 2024-10-08, updated 2025-05-16). It follows the list in the Foreword of the standard but leaves out the intrinsic functions and the directives. It names, among others, `B-XOR`, `B-SHIFT-L`, `B-SHIFT-R`, `B-SHIFT-LC`, `B-SHIFT-RC`, words of 63 characters, `CONTINUE` with seconds, `DELETE FILE`, `EC-I-O-WARNING`, `PERFORM … UNTIL EXIT`, line sequential files, `SUPPRESS WHEN`, `COMMIT` and `ROLLBACK`, and `USAGE … NO SIGN`.
 - JIS: ITSCJ's report of 2021 says that the JIS draft which became JIS X 3002:2024 follows ISO/IEC 1989:2014, and JIS X 3002:2011 follows 2002. No JIS follows 2023. ISO has a further edition under way, ISO/IEC DIS 1989 (iso.org standard 87736).
 
@@ -1254,3 +1254,99 @@ Places opened or probed directly:
 - www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`: slides with no text layer for Japanese; not used.
 
 Ruled out: the captchas of Google, DuckDuckGo, iso.org and webstore.ansi.org and the 403 of www.ibm.com were not bypassed. Copies of ISO or JIS texts, and of HP manuals, on sites that do not own them were not used.
+
+<a id="exec-sql-browser-search-t0547"></a>
+
+## EXEC SQL points no manual settles, searched with a browser (T0547, 2026-12-25)
+
+The browser search settled none of the eight points, so all stay refused: `USQ071` (GET DESCRIPTOR of a RAW type into another type), the SQLNAME of a parameter of DESCRIBE BIND VARIABLES (`USQ074`), the error of FETCH on a cursor which is not open (`USQ077`), and the five OpenESQL cursor refusals of T0539 ([sql.md](sql.md#openesql-cursor-options-t0539)). The pages it found, below, repeat what the records in [sql.md](sql.md) already cite, or speak of another statement or product.
+
+Engines (2026-12-25, Playwright MCP, headless Chromium):
+
+- Google: `/sorry/` (HTTP 429) at the first query; not bypassed.
+- DuckDuckGo: an image challenge on `duckduckgo.com` and on `html.duckduckgo.com`; not passed.
+- Bing: results for the first word only (dictionary pages for "Pro" and "get"); not used.
+- Yahoo! JAPAN, which shows Google's index: works. 50 queries in English, Japanese and Chinese, run as same-origin fetches from its results page.
+- docs.rocketsoftware.com: its search API (`/api/khub/clustered-search`), 17 queries; the text of a topic from `/api/khub/maps/<map>/topics/<topic>/content`.
+
+**`USQ071`, GET DESCRIPTOR of a RAW item into a host variable of another type**:
+
+- Pro\*C/C++ Programmer's Guide 19, 14 "ANSI Dynamic SQL" (`docs.oracle.com/en/database/oracle/oracle-database/19/lnpcc/ANSI-dynamic-SQL.html`), GET DESCRIPTOR, Usage Notes: "For both input and output, you must set the type to be the external type of your host variable"; 14.2: "The DESCRIBE execution produces internal types and lengths that differ from your host variable external types and length". No conversion between the TYPE of an item and a host variable of another type.
+- Pro\*COBOL Precompiler Programmer's Guide 8.1.5, A68023-01, 10 "ANSI Dynamic SQL" (`docs.oracle.com/cd/F49540_01/DOC/server.815/a68023/sqlansi.htm`), the first release with ANSI dynamic SQL: the same Usage Notes, nothing more.
+- Oracle Database Error Messages 19, SQL-02150 to SQL-02159 (`reference/oracle/database-error-messages-19.pdf`, 154-7 and 154-8): the SQLLIB errors of ANSI dynamic GET and SET (SQL-02151 the host variable of an exact numeric item, SQL-02153 a character item other than DATA, SQL-02154 DATA without a valid TYPE at MODE=ANSI, SQL-02156 the type of an indicator). None for a DATA item whose TYPE differs from the host variable.
+- Queries (Yahoo! JAPAN): `"GET DESCRIPTOR" RAW "Pro*C" ANSI dynamic type conversion`, `"GET DESCRIPTOR" RAW host variable conversion Pro*COBOL`, `"ANSI dynamic SQL" "GET DESCRIPTOR" RAW VARCHAR2 conversion`, `site:docs.oracle.com "GET DESCRIPTOR" "external type of your host variable"`, `Pro*COBOL GET DESCRIPTOR RAW 型変換 ホスト変数`, `Pro*C GET DESCRIPTOR RAW 类型 转换 宿主变量`, `Pro*C "SET DESCRIPTOR" TYPE 23 RAW hex`, `site:docs.oracle.com Pro*C ANSI dynamic SQL RAW datatype conversion DATA item`, `SQLLIB ANSI dynamic descriptor RAW to CHAR hexadecimal GET DESCRIPTOR`, `Pro*COBOL GET DESCRIPTOR RAW 十六进制 转换`.
+- What they found: the Pro\*COBOL guides 10.1, 12.1, 12.2, 19, 21 and 26 (held), the ANSI dynamic SQL chapters of Pro\*C 11.2, 12.1, 18 and 19 (English and Japanese), Pro\*C 26 Method 4 (the SQLDA, settled), copies of the 10.2 guide at nus.edu.sg and unipi.it (not the owner's), SuperBOL SuperQL (third party), PostgreSQL ECPG, Fujitsu and HiRDB (other products).
+
+**`USQ074`, the SQLNAME of a parameter of DESCRIBE BIND VARIABLES FOR**:
+
+- DESCRIBE INPUT (Server Express 5.1 WrapPack 2, master index, the XDB SQL reference; docs.rocketsoftware.com map `D~d8FlGOONuQUZ0v4cgZ6w`, topic `cmfwgow5Mf_cDNJ3W5~MMQ`): "The XDB Server operating environment only provides syntax support for DESCRIBE INPUT at this time", and "The SQLNAME field is not used". This is the DB2 statement of XDB, not DESCRIBE BIND VARIABLES of OpenESQL.
+- SQL 記述子領域 (SQLDA) (BKDBDBDATAS012, Visual COBOL 7.0, amc `manuals/VC70/VS2019/`): "SQLDA には、入力パラメーターや出力カラムの詳細情報が格納されます。詳細情報には、各入力パラメーターや出力パラメーターのカラム名、データ型、長さ…が含まれます", for COBSQL and OpenESQL alike; not what name a parameter marker gets.
+- DESCRIBE again: HRDBRHESQL0C of Enterprise Developer 2.3 Update 1 (amc `manuals/ED23U1/html/`), D.11 DESCRIBE of the Japanese Server Express book `dbembe.htm` (amc `manuals/SE/books/`), and on docs.rocketsoftware.com the DESCRIBE pages of Server Express 5.1 WrapPack 2 (`rhesql0c`), Visual COBOL 7.0 to 12.0 and Enterprise Developer 7.0 to 10.0 (39 hits for `"DESCRIBE BIND VARIABLES"`): "Few drivers fully implement the ODBC calls necessary for DESCRIBE BIND VARIABLES"; nothing on SQLNAME.
+- Local: `BIND VARIABLES` in all 44 product folders of `reference/micro-focus/` (Server Express 2.0 to Visual COBOL and Enterprise Developer 12.0) is only in DESCRIBE pages (`HRDBRHESQL0C`, `dbembe.htm`, `rhesql0c.htm`, `elf1742952514882`, `spg1743377746441`, `iux1743705297890`).
+- Queries (Yahoo! JAPAN): `OpenESQL "DESCRIBE BIND VARIABLES" SQLNAME`, `"DESCRIBE BIND VARIABLES FOR" SQLDA SQLNAME COBOL ODBC`, `site:docs.rocketsoftware.com "BIND VARIABLES" DESCRIBE OpenESQL`, `site:amc.rocketsoftware.co.jp "BIND VARIABLES" DESCRIBE`, `OpenESQL DESCRIBE BIND VARIABLES SQLNAME 入力パラメータ 名前`, `OpenESQL DESCRIBE BIND VARIABLES 输入参数 SQLNAME 名称`, `Micro Focus OpenESQL SQLDescribeParam SQLDA parameter name`, `Micro Focus SQLDA SQLNAME input parameter DESCRIBE INPUT ODBC`, `OpenESQL SQLDA SQLNAME パラメーター マーカー DESCRIBE`, `site:amc.rocketsoftware.co.jp FAQ OpenESQL DESCRIBE SQLDA`. docs.rocketsoftware.com: `"DESCRIBE BIND VARIABLES" SQLNAME`, `SQLNAME input parameter DESCRIBE`, `parameter marker SQLDA name OpenESQL`, `SQLDescribeParam` (DETECTDATE=SERVER and U2, Cypress and ACUCOBOL pages only).
+- Wayback Machine: the archived article "Problem running DB2 program using SQL DESCRIBE under Net Express" (community.microfocus.com, 2011, snapshot 2019-07-24) is about the size of the SQLDA for DB2, not OpenESQL.
+
+**`USQ077`, FETCH on a cursor which is not open**:
+
+- Oracle error help, ORA-01001 (`docs.oracle.com/en/error-help/db/ora-01001/`, 26ai, 21c and 19c, updated 2026-10-20): "cursor number is invalid or does not exist"; "When using precompilers, all cursors must be opened using the OOPEN call before being referenced in any of the following calls: SQL, DESCRIBE, NAME, DEFINE, BIND, EXEC, FETCH, or CLOSE". OOPEN is a call of the version 7 OCI; this does not say what a FETCH statement of Pro\*COBOL gives. Oracle7 Server Messages 7.3 (`docs.oracle.com/cd/A57673_01/DOC/server/doc/MSG73/ch2a.htm`) has the same text with AREASIZE.
+- Oracle error help, ORA-01002 (`…/error-help/db/ora-01002/`): fetching after the last row, after COMMIT of a cursor FOR UPDATE, after rebinding, across a request boundary with RESET_STATE; not a cursor which is not open.
+- Pro\*C/C++ 8.0.4, A58233, "Advanced Pro\*C/C++ Applications" (`docs.oracle.com/cd/A58617_01/server.804/a58233/adv.htm`): "You cannot FETCH from a CLOSEd cursor variable. You cannot FETCH from a non-ALLOCATEd cursor variable", without an error, as in the Pro\*C 19 text already cited.
+- Pro\*C/C++ 12.1 Japanese, カーソル (GUID-E53CD1B7-9E49-44E0-89DA-9A567E7CD7A8): CLOSE makes the active set undefined; no error for a FETCH.
+- Queries (Yahoo! JAPAN): `Pro*COBOL FETCH cursor not open error SQLCODE`, `"fetch from a closed cursor" Pro*C error ORA-01001`, `Pro*C FETCH closed cursor ORA-01002 OR ORA-01001 MODE=ORACLE`, `Pro*COBOL "MODE=ANSI" FETCH "not open" cursor SQLSTATE 24000`, `site:docs.oracle.com Pro*C "FETCH" "cursor that is not open"`, `Pro*COBOL クローズしたカーソル FETCH エラー ORA-01001`, `Pro*C 未打开 游标 FETCH 错误 ORA-01001`, `Pro*C fetch before open cursor sqlca.sqlcode -1001`, `Oracle precompiler "invalid cursor" FETCH unopened cursor SQLLIB`, `Pro*COBOL FETCH 未OPEN カーソル SQLCODE -1001 OR -1002`, `site:asktom.oracle.com Pro*C fetch closed cursor error`.
+- What they found besides: the Pro\*COBOL and Pro\*C guides and READMEs (held or the same text), the Precompilers guide of 21c, forum threads on ORA-01001 and ORA-01002 (Stack Overflow, orafaq, dbasupport, Experts Exchange, Ask TOM; not evidence), and Japanese and Chinese blog pages.
+
+**The five OpenESQL cursor refusals of T0539**:
+
+- MARS (Visual COBOL Development Hub 9.0 `lqv1743705268322`, 12.0; Enterprise Developer 12.0 `ffk1742952486837`): "For SQL Server connections, a forward-only read-only non-hold cursor always uses a firehose cursor with no prefetching".
+- RO_CURSOR (Visual COBOL Development Hub 9.0 `twj1743705306845`, 12.0 `oja1742952522447`): "When using a SQL Server connection that supports MARS, MARS is automatically enabled and IC_FH is converted to FORWARD". Whether the connection supports MARS is still not in the description of the input, so the point of a read only cursor with `kind = "sqlserver"` stands. IC_FH_ISOLATION (`qhx1743705306622`, `nlm1742952522278`) sets only the isolation of those connections.
+- SQL CLR ストアド プロシージャにおける読み取り専用のカーソルのパフォーマンスの最適化 (GUID-5A821B08, Visual COBOL 8.0; Enterprise Developer 12.0 `oif1742952481849`): in SQL CLR stored procedures MARS cannot be used, and from Enterprise Developer 2.1 Hot Fix 8 a non-scrollable read only cursor there is FAST FORWARD. Another setting.
+- OpenESQL での埋め込み SQL カーソルの動作とパフォーマンス (GUID-B7721F1B, Visual COBOL 4.0) and OpenESQL (GUID-D8BCDC19, Visual COBOL 7.0): from Visual COBOL 2.1 a cursor declared without FOR READ ONLY or FOR UPDATE is read only without locks; SET SCROLLOPTION and SET CONCURRENCY fail to compile with BEHAVIOR=OPTIMIZED; "デフォルトでは、カーソルは順方向で読み取り専用です".
+- The OpenESQL book (BKDBDBESQL, Enterprise Developer 2.2 Update 2) and Server Express 4.0 SP2 `dbesql.htm`: "Most data sources require specific combinations of SCROLLOPTION and CONCURRENCY"; the ODBC cursor library needs STATIC and OPTCCVAL; CURSORCASE: "NOCURSORCASE means that cursor names are not case sensitive". Nothing on the case of the ODBC cursor name, nor on what OpenESQL does when the driver changes a combination.
+- SQLSTATE Values (HRDBRHESQL16 of Enterprise Developer 8.0, and the same page of 11.0 to 13.0): 01S02 "Option value changed" is among the SQLSTATE values an OpenESQL statement can return, and class 01 is a warning with SQLCODE 1. This is already used for the warning of OPEN ([openesql.md](../using/input/openesql.md)); it does not say whether OpenESQL opens the cursor when SQLSetStmtAttr changes an attribute.
+- Visual COBOL Development Hub 10.0 Patch Update 5 Readme (PDF attachment on community.rocketsoftware.com): OpenESQL fixes on VARCHAR, GLOBAL and the SQLCODE of AT … FETCH; nothing on cursor names, concurrency or DESCRIBE.
+- AMC よくあるご質問【エンタープライズ製品】 (`amc.rocketsoftware.co.jp/mfproducts/enterprise/faq/`): no OpenESQL item.
+- Queries (Yahoo! JAPAN): `OpenESQL LOCKCC cursor FORWARD concurrency ODBC driver changed`, `OpenESQL "UPD_CONCURRENCY" FORWARD cursor`, `OpenESQL NOCURSORCASE ODBC cursor name "WHERE CURRENT OF"` (no hits), `OpenESQL cursor name case SQLSetCursorName COBOL cursor name`, `OpenESQL SCROLL OPTIMISTIC "driver supports" cursor option which`, `OpenESQL MARS RO_CURSOR IC_FH FORWARD SQL Server`, `OpenESQL cursor attribute 01S02 "option value changed" OPEN`, `site:docs.rocketsoftware.com OpenESQL cursor concurrency LOCKCC OPTCC`, `OpenESQL カーソル 同時実行 LOCKCC ODBC ドライバ`, `OpenESQL 游标 并发 LOCKCC ODBC 驱动`, `site:amc.rocketsoftware.co.jp OpenESQL カーソル FORWARD MARS`, `site:community.rocketsoftware.com OpenESQL cursor concurrency` (no hits), `Micro Focus OpenESQL "IC_FH" cursor`, `OpenESQL SQLSTATE 01S02 cursor type changed Micro Focus`, `site:amc.rocketsoftware.co.jp FAQ OpenESQL カーソル`, `OpenESQL 位置指定 UPDATE カーソル名 大文字 小文字 CURSORCASE`, `Micro Focus OpenESQL 游标名 大小写 WHERE CURRENT OF`, `site:community.rocketsoftware.com OpenESQL DESCRIBE`, `site:community.rocketsoftware.com OpenESQL "WHERE CURRENT OF"`. docs.rocketsoftware.com: `cursor name ODBC CURSORCASE`, `SQLSetCursorName`, `WHERE CURRENT OF cursor name case`, `LOCKCC FORWARD`, `concurrency not supported driver cursor OpenESQL`, `"Option value changed" cursor`, `OPTIMISTIC cursor driver supports OpenESQL`, `IC_FH MARS`, `firehose cursor MARS read only`, `RO_CURSOR FORWARD MARS`, `RO_CURSOR`, `MARS directive default NOMARS`, `IC_FH independent firehose connection`.
+
+Other places (2026-12-25):
+
+- amc.rocketsoftware.co.jp `support/manuals.asp`: 37 manual sets (ED21 to ED110, VC23U2 to VC110, NE, NE40 to NE51, SE, SE22, SE40, SE40SP2, SE50, SE51), all in `reference/micro-focus/`; `manuals/SE40SP2/dbembe.htm` and `dbescl.htm` are 404.
+- www.microfocus.com `documentation/reuze/60d/dbesql.htm` (REUZE Developer 6.0d, OpenESQL): 200; the same text as the Server Express book on SCROLLOPTION and CONCURRENCY, nothing on DESCRIBE BIND VARIABLES or the ODBC cursor name.
+- Wayback CDX: `community.microfocus.com/t5/Visual-COBOL-Knowledge-Base/*` 85 URLs, one on DESCRIBE (above); `community.microfocus.com/cobol/visualcobol/w/knowledge_base/*` "Temporarily Offline"; `portal.microfocus.com/s/article/*` 25,462 URLs whose names are numbers, not searchable by word.
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL: COMMIT and ROLLBACK under MODE=ANSI14 without CLOSE_ON_COMMIT (T0574, 2026-12-25)
+
+No page settles whether a COMMIT or ROLLBACK closes all explicit cursors under MODE=ANSI14 without CLOSE_ON_COMMIT. The conclusion and the quotations are in [sql.md](sql.md#procobol-ansi14-close-on-commit-t0574). One guide was new: the Developer's Guide to the Oracle Precompilers, Release 26. It sides with chapter 3 of the Pro\*COBOL guide and does not mention Table 14-1.
+
+Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
+
+- Pro\*COBOL guides 8.0.3 (HTML), 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26 (`CLOSE_ON_COMMIT`, `ANSI14`, "all explicit cursors", "remain open across"): each from 8.0 on has both sides (chapter 3 against the macro table).
+- The Japanese 26ai guide (`database-concepts.html`, `precompiler-options.html`, `embedded-SQL.html`): the same as the English.
+- Release notes 12.1, 12.2, 18, 19, 21 and 23 (en), 12.1 to 20 (ja), and the READMEs of 8.0.5, 10.1 and 11.1: nothing on CLOSE_ON_COMMIT or ANSI14.
+- Programmer's Guide to the Oracle Precompilers 1.8 (1997): ANSI|ANSI14 close all, in ch04, ch06 and ch07. Table 6-4 has only a MODE=ANSI column ("all explicit"). Its footnote 1 is missing from the copy.
+- Pro\*COBOL 1.8 supplement: nothing on COMMIT under ANSI14.
+- Pro\*C 9.2 options (`pc_10opt.htm`): Pro\*C has no ANSI14.
+
+Fetched (curl, 2026-12-25), kept in `reference/oracle/precompilers-26-developers-guide/`:
+
+- `docs.oracle.com/en/database/oracle/oracle-database/{26,23,21,19}/zzpre/running-Oracle-precompilers.html`: 200. 26 and 23 are identical. 26 has 6.7.6 CLOSE_ON_COMMIT, 6.7.47 MODE and Table 6-4, and no macro table.
+- `…/26/zzpre/defining-controlling-transactions.html` (7.4, 7.5) and `…/26/zzpre/using-embedded-SQL.html` (4.4.4): 200.
+- `…/26/zzpre/performance-tuning.html`, `embedded-SQL-commands-and-directives.html`, `changes-this-release.html`, `new-features.html`: 200, nothing on ANSI14 or CLOSE_ON_COMMIT.
+- `docs.oracle.com/database/122/LNPCB/precompiler-options.htm`: 200. Table 14-1 gives CLOSE_ON_COMMIT=NO for ANSI14. A WebSearch summary had claimed YES, which was a misreading.
+- `www.amc.rocketsoftware.co.jp/manuals/VC60/VS2019/BKDBDBCURSS007.html` (COBSQL, closing a cursor): it refers to the Oracle guide for MODE and does not say what COMMIT closes.
+- `forums.oracle.com/ords/apexds/post/pro-cobol-cursor-position-holding-2720`: ECONNRESET with WebFetch and 403 in the browser. A forum is no evidence anyway.
+
+WebSearch: `"MODE=ANSI14" "CLOSE_ON_COMMIT"` (Micro Focus OpenESQL, SQL Server, Teradata, nothing of Oracle), `Pro*COBOL ANSI14 commit closes cursors CLOSE_ON_COMMIT default` (extended; the guides already held), `Pro*COBOL MODE=ANSI14 cursor remains open after COMMIT ORA-01002 fetch out of sequence` (guides held, mirrors of them, the forum thread above).
+
+Browser (Playwright MCP, headless Chromium, 2026-12-25):
+
+- Google: `/sorry/` (HTTP 429) at the first query, `"ANSI14" "CLOSE_ON_COMMIT"`. Not bypassed.
+- DuckDuckGo: image challenge on both `html.duckduckgo.com` and `duckduckgo.com`. Not passed.
+- Bing: `"ANSI14" "CLOSE_ON_COMMIT"`, `"Pro*COBOL" "ANSI14" commit cursors closed` and `MODE=ANSI14 CLOSE_ON_COMMIT site:docs.oracle.com` gave unrelated pages (dictionaries, health). The zh-CN market gave no results for `Pro*COBOL ANSI14 COMMIT 游标 关闭 CLOSE_ON_COMMIT`.
+- Yahoo! JAPAN: works.
+  - `"ANSI14" "CLOSE_ON_COMMIT"`: the guides held (26 options and concepts in Japanese, 10.2 at comp.nus.edu.sg, 9.2 Japanese PDF J06298-01), and the Japanese Precompilers guide 12.1 and 18 (`cd/E57425_01/121/ZZPRE`, `cd/E96517_01/zzpre`), which led to the English 26.
+  - `Pro*COBOL ANSI14 COMMIT カーソル クローズ`: the guides held, Pro\*C/C++ 「COMMIT文の使用」 (MODE=ANSI only), the AMC COBSQL page above, and blogs and Q&A sites, which are no evidence.
+  - `ANSI14 游标 提交 Pro*COBOL`: the guides held (9.0.1 Japanese PDF), and unrelated pages.
+
+Ruled out: the challenges of Google and DuckDuckGo were not bypassed. Forum and blog posts are not owner-published manuals. Measuring on Oracle Database Free cannot answer, as the behaviour is in SQLLIB.

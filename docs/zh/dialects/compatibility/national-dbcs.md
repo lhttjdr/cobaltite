@@ -229,9 +229,9 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 
 | 方言 | 函数 | 来源 |
 | --- | --- | --- |
-| `ISO:1985` | 这 42 个 | 这份修正，语法把它当作 COBOL 85 的一部分；修正本身不在这里，这 42 个取自 2001 年 Final Committee Draft 的 Annex D，依据是草案：它的样本（`iso/iso-1989-1985-amd-1-1992-sample.pdf`）在函数之前就结束了，FIPS PUB 21-4 只提到这个模块，没有列出函数（2026-12-18） |
+| `ISO:1985` | 这 42 个 | 这份修正，语法把它当作 COBOL 85 的一部分：ANSI X3.23a-1989，即 FIPS PUB 21-3（`iso/fips-21-3-ansi-x3.23a-1989.pdf`，2026-12-25 起），2.5 到 2.46 节（表 1，A-30 到 A-32 页），与 2001 年 Final Committee Draft 的 Annex D 给出的 42 个相同；拒绝时指明 FIPS PUB 21-3。测试：`iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3` |
 | `ISO:2002` | 76 个：这 42 个和附录 D 第 77 项的 34 个 | 2001 年的最终委员会草案，第 15 章 |
-| `ISO:2014` | 87 个：以上加 11 个，其中有 `TRIM` | 2009 年的委员会草案 1.2，第 15 章和附录 D.2 第 4 项（第 855 页） |
+| `ISO:2014` | 87 个：以上加 11 个，其中有 `TRIM` | 2009 年的委员会草案 1.2，第 15 章和附录 D.2 第 4 项（第 855 页）；2010 年最终委员会草案 1.0（SC22 N4561）第 15 章也是这 87 个（15.7 到 15.93），拒绝时指明它。测试：`iso_2014_functions_are_the_87_of_n4561_clause_15` |
 | `ISO:2023`、`ISO` | 2014 年的 87 个；别的名称未知 | 这里只有 ISO/IEC 1989:2023 的目录，止于第 15 章之前 |
 | `GC` | GnuCOBOL 3.2 的 115 个，包括它未实现的 12 个 | GnuCOBOL Manual 3.2-dev 的附录 C（第 66 到 68 页），与 3.2 的 `cobc/reserved.c` 中的 `function_list` 相同，只差 `ABSOLUTE-VALUE`，它只由 `acu.words` 打开 |
 | `ACU` | 这 42 个、`ABS`（也作 `ABSOLUTE-VALUE`）、`COUNT-LEADING`、`COUNT-TRAILING`、`INTERVAL-TIMER`、`TRIM` | extend 11.0 的附录 F（docs.rocketsoftware.com）；后四个随 10.2 加入（其发行说明第 31、32 页的 ECN-4487、ECN-4490）。它的 `TRIM` 有第二个参数，即要去掉的字符：只取它的第一个字符，从开头和结尾去掉；全部去掉时结果没有字符；它没有的 `LEADING` 和 `TRAILING` 被拒绝 |

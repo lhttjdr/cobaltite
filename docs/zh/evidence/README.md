@@ -1216,7 +1216,7 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
   - 因此不需要 poppler-data。
 - HPE NonStop：没有 HP 或 HPE 自己发布的第二个版本。“HP COBOL Manual for TNS/E Programs”，520347-006（2010 年 8 月），只有 `nonstoptools.com/manuals/ECobol.pdf` 的 Wayback 副本（2015-02-20；该网站返回 503），是第三方网站；未使用，未保存。HP 自己在 `docs.hp.com/en/520347-00{3,4}/` 上的 520347-003 和 -004（Wayback，2008）被截断在约 130 KB，无法打开；-005 只有 2024 年的 301。`support.hpe.com/hpesc/public/api/document/c02126620` 是 862332-001（2016 年 5 月），即我们已有手册（862332-003）的第一版，不是另一个版本；未保存。
 - ISO 1985 的内置函数：FIPS PUB 21-3 是 ANSI X3.23a-1989 “Intrinsic Function Module for COBOL” 的全文（`nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf`）。ISO 1989:1985/Amd 1:1992 采用了它。42 个函数是第 2.5 节（ACOS）至第 2.46 节（WHEN-COMPILED），表 1 在 pp. A-30 至 A-32。扫描件的文字层是 OCR。
-- ISO 2014：ISO/IEC FCD 1989（FCD 1.0，2010-07-13），SC22 以 N4561 公开发布（`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`，901 页）。它比 CD 1.2（2009）新。其 8.9 的保留字和 86 个函数（第 15 章）与 CD 1.2 相同。与 2001 年的 FCD 相比多了 11 个函数：COMBINED-DATETIME、FORMATTED-CURRENT-DATE、FORMATTED-DATE、FORMATTED-DATETIME、FORMATTED-TIME、INTEGER-OF-FORMATTED-DATE、LOCALE-TIME-FROM-SECONDS、SECONDS-FROM-FORMATTED-TIME、SECONDS-PAST-MIDNIGHT、TEST-FORMATTED-DATETIME 和 TRIM。
+- ISO 2014：ISO/IEC FCD 1989（FCD 1.0，2010-07-13），SC22 以 N4561 公开发布（`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`，901 页）。它比 CD 1.2（2009）新。其 8.9 的保留字和 87 个函数（第 15 章，15.7 ABS 到 15.93 YEAR-TO-YYYY）与 CD 1.2 相同。与 2001 年的 FCD 相比多了 11 个函数：COMBINED-DATETIME、FORMATTED-CURRENT-DATE、FORMATTED-DATE、FORMATTED-DATETIME、FORMATTED-TIME、INTEGER-OF-FORMATTED-DATE、LOCALE-TIME-FROM-SECONDS、SECONDS-FROM-FORMATTED-TIME、SECONDS-PAST-MIDNIGHT、TEST-FORMATTED-DATETIME 和 TRIM。
 - ISO 2023：只有新功能列表。COBOL コンソーシアム「2023年版COBOL国際規格の新機能の概要」（高木渉，SC22/WG4 召集人；2024-10-08，2025-05-16 更新）。它依照标准前言中的列表，但略去了内置函数和指令。其中提到 `B-XOR`、`B-SHIFT-L`、`B-SHIFT-R`、`B-SHIFT-LC`、`B-SHIFT-RC`、63 个字符的字、带秒数的 `CONTINUE`、`DELETE FILE`、`EC-I-O-WARNING`、`PERFORM … UNTIL EXIT`、行顺序文件、`SUPPRESS WHEN`、`COMMIT` 和 `ROLLBACK`、`USAGE … NO SIGN` 等。
 - JIS：ITSCJ 2021 年度的报告说，成为 JIS X 3002:2024 的 JIS 原案对应 ISO/IEC 1989:2014，JIS X 3002:2011 对应 2002。没有对应 2023 的 JIS。ISO 正在制定下一版 ISO/IEC DIS 1989（iso.org standard 87736）。
 
@@ -1254,3 +1254,99 @@ Yahoo! JAPAN 上的查询及结果：
 - www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`：幻灯片，日文没有文字层；未使用。
 
 排除：Google、DuckDuckGo、iso.org 和 webstore.ansi.org 的验证以及 www.ibm.com 的 403 都没有绕过。不是所有者的网站上的 ISO、JIS 文本和 HP 手册的副本没有使用。
+
+<a id="exec-sql-browser-search-t0547"></a>
+
+## 没有手册定下的 EXEC SQL 点，用浏览器检索（T0547，2026-12-25）
+
+浏览器检索没有定下八个点中的任何一个，因此全部仍然拒绝：`USQ071`（RAW 类型的 GET DESCRIPTOR 放入其他类型）、DESCRIBE BIND VARIABLES 的参数的 SQLNAME（`USQ074`）、对未打开的游标 FETCH 时的错误（`USQ077`），以及 T0539 的五个 OpenESQL 游标拒绝（[sql.md](sql.md#openesql-cursor-options-t0539)）。下面找到的页面要么重复 [sql.md](sql.md) 中已引用的内容，要么说的是别的语句或产品。
+
+检索引擎（2026-12-25，Playwright MCP，无头 Chromium）：
+
+- Google：第一个查询就是 `/sorry/`（HTTP 429）；未绕过。
+- DuckDuckGo：`duckduckgo.com` 和 `html.duckduckgo.com` 都出图片验证；未通过。
+- Bing：只按第一个词给结果（“Pro”“get”的词典页面）；未使用。
+- Yahoo! JAPAN（显示 Google 的索引）：可用。50 个英文、日文、中文查询，从其结果页以同源 fetch 运行。
+- docs.rocketsoftware.com：其检索 API（`/api/khub/clustered-search`），17 个查询；主题正文取自 `/api/khub/maps/<map>/topics/<topic>/content`。
+
+**`USQ071`，RAW 项由 GET DESCRIPTOR 放入其他类型的宿主变量**：
+
+- Pro\*C/C++ Programmer's Guide 19，14 “ANSI Dynamic SQL”（`docs.oracle.com/en/database/oracle/oracle-database/19/lnpcc/ANSI-dynamic-SQL.html`），GET DESCRIPTOR 的 Usage Notes：“For both input and output, you must set the type to be the external type of your host variable”；14.2：“The DESCRIBE execution produces internal types and lengths that differ from your host variable external types and length”。没有说项的 TYPE 与其他类型的宿主变量之间如何转换。
+- Pro\*COBOL Precompiler Programmer's Guide 8.1.5，A68023-01，10 “ANSI Dynamic SQL”（`docs.oracle.com/cd/F49540_01/DOC/server.815/a68023/sqlansi.htm`），最早有 ANSI 动态 SQL 的版本：Usage Notes 相同，没有更多。
+- Oracle Database Error Messages 19，SQL-02150 到 SQL-02159（`reference/oracle/database-error-messages-19.pdf`，154-7、154-8）：ANSI 动态 GET 和 SET 的 SQLLIB 错误（SQL-02151 精确数值项的宿主变量，SQL-02153 DATA 以外的字符项，SQL-02154 MODE=ANSI 时 DATA 没有有效的 TYPE，SQL-02156 指示变量的类型）。没有 DATA 项的 TYPE 与宿主变量不同时的错误。
+- 查询（Yahoo! JAPAN）：`"GET DESCRIPTOR" RAW "Pro*C" ANSI dynamic type conversion`、`"GET DESCRIPTOR" RAW host variable conversion Pro*COBOL`、`"ANSI dynamic SQL" "GET DESCRIPTOR" RAW VARCHAR2 conversion`、`site:docs.oracle.com "GET DESCRIPTOR" "external type of your host variable"`、`Pro*COBOL GET DESCRIPTOR RAW 型変換 ホスト変数`、`Pro*C GET DESCRIPTOR RAW 类型 转换 宿主变量`、`Pro*C "SET DESCRIPTOR" TYPE 23 RAW hex`、`site:docs.oracle.com Pro*C ANSI dynamic SQL RAW datatype conversion DATA item`、`SQLLIB ANSI dynamic descriptor RAW to CHAR hexadecimal GET DESCRIPTOR`、`Pro*COBOL GET DESCRIPTOR RAW 十六进制 转换`。
+- 找到的：Pro\*COBOL 指南 10.1、12.1、12.2、19、21、26（已有），Pro\*C 11.2、12.1、18、19 的 ANSI 动态 SQL 章（英文和日文），Pro\*C 26 Method 4（SQLDA，已有定论），nus.edu.sg 和 unipi.it 上的 10.2 指南副本（非所有者），SuperBOL SuperQL（第三方），PostgreSQL ECPG、富士通和 HiRDB（其他产品）。
+
+**`USQ074`，DESCRIBE BIND VARIABLES FOR 的参数的 SQLNAME**：
+
+- DESCRIBE INPUT（Server Express 5.1 WrapPack 2，主索引，XDB 的 SQL 参考；docs.rocketsoftware.com map `D~d8FlGOONuQUZ0v4cgZ6w`，topic `cmfwgow5Mf_cDNJ3W5~MMQ`）：“The XDB Server operating environment only provides syntax support for DESCRIBE INPUT at this time”，以及 “The SQLNAME field is not used”。这是 XDB 的 DB2 语句，不是 OpenESQL 的 DESCRIBE BIND VARIABLES。
+- SQL 記述子領域 (SQLDA)（BKDBDBDATAS012，Visual COBOL 7.0，amc `manuals/VC70/VS2019/`）：“SQLDA には、入力パラメーターや出力カラムの詳細情報が格納されます。詳細情報には、各入力パラメーターや出力パラメーターのカラム名、データ型、長さ…が含まれます”，COBSQL 与 OpenESQL 通用；没有说参数标记得到什么名称。
+- 再看 DESCRIBE：Enterprise Developer 2.3 Update 1 的 HRDBRHESQL0C（amc `manuals/ED23U1/html/`）、日文 Server Express 手册 `dbembe.htm` 的 D.11 DESCRIBE（amc `manuals/SE/books/`），以及 docs.rocketsoftware.com 上 Server Express 5.1 WrapPack 2（`rhesql0c`）、Visual COBOL 7.0 到 12.0、Enterprise Developer 7.0 到 10.0 的 DESCRIBE 页面（`"DESCRIBE BIND VARIABLES"` 共 39 个结果）：“Few drivers fully implement the ODBC calls necessary for DESCRIBE BIND VARIABLES”；没有说 SQLNAME。
+- 本地：在 `reference/micro-focus/` 的全部 44 个产品文件夹（Server Express 2.0 到 Visual COBOL 和 Enterprise Developer 12.0）中，`BIND VARIABLES` 只出现在 DESCRIBE 页面（`HRDBRHESQL0C`、`dbembe.htm`、`rhesql0c.htm`、`elf1742952514882`、`spg1743377746441`、`iux1743705297890`）。
+- 查询（Yahoo! JAPAN）：`OpenESQL "DESCRIBE BIND VARIABLES" SQLNAME`、`"DESCRIBE BIND VARIABLES FOR" SQLDA SQLNAME COBOL ODBC`、`site:docs.rocketsoftware.com "BIND VARIABLES" DESCRIBE OpenESQL`、`site:amc.rocketsoftware.co.jp "BIND VARIABLES" DESCRIBE`、`OpenESQL DESCRIBE BIND VARIABLES SQLNAME 入力パラメータ 名前`、`OpenESQL DESCRIBE BIND VARIABLES 输入参数 SQLNAME 名称`、`Micro Focus OpenESQL SQLDescribeParam SQLDA parameter name`、`Micro Focus SQLDA SQLNAME input parameter DESCRIBE INPUT ODBC`、`OpenESQL SQLDA SQLNAME パラメーター マーカー DESCRIBE`、`site:amc.rocketsoftware.co.jp FAQ OpenESQL DESCRIBE SQLDA`。docs.rocketsoftware.com：`"DESCRIBE BIND VARIABLES" SQLNAME`、`SQLNAME input parameter DESCRIBE`、`parameter marker SQLDA name OpenESQL`、`SQLDescribeParam`（只有 DETECTDATE=SERVER 以及 U2、Cypress、ACUCOBOL 的页面）。
+- Wayback Machine：存档的文章 “Problem running DB2 program using SQL DESCRIBE under Net Express”（community.microfocus.com，2011，快照 2019-07-24）讲的是 DB2 的 SQLDA 大小，不是 OpenESQL。
+
+**`USQ077`，对未打开的游标 FETCH**：
+
+- Oracle 错误帮助 ORA-01001（`docs.oracle.com/en/error-help/db/ora-01001/`，26ai、21c、19c，2026-10-20 更新）：“cursor number is invalid or does not exist”；“When using precompilers, all cursors must be opened using the OOPEN call before being referenced in any of the following calls: SQL, DESCRIBE, NAME, DEFINE, BIND, EXEC, FETCH, or CLOSE”。OOPEN 是版本 7 OCI 的调用；这没有说 Pro\*COBOL 的 FETCH 语句得到什么。Oracle7 Server Messages 7.3（`docs.oracle.com/cd/A57673_01/DOC/server/doc/MSG73/ch2a.htm`）文字相同，另提到 AREASIZE。
+- Oracle 错误帮助 ORA-01002（`…/error-help/db/ora-01002/`）：取完最后一行之后、FOR UPDATE 游标 COMMIT 之后、重新绑定之后、RESET_STATE 下跨请求边界；不包括未打开的游标。
+- Pro\*C/C++ 8.0.4，A58233，“Advanced Pro\*C/C++ Applications”（`docs.oracle.com/cd/A58617_01/server.804/a58233/adv.htm`）：“You cannot FETCH from a CLOSEd cursor variable. You cannot FETCH from a non-ALLOCATEd cursor variable”，没有错误，与已引用的 Pro\*C 19 相同。
+- Pro\*C/C++ 12.1 日文 カーソル（GUID-E53CD1B7-9E49-44E0-89DA-9A567E7CD7A8）：CLOSE 使活动集未定义；没有 FETCH 的错误。
+- 查询（Yahoo! JAPAN）：`Pro*COBOL FETCH cursor not open error SQLCODE`、`"fetch from a closed cursor" Pro*C error ORA-01001`、`Pro*C FETCH closed cursor ORA-01002 OR ORA-01001 MODE=ORACLE`、`Pro*COBOL "MODE=ANSI" FETCH "not open" cursor SQLSTATE 24000`、`site:docs.oracle.com Pro*C "FETCH" "cursor that is not open"`、`Pro*COBOL クローズしたカーソル FETCH エラー ORA-01001`、`Pro*C 未打开 游标 FETCH 错误 ORA-01001`、`Pro*C fetch before open cursor sqlca.sqlcode -1001`、`Oracle precompiler "invalid cursor" FETCH unopened cursor SQLLIB`、`Pro*COBOL FETCH 未OPEN カーソル SQLCODE -1001 OR -1002`、`site:asktom.oracle.com Pro*C fetch closed cursor error`。
+- 另外找到的：Pro\*COBOL 和 Pro\*C 的指南与 README（已有或文字相同）、21c 的 Precompilers 指南、关于 ORA-01001 和 ORA-01002 的论坛帖子（Stack Overflow、orafaq、dbasupport、Experts Exchange、Ask TOM；不作证据），以及日文和中文博客。
+
+**T0539 的五个 OpenESQL 游标拒绝**：
+
+- MARS（Visual COBOL Development Hub 9.0 `lqv1743705268322`、12.0；Enterprise Developer 12.0 `ffk1742952486837`）：“For SQL Server connections, a forward-only read-only non-hold cursor always uses a firehose cursor with no prefetching”。
+- RO_CURSOR（Visual COBOL Development Hub 9.0 `twj1743705306845`、12.0 `oja1742952522447`）：“When using a SQL Server connection that supports MARS, MARS is automatically enabled and IC_FH is converted to FORWARD”。连接是否支持 MARS 仍不在输入的描述中，因此 `kind = "sqlserver"` 下只读游标的点不变。IC_FH_ISOLATION（`qhx1743705306622`、`nlm1742952522278`）只设定这些连接的隔离级别。
+- SQL CLR ストアド プロシージャにおける読み取り専用のカーソルのパフォーマンスの最適化（GUID-5A821B08，Visual COBOL 8.0；Enterprise Developer 12.0 `oif1742952481849`）：SQL CLR 存储过程中不能使用 MARS，从 Enterprise Developer 2.1 Hot Fix 8 起其中不可滚动的只读游标为 FAST FORWARD。另一种环境。
+- OpenESQL での埋め込み SQL カーソルの動作とパフォーマンス（GUID-B7721F1B，Visual COBOL 4.0）和 OpenESQL（GUID-D8BCDC19，Visual COBOL 7.0）：从 Visual COBOL 2.1 起，没有 FOR READ ONLY 或 FOR UPDATE 的游标为只读、不加锁；BEHAVIOR=OPTIMIZED 时 SET SCROLLOPTION 和 SET CONCURRENCY 编译失败；“デフォルトでは、カーソルは順方向で読み取り専用です”。
+- OpenESQL 手册（BKDBDBESQL，Enterprise Developer 2.2 Update 2）和 Server Express 4.0 SP2 `dbesql.htm`：“Most data sources require specific combinations of SCROLLOPTION and CONCURRENCY”；ODBC 游标库需要 STATIC 和 OPTCCVAL；CURSORCASE：“NOCURSORCASE means that cursor names are not case sensitive”。没有说 ODBC 游标名的大小写，也没有说驱动程序改变组合时 OpenESQL 怎么做。
+- SQLSTATE Values（Enterprise Developer 8.0 的 HRDBRHESQL16，以及 11.0 到 13.0 的同一页面）：01S02 “Option value changed” 属于 OpenESQL 语句可能返回的 SQLSTATE，类 01 是警告，SQLCODE 为 1。这已用于 OPEN 的警告（[openesql.md](../using/input/openesql.md)）；它没有说 SQLSetStmtAttr 改变属性时 OpenESQL 是否打开游标。
+- Visual COBOL Development Hub 10.0 Patch Update 5 Readme（community.rocketsoftware.com 上的 PDF 附件）：OpenESQL 关于 VARCHAR、GLOBAL 和 AT … FETCH 的 SQLCODE 的修正；没有游标名、并发或 DESCRIBE。
+- AMC よくあるご質問【エンタープライズ製品】（`amc.rocketsoftware.co.jp/mfproducts/enterprise/faq/`）：没有 OpenESQL 条目。
+- 查询（Yahoo! JAPAN）：`OpenESQL LOCKCC cursor FORWARD concurrency ODBC driver changed`、`OpenESQL "UPD_CONCURRENCY" FORWARD cursor`、`OpenESQL NOCURSORCASE ODBC cursor name "WHERE CURRENT OF"`（无结果）、`OpenESQL cursor name case SQLSetCursorName COBOL cursor name`、`OpenESQL SCROLL OPTIMISTIC "driver supports" cursor option which`、`OpenESQL MARS RO_CURSOR IC_FH FORWARD SQL Server`、`OpenESQL cursor attribute 01S02 "option value changed" OPEN`、`site:docs.rocketsoftware.com OpenESQL cursor concurrency LOCKCC OPTCC`、`OpenESQL カーソル 同時実行 LOCKCC ODBC ドライバ`、`OpenESQL 游标 并发 LOCKCC ODBC 驱动`、`site:amc.rocketsoftware.co.jp OpenESQL カーソル FORWARD MARS`、`site:community.rocketsoftware.com OpenESQL cursor concurrency`（无结果）、`Micro Focus OpenESQL "IC_FH" cursor`、`OpenESQL SQLSTATE 01S02 cursor type changed Micro Focus`、`site:amc.rocketsoftware.co.jp FAQ OpenESQL カーソル`、`OpenESQL 位置指定 UPDATE カーソル名 大文字 小文字 CURSORCASE`、`Micro Focus OpenESQL 游标名 大小写 WHERE CURRENT OF`、`site:community.rocketsoftware.com OpenESQL DESCRIBE`、`site:community.rocketsoftware.com OpenESQL "WHERE CURRENT OF"`。docs.rocketsoftware.com：`cursor name ODBC CURSORCASE`、`SQLSetCursorName`、`WHERE CURRENT OF cursor name case`、`LOCKCC FORWARD`、`concurrency not supported driver cursor OpenESQL`、`"Option value changed" cursor`、`OPTIMISTIC cursor driver supports OpenESQL`、`IC_FH MARS`、`firehose cursor MARS read only`、`RO_CURSOR FORWARD MARS`、`RO_CURSOR`、`MARS directive default NOMARS`、`IC_FH independent firehose connection`。
+
+其他地方（2026-12-25）：
+
+- amc.rocketsoftware.co.jp `support/manuals.asp`：37 套手册（ED21 到 ED110、VC23U2 到 VC110、NE、NE40 到 NE51、SE、SE22、SE40、SE40SP2、SE50、SE51），都已在 `reference/micro-focus/`；`manuals/SE40SP2/dbembe.htm` 和 `dbescl.htm` 为 404。
+- www.microfocus.com `documentation/reuze/60d/dbesql.htm`（REUZE Developer 6.0d，OpenESQL）：200；关于 SCROLLOPTION 和 CONCURRENCY 的文字与 Server Express 手册相同，没有 DESCRIBE BIND VARIABLES 或 ODBC 游标名。
+- Wayback CDX：`community.microfocus.com/t5/Visual-COBOL-Knowledge-Base/*` 85 个 URL，其中一个关于 DESCRIBE（见上）；`community.microfocus.com/cobol/visualcobol/w/knowledge_base/*` 为 “Temporarily Offline”；`portal.microfocus.com/s/article/*` 25,462 个 URL，名称是编号，无法按词检索。
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL：未指定 CLOSE_ON_COMMIT 时 MODE=ANSI14 下的 COMMIT 和 ROLLBACK（T0574，2026-12-25）
+
+没有页面说明 MODE=ANSI14 且未指定 CLOSE_ON_COMMIT 时 COMMIT 或 ROLLBACK 是否关闭所有显式游标。结论和引文在 [sql.md](sql.md#procobol-ansi14-close-on-commit-t0574)。新找到一份指南：Developer's Guide to the Oracle Precompilers，Release 26。它站在 Pro\*COBOL 指南第 3 章一边，没有提到 Table 14-1。
+
+本地 `reference/oracle/`（PDF 用 `pdftotext` 转为文本，HTML 用 grep）：
+
+- Pro\*COBOL 指南 8.0.3（HTML）、8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23 和 26（`CLOSE_ON_COMMIT`、`ANSI14`、"all explicit cursors"、"remain open across"）：8.0 起每一版都有两种说法（第 3 章与宏选项表相对）。
+- 日文 26ai 指南（`database-concepts.html`、`precompiler-options.html`、`embedded-SQL.html`）：与英文相同。
+- 发行说明 12.1、12.2、18、19、21 和 23（英文），12.1 到 20（日文），以及 8.0.5、10.1 和 11.1 的 README：没有关于 CLOSE_ON_COMMIT 或 ANSI14 的内容。
+- Programmer's Guide to the Oracle Precompilers 1.8（1997）：ANSI|ANSI14 全部关闭，见 ch04、ch06 和 ch07。Table 6-4 只有 MODE=ANSI 一栏（"all explicit"）。副本中缺少其脚注 1。
+- Pro\*COBOL 1.8 supplement：没有 ANSI14 下 COMMIT 的内容。
+- Pro\*C 9.2 的选项（`pc_10opt.htm`）：Pro\*C 没有 ANSI14。
+
+用 curl 获取（2026-12-25），保存在 `reference/oracle/precompilers-26-developers-guide/`：
+
+- `docs.oracle.com/en/database/oracle/oracle-database/{26,23,21,19}/zzpre/running-Oracle-precompilers.html`：200。26 与 23 相同。26 有 6.7.6 CLOSE_ON_COMMIT、6.7.47 MODE 和 Table 6-4，没有宏选项表。
+- `…/26/zzpre/defining-controlling-transactions.html`（7.4、7.5）和 `…/26/zzpre/using-embedded-SQL.html`（4.4.4）：200。
+- `…/26/zzpre/performance-tuning.html`、`embedded-SQL-commands-and-directives.html`、`changes-this-release.html`、`new-features.html`：200，没有关于 ANSI14 或 CLOSE_ON_COMMIT 的内容。
+- `docs.oracle.com/database/122/LNPCB/precompiler-options.htm`：200。Table 14-1 对 ANSI14 给出 CLOSE_ON_COMMIT=NO。WebSearch 的摘要曾说是 YES，那是误读。
+- `www.amc.rocketsoftware.co.jp/manuals/VC60/VS2019/BKDBDBCURSS007.html`（COBSQL，关闭游标）：关于 MODE 指向 Oracle 的指南，没有说明 COMMIT 关闭什么。
+- `forums.oracle.com/ords/apexds/post/pro-cobol-cursor-position-holding-2720`：WebFetch 得到 ECONNRESET，浏览器得到 403。论坛本来也不是证据。
+
+WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Server、Teradata，没有 Oracle 的内容），`Pro*COBOL ANSI14 commit closes cursors CLOSE_ON_COMMIT default`（extended；已有的指南），`Pro*COBOL MODE=ANSI14 cursor remains open after COMMIT ORA-01002 fetch out of sequence`（已有的指南、它们的镜像、上面的论坛帖子）。
+
+浏览器（Playwright MCP，无头 Chromium，2026-12-25）：
+
+- Google：第一个查询 `"ANSI14" "CLOSE_ON_COMMIT"` 就出现 `/sorry/`（HTTP 429）。没有绕过。
+- DuckDuckGo：`html.duckduckgo.com` 和 `duckduckgo.com` 都出现图片验证。没有通过。
+- Bing：`"ANSI14" "CLOSE_ON_COMMIT"`、`"Pro*COBOL" "ANSI14" commit cursors closed` 和 `MODE=ANSI14 CLOSE_ON_COMMIT site:docs.oracle.com` 给出无关页面（词典、健康）。zh-CN 市场对 `Pro*COBOL ANSI14 COMMIT 游标 关闭 CLOSE_ON_COMMIT` 没有结果。
+- Yahoo! JAPAN：可用。
+  - `"ANSI14" "CLOSE_ON_COMMIT"`：已有的指南（日文 26 的选项和概念、comp.nus.edu.sg 上的 10.2、日文 9.2 PDF J06298-01），以及日文预编译器指南 12.1 和 18（`cd/E57425_01/121/ZZPRE`、`cd/E96517_01/zzpre`），由此找到英文 26。
+  - `Pro*COBOL ANSI14 COMMIT カーソル クローズ`：已有的指南、Pro\*C/C++ 的「COMMIT文の使用」（只有 MODE=ANSI）、上面的 AMC COBSQL 页面，以及博客和问答网站，不是证据。
+  - `ANSI14 游标 提交 Pro*COBOL`：已有的指南（日文 9.0.1 PDF）和无关页面。
+
+排除：Google 和 DuckDuckGo 的验证没有绕过。论坛和博客帖子不是所有者发布的手册。Oracle Database Free 上的实测无法回答，因为这一行为在 SQLLIB 中。

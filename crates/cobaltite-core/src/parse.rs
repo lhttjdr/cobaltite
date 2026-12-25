@@ -2297,7 +2297,6 @@ impl<'g> Parse<'g> {
         self.asked_balance |= unit.asked_balance;
     }
 
-    /// What the rules in a unit reached, seen from outside.
     /// Where rules matched, seen from the rule at the top of the stack.
     fn seen_from_here(&self, around: Around) -> Seen {
         let here = self.head.as_deref().map(|f| f as *const Frame);
@@ -2334,6 +2333,7 @@ impl<'g> Parse<'g> {
         }
     }
 
+    /// What the rules in a unit reached, seen from outside.
     fn reach_furthest(&mut self, f: &Furthest, start: usize, last_before: Option<usize>, last: Option<TokenRef>) {
         let before = last_before.zip(f.before.as_ref());
         if let (Some((i, inside)), true) = (before, f.is_before_first) {

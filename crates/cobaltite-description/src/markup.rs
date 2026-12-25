@@ -3,12 +3,13 @@
 //! PARSE this is each event; the processing procedure, which it performs for each, is for what
 //! executes it.
 
+use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_runtime::json::{quoted, Dialect, Json, JsonError};
 use cobaltite_runtime::markup::{Element, Flag, Generate, ParseJson, ParseXml, Parts, Role, Shape, Unsettled, XmlForm};
 use cobaltite_runtime::statements::not_a_number;
-use cobaltite_runtime::xml::{escaped, has_illegal, is_local_name, is_namespace, EventKind, Stop, Xml};
+use cobaltite_runtime::xml::{escaped, has_illegal, is_local_name, is_namespace, Event, EventKind, Stop, Xml};
 use cobaltite_runtime::{characters_of_national, class_test, compare, move_to, national, Arithmetic, Class, Collation, Decimal, Exact, Figurative, Kind, Repr, Source};
 
 use crate::executing::Problem;
@@ -54,6 +55,9 @@ pub trait Executes {
 /// A document which XML PARSE is at.
 pub struct XmlReading {
     xml: Xml,
+    /// The events which were read and not told yet: the rest of the segment, up to END-OF-INPUT,
+    /// or of the document. All are read before the first is told (`read_xml`).
+    events: VecDeque<Event>,
     /// The last event which the program was told: what it is, and the code it had.
     told: Option<(EventKind, i128, bool)>,
 }
@@ -87,7 +91,9 @@ impl<E: Executes + ?Sized> Markups for E {
             // Only for COMPAT in native code and XMLSS in the JVM is it told what a reference gives.
             return Err(Problem::Text(p.unsettled.refusal("UXJ001", "a document with &, as the manuals of Micro Focus do not tell which events its references give")));
         }
-        Ok(XmlReading { xml: Xml::new(&document, p.is_unicode), told: None })
+        let mut reading = XmlReading { xml: Xml::new(&document, p.is_unicode), events: VecDeque::new(), told: None };
+        self.read_xml(&mut reading, p)?;
+        Ok(reading)
     }
 
     fn xml_event(&mut self, reading: &mut XmlReading, p: &ParseXml<Self::Parts>) -> Done<bool> {
@@ -631,24 +637,16 @@ trait Shared: Executes {
                 return Ok(false);
             }
         }
-        let event = match reading.xml.next_event() {
-            Ok(event) => event,
-            Err(Stop::NotSupported(text)) => return unsupported(format_args!("{text}, in XML PARSE")),
-            Err(Stop::NotWellFormed(text)) => {
-                let code = if p.micro_focus { "UXJ023" } else { "UXJ005" };
-                return Err(Problem::Text(p.unsettled.refusal(code, format_args!("this document, in which {text}, as it is not known which code XML-CODE has then"))));
-            }
-        };
-        let Some(event) = event else {
+        if reading.events.is_empty() {
+            // After END-OF-INPUT: the segment which the processing procedure gave, or the rest.
+            self.read_xml(reading, p)?;
+        }
+        let Some(event) = reading.events.pop_front() else {
             self.put_number(&p.code, 0)?;
             self.set_failed(false);
             return Ok(false);
         };
         let (code, is_fatal) = event.exception.unwrap_or((0, false));
-        if p.micro_focus && code != 0 && !is_fatal {
-            // The prefixes which are not declared: Micro Focus has no warnings of XMLSS (HRLHLHAXME01).
-            return Err(Problem::Text(p.unsettled.refusal("UXJ028", format_args!("{}, for which the manuals of Micro Focus have no code", String::from_utf8_lossy(&event.text)))));
-        }
         self.put_number(&p.code, code as i128)?;
         let information = match event.is_complete {
             None => 0,
@@ -661,7 +659,8 @@ trait Shared: Executes {
             let room = self.span(place)?.len();
             let text = if self.kind(place).is_national() { national(text)? } else { text.clone() };
             if text.len() > room {
-                return unsupported(format_args!("{} characters in {}", text.len(), self.name(place)));
+                // Not a refusal: read_xml refused the event before any was told.
+                return Err(Problem::Text(format!("internal error: XML PARSE has {} characters for {}", text.len(), self.name(place))));
             }
             self.change(place, &[], |bytes| bytes[..text.len()].copy_from_slice(&text))?;
             self.put_number(length, text.len() as i128)?;
@@ -669,6 +668,43 @@ trait Shared: Executes {
         p.empty.iter().try_for_each(|length| self.put_number(length, 0))?;
         reading.told = Some((event.kind, code as i128, is_fatal));
         Ok(true)
+    }
+
+    /// Reads the events up to the end of the segment (END-OF-INPUT) or of the document, and refuses
+    /// what cannot be told of them before the processing procedure runs for the first of them:
+    /// a refusal executes nothing (T0378).
+    /// - The procedure could stop the statement earlier, with -1 in XML-CODE or an exception which
+    ///   it leaves so: such a document is refused although the program would not read it to the end.
+    /// - What follows END-OF-INPUT depends on the procedure (more text, or the end of the document),
+    ///   so it is read once the procedure has answered, before the next event is told.
+    fn read_xml(&mut self, reading: &mut XmlReading, p: &ParseXml<Self::Parts>) -> Done<()> {
+        loop {
+            let event = match reading.xml.next_event() {
+                Ok(Some(event)) => event,
+                Ok(None) => return Ok(()),
+                Err(Stop::NotSupported(text)) => return unsupported(format_args!("{text}, in XML PARSE")),
+                Err(Stop::NotWellFormed(text)) => {
+                    let code = if p.micro_focus { "UXJ023" } else { "UXJ005" };
+                    return Err(Problem::Text(p.unsettled.refusal(code, format_args!("this document, in which {text}, as it is not known which code XML-CODE has then"))));
+                }
+            };
+            if p.micro_focus && matches!(event.exception, Some((code, false)) if code != 0) {
+                // The prefixes which are not declared: Micro Focus has no warnings of XMLSS (HRLHLHAXME01).
+                return Err(Problem::Text(p.unsettled.refusal("UXJ028", format_args!("{}, for which the manuals of Micro Focus have no code", String::from_utf8_lossy(&event.text)))));
+            }
+            for ((place, _), text) in p.texts.iter().zip([&event.text, &event.namespace, &event.prefix]) {
+                let room = self.span(place)?.len();
+                let length = if self.kind(place).is_national() { national(text)?.len() } else { text.len() };
+                if length > room {
+                    return unsupported(format_args!("{length} characters in {}", self.name(place)));
+                }
+            }
+            let is_end = event.kind == EventKind::EndOfInput;
+            reading.events.push_back(event);
+            if is_end {
+                return Ok(());
+            }
+        }
     }
 }
 

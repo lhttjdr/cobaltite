@@ -204,6 +204,7 @@ OpenESQL 怎样找到数据库：
   - `[NOPLAN]`：“The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time”（omn1742951800388）。它的 Example 1 还加上 `BIND` 的绑定脚本和 `ACCESS` 的存储过程。
   - Cobaltite 不生成这些输出，每条语句都在执行时交给数据库，所以 `[NOPLAN]` 语句与其他语句一样执行。这是 Cobaltite 的决定：没有页面说“as dynamic SQL at run time”处理的语句，其结果与不带前缀的同一语句有何不同。
   - `TARGETDB` 为 PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`，qqt1742952490982）时 `[NOPLAN]` 也被拒绝：HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出任何前缀，它的前缀页面也没有 `[NOPLAN]`（ogr1742952786371、pul1742952785439）。两个 `DIALECT` 页面在这里不同，没有哪一页说 `NONE` 适用哪一个。
+  - 前缀在语句之前解析，交给数据库的语句不含前缀；拒绝发生在程序运行之前，两个部都一样。`INCLUDE` 前的前缀也被拒绝：预处理只在紧跟 `EXEC SQL` 时复制成员，而页面只为 SQL 语句给出前缀。严格模式报告每个前缀，因为 Visual COBOL 11.0 没有 `DIALECT`（HRDBRHSQLO03）。测试 `statement_prefixes_of_open_esql_omn1742951800388`、`statement_prefixes_omn1742951800388`、`other_precompilers_in_open_esql`。
 
 `kind` 决定什么：
 
@@ -316,15 +317,26 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - 定义语句之后没有开着的事务，所以此时结束的运行不是点 `USQ055`。
     - 在没有 `COMMIT` 或 `ROLLBACK` 结束的语句之后的定义语句（写在程序中的或动态的），在驱动程序执行之前就被拒绝：失败的定义语句是否先提交了它们，目前还不跟踪。
     - `CREATE TEMPORARY TABLE` 不被拒绝，开着的事务仍然开着。
+    - MySQL 提交 "in the current session" 中开着的事务，每个连接是一个会话：检查针对当前连接，当前连接由 `SET CONNECTION` 选择，它不向服务器发送任何语句。游标的 `OPEN`（包括滚动游标）执行查询，查询可能已改动行。定位 `UPDATE` 或 `DELETE` 改动的是其游标所在、也是它执行的连接，而不是当前连接。测试 `mysql_definitions_on_the_paths_of_cursors_and_connections_usq055`。
   - 失败的运行同样回滚：运行的会话结束时，驱动程序回滚还开着的事务。测试 `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE` 和 `TRUNCATE` 按原文发送，每个宿主变量换成 `?`。`SQLERRD(3)` 是 `INSERT`、`UPDATE` 和 `DELETE` 改变的行数。没有改变任何行（ODBC 的 SQL_NO_DATA）是 100 和 `02000`："No rows were processed"（hqm1742952528237）。测试 `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
   - 对已打开的游标执行 `OPEN`，在它被拒绝的情况下（带 `ANSI92ENTRY`，见上文），在数据库执行查询之前就被拒绝。测试 `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
-  - 声明为 `SCROLL`、`KEYSET`、`DYNAMIC` 或 `STATIC` 的游标，在其查询执行之前向驱动程序请求该滚动选项（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。`SCROLL` "selects a scroll option, other than FORWARD, that is supported by the driver"，即 ODBC 的 `SQL_ATTR_CURSOR_SCROLLABLE`；其余是 ODBC 中同名的游标类型。测试 `scrollable_cursors_through_odbc_wyi1742952484157`。
-    - 这种游标的 `FETCH NEXT`、`PRIOR`、`FIRST` 和 `LAST` 通过 `SQLFetchScroll` 到达相应位置。那里没有行时，"SQLCODE is set to 100 and SQLSTATE is set to 02000"（FETCH，12.0 的 wyi1742952484157，11.0 的 HRDBRHESQL0I）。
-    - 驱动程序不接受该滚动选项、或改用另一个（`01S02`）时，在查询执行之前拒绝，因为页面没有说明此时 OpenESQL 怎么做。psqlODBC 接受 `STATIC` 和 `KEYSET`；它不接受 `SQL_ATTR_CURSOR_SCROLLABLE`（`HYC00`），对 `DYNAMIC` 给出另一种类型，所以在 PostgreSQL 上 `SCROLL` 和 `DYNAMIC` 被拒绝。
-    - 同样在查询执行之前拒绝：只因 `BEHAVIOR` 而滚动的游标（如 `FOR UPDATE` 的游标），因为它的 `KEYSET` 或 `DYNAMIC`（HRDBRHSQLO08）尚未传给驱动程序；`SENSITIVE` 和 `INSENSITIVE`；以及这四种以外的 `FETCH`，FETCH 的页面没有它们。
+  - `OPEN` 在查询执行之前向驱动程序请求游标的类型、并发和敏感性，并把 COBOL 游标的名称作为它的游标名。测试 `scrollable_cursors_through_odbc_wyi1742952484157`、`cursors_through_odbc_by_behavior_hrdbrhsqlo08`。
+    - 类型是 `DECLARE CURSOR` 的滚动选项（`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD`），即 ODBC 中同名的游标类型（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。
+    - 没有滚动选项时由 `BEHAVIOR` 决定：可更新的游标取 `UPD_CURSOR`，默认 `KEYSET`，SQL Server 上为 `DYNAMIC`；只读的游标取 `RO_CURSOR`，默认 `FORWARD`（HRDBRHSQLO08、BKDBDBESQL08F004、BKDBDBESQL08F006："standard ODBC types"）。`kind = "sqlserver"` 时没有 `RO_CURSOR` 的只读游标被拒绝：其默认值是 "FORWARD or IC_FH"（HRDBRHSQLO08），在支持 MARS 的连接上 `IC_FH` 变为 `FORWARD`（BKDBDBESQL08F004），而输入的描述没有说明连接是否支持 MARS。
+    - 预备语句的游标（`DECLARE C CURSOR FOR S1`）在 `OPEN` 时按 `PREPARE` 的文本决定是否可更新，规则与静态 `DECLARE CURSOR` 的查询相同：其中的 `FOR UPDATE` 配合 `UPD_CURSOR` 和 `UPD_CONCURRENCY` 的行为与静态游标一样。测试 `cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004`。
+    - 并发取 `DECLARE CURSOR` 的并发，否则可更新的游标取 `UPD_CONCURRENCY`，默认 `LOCK`（BKDBDBESQL08F005）；`LOCK` 是 `SQL_CONCUR_LOCK`，`OPTCC` 是 `SQL_CONCUR_ROWVER`，`OPTCCVAL` 是 `SQL_CONCUR_VALUES`。`OPTIMISTIC` "selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver"：取驱动程序对该游标类型支持的那一个。只读的游标保持 `SQL_CONCUR_READ_ONLY`。
+    - `SENSITIVE` 和 `INSENSITIVE` 是 `SQL_ATTR_CURSOR_SENSITIVITY`。
+    - 滚动游标的 `FETCH NEXT`、`PRIOR`、`FIRST` 和 `LAST` 通过 `SQLFetchScroll` 到达相应位置。那里没有行时，"SQLCODE is set to 100 and SQLSTATE is set to 02000"（FETCH，12.0 的 wyi1742952484157，11.0 的 HRDBRHESQL0I）。
+    - 驱动程序不接受其中某项、或改用另一个值（`01S02`）时，在查询执行之前拒绝，因为页面没有说明此时 OpenESQL 怎么做。psqlODBC 接受 `STATIC`、`KEYSET` 和并发 `OPTCC`；对 `DYNAMIC` 给出另一种类型，对 `LOCK` 和 `OPTCCVAL` 给出另一种并发，也不接受敏感性（`HYC00`）。所以在 PostgreSQL 上，默认 `LOCK` 的 `FOR UPDATE` 游标被拒绝。每个属性设置后都会读回，驱动程序没有按设置保留的属性同样被拒绝（单元测试 `attributes_read_back_through_odbc_vrs1742952484075`）。查询执行时驱动程序的警告就是 `OPEN` 的警告：psqlODBC 对 `KEYSET` 或 `FORWARD` 配合 `OPTCC` 给出 `01S02`（"cursor updatability changed"），所以 `OPEN` 的 SQLCODE 是 1。测试 `cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004`。
+    - 同样在查询执行之前拒绝：驱动程序支持多个可选项时的 `SCROLL` 和 `OPTIMISTIC`（psqlODBC 有 `KEYSET` 和 `STATIC`），因为没有页面说明 OpenESQL 选哪一个；`BEHAVIOR=UNOPTIMIZED` 使之滚动的游标，因为其类型取决于驱动程序是否有 `DYNAMIC`（HRDBRHESQL0Y）；没有滚动选项的 `DECLARE CURSOR` 中 `READ ONLY` 以外的并发，因为没有页面说明此时是否由 `UPD_CURSOR` 决定类型；SQL Server 专用的 `FASTFORWARD`、`RO_CURSOR=FF` 和 `IC_FH`；以及这四种以外的 `FETCH`，FETCH 的页面没有它们。
+    - 打开的游标留在打开它的连接上：`FETCH` "automatically switches to the connection associated with the DECLARE CURSOR statement if different than the current connection, but only for the duration of the statement"（wyi1742952484157），`CLOSE` 关闭该连接上的 ODBC 语句。
+  - 定位 `UPDATE` 或 `DELETE`（`WHERE CURRENT OF` 某游标）按原样交给驱动程序，仅在该语句期间在游标的连接上执行（Visual COBOL 12.0 的 UPDATE (Positioned) bmh1742952517431、DELETE (Positioned) fut1742952514698）。测试 `positioned_update_through_odbc_bmh1742952517431`。字面量中的 `CURRENT OF` 不会使语句成为定位语句。
+    - OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names to facilitate positioned update and delete"（同上页面）。`CURSORCASE` 时是书写的名称；默认的 `NOCURSORCASE` 时是以大写书写的名称。
+    - 驱动程序是否接受是驱动程序的事（"Not all drivers provide support for positioned update"），其错误就是该语句的错误。psqlODBC 只在连接字符串有 `UseDeclareFetch` 时支持；此时 PostgreSQL 把不带引号的名称折成小写，所以 `WHERE CURRENT OF C1` 是 `34000`，而 `CURSORCASE` 下的 `c1` 可以执行。
+    - 在驱动程序执行之前拒绝：未打开的游标，因为页面没有给出其 SQLCODE；以及 `NOCURSORCASE` 下以小写书写的游标，因为没有页面说明其 ODBC 游标名是书写的名称还是大写。动态 SQL 中的定位语句仍被拒绝。
 - SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。
   - 错误是 -10000，带 "The first error message returned by the ODBC call SQLError"（hqm1742952528237）：第一个错误记录给出消息和 SQLSTATE，跳过它前面的警告。没有错误的记录被拒绝。测试 `first_error_message_of_sqlerror_hqm1742952528237`。
   - 没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
@@ -346,9 +358,12 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - `TINYINT`、`SMALLINT`、`INTEGER` 为 502、500、496，SQLLEN 为 1、2、4（COMP-5）；`NUMERIC` 和 `DECIMAL` 为 484，SQLLEN 第一个字节为精度、第二个字节为小数位（COMP-3）；`CHAR` 为 452，`VARCHAR` 为 452（`DESCRIBEVARCHARPICX`，默认）或 448（`DESCRIBEVARCHAR49`），SQLLEN 为列长。可为 NULL 的列取奇数 SQLTYPE。
     - 日期、时间、时间戳在 `DESCRIBEDTREC`（`BEHAVIOR=ANSI` 或 `UNOPTIMIZED` 也会设置）下为 386、390、394，在 `DESCRIBEDTCHAR`（`BEHAVIOR=OPTIMIZED` 或 `MAINFRAME` 也会设置）下为 384、388、392。都没有指定时各页面说法不一：点 `USQ075`，默认拒绝，`unguaranteed` 时取记录形式。明确指定的 `DESCRIBEDTCHAR` 或 `DESCRIBEDTREC` 不论在 `BEHAVIOR` 之前还是之后都优先：`DESCRIBEDTREC` 覆盖 `BEHAVIOR=OPTIMIZED`（GUID-D9FDAD96），而只有 `OPTIMIZED` 设置 `DESCRIBEDTCHAR`（GUID-158F8CE2）。
     - 手册没有给出的部分是点 `USQ074`，默认在写入 SQLDA 之前拒绝：`BIGINT` 的 SQLLEN（页面写 "1, 2, 4, or 18"）、日期时间的 SQLLEN、浮点列和长列、驱动以 Unicode 给出的列、不知道能否为 NULL 的列。`unguaranteed` 时取同名的 SQLTYPE（ESQL-BIGINT 492 等）。测试 `describe_through_odbc_usq074_usq075`。
-    - 二进制列和其他 ODBC 类型（`BIT`、`GUID`、区间）被拒绝。`DESCRIBE SELECT LIST FOR`、`DESCRIBE BIND VARIABLES FOR` 和 `DESCRIBE CURSOR` 无论有无数据库都在程序运行前被拒绝（测试 `what_open_esql_still_refuses`）。
+    - 二进制列和其他 ODBC 类型（`BIT`、`GUID`、区间）被拒绝。`DESCRIBE CURSOR` 无论有无数据库都在程序运行前被拒绝（测试 `what_open_esql_still_refuses`）。
+  - `DESCRIBE SELECT LIST FOR` 就是 `DESCRIBE`，即其默认形式。`DESCRIBE BIND VARIABLES FOR` 改为放入输入参数，即 SQLDescribeParam 给出的内容：SQLD 为参数个数（没有参数的语句为 0），每个参数的 SQLTYPE 和 SQLLEN 与列相同（DESCRIBE HRDBRHESQL0C、BKDBDBDATAS019）。测试 `describe_bind_variables_through_odbc_hrdbrhesql0c`、`describe_select_list_and_bind_variables_hrdbrhesql0c`。
+    - 没有页面给出参数的 SQLNAME（HRDBRHESQL18 只说列）。它与 `USQ074` 的其余部分一起保留为未定：默认在触及 SQLDA 之前拒绝，`unguaranteed` 时为参数的位置，与派生列相同。
+    - 没有经 ODBC 的数据库时，`DESCRIBE BIND VARIABLES FOR` 在运行时被拒绝：输入描述的应答描述的是列，而不是参数。
     - `DESCRIBE` 和 `USING DESCRIPTOR` 都把 `DECIMAL` 的精度和小数位作为 SQLLEN 的两个字节写入和读取，因此 COMP-5 的 SQLLEN 与 BINARY 的一样可用（测试 `describe_with_a_comp5_sqlda_hrdbrhesql18`）。
   - `FETCH`、`EXECUTE`、`OPEN` 的 `USING DESCRIPTOR`（以及 `FETCH INTO DESCRIPTOR`）按程序设置的 SQLTYPE 和 SQLLEN，使用 SQLDATA 处的宿主变量和 SQLIND 处的指示变量，与没有数据库时相同（BKDBDBDATAS020、BKDBDBDATAS021）。测试 `describe_through_odbc_hrdbrhesql0c`。
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`INIT=PROT` 和 `INIT=P`；`AT` 和宿主表；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
-- 尚未实现、因而被拒绝：`DESCRIBE SELECT LIST FOR`、`DESCRIBE BIND VARIABLES FOR` 和 `DESCRIBE CURSOR`，`CALL` 和存储过程的其他语句，宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），语句前缀（尚未解析），二进制列和宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- 尚未实现、因而被拒绝：`DESCRIBE CURSOR`，`CALL` 和存储过程的其他语句，宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，动态 SQL 中的 `WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），二进制列和宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

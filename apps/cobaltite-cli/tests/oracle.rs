@@ -1886,7 +1886,8 @@ fn a_text_bind_cut_usq056_with_the_database_t0506() {
 /// print the same. A text of more than 32767 bytes (a LONG of OCI) in a block, which PL/SQL takes, and a PIC N of more
 /// than 32764 bytes of UTF-8, which the JDBC driver sends as an NCLOB, Java refuses before anything is sent. TXT is a PIC X with PICX=VARCHAR2, a text bind of all its bytes (G 4-34 to 4-37); TXTS a
 /// host table of them (G 7-2); NTXT a PIC N. Each case prints SQLCODE after the statement and the rows and
-/// the longest value which the table then has.
+/// the longest value which the table then has. An OPEN which ORA-01461 ends leaves its cursor not open, so the FETCH
+/// after it is the point USQ077 (T0552, G 5-11, E-10), refused by default and ORA-01001 with `unguaranteed`.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
@@ -2019,9 +2020,8 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         ("clob", 40000, printed(&[], ok, 1, Some(40000))),
         ("returning", 9000, printed(&["RETURNED 0000009000"], ok, 1, Some(9000))),
         ("returning", 40000, printed(&["RETURNED 0000000000"], long, 0, None)),
-        // OPEN ends with ORA-01461, and FETCH then with ORA-01001 (invalid cursor).
+        // OPEN of 40000 ends with ORA-01461 and leaves the cursor not open (below, after the cases which Java refuses).
         ("open", 9000, printed(&["FETCHED 0000009000"], ok, 0, None)),
-        ("open", 40000, printed(&["FETCHED 0000000000"], "-000001001", 0, None)),
         ("table", 9000, printed(&[], ok, 2, Some(9000))),
         ("table", 40000, printed(&[], long, 0, None)),
         // 32764 bytes of UTF-8 still go as an NVARCHAR2 of 8191 characters, which SQL takes as a LONG too.
@@ -2056,24 +2056,26 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
     let national = "not supported in Java yet: the value of the national bind variable 1 has 33000 bytes of UTF-8, more than the 32764 of an NVARCHAR2 \
                     of 8191 characters, so that run sends it as a LONG (T0551)";
     let java_refused = [
-        ("block", 40000, printed(&[], ok, 1, Some(40000)), block_text(1, 40000)),
-        ("give", 40000, printed(&["GIVEN AAAA"], ok, 1, Some(40000)), block_text(1, 40000)),
-        ("national", 33000, printed(&[], long, 0, None), national.to_string()),
-        ("nblock", 33000, printed(&[], ok, 1, Some(33000)), national.to_string()),
+        ("block", 40000, Some(printed(&[], ok, 1, Some(40000))), block_text(1, 40000)),
+        ("give", 40000, Some(printed(&["GIVEN AAAA"], ok, 1, Some(40000))), block_text(1, 40000)),
+        ("national", 33000, Some(printed(&[], long, 0, None)), national.to_string()),
+        ("nblock", 33000, Some(printed(&[], ok, 1, Some(33000))), national.to_string()),
         // A block with a host table goes to `executeBlock` of Java on its own, not through `execute`.
-        ("blocktable", 40000, printed(&[], ok, 1, Some(40000)), block_text(2, 40000)),
-        // The host table (a batch of rows, `executeMany`), RETURNING and OPEN of Java.
-        ("ntable", 33000, printed(&[], long, 0, None), national.to_string()),
-        ("nreturning", 33000, printed(&["RETURNED 0000000000"], long, 0, None), national.to_string()),
-        ("nopen", 33000, printed(&["FETCHED 0000000000"], "-000001001", 0, None), national.to_string()),
+        ("blocktable", 40000, Some(printed(&[], ok, 1, Some(40000))), block_text(2, 40000)),
+        // The host table (a batch of rows, `executeMany`), RETURNING and OPEN of Java; what run does with the OPEN is below.
+        ("ntable", 33000, Some(printed(&[], long, 0, None)), national.to_string()),
+        ("nreturning", 33000, Some(printed(&["RETURNED 0000000000"], long, 0, None)), national.to_string()),
+        ("nopen", 33000, None, national.to_string()),
     ];
     for (how, n, expected, refusal) in &java_refused {
         let source = program(*n, how);
-        let o = way(&source, false, None);
-        if shown(&o) != *expected {
-            wrong.push(format!("{how} {n}:\n{}", shown(&o)));
+        if let Some(expected) = expected {
+            let o = way(&source, false, None);
+            if shown(&o) != *expected {
+                wrong.push(format!("{how} {n}:\n{}", shown(&o)));
+            }
+            clear();
         }
-        clear();
         for level in [None, Some("unguaranteed")] {
             let o = way(&source, true, level);
             if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.success() || !String::from_utf8_lossy(&o.stderr).contains(refusal.as_str()) {
@@ -2082,6 +2084,35 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
             if clear() != 0 {
                 wrong.push(format!("{how} {n} {level:?} in Java: a row was kept"));
             }
+        }
+    }
+    // OPEN of a cursor with a text of more than 32767 bytes (C1), or in run with a PIC N of more than 32764 bytes of UTF-8 (C2,
+    // which Java refuses above), ends with ORA-01461, as SQL takes the bind as a LONG, and leaves the cursor not open. The FETCH
+    // which follows is then the point USQ077 (T0552; Pro*COBOL Programmer's Guide 10.2, 5-11, E-10: a program cannot fetch from
+    // a closed cursor), refused by default when it is reached, in run and in Java; with `USQ077=unguaranteed` it ends with
+    // ORA-01001 "invalid cursor" (Oracle Database Error Messages 19, 72-13), with a warning, and no row is kept.
+    let failed_open = [("open", 40000, "C1", true), ("nopen", 33000, "C2", false)];
+    for (how, n, cursor, in_java) in failed_open {
+        let source = program(n, how);
+        let place = format!("FETCH {cursor} INTO :N, as the cursor {cursor} is not open: it was not opened, or its OPEN failed");
+        for java in [false, true] {
+            if java && !in_java {
+                continue;
+            }
+            let o = way(&source, java, None);
+            let errors = String::from_utf8_lossy(&o.stderr);
+            if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.success() || !errors.contains(&place) || !errors.contains("USQ077 unspecified.sql.closed-cursor-statement") {
+                wrong.push(format!("{how} {n} java {java}:\n{}", shown(&o)));
+            }
+            if clear() != 0 {
+                wrong.push(format!("{how} {n} java {java}: a row was kept"));
+            }
+            let o = way(&source, java, Some("USQ077=unguaranteed"));
+            let fetched = "BEFORE\nFETCHED 0000000000\nAFTER -000001001\nROWS 0000000000 LONGEST 000000000J\n";
+            if String::from_utf8_lossy(&o.stdout) != fetched || !o.status.success() || !String::from_utf8_lossy(&o.stderr).contains("USQ077") {
+                wrong.push(format!("{how} {n} USQ077=unguaranteed java {java}:\n{}", shown(&o)));
+            }
+            clear();
         }
     }
     db.execute(&"DROP TABLE CBL_T0551".into(), &mut []).unwrap();
@@ -3453,7 +3484,7 @@ fn a_statement_after_release_usq067() {
 
 /// T0538: COMMIT WORK RELEASE frees the cursors and the prepared statements of the session (Pro*COBOL Programmer's Guide
 /// 10.2, 3-11, 3-12; prepare again after logging off and reconnecting, 9-10). With the database, after CONNECT a FETCH of a
-/// cursor opened before RELEASE, and an EXECUTE of a statement prepared before it, are refused before they are sent, at
+/// cursor opened before RELEASE, and an OPEN of a cursor for a statement prepared before it, are refused before they are sent, at
 /// the default level and at `unguaranteed`, in `run` and in Java (JDBC) alike; OPEN and PREPARE again run.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -3541,6 +3572,300 @@ fn cursors_and_statements_after_release_and_connect() {
     assert_eq!(String::from_utf8_lossy(&ran.stdout), expected, "{}", shown(&ran));
     let java = java_one_logged("t0538a", &again, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
+}
+
+/// T0558, with the database: CONNECT with AT after the user and the password, by a database name and by a host
+/// variable, and USING the connect string (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, E-12,
+/// 3-4). Each makes the connection of its name, at which the statements with that AT run; the default connection is
+/// not made, so a statement without AT is not logged on (ORA-01012). `run` and Java (JDBC) alike.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn connect_at_a_database_using_guid_8e024106() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0558-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.".to_string(),
+        "PROGRAM-ID. T0558.".into(),
+        "DATA DIVISION.".into(),
+        "WORKING-STORAGE SECTION.".into(),
+        "01 SQLCA.".into(),
+        "   05 SQLCAID PIC X(8).".into(),
+        "   05 SQLCABC PIC S9(9) COMP-5.".into(),
+        "   05 SQLCODE PIC S9(9) COMP-5.".into(),
+        "   05 SQLERRM.".into(),
+        "      49 SQLERRML PIC S9(4) COMP-5.".into(),
+        "      49 SQLERRMC PIC X(70).".into(),
+        "   05 SQLERRP PIC X(8).".into(),
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.".into(),
+        "   05 SQLWARN PIC X(8).".into(),
+        "   05 SQLEXT PIC X(8).".into(),
+        "01 USR PIC X(10) VALUE \"COBALTITE\".".into(),
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".".into(),
+        format!("01 S PIC X(40) VALUE \"{at}\"."),
+        "01 DBN PIC X(10) VALUE \"DB2\".".into(),
+        "01 U PIC X(12).".into(),
+        "01 SHOWN PIC -(8)9.".into(),
+        "PROCEDURE DIVISION.".into(),
+        "    EXEC SQL DECLARE DB1 DATABASE END-EXEC.".into(),
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD AT DB1".into(),
+        "      USING :S END-EXEC.".into(),
+        "    PERFORM SHOW-CODE.".into(),
+        "    EXEC SQL AT DB1 SELECT USER INTO :U FROM DUAL END-EXEC.".into(),
+        "    DISPLAY \"DB1 \" U.".into(),
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD AT :DBN".into(),
+        "      USING :S END-EXEC.".into(),
+        "    PERFORM SHOW-CODE.".into(),
+        "    EXEC SQL AT :DBN SELECT USER INTO :U FROM DUAL END-EXEC.".into(),
+        "    DISPLAY \"DB2 \" U.".into(),
+        "    EXEC SQL SELECT USER INTO :U FROM DUAL END-EXEC.".into(),
+        "    PERFORM SHOW-CODE.".into(),
+        "    EXEC SQL AT DB1 COMMIT WORK RELEASE END-EXEC.".into(),
+        "    EXEC SQL AT :DBN COMMIT WORK RELEASE END-EXEC.".into(),
+        "    PERFORM SHOW-CODE.".into(),
+        "    STOP RUN.".into(),
+        "SHOW-CODE.".into(),
+        "    MOVE SQLCODE TO SHOWN.".into(),
+        "    DISPLAY \"SQLCODE\" SHOWN.".into(),
+        "    IF SQLERRML > 0".into(),
+        "      DISPLAY SQLERRMC(1:SQLERRML)".into(),
+        "    END-IF.".into(),
+    ];
+    let text: String = lines.iter().map(|l| format!("       {l}\n")).collect();
+    assert!(text.lines().all(|l| l.len() <= 72), "{text}");
+    let source = work.join("t0558.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let code = |n: i32| format!("SQLCODE{n:>9}\n");
+    let expected = [code(0), "DB1 COBALTITE   \n".into(), code(0), "DB2 COBALTITE   \n".into(), code(-1012), "ORA-01012: not logged on\n".into(), code(0)].concat();
+    let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap();
+    assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "run");
+    let java = java_one_logged("t0558", &source, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "in Java");
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// T0552, with the database: a FETCH of a cursor which CLOSE closed is the point USQ077, as a program cannot fetch from a
+/// closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10) but no page says what the statement gives: refused by
+/// default before anything is sent or shown, in `run` and in Java (JDBC) alike. With `unguaranteed` the FETCH ends with
+/// ORA-01001 "invalid cursor" (Oracle Database Error Messages 19, 72-13), which Cobaltite gives without asking the
+/// database. A CLOSE of the closed cursor ends with 0 with MODE=ORACLE (Error Messages 19, 154-2, SQL-02114: "A CLOSEd
+/// cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}"), and the cursor opens again after them.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn statements_on_a_closed_cursor_usq077() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-usq077-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. USQ077.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 N PIC S9(4) COMP-5.",
+        "01 SHOWN PIC -(8)9.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL DECLARE C1 CURSOR FOR SELECT 5 FROM DUAL END-EXEC.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "    EXEC SQL OPEN C1 END-EXEC.",
+        "    EXEC SQL CLOSE C1 END-EXEC.",
+        "    EXEC SQL FETCH C1 INTO :N END-EXEC.",
+        "    MOVE SQLCODE TO SHOWN.",
+        "    DISPLAY \"FETCH\" SHOWN \" \" SQLERRMC(1:SQLERRML).",
+        "    EXEC SQL CLOSE C1 END-EXEC.",
+        "    MOVE SQLCODE TO SHOWN.",
+        "    DISPLAY \"CLOSE\" SHOWN.",
+        "    EXEC SQL OPEN C1 END-EXEC.",
+        "    EXEC SQL FETCH C1 INTO :N END-EXEC.",
+        "    MOVE N TO SHOWN.",
+        "    DISPLAY \"AGAIN\" SHOWN.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("usq077.cbl");
+    fs::write(&source, lines.map(|l| format!("       {l}\n")).concat()).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let run = |level: Option<&str>| {
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap()
+    };
+    let place = "FETCH C1 INTO :N, as CLOSE closed the cursor C1: a program cannot fetch from a closed cursor";
+    let refused = run(None);
+    let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(refused.stdout.is_empty() && !refused.status.success(), "{}", shown(&refused));
+    assert!(errors.contains(place) && errors.contains("USQ077 unspecified.sql.closed-cursor-statement"), "{}", shown(&refused));
+    let expected = format!("FETCH{:>9} ORA-01001: invalid cursor\nCLOSE{:>9}\nAGAIN{:>9}\n", -1001, 0, 5);
+    let accepted = run(Some("USQ077=unguaranteed"));
+    assert_eq!(String::from_utf8_lossy(&accepted.stdout), expected, "{}", shown(&accepted));
+    assert!(accepted.status.success() && String::from_utf8_lossy(&accepted.stderr).contains("USQ077"), "{}", shown(&accepted));
+    // Java with JDBC: the same.
+    let java = java_one_logged("usq077", &source, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(java.stdout.is_empty() && String::from_utf8_lossy(&java.stderr).contains(place), "in Java: {}", shown(&java));
+    assert!(String::from_utf8_lossy(&java.stderr).contains("USQ077 unspecified.sql.closed-cursor-statement"), "in Java: {}", shown(&java));
+    let args = ["--unspecified".to_string(), "USQ077=unguaranteed".to_string()];
+    let java = java_one_logged("usq077-unguaranteed", &source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
+    assert!(java.status.success() && String::from_utf8_lossy(&java.stderr).contains("USQ077"), "in Java: {}", shown(&java));
+    // The text of ORA-01001 is that of NLS_LANG in AMERICAN: with JAPANESE the FETCH is refused at `unguaranteed` too,
+    // before anything is shown.
+    let japanese = work.join("japanese.toml");
+    fs::write(&japanese, format!("format = 1\nenvironment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let unknown = "(USQ077: the text of ORA-01001 is that of the Error Messages manual, \"ORA-01001: invalid cursor\"; its text in JAPANESE, which NLS_LANG asks for, is not known)";
+    let mut c = cobaltite();
+    c.args(["run", "--dialect", "ibm", "--sql", "oracle", "--unspecified", "USQ077=unguaranteed"]);
+    let refused = c.arg("--input").arg(&japanese).arg(&source).current_dir(&work).output().unwrap();
+    assert!(refused.stdout.is_empty() && !refused.status.success(), "{}", shown(&refused));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains(unknown), "{}", shown(&refused));
+    let java = java_one_logged("usq077-japanese", &source, &args, &japanese, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(java.stdout.is_empty() && String::from_utf8_lossy(&java.stderr).contains(unknown), "in Java: {}", shown(&java));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// T0559, with the database, at the default level: OPEN of an open cursor and CLOSE of a closed one, with MODE=ORACLE and
+/// MODE=ANSI, in `run` and in Java (JDBC) alike.
+/// - MODE=ORACLE: OPEN opens it again (Pro*COBOL Programmer's Guide 10.2, 14-22; Precompilers 1.8, Table 6-4, "no
+///   error"), CLOSE of a closed cursor ends with 0 (Error Messages 19, 154-2).
+/// - MODE=ANSI: OPEN of an open cursor is SQL-02117 (Error Messages 19, 154-3; Table 6-4: error -2117), and the cursor
+///   goes on where it was; CLOSE of a cursor which CLOSE or COMMIT (CLOSE_ON_COMMIT=YES, 14-11) closed is SQL-02114
+///   (154-2), SQLSTATE 24000 both (Table 8-4 on 8-24). The settled CLOSE after COMMIT closes the statement of the
+///   database too, and the cursor opens again after it. The logs of what goes to the database show both, and run and
+///   Java send the same.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn open_of_an_open_cursor_and_close_of_a_closed_one_by_mode() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0559-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let sqlca = "01 SQLCA.
+   05 SQLCAID PIC X(8).
+   05 SQLCABC PIC S9(9) COMP-5.
+   05 SQLCODE PIC S9(9) COMP-5.
+   05 SQLERRM.
+      49 SQLERRML PIC S9(4) COMP-5.
+      49 SQLERRMC PIC X(70).
+   05 SQLERRP PIC X(8).
+   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+   05 SQLWARN PIC X(8).
+   05 SQLEXT PIC X(8).
+01 USR PIC X(10) VALUE \"COBALTITE\".
+01 PWD PIC X(10) VALUE \"COBALTITE\".
+01 N PIC S9(4) COMP-5.";
+    // With MODE=ANSI the status variables and the host variables in the Declare Section (8-2, Table 8-5; 2-15), and
+    // SQLSTATE is shown too.
+    let section = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+01 SQLCODE PIC S9(9) COMP-5.
+01 SQLSTATE PIC X(5).
+01 USR PIC X(10) VALUE \"COBALTITE\".
+01 PWD PIC X(10) VALUE \"COBALTITE\".
+01 N PIC S9(4) COMP-5.
+EXEC SQL END DECLARE SECTION END-EXEC.";
+    let source = |name: &str, status: &str, state: &str| {
+        let text = format!(
+            "IDENTIFICATION DIVISION.
+PROGRAM-ID. {name}.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+{status}
+01 SHOWN PIC -(8)9.
+PROCEDURE DIVISION.
+    EXEC SQL DECLARE C1 CURSOR FOR SELECT 5 FROM DUAL END-EXEC.
+    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+    EXEC SQL OPEN C1 END-EXEC.
+    EXEC SQL OPEN C1 END-EXEC.
+    MOVE SQLCODE TO SHOWN.
+    DISPLAY \"OPEN\" SHOWN{state}.
+    EXEC SQL FETCH C1 INTO :N END-EXEC.
+    MOVE N TO SHOWN.
+    DISPLAY \"FETCH\" SHOWN.
+    EXEC SQL CLOSE C1 END-EXEC.
+    EXEC SQL CLOSE C1 END-EXEC.
+    MOVE SQLCODE TO SHOWN.
+    DISPLAY \"CLOSE\" SHOWN{state}.
+    EXEC SQL OPEN C1 END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL CLOSE C1 END-EXEC.
+    MOVE SQLCODE TO SHOWN.
+    DISPLAY \"COMMIT\" SHOWN{state}.
+    EXEC SQL OPEN C1 END-EXEC.
+    EXEC SQL FETCH C1 INTO :N END-EXEC.
+    MOVE N TO SHOWN.
+    DISPLAY \"AGAIN\" SHOWN.
+    EXEC SQL COMMIT WORK RELEASE END-EXEC.
+    STOP RUN."
+        );
+        let path = work.join(format!("{}.cbl", name.to_lowercase()));
+        fs::write(&path, text.lines().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        path
+    };
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let oracle = format!("OPEN{:>9}\nFETCH{:>9}\nCLOSE{:>9}\nCOMMIT{:>9}\nAGAIN{:>9}\n", 0, 5, 0, 0, 5);
+    let ansi = format!("OPEN{:>9} 24000\nFETCH{:>9}\nCLOSE{:>9} 24000\nCOMMIT{:>9} 24000\nAGAIN{:>9}\n", -2117, 5, -2114, -2114, 5);
+    // What goes to the database for C1, from the logs (COBALTITE_DATABASE_LOG, cobaltite.database.log): each OPEN closes
+    // the cursor of the database first (to_database.rs), a COMMIT is "commit".
+    let sent = |log: &str| -> Vec<&'static str> {
+        log.lines()
+            .filter_map(|line| {
+                let mut parts = line.trim_start_matches('[').splitn(3, ',').map(|p| p.trim().trim_end_matches(']').trim_matches('"'));
+                let tag = parts.next()?;
+                let of_c1 = parts.next().is_some_and(|cursor| cursor.ends_with(" C1"));
+                match tag {
+                    "commit" => Some("commit"),
+                    "open" if of_c1 => Some("open"),
+                    "close" if of_c1 => Some("close"),
+                    "fetch" if of_c1 => Some("fetch"),
+                    _ => None,
+                }
+            })
+            .collect()
+    };
+    // MODE=ORACLE: the second OPEN closes and opens again; CLOSE again sends nothing; COMMIT keeps C1 open
+    // (CLOSE_ON_COMMIT=NO), so the CLOSE after it is a CLOSE.
+    let by_oracle = ["close", "open", "close", "open", "fetch", "close", "close", "open", "commit", "close", "close", "open", "fetch", "commit"];
+    // MODE=ANSI: the second OPEN and CLOSE again send nothing; the settled CLOSE after COMMIT closes the statement of the
+    // database before the next OPEN.
+    let by_ansi = ["close", "open", "fetch", "close", "close", "open", "commit", "close", "close", "open", "fetch", "commit"];
+    for (name, mode, status, state, expected, by) in [("T0559O", "MODE=ORACLE", sqlca, "", oracle, &by_oracle[..]), ("T0559A", "MODE=ANSI", section, " \" \" SQLSTATE", ansi, &by_ansi[..])] {
+        let source = source(name, status, state);
+        let (ours, theirs) = (work.join(format!("{name}-odpi.log")), work.join(format!("{name}-jdbc.log")));
+        let ran = cobaltite()
+            .args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", mode])
+            .arg("--input")
+            .arg(&database)
+            .arg(&source)
+            .current_dir(&work)
+            .env("COBALTITE_DATABASE_LOG", &ours)
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), expected, "{mode}: {}", shown(&ran));
+        assert!(ran.status.success(), "{mode}: {}", shown(&ran));
+        let args = ["--precompiler-option".to_string(), mode.to_string()];
+        let java = java_one_logged(&name.to_lowercase(), &source, &args, &database, &work, Some(&theirs)).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "{mode} in Java: {}", shown(&java));
+        let (log, java_log) = (fs::read_to_string(&ours).unwrap(), fs::read_to_string(&theirs).unwrap());
+        assert_eq!(sent(&log), by, "{mode}: {log}");
+        assert_eq!(log, java_log, "{mode}: what run and Java sent");
+    }
+    let _ = fs::remove_dir_all(&work);
 }
 
 /// SQLERRD(5), the offset of a parse error, with the database (T0532): "If Oracle finds an error, an offset is stored in

@@ -1,6 +1,7 @@
 id: GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0
 page: HRLHLHPDF804 CALL 文, 書き方 2 (静的 Java メソッドの呼び出し), as the English pages of Visual COBOL 11.0 and 12.0 draw it (k5HGyoW_t78LE0mzpNO96Q)
 versions: 11.0 12.0
+# 11.0 (Japanese): HRLHLHPDF804 of Enterprise Developer and Visual COBOL 11.0 in Japanese draws format 1 alone (GUID-53ED6D97), as that of 10.0 does; of the Japanese pages only those of 9.0 draw format 2 (the spec without @). The claim of 11.0 rests on the English page of Visual COBOL 11.0 (zT1DeO05piHeLOQeb9MuKA, callformat2_guid-8d42ddc0), read 2026-12-25 (T0394)
 place: procedure
 template: {}.
 also: working-storage | 01 ID12 PIC 9. 01 ID13 PIC 9.

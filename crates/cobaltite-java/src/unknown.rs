@@ -33,6 +33,18 @@ pub(crate) fn moved_by_function(f: &TextCall) -> Option<&Place> {
     }
 }
 
+/// Whether all bytes of `p` are in `w`, both without subscripts, reference modification and
+/// OCCURS DEPENDING ON, so that where they are is known before the statement.
+fn covers(w: &Place, p: &Place) -> bool {
+    let plain = |p: &Place| p.subscripts.is_empty() && p.cut.is_none() && p.slides.is_none() && p.part.is_none();
+    plain(w) && plain(p) && w.area == p.area && w.address <= p.address && p.address + p.size <= w.address + w.size
+}
+
+/// Whether `p` is the record area of the file `f`, which no item of the program is.
+fn is_record_area(f: &cobaltite_ir::File, p: &Place) -> bool {
+    p.item.is_none() && f.outer.is_none() && f.record.area == p.area && f.record.address == p.address && f.record.size == p.size
+}
+
 /// Whether a place is characters.
 fn is_text(p: &Place) -> bool {
     matches!(*p.kind, Kind::Text)
@@ -101,9 +113,14 @@ impl Translator<'_> {
         }
         let operations = self.operations(s);
         let mut lines: Vec<String> = Vec::new();
+        let ir = self.ir;
+        // The targets of the MOVEs before, with what each moved as characters.
+        let mut written: Vec<(&Place, Option<&Place>)> = Vec::new();
         for o in operations {
-            let Some(places) = unknown::places(o) else {
-                // The interpreter refuses an operation whose storage is not all in it while
+            // The statements for files check what they read of the storage of their file.
+            let Some(places) = unknown::places(o, Some(ir)) else {
+                // The interpreter refuses an operation whose storage is not all in it (the
+                // screen, messages, the command line and the environment, XML and JSON) while
                 // anything is not known. Nothing in this test suite does, and the storage of
                 // those is not in the class which has the unknowable parts.
                 continue;
@@ -137,11 +154,29 @@ impl Translator<'_> {
                 if moved.iter().any(|m| std::ptr::eq(*m, p)) {
                     continue;
                 }
-                let text = self.known_text(p)?;
+                // What an earlier MOVE of the statement put into all of it, as WRITE, REWRITE
+                // and RELEASE ... FROM put into the record, is known when the interpreter gets
+                // there, or as known as what that MOVE moved as characters.
+                let put = written.iter().rev().find(|(w, _)| covers(w, p));
+                let checked = match put {
+                    Some((_, None)) => continue,
+                    Some((_, Some(from))) => *from,
+                    None => p,
+                };
+                // The record area of a file is that of its records; a file none of whose records
+                // the program names has none in Java, which nothing can make not known.
+                let text = match ir.files.iter().position(|f| is_record_area(f, checked)) {
+                    Some(file) if self.fields.file_records[file].is_none() => continue,
+                    Some(file) => self.area_text(file)?.full,
+                    None => self.known_text(checked)?,
+                };
                 let line = format!("Cobol.known({text}, {});", quoted_text(&p.name));
                 if !lines.contains(&line) {
                     lines.push(line);
                 }
+            }
+            if let Operation::Move { to, .. } = o {
+                written.extend(to.iter().map(|t| (t, moved.first().copied())));
             }
         }
         for line in lines {

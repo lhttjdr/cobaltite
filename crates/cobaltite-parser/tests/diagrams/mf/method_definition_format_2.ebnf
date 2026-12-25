@@ -1,6 +1,7 @@
 id: method_definition_format_2
 page: Compilation Groups, method definition format 2, of the English pages of Visual COBOL 11.0 (x4djAaCMq5YtlgJAcp8q~Q) and 12.0 (_cdi6HjLoEw9PYM6Cg2uvA)
 versions: 11.0-12.0
+# 11.0 (Japanese): HRLHLHPDF101 of Enterprise Developer and Visual COBOL 11.0 in Japanese draws the same format 2 inside HRLHLHPDZ116IMG (its own spec), not in a picture of its own; the claim of this picture rests on the English page of 11.0 named above, read 2026-12-25 (T0394)
 place: source
 template: CLASS-ID. C1.
 template: {}

@@ -101,7 +101,7 @@ impl<'a> Machine<'a> {
             Operation::Tally { item, .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } if text(item) => moved.push(item),
             _ => {}
         }
-        let mut places = match unknown::places(operation) {
+        let mut places = match unknown::places(operation, Some(&self.programs[self.current.program])) {
             Some(places) => places,
             None => return Err(Problem::Text(self.unknown_somewhere())),
         };

@@ -758,6 +758,19 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - Pro\*COBOL Programmer's Guide 10.2：3-1（"must log on to Oracle before querying or manipulating data"）、3-11 と 3-12（RELEASE は "logs off the database"）、3-14（Using the RELEASE Option、プログラムの終わりについてだけ）、9-10（Method 2："you log off and reconnect" のあとは PREPARE し直す）、Table 8-4（8-23〜8-26：SQLSTATE 08003 "connection does not exist" に Oracle エラーがない）、Table E-2（E-3：各文の目的）、12-6（ENABLE THREADS は最初の実行文）と 12-8（CONTEXT ALLOCATE を CONNECT の前に実行する例）。AUTO_CONNECT（14-10）は最初の実行文のときだけ接続します。19c も同じ文です。
   - Oracle Database Error Messages 8.0.5（15-73）、19 と 21（72-15）：ORA-01012 "not logged on"。原因はホスト言語のプログラムがログオンせずに Oracle の呼び出しをしたことで、OCI の言葉（OLON、OLOGON）で書かれ、プリコンパイラの文のことではありません。SQLLIB のメッセージ SQL-02100〜SQL-02140 にも該当するものはありません（SQL-02125 は接続がないときのエラーのテキストの話です）。
   - SQLLIB は Pro\*COBOL を持たない Oracle Database Free では測定できません。
+- **`USQ077`、T0552 で検索（2026-12-25）**：開いていないカーソルの FETCH と CLOSE が何を返すか。閉じたカーソルの CLOSE は決まっています。その FETCH と、一度も開いていないカーソルの CLOSE は決まっていません。
+  - Pro\*COBOL Programmer's Guide 10.2：5-11（"You cannot fetch from a closed cursor because its active set becomes undefined"）、E-10（"Rows cannot be fetched from a closed cursor"）、14-22（MODE=ANSI："You cannot open a cursor that is already open or CLOSE a cursor that is already closed"）、3-16（COMMIT 後の FOR UPDATE のカーソルの FETCH は "generates a Fetch out of Sequence error"）、Table 8-4（8-24：ORA-01001〜ORA-01003 と SQL-02114 は SQLSTATE 24000）。FETCH のエラーは書かれていません。19 と 26 も同じ文です。
+  - Oracle Database Error Messages 19（154-2）と 21（158-2）：SQL-02114 "Invalid SQL Cursor usage: trying to CLOSE a CLOSEd cursor"、"An attempt was made to CLOSE a cursor that was already CLOSEd with MODE={ANSI|ANSI14}. A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}."。これで CLOSE のやり直しは決まりますが、一度も開いていないカーソルについては何も言っていません。
+  - Oracle Database Error Messages 19（72-13）と 21（72-14）：ORA-01001 "invalid cursor"。原因はホスト言語の呼び出しでの無効なカーソルで、プリコンパイラの文ではなく OCI（OOPEN、OLON）の言葉で書かれています。
+  - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "close an already CLOSEd cursor"：MODE=ANSI では error -2114、MODE=ORACLE では no error；第 4 章（"You cannot fetch from a closed cursor"、MODE={ANSI|ANSI14} では COMMIT がすべての明示カーソルを閉じる）；付録 F の CLOSE（"Rows cannot be fetched from a closed cursor"）。FETCH のエラーはここにもありません。
+  - Pro\*C/C++ Programmer's Guide 19c、"Datatypes and Host Variables"："You cannot FETCH from a CLOSEd cursor variable"、エラーは書かれていません。
+  - SQLLIB は Oracle Database Free では測定できません。Pro\*COBOL がないからです。
+  - T0547 のブラウザ検索（Yahoo! JAPAN、docs.oracle.com、Oracle のエラー・ヘルプ）：それ以上はなし（[検索の記録](README.md#exec-sql-browser-search-t0547)）。
+- **開いているカーソルの OPEN、T0559 で確認（2026-12-25）**：決まっており、未規定の点ではありません。MODE=ORACLE では開き直し、MODE=ANSI、ANSI14 と ANSI13 では SQL-02117、SQLSTATE 24000 です。
+  - Oracle Database Error Messages 19（154-3）と 21（158-3）：SQL-02117 "Invalid SQL Cursor usage: trying to OPEN an OPENed cursor"、"An attempt was made to OPEN a cursor that was already OPENed with MODE={ANSI|ANSI14|ANSI13}. An open cursor can be re-OPENed only when MODE=ORACLE."
+  - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "open an already OPENed cursor"：MODE=ANSI では error -2117、MODE=ORACLE では no error（DBMS=V7 と V6）。
+  - Pro\*COBOL Programmer's Guide 10.2：14-22（MODE=ANSI："You cannot open a cursor that is already open ... (When MODE=ORACLE, you can reOPEN an open cursor to avoid re-parsing.)"）、5-11（"When MODE=ANSI, you must close the cursor before reopening it"）、C-5（開き直しは Oracle の拡張）、8-24 の Table 8-4（SQL-02117 の SQLSTATE は 24000）。ガイドは MODE=ANSI だけを挙げ、Error Messages は ANSI14 と ANSI13 も挙げており、矛盾するページはありません。
+  - 決まっていないこと：REQUEST BEGIN または END が閉じたかもしれないカーソルがまだ開いているか（26、5.10）。そのため MODE=ANSI、ANSI14 または ANSI13 ではその OPEN を拒否したままです。
 - **`USQ072`、T0511 で検索（2026-12-25）**：どの接続でもない名前への SET CONNECTION がどの SQLCODE になるか。どのページにもありません。
   - SQLCODE Values（hqm1742952528237）：-19701 は "NULL connection name" または "Connection name not found"、-19702 は "Connection name not found" または "Attempt to close non-existent connection"。どちらも "occur when a program refers to a connection which does not exist"。
   - SET CONNECTION：Visual COBOL 12.0 の yfj1742952516683、Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0 の HRDBRHESQL0W（`reference/micro-focus/`）：エラーを挙げていません。
@@ -767,6 +780,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - 12.2、19、26 のガイドの同じ Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`、語句 "external type of your host variable"）。それ以上の記述はありません。
   - この変換はデータベースではなく SQLLIB が行います。Oracle Database Free では実測できないので、この点に元はありません（スコープ `SQL`）。
   - 同じページで決まり、点ではないもの：RAW の型の項目はバイトを保ちます（10-12 と表 4-9）。SELDVTYP が RAW の型の SQLDA のバッファもバイトを受け取ります。「These codes determine how Oracle data is converted when stored in the data buffers」（10.2、11-7）だからです。
+  - T0547 のブラウザ検索（Yahoo! JAPAN、docs.oracle.com、Oracle のエラー・ヘルプ）：それ以上はなし（[検索の記録](README.md#exec-sql-browser-search-t0547)）。
 - **`USQ074` と `USQ075`、T0529 で検索（2026-12-25）**：OpenESQL の DESCRIBE が列の型ごとにどの SQLTYPE と SQLLEN を入れるか、日付時刻の既定。ページは SQLTYPE の値を名前で挙げ、SQLLEN は一部しか書いていません。日付の既定はページによって食い違います。
   - SQLDA データ構造体（Visual COBOL と Enterprise Developer 10.0、11.0 日本語版の HRDBRHESQL18、12.0 の fnw1742952544182）：SQLDA の構造、SQLTYPE の値（ESQL-CHAR 452 から ESQL-PICX-VARYING 1208）、SQLLEN は「値の長さ」、DECIMAL では最初のバイトが精度で次が位取り、派生列の SQLNAMEC は位置。
   - DESCRIBE（HRDBRHESQL0C）：既定は DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD、BEHAVIOR=OPTIMIZED では文字列。DESCRIBE BIND VARIABLES は「ほとんどのドライバーが完全には実装していない」。
@@ -778,6 +792,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - 10.2、8-20："Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA"。Oracle が解析しない文の後に SQLERRD(5) を設定するかはどのガイドにもありません。その文の範囲は `USQ028` と同じです。
   - ホスト変数のある文についてプリコンパイラが Oracle に送るテキスト（データベースのオフセットはその中で数えます）はどのガイドにもありません。ODPI-C の `dpiErrorInfo.offset` はクライアントが送ったテキストのバイトで数えます（`dpiStmt_executeMany` では行のオフセット）。ojdbc11 23.26.4.0.0 は `oracle.jdbc.OracleDatabaseException` の `getErrorPosition` を返し、ドライバーがテキストを書き換えたときは `isSqlRewritten` が真です（ビルドマシンで javap により確認）。
   - プリコンパイラは許された情報源ではありません（ユーザー、2026-12-25）。そのため `measured` レベルはありません。
+- **DESCRIBE BIND VARIABLES FOR のパラメーターの SQLNAME、`USQ074`、T0546 で調査（2026-12-25）**：名前のない入力パラメーターに DESCRIBE BIND VARIABLES FOR がどの SQLNAME を入れるか。
+  - DESCRIBE（Visual COBOL 11.0 日本語 HRDBRHESQL0C、英語 elf1742952514882。Enterprise Developer 11.0 と Visual COBOL 6.0 も同じ）：BIND VARIABLES FOR は「結果列に関する情報ではなく、入力パラメーターに関する情報」を返す。SQLNAME についてはなし。
+  - SQLDA データ構造体（HRDBRHESQL18）：SQLNAMEC は「列名」、派生列では選択リストでの位置。パラメーターについてはなし。
+  - BKDBDBDATAS019 から BKDBDBDATAS022（SQLDA の使用、Visual COBOL と Enterprise Developer 11.0 で同じバイト。`reference/` に保存）：DESCRIBE 後の SQLD、SQLTYPE、SQLLEN。SQLNAME についてはなし。
+  - `reference/micro-focus/` の Visual COBOL 6.0、11.0、Enterprise Developer 11.0 の全ページを `BIND VARIABLES` で検索して、見つかるのは上の DESCRIBE のページだけ。T0547 のブラウザ検索でもそれ以上は見つかりませんでした（[検索の記録](README.md#exec-sql-browser-search-t0547)）。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 
@@ -839,3 +858,40 @@ NLS_LANG がデータベース文字セットでないとき、ブロック内�
 - **検索語**（q3、12、DuckDuckGo と Yahoo! JAPAN）："Pro\*COBOL tab character in EXEC SQL source"、"Pro\*COBOL precompiler tab expansion column"、"\"Pro\*COBOL\" tab stop source format TERMINAL ANSI"、"Pro\*COBOL タブ文字 EXEC SQL プリコンパイル"、"Pro\*COBOL 制表符 EXEC SQL 预编译"、"site:docs.oracle.com Pro\*COBOL tab character"、"procob tab character PCB-S error"、"Pro\*COBOL CHARF host table PL/SQL block bind length"、"Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\""、"Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length"、"site:docs.oracle.com \"host bind array too small\""、"Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ"。
 - **見つかったもの**：収録済みのガイド（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai とその日本語版）、docs.oracle.com/cd/F25597_01 の 8.1.5（A62771-1）、9.0.1（J04180-01）、9.2（J06298-01）の日本語 PDF（英語版を収録済みの本の翻訳）、9.2 と 8.0.3 の Pro\*COBOL メッセージ（PCB、収録済み）、21c の "Running the Oracle Precompilers"（zzpre）、NEC の「COBOL SQL アクセス プログラミングの手引」（ほかのベンダー）、ORA-06502 "host bind array too small" についてのフォーラムの投稿（Stack Overflow、Experts Exchange、orafaq、Tek-Tips。証拠になりません）。タブの数え方も、PL/SQL でのホスト表の CHAR バインドの長さも、どれにも書かれていません。
 - **AMC FAQ**（Micro Focus 側）：CB05007、SX03009、VC05001 は Oracle の実行時ライブラリ（`rtsora`、`ORASQL8`）の読み込みについてで、タブやバインドとは関係ありません。
+
+<a id="openesql-cursor-options-t0539"></a>
+
+## OpenESQL：どのページも定めない ODBC のカーソルのオプション（T0539、2026-12-25）
+
+OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus のページが、OpenESQL がそこで何をするかを述べていないためである。ブラウザによる Web 検索（T0547）でも、これらを定めるページは見つからなかった。したがって拒否のままとする（[検索の記録](README.md#exec-sql-browser-search-t0547)）。ドライバーの選択肢からの選択と読み戻しは、psqlODBC では一部の場合にしか届かないため、記述ライブラリの単体テストで固定する（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`）。
+
+- **スクロールオプションのない並行性**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 型のカーソルの `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）はオプションを挙げるが組み合わせは述べない。BEHAVIOR（HRDBRHSQLO08）は DBMS ごとの既定値だけを示す。RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）は「標準の ODBC の型」と言うだけである。ドライバーが並行性を変えたとき（psqlODBC は LOCK と VALUES を ROWVER に変える、01S02）どうなるかはどれも述べない。
+- **NOCURSORCASE のときの ODBC カーソル名**：UPDATE (Positioned)（bmh1742952517431）と DELETE (Positioned)（fut1742952514698）は OpenESQL が「ODBC カーソル名を COBOL カーソル名と同じにする」と言う。CURSORCASE（HRDBRHSQLO0F）は COBOL カーソル名の比べ方を述べるが、ODBC 名をどの大文字小文字で設定するかは述べない。NOCURSORCASE のとき、DECLARE が名前を小文字で書くカーソルの WHERE CURRENT OF は拒否する。
+- **ドライバーが複数のオプションを持つときの SCROLL と OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）は OpenESQL がドライバーの持つオプションを選ぶと言うが、どれかは述べない。一つならそれを取り、複数またはゼロならカーソルを拒否する。
+- **kind = "sqlserver" で RO_CURSOR のない読み取り専用カーソル**：BEHAVIOR（HRDBRHSQLO08）の既定値は「FORWARD or IC_FH」で、RO_CURSOR（BKDBDBESQL08F004）は MARS のある接続では IC_FH が FORWARD になると言う。接続が MARS を持つかは入力の記述にないため、FORWARD とはせずカーソルを拒否する。
+- **設定した属性をそのまま保たないドライバー**（設定後に読み戻す）：OpenESQL が OPEN を失敗させるか、変わった属性のまま進むかはどのページも述べない。拒否する。
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL：CLOSE_ON_COMMIT を指定しない MODE=ANSI14 で COMMIT と ROLLBACK が何を閉じるか（T0574、2026-12-25）
+
+決着していない：8.0 から 26ai までのどの Pro\*COBOL ガイドでも Oracle のページどうしが食い違い、それを調停するページもない。MODE=ANSI14（または ISO14）で CLOSE_ON_COMMIT を指定しないとき、COMMIT や ROLLBACK は WITH HOLD で宣言していない明示カーソルをすべて閉じるのかもしれないし、FOR UPDATE と CURRENT OF のカーソルだけを閉じるのかもしれない。どちらかを定めるマニュアルはないので、未規定の動作の登録簿に載せるべき点である（既定では拒否）。MODE=ANSI（すべて閉じる）と、MODE=ANSI13 および ORACLE（FOR UPDATE と CURRENT OF だけ）には疑いがない。
+
+- **明示カーソルをすべて閉じる**（Pro\*COBOL Developer's Guide 26ai、G44201-03。括弧内は 19c E96466-02 のページ）：
+  - 3.6 Using the COMMIT Statement（LNPCB-GUID-F6D78EC6、19c 3-11）："If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed." 続けて："When MODE={ANSI13 | ORACLE}, explicit cursors not referenced in a CURRENT OF clause remain open across commits."
+  - 3.7 Using the ROLLBACK Statement（LNPCB-GUID-C323E4D2、19c 3-13）："If MODE={ANSI | ANSI14}, then all explicit cursors are closed."
+  - 8.1.6 から 26ai まで、および日本語版 26ai ガイドでこの 2 文は同じ。8.0.3、8.0.5、8.1.5 は "MODE={ANSI|ANSI14}, closes all explicit cursors"。
+  - Developer's Guide to the Oracle Precompilers、Release 26、G44321-01：6.7.47 MODE（ZZPRE-GUID-6D682FBD）は "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)" と言う。4.4.4 Closing a Cursor（ZZPRE-GUID-9ABBDACE）は "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors" と言い、7.5（ZZPRE-GUID-73E5DA28）も ROLLBACK について同じことを言う。7.4（ZZPRE-GUID-A4B199D5）の COMMIT の項目は "when MODE={ANSI13|ORACLE}, closes all explicit cursors" となっている。すぐ後の文はその逆を言い、1.8 の同じ項目は "MODE={ANSI|ANSI14}" なので、この項目は誤記である。
+  - Programmer's Guide to the Oracle Precompilers 1.8（A42525-1、1997）は CLOSE_ON_COMMIT ができる前に書かれ、ch04（Closing a Cursor）、ch06（MODE）、ch07（COMMIT、ROLLBACK）で同じことを言う。
+  - Pro\*COBOL 8.0.3 と 8.0.5 の CLOSE_ON_COMMIT の使用上の注意は "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)" と言う。8.1.5 から 10.2 では括弧内が "When MODE=ORACLE" になり、11.1 以降この文はない。
+- **FOR UPDATE と CURRENT OF のカーソルだけを閉じる**：
+  - 14.3.2 Macro and Micro Options（LNPCB-GUID-B8F5D2F9）、Table 14-1（19c 14-4）：行 "MODE=ANSI14 | ANSI13 | ISO14 | ISO13" は CLOSE_ON_COMMIT=NO、DECLARE_SECTION=YES、END_OF_FETCH=100 を設定する。日本語版 26ai の表も、8.0.5 以降の各ガイドの表（8.0.5 では Table 7-1）も同じ。
+  - CLOSE_ON_COMMIT=NO の意味：14.8.6 CLOSE_ON_COMMIT（LNPCB-GUID-839B1E64、19c 14-14）は "When CLOSE_ON_COMMIT=NO (when MODE=ORACLE), issuing a COMMIT or ROLLBACK will close only cursors that are declared using the FOR UPDATE clause or are referenced in a CURRENT OF clause" と言う。5.5.4 Closing a Cursor（LNPCB-GUID-7EFA839A）も同じ。
+- **どちらも優先しない理由**：
+  - 8.0 以降どのガイドでも同じ版に両方が載っているので、新しいマニュアルを優先するという規則では決まらない。
+  - 両方が成り立つのは、MODE=ANSI14 がマイクロ・オプションとは別にカーソルを閉じる場合だけである。8.0.3 の CLOSE_ON_COMMIT の注意は "the existing behavior which is associated with the MODE option" に触れている。しかし MODE=ANSI について、ガイドは CLOSE_ON_COMMIT=NO でカーソルが開いたままになると言う（5.5.1 Declaring a Cursor、LNPCB-GUID-925C6FC9："Setting CLOSE_ON_COMMIT=NO when MODE=ANSI results in performance improvement"）。つまりそこでは MODE はマイクロ・オプションとは別にカーソルを閉じない。ANSI14 が違うと言うページはない。
+  - 14.8.6 と 5.5.4 は NO を MODE=ORACLE に、YES を MODE=ANSI に結び付け、ANSI14 には触れない。
+  - SQL-02114（Database Error Messages 19 と 21）が MODE={ANSI|ANSI14} を挙げるのは、閉じたカーソルの CLOSE についてだけである。COMMIT が何を閉じるかは言わない。
+  - Pro\*C/C++ には MODE=ANSI14 がない：Pro\*C 9.2 の Table 10-1 は ANSI と ORACLE だけを挙げる。
+  - 実測できない。この動作はデータベースではなくプリコンパイラのランタイム（SQLLIB）にあり、Pro\*C は認められた情報源ではない。
+- **探した範囲**：`reference/oracle/` のガイド、docs.oracle.com、Yahoo! JAPAN、Bing、WebSearch。Google と DuckDuckGo は認証が出て、通過しなかった。[README.md](README.md#procobol-ansi14-close-on-commit-t0574) を参照。

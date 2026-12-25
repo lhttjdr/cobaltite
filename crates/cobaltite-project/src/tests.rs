@@ -968,20 +968,23 @@ fn cobsql_of_unsaved_text() {
 
     // ISO-2022-JP: a code depends on those before it (ESC $ B before the first kanji, ESC ( B after the last), so
     // that a line is counted as a whole, as the saved file has it. 34 bytes, ESC $ B in columns 35 to 37, then two
-    // bytes for each kanji: with 16 the line ends at column 72; with 18 the 18th kanji is in columns 72 and 73. Counted
-    // one character at a time, each kanji would have its own escape sequences, six bytes more.
+    // bytes for each kanji: with 16 the line ends at column 72; with 17 the ESC ( B after them is in columns 72 to
+    // 74; with 18 the 18th kanji is in columns 72 and 73, refused as in Shift_JIS, EUC-JP and UTF-8, never as bytes
+    // which are no character (the two bytes of a kanji are bytes of ASCII). With one blank more the 18th kanji is in
+    // columns 73 and 74: column 72 ends after the 17th, and the line is taken. Counted one character at a time, each
+    // kanji would have its own escape sequences, six bytes more.
     let iso = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\nencoding = \"ISO-2022-JP\"\n").unwrap()).unwrap();
-    for n in [16, 18] {
-        let line = format!("      $SET P(cobsql) END-C ENDP *>{}\n{plain}", "漢".repeat(n));
+    let cut = |what: &str| format!("line 1: {what} of the line of directives is in both columns 72 and 73");
+    for (comment, n, refused) in [("*>", 16, None), ("*>", 17, Some(cut("an escape sequence"))), ("*>", 18, Some(cut("a character"))), ("*> ", 18, None)] {
+        let line = format!("      $SET P(cobsql) END-C ENDP {comment}{}\n{plain}", "漢".repeat(n));
         let (saved, _, _) = encoding_rs::ISO_2022_JP.encode(&line);
-        let d = Folder::new(&format!("cobsql-unsaved-iso-{n}"), &[("a.cbl", &*saved)]);
+        let d = Folder::new(&format!("cobsql-unsaved-iso-{}-{n}", comment.len()), &[("a.cbl", &*saved)]);
         let file = d.0.join("a.cbl");
         let (on_disk, in_editor) = (iso.settings_for(&file), iso.settings_of_text(&file, &line));
-        assert_eq!((on_disk.sql, &on_disk.refused), (in_editor.sql, &in_editor.refused), "{n}");
-        match n {
-            16 => assert_eq!((in_editor.sql, in_editor.refused), (SqlPrecompiler::Oracle, vec![])),
-            // Column 72 cuts the 18th kanji, whose first byte is left alone there, as in the saved file.
-            _ => assert!(in_editor.refused.first().is_some_and(|r| r.contains("line 1, column 72: bytes X'")), "{:?}", in_editor.refused),
+        assert_eq!((on_disk.sql, &on_disk.refused), (in_editor.sql, &in_editor.refused), "{comment} {n}");
+        match refused {
+            None => assert_eq!((in_editor.sql, in_editor.refused), (SqlPrecompiler::Oracle, vec![]), "{comment} {n}"),
+            Some(cut) => assert!(in_editor.refused.first().is_some_and(|r| r.contains(&cut)), "{comment} {n}: {:?}", in_editor.refused),
         }
     }
 }

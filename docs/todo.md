@@ -223,14 +223,17 @@ How it works and the sources are in [dialect-versions.md](dialects/dialect-versi
 Open:
 
 1. NetCOBOL: whether V13 added reserved words, and marks in the grammar for its syntax
-   (listed in dialect-versions.md). Needs the Language Reference (COBOL文法書, `cobwr32.pdf`)
-   of V13, which was not found online (T0009).
+   (listed in dialect-versions.md). Needs the COBOL文法書 of V13 (`cobrxl.pdf` on Linux, `cobwr32.pdf`
+   on Windows), which is only on the product CD-ROM (J2UL-S566-01Z0, 3.1); the newest on the web is
+   that of V12.2, B1WD-3442-06Z0 (T0009; [evidence](evidence/README.md#netcobol-acu-hitachi-t0009)).
 2. ISO 2023: reserved words, and checking the marks; needs the standard (T0010).
 3. Words which the dialect does not reserve are names where the source defines them, also as
    paragraphs and sections, and then syntax of other dialects is not looked for
    ([dialect-versions.md](dialects/dialect-versions.md)). Open: ACUCOBOL-GT and Hitachi have no such
-   names, since their reserved words are not known (ACUCOBOL-GT: Appendix B of Book 4; Hitachi:
-   the 標準仕様編 of COBOL2002; neither is in `reference/`) (T0011).
+   names yet. For ACUCOBOL-GT, Appendix B "Reserved Words" is in `reference/` (8.1.3, 9.2.5, 10.0,
+   10.0.1, 10.2), and following it is T0553. For Hitachi, the 標準仕様編 of COBOL2002, which has the
+   reserved words (4.8), comes only with the product (HTML help on Windows, CD-ROM on UNIX) (T0011;
+   [evidence](evidence/README.md#netcobol-acu-hitachi-t0009)).
    For GnuCOBOL, of the 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and
    `ACCEPT`, only `AUTO` still differs: cobc also refuses it as an argument of `CALL`, which
    is not followed here. That these words are names where cobc takes them for names was
@@ -242,12 +245,11 @@ Open:
    What it added (`TYPEDEF` and `TYPE`, `::`, `OPTIONAL` and `IS OMITTED`, `COUNT BYTES`, VSAMDB),
    with the pages, is in [evidence.md](evidence/README.md#ibm-6-5-manuals); its reserved words are those of 6.4.
    `reference/` has its Language Reference only in Japanese (T0331).
-5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
-   has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the release notes of extend
-   10.1.1 and 10.2.1; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
-   `reference/` has since 2026-12-18; the Japanese text of the Hitachi
-   change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
-   for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words (T0014 for RM/COBOL, T0015 for the others).
+5. Versions of ILE, RM/COBOL and GnuCOBOL (after Micro Focus); what `reference/` has is in
+   dialect-versions.md. Missing: for ILE, marking the grammar by the Language Reference of V6R1 next to
+   that of 7.3; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
+   `reference/` has since 2026-12-18; for GnuCOBOL, versions by `NEWS` are possible
+   for syntax, but not for reserved words (T0014 for RM/COBOL).
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too (T0016).
 7. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
@@ -585,7 +587,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed by the dialect: only those which its manual has, by the version or
    level for IBM, Micro Focus and ISO (`OF_IBM`, `OF_MF` and `functions_of` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](dialects/compatibility/README.md)). Open: the functions of Micro Focus levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1), taken to be the 56 of levels 12 and 16, with those which came later refused as not known, as no list of them was found (searched again 2026-12-20, see [evidence.md](evidence/micro-focus.md#mf-functions-13-15): the help of Studio Enterprise Edition 6.0 SP1 in the Wayback Machine is cut before its function table; next lead, a complete copy of one of those CHMs or of the Visual COBOL 1.0 Eclipse help jar); the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM (all seven Hitachi manuals here searched again on 2026-12-18, the older editions of 拡張仕様編 among them: no other name); those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 1985 with its amendment, 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009; a refusal names the draft).
+   [compatibility.md](dialects/compatibility/README.md)). Open: the functions of Micro Focus levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1), taken to be the 56 of levels 12 and 16, with those which came later refused as not known, as no list of them was found (searched again 2026-12-20, see [evidence.md](evidence/micro-focus.md#mf-functions-13-15): the help of Studio Enterprise Edition 6.0 SP1 in the Wayback Machine is cut before its function table; next lead, a complete copy of one of those CHMs or of the Visual COBOL 1.0 Eclipse help jar); the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM (all seven Hitachi manuals here searched again on 2026-12-18, the older editions of 拡張仕様編 among them: no other name); those of ISO/IEC 1989:2023, of which only the contents are here; 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, FCD 1.0 of 2010; a refusal names the draft).
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`). (T0038 for Micro Focus, T0039 for Hitachi and ISO.)
@@ -740,7 +742,7 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 Decided 2026-12-21: these are to be done; they are drawn in grey in [architecture.svg](start/architecture.svg). Each starts with research of the manuals (ledger T0062–T0068). The design is in [input.md](using/input/interpreters.md#the-interpreter-of-plsql): one shared frame of embedded SQL (host variables, SQLCA, answers), and for each database its own interpreter of its procedural language, in its own crate, after its manual and error codes. As for Oracle, each database then chooses what runs its procedural SQL: the database, the interpreter, or the answers of the description.
 
 - Db2: `EXEC SQL` against a real Db2 database, as Oracle is reached through ODPI-C and JDBC. Today Db2 statements run only with the answers of a [description](using/input/sql.md#sql) (T0062).
-- OpenESQL through ODBC, the rest: `DESCRIBE SELECT LIST FOR` and `BIND VARIABLES FOR` (not lowered for OpenESQL), stored procedures (`CALL`, `EXECSP`), host tables, cursors which scroll by `BEHAVIOR` or are `SENSITIVE` or `INSENSITIVE`, `WHERE CURRENT OF`, `AT`, `INIT`, the statement prefixes, binary columns and the rest of the table of host variables, SQL Server, MySQL and Db2 checked against their servers, and Java through JDBC. CONNECT, COMMIT, ROLLBACK, SELECT INTO, changing statements, cursors (scrollable ones whose scroll option the driver takes: `STATIC` and `KEYSET` with psqlODBC), `SET CONNECTION`, dynamic SQL with host variables and the SQLDA (`DESCRIBE`, `PREPARE INTO`, `USING DESCRIPTOR`) run with PostgreSQL ([openesql.md](using/input/openesql.md#what-runs-through-odbc), T0144, T0510, T0511, T0529).
+- OpenESQL through ODBC, the rest: stored procedures (`CALL`, `EXECSP`), host tables, cursors which scroll by `BEHAVIOR=UNOPTIMIZED` (`SET SCROLLOPTION`, `SET CONCURRENCY`), the scroll option of a cursor at the default of T0545, `WHERE CURRENT OF` in dynamic SQL, `AT`, `INIT`, binary columns and the rest of the table of host variables, SQL Server, MySQL and Db2 checked against their servers, and Java through JDBC. CONNECT, COMMIT, ROLLBACK, SELECT INTO, changing statements, cursors (scrollable ones whose scroll option the driver takes: `STATIC` and `KEYSET` with psqlODBC; cursor type and concurrency by `BEHAVIOR`, `RO_CURSOR`, `UPD_CURSOR`, `UPD_CONCURRENCY` and the options of DECLARE; `SENSITIVE` and `INSENSITIVE`; static `WHERE CURRENT OF`), `SET CONNECTION`, dynamic SQL with host variables and the SQLDA (`DESCRIBE`, `PREPARE INTO`, `USING DESCRIPTOR`) run with PostgreSQL ([openesql.md](using/input/openesql.md#what-runs-through-odbc), T0144, T0510, T0511, T0529, T0539).
 - An interpreter of SQL PL, the procedural language of Db2: compound statements, handlers, cursors, dynamic SQL, with the SQLCODE and SQLSTATE of Db2; its own crate, not a mode of the PL/SQL interpreter (input.md). After the Db2 path (T0067).
 - An interpreter of T-SQL, for the procedures of SQL Server which COBOL programs call through OpenESQL (variables, IF and WHILE, TRY/CATCH, functions, temporary tables), only as far as programs need it (input.md). After the ODBC path.
 - DL/I under CICS: a status of `EXEC DLI` which the program does not get ends the task with the abend DH and the status (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, 1991, p. 263), which `HANDLE ABEND` would get; today it is refused, naming the code, as the abend does not reach the machinery of CICS in the interpreter and in compiled programs (`exec_dli` of cobaltite-description, `cbl_dli` of cobaltite-native). T0470 (from T0368).

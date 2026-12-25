@@ -1,6 +1,7 @@
 id: data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787
 page: Pointer Dereferencing, format 2, of the English pages of Visual COBOL 10.0 (la9sNSuv1cVrJ577_SFSKA), 11.0 (WoWFAJ7zUmUivFsBpzWUHQ) and 12.0 (6fVuN8Enwj7ZJXsKAYELdw)
 versions: 10.0-12.0
+# 10.0 and 11.0 (Japanese): the Japanese books of Enterprise Developer and Visual COBOL 10.0 and 11.0 have no page of pointer dereferencing (their contents, mf-toc.html, name none); the claims rest on the English pages of 10.0 and 11.0 named above, read 2026-12-25 (T0394)
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 T2 TYPEDEF. 05 TC2 PIC X. 01 T3 TYPEDEF. 05 TC3 PIC X. 01 PTR2 USAGE POINTER.

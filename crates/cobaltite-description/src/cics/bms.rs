@@ -1167,4 +1167,22 @@ X        DFHMSD TYPE=FINAL
             wrong(source, "outside quotes are not ASCII");
         }
     }
+
+    /// INITIAL of a mapset in ISO-2022-JP cut by LENGTH (BMSCH1083W cuts INITIAL to LENGTH, not a character, UCI002):
+    /// 日本 is ESC $ B, F| and K\, ESC ( B (WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder": the two bytes after
+    /// ESC $ B are one kanji, not two characters of ASCII). LENGTH=4 cuts 日 in two and is refused, as is a LENGTH
+    /// inside ESC $ B; LENGTH=10 takes all of it.
+    #[test]
+    fn initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1() {
+        let iso = |t: &str| cobaltite_core::util::encode_with(t, Some("ISO-2022-JP")).unwrap();
+        assert_eq!(iso("日本"), b"\x1B$BF|K\\\x1B(B");
+        let source = |length: usize| iso(&format!("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,40)\nA        DFHMDF POS=(1,1),LENGTH={length},INITIAL='日本'\nS        DFHMSD TYPE=FINAL\n"));
+        for length in [4, 1] {
+            let e = mapset_in(&source(length), Some("ISO-2022-JP")).unwrap_err();
+            assert!(e.0.contains(&format!("LENGTH={length} cuts a character of INITIAL in two")) && e.0.contains(" (UCI002 unspecified.cics."), "{length}: {e:?}");
+            assert_eq!(e.1, 3);
+        }
+        let m = mapset_in(&source(10), Some("ISO-2022-JP")).unwrap();
+        assert_eq!((m.maps[0].fields[0].initial.clone(), m.maps[0].fields[0].is_text), (iso("日本"), true));
+    }
 }

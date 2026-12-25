@@ -1970,10 +1970,11 @@ fn functions_of_other_dialects() {
     runs("ISO:2002", abs, "+00000003\n");
     refused("ISO:2002", trim, "not supported: FUNCTION TRIM, which ISO COBOL 2002 does not have, as a function of the user");
     runs("ISO:2014", trim, "[ab]\n");
-    // The published standards are not here: a refusal names the draft it rests on.
-    refused("ISO:1985", abs, "ISO COBOL 1985 does not have; by Annex D of the Final Committee Draft of COBOL 2002 (2001), a draft");
+    // A refusal names the text it rests on: the amendment of 1989 as FIPS PUB 21-3 (sections 2.5 to 2.46),
+    // and the drafts of 2002 and 2014 (SC22 N4561, clause 15), as those published standards are not here.
+    refused("ISO:1985", abs, "ISO COBOL 1985 does not have; by ANSI X3.23a-1989, the intrinsic function module, as FIPS PUB 21-3");
     refused("ISO:2002", trim, "as a function of the user; by its Final Committee Draft (2001), a draft");
-    refused("ISO:2014", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which ISO COBOL 2014 does not have, as a function of the user; by its Committee Draft 1.2 (2009), a draft");
+    refused("ISO:2014", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which ISO COBOL 2014 does not have, as a function of the user; by its Final Committee Draft 1.0 (2010, SC22 N4561), a draft");
     runs("ISO:2023", trim, "[ab]\n");
     refused("ISO:2023", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which is not among the functions known of ISO COBOL 2023, as only the contents");
     runs("GC", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "ab\n");

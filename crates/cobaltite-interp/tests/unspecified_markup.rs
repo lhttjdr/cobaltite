@@ -185,3 +185,80 @@ fn markup_cases_cover_the_area() {
     // Those which went away are not used again.
     assert!(registry().retired.contains_key("UXJ007") && registry().retired.contains_key("UXJ026"));
 }
+
+/// What XML PARSE refuses in a document is refused before the processing procedure runs for its first
+/// event, although the parsers of IBM and Micro Focus tell the events before the place (T0378): the
+/// events are read up to the end of the segment first. The procedure shows each event, so nothing of
+/// it may be shown; `before` comes from the statement before XML PARSE, and `after` may not come.
+/// - UXJ005: the XML PARSE exceptions of the Programming Guide of Enterprise COBOL 6.4 give the codes
+///   of an end tag which does not match and of prefixes which are not declared only.
+/// - UXJ023, UXJ028: HRLHLHAXME01 (the return codes of XMLSS) and HRLHLHPDFC0F of Visual COBOL.
+/// - Each at the default level and at `unguaranteed`, which has no choice for them either.
+#[test]
+fn xml_parse_refuses_before_the_first_event() {
+    let shows = "M. DISPLAY 'before'\nXML PARSE D PROCESSING PROCEDURE P\nDISPLAY 'after'\nGOBACK.\nP. DISPLAY 'event ' XML-EVENT.";
+    let stops = "M. DISPLAY 'before'\nXML PARSE D PROCESSING PROCEDURE P\nDISPLAY 'after'\nGOBACK.\nP. DISPLAY 'event ' XML-EVENT\nMOVE -1 TO XML-CODE.";
+    let late = "01 D PIC X(40) VALUE '<a><b>x</b><c d></c></a>'.";
+    let prefix = "01 D PIC X(40) VALUE '<a><b>x</b><p:c/></a>'.";
+    let cases = [
+        ("UXJ005", IBM, late, shows, "in which a value is missing"),
+        ("UXJ023", MF, late, shows, "it is not known which code XML-CODE has then"),
+        ("UXJ028", MF, prefix, shows, "for which the manuals of Micro Focus have no code"),
+        // The procedure would end the statement at the first event, with -1 (Programming Guide of
+        // Enterprise COBOL 6.4, XML-CODE); the document is refused all the same, as the events are read first.
+        ("UXJ005", IBM, late, stops, "it is not known which code XML-CODE has then"),
+    ];
+    for (code, dialect, data, procedure, place) in cases {
+        let source = program("", "", data, procedure);
+        for policy in [Policy::default(), policy("UXJ=unguaranteed")] {
+            let text = outcome(dialect, &source, &policy);
+            assert!(text.starts_with("before\n") && !text.contains("event") && !text.contains("after"), "{code} with {policy:?}: {text}");
+            assert!(text.contains(&format!("({code} ")) && text.contains(place), "{code} with {policy:?}: {text}");
+        }
+    }
+}
+
+/// The same for what XML PARSE does not support in a document: a document type declaration with
+/// declarations in it, after START-OF-DOCUMENT and VERSION-INFORMATION, and a namespace longer than
+/// XML-NAMESPACE, which has 32768 characters at most.
+#[test]
+fn xml_parse_refuses_unsupported_before_the_first_event() {
+    let shows = "DISPLAY 'event ' XML-EVENT.";
+    let cases = [
+        (
+            "01 D.\n   05 PIC X(21) VALUE '<?xml version=\"1.0\"?>'.\n   05 PIC X(39) VALUE '<!DOCTYPE a [<!ENTITY x \"y\">]><a/>'.",
+            "M. DISPLAY 'before'\nXML PARSE D PROCESSING PROCEDURE P\nDISPLAY 'after'\nGOBACK.\nP. ",
+            "not supported: a document type declaration with declarations in it, in XML PARSE",
+        ),
+        (
+            "01 D PIC X(40000).",
+            "M. DISPLAY 'before'\nMOVE ALL 'x' TO D\nMOVE '<a xmlns=\"urn:' TO D(1:14)\nMOVE '\"/>' TO D(33001:3)\nMOVE SPACES TO D(33004:)\n\
+             XML PARSE D PROCESSING PROCEDURE P\nDISPLAY 'after'\nGOBACK.\nP. ",
+            "characters in XML-NAMESPACE",
+        ),
+    ];
+    for (data, procedure, place) in cases {
+        let source = program("", "", data, &format!("{procedure}{shows}"));
+        for dialect in [IBM, MF] {
+            let text = outcome(dialect, &source, &Policy::default());
+            assert!(text.starts_with("before\n") && !text.contains("event") && !text.contains("after"), "{dialect:?}: {text}");
+            assert!(text.contains(place), "{dialect:?}: {text}");
+        }
+    }
+}
+
+/// What follows END-OF-INPUT depends on the processing procedure: the next segment which it gives is read
+/// when it has given it, so the events of the first segment are told, and the second is refused before
+/// any of its events (the segments of the example XMLSAMPL of Enterprise COBOL 6.4, UXJ005).
+#[test]
+fn xml_parse_refuses_a_segment_before_its_first_event() {
+    let data = "1 Doc.\n 2 PIC X(20) VALUE '<a><b>one</b>'.\n 2 PIC X(20) VALUE '<c d></c></a>'.\n1 REDEFINES Doc.\n 2 seg PIC X(20) OCCURS 2.\n1 i PIC 9 VALUE 1.";
+    let procedure = "M. XML PARSE seg(i) PROCESSING PROCEDURE P\nDISPLAY 'after'\nGOBACK.\nP. DISPLAY 'event ' XML-EVENT(1:18) i\n\
+                     IF XML-EVENT = 'END-OF-INPUT' AND i = 1\nADD 1 TO i\nMOVE 1 TO XML-CODE.";
+    let source = program("", "", data, procedure);
+    for policy in [Policy::default(), policy("UXJ=unguaranteed")] {
+        let text = outcome(IBM, &source, &policy);
+        assert!(text.contains("event END-OF-INPUT      1") && !text.lines().any(|l| l.starts_with("event ") && l.ends_with('2')) && !text.contains("after"), "{policy:?}: {text}");
+        assert!(text.contains("(UXJ005 ") && text.contains("a value is missing"), "{policy:?}: {text}");
+    }
+}
