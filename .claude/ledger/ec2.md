@@ -6,10 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- t0503-mf32-tuner-list (T0503) runtime-engineer since 2026-12-25 15:26
-- t0516-raw-followups (T0516/T0517/T0519) procobol-engineer since 2026-12-25 14:47
-- T0485 grammar-engineer since 2026-12-25 14:49: ec2.sh t0485-mf-grammar-t04850 (diagrams, golden full, semantics, interp)
-- T0510 runtime-engineer since 2026-12-25 16:05: ec2.sh t0510-openesql-dynamic (check, odbc-test, rules, java unspecified)
+- merge agent batch 264 since 2026-12-25 16:03: ec2.sh merge-20261225m (full-merge4, merge slot)
+- T0473 procobol-engineer since 2026-12-25 16:00: ec2.sh t0473-sqlerrd-point (rules, ir, interp sql, java sql)
 
 
 
@@ -83,10 +81,12 @@ stale: check with `pgrep` before trusting them.
 
 
 
+- T0523 procobol-engineer since 2026-12-25 16:05: ec2.sh t0523-lob-open-copy (Oracle probe, description, interp, java sql)
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
 ## Log
+- 2026-12-25 16:12 merge agent batch 263 (merge-20261225l: T0520 ada8781b7, T0516/T0517/T0519 b3f6593a0) used ~22 min: green first run; no conflicts (oracle.rs fn union checked with comm, none lost). fm4: check 0 warnings x3, 260 binaries 3535/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 67+13+0+21+8=109 merge slot (wait 0 s), mq 13+8=21; total 575 s; main 7810f2180 pushed; worktree, branch, w/merge-20261225l removed on EC2 (disk 66%); merge-warm kept; box left up for the PM
 - 2026-12-25 15:27 merge agent batch 262 (merge-20261225k: T0508 f276548f3, T0515 356a3934b, T0507 190eb4993) used ~17 min: green first run; conflicts only T0508 vs main: sql.toml and Unspecified.java union (USQ056/058/059 + USQ060-062), unspecified_sql.rs (37 SQL points, ORACLE 8, MF 7, exclusion list union, fn union checked), unspecified-behaviour en/zh/ja (306 points / USQ 37, table and sections union, inventory 548 rows, unknown 498, area tasks 58, USQ row 60/56/51), inventory.tsv union plus the missing USQ056 row; T0515 and T0507 clean. fm4: check 0 warnings x3, 260 binaries 3533/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 67+13+0+20+8=108 merge slot (wait 0 s), mq 13+8=21; total 646 s; main 7052c33a7 pushed; worktree, branch, w/merge-20261225k and w/t0507-*, w/t0508-*, w/t0515-* removed on EC2 (disk 64%); merge-warm kept; box left up for the PM
 - 2026-12-25 15:08 merge agent batch 261 (merge-20261225j: T0509 1fc08a9c4, T0499 67c896be3) used ~16 min: green first run; conflicts only T0509 vs main (T0455): sql.toml and Unspecified.java union (USQ056 + USQ058/059), unspecified_sql.rs (34 SQL points, ORACLE +USQ056, MF +USQ058/059, exclusion list union; fn union checked), unspecified-behaviour en/zh/ja (status 303 points / USQ 34, table union, EXEC SQL paragraph names both, inventory 544 rows, unknown 494, area tasks 54, USQ row 56/52); T0499 merged clean, callers of located/path(creating) checked; Odbc trait has one impl (Driver). fm4: check 0 warnings x3, 260 binaries 3529/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 67+13+0+19+8=107 merge slot (wait 0 s), mq 13+8=21; total 675 s; main e293fbb5e pushed; worktree, branch, w/merge-20261225j and stale w/merge-20261225i removed on EC2 (disk 67%); merge-warm kept; box left up. Note: USQ056 (T0455) has no row in unspecified-inventory.tsv (pre-existing in main).
 - 2026-12-25 14:09 merge agent batch 260 (merge-20261225i: T0455 5b9352de1, T0501 4dbbc1ad6, T0500 3a66fa704) used ~25 min: green after a merge fix; conflicts unspecified_sql.rs (32 points, ORACLE +USQ056, MF +USQ055, exclusion USQ054+USQ055+USQ056, fn union checked), sql.toml and Unspecified.java union (USQ053-056), unspecified-behaviour en/zh/ja (table and sections union, status 301 points / USQ 32, summary names USQ056), compatibility zh/ja (VAR line of T0500, RAW line of T0501, PL/SQL line of T0455), todo items 41 and 44 deleted; first run red: InSet test database of T0455 lacked the raws parameter T0501 added to Database::open/nationals (E0050), fixed in 3721bd05d; rerun fm4: check 0 warnings x3, 259 binaries 3503/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 66+13+0+19+8=106 merge slot, mq 13+8=21; total 590 s; main dc4fe1c8c pushed (ledger 3d2b6f219 merged in first); local worktree and branch removed; w/merge-20261225i NOT removed on EC2 (box shutting down at its 3-hour cap); merge-warm kept.

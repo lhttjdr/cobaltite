@@ -7,9 +7,9 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0522-after-release
+branch: t0522-after-release
 depends: T0508
 claims: crates/cobaltite-description/src/sql (statement dispatch), Java CobolSql dispatch
 ---
@@ -21,11 +21,14 @@ After RELEASE (Pro*COBOL guide 3-11 COMMIT RELEASE, 3-12 ROLLBACK RELEASE) the p
 Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: code checklist of the ledger README (refusals tested at their place at default and non-default level; Java same or refused before running; docs en/zh/ja; compatibility table; measured behaviour only from Oracle Free on the task slot).
 
 ## Time
+- 2026-12-25 15:49 → (open) procobol-engineer
 
 ## Log
 
 - 2026-12-25 pm: created from T0508 report.
+- 2026-12-25 15:49 procobol-engineer: started; reading dispatch code and guide pages.
 
 ## Result
 
 ## Notes for others
+- 2026-12-25 15:48 pm: dispatched (user asked to speed up high tasks).

@@ -7,9 +7,9 @@ size: S
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0523-lob-open-copy
+branch: t0523-lob-open-copy
 depends: T0508
 claims: crates/cobaltite-description/src/sql (database LOB path), lob answers, docs/using/input/databases.md
 ---
@@ -21,6 +21,7 @@ claims: crates/cobaltite-description/src/sql (database LOB path), lob answers, d
 Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: code checklist of the ledger README (refusals tested at their place at default and non-default level; Java same or refused before running; docs en/zh/ja; compatibility table; measured behaviour only from Oracle Free on the task slot).
 
 ## Time
+- 2026-12-25 15:49 → (open) procobol-engineer
 
 ## Log
 
@@ -29,3 +30,4 @@ Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: 
 ## Result
 
 ## Notes for others
+- 2026-12-25 15:48 pm: dispatched together with T0523 (same lob answers files), same agent and branch, after T0523.

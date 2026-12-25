@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 36
 progress: 100
-state: ready-to-merge
+state: merged
 updated: 2026-12-25 15:24
 commits: ada8781b7
 worktree: ../koopa-rs-t0520-flaky-samecharset
@@ -47,3 +47,4 @@ Done: cause found and fixed with a test that would fail on the old behaviour, or
 - 2026-12-25 14:46 pm: dispatched (main dc4fe1c8c, user approved box round 14:47).
 - 2026-12-25 15:23 pm: ada8781b7 verified (race between tests on shared table CBL_TBYTES; 7/60 reproduced, 0/80 after); review dispatched. Touches apps/cobaltite-cli/tests/oracle.rs (possible text conflict with RAW branch).
 - 2026-12-25 15:24 pm: review PASS (afe59194849da8e1a). Doubts: guard sees only CBL_ names (could also check refused programs create only CBL_ objects); lossy SJIS edge. Possible text conflict with RAW branch in oracle.rs ~90. ready-to-merge.
+- 2026-12-25 16:01 pm: merged in batch 263 (main 7810f2180).
