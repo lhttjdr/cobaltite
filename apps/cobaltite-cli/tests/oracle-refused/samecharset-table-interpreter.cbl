@@ -11,6 +11,8 @@
       * PICX=VARCHAR2 (samecharset-table.args): a table of VARCHAR2
       * (6-11, Table 6-1). Java gets the elements as characters from
       * the JDBC driver and refuses X'FF', whose bytes it does not know.
+      * Its own table, CBL_TBYTESI, not the one of samecharset-table,
+      * which another test runs at the same time and which drops it.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -40,18 +42,18 @@
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL EXECUTE
              BEGIN
-               EXECUTE IMMEDIATE 'DROP TABLE CBL_TBYTES';
+               EXECUTE IMMEDIATE 'DROP TABLE CBL_TBYTESI';
              EXCEPTION WHEN OTHERS THEN NULL;
              END;
            END-EXEC.
-           EXEC SQL CREATE TABLE CBL_TBYTES (K NUMBER(4),
+           EXEC SQL CREATE TABLE CBL_TBYTESI (K NUMBER(4),
              V VARCHAR2(6)) END-EXEC.
-           EXEC SQL INSERT INTO CBL_TBYTES VALUES (1,
+           EXEC SQL INSERT INTO CBL_TBYTESI VALUES (1,
              UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('E38182FF'))) END-EXEC.
            PERFORM SHOW-CODE.
       * Only the database decides whether it can delete from this
       * subquery: without the database the program is refused here.
-           EXEC SQL DELETE FROM (SELECT K, V FROM CBL_TBYTES MODEL
+           EXEC SQL DELETE FROM (SELECT K, V FROM CBL_TBYTESI MODEL
              DIMENSION BY (K) MEASURES (V) RULES (V[2] = V[1]))
            END-EXEC.
       * The first element from the table, the second from the program:
@@ -60,7 +62,7 @@
            MOVE X'E38182E38184' TO V-TAB(2).
            EXEC SQL EXECUTE
              BEGIN
-               SELECT V INTO :V-TAB(1) FROM CBL_TBYTES;
+               SELECT V INTO :V-TAB(1) FROM CBL_TBYTESI;
              END;
            END-EXEC.
            PERFORM SHOW-CODE.
@@ -74,7 +76,7 @@
            ELSE
              DISPLAY "FROM THE PROGRAM OTHER"
            END-IF.
-           EXEC SQL DROP TABLE CBL_TBYTES END-EXEC.
+           EXEC SQL DROP TABLE CBL_TBYTESI END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            PERFORM SHOW-CODE.
            STOP RUN.
