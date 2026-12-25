@@ -113,6 +113,12 @@ impl Memory for Machine<'_> {
         Ok(())
     }
 
+    fn not_known_part(&mut self, p: &Place, offset: usize, length: usize, why: &str) -> Result<(), Wrong> {
+        let range = self.part_range(p, offset, length)?;
+        self.unknown.mark(range, why);
+        Ok(())
+    }
+
     fn marks_unknown(&self) -> bool {
         true
     }

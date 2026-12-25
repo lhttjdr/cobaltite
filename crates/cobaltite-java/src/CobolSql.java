@@ -9587,18 +9587,29 @@ final class CobolSql {
                 give(h.name, p, value);
                 return;
             }
-            // A group of EXEC SQL VAR ... IS VARRAW or LONG VARRAW gets the bytes of a RAW and their number in its length item, as
-            // `set_host` (Pro*COBOL Programmer's Guide 10.2, 4-6, 4-8; 23, 4.1.2.22; Table 4-9 on 4-31).
-            if (value.isBytes() && h.external != null && h.external.kind.isRaw()) {
-                int cap = m.size(h.value.text);
-                if (value.bytes.length > cap) {
-                    throw wrong(debug(lossy(value.bytes)) + " is too long for " + h.name + ", which has " + cap + " bytes of " + h.external.kind.written);
+            // A group of EXEC SQL VAR ... IS VARRAW or LONG VARRAW gets the bytes of a RAW, or those of a text as they are, and their
+            // number in its length item; the rest of the data is the point USQ078, as `set_host` (Pro*COBOL Programmer's Guide 10.2,
+            // 4-6, 4-7, 4-8; 23, 4.1.2.22; Table 4-9 on 4-31).
+            if (h.external != null && h.external.kind.isRaw()) {
+                byte[] data;
+                if (value.isBytes()) {
+                    data = value.bytes;
+                } else if (value.isChars()) {
+                    data = value.chars;
+                } else if (value.isText()) {
+                    data = value.text.getBytes(StandardCharsets.UTF_8);
+                } else {
+                    throw wrong("in the description of the input, " + h.name + " needs a text");
                 }
-                byte[] data = m.rawBytes(h.value.text);
-                System.arraycopy(value.bytes, 0, data, 0, value.bytes.length);
-                Arrays.fill(data, value.bytes.length, data.length, (byte) 0);
-                m.write(h.value.text, data);
-                setPlace(h.value.length, whole(value.bytes.length));
+                int cap = m.size(h.value.text);
+                if (data.length > cap) {
+                    throw wrong(debug(lossy(data)) + " is too long for " + h.name + ", which has " + cap + " bytes of " + h.external.kind.written);
+                }
+                varrawRest(h.name, h.value.text, 0, cap, data.length, h.external);
+                if (data.length > 0) {
+                    m.writePart(h.value.text, 0, data);
+                }
+                setPlace(h.value.length, whole(data.length));
                 return;
             }
             if (!value.isText() && !value.isChars()) {
@@ -9613,6 +9624,22 @@ final class CobolSql {
         Wrong rawShorter(String name, int n, int size, External e) {
             return wrong(refusedAt("USQ070", "not supported: " + n + " bytes for " + name + ", which has " + size + " bytes of " + e.kind.written
                     + ", as the Pro*COBOL Programmer's Guide (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19) does not tell what the rest of it gets"));
+        }
+
+        /**
+         * `Executing::varraw_rest`: the point USQ078, the rest of the data of a VARRAW or LONG VARRAW (`p`, its data at `offset`, of
+         * `cap` bytes) after the `n` bytes it got, which no page tells (Pro*COBOL Programmer's Guide 10.2, 4-8, 4-18, 4-19; 23, 4.1.2.22,
+         * 4.6.4.2): not known. The interpreter marks those bytes, so that a program which uses them ends there; Java checks marks
+         * by whole fields (`Cobol.Area.text`, ledger T0326), so that a reference to the bytes it got, such as RG-ARR(1:RG-LEN), would
+         * end the program too: it refuses the statement, as a compiled program does, before the host variable gets anything.
+         */
+        void varrawRest(String name, Place p, int offset, int cap, int n, External e) {
+            if (n >= cap) {
+                return;
+            }
+            String place = "the " + (cap - n) + " bytes of the data of " + name + " after the " + n + " which its " + e.kind.written
+                    + " got, as the Pro*COBOL Programmer's Guide (10.2, 4-8, 4-18, 4-19; 23, 4.1.2.22, 4.6.4.2) does not tell what they get";
+            throw wrong("not supported in Java: " + p.name + " would not be known, as it comes from " + refusedAt("USQ078", place));
         }
 
         /** `Executing::set_external_host`: into a host variable which EXEC SQL VAR gave an external datatype. */
@@ -9652,7 +9679,16 @@ final class CobolSql {
                 if (data.length > cap) {
                     throw wrong(debug(lossy(data)) + " is too long for " + name + ", which has " + cap + " bytes of " + e.kind.written);
                 }
-                byte fill = e.kind.isRaw() ? 0 : (byte) ' ';
+                // VARRAW and LONG VARRAW: the rest of the data after the bytes it got is the point USQ078.
+                if (e.kind.isRaw()) {
+                    varrawRest(name, p, prefix, cap, data.length, e);
+                    byte[] known = new byte[prefix + data.length];
+                    writePrefix(data.length, known, prefix, e.littlePrefix);
+                    System.arraycopy(data, 0, known, prefix, data.length);
+                    m.writePart(p, 0, known);
+                    return;
+                }
+                byte fill = (byte) ' ';
                 byte[] bytes = m.rawBytes(p);
                 writePrefix(data.length, bytes, prefix, e.littlePrefix);
                 System.arraycopy(data, 0, bytes, prefix, data.length);

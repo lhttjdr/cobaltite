@@ -466,6 +466,7 @@ const REFUSED_ALSO_IN_JAVA: &[&str] = &[
     "sqltext-other-set",
     "twocodes",
     "twocodes2",
+    "varraw-rest",
 ];
 
 /// The program translated to Java and run with the database: what it did, or why it did not run.

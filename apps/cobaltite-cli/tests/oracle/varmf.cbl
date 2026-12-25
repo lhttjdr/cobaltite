@@ -42,8 +42,8 @@
        01 PWD PIC X(10) VALUE "COBALTITE".
        01 VE PIC X(7).
            EXEC SQL VAR VE IS VARCHAR(5) END-EXEC.
-       01 VR PIC X(6).
-           EXEC SQL VAR VR IS VARRAW(4) END-EXEC.
+       01 VR PIC X(4).
+           EXEC SQL VAR VR IS VARRAW(2) END-EXEC.
        01 VG.
           05 VG-LEN PIC S9(4) COMP-5.
           05 VG-ARR PIC X(5).
@@ -52,16 +52,16 @@
           05 LV-LEN PIC S9(9) COMP-5.
           05 LV-ARR PIC X(6).
            EXEC SQL VAR LV IS LONG VARCHAR(6) END-EXEC.
-       01 LR PIC X(10).
-           EXEC SQL VAR LR IS LONG VARRAW(6) END-EXEC.
+       01 LR PIC X(6).
+           EXEC SQL VAR LR IS LONG VARRAW(2) END-EXEC.
        01 RG.
           05 RG-LEN PIC S9(4) COMP-5.
-          05 RG-ARR PIC X(4).
-           EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+          05 RG-ARR PIC X(2).
+           EXEC SQL VAR RG IS VARRAW(2) END-EXEC.
        01 LG.
           05 LG-LEN PIC S9(9) COMP-5.
-          05 LG-ARR PIC X(6).
-           EXEC SQL VAR LG IS LONG VARRAW(6) END-EXEC.
+          05 LG-ARR PIC X(2).
+           EXEC SQL VAR LG IS LONG VARRAW(2) END-EXEC.
        01 CUR SQL-CURSOR.
        01 HX PIC X(8).
        01 DM PIC X(24).
@@ -81,7 +81,7 @@
       * In: 3 bytes of VE and 2 of VR, the lowest byte first.
            MOVE X"0300" TO VE(1:2).
            MOVE "ABCDE" TO VE(3:5).
-           MOVE X"02000102ABFF" TO VR.
+           MOVE X"02000102" TO VR.
            EXEC SQL INSERT INTO CBL_VARMF (ID, V, R) VALUES (1, :VE,
              :VR) END-EXEC.
            PERFORM SHOW-CODE.

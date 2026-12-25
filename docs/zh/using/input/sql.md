@@ -178,6 +178,7 @@ rows = [["SMITH"]]
   - 与文本一样拒绝：MODE=ORACLE 时没有指示变量（4-20 与 5-5 矛盾）、DBMS=V7 或 V8 时没有指示变量表的宿主表（7-4 与 8.0.5 的 10-6 矛盾），以及给出这种字节的块（26，6.1.3.2、6.5.2 没有讲 SQLWARN）。
   - 测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run 和 Java），`tests/oracle` 的 `rawcut.cbl`（数据库和答案：run、编译和 Java）。
 - 字节数少于定长 `RAW` 或 `LONG RAW` 宿主变量的 RAW 或文本（例如 VARCHAR2 列给出的）是点 `USQ070`，在所有级别拒绝，因为没有页面说明宿主变量其余部分得到什么（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)；测试 `raw_shorter_than_a_fixed_raw_usq070` 和 `tests/oracle-refused` 的 `raw-shorter` 和 `raw-shorter-text`）。
+- `VARRAW` 或 `LONG VARRAW`（`PIC X(n)` 或组）得到的字节少于其数据能容纳的字节时，得到这些字节，长度字段得到其个数（4-8），但没有页面说明数据的其余部分得到什么：这是点 `USQ078`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。`run` 把这些字节记为未知，使用它们的程序在那里结束；得到的字节以及作为输入宿主变量使用都是已知的。编译后的程序和 Java 拒绝该语句，因为它们不记录字段中部分字节的这种标记（T0541；测试 `varraw_rest_is_not_known_usq078_4_8`，`tests/oracle-refused` 的 `varraw-rest`）。
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。
 

@@ -40,10 +40,10 @@
        01 T96 PIC S9(9) COMP VALUE 96.
        01 L2 PIC S9(9) COMP VALUE 2.
        01 L4 PIC S9(9) COMP VALUE 4.
-       01 VR PIC X(6).
+       01 VR PIC X(4).
        01 RW PIC X(2).
        01 LW PIC X(2).
-       01 LV PIC X(8).
+       01 LV PIC X(6).
        01 H1 PIC X(4).
        01 H2 PIC X(4).
        01 H3 PIC X(4).

@@ -486,5 +486,13 @@ values = ["records"]
 value = "records"
 why = "DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) say that the records are the default, BEHAVIOR (HRDBRHSQLO08) that BEHAVIOR=OPTIMIZED is, which sets DESCRIBEDTCHAR (GUID-158F8CE2); Cobaltite takes the records, ESQL-DATE-REC 386, ESQL-TIME-REC 390 and ESQL-TIMESTAMP-REC 394, which the pages of DESCRIBE and DESCRIBEDTREC name"
 
+# SQLLIB fills the host variable, not the database, so Oracle Database Free cannot tell it (T0541).
+[USQ078]
+name = "unspecified.sql.varraw-rest"
+class = "unknown"
+scope = "SQL"
+what = "the rest of the data of a host variable of EXEC SQL VAR ... IS VARRAW or LONG VARRAW (a PIC X(n) or a group of a length item and the data) after fewer bytes than it holds: what those bytes get; they are not known, and a program which uses them ends there (a compiled program and Java are refused at the statement)"
+searched = "Pro*COBOL Programmer's Guide 10.2, 4-8 (VARRAW: \"To get the length of a VARRAW variable, simply refer to its length field\"), 4-6 (LONG VARRAW), 4-18 and 4-19 (only a longer value), 5-3, 7-4, Table 4-9 on 4-31; 19, 4.1.2.22, 4.6.4.2 (VARCHAR on output: only the length field); 8.0.5, 4-13 to 4-19; docs/evidence/sql.md, points of EXEC SQL (ledger T0541)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"
