@@ -1,0 +1,20 @@
+# Micro Focus with the storage which DIALECT"RM" sets for IBMCOMP of its list (RM_WORD_STORAGE of options.rs, which a
+# test there compares with this file). The dialect itself is still refused, by other directives of its list.
+# - Words as those of RM/COBOL (Language Reference 12, p. 143; GUID-FFB75D4D, byc1742952256386).
+# - BINARY (n) keeps its n bytes (sjz1742952238557).
+# - SYNCHRONIZED as in RM/COBOL (Language Reference 12, pp. 139-140; sjz1742952238557).
+format = 1
+name = 'dialect-rm-storage-mf'
+extends = ['MF']
+
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
+given-bytes = true
+
+[storage.comp-5]
+signed = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
+
+[storage.sync]
+boundaries = "even"

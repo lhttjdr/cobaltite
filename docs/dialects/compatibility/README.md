@@ -231,8 +231,10 @@ Layouts of RM/COBOL are from Appendix C of its User's Guide, second edition (the
 - `COMP` with a digit in each byte and a byte for the sign.
 - `COMP-1` of two bytes.
 - `COMP-6` with two digits in each byte and no sign.
-- Items with `SYNCHRONIZED` are refused, as it pads items of any usage to an even length (Language Reference
-  Manual, pp. 139-140), which the rules cannot say.
+- Items of any usage with `SYNCHRONIZED`, and `INDEX` items, begin on an even byte, with a FILLER byte for an odd length
+  (Language Reference Manual, pp. 139-140, 145; test `synchronized_on_even_bytes`). A redefinition of an item with
+  `RIGHT` has the byte before it too (p. 139). Refused: four layouts for which no page tells where that byte goes
+  (UDT050), `OCCURS` with the clause on an item of an odd length, and a redefinition of such a record with `RIGHT`.
 
 The special registers of RM/COBOL are there (pp. 14-21):
 

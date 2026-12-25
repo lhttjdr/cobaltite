@@ -31,6 +31,8 @@ FLOAT-DECIMAL-34 = 16
 # the model of each dialect here. ACUSYNC of Micro Focus makes it unknown.
 [storage.sync]
 groups = "unchanged"
+# Each usage has its own boundary; "even" for all is that of RM/COBOL.
+boundaries = "by-usage"
 # Items of DISPLAY, NATIONAL, packed or decimal usage get no boundary, unless the rules of a
 # dialect say otherwise.
 characters = 1

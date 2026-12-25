@@ -321,7 +321,15 @@ fn comp_unpacked_is_not_shown_on_the_screen_hrlhlhpdf80d() {
             assert_eq!(lowered(&source, "MF", &[], levels).map(|_| ()).unwrap_err(), [expected], "{statement} {levels:?}");
         }
     }
-    // Items of USAGE DISPLAY are taken, with the directive too.
+    // A part of one is refused too, as reference modification needs an item of USAGE DISPLAY.
+    for (statement, name) in [("DISPLAY U(1:3) AT 0101", "U"), ("DISPLAY S(2:1) AT 0101", "S"), ("DISPLAY B(1:1) UPON CRT", "B"), ("DISPLAY U(1:3)", "U")] {
+        let source = fixed("COMP\"UNPACKED\"", data, &format!("    DISPLAY 'BEFORE'\n    {statement}"));
+        for levels in [&[][..], &["unguaranteed"]] {
+            assert_eq!(lowered(&source, "MF", &[], levels).map(|_| ()).unwrap_err(), [format!("{name} has no characters to take a part of")], "{statement} {levels:?}");
+        }
+    }
+    // Items of USAGE DISPLAY are taken, with the directive too, and parts of them.
+    assert!(at(&fixed("COMP\"UNPACKED\"", data, "    DISPLAY K(1:2) AT 0101"), "MF").is_ok());
     assert!(at(&fixed("COMP\"UNPACKED\"", data, "    DISPLAY K AT 0101\n    DISPLAY A AT 0101"), "MF").is_ok());
 }
 

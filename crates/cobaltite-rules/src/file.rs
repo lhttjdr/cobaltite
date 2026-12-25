@@ -208,10 +208,10 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 55] = [
+const KEYS: [&str; 56] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.comp", "storage.binary.signed",
     "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
-    "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
+    "storage.comp-x.characters", "storage.sync.boundaries", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other", "storage.sync.characters",
     "names.length", "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.micro-focus", "types.compute-addresses",
@@ -313,7 +313,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.comp" => put!(s.comp, |v| choice(v, &[("binary", Comp::Binary), ("decimal", Comp::Decimal), ("display", Comp::Display), ("packed", Comp::Packed), ("unpacked", Comp::Unpacked)])),
         "storage.binary.signed" => put!(s.signed_binary, sizes),
         "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
-        "storage.binary.given-bytes" => put!(s.given_binary_bytes, yes_or_no),
+        "storage.binary.given-bytes" => put!(s.given_binary_bytes, given_bytes),
         "storage.embedded-sign" => put!(
             s.embedded_sign,
             |v| choice(
@@ -336,6 +336,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.comp-5.characters" => put!(s.native_characters, sizes),
         "storage.comp-x.digits" => put!(s.comp_x_digits, sizes),
         "storage.comp-x.characters" => put!(s.comp_x_characters, sizes),
+        "storage.sync.boundaries" => put!(s.sync.boundaries, |v| choice(v, &[("by-usage", Boundaries::ByUsage), ("even", Boundaries::Even)])),
         "storage.sync.on-group" => put!(s.sync.inherited, |v| choice(v, &[("inherited", true), ("ignored", false)])),
         "storage.sync.groups" => put!(s.sync.groups_unchanged, |v| choice(v, &[("unchanged", true)])),
         "storage.sync.binary" => put!(s.sync.binary, alignment),
@@ -515,6 +516,14 @@ fn sizes(v: &Value) -> Result<Sizes, String> {
         return Err(WANTED.into());
     }
     Ok(Sizes::Table(steps, more))
+}
+
+/// `true`: the bytes which are given; `false`: there is no such usage; `"next-word"`.
+fn given_bytes(v: &Value) -> Result<GivenBytes, String> {
+    if v.as_str() == Some("next-word") {
+        return Ok(GivenBytes::NextWord);
+    }
+    yes_or_no(v).map(|exact| if exact { GivenBytes::Exact } else { GivenBytes::None }).map_err(|_| "must be true, false or \"next-word\"".into())
 }
 
 fn alignment(v: &Value) -> Result<Alignment, String> {

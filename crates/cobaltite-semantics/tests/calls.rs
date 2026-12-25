@@ -145,6 +145,15 @@ fn candidates_of_an_item() {
     assert_eq!(of("MOVE 'P1' TO X. CALL X."), ("P1".to_string(), String::new(), String::new(), Vec::new()));
 }
 
+#[test]
+fn a_table_of_names_at_a_filler_byte_p_139() {
+    // RM/COBOL Language Reference 12, p. 139: a redefinition has the FILLER byte before an item with SYNCHRONIZED RIGHT.
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n   05 A PIC X(9) SYNC RIGHT VALUE 'PGMAPGMB1'.\n   \
+                  05 T REDEFINES A.\n      10 NAME PIC X(5) OCCURS 2.\nPROCEDURE DIVISION.\nCALL NAME(1).\n";
+    let c = model(source, Dialect::Rm).programs[0].calls.last().unwrap().clone();
+    assert_eq!((c.to, c.unknown), (Vec::new(), Some("NAME has a FILLER byte whose value is not known".to_string())));
+}
+
 /// A group as the name of the program: the values of its items one after the other, from their VALUE and MOVE
 /// statements and those of the group, at most 64. An entry of a table of names, a table in an item which
 /// REDEFINES one with the names as VALUEs: that of a literal subscript, or any of them with another one.

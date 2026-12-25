@@ -2,11 +2,12 @@
 
 use std::collections::HashMap;
 
-use cobaltite_rules::{AfterTable, Bits, Placing, Rules};
+use cobaltite_rules::unspecified::registry;
+use cobaltite_rules::{AfterTable, Bits, Boundaries, Placing, Rules};
 
 use crate::calls::text_in;
 use crate::picture::PictureSettings;
-use crate::storage::{size_of, sync_alignment, NoSize};
+use crate::storage::{has_untold_boundary, size_of, sync_alignment, NoSize};
 use crate::syntax::{has_text, name_of};
 use crate::*;
 use crate::ids;
@@ -59,6 +60,7 @@ impl Layouter<'_> {
             return None;
         }
         let size = if self.p.items[id].is_group() { self.group(id, offset, moves) } else { self.elementary(id) };
+        let size = if self.is_even() && self.has_even_problem(id, size) { None } else { size };
         let occurrences = match self.p.items[id].occurs {
             None => Some(1),
             Some(o) => {
@@ -118,6 +120,13 @@ impl Layouter<'_> {
         if item.picture.is_none() && !item.usage.is_self_describing(self.rules) && node.has_child("pictureClause") {
             return None; // Reported when parsing the picture.
         }
+        let is_untold = |size| has_untold_boundary(&item.usage, size, self.rules);
+        if item.synchronized && size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).is_ok_and(is_untold) {
+            let place = format!("not supported: {name}, a binary item of 16 bytes with SYNCHRONIZED and IBMCOMP");
+            let text = self.untold("UDT051", &place);
+            self.p.issue(Certainty::Sure, ids::LAYOUT_ALIGNMENT, &node, text);
+            return None;
+        }
         if self.boundary(id).is_none() {
             let text = format!("where {name} is aligned depends on compiler settings (SYNCHRONIZED)");
             self.p.issue(Certainty::Unsure, ids::LAYOUT_ALIGNMENT, &node, text);
@@ -152,7 +161,146 @@ impl Layouter<'_> {
         }
     }
 
+    /// Whether SYNCHRONIZED is that of RM/COBOL, for which see [`Boundaries::Even`].
+    fn is_even(&self) -> bool {
+        self.rules.storage.sync.boundaries == Some(Boundaries::Even)
+    }
+
+    /// For [`Boundaries::Even`]: whether the item has to be on an even byte. USAGE INDEX is so without the clause (RM/COBOL
+    /// Language Reference 12, pp. 140 and 145).
+    fn goes_on_even_byte(&self, id: ItemId) -> bool {
+        let item = &self.p.items[id];
+        !item.is_group() && (item.synchronized_itself || item.usage == Usage::Index)
+    }
+
+    fn has_even_item(&self, id: ItemId) -> bool {
+        self.goes_on_even_byte(id) || self.p.items[id].children.iter().any(|&c| self.has_even_item(c))
+    }
+
+    /// Whether the first elementary item of a group has to be on an even byte.
+    fn starts_with_even_item(&self, id: ItemId) -> bool {
+        match self.p.items[id].children.first() {
+            Some(&c) => self.starts_with_even_item(c),
+            None => self.goes_on_even_byte(id),
+        }
+    }
+
+    /// For [`Boundaries::Even`]: the FILLER byte before the item, which one of an odd length has with RIGHT.
+    fn filler_before(&self, id: ItemId) -> u64 {
+        let item = &self.p.items[id];
+        let is_right = item.node.child_named("synchronizedClause").is_some_and(|s| name_of(&s).ends_with("RIGHT"));
+        if !is_right || !self.goes_on_even_byte(id) {
+            return 0;
+        }
+        size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).unwrap_or(0) % 2
+    }
+
+    /// Reports what cannot be laid out with [`Boundaries::Even`] in an item of this size. An item without a layout, and
+    /// so its record, does not run. What is wrong or a point is an error; what only Cobaltite does not do is uncertain.
+    fn has_even_problem(&mut self, id: ItemId, size: Option<u64>) -> bool {
+        let item = &self.p.items[id];
+        let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
+        let redefined = item.redefines.filter(|&t| item.parent.is_none() && self.filler_before(t) != 0);
+        let is_odd_table = item.occurs.is_some() && size.is_some_and(|n| n % 2 != 0);
+        let (certainty, text) = if item.is_group() && item.synchronized_itself && item.usage != Usage::Index {
+            (Certainty::Sure, format!("{name} is a group and has SYNCHRONIZED, which \"may appear only with an elementary item or with the USAGE IS INDEX clause\" (RM/COBOL Language Reference 12, p. 139)"))
+        } else if redefined.is_some() {
+            // The bytes redefined begin with the FILLER (p. 139), before the start of the record as it is here.
+            (Certainty::Unsure, format!("not supported: {name}, which redefines a record of an odd length with SYNCHRONIZED RIGHT, as Cobaltite cannot begin it at the FILLER byte before that (RM/COBOL Language Reference 12, p. 139)"))
+        } else if is_odd_table && self.goes_on_even_byte(id) {
+            // Each occurrence has a FILLER of its own (p. 140), so they are further apart than they are long.
+            (Certainty::Unsure, format!("not supported: {name} with both OCCURS and SYNCHRONIZED and an odd length, as Cobaltite cannot place the FILLER byte which each occurrence gets (RM/COBOL Language Reference 12, pp. 139-140)"))
+        } else if is_odd_table && self.has_even_item(id) {
+            (Certainty::Sure, self.untold("UDT050", &format!("not supported: the table {name}, whose occurrences have an odd length and an item with SYNCHRONIZED in them")))
+        } else {
+            return false;
+        };
+        let node = self.p.items[id].node.clone();
+        self.p.issue(certainty, ids::LAYOUT_ALIGNMENT, &node, text);
+        true
+    }
+
+    /// The refusal of a point of SYNCHRONIZED which no page tells and no level accepts: UDT050, where a FILLER byte goes, or
+    /// UDT051, the boundary of 16 bytes.
+    fn untold(&self, code: &str, place: &str) -> String {
+        // Each code is written out, for the test which looks for the places that ask for a point.
+        let decision = match code {
+            "UDT050" => registry().decide("UDT050", &self.rules.unspecified),
+            _ => registry().decide("UDT051", &self.rules.unspecified),
+        };
+        match decision.noted() {
+            Err(refusal) => refusal.with(place),
+            Ok(value) => unreachable!("{code} has no value, so the registry accepts none: {value}"),
+        }
+    }
+
+    fn even_problem(&mut self, id: ItemId, text: String) {
+        let node = self.p.items[id].node.clone();
+        self.p.issue(Certainty::Sure, ids::LAYOUT_ALIGNMENT, &node, text);
+    }
+
+    /// The items of a group with [`Boundaries::Even`]: one with SYNCHRONIZED begins at the next even byte, and if its
+    /// length is odd a FILLER byte follows it, or goes before it with RIGHT, so that it ends on an even boundary (RM/COBOL
+    /// Language Reference 12, pp. 139-140). A redefinition starts where the item is which it redefines (p. 134), with the
+    /// FILLER byte before that, as "unused character positions ... are included in ... the character positions redefined
+    /// when this data item is the object of a REDEFINES clause" (p. 139).
+    fn group_with_even_items(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
+        let mut next = start;
+        let mut moves = moves;
+        // Whether a group ends at `next`: whether a FILLER byte after it belongs to it is not told.
+        let mut is_after_group = false;
+        for c in self.p.items[id].children.clone() {
+            let (mut at, moved) = match self.p.items[c].redefines {
+                Some(t) => {
+                    let l = self.p.items[t].layout;
+                    let before = self.filler_before(t);
+                    (l.map(|l| l.offset - before), l.is_some_and(|l| l.moves))
+                }
+                None if self.p.items[c].after_gap => (None, moves),
+                None => (next, moves),
+            };
+            let goes_on_even_byte = self.goes_on_even_byte(c);
+            let is_odd = at.is_some_and(|a| a % 2 != 0);
+            if is_odd && self.starts_with_even_item(c) {
+                let name = self.p.items[c].name.clone().unwrap_or_else(|| "FILLER".into());
+                if self.p.items[c].redefines.is_some() {
+                    let text = self.untold("UDT050", &format!("not supported: {name}, which has SYNCHRONIZED at its start and redefines an item at an odd address"));
+                    self.even_problem(c, text);
+                    at = None;
+                } else if goes_on_even_byte && is_after_group {
+                    let text = self.untold("UDT050", &format!("not supported: {name}, which has SYNCHRONIZED after a group which does not end on an even byte"));
+                    self.even_problem(c, text);
+                    at = None;
+                } else if goes_on_even_byte {
+                    at = at.map(|a| a + 1);
+                } else {
+                    let text = self.untold("UDT050", &format!("not supported: the group {name}, which starts with an item with SYNCHRONIZED after an odd number of bytes"));
+                    self.even_problem(c, text);
+                    at = None;
+                }
+            }
+            at = at.map(|a| a + self.filler_before(c));
+            self.place(c, at, moved);
+            let end = self.p.items[c].layout.map(|l| l.offset + l.total()).map(|e| if goes_on_even_byte { e.next_multiple_of(2) } else { e });
+            // A redefinition which is shorter changes nothing.
+            is_after_group = match (next, end) {
+                (Some(n), Some(e)) if e < n => is_after_group,
+                (Some(n), Some(e)) if e == n => is_after_group || self.p.items[c].is_group(),
+                _ => self.p.items[c].is_group(),
+            };
+            next = next.zip(end).map(|(n, e)| n.max(e));
+            moves |= self.moves_others(c);
+        }
+        if self.p.items[id].incomplete {
+            return None;
+        }
+        Some(next? - start?)
+    }
+
     fn group(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
+        if self.is_even() {
+            return self.group_with_even_items(id, start, moves);
+        }
         if self.rules.storage.placing == Some(Placing::SlackInGroup) {
             return self.group_with_slack_inside(id, start, moves);
         }
@@ -308,6 +456,14 @@ impl Layouter<'_> {
     /// What the item is aligned to; `None` if the rules do not tell.
     fn boundary(&self, id: ItemId) -> Option<u64> {
         let item = &self.p.items[id];
+        match self.rules.storage.sync.boundaries {
+            Some(Boundaries::ByUsage) => {}
+            Some(Boundaries::Even) if !self.goes_on_even_byte(id) => return Some(1),
+            Some(Boundaries::Even) => return sync_alignment(&item.usage, 0, self.rules),
+            // Those with the clause, and USAGE INDEX, which can be aligned without it.
+            None if item.synchronized || item.usage == Usage::Index => return None,
+            None => return Some(1),
+        }
         if !item.synchronized {
             return Some(1);
         }

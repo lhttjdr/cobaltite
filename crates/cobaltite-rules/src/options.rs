@@ -1695,6 +1695,8 @@ impl Settings {
                 };
                 for each in settings(directives).expect("the lists of DIALECT, NORM, RM and ACU are directives") {
                     let effect = match by_set(family)(&each, &self.rules) {
+                        // Only a subset of what IBMCOMP given directly does (GUID-FFB75D4D, byc1742952256386).
+                        _ if each.text == "IBMCOMP" && matches!(effect, Effect::Dialect("RM", _)) => rules(&RM_WORD_STORAGE),
                         Effect::Dialect(..) => Effect::None,
                         Effect::Acu(on) => {
                             self.acu = on;
@@ -3581,11 +3583,11 @@ const MF_DIALECTS: &[(&str, &str)] = &[
     // GUID-FFB75D4D of Enterprise Developer and Visual COBOL 3.0 to 11.0, byc1742952256386 of 12.0: 27 directives. That of
     // 2.3 Update 1 and 2 is in MF_DIALECT_CHANGES; before 2.3 Update 1 there is no DIALECT"RM" (RM_CAME_WITH_2_3_UPDATE_1).
     // Its comments name what it does beyond this list: an internal flag for any item in GIVING or RETURNING of CALL, LOCK
-    // MODE IS AUTOMATIC for every file, only a subset of the flags of IBMCOMP, and RM"ANSI" without the directives which
-    // RM"ANSI" sets when given directly (HRCDRHCDIR5R; done by `Settings::take`, which takes it as only itself here). The
-    // first three are not done: DIALECT"RM" is refused by directives of this list which are refused (FILETYPE"21", whose
+    // MODE IS AUTOMATIC for every file, only a subset of the flags of IBMCOMP (done by `Settings::take`: RM_WORD_STORAGE,
+    // T0596), and RM"ANSI" without the directives which RM"ANSI" sets when given directly (HRCDRHCDIR5R; done by
+    // `Settings::take`, which takes it as only itself here). The first two are not done: DIALECT"RM" is refused by directives of this list which are refused (FILETYPE"21", whose
     // file formats no manual describes, among them), and `micro_focus_dialect_rm_by_version` fails when the list stops
-    // refusing it, so that those three are done or refused before DIALECT"RM" is taken (T0595 to T0599).
+    // refusing it, so that those two are done or refused before DIALECT"RM" is taken (T0595 to T0599).
     ("RM", r#"ALIGN"4 FIXED" ASSIGNPRINTER"" COMP"UNPACKED" COMP1"BINARY" COMP2"DECIMAL" COMP5"1" COMP6"3" COPYSEARCH"RM"
         COPYEXT",cbl,CBL" DEFAULTCALLS"1024" DISPLAY"CRT" NOFASTINIT FILETYPE"21" FILESHARE IBMCOMP IDXFORMAT"21" NOOLDINDEX
         NOOPTIONALFILE PARAMCOUNTCHECK PERFORMTYPE"RM" RECMODE"RMCOBOL" RETRYLOCK RM"ANSI" SEQUENTIAL"RECORD" SIGN"TRAILING"
@@ -3958,6 +3960,24 @@ fn micro_focus_dialect_of(dialect: &str, rules: &Rules) -> Option<&'static str> 
 /// Net Express (cyadir of Server Express 2.0 and 2.2 SP1, rhcdir2p of Server Express 4.0 to 5.1 and REUZE Developer 6.0d;
 /// docs/evidence/micro-focus.md, T0592).
 const RM_CAME_WITH_2_3_UPDATE_1: &str = "which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express";
+
+/// [MF] What IBMCOMP is in the list of DIALECT"RM": "only the subset of flags that cause word-storage mode for binary items
+/// in the same manner as RM/COBOL are set" (GUID-FFB75D4D, byc1742952256386). The page names no flags; sjz1742952238557
+/// (GUID-DE0AF376) tells the result, and with DIALECT"RM" all data types behave as in RM/COBOL (ldo1742952238637), version
+/// 12 (HRLHLHDRMF01):
+/// - Words of 2, 4, 8 and 16 bytes for 1 to 4, 5 to 9, 10 to 18 and 19 to 30 digits (RM/COBOL Language Reference 12, p. 143;
+///   User's Guide 12, p. 315).
+/// - The length of BINARY (n) is not raised to the word, which IBMCOMP by itself does and "which is different from RM/COBOL
+///   behavior" (sjz1742952238557).
+/// - SYNCHRONIZED "follows ... RM/COBOL specifications" (the same page): even bytes (Language Reference 12, pp. 139-140).
+pub const RM_WORD_STORAGE: [(&str, &str); 6] = [
+    ("storage.binary.signed", "{ 4 = 2, 9 = 4, 18 = 8, 30 = 16 }"),
+    ("storage.binary.unsigned", "{ 4 = 2, 9 = 4, 18 = 8, 30 = 16 }"),
+    ("storage.comp-5.signed", "{ 4 = 2, 9 = 4, 18 = 8, 30 = 16 }"),
+    ("storage.comp-5.unsigned", "{ 4 = 2, 9 = 4, 18 = 8, 30 = 16 }"),
+    ("storage.binary.given-bytes", "true"),
+    ("storage.sync.boundaries", "\"even\""),
+];
 
 /// What ACU sets (GUID-338E190E, Visual COBOL 8.0): its other effects are those of `Settings::acu`.
 const ACU_SETS: &str = r#"ACUSYNC ACUCOMMENT ACUUNDERSCORE LOCALSOURCEFORMAT MFSYNC"8" ALIGN"8 OPT" COMP5"1" COMP6"3" DISPLAY"CRT"
@@ -4383,8 +4403,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // does not tell the other sizes, nor how it goes with NOIBMCOMP, under which the clause is
         // documentary only (HRLHLHPDF40N). So these items are uncertain with it. NOMFSYNC gives
         // COMP-X back its boundary of 1; COMP and COMP-5 get theirs back with IBMCOMP or NOIBMCOMP.
+        // How it goes with the even boundaries of DIALECT"RM" is not told either, so all items with SYNC are then
+        // uncertain, until IBMCOMP or NOIBMCOMP.
         ("MFSYNC" | "SYNC", None | Some("2" | "4" | "8")) => {
-            rules(&[("storage.sync.comp-x", "\"unknown\""), ("storage.sync.binary", "\"unknown\"")])
+            let mut all = vec![("storage.sync.comp-x", "\"unknown\""), ("storage.sync.binary", "\"unknown\"")];
+            if given.storage.sync.boundaries == Some(crate::Boundaries::Even) {
+                all.push(("storage.sync.boundaries", "\"unknown\""));
+            }
+            rules(&all)
         }
         ("NOMFSYNC" | "NOSYNC", _) if is_plain => rule("storage.sync.comp-x", "1"),
         // "changes SYNC to match ACU programs": a group is aligned on the most restrictive item with
@@ -4411,12 +4437,15 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // start of the record: "S9(5) ... would be aligned to the next nearest 4-byte boundary" (lhclan,
         // HRLHLHCLANU936, and the example of HRLHLHCLANU938). COMP-X is not changed by it (HRLHLHCLANU943). Before
         // a POINTER, PROCEDURE-POINTER or POINTER-32 with SYNC "padding bytes can be generated" (HRLHLHCLANU944,
-        // 945, GUID-1DBCBAE5), and no page tells how many, nor for INDEX, COMP-1 and COMP-2.
+        // 945, GUID-1DBCBAE5), and no page tells how many, nor for INDEX, COMP-1 and COMP-2. The bytes which BINARY (n)
+        // gives are raised to the next word (HRLHLHPDF40Q). DIALECT"RM" sets other rules for it: RM_WORD_STORAGE.
         ("IBMCOMP", _) if is_plain => rules(&[
             ("storage.binary.signed", "{ 4 = 2, 9 = 4, 18 = 8 }"),
             ("storage.binary.unsigned", "{ 4 = 2, 9 = 4, 18 = 8 }"),
             ("storage.comp-5.signed", "{ 4 = 2, 9 = 4, 18 = 8 }"),
             ("storage.comp-5.unsigned", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.binary.given-bytes", "\"next-word\""),
+            ("storage.sync.boundaries", "\"by-usage\""),
             ("storage.sync.binary", "\"size\""),
             ("storage.sync.address", "\"unknown\""),
             ("storage.sync.index", "\"unknown\""),
@@ -4434,6 +4463,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             ("storage.binary.unsigned", "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
             ("storage.comp-5.signed", "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
             ("storage.comp-5.unsigned", "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.binary.given-bytes", "true"),
+            ("storage.sync.boundaries", "\"by-usage\""),
             ("storage.sync.binary", "1"),
             ("storage.sync.address", "1"),
             ("storage.sync.index", "1"),
@@ -7173,6 +7204,29 @@ mod tests {
             // COMP"UNPACKED" of the list (T0603), with COMP2"DECIMAL" of it, which COMP-2 items keep apart.
             assert_eq!((s.rules.storage.comp, s.rules.storage.comp_2), (Some(crate::Comp::Unpacked), Some(crate::Comp2::Decimal)), "{syntax}");
             assert_ne!(s.rules.storage.index, ansi.rules.storage.index, "{syntax}");
+            // IBMCOMP of the list sets only words as those of RM/COBOL (GUID-FFB75D4D, byc1742952256386): BINARY (n) is not
+            // raised and SYNCHRONIZED is that of RM/COBOL (sjz1742952238557). The rule file with which programs are tested
+            // has the same.
+            let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml");
+            let tested = Rules::load(&[file.to_string()], std::path::Path::new("")).unwrap().storage;
+            let words = |s: &crate::Storage| {
+                let binaries = [&s.signed_binary, &s.unsigned_binary, &s.signed_native, &s.unsigned_native].map(Clone::clone);
+                (binaries, s.given_binary_bytes, s.sync.clone())
+            };
+            assert_eq!(words(&s.rules.storage), words(&tested), "{syntax}");
+            assert_eq!((tested.given_binary_bytes, tested.sync.boundaries), (Some(crate::GivenBytes::Exact), Some(crate::Boundaries::Even)));
+            assert_eq!([4, 5, 9, 10, 18, 19, 30, 31].map(|n| tested.signed_binary.as_ref().unwrap().get(n)), [Some(2), Some(4), Some(4), Some(8), Some(8), Some(16), Some(16), None]);
+            // IBMCOMP and NOIBMCOMP given afterwards are those of any other program (HRCDRHCDIR3M, HRLHLHPDF40Q), and how
+            // MFSYNC goes with the even bytes no page tells (HRCDRHCDIR83).
+            for (after, expected) in [
+                ("IBMCOMP", (Some(crate::GivenBytes::NextWord), Some(crate::Boundaries::ByUsage))),
+                ("NOIBMCOMP", (Some(crate::GivenBytes::Exact), Some(crate::Boundaries::ByUsage))),
+                ("MFSYNC", (Some(crate::GivenBytes::Exact), None)),
+            ] {
+                let mut s = s.clone();
+                assert_eq!(s.apply(&Line::Set(after.into()), Place::BeforeAll), [""; 0], "{syntax} {after}");
+                assert_eq!((s.rules.storage.given_binary_bytes, s.rules.storage.sync.boundaries), expected, "{syntax} {after}");
+            }
         }
     }
 

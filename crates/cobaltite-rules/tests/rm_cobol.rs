@@ -3,7 +3,7 @@
 //! stays unknown, and the comments of rules/RM-run.toml and rules/RM.toml say why.
 
 use cobaltite_rules::{
-    AdvancingNames, ByValue, Comp, Comp1, Dialect, DivisionByZero, EmbeddedSign, Evidence, FirstValue, InvalidZoned, MissingForUpdate, Objects,
+    AdvancingNames, Boundaries, ByValue, Comp, Comp1, Dialect, DivisionByZero, EmbeddedSign, Evidence, FirstValue, InvalidZoned, MissingForUpdate, Objects,
     Recursion, ReturnCode, Rules, SameArea, Screens, Surroundings, UsageSize, ZonedMoves,
 };
 
@@ -26,10 +26,11 @@ fn storage() {
     assert_eq!(s.usage("COMPUTATIONAL-6"), Some(&UsageSize::TwoDigitsPerByte));
     // The signs in a digit of Table 42 (UG p. 458; LRM p. 138, Table 13).
     assert_eq!(s.embedded_sign, Some(EmbeddedSign::Ebcdic));
-    // SYNCHRONIZED pads an item of any usage and an odd length to an even one (LRM pp. 139-140),
-    // which the rules cannot say.
+    // SYNCHRONIZED puts an item of any usage on an even byte and pads an odd length (LRM pp. 139-140), so the
+    // rules for each usage do not count.
+    assert_eq!(s.sync.boundaries, Some(Boundaries::Even));
     let missing = rm().missing();
-    assert!(missing.contains(&"storage.sync.characters") && missing.contains(&"storage.sync.binary"), "{missing:?}");
+    assert!(!missing.iter().any(|k| k.starts_with("storage.sync.") || *k == "storage.placing"), "{missing:?}");
 }
 
 /// The rules for executing programs which the manuals tell.

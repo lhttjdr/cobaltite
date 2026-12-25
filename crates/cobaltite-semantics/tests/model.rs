@@ -441,6 +441,130 @@ fn micro_focus_sync_with_ibmcomp() {
     assert_eq!(mf_after_one_byte("$SET IBMCOMP NOIBMCOMP", "PIC S9(5) COMP"), "B 1+3");
 }
 
+/// BINARY (n) with IBMCOMP: "the value is adjusted, if necessary, to the next word storage number of bytes that is equal or
+/// greater" (HRLHLHPDF40Q), so 2, 4, 8 or 16 (HRLHLHCLANU935); with NOIBMCOMP it is n.
+#[test]
+fn micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q() {
+    for (n, word) in [(1, 2), (2, 2), (3, 4), (4, 4), (5, 8), (8, 8), (9, 16), (16, 16)] {
+        for usage in ["BINARY", "COMP", "COMP-4", "COMP-5"] {
+            let data = format!("01 R PIC 9 {usage}({n}).");
+            assert_eq!(mf_layouts("$SET IBMCOMP", &data), [format!("R 0+{word}")], "{data}");
+            assert_eq!(mf_layouts("$SET IBMCOMP NOIBMCOMP", &data), [format!("R 0+{n}")], "{data}");
+            assert_eq!(mf_layouts("", &data), [format!("R 0+{n}")], "{data}");
+        }
+    }
+    // SYNC then goes by the word (HRLHLHCLANU936), and is documentary without IBMCOMP; the bytes which a group gives are raised too.
+    for (n, word) in [(1, 2), (3, 4), (5, 8)] {
+        assert_eq!(mf_after_one_byte("$SET IBMCOMP", &format!("PIC 9 BINARY({n})")), format!("B {word}+{word}"));
+        assert_eq!(mf_after_one_byte("", &format!("PIC 9 BINARY({n})")), format!("B 1+{n}"));
+    }
+    // The boundaries are of 2, 4 and 8 bytes (HRLHLHCLANU935; records go on 8, HRLHLHCLANU937): none is told for the word of 16, the point UDT051.
+    for n in [9, 16] {
+        assert_eq!(mf_after_one_byte("$SET IBMCOMP", &format!("PIC 9 BINARY({n})")), "B ?");
+        assert_eq!(mf_after_one_byte("", &format!("PIC 9 BINARY({n})")), format!("B 1+{n}"));
+    }
+    assert_eq!(mf_layouts("$SET IBMCOMP", "01 R USAGE COMP(3). 05 A PIC 9."), ["R 0+4", "A 0+4"]);
+}
+
+/// Micro Focus with the storage of DIALECT"RM", which is itself refused by other directives of its list.
+fn rm_model(source: &str) -> Model {
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml");
+    let rules = cobaltite_semantics::Rules::load(&[file.to_string()], std::path::Path::new("")).unwrap();
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}", results.errors);
+    analyze(&results.tree.unwrap(), Options { rules: rules.into(), ..Options::of(Dialect::MicroFocus) })
+}
+
+fn rm_layouts(directives: &str, data: &str) -> Vec<String> {
+    let m = rm_model(&format!("{directives}\n{}", program(data, "")));
+    let shown = |i: &cobaltite_semantics::DataItem| match i.layout {
+        None => format!("{} ?", i.name.as_deref().unwrap_or("FILLER")),
+        Some(l) => format!("{} {}+{}{}", i.name.as_deref().unwrap_or("FILLER"), l.offset, l.size, if l.occurrences == 1 { String::new() } else { format!(" x{}", l.occurrences) }),
+    };
+    m.programs[0].items.iter().map(shown).collect()
+}
+
+/// DIALECT"RM": words of 2, 4, 8 and 16 bytes (RM/COBOL Language Reference 12, p. 143; GUID-FFB75D4D), BINARY (n) of n bytes,
+/// "different" from IBMCOMP (sjz1742952238557; HRLHLHDRMF01U909: n from 1 to 16).
+#[test]
+fn micro_focus_dialect_rm_binary_sizes_sjz1742952238557() {
+    for usage in ["BINARY", "COMP", "COMP-4", "COMP-5"] {
+        for (digits, bytes) in [(1, 2), (4, 2), (5, 4), (9, 4), (10, 8), (18, 8), (19, 16), (30, 16)] {
+            for sign in ["", "S"] {
+                assert_eq!(rm_layouts("", &format!("01 R PIC {sign}9({digits}) {usage}.")), [format!("R 0+{bytes}")], "{sign}{digits} {usage}");
+            }
+        }
+        for n in 1..=16 {
+            assert_eq!(rm_layouts("", &format!("01 R PIC 9 {usage}({n}).")), [format!("R 0+{n}")], "{usage}");
+        }
+    }
+    // n is "1 or more and 16 or less" (HRLHLHDRMF01U909).
+    for n in [0, 17] {
+        assert_eq!(rm_layouts("", &format!("01 R PIC 9 BINARY({n}).")), ["R ?"], "{n}");
+    }
+    // The bytes of a group are for its binary items without their own (HRLHLHDRMF01U909).
+    assert_eq!(rm_layouts("", "01 R USAGE COMP(3). 05 A PIC 9. 05 B PIC 9 BINARY(1). 05 G BINARY. 10 C PIC 9."), ["R 0+7", "A 0+3", "B 3+1", "G 4+3", "C 4+3"]);
+}
+
+/// SYNCHRONIZED of DIALECT"RM" "follows ... RM/COBOL specifications" (sjz1742952238557): an item of any usage begins on an
+/// even byte, and one of an odd length has a FILLER byte after it, or before it with RIGHT (RM/COBOL Language Reference 12,
+/// pp. 139-140). USAGE INDEX is so without the clause (pp. 140, 145).
+#[test]
+fn micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557() {
+    let after_one = |usage: &str| rm_layouts("", &format!("01 R. 05 A PIC X. 05 B {usage}. 05 C PIC X."));
+    for (usage, b, c) in [
+        ("PIC S9(4) COMP SYNC", "2+2", 4),
+        ("PIC S9(9) BINARY SYNC LEFT", "2+4", 6),
+        ("PIC S9(18) COMP-5 SYNC", "2+8", 10),
+        ("PIC 9 BINARY(1) SYNC", "2+1", 4),
+        ("PIC 9 BINARY(1) SYNC RIGHT", "3+1", 4),
+        ("PIC S9(4) COMP SYNC RIGHT", "2+2", 4),
+        ("PIC X(3) SYNC", "2+3", 6),
+        ("PIC X(3) SYNCHRONIZED RIGHT", "3+3", 6),
+        ("PIC S9(5) COMP-3 SYNC", "2+3", 6),
+        ("PIC X(4) COMP-X SYNC", "2+4", 6),
+        ("PIC X(4)", "1+4", 5),
+        ("PIC S9(4) COMP", "1+2", 3),
+        ("POINTER SYNC", "2+4", 6),
+        ("INDEX", "2+4", 6),
+        ("INDEX SYNC", "2+4", 6),
+    ] {
+        assert_eq!(after_one(usage), [format!("R 0+{}", c + 1), "A 0+1".into(), format!("B {b}"), format!("C {c}+1")], "{usage}");
+    }
+    // The FILLER byte counts in the group, and with each occurrence of a table.
+    assert_eq!(rm_layouts("", "01 R. 05 A PIC X(3) SYNC."), ["R 0+4", "A 0+3"]);
+    assert_eq!(rm_layouts("", "01 R. 05 T OCCURS 3. 10 A PIC X. 10 B PIC 9(4) COMP SYNC."), ["R 0+12", "T 0+4 x3", "A 0+1", "B 2+2"]);
+    assert_eq!(rm_layouts("", "01 R. 05 A PIC X. 05 B PIC 9(4) COMP SYNC OCCURS 3."), ["R 0+8", "A 0+1", "B 2+2 x3"]);
+    // A group on an even byte whose first item has it, and a redefinition of an item on one.
+    assert_eq!(rm_layouts("", "01 R. 05 A PIC XX. 05 G. 10 B PIC 9 COMP SYNC."), ["R 0+4", "A 0+2", "G 2+2", "B 2+2"]);
+    assert_eq!(rm_layouts("", "01 R. 05 A PIC XX. 05 B REDEFINES A PIC 9 COMP SYNC."), ["R 0+2", "A 0+2", "B 0+2"]);
+    // A redefinition has the FILLER byte before an item with RIGHT too, as "unused character positions" are "included in"
+    // those redefined (p. 139).
+    assert_eq!(rm_layouts("", "01 R. 05 A PIC X(3) SYNC RIGHT. 05 B REDEFINES A PIC X(4)."), ["R 0+4", "A 1+3", "B 0+4"]);
+    assert_eq!(rm_layouts("", "01 R. 05 Z PIC X. 05 A PIC X(3) SYNC RIGHT. 05 B REDEFINES A PIC 9(4) COMP SYNC. 05 C PIC X."), ["R 0+7", "Z 0+1", "A 3+3", "B 2+2", "C 6+1"]);
+    assert_eq!(rm_layouts("", "01 R. 05 A PIC X(3) SYNC. 05 B REDEFINES A PIC X(4). 05 C PIC X."), ["R 0+5", "A 0+3", "B 0+4", "C 4+1"]);
+    // After a group: on an even byte there is no FILLER to place, on an odd one no page tells whether it is in the group (UDT050).
+    assert_eq!(rm_layouts("", "01 R. 05 G. 10 A PIC XX. 05 B PIC 9 COMP SYNC."), ["R 0+4", "G 0+2", "A 0+2", "B 2+2"]);
+    assert_eq!(rm_layouts("", "01 R. 05 G. 10 A PIC X. 05 B PIC 9 COMP SYNC."), ["R ?", "G 0+1", "A 0+1", "B ?"]);
+    assert_eq!(rm_layouts("", "01 R. 05 G. 10 A PIC X. 05 Z PIC XX. 05 B PIC 9 COMP SYNC."), ["R 0+6", "G 0+1", "A 0+1", "Z 1+2", "B 4+2"]);
+    // What Cobaltite does not do is no problem of the program, but uncertain.
+    for (data, what) in [
+        ("01 R. 05 A PIC X(3) SYNC OCCURS 2.", "not supported: A with both OCCURS and SYNCHRONIZED and an odd length"),
+        ("01 R PIC X(3) SYNC RIGHT. 01 S REDEFINES R PIC X(4).", "not supported: S, which redefines a record of an odd length with SYNCHRONIZED RIGHT"),
+    ] {
+        let m = rm_model(&program(data, ""));
+        let found: Vec<_> = m.programs[0].issues.iter().filter(|i| i.text.starts_with("not supported")).map(|i| (i.certainty, i.text.starts_with(what))).collect();
+        assert_eq!(found, [(Certainty::Unsure, true)], "{data}");
+    }
+    // COMP"UNPACKED", which the dialect sets too, has odd lengths.
+    assert_eq!(rm_layouts("$SET COMP\"UNPACKED\"", "01 R. 05 A PIC X. 05 B PIC 9(3) COMP SYNC. 05 C PIC X."), ["R 0+7", "A 0+1", "B 2+3", "C 6+1"]);
+    // MFSYNC and ACUSYNC change SYNC in a way no page tells for it: uncertain.
+    for set in ["$SET MFSYNC", "$SET ACUSYNC"] {
+        assert_eq!(rm_layouts(set, "01 R. 05 A PIC X. 05 B PIC 9(4) COMP SYNC."), ["R ?", "A 0+1", "B ?"], "{set}");
+    }
+}
+
 /// MFSYNC aligns COMP, COMP-X and COMP-5 of 2, 4 and 8 bytes by their size (HRCDRHCDIR83); the page
 /// does not tell the other sizes, nor how it goes with NOIBMCOMP (HRLHLHPDF40N).
 #[test]

@@ -1179,12 +1179,18 @@ impl<'a> Lowerer<'a> {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
+                // What Cobaltite does not do with SYNCHRONIZED of RM/COBOL in this record (`layout.rs` of cobaltite-semantics).
+                let not_done = self.program.issues.iter().find(|x| {
+                    let is_in_record = || (0..p.items.len()).any(|n| Rc::ptr_eq(&p.items[n].node, &x.node) && p.record_of(n) == i);
+                    x.certainty == Certainty::Unsure && x.id == sem::ids::LAYOUT_ALIGNMENT && x.text.starts_with("not supported: ") && is_in_record()
+                });
                 let dynamic = self.dynamic_length_refused(i);
                 let text = match (string.map(|p| upper(&p)), why) {
                     // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
                     _ if dynamic.is_some() => dynamic.expect("it is some"),
                     (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
+                    _ if not_done.is_some() => not_done.expect("it is some").text.clone(),
                     _ => format!("the length of {name} is not known"),
                 };
                 self.fail(Error { position: position(&item.node), text });
@@ -1788,7 +1794,12 @@ impl<'a> Lowerer<'a> {
             Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
             Some(_) => {}
         }
-        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed | Usage::Decimal | Usage::Unpacked);
+        // Of any usage where the boundary is an even byte for all, and USAGE INDEX without the clause too: RM/COBOL.
+        let is_even = self.program.settings.rules.storage.sync.boundaries == Some(cobaltite_rules::Boundaries::Even);
+        let is_aligned = |i: &sem::DataItem| match is_even {
+            true => i.synchronized || i.usage == Usage::Index,
+            false => i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed | Usage::Decimal | Usage::Unpacked),
+        };
         if (0..items.len()).any(|i| is_aligned(&items[i]) && !items[i].is_group() && self.program.record_of(i) == record) {
             return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
         }
@@ -2072,7 +2083,8 @@ impl<'a> Lowerer<'a> {
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which
         // does not fit into them, which fewer bytes than the picture needs allow.
-        if let Some(bytes) = item.usage.given_bytes() {
+        // With IBMCOMP the bytes are those of the next word.
+        if let Some(bytes) = item.usage.given_bytes().and_then(|n| sem::given_binary_size(n, &self.program.settings.rules)) {
             let Usage::Other(text) = &item.usage else { return no(format!("has USAGE {}", usage())) };
             let base = text.split('(').next().unwrap_or_default().trim();
             let is_native = matches!(base, "COMP-5" | "COMPUTATIONAL-5");

@@ -194,7 +194,7 @@ RM/COBOL のレイアウトは User's Guide 第 2 版の付録 C によります
 - `COMP` は 1 バイトに 1 桁で、符号は別の 1 バイト。
 - `COMP-1` は 2 バイト。
 - `COMP-6` は 1 バイトに 2 桁で符号なし。
-- `SYNCHRONIZED` のある項目は拒否します。どの用途の項目も偶数長に埋めますが（Language Reference Manual、pp. 139–140）、規則ではそれを表せないためです。
+- `SYNCHRONIZED` のある項目はどの用途でも、また `INDEX` 項目も、偶数バイトから始まり、長さが奇数なら FILLER が 1 バイト入ります（Language Reference Manual、pp. 139–140、145。テスト `synchronized_on_even_bytes`）。`RIGHT` のある項目の再定義は、その前のバイトも含みます（139 ページ）。拒否するもの：そのバイトの位置を書いたページがない四つの配置（UDT050）、奇数長の項目にこの句と `OCCURS` の両方があるもの、`RIGHT` のあるそのようなレコードの再定義。
 
 RM/COBOL の特殊レジスタはあります（pp. 14–21）。
 

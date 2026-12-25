@@ -1521,3 +1521,26 @@ The filename mapping applies to the name which `ASSIGN-PRINTER()` takes from the
   - Opened on docs.rocketsoftware.com: ASSIGN-PRINTER (vfh1743705993427) and Run-time Behavior - General (ydg1743705977215) of Enterprise Developer 9.0: the sentences of the local pages, nothing more.
   - Bing: `"ASSIGN-PRINTER" "PRINT-EXT" COBOL directive` and `"ASSIGN-PRINTER" COBOL 编译指令 打印机 文件名 大小写` (the result entries of the first came without text), `Micro Focus COBOL PRINT-EXT directive extension ASSIGN-PRINTER file name`: only unrelated pages.
   - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
+
+<a id="mf-dialect-rm-storage-t0596"></a>
+
+## RM/COBOL and DIALECT"RM": the FILLER byte of SYNCHRONIZED (T0596, 2026-12-26)
+
+No page tells where the FILLER byte goes for the first item of a group after an odd number of bytes, for an item after a group which does not end on an even byte, for occurrences of an odd length, and for a redefinition at an odd address. These are the point UDT050. The rest of the clause and the sizes of binary items are settled by the pages below.
+
+- Local manuals that answered:
+  - Language Reference of RM/COBOL 12: p. 134 (a redefinition starts at data-name-2), pp. 139-140 (even bytes, the FILLER byte, each occurrence synchronized, only elementary items or `INDEX`), p. 143 (2, 4, 8 and 16 bytes), p. 145 (`INDEX`). User's Guide 12: p. 315.
+  - Micro Focus: GUID-FFB75D4D, byc1742952256386, sjz1742952238557, GUID-DE0AF376, HRLHLHDRMF01U909 (n of `BINARY (n)` from 1 to 16), HRLHLHPDF40Q and HRLHLHCLANU935 (the next word with `IBMCOMP`).
+- p. 139 also settles a redefinition of an item with `RIGHT`: the unused character positions are included in "the character positions redefined when this data item is the object of a REDEFINES clause", so it begins at the FILLER byte.
+- Local manuals that do not tell the four layouts: the manuals of RM/COBOL 7.5, 8.0 and 9, and those of 12 with the supplements 12.07 to 12.14 (`SYNCHRONIZED`, implied FILLER, even byte).
+- Browser (Playwright, headless Chromium, 2026-12-26):
+  - Yahoo! JAPAN, `"RM/COBOL" SYNCHRONIZED句 偶数 バイト境界 FILLER 集団項目`: BKRFRFDATAS046 of Enterprise Developer 2.2 Update 2 (opened). It is the clause of ACUCOBOL-GT, whose RM/COBOL compatibility mode affects binary items only, while RM/COBOL pads any usage; so it is no evidence for RM/COBOL. The other hits were pages on the environment division, an error message list whose Japanese text could not be extracted, and help indexes.
+  - Yahoo! JAPAN in English: IBM, a GnuCOBOL guide and unrelated pages.
+  - Bing in English and Chinese (`"RM/COBOL" SYNCHRONIZED 子句 偶数字节 边界 FILLER 组项`): unrelated pages only.
+  - DuckDuckGo: image challenge, not passed. Google: `/sorry/` (HTTP 429), not bypassed.
+
+Under plain `IBMCOMP` no page tells the boundary of a `SYNCHRONIZED` item of 16 bytes, `BINARY (9)` to `BINARY (16)` (UDT051):
+
+- Local manuals: HRLHLHCLANU935 (storage of up to 16 bytes, natural boundaries of 2, 4 and 8), HRLHLHCLANU936 (the boundary for the storage of the item, with an example of 4), HRLHLHCLANU937 (records on 8), HRLHLHPDF40N, HRCDRHCDIR3M, HRCDRHCDIR83 (`MFSYNC`: 2, 4 and 8), HRCDRHCDIR14 (`ALIGN"16 OPT"`, for level 01 and 77 only); "16-byte boundary" and its Japanese forms in all sets under `reference/micro-focus/`: no other hit.
+- Yahoo! JAPAN, `Micro Focus COBOL IBMCOMP SYNCHRONIZED BINARY 16 バイト 境界 語記憶モード`: cyadir of SE 5.0, HRCDRHCDIR0W of VC 5.0, lrclan of SE 4.0 and help indexes of ED 2.3 Update 1, sets which are in `reference/`, and the COBOL converter of Oracle. In English (`"IBMCOMP" SYNCHRONIZED "16-byte" boundary Micro Focus COBOL word-storage`): a GnuCOBOL document only.
+- Bing: no results for the English query; unrelated pages (Microsoft, Wikipedia) for `Micro Focus COBOL IBMCOMP SYNCHRONIZED 16 字节 边界 字存储模式`. DuckDuckGo: image challenge, not passed. Google: `/sorry/` (HTTP 429), not bypassed.

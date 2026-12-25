@@ -1,7 +1,7 @@
 //! How much storage elementary items take. The numbers are in the rules of each
 //! compiler, see `cobaltite-rules`.
 
-use cobaltite_rules::{Alignment, Rules, Sizes, UsageSize};
+use cobaltite_rules::{Alignment, Boundaries, GivenBytes, Rules, Sizes, UsageSize};
 
 use crate::picture::{Category, Picture};
 
@@ -174,6 +174,16 @@ pub enum NoSize {
     Unknown(String),
 }
 
+/// The bytes which an item of `BINARY (n)` and the like takes; `None` if the rules have no such usage.
+pub fn given_binary_size(n: u64, rules: &Rules) -> Option<u64> {
+    match rules.storage.given_binary_bytes? {
+        GivenBytes::None => None,
+        GivenBytes::Exact => Some(n),
+        // The words of table 1 of HRLHLHCLANU935, and the "next word storage number of bytes" of HRLHLHPDF40Q.
+        GivenBytes::NextWord => [2, 4, 8, 16].into_iter().find(|&word| n <= word),
+    }
+}
+
 /// Bytes taken by one elementary item, or why that cannot be told.
 pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rules: &Rules) -> Result<u64, NoSize> {
     let s = &rules.storage;
@@ -214,9 +224,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
             let Some(bytes) = usage.given_bytes() else {
                 return Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes")));
             };
-            if s.given_binary_bytes != Some(true) {
-                return Err(unknown(&format!("USAGE {u}")));
-            }
+            let bytes = given_binary_size(bytes, rules).ok_or_else(|| unknown(&format!("USAGE {u}")))?;
             return match picture {
                 Some(p) if p.is_numeric() => Ok(bytes),
                 _ => wrong(format!("USAGE {u} needs a numeric picture")),
@@ -291,14 +299,27 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
     })
 }
 
+/// Whether SYNCHRONIZED puts an item of BINARY (n) of this size on a boundary which no page tells: one of 16 bytes with
+/// IBMCOMP (the point UDT051). The boundaries of its words are of 2, 4 and 8 bytes (HRLHLHCLANU935).
+pub(crate) fn has_untold_boundary(usage: &Usage, size: u64, rules: &Rules) -> bool {
+    let s = &rules.storage.sync;
+    let by_size = s.boundaries == Some(Boundaries::ByUsage) && s.groups_unchanged.is_some() && s.binary == Some(Alignment::Size);
+    by_size && size > 8 && usage.given_bytes().is_some()
+}
+
 /// The boundary a SYNCHRONIZED item of this size is put on; `None` if it is
 /// not known.
 pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
     let s = &rules.storage.sync;
+    match s.boundaries? {
+        // Of any usage, unless a directive leaves open where groups go (ACUSYNC).
+        Boundaries::Even => return s.groups_unchanged.map(|_| 2),
+        Boundaries::ByUsage => {}
+    }
     let alignment: Option<&Alignment> = match usage {
         // By `storage.sync.characters`: for ACUCOBOL-GT "Only data items whose underlying
         // representation is binary are affected by the SYNCHRONIZED clause" (5.7.1.11 of its
-        // Reference Manual of 8.1.3), so not Decimal. RM/COBOL pads them (LRM pp. 139-140).
+        // Reference Manual of 8.1.3), so not Decimal.
         Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Decimal | Usage::Unpacked | Usage::Bit => {
             return s.characters.as_ref().and_then(|a| match a {
                 Alignment::Bytes(n) => Some(*n),
@@ -308,6 +329,9 @@ pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
         // Where the groups around such an item go is not known, nor so where the item goes.
         _ if s.groups_unchanged.is_none() => return None,
         Usage::Binary | Usage::NativeBinary => s.binary.as_ref(),
+        // BINARY (n) and the like are such items, of n bytes or of the next word (HRLHLHPDF40Q).
+        Usage::Other(_) if has_untold_boundary(usage, size, rules) => return None,
+        Usage::Other(_) if usage.given_bytes().is_some() => s.binary.as_ref(),
         Usage::CompX => s.comp_x.as_ref(),
         Usage::Float => s.float.as_ref(),
         Usage::Double => s.double.as_ref(),
