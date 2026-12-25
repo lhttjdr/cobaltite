@@ -19,6 +19,7 @@ claims: research first; then SQLERRD(1) sites in runtime/description sql (after 
 From docs/todo.md (todo.md:755), found untagged by the T0448/T0451/T0449 review (2026-12-25). Pro*COBOL: SQLERRD(1) open item. Research first where the manual is unclear; tests naming the page; docs en/zh/ja.
 
 ## Time
+- 2026-12-25 11:45 → (open) research-agent
 
 ## Log
 

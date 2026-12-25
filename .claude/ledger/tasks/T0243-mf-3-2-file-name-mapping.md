@@ -14,7 +14,7 @@ depends: [T0240]
 claims: crates/cobaltite-runtime/src/files.rs (MappingVersion), its tests, docs files mapping en/zh/ja
 evidence: [3kranger BB243390044.15145/51 (System Reference Vol 1, Issue 2 Apr 1994, Ch 11 Operation); /59 (Ch 13); BB243390051.15068/7; BB243390049.15066/24; OC 4.1 fhname 2.3]
 commits: []
-updated: 2026-12-23 02:56
+updated: 2026-12-25 11:45
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ From T0240: `MappingVersion::of("3.2")` (cobaltite-runtime/src/files.rs) falls b
 
 ## Time
 - 2026-12-23 02:50 → 02:56 manual-researcher (6 min)
+- 2026-12-25 11:45 → (open) manual-researcher
 
 ## Log
 
@@ -30,6 +31,8 @@ From T0240: `MappingVersion::of("3.2")` (cobaltite-runtime/src/files.rs) falls b
 - 2026-12-23 02:50 manual-researcher: started; reading files.rs MappingVersion and 3.2 manuals
 - 2026-12-23 02:55 manual-researcher: found the 3.2 System Reference Vol 1 (3kranger BB243390044.15145, Issue 2 Apr 1994); Ch 11 p.51 = fhname 2.3 of OC 4.1; progress 40% (research done, no code/docs)
 - 2026-12-23 02:56 manual-researcher: stopped by the PM; Result written, nothing committed
+- 2026-12-25 11:45 manual-researcher: resumed (research step only, no product code per brief)
+- 2026-12-25 11:58 manual-researcher: re-fetched BB243390044.15145 pages 1-94 (scratchpad lost); p.51 + p.59 confirm the earlier reading; main.1 of 3.2.20 lists "COBOL System Reference (Issue 2, April 1994)" = this book. Now checking 2.3 U2 ja mapping pages (level 18 also borrows ED 3.0+ BKFHFHNAMEU002)
 
 ## Result
 

@@ -6,6 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- 2026-12-25 11:50 T0144 procobol-engineer (koopa-rs-t0144-openesql-odbc-run): check, description/interp/java sql tests, odbc-test.sh
+- 2026-12-25 11:58 T0480 grammar-engineer (koopa-rs-t0480-gc-literal-separator-rest): review fixes, tests + golden full
 - 2026-12-25 11:34 T0361 runtime-engineer (koopa-rs-t0361-ub-arith-display): check + rules/interp/semantics/ir tests
 - 2026-12-25 11:43 T0455 procobol-engineer (koopa-rs-t0455-plsql-char-bytes): check + plsql/description tests, oracle-test (task slot)
 

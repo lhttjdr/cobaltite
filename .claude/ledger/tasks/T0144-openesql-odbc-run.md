@@ -15,7 +15,7 @@ depends: [T0131]
 claims: [OpenESQL runtime (ODBC connection, CONNECT, SQLCODE mapping, host binding), [database] kind for OpenESQL, docs/{,zh/,ja/}input.md OpenESQL running, compatibility.md OpenESQL rows]
 evidence: [docs/input.md "#### A database through ODBC" and evidence.md#openesql-odbc (T0063, in main), T0131 eb75cf640 (WITH PROMPT, NO PROMPT, [NOPLAN], INIT=S/X); test list in tasks/done/T0063-openesql-odbc.md Result]
 commits: [d927d45c6, 1627aabb3]
-updated: 2026-12-22 03:58
+updated: 2026-12-25 11:45
 ---
 ## Brief
 
@@ -26,6 +26,7 @@ L task: first report a split if it does not fit one session (e.g. connection+CON
 ## Time
 - 2026-12-22 02:53 → 03:39 procobol-engineer (46 min)
 - 2026-12-22 03:48 → 03:57 procobol-engineer (9 min)
+- 2026-12-25 11:45 → (open) procobol-engineer
 
 ## Log
 - 2026-12-22 02:53 procobol-engineer: started; reading T0063/T0131 docs and test list
@@ -35,6 +36,7 @@ L task: first report a split if it does not fit one session (e.g. connection+CON
 - 2026-12-22 03:46 reviewer: d927d45c6 changes requested: (1) PICXBINDING non-default taken but ignored with ODBC: always trims and binds VARCHAR (options.rs:1866-1867, driver.rs:126); (2) CLOSE gives SQLCODE 0 for a cursor not open or closed by COMMIT, a guess (to_odbc.rs:215-220); (3) COMP-1/COMP-2 bound as SQL_DECIMAL of exponent text, scale > precision (driver.rs:118-124); (4) SQLGetData SUCCESS_WITH_INFO other than 01004 takes 8191 bytes (driver.rs:315); (5) UID/PWD not brace-quoted (odbc.rs:324); minor: SELECT INTO drops fetch warnings, ANSI92ENTRY re-OPEN executes before refusal, RESET-current-leaves-none unsourced; no NULL/indicator/truncation/COMMIT-cursor DB tests. Rules OK (Cargo.lock, en/zh/ja, Java NOT_YET, no vendor comparison).
 - 2026-12-22 03:48 procobol-engineer: review round 1 started (5 fixes, minors, doubts, a-c)
 - 2026-12-22 03:57 procobol-engineer: commit 1627aabb3 (wrap-up): bugs 1-5 fixed (PICXBINDING non-default and COMP-1/2 refused with ODBC, docs drop the SQL_VARCHAR claim; CLOSE of a cursor not open refused; SQLGetData uses the indicator when it fits; UID/PWD brace-quoted, test user_and_password_in_braces_bcj1764777205979); (a) tsql line; (b) input.md check list: SQL Server/MySQL/Db2 not checked; (c) odbc-test.sh prints Skipped: and exits 0. EC2: odbc-test.sh 5/5 + 4/4, interp sql 116/116, java sql 117/117, workspace check 0 warnings, cli --features odbc clean. EC2 target removed. progress 80 (5 bugs + a-c of 5+4 minors/doubts done; minors and doubts left). Handed back on PM wrap-up.
+- 2026-12-25 11:45 procobol-engineer: round 2 started: merge origin/main 62c1b2e6a, then minors and doubts from the Log
 ## Result
 
 Part 1 done (connection + CONNECT + SQLCODE + basic statements), commit d927d45c6 on branch t0144-openesql-odbc-run (from eb75cf640).
