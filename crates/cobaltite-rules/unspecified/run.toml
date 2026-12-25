@@ -81,3 +81,17 @@ scope = "RM"
 what = "whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names)"
 searched = "RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper case, neither tells the case of a literal; the manuals of 7.5, 8.0 and 9 too (docs/evidence/README.md#rm-run-rules)"
 values = ["any-case", "same-case", "ibm-compat", "ibm-long-upper", "ibm-long-mixed", "lower-case"]
+
+[URR043]
+name = "unspecified.run.cobconfig-line-mf32"
+class = "unknown"
+scope = "MF"
+what = "a line of the run-time configuration file of COBOL 3.2 which its page does not tell how to read: a name which is no run-time tunable of 3.2, a line other than a comment of more than 80 characters, a comment of more than 80 characters with its line end, or a number which begins with 0"
+searched = "ch 26 (pp. 17-19) of the System Reference Vol 2 of COBOL 3.2 (B2433-90046, BB243390046.15153), which lists 14 tunables, permits 80 characters to a comment, gives integers, and says that errors end the run-time system, not which lines are errors; COBCONFIG in App L (p. 70); the entries of the index (p. 105), which point only to these pages; the release notes of 3.2 (cobol-3.2-sun changes.1, cobol-3.2.20-dgux man2-changes), which say only that cobconfig replaced cobcf; 14.3 and 14.4 of cyconf, which make a leading 0 octal and leave out other names, are of Server Express 4.0 SP2 (docs/evidence/README.md#mf-3-2-tunables)"
+
+[URR044]
+name = "unspecified.run.cobconfig-value-mf32"
+class = "unknown"
+scope = "MF"
+what = "a run-time tunable of COBOL 3.2 set to other than its default where its pages do not tell what the run then gives: command_line_linkage FALSE, long_filenames FALSE"
+searched = "command_line_linkage: p. 19 of the System Reference Vol 2 of COBOL 3.2 (BB243390046.15153/19) and Passing the Command Line, p. 18 of the User Guide (BB243390049.15066/18), to which the index (p. 105) points, tell only what the Linkage Section of the main program gets with TRUE; long_filenames: p. 19 says names of more than 14 characters are then not allowed, and p. 59 of Vol 1 (BB243390044.15145/59) tells for a name too long only a file status error with FILE STATUS and the fatal error 188 without, not which status (docs/evidence/README.md#mf-3-2-tunables)"

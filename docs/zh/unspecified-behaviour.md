@@ -386,6 +386,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
 | `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
 | `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
+| `URR043` | `unspecified.run.cobconfig-line-mf32` | unknown | MF | refuse |
+| `URR044` | `unspecified.run.cobconfig-value-mf32` | unknown | MF | refuse |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -558,6 +560,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR014`、`URR015`、`URR020`：`MF-run.toml` 中没有值的三条运行时规则，查过的手册都没有说明（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` 取登记表中写明的 `IBM-run.toml` 或 `GC-run.toml` 的值。
 - `URR040`：cobc 3.2 在 `-std=acu` 和 `-std=rm` 下的 `run.accept`，探测程序没能实测。`unguaranteed` 取 `-std=default` 的行为；用 `cobc` 实测之后它就成为规则。
 - `URR041`、`URR042`：RM/COBOL 的 `run.arithmetic` 和 `run.program-names`，其手册没有确定（LRM p. 201、UG p. 448；UG p. 240）。没有记录选择，所以没有级别能接受它们。
+- `URR043`、`URR044`（台账 T0503）：COBOL 3.2（`MF:3.2`）的运行时配置文件，其 14 个可调参数见 System Reference Vol 2（B2433-90046）第 26 章 p. 19。两者都没有记录选择，所以没有级别接受；运行在开始时即被拒绝，什么都不执行。
+  - `URR043`：该页没有说明如何读取的行：不是 3.2 可调参数的名称（包括后来级别的调优参数）、注释以外超过 80 个字符的行、连行尾超过 80 个字符的注释、以 0 开头的数字。
+  - `URR044`：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 没有给出状态码），各页没有说明其效果。`isam_open_key_check=TRUE` 和 `same_proc_excl_detection=TRUE` 由 3.2 的手册确定，不是点（见 [execution](dialects/compatibility/execution.md#tunables-of-cobol-3-2)）。
+  - 搜索记录见 [evidence](evidence/README.md#mf-3-2-tunables)。
+  - 测试：`cobaltite-runtime` 的 `tunables_of_cobol_3_2_bb243390046_15153_19` 和 `cobaltite-interp` 的 `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`。
 - `USC003` 到 `USC046`：Micro Focus 的屏幕，30 个点（台账 T0365；`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
 - GnuCOBOL 的 14 行（`USC001`、`USC002`、`USC006` 到 `USC014`、`USC027` 到 `USC029`）已于 2026-12-24 用 cobc 3.2 实测（`tools/screens`，用例 `u01a` 到 `u28e`）。对 GnuCOBOL 来说实测就是证据，所以它们是规则，不是注册表的点。
   - 按实测执行：`BEFORE TIME` 以秒为单位，与 `TIMEOUT` 相同（`USC007`）；`UPDATE` 加 `SIZE`（`USC009`）；无符号整数的 `SECURE`、`NO ECHO`、`UPPER`、`LOWER`（`USC010`）；每个带 `BELL` 的条目响一次，只有一个字段的被 ACCEPT 屏幕中该字段响两次（`USC011`、`USC012`）；`ACCEPT` 中 `BLANK SCREEN` 清屏，`BLANK LINE` 和 `ERASE` 不起作用（`USC014`）；数字中的 Backspace 和 Delete 在末尾补 0（`USC027`）；Left 和 Right 在两端循环（`USC028`、`USC029`）。

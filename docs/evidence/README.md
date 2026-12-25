@@ -1035,3 +1035,18 @@ No page tells where the records outside the LINKAGE SECTION and EXTERNAL records
 - HRLHLHPDF40R of Visual COBOL and Enterprise Developer, and lrpdf4 of Net Express 4.0, Server Express 2.0 and Object COBOL 4.1: `NEXT` and `START OF` count from the start of the level 01 item in the LINKAGE SECTION and EXTERNAL records, elsewhere from the start of the DATA DIVISION or of the LOCAL-STORAGE SECTION.
 - ALIGN (HRCDRHCDIR14) only puts items of levels 01 and 77 on boundaries; nothing tells what is between records.
 - `LENGTH OF`: "the size of the storage allocated for" the item (HRLHLHPDF40R, lrpdf4); the special register: "the current number of bytes of storage used by" it (HRLHLHCLANU020, lrclan). Neither names an item with `OCCURS`.
+
+<a id="mf-3-2-tunables"></a>
+
+## Micro Focus 3.2: run-time tunables (T0503, 2026-12-25)
+
+COBOL 3.2 has 14 run-time tunables of its own, on p. 19 of ch 26 of its System Reference Vol 2; the manuals of 3.2 settle what most of them do. Two values stay the point `URR044`, and the lines which no page tells how to read are `URR043`.
+
+- The list: p. 19 of the System Reference Vol 2 (B2433-90046, BB243390046.15153/19).
+- `isam_open_key_check=TRUE`, settled: the keys are checked at OPEN (p. 19); a conflict of fixed file attributes makes the OPEN unsuccessful (rule 6 of OPEN, p. 58 of the Language Reference, BB243390047.15064); keys are fixed file attributes (glossary, p. 85); the status is 39 (p. 80); the check came with 1.3 and "is configurable" ("ISAM Key Check", release notes `cobol-3.2-sun/changes.1.html`). Run as an OPEN here does, with 39.
+- `same_proc_excl_detection=TRUE`, settled: OPENs of the same run unit get the checks which OPENs of other run units get ("Detection of multiple OPENs", `changes.1.html` and `cobol-3.2.20-dgux/man2-changes.html`; User Guide p. 35, BB243390049.15066/35; Vol 1 p. 30, BB243390044.15145/30), which is "file locked", 9/065 (User Guide p. 36). Refused as not done here: no locking between run units.
+- `long_filenames=FALSE`, open: p. 59 of Vol 1 (BB243390044.15145/59) tells for a name too long only "a file status error" with FILE STATUS and the fatal error 188 without; no status code.
+- `command_line_linkage=FALSE`, open: p. 19 and Passing the Command Line, User Guide p. 18 (BB243390049.15066/18), the page the index points to, tell only what TRUE gives the Linkage Section.
+- `isam_block_size`: p. 19 allows 512, 1024, 2048 and 4096 (2048 giving nodes of 1536 bytes); p. 54 of Vol 2 and `file.1.html` name only 512, 1024 and 4096. It changes only what is on the disk, so all four are taken.
+- Lines (`URR043`): ch 26 (pp. 17-19) says errors end the run-time system, not whether an unknown name is one; it gives 80 characters only for comments, "including any new-line"; it says "integer" only. COBCONFIG in App L (p. 70) and the index (p. 105) point only to these pages; the release notes say only that cobconfig replaced cobcf.
+- Searched also: all 105 pages of Vol 2 and 94 of Vol 1 for `cobconfig`, `tunable` and the names of the tunables; the release notes of 3.2 (`cobol-3.2-sun/*.html`, `cobol-3.2.20-dgux/*.html`). 14.3 and 14.4 of cyconf (octal and hexadecimal numbers, unknown names left out) are of Server Express 4.0 SP2, not evidence for 3.2.
