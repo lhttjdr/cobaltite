@@ -191,8 +191,10 @@ impl Evaluation<'_> {
         if self.take("DATE-COMPILED") {
             // The value depends on the day (or on SOURCE_DATE_EPOCH): the inputs of the analysis say so, and the key
             // of the index cache takes the date (cobaltite-cli index_cache.rs).
-            if self.compiled.is_some() {
+            if let Some(date) = self.compiled {
                 cobaltite_core::inputs::variable("SOURCE_DATE_EPOCH");
+                // The date used, so that an analysis which crosses midnight is keyed by it (no variable has `=`).
+                cobaltite_core::inputs::variable(&format!("DATE-COMPILED={date}"));
             }
             return self.compiled.map(Number::plain);
         }
@@ -338,7 +340,8 @@ pub(crate) fn refuse_in_data(p: &mut Program) {
     for item in &p.items {
         for clause in ["pictureClause", "occursClause", "valueClause"] {
             let Some(node) = item.node.child_named(clause) else { continue };
-            let text = node.program_text().to_uppercase();
+            // The words of the names in it: not those inside a literal, as VALUE "W1" (nor X"..", N"..", Z"..").
+            let text = without_literals(&node.program_text()).to_uppercase();
             let words = text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).filter(|w| !w.is_empty());
             let unknown = words.filter_map(|w| p.constants.iter().rfind(|c| c.name == w)).find(|c| c.unknown.is_some());
             if let Some(c) = unknown {
@@ -361,6 +364,28 @@ pub(crate) fn refuse_in_data(p: &mut Program) {
         let inside = |n: &Rc<Tree>| std::iter::successors(Some(n.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, &node));
         p.issues.retain(|issue| !inside(&issue.node));
     }
+}
+
+/// `text` without its string literals, with the letters before them (`"W1"`, `'L1'`, `X"5731"`, `N"..."`): spaces
+/// instead, so that a literal which looks like a name is not taken for it.
+fn without_literals(text: &str) -> String {
+    let mut out = String::new();
+    let mut quote = None;
+    for c in text.chars() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == '"' || c == '\'' => {
+                while out.ends_with(|l: char| l.is_ascii_alphabetic()) {
+                    out.pop();
+                }
+                out.push(' ');
+                quote = Some(c);
+            }
+            None => out.push(c),
+        }
+    }
+    out
 }
 
 /// The layout of an item, if its offset is what `START OF` and `NEXT` give: from the start of the
@@ -419,19 +444,40 @@ pub(crate) fn date_compiled(settings: &cobaltite_rules::options::Settings) -> Op
     if !cobaltite_rules::options::is_micro_focus(&settings.rules) || settings.acu {
         return None;
     }
-    Some(compile_date())
+    compile_date().ok()
 }
 
 /// The date of the compilation as YYYYMMDD: that of `SOURCE_DATE_EPOCH` in UTC when it is set to a number of seconds,
-/// else today on this computer (see [`date_compiled`]).
-pub fn compile_date() -> i64 {
+/// else today on this computer (see [`date_compiled`]). A `SOURCE_DATE_EPOCH` which is not such a number is an error,
+/// not a reason to take today.
+pub fn compile_date() -> Result<i64, String> {
     use chrono::Datelike;
-    let fixed = std::env::var("SOURCE_DATE_EPOCH").ok().and_then(|s| s.trim().parse::<i64>().ok());
-    let today = match fixed.and_then(|s| chrono::DateTime::from_timestamp(s, 0)) {
-        Some(t) => t.date_naive(),
+    let today = match std::env::var_os("SOURCE_DATE_EPOCH") {
         None => chrono::Local::now().date_naive(),
+        Some(text) => {
+            let text = text.to_string_lossy();
+            let time = text.trim().parse::<i64>().ok().and_then(|s| chrono::DateTime::from_timestamp(s, 0));
+            let wrong = || format!("SOURCE_DATE_EPOCH is \"{text}\", not a number of seconds since 1970-01-01 00:00 UTC, so DATE-COMPILED has no date");
+            time.ok_or_else(wrong)?.date_naive()
+        }
     };
-    i64::from(today.year()) * 10000 + i64::from(today.month()) * 100 + i64::from(today.day())
+    Ok(i64::from(today.year()) * 10000 + i64::from(today.month()) * 100 + i64::from(today.day()))
+}
+
+/// [MF] A refusal where a level 78 constant has DATE-COMPILED (HRLHLHPDF40R) and SOURCE_DATE_EPOCH is not a number, see
+/// [`compile_date`]: the constant has no value then.
+pub(crate) fn refuse_wrong_date(p: &mut Program) {
+    if date_compiled(&p.settings).is_some() || !cobaltite_rules::options::is_micro_focus(&p.settings.rules) || p.settings.acu {
+        return;
+    }
+    let Err(why) = compile_date() else { return };
+    for c in &p.constants {
+        let Some(clause) = c.node.child_named("constantValueClause") else { continue };
+        let text = without_literals(&clause.program_text()).to_uppercase();
+        if text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).any(|w| w == "DATE-COMPILED") {
+            p.refused.push((c.node.clone(), format!("{why} for the constant {} (HRLHLHPDF40R)", c.name)));
+        }
+    }
 }
 
 /// What `LENGTH OF` or `SIZE OF` the item `n` gives, once it is laid out: the bytes of the one item of that name, but

@@ -764,8 +764,15 @@ fn date_compiled_in_a_constant_hrlhlhpdf40r() {
     assert_eq!(shown(programs), "20241225 2024\n");
     // The analysis says that it read the date, so that the index cache keys the unit by it; without DATE-COMPILED not.
     assert!(read.variables.contains("SOURCE_DATE_EPOCH"), "{:?}", read.variables);
+    assert!(read.variables.contains("DATE-COMPILED=20241225"), "the date used: {:?}", read.variables);
     let (_, read) = cobaltite_core::inputs::recorded(|| lowered("78 D VALUE 7.\n01 N PIC 9(8).", "MOVE D TO N DISPLAY N."));
     assert!(!read.variables.contains("SOURCE_DATE_EPOCH"), "{:?}", read.variables);
+    // A SOURCE_DATE_EPOCH which is not a number is told, not taken for today.
+    std::env::set_var("SOURCE_DATE_EPOCH", "tomorrow");
+    let errors = lowered(data, "DISPLAY D.").map(|_| ()).unwrap_err();
+    std::env::set_var("SOURCE_DATE_EPOCH", "1735084800");
+    let told = "SOURCE_DATE_EPOCH is \"tomorrow\", not a number of seconds since 1970-01-01 00:00 UTC, so DATE-COMPILED has no date for the constant D (HRLHLHPDF40R)";
+    assert!(errors.iter().any(|e| e == told), "{errors:?}");
 }
 
 /// HRLHLHPDF40R: LENGTH OF and SIZE OF an item in a constant are "the size of the storage allocated for" it. Such a
@@ -892,6 +899,12 @@ fn constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt04
                 "{levels:?} {more}: {errors:?}"
             );
         }
+    }
+    // A literal which looks like the name of such a constant does not use it.
+    for more in ["01 V PIC X(2) VALUE \"W1\".", "01 V PIC X(2) VALUE 'L1'.", "01 V PIC X(2).\n 88 C VALUE 'L1'.", "01 V PIC X(2) VALUE X\"5731\"."] {
+        let source = fixed("", &format!("{data}\n{more}"), "DISPLAY V.");
+        let program = lowered_policy(&source, &[]).unwrap_or_else(|e| panic!("{more}: {e:?}"));
+        assert!(shown(Ok(program)).len() == 3, "{more}");
     }
 }
 

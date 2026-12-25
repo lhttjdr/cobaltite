@@ -18,6 +18,7 @@
 - そのファイルに適用される設定（`cobaltite.toml` とその overrides：方言、形式、エンコーディング、SQL、CICS、指令）
 - `cobaltite.toml` 以外に設定を読むファイルのバイト列と、探したがなかったパス：ルールファイルとその extends するもの、`cobol.dir`、`$COBDIR/etc/cobopt`、USE または DIRECTIVES が指す指令ファイル
 - 環境変数 COBDIR と COBOPT、および USE または DIRECTIVES が `$` で指す変数
+- [MF] レベル 78 の定数が DATE-COMPILED を使うとき（HRLHLHPDF40R）、その日付：`read.variables` に `SOURCE_DATE_EPOCH`（その値は他の変数と同じく数える）と、解析が使った日付 `DATE-COMPILED=<YYYYMMDD>`（変数ではない）が入る。日付が今日でない単位にはキーがなく、解析し直す
 - cobaltite のバージョンと実行ファイルのハッシュ
 - 形式のバージョン
 - ほかの単位に同じ id のプログラムがあるため id に `@<unit>` が付くプログラムの名前（[プログラムの名前](README.md#プログラムの名前)）。それがない単位のキーは以前と同じ

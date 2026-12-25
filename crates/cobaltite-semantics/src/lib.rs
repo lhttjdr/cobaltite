@@ -823,6 +823,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         layout::compute(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
         constant_expressions::refuse_in_data(p);
+        constant_expressions::refuse_wrong_date(p);
     }
     resolve::references(&mut model, options);
     xml_syntax::check(&mut model, tree);

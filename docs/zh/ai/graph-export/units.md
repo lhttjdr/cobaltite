@@ -18,6 +18,7 @@
 - 适用于该文件的设置（`cobaltite.toml` 及其 overrides：方言、格式、编码、SQL、CICS、指令）；
 - 除 `cobaltite.toml` 外读取设置所用文件的字节，以及查找过但不存在的路径：规则文件及其 extends 的文件、`cobol.dir`、`$COBDIR/etc/cobopt`、USE 或 DIRECTIVES 指定的指令文件；
 - 环境变量 COBDIR 和 COBOPT，以及 USE 或 DIRECTIVES 用 `$` 指定的变量；
+- [MF] 78 级常量使用 DATE-COMPILED 时（HRLHLHPDF40R），它给出的日期：此时 `read.variables` 含有 `SOURCE_DATE_EPOCH`（其值与其他变量一样计入）和 `DATE-COMPILED=<YYYYMMDD>`，即分析所用的日期，它不是变量；日期不是今天的单元没有键，所以会重新分析；
 - cobaltite 的版本和其可执行文件的哈希；
 - 格式的版本；
 - 因另一单元有同一 id 的程序而 id 带 `@<unit>` 的那些程序的名字（[程序的名字](README.md#程序的名字)）；没有这种程序的单元，键与以前相同。
