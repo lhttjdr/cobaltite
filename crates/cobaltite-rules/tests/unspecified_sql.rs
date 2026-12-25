@@ -24,18 +24,20 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 28);
+    assert_eq!(codes.len(), 30);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 19);
-    assert_eq!(of("SQL").last(), Some(&"USQ052"));
+    assert_eq!(of("SQL").len(), 21);
+    assert_eq!(of("SQL").last(), Some(&"USQ054"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     for p in sql_points() {
-        // Each names its search record in docs/evidence/sql.md; USQ052 has its own section there.
+        // Each names its search record in docs/evidence/sql.md; USQ052, USQ053 and USQ054 have their own sections there.
         let record = if p.code == "USQ052" {
             "docs/evidence/sql.md, procobol-tab-in-sql-text"
+        } else if p.code == "USQ053" || p.code == "USQ054" {
+            "docs/evidence/sql.md, procobol-var-length-field-byte-order"
         } else {
             "docs/evidence/sql.md, points of EXEC SQL"
         };
@@ -45,12 +47,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051 and USQ052 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052 and USQ054 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -139,5 +141,29 @@ fn a_tab_in_a_line_of_exec_sql_guid_776f3add() {
             assert!(notice.text.contains("GUID-776F3ADD") && notice.text.contains("SOURCETABSTOP"), "{}", notice.text);
         }
         d => panic!("USQ052 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ054: a group host variable of EXEC SQL VAR ... IS VARCHAR and the like which is not a binary length item of
+/// the bytes of the length field in the order of the machine followed by the text (Pro*COBOL Programmer's Guide
+/// 19c, 4.1.2.11 GUID-98DB158D, 4.1.2.19 GUID-967EC0BE). Refused by default and at `measured` (no source for the
+/// precompiler); `unguaranteed` takes the group as its bytes, with a notice. The places are tested in
+/// crates/cobaltite-interp/tests/sql/cases.rs (`var_group_of_another_shape_usq054`, interpreter and Java).
+#[test]
+fn var_group_of_another_shape_guid_98db158d() {
+    match registry().decide("USQ054", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ054 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ054", &policy("USQ054=measured")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+        d => panic!("USQ054 is accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ054", &policy("USQ054=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "raw-bytes");
+            assert!(notice.text.contains("raw-bytes is used, which no manual guarantees"), "{}", notice.text);
+        }
+        d => panic!("USQ054 is not accepted at unguaranteed: {d:?}"),
     }
 }

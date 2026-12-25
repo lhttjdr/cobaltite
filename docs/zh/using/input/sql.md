@@ -142,7 +142,7 @@ rows = [["SMITH"]]
 `EXEC SQL VAR` 为宿主变量指定 Pro*COBOL 的外部数据类型（G 4-34 至 4-36、E-66），改变它发送和接收时的转换。`PIC N` 或 `PIC G` 的宿主变量不能有 VAR。
 
 - `CHARF` 保留尾随空格，`VARCHAR2` 去掉它们，`STRING` 和 `CHARZ` 以 LOW-VALUE 结尾，`RAW` 按原样收发字节。
-- `VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 在数据前有长度字段（可由组的第一个数据项保存）。
+- `VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 在数据前有长度字段（可由组的第一个数据项保存），按机器的字节序存放（见下）。
 - `DECIMAL` 和 `DISPLAY` 的 scale 对数值舍入。
 - ANSI 动态 SQL 在未设置 `TYPE` 和 `LENGTH` 时取 VAR 的类型码和长度。
 - `NUMBER` 和 `VARNUM` 存放 Oracle 数值的内部格式（一个指数字节和最多 20 个百进制数字，G 8.0.5 4-13，10.2 的 4-38 Table 4-13），描述中的数放入其中。只设置数值本身的字节，VARNUM 前面再加一个长度字节，其余字节保持原样。输入时 NUMBER 取宿主变量的全部字节，VARNUM 取长度字节所说的字节数。
@@ -150,6 +150,15 @@ rows = [["SMITH"]]
 - `{ hex = ... }` 把它的字节原样放入其中任何一种。
 - `ROWID` 保持描述和宿主变量的字节不变：手册说对其内容“不能作任何假定”（10.2，4-7），其大小因系统而异（8.0.5，4-14）。
 - 因为没有字符集之间的转换，`CONVBUFSZ` 不起作用。
+
+`VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 的长度字段按机器的字节序读写，字节序由规则给出（`run.byte-order`）；没有这条规则时程序被拒绝。
+
+- "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C；23 和 26 相同；Getting Started for Windows 10.2，2-2）。
+- 这句话在 Windows（Net Express）的附录中。它在所有小端机器（包括 Linux）上都成立，是推断：指南没有给出其他平台的字节序；只有 PIC N 处写了 Linux 和 Windows 是小端、Solaris 是大端（23，4.14，“Platform Endianness Support”），而 INTEGER 类型的 “the order of the bytes in a word” 依平台而定（19c，4.1.2.8，GUID-282854D2）。
+- `PIC X(n)` 的宿主变量把它放在开头的 2 或 4 字节。组的第一个项如果是这么多字节、按机器字节序的二进制项，长度字段就是它：IBM 规则下是 COMP，Micro Focus 规则下是 COMP-5，或在 `MAKESYN "COMP-5" = "COMP"` 下的 COMP（附录 F 用它构建程序，GUID-68A666E6）。其他的组（只有一个项、有三个或更多项、第一个项不是二进制项或字节数不同）属于点 `USQ054`：指南没有说明 SQLLIB 如何处理它。默认拒绝；在 `unguaranteed` 下按组的字节原样处理（`raw-bytes`），长度字段和文本都是如此。
+- 在小端规则下，长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中时，属于点 `USQ053`，在所有级别下都在程序运行之前被拒绝：没有手册说明预编译器是否把该项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。
+- 测试：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` 和 `var_length_field_big_endian_usq053_guid_5ebbe48c`（含 Micro Focus 规则下 `$SET MAKESYN "COMP-5" = "COMP"` 的 COMP 长度项，可以运行）和 `var_group_of_another_shape_usq054`（IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）（sql/cases.rs，Java 运行时也运行它们），以及连接数据库的 `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
+- 未完成：ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 DATA，其长度字段仍是高位字节在前（[todo](../../../todo.md)，Pro\*COBOL 第 41 项）。
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。
 
@@ -369,7 +378,7 @@ Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名�
 
 缓冲区，按外部数据类型：
 
-- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的缓冲区，格式与 EXEC SQL VAR 给出的相同（11-12 的 Table 11-2 为此指向第 4 章），VARCHAR 等的长度字段在缓冲区之内；在小端规则下这个长度字段按机器的字节序存放，与 EXEC SQL VAR 不同（见下文）。所以未经强制转换的 NUMBER 列按 Oracle 的内部格式取出（11-14）。
+- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的缓冲区，格式与 EXEC SQL VAR 给出的相同（11-12 的 Table 11-2 为此指向第 4 章），VARCHAR 等的长度字段在缓冲区之内；这个长度字段按机器的字节序存放，与 EXEC SQL VAR 相同（见下文）。所以未经强制转换的 NUMBER 列按 Oracle 的内部格式取出（11-14）。
 - DECIMAL (7) 需要转换格式串：SELDFMT 或 BNDDFMT 中的地址处放 `PP.+SS` 或 `PP.-SS`，长度在 SELDFMTL 或 BNDDFMTL，给出精度和小数位数（11-7、11-8）。格式串只对它读取，因为手册说格式串只用于压缩十进制，负的小数位数会被拒绝。
 - 被拒绝：STRING (5) 和 CHARZ (97)，因为 Table 11-2 说它们只用于 EXEC SQL VAR；UNSIGNED (68)，因为该表写明不支持；DISPLAY (91)，因为 SQLDA 中没有它的小数位数。
 
@@ -393,7 +402,7 @@ Method 4 在这里的其他做法：
   - `COMP-5=yes` 时预编译器生成的项都是 COMP-5；`COMP-5=no` 时 "precompiled files generally do not run on Intel platforms"（Getting Started for Windows 10.2，2-2）。所以 SQLLIB 按机器的字节序读长度字段。
   - 因此在 Micro Focus 规则下长度字段必须是 COMP-5。`CALL "SQLADR"` 的缓冲区如果是以 2 或 4 字节的 COMP、BINARY 或 COMP-4 项开头的组，不论其中存着什么，都在程序运行之前被拒绝：按字节交换读取时 256 会变成 1，而手册没有说明 `COMP-5=no` 时会怎样。
   - 这里 `PIC X(n) VARYING` 的 -LEN 是 COMP，因为 COMP5 选项被拒绝（见“COMP5 与 FORMAT”），所以在这些规则下交给 `CALL "SQLADR"` 的 VARYING 项同样被拒绝。
-  - EXEC SQL VAR 仍是高位字节在前：没有页面说明 `COMP-5=yes` 是否转换程序自己声明的长度字段（"potential host variables"）。
+  - EXEC SQL VAR 的长度字段也按这个字节序；在小端规则下 COMP 的长度字段是点 `USQ053`（见“Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN”）。
 - FLOAT (4) 的缓冲区是程序的 COMP-1 或 COMP-2（Table 11-2，11-12）：IBM 规则下是十六进制浮点，Micro Focus 规则下是二进制浮点（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2，11-14）。
   - 2026-12-22 之前在所有规则下都按二进制浮点读取。

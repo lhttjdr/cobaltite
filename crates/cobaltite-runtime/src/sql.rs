@@ -603,9 +603,10 @@ pub struct External {
     /// CONVBUFSZ, which only tells the runtime how large its conversion buffer is (4-36).
     pub conv_buffer: Option<u64>,
     /// The length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW has its lowest byte
-    /// first. Only for the buffers of Oracle dynamic SQL Method 4 on a little-endian machine,
-    /// which SQLLIB reads in the order of the bytes of the machine, as it reads INTEGER (3)
-    /// (see `OracleSqlda::is_little`); EXEC SQL VAR keeps the high-order byte first.
+    /// first: on a little-endian machine, as SQLLIB reads it in the order of the bytes of the
+    /// machine, "Oracle libraries expect binary numbers to be stored in Little Endian format
+    /// (machine format)" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C). For EXEC SQL VAR
+    /// and the buffers of Oracle dynamic SQL Method 4 alike (see `OracleSqlda::is_little`).
     pub little_prefix: bool,
 }
 
