@@ -69,7 +69,7 @@ pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_mixed, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
-pub use number::{is_little, set_invalid_zoned, set_spaces_zero, set_zoned_moves, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
+pub use number::{is_little, set_invalid_zoned, set_spaces_zero, set_unspecified, set_zoned_moves, unpacked_text, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;
@@ -228,6 +228,9 @@ pub enum Fault {
     /// is moved to an item of this kind, whose bytes cobc 3.2 makes by rules which are not followed; see
     /// [`zoned_move_text`].
     ZonedMove(&'static str),
+    /// [MF] A COMP item with COMP"UNPACKED" is read which has this byte, a digit byte above 09h or a sign byte other than
+    /// 0Ch and 0Dh, of which the pages tell nothing (UDI016): see [`number::unpacked_text`].
+    Unpacked(u8),
 }
 
 /// [GC] run.zoned-moves: a MOVE by the characters (`zoned_moves_by_characters`) to an item which shares bytes with the
@@ -299,6 +302,7 @@ impl fmt::Display for Fault {
             Fault::UndefinedDivision => write!(f, "{UNDEFINED_DIVISION}"),
             Fault::MixedSpaces => write!(f, "{MIXED_SPACES}"),
             Fault::ZonedMove(what) => write!(f, "{}", zoned_move_text(what)),
+            Fault::Unpacked(byte) => write!(f, "{}", number::unpacked_text(*byte)),
             Fault::SpacesWithSpzero(how) => write!(
                 f,
                 "not supported: a numeric item of USAGE DISPLAY with spaces in it, {how}, with SPZERO of Micro Focus, as no \

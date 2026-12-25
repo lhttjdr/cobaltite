@@ -109,7 +109,6 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
-| `COMP` | HRCDRHCDIR1Z | `"UNPACKED"` |
 | `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
 | `DBCS` | HRCDRHCDIR2I | without a value |
@@ -173,7 +172,7 @@ Changed by this test:
 
 - `CALLFH"EXTFH"`, the default, was refused; it is now accepted, as `CALLFH` without a value is.
 - `NOILSTATIC` and `NODOTNET`, the defaults, were refused; they are now accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
-- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"UNPACKED"` (`COMP"PACKED"` is accepted since 2026-12-22, see below).
+- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"UNPACKED"` (`COMP"PACKED"` is accepted since 2026-12-22, `COMP"UNPACKED"` since T0603, see below).
 
 **Refusals audited again (2026-12-22).** The refusals of the directives of Micro Focus were checked against their pages once more; those which were stale or too broad are now accepted, and the reasons name their pages.
 
@@ -199,6 +198,12 @@ Changed by this test:
   - other size errors without `ON SIZE ERROR` still leave the targets as they are; with `ON SIZE ERROR` nothing changes, as the directive "has no effect" there;
   - `CHECKDIV"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC2"` end the run with the error, `"ACOS"` gives the dividend, as before.
 - `COMP"PACKED"` (HRCDRHCDIR1Z): a signed `COMP` item is packed decimal with its sign nibble, as `COMP-3`; `COMP"BINARY"` gives the binary item back. An unsigned `COMP` item, or `USAGE COMP` of a group, is refused, as an unsigned packed item has no sign nibble, the form of `COMP-6`, which is refused for Micro Focus.
+- `COMP"UNPACKED"` (T0603, from Enterprise Developer and Visual COBOL 2.3 Update 2): a `COMP` item has the bytes of `COMP` of RM/COBOL 12, one digit a byte (00h to 09h), and for a signed item a trailing sign byte, 0Dh for minus and 0Ch for plus. An unsigned item has no sign byte.
+  - Evidence: zms1742952256573 and HRCDRHCDIR1Z (the page of `COMP`), ldo1742952238637 and BKCGCGRMDF (the data types of `DIALECT"RM"`), and the RM/COBOL User's Guide 12, Appendix C, pp. 461-462 (`-731.24` in `S9(3)V99` is `07 03 01 02 04 0D`); the search: [evidence](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer).
+  - Reading such an item with a digit byte above 09h, or a sign byte other than 0Ch and 0Dh, is refused where it happens (point UDI016, at every level), by `run` and by compiled programs with the same text; what came before runs. The class condition `NUMERIC` is false for such an item (HRLHLHPDF60H; RM/COBOL 12 Language Reference, p. 219).
+  - Before 2.3 Update 2 the page of `COMP` has no parameter, so it is refused there, as the other values are. `COMP"BINARY"` gives the binary item back.
+  - `DISPLAY` on the console shows an unsigned item; a signed one is refused (point UDT049, at every level), as no page tells where its separate sign goes. `DISPLAY` on the screen (`AT`, `UPON CRT`) refuses both, by themselves or in a group, as the elementary items there must be of `USAGE DISPLAY` (HRLHLHPDF80D).
+  - Java refuses a program with it when it is translated, as it does not check those bytes.
 - `SYMBSTART"n"` (HRCDRHCDIR6W): the numbers of `SYMBOLIC CHARACTERS` count from n, "the number to use" (cyadir of Object COBOL 4.1 the same).
   - `"0"`, for older products: `bee is 67` is `C`, as the example of the page has it; `"1"`, the default, for ANSI: `B`.
   - Another number counts the same way (since T0496): with `"2"` `bee is 67` is `A`, and a number below n is no character, an error.

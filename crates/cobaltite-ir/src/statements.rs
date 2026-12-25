@@ -1169,6 +1169,11 @@ impl Lowerer<'_> {
                 return Err(self.unknown_rule("run.display-numbers", &why, node));
             }
         }
+        // [MF] HRLHLHPDF80D converts it "to USAGE DISPLAY with separate sign", and no page tells where the sign goes.
+        if self.rules.shown == Shown::MicroFocus && matches!(&*place.kind, Kind::Number(n) if n.signed && n.signs == Signs::Unpacked) {
+            let what = format!("not supported: DISPLAY of {}, as it is not known what is shown of COMP with COMP\"UNPACKED\" and a sign (the rule run.display-numbers)", place.name);
+            return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDT049", &self.program.settings.rules.unspecified), &what));
+        }
         let unknown = match &*place.kind {
             Kind::Number(n) => match n.repr {
                 Repr::Packed => n.signed.then_some("COMP-3 with a sign"),

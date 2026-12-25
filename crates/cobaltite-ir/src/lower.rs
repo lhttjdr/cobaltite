@@ -1788,7 +1788,7 @@ impl<'a> Lowerer<'a> {
             Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
             Some(_) => {}
         }
-        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed | Usage::Decimal);
+        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed | Usage::Decimal | Usage::Unpacked);
         if (0..items.len()).any(|i| is_aligned(&items[i]) && !items[i].is_group() && self.program.record_of(i) == record) {
             return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
         }
@@ -2131,6 +2131,15 @@ impl<'a> Lowerer<'a> {
                 return no(crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR003", &self.program.settings.rules.unspecified), place));
             }
             Usage::Decimal => Repr::Decimal,
+            // COMP"UNPACKED" of Micro Focus: the bytes of COMP of RM/COBOL 12, whose sign bytes are 0Dh and 0Ch, which SIGN
+            // does not change (zms1742952256573, ldo1742952238637; RM/COBOL User's Guide 12, pp. 461-462); other bytes
+            // are refused where they are read (`Signs::Unpacked`, UDI016).
+            Usage::Unpacked => {
+                return Ok(match self.kind_by_picture(picture, Repr::Decimal, item.blank_when_zero, item.justified).or_else(no)? {
+                    Kind::Number(n) => Kind::Number(Number { signs: Signs::Unpacked, ..n }),
+                    other => other,
+                });
+            }
             Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
             Usage::Binary => Repr::WholeBinary,
             Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped {

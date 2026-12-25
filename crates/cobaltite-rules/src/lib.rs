@@ -314,6 +314,12 @@ pub enum Comp {
     /// Packed decimal, two digits a byte and a sign nibble after them if it is signed: Micro Focus with
     /// COMP"PACKED" (HRCDRHCDIR1Z). Signed it is COMP-3; unsigned, without a sign nibble, it is refused.
     Packed,
+    /// The bytes of [`Comp::Decimal`], 00h to 09h for the digits and a sign byte of 0Dh (minus) or 0Ch (plus) after
+    /// them if the item is signed: Micro Focus with COMP"UNPACKED", from 2.3 Update 2 on (zms1742952256573,
+    /// HRCDRHCDIR1Z; the RM data types of ldo1742952238637 and BKCGCGRMDF, RM/COBOL User's Guide 12, pp. 461-462;
+    /// docs/evidence/micro-focus.md#mf-comp-unpacked-assign-printer). A byte which is none of those is refused where
+    /// it is read (UDI016).
+    Unpacked,
 }
 
 /// What COMP-2 is.

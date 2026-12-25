@@ -171,8 +171,13 @@ pub unsafe extern "C" fn cbl_unit_fail(ctx: *mut Ctx, which: u32, message: *cons
     let ctx = &mut *ctx;
     let routine = &ROUTINES[which as usize];
     let given = match ctx.kind(kind) {
-        Kind::Number(n) => n.get(bytes(length, length_len)).ok().and_then(|v| v.to_integer()),
-        _ => None,
+        Kind::Number(n) => n.get(bytes(length, length_len)).map(|v| v.to_integer()),
+        _ => Ok(None),
+    };
+    let given = match given {
+        // UDI016 of COMP"UNPACKED", as `cobaltite run` says it.
+        Err(fault @ cobaltite_runtime::Fault::Unpacked(_)) => ctx.fault(fault),
+        given => given.ok().flatten(),
     };
     let Some(given) = given.and_then(|n| usize::try_from(n).ok()) else {
         ctx.fail(&routine.not_a_length())

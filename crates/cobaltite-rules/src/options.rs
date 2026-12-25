@@ -1272,7 +1272,7 @@ impl Settings {
     /// COMP without a value counts while COMP items are binary: with COMP"DISPLAY", "PACKED" or "UNPACKED" it does not
     /// ("COMP は無効", HRCDRHCDIR1Z), see [`Settings::comp_overflow_undefined`].
     pub fn comp_overflow_is_undefined(&self) -> bool {
-        self.comp_overflow_undefined && !matches!(self.rules.storage.comp, Some(crate::Comp::Display | crate::Comp::Packed | crate::Comp::Decimal))
+        self.comp_overflow_undefined && !matches!(self.rules.storage.comp, Some(crate::Comp::Display | crate::Comp::Packed | crate::Comp::Decimal | crate::Comp::Unpacked))
     }
 
     pub fn start_anew(&self) -> bool {
@@ -4452,15 +4452,22 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR1Z: COMP"DISPLAY" makes COMP the display representation of the number, which DISPLAY is;
         // COMP"BINARY", the default, gives it back. COMP"PACKED": two digits a byte and a sign nibble if the item
         // is signed, which is COMP-3; an unsigned item has no sign nibble, the form of COMP-6, which is refused
-        // for Micro Focus, so cobaltite-semantics refuses unsigned COMP items then. "UNPACKED" stays refused: the
-        // bytes of its digits and of its sign are not told.
+        // for Micro Focus, so cobaltite-semantics refuses unsigned COMP items then. COMP"UNPACKED": one digit a byte,
+        // 00h to 09h, and a trailing sign byte, 0Dh minus and 0Ch plus, if the item is signed, as RM/COBOL 12 has COMP
+        // (zms1742952256573 with ldo1742952238637 and BKCGCGRMDF; RM/COBOL User's Guide 12, pp. 461-462): reading a
+        // byte which is none of those is refused where it happens (UDI016, `Signs::Unpacked` of cobaltite-runtime).
+        // Before 2.3 Update 2 COMP has no parameter (`value_missing_at_level`), so there the one in the list of
+        // DIALECT"RM" of 2.3 Update 1 is refused too: its bytes are not settled (the evidence above).
         ("COMP", Some("DISPLAY")) => rule("storage.comp", "\"display\""),
         ("COMP", Some("PACKED")) => rule("storage.comp", "\"packed\""),
-        ("COMP", Some("BINARY")) if matches!(given.storage.comp, Some(crate::Comp::Display | crate::Comp::Packed)) => {
+        ("COMP", Some("UNPACKED")) => match value_missing_at_level(s, given) {
+            Some(why) => Refused(why),
+            None => rule("storage.comp", "\"unpacked\""),
+        },
+        ("COMP", Some("BINARY")) if matches!(given.storage.comp, Some(crate::Comp::Display | crate::Comp::Packed | crate::Comp::Unpacked)) => {
             rule("storage.comp", "\"binary\"")
         }
         ("COMP", Some("BINARY")) => Effect::None,
-        ("COMP", Some("UNPACKED")) => unsettled(crate::unspecified::registry().decide("UDI016", &given.unspecified), "as the bytes of its digits and of its sign are not told on its page (HRCDRHCDIR1Z)"),
         ("SQL", _) => open_esql(s, given),
         ("NOSQL", _) if is_plain => Effect::OpenEsql(None),
         // The pages INITPTR and FASTINIT: both are on by default, and DIALECT"MF" sets FASTINIT.
@@ -5509,7 +5516,7 @@ mod tests {
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::BeforeAll), [""; 0]);
         let defaults = Line::Set("TERMPAGE LITVAL-SIZE\"4\" COMP\"BINARY\" NOCOMP NATIVE\"ASCII\" NOOLDBLANKLINE".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::BeforeAll), [""; 0]);
-        for wrong in ["NOCSI", "LITVAL-SIZE\"5\"", "COMP\"UNPACKED\""] {
+        for wrong in ["NOCSI", "LITVAL-SIZE\"5\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -6066,6 +6073,7 @@ mod tests {
         }
         for syntax in ["MF:2.3U2", "MF:18", "MF:4.0", "MF"] {
             assert_eq!(refused(syntax, "COMP\"PACKED\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
+            assert_eq!(refused(syntax, "COMP\"UNPACKED\"", Place::BeforeAll), Vec::<String>::new(), "{syntax}");
         }
         // CHECKDIV"ACOS" and "ISO2002" from 4.0; 3.0 is of the same level 19, which alone stands for 4.0.
         for syntax in ["MF:3.0", "MF:2.3U2", "MF:2.3", "MF:18", "MF:16", "MF:12"] {
@@ -7043,9 +7051,10 @@ mod tests {
     }
 
     /// The directives of the list of DIALECT"RM" which are refused each by itself (GUID-FFB75D4D of 3.0 to 11.0,
-    /// byc1742952256386 of 12.0), in the order of the list: ASSIGN-PRINTER"" (HRCDRHCDIR1E), COMP"UNPACKED" (UDI016,
-    /// HRCDRHCDIR1Z), DEFAULTCALLS"1024" (HRCDRHCDIR2M) and FILETYPE"21" (HRCDRHCDIR37).
-    const RM_REFUSED_ITEMS: [&str; 4] = ["ASSIGNPRINTER\"\"", "COMP\"UNPACKED\"", "DEFAULTCALLS\"1024\"", "FILETYPE\"21\""];
+    /// byc1742952256386 of 12.0), in the order of the list: ASSIGN-PRINTER"" (HRCDRHCDIR1E), DEFAULTCALLS"1024"
+    /// (HRCDRHCDIR2M) and FILETYPE"21" (HRCDRHCDIR37). COMP"UNPACKED" of the list is taken since T0603
+    /// from 2.3 Update 2 on (zms1742952256573, ldo1742952238637): the rest of the list below has it.
+    const RM_REFUSED_ITEMS: [&str; 3] = ["ASSIGNPRINTER\"\"", "DEFAULTCALLS\"1024\"", "FILETYPE\"21\""];
 
     /// DIALECT"RM" refused by the first of [`RM_REFUSED_ITEMS`], with its page.
     const RM_BY_ASSIGN_PRINTER: &str = "not supported: the option DIALECT\"RM\", as it sets ASSIGNPRINTER\"\": not supported: the option ASSIGNPRINTER\"\", as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)";
@@ -7096,9 +7105,18 @@ mod tests {
         // The rest of the list is taken, and RM"ANSI" in it is only itself: not COMP-6"1", OLDINDEX, ALIGN"2 FIXED" and
         // the rest which RM"ANSI" given directly sets (HRCDRHCDIR5R). The index items keep their size (NOOLDINDEX), and
         // DISPLAY"CRT" of the list, which RM"ANSI" does not set, stays.
-        for syntax in ["MF:2.3U1", "MF"] {
-            let rest: Vec<String> = list(syntax).into_iter().filter(|i| !RM_REFUSED_ITEMS.contains(&i.as_str())).collect();
-            let rest: &'static str = Box::leak(rest.join(" ").into_boxed_str());
+        let dialect_without = |syntax: &str, left_out: &[&str]| -> &'static str {
+            let rest: Vec<String> = list(syntax).into_iter().filter(|i| !left_out.contains(&i.as_str())).collect();
+            Box::leak(rest.join(" ").into_boxed_str())
+        };
+        // In 2.3 Update 1 COMP"UNPACKED" of the list is refused as well: COMP has no parameter there (HRCDRHCDIR1Z).
+        let mut s = Settings::new(rules("MF:2.3U1"));
+        let dialect = settings("DIALECT\"RM\"").unwrap().remove(0);
+        let without = Effect::Dialect("RM", dialect_without("MF:2.3U1", &RM_REFUSED_ITEMS));
+        let why = s.take(&dialect, without, Family::MicroFocus, Place::BeforeAll).unwrap_err();
+        assert!(why.starts_with("not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2"), "{why}");
+        for syntax in ["MF:2.3U2", "MF"] {
+            let rest = dialect_without(syntax, &RM_REFUSED_ITEMS);
             let mut s = Settings::new(rules(syntax));
             let dialect = settings("DIALECT\"RM\"").unwrap().remove(0);
             assert_eq!(s.take(&dialect, Effect::Dialect("RM", rest), Family::MicroFocus, Place::BeforeAll), Ok(()), "{syntax}");
@@ -7107,6 +7125,8 @@ mod tests {
             assert_eq!(ansi.apply(&Line::Set("RM\"ANSI\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
             assert_eq!((s.rm, s.displays_on_crt, s.sequential_lines, s.mf_dialect), (Some(true), true, false, "RM"), "{syntax}");
             assert_eq!(s.rules.storage.index, plain.rules.storage.index, "{syntax}");
+            // COMP"UNPACKED" of the list (T0603), with COMP2"DECIMAL" of it, which COMP-2 items keep apart.
+            assert_eq!((s.rules.storage.comp, s.rules.storage.comp_2), (Some(crate::Comp::Unpacked), Some(crate::Comp2::Decimal)), "{syntax}");
             assert_ne!(s.rules.storage.index, ansi.rules.storage.index, "{syntax}");
         }
     }
@@ -7318,7 +7338,13 @@ mod tests {
         // COMP"PACKED" (T0205): signed COMP items are COMP-3, unsigned ones are refused by cobaltite-semantics.
         assert_eq!(set(Dialect::MicroFocus, "COMP\"PACKED\"").rules.storage.comp, Some(crate::Comp::Packed));
         assert_eq!(set(Dialect::MicroFocus, "COMP\"PACKED\" COMP\"BINARY\"").rules.storage.comp, Some(crate::Comp::Binary));
-        assert_eq!(mf("COMP\"UNPACKED\""), not("COMP\"UNPACKED\"", &point("UDI016", "as the bytes of its digits and of its sign are not told on its page (HRCDRHCDIR1Z)")));
+        // COMP"UNPACKED" (T0603): COMP items have the bytes of RM/COBOL 12, a digit a byte and a sign byte
+        // (zms1742952256573, ldo1742952238637, BKCGCGRMDF; RM/COBOL User's Guide 12, Appendix C); COMP"BINARY" gives
+        // the binary item back. The bytes themselves: `comp_unpacked_*` in micro_focus_defaults.rs of cobaltite-interp.
+        assert_eq!(mf("COMP\"UNPACKED\""), [""; 0]);
+        assert_eq!(set(Dialect::MicroFocus, "COMP\"UNPACKED\"").rules.storage.comp, Some(crate::Comp::Unpacked));
+        assert_eq!(set(Dialect::MicroFocus, "COMP\"UNPACKED\" COMP\"BINARY\"").rules.storage.comp, Some(crate::Comp::Binary));
+        assert!(!set(Dialect::MicroFocus, "COMP COMP\"UNPACKED\"").comp_overflow_is_undefined());
         // HRCDRHCDIR47: LITVAL-SIZE up to 4, the default; not with addresses of 8 bytes (HRLHLHPDF804).
         assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\"").literal_value_size, Some(2));
         assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\" LITVAL-SIZE\"4\"").literal_value_size, Some(4));

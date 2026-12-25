@@ -1419,7 +1419,7 @@ fn kind(item: &DataItem) -> Option<Kind> {
         Usage::Display | Usage::National => Form::Display,
         Usage::Binary | Usage::NativeBinary | Usage::CompX => Form::Binary,
         Usage::Packed => Form::Packed,
-        Usage::Decimal => Form::Decimal,
+        Usage::Decimal | Usage::Unpacked => Form::Decimal,
         Usage::Float | Usage::Double => return Some(Kind::Float),
         Usage::Pointer => return Some(Kind::Pointer),
         Usage::Index => return Some(Kind::Index),

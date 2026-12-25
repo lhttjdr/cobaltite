@@ -128,6 +128,10 @@ match those of the file, which the interpreter refuses then (HRCDRHCDIR3Z)";
 pub const COMP_OVERFLOW: &str = "not supported in Java: the directive COMP without a value, as Java does not refuse a store of a number which \
 does not fit a binary item, which the interpreter refuses then (HRCDRHCDIR1Z)";
 
+/// Why a program with COMP"UNPACKED" of Micro Focus is not translated.
+pub const COMP_UNPACKED: &str = "not supported in Java: COMP\"UNPACKED\", as Java does not refuse reading a COMP item whose digit or sign \
+byte is not one of those of RM/COBOL, which the interpreter refuses then (UDI016, zms1742952256573)";
+
 /// Why a SET of a switch with SWITCH-TYPE"2" of Micro Focus is not translated where the run has more than one program.
 pub const ISO_SWITCHES: &str = "SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE\"2\" of Micro Focus) and the run \
 has more than one program: what a program changed is lost when it ends before another is called, which only the interpreter checks (HRCDRHCDIR6V)";
@@ -451,12 +455,15 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
     // not fit binary items are (HRCDRHCDIR1Z).
     let unchecked_keys = translators.iter().filter(|t| t.ir.files.iter().any(|f| f.keyed.as_ref().is_some_and(|k| !k.checks_keys)));
     let comp = translators.iter().filter(|t| t.ir.comp_overflow_undefined);
+    // [MF] COMP"UNPACKED": reading an item with a byte which is neither a digit nor a sign of RM/COBOL is refused (UDI016).
+    let unpacked = translators.iter().filter(|t| t.program.items.iter().any(|i| i.usage == cobaltite_semantics::Usage::Unpacked));
     // [MF] STICKY-LINKAGE"2": a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
     let passes_copies = translators.iter().any(|t| t.ir.passes_copies());
     let kept = translators.iter().filter(|t| passes_copies && t.ir.keeps_all_links());
     let errors: Vec<Error> = unchecked_keys
         .flat_map(|t| syntax::error::<()>(&t.program.node, NO_KEY_CHECK).err())
         .chain(comp.flat_map(|t| syntax::error::<()>(&t.program.node, COMP_OVERFLOW).err()))
+        .chain(unpacked.flat_map(|t| syntax::error::<()>(&t.program.node, COMP_UNPACKED).err()))
         .chain(kept.flat_map(|t| syntax::error::<()>(&t.program.node, KEPT_COPY).err()))
         .collect();
     if !errors.is_empty() {

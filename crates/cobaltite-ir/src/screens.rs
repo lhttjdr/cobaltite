@@ -240,6 +240,13 @@ impl<'a> Lowerer<'a> {
             Value::Address(_) => error(n, "not supported: an address on the screen"),
             Value::Operand(Operand::Item(place)) => {
                 let mut out = Vec::new();
+                let owner = self.owner(&place);
+                if let Some(i) = place.item.filter(|_| place.part.is_none()).and_then(|i| owner.unpacked_in(i)) {
+                    let name = owner.program.items[i].name.as_deref().unwrap_or("FILLER");
+                    return error(n, format!(
+                        "not supported: DISPLAY of {name} on the screen, as it is a COMP item with COMP\"UNPACKED\" and the elementary items shown there must be of USAGE DISPLAY (HRLHLHPDF80D)"
+                    ));
+                }
                 let fields = self.fields_of(&place, n, is_block)?;
                 if fields.len() > 1 && size.is_some() {
                     return error(n, "not supported: SIZE for a group");
@@ -319,6 +326,15 @@ impl<'a> Lowerer<'a> {
             }
         }
         Ok(false)
+    }
+
+    /// The item itself or the first elementary item below it which is a COMP item with COMP"UNPACKED" of Micro Focus.
+    fn unpacked_in(&self, item: ItemId) -> Option<ItemId> {
+        let items = &self.program.items;
+        match items[item].is_group() {
+            true => items[item].children.iter().find_map(|&c| self.unpacked_in(c)),
+            false => (items[item].usage == cobaltite_semantics::Usage::Unpacked).then_some(item),
+        }
     }
 
     fn fields_in(&self, group: ItemId, place: &Place, start: usize, node: &Rc<Tree>, out: &mut Vec<(usize, Place)>) -> Result<()> {

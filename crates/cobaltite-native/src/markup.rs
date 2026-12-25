@@ -173,7 +173,9 @@ impl Executes for MarkupRun<'_> {
     fn number_in(&mut self, i: &u32) -> Result<Decimal, Problem> {
         let bytes = self.bytes(i, &[])?;
         match self.kind(i) {
-            Kind::Number(n) => n.get(&bytes).map_err(|_| Problem::Text(statements::not_a_number(self.name(i), &bytes))),
+            // Only the special register XML-CODE is read so (`xml_event`), a binary number, which any bytes are: a fault here
+            // is an internal error. The items of XML GENERATE and JSON GENERATE are read by cobaltite-description.
+            Kind::Number(n) => n.get(&bytes).map_err(|f| Problem::Text(format!("internal error: {} is not read: {f}", self.name(i)))),
             _ => unreachable!("is a number"),
         }
     }

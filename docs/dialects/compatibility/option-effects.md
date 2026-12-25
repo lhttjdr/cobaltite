@@ -519,8 +519,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       value of `DIALECT`: the list of 2.1 to 2.3 has no RM (HRCDRHCDIR2P), and its page came with 2.3 Update 1
       (GUID-FFB75D4D).
     - From 2.3 Update 1 on it sets the list of its page, and is refused by the first directive of the list which is
-      refused, now `ASSIGN-PRINTER""` (HRCDRHCDIR1E). `COMP"UNPACKED"`, `DEFAULTCALLS"1024"` and `FILETYPE"21"` are
-      refused too.
+      refused, now `ASSIGN-PRINTER""` (HRCDRHCDIR1E). `DEFAULTCALLS"1024"` and `FILETYPE"21"` are refused too;
+      `COMP"UNPACKED"` of the list is taken since T0603 from 2.3 Update 2 on, and refused in 2.3 Update 1, whose page
+      of `COMP` has no parameter (HRCDRHCDIR1Z).
   - Its list has 26 directives with `ALIGN"4"` and without `NOFASTINIT` in 2.3 Update 1 and 2 (GUID-FFB75D4D), and 27
     with `ALIGN"4 FIXED"` and `NOFASTINIT` from 3.0 to 12.0 (GUID-FFB75D4D, byc1742952256386). The `RM"ANSI"` of the
     list sets only itself, without the directives which `RM"ANSI"` given directly sets (HRCDRHCDIR5R).

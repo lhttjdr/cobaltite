@@ -1237,9 +1237,9 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 | 方言 | 被拒原因 | 手册能否解决 |
 | --- | --- | --- |
 | RM | 2.3 Update 1 之前，以及 Server Express 和 Net Express：`RM_CAME_WITH_2_3_UPDATE_1`，因为在那里它不是 DIALECT 的值（HRCDRHCDIR2P；GUID-FFB75D4D 随 2.3 Update 1 出现） | 已解决：拒绝依据手册 |
-| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令，`ASSIGN-PRINTER""`，其次是 `COMP"UNPACKED"`、`DEFAULTCALLS"1024"` 和 `FILETYPE"21"`（见下面各行）。列表之外的 IBMCOMP 子集与 CALL 的内部标志没有实现；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
+| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令，`ASSIGN-PRINTER""`，其次是 `DEFAULTCALLS"1024"` 和 `FILETYPE"21"`，在 2.3 Update 1 中还有 `COMP"UNPACKED"`（见下面各行）。列表之外的 IBMCOMP 子集与 CALL 的内部标志没有实现；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
 | RM | `ASSIGN-PRINTER""`（“where ASSIGN TO PRINTER without a file name writes”） | 很可能：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
-| RM | `COMP"UNPACKED"`（UDI016，HRCDRHCDIR1Z 没有说明数字与符号的字节） | 大部分可以：12.0 的 COMP 页（zms1742952256573）说“display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed”，与 RM/COBOL User's Guide 12（附录 C，第 462 页）的布局相同；只剩字节值未定（按 RM 手册为 00h 至 09h 加符号字节 0Ch 或 0Dh，还是显示数字） |
+| RM | `COMP"UNPACKED"` | 已解决（T0597），并从 2.3 Update 2 起实现（T0603）：采用 RM/COBOL 12 的字节，见[下面的章节](#mf-comp-unpacked-assign-printer)；UDI016 现在只针对读取其他数字字节或符号字节 |
 | RM | `DEFAULTCALLS"1024"`（默认以外的任何调用约定） | 对 1024 能：位 10 有定义 |
 | RM | `FILETYPE"21"`，以及 `IDXFORMAT"21"` 文件的 OPEN | 状态码能（BKCGCGRMSCS003、uxs1742952241456）；RM 文件格式没有描述 |
 | BS2000、BS2000-OFFLOAD | `BS2000`（该章把其余交给 Siemens 手册） | 上述各章页面，加上现已存入 `reference/fujitsu/` 的 COBOL85 V2.3 手册 |
@@ -1275,6 +1275,13 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
   - COBOL 3.2 的 Compatibility Guide（HP MPE/iX 5.0 重印本，`compatibility-guide-32.htm`，1994）："the RM/COBOL system always sets such bits to the value 0"，`PIC 999 COMP VALUE 123` "is held in three bytes as hexadecimal value 01 02 03"；Micro Focus 以 DISPLAY 存放，即 31 32 33。其 RM 表（`compatibility-guide-102.htm`）："USAGE COMP means unpacked with top nybbles zero"。
   - Server Express 4.0 SP2 的 Converting RM/COBOL Data Types（`cgrmdf.htm`）：1234 的数字为 00 到 04，符号字节正为 0Bh、负为 0Dh，应转换为带后置分离符号的 DISPLAY。这是 RM/COBOL 2 的约定，版本 12 的 RM 手册称之为 RMCOBOL2。以 RM/COBOL 12 为目标的较新页面优先。
 - 仍未说明：有符号数据项读到其他符号字节（RMCOBOL2 配置的 RM/COBOL 写出的 0Bh）或大于 09h 的字节时得到什么。这对 Micro Focus 是无效数据，仍作为登记的未定点。
+
+在控制台上 `DISPLAY` 有符号的 `COMP"UNPACKED"` 数据项没有定论，予以拒绝（UDT049，T0603）；`NUMERIC` 已有定论：只有数字为 00h 到 09h、符号字节为 0Ch 或 0Dh 时为真。
+
+- `DISPLAY`，HRLHLHPDF80D，格式 1 的一般规则 1："USAGE other than DISPLAY" 或包含符号的操作数 "are converted to USAGE DISPLAY with separate sign"。没有页面说明该符号在前还是在后，也没有说明正号显示成什么。
+- 屏幕上的 `DISPLAY`，同一页面的格式 3："Elementary data items in identifier-1 must be of USAGE DISPLAY"，因此有符号和无符号的数据项在那里都被拒绝。
+- RM/COBOL 12 也不能确定它：其 Language Reference 第 301 页传送的是 "the contents of the data item"；第 306 页只对终端上的 `CONVERT` 短语使用 "leading, separate minus sign"。
+- `NUMERIC`，HRLHLHPDF60H：内容必须是数字，并带有有效的运算符号。RM/COBOL 12 Language Reference 第 219 页对 `COMPUTATIONAL` 写道："each character position contains an unpacked decimal digit"，"the rightmost character position must contain a valid sign"；负号为十六进制 D，正号为 C、B 或 F，"depending on configured sign representation"。默认是 0Ch（User's Guide 第 318、462 页），所以 0Bh 和 0Fh 不是数字。
 
 带空值的 `ASSIGN-PRINTER` 使没有文件名的 `ASSIGN TO PRINTER` 写入一个文件，其名称就是程序中 SELECT 的文件名。空值在 Object COBOL 4.1、Server Express 1.0 到 5.1、Enterprise Developer 2.1 到 2.3 中写作 `()`，在 Enterprise Developer 2.3 Update 1 到 12.0 和 Visual COBOL 2.3 Update 2 到 12.0（检索到的最早的 Visual COBOL 版本）的语法中写作 `""`，而其说明仍写 `ASSIGN-PRINTER()`。
 

@@ -259,6 +259,8 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
+    // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
+    cobaltite_runtime::set_unspecified(&programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
     cobaltite_runtime::set_spaces_zero(false);
     let loaded = programs.iter().map(|_| None).collect();
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {

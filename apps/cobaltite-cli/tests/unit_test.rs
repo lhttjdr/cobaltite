@@ -269,6 +269,33 @@ fn test_suites_do_the_same_compiled_and_in_java() {
     assert_eq!(p.test(&["--compiled", "-o", "x", "pass.cbl"]).0, 32);
 }
 
+/// UDI016 in the length of the message of MFUFMSG and MFU_ASSERT_FAIL (GUID-7412461D, GUID-4F11D926), an item of COMP with
+/// COMP"UNPACKED" BY VALUE which has a byte that is neither a digit nor its sign (zms1742952256573): the test case ends
+/// there, compiled as in the interpreter, at the default level and at one which asks for more.
+#[test]
+fn length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let procedure = "entry MFU-TC-PREFIX & \"One\".\ncall \"MFUFMSG\" using by reference \"abcd\" by value len\ndisplay \"READ\"\nmove x\"0000001F\" to g\n\
+                     call \"MFUFMSG\" using by reference \"abcd\" by value len\ndisplay \"NOT HERE\"\ngoback.";
+    let text = suite(procedure).replacen("$set case", "$set case comp\"unpacked\"", 1).replacen("01 n pic 9 value 0.", "01 g.\n          05 len pic 9(4) comp value 2.\n       01 n pic 9 value 0.", 1);
+    let p = Place::new("comp-unpacked");
+    p.write("one.cbl", &text);
+    for level in [&[][..], &["--unspecified", "unguaranteed"]] {
+        let run = |more: &[&str]| p.test(&[level, more, &["-report:noprintfile", "one.cbl"]].concat());
+        let ran = run(&[]);
+        let mut compiled = vec!["--compiled"];
+        compiled.extend(options.iter().map(String::as_str));
+        assert_eq!(run(&compiled), ran, "{level:?}");
+        let told = format!("{}{}", ran.1, ran.2);
+        assert!(ran.0 != 0 && told.contains("READ") && !told.contains("NOT HERE"), "{ran:?}");
+        assert!(told.contains("not supported: reading a COMP item with COMP\"UNPACKED\" of Micro Focus which has the byte X\"1F\"") && told.contains("(UDI016 "), "{ran:?}");
+        assert_eq!(told.contains("; unguaranteed was asked, but no choice is recorded;"), !level.is_empty(), "{ran:?}");
+    }
+}
+
 /// The statements of DISPLAY and CALL in the file of coverage, by session, as `session line count`.
 fn counted(file: &str) -> Vec<String> {
     let all: serde_json::Value = serde_json::from_str(file).unwrap();

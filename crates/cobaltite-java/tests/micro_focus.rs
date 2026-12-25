@@ -908,6 +908,16 @@ fn run_time_directives_t0216() {
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
 }
 
+/// COMP"UNPACKED" (T0603): `cobaltite run` refuses reading a COMP item whose digit or sign byte is not one of those of
+/// RM/COBOL where it happens (UDI016; zms1742952256573, ldo1742952238637), which Java does not check: such a program is
+/// refused when it is translated, before anything runs.
+#[test]
+fn comp_unpacked_is_refused_t0603_zms1742952256573() {
+    let errors_of = |sources: &[String]| translated_together(sources, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let unpacked = format!("$SET COMP\"UNPACKED\"\n{}", source("CU", "01 B PIC S99 COMP VALUE 5.", "ADD 1 TO B. STOP RUN."));
+    assert!(errors_of(&[unpacked]).iter().any(|e| e == cobaltite_java::COMP_UNPACKED));
+}
+
 /// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F): the first program gets the command line as its parameter, but in Java a
 /// program with parameters is not run first. Called by another program it is as without.
 #[test]

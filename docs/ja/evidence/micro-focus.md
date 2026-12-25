@@ -1238,9 +1238,9 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 | 方言 | 拒否の理由 | マニュアルで解決できるか |
 | --- | --- | --- |
 | RM | 2.3 Update 1 より前、および Server Express と Net Express：`RM_CAME_WITH_2_3_UPDATE_1`。そこでは DIALECT の値ではないため（HRCDRHCDIR2P。GUID-FFB75D4D は 2.3 Update 1 で現れた） | 解決済み：拒否はマニュアルに従う |
-| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令。`ASSIGN-PRINTER""`、次に `COMP"UNPACKED"`、`DEFAULTCALLS"1024"`、`FILETYPE"21"`（下の行）。リストのほかの IBMCOMP のサブセットと CALL の内部フラグは実装しておらず、リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
+| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令。`ASSIGN-PRINTER""`、次に `DEFAULTCALLS"1024"`、`FILETYPE"21"`、2.3 Update 1 ではさらに `COMP"UNPACKED"`（下の行）。リストのほかの IBMCOMP のサブセットと CALL の内部フラグは実装しておらず、リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
 | RM | `ASSIGN-PRINTER""`（「ファイル名のない ASSIGN TO PRINTER の書き込み先」） | おそらく可能：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
-| RM | `COMP"UNPACKED"`（UDI016、HRCDRHCDIR1Z が数字と符号のバイトを述べていない） | ほぼ可能：12.0 の COMP のページ（zms1742952256573）は「display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed」と言っており、RM/COBOL User's Guide 12（付録 C、462 ページ）と同じ配置である。残るのはバイト値だけ（RM のガイドどおり 00h から 09h と符号バイト 0Ch または 0Dh か、表示形式の数字か） |
+| RM | `COMP"UNPACKED"` | 解決済み（T0597）で、2.3 Update 2 以降で実装済み（T0603）：RM/COBOL 12 のバイトを使う。[下の節](#mf-comp-unpacked-assign-printer) を参照。UDI016 は、ほかの数字バイトや符号バイトを読む場合だけになった |
 | RM | `DEFAULTCALLS"1024"`（既定以外の呼び出し規則） | 1024 については可能：ビット 10 が定義されている |
 | RM | `FILETYPE"21"`、および `IDXFORMAT"21"` のファイルの OPEN | 状態コードは可能（BKCGCGRMSCS003、uxs1742952241456）。RM のファイル形式は説明されていない |
 | BS2000、BS2000-OFFLOAD | `BS2000`（章が残りを Siemens のマニュアルに任せている） | 上記の章のページと、`reference/fujitsu/` に入れた COBOL85 V2.3 のマニュアル |
@@ -1276,6 +1276,13 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
   - COBOL 3.2 の Compatibility Guide（HP MPE/iX 5.0 の再版、`compatibility-guide-32.htm`、1994）："the RM/COBOL system always sets such bits to the value 0"、`PIC 999 COMP VALUE 123` は "is held in three bytes as hexadecimal value 01 02 03"。Micro Focus は DISPLAY として 31 32 33 で保持。RM の表（`compatibility-guide-102.htm`）："USAGE COMP means unpacked with top nybbles zero"。
   - Server Express 4.0 SP2 の Converting RM/COBOL Data Types（`cgrmdf.htm`）：1234 の数字は 00 から 04、符号バイトは正が 0Bh、負が 0Dh で、後置分離符号付きの DISPLAY に変換するとする。これは RM/COBOL 2 の規約で、バージョン 12 の RM の手引きが RMCOBOL2 と呼ぶもの。RM/COBOL 12 を対象とする後のページが優先します。
 - まだ書かれていないこと：符号付きの項目が別の符号バイト（RMCOBOL2 構成の RM/COBOL が書く 0Bh）や 09h を超えるバイトを読んだときの結果。Micro Focus にとっては無効なデータで、登録された未規定の点のままです。
+
+符号付きの `COMP"UNPACKED"` 項目のコンソールへの `DISPLAY` は決まっておらず、拒否します（UDT049、T0603）。`NUMERIC` は決まっています。数字が 00h から 09h、符号バイトが 0Ch か 0Dh のときだけ真です。
+
+- `DISPLAY`、HRLHLHPDF80D、形式 1 の一般規則 1："USAGE other than DISPLAY" の作用対象や符号を含む作用対象は "are converted to USAGE DISPLAY with separate sign"。その符号が前か後か、正の符号に何を表示するかを書いたページはありません。
+- 画面への `DISPLAY`、同じページの形式 3："Elementary data items in identifier-1 must be of USAGE DISPLAY"。したがって符号付きも符号なしもそこでは拒否します。
+- RM/COBOL 12 でも決まりません。Language Reference の 301 ページは "the contents of the data item" を送るとし、306 ページの "leading, separate minus sign" は端末での `CONVERT` 句だけのものです。
+- `NUMERIC`、HRLHLHPDF60H：内容が数字で、有効な演算符号を持つこと。RM/COBOL 12 Language Reference の 219 ページは `COMPUTATIONAL` について "each character position contains an unpacked decimal digit"、"the rightmost character position must contain a valid sign" とし、負は 16 進の D、正は "depending on configured sign representation" で C、B、F のいずれかです。既定は 0Ch（User's Guide、318 ページと 462 ページ）なので、0Bh と 0Fh は数字ではありません。
 
 空の値の `ASSIGN-PRINTER` は、ファイル名のない `ASSIGN TO PRINTER` の出力を、プログラムの SELECT のファイル名を名前とするファイルに書かせます。空の値は Object COBOL 4.1、Server Express 1.0 から 5.1、Enterprise Developer 2.1 から 2.3 では `()`、Enterprise Developer 2.3 Update 1 から 12.0 と Visual COBOL 2.3 Update 2 から 12.0（検索した最も古い Visual COBOL の版）の構文では `""` と書かれ、その説明はまだ `ASSIGN-PRINTER()` と書いています。
 

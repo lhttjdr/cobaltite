@@ -163,7 +163,7 @@ impl Executes for ScreenRun<'_> {
         let bytes = self.bytes(i)?;
         let item = self.item(i);
         match item.kind {
-            Kind::Number(n) => n.get(&bytes).map_err(|_| Problem::Text(statements::not_a_number(item.name, &bytes))),
+            Kind::Number(n) => n.get(&bytes).map_err(|f| Problem::Text(statements::why_not_read(f, item.name, &bytes))),
             _ => unreachable!("is a number"),
         }
     }
