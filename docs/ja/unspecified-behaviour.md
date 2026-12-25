@@ -292,6 +292,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
 | `UDT047` | `unspecified.data.constant-offset-outside-linkage-mf` | unknown | MF | refuse |
 | `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
+| `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -429,6 +430,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
 | `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
 | `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USC047` | `unspecified.screens.accept-escape-sequences` | unknown | MF | refuse |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -605,6 +607,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR055`：指令 NOKEYCHECK（HRCDRHCDIR3Z）。OPEN でも、SORT や MERGE の `USING` が行うオープンでも、`run` でもコンパイルしたプログラムでも同じです。Java はそのようなプログラムを実行前に拒否します。
   - テスト：`cobaltite-interp` の `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` と `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives）、`cobaltite-cli` の `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile）、既定のレベルと `unguaranteed` で。
 - `USC003` から `USC046`：Micro Focus の画面、30 点（台帳 T0365。`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
+- `UFI015` と `USC047`（台帳 T0567、MF）：ISO-2022-JP。その漢字は ESC $ B の後の ASCII のバイトです。`UFI015` は、ファイル名のマッピングの後もバイト X'2F' を持つ漢字（渥）が残る UNIX のファイル名で、UNIX はそのバイトを区切りとします。`USC047` は、ソースが ISO-2022-JP のときの画面のフィールドの ACCEPT です。どちらにも測定元も記録された選択もないので、どのレベルも拒否します。調査の記録は [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567) にあります。テスト：`cobaltite-runtime` の `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1`、`cobaltite-interp` の `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` と `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2`。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は 2026-12-24 に cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
   - 測定どおりに実行：`BEFORE TIME` は `TIMEOUT` と同じく秒（`USC007`）、`UPDATE` と `SIZE`（`USC009`）、符号なし整数の `SECURE`・`NO ECHO`・`UPPER`・`LOWER`（`USC010`）、`BELL` のある項目ごとに 1 回、フィールドが 1 つの画面を ACCEPT するときそのフィールドは 2 回鳴る（`USC011`、`USC012`）、`ACCEPT` では `BLANK SCREEN` は消去し `BLANK LINE` と `ERASE` は何もしない（`USC014`）、数字の Backspace と Delete は末尾に 0 を入れる（`USC027`）、両端の Left と Right は反対の端へ回る（`USC028`、`USC029`）。
   - 測ったがまだ実行しないので拒否のまま：`ACCEPT OMITTED`（`USC006`）、`UPDATE` 付きの `BLANK WHEN ZERO`（`USC008`）、数字編集項目への入力（`USC013`）、空白を含む数字での Backspace と Delete（`USC027`）。`USC001` と `USC002` は、項目に前から数字がなかった場合だけ拒否のままです。その場合は測っていません。

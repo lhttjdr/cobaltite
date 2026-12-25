@@ -22,8 +22,16 @@ const ENCODINGS: [&str; 2] = ["Shift_JIS", "EUC-JP"];
 
 /// The source lowered, read in `encoding` as `cobaltite run --encoding` has it, with Micro Focus on UNIX.
 fn lowered(source: &str, encoding: &str) -> Vec<cobaltite_ir::Program> {
+    lowered_with(source, encoding, &[])
+}
+
+/// [`lowered`] under the policy of `--unspecified` with these arguments.
+fn lowered_with(source: &str, encoding: &str, policy: &[&str]) -> Vec<cobaltite_ir::Program> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    for a in policy {
+        rules.unspecified.take(a).unwrap();
+    }
     rules.platform = Some(cobaltite_rules::Platform::Unix);
     let rules = std::sync::Arc::new(rules);
     cobaltite_core::util::set_thread_source_encoding(Some(encoding)).unwrap();
@@ -39,7 +47,12 @@ fn lowered(source: &str, encoding: &str) -> Vec<cobaltite_ir::Program> {
 
 /// What comes out with the description `toml` (bytes which are not UTF-8 as U+FFFD), and why it ended early.
 fn outcome(toml: &str, source: &str, encoding: &str) -> (String, Result<i32, String>) {
-    let programs = lowered(source, encoding);
+    outcome_with(toml, source, encoding, &[])
+}
+
+/// [`outcome`] under the policy of `--unspecified` with these arguments.
+fn outcome_with(toml: &str, source: &str, encoding: &str, policy: &[&str]) -> (String, Result<i32, String>) {
+    let programs = lowered_with(source, encoding, policy);
     let toml = format!("format = 1\n{toml}");
     let mut d = Described::new(Description::parse(&toml, "in.toml", Path::new("")).unwrap_or_else(|e| panic!("{e}\n{toml}")));
     let mut out = Vec::new();
@@ -161,17 +174,22 @@ fn screen_keys_refused_guid_12d27cd2() {
 }
 
 /// ACCEPT of fields on the screen in a program whose source is read in ISO-2022-JP is refused before anything is
-/// typed: 日 of the item is ESC $ B F| ESC ( B (WHATWG Encoding Standard 12.2.1), whose escape sequences take no place
-/// on the screen, and GUID-12D27CD2 tells only of the bytes of the code of each character, not where the cursor goes
-/// over an escape sequence or what typing over one does.
+/// typed: 日 of the item is ESC $ B F| ESC ( B (WHATWG Encoding Standard 12.2.1), whose escape sequences are bytes of
+/// the item, and no page tells where the cursor goes over one or what typing over one does (BKCICIADISS008, an item
+/// takes as many places as bytes except in encodings such as EUC; GUID-12D27CD2): the point USC047, which no level
+/// accepts, at the default and with `--unspecified unguaranteed`.
 #[test]
-fn screen_keys_in_iso_2022_jp_refused_guid_12d27cd2() {
+fn screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2() {
     let source = program("01 A PIC X(8) VALUE '日'.", "", "", "    ACCEPT A AT 0101\n    DISPLAY 'ACCEPTED' AT 0201\n    STOP RUN.");
-    let (out, result) = outcome("keys = ['x{Enter}']\n", &source, "ISO-2022-JP");
-    let error = result.unwrap_err();
-    let expected = "not supported: ACCEPT of fields on the screen, as the source of the program is read in ISO-2022-JP: a character beyond ASCII \
-                    is bytes of ASCII after an escape sequence, which takes no place on the screen";
-    assert!(error.contains(expected) && error.contains("(GUID-12D27CD2)") && !out.contains("ACCEPTED"), "{error}\n{out}");
+    for (policy, added) in [(&[][..], " (USC047 unspecified.screens."), (&["unguaranteed"][..], "; unguaranteed was asked, but ")] {
+        let (out, result) = outcome_with("keys = ['x{Enter}']\n", &source, "ISO-2022-JP", policy);
+        let error = result.unwrap_err();
+        let expected = "not supported: ACCEPT of fields on the screen, as the source of the program is read in ISO-2022-JP, whose escape \
+                        sequences are bytes of the items: the pages do not tell where the cursor goes over an escape sequence or what \
+                        typing over one does (BKCICIADISS008, GUID-12D27CD2)";
+        assert!(error.contains(expected) && error.contains("USC047") && error.contains(added) && error.contains("; no level accepts it)"), "{policy:?}: {error}");
+        assert!(!out.contains("ACCEPTED"), "{out}");
+    }
 }
 
 /// No part of a character of Shift_JIS stays in an item typed on the screen (GUID-12D27CD2): '日本{Delete}' leaves

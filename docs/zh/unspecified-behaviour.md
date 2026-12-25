@@ -292,6 +292,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
 | `UDT047` | `unspecified.data.constant-offset-outside-linkage-mf` | unknown | MF | refuse |
 | `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
+| `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -429,6 +430,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
 | `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
 | `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USC047` | `unspecified.screens.accept-escape-sequences` | unknown | MF | refuse |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -605,6 +607,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR055`：指令 NOKEYCHECK（HRCDRHCDIR3Z），无论是 OPEN，还是 SORT 或 MERGE `USING` 所做的打开，在 `run` 和编译后的程序中都一样。Java 在运行前拒绝这样的程序。
   - 测试：`cobaltite-interp` 的 `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` 和 `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives），`cobaltite-cli` 的 `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile），在默认级别和 `unguaranteed` 下。
 - `USC003` 到 `USC046`：Micro Focus 的屏幕，30 个点（台账 T0365；`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
+- `UFI015` 和 `USC047`（台账 T0567，MF）：ISO-2022-JP，其汉字是 ESC $ B 之后的 ASCII 字节。`UFI015` 是 UNIX 上经文件名映射后仍保留含字节 X'2F' 的汉字（渥）的文件名，UNIX 把这个字节当作分隔符；`USC047` 是源码为 ISO-2022-JP 时在屏幕上 ACCEPT 字段。两者都没有来源，也没有记录的选择，所以每一级都拒绝。搜索记录见 [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567)。测试：`cobaltite-runtime` 的 `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1`，`cobaltite-interp` 的 `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` 和 `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2`。
 - GnuCOBOL 的 14 行（`USC001`、`USC002`、`USC006` 到 `USC014`、`USC027` 到 `USC029`）已于 2026-12-24 用 cobc 3.2 实测（`tools/screens`，用例 `u01a` 到 `u28e`）。对 GnuCOBOL 来说实测就是证据，所以它们是规则，不是注册表的点。
   - 按实测执行：`BEFORE TIME` 以秒为单位，与 `TIMEOUT` 相同（`USC007`）；`UPDATE` 加 `SIZE`（`USC009`）；无符号整数的 `SECURE`、`NO ECHO`、`UPPER`、`LOWER`（`USC010`）；每个带 `BELL` 的条目响一次，只有一个字段的被 ACCEPT 屏幕中该字段响两次（`USC011`、`USC012`）；`ACCEPT` 中 `BLANK SCREEN` 清屏，`BLANK LINE` 和 `ERASE` 不起作用（`USC014`）；数字中的 Backspace 和 Delete 在末尾补 0（`USC027`）；Left 和 Right 在两端循环（`USC028`、`USC029`）。
   - 已实测但尚未执行，所以仍拒绝：`ACCEPT OMITTED`（`USC006`）、`BLANK WHEN ZERO` 加 `UPDATE`（`USC008`）、输入数字编辑项（`USC013`）、含空格的数字中的 Backspace 和 Delete（`USC027`）。`USC001` 和 `USC002` 只在项原先不是数字时仍拒绝，这种情况没有实测。

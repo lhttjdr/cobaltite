@@ -292,6 +292,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
 | `UDT047` | `unspecified.data.constant-offset-outside-linkage-mf` | unknown | MF | refuse |
 | `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
+| `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -429,6 +430,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
 | `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
 | `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USC047` | `unspecified.screens.accept-escape-sequences` | unknown | MF | refuse |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -605,6 +607,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `URR055`: the directive NOKEYCHECK (HRCDRHCDIR3Z), by OPEN and by the open which SORT or MERGE `USING` does, in `run` and in compiled programs. Java refuses such a program before it runs.
   - Tests: `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` of `cobaltite-interp` (micro_focus_3_2_files), `key_check_hrcdrhcdir3z` and `key_check_sort_using_hrcdrhcdir3z` of `cobaltite-interp` (mf_run_time_directives), `sort_using_a_file_with_unchecked_keys_is_not_supported` of `cobaltite-cli` (compile), at the default level and at `unguaranteed`.
 - `USC003` to `USC046`: the screen of Micro Focus, 30 points (ledger T0365; `USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
+- `UFI015` and `USC047` (ledger T0567, MF): ISO-2022-JP, whose kanji are bytes of ASCII after ESC $ B. `UFI015` is a file name on UNIX which keeps after the filename mapping a kanji with the byte X'2F' (渥), which UNIX takes as a separator; `USC047` is ACCEPT of fields on the screen for a source in ISO-2022-JP. Neither has a source or a choice, so every level refuses them. The search is in [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567). Tests: `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1` of `cobaltite-runtime`, `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` and `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2` of `cobaltite-interp`.
 - The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 on 2026-12-24 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.

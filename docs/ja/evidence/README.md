@@ -1312,3 +1312,16 @@ Yahoo! JAPAN での検索と結果：
 - amc.rocketsoftware.co.jp `support/manuals.asp`：37 のマニュアル（ED21 から ED110、VC23U2 から VC110、NE、NE40 から NE51、SE、SE22、SE40、SE40SP2、SE50、SE51）。すべて `reference/micro-focus/` にある。`manuals/SE40SP2/dbembe.htm` と `dbescl.htm` は 404。
 - www.microfocus.com `documentation/reuze/60d/dbesql.htm`（REUZE Developer 6.0d、OpenESQL）：200。SCROLLOPTION と CONCURRENCY について Server Express の本と同じ文で、DESCRIBE BIND VARIABLES も ODBC のカーソル名もない。
 - Wayback CDX：`community.microfocus.com/t5/Visual-COBOL-Knowledge-Base/*` は 85 の URL で、DESCRIBE のものは 1 つ（上記）。`community.microfocus.com/cobol/visualcobol/w/knowledge_base/*` は「Temporarily Offline」。`portal.microfocus.com/s/article/*` は 25,462 の URL で、名前が番号なので語では検索できない。
+
+<a id="iso-2022-jp-outside-cobsql-t0567"></a>
+
+## ISO-2022-JP のファイル名と画面の ACCEPT（T0567、2026-12-25）
+
+ISO-2022-JP のファイル名を UNIX にどう渡すか、画面の ACCEPT が ISO-2022-JP のエスケープシーケンスをどう扱うかを示す Micro Focus のページはありません。そこで両方を点として登録し、どのレベルでも拒否します：`UFI015`（バイト X'2F' を持つ漢字が残る名前。渥は ESC $ B 0/ ESC ( B）と `USC047`（ソースが ISO-2022-JP のときのフィールドの ACCEPT）。
+
+- Micro Focus のページは状態を持つエンコーディングに触れません。Visual COBOL 11.0 の SOURCE-ENCODING（GUID-8D8BB85B）と RUNTIME-ENCODING（GUID-12D27CD2）が受け付けるのは ANSI、OEM、UTF8、UTF16 だけです。2 バイト文字の拡張（HRLHLHEDBC01、Enterprise Developer 2.3 Update 1 と 2）はシフト JIS と EUC だけを述べます。
+- ファイル名のマッピング（Enterprise Developer 3.0、10.0、11.0 の BKFHFHNAMEU002）：要素、`dd_`、`$`、区切り文字について述べ、名前のエンコーディングや、区切り文字になる文字のバイトには触れません。
+- Adis（Visual COBOL 11.0）：BKCICIADISS008 は、データ項目は画面上でバイト数と同じ数の文字を占めると述べ、「唯一の例外」は EUC などの DBCS エンコーディングで記憶域と表示のサイズが異なる文字ですが、どうなるかは示しません。BKCICIADISS043 は一部の機能が漢字フィールドで使えないことだけを述べます。エスケープシーケンスやその上のカーソルについては何もありません。
+- `reference/micro-focus/` のローカルのマニュアル（131 セット）で `ISO-2022`、`ISO2022`、`JIS7`、シフトコード、エスケープシーケンスを検索：該当は UTF-8 定数の Unicode エスケープ、ODBC エスケープシーケンス、MFUnit の ANSI カラーのエスケープ、データ変換の付録、OpenESQL の本、EUC のシフトコード（HRLHLHEDBC01）だけです。
+- このセッションではウェブ検索ができませんでした：DuckDuckGo（HTML）と Bing は curl に確認ページを返し、ヘッドレスブラウザーのツールもありませんでした。まだ残っています（Google、Bing、DuckDuckGo。英語、日本語、中国語）。
+- Windows は関係ありません：そこではファイルシステムは名前の文字の UTF-8 を受け取り（cobaltite-runtime の `os_name`）、ASCII を超えるバイトは区切り文字でなく、ESC も含みません。

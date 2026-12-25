@@ -1832,15 +1832,15 @@ mod tests {
         // naming the file in characters; one whose element 渥 a variable dd_渥 replaces (BKFHFHNAMEU002) is not.
         let atsui = iso("渥");
         assert_eq!(atsui, b"\x1B$B0/\x1B(B");
+        // No page tells how such a name is given to UNIX: the point UFI015, which no level accepts.
         let refused = assigned_os_path_on(&join(&[b"/data/", &atsui, b".dat"]), mapping, &values(vec![]), &names, &plain, true);
-        assert_eq!(
-            refused,
-            Err(Unlocated::Refused(
-                "not supported: the file /data/渥.dat, a character of whose name has the byte X'2F' among its bytes, which UNIX takes as the \
-                 separator of folders; no page tells how such a name is given to UNIX"
-                    .into()
-            ))
-        );
+        let why = match refused {
+            Err(Unlocated::Refused(why)) => why,
+            other => panic!("{other:?}"),
+        };
+        let expected = "not supported: the file /data/渥.dat, a character of whose name has the byte X'2F' among its bytes, which UNIX takes as the \
+                        separator of folders (UFI015 unspecified.files.";
+        assert!(why.starts_with(expected) && why.contains("; no level accepts it)"), "{why}");
         let dd = values(vec![(join(&[b"dd_", &atsui]), b"/data".to_vec())]);
         assert_eq!(assigned_os_path_on(&join(&[&atsui, b"/x.dat"]), mapping, &dd, &names, &plain, true), Ok("/data/x.dat".into()));
     }
@@ -2491,14 +2491,20 @@ fn assigned_os_path_on(
     match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable, &search) {
         // A character of ISO-2022-JP can have the byte X'2F' (渥 is ESC $ B 0/ ESC ( B, WHATWG Encoding Standard 12.2.1),
         // which the mapping takes as part of the character but UNIX as the separator of folders: the name would be
-        // another file, and no page tells how such a name is given to UNIX.
+        // another file. No page tells how such a name is given to UNIX: the point UFI015, which no level accepts, as it
+        // has no recorded value, so it is decided without the policy of the program. On Windows the name is the UTF-8
+        // of its characters (`os_name` of cobaltite-runtime), whose bytes beyond ASCII are no separator, quote or ESC.
         Ok(path) if cfg!(unix) && path.to_str().is_some_and(|t| t.contains(char::from_u32(0x100 + 0x2F).expect("U+012F"))) => {
             // Shown whole in the characters of its bytes, as its escape sequences are ASCII.
             let shown = (names.shown)(&bytes_of(&path.to_string_lossy()));
-            Err(Unlocated::Refused(format!(
+            let place = format!(
                 "not supported: the file {shown}, a character of whose name has the byte X'2F' among its bytes, which UNIX takes \
-                 as the separator of folders; no page tells how such a name is given to UNIX"
-            )))
+                 as the separator of folders"
+            );
+            match cobaltite_rules::unspecified::registry().decide("UFI015", &cobaltite_rules::unspecified::Policy::default()) {
+                cobaltite_rules::unspecified::Decision::Refuse(r) => Err(Unlocated::Refused(r.with(&place))),
+                cobaltite_rules::unspecified::Decision::Accept { notice, .. } => unreachable!("{}: the policy of refuse accepts no point", notice.code),
+            }
         }
         Ok(path) => os(&path).ok_or_else(|| {
             let shown = shown_bytes(&path.to_string_lossy(), names.shown);

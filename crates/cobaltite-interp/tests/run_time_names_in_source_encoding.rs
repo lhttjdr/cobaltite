@@ -193,7 +193,8 @@ fn run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002() {
         "not supported: the file {}/渥.dat, a character of whose name has the byte X'2F' among its bytes, which UNIX takes as the separator of folders",
         dir.display()
     );
-    assert!(shown.starts_with(&expected), "{shown}");
+    // No page tells how such a name is given to UNIX: the point UFI015, which no level accepts.
+    assert!(shown.starts_with(&format!("{expected} (UFI015 unspecified.files.")) && shown.contains("; no level accepts it)"), "{shown}");
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "only the folder 日本");
     let _ = std::fs::remove_dir_all(&dir);
 }

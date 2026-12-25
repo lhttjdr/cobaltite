@@ -302,13 +302,17 @@ pub trait Screens: Executes {
         if self.has_screens_of_gnucobol() {
             return self.accept_for_gnucobol(form);
         }
+        // A character beyond ASCII of ISO-2022-JP is bytes of ASCII after an escape sequence (WHATWG Encoding Standard
+        // 12.2.1). An item takes as many places on the screen as it has bytes, except in an encoding such as EUC whose
+        // characters take another width, which BKCICIADISS008 does not describe; no page tells where the cursor goes
+        // over an escape sequence or what typing over one does: the point USC047.
         if let Some(encoding) = self.screen_encoding().filter(|e| is_iso_2022_jp(e)) {
-            return Err(Problem::Text(format!(
-                "not supported: ACCEPT of fields on the screen, as the source of the program is read in {encoding}: a character beyond \
-                 ASCII is bytes of ASCII after an escape sequence, which takes no place on the screen, and the pages tell only of \
-                 the bytes of the code of each character (GUID-12D27CD2), not where the cursor goes over an escape sequence or \
-                 what typing over one does"
-            )));
+            let place = format!(
+                "not supported: ACCEPT of fields on the screen, as the source of the program is read in {encoding}, whose escape \
+                 sequences are bytes of the items: the pages do not tell where the cursor goes over an escape sequence or what \
+                 typing over one does (BKCICIADISS008, GUID-12D27CD2)"
+            );
+            return Err(Problem::Text(unsettled(registry().decide("USC047", &form.fields.levels.policy()), &place)));
         }
         self.on_screen_mut().levels = form.fields.levels.clone();
         self.has_position_in_window(&form.fields.at)?;

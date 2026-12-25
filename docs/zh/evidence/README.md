@@ -1312,3 +1312,16 @@ Yahoo! JAPAN 上的查询及结果：
 - amc.rocketsoftware.co.jp `support/manuals.asp`：37 套手册（ED21 到 ED110、VC23U2 到 VC110、NE、NE40 到 NE51、SE、SE22、SE40、SE40SP2、SE50、SE51），都已在 `reference/micro-focus/`；`manuals/SE40SP2/dbembe.htm` 和 `dbescl.htm` 为 404。
 - www.microfocus.com `documentation/reuze/60d/dbesql.htm`（REUZE Developer 6.0d，OpenESQL）：200；关于 SCROLLOPTION 和 CONCURRENCY 的文字与 Server Express 手册相同，没有 DESCRIBE BIND VARIABLES 或 ODBC 游标名。
 - Wayback CDX：`community.microfocus.com/t5/Visual-COBOL-Knowledge-Base/*` 85 个 URL，其中一个关于 DESCRIBE（见上）；`community.microfocus.com/cobol/visualcobol/w/knowledge_base/*` 为 “Temporarily Offline”；`portal.microfocus.com/s/article/*` 25,462 个 URL，名称是编号，无法按词检索。
+
+<a id="iso-2022-jp-outside-cobsql-t0567"></a>
+
+## ISO-2022-JP 的文件名和屏幕 ACCEPT（T0567，2026-12-25）
+
+没有 Micro Focus 页面说明 ISO-2022-JP 的文件名如何交给 UNIX，也没有说明屏幕上的 ACCEPT 如何处理 ISO-2022-JP 的转义序列。因此两者都登记为点，在每一级都被拒绝：`UFI015`（名字中保留含字节 X'2F' 的汉字，例如 渥，ESC $ B 0/ ESC ( B）和 `USC047`（源码为 ISO-2022-JP 时 ACCEPT 字段）。
+
+- Micro Focus 页面没有提到有状态的编码。Visual COBOL 11.0 的 SOURCE-ENCODING（GUID-8D8BB85B）和 RUNTIME-ENCODING（GUID-12D27CD2）只接受 ANSI、OEM、UTF8 和 UTF16。双字节扩展（HRLHLHEDBC01，Enterprise Developer 2.3 Update 1 和 2）只说 Shift JIS 和 EUC。
+- 文件名映射（Enterprise Developer 3.0、10.0 和 11.0 的 BKFHFHNAMEU002）：元素、`dd_`、`$` 和分隔符，没有提到名字的编码，也没有提到字符中作为分隔符的字节。
+- Adis（Visual COBOL 11.0）：BKCICIADISS008 说数据项在屏幕上占的位置数与其字节数相同，"唯一的例外"是 EUC 等 DBCS 编码中存储大小和显示大小不同的字符，但没有说明如何处理；BKCICIADISS043 只说有些功能不能用于汉字字段。没有关于转义序列或光标经过它们的内容。
+- 在 `reference/micro-focus/` 的本地手册（131 套）中搜索 `ISO-2022`、`ISO2022`、`JIS7`、シフトコード 和 エスケープシーケンス：命中的只有 UTF-8 字面量的 Unicode 转义、ODBC 转义序列、MFUnit 的 ANSI 颜色转义、数据转换附录、OpenESQL 手册以及 EUC 的移位代码（HRLHLHEDBC01）。
+- 本次未能进行网络搜索：DuckDuckGo（HTML）和 Bing 对 curl 返回了验证页面，也没有可用的无头浏览器工具。仍需进行（Google、Bing、DuckDuckGo；英文、日文、中文）。
+- Windows 不受影响：在那里文件系统得到的是名字中字符的 UTF-8（cobaltite-runtime 的 `os_name`），其超出 ASCII 的字节不是分隔符，也不含 ESC。

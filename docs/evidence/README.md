@@ -1312,3 +1312,16 @@ Other places (2026-12-25):
 - amc.rocketsoftware.co.jp `support/manuals.asp`: 37 manual sets (ED21 to ED110, VC23U2 to VC110, NE, NE40 to NE51, SE, SE22, SE40, SE40SP2, SE50, SE51), all in `reference/micro-focus/`; `manuals/SE40SP2/dbembe.htm` and `dbescl.htm` are 404.
 - www.microfocus.com `documentation/reuze/60d/dbesql.htm` (REUZE Developer 6.0d, OpenESQL): 200; the same text as the Server Express book on SCROLLOPTION and CONCURRENCY, nothing on DESCRIBE BIND VARIABLES or the ODBC cursor name.
 - Wayback CDX: `community.microfocus.com/t5/Visual-COBOL-Knowledge-Base/*` 85 URLs, one on DESCRIBE (above); `community.microfocus.com/cobol/visualcobol/w/knowledge_base/*` "Temporarily Offline"; `portal.microfocus.com/s/article/*` 25,462 URLs whose names are numbers, not searchable by word.
+
+<a id="iso-2022-jp-outside-cobsql-t0567"></a>
+
+## ISO-2022-JP file names and screen ACCEPT (T0567, 2026-12-25)
+
+No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor how ACCEPT on the screen handles the escape sequences of ISO-2022-JP. So both are registered points, refused at every level: `UFI015` (a name which keeps a kanji with the byte X'2F', such as 渥, ESC $ B 0/ ESC ( B) and `USC047` (ACCEPT of fields for a source in ISO-2022-JP).
+
+- The Micro Focus pages name no stateful encoding. SOURCE-ENCODING (GUID-8D8BB85B) and RUNTIME-ENCODING (GUID-12D27CD2) of Visual COBOL 11.0 take only ANSI, OEM, UTF8 and UTF16. The double-byte extensions (HRLHLHEDBC01, Enterprise Developer 2.3 Update 1 and 2) speak of Shift JIS and EUC only.
+- Filename mapping (BKFHFHNAMEU002 of Enterprise Developer 3.0, 10.0 and 11.0): elements, `dd_`, `$` and the separators, with nothing on the encoding of a name or on bytes of a character which are a separator.
+- Adis (Visual COBOL 11.0): BKCICIADISS008 says an item takes as many places on the screen as it has bytes, "the only exception" being DBCS encodings such as EUC whose characters have another storage and display size, without telling how; BKCICIADISS043 says only that some functions are not for kanji fields. Nothing on escape sequences or the cursor over them.
+- The local manuals of `reference/micro-focus/` (131 sets) searched for `ISO-2022`, `ISO2022`, `JIS7`, シフトコード and エスケープシーケンス: the only hits are the Unicode escapes of UTF-8 literals, ODBC escape sequences, ANSI colour escapes of MFUnit, the data conversion appendix, the OpenESQL book and the shift codes of EUC (HRLHLHEDBC01).
+- The web search could not be done in this session: DuckDuckGo (HTML) and Bing returned challenge pages to curl, and no headless browser tool was available. It is still to do (Google, Bing, DuckDuckGo; English, Japanese, Chinese).
+- Windows is not affected: there the file system gets the UTF-8 of the characters of a name (`os_name` of cobaltite-runtime), whose bytes beyond ASCII are no separator and contain no ESC.

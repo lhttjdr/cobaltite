@@ -12,7 +12,7 @@ use super::FieldOptions;
 /// docs/unspecified-behaviour.md). The others are decided when the statement is lowered.
 pub const RUNNING: &[&str] = &[
     "USC003", "USC004", "USC005", "USC030", "USC031", "USC032", "USC033", "USC034", "USC035", "USC036", "USC037", "USC038", "USC039",
-    "USC040", "USC041", "USC042", "USC043", "USC044", "USC045", "USC046",
+    "USC040", "USC041", "USC042", "USC043", "USC044", "USC045", "USC046", "USC047",
 ];
 
 /// The levels of the points of [`RUNNING`] under the policy of the source file of a statement, as
