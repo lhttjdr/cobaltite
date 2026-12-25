@@ -390,6 +390,30 @@ fn cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08() {
     }
 }
 
+/// In ISO-2022-JP the bytes of a kanji are bytes of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1
+/// "ISO-2022-JP decoder"), so that column 72 of fixed format (columns are bytes, HHBUCHCOMP08 of Visual COBOL 11.0)
+/// can cut a kanji or an escape sequence in two: refused with the same message as in Shift_JIS and EUC-JP, never as
+/// bytes which are no character. 24 bytes up to the quote, ESC $ B in columns 25 to 27, then two bytes a kanji.
+#[test]
+fn cobsql_pre_scan_in_iso_2022_jp_columns_72_and_73_hhbuchcomp08() {
+    use cobaltite_rules::cobsql::{leading_sets, leading_sets_of_text, Layout};
+    let iso = Some("ISO-2022-JP");
+    let cut = |what: &str| Err(format!("line 1: {what} of the line of directives is in both columns 72 and 73"));
+    let line = |n: usize, blanks: usize| format!("      $SET CONSTANT AB{} \"{}\"\n", " ".repeat(blanks), "日".repeat(n));
+    for (text, expected) in [
+        // The 23rd kanji in columns 72 and 73.
+        (line(25, 0), cut("a character")),
+        // ESC ( B after the 22nd kanji in columns 72 to 74.
+        (line(22, 0), cut("an escape sequence")),
+        // One blank more: the 23rd kanji in columns 73 and 74, after the end of column 72, where the 22nd ends.
+        (line(25, 1), Ok(vec![format!("CONSTANT AB  \"{}", "日".repeat(22))])),
+    ] {
+        let bytes = cobaltite_core::util::encode_with(&text, iso).unwrap();
+        assert_eq!(leading_sets(&bytes, Layout::Fixed, iso), expected, "{text}");
+        assert_eq!(leading_sets_of_text(&text, Layout::Fixed, iso), expected, "{text}");
+    }
+}
+
 /// COBSQL does not expand copybooks itself: the preprocessor CP does, if it is named after COBSQL (Visual COBOL 12.0
 /// for Visual Studio, cpe1742952510998). CP is not one of the preprocessors known here, so a program which names it
 /// is refused, and the copybooks of COPY are never opened by Pro*COBOL (what that leaves to them: cobaltite-cli
