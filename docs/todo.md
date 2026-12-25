@@ -214,13 +214,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
         NUMBER stays refused: Oracle Free 23.26.4 makes a NUMBER shown as ~.
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
-41. A lint rule of the group SQL (a new code `SQL0nn`, `lint.sql.<name>`, source Oracle) which shows text in
-    columns 73 to 80 of a line of EXEC SQL with FORMAT=ANSI. Pro\*COBOL ignores that text, "columns 73
-    through 80 are ignored" (Programmer's Guide 8.0.5, 3-2), and so does Cobaltite without a remark
-    ([input.md](using/input/procobol-options.md#comp5-and-format), ledger T0123); the rule would show a statement cut there. It needs
-    the source text, as the identification area is not in the tree which the lint rules read.
-
-
 41. The byte order of the length fields of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW with
     little-endian rules (Micro Focus). They are read high-order byte first, as `PIC S9(4) COMP` (4-21), while the
     buffers of Method 4 use the order of the machine ([input.md](using/input/README.md), "More of Method 4").

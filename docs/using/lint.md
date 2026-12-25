@@ -124,6 +124,7 @@ These later rules are done:
 | `SCP003` | `lint.scope.exit-program-main` | warning | ISO | `EXIT PROGRAM` in a main program (one with `STOP RUN`) | ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM: in a program which was not called, no action is taken; style: it looks like the end of the program, but is not |
 | `SCP004` | `lint.scope.main-no-stop-run` | info | style | A main program with no `STOP RUN` and no `GOBACK` | style: the program ends by reaching the end of its procedure division; make the end explicit |
 | `CIC004` | `lint.cics.handle-after-command` | warning | CICS | An `EXEC CICS` command without `RESP`, `RESP2` or `NOHANDLE` which can run before any `HANDLE CONDITION` or `IGNORE CONDITION` is in effect | CICS TS for z/OS, HANDLE CONDITION: it applies to the commands which follow it; CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5, pp. 42-44: without `RESP`, `NOHANDLE` or `HANDLE CONDITION` the standard action of most conditions ends the task; style: the condition is not handled |
+| `SQL008` | `lint.sql.identification-area` | info | Oracle | Text in the identification area (columns 73 to 80) of a line of a block of `EXEC SQL` or `EXEC ORACLE` in fixed format (FORMAT=ANSI of Pro\*COBOL), which is ignored | Pro\*COBOL Programmer's Guide 8.0.5, 3-2: "columns 73 through 80 are ignored" |
 
 No candidate is open now.
 
@@ -143,6 +144,19 @@ connection), so the rule needs the database:
   reached, or refuses them, stops it with exit code 3.
 - It needs the cargo feature `oracle`. Tests with Oracle Database are `ignored` without
   `COBALTITE_ORACLE`, as the other Oracle tests (`tools/oracle-test.sh`), and say so.
+
+<a id="lint-sql-identification-area"></a>
+
+**`lint.sql.identification-area` (`SQL008`):** it shows text in the identification area (columns 73 to 80) of a line of a block of `EXEC SQL` or `EXEC ORACLE` in fixed format, as a statement cut at column 72 is read without the rest. Pro\*COBOL ignores those columns with FORMAT=ANSI, and so does Cobaltite ([FORMAT](input/procobol-options.md#comp5-and-format)); the parser only warns when `END-EXEC` itself goes on past column 72, as the statement then has no end.
+
+- Basis: "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Pro\*COBOL Programmer's Guide 8.0.5, 3-2). The later guides drop the parenthesis and say nothing of these columns.
+- One finding a line, with the text, where the identification area starts. When the text before it goes up to the area without a space, the finding adds that a word may be cut there.
+- The area is counted in the columns in which the line is read (bytes, tabs), and holds what follows column 80 too.
+- `EXEC ORACLE` as a statement (`OPTION`) is checked like `EXEC SQL`. A directive on one line (`EXEC ORACLE IFDEF ... END-EXEC.`) takes the rest of its line as a comment, so its finding stands at the directive and shows the text from column 73.
+- Not on comment lines of the block, whose text is all comment, nor on lines outside a block: there columns 73 to 80 are the identification area of the compiler.
+- Default info, as these columns often hold sequence numbers or change marks; `--rule SQL008=warning` makes it fail the command.
+- A line in fixed format has no room for `*>` after column 72, so it is turned off with `allow-next`, `allow-paragraph` or `allow-file`.
+- Tests `sql_identification_area_by_programmers_guide_805_page_3_2` and `sql_identification_area_of_exec_oracle_by_programmers_guide_805_page_3_2` (crates/cobaltite-lint/tests/sql.rs).
 
 ## Settings
 
