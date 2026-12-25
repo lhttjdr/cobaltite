@@ -660,6 +660,17 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ059`, searched in T0509 (2026-12-25)**: which of the two texts of -19701 ("NULL connection name" or "Connection name not found") and of -19702 ("Connection name not found" or "Attempt to close non-existent connection") comes when. Every version gives both with "or", and no other page names them.
   - SQLCODE Values: hqm1742952528237 (Visual COBOL and Enterprise Developer 12.0 messages), dxt1743377759522 (10.0), dnw1743705313671 (9.0), HRDBRHESQL17 (Visual COBOL 3.0, 5.0 to 8.0; Enterprise Developer 7.0, 8.0), `rhesql17.htm` (Server Express 5.1 WrapPack 2).
   - Server Express 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0 SP2 (`dbdata.htm`).
+- **`USQ063`, searched in T0510 (2026-12-25)**: what EXECUTE of a prepared statement which returns a result set gives. Every page says only that it cannot be done.
+  - EXECUTE: "Only statements that do not return results are permitted" (xhp1742952515067 of Visual COBOL 12.0; HRDBRHESQL0G of Visual COBOL 11.0, and 3.0, 5.0, 8.0 and 10.0, Japanese; `rhesql0g.htm` of Server Express 5.1 WrapPack 2).
+  - PREPARE: "If the prepared statement is used by an EXECUTE statement, :hvar cannot contain a SQL statement that returns results" (jmt1742952515913; HRDBRHESQL0M).
+  - Dynamic SQL (`dbdyna.htm` of Server Express 4.0 SP2 and 5.1 WrapPack 2): "If a dynamic SQL statement returns a result, you cannot use the EXECUTE statement. Instead, you must declare and use a cursor."
+  - SQLCODE Values (hqm1742952528237): no code for it. Only EXECUTE IMMEDIATE says what it does with results: discarded, +1 if rows came (ezh1742952515167).
+- **`USQ064`, searched in T0510 (2026-12-25)**: what a text of dynamic SQL with what it cannot have, or USING with another number of host variables than parameter markers, gives. The pages say what is not allowed, not what happens.
+  - PREPARE (jmt1742952515913; HRDBRHESQL0M): no host variables or comments, no SELECT INTO, no keywords exclusive to Embedded SQL.
+  - EXECUTE IMMEDIATE (ezh1742952515167; HRDBRHESQL0H): no parameter markers or host variables.
+  - EXECUTE (xhp1742952515067; HRDBRHESQL0G) and OPEN (xth1742952515813; HRDBRHESQL0L): the numbers "must match".
+  - SQLCODE Values (hqm1742952528237): -19199, "ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement", without the keywords; -19313, "Too few host variables", without saying when; -19957, "Statement text not found or empty", which an empty text gets.
+  - `dbdyna.htm` of Server Express 4.0 SP2 and 5.1 WrapPack 2: the same rules, nothing more.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

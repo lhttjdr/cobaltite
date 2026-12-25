@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 32 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 36 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the five of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -25,9 +25,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 34);
+    assert_eq!(codes.len(), 36);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 21);
     assert_eq!(of("SQL").last(), Some(&"USQ054"));
@@ -48,12 +48,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055, USQ056, USQ058 and USQ059 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055, USQ056, USQ058, USQ059, USQ063 and USQ064 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ058", "USQ059"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ058", "USQ059", "USQ063", "USQ064"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -227,6 +227,33 @@ fn a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065() {
 #[test]
 fn connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237() {
     for (code, value, page) in [("USQ058", "rollback", "iij1742952484981"), ("USQ059", "by-statement", "hqm1742952528237")] {
+        match registry().decide(code, &Policy::default()) {
+            Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+            d => panic!("{code} is accepted by default: {d:?}"),
+        }
+        match registry().decide(code, &policy(&format!("{code}=measured"))) {
+            Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+            d => panic!("{code} is accepted at measured: {d:?}"),
+        }
+        match registry().decide(code, &policy(&format!("{code}=unguaranteed"))) {
+            Decision::Accept { value: v, notice } => {
+                assert_eq!(v, value);
+                assert!(notice.text.contains(page), "{}", notice.text);
+            }
+            d => panic!("{code} is not accepted at unguaranteed: {d:?}"),
+        }
+    }
+}
+
+/// USQ063 and USQ064 of dynamic SQL of OpenESQL through ODBC (ledger T0510): EXECUTE of a prepared
+/// statement which returns a result set, which the pages say cannot be executed so (EXECUTE,
+/// xhp1742952515067), and a text or USING with what the pages say it cannot have (PREPARE,
+/// jmt1742952515913). Refused by default; `measured` has no source (scope MF); `unguaranteed`
+/// discards the result set as EXECUTE IMMEDIATE does (ezh1742952515167), and sends the text as it is
+/// written, with a notice. The places are tested in crates/cobaltite-interp/tests/sql/cases.rs.
+#[test]
+fn dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913() {
+    for (code, value, page) in [("USQ063", "discarded", "ezh1742952515167"), ("USQ064", "as-written", "the driver")] {
         match registry().decide(code, &Policy::default()) {
             Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
             d => panic!("{code} is accepted by default: {d:?}"),

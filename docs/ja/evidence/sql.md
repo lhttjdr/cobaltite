@@ -664,6 +664,17 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **`USQ059`、T0509 で検索（2026-12-25）**：-19701 の 2 つのテキスト（"NULL connection name" または "Connection name not found"）と -19702 の 2 つ（"Connection name not found" または "Attempt to close non-existent connection"）のどちらがいつ来るか。どの版も "or" で両方を並べ、ほかのページは触れていません。
   - SQLCODE 値：hqm1742952528237（Visual COBOL と Enterprise Developer 12.0 のメッセージ）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0〜8.0、Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
   - Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2（`dbdata.htm`）。
+- **`USQ063`、T0510 で検索（2026-12-25）**：結果セットを返す準備済みの文を EXECUTE すると何が返るか。どのページもできないと言うだけです。
+  - EXECUTE："Only statements that do not return results are permitted"（Visual COBOL 12.0 の xhp1742952515067、Visual COBOL 11.0 と 3.0、5.0、8.0、10.0 の日本語版の HRDBRHESQL0G、Server Express 5.1 WrapPack 2 の `rhesql0g.htm`）。
+  - PREPARE："If the prepared statement is used by an EXECUTE statement, :hvar cannot contain a SQL statement that returns results"（jmt1742952515913、HRDBRHESQL0M）。
+  - 動的 SQL（Server Express 4.0 SP2 と 5.1 WrapPack 2 の `dbdyna.htm`）："If a dynamic SQL statement returns a result, you cannot use the EXECUTE statement. Instead, you must declare and use a cursor."
+  - SQLCODE 値（hqm1742952528237）：対応するコードはありません。結果の扱いを書いているのは EXECUTE IMMEDIATE だけです：破棄し、行があれば +1（ezh1742952515167）。
+- **`USQ064`、T0510 で検索（2026-12-25）**：動的 SQL のテキストが許されないものを持つとき、または USING のホスト変数の数がパラメーター マーカーの数と違うとき何が返るか。ページは何が許されないかを言い、何が起こるかは言いません。
+  - PREPARE（jmt1742952515913、HRDBRHESQL0M）：ホスト変数と注釈、SELECT INTO、埋め込み SQL 専用のキーワードは持てません。
+  - EXECUTE IMMEDIATE（ezh1742952515167、HRDBRHESQL0H）：パラメーター マーカーとホスト変数は持てません。
+  - EXECUTE（xhp1742952515067、HRDBRHESQL0G）と OPEN（xth1742952515813、HRDBRHESQL0L）：数は "must match"。
+  - SQLCODE 値（hqm1742952528237）：-19199 "ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement" はキーワードを挙げず、-19313 "Too few host variables" はいつ返るかを書いていません。-19957 "Statement text not found or empty" は空のテキストが受け取ります。
+  - Server Express 4.0 SP2 と 5.1 WrapPack 2 の `dbdyna.htm`：同じ規則だけです。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::ptr::null_mut;
 
 use odbc_sys::{
-    AttrOdbcVersion, CDataType, CompletionType, ConnectionAttribute, DriverConnectOption, EnvironmentAttribute, HDbc, HStmt, Handle, HandleType, Len, Nullability, ParamType,
+    AttrOdbcVersion, CDataType, CompletionType, ConnectionAttribute, DriverConnectOption, EnvironmentAttribute, FreeStmtOption, HDbc, HStmt, Handle, HandleType, Len, Nullability, ParamType,
     Pointer, SqlDataType, SqlReturn, ULen, NULL_DATA,
 };
 
@@ -25,6 +25,13 @@ struct Cursor {
     _params: Bound,
 }
 
+/// A statement which PREPARE prepared, with the number of the columns of its result set.
+struct Prepared {
+    statement: HStmt,
+    connection: String,
+    columns: usize,
+}
+
 pub struct Driver {
     environment: Handle,
     /// The kind of `[database]`, which tells whether the server can be asked what a transaction
@@ -33,6 +40,7 @@ pub struct Driver {
     connections: HashMap<String, HDbc>,
     current: Option<String>,
     cursors: HashMap<String, Cursor>,
+    prepared: HashMap<String, Prepared>,
     /// The connections in autocommit mode.
     autocommits: HashSet<String>,
     /// The connections where a statement ran without autocommit since the last COMMIT or
@@ -118,7 +126,7 @@ impl Driver {
                 return Err("the driver manager of ODBC does not take ODBC 3".into());
             }
         }
-        Ok(Driver { environment, server, connections: HashMap::new(), current: None, cursors: HashMap::new(), autocommits: HashSet::new(), touched: HashMap::new() })
+        Ok(Driver { environment, server, connections: HashMap::new(), current: None, cursors: HashMap::new(), prepared: HashMap::new(), autocommits: HashSet::new(), touched: HashMap::new() })
     }
 
     /// A statement handle of the current connection.
@@ -205,6 +213,40 @@ impl Driver {
             checked(r, HandleType::Stmt, statement.as_handle())?;
         }
         Ok(bound)
+    }
+
+    /// Frees the statement prepared as `name`, if there is one.
+    fn unprepare(&mut self, name: &str) {
+        if let Some(p) = self.prepared.remove(name) {
+            // SAFETY: not used again.
+            let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, p.statement.as_handle()) };
+        }
+    }
+
+    /// What an executed statement gave besides what its call returned: the rows which it changed
+    /// (SQLRowCount), or, for one with a result set, whether that gave a row; the result set is
+    /// closed, which discards the rest of it.
+    fn ended(statement: HStmt, mut done: Called) -> Odbced<(Called, bool)> {
+        let mut count = 0i16;
+        // SAFETY: an executed statement.
+        let r = unsafe { odbc_sys::SQLNumResultCols(statement, &mut count) };
+        checked(r, HandleType::Stmt, statement.as_handle())?;
+        let mut row = false;
+        if count > 0 {
+            // SAFETY: an executed statement with a result set.
+            let r = unsafe { odbc_sys::SQLFetch(statement) };
+            row = !checked(r, HandleType::Stmt, statement.as_handle())?.no_data;
+            // SAFETY: the same; its cursor is closed, which discards what is left.
+            let _ = unsafe { odbc_sys::SQLFreeStmt(statement, FreeStmtOption::Close) };
+        } else if !done.no_data {
+            let mut rows: Len = -1;
+            // SAFETY: an executed statement.
+            let r = unsafe { odbc_sys::SQLRowCount(statement, &mut rows) };
+            if succeeded(r) && rows >= 0 {
+                done.rows = Some(rows as i64);
+            }
+        }
+        Ok((done, row))
     }
 
     /// Executes `text` on a new statement, which the caller frees.
@@ -299,6 +341,10 @@ impl Odbc for Driver {
         let cursors: Vec<String> = self.cursors.iter().filter(|(_, c)| c.connection == name).map(|(k, _)| k.clone()).collect();
         for c in cursors {
             self.close(&c);
+        }
+        let prepared: Vec<String> = self.prepared.iter().filter(|(_, p)| p.connection == name).map(|(k, _)| k.clone()).collect();
+        for p in prepared {
+            self.unprepare(&p);
         }
         // What it has not committed is rolled back first, which the caller has decided (USQ058).
         if self.touched.contains_key(name) {
@@ -449,6 +495,65 @@ impl Odbc for Driver {
             None => Some(said),
         }
     }
+
+    fn prepare(&mut self, name: &str, text: &str) -> Odbced<(Called, usize)> {
+        self.unprepare(name);
+        let (statement, connection) = self.statement()?;
+        let failed = |e: OdbcError| {
+            // SAFETY: the handle which `statement` gave, not used again.
+            let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
+            Err(e)
+        };
+        let t = self::text(text);
+        // SAFETY: the text is NUL-terminated.
+        let r = unsafe { odbc_sys::SQLPrepare(statement, t.as_ptr(), NTS) };
+        let done = match checked(r, HandleType::Stmt, statement.as_handle()) {
+            Ok(done) => done,
+            Err(e) => return failed(e),
+        };
+        let mut count = 0i16;
+        // SAFETY: a prepared statement.
+        let r = unsafe { odbc_sys::SQLNumResultCols(statement, &mut count) };
+        if let Err(e) = checked(r, HandleType::Stmt, statement.as_handle()) {
+            return failed(e);
+        }
+        let columns = count.max(0) as usize;
+        self.prepared.insert(name.to_string(), Prepared { statement, connection, columns });
+        Ok((done, columns))
+    }
+
+    fn prepared(&self, name: &str) -> Option<usize> {
+        self.prepared.get(name).map(|p| p.columns)
+    }
+
+    fn execute_prepared(&mut self, name: &str, params: &[Param]) -> Odbced<(Called, bool)> {
+        let Some(p) = self.prepared.get(name) else {
+            return Err(OdbcError::Refused(format!("the statement {name} is not prepared")));
+        };
+        let (statement, connection) = (p.statement, p.connection.clone());
+        // The parameters of the last EXECUTE are not those of this one.
+        // SAFETY: a prepared statement.
+        let _ = unsafe { odbc_sys::SQLFreeStmt(statement, FreeStmtOption::ResetParams) };
+        let bound = Driver::bind(statement, params)?;
+        // SAFETY: a prepared statement whose parameters are bound to `bound`, which lives until the
+        // parameters are reset below.
+        let r = unsafe { odbc_sys::SQLExecute(statement) };
+        let ended = checked(r, HandleType::Stmt, statement.as_handle()).and_then(|done| Driver::ended(statement, done));
+        // SAFETY: the same.
+        let _ = unsafe { odbc_sys::SQLFreeStmt(statement, FreeStmtOption::ResetParams) };
+        drop(bound);
+        self.touch(&connection);
+        ended
+    }
+
+    fn execute_immediate(&mut self, text: &str) -> Odbced<(Called, bool)> {
+        let (statement, connection, _bound, done) = self.executed(text, &[])?;
+        self.touch(&connection);
+        let ended = Driver::ended(statement, done);
+        // SAFETY: not used again.
+        let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
+        ended
+    }
 }
 
 impl Drop for Driver {
@@ -456,6 +561,10 @@ impl Drop for Driver {
         let cursors: Vec<String> = self.cursors.keys().cloned().collect();
         for c in cursors {
             self.close(&c);
+        }
+        let prepared: Vec<String> = self.prepared.keys().cloned().collect();
+        for p in prepared {
+            self.unprepare(&p);
         }
         // SAFETY: each handle once; a transaction which is open is rolled back first, as the
         // driver may refuse to disconnect with one.

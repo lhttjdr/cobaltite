@@ -2,7 +2,8 @@
 //! the rest is done as with the answers of a description of the input (input.md, "A database
 //! through ODBC"). The statements which are done so far: the forms of CONNECT, COMMIT and
 //! ROLLBACK, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the cursors of a query
-//! which FETCH reads forward. The others are refused.
+//! which FETCH reads forward; of dynamic SQL PREPARE, EXECUTE with host variables, EXECUTE
+//! IMMEDIATE and the cursors of prepared queries. The others are refused.
 
 use super::database::bound;
 use super::odbc::{self, Called, Changes, Column, ColumnKind, Connect, Diagnostic, OdbcError, Param, Reset};
@@ -19,7 +20,9 @@ const AS_WRITTEN: &[&str] = &["INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "A
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// What the database of `[database]` of an ODBC kind gives to a statement of OpenESQL.
-    pub(super) fn from_odbc(&mut self, s: &Sql<M::Place>, values: &[(String, Option<String>)]) -> Done<Answer> {
+    /// `other`: the text of dynamic SQL, of PREPARE and EXECUTE IMMEDIATE, and of the prepared statement
+    /// of EXECUTE and of OPEN of its cursor.
+    pub(super) fn from_odbc(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Answer> {
         let text = short(&s.text);
         let refuse = |why: &str| wrong(format!("not supported with a database through ODBC yet: {why}: {text}"));
         if s.oracle.is_some() {
@@ -215,14 +218,71 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 Ok(answer)
             }
+            // PREPARE: SQLPrepare of the text (PREPARE, jmt1742952515913 of Visual COBOL 12.0,
+            // HRDBRHESQL0M of 11.0), which the driver may check then or at EXECUTE.
+            SqlAction::Prepare { name, .. } => {
+                let dynamic = other.expect("the text of PREPARE is found before it comes here (`dynamic`)");
+                // -19957, "Statement text not found or empty" (SQLCODE Values, hqm1742952528237).
+                if dynamic.trim().is_empty() {
+                    return self.own_code(s, -19957, "Statement text not found or empty");
+                }
+                self.dynamic_allowed(s, dynamic, "PREPARE")?;
+                let key = format!("{} {name}", self.program.source);
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                let prepared = db.prepare(&key, dynamic).map(|(c, _)| c);
+                self.called(s, prepared, None)
+            }
+            // EXECUTE IMMEDIATE: SQLExecDirect; "any results returned from this statement are
+            // discarded ... If any rows are returned, SQLCODE is set to +1" (ezh1742952515167 of
+            // Visual COBOL 12.0, HRDBRHESQL0H of 11.0).
+            SqlAction::ExecuteImmediate { .. } => {
+                let dynamic = other.expect("the text of EXECUTE IMMEDIATE is found before it comes here (`dynamic`)");
+                // -19957, "Statement text not found or empty" (SQLCODE Values, hqm1742952528237).
+                if dynamic.trim().is_empty() {
+                    return self.own_code(s, -19957, "Statement text not found or empty");
+                }
+                self.dynamic_allowed(s, dynamic, "EXECUTE IMMEDIATE")?;
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                let executed = db.execute_immediate(dynamic);
+                self.dynamic_done(s, dynamic, executed)
+            }
+            // EXECUTE: SQLExecute with the host variables of USING for the parameter markers
+            // (xhp1742952515067 of Visual COBOL 12.0, HRDBRHESQL0G of 11.0).
+            SqlAction::ExecutePrepared { name } => {
+                let dynamic = other.expect("the text of the prepared statement is found before it comes here (`prepared`)");
+                let key = format!("{} {name}", self.program.source);
+                // CONNECT RESET forgets the statements prepared at the connections it resets, so that
+                // EXECUTE of one is refused as not prepared before it comes here.
+                let Some(columns) = self.session.odbc.as_deref().and_then(|db| db.prepared(&key)) else {
+                    return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
+                };
+                self.markers_match(s, dynamic, "EXECUTE", "xhp1742952515067 of Visual COBOL 12.0, HRDBRHESQL0G of 11.0")?;
+                // "Only statements that do not return results are permitted" (xhp1742952515067), and
+                // "If the prepared statement is used by an EXECUTE statement, :hvar cannot contain a
+                // SQL statement that returns results" (PREPARE, jmt1742952515913); what then happens
+                // no page says.
+                if columns > 0 {
+                    let place = format!(
+                        "not supported: EXECUTE of the prepared statement {name}, which returns a result set of {columns} columns, as the pages say that only statements which do not return results can be executed so (xhp1742952515067 of Visual COBOL 12.0, jmt1742952515913), and not what happens then: {text}"
+                    );
+                    match self.decide("USQ063") {
+                        Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                        decision => return wrong(refused_at(decision, place)),
+                    }
+                }
+                let params = self.dynamic_params(s, values, binding)?;
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                let executed = db.execute_prepared(&key, &params);
+                self.dynamic_done(s, dynamic, executed)
+            }
             SqlAction::Open { .. } => {
                 let c = self.cursor();
-                let query = match &c.query {
-                    Query::Text { text, .. } => text.clone(),
-                    // OPEN of a cursor of a statement which is not prepared is refused before (it is
-                    // not prepared), and PREPARE goes to the database, which refuses it below ("this
-                    // statement"): no cursor of a prepared statement comes here.
-                    Query::Prepared(_) => return wrong(format!("OPEN of a cursor of a prepared statement came to the database through ODBC, which does not prepare, which is a defect of Cobaltite: {text}")),
+                // A cursor of a prepared statement: its text, with the host variables of USING for
+                // its parameter markers (OPEN, xth1742952515813 of Visual COBOL 12.0, HRDBRHESQL0L
+                // of 11.0).
+                let (query, prepared) = match &c.query {
+                    Query::Text { text, .. } => (text.clone(), false),
+                    Query::Prepared(_) => (other.expect("the text of the prepared statement is found before it comes here (`prepared`)").to_string(), true),
                 };
                 if c.scrolls {
                     return refuse("a scrollable cursor");
@@ -230,7 +290,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if words(&query).first().is_none_or(|w| w != "SELECT" && w != "WITH") {
                     return refuse("a cursor of other than a query");
                 }
-                let (t, p) = params(&query)?;
+                let (t, p) = if prepared {
+                    self.markers_match(s, &query, "OPEN", "xth1742952515813 of Visual COBOL 12.0, HRDBRHESQL0L of 11.0")?;
+                    (query.clone(), self.dynamic_params(s, values, binding)?)
+                } else {
+                    params(&query)?
+                };
                 let cursor = cursor.expect("it is a cursor");
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let called = db.open(&cursor, &t, &p);
@@ -357,6 +422,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                     }
                 }
+                // So are its prepared statements: EXECUTE of one is then refused as not prepared,
+                // as no page says what it gives.
+                let db = self.session.odbc.as_deref().expect("it is opened");
+                let unprepared: Vec<(usize, String)> = self.session.prepared.keys().filter(|(source, name)| db.prepared(&format!("{source} {name}")).is_none()).cloned().collect();
+                for key in unprepared {
+                    self.session.prepared.remove(&key);
+                }
                 self.called(s, last, None)
             }
         }
@@ -412,6 +484,103 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         Ok(Answer::of_database(None, Vec::new(), Ending { code, message: Some(message.into()), ..Ending::default() }))
+    }
+
+    /// Whether the text of dynamic SQL of PREPARE or EXECUTE IMMEDIATE goes to the driver: as the
+    /// static statements, only queries and those which go as they are written are done through
+    /// ODBC yet; and the point USQ064 for what the pages say the text cannot have
+    /// ([`odbc::not_allowed`]).
+    fn dynamic_allowed(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str) -> Done<()> {
+        let text = short(&s.text);
+        let yet = "not supported with a database through ODBC yet";
+        let w = words(dynamic);
+        let Some(first) = w.first() else { return wrong(format!("{yet}: {verb} of a text without a statement: {text}")) };
+        if !AS_WRITTEN.contains(&first.as_str()) && first != "SELECT" && first != "WITH" {
+            return wrong(format!("{yet}: {verb} of a statement which begins with {first}, as only queries and {} go to the driver yet: {text}", AS_WRITTEN.join(", ")));
+        }
+        if w.windows(2).any(|x| x[0] == "CURRENT" && x[1] == "OF") {
+            return wrong(format!("{yet}: WHERE CURRENT OF: {text}"));
+        }
+        let immediate = verb == "EXECUTE IMMEDIATE";
+        let found = odbc::not_allowed(dynamic, !immediate, immediate);
+        if found.is_empty() {
+            return Ok(());
+        }
+        let (says, page) = if immediate {
+            ("EXECUTE IMMEDIATE \"cannot contain input parameter markers or host variables\"", "ezh1742952515167 and jmt1742952515913 of Visual COBOL 12.0, HRDBRHESQL0H and HRDBRHESQL0M of 11.0")
+        } else {
+            ("the text of PREPARE \"cannot contain host variables or comments\"", "jmt1742952515913 of Visual COBOL 12.0, HRDBRHESQL0M of 11.0")
+        };
+        let place = format!(
+            "not supported: {verb} of a text with {}, as {says} and singleton SELECT statements \"are not allowed in dynamic SQL statements\" ({page}), and no page says what happens then: the SQLCODE list has -19199, \"ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement\", but lists no keywords (hqm1742952528237): {text}",
+            found.join(" and ")
+        );
+        match self.decide("USQ064") {
+            Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+            decision => return wrong(refused_at(decision, place)),
+        }
+        Ok(())
+    }
+
+    /// The point USQ064 for EXECUTE, and OPEN of a cursor of a prepared statement, whose host
+    /// variables of USING are not as many as the parameter markers of the statement: the page says
+    /// that they must match, but not what happens when they do not.
+    fn markers_match(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str, page: &str) -> Done<()> {
+        let (markers, hosts) = (odbc::markers(dynamic), s.uses.len());
+        if markers == hosts {
+            return Ok(());
+        }
+        let place = format!(
+            "not supported: {verb} with {hosts} host variables in USING for a prepared statement with {markers} parameter markers, as the page says that their numbers must match ({page}), and no page says what happens then: the SQLCODE list has -19313, \"Too few host variables\", but not when it comes (hqm1742952528237): {}",
+            short(&s.text)
+        );
+        match self.decide("USQ064") {
+            Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+            decision => return wrong(refused_at(decision, place)),
+        }
+        Ok(())
+    }
+
+    /// The parameters of the host variables of USING, in their order, one for each parameter marker.
+    fn dynamic_params(&self, s: &Sql<M::Place>, values: &[(String, Option<String>)], binding: PicxBinding) -> Done<Vec<Param>> {
+        s.uses.iter().enumerate().map(|(i, h)| self.param(h, values.get(i).and_then(|(_, v)| v.clone()), binding)).collect()
+    }
+
+    /// The answer of EXECUTE IMMEDIATE and EXECUTE: as that of the same statement written in the
+    /// program, but a result set which gave a row is discarded with SQLCODE +1 (EXECUTE IMMEDIATE,
+    /// ezh1742952515167 of Visual COBOL 12.0), for which the page gives no SQLSTATE, so that a
+    /// program which reads SQLSTATE or goes by it (TESTSQLSTATE) is refused then. A result set of no
+    /// row returns no rows, so that the statement is 0.
+    fn dynamic_done(&mut self, s: &Sql<M::Place>, dynamic: &str, executed: odbc::Odbced<(Called, bool)>) -> Done<Answer> {
+        let w = words(dynamic);
+        let first = w.first().map_or("", String::as_str);
+        let changes = ["INSERT", "UPDATE", "DELETE"].contains(&first);
+        // As for the statements written in the program (`Odbc::changed`).
+        if let Ok((c, _)) = &executed {
+            if AS_WRITTEN.contains(&first) && (!changes || !c.no_data && c.rows.is_some_and(|n| n > 0)) {
+                self.odbc().changed();
+            }
+        }
+        match executed {
+            Ok((_, true)) => {
+                if self.program.uses.state || s.open_esql.is_some_and(|o| o.test_sqlstate) {
+                    return wrong(format!(
+                        "not supported: SQLSTATE after SQLCODE +1 of a statement which returned rows, which are discarded, for which the page gives no SQLSTATE (ezh1742952515167 of Visual COBOL 12.0): {}",
+                        short(&s.text)
+                    ));
+                }
+                Ok(Answer::of_database(None, Vec::new(), Ending { code: 1, ..Ending::default() }))
+            }
+            Ok((c, false)) => {
+                let rows = c.rows;
+                let mut answer = self.called(s, Ok(c), None)?;
+                if changes {
+                    answer.ending.rows = Some(rows.map_or(0, |n| i32::try_from(n).unwrap_or(i32::MAX)));
+                }
+                Ok(answer)
+            }
+            Err(e) => self.called(s, Err(e), None),
+        }
     }
 
     /// The answer of what a call gave: SQLCODE and SQLSTATE of its diagnostic records, with `rows`.

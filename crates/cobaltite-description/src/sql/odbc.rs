@@ -143,6 +143,20 @@ pub trait Odbc {
     /// COMMIT or ROLLBACK may have changed something, as a query can call a function which writes
     /// and an UPDATE or DELETE of no row can fire a trigger.
     fn changes(&self, name: &str) -> Option<Changes>;
+    /// SQLPrepare of `text` at the current connection, kept as `name` until it is prepared again or
+    /// its connection is disconnected; a statement prepared as `name` before is freed first, also
+    /// when this one fails. What it gives and the number of the columns of its result set
+    /// (SQLNumResultCols), 0 for a statement which gives none.
+    fn prepare(&mut self, name: &str, text: &str) -> Odbced<(Called, usize)>;
+    /// The number of the columns of the result set of the statement prepared as `name`, `None`
+    /// when there is none: not after CONNECT RESET of its connection.
+    fn prepared(&self, name: &str) -> Option<usize>;
+    /// SQLExecute of the statement prepared as `name`, with a `?` for each parameter: as
+    /// [`Odbc::execute`], and whether a result set gave a row, which is discarded with the rest.
+    fn execute_prepared(&mut self, name: &str, params: &[Param]) -> Odbced<(Called, bool)>;
+    /// SQLExecDirect of a statement without parameters at the current connection: as
+    /// [`Odbc::execute_prepared`].
+    fn execute_immediate(&mut self, text: &str) -> Odbced<(Called, bool)>;
 }
 
 /// The driver manager for `[database]` of an ODBC kind.
@@ -264,6 +278,57 @@ pub fn with_markers(bound: &str) -> String {
         }
     }
     out
+}
+
+/// How many parameter markers, `?` outside of quotes and comments, a text of dynamic SQL has.
+pub fn markers(text: &str) -> usize {
+    crate::words(text).iter().filter(|w| *w == "?").count()
+}
+
+/// What a text of dynamic SQL has which the pages say it cannot have, for the point USQ064:
+/// - SELECT INTO: "singleton SELECT statements (SELECT INTO) are not allowed in dynamic SQL
+///   statements" (PREPARE, jmt1742952515913 of Visual COBOL 12.0, HRDBRHESQL0M of 11.0);
+/// - a host variable: "the SQL statement in :hvar cannot contain host variables or comments" (the
+///   same), and EXECUTE IMMEDIATE "cannot contain input parameter markers or host variables"
+///   (ezh1742952515167, HRDBRHESQL0H);
+/// - a comment, of PREPARE (`comments`), and a parameter marker, of EXECUTE IMMEDIATE (`immediate`).
+///
+/// A word after a colon is a host variable, but not after two (a cast of PostgreSQL, `A::INT`).
+pub fn not_allowed(text: &str, comments: bool, immediate: bool) -> Vec<&'static str> {
+    let w = crate::words(text);
+    let has = |word: &str| w.iter().any(|x| x == word);
+    let mut out = Vec::new();
+    let first = w.first().map(String::as_str);
+    if has("INTO") && (first == Some("SELECT") || first == Some("WITH") && !has("INSERT") && !has("MERGE")) {
+        out.push("SELECT INTO");
+    }
+    let host = (1..w.len()).any(|i| w[i - 1] == ":" && w[i].starts_with(|c: char| c.is_alphabetic()) && (i < 2 || w[i - 2] != ":"));
+    if host {
+        out.push("a host variable");
+    }
+    if comments && has_comment(text) {
+        out.push("a comment");
+    }
+    if immediate && has("?") {
+        out.push("a parameter marker");
+    }
+    out
+}
+
+/// Whether a text has `--` or `/*` outside of quotes.
+fn has_comment(text: &str) -> bool {
+    let mut quote = None;
+    let chars: Vec<char> = text.chars().collect();
+    for (i, &c) in chars.iter().enumerate() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == '\'' || c == '"' => quote = Some(c),
+            None if (c == '-' || c == '/') && chars.get(i + 1) == Some(if c == '-' { &'-' } else { &'*' }) => return true,
+            None => {}
+        }
+    }
+    false
 }
 
 /// A form of CONNECT, as the driver gets it (CONNECT, bcj1764777205979 of Visual COBOL 12.0,
@@ -530,6 +595,25 @@ mod tests {
         assert_eq!(uncommitted(&[c("A", Changes::Surely), c("B", Changes::Surely)]), "changes which no COMMIT or ROLLBACK ended, on the connections A, B");
         let both = uncommitted(&[c("A", Changes::Maybe), c("B", Changes::Surely)]);
         assert!(both.starts_with("changes which no COMMIT or ROLLBACK ended, on the connection B, and statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection A, as a query"), "{both}");
+    }
+
+    /// What a text of dynamic SQL cannot have (PREPARE, jmt1742952515913 of Visual COBOL 12.0;
+    /// EXECUTE IMMEDIATE, ezh1742952515167), and its parameter markers (EXECUTE, xhp1742952515067):
+    /// not in quotes, and a cast of PostgreSQL is no host variable. The places are tested with
+    /// PostgreSQL (`dynamic_sql_through_odbc_usq064` of cobaltite-interp).
+    #[test]
+    fn texts_of_dynamic_sql_jmt1742952515913_ezh1742952515167() {
+        assert_eq!(markers("INSERT INTO T VALUES (?, '?', ?) -- ?"), 2);
+        assert!(not_allowed("INSERT INTO T VALUES (?, 'a:b', 1::INT)", true, false).is_empty());
+        assert_eq!(not_allowed("SELECT A INTO B FROM T", true, false), ["SELECT INTO"]);
+        assert_eq!(not_allowed("WITH X AS (SELECT 1 AS K) SELECT K INTO B FROM X", true, false), ["SELECT INTO"]);
+        assert!(not_allowed("WITH X AS (SELECT 1 AS K) INSERT INTO T SELECT K FROM X", true, false).is_empty());
+        assert_eq!(not_allowed("DELETE FROM T WHERE K = :K", true, false), ["a host variable"]);
+        assert_eq!(not_allowed("DELETE FROM T /* all */", true, false), ["a comment"]);
+        assert!(not_allowed("DELETE FROM T -- all", false, true).is_empty());
+        assert!(not_allowed("DELETE FROM T WHERE A = '--'", true, false).is_empty());
+        assert_eq!(not_allowed("DELETE FROM T WHERE K = ?", false, true), ["a parameter marker"]);
+        assert_eq!(not_allowed("SELECT :A INTO :B -- x", true, true), ["SELECT INTO", "a host variable", "a comment"]);
     }
 
     #[test]

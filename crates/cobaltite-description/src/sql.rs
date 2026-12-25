@@ -2135,6 +2135,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let through;
         let s = match &s.through {
             None => s,
+            // The SQLDA of USING DESCRIPTOR and INTO DESCRIPTOR is not done with a database through
+            // ODBC yet (`from_odbc`), which is said before what it addresses is read.
+            Some(_) if self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => {
+                return wrong(format!("not supported with a database through ODBC yet: an SQLDA: {}", short(&s.text)));
+            }
             Some((d, is_into)) => {
                 let arrays = match &s.action {
                     SqlAction::Fetch { is_rowset: true, .. } => Arrays::All,
@@ -2179,7 +2184,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut other = None;
         match &s.action {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
-            SqlAction::Prepare { .. } if s.describes.is_some() => other = dynamic.clone(),
+            // A database through ODBC prepares the text itself (`from_odbc`).
+            SqlAction::Prepare { .. } if s.describes.is_some() || self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => other = dynamic.clone(),
             SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
             SqlAction::Open { .. } => {
                 // The host variable of FOR is not one of USING.
