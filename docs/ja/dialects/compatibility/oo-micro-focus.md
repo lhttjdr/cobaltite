@@ -86,6 +86,10 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 - レベル 12 からは同じ版のページどうしが一致しない（Server Express 4.0 SP2 の optrbl と cyadir、Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U と HRLHLHOOXT01）ので、そこではオブジェクトやクラスオブジェクトの WORKING-STORAGE に OOCTRL(+W) か (-W) が必要です。
 - メソッドの WORKING-STORAGE は -W では値を保ち（HRLHLHOOXT07）、+W では "Working-Storage to mean Local-Storage in methods" です（Server Express 1.0、2.0、2.2 SP1、4.0 SP2 の cyadir。Visual COBOL のものは述べていません）。そのため呼び出しのたびにその VALUE から始まります（`oo-local-data-mf` をコンパイルしたものと Java で）。レベル 12 からは OOCTRL W がなければ拒否します。
 - +W のときは "a Local-Storage Section or Object-Storage Section, respectively, must not be specified"（Server Express 2.0 の cyadir、HRCDRHCDIR4U も同じ）なので、それと並ぶ OBJECT-STORAGE SECTION は誤りです。
+- 節の見出しのないメソッドのデータは、前に `LOCAL-STORAGE SECTION` があるのと同じく、そのメソッドの局所記憶域です。OOCTRL がなくてもそうです（`micro_focus_method_data_without_section_header_opmeth`、T0505）：
+  - "A method can also have data of its own; you can declare the following types of storage section in a method: Local storage .. Linkage"（Server Express 4.0 SP2 の opmeth）。
+  - opclap（Server Express 4.0 SP2）のメソッド "add" と chararry.cbl（Personal COBOL 1.1 のクラスライブラリ、1996 年）の setValue は、`METHOD-ID` の直後、`LINKAGE SECTION` の前に記述項を書いています。
+  - マネージ COBOL では method-specification の local-data-item です（GUID-2D5E9319、ページ GUID-09EFFEEC、2.1 から。その例がこの書き方をしています）。
 
 拒否するもの：
 

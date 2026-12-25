@@ -611,7 +611,9 @@ private def methodData =
           localStorageSection [linkageSection]
         )
     # [MF managed COBOL] The data items come right after the header, without the header of
-    # the section: local-data-item of the JVM COBOL reference (GUID-123C80FB, GUID-B1058764).
+    # the section: local-data-item of the JVM COBOL reference (GUID-123C80FB, GUID-B1058764,
+    # GUID-2D5E9319). [MF] In native code too: a method declares only local storage and linkage
+    # (opmeth of Server Express 4.0 SP2), and the method "add" of opclap has its entry so.
     | %only(MF) dataDivision : ( (localStorageSection : (recordDescriptionEntry)+) [linkageSection] )
     ]
 end
@@ -772,9 +774,11 @@ def callPrototypeDefinition = %only(MF GC)
     )
     
     [environmentDivision]
-    # Programs have types in a prototype without any header. No manual we know tells so.
+    # [MF] The entries without any header, and ENTRY without the header of the procedure division:
+    # sample.cpy of the example of call prototypes (HRLHLHEXAM02 of 3.0 to 11.0, HRLHLHEXAM01 of 2.1 to 2.3U2, lhexam02 of Server
+    # Express 4.0 SP2, Language Reference - Additional Topics of COBOL 3.2).
     [dataDivision | %only(MF) (recordDescriptionEntry)+]
-    [procedureDivision]
+    [procedureDivision | %only(MF) (%at ENTRY) headlessProcedureDivision]
     [END PROGRAM programName .]
 end
 
@@ -7084,12 +7088,14 @@ def rewriteStatement =
     [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS11
 
     # [MF] No literal in REWRITE of a record in 3.0 and 4.0 (lrpdfc02, lrpdfc03). REWRITE of a
-    # collection takes one from the product 2.3 (not 2.2 Update 2, also level 18): the JVM COBOL
-    # reference of 2.3 to 4.0 draws it (GUID-7FC564F6, named by the page GUID-54161CCB of ED23, kept
-    # in reference/), that of 2.1 to 2.2 Update 2 does not; its KEY tells it apart. It comes first, as
-    # a mark objects to what took the words; FLAG reports it as the literal of a record.
+    # collection takes one from level 16, as its KEY: the JVM COBOL reference of 2.3 on draws it
+    # (GUID-7FC564F6), the example of GUID-54161CCB has `rewrite stringList from "ITEM REWRITE" key 0`
+    # from 2.1 on, and COBCH1644 of 2.2 to 2.2 Update 2 (GUID-CE0C473B) names it the correct form,
+    # though the picture of 2.1 to 2.2 Update 2 draws an identifier alone (T0531). Its KEY tells it
+    # apart. It comes first, as a mark objects to what took the words; FLAG reports it as the
+    # literal of a record.
     [FROM ( identifier
-          | %except(MF<2.3 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal (%at KEY)
+          | %except(MF<16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal (%at KEY)
           | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal
           )]
     [%only(MF>=16) KEY (literal | identifier)]      # [MF JVM COBOL] of a collection, GUID-54161CCB; from level 16, as createStatement

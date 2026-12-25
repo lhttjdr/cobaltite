@@ -1736,6 +1736,29 @@ fn micro_focus_working_storage_of_objects() {
     refused(&[&client, &format!("$SET OOCTRL(+W)\n{both}")], mf, "so a LOCAL-STORAGE SECTION must not be given too");
 }
 
+/// [MF] Data of a method without the header of its section is its local storage: "A method can also
+/// have data of its own; you can declare the following types of storage section in a method: Local
+/// storage .. Linkage" (opmeth of Server Express 4.0 SP2), and the method "add" of opclap (Server
+/// Express 4.0 SP2) has `01 newEntry` right after METHOD-ID, before its LINKAGE SECTION, as setValue
+/// of chararry.cbl of the class library of Personal COBOL 1.1 (1996) has; in managed COBOL it is the
+/// local-data-item of method-specification (GUID-2D5E9319, page GUID-09EFFEEC, from 2.1). Each call
+/// starts from the VALUE, as with LOCAL-STORAGE SECTION, and without OOCTRL.
+#[test]
+fn micro_focus_method_data_without_section_header_opmeth() {
+    let data = "01 A OBJECT REFERENCE.\n01 H PIC 9.";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"count\" RETURNING H\nINVOKE A \"count\" RETURNING H\nDISPLAY H";
+    let mf = Dialect::MicroFocus;
+    for section in ["", "LOCAL-STORAGE SECTION.\n"] {
+        let counting = mf_method("count", &format!("{section}01 Calls PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 L PIC 9."), " RETURNING L", "ADD 1 TO Calls\nMOVE Calls TO L");
+        let counter = mf_class("Account INHERITS FROM Base", "", "", &counting);
+        let sources = [mf_client(data, statements), counter.clone()];
+        let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
+        for level in [None, Some("MF:SX2.0"), Some("MF:SX4.0SP2"), Some("MF:16")] {
+            assert_eq!(outcome_at(&sources, mf, level), "1\n", "{section:?} {level:?}");
+        }
+    }
+}
+
 #[test]
 fn micro_focus_parameter_types() {
     // OOCTRL(+P) makes the types of parameters known for COM, and "the number of parameters in

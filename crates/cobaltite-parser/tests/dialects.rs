@@ -1656,22 +1656,24 @@ fn micro_focus_statements_by_level_and_drawing() {
     assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
 }
 
-/// REWRITE of a collection FROM a literal from the product 2.3: the JVM COBOL reference of 2.3 to 4.0
-/// draws `REWRITE collection FROM { literal | identifier } KEY ...` (GUID-7FC564F6, named by the page
-/// GUID-54161CCB of ED23, kept in reference/), that of 2.1 to 2.2 Update 2 FROM an identifier alone.
-/// REWRITE of a record keeps no literal at level 19 (lrpdfc02, lrpdfc03 of 3.0 and 4.0;
-/// micro_focus_what_5_0_added): its missing KEY tells it apart. FLAG"OSVS", "DOSVS" and "VSC2"
+/// REWRITE of a collection FROM a literal from level 16, as its KEY literal: the JVM COBOL reference of
+/// 2.3 on draws `REWRITE collection FROM { literal | identifier } KEY ...` (GUID-7FC564F6); that of 2.1
+/// to 2.2 Update 2 draws FROM an identifier alone, but the example of its page GUID-54161CCB has
+/// `rewrite stringList from "ITEM REWRITE" key 0` from 2.1 on, and the message COBCH1644 of 2.2 to 2.2
+/// Update 2 (GUID-CE0C473B, kept in reference/) names `rewrite stringlist from "New item" key 2` the
+/// correct form (T0531). REWRITE of a record keeps no literal at level 19 (lrpdfc02, lrpdfc03 of 3.0
+/// and 4.0; micro_focus_what_5_0_added): its missing KEY tells it apart. FLAG"OSVS", "DOSVS" and "VSC2"
 /// report the literal as they report that of a record: OS/VS, DOS/VS COBOL and VS COBOL II have neither.
 #[test]
 fn micro_focus_rewrite_collection_from_a_literal_guid_7fc564f6() {
     let source = |statement: &str| format!("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\n{statement}\nEND METHOD.\nEND CLASS C1.\n");
     let literal = source("REWRITE COL1 FROM \"LIT1\" KEY \"K1\".");
-    for level in ["MF:18", "MF:2.3", "MF:2.3U1", "MF:19", "MF:20", "MF"] {
+    // GUID-54161CCB (2.1 on) and GUID-CE0C473B (2.2, 2.2 Update 1 and 2).
+    for level in ["MF:16", "MF:2.1", "MF:2.2", "MF:17", "MF:2.2U1", "MF:2.2U2", "MF:18", "MF:2.3", "MF:2.3U1", "MF:19", "MF:20", "MF"] {
         assert_eq!(objections(&literal, level), [""; 0], "{level}");
     }
-    for level in ["MF:16", "MF:17", "MF:2.2U1", "MF:2.2U2"] {
-        assert_ne!(objections(&literal, level), [""; 0], "{level}");
-    }
+    // Before level 16 there is no KEY of a collection (Cumulative Changes 12.0, p. 101).
+    assert_ne!(objections(&literal, "MF:15"), [""; 0]);
     let identifier = source("REWRITE COL1 FROM ID1 KEY \"K1\".");
     for level in ["MF:16", "MF:17", "MF:2.2U2", "MF:19"] {
         assert_eq!(objections(&identifier, level), [""; 0], "{level}");
@@ -1682,7 +1684,7 @@ fn micro_focus_rewrite_collection_from_a_literal_guid_7fc564f6() {
     for flag in ["OSVS", "DOSVS", "VSC2"] {
         let set = format!("$SET FLAG\"{flag}\" FLAGAS\"S\"
 ");
-        for level in ["MF:2.3", "MF:20", "MF"] {
+        for level in ["MF:2.2", "MF:2.2U2", "MF:2.3", "MF:20", "MF"] {
             let with_literal = objections(&format!("{set}{}", program(d, "REWRITE COL1 FROM \"LIT1\" KEY \"K1\".")), level);
             let mut with_identifier = objections(&format!("{set}{}", program(d, "REWRITE COL1 FROM ID1 KEY \"K1\".")), level);
             with_identifier.push("\"LIT1\"".into());
@@ -1713,6 +1715,49 @@ fn micro_focus_entries_without_data_division_and_section_headers_guid_cde1f36e()
     }
     let alone = "01 A PIC X.\n77 B PIC X.\nPROCEDURE DIVISION.\nDISPLAY A B.\n";
     let xml = parse(alone, "MF:20").to_xml(false);
+    assert!(!xml.contains("<workingStorageSection>"), "{xml}");
+}
+
+/// A call prototype with its entries without the header of the data division or of a section, and its
+/// ENTRY without the header of the procedure division: `sample.cpy` of the example of call prototypes
+/// (HRLHLHEXAM02 of 3.0 to 11.0, HRLHLHEXAM01 of the Japanese 2.1 to 2.3 Update 2, lhexam02 of Server Express 4.0 SP2 and 5.1 WrapPack 2, and the Language
+/// Reference - Additional Topics of COBOL 3.2, 1994), here with names of its own.
+#[test]
+fn micro_focus_call_prototype_without_headers_hrlhlhexam02() {
+    let prototype = "PROGRAM-ID. \"c_types\" IS EXTERNAL.\n77 UCHAR PIC X IS TYPEDEF.\n77 INT PIC S9(9) COMP-5 IS TYPEDEF.\n\
+                     01 PAIR IS TYPEDEF.\n02 N1 USAGE INT.\n02 N2 USAGE INT.\n\
+                     ENTRY \"c_function\" USING BY VALUE INT BY REFERENCE UCHAR DELIMITED BY REFERENCE PAIR RETURNING INT.\n\
+                     END PROGRAM \"c_types\".\n";
+    let source = format!("{prototype}{}", program("01 P1 USAGE PAIR.\n01 R1 USAGE INT.", "CALL \"c_function\" USING 1 \"TEXT\" P1 RETURNING R1."));
+    for level in ["MF:3.2", "MF:SX4.0SP2", "MF:16", "MF:19", "MF"] {
+        assert_eq!(objections(&source, level), [""; 0], "{level}");
+    }
+    let r = parse(&source, "MF");
+    assert!(!skipped_statement(r.tree.as_ref().unwrap()), "{}", r.to_xml(false));
+    let xml = r.to_xml(false);
+    let prototype = &xml[xml.find("<callPrototypeDefinition>").unwrap()..xml.find("</callPrototypeDefinition>").unwrap()];
+    assert_eq!(prototype.matches("<recordDescriptionEntry>").count(), 5, "{prototype}");
+    assert!(prototype.contains("<procedureDivision>") && prototype.contains("<entryStatement>"), "{prototype}");
+}
+
+/// Data of a method without the header of its section is its LOCAL-STORAGE: a method declares local
+/// storage and linkage (opmeth of Server Express 4.0 SP2); the method "add" of opclap of the same version
+/// has its entry right after METHOD-ID; in managed COBOL it is the local-data-item of method-specification
+/// (GUID-2D5E9319, page GUID-09EFFEEC, whose example of 2.1 has it). The run is in the test
+/// micro_focus_method_data_without_section_header_opmeth of cobaltite-interp.
+#[test]
+fn micro_focus_method_data_without_section_header_opmeth() {
+    let source = "CLASS-ID. C1 INHERITS FROM B1.\nCLASS-CONTROL.\n    B1 IS CLASS \"base\".\nOBJECT.\n\
+                  METHOD-ID. \"add\".\n01 E1 OBJECT REFERENCE.\nLINKAGE SECTION.\n01 L1 OBJECT REFERENCE.\n\
+                  PROCEDURE DIVISION USING BY VALUE L1.\nSET E1 TO L1.\nEND METHOD \"add\".\nEND OBJECT.\nEND CLASS C1.\n";
+    for level in ["MF:SX4.0SP2", "MF:16", "MF:19", "MF"] {
+        assert_eq!(objections(source, level), [""; 0], "{level}");
+    }
+    let xml = parse(source, "MF").to_xml(false);
+    // The section begins with the entry, and ends before LINKAGE SECTION.
+    let local = &xml[xml.find("<localStorageSection>").unwrap() + "<localStorageSection>".len()..];
+    assert!(local.trim_start().starts_with("<recordDescriptionEntry>"), "{xml}");
+    assert!(local.find("</localStorageSection>").unwrap() < local.find("<linkageSection>").unwrap(), "{xml}");
     assert!(!xml.contains("<workingStorageSection>"), "{xml}");
 }
 

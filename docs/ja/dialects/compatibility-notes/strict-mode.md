@@ -52,6 +52,7 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3 と、Visual 
 - どの図族も 2.1 を名指すか、2.x 用の仕様を持つか、`before:` を持ちます（2026-12-22）。2.1 の英語ページが参照する図は、2.1 のサイト（ED21）が返すものなら 2.1 の根拠になります。PM が 2026-12-25 に ED21 を認めました（T0486）。Wayback Machine が保存した 140 の図のうち 139 が保存と同じバイト列だからです。ED22U1、ED22U2、ED23 では、図のバイト列だけでは根拠にしません（T0102）。amc はこれらのバンドルで 3.0 のファイルを返すからです。バンドルの読めるページが名指し、`reference/` に保存した図は、その版の根拠になります（PM 2026-12-25、T0485）：
   - GUID-F9CE37EA、JVM COBOL の `STRING`。ED23 のページ GUID-0BD5F787 が名指します（2.3）。
   - GUID-7FC564F6、コレクションの `REWRITE`。ED23 のページ GUID-54161CCB が名指します（2.3）。
+    - その `FROM` のリテラルは、`KEY` のリテラルと同じくレベル 16 から受け付けます。GUID-54161CCB の例が 2.1 から書き、2.2 から 2.2 Update 2 の COBCH1644（GUID-CE0C473B）が正しい書き方として挙げるからです（PM 2026-12-25、T0531、T0536）。
 - `ENUM-ID` の PARTIAL、FINAL、ABSTRACT、CUSTOM-ATTRIBUTE はレベル 16 と 17 でだけ受け付けます（2026-12-25、T0485）。2.1 から 2.2 Update 1 の日本語版 HRLHLHPDFX13 がこれらを描き（lhpdfx15）、日本語のページが根拠です。英語版 2.1 と 2.2 Update 2 以降はこれらのない ENUMID2010IMG を描くので、今はどの仕様にもありません（テスト `micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17`）。
   - ED21 により、`OPERATOR-ID`（`B-NOT`、`B-LEFT`、`B-RIGHT`、`EXTENSION` を含むので、文法はすべてのレベルで受け付けます）、`ITERATOR-ID`、`STOP ITERATOR`、`INSPECT` の書き方 5、`USE FOR DEBUGGING`、ネイティブの `CLASS-ID`、`XML PARSE` の 3.0 の仕様が 2.1 を名指し、描くものが少ない日本語の 2.x の仕様は削除しました（T0485）。2.1 の `XML GENERATE` は 2.2 から 2.2 Update 2 の図です。
   - テスト `micro_focus_operators_from_2_1_operatoridext2010img` が、16 以降のすべてのレベルでこれらの演算子を固定します。

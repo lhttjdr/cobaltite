@@ -304,7 +304,7 @@ Before level 21:
 Before level 20:
 
 - `SYMBOLIC CHARACTERS` only, `NUMERIC SIGN` without `LEADING` and without `CHARACTER`, no `XML-SCHEMA` (`lrpdf204`, HRLHLHPDF205 of 3.0);
-- no literal after `FROM` in `RELEASE` and in `REWRITE` of a record (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03); `REWRITE` of a collection takes one from the product 2.3, as the JVM COBOL reference of 2.3 to 4.0 draws it (GUID-7FC564F6, named by the page GUID-54161CCB of ED23), not 2.2 Update 2;
+- no literal after `FROM` in `RELEASE` and in `REWRITE` of a record (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03); `REWRITE` of a collection takes one from level 16, as its `KEY` literal: the example of GUID-54161CCB has it from 2.1 on, COBCH1644 of 2.2 to 2.2 Update 2 (GUID-CE0C473B) names it the correct form, and the JVM COBOL reference of 2.3 on draws it (GUID-7FC564F6), though the picture of 2.1 to 2.2 Update 2 does not (T0531, T0536);
 - in `METHOD-ID` no `SYNC`, `STATIC`, `EXTENSION`, attribute clause or `USING`, and the access modifiers, `FINAL` and `ABSTRACT` only after `IS` (lrpdf109).
 
 Kept at level 19, although lrpdfx03 of 3.0 and 4.0 does not draw them:

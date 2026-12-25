@@ -229,6 +229,22 @@ fn program(
         DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
         p.blank_when_zero_with_star(&d);
     }
+    // [MF] The entries of a call prototype without the header of the data division or of a section:
+    // the TYPEDEFs of sample.cpy, the example of call prototypes (HRLHLHEXAM02 of 3.0 to 11.0,
+    // HRLHLHEXAM01 of the Japanese 2.1 to 2.3 Update 2, lhexam02 of Server Express 4.0 SP2). A prototype
+    // is never run (cobaltite_ir lowers only programs), so the section only places them; what counts is
+    // that their names are defined, for the prototype and for the programs after it (HRLHLHPDF40P).
+    let prototype = if unit.is_node_named("callPrototypeDefinition") { Some(unit.clone()) } else { unit.child_named("callPrototypeDefinition") };
+    if let Some(prototype) = prototype {
+        let entries: Vec<Rc<Tree>> = prototype.children().iter().filter(|c| c.is_node_named("recordDescriptionEntry")).cloned().collect();
+        if !entries.is_empty() {
+            let (section, file, open, last) = (Section::WorkingStorage, None, Vec::new(), None);
+            let mut builder = DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false };
+            for entry in &entries {
+                builder.walk(entry);
+            }
+        }
+    }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
         let (section, file, open, last) = (Section::Block, None, Vec::new(), None);

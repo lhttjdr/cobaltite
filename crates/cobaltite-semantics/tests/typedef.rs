@@ -361,4 +361,39 @@ mod micro_focus {
             ["the length of X is not known: the rules of MF do not tell the size of USAGE S", "A OF X is not defined"]
         );
     }
+
+    /// The parameters and the returned item of a call prototype are types: sample.cpy of the example of
+    /// call prototypes (HRLHLHEXAM02 of 3.0 to 11.0, HRLHLHEXAM01 of the Japanese 2.1 to 2.3 Update 2,
+    /// lhexam02 of Server Express 4.0 SP2) has `entry … using by value int by reference uns-char delimited
+    /// by reference complex-type returning int`, without headers; here also with them. A type stays no
+    /// data item in the procedure division of an ordinary program. The types are of level 01 here: the example
+    /// writes level-77 TYPEDEFs, which the syntax rule of HRLHLHPDF40P excludes (left to the PM, T0505).
+    #[test]
+    fn types_as_parameters_of_a_call_prototype_hrlhlhexam02() {
+        let types = "01 UCHAR PIC X IS TYPEDEF.\n01 INT PIC S9(9) COMP-5 IS TYPEDEF.\n01 PAIR IS TYPEDEF.\n 02 N1 USAGE INT.\n 02 N2 USAGE INT.\n";
+        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P1 USAGE PAIR.\n01 R1 USAGE INT.\n\
+                      PROCEDURE DIVISION.\nCALL \"c_function\" USING 1 \"TEXT\" P1 RETURNING R1.\nDISPLAY R1.\nSTOP RUN.\nEND PROGRAM M.\n";
+        let entry = "ENTRY \"c_function\" USING BY VALUE INT BY REFERENCE UCHAR DELIMITED BY REFERENCE PAIR RETURNING INT.\n";
+        let headless = format!("PROGRAM-ID. \"c_types\" IS EXTERNAL.\n{types}{entry}END PROGRAM \"c_types\".\n{caller}");
+        let headers = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"c_types\" IS EXTERNAL.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{types}\
+             PROCEDURE DIVISION USING BY VALUE INT BY REFERENCE UCHAR RETURNING INT.\n{entry}END PROGRAM \"c_types\".\n{caller}"
+        );
+        for source in [headless, headers] {
+            let m = model_mf(&source);
+            let issues: Vec<&str> = m.programs.iter().flat_map(|p| p.issues.iter().map(|i| i.text.as_str())).collect();
+            assert_eq!(issues, Vec::<&str>::new(), "{source}");
+        }
+        check(S, "DISPLAY S.", &["S is a type, which is not a data item"]);
+        // Outside a call prototype the same places do not take a type (HRLHLHPDF40P: no storage).
+        for (header, statements) in [("", "ENTRY \"E\" USING S."), (" USING S", "CONTINUE."), (" RETURNING S", "CONTINUE.")] {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{S}LINKAGE SECTION.\n01 L1 PIC X.\n\
+                 PROCEDURE DIVISION{header}.\n{statements}\nSTOP RUN.\n"
+            );
+            let m = model_mf(&source);
+            let issues: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+            assert!(issues.contains(&"S is a type, which is not a data item"), "{issues:?}\n{source}");
+        }
+    }
 }

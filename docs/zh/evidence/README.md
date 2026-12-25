@@ -1087,3 +1087,45 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
 - `intra_process_record_locking`（`URR048`）：HRRTRHRTCF0S 和 Server Express 4.0 SP2 的 cyconf 在 FALSE 时把进程内打开两次的文件的共享和锁交给操作系统，没有说明它怎么做。
 - `strict_file_locking`（`URR049`）：GUID-0DC41FD2 说 FALSE 是为了向后兼容，没有说明以前的行为。Server Express 4.0 SP2 的 cyconf 中没有。
 - `filename_quote_char` 为 NUL（`URR050`）：HRRTRHRTCF11 和 cyconf 给出一个字符，默认 `"`；`\0` 只作为 `filename_escape_char` 的默认值出现（HRRTRHRTCF12：NUL 字节作为转义字符；cyconf：没有转义字符）。
+
+<a id="mf-rewrite-collection-literal"></a>
+
+## Micro Focus 2.1 至 2.2 Update 2：集合的 REWRITE FROM 字面量（T0531、T0536，2026-12-25）
+
+集合的 `REWRITE … FROM` 字面量自级别 16（2.1）起接受，与其 `KEY` 字面量相同。2.1 至 2.2 Update 2 的图只画了标识符，但这些版本有两个页面写了字面量，PM 裁定 2.1 也照此处理（T0531）。
+
+找到的内容（都在 `reference/micro-focus/`；amc = `https://www.amc.rocketsoftware.co.jp/manuals/<site>/html/<page>`）：
+
+- ED22、ED22U1、ED22U2 和 ED23 的 COBCH1644 “Cannot use KEY phrase with WRITE statement applied to lists”，GUID-CE0C473B：“you can use the KEY phrase with the REWRITE statement, which enables you to write to a specific location in your list”，并有 `rewrite stringlist from "New item" key 2 *> but this will update list at key 2`。ED22 和 ED22U1 字节相同；ED21 返回 404。
+- 其上级页面 GUID-2AE60433（COBCH1641 - COBCH1660）在 ED22 至 ED23 中列出它（ED21：404）。ED22 至 ED22U2 的 tocView.html 都不链接这两个页面；各页面的反馈主题标明了所属版本。
+- 2.1 至 2.3 的 REWRITE Collection，GUID-54161CCB：示例 `rewrite stringList from "ITEM REWRITE" key 0`。2.1 至 2.2 Update 2 的正文字节相同；2.3 只有空白不同。
+- 图 GUID-7FC564F6：2.1 至 2.2 Update 2 为 `REWRITE identifier-1 FROM identifier-2 KEY identifier-3`；2.3 起（3.0 的字节）为 `FROM {source-literal | source-identifier} KEY {key-literal | key-identifier}`，并有 `INVALID KEY` 和 `END-REWRITE`。
+- 2.1 至 2.2 Update 2 的同族页面情况相同：READ Collection（GUID-07B98262，图 GUID-129A6E5F）和 WRITE Collection（GUID-9F37A708，图 GUID-C13D0E12）的示例都有图里没画的写法（`read stringList into val key 0`；`write stringList from "item 0"` 没有图中必需的 `KEY`）。语法仅凭示例就自级别 16 起对这四个语句接受 `KEY` 字面量。
+- 2.2（GUID-BB691CCC）、2.2 Update 1（GUID-D006DDF0）、2.2 Update 2（GUID-AD5D0C55）和 2.3（GUID-333CECD0）的新功能页面（从 ED23 读取）：集合语句没有变化，因此没有任何页面说字面量是 2.3 才加入的。
+
+查找过但没有更多答案（2026-12-25）：
+
+- `reference/`：2.1 至 11.0 的 GUID-54161CCB 和图 GUID-7FC564F6，按 SHA256 比较；同族页面 GUID-07B98262、GUID-9F37A708、GUID-D45B9275 和 GUID-03EEDEF5 及其图。`enterprise-developer-2.1-en` 没有 JVM 集合页面。2.1 和 2.2 Update 2 的 `HRLHLHCLAN01`、`HRLHLHCPRO01` 和 `HRLHLHGLOS01`：没有列表 REWRITE 的内容。
+- 用 curl 查 amc：遍历 ED21、ED22、ED22U1、ED22U2 和 ED23 的 `tocView.html`，查找 集合、コレクション、リスト、辞書、collection、dictionary、新機能 和 COBCH16xx。命中：六个集合语句页面、COBCH1606 和 COBCH1607（2.1；与字面量无关），以及 ED23 的新功能子树，连同 JVM COBOL 支持 GUID-DEAFFCA6 和 JVM 代码 GUID-9D20701D：集合没有变化。
+- microfocus.com/documentation：`visual-cobol/{VC21,VC22,VC221,VC222,VC23}/EclWin/GUID-54161CCB…` 和 `enterprise-developer/{ed22,ed221,ed222,ed23}/ED-Eclipse/…` 全部重定向到 OpenText 的 404。
+- Wayback Machine：在 `documentation.microfocus.com` 的 infocenter 路径和 `www.microfocus.com/documentation/` 下用 availability API 查 GUID-54161CCB 和 GUID-7FC564F6：没有存档（23 次）或出错（7 次）。CDX 回答 “Temporarily Offline”，连已知的存档也返回空，当天无法使用。
+- WebSearch：`"rewrite stringList from" COBOL`、`"REWRITE Collection 文" COBOL リスト 辞書`、`COBOL REWRITE 集合 列表 字典 "rewrite" "key 0" Micro Focus JVM COBOL`，以及加上 `"source-literal" "collection-identifier"`、`Visual COBOL 2.2 collection syntax` 的同类查询，和 `site:community.rocketsoftware.com OR site:portal.microfocus.com …`。命中只有 VC 2.3 至 9.0 的 GUID-54161CCB、9F37A708 和 07B98262，示例相同；没有 Rocket KB 或社区帖子。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Google：429，验证码。DuckDuckGo（html 和 JS 版）：图片验证。Bing：无关的日本市场结果。
+  - Yahoo! JAPAN：`"REWRITE Collection" "stringList" COBOL` 只得到 academia.edu 上 2017 年的一本书（不是 2.x 的手册，未打开）；`"REWRITE Collection 文"` 得到 ED23U1 的 GUID-CE0C473B，由此找到了结论。
+
+<a id="mf-data-without-section-header"></a>
+
+## Micro Focus：调用原型或方法中有数据却没有节头（T0505，2026-12-25）
+
+两者都有页面依据，而且原本都已接受；现在调用原型的 `ENTRY` 也可以不写过程部的头部。方法中的这些数据项是它的局部存储。
+
+找到的内容（都在 `reference/micro-focus/`）：
+
+- 调用原型的示例 `sample.cpy`：`program-id. "c_typedefs" is external.`，接着是没有任何头部的 77 级和 01 级 `TYPEDEF` 数据项，然后是没有过程部头部的 `entry "my_C_function" using …`。Enterprise Developer 2.1（英文）和 Visual COBOL、Enterprise Developer 3.0 至 11.0（日文）的 HRLHLHEXAM02，Mainframe Express 3.0、Net Express 5.0 和 5.1 WrapPack 1、Server Express 4.0 SP1、4.0 SP2、5.0 和 5.1 WrapPack 2 的 lhexam02，以及 COBOL 3.2 的 Language Reference - Additional Topics（1994 年；HP MPE/iX 5.0 重印本，`additional-topics-51.htm`）都相同。2.1 至 2.3 Update 2（日文）中是 HRLHLHEXAM01。
+- 方法的数据，Server Express 4.0 SP2 的 opmeth（“Method Data”）：“A method can also have data of its own; you can declare the following types of storage section in a method: Local storage .. Linkage”。
+- Server Express 4.0 SP2 的 opclap（参数化类）：方法 "add" 在 `method-id. "add".` 之后、`linkage section` 之前直接写了 `01 newEntry usage object reference LinkEntry.`；它的其他方法写了 `local-storage section.`（Server Express 2.0 的 opclap 是另一个示例，没有这种写法）。
+- Personal COBOL 1.1 类库的 chararry.cbl（1996 年）：方法 "setValue" 在 `method-id.` 之后、`linkage section` 之前直接写了三个 01 级数据项。
+- 托管 COBOL：method-specification（GUID-2D5E9319，页面 GUID-09EFFEEC，2.1 至 12.0）在方法头之后画了 `[ local-data-item ... ]`；2.1 的示例在 `method-id` 之后直接写了数据项。
+
+查找过但没有更多答案：`reference/` 中只有 Server Express 4.0 SP2 的 opmeth；Visual COBOL 11.0 的 OO 页面（HRLHLHOOXT01 至 08、HRLHLHPDFX01 至 09）没有提到方法中节的头部。
