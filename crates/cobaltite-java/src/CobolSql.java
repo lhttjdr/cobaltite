@@ -776,6 +776,8 @@ final class CobolSql {
         AnsiGet get;
         /** Of Lob. */
         LobStatement lob;
+        /** Of Describe: DESCRIBE BIND VARIABLES FOR of OpenESQL. */
+        boolean bind;
 
         boolean is(String k) {
             return kind.equals(k);
@@ -1423,6 +1425,7 @@ final class CobolSql {
                         a.array = number(m.get("array"));
                     }
                     case "DeallocateDescriptor" -> a.descriptor = ansiDescriptor(m.get("name"));
+                    case "Describe" -> a.bind = m.get("bind") != null && bool(m.get("bind"));
                     case "Lob" -> a.lob = lobStatement(m);
                     case "SetDescriptor" -> {
                         a.descriptor = ansiDescriptor(m.get("name"));
@@ -6442,6 +6445,13 @@ final class CobolSql {
                 if (was != null && was.endedBy == null && !opensAgain) {
                     throw wrong("the cursor " + key.name() + " is open already, and what happens then is not supported");
                 }
+            }
+            // DESCRIBE BIND VARIABLES FOR of OpenESQL describes the input parameters (HRDBRHESQL0C of Visual COBOL 11.0), while the
+            // answers of a description of the input describe columns: only a database through ODBC runs it, which Java refuses
+            // before the program runs (T0514), as `execute` of cobaltite-description does.
+            if (s.action.is("Describe") && s.action.bind) {
+                throw wrong("not supported without a database through ODBC: DESCRIBE BIND VARIABLES FOR, as it describes the input parameters (HRDBRHESQL0C), "
+                        + "and the answers of a description of the input describe columns: " + shortly(s.text));
             }
             CobolDescription.Answer answer = null;
             Wrong error = null;

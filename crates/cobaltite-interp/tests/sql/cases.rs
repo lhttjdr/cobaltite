@@ -906,6 +906,30 @@ fn describe_with_a_comp5_sqlda_hrdbrhesql18() {
     assert_eq!(d.statements()[1].values, [("SQLVAR(1)".to_string(), Some("1.50".to_string()))]);
 }
 
+/// DESCRIBE SELECT LIST FOR of OpenESQL is DESCRIBE: "If neither SELECT LIST FOR or BIND VARIABLES
+/// FOR is specified, SELECT LIST FOR is used by default" (DESCRIBE, HRDBRHESQL0C of Visual COBOL
+/// 11.0). BIND VARIABLES FOR describes the input parameters instead, which the answers of a
+/// description of the input, which describe columns, cannot give: refused there before the SQLDA
+/// is touched; it runs through ODBC (`describe_bind_variables_through_odbc_hrdbrhesql0c`).
+#[test]
+fn describe_select_list_and_bind_variables_hrdbrhesql0c() {
+    let columns = "columns = [{ name = 'NAME', type = 452, length = 5, ccsid = 37 }, { name = 'PRICE', type = 485, length = [7, 2] }]";
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT NAME, PRICE FROM CUST", &format!("{columns}\nrepeat = true")));
+    let run = |procedure: &str| {
+        let (out, result, _) = open_esql(|| outcome(&toml, &source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)));
+        (out, result)
+    };
+    let prepare = "SQL{PREPARE S1 FROM 'SELECT NAME, PRICE FROM CUST'}. MOVE 2 TO SQLN.";
+    let show = "DISPLAY SQLD ' ' SQLTYPE(2) ' ' SQLNAMEC(2)(1:5).";
+    let plain = run(&format!("{prepare} SQL{{DESCRIBE S1 INTO :SQLDA}}. {show}"));
+    assert_eq!(plain, ("+0002 +0485 PRICE\n".to_string(), Ok(0)));
+    assert_eq!(run(&format!("{prepare} SQL{{DESCRIBE SELECT LIST FOR S1 INTO :SQLDA}}. {show}")), plain);
+    let (out, result) = run(&format!("{prepare} SQL{{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA}}. {show}"));
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported without a database through ODBC: DESCRIBE BIND VARIABLES FOR, as it describes the input parameters (HRDBRHESQL0C)"), "{failed}");
+}
+
 /// The host variables are where SQLDATA and SQLIND say, as in "Field descriptions of an
 /// occurrence of a base SQLVAR" of the SQL Reference of Db2 for z/OS.
 #[test]
@@ -6131,9 +6155,6 @@ fn what_open_esql_still_refuses() {
     of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", &unspecified_text("USQ044", None));
     of("SQL{CONNECT WITH PROMPT}.", "WITH PROMPT asks for what the connection needs in a dialog");
     of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
-    // The forms with SELECT LIST FOR and BIND VARIABLES FOR (HRDBRHESQL0C) are not lowered yet.
-    of("SQL{DESCRIBE SELECT LIST FOR S1 INTO :SQLDA}.", "not supported: DESCRIBE SELECT LIST FOR S1 INTO :SQLDA with a descriptor");
-    of("SQL{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA}.", "not supported: DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA with a descriptor");
     of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", &unspecified_text("USQ046", None));
@@ -6141,6 +6162,53 @@ fn what_open_esql_still_refuses() {
     // Visual COBOL 12.0, rhesql15 of Server Express 5.1 WP2); no page says what of the diagnostics they get.
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(1).", "SQLERRD(1) or SQLERRD(2)");
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(2).", "SQLERRD(1) or SQLERRD(2)");
+}
+
+/// The statement prefixes of OpenESQL of Enterprise Developer (SQL Statement Prefixes for DIALECT
+/// Directive, omn1742951800388 of HCOSS, pul1742952785439 of HCOPG, Enterprise Developer 12.0),
+/// which go with DIALECT, whose default NONE "Supports only the [NOPLAN] statement prefix"
+/// (tko1742951800123). [NOPLAN] runs as the statement without it, which is what goes to the
+/// database; [MAINFRAME] and [NODIALECT] "cause compilation errors" with NONE (yke1742951800539),
+/// so they are refused before the program runs, in either division; with TARGETDB=POSTGRESQL no
+/// page gives a prefix for NONE (ogr1742952786371, pul1742952785439), so [NOPLAN] is refused too;
+/// and so is any prefix without OpenESQL.
+#[test]
+fn statement_prefixes_of_open_esql_omn1742951800388() {
+    let toml = "other-sql = { sqlcode = 0 }";
+    let run = |procedure: &str| open_esql(|| outcome(toml, &source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)));
+    let (out, result, d) = run("SQL{[NOPLAN] DELETE FROM T WHERE A = 1} DISPLAY SQLCODE. SQL{[NOPLAN] [NOPLAN] COMMIT} DISPLAY SQLCODE.");
+    assert_eq!((out.as_str(), result), ("+0000000000\n+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[0].text, "DELETE FROM T WHERE A = 1");
+    assert_eq!(d.statements()[1].text, "COMMIT");
+    let refused = |procedure: &str, data: &str, why: &str| {
+        let source = source(procedure).replace(SQLCA, &format!("{OPEN_ESQL_SQLCA}\n{data}"));
+        let errors = open_esql(|| lowered(&source)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{procedure}: {errors:?}");
+    };
+    let mainframe = "not supported: [MAINFRAME] DELETE FROM T, as [MAINFRAME] causes a compilation error with DIALECT=NONE (yke1742951800539)";
+    refused("SQL{[MAINFRAME] DELETE FROM T}.", "", mainframe);
+    refused("SQL{[NODIALECT] DELETE FROM T}.", "", "as [NODIALECT] causes a compilation error with DIALECT=NONE (yke1742951800539), and DIALECT, an option of Enterprise Developer only, is NONE here (tko1742951800123)");
+    refused("SQL{[NOPLAN][MAINFRAME] DELETE FROM T}.", "", "not supported: [NOPLAN][MAINFRAME] DELETE FROM T, as [MAINFRAME] causes");
+    // In the working-storage section, as DECLARE CURSOR may be.
+    refused("DISPLAY 'A'.", "EXEC SQL [NODIALECT] DECLARE C9 CURSOR FOR SELECT A FROM T END-EXEC.", "not supported: [NODIALECT] DECLARE C9 CURSOR FOR SELECT A FROM T, as [NODIALECT] causes");
+    // INCLUDE, which the preprocessor expands only right after EXEC SQL: with a prefix its member
+    // would be left out, and no page gives a prefix for it (omn1742951800388), in either division.
+    let include = "as the pages give statement prefixes for the SQL statements whose plan or conversion they change, and nothing of INCLUDE";
+    refused("DISPLAY 'A'.", "EXEC SQL [NOPLAN] INCLUDE MYREC END-EXEC.", &format!("not supported: [NOPLAN] INCLUDE MYREC, {include}"));
+    refused("SQL{[NOPLAN] INCLUDE SQLCA}.", "", &format!("not supported: [NOPLAN] INCLUDE SQLCA, {include}"));
+    // TARGETDB=POSTGRESQL, and the same without it.
+    let targeted = format!("$SET SQL(TARGETDB=POSTGRESQL)\n{}", source("SQL{[NOPLAN] DELETE FROM T}.").replace(SQLCA, OPEN_ESQL_SQLCA));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = lowered(&targeted).map(|_| ()).unwrap_err();
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert!(errors.iter().any(|e| e.contains("not supported: [NOPLAN] DELETE FROM T, as with TARGETDB=POSTGRESQL the DIALECT page of HCOPG lists no statement prefix for NONE")), "{errors:?}");
+    assert_eq!(with_sql_directive("SQL(TARGETDB=DB2)", toml, "SQL{[NOPLAN] DELETE FROM T} DISPLAY SQLCODE."), ("+0000000000\n".into(), Ok(0)));
+    // Without OpenESQL: Db2 and Pro*COBOL.
+    let without = "not supported: [NOPLAN] DELETE FROM T, as statement prefixes are of OpenESQL of Enterprise Developer, with its DIALECT directive (omn1742951800388)";
+    let errors = lowered(&source("SQL{[NOPLAN] DELETE FROM T}.")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(without)), "{errors:?}");
+    let errors = lowered_for(&source("SQL{[NOPLAN] DELETE FROM T}."), true).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(without)), "{errors:?}");
 }
 
 /// The SQL directive of Micro Focus in the source chooses OpenESQL, as DBMAN=ODBC is its default
@@ -9044,7 +9112,7 @@ fn describe_through_odbc_usq074_usq075() {
     let (out, result) = odbc_outcome(&toml, &bigint, &c);
     assert_eq!(out, "");
     let failed = result.unwrap_err();
-    assert!(failed.contains("not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE and SQLLEN (SQLLEN of a BIGINT column, as the page gives SQLLEN of an integer column as \"1, 2, 4, or 18\" (BKDBDBDATAS022)"), "{failed}");
+    assert!(failed.contains("not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE, SQLLEN and SQLNAME (SQLLEN of a BIGINT column, as the page gives SQLLEN of an integer column as \"1, 2, 4, or 18\" (BKDBDBDATAS022)"), "{failed}");
     assert!(failed.contains(&unspecified_text("USQ074", None)), "{failed}");
     assert_eq!(with_unspecified("USQ074=unguaranteed", || odbc_outcome(&toml, &bigint, &c)), ("+0001 +0493 +0008\n".into(), Ok(0)));
     let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
@@ -9098,6 +9166,38 @@ fn describe_through_odbc_usq074_usq075() {
         assert_eq!(out, "", "{definition}");
         assert!(result.as_ref().unwrap_err().contains(&format!("not supported with a database through ODBC yet: {why}")), "{definition}: {result:?}");
     }
+}
+
+/// DESCRIBE BIND VARIABLES FOR through ODBC: "information about input parameters is returned in the
+/// SQLDA rather than information about results columns" (DESCRIBE, HRDBRHESQL0C of Visual COBOL
+/// 11.0, elf1742952514882 in English), as SQLDescribeParam gives them: SQLD the number of the parameters, SQLTYPE and SQLLEN of
+/// each (BKDBDBDATAS019, HRDBRHESQL18), 0 for a statement which has none. No page gives SQLNAME of a
+/// parameter (HRDBRHESQL18 names only columns), which is left open with the rest of USQ074: refused
+/// by default before the SQLDA is touched, and at `unguaranteed` the position, as for a derived
+/// column. SELECT LIST FOR is DESCRIBE, the columns.
+#[test]
+fn describe_bind_variables_through_odbc_hrdbrhesql0c() {
+    let Some(c) = odbc_connection("describe_bind_variables_through_odbc_hrdbrhesql0c") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_DB (K INTEGER NOT NULL, P NUMERIC(7,2))}
+        MOVE 'SELECT K FROM CBL_ODBC_DB WHERE K = ? AND P > ?' TO Q. MOVE 5 TO SQLN. SQL{PREPARE S1 FROM :Q}
+        SQL{DESCRIBE SELECT LIST FOR S1 INTO :SQLDA} DISPLAY SQLD ' ' SQLTYPE(1) ' ' SQLNAMEC(1)(1:SQLNAMEL(1)).
+        MOVE 9 TO SQLD. SQL{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA} DISPLAY SQLCODE ' ' SQLD.
+        PERFORM VARYING N FROM 1 BY 1 UNTIL N > SQLD DISPLAY SQLTYPE(N) ' ' SQLLEN(N) ' ' SQLNAMEC(N)(1:SQLNAMEL(N)) END-PERFORM.
+        MOVE 'DELETE FROM CBL_ODBC_DB' TO Q. SQL{PREPARE S2 FROM :Q} SQL{DESCRIBE BIND VARIABLES FOR S2 INTO :SQLDA} DISPLAY SQLD.
+        SQL{ROLLBACK}.";
+    cobaltite_rules::unspecified::take_reached();
+    let (out, result) = odbc_outcome(&toml, procedure, &c);
+    assert_eq!(out, "+0001 +0496 k\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("SQLNAME of an input parameter of DESCRIBE BIND VARIABLES FOR, which no page gives (HRDBRHESQL0C, HRDBRHESQL18)"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ074", None)), "{failed}");
+    // psqlODBC gives the parameter of the NUMERIC(7,2) column as NUMERIC(28,6), 28 * 256 + 6, and does not
+    // know whether a parameter can be NULL, so SQLTYPE is odd (USQ074).
+    let expected = "+0001 +0496 k\n+0000000000 +0002\n+0497 +0004 1\n+0485 +7174 2\n+0000\n";
+    assert_eq!(with_unspecified("USQ074=unguaranteed", || odbc_outcome(&toml, procedure, &c)), (expected.into(), Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ074"]);
 }
 
 /// USQ063: EXECUTE of a prepared statement which returns a result set, which the pages say cannot

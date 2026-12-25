@@ -154,8 +154,13 @@ pub enum SqlAction<P> {
     /// OpenESQL: GET NEXT RESULT SET, the next result set of the cursor (Visual COBOL 11.0,
     /// GET NEXT RESULT SET).
     NextResultSet { cursor: usize },
-    /// DESCRIBE
-    Describe { name: String },
+    /// DESCRIBE. `bind`: DESCRIBE BIND VARIABLES FOR of OpenESQL, which describes the input
+    /// parameters instead of the result columns (DESCRIBE, HRDBRHESQL0C of Visual COBOL 11.0).
+    Describe {
+        name: String,
+        #[serde(default)]
+        bind: bool,
+    },
     /// ALLOCATE DESCRIPTOR of Pro*COBOL, with at most `most` items.
     AllocateDescriptor { name: AnsiDescriptor<P>, most: i64, array: Option<SqlNumber<P>> },
     DeallocateDescriptor { name: AnsiDescriptor<P> },
@@ -935,7 +940,7 @@ impl<P> SqlAction<P> {
             SqlAction::Fetch { cursor, from, is_rowset } => SqlAction::Fetch { cursor: *cursor, from: from.map(f), is_rowset: *is_rowset },
             SqlAction::Close { cursor } => SqlAction::Close { cursor: *cursor },
             SqlAction::NextResultSet { cursor } => SqlAction::NextResultSet { cursor: *cursor },
-            SqlAction::Describe { name } => SqlAction::Describe { name: name.clone() },
+            SqlAction::Describe { name, bind } => SqlAction::Describe { name: name.clone(), bind: *bind },
             SqlAction::AllocateDescriptor { name, most, array } => {
                 SqlAction::AllocateDescriptor { name: name.map(f), most: *most, array: array.as_ref().map(|n| n.map(f)) }
             }

@@ -691,11 +691,18 @@ impl Lowerer<'_> {
         };
         let describing = match s.name() {
             // For Pro*COBOL, INTO of DESCRIBE is the SQLDA of Oracle dynamic SQL Method 4.
+            // OpenESQL has SELECT LIST FOR and BIND VARIABLES FOR before the name of the statement,
+            // which the grammar takes with the INTO as for Pro*COBOL (DESCRIBE, HRDBRHESQL0C of
+            // Visual COBOL 11.0).
+            Some("describeStatement") if self.open_esql.is_some() && s.has_child("describeOracle") => Some("describeOracle"),
             Some("describeStatement") if self.oracle.is_none() => Some("describeInto"),
             Some("prepareStatement") => Some("prepareInto"),
             _ => None,
         };
         let described = describing.and_then(|n| s.child_named(n));
+        // DESCRIBE BIND VARIABLES FOR of OpenESQL: "information about input parameters is returned
+        // in the SQLDA rather than information about results columns" (HRDBRHESQL0C).
+        let describes_bind = described.as_ref().is_some_and(|d| d.is_node_named("describeOracle") && upper(d).starts_with("BIND "));
         let through = self.through_descriptor(&s)?;
         // Pro*COBOL keeps the descriptors of ANSI dynamic SQL itself, which only DYNAMIC=ANSI
         // has; those of Oracle dynamic SQL Method 4 are another thing (Pro*COBOL Programmer's
@@ -787,7 +794,7 @@ impl Lowerer<'_> {
                     return unsupported(&s);
                 }
                 let Some(name) = below(&s, "statementName") else { return unsupported(&s) };
-                SqlAction::Describe { name: upper(&name).replace(' ', "") }
+                SqlAction::Describe { name: upper(&name).replace(' ', ""), bind: describes_bind }
             }
             "allocateDescriptorStatement" => SqlAction::AllocateDescriptor { name: self.ansi_descriptor(&s)?, most: self.ansi_most(&s)?, array },
             "deallocateDescriptorStatement" => SqlAction::DeallocateDescriptor { name: self.ansi_descriptor(&s)? },
@@ -1628,6 +1635,9 @@ impl Lowerer<'_> {
             match c.name().unwrap_or_default() {
                 "sourceUnit" => {}
                 "execSQLStatement" => {
+                    if let Err(e) = self.statement_prefixes(&c) {
+                        self.fail(e);
+                    }
                     if let Some(v) = c.descendant(&["sqlStatement", "varStatement"]) {
                         if let Err(e) = self.declare_var(&v) {
                             self.fail(e);
@@ -1641,6 +1651,47 @@ impl Lowerer<'_> {
                 _ => self.host_declarations(&c),
             }
         }
+    }
+
+    /// The statement prefixes of OpenESQL of Enterprise Developer before a statement, in either
+    /// division (SQL Statement Prefixes for DIALECT Directive, omn1742951800388 and
+    /// pul1742952785439 of Enterprise Developer 12.0), which "must be used in conjunction with the
+    /// DIALECT compiler directive option", an option of Enterprise Developer only. Its default,
+    /// NONE, "Equivalent to not specifying DIALECT", "Supports only the [NOPLAN] statement prefix"
+    /// (tko1742951800123), and with it [MAINFRAME] and [NODIALECT] "cause compilation errors"
+    /// (yke1742951800539): refused. [NOPLAN] treats the statement "as dynamic SQL at run time"
+    /// instead of writing it to a DBRM (omn1742951800388); every statement goes to the database
+    /// when it runs here, so it runs as the others do. With TARGETDB of PostgreSQL the DIALECT page
+    /// of HCOPG lists no prefix for NONE, and its page of the prefixes has no [NOPLAN]
+    /// (ogr1742952786371, pul1742952785439), while that of HCOSS has it: refused.
+    fn statement_prefixes(&self, exec: &Rc<Tree>) -> Result<()> {
+        let prefixes: Vec<String> = exec.children_named("statementPrefix").iter().map(|p| upper(p).replace(' ', "")).collect();
+        let Some(first) = exec.child_named("statementPrefix") else { return Ok(()) };
+        let statement = exec.child_named("sqlStatement").map_or_else(String::new, |s| text_of(&s));
+        let refuse = |why: String| error(&first, format!("not supported: {} {statement}, as {why}", prefixes.concat()));
+        let Some(o) = self.open_esql else {
+            return refuse("statement prefixes are of OpenESQL of Enterprise Developer, with its DIALECT directive (omn1742951800388)".into());
+        };
+        if let Some(p) = prefixes.iter().find(|p| *p != "[NOPLAN]") {
+            return refuse(format!(
+                "{p} causes a compilation error with DIALECT=NONE (yke1742951800539), and DIALECT, an option of Enterprise Developer only, is NONE here (tko1742951800123)"
+            ));
+        }
+        // INCLUDE is expanded by the preprocessor only right after EXEC SQL (sql_include.rs), so
+        // with a prefix its member would be left out without a word. The pages give the prefixes
+        // for "Any DB2 statement, or DB2-compatible SQL Server statement" whose plan or conversion
+        // they change (omn1742951800388), and say nothing of INCLUDE, which the precompiler does
+        // itself: refused, in either division.
+        if exec.descendant(&["sqlStatement", "includeStatement"]).is_some() {
+            return refuse("the pages give statement prefixes for the SQL statements whose plan or conversion they change, and nothing of INCLUDE, whose member is copied by the precompiler (omn1742951800388)".into());
+        }
+        if o.target_postgresql {
+            return refuse(
+                "with TARGETDB=POSTGRESQL the DIALECT page of HCOPG lists no statement prefix for NONE and its page of the prefixes has no [NOPLAN] (ogr1742952786371, pul1742952785439), while that of HCOSS has (tko1742951800123), and no page says which holds"
+                    .into(),
+            );
+        }
+        Ok(())
     }
 
     fn declare_var(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -2025,7 +2076,7 @@ impl Lowerer<'_> {
             return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
         }
         let declared = match action {
-            SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => self.prepared_at(name, s)?,
+            SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => self.prepared_at(name, s)?,
             _ => None,
         };
         match (own, declared) {

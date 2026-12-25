@@ -734,12 +734,12 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 - 测试：`sql_points_are_refused_at_every_level`（crates/cobaltite-rules）、`prepared_at_another_connection_through_odbc_usq065`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：OPEN 和 EXECUTE，默认和 `unguaranteed`；在 PREPARE 的连接上两者都运行）。
 
-`USQ074`（台账 T0529）：经 ODBC 的 OpenESQL 的 DESCRIBE 或 PREPARE INTO 遇到手册没有给出 SQLTYPE 或 SQLLEN 的列。SQLDA 页面列出了 SQLTYPE 的值（HRDBRHESQL18），DESCRIBE 语句页面只给出整数和 DECIMAL 的 SQLLEN（BKDBDBDATAS022）。
+`USQ074`（台账 T0529）：经 ODBC 的 OpenESQL 的 DESCRIBE 或 PREPARE INTO 遇到手册没有给出 SQLTYPE 或 SQLLEN 的列，以及 DESCRIBE BIND VARIABLES FOR 遇到没有页面给出 SQLNAME 的参数（台账 T0546）。SQLDA 页面列出了 SQLTYPE 的值（HRDBRHESQL18），DESCRIBE 语句页面只给出整数和 DECIMAL 的 SQLLEN（BKDBDBDATAS022）。
 
-- 未决：BIGINT 的 SQLLEN（页面写的是 "1, 2, 4, or 18"）；日期、时间、时间戳的 SQLLEN；浮点列和长列；驱动以 Unicode 给出的列（`SQL_WCHAR` 等）；驱动不知道能否为 NULL 的列。
+- 未决：BIGINT 的 SQLLEN（页面写的是 "1, 2, 4, or 18"）；日期、时间、时间戳的 SQLLEN；浮点列和长列；驱动以 Unicode 给出的列（`SQL_WCHAR` 等）；驱动不知道能否为 NULL 的列；DESCRIBE BIND VARIABLES FOR 的输入参数的 SQLNAME（HRDBRHESQL0C、HRDBRHESQL18）。
 - 默认：在写入 SQLDA 之前拒绝。
-- `unguaranteed`：值为 `by-name`，并给出该点的警告。取与 ODBC 类型同名的 SQLTYPE（ESQL-BIGINT 492、ESQL-REAL 482、ESQL-DOUBLE 480、ESQL-LONGVARCHAR 408、ESQL-WCHAR 1080、ESQL-WVARCHAR 1090、ESQL-WLONGVARCHAR 1100）；SQLLEN 对 BIGINT 为 8，REAL 为 4，DOUBLE 为 8，字符和字符形式的日期时间为列长，记录形式为 6、6、16；不知道能否为 NULL 时取奇数 SQLTYPE。
-- 测试：`dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913`（crates/cobaltite-rules）、`sqlvars_of_odbc_types_hrdbrhesql18`（crates/cobaltite-description）、`describe_through_odbc_usq074_usq075`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：BIGINT 和 DATE，默认和 `unguaranteed`）。
+- `unguaranteed`：值为 `by-name`，并给出该点的警告。取与 ODBC 类型同名的 SQLTYPE（ESQL-BIGINT 492、ESQL-REAL 482、ESQL-DOUBLE 480、ESQL-LONGVARCHAR 408、ESQL-WCHAR 1080、ESQL-WVARCHAR 1090、ESQL-WLONGVARCHAR 1100）；SQLLEN 对 BIGINT 为 8，REAL 为 4，DOUBLE 为 8，字符和字符形式的日期时间为列长，记录形式为 6、6、16；不知道能否为 NULL 时取奇数 SQLTYPE；参数的 SQLNAME 取其位置，与派生列相同（HRDBRHESQL18）。
+- 测试：`dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913`（crates/cobaltite-rules）、`sqlvars_of_odbc_types_hrdbrhesql18`（crates/cobaltite-description）、`describe_through_odbc_usq074_usq075`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：BIGINT 和 DATE，默认和 `unguaranteed`）、`describe_bind_variables_through_odbc_hrdbrhesql0c`（同上，参数的 SQLNAME）。
 
 `USQ075`（台账 T0529）：既没有 `BEHAVIOR`，也没有 `DESCRIBEDTCHAR` 或 `DESCRIBEDTREC` 时，OpenESQL 的 DESCRIBE 或 PREPARE INTO 遇到日期、时间或时间戳列。各页面对默认值说法不一。
 

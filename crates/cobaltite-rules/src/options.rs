@@ -2615,6 +2615,10 @@ pub struct OpenEsqlOptions {
     /// TARGETDB=ORACLE, with which UPD_CURSOR=DYNAMIC is an error (COBES0208, GUID-BE5DA735).
     #[serde(default)]
     pub target_oracle: bool,
+    /// TARGETDB=POSTGRESQL, with which no page gives a statement prefix for DIALECT=NONE (ogr1742952786371,
+    /// pul1742952785439 of Enterprise Developer 12.0).
+    #[serde(default)]
+    pub target_postgresql: bool,
     /// UPD_CURSOR=DYNAMIC, as long as BEHAVIOR has not set the primitive directives again.
     #[serde(default)]
     pub upd_cursor_dynamic: bool,
@@ -2726,7 +2730,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, target_postgresql: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
     }
 }
 
@@ -2840,6 +2844,7 @@ impl OpenEsqlOptions {
                 self.target_given = target.is_some();
                 self.target_allows_behavior = matches!(target, Some("DB2" | "ORACLE"));
                 self.target_oracle = target == Some("ORACLE");
+                self.target_postgresql = target == Some("POSTGRESQL");
             }
             SqlOption::Primitive(Primitive::UpdCursorDynamic) if self.target_oracle && self.behavior_given => {
                 return Err("as UPD_CURSOR=DYNAMIC cannot be given with TARGETDB=ORACLE (COBES0208, GUID-BE5DA735)");

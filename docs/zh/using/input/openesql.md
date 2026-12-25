@@ -204,6 +204,7 @@ OpenESQL 怎样找到数据库：
   - `[NOPLAN]`：“The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time”（omn1742951800388）。它的 Example 1 还加上 `BIND` 的绑定脚本和 `ACCESS` 的存储过程。
   - Cobaltite 不生成这些输出，每条语句都在执行时交给数据库，所以 `[NOPLAN]` 语句与其他语句一样执行。这是 Cobaltite 的决定：没有页面说“as dynamic SQL at run time”处理的语句，其结果与不带前缀的同一语句有何不同。
   - `TARGETDB` 为 PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`，qqt1742952490982）时 `[NOPLAN]` 也被拒绝：HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出任何前缀，它的前缀页面也没有 `[NOPLAN]`（ogr1742952786371、pul1742952785439）。两个 `DIALECT` 页面在这里不同，没有哪一页说 `NONE` 适用哪一个。
+  - 前缀在语句之前解析，交给数据库的语句不含前缀；拒绝发生在程序运行之前，两个部都一样。`INCLUDE` 前的前缀也被拒绝：预处理只在紧跟 `EXEC SQL` 时复制成员，而页面只为 SQL 语句给出前缀。严格模式报告每个前缀，因为 Visual COBOL 11.0 没有 `DIALECT`（HRDBRHSQLO03）。测试 `statement_prefixes_of_open_esql_omn1742951800388`、`statement_prefixes_omn1742951800388`、`other_precompilers_in_open_esql`。
 
 `kind` 决定什么：
 
@@ -346,9 +347,12 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - `TINYINT`、`SMALLINT`、`INTEGER` 为 502、500、496，SQLLEN 为 1、2、4（COMP-5）；`NUMERIC` 和 `DECIMAL` 为 484，SQLLEN 第一个字节为精度、第二个字节为小数位（COMP-3）；`CHAR` 为 452，`VARCHAR` 为 452（`DESCRIBEVARCHARPICX`，默认）或 448（`DESCRIBEVARCHAR49`），SQLLEN 为列长。可为 NULL 的列取奇数 SQLTYPE。
     - 日期、时间、时间戳在 `DESCRIBEDTREC`（`BEHAVIOR=ANSI` 或 `UNOPTIMIZED` 也会设置）下为 386、390、394，在 `DESCRIBEDTCHAR`（`BEHAVIOR=OPTIMIZED` 或 `MAINFRAME` 也会设置）下为 384、388、392。都没有指定时各页面说法不一：点 `USQ075`，默认拒绝，`unguaranteed` 时取记录形式。明确指定的 `DESCRIBEDTCHAR` 或 `DESCRIBEDTREC` 不论在 `BEHAVIOR` 之前还是之后都优先：`DESCRIBEDTREC` 覆盖 `BEHAVIOR=OPTIMIZED`（GUID-D9FDAD96），而只有 `OPTIMIZED` 设置 `DESCRIBEDTCHAR`（GUID-158F8CE2）。
     - 手册没有给出的部分是点 `USQ074`，默认在写入 SQLDA 之前拒绝：`BIGINT` 的 SQLLEN（页面写 "1, 2, 4, or 18"）、日期时间的 SQLLEN、浮点列和长列、驱动以 Unicode 给出的列、不知道能否为 NULL 的列。`unguaranteed` 时取同名的 SQLTYPE（ESQL-BIGINT 492 等）。测试 `describe_through_odbc_usq074_usq075`。
-    - 二进制列和其他 ODBC 类型（`BIT`、`GUID`、区间）被拒绝。`DESCRIBE SELECT LIST FOR`、`DESCRIBE BIND VARIABLES FOR` 和 `DESCRIBE CURSOR` 无论有无数据库都在程序运行前被拒绝（测试 `what_open_esql_still_refuses`）。
+    - 二进制列和其他 ODBC 类型（`BIT`、`GUID`、区间）被拒绝。`DESCRIBE CURSOR` 无论有无数据库都在程序运行前被拒绝（测试 `what_open_esql_still_refuses`）。
+  - `DESCRIBE SELECT LIST FOR` 就是 `DESCRIBE`，即其默认形式。`DESCRIBE BIND VARIABLES FOR` 改为放入输入参数，即 SQLDescribeParam 给出的内容：SQLD 为参数个数（没有参数的语句为 0），每个参数的 SQLTYPE 和 SQLLEN 与列相同（DESCRIBE HRDBRHESQL0C、BKDBDBDATAS019）。测试 `describe_bind_variables_through_odbc_hrdbrhesql0c`、`describe_select_list_and_bind_variables_hrdbrhesql0c`。
+    - 没有页面给出参数的 SQLNAME（HRDBRHESQL18 只说列）。它与 `USQ074` 的其余部分一起保留为未定：默认在触及 SQLDA 之前拒绝，`unguaranteed` 时为参数的位置，与派生列相同。
+    - 没有经 ODBC 的数据库时，`DESCRIBE BIND VARIABLES FOR` 在运行时被拒绝：输入描述的应答描述的是列，而不是参数。
     - `DESCRIBE` 和 `USING DESCRIPTOR` 都把 `DECIMAL` 的精度和小数位作为 SQLLEN 的两个字节写入和读取，因此 COMP-5 的 SQLLEN 与 BINARY 的一样可用（测试 `describe_with_a_comp5_sqlda_hrdbrhesql18`）。
   - `FETCH`、`EXECUTE`、`OPEN` 的 `USING DESCRIPTOR`（以及 `FETCH INTO DESCRIPTOR`）按程序设置的 SQLTYPE 和 SQLLEN，使用 SQLDATA 处的宿主变量和 SQLIND 处的指示变量，与没有数据库时相同（BKDBDBDATAS020、BKDBDBDATAS021）。测试 `describe_through_odbc_hrdbrhesql0c`。
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`INIT=PROT` 和 `INIT=P`；`AT` 和宿主表；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
-- 尚未实现、因而被拒绝：`DESCRIBE SELECT LIST FOR`、`DESCRIBE BIND VARIABLES FOR` 和 `DESCRIBE CURSOR`，`CALL` 和存储过程的其他语句，宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），语句前缀（尚未解析），二进制列和宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- 尚未实现、因而被拒绝：`DESCRIBE CURSOR`，`CALL` 和存储过程的其他语句，宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），二进制列和宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

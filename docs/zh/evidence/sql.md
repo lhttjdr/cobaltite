@@ -782,6 +782,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 10.2，8-20："Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA"。Oracle 在不解析的语句之后是否设置 SQLERRD(5)，没有手册说明；这些语句的范围与 `USQ028` 相同。
   - 带宿主变量的语句，预编译器发给 Oracle 的文本（数据库的偏移在其中计算）没有手册给出。ODPI-C 的 `dpiErrorInfo.offset` 按客户端发送的文本的字节计算（`dpiStmt_executeMany` 时是行的偏移）；ojdbc11 23.26.4.0.0 给出 `oracle.jdbc.OracleDatabaseException` 的 `getErrorPosition`，驱动改写文本时 `isSqlRewritten` 为真（在构建机上用 javap 确认）。
   - 预编译器不是允许的来源（用户，2026-12-25），因此没有 `measured` 级别。
+- **DESCRIBE BIND VARIABLES FOR 的参数的 SQLNAME，`USQ074`，T0546 中查找（2026-12-25）**：DESCRIBE BIND VARIABLES FOR 为没有名称的输入参数放入什么 SQLNAME。
+  - DESCRIBE（Visual COBOL 11.0 日文 HRDBRHESQL0C；英文 elf1742952514882；Enterprise Developer 11.0 和 Visual COBOL 6.0 相同）：BIND VARIABLES FOR 返回“输入参数的信息，而不是结果列的信息”，没有说 SQLNAME。
+  - SQLDA データ構造体（HRDBRHESQL18）：SQLNAMEC 是“列名”，派生列为其在选择列表中的位置；没有说参数。
+  - BKDBDBDATAS019 到 BKDBDBDATAS022（SQLDA の使用，Visual COBOL 和 Enterprise Developer 11.0 字节相同；现已存入 `reference/`）：DESCRIBE 之后的 SQLD、SQLTYPE 和 SQLLEN，没有说 SQLNAME。
+  - 在 `reference/micro-focus/` 中对 Visual COBOL 6.0、11.0 和 Enterprise Developer 11.0 的所有页面查找 `BIND VARIABLES`，只找到上面的 DESCRIBE 页面。证据规则第 2 步的网络搜索尚未为此进行。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

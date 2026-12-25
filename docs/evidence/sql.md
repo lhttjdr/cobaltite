@@ -778,6 +778,11 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - 10.2, 8-20: "Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA". Whether Oracle sets SQLERRD(5) after a statement which it does not parse no guide says; the set of statements is that of `USQ028`.
   - No guide gives the text which the precompiler sends Oracle for a statement with host variables, in which the offset of the database counts. ODPI-C gives `dpiErrorInfo.offset` in bytes of the text which the client sent (for `dpiStmt_executeMany` the offset of a row); ojdbc11 23.26.4.0.0 gives `getErrorPosition` of `oracle.jdbc.OracleDatabaseException`, with `isSqlRewritten` where the driver changed the text (javap on the build machine).
   - The precompiler is no allowed source (user, 2026-12-25), so there is no `measured` level.
+- **SQLNAME of a parameter of DESCRIBE BIND VARIABLES FOR, `USQ074`, searched in T0546 (2026-12-25)**: what SQLNAME DESCRIBE BIND VARIABLES FOR puts for an input parameter, which has no name.
+  - DESCRIBE (HRDBRHESQL0C of Visual COBOL 11.0, Japanese; elf1742952514882, English; Enterprise Developer 11.0 and Visual COBOL 6.0 the same): BIND VARIABLES FOR returns "information about input parameters ... rather than information about results columns", and nothing on SQLNAME.
+  - SQLDA データ構造体 (HRDBRHESQL18): SQLNAMEC is "the column name", and for a derived column its position in the select list; nothing on parameters.
+  - BKDBDBDATAS019 to BKDBDBDATAS022 (SQLDA の使用, Visual COBOL and Enterprise Developer 11.0, the same bytes; now in `reference/`): SQLD, SQLTYPE and SQLLEN after DESCRIBE, nothing on SQLNAME.
+  - A local search of every page of Visual COBOL 6.0 and 11.0 and Enterprise Developer 11.0 in `reference/micro-focus/` for `BIND VARIABLES` finds only the DESCRIBE pages above. The web search of step 2 of the evidence rules is not done yet for this.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

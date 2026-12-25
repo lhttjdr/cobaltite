@@ -236,21 +236,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if prepared.is_err() || s.describes.is_none() {
                     return self.called(s, prepared, None);
                 }
-                let columns = self.sqlda_columns(s, &key)?;
+                let columns = self.sqlda_columns(s, &key, false)?;
                 let mut answer = self.called(s, prepared, None)?;
                 answer.columns = Some(columns);
                 Ok(answer)
             }
             // DESCRIBE: "the data types, lengths and column names" of the result set of the prepared
-            // statement (DESCRIBE, HRDBRHESQL0C of Visual COBOL 11.0), which SQLDescribeCol gives.
-            // The forms with SELECT LIST FOR and BIND VARIABLES FOR are refused before the program
-            // runs (`what_open_esql_still_refuses` of cobaltite-interp).
-            SqlAction::Describe { name } => {
+            // statement (DESCRIBE, HRDBRHESQL0C of Visual COBOL 11.0), which SQLDescribeCol gives;
+            // SELECT LIST FOR is the same. With BIND VARIABLES FOR "information about input
+            // parameters is returned in the SQLDA rather than information about results columns",
+            // which SQLDescribeParam gives.
+            SqlAction::Describe { name, bind } => {
                 let key = format!("{} {name}", self.program.source);
                 if self.session.odbc.as_deref().and_then(|db| db.prepared(&key)).is_none() {
                     return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
                 }
-                let columns = self.sqlda_columns(s, &key)?;
+                let columns = self.sqlda_columns(s, &key, *bind)?;
                 let mut answer = Answer::of_database(None, Vec::new(), Ending::default());
                 answer.columns = Some(columns);
                 Ok(answer)
@@ -599,17 +600,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// point USQ075, as DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) say that the
     /// records are the default, while BEHAVIOR=OPTIMIZED, the default of BEHAVIOR (HRDBRHSQLO08),
     /// sets DESCRIBEDTCHAR (GUID-158F8CE2); accepted, they are the records.
-    fn sqlda_columns(&self, s: &Sql<M::Place>, key: &str) -> Done<Vec<crate::Column>> {
+    ///
+    /// `bind`: DESCRIBE BIND VARIABLES FOR, which puts the input parameters instead, as
+    /// SQLDescribeParam gives them (HRDBRHESQL0C). No page gives SQLNAME of a parameter, which is
+    /// left open as well (USQ074); accepted, it is the position of the parameter, as SQLNAMEC of a
+    /// derived column is (HRDBRHESQL18).
+    fn sqlda_columns(&self, s: &Sql<M::Place>, key: &str, bind: bool) -> Done<Vec<crate::Column>> {
         let text = short(&s.text);
         let db = self.session.odbc.as_deref().expect("it is opened");
-        let described = match db.described(key) {
+        let (described, call) = if bind { (db.described_params(key), "SQLDescribeParam") } else { (db.described(key), "SQLDescribeCol") };
+        let described = match described {
+            // A parameter has no name: the messages name it by its position.
+            Ok(d) if bind => d.into_iter().enumerate().map(|(i, c)| odbc::Described { name: format!("parameter {}", i + 1), ..c }).collect(),
             Ok(d) => d,
             Err(OdbcError::Refused(why)) => return wrong(format!("not supported: {why}: {text}")),
-            // SQLDescribeCol of a statement which SQLPrepare took: no driver here fails it, so no test
-            // reaches this.
+            // SQLDescribeCol or SQLDescribeParam of a statement which SQLPrepare took: no driver here
+            // fails it, so no test reaches this. "Few drivers fully implement the ODBC calls necessary
+            // for DESCRIBE BIND VARIABLES" (HRDBRHESQL0C of Visual COBOL 11.0, English).
             Err(OdbcError::Driver(d)) => {
                 let why = d.first().map_or("without a diagnostic record".to_string(), |d| format!("with SQLSTATE {}, {}", d.state, d.message));
-                return wrong(format!("not supported with a database through ODBC yet: DESCRIBE which SQLDescribeCol of the driver refused ({why}): {text}"));
+                return wrong(format!("not supported with a database through ODBC yet: DESCRIBE which {call} of the driver refused ({why}): {text}"));
             }
         };
         let o = s.open_esql.unwrap_or_default();
@@ -633,11 +643,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             sqlvars.push(odbc::sqlvar_of(c, dt_char, o.describe_varchar49).or_else(|why| wrong(format!("{why}: {text}")))?);
         }
         let mut open: Vec<&str> = sqlvars.iter().flat_map(|v| v.open.iter().map(String::as_str)).collect();
+        if bind && !described.is_empty() {
+            open.push("SQLNAME of an input parameter of DESCRIBE BIND VARIABLES FOR, which no page gives (HRDBRHESQL0C, HRDBRHESQL18)");
+        }
         open.sort_unstable();
         open.dedup();
         if !open.is_empty() {
             let place = format!(
-                "not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE and SQLLEN ({}), as the SQLDA (HRDBRHESQL18), DESCRIBE (HRDBRHESQL0C) and the DESCRIBE statement (BKDBDBDATAS022) give only some of them: {text}",
+                "not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE, SQLLEN and SQLNAME ({}), as the SQLDA (HRDBRHESQL18), DESCRIBE (HRDBRHESQL0C) and the DESCRIBE statement (BKDBDBDATAS022) give only some of them: {text}",
                 open.join("; ")
             );
             match self.decide("USQ074") {
@@ -650,7 +663,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             .zip(sqlvars)
             .enumerate()
             .map(|(i, (c, v))| crate::Column {
-                name: odbc::sqlname_of(c, i + 1),
+                name: if bind { (i + 1).to_string() } else { odbc::sqlname_of(c, i + 1) },
                 name_chars: None,
                 kind: v.sqltype,
                 length: v.sqllen,

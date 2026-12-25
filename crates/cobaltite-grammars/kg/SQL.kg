@@ -93,6 +93,16 @@ def sqlStatement =
     )
 end
 
+# The statement prefixes of OpenESQL of Enterprise Developer, which go with its DIALECT directive:
+# EXEC SQL [ statementPrefix ]... SQLStatement END-EXEC, with [NOPLAN] first (SQL Statement
+# Prefixes for DIALECT Directive, omn1742951800388 of HCOSS, Enterprise Developer 12.0; that of
+# HCOPG, pul1742952785439, has only [MAINFRAME] and [NODIALECT]). Before the statement, outside
+# sqlStatement (execSQLStatement of Cobol.kg), as they are no part of the SQL which goes to the
+# database.
+def statementPrefix =
+    '[' ( NOPLAN | MAINFRAME | NODIALECT ) ']'
+end
+
 # The FOR and AT of OpenESQL, which has FOR first, then AT (埋め込み SQL 文 of Visual COBOL 11.0:
 # SELECT INTO, INSERT, UPDATE, DELETE, FETCH, INTO). Pro*COBOL has AT first, which sqlStatement
 # takes.

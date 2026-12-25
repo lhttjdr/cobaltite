@@ -782,6 +782,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - 10.2、8-20："Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA"。Oracle が解析しない文の後に SQLERRD(5) を設定するかはどのガイドにもありません。その文の範囲は `USQ028` と同じです。
   - ホスト変数のある文についてプリコンパイラが Oracle に送るテキスト（データベースのオフセットはその中で数えます）はどのガイドにもありません。ODPI-C の `dpiErrorInfo.offset` はクライアントが送ったテキストのバイトで数えます（`dpiStmt_executeMany` では行のオフセット）。ojdbc11 23.26.4.0.0 は `oracle.jdbc.OracleDatabaseException` の `getErrorPosition` を返し、ドライバーがテキストを書き換えたときは `isSqlRewritten` が真です（ビルドマシンで javap により確認）。
   - プリコンパイラは許された情報源ではありません（ユーザー、2026-12-25）。そのため `measured` レベルはありません。
+- **DESCRIBE BIND VARIABLES FOR のパラメーターの SQLNAME、`USQ074`、T0546 で調査（2026-12-25）**：名前のない入力パラメーターに DESCRIBE BIND VARIABLES FOR がどの SQLNAME を入れるか。
+  - DESCRIBE（Visual COBOL 11.0 日本語 HRDBRHESQL0C、英語 elf1742952514882。Enterprise Developer 11.0 と Visual COBOL 6.0 も同じ）：BIND VARIABLES FOR は「結果列に関する情報ではなく、入力パラメーターに関する情報」を返す。SQLNAME についてはなし。
+  - SQLDA データ構造体（HRDBRHESQL18）：SQLNAMEC は「列名」、派生列では選択リストでの位置。パラメーターについてはなし。
+  - BKDBDBDATAS019 から BKDBDBDATAS022（SQLDA の使用、Visual COBOL と Enterprise Developer 11.0 で同じバイト。`reference/` に保存）：DESCRIBE 後の SQLD、SQLTYPE、SQLLEN。SQLNAME についてはなし。
+  - `reference/micro-focus/` の Visual COBOL 6.0、11.0、Enterprise Developer 11.0 の全ページを `BIND VARIABLES` で検索して、見つかるのは上の DESCRIBE のページだけ。証拠の規則の手順 2 のウェブ検索はこれについてまだしていません。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

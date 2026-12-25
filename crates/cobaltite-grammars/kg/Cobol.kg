@@ -6078,6 +6078,7 @@ end
 def execSQLStatement = %except(ISO)
     (EXEC | EXECUTE) SQL 
       %at (--> END-EXEC)
+      ( sql::statementPrefix )*
       [sql::sqlStatement %before { END-EXEC }] 
       [unknown: --> END-EXEC]
     (`end : END-EXEC)
