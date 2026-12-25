@@ -1,6 +1,6 @@
 # 语法图: Micro Focus
 
-最新版本的 654 个语法图中已转写 654 个，共 861 个规格（`crates/cobaltite-parser/tests/diagrams/mf/`）。版本：2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0。
+最新版本的 654 个语法图中已转写 654 个，共 860 个规格（`crates/cobaltite-parser/tests/diagrams/mf/`）。版本：2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0。
 
 “严格模式”一列：✔ 由测试检查；`known:` 语法有意另作处理的句子数，原因都写在规格中；`before:` 该图第一个版本之前的级别如何对待其语法；✘ 未转写；– 没有要检查的语法。版本是各规格文件的版本。
 
@@ -94,7 +94,7 @@ Part 2: the identification and environment divisions, the compilation group, com
 | デリゲート名段落 `DELEGATEID2010IMG` | HRLHLHPDFX10 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/DELEGATEID2010IMG.ebnf) 2.1-12.0 | ✔ |
 | 演算子名段落 `OPERATORIDEXT2010IMG` | HRLHLHPDFX11 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG.ebnf) 2.3U1-12.0<br>[@2.1-2.3](../../../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 1) |
 | ValueType 名段落 `VALUETYPEID2010IMG` | HRLHLHPDFX12 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/VALUETYPEID2010IMG.ebnf) 2.1-12.0 | ✔ |
-| 列挙名段落 `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ (known: 8) |
+| 列挙名段落 `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.1-12.0 | ✔ |
 | 反復子名段落 `ITERATORID2010IMG` | HRLHLHPDFX14 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ (known: 8) |
 
 ## `b12`

@@ -1,19 +1,12 @@
 id: ENUMID2010IMG
 page: HRLHLHPDFX13 列挙名段落
-versions: 2.2U2-12.0
+versions: 2.1-12.0
+# 2.1: the English page (HRLHLHPDFX13 of enterprise-developer-2.1-en) shows ENUMID2010IMG with the bytes of 3.0 (its capture of 2013-06-14 on the Wayback Machine, 20130614123505). The Japanese pages of 2.1 to 2.2 Update 1 draw an older picture, lhpdfx15, with PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE and without the access modifiers and the attribute clause. What 2.1 has, 2.2 and 2.2 Update 1 keep, as DELEGATEID2010IMG.
 place: source
 template: {}.
 template: END ENUM.
 icons: NET JVM | the line of icons of HRLHLHPDFX13
 note: the drawing has no period; the paragraph ends with one.
-known: ENUM-ID E1 PUBLIC | MF:16,MF:17 flagged (sourced) | the managed COBOL reference of 2.1 to 2.2 Update 1 draws the access modifier and the attribute clause of ENUM-ID (GUID-9E570BF6, with the bytes of 3.0), which lhpdfx15 of the Language Reference (ENUMID2010IMG@2.1-2.2U1) does not
-known: ENUM-ID E1 IS PUBLIC | MF:16,MF:17 flagged (sourced) | the same
-known: ENUM-ID E1 PRIVATE | MF:16,MF:17 flagged (sourced) | the same
-known: ENUM-ID E1 PROTECTED | MF:16,MF:17 flagged (sourced) | the same
-known: ENUM-ID E1 INTERNAL | MF:16,MF:17 flagged (sourced) | the same
-known: ENUM-ID E1 INTERNAL PROTECTED | MF:16,MF:17 flagged (sourced) | the same
-known: ENUM-ID E1 PROTECTED INTERNAL | MF:16,MF:17 flagged (sourced) | the same
-known: ENUM-ID E1 ATTRIBUTE ATT1 | MF:16,MF:17 flagged (sourced) | the same
 ---
 ENUM-ID enum-name-1
   [ AS literal-1 ]

@@ -2,6 +2,7 @@ id: GUID-4336DCA4-61DC-4233-9918-5074EF628F86
 page: HRLHLHPDF40F OCCURS 句, format 2
 versions: 2.1-2.3U2
 # 2.1 to 2.3: lrpdf323.gif (the same bytes in all five); 3.0 draws GUID-4336DCA4
+# the English page HRLHLHPDF40F of 2.1 names HRLHLHPDF323IMG-low.gif, which the Wayback Machine lacks; the copy which the site of 2.1 on amc serves draws no UNBOUNDED either. It does not date syntax (PM decision of 2026-12-22), but agrees with the mark of UNBOUNDED from level 19 (T0486).
 place: working-storage
 template: 01 G1.
 template: 05 DN1 PIC 9.

@@ -138,14 +138,15 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 
 | Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 3.0, 4.0 | `MF:19` | ◐ | 296 / 542 (54.6%) | 169 | 77 |
-| 5.0 | `MF:20` | ◐ | 216 / 389 (55.5%) | 100 | 73 |
-| 6.0, 7.0 | `MF:21` | ◐ | 165 / 350 (47.1%) | 140 | 45 |
-| 8.0, 9.0 | `MF:22` | ◐ | 107 / 296 (36.1%) | 152 | 37 |
-| 10.0, 11.0, 12.0 | `MF` | ◐ | 26 / 106 (24.5%) | 71 | 9 |
+| 3.0, 4.0 | `MF:19` | ◐ | 290 / 536 (54.1%) | 169 | 77 |
+| 5.0 | `MF:20` | ◐ | 210 / 383 (54.8%) | 100 | 73 |
+| 6.0, 7.0 | `MF:21` | ◐ | 159 / 344 (46.2%) | 140 | 45 |
+| 8.0, 9.0 | `MF:22` | ◐ | 101 / 290 (34.8%) | 152 | 37 |
+| 10.0, 11.0, 12.0 | `MF` | ◐ | 20 / 100 (20.0%) | 71 | 9 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
 - Since 2026-12-22 (T0102) the checks of each level include 3 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`), all sourced exceptions: several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE. The 2.x specs write their operands with the names of 3.0 where the text of 2.1 means the same items (HRLHLHPDF60B and 60C), and read the brace of the chapter for RM/COBOL version 2.0 as 3.0 does (the phrases follow identifier-1), so that no check differs by naming or by drawing alone.
+- Since 2026-12-25 (T0486) the checks of each level no longer include the 6 sentences of the Japanese picture of `ENUM-ID` of 2.1 to 2.2 Update 1 (PARTIAL, FINAL, ABSTRACT, CUSTOM-ATTRIBUTE), which each level reported: the English page of 2.1 draws the picture of 3.0 (ENUMID2010IMG, Wayback Machine capture of 2013), so that spec was dropped.
 - A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
   - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).

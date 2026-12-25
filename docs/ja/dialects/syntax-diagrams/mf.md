@@ -1,6 +1,6 @@
 # 構文図: Micro Focus
 
-最新版の構文図 654 個のうち 654 個を転記済みで、仕様は 861 個です（`crates/cobaltite-parser/tests/diagrams/mf/`）。版：2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0。
+最新版の構文図 654 個のうち 654 個を転記済みで、仕様は 860 個です（`crates/cobaltite-parser/tests/diagrams/mf/`）。版：2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0。
 
 「厳格モード」の列：✔ テストで確認。`known:` 文法がわざと別に扱う文の数（理由はそれぞれ仕様にあります）。`before:` 図の最初の版より前のレベルがその構文をどう扱うか。✘ 未転記。– 確かめる構文がない。版は仕様ファイルごとの版です。
 
@@ -94,7 +94,7 @@ Part 2: the identification and environment divisions, the compilation group, com
 | デリゲート名段落 `DELEGATEID2010IMG` | HRLHLHPDFX10 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/DELEGATEID2010IMG.ebnf) 2.1-12.0 | ✔ |
 | 演算子名段落 `OPERATORIDEXT2010IMG` | HRLHLHPDFX11 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG.ebnf) 2.3U1-12.0<br>[@2.1-2.3](../../../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 1) |
 | ValueType 名段落 `VALUETYPEID2010IMG` | HRLHLHPDFX12 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/VALUETYPEID2010IMG.ebnf) 2.1-12.0 | ✔ |
-| 列挙名段落 `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ (known: 8) |
+| 列挙名段落 `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.1-12.0 | ✔ |
 | 反復子名段落 `ITERATORID2010IMG` | HRLHLHPDFX14 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ (known: 8) |
 
 ## `b12`

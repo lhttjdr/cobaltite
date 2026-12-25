@@ -1,6 +1,6 @@
 # Syntax diagrams: Micro Focus
 
-654 of 654 diagrams of the newest version are transcribed, in 861 specifications (`crates/cobaltite-parser/tests/diagrams/mf/`). Versions: 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0.
+654 of 654 diagrams of the newest version are transcribed, in 860 specifications (`crates/cobaltite-parser/tests/diagrams/mf/`). Versions: 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 2.3U1, 2.3U2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0.
 
 The column "Strict mode": ✔ checked by the test; `known:` the number of sentences which the grammar does otherwise on purpose, each with its reason in the spec; `before:` what the levels before the first version of the diagram do with its syntax; ✘ not transcribed; – no syntax to check. The versions are those of each specification file.
 
@@ -94,7 +94,7 @@ Part 2: the identification and environment divisions, the compilation group, com
 | デリゲート名段落 (デリゲート名 paragraph) `DELEGATEID2010IMG` | HRLHLHPDFX10 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/DELEGATEID2010IMG.ebnf) 2.1-12.0 | ✔ |
 | 演算子名段落 (演算子名 paragraph) `OPERATORIDEXT2010IMG` | HRLHLHPDFX11 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG.ebnf) 2.3U1-12.0<br>[@2.1-2.3](../../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 1) |
 | ValueType 名段落 (ValueType 名 paragraph) `VALUETYPEID2010IMG` | HRLHLHPDFX12 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/VALUETYPEID2010IMG.ebnf) 2.1-12.0 | ✔ |
-| 列挙名段落 (列挙名 paragraph) `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ (known: 8) |
+| 列挙名段落 (列挙名 paragraph) `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.1-12.0 | ✔ |
 | 反復子名段落 (反復子名 paragraph) `ITERATORID2010IMG` | HRLHLHPDFX14 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ (known: 8) |
 
 ## `b12`
