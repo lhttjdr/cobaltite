@@ -409,7 +409,8 @@ impl Lowerer<'_> {
         // [MF] NOKEYCHECK counts for indexed files only (HRCDRHCDIR3Z).
         let checks_keys = self.program.settings.checks_keys || !is_indexed;
         let index_format = self.program.settings.index_format.filter(|_| is_indexed);
-        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format, is_opened: false });
+        let edition = cobaltite_runtime::configuration::Edition::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format, is_opened: false, edition });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
             return unsupported(select);
         }

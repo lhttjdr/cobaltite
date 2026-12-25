@@ -1112,7 +1112,7 @@ Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done
 | `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
 | `device_name_detection` | HRRTRHRTCF1S | TRUE, the default: names of devices are devices (device names, above); FALSE: they are names of files |
 | `environment_mapper` | HRRTRHRTCF06 | the external file mapper, above; Windows only |
-| `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above |
+| `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above; NUL as the quote is the point `URR050` |
 
 A date which is not one, such as `current_day=31` with a month of 30 days, or a date or time set in part
 dynamically and in part not, is refused, as the pages do not tell what then.
@@ -1152,17 +1152,17 @@ telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken onl
 | `acu_library` | GUID-DD639017 | what aculibs then gives F-ERRNO and the other external items comes from filesys.def and the file system, which no page lists |
 | `ansi_input_mode` | HRRTRHRTCF03 | which characters the ANSI and OEM sets have depends on the code pages of Windows, which the page does not name |
 | `arguments_are_initial` | HRRTRHRTCF0P | it tells apart a run by a trigger (`run`, `cobrun`) and one by an executable, and a run here is neither |
-| `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Its default is FALSE on Windows and TRUE on UNIX, so it is refused where the platform is not known |
-| `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from |
-| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is |
-| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of |
+| `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Another value than the default of the platform, FALSE on Windows and TRUE on UNIX, is the point `URR045`. Where the platform is not known, every value is refused, as the default is not known |
+| `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from (point `URR046`) |
+| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is (point `URR047`) |
+| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of (point `URR048`) |
 | `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
-| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of |
+| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of (point `URR049`) |
 
 The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
 file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCONFIGJVM is set. The tests
 `tuners_of_the_configuration_file`, `where_the_file_is` and `date_and_time_of_the_configuration` of
-`cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of
+`cobaltite-runtime` (with `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` for the points), `run_time_configuration` and `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` of `cobaltite-interp` and `configuration_of_jvm_cobol` of
 `cobaltite-java` pin it; the native code does the same as
 the interpreter.
 
@@ -1183,13 +1183,18 @@ COBOL 3.2 (`MF:3.2`) has its own 14 run-time tunables, not the 53 tuners above: 
 | `program_search_order` (1 to 3) | each order looks first for a program linked with the run-time system, which the programs of a run here are; they differ only in the folders searched then, and the run here searches none |
 
 - Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK), `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK) and `same_proc_excl_detection` (TRUE gives OPENs of the same run unit the checks of other run units, "file locked" 9/065: release notes of 3.2, User Guide pp. 35 and 36, Vol 1 p. 30; locking between run units is not done here).
-- `isam_open_key_check` takes both values. TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes), which is what an OPEN here does. FALSE, the default, checks nothing, while an OPEN here checks all the same, with the file or without it (ledger T0527).
+- `isam_open_key_check` takes both values, and decides whether OPEN of an indexed file by a program of 3.2 checks its keys.
+  - TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes).
+  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK. Where they match, it is as with TRUE.
+  - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels give 39 whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
+  - In a run whose first program is of a later level, the file is read by the rules of that level, which have no `isam_open_key_check`. A program of 3.2 there does not know what the file sets, so such an OPEN is refused, and the message says which level read the file.
+  - Java refuses every file of 3.2 and of level 10 before running (file-name mapping, above), so it does not reach such an OPEN; compiled programs do what `run` does.
 - Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the pages do not tell what the run then gives: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59 tells "a file status error" for a name too long, with no code).
 - The point `URR043`, refused at every level: a name which is no tunable of 3.2, a line other than a comment of more than 80 characters (the page tells 80 only of comments), a comment of more than 80 characters with its line end ("The maximum number of characters permitted in a comment line is 80, including any new-line"), a number which begins with 0 (the page says "integer"; octal and hexadecimal are of 14.3 of cyconf, Server Express 4.0 SP2).
 - A value which the syntax of a tunable does not allow ends the run with the line, but without the number COBRT079, as the page gives none ("Any errors detected will be reported and the RTS will terminate").
 - On Windows, and where the platform is not known, every line of the file is refused, `set` as well as `setenv`: the book is of UNIX, and tells neither which file 3.2 reads there nor how.
-- Level 10 alone (`MF:10`, 3.2 or Object COBOL 4.1) reads each line by both, and refuses one which they read otherwise, asking for the product.
-- Tests: `tunables_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-runtime`, and `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` and `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` of `cobaltite-interp`. The search is in [evidence](../../evidence/README.md#mf-3-2-tunables).
+- Level 10 alone (`MF:10`, 3.2 or Object COBOL 4.1) reads each line by both, and refuses one which they read otherwise, asking for the product. Where the platform is not known, the refusal names the platform instead, as 3.2 reads the file only on UNIX.
+- Tests: `tunables_of_cobol_3_2_bb243390046_15153_19` and `unchecked_keys_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-runtime`; `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`, `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` and `cobconfig_of_level_10_without_platform_bb243390046_15153_19` of `cobaltite-interp`; `keycheck-mf32` and `keycheck-on-mf32` of the compile tests; `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51` of `cobaltite-java`. The search is in [evidence](../../evidence/README.md#mf-3-2-tunables).
 
 ## The file handler configuration of Micro Focus
 

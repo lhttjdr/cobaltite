@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 316 个点（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 45、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 322 个点（`URR` 15、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 45、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -388,6 +388,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
 | `URR043` | `unspecified.run.cobconfig-line-mf32` | unknown | MF | refuse |
 | `URR044` | `unspecified.run.cobconfig-value-mf32` | unknown | MF | refuse |
+| `URR045` | `unspecified.run.cobconfig-command-line-linkage-mf` | unknown | MF | refuse |
+| `URR046` | `unspecified.run.cobconfig-entry-point-mapper-mf` | unknown | MF | refuse |
+| `URR047` | `unspecified.run.cobconfig-duplicate-entry-point-mf` | unknown | MF | refuse |
+| `URR048` | `unspecified.run.cobconfig-intra-process-locking-mf` | unknown | MF | refuse |
+| `URR049` | `unspecified.run.cobconfig-strict-file-locking-mf` | unknown | MF | refuse |
+| `URR050` | `unspecified.run.cobconfig-nul-quote-mf` | unknown | MF | refuse |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -569,6 +575,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR043`：该页没有说明如何读取的行：不是 3.2 可调参数的名称（包括后来级别的调优参数）、注释以外超过 80 个字符的行、连行尾超过 80 个字符的注释、以 0 开头的数字。
   - `URR044`：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 没有给出状态码），各页没有说明其效果。`isam_open_key_check=TRUE` 和 `same_proc_excl_detection=TRUE` 由 3.2 的手册确定，不是点（见 [execution](dialects/compatibility/execution.md#tunables-of-cobol-3-2)）。
   - 搜索记录见 [evidence](evidence/README.md#mf-3-2-tunables)。
+- `URR045` 到 `URR050`（台账 T0528）：更晚级别（Enterprise Developer 11.0）运行时配置文件的调优参数，只接受默认值，因为各页只说明其他值的用途，没有说明运行结果。都没有记录选择，所以没有级别接受；运行在开始时被拒绝，什么都不执行。
+  - `URR045`：`command_line_linkage` 不是该平台的默认值；它只在链接后的可执行文件中起作用（HRRTRHRTCF05）。
+  - `URR046`：`entry_point_mapper=TRUE`；页面没有说明它映射的名称从哪里来（HRRTRHRTCF1E）。
+  - `URR047`：`error_on_duplicate_entry_point=TRUE`；RTS 119 在装入程序时出现，而没有页面说明运行中何时装入（HRRTRHRTCF1T）。
+  - `URR048`：`intra_process_record_locking=FALSE`；进程内打开两次的文件的共享和锁交给操作系统（HRRTRHRTCF0S）。
+  - `URR049`：`strict_file_locking=FALSE`；它恢复的旧的锁和共享方式没有说明（GUID-0DC41FD2）。
+  - `URR050`：`filename_quote_char` 为 NUL；`\0` 只作为 `filename_escape_char` 的默认值出现（HRRTRHRTCF11、HRRTRHRTCF12）。
+  - 搜索记录见 [evidence](evidence/README.md#mf-cobconfig-defaults)。
   - 测试：`cobaltite-runtime` 的 `tunables_of_cobol_3_2_bb243390046_15153_19` 和 `cobaltite-interp` 的 `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`。
 - `USC003` 到 `USC046`：Micro Focus 的屏幕，30 个点（台账 T0365；`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
 - GnuCOBOL 的 14 行（`USC001`、`USC002`、`USC006` 到 `USC014`、`USC027` 到 `USC029`）已于 2026-12-24 用 cobc 3.2 实测（`tools/screens`，用例 `u01a` 到 `u28e`）。对 GnuCOBOL 来说实测就是证据，所以它们是规则，不是注册表的点。
@@ -837,15 +851,15 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 556 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 558 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；66 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，506 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；68 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，508 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
-| `URR` | 42 | 4 undefined、6 unspecified、32 unknown | 只有 `ISO1985` 采用 GC 的值 |
+| `URR` | 44 | 4 undefined、6 unspecified、34 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
 | `UDT` | 43 | 4 undefined、39 unknown | 1 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |

@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。316 点を登録しています（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 45、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。322 点を登録しています（`URR` 15、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 45、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -388,6 +388,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
 | `URR043` | `unspecified.run.cobconfig-line-mf32` | unknown | MF | refuse |
 | `URR044` | `unspecified.run.cobconfig-value-mf32` | unknown | MF | refuse |
+| `URR045` | `unspecified.run.cobconfig-command-line-linkage-mf` | unknown | MF | refuse |
+| `URR046` | `unspecified.run.cobconfig-entry-point-mapper-mf` | unknown | MF | refuse |
+| `URR047` | `unspecified.run.cobconfig-duplicate-entry-point-mf` | unknown | MF | refuse |
+| `URR048` | `unspecified.run.cobconfig-intra-process-locking-mf` | unknown | MF | refuse |
+| `URR049` | `unspecified.run.cobconfig-strict-file-locking-mf` | unknown | MF | refuse |
+| `URR050` | `unspecified.run.cobconfig-nul-quote-mf` | unknown | MF | refuse |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -569,6 +575,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR043`：そのページが読み方を述べていない行：3.2 のチューナブルでない名前（後のレベルのチューナーを含む）、コメント以外の 80 文字を超える行、行末を含めて 80 文字を超えるコメント、0 で始まる数値。
   - `URR044`：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19、Vol 1 p. 59 は状態コードを挙げません）で、ページがその効果を述べていません。`isam_open_key_check=TRUE` と `same_proc_excl_detection=TRUE` は 3.2 のマニュアルで決まるので点ではありません（[execution](dialects/compatibility/execution.md#tunables-of-cobol-3-2) を参照）。
   - 検索の記録は [evidence](evidence/README.md#mf-3-2-tunables) にあります。
+- `URR045` から `URR050`（台帳 T0528）：後のレベル（Enterprise Developer 11.0）のランタイム構成ファイルのチューナーで、既定値だけを受け入れます。ページは他の値の目的を述べていますが、そのとき実行がどうなるかを述べていないためです。どれも選択を記録していないので、どのレベルも受け入れません。実行は始まるときに拒否され、何も実行しません。
+  - `URR045`：プラットフォームの既定値以外の `command_line_linkage`。リンクされた実行可能ファイルでだけ働きます（HRRTRHRTCF05）。
+  - `URR046`：`entry_point_mapper=TRUE`。マップする名前がどこから来るかをページが述べていません（HRRTRHRTCF1E）。
+  - `URR047`：`error_on_duplicate_entry_point=TRUE`。RTS 119 はプログラムのロード時に起きますが、実行中のいつロードされるかをどのページも述べていません（HRRTRHRTCF1T）。
+  - `URR048`：`intra_process_record_locking=FALSE`。プロセス内で 2 回開いたファイルの共有とロックをオペレーティング システムに任せます（HRRTRHRTCF0S）。
+  - `URR049`：`strict_file_locking=FALSE`。戻される以前のロックと共有が述べられていません（GUID-0DC41FD2）。
+  - `URR050`：NUL の `filename_quote_char`。`\0` は `filename_escape_char` の既定値としてだけ出てきます（HRRTRHRTCF11、HRRTRHRTCF12）。
+  - 検索の記録は [evidence](evidence/README.md#mf-cobconfig-defaults) にあります。
   - テスト：`cobaltite-runtime` の `tunables_of_cobol_3_2_bb243390046_15153_19` と `cobaltite-interp` の `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`。
 - `USC003` から `USC046`：Micro Focus の画面、30 点（台帳 T0365。`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は 2026-12-24 に cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
@@ -838,15 +852,15 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 556 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 558 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、66 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行）です。
-- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 506。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、68 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行）です。
+- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 508。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
 |---|---|---|---|
-| `URR` | 42 | undefined 4、unspecified 6、unknown 32 | `ISO1985` だけ GC の値 |
+| `URR` | 44 | undefined 4、unspecified 6、unknown 34 | `ISO1985` だけ GC の値 |
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
 | `UDT` | 43 | undefined 4、unknown 39 | GnuCOBOL 1 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |

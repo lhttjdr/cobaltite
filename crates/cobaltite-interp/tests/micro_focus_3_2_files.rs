@@ -211,22 +211,56 @@ fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// isam_open_key_check TRUE (BB243390046.15153/19): the keys of the program are checked against those of the file when
-/// it is opened, and a conflict of these fixed file attributes makes the OPEN unsuccessful (rule 6 of OPEN, p. 58;
+/// isam_open_key_check (BB243390046.15153/19): with TRUE the keys of the program are checked against those of the file
+/// when it is opened, and a conflict of these fixed file attributes makes the OPEN unsuccessful (rule 6 of OPEN, p. 58;
 /// Fixed File Attributes, p. 85, of the Language Reference, BB243390047.15064) with 39 (p. 80; "ISAM Key Check" in the
 /// release notes of 3.2): the file written with the key in its first two bytes, opened with the key in its third,
-/// which has the same value twice.
+/// which has the same value twice. With FALSE, the default, "the key descriptions specified in the program" are not
+/// verified at OPEN, and no page of 3.2 tells what OPEN and other I/O then do: that OPEN is refused, before it shows
+/// anything (T0527). Level 10 alone is the same with TRUE, where 3.2 and Object COBOL 4.1 both give 39, and refused
+/// with FALSE, asking for the product; later levels give 39 whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
 #[test]
 fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
     let dir = folder("keys");
-    let config = Some("set isam_open_key_check=TRUE\n");
-    assert_eq!(cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, config, Some("keys")), "39");
+    let run = |syntax: &str, config: Option<&str>| cobconfig_of_cobol_3_2(&dir, syntax, None, config, Some("keys"));
+    let (on, off) = (Some("set isam_open_key_check=TRUE\n"), Some("set isam_open_key_check=FALSE\n"));
+    assert_eq!(run("MF:3.2", on), "39");
+    let unchecked = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text("B", false);
+    assert_eq!(run("MF:3.2", off), unchecked);
+    assert_eq!(run("MF:3.2", None), unchecked);
+    assert!(unchecked.contains("isam_open_key_check is FALSE") && unchecked.contains("BB243390046.15153/19"), "{unchecked}");
+    assert_eq!(run("MF:10", on), "39");
+    let level_10 = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text("B", true);
+    assert_eq!(run("MF:10", off), level_10);
+    assert!(level_10.contains("name the product, as MF:3.2 or MF:OC4.1"), "{level_10}");
+    for later in ["MF:OC4.1", "MF:SX4.0SP2", "MF"] {
+        assert_eq!(run(later, off), "39", "{later}");
+        assert_eq!(run(later, None), "39", "{later}");
+    }
+    // A run whose first program is of a later level, which reads the file by its rules and has no such tunable: the
+    // program of 3.2 does not know what the file sets, TRUE here, so the refusal says so, not "FALSE, its default".
+    let mixed = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, on, Some("keys-after:MF"));
+    assert_eq!(mixed, format!("called\n{}", cobaltite_runtime::keyed::unchecked_keys_not_read_text("B", false)));
+    assert!(!mixed.contains("its default"), "{mixed}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Level 10 alone where the platform is not known, with COBCONFIG set: what is missing for a line which 3.2 and Object
+/// COBOL 4.1 may read alike is the platform, as the System Reference of 3.2 here, which reads the file, is of UNIX
+/// (ch 26, p. 19 of Vol 2, BB243390046.15153/19), not the product: the refusal says so, before anything runs.
+#[test]
+fn cobconfig_of_level_10_without_platform_bb243390046_15153_19() {
+    let dir = folder("level10-platform");
+    let refused = cobconfig_of_cobol_3_2(&dir, "MF:10", None, Some("set lock_mode=2\n"), Some("noplatform"));
+    assert!(refused.starts_with("not supported: the line \"set lock_mode=2\"") && refused.contains("that of UNIX, and the platform is not known"), "{refused}");
+    assert!(!refused.contains("name the product") && refused.contains("3.2 reads the file only on UNIX"), "{refused}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// A run of [`cobconfig_of_cobol_3_2_run`] in `dir`, which is COBDIR, with `syntax`, dd_C32 set to `environment`, and
 /// COBCONFIG naming a file with `config`. `first` is the syntax of a program which calls that of 3.2 first, on Windows,
-/// `windows` for Windows alone, `keys` for the program of the keys of [`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`],
+/// `windows` for Windows alone, `noplatform` for no platform, `keys-after:<syntax>` for it called by a first program, `keys` for the program of the keys of
+/// [`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`],
 /// or else a level of `--unspecified` for all points.
 fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Option<&str>, config: Option<&str>, first: Option<&str>) -> String {
     let mut command = std::process::Command::new(std::env::current_exe().unwrap());
@@ -239,6 +273,7 @@ fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Opti
         .env_remove("COBALTITE_FIRST")
         .env_remove("COBALTITE_LEVEL")
         .env_remove("COBALTITE_KEYS")
+        .env_remove("COBALTITE_PLATFORM")
         .env_remove("dd_C32")
         .env_remove("DD_C32")
         .env_remove("COBDATA")
@@ -252,8 +287,15 @@ fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Opti
         Some("keys") => {
             command.env("COBALTITE_KEYS", "1");
         }
+        // The program of the keys, called by a first program of the syntax after the colon, on UNIX.
+        Some(first) if first.starts_with("keys-after:") => {
+            command.env("COBALTITE_KEYS", "1").env("COBALTITE_FIRST", &first["keys-after:".len()..]);
+        }
         Some("windows") => {
             command.env("COBALTITE_PLATFORM", "windows");
+        }
+        Some("noplatform") => {
+            command.env("COBALTITE_PLATFORM", "none");
         }
         Some(level @ ("refuse" | "measured" | "unguaranteed")) => {
             command.env("COBALTITE_LEVEL", level);
@@ -291,13 +333,17 @@ fn cobconfig_of_cobol_3_2_run() {
     let source = if std::env::var("COBALTITE_KEYS").is_ok() { keys } else { source };
     let syntax = std::env::var("COBALTITE_SYNTAX").unwrap();
     let mut out = Vec::new();
-    let platform = if std::env::var("COBALTITE_PLATFORM").is_ok_and(|p| p == "windows") { Platform::Windows } else { Platform::Unix };
+    let platform = match std::env::var("COBALTITE_PLATFORM").as_deref() {
+        Ok("windows") => Some(Platform::Windows),
+        Ok("none") => None,
+        _ => Some(Platform::Unix),
+    };
     let mut programs = Vec::new();
     if let Ok(first) = std::env::var("COBALTITE_FIRST") {
         let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'called'\n    CALL 'T'\n    STOP RUN.\n";
-        programs.extend(lowered(caller, &first, Some(platform)).unwrap());
+        programs.extend(lowered(caller, &first, platform).unwrap());
     }
-    programs.extend(lowered(source, &syntax, Some(platform)).unwrap());
+    programs.extend(lowered(source, &syntax, platform).unwrap());
     if let Ok(level) = std::env::var("COBALTITE_LEVEL") {
         for p in &mut programs {
             p.unspecified = cobaltite_rules::unspecified::Policy::all(cobaltite_rules::unspecified::Level::of(&level).unwrap());

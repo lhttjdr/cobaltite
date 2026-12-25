@@ -644,7 +644,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日期或时间从所设的值起像时钟一样前进 |
 | `device_name_detection` | HRRTRHRTCF1S | 默认的 TRUE：设备名就是设备（见上文的设备名）；FALSE：它们是文件名 |
 | `environment_mapper` | HRRTRHRTCF06 | 上文的外部文件映射器；仅 Windows |
-| `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上文的文件名引号和转义字符 |
+| `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上文的文件名引号和转义字符；以 NUL 作引号是点 `URR050` |
 
 不成立的日期，例如月份只有 30 天时的 `current_day=31`，以及部分动态、部分静态设置的日期或时间，会被拒绝，因为页面没有说明此时如何。
 
@@ -678,14 +678,14 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `acu_library` | GUID-DD639017 | aculibs 此时给 F-ERRNO 等外部数据项的值来自 filesys.def 和文件系统，没有页面列出 |
 | `ansi_input_mode` | HRRTRHRTCF03 | ANSI 和 OEM 字符集包含哪些字符取决于 Windows 的代码页，页面没有说明 |
 | `arguments_are_initial` | HRRTRHRTCF0P | 它区分由触发程序（`run`、`cobrun`）运行和由可执行文件运行，而这里的运行两者都不是 |
-| `command_line_linkage` | HRRTRHRTCF05 | 只在链接后的可执行文件中起作用；COMMAND-LINE-LINKAGE 指令已实现。默认值在 Windows 上为 FALSE，在 UNIX 上为 TRUE，所以平台未知时拒绝 |
-| `entry_point_mapper` | HRRTRHRTCF1E | 页面没有说明它映射的名字从哪里来 |
-| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 在装入程序时发生，页面没有说明那是什么时候 |
-| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE 把进程内两次打开的文件的共享和锁交给操作系统，页面没有说明 |
+| `command_line_linkage` | HRRTRHRTCF05 | 只在链接后的可执行文件中起作用；COMMAND-LINE-LINKAGE 指令已实现。不同于该平台默认值（Windows 上为 FALSE，UNIX 上为 TRUE）的值是点 `URR045`。平台未知时默认值也未知，所以任何值都被拒绝 |
+| `entry_point_mapper` | HRRTRHRTCF1E | 页面没有说明它映射的名字从哪里来（点 `URR046`） |
+| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 在装入程序时发生，页面没有说明那是什么时候（点 `URR047`） |
+| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE 把进程内两次打开的文件的共享和锁交给操作系统，页面没有说明（点 `URR048`） |
 | `screen_cols`、`screen_lines` | HRRTRHRTCF0F、HRRTRHRTCF0G | 屏幕是终端的屏幕或输入描述中的屏幕；页面没有说明 0 是什么，也没有说明控制台不能是那个大小时会怎样。默认值无法写出，所以任何值都被拒绝 |
-| `strict_file_locking` | GUID-0DC41FD2 | FALSE 恢复的旧锁和共享方式没有说明 |
+| `strict_file_locking` | GUID-0DC41FD2 | FALSE 恢复的旧锁和共享方式没有说明（点 `URR049`） |
 
-该配置用于原生 COBOL；JVM COBOL 读取 COBCONFIGJVM，这是一个 Java 属性文件，没有页面列出其键（HRRTRHRTCF01），因此设置了 COBCONFIGJVM 时 Java 拒绝运行。`cobaltite-runtime` 的测试 `tuners_of_the_configuration_file`、`where_the_file_is` 和 `date_and_time_of_the_configuration` 、`cobaltite-interp` 的 `run_time_configuration` 以及 `cobaltite-java` 的 `configuration_of_jvm_cobol` 固定了这些行为；原生代码与解释器相同。
+该配置用于原生 COBOL；JVM COBOL 读取 COBCONFIGJVM，这是一个 Java 属性文件，没有页面列出其键（HRRTRHRTCF01），因此设置了 COBCONFIGJVM 时 Java 拒绝运行。`cobaltite-runtime` 的测试 `tuners_of_the_configuration_file`、`where_the_file_is` 和 `date_and_time_of_the_configuration`（各点见 `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`）、`cobaltite-interp` 的 `run_time_configuration` 和 `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` 以及 `cobaltite-java` 的 `configuration_of_jvm_cobol` 固定了这些行为；原生代码与解释器相同。
 
 <a id="tunables-of-cobol-3-2"></a>
 
@@ -704,13 +704,18 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 | `program_search_order`（1 到 3） | 每种顺序都先找与运行时系统链接的程序，这里一次运行的程序就是这样；它们只在之后搜索的文件夹上不同，而这里的运行不搜索任何文件夹 |
 
 - 只接受默认值，其他值作为这里未实现而拒绝：`noretry_on_decl`（RETRYLOCK 的锁定记录重试）、`skip_on_lock`（NODETECTLOCK 下锁定记录之后的 READ NEXT）和 `same_proc_excl_detection`（TRUE 使同一运行单元的 OPEN 受到其他运行单元的检查，即 "file locked" 9/065：3.2 的发行说明、User Guide pp. 35 和 36、Vol 1 p. 30；这里没有实现运行单元之间的锁）。
-- `isam_open_key_check` 两个值都接受。TRUE 在 OPEN 时检查键，冲突时给出 39（Language Reference p. 58 的 OPEN 规则 6、p. 80 的状态 39、p. 85 的 Fixed File Attributes；发行说明的 "ISAM Key Check"），这正是这里的 OPEN 的做法。默认值 FALSE 不检查，而这里的 OPEN 无论有没有该文件都照样检查（台账 T0527）。
+- `isam_open_key_check` 两个值都接受，它决定 3.2 程序 OPEN 索引文件时是否检查键。
+  - TRUE 在 OPEN 时检查键，冲突时给出 39（Language Reference p. 58 的 OPEN 规则 6、p. 80 的状态 39、p. 85 的 Fixed File Attributes；发行说明的 "ISAM Key Check"）。
+  - 默认值 FALSE 在 OPEN 时不核对键（p. 19），而 3.2 的任何页面都没说此时 OPEN 和其他 I/O 怎么做：键与记录不符的 OPEN 被拒绝，与 NOKEYCHECK 相同。键相符时与 TRUE 相同。
+  - 只有级别 10 时，TRUE 给出 39，因为 3.2 和 Object COBOL 4.1 都如此；FALSE 时这样的 OPEN 被拒绝，并要求指明产品。更晚的级别不论文件如何都给出 39（KEYCHECK，HRCDRHCDIR3Z）。
+  - 第一个程序属于更晚级别的运行按该级别的规则读取文件，而那些规则没有 `isam_open_key_check`。其中的 3.2 程序不知道文件设置了什么，所以这样的 OPEN 被拒绝，信息会说明是哪个级别读取了文件。
+  - Java 在运行前拒绝 3.2 和级别 10 的每个文件（见上文的文件名映射），所以到不了这样的 OPEN；编译后的程序与 `run` 相同。
 - 只接受默认值，其他值是点 `URR044`（未规定行为），因为各页没有说明运行结果：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 对过长的名字只说 "a file status error"，没有代码）。
 - 点 `URR043`，所有级别都拒绝：不是 3.2 可调参数的名称、注释以外超过 80 个字符的行（页面只对注释说明 80）、连行尾超过 80 个字符的注释（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、以 0 开头的数字（页面只说 "integer"；八进制和十六进制出自 Server Express 4.0 SP2 的 cyconf 14.3）。
 - 可调参数的语法不允许的值会带着该行结束运行，但没有 COBRT079 这个编号，因为页面没有给出（"Any errors detected will be reported and the RTS will terminate"）。
 - 在 Windows 上以及平台未知时，文件的每一行都被拒绝，`set` 和 `setenv` 都一样：这本书是 UNIX 版，既没说 3.2 在那里读哪个文件，也没说如何读。
-- 只有级别 10（`MF:10`，即 3.2 或 Object COBOL 4.1）按两者读取每一行，两者读法不同的行被拒绝，并要求指明产品。
-- 测试：`cobaltite-runtime` 的 `tunables_of_cobol_3_2_bb243390046_15153_19`，以及 `cobaltite-interp` 的 `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` 和 `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`。搜索记录见 [evidence](../../evidence/README.md#mf-3-2-tunables)。
+- 只有级别 10（`MF:10`，即 3.2 或 Object COBOL 4.1）按两者读取每一行，两者读法不同的行被拒绝，并要求指明产品。平台未知时，拒绝信息改为指出平台，因为 3.2 只在 UNIX 上读该文件。
+- 测试：`cobaltite-runtime` 的 `tunables_of_cobol_3_2_bb243390046_15153_19` 和 `unchecked_keys_of_cobol_3_2_bb243390046_15153_19`；`cobaltite-interp` 的 `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`、`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` 和 `cobconfig_of_level_10_without_platform_bb243390046_15153_19`；编译测试的 `keycheck-mf32` 和 `keycheck-on-mf32`；`cobaltite-java` 的 `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。搜索记录见 [evidence](../../evidence/README.md#mf-3-2-tunables)。
 
 ## Micro Focus 的文件处理器配置
 

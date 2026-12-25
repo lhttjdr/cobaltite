@@ -1044,6 +1044,7 @@ COBOL 3.2 には独自の 14 のランタイム チューナブルがあり、Sy
 
 - 一覧：System Reference Vol 2 p. 19（B2433-90046、BB243390046.15153/19）。
 - `isam_open_key_check=TRUE` は決まっています：OPEN 時にキーを検査し（p. 19）、固定ファイル属性の矛盾は OPEN を不成功にし（Language Reference p. 58 の OPEN 規則 6、BB243390047.15064）、キーは固定ファイル属性で（用語集 p. 85）、状態は 39 です（p. 80）。検査は 1.3 からで "is configurable" です（リリースノート `cobol-3.2-sun/changes.1.html` の "ISAM Key Check"）。ここの OPEN のとおり 39 で実行します。
+- `isam_open_key_check=FALSE`（既定値）："Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing"（p. 19）なので、OPEN 時にキーを照合しません。キーが合わないファイルに OPEN とその後の I/O が何をするかを探しました：p. 19、Vol 2 の索引（p. 105、p. 19 だけを指す）、Language Reference（pp. 58、80、85）、`changes.1.html` の "ISAM Key Check"（1.2.0 が固定長ファイルを検査しなかったとだけ述べる）。どれも述べていません：そのような OPEN は NOKEYCHECK（HRCDRHCDIR3Z）と同じく拒否します（T0527）。
 - `same_proc_excl_detection=TRUE` は決まっています：同じ実行単位の OPEN が、他の実行単位の OPEN と同じ検査を受けます（`changes.1.html` と `cobol-3.2.20-dgux/man2-changes.html` の "Detection of multiple OPENs"、User Guide p. 35、BB243390049.15066/35、Vol 1 p. 30、BB243390044.15145/30）。それは "file locked"、9/065 です（User Guide p. 36）。ここでは実行単位間のロックを実装していないので拒否します。
 - `long_filenames=FALSE` は未決：Vol 1 p. 59（BB243390044.15145/59）は長すぎる名前について、FILE STATUS があれば "a file status error"、なければ致命的エラー 188 とだけ述べ、状態コードはありません。
 - `command_line_linkage=FALSE` は未決：p. 19 と、索引が指す User Guide p. 18（Passing the Command Line、BB243390049.15066/18）は、TRUE で Linkage Section が何を受け取るかだけを述べています。
@@ -1073,3 +1074,16 @@ Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers
   - Bing：`"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`：無関係な結果。
   - DuckDuckGo：画像による確認、通過せず。
   - Yahoo! JAPAN：`SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`：Db2 12 の日本語の AP Guide のページ（同じ文）と Oracle のプリコンパイラ・ガイド。Db2 の 2 つの文を両立させるものはありません。
+
+<a id="mf-cobconfig-defaults"></a>
+
+## Micro Focus 11.0：既定値だけを受け入れるチューナー（T0528、2026-12-25）
+
+後のレベルのランタイム構成ファイルの 6 つのチューナーは既定値だけを受け入れます。ページは他の値の目的を述べていますが、そのとき実行がどうなるかを述べていないためです。点 `URR045` から `URR050`（インベントリの `UDI053` から `UDI058`）です。
+
+- `command_line_linkage`（`URR045`）：Enterprise Developer 11.0 と 10.0 の HRRTRHRTCF05 は既定値 FALSE（Windows）と TRUE（UNIX）、TRUE が連絡節に渡すもの、"このランタイム チューナーはリンクされた実行可能ファイルでのみ動作します" を挙げます。Server Express 4.0 SP2 の cyconf にもあり、既定値は TRUE です。リンクされた実行可能ファイルでない実行が他の値で何を得るかは、どちらも述べていません。指令 COMMAND-LINE-LINKAGE は実装済みです。
+- `entry_point_mapper`（`URR046`）：HRRTRHRTCF1E と HRRTRHRTCF1F、HRRTRHRTCF1P は TRUE でマッパーが有効になるとだけ述べ、名前がどこから来るかを述べていません。Server Express 4.0 SP2 の cyconf にはありません。
+- `error_on_duplicate_entry_point`（`URR047`）：HRRTRHRTCF1T は重複したエントリ ポイントを持つプログラムのロード時に RTS 119 "Symbol redefined" を挙げます。実行中のいつプログラムがロードされるかはどのページも述べていません。Server Express 4.0 SP2 の cyconf にはありません。
+- `intra_process_record_locking`（`URR048`）：HRRTRHRTCF0S と Server Express 4.0 SP2 の cyconf は、FALSE ではプロセス内で 2 回開いたファイルの共有とロックをオペレーティング システムに任せ、その動作を述べていません。
+- `strict_file_locking`（`URR049`）：GUID-0DC41FD2 は FALSE が下位互換性のためとだけ述べ、以前の動作を述べていません。Server Express 4.0 SP2 の cyconf にはありません。
+- NUL の `filename_quote_char`（`URR050`）：HRRTRHRTCF11 と cyconf は文字を 1 つ取り、既定値は `"` です。`\0` は `filename_escape_char` の既定値としてだけ出てきます（HRRTRHRTCF12：NUL バイトをエスケープ文字とする。cyconf：エスケープ文字なし）。

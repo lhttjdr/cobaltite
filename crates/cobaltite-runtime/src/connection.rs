@@ -68,6 +68,10 @@ pub struct KeyedShape {
     /// [`KeyedFile::without_key_check`].
     #[serde(default)]
     pub unchecked_keys: bool,
+    /// [MF] The run-time system whose rules check the keys of an indexed file at OPEN: for COBOL 3.2 and level 10 alone,
+    /// the run-time tunable isam_open_key_check, see [`KeyedShape::unchecked`].
+    #[serde(default)]
+    pub edition: crate::configuration::Edition,
     /// [MF] The program has IDXFORMAT for this indexed file, which wins over the file handler configuration file
     /// (HRCDRHCDIR3N), see [`Shape::refused_by_handler`]. For an EXTERNAL file: each program which describes it has
     /// IDXFORMAT, as no page tells which program's directive it is opened with (HRLHLHPDF409).
@@ -76,6 +80,30 @@ pub struct KeyedShape {
     /// Some statement opens it (OPEN, or SORT or MERGE with USING or GIVING), see [`Shape::refused_by_handler`].
     #[serde(default)]
     pub is_opened: bool,
+}
+
+impl KeyedShape {
+    /// [MF] Why keys which do not match those of the file are not checked at OPEN, with `isam_open_key_check` of the
+    /// run-time configuration: NOKEYCHECK (HRCDRHCDIR3Z), or for an indexed file of COBOL 3.2, or of level 10 alone, that
+    /// tunable FALSE, its default, which "Specifies whether or not the key descriptions specified in the program should
+    /// be verified with those in an existing file during open processing" (ch 26, p. 19 of the System Reference Vol 2,
+    /// B2433-90046). Later levels check them (KEYCHECK, the default).
+    /// `read_by` is the run-time system which read the configuration: where it is a later level, which has no such
+    /// tunable, whether 3.2 checks the keys is not known.
+    pub fn unchecked(&self, isam_open_key_check: bool, read_by: Option<crate::configuration::Edition>) -> Option<crate::keyed::Unchecked> {
+        use crate::configuration::Edition;
+        use crate::keyed::Unchecked;
+        let later = matches!(read_by, Some(Edition::Later | Edition::Underscored));
+        match self.edition {
+            _ if self.unchecked_keys => Some(Unchecked::Directive),
+            _ if self.keys.is_empty() => None,
+            Edition::Cobol32 | Edition::Level10 if later => Some(Unchecked::NotRead(self.edition == Edition::Level10)),
+            _ if isam_open_key_check => None,
+            Edition::Cobol32 => Some(Unchecked::Cobol32),
+            Edition::Level10 => Some(Unchecked::Level10),
+            Edition::Later | Edition::Underscored => None,
+        }
+    }
 }
 
 /// A file, or for the interpreter the work file of a SORT, which is `S`.
@@ -93,7 +121,10 @@ impl<S> Opened<S> {
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
                     .optional_for_update(shape.is_optional_for_update)
-                    .without_key_check(k.unchecked_keys);
+                    .unchecked_by({
+                        let c = crate::configuration::current();
+                        k.unchecked(c.isam_open_key_check, c.read_by)
+                    });
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,

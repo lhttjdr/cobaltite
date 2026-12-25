@@ -1044,6 +1044,7 @@ COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol
 
 - 列表：System Reference Vol 2 p. 19（B2433-90046，BB243390046.15153/19）。
 - `isam_open_key_check=TRUE` 已确定：OPEN 时检查键（p. 19）；固定文件属性冲突使 OPEN 失败（Language Reference p. 58 的 OPEN 规则 6，BB243390047.15064）；键是固定文件属性（术语表 p. 85）；状态为 39（p. 80）；该检查始于 1.3 且 "is configurable"（发行说明 `cobol-3.2-sun/changes.1.html` 的 "ISAM Key Check"）。按这里的 OPEN 执行，给出 39。
+- `isam_open_key_check=FALSE`（默认值）：“Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing”（p. 19），所以 OPEN 时不核对键。查找了此时 OPEN 和之后的 I/O 如何对待键不符的文件：p. 19、Vol 2 的索引（p. 105，只指向 p. 19）、Language Reference（pp. 58、80、85）和 `changes.1.html` 的 "ISAM Key Check"（只说 1.2.0 不检查定长文件）。都没有说明：这样的 OPEN 被拒绝（T0527），与 NOKEYCHECK（HRCDRHCDIR3Z）相同。
 - `same_proc_excl_detection=TRUE` 已确定：同一运行单元的 OPEN 受到与其他运行单元的 OPEN 相同的检查（`changes.1.html` 和 `cobol-3.2.20-dgux/man2-changes.html` 的 "Detection of multiple OPENs"；User Guide p. 35，BB243390049.15066/35；Vol 1 p. 30，BB243390044.15145/30），即 "file locked"，9/065（User Guide p. 36）。作为这里未实现而拒绝：没有运行单元之间的锁。
 - `long_filenames=FALSE` 未确定：Vol 1 p. 59（BB243390044.15145/59）对过长的名字只说有 FILE STATUS 时 "a file status error"，没有时致命错误 188；没有状态码。
 - `command_line_linkage=FALSE` 未确定：p. 19 和索引指向的 User Guide p. 18（Passing the Command Line，BB243390049.15066/18）只说明 TRUE 时 Linkage Section 得到什么。
@@ -1073,3 +1074,16 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
   - Bing：`"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`：无关结果。
   - DuckDuckGo：图片验证，未通过。
   - Yahoo! JAPAN：`SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`：Db2 12 的日文 AP Guide 页面（同样文字）和 Oracle 的プリコンパイラ手册；没有能调和 Db2 两段文字的内容。
+
+<a id="mf-cobconfig-defaults"></a>
+
+## Micro Focus 11.0：只接受默认值的调优参数（T0528，2026-12-25）
+
+更晚级别运行时配置文件的六个调优参数只接受默认值，因为各页只说明其他值的用途，没有说明运行结果。它们是点 `URR045` 到 `URR050`（清单 `UDI053` 到 `UDI058`）。
+
+- `command_line_linkage`（`URR045`）：Enterprise Developer 11.0 和 10.0 的 HRRTRHRTCF05 给出默认值 FALSE（Windows）和 TRUE（UNIX）、TRUE 传给连接节的内容，以及 "このランタイム チューナーはリンクされた実行可能ファイルでのみ動作します"；Server Express 4.0 SP2 的 cyconf 也有它，默认值 TRUE。都没有说明不是链接后可执行文件的运行在另一个值下得到什么。指令 COMMAND-LINE-LINKAGE 已实现。
+- `entry_point_mapper`（`URR046`）：HRRTRHRTCF1E 以及 HRRTRHRTCF1F、HRRTRHRTCF1P 只说 TRUE 打开映射器，没有说名称从哪里来。Server Express 4.0 SP2 的 cyconf 中没有。
+- `error_on_duplicate_entry_point`（`URR047`）：HRRTRHRTCF1T 在装入含重复入口点的程序时给出 RTS 119 "Symbol redefined"；没有页面说明运行中何时装入程序。Server Express 4.0 SP2 的 cyconf 中没有。
+- `intra_process_record_locking`（`URR048`）：HRRTRHRTCF0S 和 Server Express 4.0 SP2 的 cyconf 在 FALSE 时把进程内打开两次的文件的共享和锁交给操作系统，没有说明它怎么做。
+- `strict_file_locking`（`URR049`）：GUID-0DC41FD2 说 FALSE 是为了向后兼容，没有说明以前的行为。Server Express 4.0 SP2 的 cyconf 中没有。
+- `filename_quote_char` 为 NUL（`URR050`）：HRRTRHRTCF11 和 cyconf 给出一个字符，默认 `"`；`\0` 只作为 `filename_escape_char` 的默认值出现（HRRTRHRTCF12：NUL 字节作为转义字符；cyconf：没有转义字符）。

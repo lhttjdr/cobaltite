@@ -3947,6 +3947,57 @@ fn run_time_configuration() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The tuners of 11.0 whose other value no page tells the effect of (ledger T0528): command_line_linkage
+/// (HRRTRHRTCF05), entry_point_mapper (HRRTRHRTCF1E), error_on_duplicate_entry_point (HRRTRHRTCF1T),
+/// intra_process_record_locking (HRRTRHRTCF0S), strict_file_locking (GUID-0DC41FD2) and filename_quote_char NUL
+/// (HRRTRHRTCF11), the points URR045 to URR050: the run is refused when it starts, before the program does anything,
+/// at the default level and at one which would take a value, which none records.
+#[test]
+fn tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-configuration-points", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |text: &str, level: Option<&str>| {
+        let file = dir.join("cobconfig");
+        std::fs::write(&file, text).unwrap();
+        let _ = std::fs::remove_file(dir.join("CFGFILE"));
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
+            .args(["--exact", "configuration_run", "--ignored", "--nocapture", "--test-threads=1"])
+            .current_dir(&dir)
+            .env("COBCONFIG", &file)
+            .env_remove("COBDIR")
+            .env_remove("dd_CFGFILE")
+            .env_remove("CFGFILE")
+            .env_remove("MAINFRAME_FLOATING_POINT")
+            .env_remove("COBALTITE_LEVEL");
+        if let Some(level) = level {
+            command.env("COBALTITE_LEVEL", level);
+        }
+        let out = command.output().unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
+        (shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr))), dir.join("CFGFILE").exists())
+    };
+    for (text, code) in [
+        ("set command_line_linkage=FALSE", "URR045"),
+        ("set entry_point_mapper=TRUE", "URR046"),
+        ("set error_on_duplicate_entry_point=TRUE", "URR047"),
+        ("set intra_process_record_locking=FALSE", "URR048"),
+        ("set strict_file_locking=FALSE", "URR049"),
+        ("set filename_quote_char=\"\\0\"", "URR050"),
+    ] {
+        for level in [None, Some("unguaranteed")] {
+            let (refused, written) = run(&format!("{text}\n"), level);
+            assert!(refused.starts_with(&format!("not supported: the line {text:?}")) && refused.contains(code), "{text} {level:?}: {refused}");
+            assert!(level.is_none() || refused.contains("no level accepts it"), "{text}: {refused}");
+            assert!(!written, "{text}");
+        }
+    }
+    // Their defaults are taken, and the program runs.
+    assert!(run("set command_line_linkage=TRUE\nset strict_file_locking=TRUE\n", None).1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The run of [`run_time_configuration`], with the COBCONFIG which it gives; between `[[` and `]]` what the program
 /// displays, or the error which stops it.
 #[test]
@@ -3959,7 +4010,14 @@ fn configuration_run() {
                   OPEN OUTPUT F WRITE A FROM 'cfg' CLOSE F\n\
                   DISPLAY D ' ' T(1:6) ' ' S.\n";
     let mut out = Vec::new();
-    let shown = match run(&lowered_on(source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()) {
+    let mut programs = lowered_on(source, Some(cobaltite_rules::Platform::Unix)).unwrap();
+    // The policy of COBALTITE_LEVEL for all points, if it is set.
+    if let Ok(level) = std::env::var("COBALTITE_LEVEL") {
+        for p in &mut programs {
+            p.unspecified = cobaltite_rules::unspecified::Policy::all(cobaltite_rules::unspecified::Level::of(&level).unwrap());
+        }
+    }
+    let shown = match run(&programs, &mut out, &mut Vec::new()) {
         Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
         Err(e) => e.to_string(),
     };

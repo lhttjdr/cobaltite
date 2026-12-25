@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 316 points are registered (`URR` 9, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 45, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 322 points are registered (`URR` 15, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 45, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -388,6 +388,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
 | `URR043` | `unspecified.run.cobconfig-line-mf32` | unknown | MF | refuse |
 | `URR044` | `unspecified.run.cobconfig-value-mf32` | unknown | MF | refuse |
+| `URR045` | `unspecified.run.cobconfig-command-line-linkage-mf` | unknown | MF | refuse |
+| `URR046` | `unspecified.run.cobconfig-entry-point-mapper-mf` | unknown | MF | refuse |
+| `URR047` | `unspecified.run.cobconfig-duplicate-entry-point-mf` | unknown | MF | refuse |
+| `URR048` | `unspecified.run.cobconfig-intra-process-locking-mf` | unknown | MF | refuse |
+| `URR049` | `unspecified.run.cobconfig-strict-file-locking-mf` | unknown | MF | refuse |
+| `URR050` | `unspecified.run.cobconfig-nul-quote-mf` | unknown | MF | refuse |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -569,6 +575,14 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `URR043`: a line which that page does not tell how to read: a name which is no tunable of 3.2 (the tuners of later levels among them), a line other than a comment of more than 80 characters, a comment of more than 80 characters with its line end, a number which begins with 0.
   - `URR044`: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59, which gives no status code), whose effect the pages do not tell. `isam_open_key_check=TRUE` and `same_proc_excl_detection=TRUE` are settled by the manuals of 3.2 and are no points (see [execution](dialects/compatibility/execution.md#tunables-of-cobol-3-2)).
   - The search is in [evidence](evidence/README.md#mf-3-2-tunables).
+- `URR045` to `URR050` (ledger T0528): tuners of the run-time configuration file of later levels (Enterprise Developer 11.0), taken only with their defaults, as their pages tell what another value is for, not what the run then gives. None records a choice, so no level accepts them; the run is refused when it starts, before anything runs.
+  - `URR045`: `command_line_linkage` other than the default of the platform; it works only in a linked executable (HRRTRHRTCF05).
+  - `URR046`: `entry_point_mapper=TRUE`; the page does not tell where the names it maps come from (HRRTRHRTCF1E).
+  - `URR047`: `error_on_duplicate_entry_point=TRUE`; RTS 119 comes when a program is loaded, and no page tells when that is in a run (HRRTRHRTCF1T).
+  - `URR048`: `intra_process_record_locking=FALSE`; sharing and locks of a file open twice in the process are left to the operating system (HRRTRHRTCF0S).
+  - `URR049`: `strict_file_locking=FALSE`; the earlier locking and sharing it gives back are not told (GUID-0DC41FD2).
+  - `URR050`: `filename_quote_char` NUL; `\0` is told only as the default of `filename_escape_char` (HRRTRHRTCF11, HRRTRHRTCF12).
+  - The search is in [evidence](evidence/README.md#mf-cobconfig-defaults).
   - Tests: `tunables_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-runtime` and `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` of `cobaltite-interp`.
 - `USC003` to `USC046`: the screen of Micro Focus, 30 points (ledger T0365; `USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
 - The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 on 2026-12-24 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
@@ -838,15 +852,15 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 556 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 558 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 66 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 506 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 68 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 508 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
-| `URR` | 42 | 4 undefined, 6 unspecified, 32 unknown | GC values for `ISO1985` only |
+| `URR` | 44 | 4 undefined, 6 unspecified, 34 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
 | `UDT` | 43 | 4 undefined, 39 unknown | 1 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |

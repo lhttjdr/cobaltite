@@ -46,11 +46,19 @@ pub struct Configuration {
     /// `command_line_accept` (HRRTRHRTCF0R): see [`FirstInput`].
     pub command_line_accept: bool,
     pub mainframe_floats: bool,
+    /// `isam_open_key_check` of COBOL 3.2 (ch 26, p. 19 of the System Reference Vol 2, B2433-90046): whether OPEN of an
+    /// indexed file by a program of 3.2, or of level 10 alone, checks its keys, see
+    /// [`crate::connection::KeyedShape::unchecked`]. FALSE, the default; only the tunables of 3.2 set it.
+    pub isam_open_key_check: bool,
+    /// The run-time system by whose rules the run read its configuration when it started ([`load`]): that of the first
+    /// program of the run. None before. A program of COBOL 3.2 in a run which later levels read it for does not know
+    /// its `isam_open_key_check` (see [`crate::connection::KeyedShape::unchecked`]).
+    pub read_by: Option<Edition>,
 }
 
 impl Default for Configuration {
     fn default() -> Configuration {
-        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), overridden: Vec::new(), device_names: true, mainframe_floats: false, command_line_accept: false }
+        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), overridden: Vec::new(), device_names: true, mainframe_floats: false, command_line_accept: false, isam_open_key_check: false, read_by: None }
     }
 }
 
@@ -254,7 +262,7 @@ pub const PAGE_32: &str = "ch 26, p. 19 of the System Reference Vol 2 of COBOL 3
 
 /// The 14 run-time tunables of COBOL 3.2, all on [`PAGE_32`], each with what is done with it: none for those which are
 /// done as the tuners of 11.0 of the same name, whose pages tell the same (`cobconfig_error_report`,
-/// `command_line_accept`). A name which is not here is no tunable of 3.2 (URR043, see [`parse`]). Decided on
+/// `command_line_accept`), or of 3.2 alone (`isam_open_key_check`, which [`Configuration`] keeps). A name which is not here is no tunable of 3.2 (URR043, see [`parse`]). Decided on
 /// 2026-12-25 by that page; `isam_block_size` also by p. 54 of the same book.
 const COBOL_32: &[(&str, Option<Taken>)] = &[
     ("cobconfig_error_report", None),
@@ -272,9 +280,10 @@ const COBOL_32: &[(&str, Option<Taken>)] = &[
     // TRUE checks the keys of the program against those of the file when it is opened, and a conflict of these fixed
     // file attributes makes the OPEN unsuccessful with 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File
     // Attributes, p. 85, of the Language Reference, BB243390047.15064; "ISAM Key Check" in the release notes of 3.2),
-    // which is what an OPEN here does at every level (`crate::keyed`). FALSE, the default, checks nothing, and an OPEN
-    // here checks all the same, with or without the file: ledger T0527.
-    ("isam_open_key_check", Some(Taken::Any(Value::Boolean))),
+    // which is what an OPEN of later levels does (`crate::keyed`). FALSE, the default, does not verify the keys at OPEN,
+    // and no page of 3.2 tells what OPEN and other I/O then do with a file whose keys do not match: such an OPEN is
+    // refused (`crate::connection::KeyedShape::unchecked`), as with NOKEYCHECK (HRCDRHCDIR3Z).
+    ("isam_open_key_check", None),
     // 0 as V1.3.0 and before, 1 as DOS and OS/2, 2 "interlanguage locking": how the locks are put in the files, for
     // other processes.
     ("lock_mode", Some(Taken::Any(Value::Number(0, 2)))),
@@ -316,7 +325,7 @@ fn tuner_names(edition: Edition) -> Vec<&'static str> {
 }
 
 /// The refusal of a line at a point of behaviour no manual settles: the text of the place, `place`, with what the
-/// registry adds. Neither point of the configuration file records a value which a level could take
+/// registry adds. No point of the configuration file (URR043 to URR050) records a value which a level could take
 /// (`unspecified/run.toml`), so each is refused at every level; a value recorded later is refused here too, with its
 /// code, until the configuration takes it.
 fn unsettled(decision: cobaltite_rules::unspecified::Decision<'_>, place: String) -> String {
@@ -586,9 +595,18 @@ pub fn parse(text: &str, path: &Path, windows: Option<bool>, edition: Edition, p
                 let (mut c32, mut warp32, mut reports32) = (c.clone(), warp, reports);
                 let of_32 = parse_line(line, windows, Edition::Cobol32, policy, &mut c32, &mut warp32, &mut reports32);
                 let of_41 = parse_line(line, windows, Edition::Later, policy, &mut c, &mut warp, &mut reports);
+                // isam_open_key_check, which 4.1 does not have, is kept as 3.2 reads it: only an OPEN of an indexed file of
+                // level 10 reads it, which with TRUE gives 39 where the keys do not match, as 4.1 does, and with FALSE is
+                // refused there (`crate::connection::KeyedShape::unchecked`).
+                c.isam_open_key_check = c32.isam_open_key_check;
                 match (of_32, of_41) {
                     (Ok(()), Ok(())) if (&c32, warp32, reports32) == (&c, warp, reports) => Ok(()),
                     (Err(Line::Wrong(_)), Err(Line::Wrong(why))) => Err(Line::Wrong(why)),
+                    // The book of 3.2 here is of UNIX, and every line is refused where the platform is not known: that is
+                    // what is missing, not the product.
+                    (Err(Line::Refused(why)), _) if windows.is_none() => {
+                        Err(Line::Refused(format!("{why} (level 10 is 3.2 or Object COBOL 4.1, and 3.2 reads the file only on UNIX)")))
+                    }
                     (Err(Line::Refused(_)), Err(Line::Refused(why))) => Err(Line::Refused(why)),
                     _ => Err(Line::Refused(format!(
                         "which COBOL 3.2 ({PAGE_32}) and Object COBOL 4.1 (HRRTRHRTCF02) do not read alike (level 10 is 3.2 or \
@@ -724,6 +742,8 @@ fn parse_line(
         "cobconfig_error_report" => *reports = flag(value)?,
         "device_name_detection" => c.device_names = flag(value)?,
         "command_line_accept" => c.command_line_accept = flag(value)?,
+        // Of COBOL 3.2 only (COBOL_32).
+        "isam_open_key_check" => c.isam_open_key_check = flag(value)?,
         "mainframe_floating_point" => c.mainframe_floats = flag(value)?,
         "environment_mapper" => {
             c.mapper = flag(value)?;
@@ -759,7 +779,12 @@ fn parse_line(
             };
             if tuner == "filename_quote_char" {
                 if ch == '\0' {
-                    return Err(Line::Refused(format!("which makes NUL the quote of file names, which {page} does not tell of")));
+                    // A point of behaviour no manual settles (URR050, ledger T0528): \0 is told only as the default of
+                    // filename_escape_char (HRRTRHRTCF12).
+                    return Err(Line::Refused(unsettled(
+                        cobaltite_rules::unspecified::registry().decide("URR050", policy),
+                        format!("which makes NUL the quote of file names, which {page} does not tell of"),
+                    )));
                 }
                 c.quote = ch;
             } else {
@@ -831,7 +856,22 @@ fn parse_line(
                         (Default_::None, _) => false,
                     };
                     if !is_default {
-                        return Err(Line::Refused(format!("which sets the run-time tuner {tuner} to other than its default: {why} ({page})")));
+                        let place = format!("which sets the run-time tuner {tuner} to other than its default: {why} ({page})");
+                        // Points of behaviour no manual settles (ledger T0528): their pages tell what the value is for,
+                        // not what the run then gives. The others are not done here.
+                        let registry = cobaltite_rules::unspecified::registry();
+                        let point = match tuner {
+                            "command_line_linkage" => Some(registry.decide("URR045", policy)),
+                            "entry_point_mapper" => Some(registry.decide("URR046", policy)),
+                            "error_on_duplicate_entry_point" => Some(registry.decide("URR047", policy)),
+                            "intra_process_record_locking" => Some(registry.decide("URR048", policy)),
+                            "strict_file_locking" => Some(registry.decide("URR049", policy)),
+                            _ => None,
+                        };
+                        return Err(Line::Refused(match point {
+                            Some(decision) => unsettled(decision, place),
+                            None => place,
+                        }));
                     }
                 }
             }
@@ -877,11 +917,12 @@ pub fn load(
     now: Now,
 ) -> Result<Configuration, String> {
     let Some((path, text)) = file(windows, edition, found, read)? else {
-        let c = Configuration::default();
+        let c = Configuration { read_by: Some(edition), ..Configuration::default() };
         floating_point(&c, native, found)?;
         return Ok(c);
     };
     let mut c = parse(&text, &path, windows, edition, policy)?;
+    c.read_by = Some(edition);
     c.warp = c.warp.started(now)?;
     // Those which `setenv` gives another value than the environment had (see `Configuration::overridden`).
     c.overridden = c.environment.iter().filter(|(n, v)| found(n).is_some_and(|e| e != std::ffi::OsStr::new(v))).map(|(n, _)| n.clone()).collect();
@@ -1106,9 +1147,11 @@ mod tests {
         // Settled by the manuals of 3.2 (release notes "Detection of multiple OPENs"; User Guide pp. 35 and 36, Vol 1
         // p. 30), but not done here: locking between run units.
         assert!(refused("set same_proc_excl_detection=TRUE", Edition::Cobol32).contains("9/065"));
-        // isam_open_key_check TRUE checks the keys at OPEN, 39 on a conflict (Language Reference pp. 58, 80, 85), as
-        // an OPEN here does.
-        assert!(read("set isam_open_key_check=TRUE").is_ok());
+        // isam_open_key_check TRUE checks the keys at OPEN, 39 on a conflict (Language Reference pp. 58, 80, 85); FALSE,
+        // the default, does not (T0527), which the configuration keeps for OPEN.
+        assert!(read("set isam_open_key_check=TRUE").is_ok_and(|c| c.isam_open_key_check));
+        assert!(read("set isam_open_key_check=FALSE").is_ok_and(|c| !c.isam_open_key_check));
+        assert!(!read("set lock_mode=1").unwrap().isam_open_key_check && !Configuration::default().isam_open_key_check);
         // Off UNIX every line is refused, set as well as setenv: the book is of UNIX.
         for text in ["setenv dd_X /x", "set lock_mode=1"] {
             for windows in [Some(true), None] {
@@ -1144,6 +1187,14 @@ mod tests {
         // Neither changes what the run gives: a tunable of 3.2 for the disk, which 4.1 does not have, and leaves out.
         assert!(of("set isam_block_size=512", Edition::Level10, &Policy::default()).is_ok());
         assert!(of("set command_line_accept=TRUE", Edition::Level10, &Policy::default()).is_ok_and(|c| c.command_line_accept));
+        // isam_open_key_check, which 4.1 does not have, as 3.2 reads it: only OPEN reads it (T0527).
+        assert!(of("set isam_open_key_check=TRUE", Edition::Level10, &Policy::default()).is_ok_and(|c| c.isam_open_key_check));
+        assert!(of("set isam_open_key_check=FALSE", Edition::Level10, &Policy::default()).is_ok_and(|c| !c.isam_open_key_check));
+        // Where the platform is not known, what is missing is the platform, as 3.2 reads the file only on UNIX.
+        for text in ["set lock_mode=2", "set current_year=2000", "setenv dd_X /x"] {
+            let r = super::parse(text, p, None, Edition::Level10, &Policy::default()).unwrap_err();
+            assert!(r.contains("the platform is not known") && !r.contains("name the product"), "{text}: {r}");
+        }
         for text in ["set lock_mode=3", "set current_year=2000", "set noretry_on_decl=TRUE", "set no_such_tunable=1", "set lock_mode=010", format!("#{}", "c".repeat(80)).as_str()] {
             assert!(refused(text, Edition::Level10).contains("name the product, as MF:3.2 or MF:OC4.1"), "{text}");
         }
@@ -1234,6 +1285,43 @@ mod tests {
         assert!(refused("set environment_mapper=TRUE", None));
         assert!(parse("set environment_mapper=TRUE", p, Some(true)).is_ok_and(|c| c.mapper));
         assert!(refused("set Environment_Mapper=TRUE", Some(true)));
+    }
+
+    /// The tuners of 11.0 whose other value their pages tell the purpose of, not what the run then gives: the points
+    /// URR045 (command_line_linkage, HRRTRHRTCF05), URR046 (entry_point_mapper, HRRTRHRTCF1E), URR047
+    /// (error_on_duplicate_entry_point, HRRTRHRTCF1T), URR048 (intra_process_record_locking, HRRTRHRTCF0S), URR049
+    /// (strict_file_locking, GUID-0DC41FD2) and URR050 (filename_quote_char NUL, HRRTRHRTCF11), refused with their codes at
+    /// the default level and at one which would take a value, which none records (ledger T0528). Their defaults are taken.
+    #[test]
+    fn points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11() {
+        let p = Path::new("c.cfg");
+        for (text, windows, code) in [
+            ("set command_line_linkage=FALSE", Some(false), "URR045"),
+            ("set command_line_linkage=TRUE", Some(true), "URR045"),
+            ("set entry_point_mapper=TRUE", Some(false), "URR046"),
+            ("set error_on_duplicate_entry_point=TRUE", Some(false), "URR047"),
+            ("set intra_process_record_locking=FALSE", Some(false), "URR048"),
+            ("set strict_file_locking=FALSE", Some(false), "URR049"),
+            ("set filename_quote_char=\"\\0\"", Some(false), "URR050"),
+        ] {
+            for edition in [Edition::Later, Edition::Underscored] {
+                let r = super::parse(text, p, windows, edition, &Policy::default()).unwrap_err();
+                assert!(r.starts_with(&format!("not supported: the line {text:?}")) && r.contains(code), "{text}: {r}");
+                for level in [Level::Measured, Level::Unguaranteed] {
+                    let r = super::parse(text, p, windows, edition, &Policy::all(level)).unwrap_err();
+                    assert!(r.starts_with("not supported") && r.contains(code) && r.contains("no level accepts it"), "{text} {level:?}: {r}");
+                }
+            }
+        }
+        for text in [
+            "set command_line_linkage=TRUE", "set entry_point_mapper=FALSE", "set error_on_duplicate_entry_point=FALSE",
+            "set intra_process_record_locking=TRUE", "set strict_file_locking=TRUE", "set filename_quote_char='|'",
+        ] {
+            assert!(super::parse(text, p, Some(false), Edition::Later, &Policy::default()).is_ok(), "{text}");
+        }
+        // The others taken only with their defaults are not done here, and no points.
+        let r = super::parse("set arguments_are_initial=TRUE", p, Some(false), Edition::Later, &Policy::default()).unwrap_err();
+        assert!(!r.contains("URR0"), "{r}");
     }
 
     /// command_line_accept (HRRTRHRTCF0R): the first ACCEPT or READ from the standard input takes the command line,

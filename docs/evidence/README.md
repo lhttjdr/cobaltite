@@ -1044,6 +1044,7 @@ COBOL 3.2 has 14 run-time tunables of its own, on p. 19 of ch 26 of its System R
 
 - The list: p. 19 of the System Reference Vol 2 (B2433-90046, BB243390046.15153/19).
 - `isam_open_key_check=TRUE`, settled: the keys are checked at OPEN (p. 19); a conflict of fixed file attributes makes the OPEN unsuccessful (rule 6 of OPEN, p. 58 of the Language Reference, BB243390047.15064); keys are fixed file attributes (glossary, p. 85); the status is 39 (p. 80); the check came with 1.3 and "is configurable" ("ISAM Key Check", release notes `cobol-3.2-sun/changes.1.html`). Run as an OPEN here does, with 39.
+- `isam_open_key_check=FALSE`, the default: "Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing" (p. 19), so the keys are not verified at OPEN. Searched for what OPEN and later I/O then do with a file whose keys do not match: p. 19, the index of Vol 2 (p. 105, which points only to p. 19), the Language Reference (pp. 58, 80, 85) and "ISAM Key Check" in `changes.1.html` (which says only that 1.2.0 did not check fixed-length files). None tells it: such an OPEN is refused (T0527), as with NOKEYCHECK (HRCDRHCDIR3Z).
 - `same_proc_excl_detection=TRUE`, settled: OPENs of the same run unit get the checks which OPENs of other run units get ("Detection of multiple OPENs", `changes.1.html` and `cobol-3.2.20-dgux/man2-changes.html`; User Guide p. 35, BB243390049.15066/35; Vol 1 p. 30, BB243390044.15145/30), which is "file locked", 9/065 (User Guide p. 36). Refused as not done here: no locking between run units.
 - `long_filenames=FALSE`, open: p. 59 of Vol 1 (BB243390044.15145/59) tells for a name too long only "a file status error" with FILE STATUS and the fatal error 188 without; no status code.
 - `command_line_linkage=FALSE`, open: p. 19 and Passing the Command Line, User Guide p. 18 (BB243390049.15066/18), the page the index points to, tell only what TRUE gives the Linkage Section.
@@ -1073,3 +1074,16 @@ Searched without a further answer (2026-12-25):
   - Bing: `"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`: unrelated results.
   - DuckDuckGo: image challenge; not passed.
   - Yahoo! JAPAN: `SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`: the Japanese AP Guide page of Db2 12 (same text) and Oracle's プリコンパイラ guide; nothing that reconciles the two Db2 texts.
+
+<a id="mf-cobconfig-defaults"></a>
+
+## Micro Focus 11.0: tuners taken only with their defaults (T0528, 2026-12-25)
+
+Six tuners of the run-time configuration file of later levels are taken only with their defaults, as their pages tell what another value is for, not what the run then gives. They are the points `URR045` to `URR050` (inventory `UDI053` to `UDI058`).
+
+- `command_line_linkage` (`URR045`): HRRTRHRTCF05 of Enterprise Developer 11.0 and 10.0 gives the defaults FALSE (Windows) and TRUE (UNIX), the Linkage Section TRUE passes, and "このランタイム チューナーはリンクされた実行可能ファイルでのみ動作します"; cyconf of Server Express 4.0 SP2 has it with the default TRUE. Neither tells what a run which is no linked executable gets with the other value. The directive COMMAND-LINE-LINKAGE is done.
+- `entry_point_mapper` (`URR046`): HRRTRHRTCF1E, with HRRTRHRTCF1F and HRRTRHRTCF1P, tells only that TRUE turns the mapper on; not where the names come from. Not in cyconf of Server Express 4.0 SP2.
+- `error_on_duplicate_entry_point` (`URR047`): HRRTRHRTCF1T gives RTS 119 "Symbol redefined" when a program with a duplicate entry point is loaded; no page tells when a program is loaded in a run. Not in cyconf of Server Express 4.0 SP2.
+- `intra_process_record_locking` (`URR048`): HRRTRHRTCF0S and cyconf of Server Express 4.0 SP2 leave sharing and locks of a file open twice in the process to the operating system with FALSE, without telling what it does.
+- `strict_file_locking` (`URR049`): GUID-0DC41FD2 says FALSE is for backward compatibility, without the earlier behaviour. Not in cyconf of Server Express 4.0 SP2.
+- `filename_quote_char` NUL (`URR050`): HRRTRHRTCF11 and cyconf give a character, default `"`; `\0` appears only as the default of `filename_escape_char` (HRRTRHRTCF12: the NUL byte as the escape; cyconf: no escape character).
