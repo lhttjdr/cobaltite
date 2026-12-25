@@ -323,15 +323,18 @@ final class CobolDatabase {
 
         /**
          * `Database::open`: `locators` for each column of the query, whether it goes into a locator of a LOB; `nationals`, whether it
-         * goes into a PIC N host variable, which gets it in the national character set (Pro*COBOL Developer's Guide 26, 14.8.5).
+         * goes into a PIC N host variable, which gets it in the national character set (Pro*COBOL Developer's Guide 26, 14.8.5); `raws`,
+         * whether it goes into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, which gets a RAW column as its bytes
+         * (Programmer's Guide 10.2, Table 4-9 on 4-31).
          */
-        void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals) throws Failed;
+        void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals, List<Boolean> raws) throws Failed;
 
         /**
          * `Database::nationals`: defines the columns of the cursor variable `cursor`, from which nothing has been fetched, which go into
-         * PIC N host variables in the national character set (14.8.5); nothing for one which is not open.
+         * PIC N host variables in the national character set (14.8.5), and those into RAW host variables as bytes; nothing for one which is
+         * not open.
          */
-        void nationals(String cursor, List<Boolean> nationals) throws Failed;
+        void nationals(String cursor, List<Boolean> nationals, List<Boolean> raws) throws Failed;
 
         List<Described> describe(String text) throws Failed;
 
@@ -814,7 +817,7 @@ final class CobolDatabase {
      * cursor variable which a block opened, whose columns are not defined (`convertedCell`); `dbms`, a cursor of DBMS_SQL whose rows
      * come by blocks of PL/SQL (`Dbms`), for which `rows` and `statement` are null.
      */
-    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals, Raw raw, boolean variable, Dbms dbms) {
+    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals, List<Boolean> raws, Raw raw, boolean variable, Dbms dbms) {
     }
 
     /**
@@ -1484,13 +1487,13 @@ final class CobolDatabase {
                 // None after a block of PL/SQL or a CALL, as OCI_ATTR_ROWID measured with Oracle Database Free 23.
                 rowid = null;
                 for (CobolDescription.Pair<String, Dbms> o : converted) {
-                    Open was = cursors.put(o.first, new Open(current, null, null, List.of(), null, true, o.second));
+                    Open was = cursors.put(o.first, new Open(current, null, null, List.of(), List.of(), null, true, o.second));
                     if (was != null) {
                         forget(was);
                     }
                 }
                 for (CobolDescription.Pair<String, ResultSet> o : opened) {
-                    Open was = cursors.put(o.first, new Open(current, statement, o.second, List.of(), null, true, null));
+                    Open was = cursors.put(o.first, new Open(current, statement, o.second, List.of(), List.of(), null, true, null));
                     // Its rows go; its statement only where no other cursor variable, of the same earlier block, still has it
                     // (`forget`, as `close` does, T0358).
                     if (was != null) {
@@ -1665,7 +1668,7 @@ final class CobolDatabase {
         }
 
         @Override
-        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals) throws Failed {
+        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals, List<Boolean> raws) throws Failed {
             Connection c = connection();
             PreparedStatement statement = null;
             try {
@@ -1673,18 +1676,18 @@ final class CobolDatabase {
                 boolean[] bytes = bytesSent(List.of(binds));
                 String asBytes = sentText(text, List.of(binds), bytes);
                 if (!scrollable && withLong(c, asBytes, locators)) {
-                    openedByDbms(c, cursor, asBytes, binds, bytes, nationals);
+                    openedByDbms(c, cursor, asBytes, binds, bytes, nationals, raws);
                     return;
                 }
                 Raw raw = raw(c, asBytes, nationals, locators);
                 String sent = raw == null ? asBytes : raw.text();
                 statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
-                forRows(statement, nationals, raw);
+                forRows(statement, nationals, raws, raw);
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                 }
                 ResultSet rows = statement.executeQuery();
-                Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals), raw, false, null));
+                Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals), List.copyOf(raws), raw, false, null));
                 if (was != null) {
                     quietly(was);
                 }
@@ -1707,7 +1710,7 @@ final class CobolDatabase {
          * with the bind variables of the query, which PL/SQL binds as those of the block, and makes it a cursor of DBMS_SQL
          * (`dbmsConverted`). Where that block makes it a REF CURSOR again, its rows come as those of a cursor variable.
          */
-        private void openedByDbms(Connection c, String cursor, String sent, List<Bind> binds, boolean[] bytes, List<Boolean> nationals) throws Failed {
+        private void openedByDbms(Connection c, String cursor, String sent, List<Bind> binds, boolean[] bytes, List<Boolean> nationals, List<Boolean> raws) throws Failed {
             // The semicolon on a line of its own, after a comment with -- at the end of the query.
             String block = "DECLARE COBALTITE_Q SYS_REFCURSOR; BEGIN OPEN COBALTITE_Q FOR " + sent.stripTrailing() + "\n; " + dbmsConverted("COBALTITE_Q", "1") + " END;";
             CallableStatement statement = null;
@@ -1733,11 +1736,11 @@ final class CobolDatabase {
                         dbmsClosed(new Dbms(c, n, new int[0]));
                         throw e;
                     }
-                    made = new Open(current, null, null, List.copyOf(nationals), null, false, new Dbms(c, n, types));
+                    made = new Open(current, null, null, List.copyOf(nationals), List.copyOf(raws), null, false, new Dbms(c, n, types));
                 } else {
                     ResultSet rows = statement.getObject(at + 2, ResultSet.class);
                     rows.setFetchSize(1);
-                    made = new Open(current, statement, rows, List.copyOf(nationals), null, true, null);
+                    made = new Open(current, statement, rows, List.copyOf(nationals), List.copyOf(raws), null, true, null);
                     statement = null;
                 }
                 Open was = cursors.put(cursor, made);
@@ -1759,14 +1762,14 @@ final class CobolDatabase {
         }
 
         @Override
-        public void nationals(String cursor, List<Boolean> nationals) throws Failed {
+        public void nationals(String cursor, List<Boolean> nationals, List<Boolean> raws) throws Failed {
             Open open = cursors.get(cursor);
             if (open == null) {
                 return;
             }
             // oracle.rs defines the columns here (`column_define`); the JDBC driver does not define those of a cursor variable again
             // (ORA-17028), so `convertedCell` converts what the definition would.
-            cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals), open.raw(), open.variable(), open.dbms()));
+            cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals), List.copyOf(raws), open.raw(), open.variable(), open.dbms()));
         }
 
         @Override
@@ -1851,7 +1854,7 @@ final class CobolDatabase {
                     return null;
                 }
                 List<LobKeep> kept = new ArrayList<>();
-                Scrolled got = new Scrolled(row(rows, into, open.nationals, open.raw, open.variable, kept, 0), rows.getRow());
+                Scrolled got = new Scrolled(row(rows, into, open.nationals, open.raws, open.raw, open.variable, kept, 0), rows.getRow());
                 keepLobs(at, kept);
                 return got;
             } catch (SQLException e) {
@@ -1890,7 +1893,7 @@ final class CobolDatabase {
             List<LobKeep> kept = new ArrayList<>();
             try {
                 while (out.size() < n && rows.next()) {
-                    out.add(row(rows, into, open.nationals, open.raw, open.variable, kept, out.size()));
+                    out.add(row(rows, into, open.nationals, open.raws, open.raw, open.variable, kept, out.size()));
                 }
             } catch (SQLException e) {
                 throw failed(e);
@@ -1905,7 +1908,7 @@ final class CobolDatabase {
             String at = current;
             boolean[] bytes = bytesSent(List.of(binds));
             try (PreparedStatement statement = c.prepareStatement(sentText(text, List.of(binds), bytes))) {
-                forRows(statement, List.of(), null);
+                forRows(statement, List.of(), List.of(), null);
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                 }
@@ -2947,7 +2950,7 @@ final class CobolDatabase {
      * oracle.rs has 1.5E+000 (measured with ojdbc11 23.26.4, T0344): `convertedCell` converts those. With `raw` the columns of the
      * query are those of the wrapped one which `raw.at` tells, and those which come as bytes are not defined.
      */
-    private static void forRows(PreparedStatement statement, List<Boolean> nationals, Raw raw) throws SQLException, Failed {
+    private static void forRows(PreparedStatement statement, List<Boolean> nationals, List<Boolean> raws, Raw raw) throws SQLException, Failed {
         statement.setFetchSize(1);
         ResultSetMetaData m = statement.getMetaData();
         int n = raw != null ? raw.at().length : m == null ? 0 : m.getColumnCount();
@@ -2958,6 +2961,11 @@ final class CobolDatabase {
             int i = raw == null ? k : raw.at()[k - 1];
             String type = m.getColumnTypeName(i);
             boolean national = k - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(k - 1));
+            boolean rawInto = k - 1 < raws.size() && Boolean.TRUE.equals(raws.get(k - 1));
+            if (rawInto && (type.equals("RAW") || type.equals("LONG RAW"))) {
+                // Into a RAW host variable: as it is, its bytes (`row`), as `oracle::column_define` (Table 4-9 on 4-31).
+                continue;
+            }
             if (national && (CHAR_DATA_DEFINED.contains(type) || type.equals("DATE") || type.equals("RAW"))) {
                 // Into PIC N: in the national character set, as `oracle::national_define` (Pro*COBOL Developer's Guide 26, 14.8.5). The
                 // size is in characters, those of a text bind (`TEXT_BIND`): getPrecision gives the characters of a column of CHAR
@@ -3449,7 +3457,7 @@ final class CobolDatabase {
      * a row beyond the handles keeps none (a locator has one handle, as Java refuses host tables of locators). `variable`: the
      * rows of a cursor variable, whose columns are not defined.
      */
-    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<Boolean> nationals, Raw raw, boolean variable, List<LobKeep> kept, int r) throws SQLException, Failed {
+    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<Boolean> nationals, List<Boolean> raws, Raw raw, boolean variable, List<LobKeep> kept, int r) throws SQLException, Failed {
         ResultSetMetaData m = rows.getMetaData();
         List<CobolDescription.Cell> out = new ArrayList<>();
         int n = raw == null ? m.getColumnCount() : raw.at().length;
@@ -3470,6 +3478,13 @@ final class CobolDatabase {
             } else {
                 boolean national = k - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(k - 1));
                 String type = m.getColumnTypeName(i);
+                // A RAW or LONG RAW into a RAW host variable, which `forRows` leaves as it is: its bytes, as `oracle::cell`
+                // (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15). Of a cursor variable too, which has no defines.
+                if (k - 1 < raws.size() && Boolean.TRUE.equals(raws.get(k - 1)) && (type.equals("RAW") || type.equals("LONG RAW"))) {
+                    byte[] b = rows.getBytes(i);
+                    out.add(b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.bytes(b)));
+                    continue;
+                }
                 // A LONG RAW too, which oracle.rs defines as a LONG for characters.
                 if (national && (type.equals("CLOB") || type.equals("LONG") || type.equals("LONG RAW"))) {
                     throw Failed.refused(nationalRefused(k));
@@ -4404,21 +4419,27 @@ final class CobolDatabase {
         }
 
         @Override
-        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals) throws Failed {
+        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals, List<Boolean> raws) throws Failed {
             List<Object> which = new ArrayList<>(locators);
-            // The columns into PIC N, only where there are some, as Rust's Logged.
-            if (nationals.contains(Boolean.TRUE)) {
+            // The columns into PIC N, and then those into RAW host variables, only where there are some, as Rust's Logged.
+            if (raws.contains(Boolean.TRUE)) {
+                log("open", cursor, text(text), binds(binds), scrollable, which, new ArrayList<Object>(nationals), new ArrayList<Object>(raws));
+            } else if (nationals.contains(Boolean.TRUE)) {
                 log("open", cursor, text(text), binds(binds), scrollable, which, new ArrayList<Object>(nationals));
             } else {
                 log("open", cursor, text(text), binds(binds), scrollable, which);
             }
-            inner.open(cursor, text, binds, scrollable, locators, nationals);
+            inner.open(cursor, text, binds, scrollable, locators, nationals, raws);
         }
 
         @Override
-        public void nationals(String cursor, List<Boolean> nationals) throws Failed {
-            log("nationals", cursor, new ArrayList<Object>(nationals));
-            inner.nationals(cursor, nationals);
+        public void nationals(String cursor, List<Boolean> nationals, List<Boolean> raws) throws Failed {
+            if (raws.contains(Boolean.TRUE)) {
+                log("nationals", cursor, new ArrayList<Object>(nationals), new ArrayList<Object>(raws));
+            } else {
+                log("nationals", cursor, new ArrayList<Object>(nationals));
+            }
+            inner.nationals(cursor, nationals, raws);
         }
 
         @Override

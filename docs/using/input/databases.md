@@ -153,10 +153,11 @@ bytes of UTF-8.
   answer (G 4-34 to 4-38). This also holds for the host variables of the query of a cursor.
 - What a statement sends of `VAR` is its text or number.
   - `NUMBER` and `VARNUM` send the number which their bytes are (4-7, 4-8, Table 4-13 on 4-38).
-  - `RAW`, `LONG RAW`, `VARRAW` and `LONG VARRAW` send the hexadecimal characters of their bytes. The database
-    makes them the same RAW where it wants one, and RAW is the same characters where it wants characters (SQL
-    Language Reference 23, "Implicit Data Conversion"). Oracle Free gave this for a `RAW`, a `LONG RAW` and a
-    `VARCHAR2` column, and for `WHERE` with a `RAW` column.
+  - `RAW`, `LONG RAW`, `VARRAW` and `LONG VARRAW` send their bytes as a RAW, which Oracle takes with no
+    conversion (Pro\*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22): `DUMP` of one
+    gives type 23 (varmf.cbl). Before T0501 they went as the hexadecimal characters of their bytes, which the
+    database converted where it wanted a RAW, but which `DUMP` showed as type 1. A RAW or LONG RAW column which
+    SELECT INTO or FETCH puts into one of them comes as its bytes ([sql.md](sql.md#exec-sql-var-and-arraylen-of-procobol)).
   - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
     manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
     gives a ROWID as a text (Table 4-7 on 4-14, note 6). Oracle Free took it in `WHERE ROWID =`.

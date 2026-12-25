@@ -657,6 +657,13 @@ pub struct Cursor<P> {
     /// (CHARSET_PICN=NCHAR_CHARSET, the default: Pro*COBOL Developer's Guide 26, 14.8.5).
     #[serde(default)]
     pub nationals: Vec<bool>,
+    /// Pro*COBOL: for each column, from the first, whether a FETCH of the program puts it into a
+    /// host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, so that OPEN gets
+    /// a RAW column as its bytes, which those take as they are (Pro*COBOL Programmer's Guide 10.2,
+    /// Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22), and not as the hexadecimal characters which a
+    /// character host variable gets (note 3 of Table 4-9).
+    #[serde(default)]
+    pub raws: Vec<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1011,8 +1018,9 @@ impl<P> Cursor<P> {
         let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, .. } = *self;
         let locators = self.locators.clone();
         let nationals = self.nationals.clone();
+        let raws = self.raws.clone();
         let at = self.at.as_ref().map(|t| t.map(f));
-        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals }
+        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals, raws }
     }
 }
 

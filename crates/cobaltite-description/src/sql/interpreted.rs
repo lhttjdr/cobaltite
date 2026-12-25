@@ -33,7 +33,7 @@ impl<'d> Inner<'d> {
     /// SESSIONTIMEZONE or DBTIMEZONE of the database which the block runs in, as text.
     fn zone_text(&mut self, query: &str) -> Answered<String> {
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, &Chars::utf8(query), &[], false, &[], &[]).map_err(inner_failed)?;
+        self.db.open(SELECTED, &Chars::utf8(query), &[], false, &[], &[], &[]).map_err(inner_failed)?;
         let rows = self.db.fetch(SELECTED, 1, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         match rows?.into_iter().next().and_then(|r| r.into_iter().next()) {
@@ -184,7 +184,7 @@ impl Sql for Inner<'_> {
             return Ok(Executed { rows: Vec::new(), count });
         }
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, &Chars::utf8(s.text), &binds, false, &[], &[]).map_err(inner_failed)?;
+        self.db.open(SELECTED, &Chars::utf8(s.text), &binds, false, &[], &[], &[]).map_err(inner_failed)?;
         let rows = self.db.fetch(SELECTED, 2, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
@@ -212,7 +212,7 @@ impl Sql for Inner<'_> {
         self.next += 1;
         let handle = self.next;
         let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
-        self.db.open(&Inner::name(handle), &Chars::utf8(s.text), &binds, false, &[], &[]).map_err(inner_failed)?;
+        self.db.open(&Inner::name(handle), &Chars::utf8(s.text), &binds, false, &[], &[], &[]).map_err(inner_failed)?;
         Ok(handle)
     }
 
@@ -232,7 +232,7 @@ impl Sql for Inner<'_> {
     fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
         let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, &Chars::utf8(s.text), &binds, false, &[], &[]).map_err(inner_failed)?;
+        self.db.open(SELECTED, &Chars::utf8(s.text), &binds, false, &[], &[], &[]).map_err(inner_failed)?;
         let mut cells = Vec::new();
         let fetched = loop {
             match self.db.fetch(SELECTED, 1000, &[]) {
@@ -287,7 +287,7 @@ impl Sql for Inner<'_> {
             ),
         };
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, &Chars::utf8(text), &binds, false, &[], &[]).map_err(inner_failed)?;
+        self.db.open(SELECTED, &Chars::utf8(text), &binds, false, &[], &[], &[]).map_err(inner_failed)?;
         let rows = self.db.fetch(SELECTED, 1, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         let cell = rows?.first().and_then(|r| r.first()).cloned().unwrap_or(Cell::Null);
@@ -1044,15 +1044,15 @@ impl Database for Interpreted {
         described.into_iter().map(|d| Ok(Described { name: p.outward(d.name.clone())?, ..d })).collect()
     }
 
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[database::Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> database::Answered<()> {
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[database::Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> database::Answered<()> {
         let p = self.client;
         let (text, binds) = (p.inward(text)?, p.binds_in(binds)?);
-        self.inner()?.open(cursor, &text, &binds, scrollable, locators, nationals).map_err(|f| p.out_failed(f))
+        self.inner()?.open(cursor, &text, &binds, scrollable, locators, nationals, raws).map_err(|f| p.out_failed(f))
     }
 
-    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> database::Answered<()> {
+    fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> database::Answered<()> {
         let p = self.client;
-        self.inner()?.nationals(cursor, nationals).map_err(|f| p.out_failed(f))
+        self.inner()?.nationals(cursor, nationals, raws).map_err(|f| p.out_failed(f))
     }
 
     fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> database::Answered<Option<(Vec<crate::Cell>, u64)>> {

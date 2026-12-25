@@ -465,9 +465,10 @@ struct Open {
     /// The name of the database of Pro*COBOL which it is at, if it is not the default one.
     database: Option<String>,
     /// Of a cursor variable with a database: the host variables of its first FETCH which are PIC N,
-    /// whose columns that FETCH defined in the national character set (`Database::nationals`);
-    /// `None` before it.
-    nationals: Option<Vec<bool>>,
+    /// whose columns that FETCH defined in the national character set (`Database::nationals`),
+    /// and those which are of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, whose
+    /// RAW columns it defined as bytes; `None` before it.
+    nationals: Option<(Vec<bool>, Vec<bool>)>,
 }
 
 /// The rows which a cursor is on, from 1 on. Both are 0 before the first row, and one

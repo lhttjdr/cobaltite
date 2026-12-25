@@ -352,13 +352,15 @@ fn given_back(codec: Codec, statement: &Statement, i: usize, b: &Bind) -> Answer
 /// How the rows of a cursor are fetched: of a query, and of a cursor variable which a block opens,
 /// which takes them from the statement of the block.
 fn for_rows(builder: &mut StatementBuilder) {
-    for_rows_into(builder, Vec::new(), Vec::new());
+    for_rows_into(builder, Vec::new(), Vec::new(), Vec::new());
 }
 
 /// The same, with the columns which go into locators of LOBs, `true` from the first: those are
 /// fetched as LOBs. And those which go into PIC N host variables, `true` from the first: those are
-/// fetched in the national character set (`national_define`).
-fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>, nationals: Vec<bool>) {
+/// fetched in the national character set (`national_define`). And those which go into host
+/// variables of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, `true` from the first:
+/// a RAW or LONG RAW column of those is fetched as it is, as its bytes.
+fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>, nationals: Vec<bool>, raws: Vec<bool>) {
     if locators.contains(&true) {
         builder.lob_locator();
     }
@@ -370,15 +372,18 @@ fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>, nationals:
     // 23, 4.12), RAW and LONG RAW as hexadecimal characters (23, 4.13.5). Defining the columns
     // as texts makes the database do that conversion; a BLOB has none to characters (SQL
     // Language Reference 23, Table 2-9), so the database refuses it. LONG RAW is defined as
-    // LONG, whose buffer grows with it, as it can be longer than a VARCHAR2.
-    builder.define(column_define(locators, nationals));
+    // LONG, whose buffer grows with it, as it can be longer than a VARCHAR2. Into a RAW host
+    // variable RAW and LONG RAW come with no conversion (10.2, Table 4-9 on 4-31; 23, 4.1.2.15,
+    // 4.1.2.22): they stay as they are.
+    builder.define(column_define(locators, nationals, raws));
 }
 
 /// The function which chooses how each column is defined, for `for_rows_into` and for a cursor
 /// variable at its first FETCH (`Database::nationals`): see there.
-fn column_define(locators: Vec<bool>, nationals: Vec<bool>) -> impl Fn(u32, &OracleType) -> Option<OracleType> + Send + Sync + 'static {
+fn column_define(locators: Vec<bool>, nationals: Vec<bool>, raws: Vec<bool>) -> impl Fn(u32, &OracleType) -> Option<OracleType> + Send + Sync + 'static {
     move |i, t| match t {
         _ if locators.get(i as usize - 1) == Some(&true) => None,
+        OracleType::Raw(_) | OracleType::LongRaw if raws.get(i as usize - 1) == Some(&true) => None,
         _ if nationals.get(i as usize - 1) == Some(&true) => national_define(t),
         OracleType::Date
         | OracleType::Timestamp(_)
@@ -499,6 +504,9 @@ fn cell(codec: Codec, row: &Row, i: usize) -> Answered<Cell> {
         // TRUE or FALSE of Oracle 23, which a PIC 9 or a PIC X host variable gets (Pro*COBOL
         // Programmer's Guide 23, 5.4).
         OracleType::Boolean => Ok(Cell::Boolean(v.get().map_err(fail)?)),
+        // A RAW or LONG RAW into a RAW host variable, which is not converted (`column_define`):
+        // its bytes (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15).
+        OracleType::Raw(_) | OracleType::LongRaw => Ok(Cell::Value(Value::Bytes(v.get::<Vec<u8>>().map_err(fail)?))),
         // Dates, times, intervals, RAW and BLOB are defined as texts (`open`), so that the database
         // converts them as it does for a character host variable; these are the rest.
         other => Err(Failed::Refused(format!("not supported with a database yet: the column {} of the type {other}; TO_CHAR makes it a text", i + 1))),
@@ -783,12 +791,12 @@ impl Database for Oracle {
         Ok((count, rows))
     }
 
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
         let mut builder = c.statement_bytes(&sql);
-        for_rows_into(&mut builder, locators.to_vec(), nationals.to_vec());
+        for_rows_into(&mut builder, locators.to_vec(), nationals.to_vec(), raws.to_vec());
         if scrollable {
             builder.scrollable();
         }
@@ -800,11 +808,12 @@ impl Database for Oracle {
         Ok(())
     }
 
-    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> Answered<()> {
+    fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()> {
         let fail = self.codec.failer();
         let Some(open) = self.cursors.get_mut(cursor) else { return Ok(()) };
-        // As the block defined them (`for_rows`), with those into PIC N in the national character set.
-        open.rows.define(column_define(Vec::new(), nationals.to_vec())).map_err(fail)?;
+        // As the block defined them (`for_rows`), with those into PIC N in the national character set,
+        // and the RAW columns into RAW host variables as RAW.
+        open.rows.define(column_define(Vec::new(), nationals.to_vec(), raws.to_vec())).map_err(fail)?;
         open.nationals = nationals.to_vec();
         Ok(())
     }
@@ -1625,7 +1634,7 @@ mod in_the_character_set_of_nls_lang {
         assert!(matches!(&e, Failed::Database { code: 20001, message } if message.0.starts_with(&sjis_of("ORA-20001: \u{3042}").0)), "{e:?}");
         let described = db.describe(&sjis_of("SELECT 1 AS \"\u{3042}\" FROM DUAL")).unwrap();
         assert_eq!(described[0].name, sjis_of("\u{3042}"));
-        db.open("C1", &sjis_of("SELECT TO_CHAR(UNISTR('\\3042')), :1 FROM DUAL"), &[text(Chars(NEC_8790.to_vec()))], false, &[], &[]).unwrap();
+        db.open("C1", &sjis_of("SELECT TO_CHAR(UNISTR('\\3042')), :1 FROM DUAL"), &[text(Chars(NEC_8790.to_vec()))], false, &[], &[], &[]).unwrap();
         let rows = db.fetch("C1", 1, &[]).unwrap();
         // The cells of CHAR data are the bytes of JA16SJIS too (T0271 S2b).
         assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{3042}")), "{:?}", rows[0]);
@@ -1648,7 +1657,7 @@ mod in_the_character_set_of_nls_lang {
         db.execute(&Chars::from("BEGIN :1 := ASCIISTR(:2); :2 := UNISTR('\\00E9\\D83D\\DE00x'); END;"), &mut binds).unwrap();
         assert_eq!(binds[0].value, Some(Chars::from("\\3042\\00E9\\D83D\\DE00")));
         assert_eq!(binds[1], national("\u{E9}\u{1F600}x"));
-        db.open("C2", &Chars::from("SELECT ASCIISTR(:1), DUMP(:2, 1016) FROM DUAL"), &[national("\u{E9}"), national("\u{E9}")], false, &[], &[]).unwrap();
+        db.open("C2", &Chars::from("SELECT ASCIISTR(:1), DUMP(:2, 1016) FROM DUAL"), &[national("\u{E9}"), national("\u{E9}")], false, &[], &[], &[]).unwrap();
         let rows = db.fetch("C2", 1, &[]).unwrap();
         db.close("C2").unwrap();
         assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if c.ascii() == Some("\\00E9")), "{:?}", rows[0]);
@@ -1669,7 +1678,7 @@ mod in_the_character_set_of_nls_lang {
     fn pic_n_is_fetched_in_the_national_character_set_14_8_5() {
         let mut db = sjis();
         let text = "SELECT TO_CHAR(UNISTR('\\00E9\\D83D\\DE00')), TO_CHAR(UNISTR('\\00E9')), CAST('AB' AS CHAR(3)), DATE '2026-12-23', 12 FROM DUAL";
-        db.open("C4", &Chars::utf8(text), &[], false, &[], &[true, false, true, true, true]).unwrap();
+        db.open("C4", &Chars::utf8(text), &[], false, &[], &[true, false, true, true, true], &[]).unwrap();
         let rows = db.fetch("C4", 1, &[]).unwrap();
         db.close("C4").unwrap();
         assert!(matches!(&rows[0][0], Cell::Value(Value::Text(t)) if t == "\u{E9}\u{1F600}"), "{:?}", rows[0]);
@@ -1677,6 +1686,23 @@ mod in_the_character_set_of_nls_lang {
         assert!(matches!(&rows[0][2], Cell::Value(Value::Text(t)) if t == "AB "), "{:?}", rows[0]);
         assert!(matches!(&rows[0][3], Cell::Value(Value::Text(_))), "{:?}", rows[0]);
         assert!(matches!(&rows[0][4], Cell::Value(Value::Number(_))), "{:?}", rows[0]);
+        db.disconnect().unwrap();
+    }
+
+    /// A RAW column which goes into a RAW host variable comes as its bytes, with no conversion;
+    /// into another one as hexadecimal characters (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on
+    /// 4-31, note 3; 23, 4.1.2.15). A RAW bind variable goes as a RAW: DUMP tells type 23.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn raw_columns_into_raw_host_variables_are_bytes_table_4_9() {
+        let mut db = sjis();
+        let raw = Bind { value: Some(Chars::from("01FF")), kind: BindKind::Raw };
+        db.open("C5", &Chars::from("SELECT HEXTORAW('01FF'), HEXTORAW('01FF'), DUMP(:1) FROM DUAL"), &[raw], false, &[], &[], &[true, false, false]).unwrap();
+        let rows = db.fetch("C5", 1, &[]).unwrap();
+        db.close("C5").unwrap();
+        assert!(matches!(&rows[0][0], Cell::Value(Value::Bytes(b)) if b == &[0x01, 0xFF]), "{:?}", rows[0]);
+        assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if c.0 == b"01FF"), "{:?}", rows[0]);
+        assert!(matches!(&rows[0][2], Cell::Value(Value::Chars(c)) if c.0 == b"Typ=23 Len=2: 1,255"), "{:?}", rows[0]);
         db.disconnect().unwrap();
     }
 
@@ -1692,7 +1718,7 @@ mod in_the_character_set_of_nls_lang {
         let cases = [("\\DBC0\\DC41", "\u{100041}"), ("\\DB80\\DC00", "\u{F0000}"), ("\\D83D\\DE00", "\u{1F600}"), ("\\0E01", "\u{0E01}"), ("\\3042", "\u{3042}")];
         for (unistr, ch) in cases {
             let text = format!("SELECT RAWTOHEX(UTL_I18N.STRING_TO_RAW(UNISTR('{unistr}'), 'JA16SJIS')), TO_CHAR(UNISTR('{unistr}')) FROM DUAL");
-            db.open("C3", &Chars::utf8(&text), &[], false, &[], &[]).unwrap();
+            db.open("C3", &Chars::utf8(&text), &[], false, &[], &[], &[]).unwrap();
             let rows = db.fetch("C3", 1, &[]).unwrap();
             db.close("C3").unwrap();
             let ours = Charset::ShiftJis { tilde: false }.encode(ch).unwrap();
@@ -1720,7 +1746,7 @@ mod in_the_character_set_of_nls_lang {
         }
         let query = Chars::utf8("SELECT TO_CLOB(UNISTR('\\3042')) FROM DUAL");
         for locators in [false, true, false] {
-            db.open("C2", &query, &[], false, &[locators], &[]).unwrap();
+            db.open("C2", &query, &[], false, &[locators], &[], &[]).unwrap();
             let into = [locators.then(|| LobInto { handles: vec![2], kind: LobKind::Clob })];
             let rows = db.fetch("C2", 1, &into).unwrap();
             match locators {

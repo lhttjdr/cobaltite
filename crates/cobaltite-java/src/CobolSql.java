@@ -1053,6 +1053,8 @@ final class CobolSql {
         List<Boolean> locators = new ArrayList<>();
         /** `Cursor::nationals`: for each column, whether a FETCH of the program puts it into a PIC N host variable (14.8.5). */
         List<Boolean> nationals = new ArrayList<>();
+        /** `Cursor::raws`: for each column, whether a FETCH of the program puts it into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW (Table 4-9 on 4-31). */
+        List<Boolean> raws = new ArrayList<>();
     }
 
     /** `OracaArea` */
@@ -1550,6 +1552,11 @@ final class CobolSql {
             if (m.get("nationals") != null) {
                 for (Object o : list(m.get("nationals"))) {
                     c.nationals.add(Boolean.TRUE.equals(o));
+                }
+            }
+            if (m.get("raws") != null) {
+                for (Object o : list(m.get("raws"))) {
+                    c.raws.add(Boolean.TRUE.equals(o));
                 }
             }
             return c;
@@ -2706,6 +2713,8 @@ final class CobolSql {
         String database;
         /** `Open::nationals`: of a cursor variable with a database, the host variables of its first FETCH which are PIC N; null before it. */
         List<Boolean> nationals;
+        /** And those of its first FETCH which are of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, whose RAW columns it defined as bytes. */
+        List<Boolean> raws;
     }
 
     /** `At`: the rows which a cursor is on, from 1 on. */
@@ -6492,6 +6501,17 @@ final class CobolSql {
             return wrong("not supported with a database yet: " + why + ": " + text);
         }
 
+        /** `raws_differ` of to_database.rs: why a FETCH is refused which puts the column `n` into `name` otherwise than another FETCH of the same cursor. */
+        static String rawsDiffer(String name, int n, boolean raw, String of, String defined) {
+            String raws = "host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW";
+            String self = raw ? "which is no " + raws : "a " + raws;
+            String other = raw ? "one" : "a host variable of another kind";
+            String comes = raw ? "as its bytes" : "as hexadecimal characters";
+            String takes = raw ? "hexadecimal characters" : "its bytes";
+            return name + ", " + self + ", gets the column " + n + " of " + of + " into " + other + ", so that a RAW column is " + defined + " to come " + comes
+                    + ", where " + name + " takes " + takes + " (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31)";
+        }
+
         private static boolean isVariable(Host h) {
             return "Cursor".equals(h.handle);
         }
@@ -6708,21 +6728,31 @@ final class CobolSql {
             // fetches: into a host variable which takes the bytes of NLS_LANG one which is national now, and into PIC N one which is
             // not, whose CHAR data comes through OCI in the set of NLS_LANG, where that lacks characters of the database (the JDBC
             // driver has not that set, but the Java runtime refuses the same).
+            // The same for those which it puts into RAW host variables (`isRaw`), whose RAW columns it defines as bytes: a later
+            // FETCH which puts a column otherwise is refused, either way (Table 4-9 on 4-31).
             Long definesHandle = null;
             List<Boolean> definesNationals = null;
+            List<Boolean> definesRaws = null;
             if (s.action.is("FetchVariable")) {
                 long handle = cursorHandle(s, s.action.host);
                 List<Boolean> nationals = new ArrayList<>();
+                List<Boolean> raws = new ArrayList<>();
                 for (Host h : s.into) {
                     nationals.add(isNational(h));
+                    raws.add(isRaw(h));
                 }
                 Open o = session.variables.get(handle);
                 if (o != null && o.nationals == null) {
                     definesHandle = handle;
                     definesNationals = nationals;
+                    definesRaws = raws;
                 } else if (o != null) {
                     for (int i = 0; i < s.into.size(); i++) {
                         Host h = s.into.get(i);
+                        boolean raw = i < o.raws.size() && o.raws.get(i);
+                        if (raw != raws.get(i)) {
+                            throw refuseWithDatabase(rawsDiffer(h.name, i + 1, raw, "a cursor variable which its first FETCH puts", "defined"), text);
+                        }
                         boolean national = i < o.nationals.size() && o.nationals.get(i);
                         if (national && !nationals.get(i) && takesBytes(h)) {
                             throw refuseWithDatabase(h.name + ", which takes the bytes of the character set of NLS_LANG, gets the column " + (i + 1)
@@ -6846,9 +6876,12 @@ final class CobolSql {
                     boolean national = h.external == null && h.value.isItem() && m.kind(h.value.item).isNational();
                     String kind;
                     // A PIC X item with PICX=CHARF, and EXEC SQL VAR CHARF, are a CHAR (`charSize`).
+                    // EXEC SQL VAR RAW, LONG RAW, VARRAW and LONG VARRAW are sent as a RAW of their bytes (Table 4-9 on 4-31; 23, 4.1.2.15).
                     int charSize = national ? 0 : charSize(h);
                     if (national) {
                         kind = "National";
+                    } else if (h.external != null && h.external.kind.isRaw()) {
+                        kind = "Raw";
                     } else if (charSize > 0) {
                         kind = "Char";
                     } else if (h.external != null && h.external.kind == ExternalType.DATE) {
@@ -6954,6 +6987,12 @@ final class CobolSql {
             List<Boolean> intoNationals = new ArrayList<>();
             for (Host h : s.into) {
                 intoNationals.add(isNational(h));
+            }
+            // `into_raws`: the host variables of INTO of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW and LONG VARRAW, which get a RAW column as
+            // its bytes (`isRaw`).
+            List<Boolean> intoRaws = new ArrayList<>();
+            for (Host h : s.into) {
+                intoRaws.add(isRaw(h));
             }
             // `Returning`: a locator of a LOB gets the LOB of the row for its handle (G 10.2, 13-5, 13-8).
             List<CobolDatabase.Returning> intoReturns = new ArrayList<>();
@@ -7102,7 +7141,7 @@ final class CobolSql {
                             List<List<CobolDescription.Cell>> rows = null;
                             CobolDatabase.Failed failed = null;
                             try {
-                                db.open(SELECTED, b.first, chosen(binds, b.second), false, locators, intoNationals);
+                                db.open(SELECTED, b.first, chosen(binds, b.second), false, locators, intoNationals, intoRaws);
                                 rows = db.fetch(SELECTED, most + 1, lobInto);
                             } catch (CobolDatabase.Failed f) {
                                 failed = f;
@@ -7316,7 +7355,7 @@ final class CobolSql {
                             // As `let _ = db.close(&cursor)`.
                         }
                         session.currentRows.remove(key);
-                        db.open(cursor, t, chosen(binds, b.second), c.scrolls, c.locators, c.nationals);
+                        db.open(cursor, t, chosen(binds, b.second), c.scrolls, c.locators, c.nationals, c.raws);
                         return ofDatabase(new ArrayList<>(), new ArrayList<>(), new CobolDescription.Ending());
                     }
                     case "Fetch" -> {
@@ -7339,8 +7378,15 @@ final class CobolSql {
                             if ((s.intoAnsi != null || s.intoOracle != null) && declared.nationals.contains(Boolean.TRUE)) {
                                 throw refuseWithDatabase("FETCH into a descriptor or an SQLDA from a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets those columns in the national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)", text);
                             }
+                            // And each column which a FETCH puts into a RAW host variable, which OPEN gets as bytes (`Cursor::raws`).
+                            if ((s.intoAnsi != null || s.intoOracle != null) && declared.raws.contains(Boolean.TRUE)) {
+                                throw refuseWithDatabase("FETCH into a descriptor or an SQLDA from a cursor which another FETCH puts into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, so that OPEN gets a RAW column as its bytes (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31)", text);
+                            }
                             for (int i = 0; i < s.into.size(); i++) {
                                 Host h = s.into.get(i);
+                                if (i < declared.raws.size() && declared.raws.get(i) && !intoRaws.get(i)) {
+                                    throw refuseWithDatabase(rawsDiffer(h.name, i + 1, true, "a cursor which another FETCH puts", "opened"), text);
+                                }
                                 if (i < declared.nationals.size() && declared.nationals.get(i) && !intoNationals.get(i) && takesBytes(h)) {
                                     throw refuseWithDatabase(h.name + ", which takes the bytes of the character set of NLS_LANG, gets the column " + (i + 1)
                                             + " of a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets it in the national character set"
@@ -7432,12 +7478,13 @@ final class CobolSql {
                     }
                     // FETCH of a cursor variable gets its rows "as you would from a static cursor" (G 6-25).
                     case "FetchVariable" -> {
-                        // The first FETCH defines the columns into PIC N (`definesNationals`).
+                        // The first FETCH defines the columns into PIC N and into RAW host variables (`definesNationals`, `definesRaws`).
                         if (definesNationals != null) {
-                            if (definesNationals.contains(Boolean.TRUE)) {
-                                db.nationals(variable, definesNationals);
+                            if (definesNationals.contains(Boolean.TRUE) || definesRaws.contains(Boolean.TRUE)) {
+                                db.nationals(variable, definesNationals, definesRaws);
                             }
                             session.variables.get(definesHandle).nationals = definesNationals;
+                            session.variables.get(definesHandle).raws = definesRaws;
                         }
                         List<List<CobolDescription.Cell>> rows = db.fetch(variable, rowsWanted, new ArrayList<>());
                         int code = fetchesTables && rows.size() < rowsWanted ? nothingFound : 0;
@@ -7755,6 +7802,11 @@ final class CobolSql {
             if (why != null) {
                 throw wrong(why);
             }
+        }
+
+        /** `is_raw` of to_database.rs: a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, which gets a RAW column as its bytes (Table 4-9 on 4-31). */
+        boolean isRaw(Host h) {
+            return h.handle == null && h.external != null && h.external.kind.isRaw();
         }
 
         /** `Executing::is_national`: a PIC N host variable, without VAR (4-34), which is no handle. */

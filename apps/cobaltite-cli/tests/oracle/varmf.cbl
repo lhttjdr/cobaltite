@@ -8,8 +8,13 @@
       * GUID-5EBBE48C). A host variable of PIC X(n) holds it as its
       * first bytes, a group as a COMP-5 item of 2 or 4 bytes
       * (4.1.2.11, 4.1.2.19, 4.1.2.22; VAR, 4-39). The same with the
-      * answers of varmf.toml. The RAW column is read back by
-      * RAWTOHEX.
+      * answers of varmf.toml.
+      * A RAW column comes into a PIC X host variable as hexadecimal
+      * characters, into VARRAW and LONG VARRAW as its bytes, with
+      * no conversion, by SELECT INTO, a cursor and a cursor variable;
+      * a VARRAW goes to the database as a RAW, of type 23 for DUMP
+      * (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23,
+      * 4.1.2.15, 4.1.2.22).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -45,7 +50,13 @@
           05 LV-LEN PIC S9(9) COMP-5.
           05 LV-ARR PIC X(6).
            EXEC SQL VAR LV IS LONG VARCHAR(6) END-EXEC.
+       01 LR PIC X(10).
+           EXEC SQL VAR LR IS LONG VARRAW(6) END-EXEC.
+       01 CUR SQL-CURSOR.
        01 HX PIC X(8).
+       01 DM PIC X(24).
+       01 B1 PIC 999.
+       01 B2 PIC 999.
        01 SHOWN-N PIC -(8)9.
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
@@ -56,13 +67,13 @@
              END;
            END-EXEC.
            EXEC SQL CREATE TABLE CBL_VARMF (ID NUMBER(4) NOT NULL,
-             V VARCHAR2(10), R RAW(10)) END-EXEC.
+             V VARCHAR2(10), R RAW(10), L LONG RAW) END-EXEC.
       * In: 3 bytes of VE and 2 of VR, the lowest byte first.
            MOVE X"0300" TO VE(1:2).
            MOVE "ABCDE" TO VE(3:5).
            MOVE X"02000102ABFF" TO VR.
-           EXEC SQL INSERT INTO CBL_VARMF VALUES (1, :VE, :VR)
-           END-EXEC.
+           EXEC SQL INSERT INTO CBL_VARMF (ID, V, R) VALUES (1, :VE,
+             :VR) END-EXEC.
            PERFORM SHOW-CODE.
            MOVE 2 TO VG-LEN.
            MOVE "XYZ" TO VG-ARR.
@@ -74,15 +85,56 @@
            EXEC SQL INSERT INTO CBL_VARMF (ID, V) VALUES (3, :LV)
            END-EXEC.
            PERFORM SHOW-CODE.
+      * The VARRAW as a RAW: DUMP tells type 23 and its 2 bytes.
+           EXEC SQL SELECT DUMP(:VR) INTO :DM FROM DUAL END-EXEC.
+           DISPLAY "DUMP [" DM "]".
+           EXEC SQL INSERT INTO CBL_VARMF (ID, L) VALUES (4, :VR)
+           END-EXEC.
+           PERFORM SHOW-CODE.
       * Out: the lengths which SQLLIB writes, the lowest byte first.
+      * The RAW into PIC X as hexadecimal characters.
            MOVE ALL "*" TO VE.
-           EXEC SQL SELECT V, RAWTOHEX(R) INTO :VE, :HX FROM CBL_VARMF
+           EXEC SQL SELECT V, R INTO :VE, :HX FROM CBL_VARMF
              WHERE ID = 1 END-EXEC.
            PERFORM SHOW-CODE.
            IF VE(1:2) = X"0300"
              DISPLAY "VE [" VE(3:3) "]"
            END-IF.
            DISPLAY "R [" HX "]".
+      * The RAW into VARRAW as its bytes: SELECT INTO, a cursor and a
+      * cursor variable.
+           MOVE ALL "*" TO VR.
+           EXEC SQL SELECT R INTO :VR FROM CBL_VARMF WHERE ID = 1
+           END-EXEC.
+           PERFORM SHOW-VR.
+           EXEC SQL DECLARE C1 CURSOR FOR
+             SELECT R FROM CBL_VARMF WHERE ID = 1 END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           MOVE ALL "*" TO VR.
+           EXEC SQL FETCH C1 INTO :VR END-EXEC.
+           PERFORM SHOW-VR.
+           EXEC SQL CLOSE C1 END-EXEC.
+           EXEC SQL ALLOCATE :CUR END-EXEC.
+           EXEC SQL EXECUTE
+             BEGIN
+               OPEN :CUR FOR SELECT R FROM CBL_VARMF WHERE ID = 1;
+             END;
+           END-EXEC.
+           MOVE ALL "*" TO VR.
+           EXEC SQL FETCH :CUR INTO :VR END-EXEC.
+           PERFORM SHOW-VR.
+           EXEC SQL CLOSE :CUR END-EXEC.
+      * The LONG RAW into LONG VARRAW as its bytes.
+           MOVE ALL "*" TO LR.
+           EXEC SQL SELECT L INTO :LR FROM CBL_VARMF WHERE ID = 4
+           END-EXEC.
+           COMPUTE B1 = FUNCTION ORD(LR(5:1)) - 1.
+           COMPUTE B2 = FUNCTION ORD(LR(6:1)) - 1.
+           IF LR(1:4) = X"02000000"
+             DISPLAY "LR 2 [" B1 " " B2 "]"
+           ELSE
+             DISPLAY "LR ? [" B1 " " B2 "]"
+           END-IF.
            EXEC SQL SELECT V INTO :VE FROM CBL_VARMF WHERE ID = 3
            END-EXEC.
            IF VE(1:2) = X"0400"
@@ -105,4 +157,13 @@
            DISPLAY "SQLCODE" SHOWN-N " ROWS " SQLERRD(3).
            IF SQLERRML > 0
              DISPLAY SQLERRMC(1:SQLERRML)
+           END-IF.
+       SHOW-VR.
+           PERFORM SHOW-CODE.
+           COMPUTE B1 = FUNCTION ORD(VR(3:1)) - 1.
+           COMPUTE B2 = FUNCTION ORD(VR(4:1)) - 1.
+           IF VR(1:2) = X"0200"
+             DISPLAY "VR 2 [" B1 " " B2 "]"
+           ELSE
+             DISPLAY "VR ? [" B1 " " B2 "]"
            END-IF.

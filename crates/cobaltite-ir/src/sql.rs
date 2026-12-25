@@ -1934,7 +1934,8 @@ impl Lowerer<'_> {
     /// 13-5). After the statements are lowered. And those which a FETCH puts into a PIC N host
     /// variable, which OPEN gets in the national character set, as Pro*COBOL defines the PIC N
     /// buffer with CHARSET_PICN=NCHAR_CHARSET, the default (Pro*COBOL Developer's Guide 26, 14.8.5;
-    /// Programmer's Guide 12.2, 4-34).
+    /// Programmer's Guide 12.2, 4-34). And those which a FETCH puts into a host variable of EXEC SQL
+    /// VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, which OPEN gets as bytes (`Cursor::raws`).
     pub fn cursor_locators(&mut self) {
         fn mark(flags: &mut Vec<bool>, i: usize) {
             if flags.len() <= i {
@@ -1953,6 +1954,9 @@ impl Lowerer<'_> {
                     }
                     if h.external.is_none() && matches!(&h.value, HostValue::Item(p) if p.kind.is_national()) {
                         mark(&mut c.nationals, i);
+                    }
+                    if h.handle.is_none() && h.external.as_ref().is_some_and(|e| e.kind.is_raw()) {
+                        mark(&mut c.raws, i);
                     }
                 }
             }
@@ -3074,6 +3078,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         current_of: false,
         locators: Vec::new(),
         nationals: Vec::new(),
+        raws: Vec::new(),
     })
 }
 

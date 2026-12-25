@@ -1,10 +1,11 @@
 format = 1
 # What Oracle Database Free gave to varmf.cbl, as answers: it does the same with them. `with`
-# holds what the length fields let through.
+# holds what the length fields let through. A RAW into PIC X is its hexadecimal characters, into
+# VARRAW and LONG VARRAW its bytes (`{ hex = ... }`).
 other-sql = { sqlcode = 0 }
 
 [[sql]]
-statement = "INSERT INTO CBL_VARMF VALUES (1, :VE, :VR)"
+statement = "INSERT INTO CBL_VARMF (ID, V, R) VALUES (1, :VE, :VR)"
 with = { VE = "ABC", VR = { hex = "0102" } }
 sqlcode = 0
 row-count = 1
@@ -22,8 +23,37 @@ sqlcode = 0
 row-count = 1
 
 [[sql]]
-statement = "SELECT V, RAWTOHEX(R) INTO :VE, :HX FROM CBL_VARMF WHERE ID = 1"
+statement = "SELECT DUMP(:VR) INTO :DM FROM DUAL"
+with = { VR = { hex = "0102" } }
+rows = [["Typ=23 Len=2: 1,2"]]
+
+[[sql]]
+statement = "INSERT INTO CBL_VARMF (ID, L) VALUES (4, :VR)"
+with = { VR = { hex = "0102" } }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT V, R INTO :VE, :HX FROM CBL_VARMF WHERE ID = 1"
 rows = [["ABC", "0102"]]
+
+[[sql]]
+statement = "SELECT R INTO :VR FROM CBL_VARMF WHERE ID = 1"
+rows = [[{ hex = "0102" }]]
+
+[[sql]]
+statement = "SELECT R FROM CBL_VARMF WHERE ID = 1"
+rows = [[{ hex = "0102" }]]
+
+[[sql]]
+statement = "EXECUTE BEGIN OPEN :CUR FOR ..."
+sqlcode = 0
+[sql.opens]
+CUR = [[{ hex = "0102" }]]
+
+[[sql]]
+statement = "SELECT L INTO :LR FROM CBL_VARMF WHERE ID = 4"
+rows = [[{ hex = "0102" }]]
 
 [[sql]]
 statement = "SELECT V INTO :VE FROM CBL_VARMF WHERE ID = 3"
