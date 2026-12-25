@@ -229,6 +229,14 @@ it goes to the answers of the description of the input; a statement without an a
       block by default ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
     - At a database in another set, a block which may give a text bind variable a value is refused
       before it runs.
+    - With a database (`plsql = "database"`, and SQL statements), a host value with more bytes than
+      the bind of the client is refused before the statement runs, as not supported, naming its bytes
+      and the bind; ODPI-C would refuse it with DPI-1019. This holds for blocks, SQL statements, OPEN,
+      RETURNING and each element of a host table in INSERT, UPDATE or DELETE, whose rows are all
+      checked before any is sent. So is a CALL whose procedure gives more
+      than the bytes which PL/SQL has (DPI-1037 with ORA-01406). The same in run and Java; it is no
+      point of the policy (tested at the default level and with `unguaranteed`; T0533, test `a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd`,
+      tests/oracle.rs).
     - Tests: `the_bytes_of_a_text_bind_guid_2a4c92cd` (cobaltite-description),
       `the_size_of_a_text_bind_in_each_character_set_t0455` (Oracle and the interpreter, sql/oracle.rs).
   - Tests: the cases of `cobaltite-plsql/tests/cases-ja16sjis`, by the interpreter

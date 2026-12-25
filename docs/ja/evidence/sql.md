@@ -810,6 +810,19 @@ NLS_LANG がデータベース文字セットでないとき、ブロックが�
   - ほかの文字セット：PL/SQL は AL32UTF8 ではその 3 倍、JA16SJIS では 2 倍で最大 32767。クライアントのバインドとその大きさの間の値は、クライアントのバインドに収まる文字単位で切られてエラーなしに戻ります（NLS_LANG が US7ASCII なら `RPAD('a', 8192)` は 8191 バイト）。
 - **データベースの経路**（T0506）：切られた値は、クライアントのバインドから NLS_LANG の 1 文字分（収まらなかった文字）を引いたバイト数より長く、ほかに跡を残しません。そのためデータベースから戻ったその長さの値はこの点で、それより短い値は切られていません（`a_text_bind_cut_usq056_with_the_database_t0506`。同じ実測テストで、Oracle が切った値がすべて捕まることを確認）。
 
+<a id="procobol-host-tables-and-national-binds-cut-usq056-usq068-t0535-2026-12-25"></a>
+
+## Pro\*COBOL：ホスト表の要素と各国語のバインドがクライアントのバインドに切られる、USQ056 と USQ068（T0535、2026-12-25）
+
+NLS_LANG がデータベース文字セットでないとき、ブロック内の VARCHAR2 のホスト表の要素はテキストと同じように切られ（`USQ056`）、各国語のバインドはどの文字セットでも切られます（`USQ068`）（[マニュアルが定めていない動作](../unspecified-behaviour.md#exec-sql-の点)）。
+
+- **マニュアルの記述**：上の `USQ056` と同じです。OCI は PL/SQL の変数の大きさをその見積もりに任せ（GUID-2A4C92CD、GUID-AD86F080）、Pro\*COBOL のガイドはホスト変数より長い値の切り方（19c、6.1.3.2 GUID-EDB24807）と PIC N が NVARCHAR2 として送られること（26、14.8.5）を述べますが、クライアントのバインドの大きさは述べません。
+- **実測**：ODPI-C を通して Oracle Database Free 23.26.4 で、AL32UTF8 と JA16SJIS のデータベース、NLS_LANG なし、US7ASCII、UTF8、JA16SJIS（`host_tables_and_national_binds_in_each_character_set_t0535`）：
+  - VARCHAR2(8000) の PL/SQL 表の要素、文字セットが違うとき：NLS_LANG の 8000 文字にエラーなしに切られます。AL32UTF8 では、US7ASCII で 8001 バイト以上が 8000、UTF8 で 32767 が 24000、JA16SJIS で 16001 以上が 16000 になります。JA16SJIS では、AL32UTF8 で 32767 が 32000、US7ASCII で 8001 が 8000 になり、16001 は ORA-06502 です。
+  - 同じ文字セット：切られません（AL32UTF8 で 32767 バイトは ORA-06502、JA16SJIS で 16001 バイトは ORA-06502）。
+  - 8191 文字の NVARCHAR2：どの文字セットでも ASCII の 16383 文字はそのまま、16384 文字は ORA-06502 です。U+30A2 の 10922 文字は、NLS_LANG なし、UTF8、JA16SJIS で 10921 文字（AL16UTF16 で 21842 バイト）で戻り、US7ASCII では 16383 文字が 10922 文字で戻りましたが、この実測テストは NLS_NCHAR なしで接続します。
+  - run が PIC N のために接続するとおり NLS_NCHAR を AL16UTF16 にして、AL32UTF8 のデータベースで Oracle Database Free 23.26.4 で**実測**しました（`a_national_bind_cut_usq068_with_the_database_t0535`）。NLS_LANG が AL32UTF8、US7ASCII、UTF8、JA16SJIS のどれでも、U+30A2 の 16383 文字は 10921 文字（UTF-8 で 32763 バイト）で戻ります。32764 バイトに収まる文字までで、Java の切り方と同じです。
+
 <a id="procobol-browser-search-t0424"></a>
 
 ## Pro\*COBOL：EXEC SQL のタブとホスト表の CHAR バインド、ブラウザによる再検索（T0424、2026-12-25）

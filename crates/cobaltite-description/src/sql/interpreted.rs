@@ -879,7 +879,7 @@ pub(super) fn client_bind(client: &str) -> Option<u32> {
 ///   8191 bytes in US7ASCII).
 ///
 /// `None` for a database in another set, which is not measured.
-fn text_bind(client: &str, database: &str) -> Option<(u32, Option<u32>)> {
+pub(super) fn text_bind(client: &str, database: &str) -> Option<(u32, Option<u32>)> {
     let at_client = client_bind(client)?;
     let times: u32 = match database.trim().to_ascii_uppercase().as_str() {
         "AL32UTF8" => 3,

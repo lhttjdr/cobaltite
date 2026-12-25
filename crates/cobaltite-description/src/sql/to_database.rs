@@ -820,6 +820,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         usq051_after(&self.unspecified, db.texts, charf, &executed, &text)?;
                         // A text bind cut by the interpreter is USQ056, before the elements take the cut values.
                         usq056_after(db, &self.unspecified, &text)?;
+                        usq068_after(db, &self.unspecified, &text)?;
                         match executed {
                             Ok(_) => {}
                             Err(Failed::Database { code, message, offset }) => {
@@ -1543,6 +1544,27 @@ fn usq056_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) ->
     ))
 }
 
+/// The point USQ068 of behaviour no manual settles: a value which a block of PL/SQL (or CALL) gives a
+/// national bind variable (PIC N), longer than the bind of the client. The database path binds it as
+/// an NVARCHAR2 of 8191 characters in the UTF-8 of the connection, and Oracle Database Free 23.26.4
+/// gives a longer value back cut to whole characters, without an error, in every character set (T0535;
+/// oracle.rs, `Oracle::national_given`); the OCI guide leaves the size open (19c, GUID-2A4C92CD).
+/// Cobaltite sees only a value so long that it may be a cut one: refused by default after the block,
+/// before any host variable gets a value; with `measured` the value as Oracle gave it, with the notice.
+fn usq068_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) -> Done<()> {
+    // The message names the 4 bytes below the bind, not the length which came back: Java, whose driver gives the whole
+    // value, knows that length only in the character sets in which it cuts as OCI does (T0535).
+    let Some((_, bind)) = db.db.national_maybe_cut() else { return Ok(()) };
+    let below = bind - 4;
+    decided(decide_at("USQ068", levels), format!(
+        "not supported: a block of PL/SQL gave a national bind variable a value which came back with more than {below} bytes of UTF-8: Oracle \
+         Database Free 23.26.4 gives a value longer than the {bind} bytes of the bind of the client back cut to whole characters, \
+         without an error, in every character set, so that this value may be one cut, and no manual tells how large that bind is \
+         (OCI Programmer's Guide 19c, GUID-2A4C92CD): {}",
+        short(text)
+    ))
+}
+
 /// A block of PL/SQL with host tables, executed, with the point USQ051 ([`usq051_before`]).
 fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
     let values = given_values(t);
@@ -1558,6 +1580,7 @@ fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, giv
     let done = db.execute_block_answered(t, given, answers);
     usq051_after(levels, db.texts, charf, &done, text)?;
     usq056_after(db, levels, text)?;
+    usq068_after(db, levels, text)?;
     Ok(done)
 }
 
@@ -1569,6 +1592,7 @@ fn executed_call(db: &mut InText<'_>, levels: &[(String, String)], t: &str, give
     let done = db.execute_answered(t, given, answers);
     usq051_after(levels, db.texts, charf, &done, text)?;
     usq056_after(db, levels, text)?;
+    usq068_after(db, levels, text)?;
     Ok(done)
 }
 

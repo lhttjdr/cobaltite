@@ -383,7 +383,10 @@ which the database makes, as for a character host variable, the same as `cobalti
 BOOLEAN` (Pro\*COBOL Programmer's Guide 10.2, 4-4, 4-34; 23, 4.1.2.24) as a DATE (`java.sql.Timestamp`) or a
 BOOLEAN. A DATE before 1 AD is refused, as `java.sql.Timestamp` has no year BC. In the wrapper of a block
 (`CobolDatabase.wrapped`), the local variable of a bind variable has the type of its kind: `NUMBER`, `DATE`,
-`BOOLEAN` or `VARCHAR2(8191 CHAR)`. The log of the database writes the kind by its name: `["5","Number"]`.
+`BOOLEAN`, `NVARCHAR2(16383)` for a national text, and for a text a VARCHAR2 of the bytes which PL/SQL has for it
+through OCI: `VARCHAR2(32764 BYTE)` where NLS_LANG is the database set AL32UTF8, `VARCHAR2(16382 BYTE)` where it is
+JA16SJIS, the bytes of `text_bind` where it is another set (T0455, T0506, T0534, T0535), and `VARCHAR2(8191 CHAR)` at a
+database in a set which is not measured. The log of the database writes the kind by its name: `["5","Number"]`.
 A host table of DATE or BOOLEAN in a block of PL/SQL is refused, as in Rust.
 
 **The ROWID of the last row (`SQLROWIDGET`).** OCI keeps the ROWID of the last row which `INSERT`, `UPDATE` or
