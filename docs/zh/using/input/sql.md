@@ -386,6 +386,16 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 
 输出项在 `FETCH` 之前只需要 TYPE 和 LENGTH，可以设置，也可以来自 `DESCRIBE OUTPUT`。没有 DATA 时，`FETCH` 按 TYPE 和 LENGTH 把每个值保存在项中，`GET DESCRIPTOR ... DATA` 像放入任何宿主变量一样把它复制到自己的宿主变量：对 `PIC X` 数字变成字符，放不下时截断并设置 `SQLWARN1`。指南说输出要“before doing a FETCH”设置，并且“After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data”（10-4）；ANSI 的值语义“makes a copy”，只有 `REF DATA` 不是这样（10-5）。Sample Program 12 就是这样做的（10-24、10-25），8.1.5 到 26 的各版指南都一样。
 
+项的指示变量遵循普通指示变量的规则（10-12；其宿主变量为 `PIC S9(4) COMP`，10-4），`REF INDICATOR` 和 `GET DESCRIPTOR ... = INDICATOR` 相同：
+
+- 值被截断时，指示变量为该值的长度；长度超过 2 字节整数的范围时为 -2（4-19、5-3）；
+- 没有 DATA 的项，其 LENGTH、截断、指示变量和 RETURNED_LENGTH 用同一单位计算：“In characters for NCHAR, and otherwise in bytes”（10-12）。NATIONAL_CHARACTER 为 2 的项按 UTF-16 字符计算，字符项按 NLS_LANG 字符集的字节计算，RAW 类型的项按原样的字节计算；
+- 对于字符项，如果描述文件中的文本含有非 ASCII 字符而描述文件没有给出 NLS_LANG，`FETCH` 会拒绝，因为无法得知其字节；即使程序从不读取该项或只读取其指示变量，也同样拒绝；
+- 对 NATIONAL_CHARACTER 为 2 且没有 DATA 的项，RETURNED_OCTET_LENGTH 被拒绝（点 `USQ093`），因为指南没有说明按哪种字符集计算字节；
+- 2 字节整数能容纳、但 `REF INDICATOR` 的 PICTURE 容纳不了的长度，在宿主变量得到任何内容之前拒绝；
+- `REF DATA` 与 `REF INDICATOR` 一起使用时，就是带指示变量的宿主变量，因此在 MODE=ORACLE 下截断也不是错误；
+- 测试 `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` 和 `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（run 和 Java）；用于 Oracle 数据库的是 `tests/oracle/indminus2-ansi.cbl` 和 `tests/oracle/ansinchar.cbl`。
+
 以下内容会被拒绝，因为手册没有说明：
 
 - VARNUM（6）和 DATE（12），它们的 Oracle 内部格式没有对应的 COBOL 数据类型（Table 4-3，4-4）；以及 ANSI 类型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE 和 CHARACTER VARYING，因为手册没有说它们对应哪种 COBOL 数据类型；

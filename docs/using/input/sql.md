@@ -528,6 +528,16 @@ not fit. The guide says to set the outputs "before doing a FETCH", and "After th
 use GET DESCRIPTOR to access the returned data" (10-4); ANSI value semantics "makes a copy", which only `REF DATA`
 does not (10-5). Sample Program 12 does this (10-24, 10-25), in all the guides of 8.1.5 to 26.
 
+The indicator of an item follows the rules of an indicator variable (10-12; its host variable is `PIC S9(4) COMP`, 10-4), for `REF INDICATOR` and for `GET DESCRIPTOR ... = INDICATOR` alike:
+
+- a cut value sets it to the length of the value, and to -2 if that is too large for a 2-byte integer (4-19, 5-3);
+- LENGTH, the cut, the indicator and RETURNED_LENGTH of an item without DATA count alike, "in characters for NCHAR, and otherwise in bytes" (10-12): an item with NATIONAL_CHARACTER 2 in characters of UTF-16, a character item in bytes of the character set of NLS_LANG, and one of a RAW type in the bytes as they are;
+- a text of the description with other characters than ASCII, for a character item, is refused by the `FETCH` if the description does not tell NLS_LANG, as its bytes are not known; so it is if the program never gets the item, or gets only its indicator;
+- RETURNED_OCTET_LENGTH of an item with NATIONAL_CHARACTER 2 and no DATA is refused (point `USQ093`), as the guide does not tell in which character set its bytes count;
+- a length that a 2-byte integer holds but the PICTURE of the `REF INDICATOR` does not is refused before the host variable gets anything;
+- `REF DATA` with `REF INDICATOR` is a host variable with its indicator, so a cut value is no error with MODE=ORACLE either;
+- tests `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` and `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7` (run and Java); for Oracle Database, `tests/oracle/indminus2-ansi.cbl` and `tests/oracle/ansinchar.cbl`.
+
 What is refused, as the manuals do not tell it:
 
 - VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),

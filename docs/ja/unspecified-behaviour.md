@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。352 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 62、`UCI` 43、`UDI` 49、`UDT` 8、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1、`UTP` 5。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。353 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 63、`UCI` 43、`UDI` 49、`UDT` 8、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1、`UTP` 5。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -495,6 +495,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ088` | `unspecified.sql.openesql-comp-1-out-of-range` | unknown | MF | refuse |
 | `USQ089` | `unspecified.sql.openesql-fetch-tables-fewer-rows` | unknown | MF | refuse |
 | `USQ090` | `unspecified.sql.openesql-open-host-tables` | unknown | MF | refuse |
+| `USQ093` | `unspecified.sql.ansi-returned-octet-length-national` | unknown | SQL | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -905,6 +906,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
 - テスト：`host_tables_in_open_of_open_esql_usq090`（crates/cobaltite-interp/tests/sql/cases.rs、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 
+`USQ093`（台帳 T0561）：NATIONAL_CHARACTER が 2 で DATA のない ANSI の項目の `GET DESCRIPTOR ... RETURNED_OCTET_LENGTH`。ガイドはバイト単位と述べていますが（10.2、10-12）、どの文字セットのバイトかは述べていません。ホスト変数の文字セットは PIC X か PIC N か、CHARSET_PICX、CHARSET_PICN、NLS_NCHAR で決まり（26、4.10.7）、この項目にはホスト変数がありません。GET は何かを渡す前に拒否します。
+
+- `measured`：数えるのはデータベースではなく SQLLIB なので、実測できる元はありません（スコープ `SQL`）。`unguaranteed`：選択はありません。
+- FETCH が長さを与えなかった項目（固定長の型、切り詰めた値）は、RETURNED_LENGTH と同じく `USQ038` です。
+- テスト：`ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java、既定のレベル、`unguaranteed`、`measured`）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
+
 `USQ071`：DATA のない ANSI の項目で TYPE が VARRAW、RAW、LONG RAW、LONG VARRAW（15、23、24、95。TYPE_CODE=ANSI ではその負の値）のものを GET DESCRIPTOR ... DATA で別の種類のホスト変数に入れること、または別の TYPE の項目を `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` のホスト変数に入れることです。FETCH はそのような項目の値を TYPE どおりに保ち、TYPE は「ホスト変数の外部型」にすることになっています（Pro\*COBOL Programmer's Guide 10.2、10-12）。両者が違うとき GET が何を渡すかはどのページにもありません（4-31 ページの表 4-9 が変換するのは列で、項目ではありません）。何かを受け取る前に拒否します。
 
 - `measured`：変換するのはデータベースではなく SQLLIB なので、実測できる元はありません（スコープ `SQL`）。`unguaranteed`：選択はありません。
@@ -1001,7 +1009,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 575 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 576 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
 - 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、84 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行）です。
 - 分類は第一の見立てです：`undefined` 47、`unspecified` 7、`unknown` 520。
@@ -1020,7 +1028,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `USC` | 46（12 行は T0365 が発見） | unknown 46 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
 | `UOO` | 133 | undefined 14、unknown 119 | なし |
-| `USQ` | 74 | undefined 4、unknown 70 | 52 はおそらく Oracle Free（データベースが返す部分） |
+| `USQ` | 75 | undefined 4、unknown 71 | 52 はおそらく Oracle Free（データベースが返す部分） |
 | `UMQ` | 3 | unknown 3 | IBM MQ の開発者向けキューマネージャー |
 | `UCI` | 52 | unknown 52 | なし |
 | `UDL` | 3 | unknown 3 | なし |

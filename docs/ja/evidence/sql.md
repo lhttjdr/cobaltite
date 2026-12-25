@@ -796,6 +796,12 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - この変換はデータベースではなく SQLLIB が行います。Oracle Database Free では実測できないので、この点に元はありません（スコープ `SQL`）。
   - 同じページで決まり、点ではないもの：RAW の型の項目はバイトを保ちます（10-12 と表 4-9）。SELDVTYP が RAW の型の SQLDA のバッファもバイトを受け取ります。「These codes determine how Oracle data is converted when stored in the data buffers」（10.2、11-7）だからです。
   - T0547 のブラウザ検索（Yahoo! JAPAN、docs.oracle.com、Oracle のエラー・ヘルプ）：それ以上はなし（[検索の記録](README.md#exec-sql-browser-search-t0547)）。
+- **`USQ093`、T0561（2026-12-26）**：NATIONAL_CHARACTER が 2 で DATA のない ANSI の項目の RETURNED_OCTET_LENGTH が、どの文字セットのバイト数か。どのページも述べていません。
+  - Pro\*COBOL Programmer's Guide 10.2、10-12：Table 10-4「Length of the returned data in bytes」、Usage Notes「The fields OCTET_LENGTH and RETURNED_OCTET_LENGTH are the lengths in bytes」。手元にある 8.1.5 から 26 までの 16 版のガイドで同じです（テキストを語句で検索）。8.0.5 には ANSI 動的 SQL がありません。
+  - Pro\*COBOL Developer's Guide 26、4.10.7（この表は 11.1 以降のガイドにあります）：データの文字セットは、PIC X か PIC N か、CHARSET_PICX、CHARSET_PICN、NLS_NCHAR の設定の有無によって NLS_LANG か NLS_NCHAR になります。DATA のない項目にはホスト変数がありません。
+  - Pro\*C/C++ Programmer's Guide 18、19、26、「ANSI Dynamic SQL」、GET DESCRIPTOR（`docs.oracle.com/en/database/oracle/oracle-database/<version>/lnpcc/ANSI-dynamic-SQL.html`）：同じ文で、文字セットの記述はありません。
+  - 数えるのはデータベースではなく SQLLIB です。Oracle Database Free では実測できません（スコープ `SQL`）。
+  - 検索エンジン：Google の `/sorry/`（429）と DuckDuckGo（画像認証）は回避していません。Bing は英語の検索に「returned」の辞書ページだけを返しました。Yahoo! JAPAN で英語、日本語、中国語の 6 回の検索（`"RETURNED_OCTET_LENGTH"` に Oracle NCHAR、Pro\*COBOL character set bytes、`site:docs.oracle.com`、各国語文字 バイト単位、国家字符集 字节 描述符など）：上の Pro\*COBOL と Pro\*C のガイドと、他製品（Fujitsu、ECPG、GaussDB）のガイドが見つかり、後者は証拠になりません。
 - **`USQ074` と `USQ075`、T0529 で検索（2026-12-25）**：OpenESQL の DESCRIBE が列の型ごとにどの SQLTYPE と SQLLEN を入れるか、日付時刻の既定。ページは SQLTYPE の値を名前で挙げ、SQLLEN は一部しか書いていません。日付の既定はページによって食い違います。
   - SQLDA データ構造体（Visual COBOL と Enterprise Developer 10.0、11.0 日本語版の HRDBRHESQL18、12.0 の fnw1742952544182）：SQLDA の構造、SQLTYPE の値（ESQL-CHAR 452 から ESQL-PICX-VARYING 1208）、SQLLEN は「値の長さ」、DECIMAL では最初のバイトが精度で次が位取り、派生列の SQLNAMEC は位置。
   - DESCRIBE（HRDBRHESQL0C）：既定は DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD、BEHAVIOR=OPTIMIZED では文字列。DESCRIBE BIND VARIABLES は「ほとんどのドライバーが完全には実装していない」。

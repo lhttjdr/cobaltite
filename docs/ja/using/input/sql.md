@@ -386,6 +386,16 @@ VARCHAR2（1）は、どの MODE でも `PIC X(n)` に使えます。Table 11-2 
 
 出力の項目は、`FETCH` の前に TYPE と LENGTH だけがあればよく、設定しても `DESCRIBE OUTPUT` から得てもかまいません。DATA がなければ `FETCH` は各値を TYPE と LENGTH に従って項目に保ち、`GET DESCRIPTOR ... DATA` はそれを、ほかのホスト変数と同じように自分のホスト変数にコピーします。`PIC X` には数値が文字になり、入りきらなければ切られて `SQLWARN1` が立ちます。ガイドは出力を「before doing a FETCH」設定し、「After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data」と述べ（10-4）、ANSI の値セマンティクスは「makes a copy」、そうしないのは `REF DATA` だけです（10-5）。Sample Program 12 はこうしており（10-24、10-25）、8.1.5 から 26 のどのガイドも同じです。
 
+項目の標識は標識変数の規則に従います（10-12。ホスト変数は `PIC S9(4) COMP`、10-4）。`REF INDICATOR` でも `GET DESCRIPTOR ... = INDICATOR` でも同じです：
+
+- 切り詰めた値では、その値の長さになります。2 バイトの整数に入らない長さなら -2 です（4-19、5-3）；
+- DATA のない項目の LENGTH、切り詰め、標識、RETURNED_LENGTH は同じ単位で数えます：「In characters for NCHAR, and otherwise in bytes」（10-12）。NATIONAL_CHARACTER が 2 の項目は UTF-16 の文字数、文字の項目は NLS_LANG の文字セットのバイト数、RAW 型の項目はそのままのバイト数です；
+- 文字の項目に対する記述ファイルのテキストに ASCII 以外の文字があり、記述ファイルが NLS_LANG を示さない場合は、バイトがわからないため `FETCH` で拒否します。プログラムがその項目を取り出さない場合や、標識だけを取り出す場合も同じです；
+- NATIONAL_CHARACTER が 2 で DATA のない項目の RETURNED_OCTET_LENGTH は拒否します（点 `USQ093`）。どの文字セットのバイト数かをガイドが述べていないためです；
+- 2 バイトの整数には入るが `REF INDICATOR` の PICTURE には入らない長さは、ホスト変数に何かが入る前に拒否します；
+- `REF DATA` と `REF INDICATOR` の組は標識変数を持つホスト変数なので、MODE=ORACLE でも切り詰めはエラーになりません；
+- テスト `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` と `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（run と Java）。Oracle データベース用は `tests/oracle/indminus2-ansi.cbl` と `tests/oracle/ansinchar.cbl` です。
+
 次のものは、マニュアルが述べていないので拒否されます：
 
 - VARNUM（6）、DATE（12）。その Oracle の内部形式を持つ COBOL のデータ型はありません（Table 4-3、4-4）。また ANSI の型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE、CHARACTER VARYING。マニュアルがどの COBOL のデータ型に対応するかを述べていないからです；

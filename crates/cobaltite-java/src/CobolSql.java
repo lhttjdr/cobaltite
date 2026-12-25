@@ -2509,6 +2509,11 @@ final class CobolSql {
     record AnsiNumber(List<Long> values, Host ref) {
     }
 
+    /** `indicated_length`: what an indicator, a 2-byte integer, shows of a value cut from `length`, -2 if it is too large (10.2, 4-19, 5-3). */
+    static long indicatedLength(long length) {
+        return length > Short.MAX_VALUE ? -2 : length;
+    }
+
     /** `AnsiFetched`: what a FETCH put into an item; `isNull` for NULL. */
     record AnsiFetched(boolean isNull, CobolDescription.Value value, long indicator, Long returnedLength) {
         static final AnsiFetched NULL = new AnsiFetched(true, null, 0, null);
@@ -2531,6 +2536,11 @@ final class CobolSql {
         Host returnedLength;
         /** What a FETCH put there, which GET DESCRIPTOR gets: one for each row. */
         List<AnsiFetched> fetched = new ArrayList<>();
+
+        /** `AnsiEntry::is_in_characters`: whether the value which a FETCH keeps in the item counts in characters (10.2, 10-12, 10-13). */
+        boolean isInCharacters() {
+            return national != null && national == 2 && data == null;
+        }
 
         /** `AnsiEntry::elements` */
         Long elements(String item) {
@@ -9656,21 +9666,25 @@ final class CobolSql {
          * integer does not hold it (Pro*COBOL Programmer's Guide 10.2, 4-19, 5-3), put before the host variable gets the value.
          */
         long cutIndicated(Sql s, Host h, long length) {
-            long indicated = length > Short.MAX_VALUE ? -2 : length;
             if (h.indicator != null) {
-                try {
-                    setPlace(h.indicator, whole(indicated));
-                } catch (Wrong why) {
-                    if (why.getMessage().contains("does not fit into")) {
-                        throw wrong("not supported: the indicator " + m.name(h.indicator) + " of " + h.name + " gets " + length + ", the length of the value which is cut for it, which a "
-                                + "2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, "
-                                + "a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE "
-                                + "shows then: " + shortly(s.text));
-                    }
-                    throw why;
-                }
+                putCutLength(s, h.indicator, h.name, length);
             }
-            return indicated;
+            return indicatedLength(length);
+        }
+
+        /** `Executing::put_cut_length`: puts what `indicatedLength` makes of `length` into the indicator `i` of `of`. */
+        void putCutLength(Sql s, Place i, String of, long length) {
+            try {
+                setPlace(i, whole(indicatedLength(length)));
+            } catch (Wrong why) {
+                if (why.getMessage().contains("does not fit into")) {
+                    throw wrong("not supported: the indicator " + m.name(i) + " of " + of + " gets " + length + ", the length of the value which is cut for it, which a "
+                            + "2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, "
+                            + "a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE "
+                            + "shows then: " + shortly(s.text));
+                }
+                throw why;
+            }
         }
 
         /** `Executing::fitted`: for Pro*COBOL, a text longer than its host variable: as much as fits, and how long it is. */
@@ -10744,6 +10758,13 @@ final class CobolSql {
                     }
                 }
             }
+            // As `ansi_get`: RETURNED_OCTET_LENGTH is "in bytes" (10-12), but not of which character set for a value which counts in characters.
+            boolean hasLength = entry.fetched.stream().limit(count).anyMatch(f -> !f.isNull() && f.returnedLength() != null);
+            if (entry.isInCharacters() && hasLength && get.items.stream().anyMatch(i -> i.item().equals("ReturnedOctetLength"))) {
+                throw wrong(refusedAt("USQ093", "not supported: GET DESCRIPTOR " + key.name() + " VALUE " + n + " RETURNED_OCTET_LENGTH, as the item has NATIONAL_CHARACTER 2 and no DATA: the manual says that it is the "
+                        + "length in bytes (Pro*COBOL Programmer's Guide 10.2, 10-12), but not in which character set, which depends on the host variable, PIC X or PIC N "
+                        + "(Pro*COBOL Developer's Guide 26, 4.10.7)"));
+            }
             for (AnsiGetItem i : get.items) {
                 String item = i.item();
                 Host host = i.host();
@@ -11147,6 +11168,39 @@ final class CobolSql {
             return out;
         }
 
+        /** `Executing::national_fitting`: as much of a text as has `room` characters of UTF-16, and how many it has; null for no text. */
+        CobolDescription.Pair<CobolDescription.Value, Integer> nationalFitting(CobolDescription.Value v, long room) {
+            if (v.isText()) {
+                String t = v.text;
+                int end = (int) Math.min(room, t.length());
+                if (end > 0 && end < t.length() && Character.isHighSurrogate(t.charAt(end - 1)) && Character.isLowSurrogate(t.charAt(end))) {
+                    end--;
+                }
+                // Still CHAR data in the set of NLS_LANG, where it was (`Value.nlsData`).
+                CobolDescription.Value cut = CobolDescription.Value.text(t.substring(0, end));
+                return new CobolDescription.Pair<>(v.nlsData ? cut.inNlsLang() : cut, t.length());
+            }
+            if (!v.isChars()) {
+                return null;
+            }
+            // The bytes of the character set of the client: only a code of four bytes is a surrogate pair.
+            CobolDescription.Pair<String, Charset> c = CobolDescription.Value.chars(v.chars).ascii() == null ? clientCharset(false) : null;
+            Charset set = c == null ? null : c.second;
+            int end = 0;
+            int length = 0;
+            boolean fits = true;
+            for (int at = 0; at < v.chars.length; ) {
+                int n = codeAt(set, v.chars, at);
+                at += n;
+                length += n == 4 ? 2 : 1;
+                fits = fits && length <= room;
+                if (fits) {
+                    end = at;
+                }
+            }
+            return new CobolDescription.Pair<>(CobolDescription.Value.chars(Arrays.copyOf(v.chars, end)), length);
+        }
+
         /** `Executing::ansi_put_rows`: puts rows into the items of the INTO descriptor. False if a NULL has no indicator, as for a host variable. */
         boolean ansiPutRows(Sql s, List<List<CobolDescription.Cell>> rows, Long array) {
             OracleOptions o = s.oracle == null ? new OracleOptions() : s.oracle;
@@ -11217,11 +11271,17 @@ final class CobolSql {
                         default -> {
                             CobolDescription.Value v = cell.value;
                             String text = v.isText() ? v.text : null;
+                            // LENGTH, and so the cut, the indicator and RETURNED_LENGTH, are "in characters for NCHAR, and otherwise in bytes"
+                            // (10-12): those of the character set of the client, but for a RAW type, whose text is taken as it is (`fitted`).
+                            boolean isRawType = code == 15 || code == 23 || code == 24 || code == 95;
+                            String of = "VALUE " + (j + 1) + " of the descriptor " + key.name();
+                            CobolDescription.Pair<CobolDescription.Value, Integer> national = entry.isInCharacters() && !isRawType ? nationalFitting(v, length) : null;
                             // A text of the database as its bytes (`Value.chars`).
                             boolean isTextual = text != null || v.isChars();
                             // The bytes of a RAW for an item of a RAW type (`ansiRaws`), whose LENGTH is that of its data in bytes (10-12).
-                            boolean isRawBytes = v.isBytes() && (code == 15 || code == 23 || code == 24 || code == 95);
-                            long textLength = text != null ? text.getBytes(StandardCharsets.UTF_8).length : v.isChars() ? v.chars.length : isRawBytes ? v.bytes.length : 0;
+                            boolean isRawBytes = v.isBytes() && isRawType;
+                            byte[] utf8 = text != null ? text.getBytes(StandardCharsets.UTF_8) : null;
+                            long textLength = national != null ? national.second : text != null ? (isRawType || isAscii(utf8) ? utf8.length : hostBytes(text, of).length) : v.isChars() ? v.chars.length : isRawBytes ? v.bytes.length : 0;
                             boolean isCut = (isTextual || isRawBytes) && textLength > length;
                             // "It is undefined for fixed-length character types" (10-12, 10-19).
                             Long returnedLength = (code == 1 || code == 8) && isTextual && !isCut ? Long.valueOf(textLength) : null;
@@ -11233,30 +11293,42 @@ final class CobolSql {
                             }
                             if (entry.data != null && entry.data.values() == null) {
                                 Host h = ansiTyped(o, entry.kind, entry.data.host(), s.intoAnsi.isLittle).occurrence(at);
+                                // REF INDICATOR is the indicator of the host variable of REF DATA (10-6, 10-7).
+                                if (entry.indicator != null && entry.indicator.ref() != null) {
+                                    h.indicator = ansiPlace(entry.indicator.ref(), at);
+                                }
                                 CobolDescription.Value got = asReceived(h, v);
                                 long indicated;
                                 CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, got, array != null, false);
                                 if (f != null) {
+                                    indicated = cutIndicated(s, h, f.second);
                                     setHost(h, f.first);
                                     truncated = true;
-                                    indicated = f.second;
                                 } else {
                                     setHost(h, got);
                                     indicated = 0;
                                 }
-                                if (entry.indicator != null && entry.indicator.ref() != null) {
-                                    setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(indicated));
+                                if (h.indicator != null) {
+                                    setPlace(h.indicator, ansiNumber(indicated));
                                 }
                                 ansiPut(entry, new AnsiFetched(false, got, indicated, returnedLength), i, array != null);
                             } else {
                                 // The value is kept for GET DESCRIPTOR, cut to the length of the item.
                                 CobolDescription.Value value = v;
-                                if (isCut && v.isChars()) {
+                                if (isCut && national != null) {
+                                    truncated = true;
+                                    value = national.first;
+                                } else if (isCut && v.isChars()) {
                                     truncated = true;
                                     value = CobolDescription.Value.chars(Arrays.copyOf(v.chars, fitting(v.chars, (int) length)));
                                 } else if (isCut && isRawBytes) {
                                     truncated = true;
                                     value = CobolDescription.Value.bytes(Arrays.copyOf(v.bytes, (int) length));
+                                } else if (isCut && !isRawType) {
+                                    truncated = true;
+                                    String cut = cutText(text, (int) length, of).first;
+                                    // Still CHAR data in the set of NLS_LANG, where it was (`Value.nlsData`).
+                                    value = v.nlsData ? CobolDescription.Value.text(cut).inNlsLang() : CobolDescription.Value.text(cut);
                                 } else if (isCut) {
                                     int end = 0;
                                     int bytes = 0;
@@ -11274,11 +11346,11 @@ final class CobolSql {
                                     // Still CHAR data in the set of NLS_LANG, where it was (`Value.nlsData`).
                                     value = v.nlsData ? CobolDescription.Value.text(text.substring(0, end)).inNlsLang() : CobolDescription.Value.text(text.substring(0, end));
                                 }
-                                long indicator = isCut ? textLength : 0;
+                                long cutFrom = isCut ? textLength : 0;
                                 if (entry.indicator != null && entry.indicator.ref() != null) {
-                                    setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(indicator));
+                                    putCutLength(s, ansiPlace(entry.indicator.ref(), at), of, cutFrom);
                                 }
-                                ansiPut(entry, new AnsiFetched(false, value, indicator, returnedLength), i, array != null);
+                                ansiPut(entry, new AnsiFetched(false, value, indicatedLength(cutFrom), returnedLength), i, array != null);
                             }
                         }
                     }

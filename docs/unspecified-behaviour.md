@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 352 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 62, `UCI` 43, `UDI` 49, `UDT` 8, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 1, `UTP` 5; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 353 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 63, `UCI` 43, `UDI` 49, `UDT` 8, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 1, `UTP` 5; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -495,6 +495,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ088` | `unspecified.sql.openesql-comp-1-out-of-range` | unknown | MF | refuse |
 | `USQ089` | `unspecified.sql.openesql-fetch-tables-fewer-rows` | unknown | MF | refuse |
 | `USQ090` | `unspecified.sql.openesql-open-host-tables` | unknown | MF | refuse |
+| `USQ093` | `unspecified.sql.ansi-returned-octet-length-national` | unknown | SQL | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -905,6 +906,13 @@ The points in the registry now, with the levels that can accept them. A test kee
 - No value: `measured` has no source (scope `MF`), `unguaranteed` no choice, so every level refuses it.
 - Tests: `host_tables_in_open_of_open_esql_usq090` (crates/cobaltite-interp/tests/sql/cases.rs, at the default and at `unguaranteed`); `openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t` (crates/cobaltite-rules/tests/unspecified_sql.rs).
 
+`USQ093` (ledger T0561): `GET DESCRIPTOR ... RETURNED_OCTET_LENGTH` of an ANSI item with NATIONAL_CHARACTER 2 and no DATA. The guide says that it is in bytes (10.2, 10-12), but not of which character set. That of a host variable depends on PIC X or PIC N, CHARSET_PICX, CHARSET_PICN and NLS_NCHAR (26, 4.10.7), and such an item has no host variable. The GET is refused before it gives anything.
+
+- `measured`: SQLLIB counts it, not the database, so no source may be measured (scope `SQL`). `unguaranteed`: no choice.
+- An item whose FETCH gave no length (a fixed-length type, a cut value) is `USQ038`, as for RETURNED_LENGTH.
+- Tests: `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java, the default level, `unguaranteed` and `measured`).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
 `USQ071`: GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW (15, 23, 24, 95, or their negatives with TYPE_CODE=ANSI) into another kind of host variable, or of an item of another TYPE into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW. The FETCH keeps the value of such an item by its TYPE, which is to be "the external type of your host variable" (Pro\*COBOL Programmer's Guide 10.2, 10-12); no page says what GET gives when the two differ (Table 4-9 on 4-31 converts columns, not items). It is refused before anything is got.
 
 - `measured`: SQLLIB converts it, not the database, so no source may be measured (scope `SQL`). `unguaranteed`: no choice.
@@ -1001,7 +1009,7 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 575 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 576 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
 - 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 84 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603).
 - Classes are first guesses: 47 `undefined`, 7 `unspecified`, 520 `unknown`.
@@ -1020,7 +1028,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 74 | 4 undefined, 70 unknown | 52 perhaps Oracle Free, where the database answers |
+| `USQ` | 75 | 4 undefined, 71 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

@@ -3845,6 +3845,168 @@ MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. 
     );
 }
 
+/// ANSI dynamic SQL of Pro*COBOL (T0561): the indicator of an item of a descriptor is an indicator variable
+/// ("The associated indicator value", Programmer's Guide 10.2, 10-12; REF INDICATOR, 10-13; its host variable is `PIC S9(4)
+/// COMP`, 10-4, 10-5), so that it gets -2 for a cut length which is too large for a 2-byte integer (4-19, 5-3), as
+/// with a static INTO (T0544): REF INDICATOR of an item with REF DATA and of one which keeps its value, and GET
+/// DESCRIPTOR ... = INDICATOR, text and RAW alike. LENGTH and so the length which is shown are in bytes (10-12), for a character item in
+/// the character set of NLS_LANG. With REF DATA and REF INDICATOR a cut value has its indicator: MODE=ORACLE takes it.
+#[test]
+fn indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3() {
+    let run = |toml: &str, ref_indicator: &str, shown: &str| {
+        let data = "01 DYN PIC X(30) VALUE \"SELECT A, B, C FROM T\". 01 T1 PIC S9(9) COMP VALUE 1. 01 T23 PIC S9(9) COMP VALUE 23.
+01 L4 PIC S9(9) COMP VALUE 4. 01 L5 PIC S9(9) COMP VALUE 5.
+01 X PIC X(4) VALUE \"****\". 01 Y PIC X(5) VALUE \"*****\". 01 RW PIC X(4). EXEC SQL VAR RW IS RAW(4) END-EXEC.
+01 I1 PIC S9(4) COMP VALUE 9. 01 I2 PIC S9(4) COMP VALUE 9. 01 I3 PIC S9(4) COMP VALUE 9.
+01 I4 PIC S9(4) COMP VALUE 9. 01 I5 PIC S9(4) COMP VALUE 9. 01 SHOWN PIC -(5)9.";
+        let procedure = format!(
+            "SQL{{PREPARE s FROM :DYN}}. SQL{{DECLARE c CURSOR FOR s}}. SQL{{ALLOCATE DESCRIPTOR 'out'}}. SQL{{SET DESCRIPTOR 'out' COUNT = 3}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T1, REF DATA = :X{ref_indicator}}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 2 TYPE = :T1, LENGTH = :L5, REF INDICATOR = :I2}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 3 TYPE = :T23, LENGTH = :L4}}.
+SQL{{OPEN c}}. SQL{{FETCH c INTO DESCRIPTOR 'out'}}.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN \" \" SQLWARN0 \" \" SQLSTATE.
+SQL{{GET DESCRIPTOR 'out' VALUE 1 :I3 = INDICATOR}}. SQL{{GET DESCRIPTOR 'out' VALUE 2 :Y = DATA, :I4 = INDICATOR}}.
+SQL{{GET DESCRIPTOR 'out' VALUE 3 :RW = DATA, :I5 = INDICATOR}}.
+{shown}
+MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN.
+MOVE I4 TO SHOWN. DISPLAY \"I4\" SHOWN. MOVE I5 TO SHOWN. DISPLAY \"I5\" SHOWN."
+        )
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+        let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+        let (out, result, _) = outcome_with(toml, &program, options);
+        (out, result)
+    };
+    let toml = |environment: &str, a: String, b: String, raw: usize| {
+        format!("{environment}other-sql = {{ sqlcode = 0 }}\n[[sql]]\nstatement = 'SELECT A, B, C FROM T'\nrows = [['{a}', '{b}', {{ hex = '{}' }}]]\n", "43".repeat(raw))
+    };
+    let (with, plain) = (", REF INDICATOR = :I1", "DISPLAY X \" \" Y \" \" RW.");
+    // Too large for a 2-byte integer: -2.
+    let (out, result) = run(&toml("", "A".repeat(40000), "B".repeat(32768), 65533), with, plain);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBBB CCCC\nI1    -2\nI2    -2\nI3    -2\nI4    -2\nI5    -2\n", Ok(0)));
+    // 9999 fits the PICTURE.
+    let (out, result) = run(&toml("", "A".repeat(9999), "B".repeat(9999), 9999), with, plain);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBBB CCCC\nI1  9999\nI2  9999\nI3  9999\nI4  9999\nI5  9999\n", Ok(0)));
+    // Double-byte text counts in the bytes of NLS_LANG: 4000 characters are 8000 bytes in JA16SJIS (12000 in UTF-8), and
+    // 20000 are 40000. The cut is before a character: four of the five bytes of VALUE 2.
+    let sjis = "environment = { NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }\n";
+    let japanese = "IF X = X\"82A082A0\" AND Y = X\"82A282A220\" DISPLAY \"SJIS\" END-IF.";
+    let (out, result) = run(&toml(sjis, "\u{3042}".repeat(4000), "\u{3044}".repeat(4000), 4), with, japanese);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nSJIS\nI1  8000\nI2  8000\nI3  8000\nI4  8000\nI5     0\n", Ok(0)));
+    let (out, result) = run(&toml(sjis, "\u{3042}".repeat(20000), "\u{3044}".repeat(20000), 4), with, japanese);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nSJIS\nI1    -2\nI2    -2\nI3    -2\nI4    -2\nI5     0\n", Ok(0)));
+    // 10000 and 32767, the most, fit a 2-byte integer but not the PICTURE of S9(4) COMP, the one of an indicator (10-4):
+    // refused, for REF DATA and for a value which is kept.
+    let picture = "the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not";
+    for (a, b, of) in [(10000, 1, "the indicator I1 of :X(1) "), (32767, 1, "the indicator I1 of :X(1) "), (1, 10000, "the indicator I2 of VALUE 2 of the descriptor "), (1, 32767, "the indicator I2 of VALUE 2 of the descriptor ")] {
+        let (out, result) = run(&toml("", "A".repeat(a), "B".repeat(b), 1), with, plain);
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(of) && failed.contains(&format!("gets {}, ", a.max(b))) && failed.contains(picture) && failed.contains("(4-19, 5-3)"), "{out}{failed}");
+    }
+    // REF DATA without an indicator: refused with MODE=ORACLE, as a host variable without one is (4-20, 5-5).
+    let (out, result) = run(&toml("", "A".repeat(5), "B".to_string(), 1), "", plain);
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("which has 4 bytes and no indicator"), "{out}{failed}");
+}
+
+/// ANSI dynamic SQL of Pro*COBOL (T0561): what an item without DATA counts its value in. LENGTH is "In characters for
+/// NCHAR, and otherwise in bytes", RETURNED_LENGTH "in bytes or characters as described for LENGTH" (Programmer's Guide
+/// 10.2, 10-12), and so is the indicator of a cut value (4-20, 5-3): an item of NATIONAL_CHARACTER 2 counts and is cut
+/// in characters, of UTF-16, as a PIC N host variable is; a character item in bytes of the character set of NLS_LANG, which
+/// is refused where the description does not tell it; an item of a RAW type in the bytes of the text as they are (4-7),
+/// with no character set, as a static host variable of RAW is. RETURNED_OCTET_LENGTH of a national item is USQ093.
+#[test]
+fn ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7() {
+    let run = |toml: &str, procedure: &str| {
+        let data = "01 DYN PIC X(30) VALUE \"SELECT A, B, C FROM T\". 01 T1 PIC S9(9) COMP VALUE 1. 01 T23 PIC S9(9) COMP VALUE 23.
+01 L3 PIC S9(9) COMP VALUE 3. 01 L5 PIC S9(9) COMP VALUE 5. 01 L10 PIC S9(9) COMP VALUE 10.
+01 X PIC X(20). 01 Y PIC X(20). 01 RW PIC X(3). EXEC SQL VAR RW IS RAW(3) END-EXEC. 01 RR PIC X(3). EXEC SQL VAR RR IS RAW(3) END-EXEC.
+01 I1 PIC S9(4) COMP. 01 I2 PIC S9(4) COMP. 01 I3 PIC S9(4) COMP. 01 RL PIC S9(4) COMP. 01 SHOWN PIC -(5)9.";
+        let procedure = format!(
+            "SQL{{PREPARE s FROM :DYN}}. SQL{{DECLARE c CURSOR FOR s}}. SQL{{ALLOCATE DESCRIPTOR 'out'}}. SQL{{OPEN c}}.
+SQL{{DESCRIBE OUTPUT s USING DESCRIPTOR 'out'}}. {procedure}"
+        )
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+        let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+        let (out, result, _) = outcome_with(toml, &program, options);
+        (out, result)
+    };
+    // The columns A and B, NVARCHAR2 (NATIONAL_CHARACTER 2) or VARCHAR2 (1), and C.
+    let toml = |set: &str, national: u8, a: &str, b: &str, c: &str| {
+        let environment = if set.is_empty() { String::new() } else { format!("environment = {{ NLS_LANG = 'JAPANESE_JAPAN.{set}' }}\n") };
+        let column = |name: &str, national: u8| format!("{{ name = '{name}', oracle-type = 1, oracle-length = 10, nullable = 1, national-character = {national} }}");
+        format!(
+            "{environment}other-sql = {{ sqlcode = 0 }}\n[[sql]]\nstatement = 'SELECT A, B, C FROM T'\nrows = [['{a}', '{b}', '{c}']]\n\
+             [[sql]]\nstatement = 'DESCRIBE OUTPUT S ...'\ncolumns = [{}, {}, {}]\n",
+            column("A", national),
+            column("B", national),
+            column("C", 1)
+        )
+    };
+    let shown = "MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN. MOVE RL TO SHOWN. DISPLAY \"RL\" SHOWN.";
+    let get = |length: &str, check: &str| {
+        format!(
+            "SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T1, LENGTH = :{length}}}. SQL{{SET DESCRIPTOR 'out' VALUE 2 TYPE = :T1, LENGTH = :L10}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 3 TYPE = :T23, LENGTH = :L3}}. SQL{{FETCH c INTO DESCRIPTOR 'out'}}.
+SQL{{GET DESCRIPTOR 'out' VALUE 1 :X = DATA, :I1 = INDICATOR}}. SQL{{GET DESCRIPTOR 'out' VALUE 2 :Y = DATA, :I2 = INDICATOR, :RL = RETURNED_LENGTH}}.
+SQL{{GET DESCRIPTOR 'out' VALUE 3 :RW = DATA, :I3 = INDICATOR}}.
+IF {check} DISPLAY \"DATA\" ELSE DISPLAY \"OTHER\" END-IF. {shown}"
+        )
+    };
+    let (a, b) = ("\u{3042}", "\u{3044}");
+    let sjis = |code: &str, n: usize| code.repeat(n);
+    // National: 4000 characters cut to five, ten which fit LENGTH 10. RAW: the 9 bytes of UTF-8 of the description, cut to 3.
+    let check = format!("X = X\"{}\" AND Y = X\"{}\" AND RW = X\"E38186\"", sjis("82A0", 5), sjis("82A2", 10));
+    let (out, result) = run(&toml("JA16SJIS", 2, &a.repeat(4000), &b.repeat(10), "\u{3046}\u{3046}\u{3046}"), &get("L5", &check));
+    assert_eq!((out.as_str(), result), ("DATA\nI1  4000\nI2     0\nI3     9\nRL    10\n", Ok(0)));
+    // 32768 characters are too many for a 2-byte integer.
+    let (out, result) = run(&toml("JA16SJIS", 2, &a.repeat(32768), &b.repeat(10), "\u{3046}\u{3046}\u{3046}"), &get("L5", &check));
+    assert_eq!((out.as_str(), result), ("DATA\nI1    -2\nI2     0\nI3     9\nRL    10\n", Ok(0)));
+    // U+20BB7 is two characters of UTF-16, never cut between them: of five, three fit LENGTH 3 (X'E38182 F0A0AEB7' in AL32UTF8).
+    let surrogates = "X = X\"E38182F0A0AEB7\" AND Y = X\"E38184\" AND RW = X\"414243\"";
+    let (out, result) = run(&toml("AL32UTF8", 2, "\u{3042}\u{20BB7}\u{20BB7}", b, "ABC"), &get("L3", surrogates));
+    assert_eq!((out.as_str(), result), ("DATA\nI1     5\nI2     0\nI3     0\nRL     1\n", Ok(0)));
+    // Character items: bytes of NLS_LANG. LENGTH 5 holds two characters of JA16SJIS; RETURNED_LENGTH of two is 4, not 6.
+    let check = format!("X = X\"{}\" AND Y = X\"{}\" AND RW = X\"E38186\"", sjis("82A0", 2), sjis("82A2", 2));
+    let (out, result) = run(&toml("JA16SJIS", 1, &a.repeat(3), &b.repeat(2), "\u{3046}"), &get("L5", &check));
+    assert_eq!((out.as_str(), result), ("DATA\nI1     6\nI2     0\nI3     0\nRL     4\n", Ok(0)));
+    // Without NLS_LANG such a text is refused by the FETCH.
+    let (out, result) = run(&toml("", 1, a, "B", "ABC"), &format!("DISPLAY \"OPENED\". {}", get("L5", "X = SPACES")));
+    let failed = result.unwrap_err();
+    assert!(out == "OPENED\n" && failed.contains("does not tell NLS_LANG") && failed.contains("VALUE 1 of the descriptor"), "{out}{failed}");
+    // A RAW type needs none, kept in the item or by REF DATA.
+    let raw = "SQL{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T23, LENGTH = :L3, REF DATA = :RR, REF INDICATOR = :I1}. SQL{SET DESCRIPTOR 'out' VALUE 2 TYPE = :T1, LENGTH = :L10}.
+SQL{SET DESCRIPTOR 'out' VALUE 3 TYPE = :T23, LENGTH = :L3}. SQL{FETCH c INTO DESCRIPTOR 'out'}.
+SQL{GET DESCRIPTOR 'out' VALUE 3 :RW = DATA, :I3 = INDICATOR}. IF RR = X\"E38182\" AND RW = X\"E38186\" DISPLAY \"RAW\" END-IF.
+MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN.";
+    for set in ["", "JA16SJIS"] {
+        let (out, result) = run(&toml(set, 1, &a.repeat(2), "B", "\u{3046}\u{3046}\u{3046}"), raw);
+        assert_eq!((out.as_str(), result), ("RAW\nI1     6\nI3     9\n", Ok(0)), "{set}");
+    }
+    // RETURNED_OCTET_LENGTH of a national item: in the bytes of which character set (USQ093; 26, 4.10.7), refused before
+    // anything is got, at every level. That of a character item is its bytes.
+    let octets = "SQL{FETCH c INTO DESCRIPTOR 'out'}. MOVE 7 TO I1. DISPLAY \"FETCHED\".
+SQL{GET DESCRIPTOR 'out' VALUE 1 :I1 = INDICATOR, :RL = RETURNED_OCTET_LENGTH}. MOVE RL TO SHOWN. DISPLAY \"RL\" SHOWN.";
+    for level in [None, Some("unguaranteed"), Some("USQ093=measured")] {
+        let go = || run(&toml("JA16SJIS", 2, a, b, "ABC"), octets);
+        let (out, result) = match level {
+            Some(level) => with_unspecified(level, go),
+            None => go(),
+        };
+        let failed = result.unwrap_err();
+        assert!(
+            out == "FETCHED\n" && failed.contains("VALUE 1 RETURNED_OCTET_LENGTH, as the item has NATIONAL_CHARACTER 2 and no DATA") && failed.contains("26, 4.10.7") && failed.contains(&unspecified_text("USQ093", level)),
+            "{level:?}: {out}{failed}"
+        );
+    }
+    let (out, result) = run(&toml("JA16SJIS", 1, a, b, "ABC"), octets);
+    assert_eq!((out.as_str(), result), ("FETCHED\nRL     2\n", Ok(0)));
+}
+
 /// Pro*COBOL (T0542): a group of EXEC SQL VAR ... IS VARRAW whose length field is 0, bound in a block of PL/SQL, sends
 /// no byte: "to get the length of a VARRAW variable, simply refer to its length field" (Programmer's Guide 10.2, 4-8),
 /// and "if the VARCHAR is an input host variable ... set the length field to the actual length of the value" (6-8).
