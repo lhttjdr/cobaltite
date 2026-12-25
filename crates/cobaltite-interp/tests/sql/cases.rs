@@ -8829,11 +8829,14 @@ fn open_esql_through_odbc_without_a_driver_bcj1764777205979() {
     assert!(result.as_ref().unwrap_err().contains("OpenESQL with kind = \"oracle\" of [database], as Oracle through ODBC is not in scope"), "{result:?}");
 }
 
-/// A statement of OpenESQL through ODBC without a connection is -19701, whatever it is and whether it is
-/// done through ODBC yet or not: the page gives it for "attempting to execute an Embedded SQL statement before
+/// A statement of OpenESQL through ODBC without a connection is -19701, whether it is done through ODBC yet or
+/// not (the exceptions are in `statements_which_need_no_connection_through_odbc_zao1742952516965`): the page
+/// gives it for "attempting to execute an Embedded SQL statement before
 /// a CONNECT has executed successfully" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL
 /// 12.0). So are CALL (iaq1742951816041) with host variables and with host tables, EXECSP and a cursor of
-/// CALL; the program goes on, and WHENEVER SQLERROR sees it. DISCONNECT, which "closes the connection(s) to a
+/// CALL, and EXECUTE, DESCRIBE and OPEN of a statement whose PREPARE got -19701 or which has none, although it
+/// is not prepared; the program goes on, and WHENEVER SQLERROR sees it. DISCONNECT,
+/// which "closes the connection(s) to a
 /// database" (iij1742952484981), is -19702, "Attempt to close non-existent connection", as CONNECT RESET is.
 #[test]
 fn statements_without_a_connection_through_odbc_hqm1742952528237() {
@@ -8854,6 +8857,12 @@ fn statements_without_a_connection_through_odbc_hqm1742952528237() {
             ("SQL{INSERT INTO T VALUES (:NUMS)}", "-0000019701"),
             ("SQL{EXECUTE IMMEDIATE 'CALL P()'}", "-0000019701"),
             ("SQL{PREPARE S1 FROM 'CALL P(?)'}", "-0000019701"),
+            ("SQL{EXECUTE S1}", "-0000019701"),
+            ("SQL{EXECUTE S1 USING :NUMS}", "-0000019701"),
+            ("MOVE 1 TO SQLN. SQL{DESCRIBE S1 INTO :SQLDA}", "-0000019701"),
+            ("MOVE 1 TO SQLN. SQL{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA}", "-0000019701"),
+            ("SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1}", "-0000019701"),
+            ("SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING :N}", "-0000019701"),
             ("SQL{COMMIT}", "-0000019701"),
             ("SQL{BEGIN TRAN}", "-0000019701"),
             ("SQL{SET AUTOCOMMIT ON}", "-0000019701"),
@@ -8869,9 +8878,14 @@ fn statements_without_a_connection_through_odbc_hqm1742952528237() {
     let toml = "[database]\nkind = \"postgresql\"";
     let whenever = "SQL{WHENEVER SQLERROR GOTO FAILED} SQL{CALL P(:NAMES)} DISPLAY 'NOT HERE'. STOP RUN. FAILED. DISPLAY 'FAILED' SQLCODE.";
     assert_eq!(odbc_outcome(toml, whenever, "DSN=NONE"), ("FAILED-0000019701\n".into(), Ok(0)));
-    // A statement whose PREPARE failed so is not prepared, which EXECUTE refuses.
-    let (out, result) = odbc_outcome(toml, "SQL{PREPARE S1 FROM 'CALL P(?)'} DISPLAY SQLCODE. SQL{EXECUTE S1 USING :N} DISPLAY 'NOT HERE'.", "DSN=NONE");
-    assert_eq!((out.as_str(), result.unwrap_err().as_str()), ("-0000019701\n", "the statement S1 is not prepared"));
+    // After a PREPARE which got -19701.
+    let prepared = "MOVE 1 TO SQLN. SQL{DECLARE C1 CURSOR FOR S1} SQL{PREPARE S1 FROM 'SELECT A FROM T'} DISPLAY SQLCODE.
+        MOVE 0 TO SQLCODE. SQL{EXECUTE S1} DISPLAY SQLCODE. MOVE 0 TO SQLCODE. SQL{DESCRIBE S1 INTO :SQLDA} DISPLAY SQLCODE.
+        MOVE 0 TO SQLCODE. SQL{OPEN C1} DISPLAY SQLCODE.";
+    assert_eq!(odbc_outcome(toml, prepared, "DSN=NONE"), ("-0000019701\n".repeat(4), Ok(0)));
+    // SET of a host variable to an expression is for the database (Db2).
+    let expressions = "SQL{SET :TS = CURRENT TIMESTAMP} DISPLAY SQLCODE. SQL{SET :NAME = :Q} DISPLAY SQLCODE.";
+    assert_eq!(odbc_outcome("[database]\nkind = \"db2\"", expressions, "DSN=NONE"), ("-0000019701\n".repeat(2), Ok(0)));
     // The text of -19702 for DISCONNECT is the point USQ059, as for CONNECT RESET.
     let read = "SQL{DISCONNECT ALL} DISPLAY SQLCODE ' ' SQLERRMC(1:40).";
     let (out, result) = odbc_outcome(toml, read, "DSN=NONE");
@@ -8881,19 +8895,24 @@ fn statements_without_a_connection_through_odbc_hqm1742952528237() {
     assert_eq!(accepted, ("-0000019702 Attempt to close non-existent connection\n".into(), Ok(0)));
 }
 
-/// The statements of OpenESQL which need no connection by their pages are not -19701 without one, but refused
-/// as not done through ODBC yet, before anything of them runs: SET OPTION, whose example sets LOGINTIME before
-/// CONNECT (zao1742952516965 of Enterprise Developer 12.0); SET of a host variable, which is "set to NONE" if
-/// there is no connection (dvh1742952516867); SET TRACELEVEL (dkf1742952517148); GET DIAGNOSTICS, which "has no
-/// effect on the SQLCA" (ykl1742952515265); GET HENV (tmr1742952515452); BIND CONNECTION (oyt1742952487615).
+/// Statements of OpenESQL for which -19701 without a connection would be wrong or a guess are refused as not done
+/// through ODBC yet, before anything of them runs. By its page it is wrong for
+/// SET OPTION, whose example sets LOGINTIME before
+/// CONNECT (zao1742952516965 of Enterprise Developer 12.0); SET of a host variable to
+/// CURRENT CONNECTION, CURRENT DATABASE or OPTION, where it is "set to NONE" if there is no connection
+/// (dvh1742952516867); and GET DIAGNOSTICS, which "has no effect on the SQLCA" (ykl1742952515265). The pages of
+/// SET TRACELEVEL (dkf1742952517148), GET HENV (tmr1742952515452) and BIND CONNECTION (oyt1742952487615) do not
+/// speak of a connection. With one they are refused too (`not_done_through_odbc_yet_hrdbrhsqlo0b`).
 #[test]
 fn statements_which_need_no_connection_through_odbc_zao1742952516965() {
     let toml = "[database]\nkind = \"postgresql\"";
     for (statement, what) in [
         ("SET OPTION LOGINTIME 5", "SET OPTION"),
         ("SET OPTION DATE EUR", "SET OPTION"),
-        ("SET :NAME = CURRENT CONNECTION", "SET of a host variable"),
-        ("SET :NAME = CURRENT DATABASE", "SET of a host variable"),
+        ("SET :NAME = CURRENT CONNECTION", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
+        ("SET :V-T = CURRENT DATABASE", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
+        ("SET :NAME = OPTION DATE", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
+        ("SET :NAME OPTION DATE EUR", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
         ("SET TRACELEVEL 2", "SET TRACELEVEL"),
         ("GET DIAGNOSTICS :N = ROW_COUNT", "GET DIAGNOSTICS"),
         ("GET CURRENT DIAGNOSTICS :N = ROW_COUNT", "GET DIAGNOSTICS"),
@@ -9423,7 +9442,11 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{CALL P(:N)}.", "this statement"),
         ("SQL{DISCONNECT ALL}.", "this statement"),
         ("SQL{SET OPTION QUERYTIME 5}.", "SET OPTION"),
-        ("SQL{SET :NAME = CURRENT CONNECTION}.", "SET of a host variable"),
+        ("SQL{SET :NAME = CURRENT CONNECTION}.", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
+        ("SQL{SET TRACELEVEL 2}.", "SET TRACELEVEL"),
+        ("SQL{GET DIAGNOSTICS :N = ROW_COUNT}.", "GET DIAGNOSTICS"),
+        ("SQL{GET HENV INTO :N}.", "GET HENV"),
+        ("SQL{BIND CONNECTION TO :N}.", "BIND CONNECTION"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
         ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
         ("SQL{EXECUTE IMMEDIATE '/* nothing */'}.", "EXECUTE IMMEDIATE of a text without a statement"),
@@ -9497,6 +9520,11 @@ fn dynamic_sql_through_odbc_jmt1742952515913() {
     let (out, result) = odbc_outcome(&toml, reset, &c);
     assert_eq!(out, "+0000000000\n");
     assert!(result.as_ref().unwrap_err().contains("the statement S1 is not prepared"), "{result:?}");
+    // "after all connections have been disconnected" EXECUTE of it is -19701 (hqm1742952528237).
+    let gone = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        MOVE 'CREATE TABLE CBL_ODBC_M (K INTEGER)' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.
+        SQL{CONNECT RESET} SQL{EXECUTE S1} DISPLAY SQLCODE.";
+    assert_eq!(odbc_outcome(&toml, gone, &c), ("+0000000000\n-0000019701\n".into(), Ok(0)));
     // SQLSTATE after +1 of discarded rows, which the page does not give (ezh1742952515167): refused
     // before the driver executes a statement which returns a result set, so that nothing of it is
     // done. Here with AUTOCOMMIT, which would commit the row of INSERT ... RETURNING at once; and

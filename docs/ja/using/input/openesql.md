@@ -297,11 +297,12 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `[database]` の `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"`、`"db2"`。既定のデータ ソース `connect` はあってもなくてもかまいません。すべての文に答えるので、`sql` と `other-sql` は一緒に書けません。`plsql` と `session` は Pro\*COBOL のものです。テスト `a_description_with_a_database_through_odbc_bcj1764777205979`。
 - `CONNECT` の形式 1、2、5、6。`AS` か `AT` の名前、`WITH NO PROMPT`、`RETURNING` を含みます。`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT`、`RESET ALL`（bcj1764777205979）。テスト `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
   - 名前のない接続は `DEFAULT` です："If db_name is omitted, DEFAULT is assumed"。同じ名前の 2 つ目は -19707、"Duplicate connection name"、ない接続の `RESET` は -19702、どの `CONNECT` よりも前、または "after all connections have been disconnected" のときの文は -19701 です（hqm1742952528237）。
-  - 接続が要る文はすべて -19701 になります。`CALL` のようにまだ ODBC 経由でできない文も、ホスト テーブルの有無にかかわらず同じです。プログラムは続くので、`SQLCODE` を調べるか `WHENEVER SQLERROR` が必要です。接続のない `DISCONNECT` は、`RESET` と同じく -19702 です。テスト `statements_without_a_connection_through_odbc_hqm1742952528237`。
-  - ページによれば接続が要らない文は、接続の有無にかかわらず、まだないとして拒否します。テスト `statements_which_need_no_connection_through_odbc_zao1742952516965`。
+  - 接続が要る文はすべて -19701 になります。`CALL` のようにまだ ODBC 経由でできない文も、ホスト テーブルの有無にかかわらず同じです。準備されていない文の `EXECUTE`、`DESCRIBE`、`OPEN` も、その `PREPARE` が -19701 なので同じです。プログラムは続くので、`SQLCODE` を調べるか `WHENEVER SQLERROR` が必要です。接続のない `DISCONNECT` は、`RESET` と同じく -19702 です。テスト `statements_without_a_connection_through_odbc_hqm1742952528237`。
+  - -19701 が誤りか推測になる文は、接続の有無にかかわらず、まだないとして拒否します。テスト `statements_which_need_no_connection_through_odbc_zao1742952516965`。
     - `SET OPTION`：例では `CONNECT` の前に `LOGINTIME` を設定します（zao1742952516965）。
-    - `SET :host_variable = CURRENT CONNECTION` とそのほかの形：接続がないときホスト変数は "is set to NONE" です（dvh1742952516867）。
-    - `SET TRACELEVEL`（dkf1742952517148）、`GET DIAGNOSTICS`（ykl1742952515265）、`GET HENV`（tmr1742952515452）、`BIND CONNECTION`（oyt1742952487615）。
+    - `SET :host_variable =` `CURRENT CONNECTION`、`CURRENT DATABASE`、`OPTION`：接続がないとき、前の 2 つの形のホスト変数は "is set to NONE" です（dvh1742952516867）。
+    - `GET DIAGNOSTICS`："has no effect on the SQLCA"（ykl1742952515265）。
+    - `SET TRACELEVEL`（dkf1742952517148）、`GET HENV`（tmr1742952515452）、`BIND CONNECTION`（oyt1742952487615）：接続が要るかどうかをページは書いていません。
   - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。
   - `RESET` はその接続のカーソルを閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。
   - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムは拒否します。

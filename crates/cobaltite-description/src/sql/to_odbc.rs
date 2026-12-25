@@ -120,8 +120,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if matches!(s.action, SqlAction::Execute) && first == "SET" && w.get(1).is_some_and(|x| x == "CONNECTION") {
             return self.odbc_set_connection(s, values);
         }
-        // Not done yet, with a connection or without: the pages do not need one for these, so -19701 is
-        // not theirs.
+        // Not done yet, with a connection or without: the pages do not say that these are -19701 without
+        // one ([`without_connection`]).
         if let Some(what) = without_connection(body).filter(|_| matches!(s.action, SqlAction::Execute)) {
             return refuse(what);
         }
@@ -1574,21 +1574,34 @@ fn no_current(text: &str) -> String {
     )
 }
 
-/// What a statement of OpenESQL is which needs no connection by its page (Visual COBOL and Enterprise
-/// Developer 12.0), so that -19701 is not its SQLCODE without one:
+/// What a statement of OpenESQL is for which -19701 without a connection would be wrong or a guess (Visual
+/// COBOL and Enterprise Developer 12.0). By its page it is wrong for:
 /// - SET OPTION: its example sets LOGINTIME before CONNECT, for which LOGINTIME, APPLICATION and HOST are
 ///   (zao1742952516965);
-/// - SET of a host variable: "If there is no current open connection, host_variable is set to NONE for both
+/// - SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION: "If there is no current
+///   open connection, host_variable is set to NONE for both
 ///   CURRENT CONNECTION and CURRENT DATABASE" (dvh1742952516867);
+/// - GET DIAGNOSTICS, which "has no effect on the SQLCA or SQLSTATE, SQLCODE" (ykl1742952515265), so it sets
+///   no SQLCODE at all.
+///
+/// The pages of these do not speak of a connection, and what they are about is not one which is open:
 /// - SET TRACELEVEL, the reporting level of the traces (dkf1742952517148);
-/// - GET DIAGNOSTICS, which "has no effect on the SQLCA or SQLSTATE, SQLCODE" (ykl1742952515265);
 /// - GET HENV, the handle of the environment, not of a connection (tmr1742952515452);
 /// - BIND CONNECTION, which gives OpenESQL a connection of ADO.NET (oyt1742952487615).
 fn without_connection(text: &str) -> Option<&'static str> {
     let w = words(text);
     let word = |i: usize| w.get(i).map_or("", String::as_str);
+    // What a host variable is set to: other expressions are for the database.
+    let target = text.trim_start().get(3..).and_then(|t| t.trim_start().strip_prefix(':'));
+    if let Some(t) = target.filter(|_| word(0) == "SET") {
+        let value = words(t.trim_start_matches(|c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ':')));
+        let value: Vec<&str> = value.iter().map(String::as_str).skip_while(|w| *w == "=").collect();
+        return match value[..] {
+            ["CURRENT", "CONNECTION" | "DATABASE"] | ["OPTION", ..] => Some("SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
+            _ => None,
+        };
+    }
     match (word(0), word(1)) {
-        ("SET", _) if text.trim_start().get(3..).is_some_and(|t| t.trim_start().starts_with(':')) => Some("SET of a host variable"),
         ("SET", "OPTION") => Some("SET OPTION"),
         ("SET", "TRACELEVEL") => Some("SET TRACELEVEL"),
         ("GET", "DIAGNOSTICS") => Some("GET DIAGNOSTICS"),

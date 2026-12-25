@@ -297,11 +297,12 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `[database]` 的 `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"` 或 `"db2"`，可以有默认数据源 `connect`，也可以没有。它回答每一条语句，所以不能同时有 `sql` 和 `other-sql`；`plsql` 和 `session` 属于 Pro\*COBOL。测试 `a_description_with_a_database_through_odbc_bcj1764777205979`。
 - `CONNECT` 的形式 1、2、5、6，带 `AS` 或 `AT` 名称、`WITH NO PROMPT` 和 `RETURNING`；`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT` 和 `RESET ALL`（bcj1764777205979）。测试 `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
   - 没有名称的连接是 `DEFAULT`："If db_name is omitted, DEFAULT is assumed"。同名的第二个连接是 -19707，"Duplicate connection name"；`RESET` 一个不存在的连接是 -19702；在任何 `CONNECT` 之前，或 "after all connections have been disconnected" 时的语句是 -19701（hqm1742952528237）。
-  - 凡是需要连接的语句都得到 -19701，包括尚未经 ODBC 实现的语句，如 `CALL`，不论是否带宿主表。程序会继续执行，因此必须检查 `SQLCODE` 或使用 `WHENEVER SQLERROR`。没有连接时的 `DISCONNECT` 与 `RESET` 一样是 -19702。测试 `statements_without_a_connection_through_odbc_hqm1742952528237`。
-  - 按其页面不需要连接的语句，不论有没有连接，都作为尚未实现被拒绝。测试 `statements_which_need_no_connection_through_odbc_zao1742952516965`。
+  - 凡是需要连接的语句都得到 -19701，包括尚未经 ODBC 实现的语句，如 `CALL`，不论是否带宿主表；也包括对未准备语句的 `EXECUTE`、`DESCRIBE` 和 `OPEN`，因为其 `PREPARE` 同样得到 -19701。程序会继续执行，因此必须检查 `SQLCODE` 或使用 `WHENEVER SQLERROR`。没有连接时的 `DISCONNECT` 与 `RESET` 一样是 -19702。测试 `statements_without_a_connection_through_odbc_hqm1742952528237`。
+  - 给出 -19701 会是错误或猜测的语句，不论有没有连接，都作为尚未实现被拒绝。测试 `statements_which_need_no_connection_through_odbc_zao1742952516965`。
     - `SET OPTION`：其示例在 `CONNECT` 之前设置 `LOGINTIME`（zao1742952516965）。
-    - `SET :host_variable = CURRENT CONNECTION` 及其他形式：没有连接时宿主变量 "is set to NONE"（dvh1742952516867）。
-    - `SET TRACELEVEL`（dkf1742952517148）、`GET DIAGNOSTICS`（ykl1742952515265）、`GET HENV`（tmr1742952515452）和 `BIND CONNECTION`（oyt1742952487615）。
+    - `SET :host_variable =` `CURRENT CONNECTION`、`CURRENT DATABASE` 或 `OPTION`：没有连接时，前两种形式的宿主变量 "is set to NONE"（dvh1742952516867）。
+    - `GET DIAGNOSTICS`："has no effect on the SQLCA"（ykl1742952515265）。
+    - `SET TRACELEVEL`（dkf1742952517148）、`GET HENV`（tmr1742952515452）和 `BIND CONNECTION`（oyt1742952487615）：页面没有说明是否需要连接。
   - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。
   - `RESET` 关闭其连接的游标。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同。
   - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以之后读取 SQLSTATE 的程序被拒绝。
