@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 300 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 31、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 301 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 32、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -447,6 +447,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ053` | `unspecified.sql.var-length-field-big-endian` | unknown | SQL | refuse |
 | `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
 | `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
+| `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -566,7 +567,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -599,7 +600,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - Oracle 共享块的游标：以更大的绑定解析的子游标（另一字符集，或 T0387 之前 Cobaltite 的 CHAR(2000)）保留其大小，之后表即使得到较短的值也会报 ORA-06502“host bind array too small”。这也属于这一点。
 - 拒绝处：静态的块或 CALL、带或不带宿主表的动态 SQL 块，以及按每个元素执行一次的块。语句执行后：文本为缓冲区或宿主绑定数组太小（英文或日文）的 ORA-06502，Cobaltite 无法把它与块自身变量太小区分；其他 ORA-06502（如 TO_NUMBER 的）进入 SQLCODE；其他语言的 ORA-06502 被拒绝，因为无法判断是哪一种。语句执行前：字符集不同且语句可能给这种变量赋值时，因为截断不留痕迹。
 - 测试：`a_longer_value_for_a_charf_table_in_a_block_usq051`、`a_longer_value_by_call_usq051`、`a_longer_value_by_dynamic_sql_usq051`（含 TO_NUMBER 和法语）、`a_longer_value_by_dynamic_sql_with_arraylen_usq051`、`a_longer_value_by_dynamic_sql_once_for_each_element_usq051`（tests/oracle.rs，两个级别、两种字符集），`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`（description），`a_longer_value_for_a_charf_table_in_a_block_guid_edb24807`（登记表）。
-- PL/SQL 解释器以同样方式绑定这种变量或元素，同样以 ORA-06502 结束块，所以 `plsql = "interpreter"` 时这一点也相同（T0391）。对元素，其文本为“character string buffer too small”，而数据库为“host bind array too small”。解释器按 AL32UTF8 计算 CHAR 的字节数（没有 `connect` 时它代表 AL32UTF8 的数据库）：NLS_LANG 与数据库字符集不同时，默认级别下这一点在语句执行前拒绝，`measured` 时由解释器拒绝，因为它不知道 Oracle 此时给 PL/SQL 的较大尺寸。NLS_LANG 与数据库为同一个其他字符集（两者都是 JA16SJIS）时，与 Oracle 一样不属于这一点；解释器在所有级别拒绝这种块，因为它不按该字符集计算字节数（[todo](../todo.md) Pro*COBOL 第 45 项）。测试：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp，两个级别、两种字符集），`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs）。
+- PL/SQL 解释器以同样方式绑定这种变量或元素，同样以 ORA-06502 结束块，所以 `plsql = "interpreter"` 时这一点也相同（T0391）。对元素，其文本为“character string buffer too small”，而数据库为“host bind array too small”。
+  - 解释器按数据库字符集计算 CHAR 的字节数（PL/SQL Language Reference 23，3-1、4-23；T0455）；没有 `connect` 时它代表 AL32UTF8 的数据库（[interpreters.md](using/input/interpreters.md#plsql-解释器)）。
+  - NLS_LANG 与数据库为同一字符集（都是 AL32UTF8，或都是 JA16SJIS）时，与 Oracle 一样不属于这一点：块照常执行，块给这种变量的值按该字符集补齐到项目的字节数（JA16SJIS 下 PIC X(4) 中的 U+30A2 为 X'8341' 加两个空格）。
+  - NLS_LANG 与数据库字符集不同时，默认级别下这一点在语句执行前拒绝，`measured` 时由解释器拒绝，因为它不知道 Oracle 此时给 PL/SQL 的较大尺寸。
+  - 测试：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp，两个级别、两种字符集），`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs），`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs，NLS_LANG 与数据库都是 JA16SJIS），`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。
 - 尚未：块可能给这种标量赋值时以及对这种表，Java 在块执行前拒绝（[java.md](translation/java.md)）。
 - 检索记录见 [evidence.md](evidence/sql.md) 的“Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051”一节。
 
@@ -631,6 +636,15 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `unguaranteed`：取值 `rollback`；运行正常结束，并给出该点的警告。
 - 测试：`a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065`（crates/cobaltite-rules）、`a_run_which_ends_in_a_transaction_through_odbc_usq055`（crates/cobaltite-interp/tests/sql，经 `tools/odbc-test.sh` 用 PostgreSQL：两个级别，并确认这些行没有提交）。
 - 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
+
+`USQ056`：由 PL/SQL 解释器执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。数据库路径把这种变量绑定为 NLS_LANG 字符集 8191 个字符的 VARCHAR2，没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
+
+- 在 AL32UTF8 和 JA16SJIS 的数据库上、NLS_LANG 取各字符集时于 Oracle Database Free 23.26.4 实测：值截断为客户端绑定字节数以内的整字符（JA16SJIS 为 16382 字节，US7ASCII 为 8191），不报错（[interpreters.md](using/input/interpreters.md#plsql-解释器)）。
+- 经由数据库本身时 Cobaltite 看不到截断，程序得到的就是 Oracle 给的值。
+- `unguaranteed`：没有选择。
+- 因这一拒绝而结束的运行不提交任何东西：块执行过的 SQL 与其他拒绝一样回滚。
+- 测试：`a_text_bind_cut_usq056` 和 `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp，两个级别；后者是对主机表每个元素各执行一次的动态 SQL），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25)。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。
 

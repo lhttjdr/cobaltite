@@ -120,6 +120,13 @@ gives = [
 ]
 
 [[case]]
+name = "NLS_CHARSET_ID of CHAR_CS is the database character set, AL32UTF8, and of NCHAR_CS the national one"
+manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_ID: CHAR_CS returns the database character set ID number of the server (T0455)"
+block = "BEGIN :1 := NLS_CHARSET_ID('CHAR_CS'); :2 := NLS_CHARSET_ID('nchar_cs'); END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "873" }, { value = "2000" }]
+
+[[case]]
 name = "NLS_CHARSET_DECL_LEN divides by two only for AL16UTF16, and truncates its numbers"
 manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_DECL_LEN; measured"
 block = "BEGIN :1 := NLS_CHARSET_DECL_LEN(10, 873); :2 := NLS_CHARSET_DECL_LEN(10, 871); :3 := NLS_CHARSET_DECL_LEN(10, 2000); :4 := NLS_CHARSET_DECL_LEN(9, 2000); :5 := NLS_CHARSET_DECL_LEN(10, 2002); :6 := NLS_CHARSET_DECL_LEN(10, 1); :7 := NLS_CHARSET_DECL_LEN(10, 2); :8 := NLS_CHARSET_DECL_LEN(0, 2000); :9 := NLS_CHARSET_DECL_LEN(1, 2000); :10 := NLS_CHARSET_DECL_LEN(10.9, 1); :11 := NLS_CHARSET_DECL_LEN(11.9, 2000); :12 := NLS_CHARSET_DECL_LEN(10, 2000.9); :13 := NLS_CHARSET_DECL_LEN(10, '2000'); :14 := NLS_CHARSET_DECL_LEN('10', 2000); :15 := NLS_CHARSET_DECL_LEN(NULL, 2000); :16 := NLS_CHARSET_DECL_LEN(10, NULL); END;"

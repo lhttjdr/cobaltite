@@ -711,6 +711,12 @@ impl Machine<'_> {
                 // the buffer (amount 10, 5 left, VARCHAR2(5): 5); when it does not fit, an
                 // amount past the end is ORA-21560, and one within the LOB is ORA-06502
                 // "character string buffer too small".
+                if lob.kind != LobType::Blob && !is_raw_buffer(self, &args[3]) && lob.units[start..start + n].iter().any(|u| *u > 0x7F) {
+                    // The size of the buffer is in bytes of the database character set, the
+                    // amount in characters: what Oracle raises where they differ was measured
+                    // in AL32UTF8 only (T0455).
+                    only_in_al32utf8("DBMS_LOB.READ of characters other than ASCII into a text buffer")?;
+                }
                 if let Some(cap) = capacity(self, &args[3]) {
                     if n > cap {
                         if amount as usize > remaining {

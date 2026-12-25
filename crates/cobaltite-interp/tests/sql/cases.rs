@@ -1653,10 +1653,11 @@ fn host_tables_in_blocks_by_the_interpreter() {
 /// Free 23.26.4 has them (ledger T0384-afc.out): the value as it came, with its blanks; a shorter
 /// value which the block gives padded to the bytes; compared blank-padded. A longer one is
 /// ORA-06502, which is USQ051 (6.1.3.2 GUID-EDB24807): refused by default, the SQLCODE of the
-/// database with `measured`; a handler of the block takes it. With NLS_LANG in another set than
-/// AL32UTF8, in which the interpreter counts bytes, USQ051 refuses a block which may give such a
-/// bind a value before it runs by default, and the interpreter at `measured`, as the cut which
-/// Oracle makes then needs the size it gives PL/SQL; a block which only reads such a bind runs.
+/// database with `measured`; a handler of the block takes it. Without `connect` the interpreter
+/// stands for a database in AL32UTF8 and counts the bytes in it (T0455); with NLS_LANG in another
+/// set than the database (JA16SJIS here), USQ051 refuses a block which may give such a bind a
+/// value before it runs by default, and the interpreter at `measured`, as Oracle then gives PL/SQL
+/// a larger CHAR, which no manual sizes; a block which only reads such a bind runs.
 #[test]
 fn charf_host_variables_by_the_interpreter_guid_c6e97cc3() {
     const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
@@ -1707,6 +1708,60 @@ fn charf_host_variables_by_the_interpreter_guid_c6e97cc3() {
     }
     let read = "MOVE 'ab' TO NAME. MOVE 'a' TO NAMES(1). SQL{EXECUTE BEGIN :N := LENGTH(:NAME); :I := LENGTH(:NAMES(1)); END;}. DISPLAY N I.";
     assert_eq!(run(japanese, read), ("+0005+0003\n".to_string(), Ok(0)));
+}
+
+/// USQ056: with `plsql = "interpreter"` and NLS_LANG in another character set than the database
+/// (US7ASCII here, at the AL32UTF8 for which the interpreter stands without `connect`), a block
+/// gives a text bind variable a value longer than the bind of the client, 8191 bytes of US7ASCII.
+/// Oracle Database Free 23.26.4 gives it back cut to them without an error, which no manual tells
+/// (OCI Programmer's Guide 19c, GUID-2A4C92CD; T0455). Refused by default after the block, before
+/// the host variables get a value; with `measured` cut as Oracle does.
+#[test]
+fn a_text_bind_cut_usq056() {
+    let toml = "environment = { NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    // With PICX=VARCHAR2 a PIC X host variable is a text bind (Pro*COBOL Programmer's Guide 10.2,
+    // 14-25); BIG takes the 8191 bytes of the cut value.
+    let run = |procedure: &str| {
+        let text = source(procedure).replace("01 C PIC", "01 BIG PIC X(9000).\n01 C PIC");
+        let (out, result, _) = outcome_with(toml, &text, Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() }));
+        (out, result)
+    };
+    let cut = "DISPLAY 'BEFORE'. SQL{EXECUTE BEGIN :BIG := RPAD('a', 8192, 'b'); END;}. DISPLAY BIG(8190:3) '|' SQLCODE.";
+    let (out, result) = run(cut);
+    assert_eq!(out, "BEFORE\n");
+    let why = result.unwrap_err();
+    assert!(why.contains("gave a text bind variable a value of 8192 bytes") && why.contains("cut to the 8191 bytes of the bind of the client") && why.contains(&unspecified_text("USQ056", None)), "{why}");
+    let (out, result) = with_unspecified("USQ056=measured", || run(cut));
+    assert_eq!((out.as_str(), result), ("BEFORE\nbb |+0000000000\n", Ok(0)));
+    // Within the bind of the client: no point.
+    let within = "SQL{EXECUTE BEGIN :BIG := RPAD('a', 8191, 'b'); END;}. DISPLAY BIG(8190:3) '|' SQLCODE.";
+    assert_eq!(run(within), ("bb |+0000000000\n".to_string(), Ok(0)));
+}
+
+/// USQ056 at a block of dynamic SQL with host tables without ARRAYLEN ... EXECUTE, which is
+/// executed once for each element (Pro*COBOL Programmer's Guide 10.2, 6-13; 19c, 4.1.2.2
+/// GUID-C6E97CC3): each time that cuts a text bind (OCI Programmer's Guide 19c, GUID-2A4C92CD;
+/// T0455) is refused by default before its elements get the cut value; with `measured` cut.
+#[test]
+fn a_text_bind_cut_once_for_each_element_usq056() {
+    let toml = "other-sql = { sqlcode = 0 }\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    // The mock answers PREPARE; the block goes to the interpreter.
+    // PICX=VARCHAR2 makes the PIC X elements text binds (14-25).
+    let run = |procedure: &str| {
+        let text = source(procedure).replace("01 C PIC", "01 BIGS. 05 BT PIC X(9000) OCCURS 2.\n01 C PIC");
+        let (out, result, _) = outcome_with(toml, &text, Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() }));
+        (out, result)
+    };
+    let block = |n: u32| {
+        format!("MOVE \"BEGIN :A := RPAD('a', {n}, 'b'); END;\" TO Q. DISPLAY 'BEFORE'. SQL{{PREPARE S FROM :Q}}. SQL{{EXECUTE S USING :BT}}. DISPLAY BT(1)(8190:3) BT(2)(8190:3) '|' SQLCODE.")
+    };
+    let (out, result) = run(&block(8192));
+    assert_eq!(out, "BEFORE\n");
+    let why = result.unwrap_err();
+    assert!(why.contains("gave a text bind variable a value of 8192 bytes") && why.contains("cut to the 8191 bytes of the bind of the client") && why.contains(&unspecified_text("USQ056", None)), "{why}");
+    let (out, result) = with_unspecified("USQ056=measured", || run(&block(8192)));
+    assert_eq!((out.as_str(), result), ("BEFORE\nbb bb |+0000000000\n", Ok(0)));
+    assert_eq!(run(&block(8191)), ("BEFORE\nbb bb |+0000000000\n".to_string(), Ok(0)));
 }
 
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an

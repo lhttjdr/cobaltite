@@ -675,6 +675,19 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Oracle 在会话之间共享块的游标。以更大绑定解析的子游标保留其大小（V$SQL_BIND_METADATA：之前 CHAR(2000) 绑定的子游标 MAX_LENGTH 为 4000，新文本为 4），之后以较小大小绑定的表即使得到较短的值也报 ORA-06502“host bind array too small”。其他字符集的会话也一样（`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`）。
   - 赋给 CHAR 绑定的值末尾单独的 JA16SJIS 首字节被丢弃（tests/oracle-sjis `blocktable-charf`、`block-4182`）。
 
+<a id="procobol-a-text-bind-cut-usq056-t0455-2026-12-25"></a>
+
+## Pro\*COBOL：文本绑定截断为客户端绑定，USQ056（T0455，2026-12-25）
+
+NLS_LANG 不是数据库字符集时，块给文本绑定变量一个比客户端绑定更长的值会怎样，是 `USQ056` 这一点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)）。
+
+- **手册所说**：上面 `USQ051` 记录中的 OCI 页面 Buffer Expansion During OCI Binding（GUID-2A4C92CD）和 OCI_ATTR_MAXDATA_SIZE（GUID-AD86F080）把 PL/SQL 变量的大小交给 OCI 的估计。Pro\*COBOL Programmer's Guide 19c 6.1.3.2（GUID-EDB24807）写的是比宿主变量长的值如何截断，不是客户端绑定。
+- **检索无果**：与 `USQ051` 相同的手册；没有一本给出客户端字符集不同时 PL/SQL 中 VARCHAR2 绑定的大小。
+- **实测**：Oracle Database Free 23.26.4，经 ODPI-C 以 8191 个字符的 VARCHAR2 绑定，数据库为 AL32UTF8 和 JA16SJIS，NLS_LANG 取 AL32UTF8、UTF8、US7ASCII、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE（`the_size_of_a_text_bind_in_each_character_set_t0455`）：
+  - 客户端绑定为其字符集的 8191 个字符：AL32UTF8 为 32764 字节，UTF8 和 JA16EUC 为 24573，JA16SJIS 为 16382，US7ASCII 为 8191。
+  - NLS_LANG 为数据库字符集：PL/SQL 就是这些字节；更长的值为 ORA-06502。
+  - 其他字符集：PL/SQL 在 AL32UTF8 下为其 3 倍、在 JA16SJIS 下为 2 倍，最多 32767；介于客户端绑定与该大小之间的值截断为客户端绑定以内的整字符返回，不报错（NLS_LANG 为 US7ASCII 时 `RPAD('a', 8192)` 得到 8191 字节）。
+
 <a id="procobol-browser-search-t0424"></a>
 
 ## Pro\*COBOL：EXEC SQL 中的制表符与宿主表的 CHAR 绑定，用浏览器重新检索（T0424，2026-12-25）

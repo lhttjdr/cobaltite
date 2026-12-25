@@ -425,6 +425,13 @@ pub trait Database {
     fn charsets_differ(&self) -> bool {
         false
     }
+    /// After a block of the interpreter of PL/SQL: the bytes of a value which it gave a text bind
+    /// variable, and the bytes of the bind of the client to which it cut it, as Oracle does where
+    /// NLS_LANG is not the database character set (USQ056, `to_database::usq056_after`). Taken, so
+    /// that the next block starts without one. `None` for the others.
+    fn text_cut(&mut self) -> Option<(usize, u32)> {
+        None
+    }
 }
 
 /// The language and territory of each session, from NLS_LANG of the description of the input,
@@ -952,6 +959,10 @@ impl Database for Logged {
 
     fn charsets_differ(&self) -> bool {
         self.inner.charsets_differ()
+    }
+
+    fn text_cut(&mut self) -> Option<(usize, u32)> {
+        self.inner.text_cut()
     }
 }
 

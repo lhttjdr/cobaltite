@@ -1089,6 +1089,95 @@ fn cstop_abnormal_end_rolls_back_kzt1742952534548() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// USQ056 with the database: `plsql = "interpreter"`, NLS_LANG in US7ASCII at this database in
+/// AL32UTF8, a block which inserts a row and gives a text bind variable a value of 8192 bytes, one
+/// more than the bind of the client. Oracle Database Free 23.26.4 gives it back cut to 8191 bytes
+/// without an error (OCI Programmer's Guide 19c, GUID-2A4C92CD; T0455). By default the run is
+/// refused after the block, and the row which the block inserted is not kept, as for every refusal
+/// (Pro*COBOL Developer's Guide 26, 3.5, 3.6: what a program which ends unusually did not commit is
+/// rolled back); with `measured` the value is cut as Oracle does, and the program commits the row. TXT, a
+/// PIC X with PICX=VARCHAR2, is a text bind (Pro*COBOL Programmer's Guide 10.2, 14-25).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_text_bind_cut_by_the_interpreter_usq056() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute(&"DROP TABLE CBL_USQ056".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_USQ056 (N NUMBER(4))".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-usq056-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. USQ056.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 TXT PIC X(9000).",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "    EXEC SQL EXECUTE BEGIN INSERT INTO CBL_USQ056 VALUES (1);",
+        "    :TXT := RPAD('a', 8192, 'b'); END;",
+        "    END-EXEC.",
+        "    DISPLAY \"GIVEN \" TXT(8190:3) \"|\".",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("usq056.cbl");
+    fs::write(&source, lines.map(|l| format!("       {l}\n")).concat()).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"interpreter\"\n")).unwrap();
+    let run = |level: Option<&str>| {
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", "PICX=VARCHAR2"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap()
+    };
+    // The rows kept, once the session of the program is over (the table can be locked).
+    let mut kept = || {
+        let locked = (0..40).any(|_| {
+            let done = db.execute(&"LOCK TABLE CBL_USQ056 IN EXCLUSIVE MODE NOWAIT".into(), &mut []).is_ok();
+            if !done {
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
+            done
+        });
+        assert!(locked, "the transaction of the program is still open");
+        let found = db.execute(&"DELETE FROM CBL_USQ056".into(), &mut []).unwrap();
+        db.commit().unwrap();
+        found
+    };
+    let refused = run(None);
+    let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(refused.stdout.is_empty() && !refused.status.success(), "{}", shown(&refused));
+    assert!(errors.contains("a value of 8192 bytes") && errors.contains("USQ056 unspecified.sql.block-text-bind-cut"), "{}", shown(&refused));
+    assert_eq!(kept(), 0);
+    let measured = run(Some("USQ056=measured"));
+    assert_eq!(String::from_utf8_lossy(&measured.stdout), "GIVEN bb |\n", "{}", shown(&measured));
+    assert!(measured.status.success() && String::from_utf8_lossy(&measured.stderr).contains("USQ056"), "{}", shown(&measured));
+    assert_eq!(kept(), 1);
+    db.execute(&"DROP TABLE CBL_USQ056".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// `lint.sql.host-length` with the database of `--input` (docs/using/lint.md): the character host
 /// variables of SELECT ... INTO are compared with CHAR_LENGTH of the VARCHAR2 and CHAR columns of
 /// ALL_TAB_COLUMNS; a wrong password is a mistake of the environment, exit code 3.

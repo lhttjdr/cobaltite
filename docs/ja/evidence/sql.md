@@ -675,6 +675,19 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - Oracle はブロックのカーソルをセッションの間で共有する。より大きなバインドで解析された子カーソルはその大きさを保ち（V$SQL_BIND_METADATA：以前の CHAR(2000) のバインドの子は MAX_LENGTH 4000、新しいテキストでは 4）、小さくバインドした表は短い値でも ORA-06502「host bind array too small」になる。別の文字セットのセッションも同じ（`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`）。
   - CHAR のバインドに与えた値の末尾にある JA16SJIS の第 1 バイトだけのものは捨てられる（tests/oracle-sjis `blocktable-charf`、`block-4182`）。
 
+<a id="procobol-a-text-bind-cut-usq056-t0455-2026-12-25"></a>
+
+## Pro\*COBOL：クライアントのバインドまで切られるテキストのバインド、USQ056（T0455、2026-12-25）
+
+NLS_LANG がデータベース文字セットでないとき、ブロックがテキストのバインド変数にクライアントのバインドより長い値を与えるとどうなるかは点 `USQ056` です（[マニュアルが定めていない動作](../unspecified-behaviour.md#exec-sql-の点)）。
+
+- **マニュアルの記述**：上の `USQ051` の記録の OCI のページ Buffer Expansion During OCI Binding（GUID-2A4C92CD）と OCI_ATTR_MAXDATA_SIZE（GUID-AD86F080）は、PL/SQL 変数の大きさを OCI の見積もりに任せています。Pro\*COBOL Programmer's Guide 19c 6.1.3.2（GUID-EDB24807）はホスト変数より長い値の切り方で、クライアントのバインドのことではありません。
+- **検索して見つからなかったもの**：`USQ051` と同じガイド。クライアントの文字セットが異なるときの PL/SQL での VARCHAR2 バインドの大きさを書いたものはありません。
+- **実測**：Oracle Database Free 23.26.4、ODPI-C で 8191 文字の VARCHAR2 バインド、データベースは AL32UTF8 と JA16SJIS、NLS_LANG は AL32UTF8、UTF8、US7ASCII、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE（`the_size_of_a_text_bind_in_each_character_set_t0455`）：
+  - クライアントのバインドはその文字セットの 8191 文字：AL32UTF8 で 32764 バイト、UTF8 と JA16EUC で 24573、JA16SJIS で 16382、US7ASCII で 8191。
+  - NLS_LANG がデータベース文字セット：PL/SQL はそのバイト数で、それより長い値は ORA-06502。
+  - ほかの文字セット：PL/SQL は AL32UTF8 ではその 3 倍、JA16SJIS では 2 倍で最大 32767。クライアントのバインドとその大きさの間の値は、クライアントのバインドに収まる文字単位で切られてエラーなしに戻ります（NLS_LANG が US7ASCII なら `RPAD('a', 8192)` は 8191 バイト）。
+
 <a id="procobol-browser-search-t0424"></a>
 
 ## Pro\*COBOL：EXEC SQL のタブとホスト表の CHAR バインド、ブラウザによる再検索（T0424、2026-12-25）

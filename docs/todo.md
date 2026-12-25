@@ -217,12 +217,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
     Method 4 have it in the order of the machine, as SQLLIB reads it (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C;
     [sql.md](using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)). The order has to reach `ansi_typed` of
     cobaltite-description and `ansiTyped` of CobolSql.java at run time (T0445).
-44. The PL/SQL interpreter counts the bytes of a CHAR (and VARCHAR2) in AL32UTF8. With NLS_LANG and the database of
-    `connect` in one other set (JA16SJIS for both, the production setup), a block which may give a CHARF host
-    variable or table element a value is refused at every level, as the interpreter cannot give it the CHAR of the
-    bytes in that set which Oracle gives it (Pro\*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; T0391). Count
-    the bytes of texts in the set of the database, then lift the refusal (`charf_given_unsized` of
-    sql/interpreted.rs; test `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`) (T0455).
 
 Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what is refused. The directive is read and its options are
 checked ([compatibility.md](dialects/compatibility/README.md#cobsql-of-micro-focus)); to be done, each with a test that names its
