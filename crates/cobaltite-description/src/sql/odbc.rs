@@ -44,19 +44,36 @@ pub struct Called {
 
 /// A parameter, of one host variable: its text, `None` for NULL; a number as its digits, with
 /// a point and a sign where it has them. `fixed`: a text as fixed-length data (SQL_CHAR), as
-/// PICXBINDING has a PIC X host variable go (ski1742952487030), else as SQL_VARCHAR.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// PICXBINDING has a PIC X host variable go (ski1742952487030), else as SQL_VARCHAR. `raw`: it goes
+/// as what the host variable holds, not as a text; NULL is still `value` of `None`.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Param {
     pub value: Option<String>,
     pub number: bool,
     pub fixed: bool,
+    pub raw: Option<Raw>,
+}
+
+/// What a host variable holds, which goes to the driver as it is, by the table of SQL/COBOL Data Type
+/// Mappings (uie1742952528511 of Visual COBOL 12.0, HRDBRHESQL13 of 11.0): COMP-1 as SQL_REAL
+/// (SQL_C_FLOAT), COMP-2 as SQL_DOUBLE (SQL_C_DOUBLE), and SQL TYPE BINARY(n) as SQL_BINARY(n)
+/// (SQL_C_BINARY), with "no data conversion" (固定長バイナリ文字列, GUID-54084BF1 of 11.0).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Raw {
+    Real(f32),
+    Double(f64),
+    Binary(Vec<u8>),
 }
 
 /// What a column of a row is, by its SQL type (SQLDescribeCol).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ColumnKind {
-    /// SQL_DECIMAL, SQL_NUMERIC, the integers and the floating point types.
+    /// SQL_DECIMAL, SQL_NUMERIC and the integers.
     Number,
+    /// SQL_FLOAT, SQL_REAL and SQL_DOUBLE: as SQL_C_DOUBLE for COMP-1 and COMP-2, so that they get the
+    /// value as it is (uie1742952528511 of Visual COBOL 12.0), and as the text of the driver for the
+    /// others ([`Odbc::as_doubles`]).
+    Float,
     /// The characters, and every type which is not another one here.
     Text,
     /// SQL_TYPE_DATE, SQL_TYPE_TIME and SQL_TYPE_TIMESTAMP, which OpenESQL puts into a PIC X
@@ -72,9 +89,10 @@ impl ColumnKind {
     /// The kind of an SQL type of ODBC, as SQLDescribeCol gives it.
     pub fn of_sql_type(t: i16) -> ColumnKind {
         match t {
-            // SQL_NUMERIC, SQL_DECIMAL, SQL_INTEGER, SQL_SMALLINT, SQL_FLOAT, SQL_REAL, SQL_DOUBLE,
-            // SQL_BIGINT, SQL_TINYINT, SQL_BIT.
-            2 | 3 | 4 | 5 | 6 | 7 | 8 | -5 | -6 | -7 => ColumnKind::Number,
+            // SQL_NUMERIC, SQL_DECIMAL, SQL_INTEGER, SQL_SMALLINT, SQL_BIGINT, SQL_TINYINT, SQL_BIT.
+            2 | 3 | 4 | 5 | -5 | -6 | -7 => ColumnKind::Number,
+            // SQL_FLOAT, SQL_REAL, SQL_DOUBLE.
+            6 | 7 | 8 => ColumnKind::Float,
             // SQL_TYPE_DATE, SQL_TYPE_TIME, SQL_TYPE_TIMESTAMP, and SQL_DATE, SQL_TIME,
             // SQL_TIMESTAMP of ODBC 2.
             91 | 9 => ColumnKind::Date,
@@ -86,7 +104,10 @@ impl ColumnKind {
     }
 }
 
-/// A column of a row: its text as SQL_C_CHAR gives it, `None` for NULL.
+/// A column of a row: its text as SQL_C_CHAR gives it, `None` for NULL; of a binary column the bytes
+/// which SQL_C_BINARY gives, as two hexadecimal digits each; of a floating point column which
+/// [`Odbc::as_doubles`] asks for, the double which SQL_C_DOUBLE gives, as the shortest digits which give
+/// it again, with an exponent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Column {
     pub value: Option<String>,
@@ -132,6 +153,9 @@ pub trait Odbc {
     fn open(&mut self, cursor: &str, text: &str, params: &[Param]) -> Odbced<Called>;
     /// The next row of an open cursor, `None` after the last.
     fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)>;
+    /// The floating point columns (by their index from 0) which the fetches of an open cursor after
+    /// this give as SQL_C_DOUBLE; the others come as text.
+    fn as_doubles(&mut self, cursor: &str, columns: &[usize]);
     /// Whether a cursor is open: not after CONNECT RESET of its connection.
     fn is_open(&self, cursor: &str) -> bool;
     /// Closes a cursor; nothing if it is not open.

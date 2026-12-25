@@ -10,7 +10,7 @@ use odbc_sys::{
     Nullability, ParamType, Pointer, SqlDataType, SqlReturn, StatementAttribute, ULen, NULL_DATA,
 };
 
-use super::{Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnostic, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Scrolling};
+use super::{Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnostic, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Raw, Scrolling};
 
 // SQLSetCursorName of ODBC 1.0 and later ("SQLSetCursorName", ODBC 3 reference), which odbc-sys does not
 // declare; the library of the driver manager, which odbc-sys links, has it.
@@ -30,6 +30,8 @@ struct Cursor {
     /// The cursor name of ODBC which it was given.
     name: Option<String>,
     kinds: Vec<ColumnKind>,
+    /// The floating point columns which come as SQL_C_DOUBLE ([`Odbc::as_doubles`]).
+    doubles: Vec<usize>,
     _params: Bound,
 }
 
@@ -74,6 +76,21 @@ fn got(r: i16, indicator: Len, buffer: &[u8]) -> Result<(usize, bool), String> {
         NO_TOTAL if r == 1 => Ok((room, true)),
         NO_TOTAL => Ok((buffer[..room].iter().position(|&b| b == 0).unwrap_or(room), false)),
         n => Err(format!("the driver gave the length {n} for a column, which is neither a length, SQL_NULL_DATA nor SQL_NO_TOTAL")),
+    }
+}
+
+/// As [`got`], for SQL_C_BINARY, whose data has no NUL at the end, so that all of the buffer is
+/// data: a length which fits is that of the indicator; a longer one, and SQL_NO_TOTAL with
+/// SUCCESS_WITH_INFO, fill the buffer and go on in the next call ("SQLGetData", ODBC 3 reference).
+/// SQL_NO_TOTAL with SQL_SUCCESS, which tells neither the length nor an end, and another negative
+/// length are refused.
+fn got_bytes(r: i16, indicator: Len, buffer: &[u8]) -> Result<(usize, bool), String> {
+    let room = buffer.len();
+    match indicator {
+        n if (0..=room as Len).contains(&n) => Ok((n as usize, r == 1)),
+        n if n > room as Len => Ok((room, true)),
+        NO_TOTAL if r == 1 => Ok((room, true)),
+        n => Err(format!("the driver gave the length {n} for a binary column, which is neither a length, SQL_NULL_DATA nor SQL_NO_TOTAL with more to come")),
     }
 }
 
@@ -208,26 +225,36 @@ impl Driver {
     fn bind(statement: HStmt, params: &[Param]) -> Odbced<Bound> {
         let mut bound = Bound { buffers: Vec::with_capacity(params.len()), lengths: vec![0; params.len()] };
         for p in params {
-            bound.buffers.push(p.value.as_deref().unwrap_or_default().as_bytes().to_vec());
+            bound.buffers.push(match &p.raw {
+                Some(Raw::Real(v)) => v.to_ne_bytes().to_vec(),
+                Some(Raw::Double(v)) => v.to_ne_bytes().to_vec(),
+                Some(Raw::Binary(b)) => b.clone(),
+                None => p.value.as_deref().unwrap_or_default().as_bytes().to_vec(),
+            });
         }
         for (i, p) in params.iter().enumerate() {
             let length = bound.buffers[i].len();
             bound.lengths[i] = if p.value.is_some() { length as Len } else { NULL_DATA };
-            // A number as SQL_DECIMAL of its digits, a text as SQL_CHAR or SQL_VARCHAR.
-            let (sql_type, size, digits) = match (&p.value, p.number) {
-                (Some(v), true) => {
+            // A number as SQL_DECIMAL of its digits, a text as SQL_CHAR or SQL_VARCHAR; COMP-1, COMP-2
+            // and SQL TYPE BINARY as they are (`Raw`): SQL_REAL with the column size 7 and SQL_DOUBLE
+            // with 15, their precisions ("Column Size", appendix D of the ODBC 3 reference).
+            let (c_type, sql_type, size, digits) = match (&p.raw, &p.value, p.number) {
+                (Some(Raw::Real(_)), ..) => (CDataType::Float, SqlDataType::REAL, 7, 0),
+                (Some(Raw::Double(_)), ..) => (CDataType::Double, SqlDataType::DOUBLE, 15, 0),
+                (Some(Raw::Binary(_)), ..) => (CDataType::Binary, SqlDataType::EXT_BINARY, length.max(1) as ULen, 0),
+                (None, Some(v), true) => {
                     let whole = v.trim_start_matches(['-', '+']);
                     let all = whole.chars().filter(char::is_ascii_digit).count().max(1);
                     let scale = whole.split_once('.').map_or(0, |(_, f)| f.len());
-                    (SqlDataType::DECIMAL, all as ULen, scale as i16)
+                    (CDataType::Char, SqlDataType::DECIMAL, all as ULen, scale as i16)
                 }
-                (None, true) => (SqlDataType::DECIMAL, 1, 0),
-                (_, false) => (if p.fixed { SqlDataType::CHAR } else { SqlDataType::VARCHAR }, length.max(1) as ULen, 0),
+                (None, None, true) => (CDataType::Char, SqlDataType::DECIMAL, 1, 0),
+                (None, _, false) => (CDataType::Char, if p.fixed { SqlDataType::CHAR } else { SqlDataType::VARCHAR }, length.max(1) as ULen, 0),
             };
             let buffer = bound.buffers[i].as_mut_ptr() as Pointer;
             // SAFETY: the buffer and its length stay in `bound`, which lives as long as the statement.
             let r = unsafe {
-                odbc_sys::SQLBindParameter(statement, (i + 1) as u16, ParamType::Input, CDataType::Char, sql_type, size, digits, buffer, length as Len, &mut bound.lengths[i])
+                odbc_sys::SQLBindParameter(statement, (i + 1) as u16, ParamType::Input, c_type, sql_type, size, digits, buffer, length as Len, &mut bound.lengths[i])
             };
             checked(r, HandleType::Stmt, statement.as_handle())?;
         }
@@ -396,7 +423,7 @@ impl Driver {
             kinds.push(ColumnKind::of_sql_type(sql_type.0));
         }
         self.touch(&connection);
-        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, _params: bound });
+        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, doubles: Vec::new(), _params: bound });
         Ok(done)
     }
 
@@ -427,13 +454,25 @@ impl Driver {
         }
         let mut row = Vec::new();
         for (i, &kind) in c.kinds.iter().enumerate() {
+            if kind == ColumnKind::Float && c.doubles.contains(&i) {
+                let mut double = 0f64;
+                let mut indicator: Len = 0;
+                // SAFETY: the buffer is a f64, as SQL_C_DOUBLE writes.
+                let r = unsafe { odbc_sys::SQLGetData(statement, (i + 1) as u16, CDataType::Double, &mut double as *mut f64 as Pointer, 8, &mut indicator) };
+                checked(r, HandleType::Stmt, statement.as_handle())?;
+                row.push(Column { value: (indicator != NULL_DATA).then(|| format!("{double:e}")), kind });
+                continue;
+            }
             let mut value: Vec<u8> = Vec::new();
             let mut null = false;
+            // A binary column as its bytes, which SQL_C_BINARY gives with no NUL at the end.
+            let binary = kind == ColumnKind::Binary;
             loop {
                 let mut buffer = vec![0u8; 8192];
                 let mut indicator: Len = 0;
+                let c_type = if binary { CDataType::Binary } else { CDataType::Char };
                 // SAFETY: the buffer is as long as is passed.
-                let r = unsafe { odbc_sys::SQLGetData(statement, (i + 1) as u16, CDataType::Char, buffer.as_mut_ptr() as Pointer, buffer.len() as Len, &mut indicator) };
+                let r = unsafe { odbc_sys::SQLGetData(statement, (i + 1) as u16, c_type, buffer.as_mut_ptr() as Pointer, buffer.len() as Len, &mut indicator) };
                 match r.0 {
                     100 => break,
                     0 | 1 => {
@@ -441,7 +480,7 @@ impl Driver {
                             null = true;
                             break;
                         }
-                        let (n, more) = got(r.0, indicator, &buffer).map_err(OdbcError::Refused)?;
+                        let (n, more) = if binary { got_bytes(r.0, indicator, &buffer) } else { got(r.0, indicator, &buffer) }.map_err(OdbcError::Refused)?;
                         value.extend_from_slice(&buffer[..n]);
                         if !more {
                             break;
@@ -453,7 +492,8 @@ impl Driver {
                     }
                 }
             }
-            row.push(Column { value: (!null).then(|| String::from_utf8_lossy(&value).into_owned()), kind });
+            let text = |v: &[u8]| if binary { v.iter().map(|b| format!("{b:02X}")).collect() } else { String::from_utf8_lossy(v).into_owned() };
+            row.push(Column { value: (!null).then(|| text(&value)), kind });
         }
         Ok((Some(row), done))
     }
@@ -571,6 +611,12 @@ impl Odbc for Driver {
 
     fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)> {
         self.fetched(cursor, None)
+    }
+
+    fn as_doubles(&mut self, cursor: &str, columns: &[usize]) {
+        if let Some(c) = self.cursors.get_mut(cursor) {
+            c.doubles = columns.to_vec();
+        }
     }
 
     fn open_as(&mut self, cursor: &str, text: &str, params: &[Param], how: &Opening) -> Odbced<Called> {
@@ -849,5 +895,19 @@ mod tests {
         assert_eq!(got(0, NO_TOTAL, &buffer), Ok((3, false)));
         assert_eq!(got(0, NO_TOTAL, b"abcdefgh"), Ok((7, false)));
         assert_eq!(got(0, -7, &buffer), Err("the driver gave the length -7 for a column, which is neither a length, SQL_NULL_DATA nor SQL_NO_TOTAL".into()));
+    }
+
+    /// The same for SQL_C_BINARY, which ends with no NUL, so that all of the buffer is data; SQL_NO_TOTAL
+    /// with SQL_SUCCESS tells no end and is refused. psqlODBC gives the length of a binary column, so the
+    /// others are tested here.
+    #[test]
+    fn lengths_of_sqlgetdata_of_binary_columns() {
+        let buffer = [0u8; 8];
+        assert_eq!(got_bytes(0, 3, &buffer), Ok((3, false)));
+        assert_eq!(got_bytes(0, 8, &buffer), Ok((8, false)));
+        assert_eq!(got_bytes(1, 20, &buffer), Ok((8, true)));
+        assert_eq!(got_bytes(1, NO_TOTAL, &buffer), Ok((8, true)));
+        assert!(got_bytes(0, NO_TOTAL, &buffer).unwrap_err().contains("for a binary column"));
+        assert!(got_bytes(0, -7, &buffer).unwrap_err().contains("the length -7"));
     }
 }
