@@ -389,7 +389,11 @@ impl Lowerer<'_> {
     /// or national, but for figurative constants, which are one character of the class of the
     /// others, alphanumeric if all are; none is numeric, nor a figurative constant with ALL; and
     /// the value has 160 characters at most for Micro Focus. cobc 3.2 does the same, but for that
-    /// length (measured), so GnuCOBOL takes these rules too.
+    /// length (measured), so GnuCOBOL takes these rules too, and for ZERO, ZEROS and ZEROES: it
+    /// refuses `'A' & ZERO`, `'A'&ZERO`, `'A'-ZERO`, `'A'-ZEROS` and `ZERO & 'A'` ("only literals
+    /// with the same category can be concatenated"), but takes SPACE, QUOTE and HIGH-VALUE there
+    /// (measured 2026-12-25; T0480). Micro Focus takes ZERO as the character 0 (`DISPLAY ZERO &
+    /// ZERO` shows 00, by the rule above).
     fn joined_literals(&self, node: &Rc<Tree>) -> Result<Operand> {
         let mut parts = Vec::new();
         for n in nodes(node) {
@@ -419,6 +423,10 @@ impl Lowerer<'_> {
             }
             let operand = operand?;
             operands.push((operand, p));
+        }
+        let is_gnucobol = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC");
+        if let Some((_, p)) = operands.iter().find(|(o, _)| is_gnucobol && matches!(o, Operand::Figurative(Figurative::Zero))) {
+            return error(p, format!("{} is numeric, and a concatenation expression of GnuCOBOL joins only literals of the same category", text_of(p)));
         }
         let is_national = operands.iter().any(|(o, _)| matches!(o, Operand::National(_)));
         let mut value = Vec::new();

@@ -230,6 +230,11 @@ cobc 3.2、2026-12-23 に `-std=default`、`mf`、`ibm`、`cobol85`、`acu` で�
 | `DISPLAY 'A'- 'B'`、`"A"-'B'`、`'A'-X'42'`、`'A'-'B'-'C'`、`'A'-'B'&'C'`、`'A'&'B'-'C'`、`'A'-QUOTE` | 受け付ける：AB、AB、AB、ABC、ABC、ABC、A" |
 | `DISPLAY 'A' -'B'`、`'A' - 'B'`、`X'41'-'B'`、`Z'A'-'B'`；`'A'-ZERO`、`'A'-N'B'` | 拒否：構文エラー；「only literals with the same category can be concatenated」 |
 | `COMPUTE A = C*2`、`C/2`、`C**2`、`C*C`、`C +C`、`C *C`、`C* 2`、`C+ 2`、`C- 2`、`C -C`、`(C)*2`、`(C)+C` | 受け付ける |
+| `DISPLAY 'A'-  'B'`、`'A'- X'42'`、`NC'A'-N'B'`、`'AB'-'C'- 'D'`、`DISPLAY'A'-'B'`、`VALUE'A'-'B'`、`'A'- *> c` と次の行の `'B'`（2026-12-25） | 受け付ける：AB、AB、AB、ABCD、AB、AB、AB |
+| `DISPLAY NX'41'-N'B'`、`X'41'- 'B'`；`MOVE ALL'A'-'B' TO B`、`MOVE ALL 'A' & 'B' TO B`（2026-12-25） | 拒否：「unexpected -」；「unexpected &」 |
+| `DISPLAY 'A' & ZERO`、`'A'&ZERO`、`'A'-ZEROS`、`ZERO & 'A'`；`'A' & SPACE`、`'A' & QUOTE`、`'A' & HIGH-VALUE`（2026-12-25） | 拒否：「only literals with the same category can be concatenated」；受け付ける |
+| `COMPUTE A = C-  C`、`(C- 2) * 3`、`A1- 2`、`MOVE 1 TO E(C- 1)`；`DISPLAY C- 2`（2026-12-25） | 受け付ける；拒否：「unexpected -」 |
+| `IF C=5`、`C>4`、`C= 5`、`C<>4`、`C>=5`、`C NOT=4`（2026-12-25） | 受け付ける |
 | `MOVE 'Q' TO E(C+1)`、`E(C +1)`、`E(C+C+1)`、E は 1 次元 | 拒否：「'E' requires one subscript」 |
 | `MOVE 'Q' TO E(C+ 1)`、`E(C + 1)`、`E(C+C)`；`E2(C+1)`、E2 は 2 次元 | 受け付ける；`E2(C, 1)` |
 | `ADD V TO A` の登録集に対する `COPY ... REPLACING V BY 1,5`、`BY 1.5`、`BY ,5`、DECIMAL-POINT IS COMMA あり | 文字列として受け付ける：1,50；`ADD 1.5` が拒否されるので拒否；0,50 |
@@ -249,20 +254,39 @@ COPY 文の定数の小数点は、DECIMAL-POINT IS COMMA があっても終止�
 
 - したがって `GC` で `DISPLAY 'A'-'B'` は AB、`'A'-'B'-'C'` は ABC を表示し、`DISPLAY 'A'-1` は数字を含む連結式と同じくプログラムの変換時に拒否する。以前の `GC` は 2 つの定数として受け付けていた。
 - `'A' -'B'`、`X'41'-'B'`、`Z'A'-'B'` は cobc と同じく拒否する（上表）。
-- 未解決：`'A'- 'B'`。cobc は AB を表示する。パーサーは負号とその後の空白を浮動定数継続標識（ISO/IEC 1989:2002 6.1.2 と 6.2.4）と読み、それで行が終わる（[todo](../../../todo.md#separators-of-literals)）。
-- テスト：`crates/cobaltite-parser/tests/dialects.rs` の `a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol`、`crates/cobaltite-interp/tests/programs.rs` の `a_minus_sign_after_a_closing_quote_concatenates`、`crates/cobaltite-java/tests/gnucobol.rs` の `a_minus_sign_after_a_closing_quote`（Java でも同じ結果）。
+- `'A'- 'B'` も cobc と同じく AB を表示する（T0480）。終了引用符の直後の負号が浮動定数継続標識になるのは行末にあるときだけである：行はそこで定数の中で「terminates within」し、継続標識の後に行内注記を置いてはならない（ISO/IEC 1989:2002 6.2.4 と 6.1.2.1 の構文規則 2b）。以前は場所にかかわらず負号とその後の空白を継続標識とし、行の残りが失われていた。
+- 開始引用符の直前の語（`VALUE'A'-'B'` や `DISPLAY'A'-'B'` の場合）は接頭辞ではなく、`NC` は `N` と同じく各国語の接頭辞である。ほかの接頭辞（`X`、`NX` など）の後の負号は cobc と同じく拒否する。
+- `GC` では `ALL` は連結式を取らない：厳格モードは `MOVE ALL'A'-'B' TO B` と `MOVE ALL 'A' & 'B' TO B` を報告する。cobc はこれらを拒否する。
+- テスト：`crates/cobaltite-parser/tests/dialects.rs` の `a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol`、`crates/cobaltite-interp/tests/programs.rs` の `a_minus_sign_after_a_closing_quote_concatenates` と `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`、`crates/cobaltite-java/tests/gnucobol.rs` の `a_minus_sign_after_a_closing_quote`（Java でも同じ結果）；`crates/cobaltite-core/src/sources/separation.rs` の `separation`。
+
+`GC` は連結式の中の ZERO、ZEROS、ZEROES を、cobc 3.2 と同じくプログラムの変換時に拒否する（「only literals with the same category can be concatenated」；T0480）。
+
+- したがって `'A' & ZERO`、`'A'-ZERO`、`ZERO & 'A'` は拒否し、SPACE、QUOTE、HIGH-VALUE は cobc と同じく受け付ける（上表）。
+- Micro Focus は ZERO をほかのオペランドと同じ字類の 1 文字とする（HRLHLHCLANU014F006）：`DISPLAY ZERO & ZERO` は 00 を表示する。
+- テスト：`crates/cobaltite-interp/tests/programs.rs` の `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`。
 
 2 項算術演算子は、隣が何であっても前後に空白を置く。相対添字の演算子も同じである（T0462）。厳格モードは `GC` 以外のすべての方言で `C+C`、`C+ 2`、`C +C`、`C*2`、`(C)*2`、`E(C+ 1)` を報告する。
 
 - ISO/IEC 1989:2002 8.7.1（p. 120）：演算子は「shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis」；Micro Focus HRLHLPDF603S001；IBM Enterprise COBOL 6.4 Language Reference p. 267、相対添字は p. 74：「The operators + and - must be preceded and followed by a space」；ほかのベンダーのページは上の「符号の直後の数字」の段落を参照。
-- cobc 3.2 はすべて受け付ける（上表）ので、`GC` はこれらを受け付ける。未解決：`GC` は `C- 2` を拒否する。パーサーがそこで語 `C-` を読むため（[todo](../../../todo.md#separators-of-literals)）。
+- cobc 3.2 はすべて受け付ける（上表）ので、`GC` はこれらを受け付ける。
+- `C- 2` は cobc の読み方と同じく `C` から 2 を引く式であり、ほかの方言の厳格モードはこれを報告する（T0480）。語はハイフンで終わらない（ISO/IEC 1989:2002 8.3.1.1）ので、語の末尾のハイフンの後に同じ行で空白とほかのテキストが続けば、そのハイフンは区切り文字である。行末ではハイフンは語に残り、その語は継続行に続くことがある。以前のパーサーは `C-` を 1 語と読み、それを拒否していた。
+- 両側に空白のない `E(C+1)` は `GC` 以外のすべての方言で報告する（T0480、T0462 のレビューから）。
 - テスト：`an_arithmetic_operator_has_a_space_before_and_after_it`。
+
+文字で書く関係演算子は前後に空白を置き、厳格モードは `GC` 以外のすべての方言で `C=1`、`C= 1`、`C =1`、`C>=1`、`C NOT=1`、`(C)=1` を報告する（T0480）。
+
+- ISO/IEC 1989:2002 8.7.5（p. 120）：「A space shall precede and follow each reserved word of the relational operator」。`>`、`<`、`=`、`>=`、`<=` は予約語である（8.3.1.1.3.1）；Micro Focus HRLHLHPDF60A；IBM Enterprise COBOL 6.4 Language Reference p. 273：「Each relational operator must be preceded and followed by a space」。ほかのベンダーでは関係文字は区切り文字ではない（ページは上の「符号の直後の数字」の段落を参照）。
+- `1=C` と `'A'=B` は以前から報告していた（T0316）が、演算子の前が名前か右括弧のときは報告していなかった。
+- 直前には左括弧を置いてよい。OS/VS COBOL の `IF A (= 'X' OR > 'Y')`（HRLHLHPDF60Q）のとおりで、区切り文字の後の空白は任意である（ISO/IEC 1989:2002 8.3.2 の規則 9）；テスト `micro_focus_has_these_with_the_words_of_ibm`。
+- cobc 3.2 はすべて受け付ける（上表）ので、`GC` はこれらを受け付ける。
+- テスト：`a_relational_operator_has_a_space_before_and_after_it`。
 
 `GC` では、名前の直後の符号と数字は定数を始めるので、`E(C+1)` は `C` と `+1` の 2 つの添字を持つ。cobc 3.2 の読み方と同じである（T0462）。
 
 - 方言が決め、コマンドラインとバックエンドは方言に従って解析する：1 次元の表はそのため拒否し（「E needs 1 subscripts, not 2」）、2 次元の表の `E2(C+1)` は `E2(C, 1)` である。`E(C+ 1)` はそこでは cobc と同じく相対添字である。
 - ほかの方言と、方言を指定しない解析では相対添字であり、厳格モードは足りない空白を報告する。
 - テスト：`crates/cobaltite-parser/tests/dialects.rs` の `a_sign_with_digits_after_a_name_is_a_subscript_for_gnucobol` と `crates/cobaltite-interp/tests/programs.rs` の `a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol`。
+- Java ではまだ照合していない：Java の照合テストはソースを方言なしで解析する（`crates/cobaltite-java/tests/common/mod.rs`）ので、そこでは `E(C+1)` は `GC` の 2 つの添字ではなく相対添字である。翻訳はインタープリターと同じ変換後のプログラムから始まるので、欠けているのはテストの仕組みだけである。
 
 ## 注 24：GOBACK の GIVING と RETURNING の後に書けるもの
 

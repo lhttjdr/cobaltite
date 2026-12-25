@@ -74,7 +74,14 @@ fn tokens_match_java() {
         let stem = name.trim_end_matches(".txt");
         let text = std::fs::read_to_string(&input).unwrap();
         for mode in ["basic", "lines", "lines-nonsticky", "bash"] {
-            let expected = std::fs::read_to_string(dir.join("expected").join(format!("{}.{}", stem, mode))).unwrap();
+            // Where Java is wrong, `<stem>.<mode>.corrected` has the tokens instead (T0480): in
+            // quotes.txt, "abc"- with more text after it on the line is no floating literal
+            // continuation indicator, which ends its line (ISO/IEC FCD 1989:2001 6.2.4, p. 25);
+            // in fullwidth.txt, WORD-WITH-DASHES- before a space and more text ends at its last
+            // letter, as a word does not end with a hyphen (8.3.1.1, p. 68).
+            let file = dir.join("expected").join(format!("{}.{}", stem, mode));
+            let corrected = file.with_file_name(format!("{}.{}.corrected", stem, mode));
+            let expected = std::fs::read_to_string(&corrected).or_else(|_| std::fs::read_to_string(&file)).unwrap();
             let mut source = source_for(mode, Rc::from(name.as_str()), &text);
             let mut actual = String::new();
             // Java adds this character to texts ending in a partial line

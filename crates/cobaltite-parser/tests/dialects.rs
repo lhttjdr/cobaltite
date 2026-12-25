@@ -1154,9 +1154,16 @@ fn nodes_named(tree: &Rc<Tree>, name: &str) -> usize {
 /// `"A"-'B'` and `'A'-X'42'`, `ABC` for `'A'-'B'-'C'`, `'A'-'B'&'C'` and `'A'&'B'-'C'`, and `A"` for
 /// `'A'-QUOTE`; it refuses `'A' -'B'`, `'A' - 'B'`, `X'41'-'B'` and `Z'A'-'B'` (measured 2026-12-25).
 /// No other dialect has it: a closing quote has a separator after it ([MF] Separators HRLHLHCLANU904;
-/// ISO/IEC 1989:2002 8.3.2, p. 83), and the minus sign is none. Not here: `'A'- 'B'`, which cobc shows as AB,
-/// where the minus sign and the space after it are a floating literal continuation indicator (ISO/IEC
-/// 1989:2002 6.2.4; `string` of cobaltite_core::sources::separation), an open point.
+/// ISO/IEC 1989:2002 8.3.2, p. 83), and the minus sign is none.
+/// T0480, measured with cobc 3.2 on 2026-12-25:
+/// - It displays `AB` for `'A'- 'B'`, `'A'-  'B'`, `'A'- X'42'`, `NC'A'-N'B'`, `'A'- *> c` with `'B'`
+///   on the next line, `DISPLAY'A'-'B'` and `VALUE'A'-'B'`, and `ABCD` for `'AB'-'C'- 'D'`. The minus
+///   sign with more after it on its line is no floating literal continuation indicator, which ends its
+///   line and has no inline comment after it (ISO/IEC FCD 1989:2001 6.2.4, p. 25, and 6.1.2.1, syntax
+///   rule 2b, p. 23; `string` of cobaltite_core::sources::separation). A word right before the quote,
+///   as VALUE, is no prefix.
+/// - It refuses `NX'41'-N'B'` and `X'41'- 'B'`, and `ALL'A'-'B'` and `ALL 'A' & 'B'` ("unexpected
+///   &"), which strict mode of `GC` reports (figurativeConstant of Cobol.kg).
 #[test]
 fn a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol() {
     let data = "01 B PIC X(4).";
@@ -1170,6 +1177,14 @@ fn a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol() {
         ("DISPLAY 'A'-QUOTE.", 1),
         ("DISPLAY N'A'-N'B'.", 1),
         ("MOVE 'A'-'B' TO B.", 1),
+        ("DISPLAY 'A'- 'B'.", 1),
+        ("DISPLAY 'A'-  'B'.", 1),
+        ("DISPLAY 'A'- X'42'.", 1),
+        ("DISPLAY 'AB'-'C'- 'D'.", 2),
+        ("MOVE 'A'- 'B' TO B.", 1),
+        ("DISPLAY NC'A'-N'B'.", 1),
+        ("DISPLAY 'A'- *> c\n'B'.", 1),
+        ("DISPLAY'A'-'B'.", 1),
     ];
     for (statements, joined) in taken {
         let source = program(data, statements);
@@ -1180,8 +1195,27 @@ fn a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol() {
             assert!(complains(&source, dialect), "{dialect}: {statements}");
         }
     }
-    for statements in ["DISPLAY 'A' -'B'.", "DISPLAY 'A' - 'B'.", "DISPLAY X'41'-'B'.", "DISPLAY Z'A'-'B'."] {
+    let value = program("01 V PIC X(3) VALUE'A'-'B'.", "DISPLAY V.");
+    assert!(!complains(&value, "GC"), "{:?}", parse(&value, "GC").warnings);
+    assert_eq!(nodes_named(parse(&value, "GC").tree.as_ref().unwrap(), "concatenatedLiteral"), 1);
+    let refused = [
+        "DISPLAY 'A' -'B'.",
+        "DISPLAY 'A' - 'B'.",
+        "DISPLAY X'41'-'B'.",
+        "DISPLAY Z'A'-'B'.",
+        "DISPLAY NX'41'-N'B'.",
+        "DISPLAY X'41'- 'B'.",
+        "MOVE ALL'A'-'B' TO B.",
+        "MOVE ALL 'A' & 'B' TO B.",
+    ];
+    for statements in refused {
         assert!(complains(&program(data, statements), "GC"), "{statements}");
+    }
+    // A floating literal continuation indicator still ends its line.
+    let floating = program(data, "MOVE 'AB'-  \n'CD' TO B.");
+    for dialect in ["GC", "ISO"] {
+        assert!(!complains(&floating, dialect), "{dialect}: {:?}", parse(&floating, dialect).warnings);
+        assert_eq!(nodes_named(parse(&floating, dialect).tree.as_ref().unwrap(), "concatenatedLiteral"), 0, "{dialect}");
     }
 }
 
@@ -1196,11 +1230,16 @@ fn a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol() {
 ///   p. 242; [ILE] p. 228; [Tandem] p. 274 (see `a_sign_with_digits_after_it_is_no_operator`).
 /// - [GnuCOBOL] cobc 3.2 takes `C*2`, `C/2`, `C**2`, `C*C`, `C+C`, `C +C`, `C *C`, `C* 2`, `C+ 2`,
 ///   `C -C`, `(C)*2` and `(C)+C`, and `E(C+ 1)` as a relative subscript (measured 2026-12-25). It
-///   takes `C- 2` as well, where the parser reads the word `C-`, an open point.
+///   takes `C- 2`, `C-  C`, `(C- 2) * 3`, `A1- 2` and `E(C- 1)` as well, and refuses `DISPLAY C- 2`
+///   (measured 2026-12-25; T0480): a word does not end with a hyphen (ISO/IEC FCD 1989:2001
+///   8.3.1.1, p. 68), so the hyphen before a space is the operator (`word` of
+///   cobaltite_core::sources::separation and `matches_word` of cobaltite-grammars).
+/// - T0480, from the review of T0462: `E(C+1)`, unspaced on both sides, is reported in the other
+///   dialects, where it is a relative subscript (p. 74 above).
 /// - [Hitachi] reported, by ISO/IEC 1989:2002 (see `an_operator_or_a_quote_is_no_separator`).
 #[test]
 fn an_arithmetic_operator_has_a_space_before_and_after_it() {
-    let data = "01 A PIC S9(4)V9.\n01 C PIC 9.\n01 T.\n 05 E PIC 9 OCCURS 9.";
+    let data = "01 A PIC S9(4)V9.\n01 C PIC 9.\n01 A1 PIC 9.\n01 T.\n 05 E PIC 9 OCCURS 9.";
     let unspaced = [
         "COMPUTE A = C+C.",
         "COMPUTE A = C+ 2.",
@@ -1215,6 +1254,12 @@ fn an_arithmetic_operator_has_a_space_before_and_after_it() {
         "COMPUTE A = (C)+C.",
         "COMPUTE A = C -C.",
         "MOVE 1 TO E(C+ 1).",
+        "COMPUTE A = C- 2.",
+        "COMPUTE A = C-  C.",
+        "COMPUTE A = (C- 2) * 3.",
+        "COMPUTE A = A1- 2.",
+        "MOVE 1 TO E(C- 1).",
+        "MOVE 1 TO E(C+1).",
     ];
     for statements in unspaced {
         let source = program(data, statements);
@@ -1233,6 +1278,59 @@ fn an_arithmetic_operator_has_a_space_before_and_after_it() {
     for dialect in ["MF", "IBM", "GC"] {
         let source = program(data, "MOVE 1 TO E(C + 1).");
         assert!(!complains(&source, dialect), "{dialect}: E(C + 1) {:?}", parse(&source, dialect).warnings);
+    }
+    // cobc 3.2 refuses DISPLAY C- 2 (syntax error at the minus sign), as the parser does.
+    for dialect in DIALECTS.iter().map(|d| d.name) {
+        assert!(complains(&program(data, "DISPLAY C- 2."), dialect), "{dialect}: DISPLAY C- 2");
+    }
+}
+
+/// T0480: a relational operator of characters has a space before and after it, whatever is next to
+/// it, so strict mode reports `C=1`, `C= 1`, `C =1`, `C>1`, `C>=1`, `C NOT=1` and `(C)=1` in every
+/// dialect but `GC`:
+/// - "A space shall precede and follow each reserved word of the relational operator" (ISO/IEC FCD
+///   1989:2001 8.7.5, p. 120), where `>`, `<`, `=`, `>=` and `<=` are special-character words, which
+///   are required reserved words (8.3.1.1.3.1, p. 75); [MF] Relational Operators HRLHLHPDF60A (a space before and
+///   after them); [IBM] Enterprise COBOL 6.4 Language Reference, Relation conditions: "Each relational
+///   operator must be preceded and followed by a space" (p. 273); for the others a relation character
+///   is no separator (the pages at `an_operator_or_a_quote_is_no_separator`), so `C=1` is one
+///   character-string.
+/// - A left parenthesis may come right before it, as in `A (= 'X' OR > 'Y')` (HRLHLHPDF60Q; ISO 8.3.2,
+///   rule 9: a space after a separator is optional), see `micro_focus_has_these_with_the_words_of_ibm`.
+/// - [GnuCOBOL] cobc 3.2 takes `C=5`, `C>4`, `C= 5`, `C<>4`, `C>=5` and `C NOT=4` (measured
+///   2026-12-25).
+/// - [Hitachi] reported, by ISO/IEC 1989:2002 (see `an_operator_or_a_quote_is_no_separator`).
+#[test]
+fn a_relational_operator_has_a_space_before_and_after_it() {
+    let data = "01 C PIC 9.";
+    let unspaced = [
+        "IF C=1 CONTINUE END-IF.",
+        "IF C= 1 CONTINUE END-IF.",
+        "IF C =1 CONTINUE END-IF.",
+        "IF C>1 CONTINUE END-IF.",
+        "IF C<1 CONTINUE END-IF.",
+        "IF C>=1 CONTINUE END-IF.",
+        "IF C<=1 CONTINUE END-IF.",
+        "IF C NOT=1 CONTINUE END-IF.",
+        "IF (C)=1 CONTINUE END-IF.",
+        "PERFORM UNTIL C>1\nADD 1 TO C\nEND-PERFORM.",
+    ];
+    for statements in unspaced {
+        let source = program(data, statements);
+        assert!(!complains(&source, "GC"), "GC: {statements} {:?}", parse(&source, "GC").warnings);
+        for dialect in DIALECTS.iter().map(|d| d.name).filter(|d| *d != "GC") {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    for statements in ["IF C = 1 OR C > 2 OR C < 3 CONTINUE END-IF.", "IF C NOT = 1 CONTINUE END-IF.", "IF (C) = 1 CONTINUE END-IF."] {
+        let source = program(data, statements);
+        for dialect in DIALECTS.iter().map(|d| d.name) {
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+    }
+    for dialect in ["MF", "IBM", "GC"] {
+        let source = program(data, "IF C >= 1 AND C <= 2 CONTINUE END-IF.");
+        assert!(!complains(&source, dialect), "{dialect}: {:?}", parse(&source, dialect).warnings);
     }
 }
 
