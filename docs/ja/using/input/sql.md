@@ -160,6 +160,14 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - テスト：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` と `var_length_field_big_endian_usq053_guid_5ebbe48c`（Micro Focus の規則で `$SET MAKESYN "COMP-5" = "COMP"` のもとの COMP の長さ項目を含み、これは動きます）と `var_group_of_another_shape_usq054`（IBM と Micro Focus の規則、既定レベル、`measured`、`unguaranteed`）（sql/cases.rs。Java のランタイムも実行します）、データベースありでは `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
 - 未対応：ANSI 動的 SQL で TYPE が 9、15、94、95 の DATA は、長さフィールドがまだ上位バイトが先です（[todo](../../../todo.md)、Pro\*COBOL の 41 項目）。
 
+データベースを使うとき、`RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` はそのバイトを RAW として送り、RAW または LONG RAW の列を変換なしにバイトとして受け取ります。それ以外のホスト変数は、そのような列を 16 進文字で受け取ります。
+
+- Programmer's Guide 10.2 の 4-31 ページの表 4-9 では、RAW と VARRAW は内部型 RAW と I/O です。その注 3 は文字型に 16 進形式を定めています。"RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions"（23、4.1.2.15。VARRAW は 4.1.2.22）。
+- そのため、SELECT INTO、カーソルの FETCH、カーソル変数の最初の FETCH が RAW または LONG RAW の列をそのようなホスト変数に入れるとき、Cobaltite はその列を元の型のまま定義します。インタプリタ、コンパイルしたプログラム、Java で同じです。T0501 より前は 16 進文字として送り（DUMP は 23 ではなく型 1）、受け取るのも 16 進文字でした。
+- `PIC N` と同じく、カーソルの列は OPEN で一度だけ定義します。何も取り出す前に拒否するもの：同じカーソルの別の FETCH、または同じカーソル変数の最初の FETCH と違う種類のホスト変数に列を入れる FETCH（どちらの向きも）、そして別の FETCH がそのようなホスト変数に入れるカーソルから ANSI 記述子または SQLDA への FETCH。
+- テスト：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、カーソル、カーソル変数、LONG RAW から LONG VARRAW、VARRAW の DUMP）、`tests/oracle-refused` の `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed`（run、コンパイル、Java）、`sql/oracle.rs` の `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
+- 未対応：答えの `{ hex = ... }` と同じく、固定長 `RAW` ホスト変数と長さが違う RAW、および `VARRAW` のデータ部より長い RAW は拒否します（プログラムはエラーで止まります）。そのとき Oracle がどうするかは T0501 では調べていません。`VARRAW` や `LONG VARRAW` の集団項目（長さ項目とデータ）はまだバイトを受け取れません。答えでも同じです（「needs a text」）。`PIC X(n)` のホスト変数なら受け取れます。
+
 `EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。
 
 - `EXECUTE ... USING` のホスト表の一つが `ARRAYLEN ... EXECUTE` を持つとき、そこのホスト変数はすべてそのような表かスカラーでなければならず、そうでなければプログラムはエラーです。Pro*COBOL がプリコンパイル時にエラーにするからです（6-13）。

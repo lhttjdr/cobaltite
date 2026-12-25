@@ -130,16 +130,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // otherwise is refused as for a cursor, before anything is fetched: into a host variable which
         // takes the bytes of NLS_LANG one which is national now, and into PIC N one which is not,
         // whose CHAR data comes in the set of NLS_LANG, where that lacks characters of the database.
+        // The same for those which it puts into RAW host variables, whose RAW columns it defines as
+        // bytes: a later FETCH which puts a column otherwise is refused, either way, as a RAW comes
+        // into a character host variable as hexadecimal characters, and into a RAW one as its bytes
+        // (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31).
         let mut defines = None;
         if let SqlAction::FetchVariable { host } = &s.action {
             let handle = self.cursor_handle(s, host)?;
             let nationals: Vec<bool> = s.into.iter().map(|h| self.is_national(h)).collect();
+            let raws: Vec<bool> = s.into.iter().map(is_raw).collect();
             // One which is not open has no columns: its FETCH tells that.
             match self.session.variables.get(&handle).map(|o| o.nationals.clone()) {
                 None => {}
-                Some(None) => defines = Some((handle, nationals)),
-                Some(Some(defined)) => {
+                Some(None) => defines = Some((handle, nationals, raws)),
+                Some(Some((defined, defined_raws))) => {
                     for (i, h) in s.into.iter().enumerate() {
+                        let raw = defined_raws.get(i) == Some(&true);
+                        if raw != raws[i] {
+                            return refuse(&raws_differ(&h.name, i + 1, raw, "a cursor variable which its first FETCH puts", "defined"));
+                        }
                         let national = defined.get(i) == Some(&true);
                         if national && !nationals[i] && self.takes_bytes(h) {
                             return refuse(&format!(
@@ -348,8 +357,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // item, which has no VAR (4-34), is a national text, NULL too.
                 let national = h.external.is_none() && matches!(&h.value, HostValue::Item(p) if self.m.kind(p).is_national());
                 // A PIC X item with PICX=CHARF, and EXEC SQL VAR CHARF, are a CHAR (`char_kind`).
+                // EXEC SQL VAR RAW, LONG RAW, VARRAW and LONG VARRAW are sent as a RAW, of their
+                // bytes, which Oracle takes with no conversion (Pro*COBOL Programmer's Guide 10.2,
+                // Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22), and not as characters.
                 let kind = match (self.char_kind(h)?, h.external.as_ref().map(|e| e.kind)) {
                     _ if national => BindKind::National,
+                    (_, Some(e)) if e.is_raw() => BindKind::Raw,
                     (Some(c), _) => c,
                     (None, Some(ExternalType::Date)) => BindKind::Date,
                     (None, Some(ExternalType::Boolean)) => BindKind::Boolean,
@@ -495,6 +508,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // default (Pro*COBOL Developer's Guide 26, 14.8.5; Programmer's Guide 12.2, 4-34).
         let into_nationals: Vec<bool> = s.into.iter().map(|h| self.is_national(h)).collect();
         let into_bytes: Vec<bool> = s.into.iter().map(|h| self.takes_bytes(h)).collect();
+        // The host variables of INTO of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW and LONG VARRAW,
+        // which get a RAW column as its bytes (`is_raw`).
+        let into_raws: Vec<bool> = s.into.iter().map(is_raw).collect();
         // A FETCH into tables gets as many rows as the smallest of them has, or ARRAYLEN says.
         // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
         let fetches_n = matches!(s.action, SqlAction::Fetch { .. }).then_some(descriptor_n).flatten();
@@ -607,7 +623,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // fetched as locators, and each row which a locator takes keeps its LOB for it.
                 let most = select_rows.unwrap_or(1);
                 let locators: Vec<bool> = lob_into.iter().map(Option::is_some).collect();
-                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators, &into_nationals).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
+                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators, &into_nationals, &into_raws).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
                 let _ = db.close(SELECTED);
                 let rows = match rows {
                     Ok(rows) => rows,
@@ -862,7 +878,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if let Some(k) = &key {
                     self.session.current_rows.remove(k);
                 }
-                db.open(&cursor, &t, &chosen(&at), c.scrolls, &c.locators, &c.nationals).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
+                db.open(&cursor, &t, &chosen(&at), c.scrolls, &c.locators, &c.nationals, &c.raws).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
             }
             SqlAction::Fetch { from, .. } => {
                 // A scrollable cursor is moved by the database, which tells where it is (OCI
@@ -894,7 +910,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if (s.into_ansi.is_some() || s.into_oracle.is_some()) && c.nationals.contains(&true) {
                         return refuse("FETCH into a descriptor or an SQLDA from a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets those columns in the national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)");
                     }
+                    // And each column which a FETCH puts into a RAW host variable, which OPEN gets as
+                    // bytes (`Cursor::raws`), where any other host variable takes the hexadecimal
+                    // characters (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31, note 3).
+                    if (s.into_ansi.is_some() || s.into_oracle.is_some()) && c.raws.contains(&true) {
+                        return refuse("FETCH into a descriptor or an SQLDA from a cursor which another FETCH puts into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, so that OPEN gets a RAW column as its bytes (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31)");
+                    }
                     for (i, h) in s.into.iter().enumerate() {
+                        let raw = c.raws.get(i) == Some(&true);
+                        if raw && !into_raws[i] {
+                            return refuse(&raws_differ(&h.name, i + 1, true, "a cursor which another FETCH puts", "opened"));
+                        }
                         if c.nationals.get(i) == Some(&true) && !into_nationals[i] && into_bytes[i] {
                             return refuse(&format!(
                                 "{}, which takes the bytes of the character set of NLS_LANG, gets the column {} of a cursor which another FETCH puts into a PIC N host variable, \
@@ -1021,14 +1047,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // block opened is no cursor of the database, which tells that it is not open.
             SqlAction::FetchVariable { .. } => {
                 let cursor = variable.expect("it is of a cursor variable");
-                // The first FETCH defines the columns into PIC N (see `defines`).
+                // The first FETCH defines the columns into PIC N and into RAW host variables (see
+                // `defines`).
                 let defined = match &defines {
-                    Some((_, nationals)) if nationals.contains(&true) => db.nationals(&cursor, nationals),
+                    Some((_, nationals, raws)) if nationals.contains(&true) || raws.contains(&true) => db.nationals(&cursor, nationals, raws),
                     _ => Ok(()),
                 };
-                if let (Some((handle, nationals)), Ok(())) = (defines, &defined) {
+                if let (Some((handle, nationals, raws)), Ok(())) = (defines, &defined) {
                     if let Some(open) = self.session.variables.get_mut(&handle) {
-                        open.nationals = Some(nationals);
+                        open.nationals = Some((nationals, raws));
                     }
                 }
                 defined.and_then(|()| db.fetch(&cursor, rows_wanted, &[])).map(|rows| {
@@ -1210,13 +1237,13 @@ impl InText<'_> {
         self.db.returning(&text, binds, into).map_err(|f| self.failed(f))
     }
 
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
         let text = self.chars(text)?;
-        self.db.open(cursor, &text, binds, scrollable, locators, nationals).map_err(|f| self.failed(f))
+        self.db.open(cursor, &text, binds, scrollable, locators, nationals, raws).map_err(|f| self.failed(f))
     }
 
-    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> Answered<()> {
-        self.db.nationals(cursor, nationals).map_err(|f| self.failed(f))
+    fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()> {
+        self.db.nationals(cursor, nationals, raws).map_err(|f| self.failed(f))
     }
 
     /// The columns, each with its name as it is shown (its bytes stay in [`Described::name`]).
@@ -1258,6 +1285,27 @@ impl InText<'_> {
     fn last_rowid(&self) -> Option<String> {
         self.db.last_rowid()
     }
+}
+
+/// A host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, which gets a RAW
+/// column as its bytes, with no conversion (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31;
+/// 23, 4.1.2.15, 4.1.2.22): its column is defined as RAW (`Database::open`).
+fn is_raw<P>(h: &Host<P>) -> bool {
+    h.handle.is_none() && h.external.as_ref().is_some_and(|e| e.kind.is_raw())
+}
+
+/// Why a FETCH is refused which puts the column `n` into `name` otherwise than another FETCH of the
+/// same cursor (`of`), which `defined` its RAW columns: as bytes for a RAW host variable (`raw`), as
+/// the hexadecimal characters of the other host variables otherwise (Pro*COBOL Programmer's Guide
+/// 10.2, Table 4-9 on 4-31, note 3). The one would get what is for the other.
+fn raws_differ(name: &str, n: usize, raw: bool, of: &str, defined: &str) -> String {
+    const RAWS: &str = "host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW";
+    let (this, other, comes, takes) = if raw {
+        (format!("which is no {RAWS}"), "one", "as its bytes", "hexadecimal characters")
+    } else {
+        (format!("a {RAWS}"), "a host variable of another kind", "as hexadecimal characters", "its bytes")
+    };
+    format!("{name}, {this}, gets the column {n} of {of} into {other}, so that a RAW column is {defined} to come {comes}, where {name} takes {takes} (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31)")
 }
 
 /// The name of the cursor of the database of the cursor variable of a handle, which is unique in

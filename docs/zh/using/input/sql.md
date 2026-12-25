@@ -160,6 +160,14 @@ rows = [["SMITH"]]
 - 测试：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` 和 `var_length_field_big_endian_usq053_guid_5ebbe48c`（含 Micro Focus 规则下 `$SET MAKESYN "COMP-5" = "COMP"` 的 COMP 长度项，可以运行）和 `var_group_of_another_shape_usq054`（IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）（sql/cases.rs，Java 运行时也运行它们），以及连接数据库的 `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
 - 未完成：ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 DATA，其长度字段仍是高位字节在前（[todo](../../../todo.md)，Pro\*COBOL 第 41 项）。
 
+使用数据库时，`RAW`、`VARRAW`、`LONG RAW` 和 `LONG VARRAW` 以其字节作为 RAW 发送，并以字节、不经转换地取得 RAW 或 LONG RAW 列；其他宿主变量取得这种列时得到十六进制字符。
+
+- Programmer's Guide 10.2 第 4-31 页的表 4-9 中，RAW 和 VARRAW 与内部类型 RAW 为 I/O；其注 3 规定字符类型取十六进制格式。"RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions"（23，4.1.2.15；VARRAW 见 4.1.2.22）。
+- 因此，SELECT INTO、游标的 FETCH 或游标变量的第一次 FETCH 把 RAW 或 LONG RAW 列放入这种宿主变量时，Cobaltite 按原类型定义该列；解释器、编译后的程序和 Java 相同。T0501 之前它们以十六进制字符发送（DUMP 给出类型 1 而不是 23），取回的也是十六进制字符。
+- 与 `PIC N` 一样，游标的列在 OPEN 时定义一次。在取任何数据之前拒绝：把某列放入与同一游标的另一个 FETCH、或同一游标变量的第一次 FETCH 不同种类宿主变量的 FETCH（两个方向都拒绝）；以及从另一个 FETCH 把列放入这种宿主变量的游标 FETCH 到 ANSI 描述符或 SQLDA。
+- 测试：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、游标、游标变量、LONG RAW 放入 LONG VARRAW、VARRAW 的 DUMP），`tests/oracle-refused` 的 `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later` 和 `raw-descriptor-mixed`（run、编译和 Java），以及 `sql/oracle.rs` 的 `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
+- 未完成：与答案的 `{ hex = ... }` 一样，长度与定长 `RAW` 宿主变量不同的 RAW，以及长于 `VARRAW` 数据部分的 RAW，会被拒绝（程序以错误停止）；Oracle 此时如何处理，T0501 未调查。`VARRAW` 或 `LONG VARRAW` 下的组（长度项加数据）还不能取得字节，答案也一样（“needs a text”）；`PIC X(n)` 宿主变量可以。
+
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。
 
 - `EXECUTE ... USING` 中有一个宿主表带 `ARRAYLEN ... EXECUTE` 时，其中每个宿主变量都必须是这样的表或标量，否则程序有错，因为 Pro*COBOL 在预编译时报错（6-13）。

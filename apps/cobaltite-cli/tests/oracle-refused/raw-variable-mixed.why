@@ -1,0 +1,1 @@
+which is no host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, gets the column 1 of a cursor variable which its first FETCH puts into one

@@ -377,14 +377,19 @@ pub trait Database {
     /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators;
     /// `nationals` for those which go into PIC N host variables (see `Cursor::nationals`), which it
     /// gets in the national character set, as text (`Value::Text`), so that a character which the
-    /// character set of NLS_LANG lacks is not replaced (Pro*COBOL Developer's Guide 26, 14.8.5).
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()>;
+    /// character set of NLS_LANG lacks is not replaced (Pro*COBOL Developer's Guide 26, 14.8.5);
+    /// `raws` for those which go into host variables of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW
+    /// or LONG VARRAW (see `Cursor::raws`), of which it gets a RAW column as its bytes
+    /// (`Value::Bytes`), and not as the hexadecimal characters of a character host variable
+    /// (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22).
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()>;
     /// Defines the columns of the cursor variable `cursor`, from which nothing has been fetched,
     /// which go into PIC N host variables, `true` from the first, in the national character set,
-    /// as [`Database::open`] does for those of a cursor: the block which opened it defined its
-    /// columns before the program fetched (Pro*COBOL Developer's Guide 26, 14.8.5). Nothing for a
-    /// cursor variable which is not open: its FETCH tells that.
-    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> Answered<()>;
+    /// and those which go into RAW host variables (`raws`) as bytes, as [`Database::open`] does
+    /// for those of a cursor: the block which opened it defined its columns before the program
+    /// fetched (Pro*COBOL Developer's Guide 26, 14.8.5). Nothing for a cursor variable which is
+    /// not open: its FETCH tells that.
+    fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()>;
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>>;
@@ -746,6 +751,11 @@ fn binds_json(binds: &[Bind]) -> Json<'_> {
     Json::List(binds.iter().map(bind_json).collect())
 }
 
+/// A flag for each column, from the first: `Database::open` and `Database::nationals`.
+fn flags_json(flags: &[bool]) -> Json<'static> {
+    Json::List(flags.iter().map(|&b| Json::Bool(b)).collect())
+}
+
 /// The locator of each column of INTO: `null`, or the kind of its LOB and the handles of its
 /// locator, one for a scalar and one for each element of a host table.
 fn locators_json(into: &[Option<LobInto>]) -> Json<'_> {
@@ -882,20 +892,28 @@ impl Database for Logged {
         self.inner.returning_plsql_bulk(text, binds, into, held)
     }
 
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
         let which = Json::List(locators.iter().map(|&b| Json::Bool(b)).collect());
         let mut entry = vec![Json::Text("open"), Json::Text(cursor), Json::Chars(text), binds_json(binds), Json::Bool(scrollable), which];
-        // The columns into PIC N, only where there are some, so that the log of others stays as it was.
-        if nationals.contains(&true) {
-            entry.push(Json::List(nationals.iter().map(|&b| Json::Bool(b)).collect()));
+        // The columns into PIC N, and then those into RAW host variables, only where there are
+        // some, so that the log of others stays as it was.
+        if nationals.contains(&true) || raws.contains(&true) {
+            entry.push(flags_json(nationals));
+        }
+        if raws.contains(&true) {
+            entry.push(flags_json(raws));
         }
         self.log(entry);
-        self.inner.open(cursor, text, binds, scrollable, locators, nationals)
+        self.inner.open(cursor, text, binds, scrollable, locators, nationals, raws)
     }
 
-    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> Answered<()> {
-        self.log(vec![Json::Text("nationals"), Json::Text(cursor), Json::List(nationals.iter().map(|&b| Json::Bool(b)).collect())]);
-        self.inner.nationals(cursor, nationals)
+    fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()> {
+        let mut entry = vec![Json::Text("nationals"), Json::Text(cursor), flags_json(nationals)];
+        if raws.contains(&true) {
+            entry.push(flags_json(raws));
+        }
+        self.log(entry);
+        self.inner.nationals(cursor, nationals, raws)
     }
 
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>> {
