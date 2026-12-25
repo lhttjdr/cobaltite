@@ -689,12 +689,12 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 `USQ067`：COMMIT または ROLLBACK ... RELEASE のあと、CONNECT の前の文。RELEASE は "logs off the database"（Pro\*COBOL Programmer's Guide 10.2、3-11、3-12）、プログラムはデータを問い合わせたり変更したりする前にログオンしなければなりません（3-1）が、そのとき文が何を返すかはどのページにもありません。既定では、応答やデータベースに何かを送る前に拒否します。`unguaranteed` では文を ORA-01012 で終え、何も実行しません。
 
 - 対象の文：実行時に届くすべての文。ただし CONNECT と、メモリの割り当て・解放や記述子とホスト変数の間の値の移動だけをする文は除きます：ALLOCATE、FREE、CONTEXT ALLOCATE、CONTEXT FREE、ENABLE THREADS、ANSI 動的 SQL の記述子の文（Table E-2、E-3）。ENABLE THREADS は最初の実行文でなければならず（12-6）、12-8 の例は CONTEXT ALLOCATE を CONNECT の前に実行しています。宣言、WHENEVER、CONTEXT USE は実行時に届きません。LOB の文は含み、FILE CLOSE ALL も同じです。
-- セッションは AT のデータベースと実行時コンテキストごとです：1 つの RELEASE はほかのセッションをログオンしたままにし、それへの CONNECT で再びログオンします。
+- セッションは AT のデータベースと実行時コンテキストごとです：1 つの RELEASE はほかのセッションをログオンしたままにし、それへの CONNECT で再びログオンします。LOB の文も AT を取ります（E-42〜E-50）。FETCH、CLOSE、GET NEXT RESULT SET には AT がなく、OPEN と同じくカーソルの DECLARE のデータベースに属します（3-5）。
 - `measured`：SQLLIB は Oracle Database Free で測定できないので拒否します。
 - `unguaranteed`：値 `ora-01012`：SQLCODE -1012、SQLSTATE 72000（Table 8-4、8-23〜8-26）、SQLERRMC "ORA-01012: not logged on" と、点の警告。Oracle Database Error Messages（8.0.5 15-73、19 と 21 72-15）はその原因を "A host language program issued an Oracle call ... without being logged on to Oracle" としています。テキストは NLS_LANG が AMERICAN のときのもので、別の言語ではどのレベルでも拒否します。
 - データベースがあるときも応答のときと同じで、何も送りません。
 - Java も同じで、実行の終わりに警告を出します。
-- テスト：`statements_after_release_3_11_3_12`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`measured`、`unguaranteed`、NLS_LANG が JAPANESE、まだ実行する文、AT、実行時コンテキスト）、`statement_after_release_3_1_3_11_3_12`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`a_statement_after_release_usq067`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベル、JDBC の Java）。
+- テスト：`statements_after_release_3_11_3_12`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`measured`、`unguaranteed`、NLS_LANG が JAPANESE、まだ実行する文、AT、LOB の文の AT、別のデータベースのカーソルの FETCH と CLOSE、実行時コンテキスト）、`statement_after_release_3_1_3_11_3_12`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`a_statement_after_release_usq067`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベル、JDBC の Java）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。

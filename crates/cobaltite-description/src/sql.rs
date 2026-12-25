@@ -2128,7 +2128,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             SqlAction::Allocate { .. } | SqlAction::Free { .. } | SqlAction::EnableThreads => Some(self.handle_statement(s)?),
             // A statement of LOBs reads or changes a LOB, so it needs a session (`Executing::logged_off`).
-            SqlAction::Lob(ref l) => match self.logged_off(s, None)? {
+            SqlAction::Lob(ref l) => match {
+                // Each takes AT (10.2, E-42 to E-50), whose database its session and its BFILEs are of.
+                self.take_at(s, s.at.as_ref())?;
+                self.logged_off(s, self.at.as_ref().map(|(_, name)| name.clone()))?
+            } {
                 Some(result) => Some(result),
                 None => Some(self.lob_statement(s, l)?),
             },
@@ -2232,21 +2236,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Open { .. } => &self.cursor().at,
             _ => &s.at,
         };
-        self.at = match at {
-            None => None,
-            Some(SqlText::Literal(name)) => Some((format!("AT {name}"), name.clone())),
-            Some(SqlText::Host(h)) => {
-                let Some(name) = self.host_value(h)? else {
-                    return wrong(format!("the database of AT {} is NULL: {}", h.name, short(&s.text)));
-                };
-                let named = name.text.trim().to_uppercase();
-                values.push((h.name.clone(), Some(name)));
-                Some((format!("AT {}", h.name), named))
-            }
+        values.extend(self.take_at(s, at.as_ref())?);
+        // After RELEASE only CONNECT begins a session again (`Executing::logged_off`). FETCH, CLOSE and GET NEXT RESULT SET
+        // have no AT: they are at the database of their cursor, which OPEN took (3-5).
+        let session_at = match &s.action {
+            SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. } => self.cursor_database(),
+            _ => self.at.as_ref().map(|(_, name)| name.clone()),
         };
-        // After RELEASE only CONNECT begins a session again (`Executing::logged_off`).
         if !words(&s.text).first().is_some_and(|w| w == "CONNECT") {
-            if let Some(result) = self.logged_off(s, self.at.as_ref().map(|(_, name)| name.clone()))? {
+            if let Some(result) = self.logged_off(s, session_at)? {
                 return self.ended_here(s, result);
             }
         }
@@ -2493,6 +2491,36 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             seen.ending = Some(ending);
         }
         Ok(())
+    }
+
+    /// `self.at` of the database of AT `at`, if any: its name as it is written, or the characters of its host variable,
+    /// whose name and value are given back for the values of the statement.
+    fn take_at(&mut self, s: &Sql<M::Place>, at: Option<&SqlText<M::Place>>) -> Done<Option<(String, Option<HostSent>)>> {
+        let (at, value) = match at {
+            None => (None, None),
+            Some(SqlText::Literal(name)) => (Some((format!("AT {name}"), name.clone())), None),
+            Some(SqlText::Host(h)) => {
+                let Some(name) = self.host_value(h)? else {
+                    return wrong(format!("the database of AT {} is NULL: {}", h.name, short(&s.text)));
+                };
+                let named = name.text.trim().to_uppercase();
+                (Some((format!("AT {}", h.name), named)), Some((h.name.clone(), Some(name))))
+            }
+        };
+        self.at = at;
+        Ok(value)
+    }
+
+    /// The database of the cursor of FETCH, CLOSE or GET NEXT RESULT SET: that which OPEN took, or that of its DECLARE
+    /// when it is not open and names it as it is written; `None` for the default one.
+    fn cursor_database(&self) -> Option<String> {
+        match self.session.open.get(&self.cursor_key()) {
+            Some(open) => open.database.clone(),
+            None => match &self.cursor().at {
+                Some(SqlText::Literal(name)) => Some(name.clone()),
+                _ => None,
+            },
+        }
     }
 
     /// The end of a statement which got `result` without the answers and the database: one which only changes a

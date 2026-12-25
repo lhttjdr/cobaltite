@@ -5259,7 +5259,9 @@ final class CobolSql {
                 case "Allocate", "Free", "EnableThreads" -> handleStatement(s0);
                 // A statement of LOBs reads or changes a LOB, so it needs a session (`loggedOff`).
                 case "Lob" -> {
-                    Result2 off = loggedOff(s0, null);
+                    // Each takes AT (10.2, E-42 to E-50), whose database its session and its BFILEs are of.
+                    takeAt(s0, s0.at);
+                    Result2 off = loggedOff(s0, this.at == null ? null : this.at[1]);
                     yield off != null ? off : lobStatement(s0);
                 }
                 default -> null;
@@ -5386,23 +5388,16 @@ final class CobolSql {
                 default -> {
                 }
             }
-            SqlText at = s.action.is("Open") ? cursor().at : s.at;
-            if (at == null) {
-                this.at = null;
-            } else if (at.literal != null) {
-                this.at = new String[] {"AT " + at.literal, at.literal};
-            } else {
-                String name = hostValue(at.host);
-                if (name == null) {
-                    throw wrong("the database of AT " + at.host.name + " is NULL: " + shortly(s.text));
-                }
-                values.add(new CobolDescription.Pair<>(at.host.name, name));
-                this.at = new String[] {"AT " + at.host.name, trim(name).toUpperCase(Locale.ROOT)};
+            CobolDescription.Pair<String, String> atValue = takeAt(s, s.action.is("Open") ? cursor().at : s.at);
+            if (atValue != null) {
+                values.add(atValue);
             }
-            // After RELEASE only CONNECT begins a session again (`loggedOff`).
+            // After RELEASE only CONNECT begins a session again (`loggedOff`). FETCH, CLOSE and GET NEXT RESULT SET have no AT:
+            // they are at the database of their cursor, which OPEN took (3-5).
+            String sessionAt = s.action.is("Fetch") || s.action.is("Close") || s.action.is("NextResultSet") ? cursorDatabase() : this.at == null ? null : this.at[1];
             List<String> leading = CobolDescription.words(s.text);
             if (leading.isEmpty() || !leading.get(0).equals("CONNECT")) {
-                Result2 off = loggedOff(s, this.at == null ? null : this.at[1]);
+                Result2 off = loggedOff(s, sessionAt);
                 if (off != null) {
                     endedHere(s, off);
                     return;
@@ -5637,6 +5632,37 @@ final class CobolSql {
             if (seen != null) {
                 seen.code = code;
             }
+        }
+
+        /**
+         * `Executing::take_at`: {@code this.at} of the database of AT {@code at}, if any: its name as it is written, or the characters of
+         * its host variable, whose name and value are given back for the values of the statement (null otherwise).
+         */
+        CobolDescription.Pair<String, String> takeAt(Sql s, SqlText at) {
+            if (at == null) {
+                this.at = null;
+                return null;
+            }
+            if (at.literal != null) {
+                this.at = new String[] {"AT " + at.literal, at.literal};
+                return null;
+            }
+            String name = hostValue(at.host);
+            if (name == null) {
+                throw wrong("the database of AT " + at.host.name + " is NULL: " + shortly(s.text));
+            }
+            this.at = new String[] {"AT " + at.host.name, trim(name).toUpperCase(Locale.ROOT)};
+            return new CobolDescription.Pair<>(at.host.name, name);
+        }
+
+        /** `Executing::cursor_database`: the database of the cursor of FETCH, CLOSE or GET NEXT RESULT SET, null for the default one. */
+        String cursorDatabase() {
+            Open o = session.open.get(cursorKey());
+            if (o != null) {
+                return o.database;
+            }
+            SqlText at = cursor().at;
+            return at != null && at.literal != null ? at.literal : null;
         }
 
         /**

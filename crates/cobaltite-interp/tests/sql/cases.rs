@@ -8534,4 +8534,28 @@ fn statements_after_release_3_11_3_12() {
     let failed = result.unwrap_err();
     assert_eq!(out, "+0000000000\n", "{failed}");
     assert!(failed.contains(place), "{failed}");
+    // A statement of LOBs is at the database of its AT (E-42 to E-50): RELEASE of REMOTE refuses AT REMOTE LOB FILE CLOSE ALL,
+    // not FILE CLOSE ALL at the default one, which gives ORA-22289 as no BFILE was opened there (T0481); after RELEASE of
+    // the default one AT REMOTE runs.
+    let none_open = "-0000022289\n";
+    let remote = "SQL{DECLARE REMOTE DATABASE}. SQL{AT REMOTE COMMIT WORK RELEASE}. SQL{LOB FILE CLOSE ALL}. DISPLAY SQLCODE.
+        SQL{AT REMOTE LOB FILE CLOSE ALL}. DISPLAY 'NOT REFUSED'.";
+    let (out, result) = run(&toml, remote);
+    let failed = result.unwrap_err();
+    assert_eq!(out, none_open, "{failed}");
+    assert!(failed.contains(place) && failed.ends_with(&unspecified_text("USQ067", None)), "{failed}");
+    let default = "SQL{DECLARE REMOTE DATABASE}. SQL{COMMIT WORK RELEASE}. SQL{AT REMOTE LOB FILE CLOSE ALL}. DISPLAY SQLCODE.";
+    assert_eq!(run(&toml, default), ok(none_open));
+    // FETCH and CLOSE have no AT: they are at the database of the DECLARE of their cursor (3-5). RELEASE of the default one
+    // leaves a cursor at REMOTE to them, RELEASE of REMOTE does not.
+    let cursor = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("AT REMOTE SELECT N FROM T2", "rows = [[5]]\nrepeat = true"));
+    let fetch = |release: &str| {
+        format!("SQL{{DECLARE REMOTE DATABASE}}. SQL{{AT REMOTE DECLARE C1 CURSOR FOR SELECT N FROM T2}}. SQL{{OPEN C1}}. SQL{{{release}}}.
+            SQL{{FETCH C1 INTO :N}}. DISPLAY N. SQL{{CLOSE C1}}. DISPLAY SQLCODE.")
+    };
+    assert_eq!(run(&cursor, &fetch("COMMIT WORK RELEASE")), ok("+000000005\n+0000000000\n"));
+    let (out, result) = run(&cursor, &fetch("AT REMOTE COMMIT WORK RELEASE"));
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.contains("FETCH C1 INTO :N") && failed.contains(place), "{failed}");
 }
