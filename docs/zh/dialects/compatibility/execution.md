@@ -457,23 +457,25 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 - `$$` 和 Fileshare 服务器。
 - 以 `<`、`>` 或 `|` 开头的值（管道，BKFHFHNAMES012）。
 
-含 `;` 的值给出多条路径，Windows 和 UNIX 都一样（「複数パス」，Visual COBOL 2.3 Update 2 和 11.0 的 BKFHFHNAMES009；Server Express 2.0 到 5.1 的 fhname）。元素依次被每条路径替换，名字的其余部分接在后面。取哪条路径取决于 OPEN：
+含 `;` 的值给出多条路径，Windows 和 UNIX 都一样（「複数パス」，Visual COBOL 2.3 Update 2 和 11.0 的 BKFHFHNAMES009；Server Express 1.0 到 2.2 和 Net Express 3.0 到 4.0 的 fhname 3.3.1；Server Express 4.0 SP2 到 5.1 和 Net Express 5.0、5.1 的 fhname）。元素依次被每条路径替换，名字的其余部分接在后面。取哪条路径取决于 OPEN：
 
 - `INPUT`、`I-O` 和 `EXTEND` 取找到文件的第一条路径（"対象のファイルが検出された最初のパスに展開されます"）；只有「文件未找到」才转到下一条路径，其他错误就是该 OPEN 的错误。
 - 哪条路径里都没有的文件，由创建它的 `I-O` 和 `EXTEND` 在第一条路径中创建；`INPUT` 给出 35。
-- `OUTPUT` 以及 `SORT ... GIVING` 取第一条路径（"定義されている最初のパス"），除非文件处理器配置文件在 `[XFH-DEFAULT]` 下有 `SEARCHONCREATE=ON`（HRFLRHEXFH29）：这时取找到文件的第一条路径并覆盖该文件，否则取第一条。
-- `dd_dir=/a;/b;` 且文件只在 `/b` 中时，`dir/f` 的 `INPUT` 和 `EXTEND` 用 `/b/f`，`OUTPUT` 创建 `/a/f`。
+- 从 Server Express 4.0 SP2 和 Net Express 5.0 起，`OUTPUT` 以及 `SORT ... GIVING` 取第一条路径（"定義されている最初のパス"；"expanded to the first path named"，Server Express 4.0 SP2 的 fhname），除非文件处理器配置文件在 `[XFH-DEFAULT]` 下有 `SEARCHONCREATE=ON`（HRFLRHEXFH29）：这时取找到文件的第一条路径并覆盖该文件，否则取第一条。
+- 在此之前，即 Server Express 1.0 到 2.2、Net Express 3.0 到 4.0 以及级别 11 中，`OUTPUT` 也查找文件："For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created in the first directory in the search sequence"（fhname 的 3.3.1；Server Express 2.2 的日文版相同）。
+- `dd_dir=/a;/b;` 且文件只在 `/b` 中时，`dir/f` 的 `INPUT` 和 `EXTEND` 用 `/b/f`，`OUTPUT` 创建 `/a/f`（`MF:SX2.2` 和 `MF:NE3.1` 下为 `/b/f`）。
 - 在级别 13 到 24 中，`:` 不是路径的分隔符：UNIX 上 `dd_C=d:x` 就是路径 `d:x`（只有 COBOL 3.2 使用 `:`）。
 
 在 OPEN 时、创建任何文件之前拒绝的有：
 
+- 在级别 12（Net Express 4.0，或 5.0 和 Server Express 4.0 SP2）以及 Server Express 4.0 SP1（其英文 File Handling 不在任何镜像上）中，对不在第一条而在其他路径中的文件的 `OUTPUT`：上面两条规则给出不同的文件。
 - 一个名字的两个元素都有列表：该页只说明了一个。
 - 最后一项之前的空项。最后的空项（如该页自己的 `dd_dir=/a/b;/c/d;`）被忽略，但如果文件不在任何路径中、却在去掉列表元素后的名字处，则拒绝，因为该空项可能表示当前目录，而该页没有说明。
 - 库，即含 `.lbr` 的项（「ライブラリ名」，BKFHFHNAMES010），这里没有实现。
 - 设置了 COBDATA 时：列表中没有分隔符的路径，或在 `DIALECT"ACU"` 下的任何列表，因为没有页面说明 COBDATA 是否也适用于列表的路径。
-- 在 Java 中，`SEARCHONCREATE` 会给出第一条以外的路径、且存在文件处理器配置文件时的 `OUTPUT`，因为 Java 不读取该文件。
+- 在 Java 中，`SEARCHONCREATE` 会给出第一条以外的路径或上面的某个拒绝、且存在文件处理器配置文件时的 `OUTPUT`，因为 Java 不读取该文件。
 
-Object COBOL 4.1 和 COBOL 3.2 对多条路径有各自的规则（见下文）。测试：`cobaltite-runtime` 的 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`，`cobaltite-interp` 的 `micro_focus_2_3_files` 中的程序（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`），以及 `cobaltite-java` 的 `path_lists_bkfhfhnames009` 和 `path_lists_refused_bkfhfhnames009`。
+Object COBOL 4.1 和 COBOL 3.2 对多条路径有各自的规则（见下文）。测试：`cobaltite-runtime` 的 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`，`cobaltite-interp` 的 `micro_focus_2_3_files` 中的程序（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`、`output_of_lists_before_4_0_sp2_fhname`），以及 `cobaltite-java` 的 `path_lists_bkfhfhnames009` 和 `path_lists_refused_bkfhfhnames009`。
 
 引号和转义字符，两者都在运行时配置中设置（见下文）：
 

@@ -1422,8 +1422,10 @@ class CobolFile {
 
     /**
      * As `listed_path` of cobaltite-runtime: the first path where the file is, else the first; for OPEN OUTPUT the first
-     * (BKFHFHNAMES009). SEARCHONCREATE=ON of the file handler configuration file looks for it first then (HRFLRHEXFH29),
-     * but Java does not read that file: where it would give another path, and there is such a file, it is refused.
+     * from Server Express 4.0 SP2 and Net Express 5.0 on (BKFHFHNAMES009), the one where the file is before (3.3.1 of
+     * fhname), refused where the version may be either. SEARCHONCREATE=ON of the file handler configuration file looks
+     * for it first then (HRFLRHEXFH29), but Java does not read that file: where it would give another path or a refusal,
+     * and there is such a file, it is refused.
      */
     private String listedPath(Mapped mapped) {
         String refused = "not supported: the file " + literalName() + ", ";
@@ -1444,6 +1446,13 @@ class CobolFile {
             }
         }
         String first = mapped.paths().get(0);
+        // Not searched: OPEN OUTPUT, unless SEARCHONCREATE is ON, which Java does not know.
+        boolean searched = mode != OpenMode.OUTPUT;
+        Boolean outputSearched = outputSearched(mappingVersion);
+        String handler = searched || Boolean.TRUE.equals(outputSearched) ? null : handlerFile();
+        if (!searched && Boolean.FALSE.equals(outputSearched) && handler == null) {
+            return first;
+        }
         String there = null;
         for (String path : mapped.paths()) {
             if (isPresent(path)) {
@@ -1451,24 +1460,45 @@ class CobolFile {
                 break;
             }
         }
-        if (mode == OpenMode.OUTPUT) {
-            String handler = handlerFile();
-            if (there != null && !there.equals(first) && handler != null) {
-                throw new IllegalStateException("not supported in Java: the file " + literalName() + ", opened OUTPUT, whose environment variable has"
-                        + " several paths, " + paths + ": it is made in the first unless SEARCHONCREATE is ON (BKFHFHNAMES009, HRFLRHEXFH29), and"
-                        + " is in " + there + ", but Java does not read the file handler configuration file " + handler + ", which tells it");
-            }
-            return first;
+        boolean unlisted = there == null && mapped.unlisted() != null && isPresent(mapped.unlisted());
+        if (handler != null && (unlisted || there != null && !there.equals(first))) {
+            throw new IllegalStateException("not supported in Java: the file " + literalName() + ", opened OUTPUT, whose environment variable has"
+                    + " several paths, " + paths + ": it is made in the first unless SEARCHONCREATE is ON (BKFHFHNAMES009, HRFLRHEXFH29), and"
+                    + " is in " + (unlisted ? mapped.unlisted() : there) + ", but Java does not read the file handler configuration file " + handler
+                    + ", which tells it");
         }
-        if (there != null) {
-            return there;
-        }
-        if (mapped.unlisted() != null && isPresent(mapped.unlisted())) {
+        if (unlisted) {
             throw new IllegalStateException(refused + "which is in none of the paths " + paths + ", but is " + mapped.unlisted() + ": the list ends"
                     + " with an empty entry, as \"dd_dir=/a/b;/c/d;\" does, and the page does not tell whether it stands for the current directory"
                     + " (BKFHFHNAMES009)");
         }
-        return first;
+        if (there == null || !searched && Boolean.FALSE.equals(outputSearched)) {
+            return first;
+        }
+        if (!searched && outputSearched == null && !there.equals(first)) {
+            throw new IllegalStateException(refused + "which is opened OUTPUT and is in " + there + ", not in the first of the paths " + paths + ": "
+                    + OUTPUT_OF_LISTS + ", and the version is " + mappingVersion.told());
+        }
+        return there;
+    }
+
+    /** As `OUTPUT_OF_LISTS` of cobaltite-runtime. */
+    private static final String OUTPUT_OF_LISTS = "Net Express 3.0 to 4.0 and Server Express 1.0 to 2.2 make the file of OPEN OUTPUT where it is"
+            + " found (\"For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created in"
+            + " the first directory\", 3.3.1 of fhname), Server Express 4.0 SP2, Net Express 5.0 and later in the first path (\"expanded"
+            + " to the first path named\", fhname of Server Express 4.0 SP2; BKFHFHNAMES009)";
+
+    /**
+     * As `output_searched` of cobaltite-runtime: whether OPEN OUTPUT looks for the file in the paths of a list without
+     * SEARCHONCREATE (3.3.1 of fhname of Net Express 3.0 to 4.0 and Server Express 1.0 to 2.2: yes; fhname of Server
+     * Express 4.0 SP2 and BKFHFHNAMES009: no); null where the version may be either.
+     */
+    private static Boolean outputSearched(MappingVersion version) {
+        return switch (version) {
+            case NetExpress, ServerExpress, Level11 -> Boolean.TRUE;
+            case EveryElement, ReservedCobdata -> Boolean.FALSE;
+            default -> null;
+        };
     }
 
     /**

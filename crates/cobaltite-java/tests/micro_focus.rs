@@ -1079,7 +1079,8 @@ fn filename_mapping_by_version() {
 /// Several paths in an environment variable, apart by `;` on UNIX too (複数パス, BKFHFHNAMES009 of Visual COBOL 2.3
 /// Update 2), the same in Java as in the interpreter, at MF:2.3U2 and MF:2.1: OPEN INPUT and EXTEND take the first path
 /// where the file is, OPEN OUTPUT the first path (SEARCHONCREATE OFF, HRFLRHEXFH29); a file in none is made in the
-/// first by OPTIONAL EXTEND, and INPUT of one which is not OPTIONAL gives 35. An unmapped last element with `$` stays
+/// first by OPTIONAL EXTEND, and INPUT of one which is not OPTIONAL gives 35. At MF:SX2.2 OPEN OUTPUT looks for the
+/// file too (3.3.1 of fhname of Server Express 2.2, in Japanese, and 2.0). An unmapped last element with `$` stays
 /// (BKFHFHNAMEU002, HHFLCHNAME06).
 #[test]
 fn path_lists_bkfhfhnames009() {
@@ -1099,7 +1100,7 @@ fn path_lists_bkfhfhnames009() {
                      OPEN EXTEND G DISPLAY S WRITE RG FROM 'gee' CLOSE G \
                      OPEN INPUT X DISPLAY S READ X DISPLAY RX CLOSE X STOP RUN.";
     let there: &[(&str, &[u8])] = &[("a/keep", b""), ("b/f.txt", b"abc\n"), ("$X", b"dol\n")];
-    for syntax in ["MF:2.3U2", "MF:2.1"] {
+    for syntax in ["MF:2.3U2", "MF:2.1", "MF:SX2.2"] {
         let group = vec![with_files("LISTS", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", procedure)];
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.platform = Some(cobaltite_semantics::Platform::Unix);
@@ -1121,21 +1122,45 @@ fn path_lists_refused_bkfhfhnames009() {
         );
         vec![with_files(name, &select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.", &procedure)]
     };
-    let run = |what: &str, group: Vec<String>, syntax: &str, platform, env: &[(&str, &str)]| {
+    let run = |what: &str, group: Vec<String>, syntax: &str, platform: Option<cobaltite_semantics::Platform>, env: &[(&str, &str)]| {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
-        rules.platform = Some(platform);
+        rules.platform = platform;
         rules.syntax = Some(syntax.to_string());
         // The runner tells on standard error why a program stopped.
         common::with_rules(rules, || common::java_run_with(what, &[group], Dialect::MicroFocus, env)).1
     };
-    let unix = cobaltite_semantics::Platform::Unix;
+    let unix = Some(cobaltite_semantics::Platform::Unix);
     let has = |failures: String, part: &str| assert!(failures.contains("not supported") && failures.contains(part), "{part}: {failures}");
+    // The data folder of a run in Java of `what`, made with `files` in it, and the folder of that run (its current one).
+    let made = |what: &str, files: &[&str]| {
+        let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
+        for file in files {
+            let path = folder.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "abc\n").unwrap();
+        }
+        folder
+    };
     has(run("mf-list-two", program("LTWO", "'DIR/DIR/f.txt'", "a;b"), "MF:2.3U2", unix, &[]), "both have several paths");
     has(run("mf-list-empty", program("LEMPTY", "'DIR/f.txt'", "a;;b"), "MF:2.3U2", unix, &[]), "with an empty one before the last");
     has(run("mf-list-lbr", program("LLBR", "'DIR/f.txt'", "a;l.lbr"), "MF:2.3U2", unix, &[]), "BKFHFHNAMES010");
     has(run("mf-list-cobdata", program("LCOBDATA", "'DIR'", "a;b"), "MF:2.3U2", unix, &[("COBDATA", "c")]), "of which a has no separator");
-    let windows = cobaltite_semantics::Platform::Windows;
+    // DIALECT"ACU" looks for a sub-path in COBDATA too (HRENRHENVV01).
+    let acu = |name: &str| vec![format!("$SET DIALECT\"ACU\" DISPLAY\"CONSOLE\"\n$SET SIGN\"ASCII\"\n{}", program(name, "'DIR/f.txt'", "/a;/b")[0])];
+    has(run("mf-list-acu", acu("LACU"), "MF:2.3U2", unix, &[("COBDATA", "/c")]), "DIALECT\"ACU\"");
+    // A trailing empty entry where the file is only at the name without the list (f.txt in the current folder), by
+    // OPEN OUTPUT of Server Express 2.2, which looks for the file (3.3.1 of fhname), as OPEN INPUT does.
+    made("mf-list-unlisted", &["f.txt"]);
+    has(run("mf-list-unlisted", program("LUNL", "'DIR/f.txt'", "@/a;@/c;"), "MF:SX2.2", unix, &[]), "the list ends with an empty entry");
+    // Level 12 may be Net Express 4.0, which makes the file of OPEN OUTPUT where it is, or 5.0, which makes it in the
+    // first path.
+    made("mf-list-either", &["java/b/f.txt"]);
+    has(run("mf-list-either", program("LEITHER", "'DIR/f.txt'", "@/a;@/b"), "MF:12", unix, &[]), "is opened OUTPUT and is in");
+    let windows = Some(cobaltite_semantics::Platform::Windows);
     has(run("mf-cobdata-reserved", program("LRES", "'out.txt'", "x"), "MF:2.2U2", windows, &[("COBDATA", "c")]), "HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2");
+    let unknown = run("mf-cobdata-unknown", program("LRESU", "'out.txt'", "x"), "MF:2.2U2", None, &[("COBDATA", "c")]);
+    has(unknown.clone(), "HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2");
+    assert!(unknown.contains(cobaltite_semantics::Platform::HOW_TO_SET), "{unknown}");
     // The file is only in the second path, and a file handler configuration file is there.
     let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-list-search-{}", std::process::id())).join("java");
     std::fs::create_dir_all(folder.join("b")).unwrap();
@@ -1144,7 +1169,13 @@ fn path_lists_refused_bkfhfhnames009() {
     std::fs::write(&handler, "[XFH-DEFAULT]\nSEARCHONCREATE=ON\n").unwrap();
     let failures = run("mf-list-search", program("LSEARCH", "'DIR/f.txt'", "@/a;@/b"), "MF:2.3U2", unix, &[("EXTFH", handler.to_str().unwrap())]);
     assert!(failures.contains("not supported in Java") && failures.contains("HRFLRHEXFH29"), "{failures}");
-    assert!(!folder.join("a").join("f.txt").exists());
+    // In no path but at the name without the list, which the interpreter refuses with SEARCHONCREATE=ON (test
+    // search_on_create_hrflrhexfh29 of cobaltite-interp) and makes in the first path without it.
+    let folder = made("mf-list-search-unlisted", &["f.txt"]);
+    let handler = folder.join("on.cfg");
+    std::fs::write(&handler, "[XFH-DEFAULT]\nSEARCHONCREATE=ON\n").unwrap();
+    let failures = run("mf-list-search-unlisted", program("LSEARCHU", "'DIR/f.txt'", "@/a;@/c;"), "MF:2.3U2", unix, &[("EXTFH", handler.to_str().unwrap())]);
+    assert!(failures.contains("not supported in Java") && failures.contains("HRFLRHEXFH29"), "{failures}");
 }
 
 /// Where the platform is not known, the reason tells how to give it, in the words of the interpreter.

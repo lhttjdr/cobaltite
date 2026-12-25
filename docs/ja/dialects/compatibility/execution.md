@@ -457,23 +457,25 @@ Micro Focus は、ファイル名（定数、データ項目の内容、また�
 - `$$` と Fileshare サーバー。
 - `<`、`>`、`|` で始まる値（パイプ、BKFHFHNAMES012）。
 
-`;` を含む値は複数のパスを示し、Windows でも UNIX でも同じです（複数パス、Visual COBOL 2.3 Update 2 と 11.0 の BKFHFHNAMES009。Server Express 2.0 から 5.1 の fhname）。要素は各パスに順に置き換えられ、名前の残りがその後に続きます。どのパスを取るかは OPEN によります：
+`;` を含む値は複数のパスを示し、Windows でも UNIX でも同じです（複数パス、Visual COBOL 2.3 Update 2 と 11.0 の BKFHFHNAMES009。Server Express 1.0 から 2.2 と Net Express 3.0 から 4.0 の fhname の 3.3.1。Server Express 4.0 SP2 から 5.1 と Net Express 5.0、5.1 の fhname）。要素は各パスに順に置き換えられ、名前の残りがその後に続きます。どのパスを取るかは OPEN によります：
 
 - `INPUT`、`I-O`、`EXTEND` は、ファイルが見つかった最初のパスを取ります（"対象のファイルが検出された最初のパスに展開されます"）。次のパスに進むのは「ファイルが見つからない」ときだけで、それ以外のエラーはその OPEN のエラーです。
 - どのパスにもないファイルは、それを作る `I-O` と `EXTEND` が最初のパスに作ります。`INPUT` は 35 です。
-- `OUTPUT` と `SORT ... GIVING` は最初のパスを取ります（"定義されている最初のパス"）。ただし、ファイル ハンドラー構成ファイルの `[XFH-DEFAULT]` に `SEARCHONCREATE=ON` があれば（HRFLRHEXFH29）、ファイルが見つかった最初のパスを取ってそのファイルを上書きし、なければ最初のパスです。
-- `dd_dir=/a;/b;` でファイルが `/b` にだけあるとき、`dir/f` の `INPUT` と `EXTEND` は `/b/f` を使い、`OUTPUT` は `/a/f` を作ります。
+- Server Express 4.0 SP2 と Net Express 5.0 からは、`OUTPUT` と `SORT ... GIVING` は最初のパスを取ります（"定義されている最初のパス"。"expanded to the first path named"、Server Express 4.0 SP2 の fhname）。ただし、ファイル ハンドラー構成ファイルの `[XFH-DEFAULT]` に `SEARCHONCREATE=ON` があれば（HRFLRHEXFH29）、ファイルが見つかった最初のパスを取ってそのファイルを上書きし、なければ最初のパスです。
+- それより前、Server Express 1.0 から 2.2、Net Express 3.0 から 4.0 とレベル 11 では、`OUTPUT` もファイルを探します。「I/O、OUTPUT または EXTEND として開かれたファイルについて、パスのどの部分でもファイルが見つからない場合、このファイルは、検索順序の最初にあるディレクトリに作成されます」（Server Express 2.2 の fhname の 3.3.1。英語版の各バージョンも同じ）。
+- `dd_dir=/a;/b;` でファイルが `/b` にだけあるとき、`dir/f` の `INPUT` と `EXTEND` は `/b/f` を使い、`OUTPUT` は `/a/f` を作ります（`MF:SX2.2` と `MF:NE3.1` では `/b/f`）。
 - レベル 13 から 24 では `:` はパスの区切りではありません。UNIX の `dd_C=d:x` はパス `d:x` です（`:` を使うのは COBOL 3.2 だけです）。
 
 OPEN のとき、ファイルを作る前に拒否するもの：
 
+- レベル 12（Net Express 4.0、または 5.0 と Server Express 4.0 SP2）と Server Express 4.0 SP1（英語版の File Handling がどのミラーにもありません）で、最初以外のパスにあるファイルの `OUTPUT`。上の二つの規則が異なるファイルを示すためです。
 - 1 つの名前の 2 つの要素にあるリスト。ページが述べるのは 1 つです。
 - 最後より前の空の項目。最後の空の項目（ページ自身の `dd_dir=/a/b;/c/d;` のように）は無視しますが、ファイルがどのパスにもなく、リストの要素を除いた名前の場所にあるときは拒否します。その空の項目はカレント ディレクトリを表すかもしれず、ページは述べていないためです。
 - ライブラリ、つまり `.lbr` を含む項目（ライブラリ名、BKFHFHNAMES010）。ここでは行いません。
 - COBDATA が設定されているとき：区切り文字のないリストのパス、または `DIALECT"ACU"` でのリスト全般。COBDATA がリストのパスにも適用されるかをどのページも述べていないためです。
-- Java では、`SEARCHONCREATE` が最初以外のパスを示しうる `OUTPUT` で、ファイル ハンドラー構成ファイルがあるとき。Java はそのファイルを読まないためです。
+- Java では、`SEARCHONCREATE` が最初以外のパスまたは上の拒否のどれかを示しうる `OUTPUT` で、ファイル ハンドラー構成ファイルがあるとき。Java はそのファイルを読まないためです。
 
-Object COBOL 4.1 と COBOL 3.2 には複数パスの独自の規則があります（下記）。テスト：`cobaltite-runtime` の `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`、`cobaltite-interp` の `micro_focus_2_3_files` のプログラム（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`）、`cobaltite-java` の `path_lists_bkfhfhnames009` と `path_lists_refused_bkfhfhnames009`。
+Object COBOL 4.1 と COBOL 3.2 には複数パスの独自の規則があります（下記）。テスト：`cobaltite-runtime` の `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`、`cobaltite-interp` の `micro_focus_2_3_files` のプログラム（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`、`output_of_lists_before_4_0_sp2_fhname`）、`cobaltite-java` の `path_lists_bkfhfhnames009` と `path_lists_refused_bkfhfhnames009`。
 
 引用符とエスケープ文字。どちらも実行時構成で設定します（下記）：
 

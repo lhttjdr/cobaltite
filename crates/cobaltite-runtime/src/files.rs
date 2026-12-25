@@ -1926,6 +1926,34 @@ mod tests {
         assert!(matches!(&unknown, Err(Unlocated::Refused(r)) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)), "{unknown:?}");
     }
 
+    /// OPEN OUTPUT of a file of a path list before Server Express 4.0 SP2 and Net Express 5.0: "For files opened I/O,
+    /// OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created in the first directory in
+    /// the search sequence" (3.3.1 of fhname of Net Express 3.0, 3.1, 4.0, Server Express 1.0 and 2.0, Server Express 2.2
+    /// in Japanese), so it is looked for; from 4.0 SP2 the first path (fhname of Server Express 4.0 SP2). Refused where
+    /// the version may be either.
+    #[test]
+    fn output_of_lists_before_4_0_sp2_fhname() {
+        use MappingVersion as V;
+        let found = |name: &str| (name == "dd_D").then(|| std::ffi::OsString::from("/a;/b;"));
+        let there = |p: &std::path::Path| p.to_str() == Some("/b/f");
+        let c = crate::configuration::Configuration::default();
+        let output = |name: &str, version| {
+            micro_focus_path_on(name, false, Some(false), false, version, false, &c, &|ch: char| ch.to_string(), &found, &|_: &std::path::Path| None, &there, &Search { searched: false, present: &there })
+        };
+        for v in ["NE3.0", "NE3.1", "NE4.0", "SX2.0", "SX2.2", "11"] {
+            assert_eq!(output("D/f", V::of(Some(v))), Ok("/b/f".into()), "{v}");
+            assert_eq!(output("D/g", V::of(Some(v))), Ok("/a/g".into()), "{v}");
+        }
+        for v in ["SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "2.3U2"] {
+            assert_eq!(output("D/f", V::of(Some(v))), Ok("/a/f".into()), "{v}");
+        }
+        for v in ["12", "SX4.0SP1"] {
+            let r = output("D/f", V::of(Some(v)));
+            assert!(matches!(&r, Err(Unlocated::Refused(why)) if why.contains("is opened OUTPUT and is in /b/f") && why.contains("3.3.1 of fhname")), "{v}: {r:?}");
+            assert_eq!(output("D/g", V::of(Some(v))), Ok("/a/g".into()), "{v}");
+        }
+    }
+
     /// The file-name mapping of COBOL 3.2, its own and not that of Object COBOL 4.1 (ch 11, p. 51 of the System
     /// Reference Vol 1, B2433-90044, Issue 2 April 1994: BB243390044.15145/51; COBDATA also App L, p. 72 of Vol 2,
     /// B2433-90046: BB243390046.15153/72; EXTERNAL also ch 13, p. 59: BB243390044.15145/59). Level 10 alone is 3.2 or
@@ -2353,8 +2381,9 @@ fn is_present(path: &std::path::Path) -> bool {
 }
 
 /// How the file of a path list (複数パス, BKFHFHNAMES009) is chosen: `searched`, the first path where `present` finds
-/// it, else the first path; or else the first path, for OPEN OUTPUT, which makes the file "定義されている最初のパス"
-/// unless SEARCHONCREATE is ON (HRFLRHEXFH29).
+/// it, else the first path; or not `searched`, for OPEN OUTPUT without SEARCHONCREATE=ON (HRFLRHEXFH29), whose path
+/// [`listed_path`] chooses by the version: the first path, "定義されている最初のパス", from Server Express 4.0 SP2 on,
+/// the one where the file is before.
 pub struct Search<'a> {
     pub searched: bool,
     pub present: &'a dyn Fn(&std::path::Path) -> bool,
@@ -2616,7 +2645,7 @@ fn later_path(
     };
     let listed = mapped.is_list();
     let mapped = match listed {
-        true => listed_path(name, mapped, windows, subpaths, search, found)?,
+        true => listed_path(name, mapped, windows, version, subpaths, search, found)?,
         false => mapped.paths[0].clone().into(),
     };
     if c.device_names {
@@ -2635,8 +2664,14 @@ fn later_path(
 /// The path of a list (複数パス, BKFHFHNAMES009 of Visual COBOL 2.3 Update 2, the same in 11.0) for an OPEN by
 /// `search`: "OPEN INPUT、OPEN I-O、OPEN EXTEND ... で既存ファイルを開く場合、環境変数は、対象のファイルが検出された最初
 /// のパスに展開されます", and a file which is in none is made "定義されている最初のパス"; so is one of OPEN OUTPUT, but with
-/// SEARCHONCREATE=ON, which looks for it in the paths first (HRFLRHEXFH29). Refused:
+/// SEARCHONCREATE=ON, which looks for it in the paths first (HRFLRHEXFH29); the same in fhname of Server Express 4.0
+/// SP2, 5.0 and Net Express 5.0, and `fhname_7` of 5.1 ("expanded to the first path named"). Before them OPEN OUTPUT
+/// looks for the file too: "For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it
+/// will be created in the first directory in the search sequence" (3.3.1 of fhname of Net Express 3.0, 3.1, 4.0 and
+/// Server Express 1.0, 2.0; the same in Japanese in Server Express 2.2), see [`output_searched`]. Refused:
 ///
+/// - for OPEN OUTPUT where the version may be either (level 12, Server Express 4.0 SP1, levels before 10), a file
+///   which is in another path than the first;
 /// - while COBDATA is set, a path without a separator, or any path with DIALECT"ACU", which puts a sub-path after the
 ///   locations of COBDATA too: the pages do not tell whether COBDATA applies to the paths of a list (HRENRHENVV01);
 /// - a file which is in no path of a list with an empty last entry, as `dd_dir=/a/b;/c/d;` of the page, but at the name
@@ -2645,6 +2680,7 @@ fn listed_path(
     name: &str,
     mapped: Mapped,
     windows: Option<bool>,
+    version: MappingVersion,
     subpaths: bool,
     search: &Search,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
@@ -2672,10 +2708,18 @@ fn listed_path(
         }
     }
     let first = mapped.paths[0].clone();
-    if !search.searched {
+    let output_searched = output_searched(version);
+    if !search.searched && output_searched == Some(false) {
         return Ok(first.into());
     }
     if let Some(there) = mapped.paths.iter().find(|p| (search.present)(std::path::Path::new(p))) {
+        if !search.searched && output_searched.is_none() && *there != first {
+            return refused(format!(
+                "which is opened OUTPUT and is in {there}, not in the first of the paths {paths}: {OUTPUT_OF_LISTS}, and the \
+                 version is {}",
+                version.told()
+            ));
+        }
         return Ok(there.into());
     }
     if let Some(unlisted) = mapped.unlisted.as_deref().filter(|u| (search.present)(std::path::Path::new(u))) {
@@ -2686,6 +2730,26 @@ fn listed_path(
         ));
     }
     Ok(first.into())
+}
+
+/// What the versions say of OPEN OUTPUT of a file of a path list, for a message.
+const OUTPUT_OF_LISTS: &str = "Net Express 3.0 to 4.0 and Server Express 1.0 to 2.2 make the file of OPEN OUTPUT where it is \
+     found (\"For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created in \
+     the first directory\", 3.3.1 of fhname), Server Express 4.0 SP2, Net Express 5.0 and later in the first path (\"expanded \
+     to the first path named\", fhname of Server Express 4.0 SP2; BKFHFHNAMES009)";
+
+/// Whether OPEN OUTPUT (or SORT GIVING) of `version` looks for the file in the paths of a list without SEARCHONCREATE
+/// (see [`listed_path`]): it does in Net Express 3.0 to 4.0 and Server Express 1.0 to 2.2 (3.3.1 of their fhname), so
+/// at level 11 too; it does not from Server Express 4.0 SP2 and Net Express 5.0 on (fhname of 4.0 SP2, BKFHFHNAMES009
+/// of Visual COBOL 2.3 Update 2 and 11.0). None where the version may be either: level 12 (Net Express 4.0 or 5.0),
+/// Server Express 4.0 SP1, whose English File Handling is on no mirror, and the levels before 10. Object COBOL 4.1 and
+/// COBOL 3.2 do not come here: their mapping refuses lists or has its own (`mapping_value`, `cobol32_path`).
+fn output_searched(version: MappingVersion) -> Option<bool> {
+    match version {
+        MappingVersion::NetExpress | MappingVersion::ServerExpress | MappingVersion::Level11 => Some(true),
+        MappingVersion::EveryElement | MappingVersion::ReservedCobdata => Some(false),
+        _ => None,
+    }
 }
 
 /// COBDATA on Windows in Enterprise Developer 2.1 to 2.2 Update 2, where it "システムで使用するために予約されています"

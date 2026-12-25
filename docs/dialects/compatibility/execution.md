@@ -764,20 +764,29 @@ Not supported, and refused when they come:
 - A value which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012).
 
 A value with `;` gives several paths, on Windows and on UNIX alike (複数パス, BKFHFHNAMES009 of Visual COBOL 2.3
-Update 2 and of 11.0; fhname of Server Express 2.0 to 5.1). The element is replaced by each path in turn, and the rest
+Update 2 and of 11.0; 3.3.1 of fhname of Server Express 1.0 to 2.2 and Net Express 3.0 to 4.0; fhname of Server Express
+4.0 SP2 to 5.1 and Net Express 5.0, 5.1). The element is replaced by each path in turn, and the rest
 of the name comes after it. Which path is taken depends on the OPEN:
 
 - `INPUT`, `I-O` and `EXTEND` take the first path where the file is ("対象のファイルが検出された最初のパスに展開されます");
   only "file not found" moves on to the next path, any other error is that of the OPEN.
 - A file which is in none is made in the first path by `I-O` and `EXTEND` where they make it; `INPUT` gives 35.
-- `OUTPUT`, and `SORT ... GIVING`, take the first path ("定義されている最初のパス"), unless the file handler
+- `OUTPUT`, and `SORT ... GIVING`, from Server Express 4.0 SP2 and Net Express 5.0 on, take the first path
+  ("定義されている最初のパス"; "expanded to the first path named", fhname of Server Express 4.0 SP2), unless the file handler
   configuration file has `SEARCHONCREATE=ON` under `[XFH-DEFAULT]` (HRFLRHEXFH29): then the first path where the file
   is, which is overwritten, else the first.
-- With `dd_dir=/a;/b;` and the file only in `/b`, `INPUT` and `EXTEND` of `dir/f` use `/b/f`, `OUTPUT` makes `/a/f`.
+- Before them, in Server Express 1.0 to 2.2 and Net Express 3.0 to 4.0 and at level 11, `OUTPUT` looks for the file
+  too: "For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created
+  in the first directory in the search sequence" (3.3.1 of fhname; the same in Japanese in Server Express 2.2).
+- With `dd_dir=/a;/b;` and the file only in `/b`, `INPUT` and `EXTEND` of `dir/f` use `/b/f`, `OUTPUT` makes `/a/f`
+  (`MF:SX2.2` and `MF:NE3.1`: `/b/f`).
 - `:` is no separator of paths at levels 13 to 24: `dd_C=d:x` on UNIX is the path `d:x` (only COBOL 3.2 uses `:`).
 
 Refused at the OPEN, before a file is made:
 
+- `OUTPUT` of a file which is in another path than the first, at level 12 (Net Express 4.0, or 5.0 and Server
+  Express 4.0 SP2) and for Server Express 4.0 SP1, whose English File Handling is on no mirror: the two rules above
+  give different files.
 - Lists in two elements of one name: the page tells of one.
 - An empty entry before the last. An empty last entry, as in the page's own `dd_dir=/a/b;/c/d;`, is left out, but a
   file which is in no path and is at the name without the listed element is refused, as the empty entry may stand
@@ -785,13 +794,13 @@ Refused at the OPEN, before a file is made:
 - A library, an entry with `.lbr` (ライブラリ名, BKFHFHNAMES010), which is not done here.
 - While COBDATA is set: a path of the list without a separator, or any list with `DIALECT"ACU"`, as no page tells
   whether COBDATA applies to the paths of a list.
-- In Java, `OUTPUT` where `SEARCHONCREATE` would give another path than the first and there is a file handler
-  configuration file, which Java does not read.
+- In Java, `OUTPUT` where `SEARCHONCREATE` would give another path than the first, or one of the refusals above, and
+  there is a file handler configuration file, which Java does not read.
 
 Object COBOL 4.1 and COBOL 3.2 have their own rules for several paths (below). Tests:
 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009` of `cobaltite-runtime`, the programs of `micro_focus_2_3_files` of
 `cobaltite-interp` (`path_lists_of_2_3_bkfhfhnames009`, `path_lists_refused_bkfhfhnames009`,
-`search_on_create_hrflrhexfh29`), and `path_lists_bkfhfhnames009` and `path_lists_refused_bkfhfhnames009` of
+`search_on_create_hrflrhexfh29`, `output_of_lists_before_4_0_sp2_fhname`), and `path_lists_bkfhfhnames009` and `path_lists_refused_bkfhfhnames009` of
 `cobaltite-java`.
 
 Quotes and escapes, both set in the run-time configuration (see below):

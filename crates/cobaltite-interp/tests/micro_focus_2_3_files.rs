@@ -99,6 +99,42 @@ fn path_lists_of_2_3_bkfhfhnames009() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// OPEN OUTPUT of a path list before Server Express 4.0 SP2 and Net Express 5.0 looks for the file: "For files opened
+/// I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created in the first directory in
+/// the search sequence" (3.3.1 of fhname of Net Express 3.0, 3.1, 4.0, Server Express 1.0 and 2.0; Server Express 2.2 in
+/// Japanese). Level 12 (Net Express 4.0 or 5.0) and Server Express 4.0 SP1 may be either, refused where the two differ,
+/// before the file is made.
+#[test]
+fn output_of_lists_before_4_0_sp2_fhname() {
+    for syntax in ["MF:SX2.2", "MF:NE3.1", "MF:11"] {
+        let dir = folder("older");
+        let d = dir.display().to_string();
+        let list = format!("{d}/a;{d}/b;");
+        let dd = [("dd_DIR", list.as_str())];
+        assert_eq!(opened_by("\"DIR/f.txt\"", &dd, "OUTPUT", syntax, Some(Platform::Unix)), "00\n", "{syntax}");
+        assert_eq!(std::fs::read_to_string(dir.join("b").join("f.txt")).unwrap(), "new\n", "{syntax}");
+        assert!(!dir.join("a").join("f.txt").exists(), "{syntax}");
+        assert_eq!(opened_by("\"DIR/g.txt\"", &dd, "OUTPUT", syntax, Some(Platform::Unix)), "00\n", "{syntax}");
+        assert_eq!(std::fs::read_to_string(dir.join("a").join("g.txt")).unwrap(), "new\n", "{syntax}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    for syntax in ["MF:12", "MF:SX4.0SP1"] {
+        let dir = folder("either");
+        let d = dir.display().to_string();
+        let list = format!("{d}/a;{d}/b;");
+        let dd = [("dd_DIR", list.as_str())];
+        let shown = opened_by("\"DIR/f.txt\"", &dd, "OUTPUT", syntax, Some(Platform::Unix));
+        refused(shown.clone(), "is opened OUTPUT and is in");
+        assert!(shown.contains("3.3.1 of fhname") && !shown.starts_with("00"), "{syntax}: {shown}");
+        assert!(!dir.join("a").join("f.txt").exists(), "{syntax}");
+        assert_eq!(std::fs::read_to_string(dir.join("b").join("f.txt")).unwrap(), "abc\n", "{syntax}");
+        // In no path: the first, as both say.
+        assert_eq!(opened_by("\"DIR/g.txt\"", &dd, "OUTPUT", syntax, Some(Platform::Unix)), "00\n", "{syntax}");
+        assert!(dir.join("a").join("g.txt").exists(), "{syntax}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 /// What a path list refuses, each at the OPEN which reaches it, before any file is made (BKFHFHNAMES009, BKFHFHNAMES010,
 /// HRENRHENVV01): lists in two elements; an empty entry before the last; a list with an empty last entry where the file
 /// is in no path but at the name without the list (the empty entry may be the current directory); a library; COBDATA
@@ -211,6 +247,13 @@ fn search_on_create_hrflrhexfh29() {
     assert_eq!(run_alone(&dir, "MF:2.3U2", false, &source, &[("EXTFH", on.to_str().unwrap())]), "00");
     assert_eq!(std::fs::read_to_string(dir.join("b").join("f.txt")).unwrap(), "new\n");
     assert!(!dir.join("a").join("f.txt").exists());
+    // Searched, so a file in no path of a list with an empty last entry, but at the name without the list, is refused
+    // as by OPEN INPUT (BKFHFHNAMES009), and nothing is made.
+    std::fs::write(dir.join("u.txt"), "abc\n").unwrap();
+    let unlisted = program("", &format!("\"{d}/DIR/u.txt\""), false, &[("dd_DIR", "a;c;")], "OUTPUT");
+    let shown = run_alone(&dir, "MF:2.3U2", false, &unlisted, &[("EXTFH", on.to_str().unwrap())]);
+    assert!(shown.starts_with("not supported: the file ") && shown.contains("the list ends with an empty entry"), "{shown}");
+    assert!(!dir.join("a").join("u.txt").exists() && !std::path::Path::new("a").join("u.txt").exists());
     let tagged = dir.join("tagged.cfg");
     std::fs::write(&tagged, "[f.txt]\nSEARCHONCREATE=ON\n").unwrap();
     let shown = run_alone(&dir, "MF:2.3U2", false, &source, &[("EXTFH", tagged.to_str().unwrap())]);
