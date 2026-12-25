@@ -8,7 +8,7 @@ estimate_h: 1.0
 actual_min: 18
 progress: 100
 updated: 2026-12-25 20:11
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0394-mf-ja-2x-rows
 branch: t0394-mf-ja-2x-rows
 depends: after T0393 (same files)
@@ -45,3 +45,4 @@ Commit cf3bd1800 on t0394-mf-ja-2x-rows. Goals 1-2 (XMLS01/02/09/13, GUID-09861D
 - 2026-12-25 19:59 pm: dispatched from main 88b4df16d (user 19:55: adjust parallelism to load; EC2 433 GB free, local 3 GB free).
 - 2026-12-25 20:14 pm: cf3bd1800 verified by report (20 files, # lines + TSV); review dispatched. GUID-0B8BD1F7 9.0 fix split to T0566.
 - 2026-12-25 20:15 pm: review PASS (af15219f18dc2b713); ready-to-merge at cf3bd1800 (next batch).
+- 2026-12-25 22:03 pm: merged in batch 271b (main 45294fdc8).

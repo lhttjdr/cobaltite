@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 8
 progress: 100
-state: ready-to-merge
+state: merged
 updated: 2026-12-25 19:43
 commits: [7497ed276]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0541-raw-varraw
@@ -47,3 +47,4 @@ Done: Java bytesPart gives no bytes for a length 0 and writePart writes none, so
 - 2026-12-25 19:50 pm: review RETURN (Java LONG-text limit unrecorded + indminus2 half dropped; java.md VARRAW line). PM: compiled/Java refusing short VARRAW accepted as documented limit until T0326. Sent to author.
 - 2026-12-25 20:03 pm: 0c3c60641 verified; re-review sent.
 - 2026-12-25 20:04 pm: re-review PASS; ready-to-merge at 0c3c60641 (next batch; batch 270 rerun already running).
+- 2026-12-25 22:03 pm: merged in batch 271b (main 45294fdc8).

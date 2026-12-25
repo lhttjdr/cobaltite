@@ -4,7 +4,7 @@ title: "Java with parameters not known: screen, message, command-line, XML/JSON 
 owner: java-engineer
 priority: medium
 size: S
-estimate_h: 1.2
+estimate_h: 3
 actual_min: 0
 progress: 0
 state: planned
@@ -28,3 +28,5 @@ Done: tests, docs en/zh/ja if a documented limit changes, 0 warnings, committed 
 ## Result
 
 ## Notes for others
+- 2026-12-25 20:25 pm: note from T0556 review (tasks/T0556-open-after-unknown-mark.md Log 20:31): (1) Java names the marked item (SQLERRD) where run names the item read (ERRD5), via Area.text() -> checkUnknown (Cobol.java:3361-3365, 3788); make Java name the item read and drop the two OTHER_WORDS entries in crates/cobaltite-java/tests/sql.rs. (2) Java checks the whole MOVE source of WRITE ... FROM; when the FROM item is longer than the record and the not-known bytes are only in the cut-off part, Java ends but run goes on: check only the moved part.
+- 2026-12-25 21:02 pm: note from T0461 review: Java CALL by item naming an Oracle or MQ routine says "there is no program" where run handles the routine (pre-existing, with or without a description).

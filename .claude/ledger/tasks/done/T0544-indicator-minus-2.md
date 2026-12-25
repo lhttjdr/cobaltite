@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 26
 progress: 100
-state: ready-to-merge
+state: merged
 updated: 2026-12-25 20:04
 commits: [0e72b62d8, 0c3c60641]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0541-raw-varraw
@@ -54,3 +54,4 @@ Done: indicator -2 (10.2 4-19, 5-3) for a cut value whose length exceeds 32767, 
 - 2026-12-25 19:50 pm: review RETURN (Java LONG-text limit unrecorded + indminus2 half dropped; java.md VARRAW line). PM: compiled/Java refusing short VARRAW accepted as documented limit until T0326. Sent to author.
 - 2026-12-25 20:03 pm: 0c3c60641 verified; re-review sent.
 - 2026-12-25 20:04 pm: re-review PASS; ready-to-merge at 0c3c60641 (next batch; batch 270 rerun already running).
+- 2026-12-25 22:03 pm: merged in batch 271b (main 45294fdc8).

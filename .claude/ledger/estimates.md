@@ -590,3 +590,20 @@ Retro: review returns dominate (T0532 1.18). Most returns were "a claim or a ref
 | T0555 | M | 1 | 7 min | batch 270 |
 | T0557 | S | 1 | 14 min | batch 270 |
 Retro: first run red through T0552 (USQ077 changed an old expectation in input.rs the author had not grepped); rerun green in 705 s. Rule kept: authors grep the whole repo for replaced refusal texts. Units 3629, Oracle 126.
+
+Retro 2026-12-25 21:28 batch 271: red on two tasks whose own runs missed the failing suites. T0548 (grammar) ran core/grammars/kg/parser/semantics/interp + golden but not cobaltite-java and cli mq_mode, which hold programs using SD/REPORT as names. T0551 and T0541 both measured a JDBC text limit on separate branches and disagree. Change: grammar briefs must also list -p cobaltite-java and cli mq_mode; two tasks touching the same runtime limit (Jdbc/CobolDatabase) are serialized, the second merging the first before review.
+
+### Batch 271b (2026-12-25 22:05, main 45294fdc8)
+| Task | Size | Est h | Actual | Note |
+| --- | --- | --- | --- | --- |
+| T0541 | S | 1 | 41 min | batch 271b |
+| T0544 | S | 1.5 | 26 min | batch 271b |
+| T0542 | S | 1 | 8 min | batch 271b |
+| T0556 | S | 0.6 | 33 min | batch 271b |
+| T0558 | S | 1 | 14 min | batch 271b |
+| T0497 | S | 1 | 41 min | batch 271b |
+| T0478 | S | 0.75 | 18 min | batch 271b |
+| T0394 | S | 1.0 | 18 min | batch 271b |
+| T0547 | S | 0.5 | 21 min | batch 271b |
+| T0559 | S | 1 | 38 min | batch 271b |
+Retro: batch 271 red (T0548 reserved words in test programs; T0551 vs T0541 JDBC limit); 271b red twice with T0461 (intermittent -1012 in cli oracle), green without it. Units 3651, Oracle 130. Lesson: Java runtime changes touching run() startup must run cli --features oracle tests before review.

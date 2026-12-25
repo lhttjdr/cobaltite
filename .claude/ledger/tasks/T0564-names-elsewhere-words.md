@@ -29,3 +29,4 @@ Done: tsv shrinks, -p core/grammars/kg/parser/semantics/interp, COBALTITE_GOLDEN
 ## Result
 
 ## Notes for others
+- 2026-12-25 20:29 pm: note from T0548 re-review (tasks/T0548-keywords-in-scope-by-rule.md Log 20:29): words/MF-MS.txt reserves SCREEN from level 2, but SCREEN SECTION is now accepted only from MF level 3, so DIALECT"MS" at level 2 refuses SCREEN SECTION. Fix together with the names_elsewhere words (same Cobol.kg area).
