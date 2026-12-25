@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 305 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 36, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 306 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 37, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -452,6 +452,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ059` | `unspecified.sql.openesql-connection-error-text` | unknown | MF | refuse, unguaranteed |
 | `USQ063` | `unspecified.sql.openesql-execute-of-a-query` | unknown | MF | refuse, unguaranteed |
 | `USQ064` | `unspecified.sql.openesql-dynamic-text-not-allowed` | unknown | MF | refuse, unguaranteed |
+| `USQ065` | `unspecified.sql.openesql-prepared-at-another-connection` | unknown | MF | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -571,7 +572,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -672,6 +673,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Tests: `dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913` (crates/cobaltite-rules), `dynamic_sql_through_odbc_usq064` (crates/cobaltite-interp/tests/sql, with PostgreSQL: each case at both levels).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
+`USQ065`: EXECUTE of OpenESQL through ODBC, or OPEN of a cursor of a prepared statement, while the current connection is another than the one where PREPARE prepared the statement. No page says at which of the two it runs: only a cursor declared `AT` a database switches to its connection (DECLARE CURSOR, HRDBRHESQL08). It is refused at every level, as no value is recorded, before the driver is asked.
+
+- Tests: `sql_points_are_refused_at_every_level` (crates/cobaltite-rules), `prepared_at_another_connection_through_odbc_usq065` (crates/cobaltite-interp/tests/sql, with PostgreSQL: OPEN and EXECUTE, default and `unguaranteed`; at the connection of PREPARE both run).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
 `USQ056`: a block of PL/SQL, run by the PL/SQL interpreter, gives a text bind variable a value longer than the bind of the client, with NLS_LANG in another character set than the database. The database path binds such a variable as a VARCHAR2 of 8191 characters of the set of NLS_LANG, and no manual tells how large PL/SQL makes it or what becomes of a longer value (OCI Programmer's Guide 19c, GUID-2A4C92CD). It is refused by default, after the block and before any host variable gets a value; `measured` cuts the value as Oracle Database Free 23.26.4 does, with a warning that names the point.
 
 - Measured on Oracle Database Free 23.26.4 at databases in AL32UTF8 and JA16SJIS, with NLS_LANG in each set: the value comes back cut to the whole characters within the bytes of the client bind (16382 bytes for JA16SJIS, 8191 for US7ASCII), without an error ([interpreters.md](using/input/interpreters.md#the-interpreter-of-plsql)).
@@ -755,10 +761,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 546 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 547 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 56 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 2 by T0510).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 496 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 57 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0510).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 497 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -774,7 +780,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 58 | 4 undefined, 54 unknown | 47 perhaps Oracle Free, where the database answers |
+| `USQ` | 59 | 4 undefined, 55 unknown | 47 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

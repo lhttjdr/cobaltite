@@ -675,6 +675,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - EXECUTE（xhp1742952515067、HRDBRHESQL0G）と OPEN（xth1742952515813、HRDBRHESQL0L）：数は "must match"。
   - SQLCODE 値（hqm1742952528237）：-19199 "ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement" はキーワードを挙げず、-19313 "Too few host variables" はいつ返るかを書いていません。-19957 "Statement text not found or empty" は空のテキストが受け取ります。
   - Server Express 4.0 SP2 と 5.1 WrapPack 2 の `dbdyna.htm`：同じ規則だけです。
+- **`USQ065`、T0510 で検索（2026-12-25）**：現在の接続が PREPARE のときの接続と違うとき、EXECUTE または準備済みの文のカーソルの OPEN がどちらの接続で動くか。どのページにもありません。
+  - PREPARE（jmt1742952515913、HRDBRHESQL0M）、EXECUTE（xhp1742952515067、HRDBRHESQL0G）、OPEN（xth1742952515813、HRDBRHESQL0L）：接続には触れていません。
+  - DECLARE CURSOR（HRDBRHESQL08）：`AT db_name` で宣言したカーソルだけが、それを参照する文でその接続に切り替わります。
+  - SET CONNECTION（HRDBRHESQL0W）、CONNECT（bcj1764777205979）：どれが現在の接続かだけで、準備済みの文には触れていません。
+  - Server Express 4.0 SP2 と 5.1 WrapPack 2 の `dbdyna.htm`：やはりありません。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

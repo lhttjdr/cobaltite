@@ -671,6 +671,11 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - EXECUTE (xhp1742952515067; HRDBRHESQL0G) and OPEN (xth1742952515813; HRDBRHESQL0L): the numbers "must match".
   - SQLCODE Values (hqm1742952528237): -19199, "ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement", without the keywords; -19313, "Too few host variables", without saying when; -19957, "Statement text not found or empty", which an empty text gets.
   - `dbdyna.htm` of Server Express 4.0 SP2 and 5.1 WrapPack 2: the same rules, nothing more.
+- **`USQ065`, searched in T0510 (2026-12-25)**: at which connection EXECUTE, or OPEN of a cursor of a prepared statement, runs when the current connection is another than that of PREPARE. No page says it.
+  - PREPARE (jmt1742952515913; HRDBRHESQL0M), EXECUTE (xhp1742952515067; HRDBRHESQL0G), OPEN (xth1742952515813; HRDBRHESQL0L): no word of a connection.
+  - DECLARE CURSOR (HRDBRHESQL08): only a cursor declared `AT db_name` switches to its connection for the statements which refer to it.
+  - SET CONNECTION (HRDBRHESQL0W), CONNECT (bcj1764777205979): which connection is current, nothing about prepared statements.
+  - `dbdyna.htm` of Server Express 4.0 SP2 and 5.1 WrapPack 2: nothing either.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

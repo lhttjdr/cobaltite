@@ -216,7 +216,7 @@ impl Driver {
     }
 
     /// Frees the statement prepared as `name`, if there is one.
-    fn unprepare(&mut self, name: &str) {
+    fn free_prepared(&mut self, name: &str) {
         if let Some(p) = self.prepared.remove(name) {
             // SAFETY: not used again.
             let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, p.statement.as_handle()) };
@@ -344,7 +344,7 @@ impl Odbc for Driver {
         }
         let prepared: Vec<String> = self.prepared.iter().filter(|(_, p)| p.connection == name).map(|(k, _)| k.clone()).collect();
         for p in prepared {
-            self.unprepare(&p);
+            self.free_prepared(&p);
         }
         // What it has not committed is rolled back first, which the caller has decided (USQ058).
         if self.touched.contains_key(name) {
@@ -497,7 +497,7 @@ impl Odbc for Driver {
     }
 
     fn prepare(&mut self, name: &str, text: &str) -> Odbced<(Called, usize)> {
-        self.unprepare(name);
+        self.free_prepared(name);
         let (statement, connection) = self.statement()?;
         let failed = |e: OdbcError| {
             // SAFETY: the handle which `statement` gave, not used again.
@@ -522,8 +522,12 @@ impl Odbc for Driver {
         Ok((done, columns))
     }
 
-    fn prepared(&self, name: &str) -> Option<usize> {
-        self.prepared.get(name).map(|p| p.columns)
+    fn prepared(&self, name: &str) -> Option<(usize, String)> {
+        self.prepared.get(name).map(|p| (p.columns, p.connection.clone()))
+    }
+
+    fn unprepare(&mut self, name: &str) {
+        self.free_prepared(name);
     }
 
     fn execute_prepared(&mut self, name: &str, params: &[Param]) -> Odbced<(Called, bool)> {
@@ -545,15 +549,6 @@ impl Odbc for Driver {
         self.touch(&connection);
         ended
     }
-
-    fn execute_immediate(&mut self, text: &str) -> Odbced<(Called, bool)> {
-        let (statement, connection, _bound, done) = self.executed(text, &[])?;
-        self.touch(&connection);
-        let ended = Driver::ended(statement, done);
-        // SAFETY: not used again.
-        let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
-        ended
-    }
 }
 
 impl Drop for Driver {
@@ -564,7 +559,7 @@ impl Drop for Driver {
         }
         let prepared: Vec<String> = self.prepared.keys().cloned().collect();
         for p in prepared {
-            self.unprepare(&p);
+            self.free_prepared(&p);
         }
         // SAFETY: each handle once; a transaction which is open is rolled back first, as the
         // driver may refuse to disconnect with one.

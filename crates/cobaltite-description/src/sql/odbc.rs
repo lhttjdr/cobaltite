@@ -148,15 +148,15 @@ pub trait Odbc {
     /// when this one fails. What it gives and the number of the columns of its result set
     /// (SQLNumResultCols), 0 for a statement which gives none.
     fn prepare(&mut self, name: &str, text: &str) -> Odbced<(Called, usize)>;
-    /// The number of the columns of the result set of the statement prepared as `name`, `None`
-    /// when there is none: not after CONNECT RESET of its connection.
-    fn prepared(&self, name: &str) -> Option<usize>;
+    /// The number of the columns of the result set of the statement prepared as `name`, and the
+    /// connection where it was prepared; `None` when there is none: not after CONNECT RESET of its
+    /// connection.
+    fn prepared(&self, name: &str) -> Option<(usize, String)>;
+    /// Frees the statement prepared as `name`, if there is one.
+    fn unprepare(&mut self, name: &str);
     /// SQLExecute of the statement prepared as `name`, with a `?` for each parameter: as
     /// [`Odbc::execute`], and whether a result set gave a row, which is discarded with the rest.
     fn execute_prepared(&mut self, name: &str, params: &[Param]) -> Odbced<(Called, bool)>;
-    /// SQLExecDirect of a statement without parameters at the current connection: as
-    /// [`Odbc::execute_prepared`].
-    fn execute_immediate(&mut self, text: &str) -> Odbced<(Called, bool)>;
 }
 
 /// The driver manager for `[database]` of an ODBC kind.

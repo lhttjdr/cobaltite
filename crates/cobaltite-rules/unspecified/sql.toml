@@ -343,5 +343,12 @@ values = ["as-written"]
 value = "as-written"
 why = "the pages say what the text and USING cannot have or must match, and not what the program gets otherwise; Cobaltite sends the text and the host variables to the driver as they are, which then answers"
 
+[USQ065]
+name = "unspecified.sql.openesql-prepared-at-another-connection"
+class = "unknown"
+scope = "MF"
+what = "EXECUTE of OpenESQL through ODBC, or OPEN of a cursor of a prepared statement, while the current connection is another than the one where PREPARE prepared the statement"
+searched = "Visual COBOL 12.0 OpenESQL: PREPARE jmt1742952515913, EXECUTE xhp1742952515067, OPEN xth1742952515813, CONNECT bcj1764777205979; Visual COBOL 11.0 PREPARE HRDBRHESQL0M, EXECUTE HRDBRHESQL0G, OPEN HRDBRHESQL0L, DECLARE CURSOR HRDBRHESQL08 (only a cursor declared AT db_name switches to its connection), SET CONNECTION HRDBRHESQL0W; Server Express 4.0 SP2 and 5.1 WrapPack 2 dbdyna.htm; docs/evidence/sql.md, points of EXEC SQL (ledger T0510)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

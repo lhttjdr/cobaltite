@@ -675,6 +675,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - EXECUTE（xhp1742952515067；HRDBRHESQL0G）和 OPEN（xth1742952515813；HRDBRHESQL0L）：个数 "must match"。
   - SQLCODE 值（hqm1742952528237）：-19199 "ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement"，没有列出关键字；-19313 "Too few host variables"，没有说何时给出；-19957 "Statement text not found or empty"，空文本得到它。
   - Server Express 4.0 SP2 和 5.1 WrapPack 2 的 `dbdyna.htm`：同样的规则，没有更多。
+- **`USQ065`，T0510 检索（2026-12-25）**：当前连接不是 PREPARE 时的连接时，EXECUTE 或已准备语句的游标的 OPEN 在哪个连接上运行。没有页面说明。
+  - PREPARE（jmt1742952515913；HRDBRHESQL0M）、EXECUTE（xhp1742952515067；HRDBRHESQL0G）、OPEN（xth1742952515813；HRDBRHESQL0L）：没有提到连接。
+  - DECLARE CURSOR（HRDBRHESQL08）：只有用 `AT db_name` 声明的游标会在引用它的语句中切换到其连接。
+  - SET CONNECTION（HRDBRHESQL0W）、CONNECT（bcj1764777205979）：哪个连接是当前连接，没有提到已准备语句。
+  - Server Express 4.0 SP2 和 5.1 WrapPack 2 的 `dbdyna.htm`：同样没有。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 
