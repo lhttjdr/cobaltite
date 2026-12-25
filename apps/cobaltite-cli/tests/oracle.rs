@@ -1922,6 +1922,47 @@ fn a_national_bind_cut_usq068_with_the_database_t0535() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// T0534: where NLS_LANG is the database character set (unset, at a database in AL32UTF8), PL/SQL has the 32764 bytes
+/// of the bind of the client for a text bind variable through OCI (`text_bind` of interpreted.rs; measured on Oracle
+/// Database Free 23.26.4, T0455; OCI Programmer's Guide 19c, GUID-2A4C92CD leaves the size open), so that a block gives
+/// it 20000 characters of ASCII, and 32765 are ORA-06502. Java sizes the local variable of a text in its wrapped block
+/// so (`Jdbc.textType`, VARCHAR2(32764 BYTE)), not as 8191 characters: both give the same. TXT is a VARCHAR host variable
+/// (Pro*COBOL Programmer's Guide 10.2, 4-21, 14-31).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0534-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let program = |n: usize| {
+        let statements = [
+            format!("    EXEC SQL EXECUTE BEGIN :TXT := RPAD('a', {n}, 'b');"),
+            "    END; END-EXEC.".to_string(),
+            "    DISPLAY \"CODE \" SQLCODE.".to_string(),
+            "    DISPLAY \"GIVEN \" TXT-ARR(19999:3) \"|\".".to_string(),
+        ];
+        let data = ["01 TXT.", "   49 TXT-LEN PIC S9(4) COMP-5 VALUE 1.", "   49 TXT-ARR PIC X(32765) VALUE \"x\"."];
+        let source = work.join(format!("t0534-{n}.cbl"));
+        fs::write(&source, t0535_program("T0534", &data, &statements)).unwrap();
+        source
+    };
+    let mut wrong = Vec::new();
+    for (n, given) in [(20000, "GIVEN bb |"), (32765, "")] {
+        let source = program(n);
+        let o = t0535_way(&source, &["VARCHAR=YES"], false, None, &database, &work);
+        let java = t0535_way(&source, &["VARCHAR=YES"], true, None, &database, &work);
+        if !given.is_empty() && !String::from_utf8_lossy(&o.stdout).contains(given) || given.is_empty() && !String::from_utf8_lossy(&o.stdout).contains("CODE 000000650K") {
+            wrong.push(format!("{n} run:\n{}", shown(&o)));
+        }
+        if shown(&o) != shown(&java) {
+            wrong.push(format!("{n}: run and Java differ:\n{}\n\n{}", shown(&o), shown(&java)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
 
 /// `lint.sql.host-length` with the database of `--input` (docs/using/lint.md): the character host
 /// variables of SELECT ... INTO are compared with CHAR_LENGTH of the VARCHAR2 and CHAR columns of

@@ -408,7 +408,8 @@ What came with which version: [compatibility-notes.md](../compatibility-notes/pr
   the point too, after the block, in Java as well (T0506). With a database a host value with more bytes than the bind of
   the client, and a CALL given more than PL/SQL has, are refused as not supported, saying so, in run and Java (T0533).
   An element of a host table of VARCHAR2 which comes back as long as a cut one is USQ056 too, and a national bind
-  variable so long is the point USQ068, in every character set (T0535).
+  variable so long is the point USQ068, in every character set; Java sizes the local variables of texts in its blocks as
+  PL/SQL has them through OCI, also in the same set (T0534, T0535).
 
 Details: [compatibility-notes.md](../compatibility-notes/procobol.md#note-17).
 

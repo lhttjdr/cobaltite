@@ -1052,7 +1052,10 @@ final class CobolDatabase {
          * in a set which is not measured: a VARCHAR2 of TEXT_BIND characters.
          */
         private String textType() {
-            Integer bytes = charsetsDiffer() ? textBind(clientSet, charset()) : null;
+            Integer bytes = textBind(clientSet, charset());
+            if (bytes != null && !charsetsDiffer()) {
+                bytes = clientBind(clientSet);
+            }
             return bytes == null ? null : " VARCHAR2(" + bytes + " BYTE)";
         }
 
