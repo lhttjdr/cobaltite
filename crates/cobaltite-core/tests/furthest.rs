@@ -102,3 +102,16 @@ fn what_a_failed_rule_reached_counts_where_its_outcome_is_used_again() {
         assert_eq!(parse(&grammar(rules(with_not())), &["A", "B", "C"], units), expected);
     }
 }
+
+/// A limiter runs with the stack where the limit was set, here in `file`, outside of `r`. Its
+/// keyword, which the rule `word` reads, is how far the parse got, while `r` takes what comes
+/// before it. The rules of that place are those of the limiter's stack, once each, also where
+/// what came of `r` is kept (review of T0530).
+#[test]
+fn a_limiter_reached_in_a_rule_tells_its_own_rules() {
+    let g = grammar(vec![
+        ("file", all(els![Expr::UpTo(Box::new(el("r")), Box::new(el("++THEN++"))), "++THEN++", "==Z==", eof()])),
+        ("r", all(els!["++A++", many(els![any()])])),
+    ]);
+    assert_eq!(parse(&g, &["A", "THEN", "X"], &[]), "false, up to 2 in [\"file\"]");
+}

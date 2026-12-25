@@ -228,9 +228,19 @@ struct Outcome {
     place: Place,
     /// What it put in the stream, or `None` if it did not match.
     matched: Option<Rc<[Step]>>,
-    /// What the rules in it reached, and the last token of that.
-    furthest: Furthest,
-    last: Option<TokenRef>,
+    /// What the rules in it reached (see [`Reached`]), and the last token of that.
+    before: Option<Seen>,
+    is_before_first: bool,
+    last: Option<(TokenRef, usize, Seen)>,
+}
+
+/// The rules around one which matched in a rule whose outcome is kept: those inside of
+/// the rule, or all of them where the stack does not pass through the rule, as in a
+/// limiter, which runs with the stack where the limit was set.
+#[derive(Clone)]
+enum Seen {
+    Inside(Inside),
+    Around(Around),
 }
 
 /// Everything on which depends whether the stream is at a limiter.
@@ -1757,8 +1767,14 @@ impl<'g> Parse<'g> {
     /// `pending`. It is in the rules on the stack, and in others `inside` of
     /// these.
     fn reach(&mut self, i: usize, inside: Option<&Inside>) {
+        let around = Around { head: self.head.clone(), inside: inside.cloned() };
+        self.reach_at(i, around);
+    }
+
+    /// As [`Parse::reach`], in the rules `around`.
+    fn reach_at(&mut self, i: usize, around: Around) {
         self.effects += 1;
-        let around = || Around { head: self.head.clone(), inside: inside.cloned() };
+        let around = || around.clone();
         if i < self.reached.from {
             if self.reached.before.is_none() {
                 self.reached.before = Some(around());
@@ -2163,7 +2179,7 @@ impl<'g> Parse<'g> {
             }
             // What the rules in it reached counts again, as with a unit: the first time may
             // have been in a `%not`, which keeps it apart.
-            self.reach_furthest(&outcome.furthest, start, last_before, outcome.last);
+            self.reach_outcome(&outcome, start, last_before);
             return outcome.matched.is_some();
         }
         let (pending, delayed) = (self.pending.len(), self.delayed.len());
@@ -2172,20 +2188,22 @@ impl<'g> Parse<'g> {
         let reached = std::mem::replace(&mut self.reached, Reached { from: pending, ..Reached::default() });
         let accepted = self.match_rule(p, g, visibility, body);
         let found = std::mem::replace(&mut self.reached, reached);
-        let furthest = Furthest {
-            before: found.before.map(|a| inside(&a, &self.head)),
-            item: found.last.as_ref().map(|(_, item, a)| (item.saturating_sub(start), inside(a, &self.head))),
+        let mut outcome = Outcome {
+            place,
+            matched: None,
+            before: found.before.map(|a| self.seen_from_here(a)),
             is_before_first: found.is_before_first,
+            last: found.last.map(|(t, item, a)| (t, item.saturating_sub(start), self.seen_from_here(a))),
         };
-        let last = found.last.map(|(t, _, _)| t);
-        self.reach_furthest(&furthest, start, last_before, last.clone());
+        self.reach_outcome(&outcome, start, last_before);
         if !self.asked_stack.get() && !self.asked_balance {
             let matched = accepted.then(|| self.steps_since(pending, delayed));
             if !matches!(matched, Some(None)) {
                 if self.outcomes.len() > MOST_FINDINGS {
                     self.outcomes.clear();
                 }
-                self.outcomes.insert((place.position, p), Outcome { place, matched: matched.flatten(), furthest, last });
+                outcome.matched = matched.flatten();
+                self.outcomes.insert((place.position, p), outcome);
             }
         }
         self.asked_stack.set(self.asked_stack.get() || asked_before);
@@ -2280,6 +2298,42 @@ impl<'g> Parse<'g> {
     }
 
     /// What the rules in a unit reached, seen from outside.
+    /// Where rules matched, seen from the rule at the top of the stack.
+    fn seen_from_here(&self, around: Around) -> Seen {
+        let here = self.head.as_deref().map(|f| f as *const Frame);
+        if here.is_none() || frames(&around.head).any(|f| Some(f as *const Frame) == here) {
+            Seen::Inside(inside(&around, &self.head))
+        } else {
+            Seen::Around(around)
+        }
+    }
+
+    fn around_of(&self, seen: &Seen) -> Around {
+        match seen {
+            Seen::Inside(inside) => Around { head: self.head.clone(), inside: Some(inside.clone()) },
+            Seen::Around(around) => around.clone(),
+        }
+    }
+
+    /// As [`Parse::reach_furthest`], for a rule whose outcome is kept.
+    fn reach_outcome(&mut self, o: &Outcome, start: usize, last_before: Option<usize>) {
+        let before = last_before.zip(o.before.as_ref());
+        if let (Some((i, seen)), true) = (before, o.is_before_first) {
+            let around = self.around_of(seen);
+            self.reach_at(i, around);
+        }
+        if let Some((t, i, seen)) = &o.last {
+            if self.reached.position() < t.start().position_in_file {
+                let around = self.around_of(seen);
+                self.reached.last = Some((t.clone(), start + i, around));
+            }
+        }
+        if let (Some((i, seen)), false) = (before, o.is_before_first) {
+            let around = self.around_of(seen);
+            self.reach_at(i, around);
+        }
+    }
+
     fn reach_furthest(&mut self, f: &Furthest, start: usize, last_before: Option<usize>, last: Option<TokenRef>) {
         let before = last_before.zip(f.before.as_ref());
         if let (Some((i, inside)), true) = (before, f.is_before_first) {
