@@ -11,7 +11,7 @@ started: 2026-12-25 13:16
 updated: 2026-12-25 13:45
 finished: 2026-12-25 13:45
 commits: [1fc08a9c4]
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0509-openesql-dirty-flag
 branch: t0509-openesql-dirty-flag
 depends: T0144
@@ -33,6 +33,7 @@ Find the OpenESQL pages first (VC 12.0 / 11.0 ja; SE 4.0 SP2), cite them in test
 - 2026-12-25 13:38 runtime-engineer: pages searched: CONNECT bcj1764777205979, DISCONNECT iij1742952484981/HRDBRHESQL0D/rhesql0d, nbj1742952474252, SE 4.0 SP2 dbesql/dbembe silent on RESET with open transaction -> USQ058; -19701/-19702 two texts in every version (hqm1742952528237, SE 2.0-5.1, VC 3.0-10.0) -> USQ059.
 - 2026-12-25 13:38 runtime-engineer: code: driver tracks touched connections (Maybe/Surely), PostgreSQL asked via txid_current_if_assigned (no-row UPDATE/DELETE and reads = no change, side-effect SELECT = change), other kinds Maybe -> USQ055 with 'may have changed' text; CONNECT RESET checks changes before any disconnect (USQ058, unguaranteed rolls back first); USQ059 in own_code when SQLERRM read; SQL_NO_TOTAL via got() helper. First EC2 run: 14/16 interp odbc ok (2 used take_reached instead of interp reached(), fixed), description 10/10, docs table test failed (rows added since). progress 70 (code+tests+docs written, rerun pending).
 - 2026-12-25 13:45 runtime-engineer: rerun green (odbc 10/10 + 16/16, rules 8+20+3, java 2+3+17); HRDBRHESQL17 exemption dropped, Unspecified.java regenerated; committed 1fc08a9c4; EC2 line removed. progress 100 (all brief items done, tests green).
+- 2026-12-25 15:08 merge agent: merged in batch 261 (merge-20261225j with T0509 1fc08a9c4 and T0499 67c896be3); full-merge4 green first run (260 binaries 3529/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 107, mq 21, 0 warnings); main e293fbb5e pushed.
 
 ## Result
 Commit 1fc08a9c4 on t0509-openesql-dirty-flag (from main fef5e85fd).
@@ -62,3 +63,5 @@ Open: none of the brief. Not done: asking SQL Server/MySQL/Db2 what a transactio
 - 2026-12-25 13:16 pm: dispatched (main fef5e85fd).
 - 2026-12-25 13:46 pm: 1fc08a9c4 verified; review dispatched. Codes: USQ058, USQ059 taken here; T0508 told to use USQ060+.
 - 2026-12-25 13:50 pm: review PASS (ab641324a96fae4c6). Merge: union with main (300 pts / USQ 31 / 542 rows) -> about 302 / USQ 33 / 544; regenerate Unspecified.java; set unspecified_sql.rs count + MF list. Behaviour change for batch notes: sqlserver/mysql/db2 reads without COMMIT now refuse at USQ055/USQ058 by default. Follow-up T0521.
+- 2026-12-25 14:52 pm: batch 261 merge started (af68002ad98665759).
+- 2026-12-25 15:09 pm: merged in batch 261 (main e293fbb5e), closed.

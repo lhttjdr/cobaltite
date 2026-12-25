@@ -6,11 +6,13 @@ priority: high
 size: M
 estimate_h: 3.5
 actual_min: 0
-progress: 0
-state: planned
-worktree:
-branch:
+progress: 55
+state: running
+worktree: ../koopa-rs-t0485-mf-grammar-t04850
+branch: t0485-mf-grammar-t04850
 depends: T0463
+started: 2026-12-25 14:46
+updated: 2026-12-25 15:10
 claims: crates/cobaltite-grammars/kg/Cobol.kg, diagrams.rs, mf specs
 ---
 
@@ -19,10 +21,12 @@ claims: crates/cobaltite-grammars/kg/Cobol.kg, diagrams.rs, mf specs
 Subtask T04850 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "Proposed split", 2026-12-25 11:49). Read that section for the gaps, files and tests of this subtask. Priority by the 2026-12-25 rule (.claude/rules/priorities.md).
 
 ## Time
+- 2026-12-25 14:46 → (open) grammar-engineer
 
 ## Log
 
 - 2026-12-25 pm: created from the T0464 split.
+- 2026-12-25 14:49 grammar-engineer: started; read T0464 split (row c) and T0486 Result/notes.
 
 ## Result
 
@@ -31,3 +35,4 @@ Subtask T04850 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "P
 - 2026-12-25 12:19 pm: from T0486 review: when re-dating by ED21 also update the "pending / amc copies do not date" wording in docs/evidence (en/zh/ja), reference/README row and todo.md; ENUMID2010IMG spec claims icons NET JVM from 2.1 while the old ja 2.1/2.2 icon line showed only NET; add a note.
 - 2026-12-25 12:37 pm: from T0482: HRLHLHPDF901IMG at MF:16-18 is a known gap (ja 2.x pages draw lrpdf901 without the mnemonic-name); if the ED21 English HRLHLHPDF901IMG-low.gif can be fetched from amc ED21 (now accepted), re-date it and remove that known line.
 - 2026-12-25 12:40 pm: correction: the HRLHLHPDF901IMG 16-18 line is being made "flagged (sourced)" in T0482 (en 2.1 HRLHLHPDF902 text); no action for T0485.
+- 2026-12-25 14:46 pm: dispatched (main dc4fe1c8c, user approved box round 14:47).

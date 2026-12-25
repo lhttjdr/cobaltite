@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.5
 actual_min: 43
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0499-mf-file-mapping-23
 branch: t0499-mf-file-mapping-23
 depends: T0243
@@ -33,6 +33,7 @@ Start after T0243 merges (same files.rs code). Standard checklist: refusals test
 - 2026-12-25 13:20 runtime-engineer: EC2 runtime lib files::/handler::/configuration:: 38 passed; interp micro_focus_2_3_files 6 (+1 ignored runner), micro_focus_3_2_files 3, run_time_names_in_source_encoding 12 (one test rewritten: `$` refusal replaced by list refusal), micro_focus 182, micro_focus_probes 2.
 - 2026-12-25 13:28 runtime-engineer: docs en/zh/ja execution.md + compatibility README rows 2.1-5.0. cargo check --workspace --tests clean; manual_pages 3/3; java micro_focus 72/72; native builds (no own tests). Commit 7af2d9938.
 - 2026-12-25 13:50 runtime-engineer: review (ac30b631447c97ffc) fixes. 1: OPEN OUTPUT of lists searched for NE3.0-4.0/SX1.0-2.2/level 11 (fhname 3.3.1 notes), first path for 4.0 SP2+, refused at level 12 and SX4.0SP1 where they differ (output_searched in files.rs, outputSearched in CobolFile.java); docs sources corrected en/zh/ja. 2: Java refuses OUTPUT with a handler file also where the unlisted refusal would apply. 3: Java tests at place for unlisted (SX2.2 OUTPUT), ACU+COBDATA, reservedCobdata platform unknown, level 12. EC2: check workspace clean; runtime files:: 27; interp micro_focus_2_3_files 7 (+1 ignored); java micro_focus 72/72; manual_pages 3/3. Commit 67c896be3.
+- 2026-12-25 15:08 merge agent: merged in batch 261 (merge-20261225j with T0509 1fc08a9c4 and T0499 67c896be3); full-merge4 green first run (260 binaries 3529/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 107, mq 21, 0 warnings); main e293fbb5e pushed.
 
 ## Result
 
@@ -55,3 +56,5 @@ commits: 7af2d9938 67c896be3 (branch t0499-mf-file-mapping-23)
 - 2026-12-25 13:39 pm: review returned (ac30b631447c97ffc): (1) OPEN OUTPUT on older versions must search paths first (fhname 3.3.1 NE3-4/SE1-2.2); refuse where no page (SX4.0SP1, L11); (2) Java OUTPUT+handler misses unlisted refusal; (3) 3 Java refusals untested; (4) T0504 list + COBCONFIG alone Win L16-20, COBDATA Win 2.1-2.2U2/L16-18. Sent back to afd16d6d632b8699d.
 - 2026-12-25 13:51 pm: 67c896be3 fixes; re-review sent to ac30b631447c97ffc.
 - 2026-12-25 13:52 pm: re-review PASS (ac30b631447c97ffc) on 67c896be3; nothing to run before the batch. Optional doc line: SE 4.0 SP1 ja fhname identical to SE 2.2 (-> T0504). ready-to-merge (batch 261).
+- 2026-12-25 14:52 pm: batch 261 merge started (af68002ad98665759).
+- 2026-12-25 15:09 pm: merged in batch 261 (main e293fbb5e), closed.

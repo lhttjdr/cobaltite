@@ -5,12 +5,12 @@ owner: procobol-engineer
 priority: medium
 size: S
 estimate_h: 1
-actual_min: 40
+actual_min: 60
 started: 2026-12-25 13:16
-updated: 2026-12-25 13:56
-commits: [b5801ad5c]
-progress: 70
-state: running
+updated: 2026-12-25 14:58
+commits: [b5801ad5c, f276548f3]
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0508-lob-readonly-points
 branch: t0508-lob-readonly-points
 depends: T0481
@@ -23,6 +23,8 @@ From T0481 Result: COPY or LOAD of more than 0 into a LOB opened READ ONLY, or i
 
 ## Time
 - 2026-12-25 13:16 → 13:56 procobol-engineer (40 min)
+- 2026-12-25 13:58 → 14:12 procobol-engineer (14 min)
+- 2026-12-25 14:52 → 14:58 procobol-engineer (6 min)
 
 ## Log
 - 2026-12-25 13:17 procobol-engineer: started in worktree at fef5e85fd.
@@ -34,6 +36,10 @@ From T0481 Result: COPY or LOAD of more than 0 into a LOB opened READ ONLY, or i
 
 - 2026-12-25 13:48 procobol-engineer: rerun before renumbering: check 0 warnings, rules unspecified_sql 3/3, unspecified 20/20, manual_pages 7/7, java unspecified 2/2, java sql 200/200, interp sql 172/172, description 49+13. PM note: T0509 took USQ058/USQ059, so renumbered mine to USQ060 (lob-read-only-written) and USQ061 (lob-row-not-locked) in code, registry, Unspecified.java, tests, docs, inventory before commit.
 
+- 2026-12-25 14:12 procobol-engineer: review fixes written, NOT compiled or tested (box went down at 14:07 during the first cargo check; my ec2.md line removed). (1) partial-text path marks locks_maybe (sql.rs before not_known; CobolSql before notKnown) + test cases.rs lob_lock_after_a_text_known_in_part_13_5. (2) locks_maybe keyed by file_session (context, AT database) in Rust and Java; tests in lob_read_only_and_unlocked: two contexts (UPDATE in CTX1, COMMIT in CTX2 -> still refused), ROLLBACK clears (measured 22920), ROLLBACK TO SAVEPOINT keeps (every level). (3) USQ062 unspecified.sql.lob-temporary-read-only-written (ora-24823): lob.rs temporary_read_only with literal decide("USQ062"), Java temporaryReadOnly; registry, unspecified_sql.rs (34 points), Unspecified.java (3 rows written by hand in generator format; the regeneration test checks them), oracle.rs step COPY into a temporary LOB opened READ ONLY (24823). (4) nothing left: now under USQ060/USQ061 with the same values; every-level refusal and `left` parameter removed. Docs en/zh/ja: unspecified-behaviour (291 points, USQ 34, rows, bullets, inventory 543/53/493, USQ 57/53/50), evidence/sql.md, compatibility; inventory TSV USQ062 row. progress 85: code+docs done; compile, tests, oracle run and commit left.
+
+- 2026-12-25 14:58 procobol-engineer: box up (approved round). check --workspace --tests 0 warnings; rules unspecified_sql 3/3, unspecified 20/20, manual_pages 7/7; java unspecified 2/2 (hand-written Unspecified.java rows pass the regeneration test); description 49+13; interp sql 173/173; java sql 201/201; oracle-test.sh lob_points (task slot) 2/2. Committed f276548f3. EC2 target/tmp and release removed. progress 100.
+
 ## Result
 - 2026-12-25 13:55 procobol-engineer: committed b5801ad5c in t0508-lob-readonly-points. Tests: check --workspace --tests 0 warnings; rules unspecified_sql 3/3, unspecified 20/20, manual_pages 7/7; java unspecified 2/2, java sql 200/200; interp sql 172/172; description 49+13; oracle-test.sh lob_points (task slot): lob_points_measured_usq006_usq007_usq008 and lob_points_measured_usq060_usq061 2/2. EC2 target/tmp and release removed.
 
@@ -43,8 +49,9 @@ Refusals added or moved, each with the test that reaches it:
 - USQ060 at COPY/LOAD >0 into a table LOB opened READ ONLY (lob.rs copied_into, CobolSql copiedInto): default and unguaranteed refused, measured ORA-22294 -> cases.rs lob_read_only_and_unlocked (interp + Java), oracle.rs lob_points_measured_usq060_usq061 (DB, answers default/measured, Java answers default/measured, Java DB).
 - USQ061 at COPY/LOAD >0 into a row not locked: same tests (default, unguaranteed, measured ORA-22920; JAPANESE NLS_LANG refuses at measured for both).
 - Every level: row not locked but another statement of the transaction may have locked it (Session locks_maybe, lob::cannot_lock): lob_read_only_and_unlocked (FOR UPDATE before, UPDATE after; COMMIT clears -> measured 22920).
-- Every level: nothing left of the source (COPY and LOAD from offset 20): lob_read_only_and_unlocked.
-- Every level: temporary LOB opened READ ONLY (COPY; LOAD with opened BFILE; LOAD with unopened BFILE at USQ008=measured): lob_read_only_and_unlocked (not_temporary_read_only).
+- (review fix, f276548f3) Nothing left of the source (COPY and LOAD from offset 20): USQ060/USQ061 default refused, measured 22294/22920 -> lob_read_only_and_unlocked.
+- (review fix, f276548f3) USQ062 temporary LOB opened READ ONLY (lob.rs temporary_read_only, CobolSql temporaryReadOnly): COPY default and unguaranteed refused, measured ORA-24823; LOAD default refused, measured 24823, unopened BFILE at USQ=measured reaches only USQ062 -> lob_read_only_and_unlocked (interp + Java); oracle.rs lob_points_measured_usq060_usq061 (DB step + answers).
+- (review fix, f276548f3) Every level after a statement known only in part -> lob_lock_after_a_text_known_in_part_13_5 (interp + Java); per context and ROLLBACK/SAVEPOINT -> lob_read_only_and_unlocked.
 - Order: USQ008 ORA-22289 before USQ060/USQ061 (tested at USQ008=measured with both others at default); READ ONLY before lock (tested).
 - Unchanged: ERASE/TRIM/WRITE/APPEND into READ ONLY or unlocked stay refused at every level (tested for TRIM).
 
@@ -60,3 +67,8 @@ Other follow-ups found: (a) mock OPEN READ WRITE of a LOB whose row is not locke
 - 2026-12-25 13:46 pm: note: USQ058/059 taken by T0509; use USQ060+.
 - 2026-12-25 13:56 pm: b5801ad5c verified; review dispatched. Follow-ups T0522 (after RELEASE), T0523 (OPEN READ WRITE unlocked), T0524 (db path COPY/LOAD of nothing, padding, databases.md wording).
 - 2026-12-25 14:00 pm: review returned (a7b44a915506e8cf9): (1) partial-text path misses locks_maybe; (2) locks_maybe keyed per db not (context, db); + ROLLBACK/SAVEPOINT tests. PM decisions: temp LOB READ ONLY -> point USQ062 (measured ORA-24823); nothing-left-to-copy -> under USQ060/061, reword. Sent back to adf0dae72abb7df44.
+- 2026-12-25 14:11 pm: fixes coded, uncommitted (box stopped 14:07 mid check). Resume author adf0dae72abb7df44 at next box start to compile/test/commit, then re-review a7b44a915506e8cf9.
+- 2026-12-25 14:52 pm: box up 14:47; author resumed to compile/test/commit.
+- 2026-12-25 14:59 pm: f276548f3 verified; re-review sent to a7b44a915506e8cf9.
+- 2026-12-25 15:00 pm: re-review PASS (a7b44a915506e8cf9) on f276548f3. ready-to-merge (batch 262 with T0515). Merge: point counts conflict in unspecified-behaviour.md; regenerate Unspecified.java, inventory, count tests.
+- 2026-12-25 15:10 pm: batch 262 merge started.

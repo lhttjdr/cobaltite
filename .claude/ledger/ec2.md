@@ -6,6 +6,9 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- t0520-flaky-samecharset (T0520) procobol-engineer since 2026-12-25 14:48
+- t0516-raw-followups (T0516/T0517/T0519) procobol-engineer since 2026-12-25 14:47
+- T0485 grammar-engineer since 2026-12-25 14:49: ec2.sh t0485-mf-grammar-t04850 (diagrams, golden full, semantics, interp)
 
 
 
@@ -83,6 +86,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 15:08 merge agent batch 261 (merge-20261225j: T0509 1fc08a9c4, T0499 67c896be3) used ~16 min: green first run; conflicts only T0509 vs main (T0455): sql.toml and Unspecified.java union (USQ056 + USQ058/059), unspecified_sql.rs (34 SQL points, ORACLE +USQ056, MF +USQ058/059, exclusion list union; fn union checked), unspecified-behaviour en/zh/ja (status 303 points / USQ 34, table union, EXEC SQL paragraph names both, inventory 544 rows, unknown 494, area tasks 54, USQ row 56/52); T0499 merged clean, callers of located/path(creating) checked; Odbc trait has one impl (Driver). fm4: check 0 warnings x3, 260 binaries 3529/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 67+13+0+19+8=107 merge slot (wait 0 s), mq 13+8=21; total 675 s; main e293fbb5e pushed; worktree, branch, w/merge-20261225j and stale w/merge-20261225i removed on EC2 (disk 67%); merge-warm kept; box left up. Note: USQ056 (T0455) has no row in unspecified-inventory.tsv (pre-existing in main).
 - 2026-12-25 14:09 merge agent batch 260 (merge-20261225i: T0455 5b9352de1, T0501 4dbbc1ad6, T0500 3a66fa704) used ~25 min: green after a merge fix; conflicts unspecified_sql.rs (32 points, ORACLE +USQ056, MF +USQ055, exclusion USQ054+USQ055+USQ056, fn union checked), sql.toml and Unspecified.java union (USQ053-056), unspecified-behaviour en/zh/ja (table and sections union, status 301 points / USQ 32, summary names USQ056), compatibility zh/ja (VAR line of T0500, RAW line of T0501, PL/SQL line of T0455), todo items 41 and 44 deleted; first run red: InSet test database of T0455 lacked the raws parameter T0501 added to Database::open/nationals (E0050), fixed in 3721bd05d; rerun fm4: check 0 warnings x3, 259 binaries 3503/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 66+13+0+19+8=106 merge slot, mq 13+8=21; total 590 s; main dc4fe1c8c pushed (ledger 3d2b6f219 merged in first); local worktree and branch removed; w/merge-20261225i NOT removed on EC2 (box shutting down at its 3-hour cap); merge-warm kept.
 - 2026-12-25 13:41 T0500 procobol-engineer used ~8 min (refused_with_the_database on origin/main 633b12815 and on the branch, then cli oracle 18/18 on the branch; scratch worktree and its target dir removed; box left up)
 - 2026-12-25 13:37 T0455 procobol-engineer used ~5 min (round 3: check --workspace --tests and description oracle feature 0 warnings; description lib, plsql lib, interp sql 160/160, java sql 188/188, java unspecified, rules unspecified/unspecified_sql/manual_pages; target/tmp removed; box left up)
@@ -657,3 +661,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 13:08 T0484 grammar-engineer used ~20 min (check 0 warnings; parser basis 12/12 + dialects 157/157, rules lib/unspecified/manual_pages, java unspecified, backend basis, diagrams with WRITE_OVERVIEW (unchanged), golden full 510+459 0 differ, semantics+interp green, NIST sample 5/5; 948d34d19; target/tmp and release removed; box left up for others)
 - 2026-12-25 13:21 T0484 grammar-engineer used ~4 min (review fixes 58f49c003: check 0 warnings, parser basis 13/13 + lib basis 3/3 + dialects 157/157, rules manual_pages 3 + unspecified 20; target/tmp removed; box left up)
 - 2026-12-25 14:10 pm: round 11:09-14:06 (3h cap), est ~4 USD; batches 259+260 merged. TODO next start: rm -rf ~/standard-85/w/merge-20261225i, t0455-plsql-char-bytes, t0501-raw-fetch-varraw, t0500-ansi-dynamic-length-order.
+- 2026-12-25 14:46 pm: user approved a box round (1.5-2 h); start 14:47.

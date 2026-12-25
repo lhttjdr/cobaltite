@@ -7,10 +7,10 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
-depends: T0501, T0500
+state: running
+worktree: ../koopa-rs-t0516-raw-followups
+branch: t0516-raw-followups
+depends: T0516 (same branch, after it)
 claims: crates/cobaltite-description/src/sql (ANSI descriptor fetch), Java CobolSql ANSI path
 ---
 
@@ -21,6 +21,7 @@ Suspected wrong data found in the T0501 review (tasks/T0501-raw-fetch-into-varra
 Done: code checklist of the ledger README; T0500 (ANSI length fields) touches the same path, so start after it merges.
 
 ## Time
+- 2026-12-25 14:46 → (open) procobol-engineer
 
 ## Log
 
@@ -29,3 +30,4 @@ Done: code checklist of the ledger README; T0500 (ANSI length fields) touches th
 ## Result
 
 ## Notes for others
+- 2026-12-25 14:46 pm: dispatched (main dc4fe1c8c, user approved box round 14:47).

@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0503-mf32-tuner-list
+branch: t0503-mf32-tuner-list
 depends: T0243, T0499
 claims: crates/cobaltite-runtime configuration.rs tuner tables, tests, docs/execution.md
 ---
@@ -28,3 +28,4 @@ Standard checklist: refusals tested at their place; manual-silent behaviour as r
 ## Result
 
 ## Notes for others
+- 2026-12-25 15:10 pm: dispatched (main e293fbb5e).
