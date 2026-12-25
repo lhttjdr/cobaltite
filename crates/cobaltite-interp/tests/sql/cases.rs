@@ -870,6 +870,38 @@ KEPT
     refused("SQL{DESCRIBE S1 INTO SQLDA USING LABELS}.", "not supported: INTO SQLDA USING LABELS");
 }
 
+/// An SQLDA of OpenESQL declared with COMP-5 (HRDBRHESQL18 of Visual COBOL 11.0 gives it so, and
+/// says COMP-5 equals BINARY there): SQLLEN of a DECIMAL holds the precision in its first byte and
+/// the scale in its second, so DESCRIBE writes the two bytes and USING DESCRIPTOR reads them, whatever
+/// the byte order of the field. Read as a COMP-5 number, little-endian, the bytes 7 and 2 are 519.
+#[test]
+fn describe_with_a_comp5_sqlda_hrdbrhesql18() {
+    let comp5 = |procedure: &str| source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace(" BINARY.", " COMP-5.");
+    let columns = "columns = [{ name = 'NAME', type = 452, length = 5, ccsid = 37 }, { name = 'PRICE', type = 485, length = [7, 2] }]";
+    let toml = format!(
+        "other-sql = {{ sqlcode = 0 }}\n{}{}",
+        answer("SELECT NAME, PRICE FROM CUST", &format!("{columns}\nrepeat = true")),
+        answer("SELECT NAME, PRICE FROM CUST", "rows = [['A', 12.34]]")
+    );
+    // DESCRIBE, then FETCH USING DESCRIPTOR with what it wrote.
+    let described = "SQL{DECLARE C1 CURSOR FOR S1}. SQL{PREPARE S1 FROM 'SELECT NAME, PRICE FROM CUST'}. MOVE 2 TO SQLN.
+        SQL{DESCRIBE S1 INTO :SQLDA}. DISPLAY SQLD ' ' SQLTYPE(2) ' ' SQLLEN(2).
+        SET SQLDATA(1) TO ADDRESS OF NAME. SET SQLDATA(2) TO ADDRESS OF PRICE. SET SQLIND(2) TO ADDRESS OF I.
+        SQL{OPEN C1}. SQL{FETCH C1 USING DESCRIPTOR :SQLDA}. DISPLAY SQLCODE ' ' NAME ' ' PRICE ' ' I.";
+    // With the rules of Micro Focus COMP-5 is little-endian, so the bytes 7 and 2 read as 519; with
+    // the default rules here it is big-endian, 1794. Either way the row goes where SQLDATA says.
+    let (out, result, _) = open_esql(|| with_micro_focus(&|| outcome(&toml, &comp5(described))));
+    assert_eq!((out.as_str(), result), ("+00002 +00485 +00519\n+0000000000 A     +00012.34 +0000\n", Ok(0)));
+    let (out, result, _) = open_esql(|| outcome(&toml, &comp5(described)));
+    assert_eq!((out.as_str(), result), ("+00002 +00485 +01794\n+0000000000 A     +00012.34 +0000\n", Ok(0)));
+    // A program which sets the bytes itself: precision 7 in the first byte, scale 2 in the second.
+    let set = "MOVE 1 TO SQLN SQLD. MOVE 484 TO SQLTYPE(1) COMPUTE SQLLEN(1) = 2 * 256 + 7 SET SQLDATA(1) TO ADDRESS OF PRICE.
+        SQL{PREPARE S1 FROM 'INSERT INTO T VALUES (?)'}. MOVE 1.5 TO PRICE. SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}. DISPLAY SQLCODE.";
+    let (out, result, d) = open_esql(|| with_micro_focus(&|| outcome("other-sql = { sqlcode = 0 }", &comp5(set))));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[1].values, [("SQLVAR(1)".to_string(), Some("1.50".to_string()))]);
+}
+
 /// The host variables are where SQLDATA and SQLIND say, as in "Field descriptions of an
 /// occurrence of a base SQLVAR" of the SQL Reference of Db2 for z/OS.
 #[test]
@@ -8529,8 +8561,19 @@ fn describe_through_odbc_usq074_usq075() {
     assert_eq!(directed("SQL(TARGETDB=DB2 BEHAVIOR=MAINFRAME)"), ("+0001 +0385 +0010\n".into(), Ok(0)));
     assert_eq!(directed("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)"), ("+0001 +0387 +0006\n".into(), Ok(0)));
     assert_eq!(directed("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED DESCRIBEDTREC)"), ("+0001 +0387 +0006\n".into(), Ok(0)));
+    // An explicit DESCRIBEDTCHAR or DESCRIBEDTREC wins over a later BEHAVIOR: only OPTIMIZED sets DESCRIBEDTCHAR
+    // (GUID-158F8CE2), and DESCRIBEDTREC overrides it (GUID-D9FDAD96).
+    assert_eq!(directed("SQL(DESCRIBEDTREC TARGETDB=DB2 BEHAVIOR=OPTIMIZED)"), ("+0001 +0387 +0006\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(DESCRIBEDTCHAR TARGETDB=DB2 BEHAVIOR=ANSI)"), ("+0001 +0385 +0010\n".into(), Ok(0)));
     let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
     assert_eq!(noticed, ["USQ074"]);
+    // DESCRIBEVARCHARPICX, the default, and DESCRIBEVARCHAR49 (GUID-56744C9F, GUID-AE7E4012) for a VARCHAR column.
+    let varchar = date.replace("(B BIGINT, D DATE)", "(B BIGINT, D DATE, V VARCHAR(12))").replace("SELECT D FROM", "SELECT V FROM");
+    let directed = |directive: &str| with_sql_directive(directive, &toml, &varchar);
+    assert_eq!(directed("SQL(DESCRIBEVARCHAR49)"), ("+0001 +0449 +0012\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(DESCRIBEVARCHARPICX)"), ("+0001 +0453 +0012\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(DESCRIBEVARCHAR49 DESCRIBEVARCHARPICX)"), ("+0001 +0453 +0012\n".into(), Ok(0)));
+    assert!(cobaltite_interp::reached().reached.is_empty());
     // Not done yet, at every level, before the SQLDA is touched: a binary column, one longer than
     // SQLLEN PIC S9(4) COMP-5 holds, and a DECIMAL whose precision does not go into a byte.
     let column = |definition: &str| {

@@ -8345,7 +8345,18 @@ final class CobolSql {
                 CobolDescription.Column c = columns.get(i);
                 long n = i + 1;
                 setPlace(d.kind.occurrence(n), whole(c.kind));
-                setPlace(d.size.occurrence(n), whole(c.length));
+                // DECIMAL of an answer has its `length` as [precision, scale], that is precision * 256 + scale: "the first byte
+                // contains the precision, and the second the scale" (HRDBRHESQL18; SQLLEN in the SQL Reference of Db2 for z/OS),
+                // whatever the order of the bytes of SQLLEN, BINARY or COMP-5.
+                if ((c.kind & ~1L) == 484) {
+                    Place size = d.size.occurrence(n);
+                    if (m.size(size) != 2) {
+                        throw wrong("SQLLEN has " + m.size(size) + " bytes, but DESCRIBE puts the precision and the scale of " + c.name + " into its first two");
+                    }
+                    m.write(size, new byte[] {(byte) (c.length >> 8), (byte) (c.length & 0xFF)});
+                } else {
+                    setPlace(d.size.occurrence(n), whole(c.length));
+                }
                 HostValue name = d.name.occurrence(n);
                 int space = m.size(name.text);
                 String cut = prefixBytes(c.name, space);
@@ -8911,8 +8922,12 @@ final class CobolSql {
                 BigInteger l = CobolDescription.toInteger(number(d.size.occurrence(n)));
                 long sqltype = t == null ? -1 : t.longValue();
                 long length = l == null ? -1 : l.longValue();
-                int precision = (int) (length >> 8);
-                int scale = (int) (length & 0xFF);
+                // For DECIMAL "the first byte contains the precision, and the second the scale" (HRDBRHESQL18 of OpenESQL;
+                // SQLLEN in the SQL Reference of Db2 for z/OS), whatever the order of the bytes of the number, which differs
+                // between BINARY and COMP-5.
+                byte[] lengthBytes = m.bytes(d.size.occurrence(n));
+                int precision = lengthBytes.length == 2 ? lengthBytes[0] & 0xFF : (int) (length >> 8);
+                int scale = lengthBytes.length == 2 ? lengthBytes[1] & 0xFF : (int) (length & 0xFF);
                 CobolDescription.Kind kind;
                 int size;
                 boolean varying = false;

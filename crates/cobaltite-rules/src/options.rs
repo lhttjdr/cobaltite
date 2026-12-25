@@ -2657,6 +2657,9 @@ pub struct OpenEsqlOptions {
     /// is given, where the pages disagree (USQ075).
     #[serde(default)]
     pub describe_dt_char: Option<bool>,
+    /// DESCRIBEDTCHAR or DESCRIBEDTREC was given, which BEHAVIOR then does not change.
+    #[serde(default)]
+    pub describe_dt_given: bool,
     /// DESCRIBEVARCHAR49: DESCRIBE puts the SQLTYPE of a VARCHAR host variable with level 49 items for a
     /// VARCHAR column; DESCRIBEVARCHARPICX, the default, that of PIC X (GUID-AE7E4012, GUID-56744C9F).
     #[serde(default)]
@@ -2723,7 +2726,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_varchar49: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
     }
 }
 
@@ -2796,7 +2799,11 @@ impl OpenEsqlOptions {
                 self.ansi_behavior = ansi;
                 // BEHAVIOR=OPTIMIZED (and MAINFRAME, which is the same) sets DESCRIBEDTCHAR (GUID-158F8CE2); the
                 // others leave DESCRIBEDTREC, the default (GUID-D9FDAD96).
-                self.describe_dt_char = Some(!ansi);
+                // An explicit DESCRIBEDTCHAR or DESCRIBEDTREC wins, before or after: DESCRIBEDTREC "overrides"
+                // BEHAVIOR=OPTIMIZED (GUID-D9FDAD96), and only OPTIMIZED sets DESCRIBEDTCHAR.
+                if !self.describe_dt_given {
+                    self.describe_dt_char = Some(!ansi);
+                }
                 self.unoptimized = false;
                 self.behavior_given = true;
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
@@ -2804,7 +2811,9 @@ impl OpenEsqlOptions {
             }
             SqlOption::Unoptimized => {
                 (self.ansi_behavior, self.unoptimized, self.behavior_given) = (false, true, true);
-                self.describe_dt_char = Some(false);
+                if !self.describe_dt_given {
+                    self.describe_dt_char = Some(false);
+                }
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
                 self.upd_cursor_dynamic = false;
             }
@@ -2846,7 +2855,7 @@ impl OpenEsqlOptions {
             SqlOption::GenHvFromGroup(is) => self.gen_hv_from_group = is,
             SqlOption::Init(init) => self.init = init,
             SqlOption::GenSqlca(is) => self.gen_sqlca = is,
-            SqlOption::DescribeDtChar(is) => self.describe_dt_char = Some(is),
+            SqlOption::DescribeDtChar(is) => (self.describe_dt_char, self.describe_dt_given) = (Some(is), true),
             SqlOption::DescribeVarchar49(is) => self.describe_varchar49 = is,
             SqlOption::Primitive(_) if !(self.behavior_given && self.target_given) => {
                 return Err("as a primitive directive of BEHAVIOR only works after BEHAVIOR and TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F002)");

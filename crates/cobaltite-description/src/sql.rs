@@ -3736,8 +3736,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for (i, c) in columns.iter().enumerate() {
             let n = i as u64 + 1;
             self.set_place(&d.kind.occurrence(n), &number(c.kind as i128))?;
-            match c.precision_scale {
-                // "The first byte contains the precision, and the second the scale" (HRDBRHESQL18).
+            // DECIMAL of an answer has its `length` as [precision, scale], that is precision * 256 + scale.
+            let decimal = (c.kind & !1 == 484).then(|| ((c.length >> 8) as u8, (c.length & 0xFF) as u8));
+            match c.precision_scale.or(decimal) {
+                // "The first byte contains the precision, and the second the scale" (HRDBRHESQL18;
+                // SQLLEN in the SQL Reference of Db2 for z/OS), whatever the order of the bytes of
+                // the number, as `in_sqlda` reads them.
                 Some((precision, scale)) => {
                     let size = d.size.occurrence(n);
                     let bytes = self.m.bytes_mut(&size)?;
