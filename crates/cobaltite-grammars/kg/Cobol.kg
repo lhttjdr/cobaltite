@@ -1212,8 +1212,12 @@ def characterClassificationClause = %except(IBM ILE TANDEM MF ISO<2002)
   end
 end
 
+# [MF, Fujitsu] CONSTRAINTS, CLASS-ATTRIBUTES and ASSEMBLY-ATTRIBUTES are no reserved words of
+# either (not in the lists of reserved words, words/MF-*.txt and words/FUJITSU.txt), so the three
+# paragraphs compare their header by its text: as keywords they would be first words of the
+# configuration section, and so keywords in the whole program, where they can be data names (T0548).
 def constraintsParagraph = %only(MF FUJITSU)
-    CONSTRAINTS.
+    'CONSTRAINTS' .
     # [MF] HRLHLHPDF210. The entries are optional before the closing period (HRLHLHPDF202IMG:
     # [ constraint-entry ] ... "."), and each entry has its own period (GUID-C9A2889E and its
     # example: constrain T implements type System.IComparable.).
@@ -1231,14 +1235,14 @@ def constraintsParagraph = %only(MF FUJITSU)
 end
 
 def classAttributesParagraph = %only(MF FUJITSU)
-    CLASS-ATTRIBUTES.
+    'CLASS-ATTRIBUTES' .
     # [MF] Clauses, as many as wanted, and a period after them (GUID-D063F048, GUID-7F66976D).
     (attributeClause)* [.]
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 def assemblyAttributesParagraph = %only(MF FUJITSU)
-    ASSEMBLY-ATTRIBUTES.
+    'ASSEMBLY-ATTRIBUTES' .
     (attributeClause)* [.]                 # The same as CLASS-ATTRIBUTES.
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
@@ -1598,7 +1602,10 @@ end
 ## -----------------------------------------------------------------------------
 
 # [MF] The standard of 2002 (HRLHLHPDF202 of Enterprise Developer 11.0).
-def repositoryParagraph = %except(MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002)
+# [TANDEM] Neither REPOSITORY nor LOCAL-STORAGE SECTION is NonStop COBOL: its manual (862332-003,
+# All Reserved Words, p. 833) lists both only as words of the standard of 2002, reserved with the
+# STANDARD 2002 directive, and describes no such paragraph or section (T0548).
+def repositoryParagraph = %except(MF<12 ACU RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002)
     REPOSITORY .
     [
         ( classSpecifier
@@ -2199,10 +2206,11 @@ def objectSection =
       [ body ]
     )
 
-  # CLASS-CONTROL is Micro Focus OO COBOL (HRLHLHOOXT04), as in classBody: elsewhere it is a name
-  # (IBM does not reserve it), which its first word in the keywords in scope would hide.
+  # CLASS-CONTROL is Micro Focus OO COBOL (HRLHLHOOXT04), as in classBody, from level 11 on, from
+  # which the tables reserve it (words/mf): elsewhere it is a name (IBM does not reserve it),
+  # which its first word in the keywords in scope would hide.
   where def body =
-      ( %only(MF ICONMF) classControlParagraph
+      ( %only(MF>=11 ICONMF) classControlParagraph
       | copyStatement
       )+
   end
@@ -2444,7 +2452,10 @@ end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def objectStorageSection = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+# [MF] OO COBOL, as CLASS-CONTROL (objectSection): the tables of reserved words reserve
+# OBJECT-STORAGE and CLASS-CONTROL from level 11 on (words/mf, HRLHLHARES01U005), so before it
+# they are names, not the first words of a section (T0548).
+def objectStorageSection = %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     ( header: OBJECT-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
@@ -2457,7 +2468,7 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 def localStorageSection =
-    ( header: %except(MF<5 FUJITSU<10.4 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONOS390 ICONISO2002 ICONMF) LOCAL-STORAGE SECTION . )
+    ( header: %except(MF<5 FUJITSU<10.4 ACU RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONOS390 ICONISO2002 ICONMF) LOCAL-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
     | execStatement [.]
@@ -8265,9 +8276,9 @@ def paragraphStart =
     | OBJECT-COMPUTER 
     | SPECIAL-NAMES
     | REPOSITORY
-    | CONSTRAINTS
-    | CLASS-ATTRIBUTES
-    | ASSEMBLY-ATTRIBUTES
+    | 'CONSTRAINTS'
+    | 'CLASS-ATTRIBUTES'
+    | 'ASSEMBLY-ATTRIBUTES'
     | FILE-CONTROL
     | I-O-CONTROL
     | CLASS-CONTROL

@@ -386,24 +386,68 @@ fn names(tree: &Rc<Tree>, word: &str) -> usize {
     tree.children().iter().map(|c| names(c, word)).sum()
 }
 
-/// Words of the grammar which IBM does not reserve. Nearly all of them are
-/// in syntax which it does not have.
-#[test]
-fn words_which_are_names_elsewhere() {
+/// The words of the COBOL grammar which the dialect does not reserve, and which are not always
+/// names when a program of the dialect defines them as data names.
+fn names_elsewhere(dialect: &str) -> Vec<String> {
     let text = cobaltite_grammars::GrammarSources::default().cobol.text;
     let code = text.lines().map(|l| l.split('#').next().unwrap());
     let words = code.flat_map(|l| l.split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-')).map(str::to_string));
     // Names which start with DFH are for CICS itself.
     let words: std::collections::BTreeSet<String> =
         words.filter(|w| w.len() > 1 && w.starts_with(|c: char| c.is_ascii_uppercase()) && !w.ends_with('-') && !w.starts_with("DFH")).collect();
-    let ibm = Dialect::from_name("IBM").unwrap();
-    let free: Vec<&String> = words.iter().filter(|w| ibm.reserves(w) == Some(false)).collect();
-    assert!(free.len() > 100, "{}", free.len());
+    let d = Dialect::from_name(dialect).unwrap();
+    let free: Vec<&String> = words.iter().filter(|w| d.reserves(w) == Some(false)).collect();
+    assert!(free.len() > 100, "{dialect}: {}", free.len());
     // The words are tried on several threads, each with its own parser.
-    let config = || ParserConfig { format: SourceFormat::FREE, dialect: Some(ibm), strict: Some(ibm), ..Default::default() };
+    let config = || ParserConfig { format: SourceFormat::FREE, dialect: Some(d), strict: Some(d), ..Default::default() };
     let results = parallel::each(&free, || CobolParser::new(config()).unwrap(), |parser, w| is_always_a_name_with(parser, w.as_str()));
-    let not: Vec<&String> = free.iter().zip(results).filter(|(_, ok)| !ok).map(|(w, _)| *w).collect();
-    assert_eq!(not, [""; 0]);
+    free.iter().zip(results).filter(|(_, ok)| !ok).map(|(w, _)| w.to_string()).collect()
+}
+
+/// Words of the grammar which a dialect does not reserve stay names in its programs, wherever a
+/// data name goes. Nearly all of them are in syntax which the dialect does not have; where it has
+/// the syntax, the word is a keyword only there. T0548: keyed by rule, the first words of the
+/// configuration section and of LOCAL-STORAGE became keywords of the whole program, and so
+/// CONSTRAINTS, CLASS-ATTRIBUTES and ASSEMBLY-ATTRIBUTES were reserved for Micro Focus and Fujitsu,
+/// and LOCAL-STORAGE and REPOSITORY for NonStop COBOL; a check of IBM alone did not see it.
+///
+/// IBM has none left. For the others, the words which are still keywords somewhere though the
+/// dialect does not reserve them are in `tests/names_elsewhere.tsv`: open defects of the grammar,
+/// to be driven to zero. A word added to them fails, and so does one which is a name again (take
+/// it out of the file; `COBALTITE_WRITE_NAMES=1` writes it anew).
+#[test]
+fn words_which_are_names_elsewhere() {
+    use std::collections::{BTreeMap, BTreeSet};
+    // ACU and HITACHI have no list of reserved words here, so no word is known to be free.
+    let dialects = ["IBM", "ILE", "MF", "MF:2.3U2", "MF:SX4.0SP2", "MF:5", "MF:9.0", "GC", "RM", "FUJITSU", "TANDEM"];
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/names_elsewhere.tsv");
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    let known: BTreeMap<&str, BTreeSet<&str>> = text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+        .map(|l| l.trim_end().split_once('\t').map_or((l.trim_end(), BTreeSet::new()), |(d, w)| (d, w.split(' ').collect())))
+        .collect();
+    let found: Vec<(&str, Vec<String>)> = dialects.iter().map(|d| (*d, names_elsewhere(d))).collect();
+    if std::env::var("COBALTITE_WRITE_NAMES").is_ok() {
+        let head = text.lines().take_while(|l| l.starts_with('#')).map(|l| format!("{l}\n")).collect::<String>();
+        let rows: String = found.iter().filter(|(_, w)| !w.is_empty()).map(|(d, w)| format!("{d}\t{}\n", w.join(" "))).collect();
+        std::fs::write(&file, head + &rows).unwrap();
+    }
+    let mut wrong = Vec::new();
+    for (d, words) in &found {
+        let words: BTreeSet<&str> = words.iter().map(String::as_str).collect();
+        let was = known.get(d).cloned().unwrap_or_default();
+        let new: Vec<&&str> = words.difference(&was).collect();
+        let gone: Vec<&&str> = was.difference(&words).collect();
+        if !new.is_empty() {
+            wrong.push(format!("{d}: not reserved, but keywords: {new:?}"));
+        }
+        if !gone.is_empty() {
+            wrong.push(format!("{d}: names now, to be taken out of names_elsewhere.tsv: {gone:?}"));
+        }
+    }
+    assert!(known.keys().all(|d| dialects.contains(d)), "names_elsewhere.tsv: a dialect which is not tried");
+    assert_eq!(wrong, [""; 0]);
 }
 
 /// [ACU] DISPLAY SCREEN [SIZE] {80 | 132}, format 4 of DISPLAY (ACUCOBOL-GT 8.1.3 Reference Manual,
