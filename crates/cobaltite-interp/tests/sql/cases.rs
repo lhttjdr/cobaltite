@@ -4252,8 +4252,8 @@ fn lobs_of_pro_cobol() {
 /// `unspecified/sql.toml`): refused with the code of the point by default, and the level which
 /// `--unspecified` asks travels with the statement to run time (`Sql::unspecified`), in the
 /// interpreter and in Java alike. `measured` has no source for what SQLLIB decides (scope SQL),
-/// and no value measured on Oracle Database Free yet for what the database answers (ORACLE);
-/// `unguaranteed` has no recorded choice. Pro*COBOL Programmer's Guide 10.2: 13-5 (USQ004),
+/// and takes what Oracle Database Free 23.26.4 does for what the database answers (ORACLE: USQ006
+/// to USQ008, T0380); `unguaranteed` has no recorded choice. Pro*COBOL Programmer's Guide 10.2: 13-5 (USQ004),
 /// 13-14 (USQ006, USQ007), 13-14 and 13-16 (USQ008), 13-17 (USQ001, USQ002), 13-20 (USQ003).
 fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), clob: &str, files: &str, closed: &str, select: &str) {
     let refused = |toml: &str, procedure: &str, code: &str, argument: Option<&str>| {
@@ -4267,13 +4267,86 @@ fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32,
     refused("", allocated, "USQ004", None);
     refused("", allocated, "USQ004", Some("USQ=measured"));
     refused("", allocated, "USQ004", Some("unguaranteed"));
+    // USQ006 to USQ008 (13-14, 13-16): refused by default and with unguaranteed; `measured` does what
+    // Oracle Database Free 23.26.4 does (apps/cobaltite-cli/tests/oracle.rs,
+    // `lob_points_measured_usq006_usq007_usq008`), with the notice of the point.
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let measured = |toml: &str, procedure: &str, code: &str| {
+        let (out, result) = with_unspecified(&format!("{code}=measured"), || run(toml, procedure));
+        let reached: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+        assert_eq!(reached, [code], "{code}: {out} {result:?}");
+        (out, result)
+    };
     let both = format!("{select} SQL{{LOB OPEN :A-CLOB READ WRITE}}. SQL{{LOB OPEN :A-CLOB READ WRITE}}.");
     refused(clob, &both, "USQ007", None);
-    refused(clob, &both, "USQ007", Some("USQ007=measured"));
+    refused(clob, &both, "USQ007", Some("USQ007=unguaranteed"));
+    // ORA-22293, whatever the two modes; the LOB stays open, and one CLOSE closes it.
+    let shown = "DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLERRMC(1:SQLERRML).";
+    let after = format!("{shown} SQL{{LOB DESCRIBE :A-CLOB GET ISOPEN INTO :ISO}}. DISPLAY ISO. SQL{{LOB CLOSE :A-CLOB}}. SQL{{LOB DESCRIBE :A-CLOB GET ISOPEN INTO :ISO}}. DISPLAY ISO SQLCODE.");
+    let opened = "-0000022293 99999 ORA-22293: LOB already opened in the same transaction\n+000000001\n+000000000+0000000000\n";
+    assert_eq!(measured(clob, &format!("{both} {after}"), "USQ007"), ok(opened));
+    let modes = format!("{select} SQL{{LOB OPEN :A-CLOB READ ONLY}}. SQL{{LOB OPEN :A-CLOB READ WRITE}}. {after}");
+    assert_eq!(measured(clob, &modes, "USQ007"), ok(opened));
     let set = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN.
         SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME}.";
-    refused(files, &format!("{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB OPEN :A-BFILE READ ONLY}}."), "USQ006", None);
+    let twice = format!("{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB OPEN :A-BFILE READ ONLY}}.");
+    refused(files, &twice, "USQ006", None);
+    refused(files, &twice, "USQ006", Some("USQ006=unguaranteed"));
+    // No error; the BFILE stays open, READ reads it, and one CLOSE closes it.
+    let read_twice = format!(
+        "{twice} DISPLAY SQLCODE. MOVE SPACES TO BUF. MOVE 4 TO AMT. SQL{{LOB READ :AMT FROM :A-BFILE INTO :BUF}}. DISPLAY BUF AMT.
+        SQL{{LOB CLOSE :A-BFILE}}. SQL{{LOB DESCRIBE :A-BFILE GET ISOPEN INTO :ISO}}. DISPLAY ISO SQLCODE."
+    );
+    assert_eq!(measured(files, &read_twice, "USQ006"), ok("+0000000000\nFILE +000000004\n+000000000+0000000000\n"));
     refused(files, closed, "USQ008", None);
+    refused(files, closed, "USQ008", Some("USQ008=unguaranteed"));
+    // ORA-22289 of FILEREAD, and the amount and the buffer stay as they were.
+    let read_closed = format!("MOVE 'XXXXX' TO BUF. {closed} {shown} DISPLAY BUF AMT.");
+    assert_eq!(
+        measured(files, &read_closed, "USQ008"),
+        ok("-0000022289 99999 ORA-22289: cannot perform FILEREAD operation on an unopened file or LO\nXXXXX+000000004\n")
+    );
+    // ORA-22289 of LOADFROMFILE, also with nothing left to load, from after the end of the file.
+    let load = |from: u32| format!("{set} SQL{{ALLOCATE :A-BLOB}}. SQL{{SELECT B INTO :A-BLOB FROM T FOR UPDATE}}. MOVE 4 TO AMT. MOVE {from} TO OFF. MOVE 1 TO LEN.
+        SQL{{LOB LOAD :AMT FROM FILE :A-BFILE AT :OFF INTO :A-BLOB AT :LEN}}. {shown}");
+    let blob = format!("{files}{}", answer("SELECT B INTO ...", "rows = [[{ hex = '0102' }]]"));
+    refused(&blob, &load(1), "USQ008", None);
+    assert_eq!(measured(&blob, &load(1), "USQ008"), ok("-0000022289 99999 ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o\n"));
+    // Measured on Oracle Database Free 23.26.4 too: after the end of an unopened BFILE, LOADFROMFILE
+    // and READ (FILEREAD) give ORA-22289, where an open one loads nothing or gives NOT FOUND.
+    let nothing = load(20).replace(shown, "DISPLAY SQLCODE SQLSTATE.");
+    refused(&blob, &nothing, "USQ008", None);
+    assert_eq!(measured(&blob, &nothing, "USQ008"), ok("-000002228999999\n"));
+    let after_end = format!("{set} MOVE 4 TO AMT. MOVE 20 TO OFF. SQL{{LOB READ :AMT FROM :A-BFILE AT :OFF INTO :BUF}}. DISPLAY SQLCODE AMT.");
+    refused(files, &after_end, "USQ008", None);
+    assert_eq!(measured(files, &after_end, "USQ008"), ok("-0000022289+000000004\n"));
+    // A statement which is not done gives no notice.
+    let unasked = |toml: &str, procedure: &str| {
+        let ended = with_unspecified("USQ008=measured", || run(toml, procedure));
+        assert!(cobaltite_interp::reached().reached.is_empty(), "{procedure}");
+        ended
+    };
+    // LOAD of an amount of 0 is refused at measured too: DBMS_LOB.LOADFROMFILE gave ORA-21560 for it
+    // on Oracle Database Free, opened or not, which is not a value of USQ008 (13-14 says nothing).
+    let none = load(1).replace("MOVE 4 TO AMT", "MOVE 0 TO AMT").replace(shown, "DISPLAY 'LOADED'.");
+    refused(&blob, &none, "USQ008", None);
+    let failed = unasked(&blob, &none);
+    assert_eq!(failed.0, "");
+    assert!(failed.1.unwrap_err().contains("did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008"));
+    // Nor a file which is not in `bfiles`.
+    let elsewhere = files.replace("a.txt", "b.txt");
+    assert!(unasked(&elsewhere, closed).1.unwrap_err().contains("is not in `bfiles` of the description of the input"));
+    // The texts were measured with NLS_LANG in AMERICAN: in another language they are not known, and
+    // the place refuses at measured too; USQ006 has no text.
+    let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{files}");
+    let failed = with_unspecified("USQ008=measured", || run(&japanese, closed)).1.unwrap_err();
+    assert!(failed.ends_with("(USQ008: Oracle Database Free 23.26.4 gave \"ORA-22289: cannot perform FILEREAD operation on an unopened file or LOB\" with NLS_LANG in AMERICAN; its text in JAPANESE, which NLS_LANG asks for, was not measured)"), "{failed}");
+    assert!(cobaltite_interp::reached().reached.is_empty());
+    let japanese_clob = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{clob}");
+    let failed = with_unspecified("USQ007=measured", || run(&japanese_clob, &both)).1.unwrap_err();
+    assert!(failed.contains("(USQ007: Oracle Database Free 23.26.4 gave \"ORA-22293: LOB already opened in the same transaction\" with NLS_LANG in AMERICAN; its text in JAPANESE"), "{failed}");
+    let japanese_files = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{files}");
+    assert_eq!(measured(&japanese_files, &read_twice, "USQ006"), ok("+0000000000\nFILE +000000004\n+000000000+0000000000\n"));
     let piece = "MOVE 7 TO AMT. MOVE 3 TO LEN. MOVE 'ABC' TO BUF. MOVE 1 TO OFF.";
     let first = format!("{select} {piece} SQL{{LOB WRITE FIRST :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB}}.");
     refused(clob, &format!("{first} SQL{{LOB WRITE FIRST :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB}}."), "USQ001", None);

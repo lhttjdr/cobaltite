@@ -215,6 +215,13 @@ impl Ctx {
     pub(crate) fn exit(&mut self, code: i32) -> ! {
         self.console = None;
         crate::coverage::at_exit(self);
+        // The points of behaviour no manual settles which the run reached and accepted, after what the
+        // program wrote and before what was not used, as `cobaltite run` tells them
+        // (docs/unspecified-behaviour.md): the notices which `cobaltite_description` gave while running.
+        let _ = std::io::Write::flush(&mut self.out);
+        for (notice, count) in cobaltite_rules::unspecified::take_reached() {
+            eprintln!("warning: {} (reached {count} times)", notice.text);
+        }
         if let Some(d) = &self.described {
             let name = &d.description.name;
             d.description.unused_lines(d.accepted).iter().for_each(|what| eprintln!("{name}: not used: {what}"));

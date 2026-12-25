@@ -365,9 +365,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
 | `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
 | `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
-| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
-| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
-| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
 | `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
@@ -466,20 +466,30 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝；目前没有任何级别能接受它们，因为都还没有 `values`。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）有 `values`（见下）。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
 - 范围：18 个 `SQL`（由预编译器或 SQLLIB 决定，没有实测来源），4 个 `ORACLE`（由数据库回答，可在 Oracle Database Free 上实测），4 个 `MF`（OpenESQL），1 个 `IBM`（Db2）。
 - 检索记录见 [evidence.md](evidence/README.md) 的“Pro\*COBOL：手册未规定的 EXEC SQL 各点”一节。
 
-还要在 Oracle Database Free 上实测的项目。每个点要先有 `values`，其所在处要先有取用这些值的代码。
+`USQ006` 到 `USQ008`：三种 LOB 语句，其结果由数据库给出，指南没有写（Pro\*COBOL Programmer's Guide 10.2，13-14、13-16；26，13.4.14）。默认拒绝；`measured` 按 Oracle Database Free 23.26.4 的做法执行，并给出警告；`unguaranteed` 拒绝，因为没有登记选择。
 
-| 点 | 实测内容 |
-|---|---|
-| `USQ006` | 对其定位器已打开的 BFILE 再次 OPEN：是否报错、报哪个错 |
-| `USQ007` | 对已打开的内部 LOB 再次 OPEN：是否报错、报哪个错 |
-| `USQ008` | 对未打开的 BFILE 执行 READ、LOAD FROM FILE 或 DESCRIBE：报哪个错，或得到什么值 |
+| 点 | 语句 | Oracle Database Free 23.26.4 |
+|---|---|---|
+| `USQ006` | 对其定位器已打开的 BFILE 再次 OPEN | 不报错；BFILE 保持打开，在 SESSION_MAX_OPEN_FILES 中算作一个文件，一次 CLOSE 即关闭 |
+| `USQ007` | 对已打开的内部 LOB 再次 OPEN，两种模式皆同 | ORA-22293 "LOB already opened in the same transaction"；LOB 保持原来的打开状态 |
+| `USQ008` | 对其定位器未打开的 BFILE 执行 READ 或 LOAD FROM FILE | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB"，LOAD 时为 LOADFROMFILE；数量和缓冲区保持不变 |
+
+- 2026-12-25 用 DBMS_LOB.OPEN、READ 和 LOADFROMFILE 实测，即 `run` 连接数据库时发送的调用，在 SQL\*Plus 和程序中都测了。
+- 读到 BFILE 末尾之后仍是 ORA-22289，这是实测结果：对未打开的 BFILE 从末尾之后执行 DBMS_LOB.READ，以及从那里以非零数量执行 LOADFROMFILE，都给出该错误；而已打开的 BFILE 给出 NOT FOUND 或什么也不装入。连接数据库时，Cobaltite 此时仍会询问数据库（先 ISOPEN，再读一个字节或按所要求的数量装入），由数据库给出该错误。
+- 从未打开的 BFILE 以数量 0 执行 LOAD FROM FILE，在 `measured` 下也拒绝，无论使用应答还是连接数据库（在执行任何操作之前）：DBMS_LOB.LOADFROMFILE 对此给出 ORA-21560 "argument at position 3 is null, invalid, or out of range"，无论是否打开，这不是 `USQ008` 的值；13-14 也没有说明数量为 0 时的行为。
+- DESCRIBE 不是 `USQ008` 的位置：BFILE 的属性不需要 OPEN（对未打开的 BFILE，DBMS_LOB.GETLENGTH 给出了长度）。
+- ORA-22293 和 ORA-22289 的文本是在 NLS_LANG 为 AMERICAN 时实测的。NLS_LANG 为其他语言时文本未知，`measured` 对 `USQ007` 和 `USQ008` 也拒绝；`USQ006` 没有文本。
+- 有 `[database]` 和 `connect` 时，这些语句发给数据库，不判定任何点：这些点属于描述文件的应答。
+- Java 的做法相同，并在运行结束时像 `run` 一样给出警告（"warning: ... (reached n times)"）。
+- 编译后的程序做法相同，并在结束时像 `run` 一样给出警告（apps/cobaltite-cli/tests/compile：`sql-oracle-lob-measured`、`sql-oracle-lob-refused`）。
+- 测试：`lob_points_no_manual_settles`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认、`unguaranteed`、`measured`、NLS_LANG 为 JAPANESE）、`accepted_lob_points_warn_as_run_does_13_14_13_16`（crates/cobaltite-java/tests/sql.rs）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq006_usq007_usq008`（apps/cobaltite-cli/tests/oracle.rs：数据库、两种级别下的应答、两者的 Java）。
 
 `USQ051`：PL/SQL 块赋给 CHARF 宿主变量或 CHARF 宿主表的元素一个比其字节更长的值。默认拒绝；`measured` 按 Oracle Database Free 23.26.4 的做法执行，并给出警告。
 

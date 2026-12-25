@@ -1,0 +1,10 @@
+LOAD AFTER END 000002228R
+READ AFTER END 000002228R XXXXX     000000003
+READ 000002228R ORA-22289: cannot perform FILEREAD operation on an unopened file or LO
+OPEN BFILE TWICE 0000000000
+READ 0000000000 HEL
+OPEN CLOB TWICE 000002229L ORA-22293: LOB already opened in the same transaction
+CLOSE 0000000000
+the value ora-22289 measured on Oracle Database Free 23.26.4 is used (reached 3 times)
+the value no-error measured on Oracle Database Free 23.26.4 is used (reached 1 times)
+the value ora-22293 measured on Oracle Database Free 23.26.4 is used (reached 1 times)

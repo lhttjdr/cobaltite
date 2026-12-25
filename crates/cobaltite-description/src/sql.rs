@@ -1233,9 +1233,10 @@ impl<M: Memory> Executing<'_, '_, M> {
 }
 
 /// The text of a place which refuses at a point of behaviour no manual settles, with what the
-/// registry adds: its code, class, the search and how the user could accept it. The points of
-/// EXEC SQL have no values yet (`values` in `unspecified/sql.toml`), so no level accepts them;
-/// a point which got one before its place can take it is refused with a defect of Cobaltite.
+/// registry adds: its code, class, the search and how the user could accept it. For the points
+/// whose place takes no value (no `values` in `unspecified/sql.toml`): a point which got one
+/// before its place can take it is refused with a defect of Cobaltite. USQ006 to USQ008 take
+/// theirs (`measured_lob` of lob.rs).
 fn refused_at(decision: Result<Decision, String>, place: String) -> String {
     match decision {
         Err(defect) => format!("{place} ({defect})"),

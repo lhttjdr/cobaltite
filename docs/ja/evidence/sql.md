@@ -598,6 +598,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **T0362 が語句で検索した** `reference/oracle/` の 8.0.5 から 26 のガイドのテキスト："already open" はカーソルと PL/SQL の例にしか出ない。"without flushing" はバッファー INSERT（26、7.15）にしか出ない。ほかの語句（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）はヒット数を数えただけで、読んではいない。
 - **引き継いだもので、T0362 は確かめ直していない**：各拒否のテキストが書かれたときに引いたページ。Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 から 10-19、11-5 から 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages のマニュアル（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 の OpenESQL の各ページ（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
 - **残り**：それらのページをほかのリリースで読むこと、docs.oracle.com で LOB の点を検索すること。
+- **T0380 で測定（2026-12-25）**：タスクのコンテナーの Oracle Database Free 23.26.4 で、SQL\*Plus の DBMS_LOB と、データベースにつないで動かしたプログラム（`lob_points_measured_usq006_usq007_usq008`）で測定しました。`USQ006` から `USQ008` の値は [マニュアルが定めていない動作](../unspecified-behaviour.md#exec-sql-の点) にあります。あわせて測定したこと：BFILE の二度目の OPEN は SESSION_MAX_OPEN_FILES で一つと数える（10：ほかに九つのロケーターを開くと十番目が ORA-22290）、DBMS_LOB.GETLENGTH は開いていない BFILE の長さも返す。開いていない BFILE では、終わりより後からの DBMS_LOB.READ（5 バイトのファイルのオフセット 6 と 20）は ORA-22289 FILEREAD、オフセット 20 からの量 3 の LOADFROMFILE は ORA-22289 LOADFROMFILE を返した。量 0 の LOADFROMFILE は開いているかどうかにかかわらず ORA-21560。開いている BFILE の終わりより後からの READ は NO_DATA_FOUND。どのファイルも開いていないときの DBMS_LOB.FILECLOSEALL は ORA-22289（FILECLOSEALL）。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 
