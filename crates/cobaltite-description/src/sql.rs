@@ -184,6 +184,10 @@ pub struct Session<P = ()> {
     /// statement name" at PREPARE, for Pro*COBOL DECLARE STATEMENT, for HiRDB the notes of
     /// PREPARE.
     prepared: HashMap<(usize, String), (String, Codes, Option<String>)>,
+    /// Pro*COBOL: the database of AT (`None` for the default one) at which each of them was prepared, and those
+    /// which COMMIT or ROLLBACK ... RELEASE of that database freed, until PREPARE again (`Executing::frees`).
+    prepared_at: HashMap<(usize, String), Option<String>>,
+    freed: std::collections::HashSet<(usize, String)>,
     /// The cursors which are open, in the same way.
     open: HashMap<(usize, String), Open>,
     /// The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (`None` for GLOBAL)
@@ -260,13 +264,15 @@ pub struct Session<P = ()> {
 /// What a runtime context of Pro*COBOL has of a [`Session`].
 struct Contexted<P> {
     prepared: HashMap<(usize, String), (String, Codes, Option<String>)>,
+    prepared_at: HashMap<(usize, String), Option<String>>,
+    freed: std::collections::HashSet<(usize, String)>,
     open: HashMap<(usize, String), Open>,
     descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
 }
 
 impl<P> Default for Contexted<P> {
     fn default() -> Contexted<P> {
-        Contexted { prepared: HashMap::new(), open: HashMap::new(), descriptors: HashMap::new() }
+        Contexted { prepared: HashMap::new(), prepared_at: HashMap::new(), freed: Default::default(), open: HashMap::new(), descriptors: HashMap::new() }
     }
 }
 
@@ -274,6 +280,8 @@ impl<P> Default for Session<P> {
     fn default() -> Session<P> {
         Session {
             prepared: HashMap::new(),
+            prepared_at: HashMap::new(),
+            freed: Default::default(),
             open: HashMap::new(),
             descriptors: HashMap::new(),
             outcome: None,
@@ -391,6 +399,8 @@ impl<P> Session<P> {
     /// Puts what is of a runtime context in place of what is of the one in use.
     fn swap_context(&mut self, other: &mut Contexted<P>) {
         std::mem::swap(&mut self.prepared, &mut other.prepared);
+        std::mem::swap(&mut self.prepared_at, &mut other.prepared_at);
+        std::mem::swap(&mut self.freed, &mut other.freed);
         std::mem::swap(&mut self.open, &mut other.open);
         std::mem::swap(&mut self.descriptors, &mut other.descriptors);
     }
@@ -1423,6 +1433,9 @@ const CHARSET_PAGES: &str = "Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34";
 /// for a statement after RELEASE (USQ067, `Executing::logged_off`).
 const NOT_LOGGED_ON: &str = "ORA-01012: not logged on";
 
+/// How [`Open::ended_by`] tells a cursor which COMMIT or ROLLBACK ... RELEASE freed (`Executing::frees`).
+const RELEASED: &str = "RELEASE";
+
 /// Why bytes of the client which would change on the way to the database, or from it, are refused.
 const SAME_CHARSET: &str = "the character set of NLS_LANG is that of the database, so Oracle converts nothing and keeps the bytes as they \
      are (Database Globalization Support Guide 19, \"Should the NLS_LANG Setting Match the Database Character Set?\", GUID-372A5104), \
@@ -2260,6 +2273,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return self.ended_here(s, result);
             }
         }
+        self.not_freed(s)?;
         // The values of a descriptor of ANSI dynamic SQL, for the bind variables of the statement.
         let for_rows = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
             Some(n) => Some(self.sql_number(n)?),
@@ -2436,9 +2450,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.session.outcome = outcome(description, s, &result.ending, warned)?;
         if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
+            self.session.freed.remove(&key);
             match dynamic {
-                Some(text) if code >= 0 => self.session.prepared.insert(key, (text, codes, not_known)),
-                _ => self.session.prepared.remove(&key),
+                Some(text) if code >= 0 => {
+                    self.session.prepared_at.insert(key.clone(), self.at.as_ref().map(|(_, name)| name.clone()));
+                    self.session.prepared.insert(key, (text, codes, not_known))
+                }
+                _ => {
+                    self.session.prepared_at.remove(&key);
+                    self.session.prepared.remove(&key)
+                }
             };
         }
         // Whether cursors are still open after this depends on the database. ROLLBACK TO a
@@ -2499,6 +2520,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if is(what, "CONNECT") {
                 self.session_changed(database, lob::SessionChange::Began);
             } else if (is(what, "COMMIT") || is(what, "ROLLBACK")) && has("RELEASE") {
+                self.frees(&database);
                 self.session_changed(database, lob::SessionChange::Ended);
             } else if is(what, "REQUEST") && has("BEGIN") {
                 self.session_changed(database, lob::SessionChange::Maybe);
@@ -2592,6 +2614,62 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             decision => wrong(refused_at(decision, place)),
         }
+    }
+
+    /// Pro*COBOL: COMMIT or ROLLBACK ... RELEASE of the database `database` (`None` for the default one) in the
+    /// runtime context in use "logs off the database" and frees its cursors (Pro*COBOL Programmer's Guide 10.2,
+    /// 3-11, 3-12), and with Method 2 a statement has to be prepared again after "you log off and reconnect" (9-10).
+    /// So the cursors open at that database are marked as freed by RELEASE, and the statements prepared at it as
+    /// freed, until OPEN or PREPARE again (`Executing::not_freed`). Their entries are kept, so that until CONNECT a
+    /// statement of them is still the point USQ067 at their database. The cursor variables need nothing more:
+    /// COMMIT and ROLLBACK already leave them closed or not as only an answer of the description can tell
+    /// (`Session::closes_cursors`), and the database forgets them with the connection.
+    fn frees(&mut self, database: &Option<String>) {
+        for open in self.session.open.values_mut().filter(|o| o.database == *database) {
+            open.ended_by = Some(RELEASED);
+        }
+        let freed: Vec<(usize, String)> = self.session.open.iter().filter(|(_, o)| o.ended_by == Some(RELEASED)).map(|(k, _)| k.clone()).collect();
+        for key in freed {
+            self.session.current_rows.remove(&key);
+        }
+        let prepared: Vec<(usize, String)> = self.session.prepared_at.iter().filter(|(_, at)| *at == database).map(|(k, _)| k.clone()).collect();
+        self.session.freed.extend(prepared);
+    }
+
+    /// Pro*COBOL: refuses a statement of a cursor, a cursor variable or a prepared statement which RELEASE freed
+    /// (`Executing::frees`) and which was not opened or prepared again: FETCH and CLOSE of such
+    /// a cursor, FETCH of such a cursor variable, EXECUTE and DESCRIBE of such a statement and OPEN of a cursor for it.
+    /// The guide says that RELEASE frees them (3-11, 3-12) and that the statement is prepared again (9-10), but no
+    /// page says what such a statement gives then, so it is refused before anything is sent, with or without an
+    /// answer, at every level of behaviour no manual settles.
+    fn not_freed(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        let what = match &s.action {
+            SqlAction::Fetch { .. } | SqlAction::Close { .. } => {
+                let key = self.cursor_key();
+                match self.session.open.get(&key) {
+                    Some(Open { ended_by: Some(RELEASED), .. }) => Some(format!("the cursor {} was open", key.1)),
+                    _ => None,
+                }
+            }
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => self.freed_statement(name),
+            SqlAction::Open { .. } => match &self.cursor().query {
+                Query::Prepared(name) => self.freed_statement(name),
+                Query::Text { .. } => None,
+            },
+            _ => None,
+        };
+        match what {
+            Some(what) => wrong(format!(
+                "not supported: {}, as {what} before COMMIT or ROLLBACK ... RELEASE, which frees the cursors and the prepared statements of the database (Pro*COBOL Programmer's Guide 10.2, 3-11; a statement must be prepared again after the program logs on again, 9-10), but no page says what a statement of them gives then",
+                short(&s.text)
+            )),
+            None => Ok(()),
+        }
+    }
+
+    /// `Some` with why, when RELEASE freed the prepared statement `name` (`Executing::frees`).
+    fn freed_statement(&self, name: &str) -> Option<String> {
+        self.session.freed.contains(&(self.program.source, name.to_string())).then(|| format!("the statement {name} was prepared"))
     }
 
     /// Pro*COBOL with ORACA=YES: what the ORACA has after the statement (Pro*COBOL Programmer's

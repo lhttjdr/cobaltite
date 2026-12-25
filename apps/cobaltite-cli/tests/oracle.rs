@@ -2941,3 +2941,95 @@ fn a_statement_after_release_usq067() {
     assert!(java.status.success() && String::from_utf8_lossy(&java.stderr).contains("USQ067"), "in Java: {}", shown(&java));
     let _ = fs::remove_dir_all(&work);
 }
+
+/// T0538: COMMIT WORK RELEASE frees the cursors and the prepared statements of the session (Pro*COBOL Programmer's Guide
+/// 10.2, 3-11, 3-12; prepare again after logging off and reconnecting, 9-10). With the database, after CONNECT a FETCH of a
+/// cursor opened before RELEASE, and an EXECUTE of a statement prepared before it, are refused before they are sent, at
+/// the default level and at `unguaranteed`, in `run` and in Java (JDBC) alike; OPEN and PREPARE again run.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn cursors_and_statements_after_release_and_connect() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0538-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = |name: &str, after: &[&str]| {
+        let mut lines = vec![
+            "IDENTIFICATION DIVISION.".to_string(),
+            format!("PROGRAM-ID. {name}."),
+            "DATA DIVISION.".into(),
+            "WORKING-STORAGE SECTION.".into(),
+            "01 SQLCA.".into(),
+            "   05 SQLCAID PIC X(8).".into(),
+            "   05 SQLCABC PIC S9(9) COMP-5.".into(),
+            "   05 SQLCODE PIC S9(9) COMP-5.".into(),
+            "   05 SQLERRM.".into(),
+            "      49 SQLERRML PIC S9(4) COMP-5.".into(),
+            "      49 SQLERRMC PIC X(70).".into(),
+            "   05 SQLERRP PIC X(8).".into(),
+            "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.".into(),
+            "   05 SQLWARN PIC X(8).".into(),
+            "   05 SQLEXT PIC X(8).".into(),
+            "01 USR PIC X(10) VALUE \"COBALTITE\".".into(),
+            "01 PWD PIC X(10) VALUE \"COBALTITE\".".into(),
+            "01 Q PIC X(40) VALUE \"SELECT 7 FROM DUAL\".".into(),
+            "01 N PIC S9(4) COMP-5.".into(),
+            "01 SHOWN PIC -(8)9.".into(),
+            "PROCEDURE DIVISION.".into(),
+            "    EXEC SQL DECLARE C1 CURSOR FOR SELECT 5 FROM DUAL END-EXEC.".into(),
+            "    EXEC SQL DECLARE C2 CURSOR FOR S2 END-EXEC.".into(),
+            "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.".into(),
+            "    EXEC SQL OPEN C1 END-EXEC.".into(),
+            "    EXEC SQL PREPARE S2 FROM :Q END-EXEC.".into(),
+            "    EXEC SQL COMMIT WORK RELEASE END-EXEC.".into(),
+            "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.".into(),
+        ];
+        lines.extend(after.iter().map(|l| format!("    {l}")));
+        lines.extend(["    EXEC SQL COMMIT WORK RELEASE END-EXEC.".to_string(), "    STOP RUN.".to_string()]);
+        let source = work.join(format!("{}.cbl", name.to_lowercase()));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        source
+    };
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let run = |source: &PathBuf, level: Option<&str>| {
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(source).current_dir(&work).output().unwrap()
+    };
+    let freed = "before COMMIT or ROLLBACK ... RELEASE, which frees the cursors and the prepared statements of the database";
+    for (name, statement, what) in [
+        ("T0538F", "EXEC SQL FETCH C1 INTO :N END-EXEC.", "the cursor C1 was open"),
+        ("T0538E", "EXEC SQL OPEN C2 END-EXEC.", "the statement S2 was prepared"),
+    ] {
+        let source = program(name, &[statement, "DISPLAY \"NOT REFUSED\"."]);
+        for level in [None, Some("USQ=unguaranteed")] {
+            let refused = run(&source, level);
+            let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+            assert!(refused.stdout.is_empty() && !refused.status.success(), "{level:?}: {}", shown(&refused));
+            assert!(errors.contains(&format!("{what} {freed}")), "{level:?}: {}", shown(&refused));
+        }
+        let java = java_one_logged(&name.to_lowercase(), &source, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+        assert!(java.stdout.is_empty() && String::from_utf8_lossy(&java.stderr).contains(&format!("{what} {freed}")), "in Java: {}", shown(&java));
+    }
+    // OPEN and PREPARE again: the new session runs them.
+    let again = program(
+        "T0538A",
+        &[
+            "EXEC SQL OPEN C1 END-EXEC.",
+            "EXEC SQL FETCH C1 INTO :N END-EXEC.",
+            "MOVE N TO SHOWN. DISPLAY \"C1\" SHOWN.",
+            "EXEC SQL PREPARE S2 FROM :Q END-EXEC.",
+            "EXEC SQL OPEN C2 END-EXEC.",
+            "EXEC SQL FETCH C2 INTO :N END-EXEC.",
+            "MOVE N TO SHOWN. DISPLAY \"C2\" SHOWN.",
+        ],
+    );
+    let expected = format!("C1{:>9}\nC2{:>9}\n", 5, 7);
+    let ran = run(&again, None);
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), expected, "{}", shown(&ran));
+    let java = java_one_logged("t0538a", &again, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
+}

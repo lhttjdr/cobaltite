@@ -2595,6 +2595,9 @@ final class CobolSql {
     /** `Session`: what the statements of all programs have left behind. */
     static final class Session {
         HashMap<Key, Prepared> prepared = new HashMap<>();
+        /** `Session::prepared_at` and `freed`: the database of AT (null for the default one) of each prepared statement, and those which RELEASE freed (`frees`). */
+        HashMap<Key, String> preparedAt = new HashMap<>();
+        HashSet<Key> freed = new HashSet<>();
         HashMap<Key, Open> open = new HashMap<>();
         /** The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (null for GLOBAL) and name. */
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
@@ -2665,6 +2668,12 @@ final class CobolSql {
             HashMap<Key, Prepared> p = prepared;
             prepared = other.prepared;
             other.prepared = p;
+            HashMap<Key, String> pa = preparedAt;
+            preparedAt = other.preparedAt;
+            other.preparedAt = pa;
+            HashSet<Key> fr = freed;
+            freed = other.freed;
+            other.freed = fr;
             HashMap<Key, Open> o = open;
             open = other.open;
             other.open = o;
@@ -2710,6 +2719,8 @@ final class CobolSql {
     /** `Contexted`: what a runtime context of Pro*COBOL has of a session. */
     static final class Contexted {
         HashMap<Key, Prepared> prepared = new HashMap<>();
+        HashMap<Key, String> preparedAt = new HashMap<>();
+        HashSet<Key> freed = new HashSet<>();
         HashMap<Key, Open> open = new HashMap<>();
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
     }
@@ -5439,6 +5450,7 @@ final class CobolSql {
                     return;
                 }
             }
+            notFreed(s);
             Long forRows = s.rows != null && s.rows.wanted != null ? sqlNumber(s.rows.wanted) : null;
             List<String> inputs = binds(other == null ? "" : other).first;
             boolean isDynamic = s.action.is("ExecutePrepared") || s.action.is("Open") && cursor().query.prepared != null;
@@ -5610,9 +5622,12 @@ final class CobolSql {
             session.outcome = outcome(description, s, result.ending, warned);
             if (s.action.is("Prepare")) {
                 Key key = new Key(program.source, s.action.name);
+                session.freed.remove(key);
                 if (dynamic != null && code >= 0) {
+                    session.preparedAt.put(key, this.at == null ? null : this.at[1]);
                     session.prepared.put(key, new Prepared(dynamic, textCodes, textNotKnown));
                 } else {
+                    session.preparedAt.remove(key);
                     session.prepared.remove(key);
                 }
             }
@@ -5665,6 +5680,7 @@ final class CobolSql {
                 if (first.equals("CONNECT")) {
                     sessionChanged(database, "Began");
                 } else if ((first.equals("COMMIT") || first.equals("ROLLBACK")) && what.contains("RELEASE")) {
+                    frees(database);
                     sessionChanged(database, "Ended");
                 } else if (first.equals("REQUEST") && what.contains("BEGIN")) {
                     sessionChanged(database, "Maybe");
@@ -5747,6 +5763,56 @@ final class CobolSql {
             noted(d);
             session.lastMessage = NOT_LOGGED_ON;
             return oracleEnding(1012, NOT_LOGGED_ON);
+        }
+
+        /** `RELEASED` of sql.rs: how {@code Open.endedBy} tells a cursor which COMMIT or ROLLBACK ... RELEASE freed. */
+        private static final String RELEASED = "RELEASE";
+
+        /**
+         * `Executing::frees`: COMMIT or ROLLBACK ... RELEASE of the database {@code database} (null for the default one) in the runtime context
+         * in use logs off the database and frees its cursors (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12), and with Method 2 a statement has to
+         * be prepared again after the program logs off and reconnects (9-10): the cursors open at it are marked as freed by RELEASE, and the
+         * statements prepared at it as freed, until OPEN or PREPARE again ({@code notFreed}).
+         */
+        void frees(String database) {
+            for (Map.Entry<Key, Open> e : session.open.entrySet()) {
+                if (java.util.Objects.equals(e.getValue().database, database)) {
+                    e.getValue().endedBy = RELEASED;
+                    session.currentRows.remove(e.getKey());
+                }
+            }
+            for (Map.Entry<Key, String> e : session.preparedAt.entrySet()) {
+                if (java.util.Objects.equals(e.getValue(), database)) {
+                    session.freed.add(e.getKey());
+                }
+            }
+        }
+
+        /**
+         * `Executing::not_freed`: refuses FETCH and CLOSE of a cursor which RELEASE freed, and EXECUTE and DESCRIBE of a
+         * statement which it freed and OPEN of a cursor for it, until OPEN or PREPARE again: no page says what they give then.
+         */
+        void notFreed(Sql s) {
+            String what = null;
+            if (s.action.is("Fetch") || s.action.is("Close")) {
+                Open o = session.open.get(cursorKey());
+                if (o != null && RELEASED.equals(o.endedBy)) {
+                    what = "the cursor " + cursor().name + " was open";
+                }
+            } else if (s.action.is("ExecutePrepared") || s.action.is("Describe")) {
+                what = freedStatement(s.action.name);
+            } else if (s.action.is("Open") && cursor().query.prepared != null) {
+                what = freedStatement(cursor().query.prepared);
+            }
+            if (what != null) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + what
+                        + " before COMMIT or ROLLBACK ... RELEASE, which frees the cursors and the prepared statements of the database (Pro*COBOL Programmer's Guide 10.2, 3-11; a statement must be prepared again after the program logs on again, 9-10), but no page says what a statement of them gives then");
+            }
+        }
+
+        /** `Executing::freed_statement` */
+        private String freedStatement(String name) {
+            return session.freed.contains(new Key(program.source, name)) ? "the statement " + name + " was prepared" : null;
         }
 
         /** `refused_at` of a decision which is not taken here: refused, no level of the policy (null), or another value. */

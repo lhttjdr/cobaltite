@@ -9479,3 +9479,71 @@ fn statements_after_release_3_11_3_12() {
     assert_eq!(out, "", "{failed}");
     assert!(failed.contains("FETCH C1 INTO :N") && failed.contains(place), "{failed}");
 }
+
+/// T0538: COMMIT or ROLLBACK ... RELEASE logs off the database and frees its cursors (Pro*COBOL Programmer's Guide
+/// 10.2, 3-11, 3-12), and with Method 2 a statement has to be prepared again after the program logs off and reconnects
+/// (9-10). So after CONNECT a FETCH or CLOSE of a cursor opened before RELEASE, an EXECUTE of a statement prepared
+/// before it, and an OPEN of a cursor for such a statement are refused before anything is sent, with nothing shown,
+/// at every level of behaviour no manual settles, as no page says what they give then. OPEN and PREPARE again make
+/// them run. Only those of the database of AT and of the runtime context which RELEASE logged off are freed.
+#[test]
+fn cursors_and_statements_after_release_3_11_9_10() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 CTX1 SQL-CONTEXT. 01 N PIC S9(9) COMP. 01 USR PIC X(5) VALUE 'SCOTT'. 01 DSC PIC X(10) VALUE 'OUT'.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |procedure: &str| {
+        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5]]\nrepeat = true"));
+        let options = OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap();
+        let (out, result, _) = outcome_with(&toml, &program(procedure), Some(options));
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let freed = "before COMMIT or ROLLBACK ... RELEASE, which frees the cursors and the prepared statements of the database (Pro*COBOL Programmer's Guide 10.2, 3-11; a statement must be prepared again after the program logs on again, 9-10), but no page says what a statement of them gives then";
+    let refused = |procedure: &str, statement: &str, what: &str| {
+        for argument in [None, Some("USQ=unguaranteed"), Some("USQ=measured")] {
+            let (out, result) = match argument {
+                Some(a) => with_unspecified(a, || run(procedure)),
+                None => run(procedure),
+            };
+            let failed = result.unwrap_err();
+            assert_eq!(out, "", "{procedure} {argument:?}: {failed}");
+            assert_eq!(failed, format!("not supported: {statement}, as {what} {freed}"), "{procedure} {argument:?}");
+        }
+    };
+    let connect = "SQL{CONNECT :USR IDENTIFIED BY :USR}.";
+    // A cursor which COMMIT leaves open with MODE=ORACLE (CLOSE_ON_COMMIT=NO, 3-11): after COMMIT or ROLLBACK ... RELEASE and
+    // CONNECT, its FETCH and CLOSE are refused; OPEN again opens it in the new session.
+    let cursor = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}. SQL{OPEN C1}.";
+    for release in ["COMMIT WORK RELEASE", "ROLLBACK WORK RELEASE"] {
+        refused(&format!("{cursor} SQL{{{release}}}. {connect} SQL{{FETCH C1 INTO :N}}. DISPLAY N."), "FETCH C1 INTO :N", "the cursor C1 was open");
+        refused(&format!("{cursor} SQL{{{release}}}. {connect} SQL{{CLOSE C1}}. DISPLAY SQLCODE."), "CLOSE C1", "the cursor C1 was open");
+    }
+    let again = format!("{cursor} SQL{{COMMIT WORK RELEASE}}. {connect} SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :N}}. DISPLAY N ' ' SQLCODE.");
+    assert_eq!(run(&again), ok("+000000005 +0000000000\n"));
+    // A prepared statement: EXECUTE of it, and OPEN of a cursor for it, are refused until PREPARE again.
+    let prepared = "SQL{PREPARE S1 FROM 'UPDATE T SET A = 1'}. SQL{COMMIT WORK RELEASE}.";
+    refused(&format!("{prepared} {connect} SQL{{EXECUTE S1}}. DISPLAY SQLCODE."), "EXECUTE S1", "the statement S1 was prepared");
+    let query = "SQL{DECLARE C2 CURSOR FOR S2}. SQL{PREPARE S2 FROM 'SELECT N FROM T2'}. SQL{COMMIT WORK RELEASE}.";
+    refused(&format!("{query} {connect} SQL{{OPEN C2}}. DISPLAY SQLCODE."), "OPEN C2", "the statement S2 was prepared");
+    let describe = format!("SQL{{ALLOCATE DESCRIPTOR :DSC}}. {query} {connect} SQL{{DESCRIBE OUTPUT S2 USING DESCRIPTOR :DSC}}. DISPLAY SQLCODE.");
+    refused(&describe, "DESCRIBE OUTPUT S2 USING DESCRIPTOR :DSC", "the statement S2 was prepared");
+    let again = format!("{prepared} {connect} SQL{{PREPARE S1 FROM 'UPDATE T SET A = 1'}}. SQL{{EXECUTE S1}}. DISPLAY SQLCODE.
+        SQL{{PREPARE S2 FROM 'SELECT N FROM T2'}}. SQL{{DECLARE C2 CURSOR FOR S2}}. SQL{{OPEN C2}}. SQL{{FETCH C2 INTO :N}}. DISPLAY N.");
+    assert_eq!(run(&again), ok("+0000000000\n+000000005\n"));
+    // Before CONNECT they are still the point USQ067 (`statements_after_release_3_11_3_12`).
+    let (out, result) = run(&format!("{prepared} SQL{{EXECUTE S1}}. DISPLAY SQLCODE."));
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.contains("no CONNECT followed") && failed.ends_with(&unspecified_text("USQ067", None)), "{failed}");
+    // RELEASE of another database (AT) or in another runtime context frees nothing of the default one.
+    let remote = "SQL{DECLARE REMOTE DATABASE}. SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}. SQL{OPEN C1}.
+        SQL{PREPARE S1 FROM 'UPDATE T SET A = 1'}. SQL{AT REMOTE COMMIT WORK RELEASE}.
+        SQL{FETCH C1 INTO :N}. DISPLAY N. SQL{EXECUTE S1}. DISPLAY SQLCODE.";
+    assert_eq!(run(remote), ok("+000000005\n+0000000000\n"));
+    let context = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}. SQL{OPEN C1}.
+        SQL{CONTEXT USE :CTX1}. SQL{COMMIT WORK RELEASE}. SQL{CONNECT :USR IDENTIFIED BY :USR}. SQL{CONTEXT USE DEFAULT}.
+        SQL{FETCH C1 INTO :N}. DISPLAY N.";
+    assert_eq!(run(context), ok("+000000005\n"));
+}
