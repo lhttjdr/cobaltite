@@ -6,6 +6,11 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- 2026-12-25 11:10 procobol-engineer T0471 (t0471-lob-mock-differences): check, interp/java sql, oracle-test, oracle_sjis
+- 2026-12-25 11:10 T0480 grammar-engineer (koopa-rs-t0480-gc-literal-separator-rest): check + tests + golden full
+- T0477 grammar-engineer since 2026-12-25 11:10: check + semantics/interp/java/cli tests
+
+- t0479-java-assign-unplaced (java-engineer) since 11:10
 
 
 
@@ -627,3 +632,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 08:41 pm: box down 08:38 (round 06:18-08:38, about 3.5 USD; today about 9.7 USD). Batch 251 green, pushed 95fe27ee2 after C: disk full repair.
 - 2026-12-25 09:38 pm: box up (user approved 09:36) for batch 252 + T0476 + code-first tasks.
 - 2026-12-25 10:46 pm: box down; round 09:38-10:46 (~1.2 h, ~1.7 USD): batches 253 and 254. Today ~11.2 USD.
+- 2026-12-25 11:10 pm: box up (user 11:00: when all four written) for T0471 T0477 T0479 T0480 tests, then batch 255.

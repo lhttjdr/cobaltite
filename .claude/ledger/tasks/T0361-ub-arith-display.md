@@ -7,11 +7,11 @@ size: M
 estimate_h: 3.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0361-ub-arith-display
 branch: t0361-ub-arith-display
 depends: T0359
-claims: see item 3 of the split list in tasks/T0356-unspecified-behaviour-policy.md (Result)
+claims: crates/cobaltite-rules/unspecified (UAR, UDI rows), interp arithmetic/DISPLAY refusal sites, Java counterparts, docs unspecified-behaviour + inventory
 ---
 
 ## Brief
@@ -32,3 +32,4 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 
 ## Notes for others
 - 2026-12-24 10:53 pm: brief addition (lesson of 2026-12-24 round): every registered point needs a test that drives a program to its refusing place and pins the code (point()/unspecified_text), at the default and a non-default level, test name/comment citing the manual page; an unreachable place is not a point (retire the code). Self-check this before reporting; reviewers reject otherwise.
+- 2026-12-25 11:18 pm: dispatched (user "继续"; box up for other tasks).

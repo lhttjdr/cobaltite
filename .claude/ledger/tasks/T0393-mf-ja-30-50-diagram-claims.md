@@ -7,11 +7,11 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0393-mf-diagrams-claims
+branch: t0393-mf-diagrams-claims
 depends: T0386 merged; after T0392 (same files)
-claims: crates/cobaltite-parser/tests/diagrams/mf
+claims: crates/cobaltite-parser/tests/diagrams/mf, generated docs/{,zh/,ja/}dialects/syntax-diagrams*
 ---
 
 ## Brief
@@ -28,3 +28,4 @@ Source: T0386 Result (tasks/T0386-mf-ja-editions-coverage.md, "Proposed split"),
 ## Result
 
 ## Notes for others
+- 2026-12-25 11:18 pm: dispatched (user "继续"; box up for other tasks).

@@ -7,11 +7,11 @@ size: M
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0455-plsql-char-bytes
+branch: t0455-plsql-char-bytes
 depends: 
-claims:
+claims: crates/cobaltite-plsql (interpreter CHAR byte counting), its tests, docs using/input PL/SQL en/zh/ja
 ---
 
 ## Brief
@@ -27,3 +27,4 @@ From docs/todo.md (item group 4 in tasks/T0451-todo-cleanup.md Result). Pro*COBO
 ## Result
 
 ## Notes for others
+- 2026-12-25 11:18 pm: dispatched (user "继续"; box up for other tasks).
