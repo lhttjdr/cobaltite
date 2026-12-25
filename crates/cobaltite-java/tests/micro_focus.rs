@@ -1475,3 +1475,12 @@ fn binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpd
     let point = "(UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown:";
     assert!(errors.iter().any(|e| e.starts_with("not supported: N has USAGE BINARY(1), with fewer bytes than its picture needs") && e.contains(point)), "{errors:?}");
 }
+
+/// LENGTH OF and SIZE OF an item in a constant which a PICTURE after it uses, as `PIC X(L)` (HRLHLHPDF40R), in Java as
+/// in the interpreter.
+#[test]
+fn length_of_an_item_in_a_picture_hrlhlhpdf40r() {
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A * 2.\n\
+                01 H PIC X(L).\n01 K PIC X(L2).\n01 R.\n 05 C PIC X(2).\n 78 LC VALUE LENGTH OF C + 1.\n 05 D PIC X(LC).";
+    check("mf-length-in-picture", data, "MOVE ALL 'x' TO H K D DISPLAY H '|' K '|' D '|' L ' ' LC. STOP RUN.");
+}

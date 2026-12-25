@@ -267,18 +267,7 @@ pub(crate) fn after_layout(p: &mut Program) {
             let j = p.constants[..i].iter().rposition(|c| c.name == n)?;
             relative[j].or_else(|| integer(&p.constants[j].value).map(Number::plain))
         };
-        let length = |n: &str| {
-            let mut named = p.items.iter().filter(|item| item.name.as_deref() == Some(n));
-            let item = named.next().filter(|_| named.next().is_none())?;
-            let layout = item.layout.filter(|l| !l.moves)?;
-            // With ACU that of a table is the whole table (GUID-E09B1605, "LENGTH OF 式").
-            let times = match item.occurs {
-                None => 1,
-                Some(o) if p.settings.acu && !o.variable => o.max?,
-                Some(_) => return None,
-            };
-            i64::try_from(layout.size.checked_mul(times)?).ok()
-        };
+        let length = |n: &str| item_length(p, n, &[]);
         let offset = |name: Option<&str>| match name {
             Some(n) => {
                 let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
@@ -352,4 +341,23 @@ pub(crate) fn date_compiled(settings: &cobaltite_rules::options::Settings) -> Op
     }
     let today = chrono::Local::now();
     Some(i64::from(today.year()) * 10000 + i64::from(today.month()) * 100 + i64::from(today.day()))
+}
+
+/// What `LENGTH OF` or `SIZE OF` the item `n` gives, once it is laid out: the bytes of the one item of that name, but
+/// not of one of the groups `open`, which are not complete (what is below them and not open is). That of an item
+/// with OCCURS (but with ACU), or of one whose size varies, is not worked out.
+pub(crate) fn item_length(p: &Program, n: &str, open: &[crate::ItemId]) -> Option<i64> {
+    let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
+    let (id, item) = named.next().filter(|_| named.next().is_none())?;
+    if open.contains(&id) {
+        return None;
+    }
+    let layout = item.layout.filter(|l| !l.moves)?;
+    // With ACU that of a table is the whole table (GUID-E09B1605, "LENGTH OF 式").
+    let times = match item.occurs {
+        None => 1,
+        Some(o) if p.settings.acu && !o.variable => o.max?,
+        Some(_) => return None,
+    };
+    i64::try_from(layout.size.checked_mul(times)?).ok()
 }

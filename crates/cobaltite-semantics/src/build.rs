@@ -946,7 +946,8 @@ impl DataBuilder<'_> {
         let value = match value {
             Some(v) if v.is_node_named("constantValueClause") => {
                 let earlier = |n: &str| self.p.constants.iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
-                // Those with items are worked out once these are laid out.
+                // Those with items are worked out once these are laid out, or, for Micro Focus, where a PICTURE
+                // uses them (`with_lengths_of_items`).
                 let compiled = crate::constant_expressions::date_compiled(&self.p.settings);
                 match crate::constant_expressions::value(&v, self.rules.constant_logic, compiled, &earlier, &|_| None, &|_| None) {
                     Some(n) => n.to_string(),
@@ -965,6 +966,54 @@ impl DataBuilder<'_> {
             by_directive: false,
         });
         self.p.define(&name, Definition::Constant(self.p.constants.len() - 1));
+    }
+
+    /// [MF] The constants in the PICTURE `picture` (`X(L)`) with `LENGTH OF` or `SIZE OF` an item, "the size of the
+    /// storage allocated for" it (HRLHLHPDF40R), which are otherwise worked out only once the program is read and its
+    /// items are laid out: they are worked out here, where the picture needs them. The items so far are laid out as
+    /// they will be (a record is laid out the same whatever comes after it), and the layouts and their problems are
+    /// taken away again, as [`crate::layout::compute`] does it all at the end. Not with a group which is not complete
+    /// yet (in `open`), nor for other dialects.
+    fn with_lengths_of_items(&mut self, picture: &str) {
+        if !cobaltite_rules::options::is_micro_focus(&self.p.settings.rules) || self.p.settings.acu {
+            return;
+        }
+        let names_items = |c: &Constant| {
+            let words = c.node.child_named("constantValueClause").map(|v| v.program_text().to_uppercase()).unwrap_or_default();
+            c.value.parse::<i64>().is_err() && words.split_whitespace().any(|w| w == "LENGTH" || w == "SIZE")
+        };
+        let pending: Vec<usize> = picture
+            .split('(')
+            .skip(1)
+            .filter_map(|rest| rest.split_once(')'))
+            .filter_map(|(name, _)| self.p.constants.iter().rposition(|c| c.name == name.trim().to_uppercase()))
+            .filter(|&i| names_items(&self.p.constants[i]))
+            .collect();
+        if pending.is_empty() {
+            return;
+        }
+        let issues = self.p.issues.len();
+        let rules = self.p.settings.rules.clone();
+        crate::layout::compute(self.p, &rules);
+        let logic = self.rules.constant_logic;
+        let compiled = crate::constant_expressions::date_compiled(&self.p.settings);
+        let mut values = Vec::new();
+        for i in pending {
+            let p = &*self.p;
+            let Some(clause) = p.constants[i].node.child_named("constantValueClause") else { continue };
+            let earlier = |n: &str| p.constants[..i].iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
+            let length = |n: &str| crate::constant_expressions::item_length(p, n, &self.open);
+            if let Some(v) = crate::constant_expressions::value(&clause, logic, compiled, &earlier, &length, &|_| None) {
+                values.push((i, v));
+            }
+        }
+        for item in &mut self.p.items {
+            item.layout = None;
+        }
+        self.p.issues.truncate(issues);
+        for (i, v) in values {
+            self.p.constants[i].value = v.to_string();
+        }
     }
 
     /// How sure we are that something missing before this point is an error.
@@ -1478,6 +1527,7 @@ impl DataBuilder<'_> {
         let clause = |n: &str| node.child_named(n);
         let mut picture = None;
         if let Some(s) = clause("pictureClause").and_then(|c| first_below(&c, "pictureString")) {
+            self.with_lengths_of_items(&text_of(&s));
             match Picture::parse(&self.with_constants(&text_of(&s)), &self.p.pictures) {
                 Ok(pic) => picture = Some(pic),
                 Err(e) => self.p.issue(Certainty::Unsure, ids::DATA_PICTURE, &s, e.to_string()),

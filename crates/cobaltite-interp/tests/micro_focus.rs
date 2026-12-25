@@ -768,6 +768,16 @@ fn date_compiled_in_a_constant_hrlhlhpdf40r() {
     assert!([before, after].iter().any(|d| out == format!("{d:08} {}\n", d / 10000)), "{out}");
 }
 
+/// HRLHLHPDF40R: LENGTH OF and SIZE OF an item in a constant are "the size of the storage allocated for" it. Such a
+/// constant is worked out where a PICTURE after it needs it, from the items described before, as `PIC X(L)`, also
+/// inside a group, of an item of it which is complete.
+#[test]
+fn length_of_an_item_in_a_picture_hrlhlhpdf40r() {
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A * 2.\n\
+                01 H PIC X(L).\n01 K PIC X(L2).\n01 R.\n 05 C PIC X(2).\n 78 LC VALUE LENGTH OF C + 1.\n 05 D PIC X(LC).";
+    check(data, "DISPLAY LENGTH OF H ' ' LENGTH OF K ' ' LENGTH OF D ' ' L ' ' LC.", "000000005 000000006 000000003 5 3\n");
+}
+
 /// HRERRHSERRN6 (message COBCH1113 of Enterprise Developer 2.3 and 11.0): an ELSE or WHEN OTHER without
 /// statements is taken as CONTINUE, before END-IF, END-EVALUATE or the period. HRLHLHPDF60A of 2.3 Update 2
 /// and 11.0: "THEN may be used instead of THAN", which the compiler names (COBCH0676, HRERRHSERRHC).
