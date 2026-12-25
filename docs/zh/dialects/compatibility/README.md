@@ -325,9 +325,9 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
   - 拒绝的情况：`--sql` 指定了别的预编译器（`none` 也算）；项目中 `sql` 指定了 `none` 以外的预编译器，因为项目里 `none` 是默认值，提议生成的 `cobaltite.toml` 也会写上它。同一个 Pro\*COBOL 选项既在 END-C 与 ENDP 之间，又在 `--precompiler-option` 或 `precompiler-options` 中，因为没有页面说明哪个生效（DEFINE 可以两边都有，因为每个 DEFINE 都添加一个符号，Pro\*COBOL 26ai，14-14）。与这个指令一起出现的 NOPREPROCESS，无论在它之前还是之后：它不能写在 `$SET` 中（“$SET: No (with NOPREPROCESS)”，Visual COBOL 11.0 的 HRCDRHCDIR56，以及 Server Express 2.0 的 cyadir），而且没有页面说明在源代码外它对 PREPROCESS(cobsql) 起什么作用。在 CLI 中，给出的源代码有的带指令有的不带，或者传递的选项不同，因为预编译器对所有给出的源代码只选一次（项目按文件逐个选择）。
   - 项目给这样的文件的设置中，`refused` 里写明原因；用这些设置读文件时就以这个原因失败，CLI、LSP 和桌面应用都一样（`cobaltite_backend::session::options`）。
   - LSP 从编辑器中的文本取这个指令，而不是从保存后的文件（`Project::settings_of_text`），所以添加或删除的 `$SET P(cobsql)` 在保存之前就生效。测试 `cobsql_of_unsaved_text`（project、LSP）。
-    - 它的各行按文件编码中的字节来读，所以列和保存后的文件一样按字节计算。
-    - 编码中没有对应字节的字符（例如编辑器为不构成字符的字节显示的 U+FFFD）出现在指令行中时被拒绝，因为不知道它的字节；在指令行之后则不算。
-    - 以 UTF-8 字节顺序标记开头的文件在这里也按 UTF-8 读取，无论是保存后的文件还是编辑器中的文本（GUID-8D8BB85B）。
+    - 它的各行按读取文件所用编码中的字节来读，所以列和保存后的文件一样按字节计算。这个编码是文件的 `[[override]]` 给出的编码（如果有），否则是项目的编码；保存后的文件以 UTF-8 字节顺序标记开头时为 UTF-8（GUID-8D8BB85B）。文本以 U+FEFF 开头而保存后的文件没有标记时，按文件的编码读取，和解析时一样。
+    - 由多个相同长度的编码表示的字符（Shift_JIS 中的 Ⅰ、≒、∵）按编码器给出的编码处理，这个编码解码后仍是该字符。
+    - 不知道字节的字符（编辑器为不构成字符的字节显示的 U+FFFD、编码中没有的字符、各编码长度不同的字符）只在改变查找结果的地方被拒绝：固定格式和可变格式的第 1 到 6 列（因为这时不知道第 7 列在哪里），以及指令行直到行末的文本（固定格式到第 72 列）。在注释行中、第 72 列之后、结束查找的那一行中，或没有指令的文件中，则不算。
 - 带这个指令的程序按 Pro\*COBOL 程序执行，带 END-C 与 ENDP 之间的选项，下面拒绝的除外：测试 `cobsql_without_binary_items_runs`（interp）和 `cobsql_runs_with_its_options`（CLI，针对描述文件：END_OF_FETCH=100 使无行时的 SQLCODE 为 100）和 `cobsql_end_of_fetch`（sql/cases.rs，所以 Java 也运行它并得到相同结果）。拒绝：任何节和副本中 USAGE 为 COMP、COMP-4 或 BINARY 的项（`cobsql_comp_items_refused`、`cobsql_items_in_copybooks`）；NOMAKESYN 和 KEEPCOMP（`cobsql_keepcomp_nomakesyn_still_refused`）；SQL 语句之外，对 SQLCA 或 ORACA 中含有二进制项的任何项（整个区域、SQLERRM）的字节使用（MOVE、DISPLAY、REDEFINES、引用修饰），以及任何 SQLDA；二进制字段按值读取可以；没有页面给出可代替使用的 COBSQL 用 COMP-5 SQLCA（`cobsql_sqlca_bytes_refused`）。原因见下一段。
 - 检查解析后源程序的指令时，若解析前的查找没有找到 PREPROCESS(cobsql)（在副本中、`$IF` 或 `>>` 之后、程序第一行之后，或 `$` 不在第 7 列：手册写明“$ 字符必须写在第 7 列”，HHBUCHCOMP08；自由格式只认第 1 列），用它自己的理由拒绝，而不是笼统的理由（在程序内部，它已作为只能放在程序之前的指令被拒绝，HRCDRHCDIR56）。没有选择 Pro\*COBOL 时也拒绝。作为检查，解析后源程序给出的指令必须与解析前读到的一致；两边对 `$` 所在列用同一条规则（`cobsql::dollar_column`）。COBSQL 由程序第一行或源程序之外设定 (vpw1742952351254)。测试 `cobsql_found_late`（interp）和 `cobsql_chooses_pro_cobol`（CLI，副本）。
 - 带这个指令的嵌套程序、类和方法被拒绝：COBSQL 不接受面向对象程序和嵌套程序（COBSQL (Known Issues)，qzy1742952329320；pda1742952467598）。测试 `cobsql_refused_programs`。

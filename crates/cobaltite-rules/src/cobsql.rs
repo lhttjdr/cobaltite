@@ -221,32 +221,60 @@ pub fn dollar_column(layout: Layout) -> usize {
 /// cuts in two, are refused with the line, never read as U+FFFD, which would stand for another name.
 pub fn leading_sets(text: &[u8], layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
     let text = text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text);
-    sets_of_lines(text.split(|&b| b == b'\n').map(|line| Ok(Cow::Borrowed(line))), layout, encoding)
+    sets_of_lines(text.split(|&b| b == b'\n').map(|line| Line { bytes: Cow::Borrowed(line), unknown: None }), layout, encoding)
 }
 
 /// [`leading_sets`] for the text of a source as an editor has it, not yet saved: each line is taken as the bytes
 /// which it has in `encoding`, those which the file has when it is saved in it, so that columns are bytes as
-/// they are in the file. A character of a line which is looked at and which `encoding` has no bytes for, such
-/// as U+FFFD, which an editor shows for bytes which are no character, is refused with the line, as its bytes
-/// are not known; one in a line after the directives does not count.
+/// they are in the file. A character which more than one code of the encoding stands for, all of the same length
+/// (≒ or Ⅰ in Shift_JIS), is taken as the code which its encoder gives, which decodes to it again. Where the
+/// bytes of a character are not known (U+FFFD, which an editor shows for bytes which are no character; one which
+/// the encoding does not have; one whose codes differ in length), only the bytes before it are known: it is
+/// refused only where it changes what is found, in columns 1 to 6 of fixed and variable format (as column 7 is
+/// then not known) and in the text of a line of directives up to its end (column 72 in fixed format). In a
+/// comment line, after column 72 or in the line which ends the look it does not count.
 pub fn leading_sets_of_text(text: &str, layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
     let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
-    let shown = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
-    let bytes = |line: &str| {
-        cobaltite_core::util::encode_with(line, encoding).map(Cow::Owned).map_err(|c| {
-            format!("the character U+{:04X} of the text in the editor is no character of {shown}, so that the bytes of the line are not known", u32::from(c))
-        })
+    let line = |line: &str| {
+        let mut bytes = Vec::with_capacity(line.len());
+        for c in line.chars() {
+            match known_bytes(c, encoding) {
+                Ok(b) => bytes.extend(b),
+                Err(why) => return Line { bytes: Cow::Owned(bytes), unknown: Some((c, why)) },
+            }
+        }
+        Line { bytes: Cow::Owned(bytes), unknown: None }
     };
-    sets_of_lines(text.split('\n').map(bytes), layout, encoding)
+    sets_of_lines(text.split('\n').map(line), layout, encoding)
+}
+
+/// The bytes of a character in `encoding`, or why they are not known.
+fn known_bytes(c: char, encoding: Option<&str>) -> Result<Vec<u8>, String> {
+    use cobaltite_core::util::{encoded_length, encoder_bytes};
+    let shown = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+    if c == '\u{FFFD}' {
+        return Err(format!("stands for bytes which are no character of {shown}"));
+    }
+    match (encoder_bytes(c, encoding), encoded_length(c, encoding)) {
+        (Some(b), Some(n)) if b.len() == n => Ok(b),
+        (Some(_), _) => Err(format!("has codes of different lengths in {shown}")),
+        _ => Err(format!("is no character of {shown}")),
+    }
+}
+
+/// A line of a source: its bytes, and for the text of an editor the first character whose bytes are not known,
+/// with why; `bytes` then ends before it.
+struct Line<'a> {
+    bytes: Cow<'a, [u8]>,
+    unknown: Option<(char, String)>,
 }
 
 /// [`leading_sets`] for the bytes of each line, which are worked out only for a line that is looked at.
-fn sets_of_lines<'a>(lines: impl Iterator<Item = Result<Cow<'a, [u8]>, String>>, layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
+fn sets_of_lines<'a>(lines: impl Iterator<Item = Line<'a>>, layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
     let mut layout = layout;
     let mut out = Vec::new();
-    for (number, line) in lines.enumerate() {
-        let line = line.map_err(|why| format!("line {}: {why}", number + 1))?;
-        let line: &[u8] = &line;
+    for (number, Line { bytes, unknown }) in lines.enumerate() {
+        let line: &[u8] = &bytes;
         let line = line.strip_suffix(b"\r").unwrap_or(line);
         let area: &[u8] = match layout {
             Layout::Free => line,
@@ -258,6 +286,25 @@ fn sets_of_lines<'a>(lines: impl Iterator<Item = Result<Cow<'a, [u8]>, String>>,
             Layout::Free => line.starts_with(b"*") || line.starts_with(b"/") || area.trim_ascii_start().starts_with(b"*>"),
             Layout::Fixed | Layout::Variable => area.starts_with(b"*") || area.starts_with(b"/") || area.trim_ascii_start().starts_with(b"*>"),
         };
+        // A character whose bytes are not known, which `line` ends before: whether it changes what is found.
+        let start = dollar_column(layout) - 1;
+        let unknown = unknown.filter(|_| !(layout == Layout::Fixed && line.len() >= 72));
+        if let Some((c, why)) = &unknown {
+            let told = |place: &str| format!("line {}: the character U+{:04X} of the text in the editor {why}, {place}", number + 1, u32::from(*c));
+            if line.len() < start {
+                return Err(told(&format!("in columns 1 to {start}, so that it is not known where column {} is", start + 1)));
+            }
+            // The first character of the text which is no blank is not `$`, `*` or `/`, so that the look ends.
+            if blank && !c.is_ascii() {
+                break;
+            }
+            if blank {
+                return Err(told("so that it is not known whether the line has directives"));
+            }
+            if !comment && area.first() == Some(&b'$') {
+                return Err(told("in a line of directives, so that its text is not known"));
+            }
+        }
         if blank || comment {
             continue;
         }

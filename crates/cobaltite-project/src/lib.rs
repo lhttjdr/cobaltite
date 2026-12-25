@@ -211,12 +211,15 @@ impl Project {
             cobaltite_api::SourceFormat::Variable => Layout::Variable,
             _ => Layout::Fixed,
         };
-        // Its lines of directives are read in the encoding of the sources, as `outside_directives` reads files; in
-        // UTF-8 where the file begins with its byte order mark, which overrides that (GUID-8D8BB85B), as the file is
-        // read (cobaltite_core::util::program_encoding). An editor keeps the mark when it saves the file.
-        let encoding = Some(s.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string).or_else(cobaltite_core::util::source_encoding);
-        let marked = text.is_some_and(|t| t.starts_with('\u{FEFF}'));
-        let encoding = encoding.map(|e| if marked { "UTF-8".to_string() } else { cobaltite_core::util::program_encoding(path, &e) });
+        // Its lines of directives are read in the encoding in which the file is read: that of the last
+        // `[[override]]` which gives the file one (file_encodings, as cobaltite_backend::convert::program_encoding
+        // has it), else that of the sources, as `outside_directives` reads files; in UTF-8 where the saved file
+        // begins with the byte order mark of UTF-8, which overrides that (GUID-8D8BB85B,
+        // cobaltite_core::util::program_encoding). The text of an editor is parsed in that encoding too, also where
+        // it begins with U+FEFF and the saved file does not.
+        let own = file_encodings(&s)?.and_then(|own| own(path));
+        let given = own.or_else(|| Some(s.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string));
+        let encoding = given.or_else(cobaltite_core::util::source_encoding).map(|e| cobaltite_core::util::program_encoding(path, &e));
         let found = match text {
             Some(text) => of_text_in(&outside, text, layout, encoding.as_deref())?,
             None => {

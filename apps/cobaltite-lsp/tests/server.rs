@@ -393,7 +393,13 @@ fn cobsql_of_unsaved_text() {
     let uri = f.uri("A.cbl");
     e.open(&uri, &format!("      $SET P(cobsql) END-C DEFINE=\u{FFFD} ENDP\n{plain}"));
     let found = e.diagnostics(&uri).1;
-    assert!(has(&found, "line 1: the character U+FFFD of the text in the editor is no character of Shift_JIS"), "{found:#?}");
+    assert!(has(&found, "line 1: the character U+FFFD of the text in the editor stands for bytes which are no character of Shift_JIS, in a line of directives"), "{found:#?}");
+    // Not in a comment line of a file without directives, also with Ⅰ, which two codes of Shift_JIS stand for.
+    let comment = format!("      * 売上 Ⅰ期 \u{FFFD}\n{plain}");
+    e.change(&uri, 2, &comment);
+    let (version, found) = e.diagnostics(&uri);
+    assert_eq!(version, 2);
+    assert!(!has(&found, "of the text in the editor"), "{found:#?}");
     e.stop();
 }
 

@@ -864,9 +864,11 @@ fn cobsql_in_free_format_by_directives() {
 
 /// The language server gives the settings the text of the editor (`settings_of_text`), so that a `$SET P(cobsql)`
 /// added or removed there and not saved yet chooses Pro*COBOL or not at once (qfm1742952511753). Its lines are
-/// taken as the bytes which they have in the encoding of the file, as columns are bytes (HHBUCHCOMP08 of Visual
-/// COBOL 11.0): a character for which the encoding has no bytes is refused in a line of directives, and does not
-/// count after them. A file with the byte order mark of UTF-8 is UTF-8 (GUID-8D8BB85B), saved or not.
+/// taken as the bytes which they have in the encoding in which the file is read, as columns are bytes
+/// (HHBUCHCOMP08 of Visual COBOL 11.0): that of its `[[override]]`, UTF-8 where the saved file has the byte order
+/// mark of UTF-8 (GUID-8D8BB85B). A character whose bytes are not known is refused only where it changes what is
+/// found: in columns 1 to 6, and in a line of directives up to column 72; not in a comment line, after column 72,
+/// or in a file without directives. A character which two codes of the same length stand for is taken.
 #[test]
 fn cobsql_of_unsaved_text() {
     let set = "      $SET P(cobsql) END-C MODE=ANSI ENDP\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n";
@@ -888,33 +890,55 @@ fn cobsql_of_unsaved_text() {
     assert!(db2.settings_of_text(&unsaved, set).refused[0].contains("sql = Db2 and PREPROCESS(cobsql)"));
     assert_eq!(db2.settings_of_text(&saved, plain).refused, Vec::<String>::new());
 
-    // Shift_JIS: U+FFFD, which an editor shows for bytes which are no character, has no bytes.
+    // Shift_JIS: U+FFFD, which an editor shows for bytes which are no character, has no bytes; nor has 😀.
     let sjis = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n").unwrap()).unwrap();
+    let refused = |text: &str| sjis.settings_of_text(&unsaved, text).refused;
+    let chosen = |text: &str| {
+        let s = sjis.settings_of_text(&unsaved, text);
+        (s.sql, s.refused)
+    };
     let bad = "      $SET P(cobsql) END-C DEFINE=\u{FFFD} ENDP\n       IDENTIFICATION DIVISION.\n";
-    let refused = sjis.settings_of_text(&unsaved, bad).refused;
-    assert!(refused[0].contains("line 1: the character U+FFFD of the text in the editor is no character of Shift_JIS"), "{refused:?}");
-    let after = format!("{set}      * \u{FFFD}\n");
-    let s = sjis.settings_of_text(&unsaved, &after);
-    assert_eq!((s.sql, s.refused), (SqlPrecompiler::Oracle, vec![]));
+    let why = refused(bad);
+    assert!(why[0].contains("line 1: the character U+FFFD of the text in the editor stands for bytes which are no character of Shift_JIS, in a line of directives"), "{why:?}");
+    let why = refused(&format!("12😀456{}", &set[6..]));
+    assert!(why[0].contains("line 1: the character U+1F600 of the text in the editor is no character of Shift_JIS, in columns 1 to 6, so that it is not known where column 7 is"), "{why:?}");
+    // Where it does not count: after the directives, in a comment line before them, in columns 73 to 80 of a line of
+    // directives, in a file without directives.
+    assert_eq!(chosen(&format!("{set}      * \u{FFFD}\n")), (SqlPrecompiler::Oracle, vec![]));
+    assert_eq!(chosen(&format!("      * \u{FFFD} 売上\n{set}")), (SqlPrecompiler::Oracle, vec![]));
+    assert_eq!(chosen(&format!("{:<72}😀\u{FFFD}\n{plain}", "      $SET P(cobsql) END-C ENDP")), (SqlPrecompiler::Oracle, vec![]));
+    assert_eq!(chosen(&format!("      * 売上 \u{FFFD}期\n{plain}")), (SqlPrecompiler::None, vec![]));
+    assert_eq!(chosen(&format!("      \u{FFFD}IDENTIFICATION DIVISION.\n{plain}")), (SqlPrecompiler::None, vec![]));
+    // Ⅰ is X'8754' (NEC row 13) and X'FA4A' (IBM), two bytes each: taken, also in a line of directives.
+    assert_eq!(chosen(&format!("      * 売上 Ⅰ期\n{plain}")), (SqlPrecompiler::None, vec![]));
+    assert_eq!(chosen(&format!("      * 売上 Ⅰ期\n{set}")), (SqlPrecompiler::Oracle, vec![]));
+    assert_eq!(chosen("      $SET P(cobsql) END-C ENDP *> Ⅰ≒∵\n       IDENTIFICATION DIVISION.\n"), (SqlPrecompiler::Oracle, vec![]));
 
     // あ in columns 71 and 72 of a line of directives in Shift_JIS; in UTF-8 it has three bytes, in columns 71 to 73.
     let line = format!("{:<70}あ\n       IDENTIFICATION DIVISION.\n", "      $SET P(cobsql) END-C ENDP *>");
     let cut = "a character of the line of directives is in both columns 72 and 73";
     let (in_sjis, _, _) = encoding_rs::SHIFT_JIS.encode(&line);
     let marked = [b"\xEF\xBB\xBF".as_slice(), line.as_bytes()].concat();
-    let f = Folder::new("cobsql-unsaved-columns", &[("sjis.cbl", &*in_sjis), ("marked.cbl", &marked)]);
+    let f = Folder::new("cobsql-unsaved-columns", &[("sjis.cbl", &*in_sjis), ("marked.cbl", &marked), ("own/sjis.cbl", &*in_sjis)]);
     let sjis = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n").unwrap()).unwrap();
     let (file, file_marked) = (f.0.join("sjis.cbl"), f.0.join("marked.cbl"));
-    for s in [sjis.settings_for(&file), sjis.settings_of_text(&file, &line)] {
+    // Also where U+FEFF begins the text and not the saved file: it is parsed in the encoding of the file.
+    let shown = format!("\u{FEFF}{line}");
+    for s in [sjis.settings_for(&file), sjis.settings_of_text(&file, &line), sjis.settings_of_text(&file, &shown), sjis.settings_of_text(&f.0.join("new.cbl"), &shown)] {
         assert_eq!((s.sql, s.refused), (SqlPrecompiler::Oracle, vec![]));
     }
-    // With the mark it is UTF-8, saved, in the editor, which shows no mark, and in an editor which shows it.
-    let shown = format!("\u{FEFF}{line}");
-    for s in [sjis.settings_for(&file_marked), sjis.settings_of_text(&file_marked, &line), sjis.settings_of_text(&f.0.join("new.cbl"), &shown)] {
+    // With the mark it is UTF-8, saved and in the editor, which shows no mark.
+    for s in [sjis.settings_for(&file_marked), sjis.settings_of_text(&file_marked, &line), sjis.settings_of_text(&file_marked, &shown)] {
         assert!(s.refused.first().is_some_and(|r| r.contains(cut)), "{:?}", s.refused);
     }
     let utf8 = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\n").unwrap()).unwrap();
     assert!(utf8.settings_of_text(&file, &line).refused[0].contains(cut));
+    assert!(utf8.settings_for(&file).refused[0].contains("no character of UTF-8"));
+    // The encoding of its `[[override]]`, saved and in the editor.
+    let own = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\n[[override]]\nfiles = \"own/**\"\nencoding = \"Shift_JIS\"\n").unwrap()).unwrap();
+    for s in [own.settings_for(&f.0.join("own/sjis.cbl")), own.settings_of_text(&f.0.join("own/sjis.cbl"), &line)] {
+        assert_eq!((s.sql, s.refused), (SqlPrecompiler::Oracle, vec![]));
+    }
 }
 
 /// Micro Focus has no tab length of a project: a tab is padded to the stops of SOURCETABSTOP from outside the
