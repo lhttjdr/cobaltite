@@ -1368,3 +1368,40 @@ ISO-2022-JP のファイル名を UNIX にどう渡すか、画面の ACCEPT が
   - 開いたページ：Visual COBOL 7.0 for Linux and UNIX の Readme（amc `support/fixpacks/mfvisualcobol-dised-70-install-readme.html`、`-r7-` も）：kterm での日本語の DISPLAY/ACCEPT、「デフォルトでは SJIS モードが使用されます」、COBTERMOPTS の例は `-km euc` と `-km sjis` だけ。Net Express UNIX オプション ユーザー ガイド（amc `manuals/NE/books/UNIX_Option_User_Guide.pdf`）：シフト JIS と EUC だけ。パブリッシュの際、ファイル名とパス名はシフト JIS から EUC に変換されます。ホワイトペーパー 059、074、086（amc `pdf/products/COBOL/whitepaper/visualcobol/`）：Unicode、UTF-8、シフト JIS のロケールで、JIS はありません。Visual COBOL アプリケーション互換性ガイド（`VC_compatibility_nxsx_vc8.0.pdf`）、Enterprise Developer 2.2 の BKFHFHNAME、9.0 の GUID-B9DF8B87、Server Express 5.0 の `cyterm.htm`、IDXNAMETYPE（HRFLRHEXFH16）：ISO-2022-JP、JIS のエスケープ、名前の中の漢字のバイトはありません。
   - amc.rocketsoftware.co.jp の `support/manuals.asp` とその `mf-toc.html` のセット：37 セットすべてが `reference/micro-focus/` にあり、上のローカル検索で調べ済みです。
 - Windows は関係ありません：そこではファイルシステムは名前の文字の UTF-8 を受け取り（cobaltite-runtime の `os_name`）、ASCII を超えるバイトは区切り文字でなく、ESC も含みません。
+
+<a id="mf-dialect-rm-bs2000-t0592"></a>
+
+## Micro Focus：DIALECT"RM" と DIALECT"BS2000"（T0592、2026-12-26）
+
+両方言の一覧と、変わる動作の大部分が見つかりました。ほとんどはローカルのマニュアルにありました。未解決なのは、RM の IBMCOMP サブセットのフラグ、FILETYPE"21" の RM ファイル形式、BS2000 アドオンです。結論は [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000) にあります。
+
+ローカル（`reference/`、2026-12-26）：
+
+- HRCDRHCDIR2P、Enterprise Developer と Visual COBOL 2.1 から 11.0 の日本語版にある 37 部：RM と ACU へのリンクは 2.3 Update 1 から。2.1 から 2.3 は ANS85、BS2000、BS2000-OFFLOAD、COBOL370、DOSVS、ENTCOBOL、ISO2002、MF、MVS、OS390、OSVS、VSC21 から VSC24 を挙げる。
+- 21 版の GUID-FFB75D4D（RM）と、全版の HRCDRHCDIRB1、B2（BS2000）を項目ごとに比較。
+- HRLHLHDRMF01（RM の構文）と HRLHLHDSNI01（BS2000 の構文）とその下のページ。Server Express 4.0 SP1 と SP2、Net Express 5.0 と 5.1 WP1、Mainframe Express 3.0 の `lhdsni01`。
+- Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0（日本語）の cyadir、REUZE Developer 6.0d の rhcdir2p、rhcdirb1、rhcdirb2。
+- RM/COBOL 12 の Language Reference と User's Guide（`reference/rm-cobol/`）：BINARY-ALLOCATION（User's Guide 315 ページ）、COMP の形式（付録 C、462 ページ）、SYNCHRONIZED（Language Reference 139 ページ）。
+- ローカルになかったもの：呼び出し規則のビットのページ。日本語のミラーでは HHMXCHMIXL19 にだけあり、ここになかったので取得した。
+
+ミラーとサイト、curl で取得（2026-12-26）：
+
+- `docs-be.rocketsoftware.com/api/bundle/enterprisedevelopereclwin_ug_120/page/<page>`：トピック ID はローカルの Enterprise Developer 12.0 の `toc.json` から。複数回現れる指令のページは接尾辞なしでは 404（`{"error_code":404}`）で、`_1` か `_2` が要る。27 ページを保存。
+- `www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>.html`：7 ページを保存。`manuals/ED23U1/Eclipse/GUID-DE0AF376…` は 404。`VC23U2`、`VC30`、`VC40` は 200 で本文が空。
+- `www.microfocus.com/documentation/visual-cobol/{VC23,VC30,VC40}/EclWin/GUID-DE0AF376…`：301（Rocket へ移転）。
+- `bs2manuals.ts.fujitsu.com`：COBOL85 V2.3 のページに Reference Manual（1998-05）、User Guide（2014-07）、V2.3A Release Notes（2012-06）。前の二つを保存（`download/manual/1135`、`1136`）。
+
+ブラウザー（Playwright MCP、ヘッドレス Chromium、2026-12-26）：
+
+- Google：最初の検索 `"DIALECT" "BS2000" site:docs.rocketsoftware.com` で `/sorry/`（HTTP 429）。回避していない。
+- DuckDuckGo：`html.duckduckgo.com` と `lite.duckduckgo.com` で画像の確認。通していない。`duckduckgo.com` は `"DIALECT" "BS2000" COBOL Micro Focus` に空の結果ページ。
+- Bing：`"DIALECT" "BS2000" site:docs.rocketsoftware.com`（cn 市場）は結果なし。`"DIALECT" "BS2000" Micro Focus COBOL`（`setmkt=en-US`）と `DIALECT RM IBMCOMP "word-storage mode" RM/COBOL`（`cc=US`）は無関係なページ（旅行のページと無関係な会社）。
+- Yahoo! JAPAN：使える。
+  - `DIALECT BS2000 COBOL 方言`：HRCDRHCDIR05（VC40、ED21）、SE50 の cyadir、HRCDRHCDIR0W（VC60、ED22）、ED23U1 の索引。上記以外のページはない。
+  - `"COBOL85" BS2000 "Reference Manual"`：Fujitsu の BS2000 文書の COBOL85 V2.3 のページ（保存）、個人サイトにある Fujitsu のマニュアルの写し（使わない）、COBOL2000 のデータシート。
+  - `"word-storage mode" IBMCOMP RM/COBOL`：docs.rocketsoftware.com の Visual COBOL 9.0 の RM DIALECT setting と「Compiling RM/COBOL Programs Without DIALECT"RM"」（上と同じ文）、REUZE 6.0d の rhcdir0w、COBOL-IT の互換性のトピック。フラグを挙げるページはない。
+  - `"BS2000-OFFLOAD"`：ED 2.2 Update 2 のデッド・コード分析の制限事項（GUID-6B17F40E、BS2000 と BS2000-OFFLOAD を Siemens BS2000 COBOL として挙げる）、REUZE 6.0d の rhcdircd、Visual COBOL 6.0 の Readme（修正 #26440、TRUNC、BS2000-OFFLOAD、INFORETURN の記載の訂正）。
+  - `Micro Focus COBOL 编译指令 DIALECT RM 方言`（中国語）：SE50 の cyadir、VC50 の GUID-B364669E、REUZE 6.0d の mcdire（RM も BS2000 もない）、無関係なページ。
+- WebSearch：`"DIALECT\"RM\"" IBMCOMP "subset of flags" word-storage mode RM/COBOL` は Visual COBOL 3.0 から 8.0 の同じページ（GUID-FFB75D4D、GUID-DE0AF376、BKCGCGRMSCS002、HRCDRHCDIR3M、HRCDRHCDIR5R）を見つけ、フラグを挙げるページはなかった。
+
+除外したもの：Google と DuckDuckGo の確認は回避していない。個人サイトにあるマニュアルの写し、フォーラムやブログの投稿は所有者が公開したマニュアルではない。Micro Focus と Fujitsu のコンパイラーは使っていない。

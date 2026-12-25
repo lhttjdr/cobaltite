@@ -197,7 +197,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 未修改：
 
 - 报表组中 `BLANK WHEN` 的 `ZEROS` 有 `OSVS` 和 `MF` 而没有 `VSC2`，但带 `VSC2` 的 FLAG 方言都没有报表编写。
-- RM/COBOL 和 BS2000 的格式属于 `DIALECT"RM"` 和 `DIALECT"BS2000"`，这两者被拒绝。
+- RM/COBOL 和 BS2000 的格式属于 `DIALECT"RM"` 和 `DIALECT"BS2000"`，这两者被拒绝。两者按版本设置和启用什么、目前被什么拒绝：见[证据](../../evidence/micro-focus.md#mf-dialect-rm-bs2000)（T0592）。
 - 没有 `FUNCTION` 的名字只有在 `REPOSITORY` 段命名后才是函数，没有该段时仍是数据名（HRLHLHCLAN30IMG）。
 
 ### 其他标题下的图像

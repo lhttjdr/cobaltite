@@ -195,7 +195,7 @@ The boxes of the file description of the report writer and of `CODE` (HRLHLHRWRI
 Not changed:
 
 - `ZEROS` of `BLANK WHEN` in a report group has `OSVS` and `MF` but not `VSC2`, and no dialect of FLAG with `VSC2` has the report writer.
-- The formats of RM/COBOL and BS2000 are those of `DIALECT"RM"` and `DIALECT"BS2000"`, which are refused.
+- The formats of RM/COBOL and BS2000 are those of `DIALECT"RM"` and `DIALECT"BS2000"`, which are refused. What the two set and enable, by version, and what keeps them refused: [evidence](../../evidence/micro-focus.md#mf-dialect-rm-bs2000) (T0592).
 - A name without `FUNCTION` is a function only after the `REPOSITORY` paragraph names it, so without one it stays a data name (HRLHLHCLAN30IMG).
 
 ### Images under other headings
