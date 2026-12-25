@@ -113,6 +113,29 @@
 - 这里的 Cumulative Changes from Net Express to Visual COBOL for Visual Studio（10.0）从 Visual COBOL 2.0 开始。
 - 搜索引擎（Bing、DuckDuckGo、Brave）搜索 `lhpdf795`：没有结果，或要求验证码。
 
+2026-12-25 再次查找（T0038）。仍然没有级别 13 到 15 的列表，但找到了同一代文档中一张完整的函数表，以及没有新增函数的发行说明：
+
+- Server Express Remote Development Option 的帮助，在 documentation.microfocus.com 的“Micro Focus Developer”下（插件 `GUID-0E0191D8-C39A-44D1-BA4C-D67107BAF784`，Wayback Machine；存于 `reference/micro-focus/server-express-rdo-1.0/`）：它的函数表“Definitions of Functions”（`HRLHLHPDF795`）是完整的，有 56 个函数，名称与 Enterprise Developer 2.1 的表相同。
+  - 它的页面没有写版本；Oracle 的 Solaris 11 认证应用列表在 Server Express 5.1 旁边写有“Micro Focus Server Express Remote Development Option 1.0”。
+  - 它的 MF、MFLEVEL 页（`HRCDRHCDIR4E`）措辞与 Studio Enterprise Edition 6.0 SP1 相同（级别 1 到 12，默认 `MF"12"`），`GUID-66FC2AD9-984E-43F6-BA62-79B09152AA41` 提到“the Server Enterprise Edition Documentation”：这份帮助属于 Studio Enterprise Edition 6.0 这一代。它的编译器是哪个级别，没有说。
+- Studio Enterprise Edition 6.0 for Windows（级别 14），`studee60win`：`HRLHLHPDF70Y`“The MOD Function”，位于“Intrinsic Functions > Definitions of Functions”下，MOD 在 Enterprise Developer 2.1 中也是这个代码（`reference/micro-focus/studio-enterprise-edition-6.0-win/`）。
+- 发行说明，都没有提到新的内部函数：
+  - Visual COBOL 2010 R4 Update 1 for Visual Studio，含“Features Added in Visual COBOL 2010 R3”“R2”“R1”（`reference/micro-focus/visual-cobol-2010-r4u1-en/`）。
+  - Studio Enterprise Edition 6.0 SP2 WrapPack 2 for Windows 的“What's New”（`reference/micro-focus/studio-enterprise-edition-6.0-sp2ws2/`）。
+  - Net Express 5.1 WrapPack 2 到 12、Server Express 5.1 WrapPack 2 到 12 及其 Eclipse AddPack 的日文 readme（amc，`support/fixpacks/nx51jwp<n>.htm`、`sx51ws<n>-readme.htm`、`readme-{nx,sx}51ws<n>-eclipse.htm`）：只有缺陷修正（其中有函数相关的：.NET 下的 INTEGER-PART、ABS、INTEGER，函数的部分引用）和 IDE 功能。
+
+因此仍是这 56 个，现在旁边多了一张同一代、正好就是这 56 个的表。
+
+2026-12-25 查过但没有找到列表：
+
+- 搜索引擎，用 Playwright 加缓存的 Chromium 1255 无头运行（共享的 Playwright MCP 浏览器正被另一个会话使用）：Google 返回 429；Bing 要求验证，或给出与查询无关的结果；DuckDuckGo（html、lite 和完整页）要求验证码；Brave 回答“too few matches”；search.yahoo.com 出错或只有广告。Yahoo! JAPAN 有回答，但没有这些级别的列表，查询为：`"Net Express 6.0" "intrinsic functions"`、`"Net Express" 6.0 組込み関数 一覧`、`"Net Express 6.0" 新機能`、`"Net Express 6.0" 内部函数 COBOL`、`Micro Focus "Net Express 6.0" 内置函数 列表`、`"Visual COBOL R3" 新功能`、`"Visual COBOL 2010" 新機能 組み込み関数`、`"lhpdf795"`、`"HRLHLHPDF795"`、`"MFLEVEL" "13" Micro Focus`、`"Studio Enterprise Edition 6.0 SP1" release notes`、`"Net Express 5.1 WrapPack 5" release notes`、`"Server Express Remote Development Option"`。
+- amc.rocketsoftware.co.jp：走查了 `support/manuals.asp`，没有 Net Express 5.1 WrapPack 2 到 6.0 或 Visual COBOL R1 的手册。`manuals/NE51/NX51Help.zip` 是 Net Express 5.1 本身（CHM 日期为 2008 年）。`manuals/Eclipse51/` 是 Eclipse AddPack 用户指南，没有语言参考。`support/fixpacks.asp` 及其 `nx`、`sx`、`Visual_COBOL_arc`、`Enterprise_Developer_arc` 页：只有 readme（见上）。
+- docs.rocketsoftware.com（现为 Fluid Topics）：map 列表（`/api/khub/maps`，567 个标题）中 Micro Focus 只有 Server Express 5.1 WrapPack 2，以及 Visual COBOL 和 Enterprise Developer 9.0 及以后；旧的 `bundle` 地址回答“not found”。
+- Wayback Machine，`documentation.microfocus.com/help/topic/`：`studee60win`（180 个地址，函数页只有 `70Y`）、`studee60win.sp01ws01`、`.sp01ws02`、`studee60ux.sp02ws01`、`servee60ux`、`servee60win`、`studee60test`、`reUZEdev`、`visualcobol.r3eclipsewin`、`visualcobol.r3vc`：没有函数表。Studio Enterprise Edition 6.0 的目录（`help/nav/2`）：只有顶层。
+- Wayback Machine，`supportline.microfocus.com/documentation/books/StudioServer60/` 和 `StudioEE/`：Server Enterprise Edition 6.0 SP1（`SEEUX60SP1`、`SEEWin60SP1`）、Studio Enterprise Edition 6.0 SP1 WS1（`SEUX60SP1WS1`、`SEWin60SP1WS1`）和 `RS60SP1` 的 CHM 都在 1 MiB 处截断；`VCEOSP2WS1.chm` 是完整的（527,329 字节），但只有产品信息（483 个 GUID 页、30 个 HR 页，没有语言参考）。
+- Wayback Machine，`www.microfocus.com/<locale>/documentation/`（de-de、es-es、fr-fr、it-it、ja-jp 等）：只有索引页，没有 CHM。现在 `www.microfocus.com/documentation/…` 跳到 opentext.com，`documentation.microfocus.com` 跳到登录页。
+- archive.org 高级搜索（"micro focus" AND cobol、net express、visual cobol、server express）：Personal COBOL、Object COBOL 的书、NetExpress 5.0 Personal Edition，以及一个无关的 1999 年法国“Net Express”套装；没有这些级别的东西。
+
 <a id="mf-xml-extensions"></a>
 
 ## Micro Focus：XML 扩展的副本

@@ -152,6 +152,29 @@ HP が MPE/iX 5.0 のために再印刷した言語リファレンスを見つ�
 - ここにある Cumulative Changes from Net Express to Visual COBOL for Visual Studio（10.0）は Visual COBOL 2.0 から始まります。
 - 検索エンジン（Bing、DuckDuckGo、Brave）で `lhpdf795`：結果なし、またはキャプチャ。
 
+2026-12-25 に再び調べました（T0038）。レベル 13 から 15 の一覧はやはりありませんが、同じ世代の完全な関数の表と、関数を追加していないリリースノートが見つかりました：
+
+- Server Express Remote Development Option のヘルプ。documentation.microfocus.com の「Micro Focus Developer」の下（プラグイン `GUID-0E0191D8-C39A-44D1-BA4C-D67107BAF784`、Wayback Machine。`reference/micro-focus/server-express-rdo-1.0/`）：関数の表「Definitions of Functions」（`HRLHLHPDF795`）が完全で、56 の関数があり、名前は Enterprise Developer 2.1 の表と同じです。
+  - ページにバージョンはありません。Oracle の Solaris 11 認定アプリケーション一覧は、Server Express 5.1 の隣に「Micro Focus Server Express Remote Development Option 1.0」を挙げています。
+  - MF、MFLEVEL のページ（`HRCDRHCDIR4E`）は Studio Enterprise Edition 6.0 SP1 と同じ文言（レベル 1 から 12、省略値 `MF"12"`）で、`GUID-66FC2AD9-984E-43F6-BA62-79B09152AA41` は「the Server Enterprise Edition Documentation」に触れています：このヘルプは Studio Enterprise Edition 6.0 の世代のものです。コンパイラがどのレベルかは書かれていません。
+- Studio Enterprise Edition 6.0 for Windows（レベル 14）、`studee60win`：`HRLHLHPDF70Y`「The MOD Function」。「Intrinsic Functions > Definitions of Functions」の下にあり、MOD のコードは Enterprise Developer 2.1 でも同じです（`reference/micro-focus/studio-enterprise-edition-6.0-win/`）。
+- リリースノート。どれも新しい組み込み関数を挙げていません：
+  - Visual COBOL 2010 R4 Update 1 for Visual Studio。「Features Added in Visual COBOL 2010 R3」「R2」「R1」を含みます（`reference/micro-focus/visual-cobol-2010-r4u1-en/`）。
+  - Studio Enterprise Edition 6.0 SP2 WrapPack 2 for Windows の「What's New」（`reference/micro-focus/studio-enterprise-edition-6.0-sp2ws2/`）。
+  - Net Express 5.1 WrapPack 2 から 12、Server Express 5.1 WrapPack 2 から 12 とその Eclipse AddPack の日本語 Readme（amc、`support/fixpacks/nx51jwp<n>.htm`、`sx51ws<n>-readme.htm`、`readme-{nx,sx}51ws<n>-eclipse.htm`）：障害改修（関数に関するものもあります：.NET での INTEGER-PART、ABS、INTEGER、関数の部分参照）と IDE の機能だけです。
+
+したがって 56 のままで、その隣に同じ世代でちょうどその 56 を持つ表が加わりました。
+
+2026-12-25 に調べて一覧が見つからなかったもの：
+
+- 検索エンジン。Playwright とキャッシュ済みの Chromium 1255 をヘッドレスで使用（共有の Playwright MCP ブラウザは別のセッションが操作していました）：Google は 429、Bing はチャレンジか検索語と無関係な結果、DuckDuckGo（html、lite、通常のページ）はキャプチャ、Brave は「too few matches」、search.yahoo.com はエラーか広告。Yahoo! JAPAN は答えましたが、これらのレベルの一覧はありませんでした。検索語：`"Net Express 6.0" "intrinsic functions"`、`"Net Express" 6.0 組込み関数 一覧`、`"Net Express 6.0" 新機能`、`"Net Express 6.0" 内部函数 COBOL`、`Micro Focus "Net Express 6.0" 内置函数 列表`、`"Visual COBOL R3" 新功能`、`"Visual COBOL 2010" 新機能 組み込み関数`、`"lhpdf795"`、`"HRLHLHPDF795"`、`"MFLEVEL" "13" Micro Focus`、`"Studio Enterprise Edition 6.0 SP1" release notes`、`"Net Express 5.1 WrapPack 5" release notes`、`"Server Express Remote Development Option"`。
+- amc.rocketsoftware.co.jp：`support/manuals.asp` をたどりました。Net Express 5.1 WrapPack 2 から 6.0、Visual COBOL R1 のものはありません。`manuals/NE51/NX51Help.zip` は Net Express 5.1 そのもの（CHM の日付は 2008 年）。`manuals/Eclipse51/` は Eclipse AddPack ユーザガイドで、言語リファレンスはありません。`support/fixpacks.asp` とその `nx`、`sx`、`Visual_COBOL_arc`、`Enterprise_Developer_arc` のページ：Readme だけ（上記）。
+- docs.rocketsoftware.com（現在は Fluid Topics）：マップの一覧（`/api/khub/maps`、567 タイトル）にある Micro Focus は Server Express 5.1 WrapPack 2 と、Visual COBOL と Enterprise Developer の 9.0 以降だけです。古い `bundle` のアドレスは「not found」。
+- Wayback Machine、`documentation.microfocus.com/help/topic/`：`studee60win`（180 のアドレス、関数は `70Y` だけ）、`studee60win.sp01ws01`、`.sp01ws02`、`studee60ux.sp02ws01`、`servee60ux`、`servee60win`、`studee60test`、`reUZEdev`、`visualcobol.r3eclipsewin`、`visualcobol.r3vc`：関数の表はありません。Studio Enterprise Edition 6.0 の目次（`help/nav/2`）：最上位だけ。
+- Wayback Machine、`supportline.microfocus.com/documentation/books/StudioServer60/` と `StudioEE/`：Server Enterprise Edition 6.0 SP1（`SEEUX60SP1`、`SEEWin60SP1`）、Studio Enterprise Edition 6.0 SP1 WS1（`SEUX60SP1WS1`、`SEWin60SP1WS1`）、`RS60SP1` の CHM は 1 MiB で切れています。`VCEOSP2WS1.chm` は完全（527,329 バイト）ですが製品情報だけです（GUID のページ 483、HR のページ 30、言語リファレンスなし）。
+- Wayback Machine、`www.microfocus.com/<locale>/documentation/`（de-de、es-es、fr-fr、it-it、ja-jp など）：索引のページだけで、CHM はありません。現在 `www.microfocus.com/documentation/…` は opentext.com へ、`documentation.microfocus.com` はログインへ転送されます。
+- archive.org の詳細検索（"micro focus" AND cobol、net express、visual cobol、server express）：Personal COBOL、Object COBOL の本、NetExpress 5.0 Personal Edition、無関係な 1999 年のフランスの「Net Express」の箱。これらのレベルのものはありません。
+
 <a id="mf-xml-extensions"></a>
 
 ## Micro Focus：XML 拡張のコピーブック

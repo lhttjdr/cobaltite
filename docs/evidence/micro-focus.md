@@ -115,6 +115,29 @@ Searched and not found:
 - The Cumulative Changes from Net Express to Visual COBOL for Visual Studio (10.0, here) start with Visual COBOL 2.0.
 - Search engines (Bing, DuckDuckGo, Brave) for `lhpdf795`: no result, or a captcha.
 
+Searched again on 2026-12-25 (T0038). Still no list of levels 13 to 15, but a whole function table of the same generation, and release notes which add no function:
+
+- The help of the Server Express Remote Development Option, under "Micro Focus Developer" on documentation.microfocus.com (plugin `GUID-0E0191D8-C39A-44D1-BA4C-D67107BAF784`, Wayback Machine; in `reference/micro-focus/server-express-rdo-1.0/`): its function table "Definitions of Functions" (`HRLHLHPDF795`) is whole and has 56 functions, the same names as the table of Enterprise Developer 2.1.
+  - Its pages give no version; Oracle's list of applications certified on Solaris 11 names "Micro Focus Server Express Remote Development Option 1.0" next to Server Express 5.1.
+  - Its page of MF, MFLEVEL (`HRCDRHCDIR4E`) has the wording of Studio Enterprise Edition 6.0 SP1 (levels 1 to 12, default `MF"12"`), and `GUID-66FC2AD9-984E-43F6-BA62-79B09152AA41` speaks of "the Server Enterprise Edition Documentation": the help is of the Studio Enterprise Edition 6.0 generation. Which level its compiler is, it does not say.
+- Studio Enterprise Edition 6.0 for Windows (level 14), `studee60win`: `HRLHLHPDF70Y`, "The MOD Function", under "Intrinsic Functions > Definitions of Functions", the code of MOD in Enterprise Developer 2.1 as well (`reference/micro-focus/studio-enterprise-edition-6.0-win/`).
+- Release notes, none of which names a new intrinsic function:
+  - Visual COBOL 2010 R4 Update 1 for Visual Studio, with "Features Added in Visual COBOL 2010 R3", "R2" and "R1" (`reference/micro-focus/visual-cobol-2010-r4u1-en/`).
+  - Studio Enterprise Edition 6.0 SP2 WrapPack 2 for Windows, "What's New" (`reference/micro-focus/studio-enterprise-edition-6.0-sp2ws2/`).
+  - The Japanese readmes of Net Express 5.1 WrapPack 2 to 12, Server Express 5.1 WrapPack 2 to 12 and their Eclipse AddPacks (amc, `support/fixpacks/nx51jwp<n>.htm`, `sx51ws<n>-readme.htm`, `readme-{nx,sx}51ws<n>-eclipse.htm`): fixes, some to functions (INTEGER-PART, ABS and INTEGER in .NET, reference modification of functions), and IDE features.
+
+So the 56 stay, now beside a table of the same generation which has exactly them.
+
+Searched on 2026-12-25 without a list:
+
+- Search engines, through Playwright with the cached Chromium 1255, headless (the shared Playwright MCP browser was being driven by another session): Google answered 429; Bing a challenge, or results unrelated to the query; DuckDuckGo (html, lite and the full page) a captcha; Brave "too few matches"; search.yahoo.com errors or adverts. Yahoo! JAPAN answered, without a list of these levels, to: `"Net Express 6.0" "intrinsic functions"`, `"Net Express" 6.0 組込み関数 一覧`, `"Net Express 6.0" 新機能`, `"Net Express 6.0" 内部函数 COBOL`, `Micro Focus "Net Express 6.0" 内置函数 列表`, `"Visual COBOL R3" 新功能`, `"Visual COBOL 2010" 新機能 組み込み関数`, `"lhpdf795"`, `"HRLHLHPDF795"`, `"MFLEVEL" "13" Micro Focus`, `"Studio Enterprise Edition 6.0 SP1" release notes`, `"Net Express 5.1 WrapPack 5" release notes`, `"Server Express Remote Development Option"`.
+- amc.rocketsoftware.co.jp: `support/manuals.asp` walked; nothing for Net Express 5.1 WrapPack 2 to 6.0 or Visual COBOL R1. `manuals/NE51/NX51Help.zip` is Net Express 5.1 itself (its CHMs are dated 2008). `manuals/Eclipse51/` is the Eclipse AddPack user guide, without a Language Reference. `support/fixpacks.asp` and its pages `nx`, `sx`, `Visual_COBOL_arc`, `Enterprise_Developer_arc`: readmes only (above).
+- docs.rocketsoftware.com, now Fluid Topics: the map list (`/api/khub/maps`, 567 titles) has of Micro Focus only Server Express 5.1 WrapPack 2 and Visual COBOL and Enterprise Developer 9.0 on; old `bundle` addresses answer "not found".
+- Wayback Machine, `documentation.microfocus.com/help/topic/`: the sets `studee60win` (180 addresses; of the functions only `70Y`), `studee60win.sp01ws01`, `.sp01ws02`, `studee60ux.sp02ws01`, `servee60ux`, `servee60win`, `studee60test`, `reUZEdev`, `visualcobol.r3eclipsewin`, `visualcobol.r3vc`: no function table. The contents of Studio Enterprise Edition 6.0 (`help/nav/2`): its top only.
+- Wayback Machine, `supportline.microfocus.com/documentation/books/StudioServer60/` and `StudioEE/`: the CHMs of Server Enterprise Edition 6.0 SP1 (`SEEUX60SP1`, `SEEWin60SP1`), Studio Enterprise Edition 6.0 SP1 WS1 (`SEUX60SP1WS1`, `SEWin60SP1WS1`) and `RS60SP1` are cut at 1 MiB; `VCEOSP2WS1.chm` is whole (527,329 bytes) but product information only (483 GUID pages, 30 HR pages, no Language Reference).
+- Wayback Machine, `www.microfocus.com/<locale>/documentation/` (de-de, es-es, fr-fr, it-it, ja-jp and others): index pages only, no CHM. Today `www.microfocus.com/documentation/…` leads to opentext.com and `documentation.microfocus.com` to a login.
+- archive.org advanced search ("micro focus" AND cobol, net express, visual cobol, server express): Personal COBOL, Object COBOL books, NetExpress 5.0 Personal Edition, and an unrelated French "Net Express" box of 1999; nothing of these levels.
+
 <a id="mf-xml-extensions"></a>
 
 ## Micro Focus: the copybooks of the XML Extensions
