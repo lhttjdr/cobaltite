@@ -1115,3 +1115,23 @@ Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers
 - マネージ COBOL：method-specification（GUID-2D5E9319、ページ GUID-09EFFEEC、2.1 から 12.0）はメソッドの見出しの後に `[ local-data-item ... ]` を描きます。2.1 の例は `method-id` の直後にデータ項目を書いています。
 
 探したが、それ以上の答えがなかったもの：`reference/` にある opmeth は Server Express 4.0 SP2 のものだけです。Visual COBOL 11.0 の OO のページ（HRLHLHOOXT01 から 08、HRLHLHPDFX01 から 09）は、メソッドの中の節の見出しについて何も書いていません。
+<a id="mf-typedef-level-77"></a>
+
+## Micro Focus：レベル 77 の TYPEDEF（T0549、2026-12-25）
+
+COBOL 3.2（1994）から 12.0 までのどの版でも、マニュアルは自己矛盾しています。構文規則は TYPEDEF をレベル 01 にだけ許しますが、呼び出しプロトタイプの例、その説明文、付属ツール h2cpy の文書化された出力は、C の基本型をレベル 77 の typedef として宣言しています。TYPEDEF とレベル番号を結び付けるコンパイラ メッセージはなく、より新しい、またはより具体的なページで決着することもありません。
+
+見つかったもの：
+
+- 規則、レベル 01 のみ：HRLHLHPDF40P と HRLHLHPDF402（Visual COBOL と Enterprise Developer 2.1 から 11.0、英語版と日本語版）、`qo51SC5ugeFXC~jy9tmaWQ` と `Tfjic764VsGVq1VCOQiEog`（Visual COBOL 12.0）、`4vTyLBh3YcG8IdJmgCZvbQ`（11.0 英語版）、`lhpdf40p.htm`（Net Express 5.0）、`lrpdf4.htm`（Net Express 3.0 から 4.0、Server Express 1.0 と 2.0、Object COBOL 4.1）、COBOL 3.2 Language Reference p. 33 と 37（HP MPE/iX 版、`language-reference-33.htm`、`-37.htm`）："The TYPEDEF clause can be specified only in data description entries whose level-number is 01."
+- 呼び出しプロトタイプの例 sample.cpy のレベル 77 とその説明：HRLHLHEXAM02（英語版 2.1、日本語版 3.0 から 11.0）、HRLHLHEXAM01（日本語版 2.1 から 2.3 U2）、`E0xhRPhdpL~1Y3O2QRXHuw`（12.0 英語版）、`lhexam02.htm`（Net Express 5.0、Server Express 4.0 SP2、Mainframe Express 3.0）、COBOL 3.2 Additional Topics p. 51：`77  int  pic s9(9)  comp-5 is typedef.` と "Level 77's that map all the basic C data types to COBOL typedefs"（日本語版：「C の基本的なデータ型を COBOL の型定義にマッピングするレベル 77 のデータ項目」）。"Remove the level 77 data items that are not needed" に従って編集した版も、レベル 77 の typedef を四つ残しています。
+- h2cpy の章のレベル 77：Object COBOL 4.1、Server Express 2.0 と 4.0 SP2（日本語版）の `prh2cp.htm`：出力には "general COBOL typedefs that correspond to equivalent C data types" が含まれ、`77 char pic s9(2) comp-5 is typedef.` などと並んでいます。COBOL 3.2 User Guide p. 60（Motif の MainW.cpy）：`77  data-pointer      pointer is typedef.`、`77  uns-int  pic 9(9) comp-5 is typedef.`
+- レベルのメッセージはない：12.0 Messages の目次（`toc.json`、COBCH の題 1929 件）で TYPEDEF を含むのは COBCH0696、0756、1551、1874、1888、2405（最初の句であること、メインフレーム エミュレーションのみ）の六つで、どれもレベルについてではありません。レベルのメッセージ COBCH0206、0219、0225、0298、0344 は TYPEDEF に触れません。対照として、Fujitsu NetCOBOL には JMN1693I-S「TYPEDEF 句はレベル番号 01 の項目だけに指定できます」（メッセージ説明書、Yahoo! JAPAN の抜粋で確認）がありますが、Micro Focus には対応するものがありません。
+
+検索したがそれ以上の答えがなかったもの（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：`visual-cobol-*`、`enterprise-developer-*`、`net-express-*`、`server-express-*`、`object-cobol-*`、`mainframe-express-*`、`cobol-for-unix-hp-mpeix-5.0`、`personal-cobol-1.1`（その `c2.cpy` はレベル 01 のみ）で `typedef` を含むすべてのページ。
+- amc（curl）：Visual COBOL 11.0 の h2cpy のサブツリー（HHUICHH2CP02、GUID-3A2313B8、GUID-AA2B78F2、HHUICHH2CP0A、HHUIRHH2CP08、HHUICHH2CP0B、HHUIRHH2CP09、HHUIRHH2CP0A、HHUIRHH2CP0E から 0G、HHUIRHH2CP02、BKPRPRH2CP）：レベル 01 の typedef だけで、汎用のレベル 77 typedef の一覧はもう載っていません。呼び出しプロトタイプ HHCLCHCALL12、14、15、17（cbltypes.cpy、cblproto.cpy）：レベル 01 のみ。
+- docs-be.rocketsoftware.com：上の 11 のメッセージ（`reference/` に保存）、COBCH0240（`ioq1742953157594`、報告書の項について）。
+- WebSearch：`Micro Focus COBOL "77" "is typedef" level 77 TYPEDEF`、`COBOL TYPEDEF 句 レベル 77 Micro Focus`、`"is typedef" "77" h2cpy sample.cpy c_typedefs`、`COBCH TYPEDEF level 01 error message Micro Focus "TYPEDEF" "level"`、`site:amc.rocketsoftware.co.jp TYPEDEF 77 レベル 型定義`：上記のページ、isCOBOL（01 または 77 を許す、他社）、Fujitsu BS2000（01 のみ、他社）。`10252761.microfocus.com` は名前解決できません。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：Google は 429（異常なトラフィック）、DuckDuckGo（html、lite、通常版）は画像による確認で通過せず、Bing（`"comp-5 is typedef" 77`、`site:docs.rocketsoftware.com TYPEDEF "level 77" COBOL`）は無関係な結果、Yahoo! JAPAN `COBOL "is typedef" 77 レベル TYPEDEF句`：amc の HRLHLHEXAM01 と上記の Fujitsu のメッセージ。

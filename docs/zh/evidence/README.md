@@ -1115,3 +1115,23 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
 - 托管 COBOL：method-specification（GUID-2D5E9319，页面 GUID-09EFFEEC，2.1 至 12.0）在方法头之后画了 `[ local-data-item ... ]`；2.1 的示例在 `method-id` 之后直接写了数据项。
 
 查找过但没有更多答案：`reference/` 中只有 Server Express 4.0 SP2 的 opmeth；Visual COBOL 11.0 的 OO 页面（HRLHLHOOXT01 至 08、HRLHLHPDFX01 至 09）没有提到方法中节的头部。
+<a id="mf-typedef-level-77"></a>
+
+## Micro Focus：77 级的 TYPEDEF（T0549，2026-12-25）
+
+从 COBOL 3.2（1994）到 12.0 的每个版本，手册都自相矛盾：语法规则只允许在 01 级写 TYPEDEF，而调用原型的示例、它的说明文字和随附工具 h2cpy 的文档化输出都把 C 的基本类型声明为 77 级的 typedef。没有哪条编译器消息把 TYPEDEF 和级号联系起来，所以也没有更新或更具体的页面能定论。
+
+找到的：
+
+- 规则，只限 01 级：HRLHLHPDF40P 和 HRLHLHPDF402（Visual COBOL 与 Enterprise Developer 2.1 到 11.0，英文和日文），`qo51SC5ugeFXC~jy9tmaWQ` 和 `Tfjic764VsGVq1VCOQiEog`（Visual COBOL 12.0），`4vTyLBh3YcG8IdJmgCZvbQ`（11.0 英文），`lhpdf40p.htm`（Net Express 5.0），`lrpdf4.htm`（Net Express 3.0 到 4.0、Server Express 1.0 和 2.0、Object COBOL 4.1），COBOL 3.2 Language Reference 第 33、37 页（HP MPE/iX 转印本，`language-reference-33.htm`、`-37.htm`）："The TYPEDEF clause can be specified only in data description entries whose level-number is 01."
+- 调用原型示例 sample.cpy 中的 77 级及其说明：HRLHLHEXAM02（英文 2.1，日文 3.0 到 11.0），HRLHLHEXAM01（日文 2.1 到 2.3 U2），`E0xhRPhdpL~1Y3O2QRXHuw`（12.0 英文），`lhexam02.htm`（Net Express 5.0、Server Express 4.0 SP2、Mainframe Express 3.0），COBOL 3.2 Additional Topics 第 51 页：`77  int  pic s9(9)  comp-5 is typedef.` 和 "Level 77's that map all the basic C data types to COBOL typedefs"（日文：「C の基本的なデータ型を COBOL の型定義にマッピングするレベル 77 のデータ項目」）；按 "Remove the level 77 data items that are not needed" 编辑后的副本仍保留四个 77 级 typedef。
+- h2cpy 一章中的 77 级：Object COBOL 4.1、Server Express 2.0 和 4.0 SP2（日文）的 `prh2cp.htm`：输出中有 "general COBOL typedefs that correspond to equivalent C data types"，列为 `77 char pic s9(2) comp-5 is typedef.` 等。COBOL 3.2 User Guide 第 60 页（Motif 的 MainW.cpy）：`77  data-pointer      pointer is typedef.`、`77  uns-int  pic 9(9) comp-5 is typedef.`
+- 没有级号消息：12.0 Messages 的目录（`toc.json`，1929 个 COBCH 标题）中提到 TYPEDEF 的有六条，COBCH0696、0756、1551、1874、1888 和 2405（须为第一个子句，仅限大型机仿真），没有一条关于级号。级号消息 COBCH0206、0219、0225、0298 和 0344 不提 TYPEDEF。作为对照，Fujitsu NetCOBOL 有 JMN1693I-S「TYPEDEF 句はレベル番号 01 の項目だけに指定できます」（消息手册，见于 Yahoo! JAPAN 摘要），Micro Focus 没有对应的消息。
+
+检索过但没有更多答案的（2026-12-25）：
+
+- 本地 `reference/micro-focus/`：`visual-cobol-*`、`enterprise-developer-*`、`net-express-*`、`server-express-*`、`object-cobol-*`、`mainframe-express-*`、`cobol-for-unix-hp-mpeix-5.0`、`personal-cobol-1.1`（其 `c2.cpy` 只用 01 级）中所有含 `typedef` 的页面。
+- amc（curl）：Visual COBOL 11.0 的 h2cpy 子树（HHUICHH2CP02、GUID-3A2313B8、GUID-AA2B78F2、HHUICHH2CP0A、HHUIRHH2CP08、HHUICHH2CP0B、HHUIRHH2CP09、HHUIRHH2CP0A、HHUIRHH2CP0E 到 0G、HHUIRHH2CP02、BKPRPRH2CP）：只有 01 级 typedef，不再印出通用的 77 级 typedef 列表。调用原型 HHCLCHCALL12、14、15、17（cbltypes.cpy、cblproto.cpy）：只有 01 级。
+- docs-be.rocketsoftware.com：上面的十一条消息（已存入 `reference/`），COBCH0240（`ioq1742953157594`，关于报表项）。
+- WebSearch：`Micro Focus COBOL "77" "is typedef" level 77 TYPEDEF`、`COBOL TYPEDEF 句 レベル 77 Micro Focus`、`"is typedef" "77" h2cpy sample.cpy c_typedefs`、`COBCH TYPEDEF level 01 error message Micro Focus "TYPEDEF" "level"`、`site:amc.rocketsoftware.co.jp TYPEDEF 77 レベル 型定義`：上述页面，isCOBOL（允许 01 或 77，其他厂商），Fujitsu BS2000（只限 01，其他厂商）。`10252761.microfocus.com` 无法解析。
+- 浏览器（Playwright MCP，无头 Chromium）：Google 返回 429（异常流量）；DuckDuckGo（html、lite 和完整版）出图片验证，未通过；Bing（`"comp-5 is typedef" 77`、`site:docs.rocketsoftware.com TYPEDEF "level 77" COBOL`）结果无关；Yahoo! JAPAN `COBOL "is typedef" 77 レベル TYPEDEF句`：amc 上的 HRLHLHEXAM01 和上述 Fujitsu 消息。
