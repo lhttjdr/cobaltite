@@ -4517,9 +4517,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Cell::Value(v) => match self.as_characters(s, h, &self.as_received(h, v)?)? {
                     v => match self.fitted(s, h, &v, occurrence.is_some(), false)? {
                     Some((cut, length)) => {
+                        let indicated = self.cut_indicated(s, h, length)?;
                         self.set_host(h, &cut)?;
                         self.truncated = true;
-                        length
+                        indicated
                     }
                     None => {
                         match self.set_host(h, &v) {
@@ -4643,6 +4644,34 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         self.cut_refused(s, h, o, &String::from_utf8_lossy(b), size, "bytes", is_table, from_block)?;
         Ok(Some((Value::Bytes(b[..size].to_vec()), b.len() as i128)))
+    }
+
+    /// What the indicator of `h` gets for a value which was cut from `length` (characters or bytes, see
+    /// [`Executing::fitted`]): that length, or -2 where it is too large for the indicator, a 2-byte
+    /// integer (Pro*COBOL Programmer's Guide 10.2, 4-19: "the original column value could not be
+    /// determined"; 5-3: "could not assign the original length of the column value to the indicator
+    /// variable because the number was too large"; "an indicator variable must be declared as a 2-byte
+    /// integer"). It is put before the host variable gets the value, so that an indicator whose
+    /// PICTURE does not hold the length stops the program before anything is written.
+    fn cut_indicated(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, length: i128) -> Done<i128> {
+        let indicated = if length > i128::from(i16::MAX) { -2 } else { length };
+        if let Some(i) = &h.indicator {
+            match self.set_place(i, &Value::Number(Decimal::new(indicated, 0))) {
+                Err(Wrong::Text(why)) if why.contains("does not fit into") => {
+                    return wrong(format!(
+                        "not supported: the indicator {} of {} gets {length}, the length of the value which is cut for it, which a \
+                         2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, \
+                         a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE \
+                         shows then: {}",
+                        self.m.name(i),
+                        h.name,
+                        short(&s.text)
+                    ));
+                }
+                r => r?,
+            }
+        }
+        Ok(indicated)
     }
 
     /// Where a value longer than its host variable of `size` (in `unit`) is refused instead of cut,

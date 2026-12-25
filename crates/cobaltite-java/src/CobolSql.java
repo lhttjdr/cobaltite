@@ -9322,9 +9322,9 @@ final class CobolSql {
                         CobolDescription.Value v = asCharacters(s, h, asReceived(h, cell.value));
                         CobolDescription.Pair<CobolDescription.Value, Long> cut = fitted(s, h, v, occurrence != null, false);
                         if (cut != null) {
+                            indicated = cutIndicated(s, h, cut.second);
                             setHost(h, cut.first);
                             truncated = true;
-                            indicated = cut.second;
                         } else {
                             try {
                                 setHost(h, v);
@@ -9345,6 +9345,28 @@ final class CobolSql {
                 }
             }
             return true;
+        }
+
+        /**
+         * `Executing::cut_indicated`: what the indicator of `h` gets for a value cut from `length`, that length or -2 where a 2-byte
+         * integer does not hold it (Pro*COBOL Programmer's Guide 10.2, 4-19, 5-3), put before the host variable gets the value.
+         */
+        long cutIndicated(Sql s, Host h, long length) {
+            long indicated = length > Short.MAX_VALUE ? -2 : length;
+            if (h.indicator != null) {
+                try {
+                    setPlace(h.indicator, whole(indicated));
+                } catch (Wrong why) {
+                    if (why.getMessage().contains("does not fit into")) {
+                        throw wrong("not supported: the indicator " + m.name(h.indicator) + " of " + h.name + " gets " + length + ", the length of the value which is cut for it, which a "
+                                + "2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, "
+                                + "a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE "
+                                + "shows then: " + shortly(s.text));
+                    }
+                    throw why;
+                }
+            }
+            return indicated;
         }
 
         /** `Executing::fitted`: for Pro*COBOL, a text longer than its host variable: as much as fits, and how long it is. */

@@ -3767,6 +3767,52 @@ DISPLAY \"NOT HERE\"."
     assert_eq!((out.as_str(), result), ("VR AB RG +0004 ABCD LR AB LG +000000004 AB\nRG ABYZ\nABCD ABCD ABCD\nNOT HERE\n", Ok(0)));
 }
 
+/// Pro*COBOL (T0544): a value cut for its host variable whose length is too large for the indicator, a 2-byte integer
+/// ("an indicator variable must be declared as a 2-byte integer", Programmer's Guide 10.2, 5-3): the indicator gets -2,
+/// "Oracle assigned a truncated column value to the host variable, but could not assign the original length of the
+/// column value to the indicator variable because the number was too large" (5-3; 4-19: "the original column value
+/// could not be determined (a LONG column, for example)"), text and RAW alike, with SQLWARN as for any cut (4-18).
+/// 32767 is put. A length which a 2-byte integer holds but the PICTURE of the indicator does not (S9(4) COMP by the
+/// rules of IBM) is refused before the host variable or the indicator gets anything.
+#[test]
+fn indicator_minus_2_where_the_length_is_too_large_4_19_5_3() {
+    let source = |usage: &str| {
+        let data = format!(
+            "01 X PIC X(4) VALUE \"****\". 01 RW PIC X(4) VALUE \"****\". EXEC SQL VAR RW IS LONG RAW(4) END-EXEC.
+01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+01 I1 PIC S9(4) {usage}. 01 I2 PIC S9(4) {usage}. 01 I3 PIC S9(4) {usage}. 01 SHOWN PIC -(5)9."
+        );
+        let procedure = "EXEC SQL SELECT A, B, C INTO :X:I1, :RW:I2, :RG:I3 FROM T END-EXEC.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN \" \" SQLWARN0 \" \" SQLSTATE.
+DISPLAY X \" \" RW \" \" RG-LEN \" \" RG-ARR.
+MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let toml = |a: usize, b: usize, c: usize| {
+        format!(
+            "[[sql]]\nstatement = 'SELECT A, B, C INTO ... FROM T'\nrows = [['{}', {{ hex = '{}' }}, {{ hex = '{}' }}]]\n",
+            "A".repeat(a),
+            "42".repeat(b),
+            "43".repeat(c)
+        )
+    };
+    // Too large for a 2-byte integer: -2.
+    let (out, result, _) = outcome_with(&toml(40000, 32768, 65533), &source("COMP"), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1    -2\nI2    -2\nI3    -2\n", Ok(0)));
+    // 32767 fits a 2-byte integer, which COMP-5 holds whole.
+    let (out, result, _) = outcome_with(&toml(32767, 32767, 5), &source("COMP-5"), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1 32767\nI2 32767\nI3     5\n", Ok(0)));
+    // 10000 fits a 2-byte integer but not the PICTURE of S9(4) COMP: nothing runs after the SELECT.
+    let (out, result, _) = outcome_with(&toml(10000, 1, 1), &source("COMP"), Some(OracleOptions::default()));
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(
+        failed.contains("not supported: the indicator I1 of :X gets 10000, the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not")
+            && failed.contains("gets the length, -2 only where it is too large for it (4-19, 5-3)"),
+        "{failed}"
+    );
+}
+
 /// Pro*COBOL with little-endian rules: the length field of EXEC SQL VAR ... IS VARCHAR and the like in a binary item
 /// which is big-endian there (COMP, BINARY and COMP-4 of Micro Focus, which "stores binary numbers in Big Endian
 /// format", Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C) is the point USQ053: SQLLIB reads it in the order
