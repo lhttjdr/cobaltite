@@ -234,6 +234,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::charset::set(if meta.programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(meta.programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
+    // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
+    cobaltite_runtime::set_unspecified(&meta.programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
@@ -619,7 +621,12 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
             })
         }
         Kind::Number(n) => {
-            let Ok(d) = n.get(bytes) else { not_a_number(ctx) };
+            let d = match n.get(bytes) {
+                Ok(d) => d,
+                Err(Fault::NotNumeric) => not_a_number(ctx),
+                // Such as UDI016 of COMP"UNPACKED": what the fault itself says, as `cobaltite run`.
+                Err(fault) => ctx.fault(fault),
+            };
             with_numbers!(ty, N => { let n: N = d.into(); ctx.keep(n.kept()) })
         }
         _ => unreachable!("expressions are made of numbers"),

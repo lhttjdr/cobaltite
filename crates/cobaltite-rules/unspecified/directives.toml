@@ -117,8 +117,8 @@ searched = "HRCDRHCDIR2B (CURRENCY-SIGN) and UzGKIpm87v9hkZzljl_NVA (the CURRENC
 name = "unspecified.directives.comp-unpacked"
 class = "unknown"
 scope = "MF"
-what = "the bytes of the digits and of the sign of a COMP item with COMP\"UNPACKED\""
-searched = "HRCDRHCDIR1Z (COMP) of Visual COBOL"
+what = "the value read from a COMP item with COMP\"UNPACKED\" which has a digit byte other than 00h to 09h, or a sign byte other than 0Ch and 0Dh"
+searched = "zms1742952256573 and HRCDRHCDIR1Z (COMP), ldo1742952238637 and BKCGCGRMDF (the data types of DIALECT\"RM\") of Enterprise Developer and Visual COBOL 2.3 Update 2 to 12.0, and Appendix C of the RM/COBOL User's Guide 12 (pp. 461-462), which give the bytes such an item has but not what other bytes give (docs/evidence/micro-focus.md#mf-comp-unpacked-assign-printer)"
 
 [UDI017]
 name = "unspecified.directives.fdclear-2"

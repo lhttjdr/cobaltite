@@ -173,7 +173,7 @@ impl Executes for MarkupRun<'_> {
     fn number_in(&mut self, i: &u32) -> Result<Decimal, Problem> {
         let bytes = self.bytes(i, &[])?;
         match self.kind(i) {
-            Kind::Number(n) => n.get(&bytes).map_err(|_| Problem::Text(statements::not_a_number(self.name(i), &bytes))),
+            Kind::Number(n) => n.get(&bytes).map_err(|f| Problem::Text(statements::why_not_read(f, self.name(i), &bytes))),
             _ => unreachable!("is a number"),
         }
     }

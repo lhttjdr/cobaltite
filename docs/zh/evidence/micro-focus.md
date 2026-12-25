@@ -1237,9 +1237,9 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 | 方言 | 被拒原因 | 手册能否解决 |
 | --- | --- | --- |
 | RM | 2.3 Update 1 之前，以及 Server Express 和 Net Express：`RM_CAME_WITH_2_3_UPDATE_1`，因为在那里它不是 DIALECT 的值（HRCDRHCDIR2P；GUID-FFB75D4D 随 2.3 Update 1 出现） | 已解决：拒绝依据手册 |
-| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令，`ASSIGN-PRINTER""`，其次是 `COMP"UNPACKED"`、`DEFAULTCALLS"1024"` 和 `FILETYPE"21"`（见下面各行）。列表之外的 IBMCOMP 子集与 CALL 的内部标志没有实现；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
+| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令，`ASSIGN-PRINTER""`，其次是 `DEFAULTCALLS"1024"` 和 `FILETYPE"21"`，在 2.3 Update 1 中还有 `COMP"UNPACKED"`（见下面各行）。列表之外的 IBMCOMP 子集与 CALL 的内部标志没有实现；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
 | RM | `ASSIGN-PRINTER""`（“where ASSIGN TO PRINTER without a file name writes”） | 很可能：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
-| RM | `COMP"UNPACKED"`（UDI016，HRCDRHCDIR1Z 没有说明数字与符号的字节） | 大部分可以：12.0 的 COMP 页（zms1742952256573）说“display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed”，与 RM/COBOL User's Guide 12（附录 C，第 462 页）的布局相同；只剩字节值未定（按 RM 手册为 00h 至 09h 加符号字节 0Ch 或 0Dh，还是显示数字） |
+| RM | `COMP"UNPACKED"` | 已解决（T0597），并从 2.3 Update 2 起实现（T0603）：采用 RM/COBOL 12 的字节，见[下面的章节](#mf-comp-unpacked-assign-printer)；UDI016 现在只针对读取其他数字字节或符号字节 |
 | RM | `DEFAULTCALLS"1024"`（默认以外的任何调用约定） | 对 1024 能：位 10 有定义 |
 | RM | `FILETYPE"21"`，以及 `IDXFORMAT"21"` 文件的 OPEN | 状态码能（BKCGCGRMSCS003、uxs1742952241456）；RM 文件格式没有描述 |
 | BS2000、BS2000-OFFLOAD | `BS2000`（该章把其余交给 Siemens 手册） | 上述各章页面，加上现已存入 `reference/fujitsu/` 的 COBOL85 V2.3 手册 |

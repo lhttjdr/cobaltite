@@ -162,7 +162,7 @@ fn checkrefmod_of_2_3_is_udi008_guid_874f9c72() {
 /// default level and at every other level of the policy. The pages searched, by code: UDI003 HRCDRHCDIR39, HRCDRHCDIR3A,
 /// HRLHLHNOTN; UDI004 GUID-E09B1605; UDI005 HRCDRHCDIR3F, HRCDRHCDIR1R; UDI010 HRDBRHSQLO0K; UDI011 HRDBRHSQLO0C,
 /// HRDBRHSQLO0S; UDI012 HRDBRHSQLO0P; UDI013 GUID-9EF40673; UDI014 HRCDRHCDIR8Z; UDI015 HRCDRHCDIR2B,
-/// UzGKIpm87v9hkZzljl_NVA; UDI016 HRCDRHCDIR1Z; UDI017 and UDI018 HRCDRHCDIR35; UDI019 HRCDRHCDIR5R; UDI020 to UDI027
+/// UzGKIpm87v9hkZzljl_NVA; UDI017 and UDI018 HRCDRHCDIR35; UDI019 HRCDRHCDIR5R; UDI020 to UDI027
 /// the cyadir of Object COBOL 4.1 and the directives of Server Express (at level 12, where they are); UDI028 GUID-E8684D0C;
 /// UDI029 GUID-F509BF2B; UDI030 HRCDRHCDIR3O; UDI031 HRCDRHCDIR90; UDI032 HRCDRHCDIR8K; UDI033 HRCDRHCDIR2K; UDI034
 /// HRCDRHCDIR30; UDI035 HRCDRHCDIR3Q; UDI036 GUID-757FB533; UDI037 HRCDRHCDIR0Z; UDI038 HRCDRHCDIR47, HRLHLHPDF804;
@@ -179,7 +179,6 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
         ("MF", "SQL(NOSAVE-RETURN-CODE)", "UDI013", "what RETURN-CODE then gets"),
         ("MF", "ODOOSVS", "UDI014", "the option ODOOSVS, as no manual tells which changes of the object of OCCURS DEPENDING ON count"),
         ("MF", "CURRENCY-SIGN\"102\"", "UDI015", "as it is a lower-case letter"),
-        ("MF", "COMP\"UNPACKED\"", "UDI016", "the bytes of its digits and of its sign are not told"),
         ("MF", "FDCLEAR\"2\"", "UDI017", "whether the first OPEN is that of the file or of the run"),
         ("MF", "FDCLEAR\"3\"", "UDI018", "which files are print files"),
         ("MF", "RM\"BEEP\"", "UDI019", "whether it sets RM\"ANSI\" as well"),
@@ -247,4 +246,95 @@ fn refused_at_every_level(cases: &[(&str, &str, &str, &str)]) {
             assert_eq!(error.contains("; measured was asked, but no source may be measured for MF;"), levels == ["UDI=measured"], "{code} {levels:?}: {error}");
         }
     }
+}
+
+/// COMP"UNPACKED" (T0603): from 2.3 Update 2 on a COMP item has the bytes of COMP of RM/COBOL 12, one digit a byte, 00h
+/// to 09h, and for a signed item a trailing sign byte, 0Dh minus and 0Ch plus; an unsigned one has none. The pages:
+/// zms1742952256573 (COMP of Enterprise Developer 12.0) and HRCDRHCDIR1Z (2.3 Update 2 to 11.0), "one decimal digit per
+/// byte with a trailing sign byte"; ldo1742952238637 and BKCGCGRMDF, the data types of DIALECT"RM", "as in RM/COBOL";
+/// the RM/COBOL User's Guide 12, Appendix C, pp. 461-462, whose -731.24 in S9(3)V99 is 07 03 01 02 04 0D
+/// (docs/evidence/micro-focus.md#mf-comp-unpacked-assign-printer). COMP"BINARY" gives the binary item back. DISPLAY of a
+/// signed one is refused, as what is shown of it is not known; an unsigned one shows the digits of its picture, as COMP.
+#[test]
+fn comp_unpacked_bytes_zms1742952256573_ldo1742952238637_bkcgcgrmdf() {
+    let data = "01 G.\n   05 S PIC S9(3)V99 COMP VALUE -731.24.\n   05 P PIC S9(3)V9(4) COMP VALUE +123.4567.\n\
+                \x20  05 U PIC 9(3) COMP VALUE 12.\n01 L PIC 99.\n01 D PIC -9(3).99.\n01 E PIC -9(3).9(4).";
+    let procedure = "    MOVE LENGTH OF G TO L\n    DISPLAY L\n\
+                     \x20   IF G(1:6) = X\"07030102040D\" DISPLAY 'S RM' END-IF\n\
+                     \x20   IF G(7:8) = X\"010203040506070C\" DISPLAY 'P RM' END-IF\n\
+                     \x20   IF G(15:3) = X\"000102\" DISPLAY 'U RM' END-IF\n\
+                     \x20   ADD 1.5 TO S\n    MOVE S TO D\n    DISPLAY D\n\
+                     \x20   IF G(1:6) = X\"07020907040D\" DISPLAY 'S AFTER' END-IF\n\
+                     \x20   SUBTRACT 1000 FROM P\n    MOVE P TO E\n    DISPLAY E\n\
+                     \x20   IF G(7:8) = X\"080706050403030D\" DISPLAY 'P AFTER' END-IF\n\
+                     \x20   COMPUTE U = U * 10 + 3\n    DISPLAY U\n\
+                     \x20   IF G(15:3) = X\"010203\" DISPLAY 'U AFTER' END-IF";
+    let expected = "17\nS RM\nP RM\nU RM\n-729.74\nS AFTER\n-876.5433\nP AFTER\n123\nU AFTER\n";
+    for syntax in ["MF:2.3U2", "MF:18", "MF:4.0", "MF"] {
+        assert_eq!(shown(at(&fixed("COMP\"UNPACKED\"", data, procedure), syntax)), expected, "{syntax}");
+    }
+    let length = "    MOVE LENGTH OF G TO L\n    DISPLAY L";
+    assert_eq!(shown(at(&fixed("COMP\"UNPACKED\"", data, length), "MF")), "17\n");
+    assert_ne!(shown(at(&fixed("COMP\"UNPACKED\" COMP\"BINARY\"", data, length), "MF")), "17\n");
+    let signed = fixed("COMP\"UNPACKED\"", "01 S PIC S9(3) COMP VALUE 5.", "    DISPLAY S");
+    refused(at(&signed, "MF"), "not supported: DISPLAY of S, as it is not known what is shown of COMP with COMP\"UNPACKED\" and a sign");
+}
+
+/// UDI016: reading a COMP item with COMP"UNPACKED" which has a digit byte above 09h, or a sign byte other than 0Ch and
+/// 0Dh, is refused where it happens, by arithmetic and by MOVE, at the default level and at the others: the pages give
+/// the bytes such an item has, not what other bytes give (zms1742952256573, ldo1742952238637, BKCGCGRMDF; RM/COBOL
+/// User's Guide 12, Appendix C). What came before runs; nothing after it.
+#[test]
+fn comp_unpacked_bytes_not_valid_are_refused_udi016_zms1742952256573() {
+    let point = cobaltite_rules::unspecified::registry().point("UDI016").unwrap();
+    assert!(point.values.is_empty() && point.unguaranteed.is_none() && point.measured.is_empty());
+    let data = "01 G.\n   05 S PIC S9(3) COMP VALUE 12.\n01 D PIC -9(3).";
+    for (bytes, byte) in [("X\"0102030E\"", "0E"), ("X\"01020300\"", "00"), ("X\"010A030C\"", "0A")] {
+        for statement in ["    ADD 1 TO S", "    MOVE S TO D"] {
+            let procedure = format!("    MOVE {bytes} TO G\n    DISPLAY 'BEFORE'\n{statement}\n    DISPLAY 'AFTER'");
+            let source = fixed("COMP\"UNPACKED\"", data, &procedure);
+            for levels in [&[][..], &["unguaranteed"], &["UDI016=unguaranteed"], &["UDI=measured"]] {
+                let out = shown(lowered(&source, "MF", &[], levels));
+                let place = format!(
+                    "BEFORE\nnot supported: reading a COMP item with COMP\"UNPACKED\" of Micro Focus which has the byte X\"{byte}\", \
+                     neither a digit, 00h to 09h, nor its sign, 0Ch or 0Dh"
+                );
+                assert!(out.starts_with(&place) && !out.contains("AFTER"), "{bytes} {statement} {levels:?}: {out}");
+                assert!(out.contains("(UDI016 unspecified.directives.comp-unpacked, unknown: ") && out.ends_with("; no level accepts it)"), "{out}");
+                let unguaranteed = levels.iter().any(|l| l.ends_with("unguaranteed"));
+                assert_eq!(out.contains("; unguaranteed was asked, but no choice is recorded;"), unguaranteed, "{levels:?}: {out}");
+                assert_eq!(out.contains("; measured was asked, but no source may be measured for MF;"), levels == ["UDI=measured"], "{levels:?}: {out}");
+            }
+        }
+    }
+    // Every other way to read one: a comparison, DISPLAY of an unsigned one, a subscript, an argument of a function, the
+    // key of SORT of a table, the POINTER of STRING and XML GENERATE.
+    let data = "01 G.\n   05 S PIC S9(3) COMP VALUE 1.\n01 H.\n   05 U PIC 9(3) COMP VALUE 1.\n01 T.\n   05 E OCCURS 2 ASCENDING KEY K.\n\
+                \x20     10 K PIC 9(3) COMP.\n01 X PIC X(80).\n01 D PIC -9(3).";
+    for (statement, byte) in [
+        ("    IF S = 1 DISPLAY 'YES' END-IF", "0E"),
+        ("    DISPLAY U", "1F"),
+        ("    DISPLAY K(U)", "1F"),
+        ("    MOVE FUNCTION MAX(U 1) TO D", "1F"),
+        ("    MOVE H TO E(1)\n    MOVE X\"000001\" TO E(2)\n    SORT E", "1F"),
+        ("    STRING 'A' DELIMITED BY SIZE INTO X POINTER U", "1F"),
+        ("    XML GENERATE X FROM G", "0E"),
+    ] {
+        let procedure = format!("    MOVE X\"0000010E\" TO G\n    MOVE X\"00001F\" TO H\n    DISPLAY 'BEFORE'\n{statement}\n    DISPLAY 'AFTER'");
+        for levels in [&[][..], &["unguaranteed"]] {
+            let out = shown(lowered(&fixed("COMP\"UNPACKED\"", data, &procedure), "MF", &[], levels));
+            assert!(out.starts_with(&format!("BEFORE\nnot supported: reading a COMP item with COMP\"UNPACKED\" of Micro Focus which has the byte X\"{byte}\"")), "{statement}: {out}");
+            assert!(out.contains("(UDI016 ") && !out.contains("AFTER"), "{statement}: {out}");
+        }
+    }
+    // The class condition NUMERIC asks for valid digits and a valid sign (HRLHLHPDF60H), so it tells them apart and reads none.
+    let data = "01 G.\n   05 S PIC S9(3) COMP VALUE 12.";
+    for (bytes, is) in [("X\"0102030C\"", true), ("X\"0102030D\"", true), ("X\"0102030B\"", false), ("X\"0102030E\"", false), ("X\"010A030C\"", false)] {
+        let procedure = format!("    MOVE {bytes} TO G\n    IF S NUMERIC DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF");
+        assert_eq!(shown(at(&fixed("COMP\"UNPACKED\"", data, &procedure), "MF")), if is { "YES\n" } else { "NO\n" }, "{bytes}");
+    }
+    let data = "01 G.\n   05 S PIC S9(3) COMP VALUE 12.\n01 D PIC -9(3).";
+    // The valid bytes are read.
+    let valid = fixed("COMP\"UNPACKED\"", data, "    MOVE X\"0102030D\" TO G\n    MOVE S TO D\n    DISPLAY D");
+    assert_eq!(shown(at(&valid, "MF")), "-123\n");
 }

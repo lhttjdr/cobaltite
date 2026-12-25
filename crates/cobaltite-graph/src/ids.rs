@@ -160,6 +160,7 @@ fn type_of(i: &DataItem, sizes: bool) -> String {
         Usage::Float => "COMP-1".into(),
         Usage::Double => "COMP-2".into(),
         Usage::Decimal => "DECIMAL".into(),
+        Usage::Unpacked => "UNPACKED".into(),
         Usage::Index => "INDEX".into(),
         Usage::Pointer => "POINTER".into(),
         Usage::ProcedurePointer => "PROCEDURE-POINTER".into(),

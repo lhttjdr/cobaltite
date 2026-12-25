@@ -1582,6 +1582,10 @@ impl DataBuilder<'_> {
         if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Decimal) {
             own_usage = Some(Usage::Decimal);
         }
+        // COMP"UNPACKED" of Micro Focus: the same bytes, as RM/COBOL 12 has them (zms1742952256573, ldo1742952238637).
+        if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Unpacked) {
+            own_usage = Some(Usage::Unpacked);
+        }
         // COMP"DISPLAY" of Micro Focus: COMP is the display representation of the number (HRCDRHCDIR1Z).
         if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Display) {
             own_usage = Some(Usage::Display);

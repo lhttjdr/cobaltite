@@ -181,7 +181,7 @@
   - `RM"BEEP"` は拒否します。ページが `RM"ANSI"` も設定するかどうかを述べていないからです。
   - `DIALECT"RM"` はどの版でも拒否します。理由は次の二つのどちらかです（T0594）。
     - Enterprise Developer と Visual COBOL 2.3 Update 1 より前（したがって Server Express と Net Express でも）は、`DIALECT` の値ではありません。2.1 ～ 2.3 のリストに RM はなく（HRCDRHCDIR2P）、そのページは 2.3 Update 1 で現れました（GUID-FFB75D4D）。
-    - 2.3 Update 1 以降はそのページのリストを設定し、リストのうち最初に拒否される指令のために拒否します。現在は `ASSIGN-PRINTER""`（HRCDRHCDIR1E）です。`COMP"UNPACKED"`、`DEFAULTCALLS"1024"`、`FILETYPE"21"` も拒否されます。
+    - 2.3 Update 1 以降はそのページのリストを設定し、リストのうち最初に拒否される指令のために拒否します。現在は `ASSIGN-PRINTER""`（HRCDRHCDIR1E）です。`DEFAULTCALLS"1024"`、`FILETYPE"21"` も拒否されます。リストの `COMP"UNPACKED"` は T0603 から 2.3 Update 2 以降で受け付け、2.3 Update 1 では `COMP` のページにパラメータがないので拒否します（HRCDRHCDIR1Z）。
   - そのリストは、2.3 Update 1 と 2 では `ALIGN"4"` を含み `NOFASTINIT` を含まない 26 の指令（GUID-FFB75D4D）、3.0 ～ 12.0 では `ALIGN"4 FIXED"` と `NOFASTINIT` を含む 27 の指令です（GUID-FFB75D4D、byc1742952256386）。リストの `RM"ANSI"` はそれ自体だけを設定し、`RM"ANSI"` を直接設定したときの指令は伴いません（HRCDRHCDIR5R）。
   - ページがリストのほかに挙げる内容は実装していません。`IBMCOMP` のフラグの一部（ページはどれかを示していない）と、`CALL` の `GIVING` と `RETURNING` のためのフラグです。リストがこの方言を拒否しなくなるとテストが失敗するので、その前にこれらを実装するか拒否します。すべてのファイルに設定する `LOCK MODE IS AUTOMATIC` は、`RM` と同じく、ここでは何も変えません。
   - テスト：`micro_focus_dialect_rm_by_version`（options.rs）、`dialect_rm_by_version_guid_ffb75d4d`（cobaltite-interp）、`dialect_rm_refused_guid_ffb75d4d`（cobaltite-java。翻訳の前に拒否します）。

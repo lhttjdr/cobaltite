@@ -15,6 +15,29 @@ thread_local! {
     static INVALID_ZONED: std::cell::Cell<InvalidZoned> = const { std::cell::Cell::new(InvalidZoned::Error) };
     static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
+    static UNSPECIFIED: std::cell::RefCell<cobaltite_rules::unspecified::Policy> = std::cell::RefCell::new(cobaltite_rules::unspecified::Policy::default());
+}
+
+/// The policy of behaviour no manual settles of the run unit, before it starts: that of its first program, which
+/// [`Fault::Unpacked`] asks (docs/unspecified-behaviour.md).
+pub fn set_unspecified(policy: &cobaltite_rules::unspecified::Policy) {
+    UNSPECIFIED.with(|p| *p.borrow_mut() = policy.clone());
+}
+
+/// [MF] What [`Fault::Unpacked`] says: a COMP item with COMP"UNPACKED" has a digit byte other than 00h to 09h, or a sign
+/// byte other than 0Ch and 0Dh, `byte`, of which the pages tell nothing (UDI016, decided with the policy of the run).
+pub fn unpacked_text(byte: u8) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let place = format!(
+        "not supported: reading a COMP item with COMP\"UNPACKED\" of Micro Focus which has the byte X\"{byte:02X}\", neither a \
+         digit, 00h to 09h, nor its sign, 0Ch or 0Dh, as no manual tells what such an item holds (zms1742952256573, \
+         ldo1742952238637; RM/COBOL User's Guide 12, pp. 461-462)"
+    );
+    match UNSPECIFIED.with(|p| registry().decide("UDI016", &p.borrow())) {
+        Decision::Refuse(r) => r.with(&place),
+        // UDI016 has no value, so no level accepts it: a value recorded for it later needs its reading here first.
+        Decision::Accept { value, .. } => format!("internal error: UDI016 accepts {value}, which is not done here; {place}"),
+    }
 }
 
 /// [MF] SPZERO: whether the statement being executed was compiled with it, so that a space in a numeric item of USAGE
@@ -145,6 +168,10 @@ pub enum Signs {
     Ncr,
     /// As EBCDIC, but packed numbers without a sign have C.
     Vax,
+    /// [MF] Of a decimal number only: COMP with COMP"UNPACKED", whose sign bytes are 0Dh and 0Ch (zms1742952256573,
+    /// ldo1742952238637; RM/COBOL User's Guide 12, pp. 461-462). A digit byte above 09h or another sign byte is not
+    /// read but refused, [`Fault::Unpacked`] (UDI016).
+    Unpacked,
 }
 
 impl Signs {
@@ -201,7 +228,8 @@ impl Signs {
     fn is_signed_digit(self, b: u8) -> bool {
         let in_zone = |zone: u8| b & 0xF0 == zone && b & 0x0F <= 9;
         match self {
-            Signs::Ascii => b.is_ascii_digit() || in_zone(0x70),
+            // Unpacked is of decimal numbers only, which have no signs in their digits.
+            Signs::Ascii | Signs::Unpacked => b.is_ascii_digit() || in_zone(0x70),
             Signs::Ebcdic | Signs::Ncr | Signs::Vax => matches!(b, b'{' | b'}' | b'A'..=b'R'),
             Signs::Acu => b.is_ascii_digit() || matches!(b, b'}' | b'J'..=b'R'),
             Signs::Mbp => b.is_ascii_digit() || in_zone(0x40),
@@ -357,11 +385,16 @@ impl Number {
                 let mut value = 0i128;
                 for &d in digits {
                     if d > 9 {
-                        return Err(Fault::NotNumeric);
+                        // [MF] COMP"UNPACKED": what such a byte gives is not told (UDI016).
+                        return Err(if self.signs == Signs::Unpacked { Fault::Unpacked(d) } else { Fault::NotNumeric });
                     }
                     value = value * 10 + d as i128;
                 }
-                if sign.is_some() && sign == self.signs.decimal(true) { -value } else { value }
+                match sign {
+                    Some(s) if self.signs == Signs::Unpacked && !matches!(s, 0x0C | 0x0D) => return Err(Fault::Unpacked(s)),
+                    Some(_) if sign == self.signs.decimal(true) => -value,
+                    _ => value,
+                }
             }
             Repr::National(_) => unreachable!("is narrow"),
             Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => {
@@ -1040,6 +1073,25 @@ mod tests {
         }
         assert!(decimal(Signs::Acu, false, 2, 0).get(b"12").is_err());
         assert!(!decimal(Signs::Acu, false, 2, 0).is_valid(b"12"));
+    }
+
+    /// [MF] COMP"UNPACKED": the bytes of COMP of RM/COBOL 12, whose -731.24 in S9(3)V99 is 07 03 01 02 04 0D (User's
+    /// Guide 12, pp. 461-462; zms1742952256573, ldo1742952238637). Other bytes are not read (UDI016).
+    #[test]
+    fn unpacked_numbers_zms1742952256573() {
+        let n = |signed, digits, scale| Number { repr: Repr::Decimal, digits, scale, signed, signs: Signs::Unpacked };
+        assert_eq!(stored(n(true, 5, 2), 6, "-731.24"), [7, 3, 1, 2, 4, 0x0D]);
+        assert_eq!(stored(n(true, 7, 4), 8, "123.4567"), [1, 2, 3, 4, 5, 6, 7, 0x0C]);
+        assert_eq!(stored(n(false, 3, 0), 3, "12"), [0, 1, 2]);
+        assert_eq!(n(true, 2, 0).get(&[1, 2, 0x0D]).unwrap().value, -12);
+        assert_eq!(n(true, 2, 0).get(&[1, 2, 0x0C]).unwrap().value, 12);
+        assert_eq!(n(false, 2, 0).get(&[1, 2]).unwrap().value, 12);
+        for (number, bytes, byte) in [(n(true, 2, 0), &[1, 2, 0x0E][..], 0x0E), (n(true, 2, 0), &[1, 2, 0x0B], 0x0B), (n(false, 2, 0), &[1, 0x0A], 0x0A)] {
+            assert_eq!(number.get(bytes).unwrap_err(), Fault::Unpacked(byte), "{bytes:?}");
+            assert!(!number.is_valid(bytes), "{bytes:?}");
+        }
+        // Those of COMP-2 with COMP2"DECIMAL" stay as they were.
+        assert_eq!(Number { signs: Signs::Ascii, ..n(true, 2, 0) }.get(&[1, 2, 0x0E]).unwrap().value, 12);
     }
 
     /// What `cuts` tells for the size errors of e_tGrNvvqQi1SuyfwFUsHw (Visual COBOL 11.0, the truncation table:

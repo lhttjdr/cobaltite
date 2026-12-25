@@ -16,6 +16,15 @@ pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
     format!("{name} does not have a valid number in it, but X\"{hex}\"{error}")
 }
 
+/// Why the number in an item is not read: [`not_a_number`] for bytes which are none, and what the fault itself says for
+/// the others, such as [`Fault::Unpacked`] (UDI016), which is a refusal.
+pub fn why_not_read(fault: Fault, name: &str, bytes: &[u8]) -> String {
+    match fault {
+        Fault::NotNumeric => not_a_number(name, bytes),
+        other => other.to_string(),
+    }
+}
+
 /// Puts a number into an item which is numeric, numeric-edited or in floating point. Gives
 /// whether it fits. If not, and with `checked`, the item is as it was. A number which is
 /// too large for floating point is an error without `checked`.
@@ -477,7 +486,7 @@ impl From<String> for Wrong {
 /// The whole part of the number in an item, which counts something.
 pub fn integer_of(kind: &Kind, bytes: &[u8], name: &str) -> Result<i128, String> {
     match kind {
-        Kind::Number(n) => Ok(n.get(bytes).map_err(|_| not_a_number(name, bytes))?.to_integer().unwrap_or_default()),
+        Kind::Number(n) => Ok(n.get(bytes).map_err(|f| why_not_read(f, name, bytes))?.to_integer().unwrap_or_default()),
         _ => unreachable!("counts are numbers"),
     }
 }

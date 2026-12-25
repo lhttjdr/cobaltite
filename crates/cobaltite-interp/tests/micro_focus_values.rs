@@ -89,14 +89,14 @@ fn sign_values_from_2_3_update_1_hrcdrhcdir61() {
 }
 
 /// HRCDRHCDIR1Z: the page of COMP of 2.3 and 2.3 Update 1 has only COMP and NOCOMP; that of 2.3 Update 2 adds COMP"opt"
-/// (BINARY, DISPLAY, PACKED).
+/// (BINARY, DISPLAY, PACKED, UNPACKED; UNPACKED since T0603, see `comp_unpacked_*` in micro_focus_defaults.rs).
 #[test]
 fn comp_value_from_2_3_update_2_hrcdrhcdir1z() {
     let data = "01 C PIC 9(3) COMP VALUE 12.\n01 D PIC 9(3).";
     let procedure = "    ADD 1 TO C\n    MOVE C TO D\n    DISPLAY D";
     let why = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z of Enterprise Developer 2.3 and 2.3 Update 1) has only COMP and NOCOMP";
     for syntax in ["MF:2.3U1", "MF:2.3", "MF:17", "MF:12"] {
-        for option in ["COMP\"PACKED\"", "COMP\"DISPLAY\"", "COMP\"BINARY\""] {
+        for option in ["COMP\"PACKED\"", "COMP\"DISPLAY\"", "COMP\"BINARY\"", "COMP\"UNPACKED\""] {
             refused(lowered(&fixed(option, data, procedure), syntax, &[]), option, why);
         }
     }

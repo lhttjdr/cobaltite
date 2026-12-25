@@ -8,7 +8,7 @@ use std::ops::Range;
 
 use cobaltite_runtime::json::{quoted, Dialect, Json, JsonError};
 use cobaltite_runtime::markup::{Element, Flag, Generate, ParseJson, ParseXml, Parts, Role, Shape, Unsettled, XmlForm};
-use cobaltite_runtime::statements::not_a_number;
+use cobaltite_runtime::statements::{not_a_number, why_not_read};
 use cobaltite_runtime::xml::{escaped, has_illegal, is_local_name, is_namespace, Event, EventKind, Stop, Xml};
 use cobaltite_runtime::{characters_of_national, class_test, compare, move_to, national, Arithmetic, Class, Collation, Decimal, Exact, Figurative, Kind, Repr, Source};
 
@@ -174,7 +174,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
         let kind = self.machine.kind(&e.place);
         if *f == Figurative::Zero {
             match kind {
-                Kind::Number(n) => return Ok(n.get(&bytes).map_err(|_| Problem::Text(not_a_number(&e.name, &bytes)))?.is_zero()),
+                Kind::Number(n) => return Ok(n.get(&bytes).map_err(|f| Problem::Text(why_not_read(f, &e.name, &bytes)))?.is_zero()),
                 Kind::Floating(x) => return Ok(x.get(&bytes)?.order(&Decimal::new(0, 0).into()).is_eq()),
                 _ => {}
             }
@@ -277,7 +277,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
                 if is_gnucobol && e.role == Role::Attribute && matches!(n.repr, Repr::Zoned(_)) {
                     return Ok(Node::Text(bytes.into(), bytes.into()));
                 }
-                Node::Number(n.generated(bytes, point).map_err(|_| Problem::Text(not_a_number(&e.name, bytes)))?)
+                Node::Number(n.generated(bytes, point).map_err(|f| Problem::Text(why_not_read(f, &e.name, bytes)))?)
             }
             Kind::Floating(f) => Node::Number(f.generated(bytes)?),
             kind => {

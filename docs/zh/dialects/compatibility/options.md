@@ -100,7 +100,6 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
 | `CALLSORT` | HRCDRHCDIR1P | 不带值 |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
-| `COMP` | HRCDRHCDIR1Z | `"UNPACKED"` |
 | `CURRENT-DATE` | HRCDRHCDIR2C | 不带值、`"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
 | `DBCS` | HRCDRHCDIR2I | 不带值 |
@@ -164,7 +163,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 
 - 默认值 `CALLFH"EXTFH"` 原先被拒绝，现在与不带值的 `CALLFH` 一样被接受。
 - 默认值 `NOILSTATIC` 和 `NODOTNET` 原先被拒绝，现在被接受；`ILSTATIC` 和 `DOTNET` 与其他 `IL…` 指令一样，以用于 .NET 和 JVM 代码为由拒绝。
-- 以下形式现在给出原因：`CALLFH` 的其他值，`AMODE"24"`、`"31"` 和 `"64"`，以及 `COMP"UNPACKED"`（`COMP"PACKED"` 自 2026-12-22 起接受，见下文）。
+- 以下形式现在给出原因：`CALLFH` 的其他值，`AMODE"24"`、`"31"` 和 `"64"`，以及 `COMP"UNPACKED"`（`COMP"PACKED"` 自 2026-12-22 起接受，`COMP"UNPACKED"` 自 T0603 起接受，见下文）。
 
 **再次复查的拒绝（2026-12-22）。** Micro Focus 指令的拒绝又逐一对照其页面复查了一遍；过时或过宽的拒绝现在接受，原因中也写明了页面。
 
@@ -190,6 +189,11 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 没有 `ON SIZE ERROR` 的其他尺寸错误仍保持接收项不变；有 `ON SIZE ERROR` 时不变，因为该指令对其“没有影响”；
   - `CHECKDIV"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"` 和 `"VSC2"` 以错误结束运行，`"ACOS"` 给出被除数，与以前相同。
 - `COMP"PACKED"`（HRCDRHCDIR1Z）：有符号的 `COMP` 数据项是带符号半字节的压缩十进制，即 `COMP-3`；`COMP"BINARY"` 恢复二进制。无符号的 `COMP` 数据项或组的 `USAGE COMP` 拒绝，因为无符号压缩数据项没有符号半字节，即 `COMP-6` 的形式，而 Micro Focus 的 `COMP-6` 被拒绝。
+- `COMP"UNPACKED"`（T0603，自 Enterprise Developer 和 Visual COBOL 2.3 Update 2 起）：`COMP` 数据项采用 RM/COBOL 12 的 `COMP` 字节，每字节一位数字（00h 到 09h）；有符号的数据项在数字后有一个符号字节，负号为 0Dh，正号为 0Ch。无符号的数据项没有符号字节。
+  - 依据：zms1742952256573 和 HRCDRHCDIR1Z（`COMP` 的页面），ldo1742952238637 和 BKCGCGRMDF（`DIALECT"RM"` 的数据类型），以及 RM/COBOL User's Guide 12 附录 C 第 461-462 页（`S9(3)V99` 中的 `-731.24` 为 `07 03 01 02 04 0D`）；检索记录见[证据](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer)。
+  - 读取数字字节大于 09h、或符号字节不是 0Ch 和 0Dh 的此类数据项时，在发生处拒绝（未规定点 UDI016，任何级别都拒绝），`run` 和编译后的程序给出相同文本；之前的部分照常执行。对此类数据项，类条件 `NUMERIC` 为假（HRLHLHPDF60H）。
+  - 2.3 Update 2 之前 `COMP` 的页面没有参数，因此与其他值一样在那里被拒绝。`COMP"BINARY"` 恢复二进制数据项。有符号此类数据项的 `DISPLAY` 被拒绝，因为不知道显示什么。
+  - Java 在翻译时拒绝含有它的程序，因为 Java 不检查这些字节。
 - `SYMBSTART"n"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` 的编号从 n 开始数，n 是 "the number to use"（Object COBOL 4.1 的 cyadir 相同）。
   - `"0"` 用于旧产品：`bee is 67` 是 `C`，如页面的示例；默认的 `"1"` 用于 ANSI：是 `B`。
   - 其他数也同样数（自 T0496 起）：`"2"` 时 `bee is 67` 是 `A`，小于 n 的编号不是字符，是错误。

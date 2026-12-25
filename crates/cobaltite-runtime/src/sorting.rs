@@ -37,7 +37,7 @@ pub fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result<Ordering, String> {
         let (x, y) = (&a[k.place.clone()], &b[k.place.clone()]);
         let by_key = match &*k.kind {
             Kind::Number(n) => {
-                let value = |bytes| n.get(bytes).map_err(|_| statements::not_a_number(&k.name, bytes));
+                let value = |bytes| n.get(bytes).map_err(|f| statements::why_not_read(f, &k.name, bytes));
                 value(x)?.compare(value(y)?)
             }
             k if k.is_national() => compare(Source::National(x), Source::National(y), None).map_err(|f| f.to_string())?,

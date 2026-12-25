@@ -2992,7 +2992,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn number(&self, p: &M::Place) -> Done<Decimal> {
         let bytes = self.m.bytes(p)?;
         match self.m.kind(p) {
-            Kind::Number(n) => n.get(bytes).map_err(|_| Wrong::Text(statements::not_a_number(self.m.name(p), bytes))),
+            Kind::Number(n) => n.get(bytes).map_err(|f| Wrong::Text(statements::why_not_read(f, self.m.name(p), bytes))),
             _ => unreachable!("it is a number"),
         }
     }

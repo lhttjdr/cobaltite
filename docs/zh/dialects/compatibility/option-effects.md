@@ -170,7 +170,7 @@
   - `RM"BEEP"` 会被拒绝，因为其页面没有说它是否也设定 `RM"ANSI"`。
   - `DIALECT"RM"` 在所有版本都被拒绝，原因有两种之一（T0594）：
     - Enterprise Developer 和 Visual COBOL 2.3 Update 1 之前（因此 Server Express 和 Net Express 中也一样），它不是 `DIALECT` 的值：2.1 到 2.3 的列表中没有 RM（HRCDRHCDIR2P），其页面随 2.3 Update 1 出现（GUID-FFB75D4D）。
-    - 从 2.3 Update 1 起，它设定其页面的列表，并因列表中第一个被拒绝的指令而被拒绝，目前是 `ASSIGN-PRINTER""`（HRCDRHCDIR1E）。`COMP"UNPACKED"`、`DEFAULTCALLS"1024"` 和 `FILETYPE"21"` 也被拒绝。
+    - 从 2.3 Update 1 起，它设定其页面的列表，并因列表中第一个被拒绝的指令而被拒绝，目前是 `ASSIGN-PRINTER""`（HRCDRHCDIR1E）。`DEFAULTCALLS"1024"` 和 `FILETYPE"21"` 也被拒绝；列表中的 `COMP"UNPACKED"` 自 T0603 起从 2.3 Update 2 开始接受，在 2.3 Update 1 中被拒绝，因为其 `COMP` 的页面没有参数（HRCDRHCDIR1Z）。
   - 其列表在 2.3 Update 1 和 2 中为 26 个指令，含 `ALIGN"4"`，不含 `NOFASTINIT`（GUID-FFB75D4D）；3.0 到 12.0 为 27 个，含 `ALIGN"4 FIXED"` 和 `NOFASTINIT`（GUID-FFB75D4D、byc1742952256386）。列表中的 `RM"ANSI"` 只设定它自己，不带直接给出 `RM"ANSI"` 时所设的指令（HRCDRHCDIR5R）。
   - 其页面在列表之外提到的内容没有实现：`IBMCOMP` 的一部分标志（页面没有指明是哪些），以及 `CALL` 的 `GIVING` 和 `RETURNING` 的一个标志。一旦列表不再使该方言被拒绝，就会有测试失败，以便先实现或拒绝这些内容。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，在这里不改变什么。
   - 测试：`micro_focus_dialect_rm_by_version`（options.rs）、`dialect_rm_by_version_guid_ffb75d4d`（cobaltite-interp）和 `dialect_rm_refused_guid_ffb75d4d`（cobaltite-java，在翻译之前拒绝）。
