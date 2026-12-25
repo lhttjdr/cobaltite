@@ -514,11 +514,22 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     and 2.3 (levels 17 and 18) are not here, and the site refused to give them (2026-12-17).
   - `RM"BEEP"` is refused, as its page does not tell whether it sets
     `RM"ANSI"` as well.
-  - `DIALECT"RM"` (GUID-FFB75D4D) sets `RM"ANSI"`
-    without the directives which `RM"ANSI"` sets by itself, and is refused: besides directives which are not
-    supported, such as `FILETYPE"21"`, it sets a subset of the flags of `IBMCOMP` which its page does not name, and a
-    flag for `GIVING` and `RETURNING` of `CALL`. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would
-    change nothing, as for `RM`.
+  - `DIALECT"RM"` is refused at every version, for one of two reasons (T0594):
+    - Before Enterprise Developer and Visual COBOL 2.3 Update 1, and so in Server Express and Net Express, it is no
+      value of `DIALECT`: the list of 2.1 to 2.3 has no RM (HRCDRHCDIR2P), and its page came with 2.3 Update 1
+      (GUID-FFB75D4D).
+    - From 2.3 Update 1 on it sets the list of its page, and is refused by the first directive of the list which is
+      refused, now `ASSIGN-PRINTER""` (HRCDRHCDIR1E). `COMP"UNPACKED"`, `DEFAULTCALLS"1024"` and `FILETYPE"21"` are
+      refused too.
+  - Its list has 26 directives with `ALIGN"4"` and without `NOFASTINIT` in 2.3 Update 1 and 2 (GUID-FFB75D4D), and 27
+    with `ALIGN"4 FIXED"` and `NOFASTINIT` from 3.0 to 12.0 (GUID-FFB75D4D, byc1742952256386). The `RM"ANSI"` of the
+    list sets only itself, without the directives which `RM"ANSI"` given directly sets (HRCDRHCDIR5R).
+  - What its page names beyond the list is not done: a subset of the flags of `IBMCOMP`, which the page does not name,
+    and a flag for `GIVING` and `RETURNING` of `CALL`. A test fails once the list no longer refuses the dialect, so that
+    these are done or refused first. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would change nothing,
+    as for `RM`.
+  - Tests: `micro_focus_dialect_rm_by_version` (options.rs), `dialect_rm_by_version_guid_ffb75d4d` (cobaltite-interp)
+    and `dialect_rm_refused_guid_ffb75d4d` (cobaltite-java, which refuses it before translating).
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused
   without a reason, each from its page (2026-12-17; the test `micro_focus_rest_of_the_list` in options.rs pins each,
   and their defaults are taken):

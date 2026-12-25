@@ -3551,6 +3551,18 @@ const MF_DIALECTS: &[(&str, &str)] = &[
     ("SAA2", r#"AREACHECK NOCOBOLDIR COMS85 COPYLBR NODATE DBCS"2" DEFAULTBYTE"0" FLAG"SAA" FLAGCD"W"
         FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" IBMCOMP NOMF NOMFCOMMENT NESTCALL ODOOSVS ODOSLIDE NOOPTIONALFILE
         RTNCODESIZE"2" SAA"2" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
+    // GUID-FFB75D4D of Enterprise Developer and Visual COBOL 3.0 to 11.0, byc1742952256386 of 12.0: 27 directives. That of
+    // 2.3 Update 1 and 2 is in MF_DIALECT_CHANGES; before 2.3 Update 1 there is no DIALECT"RM" (RM_CAME_WITH_2_3_UPDATE_1).
+    // Its comments name what it does beyond this list: an internal flag for any item in GIVING or RETURNING of CALL, LOCK
+    // MODE IS AUTOMATIC for every file, only a subset of the flags of IBMCOMP, and RM"ANSI" without the directives which
+    // RM"ANSI" sets when given directly (HRCDRHCDIR5R; done by `Settings::take`, which takes it as only itself here). The
+    // first three are not done: DIALECT"RM" is refused by directives of this list which are refused (FILETYPE"21", whose
+    // file formats no manual describes, among them), and `micro_focus_dialect_rm_by_version` fails when the list stops
+    // refusing it, so that those three are done or refused before DIALECT"RM" is taken (T0595 to T0599).
+    ("RM", r#"ALIGN"4 FIXED" ASSIGNPRINTER"" COMP"UNPACKED" COMP1"BINARY" COMP2"DECIMAL" COMP5"1" COMP6"3" COPYSEARCH"RM"
+        COPYEXT",cbl,CBL" DEFAULTCALLS"1024" DISPLAY"CRT" NOFASTINIT FILETYPE"21" FILESHARE IBMCOMP IDXFORMAT"21" NOOLDINDEX
+        NOOPTIONALFILE PARAMCOUNTCHECK PERFORMTYPE"RM" RECMODE"RMCOBOL" RETRYLOCK RM"ANSI" SEQUENTIAL"RECORD" SIGN"TRAILING"
+        SIGN"EBCDIC" NOTRUNC"#),
 ];
 
 /// [MF] The books whose pages of the dialects (HRCDRHCDIRB0 to BC, GUID-890698BF for DOSVS) differ from those of 11.0
@@ -3826,6 +3838,9 @@ const MF_DIALECT_CHANGES: &[(&[DialectBook], &[&str], &str)] = {
             +HOSTNUMCOMPARE"2" +HOSTNUMMOVE"2""#),
         (&[Ed23U1To23U2], &["DOSVS"], r#"-ALIGN"8 OPT" -NOFASTINIT -HOSTNUMCOMPARE -HOSTNUMMOVE +ALIGN"8" +NOEXTINDEX +HOSTNUMCOMPARE"2"
             +HOSTNUMMOVE"2""#),
+        // GUID-FFB75D4D of 2.3 Update 1 and 2: 26 directives, ALIGN"4" for ALIGN"4 FIXED" and no NOFASTINIT (FASTINIT came
+        // with 3.0, GUID-4ADDAE29). 3.0 to 5.0 have the list of 11.0 (4.0 on adds only "for native COBOL programs only").
+        (&[Ed23U1To23U2], &["RM"], r#"-ALIGN"4 FIXED" -NOFASTINIT +ALIGN"4""#),
     ]
 };
 
@@ -3911,12 +3926,11 @@ fn micro_focus_dialect_of(dialect: &str, rules: &Rules) -> Option<&'static str> 
     Some(list)
 }
 
-/// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P).
-const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
-    // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E of Visual COBOL 8.0 and 11.0 and Enterprise Developer 11.0. LOCK MODE IS
-    // AUTOMATIC for all files would change nothing here, as for RM; the subset of IBMCOMP and the flag are not told.
-    ("RM", "as it sets only a subset of the flags of IBMCOMP, which its page does not name, and a flag for GIVING and RETURNING of CALL, besides directives which are not supported, such as FILETYPE\"21\""),
-];
+/// [MF] DIALECT"RM" before Enterprise Developer and Visual COBOL 2.3 Update 1, whose page of the dialect is the first
+/// (GUID-FFB75D4D of 2.3 Update 1): the list of DIALECT has no RM in 2.1 to 2.3 (HRCDRHCDIR2P), nor in Server Express and
+/// Net Express (cyadir of Server Express 2.0 and 2.2 SP1, rhcdir2p of Server Express 4.0 to 5.1 and REUZE Developer 6.0d;
+/// docs/evidence/micro-focus.md, T0592).
+const RM_CAME_WITH_2_3_UPDATE_1: &str = "which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express";
 
 /// What ACU sets (GUID-338E190E, Visual COBOL 8.0): its other effects are those of `Settings::acu`.
 const ACU_SETS: &str = r#"ACUSYNC ACUCOMMENT ACUUNDERSCORE LOCALSOURCEFORMAT MFSYNC"8" ALIGN"8 OPT" COMP5"1" COMP6"3" DISPLAY"CRT"
@@ -4802,6 +4816,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // of their products give (MF_OLD_DIALECTS, T0420); all other dialects are refused there for what they set.
         ("DIALECT", Some(_)) if level_of_micro_focus(given).is_some_and(|l| l <= 10) => Refused(DIALECT_CAME_WITH_LEVEL_11),
         ("DIALECT", Some(_)) if old_dialect.is_some() => old_dialect.expect("the guard checked it"),
+        // DIALECT"RM" came with 2.3 Update 1 (GUID-FFB75D4D); not in Server Express and Net Express (levels 11 to 15).
+        ("DIALECT", Some(dialect)) if dialect.eq_ignore_ascii_case("RM") && (level_of_micro_focus(given).is_some_and(|l| l < 18) || product_before(given, "2.3U1")) => {
+            Refused(RM_CAME_WITH_2_3_UPDATE_1)
+        }
         // DOSVS has no page in 2.1 and 2.2 (level 16).
         ("DIALECT", Some(dialect)) if dialect.eq_ignore_ascii_case("DOSVS") && dialect_book(given) == Some(DialectBook::Ed21To22) => Refused(DOSVS_WITHOUT_PAGE),
         // The pages of 2.1 to 2.3 Update 2 name the dialects of COBOL/370 both ways: COBOL370 in the list of the DIALECT page of 2.1
@@ -4816,10 +4834,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             let name = cob370_of_2x(dialect).unwrap_or_default();
             Effect::Dialect(name, micro_focus_dialect_of(name, given).unwrap_or_default())
         }
-        ("DIALECT", Some(dialect)) => match (micro_focus_dialect_of(dialect, given), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
-            (Some(directives), _) => Effect::Dialect(micro_focus_dialect_name(dialect), directives),
-            (None, Some((_, why))) => Refused(why),
-            (None, None) => Refused(""),
+        ("DIALECT", Some(dialect)) => match micro_focus_dialect_of(dialect, given) {
+            Some(directives) => Effect::Dialect(micro_focus_dialect_name(dialect), directives),
+            None => Refused(""),
         },
         // The grammars do it, see `Dialect::comments_by_sequence_numbers_after` in
         // cobaltite-grammars.
@@ -6755,7 +6772,7 @@ mod tests {
         assert_eq!((set("SAA").dbcs, set("SAA\"1\" NOSAA").dbcs), (Some(2), Some(2)));
         assert!(Settings { dbcs: None, ..set("SAA") }.does_same(&plain));
         assert!(Settings { dbcs: None, ..set("SAA\"1\" NOSAA") }.does_same(&plain));
-        assert_eq!(refused("DIALECT\"RM\""), [format!("not supported: the option DIALECT\"RM\", {}", MF_DIALECTS_REFUSED[0].1)]);
+        assert_eq!(refused("DIALECT\"RM\""), [RM_BY_ASSIGN_PRINTER]);
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called"]);
@@ -6779,7 +6796,7 @@ mod tests {
         // Each list is directives, and each dialect is known once.
         for (i, (dialect, directives)) in MF_DIALECTS.iter().enumerate() {
             assert!(settings(directives).is_ok_and(|all| !all.is_empty()), "{dialect}");
-            assert!(MF_DIALECTS[..i].iter().chain(MF_DIALECTS_REFUSED).all(|(d, _)| d != dialect), "{dialect}");
+            assert!(MF_DIALECTS[..i].iter().all(|(d, _)| d != dialect), "{dialect}");
         }
     }
 
@@ -6803,8 +6820,6 @@ mod tests {
         assert_eq!(refused("ISO2002\"1\""), not("ISO2002\"1\"", ISO2002));
         // ODOOSVS (HRCDRHCDIR8Z; cyadir of Object COBOL 4.1 and Server Express 2.0; lhpdf40f of Server Express 5.1).
         assert_eq!(refused("ODOOSVS"), not("ODOOSVS", &point("UDI014", ODOOSVS)));
-        // DIALECT"RM" (GUID-FFB75D4D of Visual COBOL 8.0 and 11.0).
-        assert_eq!(refused("DIALECT\"RM\""), not("DIALECT\"RM\"", MF_DIALECTS_REFUSED[0].1));
     }
 
     /// The directives of the alphabetical list of Visual COBOL 11.0 (HRCDRHCDIR0W) which no other test here has: each
@@ -7005,6 +7020,7 @@ mod tests {
             ("BS2000", bs2000(Some("SWITCHTYPE\"3\""))),
             ("SAA1", [&["NOANS85"][..], &saa].concat()),
             ("SAA2", saa.to_vec()),
+            ("RM", RM_REFUSED_ITEMS.to_vec()),
         ];
         assert_eq!(wanted.iter().map(|(d, _)| *d).collect::<Vec<_>>(), MF_DIALECTS.iter().map(|(d, _)| *d).collect::<Vec<_>>());
         for ((dialect, directives), (_, refused)) in MF_DIALECTS.iter().zip(wanted) {
@@ -7023,6 +7039,75 @@ mod tests {
             assert_eq!(found, *refused, "{dialect}");
             let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
             assert_eq!(all.is_empty(), refused.is_empty(), "{dialect}: {all:?}");
+        }
+    }
+
+    /// The directives of the list of DIALECT"RM" which are refused each by itself (GUID-FFB75D4D of 3.0 to 11.0,
+    /// byc1742952256386 of 12.0), in the order of the list: ASSIGN-PRINTER"" (HRCDRHCDIR1E), COMP"UNPACKED" (UDI016,
+    /// HRCDRHCDIR1Z), DEFAULTCALLS"1024" (HRCDRHCDIR2M) and FILETYPE"21" (HRCDRHCDIR37).
+    const RM_REFUSED_ITEMS: [&str; 4] = ["ASSIGNPRINTER\"\"", "COMP\"UNPACKED\"", "DEFAULTCALLS\"1024\"", "FILETYPE\"21\""];
+
+    /// DIALECT"RM" refused by the first of [`RM_REFUSED_ITEMS`], with its page.
+    const RM_BY_ASSIGN_PRINTER: &str = "not supported: the option DIALECT\"RM\", as it sets ASSIGNPRINTER\"\": not supported: the option ASSIGNPRINTER\"\", as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)";
+
+    /// DIALECT"RM" by version (T0594; docs/evidence/micro-focus.md#mf-dialect-rm-bs2000): none before Enterprise Developer
+    /// and Visual COBOL 2.3 Update 1, nor in Server Express and Net Express (HRCDRHCDIR2P of 2.1 to 2.3; cyadir and rhcdir2p);
+    /// 26 directives with ALIGN"4" and without NOFASTINIT in 2.3 Update 1 and 2 (GUID-FFB75D4D of ED 2.3 Update 1), 27 with
+    /// ALIGN"4 FIXED" and NOFASTINIT from 3.0 on (GUID-FFB75D4D of 3.0 to 11.0, byc1742952256386 of 12.0). The dialect stays
+    /// refused by the directives of its list which are refused; RM"ANSI" set by it does not set what RM"ANSI" given directly
+    /// sets (HRCDRHCDIR5R, GUID-FFB75D4D).
+    #[test]
+    fn micro_focus_dialect_rm_by_version() {
+        let rules = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        let applied = |syntax: &str, line: &str, place: Place| Settings::new(rules(syntax)).apply(&Line::Set(line.into()), place);
+        let before = format!("not supported: the option DIALECT\"RM\", {RM_CAME_WITH_2_3_UPDATE_1}");
+        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:11", "MF:SX2.0", "MF:SX2.2", "MF:12", "MF:SX4.0SP2", "MF:NE5.1", "MF:15"] {
+            for place in [Place::BeforeAll, Place::Outside] {
+                assert_eq!(applied(syntax, "DIALECT\"RM\"", place), [before.clone()], "{syntax} {place:?}");
+            }
+            assert_eq!(applied(syntax, "DIALECT\"rm\"", Place::BeforeAll), [before.replace("\"RM\"", "\"rm\"")], "{syntax}");
+        }
+        // Up to level 10 there is no DIALECT at all.
+        for syntax in ["MF:10", "MF:OC4.1"] {
+            assert_eq!(applied(syntax, "DIALECT\"RM\"", Place::BeforeAll), [format!("not supported: the option DIALECT\"RM\", {DIALECT_CAME_WITH_LEVEL_11}")], "{syntax}");
+        }
+        let list = |syntax: &str| -> Vec<String> { settings(micro_focus_dialect_of("RM", &rules(syntax)).unwrap()).unwrap().into_iter().map(|s| s.text).collect() };
+        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18"] {
+            let all = list(syntax);
+            assert_eq!((all.len(), all[0].as_str()), (26, "ALIGN\"4\""), "{syntax}: {all:?}");
+            assert!(!all.iter().any(|i| i.contains("FASTINIT")), "{syntax}: {all:?}");
+            assert_eq!(all[1..], list("MF")[1..].iter().filter(|i| *i != "NOFASTINIT").cloned().collect::<Vec<_>>()[..], "{syntax}");
+        }
+        for syntax in ["MF:3.0", "MF:4.0", "MF:19", "MF:5.0", "MF:20", "MF:6.0", "MF:11.0", "MF:12.0", "MF"] {
+            let all = list(syntax);
+            assert_eq!((all.len(), all[0].as_str(), all[11].as_str()), (27, "ALIGN\"4 FIXED\"", "NOFASTINIT"), "{syntax}: {all:?}");
+            assert!(all.contains(&"RM\"ANSI\"".to_string()) && all.contains(&"DEFAULTCALLS\"1024\"".to_string()), "{syntax}");
+        }
+        // From 2.3 Update 1 on it is refused by the first directive of its list which is refused.
+        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:5.0", "MF:11.0", "MF"] {
+            for place in [Place::BeforeAll, Place::Outside] {
+                assert_eq!(applied(syntax, "DIALECT\"RM\"", place), [RM_BY_ASSIGN_PRINTER], "{syntax} {place:?}");
+            }
+        }
+        // A refused dialect changes nothing.
+        let mut s = Settings::new(rules("MF"));
+        s.apply(&Line::Set("DIALECT\"RM\"".into()), Place::BeforeAll);
+        assert_eq!(s, Settings::new(rules("MF")));
+        // The rest of the list is taken, and RM"ANSI" in it is only itself: not COMP-6"1", OLDINDEX, ALIGN"2 FIXED" and
+        // the rest which RM"ANSI" given directly sets (HRCDRHCDIR5R). The index items keep their size (NOOLDINDEX), and
+        // DISPLAY"CRT" of the list, which RM"ANSI" does not set, stays.
+        for syntax in ["MF:2.3U1", "MF"] {
+            let rest: Vec<String> = list(syntax).into_iter().filter(|i| !RM_REFUSED_ITEMS.contains(&i.as_str())).collect();
+            let rest: &'static str = Box::leak(rest.join(" ").into_boxed_str());
+            let mut s = Settings::new(rules(syntax));
+            let dialect = settings("DIALECT\"RM\"").unwrap().remove(0);
+            assert_eq!(s.take(&dialect, Effect::Dialect("RM", rest), Family::MicroFocus, Place::BeforeAll), Ok(()), "{syntax}");
+            let plain = Settings::new(rules(syntax));
+            let mut ansi = Settings::new(rules(syntax));
+            assert_eq!(ansi.apply(&Line::Set("RM\"ANSI\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
+            assert_eq!((s.rm, s.displays_on_crt, s.sequential_lines, s.mf_dialect), (Some(true), true, false, "RM"), "{syntax}");
+            assert_eq!(s.rules.storage.index, plain.rules.storage.index, "{syntax}");
+            assert_ne!(s.rules.storage.index, ansi.rules.storage.index, "{syntax}");
         }
     }
 

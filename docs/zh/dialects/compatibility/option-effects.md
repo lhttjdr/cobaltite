@@ -168,7 +168,12 @@
   - 下标不检查（HRLHLHDRMF01U913），这不改变什么，因为这里下标越界无论如何都会结束程序；数据部中的非数值字面量可以有 2047 个字符，不带 `RM` 时也接受。
   - 两者下的 `FILE STATUS` 从级别 19（3.0）起保持原有的状态，到级别 18 为止被拒绝：Net Express 5.0 和 Enterprise Developer 2.1 在 `RM` 下把状态映射为 RM/COBOL 的状态（lhdrmf01、2.1 的 HRLHLHDRMF01U923），但其对照表（Server Express 1.0 和 2.0 的 fhscod）是为带 `rmstat` 的 `CONVERTSTATUS` 准备的，而它需要 `NOANS85`（fhcnfg）。3.0 到 11.0 的同一页面只在 `FILETYPE"21"`（由 `DIALECT"RM"` 设定）下给出这些状态，其他方言下只能通过 `COBFSTATCONV` 或 `CONVERTSTATUS` 得到（HRLHLHDRMF01U923、BKCGCGRMSCS003），所以单独的 `RM` 不改变状态；文件不存在时为 35。2.2 和 2.3（级别 17 和 18）的页面这里没有，网站也拒绝提供（2026-12-17）。
   - `RM"BEEP"` 会被拒绝，因为其页面没有说它是否也设定 `RM"ANSI"`。
-  - `DIALECT"RM"`（GUID-FFB75D4D）设定 `RM"ANSI"`，但不带 `RM"ANSI"` 单独设定时所设的指令；它会被拒绝：除了 `FILETYPE"21"` 等不支持的指令之外，它还设定 `IBMCOMP` 的一部分标志（其页面没有指明是哪些），以及 `CALL` 的 `GIVING` 和 `RETURNING` 的一个标志。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，在这里不改变什么。
+  - `DIALECT"RM"` 在所有版本都被拒绝，原因有两种之一（T0594）：
+    - Enterprise Developer 和 Visual COBOL 2.3 Update 1 之前（因此 Server Express 和 Net Express 中也一样），它不是 `DIALECT` 的值：2.1 到 2.3 的列表中没有 RM（HRCDRHCDIR2P），其页面随 2.3 Update 1 出现（GUID-FFB75D4D）。
+    - 从 2.3 Update 1 起，它设定其页面的列表，并因列表中第一个被拒绝的指令而被拒绝，目前是 `ASSIGN-PRINTER""`（HRCDRHCDIR1E）。`COMP"UNPACKED"`、`DEFAULTCALLS"1024"` 和 `FILETYPE"21"` 也被拒绝。
+  - 其列表在 2.3 Update 1 和 2 中为 26 个指令，含 `ALIGN"4"`，不含 `NOFASTINIT`（GUID-FFB75D4D）；3.0 到 12.0 为 27 个，含 `ALIGN"4 FIXED"` 和 `NOFASTINIT`（GUID-FFB75D4D、byc1742952256386）。列表中的 `RM"ANSI"` 只设定它自己，不带直接给出 `RM"ANSI"` 时所设的指令（HRCDRHCDIR5R）。
+  - 其页面在列表之外提到的内容没有实现：`IBMCOMP` 的一部分标志（页面没有指明是哪些），以及 `CALL` 的 `GIVING` 和 `RETURNING` 的一个标志。一旦列表不再使该方言被拒绝，就会有测试失败，以便先实现或拒绝这些内容。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，在这里不改变什么。
+  - 测试：`micro_focus_dialect_rm_by_version`（options.rs）、`dialect_rm_by_version_guid_ffb75d4d`（cobaltite-interp）和 `dialect_rm_refused_guid_ffb75d4d`（cobaltite-java，在翻译之前拒绝）。
 - Visual COBOL 11.0 指令字母顺序列表（HRCDRHCDIR0W）中其余的 111 个指令，此前没有理由就被拒绝，现已逐个按其页面处理（2026-12-17；options.rs 中的测试 `micro_focus_rest_of_the_list` 固定了每一个，其默认值都接受）：
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`（自 T0507 起 255 以内的任何数都接受，见 [options.md](options.md)）；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。
   - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；以及只对本来就拒绝的功能起作用的 `PRINT-EXT`（没有文件名的 `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（多个线程写 `OUTDD`）、`DISPSIGN`（大型机的方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
