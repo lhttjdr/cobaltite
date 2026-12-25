@@ -1473,6 +1473,70 @@ mod plsql_cases {
         assert!(wrong.is_empty(), "{} of {count} runs are not as the cases say:\n{}", wrong.len(), wrong.join("\n\n"));
     }
 
+    /// How large a text bind variable is for PL/SQL, by Oracle Database Free 23.26.4 and by the
+    /// interpreter beside it, for each NLS_LANG at a database in AL32UTF8 and one in JA16SJIS: the
+    /// bytes of the value which a block gives it, or the ORA code. The database path binds it as a
+    /// VARCHAR2 of `TEXT_BIND` characters, a size which the OCI guide leaves open (OCI
+    /// Programmer's Guide 19c, GUID-2A4C92CD); the interpreter gives PL/SQL the bytes measured here
+    /// (`interpreted.rs`, `text_bind`), and refuses where Oracle cuts a value without an error,
+    /// which no manual tells: then Oracle gives back at most the bytes which the refusal names.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn the_size_of_a_text_bind_in_each_character_set_t0455() {
+        let clients = [
+            None,
+            Some(Charset::UsAscii),
+            Some(Charset::Utf8),
+            Some(Charset::ShiftJis { tilde: false }),
+            Some(Charset::ShiftJis { tilde: true }),
+            Some(Charset::Euc { tilde: false }),
+            Some(Charset::Euc { tilde: true }),
+        ];
+        let mut blocks: Vec<String> = [8191, 8192, 16382, 16383, 24573, 24574, 32764, 32765, 32767].iter().map(|n| format!("BEGIN :1 := RPAD('a', {n}); END;")).collect();
+        blocks.extend([8191, 8192, 10922, 10923, 16382, 16383].iter().map(|n| format!("DECLARE V VARCHAR2(32767); BEGIN FOR I IN 1..{n} LOOP V := V || '\u{30A2}'; END LOOP; :1 := V; END;")));
+        let (mut rows, mut wrong) = (Vec::new(), Vec::new());
+        for db_env in ["COBALTITE_ORACLE", "COBALTITE_ORACLE_JA16SJIS"] {
+            let Ok(at) = std::env::var(db_env) else {
+                eprintln!("Skipped: {db_env} is not set, see tools/oracle-db.sh");
+                continue;
+            };
+            for client in clients {
+                let open = || {
+                    let mut db = Oracle::new(at.clone(), Some(23)).with_client(client.map(|c| (c.name().to_string(), c)));
+                    db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                    db
+                };
+                let mut oracle = open();
+                let mut interpreter = Interpreted::new(Some(Box::new(open())), 23).with_client(client);
+                for block in &blocks {
+                    let Ok(text) = client.map_or_else(|| Ok(Chars::utf8(block)), |c| c.encode(block).map(Chars)) else { continue };
+                    let mut shown = Vec::new();
+                    for db in [&mut oracle as &mut dyn Database, &mut interpreter as &mut dyn Database] {
+                        let mut binds = [Bind { value: None, kind: BindKind::Text }];
+                        shown.push(match db.execute(&text, &mut binds) {
+                            Ok(_) => format!("ok {}", binds[0].value.as_ref().map_or(0, |c| c.0.len())),
+                            Err(Failed::Database { code, .. }) => format!("ORA-{code:05}"),
+                            Err(Failed::Refused(m)) => format!("refused {m}"),
+                        });
+                        db.rollback().unwrap();
+                    }
+                    let (o, i) = (&shown[0], &shown[1]);
+                    // Where the interpreter refuses as Oracle cuts, Oracle gives back no more than
+                    // the bytes which the refusal names.
+                    let cut = i.split_once("cuts it to the ").and_then(|(_, r)| r.split(' ').next()?.parse::<usize>().ok());
+                    let as_oracle = o == i || cut.is_some_and(|cut| o.strip_prefix("ok ").and_then(|n| n.parse::<usize>().ok()).is_some_and(|n| n <= cut));
+                    let row = format!("{db_env} NLS_LANG {} | {} | Oracle {o} | interpreter {}", client.map_or("AL32UTF8", |c| c.name()), &block[..block.len().min(60)], &i[..i.len().min(160)]);
+                    if !as_oracle {
+                        wrong.push(row.clone());
+                    }
+                    rows.push(row);
+                }
+            }
+        }
+        eprintln!("{}", rows.join("\n"));
+        assert!(wrong.is_empty(), "the interpreter is not as Oracle:\n{}", wrong.join("\n"));
+    }
+
     /// CONNECT checks the major version of `kind = "oracle:V"` against that of the server, and
     /// refuses another (docs/using/input/databases.md, "A database for Pro*COBOL"): measured with Oracle AI Database
     /// 26ai Free, release 23.26, of major version 23; with `kind = "oracle"` there is no check.

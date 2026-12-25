@@ -56,11 +56,15 @@ pub struct Options {
     /// The database character set, which counts the bytes of CHAR and VARCHAR2 (PL/SQL Language
     /// Reference 23, 3-1 and 4-23); `None` for AL32UTF8, the bytes of the texts here.
     pub charset: Option<crate::DatabaseCharset>,
+    /// The bytes which PL/SQL gives a text bind variable (`BindKind::Text`), a VARCHAR2 of that
+    /// size: 32764 by default, that of a database and NLS_LANG both in AL32UTF8. The caller, which
+    /// knows both character sets, sets it (cobaltite-description, `Interpreted::text_bind`; T0455).
+    pub text_bind: u32,
 }
 
 impl Default for Options {
     fn default() -> Options {
-        Options { version: "26".into(), charset: None }
+        Options { version: "26".into(), charset: None, text_bind: 32764 }
     }
 }
 
@@ -11125,11 +11129,12 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             // 8191 characters, as the database path binds it (cobaltite-description sql/oracle.rs).
             (Type::Nvarchar2 { size: 8191 }, b.value.clone().map_or(Value::Null, Value::ntext))
         } else {
-            // A text bind variable is a VARCHAR2 of 32764 bytes, as the database path binds it: 8191
-            // characters of up to 4 bytes (measured: 8192 are a LONG for PL/SQL, see
-            // cobaltite-description sql/oracle.rs). A value longer than its host variable is dealt
-            // with there (Pro*COBOL Programmer's Guide 26, 6.1.3.2).
-            (Type::Varchar2 { size: 32764, chars: false }, b.value.clone().map_or(Value::Null, Value::text))
+            // A text bind variable is a VARCHAR2 of the bytes which the database path gives PL/SQL
+            // (`Options::text_bind`): 8191 characters of the client (measured: 8192 are a LONG for
+            // PL/SQL, see cobaltite-description sql/oracle.rs), 32764 bytes in AL32UTF8. A value
+            // longer than its host variable is dealt with there (Pro*COBOL Programmer's Guide 26,
+            // 6.1.3.2).
+            (Type::Varchar2 { size: options.text_bind, chars: false }, b.value.clone().map_or(Value::Null, Value::text))
         };
         vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false, at: Pos::default() });
     }

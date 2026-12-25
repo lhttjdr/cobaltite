@@ -81,6 +81,10 @@ plsql = "interpreter"
   - AL32UTF8 以外の文字セットでは拒否するもの（AL32UTF8 でしか実測していないため）：ASCII 以外の文字の INSTRB、COMPOSE、DECOMPOSE、INITCAP、NLS_INITCAP、LPAD、RPAD、大文字小文字のある文字の UPPER、LOWER、NLS_UPPER、NLS_LOWER と BINARY_CI の NLSSORT、127 を超える CHR、文字を切る SUBSTRB、ASCII 以外のバイトの UTL_RAW.CAST_TO_VARCHAR2、ASCII 以外の文字をテキストへ読む DBMS_LOB.READ。
   - その文字セットがそのままでは持たない文字（JA16SJIS の é と ¥。Oracle ではそこで別の文字になります）は拒否します。ブロックとブロックに渡す値では実行前に、バイト数を数えるところでも拒否します。
   - 空白で埋めると 32,767 バイトを超える `CHAR(n CHAR)` は拒否します。そのとき Oracle がどうするかを書いたマニュアルはありません。
+  - テキストのバインド変数は、データベースの経路が PL/SQL に与えるバイト数を持ちます。OCI のガイドはこれを決めていないため（OCI Programmer's Guide 19c、GUID-2A4C92CD）、AL32UTF8 と JA16SJIS のデータベースで NLS_LANG を各文字セットにして Oracle Database Free で実測しました：クライアントはその文字セットの 8191 文字をバインドします（AL32UTF8 で 32764 バイト、JA16SJIS で 16382、US7ASCII で 8191）。NLS_LANG がデータベース文字セットと同じなら PL/SQL はそのバイト数、違えば AL32UTF8 ではその 3 倍、JA16SJIS では 2 倍で、最大 32767 です。それより長い値は ORA-06502 です。
+    - NLS_LANG がデータベース文字セットでないとき、Oracle はクライアントのバインドより長い値をエラーなしに切ります。インタプリタはブロックの後でそれを拒否します。
+    - ほかの文字セットのデータベースでは、テキストのバインド変数に値を与えうるブロックを実行前に拒否します。
+    - テスト：`the_bytes_of_a_text_bind_guid_2a4c92cd`（cobaltite-description）、`the_size_of_a_text_bind_in_each_character_set_t0455`（Oracle とインタプリタ、sql/oracle.rs）。
   - テスト：`cobaltite-plsql/tests/cases-ja16sjis` のケースを、インタプリタ（`cases_in_ja16sjis`）と JA16SJIS の Oracle Database Free（`cases_of_plsql_in_ja16sjis_by_oracle`）で実行します。`the_database_character_sets_of_the_interpreter_t0455`（cobaltite-description）。
 - 静的 SQL は INTERVAL YEAR TO MONTH と DAY TO SECOND、NCHAR と NVARCHAR2、UROWID、CLOB と NCLOB の列と変数、および文の中のレコードのフィールド `r.f` とコレクションの要素 `c(i)` を受け付けます（[evidence.md](../../evidence/plsql.md#plsql-static-sql)、`tests/cases/static_types.toml`）：
   - INTERVAL 列は SELECT INTO、BULK COLLECT、FETCH で INTERVAL 変数、%ROWTYPE フィールド、コレクションの要素に入り、WHERE の INTERVAL 変数はそのテキストとしてバインドされます。INTERVAL 列を VARCHAR2 に入れると既定の書式（`+01-02`、`+03 04:05:06.700000`）になります。%ROWTYPE フィールドは列の精度を持ち、超える値は ORA-01873 です。

@@ -80,6 +80,10 @@ plsql = "interpreter"
   - 在 AL32UTF8 以外的字符集中拒绝，因为只在 AL32UTF8 中实测过：含 ASCII 以外字符的 INSTRB、COMPOSE、DECOMPOSE、INITCAP、NLS_INITCAP、LPAD 和 RPAD；对有另一种大小写的字符做 UPPER、LOWER、NLS_UPPER、NLS_LOWER 以及 BINARY_CI 的 NLSSORT；大于 127 的 CHR；切开字符的 SUBSTRB；ASCII 以外字节的 UTL_RAW.CAST_TO_VARCHAR2；把 ASCII 以外的字符 DBMS_LOB.READ 到文本中。
   - 该字符集没有原样对应的字符（JA16SJIS 的 é 和 ¥，Oracle 在那里会变成别的字符）拒绝：在块和传给块的值中于执行前拒绝，在计算其字节数的地方也拒绝。
   - 补空格后会超过 32,767 字节的 `CHAR(n CHAR)` 拒绝，因为没有手册写明 Oracle 此时的行为。
+  - 文本绑定变量具有数据库路径给 PL/SQL 的字节数，OCI 手册未定（OCI Programmer's Guide 19c，GUID-2A4C92CD），按在 AL32UTF8 和 JA16SJIS 的数据库下、NLS_LANG 取各字符集时在 Oracle Database Free 上的实测：客户端绑定其字符集的 8191 个字符（AL32UTF8 为 32764 字节，JA16SJIS 为 16382，US7ASCII 为 8191）；NLS_LANG 与数据库字符集相同时 PL/SQL 就是这些字节，否则在 AL32UTF8 下为其 3 倍、在 JA16SJIS 下为 2 倍，最多 32767。更长的值为 ORA-06502。
+    - NLS_LANG 不是数据库字符集时，Oracle 会把超过客户端绑定的值无错截断；解释器在块之后拒绝它。
+    - 在其他字符集的数据库下，可能给文本绑定变量赋值的块在执行前拒绝。
+    - 测试：`the_bytes_of_a_text_bind_guid_2a4c92cd`（cobaltite-description），`the_size_of_a_text_bind_in_each_character_set_t0455`（Oracle 与解释器，sql/oracle.rs）。
   - 测试：`cobaltite-plsql/tests/cases-ja16sjis` 的用例，由解释器（`cases_in_ja16sjis`）和 JA16SJIS 的 Oracle Database Free（`cases_of_plsql_in_ja16sjis_by_oracle`）运行；`the_database_character_sets_of_the_interpreter_t0455`（cobaltite-description）。
 - 静态 SQL 接受 INTERVAL YEAR TO MONTH 和 DAY TO SECOND、NCHAR 和 NVARCHAR2、UROWID、CLOB 和 NCLOB 的列和变量，以及语句中的记录字段 `r.f` 和集合元素 `c(i)`（[evidence.md](../../evidence/plsql.md#plsql-static-sql)，`tests/cases/static_types.toml`）：
   - INTERVAL 列经 SELECT INTO、BULK COLLECT 和 FETCH 放入 INTERVAL 变量、%ROWTYPE 字段和集合元素，WHERE 中的 INTERVAL 变量按其文本绑定；INTERVAL 列放入 VARCHAR2 时用默认格式（`+01-02`、`+03 04:05:06.700000`）。%ROWTYPE 字段带有列的精度，超出时是 ORA-01873。

@@ -1653,10 +1653,11 @@ fn host_tables_in_blocks_by_the_interpreter() {
 /// Free 23.26.4 has them (ledger T0384-afc.out): the value as it came, with its blanks; a shorter
 /// value which the block gives padded to the bytes; compared blank-padded. A longer one is
 /// ORA-06502, which is USQ051 (6.1.3.2 GUID-EDB24807): refused by default, the SQLCODE of the
-/// database with `measured`; a handler of the block takes it. With NLS_LANG in another set than
-/// AL32UTF8, in which the interpreter counts bytes, USQ051 refuses a block which may give such a
-/// bind a value before it runs by default, and the interpreter at `measured`, as the cut which
-/// Oracle makes then needs the size it gives PL/SQL; a block which only reads such a bind runs.
+/// database with `measured`; a handler of the block takes it. Without `connect` the interpreter
+/// stands for a database in AL32UTF8 and counts the bytes in it (T0455); with NLS_LANG in another
+/// set than the database (JA16SJIS here), USQ051 refuses a block which may give such a bind a
+/// value before it runs by default, and the interpreter at `measured`, as Oracle then gives PL/SQL
+/// a larger CHAR, which no manual sizes; a block which only reads such a bind runs.
 #[test]
 fn charf_host_variables_by_the_interpreter_guid_c6e97cc3() {
     const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";

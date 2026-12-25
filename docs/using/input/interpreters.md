@@ -218,6 +218,18 @@ it goes to the answers of the description of the input; a statement without an a
     runs, and where its bytes count.
   - A `CHAR(n CHAR)` which its blanks would make longer than 32,767 bytes is refused, as no manual
     tells what Oracle does then.
+  - A text bind variable has the bytes which the database path gives PL/SQL, which the OCI guide
+    leaves open (OCI Programmer's Guide 19c, GUID-2A4C92CD), as measured on Oracle Database Free at a
+    database in AL32UTF8 and one in JA16SJIS with NLS_LANG in each set: the client binds 8191
+    characters of its set (32764 bytes in AL32UTF8, 16382 in JA16SJIS, 8191 in US7ASCII); with
+    NLS_LANG in the database character set PL/SQL has those bytes, else three times them at
+    AL32UTF8 and two times at JA16SJIS, at most 32767. A longer value is ORA-06502.
+    - Where NLS_LANG is not the database character set, Oracle cuts a value longer than the bind of
+      the client without an error; the interpreter refuses it after the block.
+    - At a database in another set, a block which may give a text bind variable a value is refused
+      before it runs.
+    - Tests: `the_bytes_of_a_text_bind_guid_2a4c92cd` (cobaltite-description),
+      `the_size_of_a_text_bind_in_each_character_set_t0455` (Oracle and the interpreter, sql/oracle.rs).
   - Tests: the cases of `cobaltite-plsql/tests/cases-ja16sjis`, by the interpreter
     (`cases_in_ja16sjis`) and by Oracle Database Free in JA16SJIS
     (`cases_of_plsql_in_ja16sjis_by_oracle`); `the_database_character_sets_of_the_interpreter_t0455`

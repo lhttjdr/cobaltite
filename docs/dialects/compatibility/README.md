@@ -392,6 +392,9 @@ What came with which version: [compatibility-notes.md](../compatibility-notes/pr
   are [refused](../../using/input/sql.md#statements-of-procobol-which-are-refused).
   It counts the bytes of CHAR and VARCHAR2 in the database character set: AL32UTF8, UTF8, US7ASCII, JA16SJIS, JA16EUC and
   their TILDE forms; a database in another set is refused before a block (PL/SQL Language Reference 23, 3-1, 4-23; T0455).
+  A text bind variable has the bytes which Oracle Database Free gives PL/SQL at a database in AL32UTF8 or JA16SJIS, for
+  each NLS_LANG; at a database in another set a block which may give it a value is refused, and so is a value which Oracle
+  would cut without an error (T0455).
 
 Details: [compatibility-notes.md](../compatibility-notes/procobol.md#note-17).
 

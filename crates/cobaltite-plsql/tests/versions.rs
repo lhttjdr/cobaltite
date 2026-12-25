@@ -10,7 +10,7 @@
 use cobaltite_plsql::{drop_object, run, Bind, BindKind, Failed, NoSql, Options, Session};
 
 fn options(version: &str) -> Options {
-    Options { version: version.to_string(), charset: None }
+    Options { version: version.to_string(), charset: None, text_bind: 32764 }
 }
 
 fn run_in(version: &str, block: &str, binds: &mut [Bind]) -> Result<(), Failed> {
