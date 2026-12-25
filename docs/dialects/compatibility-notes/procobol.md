@@ -57,7 +57,7 @@ SQLERRD(3) is the same with answers and with a database:
 
 Known differences: after a statement which failed it is "undefined" (8-9), and after a definition statement the manuals do not tell it; it keeps its value then.
 
-What else is open is in todo.md.
+Open work on Pro\*COBOL is kept in the work ledger, not here.
 
 <a id="note-18"></a>
 

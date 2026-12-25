@@ -525,7 +525,7 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
   - 这时命令针对本系统：“in which case the resource to be accessed is assumed to be on the local system”（ASSIGN，dfhp4_assign），“unless the SYSID option names the local system”（function shipping，dfht124），`LINK` 则是“CICS ignores the name”（dfhp4_link）。
   - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它：这时文件和队列的命令被传送到那里，见[功能传送](#function-shipping)。`cics.conditions` 可以为这样的命令给出别的条件。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。对 IBM，Cobaltite 按 CICS 的 API 参考处理它们；对 Micro Focus 则拒绝（报错）（见 [CICSECM 的 FUNCTION 和 OPTION](#cicsecm-的-function-和-option)）。
-- Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。见 [todo.md](../../todo.md)。
+- Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。这是 T0467 和 T0136。
   - 选项，例如 `LINK` 和 `CANCEL` 指向描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
   - 命令，例如资源的 `INQUIRE` 和 `SET`。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。

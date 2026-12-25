@@ -4,7 +4,7 @@
 
 マニュアルやページをどこで探し、それぞれ何が分かったかの記録です。
 
-関連：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [todo](../../todo.md) · [文書の目次](../README.md#文書の目次)
+関連：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [文書の目次](../README.md#文書の目次)
 
 文書がページやマニュアルを手に入らないとしているところについて、どこを探したかの記録をこのファイルに残します：試したフォルダー、ミラー、URL、その応答、日付です。結論は [compatibility.md](../dialects/compatibility/README.md) と [compatibility-notes.md](../dialects/compatibility-notes/README.md) にあり、ここの各節は、それが属する段落からリンクしています。
 
@@ -1093,7 +1093,7 @@ COBOL 3.2 には独自の 14 のランタイム チューナブルがあり、Sy
 
 ## SQLERRD(1)：Pro\*COBOL と Db2 for z/OS（T0473、2026-12-25）
 
-Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers 1.8 から Pro\*COBOL 26 までのどのガイドも "This field is reserved for future use" と書き、`SQLERRD(2)`、`(4)`、`(6)` も同じです。`SQLERRD(5)` は解析エラーのオフセットです。Db2 for z/OS については、[todo.md](../todo.md) に記した矛盾が Db2 12 にも Db2 13 にもあります。SQL Reference の表は `SQLERRD(1)` と `SQLERRD(2)` のそれぞれが静的スクロール可能カーソルの行数を持つと言い、Application Programming and SQL Guide は 2 つを合わせてダブルワードの値とし、`SQLERRD(1)` を上位ワードとしています。
+Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers 1.8 から Pro\*COBOL 26 までのどのガイドも "This field is reserved for future use" と書き、`SQLERRD(2)`、`(4)`、`(6)` も同じです。`SQLERRD(5)` は解析エラーのオフセットです。Db2 for z/OS については、文書どうしの矛盾が Db2 12 にも Db2 13 にもあります。SQL Reference の表は `SQLERRD(1)` と `SQLERRD(2)` のそれぞれが静的スクロール可能カーソルの行数を持つと言い、Application Programming and SQL Guide は 2 つを合わせてダブルワードの値とし、`SQLERRD(1)` を上位ワードとしています。
 
 見つかったもの：
 

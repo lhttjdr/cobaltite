@@ -131,7 +131,7 @@ The second alternative of `GO TO` format 1 is boxed `MF`, and `END-STRING` `ANS8
 - A bare `END-READ` or `END-REWRITE` is reported by `FLAG"ANS74"`, as 3.0 and 4.0 box it `ANS85` (lrpdfb06 to b10, lrpdfc03), although HRLHLHPDFB06IMG to B10IMG and HRLHLHPDFC02IMG draw it without a box.
 - `FLAG` now reports a `WHEN` of `SEARCH ALL` which has the key on the right, `value = key`, boxed `OSVS` (HRLHLHPDFC06IMG); the keys are those of the `KEY` phrases of `OCCURS`, as the grammar takes any condition after `WHEN`.
 - In `SET` (HRLHLHPDFC03), `SIZE` and `CONTENT` without `OF` are now parsed, and the words which one format alone has carry its icons for `FLAG`: `ADDRESS OF`, `NULL` and `NULLS` VSC2 (format 3), `ENTRY` MF (format 8), the monitor values MF, `=`, `SIZE`, `CONTENT`, literals and arithmetic expressions NET JVM (formats 18 to 21), `ON`, `OFF` and `TRUE` ANS85.
-- `FLAG` tells the formats of `SET` which only the usages of the names tell apart by the usages of the data division: a pointer, format 3 VSC2 with `TO` and format 5 ISO2002 MF with `UP` or `DOWN`; a procedure pointer, format 8 MF; an object reference, format 9 ISO2002 MF; the pointers of events, monitors, mutexes and semaphores, formats 10 to 17 MF; a condition value, format 20 NET JVM; and `START` with one name which is a data item and no file is format 3, of a thread, MF (HRLHLHPDFC45IMG). Format 21, of a data item of .NET, no usage tells from format 6 (todo.md). Pages without icons which draw the same syntax (GUID-EB68BB01 of the JVM COBOL reference, HRLHLHCLAN35IMG and HRLHLHCLAN36IMG of identifiers) have known lines where FLAG follows the boxes of HRLHLHPDFC03.
+- `FLAG` tells the formats of `SET` which only the usages of the names tell apart by the usages of the data division: a pointer, format 3 VSC2 with `TO` and format 5 ISO2002 MF with `UP` or `DOWN`; a procedure pointer, format 8 MF; an object reference, format 9 ISO2002 MF; the pointers of events, monitors, mutexes and semaphores, formats 10 to 17 MF; a condition value, format 20 NET JVM; and `START` with one name which is a data item and no file is format 3, of a thread, MF (HRLHLHPDFC45IMG). Format 21, of a data item of .NET, no usage tells from format 6, so it is not told apart (no .NET code is made here). Pages without icons which draw the same syntax (GUID-EB68BB01 of the JVM COBOL reference, HRLHLHCLAN35IMG and HRLHLHCLAN36IMG of identifiers) have known lines where FLAG follows the boxes of HRLHLHPDFC03.
 - `FLAG` now reports `GIVING` and `RETURNING` of `STOP RUN`, format 2, boxed MF (HRLHLHPDFC20IMG), and `STOP ITERATOR`, NET JVM (GUID-BA83AAC3).
 - In `STRING`, a group without `DELIMITED` is refused before the product 2.3 (2.2 Update 2 is level 18 too, and refuses it). lrpdfc21 of 2.1 to 4.0 draws `DELIMITED` in every group, but the JVM COBOL reference of 2.3 to 4.0 draws it optional (GUID-F9CE37EA, named by the page GUID-0BD5F787 of ED23), and a level takes what either page has; HRLHLHPDFC07 of 5.0 on boxes the last group without it ANS85 ISO2002 MF.
 - `IN` and `ORDER` after `DUPLICATES` of `SORT` are each optional (HRLHLHPDFC15IMG, HRLHLHPDFC16IMG; they were one bracket).
@@ -409,7 +409,7 @@ Nothing to mark:
 - `PIC U` of 6.0 (p. 51), which is refused at every level, as items of `USAGE UTF-8` are not supported;
 - the user-defined functions of the dialect ENTCOBOL of 9.0 (p. 37), as `FUNCTION-ID` is drawn from 3.0 on (HRLHLHPDFX08);
 - the call of a Java static method of 9.0, which is a `CALL` of a literal;
-- the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0, which are names in `$IF` (that the preprocessor does not define them is in todo.md).
+- the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0, which are names in `$IF` (from 9.0 on the preprocessor defines the one of the platform of the rules, `__unix` or `__windows`, and the one of the code, `__native` or `__jvm`; never `__dotnet`).
 
 Intrinsic functions by the same lists:
 
@@ -641,12 +641,22 @@ The lists in `lists/acucobol/` have one file a chapter (chapter 6 in three), and
 Versions: the formats are transcribed from one version of the manual, and the dialect `ACU` has no versions, so nothing is reported by version. The Reference Manuals of 9.2.5, 10.0, 10.0.1 and 10.2 are in `reference/acucobol/` too (since T0435), but are not yet compared with these formats (T0439); until then each row stands for 8.1.3 to 10.2 by the release notes:
 
 - The release notes of extend 9.0 to 10.2 change none of its formats, so each row is of 8.1.3 to 10.2.
-- They add syntax which the manual has no format of: `DISPLAY ... UPON ENVIRONMENT-VALUE` (9.0, ECN-3984), `$` in place of `FUNCTION` (10.2, ECN-4489), and the functions `TRIM`, `COUNT-LEADING` and `COUNT-TRAILING` (10.2, ECN-4490). The grammar has the first for `ACU`, not yet the second (todo.md).
+- They add syntax which the manual has no format of: `DISPLAY ... UPON ENVIRONMENT-VALUE` (9.0, ECN-3984), `$` in place of `FUNCTION` (10.2, ECN-4489), and the functions `TRIM`, `COUNT-LEADING` and `COUNT-TRAILING` (10.2, ECN-4490). The grammar has the first for `ACU`, not yet the second (T0019).
 - There are no release notes of 11.0 here, only its Appendix F.
 
 ### What the specs take
 
-210 specs pass in full. Of the 4250 sentences, 2777 are taken (65.3%); each of the other 1473 is a `known:` line which names what the grammar lacks, with its page. Most of them are the graphical statements and phrases (`MODIFY`, `INQUIRE`, `DESTROY`, `CREATE`, the windows and controls of `DISPLAY` and `ACCEPT`, the controls of the screen section, `USAGE HANDLE OF`); the smaller gaps are listed in todo.md.
+210 specs pass in full. Of the 4250 sentences, 2777 are taken (65.3%); each of the other 1473 is a `known:` line which names what the grammar lacks, with its page. Most of them are the graphical statements and phrases (`MODIFY`, `INQUIRE`, `DESTROY`, `CREATE`, the windows and controls of `DISPLAY` and `ACCEPT`, the controls of the screen section, `USAGE HANDLE OF`); the smaller gaps are these (T0019):
+
+- `RECORD-POSITION OF` (p. 5-19) and `IS SPECIAL-NAMES` (p. 5-45);
+- the `PROCEDURE` phrase and `POSITION` of a screen entry (pp. 5-115, 5-117);
+- `DEFAULT`, `SAME`, `NUMERIC-FILL`, `CONTROL KEY`, `ALLOWING MESSAGES`, `UNTIL`, `FROM CONFIGURATION` and `FREE` of `ACCEPT` (pp. 6-32, 6-64 to 6-71);
+- `NO` without `ADVANCING`, `OUTPUT LEFT` without `JUSTIFIED`, `SCROLL` without `UP` (pp. 6-44, 6-45, 6-51);
+- `ADD TABLE` and `SUBTRACT TABLE` (pp. 6-105, 6-361), the HP COBOL parameters of `CALL` (p. 6-110) and `CLOSE WINDOW` (p. 6-121);
+- the phrases of `READ` and of `WAIT` in any order (pp. 6-300, 6-382);
+- `$` in place of `FUNCTION` (ECN-4489 of 10.2), which has no diagram.
+
+Two sentences pass only because a word is taken for a data name: `SET H1 TO HANDLE OF PB1` and `SUBTRACT TABLE E1 FROM E2`. They are to be checked again when the grammar has these rules.
 
 Two drawings disagree with their rules, and the specs follow the rules:
 

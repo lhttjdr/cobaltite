@@ -465,7 +465,7 @@ The 55 places of CICS and DL/I in [unspecified-inventory.tsv](../unspecified-inv
 - **Settled, now executed.**
   - The default action of OVERFLOW, SIGNAL, SESSBUSY and SYSBUSY is "ignore the condition", that of RTEFAIL and RTESOME "return control to the application program" (API reference of CICS TS 5.3, SC34-7402-00; CICS/MVS 2.1.2 Application Programmer's Reference, SC33-0512-1, pp. 218 and 262).
   - ENDINPT ends the task with the abend AEIH, NOTALLOC with AEYY (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, p. 232). The pages of CICS TS in `reference/` do not list these codes.
-  - The abend after a status of EXEC DLI under CICS is DH and the status: "xx is the HLPI status code" (SC33-0514-2, p. 263). The refusal names it now; that HANDLE ABEND gets it is not implemented yet ([todo.md](../todo.md)).
+  - The abend after a status of EXEC DLI under CICS is DH and the status: "xx is the HLPI status code" (SC33-0514-2, p. 263). The refusal names it now; that HANDLE ABEND gets it is not implemented yet (T0470).
 - **Searched, not settled** (the points stay):
   - A second READ UPDATE: SC33-0512-1 pp. 84 and 99 give INVREQ when a READ UPDATE is outstanding, which the code had (INVREQ 28); it has no TOKEN, so `UCI031` and `UCI034` stay.
   - WRITE to a relative record number which has a record (`UCI032`): DUPREC speaks of keys in both manuals (SC34-7402-00 DUPREC 150; SC33-0512-1 p. 99).

@@ -30,7 +30,7 @@
 | Micro Focus 的 OpenESQL | 任意，经 ODBC、JDBC 或 ADO.NET：由连接决定 |
 
 - [input.md](../using/input/databases.md#cobol-常用的数据库) 的表里有同样的对应，以及每种数据库的过程语言。
-- OpenESQL 怎样确定它使用哪种数据库，还在调研中（`docs/todo.md`，“Subsystems and databases still to come”）。
+- OpenESQL 没有选择数据库的指令：`TARGETDB` 只针对某种数据库做调优，由连接决定（[OpenESQL](../using/input/openesql.md#通过-odbc-连接数据库)）。
 
 ## 编译器与预编译器：多对多
 
@@ -58,7 +58,7 @@ Cobaltite 不生成第 1 步的 COBOL：它的解释器直接执行 `EXEC SQL`�
 
 - 用 Pro\*COBOL、Db2 和 HiRDB 时，预编译器已经决定了数据库，`kind` 只用来给出版本。
 - 用 OpenESQL 时必须另外指定数据库，因为预编译器不决定它。
-- 只为让写出的 COBOL 适合某个编译器的选项，在这里大多没有意义。Pro\*COBOL 的 `COMP5` 和 `FORMAT` 目前会被拒绝；是否应该接受还待定（`docs/todo.md`，Pro\*COBOL 一节）。
+- 只为让写出的 COBOL 适合某个编译器的选项，在这里大多没有意义。Pro\*COBOL 的 `COMP5` 和 `FORMAT=TERMINAL` 被拒绝（[COMP5 与 FORMAT](../using/input/procobol-options.md#comp5-与-format)）。
 - 不给 `--sql` 时，按语句的写法识别，比如 Db2 的 rowset（[input.md](../using/input/README.md)）。
 
 ## 子系统：由产品决定，不由方言决定
@@ -85,12 +85,9 @@ Cobaltite 不生成第 1 步的 COBOL：它的解释器直接执行 `EXEC SQL`�
 
 ## 尚未解决
 
-这些在 [todo.md](../../todo.md) 里：
+尚未完成的工作记在工作台账中：
 
-- OpenESQL 怎样选择数据库，以及 `[database] kind` 怎样对应它；
-- Micro Focus 的 `COBSQL` 配合 Pro\*COBOL；
-- Pro\*COBOL 的选项 `COMP5` 和 `FORMAT`；
-- 真实的 Db2 和经 ODBC 连接的数据库，以及 SQL PL 和 T-SQL 的解释器；
-- IBM MQ：先进 CFG/DFD，再由描述文件给出结果，然后是 Cobaltite 自己的 MQI，并以真实的 IBM MQ 核对；
-- CICS 的翻译器选项，以及 `CHARSET"EBCDIC"` 下的 CICS 和 DL/I；
-- 日立和富士通没有通信模块。
+- 真实的 Db2（T0062）、经 ODBC 的 OpenESQL 的其余部分（T0512、T0513、T0514、T0545、T0580）和 SQL PL 的解释器（T0067）；T-SQL 的解释器已经设计（T0068），暂时搁置；
+- IBM MQ：由描述文件给出结果（T0355），然后是 Cobaltite 自己的 MQI，并以真实的 IBM MQ 核对（T0117）；MQCNO、MQOD 和 MQPMO 的后续版本（T0472）；
+- CICS 的翻译器选项，以及 `CHARSET"EBCDIC"` 下的 CICS 和 DL/I（T0470）；
+- 日立 OpenTP1 的通信功能（T0470）。

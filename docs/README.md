@@ -4,7 +4,7 @@ English · [简体中文](zh/README.md#文档目录) · [日本語](ja/README.md
 
 All the docs of Cobaltite, by chapter, with one line on what each covers.
 
-Related: [README](../README.md) · [compatibility](dialects/compatibility/README.md) · [todo](todo.md)
+Related: [README](../README.md) · [compatibility](dialects/compatibility/README.md)
 
 ## 1. Start
 
@@ -56,12 +56,12 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 
 - [evidence](evidence/README.md): where manuals and pages were searched for.
 - [unspecified-behaviour](unspecified-behaviour.md): what Cobaltite does where no manual settles the behaviour: refuse, measured or unguaranteed.
-- [todo](todo.md): the open items.
+- Open work is kept in the maintainers' work ledger, not in the docs; a `T` with four digits, such as T0452, is the id of its task.
 
 ## Translations
 
 The translations in `docs/zh` and `docs/ja` follow the English, which is authoritative. Each names in its first lines
-the commit of the English it is up to date with; every document in `docs` but [todo](todo.md) has them.
+the commit of the English it is up to date with; every document in `docs` has them.
 
 To update a translation after the English changes:
 

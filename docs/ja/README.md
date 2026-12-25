@@ -4,7 +4,7 @@
 
 すべての文書を章ごとに、1 つにつき 1 行で挙げます。この目次は英語版 [docs/README.md](../README.md) に対応します。
 
-関連：[README](../../README.ja.md) · [compatibility](dialects/compatibility/README.md) · [todo](../todo.md)
+関連：[README](../../README.ja.md) · [compatibility](dialects/compatibility/README.md)
 
 ## 1. はじめに
 
@@ -56,11 +56,11 @@
 
 - [evidence](evidence/README.md)：マニュアルやページを探した記録。
 - [unspecified-behaviour](unspecified-behaviour.md)：マニュアルが定めていない動作を Cobaltite がどう扱うか：拒否、測定値、保証なしの受け入れ。
-- [todo](../todo.md)：未解決の項目（英語のみ）。
+- 残りの作業は文書ではなく、メンテナーの作業台帳にあります。文書中の `T` と 4 桁の数字（T0452 など）はそのタスクの番号です。
 
 ## 翻訳
 
-`docs/zh` と `docs/ja` の翻訳は英語版に従い、正式なのは英語版です。各翻訳は冒頭の数行で、どの英語版のコミットまで反映しているかを示します。`docs` の文書は [todo](../todo.md) を除いてすべて翻訳があります。
+`docs/zh` と `docs/ja` の翻訳は英語版に従い、正式なのは英語版です。各翻訳は冒頭の数行で、どの英語版のコミットまで反映しているかを示します。`docs` の文書にはすべて翻訳があります。
 
 英語版が変わったら、翻訳を次のように更新します。
 
