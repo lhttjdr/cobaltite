@@ -35,9 +35,15 @@ pub enum Picx {
 pub struct OracleOptions {
     pub mode: Mode,
     /// CLOSE_ON_COMMIT (14-11), or that COMMIT and ROLLBACK may close all cursors without WITH
-    /// HOLD: with MODE=ANSI14 and no CLOSE_ON_COMMIT which counts, 3-11 and 3-12 say that they
-    /// close them, Table 14-1 that CLOSE_ON_COMMIT is NO.
+    /// HOLD (`close_on_commit_open`).
     pub close_on_commit: bool,
+    /// With MODE=ANSI14 (or ISO14) and no CLOSE_ON_COMMIT which counts the pages disagree: COMMIT and
+    /// ROLLBACK close all explicit cursors (Developer's Guide 26, 3.6 LNPCB-GUID-F6D78EC6, 3.7
+    /// LNPCB-GUID-C323E4D2; 10.2, 3-11, 3-12), and CLOSE_ON_COMMIT is NO (Table 14-1,
+    /// LNPCB-GUID-B8F5D2F9; 14.8.6, LNPCB-GUID-839B1E64): the point USQ080, which the next statement of
+    /// such a cursor meets. `close_on_commit` is true then, for the cursors which may be closed.
+    #[serde(default)]
+    pub close_on_commit_open: bool,
     /// DECLARE_SECTION (14-13): only items in a declare section are host variables.
     pub declare_section: bool,
     /// END_OF_FETCH (14-14): 100 or 1403.
@@ -86,6 +92,7 @@ impl Default for OracleOptions {
         OracleOptions {
             mode: Mode::Oracle,
             close_on_commit: false,
+            close_on_commit_open: false,
             declare_section: false,
             end_of_fetch: 1403,
             dynamic_ansi: false,
@@ -1130,9 +1137,11 @@ impl OracleOptions {
             Some("VARCHAR2") => Picx::Varchar2,
             Some(v) => return Err(format!("PICX={v} is neither CHARF nor VARCHAR2 (14-25)")),
         };
+        let close_on_commit_open = mode == Mode::Ansi14 && !counts("CLOSE_ON_COMMIT");
         let out = OracleOptions {
             mode,
-            close_on_commit: yes_no("CLOSE_ON_COMMIT")? || (mode == Mode::Ansi14 && !counts("CLOSE_ON_COMMIT")),
+            close_on_commit: yes_no("CLOSE_ON_COMMIT")? || close_on_commit_open,
+            close_on_commit_open,
             declare_section: yes_no("DECLARE_SECTION")?,
             end_of_fetch,
             dynamic_ansi: one_of("DYNAMIC")?,
@@ -1184,6 +1193,14 @@ mod tests {
         let ansi14 = of(&["MODE=ISO14"], &[]).unwrap();
         assert_eq!((ansi14.mode, ansi14.close_on_commit, ansi14.end_of_fetch, ansi14.dynamic_ansi), (Mode::Ansi14, true, 100, false));
         assert!(!of(&["MODE=ANSI14", "CLOSE_ON_COMMIT=NO"], &[]).unwrap().close_on_commit);
+        // Whether COMMIT closes all cursors is open only with MODE=ANSI14 or ISO14 without a CLOSE_ON_COMMIT which counts
+        // (LNPCB-GUID-F6D78EC6 against Table 14-1, LNPCB-GUID-B8F5D2F9): one of a lower level does not (14-3).
+        let open = |config: &[&str], line: &[&str]| of(config, line).unwrap().close_on_commit_open;
+        assert!(open(&["MODE=ANSI14"], &[]) && open(&["MODE=ISO14"], &[]) && open(&["CLOSE_ON_COMMIT=YES"], &["MODE=ANSI14"]));
+        for given in ["CLOSE_ON_COMMIT=YES", "CLOSE_ON_COMMIT=NO"] {
+            assert!(!open(&["MODE=ANSI14", given], &[]) && !open(&["MODE=ANSI14"], &[given]), "{given}");
+        }
+        assert!(!open(&[], &[]) && !open(&["MODE=ANSI"], &[]) && !open(&["MODE=ANSI13"], &[]) && !open(&["CLOSE_ON_COMMIT=YES"], &[]));
         assert!(!of(&["MODE=ANSI"], &["CLOSE_ON_COMMIT=NO"]).unwrap().close_on_commit);
         assert_eq!(of(&["DYNAMIC=ANSI"], &["MODE=ANSI13"]).unwrap().dynamic_ansi, true);
         // THREADS is not a micro option of MODE (14-29).

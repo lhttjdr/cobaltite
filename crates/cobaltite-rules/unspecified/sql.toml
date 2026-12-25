@@ -542,6 +542,20 @@ scope = "SQL"
 what = "the rest of the data of a host variable of EXEC SQL VAR ... IS VARRAW or LONG VARRAW (a PIC X(n) or a group of a length item and the data) after fewer bytes than it holds: what those bytes get; they are not known, and a program which uses them ends there (a compiled program and Java are refused at the statement)"
 searched = "Pro*COBOL Programmer's Guide 10.2, 4-8 (VARRAW: \"To get the length of a VARRAW variable, simply refer to its length field\"), 4-6 (LONG VARRAW), 4-18 and 4-19 (only a longer value), 5-3, 7-4, Table 4-9 on 4-31; 19, 4.1.2.22, 4.6.4.2 (VARCHAR on output: only the length field); 8.0.5, 4-13 to 4-19; docs/evidence/sql.md, points of EXEC SQL (ledger T0541)"
 
+# SQLLIB closes the cursors, not the database, so Oracle Database Free cannot tell it (T0574, T0575).
+[USQ080]
+name = "unspecified.sql.ansi14-close-on-commit"
+class = "unknown"
+scope = "SQL"
+what = "whether COMMIT or ROLLBACK, with MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT, closed a cursor of Pro*COBOL which was open then and is neither FOR UPDATE nor of CURRENT OF, at the next OPEN, FETCH or CLOSE of it"
+searched = "Pro*COBOL Developer's Guide 26, 3.6 (COMMIT, LNPCB-GUID-F6D78EC6: \"If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed\"), 3.7 (ROLLBACK, LNPCB-GUID-C323E4D2: the same of MODE={ANSI | ANSI14}), against Table 14-1 (LNPCB-GUID-B8F5D2F9: CLOSE_ON_COMMIT=NO with ANSI14 and ISO14) and 14.8.6 (LNPCB-GUID-839B1E64: NO keeps them open), 5.5.4 (LNPCB-GUID-7EFA839A); the same in every guide from 8.0 on; Developer's Guide to the Oracle Precompilers 26, 4.4.4, 6.7.47, 7.5, and Programmer's Guide to the Oracle Precompilers 1.8, ch. 4, 6 and 7 (closed); docs/evidence/sql.md, points of EXEC SQL and procobol-ansi14-close-on-commit-t0574 (ledger T0574, T0575)"
+values = ["closed"]
+
+# Chapter 3 is of COMMIT and ROLLBACK themselves and names ANSI14; it is also what Cobaltite did before.
+[USQ080.unguaranteed]
+value = "closed"
+why = "the pages disagree: chapter 3 has COMMIT and ROLLBACK close all explicit cursors with MODE=ANSI14 (3.6, 3.7), Table 14-1 and 14.8.6 have CLOSE_ON_COMMIT=NO keep them open; Cobaltite takes chapter 3, as with MODE=ANSI, so that OPEN opens the cursor, CLOSE is SQL-02114 and FETCH is of a closed cursor (USQ077); CLOSE_ON_COMMIT=YES or NO of the program settles it"
+
 # OpenESQL through ODBC (ledger T0512): what OpenESQL does where it cuts a value, with host tables, and with a double for
 # COMP-1. No value: only Micro Focus could tell, which may not be measured.
 [USQ081]

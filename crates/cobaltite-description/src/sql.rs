@@ -419,12 +419,14 @@ impl<P> Session<P> {
     /// Pro*COBOL (`oracle`) COMMIT and ROLLBACK close the cursors which are FOR UPDATE, or of
     /// CURRENT OF; with CLOSE_ON_COMMIT=YES all others too, but not those WITH HOLD (Pro*COBOL
     /// Programmer's Guide 10.2, 3-11, 3-12, 5-11, 14-11). From 11.2 on ROLLBACK closes those WITH HOLD as well,
-    /// unless CWH_SQL99=NO (11.2, What's New xxvii). MODE=ANSI implies it, and so does
-    /// MODE=ANSI14 here (see `OracleOptions::close_on_commit`): what is marked is what may be
-    /// closed, so a FETCH of it needs an answer either way. `database`: that of the unit, which
+    /// unless CWH_SQL99=NO (11.2, What's New xxvii). MODE=ANSI implies CLOSE_ON_COMMIT=YES. With MODE=ANSI14 and no
+    /// CLOSE_ON_COMMIT the pages disagree whether they close the others (`OracleOptions::close_on_commit_open`): those
+    /// are marked as `Open::unsettled`, the point USQ080. `database`: that of the unit, which
     /// ends the transaction there only, as in `Open::database`; `None` for all databases.
     fn closes_cursors(&mut self, by: &'static str, all: bool, oracle: Option<OracleOptions>, open_esql: Option<OpenEsqlOptions>, database: Option<&Option<String>>) {
         for open in self.open.values_mut() {
+            // Only CLOSE_ON_COMMIT closes it, and the pages disagree whether that is YES.
+            let mut unsettled = false;
             let closes = match oracle {
                 // OpenESQL: CLOSE_ON_COMMIT=NO and CLOSE_ON_ROLLBACK=NO keep them open, and so does BEHAVIOR=UNOPTIMIZED
                 // whatever they say (GUID-A6D23CA1, GUID-773F494B), but ANSI92ENTRY closes those which are not WITH
@@ -441,16 +443,23 @@ impl<P> Session<P> {
                 None => all || !open.holds,
                 // CWH_SQL99=YES, the default from 11.2 on: ROLLBACK closes those WITH HOLD too
                 // (Programmer's Guide 11.2, What's New xxvii, E-18; 26, Table 14-2, E.14).
-                Some(o) => open.for_update || (o.close_on_commit && (all || !open.holds)) || (all && open.holds && o.cwh_sql99),
+                Some(o) => {
+                    let certain = open.for_update || (all && open.holds && o.cwh_sql99);
+                    unsettled = !certain && o.close_on_commit_open && closed_by_options(by);
+                    certain || (o.close_on_commit && (all || !open.holds))
+                }
             };
             if closes && database.is_none_or(|d| *d == open.database) {
                 // Pro*COBOL: a statement which closes it as the options have it replaces one which only may have closed
-                // it (REQUEST BEGIN or END, `closed_by_options`), so that OPEN and CLOSE after it are settled (T0559).
-                let replaces = oracle.is_some() && closed_by_options(by) && open.ended_by.is_some_and(|old| old != RELEASED && !closed_by_options(old));
-                if replaces {
+                // it (REQUEST BEGIN or END, `closed_by_options`), so that OPEN and CLOSE after it are settled (T0559); and
+                // one which closes it for certain replaces one of which the pages disagree (T0575).
+                let replaces = oracle.is_some()
+                    && closed_by_options(by)
+                    && open.ended_by.is_some_and(|old| old != RELEASED && (!closed_by_options(old) || (open.unsettled && !unsettled)));
+                if open.ended_by.is_none() || replaces {
                     open.ended_by = Some(by);
+                    open.unsettled = unsettled;
                 }
-                open.ended_by.get_or_insert(by);
             }
         }
         // Whether a cursor variable is still open after it, the manual does not say: its query is
@@ -533,6 +542,9 @@ struct Open {
     for_update: bool,
     /// It can have been closed by this.
     ended_by: Option<&'static str>,
+    /// Pro*COBOL with MODE=ANSI14 and no CLOSE_ON_COMMIT: whether `ended_by` closed it is the point USQ080, which its next
+    /// OPEN, FETCH or CLOSE meets (`Executing::commit_settled`).
+    unsettled: bool,
     /// OpenESQL: the result sets after this one, for GET NEXT RESULT SET.
     result_sets: std::collections::VecDeque<Rc<[Vec<Cell>]>>,
     /// The name of the database of Pro*COBOL which it is at, if it is not the default one.
@@ -2678,6 +2690,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn frees(&mut self, database: &Option<String>) {
         for open in self.session.open.values_mut().filter(|o| o.database == *database) {
             open.ended_by = Some(RELEASED);
+            open.unsettled = false;
         }
         // A cursor which CLOSE closed is no more known to the session either: its CLOSE after CONNECT is that of a cursor
         // which was not opened (`Executing::not_closed`).
@@ -2750,6 +2763,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// cursor which REQUEST BEGIN or END may have closed (`closed_by_options`), for which the answers still decide.
     fn not_closed(&mut self, s: &Sql<M::Place>) -> Done<Option<Result2>> {
         let Some(o) = s.oracle else { return Ok(None) };
+        self.commit_settled(s)?;
         if matches!(s.action, SqlAction::Open { .. }) {
             return self.opened_again(s, o.mode);
         }
@@ -2798,6 +2812,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 cobaltite_rules::unspecified::note(&notice);
                 Ok(None)
+            }
+            decision => wrong(refused_at(decision, place)),
+        }
+    }
+
+    /// Pro*COBOL: OPEN, FETCH or CLOSE of a cursor which was open at a COMMIT or ROLLBACK with MODE=ANSI14 (or ISO14) and no
+    /// CLOSE_ON_COMMIT, neither FOR UPDATE nor of CURRENT OF. The pages of each guide since 8.0 disagree whether that closed
+    /// it, and the statement gives something else either way (SQL-02117 or an OPEN, a row or a FETCH of a closed cursor, 0
+    /// or SQL-02114): the point USQ080, refused before anything goes to the answers or the database.
+    /// - Closed: "If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed" (Pro*COBOL
+    ///   Developer's Guide 26, 3.6, LNPCB-GUID-F6D78EC6), and the same of ROLLBACK (3.7, LNPCB-GUID-C323E4D2).
+    /// - Open: MODE=ANSI14 sets CLOSE_ON_COMMIT=NO (Table 14-1, LNPCB-GUID-B8F5D2F9), which keeps it open (14.8.6,
+    ///   LNPCB-GUID-839B1E64).
+    ///
+    /// With `unguaranteed` it is closed, as chapter 3 says of these two statements and as with MODE=ANSI. A CLOSE_ON_COMMIT
+    /// of the program settles it (14.8.6).
+    fn commit_settled(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        if !matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) {
+            return Ok(());
+        }
+        let key = self.cursor_key();
+        let by = match self.session.open.get(&key) {
+            Some(Open { ended_by: Some(by), unsettled: true, .. }) => *by,
+            _ => return Ok(()),
+        };
+        let place = format!(
+            "not supported: {}, as the pages disagree whether {by} closed the cursor {} with MODE=ANSI14 (or ISO14) and no CLOSE_ON_COMMIT: COMMIT and ROLLBACK close all explicit cursors (Pro*COBOL Developer's Guide 26, 3.6, 3.7), but CLOSE_ON_COMMIT is NO, which keeps them open (Table 14-1, 14.8.6); CLOSE_ON_COMMIT=YES or NO settles it",
+            short(&s.text),
+            key.1
+        );
+        match self.decide("USQ080") {
+            Ok(Decision::Accept { value, notice }) if value == "closed" => {
+                cobaltite_rules::unspecified::note(&notice);
+                if let Some(open) = self.session.open.get_mut(&key) {
+                    open.unsettled = false;
+                }
+                Ok(())
             }
             decision => wrong(refused_at(decision, place)),
         }
@@ -3183,7 +3234,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
                 let result_sets = a.result_sets.iter().cloned().collect();
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database, result_sets, nationals: None };
+                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, unsettled: false, database, result_sets, nationals: None };
                 self.session.closed.remove(&key);
                 self.session.open.insert(key, open);
                 only(&a.ending)

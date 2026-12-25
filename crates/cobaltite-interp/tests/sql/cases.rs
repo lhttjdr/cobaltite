@@ -10608,8 +10608,11 @@ fn statements_on_a_closed_cursor_usq077_5_11_e_10() {
     let ansi14_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
     for (mode, data, shown, out) in [("MODE=ANSI", ansi_data, shown, "-000002114 24000\n"), ("MODE=ANSI14", ansi14_data, close, "-000002114\n")] {
         assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {shown}"), None), ok(out), "{mode}");
-        assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok(out), "{mode}");
+        // Whether COMMIT closes it with MODE=ANSI14 alone is the point USQ080 (`cursor_after_commit_with_mode_ansi14_usq080`).
+        let given = [mode, "CLOSE_ON_COMMIT=YES"];
+        assert_eq!(run(&given, &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok(out), "{mode}");
     }
+    assert_eq!(run(&["MODE=ANSI"], &toml, ansi_data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok("-000002114 24000\n"));
     // The settled CLOSE of a cursor which COMMIT closed closes it as CLOSE does (T0559): a FETCH after it is of a cursor
     // which CLOSE closed, and a CLOSE again is settled again.
     let committed_closed = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. SQL{{CLOSE C1}}.");
@@ -10640,6 +10643,92 @@ fn statements_on_a_closed_cursor_usq077_5_11_e_10() {
     assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &ended, level), (String::new(), Err(needs.to_string())));
     // An open cursor is not the point.
     assert_eq!(run(&[], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. {fetch} {close}"), None), ok(&format!("+000000005\n{zero}")));
+}
+
+/// T0575: the point USQ080, whether COMMIT and ROLLBACK close a cursor of Pro*COBOL with MODE=ANSI14 or ISO14 and no
+/// CLOSE_ON_COMMIT. "If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed"
+/// (Developer's Guide 26, 3.6, LNPCB-GUID-F6D78EC6; the same of ROLLBACK, 3.7, LNPCB-GUID-C323E4D2), but MODE=ANSI14 sets
+/// CLOSE_ON_COMMIT=NO (Table 14-1, LNPCB-GUID-B8F5D2F9), which keeps them open (14.8.6, LNPCB-GUID-839B1E64). The next
+/// OPEN, FETCH or CLOSE of the cursor is refused by default and with `measured` (no source: SQLLIB); with `unguaranteed`
+/// the cursor is closed, as with MODE=ANSI. A CLOSE_ON_COMMIT which is given settles it, and MODE=ANSI and ANSI13 are not in
+/// doubt; nor is a cursor which both readings close (FOR UPDATE, WITH HOLD at ROLLBACK, RELEASE) or keep open (WITH HOLD).
+#[test]
+fn cursor_after_commit_with_mode_ansi14_usq080() {
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |given: &[&str], toml: &str, data: &str, procedure: &str, argument: Option<&str>| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        let options = OracleOptions::of(&[&given]).unwrap();
+        let go = || {
+            let (out, result, _) = outcome_with(toml, &program(data, procedure), Some(options));
+            (out, result)
+        };
+        match argument {
+            Some(a) => with_unspecified(a, go),
+            None => go(),
+        }
+    };
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    // SQLSTATE is not a status variable with MODE=ANSI14 (8-2), so SQLCODE alone.
+    let hosts = "01 N PIC S9(9) COMP. 01 USR PIC X(5) VALUE 'SCOTT'.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    let data = format!("EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. {hosts}");
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2 ...", "rows = [[5], [6]]\nrepeat = true"));
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}.";
+    let fetch = "SQL{FETCH C1 INTO :N}. DISPLAY N.";
+    let close = "SQL{CLOSE C1}. DISPLAY SQLCODE.";
+    let place = |statement: &str, by: &str| {
+        format!("not supported: {statement}, as the pages disagree whether {by} closed the cursor C1 with MODE=ANSI14 (or ISO14) and no CLOSE_ON_COMMIT: COMMIT and ROLLBACK close all explicit cursors (Pro*COBOL Developer's Guide 26, 3.6, 3.7), but CLOSE_ON_COMMIT is NO, which keeps them open (Table 14-1, 14.8.6); CLOSE_ON_COMMIT=YES or NO settles it")
+    };
+    let closed_by = |by: &str| {
+        format!(
+            "not supported: FETCH C1 INTO :N, as {by} closed the cursor C1 as the options of the precompiler have it (3-11, 3-12, 14-11): a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives{}",
+            unspecified_text("USQ077", None)
+        )
+    };
+    let level = Some("USQ080=unguaranteed");
+    // A data definition statement commits too (3-11).
+    for (end, by) in [("COMMIT", "COMMIT"), ("ROLLBACK WORK", "ROLLBACK"), ("CREATE TABLE T3 (N NUMBER)", "CREATE")] {
+        let ended = format!("{declare} SQL{{OPEN C1}}. SQL{{{end}}}.");
+        for mode in ["MODE=ANSI14", "MODE=ISO14"] {
+            for statement in ["OPEN C1", "FETCH C1 INTO :N", "CLOSE C1"] {
+                for argument in [None, Some("USQ080=measured")] {
+                    let expected = (String::new(), Err(format!("{}{}", place(statement, by), unspecified_text("USQ080", argument))));
+                    let procedure = format!("{ended} SQL{{{statement}}}. DISPLAY 'NOT REFUSED'.");
+                    assert_eq!(run(&[mode], &toml, &data, &procedure, argument), expected, "{mode} {end} {statement} {argument:?}");
+                }
+            }
+            // Closed: OPEN opens it again from the first row, CLOSE is SQL-02114, FETCH is of a closed cursor (USQ077).
+            assert_eq!(run(&[mode], &toml, &data, &format!("{ended} SQL{{OPEN C1}}. DISPLAY SQLCODE. {fetch}"), level), ok("+000000000\n+000000005\n"), "{mode} {end}");
+            assert_eq!(run(&[mode], &toml, &data, &format!("{ended} {close}"), level), ok("-000002114\n"), "{mode} {end}");
+            assert_eq!(run(&[mode], &toml, &data, &format!("{ended} {fetch}"), level), (String::new(), Err(closed_by(by))), "{mode} {end}");
+            // CLOSE_ON_COMMIT given settles it (14.8.6): NO keeps the cursor on its row, YES closes it.
+            let on = format!("{declare} SQL{{OPEN C1}}. {fetch} SQL{{{end}}}.");
+            assert_eq!(run(&[mode, "CLOSE_ON_COMMIT=NO"], &toml, &data, &format!("{on} {fetch} {close}"), None), ok("+000000005\n+000000006\n+000000000\n"), "{mode} {end}");
+            assert_eq!(run(&[mode, "CLOSE_ON_COMMIT=YES"], &toml, &data, &format!("{on} {close}"), None), ok("+000000005\n-000002114\n"), "{mode} {end}");
+        }
+        // MODE=ANSI closes it, ANSI13 keeps it open.
+        let ansi_data = format!("EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5). {hosts}");
+        assert_eq!(run(&["MODE=ANSI"], &toml, &ansi_data, &format!("{ended} {close}"), None), ok("-000002114\n"), "{end}");
+        let data13 = format!("{SQLCA}\nEXEC SQL BEGIN DECLARE SECTION END-EXEC.\n{hosts}");
+        assert_eq!(run(&["MODE=ANSI13"], &toml, &data13, &format!("{ended} {fetch}"), None), ok("+000000005\n"), "{end}");
+    }
+    let run14 = |procedure: &str| run(&["MODE=ANSI14"], &toml, &data, procedure, None);
+    // A COMMIT after REQUEST END, which only may have closed the cursor (26, 5.10), is the point again.
+    let expected = (String::new(), Err(format!("{}{}", place("OPEN C1", "COMMIT"), unspecified_text("USQ080", None))));
+    assert_eq!(run14(&format!("{declare} SQL{{OPEN C1}}. SQL{{REQUEST END}}. SQL{{COMMIT}}. SQL{{OPEN C1}}. DISPLAY 'NOT REFUSED'.")), expected);
+    // Both readings agree: closed before COMMIT, FOR UPDATE, WITH HOLD, and a cursor which RELEASE freed and OPEN opens again.
+    assert_eq!(run14(&format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. SQL{{COMMIT}}. SQL{{OPEN C1}}. {fetch}")), ok("+000000005\n"));
+    assert_eq!(run14(&format!("SQL{{DECLARE C1 CURSOR FOR SELECT N FROM T2 FOR UPDATE}}. SQL{{OPEN C1}}. SQL{{COMMIT}}. {close}")), ok("-000002114\n"));
+    let held = "SQL{DECLARE C1 CURSOR WITH HOLD FOR SELECT N FROM T2}. SQL{OPEN C1}.";
+    assert_eq!(run14(&format!("{held} SQL{{COMMIT}}. {fetch}")), ok("+000000005\n"));
+    assert_eq!(run14(&format!("{held} SQL{{ROLLBACK}}. {fetch}")), (String::new(), Err(closed_by("ROLLBACK"))));
+    // With CWH_SQL99=NO only CLOSE_ON_COMMIT could close a cursor WITH HOLD at ROLLBACK: the point.
+    let expected = (String::new(), Err(format!("{}{}", place("FETCH C1 INTO :N", "ROLLBACK"), unspecified_text("USQ080", None))));
+    assert_eq!(run(&["MODE=ANSI14", "CWH_SQL99=NO"], &toml, &data, &format!("{held} SQL{{ROLLBACK}}. {fetch}"), None), expected);
+    let released = "SQL{COMMIT WORK RELEASE}. SQL{CONNECT :USR IDENTIFIED BY :USR}.";
+    assert_eq!(run14(&format!("{declare} SQL{{OPEN C1}}. {released} SQL{{OPEN C1}}. {fetch}")), ok("+000000005\n"));
 }
 
 /// T0559: OPEN of a cursor of Pro*COBOL which is open.

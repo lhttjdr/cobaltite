@@ -874,6 +874,8 @@ final class CobolSql {
         /** Charf or Varchar2 */
         String picx = "Charf";
         boolean closeOnCommit;
+        /** `OracleOptions::close_on_commit_open`: MODE=ANSI14 without CLOSE_ON_COMMIT, of which the pages disagree (USQ080). */
+        boolean closeOnCommitOpen;
         int endOfFetch = 1403;
         boolean unsafeNull;
         String dbms = "Native";
@@ -1468,6 +1470,7 @@ final class CobolSql {
                 x.typeCodeAnsi = bool(o.get("type_code_ansi"));
                 x.picx = (String) o.get("picx");
                 x.closeOnCommit = bool(o.get("close_on_commit"));
+                x.closeOnCommitOpen = o.get("close_on_commit_open") != null && bool(o.get("close_on_commit_open"));
                 x.endOfFetch = (int) integer(o.get("end_of_fetch"));
                 x.unsafeNull = bool(o.get("unsafe_null"));
                 x.dbms = (String) o.get("dbms");
@@ -2706,6 +2709,8 @@ final class CobolSql {
         void closesCursors(String by, boolean all, OracleOptions oracle, OpenEsqlOptions openEsql, boolean forOne, String database) {
             for (Open open : this.open.values()) {
                 boolean closes;
+                // Only CLOSE_ON_COMMIT closes it, and the pages disagree whether that is YES (USQ080).
+                boolean unsettled = false;
                 if (oracle == null && openEsql != null) {
                     OpenEsqlOptions o = openEsql;
                     boolean byOption = o.unoptimized ? false : all ? o.closeOnRollback : o.closeOnCommit && !open.holds;
@@ -2713,15 +2718,19 @@ final class CobolSql {
                 } else if (oracle == null) {
                     closes = all || !open.holds;
                 } else {
-                    closes = open.forUpdate || oracle.closeOnCommit && (all || !open.holds) || all && open.holds && oracle.cwhSql99;
+                    boolean certain = open.forUpdate || all && open.holds && oracle.cwhSql99;
+                    unsettled = !certain && oracle.closeOnCommitOpen && Executing.closedByOptions(by);
+                    closes = certain || oracle.closeOnCommit && (all || !open.holds);
                 }
                 if (closes && (!forOne || java.util.Objects.equals(database, open.database))) {
                     // Pro*COBOL: a statement which closes it as the options have it replaces one which only may have closed it
-                    // (REQUEST BEGIN or END), as `closes_cursors` of sql.rs does (T0559).
+                    // (REQUEST BEGIN or END), and one which closes it for certain one of which the pages disagree, as
+                    // `closes_cursors` of sql.rs does (T0559, T0575).
                     boolean replaces = oracle != null && Executing.closedByOptions(by) && open.endedBy != null && !open.endedBy.equals(Executing.RELEASED)
-                            && !Executing.closedByOptions(open.endedBy);
+                            && (!Executing.closedByOptions(open.endedBy) || open.unsettled && !unsettled);
                     if (open.endedBy == null || replaces) {
                         open.endedBy = by;
+                        open.unsettled = unsettled;
                     }
                 }
             }
@@ -2760,6 +2769,8 @@ final class CobolSql {
         boolean holds;
         boolean forUpdate;
         String endedBy;
+        /** `Open::unsettled`: whether {@code endedBy} closed it is the point USQ080 ({@code commitSettled}). */
+        boolean unsettled;
         ArrayDeque<List<List<CobolDescription.Cell>>> resultSets = new ArrayDeque<>();
         String database;
         /** `Open::nationals`: of a cursor variable with a database, the host variables of its first FETCH which are PIC N; null before it. */
@@ -5846,6 +5857,7 @@ final class CobolSql {
             for (Map.Entry<Key, Open> e : session.open.entrySet()) {
                 if (java.util.Objects.equals(e.getValue().database, database)) {
                     e.getValue().endedBy = RELEASED;
+                    e.getValue().unsettled = false;
                     session.currentRows.remove(e.getKey());
                 }
             }
@@ -5907,6 +5919,9 @@ final class CobolSql {
          * an OPEN of an open cursor is {@code openedAgain}'s.
          */
         Result2 notClosed(Sql s) {
+            if (s.oracle != null) {
+                commitSettled(s);
+            }
             if (s.oracle != null && s.action.is("Open")) {
                 return openedAgain(s);
             }
@@ -5956,6 +5971,30 @@ final class CobolSql {
             }
             noted(d);
             return null;
+        }
+
+        /**
+         * `Executing::commit_settled`: OPEN, FETCH or CLOSE of a cursor which was open at a COMMIT or ROLLBACK with MODE=ANSI14 (or ISO14)
+         * and no CLOSE_ON_COMMIT. The pages disagree whether that closed it (Pro*COBOL Developer's Guide 26, 3.6 LNPCB-GUID-F6D78EC6
+         * and 3.7 LNPCB-GUID-C323E4D2, against Table 14-1 LNPCB-GUID-B8F5D2F9 and 14.8.6 LNPCB-GUID-839B1E64): the point USQ080,
+         * refused before anything goes to the answers or the database; with unguaranteed it is closed, as with MODE=ANSI.
+         */
+        private void commitSettled(Sql s) {
+            if (!s.action.is("Open") && !s.action.is("Fetch") && !s.action.is("Close")) {
+                return;
+            }
+            Key key = cursorKey();
+            Open open = session.open.get(key);
+            if (open == null || !open.unsettled) {
+                return;
+            }
+            Unspecified.Decision d = decide("USQ080");
+            if (d == null || !d.accepted || !d.value.equals("closed")) {
+                throw wrong(refusedAtDecided("USQ080", d, "not supported: " + shortly(s.text) + ", as the pages disagree whether " + open.endedBy + " closed the cursor " + key.name()
+                        + " with MODE=ANSI14 (or ISO14) and no CLOSE_ON_COMMIT: COMMIT and ROLLBACK close all explicit cursors (Pro*COBOL Developer's Guide 26, 3.6, 3.7), but CLOSE_ON_COMMIT is NO, which keeps them open (Table 14-1, 14.8.6); CLOSE_ON_COMMIT=YES or NO settles it"));
+            }
+            noted(d);
+            open.unsettled = false;
         }
 
         /** `cursor_name` of to_database.rs: the name of the cursor of the database of a declared cursor in the runtime context. */

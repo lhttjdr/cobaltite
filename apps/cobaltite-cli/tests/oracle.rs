@@ -3908,6 +3908,73 @@ PROCEDURE DIVISION.
     let _ = fs::remove_dir_all(&work);
 }
 
+/// T0575, with the database: a cursor which was open at COMMIT with MODE=ANSI14 and no CLOSE_ON_COMMIT is the point USQ080,
+/// as chapter 3 closes it (Pro*COBOL Developer's Guide 26, 3.6, LNPCB-GUID-F6D78EC6; 3.7 of ROLLBACK, LNPCB-GUID-C323E4D2)
+/// and Table 14-1 (LNPCB-GUID-B8F5D2F9) with 14.8.6 (LNPCB-GUID-839B1E64) keeps it open: its CLOSE is refused by default, in
+/// `run` and in Java (JDBC) alike. With `unguaranteed`, and with CLOSE_ON_COMMIT=YES without a point, it is closed (SQL-02114);
+/// with CLOSE_ON_COMMIT=NO it is open and CLOSE ends with 0. It opens again after each.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn cursor_after_commit_with_mode_ansi14_usq080() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-usq080-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. USQ080.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+        "01 SQLCODE PIC S9(9) COMP-5.",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 N PIC S9(4) COMP-5.",
+        "EXEC SQL END DECLARE SECTION END-EXEC.",
+        "01 SHOWN PIC -(8)9.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL DECLARE C1 CURSOR FOR SELECT 5 FROM DUAL END-EXEC.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "    EXEC SQL OPEN C1 END-EXEC.",
+        "    EXEC SQL COMMIT END-EXEC.",
+        "    EXEC SQL CLOSE C1 END-EXEC.",
+        "    MOVE SQLCODE TO SHOWN.",
+        "    DISPLAY \"CLOSE\" SHOWN.",
+        "    EXEC SQL OPEN C1 END-EXEC.",
+        "    EXEC SQL FETCH C1 INTO :N END-EXEC.",
+        "    MOVE N TO SHOWN.",
+        "    DISPLAY \"AGAIN\" SHOWN.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("usq080.cbl");
+    fs::write(&source, lines.map(|l| format!("       {l}\n")).concat()).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let closed = format!("CLOSE{:>9}\nAGAIN{:>9}\n", -2114, 5);
+    let open = format!("CLOSE{:>9}\nAGAIN{:>9}\n", 0, 5);
+    // The arguments, what is shown (`None`: refused), and whether the point gives its warning.
+    let cases: [(&str, &[&str], Option<&str>, bool); 4] = [
+        ("default", &[], None, true),
+        ("unguaranteed", &["--unspecified", "USQ080=unguaranteed"], Some(closed.as_str()), true),
+        ("yes", &["--precompiler-option", "CLOSE_ON_COMMIT=YES"], Some(closed.as_str()), false),
+        ("no", &["--precompiler-option", "CLOSE_ON_COMMIT=NO"], Some(open.as_str()), false),
+    ];
+    let place = "CLOSE C1, as the pages disagree whether COMMIT closed the cursor C1 with MODE=ANSI14";
+    for (name, given, expected, point) in cases {
+        let args: Vec<String> = ["--precompiler-option", "MODE=ANSI14"].iter().chain(given).map(|a| a.to_string()).collect();
+        let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&args).arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap();
+        let java = java_one_logged(&format!("usq080-{name}"), &source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+        for (how, o) in [("run", &ran), ("Java", &java)] {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert_eq!(String::from_utf8_lossy(&o.stdout), expected.unwrap_or(""), "{name} {how}: {}", shown(o));
+            assert_eq!(o.status.success(), expected.is_some(), "{name} {how}: {}", shown(o));
+            assert_eq!(errors.contains(place), expected.is_none(), "{name} {how}: {}", shown(o));
+            assert_eq!(errors.contains("USQ080 unspecified.sql.ansi14-close-on-commit"), point, "{name} {how}: {}", shown(o));
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// SQLERRD(5), the offset of a parse error, with the database (T0532): "If Oracle finds an error, an offset is stored in
 /// the SQLCA variable SQLERRD(5) ... The first character occupies position zero", and 0 after a statement without a parse
 /// error (Pro*COBOL Programmer's Guide 19, 8.3.3.4 "Parse Error Offset", p. 8-7 and 8-8). The offset which the database

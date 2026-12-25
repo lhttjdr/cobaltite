@@ -81,7 +81,7 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 
 テスト：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）と `inline_options_by_table_14_2`（sql/cases.rs。Java も実行します）。
 
-MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
+CLOSE_ON_COMMIT を指定しない MODE=ANSI14 または ISO14 では、COMMIT と ROLLBACK がすべてのカーソルを閉じるのか（26 の 3.6 と 3.7、10.2 の 3-11 と 3-12）、FOR UPDATE と CURRENT OF のカーソルだけを閉じるのか（Table 14-1）、ページどうしが食い違います。そのようなカーソルの次の OPEN、FETCH または CLOSE は `USQ080` で、既定では拒否します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。CLOSE_ON_COMMIT=YES か NO を指定するか、閉じたものとして扱う `USQ080=unguaranteed` を受け入れてください。テスト：`cursor_after_commit_with_mode_ansi14_usq080`（sql/cases.rs と oracle.rs）。
 
 <a id="procobol-include-option"></a>
 
