@@ -1189,3 +1189,61 @@ COBOL 3.2（1994）から 12.0 までのどの版でも、マニュアルは自�
 - docs-be.rocketsoftware.com：上の 11 のメッセージ（`reference/` に保存）、COBCH0240（`ioq1742953157594`、報告書の項について）。
 - WebSearch：`Micro Focus COBOL "77" "is typedef" level 77 TYPEDEF`、`COBOL TYPEDEF 句 レベル 77 Micro Focus`、`"is typedef" "77" h2cpy sample.cpy c_typedefs`、`COBCH TYPEDEF level 01 error message Micro Focus "TYPEDEF" "level"`、`site:amc.rocketsoftware.co.jp TYPEDEF 77 レベル 型定義`：上記のページ、isCOBOL（01 または 77 を許す、他社）、Fujitsu BS2000（01 のみ、他社）。`10252761.microfocus.com` は名前解決できません。
 - ブラウザー（Playwright MCP、ヘッドレス Chromium）：Google は 429（異常なトラフィック）、DuckDuckGo（html、lite、通常版）は画像による確認で通過せず、Bing（`"comp-5 is typedef" 77`、`site:docs.rocketsoftware.com TYPEDEF "level 77" COBOL`）は無関係な結果、Yahoo! JAPAN `COBOL "is typedef" 77 レベル TYPEDEF句`：amc の HRLHLHEXAM01 と上記の Fujitsu のメッセージ。
+
+<a id="versions-and-iso-t0015"></a>
+
+## ILE COBOL、ACUCOBOL-GT、NonStop の 2 つ目のリリース、日立の変更履歴、ISO の本文（T0015、T0010、T0039、2026-12-25）
+
+実際のブラウザ（Playwright MCP、ヘッドレス Chromium）と curl で、T0015 の 4 つの資料のうち 3 つと、公開されている ISO の本文 2 つが見つかりました。別のリリースの NonStop のマニュアルは第三者のサイトにしかありません。ISO/IEC 1989:2023 の本文と、発行された 2014 年版の本文は、公開されたどこにも見つかりませんでした。ファイルは [reference/README.md](../../../reference/README.md)（T0015 と記した行）にあります。
+
+見つかったもの：
+
+- ILE COBOL Language Reference V6R1、SC09-2539-06（2008）：`public.dhe.ibm.com/systems/power/docs/systemi/v6r1/en_US/sc092539.pdf`。同じ場所に V5R4 と V5R3 もあり、V7R1 は 404。付録 E（p. 637）は `COMP-5` と `COMPUTATIONAL-5` を「(3)」、サポートなしとします。7.3 では「(1)」、IBM 拡張です。7.3 のマニュアル自体が、7.1、7.2、7.3 で加わったものを挙げています（「What's New」、pp. 5-7）。
+- ACUCOBOL-GT extend 10.1.1 と 10.2.1 のリリースノート：Wayback Machine に `www.microfocus.com/documentation/extend-acucobol/1011/Extend_1011_Release_Notes.pdf`（2022-11-28）と `…/1021/Extend_1021_Release_Notes.pdf`（2024-10-12）があります。手がかりは保存された `acumanuals1021` のページ（2020-11-25）で、以前の検索はこれを調べていませんでした。
+  - 10.1.1 の「What's New」：ECN-4483（OEM データ、`TRANSLATE-TO-ANSI` の復活）だけ。残りは修正です。
+  - 10.2.1 の「What's New」：ECN-4540（RETURN-CODE と RETURN-UNSIGNED をスレッドごとに保持）、ECN-4560、ECN-4552、ECN-4577、ECN-SQL160、ECN-SQL161。ECN-4585 はツリービューのメッセージを変えます。どれも構文を変えません。
+  - docs.rocketsoftware.com の ACUCOBOL-GT 10.5.1 と 11.0 の文書の付録 C にも同じことがあります：「Changes Affecting Version 10.1.1」と「Changes Affecting Version 10.2.1」（map `_5rpVTQ1O1eamOr8WSvEng`、topic `vIg3UG1rCpBbNw1VsMAI1Q` と `bxIdkvQx5Nf4ynR657oQrw`）。そこにある 10.5.0、10.5.1、11.0 のリリースノートは、それぞれの ECN しか挙げていません。
+- 日立 COBOL2002 の日本語の変更履歴：itpfdoc.hitachi.co.jp には拡張仕様編の HTML 版もあり、「変更内容」と「付録 各バージョンの変更内容」があります：
+  - 3021-3-605-60：`GD450003.HTM` と `GD450588.HTM`（付録D、3021-3-605 から -50 までの全版）；-50：`GD450003.HTM`；-40：`GD450002.HTM`。
+  - 3020-3-D45-Q0：`GD450003.HTM` と `GD450576.HTM`（付録C、A0 から P0）；3020-3-D45-J0：`GD450003.HTM` と `GD450558.HTM`。
+  - したがって poppler-data は要りません。
+- HPE NonStop：HP や HPE 自身による 2 つ目のリリースはありません。「HP COBOL Manual for TNS/E Programs」520347-006（2010 年 8 月）は、第三者のサイト `nonstoptools.com/manuals/ECobol.pdf` の Wayback の写し（2015-02-20。サイトは 503）しかないので、使わず保存もしていません。HP 自身の `docs.hp.com/en/520347-00{3,4}/` にある 520347-003 と -004（Wayback、2008）は約 130 KB で切れていて開けません。-005 は 2024 年の 301 だけです。`support.hpe.com/hpesc/public/api/document/c02126620` は 862332-001（2016 年 5 月）で、手元のマニュアル（862332-003）の初版なので別のリリースではありません。保存していません。
+- ISO 1985 の組み込み関数：FIPS PUB 21-3 は ANSI X3.23a-1989「Intrinsic Function Module for COBOL」の全文です（`nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf`）。ISO 1989:1985/Amd 1:1992 がこれを採用しています。42 の関数は 2.5 節（ACOS）から 2.46 節（WHEN-COMPILED）で、表 1 は pp. A-30 から A-32 です。スキャンの文字層は OCR です。
+- ISO 2014：ISO/IEC FCD 1989（FCD 1.0、2010-07-13）。SC22 が N4561 として公開しています（`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`、901 ページ）。CD 1.2（2009）より新しい版です。8.9 の予約語と 86 の関数（15 章）は CD 1.2 と同じです。2001 年の FCD と比べて関数が 11 個増えています：COMBINED-DATETIME、FORMATTED-CURRENT-DATE、FORMATTED-DATE、FORMATTED-DATETIME、FORMATTED-TIME、INTEGER-OF-FORMATTED-DATE、LOCALE-TIME-FROM-SECONDS、SECONDS-FROM-FORMATTED-TIME、SECONDS-PAST-MIDNIGHT、TEST-FORMATTED-DATETIME、TRIM。
+- ISO 2023：新機能の一覧だけ。COBOL コンソーシアム「2023年版COBOL国際規格の新機能の概要」（高木渉、SC22/WG4 コンビーナ。2024-10-08、2025-05-16 更新）。規格の前書きの一覧に沿っていますが、組み込み関数と翻訳指示は省いています。`B-XOR`、`B-SHIFT-L`、`B-SHIFT-R`、`B-SHIFT-LC`、`B-SHIFT-RC`、63 文字の語、秒数付きの `CONTINUE`、`DELETE FILE`、`EC-I-O-WARNING`、`PERFORM … UNTIL EXIT`、行順ファイル、`SUPPRESS WHEN`、`COMMIT` と `ROLLBACK`、`USAGE … NO SIGN` などを挙げています。
+- JIS：ITSCJ の 2021 年度の報告によると、JIS X 3002:2024 となった JIS 原案は ISO/IEC 1989:2014 に、JIS X 3002:2011 は 2002 に対応します。2023 に対応する JIS はありません。ISO では次の版 ISO/IEC DIS 1989（iso.org standard 87736）が進んでいます。
+
+検索エンジン（2026-12-25）：
+
+- Google：最初の検索で `/sorry/`（HTTP 429）。回避していません。
+- DuckDuckGo：`duckduckgo.com` は画像による確認、`html.duckduckgo.com` は空のページ。通過していません。
+- Bing：COBOL の検索ではどれも検索と無関係な結果（Anna's Archive、クイズのページ）。使っていません。
+- Yahoo! JAPAN：使えます。英語、日本語、中国語で約 55 件を、結果ページから同一オリジンの fetch で実行しました。
+
+Yahoo! JAPAN での検索と結果：
+
+- `"ILE COBOL" "Language Reference" sc09-2539`：`ibm.com/docs/…/ssw_ibm_i_71/rzasb/sc092539.pdf`、`ibm.com/docs/it/ssw_ibm_i_75/pdf/sc092539.pdf`（ここからはどちらも 403）、`public.dhe.ibm.com/…/v6r1/en_US/sc092540.pdf`（Programmer's Guide。ここから LR にたどり着きました）。
+- `ACUCOBOL-GT 10.1.1 release notes`、`"extend" "10.1.1" acucobol`、`"10.2.1" acucobol release notes`、`"Version 10.1.1" ACUCOBOL-GT`、`"extend 10.2.1" Micro Focus`、`ACUCOBOL-GT 10.2.1 リリースノート`、`ACUCOBOL-GT 10.2.1 发行说明`、`acumanuals1011`、`acumanuals1021`、`extend_1021.chm OR extend_1011.chm`：`acumanuals1010` と `acuarchive` のページ、docs.rocketsoftware.com の 9.2.5 と 10.5.x の文書だけ。10.1.1 や 10.2.1 そのものはなし。
+- `"COBOL85 for NonStop" manual`、`"NonStop COBOL" manual TNS/E 528615`、`"HP COBOL for NonStop Systems" Manual`、`HPE NonStop COBOL Manual TNS/E TNS/X pdf`、`"COBOL85 Manual" Tandem pdf`、`site:bitsavers.org tandem cobol`（結果なし）、`site:support.hpe.com "NonStop COBOL Manual"`、`"NonStop COBOL" マニュアル`、`"COBOL85" Tandem NonStop 手册`、`"862332-002" OR "862332-001" COBOL`、`"Native COBOL" NonStop "Manual"`、`"COBOL Manual for TNS and TNS/R Programs"`、`"520347" COBOL Manual TNS/E`、`"HP COBOL Manual for TNS/E Programs"`：`nonstoptools.com/manuals/ECobol.pdf`、HPE の docId `a00022741en_us`（手元のもの）と `c02126620`。TNS と TNS/R のマニュアルはなし。
+- `"ISO/IEC 1989:2023" draft pdf`、`"1989:202x" COBOL working draft`、`"ISO/IEC CD 1989" COBOL 2023`、`"ISO/IEC DIS 1989" COBOL`、`PL22.4 COBOL working draft 2020`、`"COBOL 2023" reserved words list`、`"ISO/IEC 1989:2023" "reserved words"`、`"ISO/IEC 1989:2023" new intrinsic functions`、`"COBOL 2023" "intrinsic function"`、`"ISO 2023" COBOL new functions gnucobol`、`COBOL 2023 標準 組込み関数 追加`、`COBOL 2023 国际标准 内部函数`、`COBOL 2023 新功能 保留字`、`"WG4" COBOL 2023 "foreword" new features list`、`"1989:2023" "B-XOR"`、`"ISO/IEC 1989:2023" 予約語`：iteh のサンプル（手元にあり）、iso.org のページ、Wikipedia、COBOL コンソーシアムの記事、Qiita やブログのページ。2023 の草案はなし。
+- `"1989:2014" FDIS COBOL pdf`、`"1989:2014" "reserved words" draft "FCD"`、`"ISO/IEC 1989:2014" "intrinsic functions" list FORMATTED-DATETIME`、`INCITS "COBOL" "working draft" 2014 "WD 1.11" OR "WD 1.12"`、`site:open-std.org 1989 COBOL`、`"cobolstandard.info" 2023 OR 2019 OR 2020 draft`、`"PL22.4" COBOL documents`、`"ISO/IEC TR 24716" COBOL`：open-std.org の SC22 のページ。ここから N4561 が見つかりました。それより後のものはなし。
+- `JIS X 3002 COBOL 閲覧`、`JIS X 3002:2011 COBOL`、`JIS X 3002 COBOL 予約語 一覧`、`JIS X 3002:2024 予約語`：ITSCJ（原案の作成者）と COBOL コンソーシアムのページ。kikakurui.com と jis.eomec.com にある JIS の本文の写しは権利者のものではないので、開いていません。
+
+直接開いたか調べた場所：
+
+- www.ibm.com：curl で `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`、ブラウザで `docs/en/i/7.5` と `…/ssw_ibm_i_75/pdf/sc092539.pdf`：すべて 403（「IBM notice: The page you requested cannot be displayed」）。2026-12-14 に取得した 7.3 も同じ。回避していません。
+- public.dhe.ibm.com `systems/power/docs/systemi/`：フォルダ v5r2、v5r3、v5r4、v6r1。`sc092539.pdf` は v5r3、v5r4、v6r1 で 200、v7r1 で 404。
+- docs.rocketsoftware.com：検索 API（`/api/khub/clustered-search`）と、map `_5rpVTQ1O1eamOr8WSvEng`（10.5.1）、`nB056o8QN_tlVXpGJ0JQxA`（11.0）、`XZsV4h7bA0F89o33e9VSfg`、`MA~LdmBdIIA1lRPg6XFJQQ`、`0jWKypVyvYO34jj8uIBTMw`（10.5.x のリリースノート）の目次。トピックの閲覧ページはヘッドレスでは「Skip to main content」しか出ないので、本文は `/api/khub/maps/<map>/topics/<topic>/content` から取りました。
+- www.microfocus.com `documentation/extend-acucobol/acumanuals1010/`（ブラウザ）：opentext.com へリダイレクト。Wayback CDX：`acumanuals1021` は 2020、2022、2024 年。`acumanuals1011` はなし。`1011/` と `1021/` は 2023 から 2025 年の Web ヘルプのページ。
+- itpfdoc.hitachi.co.jp：`manuals/3021/30213605{40,50,60}/` と `manuals/3020/30203D45{J0,Q0}/` の `GD450001.HTM` から `GD450003.HTM` と付録のページ。`3021360570` は 404。
+- Wayback CDX の docs.hp.com：`en/520347-003/520347-003.pdf` と `en/520347-004/520347-004.pdf` は 2008 年に 200 だが、どちらも 130,769 バイトで壊れている。`en/520347-005/520347-005.pdf` は 301（2024）だけ。Yahoo! JAPAN `"520347-006"`：nonstoptools.com だけ。`"520347-012" COBOL`：なし。`site:support.hpe.com "COBOL Manual for TNS/E Programs" 520347`：c02126620 だけ。
+- nonstoptools.com `manuals/ECobol.pdf`：503。Wayback CDX：2015、2016、2022 年は 200（8.7 MB）、2024 年（0.8 MB）。
+- open-std.org：`jtc1/sc22/wg4/`（2000 年のページで、cobolstandard.info を指す）、`jtc1/sc22/open/`（2,344 ファイル、2010 年の N4600 前後まで。COBOL は N4561 だけで、N4171 は 2005 年の WG4 議事録）、`jtc1/sc22/docs/documents`。
+- Wayback CDX の cobolstandard.info：`j4/files/` は 931 ファイルで、最後は 2014 年（`14-0002.doc`）、ほかに `std.zip`（CD 1.2、手元にあり）。`wg4/open/` は 2002 から 2004 年の文書と `wd1-5.zip` で、中身は「STD 2005-07-07.pdf」、2005 年の作業原案で CD 1.2 より古いので保存していません。`isocobol.org`：なし。
+- isotc.iso.org `livelink/livelink/open/jtc1sc22`（Wayback 2015）：「WG 04 COBOL」のあるフォルダの一覧だけで、文書はなし。
+- www.iso.org（`standard/74527.html`、`standard/87736.html`、OBP `obp/ui/en/#iso:std:iso-iec:1989:ed-3:v1:en`）と webstore.ansi.org（`standards/iso/isoiec19892023`、`preview-pages/…1989-2023.pdf` と `…1989-2014.pdf`）：Cloudflare の確認ページと 403。回避していません。
+- jisc.go.jp `app/jis/general/GnrJISSearch.html`：「サービス停止のお知らせ」（502、JIS の検索と閲覧のサービスが停止中）。このため JIS X 3002 の無料閲覧は確かめられませんでした。
+- nvlpubs.nist.gov `nistpubs/Legacy/FIPS/fipspub21-{1,3,4b}.pdf`：200（21-3 を保存）。`fipspub21-4a.pdf`、`fipspub21-2a.pdf`：404。
+- www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`：スライドで、日本語の文字層がないので使っていません。
+
+除外：Google、DuckDuckGo、iso.org、webstore.ansi.org の確認と www.ibm.com の 403 は回避していません。権利者でないサイトにある ISO や JIS の本文、HP のマニュアルの写しは使っていません。
