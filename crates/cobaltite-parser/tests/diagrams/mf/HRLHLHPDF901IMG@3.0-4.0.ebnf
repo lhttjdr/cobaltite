@@ -4,6 +4,7 @@ versions: 2.1-4.0
 # 2.1 to 2.3: lrpdf901.gif, the same bytes as the image of 3.0
 image: 3.0 | lrpdf901
 image: 4.0 | lrpdf901
+# 3.0 and 4.0: Enterprise Developer only; HRLHLHPDF902 of Visual COBOL 3.0 and 4.0 shows HRLHLHPDF901IMG of 5.0 (the spec without @), with the mnemonic-name (T0393, 2026-12-25).
 place: procedure
 template: {}
 also: linkage | 01 DN1 PIC X. 01 DN2 PIC X(4).

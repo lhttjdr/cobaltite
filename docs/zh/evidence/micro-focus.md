@@ -877,6 +877,14 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 - 它们的图片与 Eclipse 的字节相同，只有 3.0 的九张和 4.0 的五张例外（`HRLHLHPDF306IMG`、`901`、`902`、`C19`、`C20` 等），这些在同版本的 Eclipse 页面中画的是 `lrpdf…`。
 - 未按字节比较：较旧的 Visual Studio 目录（2.3 Update 2 到 4.0 的 VS2012、VS2013、VS2015，5.0 到 8.0 的 VS2017，8.0 的 VS2019）；它们的页面列表与 Eclipse 相同。
 
+Enterprise Developer 和 Visual COBOL 的 3.0 到 5.0 有几张图画法不同，Enterprise Developer 5.0 的 Eclipse 手册还有两处错误（T0393，2026-12-25）。各规格的 `#` 行写明某版本依据哪本手册，`crates/cobaltite-parser/tests/diagrams/mf-ja-editions-differs.tsv` 中 3.0 到 5.0 的各行都已注明。
+
+- 读过的目录：ED30 和 ED40 的 `tocView.html`，VC30 和 VC40 的 `tocViewVC.html`，ED50 和 VC50 的 `mf-toc.html`（都在 `https://www.amc.rocketsoftware.co.jp/manuals/` 下）。
+- ENTRY 格式 1：Visual COBOL 3.0 和 4.0 显示 5.0 的 `HRLHLHPDF901IMG`，带助记名；Enterprise Developer 3.0 和 4.0 画的是 `lrpdf901`，不带助记名。
+- READ：`HRLHLHPDFB02` 在 Visual COBOL 中是 READ，在 Enterprise Developer 3.0 到 5.0 中是 RAISE；Enterprise Developer 3.0 和 4.0 在 `HRLHLHPDFB03` 中画 READ（`lrpdfb06` 到 `lrpdfb10`）。
+- Enterprise Developer 5.0（Eclipse）：目录中 READ 一项链接到旧的 RAISE 页面，所以 READ 只在其 Visual Studio 2019 手册中；该目录不提供 `lrpdfb17` 和 `lrpdf915`（404），Visual COBOL 5.0 提供这两张图，字节与 4.0 相同。
+- THREAD-LOCAL-STORAGE（`HRLHLHPDF304`）：2.1 到 4.0 显示 `lrpdf325`，字节与 5.0 的 `HRLHLHPDF325IMG` 相同。
+
 2.3、2.3 Update 1 和 2.3 Update 2 的指令页面在少数规则上不同，`MF:2.3`、`MF:2.3U1` 和 `MF:2.3U2` 都按各自的页面处理（T0389，2026-12-24）。方法：`ED23/html/`、`ED23U1/html/` 和 `VC23U2/Eclipse/` 中由 HRCDRHCDIR0W 链接的 349 个页面，比较其语法、默认值和 `$SET` 字段；措辞和只涉及 IL 的改动不计。决定规则的页面在 `reference/micro-focus/visual-cobol-2.3-ja/`。
 
 - `DBSPACE"MIXED"` 首见于 2.3 Update 1（`ED23` 与 `ED23U1` 的 HRCDRHCDIR2J）；测试 `micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`options.rs`）和 `dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`micro_focus_dbcs.rs`）。

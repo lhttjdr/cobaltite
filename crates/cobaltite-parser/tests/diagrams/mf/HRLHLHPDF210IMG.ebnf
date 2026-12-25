@@ -5,6 +5,7 @@ versions: 2.1-12.0
 image: 3.0 | lrpdf210
 image: 4.0 | HRLHLHPDF210IMG
 image: 5.0 | HRLHLHPDF210IMG
+# 4.0 and 5.0: HRLHLHPDF209 shows the GIF HRLHLHPDF210IMG-low (the same bytes in Enterprise Developer 4.0 and Visual COBOL 4.0 and 5.0), the older drawing which the next line describes; 6.0 to 11.0 have a PNG, so the bytes cannot be compared (T0393, 2026-12-25).
 # the older drawings put EXTERNAL and DYNAMIC in braces inside the box of MF, which would leave no ASSIGN without MF; taken as the brackets of 6.0 to 11.0. They write file-name without a number.
 place: file-control
 select:

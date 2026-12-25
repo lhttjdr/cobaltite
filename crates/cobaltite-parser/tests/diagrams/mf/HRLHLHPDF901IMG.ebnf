@@ -1,6 +1,7 @@
 id: HRLHLHPDF901IMG
 page: HRLHLHPDF902 ENTRY 文, format 1
 versions: 5.0-12.0
+# 3.0 and 4.0: HRLHLHPDF902 of Visual COBOL 3.0 and 4.0 shows this picture, with the mnemonic-name (the same bytes as 5.0); Enterprise Developer 3.0 and 4.0 draw lrpdf901, without it (the @3.0-4.0 spec). This spec does not name 3.0 and 4.0 yet: naming them makes the mnemonic-name a sentence of level 19 and drops the strict gap of the known line below (T0393, 2026-12-25; left for after T0480, as it changes MF_COVERAGE and MF_STRICT of tests/diagrams.rs).
 # 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF and the line of icons as a box; it has no period after the statement, as lrpdf901 of 3.0 and 4.0, and is written with it
 place: procedure
 template: {}
