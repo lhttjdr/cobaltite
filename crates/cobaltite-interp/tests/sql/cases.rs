@@ -3534,7 +3534,9 @@ fn var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c() {
 
 /// Pro*COBOL: a group of EXEC SQL VAR ... IS VARRAW or LONG VARRAW, a length item and the data (Programmer's Guide
 /// 10.2, 4-6, 4-8; 23, 4.1.2.22), gets a RAW as its bytes, with no conversion (Table 4-9 on 4-31), and their number in
-/// its length item, as a `PIC X(n)` host variable of VARRAW does; bytes longer than its data are refused (T0517).
+/// its length item, as a `PIC X(n)` host variable of VARRAW does. Bytes longer than its data are cut, see
+/// `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`: here, without an indicator and with MODE=ORACLE, that is
+/// refused as for a text (4-20, 5-5).
 #[test]
 fn varraw_groups_get_bytes_table_4_9_4_1_2_22() {
     let program = |rows: &str| -> (String, String) {
@@ -3556,10 +3558,122 @@ IF LG-ARR(1:3) = X\"00FF01\" DISPLAY \"LG BYTES\" END-IF.";
     // Five bytes for the four of the data of RG.
     let (toml, source) = program("{ hex = '4142434445' }, { hex = '00' }");
     let (_, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
-    assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" is too long for :RG, which has 4 bytes of VARRAW")), "{result:?}");
+    let without_indicator = "which has 4 bytes and no indicator: the Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE";
+    assert!(result.as_ref().is_err_and(|e| e.contains(&format!("\"ABCDE\" for :RG, {without_indicator}"))), "{result:?}");
     let (toml, source) = program("{ hex = '00' }, { hex = '4142434445' }");
     let (_, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
-    assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" is too long for :LG, which has 4 bytes of LONG VARRAW")), "{result:?}");
+    assert!(result.as_ref().is_err_and(|e| e.contains(&format!("\"ABCDE\" for :LG, {without_indicator}"))), "{result:?}");
+}
+
+/// Pro*COBOL (T0518): a RAW longer than its host variable of EXEC SQL VAR ... IS VARRAW (a `PIC X(n)` and a group of
+/// a length item and the data), RAW, LONG RAW or LONG VARRAW, which gets its bytes with no conversion (Programmer's
+/// Guide 10.2, Table 4-9 on 4-31). "If a value is truncated when fetched into a host variable, no error is generated.
+/// In all cases a WARNING will be signalled" (4-18): it is cut to the bytes which fit, SQLWARN0 and SQLWARN1 are 'W'
+/// and SQLSTATE 01004 (8-6, Table 8-1), and the indicator gets "the original length of the column value" (4-19). With
+/// DBMS=V7 or V8 "your program does not consider truncation to be an error" (7-4). Refused as for a text: without an
+/// indicator with MODE=ORACLE (4-20 against 5-5), a host table without an indicator table with DBMS=V7 or V8 (7-4
+/// against 10-6 of the guide of 8.0.5), and a block which gives such bytes (26, 6.1.3.2, 6.5.2: SQLWARN not told).
+/// Fewer bytes than a fixed RAW or LONG RAW: the point USQ070, see `raw_shorter_than_a_fixed_raw_usq070`.
+#[test]
+fn raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4() {
+    let program = |into: &str, data: &str, procedure: &str| -> String {
+        let data = format!(
+            "EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+01 VR PIC X(6). EXEC SQL VAR VR IS VARRAW(4) END-EXEC.
+01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+01 RW PIC X(4). EXEC SQL VAR RW IS RAW(4) END-EXEC.
+01 LW PIC X(4). EXEC SQL VAR LW IS LONG RAW(4) END-EXEC.
+01 LG. 05 LG-LEN PIC S9(9) COMP. 05 LG-ARR PIC X(4). EXEC SQL VAR LG IS LONG VARRAW(4) END-EXEC.
+01 I1 PIC S9(4) COMP. 01 I2 PIC S9(4) COMP. 01 I3 PIC S9(4) COMP. 01 I4 PIC S9(4) COMP. 01 I5 PIC S9(4) COMP.
+01 SHOWN PIC -(4)9.
+{data}
+EXEC SQL END DECLARE SECTION END-EXEC."
+        );
+        let procedure = format!(
+            "{procedure}EXEC SQL SELECT A, B, C, D, E INTO {into} FROM T END-EXEC.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN \" \" SQLWARN0 \" \" SQLSTATE.
+IF (VR(1:2) = X\"0004\" OR VR(1:2) = X\"0400\") AND VR(3:4) = \"ABCD\" DISPLAY \"VR ABCD\" END-IF.
+MOVE RG-LEN TO SHOWN. DISPLAY \"RG\" SHOWN \" \" RG-ARR.
+DISPLAY \"RW \" RW \" LW \" LW.
+MOVE LG-LEN TO SHOWN. DISPLAY \"LG\" SHOWN \" \" LG-ARR.
+DISPLAY I1 I2 I3 I4 I5."
+        );
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let five = "{ hex = '4142434445' }";
+    let toml = format!("[[sql]]\nstatement = 'SELECT A, B, C, D, E INTO ... FROM T'\nrows = [[{five}, {five}, {five}, {five}, {five}]]\n");
+    let with_indicators = ":VR:I1, :RG:I2, :RW:I3, :LW:I4, :LG:I5";
+    let cut = "CODE    0 W 01004\nVR ABCD\nRG    4 ABCD\nRW ABCD LW ABCD\nLG    4 ABCD\n";
+    let oracle = |given: &[&str]| Some(OracleOptions::of(&[&given.iter().map(|g| g.to_string()).collect::<Vec<_>>()]).unwrap());
+    // Each cut with the indicator (MODE=ORACLE, DBMS=NATIVE, the defaults), and with DBMS=V7.
+    for options in [Some(OracleOptions::default()), oracle(&["DBMS=V7"])] {
+        let (out, result, _) = outcome_with(&toml, &program(with_indicators, "", ""), options);
+        assert_eq!((out.as_str(), result), (format!("{cut}+0005+0005+0005+0005+0005\n").as_str(), Ok(0)), "{options:?}");
+    }
+    // Four bytes are no truncation: the indicators get 0.
+    let four = toml.replace("4142434445", "41424344");
+    let (out, result, _) = outcome_with(&four, &program(with_indicators, "", ""), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0));
+    assert!(out.starts_with("CODE    0 ") && out.ends_with("\nVR ABCD\nRG    4 ABCD\nRW ABCD LW ABCD\nLG    4 ABCD\n+0000+0000+0000+0000+0000\n") && !out.contains("01004"), "{out}");
+    // Without indicators: no error with MODE=ANSI (4-20, 14-22) or DBMS=V7 (7-4), an error with MODE=ORACLE.
+    let without = ":VR, :RG, :RW, :LW, :LG";
+    for options in [oracle(&["MODE=ANSI"]), oracle(&["DBMS=V7"])] {
+        let (out, result, _) = outcome_with(&toml, &program(without, "", ""), options);
+        // SQLSTATE in SQLEXT is not looked at here: with MODE=ANSI the program has its own SQLSTATE variable.
+        let rest = cut.split_once("\n").unwrap().1;
+        assert_eq!(result, Ok(0), "{options:?}");
+        assert!(out.starts_with("CODE    0 W ") && out.ends_with(&format!("\n{rest}+0000+0000+0000+0000+0000\n")), "{options:?}: {out:?}");
+    }
+    let (out, result, _) = outcome_with(&toml, &program(without, "", ""), Some(OracleOptions::default()));
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" for :VR, which has 4 bytes and no indicator: the Pro*COBOL Programmer's Guide says on page 4-20")), "{result:?}");
+    // A host table without an indicator table, with DBMS=V7: the guides do not agree (7-4; 8.0.5, 10-6).
+    let table = "01 TB PIC X(4) OCCURS 2. EXEC SQL VAR TB IS RAW(4) END-EXEC.";
+    let table_toml = format!("[[sql]]\nstatement = 'SELECT A INTO ... FROM T'\nrows = [[{five}], [{five}]]\n");
+    let source = program(with_indicators, table, "EXEC SQL SELECT A INTO :TB FROM T END-EXEC. DISPLAY \"NOT HERE\". ");
+    let (out, result, _) = outcome_with(&table_toml, &source, oracle(&["DBMS=V7"]));
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" for :TB(1), which has 4 bytes and no indicator: with DBMS=V7 or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4")), "{result:?}");
+    // A block which gives five bytes to the VARRAW group.
+    let block_toml = "[[sql]]\nstatement = 'EXECUTE BEGIN :RG:I2 := F; END;'\nsqlcode = 0\nsets = { RG = { hex = '4142434445' } }\n";
+    let source = program(with_indicators, "", "MOVE 1 TO RG-LEN. MOVE \"A\" TO RG-ARR. EXEC SQL EXECUTE BEGIN :RG:I2 := F; END; END-EXEC. DISPLAY \"NOT HERE\". ");
+    let (out, result, _) = outcome_with(block_toml, &source, Some(OracleOptions::default()));
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the block gives \"ABCDE\" to :RG, which has 4 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2")), "{result:?}");
+}
+
+/// Pro*COBOL (T0518): a RAW, or a text as a column of characters gives it, of fewer bytes than a fixed host variable of
+/// EXEC SQL VAR ... IS RAW or LONG RAW. RAW is
+/// "fixed-length binary data" which gets the bytes with no conversion (Programmer's Guide 10.2, 4-6, Table 4-9 on
+/// 4-31), but no page tells what the rest of the host variable gets then (4-18 and 4-19 only tell of a longer value):
+/// the point USQ070, refused at every level, as SQLLIB decides it and no allowed source can be measured for it.
+/// VARRAW, whose length field tells how many bytes there are, takes it.
+#[test]
+fn raw_shorter_than_a_fixed_raw_usq070() {
+    let source = |var: &str| {
+        let data = format!("01 RW PIC X(4) VALUE \"WXYZ\". EXEC SQL VAR RW IS {var}(4) END-EXEC.\n01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n\
+             EXEC SQL SELECT A INTO :RG FROM T END-EXEC. DISPLAY RG-LEN.\nEXEC SQL SELECT A INTO :RW FROM T END-EXEC. DISPLAY \"NOT HERE \" RW.\n"
+        )
+    };
+    // Two bytes of a RAW, and a text of two characters, as a column of VARCHAR2 gives it.
+    for row in ["{ hex = '4142' }", "'AB'"] {
+        let toml = format!("[[sql]]\nstatement = 'SELECT A INTO ... FROM T'\nrows = [[{row}]]\n").repeat(2);
+        for var in ["RAW", "LONG RAW"] {
+            for argument in [None, Some("USQ070=unguaranteed"), Some("USQ=measured")] {
+                let run = || outcome_with(&toml, &source(var), Some(OracleOptions::default()));
+                let (out, result, _) = match argument {
+                    Some(a) => with_unspecified(a, run),
+                    None => run(),
+                };
+                assert_eq!(out, "+0002\n", "{row} {var} {argument:?}");
+                let failed = result.unwrap_err();
+                let place = format!("not supported: 2 bytes for :RW, which has 4 bytes of {var}, as the Pro*COBOL Programmer's Guide (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19)");
+                assert!(failed.contains(&place) && failed.ends_with(&unspecified_text("USQ070", argument)), "{row} {var} {argument:?}: {failed}");
+            }
+        }
+    }
 }
 
 /// Pro*COBOL with little-endian rules: the length field of EXEC SQL VAR ... IS VARCHAR and the like in a binary item

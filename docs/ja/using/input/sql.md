@@ -172,9 +172,12 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
   - GET DESCRIPTOR DATA はそのバイトを `EXEC SQL VAR ... IS RAW` などのホスト変数に渡します。そのような項目から別の種類のホスト変数へ、または別の TYPE の項目からそのようなホスト変数へは拒否します：点 `USQ071`（[規定のない動作](../../unspecified-behaviour.md#exec-sql-の点)）。
   - テスト：`tests/oracle/ansiraw-get.cbl` と TYPE_CODE=ANSI の `ansiraw-get-ansi.cbl`（run、コンパイル、Java、答え）、`tests/oracle-sjis/raw-descriptor-long.cbl`（JA16SJIS のデータベースで LONG と並べて）、`ansi_raw_items_without_data_10_12_4_31`（インタープリターと Java）。
 - SELDVTYP が VARRAW（15）、RAW（23）、LONG RAW（24）、LONG VARRAW（95）の Method 4 の SQLDA のバッファは、RAW の列のバイトを EXEC SQL VAR の形式で受け取ります。「These codes determine how Oracle data is converted when stored in the data buffers」（10.2、11-7。11-12 ページの表 11-2）だからです。後で SELDVTYP 1 で FETCH すると 16 進文字を受け取ります（T0525。`tests/oracle/sqldaraw.cbl`、run、コンパイル、Java、答え）。T0525 より前はこれらのバッファも 16 進文字を受け取っていました。
-- `VARRAW` や `LONG VARRAW` の集団項目（長さ項目とデータ、10.2、4-6、4-8。23、4.1.2.22）は、バイトを受け取り、その数を長さ項目に受け取ります。データベースでも答えの `{ hex = ... }` でも同じで、`PIC X(n)` のホスト変数と同じです。データ部より長いバイトは拒否します（T0517。`crates/cobaltite-interp/tests/sql/cases.rs` の `varraw_groups_get_bytes_table_4_9_4_1_2_22`、run と Java、`varmf.cbl`）。
+- `VARRAW` や `LONG VARRAW` の集団項目（長さ項目とデータ、10.2、4-6、4-8。23、4.1.2.22）は、バイトを受け取り、その数を長さ項目に受け取ります。データベースでも答えの `{ hex = ... }` でも同じで、`PIC X(n)` のホスト変数と同じです（T0517。`crates/cobaltite-interp/tests/sql/cases.rs` の `varraw_groups_get_bytes_table_4_9_4_1_2_22`、run と Java、`varmf.cbl`）。
 - テスト：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、カーソル、カーソル変数、RETURNING ... INTO、LONG RAW から LONG VARRAW、VARRAW の DUMP）、`tests/oracle-refused` の `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed`、`raw-block`（run、コンパイル、Java）、`sql/oracle.rs` の `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
-- 未対応：答えの `{ hex = ... }` と同じく、固定長 `RAW` ホスト変数と長さが違う RAW、および `VARRAW` のデータ部より長い RAW は拒否します（プログラムはエラーで止まります）。そのとき Oracle がどうするかは T0501 では調べていません。
+- ホスト変数より長い RAW（`VARRAW` や `LONG VARRAW` のデータ部、固定長の `RAW` や `LONG RAW`）は、入るバイトまで切り詰め、エラーにしません。SQLWARN0 と SQLWARN1 は 'W'、SQLSTATE は 01004 になり、標識変数には列の値の長さが入ります（10.2、4-18、4-19。DBMS=V7 または V8 では 7-4）。テキストと同じです（T0518）。
+  - テキストと同じく拒否するもの：MODE=ORACLE で標識変数がないとき（4-20 と 5-5 が食い違う）、DBMS=V7 または V8 で標識変数の表がないホスト表（7-4 と 8.0.5 の 10-6 が食い違う）、そのようなバイトを返すブロック（26、6.1.3.2、6.5.2 は SQLWARN を述べていない）。
+  - テスト：`crates/cobaltite-interp/tests/sql/cases.rs` の `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run と Java）、`tests/oracle` の `rawcut.cbl`（データベースと答え：run、コンパイル、Java）。
+- 固定長の `RAW` や `LONG RAW` のホスト変数より少ないバイトの RAW またはテキスト（VARCHAR2 の列が返すものなど）は点 `USQ070` で、どのレベルでも拒否します。ホスト変数の残りが何になるかをどのページも述べていないためです（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)。テスト `raw_shorter_than_a_fixed_raw_usq070` と `tests/oracle-refused` の `raw-shorter` と `raw-shorter-text`）。
 
 `EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。
 

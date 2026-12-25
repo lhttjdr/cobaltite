@@ -1,0 +1,16 @@
+SQLCODE        0 ROWS        1
+SQLCODE        0 ROWS        1
+WARN [WW]
+VR [ABCD]
+RG        4 [ABCD]
+RW [ABCD]
+LG        4 [ABCD]
+I1        5
+I2        5
+I3        5
+I4        5
+SQLCODE        0 ROWS        1
+SQLCODE        0 ROWS        1
+RW [WXY`]
+I3        0
+SQLCODE        0 ROWS        0
