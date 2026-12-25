@@ -795,9 +795,10 @@ Object COBOL 4.1 (`MF:OC4.1`) has a procedure of its own (2.3 of its fhname):
 - only the first element, by `dd_` or `DD_` with `.` written `_`, and with `ASSIGN TO EXTERNAL` by the element
   alone;
 - a name which starts with the separator, `-` or a digit is not mapped;
-- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen, of which only "the last element
-  of the filename following the final hyphen is significant", not what file it is; and `dd_` and `DD_` both set,
-  to different paths.
+- an EXTERNAL name is mapped by what follows its final hyphen ("only the last element of the filename following
+  the final hyphen is significant", 2.3.2), so `UT-S-MASTER` is at `dd_MASTER`;
+- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen which no variable maps, as the page
+  does not tell what file it is then; and `dd_` and `DD_` both set, to different paths.
 
 COBOL 3.2 (`MF:3.2`) has a procedure of its own too, on UNIX: "Operation" in chapter 11, External File-name Mapping,
 p. 51 of the Micro Focus COBOL System Reference Volume 1 (HP B2433-90044, Issue 2 April 1994, the book which `main.1`
@@ -806,7 +807,9 @@ substance, with these differences:
 
 - Several paths in a value are apart by `:`, looked for in turn, a leading `:` being the current directory; a file
   in none is opened, or made, in the first ("it will be created in the first directory in the search sequence";
-  "If no file is found, the first directory is used if a file is to be created", p. 72).
+  "If no file is found, the first directory is used if a file is to be created", p. 72). The search is the same for every open mode, EXTEND
+  included: p. 72 gives it without a mode; p. 51 says multiple paths are "for files OPENed for INPUT or I/O", but its
+  next sentence makes them for OUTPUT too.
 - `ASSIGN TO EXTERNAL`: the variable is what follows the final hyphen (`a-b-c-defg` is at `dd_defg`, then `defg`).
 - `$` first forces the mapping: `"$file1"` is at `dd_file1` or `DD_file1`, and without them the OPEN gives 35 ("file
   not found"), as the page says the unmapped name is not looked for.
@@ -831,6 +834,7 @@ Refused with `MF:3.2`, at the OPEN, saying why:
   COBDATA, as p. 72 does not tell whether COBDATA also applies to it; COBDATA which does not begin with `:` ("the
   search will not work").
 - `%NLS%`, `&` at the start of a value (index and data apart) and pipes (`<`, `>`, `|`), which are not done here.
+- The external file mapper (`environment_mapper`, HRRTRHRTCF06), of which no page of 3.2 tells.
 - A variable which `setenv` of the run-time configuration file gives another value than the environment had: those
   values "override values already set in the environment" (p. 19 of Volume 2), while the mapping looks at `dd_`
   environment variables before those of cobconfig.

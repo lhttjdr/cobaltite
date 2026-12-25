@@ -1846,13 +1846,15 @@ mod tests {
         assert!(matches!(at("A/B/f", false, false, V::Level12, &both), Err(Unlocated::Refused(r)) if r.contains("every element")));
         assert_eq!(at("A/f", false, false, V::Level12, &both), Ok("x/f".into()));
         // Object COBOL 4.1 (2.3 of fhname): the first element, dd_ or DD_ with `.` written `_`; not a name starting
-        // with a digit; $ and an EXTERNAL name with a hyphen refused.
+        // with a digit; $ refused.
         let oc = env(&[("DD_F_DAT", "o"), ("dd_A", "x"), ("dd_1A", "n")]);
         assert_eq!(at("F.DAT", false, false, V::ObjectCobol, &oc), Ok("o".into()));
         assert_eq!(at("A/B", false, false, V::ObjectCobol, &oc), Ok("x/B".into()));
         assert_eq!(at("1A", false, false, V::ObjectCobol, &oc), Ok("1A".into()));
         assert!(matches!(at("$A", false, false, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("2.3 of fhname")));
-        assert!(matches!(at("UT-A", false, true, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("final")));
+        // EXTERNAL: by what follows the final hyphen (2.3.2 of fhname); refused when nothing maps it.
+        assert_eq!(at("UT-S-A", false, true, V::ObjectCobol, &oc), Ok("x".into()));
+        assert!(matches!(at("UT-B", false, true, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("final")));
         let clash = env(&[("dd_K", "a"), ("DD_K", "b")]);
         assert!(matches!(at("K", false, false, V::ObjectCobol, &clash), Err(Unlocated::Refused(r)) if r.contains("both")));
     }
@@ -1947,6 +1949,10 @@ mod tests {
         };
         refused(elsewhere(Some(true)), "that of UNIX");
         refused(elsewhere(None), cobaltite_rules::Platform::HOW_TO_SET);
+        // The external file mapper, which only Windows has and no page of 3.2 tells of (HRRTRHRTCF06).
+        let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
+        refused(on("f", false, V::Cobol32, &[], &[], &mapper), "external file mapper");
+        refused(on("f", false, V::Level10, &[], &[], &mapper), "name the product, as MF:3.2 or MF:OC4.1");
         // Level 10 alone: the same file by both, or refused.
         let ten = |name: &str, env: Env| on(name, false, V::Level10, env, &[], &c);
         assert_eq!(ten("F", &[]), ok("F"));
@@ -2759,6 +2765,12 @@ fn cobol32_path(
     readable: &dyn Fn(&std::path::Path) -> bool,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let no = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
+    if c.mapper {
+        return Err(no(format!(
+            "as the run-time configuration file turns on the external file mapper (environment_mapper, HRRTRHRTCF06), \
+             of which no page of COBOL 3.2 tells ({PAGE_32}; ch 26 of Vol 2, B2433-90046)"
+        )));
+    }
     match windows {
         Some(false) => {}
         Some(true) => {
@@ -3196,8 +3208,10 @@ fn mapping_value(name: &str, element: &str, value: std::ffi::OsString) -> Result
 
 /// The mapping of Object COBOL 4.1 (2.3 of fhname): the first element alone, by `dd_` or `DD_` and it with `.`
 /// written `_`, and for ASSIGN TO EXTERNAL by itself ("Filename literals" in the search order of 2.3.2). A name
-/// which starts with the separator, a hyphen or a digit is not mapped. Of `$` the page tells nothing, and of an
-/// external name only that what follows its last hyphen "is significant", not what file it is: those are refused.
+/// which starts with the separator, a hyphen or a digit is not mapped. Of `$` the page tells nothing: refused. Of an
+/// external name, whose whole word the IR gives, "only the last element of the filename following the final hyphen is
+/// significant" (2.3.2): it is mapped by that, and one with a hyphen which nothing maps is refused, as the page does
+/// not tell which file is opened then.
 fn object_cobol_mapped(
     name: &str,
     separator: char,
@@ -3205,31 +3219,40 @@ fn object_cobol_mapped(
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let refused = |why: &str| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
-    if name.starts_with([separator, '-']) || name.starts_with(|c: char| c.is_ascii_digit()) {
+    if name.starts_with([separator, '-']) {
         return Ok(name.into());
     }
     if name.split(separator).any(|e| e.starts_with('$')) {
         return refused("with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)");
     }
-    if external && name.contains('-') {
-        return refused(
-            "assigned to EXTERNAL with a hyphen: of such a name \"only the last element of the filename following the final \
-             hyphen is significant\" in Object COBOL 4.1 (2.3.2 of fhname), which does not tell what file it is",
-        );
-    }
-    let (first, rest) = name.split_once(separator).map_or((name, None), |(f, r)| (f, Some(r)));
+    let hyphen = external && name.contains('-');
+    let key = if hyphen { name.rsplit('-').next().unwrap_or_default() } else { name };
+    let (first, rest) = key.split_once(separator).map_or((key, None), |(f, r)| (f, Some(r)));
     let variable = first.replace('.', "_");
-    let value = match (found(&format!("dd_{variable}")), found(&format!("DD_{variable}"))) {
-        (Some(a), Some(b)) if a != b => {
-            return refused(&format!(
-                "as dd_{variable} and DD_{variable} are both set, to different paths, and Object COBOL 4.1 recognizes both \
-                 without telling which wins (2.3 of fhname)"
-            ))
+    let value = if key.starts_with(|c: char| c.is_ascii_digit()) || variable.is_empty() {
+        None
+    } else {
+        match (found(&format!("dd_{variable}")), found(&format!("DD_{variable}"))) {
+            (Some(a), Some(b)) if a != b => {
+                return refused(&format!(
+                    "as dd_{variable} and DD_{variable} are both set, to different paths, and Object COBOL 4.1 recognizes \
+                     both without telling which wins (2.3 of fhname)"
+                ))
+            }
+            (Some(v), _) | (None, Some(v)) => Some(v),
+            (None, None) => external.then(|| found(&variable)).flatten(),
         }
-        (Some(v), _) | (None, Some(v)) => Some(v),
-        (None, None) => external.then(|| found(&variable)).flatten(),
     };
-    let Some(value) = value else { return Ok(name.into()) };
+    let Some(value) = value else {
+        if hyphen {
+            return refused(&format!(
+                "assigned to EXTERNAL with a hyphen, and no variable of {variable} maps it: of such a name \"only the last \
+                 element of the filename following the final hyphen is significant\" in Object COBOL 4.1 (2.3.2 of \
+                 fhname), which does not tell which file is opened then"
+            ));
+        }
+        return Ok(name.into());
+    };
     let value = mapping_value(name, first, value)?;
     Ok(match rest {
         Some(rest) => format!("{value}{separator}{rest}").into(),

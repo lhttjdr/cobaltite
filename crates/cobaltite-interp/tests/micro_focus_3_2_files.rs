@@ -78,6 +78,17 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
     assert_eq!(opened("\"$G32\"", &[]), "35\n");
     assert_eq!(opened("\"in.txt\"", &[("COBDATA", &format!(":{d}/none:{d}"))]), "00\nabc\n");
     assert_eq!(opened_by("\"D32/in.txt\"", &[("dd_D32", &d)], "INPUT", "MF:10", Some(Platform::Unix)), "00\nabc\n");
+    // EXTEND with a path list: looked for in turn, as for any mode ("If the file-name is not found ... the search
+    // continues with the next directory", p. 72 of Vol 2: BB243390046.15153/72), so the file of the second path grows.
+    std::fs::write(dir.join("ext.txt"), "abc\n").unwrap();
+    let extended = opened_by("\"L32/ext.txt\"", &[("dd_L32", &format!("{d}/none:{d}"))], "EXTEND", "MF:3.2", Some(Platform::Unix));
+    assert_eq!(extended, "00\n");
+    assert_eq!(std::fs::read_to_string(dir.join("ext.txt")).unwrap(), "abc\nnew\n");
+    // ASSIGN TO EXTERNAL with hyphens, by what follows the final one, in 3.2, Object COBOL 4.1 (2.3.2 of fhname) and
+    // level 10 alone, which maps it as both do.
+    for syntax in ["MF:3.2", "MF:OC4.1", "MF:10"] {
+        assert_eq!(opened_by("EXTERNAL UT-S-MASTER", &[("dd_MASTER", &file)], "INPUT", syntax, Some(Platform::Unix)), "00\nabc\n", "{syntax}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -100,6 +111,9 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
     has(opened("\"$H32/x\"", &[]), "no file-name");
     // EXTERNAL with a hyphen which nothing maps, or a $ variable.
     has(opened("EXTERNAL UT-NONE32", &[]), "final hyphen");
+    for syntax in ["MF:OC4.1", "MF:10"] {
+        has(opened_by("EXTERNAL UT-S-NONE41", &[], "INPUT", syntax, Some(Platform::Unix)), "final hyphen");
+    }
     has(opened("EXTERNAL UT-Z32", &[("$Z32", "a")]), "$filename environment variables");
     // Not done here.
     has(opened("\"%NLS%P32\"", &[]), "National Language Support");
@@ -123,12 +137,13 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
 /// $COBDIR/etc/cobconfig; its `setenv` maps a file. One which gives a variable another value than the environment has
 /// is refused, as those values "override values already set in the environment" (BB243390046.15153/19) while the
 /// mapping looks at dd_ environment variables first (BB243390044.15145/51). Level 10 alone, with only the file of 3.2,
-/// is refused. Each case is a run of its own ([`cobconfig_of_cobol_3_2_run`]), as the file is read once.
+/// is refused, and so is the external file mapper with 3.2. Each case is a run of its own ([`cobconfig_of_cobol_3_2_run`]), as the
+/// file is read once.
 #[test]
 fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
     let dir = folder("cobconfig");
     std::fs::write(dir.join("cobconfig"), format!("setenv dd_C32 {}/in.txt\n", dir.display())).unwrap();
-    let run = |syntax: &str, environment: Option<&str>| {
+    let run_with = |syntax: &str, environment: Option<&str>, mapper: bool| {
         let mut command = std::process::Command::new(std::env::current_exe().unwrap());
         command
             .args(["--exact", "cobconfig_of_cobol_3_2_run", "--ignored", "--nocapture", "--test-threads=1"])
@@ -140,6 +155,11 @@ fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
             .env_remove("DD_C32")
             .env_remove("COBDATA")
             .env_remove("MAINFRAME_FLOATING_POINT");
+        if mapper {
+            let file = dir.join("mapper.cfg");
+            std::fs::write(&file, "set environment_mapper=TRUE\n").unwrap();
+            command.env("COBCONFIG", file).env("COBALTITE_PLATFORM", "windows");
+        }
         if let Some(value) = environment {
             command.env("dd_C32", value);
         }
@@ -148,6 +168,7 @@ fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
         let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
         shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr)))
     };
+    let run = |syntax: &str, environment: Option<&str>| run_with(syntax, environment, false);
     assert_eq!(run("MF:3.2", None), "00 abc");
     let refused = run("MF:3.2", Some("elsewhere"));
     assert!(refused.starts_with("not supported: the file C32, as dd_C32 is set in the environment") && refused.contains("override values already set"), "{refused}");
@@ -155,6 +176,10 @@ fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
     assert_eq!(run("MF:3.2", Some(&format!("{}/in.txt", dir.display()))), "00 abc");
     let refused = run("MF:10", None);
     assert!(refused.contains("name the product, as MF:3.2 or MF:OC4.1"), "{refused}");
+    // The external file mapper, which the configuration of Windows can turn on (HRRTRHRTCF06), and no page of 3.2
+    // tells of: refused at the OPEN.
+    let refused = run_with("MF:3.2", None, true);
+    assert!(refused.starts_with("not supported: the file C32, as the run-time configuration file turns on the external file mapper"), "{refused}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -169,7 +194,8 @@ fn cobconfig_of_cobol_3_2_run() {
                   OPEN INPUT F READ F DISPLAY S ' ' R CLOSE F STOP RUN.\n";
     let syntax = std::env::var("COBALTITE_SYNTAX").unwrap();
     let mut out = Vec::new();
-    let shown = match run(&lowered(source, &syntax, Some(Platform::Unix)).unwrap(), &mut out, &mut Vec::new()) {
+    let platform = if std::env::var("COBALTITE_PLATFORM").is_ok_and(|p| p == "windows") { Platform::Windows } else { Platform::Unix };
+    let shown = match run(&lowered(source, &syntax, Some(platform)).unwrap(), &mut out, &mut Vec::new()) {
         Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
         Err(Failure::Program { text, .. }) => text,
         Err(e) => e.to_string(),

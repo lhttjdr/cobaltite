@@ -1592,10 +1592,10 @@ class CobolFile {
         return value;
     }
 
-    /** As `object_cobol_mapped` of cobaltite-runtime. */
+    /** As `object_cobol_mapped` of cobaltite-runtime: an external name by what follows its final hyphen (2.3.2 of fhname). */
     private String objectCobolMapped(String name, char separator) {
         String refused = "not supported: the file " + name + ", ";
-        if (!name.isEmpty() && (name.charAt(0) == separator || name.charAt(0) == '-' || (name.charAt(0) >= '0' && name.charAt(0) <= '9'))) {
+        if (!name.isEmpty() && (name.charAt(0) == separator || name.charAt(0) == '-')) {
             return asGiven(name);
         }
         for (String element : name.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1)) {
@@ -1603,29 +1603,34 @@ class CobolFile {
                 throw new IllegalStateException(refused + "with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)");
             }
         }
-        if (mappedExternally && name.contains("-")) {
-            throw new IllegalStateException(refused + "assigned to EXTERNAL with a hyphen: of such a name \"only the last element of the"
-                    + " filename following the final hyphen is significant\" in Object COBOL 4.1 (2.3.2 of fhname), which does not tell"
-                    + " what file it is");
-        }
-        int at = name.indexOf(separator);
-        String first = at < 0 ? name : name.substring(0, at);
+        boolean hyphen = mappedExternally && name.contains("-");
+        String key = hyphen ? name.substring(name.lastIndexOf('-') + 1) : name;
+        int at = key.indexOf(separator);
+        String first = at < 0 ? key : key.substring(0, at);
         String variable = first.replace('.', '_');
-        String lower = setVariable("dd_" + variable);
-        String upper = setVariable("DD_" + variable);
-        if (lower != null && upper != null && !lower.equals(upper)) {
-            throw new IllegalStateException(refused + "as dd_" + variable + " and DD_" + variable + " are both set, to different paths,"
-                    + " and Object COBOL 4.1 recognizes both without telling which wins (2.3 of fhname)");
-        }
-        String value = lower != null ? lower : upper;
-        if (value == null && mappedExternally) {
-            value = setVariable(variable);
+        String value = null;
+        if (!variable.isEmpty() && !(key.charAt(0) >= '0' && key.charAt(0) <= '9')) {
+            String lower = setVariable("dd_" + variable);
+            String upper = setVariable("DD_" + variable);
+            if (lower != null && upper != null && !lower.equals(upper)) {
+                throw new IllegalStateException(refused + "as dd_" + variable + " and DD_" + variable + " are both set, to different paths,"
+                        + " and Object COBOL 4.1 recognizes both without telling which wins (2.3 of fhname)");
+            }
+            value = lower != null ? lower : upper;
+            if (value == null && mappedExternally) {
+                value = setVariable(variable);
+            }
         }
         if (value == null) {
+            if (hyphen) {
+                throw new IllegalStateException(refused + "assigned to EXTERNAL with a hyphen, and no variable of " + variable + " maps it: of"
+                        + " such a name \"only the last element of the filename following the final hyphen is significant\" in Object COBOL"
+                        + " 4.1 (2.3.2 of fhname), which does not tell which file is opened then");
+            }
             return asGiven(name);
         }
         value = mappingValue(name, first, value);
-        return at < 0 ? value : value + separator + asGiven(name.substring(at + 1));
+        return at < 0 ? value : value + separator + asGiven(key.substring(at + 1));
     }
 
     /** As `mapped_by` of cobaltite-runtime. */

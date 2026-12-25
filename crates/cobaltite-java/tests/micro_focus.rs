@@ -1468,3 +1468,30 @@ fn filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51() {
         assert!(errors.iter().any(|e| e.contains(&error)), "{syntax}: {errors:?}");
     }
 }
+
+/// ASSIGN TO EXTERNAL with hyphens in Object COBOL 4.1, the same in Java as in the interpreter: mapped by what follows
+/// the final hyphen ("only the last element of the filename following the final hyphen is significant", 2.3.2 of
+/// fhname), by `dd_` and the name alone.
+#[test]
+fn external_names_of_object_cobol_4_1() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-oc41", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("in.txt"), "abc\n").unwrap();
+    std::env::set_var("dd_MFJOC1", dir.join("in.txt"));
+    std::env::set_var("MFJOC2", dir.join("in.txt"));
+    let names = [("F", "EXTERNAL UT-S-MFJOC1"), ("G", "EXTERNAL UT-MFJOC2")];
+    let select = names.iter().map(|(f, to)| format!("SELECT {f} ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S.")).collect::<Vec<_>>();
+    let files = names.iter().map(|(f, _)| format!("FD {f}.\n01 R{f} PIC X(3).")).collect::<Vec<_>>();
+    let procedure = names
+        .iter()
+        .map(|(f, _)| format!("OPEN INPUT {f} DISPLAY S IF S = '00' READ {f} DISPLAY R{f} CLOSE {f} END-IF."))
+        .collect::<Vec<_>>()
+        .join(" ")
+        + " STOP RUN.";
+    let group = vec![with_files("OC41EXT", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", &procedure)];
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    rules.syntax = Some("MF:OC4.1".to_string());
+    common::with_rules(rules, || check_groups_by("mf-oc41-external", &[group], &[], Dialect::MicroFocus));
+    let _ = std::fs::remove_dir_all(&dir);
+}

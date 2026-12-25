@@ -1060,6 +1060,12 @@ mod tests {
         assert!(matches!(path(Some(true), Edition::Cobol32, &[("COBDIR", "c:\\win")]), Err(r) if r.contains("that of UNIX")));
         assert_eq!(path(Some(true), Edition::Cobol32, &[("COBDIR", "c:\\none")]), Ok(None));
         assert!(matches!(path(None, Edition::Cobol32, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        // Level 10 alone on Windows, where 3.2 is not told, and where the platform is not known.
+        assert!(matches!(path(Some(true), Edition::Level10, &[("COBDIR", "c:\\win")]), Err(r) if r.contains("that of UNIX") && r.contains("level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:OC4.1")));
+        assert_eq!(path(Some(true), Edition::Level10, &[("COBDIR", "c:\\none")]), Ok(None));
+        assert!(matches!(path(None, Edition::Level10, &[("COBDIR", "/old")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        assert!(matches!(path(None, Edition::Level10, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        assert_eq!(path(None, Edition::Level10, &[("COBDIR", "/none")]), Ok(None));
     }
 
     /// `setenv` values "override values already set in the environment" (p. 19 of B2433-90046): those which had another

@@ -568,13 +568,14 @@ impl Lowerer<'_> {
         }
         // In the characters of the program, as literals and items are (8.11.1 of prnals).
         let text = |t: &str| Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?));
-        // [MF] COBOL 3.2, and level 10 alone, which may be it, map an external name by what follows its final hyphen, but
-        // do not tell which file is opened when nothing maps it (ch 11, p. 51 of the System Reference Vol 1, B2433-90044):
-        // the mapping takes the whole word (`cobol32_path` of cobaltite-runtime).
+        // [MF] COBOL 3.2 and Object COBOL 4.1 (and level 10 alone, which is one of them) map an external name by what
+        // follows its final hyphen, but do not tell which file is opened when nothing maps it (ch 11, p. 51 of the System
+        // Reference Vol 1, B2433-90044; 2.3.2 of fhname of 4.1): the mapping takes the whole word (`cobol32_path` and
+        // `object_cobol_mapped` of cobaltite-runtime).
         let whole = micro_focus && {
             use cobaltite_runtime::files::MappingVersion as V;
             let version = V::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
-            matches!(version, V::Cobol32 | V::Level10)
+            matches!(version, V::Cobol32 | V::Level10 | V::ObjectCobol)
         };
         if is_external {
             let word = upper(&name);
