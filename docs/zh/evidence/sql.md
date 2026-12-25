@@ -689,7 +689,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Pro\*COBOL Programmer's Guide，8.3.4.5 "SQLERRD"："SQLERRD(1) This field is reserved for future use. SQLERRD(2) This field is reserved for future use."，(4)、(6) 同样，见 8.0.5、9.2、10.2、11.1、11.2、12.1、12.2、19（p. 8-9）、23（p. 8-9）和 26；日文版 19 与 26，GUID-FC85E714。Programmer's Guide to the Oracle Precompilers 1.8 第 8 章 "SQLERRD" 相同。
   - 图 8-2 声明 `SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL`，没有 VALUE。SQLERRD(3) 是处理的行数，SQLERRD(5) 是解析错误偏移（19，8.3.3.4）。
   - 曾提议在 Oracle Database Free 上用 Pro\*C 预编译器观察 SQLLIB 写入的值，未被采纳：预编译器不是允许的来源（用户，2026-12-25），因此没有 `measured` 级别。
-  - 完整记录（包括 Db2 for z/OS 方面的 SQLERRD(1)）见提交 a626b523a（分支 t0473-sqlerrd1，docs/evidence/README.md）。
+  - 完整记录（包括 Db2 for z/OS 方面的 SQLERRD(1)）见[检索记录](README.md#sqlerrd1procobol-与-db2-for-zost04732026-12-25)。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

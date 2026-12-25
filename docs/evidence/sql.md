@@ -685,7 +685,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - Pro\*COBOL Programmer's Guide, 8.3.4.5 "SQLERRD": "SQLERRD(1) This field is reserved for future use. SQLERRD(2) This field is reserved for future use.", likewise (4) and (6), in 8.0.5, 9.2, 10.2, 11.1, 11.2, 12.1, 12.2, 19 (p. 8-9), 23 (p. 8-9) and 26; Japanese 19 and 26, GUID-FC85E714. The same in the Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, "SQLERRD".
   - Figure 8-2 declares `SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL` without VALUE. SQLERRD(3) is the rows processed and SQLERRD(5) the parse error offset (19, 8.3.3.4).
   - Running the Pro\*C precompiler on Oracle Database Free to see what SQLLIB writes was proposed and declined: the precompiler is no allowed source (user, 2026-12-25), so there is no `measured` level.
-  - The full record, with the Db2 for z/OS side of SQLERRD(1), is commit a626b523a (branch t0473-sqlerrd1, docs/evidence/README.md).
+  - The full record, with the Db2 for z/OS side of SQLERRD(1), is in [the search records](README.md#sqlerrd1-procobol-and-db2-for-zos-t0473-2026-12-25).
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

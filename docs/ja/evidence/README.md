@@ -1035,3 +1035,26 @@ LINKAGE SECTION と EXTERNAL レコード以外のレコードがどこに置か
 - Visual COBOL と Enterprise Developer の HRLHLHPDF40R、Net Express 4.0、Server Express 2.0、Object COBOL 4.1 の lrpdf4：`NEXT` と `START OF` は LINKAGE SECTION と EXTERNAL レコードではレベル 01 の項目の先頭から、それ以外では DATA DIVISION または LOCAL-STORAGE SECTION の先頭から数えます。
 - ALIGN（HRCDRHCDIR14）はレベル 01 と 77 の項目を境界に置くだけで、レコードの間に何があるかは述べていません。
 - `LENGTH OF`：項目の「the size of the storage allocated for」（HRLHLHPDF40R、lrpdf4）、特殊レジスタ：「the current number of bytes of storage used by」（HRLHLHCLANU020、lrclan）。どちらも `OCCURS` を持つ項目には触れていません。
+
+## SQLERRD(1)：Pro\*COBOL と Db2 for z/OS（T0473、2026-12-25）
+
+Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers 1.8 から Pro\*COBOL 26 までのどのガイドも "This field is reserved for future use" と書き、`SQLERRD(2)`、`(4)`、`(6)` も同じです。`SQLERRD(5)` は解析エラーのオフセットです。Db2 for z/OS については、[todo.md](../todo.md) に記した矛盾が Db2 12 にも Db2 13 にもあります。SQL Reference の表は `SQLERRD(1)` と `SQLERRD(2)` のそれぞれが静的スクロール可能カーソルの行数を持つと言い、Application Programming and SQL Guide は 2 つを合わせてダブルワードの値とし、`SQLERRD(1)` を上位ワードとしています。
+
+見つかったもの：
+
+- Pro\*COBOL の "SQLERRD" の節（8.3.4.5）："SQLERRD(1) This field is reserved for future use. SQLERRD(2) This field is reserved for future use."。Programmer's Guide 8.0.5、9.2、10.2、11.1、11.2、12.1、12.2、19（p. 8-9）、23（p. 8-9）、26、および Programmer's Guide to the Oracle Precompilers 1.8（`ch08.htm`、"SQLERRD"）。日本語版 19 と 26：「このフィールドは、将来の使用に備えて確保されています。」（`error-handling-and-diagnostics.html`、GUID-FC85E714-9147-4B58-A6FD-D54FA4710920）。図 8-2 は `05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL.` を VALUE なしで宣言しています。
+- Pro\*COBOL 19、8.3.3.4 "Parse Error Offset"："an offset is stored in the SQLCA variable SQLERRD(5)"。1.8 `ch08.htm`："SQLERRD(5) This field holds an offset that specifies the character position at which a parse error begins"。
+- Db2 12 SQL Reference SC27-8859-02、表 236 "Fields of SQLCA"（p. 2423）：SQLERRD(1) "For a sensitive static cursor, contains the number of rows in a result table when the cursor position is after the last row (that is, when SQLCODE is equal to +100)"。SQLERRD(2) も同じ文です。FETCH 文（pp. 2040–2041）："The number of rows of the result table are returned in the SQLERRD1 and SQLERRD2 fields of the SQLCA"（AFTER、LAST、ABSOLUTE、RELATIVE）。
+- Db2 12 Application Programming and SQL Guide SC27-8845-02、"Determining the number of rows in the result table for a static scrollable cursor"（p. 763）："SQLERRD(1) and SQLERRD(2) together form a double-word value that contains the number of rows in the result table"。その C の例は `sqlerrd[0]` を "High-order word"、`sqlerrd[1]` を "Low-order word" として表示します。同じ章の OPEN 後の属性："These two fields together contain a double-word integer"。`GET DIAGNOSTICS ... DB2_NUMBER_ROWS` は DECIMAL(31,0) です。
+- Db2 13 オンライン（ibm.com/docs、2026-12-25）："Description of SQLCA fields"（`db2-for-zos/13?topic=sqlca-description-fields`）と AP Guide のページ（`SSEPEK_13.0.0/apsg/src/tpc/db2z_determinenumberrowsstaticscrollablecursor.html`）に同じ 2 つの文があります。
+- Micro Focus OpenESQL、"The SQLCA Data Structure"（Visual COBOL 12.0 iaf1742952518103、Enterprise Developer 10.0 dlo1743377749588）："SQLERRD(1) SQL server error number. SQLERRD(2) SQL server severity."（対応済み：拒否、`openesql.md`）。
+
+検索したがそれ以上の答えがなかったもの（2026-12-25）：
+
+- ローカルの `reference/`：`oracle/` の `SQLERRD` を含むすべてのファイル（Pro\*COBOL ガイド 8.0.3 から 26 の英語版と日本語版、Pro\*C 19、Precompilers 1.8、Pro\*COBOL 1.8 supplement）と `micro-focus/`（NE 3.0 から VC/ED 12.0 の OpenESQL、COBSQL、PROCOB のページ）；`ibm/db2-zos-12-*.pdf`（すべての `SQLERRD(1)`、`SQLERRD1`、`DB2_NUMBER_ROWS`）。Db2（DB2 ECM、HCO）の SQLCA の SQLERRD(3) 以外を説明する Micro Focus のページはありません。
+- ibm.com/docs：Db2 10 の `SSEPEK_10.0.0/sqlref/src/tpc/db2z_sqlcafields.html` はタイトルだけを返しました。
+- WebSearch：`"SQLERRD(1)" "SQLERRD(2)" "double-word" OR "doubleword" scrollable cursor number of rows result table`：Db2 10 と 12 の AP Guide のページ（en、es、zh、ja）、Db2 for i のフィールドの説明（OPEN 後の SQLERRD(2)、別製品）、CLI のページ。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Bing：`"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`：無関係な結果。
+  - DuckDuckGo：画像による確認、通過せず。
+  - Yahoo! JAPAN：`SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`：Db2 12 の日本語の AP Guide のページ（同じ文）と Oracle のプリコンパイラ・ガイド。Db2 の 2 つの文を両立させるものはありません。
