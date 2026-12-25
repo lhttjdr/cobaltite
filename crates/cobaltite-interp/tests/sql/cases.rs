@@ -1334,6 +1334,39 @@ fn blocks_of_pl_sql() {
     assert!(shown.1.as_ref().is_err_and(|e| e.contains("as 3 elements of the host table are passed to the block")), "{shown:?}");
 }
 
+/// Pro*COBOL: the program sets the length field of a VARCHAR before a block of PL/SQL (Pro*COBOL Programmer's Guide 10.2,
+/// 6-1, 6-2, 6-8), and "Pro*COBOL reads the value of the length field and uses that many characters of the string field"
+/// (4-21). One which is negative or more than the declared length of the string field is refused before the block or CALL
+/// is executed, also for EXEC SQL VAR ... IS VARCHAR (4-35). It is no point of the policy: with `unguaranteed` the same (T0571).
+#[test]
+fn a_length_field_out_of_range_before_a_block_6_1() {
+    let options = || Some(OracleOptions::of(&[&["VARCHAR=YES".to_string()]]).unwrap());
+    let toml = format!("{}{}", answer("EXECUTE BEGIN p(...", "sqlcode = 0"), answer("CALL p(...", "sqlcode = 0"));
+    let program = |set: &str, statement: &str| {
+        let procedure = format!("DISPLAY 'BEFORE'. {set} EXEC SQL {statement} END-EXEC. DISPLAY 'AFTER' SQLCODE.");
+        source(&procedure).replace("\nPROCEDURE DIVISION.", "\n01 VE PIC X(22). EXEC SQL VAR VE IS VARCHAR(20) END-EXEC.\nPROCEDURE DIVISION.")
+    };
+    for name in ["V", "VE"] {
+        for statement in [format!("EXECUTE BEGIN p(:{name}); END;"), format!("CALL p(:{name})")] {
+            for n in [-1i16, 0, 20, 21] {
+                // The rules of IBM: the high-order byte of the length field first.
+                let set = if name == "V" { format!("MOVE {n} TO V-L.") } else { format!("MOVE X'{:04X}' TO VE(1:2).", n as u16) };
+                let run = || outcome_with(&toml, &program(&set, &statement), options());
+                for (level, (out, result, d)) in [("refuse", run()), ("unguaranteed", with_unspecified("unguaranteed", run))] {
+                    let what = format!("{statement} with {n}, {level}");
+                    if (0..=20).contains(&n) {
+                        assert_eq!((out.as_str(), result), ("BEFORE\nAFTER+0000000000\n", Ok(0)), "{what}");
+                        continue;
+                    }
+                    let why = if name == "V" { "the length of V is not from 0 to 20".to_string() } else { format!("the length field of VE is {n}, which is not from 0 to 20") };
+                    assert_eq!((out.as_str(), result), ("BEFORE\n", Err(why)), "{what}");
+                    assert!(d.statements().iter().all(|s| s.code.is_none()), "{what}: {:?}", d.statements());
+                }
+            }
+        }
+    }
+}
+
 /// Pro*COBOL with `plsql = "interpreter"` of `[database]`: the interpreter of PL/SQL executes the
 /// blocks, as Oracle AI Database 26ai Free does them (apps/cobaltite-cli/tests/oracle/plsql.cbl),
 /// of the version of `kind`, not of the release of Pro*COBOL; without `connect` the answers have

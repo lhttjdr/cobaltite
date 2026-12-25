@@ -91,6 +91,13 @@ pub struct Bind {
     pub value: Option<Chars>,
     /// What the database takes it as.
     pub kind: BindKind,
+    /// The declared length in bytes of the host variable of a text (`BindKind::Text`) which is a
+    /// `PIC X`, up to which a block of PL/SQL or CALL can give it a value, also where the one which
+    /// goes in is shorter, as its trailing blanks do not go (Pro*COBOL Programmer's Guide 10.2,
+    /// VARCHAR2 on 4-7 and 4-8, 4-23; T0571). 0 where only the value sizes the bind: a VARCHAR,
+    /// whose length field the program sets to its maximum before the block (6-1, 6-2, 6-8), and
+    /// the other kinds.
+    pub declared: u32,
 }
 
 impl Bind {
@@ -1566,7 +1573,7 @@ mod tests {
     fn texts_are_bytes_of_the_connection_guid_372a5104() {
         let national = |t: &str| {
             let mut out = String::new();
-            bind_json(&Bind { value: Some(national_chars(t)), kind: BindKind::National }).write(&mut out);
+            bind_json(&Bind { value: Some(national_chars(t)), kind: BindKind::National, declared: 0 }).write(&mut out);
             out
         };
         // A national text, of PIC N, is the bytes of its AL16UTF16 in the log, ASCII too (T0282).

@@ -278,6 +278,44 @@ it goes to the answers of the description of the input; a statement without an a
           (ORA-01460, ORA-01461), but takes it from the JDBC driver into a LONG or CLOB column.
       - At a database in JA16SJIS the JDBC driver needs orai18n.jar for a text of more than 16383
         characters in a block, and fails with ORA-17056 without it. With it Java gives the same as run.
+      - In a block or CALL a `PIC X` with PICX=VARCHAR2 is bound by its declared length where that is
+        longer than its value, at most 32767 bytes (32766 with NLS_LANG in JA16SJIS or UTF8, 32764 in
+        AL32UTF8; T0571): Oracle gives an output host variable up to its declared length (Programmer's
+        Guide 10.2, VARCHAR2 on 4-7 and 4-8), while its trailing blanks do not go in (4-23).
+        - So is a `PIC X` which EXEC SQL VAR makes a text without a length field (VARCHAR2, STRING),
+          whatever PICX is.
+        - A VARCHAR is bound by the length in its length field, which the program must set to the
+          declared length before the block (6-1, 6-2, 6-8).
+        - CALL ... INTO gives its host variable, a VARCHAR too whatever its length field has, at most
+          4000 bytes: a function which returns more is ORA-06502, whatever the size of the bind
+          (measured on Oracle Database Free 23.26.4, MAX_STRING_SIZE=STANDARD).
+      - What happens now to a VARCHAR whose length field is not the declared length:
+        - Shorter, and the block gives a value longer than the bind above (at least 8191 characters):
+          the point USQ056 where NLS_LANG is another set than that of the database
+          (`a_text_bind_cut_usq056_with_the_database_t0506`), ORA-06502 where it is the same
+          (`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`). A value which the bind
+          holds comes back whole.
+        - Negative, or more than the declared length: refused before the block or CALL, and nothing is
+          executed. It is no point of the policy (`a_length_field_out_of_range_before_a_block_t0571`,
+          tests/oracle.rs; `a_length_field_out_of_range_before_a_block_6_1`, cobaltite-interp and Java).
+      - Also in a block or CALL:
+        - A PIC N is still bound by its value, and the interpreter of PL/SQL still has the 8191 characters.
+        - Tests: `a_text_bind_of_a_block_has_the_declared_length_t0571` (tests/oracle.rs, run and Java)
+          and `a_text_bind_of_a_block_has_the_declared_length_4_8` (cobaltite-description).
+      - The size of a bind, not its value, decides how long an expression with it can be in SQL (T0623,
+        measured on Oracle Database Free 23.26.4, MAX_STRING_SIZE=STANDARD). With a bind of more than
+        4000 bytes in the database character set, `:1 || x` gives up to 32767 bytes. With a smaller one
+        `||` is ORA-01489 above 4000 bytes, and RPAD cuts its result to 4000 without an error.
+        - run binds a text or PIC N, NULL too, as one of more than 4000 bytes, and a CHARF as a CHAR of
+          its host variable: n bytes, counted as n of the widest characters of NLS_LANG, times 3 at a
+          database in AL32UTF8 and 2 at one in JA16SJIS if NLS_LANG is another set.
+        - Java binds with the same sizes in a query, INSERT, a host table, RETURNING, and for the items of
+          an ANSI descriptor or an SQLDA, NULL too.
+        - Not yet in Java: in a SQL statement inside a PL/SQL block a short text is a bind of its value, so
+          that Java gives ORA-01489, or a text cut to 4000 bytes, where run gives the longer one. So does
+          SQL outside a block for a CHARF of 1001 to 2000 bytes which are no valid UTF-8, with NLS_LANG and
+          database in AL32UTF8.
+        - Test: `the_declared_size_of_a_text_bind_t0623` (tests/oracle.rs), which pins these two gaps too.
       - Tests: `a_shared_cursor_with_binds_of_other_lengths_t0605` and
         `a_text_in_the_set_of_the_database_t0605` (tests/oracle.rs; the second in one, two and
         three byte characters at databases in AL32UTF8 and JA16SJIS).

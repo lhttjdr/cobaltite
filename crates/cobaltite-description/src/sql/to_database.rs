@@ -311,12 +311,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The value of a bind of `kind`. A PIC N item is a national text: it is a host variable of
         // its own (its kind is `National`), as a descriptor refuses it as DATA for every TYPE
         // (`ansi_external`) and the SQLDA of Method 4 has no PIC N buffers.
-        let bind_of = |v: Option<&HostSent>, kind: BindKind| -> Done<Bind> {
-            let Some(v) = v else { return Ok(Bind { value: None, kind }) };
+        let bind_of = |v: Option<&HostSent>, kind: BindKind, declared: u32| -> Done<Bind> {
+            let Some(v) = v else { return Ok(Bind { value: None, kind, declared }) };
             match &v.bytes {
-                _ if v.national => Ok(Bind { value: Some(national_chars(&v.text)), kind: BindKind::National }),
-                Some(b) => Ok(Bind { value: Some(b.clone()), kind }),
-                None if v.text.is_ascii() => Ok(Bind { value: Some(Chars::from(v.text.as_str())), kind }),
+                _ if v.national => Ok(Bind { value: Some(national_chars(&v.text)), kind: BindKind::National, declared: 0 }),
+                Some(b) => Ok(Bind { value: Some(b.clone()), kind, declared }),
+                None if v.text.is_ascii() => Ok(Bind { value: Some(Chars::from(v.text.as_str())), kind, declared }),
                 // Only the text of a LOB of the answers is no bytes of an item, which no database gets.
                 None => wrong(format!("not supported with a database: a text which is not the bytes of a host variable: {text}")),
             }
@@ -331,7 +331,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             values
                 .chunks(n)
                 .zip(kinds)
-                .map(|(elements, &kind)| elements.iter().map(|(_, v)| bind_of(v.as_ref(), kind)).collect::<Done<Vec<Bind>>>())
+                .map(|(elements, &kind)| elements.iter().map(|(_, v)| bind_of(v.as_ref(), kind, 0)).collect::<Done<Vec<Bind>>>())
                 .collect::<Done<_>>()?
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
@@ -350,7 +350,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let mut column = Vec::new();
                     for j in 0..k {
                         let one = if h.occurs.is_some() && table_n.is_some() { h.occurrence(j as u64 + 1) } else { (*h).clone() };
-                        column.push(Bind { value: Some(Chars::from(self.handle_of(&one)?.to_string())), kind });
+                        column.push(Bind { value: Some(Chars::from(self.handle_of(&one)?.to_string())), kind, declared: 0 });
                     }
                     columns.push(column);
                     at += k;
@@ -372,15 +372,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     (None, Some(ExternalType::Number | ExternalType::Varnum)) => BindKind::Number,
                     (None, _) => BindKind::of_number(self.is_number(h)),
                 };
+                // A VARCHAR has the length which its length field has before the block (6-1, 6-2, 6-8).
+                let varchar = matches!(h.value, HostValue::Varying { .. }) || h.external.as_ref().is_some_and(|e| e.kind.varying().is_some());
+                let declared = if kind == BindKind::Text && !varchar { self.declared(h)? } else { 0 };
                 let mut column = Vec::new();
                 for (j, (_, v)) in values[at..at + k].iter().enumerate() {
                     let bind = match (&h.external, v) {
                         (Some(e), Some(_)) if e.kind.is_raw() => {
                             let one = if k > 1 { h.occurrence(j as u64 + 1) } else { (*h).clone() };
                             let (data, _) = self.external_data(&one, e)?;
-                            Bind { value: Some(Chars::from(data.iter().map(|b| format!("{b:02X}")).collect::<String>())), kind }
+                            Bind { value: Some(Chars::from(data.iter().map(|b| format!("{b:02X}")).collect::<String>())), kind, declared: 0 }
                         }
-                        _ => bind_of(v.as_ref(), kind)?,
+                        _ => bind_of(v.as_ref(), kind, declared)?,
                     };
                     column.push(bind);
                 }
@@ -693,7 +696,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2118, state: Some("24000".into()), message, ..Ending::default() }));
                     };
                     t = format!("{}ROWID = CHARTOROWID(:{}){}", &t[..from], given.len() + 1, &t[to..]);
-                    given.push(Bind { value: Some(Chars::from(rowid.as_str())), kind: BindKind::Text });
+                    given.push(Bind { value: Some(Chars::from(rowid.as_str())), kind: BindKind::Text, declared: 0 });
                 }
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
                 db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
@@ -729,7 +732,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) if variables.contains_key(&hosts[*i].name) => Bound::Cursor(variables[&hosts[*i].name].clone()),
                     Some(i) if hosts[*i].occurs.is_some() => Bound::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
                     Some(i) => Bound::One(binds[*i].clone()),
-                    None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number) }),
+                    None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number), declared: 0 }),
                 }).collect();
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
@@ -739,7 +742,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
-                            Some(Bound::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
+                            Some(Bound::One(Bind { value: Some(v), kind, .. })) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
                             Some(Bound::Table { .. } | Bound::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
                         };
                         // Its cursor variables are open, as `open_variables` takes them, with the
@@ -779,7 +782,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let mut given: Vec<Bind> = places.iter().map(|p| match p {
                     Some(i) => binds[*i].clone(),
-                    None => Bind { value: None, kind: BindKind::of_number(returns_number) },
+                    None => Bind { value: None, kind: BindKind::of_number(returns_number), declared: 0 },
                 }).collect();
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match executed_call(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
@@ -789,7 +792,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
-                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
+                            Some(Bind { value: Some(v), kind, .. }) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
                         };
                         Ok(Answer::of_database(row, sets(&at, &gave)?, Ending::default()))
                     }
@@ -1193,6 +1196,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Item(p) => matches!(self.m.kind(p), Kind::Number(_) | Kind::Floating(_)),
             HostValue::Varying { .. } => false,
         }
+    }
+
+    /// The declared length in bytes of the text of a host variable (`Bind::declared`, T0571): of a VARCHAR
+    /// that of its string field (Pro*COBOL Programmer's Guide 10.2, 4-21), else that of the item, for a
+    /// host table that of one element.
+    fn declared(&self, h: &Host<M::Place>) -> Done<u32> {
+        let bytes = match &h.value {
+            HostValue::Item(p) => self.m.size(p)?,
+            HostValue::Varying { text, .. } => self.m.size(text)?,
+        };
+        Ok(u32::try_from(bytes).unwrap_or(u32::MAX))
     }
 
     /// The CHAR which Pro*COBOL sends a host variable as, if it does (`BindKind::Char`): a `PIC X`

@@ -48,7 +48,7 @@ impl<'d> Inner<'d> {
 /// as its AL16UTF16 (`database::national_chars`).
 fn to_inner(b: &Bind) -> database::Bind {
     let chars = |t: &str| if b.kind == BindKind::National { database::national_chars(t) } else { Chars::utf8(t) };
-    database::Bind { value: b.value.as_deref().map(chars), kind: b.kind }
+    database::Bind { value: b.value.as_deref().map(chars), kind: b.kind, declared: 0 }
 }
 
 /// A text which the database in UTF-8 gave.
@@ -277,7 +277,7 @@ impl Sql for Inner<'_> {
     /// 23, chapter 7): USER, UID, SYS_GUID as RAWTOHEX (a RAW of 16 bytes) and
     /// SYS_CONTEXT(namespace, attribute).
     fn session(&mut self, ask: SessionAsk<'_>) -> Answered<SessionValue> {
-        let text_of = |v: &str| database::Bind { value: Some(Chars::utf8(v)), kind: BindKind::Text };
+        let text_of = |v: &str| database::Bind { value: Some(Chars::utf8(v)), kind: BindKind::Text, declared: 0 };
         let (text, binds): (&str, Vec<database::Bind>) = match ask {
             SessionAsk::User => ("SELECT USER FROM DUAL", vec![]),
             SessionAsk::Uid => ("SELECT UID FROM DUAL", vec![]),
@@ -984,7 +984,7 @@ impl Program {
             BindKind::National => Ok(database::national_chars(&t)),
             _ => self.chars(&t, "a value"),
         };
-        Ok(database::Bind { value: b.value.map(chars).transpose()?, kind: b.kind })
+        Ok(database::Bind { value: b.value.map(chars).transpose()?, kind: b.kind, declared: 0 })
     }
 
     /// An error of the interpreter, with its message in the character set of the program.
@@ -1020,7 +1020,7 @@ impl Program {
     /// The binds of the program for the database in UTF-8; a national text stays AL16UTF16.
     fn binds_in(self, binds: &[database::Bind]) -> database::Answered<Vec<database::Bind>> {
         let inward = |b: &database::Bind, c: &Chars| if b.kind == BindKind::National { Ok(c.clone()) } else { self.inward(c) };
-        binds.iter().map(|b| Ok(database::Bind { value: b.value.as_ref().map(|c| inward(b, c)).transpose()?, kind: b.kind })).collect()
+        binds.iter().map(|b| Ok(database::Bind { value: b.value.as_ref().map(|c| inward(b, c)).transpose()?, kind: b.kind, declared: 0 })).collect()
     }
 
     /// An error of the database in UTF-8, with its message in the character set of the program.
@@ -1398,7 +1398,7 @@ mod tests {
     #[test]
     fn the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104() {
         let mut db = Interpreted::new(None, 23).with_client(Some(Charset::ShiftJis { tilde: false }));
-        let mut binds = [database::Bind { value: None, kind: BindKind::Text }, database::Bind { value: Some(sjis("\u{3042}")), kind: BindKind::Text }];
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text, declared: 0 }, database::Bind { value: Some(sjis("\u{3042}")), kind: BindKind::Text, declared: 0 }];
         db.execute(&sjis("BEGIN :1 := :2 || '\u{3044}'; END;"), &mut binds).unwrap();
         assert_eq!(binds[0].value, Some(sjis("\u{3042}\u{3044}")));
         let e = db.execute(&sjis("BEGIN RAISE_APPLICATION_ERROR(-20001, '\u{3042}'); END;"), &mut []).unwrap_err();
@@ -1409,7 +1409,7 @@ mod tests {
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with("not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG")), "{e:?}");
         // X'85', which `decode` reads as U+FFFD as Oracle does, is refused too, in a value, and
         // in a text for the inner connection, as a piece of a CLOB (T0287 review L4).
-        let mut binds = [database::Bind { value: None, kind: BindKind::Text }, database::Bind { value: Some(Chars(vec![0x41, 0x85])), kind: BindKind::Text }];
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text, declared: 0 }, database::Bind { value: Some(Chars(vec![0x41, 0x85])), kind: BindKind::Text, declared: 0 }];
         let e = db.execute(&sjis("BEGIN :1 := :2; END;"), &mut binds).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.contains("it has bytes which are no character of it, in X'4185'")), "{e:?}");
         let program = Program(Some(Charset::ShiftJis { tilde: false }));
@@ -1419,12 +1419,12 @@ mod tests {
         let utf8 = Program(Some(Charset::Al32Utf8));
         assert_eq!(utf8.text(&Chars(vec![0x41, 0xEF, 0xBF, 0xBD])).ok().as_deref(), Some("A\u{FFFD}"));
         let mut db = Interpreted::new(None, 23).with_client(Some(Charset::UsAscii));
-        let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text, declared: 0 }];
         let e = db.execute(&Chars::utf8("BEGIN :1 := UNISTR('\\00E9'); END;"), &mut binds).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with("not supported: the character \u{e9} (U+00E9) in a value of the interpreter of PL/SQL")), "{e:?}");
         // Without NLS_LANG the texts are UTF-8.
         let mut db = Interpreted::new(None, 23);
-        let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text, declared: 0 }];
         db.execute(&Chars::utf8("BEGIN :1 := '\u{3042}'; END;"), &mut binds).unwrap();
         assert_eq!(binds[0].value, Some(Chars::utf8("\u{3042}")));
     }
@@ -1500,12 +1500,12 @@ mod tests {
     #[test]
     fn a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455() {
         let mut db = Interpreted::new(Some(Box::new(InSet("JA16SJIS"))), 23).with_client(Some(Charset::ShiftJis { tilde: false }));
-        let mut binds = [database::Bind { value: Some(sjis("ab  ")), kind: BindKind::Char(4) }, database::Bind { value: None, kind: BindKind::Number }];
+        let mut binds = [database::Bind { value: Some(sjis("ab  ")), kind: BindKind::Char(4), declared: 0 }, database::Bind { value: None, kind: BindKind::Number, declared: 0 }];
         db.execute(&sjis("BEGIN :1 := '\u{30A2}'; :2 := LENGTH(:1); END;"), &mut binds).unwrap();
         assert_eq!(binds[0].value, Some(sjis("\u{30A2}  ")));
         assert_eq!(binds[1].value, Some(sjis("3")));
         let mut db = Interpreted::new(Some(Box::new(InSet("JA16SJIS"))), 23);
-        let mut binds = [database::Bind { value: Some(Chars::utf8("ab  ")), kind: BindKind::Char(4) }];
+        let mut binds = [database::Bind { value: Some(Chars::utf8("ab  ")), kind: BindKind::Char(4), declared: 0 }];
         let e = db.execute(&Chars::utf8("BEGIN :1 := 'q'; END;"), &mut binds).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.contains("with NLS_LANG in AL32UTF8 and a database in JA16SJIS")), "{e:?}");
         assert_eq!(binds[0].value, Some(Chars::utf8("ab  ")));
@@ -1544,7 +1544,7 @@ mod tests {
     fn the_bytes_of_a_text_bind_guid_2a4c92cd() {
         let given = |db: &mut Interpreted, client: Option<Charset>, block: &str| {
             let text = client.map_or_else(|| Chars::utf8(block), |c| Chars(c.encode(block).unwrap()));
-            let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
+            let mut binds = [database::Bind { value: None, kind: BindKind::Text, declared: 0 }];
             db.execute(&text, &mut binds).map(|_| binds[0].value.as_ref().map_or(0, |c| c.0.len()))
         };
         let too_long = |r: database::Answered<usize>| matches!(r, Err(database::Failed::Database { code: 6502, .. }));
@@ -1572,7 +1572,7 @@ mod tests {
         let r = given(&mut db, ascii, &rpad(24573));
         assert!(cut(&mut db, r, 24573, 8191, 8191));
         assert!(too_long(given(&mut db, ascii, &rpad(24574))));
-        let mut binds = [Bound::One(database::Bind { value: None, kind: BindKind::Text })];
+        let mut binds = [Bound::One(database::Bind { value: None, kind: BindKind::Text, declared: 0 })];
         let r = db.execute_block(&Chars::utf8(&rpad(8192)), &mut binds).map(|_| if let Bound::One(b) = &binds[0] { b.value.as_ref().map_or(0, |c| c.0.len()) } else { 0 });
         assert!(cut(&mut db, r, 8192, 8191, 8191));
         // NLS_LANG in JA16SJISTILDE at JA16SJIS: 16382 bytes of the client, 32764 of PL/SQL.
@@ -1592,10 +1592,10 @@ mod tests {
         let mut db = Interpreted::new(Some(Box::new(InSet("JA16EUC"))), 23).with_client(euc);
         let e = given(&mut db, euc, &rpad(1)).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(not_sized)), "{e:?}");
-        let mut binds = [Bound::One(database::Bind { value: None, kind: BindKind::Text })];
+        let mut binds = [Bound::One(database::Bind { value: None, kind: BindKind::Text, declared: 0 })];
         let e = db.execute_block(&Chars::utf8(&rpad(1)), &mut binds).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(not_sized)), "{e:?}");
-        let mut binds = [database::Bind { value: Some(Chars::utf8("abc")), kind: BindKind::Text }, database::Bind { value: None, kind: BindKind::Number }];
+        let mut binds = [database::Bind { value: Some(Chars::utf8("abc")), kind: BindKind::Text, declared: 0 }, database::Bind { value: None, kind: BindKind::Number, declared: 0 }];
         db.execute(&Chars::utf8("DECLARE N NUMBER := LENGTH(:1); BEGIN :2 := N; END;"), &mut binds).unwrap();
         assert_eq!(binds[1].value, Some(Chars::utf8("3")));
     }

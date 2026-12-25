@@ -961,7 +961,8 @@ fn raw_route_scanner_rows_and_refusals_t0350() {
     let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawRoute").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
-    let raw = |n: usize| format!("UTL_RAW.CAST_TO_VARCHAR2(:{n})");
+    // With NVL to an empty text of a bind variable of its own, bound as one of more than 4000 bytes (T0623).
+    let raw = |n: usize| format!("NVL(UTL_RAW.CAST_TO_VARCHAR2(:{n}), :E{n})");
     let names: Vec<String> = (1..=10).map(|i| format!("A{i}")).collect();
     let ten = |wrapped: usize| {
         let marks: Vec<String> = (1..=10).map(|i| if i == wrapped { raw(i) } else { format!(":{i}") }).collect();
@@ -1041,6 +1042,8 @@ public class FixedChars {
         column("2000", false, true, charf("x", filled(2000, 0x20)), charf("y", filled(3, 0x20)));
         column("2500", false, true, charf("x", filled(2500, 0x20)));
         column("raw 2001", true, false, charf("x", filled(2001, 0x20)));
+        String wide = "\u3042".repeat(1000);
+        column("characters", false, true, charf(wide, wide.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         column("half", true, false, charf("x", filled(5, 0x82)));
         column("half kept", false, true, charf("x", filled(5, 0x82)));
         column("text", true, false, new CobolDatabase.Bind("x", "Text"));
@@ -1076,7 +1079,8 @@ public class RawReturning {
 
 /// T0352: a CHARF whose bytes go as they are (setCHAR where the charsets are equal, or the RAW of T0350 at JA16SJIS) is cast
 /// to `CHAR(n BYTE)`, n the most bytes of its rows, so that it compares blank-padded (SQL Language Reference 23, "Blank-Padded
-/// and Nonpadded Comparison Semantics"); ASCII goes by setFixedCHAR without a cast. Refused: more than the 2000 bytes of a CHAR
+/// and Nonpadded Comparison Semantics"); ASCII goes by setFixedCHAR without a cast, and so does, of any size, a text in AL32UTF8
+/// whose characters are its bytes (T0623). Refused: more than the 2000 bytes of a CHAR
 /// (SQL Language Reference 23, "CHAR Data Type"), and on the RAW route bytes which end with a JA16SJIS first byte alone, which
 /// Oracle Free 23.26.4 drops in that cast (tests/oracle-sjis `invalid-82`). A VARCHAR2 ("Text") is not cast.
 #[test]
@@ -1102,12 +1106,13 @@ fn charf_cast_to_char_and_its_refusals_t0352() {
         "2000: 2000 SELECT 1 FROM T WHERE C = CAST(:1 AS CHAR(2000 BYTE))".to_string(),
         format!("2500: {}", over(2500)),
         format!("raw 2001: {}", over(2001)),
+        "characters: 0 SELECT 1 FROM T WHERE C = :1".to_string(),
         "half: not supported in Java: the CHARF of the bind variable 1 ends with X'82', the first byte of a JA16SJIS character without \
          its second; its bytes go as RAW and are cast to a CHAR to be compared blank-padded, and Oracle Free 23.26 drops such a byte in \
          that cast, so the value stored would not be the bytes of the host variable (T0352)"
             .to_string(),
         "half kept: 5 SELECT 1 FROM T WHERE C = CAST(:1 AS CHAR(5 BYTE))".to_string(),
-        "text: 0 SELECT 1 FROM T WHERE C = UTL_RAW.CAST_TO_VARCHAR2(:1)".to_string(),
+        "text: 0 SELECT 1 FROM T WHERE C = NVL(UTL_RAW.CAST_TO_VARCHAR2(:1), :E1)".to_string(),
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected.iter().map(String::as_str).collect::<Vec<_>>());
     let _ = std::fs::remove_dir_all(&folder);
@@ -1173,6 +1178,12 @@ public class TextBind {
             chars.append(' ').append(CobolDatabase.textChars(s[0], s[1]));
         }
         System.out.println(chars);
+        int[][] given = {{1, 100, 1}, {1, 8191, 1}, {1, 8192, 1}, {1, 40000, 1}, {40000, 40000, 1}, {1, 16382, 2}, {1, 16383, 2}, {1, 40000, 2}, {32767, 40000, 2}, {1, 40000, 3}, {1, 40000, 4}, {9000, 0, 1}, {0, 9000, 1}};
+        StringBuilder block = new StringBuilder("given");
+        for (int[] s : given) {
+            block.append(' ').append(CobolDatabase.givenChars(s[0], s[1], s[2]));
+        }
+        System.out.println(block);
         System.out.println("cut sized " + CobolDatabase.mayBeCut("a".repeat(32764), "US7ASCII", 32767) + " " + CobolDatabase.mayBeCut("a".repeat(32767), "US7ASCII", 32767));
     }
 }
@@ -1211,6 +1222,8 @@ fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
         "DECLARE Q1 VARCHAR2(24573 BYTE) := :i1; BEGIN BEGIN Q1 := 'A'; END; :o1 := Q1; END;",
         // T0551: as `text_chars` of oracle.rs (`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`, cobaltite-description).
         "chars 8191 32767 32767 32768 8191 8192 16383 16384 10922 10923 40000 8191",
+        // T0571: as `given_chars` of oracle.rs (`a_text_bind_of_a_block_has_the_declared_length_4_8`, cobaltite-description).
+        "given 8191 8191 32767 32767 40000 8191 16383 16383 16384 10922 8191 32767 32767",
         "cut sized false true",
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected);
@@ -1266,8 +1279,8 @@ public class DbmsRoute {
 /// At a database in JA16SJIS, whose bytes the JDBC driver converts, Java reads a query with a LONG
 /// column and a cursor variable through DBMS_SQL (T0357): the block of a cursor variable has it
 /// as a local REF CURSOR, which after the block becomes a cursor of DBMS_SQL (TO_CURSOR_NUMBER,
-/// PL/SQL Packages and Types Reference 19, DBMS_SQL, GUID-C105E213) where DESCRIBE_COLUMNS
-/// (GUID-E7924792) finds CHAR data and else NUMBER columns only, defined there (DEFINE_COLUMN,
+/// PL/SQL Packages and Types Reference 19, DBMS_SQL, GUID-C105E213) where DESCRIBE_COLUMNS2
+/// (GUID-D78D23FA; names of up to 32767 bytes, those of DESCRIBE_COLUMNS, GUID-E7924792, have 32) finds CHAR data and else NUMBER columns only, defined there (DEFINE_COLUMN,
 /// GUID-7D8E4D94), a LONG too as a VARCHAR2, else a REF CURSOR again (TO_REFCURSOR, GUID-6006977D);
 /// each FETCH gets a row by a block, each text as UTL_RAW.CAST_TO_RAW (GUID-E837A246), a LONG with
 /// the column_error of COLUMN_VALUE (GUID-4BD2A96C), ORA-01406 above 32767 bytes. At a database,
@@ -1287,7 +1300,7 @@ fn dbms_sql_route_for_long_and_cursor_variables_t0357() {
     // The block: Q1 a local REF CURSOR on the first line, the conversion after the block, each mark once.
     assert!(lines[0].starts_with("DECLARE Q1 SYS_REFCURSOR; Q2 NUMBER := :i2; BEGIN BEGIN OPEN Q1 FOR SELECT T FROM X; Q2 := 1; END; DECLARE COBALTITE_N INTEGER;"), "{}", lines[0]);
     for part in [
-        " BEGIN IF Q1%ISOPEN THEN COBALTITE_N := DBMS_SQL.TO_CURSOR_NUMBER(Q1); DBMS_SQL.DESCRIBE_COLUMNS(COBALTITE_N, COBALTITE_C, COBALTITE_D);",
+        " BEGIN IF Q1%ISOPEN THEN COBALTITE_N := DBMS_SQL.TO_CURSOR_NUMBER(Q1); DBMS_SQL.DESCRIBE_COLUMNS2(COBALTITE_N, COBALTITE_C, COBALTITE_D);",
         " IF COBALTITE_D(COBALTITE_J).col_type IN (1, 8, 96) AND COBALTITE_D(COBALTITE_J).col_charsetform = 1 THEN COBALTITE_OK := TRUE;",
         " IF COBALTITE_D(COBALTITE_J).col_type = 2 THEN DBMS_SQL.DEFINE_COLUMN(COBALTITE_N, COBALTITE_J, COBALTITE_M); ELSE DBMS_SQL.DEFINE_COLUMN(COBALTITE_N, COBALTITE_J, COBALTITE_V, 32767); END IF; END LOOP;",
         " ELSE COBALTITE_R := DBMS_SQL.TO_REFCURSOR(COBALTITE_N); COBALTITE_N := NULL; COBALTITE_T := NULL; END IF; ELSE COBALTITE_R := Q1; END IF;",

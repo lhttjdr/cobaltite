@@ -101,6 +101,21 @@ plsql = "interpreter"
         - ブロックか CALL の 32767 バイトを超える CHARF。run は LONG として送ります：PL/SQL はその LENGTH を返し、LENGTHB は ORA-22998 です。
         - run が 32767 バイト以下でバインドし、データベースの文字集合では 32767 バイトを超えるテキスト。例：AL32UTF8 のデータベースでの JA16SJIS の半角カタカナ 10923 文字。Oracle は run ではこれを拒否しますが（ORA-01460、ORA-01461）、JDBC ドライバからは LONG 列や CLOB 列に受け付けます。
       - JA16SJIS のデータベースでは、ブロックの 16383 文字を超えるテキストに orai18n.jar が必要で、ないと JDBC ドライバが ORA-17056 で失敗します。あれば Java の結果は run と同じです。
+      - ブロックか CALL では、PICX=VARCHAR2 の `PIC X` の宣言の長さが値より長いとき、宣言の長さでバインドします（T0571、最大 32767 バイト。NLS_LANG が JA16SJIS か UTF8 なら 32766、AL32UTF8 なら 32764）。Oracle は出力ホスト変数に宣言の長さまでの値を与え（Programmer's Guide 10.2、VARCHAR2、4-7 と 4-8）、入力では末尾の空白を送らないためです（4-23）。
+        - EXEC SQL VAR で長さフィールドのないテキスト（VARCHAR2、STRING）にした `PIC X` も、PICX にかかわらず同じです。
+        - VARCHAR は長さフィールドにある長さでバインドします。プログラムはブロックの前にそれを宣言の長さにしなければなりません（6-1、6-2、6-8）。
+        - CALL ... INTO がホスト変数に与えるのは最大 4000 バイトです（VARCHAR でも、長さフィールドの値にかかわらず）。関数がそれより長い値を返すと、バインドの大きさにかかわらず ORA-06502 です（Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD で実測）。
+      - VARCHAR の長さフィールドが宣言の長さでないときの現在の動作：
+        - それより短く、ブロックの与える値が上のバインド（少なくとも 8191 文字）より長い場合：NLS_LANG がデータベースと異なる文字セットなら USQ056（`a_text_bind_cut_usq056_with_the_database_t0506`）、同じなら ORA-06502 です（`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`）。バインドに収まる値はそのまま全部戻ります。
+        - 負か、宣言の長さより大きい場合：ブロックや CALL の前に拒否し、何も実行しません。ポリシーの点ではありません（`a_length_field_out_of_range_before_a_block_t0571`、tests/oracle.rs。`a_length_field_out_of_range_before_a_block_6_1`、cobaltite-interp と Java）。
+      - ブロックか CALL では、さらに：
+        - PIC N は今も値でバインドし、PL/SQL インタプリタは今も 8191 文字です。
+        - テスト：`a_text_bind_of_a_block_has_the_declared_length_t0571`（tests/oracle.rs、run と Java）と `a_text_bind_of_a_block_has_the_declared_length_4_8`（cobaltite-description）。
+      - SQL でバインドを含む式がどこまで長くなれるかは、値ではなくバインドの大きさで決まります（T0623、Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD で実測）。データベース文字セットで 4000 バイトを超えるバインドなら、`:1 || x` は最大 32767 バイトになります。それより小さいと、`||` は 4000 バイトを超えると ORA-01489 になり、RPAD は結果をエラーなしに 4000 バイトに切ります。
+        - run はテキストと PIC N を（NULL も）4000 バイトを超えるバインドにし、CHARF をホスト変数の大きさの CHAR にします。n バイトは NLS_LANG のいちばん広い文字 n 個として数え、NLS_LANG がデータベース文字セットと違えば、AL32UTF8 のデータベースではさらに 3 倍、JA16SJIS では 2 倍です。
+        - Java は問い合わせ、INSERT、ホスト表、RETURNING で、また ANSI 記述子や SQLDA の項目（NULL も）で、同じ大きさにバインドします。
+        - Java ではまだの点：PL/SQL ブロックの中の SQL 文では、短いテキストはその値の大きさのバインドになります。そのため run が長いテキストを返すところで、Java は ORA-01489 か、4000 バイトに切ったテキストになります。NLS_LANG とデータベースがどちらも AL32UTF8 のとき、ブロックの外の SQL でも、正しい UTF-8 でない 1001 から 2000 バイトの CHARF は同じです。
+        - テスト：`the_declared_size_of_a_text_bind_t0623`（tests/oracle.rs）。この 2 つの差も固定しています。
       - テスト：`a_shared_cursor_with_binds_of_other_lengths_t0605` と `a_text_in_the_set_of_the_database_t0605`（tests/oracle.rs。後者は AL32UTF8 と JA16SJIS のデータベースで 1、2、3 バイトの文字を使います）。
       - テスト：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs、Oracle Database Free 23.26.4 で NLS_LANG を US7ASCII にして実測）。`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）と Java のプローブが大きさを確かめます。
     - プロシージャが PL/SQL の持つバイト数より長い値を返す CALL は、値が戻る前に未対応として拒否します（DPI-1037 と ORA-01406）。run と Java で同じです。ポリシーの点ではありません（既定のレベルと `unguaranteed` でテスト、T0533、テスト `a_text_bind_cut_usq056_with_the_database_t0506`、tests/oracle.rs）。

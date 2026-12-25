@@ -65,7 +65,7 @@ impl Schema for Oracle {
             return Ok(cols.clone());
         }
         let query = "SELECT COLUMN_NAME, DATA_TYPE, TO_CHAR(CHAR_LENGTH), TO_CHAR(DATA_LENGTH) FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = :1 AND OWNER = USER ORDER BY COLUMN_ID";
-        let binds = [Bind { value: Some(self.texts.put(&key)?), kind: BindKind::Text }];
+        let binds = [Bind { value: Some(self.texts.put(&key)?), kind: BindKind::Text, declared: 0 }];
         let texts = self.texts;
         let why = |e| why(texts, e);
         self.next += 1;
