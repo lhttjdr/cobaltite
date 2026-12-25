@@ -33,7 +33,7 @@ fn refused(d: Decision) -> cobaltite_rules::unspecified::Refusal {
 
 /// The codes asked for nowhere yet: the points registered by the task of the module (ledger T0359)
 /// to prove the path, which the tasks of their areas connect. The list only shrinks.
-const NOT_YET_ASKED: &[&str] = &["UDI006", "UMQ001", "URR035"];
+const NOT_YET_ASKED: &[&str] = &["UMQ001", "URR035"];
 
 /// The files which ask for points as examples, not as places of a back end.
 const ASKING_EVERY_POINT: &[&str] = &["crates/cobaltite-rules/src/unspecified.rs", "crates/cobaltite-rules/tests/unspecified.rs", "apps/cobaltite-cli/src/unspecified.rs"];

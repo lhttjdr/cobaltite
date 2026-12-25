@@ -155,3 +155,68 @@ fn checkrefmod_of_2_3_is_udi008_guid_874f9c72() {
         assert!(errors.iter().any(|e| e.contains("supported only for managed COBOL")) && errors.iter().all(|e| !e.contains("UDI008")), "{syntax}: {errors:?}");
     }
 }
+
+/// The directives of Micro Focus whose behaviour their pages do not tell, each a point of the registry of behaviour no
+/// manual settles with no value to take (crates/cobaltite-rules/unspecified/directives.toml, ledger T0361): a program
+/// which gives one in `$SET` is refused before anything runs, with the text it had and the code of the point, at the
+/// default level and at every other level of the policy. The pages searched, by code: UDI003 HRCDRHCDIR39, HRCDRHCDIR3A,
+/// HRLHLHNOTN; UDI004 GUID-E09B1605; UDI005 HRCDRHCDIR3F, HRCDRHCDIR1R; UDI010 HRDBRHSQLO0K; UDI011 HRDBRHSQLO0C,
+/// HRDBRHSQLO0S; UDI012 HRDBRHSQLO0P; UDI013 GUID-9EF40673; UDI014 HRCDRHCDIR8Z; UDI015 HRCDRHCDIR2B,
+/// UzGKIpm87v9hkZzljl_NVA; UDI016 HRCDRHCDIR1Z; UDI017 and UDI018 HRCDRHCDIR35; UDI019 HRCDRHCDIR5R; UDI020 to UDI027
+/// the cyadir of Object COBOL 4.1 and the directives of Server Express (at level 12, where they are); UDI028 GUID-E8684D0C;
+/// UDI029 GUID-F509BF2B; UDI030 HRCDRHCDIR3O; UDI031 HRCDRHCDIR90; UDI032 HRCDRHCDIR8K; UDI033 HRCDRHCDIR2K; UDI034
+/// HRCDRHCDIR30; UDI035 HRCDRHCDIR3Q; UDI036 GUID-757FB533; UDI037 HRCDRHCDIR0Z; UDI038 HRCDRHCDIR47, HRLHLHPDF804;
+/// UDI039 HRCDRHCDIR4R; UDI040 HRCDRHCDIR5A.
+#[test]
+fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533() {
+    let cases = [
+        ("MF", "FLAG\"SAA\" FLAGAS\"E\"", "UDI003", "as what SAA lacks is not known"),
+        ("MF", "ACU NOACU", "UDI004", "the option NOACU, after ACU"),
+        ("MF", "FOLDCALLNAME\"UPPER\" CASE", "UDI005", "the option CASE, as FOLD-CALL-NAME is not known with CASE"),
+        ("MF", "SQL(ESQLVERSION=2.0) SQL(ESQLVERSION=3.0)", "UDI010", "does not tell whether another value takes them back"),
+        ("MF", "SQL(CONCAT=124)", "UDI011", "do not tell what the character then becomes"),
+        ("MF", "SQL(INIT)", "UDI012", "connects at the start"),
+        ("MF", "SQL(NOSAVE-RETURN-CODE)", "UDI013", "what RETURN-CODE then gets"),
+        ("MF", "ODOOSVS", "UDI014", "the option ODOOSVS, as no manual tells which changes of the object of OCCURS DEPENDING ON count"),
+        ("MF", "CURRENCY-SIGN\"102\"", "UDI015", "as it is a lower-case letter"),
+        ("MF", "COMP\"UNPACKED\"", "UDI016", "the bytes of its digits and of its sign are not told"),
+        ("MF", "FDCLEAR\"2\"", "UDI017", "whether the first OPEN is that of the file or of the run"),
+        ("MF", "FDCLEAR\"3\"", "UDI018", "which files are print files"),
+        ("MF", "RM\"BEEP\"", "UDI019", "whether it sets RM\"ANSI\" as well"),
+        ("MF:12", "CICSOPTIMIZE", "UDI020", "BLL cells of CICS"),
+        ("MF:12", "BADSIGNS", "UDI021", "what a sign which is not valid gives"),
+        ("MF:12", "CALLMCS", "UDI022", "how the program which it names is called"),
+        ("MF:12", "OBJLITE", "UDI023", "when CANCEL does not give the data its first values again"),
+        ("MF:12", "ISO2000", "UDI024", "which behaviours it changes"),
+        ("MF:12", "OLDSTRSUB", "UDI025", "each subscript is evaluated"),
+        ("MF:12", "SYSIN", "UDI026", "SYSIN and SYSOUT"),
+        ("MF:12", "EARLY-RELEASE", "UDI027", "which syntax it adds"),
+        ("MF", "RM-FILE-ERRORS", "UDI028", "what it does without a number"),
+        ("MF", "SORTTYPE\"SYNCSORT\"", "UDI029", "what differs from DFSORT"),
+        ("MF", "INDD", "UDI030", "when the file is opened and closed"),
+        ("MF", "OLDCOPY", "UDI031", "which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
+        ("MF", "CMPR2", "UDI032", "what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
+        ("MF", "DE-EDIT\"1\"", "UDI033", "when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
+        ("MF", "FASTCALL", "UDI034", "what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
+        ("MF", "INITCALL\"MOD1\"", "UDI035", "whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
+        ("MF", "INITIAL\"2\"", "UDI036", "the items without VALUE are undefined (GUID-757FB533)"),
+        ("MF", "LINKALIAS\"NONE\"", "UDI037", "what it lets the compiler assume is wrong (HRCDRHCDIR0Z)"),
+        ("MF", "P64 RTNCODE-SIZE\"4\" LITVAL-SIZE\"3\"", "UDI038", "the system area of 8 bytes counts then (HRCDRHCDIR47, HRLHLHPDF804)"),
+        ("MF", "OLDREADINTO", "UDI039", "the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
+        ("MF", "PROTECT-LINKAGE", "UDI040", "the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
+    ];
+    for (syntax, set, code, place) in cases {
+        let point = cobaltite_rules::unspecified::registry().point(code).unwrap_or_else(|| panic!("{code}"));
+        assert!(point.values.is_empty() && point.unguaranteed.is_none() && point.measured.is_empty(), "{code}");
+        let source = fixed(set, "01 X PIC X.", "    DISPLAY 'NOT HERE'");
+        let named = format!("({code} {}, {}: ", point.name, point.class.name());
+        for levels in [&[][..], &["refuse"], &["unguaranteed"], &[&format!("{code}=unguaranteed")[..]][..], &["UDI=measured"]] {
+            let errors = lowered(&source, syntax, &[], levels).map(|_| ()).unwrap_err();
+            let error = errors.iter().find(|e| e.contains(&named)).unwrap_or_else(|| panic!("{code} {levels:?}: {errors:?}"));
+            assert!(error.starts_with("not supported: the option ") && error.contains(place) && error.ends_with("; no level accepts it)"), "{code} {levels:?}: {error}");
+            let unguaranteed = levels.iter().any(|l| l.ends_with("unguaranteed"));
+            assert_eq!(error.contains("; unguaranteed was asked, but no choice is recorded;"), unguaranteed, "{code} {levels:?}: {error}");
+            assert_eq!(error.contains("; measured was asked, but no source may be measured for MF;"), levels == ["UDI=measured"], "{code} {levels:?}: {error}");
+        }
+    }
+}

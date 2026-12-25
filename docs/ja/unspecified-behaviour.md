@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。234 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 1、`USR` 2、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。277 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 40、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 2、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -184,6 +184,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | コード | 名前 | 分類 | 範囲 | レベル |
 |---|---|---|---|---|
 | `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR002` | `unspecified.arithmetic.display-signed-or-decimal-literal-mf` | unknown | MF | refuse |
+| `UAR003` | `unspecified.arithmetic.comp-2-decimal-sign-vax` | unknown | MF | refuse |
+| `UAR004` | `unspecified.arithmetic.non-integer-exponent-mf` | unknown | MF | refuse |
+| `UAR006` | `unspecified.arithmetic.remainder-fp-rounding` | unknown | MF | refuse |
+| `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
+| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -230,9 +236,46 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
 | `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
+| `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
+| `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
+| `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
+| `UDI005` | `unspecified.directives.fold-call-name-with-case` | unknown | MF | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
+| `UDI009` | `unspecified.directives.numcheck-binary` | unknown | IBM | refuse |
+| `UDI010` | `unspecified.directives.esqlversion-taken-back` | unknown | MF | refuse |
+| `UDI011` | `unspecified.directives.concat-not-character` | unknown | MF | refuse |
+| `UDI012` | `unspecified.directives.init-connect-fails` | unknown | MF | refuse |
+| `UDI013` | `unspecified.directives.nosave-return-code` | unknown | MF | refuse |
+| `UDI014` | `unspecified.directives.odoosvs` | unknown | MF | refuse |
+| `UDI015` | `unspecified.directives.currency-sign-lower-case` | unknown | MF | refuse |
+| `UDI016` | `unspecified.directives.comp-unpacked` | unknown | MF | refuse |
+| `UDI017` | `unspecified.directives.fdclear-2` | unknown | MF | refuse |
+| `UDI018` | `unspecified.directives.fdclear-3` | unknown | MF | refuse |
+| `UDI019` | `unspecified.directives.rm-beep` | unknown | MF | refuse |
+| `UDI020` | `unspecified.directives.cics-bll-cells` | unknown | MF | refuse |
+| `UDI021` | `unspecified.directives.badsigns` | unknown | MF | refuse |
+| `UDI022` | `unspecified.directives.call-adis-map-mcs` | unknown | MF | refuse |
+| `UDI023` | `unspecified.directives.objlite` | unknown | MF | refuse |
+| `UDI024` | `unspecified.directives.iso2000` | unknown | MF | refuse |
+| `UDI025` | `unspecified.directives.oldstrsub` | unknown | MF | refuse |
+| `UDI026` | `unspecified.directives.sysin` | unknown | MF | refuse |
+| `UDI027` | `unspecified.directives.earlyrelease` | unknown | MF | refuse |
+| `UDI028` | `unspecified.directives.rm-file-errors-plain` | unknown | MF | refuse |
+| `UDI029` | `unspecified.directives.sorttype-syncsort` | unknown | MF | refuse |
+| `UDI030` | `unspecified.directives.indd-outdd` | unknown | MF | refuse |
+| `UDI031` | `unspecified.directives.oldcopy` | unknown | MF | refuse |
+| `UDI032` | `unspecified.directives.cmpr2` | unknown | MF | refuse |
+| `UDI033` | `unspecified.directives.de-edit` | unknown | MF | refuse |
+| `UDI034` | `unspecified.directives.fastcall` | unknown | MF | refuse |
+| `UDI035` | `unspecified.directives.initcall` | unknown | MF | refuse |
+| `UDI036` | `unspecified.directives.initial-2` | undefined | MF | refuse |
+| `UDI037` | `unspecified.directives.linkalias` | unknown | MF | refuse |
+| `UDI038` | `unspecified.directives.litval-size-p64` | unknown | MF | refuse |
+| `UDI039` | `unspecified.directives.oldreadinto` | unknown | MF | refuse |
+| `UDI040` | `unspecified.directives.protect-linkage` | undefined | MF | refuse |
+| `UDI059` | `unspecified.directives.cbl-process-mf` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -433,6 +476,23 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UDI007`：2.1 から 4.0 では `DBCS` のページがすべてのプラットフォームで既定値を `NODBCS` としていますが、既定の方言 `DIALECT"MF"` は `DBCS"3"` を設定します（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7）。`DBCS` も `NODBCS` も与えずに DBCS 項目を使うプログラムは、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採り、`measured` は拒否します。MF には測定してよいソースがないためです。
 - `UDI008`：2.2 ～ 2.3 では `CHECKREFMOD` のページ（Enterprise Developer 2.3 の GUID-874F9C72）が部分参照の境界チェックをオンにし、制約はありませんが、チェックに失敗したときどうなるかを書いていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これらのレベルの `$SET CHECKREFMOD` は、採る値がないため、ポリシーのどのレベルでも拒否します。2.3 Update 1 からはページがマネージ COBOL または JVM COBOL に限っており、ここではどちらも作りません。
+- `UDI001`、`UDI003` ～ `UDI040` と `UDI059`（台帳 T0361）：Micro Focus の指令、その SQL 指令の OpenESQL のオプション（`UDI010` ～ `UDI013`）、IBM の NUMCHECK(BIN)（`UDI009`）、Micro Focus のプログラムの CBL または PROCESS カード（`UDI059`）で、その動作をページが述べていないものです。`UDI036`（INITIAL"2"）と `UDI040`（PROTECT-LINKAGE）はページが未定義としています。調べたページは登録簿（`directives.toml`）と [option-effects.md](dialects/compatibility/option-effects.md) にあります。
+  - どれも採る値がないため、ポリシーのどのレベルでも拒否します。拒否は元の箇所の文に、コードを加えたものです。`measured` は拒否します。MF と IBM には測定してよいソースがないためです。
+  - 指令を読む箇所で、何も実行する前に拒否します。`check` は拒否を種類 `unspecified` のエラーとして終了コード 1 で返します。点になる前は不確かな警告でした。
+  - `UDI038`（アドレスが 8 バイトのときの LITVAL-SIZE）は、P64 が LITVAL-SIZE の後にあり、数字定数を SIZE なしで BY VALUE で渡す箇所でも出会います。
+  - `UDI001`：CHARSET"EBCDIC" のもとで COMMAND-LINE-LINKAGE が最初のプログラムに渡すコマンド行です。プログラムの開始時にプログラムのポリシーで決め、インタープリターとコンパイルしたプログラムはこの箇所を共有します（`cobaltite-description`）。
+  - 廃止：`UDI041` ～ `UDI052` は同じ箇所のテストでした。`UDI060`（PREPROCESS"window1" の AUTOCLOSE、一覧の `UDI007`）はページに書かれていて、ここでは実装していないもので、Cobaltite の制限です。
+  - まだ移していないもの：製品のレベルを超える MF"n"（一覧の `UDI002`。文法が厳格モードで拒否し、ポリシーが届きません）と、`UDI053` ～ `UDI058` の実行時チューナー（構成ファイルはポリシーなしで読みます）。
+  - テスト：`directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`options_no_manual_settles_udi009_udi059_sc27_8714_03_p388`（`crates/cobaltite-interp/tests/options.rs`）、`command_line_linkage_refused_hrcdrhcdir1t`（`crates/cobaltite-interp/tests/ebcdic.rs`）、`literal_value_size_then_p64_hrcdrhcdir47`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` の `UDI006`、`check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03`（`apps/cobaltite-cli/tests/unspecified.rs`）。
+- `UAR002` ～ `UAR007` と `UAR012`（台帳 T0361、MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
+  - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
+  - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。
+  - `UAR004`：整数でないかもしれない指数と、`UAR012`：近似値を返す組み込み関数。いずれも ARITHMETIC"MF" のもと（HRLHLPDF603S005）。
+  - `UAR006`：FP-ROUNDING と浮動小数点定数のもとの REMAINDER（HRCDRHCDIR8R）。
+  - `UAR007`：CHECKDIV"ACOS" のもとで ON SIZE ERROR のない NOT ON SIZE ERROR（HRCDRHCDIR1U）。
+  - 廃止：一覧の `UAR005` は `UAR001` です。`UAR008` は Java 変換の制限です。
+  - まだ移していないもの：実行中に見つかる、ON SIZE ERROR のないサイズエラーやゼロ除算の未定義の結果（一覧の `UAR009` ～ `UAR011`）。その文は Java 変換とコンパイルしたプログラムが共有しています。
+  - テスト：`arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
 - `UDT042`、`UDT043`（台帳 T0410）：Micro Focus の構文規則に反するが、実際の 2.3 のプログラムではそのコンパイラでビルドされている 2 つの書き方です。そのときコンパイラが何をするかを述べるページはありません。コンパイラメッセージの本は重大度を示さず（指令によって変わるため、HRERRHSERR01）、どちらの場合を名指すメッセージもありません。どちらも既定では拒否され、何も実行されません。`measured` は拒否します。MF には測定してよいソースがないためです。検索記録は[証拠](evidence/README.md#mf-syntax-rule-violations-t0412)にあります。
   - `UDT042`：関係条件の作用対象として、数字でない一意名を括弧で囲んだもの（`(A OF T1)` など）。このような作用対象は算術式で、その一意名は数字でなければならず（HRLHLPDF603）、括弧で囲めるのは非数字定数だけです（HRLHLHPDF60A）。`unguaranteed` は cobc 3.2 と同じく、括弧がないものとして比較します。
   - `UDT043`：USAGE DISPLAY の数字項目への `STRING ... INTO`。一意名-3 は英数字基本項目でなければなりません（HRLHLHPDFC07）。`unguaranteed` は ISO 1985、ISO 2002、IBM と同じく文字を転記します（英数字から英数字へ、空白の補充なし）。編集項目と `JUSTIFIED` の受け取り側は、どのレベルでも拒否されたままです。
@@ -552,7 +612,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## テスト
 
-- 登録簿：コードは一意で形式が正しく、再利用されず、各項目に分類、調査記録、値があること。コードで問い合わせるコードはすべて登録簿にあり、登録簿の項目はすべてどこかで問い合わされること。モジュールとともに登録した三つの点は、まだ問い合わされないものとして挙げてあります（`crates/cobaltite-rules/tests/unspecified.rs` の `NOT_YET_ASKED`）。この一覧は減るだけです。
+- 登録簿：コードは一意で形式が正しく、再利用されず、各項目に分類、調査記録、値があること。コードで問い合わせるコードはすべて登録簿にあり、登録簿の項目はすべてどこかで問い合わされること。モジュールとともに登録し、まだ問い合わせていない点（`UMQ001`、`URR035`）は、まだ問い合わされないものとして挙げてあります（`crates/cobaltite-rules/tests/unspecified.rs` の `NOT_YET_ASKED`）。この一覧は減るだけです。
 - 各点：`refuse` のテストと、その点が持つ各レベルのテストを一つずつ。コードとマニュアルのページを示します。
 - 測った値：コード、測定元、そのバージョンを示すテスト。測定元があるとき（`COBALTITE_COBC`、`COBALTITE_ORACLE`、`tools/mq-qm.sh` の MQ キューマネージャー）は測定元と照らして記録した値を確かめ、ないときは記録した値が使われることを確かめます。
 - 文書のコードの表は登録簿から生成し、テストで両者を等しく保ちます。

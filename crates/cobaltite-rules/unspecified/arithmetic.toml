@@ -22,3 +22,53 @@ values = ["40-digits"]
 [UAR001.unguaranteed]
 value = "40-digits"
 why = "the register of 40 decimal digits of ARITHMETIC\"MF\" (HRLHLPDF603S005), which an item enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as \"the result of a floating-point operation is always rounded\" (HRLHLHDPF60R); the other reading of HRLHLPDF603S005, evaluation in IEEE floating point as with an operation that causes it, is not taken"
+
+# The places of arithmetic and DISPLAY of Micro Focus which the refusals of crates/cobaltite-ir name as not told by the
+# pages (ledger T0361). None has a value a program could take, so every level of the policy refuses them; no source may be
+# measured for MF. The codes of the inventory (T0356) are kept but for UAR001, which T0413 gave to the floating-point items.
+
+[UAR002]
+name = "unspecified.arithmetic.display-signed-or-decimal-literal-mf"
+class = "unknown"
+scope = "MF"
+what = "what DISPLAY shows of a numeric literal with a sign or decimal places"
+searched = "HRLHLHPDF402 (DISPLAY) and HRLHLHCLANU014F002 (numeric literals) of Visual COBOL, which tell what is shown of an item, not of such a literal"
+
+[UAR003]
+name = "unspecified.arithmetic.comp-2-decimal-sign-vax"
+class = "unknown"
+scope = "MF"
+what = "the sign bytes of a COMP-2 item with COMP2\"DECIMAL\" and SIGN\"VAX\""
+searched = "GUID-01D331BD (COMP2) of Visual COBOL, and 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3, whose table of the signs of COMP-2 leaves out -Dcv"
+
+[UAR004]
+name = "unspecified.arithmetic.non-integer-exponent-mf"
+class = "unknown"
+scope = "MF"
+what = "which digits a power with an exponent which may not be an integer has with ARITHMETIC\"MF\""
+searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, which give the register of 40 digits but not how a power with such an exponent is computed in it"
+
+[UAR006]
+name = "unspecified.arithmetic.remainder-fp-rounding"
+class = "unknown"
+scope = "MF"
+what = "whether the remainder of DIVIDE is rounded with FP-ROUNDING and a floating-point literal"
+searched = "HRCDRHCDIR8R (FP-ROUNDING) of Visual COBOL, which rounds the receivers but does not name the remainder"
+
+[UAR007]
+name = "unspecified.arithmetic.not-on-size-error-checkdiv-acos"
+class = "unknown"
+scope = "MF"
+what = "whether division by zero is a size error for NOT ON SIZE ERROR without ON SIZE ERROR, with CHECKDIV\"ACOS\""
+searched = "HRCDRHCDIR1U (CHECKDIV) of Visual COBOL, which tells only what DIVIDE without ON SIZE ERROR does on division by zero"
+
+[UAR012]
+name = "unspecified.arithmetic.approximate-functions-mf"
+class = "unknown"
+scope = "MF"
+what = "which digits an intrinsic function which gives an approximate result (SQRT, LOG, MEAN, ANNUITY, ...) has with ARITHMETIC\"MF\""
+searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits"
+
+[retired]
+UAR005 = "proposed by the inventory (T0356) for computing with COMP-1 and COMP-2 of Micro Focus, which is UAR001 (T0413)"
+UAR008 = "proposed by the inventory (T0356) for the Java translation, which refuses an arithmetic statement of hexadecimal floating point without ON SIZE ERROR when it translates it, where run refuses only a size error when it happens: a limit of the Java translation, not a point (T0361)"

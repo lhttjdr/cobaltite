@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 234 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 1、`USR` 2、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 277 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 40、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 2、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -184,6 +184,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | 代码 | 名称 | 分类 | 范围 | 级别 |
 |---|---|---|---|---|
 | `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR002` | `unspecified.arithmetic.display-signed-or-decimal-literal-mf` | unknown | MF | refuse |
+| `UAR003` | `unspecified.arithmetic.comp-2-decimal-sign-vax` | unknown | MF | refuse |
+| `UAR004` | `unspecified.arithmetic.non-integer-exponent-mf` | unknown | MF | refuse |
+| `UAR006` | `unspecified.arithmetic.remainder-fp-rounding` | unknown | MF | refuse |
+| `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
+| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -230,9 +236,46 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
 | `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
+| `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
+| `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
+| `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
+| `UDI005` | `unspecified.directives.fold-call-name-with-case` | unknown | MF | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
+| `UDI009` | `unspecified.directives.numcheck-binary` | unknown | IBM | refuse |
+| `UDI010` | `unspecified.directives.esqlversion-taken-back` | unknown | MF | refuse |
+| `UDI011` | `unspecified.directives.concat-not-character` | unknown | MF | refuse |
+| `UDI012` | `unspecified.directives.init-connect-fails` | unknown | MF | refuse |
+| `UDI013` | `unspecified.directives.nosave-return-code` | unknown | MF | refuse |
+| `UDI014` | `unspecified.directives.odoosvs` | unknown | MF | refuse |
+| `UDI015` | `unspecified.directives.currency-sign-lower-case` | unknown | MF | refuse |
+| `UDI016` | `unspecified.directives.comp-unpacked` | unknown | MF | refuse |
+| `UDI017` | `unspecified.directives.fdclear-2` | unknown | MF | refuse |
+| `UDI018` | `unspecified.directives.fdclear-3` | unknown | MF | refuse |
+| `UDI019` | `unspecified.directives.rm-beep` | unknown | MF | refuse |
+| `UDI020` | `unspecified.directives.cics-bll-cells` | unknown | MF | refuse |
+| `UDI021` | `unspecified.directives.badsigns` | unknown | MF | refuse |
+| `UDI022` | `unspecified.directives.call-adis-map-mcs` | unknown | MF | refuse |
+| `UDI023` | `unspecified.directives.objlite` | unknown | MF | refuse |
+| `UDI024` | `unspecified.directives.iso2000` | unknown | MF | refuse |
+| `UDI025` | `unspecified.directives.oldstrsub` | unknown | MF | refuse |
+| `UDI026` | `unspecified.directives.sysin` | unknown | MF | refuse |
+| `UDI027` | `unspecified.directives.earlyrelease` | unknown | MF | refuse |
+| `UDI028` | `unspecified.directives.rm-file-errors-plain` | unknown | MF | refuse |
+| `UDI029` | `unspecified.directives.sorttype-syncsort` | unknown | MF | refuse |
+| `UDI030` | `unspecified.directives.indd-outdd` | unknown | MF | refuse |
+| `UDI031` | `unspecified.directives.oldcopy` | unknown | MF | refuse |
+| `UDI032` | `unspecified.directives.cmpr2` | unknown | MF | refuse |
+| `UDI033` | `unspecified.directives.de-edit` | unknown | MF | refuse |
+| `UDI034` | `unspecified.directives.fastcall` | unknown | MF | refuse |
+| `UDI035` | `unspecified.directives.initcall` | unknown | MF | refuse |
+| `UDI036` | `unspecified.directives.initial-2` | undefined | MF | refuse |
+| `UDI037` | `unspecified.directives.linkalias` | unknown | MF | refuse |
+| `UDI038` | `unspecified.directives.litval-size-p64` | unknown | MF | refuse |
+| `UDI039` | `unspecified.directives.oldreadinto` | unknown | MF | refuse |
+| `UDI040` | `unspecified.directives.protect-linkage` | undefined | MF | refuse |
+| `UDI059` | `unspecified.directives.cbl-process-mf` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -433,6 +476,23 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
 - `UDI007`：在 2.1 至 4.0 中，`DBCS` 的页面给出的默认值在所有平台上都是 `NODBCS`，而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7）。程序既不给出 `DBCS` 也不给出 `NODBCS` 又用到 DBCS 项目时，默认被拒绝。`unguaranteed` 采用 `DBCS"3"` 并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
 - `UDI008`：在 2.2 到 2.3 中，`CHECKREFMOD` 的页面（Enterprise Developer 2.3 的 GUID-874F9C72）打开部分引用的边界检查，没有限制，但没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL。这些级别下的 `$SET CHECKREFMOD` 在策略的所有级别都被拒绝，因为没有可采用的值；从 2.3 Update 1 起页面把它限于托管或 JVM COBOL，这里不生成这两种。
+- `UDI001`、`UDI003` 到 `UDI040` 和 `UDI059`（台账 T0361）：Micro Focus 的指令、其 SQL 指令中 OpenESQL 的选项（`UDI010` 到 `UDI013`）、IBM 的 NUMCHECK(BIN)（`UDI009`），以及 Micro Focus 程序中的 CBL 或 PROCESS 卡（`UDI059`），它们的页面没有说明其行为。`UDI036`（INITIAL"2"）和 `UDI040`（PROTECT-LINKAGE）被其页面称为未定义。检索过的页面记在登记表（`directives.toml`）和 [option-effects.md](dialects/compatibility/option-effects.md) 中。
+  - 它们都没有可采用的值，所以策略的所有级别都拒绝；拒绝保留原位置的文字并加上代码。`measured` 拒绝，因为 MF 和 IBM 没有可测量的来源。
+  - 在读取指令的地方拒绝，什么都不执行。`check` 把拒绝作为 `unspecified` 类的错误给出，退出码为 1；成为点之前它是不确定的警告。
+  - `UDI038`（地址为 8 字节时的 LITVAL-SIZE）也在 P64 出现在 LITVAL-SIZE 之后、数字文字不带 SIZE 以 BY VALUE 传递的地方遇到。
+  - `UDI001`：在 CHARSET"EBCDIC" 下 COMMAND-LINE-LINKAGE 交给第一个程序的命令行，在程序开始时按程序的策略决定；解释器和编译后的程序共用这个位置（`cobaltite-description`）。
+  - 已退役：`UDI041` 到 `UDI052` 是同一位置的测试；`UDI060`（PREPROCESS"window1" 的 AUTOCLOSE，清单中的 `UDI007`）其页面有说明而这里没有实现，是 Cobaltite 的限制。
+  - 尚未迁移：高于产品级别的 MF"n"（清单 `UDI002`，由语法在严格模式下拒绝，策略到不了那里），以及 `UDI053` 到 `UDI058` 的运行时调优参数（配置文件在没有策略的情况下读取）。
+  - 测试：`directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`options_no_manual_settles_udi009_udi059_sc27_8714_03_p388`（`crates/cobaltite-interp/tests/options.rs`）、`command_line_linkage_refused_hrcdrhcdir1t`（`crates/cobaltite-interp/tests/ebcdic.rs`）、`literal_value_size_then_p64_hrcdrhcdir47`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` 中的 `UDI006`、`check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03`（`apps/cobaltite-cli/tests/unspecified.rs`）。
+- `UAR002` 到 `UAR007` 和 `UAR012`（台账 T0361，MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
+  - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
+  - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。
+  - `UAR004`：可能不是整数的指数，以及 `UAR012`：结果为近似值的内部函数，在 ARITHMETIC"MF" 下（HRLHLPDF603S005）。
+  - `UAR006`：FP-ROUNDING 和浮点文字下的 REMAINDER（HRCDRHCDIR8R）。
+  - `UAR007`：CHECKDIV"ACOS" 下没有 ON SIZE ERROR 的 NOT ON SIZE ERROR（HRCDRHCDIR1U）。
+  - 已退役：清单中的 `UAR005` 就是 `UAR001`；`UAR008` 是 Java 翻译的限制。
+  - 尚未迁移：运行中发现的、没有 ON SIZE ERROR 时尺寸错误或除以零的未定义结果（清单 `UAR009` 到 `UAR011`），其文字由 Java 翻译和编译后的程序共用。
+  - 测试：`arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
 - `UDT042`、`UDT043`（台账 T0410）：两种违反 Micro Focus 语法规则、但在实际的 2.3 程序中能被其编译器构建的写法。没有页面说明编译器此时怎么做：编译器消息手册不给严重度，因为它取决于指令（HRERRHSERR01），也没有消息指名这两种情况。两者默认都被拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。检索记录见[证据](evidence/README.md#mf-syntax-rule-violations-t0412)。
   - `UDT042`：关系条件的操作数是括在括号里的非数字标识符，如 `(A OF T1)`。这样的操作数是算术表达式，其标识符必须是数字的（HRLHLPDF603），只有非数字文字可以括在括号里（HRLHLHPDF60A）。`unguaranteed` 按去掉括号的方式比较该项目，与 cobc 3.2 相同。
   - `UDT043`：`STRING ... INTO` 一个 USAGE DISPLAY 的数字项目，而 identifier-3 必须是基本字母数字项目（HRLHLHPDFC07）。`unguaranteed` 按 ISO 1985、ISO 2002 和 IBM 的方式传送字符（字母数字到字母数字，不填空格）。编辑项目和 `JUSTIFIED` 接收项目在所有级别下仍被拒绝。
@@ -552,7 +612,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 测试
 
-- 登记表：代码唯一且格式正确，不复用，每个条目都有分类、查找记录和取值；代码中询问的每个代码都在登记表中，登记表中的每个条目都在某处被询问。随模块登记的三个点列为尚未询问（`crates/cobaltite-rules/tests/unspecified.rs` 中的 `NOT_YET_ASKED`）；该列表只减不增。
+- 登记表：代码唯一且格式正确，不复用，每个条目都有分类、查找记录和取值；代码中询问的每个代码都在登记表中，登记表中的每个条目都在某处被询问。随模块登记而尚未询问的点（`UMQ001`、`URR035`）列为尚未询问（`crates/cobaltite-rules/tests/unspecified.rs` 中的 `NOT_YET_ASKED`）；该列表只减不增。
 - 每个点：一个 `refuse` 的测试，以及它提供的每个级别各一个测试，写明代码和手册页。
 - 实测值：一个写明代码、来源及其版本的测试。来源可用时（`COBALTITE_COBC`、`COBALTITE_ORACLE`、`tools/mq-qm.sh` 的 MQ 队列管理器），它对照来源检查记录的值；来源不可用时，它检查使用的是记录的值。
 - 文档中的代码表由登记表生成，由测试保持两者一致。

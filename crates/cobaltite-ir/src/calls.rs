@@ -884,7 +884,9 @@ impl Lowerer<'_> {
             let literal_size = self.program.settings.literal_value_size.filter(|_| !is_length && size.is_none());
             if literal_size.is_some() && area == 8 {
                 let why = "as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
-                return error(node, format!("not supported: {} BY VALUE without SIZE with LITVAL-SIZE, {why}", text_of(node)));
+                // The point UDI038 of the registry, as where the options refuse LITVAL-SIZE after P64 (ledger T0361).
+                let place = format!("not supported: {} BY VALUE without SIZE with LITVAL-SIZE, {why}", text_of(node));
+                return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI038", &self.program.settings.rules.unspecified), &place));
             }
             let size = size.or(literal_size).unwrap_or(area);
             if !(1..=area).contains(&size) {

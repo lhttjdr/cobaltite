@@ -76,6 +76,16 @@ pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {
     Err(Error { position: position(node), text: text.into() })
 }
 
+/// The text of a refusal at a point of the registry of behaviour no manual settles which has no value to take, so that
+/// every level of the policy refuses it: `place`, the text the place had, with what the registry adds (its code, name,
+/// class and search). Its points are listed in `points_without_values_are_refused_at_every_level` of cobaltite-rules.
+pub(crate) fn refused_point(decision: cobaltite_rules::unspecified::Decision, place: &str) -> String {
+    match decision {
+        cobaltite_rules::unspecified::Decision::Refuse(r) => r.with(place),
+        cobaltite_rules::unspecified::Decision::Accept { notice, .. } => unreachable!("{} has no value to accept", notice.code),
+    }
+}
+
 /// For what we know, but cannot do yet.
 pub(crate) fn unsupported<T>(node: &Tree) -> Result<T> {
     error(node, format!("not supported: {}", shortened(node)))

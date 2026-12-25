@@ -290,7 +290,7 @@ impl Machine<'_> {
     fn command_line_parameter(&mut self, description: Option<&Description>) -> Result1<()> {
         let program = &self.programs[0];
         let elsewhere = program.cics.is_some() || description.is_some_and(|d| d.ims.is_some());
-        if given::gets_command_line(description, elsewhere, &program.name, &program.parameters, &|i| program.by_value[i].is_some()).map_err(Problem::Text)? {
+        if given::gets_command_line(description, elsewhere, &program.name, &program.parameters, &|i| program.by_value[i].is_some(), &program.unspecified).map_err(Problem::Text)? {
             let line = self.changed.line(&self.all_arguments()?);
             let parm = given::command_line_parameter(&self.programs[0].name, &line).map_err(Problem::Text)?;
             let start = self.memory.len();
