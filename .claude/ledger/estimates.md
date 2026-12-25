@@ -617,3 +617,9 @@ Retro: batch 271 red (T0548 reserved words in test programs; T0551 vs T0541 JDBC
 
 - Merged T0512 T0566 T0568 T0461 T0567 (main 91307ac59). No Oracle flake this run. Merge-tester added 290c22bba: T0567 had not regenerated Unspecified.java.
 - Retro: a task adding registry points must regenerate Unspecified.java and the doc totals itself; add to briefs that register points.
+
+### Batch 274-276 (2026-12-26 00:18-01:06)
+- 274: T0578 T0579 merged (321bf9908); T0551 dropped (JDBC probe row varied under load: Oracle cursor sharing, fixed in 108c0a712).
+- 275: T0581 T0582 T0576 merged first run (38dfd64b1); 0 listener refusals at PROCESSES 400.
+- 276: T0551 T0588 T0594(+T0592) T0597 merged first run (a480da89b); full-merge4.sh now prints the listener report.
+- Retro: a probe that runs one statement text at several bind lengths can flip under load (shared cursor): probe statements get unique text (rule for oracle tests). PM sent a fix to a reviewer agent by mistake (lost ~5 min): check the agent's role before SendMessage. Box idle-stopped between batches (no cargo 8 min): start the merge test before the last task leaves EC2.

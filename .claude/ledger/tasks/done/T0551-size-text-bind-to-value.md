@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.2
 actual_min: 107
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0551-size-text-bind
 branch: t0551-size-text-bind
 depends: T0533 T0535
@@ -38,6 +38,7 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 - 2026-12-25 23:14 → 2026-12-25 23:19 procobol-engineer (5 min)
 - 2026-12-25 23:19 → 2026-12-25 23:27 procobol-engineer (wait for EC2 not counted, 4 min)
 - 2026-12-26 00:21 → 2026-12-26 00:37 procobol-engineer (16 min, batch-274 flake)
+- 2026-12-26 00:38 → 2026-12-26 00:40 reviewer (2 min, review of 3b1feae7e + 108c0a712)
 
 ## Log
 - 2026-12-25 19:43 procobol-engineer: started; read T0533 result, oracle.rs bind sizing, Java Jdbc fits/cutGiven/wrapped.
@@ -58,6 +59,7 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 - 2026-12-26 00:21 reviewer: asked to fix the_text_binds_of_the_jdbc_driver_ora_17157 (32766 setNString long 1 vs ORA-1401 in batch 274); declined, out of reviewer role (no edits, no builds); handed back to PM for procobol-engineer. Leads only: compare the merge vs task containers (NLS_NCHAR_CHARACTERSET, MAX_STRING_SIZE, version), and the session state left by earlier tests (NLS_LENGTH_SEMANTICS, ALTER SESSION) on the merge slot.
 - 2026-12-26 00:28 procobol-engineer: batch-274 failure analysed. Containers equal (task 1521 and merge 1531: AL32UTF8, NCHAR AL16UTF16, NLS_LENGTH_SEMANTICS BYTE, max_string_size STANDARD, 23.26.4.0.0). Probe /tmp/t0551p/P.java, 3 runs on the task DB: setNString 32766 into the LONG is `ok` on every statement text parsed for the first time (also again with the same length), but ORA-1401 when the same text ran just before with 32765 (runs 1 and 3; run 2 ok). So the result depends on whether Oracle shares a cursor built for an earlier, shorter NVARCHAR bind, which the shared pool state (other sessions, invalidation by the DROP/CREATE) decides: not something the test controls. Fix: each probe statement gets its own text (comment with pid, length, way), so each row is a first parse; row 32766 setNString long is then 1 (measured); the probe also prints and pins the settings line (character sets, max_string_size). Merged origin/main 321bf9908 (3b1feae7e, clean).
 - 2026-12-26 00:37 procobol-engineer: EC2 task slot KEEP=1: ora_17157 alone 3/3; full oracle-test.sh twice: description 78+13, cli oracle 36/36 (incl. ora_17157), oracle_sjis 8 (JA16SJIS not started, skipped inside), both runs green; check --workspace --tests 0 warnings. Committed 108c0a712. target/tmp removed, ec2.md line removed.
+- 2026-12-26 00:44 reviewer: review fd353cc73..108c0a712: PASS. Merge 3b1feae7e is the pure automatic merge (git merge-tree of fd353cc73 and 36a526ee9 gives exactly its tree 4042195a4; no resolution edits). 108c0a712 pins what the test controls and does not loosen it: only the cell 32766 setNString long changes (ORA-1401 -> 1); every other cell, the whole-stdout assert_eq and exit 0 stay; each (pid, length, way, place) statement text runs once, so every row is a first parse; the settings line (AL32UTF8 AL16UTF16 max_string_size STANDARD) is asserted, so another database fails visibly instead of drifting. Probe comments and the expectation note agree (ORA-1401 no longer expected; ORA-22835 = NCLOB into LONG); no doc cites ORA-1401 or that row, so no doc change is needed. Doubts (not must-fix): (a) run and Java still execute one statement text with varying bind lengths; whether a shared cursor changes their results (a PIC N or text bind growing between executions of the same INSERT in a loop) is unmeasured, as the author's Open says: worth a task; (b) a_text_bind_sized_to_its_value_guid_2a4c92cd also reuses statement texts at several lengths and could flake the same way under load.
 
 ## Result
 - 2026-12-25 20:31 procobol-engineer: done. Commit cae454de2 (branch t0551-size-text-bind). EC2: cargo check --workspace --tests 0 warnings; description lib 59 passed (sized_binds unit test); java --test sql 230 passed; oracle-test.sh (KEEP=1, task slot): description 72, cli oracle 32, oracle_sjis 8 (JA16SJIS=start) all passed; manual_pages 3 passed.
@@ -89,3 +91,5 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 - 2026-12-26 00:20 pm: dropped from batch 274 again: `the_text_binds_of_the_jdbc_driver_ora_17157` (cli/tests/oracle.rs:4261) row "32766 setNString" gave `long 1`, expected `long ORA-1401`, only under full merge load; passes alone. Logs: EC2 ~/standard-85/w/batch274-run1/oracle.log. Sent back to a1b816d2644a832d6.
 - 2026-12-26 00:21 pm: my mistake, sent the fix to the reviewer; re-dispatched to a new procobol-engineer with the reviewer leads.
 - 2026-12-26 00:37 pm: 108c0a712 verified; cause: Oracle cursor sharing; short re-review dispatched.
+- 2026-12-26 00:44 pm: review PASS; ready-to-merge (batch 276).
+- 2026-12-26 01:06 pm: merged in batch 276 (main a480da89b).

@@ -27,3 +27,5 @@ The ~45 behaviours of GUID-DE0AF376 / sjz1742952238557; ACCEPT/DISPLAY as a sepa
 ## Result
 
 ## Notes for others
+- 2026-12-26 00:46 pm: note (T0594 review): the RM tests pin exact refusal messages; when you clear a refused directive of the list, do not just update the expected text: implement or refuse the IBMCOMP subset / CALL flag effects first.
+- 2026-12-26 00:46 pm: note (T0594 review): COPYEXT",cbl,CBL" from the RM list now drives copybook lookup (COPY X with only X.cpy is not found); add a grammar test when RM is cleared.

@@ -6,6 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- T0580 runtime-engineer since 2026-12-26 00:57: cargo check + interp/description/rules/java sql tests, odbc-test.sh
+- T0564 grammar-engineer since 2026-12-26 00:53: cargo test -p cobaltite-parser (worktree t0564-names-elsewhere)
 
 
 
@@ -79,6 +81,7 @@ stale: check with `pgrep` before trusting them.
 
 
 
+- T0589 runtime-engineer since 2026-12-26 01:06: cargo check + cli opentp1, java descriptions (worktree t0589-opentp1)
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -88,6 +91,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 20:47 T0559 procobol-engineer used ~12 min (check touched crates + workspace --tests 0 warnings; interp sql 210/210, java sql 239/239 after fix, description 58+13, rules manual_pages 3/3; oracle-test.sh task slot KEEP=1: description 72+13, cli oracle 34/34, oracle_sjis 8/8; target/tmp removed; box left up)
 - 2026-12-25 20:20 merge agent batch 270 rerun (merge-1225s + T0552 fix 1dc84b773 + T0539/T0554 60c2d2c1a) used ~17 min: GREEN. T0539 conflicts: odbc.rs trait (both methods sets), options.rs Default (target_postgresql + cursor_type/concurrency fields), todo.md / compat note 19 en/zh/ja (not-yet list: stored procedures, host tables, WHERE CURRENT OF in dynamic SQL, INIT, Java; prefixes sentence and DESCRIBE forms kept), openesql.md en/zh/ja (HEAD list + WHERE CURRENT OF in dynamic SQL); registry unchanged by T0539 (332 points, USQ 50, inventory 567). fm4: checks 0 warnings x3, 261 binaries 3629/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 72+13+0+33+8=126 merge slot (wait 0), mq 13+8=21, total 705 s; main 5b64b76ce pushed; worktree, branch, w/merge-1225s removed; merge-warm kept; box left up; also removed w/t0539, t0540, t0552, t0555 (merged, idle)
 ## Log
+- 2026-12-26 01:06 merge agent batch 276 used ~14 min of box time: GREEN on the 1st run, main a480da89b pushed (T0551 108c0a712, T0588 09cfa48eb, T0594 2acf328fa incl. T0592 5d47c93a4, T0597 cd49b6626). Conflicts only append-on-append: evidence README en/zh/ja (T0582 + T0592 + T0597 sections), evidence micro-focus.md en/zh/ja (T0592 + T0597), reference/SHA256SUMS (T0592 + T0597 rows); all kept, 0 lines lost vs either side. Registry 344 = unspecified-behaviour en/zh/ja = Unspecified.java; no Cargo or diagram changes; todo.md still deleted. fm4 706 s: checks 0 warnings x3, 263 binaries 3693/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 80+13+0+36+8=137 merge slot (wait 0), mq 13+8=21. full-merge4.sh now prints the T0582 listener report: merge 0 refusals, peak 115/400 processes, 154/622 sessions; merge-ja16sjis 0 refusals, 112/400, 139/622. Worktree, branch, w/merge-1226b and w/t0551, t0588, t0594, t0592, t0597 removed (disk 56%); merge-warm kept; box left up.
 - 2026-12-26 00:40 merge agent batch 275 used ~16 min: GREEN on the 1st run, main 38dfd64b1 pushed (T0581 9e92dd2ec, T0582 3b266954c, T0576 b6c529152). Conflicts: evidence README en/zh/ja (T0567 ISO-2022-JP section and T0582 Oracle CONNECT section both kept). Registry 343 -> 344 (USQ089 only from T0576); unspecified-behaviour en/zh/ja and Unspecified.java agree, no regeneration needed. fm4 743 s: checks 0 warnings x3, 263 binaries 3682/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 79+13+0+35+8=135 merge slot (wait 0), mq 13+8=21, no overview change needed. Merge slot already at PROCESSES 400 (restarted 14:18 UTC); listener.log: 0 refusals during the run (122 old TNS-12516, last 13:50 UTC), peak 109/400 processes, 131/622 sessions (fm4 does not run the oracle-test.sh report itself). Worktree, branch, w/merge-1226a and w/t0576, t0581, t0582 removed; merge-warm kept; box left up (T0551 cargo running).
 - 2026-12-26 00:37 T0551 procobol-engineer used ~15 min (task slot KEEP=1: ora_17157 3/3 alone, full oracle-test.sh x2 green 78+13+36+8; check --workspace --tests 0 warnings; 108c0a712; target/tmp removed; box left up)
 - 2026-12-26 00:18 merge agent batch 274 used ~30 min: run 1 (T0551 fd353cc73 + T0578 7ea5e6dc1 + T0579 90f297e5a) red only in T0551's new probe the_text_binds_of_the_jdbc_driver_ora_17157 (oracle.rs:4261: 32766 setNString into LONG gave 1, expected ORA-1401); passed alone twice on the merge slot, so intermittent under load; logs in w/batch274-run1. T0551 dropped. Run 2 (T0578 + T0579) GREEN, 691 s: checks 0 warnings x3, 263 binaries 3676/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 77+13+0+35+8=133, mq 21, overview pages unchanged. Conflicts: docs/todo.md modify/delete (deleted), translation/java.md en/zh/ja STOP paragraph (main kept; T0578 PL/SQL lines kept). main 321bf9908 pushed; worktree and w/merge-1225x removed; merge-warm kept; box left up (other cargo running).
@@ -703,3 +707,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 23:13 pm: box down (In use empty, no cargo). Round 20:51-23:13, about 3.6 USD; batch 272 merged (ea4d11447). Today about 16.2 USD.
 - 2026-12-25 23:19 pm: box up (standing approval) for batch 273 (T0512 T0566 T0568 T0461 T0567) and T0551 tests.
 - 2026-12-26 00:40 pm: batch 275 green (main 38dfd64b1; T0581 T0582 T0576). TODO pm: full-merge4.sh does not yet call listeners_before/after of oracle-test.sh; ask the next merge-tester to add it.
+- 2026-12-26 00:47 pm: batch 276 started (T0551 108c0a712, T0588 09cfa48eb, T0594 2acf328fa incl. T0592).
+- 2026-12-26 00:51 pm: box had idle-stopped at about 00:47 (no cargo for 8 min); restarted 00:51 (standing approval) for batch 276 (+T0597) and T0580/T0589/T0564 tests. Cap about 03:51.

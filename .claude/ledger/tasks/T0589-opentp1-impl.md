@@ -7,9 +7,9 @@ size: S
 estimate_h: 4
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0589-opentp1
+branch: t0589-opentp1
 depends: 
 claims: OpenTP1 runtime (see T0066 Result)
 ---
@@ -27,3 +27,4 @@ User named OpenTP1 high (2026-12-21). Implement the split proposed in T0066's Re
 ## Result
 
 ## Notes for others
+- 2026-12-26 00:49 pm: dispatched from origin/main.

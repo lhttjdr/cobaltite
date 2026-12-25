@@ -1,4 +1,4 @@
-# Board (updated 2026-12-26 00:40)
+# Board (updated 2026-12-26 01:07)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 307/330 merged, 6 active, 1 blocked | 91% of 548.1 h | 186.0 | 47.4 h | see 进度 | 0 without estimate |
+| High priority | 312/334 merged, 6 active, 1 blocked | 90% of 557.6 h | 186.4 | 53.6 h | see 进度 | 0 without estimate |
 | Medium priority | 112/157 merged, 0 active, 1 blocked | 58% of 262.7 h | 63.5 | 110.0 h | see 进度 | 5 without estimate |
 | Low priority | 22/80 merged, 0 active, 7 blocked | 24% of 105.8 h | 8.8 | 80.6 h | see 进度 | 30 without estimate |
 
@@ -16,29 +16,28 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0580](tasks/T0580-openesql-host-tables-rest.md) | OpenESQL host tables in EXECUTE, OPEN and CALL; VARBINARY; hex COMP-1/2 parameter test | runtime-engineer | high | running | 0% | T0512 T0576 |
-| [T0597](tasks/T0597-mf-comp-unpacked-printer.md) | COMP"UNPACKED" decision and ASSIGN-PRINTER"" (R4) | manual-researcher | high | running | 50% | T0592 |
-| [T0551](tasks/T0551-size-text-bind-to-value.md) | Pro*COBOL: size a text bind to its value, so texts over 8191 characters run instead of being refused | procobol-engineer | high | review | 100% | T0533 T0535 |
-| [T0588](tasks/T0588-mq-graph-export.md) | CFG/DFD export of the remaining MQ calls and MQOD fields | runtime-engineer | high | review | 100% | started: 2026-12-26 00:20 |
-| [T0594](tasks/T0594-mf-dialect-rm-versions.md) | DIALECT"RM" per version (R1) | runtime-engineer | high | review | 100% | T0592 |
-| [T0592](tasks/T0592-mf-dialect-rm-bs2000.md) | MF DIALECT\"RM\" and DIALECT\"BS2000\": find what the manuals define, then support or refuse with pages | manual-researcher | high | ready-to-merge | 100% | started: 2026-12-25 23:46 |
+| [T0564](tasks/T0564-names-elsewhere-words.md) | Words a dialect does not reserve but the grammar treats as keywords (names_elsewhere.tsv), MF first | grammar-engineer | high | running | 35% | T0548 |
+| [T0580](tasks/T0580-openesql-host-tables-rest.md) | OpenESQL host tables in EXECUTE, OPEN and CALL; VARBINARY; hex COMP-1/2 parameter test | runtime-engineer | high | running | 55% | T0512 T0576 |
+| [T0589](tasks/T0589-opentp1-impl.md) | OpenTP1: implement the split proposed in T0066 | runtime-engineer | high | running | 0% | claims: OpenTP1 runtime (see T0066 Result) |
+| [T0602](tasks/T0602-mq-graph-followups.md) | MQ graph: MQOD fields from ObjectRecPtr on; option structures of the 7 added calls | runtime-engineer | high | running | 0% | T0588 |
+| [T0603](tasks/T0603-mf-comp-unpacked-storage.md) | COMP"UNPACKED" storage (RM bytes 00h-09h, sign 0Ch/0Dh) | runtime-engineer | high | running | 0% | T0594 T0597 |
+| [T0605](tasks/T0605-oracle-shared-cursor-binds.md) | Shared Oracle cursor: same statement text with different bind lengths in run and Java | procobol-engineer | high | running | 0% | T0551 |
 | [T0545](tasks/T0545-openesql-scroll-option-choice.md) | OpenESQL: a cursor declared SCROLL (or DYNAMIC) is refused when the driver lacks that option, though OpenESQL may pick any supported option | runtime-engineer | high | blocked | 50% | T0539 T0541 T0543 T0512 |
 | [T0513](tasks/T0513-openesql-procedures-init.md) | OpenESQL through ODBC: stored procedures (CALL), INIT auto-connect | runtime-engineer | high | planned | 0% | T0512 |
 | [T0526](tasks/T0526-var-raw-in-plsql-block.md) | VAR RAW host variable in a PL/SQL block is refused (valid code) | procobol-engineer | high | planned | 0% | T0533 T0535 T0541 |
 | [T0561](tasks/T0561-indicator-minus-2-descriptors.md) | Indicator -2 for ANSI descriptor REF INDICATOR and Method 4 SQLDA indicators | procobol-engineer | high | planned | 0% | T0541 |
 | [T0562](tasks/T0562-varchar-out-length-in-block.md) | VARCHAR output in a PL/SQL block: length field set to the maximum first (Pro*COBOL 10.2 6-8) | procobol-engineer | high | planned | 0% | T0541 |
-| [T0564](tasks/T0564-names-elsewhere-words.md) | Words a dialect does not reserve but the grammar treats as keywords (names_elsewhere.tsv), MF first | grammar-engineer | high | planned | 0% | T0548 |
 | [T0569](tasks/T0569-host-table-element-bind-size.md) | Host-table elements in a PL/SQL block still bound as VARCHAR2(8000): an element over 8000 characters can hit the unclear DPI-1019 | procobol-engineer | high | planned | 0% | T0551 T0571 |
 | [T0571](tasks/T0571-inout-varchar-declared-length.md) | Bind an IN OUT VARCHAR by its declared length (Pro*COBOL 10.2 p. 4-21), not its current value: a block that lengthens it beyond the bind fails | procobol-engineer | high | planned | 0% | T0551 |
 | [T0575](tasks/T0575-usq080-ansi14-close-on-commit.md) | USQ080: MODE=ANSI14/ISO14 without CLOSE_ON_COMMIT, whether COMMIT/ROLLBACK closes all explicit cursors (pages disagree) - refuse by default | procobol-engineer | high | planned | 0% | T0559 T0574 |
 | [T0577](tasks/T0577-openesql-call-no-connection.md) | OpenESQL SQL{CALL P(:NAMES)} with kind=postgresql and no connection ends Ok(0) with no -19701 and no refusal | runtime-engineer | high | planned | 0% | T0512 T0576 |
-| [T0589](tasks/T0589-opentp1-impl.md) | OpenTP1: implement the split proposed in T0066 | runtime-engineer | high | planned | 0% | claims: OpenTP1 runtime (see T0066 Result) |
 | [T0595](tasks/T0595-mf-callconv-1024.md) | Call convention 1024: RETURNING as first parameter (R2) | runtime-engineer | high | planned | 0% | T0594 |
 | [T0596](tasks/T0596-mf-rm-binary-storage.md) | RM binary storage, BINARY(n), SYNC (R3) | runtime-engineer | high | planned | 0% | T0594 |
 | [T0598](tasks/T0598-mf-rm-files.md) | RM file handling under DIALECT"RM" (R5) | runtime-engineer | high | planned | 0% | T0594 |
 | [T0599](tasks/T0599-mf-rm-syntax.md) | RM syntax and semantics under DIALECT"RM" (R6) | grammar-engineer | high | planned | 0% | T0594 |
 | [T0601](tasks/T0601-openesql-for-cap-scope.md) | OpenESQL FOR cap: scope beyond FETCH/INSERT, SELECT INTO test, ODBC no-row warnings | procobol-engineer | high | planned | 0% | T0576 T0580 |
-| [T0602](tasks/T0602-mq-graph-followups.md) | MQ graph: MQOD fields from ObjectRecPtr on; option structures of the 7 added calls | runtime-engineer | high | planned | 0% | T0588 |
+| [T0604](tasks/T0604-mf-assign-printer-empty.md) | ASSIGN-PRINTER() / "" : printer file named after the SELECT name | runtime-engineer | high | planned | 0% | T0594 T0597 T0603 |
+| [T0606](tasks/T0606-dialect-foldcopyname-kept.md) | DIALECT list without FOLDCOPYNAME drops an earlier FOLDCOPYNAME (ACU, RM) | grammar-engineer | high | planned | 0% | T0594 T0564 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -109,7 +108,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 00:40)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 01:07)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -340,6 +339,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0548](tasks/done/T0548-keywords-in-scope-by-rule.md) | Core: keywords in scope keyed by rule, with the grammar fixes it needs | grammar-engineer | high | merged | 100% | T0530 T0505 T0536 |
 | [T0549](tasks/done/T0549-typedef-level-77.md) | Research: TYPEDEF at level 77 (manual example sample.cpy vs syntax rule HRLHLHPDF40P) | manual-researcher | high | merged | 100% | updated: 2026-12-25 17:44 |
 | [T0550](tasks/done/T0550-typedef-level-77.md) | MF: accept TYPEDEF at level 77 (elementary), as level 01 | runtime-engineer | high | merged | 100% | T0505 |
+| [T0551](tasks/done/T0551-size-text-bind-to-value.md) | Pro*COBOL: size a text bind to its value, so texts over 8191 characters run instead of being refused | procobol-engineer | high | merged | 100% | T0533 T0535 |
 | [T0552](tasks/done/T0552-closed-cursor-statements.md) | Pro*COBOL: one consistent rule for statements on a closed cursor (made-up ORA-01001, CLOSE gives 0) | procobol-engineer | high | merged | 100% | T0538 |
 | [T0554](tasks/done/T0554-openesql-mysql-commit-new-paths.md) | OpenESQL: does the MySQL implicit-commit check cover T0511's SET CONNECTION and scrolling-cursor paths? | procobol-engineer | high | merged | 100% | claims: crates/cobaltite-description OpenESQL ODBC paths (to_odbc.rs, odbc.rs), Java equivalent |
 | [T0556](tasks/done/T0556-open-after-unknown-mark.md) | Pro*COBOL: a file OPEN ends with 'storage not known' after a USQ035/USQ076 mark the program never reads | runtime-engineer | high | merged | 100% | T0532 |
@@ -350,6 +350,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0578](tasks/done/T0578-retire-todo-md.md) | Delete docs/todo.md: every open item becomes a ledger task, conclusions go to the docs, doc links fixed | docs-writer | high | merged | 100% | claims: docs/todo.md, docs/zh/todo.md, docs/ja/todo.md, AGENTS.md, README*.md, docs/** links to todo.md, tools/docs-split |
 | [T0579](tasks/done/T0579-todo-refs-in-code.md) | Replace the ~1500 docs/todo.md references in code, tests and diagram specs by ledger task ids | grammar-engineer | high | merged | 100% | T0578 |
 | [T0582](tasks/done/T0582-oracle-connect-flaky.md) | Make the intermittent SQLCODE -1012 in the cli Oracle suite diagnosable and fix its cause | procobol-engineer | high | merged | 100% | claims: apps/cobaltite-cli/tests (oracle test programs' CONNECT checks), tools/oracle-test.sh logging |
+| [T0588](tasks/done/T0588-mq-graph-export.md) | CFG/DFD export of the remaining MQ calls and MQOD fields | runtime-engineer | high | merged | 100% | started: 2026-12-26 00:20 |
+| [T0592](tasks/done/T0592-mf-dialect-rm-bs2000.md) | MF DIALECT\"RM\" and DIALECT\"BS2000\": find what the manuals define, then support or refuse with pages | manual-researcher | high | merged | 100% | started: 2026-12-25 23:46 |
+| [T0594](tasks/done/T0594-mf-dialect-rm-versions.md) | DIALECT"RM" per version (R1) | runtime-engineer | high | merged | 100% | T0592 |
+| [T0597](tasks/done/T0597-mf-comp-unpacked-printer.md) | COMP"UNPACKED" decision and ASSIGN-PRINTER"" (R4) | manual-researcher | high | merged | 100% | T0592 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |

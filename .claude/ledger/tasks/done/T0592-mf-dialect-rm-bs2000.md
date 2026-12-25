@@ -7,7 +7,7 @@ size: M
 estimate_h: 2
 actual_min: 35
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0592-dialect-rm-bs2000
 branch: t0592-dialect-rm-bs2000
 depends:
@@ -64,3 +64,5 @@ Open: the flags of the IBMCOMP subset are not named anywhere (inferred from sjz 
 - 2026-12-26 00:25 reviewer: review of cda76ccf9: PASS. Checked: 36 SHA256SUMS lines match the files in the main checkout's reference/ (sha256sum -c, 36/36 OK; reference/* is gitignored, so nothing over 2 MB is committed: the two Fujitsu PDFs, 2.1 and 2.3 MB, are on disk only); each stored page has a sources.tsv row; README rows give docs-be.rocketsoftware.com, amc.rocketsoftware.co.jp and bs2manuals.ts.fujitsu.com/download/manual/1135, 1136 (owner sites); cited IDs verified in stored files (HRCDRHCDIR2P x37, GUID-FFB75D4D x21, BYTE-LENGTH on HRLHLHDSNI01U905 from 4.0 only, ALIGN"4" without NOFASTINIT in 2.3U1/U2, ALIGN"4 FIXED"+NOFASTINIT in 3.0, quotes of rmz/sjz/byc/fhc/sej); pdftotext: no BYTE-LENGTH in the Fujitsu reference manual; en/zh/ja same structure (122 added lines each), anchors resolve, CJK spacing clean; no todo.md added; no code, no support claim, no compatibility-table change (correct: support unchanged). Non-blocking: (1) the lead of micro-focus.md#mf-dialect-rm-bs2000 says "the blockers of RM can be cleared from the manuals" while its own table says the FILETYPE"21" file formats are not described and COMP"UNPACKED" is only "perhaps": "most blockers" would be exact (en/zh/ja); (2) the COMP"UNPACKED" row quotes only "display representation" of zms1742952256573, whose next words are "one decimal digit per byte with a trailing sign byte if the data item is signed", the RM UG 12 App. C layout; only the byte values (00h-09h vs display digits) remain to reconcile; (3) GUID-6B17F40E (ED 2.2 U2) is a search hit, not stored: fine as a search record; (4) branch base 6fd56164c predates the T0578/T0579 merge: check at batch merge.
 - 2026-12-26 00:24 pm: review PASS; two optional doc wording fixes + merge of main sent to author; then ready-to-merge (batch 276).
 - 2026-12-26 00:26 pm: 35b59d94b+5d47c93a4 verified; ready-to-merge at 5d47c93a4 (batch 276).
+- 2026-12-26 00:41 pm: will be merged through T0594 (which merges this branch).
+- 2026-12-26 01:06 pm: merged in batch 276 (main a480da89b).
