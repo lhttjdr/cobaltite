@@ -195,7 +195,10 @@ fn accept_and_display() {
         "DISPLAY MESSAGE \"Hello\"",
         "DISPLAY STANDARD WINDOW LINES 25 SIZE 80 TITLE \"x\" HANDLE h",
         "DISPLAY INITIAL WINDOW LINES 25 SIZE 80",
-        "DISPLAY INDEPENDENT WINDOW SCREEN LINE 5 HANDLE h",
+        // Not `DISPLAY INDEPENDENT WINDOW SCREEN LINE 5 HANDLE h`: it parsed only with SCREEN taken as
+        // a data item. SCREEN LINE goes with SCREEN COLUMN (syntax rule 20, p. 6-187 of the
+        // ACUCOBOL-GT 8.1.3 Reference Manual), and format 12 (p. 6-183) is a gap of the grammar
+        // (the known lines of diagrams/acucobol/acu6-183a.ebnf).
         "DISPLAY FLOATING WINDOW LINES 25 SIZE 80 HANDLE h",
         "DISPLAY TOOL-BAR LINES 2 HANDLE h",
         "DISPLAY SCREEN SIZE 80",

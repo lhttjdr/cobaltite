@@ -68,11 +68,11 @@ fn refused_calls_stop_the_run_before_it_starts_q100010_q101750_() {
     p.write("in.toml", MQ);
     let program = |call: &str| {
         fixed(&format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. R.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC S9(9) BINARY.\n01 SD PIC X(400).\n\
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. R.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC S9(9) BINARY.\n01 SDS PIC X(400).\n\
              01 CC PIC S9(9) BINARY.\n01 RC PIC S9(9) BINARY.\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'\n    {call}\n    STOP RUN.\n"
         ))
     };
-    p.write("sub.cbl", &program("CALL 'MQSUB' USING H SD H H CC RC"));
+    p.write("sub.cbl", &program("CALL 'MQSUB' USING H SDS H H CC RC"));
     p.write("cmit.cbl", &program("CALL 'MQCMIT' USING H CC"));
     let (code, out, messages) = shown(p.command(&[&RUN[..], &["in.toml", "sub.cbl"]].concat()).output().unwrap());
     assert!(code != 0 && out.is_empty(), "{code} {out} {messages}");
@@ -172,11 +172,11 @@ fn compiled_programs_refuse_as_run_q100010_q101750_() {
     p.write("in.toml", MQ);
     let program = |call: &str| {
         fixed(&format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. R.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC S9(9) BINARY.\n01 SD PIC X(400).\n\
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. R.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC S9(9) BINARY.\n01 SDS PIC X(400).\n\
              01 CC PIC S9(9) BINARY.\n01 RC PIC S9(9) BINARY.\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'\n    {call}\n    STOP RUN.\n"
         ))
     };
-    p.write("sub.cbl", &program("CALL 'MQSUB' USING H SD H H CC RC"));
+    p.write("sub.cbl", &program("CALL 'MQSUB' USING H SDS H H CC RC"));
     p.write("cmit.cbl", &program("CALL 'MQCMIT' USING H CC"));
     let (code, out, messages) = run_both(&p, &["sub.cbl"], &[]);
     assert!(code != 0 && out.is_empty() && messages.contains("not supported: CALL 'MQSUB' in the mode \"ibm-mq\" (IBM MQ 9.4 q101930_)"), "{messages}");

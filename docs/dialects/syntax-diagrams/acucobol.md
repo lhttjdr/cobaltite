@@ -246,8 +246,8 @@ Chapter 6. Procedure Division, 6.6 Procedure Division Statements, ACCEPT to DIVI
 | 6.6 DISPLAY Statement, format 8 `acu6-160a` | 6-160 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-160a.ebnf) 8.1.3-10.2 | ✔ |
 | 6.6 DISPLAY Statement, format 9 `acu6-160b` | 6-160 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-160b.ebnf) 8.1.3-10.2 | ✔ |
 | 6.6 DISPLAY Statement, format 10 `acu6-163a` | 6-163 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-163a.ebnf) 8.1.3-10.2 | ✔ (known: 4) |
-| 6.6 DISPLAY Statement, format 11 `acu6-164a` | 6-164 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-164a.ebnf) 8.1.3-10.2 | ✔ (known: 64) |
-| 6.6 DISPLAY Statement, format 12 `acu6-183a` | 6-183 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-183a.ebnf) 8.1.3-10.2 | ✔ (known: 60) |
+| 6.6 DISPLAY Statement, format 11 `acu6-164a` | 6-164 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-164a.ebnf) 8.1.3-10.2 | ✔ (known: 70) |
+| 6.6 DISPLAY Statement, format 12 `acu6-183a` | 6-183 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-183a.ebnf) 8.1.3-10.2 | ✔ (known: 66) |
 | 6.6 DISPLAY Statement, format 13 `acu6-193a` | 6-193 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-193a.ebnf) 8.1.3-10.2 | ✔ (known: 3) |
 | 6.6 DISPLAY Statement, format 14 `acu6-197a` | 6-197 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-197a.ebnf) 8.1.3-10.2 | ✔ (known: 37) |
 | 6.6 DISPLAY Statement, format 15 `acu6-205a` | 6-205 | [spec](../../../crates/cobaltite-parser/tests/diagrams/acucobol/acu6-205a.ebnf) 8.1.3-10.2 | ✔ |

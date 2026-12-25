@@ -489,7 +489,7 @@ fn record_cleared_after_write() {
 /// DECLARE (GUID-E7356F19) outside of parameterized sections.
 #[test]
 fn declare() {
-    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SD.\nPROCEDURE DIVISION.\nMAIN SECTION.\n    DECLARE D1 AS BINARY-LONG = 3\n    \
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. DECL.\nPROCEDURE DIVISION.\nMAIN SECTION.\n    DECLARE D1 AS BINARY-LONG = 3\n    \
                    DISPLAY D1\n    DECLARE D2 AS BINARY-LONG = D1 * 4 + 1\n    DECLARE D4 AS BINARY-SHORT = D2 / 3\n    \
                    DISPLAY D2 ' ' D4\n    GOBACK.\n";
     check_groups_by("mf-declare", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
@@ -583,8 +583,8 @@ fn parameterized_section_with_its_argument_by_name() {
         "perform a(reference n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display n1 add 1 to n1 display i1.",
         "perform b(reference g1, reference g) display g goback.\nb section(reference x as t3, reference y as td).\n\
          move 'xyz' to x display t1 of y move 7 to t2 of y display g ' ' x.",
-        "perform sd(reference g2, 3) display g goback.\nsd section(reference k as tn, m as binary-long).\n\
-         add 1 to k display g2 ' ' k ' ' m if m > 0 perform sd(reference g2, m - 1) end-if display 'back ' m ' ' k ' ' g2.",
+        "perform sx(reference g2, 3) display g goback.\nsx section(reference k as tn, m as binary-long).\n\
+         add 1 to k display g2 ' ' k ' ' m if m > 0 perform sx(reference g2, m - 1) end-if display 'back ' m ' ' k ' ' g2.",
     ];
     let groups: Vec<Vec<String>> = examples.iter().enumerate().map(|(n, p)| vec![source(&format!("PSALIAS{n}"), data, p)]).collect();
     check_groups_by("mf-sections-shared", &groups, &[], Dialect::MicroFocus);
