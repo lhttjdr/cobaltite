@@ -1,0 +1,29 @@
+---
+id: T0599
+title: "RM syntax and semantics under DIALECT"RM" (R6)"
+owner: grammar-engineer
+priority: high
+size: L
+estimate_h: 6
+actual_min: 0
+progress: 0
+state: planned
+worktree:
+branch:
+depends: T0594
+claims:
+---
+
+## Brief
+
+The ~45 behaviours of GUID-DE0AF376 / sjz1742952238557; ACCEPT/DISPLAY as a separate lower task. Split before dispatch. Evidence and the proposed split are in tasks/T0592-mf-dialect-rm-bs2000.md (Result) and docs/evidence/micro-focus.md#mf-dialect-rm-bs2000. Tests name the page IDs; docs in en/zh/ja; compatibility table.
+
+## Time
+
+## Log
+
+- 2026-12-26 pm: created from T0592's split.
+
+## Result
+
+## Notes for others

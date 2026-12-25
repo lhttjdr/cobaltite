@@ -7,9 +7,9 @@ size: S
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0588-mq-graph-export
+branch: t0588-mq-graph-export
 depends: 
 claims: graph export (CFG/DFD) for MQ calls
 ---
@@ -27,3 +27,4 @@ AI-loop graph export: CFG/DFD of MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQST
 ## Result
 
 ## Notes for others
+- 2026-12-26 00:20 pm: dispatched (runtime-engineer) from origin/main 321bf9908; box is up.
