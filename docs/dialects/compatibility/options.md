@@ -309,7 +309,7 @@ Changed by this test:
 
 ## FLAG of Micro Focus and the icons of the boxes
 
-In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division.
+In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. A later `DIALECT"MF"` or `DIALECT"ANS85"` ends an earlier `FLAG` and `FLAGAS`, as their pages have `NOFLAG` and `NOFLAGAS` (HRCDRHCDIRB7, HRCDRHCDIRB0).
 
 - What is left out is reported at the word before it, as a missing period, or at the first word of the source.
 - What is checked is the source with its copybooks in it, so a header left out before a `COPY` is reported unless the copybook has it; only when the copybook is not found is that not known, and then the missing copybook is reported instead.

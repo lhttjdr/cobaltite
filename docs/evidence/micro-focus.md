@@ -1301,3 +1301,29 @@ Searched without result: see [the search record](README.md#mf-dialect-rm-bs2000-
 - Not told, and points of the registry (T0604): the letter case of the name taken from the SELECT (`UFI016`); whether only the part after the last hyphen counts with `ASSIGN"EXTERNAL"` (`UFI017`; HRLHLHPDF209 has that rule for a name in the clause); the name with a `PRINT-EXT` which has a period, a separator, a colon or a space, or which is too long (`UFI018`). The search is in [README.md](README.md#mf-assign-printer-empty-t0604).
 
 The search record is in [README.md](README.md#mf-comp-unpacked-assign-printer-t0597).
+
+<a id="mf-dialect-mf-leaves"></a>
+
+## Micro Focus: what DIALECT"MF" leaves alone (T0629, T0636, 2026-12-26)
+
+`DIALECT"MF"`, `"ROCKET"` since 11.0, sets only the directives of its list (HRCDRHCDIRB7). An earlier setting of these six stays: COPYSEARCH, TRUNCINC, INC-FORMAT, PANVALET-INCLUDES-IN-COMMENTS, PREPROCESS and MF-OO. No page says this in so many words; it is a reading of the pages below, which agree.
+
+- HRCDRHCDIRB7, the list, names none of the six in any edition from 2.1 to 12.0 (njl1742953110771_1), nor does rhcdirb7 of Server Express 4.0 to 5.1 and Net Express 5.0. It does name NOLIBRARIAN, NOPANVALET, NOTRUNCCOPY, NOFOLDCOPYNAME and COPYEXT.
+- It names NOFLAG, NOFLAGAS and NOFLAGSTD in every edition, so an earlier FLAG, FLAGAS or FLAGSTD is reset. DIALECT"ANS85" (HRCDRHCDIRB0) has NOFLAG, NOFLAGAS and `FLAGSTD"H C2 D2 S2 R O"` in every edition read, up to 11.0, and COMS85 up to 4.0. 12.0 follows 11.0; its page of ANS85 was not read.
+- The lists of level 11 (cyadir of Server Express 2.0 and 2.2 SP1) are shorter. That of MF has no NOLIBRARIAN, NOPANVALET, NOPROGID-COMMENT, NOENTCOBOL, NOOS390 and COPYEXT; that of ANS85 has no NOENTCOBOL, and NOISO2000 in place of NOISO2002. There these stay too.
+- HRCDRHCDIR0X: with DIALECT "some other directives are set to a value that overrides either the default, or any value to which you have the directives".
+- HRCDRHCDIR2P: "the MF dialect sets the directives to their default values" explains ALIGN, which is in the list. The sentence is there from 2.3 Update 1 on.
+- The pages of the directives:
+
+| Directive | Page | What it says |
+| --- | --- | --- |
+| COPYSEARCH | GUID-FBE3DF53 | default "MF"; only `DIALECT"RM"` sets it |
+| TRUNCINC | HRCDRHCDIRCC | default "10"; no DIALECT |
+| INC-FORMAT | GUID-EDF17D22 | default "PC", from 9.0 on; no DIALECT |
+| PANVALET-INCLUDES-IN-COMMENTS | GUID-5E14B067 | on by default, from 7.0 on; no DIALECT |
+| PREPROCESS | HRCDRHCDIR56 of 2.1 to 11.0; cyadir of Server Express 1.0 to 5.1 | default NOPREPROCESS; no DIALECT; a `$SET` with it only on the first line of the source |
+| MF-OO | cyadir of Object COBOL 4.1 and 4.2 | default NOMF-OO; "MF-OO sets MF immediately"; that product has no DIALECT, and no later cyadir has the directive |
+
+- Tests: `dialect_mf_leaves_what_its_list_does_not_name_hrcdrhcdirb7`, `dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0`, `communication_of_micro_focus`, `flags_of_micro_focus_by_the_standard_of_1985`, `copybooks_from_the_current_folder_of_the_compiler`, `micro_focus_library_includes`, `micro_focus_has_these_directives_only_by_a_directive`, `micro_focus_has_the_window_syntax_with_window1`, `micro_focus_versions_of_reserved_words`, `basis_with_another_preprocessor_usr008`.
+
+The search record is in [README.md](README.md#mf-dialect-mf-leaves-t0629).

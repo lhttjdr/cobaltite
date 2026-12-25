@@ -168,6 +168,7 @@
 
 - 副本路径是 `-I` 和项目的 `paths`，相当于 IDE 项目的副本路径。
 - `COPY X OF LIB` 的库不是 COBCPY 各文件夹下的子文件夹：COBCPY 为 `/dir2` 时，`COPY f1 IN dir1` 先找 `dir1/f1`，再找 `/dir2/f1`（同一章的表 6-1）。
+- 其后的 `DIALECT"MF"` 不改变 `COPYSEARCH`，由 `DIALECT"RM"` 设定的也一样，因为它的列表中没有这条指令（HRCDRHCDIRB7、HRCDRHCDIR0X；[依据](../../evidence/micro-focus.md#mf-dialect-mf-leaves)）。
 - 使用 `COPYSEARCH"RM"` 时不查 COBCPY：它只查当前文件夹，而 `"RM-EXPANDED"` "与 RM 相同"，但加上 COBCPY（GUID-FBE3DF53）。使用 `"RM-EXPANDED"` 时先查当前文件夹；副本路径与 COBCPY 谁先，该页没有说明，所以两种顺序找到不同文件的副本会被拒绝。
 - OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同，也查 COBCPY（HRDBRHESQL0J）。Pro\*COBOL 的不查 COBCPY。
 
@@ -222,6 +223,7 @@ Micro Focus 的依据：
 
 - 不带连字符的 `FOLDCOPYNAME` 也可以。
 - 大型机方言的 `DIALECT` 设定 `FOLDCOPYNAME"UPPER"`；`DIALECT"MF"` 设定 `NOFOLDCOPYNAME`（HRCDRHCDIRB0 起；HRCDRHCDIRB7）。
+- `DIALECT"ACU"`（GUID-04C1CFF2）和 `DIALECT"RM"`（GUID-FFB75D4D）的列表中两者都没有，所以之前设定的 `FOLDCOPYNAME` 保持不变。测试 `micro_focus_fold_copy_name`。
 
 **IBM：副本的名字。** IBM 与在 z/OS UNIX shell 中一样查找副本：单词转换为大写，字面量按原样。
 

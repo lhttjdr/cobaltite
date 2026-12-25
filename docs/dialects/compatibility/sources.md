@@ -282,6 +282,7 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 
 - The copybook paths are those of `-I` and `paths` of the project, which stand for the copybook paths of the project of the IDE.
 - The library of `COPY X OF LIB` is no folder under those of COBCPY: `COPY f1 IN dir1` with COBCPY `/dir2` looks for `dir1/f1`, then `/dir2/f1` (table 6-1 of the same chapter).
+- A later `DIALECT"MF"` leaves `COPYSEARCH` as it is, that of `DIALECT"RM"` too, as its list does not have it (HRCDRHCDIRB7, HRCDRHCDIR0X; [evidence](../../evidence/micro-focus.md#mf-dialect-mf-leaves)).
 - With `COPYSEARCH"RM"` COBCPY is not looked in: it looks only in the current folder, and `"RM-EXPANDED"` is "the same as RM" but adds COBCPY (GUID-FBE3DF53). With `"RM-EXPANDED"` the current folder comes first; where the copybook paths come against COBCPY that page does not tell, so a copybook which the two orders find in other files is refused.
 - `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does, COBCPY too (HRDBRHESQL0J). That of Pro\*COBOL does not look in COBCPY.
 
@@ -357,6 +358,8 @@ cyadir of Server Express 4.0 SP2).
 - `FOLDCOPYNAME` without the hyphens is accepted too.
 - The `DIALECT` sets of the mainframe dialects set `FOLDCOPYNAME"UPPER"`; `DIALECT"MF"` sets
   `NOFOLDCOPYNAME` (HRCDRHCDIRB0 and on; HRCDRHCDIRB7).
+- The lists of `DIALECT"ACU"` (GUID-04C1CFF2) and `DIALECT"RM"` (GUID-FFB75D4D) name neither, so an
+  earlier `FOLDCOPYNAME` stays. Test `micro_focus_fold_copy_name`.
 
 **IBM: the names of copybooks.** IBM looks for a copybook as in the z/OS UNIX shell: a word in upper
 case, a literal as written.

@@ -9,24 +9,25 @@ also: working-storage | 01 DN1 PIC X(10).
 # the brace after DISPLAY closes with "}..." after the bracket of WITH (p. 472)
 # no COL, BEEP, FOREGROUND-COLOUR or BACKGROUND-COLOUR: they came with V11.1
 # no CONTROL phrase: it came with V11.0 (10.3.3 of V11.0)
+# the phrases after identifier-1 are drawn one under the other, but may be written in any order (rule 3 of format 2, p. 473 of V10.2, p. 475 of V10.5), so they are written as a list, each once, in any order
 ---
 DISPLAY
 { { identifier-1 | literal-1 }
-  [ [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | COLUMN [ NUMBER ] { identifier-3 | integer-2 } |}
-  | AT { identifier-4 | integer-3 } ]
-  [ UPON { CRT | CRT-UNDER } ]
-  [ MODE [ IS ] BLOCK ]
-  [ WITH
-    { BELL
-    | BLINK
-    | GRID
-    | { HIGHLIGHT | LOWLIGHT }
-    | LEFTLINE
-    | OVERLINE
-    | REVERSE-VIDEO
-    | SIZE [ IS ] { identifier-5 | integer-4 }
-    | UNDERLINE
-    | FOREGROUND-COLOR [ IS ] integer-5
-    | BACKGROUND-COLOR [ IS ] integer-6
-    | BLANK { SCREEN | LINE } } ... ] } ...
+  [ {| { [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | COLUMN [ NUMBER ] { identifier-3 | integer-2 } |}
+       | AT { identifier-4 | integer-3 } }
+     | UPON { CRT | CRT-UNDER }
+     | MODE [ IS ] BLOCK
+     | WITH
+       { BELL
+       | BLINK
+       | GRID
+       | { HIGHLIGHT | LOWLIGHT }
+       | LEFTLINE
+       | OVERLINE
+       | REVERSE-VIDEO
+       | SIZE [ IS ] { identifier-5 | integer-4 }
+       | UNDERLINE
+       | FOREGROUND-COLOR [ IS ] integer-5
+       | BACKGROUND-COLOR [ IS ] integer-6
+       | BLANK { SCREEN | LINE } } ... |} ] } ...
 [ END-DISPLAY ]

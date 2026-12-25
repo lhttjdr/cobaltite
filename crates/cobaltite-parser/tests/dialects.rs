@@ -299,6 +299,11 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("SELFCLASS", &["MFOO"]), all_but(&[]));
     assert_eq!(which("INVOKE", &[]), span("NE4.0", "12.0"));
     assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "12.0"));
+    // DIALECT"MF" does not have MF-OO in its list (HRCDRHCDIRB7; rhcdirb7 of Server Express 4.0), so an earlier one stays:
+    // SELF in Net Express 4.0, which reserves it only with MF-OO (`lrares`).
+    let self_in_ne4 = |outside: &[&str]| which("SELF", outside).split(' ').any(|v| v == "NE4.0");
+    assert!(self_in_ne4(&["MF-OO", "DIALECT\"MF\""]) && !self_in_ne4(&["DIALECT\"MF\""]));
+    assert!(!self_in_ne4(&["MF-OO", "DIALECT\"MF\"", "NOMF-OO"]));
     // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`) and at 13 to 15
     // (that of Net Express 5.0), and context-sensitive from 2.1 on (HRLHLHARES04).
     assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15");
@@ -833,6 +838,56 @@ fn fujitsu_and_ile_screen_phrases_after_with() {
     }
     let source = program("01 A PIC X.", "DISPLAY A LINE 1 ERASE HIGH. ACCEPT A TAB PROMPT. STOP RUN.");
     assert_eq!(objections(&source, "RM"), [""; 0]);
+}
+
+/// [Fujitsu] T0620: "Words and clauses following identifier-1 can be specified in any order" (rule 3
+/// of format 2 of ACCEPT, p. 493, and of DISPLAY, p. 496, of 10.3.3 of the NetCOBOL V12.2 Language
+/// Reference, B1WD-3477-04ENZ0; the same rule on pp. 471 and 473 of V10.2, 492 and 495 of V11.1). UNIT is in
+/// neither format, so it is reported after the position.
+#[test]
+fn fujitsu_screen_phrases_in_any_order_p493_p496() {
+    fn orders(phrases: &[&'static str]) -> Vec<Vec<&'static str>> {
+        if phrases.is_empty() {
+            return vec![vec![]];
+        }
+        let mut out = Vec::new();
+        for (i, first) in phrases.iter().enumerate() {
+            let rest: Vec<&'static str> = phrases.iter().enumerate().filter(|(k, _)| *k != i).map(|(_, p)| *p).collect();
+            for mut order in orders(&rest) {
+                order.insert(0, *first);
+                out.push(order);
+            }
+        }
+        out
+    }
+    let position = "AT LINE 1 COLUMN 2";
+    for dialect in ["FUJITSU:10.2", "FUJITSU:11", "FUJITSU:11.1", "FUJITSU:12", "FUJITSU"] {
+        for (verb, phrases) in [
+            ("ACCEPT", [position, "FROM CRT", "MODE IS BLOCK", "WITH AUTO BLINK"]),
+            ("DISPLAY", [position, "UPON CRT", "MODE IS BLOCK", "WITH BELL BLINK"]),
+        ] {
+            let all = orders(&phrases);
+            assert_eq!(all.len(), 24);
+            for order in all {
+                let statement = format!("{verb} A {}.", order.join(" "));
+                let source = program("01 A PIC X.", &format!("{statement} STOP RUN."));
+                assert_eq!(objections_as_the_dialect(&source, dialect), [""; 0], "{dialect}: {statement}");
+                let tree = parse(&source, dialect).tree.unwrap();
+                let counts = ["dtLineColPositioning", "modeIsBlockPhrase", "screenEntryPhrase"].map(|rule| nodes_named(&tree, rule));
+                assert_eq!(counts, [1, 1, 2], "{dialect}: {statement}");
+            }
+        }
+        let source = program("01 A PIC X.", "ACCEPT A AT 0101 UNIT 3. STOP RUN.");
+        assert_eq!(objections(&source, dialect), ["UNIT"], "{dialect}");
+    }
+    // The grammar does not count: a phrase written twice is not reported, though the format has each
+    // once. So it is for MF and RM too (docs/dialects/compatibility-notes/strict-mode.md).
+    for dialect in ["FUJITSU:10.2", "FUJITSU", "MF", "RM"] {
+        for statement in ["ACCEPT A AT 0101 AT 0202.", "DISPLAY A AT 0101 AT 0202."] {
+            let source = program("01 A PIC X.", &format!("{statement} STOP RUN."));
+            assert_eq!(objections(&source, dialect), [""; 0], "{dialect}: {statement}");
+        }
+    }
 }
 
 /// T0564: syntax which these dialects do not have, and whose words they do not reserve, so the
@@ -2757,6 +2812,12 @@ fn micro_focus_has_these_directives_only_by_a_directive() {
     // DIALECT"MF" sets NOLIBRARIAN (HRCDRHCDIRB7), NOPREPROCESS ends the preprocessor.
     assert_eq!(directive_words("      $SET LIBRARIAN DIALECT\"MF\"\n-INC SOME", "MF"), ["-INC"]);
     assert_ne!(directive_words("      $SET P(BASIS) ENDP NOPREPROCESS\n       BASIS SOME", "MF"), [""; 0]);
+    assert_eq!(directive_words("      $SET PANVALET DIALECT\"MF\"\n       ++INCLUDE SOME", "MF"), ["++INCLUDE"]);
+    // PREPROCESS (HRCDRHCDIR56) is not in the list of DIALECT"MF" (HRCDRHCDIRB7), so an earlier one stays.
+    for dialect in ["MF", "ROCKET"] {
+        let set = format!("      $SET P(BASIS) ENDP DIALECT\"{dialect}\"\n       BASIS SOME");
+        assert_eq!(directive_words(&set, "MF"), [""; 0], "{dialect}");
+    }
 }
 
 /// -INC and ++INCLUDE of Micro Focus "include all of the data records of one source file in another
@@ -2808,6 +2869,22 @@ fn micro_focus_library_includes() {
     assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("only with LIBRARIAN"), "{problems:?}");
     let (items, problems) = parse("LIBRARIAN INC-FORMAT\"MAINFRAME\"", "-INC CB1");
     assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("INC-FORMAT\"MAINFRAME\""), "{problems:?}");
+    // DIALECT"MF" sets only the directives of its list (HRCDRHCDIRB7, HRCDRHCDIR0X): NOPANVALET and NOLIBRARIAN,
+    // but none of TRUNCINC (HRCDRHCDIRCC), INC-FORMAT (GUID-EDF17D22) and PANVALET-INCLUDES-IN-COMMENTS
+    // (GUID-5E14B067), whose earlier settings stay. It sets COPYEXT"cbl,CPY," too, which finds a .cpy only on Windows
+    // (HRCDRHCDIR27), so COPYEXT follows it where a file is to be found.
+    for dialect in ["DIALECT\"MF\"", "DIALECT\"ROCKET\""] {
+        let long = "       ++INCLUDE ABCDEFGHIJKLM";
+        assert_eq!(parse(&format!("{dialect} PANVALET COPYEXT\"cpy\""), long), (vec!["ITEM-TEN"], none.clone()));
+        let (items, problems) = parse(&format!("TRUNCINC\"13\" {dialect} PANVALET"), long);
+        assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("Missing copybook ABCDEFGHIJKLM"), "{problems:?}");
+        let (items, problems) = parse(&format!("INC-FORMAT\"MAINFRAME\" {dialect} LIBRARIAN"), "-INC CB1");
+        assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("INC-FORMAT\"MAINFRAME\""), "{problems:?}");
+        let comment = "      *++INCLUDE CB4";
+        assert_eq!(parse(&format!("{dialect} PANVALET COPYEXT\"cpy\""), comment), (vec!["ITEM-CB4"], none.clone()));
+        assert_eq!(parse(&format!("NOPANVALET-INCLUDES-IN-COMMENTS {dialect} PANVALET"), comment), (vec![], none.clone()));
+        assert_eq!(parse(&format!("PANVALET {dialect}"), comment), (vec![], none.clone()));
+    }
     let (_, problems) = parse("P(BASIS) ENDP", "       BASIS CB1");
     assert!(problems.len() == 1 && problems[0].contains("statements of the edit control file"), "{problems:?}");
     // Level 1 ignores the statement, also one in lower case, which upper case only would make no -INC.
@@ -3226,6 +3303,12 @@ fn micro_focus_has_the_window_syntax_with_window1() {
     }
     // WITH COLOR needs COLOR given to the preprocessor (BKUIUIWNSYS003F003).
     assert_eq!(with("$SET PREPROCESS(window1) COLOR ENDP\n", "DISPLAY WINDOW WITH COLOR 1031."), [""; 0]);
+    // DIALECT"MF" in a later $SET leaves the preprocessor and its COLOR: PREPROCESS (HRCDRHCDIR56) is not in its
+    // list (HRCDRHCDIRB7).
+    for dialect in ["MF", "ROCKET"] {
+        let set = format!("$SET PREPROCESS(window1) COLOR ENDP\n$SET DIALECT\"{dialect}\"\n");
+        assert_eq!(with(&set, "DISPLAY WINDOW WITH COLOR 1031."), [""; 0], "{dialect}");
+    }
 }
 
 /// Lines in fixed format: those which start with `$` or `-` have it in column 7, the others start in
@@ -4135,6 +4218,22 @@ fn flags_of_micro_focus_by_icons() {
     assert_eq!(flagged("SET A TO FALSE."), ["ANS85", "COBOL370", "OS390"]);
     // EQUAL for = in COMPUTE has OSVS, VSC2 and MF.
     assert_eq!(flagged("COMPUTE A EQUAL B."), ["ANS85", "ISO2002"]);
+    // DIALECT"MF" sets NOFLAG and NOFLAGAS (HRCDRHCDIRB7), DIALECT"ANS85" too (HRCDRHCDIRB0); a FLAG after it counts.
+    let unequal = |set: &str| {
+        let source = format!(
+            "$SET {set}\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\nMAIN.\nIF A UNEQUAL B STOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let flag = "FLAG\"ANS85\" FLAGAS\"S\"";
+    assert_eq!(unequal(flag), ["UNEQUAL"]);
+    // DIALECT"ANS85" ends the flags too: the same as without them.
+    assert_eq!(unequal(&format!("{flag} DIALECT\"ANS85\"")), unequal("DIALECT\"ANS85\""));
+    for dialect in ["MF", "ROCKET"] {
+        assert_eq!(unequal(&format!("{flag} DIALECT\"{dialect}\"")), [""; 0], "{dialect}");
+        assert_eq!(unequal(&format!("DIALECT\"{dialect}\" {flag}")), ["UNEQUAL"], "{dialect}");
+    }
     // Flags are no errors without FLAGAS"S" or "E".
     let source = program("01 A PIC 9. 01 B PIC 9.", "IF A UNEQUAL B STOP RUN.").replace("IDENTIFICATION", "$SET FLAG\"ANS85\" FLAGAS\"W\"\nIDENTIFICATION");
     assert_eq!(objections(&source, "MF"), [""; 0]);
@@ -4295,6 +4394,20 @@ fn flags_of_micro_focus_by_the_standard_of_1985() {
         assert_eq!(data("I", entries), objected, "{entries}");
         assert_eq!(data("H", entries), [""; 0], "{entries}");
     }
+    // DIALECT"MF" sets NOFLAGSTD and NOFLAGAS (HRCDRHCDIRB7), DIALECT"ANS85" FLAGSTD"H C2 D2 S2 R O" and NOFLAGAS
+    // (HRCDRHCDIRB0): with FLAGAS"S" after it ALTER is flagged, which is obsolete (O), and with FLAGSTD"H" not.
+    let alter = |set: &str| {
+        let source = format!(
+            "$SET {set}\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nSTART-1. GO TO MAIN. START-2. ALTER START-1 TO PROCEED TO MAIN.\n\
+             MAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(alter("FLAGSTD\"H O\" FLAGAS\"S\""), ["ALTER"]);
+    assert_eq!(alter("FLAGSTD\"H O\" DIALECT\"MF\" FLAGAS\"S\""), [""; 0]);
+    assert_eq!(alter("FLAGSTD\"H\" FLAGAS\"S\""), [""; 0]);
+    assert_eq!(alter("FLAGSTD\"H\" DIALECT\"ANS85\" FLAGAS\"S\""), ["ALTER"]);
+    assert_eq!(alter("FLAGAS\"S\" DIALECT\"ANS85\""), [""; 0]);
     // The minimum subset: level 1 of Nucleus, Sequential I-O and Inter-Program Communication,
     // without Relative and Indexed I-O, Sort-Merge and Source Text Manipulation.
     assert_eq!(with("M", "", "START-0. IF A EQUAL TO B MOVE A TO B ELSE GO TO MAIN."), [""; 0]);
@@ -6116,6 +6229,10 @@ fn communication_of_micro_focus() {
         assert_eq!(with("MF:12", "$SET COMS85\n", cds, procedure), [""; 0], "{procedure}");
         assert_eq!(with("ISO:1985", "", cds, procedure), [""; 0], "{procedure}");
     }
+    // DIALECT"ANS85" sets COMS85 (rhcdirb0 of Server Express 4.0; HRCDRHCDIRB0 of 2.1 to 4.0), DIALECT"MF" sets NOCOMS85
+    // (rhcdirb7; HRCDRHCDIRB7).
+    assert_eq!(with("MF:12", "$SET DIALECT\"ANS85\"\n", cds, "PURGE O."), [""; 0]);
+    assert_eq!(with("MF:12", "$SET DIALECT\"ANS85\" DIALECT\"MF\"\n", cds, "PURGE O."), ["PURGE"]);
     // FLAGSTD (HRCDRHCDIR3E) by the table of the Communication module of the standard of 1985.
     let std = |levels: &str, procedure: &str| with("MF:12", &format!("$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\n"), cds, procedure);
     let level1 = "ACCEPT I MESSAGE COUNT. RECEIVE I MESSAGE INTO X NO DATA CONTINUE. SEND O FROM X WITH EMI AFTER ADVANCING 1 LINE.";

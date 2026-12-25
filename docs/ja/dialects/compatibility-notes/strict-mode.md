@@ -220,6 +220,9 @@ MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、
 - `END-EXEC` はどの表にもありません。`EXEC` がその終わりで使うだけです。`VALIDATE` は `ISO2002` のときだけ予約され（I2 の列）、Micro Focus には `VALIDATE` 文がないので、この語で文は始まりません。テスト `micro_focus_end_exec_is_a_name_hrlhlhares01u005`。
 - `MS"2"` のとき、表はどのレベルでも `SCREEN` を予約します（HRLHLHARES01U005 の MS(2) の列）。そのためレベル 3 未満でも画面節を受け付けます。`MS"1"` では受け付けません。テスト `micro_focus_screen_section_with_ms2_hrlhlhares01u005`。
 - NetCOBOL と ILE COBOL の画面の指定も同じです。`ACCEPT` と `DISPLAY` の形式 2 では `WITH` に下線があり（NetCOBOL V12.2 Language Reference の 492 ページと 495 ページ）、ILE では `WITH` が with-phrase の主線上にあります（ILE COBOL 7.3 Language Reference の 267 ページと 312 ページ）。RM/COBOL は違います。マニュアルの例が `WITH` を省いているので（311 ページと 400 ページ）、これらの語は項目の後でキーワードのままです。テスト `fujitsu_and_ile_screen_phrases_after_with`。
+- NetCOBOL では、項目の後の指定（位置、`FROM CRT` または `UPON CRT`、`MODE IS BLOCK`、`WITH`）を任意の順序で書けます。`ACCEPT` も `DISPLAY` も同じです（V12.2 Language Reference の 493 ページと 496 ページ、形式 2 の規則 3。V10.2 の 471 ページと 473 ページにも同じ規則があります）。テスト `fujitsu_screen_phrases_in_any_order_p493_p496`。
+  - `ACCEPT A AT 0101 AT 0202` のように同じ指定を 2 回書いても、厳格モードは報告しません。形式では各指定は 1 回だけです。`DISPLAY` でも、Micro Focus と RM/COBOL でも同じです。
+  - Micro Focus の実行規則では、`cobaltite run` は 2 つ目の位置を拒否します。NetCOBOL の規則だけでは、プログラムの実行方法が分からないため、すべてのプログラムを拒否します。テスト `a_second_position_is_refused`。
 - ある方言にない構文の語は、その方言では名前です。NetCOBOL の `EXECUTE`（`EXEC` の代わり）、`POS`、`NESTED`、`XML`、`ALLOCATE` などです。厳格モードはその構文を報告します。テスト `words_of_syntax_which_a_dialect_does_not_have`。
 
 ### レベル 1 から 9

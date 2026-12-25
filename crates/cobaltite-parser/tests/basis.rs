@@ -261,6 +261,13 @@ fn basis_with_another_preprocessor_usr008() {
     let r = parse_in(&dir, &control(&subject), dialect("MF", &outside, &["USR008=unguaranteed"]));
     assert_edited(&r);
     assert!(r.preprocessing_problems.len() == 1 && r.preprocessing_problems[0].contains("USR008 "), "{:?}", r.preprocessing_problems);
+    // DIALECT"MF" does not have PREPROCESS (HRCDRHCDIR56) in its list (HRCDRHCDIRB7): it ends neither of the two.
+    let r = parse_in(&dir, &control(&subject), dialect("MF", &["P(BASIS) ENDP", "P(PREXML) ENDP", "DIALECT\"MF\""], &[]));
+    assert_refused(&r, &["not supported: PREPROCESS(BASIS) with the preprocessor PREXML", "(USR008 "]);
+    // COPYEXT for the copybook of the subject: DIALECT"MF" sets "cbl,CPY,", which finds a .cpy only on Windows (HRCDRHCDIR27).
+    let r = parse_in(&dir, &control(&subject), dialect("MF", &["P(BASIS) ENDP DIALECT\"MF\" COPYEXT\"cpy\""], &[]));
+    assert_edited(&r);
+    assert!(r.preprocessing_problems.is_empty(), "{:?}", r.preprocessing_problems);
     // NOPREPROCESS ends the other one.
     let r = parse_in(&dir, &control(&subject), dialect("MF", &["P(PREXML) ENDP NOPREPROCESS P(BASIS) ENDP"], &[]));
     assert_edited(&r);

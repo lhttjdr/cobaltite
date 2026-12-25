@@ -1301,3 +1301,29 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 - 書かれておらず、点として登録したもの（T0604）：SELECT から取った名前の大文字小文字（`UFI016`）。`ASSIGN"EXTERNAL"` のとき最後のハイフンの後だけが使われるか（`UFI017`。HRLHLHPDF209 は句の中の名前についてこの規則を持つ）。`PRINT-EXT` にピリオド、区切り、コロン、空白があるとき、または長すぎるときの名前（`UFI018`）。検索の記録は [README.md](README.md#mf-assign-printer-empty-t0604) にあります。
 
 検索の記録は [README.md](README.md#mf-comp-unpacked-assign-printer-t0597) にあります。
+
+<a id="mf-dialect-mf-leaves"></a>
+
+## Micro Focus：DIALECT"MF" が変えない指令（T0629、T0636、2026-12-26）
+
+`DIALECT"MF"`（11.0 からは `"ROCKET"`）が設定するのは、その一覧にある指令だけです（HRCDRHCDIRB7）。次の 6 つは先の設定がそのまま残ります：COPYSEARCH、TRUNCINC、INC-FORMAT、PANVALET-INCLUDES-IN-COMMENTS、PREPROCESS、MF-OO。この言葉どおりに書いたページはありません。互いに一致する下記のページから読み取ったものです。
+
+- 一覧の HRCDRHCDIRB7 には、2.1 から 12.0（njl1742953110771_1）のどの版にもこの 6 つがありません。Server Express 4.0 から 5.1 と Net Express 5.0 の rhcdirb7 にもありません。NOLIBRARIAN、NOPANVALET、NOTRUNCCOPY、NOFOLDCOPYNAME、COPYEXT はあります。
+- どの版の一覧にも NOFLAG、NOFLAGAS、NOFLAGSTD があるので、先の FLAG、FLAGAS、FLAGSTD は元に戻ります。DIALECT"ANS85"（HRCDRHCDIRB0）には、読んだどの版（11.0 まで）にも NOFLAG、NOFLAGAS、`FLAGSTD"H C2 D2 S2 R O"` があり、4.0 までは COMS85 もあります。12.0 は 11.0 に従います。12.0 の ANS85 のページは読んでいません。
+- レベル 11 の一覧（Server Express 2.0 と 2.2 SP1 の cyadir）はもっと短く、MF の一覧には NOLIBRARIAN、NOPANVALET、NOPROGID-COMMENT、NOENTCOBOL、NOOS390、COPYEXT がありません。ANS85 の一覧には NOENTCOBOL がなく、NOISO2002 の代わりに NOISO2000 があります。このレベルではこれらもそのまま残ります。
+- HRCDRHCDIR0X：DIALECT を指定すると "some other directives are set to a value that overrides either the default, or any value to which you have the directives"。
+- HRCDRHCDIR2P："the MF dialect sets the directives to their default values" は、一覧にある ALIGN の説明です。この文は 2.3 Update 1 からあります。
+- 各指令のページ：
+
+| 指令 | ページ | 内容 |
+| --- | --- | --- |
+| COPYSEARCH | GUID-FBE3DF53 | 既定は "MF"。設定するのは `DIALECT"RM"` だけ |
+| TRUNCINC | HRCDRHCDIRCC | 既定は "10"。DIALECT の記述なし |
+| INC-FORMAT | GUID-EDF17D22 | 既定は "PC"、9.0 から。DIALECT の記述なし |
+| PANVALET-INCLUDES-IN-COMMENTS | GUID-5E14B067 | 既定で有効、7.0 から。DIALECT の記述なし |
+| PREPROCESS | 2.1 から 11.0 の HRCDRHCDIR56、Server Express 1.0 から 5.1 の cyadir | 既定は NOPREPROCESS。DIALECT の記述なし。これを含む `$SET` はソースの最初の行だけ |
+| MF-OO | Object COBOL 4.1 と 4.2 の cyadir | 既定は NOMF-OO。"MF-OO sets MF immediately"。この製品に DIALECT はなく、以後の cyadir にこの指令はない |
+
+- テスト：`dialect_mf_leaves_what_its_list_does_not_name_hrcdrhcdirb7`、`dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0`、`communication_of_micro_focus`、`flags_of_micro_focus_by_the_standard_of_1985`、`copybooks_from_the_current_folder_of_the_compiler`、`micro_focus_library_includes`、`micro_focus_has_these_directives_only_by_a_directive`、`micro_focus_has_the_window_syntax_with_window1`、`micro_focus_versions_of_reserved_words`、`basis_with_another_preprocessor_usr008`。
+
+検索の記録は [README.md](README.md#mf-dialect-mf-leaves-t0629) にあります。

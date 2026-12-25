@@ -220,6 +220,9 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 - `END-EXEC` 不在任何表中：只有 `EXEC` 在其末尾使用它。`VALIDATE` 只在 `ISO2002` 下保留（I2 列），而 Micro Focus 没有 `VALIDATE` 语句，所以这个词不会开始一个语句。测试 `micro_focus_end_exec_is_a_name_hrlhlhares01u005`。
 - 有 `MS"2"` 时，表在每个级别都保留 `SCREEN`（HRLHLHARES01U005 的 MS(2) 列），所以级别 3 以下也接受屏幕节；`MS"1"` 时不接受。测试 `micro_focus_screen_section_with_ms2_hrlhlhares01u005`。
 - NetCOBOL 和 ILE COBOL 的屏幕短语也是如此：在 `ACCEPT` 和 `DISPLAY` 的格式 2 中 `WITH` 带下划线（NetCOBOL V12.2 Language Reference 第 492 和 495 页），在 ILE 中 `WITH` 位于 with-phrase 的主线上（ILE COBOL 7.3 Language Reference 第 267 和 312 页）。RM/COBOL 不同：其手册的示例省略 `WITH`（第 311 和 400 页），所以这些词在数据项之后仍是关键字。测试 `fujitsu_and_ile_screen_phrases_after_with`。
+- 在 NetCOBOL 中，数据项之后的短语（位置、`FROM CRT` 或 `UPON CRT`、`MODE IS BLOCK` 和 `WITH`）可以按任意顺序书写，`ACCEPT` 和 `DISPLAY` 都是如此（V12.2 Language Reference 第 493 和 496 页，格式 2 的规则 3；V10.2 第 471 和 473 页有同样的规则）。测试 `fujitsu_screen_phrases_in_any_order_p493_p496`。
+  - 同一短语写了两次时，例如 `ACCEPT A AT 0101 AT 0202`，严格模式不会报告，尽管格式中每个短语只有一次。`DISPLAY` 以及 Micro Focus 和 RM/COBOL 也是如此。
+  - 使用 Micro Focus 的运行规则时，`cobaltite run` 拒绝第二个位置。只用 NetCOBOL 的规则时，它拒绝所有程序，因为这些规则没有说明程序如何执行。测试 `a_second_position_is_refused`。
 - 某方言没有的语法中的词，在该方言中是名字，例如 NetCOBOL 中的 `EXECUTE`（代替 `EXEC`）、`POS`、`NESTED`、`XML` 和 `ALLOCATE`；严格模式会报告这些语法。测试 `words_of_syntax_which_a_dialect_does_not_have`。
 
 ### 级别 1 至 9

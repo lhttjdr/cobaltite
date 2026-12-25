@@ -21,7 +21,7 @@ Hitachi と Fujitsu にも通信モジュールはありません：`--dialect H
 Micro Focus はレベル 12 まで（`--dialect MF:12` 以下、または規則の `syntax = "MF:12"`）このモジュールを持ちます：
 
 - 1974 年の規格の通信機能単位はつねにあり、
-- 指令 `COMS85` を付けると、1985 年の規格がそれに加えたもの、すなわち『言語リファレンス - 追加トピック』の通信機能単位の章が ANS85 と印したもの（Server Express 4.0 SP2 の atcomm、日本語；cyadir）も使えます：`I-O` の `CD`、`ENABLE` と `DISABLE` の `I-O TERMINAL`、`RECEIVE` の `WITH DATA` と `END-RECEIVE`、`SEND` の `REPLACING LINE`、`PURGE` です。
+- 指令 `COMS85` を付けると、1985 年の規格がそれに加えたもの、すなわち『言語リファレンス - 追加トピック』の通信機能単位の章が ANS85 と印したもの（Server Express 4.0 SP2 の atcomm、日本語；cyadir）も使えます：`I-O` の `CD`、`ENABLE` と `DISABLE` の `I-O TERMINAL`、`RECEIVE` の `WITH DATA` と `END-RECEIVE`、`SEND` の `REPLACING LINE`、`PURGE` です。`DIALECT"ANS85"` も `COMS85` を設定し、`DIALECT"MF"` は `NOCOMS85` を設定します（Server Express 4.0 SP2 の rhcdirb0 と rhcdirb7）。
 
 この章は規格と同じことを述べているので、同じように実行します。
 
