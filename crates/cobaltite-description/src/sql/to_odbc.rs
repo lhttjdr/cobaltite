@@ -3,8 +3,9 @@
 //! through ODBC"). The statements which are done so far: the forms of CONNECT, COMMIT and
 //! ROLLBACK, SET CONNECTION, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the
 //! cursors of a query, with FETCH NEXT, PRIOR, FIRST and LAST of those which scroll; of dynamic SQL
-//! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries. The
-//! others are refused.
+//! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries; and
+//! SET OPTION LOGINTIME and QUERYTIME, SET :h = CURRENT CONNECTION and CURRENT DATABASE, SET
+//! TRACELEVEL and GET DIAGNOSTICS. The others are refused.
 
 use super::database::bound;
 use super::odbc::{self, Called, Changes, Column, ColumnKind, Concurrent, Connect, Diagnostic, OdbcError, Opening, Orientation, Param, Raw, Reset, Scrolling};
@@ -22,6 +23,43 @@ const AS_WRITTEN: &[&str] = &["INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "A
 /// The name under which EXECUTE IMMEDIATE prepares its text for a moment, which is no name of a
 /// prepared statement (those are the number of the source and the name).
 const IMMEDIATE: &str = "EXECUTE IMMEDIATE";
+
+/// What GET DIAGNOSTICS gives of the statement before it (ykl1742952515265 of Visual COBOL 12.0), or, where its page does
+/// not say it, after which statement that is.
+#[derive(Clone, Debug)]
+pub(super) struct Diagnosed {
+    /// ROW_COUNT.
+    rows: Result<i64, &'static str>,
+    records: Result<Vec<Record>, &'static str>,
+}
+
+/// A diagnostic record, as the error map made it: SQLCODE by its SQLSTATE (fne1742952527671), none for class IM, and the
+/// message, which the page does not give for a statement that ended well.
+#[derive(Clone, Debug)]
+struct Record {
+    code: Option<i32>,
+    state: String,
+    message: Option<String>,
+}
+
+/// The statements of OpenESQL which need no connection ([`without_connection`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Unconnected {
+    SetOption,
+    /// SET :h = CURRENT CONNECTION, or CURRENT DATABASE.
+    Connection,
+    Database,
+    /// SET :h = OPTION.
+    OptionOf,
+    TraceLevel,
+    Henv,
+    Bind,
+}
+
+/// The warning of SET TRACELEVEL 1 to 6, once in a run.
+const NO_TRACE: &str = "SET TRACELEVEL of OpenESQL writes no trace file: Cobaltite does not write its traces (dkf1742952517148 of Visual COBOL 12.0)";
+
+const INIT: &str = "INIT=PROT or INIT=P, which connects at the start with DB and PASS";
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// What the database of `[database]` of an ODBC kind gives to a statement of OpenESQL.
@@ -49,7 +87,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // COBOL 12.0); with the database a failed one is -1, "Autoconnect failure"
         // (hqm1742952528237). Not made yet.
         if s.open_esql.is_some_and(|o| o.init) {
-            return refuse("INIT=PROT or INIT=P, which connects at the start with DB and PASS");
+            return refuse(INIT);
         }
         // ALLOWNULLCHAR sends NUL in a PIC X host variable, which PostgreSQL does not take in CHAR
         // (HRDBRHSQLO04 of Visual COBOL 11.0; input.md, "A database through ODBC").
@@ -95,13 +133,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for h in hosts.iter().copied().chain(&s.into) {
             // COMP-1 and COMP-2 go as SQL_REAL and SQL_DOUBLE ([`Self::param`]), and get the number
             // which the driver gives (SQL Data Types, uie1742952528511).
-            if let HostValue::Item(p) = &h.value {
-                if let Kind::Number(n) = self.m.kind(p) {
-                    if matches!(n.repr, Repr::UnsignedPacked) || matches!(n.repr, Repr::Packed) && !n.signed {
-                        return wrong(format!("not supported: the unsigned packed decimal host variable {}, as \"OpenESQL doesn't support using unsigned packed decimal host variables\" (uie1742952528511 of Visual COBOL 12.0): {text}", h.name.trim_start_matches(':')));
-                    }
-                }
-            }
+            self.not_unsigned_packed(h, &text)?;
         }
         // PICXBINDING=DEFAULT passes a PIC X host variable to SQL Server as fixed-length data in an SBCS
         // locale and as variable-length data in a DBCS locale (ski1742952487030 of Visual COBOL 12.0),
@@ -120,10 +152,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if matches!(s.action, SqlAction::Execute) && first == "SET" && w.get(1).is_some_and(|x| x == "CONNECTION") {
             return self.odbc_set_connection(s, values);
         }
-        // Not done yet, with a connection or without: the pages do not say that these are -19701 without
-        // one ([`without_connection`]).
+        // The same with a connection as without: the pages do not say that these are -19701 without
+        // one ([`without_connection`]). The lowering refuses host tables in them (`sql_rows` of cobaltite-ir).
         if let Some(what) = without_connection(body).filter(|_| matches!(s.action, SqlAction::Execute)) {
-            return refuse(what);
+            return self.needs_no_connection(s, body, what, values);
         }
         // "These two errors (-19701 and -19702) occur when a program refers to a connection which
         // does not exist. The most likely cause is attempting to execute an Embedded SQL statement
@@ -492,6 +524,290 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// "OpenESQL doesn't support using unsigned packed decimal host variables" (SQL Data Types, uie1742952528511 of
+    /// Visual COBOL 12.0, HRDBRHESQL13 of 11.0).
+    fn not_unsigned_packed(&self, h: &Host<M::Place>, text: &str) -> Done<()> {
+        if let HostValue::Item(p) = &h.value {
+            if let Kind::Number(n) = self.m.kind(p) {
+                if matches!(n.repr, Repr::UnsignedPacked) || matches!(n.repr, Repr::Packed) && !n.signed {
+                    return wrong(format!("not supported: the unsigned packed decimal host variable {}, as \"OpenESQL doesn't support using unsigned packed decimal host variables\" (uie1742952528511 of Visual COBOL 12.0): {text}", h.name.trim_start_matches(':')));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The statements which are about OpenESQL and not for a connection ([`without_connection`]). Where they end well,
+    /// SQLCODE is 0, "The statement ran without error" (SQLCODE Values, hqm1742952528237).
+    fn needs_no_connection(&mut self, s: &Sql<M::Place>, body: &str, what: Unconnected, values: &[(String, Option<String>)]) -> Done<Answer> {
+        let text = short(&s.text);
+        let done = || Ok(Answer::of_database(None, Vec::new(), Ending::default()));
+        match what {
+            Unconnected::SetOption => {
+                self.odbc_set_option(s, body, values)?;
+                done()
+            }
+            Unconnected::Connection | Unconnected::Database => self.odbc_information(s, what == Unconnected::Database),
+            // The page says that SET :h gives "information about OpenESQL connections and databases", and draws OPTION
+            // with a value of the option, but not what the host variable gets, nor whether the option is set.
+            Unconnected::OptionOf => {
+                let place = format!(
+                    "not supported: SET of a host variable to OPTION, as the page draws it with a value of the option and does not say what the host variable gets, nor whether the option is set (SET host_variable, dvh1742952516867 of Visual COBOL 12.0): {text}"
+                );
+                wrong(refused_at(self.decide("USQ091"), place))
+            }
+            // 0 and OFF turn the trace off, DEFAULT takes the level of the directive TRACELEVEL again, and 1 to 6 write to
+            // a trace file (SET TRACELEVEL, dkf1742952517148). The traces are not written, as with the directive, which a warning
+            // tells where the program asks for one; nothing which the program gets depends on them.
+            Unconnected::TraceLevel => match &words(body)[2..] {
+                [level] if ["0", "OFF", "DEFAULT"].contains(&level.as_str()) => done(),
+                [level] if ["1", "2", "3", "4", "5", "6"].contains(&level.as_str()) => {
+                    super::warn(NO_TRACE);
+                    done()
+                }
+                _ => wrong(format!("not supported: SET TRACELEVEL with a level which is not 0 to 6, OFF or DEFAULT, those of its page (dkf1742952517148 of Visual COBOL 12.0): {text}")),
+            },
+            Unconnected::Henv => wrong(format!(
+                "not supported: GET HENV, which gives the handle of the ODBC environment in a PIC X(4) COMP-5 for calls of ODBC which the program makes itself, which are not executed (tmr1742952515452 of Visual COBOL 12.0): {text}"
+            )),
+            Unconnected::Bind => wrong(format!(
+                "not supported: BIND CONNECTION, which \"Enables a JDBC connection object to be shared with OpenESQL\", of which there are none through ODBC (oyt1742952487615 of Enterprise Developer 12.0): {text}"
+            )),
+        }
+    }
+
+    /// SET OPTION (zao1742952516965 of Visual COBOL 12.0). LOGINTIME is the number of seconds which a CONNECT after it waits
+    /// (its example sets it before CONNECT), QUERYTIME the one which a statement after it waits; 0 is no limit for both.
+    /// The driver keeps the time (SQL_ATTR_LOGIN_TIMEOUT, SQL_ATTR_QUERY_TIMEOUT). The others are not done yet.
+    fn odbc_set_option(&mut self, s: &Sql<M::Place>, body: &str, values: &[(String, Option<String>)]) -> Done<()> {
+        let text = short(&s.text);
+        let w = words(body);
+        let name = w.get(2).map_or("", String::as_str);
+        // "you can place an equals (=) sign between an option and its parameter".
+        let value: Vec<&str> = w.iter().skip(3).map(String::as_str).skip_while(|x| *x == "=").collect();
+        let seconds = || -> Done<u32> {
+            // "A literal or the name of a host variable", which "must contain ... numeric values for LOGINTIME or QUERYTIME".
+            let given = match value[..] {
+                [":", ..] => values.first().and_then(|(_, v)| v.clone()),
+                [one] => Some(one.to_string()),
+                _ => None,
+            };
+            match given.as_deref().and_then(|v| v.trim().parse::<u32>().ok()) {
+                Some(n) => Ok(n),
+                None => wrong(format!("not supported: SET OPTION {name} with a value which is not a number of seconds, as its page has it (zao1742952516965 of Visual COBOL 12.0): {text}")),
+            }
+        };
+        match name {
+            "LOGINTIME" => self.session.odbc_waits.login = Some(seconds()?),
+            "QUERYTIME" => self.session.odbc_waits.query = Some(seconds()?),
+            _ => return wrong(format!("not supported with a database through ODBC yet: SET OPTION {name}, which is not LOGINTIME or QUERYTIME (zao1742952516965 of Visual COBOL 12.0): {text}")),
+        }
+        let waits = self.session.odbc_waits;
+        if let Some(db) = self.session.odbc.as_mut() {
+            db.wait(waits);
+        }
+        Ok(())
+    }
+
+    /// SET :h = CURRENT CONNECTION, the name of the current connection "as specified in the EXEC SQL CONNECT statement"
+    /// (DEFAULT for one without a name, bcj1764777205979), and SET :h = CURRENT DATABASE, its type: DB2, SQLSERVER, ORACLE,
+    /// POSTGRESQL or OTHER; "If there is no current open connection, host_variable is set to NONE for both" (SET
+    /// host_variable, dvh1742952516867 of Visual COBOL 12.0). The type is that of `kind` of `[database]`.
+    fn odbc_information(&mut self, s: &Sql<M::Place>, database: bool) -> Done<Answer> {
+        let text = short(&s.text);
+        let h = match &s.into[..] {
+            [h] if h.indicator.is_none() && self.is_picx(h) => h,
+            _ => return wrong(format!("not supported: SET of other than one PIC X(n) host variable without an indicator, which its page has (dvh1742952516867 of Visual COBOL 12.0): {text}")),
+        };
+        let value = match self.session.odbc.as_deref().filter(|o| !o.names().is_empty()) {
+            None => "NONE".to_string(),
+            Some(o) => match o.current() {
+                // After CONNECT RESET of the current one while others are open.
+                None => return wrong(no_current(&text)),
+                Some(_) if database => match self.description.database.as_ref().map(|d| d.server) {
+                    Some(crate::Server::Db2) => "DB2".to_string(),
+                    Some(crate::Server::SqlServer) => "SQLSERVER".to_string(),
+                    Some(crate::Server::PostgreSql) => "POSTGRESQL".to_string(),
+                    _ => "OTHER".to_string(),
+                },
+                Some(name) => self.session.odbc_names.get(&name).cloned().unwrap_or(name),
+            },
+        };
+        let cell = Cell::Value(Value::Text(value));
+        let (cell, cut) = self.fitted_cell(s, h, &cell)?.unwrap_or((cell, false));
+        let mut answer = Answer::of_database(Some(vec![vec![cell]]), Vec::new(), Ending::default());
+        if cut {
+            self.with_cut(s, &mut answer)?;
+        }
+        Ok(answer)
+    }
+
+    /// The diagnostic records which the driver gave, as GET DIAGNOSTICS gives them. ERRORMAP "also applies to GET DIAGNOSTICS
+    /// statements, using the data in RETURNED_SQLCODE, RETURNED_SQLSTATE, and MESSAGE_TEXT" (SQL Error Mapping,
+    /// rzl1742952189757 of Visual COBOL 12.0): each record is mapped as the SQLCA is.
+    fn diagnostic_records(&self, s: &Sql<M::Place>, given: &[Diagnostic]) -> Done<Result<Vec<Record>, &'static str>> {
+        if let Some(why) = unmappable(given, s.error_map.is_some()) {
+            return Ok(Err(why));
+        }
+        let mut records = Vec::new();
+        for d in given {
+            let (state, message) = (d.state.clone(), Some(d.message.clone()));
+            records.push(match odbc::sqlcode_of(&d.state) {
+                None => Record { code: None, state, message },
+                Some(code) => {
+                    let mut ending = Ending { code, state: Some(state), message, ..Ending::default() };
+                    self.map_errors(s, &mut ending)?;
+                    Record { code: Some(ending.code), state: ending.state.unwrap_or_default(), message: ending.message }
+                }
+            });
+        }
+        Ok(Ok(records))
+    }
+
+    /// Keeps what GET DIAGNOSTICS after this statement gives (ykl1742952515265 of Visual COBOL 12.0); `result` as it is
+    /// before the error map changes it, `what` the words of the statement which ran.
+    pub(super) fn odbc_diagnosed(&mut self, s: &Sql<M::Place>, what: &[String], result: &Result2) -> Done<()> {
+        let ending = &result.ending;
+        let first = what.first().map_or("", String::as_str);
+        // "The number of rows affected by the previous statement. For INSERT, UPDATE, or DELETE, this is the number of rows
+        // inserted, updated, or deleted, respectively. For FETCH, it is the number of rows returned to the application."
+        let rows = match &s.action {
+            _ if ending.code < 0 => Err("ROW_COUNT after a statement which ended with an error"),
+            SqlAction::Fetch { .. } => Ok(result.rows.len() as i64),
+            SqlAction::Execute | SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } if ["INSERT", "UPDATE", "DELETE"].contains(&first) => {
+                ending.rows.map(i64::from).ok_or("ROW_COUNT after a dynamic statement which changes rows and whose result set was discarded")
+            }
+            _ => Err("ROW_COUNT after a statement other than INSERT, UPDATE, DELETE and FETCH"),
+        };
+        let given = &self.session.odbc_records;
+        let records = if given.iter().any(|d| ending.state.as_deref() == Some(d.state.as_str())) {
+            // Those of the driver, one of which the SQLCA has.
+            self.diagnostic_records(s, given)?
+        } else if given.is_empty() && ending.code == 0 && ending.state.as_deref().is_none_or(|s| s == "00000") && ending.warnings.is_empty() && !self.truncated {
+            // "In most cases when a statement executes successfully, only one record is generated"; the others which the page
+            // names are those of truncation, of NULL without an indicator, and of the messages of a stored procedure.
+            Ok(vec![Record { code: Some(0), state: "00000".into(), message: None }])
+        } else {
+            Err("the records of a statement whose SQLCODE is not 0 and not that of a record of the driver")
+        };
+        self.session.odbc_diagnosed = Some(Diagnosed { rows, records });
+        Ok(())
+    }
+
+    /// GET DIAGNOSTICS (ykl1742952515265 of Visual COBOL 12.0), of the last statement of OpenESQL but GET DIAGNOSTICS, as "No
+    /// diagnostic information is available for execution of GET DIAGNOSTICS statements". It "has no effect on the SQLCA or
+    /// SQLSTATE, SQLCODE", so nothing but its host variables gets a value. Where the page does not say what it gives, the
+    /// point USQ092, refused before a host variable gets anything; MESSAGE_TEXT of a statement which ended well, which the
+    /// example of the page reads, is the point USQ094, which can be accepted as spaces.
+    pub(super) fn odbc_diagnostics(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        let text = short(&s.text);
+        let page = "ykl1742952515265 of Visual COBOL 12.0";
+        let refuse = |why: &str| wrong(format!("not supported with a database through ODBC yet: {why}: {text}"));
+        if s.open_esql.is_some_and(|o| o.init) {
+            return refuse(INIT);
+        }
+        if s.at.is_some() {
+            return refuse("AT");
+        }
+        // The lowering refuses host tables in it (`sql_rows` of cobaltite-ir).
+        for h in s.uses.iter().chain(&s.into) {
+            self.not_unsigned_packed(h, &text)?;
+        }
+        let w = words(&s.text);
+        let after = w.iter().position(|x| x == "DIAGNOSTICS").map_or(w.len(), |i| i + 1);
+        let items: Vec<&str> = w.iter().enumerate().filter(|(_, x)| x.as_str() == "=").filter_map(|(i, _)| w.get(i + 1)).map(String::as_str).collect();
+        if items.is_empty() || items.len() != s.into.len() {
+            return wrong(format!("not supported: GET DIAGNOSTICS without a host variable for each of its items, which its page has ({page}): {text}"));
+        }
+        let values = texts_of(&self.host_values(&s.uses, None)?);
+        let open = |x: &Self, what: &str| -> String {
+            refused_at(x.decide("USQ092"), format!("not supported: GET DIAGNOSTICS for {what}, as its page does not say what it gives then ({page}): {text}"))
+        };
+        let Some(diagnosed) = self.session.odbc_diagnosed.clone() else {
+            return wrong(open(&*self, "a statement of OpenESQL before it, when there is none"));
+        };
+        // CONDITION: "A literal or host variable that specifies the diagnostic record".
+        let record = if w.get(after).is_some_and(|x| x == "CONDITION") {
+            let n = match w.get(after + 1).map(String::as_str) {
+                Some(":") => values.first().and_then(|(_, v)| v.as_deref()).and_then(|v| v.trim().parse::<i64>().ok()),
+                Some(n) => n.parse::<i64>().ok(),
+                None => None,
+            };
+            let Some(n) = n else {
+                return wrong(format!("not supported: GET DIAGNOSTICS CONDITION with what is not the number of a diagnostic record ({page}): {text}"));
+            };
+            let records = match &diagnosed.records {
+                Ok(records) => records,
+                Err(why) => return wrong(open(&*self, why)),
+            };
+            match usize::try_from(n).ok().and_then(|n| n.checked_sub(1)).and_then(|i| records.get(i)) {
+                Some(r) => Some(r),
+                None => return wrong(open(&*self, &format!("CONDITION {n} with {} diagnostic records", records.len()))),
+            }
+        } else {
+            None
+        };
+        let (mut row, mut noticed) = (Vec::new(), None);
+        for (item, h) in items.into_iter().zip(&s.into) {
+            let number = |n: i64| Cell::Value(Value::Number(Decimal::new(n as i128, 0)));
+            let cell = match (item, record) {
+                ("ROW_COUNT", None) => match diagnosed.rows {
+                    Ok(n) => number(n),
+                    Err(why) => return wrong(open(&*self, why)),
+                },
+                ("NUMBER", None) => match &diagnosed.records {
+                    Ok(records) => number(records.len() as i64),
+                    Err(why) => return wrong(open(&*self, why)),
+                },
+                ("DB2_RETURNED_SQLCODE" | "RETURNED_SQLCODE", Some(r)) => match code_of(r) {
+                    Ok(code) => number(code),
+                    Err(why) => return wrong(open(&*self, &why)),
+                },
+                ("RETURNED_SQLSTATE", Some(r)) => Cell::Value(Value::Text(r.state.clone())),
+                ("MESSAGE_TEXT", Some(r)) => match &r.message {
+                    // ~ of the error map is spaces.
+                    Some(m) if m.is_empty() => Cell::Value(Value::Text(" ".into())),
+                    Some(m) => Cell::Value(Value::Text(m.clone())),
+                    None => match self.decide("USQ094") {
+                        Ok(Decision::Accept { notice, .. }) => {
+                            noticed = Some(notice);
+                            Cell::Value(Value::Text(" ".into()))
+                        }
+                        decision => {
+                            let place = format!("not supported: GET DIAGNOSTICS for MESSAGE_TEXT of a statement which ended well, as its page does not say which message its record has ({page}): {text}");
+                            return wrong(refused_at(decision, place));
+                        }
+                    },
+                },
+                ("DB2_ROW_NUMBER" | "DB2_ROW_NUMER" | "ROW_NUMBER" | "COLUMN_NUMBER", Some(_)) => return refuse(&format!("{item} of GET DIAGNOSTICS ({page})")),
+                _ => return wrong(format!("not supported: {item} of GET DIAGNOSTICS, which its page does not have there ({page}): {text}")),
+            };
+            // "This must be retrieved into a numeric host variable" for the numbers, "into a PIC X(n) host variable, where n can
+            // be any size" for the texts, which are cut to it.
+            let fits = match &cell {
+                Cell::Value(Value::Text(_)) => self.is_picx(h),
+                _ => self.is_number(h),
+            };
+            if !fits || h.indicator.is_some() {
+                let kind = if matches!(cell, Cell::Value(Value::Text(_))) { "PIC X(n)" } else { "numeric" };
+                return wrong(format!("not supported: {item} of GET DIAGNOSTICS into {}, which is not a {kind} host variable without an indicator, as its page has it ({page}): {text}", h.name.trim_start_matches(':')));
+            }
+            row.push(self.fitted_cell(s, h, &cell)?.map_or(cell, |(cut, _)| cut));
+        }
+        self.put_row(s, None, &row)?;
+        if let Some(notice) = noticed {
+            cobaltite_rules::unspecified::note(&notice);
+        }
+        self.seen = Some(Seen { dynamic: None, executes: None, values, code: None, partial: false, ending: None });
+        // WHENEVER goes by how the last statement ended, and SQLCODE is still that of the statement before this one: only
+        // the condition which that one met is open (`Session::ended_if_known`).
+        self.session.odbc_kept = self.session.outcome.is_some().then(|| {
+            let place = format!("after GET DIAGNOSTICS, which leaves the SQLCODE of the statement before it, and no page says whether WHENEVER acts on that again ({page}; WHENEVER, HRDBRHESQL12 of 11.0): {text}");
+            refused_at(self.decide("USQ092"), place)
+        });
+        Ok(())
+    }
+
     /// A statement which goes as written, `t` with the parameters `p`, at the current connection.
     fn written(&mut self, s: &Sql<M::Place>, w: &[String], t: &str, p: &[Param]) -> Done<Answer> {
         let changes = ["INSERT", "UPDATE", "DELETE"].contains(&w.first().map_or("", String::as_str));
@@ -685,6 +1001,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         if self.session.odbc.is_none() {
             self.session.odbc = Some(odbc::open(d).or_else(wrong)?);
+            let waits = self.session.odbc_waits;
+            self.odbc().wait(waits);
         }
         match form {
             Connect::To { connection, name, returning } => {
@@ -695,6 +1013,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let connected = self.odbc().connect(&name, &connection, s.open_esql.unwrap_or_default().commits_each());
                 match connected {
                     Ok((out, called)) => {
+                        let written = odbc::name_as_written(&s.text, &host).filter(|n| n.to_uppercase() == name).unwrap_or_else(|| name.clone());
+                        self.session.odbc_names.insert(name, written);
                         // RETURNING output_connection: "the connection string used to connect"
                         // (bcj1764777205979), which the driver gives back.
                         let rows = (returning && !s.into.is_empty()).then(|| vec![vec![Cell::Value(Value::Text(out))]]);
@@ -708,6 +1028,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         ))
                     }
                     Err(OdbcError::Refused(why)) => wrong(format!("not supported: {why}: {text}")),
+                    Err(OdbcError::Environment(why)) => wrong(format!("{why}: {text}")),
                 }
             }
             Connect::Reset(reset) => {
@@ -873,6 +1194,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Ok(d) if bind => d.into_iter().enumerate().map(|(i, c)| odbc::Described { name: format!("parameter {}", i + 1), ..c }).collect(),
             Ok(d) => d,
             Err(OdbcError::Refused(why)) => return wrong(format!("not supported: {why}: {text}")),
+            Err(OdbcError::Environment(why)) => return wrong(format!("{why}: {text}")),
             // SQLDescribeCol or SQLDescribeParam of a statement which SQLPrepare took: no driver here
             // fails it, so no test reaches this. "Few drivers fully implement the ODBC calls necessary
             // for DESCRIBE BIND VARIABLES" (HRDBRHESQL0C of Visual COBOL 11.0, English).
@@ -1165,12 +1487,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// The answer of what a call gave: SQLCODE and SQLSTATE of its diagnostic records, with `rows`.
-    fn called(&self, s: &Sql<M::Place>, called: Result<Called, OdbcError>, rows: Option<Vec<Vec<Cell>>>) -> Done<Answer> {
+    /// The answer of what a call gave: SQLCODE and SQLSTATE of its diagnostic records, with `rows`. The records are kept
+    /// for GET DIAGNOSTICS ([`Self::odbc_diagnosed`]).
+    fn called(&mut self, s: &Sql<M::Place>, called: Result<Called, OdbcError>, rows: Option<Vec<Vec<Cell>>>) -> Done<Answer> {
         let text = short(&s.text);
         let ending = |d: &Diagnostic, code: i32| Ending { code, state: Some(d.state.clone()), message: Some(d.message.clone()), ..Ending::default() };
+        self.session.odbc_records = match &called {
+            Ok(c) => c.warnings.clone(),
+            Err(OdbcError::Driver(records)) => records.clone(),
+            Err(OdbcError::Refused(_) | OdbcError::Environment(_)) => Vec::new(),
+        };
         match called {
             Err(OdbcError::Refused(why)) => wrong(format!("not supported: {why}: {text}")),
+            Err(OdbcError::Environment(why)) => wrong(format!("{why}: {text}")),
             Err(OdbcError::Driver(records)) => match odbc::error_of(&records) {
                 Ok(Some((code, d))) => Ok(Answer::of_database(None, Vec::new(), ending(d, code))),
                 // "Unable to retrieve ODBC error: An ODBC error occurred, but no more details are
@@ -1575,7 +1904,25 @@ fn no_current(text: &str) -> String {
     )
 }
 
-/// What a statement of OpenESQL is for which -19701 without a connection would be wrong or a guess (Visual
+/// Why the records of the driver cannot go through an error map (`mapped`): it looks for the SQLCODE of each, which one of
+/// class IM does not have.
+fn unmappable(given: &[Diagnostic], mapped: bool) -> Option<&'static str> {
+    (mapped && given.iter().any(|d| odbc::sqlcode_of(&d.state).is_none())).then_some("the records of a statement of which one has an SQLSTATE of class IM, so no SQLCODE for ERRORMAP to look for")
+}
+
+/// The SQLCODE of a diagnostic record. One of class IM besides the one which the SQLCA has has none, the point USQ092.
+fn code_of(r: &Record) -> Result<i64, String> {
+    r.code.map(i64::from).ok_or_else(|| format!("the SQLCODE of a record with the SQLSTATE {}, which has none (fne1742952527671)", r.state))
+}
+
+/// Whether a statement is GET DIAGNOSTICS, which `Executing::odbc_diagnostics` does.
+pub(super) fn is_diagnostics(text: &str) -> bool {
+    let w = words(text);
+    let word = |i: usize| w.get(i).map_or("", String::as_str);
+    word(0) == "GET" && (word(1) == "DIAGNOSTICS" || word(1) == "CURRENT" && word(2) == "DIAGNOSTICS")
+}
+
+/// The statements of OpenESQL for which -19701 without a connection would be wrong or a guess (Visual
 /// COBOL and Enterprise Developer 12.0). By its page it is wrong for:
 /// - SET OPTION: its example sets LOGINTIME before CONNECT, for which LOGINTIME, APPLICATION and HOST are
 ///   (zao1742952516965);
@@ -1583,32 +1930,37 @@ fn no_current(text: &str) -> String {
 ///   open connection, host_variable is set to NONE for both
 ///   CURRENT CONNECTION and CURRENT DATABASE" (dvh1742952516867);
 /// - GET DIAGNOSTICS, which "has no effect on the SQLCA or SQLSTATE, SQLCODE" (ykl1742952515265), so it sets
-///   no SQLCODE at all.
+///   no SQLCODE at all ([`is_diagnostics`]).
 ///
 /// The pages of these do not speak of a connection, and what they are about is not one which is open:
 /// - SET TRACELEVEL, the reporting level of the traces (dkf1742952517148);
 /// - GET HENV, the handle of the environment, not of a connection (tmr1742952515452);
-/// - BIND CONNECTION, which gives OpenESQL a connection of ADO.NET (oyt1742952487615).
-fn without_connection(text: &str) -> Option<&'static str> {
+/// - BIND CONNECTION, which gives OpenESQL a connection of JDBC (oyt1742952487615 of Enterprise Developer 12.0).
+fn without_connection(text: &str) -> Option<Unconnected> {
     let w = words(text);
     let word = |i: usize| w.get(i).map_or("", String::as_str);
-    // What a host variable is set to: other expressions are for the database.
-    let target = text.trim_start().get(3..).and_then(|t| t.trim_start().strip_prefix(':'));
-    if let Some(t) = target.filter(|_| word(0) == "SET") {
-        let value = words(t.trim_start_matches(|c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ':')));
-        let value: Vec<&str> = value.iter().map(String::as_str).skip_while(|w| *w == "=").collect();
-        return match value[..] {
-            ["CURRENT", "CONNECTION" | "DATABASE"] | ["OPTION", ..] => Some("SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
+    if word(0) == "SET" && word(1) == ":" {
+        // What the host variable is set to: other expressions are for the database. A name with "-" is several words,
+        // and "=" may be left out before OPTION, whose option may have one after it.
+        let rest: Vec<&str> = w.iter().skip(2).map(String::as_str).collect();
+        let own = |rest: &[&str]| match rest {
+            ["CURRENT", "CONNECTION"] => Some(Unconnected::Connection),
+            ["CURRENT", "DATABASE"] => Some(Unconnected::Database),
+            ["OPTION", _, ..] => Some(Unconnected::OptionOf),
             _ => None,
         };
+        // After the name and, if it has one, its indicator.
+        let target = text.trim_start().get(3..).and_then(|t| t.trim_start().strip_prefix(':')).unwrap_or("");
+        let value = words(target.trim_start_matches(|c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ':')));
+        let value: Vec<&str> = value.iter().map(String::as_str).skip_while(|w| *w == "=").collect();
+        let after_equals = rest.iter().position(|x| *x == "=").map(|i| &rest[i + 1..]).unwrap_or_default();
+        return own(&value).or_else(|| own(after_equals));
     }
     match (word(0), word(1)) {
-        ("SET", "OPTION") => Some("SET OPTION"),
-        ("SET", "TRACELEVEL") => Some("SET TRACELEVEL"),
-        ("GET", "DIAGNOSTICS") => Some("GET DIAGNOSTICS"),
-        ("GET", "CURRENT") if word(2) == "DIAGNOSTICS" => Some("GET DIAGNOSTICS"),
-        ("GET", "HENV") => Some("GET HENV"),
-        ("BIND", "CONNECTION") => Some("BIND CONNECTION"),
+        ("SET", "OPTION") => Some(Unconnected::SetOption),
+        ("SET", "TRACELEVEL") => Some(Unconnected::TraceLevel),
+        ("GET", "HENV") => Some(Unconnected::Henv),
+        ("BIND", "CONNECTION") => Some(Unconnected::Bind),
         _ => None,
     }
 }
@@ -1738,6 +2090,31 @@ fn picked<T>(pick: Result<Pick<T>, String>, text: &str, decide: impl FnOnce() ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The SQLCODE which GET DIAGNOSTICS gives of a record goes by its SQLSTATE (fne1742952527671 of Visual COBOL 12.0); one of
+    /// class IM has none, which is the point USQ092. psqlODBC gives no such record, so it is pinned here.
+    #[test]
+    fn sqlcode_of_a_diagnostic_record_ykl1742952515265() {
+        let code = |state: &str| code_of(&Record { code: odbc::sqlcode_of(state), state: state.into(), message: None });
+        assert_eq!(code("42P01"), Ok(-10000));
+        assert_eq!(code("01004"), Ok(1));
+        assert_eq!(code("IM006"), Err("the SQLCODE of a record with the SQLSTATE IM006, which has none (fne1742952527671)".into()));
+        // ERRORMAP "also applies to GET DIAGNOSTICS" (rzl1742952189757), by the SQLCODE, which class IM does not have.
+        let records = |state: &str| [Diagnostic { state: "42P01".into(), native: 0, message: "No".into() }, Diagnostic { state: state.into(), native: 0, message: "No".into() }];
+        assert_eq!(unmappable(&records("IM006"), false), None);
+        assert_eq!(unmappable(&records("42000"), true), None);
+        assert_eq!(unmappable(&records("IM006"), true), Some("the records of a statement of which one has an SQLSTATE of class IM, so no SQLCODE for ERRORMAP to look for"));
+    }
+
+    /// WHENEVER after GET DIAGNOSTICS, which leaves the SQLCODE of the statement before it (ykl1742952515265 of Visual COBOL 12.0):
+    /// only the condition which that statement met is open; the others do not hold either way (WHENEVER, HRDBRHESQL12 of 11.0).
+    #[test]
+    fn whenever_after_get_diagnostics_hrdbrhesql12() {
+        let session: Session<()> = Session { outcome: Some(SqlOutcome::Error), odbc_kept: Some("after GET DIAGNOSTICS".into()), ..Session::default() };
+        assert_eq!(session.ended_if_known(SqlOutcome::NotFound), Ok(false));
+        assert_eq!(session.ended_if_known(SqlOutcome::Warning), Ok(false));
+        assert!(session.ended_if_known(SqlOutcome::Error).unwrap_err().ends_with("which is not known, as it is after GET DIAGNOSTICS"));
+    }
 
     /// SCROLL and OPTIMISTIC take the one option the driver has, and refuse none (DECLARE CURSOR,
     /// vrs1742952484075 of Visual COBOL 12.0). The page does not say which one of several, the point

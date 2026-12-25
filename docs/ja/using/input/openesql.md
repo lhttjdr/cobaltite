@@ -298,11 +298,16 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `CONNECT` の形式 1、2、5、6。`AS` か `AT` の名前、`WITH NO PROMPT`、`RETURNING` を含みます。`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT`、`RESET ALL`（bcj1764777205979）。テスト `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
   - 名前のない接続は `DEFAULT` です："If db_name is omitted, DEFAULT is assumed"。同じ名前の 2 つ目は -19707、"Duplicate connection name"、ない接続の `RESET` は -19702、どの `CONNECT` よりも前、または "after all connections have been disconnected" のときの文は -19701 です（hqm1742952528237）。
   - 接続が要る文はすべて -19701 になります。`CALL` のようにまだ ODBC 経由でできない文も、ホスト テーブルの有無にかかわらず同じです。準備されていない文の `EXECUTE`、`DESCRIBE`、`OPEN` も、その `PREPARE` が -19701 なので同じです。プログラムは続くので、`SQLCODE` を調べるか `WHENEVER SQLERROR` が必要です。接続のない `DISCONNECT` は、`RESET` と同じく -19702 です。テスト `statements_without_a_connection_through_odbc_hqm1742952528237`。
-  - -19701 が誤りか推測になる文は、接続の有無にかかわらず、まだないとして拒否します。テスト `statements_which_need_no_connection_through_odbc_zao1742952516965`。
-    - `SET OPTION`：例では `CONNECT` の前に `LOGINTIME` を設定します（zao1742952516965）。
-    - `SET :host_variable =` `CURRENT CONNECTION`、`CURRENT DATABASE`、`OPTION`：接続がないとき、前の 2 つの形のホスト変数は "is set to NONE" です（dvh1742952516867）。
-    - `GET DIAGNOSTICS`："has no effect on the SQLCA"（ykl1742952515265）。
-    - `SET TRACELEVEL`（dkf1742952517148）、`GET HENV`（tmr1742952515452）、`BIND CONNECTION`（oyt1742952487615）：接続が要るかどうかをページは書いていません。
+  - -19701 が誤りか推測になる文は接続を必要としません。できるものは、接続の有無にかかわらず SQLCODE が 0 です。テスト `statements_which_need_no_connection_through_odbc_zao1742952516965`、`options_and_information_through_odbc_zao1742952516965_dvh1742952516867`。
+    - `SET OPTION LOGINTIME` と `QUERYTIME`：秒数で、0 は無制限です。リテラルかホスト変数で、`=` はあってもなくてもかまいません（SET OPTION、zao1742952516965）。`LOGINTIME` はそのあとの各 `CONNECT` の `SQL_ATTR_LOGIN_TIMEOUT`、`QUERYTIME` はそのあとの各文の `SQL_ATTR_QUERY_TIMEOUT` です。それより長くかかる文はドライバーのエラー、-10000 になります。`SET OPTION LOGINTIME` がなければ、`CONNECT` はページが既定とする 10 秒待ちます。それを受け付けないドライバーでは、ドライバーの時間のまま続けます。プログラムが設定した時間をそのとおりに受け付けないドライバー（"not supported by all ODBC drivers"）では、それを必要とする文でエラーになり、実行が終わります（psqlODBC はどちらも受け付けます。テスト `set_option_not_taken_by_the_driver_zao1742952516965`）。`APPLICATION`、`HOST`、`DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP`、`DETECTDATE` はまだなく、拒否します。
+    - `SET :h = CURRENT CONNECTION` は現在の接続の名前を `CONNECT` に書いたとおりに返し、名前がなければ `DEFAULT` です。`SET :h = CURRENT DATABASE` は `DB2`、`SQLSERVER`、`POSTGRESQL`、`kind = "mysql"` なら `OTHER` を返します。接続がなければどちらも `NONE` です（SET host_variable、dvh1742952516867）。ホスト変数は標識変数のない `PIC X(n)` です。`SET :h = OPTION ...` は、ホスト変数が何を受け取るかをページが述べていないため点 `USQ091` で、どのレベルでも拒否します。テスト `set_host_variable_to_option_through_odbc_dvh1742952516867`。
+    - `SET TRACELEVEL` の 0〜6、`OFF`、`DEFAULT`（dkf1742952517148）：指令 `TRACELEVEL` と同じく、トレースは書きません。トレースを求める 1〜6 は、実行ごとに 1 回警告します（`run --json` では `run.sql.not-done`）。コンパイルしたプログラムも同じです。テスト `sql-tracelevel-mf`（apps/cobaltite-cli/tests/compile）、`traces_of_openesql_are_a_warning_of_run_dkf1742952517148`。
+    - `GET HENV`（tmr1742952515452、ハンドルはプログラム自身が ODBC を呼び出すためのもの）と `BIND CONNECTION`（Enterprise Developer 12.0 の oyt1742952487615、JDBC の接続を共有する）は拒否します。
+  - `GET DIAGNOSTICS` は、`GET DIAGNOSTICS` 自身を除く最後の文について答え、"has no effect on the SQLCA or SQLSTATE, SQLCODE" です（ykl1742952515265）。ページは Windows だけのものとしますが、どのプラットフォームでも実行します。テスト `get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`、`get_diagnostics_through_odbc_ykl1742952515265`。
+    - `ROW_COUNT` は `INSERT`、`UPDATE`、`DELETE` が変えた行、または `FETCH` が返した行の数です。
+    - `NUMBER` と、`CONDITION n` での `RETURNED_SQLCODE`、`DB2_RETURNED_SQLCODE`、`RETURNED_SQLSTATE`、`MESSAGE_TEXT` は、エラーか警告のあとではドライバーのレコードのものです。正常に終わった文のあとではレコードは 1 つで、0 と `00000` です。その `MESSAGE_TEXT` は点 `USQ094` で、既定では拒否し、`unguaranteed` では警告を出して空白にします。
+    - `ERRORMAP` は SQLCA と同じようにドライバーの各レコードを変え、`~` は `MESSAGE_TEXT` を空白にします（SQL Error Mapping、rzl1742952189757）。
+    - `ROW_NUMBER`、`DB2_ROW_NUMBER`、`COLUMN_NUMBER` はまだなく、拒否します。ページが定めていないところは、前の文が満たした条件についてのそのあとの `WHENEVER` も含めて点 `USQ092` で（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）、どのレベルでも拒否します。
   - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。
   - `RESET` はその接続のカーソルを閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。
   - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムは拒否します。

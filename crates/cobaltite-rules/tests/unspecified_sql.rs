@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 62 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 65 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the nine of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,9 +26,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 62);
+    assert_eq!(codes.len(), 65);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 28);
     assert_eq!(of("SQL").last(), Some(&"USQ078"));
@@ -49,12 +49,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077 and USQ079 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079 and USQ094 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ094"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -373,6 +373,52 @@ fn closed_cursor_statement_5_11_e_10() {
             assert!(notice.text.contains("ORA-01001 \"invalid cursor\""), "{}", notice.text);
         }
         d => panic!("USQ077 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ091 and USQ092 of OpenESQL (ledger T0624): SET of a host variable to OPTION, of which the page (dvh1742952516867 of
+/// Visual COBOL 12.0) does not say what the host variable gets, and GET DIAGNOSTICS where its page (ykl1742952515265) does
+/// not say what it gives. They have no value, so every level refuses them. The places are tested in cobaltite-interp
+/// (`set_host_variable_to_option_through_odbc_dvh1742952516867`,
+/// `get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`,
+/// `get_diagnostics_through_odbc_ykl1742952515265`).
+#[test]
+fn set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265() {
+    for (code, page) in [("USQ091", "dvh1742952516867"), ("USQ092", "ykl1742952515265")] {
+        for (argument, why) in [(None, Why::Refused), (Some("measured"), Why::NoSource), (Some("unguaranteed"), Why::NoChoice)] {
+            let p = argument.map(|a| policy(&format!("{code}={a}"))).unwrap_or_default();
+            match registry().decide(code, &p) {
+                Decision::Refuse(r) => {
+                    assert_eq!(r.why, why, "{code} {argument:?}: {}", r.text);
+                    assert!(r.text.contains(page), "{}", r.text);
+                }
+                d => panic!("{code} is accepted at {argument:?}: {d:?}"),
+            }
+        }
+    }
+}
+
+/// USQ094 of OpenESQL (ledger T0624): the message of GET DIAGNOSTICS for a statement which ended well, which its page
+/// (ykl1742952515265 of Visual COBOL 12.0) reads in its example and does not give. Refused by default; `measured` has no source
+/// (scope MF); `unguaranteed` takes spaces, with a notice. The place is tested in cobaltite-interp
+/// (`get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`).
+#[test]
+fn message_of_get_diagnostics_after_success_ykl1742952515265() {
+    for (policy, why) in [(Policy::default(), Why::Refused), (policy("USQ094=measured"), Why::NoSource)] {
+        match registry().decide("USQ094", &policy) {
+            Decision::Refuse(r) => {
+                assert_eq!(r.why, why, "{}", r.text);
+                assert!(r.text.contains("ykl1742952515265"), "{}", r.text);
+            }
+            d => panic!("USQ094 is accepted: {d:?}"),
+        }
+    }
+    match registry().decide("USQ094", &policy("USQ094=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "spaces");
+            assert!(notice.text.contains("rzl1742952189757"), "{}", notice.text);
+        }
+        d => panic!("USQ094 is not accepted at unguaranteed: {d:?}"),
     }
 }
 

@@ -226,6 +226,7 @@ impl Ctx {
         for (notice, count) in cobaltite_rules::unspecified::take_reached() {
             eprintln!("warning: {} (reached {count} times)", notice.text);
         }
+        cobaltite_description::sql::take_warnings().iter().for_each(|what| eprintln!("warning: {what}"));
         if let Some(d) = &self.described {
             let name = &d.description.name;
             d.description.unused_lines(d.accepted).iter().for_each(|what| eprintln!("{name}: not used: {what}"));

@@ -26,6 +26,8 @@ pub enum OdbcError {
     Driver(Vec<Diagnostic>),
     /// What is not supported, which is refused.
     Refused(String),
+    /// What the driver of this machine cannot do: an error of the environment, not of Cobaltite.
+    Environment(String),
 }
 
 pub type Odbced<T> = Result<T, OdbcError>;
@@ -133,9 +135,22 @@ pub enum Changes {
     Surely,
 }
 
+/// How long the driver waits, which SET OPTION sets (zao1742952516965 of Visual COBOL 12.0), in seconds, 0 for no limit;
+/// `None` where the program set none, and the driver has its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Waits {
+    /// LOGINTIME, for CONNECT; without it 10, "The default is 10 seconds".
+    pub login: Option<u32>,
+    /// QUERYTIME, for the statements.
+    pub query: Option<u32>,
+}
+
 /// The driver manager, with the connections of the program: each by its name, the one of the
 /// last CONNECT the current one, at which the statements are executed.
 pub trait Odbc {
+    /// How long a CONNECT and a statement after this wait: SQL_ATTR_LOGIN_TIMEOUT and SQL_ATTR_QUERY_TIMEOUT. A driver
+    /// which does not take one which the program set is an error of the environment at the statement which needs it.
+    fn wait(&mut self, waits: Waits);
     /// SQLDriverConnect without a prompt, to `connection`, a connection string; the connection is
     /// named `name` and is the current one. What the driver gives back as the connection string
     /// (`RETURNING`). `autocommit`: SQL_AUTOCOMMIT_ON, else OFF.
@@ -274,7 +289,7 @@ impl Concurrent {
 /// What an error of the driver manager said, for a message.
 pub fn why(e: &OdbcError) -> String {
     match e {
-        OdbcError::Refused(why) => why.clone(),
+        OdbcError::Refused(why) | OdbcError::Environment(why) => why.clone(),
         OdbcError::Driver(d) => d.first().map_or("without a diagnostic record".to_string(), |d| format!("SQLSTATE {}, {}", d.state, d.message)),
     }
 }
@@ -766,6 +781,20 @@ pub fn connect_form(text: &str, host: HostText<'_>, default: Option<&str>, serve
     Ok(Connect::To { connection, name: name.unwrap_or_else(|| "DEFAULT".into()), returning })
 }
 
+/// The name which CONNECT gives its connection, as it is written, which SET :h = CURRENT CONNECTION gives back, "as
+/// specified in the EXEC SQL CONNECT statement" (dvh1742952516867 of Visual COBOL 12.0); [`connect_form`] has it in
+/// upper case. `None` when CONNECT has none.
+pub fn name_as_written(text: &str, host: HostText<'_>) -> Option<String> {
+    let t = tokens(text);
+    let upper: Vec<String> = t.iter().map(|w| w.to_uppercase()).collect();
+    let word = match upper.get(1).map(String::as_str) {
+        Some("DSN" | "USING" | "TO") => "AS",
+        _ => "AT",
+    };
+    let at = upper.iter().position(|x| x == word)?;
+    value(t.get(at + 1)?, host).ok().map(|n| n.trim().to_string())
+}
+
 /// What connections have which no COMMIT or ROLLBACK ended ([`Odbc::changes`]), for the messages
 /// of the points USQ055 and USQ058: changes, and statements which may have made some.
 pub fn uncommitted(pending: &[(String, Changes)]) -> String {
@@ -801,6 +830,21 @@ pub fn no_default() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The name of a connection as CONNECT writes it, for SET :h = CURRENT CONNECTION, "as specified in the EXEC SQL CONNECT
+    /// statement" (dvh1742952516867 of Visual COBOL 12.0): after AS, in form 2 after AT, or in a host variable; none without
+    /// one (the forms of CONNECT, bcj1764777205979).
+    #[test]
+    fn names_of_connections_as_written_dvh1742952516867() {
+        let host = |_: &str| -> Result<String, String> { Ok("From Host  ".into()) };
+        let name = |text: &str| name_as_written(text, &host);
+        assert_eq!(name("CONNECT TO 'D' AS Conn1 USER 'A.B'"), Some("Conn1".into()));
+        assert_eq!(name("connect using :CS as Conn1"), Some("Conn1".into()));
+        assert_eq!(name("CONNECT USING :CS AS :N"), Some("From Host".into()));
+        assert_eq!(name("CONNECT 'A.B' AT 'Db1' USING 'D'"), Some("Db1".into()));
+        assert_eq!(name("CONNECT TO 'D' USER 'A.B'"), None);
+        assert_eq!(name("CONNECT DSN :CS"), None);
+    }
     use crate::Server;
 
     /// SQLSTATE class 01 is SQLCODE 1, other classes but IM -10000, and IM is not known

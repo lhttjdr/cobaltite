@@ -283,7 +283,14 @@ pub unsafe extern "C" fn cbl_sql(ctx: *mut Ctx, index: u32, locate: SqlLocate, e
 #[no_mangle]
 pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
     let outcome = [SqlOutcome::NotFound, SqlOutcome::Error, SqlOutcome::Warning][outcome as usize];
-    ctx.described.as_ref().is_some_and(|d| d.sql.ended(outcome))
+    match ctx.described.as_ref().map(|d| d.sql.ended_if_known(outcome)) {
+        Some(Ok(ended)) => ended,
+        // No compiled program reaches this: how a statement ended is not known only where an answer is known in part, which
+        // a compiled program refuses, and after GET DIAGNOSTICS of OpenESQL where the statement before it met a condition,
+        // which needs a connection through ODBC, for which this crate has no driver.
+        Some(Err(why)) => ctx.fail(&format!("internal error: {why}")),
+        None => false,
+    }
 }
 
 /// Whether a CALL of a program which is not there is one of the SQLLIB of Pro*COBOL: SQLADR,

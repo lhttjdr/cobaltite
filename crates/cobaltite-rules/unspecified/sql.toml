@@ -626,5 +626,36 @@ scope = "MF"
 what = "what a host table in USING of OPEN of OpenESQL does: for which of its elements the cursor is opened, and with which SQLCODE"
 searched = "Visual COBOL 11.0, 9.0 and 10.0 and Enterprise Developer 11.0 and 2.3 (ja): ホスト配列 BKDBDBHOSTU002 (host arrays for the input of INSERT, UPDATE and DELETE, INTO of SELECT and FETCH, and \"multiple CALL, EXECUTE, INSERT, or UPDATE operations\"; not OPEN); OPEN HRDBRHESQL0L of the 30 versions in reference/micro-focus (no array, no FOR); Visual COBOL and Enterprise Developer 12.0: OPEN xth1742952515813, EXECUTE xhp1742952515067 and CALL iaq1742951816041 (FOR :host_integer, which OPEN has not), ARRAYCHECK hwn1742952522094; the web (Yahoo! JAPAN in Japanese and English: the page above, a FETCH page, a 404, Oracle and IBM pages of other products; Bing unrelated in English and Chinese; Google 429; DuckDuckGo a challenge); docs/evidence/sql.md, points of EXEC SQL (ledger T0580)"
 
+# No choice for USQ091 (ledger T0624): a value would be made up, which the program tests or displays, and whether the option
+# is set decides how the dates and times of the later statements are read; no page has anything near either.
+[USQ091]
+name = "unspecified.sql.openesql-set-host-option"
+class = "unknown"
+scope = "MF"
+what = "what the host variable of SET :h = OPTION (DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP or DETECTDATE, with a value) of OpenESQL gets, and whether the option is set"
+searched = "Visual COBOL and Enterprise Developer 12.0 and 11.0: SET host_variable dvh1742952516867 (\"returns the name of the current connection or the type of database\"; OPTION is only in the syntax and in two examples, set :myhostvar option date EUR); the same page of 3.0 to 10.0 in English and Japanese, GUID-AA126AF6; SET OPTION zao1742952516965, HRDBRHESQL0X; the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0624): Yahoo! JAPAN in English, Japanese and Chinese only the pages of Micro Focus above; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+
+# No choice for USQ092 (ledger T0624): ROW_COUNT, NUMBER, SQLCODE and SQLSTATE are what the program decides by, and a number
+# or code of our own would send it a wrong way without a sign; WHENEVER which acts again, or does not, changes which
+# paragraphs run. The one item which only informs, the message after a statement which ended well, is USQ094.
+[USQ092]
+name = "unspecified.sql.openesql-get-diagnostics"
+class = "unknown"
+scope = "MF"
+what = "what GET DIAGNOSTICS of OpenESQL gives where its page does not say it: without a statement before it, ROW_COUNT after a statement which failed or is not INSERT, UPDATE, DELETE or FETCH, the number and the contents of the records where SQLCODE is not that of a record of the driver, a record which there is not; and whether WHENEVER acts after it on the SQLCODE of the statement before it"
+searched = "Visual COBOL and Enterprise Developer 12.0: GET DIAGNOSTICS ykl1742952515265 (\"In most cases when a statement executes successfully, only one record is generated\"; \"has no effect on the SQLCA or SQLSTATE, SQLCODE\"); the same page of 2.2 to 11.0 in English and Japanese, GUID-4A30C0B6; SQL Error Mapping rzl1742952189757 (ERRORMAP applies to the records); WHENEVER HRDBRHESQL12 of Visual COBOL 8.0 and 11.0 (\"the default action after running an Embedded SQL statement\", by sqlcode), iaf1742952518103, the SQLCODE list hqm1742952528237; the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0624): Yahoo! JAPAN in English, Japanese and Chinese only the pages of Micro Focus above; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+
+[USQ094]
+name = "unspecified.sql.openesql-diagnostics-message"
+class = "unknown"
+scope = "MF"
+what = "which message MESSAGE_TEXT of GET DIAGNOSTICS of OpenESQL gives for the one record of a statement which ended well"
+searched = "Visual COBOL and Enterprise Developer 12.0: GET DIAGNOSTICS ykl1742952515265 (\"In most cases when a statement executes successfully, only one record is generated\"; MESSAGE_TEXT is \"The message text associated with the diagnostic record\", which its example reads and displays for each record); the same page of 2.2 to 11.0 in English and Japanese, GUID-4A30C0B6; the SQLCA iaf1742952518103, the SQLCODE list hqm1742952528237 (0, \"The statement ran without error\"); the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0624): Yahoo! JAPAN in English, Japanese and Chinese only the pages of Micro Focus above; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+values = ["spaces"]
+
+[USQ094.unguaranteed]
+value = "spaces"
+why = "the ODBC driver gives no record, so no message, after SQL_SUCCESS; the host variable gets spaces, as where an error map suppresses the message (rzl1742952189757), and the example of the page runs"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

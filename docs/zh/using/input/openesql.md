@@ -298,11 +298,16 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `CONNECT` 的形式 1、2、5、6，带 `AS` 或 `AT` 名称、`WITH NO PROMPT` 和 `RETURNING`；`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT` 和 `RESET ALL`（bcj1764777205979）。测试 `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
   - 没有名称的连接是 `DEFAULT`："If db_name is omitted, DEFAULT is assumed"。同名的第二个连接是 -19707，"Duplicate connection name"；`RESET` 一个不存在的连接是 -19702；在任何 `CONNECT` 之前，或 "after all connections have been disconnected" 时的语句是 -19701（hqm1742952528237）。
   - 凡是需要连接的语句都得到 -19701，包括尚未经 ODBC 实现的语句，如 `CALL`，不论是否带宿主表；也包括对未准备语句的 `EXECUTE`、`DESCRIBE` 和 `OPEN`，因为其 `PREPARE` 同样得到 -19701。程序会继续执行，因此必须检查 `SQLCODE` 或使用 `WHENEVER SQLERROR`。没有连接时的 `DISCONNECT` 与 `RESET` 一样是 -19702。测试 `statements_without_a_connection_through_odbc_hqm1742952528237`。
-  - 给出 -19701 会是错误或猜测的语句，不论有没有连接，都作为尚未实现被拒绝。测试 `statements_which_need_no_connection_through_odbc_zao1742952516965`。
-    - `SET OPTION`：其示例在 `CONNECT` 之前设置 `LOGINTIME`（zao1742952516965）。
-    - `SET :host_variable =` `CURRENT CONNECTION`、`CURRENT DATABASE` 或 `OPTION`：没有连接时，前两种形式的宿主变量 "is set to NONE"（dvh1742952516867）。
-    - `GET DIAGNOSTICS`："has no effect on the SQLCA"（ykl1742952515265）。
-    - `SET TRACELEVEL`（dkf1742952517148）、`GET HENV`（tmr1742952515452）和 `BIND CONNECTION`（oyt1742952487615）：页面没有说明是否需要连接。
+  - 给出 -19701 会是错误或猜测的语句不需要连接：已实现的语句，不论有没有连接，SQLCODE 都是 0。测试 `statements_which_need_no_connection_through_odbc_zao1742952516965`、`options_and_information_through_odbc_zao1742952516965_dvh1742952516867`。
+    - `SET OPTION LOGINTIME` 和 `QUERYTIME`：秒数，0 表示不限，可以是字面量或宿主变量，`=` 可有可无（SET OPTION，zao1742952516965）。`LOGINTIME` 是其后每个 `CONNECT` 的 `SQL_ATTR_LOGIN_TIMEOUT`，`QUERYTIME` 是其后每条语句的 `SQL_ATTR_QUERY_TIMEOUT`；超过该时间的语句得到驱动程序的错误 -10000。没有 `SET OPTION LOGINTIME` 时，`CONNECT` 等待页面给出的默认值 10 秒；驱动程序不接受这个默认值时，按驱动程序自己的时间继续。驱动程序不能原样接受程序设置的时间时（"not supported by all ODBC drivers"），运行在需要它的语句处以错误结束（psqlODBC 两者都接受；测试 `set_option_not_taken_by_the_driver_zao1742952516965`）。`APPLICATION`、`HOST`、`DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP` 和 `DETECTDATE` 尚未实现，被拒绝。
+    - `SET :h = CURRENT CONNECTION` 给出当前连接的名称，与 `CONNECT` 中的写法相同，没有名称的连接为 `DEFAULT`；`SET :h = CURRENT DATABASE` 给出 `DB2`、`SQLSERVER`、`POSTGRESQL`，`kind = "mysql"` 时为 `OTHER`；没有连接时两者都是 `NONE`（SET host_variable，dvh1742952516867）。宿主变量是没有指示变量的 `PIC X(n)`。`SET :h = OPTION ...` 是点 `USQ091`，因为页面没有说明宿主变量得到什么，每个级别都拒绝。测试 `set_host_variable_to_option_through_odbc_dvh1742952516867`。
+    - `SET TRACELEVEL` 0 到 6、`OFF` 和 `DEFAULT`（dkf1742952517148）：与指令 `TRACELEVEL` 一样，不写跟踪文件。要求跟踪的 1 到 6 每次运行警告一次（`run --json` 中为 `run.sql.not-done`），编译后的程序也一样。测试 `sql-tracelevel-mf`（apps/cobaltite-cli/tests/compile）、`traces_of_openesql_are_a_warning_of_run_dkf1742952517148`。
+    - `GET HENV`（tmr1742952515452，其句柄供程序自己调用 ODBC）和 `BIND CONNECTION`（Enterprise Developer 12.0 的 oyt1742952487615，共享 JDBC 的连接）被拒绝。
+  - `GET DIAGNOSTICS` 说明除 `GET DIAGNOSTICS` 自身以外的最后一条语句，并且 "has no effect on the SQLCA or SQLSTATE, SQLCODE"（ykl1742952515265）。页面说它只用于 Windows；这里在各平台上都执行。测试 `get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`、`get_diagnostics_through_odbc_ykl1742952515265`。
+    - `ROW_COUNT` 是 `INSERT`、`UPDATE`、`DELETE` 改变的行数，或 `FETCH` 返回的行数。
+    - `NUMBER`，以及带 `CONDITION n` 的 `RETURNED_SQLCODE`、`DB2_RETURNED_SQLCODE`、`RETURNED_SQLSTATE` 和 `MESSAGE_TEXT`，在错误或警告之后是驱动程序各条记录的值；正常结束的语句之后有一条记录，为 0 和 `00000`。其 `MESSAGE_TEXT` 是点 `USQ094`：默认拒绝，`unguaranteed` 时给出空格并警告。
+    - `ERRORMAP` 像映射 SQLCA 一样映射驱动程序的每条记录，`~` 使 `MESSAGE_TEXT` 成为空格（SQL Error Mapping，rzl1742952189757）。
+    - `ROW_NUMBER`、`DB2_ROW_NUMBER` 和 `COLUMN_NUMBER` 尚未实现，被拒绝。页面没有规定之处，包括其后针对前一条语句所满足条件的 `WHENEVER`，是点 `USQ092`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)），每个级别都拒绝。
   - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。
   - `RESET` 关闭其连接的游标。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同。
   - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以之后读取 SQLSTATE 的程序被拒绝。

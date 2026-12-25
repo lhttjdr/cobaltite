@@ -38,6 +38,25 @@ impl Drop for Place {
     }
 }
 
+/// SET TRACELEVEL of OpenESQL, whose traces are not written (dkf1742952517148 of Visual COBOL 12.0): one warning in the
+/// document of `run --json`, without a position (docs/using/json.md, "The document of run").
+#[test]
+fn traces_of_openesql_are_a_warning_of_run_dkf1742952517148() {
+    let p = Place::new("tracelevel");
+    let line = |t: &str| format!("       {t}\n");
+    let program = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 SQLCODE PIC S9(9) COMP-5.", "PROCEDURE DIVISION."].map(line).concat()
+        + &["EXEC SQL SET TRACELEVEL 2 END-EXEC", "EXEC SQL SET TRACELEVEL 3 END-EXEC", "STOP RUN."].map(|t| line(&format!("    {t}"))).concat();
+    p.write("p.cbl", &format!("      $SET SQL(GEN-SQLCA)\n{program}"));
+    p.write("in.toml", "format = 1\n[database]\nkind = \"postgresql\"\n");
+    let (code, out, messages) = p.run(&["run", "--json", "--dialect", "MF", "--input", "in.toml", "p.cbl"]);
+    assert_eq!(code, 0, "{out} {messages}");
+    let document: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let warned: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "run.sql.not-done").collect();
+    assert_eq!(warned.len(), 1, "{document}");
+    assert_eq!((&warned[0]["severity"], &warned[0]["kind"], warned[0]["position"].is_null()), (&"warning".into(), &"not-done".into(), true), "{document}");
+    assert!(warned[0]["text"].as_str().unwrap().contains("dkf1742952517148"), "{document}");
+}
+
 #[test]
 fn running_with_a_description() {
     let p = Place::new("run");
