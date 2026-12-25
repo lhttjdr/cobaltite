@@ -161,9 +161,12 @@ fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
     let extended = words.extended_in_copybooks && parse.is_matching(&["copybook"]);
     parse.skip_all(g);
     let mut word = String::new();
+    // The first of the hyphens which end what was read, and the length of the word before them.
+    let mut hyphens: Option<(Data, usize)> = None;
     loop {
         if let Some(placeholder) = matches_placeholder(parse, &word) {
             word.push_str(&placeholder);
+            hyphens = None;
         }
         let Some(d) = parse.forward() else { break };
         let Data::Token(t) = &d else {
@@ -174,12 +177,25 @@ fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
             // Skip it.
         } else if extended && t.has_tag(Tag::PROGRAM_TEXT_AREA) && words.is_extended_part(t.text()) {
             word.push_str(t.text());
+            hyphens = None;
         } else if !t.has_tag(Tag::PROGRAM_TEXT_AREA) || !is_cobol_word_part(t) || starts_arrow(parse, t) {
             parse.rewind_data(&d);
             break;
         } else {
+            if t.text() != "-" {
+                hyphens = None;
+            } else if hyphens.is_none() {
+                hyphens = Some((d.clone(), word.len()));
+            }
             word.push_str(t.text());
         }
+    }
+    // A word does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68): hyphens which the
+    // separation of tokens left as separators after it are the next thing, as the minus sign of
+    // C- 2 and A1- 2 (`word` of cobaltite_core::sources::separation; T0480).
+    if let Some((first, length)) = hyphens.filter(|(_, length)| *length > 0) {
+        parse.rewind_data(&first);
+        word.truncate(length);
     }
     !word.is_empty() && words.accepts(&word)
 }
@@ -305,8 +321,10 @@ pub fn define_sql_base(b: &mut GrammarsBuilder, g: Gid) {
 /// `commentEntry`. `exponent` and `inList` are not from there.
 pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
     // Whether a minus sign comes right after the closing quote of a literal without a prefix, or
-    // with N, the national prefix: GnuCOBOL concatenates there (concatenatedLiteral of Cobol.kg,
-    // T0462). The prefix is a word right before the opening quote, a separate token.
+    // with N or NC, the national prefixes: GnuCOBOL concatenates there (concatenatedLiteral of
+    // Cobol.kg, T0462). The prefix is a separate token right before the opening quote, one of
+    // those of CobolPreprocessing.kg; another word there, as in VALUE'A'-'B' or DISPLAY'A'-'B',
+    // which cobc 3.2 concatenates (measured 2026-12-25; T0480), is no prefix.
     b.rule(
         g,
         "minusAfterPlainQuote",
@@ -314,11 +332,22 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
         Visibility::Private,
         true,
         native("minusAfterPlainQuote", |parse, _g| {
+            const OTHER_PREFIXES: [&str; 11] = ["B", "BX", "C", "G", "H", "ND", "NX", "U", "UX", "X", "Z"];
             let minus = parse.peek().is_some_and(|d| d.as_token().is_some_and(|t| t.text() == "-"));
             let closed = parse.last_token().is_some_and(|t| t.has_tag(Tag::STRING));
-            let prefix = parse.token_before_last().filter(|t| !t.text().is_empty() && t.text().chars().all(|c| c.is_alphanumeric() || c == '_'));
-            minus && closed && prefix.is_none_or(|p| p.text().eq_ignore_ascii_case("N"))
+            let prefixed = parse.token_before_last().is_some_and(|t| OTHER_PREFIXES.iter().any(|p| t.text().eq_ignore_ascii_case(p)));
+            minus && closed && !prefixed
         }),
+    );
+    // Whether a left parenthesis comes right before what comes next, as before the relational
+    // operator of A (= 'X' OR > 'Y') (spaceBeforeRelation of Cobol.kg, T0480).
+    b.rule(
+        g,
+        "afterLeftParenthesis",
+        "afterLeftParenthesis",
+        Visibility::Private,
+        true,
+        native("afterLeftParenthesis", |parse, _g| parse.last_token().is_some_and(|t| t.text() == "(")),
     );
     b.simple_rule(
         g,

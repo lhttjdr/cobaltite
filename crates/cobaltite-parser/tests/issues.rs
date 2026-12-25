@@ -540,6 +540,57 @@ fn micro_focus_replaces_parts_of_words_between_separators() {
     assert_eq!(entries(&r), feedback);
 }
 
+/// A word continued after its hyphen (fixed form) is one text-word for REPLACING and REPLACE (T0480):
+/// a hyphen is not a separator and a continued word joins its parts (ISO/IEC 1989:2002 8.3.1.1 and
+/// 6.2.4, Micro Focus "COPY statement" HRLHLHCOMP02 and "COPY (partial word replacement)" HRLHLHEXAM07).
+/// Since the tokenizer gives a hyphen before the end of a line its own token, pseudo-text matching
+/// steps over the skipped end of line and indicator area: `==CONT-INUED==` matches the whole word,
+/// `==CONT==` does not, and `LEADING ==CONT==` changes its first part.
+#[test]
+fn a_word_continued_after_its_hyphen_is_one_text_word_for_replacing() {
+    use cobaltite_grammars::dialects::Platform;
+    let mf = Dialect { platform: Some(Platform::Windows), ..cobaltite_parser::Dialect::from_name("MF").unwrap() };
+    let book = "           05 CONT-\n      -    INUED PIC X.\n";
+    let dir = Folder::new("continued-hyphen", &[("CONT.CPY", book)]);
+    let program = |copy: &str, entries: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       {copy}\n\
+             {entries}       01 G.\n       COPY CONT.\n       PROCEDURE DIVISION.\n           STOP RUN.\n"
+        )
+    };
+    let check = |source: String, want: &[&str]| {
+        let config = ParserConfig {
+            format: SourceFormat::FIXED,
+            preprocessing: true,
+            copybook_paths: vec![dir.path().to_path_buf()],
+            dialect: Some(mf),
+            ..Default::default()
+        };
+        let r = parse(&source, config);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{source}");
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new(), "{source}");
+        let found: Vec<String> = entries(&r).iter().map(|e| e.split_whitespace().collect()).collect();
+        assert_eq!(found, want, "{source}");
+    };
+    let copied = |replacing: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 G.\n\
+             \x20      COPY CONT {replacing}.\n       PROCEDURE DIVISION.\n           STOP RUN.\n"
+        )
+    };
+    // COPY REPLACING, the copybook in fixed form.
+    check(copied("REPLACING ==CONT-INUED== BY ==Y=="), &["01G.", "05YPICX."]);
+    check(copied("REPLACING ==CONT== BY ==X=="), &["01G.", "05CONT-INUEDPICX."]);
+    check(copied("REPLACING ==INUED== BY ==X=="), &["01G.", "05CONT-INUEDPICX."]);
+    check(copied("REPLACING LEADING ==CONT== BY ==X=="), &["01G.", "05X-INUEDPICX."]);
+    check(copied("REPLACING TRAILING ==INUED== BY ==X=="), &["01G.", "05CONT-XPICX."]);
+    // REPLACE, the word continued in the program itself.
+    let replaced = |replace: &str| program(replace, "       01 H.\n           05 CONT-\n      -    INUED PIC X.\n");
+    check(replaced("REPLACE ==CONT-INUED== BY ==Y==."), &["01H.", "05YPICX.", "01G.", "05YPICX."]);
+    check(replaced("REPLACE ==CONT== BY ==X==."), &["01H.", "05CONT-INUEDPICX.", "01G.", "05CONT-INUEDPICX."]);
+    check(replaced("REPLACE LEADING ==CONT== BY ==X==."), &["01H.", "05X-INUEDPICX.", "01G.", "05X-INUEDPICX."]);
+}
+
 /// IBM, by the COPY statement of the Enterprise COBOL 6.4 Language Reference (SC27-8713-03)
 /// pp. 693-694: a dummy operand in colons, `:TAG:`, lets REPLACING change a part of a word, and
 /// "parenthesis can also be used as delimiters, as in (TAG)" (Example 3). So `(TAG)-ERR-NO` with
