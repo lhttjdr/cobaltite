@@ -15,13 +15,15 @@
 //! contend with for locks, and the services which it calls are answered by `services` of
 //! `[opentp1]`. What the program does against a rule which a page states (such as calling
 //! `CBLDCRPC('OPEN    ')` first, PCBL0124) stops the run, naming the page, where the page gives no
-//! status code for it.
+//! status code for it: the points UTP001 to UTP005 (docs/unspecified-behaviour.md).
 
 use std::io::Write;
 
 use toml_edit::{Item, TableLike};
 
 use super::mq::Arguments;
+use cobaltite_rules::unspecified::{registry, Decision, Policy};
+
 use super::{tables, text, unknown, yes_or_no, Read};
 
 /// `[opentp1]` of the description.
@@ -289,6 +291,13 @@ pub struct Session {
     state: State,
     completed: bool,
     in_transaction: bool,
+    /// CBLDCRPC('OPEN    ') was called, also if it failed (PCBL0115: CLOSE is called then too).
+    open_called: bool,
+    /// The service groups whose chained RPC the transaction has open as part of it (C = 4): a CALL
+    /// without the transaction (+32) to one of them gives 00367 (PCBL0114, (2)). The end of the
+    /// transaction or a synchronous CALL (C = 0) to the group ends the chain (2.1.11 (1)(b) of
+    /// プログラム作成の手引 3000-3-D51-A0, PROG0043, without the operand rpc_extend_function).
+    chained: Vec<Vec<u8>>,
     /// The resources which the transaction has locked (data name C of CBLDCLCK('GET     ')).
     locks: Vec<Vec<u8>>,
 }
@@ -307,6 +316,8 @@ pub struct Around<'a> {
     /// Whether a program of the run has EXEC SQL, whose database would be a resource manager of
     /// the transactions of OpenTP1.
     pub has_sql: bool,
+    /// The levels of the points no manual settles, of the first program.
+    pub policy: &'a Policy,
     /// Where the message log goes.
     pub log: &'a mut dyn Write,
 }
@@ -325,12 +336,15 @@ fn up_to_space(bytes: &[u8]) -> &[u8] {
 /// [`program`] gives [`Does::InPart`]. Gives an error, and changes nothing, for what is refused.
 pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, around: &mut Around) -> Result<(), String> {
     let p = program(name).expect("a program of OpenTP1");
+    let policy = around.policy;
+    // The parameters of each page are its form (形式); another number is the point UTP004.
     if args.count() == 0 || args.is_omitted(0) {
-        return stop(format!("CALL '{}' needs its first parameter, with the request code and the status code (3000-3-D55-A0 PCBL0027)", p.name));
+        let place = format!("CALL '{}' without its first parameter, with the request code and the status code (3000-3-D55-A0 PCBL0027)", p.name);
+        return stop(refusal(registry().decide("UTP004", policy), place));
     }
     let first = args.bytes(0)?;
     if first.len() < 13 {
-        return stop(format!("{} has {} bytes, but the request code and the status code of CALL '{}' need 13 (PCBL0027)", args.name(0), first.len(), p.name));
+        return stop(too_short(args, policy, 0, first.len(), 13, &format!("the request code and the status code of CALL '{}' (PCBL0027)", p.name)));
     }
     let code = String::from_utf8_lossy(&first[..8]).trim_end_matches(' ').to_string();
     let Some(request) = REQUESTS.iter().find(|r| r.program == p.name && r.code == code) else {
@@ -345,30 +359,36 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         ("CBLDCLCK", _) => 2,
         _ => 1,
     };
-    if args.count() != parameters || (0..parameters).any(|i| args.is_omitted(i)) {
-        return stop(format!("{what} has {} arguments, but its page gives {parameters}", args.count()));
+    let given = (0..args.count()).filter(|&i| !args.is_omitted(i)).count();
+    if args.count() != parameters || given != parameters {
+        return stop(refusal(registry().decide("UTP004", policy), format!("{what} with {given} arguments, where its page has {parameters}")));
     }
+    // PCBL0115: after CLOSE the programs of OpenTP1 cannot be used, and OPEN cannot be called again.
     if session.state == State::Closed {
-        return stop(format!("{what} comes after CBLDCRPC('CLOSE   '), after which the programs of OpenTP1 cannot be used (PCBL0115)"));
+        return stop(refusal(registry().decide("UTP002", policy), format!("{what} after CBLDCRPC('CLOSE   ') (PCBL0115)")));
     }
-    // Every call comes after CBLDCRPC('OPEN    '), but for those with a status code for that.
-    let before_open = format!("{what} comes before CBLDCRPC('OPEN    '), which comes before all other programs of OpenTP1 (PCBL0124)");
+    // PCBL0124: OPEN comes before all other programs of OpenTP1; some have a status code for that.
+    let before_open = |what: &str| refusal(registry().decide("UTP001", policy), format!("{what} without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)"));
     match (p.name, code.as_str()) {
         ("CBLDCRPC", "OPEN") => {
-            if long_at(args, 0, 16)? != 0 {
+            let c = long_at(args, policy, 0, 16)?;
+            // It was called, even if it fails: CLOSE is called then too (PCBL0115), and OPEN, which
+            // a process calls once, gives 00302, "すでに呼び出しています" (PCBL0124).
+            let again = std::mem::replace(&mut session.open_called, true);
+            if c != 0 {
                 return set_status(args, "00301");
             }
-            if session.state == State::Opened {
+            if again {
                 return set_status(args, "00302");
             }
             session.state = State::Opened;
             set_status(args, "00000")
         }
         ("CBLDCRPC", "CLOSE") => {
-            if session.state == State::NotOpened {
-                return stop(format!("{what} comes before CBLDCRPC('OPEN    '): CLOSE is called once, after OPEN (PCBL0115)"));
+            if !session.open_called {
+                return stop(before_open(&what));
             }
-            if long_at(args, 0, 16)? != 0 {
+            if long_at(args, policy, 0, 16)? != 0 {
                 return set_status(args, "00301");
             }
             session.state = State::Closed;
@@ -378,25 +398,26 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
             if session.state == State::NotOpened {
                 return set_status(args, "00302");
             }
-            rpc_call(args, &what, around.opentp1)
+            rpc_call(args, &what, around.opentp1, session, policy)
         }
         _ if session.state == State::NotOpened => match p.name {
             // PCBL0073: 01901 is also for no CBLDCRPC('OPEN    ').
             "CBLDCLOG" => set_status(args, "01901"),
-            _ => stop(before_open),
+            _ => stop(before_open(&what)),
         },
         ("CBLDCADM", "COMPLETE") => {
-            if long_at(args, 0, 16)? != 0 {
+            if long_at(args, policy, 0, 16)? != 0 {
                 return set_status(args, "01831");
             }
+            // 01833: the user server is not starting any more once its start was reported complete (PCBL0034).
             if session.completed {
-                return stop(format!("{what} comes again: it reports once that the start of the SUP is complete (PCBL0034)"));
+                return set_status(args, "01833");
             }
             session.completed = true;
             set_status(args, "00000")
         }
         ("CBLDCTRN", _) => transaction(args, &what, &code, session, around),
-        ("CBLDCLCK", _) => lock(args, &code, session),
+        ("CBLDCLCK", _) => lock(args, &code, session, policy),
         ("CBLDCLOG", "PRINT") => print(args, &what, around),
         _ => unreachable!("every executed request code is above"),
     }
@@ -406,11 +427,26 @@ fn set_status(args: &mut dyn Arguments, status: &str) -> Result<(), String> {
     args.set_bytes(0, 8, status.as_bytes())
 }
 
+/// A parameter shorter than the layout of its page: PCBL0027 asks not to change the lengths of the
+/// data names, or the program may not work ("正常に動作しないことがあります"), the point UTP005.
+fn too_short(args: &dyn Arguments, policy: &Policy, i: usize, has: usize, needs: usize, what: &str) -> String {
+    refusal(registry().decide("UTP005", policy), format!("{} has {has} bytes, but {what} needs {needs}", args.name(i)))
+}
+
+/// The text with which a point which no level accepts stops the run: these points have neither a
+/// value which a source measured nor a choice (unspecified/opentp1.toml), so every level refuses.
+fn refusal(decision: Decision, place: String) -> String {
+    match decision.noted() {
+        Err(r) => r.with(&place),
+        Ok(value) => unreachable!("a point of OpenTP1 has no value to accept, but {value} for {place}"),
+    }
+}
+
 /// The binary fullword at `offset` of argument `i`, `PIC S9(9) COMP` on the pages.
-fn long_at(args: &dyn Arguments, i: usize, offset: usize) -> Result<i32, String> {
+fn long_at(args: &dyn Arguments, policy: &Policy, i: usize, offset: usize) -> Result<i32, String> {
     let bytes = args.bytes(i)?;
     let Some(b) = bytes.get(offset..offset + 4) else {
-        return stop(format!("{} has {} bytes, but needs {} for the PIC S9(9) COMP at byte {offset}", args.name(i), bytes.len(), offset + 4));
+        return stop(too_short(args, policy, i, bytes.len(), offset + 4, &format!("the PIC S9(9) COMP at byte {offset}")));
     };
     let b: [u8; 4] = b.try_into().expect("4 bytes");
     Ok(if args.is_little(i, offset, 4)? { i32::from_le_bytes(b) } else { i32::from_be_bytes(b) })
@@ -421,11 +457,11 @@ fn set_long_at(args: &mut dyn Arguments, i: usize, offset: usize, value: i32) ->
     args.set_bytes(i, offset, &bytes)
 }
 
-fn field(args: &dyn Arguments, i: usize, range: std::ops::Range<usize>) -> Result<Vec<u8>, String> {
+fn field(args: &dyn Arguments, policy: &Policy, i: usize, range: std::ops::Range<usize>) -> Result<Vec<u8>, String> {
     let bytes = args.bytes(i)?;
     match bytes.get(range.clone()) {
         Some(b) => Ok(b.to_vec()),
-        None => stop(format!("{} has {} bytes, but needs {}", args.name(i), bytes.len(), range.end)),
+        None => stop(too_short(args, policy, i, bytes.len(), range.end, &format!("the layout of its page up to byte {}", range.end))),
     }
 }
 
@@ -436,9 +472,9 @@ const MAX_MESSAGE: i32 = 1024 * 1024;
 /// CBLDCRPC('CALL    ') with a service of `services` (PCBL0114): id1 has C at byte 16, D at 20,
 /// the service name E, X(32), at 24 and the service group name F after it; id2 the length of the
 /// input G and the input H; id3 the length of the answer I and the answer J.
-fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1) -> Result<(), String> {
-    let c = long_at(args, 0, 16)?;
-    let service = field(args, 0, 24..56)?;
+fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Session, policy: &Policy) -> Result<(), String> {
+    let c = long_at(args, policy, 0, 16)?;
+    let service = field(args, policy, 0, 24..56)?;
     let first = args.bytes(0)?;
     let group = first.get(56..).unwrap_or_default().to_vec();
     if c & 256 != 0 {
@@ -449,7 +485,7 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1) -> Result<(), Str
         2 => return stop(format!("not supported: {what} with 2 in data name C, asynchronous RPC, which is not executed (nor CBLDCRPC('POLLANYR'), PCBL0125); nothing of the call was executed")),
         _ => return set_status(args, "00301"),
     }
-    let (g, i) = (long_at(args, 1, 0)?, long_at(args, 2, 0)?);
+    let (g, i) = (long_at(args, policy, 1, 0)?, long_at(args, policy, 2, 0)?);
     // The names have at most 31 characters, and a space after them.
     let (name, group) = (up_to_space(&service), up_to_space(&group));
     if name.is_empty() || name.len() > 31 || group.is_empty() || group.len() > 31 || g < 1 || i < 1 {
@@ -460,6 +496,10 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1) -> Result<(), Str
             "not supported: {what} with an input or answer of more than 1 MB, DCRPC_MAX_MESSAGE_SIZE, whose limit the operand rpc_max_message_size can change (PCBL0114); nothing of the call was executed"
         ));
     }
+    // A CALL without the transaction to a server which the transaction calls by chained RPC (PCBL0114, (2)).
+    if c & 32 != 0 && session.chained.iter().any(|g| g[..] == *group) {
+        return set_status(args, "00367");
+    }
     // The input itself is not read: the answer of `services` does not depend on it.
     let found = o.services.iter().find(|s| s.name.as_bytes() == name && s.group.as_bytes() == group);
     let Some(s) = found else {
@@ -469,6 +509,20 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1) -> Result<(), Str
             String::from_utf8_lossy(group)
         ));
     };
+    if let Answer::Bytes(answer) = &s.answer {
+        // The answer goes into data name J: a J shorter than it, with I larger, is the point UTP005.
+        let has = args.bytes(2)?.len();
+        if c & !32 != 1 && answer.len() <= i as usize && has < 4 + answer.len() {
+            return stop(too_short(args, policy, 2, has, 4 + answer.len(), "the answer of the service with its length (data names I and J)"));
+        }
+        // Chained RPC as part of the transaction (C = 4 without 32): the server stays in it.
+        if c == 4 && session.in_transaction && !session.chained.iter().any(|g| g[..] == *group) {
+            session.chained.push(group.to_vec());
+        }
+    }
+    if c == 0 {
+        session.chained.retain(|g| g[..] != *group);
+    }
     match &s.answer {
         Answer::Status(status) => set_status(args, status),
         // Without an answer, data names I and J are not set (PCBL0114, (1)).
@@ -486,7 +540,10 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1) -> Result<(), Str
 fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut Session, around: &mut Around) -> Result<(), String> {
     match around.opentp1.atomic_update {
         None => return stop(format!("{what} needs the transaction attribute of the UAP, atomic_update of its user service definition, which the description of the input does not tell: atomic-update in [opentp1] (PCBL0139)")),
-        Some(false) => return stop(format!("{what} is called by a UAP without the transaction attribute, which it needs (atomic-update = false in [opentp1]; PCBL0139)")),
+        Some(false) => {
+            let place = format!("{what} from a UAP without the transaction attribute, which the page asks for (atomic-update = false in [opentp1]; PCBL0139)");
+            return stop(refusal(registry().decide("UTP003", around.policy), place));
+        }
         Some(true) => {}
     }
     let ends = matches!(code, "C-COMMIT" | "C-ROLL" | "U-COMMIT" | "U-ROLL");
@@ -502,13 +559,16 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         "INFO" if session.in_transaction => "00001",
         "INFO" => "00000",
         _ if !session.in_transaction => "00905",
-        // The locks of the transaction are released when it ends (PCBL0070).
+        // The locks of the transaction are released when it ends (PCBL0070); its chained RPC is no
+        // longer processed as a transaction (PCBL0114, (2)).
         "C-COMMIT" | "C-ROLL" => {
             session.locks.clear();
+            session.chained.clear();
             "00000"
         }
         _ => {
             session.locks.clear();
+            session.chained.clear();
             session.in_transaction = false;
             "00000"
         }
@@ -517,13 +577,13 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
 }
 
 /// CBLDCLCK (PCBL0069 to PCBL0071). One process contends with nobody: a lock is always got.
-fn lock(args: &mut dyn Arguments, code: &str, session: &mut Session) -> Result<(), String> {
-    if long_at(args, 0, 16)? != 0 {
+fn lock(args: &mut dyn Arguments, code: &str, session: &mut Session, policy: &Policy) -> Result<(), String> {
+    if long_at(args, policy, 0, 16)? != 0 {
         return set_status(args, "00401");
     }
     let status = match code {
         "GET" => {
-            let second = field(args, 1, 0..48)?;
+            let second = field(args, policy, 1, 0..48)?;
             let valid = matches!(&second[16..18], b"PR" | b"EX") && matches!(&second[24..30], b"WAIT  " | b"NOWAIT") && matches!(&second[32..38], b"TEST  " | b"NOTEST") && &second[40..47] == b"MIGRATE";
             if !valid {
                 "00401"
@@ -538,7 +598,7 @@ fn lock(args: &mut dyn Arguments, code: &str, session: &mut Session) -> Result<(
             }
         }
         "RELALL" => {
-            if field(args, 1, 0..7)? != b"MIGRATE" {
+            if field(args, policy, 1, 0..7)? != b"MIGRATE" {
                 "00401"
             } else if !session.in_transaction {
                 "00455"
@@ -550,7 +610,7 @@ fn lock(args: &mut dyn Arguments, code: &str, session: &mut Session) -> Result<(
             }
         }
         _ => {
-            let second = field(args, 1, 0..23)?;
+            let second = field(args, policy, 1, 0..23)?;
             if &second[16..23] != b"MIGRATE" {
                 "00401"
             } else if !session.in_transaction {
@@ -576,10 +636,11 @@ const MAX_LOG: i32 = 222;
 /// run; the line header, the OpenTP1 identifier, the date and time and the node of the message
 /// log file are not written.
 fn print(args: &mut dyn Arguments, what: &str, around: &mut Around) -> Result<(), String> {
-    let id = field(args, 0, 20..32)?;
-    let program = field(args, 0, 32..35)?;
-    let (z, f, h) = (long_at(args, 0, 16)?, long_at(args, 1, 0)?, long_at(args, 2, 0)?);
-    long_at(args, 0, 36)?;
+    let policy = around.policy;
+    let id = field(args, policy, 0, 20..32)?;
+    let program = field(args, policy, 0, 32..35)?;
+    let (z, f, h) = (long_at(args, policy, 0, 16)?, long_at(args, policy, 1, 0)?, long_at(args, policy, 2, 0)?);
+    long_at(args, policy, 0, 36)?;
     // KFCAn1n2n3n4n5-x and a space, 12 characters; the program ID is two characters of letters and digits and a space.
     let id_valid = id.starts_with(b"KFCA") && id[4..9].iter().all(u8::is_ascii_digit) && id[9] == b'-' && id[10].is_ascii_alphabetic() && id[11] == b' ';
     let program_valid = program[..2].iter().all(u8::is_ascii_alphanumeric) && program[2] == b' ';
@@ -589,7 +650,7 @@ fn print(args: &mut dyn Arguments, what: &str, around: &mut Around) -> Result<()
     if f > MAX_LOG {
         return stop(format!("not supported: {what} with a text of {f} bytes, more than the 222 bytes which OpenTP1 takes on OSs other than Linux, which takes 444 (PCBL0073); nothing of the call was executed"));
     }
-    let text = field(args, 1, 4..4 + f as usize)?;
+    let text = field(args, policy, 1, 4..4 + f as usize)?;
     // A NUL before the length ends the text (PCBL0073, data name G).
     let text = &text[..text.iter().position(|&b| b == 0).unwrap_or(text.len())];
     let mut line = id[..11].to_vec();

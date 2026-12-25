@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 344 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 60, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 349 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 60, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 1, `UTP` 5; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -174,6 +174,7 @@ Codes are 3 letters and 3 digits, like the lint codes, and all start with `U`. N
 | `UMQ` | IBM MQ |
 | `UCI` | CICS |
 | `UDL` | DL/I |
+| `UTP` | Hitachi OpenTP1 |
 
 Names are `unspecified.<area>.<name>`, as lint rules have `lint.<group>.<name>`.
 
@@ -501,6 +502,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USR008` | `unspecified.source.basis-with-other-preprocessor` | unknown | MF | refuse, unguaranteed |
 | `USR009` | `unspecified.source.basis-sequence-error` | unknown | MF | refuse |
 | `USR010` | `unspecified.source.basis-without-statement` | unknown | MF | refuse, unguaranteed |
+| `UTP001` | `unspecified.opentp1.call-before-open` | undefined | OPENTP1 | refuse |
+| `UTP002` | `unspecified.opentp1.call-after-close` | undefined | OPENTP1 | refuse |
+| `UTP003` | `unspecified.opentp1.transaction-without-attribute` | undefined | OPENTP1 | refuse |
+| `UTP004` | `unspecified.opentp1.parameter-count` | undefined | OPENTP1 | refuse |
+| `UTP005` | `unspecified.opentp1.parameter-too-short` | undefined | OPENTP1 | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -584,6 +590,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
+- `UTP001` to `UTP005` (ledger T0589, Hitachi OpenTP1): rules which the pages of 3000-3-D55-A0 state for the program, with no status code for breaking them. No level accepts them, as no source may be measured for OpenTP1 and no choice is recorded; the call is refused before anything of it is executed.
+  - `UTP001`: no successful `CBLDCRPC('OPEN    ')` before the call (PCBL0124). `UTP002`: a call after `CBLDCRPC('CLOSE   ')` (PCBL0115). `UTP003`: `CBLDCTRN` without the transaction attribute (PCBL0139). `UTP004`: another number of parameters. `UTP005`: a parameter shorter than the data names of its page (PCBL0027).
+  - The search is in [evidence](evidence/README.md#hitachi-opentp1-points). Test: `points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114` (`apps/cobaltite-cli/tests/opentp1.rs`).
 - `UNC019` (ledger T0403, MF 2.1 to 2.3 and levels up to 17): a level 88 of a DBCS item used in a statement where a later `$SET DBSPACE` or `NODBSPACE` makes the setting differ from that at its entry. A directive in a later `$SET` counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the level 88 is that of the entry or of the statement.
   - Refused by default, in conditions and in `SET ... TO TRUE`, before anything runs. `unguaranteed` takes the DBCS space of the statement, with a warning; `measured` refuses, as no source may be measured for MF.
   - `USE FOR DEBUGGING` on the conditional variable, which such a condition-name mentions, only shows the item, and does not reach the point.
@@ -965,10 +974,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 568 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 573 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 78 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 518 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 83 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589).
+- Classes are first guesses: 48 `undefined`, 7 `unspecified`, 518 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -988,6 +997,7 @@ The three must do the same at every level.
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |
+| `UTP` | 5 | 5 undefined | none |
 
 What the inventory shows:
 

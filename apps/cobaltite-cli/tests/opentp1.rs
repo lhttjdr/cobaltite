@@ -33,9 +33,15 @@ impl Place {
 
     /// Runs `main.cbl` with the description `in.toml`: the exit status, what is displayed, and the messages.
     fn run(&self, description: &str, procedure: &str) -> (i32, String, String) {
+        self.run_with(&[], description, procedure)
+    }
+
+    /// The same with `options` after `run`.
+    fn run_with(&self, options: &[&str], description: &str, procedure: &str) -> (i32, String, String) {
         self.write("in.toml", description);
         self.write("main.cbl", &program(procedure));
-        shown(self.command(&RUN).output().unwrap())
+        let arguments: Vec<&str> = RUN[..1].iter().chain(options).chain(&RUN[1..]).copied().collect();
+        shown(self.command(&arguments).output().unwrap())
     }
 }
 
@@ -53,8 +59,8 @@ fn fixed(text: &str) -> String {
 }
 
 /// The areas of the pages: CBLDCRPC (PCBL0114, PCBL0124), CBLDCADM (PCBL0034), CBLDCTRN (PCBL0139,
-/// PCBL0142), CBLDCLCK (PCBL0069 to PCBL0071) and CBLDCLOG (PCBL0073). SHORT is last, so that
-/// nothing comes after its 4 bytes.
+/// PCBL0142), CBLDCLCK (PCBL0069 to PCBL0071) and CBLDCLOG (PCBL0073). SHORT-OUT has room for an
+/// answer of 2 bytes only. SHORT is last, so that nothing comes after its 4 bytes.
 const AREAS: &str = "\
 01 RPC-AREA.
    02 RPC-CODE PIC X(8) VALUE SPACES.
@@ -118,6 +124,9 @@ const AREAS: &str = "\
    02 LOG-HZ PIC S9(9) COMP VALUE ZERO.
 01 SHOW-LEN PIC 9(4).
 01 WS-NAME PIC X(8) VALUE SPACES.
+01 SHORT-OUT.
+   02 SO-LEN PIC S9(9) COMP VALUE 10.
+   02 SO-DATA PIC X(2) VALUE SPACES.
 01 SHORT PIC X(4) VALUE SPACES.
 ";
 
@@ -155,8 +164,9 @@ const TRANSACTIONS: &str = "format = 1\n[opentp1]\natomic-update = true\n";
 /// (PCBL0124); the answer of a service of `services` is put into data name J with its length in I
 /// for synchronous (C = 0), chained (4) and, with 32 added, non-transactional RPC, and not for RPC
 /// without an answer (1); an answer longer than I gives 00309, a status of the description that
-/// status, C = 3 or a request code which is none 00301 (PCBL0114); COMPLETE with Z not 0 gives
-/// 01831 (PCBL0034); CLOSE 00000 (PCBL0115).
+/// status, C = 3, an empty service or group name, I = 0 or a request code which is none 00301
+/// (PCBL0114); COMPLETE with Z not 0 gives 01831, and once the start was reported complete 01833
+/// (PCBL0034); CLOSE 00000 (PCBL0115).
 #[test]
 fn rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034() {
     let p = Place::new("rpc");
@@ -169,6 +179,7 @@ fn rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034() {
         rpc1("OPEN", "OPEN WITH C 1"),
         "    MOVE 0 TO RPC-C\n    MOVE 1 TO ADM-Z\n    CALL 'CBLDCADM' USING ADM-AREA\n    DISPLAY 'COMPLETE WITH Z 1 ' ADM-STATUS\n".into(),
         "    MOVE 0 TO ADM-Z\n    CALL 'CBLDCADM' USING ADM-AREA\n    DISPLAY 'COMPLETE ' ADM-STATUS\n".into(),
+        "    CALL 'CBLDCADM' USING ADM-AREA\n    DISPLAY 'COMPLETE AGAIN ' ADM-STATUS\n".into(),
         "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n".into(),
         rpc("CALL", "SYNCHRONOUS"),
         answer.into(),
@@ -186,14 +197,88 @@ fn rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034() {
         "    MOVE 3 TO RPC-C\n".into(),
         rpc("CALL", "C 3"),
         "    MOVE 0 TO RPC-C\n".into(),
+        "    MOVE SPACES TO RPC-SERVICE\n".into(),
+        rpc("CALL", "NO NAME"),
+        "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE SPACES TO RPC-GROUP\n".into(),
+        rpc("CALL", "NO GROUP"),
+        "    MOVE 'SVGRP' TO RPC-GROUP\n    MOVE 0 TO OUT-LEN\n".into(),
+        rpc("CALL", "I 0"),
+        "    MOVE 10 TO OUT-LEN\n".into(),
         rpc("XX", "WRONG CODE"),
         rpc1("CLOSE", "CLOSE"),
     ]
     .concat();
     let (code, out, messages) = p.run(SERVICES, &procedure);
-    let expected = "BEFORE OPEN 00302\nOPEN 00000\nOPEN AGAIN 00302\nOPEN WITH C 1 00301\nCOMPLETE WITH Z 1 01831\nCOMPLETE 00000\n\
+    let expected = "BEFORE OPEN 00302\nOPEN 00000\nOPEN AGAIN 00302\nOPEN WITH C 1 00301\nCOMPLETE WITH Z 1 01831\nCOMPLETE 00000\nCOMPLETE AGAIN 01833\n\
                     SYNCHRONOUS 00000\nANSWER 0005 [HELLO     ]\nCHAINED NO TRANSACTION 00000\nANSWER 0005 [HELLO     ]\n\
-                    NO ANSWER 00000\nANSWER 0010 [          ]\nTOO LONG 00309\nANSWER 0003 [          ]\nSTATUS 00307\nC 3 00301\nWRONG CODE 00301\nCLOSE 00000\n";
+                    NO ANSWER 00000\nANSWER 0010 [          ]\nTOO LONG 00309\nANSWER 0003 [          ]\nSTATUS 00307\nC 3 00301\nNO NAME 00301\nNO GROUP 00301\nI 0 00301\nWRONG CODE 00301\nCLOSE 00000\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+}
+
+/// CBLDCRPC('OPEN    ') which failed was called too: OPEN again gives 00302 ("すでに呼び出しています",
+/// once a process, PCBL0124), CALL 00302 as nothing is open (PCBL0114), and CLOSE, which the page
+/// asks for also after such an OPEN, 00000 (PCBL0115); CLOSE with C not 0 gives 00301.
+#[test]
+fn close_after_a_failed_open_pcbl0115_pcbl0124() {
+    let p = Place::new("failed-open");
+    let procedure = [
+        "    MOVE 1 TO RPC-C\n".into(),
+        rpc1("OPEN", "OPEN WITH C 1"),
+        "    MOVE 0 TO RPC-C\n".into(),
+        rpc1("OPEN", "OPEN AGAIN"),
+        rpc("CALL", "CALL"),
+        "    MOVE 1 TO RPC-C\n".into(),
+        rpc1("CLOSE", "CLOSE WITH C 1"),
+        "    MOVE 0 TO RPC-C\n".into(),
+        rpc1("CLOSE", "CLOSE"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(SERVICES, &procedure);
+    let expected = "OPEN WITH C 1 00301\nOPEN AGAIN 00302\nCALL 00302\nCLOSE WITH C 1 00301\nCLOSE 00000\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+}
+
+/// 00367 (PCBL0114, "連鎖RPCを使った場合"): a transaction has a chained RPC (C = 4) open to a service
+/// group, and a CALL without the transaction (32 added, whatever the form of RPC) goes to the same
+/// group; also when the answer of the chained RPC was too long (00309). Another group is not
+/// concerned, nor a chained RPC outside a transaction or itself without the transaction (36). The
+/// end of the transaction ends the chain, and so does a synchronous CALL (C = 0) to the group
+/// (2.1.11 (1)(b) of プログラム作成の手引 3000-3-D51-A0, PROG0043).
+#[test]
+fn chained_rpc_and_a_call_without_the_transaction_pcbl0114() {
+    let p = Place::new("chained");
+    let call = |c: u32, label: &str| format!("    MOVE {c} TO RPC-C\n    MOVE 10 TO OUT-LEN\n{}", rpc("CALL", label));
+    let description = format!("{}[[opentp1.services]]\ngroup = \"OTHER\"\nname = \"GREET\"\nanswer = \"HI\"\n", SERVICES.replace("[opentp1]\n[[", "[opentp1]\natomic-update = true\n[["));
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n".into(),
+        call(4, "OUTSIDE 4"),
+        trn("BEGIN", "BEGIN"),
+        call(36, "INSIDE 36"),
+        call(36, "INSIDE 36 AGAIN"),
+        call(4, "INSIDE 4"),
+        call(36, "THEN 36"),
+        call(32, "THEN 32"),
+        call(33, "THEN 33"),
+        call(4, "THEN 4"),
+        "    MOVE 'OTHER' TO RPC-GROUP\n".into(),
+        call(36, "OTHER GROUP 36"),
+        "    MOVE 'SVGRP' TO RPC-GROUP\n".into(),
+        call(0, "THEN 0"),
+        call(36, "AFTER 0 36"),
+        format!("    MOVE 4 TO RPC-C\n    MOVE 3 TO OUT-LEN\n{}", rpc("CALL", "TOO LONG 4")),
+        call(36, "THEN 36"),
+        trn("C-COMMIT", "C-COMMIT"),
+        call(36, "AFTER C-COMMIT 36"),
+        call(4, "INSIDE 4"),
+        trn("U-ROLL", "U-ROLL"),
+        call(36, "AFTER U-ROLL 36"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&description, &procedure);
+    let expected = "OPEN 00000\nOUTSIDE 4 00000\nBEGIN 00000\nINSIDE 36 00000\nINSIDE 36 AGAIN 00000\nINSIDE 4 00000\nTHEN 36 00367\nTHEN 32 00367\n\
+                    THEN 33 00367\nTHEN 4 00000\nOTHER GROUP 36 00000\nTHEN 0 00000\nAFTER 0 36 00000\nTOO LONG 4 00309\nTHEN 36 00367\n\
+                    C-COMMIT 00000\nAFTER C-COMMIT 36 00000\nINSIDE 4 00000\nU-ROLL 00000\nAFTER U-ROLL 36 00000\n";
     assert_eq!((code, out.as_str()), (0, expected), "{messages}");
 }
 
@@ -201,7 +286,7 @@ fn rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034() {
 /// contends with nobody. INFO gives 00001 in a transaction and 00000 outside (PCBL0142); BEGIN
 /// in a transaction, and a commit or rollback outside one, 00905; C-COMMIT and C-ROLL stay in a
 /// transaction, U-COMMIT and U-ROLL leave it; the end of a transaction releases its locks
-/// (PCBL0070). GET outside a transaction gives 00455, a wrong value 00401 (PCBL0069); a test does
+/// (PCBL0070). GET, RELALL and RELNAME outside a transaction give 00455, a wrong value 00401 (PCBL0069); a test does
 /// not lock; RELNAME of a name not locked and RELALL with nothing locked give 00456 (PCBL0070,
 /// PCBL0071). A request code which is none gives 00908 for CBLDCTRN and 00401 for CBLDCLCK.
 #[test]
@@ -213,6 +298,8 @@ fn transactions_and_locks_pcbl0139_pcbl0142_pcbl0069_pcbl0070() {
         trn("U-COMMIT", "U-COMMIT OUTSIDE"),
         trn("C-ROLL", "C-ROLL OUTSIDE"),
         lck("GET", "LCK-GET", "GET OUTSIDE"),
+        lck("RELALL", "LCK-ALL", "RELALL OUTSIDE"),
+        lck("RELNAME", "LCK-NAME", "RELNAME OUTSIDE"),
         trn("BEGIN", "BEGIN"),
         trn("BEGIN", "BEGIN AGAIN"),
         trn("INFO", "INFO INSIDE"),
@@ -243,7 +330,7 @@ fn transactions_and_locks_pcbl0139_pcbl0142_pcbl0069_pcbl0070() {
     ]
     .concat();
     let (code, out, messages) = p.run(TRANSACTIONS, &procedure);
-    let expected = "OPEN 00000\nINFO OUTSIDE 00000\nU-COMMIT OUTSIDE 00905\nC-ROLL OUTSIDE 00905\nGET OUTSIDE 00455\nBEGIN 00000\nBEGIN AGAIN 00905\n\
+    let expected = "OPEN 00000\nINFO OUTSIDE 00000\nU-COMMIT OUTSIDE 00905\nC-ROLL OUTSIDE 00905\nGET OUTSIDE 00455\nRELALL OUTSIDE 00455\nRELNAME OUTSIDE 00455\nBEGIN 00000\nBEGIN AGAIN 00905\n\
                     INFO INSIDE 00001\nGET 00000\nGET WRONG MODE 00401\nRELNAME R2 00456\nRELNAME R1 00000\nRELALL NONE 00456\nGET TEST 00000\n\
                     RELALL AFTER TEST 00456\nGET AGAIN 00000\nC-COMMIT 00000\nRELALL AFTER COMMIT 00456\nINFO AFTER C-COMMIT 00001\nC-ROLL 00000\n\
                     U-ROLL 00000\nINFO AFTER U-ROLL 00000\nBEGIN 2 00000\nU-COMMIT 00000\nTRN WRONG CODE 00908\nLCK WRONG CODE 00401\nCLOSE 00000\n";
@@ -252,7 +339,7 @@ fn transactions_and_locks_pcbl0139_pcbl0142_pcbl0069_pcbl0070() {
 
 /// CBLDCLOG('PRINT   ') (PCBL0073): 01901 before CBLDCRPC('OPEN    '); the message ID, the program
 /// ID and the text up to its length or a NUL go to the messages of the run; a wrong message ID or
-/// Z not 0 gives 01900.
+/// program ID, Z or H not 0, or a length F below 1 gives 01900.
 #[test]
 fn message_log_pcbl0073() {
     let p = Place::new("log");
@@ -278,10 +365,13 @@ fn message_log_pcbl0073() {
         "    MOVE 'S1' TO LOG-PGM\n    MOVE 1 TO LOG-HZ\n",
         LOG,
         show,
+        "    MOVE 0 TO LOG-HZ\n    MOVE 0 TO LOG-LEN\n",
+        LOG,
+        show,
     ]
     .concat();
     let (code, out, messages) = p.run(TRANSACTIONS, &procedure);
-    assert_eq!((code, out.as_str()), (0, "LOG 01901\nOPEN 00000\nLOG 00000\nLOG 00000\nLOG 01900\nLOG 01900\nLOG 01900\nLOG 01900\n"), "{messages}");
+    assert_eq!((code, out.as_str()), (0, "LOG 01901\nOPEN 00000\nLOG 00000\nLOG 00000\nLOG 01900\nLOG 01900\nLOG 01900\nLOG 01900\nLOG 01900\n"), "{messages}");
     assert_eq!(messages.lines().filter(|l| l.starts_with("KFCA")).collect::<Vec<_>>(), ["KFCA05201-I S1: HELLO", "KFCA05201-I S1: AB"], "{messages}");
 }
 
@@ -334,15 +424,12 @@ fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143() {
 /// What is refused where the call is made, after the DISPLAY before it: a program of which nothing
 /// is executed called by an identifier (CBLDCDAM, PCBL0038); a request code which is refused
 /// (POLLANYR, PCBL0125); asynchronous RPC (C = 2) and a group with a domain (256), and more than
-/// 1 MB (PCBL0114); a service which `services` does not answer; CBLDCTRN without the transaction
-/// attribute, or with atomic-update = false (PCBL0139); a call before OPEN where its page gives no
-/// status for that (PCBL0124), after CLOSE, and CLOSE before OPEN (PCBL0115); COMPLETE again
-/// (PCBL0034); the end of a transaction in a run with EXEC SQL; a text of the message log of more
-/// than 222 bytes (PCBL0073); another number of parameters; a parameter shorter than the layout of
-/// its page, or without a binary item where the page has PIC S9(9) COMP; a first parameter of
-/// less than 13 bytes, or none (PCBL0027).
+/// 1 MB (PCBL0114); a service which `services` does not answer; CBLDCTRN with a description which
+/// does not tell the transaction attribute (PCBL0139); the end of a transaction in a run with
+/// EXEC SQL; a text of the message log of more than 222 bytes (PCBL0073); no binary item where the
+/// page has PIC S9(9) COMP (PCBL0027).
 #[test]
-fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0124_pcbl0115_pcbl0034_pcbl0073_pcbl0027() {
+fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027() {
     let p = Place::new("calls");
     let open = rpc1("OPEN", "OPEN");
     let begin = trn("BEGIN", "BEGIN");
@@ -355,17 +442,7 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0124_pcbl0115_pcbl0034_pcb
         (SERVICES, open.clone(), format!("{service}    MOVE 2000000 TO IN-LEN\n{}", rpc("CALL", "LONG")), "with an input or answer of more than 1 MB, DCRPC_MAX_MESSAGE_SIZE"),
         (SERVICES, open.clone(), format!("    MOVE 'NONE' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n{}", rpc("CALL", "NONE")), "has no answer of the service NONE of the group SVGRP in [[opentp1.services]]"),
         (SERVICES, open.clone(), begin.clone(), "which the description of the input does not tell: atomic-update in [opentp1] (PCBL0139)"),
-        ("format = 1\n[opentp1]\natomic-update = false\n", open.clone(), begin.clone(), "is called by a UAP without the transaction attribute"),
-        (TRANSACTIONS, String::new(), begin.clone(), "comes before CBLDCRPC('OPEN    '), which comes before all other programs of OpenTP1 (PCBL0124)"),
-        (TRANSACTIONS, format!("{open}{}", rpc1("CLOSE", "CLOSE")), begin.clone(), "comes after CBLDCRPC('CLOSE   '), after which the programs of OpenTP1 cannot be used (PCBL0115)"),
-        (TRANSACTIONS, String::new(), rpc1("CLOSE", "CLOSE"), "comes before CBLDCRPC('OPEN    '): CLOSE is called once, after OPEN (PCBL0115)"),
-        (TRANSACTIONS, format!("{open}    CALL 'CBLDCADM' USING ADM-AREA\n"), "    CALL 'CBLDCADM' USING ADM-AREA\n".into(), "comes again: it reports once that the start of the SUP is complete (PCBL0034)"),
         (TRANSACTIONS, format!("{open}    MOVE 223 TO LOG-LEN\n"), LOG.into(), "with a text of 223 bytes, more than the 222 bytes which OpenTP1 takes on OSs other than Linux"),
-        (TRANSACTIONS, String::new(), "    MOVE 'OPEN' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN\n".into(), "CALL 'CBLDCRPC' with the request code 'OPEN' (PCBL0124) has 2 arguments, but its page gives 1"),
-        (TRANSACTIONS, String::new(), "    CALL 'CBLDCRPC' USING SHORT\n".into(), "SHORT has 4 bytes, but the request code and the status code of CALL 'CBLDCRPC' need 13 (PCBL0027)"),
-        (TRANSACTIONS, String::new(), "    CALL 'CBLDCRPC'\n".into(), "CALL 'CBLDCRPC' needs its first parameter, with the request code and the status code (3000-3-D55-A0 PCBL0027)"),
-        (TRANSACTIONS, open.clone(), "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA SHORT\n".into(), "SHORT has 4 bytes, but needs 48"),
-        (TRANSACTIONS, String::new(), "    MOVE 'OPEN' TO TRN-CODE\n    CALL 'CBLDCRPC' USING TRN-AREA\n".into(), "TRN-AREA has 16 bytes, but needs 20 for the PIC S9(9) COMP at byte 16"),
         (TRANSACTIONS, String::new(), "    MOVE 'OPEN' TO LG-NAME\n    CALL 'CBLDCRPC' USING LCK-GET\n".into(), "no binary item of 4 bytes is declared at byte 16 of LCK-GET"),
     ];
     for (description, first, call, text) in cases {
@@ -377,6 +454,61 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0124_pcbl0115_pcbl0034_pcb
     let (code, out, messages) = p.run(TRANSACTIONS, &sql);
     let text = "not supported: CALL 'CBLDCTRN' with the request code 'C-COMMIT' (PCBL0140) in a run with EXEC SQL, whose database would be a resource manager of the transaction";
     assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(text), "{code} {out}\n{messages}");
+}
+
+/// Where the program breaks a rule of a page which gives no status code for that, the call is a
+/// point no manual settles, refused by default and at the other levels, as no source may be
+/// measured for OpenTP1 and no choice is recorded; nothing of the call is executed:
+/// - UTP001: without a successful OPEN before it, BEGIN, GET, COMPLETE and CLOSE (PCBL0124);
+/// - UTP002: after CLOSE, another program, OPEN and CLOSE (PCBL0115);
+/// - UTP003: CBLDCTRN with atomic-update = false (PCBL0139, PCBL0140, PCBL0142);
+/// - UTP004: another number of parameters than the page has, also none, or one OMITTED;
+/// - UTP005: a parameter shorter than the data names of its page (PCBL0027), also a data name J
+///   shorter than the answer with a larger I (PCBL0114).
+#[test]
+fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114() {
+    let p = Place::new("points");
+    let open = rpc1("OPEN", "OPEN");
+    let begin = trn("BEGIN", "BEGIN");
+    let complete = "    CALL 'CBLDCADM' USING ADM-AREA\n";
+    let closed = format!("{open}{}", rpc1("CLOSE", "CLOSE"));
+    let failed = format!("    MOVE 1 TO RPC-C\n{open}");
+    let service = "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n    MOVE 'CALL' TO RPC-CODE\n";
+    let no_attribute = "format = 1\n[opentp1]\natomic-update = false\n";
+    let without = "without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)";
+    let after = "after CBLDCRPC('CLOSE   ') (PCBL0115)";
+    let from = "from a UAP without the transaction attribute, which the page asks for (atomic-update = false in [opentp1]; PCBL0139)";
+    let what = |program: &str, code: &str, page: &str, text: &str| format!("CALL '{program}' with the request code '{code}' ({page}) {text}");
+    let cases: Vec<(&str, &str, &str, String, String)> = vec![
+        ("UTP001", TRANSACTIONS, "", begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
+        ("UTP001", TRANSACTIONS, "", lck("GET", "LCK-GET", "GET"), what("CBLDCLCK", "GET", "PCBL0069", without)),
+        ("UTP001", TRANSACTIONS, "", complete.into(), what("CBLDCADM", "COMPLETE", "PCBL0034", without)),
+        ("UTP001", TRANSACTIONS, "", rpc1("CLOSE", "CLOSE"), what("CBLDCRPC", "CLOSE", "PCBL0115", without)),
+        ("UTP001", TRANSACTIONS, &failed, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
+        ("UTP002", TRANSACTIONS, &closed, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", after)),
+        ("UTP002", TRANSACTIONS, &closed, open.clone(), what("CBLDCRPC", "OPEN", "PCBL0124", after)),
+        ("UTP002", TRANSACTIONS, &closed, rpc1("CLOSE", "CLOSE"), what("CBLDCRPC", "CLOSE", "PCBL0115", after)),
+        ("UTP003", no_attribute, &open, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", from)),
+        ("UTP003", no_attribute, &open, trn("C-COMMIT", "C-COMMIT"), what("CBLDCTRN", "C-COMMIT", "PCBL0140", from)),
+        ("UTP003", no_attribute, &open, trn("INFO", "INFO"), what("CBLDCTRN", "INFO", "PCBL0142", from)),
+        ("UTP004", TRANSACTIONS, "", "    MOVE 'OPEN' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN\n".into(), what("CBLDCRPC", "OPEN", "PCBL0124", "with 2 arguments, where its page has 1")),
+        ("UTP004", TRANSACTIONS, &open, "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA OMITTED\n".into(), what("CBLDCLCK", "GET", "PCBL0069", "with 1 arguments, where its page has 2")),
+        ("UTP004", TRANSACTIONS, "", "    CALL 'CBLDCRPC'\n".into(), "CALL 'CBLDCRPC' without its first parameter, with the request code and the status code (3000-3-D55-A0 PCBL0027)".into()),
+        ("UTP005", TRANSACTIONS, "", "    CALL 'CBLDCRPC' USING SHORT\n".into(), "SHORT has 4 bytes, but the request code and the status code of CALL 'CBLDCRPC' (PCBL0027) needs 13".into()),
+        ("UTP005", TRANSACTIONS, &open, "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA SHORT\n".into(), "SHORT has 4 bytes, but the layout of its page up to byte 48 needs 48".into()),
+        ("UTP005", TRANSACTIONS, "", "    MOVE 'OPEN' TO TRN-CODE\n    CALL 'CBLDCRPC' USING TRN-AREA\n".into(), "TRN-AREA has 16 bytes, but the PIC S9(9) COMP at byte 16 needs 20".into()),
+        ("UTP005", SERVICES, &open, format!("{service}    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN SHORT-OUT\n"), "SHORT-OUT has 6 bytes, but the answer of the service with its length (data names I and J) needs 9".into()),
+    ];
+    for (code, description, first, call, place) in &cases {
+        let name = cobaltite_rules::unspecified::registry().point(code).unwrap().name.clone();
+        for (level, asked) in [("", ""), ("unguaranteed", "; unguaranteed was asked, but no choice is recorded"), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
+            let rule = format!("{code}={level}");
+            let options = if level.is_empty() { vec![] } else { vec!["--unspecified", rule.as_str()] };
+            let (exit, out, messages) = p.run_with(&options, description, &format!("{first}    DISPLAY 'BEFORE'\n{call}    DISPLAY 'AFTER'\n"));
+            assert!(exit != 0 && out.ends_with("BEFORE\n"), "{place} {level}:\n{exit} {out}\n{messages}");
+            assert!(messages.contains(&format!("{place} ({code} {name}, undefined: ")) && messages.contains(&format!("web searches){asked}; no level accepts it")), "{place} {level}:\n{messages}");
+        }
+    }
 }
 
 /// A run unit whose data are EBCDIC does not start with `[opentp1]`: the run takes the request and

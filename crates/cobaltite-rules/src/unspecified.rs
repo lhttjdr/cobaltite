@@ -100,7 +100,7 @@ pub const SOURCES: &[(&str, &str, &[&str])] = &[
 /// what the database answers to Pro*COBOL; what the precompiler or SQLLIB decide is `SQL`. `SOURCE` is how
 /// every dialect but GC reads the text of a source, such as its lines (USR001, USR002).
 pub const SCOPES: &[&str] =
-    &["MF", "IBM", "GC", "RM", "ACU", "FJ", "HI", "ISO", "SOURCE", "CICS", "DLI", "SQL", "ORACLE", "PLSQL", "MQ"];
+    &["MF", "IBM", "GC", "RM", "ACU", "FJ", "HI", "ISO", "SOURCE", "CICS", "DLI", "SQL", "ORACLE", "PLSQL", "MQ", "OPENTP1"];
 
 /// The areas of the registry: the prefix of their codes, the file, and what they are about.
 pub const AREAS: &[(&str, &str, &str)] = &[
@@ -121,6 +121,7 @@ pub const AREAS: &[(&str, &str, &str)] = &[
     ("UMQ", "mq", "IBM MQ"),
     ("UCI", "cics", "CICS"),
     ("UDL", "dli", "DL/I"),
+    ("UTP", "opentp1", "Hitachi OpenTP1"),
 ];
 
 const FILES: &[(&str, &str)] = &[
@@ -141,6 +142,7 @@ const FILES: &[(&str, &str)] = &[
     ("mq", include_str!("../unspecified/mq.toml")),
     ("cics", include_str!("../unspecified/cics.toml")),
     ("dli", include_str!("../unspecified/dli.toml")),
+    ("opentp1", include_str!("../unspecified/opentp1.toml")),
 ];
 
 /// A value measured on an allowed source.

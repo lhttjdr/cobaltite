@@ -25,9 +25,10 @@ impl Machine<'_> {
         debug_assert_eq!(p.does, Does::InPart);
         self.eib_outside(name, false, arguments)?;
         let has_sql = self.programs.iter().any(|p| p.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_)))));
+        let programs = self.programs;
         let mut session = std::mem::take(&mut self.opentp1);
         let mut log = Vec::new();
-        let result = opentp1::execute(name, &mut Args { m: self, arguments }, &mut session, &mut Around { opentp1: &o, has_sql, log: &mut log });
+        let result = opentp1::execute(name, &mut Args { m: self, arguments }, &mut session, &mut Around { opentp1: &o, has_sql, policy: &programs[0].unspecified, log: &mut log });
         self.opentp1 = session;
         self.errors.write_all(&log).map_err(|e| Problem::Text(e.to_string()))?;
         result.map_err(Problem::Text)?;

@@ -367,17 +367,18 @@ status = "00307"            # または、代わりに OpenTP1 が返す PCBL011
 
 一回の実行は、SUP や RPC のクライアントのような OpenTP1 の一つのプロセスです。ステータスコードはページのとおりです。
 
-- **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '。PCBL0124、PCBL0115、PCBL0114）。OPEN をもう一度呼ぶと 00302、OPEN の前の CALL は 00302、データ名 C か要求コードが正しくなければ 00301。C は 0（同期応答型）、1（非応答型。I と J は設定しない）、4（連鎖）で、どれも 32 を加えられます。I より長い応答は 00309。
-- **CBLDCADM('COMPLETE')**（PCBL0034）：00000。Z が 0 でなければ 01831。
+- **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '。PCBL0124、PCBL0115、PCBL0114）。OPEN をもう一度呼ぶと、失敗した OPEN の後でも 00302。そのときも CLOSE は呼び出し、00000 になります。OPEN の前の CALL は 00302、データ名 C か要求コードが正しくなければ 00301。C は 0（同期応答型）、1（非応答型。I と J は設定しない）、4（連鎖）で、どれも 32 を加えられます。I より長い応答は 00309。トランザクションが連鎖 RPC（C = 4。サービスはトランザクション属性を持つものとします）を続けているサービスグループへの、32 を加えた CALL は 00367。トランザクションの終わり、またはそのグループへの同期応答型の CALL（オペランド `rpc_extend_function` がない場合）で連鎖は終わります。
+- **CBLDCADM('COMPLETE')**（PCBL0034）：00000。Z が 0 でなければ 01831、開始の完了を報告した後なら 01833。
 - **CBLDCTRN**（'BEGIN   '、'C-COMMIT'、'C-ROLL  '、'U-COMMIT'、'U-ROLL  '、'INFO    '。PCBL0139 から PCBL0145）。トランザクション中の BEGIN と、トランザクション外のコミットやロールバックは 00905。C-COMMIT と C-ROLL は次のトランザクションを開始し、U-COMMIT と U-ROLL は開始しません。INFO はトランザクション中なら 00001、外なら 00000。正しくない要求コードは 00908。
 - **CBLDCLCK**（'GET     '、'RELALL  '、'RELNAME '。PCBL0069 から PCBL0071）。競合する相手がいないので GET は必ず排他を確保します。'TEST  ' なら何も確保しません。トランザクション外は 00455、値の誤りは 00401、解除する排他がなければ 00456。トランザクションが終わると、その排他は解除されます。
-- **CBLDCLOG('PRINT   ')**（PCBL0073）：メッセージ ID、要求元プログラム ID、文字列（長さか NUL まで）を一行として実行のメッセージに出します。メッセージログファイルの行ヘッダ、日時、ノードは付けません。OPEN の前は 01901、メッセージ ID、プログラム ID、Z、H の誤りは 01900。
+- **CBLDCLOG('PRINT   ')**（PCBL0073）：メッセージ ID、要求元プログラム ID、文字列（長さか NUL まで）を一行として実行のメッセージに出します。メッセージログファイルの行ヘッダ、日時、ノードは付けません。OPEN の前は 01901、メッセージ ID、プログラム ID、Z、H の誤りと 1 未満の長さは 01900。
 
 実行を止めるもの：
 
 - **開始前**：まだ実行しない（CBLDCDAM、CBLDCJNL、CBLDCMCF、CBLDCRSV、CBLDCTAM、TPCALL、TPRETURN、TPSVCSTART と TX の呼び出し）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
 - **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、上のプログラムの一意名による呼び出し。
-- **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき：CBLDCRPC('OPEN    ') より前の呼び出し（PCBL0124）、CBLDCRPC('CLOSE   ') の後の呼び出しと OPEN の前の CLOSE（PCBL0115）、二度目の COMPLETE（PCBL0034）、`atomic-update = true` のない CBLDCTRN（PCBL0139）、パラメタの数の違い、13 バイトに満たない最初のパラメタ（PCBL0027）。
+- **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき。これらは[マニュアルで定まらない点](../../unspecified-behaviour.md#登録済みの点)で、どのレベルでも拒否します：成功した CBLDCRPC('OPEN    ') が前にない呼び出し（`UTP001`、PCBL0124）、CBLDCRPC('CLOSE   ') の後の呼び出し（`UTP002`、PCBL0115）、`atomic-update = false` での CBLDCTRN（`UTP003`、PCBL0139）、パラメタの数の違い（`UTP004`）、ページのデータ名より短いパラメタ（`UTP005`、PCBL0027）。
+- **呼び出しの時点**、記述が `atomic-update` を示していないときの CBLDCTRN（PCBL0139）。
 - **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行でのトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
 
 コンパイルしたプログラムと Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
