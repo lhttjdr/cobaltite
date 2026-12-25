@@ -1881,13 +1881,18 @@ fn a_text_bind_cut_usq056_with_the_database_t0506() {
 /// one with (8191 bytes in US7ASCII), which T0533 refused, goes to the database, and what is left is what
 /// Oracle itself says: in a block of PL/SQL (also one which gives the text back, and one with a host table,
 /// G 6-10), in SQL (INSERT, also into a CLOB), in INSERT ... RETURNING ... INTO (G 5-7), in OPEN of a cursor,
-/// and in an INSERT of a host table (a batch of rows), and for a PIC N host variable of more than the 32764
-/// bytes of UTF-8 of the national bind (Pro*COBOL Developer's Guide 26, 14.8.5), in run and in Java, which
-/// print the same. A text of more than 32767 bytes (a LONG of OCI) in a block, which PL/SQL takes, and a PIC N of more
-/// than 32764 bytes of UTF-8, which the JDBC driver sends as an NCLOB, Java refuses before anything is sent. TXT is a PIC X with PICX=VARCHAR2, a text bind of all its bytes (G 4-34 to 4-37); TXTS a
+/// and in an INSERT of a host table (a batch of rows), in run and in Java, which print the same; and for a PIC N host
+/// variable of more than the 32764 bytes of UTF-8 of the national bind (Pro*COBOL Developer's Guide 26, 14.8.5) in run.
+/// A text of more than 32767 bytes (a LONG of OCI) in a block, which PL/SQL takes, a PIC N of more than 32764 bytes of
+/// UTF-8, which the JDBC driver sends as an NCLOB, and one of more than 16383 characters, which it sends as a LONG (T0605),
+/// Java refuses before the statement is sent. TXT is a PIC X with PICX=VARCHAR2, a text bind of all its bytes (G 4-34 to 4-37); TXTS a
 /// host table of them (G 7-2); NTXT a PIC N. Each case prints SQLCODE after the statement and the rows and
 /// the longest value which the table then has. An OPEN which ORA-01461 ends leaves its cursor not open, so the FETCH
 /// after it is the point USQ077 (T0552, G 5-11, E-10), refused by default and ORA-01001 with `unguaranteed`.
+/// The cases which both print have one statement text for all lengths of a statement, whose cursor Oracle can share: they are
+/// executed with the lengths ascending (`up`) and, where a statement has more than one, descending (`down`), and give the same,
+/// which is also what a text of its own for each gave (measured, T0605). A number of the process, the pass, and run or Java, of
+/// no effect in the statement, makes the texts, so that no earlier execution left their cursors.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
@@ -1900,7 +1905,8 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
     db.commit().unwrap();
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0551-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    let program = |n: usize, how: &str| {
+    // The program with the statement `how` and values of `n` characters; `tag`, a number, makes the text of the statement and changes nothing else.
+    let program_tagged = |n: usize, how: &str, tag: &str| {
         let statement: Vec<&str> = match how {
             "block" => vec!["    EXEC SQL EXECUTE BEGIN", "    INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:TXT)); END;", "    END-EXEC."],
             "give" => vec!["    EXEC SQL EXECUTE BEGIN :TXT := UPPER(:TXT);", "    INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:TXT)); END;", "    END-EXEC.", "    DISPLAY \"GIVEN \" TXT(1:2) TXT(LENGTH OF TXT - 1:2)."],
@@ -1958,7 +1964,12 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         lines.push(format!("01 NTXT PIC N({n}) VALUE ALL N\"a\"."));
         lines.push(format!("01 NTXTS PIC N({n}) OCCURS 2 VALUE ALL N\"a\"."));
         lines.extend(["PROCEDURE DIVISION.", "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.", "    DISPLAY \"BEFORE\"."].map(String::from));
-        lines.extend(statement.iter().map(|l| l.to_string()));
+        // The LENGTH (or the N of the row with a CLOB, which stays null) with the tag, on a line of its own, as the lines end in column 72.
+        for l in &statement {
+            let l = l.replace("CBL_T0551 (C)", "CBL_T0551 (N, C)").replace("VALUES (:TXT)", &format!("VALUES (NULL + {tag}, :TXT)"));
+            let text = ["TXTS", "NTXTS", "TXT", "NTXT"].iter().fold(l, |l, v| l.replace(&format!("LENGTH(:{v})"), &format!("LENGTH(:{v})\n           + 0 * {tag}")));
+            lines.push(text);
+        }
         lines.extend(
             [
                 "    MOVE SQLCODE TO CODE.",
@@ -1972,10 +1983,11 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
             ]
             .map(String::from),
         );
-        let source = work.join(format!("t0551-{how}-{n}.cbl"));
+        let source = work.join(format!("t0551-{how}-{n}-{tag}.cbl"));
         fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
         source
     };
+    let program = |n: usize, how: &str| program_tagged(n, how, "1");
     let database = work.join("database.toml");
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
     let options = ["--precompiler-option", "PICX=VARCHAR2"];
@@ -2006,6 +2018,8 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
     };
     let ok = " 000000000";
     let long = "-000001461";
+    // ORA-01460 (unimplemented or unreasonable conversion requested): a block with a national text of more than 16383 characters.
+    let short = "-000001460";
     // ORA-01461 (can bind a LONG value only for insert into a LONG column): SQL takes a text of more than 32767 bytes as a LONG.
     let cases: Vec<(&str, usize, String)> = vec![
         ("block", 8191, printed(&[], ok, 1, Some(8191))),
@@ -2024,8 +2038,6 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         ("open", 9000, printed(&["FETCHED 0000009000"], ok, 0, None)),
         ("table", 9000, printed(&[], ok, 2, Some(9000))),
         ("table", 40000, printed(&[], long, 0, None)),
-        // 32764 bytes of UTF-8 still go as an NVARCHAR2 of 8191 characters, which SQL takes as a LONG too.
-        ("national", 32764, printed(&[], long, 0, None)),
     ];
     let mut wrong = Vec::new();
     // The rows which the program left, deleted.
@@ -2034,18 +2046,26 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         db.commit().unwrap();
         n
     };
-    for (how, n, expected) in &cases {
-        let source = program(*n, how);
+    // The lengths of each statement are ascending in `cases`. `run` and Java have texts of their own, so that neither uses the
+    // cursors which the other left.
+    for pass in ["up", "down"] {
         for java in [false, true] {
-            let o = way(&source, java, None);
-            if shown(&o) != *expected {
-                wrong.push(format!("{how} {n} java {java}:\n{}", shown(&o)));
+            for at in 0..cases.len() {
+                let (how, n, expected) = &cases[if pass == "down" { cases.len() - 1 - at } else { at }];
+                if pass == "down" && cases.iter().filter(|(h, ..)| h == how).count() == 1 {
+                    continue;
+                }
+                let source = program_tagged(*n, how, &format!("{}{}{}", std::process::id(), u8::from(java), if pass == "up" { 1 } else { 2 }));
+                let o = way(&source, java, None);
+                if shown(&o) != *expected {
+                    wrong.push(format!("{how} {n} {pass} java {java}:\n{}", shown(&o)));
+                }
+                clear();
             }
-            clear();
         }
     }
     // A block of PL/SQL takes a text of more than 32767 bytes, which run sends as a LONG, as it is; run takes a PIC N of more than
-    // 32764 bytes of UTF-8 so too, which SQL refuses as a LONG and a block takes. Java refuses them before anything is sent
+    // 32764 bytes of UTF-8 so too, which SQL refuses as a LONG and a block takes. Java refuses them before the statement is sent
     // (`Jdbc.sendable`), at the default level and at another (no point of the policy).
     let block_text = |at: usize, n: usize| {
         format!(
@@ -2055,6 +2075,13 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
     };
     let national = "not supported in Java yet: the value of the national bind variable 1 has 33000 bytes of UTF-8, more than the 32764 of an NVARCHAR2 \
                     of 8191 characters, so that run sends it as a LONG (T0551)";
+    let utf16 = |n: usize| {
+        format!(
+            "not supported in Java yet: the value of the national bind variable 1 has {n} UTF-16 code units, more than the 16383 of 32767 bytes \
+             of AL16UTF16, which run sends as an NVARCHAR2 that Oracle refuses (ORA-01460 or ORA-01461), while the JDBC driver sends it as a LONG, \
+             whose result depends on whether Oracle shares the cursor of the statement (T0605)"
+        )
+    };
     let java_refused = [
         ("block", 40000, Some(printed(&[], ok, 1, Some(40000))), block_text(1, 40000)),
         ("give", 40000, Some(printed(&["GIVEN AAAA"], ok, 1, Some(40000))), block_text(1, 40000)),
@@ -2066,6 +2093,13 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         ("ntable", 33000, Some(printed(&[], long, 0, None)), national.to_string()),
         ("nreturning", 33000, Some(printed(&["RETURNED 0000000000"], long, 0, None)), national.to_string()),
         ("nopen", 33000, None, national.to_string()),
+        // 32764 bytes of UTF-8 still go as an NVARCHAR2 of 8191 characters in run, more than the 32767 bytes of AL16UTF16 in the
+        // database, which SQL refuses (ORA-01461); the JDBC driver sends them as a LONG, whose result depends on the cursor (T0605).
+        ("national", 32764, Some(printed(&[], long, 0, None)), utf16(32764)),
+        ("nblock", 16384, Some(printed(&[], short, 0, None)), utf16(16384)),
+        ("ntable", 16384, Some(printed(&[], long, 0, None)), utf16(16384)),
+        ("nreturning", 16384, Some(printed(&["RETURNED 0000000000"], long, 0, None)), utf16(16384)),
+        ("nopen", 16384, None, utf16(16384)),
     ];
     for (how, n, expected, refusal) in &java_refused {
         let source = program(*n, how);
@@ -4273,5 +4307,274 @@ public class JdbcLong {
         "40000 setFixedCHAR sql ORA-17157 long ORA-17157 clob ORA-17157 block ORA-17157",
     ];
     assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\n{}\n--- errors\n", expected.join("\n")));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// T0605: one statement text executed with binds of other lengths, in run and in Java. Oracle shares the cursor of a text which it
+/// parsed before, also one of another process (run before Java, an earlier run of the test), and the JDBC driver's setNString of
+/// 32766 characters into a LONG gave a row or ORA-01401 depending on whether it did (T0551). Pro*COBOL prepares a statement once
+/// and executes it again with other values of its host variables (Pro*COBOL Programmer's Guide 10.2, 9-10 "Using Method 2", 9-14
+/// "Using Method 3"), so a program executes each statement of dynamic SQL with host variables of the lengths around the limits of
+/// 2000, 4000, 8191, 16383 and 32767 bytes: `up`, one PREPARE and the lengths ascending, `down`, descending, each with one text for
+/// all (the same in run and in Java and in every run of the test), and `new`, a text of its own for each execution, which Oracle
+/// parses afresh. A PIC X host variable goes as a CHAR with PICX=CHARF (the default, 4-23) and as a VARCHAR2 with PICX=VARCHAR2
+/// (4-34), a PIC N as an NVARCHAR2 (Pro*COBOL Developer's Guide 26, 14.8.5), each with NLS_LANG in US7ASCII, AL32UTF8 and
+/// JA16SJIS; a VARCHAR host variable (VARCHAR=YES, 4-21) in static SQL, with lengths up and down. Each execution prints SQLCODE
+/// and what it gave, and each is what Oracle Database Free 23.26.4 gave on a first parse (measured), in every pass, in run and
+/// in Java: the result of run does not depend on the cursor. A PIC N of more than 16383 characters, more than the 32767 bytes of
+/// AL16UTF16, which run sends as an NVARCHAR2 that Oracle refuses (ORA-01460, ORA-01461), the JDBC driver sends as a LONG, whose
+/// INSERT into a LONG column gave a row on a first parse and ORA-01401 after a shorter value in `up` (measured with NLS_LANG in
+/// US7ASCII): Java refuses it before the statement is sent (`Jdbc.sendable`), at the default level and with `unguaranteed`.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_shared_cursor_with_binds_of_other_lengths_t0605() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    for (table, column) in [("CBL_T0605V", "V VARCHAR2(4000)"), ("CBL_T0605C", "C CHAR(2000)"), ("CBL_T0605L", "L LONG"), ("CBL_T0605M", "M NVARCHAR2(2000)")] {
+        let _ = db.execute(&format!("DROP TABLE {table}").as_str().into(), &mut []);
+        db.execute(&format!("CREATE TABLE {table} ({column})").as_str().into(), &mut []).unwrap();
+    }
+    db.commit().unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0605-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    // The statements: name, text (`@` where the comment goes; the host variable is `:1`, and `:2` after N in the block).
+    let statements: [(&str, &str); 6] = [
+        ("SEL", "SELECT @ LENGTH(:1) FROM DUAL"),
+        ("VC2", "INSERT @ INTO CBL_T0605V (V) VALUES (:1)"),
+        ("CHR", "INSERT @ INTO CBL_T0605C (C) VALUES (:1)"),
+        ("LNG", "INSERT @ INTO CBL_T0605L (L) VALUES (:1)"),
+        ("NVC", "INSERT @ INTO CBL_T0605M (M) VALUES (:1)"),
+        ("BLK", "BEGIN @ :1 := LENGTH(:2); END;"),
+    ];
+    // What a statement gave for a value of `n` characters (all "a"), measured on a first parse: SQLCODE and N as the program shows
+    // them. A text: SQL takes more than 32767 bytes as a LONG (ORA-01460 in a query, ORA-01461 in an INSERT but into a LONG); a
+    // longer value than the column is ORA-12899, but into an NVARCHAR2 one of more than 16383 characters, more than 32767 bytes of
+    // AL16UTF16, ORA-01401. A national text of more than 16383 characters is ORA-01460 in a query or block, else ORA-01461.
+    let gave = |national: bool, name: &str, n: usize| -> String {
+        let (code, length): (i64, usize) = match name {
+            "SEL" | "BLK" if national && n > 16383 => (-1460, 0),
+            "SEL" if n > 32767 => (-1460, 0),
+            "SEL" | "BLK" => (0, n),
+            _ if national && n > 16383 => (-1461, 0),
+            "LNG" => (0, 0),
+            _ if n > 32767 => (-1461, 0),
+            "VC2" if n > 4000 => (-12899, 0),
+            "CHR" if n > 2000 => (-12899, 0),
+            "NVC" if !national && n > 16383 => (-1401, 0),
+            "NVC" if n > 2000 => (-12899, 0),
+            _ => (0, 0),
+        };
+        format!("{}{:09}  {:09}", if code < 0 { '-' } else { ' ' }, code.abs(), length)
+    };
+    // A literal of COBOL, in pieces which fit the columns of a line, for STRING.
+    let pieces = |text: &str| -> Vec<String> { text.as_bytes().chunks(40).map(|c| format!("        \"{}\"", String::from_utf8_lossy(c))).collect() };
+    let header = |id: &str| -> Vec<String> {
+        let mut lines = vec!["IDENTIFICATION DIVISION.".to_string(), format!("PROGRAM-ID. {id}.")];
+        lines.extend(
+            [
+                "DATA DIVISION.",
+                "WORKING-STORAGE SECTION.",
+                "01 SQLCA.",
+                "   05 SQLCAID PIC X(8).",
+                "   05 SQLCABC PIC S9(9) COMP-5.",
+                "   05 SQLCODE PIC S9(9) COMP-5.",
+                "   05 SQLERRM.",
+                "      49 SQLERRML PIC S9(4) COMP-5.",
+                "      49 SQLERRMC PIC X(70).",
+                "   05 SQLERRP PIC X(8).",
+                "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+                "   05 SQLWARN PIC X(8).",
+                "   05 SQLEXT PIC X(8).",
+                "01 USR PIC X(9) VALUE \"COBALTITE\".",
+                "01 PWD PIC X(9) VALUE \"COBALTITE\".",
+                "01 N PIC S9(9) COMP-5 VALUE 0.",
+                "01 SHOWN PIC -9(9).",
+                "01 CODE PIC -9(9).",
+                "01 KEPT PIC S9(9) COMP-5.",
+                "01 STMT PIC X(200).",
+            ]
+            .map(String::from),
+        );
+        lines
+    };
+    // After a statement: the line `label` with SQLCODE and N.
+    let show = |lines: &mut Vec<String>, label: &str| {
+        lines.push("    MOVE SQLCODE TO CODE. MOVE N TO SHOWN.".to_string());
+        lines.push(format!("    DISPLAY \"{label} \" CODE \" \" SHOWN."));
+        lines.push("    MOVE 0 TO N.".to_string());
+    };
+    // OPEN `cursor` (with `using`), and FETCH and CLOSE if it opened; SQLCODE is that of the OPEN or the FETCH.
+    let fetch = |lines: &mut Vec<String>, cursor: &str, using: &str| {
+        lines.push(format!("    EXEC SQL OPEN {cursor}{using} END-EXEC."));
+        lines.push("    IF SQLCODE = 0".to_string());
+        lines.push(format!("    EXEC SQL FETCH {cursor} INTO :N END-EXEC"));
+        lines.push("    MOVE SQLCODE TO KEPT".to_string());
+        lines.push(format!("    EXEC SQL CLOSE {cursor} END-EXEC"));
+        lines.push("    MOVE KEPT TO SQLCODE".to_string());
+        lines.push("    END-IF.".to_string());
+    };
+    // The program of dynamic SQL with host variables H<n> of `lengths`, PIC N with `national`, whose texts of `new` have the
+    // comment `tag`; and what it prints. `skip` leaves out a statement and a length.
+    let dynamic = |national: bool, lengths: &[usize], tag: &str, skip: &dyn Fn(&str, usize) -> bool| -> (String, String) {
+        let mut lines = header("T0605");
+        for n in lengths {
+            lines.push(if national { format!("01 H{n} PIC N({n}) VALUE ALL N\"a\".") } else { format!("01 H{n} PIC X({n}) VALUE ALL \"a\".") });
+        }
+        lines.extend(["PROCEDURE DIVISION.", "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC."].map(String::from));
+        lines.extend(["    EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC.", "    EXEC SQL DECLARE C2 CURSOR FOR S2 END-EXEC."].map(String::from));
+        let mut printed = String::new();
+        let mut execute = |lines: &mut Vec<String>, name: &str, statement: &str, cursor: &str, n: usize, pass: &str| {
+            match name {
+                "SEL" => fetch(lines, cursor, &format!(" USING :H{n}")),
+                "BLK" => lines.push(format!("    EXEC SQL EXECUTE {statement} USING :N, :H{n} END-EXEC.")),
+                _ => lines.push(format!("    EXEC SQL EXECUTE {statement} USING :H{n} END-EXEC.")),
+            }
+            show(lines, &format!("{name} {n} {pass}"));
+            printed.push_str(&format!("{name} {n} {pass} {}\n", gave(national, name, n)));
+        };
+        let prepare = |lines: &mut Vec<String>, text: &str, statement: &str| {
+            lines.push("    MOVE SPACES TO STMT.".to_string());
+            lines.push("    STRING".to_string());
+            lines.extend(pieces(text));
+            lines.push("    DELIMITED BY SIZE INTO STMT.".to_string());
+            lines.push(format!("    EXEC SQL PREPARE {statement} FROM :STMT END-EXEC."));
+        };
+        for pass in ["up", "down"] {
+            for (name, text) in &statements {
+                prepare(&mut lines, &text.replace('@', "/* T0605 */"), "S1");
+                let order: Vec<usize> = if pass == "up" { lengths.to_vec() } else { lengths.iter().rev().copied().collect() };
+                for n in order.into_iter().filter(|&n| !skip(name, n)) {
+                    execute(&mut lines, name, "S1", "C1", n, pass);
+                }
+            }
+        }
+        for (name, text) in &statements {
+            for n in lengths.iter().copied().filter(|&n| !skip(name, n)) {
+                prepare(&mut lines, &text.replace('@', &format!("/* T0605 {tag} {n} */")), "S2");
+                execute(&mut lines, name, "S2", "C2", n, "new");
+            }
+        }
+        lines.extend(["    EXEC SQL ROLLBACK WORK RELEASE END-EXEC.", "    STOP RUN."].map(String::from));
+        (lines.iter().map(|l| format!("       {l}\n")).collect(), printed)
+    };
+    let way = |source: &Path, options: &[&str], database: &Path, java: bool, level: Option<&str>| -> Output {
+        let mut args: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        if let Some(level) = level {
+            args.extend(["--unspecified".to_string(), level.to_string()]);
+        }
+        if java {
+            let name = format!("{}-{}", source.file_stem().unwrap().to_string_lossy(), level.is_some());
+            return java_one_logged(&name, source, &args, database, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&args);
+        c.arg("--input").arg(database).arg(source).current_dir(&work).output().unwrap()
+    };
+    let ended = |out: &str| format!("exit Some(0)\n--- out\n{out}--- errors\n");
+    let texts: &[usize] = &[1999, 2000, 2001, 3999, 4000, 4001, 8191, 8192, 10922, 10923, 16383, 16384, 32764, 32765, 32766, 32767, 32768, 40000];
+    let nationals: &[usize] = &[1999, 2000, 2001, 4000, 4001, 8191, 8192, 16383];
+    let mut wrong = Vec::new();
+    let mut clear = || -> usize {
+        let mut rows = 0;
+        for table in ["CBL_T0605V", "CBL_T0605C", "CBL_T0605L", "CBL_T0605M"] {
+            rows += db.execute(&format!("DELETE FROM {table}").as_str().into(), &mut []).unwrap() as usize;
+        }
+        db.commit().unwrap();
+        rows
+    };
+    for (set, widest) in [("US7ASCII", 1), ("AL32UTF8", 4), ("JA16SJIS", 2)] {
+        let database = work.join(format!("database-{set}.toml"));
+        fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+        // Left out, as Java refuses them before anything is sent and `a_text_bind_sized_to_its_value_guid_2a4c92cd` tests them: a
+        // CHARF of more than 32766 characters (ORA-17157 of the JDBC driver), and in a block a text of more than the 32767 bytes
+        // of the buffer of ODPI-C which is not dynamic, of whole characters of NLS_LANG (`text_chars`), which run sends as a LONG.
+        let charf = |_: &str, n: usize| n > 32766;
+        let varchar2 = move |name: &str, n: usize| name == "BLK" && n > 32767 / widest * widest;
+        let none = |_: &str, _: usize| false;
+        let modes: [(&str, bool, &[usize], &[&str], &dyn Fn(&str, usize) -> bool); 3] = [
+            ("charf", false, texts, &[], &charf),
+            ("varchar2", false, texts, &["--precompiler-option", "PICX=VARCHAR2"], &varchar2),
+            ("national", true, nationals, &[], &none),
+        ];
+        for (mode, national, lengths, options, skip) in modes {
+            for java in [false, true] {
+                let tag = format!("{} {set} {mode} {}", std::process::id(), if java { "java" } else { "run" });
+                let source = work.join(format!("t0605-{set}-{mode}-{}.cbl", if java { "java" } else { "run" }));
+                let (text, printed) = dynamic(national, lengths, &tag, skip);
+                fs::write(&source, text).unwrap();
+                let o = way(&source, options, &database, java, None);
+                if shown(&o) != ended(&printed) {
+                    wrong.push(format!("{set} {mode} java {java}:\n{}", shown(&o)));
+                }
+                if clear() != 0 {
+                    wrong.push(format!("{set} {mode} java {java}: rows were kept after ROLLBACK"));
+                }
+            }
+        }
+        // The VARCHAR host variable of static SQL, lengths up and down: as PICX=VARCHAR2.
+        let mut lines = header("T0605S");
+        lines.extend(["01 TV.", "   49 TV-LEN PIC S9(4) COMP-5 VALUE 1.", "   49 TV-ARR PIC X(32767) VALUE ALL \"a\"."].map(String::from));
+        lines.extend(["PROCEDURE DIVISION.", "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC."].map(String::from));
+        lines.extend(["    EXEC SQL DECLARE C1 CURSOR FOR", "    SELECT LENGTH(:TV) FROM DUAL END-EXEC."].map(String::from));
+        let mut printed = String::new();
+        for n in [3999, 4000, 4001, 8191, 8192, 10922, 10923, 16383, 16384, 32764, 32765, 32766, 32767, 32766, 32765, 32764, 16384, 8192, 4001, 4000, 3999] {
+            lines.push(format!("    MOVE {n} TO TV-LEN."));
+            fetch(&mut lines, "C1", "");
+            show(&mut lines, &format!("SEL {n} static"));
+            printed.push_str(&format!("SEL {n} static {}\n", gave(false, "SEL", n)));
+            for (name, table, column) in [("VC2", "CBL_T0605V", "V"), ("CHR", "CBL_T0605C", "C"), ("LNG", "CBL_T0605L", "L"), ("NVC", "CBL_T0605M", "M")] {
+                lines.push(format!("    EXEC SQL INSERT INTO {table} ({column})"));
+                lines.push("    VALUES (:TV) END-EXEC.".to_string());
+                show(&mut lines, &format!("{name} {n} static"));
+                printed.push_str(&format!("{name} {n} static {}\n", gave(false, name, n)));
+            }
+            if !varchar2("BLK", n) {
+                lines.extend(["    EXEC SQL EXECUTE BEGIN :N := LENGTH(:TV); END;", "    END-EXEC."].map(String::from));
+                show(&mut lines, &format!("BLK {n} static"));
+                printed.push_str(&format!("BLK {n} static {}\n", gave(false, "BLK", n)));
+            }
+        }
+        lines.extend(["    EXEC SQL ROLLBACK WORK RELEASE END-EXEC.", "    STOP RUN."].map(String::from));
+        let source = work.join(format!("t0605-{set}-static.cbl"));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        for java in [false, true] {
+            let o = way(&source, &["--precompiler-option", "VARCHAR=YES"], &database, java, None);
+            if shown(&o) != ended(&printed) {
+                wrong.push(format!("{set} static java {java}:\n{}", shown(&o)));
+            }
+            clear();
+        }
+    }
+    // A PIC N of more than 16383 characters: what run does, in every pass (NLS_LANG in US7ASCII), and Java's refusal of the first
+    // such host variable, H16384, before the statement is sent, at the default level and with `unguaranteed` (no point of the policy).
+    let database = work.join("database-US7ASCII.toml");
+    let (text, printed) = dynamic(true, &[16384, 32764], &format!("{} long", std::process::id()), &|_, _| false);
+    let source = work.join("t0605-national-long.cbl");
+    fs::write(&source, text).unwrap();
+    let o = way(&source, &[], &database, false, None);
+    if shown(&o) != ended(&printed) {
+        wrong.push(format!("national 16384 run:\n{}", shown(&o)));
+    }
+    clear();
+    let refusal = "not supported in Java yet: the value of the national bind variable 1 has 16384 UTF-16 code units, more than the 16383 of 32767 \
+                   bytes of AL16UTF16, which run sends as an NVARCHAR2 that Oracle refuses (ORA-01460 or ORA-01461), while the JDBC driver sends it \
+                   as a LONG, whose result depends on whether Oracle shares the cursor of the statement (T0605)";
+    for level in [None, Some("unguaranteed")] {
+        let o = way(&source, &[], &database, true, level);
+        if !o.stdout.is_empty() || o.status.success() || !String::from_utf8_lossy(&o.stderr).contains(refusal) {
+            wrong.push(format!("national 16384 {level:?} in Java:\n{}", shown(&o)));
+        }
+        if clear() != 0 {
+            wrong.push(format!("national 16384 {level:?} in Java: a row was kept"));
+        }
+    }
+    for table in ["CBL_T0605V", "CBL_T0605C", "CBL_T0605L", "CBL_T0605M"] {
+        db.execute(&format!("DROP TABLE {table}").as_str().into(), &mut []).unwrap();
+    }
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
     let _ = fs::remove_dir_all(&work);
 }

@@ -94,6 +94,10 @@ plsql = "interpreter"
       - PIC N の値も同じで、UTF-8 で数えます：最大 4 バイトの 8191 文字、超えれば LONG です。
       - ブロック、SQL 文、OPEN、RETURNING、INSERT・UPDATE・DELETE のホスト表に当てはまり、ホスト表の行はいちばん長い値の大きさになります。run が以前拒否していた ODPI-C の DPI-1019（T0533）にはもう達しません。
       - Java も同じですが、JDBC が run と同じように送れない値は除きます：ブロックか CALL の 32767 バイトを超えるテキスト（Java はブロックのローカルの VARCHAR2 に入れます）と、UTF-8 で 32764 バイトを超える PIC N（JDBC は NCLOB として送ります）は、何も送る前に Java では未対応として拒否します。既定のレベルでも `unguaranteed` でも同じです。
+      - run の結果は、前に別のバインドの長さで実行した同じ文のテキストのカーソルを Oracle が共有するかどうかに左右されません（T0605）。Oracle Database Free 23.26.4 での実測：動的 SQL を一度 PREPARE し、長さを昇順、降順、毎回新しいテキストで実行しました。CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N、静的 SQL の VARCHAR で、NLS_LANG は US7ASCII、AL32UTF8、JA16SJIS、長さは 2000、4000、8191、16383、32767 バイトの前後です。NLS_LANG が US7ASCII のとき、静的なブロック（8191 から 32767 バイト）と INSERT（9000 から 40000 バイト。CLOB への挿入、ホスト表、RETURNING 付きも含む）でも同じです。Java の結果は run と同じです。
+      - 16383 文字を超える（AL16UTF16 で 32767 バイトを超える）PIC N は、その文を送る前に Java では未対応として拒否します。既定のレベルでも `unguaranteed` でも同じです。run はそれを NVARCHAR2 として送り、Oracle が拒否します（ORA-01460、ORA-01461）。JDBC ドライバは LONG として送ります：LONG 列への INSERT は、新しいカーソルでは 1 行になり、短い値と共有したカーソルでは ORA-01401 でした。
+      - ブロックの標準のバインドより多いバイトの CHARF には、Java は PL/SQL がそれに持つバイト数（最大 32767）を与えます。run はそれをそのバイト数の CHAR としてバインドするためです（T0605）。
+      - テスト：`a_shared_cursor_with_binds_of_other_lengths_t0605`（tests/oracle.rs）。
       - テスト：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs、Oracle Database Free 23.26.4 で NLS_LANG を US7ASCII にして実測）。`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）と Java のプローブが大きさを確かめます。
     - プロシージャが PL/SQL の持つバイト数より長い値を返す CALL は、値が戻る前に未対応として拒否します（DPI-1037 と ORA-01406）。run と Java で同じです。ポリシーの点ではありません（既定のレベルと `unguaranteed` でテスト、T0533、テスト `a_text_bind_cut_usq056_with_the_database_t0506`、tests/oracle.rs）。
     - テスト：`the_bytes_of_a_text_bind_guid_2a4c92cd`（cobaltite-description）、`the_size_of_a_text_bind_in_each_character_set_t0455`（Oracle とインタプリタ、sql/oracle.rs）。
