@@ -10190,12 +10190,24 @@ fn open_of_an_open_cursor_sql_02117_table_6_4() {
     assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &closed, None), ok("+000000005\n"));
     let committed = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. SQL{{OPEN C1}}. {fetch}");
     assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &committed, None), ok("+000000005\n"));
-    // A cursor which REQUEST BEGIN may have closed: refused with MODE=ANSI at every level, before anything is shown.
-    let begun = format!("{declare} SQL{{OPEN C1}}. SQL{{REQUEST BEGIN}}. SQL{{OPEN C1}}. DISPLAY 'NOT REFUSED'.");
-    let why = "not supported: OPEN C1, as REQUEST BEGIN may have closed the cursor C1: with MODE=ANSI, ANSI14 and ANSI13 an OPEN of an open cursor is SQL-02117 (Database Error Messages 19, 154-3), but whether the cursor is still open no page says";
-    for argument in [None, Some("USQ=unguaranteed")] {
-        assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &begun, argument), (String::new(), Err(why.to_string())), "{argument:?}");
+    // A cursor which REQUEST BEGIN or END may have closed (FOR UPDATE, which the rollback of REQUEST END may close, 3-12):
+    // refused with MODE=ANSI, ANSI14 and ANSI13 at every level, before anything is shown.
+    let for_update = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2 FOR UPDATE", "rows = [[5], [6]]\nrepeat = true"));
+    let declare_for_update = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2 FOR UPDATE}.";
+    for request in ["REQUEST BEGIN", "REQUEST END"] {
+        let maybe = format!("{declare_for_update} SQL{{OPEN C1}}. SQL{{{request}}}. SQL{{OPEN C1}}. DISPLAY 'NOT REFUSED'.");
+        let why = format!("not supported: OPEN C1, as {request} may have closed the cursor C1: with MODE=ANSI, ANSI14 and ANSI13 an OPEN of an open cursor is SQL-02117 (Database Error Messages 19, 154-3), but whether the cursor is still open no page says");
+        for (mode, data) in [("MODE=ANSI", ansi_data), ("MODE=ANSI14", ansi14_data), ("MODE=ANSI13", data13.as_str())] {
+            for argument in [None, Some("USQ=unguaranteed")] {
+                assert_eq!(run(&[mode], &for_update, data, &maybe, argument), (String::new(), Err(why.clone())), "{request} {mode} {argument:?}");
+            }
+        }
+        // With MODE=ORACLE it is opened again.
+        assert_eq!(run(&[], &for_update, &data, &maybe, None), ok("NOT REFUSED\n"), "{request}");
     }
-    // With MODE=ORACLE it is opened again.
-    assert_eq!(run(&[], &repeated, &data, &begun, None), ok("NOT REFUSED\n"));
+    // A COMMIT after REQUEST BEGIN closes the cursor for certain (CLOSE_ON_COMMIT=YES with MODE=ANSI, 14-11): OPEN opens it
+    // again, and CLOSE is SQL-02114.
+    let begun = format!("{declare} SQL{{OPEN C1}}. SQL{{REQUEST BEGIN}}. SQL{{COMMIT}}.");
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &format!("{begun} SQL{{OPEN C1}}. DISPLAY SQLCODE ' ' SQLSTATE. {fetch}"), None), ok("+000000000 00000\n+000000005\n"));
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &format!("{begun} SQL{{CLOSE C1}}. DISPLAY SQLCODE ' ' SQLSTATE."), None), ok("-000002114 24000\n"));
 }

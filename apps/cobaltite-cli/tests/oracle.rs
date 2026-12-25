@@ -3564,7 +3564,8 @@ fn statements_on_a_closed_cursor_usq077() {
 /// - MODE=ANSI: OPEN of an open cursor is SQL-02117 (Error Messages 19, 154-3; Table 6-4: error -2117), and the cursor
 ///   goes on where it was; CLOSE of a cursor which CLOSE or COMMIT (CLOSE_ON_COMMIT=YES, 14-11) closed is SQL-02114
 ///   (154-2), SQLSTATE 24000 both (Table 8-4 on 8-24). The settled CLOSE after COMMIT closes the statement of the
-///   database too, and the cursor opens again after it.
+///   database too, and the cursor opens again after it. The logs of what goes to the database show both, and run and
+///   Java send the same.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn open_of_an_open_cursor_and_close_of_a_closed_one_by_mode() {
@@ -3636,21 +3637,50 @@ PROCEDURE DIVISION.
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
     let oracle = format!("OPEN{:>9}\nFETCH{:>9}\nCLOSE{:>9}\nCOMMIT{:>9}\nAGAIN{:>9}\n", 0, 5, 0, 0, 5);
     let ansi = format!("OPEN{:>9} 24000\nFETCH{:>9}\nCLOSE{:>9} 24000\nCOMMIT{:>9} 24000\nAGAIN{:>9}\n", -2117, 5, -2114, -2114, 5);
-    for (name, mode, status, state, expected) in [("T0559O", "MODE=ORACLE", sqlca, "", oracle), ("T0559A", "MODE=ANSI", section, " \" \" SQLSTATE", ansi)] {
+    // What goes to the database for C1, from the logs (COBALTITE_DATABASE_LOG, cobaltite.database.log): each OPEN closes
+    // the cursor of the database first (to_database.rs), a COMMIT is "commit".
+    let sent = |log: &str| -> Vec<&'static str> {
+        log.lines()
+            .filter_map(|line| {
+                let mut parts = line.trim_start_matches('[').splitn(3, ',').map(|p| p.trim().trim_end_matches(']').trim_matches('"'));
+                let tag = parts.next()?;
+                let of_c1 = parts.next().is_some_and(|cursor| cursor.ends_with(" C1"));
+                match tag {
+                    "commit" => Some("commit"),
+                    "open" if of_c1 => Some("open"),
+                    "close" if of_c1 => Some("close"),
+                    "fetch" if of_c1 => Some("fetch"),
+                    _ => None,
+                }
+            })
+            .collect()
+    };
+    // MODE=ORACLE: the second OPEN closes and opens again; CLOSE again sends nothing; COMMIT keeps C1 open
+    // (CLOSE_ON_COMMIT=NO), so the CLOSE after it is a CLOSE.
+    let by_oracle = ["close", "open", "close", "open", "fetch", "close", "close", "open", "commit", "close", "close", "open", "fetch", "commit"];
+    // MODE=ANSI: the second OPEN and CLOSE again send nothing; the settled CLOSE after COMMIT closes the statement of the
+    // database before the next OPEN.
+    let by_ansi = ["close", "open", "fetch", "close", "close", "open", "commit", "close", "close", "open", "fetch", "commit"];
+    for (name, mode, status, state, expected, by) in [("T0559O", "MODE=ORACLE", sqlca, "", oracle, &by_oracle[..]), ("T0559A", "MODE=ANSI", section, " \" \" SQLSTATE", ansi, &by_ansi[..])] {
         let source = source(name, status, state);
+        let (ours, theirs) = (work.join(format!("{name}-odpi.log")), work.join(format!("{name}-jdbc.log")));
         let ran = cobaltite()
             .args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", mode])
             .arg("--input")
             .arg(&database)
             .arg(&source)
             .current_dir(&work)
+            .env("COBALTITE_DATABASE_LOG", &ours)
             .output()
             .unwrap();
         assert_eq!(String::from_utf8_lossy(&ran.stdout), expected, "{mode}: {}", shown(&ran));
         assert!(ran.status.success(), "{mode}: {}", shown(&ran));
         let args = ["--precompiler-option".to_string(), mode.to_string()];
-        let java = java_one_logged(&name.to_lowercase(), &source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+        let java = java_one_logged(&name.to_lowercase(), &source, &args, &database, &work, Some(&theirs)).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "{mode} in Java: {}", shown(&java));
+        let (log, java_log) = (fs::read_to_string(&ours).unwrap(), fs::read_to_string(&theirs).unwrap());
+        assert_eq!(sent(&log), by, "{mode}: {log}");
+        assert_eq!(log, java_log, "{mode}: what run and Java sent");
     }
     let _ = fs::remove_dir_all(&work);
 }

@@ -440,6 +440,12 @@ impl<P> Session<P> {
                 Some(o) => open.for_update || (o.close_on_commit && (all || !open.holds)) || (all && open.holds && o.cwh_sql99),
             };
             if closes && database.is_none_or(|d| *d == open.database) {
+                // Pro*COBOL: a statement which closes it as the options have it replaces one which only may have closed
+                // it (REQUEST BEGIN or END, `closed_by_options`), so that OPEN and CLOSE after it are settled (T0559).
+                let replaces = oracle.is_some() && closed_by_options(by) && open.ended_by.is_some_and(|old| old != RELEASED && !closed_by_options(old));
+                if replaces {
+                    open.ended_by = Some(by);
+                }
                 open.ended_by.get_or_insert(by);
             }
         }
@@ -2815,7 +2821,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     ///
     /// A cursor which REQUEST BEGIN or END may have closed (`closed_by_options`) may be open or not, which no answer tells:
     /// with MODE=ANSI, ANSI14 or ANSI13 its OPEN is refused at every level, as SQL-02117 and opening it would both be
-    /// guesses. A cursor which RELEASE freed is `Executing::not_freed`'s.
+    /// guesses, unless a COMMIT or ROLLBACK after it closed it as the options have it (`Session::closes_cursors`). A cursor
+    /// which RELEASE freed is `Executing::not_freed`'s.
     fn opened_again(&mut self, s: &Sql<M::Place>, mode: Mode) -> Done<Option<Result2>> {
         if matches!(mode, Mode::Oracle) {
             return Ok(None);

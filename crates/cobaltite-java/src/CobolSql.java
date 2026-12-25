@@ -2709,7 +2709,11 @@ final class CobolSql {
                     closes = open.forUpdate || oracle.closeOnCommit && (all || !open.holds) || all && open.holds && oracle.cwhSql99;
                 }
                 if (closes && (!forOne || java.util.Objects.equals(database, open.database))) {
-                    if (open.endedBy == null) {
+                    // Pro*COBOL: a statement which closes it as the options have it replaces one which only may have closed it
+                    // (REQUEST BEGIN or END), as `closes_cursors` of sql.rs does (T0559).
+                    boolean replaces = oracle != null && Executing.closedByOptions(by) && open.endedBy != null && !open.endedBy.equals(Executing.RELEASED)
+                            && !Executing.closedByOptions(open.endedBy);
+                    if (open.endedBy == null || replaces) {
                         open.endedBy = by;
                     }
                 }
