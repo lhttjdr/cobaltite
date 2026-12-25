@@ -7,11 +7,9 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- 2026-12-25 09:58 grammar-engineer T0476 review fixes (worktree t0476-invoked-as-point)
+- 2026-12-25 10:24 procobol-engineer T0447 review fix (worktree t0447-cobsql-cstop, Oracle slot task)
 
-- 2026-12-25 09:49 procobol-engineer T0447 (worktree t0447-cobsql-cstop, Oracle slot task)
-- 2026-12-25 09:50 procobol-engineer T0453 (worktree t0453-sjis-lead-byte, Oracle slot task)
-- 2026-12-25 10:12 runtime-engineer T0456 review fixes (worktree t0456-cobsql-unsaved-text)
+- 2026-12-25 10:05 grammar-engineer T0462 (worktree t0462-literal-separators)
 
 
 
@@ -83,6 +81,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 10:02 T0454 java-engineer used ~5 min (follow-up: workspace check 0 warnings, description lib nls 16/16, oracle_sjis 7/7; target/tmp removed; box left up)
+- 2026-12-25 10:32 merge agent batch 253 (merge-20261225b: T0476 94265f990 incl. T0450, T0454 651218542, T0456 a65d83ae5) used ~18 min: green; conflicts only docs/todo.md (items of T0454 and T0456 deleted, rest kept); check 0 warnings x3, 257 binaries 3382/0, manual_pages 3/3, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 51+13+17+7=88, mq 13+8=21; total 286 s; registry 234 = docs en/zh/ja = Unspecified.java (UCA017); main 723de19b3 pushed; w/merge-20261225b, local worktree and branch removed, merge-warm kept; box left up.
 - 2026-12-25 10:08 merge agent batch 252 rerun (merge-20261225 c5c3ee058 = first run fe26f2a51 + T0380 fix 03024efda) used ~6 min: green; check 0 warnings x3, 256 binaries 3370/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 50+13+17+7=87, mq 13+8=21; total 274 s; registry 233 = docs en/zh/ja = Unspecified.java; main c5c3ee058 pushed; w/merge-20261225, local worktree and branch removed, merge-warm kept; box left up.
 - 2026-12-25 09:54 T0454 java-engineer used ~10 min (workspace check 0 warnings; description lib sql 31/31; cli oracle_sjis 7/7 with the JA16SJIS DB, slot task; manual_pages 3/3; target/tmp removed; box left up: others in use)
 - 2026-12-25 10:05 merge agent batch 252 (merge-20261225 at fe26f2a51: T0431 c3510de70, T0446 2984702b9, T0380 9eb08439c, T0448 175888e3b, T0449 1760adfe1, T0451 bb4e89d89) used ~10 min: NOT green, 1 failure: cobaltite-rules --test unspecified every_point_is_asked_for_and_every_code_asked_is_registered (USQ006-008 asked nowhere; T0380 bed9e4ab3 asks them via measured_lob(code), not decide("...")). Otherwise check 0 warnings x3, 256 binaries 3369/1, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 50+13+17+7=87, mq 13+8=21; total 296 s. Main untouched; w/merge-20261225 and local worktree removed, branch merge-20261225 kept; merge-warm kept; box left up.

@@ -9,7 +9,7 @@ actual_min: 21
 progress: 100
 started: 2026-12-25 08:08
 updated: 2026-12-25 08:29
-state: review
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0450-mf-invoked-as
 branch: t0450-mf-invoked-as
 depends: []
@@ -51,3 +51,5 @@ Tests to pin, whichever is chosen: (1) INVOKED in a PROGRAM-ID IS EXTERNAL proto
 
 ## Notes for others
 - 2026-12-25 08:30 pm: d35ae2113 verified. Decision by the user policy of 2026-12-24 (no manual settles it): registered unspecified point, default refuse, unguaranteed accepts with a warning naming HRLHLHOOXT08; no measured source. Implementation T0476 builds on this branch; reviewed together.
+- 2026-12-25 10:14 pm: 94265f990 checked by PM (only the asked test + option-effects/json.md en/zh/ja lines); ready-to-merge (T0450 merges through t0476-invoked-as-point).
+- 2026-12-25 10:24 pm: merged in batch 253 (main 723de19b3).

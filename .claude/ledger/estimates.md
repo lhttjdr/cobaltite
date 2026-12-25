@@ -452,3 +452,14 @@ Retro: reading tasks land near 0.35-0.4; tasks whose refusal becomes a registere
 | T0451 | 1.0 | 18 | 0.30 | docs; created T0452-T0475 |
 
 Retro: all high-priority tasks are merged (248/248). Batch 252 went red once on a branch-only defect (T0380 hid registry codes behind a helper); the briefs for registry points now say "ask with literal codes". Merge-tester reported a false "commit not found" before reading its own output; rerun cost ~5 min. Median |factor-1| of the last 10 finished: about 0.62 (estimates still 2-3x too high for S/M tasks): lower the S size to 0.75 h and M to 1.5 h raw.
+
+## Batch 253 (2026-12-25, main 723de19b3)
+
+| Task | Size | Estimate h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0476 | M | 2.0 | 41 | 0.34 | 2 review rounds (check reported UCA017 wrong; UDI008 untested) |
+| T0450 | S | 1.0 | 21 | 0.35 | folded into T0476 |
+| T0454 | M | 1.5 | 23 | 0.26 | author found own cut bug before review |
+| T0456 | M | 1.5 | 27 | 0.30 | 3 review looks (strict encode; unreachable refusal) |
+
+Retro: all four came in at 0.26-0.35, again below the lowered sizes of batch 252; the extra review rounds cost little agent time but added wall-clock. Merge test 286 s for the full suite (T0382 effect holds). Change: keep S 0.75 h / M 1.5 h raw, but apply factor 0.35 for code-only tasks with a clear manual page; recompute after batch 254.
