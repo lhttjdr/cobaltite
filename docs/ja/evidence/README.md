@@ -1368,3 +1368,25 @@ ISO-2022-JP のファイル名を UNIX にどう渡すか、画面の ACCEPT が
   - 開いたページ：Visual COBOL 7.0 for Linux and UNIX の Readme（amc `support/fixpacks/mfvisualcobol-dised-70-install-readme.html`、`-r7-` も）：kterm での日本語の DISPLAY/ACCEPT、「デフォルトでは SJIS モードが使用されます」、COBTERMOPTS の例は `-km euc` と `-km sjis` だけ。Net Express UNIX オプション ユーザー ガイド（amc `manuals/NE/books/UNIX_Option_User_Guide.pdf`）：シフト JIS と EUC だけ。パブリッシュの際、ファイル名とパス名はシフト JIS から EUC に変換されます。ホワイトペーパー 059、074、086（amc `pdf/products/COBOL/whitepaper/visualcobol/`）：Unicode、UTF-8、シフト JIS のロケールで、JIS はありません。Visual COBOL アプリケーション互換性ガイド（`VC_compatibility_nxsx_vc8.0.pdf`）、Enterprise Developer 2.2 の BKFHFHNAME、9.0 の GUID-B9DF8B87、Server Express 5.0 の `cyterm.htm`、IDXNAMETYPE（HRFLRHEXFH16）：ISO-2022-JP、JIS のエスケープ、名前の中の漢字のバイトはありません。
   - amc.rocketsoftware.co.jp の `support/manuals.asp` とその `mf-toc.html` のセット：37 セットすべてが `reference/micro-focus/` にあり、上のローカル検索で調べ済みです。
 - Windows は関係ありません：そこではファイルシステムは名前の文字の UTF-8 を受け取り（cobaltite-runtime の `os_name`）、ASCII を超えるバイトは区切り文字でなく、ESC も含みません。
+
+## Oracle のテスト用データベース：負荷の下で拒否される CONNECT とその後の ORA-01012（T0582、2026-12-25）
+
+マージのテストで cli の Oracle スイートに時々出た SQLCODE -1012 は、リスナーが TNS-12516 で拒否した CONNECT によるものでした。インスタンスの PROCESSES がすべて使われていたためです。`tools/oracle-db.sh` は PROCESSES を 200 から 400 に上げ、`tools/oracle-test.sh` は最後にその実行の間のリスナーの拒否を示します。
+
+EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Oracle AI Database 26ai Free 23.26.4、読み取りのみ）：
+
+- `cobaltite-oracle-merge` の `listener.log`：TNS-12516 の拒否が 122 回、`DEDICATED handler blocked by listener: load = 199` とともに、UTC 12:25 から 12:32 と 13:43 から 13:50。バッチ 271b と 272 の失敗したマージの実行です。タスクのコンテナには UTC 10:35 に 13 回。
+- `V$PARAMETER`：`processes` 200、`sessions` 322、`cpu_count` 2。起動直後の `V$RESOURCE_LIMIT`：テストのセッションなしで 91 プロセスが使用中。
+- CONNECT を拒否されたプログラムは接続なしで続き、次の文は ORA-01012 で失敗します。Pro\*COBOL と同じです。マージのテストではマシンの負荷が高く、テストのプロセスが長く生き、同時に接続する数が増えます。
+
+根拠：
+
+- Oracle AI Database Reference 23、PROCESSES（GUID-B757AF80）：ユーザー プロセスの最大数。インスタンスの実行中は変更できず、バックグラウンド プロセスの分も見込む必要があります。
+- Oracle Net Services 管理者ガイド 26（日本語）、16.3.10 ORA-12516（GUID-9CDAFB4E）と ORA-12516 のエラー ヘルプ：リスナーが接続を拒否した。サービス ハンドラがブロック状態で新しい接続を受け入れていない可能性があります。
+- Security Guide 26、組込みのパスワード保護（GUID-F589A896）：失敗したログインは遅延され、管理ユーザー以外では遅延の間排他ロックがかかります。対策は FAILED_LOGIN_ATTEMPTS が UNLIMITED のプロファイルです。コンテナの DEFAULT プロファイルは FAILED_LOGIN_ATTEMPTS が UNLIMITED（実測）なので、`host_length_with_the_database` がわざと誤ったパスワードを使うことは原因から外れます。
+
+検索（Playwright、ヘッドレス Chromium、2026-12-25）：
+
+- Google：最初の検索で HTTP 429（`/sorry/`）。DuckDuckGo：画像の確認。Bing：無関係なページ（旅行）。
+- Yahoo! JAPAN：`oracle "failed login" delay "SEC_MAX_FAILED_LOGIN_ATTEMPTS"` で上の Security Guide のページ、`TNS-12516 "handler blocked" PROCESSES 上限` と `ORA-12516 监听 processes 参数 连接被拒` で上の Net Services のページとブログや Q&A サイト（これらも PROCESSES を挙げますが、それ自体は根拠ではありません）。
+- curl で取得：Security Guide 19 と 26 の `configuring-password-protection.html`、Net Services Reference 23 の `parameters-for-the-sqlnet.ora.html` と `oracle-net-listener-parameters-in-listener-ora.html`（ハンドラのブロックには触れない）、Database Reference 23 の `PROCESSES.html`、`docs.oracle.com/en/error-help/db/ora-12516/`。

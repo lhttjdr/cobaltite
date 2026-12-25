@@ -1368,3 +1368,25 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - 打开的命中页面：Visual COBOL 7.0 for Linux and UNIX Readme（amc `support/fixpacks/mfvisualcobol-dised-70-install-readme.html`，以及 `-r7-`）：通过 kterm 用日文做 DISPLAY/ACCEPT，"デフォルトでは SJIS モードが使用されます"，COBTERMOPTS 示例只有 `-km euc` 和 `-km sjis`。Net Express UNIX Option User Guide（amc `manuals/NE/books/UNIX_Option_User_Guide.pdf`）：只讲 Shift JIS 和 EUC；发布时文件名和路径名从 Shift JIS 转换为 EUC。白皮书 059、074 和 086（amc `pdf/products/COBOL/whitepaper/visualcobol/`）：Unicode、UTF-8 和 Shift JIS 区域设置，没有 JIS。Visual COBOL 应用兼容性指南（`VC_compatibility_nxsx_vc8.0.pdf`）、Enterprise Developer 2.2 BKFHFHNAME、9.0 GUID-B9DF8B87、Server Express 5.0 `cyterm.htm`、IDXNAMETYPE（HRFLRHEXFH16）：没有 ISO-2022-JP、JIS 转义或名字中的汉字字节。
   - amc.rocketsoftware.co.jp `support/manuals.asp` 及其 `mf-toc.html` 手册集：37 套都已在 `reference/micro-focus/` 中，已被上面的本地搜索覆盖。
 - Windows 不受影响：在那里文件系统得到的是名字中字符的 UTF-8（cobaltite-runtime 的 `os_name`），其超出 ASCII 的字节不是分隔符，也不含 ESC。
+
+## Oracle 测试数据库：负载下 CONNECT 被拒，随后 ORA-01012（T0582，2026-12-25）
+
+合并测试中 cli Oracle 套件间歇出现的 SQLCODE -1012，来自监听程序以 TNS-12516 拒绝的 CONNECT：实例的 PROCESSES 已全部用尽。`tools/oracle-db.sh` 现在把 PROCESSES 从 200 提到 400，`tools/oracle-test.sh` 在结束时列出本次运行中监听程序的拒绝。
+
+在 EC2 构建机上实测（`tools/oracle-db.sh` 的容器，Oracle AI Database 26ai Free 23.26.4，只读）：
+
+- `cobaltite-oracle-merge` 的 `listener.log`：122 次 TNS-12516 拒绝，伴有 `DEDICATED handler blocked by listener: load = 199`，时间为 UTC 12:25 至 12:32 和 13:43 至 13:50，正是批次 271b 和 272 失败的合并运行。任务槽位的容器有 13 次，在 UTC 10:35。
+- `V$PARAMETER`：`processes` 200，`sessions` 322，`cpu_count` 2。刚启动后的 `V$RESOURCE_LIMIT`：没有测试会话时已用 91 个进程。
+- CONNECT 被拒的程序在没有连接的情况下继续执行，下一条语句以 ORA-01012 失败，与 Pro\*COBOL 相同。合并测试时机器负载高，测试的进程存活更久，同时连接的更多。
+
+依据：
+
+- Oracle AI Database Reference 23，PROCESSES（GUID-B757AF80）：用户进程的最大数；实例运行中不可修改；须为后台进程留出余量。
+- Oracle Net Services 管理员指南 26（日文），16.3.10 ORA-12516（GUID-9CDAFB4E），以及 ORA-12516 的错误帮助页：监听程序拒绝了连接；服务处理程序可能处于阻塞状态，不接受新连接。
+- Security Guide 26，内置密码保护（GUID-F589A896）：失败的登录会被延迟，非管理用户在延迟期间持有排他锁；对策是 FAILED_LOGIN_ATTEMPTS 为 UNLIMITED 的概要文件。容器的 DEFAULT 概要文件 FAILED_LOGIN_ATTEMPTS 为 UNLIMITED（实测），因此 `host_length_with_the_database` 故意使用错误密码一事被排除。
+
+检索（Playwright，无头 Chromium，2026-12-25）：
+
+- Google：第一次查询即 HTTP 429（`/sorry/`）。DuckDuckGo：图片验证。Bing：无关页面（旅游）。
+- Yahoo! JAPAN：`oracle "failed login" delay "SEC_MAX_FAILED_LOGIN_ATTEMPTS"` 找到上面的 Security Guide 页面；`TNS-12516 "handler blocked" PROCESSES 上限` 和 `ORA-12516 监听 processes 参数 连接被拒` 找到上面的 Net Services 页面以及博客和问答网站（它们也指向 PROCESSES，但本身不是证据）。
+- 用 curl 获取：Security Guide 19 和 26 的 `configuring-password-protection.html`，Net Services Reference 23 的 `parameters-for-the-sqlnet.ora.html` 和 `oracle-net-listener-parameters-in-listener-ora.html`（未涉及处理程序阻塞），Database Reference 23 的 `PROCESSES.html`，`docs.oracle.com/en/error-help/db/ora-12516/`。

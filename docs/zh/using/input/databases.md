@@ -205,6 +205,11 @@ JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`C
 - 每个容器有自己的数据库；镜像是共用的，所以第二个槽位不需要再构建镜像。
 - 合并测试用 `merge`，任务用 `task`。
 
+每个实例至少有 400 个 PROCESSES（`COBALTITE_ORACLE_PROCESSES`），使同时运行的测试的 CONNECT 不被拒绝。镜像中是 200，其中约 90 个是后台进程。全部用尽时，监听程序以 TNS-12516 拒绝 CONNECT；程序在没有连接的情况下继续，下一条语句以 ORA-01012 失败。这曾发生在负载很高的机器上的合并测试中（T0582；实测和依据见[证据](../../evidence/README.md#oracle-测试数据库负载下-connect-被拒随后-ora-01012t05822026-12-25)）。
+
+- `tools/oracle-db.sh` 把 PROCESSES 写入 spfile 并重新启动实例，每个容器一次；容器保留这个值。
+- `tools/oracle-test.sh` 结束时列出运行期间监听程序记录的 TNS 拒绝，以及每个实例自启动以来最多的进程数和会话数。只报告本机上运行的本槽位容器；这份报告不会中止运行，也不改变其退出码。
+
 数据库测试同时运行，而不是逐个运行。`tests/oracle` 的每个程序建立并删除自己的表（`CBL_...`），运行这些程序的测试最多用 16 个线程运行它们，共享同一个表的程序（`nothing` 和 `nothing-ansi`）依次运行。`with_the_database_and_with_the_answers` 和 `in_java_with_the_database` 运行相同的程序，都用用户 COBALTITE，因此互相等待：这个用户不能改，因为 `loop` 和 `tables` 在数据库的错误信息中打印其模式名（`COBALTITE.CBL_EMP_PK`）。
 
 在 EC2 构建机上实测，2026-12-21：
