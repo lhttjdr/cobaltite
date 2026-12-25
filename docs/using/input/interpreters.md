@@ -270,7 +270,17 @@ it goes to the answers of the description of the input; a statement without an a
         one shared with a shorter value.
       - Java gives a CHARF of more bytes than the standard bind of a block the bytes PL/SQL has for
         it, at most 32767, as run binds it as a CHAR of its bytes (T0605).
-      - Test: `a_shared_cursor_with_binds_of_other_lengths_t0605` (tests/oracle.rs).
+      - Java also refuses as not supported in Java yet, before the statement is sent (T0605):
+        - a CHARF of more than 32767 bytes in a block or CALL. run sends it as a LONG: PL/SQL gives its
+          LENGTH, and ORA-22998 for its LENGTHB;
+        - a text which run binds in at most 32767 bytes, but which has more in the database character
+          set, such as 10923 half-width Katakana of JA16SJIS at AL32UTF8. Oracle refuses it in run
+          (ORA-01460, ORA-01461), but takes it from the JDBC driver into a LONG or CLOB column.
+      - At a database in JA16SJIS the JDBC driver needs orai18n.jar for a text of more than 16383
+        characters in a block, and fails with ORA-17056 without it. With it Java gives the same as run.
+      - Tests: `a_shared_cursor_with_binds_of_other_lengths_t0605` and
+        `a_text_in_the_set_of_the_database_t0605` (tests/oracle.rs; the second in one, two and
+        three byte characters at databases in AL32UTF8 and JA16SJIS).
       - Test: `a_text_bind_sized_to_its_value_guid_2a4c92cd` (tests/oracle.rs, measured on Oracle
         Database Free 23.26.4 with NLS_LANG in US7ASCII); `a_text_bind_is_sized_to_its_value_guid_2a4c92cd`
         (cobaltite-description) and the Java probe check the sizes.

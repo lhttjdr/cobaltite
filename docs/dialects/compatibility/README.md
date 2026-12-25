@@ -417,7 +417,8 @@ What came with which version: [compatibility-notes.md](../compatibility-notes/pr
   the point too, after the block, in Java as well (T0506). With a database a text bind is sized to its value, so a host value longer than 8191
   characters goes to the database and only Oracle's own limits are left, in run and Java; Java refuses as not yet a text of more
   than 32767 bytes in a block or CALL and a PIC N of more than 32764 bytes of UTF-8 (T0551), and a PIC N of more than 16383
-  characters, whose JDBC result depends on whether Oracle shares the cursor, while that of run does not (T0605). A CALL given more than PL/SQL has is
+  characters, whose JDBC result depends on whether Oracle shares the cursor, while that of run does not,
+  a CHARF of more than 32767 bytes in a block or CALL, and a text which grows over 32767 bytes in the database character set (T0605). A CALL given more than PL/SQL has is
   refused as not supported, saying so, in run and Java (T0533).
   An element of a host table of VARCHAR2 which comes back as long as a cut one is USQ056 too, and a national bind
   variable so long is the point USQ068, in every character set; Java sizes the local variables of texts in its blocks as

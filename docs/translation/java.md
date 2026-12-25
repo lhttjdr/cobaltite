@@ -388,6 +388,13 @@ which the database makes, as for a character host variable, the same as `cobalti
   driver fails above 32766 characters (ORA-17157), while setString and setCHAR, with which it binds the other texts,
   take 40000 (measured with ojdbc11 at Oracle Database Free, `the_text_binds_of_the_jdbc_driver_ora_17157`, T0551). `run` and compiled programs bind it through ODPI-C, and with the answers Java does the same as `run`
   (T0544, `tests/oracle/indminus2-long.cbl`).
+- Other long texts which Java refuses before the statement goes ("not supported in Java yet", T0551, T0605;
+  [interpreters.md](../using/input/interpreters.md)):
+  - in a block or CALL, a text or CHARF of more than 32767 bytes;
+  - a PIC N of more than 16383 characters, or of more than 32764 bytes of UTF-8;
+  - a text which run binds in at most 32767 bytes, but which has more in the database character set.
+- At a database in JA16SJIS a text of more than 16383 characters in a block needs orai18n.jar (ORA-17056 of the
+  driver without it; `a_text_in_the_set_of_the_database_t0605`).
 - `FETCH ABSOLUTE n` with `n` of 0 or less is NOT FOUND, as through OCI; JDBC would count a negative `n` from
   the end.
 

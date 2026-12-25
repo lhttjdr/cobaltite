@@ -96,7 +96,11 @@ plsql = "interpreter"
       - run 的结果不取决于 Oracle 是否共享之前以其他绑定长度执行过的同一语句文本的游标（T0605）。在 Oracle Database Free 23.26.4 上实测：动态 SQL 准备一次，以升序、降序和每次一个新文本的长度执行，覆盖 CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N 和静态 SQL 中的 VARCHAR，NLS_LANG 取 US7ASCII、AL32UTF8 和 JA16SJIS，长度在 2000、4000、8191、16383 和 32767 字节附近。NLS_LANG 为 US7ASCII 时，静态的块（8191 到 32767 字节）和 INSERT（9000 到 40000 字节，包括插入 CLOB、宿主表和带 RETURNING 的）也一样。Java 与 run 的结果相同。
       - Java 把超过 16383 个字符（超过 32767 字节 AL16UTF16）的 PIC N 在发送该语句之前作为 Java 中尚不支持拒绝，在默认级别和 `unguaranteed` 下都一样。run 把它作为 NVARCHAR2 发送，Oracle 拒绝（ORA-01460、ORA-01461）。JDBC 驱动把它作为 LONG 发送：插入 LONG 列时，新游标上得到一行，与较短的值共享的游标上是 ORA-01401。
       - 字节数超过块的标准绑定的 CHARF，Java 给它 PL/SQL 为其所有的字节数，最多 32767，因为 run 把它作为其字节数的 CHAR 绑定（T0605）。
-      - 测试：`a_shared_cursor_with_binds_of_other_lengths_t0605`（tests/oracle.rs）。
+      - Java 还在发送语句之前把下列值作为 Java 中尚不支持拒绝（T0605）：
+        - 块或 CALL 中超过 32767 字节的 CHARF。run 把它作为 LONG 发送：PL/SQL 给出它的 LENGTH，对 LENGTHB 则是 ORA-22998；
+        - run 以至多 32767 字节绑定、但在数据库字符集中超过 32767 字节的文本，例如 AL32UTF8 数据库中 10923 个 JA16SJIS 半角片假名。Oracle 在 run 中拒绝它（ORA-01460、ORA-01461），却接受 JDBC 驱动把它送入 LONG 或 CLOB 列。
+      - 在 JA16SJIS 数据库上，块中超过 16383 个字符的文本需要 orai18n.jar，没有它时 JDBC 驱动以 ORA-17056 失败；有它时 Java 与 run 的结果相同。
+      - 测试：`a_shared_cursor_with_binds_of_other_lengths_t0605` 和 `a_text_in_the_set_of_the_database_t0605`（tests/oracle.rs；后者在 AL32UTF8 和 JA16SJIS 的数据库上使用一、二、三字节的字符）。
       - 测试：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs，在 Oracle Database Free 23.26.4 上以 US7ASCII 的 NLS_LANG 实测）；`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）和 Java 的探测检查这些大小。
     - 过程给出的值超过 PL/SQL 所有字节数的 CALL，在其值返回之前作为不支持拒绝（DPI-1037 和 ORA-01406）。run 和 Java 相同；这不是策略的点（在默认级别和 `unguaranteed` 下测试；T0533，测试 `a_text_bind_cut_usq056_with_the_database_t0506`，tests/oracle.rs）。
     - 测试：`the_bytes_of_a_text_bind_guid_2a4c92cd`（cobaltite-description），`the_size_of_a_text_bind_in_each_character_set_t0455`（Oracle 与解释器，sql/oracle.rs）。
