@@ -87,3 +87,18 @@ fn words_which_a_not_lookahead_read_count_where_the_parse_reads_them() {
         assert_eq!(parse(&g, &["A", "Q"], &[]), "false, up to 2 in [\"file\"]");
     }
 }
+
+/// A rule which failed is not tried again at the same place: what came of it is kept. What
+/// its rules reached the first time, here `ab` in the lookahead, counts where the parse
+/// takes it again, as without the lookahead (review of T0530).
+#[test]
+fn what_a_failed_rule_reached_counts_where_its_outcome_is_used_again() {
+    let rules = |file: Expr| vec![("file", file), ("x", all(els!["ab", "==D=="])), ("ab", all(els!["==A==", "==B=="]))];
+    let with_not = || all(els![not(els!["x", "==Z=="]), "x", eof()]);
+    let without = || all(els!["x", eof()]);
+    let expected = "false, up to 2 in [\"x\", \"file\"]";
+    for units in [&[][..], &["x"][..]] {
+        assert_eq!(parse(&grammar(rules(without())), &["A", "B", "C"], units), expected);
+        assert_eq!(parse(&grammar(rules(with_not())), &["A", "B", "C"], units), expected);
+    }
+}

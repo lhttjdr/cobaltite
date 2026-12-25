@@ -228,6 +228,9 @@ struct Outcome {
     place: Place,
     /// What it put in the stream, or `None` if it did not match.
     matched: Option<Rc<[Step]>>,
+    /// What the rules in it reached, and the last token of that.
+    furthest: Furthest,
+    last: Option<TokenRef>,
 }
 
 /// Everything on which depends whether the stream is at a limiter.
@@ -2152,22 +2155,37 @@ impl<'g> Parse<'g> {
         // Balancers need to see everything which comes by.
         let place = if self.observers.is_empty() { self.place(g) } else { None };
         let Some(place) = place else { return self.match_rule(p, g, visibility, body) };
-        if let Some(outcome) = self.outcomes.get(&(place.position, p)).filter(|o| o.place == place) {
-            let Some(steps) = outcome.matched.clone() else { return false };
-            self.replay(&steps);
-            return true;
+        let start = self.position;
+        let last_before = self.pending.iter().rposition(|d| d.as_token().is_some());
+        if let Some(outcome) = self.outcomes.get(&(place.position, p)).filter(|o| o.place == place).cloned() {
+            if let Some(steps) = &outcome.matched {
+                self.replay(steps);
+            }
+            // What the rules in it reached counts again, as with a unit: the first time may
+            // have been in a `%not`, which keeps it apart.
+            self.reach_furthest(&outcome.furthest, start, last_before, outcome.last);
+            return outcome.matched.is_some();
         }
         let (pending, delayed) = (self.pending.len(), self.delayed.len());
         let asked_before = self.asked_stack.replace(false);
         let balance_asked_before = std::mem::replace(&mut self.asked_balance, false);
+        let reached = std::mem::replace(&mut self.reached, Reached { from: pending, ..Reached::default() });
         let accepted = self.match_rule(p, g, visibility, body);
+        let found = std::mem::replace(&mut self.reached, reached);
+        let furthest = Furthest {
+            before: found.before.map(|a| inside(&a, &self.head)),
+            item: found.last.as_ref().map(|(_, item, a)| (item.saturating_sub(start), inside(a, &self.head))),
+            is_before_first: found.is_before_first,
+        };
+        let last = found.last.map(|(t, _, _)| t);
+        self.reach_furthest(&furthest, start, last_before, last.clone());
         if !self.asked_stack.get() && !self.asked_balance {
             let matched = accepted.then(|| self.steps_since(pending, delayed));
             if !matches!(matched, Some(None)) {
                 if self.outcomes.len() > MOST_FINDINGS {
                     self.outcomes.clear();
                 }
-                self.outcomes.insert((place.position, p), Outcome { place, matched: matched.flatten() });
+                self.outcomes.insert((place.position, p), Outcome { place, matched: matched.flatten(), furthest, last });
             }
         }
         self.asked_stack.set(self.asked_stack.get() || asked_before);
