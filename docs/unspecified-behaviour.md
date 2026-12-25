@@ -490,7 +490,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UAR004`: an exponent which may not be an integer, and `UAR012`: an intrinsic function with an approximate result, with ARITHMETIC"MF" (HRLHLPDF603S005).
   - `UAR006`: REMAINDER with FP-ROUNDING and a floating-point literal (HRCDRHCDIR8R).
   - `UAR007`: NOT ON SIZE ERROR without ON SIZE ERROR, with CHECKDIV"ACOS" (HRCDRHCDIR1U).
-  - Retired: `UAR005` of the inventory is `UAR001`; `UAR008` is a limit of the Java translation.
+  - Retired: `UAR005` of the inventory is `UAR001`; `UAR008` is a limit of the Java translation (test `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java` in `crates/cobaltite-java/tests/hexadecimal.rs`).
   - Not moved yet: the undefined results of a size error or a division by zero without ON SIZE ERROR, found while running (inventory `UAR009` to `UAR011`), whose texts the Java translation and compiled programs share.
   - Test: `arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u` (`crates/cobaltite-interp/tests/micro_focus.rs`).
 - `UDT042`, `UDT043` (ledger T0410): two programs that break a syntax rule of Micro Focus but are built by its compiler in real 2.3 programs. No page tells what the compiler then does: the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names either case. Both are refused by default, before anything runs; `measured` refuses, as no source may be measured for MF. The search is in [evidence](evidence/README.md#mf-syntax-rule-violations-t0412).

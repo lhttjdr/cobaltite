@@ -490,7 +490,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR004`：可能不是整数的指数，以及 `UAR012`：结果为近似值的内部函数，在 ARITHMETIC"MF" 下（HRLHLPDF603S005）。
   - `UAR006`：FP-ROUNDING 和浮点文字下的 REMAINDER（HRCDRHCDIR8R）。
   - `UAR007`：CHECKDIV"ACOS" 下没有 ON SIZE ERROR 的 NOT ON SIZE ERROR（HRCDRHCDIR1U）。
-  - 已退役：清单中的 `UAR005` 就是 `UAR001`；`UAR008` 是 Java 翻译的限制。
+  - 已退役：清单中的 `UAR005` 就是 `UAR001`；`UAR008` 是 Java 翻译的限制（测试见 `crates/cobaltite-java/tests/hexadecimal.rs` 中的 `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java`）。
   - 尚未迁移：运行中发现的、没有 ON SIZE ERROR 时尺寸错误或除以零的未定义结果（清单 `UAR009` 到 `UAR011`），其文字由 Java 翻译和编译后的程序共用。
   - 测试：`arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
 - `UDT042`、`UDT043`（台账 T0410）：两种违反 Micro Focus 语法规则、但在实际的 2.3 程序中能被其编译器构建的写法。没有页面说明编译器此时怎么做：编译器消息手册不给严重度，因为它取决于指令（HRERRHSERR01），也没有消息指名这两种情况。两者默认都被拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。检索记录见[证据](evidence/README.md#mf-syntax-rule-violations-t0412)。

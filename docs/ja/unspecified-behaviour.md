@@ -490,7 +490,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR004`：整数でないかもしれない指数と、`UAR012`：近似値を返す組み込み関数。いずれも ARITHMETIC"MF" のもと（HRLHLPDF603S005）。
   - `UAR006`：FP-ROUNDING と浮動小数点定数のもとの REMAINDER（HRCDRHCDIR8R）。
   - `UAR007`：CHECKDIV"ACOS" のもとで ON SIZE ERROR のない NOT ON SIZE ERROR（HRCDRHCDIR1U）。
-  - 廃止：一覧の `UAR005` は `UAR001` です。`UAR008` は Java 変換の制限です。
+  - 廃止：一覧の `UAR005` は `UAR001` です。`UAR008` は Java 変換の制限です（テストは `crates/cobaltite-java/tests/hexadecimal.rs` の `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java`）。
   - まだ移していないもの：実行中に見つかる、ON SIZE ERROR のないサイズエラーやゼロ除算の未定義の結果（一覧の `UAR009` ～ `UAR011`）。その文は Java 変換とコンパイルしたプログラムが共有しています。
   - テスト：`arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
 - `UDT042`、`UDT043`（台帳 T0410）：Micro Focus の構文規則に反するが、実際の 2.3 のプログラムではそのコンパイラでビルドされている 2 つの書き方です。そのときコンパイラが何をするかを述べるページはありません。コンパイラメッセージの本は重大度を示さず（指令によって変わるため、HRERRHSERR01）、どちらの場合を名指すメッセージもありません。どちらも既定では拒否され、何も実行されません。`measured` は拒否します。MF には測定してよいソースがないためです。検索記録は[証拠](evidence/README.md#mf-syntax-rule-violations-t0412)にあります。

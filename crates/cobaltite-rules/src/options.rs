@@ -2039,7 +2039,7 @@ fn refused(what: &str, why: &str) -> String {
 
 /// A directive or option whose behaviour no manual settles: `why`, the text of the place, with what the registry of
 /// behaviour no manual settles adds (unspecified/directives.toml, ledger T0361). Those points have no value a program
-/// could take (`points_of_directives_have_no_values` in the tests), so every level of the policy refuses them.
+/// could take (`points_without_values_are_refused_at_every_level` in tests/unspecified.rs), so every level of the policy refuses them.
 fn unsettled_why(decision: crate::unspecified::Decision, why: &str) -> String {
     match decision {
         crate::unspecified::Decision::Refuse(r) => r.with(why),
@@ -2085,7 +2085,7 @@ fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
         .iter()
         .filter(|p| !(p.arguments.is_empty() && matches!(p.name.as_str(), "COLOR" | "NOERRQ" | "ERRQ")))
         .map(|p| match p.name.as_str() {
-            "AUTOCLOSE" => refused(&format!("the option {} of \"window1\"", p.text), "as what ending the window syntax shows is not told"),
+            "AUTOCLOSE" => refused(&format!("the option {} of \"window1\"", p.text), "as Cobaltite does not yet end the window syntax at EXIT PROGRAM and show the screen again, which it asks for (BKUIUIWNSYS004)"),
             _ => refused(&format!("the option {} of \"window1\"", p.text), "as its pages name only COLOR, NOERRQ and AUTOCLOSE"),
         })
         .collect()
@@ -5273,7 +5273,8 @@ mod tests {
         let window1 = |text: &str, place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
         assert_eq!(window1("PREPROCESS\"window1\" COLOR NOERRQ ENDP NOSEG", Place::BeforeAll), [""; 0]);
         assert_eq!(window1("P(WINDOW1) ENDP NOPREPROCESS", Place::BeforeAll), [""; 0]);
-        assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll).len(), 1);
+        // AUTOCLOSE: told by its page (BKUIUIWNSYS004), not done yet; a limit of Cobaltite, not a point (UDI060 retired).
+        assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll), ["not supported: the option AUTOCLOSE of \"window1\", as Cobaltite does not yet end the window syntax at EXIT PROGRAM and show the screen again, which it asks for (BKUIUIWNSYS004)"]);
         assert_eq!(window1("PREPROCESS\"window1\" FOO", Place::BeforeAll).len(), 1);
         // PREPROCESS(cobsql) is read by crate::cobsql (qfm1742952511753), see tests/cobsql.rs.
         assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::BeforeAll), [""; 0]);
