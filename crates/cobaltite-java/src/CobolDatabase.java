@@ -2230,25 +2230,31 @@ final class CobolDatabase {
                     }
                     case "Copy", "Load" -> {
                         boolean load = op.op.equals("Load");
-                        // Up to the end of the source, without an error (13-10, 13-14).
-                        LobOp len = new LobOp("Length");
-                        len.handle = op.from;
-                        long left = Math.max(lob(len).count - (op.fromAt - 1), 0);
-                        long amount = Math.min(op.amount, left);
-                        // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives ORA-22289 (USQ008, measured
-                        // on Oracle Database Free 23.26.4), so it is called with the amount asked, which it refuses. An amount of 0 asked
-                        // of LOAD is sent as it is: LOADFROMFILE gives ORA-21560 for it, opened or not (PL/SQL Packages and Types
-                        // Reference 19, DBMS_LOB, GUID-25F5EE35; measured), the equivalent of LOAD (13-4), as oracle.rs does.
-                        boolean zero = load && op.amount == 0;
-                        if (load && amount == 0 && op.amount > 0) {
-                            LobOp open = new LobOp("IsOpen");
-                            open.handle = op.from;
-                            if (!lob(open).flag) {
-                                amount = op.amount;
+                        // An amount of 0 is sent as it is, before the length of the source is asked (of a file which does not exist that
+                        // fails): LOADFROMFILE and COPY give ORA-21560 for it, of a BFILE opened or not or of no file, into a row not locked
+                        // or a LOB opened READ ONLY (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-25F5EE35, GUID-092C14BA;
+                        // measured on Oracle Database Free 23.26.4, T0471, T0481), the equivalents (13-4), as oracle.rs does.
+                        long amount = op.amount;
+                        if (amount != 0) {
+                            // Up to the end of the source, without an error (13-10, 13-14).
+                            LobOp len = new LobOp("Length");
+                            len.handle = op.from;
+                            long left = Math.max(lob(len).count - (op.fromAt - 1), 0);
+                            long capped = Math.min(op.amount, left);
+                            // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives ORA-22289 (USQ008,
+                            // measured on Oracle Database Free 23.26.4), so it is called with the amount asked, which it refuses.
+                            boolean unopened = false;
+                            if (load && capped == 0) {
+                                LobOp open = new LobOp("IsOpen");
+                                open.handle = op.from;
+                                unopened = !lob(open).flag;
                             }
-                        }
-                        if (amount == 0 && !zero) {
-                            return LobDone.nothing();
+                            if (capped == 0 && !unopened) {
+                                return LobDone.nothing();
+                            }
+                            if (!unopened) {
+                                amount = capped;
+                            }
                         }
                         String text = load ? "BEGIN DBMS_LOB.LOADFROMFILE(:1, :2, :3, :4, :5); END;" : "BEGIN DBMS_LOB.COPY(:1, :2, :3, :4, :5); END;";
                         List<LobArg> lobs = List.of(new LobArg(op.to, kindOf(op.to)), new LobArg(op.from, kindOf(op.from)));

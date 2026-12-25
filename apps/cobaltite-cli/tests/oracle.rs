@@ -472,8 +472,8 @@ fn java_one_logged(name: &str, source: &Path, args: &[String], database: &Path, 
 /// second OPEN of a CLOB, which stays open. With the answers each is refused by default, and
 /// `measured` does the same as the database, `run` and Java alike, with a warning for each point.
 /// The first line of SQLERRMC is shown: a block of DBMS_LOB adds the lines of ORA-06512 after it.
-/// Then the errors which DBMS_LOB documents (T0471): ORA-21560 for LOAD of an amount of 0 and
-/// ORA-22289 for FILE CLOSE ALL with no BFILE open (13-4; DBMS_LOB GUID-25F5EE35, GUID-027FBE8C).
+/// Then the errors which DBMS_LOB documents (T0471, T0481): ORA-21560 for LOAD and COPY of an amount of 0 and
+/// ORA-22289 for FILE CLOSE ALL with no BFILE open (13-4; DBMS_LOB GUID-25F5EE35, GUID-092C14BA, GUID-027FBE8C).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn lob_points_measured_usq006_usq007_usq008() {
@@ -500,6 +500,9 @@ fn lob_points_measured_usq006_usq007_usq008() {
         "01 BF SQL-BFILE.",
         "01 CL SQL-CLOB.",
         "01 BL SQL-BLOB.",
+        "01 FNAME2 PIC X(20) VALUE \"nosuch.gif\".",
+        "01 BF2 SQL-BFILE.",
+        "01 CL2 SQL-CLOB.",
         "01 AMT PIC S9(9) COMP.",
         "01 N PIC S9(9) COMP.",
         "01 OFF PIC S9(9) COMP.",
@@ -657,6 +660,30 @@ fn lob_points_measured_usq006_usq007_usq008() {
         "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
         "EXEC SQL LOB FILE CLOSE ALL END-EXEC.",
         "PERFORM SHOW-CODE.",
+        // COPY and LOAD of an amount of 0 (T0481): ORA-21560 of DBMS_LOB.COPY too (GUID-092C14BA), also
+        // into a LOB opened READ ONLY, and of a file which does not exist; nothing is copied.
+        "EXEC SQL ALLOCATE :CL2 END-EXEC.",
+        "EXEC SQL SELECT C INTO :CL2 FROM CBL_LP WHERE K = 1",
+        "END-EXEC.",
+        "EXEC SQL LOB COPY :AMT FROM :CL2 TO :CL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB OPEN :CL READ ONLY END-EXEC.",
+        "EXEC SQL LOB COPY :AMT FROM :CL2 TO :CL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :CL END-EXEC.",
+        "EXEC SQL LOB OPEN :BL READ ONLY END-EXEC.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :BL END-EXEC.",
+        "EXEC SQL LOB COPY :AMT FROM :CL TO :CL2 END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL ALLOCATE :BF2 END-EXEC.",
+        "EXEC SQL LOB FILE SET :BF2 DIRECTORY = :DIR,",
+        "  FILENAME = :FNAME2 END-EXEC.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF2 INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :CL GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
     ];
     let lines: Vec<String> = procedure[..cut].iter().chain(errors.iter()).chain(procedure[tail..].iter()).map(|l| format!("           {l}")).collect();
     let source = format!(
@@ -669,9 +696,13 @@ fn lob_points_measured_usq006_usq007_usq008() {
     fs::write(&errors_program, source).unwrap();
     let zero = line(-21560, "ORA-21560: argument at position 3 is null, invalid, or out of range");
     let none_open = line(-22289, "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file o");
-    let expected = [zero.clone(), none_open, zero, format!("LENGTH{:>9}\n", 0), line(0, ""), format!("ISOPEN{:>9}\n", 0), line(0, "")].concat();
+    let copied = [zero.clone(), zero.clone(), zero.clone(), zero.clone(), zero.clone(), format!("LENGTH{:>9}\n", 5)].concat();
+    let expected = [zero.clone(), none_open, zero, format!("LENGTH{:>9}\n", 0), line(0, ""), format!("ISOPEN{:>9}\n", 0), line(0, ""), copied].concat();
     let ended = format!("exit Some(0)\n--- out\n{expected}--- errors\n");
-    for input in [&database, &answers] {
+    // The answers of LOBERRORS have the CLOB of CL2 too.
+    let errors_answers = work.join("loberrors.toml");
+    fs::write(&errors_answers, format!("{toml}[[sql]]\nstatement = \"SELECT C INTO :CL2 FROM CBL_LP WHERE K = 1\"\nrows = [[\"HELLO\"]]\n")).unwrap();
+    for input in [&database, &errors_answers] {
         let o = cobaltite().arg("run").args(options).arg("--input").arg(input).arg(&errors_program).current_dir(&work).output().unwrap();
         assert_eq!(shown(&o), ended, "run with {}", input.display());
         let java = java_one_logged("loberrors", &errors_program, &[], input, &work, None).unwrap_or_else(|e| panic!("{e}"));

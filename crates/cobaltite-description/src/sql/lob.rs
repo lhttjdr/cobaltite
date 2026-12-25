@@ -50,6 +50,17 @@ pub(super) struct Lob {
     freed: bool,
 }
 
+/// What a statement did to the session of the database (`Executing::session_changed`).
+#[derive(Clone, Copy)]
+pub(super) enum SessionChange {
+    /// CONNECT began one.
+    Began,
+    /// COMMIT or ROLLBACK ... RELEASE ended it (Pro*COBOL Programmer's Guide 10.2, 3-11).
+    Ended,
+    /// REQUEST BEGIN may have replaced it (26, 5.10).
+    Maybe,
+}
+
 #[derive(Clone, PartialEq)]
 enum Origin {
     /// ALLOCATE made it empty (13-5).
@@ -124,8 +135,8 @@ const LOB_OPENED: &str = "ORA-22293: LOB already opened in the same transaction"
 /// BFILE open (measured with NLS_LANG in AMERICAN, T0380).
 const NONE_OPEN: &str = "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB";
 
-/// The text of ORA-21560 which Oracle Database Free 23.26.4 gave for DBMS_LOB.LOADFROMFILE of an
-/// amount of 0, its third argument (measured with NLS_LANG in AMERICAN, T0380).
+/// The text of ORA-21560 which Oracle Database Free 23.26.4 gave for DBMS_LOB.LOADFROMFILE and COPY of an
+/// amount of 0, its third argument (measured with NLS_LANG in AMERICAN, T0380, T0481).
 const NO_AMOUNT: &str = "ORA-21560: argument at position 3 is null, invalid, or out of range";
 
 /// The ending of the error ORA-`code` of the database, with its SQLSTATE as with a database
@@ -341,18 +352,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         (self.context, database)
     }
 
-    /// A session of the database began (CONNECT) or ended (COMMIT or ROLLBACK ... RELEASE), when
-    /// `known`, or may have been replaced (REQUEST BEGIN): FILE CLOSE ALL gives ORA-22289 only in a
-    /// session in which no BFILE was opened (measured on Oracle Database Free 23.26.4, T0471: not
-    /// after a BFILE was opened and closed, nor after an OPEN which failed), so after REQUEST BEGIN
-    /// it is not known whether one was, if one was before.
-    pub(super) fn session_changed(&mut self, database: Option<String>, known: bool) {
+    /// A session of the database began (CONNECT), ended (COMMIT or ROLLBACK ... RELEASE) or may
+    /// have been replaced (REQUEST BEGIN): FILE CLOSE ALL gives ORA-22289 only in a session in which
+    /// no BFILE was opened (measured on Oracle Database Free 23.26.4, T0471: not after a BFILE was
+    /// opened and closed, nor after an OPEN which failed), so after REQUEST BEGIN it is not known
+    /// whether one was, if one was before; after RELEASE there is no session until CONNECT, and
+    /// FILE CLOSE ALL then is refused (T0481).
+    pub(super) fn session_changed(&mut self, database: Option<String>, change: SessionChange) {
         let key = self.file_session(database);
         let opened = self.session.files_opened.remove(&key);
-        if known {
-            self.session.files_unknown.remove(&key);
-        } else if opened {
-            self.session.files_unknown.insert(key);
+        match change {
+            SessionChange::Began => {
+                self.session.files_unknown.remove(&key);
+                self.session.files_released.remove(&key);
+            }
+            SessionChange::Ended => {
+                self.session.files_unknown.remove(&key);
+                self.session.files_released.insert(key);
+            }
+            SessionChange::Maybe if opened => {
+                self.session.files_unknown.insert(key);
+            }
+            SessionChange::Maybe => {}
         }
     }
 
@@ -417,21 +438,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// the row of a LOB of a table must be locked (13-5, 13-14). Of what ALLOCATE made empty,
     /// which is of no table, the manual does not say whether it can be changed.
     fn changed(&self, s: &Sql<M::Place>, h: &Host<M::Place>, what: &str) -> Done<(u64, usize)> {
-        let (handle, i) = self.internal(s, h, what)?;
+        let (handle, i) = self.changed_by_none(s, h, what)?;
         let lob = &self.session.lobs[i];
-        match &lob.origin {
-            Origin::Allocated => {
-                let text = format!("not supported: {}, as the LOB of {} is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
-                return wrong(refused_at(self.decide("USQ004"), text));
-            }
-            Origin::Table { locked: false, .. } => {
-                let text = format!("not supported: {}, as the row of the LOB of {} is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
-                return wrong(text);
-            }
-            _ => {}
+        if let Origin::Table { locked: false, .. } = &lob.origin {
+            let text = format!("not supported: {}, as the row of the LOB of {} is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
+            return wrong(text);
         }
         if lob.open == Some(false) {
             return self.lob_error(s, &format!("the LOB of {} is open READ ONLY", h.name), "13-15");
+        }
+        Ok((handle, i))
+    }
+
+    /// The target of COPY or LOAD of an amount of 0, which the database refuses with ORA-21560
+    /// before it looks at the lock of the row or at a LOB opened READ ONLY: DBMS_LOB.COPY and
+    /// LOADFROMFILE, the equivalents (13-4, Table 13-1), raise INVALID_ARGVAL for an amount below 1
+    /// (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-092C14BA, GUID-25F5EE35), and on
+    /// Oracle Database Free 23.26.4 did so rather than ORA-22920 or ORA-22294 (T0481). What ALLOCATE
+    /// made empty is still refused (USQ004): no statement gives the database such a LOB.
+    fn changed_by_none(&self, s: &Sql<M::Place>, h: &Host<M::Place>, what: &str) -> Done<(u64, usize)> {
+        let (handle, i) = self.internal(s, h, what)?;
+        if self.session.lobs[i].origin == Origin::Allocated {
+            let text = format!("not supported: {}, as the LOB of {} is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
+            return wrong(refused_at(self.decide("USQ004"), text));
         }
         Ok((handle, i))
     }
@@ -614,6 +643,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let from_at = self.offset(s, Self::role(l, LobRole::SourceAt))?;
                 let to_at = self.offset(s, Self::role(l, LobRole::TargetAt))?;
                 let (_, from) = self.internal(s, src, "COPY")?;
+                // An amount of 0: DBMS_LOB.COPY, the equivalent of COPY (13-4, Table 13-1), raises
+                // INVALID_ARGVAL, ORA-21560, for an amount below 1 (PL/SQL Packages and Types Reference
+                // 19, DBMS_LOB, GUID-092C14BA, GUID-4D20E628), and did so on Oracle Database Free
+                // 23.26.4, also into a row not locked or a LOB opened READ ONLY (T0481).
+                if amount == 0 {
+                    self.changed_by_none(s, dst, "COPY")?;
+                    return self.documented_error(s, 21560, NO_AMOUNT);
+                }
                 let (to_handle, to) = self.changed(s, dst, "COPY")?;
                 // It stops at the end of the source without an error (13-10).
                 let units: Vec<u32> = self.session.lobs[from].units.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
@@ -664,6 +701,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696): measured on Oracle
                 // Database Free 23.26.4, not when one was opened and closed since (T0471).
                 let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
+                // After RELEASE, which logs off (3-11), and before CONNECT there is no session, so
+                // there is nothing of ORA-22289 to give; what the database gives then the answers do
+                // not know (T0481).
+                if self.session.files_released.contains(&key) {
+                    return wrong(format!("not supported: {}, as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11) and no CONNECT followed: what the database gives for a statement then the description of the input does not say", short(&s.text)));
+                }
                 if self.session.files_unknown.contains(&key) {
                     return wrong(format!("not supported: {}, as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened, and the database gives ORA-22289 for FILE CLOSE ALL only in a session in which none was (PL/SQL Packages and Types Reference 19, DBMS_LOB), but whether that happened only the database knows", short(&s.text)));
                 }
@@ -721,10 +764,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // An amount of 0: DBMS_LOB.LOADFROMFILE, the equivalent of LOAD (13-4, Table 13-1),
                 // raises INVALID_ARGVAL, ORA-21560, for an amount below 1 (PL/SQL Packages and Types
                 // Reference 19, DBMS_LOB, GUID-25F5EE35, GUID-4D20E628), and did so on Oracle Database
-                // Free 23.26.4 with the BFILE opened or not: before ORA-22289 of one which is not open.
+                // Free 23.26.4 with the BFILE opened or not: before ORA-22289 of one which is not open,
+                // also of a file which does not exist, and into a row not locked or a LOB opened READ
+                // ONLY (T0481).
                 if amount == 0 {
                     self.file(s, file, handle)?;
-                    self.changed(s, dst, "LOAD")?;
+                    self.changed_by_none(s, dst, "LOAD")?;
                     return self.documented_error(s, 21560, NO_AMOUNT);
                 }
                 let (content, unopened) = self.open_file(s, file, handle, "LOAD", "LOADFROMFILE")?;

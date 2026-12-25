@@ -628,6 +628,26 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - PL/SQL Packages and Types Reference 19，DBMS_LOB（`reference/oracle/plsql-packages-19/DBMS_LOB.html`）：FILECLOSEALL 引发 UNOPENED_FILE "No file has been opened in the session"（GUID-027FBE8C）；数量小于 1 时 LOADFROMFILE 引发 INVALID_ARGVAL（GUID-25F5EE35），且只允许正的非零数量（Rules and Limits，GUID-4D20E628）；UNOPENED_FILE 为 22289，INVALID_ARGVAL 为 21560（Exceptions，GUID-35960696）。
   - 在 Oracle Database Free 23.26.4 上实测（任务容器，SQL\*Plus）：FILEOPEN 并 FILECLOSE 之后、再一次之后、FILEOPEN 失败（ORA-22288）之后以及 ROLLBACK 之后，FILECLOSEALL 都不报错；在 `lob_points_measured_usq006_usq007_usq008` 的程序中，关闭唯一打开的 BFILE 的 FILE CLOSE ALL 之后，第二次 FILE CLOSE ALL 也不报错。因此“opened in the session”就是字面意思。
   - Pro*COBOL 程序调用的 OCI 函数（OCILobLoadFromFile2、OCILobFileCloseAll）不在 `reference/` 中；指南列出的是 DBMS_LOB 例程，`run` 连接数据库时发送的也是它们。
+- **T0481（2026-12-25）**：以数量 0 执行 COPY 同样有文档记载，哪个错误先出现也已实测。
+  - PL/SQL Packages and Types Reference 19，DBMS_LOB，COPY Procedures（GUID-092C14BA）：数量小于 1 时引发 INVALID_ARGVAL；COPY() 是 LOB COPY 的对应例程（Pro*COBOL Programmer's Guide 10.2，13-4，Table 13-1）。
+  - 在 Oracle Database Free 23.26.4 上实测（任务容器，SQL\*Plus 中的 DBMS_LOB 块，每种情况都回滚）：
+
+    | 调用 | 结果 |
+    | --- | --- |
+    | COPY，数量 0，目标行已由 FOR UPDATE 加锁 | ORA-21560（position 3），目标不变 |
+    | COPY，数量 0，目标 LOB 以 READ ONLY 打开 | ORA-21560（position 3） |
+    | COPY，数量 2，目标 LOB 以 READ ONLY 打开 | ORA-22294 |
+    | COPY，数量 0，目标行未加锁 | ORA-21560（position 3） |
+    | COPY，数量 2，目标行未加锁 | ORA-22920 |
+    | COPY，数量 0，dest_offset 0 | ORA-21560（position 4） |
+    | LOADFROMFILE，数量 0，文件不存在 | ORA-21560（position 3） |
+    | LOADFROMFILE，数量 2，文件不存在 | ORA-22289（LOADFROMFILE） |
+    | LOADFROMFILE，数量 0，目标 LOB 以 READ ONLY 打开，BFILE 打开与否 | ORA-21560（position 3） |
+    | LOADFROMFILE，数量 2，目标 LOB 以 READ ONLY 打开，BFILE 已打开 | ORA-22294 |
+    | LOADFROMFILE，数量 0，目标行未加锁 | ORA-21560（position 3） |
+
+  - 所以数量 0 的检查先于加锁、打开模式和文件的检查；偏移量的检查在它之前，但 Cobaltite 已经拒绝偏移量 0。ORA-22294 和 ORA-22920 不在 DBMS_LOB 页面中，该页对写入以 READ ONLY 打开的 LOB 只说“an error is returned”（OPEN，Note），所以数量更大时应答仍拒绝这些情况。
+  - 带 RELEASE 的 COMMIT 或 ROLLBACK “logs off the database”（Pro*COBOL Programmer's Guide 10.2，3-11）。到下一个 CONNECT 之前的语句没有会话；应答在此拒绝 FILE CLOSE ALL，以前给出的是 ORA-22289。此时 SQLLIB 给出什么没有实测：预编译器不是允许的实测来源。
 - **`USQ055`，T0144 检索（2026-12-25）**：不带 AUTOCOMMIT 的 OpenESQL 运行正常结束时，没有被 COMMIT 或 ROLLBACK 结束的修改怎么处理。没有任何页面说明。
   - Visual COBOL 12.0 中含 "rolled back" 的 OpenESQL 页：ROLLBACK（gmp1742952484448）、SET AUTOCOMMIT（obl1742952483734）、SQLCLRTRANS（enc1742952483561）、OPTION（pdc1742951808147）、Embedded SQL statements（wmr1742952513950）、SAVEPOINT（xtr1742952483652）。都不涉及运行结束。
   - INIT（ibk1742952485065）：PROT "protects the database when an application terminates abnormally"，只针对异常结束。
