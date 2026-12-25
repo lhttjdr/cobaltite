@@ -7,9 +7,9 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0480-gc-literal-separator-rest
+branch: t0480-gc-literal-separator-rest
 depends: T0462
 claims: crates/cobaltite-grammars/kg, crates/cobaltite-parser (lexer/preprocessing), docs/todo.md, docs/{,zh/,ja/}dialects/compatibility-notes/README.md
 ---
@@ -33,3 +33,4 @@ Done: tests naming the page or the cobc measurement, golden full if grammar chan
 ## Result
 
 ## Notes for others
+- 2026-12-25 10:47 pm: dispatched code-first (box down; user 09:36 "派").

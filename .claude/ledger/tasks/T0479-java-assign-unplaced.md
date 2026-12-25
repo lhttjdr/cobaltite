@@ -7,11 +7,11 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0479-java-assign-unplaced
+branch: t0479-java-assign-unplaced
 depends:
-claims:
+claims: crates/cobaltite-java (file open, description [files]), its tests
 ---
 
 ## Brief
@@ -27,3 +27,4 @@ Found by T0447 (tasks/T0447-cobsql-cstop.md, Notes for others): run and compiled
 ## Result
 
 ## Notes for others
+- 2026-12-25 10:47 pm: dispatched code-first (box down; user 09:36 "派").

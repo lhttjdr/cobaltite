@@ -7,11 +7,11 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0477-invoked-elsewhere
+branch: t0477-invoked-elsewhere
 depends: T0476
-claims:
+claims: crates/cobaltite-semantics (INVOKED checks), its tests, docs OO MF page
 ---
 
 ## Brief
@@ -28,3 +28,4 @@ From T0476 (tasks/T0476-invoked-as-point.md, Open): check still accepts INVOKED 
 
 ## Notes for others
 - 2026-12-25 09:57 pm: from T0476 review: run executes an ordinary MF program with INVOKED in its header (missing refusal) - priority within this task. Source: tasks/T0476-invoked-as-point.md
+- 2026-12-25 10:47 pm: dispatched code-first (box down; user 09:36 "派").
