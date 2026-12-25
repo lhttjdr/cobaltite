@@ -1,6 +1,7 @@
 id: ignoring-phrase-1_guid-747d3026-f133-407c-8bd8
 page: JSON PARSE Statement, ignoring-phrase-1, of the English pages of Visual COBOL 11.0 (rO5PKRtYxXpyRfrc_2cbqw) and 12.0 (5REaL_eZtlBY1RU2381z3w)
 versions: 11.0-12.0
+# 11.0 (Japanese): JSON PARSE 文 (GUID-B0078DBA) of Enterprise Developer and Visual COBOL 11.0 in Japanese draws GUID-680B224B, GUID-2EF825BF and GUID-003D2E80 alone, the pictures of 9.0 and 10.0, without this phrase; the claim rests on the English page of 11.0 named above, read 2026-12-25 (T0394)
 place: procedure
 template: JSON PARSE ID1 INTO ID2 IGNORING {}.
 icons: ENT MF | the line of icons of the page

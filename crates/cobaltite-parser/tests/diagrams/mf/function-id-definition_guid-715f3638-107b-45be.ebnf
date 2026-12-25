@@ -1,6 +1,7 @@
 id: function-id-definition_guid-715f3638-107b-45be
 page: The Function-ID Paragraph, format 1 (definition), of the English pages of Visual COBOL 11.0 (pGuK4yNfxUV0fMzdUZq4Cw) and 12.0 (JrYtsZRwwNWhagbXKWHN8Q)
 versions: 11.0-12.0
+# 11.0 (Japanese): HRLHLHPDFX08 of Enterprise Developer and Visual COBOL 11.0 in Japanese draws the paragraph without the clauses (HRLHLHPDFX16IMG, its own spec); the claim of this picture rests on the English page of 11.0 named above, read 2026-12-25 (T0394)
 place: source
 template: {}.
 template: PROCEDURE DIVISION.

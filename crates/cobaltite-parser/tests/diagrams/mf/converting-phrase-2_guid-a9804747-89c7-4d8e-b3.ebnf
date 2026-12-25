@@ -1,6 +1,7 @@
 id: converting-phrase-2_guid-a9804747-89c7-4d8e-b3
 page: JSON GENERATE Statement, converting-phrase 2, of the English pages of Visual COBOL 11.0 (c5hUvFM3~REdTprn24lLIg) and 12.0 (bo4qNheOXKz7ZQdSPlaI1g)
 versions: 11.0-12.0
+# 11.0 (Japanese): JSON GENERATE 文 (GUID-EA039140) of Enterprise Developer and Visual COBOL 11.0 in Japanese draws GUID-AB420206, GUID-27D6C615, GUID-DEEDFECB and GUID-6AA73D32 alone, the pictures of 9.0 and 10.0, without this phrase; the claim rests on the English page of 11.0 named above, read 2026-12-25 (T0394)
 place: procedure
 template: JSON GENERATE ID1 FROM ID2 CONVERTING {}.
 icons: ENT MF | the line of icons of the page
