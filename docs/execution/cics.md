@@ -475,6 +475,15 @@ quotes go onto the screen as their bytes are in the file.
 - Tests `macros_in_shift_jis_and_euc_jp_dfhp3cf` and `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`
   (crates/cobaltite-description), `cics_names_mapset_*` (crates/cobaltite-interp).
 
+A mapset in ISO-2022-JP is read by its characters, not by its bytes alone, as each of its bytes is one of ASCII: 日 is ESC $ B, F| and ESC ( B (WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder").
+
+- A byte of a kanji or of an escape sequence is no quote, comma or letter: `INITIAL='挨穐'` (ESC $ B 0' 0, ESC ( B) is one text.
+- A kanji outside quotes or in `XINIT` is refused as not ASCII, naming it and its bytes.
+- Refused as for a character in columns 71 and 72 (`UCI001`): an escape sequence in column 72, and columns 1 to 71 which end after ESC $ B, not after ESC ( B.
+- Refused as a cut character (`UCI002`): `LENGTH` which cuts an escape sequence, named as such, and `LENGTH=5` on `'日本'`, which keeps ESC $ B and 日 without the ESC ( B which ends them.
+- A program whose source is read in another encoding cannot send an `INITIAL` with kanji, as for any other encoding.
+- Tests `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`, `column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`, `kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1` and `initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf` (crates/cobaltite-description), `points_no_manual_settles_dfhp473` and `cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf` (crates/cobaltite-interp).
+
 Other macros, such as `COPY`, are errors, as are the errors of the messages:
 
 - no label on DFHMSD or DFHMDI;

@@ -180,6 +180,24 @@ fn run_time_names_assign_bytes_not_utf8_on_unix_bkfhfhnameu002() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// On UNIX a name in ISO-2022-JP whose kanji has the byte X'2F', the separator of UNIX, is refused when OPEN maps it
+/// (BKFHFHNAMEU002), naming the file, before anything is opened: 渥 is ESC $ B 0/ ESC ( B (WHATWG Encoding Standard
+/// 12.2.1), which UNIX would take as the folder ESC $ B 0 and the file ESC ( B.
+#[cfg(unix)]
+#[test]
+fn run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002() {
+    let dir = folder("iso2022", "ISO-2022-JP");
+    let select = format!("\"{}/渥.dat\"", dir.display());
+    let shown = shown(&[&writer(&select, "")], "ISO-2022-JP");
+    let expected = format!(
+        "not supported: the file {}/渥.dat, a character of whose name has the byte X'2F' among its bytes, which UNIX takes as the separator of folders",
+        dir.display()
+    );
+    assert!(shown.starts_with(&expected), "{shown}");
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "only the folder 日本");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A value of an environment variable with bytes which are no character of the encoding is refused when OPEN
 /// maps the name of the file with it, naming the variable, the file and the bytes.
 #[test]

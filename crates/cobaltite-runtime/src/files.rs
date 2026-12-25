@@ -1828,6 +1828,21 @@ mod tests {
         let quoting = crate::configuration::Configuration { quote: '|', ..Default::default() };
         let quoted = join(&[b"|", &sun, b" x|"]);
         assert_eq!(assigned_os_path_on(&quoted, by_name, &values(vec![]), &names, &quoting, true), Ok(os(&join(&[&sun, b" x"])).into()));
+        // 渥 is ESC $ B 0/ ESC ( B: its byte X'2F' is the separator of UNIX, so a path which keeps it is refused,
+        // naming the file in characters; one whose element 渥 a variable dd_渥 replaces (BKFHFHNAMEU002) is not.
+        let atsui = iso("渥");
+        assert_eq!(atsui, b"\x1B$B0/\x1B(B");
+        let refused = assigned_os_path_on(&join(&[b"/data/", &atsui, b".dat"]), mapping, &values(vec![]), &names, &plain, true);
+        assert_eq!(
+            refused,
+            Err(Unlocated::Refused(
+                "not supported: the file /data/渥.dat, a character of whose name has the byte X'2F' among its bytes, which UNIX takes as the \
+                 separator of folders; no page tells how such a name is given to UNIX"
+                    .into()
+            ))
+        );
+        let dd = values(vec![(join(&[b"dd_", &atsui]), b"/data".to_vec())]);
+        assert_eq!(assigned_os_path_on(&join(&[&atsui, b"/x.dat"]), mapping, &dd, &names, &plain, true), Ok("/data/x.dat".into()));
     }
 
     /// The procedure of filename mapping by the version (see [`MappingVersion`]): every element in BKFHFHNAMEU002 of
@@ -2474,6 +2489,17 @@ fn assigned_os_path_on(
     let search = Search { searched, present: &present };
     let configured = |ch: char| (names.bytes_of)(ch).map_or_else(|| ch.to_string(), |b| text(&b));
     match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable, &search) {
+        // A character of ISO-2022-JP can have the byte X'2F' (渥 is ESC $ B 0/ ESC ( B, WHATWG Encoding Standard 12.2.1),
+        // which the mapping takes as part of the character but UNIX as the separator of folders: the name would be
+        // another file, and no page tells how such a name is given to UNIX.
+        Ok(path) if cfg!(unix) && path.to_str().is_some_and(|t| t.contains(char::from_u32(0x100 + 0x2F).expect("U+012F"))) => {
+            // Shown whole in the characters of its bytes, as its escape sequences are ASCII.
+            let shown = (names.shown)(&bytes_of(&path.to_string_lossy()));
+            Err(Unlocated::Refused(format!(
+                "not supported: the file {shown}, a character of whose name has the byte X'2F' among its bytes, which UNIX takes \
+                 as the separator of folders; no page tells how such a name is given to UNIX"
+            )))
+        }
         Ok(path) => os(&path).ok_or_else(|| {
             let shown = shown_bytes(&path.to_string_lossy(), names.shown);
             Unlocated::Refused(format!("not supported: the file {shown}, whose name is not UTF-8, which Windows needs"))

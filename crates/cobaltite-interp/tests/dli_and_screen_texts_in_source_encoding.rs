@@ -160,6 +160,20 @@ fn screen_keys_refused_guid_12d27cd2() {
     }
 }
 
+/// ACCEPT of fields on the screen in a program whose source is read in ISO-2022-JP is refused before anything is
+/// typed: 日 of the item is ESC $ B F| ESC ( B (WHATWG Encoding Standard 12.2.1), whose escape sequences take no place
+/// on the screen, and GUID-12D27CD2 tells only of the bytes of the code of each character, not where the cursor goes
+/// over an escape sequence or what typing over one does.
+#[test]
+fn screen_keys_in_iso_2022_jp_refused_guid_12d27cd2() {
+    let source = program("01 A PIC X(8) VALUE '日'.", "", "", "    ACCEPT A AT 0101\n    DISPLAY 'ACCEPTED' AT 0201\n    STOP RUN.");
+    let (out, result) = outcome("keys = ['x{Enter}']\n", &source, "ISO-2022-JP");
+    let error = result.unwrap_err();
+    let expected = "not supported: ACCEPT of fields on the screen, as the source of the program is read in ISO-2022-JP: a character beyond ASCII \
+                    is bytes of ASCII after an escape sequence, which takes no place on the screen";
+    assert!(error.contains(expected) && error.contains("(GUID-12D27CD2)") && !out.contains("ACCEPTED"), "{error}\n{out}");
+}
+
 /// No part of a character of Shift_JIS stays in an item typed on the screen (GUID-12D27CD2): '日本{Delete}' leaves
 /// '日', not X'93FA9620'; x typed over 表 of '表CD' and then Backspace bring back '表CD'; an insert into 'ABCD表' drops
 /// all of 表 which it pushes beyond the end.

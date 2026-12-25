@@ -219,6 +219,23 @@ fn assign_japanese_file_names_bkfhfhnameu002() {
     check("names-assign-bad", &[&writer("V", "    MOVE X\"81FD\" TO V")], "Shift_JIS");
 }
 
+/// A literal file name beyond ASCII in a program read in ISO-2022-JP, whose kanji are bytes of ASCII after
+/// ESC $ B (WHATWG Encoding Standard 12.2.1), is refused when the program is translated, before it runs:
+/// `Cobol.nameOf` has no decoder of ISO-2022-JP, and the interpreter gives the file system those bytes
+/// (`run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002`), not the UTF-8 which the JVM would make
+/// of the characters (BKFHFHNAMEU002). A name of ASCII is translated.
+#[test]
+fn assign_file_names_in_iso_2022_jp_refused_bkfhfhnameu002() {
+    for name in ["日本/データ.txt", "渥.dat"] {
+        let errors = with_rules(on_unix(), || with_encoding("ISO-2022-JP", || translated_together(&[writer(&format!("\"{name}\""), "")], Dialect::MicroFocus)))
+            .map(|_| ())
+            .unwrap_err();
+        let expected = "not supported in Java: the name to which is assigned the file F, read in ISO-2022-JP when the program runs: Cobol.nameOf reads only";
+        assert!(errors.iter().any(|e| e.contains(expected)), "{name}: {errors:?}");
+    }
+    assert!(with_rules(on_unix(), || with_encoding("ISO-2022-JP", || translated_together(&[writer("\"data.txt\"", "")], Dialect::MicroFocus))).is_ok());
+}
+
 /// An environment variable which the program sets with DISPLAY UPON ENVIRONMENT-NAME and
 /// ENVIRONMENT-VALUE (HRLHLHPDF80D) maps the name of a file (BKFHFHNAMEU002) before one of the system,
 /// as in the interpreter (`run_time_names_assign_japanese_file_names_bkfhfhnameu002`): dd_フォルダ, a
