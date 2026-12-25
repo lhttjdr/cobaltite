@@ -5,16 +5,16 @@ owner: manual-researcher
 priority: high
 size: M
 estimate_h: 2
-actual_min: 32
+actual_min: 35
 progress: 100
-state: review
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0592-dialect-rm-bs2000
 branch: t0592-dialect-rm-bs2000
 depends:
 started: 2026-12-25 23:46
-updated: 2026-12-26 00:18
+updated: 2026-12-26 00:26
 finished: 2026-12-26 00:18
-commits: [cda76ccf9]
+commits: [cda76ccf9, 35b59d94b, 5d47c93a4]
 claims: docs/evidence (MF dialects), docs/dialects/compatibility-notes/diagrams.md
 ---
 
@@ -24,6 +24,8 @@ From T0579 (tasks/T0579-todo-refs-in-code.md, Result): 574 MF spec reasons cite 
 
 ## Time
 - 2026-12-25 23:46 → 2026-12-26 00:18 manual-researcher (32 min)
+- 2026-12-26 00:23 → 2026-12-26 00:26 manual-researcher (3 min)
+- 2026-12-26 00:20 → 2026-12-26 00:25 reviewer (5 min, review)
 
 ## Log
 
@@ -34,6 +36,7 @@ From T0579 (tasks/T0579-todo-refs-in-code.md, Result): 574 MF spec reasons cite 
 - 2026-12-26 00:10 manual-researcher: browser search (Playwright MCP): Google 429 /sorry/, DuckDuckGo html+lite image challenge (not bypassed), duckduckgo.com empty, Bing cn no results / en off-topic; Yahoo! JAPAN worked (EN/JA/ZH queries): found the Fujitsu BS2000 COBOL85 V2.3 manuals (stored), VC 6.0 readme fix #26440, nothing naming the IBMCOMP subset flags. RM/COBOL UG 12 p.315 (BINARY-ALLOCATION 2/4/8/16), App. C p.462 (COMP digits 00h-09h, sign 0Ch/0Dh), LR 12 p.139 (SYNC even byte).
 - 2026-12-26 00:15 manual-researcher: stored 27 ED 12.0 pages, 7 VC 11.0 ja pages, 2 Fujitsu PDFs (reference/README rows + 36 SHA256SUMS lines; outside claims but required by the brief); docs/evidence micro-focus.md + README.md en/zh/ja; one pointer sentence in diagrams.md en/zh/ja.
 - 2026-12-26 00:17 manual-researcher: EC2 `cargo test --locked -p cobaltite-rules --test manual_pages` → 3/3 passed; EC2 dir w/t0592 deleted; commit cda76ccf9. progress 100% = all brief steps done.
+- 2026-12-26 00:25 manual-researcher: review fixes (en/zh/ja): "most blockers" of RM (FILETYPE"21" formats not described); COMP"UNPACKED" row quotes zms1742952256573 in full (one digit per byte, trailing sign byte = RM UG 12 App. C layout), only byte values open; commit 35b59d94b; merged origin/main (docs/todo.md deleted) clean as 5d47c93a4. No build needed (no new page IDs).
 ## Result
 
 Commit cda76ccf9 on t0592-dialect-rm-bs2000 (docs + reference rows only, no code).
@@ -58,3 +61,6 @@ Open: the flags of the IBMCOMP subset are not named anywhere (inferred from sjz 
 ## Notes for others
 - 2026-12-25 23:47 pm: dispatched (manual-researcher creates worktree t0592-dialect-rm-bs2000).
 - 2026-12-26 00:20 pm: cda76ccf9; review dispatched; split R1-R6/B1 to become tasks.
+- 2026-12-26 00:25 reviewer: review of cda76ccf9: PASS. Checked: 36 SHA256SUMS lines match the files in the main checkout's reference/ (sha256sum -c, 36/36 OK; reference/* is gitignored, so nothing over 2 MB is committed: the two Fujitsu PDFs, 2.1 and 2.3 MB, are on disk only); each stored page has a sources.tsv row; README rows give docs-be.rocketsoftware.com, amc.rocketsoftware.co.jp and bs2manuals.ts.fujitsu.com/download/manual/1135, 1136 (owner sites); cited IDs verified in stored files (HRCDRHCDIR2P x37, GUID-FFB75D4D x21, BYTE-LENGTH on HRLHLHDSNI01U905 from 4.0 only, ALIGN"4" without NOFASTINIT in 2.3U1/U2, ALIGN"4 FIXED"+NOFASTINIT in 3.0, quotes of rmz/sjz/byc/fhc/sej); pdftotext: no BYTE-LENGTH in the Fujitsu reference manual; en/zh/ja same structure (122 added lines each), anchors resolve, CJK spacing clean; no todo.md added; no code, no support claim, no compatibility-table change (correct: support unchanged). Non-blocking: (1) the lead of micro-focus.md#mf-dialect-rm-bs2000 says "the blockers of RM can be cleared from the manuals" while its own table says the FILETYPE"21" file formats are not described and COMP"UNPACKED" is only "perhaps": "most blockers" would be exact (en/zh/ja); (2) the COMP"UNPACKED" row quotes only "display representation" of zms1742952256573, whose next words are "one decimal digit per byte with a trailing sign byte if the data item is signed", the RM UG 12 App. C layout; only the byte values (00h-09h vs display digits) remain to reconcile; (3) GUID-6B17F40E (ED 2.2 U2) is a search hit, not stored: fine as a search record; (4) branch base 6fd56164c predates the T0578/T0579 merge: check at batch merge.
+- 2026-12-26 00:24 pm: review PASS; two optional doc wording fixes + merge of main sent to author; then ready-to-merge (batch 276).
+- 2026-12-26 00:26 pm: 35b59d94b+5d47c93a4 verified; ready-to-merge at 5d47c93a4 (batch 276).

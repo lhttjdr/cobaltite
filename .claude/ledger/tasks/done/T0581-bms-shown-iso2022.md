@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 25
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0581-bms-shown-iso2022
 branch: t0581-bms-shown-iso2022
 depends: T0567
@@ -42,3 +42,4 @@ Commit 9e92dd2ec on t0581-bms-shown-iso2022. (1) bms.rs Screen::shown: each fiel
 - 2026-12-25 23:41 pm: dispatched from origin/main 91307ac59.
 - 2026-12-26 00:07 pm: 9e92dd2ec verified; review dispatched. SYMBOLLIST unescape and compiled UCI001/UCI002 case → T0593.
 - 2026-12-26 00:09 pm: review PASS (a1f7ef2b2fea6bf9c); ready-to-merge at 9e92dd2ec (batch 275).
+- 2026-12-26 00:40 pm: merged in batch 275 (main 38dfd64b1).

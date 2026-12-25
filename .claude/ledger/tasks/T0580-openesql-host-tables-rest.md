@@ -7,9 +7,9 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0580-openesql-tables-exec
+branch: t0580-openesql-tables-exec
 depends: T0512 T0576
 claims: crates/cobaltite-description sql/odbc + to_odbc.rs, cobaltite-interp sql (OpenESQL), docs/using/input/openesql.md
 ---
@@ -27,3 +27,4 @@ Left open by T0512 (tasks/T0512-openesql-host-tables-types.md, Result/Open): hos
 ## Result
 
 ## Notes for others
+- 2026-12-26 00:40 pm: dispatched from origin/main 38dfd64b1.

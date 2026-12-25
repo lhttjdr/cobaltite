@@ -9,7 +9,7 @@ actual_min: 61
 progress: 100
 started: 2026-12-25 23:14
 finished: 2026-12-26 00:18
-state: review
+state: merged
 worktree: ../koopa-rs-t0582-oracle-connect
 branch: t0582-oracle-connect
 depends:
@@ -40,6 +40,7 @@ In batch 271b the cli Oracle suite failed twice (2, then 11 tests) with SQLCODE 
 - 2026-12-26 00:01 reviewer: review of 33ef98ef7 -> MUST-FIX 1: tools/oracle-test.sh `logged[$c]=$(listener_log "$c" | wc -l)` under set -euo pipefail aborts silently before any cargo test when a listed container is absent (COBALTITE_ORACLE_JA16SJIS=<connect string> without local container $sjis, a documented mode); the final V$RESOURCE_LIMIT pipeline likewise (exit code replaced, no message). Citations verified (GUID-B757AF80 Modifiable No; GUID-F589A896 exclusive lock + UNLIMITED remedy); oracle-db.sh raise idempotent and fails loud; docs en/zh/ja, anchors, CJK spacing, trailer OK. Doubts in the review report (~12 min).
 - 2026-12-26 00:12 procobol-engineer: review fix (uncommitted): the report is two functions called with `|| true` (errexit off inside), only for containers of the slot that run here (docker inspect), `declare -A logged=()` (an empty declared array was unbound under set -u: found by the unit check); oracle-db.sh: lock note (the raise restarts the instance, so it runs under the slot lock which oracle-test.sh and the merge test hold; the script takes none, as taking it would deadlock under oracle-test.sh), docker rm -f hint on a failed start. Unit check on EC2 with absent containers and a failing docker exec: report prints, script exit 7 kept. Two real runs started (normal; COBALTITE_ORACLE_JA16SJIS=dummy connect string).
 - 2026-12-26 00:18 procobol-engineer: committed 3b266954c (also docs en/zh/ja: report only on the slot's local containers, never stops the run or changes the exit code). Runs, task slot KEEP=1: (a) JA16SJIS=start: exit 0, description 74+13, cli oracle 35/35, oracle_sjis 8/8, report printed, 0 refusals, max processes 125/400; (b) COBALTITE_ORACLE_JA16SJIS=//localhost:1599/NONE: cargo ran, cli oracle 35/35, the JA16SJIS cases failed on the dummy as they must (description 4, oracle_sjis 8), exit 1 = the tests' code, report printed. Unit check: absent containers + failing docker exec, script exit 7 kept. ec2.md line removed, box left up.
+- 2026-12-26 00:21 reviewer: re-review of 3b266954c (33ef98ef7..3b266954c) -> PASS. The report functions are called with `|| true`, so errexit is off inside them and a missing or failing container cannot stop the run or change `exit $failed`. Only running slot containers are covered (docker inspect); `declare -A logged=()` and `${!logged[@]}` are safe under set -u on bash 5. oracle-db.sh now has the lock comment and the `docker rm -f` hint on both failure paths; databases.md changed in en/zh/ja, CJK spacing OK, trailer OK. Remaining doubts (not must-fix): log rotation could hide refusals; non-KEEP runs restart the instance each time (~6 min).
 
 ## Result
 
@@ -56,3 +57,5 @@ In batch 271b the cli Oracle suite failed twice (2, then 11 tests) with SQLCODE 
 - 2026-12-25 23:58 pm: 33ef98ef7 verified; review dispatched. PM decision: no program-level CONNECT checks (the listener report names refused CONNECTs; SQLCA-use points stay as they are). PM adds the refusal grep to full-merge4.sh after batch 274 finishes.
 - 2026-12-26 00:00 pm: review must-fix (oracle-test.sh report can exit silently under set -e) sent back with the cheap doubts.
 - 2026-12-26 00:20 pm: 3b266954c verified (clean); re-review sent to af0af7e041e4f032b.
+- 2026-12-26 00:21 pm: re-review PASS; ready-to-merge at 3b266954c (batch 275).
+- 2026-12-26 00:40 pm: merged in batch 275 (main 38dfd64b1).
