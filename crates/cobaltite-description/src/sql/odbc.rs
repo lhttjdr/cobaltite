@@ -165,9 +165,10 @@ pub trait Odbc {
     /// SQLExecute of the statement prepared as `name`, with a `?` for each parameter: as
     /// [`Odbc::execute`], and whether a result set gave a row, which is discarded with the rest.
     fn execute_prepared(&mut self, name: &str, params: &[Param]) -> Odbced<(Called, bool)>;
-    /// As [`Odbc::open`], for a cursor which scrolls as `scrolling` asks; a driver which does not
-    /// take that, or takes it with another value (01S02), is refused before the query runs.
-    fn open_scrolling(&mut self, cursor: &str, text: &str, params: &[Param], scrolling: Scrolling) -> Odbced<Called>;
+    /// As [`Odbc::open`], for a cursor opened as `how` asks: the attributes are set before the query
+    /// runs, and a driver which does not take one, or takes it with another value (01S02), is refused
+    /// before the query runs.
+    fn open_as(&mut self, cursor: &str, text: &str, params: &[Param], how: &Opening) -> Odbced<Called>;
     /// The row of an open cursor which SQLFetchScroll gives for `orientation`, `None` when there is
     /// none there.
     fn fetch_scroll(&mut self, cursor: &str, orientation: Orientation) -> Odbced<(Option<Vec<Column>>, Called)>;
@@ -176,30 +177,74 @@ pub trait Odbc {
     /// The columns of the result set of the statement prepared as `name`, as SQLDescribeCol gives
     /// them, for DESCRIBE and PREPARE INTO.
     fn described(&self, name: &str) -> Odbced<Vec<Described>>;
+    /// The scroll options other than FORWARD which the driver of the current connection supports
+    /// (SQL_SCROLL_OPTIONS of SQLGetInfo), in the order KEYSET, DYNAMIC, STATIC.
+    fn scroll_options(&self) -> Odbced<Vec<Scrolling>>;
+    /// The optimistic concurrencies which the driver of the current connection supports for a cursor
+    /// which scrolls as `scrolling` says, or only goes forward (SQL_..._CURSOR_ATTRIBUTES2 of
+    /// SQLGetInfo), in the order OPTCC, OPTCCVAL.
+    fn optimistic(&self, scrolling: Option<Scrolling>) -> Odbced<Vec<Concurrent>>;
+    /// The connection where the cursor is open, and the cursor name of ODBC which it was given.
+    fn cursor_of(&self, cursor: &str) -> Option<(String, Option<String>)>;
 }
 
-/// How a cursor scrolls, which the driver is asked for before its query runs: SCROLL is "a scroll
-/// option, other than FORWARD, that is supported by the driver", which SQL_ATTR_CURSOR_SCROLLABLE
-/// asks for; KEYSET, DYNAMIC and STATIC are those cursor types of ODBC (DECLARE CURSOR,
-/// vrs1742952484075 of Visual COBOL 12.0).
+/// How a cursor is opened: the attributes which the driver is asked for before its query runs
+/// (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0; BEHAVIOR, HRDBRHSQLO08), and the cursor
+/// name of ODBC, which OpenESQL makes that of the COBOL cursor (UPDATE (Positioned),
+/// bmh1742952517431).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Opening {
+    pub scrolling: Option<Scrolling>,
+    pub concurrency: Option<Concurrent>,
+    /// SQL_ATTR_CURSOR_SENSITIVITY: SQL_SENSITIVE for `true`, SQL_INSENSITIVE for `false`.
+    pub sensitive: Option<bool>,
+    pub name: Option<String>,
+}
+
+/// A cursor type of ODBC which scrolls: KEYSET, DYNAMIC and STATIC are those of DECLARE CURSOR and
+/// of RO_CURSOR and UPD_CURSOR, "standard ODBC types" (vrs1742952484075 of Visual COBOL 12.0,
+/// BKDBDBESQL08F004, BKDBDBESQL08F006).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scrolling {
-    Scrollable,
     Keyset,
     Dynamic,
     Static,
 }
 
 impl Scrolling {
-    /// The scroll option which DECLARE CURSOR names.
-    pub fn of(option: &str) -> Option<Scrolling> {
-        match option {
-            "SCROLL" => Some(Scrolling::Scrollable),
-            "KEYSET" => Some(Scrolling::Keyset),
-            "DYNAMIC" => Some(Scrolling::Dynamic),
-            "STATIC" => Some(Scrolling::Static),
-            _ => None,
+    pub fn name(self) -> &'static str {
+        match self {
+            Scrolling::Keyset => "KEYSET",
+            Scrolling::Dynamic => "DYNAMIC",
+            Scrolling::Static => "STATIC",
         }
+    }
+}
+
+/// A concurrency of ODBC which a cursor is asked for: LOCK is SQL_CONCUR_LOCK, OPTCC
+/// SQL_CONCUR_ROWVER and OPTCCVAL SQL_CONCUR_VALUES, "standard ODBC types" (BKDBDBESQL08F005).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Concurrent {
+    Lock,
+    OptCc,
+    OptCcVal,
+}
+
+impl Concurrent {
+    pub fn name(self) -> &'static str {
+        match self {
+            Concurrent::Lock => "LOCK",
+            Concurrent::OptCc => "OPTCC",
+            Concurrent::OptCcVal => "OPTCCVAL",
+        }
+    }
+}
+
+/// What an error of the driver manager said, for a message.
+pub fn why(e: &OdbcError) -> String {
+    match e {
+        OdbcError::Refused(why) => why.clone(),
+        OdbcError::Driver(d) => d.first().map_or("without a diagnostic record".to_string(), |d| format!("SQLSTATE {}, {}", d.state, d.message)),
     }
 }
 

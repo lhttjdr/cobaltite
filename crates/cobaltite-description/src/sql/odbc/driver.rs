@@ -6,11 +6,17 @@ use std::collections::{HashMap, HashSet};
 use std::ptr::null_mut;
 
 use odbc_sys::{
-    AttrOdbcVersion, CDataType, CompletionType, ConnectionAttribute, DriverConnectOption, EnvironmentAttribute, FetchOrientation, FreeStmtOption, HDbc, HStmt, Handle, HandleType, Len,
+    AttrOdbcVersion, CDataType, CompletionType, ConnectionAttribute, DriverConnectOption, EnvironmentAttribute, FetchOrientation, FreeStmtOption, HDbc, HStmt, Handle, HandleType, InfoType, Len,
     Nullability, ParamType, Pointer, SqlDataType, SqlReturn, StatementAttribute, ULen, NULL_DATA,
 };
 
-use super::{Called, Changes, Column, ColumnKind, Described, Diagnostic, Odbc, OdbcError, Odbced, Orientation, Param, Scrolling};
+use super::{Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnostic, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Scrolling};
+
+// SQLSetCursorName of ODBC 1.0 and later ("SQLSetCursorName", ODBC 3 reference), which odbc-sys does not
+// declare; the library of the driver manager, which odbc-sys links, has it.
+extern "system" {
+    fn SQLSetCursorName(statement: HStmt, name: *const u8, length: i16) -> SqlReturn;
+}
 
 /// The parameters of a statement, which the driver reads from where they are bound.
 struct Bound {
@@ -21,6 +27,8 @@ struct Bound {
 struct Cursor {
     statement: HStmt,
     connection: String,
+    /// The cursor name of ODBC which it was given.
+    name: Option<String>,
     kinds: Vec<ColumnKind>,
     _params: Bound,
 }
@@ -185,6 +193,17 @@ impl Driver {
         }
     }
 
+    /// A 32-bit value of SQLGetInfo of the current connection.
+    fn info(&self, kind: InfoType) -> Odbced<u32> {
+        let name = self.current.clone().ok_or_else(|| OdbcError::Refused("no connection".into()))?;
+        let dbc = self.connections[&name];
+        let mut value = 0u32;
+        // SAFETY: the buffer is a u32, as SQLGetInfo writes for these types.
+        let r = unsafe { odbc_sys::SQLGetInfo(dbc, kind, &mut value as *mut u32 as Pointer, 4, null_mut()) };
+        checked(r, HandleType::Dbc, dbc.as_handle())?;
+        Ok(value)
+    }
+
     /// Binds the parameters, which stay where they are until the statement is freed.
     fn bind(statement: HStmt, params: &[Param]) -> Odbced<Bound> {
         let mut bound = Bound { buffers: Vec::with_capacity(params.len()), lengths: vec![0; params.len()] };
@@ -251,28 +270,44 @@ impl Driver {
 
     /// Executes `text` on a new statement, which the caller frees.
     fn executed(&self, text: &str, params: &[Param]) -> Odbced<(HStmt, String, Bound, Called)> {
-        self.executed_scrolling(text, params, None)
+        self.executed_as(text, params, None)
     }
 
-    /// As `executed`, with the statement made to scroll as `scrolling` asks before it runs: a
-    /// driver which does not take that, or takes it with another value (SQL_SUCCESS_WITH_INFO,
-    /// 01S02 "Option value changed" of SQLSetStmtAttr in the ODBC 3 reference), is refused.
-    fn executed_scrolling(&self, text: &str, params: &[Param], scrolling: Option<Scrolling>) -> Odbced<(HStmt, String, Bound, Called)> {
+    /// As `executed`, with the attributes of the statement set as `how` asks before it runs, in the
+    /// order sensitivity, cursor type, concurrency: a driver which does not take one, or takes it with
+    /// another value (SQL_SUCCESS_WITH_INFO, 01S02 "Option value changed" of SQLSetStmtAttr in the
+    /// ODBC 3 reference), is refused. Then the cursor name, which SQLSetCursorName gives; an error of
+    /// that is the error of the statement.
+    fn executed_as(&self, text: &str, params: &[Param], how: Option<&Opening>) -> Odbced<(HStmt, String, Bound, Called)> {
         let (statement, connection) = self.statement()?;
         let free = || {
             // SAFETY: the handle which `statement` gave.
             let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
         };
-        if let Some(scrolling) = scrolling {
-            // SQL_ATTR_CURSOR_SCROLLABLE with SQL_SCROLLABLE (1), or SQL_ATTR_CURSOR_TYPE with
-            // SQL_CURSOR_KEYSET_DRIVEN (1), SQL_CURSOR_DYNAMIC (2) or SQL_CURSOR_STATIC (3): integer
-            // attributes passed as the pointer.
-            let (attribute, value, name) = match scrolling {
-                Scrolling::Scrollable => (StatementAttribute::CursorScrollable, 1usize, "SQL_ATTR_CURSOR_SCROLLABLE = SQL_SCROLLABLE, for SCROLL"),
-                Scrolling::Keyset => (StatementAttribute::CursorType, 1, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_KEYSET_DRIVEN, for KEYSET"),
-                Scrolling::Dynamic => (StatementAttribute::CursorType, 2, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC"),
-                Scrolling::Static => (StatementAttribute::CursorType, 3, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_STATIC, for STATIC"),
-            };
+        let how = how.cloned().unwrap_or_default();
+        // SQL_ATTR_CURSOR_SENSITIVITY with SQL_INSENSITIVE (1) or SQL_SENSITIVE (2); SQL_ATTR_CURSOR_TYPE
+        // with SQL_CURSOR_KEYSET_DRIVEN (1), SQL_CURSOR_DYNAMIC (2) or SQL_CURSOR_STATIC (3);
+        // SQL_ATTR_CONCURRENCY with SQL_CONCUR_LOCK (2), SQL_CONCUR_ROWVER (3) or SQL_CONCUR_VALUES (4):
+        // integer attributes passed as the pointer.
+        let mut attributes = Vec::new();
+        match how.sensitive {
+            Some(true) => attributes.push((StatementAttribute::CursorSensitivity, 2usize, "SQL_ATTR_CURSOR_SENSITIVITY = SQL_SENSITIVE, for SENSITIVE")),
+            Some(false) => attributes.push((StatementAttribute::CursorSensitivity, 1, "SQL_ATTR_CURSOR_SENSITIVITY = SQL_INSENSITIVE, for INSENSITIVE")),
+            None => {}
+        }
+        match how.scrolling {
+            Some(Scrolling::Keyset) => attributes.push((StatementAttribute::CursorType, 1, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_KEYSET_DRIVEN, for KEYSET")),
+            Some(Scrolling::Dynamic) => attributes.push((StatementAttribute::CursorType, 2, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC")),
+            Some(Scrolling::Static) => attributes.push((StatementAttribute::CursorType, 3, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_STATIC, for STATIC")),
+            None => {}
+        }
+        match how.concurrency {
+            Some(Concurrent::Lock) => attributes.push((StatementAttribute::Concurrency, 2, "SQL_ATTR_CONCURRENCY = SQL_CONCUR_LOCK, for LOCK")),
+            Some(Concurrent::OptCc) => attributes.push((StatementAttribute::Concurrency, 3, "SQL_ATTR_CONCURRENCY = SQL_CONCUR_ROWVER, for OPTCC")),
+            Some(Concurrent::OptCcVal) => attributes.push((StatementAttribute::Concurrency, 4, "SQL_ATTR_CONCURRENCY = SQL_CONCUR_VALUES, for OPTCCVAL")),
+            None => {}
+        }
+        for (attribute, value, name) in attributes {
             // SAFETY: a new statement handle; the value is an integer passed as the pointer.
             let r = unsafe { odbc_sys::SQLSetStmtAttr(statement, attribute, value as Pointer, 0) };
             if r.0 != SqlReturn::SUCCESS.0 {
@@ -280,8 +315,17 @@ impl Driver {
                 free();
                 let why = said.first().map_or(format!("it returned {}", r.0), |d| format!("SQLSTATE {}, {}", d.state, d.message));
                 return Err(OdbcError::Refused(format!(
-                    "a scrollable cursor, as the driver does not take {name} as it is ({why}), and the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)"
+                    "a cursor which the driver is asked for {name}, as it does not take that as it is ({why}), and the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0, BEHAVIOR HRDBRHSQLO08)"
                 )));
+            }
+        }
+        if let Some(name) = &how.name {
+            let n = self::text(name);
+            // SAFETY: the name is NUL-terminated.
+            let r = unsafe { SQLSetCursorName(statement, n.as_ptr(), NTS as i16) };
+            if let Err(e) = checked(r, HandleType::Stmt, statement.as_handle()) {
+                free();
+                return Err(e);
             }
         }
         let bound = match Driver::bind(statement, params) {
@@ -303,10 +347,10 @@ impl Driver {
         }
     }
 
-    /// Opens a cursor, which scrolls as `scrolling` asks, or only goes forward without it.
-    fn opened(&mut self, cursor: &str, text: &str, params: &[Param], scrolling: Option<Scrolling>) -> Odbced<Called> {
+    /// Opens a cursor as `how` asks, or as the driver has it without it.
+    fn opened(&mut self, cursor: &str, text: &str, params: &[Param], how: Option<&Opening>) -> Odbced<Called> {
         self.close(cursor);
-        let (statement, connection, bound, done) = self.executed_scrolling(text, params, scrolling)?;
+        let (statement, connection, bound, done) = self.executed_as(text, params, how)?;
         let failed = |r: SqlReturn| -> Option<OdbcError> {
             if succeeded(r) {
                 return None;
@@ -333,7 +377,7 @@ impl Driver {
             kinds.push(ColumnKind::of_sql_type(sql_type.0));
         }
         self.touch(&connection);
-        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, kinds, _params: bound });
+        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, _params: bound });
         Ok(done)
     }
 
@@ -510,8 +554,30 @@ impl Odbc for Driver {
         self.fetched(cursor, None)
     }
 
-    fn open_scrolling(&mut self, cursor: &str, text: &str, params: &[Param], scrolling: Scrolling) -> Odbced<Called> {
-        self.opened(cursor, text, params, Some(scrolling))
+    fn open_as(&mut self, cursor: &str, text: &str, params: &[Param], how: &Opening) -> Odbced<Called> {
+        self.opened(cursor, text, params, Some(how))
+    }
+
+    fn scroll_options(&self) -> Odbced<Vec<Scrolling>> {
+        // SQL_SO_KEYSET_DRIVEN (0x2), SQL_SO_DYNAMIC (0x4), SQL_SO_STATIC (0x10).
+        let options = self.info(InfoType::ScrollOptions)?;
+        Ok([(0x2, Scrolling::Keyset), (0x4, Scrolling::Dynamic), (0x10, Scrolling::Static)].into_iter().filter(|(bit, _)| options & bit != 0).map(|(_, s)| s).collect())
+    }
+
+    fn optimistic(&self, scrolling: Option<Scrolling>) -> Odbced<Vec<Concurrent>> {
+        let kind = match scrolling {
+            None => InfoType::ForwardOnlyCursorAttributes2,
+            Some(Scrolling::Keyset) => InfoType::KeysetCursorAttributes2,
+            Some(Scrolling::Dynamic) => InfoType::DynamicCursorAttributes2,
+            Some(Scrolling::Static) => InfoType::StaticCursorAttributes2,
+        };
+        // SQL_CA2_OPT_ROWVER_CONCURRENCY (0x4), SQL_CA2_OPT_VALUES_CONCURRENCY (0x8).
+        let attributes = self.info(kind)?;
+        Ok([(0x4, Concurrent::OptCc), (0x8, Concurrent::OptCcVal)].into_iter().filter(|(bit, _)| attributes & bit != 0).map(|(_, c)| c).collect())
+    }
+
+    fn cursor_of(&self, cursor: &str) -> Option<(String, Option<String>)> {
+        self.cursors.get(cursor).map(|c| (c.connection.clone(), c.name.clone()))
     }
 
     fn fetch_scroll(&mut self, cursor: &str, orientation: Orientation) -> Odbced<(Option<Vec<Column>>, Called)> {
