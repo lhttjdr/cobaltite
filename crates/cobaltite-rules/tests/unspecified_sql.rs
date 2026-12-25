@@ -26,9 +26,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 59);
+    assert_eq!(codes.len(), 60);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 28);
     assert_eq!(of("SQL").last(), Some(&"USQ078"));
@@ -436,7 +436,7 @@ fn parse_error_offset_8_3_3_4_usq076() {
 /// `texts_cut_through_odbc_iaf1742952518103`), at the default and at `unguaranteed`.
 #[test]
 fn openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t() {
-    for code in ["USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088"] {
+    for code in ["USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089"] {
         for (argument, why) in [(None, Why::Refused), (Some("measured"), Why::NoSource), (Some("unguaranteed"), Why::NoChoice)] {
             let p = argument.map(|a| policy(&format!("{code}={a}"))).unwrap_or_default();
             match registry().decide(code, &p) {

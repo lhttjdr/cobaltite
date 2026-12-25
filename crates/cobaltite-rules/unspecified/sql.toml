@@ -600,5 +600,12 @@ scope = "MF"
 what = "a COMP-1 host variable of OpenESQL which gets a floating point column beyond the largest value of COMP-1"
 searched = "Visual COBOL 12.0: SQL/COBOL Data Type Mappings uie1742952528511 (SQL_REAL and COMP-1, SQL_DOUBLE and COMP-2), iaf1742952518103, the SQLCODE list hqm1742952528237; Visual COBOL 11.0 and 8.0: SELECT INTO HRDBRHESQL0T (\"The data type and length of the host variable must be compatible with the value assigned to it\"), HRDBRHESQL13; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
 
+[USQ089]
+name = "unspecified.sql.openesql-fetch-tables-fewer-rows"
+class = "unknown"
+scope = "MF"
+what = "the SQLCODE of a FETCH into host tables of OpenESQL which gets some rows, but fewer than the elements it is for (the smaller of the size of the tables and FOR), at the end of the rows or by an error, and what the tables get then"
+searched = "Visual COBOL 11.0 and 8.0 and Enterprise Developer 11.0: FETCH HRDBRHESQL0I (\"If there are no more rows to fetch SQLCODE is set to 100\"; SQLERRD(3) \"the number of rows actually fetched\"), SELECT INTO HRDBRHESQL0T, INSERT HRDBRHESQL0K; Visual COBOL 12.0: FETCH wyi1742952484157, Embedded ADO FETCH tjq1742952519083, iaf1742952518103, the SQLCODE list hqm1742952528237; Server Express 4.0 (ja): dbembe.htm (FETCH), dbdata.htm (SQLERRD(3) of OpenESQL \"rows affected\"; the cumulative count there is of DB2); the web (Yahoo! JAPAN in Japanese and English; Bing gave no hits or unrelated ones; Google 429; DuckDuckGo a challenge); docs/evidence/sql.md, points of EXEC SQL (ledger T0576)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

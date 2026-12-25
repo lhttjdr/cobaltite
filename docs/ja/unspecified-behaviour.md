@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。343 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 59、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。344 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 60、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -490,6 +490,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ086` | `unspecified.sql.openesql-select-into-tables-fewer-rows` | unknown | MF | refuse |
 | `USQ087` | `unspecified.sql.openesql-host-table-set-error` | unknown | MF | refuse |
 | `USQ088` | `unspecified.sql.openesql-comp-1-out-of-range` | unknown | MF | refuse |
+| `USQ089` | `unspecified.sql.openesql-fetch-tables-fewer-rows` | unknown | MF | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -632,7 +633,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）も同じです。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）と `USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）も同じです。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -859,6 +860,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `USQ088`：`COMP-1` のホスト変数に入る浮動小数点の列が `COMP-1` の最大値を超えるもの（HRDBRHESQL0T：ホスト変数は「代入される値と互換性がなければならない」）。
 - 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
 - テスト：`host_tables_through_odbc_hrdbrhesql0k` (`USQ085` to `USQ087`), `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`)（crates/cobaltite-interp/tests/sql/cases.rs、ODBC 経由で PostgreSQL、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 検索記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
+
+`USQ089`（台帳 T0576）：OpenESQL のホスト テーブルへの `FETCH` が行を取得したが、処理する要素（テーブルの大きさと `FOR` の小さい方）より少ないもの。FETCH（Visual COBOL 11.0 の HRDBRHESQL0I）は「取得できる行がこれ以上ない場合」を 100、`SQLERRD(3)` を「実際に取得した行の数」としていますが、この場合の SQLCODE も、何行か取得した後にエラーで止まったときにテーブルが何を受け取るかも、示すページはありません。
+
+- 出会った所で、テーブルが何かを受け取る前に拒否します。入力の記述の `OPEN` の行からのとき、ODBC 経由で行の終わりやドライバーのエラーによるときです。記述の答えはその `sqlcode` で示し、そのときは必須です。
+- 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
+- テスト：`cursors_of_open_esql`（インタープリターと Java）、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`（ODBC 経由で PostgreSQL）（crates/cobaltite-interp/tests/sql/cases.rs、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
 `USQ071`：DATA のない ANSI の項目で TYPE が VARRAW、RAW、LONG RAW、LONG VARRAW（15、23、24、95。TYPE_CODE=ANSI ではその負の値）のものを GET DESCRIPTOR ... DATA で別の種類のホスト変数に入れること、または別の TYPE の項目を `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` のホスト変数に入れることです。FETCH はそのような項目の値を TYPE どおりに保ち、TYPE は「ホスト変数の外部型」にすることになっています（Pro\*COBOL Programmer's Guide 10.2、10-12）。両者が違うとき GET が何を渡すかはどのページにもありません（4-31 ページの表 4-9 が変換するのは列で、項目ではありません）。何かを受け取る前に拒否します。

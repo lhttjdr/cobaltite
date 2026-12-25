@@ -6376,15 +6376,49 @@ fn statements_of_open_esql() {
     check_open_esql(&toml, procedure, "A1   +000000000121000WW\n");
 }
 
-/// A cursor of a stored procedure, and FETCH into tables, which tells the rows which it got in
-/// SQLERRD(3) (DECLARE CURSOR, FETCH of Visual COBOL 11.0).
+/// A cursor of a stored procedure, and FETCH into tables, which tells "the number of rows actually
+/// fetched" by it in SQLERRD(3), not a running total (DECLARE CURSOR, FETCH HRDBRHESQL0I of Visual
+/// COBOL 11.0). FOR :host_integer is "the maximum number of host array elements processed", so a
+/// larger one is the size of the tables; no more rows is 100. Some rows, but fewer than the elements,
+/// is the point USQ089, refused before the host variables get anything, at the default and at
+/// unguaranteed; an answer of the description tells it with its sqlcode, and needs one.
 #[test]
 fn cursors_of_open_esql() {
-    let toml = answer("CALL P(:N)", "rows = [[\"A\"], [\"B\"], [\"C\"]]");
+    let toml = answer("CALL P(:N)", "rows = [[\"A\"], [\"B\"], [\"C\"], [\"D\"], [\"E\"]]");
     let procedure = "SQL{DECLARE C1 FORWARD READ ONLY CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1} MOVE 2 TO I.
         SQL{FOR :I FETCH C1 INTO :NAMES} DISPLAY SQLERRD(3) NAMES(1) NAMES(2).
+        MOVE 9 TO I. SQL{FOR :I FETCH C1 INTO :NAMES} DISPLAY SQLCODE SQLERRD(3) NAMES(1) NAMES(3).
         SQL{FOR :I FETCH C1 INTO :NAMES} DISPLAY SQLCODE SQLERRD(3) NAMES(1).";
-    check_open_esql(&toml, procedure, "+0000000002A  B  \n+0000000100+0000000001C  \n");
+    check_open_esql(&toml, procedure, "+0000000002A  B  \n+0000000000+0000000003C  E  \n+0000000100+0000000000C  \n");
+    let fewer = "SQL{DECLARE C1 FORWARD READ ONLY CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1}
+        SQL{FETCH C1 INTO :NAMES} DISPLAY SQLERRD(3) NAMES(1). SQL{FETCH C1 INTO :NAMES} DISPLAY 'NOT HERE'.";
+    for level in [None, Some("USQ089=unguaranteed")] {
+        let source = source(fewer).replace(SQLCA, OPEN_ESQL_SQLCA);
+        let run = || open_esql(|| outcome(&toml, &source));
+        let (out, result, _) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        assert_eq!(out, "+0000000003A  \n");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with("not supported: a FETCH into host tables of 3 elements which gets fewer rows, 2, as the page of FETCH of OpenESQL gives 100") && failed.ends_with(&unspecified_text("USQ089", level)), "{failed}");
+    }
+    // With answers: the rows of each FETCH; fewer than the elements with the sqlcode of the answer.
+    let answered = format!(
+        "{toml}{}{}{}{}",
+        answer("FETCH C1 ...", "rows = [[\"A\"], [\"B\"], [\"C\"]]"),
+        answer("FETCH C1 ...", "rows = [[\"D\"], [\"E\"], [\"F\"]]"),
+        answer("FETCH C1 ...", "rows = [[\"G\"]]\nsqlcode = 100"),
+        answer("FETCH C1 ...", "rows = [[\"H\"]]"),
+    );
+    let rounds = "SQL{DECLARE C1 FORWARD READ ONLY CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1}
+        PERFORM 3 TIMES SQL{FETCH C1 INTO :NAMES} DISPLAY SQLCODE SQLERRD(3) NAMES(1) END-PERFORM.";
+    check_open_esql(&answered, rounds, "+0000000000+0000000003A  \n+0000000000+0000000003D  \n+0000000100+0000000001G  \n");
+    let source = source(&format!("{rounds} SQL{{FETCH C1 INTO :NAMES}} DISPLAY 'NOT HERE'.")).replace(SQLCA, OPEN_ESQL_SQLCA);
+    let (out, result, _) = open_esql(|| outcome(&answered, &source));
+    assert_eq!(out, "+0000000000+0000000003A  \n+0000000000+0000000003D  \n+0000000100+0000000001G  \n");
+    let failed = result.unwrap_err();
+    assert!(failed.ends_with("needs `sqlcode`, as there are less rows than in the tables, and no page of OpenESQL gives the SQLCODE then (USQ089)"), "{failed}");
 }
 
 /// A stored procedure which gives several result sets: FETCH gives 100 at the end of each, also again,
@@ -10546,9 +10580,8 @@ fn odbc_with_data(directive: &str, more: &str, toml: &str, procedure: &str) -> (
 /// number of host array elements processed" of each (HRDBRHESQL0K, HRDBRHESQL11, HRDBRHESQL0B,
 /// HRDBRHESQL0T) and does not go to the driver. The points, at the default and at unguaranteed:
 /// USQ085, SELECT INTO which finds more rows than the elements it is for; USQ086, fewer but some; USQ087,
-/// an error of the driver for one set of several (PARAMARRAY, HRDBRHSQLO0V). Refused: FETCH into
-/// tables, whose SQLERRD(3) would count the rows of the FETCH statements before (HRDBRHESQL0I); tables
-/// of another statement, such as EXECUTE.
+/// an error of the driver for one set of several (PARAMARRAY, HRDBRHSQLO0V). Refused: tables of another
+/// statement, such as EXECUTE. FETCH into tables is in `fetch_into_host_tables_through_odbc_hrdbrhesql0i`.
 #[test]
 fn host_tables_through_odbc_hrdbrhesql0k() {
     let Some(c) = odbc_connection("host_tables_through_odbc_hrdbrhesql0k") else { return };
@@ -10620,10 +10653,8 @@ fn host_tables_through_odbc_hrdbrhesql0k() {
         .unwrap_err();
         assert!(failed.contains("not supported: an error of the driver (SQLSTATE 23505") && failed.contains("for the set 2 of 3 of the elements of the host tables") && failed.ends_with(&unspecified_text("USQ087", level)), "{failed}");
     }
-    let failed = refused("SQL{DECLARE C2 CURSOR FOR SELECT K FROM CBL_ODBC_T} SQL{OPEN C2} SQL{FETCH C2 INTO :NUMS}", None);
-    assert!(failed.contains("not supported with a database through ODBC yet: FETCH into host tables, as SQLERRD(3) would count") && failed.contains("HRDBRHESQL0I"), "{failed}");
     let failed = refused("MOVE 'DELETE FROM CBL_ODBC_T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1 USING :NUMS}", None);
-    assert!(failed.contains("not supported with a database through ODBC yet: host tables other than those of INSERT, a searched UPDATE or DELETE and SELECT INTO"), "{failed}");
+    assert!(failed.contains("not supported with a database through ODBC yet: host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO and FETCH NEXT"), "{failed}");
 }
 
 /// The bytes of a binary column go into SQL TYPE BINARY(n), and with PICXBINARY into PIC X(n), with "no
@@ -10756,5 +10787,60 @@ fn texts_cut_through_odbc_iaf1742952518103() {
             assert_eq!(out, "", "{procedure}");
             assert!(result.as_ref().is_err_and(|e| e.contains(fragment) && e.ends_with(&unspecified_text(code, level))), "{procedure} {level:?}: {result:?}");
         }
+    }
+}
+
+/// FETCH NEXT into host tables through ODBC (FETCH, HRDBRHESQL0I of Visual COBOL 11.0, wyi1742952484157
+/// of 12.0): the next rows, as many as the elements it is for; SQLERRD(3) is "the number of rows actually
+/// fetched" by this FETCH, not a running total. FOR :n is "the maximum number of host array elements
+/// processed", so a larger one is the size of the tables, as for INSERT (HRDBRHESQL0K). No more rows is
+/// 100 and 02000, the tables unchanged. The point USQ089, at the default and at unguaranteed, before the
+/// host variables get anything: some rows, but fewer than the elements, at the end of the rows, or by an
+/// error of the driver (a cursor which psqlODBC fetches row by row, UseDeclareFetch=1 and Fetch=1).
+#[test]
+fn fetch_into_host_tables_through_odbc_hrdbrhesql0i() {
+    let Some(c) = odbc_connection("fetch_into_host_tables_through_odbc_hrdbrhesql0i") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_F (K INTEGER, NAME CHAR(3))}
+        SQL{INSERT INTO CBL_ODBC_F VALUES (1, 'A1'), (2, 'A2'), (3, 'A3'), (4, 'A4'), (5, 'A5'), (6, 'A6'), (7, 'A7')}
+        SQL{DECLARE C2 CURSOR FOR SELECT K, NAME FROM CBL_ODBC_F ORDER BY K} SQL{OPEN C2}";
+    let procedure = format!(
+        "{table}
+        SQL{{FETCH C2 INTO :NUMS, :NAMES}} DISPLAY SQLCODE ' ' SQLERRD(3) ' ' NUMS(1) NAMES(1) NUMS(3) NAMES(3).
+        MOVE 5 TO N. SQL{{FOR :N FETCH C2 INTO :NUMS, :NAMES}} DISPLAY SQLCODE ' ' SQLERRD(3) ' ' NUMS(1) NAMES(1) NUMS(3) NAMES(3).
+        MOVE 1 TO N. SQL{{FOR :N FETCH C2 INTO :NUMS, :NAMES}} DISPLAY SQLCODE ' ' SQLERRD(3) ' ' NUMS(1) NAMES(1) NUMS(2).
+        SQL{{FETCH C2 INTO :NUMS, :NAMES}} DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLERRD(3) ' ' NUMS(1).
+        SQL{{CLOSE C2}} MOVE 4 TO N. SQL{{FOR :N INSERT INTO CBL_ODBC_F VALUES (:NUMS, :NAMES)}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 +0000000003 +0001A1 +0003A3 
++0000000000 +0000000003 +0004A4 +0006A6 
++0000000000 +0000000001 +0007A7 +0005
++0000000100 02000 +0000000000 +0007
++0000000000 +0000000003
+";
+    assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+    let fewer = format!("{table} SQL{{FETCH C2 INTO :NUMS, :NAMES}} SQL{{FETCH C2 INTO :NUMS, :NAMES}} DISPLAY NUMS(1). SQL{{FETCH C2 INTO :NUMS, :NAMES}} DISPLAY 'NOT HERE'.");
+    let by_rows = format!("{toml}\n").replace(&format!("connect = \"{c}\""), &format!("connect = \"{c};UseDeclareFetch=1;Fetch=1\""));
+    let failing = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DECLARE C3 CURSOR FOR SELECT 10 / (3 - K), 'X' FROM GENERATE_SERIES(1, 3) AS G(K)} SQL{OPEN C3} DISPLAY SQLCODE.
+        SQL{FETCH C3 INTO :NUMS, :NAMES} DISPLAY 'NOT HERE'.";
+    for level in [None, Some("USQ089=unguaranteed")] {
+        let run = |toml: &str, procedure: &str| {
+            let run = || odbc_outcome(toml, procedure, &c);
+            match level {
+                Some(l) => with_unspecified(l, run),
+                None => run(),
+            }
+        };
+        let (out, result) = run(&toml, &fewer);
+        assert_eq!(out, "+0004\n");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with("not supported: a FETCH into host tables of 3 elements which gets fewer rows, 1, as the page of FETCH of OpenESQL gives 100") && failed.ends_with(&unspecified_text("USQ089", level)), "{failed}");
+        let (out, result) = run(&by_rows, failing);
+        assert_eq!(out, "+0000000000\n");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with("not supported: an error of the driver (SQLSTATE 22012) after 2 rows of a FETCH into host tables of 3 elements") && failed.ends_with(&unspecified_text("USQ089", level)), "{failed}");
     }
 }

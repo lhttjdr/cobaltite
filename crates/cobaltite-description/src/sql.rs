@@ -3037,7 +3037,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let text = short(&s.text);
         let n = match (&rows.wanted, otherwise, rows.most) {
             (Some(n), ..) => {
-                let n = self.sql_number(n)?;
+                let mut n = self.sql_number(n)?;
+                // OpenESQL: FOR :host_integer is "the maximum number of host array elements processed"
+                // (INSERT HRDBRHESQL0K, SELECT INTO HRDBRHESQL0T, FETCH HRDBRHESQL0I of Visual COBOL 11.0),
+                // so a larger one is the size of the tables.
+                if let (Some(most), Some(_)) = (rows.most, s.open_esql) {
+                    n = n.min(i64::try_from(most).unwrap_or(i64::MAX));
+                }
                 // The manual of Pro*COBOL: the smaller of the table and FOR (G E-65).
                 match (n > 0 && rows.most.is_some_and(|most| n as u64 > most), dimension) {
                     (true, _) => return wrong(format!("there are {n} rows, but a table only has {}: {text}", rows.most.unwrap_or_default())),
@@ -3195,6 +3201,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let may_count = c.scrolls && c.counts_rows != Some(false) && s.oracle.is_none() && s.open_esql.is_none();
                 let scrolls = c.scrolls;
                 if let Ok(a) = answer {
+                    // OpenESQL: some rows, but fewer than the elements of the tables, of which no page gives
+                    // the SQLCODE (the point USQ089): the answer has to tell it.
+                    if let (Some(n), Some(_), false) = (n, s.open_esql, a.tells_code) {
+                        let given = a.rows.as_ref().map_or(0, |r| r.len());
+                        if (1..n as usize).contains(&given) {
+                            return lacks(a, "sqlcode", "there are less rows than in the tables, and no page of OpenESQL gives the SQLCODE then (USQ089)");
+                        }
+                    }
                     let mut result = match n {
                         _ if s.into.is_empty() && s.into_ansi.is_none() && s.into_oracle.is_none() => match a.rows {
                             Some(_) => return wrong(format!("the answer in line {} of the description of the input has rows, but this statement does not get any: {}", a.line, short(&s.text))),
@@ -3214,7 +3228,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                         }
                     }
-                    if (n.is_some() || s.oracle.is_some()) && (!s.into.is_empty() || s.into_ansi.is_some() || s.into_oracle.is_some()) && !is_rowset && result.ending.code >= 0 {
+                    // OpenESQL keeps the count of `several_rows`, "the number of rows actually fetched" by this
+                    // FETCH (FETCH, HRDBRHESQL0I of Visual COBOL 11.0).
+                    if (n.is_some() || s.oracle.is_some()) && s.open_esql.is_none() && (!s.into.is_empty() || s.into_ansi.is_some() || s.into_oracle.is_some()) && !is_rowset && result.ending.code >= 0 {
                         // That of Oracle and HiRDB is for all which were fetched so far; with
                         // Pro*COBOL also without tables (Pro*COBOL Programmer's Guide 10.2, 8-6).
                         let open = self.session.open.get_mut(&key);
@@ -3299,6 +3315,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 "where the cursor {name} is after a FETCH beyond its rows is not certain: the description of the input needs an answer for {}",
                                 short(&s.text)
                             ));
+                        }
+                        // OpenESQL: "If there are no more rows to fetch SQLCODE is set to 100" (FETCH, HRDBRHESQL0I
+                        // of Visual COBOL 11.0, wyi1742952484157 of 12.0); of a FETCH into tables which gets some
+                        // rows, but fewer than their elements, no page gives the SQLCODE: the point USQ089, before
+                        // the host variables get anything.
+                        let got = (rows.last - rows.first + 1).max(0);
+                        if let (Some(n), Some(_), Found::NotAll) = (n, s.open_esql, found) {
+                            if (1..n).contains(&got) {
+                                let place = format!(
+                                    "not supported: a FETCH into host tables of {n} elements which gets fewer rows, {got}, as the page of FETCH of OpenESQL gives 100 when there are no more rows to fetch, but no page gives the SQLCODE of one which gets some, but fewer (FETCH, HRDBRHESQL0I of Visual COBOL 11.0); an answer in the description of the input can give it with its sqlcode: {}",
+                                    short(&s.text)
+                                );
+                                return wrong(refused_at(decide("USQ089", s), place));
+                            }
                         }
                         open.at.clear();
                         for at in all.into_iter().flat_map(|x| x.2) {
