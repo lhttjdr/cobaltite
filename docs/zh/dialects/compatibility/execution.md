@@ -288,6 +288,9 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
   - `VALIDATING`，其模式是 z/OS XML System Services 的 Optimized Schema Representation（OSR，SC27-8714-03 第 634-636 页），这种格式没有公开：SA38-0681-40 只给出存放其地址的控制区（第 210 页）。
   - 按编译器选项 `XMLPARSE(COMPAT)` 方式的 `XML PARSE`。
 - 对 `XML PARSE` 而言格式不正确的文档会使程序出错终止，因为手册只给出了少数几种异常的代码：结束标签不匹配，以及前缀未声明。这些会交给处理过程。
+- 这样的文档在处理过程为任何事件运行之前就被拒绝，Micro Focus 也是如此（`UXJ005`、`UXJ023`、`UXJ028` 以及不支持的内容），尽管解析器会先给出该处之前的事件。`XML PARSE` 先读取到段末为止的事件。
+  - 本会提前结束语句的程序（在 `XML-CODE` 中放入 -1）同样被拒绝。
+  - `END-OF-INPUT` 之后的内容取决于处理过程：下一段在处理过程给出后才读取，因此被拒绝时前面各段的事件已经运行。
 - Micro Focus 的 XML 语法：`ORGANIZATION IS XML`、`XD`、`IDENTIFIED BY`、`IS ATTRIBUTE`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`，以及这类文件的 `OPEN`、`READ`、`WRITE`、`REWRITE`、`DELETE`、`START` 和 `CLOSE`。它能解析，但含有它的程序会被拒绝。
   - 它的页面（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHXMLS01 到 HRLHLHXMLS17，以及 XML 语法扩展的指南，含 BKDIDIXMLOS002 和 BKDIDIXMLES002 到 009）给出了语法、状态码和示例。Net Express、Server Express 和 Object COBOL 4.1 没有这种语法。
   - 它需要预处理器：`$SET PREPROCESS(PREXML) ENDP`（BKDIDIXMLOS002、BKDIDIXMLEIDBC、HRLHLHXMLS16），而且 `XD` 中不能有 `TYPEDEF`、`EXTERNAL`、`THREAD-LOCAL`、`VALUE` 或 `ANY LENGTH`（BKDIDIXMLES004）。这两点都会检查：没有 `PREPROCESS(PREXML)` 时严格模式会报告这些语法，`XD` 中出现这些子句是错误。
