@@ -7,7 +7,7 @@ use oracle::sql_type::{Bfile, Blob, CharBytes, Clob, Lob, Nclob, OracleType, Ref
 use oracle::{Connection, Connector, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
 use super::database::{national_chars, national_refused, national_text, Answered, Bind, BindKind, Bound, Chars, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, SessionNls, TableKind};
-use super::interpreted::client_bind;
+use super::interpreted::{client_bind, text_bind};
 use super::nls::Charset;
 use crate::{Cell, Value};
 
@@ -205,6 +205,38 @@ impl Oracle {
         }
     }
 
+    /// Refuses, before the statement is built, a text bind variable among `binds` whose value has more
+    /// bytes than the bind with which the client sends it: a VARCHAR2 of `TEXT_BIND` (8191) characters
+    /// of NLS_LANG ([`client_bind`]: 32764 bytes in AL32UTF8, 24573 in UTF8 and JA16EUC, 16382 in
+    /// JA16SJIS, 8191 in US7ASCII), whose buffer ODPI-C allocates with that many bytes and into which it
+    /// refuses a longer value with DPI-1019 (measured on Oracle Database Free 23.26.4, T0506, T0533).
+    /// The size of the bind is Cobaltite's: the OCI Programmer's Guide leaves it to the program (19c,
+    /// GUID-2A4C92CD), so the refusal is "not supported". A batch of rows (`execute_many`) grows its
+    /// buffers and is not refused.
+    fn fits<'b>(&self, binds: impl Iterator<Item = Option<&'b Bind>>) -> Answered<()> {
+        let set = self.client.as_deref().unwrap_or("AL32UTF8");
+        // NLS_LANG has one of the sets of `client_bind` (`Charset::of_nls_lang` refuses the others).
+        let Some(bytes) = client_bind(set) else { return Ok(()) };
+        for (i, b) in binds.enumerate() {
+            let Some(n) = b.filter(|b| b.kind == BindKind::Text).and_then(|b| b.value.as_ref()).map(|v| v.0.len()).filter(|&n| n > bytes as usize) else { continue };
+            return Err(Failed::Refused(too_long_text(i + 1, n, bytes, set)));
+        }
+        Ok(())
+    }
+
+    /// A failure of `execute` of a block of PL/SQL or CALL: DPI-1037 with ORA-01406 of ODPI-C, where
+    /// the block gave a text bind variable more bytes than PL/SQL has for the bind of the client
+    /// ([`text_bind`]; NLS_LANG in another set than the database, measured on Oracle Database Free
+    /// 23.26.4, T0506), is refused as such; the others as `Codec::fail`.
+    fn failed_block(&self, e: oracle::Error) -> Failed {
+        let given_too_long = e.dpi_code() == Some(1037) && e.to_string().contains("error 1406");
+        let set = self.client.as_deref().unwrap_or("AL32UTF8");
+        match (given_too_long, self.charset().and_then(|database| text_bind(set, &database))) {
+            (true, Some((plsql, _))) => Failed::Refused(given_too_long_text(plsql, set)),
+            _ => self.codec.fail(e),
+        }
+    }
+
     fn cursor(&mut self, cursor: &str) -> Answered<&mut OpenCursor> {
         match self.cursors.get_mut(cursor) {
             Some(c) => Ok(c),
@@ -245,6 +277,28 @@ impl Codec {
     fn failer(self) -> impl Fn(oracle::Error) -> Failed + Copy {
         move |e| self.fail(e)
     }
+}
+
+/// The refusal of `Oracle::fits` (T0533): the text bind variable `at` with `n` bytes, more than the
+/// `bytes` of the bind of the client in NLS_LANG `set`. Java says the same (`CobolDatabase.tooLongText`).
+fn too_long_text(at: usize, n: usize, bytes: u32, set: &str) -> String {
+    format!(
+        "not supported with a database yet: the value of the text bind variable {at} has {n} bytes, more than the {bytes} bytes of the bind \
+         with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of {set}, which the Oracle client refuses (DPI-1019); the OCI \
+         Programmer's Guide leaves the size of a bind open (19c, GUID-2A4C92CD)"
+    )
+}
+
+/// The refusal of `Oracle::failed_block` (T0533): a block or CALL gave a text bind variable more than the
+/// `plsql` bytes which PL/SQL has for the bind of the client in NLS_LANG `set`. Java says the same
+/// (`CobolDatabase.givenTooLongText`).
+fn given_too_long_text(plsql: u32, set: &str) -> String {
+    format!(
+        "not supported with a database yet: the block or CALL gave a text bind variable a value of more than the {plsql} bytes which \
+         PL/SQL has for the bind with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of {set}, at a database in another \
+         character set, which the Oracle client does not give back (DPI-1037 with ORA-01406); the OCI Programmer's Guide leaves the \
+         size of a bind open (19c, GUID-2A4C92CD)"
+    )
 }
 
 /// The characters of a text bind variable. The client sizes a VARCHAR2 in characters of up to 4
@@ -617,6 +671,7 @@ impl Database for Oracle {
 
     fn execute(&mut self, text: &Chars, binds: &mut [Bind]) -> Answered<u64> {
         self.maybe_cut = None;
+        self.fits(binds.iter().map(Some))?;
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
@@ -625,7 +680,9 @@ impl Database for Oracle {
         for (i, b) in binds.iter().enumerate() {
             self.bind_one(&mut statement, i + 1, b, plsql)?;
         }
-        statement.execute(&[]).map_err(fail)?;
+        if let Err(e) = statement.execute(&[]) {
+            return Err(if plsql { self.failed_block(e) } else { fail(e) });
+        }
         if plsql {
             for (i, b) in binds.iter_mut().enumerate() {
                 b.value = given_back(self.codec, &statement, i + 1, b)?;
@@ -643,6 +700,10 @@ impl Database for Oracle {
 
     fn execute_block(&mut self, text: &Chars, binds: &mut [Bound]) -> Answered<u64> {
         self.maybe_cut = None;
+        self.fits(binds.iter().map(|b| match b {
+            Bound::One(b) => Some(b),
+            Bound::Table { .. } | Bound::Cursor(_) => None,
+        }))?;
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
@@ -673,7 +734,9 @@ impl Database for Oracle {
                 }
             }
         }
-        statement.execute(&[]).map_err(fail)?;
+        if let Err(e) = statement.execute(&[]) {
+            return Err(self.failed_block(e));
+        }
         let mut opened = Vec::new();
         for (i, b) in binds.iter_mut().enumerate() {
             match b {
@@ -735,6 +798,7 @@ impl Database for Oracle {
     }
 
     fn returning(&mut self, text: &Chars, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
+        self.fits(binds.iter().map(Some))?;
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
@@ -853,6 +917,7 @@ impl Database for Oracle {
     }
 
     fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
+        self.fits(binds.iter().map(Some))?;
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;

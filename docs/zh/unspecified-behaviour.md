@@ -703,7 +703,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 - 在 AL32UTF8 和 JA16SJIS 的数据库上、NLS_LANG 取各字符集时于 Oracle Database Free 23.26.4 实测：值截断为客户端绑定字节数以内的整字符（JA16SJIS 为 16382 字节，US7ASCII 为 8191），不报错（[interpreters.md](using/input/interpreters.md#plsql-解释器)）。
 - 经由数据库本身时（`plsql = "database"`，T0506），Cobaltite 只看到 Oracle 返回的值。字节数多于客户端绑定减去一个 NLS_LANG 字符的值（US7ASCII 下多于 8190 字节）可能是截断后的值，因此是这一点，在块之后判断；更短的值没有被截断，照常执行。`measured` 时取 Oracle 返回的值。
-- Java 做法相同：JDBC 驱动返回完整的值，Java 先按 OCI 的做法截断（NLS_LANG 没有的字符按其替换字符的 1 个字节计），再由这一点判断。块中文本的局部变量具有经由 OCI 时 PL/SQL 的字节数，所以更长的值在 Java 中同样以 ORA-06502 结束；过程给出的值超过这些字节的 CALL，run（ODPI-C 给出 DPI-1037 和 ORA-01406）和 Java 都拒绝。
+- Java 做法相同：JDBC 驱动返回完整的值，Java 先按 OCI 的做法截断（NLS_LANG 没有的字符按其替换字符的 1 个字节计），再由这一点判断。块中文本的局部变量具有经由 OCI 时 PL/SQL 的字节数，所以更长的值在 Java 中同样以 ORA-06502 结束；过程给出的值超过这些字节的 CALL，run（ODPI-C 给出 DPI-1037 和 ORA-01406）和 Java 都以相同的消息拒绝（T0533）。
 - `unguaranteed`：没有选择。
 - 因这一拒绝而结束的运行不再提交任何东西：块执行过的 SQL 与其他拒绝一样回滚，除非块自己已经提交。
 - 测试：`a_text_bind_cut_usq056` 和 `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp，两个级别；后者是对主机表每个元素各执行一次的动态 SQL），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_usq056_with_the_database_t0506`（tests/oracle.rs：数据库路径下 8192 和 8191 字节的两个级别，也包括带主机表的块和 CALL，8190 字节不拒绝，超出 PL/SQL 绑定的 CALL；run 和 Java），`a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`（cobaltite-java：大小与 Java 的检查），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。

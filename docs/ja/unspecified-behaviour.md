@@ -703,7 +703,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 - AL32UTF8 と JA16SJIS のデータベースで NLS_LANG を各文字セットにして Oracle Database Free 23.26.4 で実測：値はクライアントのバインドのバイト数に収まる文字単位で切られ（JA16SJIS で 16382 バイト、US7ASCII で 8191）、エラーにはなりません（[interpreters.md](using/input/interpreters.md#plsql-インタープリター)）。
 - データベースそのものを通すとき（`plsql = "database"`、T0506）、Cobaltite に見えるのは Oracle が返した値だけです。クライアントのバインドから NLS_LANG の 1 文字分を引いたバイト数より長い値（US7ASCII では 8190 バイトより長い値）は切られた値かもしれないので、ブロックの後でこの点になります。それより短い値は切られておらず、そのまま実行します。`measured` では Oracle が返した値を使います。
-- Java も同じです。JDBC ドライバーは値全体を返すので、Java は OCI と同じように切ってから（NLS_LANG にない文字は置換文字の 1 バイトとして数えます）この点で判断します。ブロック内のテキストのローカル変数は OCI を通したときに PL/SQL が持つバイト数を持つので、それより長い値は Java でも ORA-06502 になります。プロシージャがそのバイト数より長い値を返す CALL は、run（ODPI-C が DPI-1037 と ORA-01406 を返します）も Java も拒否します。
+- Java も同じです。JDBC ドライバーは値全体を返すので、Java は OCI と同じように切ってから（NLS_LANG にない文字は置換文字の 1 バイトとして数えます）この点で判断します。ブロック内のテキストのローカル変数は OCI を通したときに PL/SQL が持つバイト数を持つので、それより長い値は Java でも ORA-06502 になります。プロシージャがそのバイト数より長い値を返す CALL は、run（ODPI-C が DPI-1037 と ORA-01406 を返します）も Java も同じメッセージで拒否します（T0533）。
 - `unguaranteed`：選択肢はありません。
 - この拒否で終わった実行はそれ以上何もコミットしません。ブロックが実行した SQL は、ブロック自身がコミットしていない限り、ほかの拒否と同じくロールバックされます。
 - テスト：`a_text_bind_cut_usq056` と `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp、両方のレベル。後者はホスト表の要素ごとに 1 回ずつ実行される動的 SQL）、`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs、両方のレベル、拒否の後にブロックが挿入した行が残らないこと）、`a_text_bind_cut_usq056_with_the_database_t0506`（tests/oracle.rs：データベースの経路で 8192 バイトと 8191 バイトを両方のレベルで、ホスト表のあるブロックと CALL でも、8190 バイトは拒否しないこと、PL/SQL のバインドを超える CALL。run と Java）、`a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`（cobaltite-java：大きさと Java の検査）、`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登録表）。

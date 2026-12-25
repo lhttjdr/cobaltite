@@ -1420,7 +1420,7 @@ fn a_text_bind_cut_by_the_interpreter_usq056() {
 /// of a procedure with an IN OUT VARCHAR2. Java, whose JDBC driver gives the whole value, cuts it as
 /// OCI does and decides the same way (`Jdbc.cutGiven`, `usq056After`). A CALL whose procedure gives
 /// more than the 24573 bytes which PL/SQL has for the bind through OCI ends in run with DPI-1037
-/// and ORA-01406 of ODPI-C, which run refuses (the Oracle client failed), and Java refuses it too. TXT, two items of level 49 with VARCHAR=YES, is a
+/// and ORA-01406 of ODPI-C, which run refuses saying so (T0533, `Oracle::failed_block`), and Java refuses it with the same message. TXT, two items of level 49 with VARCHAR=YES, is a
 /// VARCHAR host variable, a text bind (Pro*COBOL Programmer's Guide 10.2, 4-21, 14-31), which sends
 /// the one character of its length: a PIC X(9000) would send its 9000 bytes, more than the bind of
 /// the client.
@@ -1554,22 +1554,152 @@ fn a_text_bind_cut_usq056_with_the_database_t0506() {
             wrong.push(format!("block 8190 {java}: the row was not kept"));
         }
     }
-    // More than PL/SQL has for the bind: ODPI-C gives DPI-1037 with ORA-01406, which run refuses; Java refuses too.
+    // More than PL/SQL has for the bind: ODPI-C gives DPI-1037 with ORA-01406, which run refuses saying so (T0533); Java the same, at
+    // the default level and at another (the refusal is no point of the policy).
     let source = program(30000, "call");
-    let o = way(&source, false, None);
-    if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.code() != Some(3) || !String::from_utf8_lossy(&o.stderr).contains("DPI-1037: column at array position 0 fetched with error 1406") {
-        wrong.push(format!("call 30000:\n{}", shown(&o)));
-    }
-    let java = way(&source, true, None);
-    let errors = String::from_utf8_lossy(&java.stderr).into_owned();
-    if String::from_utf8_lossy(&java.stdout) != "BEFORE\n" || java.status.success() || !errors.contains("more than the 24573 bytes which PL/SQL has for the bind of OCI") {
-        wrong.push(format!("call 30000 in Java:\n{}", shown(&java)));
-    }
-    if kept() != 0 {
-        wrong.push("call 30000: a row was kept".to_string());
+    let given = "not supported with a database yet: the block or CALL gave a text bind variable a value of more than the 24573 bytes which \
+                 PL/SQL has for the bind with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of US7ASCII, at a database in another \
+                 character set, which the Oracle client does not give back (DPI-1037 with ORA-01406)";
+    for level in [None, Some("unguaranteed")] {
+        for java in [false, true] {
+            let o = way(&source, java, level);
+            if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.success() || (!java && o.status.code() != Some(3)) || !String::from_utf8_lossy(&o.stderr).contains(given) {
+                wrong.push(format!("call 30000 {level:?} java {java}:\n{}", shown(&o)));
+            }
+            if kept() != 0 {
+                wrong.push(format!("call 30000 {level:?} java {java}: a row was kept"));
+            }
+        }
     }
     db.execute(&"DROP PROCEDURE CBL_T0506P".into(), &mut []).unwrap();
     db.execute(&"DROP TABLE CBL_T0506".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// T0533: a text host variable whose value has more bytes than the bind with which Cobaltite sends a text,
+/// a VARCHAR2 of 8191 characters of NLS_LANG (8191 bytes in US7ASCII; OCI Programmer's Guide 19c,
+/// GUID-2A4C92CD leaves the size of a bind open), is refused before the statement runs, saying so, where
+/// ODPI-C would refuse it with DPI-1019: in a block of PL/SQL, in SQL (INSERT) and in OPEN of a cursor,
+/// in run and in Java, at the default level and at another (it is no point of the policy). TXT is a
+/// VARCHAR host variable (Pro*COBOL Programmer's Guide 10.2, 4-21, 14-31) whose length says how many of
+/// its bytes are sent. 8191 bytes go: the row has LENGTH 8191.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute(&"DROP TABLE CBL_T0533".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_T0533 (N NUMBER(6))".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0533-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = |n: usize, how: &str| {
+        let statement: Vec<&str> = match how {
+            "block" => vec!["    EXEC SQL EXECUTE BEGIN", "    INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT)); END;", "    END-EXEC."],
+            "insert" => vec!["    EXEC SQL INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT)) END-EXEC."],
+            _ => vec![
+                "    EXEC SQL DECLARE C1 CURSOR FOR",
+                "    SELECT LENGTH(:TXT) FROM DUAL END-EXEC.",
+                "    EXEC SQL OPEN C1 END-EXEC.",
+                "    EXEC SQL FETCH C1 INTO :N END-EXEC.",
+                "    EXEC SQL INSERT INTO CBL_T0533 VALUES (:N) END-EXEC.",
+            ],
+        };
+        let mut lines: Vec<String> = [
+            "IDENTIFICATION DIVISION.",
+            "PROGRAM-ID. T0533.",
+            "DATA DIVISION.",
+            "WORKING-STORAGE SECTION.",
+            "01 SQLCA.",
+            "   05 SQLCAID PIC X(8).",
+            "   05 SQLCABC PIC S9(9) COMP-5.",
+            "   05 SQLCODE PIC S9(9) COMP-5.",
+            "   05 SQLERRM.",
+            "      49 SQLERRML PIC S9(4) COMP-5.",
+            "      49 SQLERRMC PIC X(70).",
+            "   05 SQLERRP PIC X(8).",
+            "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+            "   05 SQLWARN PIC X(8).",
+            "   05 SQLEXT PIC X(8).",
+            "01 USR PIC X(10) VALUE \"COBALTITE\".",
+            "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+            "01 N PIC S9(6) COMP-5 VALUE 0.",
+            "01 TXT.",
+            "   49 TXT-LEN PIC S9(4) COMP-5 VALUE 1.",
+            "   49 TXT-ARR PIC X(9000) VALUE ALL \"a\".",
+            "PROCEDURE DIVISION.",
+            "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        ]
+        .map(String::from)
+        .to_vec();
+        lines.push(format!("    MOVE {n} TO TXT-LEN."));
+        lines.push("    DISPLAY \"BEFORE\".".to_string());
+        lines.extend(statement.iter().map(|l| l.to_string()));
+        lines.extend(["    DISPLAY \"AFTER\".", "    EXEC SQL COMMIT WORK RELEASE END-EXEC.", "    STOP RUN."].map(String::from));
+        let source = work.join(format!("t0533-{how}-{n}.cbl"));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        source
+    };
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let way = |source: &Path, java: bool, level: Option<&str>| {
+        if java {
+            let mut args = ["--precompiler-option", "VARCHAR=YES"].map(String::from).to_vec();
+            if let Some(level) = level {
+                args.extend(["--unspecified".to_string(), level.to_string()]);
+            }
+            let name = format!("{}-{}", source.file_stem().unwrap().to_string_lossy(), level.is_some());
+            return java_one_logged(&name, source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", "VARCHAR=YES"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(source).current_dir(&work).output().unwrap()
+    };
+    // The rows kept, once the session of the program is over.
+    let mut rows = || {
+        let n = db.execute(&"DELETE FROM CBL_T0533".into(), &mut []).unwrap();
+        db.commit().unwrap();
+        n
+    };
+    let refused = "not supported with a database yet: the value of the text bind variable 1 has 8192 bytes, more than the 8191 bytes of the bind \
+                   with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of US7ASCII, which the Oracle client refuses (DPI-1019); the OCI \
+                   Programmer's Guide leaves the size of a bind open (19c, GUID-2A4C92CD)";
+    let mut wrong = Vec::new();
+    for how in ["block", "insert", "open"] {
+        let source = program(8192, how);
+        for level in [None, Some("unguaranteed")] {
+            for java in [false, true] {
+                let o = way(&source, java, level);
+                if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.success() || (!java && o.status.code() != Some(3)) || !String::from_utf8_lossy(&o.stderr).contains(refused) {
+                    wrong.push(format!("{how} 8192 {level:?} java {java}:\n{}", shown(&o)));
+                }
+                let kept = rows();
+                if kept != 0 {
+                    wrong.push(format!("{how} 8192 {level:?} java {java}: {kept} rows kept"));
+                }
+            }
+        }
+        let source = program(8191, how);
+        for java in [false, true] {
+            let o = way(&source, java, None);
+            if shown(&o) != "exit Some(0)\n--- out\nBEFORE\nAFTER\n--- errors\n" {
+                wrong.push(format!("{how} 8191 java {java}:\n{}", shown(&o)));
+            }
+            let kept = rows();
+            if kept != 1 {
+                wrong.push(format!("{how} 8191 java {java}: {kept} rows kept"));
+            }
+        }
+    }
+    db.execute(&"DROP TABLE CBL_T0533".into(), &mut []).unwrap();
     db.commit().unwrap();
     db.disconnect().unwrap();
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));

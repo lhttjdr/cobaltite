@@ -838,6 +838,27 @@ final class CobolDatabase {
     }
 
     /**
+     * `too_long_text` of oracle.rs (T0533): the refusal of a text bind variable `at` whose value has `n` bytes, more than the `bytes` of
+     * the bind of the client in NLS_LANG `set` (`Jdbc.fits`).
+     */
+    static String tooLongText(int at, long n, int bytes, String set) {
+        return "not supported with a database yet: the value of the text bind variable " + at + " has " + n + " bytes, more than the " + bytes
+                + " bytes of the bind with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of " + set + ", which the Oracle client"
+                + " refuses (DPI-1019); the OCI Programmer's Guide leaves the size of a bind open (19c, GUID-2A4C92CD)";
+    }
+
+    /**
+     * `given_too_long_text` of oracle.rs (T0533): the refusal of a value which a block or CALL gave a text bind variable, of more than the
+     * `plsql` bytes which PL/SQL has for the bind of the client in NLS_LANG `set` (`Jdbc.cutGiven`).
+     */
+    static String givenTooLongText(int plsql, String set) {
+        return "not supported with a database yet: the block or CALL gave a text bind variable a value of more than the " + plsql + " bytes which"
+                + " PL/SQL has for the bind with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of " + set + ", at a database in another"
+                + " character set, which the Oracle client does not give back (DPI-1037 with ORA-01406); the OCI Programmer's Guide leaves the"
+                + " size of a bind open (19c, GUID-2A4C92CD)";
+    }
+
+    /**
      * `text_bind` of interpreted.rs, where NLS_LANG `client` (null: AL32UTF8) is not the set `database`: the bytes which PL/SQL has for
      * a text bind variable of OCI, measured on Oracle Database Free 23.26.4 at a database in AL32UTF8 and in JA16SJIS; null for a
      * database in another set, which is not measured.
@@ -1011,6 +1032,30 @@ final class CobolDatabase {
             return bytes == null ? null : " VARCHAR2(" + bytes + " BYTE)";
         }
 
+        /** The name of the set of NLS_LANG, as run shows it: AL32UTF8 without NLS_LANG. */
+        private String setName() {
+            return clientSet == null ? "AL32UTF8" : clientSet.trim();
+        }
+
+        /**
+         * `Oracle::fits` (T0533): refuses, before anything is prepared, a text bind variable among `binds` (null for one which is no scalar)
+         * whose value has more bytes in NLS_LANG than the bind with which run sends a text, 8191 characters of that set (`clientBind`),
+         * into which ODPI-C refuses it with DPI-1019. Not for a batch of rows (`executeMany`), whose buffers ODPI-C grows.
+         */
+        private void fits(List<Bind> binds) throws Failed {
+            int bytes = clientBind(clientSet);
+            for (int i = 0; i < binds.size() && bytes > 0; i++) {
+                Bind b = binds.get(i);
+                if (b == null || !b.kind.equals("Text") || b.value == null) {
+                    continue;
+                }
+                long n = b.sent != null ? b.sent.length : bytesIn(b.value, clientSet, 1);
+                if (n > bytes) {
+                    throw Failed.refused(tooLongText(i + 1, n, bytes, setName()));
+                }
+            }
+        }
+
         /** What `cutGiven` found after the last block or CALL, for `textMaybeCut`. */
         private int[] maybeCut;
 
@@ -1044,10 +1089,8 @@ final class CobolDatabase {
                     continue;
                 }
                 if (plsql != null && bytesIn(b.value, charset()) > plsql) {
-                    throw Failed.refused("not supported in Java: the CALL gave the text bind variable " + (i + 1) + " a value of more than the "
-                            + plsql + " bytes which PL/SQL has for the bind of OCI, with NLS_LANG in another character set than the database,"
-                            + " which OCI does not give back (DPI-1037 with ORA-01406 of ODPI-C, which run refuses; Oracle Database Free 23.26.4),"
-                            + " while the JDBC driver gives the whole value");
+                    // As run, where ODPI-C fails with DPI-1037 and ORA-01406 (`Oracle::failed_block`), while the JDBC driver gives the whole value.
+                    throw Failed.refused(givenTooLongText(plsql, setName()));
                 }
                 if (mayBeCut(b.value, clientSet)) {
                     b.value = cutTo(b.value, clientSet, bind);
@@ -1376,6 +1419,7 @@ final class CobolDatabase {
         @Override
         public long execute(String text, List<Bind> binds) throws Failed {
             maybeCut = null;
+            fits(binds);
             if (isBlock(text)) {
                 List<Bound> bounds = new ArrayList<>();
                 for (Bind b : binds) {
@@ -1437,6 +1481,7 @@ final class CobolDatabase {
         @Override
         public long executeBlock(String text, List<Bound> binds) throws Failed {
             maybeCut = null;
+            fits(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList());
             Connection c = connection();
             // A block is wrapped (`wrapped`); CALL is as it is, each bind variable in and out.
             List<Slot> plan = new ArrayList<>();
@@ -1742,6 +1787,7 @@ final class CobolDatabase {
 
         @Override
         public Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed {
+            fits(binds);
             Connection c = connection();
             boolean[] bytes = bytesSent(List.of(binds));
             String sent = sentText(text, List.of(binds), bytes);
@@ -1847,6 +1893,7 @@ final class CobolDatabase {
 
         @Override
         public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals, List<Boolean> raws) throws Failed {
+            fits(binds);
             Connection c = connection();
             PreparedStatement statement = null;
             try {
@@ -2095,6 +2142,7 @@ final class CobolDatabase {
 
         @Override
         public List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed {
+            fits(binds);
             Connection c = connection();
             String at = current;
             boolean[] bytes = bytesSent(List.of(binds));
