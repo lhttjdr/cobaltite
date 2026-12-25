@@ -484,7 +484,35 @@ fn micro_focus_screen_phrases_after_with_hrlhlhpdf80d() {
     }
     // Every version leaves the six out, 2.3 Update 2 and 9.0 the other thirteen too.
     assert_eq!(tried, 6 + 19 + 19 + 19);
-    // Without WITH the phrases are not Micro Focus, but other dialects have them.
+    // The words of the phrases as names and as phrases in one program.
+    let source = program(
+        "01 A PIC X. 01 BLINK PIC X. 01 AUTO PIC X.",
+        "DISPLAY A WITH BLINK. DISPLAY A BLINK. DISPLAY BLINK WITH BLINK. ACCEPT AUTO WITH AUTO. ACCEPT AUTO. STOP RUN.",
+    );
+    let d = Dialect::from_name("MF:2.3U2");
+    let config = ParserConfig { format: SourceFormat::FREE, dialect: d, strict: d, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(r.valid && r.warnings.is_empty(), "{:?}", r.warnings);
+    let tree = r.tree.unwrap();
+    assert_eq!((count(&tree, "blinkPhrase"), count(&tree, "autoPhrase")), (2, 1));
+    assert_eq!((names(&tree, "BLINK"), names(&tree, "AUTO")), (3, 3));
+    // Without WITH the phrases are not Micro Focus, whatever the directives: PREPROCESS"window1" has only
+    // BEFORE TIME so (BKUIUIWNSYS003F001 of Visual COBOL 11.0).
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let without = |set: &str, statement: &str| window1_program(set, statement, SourceFormat::FIXED).1.into_iter().map(|(_, t)| t).collect::<Vec<_>>();
+    for set in ["", window1] {
+        for (word, statement) in [("AUTO", "ACCEPT A AUTO."), ("SECURE", "ACCEPT A SECURE."), ("AUTO", "ACCEPT A AT 0101 AUTO.")] {
+            let found = without(set, statement);
+            assert_eq!(found.len(), 1, "{set}{statement} {found:?}");
+            assert!(found[0].starts_with(&format!("{word}: ")) && found[0].ends_with(" does not have this screen phrase without WITH."), "{set}{found:?}");
+        }
+        let found = without(set, "DISPLAY A BLINK.");
+        assert!(found.len() == 1 && found[0].ends_with(" does not have this display phrase without WITH."), "{set}{found:?}");
+    }
+    let found = without("", "ACCEPT A AT 0101 BEFORE TIME 5.");
+    assert!(found.len() == 1 && found[0].ends_with(" does not have this time phrase without WITH, only with the directive PREPROCESS\"window1\"."), "{found:?}");
+    assert_eq!(without(window1, "ACCEPT A AT 0101 BEFORE TIME 5."), [""; 0]);
+    // Other dialects have them.
     let source = program("01 A PIC X.", "DISPLAY A BLINK. ACCEPT A AUTO. STOP RUN.");
     assert_eq!(objections(&source, "MF"), ["BLINK", "AUTO"]);
     assert_eq!(objections(&source, "ACU"), [""; 0]);

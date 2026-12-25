@@ -4754,7 +4754,7 @@ def verb =
     | %only(MF ACU GC) IDENTIFIED
     | IF
     | INITIATE
-    | %except(GC ACU RM TANDEM ILE ISO<2002) INVOKE        # *MF
+    | %except(GC ACU RM TANDEM ILE MF<11 ISO<2002) INVOKE        # *MF
     | MERGE
     | MOVE
     | MULTIPLY
@@ -5022,12 +5022,12 @@ def acceptScreenFormat =
       screenOperand
     )
     [ unitPhrase ]
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (acceptWithPhrases | %except(MF FUJITSU ILE WINDOW1) (screenEntryPhrase)+) (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (acceptWithPhrases | acceptPhrasesWithoutWith) (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
     [ dtLineColPositioning | dtAtPositioning ]
     [ %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) FROM CRT ]
     # [MF] MODE IS BLOCK is of format 5, Micro Focus (HRLHLHPDF805IMG).
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (acceptWithPhrases | %except(MF FUJITSU ILE WINDOW1) (screenEntryPhrase)+) ]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (acceptWithPhrases | acceptPhrasesWithoutWith) ]
     # [MF] HRLHLHPDF801: the phrases after the identifier in any order. [RM] So too, after one WITH,
     # the positions and MODE IS BLOCK among them (ACCEPT Statement, Format 3, p. 255 of the RM/COBOL
     # Language Reference Manual).
@@ -5035,7 +5035,7 @@ def acceptScreenFormat =
       ( unitPhrase
       | %only(RM) WITH (%at (AT | LINE | COL | COLUMN | POSITION | MODE))
       | acceptWithPhrases
-      | %except(MF FUJITSU ILE WINDOW1) (screenEntryPhrase)+
+      | acceptPhrasesWithoutWith
       | dtLineColPositioning
       | dtAtPositioning
       | FROM CRT
@@ -5048,13 +5048,26 @@ end
 # [MF] WITH is underlined before the phrases (format 5, lrpdf805 of HRLHLHPDF801 of Enterprise
 # Developer 2.3 Update 2), as in DISPLAY (displayWithPhrases): a rule of its own, so that their
 # first words, which Micro Focus does not reserve, are keywords only after WITH (T0564). With
-# PREPROCESS"window1" the phrases of ACUCOBOL-GT need no WITH, as BEFORE TIME in
+# PREPROCESS"window1" BEFORE TIME alone needs no WITH, as in
 # "ACCEPT A AT 0101 BEFORE TIME 500" (BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0).
 # [Fujitsu] So too: WITH is underlined (10.3.3.1, format 2, p. 492 of V12.2). [ILE] And WITH is on
 # the main line of the with-phrase (ACCEPT, format 7, p. 267 of ILE COBOL 7.3). [RM] Not so: the
 # examples of the manual leave WITH out ("ACCEPT INPUT-NAME TAB PROMPT").
 private def acceptWithPhrases =
     WITH (screenEntryPhrase)+
+end
+
+private def acceptPhrasesWithoutWith =
+    ( screenPhraseWithoutWith | timePhraseWithoutWith )+
+end
+
+# Rules of their own for what is reported: "does not have this screen phrase without WITH".
+private def screenPhraseWithoutWith = %except(MF FUJITSU ILE)
+    (%not timePhrase) screenEntryPhrase
+end
+
+private def timePhraseWithoutWith = %except(MF FUJITSU ILE WINDOW1)
+    (screenEntryPhrase : timePhrase)
 end
 
 def acceptFromDate = %except(STDNUC2)
@@ -5503,7 +5516,7 @@ def displayStatement =
       # like are not reserved (context-sensitive only in the screen section and SET, HRLHLHARES04),
       # and a data item so named is displayed (T0564). [Fujitsu, ILE] The same: WITH is underlined
       # (10.3.3.2, format 2, p. 495 of V12.2), and on the main line (format 3, p. 312 of 7.3).
-      | %except(MF FUJITSU ILE FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (displayPhraseWithoutWith)+
       )*
     )+
     
@@ -5516,6 +5529,10 @@ end
 # of what is displayed (T0564). Private, so the tree is the same.
 private def displayWithPhrases =
     WITH (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
+end
+
+private def displayPhraseWithoutWith = %except(MF FUJITSU ILE)
+    (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))
 end
 
 def displayDeviceFormat =
