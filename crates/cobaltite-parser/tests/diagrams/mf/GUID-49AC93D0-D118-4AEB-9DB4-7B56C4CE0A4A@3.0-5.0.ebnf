@@ -4,6 +4,7 @@ versions: 2.1-5.0
 image: 3.0 | lrpdf915
 image: 4.0 | lrpdf915
 image: 5.0 | lrpdf915
+# 5.0: HRLHLHPDF90A of Enterprise Developer 5.0 (Eclipse book) names lrpdf915, which that book does not serve (404); Visual COBOL 5.0 and the Visual Studio 2019 book of Enterprise Developer 5.0 serve it with the bytes of 3.0 and 4.0 (T0393, 2026-12-25).
 place: procedure
 template: {}.
 note: lrpdf915 has END-IF after the ELSE phrase, in a box of ANS85, whichever the statements are.

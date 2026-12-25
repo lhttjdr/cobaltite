@@ -878,6 +878,14 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 - 図は Eclipse と同じバイト列です。例外は 3.0 の 9 枚と 4.0 の 5 枚（`HRLHLHPDF306IMG`、`901`、`902`、`C19`、`C20` など）で、同じ版の Eclipse のページは `lrpdf…` を表示します。
 - バイト比較していないもの：古い Visual Studio フォルダー（2.3 Update 2 ～ 4.0 の VS2012、VS2013、VS2015、5.0 ～ 8.0 の VS2017、8.0 の VS2019）。ページの一覧は Eclipse と同じです。
 
+Enterprise Developer と Visual COBOL の 3.0 ～ 5.0 は一部の図の描き方が異なり、Enterprise Developer 5.0 の Eclipse 版マニュアルには誤りが 2 つあります（T0393、2026-12-25）。各仕様の `#` 行に、その版がどちらのマニュアルに基づくかを書きました。`crates/cobaltite-parser/tests/diagrams/mf-ja-editions-differs.tsv` の 3.0 ～ 5.0 の行はすべて注記済みです。
+
+- 読んだ目次：ED30 と ED40 の `tocView.html`、VC30 と VC40 の `tocViewVC.html`、ED50 と VC50 の `mf-toc.html`（いずれも `https://www.amc.rocketsoftware.co.jp/manuals/` 以下）。
+- ENTRY 書き方 1：Visual COBOL 3.0 と 4.0 は 5.0 の `HRLHLHPDF901IMG` を表示し、呼び名があります。Enterprise Developer 3.0 と 4.0 は呼び名のない `lrpdf901` を描きます。
+- READ：`HRLHLHPDFB02` は Visual COBOL では READ、Enterprise Developer 3.0 ～ 5.0 では RAISE です。Enterprise Developer 3.0 と 4.0 は READ を `HRLHLHPDFB03` に描きます（`lrpdfb06` ～ `lrpdfb10`）。
+- Enterprise Developer 5.0（Eclipse）：目次の READ の項目が古い RAISE のページにリンクしているため、READ は Visual Studio 2019 版にしかありません。このフォルダーは `lrpdfb17` と `lrpdf915` を提供しません（404）。Visual COBOL 5.0 は 4.0 と同じバイト列で提供します。
+- THREAD-LOCAL-STORAGE（`HRLHLHPDF304`）：2.1 ～ 4.0 は `lrpdf325` を表示し、5.0 の `HRLHLHPDF325IMG` と同じバイト列です。
+
 2.3、2.3 Update 1、2.3 Update 2 の指令ページはいくつかの規則で違い、`MF:2.3`、`MF:2.3U1`、`MF:2.3U2` はそれぞれのページに従います（T0389、2026-12-24）。方法：`ED23/html/`、`ED23U1/html/`、`VC23U2/Eclipse/` の HRCDRHCDIR0W からリンクされた 349 ページを、構文、既定値、`$SET` の欄で比べました。言い回しと IL だけの変更は除いています。規則を決めるページは `reference/micro-focus/visual-cobol-2.3-ja/` にあります。
 
 - `DBSPACE"MIXED"` は 2.3 Update 1 から（`ED23` と `ED23U1` の HRCDRHCDIR2J）。テスト `micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`options.rs`）と `dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`micro_focus_dbcs.rs`）。
