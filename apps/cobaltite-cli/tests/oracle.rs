@@ -472,6 +472,8 @@ fn java_one_logged(name: &str, source: &Path, args: &[String], database: &Path, 
 /// second OPEN of a CLOB, which stays open. With the answers each is refused by default, and
 /// `measured` does the same as the database, `run` and Java alike, with a warning for each point.
 /// The first line of SQLERRMC is shown: a block of DBMS_LOB adds the lines of ORA-06512 after it.
+/// Then the errors which DBMS_LOB documents (T0471): ORA-21560 for LOAD of an amount of 0 and
+/// ORA-22289 for FILE CLOSE ALL with no BFILE open (13-4; DBMS_LOB GUID-25F5EE35, GUID-027FBE8C).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn lob_points_measured_usq006_usq007_usq008() {
@@ -630,36 +632,50 @@ fn lob_points_measured_usq006_usq007_usq008() {
     assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "in Java with the answers at measured");
     let java = java_one_logged("lobpoints", &program, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "in Java with the database");
-    // LOAD of an amount of 0 from the unopened BFILE: refused before anything is done, with the answers at measured
-    // and with the database, `run` and Java (JDBC) alike (DBMS_LOB.LOADFROMFILE gave ORA-21560; 13-14 is silent).
+    // The errors which DBMS_LOB documents for the equivalents of LOAD FROM FILE and FILE CLOSE ALL (Pro*COBOL
+    // Programmer's Guide 10.2, 13-4, Table 13-1; PL/SQL Packages and Types Reference 19, DBMS_LOB, LOADFROMFILE
+    // GUID-25F5EE35, FILECLOSEALL GUID-027FBE8C; T0471): LOAD of an amount of 0 gives ORA-21560, from the BFILE
+    // opened or not, and loads nothing; FILE CLOSE ALL with no BFILE open gives ORA-22289. The answers do the same
+    // by default, as no point is decided, and the program runs to its end, which drops the table.
     let cut = procedure.iter().position(|l| l.starts_with("  FOR UPDATE")).unwrap() + 1;
     let tail = procedure.iter().position(|l| l.starts_with("EXEC SQL ROLLBACK")).unwrap();
-    let load = ["MOVE 0 TO AMT.", "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.", "DISPLAY \"LOADED\"."];
-    let zero: Vec<String> = procedure[..cut].iter().chain(load.iter()).chain(procedure[tail..].iter()).map(|l| format!("           {l}")).collect();
+    let errors = [
+        "MOVE 0 TO AMT.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB FILE CLOSE ALL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :BL GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
+        "EXEC SQL LOB FILE CLOSE ALL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :BF GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "EXEC SQL LOB FILE CLOSE ALL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+    ];
+    let lines: Vec<String> = procedure[..cut].iter().chain(errors.iter()).chain(procedure[tail..].iter()).map(|l| format!("           {l}")).collect();
     let source = format!(
-        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBZERO.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBERRORS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
         data.map(|l| format!("       {l}")).join("\n"),
-        zero.join("\n")
+        lines.join("\n")
     );
-    let zero_program = work.join("lobzero.cbl");
-    fs::write(&zero_program, source).unwrap();
-    let why = "did not open its BFILE and the amount is 0: the manual does not say what LOAD does then";
-    let refused_here = |o: &Output, what: &str| {
-        assert!(o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(why) && o.status.code() != Some(0), "{what}: {}", shown(o));
-    };
-    for (input, level) in [(&answers, Some("USQ=measured")), (&database, None)] {
-        let mut c = cobaltite();
-        c.arg("run").args(options);
-        if let Some(level) = level {
-            c.args(["--unspecified", level]);
-        }
-        let o = c.arg("--input").arg(input).arg(&zero_program).current_dir(&work).output().unwrap();
-        refused_here(&o, &format!("run with {}", input.display()));
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    let errors_program = work.join("loberrors.cbl");
+    fs::write(&errors_program, source).unwrap();
+    let zero = line(-21560, "ORA-21560: argument at position 3 is null, invalid, or out of range");
+    let none_open = line(-22289, "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file o");
+    let expected = [zero.clone(), none_open.clone(), zero, format!("LENGTH{:>9}\n", 0), line(0, ""), format!("ISOPEN{:>9}\n", 0), none_open].concat();
+    let ended = format!("exit Some(0)\n--- out\n{expected}--- errors\n");
+    for input in [&database, &answers] {
+        let o = cobaltite().arg("run").args(options).arg("--input").arg(input).arg(&errors_program).current_dir(&work).output().unwrap();
+        assert_eq!(shown(&o), ended, "run with {}", input.display());
+        let java = java_one_logged("loberrors", &errors_program, &[], input, &work, None).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(shown(&java), ended, "in Java with {}", input.display());
     }
-    let java = java_one_logged("lobzero", &zero_program, &args, &answers, &work, None).unwrap_or_else(|e| panic!("{e}"));
-    refused_here(&java, "in Java with the answers at measured");
-    let java = java_one_logged("lobzero", &zero_program, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
-    refused_here(&java, "in Java with the database");
     let _ = fs::remove_dir_all(&work);
 }
 

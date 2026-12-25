@@ -345,6 +345,18 @@ is also its default (13-7, 13-8):
 - `OPEN` opens a LOB READ ONLY, its default, or READ WRITE, and `CLOSE` closes it; for an internal LOB that is
   of the LOB, for a BFILE of the locator (13-14). At most 32 LOBs and 10 BFILEs are open at once, the latter
   being the default of `SESSION_MAX_OPEN_FILES`. `FILE CLOSE ALL` closes all BFILEs (13-12).
+- Two errors come from DBMS_LOB, whose routines the statements are "a functional equivalent" to (13-4,
+  Table 13-1), as with the database.
+  - `LOAD FROM FILE` of an amount of 0 gives ORA-21560, from a BFILE opened or not, and loads nothing:
+    LOADFROMFILE takes only an amount of 1 or more (PL/SQL Packages and Types Reference 19, DBMS_LOB,
+    GUID-25F5EE35, GUID-4D20E628).
+  - `FILE CLOSE ALL` with no BFILE open gives ORA-22289: FILECLOSEALL raises UNOPENED_FILE then (GUID-027FBE8C,
+    GUID-35960696).
+  - The texts are those which Oracle Database Free 23.26.4 gave with NLS_LANG in AMERICAN: "ORA-21560: argument
+    at position 3 is null, invalid, or out of range" and "ORA-22289: cannot perform FILECLOSEALL operation on an
+    unopened file or LOB". With another language in NLS_LANG the statement is refused, as the text is not known.
+  - Tests: `lob_errors_of_dbms_lob` (interpreter and Java) and `lob_points_measured_usq006_usq007_usq008`
+    (tests/oracle.rs: the database, the answers and Java alike).
 - `DESCRIBE` puts the attributes into their host variables, and SQLERRD(3) tells how many (13-18, 13-19).
   `DIRECTORY` and `FILENAME` are cut to fit, and their indicator gets their length then. `CHUNKSIZE` is
   refused, as the database chooses it.

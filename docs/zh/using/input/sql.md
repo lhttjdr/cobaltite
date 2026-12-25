@@ -258,6 +258,11 @@ LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数�
 - `ASSIGN` 使两个定位器指向同一个 LOB 或文件（13-9）；BFILE 只对打开它的那个定位器是打开的（13-14）。
 - `CREATE TEMPORARY` 给出一个空的临时 LOB，`FREE TEMPORARY` 释放它，并使定位器成为未初始化（13-10、13-13）。
 - `OPEN` 以 READ ONLY（默认）或 READ WRITE 打开 LOB，`CLOSE` 关闭它；对内部 LOB 这属于 LOB 本身，对 BFILE 属于定位器（13-14）。同时最多打开 32 个 LOB 和 10 个 BFILE，后者是 `SESSION_MAX_OPEN_FILES` 的默认值。`FILE CLOSE ALL` 关闭所有 BFILE（13-12）。
+- 有两个错误来自 DBMS_LOB：这些语句是其例程的“functional equivalent”（13-4，Table 13-1），与连接数据库时相同。
+  - 以数量 0 执行 `LOAD FROM FILE` 给出 ORA-21560，无论 BFILE 是否打开，也不加载任何内容：LOADFROMFILE 只接受 1 以上的数量（PL/SQL Packages and Types Reference 19，DBMS_LOB，GUID-25F5EE35、GUID-4D20E628）。
+  - 没有打开任何 BFILE 时 `FILE CLOSE ALL` 给出 ORA-22289：此时 FILECLOSEALL 引发 UNOPENED_FILE（GUID-027FBE8C、GUID-35960696）。
+  - 消息文本是 Oracle Database Free 23.26.4 在 NLS_LANG 为 AMERICAN 时给出的："ORA-21560: argument at position 3 is null, invalid, or out of range" 和 "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB"。NLS_LANG 为其他语言时文本未知，语句被拒绝。
+  - 测试：`lob_errors_of_dbms_lob`（解释器与 Java）和 `lob_points_measured_usq006_usq007_usq008`（tests/oracle.rs：数据库、应答与 Java 一致）。
 - `DESCRIBE` 把各属性放入对应的宿主变量，SQLERRD(3) 给出个数（13-18、13-19）。`DIRECTORY` 和 `FILENAME` 被截断以适应宿主变量，此时其指示变量得到原来的长度。`CHUNKSIZE` 被拒绝，因为它由数据库决定。
 - `ENABLE BUFFERING`、`DISABLE BUFFERING` 和 `FLUSH BUFFER` 记录是否启用了缓冲；写入立即生效，但与 LOB Buffering Subsystem 一样，对这种定位器执行 `ASSIGN`、`READ`、`WRITE` 以外的语句、写到末尾之后、在 `FLUSH` 之前 `DISABLE BUFFERING` 以及在 `FLUSH` 之前 `COMMIT` 都被拒绝（13-7、13-11）。
 

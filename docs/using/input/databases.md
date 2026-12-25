@@ -345,6 +345,9 @@ What Oracle Database Free 23 did through the `oracle` crate (OCI):
   these are the SQLCODEs, where the answers refuse. Through DBMS_LOB an offset of 0 gives ORA-21560; Cobaltite
   refuses an offset of 0 as the answers do. Test: tests/oracle/loberr, which has no toml and so is refused
   without the database.
+- LOAD FROM FILE of an amount of 0 gave ORA-21560, from the BFILE opened or not, and FILE CLOSE ALL with no BFILE
+  open ORA-22289, as DBMS_LOB documents; the answers give the same ([LOBs](sql.md#lobs-of-procobol)). Test:
+  `lob_points_measured_usq006_usq007_usq008`.
 - A locator which `SELECT` got without `FOR UPDATE` can be written: the database does not ask for the lock
   which the manual says is needed (13-5). The answers refuse such a write. Test: tests/oracle/loberr.
 - The chunk size of a CLOB of a table was 8060. Test: tests/oracle/loberr.

@@ -91,15 +91,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if to_kind == HandleKind::Bfile {
                         return self.lob_error(s, "a BFILE cannot be written", "13-14");
                     }
-                    // An amount of 0 from a BFILE which its locator did not open: refused as with the answers.
-                    if amount == 0 {
-                        match self.on_database(s, LobOp::IsOpen(from))? {
-                            Ok(LobDone::Flag(false)) => return Self::nothing_loaded(s, src),
-                            Ok(LobDone::Flag(true)) => {}
-                            Ok(_) => unreachable!("ISOPEN is a flag"),
-                            Err(ending) => return ended(ending),
-                        }
-                    }
+                    // An amount of 0 goes to the database too, which gives ORA-21560 for it (`Executing::documented_error`).
                     (LobOp::Load { from, to, amount, from_at, to_at }, None)
                 }
             }

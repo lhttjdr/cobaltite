@@ -488,7 +488,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 - Measured on 2026-12-25 with DBMS_LOB.OPEN, READ and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program.
 - After the end of the BFILE it is still ORA-22289, as measured: DBMS_LOB.READ from beyond the end of an unopened BFILE, and LOADFROMFILE of an amount from there, gave it, where an open BFILE gives NOT FOUND or loads nothing. With the database, Cobaltite then still asks it (ISOPEN, then one byte or the amount asked), so the database gives the error.
-- LOAD FROM FILE of an amount of 0 from an unopened BFILE is refused at `measured` too, with the answers and with the database (before anything is done): DBMS_LOB.LOADFROMFILE gave ORA-21560 "argument at position 3 is null, invalid, or out of range" for it, opened or not, which is not a value of `USQ008`, and 13-14 does not say what an amount of 0 does.
+- LOAD FROM FILE of an amount of 0 is no place of `USQ008`: it gives ORA-21560, from a BFILE opened or not, as DBMS_LOB documents for LOADFROMFILE (T0471; [LOBs](using/input/sql.md#lobs-of-procobol)).
 - DESCRIBE is no place of `USQ008`: the attributes of a BFILE need no OPEN (DBMS_LOB.GETLENGTH gave the length of an unopened BFILE).
 - The texts of ORA-22293 and ORA-22289 were measured with NLS_LANG in AMERICAN. With another language in NLS_LANG their text is not known, and `measured` refuses `USQ007` and `USQ008` too; `USQ006` has no text.
 - With `[database]` and `connect` these statements go to the database, and no point is decided: the points are those of the answers of a description.

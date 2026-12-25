@@ -4409,6 +4409,12 @@ final class CobolSql {
         /** `LOB_OPENED` of lob.rs: the text of ORA-22293 (USQ007, measured with NLS_LANG in AMERICAN, T0380). */
         private static final String LOB_OPENED = "ORA-22293: LOB already opened in the same transaction";
 
+        /** `NONE_OPEN` of lob.rs: the text of ORA-22289 for DBMS_LOB.FILECLOSEALL with no BFILE open (measured with NLS_LANG in AMERICAN, T0380). */
+        private static final String NONE_OPEN = "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB";
+
+        /** `NO_AMOUNT` of lob.rs: the text of ORA-21560 for DBMS_LOB.LOADFROMFILE of an amount of 0 (measured with NLS_LANG in AMERICAN, T0380). */
+        private static final String NO_AMOUNT = "ORA-21560: argument at position 3 is null, invalid, or out of range";
+
         /** What `Executing::open_file` gives: the content of the file, and the ending of ORA-22289 if the locator did not open it (USQ008). */
         record OpenedFile(byte[] content, Result2 unopened, Unspecified.Decision notice) {
         }
@@ -10976,6 +10982,11 @@ final class CobolSql {
                     putNumber(amountHost, end - start);
                 }
                 case "FileCloseAll" -> {
+                    // DBMS_LOB.FILECLOSEALL, its equivalent (13-4, Table 13-1), raises UNOPENED_FILE, ORA-22289, when no file is open
+                    // (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696; measured on Oracle Database Free 23.26.4).
+                    if (session.locators.values().stream().noneMatch(x -> x.isOpen)) {
+                        return documentedError(s, 22289, NONE_OPEN);
+                    }
                     for (Locator x : session.locators.values()) {
                         x.isOpen = false;
                     }
@@ -11020,6 +11031,14 @@ final class CobolSql {
                     if (!source.handle.equals("Bfile")) {
                         throw lobError(s, source.name + " is not a BFILE", "13-7, 13-14");
                     }
+                    // An amount of 0: DBMS_LOB.LOADFROMFILE, the equivalent of LOAD (13-4, Table 13-1), raises INVALID_ARGVAL, ORA-21560, for an
+                    // amount below 1 (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-25F5EE35, GUID-4D20E628), and did so on Oracle
+                    // Database Free 23.26.4 with the BFILE opened or not: before ORA-22289 of one which is not open.
+                    if (amount == 0) {
+                        file(s, source, handle, new String[2]);
+                        changed(s, target, "LOAD");
+                        return documentedError(s, 21560, NO_AMOUNT);
+                    }
                     OpenedFile opened = openFile(s, source, handle, "LOAD", "LOADFROMFILE");
                     byte[] content = opened.content();
                     long toHandle = locator(s, target);
@@ -11028,13 +11047,8 @@ final class CobolSql {
                     int start = (int) Math.min(fromAt - 1, content.length);
                     int end = (int) Math.min(start + amount, content.length);
                     byte[] bytes = Arrays.copyOfRange(content, start, end);
-                    // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when nothing is left to load. An
-                    // amount of 0 gave ORA-21560 on Oracle Database Free through DBMS_LOB.LOADFROMFILE, opened or not, which is no value
-                    // of this point.
+                    // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when nothing is left to load.
                     if (opened.unopened() != null) {
-                        if (amount == 0) {
-                            throw nothingLoaded(s, source);
-                        }
                         noted(opened.notice());
                         return opened.unopened();
                     }
@@ -11489,16 +11503,7 @@ final class CobolSql {
                         if (target.handle.equals("Bfile")) {
                             throw lobError(s, "a BFILE cannot be written", "13-14");
                         }
-                        // An amount of 0 from a BFILE which its locator did not open: refused as with the answers.
-                        if (amount == 0) {
-                            LobResult open = onDatabase(s, handleOp("IsOpen", from));
-                            if (open.ending != null) {
-                                return lobEnding(open.ending);
-                            }
-                            if (!open.done.flag) {
-                                throw nothingLoaded(s, source);
-                            }
-                        }
+                        // An amount of 0 goes to the database too, which gives ORA-21560 for it (`documentedError`).
                     }
                     return lobDone(s, op, -1, false);
                 }
@@ -11583,12 +11588,18 @@ final class CobolSql {
         }
 
         /**
-         * `Executing::nothing_loaded`: LOAD of an amount of 0 from a BFILE which `file` did not open, with the answers and with the
-         * database: 13-14 does not say what it does, and DBMS_LOB.LOADFROMFILE gave ORA-21560 for it on Oracle Database Free 23.26.4,
-         * opened or not, which is not a value of USQ008, so it is refused at every level, before anything is done.
+         * `Executing::documented_error`: the ending of an error which DBMS_LOB documents for the equivalent of a statement (Pro*COBOL
+         * Programmer's Guide 10.2, 13-4: the statements of LOBs are "a functional equivalent to the PL/SQL interface", Table 13-1;
+         * PL/SQL Packages and Types Reference 19, DBMS_LOB), with the {@code message} which Oracle Database Free 23.26.4 gave with
+         * NLS_LANG in AMERICAN. With another language of NLS_LANG its text is not known, and the statement is refused before it is done.
          */
-        private static Wrong nothingLoaded(Sql s, Host file) {
-            return wrong("not supported: " + shortly(s.text) + ", as " + file.name + " did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008");
+        private Result2 documentedError(Sql s, int code, String message) {
+            CobolDatabase.SessionNls nls = CobolDatabase.sessionNls(description);
+            if (nls != null && !nls.language().equals("AMERICAN")) {
+                throw wrong("not supported: " + shortly(s.text) + ", as the database gives ORA-" + code + " for it (PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4): Oracle Database Free 23.26.4 gave \"" + message
+                        + "\" with NLS_LANG in AMERICAN; its text in " + nls.language() + ", which NLS_LANG asks for, was not measured");
+            }
+            return oracleEnding(code, message);
         }
 
         /** `Executing::lob_read_on_database`: READ, as with the answers, of the LOB of the database. */

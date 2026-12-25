@@ -1118,12 +1118,13 @@ impl Database for Oracle {
                 let capped = amount.min(left);
                 // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives
                 // ORA-22289 (USQ008, measured on Oracle Database Free 23.26.4), so it is called with
-                // the amount asked, which it refuses. An amount of 0 is not sent (DBMS_LOB gives
-                // ORA-21560 for it; 13-14 does not say what an amount of 0 does): from an unopened
-                // BFILE it is refused before (`nothing_loaded`), from an open one it stays T0471.
+                // the amount asked, which it refuses. An amount of 0 asked of LOAD is sent as it is:
+                // LOADFROMFILE gives ORA-21560 for it, opened or not (PL/SQL Packages and Types
+                // Reference 19, DBMS_LOB, GUID-25F5EE35; measured), the equivalent of LOAD (13-4).
+                let zero = load && amount == 0;
                 let unopened = load && capped == 0 && amount > 0 && matches!(self.lob_flag("DBMS_LOB.ISOPEN", from)?, LobDone::Flag(false));
-                let amount = if unopened { amount } else { capped };
-                if amount == 0 {
+                let amount = if unopened || zero { amount } else { capped };
+                if amount == 0 && !zero {
                     return Ok(LobDone::Nothing);
                 }
                 let text = if load { "BEGIN DBMS_LOB.LOADFROMFILE(:1, :2, :3, :4, :5); END;" } else { "BEGIN DBMS_LOB.COPY(:1, :2, :3, :4, :5); END;" };
