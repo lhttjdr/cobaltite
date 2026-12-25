@@ -350,8 +350,11 @@ is also its default (13-7, 13-8):
   - `LOAD FROM FILE` of an amount of 0 gives ORA-21560, from a BFILE opened or not, and loads nothing:
     LOADFROMFILE takes only an amount of 1 or more (PL/SQL Packages and Types Reference 19, DBMS_LOB,
     GUID-25F5EE35, GUID-4D20E628).
-  - `FILE CLOSE ALL` with no BFILE open gives ORA-22289: FILECLOSEALL raises UNOPENED_FILE then (GUID-027FBE8C,
-    GUID-35960696).
+  - `FILE CLOSE ALL` gives ORA-22289 in a session in which no BFILE was opened: FILECLOSEALL raises UNOPENED_FILE
+    when "No file has been opened in the session" (GUID-027FBE8C, GUID-35960696). Measured on Oracle Database Free
+    23.26.4: no error once one was opened, also after it was closed or its OPEN failed, until CONNECT or COMMIT or
+    ROLLBACK with RELEASE begins another session. After REQUEST BEGIN, which may replace the connection (26, 5.10),
+    it is refused in a session in which one was opened, as only the database knows whether the session goes on.
   - The texts are those which Oracle Database Free 23.26.4 gave with NLS_LANG in AMERICAN: "ORA-21560: argument
     at position 3 is null, invalid, or out of range" and "ORA-22289: cannot perform FILECLOSEALL operation on an
     unopened file or LOB". With another language in NLS_LANG the statement is refused, as the text is not known.

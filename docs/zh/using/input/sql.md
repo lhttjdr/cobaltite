@@ -260,7 +260,7 @@ LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数�
 - `OPEN` 以 READ ONLY（默认）或 READ WRITE 打开 LOB，`CLOSE` 关闭它；对内部 LOB 这属于 LOB 本身，对 BFILE 属于定位器（13-14）。同时最多打开 32 个 LOB 和 10 个 BFILE，后者是 `SESSION_MAX_OPEN_FILES` 的默认值。`FILE CLOSE ALL` 关闭所有 BFILE（13-12）。
 - 有两个错误来自 DBMS_LOB：这些语句是其例程的“functional equivalent”（13-4，Table 13-1），与连接数据库时相同。
   - 以数量 0 执行 `LOAD FROM FILE` 给出 ORA-21560，无论 BFILE 是否打开，也不加载任何内容：LOADFROMFILE 只接受 1 以上的数量（PL/SQL Packages and Types Reference 19，DBMS_LOB，GUID-25F5EE35、GUID-4D20E628）。
-  - 没有打开任何 BFILE 时 `FILE CLOSE ALL` 给出 ORA-22289：此时 FILECLOSEALL 引发 UNOPENED_FILE（GUID-027FBE8C、GUID-35960696）。
+  - 在没有打开过任何 BFILE 的会话中，`FILE CLOSE ALL` 给出 ORA-22289：FILECLOSEALL 在“No file has been opened in the session”时引发 UNOPENED_FILE（GUID-027FBE8C、GUID-35960696）。在 Oracle Database Free 23.26.4 上实测：一旦打开过一个 BFILE，即使之后关闭了它或 OPEN 失败，也不再报错，直到 CONNECT，或带 RELEASE 的 COMMIT、ROLLBACK 开始另一个会话。REQUEST BEGIN 可能替换连接（26，5.10），之后若该会话中打开过 BFILE，则拒绝该语句，因为会话是否延续只有数据库知道。
   - 消息文本是 Oracle Database Free 23.26.4 在 NLS_LANG 为 AMERICAN 时给出的："ORA-21560: argument at position 3 is null, invalid, or out of range" 和 "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB"。NLS_LANG 为其他语言时文本未知，语句被拒绝。
   - 测试：`lob_errors_of_dbms_lob`（解释器与 Java）和 `lob_points_measured_usq006_usq007_usq008`（tests/oracle.rs：数据库、应答与 Java 一致）。
 - `DESCRIBE` 把各属性放入对应的宿主变量，SQLERRD(3) 给出个数（13-18、13-19）。`DIRECTORY` 和 `FILENAME` 被截断以适应宿主变量，此时其指示变量得到原来的长度。`CHUNKSIZE` 被拒绝，因为它由数据库决定。

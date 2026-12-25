@@ -336,6 +336,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// The session of the database of the statement: that of its runtime context and of AT.
+    fn file_session(&self, database: Option<String>) -> (Option<u64>, Option<String>) {
+        (self.context, database)
+    }
+
+    /// A session of the database began (CONNECT) or ended (COMMIT or ROLLBACK ... RELEASE), when
+    /// `known`, or may have been replaced (REQUEST BEGIN): FILE CLOSE ALL gives ORA-22289 only in a
+    /// session in which no BFILE was opened (measured on Oracle Database Free 23.26.4, T0471: not
+    /// after a BFILE was opened and closed, nor after an OPEN which failed), so after REQUEST BEGIN
+    /// it is not known whether one was, if one was before.
+    pub(super) fn session_changed(&mut self, database: Option<String>, known: bool) {
+        let key = self.file_session(database);
+        let opened = self.session.files_opened.remove(&key);
+        if known {
+            self.session.files_unknown.remove(&key);
+        } else if opened {
+            self.session.files_unknown.insert(key);
+        }
+    }
+
     // -- the statements of LOBs ----------------------------------------------
 
     fn role<'l>(l: &'l LobStatement<M::Place>, role: LobRole) -> Option<&'l Host<M::Place>> {
@@ -640,9 +660,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             LobVerb::FileCloseAll => {
                 // DBMS_LOB.FILECLOSEALL, its equivalent (13-4, Table 13-1), raises UNOPENED_FILE,
-                // ORA-22289, when no file is open (PL/SQL Packages and Types Reference 19, DBMS_LOB,
-                // GUID-027FBE8C, GUID-35960696; measured on Oracle Database Free 23.26.4).
-                if !self.session.locators.values().any(|l| l.is_open) {
+                // ORA-22289, when "No file has been opened in the session" (PL/SQL Packages and
+                // Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696): measured on Oracle
+                // Database Free 23.26.4, not when one was opened and closed since (T0471).
+                let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
+                if self.session.files_unknown.contains(&key) {
+                    return wrong(format!("not supported: {}, as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened, and the database gives ORA-22289 for FILE CLOSE ALL only in a session in which none was (PL/SQL Packages and Types Reference 19, DBMS_LOB), but whether that happened only the database knows", short(&s.text)));
+                }
+                if !self.session.files_opened.contains(&key) {
                     return self.documented_error(s, 22289, NONE_OPEN);
                 }
                 for locator in self.session.locators.values_mut() {
@@ -745,6 +770,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return wrong(format!("not supported: {}, as {OPEN_FILES} BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES", short(&s.text)));
                     }
                     self.session.locators.get_mut(&handle).expect("it is allocated").is_open = true;
+                    // A BFILE was opened in this session (FILE CLOSE ALL).
+                    let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
+                    self.session.files_unknown.remove(&key);
+                    self.session.files_opened.insert(key);
                 } else {
                     let (_, i) = self.internal(s, src, "OPEN")?;
                     if self.session.lobs[i].open.is_some() {

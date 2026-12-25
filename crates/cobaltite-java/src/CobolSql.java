@@ -11,6 +11,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -2582,6 +2583,9 @@ final class CobolSql {
         String unknown;
         final HashMap<Long, String> handles = new HashMap<>();
         final HashMap<Long, Locator> locators = new HashMap<>();
+        /** `Session::files_opened`, `files_unknown`: by `Executing.fileSession`. */
+        final HashSet<String> filesOpened = new HashSet<>();
+        final HashSet<String> filesUnknown = new HashSet<>();
         final List<Lob> lobs = new ArrayList<>();
         /** A ROWID: null for one which is not initialized. */
         final HashMap<Long, String> rowids = new HashMap<>();
@@ -5580,6 +5584,16 @@ final class CobolSql {
                 OracleOptions oracle = by.equals("REQUEST BEGIN") ? null : s.oracle;
                 session.closesCursors(by, true, oracle, null, true, database);
                 transactionEnded(database, false);
+            }
+            // A session of the database begins with CONNECT and ends with COMMIT or ROLLBACK ... RELEASE; REQUEST BEGIN may
+            // replace it (26, 5.10): what FILE CLOSE ALL depends on (`sessionChanged`).
+            if (s.oracle != null && code >= 0) {
+                String database = this.at == null ? null : this.at[1];
+                if (first.equals("CONNECT") || (first.equals("COMMIT") || first.equals("ROLLBACK")) && what.contains("RELEASE")) {
+                    sessionChanged(database, true);
+                } else if (first.equals("REQUEST") && what.contains("BEGIN")) {
+                    sessionChanged(database, false);
+                }
             }
             if (seen != null) {
                 seen.code = code;
@@ -10622,6 +10636,25 @@ final class CobolSql {
             }
         }
 
+        /** `Executing::file_session`: the session of the database of the statement, by its runtime context and AT. */
+        String fileSession(String database) {
+            return context + (database == null ? "" : "\u0000" + database);
+        }
+
+        /**
+         * `Executing::session_changed`: a session of the database began or ended, when {@code known}, or may have been replaced
+         * (REQUEST BEGIN): FILE CLOSE ALL gives ORA-22289 only in a session in which no BFILE was opened (measured, T0471).
+         */
+        void sessionChanged(String database, boolean known) {
+            String key = fileSession(database);
+            boolean opened = session.filesOpened.remove(key);
+            if (known) {
+                session.filesUnknown.remove(key);
+            } else if (opened) {
+                session.filesUnknown.add(key);
+            }
+        }
+
         // -- the statements of LOBs (sql/lob.rs) ---------------------------------------------------------------
 
         /** The most LOBs which may be open at once (13-14). */
@@ -10982,9 +11015,13 @@ final class CobolSql {
                     putNumber(amountHost, end - start);
                 }
                 case "FileCloseAll" -> {
-                    // DBMS_LOB.FILECLOSEALL, its equivalent (13-4, Table 13-1), raises UNOPENED_FILE, ORA-22289, when no file is open
+                    // DBMS_LOB.FILECLOSEALL, its equivalent (13-4, Table 13-1), raises UNOPENED_FILE, ORA-22289, when "No file has been opened in the session"
                     // (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696; measured on Oracle Database Free 23.26.4).
-                    if (session.locators.values().stream().noneMatch(x -> x.isOpen)) {
+                    String key = fileSession(this.at == null ? null : this.at[1]);
+                    if (session.filesUnknown.contains(key)) {
+                        throw wrong("not supported: " + shortly(s.text) + ", as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened, and the database gives ORA-22289 for FILE CLOSE ALL only in a session in which none was (PL/SQL Packages and Types Reference 19, DBMS_LOB), but whether that happened only the database knows");
+                    }
+                    if (!session.filesOpened.contains(key)) {
                         return documentedError(s, 22289, NONE_OPEN);
                     }
                     for (Locator x : session.locators.values()) {
@@ -11086,6 +11123,10 @@ final class CobolSql {
                             throw wrong("not supported: " + shortly(s.text) + ", as " + OPEN_FILES + " BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES");
                         }
                         session.locators.get(handle).isOpen = true;
+                        // A BFILE was opened in this session (FILE CLOSE ALL).
+                        String key = fileSession(this.at == null ? null : this.at[1]);
+                        session.filesUnknown.remove(key);
+                        session.filesOpened.add(key);
                     } else {
                         int i = internal(s, source, "OPEN");
                         if (session.lobs.get(i).open != null) {

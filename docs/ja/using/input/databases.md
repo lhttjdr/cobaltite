@@ -173,7 +173,7 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 
 - 末尾の後に書くと、CLOB は空白で、BLOB はゼロのバイトで隙間を埋めます。回答と同じです（13-10、13-12）。
 - マニュアルがエラーとだけ述べてコードを挙げないもの：長さを超える TRIM は ORA-22926、2 回目の OPEN は ORA-22293、開いていない LOB の CLOSE は ORA-22289、末尾の後の READ は ORA-01403。データベースがあるときはこれが SQLCODE になり、回答のときは拒否します。DBMS_LOB を通すと、オフセット 0 は ORA-21560 です。Cobaltite は回答のときと同じくオフセット 0 を拒否します。テスト：tests/oracle/loberr。toml がないので、データベースがなければ拒否されます。
-- 量 0 の LOAD FROM FILE は BFILE が開いているかどうかにかかわらず ORA-21560、どの BFILE も開いていないときの FILE CLOSE ALL は ORA-22289 を返しました。DBMS_LOB の記載どおりで、応答も同じものを返します（[LOB](sql.md#procobol-の-lob)）。テスト：`lob_points_measured_usq006_usq007_usq008`。
+- 量 0 の LOAD FROM FILE は BFILE が開いているかどうかにかかわらず ORA-21560、BFILE を一度も開いていないセッションの FILE CLOSE ALL は ORA-22289 を返しました。DBMS_LOB の記載どおりで、応答も同じものを返します（[LOB](sql.md#procobol-の-lob)）。テスト：`lob_points_measured_usq006_usq007_usq008`。
 - `FOR UPDATE` なしの `SELECT` で得たロケータにも書けます：データベースは、マニュアルが必要とする行ロックを求めません（13-5）。回答ではこの書き込みを拒否します。テスト：tests/oracle/loberr。
 - 表の CLOB のチャンクサイズは 8060 でした。テスト：tests/oracle/loberr。
 - 一時 LOB は `INSERT ... VALUES` にバインドでき、その値が挿入されます。テスト：tests/oracle/loberr。

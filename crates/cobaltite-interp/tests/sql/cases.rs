@@ -4369,15 +4369,29 @@ fn lob_errors_of_dbms_lob(run: &dyn Fn(&str, &str) -> (String, Result<i32, Strin
     assert_eq!(run(blob, none), ok(zero));
     let opened = format!("{} SQL{{LOB DESCRIBE :A-BLOB GET LENGTH INTO :LEN}}. DISPLAY LEN.", none.replacen("SQL{ALLOCATE :A-BLOB}", "SQL{LOB OPEN :A-BFILE READ ONLY}. SQL{ALLOCATE :A-BLOB}", 1));
     assert_eq!(run(blob, &opened), ok(&format!("{zero}+000000002\n")));
-    // FILE CLOSE ALL with no BFILE open: ORA-22289 of FILECLOSEALL; with one open it closes it,
-    // and then none is open again.
+    // FILE CLOSE ALL in a session in which no BFILE was opened: ORA-22289 of FILECLOSEALL; with one
+    // open it closes it, and after that no error, though none is open (measured on Oracle Database
+    // Free 23.26.4: also after an OPEN and a CLOSE). A new session, which CONNECT begins, has none.
     let unopened = "-0000022289 99999 ORA-22289: cannot perform FILECLOSEALL operation on an unopened file o\n";
     assert_eq!(run(files, &format!("SQL{{LOB FILE CLOSE ALL}}. {shown}")), ok(unopened));
     let all = format!(
         "{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB FILE CLOSE ALL}}. DISPLAY SQLCODE.
-        SQL{{LOB DESCRIBE :A-BFILE GET ISOPEN INTO :ISO}}. DISPLAY ISO. SQL{{LOB FILE CLOSE ALL}}. {shown}"
+        SQL{{LOB DESCRIBE :A-BFILE GET ISOPEN INTO :ISO}}. DISPLAY ISO. SQL{{LOB FILE CLOSE ALL}}. DISPLAY SQLCODE."
     );
-    assert_eq!(run(files, &all), ok(&format!("+0000000000\n+000000000\n{unopened}")));
+    assert_eq!(run(files, &all), ok("+0000000000\n+000000000\n+0000000000\n"));
+    let other = format!("other-sql = {{ sqlcode = 0 }}\n{files}");
+    let again = format!(
+        "{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB CLOSE :A-BFILE}}. SQL{{LOB FILE CLOSE ALL}}. DISPLAY SQLCODE.
+        SQL{{CONNECT :DIR IDENTIFIED BY :FNAME}}. SQL{{LOB FILE CLOSE ALL}}. {shown}"
+    );
+    assert_eq!(run(&other, &again), ok(&format!("+0000000000\n{unopened}")));
+    // REQUEST BEGIN may replace the connection (26, 5.10): after a BFILE was opened, whether its session
+    // goes on is not known, and FILE CLOSE ALL is refused before it is done; without one it is ORA-22289.
+    let begun = format!("{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB CLOSE :A-BFILE}}. SQL{{REQUEST BEGIN}}. SQL{{LOB FILE CLOSE ALL}}. DISPLAY 'NOT REFUSED'.");
+    let (out, result) = run(&other, &begun);
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened")), "{result:?}");
+    assert_eq!(run(&other, &format!("SQL{{REQUEST BEGIN}}. SQL{{LOB FILE CLOSE ALL}}. {shown}")), ok(unopened));
     // The texts were measured with NLS_LANG in AMERICAN: in another language each statement is
     // refused before it is done, and before the program shows anything after it.
     let japanese = |toml: &str| format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{toml}");

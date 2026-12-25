@@ -611,6 +611,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **T0471（2026-12-25）**：以数量 0 执行 LOAD FROM FILE 和没有打开 BFILE 时执行 FILE CLOSE ALL 的错误有文档记载，不是未规定行为。
   - Pro*COBOL Programmer's Guide 10.2，13-4，Table 13-1：这些语句是“a functional equivalent to the PL/SQL interface”，LOAD FROM FILE 对应 LOADFROMFILE()，FILE CLOSE ALL 对应 FILECLOSEALL()。13-12 和 13-14 没有提到这两种情况。
   - PL/SQL Packages and Types Reference 19，DBMS_LOB（`reference/oracle/plsql-packages-19/DBMS_LOB.html`）：FILECLOSEALL 引发 UNOPENED_FILE "No file has been opened in the session"（GUID-027FBE8C）；数量小于 1 时 LOADFROMFILE 引发 INVALID_ARGVAL（GUID-25F5EE35），且只允许正的非零数量（Rules and Limits，GUID-4D20E628）；UNOPENED_FILE 为 22289，INVALID_ARGVAL 为 21560（Exceptions，GUID-35960696）。
+  - 在 Oracle Database Free 23.26.4 上实测（任务容器，SQL\*Plus）：FILEOPEN 并 FILECLOSE 之后、再一次之后、FILEOPEN 失败（ORA-22288）之后以及 ROLLBACK 之后，FILECLOSEALL 都不报错；在 `lob_points_measured_usq006_usq007_usq008` 的程序中，关闭唯一打开的 BFILE 的 FILE CLOSE ALL 之后，第二次 FILE CLOSE ALL 也不报错。因此“opened in the session”就是字面意思。
   - Pro*COBOL 程序调用的 OCI 函数（OCILobLoadFromFile2、OCILobFileCloseAll）不在 `reference/` 中；指南列出的是 DBMS_LOB 例程，`run` 连接数据库时发送的也是它们。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）

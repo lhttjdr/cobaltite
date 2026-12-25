@@ -635,7 +635,8 @@ fn lob_points_measured_usq006_usq007_usq008() {
     // The errors which DBMS_LOB documents for the equivalents of LOAD FROM FILE and FILE CLOSE ALL (Pro*COBOL
     // Programmer's Guide 10.2, 13-4, Table 13-1; PL/SQL Packages and Types Reference 19, DBMS_LOB, LOADFROMFILE
     // GUID-25F5EE35, FILECLOSEALL GUID-027FBE8C; T0471): LOAD of an amount of 0 gives ORA-21560, from the BFILE
-    // opened or not, and loads nothing; FILE CLOSE ALL with no BFILE open gives ORA-22289. The answers do the same
+    // opened or not, and loads nothing; FILE CLOSE ALL in a session in which no BFILE was opened gives ORA-22289,
+    // and none after one was, also when none is open then. The answers do the same
     // by default, as no point is decided, and the program runs to its end, which drops the table.
     let cut = procedure.iter().position(|l| l.starts_with("  FOR UPDATE")).unwrap() + 1;
     let tail = procedure.iter().position(|l| l.starts_with("EXEC SQL ROLLBACK")).unwrap();
@@ -668,7 +669,7 @@ fn lob_points_measured_usq006_usq007_usq008() {
     fs::write(&errors_program, source).unwrap();
     let zero = line(-21560, "ORA-21560: argument at position 3 is null, invalid, or out of range");
     let none_open = line(-22289, "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file o");
-    let expected = [zero.clone(), none_open.clone(), zero, format!("LENGTH{:>9}\n", 0), line(0, ""), format!("ISOPEN{:>9}\n", 0), none_open].concat();
+    let expected = [zero.clone(), none_open, zero, format!("LENGTH{:>9}\n", 0), line(0, ""), format!("ISOPEN{:>9}\n", 0), line(0, "")].concat();
     let ended = format!("exit Some(0)\n--- out\n{expected}--- errors\n");
     for input in [&database, &answers] {
         let o = cobaltite().arg("run").args(options).arg("--input").arg(input).arg(&errors_program).current_dir(&work).output().unwrap();

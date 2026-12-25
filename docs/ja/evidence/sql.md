@@ -611,6 +611,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **T0471（2026-12-25）**：量 0 の LOAD FROM FILE と、BFILE が開いていないときの FILE CLOSE ALL のエラーは文書に書かれており、定められていない動作ではありません。
   - Pro*COBOL Programmer's Guide 10.2、13-4、Table 13-1：これらの文は「a functional equivalent to the PL/SQL interface」で、LOAD FROM FILE は LOADFROMFILE()、FILE CLOSE ALL は FILECLOSEALL() に当たります。13-12 と 13-14 はこの二つの場合に触れていません。
   - PL/SQL Packages and Types Reference 19、DBMS_LOB（`reference/oracle/plsql-packages-19/DBMS_LOB.html`）：FILECLOSEALL は UNOPENED_FILE "No file has been opened in the session" を上げます（GUID-027FBE8C）。LOADFROMFILE は量が 1 未満なら INVALID_ARGVAL を上げ（GUID-25F5EE35）、量は正のゼロでない値だけが許されます（Rules and Limits、GUID-4D20E628）。UNOPENED_FILE は 22289、INVALID_ARGVAL は 21560 です（Exceptions、GUID-35960696）。
+  - Oracle Database Free 23.26.4 で測定（タスクのコンテナー、SQL\*Plus）：FILEOPEN と FILECLOSE の後、もう一度その後、失敗した FILEOPEN（ORA-22288）の後、ROLLBACK の後のいずれも FILECLOSEALL はエラーになりませんでした。`lob_points_measured_usq006_usq007_usq008` のプログラムでも、ただ一つ開いていた BFILE を閉じた FILE CLOSE ALL の後の 2 回目の FILE CLOSE ALL はエラーになりませんでした。つまり「opened in the session」は書かれたとおりの意味です。
   - Pro*COBOL のプログラムが呼ぶ OCI 関数（OCILobLoadFromFile2、OCILobFileCloseAll）は `reference/` にありません。ガイドが挙げるのは DBMS_LOB のルーチンで、`run` がデータベースに送るのもそれです。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
