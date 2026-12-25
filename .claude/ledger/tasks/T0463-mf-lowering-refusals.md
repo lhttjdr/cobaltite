@@ -5,16 +5,16 @@ owner: grammar-engineer
 priority: high
 size: L
 estimate_h: 3
-actual_min: 64
+actual_min: 83
 progress: 100
 started: 2026-12-25 11:45
-updated: 2026-12-25 12:49
+updated: 2026-12-25 13:12
 state: running
 worktree: ../koopa-rs-t0463-mf-lowering-refusals
 branch: t0463-mf-lowering-refusals
 depends: 
 claims: crates/cobaltite-ir (lowering refusals listed; not operands.rs until T0480 merges), grammar for ELSE/WHEN OTHER/THEN-THAN, tests, docs
-commits: [c6984f931, 3376443e3, 04888a8f8, 46a4ef8e1, 10677b099, 40260a409, 741d7b10f]
+commits: [c6984f931, 3376443e3, 04888a8f8, 46a4ef8e1, 10677b099, 40260a409, 741d7b10f, e5124b9f2]
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ From docs/todo.md (item group 15 in tasks/T0451-todo-cleanup.md Result). MF synt
 ## Time
 - 2026-12-25 11:45 → 12:27 grammar-engineer (42 min)
 - 2026-12-25 12:27 → 12:49 grammar-engineer (22 min)
+- 2026-12-25 12:53 → 13:12 grammar-engineer (19 min)
 
 ## Log
 
@@ -41,6 +42,7 @@ From docs/todo.md (item group 15 in tasks/T0451-todo-cleanup.md Result). MF synt
 - 2026-12-25 12:24 grammar-engineer: run4 (all changes): check --workspace --tests 0 warnings; interp+semantics all ok (incl. udt046 at default/unguaranteed/measured, length_of_an_item_in_a_picture, date_compiled); java micro_focus 72/72, programs 34/34; parser all ok; rules all ok (rerun manual_pages/docs_contents/unspecified after doc edits: ok); COBALTITE_GOLDEN=full golden 3/3, nist 5/5. LENGTH OF an item in a PICTURE implemented (semantics build.rs with_lengths_of_items: tentative layout of the items so far, undone after). Commits 04888a8f8 (UDT046 + PREFIXING ADDRESS), 46a4ef8e1 (LENGTH OF in PICTURE). Progress 75% (6 of 8 constructs; 2 left: 78 NEXT/START OF outside LINKAGE/EXTERNAL and LENGTH OF an OCCURS item as points, need operands.rs after T0480).
 - 2026-12-25 12:30 grammar-engineer: merged main f0f88393e (10677b099; conflicts SHA256SUMS union, Cobol.kg kept T0480 spaceBeforeRelation + THEN comment, evidence en/zh/ja both sections).
 - 2026-12-25 12:44 grammar-engineer: UDT047 (78 NEXT/START OF outside LINKAGE/EXTERNAL) and UDT048 (LENGTH OF an OCCURS item) registered (data.toml, no values): semantics Constant.unknown set in after_layout, IR asks decide where the constant is used (operands.rs). Totals fixed 280 / UDT 7 (en/zh/ja). DATE-COMPILED gated %only(MF>=20 RM) (5.0 = level 20, not 19: 3.0/4.0 share 19); diagram spec GUID-B76959B4 got known lines for MF:16-19. run5: rules unspecified failed (decide with a variable code, fixed to literal codes), diagrams_of_micro_focus failed (before: accepted vs DATE-COMPILED, fixed by known lines); rest green (java micro_focus 73/73, programs 34/34). run6 (tip): all green, see Result.
+- 2026-12-25 13:12 grammar-engineer: review return (3 must-fix + date) fixed in e5124b9f2: inventory UDT011 row merged into UDT046 (UDT011, UCB005 retired in data.toml/copybooks.toml), summary 529 rows / UDT 43 en/zh/ja; UDT047/048 refused with code in PICTURE/OCCURS/VALUE (semantics refuse_in_data); Java tests at default+unguaranteed; compile tests: UDT046 refusal (default+unguaranteed), program else-date-mf (empty ELSE/WHEN OTHER, DATE-COMPILED); SOURCE_DATE_EPOCH fixes the compile date, analysis records it, index cache key adds the date; todo item retagged T0505. Tests: see ec2.md 13:11 line, all green. A perl edit had corrupted constant_expressions.rs head once (caught by check, repaired before the green run).
 
 ## Result
 
@@ -54,8 +56,11 @@ Branch t0463-mf-lowering-refusals (from main 62c1b2e6a), 4 commits, all tested o
 - 40260a409: 78 NEXT/START OF outside LINKAGE/EXTERNAL -> point UDT047, LENGTH OF an item with OCCURS -> point UDT048 (data.toml, no values; refused where the constant is used, also through constants naming it; interp at default/unguaranteed/measured, Java; registry docs en/zh/ja, totals 280 / UDT 7, inventory, evidence; todo entry removed).
 - 741d7b10f: DATE-COMPILED in a 78 constant %only(MF>=20 RM): strict mode flags it before 5.0 (level 20; 3.0 and 4.0 are level 19); parser test micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r; spec GUID-B76959B4 known lines for MF:16-19; overview regenerated (mf.md en/zh/ja, known 4 -> 6); execution.md rows.
 - Tested: tip 741d7b10f (run6: check 0 warnings; parser, rules, ir, interp, semantics all binaries ok; java micro_focus 73/73, programs 34/34; COBALTITE_GOLDEN=full golden 3/3, nist 5/5). Never run alone: the trees of c6984f931, 04888a8f8, 46a4ef8e1, 10677b099, 40260a409 (each a subset of a tested tree; 3376443e3 ran alone in run2).
+- e5124b9f2 (review fixes): UDT047/UDT048 also refused with their code where a PICTURE, OCCURS or VALUE clause uses the constant; Java tests at default and unguaranteed; compiled tests (UDT046 refusal at default and unguaranteed; else-date-mf runs empty ELSE / WHEN OTHER and DATE-COMPILED compiled = run); inventory UDT011 merged into UDT046, UDT011 and UCB005 retired; counts 529 / UDT 43.
+- DATE-COMPILED and analysis JSON: the date is not in the CFG/DFD graph, but a constant's value is in the definitions detail (and lengths can depend on it), so the incremental cache key includes it: the analysis records SOURCE_DATE_EPOCH as an input only where a constant uses DATE-COMPILED, and index_cache key_of then adds the compile date (SOURCE_DATE_EPOCH if set, else today). Tests fix the date with SOURCE_DATE_EPOCH=1735084800 (2024-12-25 UTC).
+- Not run alone: e5124b9f2's parent trees as before; e5124b9f2 itself is the tested tip.
 
-Open: (3) todo item "prototype or method with data but without the header of its section" (still under T0463 in todo, not in this task's title). Compiled back end not tested for these (no MF compiled harness); behaviour comes from the shared IR.
+Open: todo item "prototype or method with data but without the header of its section" retagged to T0505. Compiled: UDT046, empty ELSE / WHEN OTHER and DATE-COMPILED tested (cli compile); UDT047/048 compiled only through the shared IR and semantics, not by a compile test.
 
 ## Notes for others
 - 2026-12-25 11:43 pm: priority -> high (user rule 2026-12-25: bugs and valid MF/Pro*COBOL code refused are high).
@@ -66,3 +71,5 @@ Open: (3) todo item "prototype or method with data but without the header of its
 - 2026-12-25 12:27 pm: 6/8 done (4 commits verified by report); told operands.rs free (T0480 merged); last 2 points + DATE-COMPILED<5.0 added.
 - 2026-12-25 12:49 pm: 741d7b10f verified; review dispatched. Prototype/method-without-section-header todo item -> T0505.
 - 2026-12-25 12:54 pm: review must-fix (inventory UDT011/UCB005 stale; UDT047/048 not decided in data division; Java non-default + compiled tests). Plus DATE-COMPILED determinism / indexer cache key. Sent back.
+- 2026-12-25 13:12 pm: e5124b9f2 verified; re-review sent.
+- 2026-12-25 13:13 pm: re-review must-fix (refuse_in_data matches string literals -> valid code refused; units.md key contract not updated). Sent back with 2 small date items.

@@ -6,8 +6,8 @@ priority: high
 size: S
 estimate_h: 0.5
 actual_min: 0
-progress: 0
-state: planned
+progress: 100
+state: merged
 worktree:
 branch:
 depends: T0144
@@ -27,3 +27,5 @@ After T0144 merges, split the rest of OpenESQL into tasks (one agent each), from
 ## Result
 
 ## Notes for others
+- 2026-12-25 13:00 pm: from T0144 re-review (add as a task when splitting): (a) UPDATE/DELETE matching no row (SQL_NO_DATA) still marks the connection dirty, so a run ending without COMMIT fails at USQ055 although nothing changed (misleading error, high); (b) SELECT with side effects (writing function) is not counted, so its changes roll back without the warning. Also Result "Round 3" open items: -19701/-19702 wording, SQL_NO_TOTAL, CONNECT RESET with uncommitted changes, SELECT INTO warnings DB test, rollback-after-failed-run test.
+- 2026-12-25 13:15 pm: split into T0509-T0514 (chained: same files). Closed.

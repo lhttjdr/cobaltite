@@ -497,3 +497,13 @@ Retro: research and claims checks run at ~0.2 of estimate: halve their raw estim
 | T0482 | S | 0.75 | 14 | 0.31 | 1 review fix (known line was sourced) |
 
 Retro: T0243 is the first big overrun: the code part was sized from the research Result without counting the plumbing (config edition through IR, native meta, Java refusal). Rule: size code from the list of crates it must cross, not from the number of rules. Research/diagram tasks stay ~0.25. Review rounds still cost 10-20 min per task, mostly for missing tests of changed behaviour and zh/ja omissions: add "zh/ja of every changed doc, including evidence" to the self-check line of briefs.
+
+### Batch 258 (2026-12-25 13:15, main fef5e85fd)
+
+| Task | Size | Est h | Actual min | Factor | Why |
+| --- | --- | --- | --- | --- | --- |
+| T0144 | L | 5 (raised from 3) | 119 | 0.40 | 3 review rounds: autocommit data loss, ~20 untested refusals |
+| T0481 | S | 0.75 | 31 | 0.69 | measuring on Oracle + one extra refusal found |
+| T0496 | M | 2 | 28 | 0.23 | registry work; NUMPROC pages fetched in round 2 |
+
+Retro: review rounds dominate (T0144: 3 rounds). Untested refusals remain the top review finding; briefs already say it, so the self-check is not being done. Next briefs: ask the author to list every refusal added with the test that reaches it in Result (a table), so the gap is visible before review.
