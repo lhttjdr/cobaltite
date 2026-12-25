@@ -204,7 +204,7 @@ OpenESQL がデータベースを決める方法：
   - `[NOPLAN]`：「The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time」（omn1742951800388）。その Example 1 は `BIND` のバインド スクリプトと `ACCESS` のストアド プロシージャも挙げます。
   - Cobaltite はこれらの出力を作らず、どの文も実行時にデータベースへ渡すので、`[NOPLAN]` の文もほかの文と同じように実行します。これは Cobaltite の決定です：「as dynamic SQL at run time」として扱われる文の結果が、プレフィックスのない同じ文とどう違うかを書いたページはありません。
   - `TARGETDB` が PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`、qqt1742952490982）のときは `[NOPLAN]` も拒否します。HCOPG の `DIALECT` のページは `NONE` にプレフィックスを挙げず、そのプレフィックスのページにも `[NOPLAN]` がありません（ogr1742952786371、pul1742952785439）。2 つの `DIALECT` のページはここで異なり、`NONE` にどちらが当てはまるかを書いたページはありません。
-  - プレフィックスは文の前で解析し、データベースへ渡す文には含めません。拒否はプログラムの実行前で、どちらの部でも同じです。Visual COBOL 11.0 には `DIALECT` がないので（HRDBRHSQLO03）、厳格モードは各プレフィックスを報告します。テスト `statement_prefixes_of_open_esql_omn1742951800388`、`statement_prefixes_omn1742951800388`、`other_precompilers_in_open_esql`。
+  - プレフィックスは文の前で解析し、データベースへ渡す文には含めません。拒否はプログラムの実行前で、どちらの部でも同じです。`INCLUDE` の前のプレフィックスも拒否します。前処理がメンバーをコピーするのは `EXEC SQL` の直後だけで、ページはプレフィックスを SQL 文についてだけ書いています。Visual COBOL 11.0 には `DIALECT` がないので（HRDBRHSQLO03）、厳格モードは各プレフィックスを報告します。テスト `statement_prefixes_of_open_esql_omn1742951800388`、`statement_prefixes_omn1742951800388`、`other_precompilers_in_open_esql`。
 
 `kind` が決めるもの：
 

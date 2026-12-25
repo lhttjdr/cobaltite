@@ -204,7 +204,7 @@ OpenESQL 怎样找到数据库：
   - `[NOPLAN]`：“The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time”（omn1742951800388）。它的 Example 1 还加上 `BIND` 的绑定脚本和 `ACCESS` 的存储过程。
   - Cobaltite 不生成这些输出，每条语句都在执行时交给数据库，所以 `[NOPLAN]` 语句与其他语句一样执行。这是 Cobaltite 的决定：没有页面说“as dynamic SQL at run time”处理的语句，其结果与不带前缀的同一语句有何不同。
   - `TARGETDB` 为 PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`，qqt1742952490982）时 `[NOPLAN]` 也被拒绝：HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出任何前缀，它的前缀页面也没有 `[NOPLAN]`（ogr1742952786371、pul1742952785439）。两个 `DIALECT` 页面在这里不同，没有哪一页说 `NONE` 适用哪一个。
-  - 前缀在语句之前解析，交给数据库的语句不含前缀；拒绝发生在程序运行之前，两个部都一样。严格模式报告每个前缀，因为 Visual COBOL 11.0 没有 `DIALECT`（HRDBRHSQLO03）。测试 `statement_prefixes_of_open_esql_omn1742951800388`、`statement_prefixes_omn1742951800388`、`other_precompilers_in_open_esql`。
+  - 前缀在语句之前解析，交给数据库的语句不含前缀；拒绝发生在程序运行之前，两个部都一样。`INCLUDE` 前的前缀也被拒绝：预处理只在紧跟 `EXEC SQL` 时复制成员，而页面只为 SQL 语句给出前缀。严格模式报告每个前缀，因为 Visual COBOL 11.0 没有 `DIALECT`（HRDBRHSQLO03）。测试 `statement_prefixes_of_open_esql_omn1742951800388`、`statement_prefixes_omn1742951800388`、`other_precompilers_in_open_esql`。
 
 `kind` 决定什么：
 

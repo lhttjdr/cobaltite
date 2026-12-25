@@ -1677,6 +1677,14 @@ impl Lowerer<'_> {
                 "{p} causes a compilation error with DIALECT=NONE (yke1742951800539), and DIALECT, an option of Enterprise Developer only, is NONE here (tko1742951800123)"
             ));
         }
+        // INCLUDE is expanded by the preprocessor only right after EXEC SQL (sql_include.rs), so
+        // with a prefix its member would be left out without a word. The pages give the prefixes
+        // for "Any DB2 statement, or DB2-compatible SQL Server statement" whose plan or conversion
+        // they change (omn1742951800388), and say nothing of INCLUDE, which the precompiler does
+        // itself: refused, in either division.
+        if exec.descendant(&["sqlStatement", "includeStatement"]).is_some() {
+            return refuse("the pages give statement prefixes for the SQL statements whose plan or conversion they change, and nothing of INCLUDE, whose member is copied by the precompiler (omn1742951800388)".into());
+        }
         if o.target_postgresql {
             return refuse(
                 "with TARGETDB=POSTGRESQL the DIALECT page of HCOPG lists no statement prefix for NONE and its page of the prefixes has no [NOPLAN] (ogr1742952786371, pul1742952785439), while that of HCOSS has (tko1742951800123), and no page says which holds"

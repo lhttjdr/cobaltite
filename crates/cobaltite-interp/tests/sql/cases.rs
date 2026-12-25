@@ -6095,6 +6095,11 @@ fn statement_prefixes_of_open_esql_omn1742951800388() {
     refused("SQL{[NOPLAN][MAINFRAME] DELETE FROM T}.", "", "not supported: [NOPLAN][MAINFRAME] DELETE FROM T, as [MAINFRAME] causes");
     // In the working-storage section, as DECLARE CURSOR may be.
     refused("DISPLAY 'A'.", "EXEC SQL [NODIALECT] DECLARE C9 CURSOR FOR SELECT A FROM T END-EXEC.", "not supported: [NODIALECT] DECLARE C9 CURSOR FOR SELECT A FROM T, as [NODIALECT] causes");
+    // INCLUDE, which the preprocessor expands only right after EXEC SQL: with a prefix its member
+    // would be left out, and no page gives a prefix for it (omn1742951800388), in either division.
+    let include = "as the pages give statement prefixes for the SQL statements whose plan or conversion they change, and nothing of INCLUDE";
+    refused("DISPLAY 'A'.", "EXEC SQL [NOPLAN] INCLUDE MYREC END-EXEC.", &format!("not supported: [NOPLAN] INCLUDE MYREC, {include}"));
+    refused("SQL{[NOPLAN] INCLUDE SQLCA}.", "", &format!("not supported: [NOPLAN] INCLUDE SQLCA, {include}"));
     // TARGETDB=POSTGRESQL, and the same without it.
     let targeted = format!("$SET SQL(TARGETDB=POSTGRESQL)\n{}", source("SQL{[NOPLAN] DELETE FROM T}.").replace(SQLCA, OPEN_ESQL_SQLCA));
     MICRO_FOCUS.with(|m| m.set(true));
