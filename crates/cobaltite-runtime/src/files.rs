@@ -1802,6 +1802,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The mapping in the bytes of the system (`assigned_os_path`) with a source in ISO-2022-JP, whose kanji are two
+    /// bytes of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder"), as for Shift_JIS: a
+    /// variable `dd_日` whose name is those bytes gives the folder of 日/日本.dat (BKFHFHNAMEU002); `filename_quote_char` |
+    /// (HRRTRHRTCF11) quotes 日, ESC $ B F| ESC ( B, whose | is a byte of the kanji and ends no quote.
+    #[cfg(unix)]
+    #[test]
+    fn mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1() {
+        use std::os::unix::ffi::OsStrExt;
+        let iso = |text: &str| cobaltite_core::util::encode_with(text, Some("ISO-2022-JP")).unwrap();
+        let (japan, sun) = (iso("日本.dat"), iso("日"));
+        assert_eq!((japan.as_slice(), sun.as_slice()), (&b"\x1B$BF|K\\\x1B(B.dat"[..], &b"\x1B$BF|\x1B(B"[..]));
+        let os = |b: &[u8]| std::ffi::OsStr::from_bytes(b).to_os_string();
+        let join = |parts: &[&[u8]]| parts.concat();
+        let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, Some("ISO-2022-JP"));
+        let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), Some("ISO-2022-JP")).ok();
+        let shown = |b: &[u8]| cobaltite_core::util::decode_strict_with(b, Some("ISO-2022-JP")).unwrap_or_else(|_| format!("{b:X?}"));
+        let names = SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let values = |all: Vec<(Vec<u8>, Vec<u8>)>| move |n: &[u8]| all.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
+        let mapping = Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false };
+        let plain = crate::configuration::Configuration::default();
+        let dd = values(vec![(join(&[b"dd_", &sun]), b"/data".to_vec())]);
+        assert_eq!(assigned_os_path_on(&join(&[&sun, b"/", &japan]), mapping, &dd, &names, &plain, true), Ok(std::path::Path::new("/data").join(os(&japan))));
+        let by_name = Mapping::MicroFocus { external: false, windows: Some(false), item: true, version: MappingVersion::EveryElement, subpaths: false };
+        let quoting = crate::configuration::Configuration { quote: '|', ..Default::default() };
+        let quoted = join(&[b"|", &sun, b" x|"]);
+        assert_eq!(assigned_os_path_on(&quoted, by_name, &values(vec![]), &names, &quoting, true), Ok(os(&join(&[&sun, b" x"])).into()));
+    }
+
     /// The procedure of filename mapping by the version (see [`MappingVersion`]): every element in BKFHFHNAMEU002 of
     /// Enterprise Developer 3.0 to 11.0 and fhname of Server Express 4.0 SP2 and Net Express 5.0; the first element only
     /// in fhname of Server Express 2.0, Net Express 3.1 and 4.0; `.` written `_` in fhname of Server Express 2.0; the

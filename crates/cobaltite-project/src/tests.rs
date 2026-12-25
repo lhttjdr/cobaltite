@@ -968,8 +968,8 @@ fn cobsql_of_unsaved_text() {
 
     // ISO-2022-JP: a code depends on those before it (ESC $ B before the first kanji, ESC ( B after the last), so
     // that a line is counted as a whole, as the saved file has it. 34 bytes, ESC $ B in columns 35 to 37, then two
-    // bytes for each kanji: with 16 the line ends at column 72; with 17 the ESC ( B after them is in columns 71 to
-    // 73; with 18 the 18th kanji is in columns 72 and 73, refused as in Shift_JIS, EUC-JP and UTF-8, never as bytes
+    // bytes for each kanji: with 16 the line ends at column 72; with 17 the ESC ( B after them is in columns 72 to
+    // 74; with 18 the 18th kanji is in columns 72 and 73, refused as in Shift_JIS, EUC-JP and UTF-8, never as bytes
     // which are no character (the two bytes of a kanji are bytes of ASCII). With one blank more the 18th kanji is in
     // columns 73 and 74: column 72 ends after the 17th, and the line is taken. Counted one character at a time, each
     // kanji would have its own escape sequences, six bytes more.

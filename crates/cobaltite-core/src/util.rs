@@ -1357,6 +1357,9 @@ mod tests {
         assert_eq!(character_starts_with(b"A\x1B$BF|K\\\x1B(BB", iso), [true, true, false, false, true, false, true, false, true, false, false, true]);
         assert_eq!(of(b"F|"), [(1, Some('F')), (1, Some('|'))]);
         assert_eq!(of(b"\x1B(J\\a"), [(3, None), (1, Some('\u{00A5}')), (1, Some('a'))]);
+        // ESC $ @ chooses JIS X 0208 as ESC $ B does, ESC ( I the katakana of JIS X 0201 (WHATWG 12.2.1).
+        assert_eq!(of(b"\x1B$@F|\x1B(B"), [(3, None), (2, Some('日')), (3, None)]);
+        assert_eq!(of(b"\x1B(I1\x1B(B"), [(3, None), (1, Some('\u{FF71}')), (3, None)]);
         // A lead byte of JIS X 0208 without its trail byte, and ESC which begins no escape sequence.
         assert_eq!(of(b"\x1B$BF"), [(3, None), (1, None)]);
         assert_eq!(of(b"\x1BxA"), [(1, None), (1, Some('x')), (1, Some('A'))]);
