@@ -444,6 +444,14 @@ pub trait Database {
     fn text_cut(&mut self) -> Option<(usize, u32)> {
         None
     }
+    /// After a block of PL/SQL (or CALL) which Oracle Database executed, where NLS_LANG is not the
+    /// database character set: the bytes of a value which it gave back to a text bind variable
+    /// and which may be one cut to the bind of the client, and the bytes of that bind (USQ056,
+    /// `to_database::usq056_after`; oracle.rs, `Oracle::cut_given`). Taken, so that the next block
+    /// starts without one. `None` for the others.
+    fn text_maybe_cut(&mut self) -> Option<(usize, u32)> {
+        None
+    }
 }
 
 /// The language and territory of each session, from NLS_LANG of the description of the input,
@@ -989,6 +997,10 @@ impl Database for Logged {
 
     fn text_cut(&mut self) -> Option<(usize, u32)> {
         self.inner.text_cut()
+    }
+
+    fn text_maybe_cut(&mut self) -> Option<(usize, u32)> {
+        self.inner.text_maybe_cut()
     }
 }
 

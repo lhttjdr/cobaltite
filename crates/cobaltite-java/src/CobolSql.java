@@ -4413,6 +4413,27 @@ final class CobolSql {
         }
 
         /**
+         * `to_database::usq056_after` with the database: after a block or CALL `text`, a value of a text bind variable which may be one
+         * cut to the bind of the client (`Database.textMaybeCut`, `CobolDatabase.Jdbc.cutGiven`) is the point USQ056, refused by
+         * default before any host variable gets a value, and with `measured` the value which OCI gives, with the notice.
+         */
+        private void usq056After(CobolDatabase.Database db, String text) {
+            int[] m = db.textMaybeCut();
+            if (m == null) {
+                return;
+            }
+            String place = "not supported: a block of PL/SQL gave a text bind variable a value which came back with " + m[0] + " bytes, with NLS_LANG in"
+                    + " another character set than the database: Oracle Database Free 23.26.4 gives a value longer than the " + m[1] + " bytes of the"
+                    + " bind of the client back cut to the whole characters within them, without an error, so that this value may be one cut,"
+                    + " and no manual tells how large that bind is (OCI Programmer's Guide 19c, GUID-2A4C92CD): " + shortly(text);
+            Unspecified.Decision d = decide("USQ056");
+            if (d == null || !d.accepted) {
+                throw wrong(refusedAt("USQ056", place));
+            }
+            noted(d);
+        }
+
+        /**
          * `Executing::decide`: the decision at the point {@code code} at the level which the statement carries, or null for one which is no
          * level of the policy, which {@code measuredLob} refuses as {@code refusedAt} does. Callers give the literal code, which the
          * registry test finds.
@@ -7292,6 +7313,7 @@ final class CobolSql {
                                 }
                             }
                             db.executeBlock(t, given);
+                            usq056After(db, text);
                             tableTexts(places, given, hosts);
                             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets = tableSets(places, given, hosts);
                             List<List<CobolDescription.Cell>> row = null;
@@ -7317,6 +7339,7 @@ final class CobolSql {
                             given.add(p == null ? new CobolDatabase.Bind(null, CobolDatabase.Bind.ofNumber(returnsNumber)) : binds.get(p).copy());
                         }
                         db.execute(t, given);
+                        usq056After(db, text);
                         List<Integer> at = new ArrayList<>();
                         List<CobolDatabase.Bind> back = new ArrayList<>();
                         for (int i = 0; i < places.size(); i++) {
@@ -7357,6 +7380,7 @@ final class CobolSql {
                                     ending = ending(-f.code, CobolDatabase.stateOfOra(f.code), f.getMessage(), null);
                                     break;
                                 }
+                                usq056After(db, text);
                                 for (int k = 0; k < b.second.size(); k++) {
                                     CobolDatabase.Bind after = given.get(k);
                                     back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after)));
@@ -7372,11 +7396,13 @@ final class CobolSql {
                                 given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), columns.get(i)) : CobolDatabase.Bound.one(binds.get(i).copy()));
                             }
                             db.executeBlock(t, given);
+                            usq056After(db, text);
                             tableTexts(places, given, hosts);
                             return ofDatabase(null, tableSets(places, given, hosts), new CobolDescription.Ending());
                         }
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
                         long n = db.execute(t, given);
+                        usq056After(db, text);
                         if (!isPlsqlBlock(t)) {
                             List<String> tw = CobolDescription.words(t);
                             String f = tw.isEmpty() ? "" : tw.get(0);
