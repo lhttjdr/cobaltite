@@ -51,6 +51,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("scrollable_cursors_through_odbc_wyi1742952484157", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports scrollable cursors through JDBC)"),
     ("cursors_through_odbc_by_behavior_hrdbrhsqlo08", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports cursors through JDBC)"),
     ("positioned_update_through_odbc_bmh1742952517431", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports cursors through JDBC)"),
+    ("mysql_definitions_on_the_paths_of_cursors_and_connections_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("definitions_commit_with_mysql_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("describe_through_odbc_hrdbrhesql0c", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("describe_through_odbc_usq074_usq075", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),

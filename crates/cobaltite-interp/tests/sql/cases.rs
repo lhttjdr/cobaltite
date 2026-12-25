@@ -9262,6 +9262,51 @@ fn cursors_through_odbc_by_behavior_hrdbrhsqlo08() {
     }
 }
 
+/// The check of a definition with kind = "mysql" (`definitions_commit_with_mysql_through_odbc_usq055`) on
+/// the paths which came after it. MySQL commits what is open "in the current session" ("Statements That
+/// Cause an Implicit Commit", 15.3.3 of the MySQL 8.4 Reference Manual), and each connection is a session:
+/// - SET CONNECTION sends nothing to the server, so it is no statement of that list; the check follows the
+///   connection which it makes current (SET CONNECTION, yfj1742952516683 of Visual COBOL 12.0).
+/// - OPEN of a cursor which scrolls runs a query, which is not in the list either, but which may have
+///   changed rows, as one which does not scroll.
+/// - A positioned UPDATE or DELETE is not in the list; what it changed is of the connection of its
+///   cursor, where it runs (UPDATE (Positioned), bmh1742952517431), not of the current one.
+#[test]
+fn mysql_definitions_on_the_paths_of_cursors_and_connections_usq055() {
+    let Some(c) = odbc_connection("mysql_definitions_on_the_paths_of_cursors_and_connections_usq055") else { return };
+    let c = format!("{c};UseDeclareFetch=1;Fetch=1");
+    let toml = format!("[database]\nkind = \"mysql\"\nconnect = \"{c}\"");
+    let connect = "SQL{CONNECT USING :CS AS C2} SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'c2' TO Q.";
+    let pending = "a definition with kind = \"mysql\" after changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT";
+    let maybe = "a definition with kind = \"mysql\" after statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection DEFAULT";
+    // Changes at DEFAULT do not stop a definition at C2, but stop one at DEFAULT again.
+    let switched = format!(
+        "{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}}
+        SQL{{SET CONNECTION :Q}} SQL{{CREATE TABLE CBL_ODBC_MZ (K INTEGER)}} DISPLAY SQLCODE.
+        SQL{{SET CONNECTION DEFAULT}} SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY 'NOT REFUSED'."
+    );
+    // A cursor which scrolls: its query may have changed rows.
+    let scrolled = format!(
+        "{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{DECLARE C1 STATIC CURSOR FOR SELECT K FROM CBL_ODBC_MY}}
+        SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY 'NOT REFUSED'."
+    );
+    // A positioned UPDATE while C2 is current changes DEFAULT, where its cursor is: a definition at C2
+    // runs, one at DEFAULT is refused after changes, not after a query which may have changed rows.
+    let positioned = format!(
+        "{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}} SQL{{COMMIT}}
+        SQL{{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_MY}} SQL{{OPEN c1}} SQL{{FETCH c1 INTO :N}}
+        SQL{{SET CONNECTION :Q}} SQL{{UPDATE CBL_ODBC_MY SET K = 2 WHERE CURRENT OF c1}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{CREATE TABLE CBL_ODBC_MZ (K INTEGER)}} DISPLAY SQLCODE.
+        SQL{{SET CONNECTION DEFAULT}} SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY 'NOT REFUSED'."
+    );
+    for (procedure, shown, fragment) in [(&switched, "+0000000000\n", pending), (&scrolled, "+0000000000\n", maybe), (&positioned, "+0000000000 +0000000001\n+0000000000\n", pending)] {
+        let (out, result) = odbc_directive_outcome("SQL(CURSORCASE)", &toml, procedure, &c);
+        assert_eq!(out, shown, "{procedure}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(&format!("not supported with a database through ODBC yet: {fragment}")), "{procedure}: {failed}");
+    }
+}
+
 /// A positioned UPDATE or DELETE through ODBC goes to the driver as it is written, with the cursor name
 /// of ODBC that of the COBOL cursor (UPDATE (Positioned) bmh1742952517431, DELETE (Positioned)
 /// fut1742952514698 of Visual COBOL 12.0), at the connection of the cursor for the statement only

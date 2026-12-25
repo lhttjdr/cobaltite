@@ -316,6 +316,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - 定義文のあとには何も開いていないので、そこで終わる実行は点 `USQ055` ではありません。
     - COMMIT か ROLLBACK が終えていない文のあとの定義文は、書かれたものも動的なものも、ドライバーが実行する前に拒否されます：失敗する定義文が先にそれらをコミットしたかは、まだ追いません。
     - `CREATE TEMPORARY TABLE` は拒否されず、開いていたものは開いたままです。
+    - MySQL は "in the current session" で開いているものをコミットし、接続ごとにセッションです。確認するのは現在の接続で、それを選ぶ `SET CONNECTION` はサーバーに何も送りません。カーソルの `OPEN`（スクロールするものも）は問い合わせを実行し、それは行を変えたかもしれません。位置付け `UPDATE`、`DELETE` が変えるのは、カーソルがあり文を実行する接続で、現在の接続ではありません。テスト `mysql_definitions_on_the_paths_of_cursors_and_connections_usq055`。
   - 失敗した実行もロールバックします：実行のセッションが終わるとき、ドライバーが開いているトランザクションをロールバックします。テスト `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE`、`TRUNCATE` は書かれたとおりに、ホスト変数ごとに `?` にして渡します。`SQLERRD(3)` には `INSERT`、`UPDATE`、`DELETE` が変えた行数が入ります。1 行も変えないもの（ODBC の SQL_NO_DATA）は 100 と `02000` です："No rows were processed"（hqm1742952528237）。テスト `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では 2 行以上は拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。

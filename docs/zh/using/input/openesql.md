@@ -316,6 +316,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - 定义语句之后没有开着的事务，所以此时结束的运行不是点 `USQ055`。
     - 在没有 `COMMIT` 或 `ROLLBACK` 结束的语句之后的定义语句（写在程序中的或动态的），在驱动程序执行之前就被拒绝：失败的定义语句是否先提交了它们，目前还不跟踪。
     - `CREATE TEMPORARY TABLE` 不被拒绝，开着的事务仍然开着。
+    - MySQL 提交 "in the current session" 中开着的事务，每个连接是一个会话：检查针对当前连接，当前连接由 `SET CONNECTION` 选择，它不向服务器发送任何语句。游标的 `OPEN`（包括滚动游标）执行查询，查询可能已改动行。定位 `UPDATE` 或 `DELETE` 改动的是其游标所在、也是它执行的连接，而不是当前连接。测试 `mysql_definitions_on_the_paths_of_cursors_and_connections_usq055`。
   - 失败的运行同样回滚：运行的会话结束时，驱动程序回滚还开着的事务。测试 `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE` 和 `TRUNCATE` 按原文发送，每个宿主变量换成 `?`。`SQLERRD(3)` 是 `INSERT`、`UPDATE` 和 `DELETE` 改变的行数。没有改变任何行（ODBC 的 SQL_NO_DATA）是 100 和 `02000`："No rows were processed"（hqm1742952528237）。测试 `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
