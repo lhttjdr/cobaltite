@@ -263,7 +263,8 @@ A name which a literal gives is the characters of the literal in the encoding of
 
 - The pages: The BASIS Mechanism, The BASIS Statement, The DELETE Statement and The INSERT Statement (HRLHLHCOMP0C to 0F of Enterprise Developer 2.1 to 11.0; VXx5lDb2L5_aJr7hhpO9UQ, vTyNVv4vLDFqVfCDM8LkGA, XgQvFVBOD_q4sctJW7NFmA and Eyib1hIrzBjB2zK04Q40MQ of Visual COBOL 12.0), and Sequence Numbers (HRLHLHCPRO01U979).
 - `BASIS` is the first line. Each statement starts in columns 1 to 66, after an optional sequence number in columns 1 to 6 followed by a space; the identification area is not read.
-- A text-name is folded to upper case; a literal is in quotation marks, and one with its folder is read as it is.
+- Columns are bytes of the source, as in fixed format elsewhere: a double-byte character of Shift_JIS takes two columns.
+- A text-name is folded to upper case; a literal is in quotation marks, and one with its folder is read as it is. A literal in apostrophes is an error: the manual has the quotation mark and the apostrophe as two characters (HRLHLHCLANU002) and delimits nonnumeric literals by "quotation marks or apostrophes" (HRLHLHCLANU014F001), so "enclosed in quotation marks" does not say that apostrophes are taken.
 - `DELETE` takes numbers of 6 digits and ranges `n-m`, with commas between them; the lines after it go in place of the last line omitted. A `DELETE` wholly in area B which no valid number follows is a COBOL `DELETE`.
 - `INSERT n` puts the lines after it after the line numbered `n`; at least one line must follow.
 - The statements are in upper case, each on one line, in fixed format only. A statement which breaks these rules is an error at its line, and nothing is compiled.

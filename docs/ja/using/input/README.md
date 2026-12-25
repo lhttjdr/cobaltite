@@ -259,7 +259,8 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 
 - 根拠のページ：The BASIS Mechanism、The BASIS Statement、The DELETE Statement、The INSERT Statement（Enterprise Developer 2.1 〜 11.0 の HRLHLHCOMP0C 〜 0F、Visual COBOL 12.0 の VXx5lDb2L5_aJr7hhpO9UQ、vTyNVv4vLDFqVfCDM8LkGA、XgQvFVBOD_q4sctJW7NFmA、Eyib1hIrzBjB2zK04Q40MQ）、Sequence Numbers（HRLHLHCPRO01U979）。
 - `BASIS` は 1 行目です。各文は第 1 〜 66 桁から始まり、前に第 1 〜 6 桁の一連番号と空白を置けます。見出し領域は読みません。
-- 原文名は大文字にします。定数は引用符で囲み、フォルダ付きのものはそのまま読みます。
+- 桁はソースのバイトで数えます。ほかの固定形式と同じく、Shift_JIS の 2 バイト文字は 2 桁を占めます。
+- 原文名は大文字にします。定数は二重引用符で囲み、フォルダ付きのものはそのまま読みます。単一引用符で囲んだ定数はエラーです。マニュアルは二重引用符と単一引用符を別の文字としており（HRLHLHCLANU002）、英数字定数を「二重引用符または単一引用符」で区切るとしているので（HRLHLHCLANU014F001）、「二重引用符で囲む」は単一引用符も受け付けるとは言っていません。
 - `DELETE` は 6 桁の番号と範囲 `n-m` をコンマで区切って取り、後の行は最後に省いた行の位置に入ります。B 領域だけにあり、有効な番号が続かない `DELETE` は COBOL の `DELETE` です。
 - `INSERT n` は後の行を番号 `n` の行の後に入れます。少なくとも 1 行が続く必要があります。
 - これらの文は大文字で、各 1 行に収め、固定形式でだけ使います。この規則に反する文はその行でエラーになり、何もコンパイルしません。

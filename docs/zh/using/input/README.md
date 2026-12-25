@@ -259,7 +259,8 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 
 - 依据的页面：The BASIS Mechanism、The BASIS Statement、The DELETE Statement 和 The INSERT Statement（Enterprise Developer 2.1 至 11.0 的 HRLHLHCOMP0C 至 0F；Visual COBOL 12.0 的 VXx5lDb2L5_aJr7hhpO9UQ、vTyNVv4vLDFqVfCDM8LkGA、XgQvFVBOD_q4sctJW7NFmA 和 Eyib1hIrzBjB2zK04Q40MQ），以及 Sequence Numbers（HRLHLHCPRO01U979）。
 - `BASIS` 是第一行。每个语句从第 1 至 66 列开始，前面可有位于第 1 至 6 列、后跟空格的序号；标识区不读。
-- 文本名转为大写；字面量写在引号中，带文件夹的字面量按原样读取。
+- 列按源程序的字节计，与其他固定格式处相同：Shift_JIS 的双字节字符占两列。
+- 文本名转为大写；字面量写在双引号中，带文件夹的字面量按原样读取。写在单引号中的字面量是错误：手册把双引号和单引号列为两个字符（HRLHLHCLANU002），非数字字面量“由双引号或单引号”界定（HRLHLHCLANU014F001），所以“用双引号括起”并没有说单引号也可以。
 - `DELETE` 接受 6 位数字和范围 `n-m`，之间用逗号分隔；其后的行放在最后一个被省略的行的位置。完全位于 B 区、后面没有有效序号的 `DELETE` 是 COBOL 的 `DELETE`。
 - `INSERT n` 把其后的行放在序号为 `n` 的行之后；后面至少要有一行。
 - 这些语句用大写，各占一行，只用于固定格式。违反这些规则的语句在其所在行报错，什么也不编译。

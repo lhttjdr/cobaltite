@@ -220,36 +220,52 @@ struct Statement<'a> {
 /// space, is BASIS, INSERT or DELETE in any case, starting in columns 1 to 66 (HRLHLHCOMP0D, 0E, 0F: "can commence
 /// anywhere between columns 1 and 66"; "Sequence numbers can be included anywhere in columns 1 through 6 of the
 /// statement and must be followed by a space"). The text from column 73 on is the identification area.
-fn statement(line: &str) -> Option<Statement<'_>> {
-    let end = line.char_indices().nth(72).map_or(line.len(), |(i, _)| i);
+///
+/// `column_of` gives the column at which the character of an index shows, as the line splitter counts it: in bytes
+/// of the encoding of the source where the dialect counts bytes, as Micro Focus does (`columns_for` in tokens.rs,
+/// `column_rule` of cobaltite-cobol), so that a character of Shift_JIS takes two. A character takes the place of
+/// its first column, as the program area of fixed format has it (`ProgramArea::character_index_for_column`).
+fn statement(line: &str, column_of: impl Fn(usize) -> usize) -> Option<Statement<'_>> {
+    // The program text: the characters which start in columns 1 to 72.
+    let end = line.char_indices().enumerate().find(|(i, _)| column_of(*i) > 72).map_or(line.len(), |(_, (at, _))| at);
     let text = &line[..end];
-    // The words with their columns and byte offsets.
+    // The words with the columns where they start and end (the column after them) and their byte offsets.
     let mut words = Vec::new();
     let mut start = None;
-    for (column, (at, c)) in text.char_indices().enumerate() {
+    let count = text.chars().count();
+    for (i, (at, c)) in text.char_indices().enumerate() {
         match (c == ' ', start) {
-            (false, None) => start = Some((column + 1, at)),
+            (false, None) => start = Some((column_of(i), at)),
             (true, Some((col, from))) => {
-                words.push((col, from, at));
+                words.push((col, column_of(i), from, at));
                 start = None;
             }
             _ => {}
         }
     }
     if let Some((col, from)) = start {
-        words.push((col, from, text.len()));
+        words.push((col, column_of(count), from, text.len()));
     }
     let keyword_of = |w: &str| ["BASIS", "INSERT", "DELETE"].into_iter().find(|k| k.eq_ignore_ascii_case(w));
     let first = words.first()?;
-    let (column, from, to) = match keyword_of(&text[first.1..first.2]) {
+    let (column, _, from, to) = match keyword_of(&text[first.2..first.3]) {
         Some(_) => *first,
         // A sequence number wholly in columns 1 to 6, the space after it in column 7 at the latest.
-        None if first.0 + text[first.1..first.2].chars().count() - 1 <= 6 => *words.get(1)?,
+        None if first.1 <= 7 => *words.get(1)?,
         None => return None,
     };
     let word = &text[from..to];
     let keyword = keyword_of(word)?;
     (column <= 66).then_some(Statement { keyword, upper: word == keyword, column, rest: &text[to..] })
+}
+
+/// The columns of the characters of a line as the line splitter counted them: from its first column (the line is
+/// whole, as the splitter gives it).
+fn columns_of(line: &Line) -> impl Fn(usize) -> usize + '_ {
+    move |i| match &line.text {
+        Some(t) => usize::try_from(t.start().offset_by(i32::try_from(i).unwrap_or(i32::MAX)).column()).unwrap_or(usize::MAX),
+        None => i + 1,
+    }
 }
 
 /// A subject-sequence of DELETE: "6-digit positive integers" (HRLHLHCOMP0E).
@@ -349,7 +365,7 @@ impl Findings {
             }
         }
         // The BASIS statement, which must be the first line (HRLHLHCOMP0D).
-        let basis = control.first().and_then(|l| statement(l.text())).filter(|s| s.keyword == "BASIS");
+        let basis = control.first().and_then(|l| statement(l.text(), columns_of(l))).filter(|s| s.keyword == "BASIS");
         let Some(basis) = basis else {
             let place = "a source compiled with PREPROCESS(BASIS) whose first line is no BASIS statement";
             return match registry().decide("USR010", &Policy::all(levels.of("USR010"))) {
@@ -410,7 +426,7 @@ impl Findings {
             let place = format!("BASIS \"{name}\", a file name without a folder or with a relative one");
             (name.to_string(), place, registry().decide("USR003", &Policy::all(levels.of("USR003"))))
         } else if rest.starts_with('\'') {
-            self.error(at, format!("the literal of the BASIS statement is in apostrophes, where the page has it \"enclosed in quotation marks\" ({BASIS_PAGES})"));
+            self.error(at, format!("the literal of the BASIS statement is in apostrophes, where the page has it \"enclosed in quotation marks\" ({BASIS_PAGES}), and the manual has the quotation mark and the apostrophe as two characters, delimiting nonnumeric literals by \"quotation marks or apostrophes\" (HRLHLHCLANU002, HRLHLHCLANU014F001)"));
             return Err(());
         } else {
             let (word, after) = rest.split_once(' ').unwrap_or((rest, ""));
@@ -460,7 +476,7 @@ impl Findings {
         let mut failed = false;
         for line in control.into_iter().skip(1) {
             let at = line.token();
-            let edit = match statement(line.text()) {
+            let edit = match statement(line.text(), columns_of(&line)) {
                 None => Edit::Cobol,
                 Some(s) => match s.keyword {
                     "BASIS" if s.upper => {
@@ -629,27 +645,62 @@ impl Findings {
 mod tests {
     use super::*;
 
+    /// A statement read with a column for each character.
+    fn statement_of(line: &str) -> Option<Statement<'_>> {
+        statement(line, |i| i + 1)
+    }
+
+    /// The columns of a line as bytes of Shift_JIS count them: two for each character other than ASCII (none of
+    /// half-width katakana below).
+    fn shift_jis_columns(line: &str) -> impl Fn(usize) -> usize + '_ {
+        move |i| 1 + line.chars().take(i).map(|c| if c.is_ascii() { 1 } else { 2 }).sum::<usize>()
+    }
+
+    /// Columns are bytes of the source in fixed format (`column_rule` of cobaltite-cobol, HRCDRHCDIRCH,
+    /// HRLHLHINTR01U999), also for the statements of the mechanism, columns 1 to 6, 66 and 72 of HRLHLHCOMP0D, 0E and
+    /// 0F: a character of Shift_JIS takes two.
+    #[test]
+    fn statement_columns_are_bytes_of_shift_jis_hrlhlhcomp0d() {
+        let bytes = |line: &str| statement(line, shift_jis_columns(line)).map(|s| (s.keyword, s.column, s.rest.trim().to_string()));
+        // Three characters, six bytes: a sequence number in columns 1 to 6.
+        assert_eq!(bytes("１２３ INSERT 000200"), Some(("INSERT", 8, "000200".into())));
+        // Four characters, eight bytes: none.
+        assert!(statement_of("１２３４ INSERT 000200").is_some());
+        assert!(bytes("１２３４ INSERT 000200").is_none());
+        // The keyword in column 67 by bytes, 64 by characters.
+        let late = format!("１２３{}INSERT 000200", " ".repeat(60));
+        assert!(statement_of(&late).is_some());
+        assert!(bytes(&late).is_none());
+        // ABC in columns 73 to 75 by bytes, the identification area; in 70 to 72 by characters.
+        let id = format!("１２３ DELETE 000500{}ABC", " ".repeat(52));
+        assert_eq!(bytes(&id), Some(("DELETE", 8, "000500".into())));
+        assert_eq!(statement_of(&id).map(|s| s.rest.trim().to_string()), Some(format!("000500{}ABC", " ".repeat(52))));
+        // A character of two bytes which starts in column 72 is in the program text, as in the program area.
+        let edge = format!("       DELETE 000500{}Ａ", " ".repeat(51));
+        assert!(bytes(&edge).unwrap().2.ends_with('Ａ'));
+    }
+
     /// The statements as the pages place them: anywhere in columns 1 to 66, after an optional sequence number in
     /// columns 1 to 6 followed by a space (HRLHLHCOMP0D, 0E, 0F; vTyNVv4vLDFqVfCDM8LkGA of Visual COBOL 12.0).
     #[test]
     fn statements_in_columns_1_to_66_hrlhlhcomp0d() {
-        let s = statement("000100 INSERT 000200").unwrap();
+        let s = statement_of("000100 INSERT 000200").unwrap();
         assert_eq!((s.keyword, s.upper, s.column, s.rest.trim()), ("INSERT", true, 8, "000200"));
-        let s = statement("BASIS SUBJ").unwrap();
+        let s = statement_of("BASIS SUBJ").unwrap();
         assert_eq!((s.keyword, s.column), ("BASIS", 1));
-        let s = statement("  100 BASIS \"a.cbl\"").unwrap();
+        let s = statement_of("  100 BASIS \"a.cbl\"").unwrap();
         assert_eq!((s.keyword, s.column, s.rest.trim()), ("BASIS", 7, "\"a.cbl\""));
-        let s = statement("           delete 000100").unwrap();
+        let s = statement_of("           delete 000100").unwrap();
         assert_eq!((s.keyword, s.upper, s.column), ("DELETE", false, 12));
-        assert!(statement(&format!("{}INSERT 1", " ".repeat(66))).is_none());
-        assert!(statement(&format!("{}INSERT 1", " ".repeat(65))).is_some());
+        assert!(statement_of(&format!("{}INSERT 1", " ".repeat(66))).is_none());
+        assert!(statement_of(&format!("{}INSERT 1", " ".repeat(65))).is_some());
         // Seven characters before it are no sequence number.
-        assert!(statement("0001000 INSERT 000200").is_none());
-        assert!(statement("      * INSERT 000200").is_none());
-        assert!(statement("       01 X PIC X.").is_none());
+        assert!(statement_of("0001000 INSERT 000200").is_none());
+        assert!(statement_of("      * INSERT 000200").is_none());
+        assert!(statement_of("       01 X PIC X.").is_none());
         // The identification area is not read.
         let line = format!("       DELETE 000100{}ABCDEFGH", " ".repeat(52));
-        let s = statement(&line).unwrap();
+        let s = statement_of(&line).unwrap();
         assert_eq!(s.rest.trim(), "000100");
     }
 

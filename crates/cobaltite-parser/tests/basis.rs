@@ -299,7 +299,8 @@ fn source_without_basis_statement_usr010() {
 
 /// What the pages require of the statements, each an error at its line which leaves nothing compiled: upper case and
 /// fixed format (HRLHLHCOMP0C; VXx5lDb2L5_aJr7hhpO9UQ), BASIS only as the first line, one statement, its literal in
-/// quotation marks, its text-name a user-defined word (HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA), DELETE's numbers of 6
+/// quotation marks, not apostrophes, which the manual has as another character (HRLHLHCLANU002, HRLHLHCLANU014F001),
+/// its text-name a user-defined word (HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA), DELETE's numbers of 6
 /// digits with commas (HRLHLHCOMP0E; XgQvFVBOD_q4sctJW7NFmA), INSERT's a positive integer, followed by a line of COBOL
 /// (HRLHLHCOMP0F; Eyib1hIrzBjB2zK04Q40MQ).
 #[test]
@@ -314,6 +315,7 @@ fn errors_of_the_statements_hrlhlhcomp0c_0d_0e_0f() {
         (format!("       BASIS \"{path}\"\n       BASIS \"{path}\"\n"), "BASIS is the first line of the edit control file, and only that (HRLHLHCOMP0D"),
         (format!("       BASIS \"{path}\" MORE\n"), "the BASIS statement has MORE after its file"),
         (format!("       BASIS '{path}'\n"), "in apostrophes, where the page has it \"enclosed in quotation marks\" (HRLHLHCOMP0D"),
+        (format!("       BASIS '{path}'\n"), "as two characters, delimiting nonnumeric literals by \"quotation marks or apostrophes\" (HRLHLHCLANU002, HRLHLHCLANU014F001)"),
         (format!("       BASIS \"{path}\n"), "no closing quotation mark"),
         ("       BASIS\n".to_string(), "the BASIS statement names no subject program (HRLHLHCOMP0D"),
         ("       BASIS -SUBJ\n".to_string(), "does not conform to the rules for user-defined words (HRLHLHCOMP0D"),
@@ -347,4 +349,46 @@ fn format_of_the_project_counts_too_hrlhlhcomp0c() {
     let r = CobolParser::new(config).unwrap().parse_file(&file).unwrap();
     assert_refused(&r, &["valid for fixed-format source only", "FREE"]);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Columns are bytes of the source in fixed format, as Micro Focus counts them (`column_rule` of cobaltite-cobol;
+/// HRCDRHCDIRCH, HRLHLHINTR01U999), also for the statements of the mechanism (columns 1 to 6, 66 and 72 of
+/// HRLHLHCOMP0D, 0E, 0F): in Shift_JIS a sequence number of three double-byte characters fills columns 1 to 6, and the
+/// ABC after it which characters would put in columns 70 to 72 is in the identification area, columns 73 to 75, on the
+/// BASIS line and on a DELETE line. The double-byte text of a line of COBOL after DELETE is compiled.
+#[test]
+fn statement_columns_are_bytes_of_shift_jis_hrlhlhcomp0d() {
+    const SEQ: &[u8] = b"\x82\x50\x82\x51\x82\x52"; // １２３
+    let dir = folder("sjis");
+    let basis = format!(" BASIS \"{}\"", dir.join("SUBJ.cbl").display());
+    let mut text = Vec::new();
+    for statement in [basis.as_str(), " DELETE 000500"] {
+        let pad = 72 - SEQ.len() - statement.len();
+        text.extend_from_slice(SEQ);
+        text.extend_from_slice(statement.as_bytes());
+        text.extend(vec![b' '; pad]);
+        text.extend_from_slice(b"ABC\n");
+    }
+    text.extend_from_slice(b"       01 NEW-ITEM PIC X(4) VALUE \"\x8a\xbf\x8e\x9a\".\n"); // 漢字
+    let file = dir.join("EDIT.cbl");
+    std::fs::write(&file, &text).unwrap();
+    let mf = dialect("MF", &["P(BASIS) ENDP"], &[]);
+    let config = ParserConfig {
+        preprocessing: true,
+        copybook_paths: vec![dir.clone()],
+        working_folder: Some(dir.clone()),
+        strict: Some(mf),
+        dialect: Some(mf),
+        ..Default::default()
+    };
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let r = CobolParser::new(config).unwrap().parse_file(&file);
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    let r = r.unwrap();
+    assert!(r.valid && r.errors.is_empty(), "{:?}", errors(&r));
+    let text = self::text(&r);
+    for kept in ["NEW-ITEM", "\"漢字\"", "KEPT-ITEM", "STOP RUN"] {
+        assert!(text.contains(kept), "{kept}: {text}");
+    }
+    assert!(!text.contains("OLD-ITEM") && !text.contains("ABC"), "{text}");
 }
