@@ -410,8 +410,10 @@ What came with which version: [compatibility-notes.md](../compatibility-notes/pr
   A text bind variable has the bytes which Oracle Database Free gives PL/SQL at a database in AL32UTF8 or JA16SJIS, for
   each NLS_LANG; at a database in another set a block which may give it a value is refused, and a value which Oracle would cut
   without an error is the point USQ056 (T0455). With `plsql = "database"` a value which comes back as long as a cut one is
-  the point too, after the block, in Java as well (T0506). With a database a host value with more bytes than the bind of
-  the client, and a CALL given more than PL/SQL has, are refused as not supported, saying so, in run and Java (T0533).
+  the point too, after the block, in Java as well (T0506). With a database a text bind is sized to its value, so a host value longer than 8191
+  characters goes to the database and only Oracle's own limits are left, in run and Java; Java refuses as not yet a text of more
+  than 32767 bytes in a block or CALL and a PIC N of more than 32764 bytes of UTF-8 (T0551). A CALL given more than PL/SQL has is
+  refused as not supported, saying so, in run and Java (T0533).
   An element of a host table of VARCHAR2 which comes back as long as a cut one is USQ056 too, and a national bind
   variable so long is the point USQ068, in every character set; Java sizes the local variables of texts in its blocks as
   PL/SQL has them through OCI, also in the same set (T0534, T0535).

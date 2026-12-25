@@ -1146,7 +1146,14 @@ public class TextBind {
                 + CobolDatabase.mayBeCut(kana + "a", null) + " " + CobolDatabase.mayBeCut("a".repeat(32760), null) + " "
                 + CobolDatabase.mayBeCut("a".repeat(32761), null));
         System.out.println("cut to " + CobolDatabase.cutTo("a".repeat(8192), "US7ASCII", 8191).length() + " " + CobolDatabase.cutTo(kana + "\u30A2\u30A2", "JA16SJIS", 16382).length() + " " + CobolDatabase.cutTo("\u00E9".repeat(8192), "US7ASCII", 8191).length() + " " + CobolDatabase.mayBeCut("\u00E9".repeat(8190), "US7ASCII"));
-        System.out.println(CobolDatabase.wrapped("BEGIN :1 := 'A'; END;", List.of("Text"), false, " VARCHAR2(24573 BYTE)").text());
+        System.out.println(CobolDatabase.wrapped("BEGIN :1 := 'A'; END;", List.of("Text"), false, k -> " VARCHAR2(24573 BYTE)").text());
+        int[][] sized = {{8191, 1}, {8192, 1}, {32767, 1}, {32768, 1}, {32764, 4}, {32765, 4}, {16383, 2}, {32767, 2}, {24574, 3}, {32767, 3}, {40000, 1}, {0, 4}};
+        StringBuilder chars = new StringBuilder("chars");
+        for (int[] s : sized) {
+            chars.append(' ').append(CobolDatabase.textChars(s[0], s[1]));
+        }
+        System.out.println(chars);
+        System.out.println("cut sized " + CobolDatabase.mayBeCut("a".repeat(32764), "US7ASCII", 32767) + " " + CobolDatabase.mayBeCut("a".repeat(32767), "US7ASCII", 32767));
     }
 }
 "#;
@@ -1182,6 +1189,9 @@ fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
         "cut false true false true false false true",
         "cut to 8191 8191 8191 false",
         "DECLARE Q1 VARCHAR2(24573 BYTE) := :i1; BEGIN BEGIN Q1 := 'A'; END; :o1 := Q1; END;",
+        // T0551: as `text_chars` of oracle.rs (`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`, cobaltite-description).
+        "chars 8191 32767 32767 32768 8191 8192 16383 16384 10922 10923 40000 8191",
+        "cut sized false true",
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected);
     let _ = std::fs::remove_dir_all(&folder);

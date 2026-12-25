@@ -229,14 +229,30 @@ it goes to the answers of the description of the input; a statement without an a
       block by default ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
     - At a database in another set, a block which may give a text bind variable a value is refused
       before it runs.
-    - With a database (`plsql = "database"`, and SQL statements), a host value with more bytes than
-      the bind of the client is refused before the statement runs, as not supported, naming its bytes
-      and the bind; ODPI-C would refuse it with DPI-1019. This holds for blocks, SQL statements, OPEN,
-      RETURNING and each element of a host table in INSERT, UPDATE or DELETE, whose rows are all
-      checked before any is sent. So is a CALL whose procedure gives more
-      than the bytes which PL/SQL has (DPI-1037 with ORA-01406). The same in run and Java; it is no
-      point of the policy (tested at the default level and with `unguaranteed`; T0533, test `a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd`,
-      tests/oracle.rs).
+    - With a database (`plsql = "database"`, and SQL statements), a text bind is sized to its value,
+      as the OCI guide leaves the size to the program (T0551). So a host value longer than 8191
+      characters goes to the database, and only Oracle's own limits are left:
+      - 8191 characters of NLS_LANG where its bytes fit them: the bind above, whose sizes and cuts
+        were measured.
+      - Else the most characters within 32767 bytes (32767 in US7ASCII, 16383 in JA16SJIS, 10922 in
+        UTF8), which a block takes as a VARCHAR2.
+      - Else as many characters as its bytes need, which the database takes as a LONG: a block takes
+        it, SQL refuses it with ORA-01461 except into a LONG or CLOB column.
+      - A PIC N value the same way, in UTF-8: 8191 characters of up to 4 bytes, else a LONG.
+      - This holds for blocks, SQL statements, OPEN, RETURNING and host tables in INSERT, UPDATE or
+        DELETE, whose rows get the size of their longest value. ODPI-C's DPI-1019, which run refused
+        before (T0533), is no longer reached.
+      - Java does the same, except where JDBC cannot send a value as run does: a text of more than
+        32767 bytes in a block or CALL (Java has it in a local VARCHAR2 of the block) and a PIC N of
+        more than 32764 bytes of UTF-8 (JDBC sends an NCLOB) are refused as not supported in Java
+        yet, before anything is sent, at the default level and with `unguaranteed`.
+      - Test: `a_text_bind_sized_to_its_value_guid_2a4c92cd` (tests/oracle.rs, measured on Oracle
+        Database Free 23.26.4 with NLS_LANG in US7ASCII); `a_text_bind_is_sized_to_its_value_guid_2a4c92cd`
+        (cobaltite-description) and the Java probe check the sizes.
+    - A CALL whose procedure gives more than the bytes which PL/SQL has is refused before its values
+      come back, as not supported (DPI-1037 with ORA-01406). The same in run and Java; it is no point
+      of the policy (tested at the default level and with `unguaranteed`; T0533, test
+      `a_text_bind_cut_usq056_with_the_database_t0506`, tests/oracle.rs).
     - Tests: `the_bytes_of_a_text_bind_guid_2a4c92cd` (cobaltite-description),
       `the_size_of_a_text_bind_in_each_character_set_t0455` (Oracle and the interpreter, sql/oracle.rs).
   - Tests: the cases of `cobaltite-plsql/tests/cases-ja16sjis`, by the interpreter

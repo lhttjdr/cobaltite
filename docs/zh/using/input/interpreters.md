@@ -83,7 +83,15 @@ plsql = "interpreter"
   - 文本绑定变量具有数据库路径给 PL/SQL 的字节数，OCI 手册未定（OCI Programmer's Guide 19c，GUID-2A4C92CD），按在 AL32UTF8 和 JA16SJIS 的数据库下、NLS_LANG 取各字符集时在 Oracle Database Free 上的实测：客户端绑定其字符集的 8191 个字符（AL32UTF8 为 32764 字节，JA16SJIS 为 16382，US7ASCII 为 8191）；NLS_LANG 与数据库字符集相同时 PL/SQL 就是这些字节，否则在 AL32UTF8 下为其 3 倍、在 JA16SJIS 下为 2 倍，最多 32767。更长的值为 ORA-06502。
     - NLS_LANG 不是数据库字符集时，Oracle 会把超过客户端绑定的值无错截断；解释器同样截断，`USQ056` 这一点默认在块之后拒绝（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。
     - 在其他字符集的数据库下，可能给文本绑定变量赋值的块在执行前拒绝。
-    - 使用数据库时（`plsql = "database"` 以及 SQL 语句），字节数超过客户端绑定的宿主变量值在语句执行前作为不支持拒绝，消息给出其字节数和绑定的大小；否则 ODPI-C 会以 DPI-1019 拒绝。块、SQL 语句、OPEN、RETURNING 以及 INSERT、UPDATE、DELETE 中宿主表的每个元素都适用，宿主表的所有行在发送任何一行之前检查。过程给出的值超过 PL/SQL 所有字节数的 CALL 也同样拒绝（DPI-1037 和 ORA-01406）。run 和 Java 相同；这不是策略的点（在默认级别和 `unguaranteed` 下测试；T0533，测试 `a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd`，tests/oracle.rs）。
+    - 使用数据库时（`plsql = "database"` 以及 SQL 语句），文本绑定按其值确定大小，因为 OCI 手册把绑定的大小留给程序（T0551）。所以超过 8191 个字符的宿主变量值会送到数据库，只剩下 Oracle 自己的限制：
+      - 其字节能放进 NLS_LANG 的 8191 个字符时用 8191 个字符：即上面那种绑定，其大小和截断都实测过。
+      - 否则用 32767 字节内最多的字符数（US7ASCII 为 32767，JA16SJIS 为 16383，UTF8 为 10922），块把它当作 VARCHAR2。
+      - 再否则用其字节所需的字符数，数据库把它当作 LONG：块接受它，SQL 除了放入 LONG 或 CLOB 列以外以 ORA-01461 拒绝。
+      - PIC N 的值同样处理，按 UTF-8：8191 个最多 4 字节的字符，否则为 LONG。
+      - 块、SQL 语句、OPEN、RETURNING 以及 INSERT、UPDATE、DELETE 中的宿主表都适用，宿主表的各行取其最长值的大小。run 以前拒绝的 ODPI-C 的 DPI-1019（T0533）不会再出现。
+      - Java 做法相同，只有 JDBC 无法像 run 那样发送的值除外：块或 CALL 中超过 32767 字节的文本（Java 把它放在块的局部 VARCHAR2 中）和超过 32764 字节 UTF-8 的 PIC N（JDBC 以 NCLOB 发送）在发送任何内容之前作为 Java 中尚不支持拒绝，在默认级别和 `unguaranteed` 下都一样。
+      - 测试：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs，在 Oracle Database Free 23.26.4 上以 US7ASCII 的 NLS_LANG 实测）；`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）和 Java 的探测检查这些大小。
+    - 过程给出的值超过 PL/SQL 所有字节数的 CALL，在其值返回之前作为不支持拒绝（DPI-1037 和 ORA-01406）。run 和 Java 相同；这不是策略的点（在默认级别和 `unguaranteed` 下测试；T0533，测试 `a_text_bind_cut_usq056_with_the_database_t0506`，tests/oracle.rs）。
     - 测试：`the_bytes_of_a_text_bind_guid_2a4c92cd`（cobaltite-description），`the_size_of_a_text_bind_in_each_character_set_t0455`（Oracle 与解释器，sql/oracle.rs）。
   - 测试：`cobaltite-plsql/tests/cases-ja16sjis` 的用例，由解释器（`cases_in_ja16sjis`）和 JA16SJIS 的 Oracle Database Free（`cases_of_plsql_in_ja16sjis_by_oracle`）运行；`the_database_character_sets_of_the_interpreter_t0455`（cobaltite-description）。
 - 静态 SQL 接受 INTERVAL YEAR TO MONTH 和 DAY TO SECOND、NCHAR 和 NVARCHAR2、UROWID、CLOB 和 NCLOB 的列和变量，以及语句中的记录字段 `r.f` 和集合元素 `c(i)`（[evidence.md](../../evidence/plsql.md#plsql-static-sql)，`tests/cases/static_types.toml`）：

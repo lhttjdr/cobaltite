@@ -1870,46 +1870,52 @@ fn a_text_bind_cut_usq056_with_the_database_t0506() {
     let _ = fs::remove_dir_all(&work);
 }
 
-/// T0533: a text host variable whose value has more bytes than the bind with which Cobaltite sends a text,
-/// a VARCHAR2 of 8191 characters of NLS_LANG (8191 bytes in US7ASCII; OCI Programmer's Guide 19c,
-/// GUID-2A4C92CD leaves the size of a bind open), is refused before the statement runs, saying so, where
-/// ODPI-C would refuse it with DPI-1019: in a block of PL/SQL, also one with a host table (bound as a
-/// PL/SQL table, G 6-10), in SQL (INSERT), in INSERT ... RETURNING ... INTO (G 5-7), in OPEN of a cursor,
-/// and in an INSERT of a host table (a batch of rows, T0533 review: ODPI-C would refuse more than 8192
-/// characters there), in run and in Java, at the default level and at another (it is no point of the
-/// policy). TXT is a VARCHAR host variable (Pro*COBOL Programmer's Guide 10.2, 4-21, 14-31) whose length
-/// says how many of its bytes are sent; TXTS a host table of PIC X with PICX=VARCHAR2, whose elements go
-/// with all their bytes (G 4-34 to 4-37, 7-2). 8191 bytes go: each row has LENGTH 8191.
+/// T0551: a text bind is sized to its value (OCI Programmer's Guide 19c, GUID-2A4C92CD leaves the size of a
+/// bind to the program; Pro*COBOL sends a VARCHAR of the length of its host variable, Pro*COBOL Programmer's
+/// Guide 10.2, 4-21), so a text longer than the 8191 characters of NLS_LANG which Cobaltite binds a shorter
+/// one with (8191 bytes in US7ASCII), which T0533 refused, goes to the database, and what is left is what
+/// Oracle itself says: in a block of PL/SQL (also one which gives the text back, and one with a host table,
+/// G 6-10), in SQL (INSERT, also into a CLOB), in INSERT ... RETURNING ... INTO (G 5-7), in OPEN of a cursor,
+/// and in an INSERT of a host table (a batch of rows), and for a PIC N host variable of more than the 32764
+/// bytes of UTF-8 of the national bind (Pro*COBOL Developer's Guide 26, 14.8.5), in run and in Java, which
+/// print the same. A text of more than 32767 bytes (a LONG of OCI) in a block, which PL/SQL takes, and a PIC N of more
+/// than 32764 bytes of UTF-8, which the JDBC driver sends as an NCLOB, Java refuses before anything is sent. TXT is a PIC X with PICX=VARCHAR2, a text bind of all its bytes (G 4-34 to 4-37); TXTS a
+/// host table of them (G 7-2); NTXT a PIC N. Each case prints SQLCODE after the statement and the rows and
+/// the longest value which the table then has.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
-fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
+fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
     use cobaltite_description::sql::database::Database;
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
     db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
-    let _ = db.execute(&"DROP TABLE CBL_T0533".into(), &mut []);
-    db.execute(&"CREATE TABLE CBL_T0533 (N NUMBER(6))".into(), &mut []).unwrap();
+    let _ = db.execute(&"DROP TABLE CBL_T0551".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_T0551 (N NUMBER(6), C CLOB)".into(), &mut []).unwrap();
     db.commit().unwrap();
-    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0533-{}", std::process::id()));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0551-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let program = |n: usize, how: &str| {
         let statement: Vec<&str> = match how {
-            "block" => vec!["    EXEC SQL EXECUTE BEGIN", "    INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT)); END;", "    END-EXEC."],
-            "insert" => vec!["    EXEC SQL INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT)) END-EXEC."],
-            "blocktable" => vec!["    EXEC SQL EXECUTE BEGIN :NUMS(1) := 7;", "    INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT)); END;", "    END-EXEC."],
-            "returning" => vec!["    EXEC SQL INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT))", "    RETURNING N INTO :N END-EXEC."],
-            "table" => vec!["    MOVE ALL \"a\" TO TXTS(1) TXTS(2).", "    EXEC SQL INSERT INTO CBL_T0533 VALUES (LENGTH(:TXTS))", "    END-EXEC."],
+            "block" => vec!["    EXEC SQL EXECUTE BEGIN", "    INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:TXT)); END;", "    END-EXEC."],
+            "give" => vec!["    EXEC SQL EXECUTE BEGIN :TXT := UPPER(:TXT);", "    INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:TXT)); END;", "    END-EXEC.", "    DISPLAY \"GIVEN \" TXT(1:2) TXT(LENGTH OF TXT - 1:2)."],
+            "blocktable" => vec!["    EXEC SQL EXECUTE BEGIN :NUMS(1) := 7;", "    INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:TXT)); END;", "    END-EXEC."],
+            "insert" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (N)", "    VALUES (LENGTH(:TXT)) END-EXEC."],
+            "clob" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (C)", "    VALUES (:TXT) END-EXEC."],
+            "returning" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:TXT))", "    RETURNING N INTO :N END-EXEC.", "    DISPLAY \"RETURNED \" N."],
+            "table" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:TXTS))", "    END-EXEC."],
+            "national" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (N)", "    VALUES (LENGTH(:NTXT)) END-EXEC."],
+            "nblock" => vec!["    EXEC SQL EXECUTE BEGIN", "    INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:NTXT)); END;", "    END-EXEC."],
             _ => vec![
                 "    EXEC SQL DECLARE C1 CURSOR FOR",
                 "    SELECT LENGTH(:TXT) FROM DUAL END-EXEC.",
                 "    EXEC SQL OPEN C1 END-EXEC.",
                 "    EXEC SQL FETCH C1 INTO :N END-EXEC.",
-                "    EXEC SQL INSERT INTO CBL_T0533 VALUES (:N) END-EXEC.",
+                "    DISPLAY \"FETCHED \" N.",
             ],
         };
         let mut lines: Vec<String> = [
             "IDENTIFICATION DIVISION.",
-            "PROGRAM-ID. T0533.",
+            "PROGRAM-ID. T0551.",
             "DATA DIVISION.",
             "WORKING-STORAGE SECTION.",
             "01 SQLCA.",
@@ -1926,85 +1932,138 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
             "01 USR PIC X(9) VALUE \"COBALTITE\".",
             "01 PWD PIC X(9) VALUE \"COBALTITE\".",
             "01 N PIC S9(6) COMP-5 VALUE 0.",
+            "01 K PIC S9(6) COMP-5 VALUE 0.",
+            "01 CODE PIC -9(9).",
             "01 NUMS PIC S9(4) COMP-5 OCCURS 2 VALUE 0.",
-            "01 TXT.",
-            "   49 TXT-LEN PIC S9(4) COMP-5 VALUE 1.",
-            "   49 TXT-ARR PIC X(9000) VALUE ALL \"a\".",
-            "PROCEDURE DIVISION.",
-            "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
         ]
         .map(String::from)
         .to_vec();
-        lines.insert(lines.len() - 2, format!("01 TXTS PIC X({n}) OCCURS 2."));
-        lines.push(format!("    MOVE {n} TO TXT-LEN."));
-        lines.push("    DISPLAY \"BEFORE\".".to_string());
+        lines.push(format!("01 TXT PIC X({n}) VALUE ALL \"a\"."));
+        lines.push(format!("01 TXTS PIC X({n}) OCCURS 2 VALUE ALL \"a\"."));
+        lines.push(format!("01 NTXT PIC N({n}) VALUE ALL N\"a\"."));
+        lines.extend(["PROCEDURE DIVISION.", "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.", "    DISPLAY \"BEFORE\"."].map(String::from));
         lines.extend(statement.iter().map(|l| l.to_string()));
-        lines.extend(["    DISPLAY \"AFTER\".", "    EXEC SQL COMMIT WORK RELEASE END-EXEC.", "    STOP RUN."].map(String::from));
-        let source = work.join(format!("t0533-{how}-{n}.cbl"));
+        lines.extend(
+            [
+                "    MOVE SQLCODE TO CODE.",
+                "    DISPLAY \"AFTER \" CODE.",
+                "    EXEC SQL SELECT NVL(MAX(GREATEST(NVL(N, 0),",
+                "    NVL(DBMS_LOB.GETLENGTH(C), 0))), -1), COUNT(*)",
+                "    INTO :N, :K FROM CBL_T0551 END-EXEC.",
+                "    DISPLAY \"ROWS \" K \" LONGEST \" N.",
+                "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+                "    STOP RUN.",
+            ]
+            .map(String::from),
+        );
+        let source = work.join(format!("t0551-{how}-{n}.cbl"));
         fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
         source
     };
     let database = work.join("database.toml");
-    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
-    // With PICX=VARCHAR2 for the host table (`table` in the name of the source).
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let options = ["--precompiler-option", "PICX=VARCHAR2"];
     let way = |source: &Path, java: bool, level: Option<&str>| {
-        let mut options = vec!["--precompiler-option", "VARCHAR=YES"];
-        if source.to_string_lossy().contains("-table-") {
-            options.extend(["--precompiler-option", "PICX=VARCHAR2"]);
+        let mut args: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        if let Some(level) = level {
+            args.extend(["--unspecified".to_string(), level.to_string()]);
         }
         if java {
-            let mut args: Vec<String> = options.iter().map(|o| o.to_string()).collect();
-            if let Some(level) = level {
-                args.extend(["--unspecified".to_string(), level.to_string()]);
-            }
             let name = format!("{}-{}", source.file_stem().unwrap().to_string_lossy(), level.is_some());
             return java_one_logged(&name, source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"));
         }
         let mut c = cobaltite();
-        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&options);
-        if let Some(level) = level {
-            c.args(["--unspecified", level]);
-        }
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&args);
         c.arg("--input").arg(&database).arg(source).current_dir(&work).output().unwrap()
     };
-    // The rows kept, once the session of the program is over.
-    let mut rows = || {
-        let n = db.execute(&"DELETE FROM CBL_T0533".into(), &mut []).unwrap();
+    // What the program prints after BEFORE: the lines of the statement, SQLCODE, and the rows of the table with the longest value
+    // (-1, shown as 000000000J, for none).
+    let printed = |lines: &[&str], code: &str, rows: usize, longest: Option<usize>| {
+        let longest = longest.map_or("000000000J".to_string(), |n| format!("{n:010}"));
+        let mut out = String::from("BEFORE\n");
+        for l in lines {
+            out.push_str(l);
+            out.push('\n');
+        }
+        out.push_str(&format!("AFTER {code}\nROWS {rows:010} LONGEST {longest}\n"));
+        format!("exit Some(0)\n--- out\n{out}--- errors\n")
+    };
+    let ok = " 000000000";
+    let long = "-000001461";
+    // ORA-01461 (can bind a LONG value only for insert into a LONG column): SQL takes a text of more than 32767 bytes as a LONG.
+    let cases: Vec<(&str, usize, String)> = vec![
+        ("block", 8191, printed(&[], ok, 1, Some(8191))),
+        ("block", 9000, printed(&[], ok, 1, Some(9000))),
+        ("block", 32767, printed(&[], ok, 1, Some(32767))),
+        ("give", 9000, printed(&["GIVEN AAAA"], ok, 1, Some(9000))),
+        ("blocktable", 9000, printed(&[], ok, 1, Some(9000))),
+        ("insert", 9000, printed(&[], ok, 1, Some(9000))),
+        ("insert", 32767, printed(&[], ok, 1, Some(32767))),
+        ("insert", 40000, printed(&[], long, 0, None)),
+        ("clob", 9000, printed(&[], ok, 1, Some(9000))),
+        ("clob", 40000, printed(&[], ok, 1, Some(40000))),
+        ("returning", 9000, printed(&["RETURNED 0000009000"], ok, 1, Some(9000))),
+        ("returning", 40000, printed(&["RETURNED 0000000000"], long, 0, None)),
+        // OPEN ends with ORA-01461, and FETCH then with ORA-01001 (invalid cursor).
+        ("open", 9000, printed(&["FETCHED 0000009000"], ok, 0, None)),
+        ("open", 40000, printed(&["FETCHED 0000000000"], "-000001001", 0, None)),
+        ("table", 9000, printed(&[], ok, 2, Some(9000))),
+        ("table", 40000, printed(&[], long, 0, None)),
+        // 32764 bytes of UTF-8 still go as an NVARCHAR2 of 8191 characters, which SQL takes as a LONG too.
+        ("national", 32764, printed(&[], long, 0, None)),
+    ];
+    let mut wrong = Vec::new();
+    // The rows which the program left, deleted.
+    let mut clear = || {
+        let n = db.execute(&"DELETE FROM CBL_T0551".into(), &mut []).unwrap();
         db.commit().unwrap();
         n
     };
-    // The bind variable of TXT: the second where the host table NUMS comes first.
-    let refused = |how: &str| format!("not supported with a database yet: the value of the text bind variable {} has 8192 bytes, more than the 8191 bytes of the bind \
-                   with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of US7ASCII, which the Oracle client refuses (DPI-1019); the OCI \
-                   Programmer's Guide leaves the size of a bind open (19c, GUID-2A4C92CD)", if how == "blocktable" { 2 } else { 1 });
-    let mut wrong = Vec::new();
-    for how in ["block", "blocktable", "insert", "returning", "open", "table"] {
-        let source = program(8192, how);
-        for level in [None, Some("unguaranteed")] {
-            for java in [false, true] {
-                let o = way(&source, java, level);
-                if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.success() || (!java && o.status.code() != Some(3)) || !String::from_utf8_lossy(&o.stderr).contains(&refused(how)) {
-                    wrong.push(format!("{how} 8192 {level:?} java {java}:\n{}", shown(&o)));
-                }
-                let kept = rows();
-                if kept != 0 {
-                    wrong.push(format!("{how} 8192 {level:?} java {java}: {kept} rows kept"));
-                }
-            }
-        }
-        let source = program(8191, how);
+    for (how, n, expected) in &cases {
+        let source = program(*n, how);
         for java in [false, true] {
             let o = way(&source, java, None);
-            if shown(&o) != "exit Some(0)\n--- out\nBEFORE\nAFTER\n--- errors\n" {
-                wrong.push(format!("{how} 8191 java {java}:\n{}", shown(&o)));
+            if shown(&o) != *expected {
+                wrong.push(format!("{how} {n} java {java}:\n{}", shown(&o)));
             }
-            let kept = rows();
-            if kept != if how == "table" { 2 } else { 1 } {
-                wrong.push(format!("{how} 8191 java {java}: {kept} rows kept"));
+            clear();
+        }
+    }
+    // A block of PL/SQL takes a text of more than 32767 bytes, which run sends as a LONG, as it is; run takes a PIC N of more than
+    // 32764 bytes of UTF-8 so too, which SQL refuses as a LONG and a block takes. Java refuses them before anything is sent
+    // (`Jdbc.sendable`), at the default level and at another (no point of the policy).
+    let block_text = |at: usize, n: usize| {
+        format!(
+            "not supported in Java yet: the value of the text bind variable {at} of a block of PL/SQL or CALL has {n} bytes, more than the 32767 of a \
+             VARCHAR2 of PL/SQL, so that run sends it as a LONG (T0551)"
+        )
+    };
+    let national = "not supported in Java yet: the value of the national bind variable 1 has 33000 bytes of UTF-8, more than the 32764 of an NVARCHAR2 \
+                    of 8191 characters, so that run sends it as a LONG (T0551)";
+    let java_refused = [
+        ("block", 40000, printed(&[], ok, 1, Some(40000)), block_text(1, 40000)),
+        ("give", 40000, printed(&["GIVEN AAAA"], ok, 1, Some(40000)), block_text(1, 40000)),
+        ("national", 33000, printed(&[], long, 0, None), national.to_string()),
+        ("nblock", 33000, printed(&[], ok, 1, Some(33000)), national.to_string()),
+    ];
+    for (how, n, expected, refusal) in &java_refused {
+        let source = program(*n, how);
+        let o = way(&source, false, None);
+        if shown(&o) != *expected {
+            wrong.push(format!("{how} {n}:\n{}", shown(&o)));
+        }
+        clear();
+        for level in [None, Some("unguaranteed")] {
+            let o = way(&source, true, level);
+            if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.success() || !String::from_utf8_lossy(&o.stderr).contains(refusal.as_str()) {
+                wrong.push(format!("{how} {n} {level:?} in Java:\n{}", shown(&o)));
+            }
+            if clear() != 0 {
+                wrong.push(format!("{how} {n} {level:?} in Java: a row was kept"));
             }
         }
     }
-    db.execute(&"DROP TABLE CBL_T0533".into(), &mut []).unwrap();
+    db.execute(&"DROP TABLE CBL_T0551".into(), &mut []).unwrap();
     db.commit().unwrap();
     db.disconnect().unwrap();
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
