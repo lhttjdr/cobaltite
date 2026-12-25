@@ -950,7 +950,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // 15, 23, 24 and 95, Table 10-3 on 10-9): their TYPE is known only now, after OPEN
                 // defined the columns, so the database is told before each FETCH whose items differ
                 // from the last (`Database::nationals`), which gives those RAW columns as bytes again.
-                if let (Some(_), Some(k), true) = (&s.into_ansi, &key, is_open) {
+                // Every FETCH of the cursor is told, so that one into host variables or an SQLDA, which
+                // has no such items (`ansi_raws` empty), gets the hexadecimal characters again.
+                if let (Some(k), true) = (&key, is_open) {
                     let asked = self.session.open.get(k).and_then(|o| o.nationals.as_ref()).map(|(_, r)| r.clone()).unwrap_or_default();
                     if ansi_raws != asked && (ansi_raws.contains(&true) || asked.contains(&true)) {
                         let nationals = declared.map(|c| c.nationals.clone()).unwrap_or_default();

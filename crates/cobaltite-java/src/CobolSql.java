@@ -7413,7 +7413,8 @@ final class CobolSql {
                         }
                         // Items of a RAW type of a descriptor get a RAW column as its bytes, as `to_database.rs` tells the database before
                         // each FETCH whose items differ from the last (Table 4-9 on 4-31; TYPE 15, 23, 24 and 95, Table 10-3 on 10-9).
-                        if (s.intoAnsi != null && isOpen) {
+                        // Every FETCH of the cursor, so that one into host variables or an SQLDA (`ansiRaws` empty) gets the hexadecimal characters again.
+                        if (isOpen) {
                             List<Boolean> asked = open.nationals != null && open.raws != null ? open.raws : List.of();
                             if (!ansiRaws.equals(asked) && (ansiRaws.contains(Boolean.TRUE) || asked.contains(Boolean.TRUE))) {
                                 List<Boolean> nationals = declared != null ? declared.nationals : List.of();
