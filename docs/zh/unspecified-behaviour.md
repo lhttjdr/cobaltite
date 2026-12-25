@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 279 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 30、`UCI` 43、`UDI` 40、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 2、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 280 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 31、`UCI` 43、`UDI` 40、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 2、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -434,6 +434,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `USQ053` | `unspecified.sql.var-length-field-big-endian` | unknown | SQL | refuse |
 | `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
+| `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -533,7 +534,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -591,6 +592,13 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `measured`：预编译器没有可实测的来源（scope `SQL`）。`unguaranteed`：`raw-bytes`，按组的字节原样处理，长度字段和文本都是如此，因为 VAR 按地址指定宿主变量（19c，VAR，4-38、4-39）。
 - 测试：`var_group_of_another_shape_usq054`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：一个项的组、两个文本项、三个项、VARCHAR 下的 4 字节项和 LONG VARCHAR 下的 2 字节项，IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）和 `var_group_of_another_shape_guid_98db158d`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order)。
+
+`USQ055`：不带 AUTOCOMMIT（也不带 TRANSACTION=AUTO 或 ESQLVERSION=2.0）经 ODBC 运行的 OpenESQL 正常结束，而还有没被 COMMIT 或 ROLLBACK 结束的修改。INIT=PROT 只在异常结束时回滚（ibk1742952485065），没有页面说正常结束时怎样。Cobaltite 在每个级别都回滚这些修改；默认级别下运行随后以该点的错误结束，错误中列出连接名。
+
+- `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
+- `unguaranteed`：取值 `rollback`；运行正常结束，并给出该点的警告。
+- 测试：`a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065`（crates/cobaltite-rules）、`a_run_which_ends_in_a_transaction_through_odbc_usq055`（crates/cobaltite-interp/tests/sql，经 `tools/odbc-test.sh` 用 PostgreSQL：两个级别，并确认这些行没有提交）。
+- 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。
 

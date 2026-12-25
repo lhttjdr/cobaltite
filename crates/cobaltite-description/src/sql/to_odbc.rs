@@ -1,0 +1,493 @@
+//! What a database of OpenESQL through ODBC gives to a statement, made into an [`Answer`], so that
+//! the rest is done as with the answers of a description of the input (input.md, "A database
+//! through ODBC"). The statements which are done so far: the forms of CONNECT, COMMIT and
+//! ROLLBACK, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the cursors of a query
+//! which FETCH reads forward. The others are refused.
+
+use super::database::bound;
+use super::odbc::{self, Called, Column, ColumnKind, Connect, Diagnostic, OdbcError, Param, Reset};
+use super::*;
+use crate::Datetime;
+use cobaltite_rules::options::PicxBinding;
+
+/// The name of the cursor of a SELECT INTO, which is not one of the program.
+const SELECTED: &str = "SELECT INTO";
+
+/// The first words of the statements which go to the server as they are written, with `?` for
+/// each host variable.
+const AS_WRITTEN: &[&str] = &["INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "ALTER", "GRANT", "REVOKE", "TRUNCATE"];
+
+impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// What the database of `[database]` of an ODBC kind gives to a statement of OpenESQL.
+    pub(super) fn from_odbc(&mut self, s: &Sql<M::Place>, values: &[(String, Option<String>)]) -> Done<Answer> {
+        let text = short(&s.text);
+        let refuse = |why: &str| wrong(format!("not supported with a database through ODBC yet: {why}: {text}"));
+        if s.oracle.is_some() {
+            return wrong(format!("not supported: [database] of the description of the input is a database of OpenESQL through ODBC, and this statement is of Pro*COBOL, which needs kind = \"oracle\": {text}"));
+        }
+        if s.open_esql.is_none() {
+            return wrong(format!("not supported: a database through ODBC is for OpenESQL: {text}"));
+        }
+        self.session.odbc_levels.clone_from(&s.unspecified);
+        // A program which reads SQLERRD(1) or SQLERRD(2), "SQL server error number" and "SQL
+        // server severity", is refused before it runs (`sqlca_area` of cobaltite-ir), with a
+        // database as without one: no page says what of the diagnostics of ODBC they get.
+        // INIT=PROT and INIT=P connect at the start, to DB with PASS (ibk1742952485065 of Visual
+        // COBOL 12.0); with the database a failed one is -1, "Autoconnect failure"
+        // (hqm1742952528237). Not made yet.
+        if s.open_esql.is_some_and(|o| o.init) {
+            return refuse("INIT=PROT or INIT=P, which connects at the start with DB and PASS");
+        }
+        // ALLOWNULLCHAR sends NUL in a PIC X host variable, which PostgreSQL does not take in CHAR
+        // (HRDBRHSQLO04 of Visual COBOL 11.0; input.md, "A database through ODBC").
+        let server = self.description.database.as_ref().map(|d| d.server);
+        if server == Some(crate::Server::PostgreSql) && s.open_esql.is_some_and(|o| o.allow_null_char) {
+            return wrong(format!("not supported: ALLOWNULLCHAR with kind = \"postgresql\", as PostgreSQL does not take NUL in CHAR, which ALLOWNULLCHAR sends (HRDBRHSQLO04): {text}"));
+        }
+        if s.at.is_some() {
+            return refuse("AT");
+        }
+        if s.describes.is_some() || s.through.is_some() {
+            return refuse("an SQLDA");
+        }
+        if s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some()) {
+            return refuse("host tables");
+        }
+        // The host variables of the values: those of the query of a cursor for OPEN.
+        let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {
+            (SqlAction::Open { .. }, Some(Query::Text { uses, .. })) if s.uses.is_empty() => uses.iter().collect(),
+            _ => s.uses.iter().collect(),
+        };
+        // "OpenESQL doesn't support using unsigned packed decimal host variables" (SQL Data Types,
+        // uie1742952528511 of Visual COBOL 12.0, HRDBRHESQL13 of 11.0).
+        for h in hosts.iter().copied().chain(&s.into) {
+            if let HostValue::Item(p) = &h.value {
+                // COMP-1 and COMP-2 would go as the decimal text of their value, which is not the
+                // SQL_DOUBLE of such a host variable (SQL Data Types, uie1742952528511).
+                if let Kind::Floating(_) = self.m.kind(p) {
+                    return refuse(&format!("the floating-point host variable {}, which is not bound as SQL_DOUBLE yet", h.name.trim_start_matches(':')));
+                }
+                if let Kind::Number(n) = self.m.kind(p) {
+                    if matches!(n.repr, Repr::UnsignedPacked) || matches!(n.repr, Repr::Packed) && !n.signed {
+                        return wrong(format!("not supported: the unsigned packed decimal host variable {}, as \"OpenESQL doesn't support using unsigned packed decimal host variables\" (uie1742952528511 of Visual COBOL 12.0): {text}", h.name.trim_start_matches(':')));
+                    }
+                }
+            }
+        }
+        // PICXBINDING=DEFAULT passes a PIC X host variable to SQL Server as fixed-length data in an SBCS
+        // locale and as variable-length data in a DBCS locale (ski1742952487030 of Visual COBOL 12.0),
+        // and the description does not tell the locale of the client.
+        let binding = s.open_esql.unwrap_or_default().picx_binding;
+        if server == Some(crate::Server::SqlServer) && binding == PicxBinding::Default && hosts.iter().any(|h| self.is_picx(h)) {
+            return wrong(format!("not supported: a PIC X host variable with PICXBINDING=DEFAULT and kind = \"sqlserver\", which passes it as fixed-length data in an SBCS locale and as variable-length data in a DBCS locale (ski1742952487030), and the description of the input does not tell the locale: {text}"));
+        }
+        let w = words(&s.text);
+        let first = w.first().map_or("", String::as_str);
+        if matches!(s.action, SqlAction::Execute) && first == "CONNECT" {
+            return self.odbc_connect(s, values);
+        }
+        // "These two errors (-19701 and -19702) occur when a program refers to a connection which
+        // does not exist. The most likely cause is attempting to execute an Embedded SQL statement
+        // before a CONNECT has executed successfully, or after all connections have been
+        // disconnected" (SQLCODE Values, hqm1742952528237). After CONNECT RESET of the current
+        // connection while others are open, no page says which one is then current, if any.
+        match self.session.odbc.as_deref() {
+            None => return self.own_code(s, -19701, "NULL connection name"),
+            Some(o) if o.current().is_some() => {}
+            Some(o) if o.names().is_empty() => return self.own_code(s, -19701, "NULL connection name"),
+            Some(_) => return wrong(no_current(&text)),
+        }
+        // The parameters, one for each host variable, in the order of the text.
+        let params = |text: &str| -> Done<(String, Vec<Param>)> {
+            let (t, names) = bound(text).or_else(wrong)?;
+            let mut params = Vec::new();
+            for n in &names {
+                // The host variables of a statement, and of the query of a cursor, are those which
+                // the lowering found in its text, so each name has one: an internal error.
+                let Some(i) = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n)) else {
+                    return wrong(format!("the host variable {n} of the text is not one of those of the statement, which is a defect of Cobaltite: {text}"));
+                };
+                let value = values.get(i).and_then(|(_, v)| v.clone());
+                params.push(self.param(hosts[i], value, binding)?);
+            }
+            Ok((odbc::with_markers(&t), params))
+        };
+        let key = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }).then(|| self.cursor_key());
+        let cursor = key.as_ref().map(|(source, name)| format!("{source} {name}"));
+        let o = s.open_esql.unwrap_or_default();
+        match &s.action {
+            SqlAction::Execute if first == "COMMIT" || first == "ROLLBACK" => {
+                if w.len() > 2 || w.get(1).is_some_and(|x| x != "WORK") {
+                    return refuse(&format!("{first} other than {first} [WORK]"));
+                }
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                let ended = db.end(first == "COMMIT");
+                self.called(s, ended, None)
+            }
+            SqlAction::Execute if !s.into.is_empty() => {
+                if first != "SELECT" {
+                    return refuse("INTO other than that of SELECT INTO");
+                }
+                let (t, p) = params(&s.text)?;
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                let opened = db.open(SELECTED, &t, &p);
+                // One row more than it takes, to tell whether there are more. The warnings of the
+                // fetch of the row which it keeps are those of the statement, as with FETCH.
+                let mut rows = Vec::new();
+                let mut fetched = Ok(Called::default());
+                let mut warnings = Vec::new();
+                if opened.is_ok() {
+                    for _ in 0..2 {
+                        match db.fetch(SELECTED) {
+                            Ok((Some(row), called)) => {
+                                if rows.is_empty() {
+                                    warnings = called.warnings;
+                                }
+                                rows.push(row);
+                            }
+                            Ok((None, called)) => {
+                                fetched = Ok(called);
+                                break;
+                            }
+                            Err(e) => {
+                                fetched = Err(e);
+                                break;
+                            }
+                        }
+                    }
+                }
+                db.close(SELECTED);
+                let called = match opened.and_then(|c| fetched.map(|_| c)) {
+                    Ok(mut c) => {
+                        c.warnings.extend(warnings);
+                        c
+                    }
+                    Err(e) => return self.called(s, Err(e), None),
+                };
+                // Only the first row goes into the host variables; the second only tells that there
+                // are more, so a value of it which could not go into them is no matter.
+                let found = rows.len();
+                let mut cells = Vec::new();
+                if let Some(row) = rows.into_iter().next() {
+                    cells.push(self.cells(s, row)?);
+                }
+                let mut answer = self.called(s, Ok(called), Some(Vec::new()))?;
+                match found {
+                    0 | 1 => answer.rows = Some(cells.into()),
+                    // SELECT INTO which finds more rows keeps the first: +1, 21000 and SQLWARN4
+                    // without CHECKSINGLETON, NOCHECKSINGLETON and ANSI92ENTRY, 0 and 00000 with
+                    // NOCHECKSINGLETON (SELECT INTO, HRDBRHSQLO0B of Visual COBOL 11.0); what the
+                    // host variables get with the others the pages do not tell.
+                    _ => {
+                        answer.ending = match o.check_singleton {
+                            None if !o.ansi92_entry => Ending { code: 1, state: Some("21000".into()), warnings: vec![4], ..Ending::default() },
+                            Some(false) => Ending { code: 0, state: Some("00000".into()), ..Ending::default() },
+                            checks => {
+                                let (code, by) = if checks == Some(true) { (-811, "CHECKSINGLETON") } else { (-1, "ANSI92ENTRY") };
+                                return wrong(format!("not supported: a SELECT INTO which finds more than one row, which with {by} gives {code}, 21000 and SQLWARN4, but the pages of OpenESQL do not tell what the host variables get then (HRDBRHSQLO0B, HRDBRHSQLO05): {text}"));
+                            }
+                        };
+                        answer.rows = Some(cells.into());
+                    }
+                }
+                Ok(answer)
+            }
+            SqlAction::Execute if AS_WRITTEN.contains(&first) => {
+                if w.windows(2).any(|x| x[0] == "CURRENT" && x[1] == "OF") {
+                    return refuse("WHERE CURRENT OF");
+                }
+                let (t, p) = params(&s.text)?;
+                let changes = ["INSERT", "UPDATE", "DELETE"].contains(&first);
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                let called = db.execute(&t, &p);
+                let mut answer = self.called(s, called.clone(), None)?;
+                if let Ok(c) = called {
+                    if changes {
+                        answer.ending.rows = Some(c.rows.map_or(0, |n| i32::try_from(n).unwrap_or(i32::MAX)));
+                    }
+                }
+                Ok(answer)
+            }
+            SqlAction::Open { .. } => {
+                let c = self.cursor();
+                let query = match &c.query {
+                    Query::Text { text, .. } => text.clone(),
+                    // OPEN of a cursor of a statement which is not prepared is refused before (it is
+                    // not prepared), and PREPARE goes to the database, which refuses it below ("this
+                    // statement"): no cursor of a prepared statement comes here.
+                    Query::Prepared(_) => return wrong(format!("OPEN of a cursor of a prepared statement came to the database through ODBC, which does not prepare, which is a defect of Cobaltite: {text}")),
+                };
+                if c.scrolls {
+                    return refuse("a scrollable cursor");
+                }
+                if words(&query).first().is_none_or(|w| w != "SELECT" && w != "WITH") {
+                    return refuse("a cursor of other than a query");
+                }
+                let (t, p) = params(&query)?;
+                let cursor = cursor.expect("it is a cursor");
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                let called = db.open(&cursor, &t, &p);
+                self.called(s, called, Some(Vec::new()))
+            }
+            SqlAction::Fetch { from: FetchFrom::Next, is_rowset: false, .. } => {
+                let k = key.expect("it is a cursor");
+                if self.session.open.get(&k).is_none_or(|o| o.ended_by.is_some()) {
+                    return wrong(format!("not supported: FETCH of the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
+                }
+                let cursor = cursor.expect("it is a cursor");
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                match db.fetch(&cursor) {
+                    Ok((Some(row), called)) => {
+                        let row = self.cells(s, row)?;
+                        self.called(s, Ok(called), Some(vec![row]))
+                    }
+                    // "100 ... the end of the results set has been reached" (hqm1742952528237),
+                    // which `answered` makes of no row.
+                    Ok((None, _)) => self.called(s, Ok(Called::default()), Some(Vec::new())),
+                    Err(e) => self.called(s, Err(e), None),
+                }
+            }
+            SqlAction::Fetch { .. } => refuse("FETCH other than FETCH NEXT of one row"),
+            SqlAction::Close { .. } => {
+                // As with FETCH: CLOSE of a cursor which was never opened, or which COMMIT or
+                // ROLLBACK closed, has no SQLCODE on the pages of OpenESQL (hqm1742952528237).
+                let k = key.expect("it is a cursor");
+                if self.session.open.get(&k).is_none_or(|o| o.ended_by.is_some()) {
+                    return wrong(format!("not supported: CLOSE of the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
+                }
+                let cursor = cursor.expect("it is a cursor");
+                let db = self.session.odbc.as_mut().expect("it is opened");
+                db.close(&cursor);
+                Ok(Answer::of_database(None, Vec::new(), Ending::default()))
+            }
+            _ => refuse("this statement"),
+        }
+    }
+
+    /// CONNECT, in each of its forms (CONNECT, bcj1764777205979 of Visual COBOL 12.0).
+    fn odbc_connect(&mut self, s: &Sql<M::Place>, values: &[(String, Option<String>)]) -> Done<Answer> {
+        let text = short(&s.text);
+        let d = self.description.database.as_ref().expect("a statement for the database has [database]");
+        let host = |name: &str| -> Result<String, String> {
+            match values.iter().find(|(n, _)| n.trim_start_matches(':').eq_ignore_ascii_case(name)) {
+                Some((_, Some(v))) => Ok(v.clone()),
+                Some((_, None)) => Err(format!("the host variable {name} of CONNECT is NULL")),
+                None => Err(format!("the host variable {name} of CONNECT is not one of the statement")),
+            }
+        };
+        let form = match odbc::connect_form(&s.text, &host, d.connect.as_deref(), d.server) {
+            Ok(f) => f,
+            Err(why) => return wrong(format!("not supported: {why}: {text}")),
+        };
+        if self.session.odbc.is_none() {
+            self.session.odbc = Some(odbc::open(d).or_else(wrong)?);
+        }
+        match form {
+            Connect::To { connection, name, returning } => {
+                // -19707, "Duplicate connection name" (hqm1742952528237).
+                if self.odbc().has(&name) {
+                    return self.own_code(s, -19707, "Duplicate connection name");
+                }
+                let connected = self.odbc().connect(&name, &connection, s.open_esql.unwrap_or_default().commits_each());
+                match connected {
+                    Ok((out, called)) => {
+                        // RETURNING output_connection: "the connection string used to connect"
+                        // (bcj1764777205979), which the driver gives back.
+                        let rows = (returning && !s.into.is_empty()).then(|| vec![vec![Cell::Value(Value::Text(out))]]);
+                        self.called(s, Ok(called), rows)
+                    }
+                    Err(OdbcError::Driver(d)) => {
+                        let why = d.first().map_or("without a diagnostic record".to_string(), |d| format!("with SQLSTATE {}, {}", d.state, d.message));
+                        wrong(format!(
+                            "not supported: a CONNECT which the driver refused ({why}), as the pages give -10000 for an error of the driver \
+                             (fne1742952527671) and -19703 \"Could not make connection\" (hqm1742952528237), and not which one a CONNECT gets: {text}"
+                        ))
+                    }
+                    Err(OdbcError::Refused(why)) => wrong(format!("not supported: {why}: {text}")),
+                }
+            }
+            Connect::Reset(reset) => {
+                if matches!(reset, Reset::Current) && self.odbc().current().is_none() && !self.odbc().names().is_empty() {
+                    return wrong(no_current(&text));
+                }
+                let names = match reset {
+                    Reset::Current => self.odbc().current().into_iter().collect(),
+                    Reset::Default => Some("DEFAULT".to_string()).filter(|n| self.odbc().has(n)).into_iter().collect(),
+                    Reset::All => self.odbc().names(),
+                };
+                // -19702, "Attempt to close non-existent connection" (hqm1742952528237).
+                if names.is_empty() {
+                    return self.own_code(s, -19702, "Attempt to close non-existent connection");
+                }
+                let mut last = Ok(Called::default());
+                for n in names {
+                    last = self.odbc().disconnect(&n);
+                    if last.is_err() {
+                        break;
+                    }
+                }
+                // The cursors of a connection which is gone are closed with it, which FETCH and
+                // CLOSE then refuse, as for those which COMMIT closed.
+                let gone: Vec<(usize, String)> = self.session.open.iter().filter(|(_, o)| o.ended_by.is_none()).map(|(k, _)| k.clone()).collect();
+                for key in gone {
+                    if !self.odbc().is_open(&format!("{} {}", key.0, key.1)) {
+                        if let Some(o) = self.session.open.get_mut(&key) {
+                            o.ended_by = Some("CONNECT RESET");
+                        }
+                    }
+                }
+                self.called(s, last, None)
+            }
+        }
+    }
+
+    /// A PIC X(n) host variable, of fixed length: an item of characters which is not PIC N.
+    fn is_picx(&self, h: &Host<M::Place>) -> bool {
+        h.handle.is_none() && h.external.is_none() && !self.is_number(h) && matches!(&h.value, HostValue::Item(p) if !self.m.kind(p).is_national())
+    }
+
+    /// The parameter of a host variable whose value, without the spaces at the end of an item, is
+    /// `value`. A PIC X(n) host variable goes as PICXBINDING says (ski1742952487030 of Visual COBOL
+    /// 12.0, GUID-B62C5427 of 11.0): DEFAULT trims the spaces at the end, and of one of only spaces
+    /// presents one space, as fixed-length data (for all DBMSs but SQL Server, refused in
+    /// `from_odbc`); PAD and FIXED keep them, as fixed-length data; TRIM and VARIABLE are DEFAULT as
+    /// variable-length data; TRIMALL presents an empty string for one of only spaces.
+    fn param(&self, h: &Host<M::Place>, value: Option<String>, binding: PicxBinding) -> Done<Param> {
+        let number = self.is_number(h);
+        let (HostValue::Item(p), true, Some(v)) = (&h.value, self.is_picx(h), &value) else {
+            return Ok(Param { value, number, fixed: false });
+        };
+        let (value, fixed) = match binding {
+            PicxBinding::Pad => (self.sent_chars(self.m.bytes(p)?, self.m.name(p), false)?.text, true),
+            PicxBinding::Default | PicxBinding::Trim if v.is_empty() => (" ".to_string(), binding == PicxBinding::Default),
+            PicxBinding::Default => (v.clone(), true),
+            PicxBinding::Trim | PicxBinding::TrimAll => (v.clone(), false),
+        };
+        Ok(Param { value: Some(value), number, fixed })
+    }
+
+    /// The driver manager, which `from_odbc` opened.
+    fn odbc(&mut self) -> &mut dyn odbc::Odbc {
+        self.session.odbc.as_deref_mut().expect("it is opened")
+    }
+
+    /// An error of OpenESQL itself, whose page gives no SQLSTATE (SQLCODE Values,
+    /// hqm1742952528237).
+    fn own_code(&self, s: &Sql<M::Place>, code: i32, message: &str) -> Done<Answer> {
+        if self.program.uses.state {
+            return wrong(format!("not supported: SQLSTATE after SQLCODE {code}, \"{message}\", for which the page gives no SQLSTATE (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text)));
+        }
+        Ok(Answer::of_database(None, Vec::new(), Ending { code, message: Some(message.into()), ..Ending::default() }))
+    }
+
+    /// The answer of what a call gave: SQLCODE and SQLSTATE of its diagnostic records, with `rows`.
+    fn called(&self, s: &Sql<M::Place>, called: Result<Called, OdbcError>, rows: Option<Vec<Vec<Cell>>>) -> Done<Answer> {
+        let text = short(&s.text);
+        let ending = |d: &Diagnostic, code: i32| Ending { code, state: Some(d.state.clone()), message: Some(d.message.clone()), ..Ending::default() };
+        match called {
+            Err(OdbcError::Refused(why)) => wrong(format!("not supported: {why}: {text}")),
+            Err(OdbcError::Driver(records)) => match odbc::error_of(&records) {
+                Ok(Some((code, d))) => Ok(Answer::of_database(None, Vec::new(), ending(d, code))),
+                // "Unable to retrieve ODBC error: An ODBC error occurred, but no more details are
+                // available" (hqm1742952528237), with no SQLSTATE.
+                Ok(None) => self.own_code(s, -10000, "Unable to retrieve ODBC error"),
+                Err(why) => wrong(format!("{why}: {text}")),
+            },
+            Ok(c) if c.no_data && rows.is_none() => {
+                // "Data matching the query was not found or the end of the results set has been
+                // reached. No rows were processed" (hqm1742952528237): a searched UPDATE or DELETE
+                // of no row.
+                Ok(Answer::of_database(None, Vec::new(), Ending { code: 100, state: Some("02000".into()), rows: Some(0), ..Ending::default() }))
+            }
+            Ok(c) => {
+                let ending = match odbc::warning_of(&c.warnings) {
+                    Ok(None) => Ending::default(),
+                    Ok(Some(d)) => ending(d, 1),
+                    Err(why) => return wrong(format!("{why}: {text}")),
+                };
+                Ok(Answer::of_database(rows, Vec::new(), ending))
+            }
+        }
+    }
+
+    /// The cells of a row, by the kinds of its columns.
+    fn cells(&self, s: &Sql<M::Place>, row: Vec<Column>) -> Done<Vec<Cell>> {
+        let text = short(&s.text);
+        let mut out = Vec::new();
+        for c in row {
+            let Some(v) = c.value else {
+                out.push(Cell::Null);
+                continue;
+            };
+            let cell = cell_of(c.kind, v).or_else(|why| wrong(format!("{why}: {text}")))?;
+            out.push(cell);
+        }
+        // A text longer than its PIC X host variable is cut by OpenESQL, with SQLWARN1, which is
+        // not done here yet: refused here, as what puts the rows into the host variables would
+        // say that an answer of the description is too long.
+        for (h, cell) in s.into.iter().zip(&out) {
+            if let (HostValue::Item(p), Cell::Value(Value::Text(t)), true) = (&h.value, cell, self.is_picx(h)) {
+                let (n, size) = (self.host_bytes(t, &h.name)?.len(), self.m.size(p)?);
+                if n > size {
+                    let name = h.name.trim_start_matches(':');
+                    return wrong(format!("not supported with a database through ODBC yet: the text of {n} bytes which the database gives for {name}, which has {size} bytes, as cutting it is not done yet: {text}"));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// Why a statement is refused after CONNECT RESET of the current connection while others are still
+/// open: -19701 is for a program which refers to a connection "after all connections have been
+/// disconnected" (SQLCODE Values, hqm1742952528237), and no page says which connection is current
+/// after the current one is disconnected and others are not.
+fn no_current(text: &str) -> String {
+    format!(
+        "not supported: a statement after CONNECT RESET of the current connection while others are open, as no page says which connection is then current, and -19701 is for no connection or \"after all connections have been disconnected\" (hqm1742952528237): {text}"
+    )
+}
+
+/// The cell of a value which the driver gave, by the kind of its column, or why it is refused: a
+/// number which is not one (such as NaN of PostgreSQL), a date, time or timestamp in a form which
+/// the answers do not have, and a binary column, which is not done yet. A date, time and timestamp
+/// keep the digits of the fraction as the driver gives them, 1 to 9, as how many there are depends
+/// on the platform (GUID-297498B4).
+fn cell_of(kind: ColumnKind, v: String) -> Result<Cell, String> {
+    let yet = "not supported with a database through ODBC yet";
+    match kind {
+        ColumnKind::Text => Ok(Cell::Value(Value::Text(v))),
+        ColumnKind::Number => super::database::oracle_number(v.trim()).map(|n| Cell::Value(Value::Number(n))).ok_or_else(|| format!("{yet}: the number {v} which the driver gave")),
+        ColumnKind::Date | ColumnKind::Time | ColumnKind::Timestamp => {
+            let key = match kind {
+                ColumnKind::Date => "date",
+                ColumnKind::Time => "time",
+                _ => "timestamp",
+            };
+            Datetime::of(key, &v).map(Cell::Datetime).ok_or_else(|| format!("{yet}: the {key} {v} which the driver gave"))
+        }
+        ColumnKind::Binary => Err(format!("{yet}: a binary column")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the driver gives, by the kind of its column (the table of HRDBRHESQL13 of Visual COBOL
+    /// 11.0; GUID-297498B4 for the fraction of a timestamp). psqlODBC gives no date or time in
+    /// another form (it gives `infinity` as 9999-12-31 23:59:59), so the refusal of one is tested
+    /// here; NaN and a binary column are also tested with PostgreSQL
+    /// (`not_done_through_odbc_yet_hrdbrhsqlo0b` of cobaltite-interp).
+    #[test]
+    fn cells_of_the_driver_hrdbrhesql13() {
+        assert!(matches!(cell_of(ColumnKind::Text, "ab".into()), Ok(Cell::Value(Value::Text(t))) if t == "ab"));
+        assert!(matches!(cell_of(ColumnKind::Number, " 12.5".into()), Ok(Cell::Value(Value::Number(_)))));
+        assert_eq!(cell_of(ColumnKind::Number, "NaN".into()).err().as_deref(), Some("not supported with a database through ODBC yet: the number NaN which the driver gave"));
+        assert!(matches!(cell_of(ColumnKind::Timestamp, "2024-01-02 03:04:05.123".into()), Ok(Cell::Datetime(_))));
+        assert!(matches!(cell_of(ColumnKind::Date, "2024-01-02".into()), Ok(Cell::Datetime(_))));
+        assert_eq!(cell_of(ColumnKind::Date, "44-03-15 BC".into()).err().as_deref(), Some("not supported with a database through ODBC yet: the date 44-03-15 BC which the driver gave"));
+        assert_eq!(cell_of(ColumnKind::Time, "25 o'clock".into()).err().as_deref(), Some("not supported with a database through ODBC yet: the time 25 o'clock which the driver gave"));
+        assert_eq!(cell_of(ColumnKind::Binary, "6162".into()).err().as_deref(), Some("not supported with a database through ODBC yet: a binary column"));
+    }
+}

@@ -267,6 +267,17 @@ values = ["raw-bytes"]
 [USQ054.unguaranteed]
 value = "raw-bytes"
 why = "SQLLIB gets the address of the host variable with its external datatype, so the group is taken as its bytes: the length field in its first 2 or 4 bytes in the order of the machine, the data after them (VAR, 4-38, 4-39 of 19c)"
+[USQ055]
+name = "unspecified.sql.openesql-run-ends-in-transaction"
+class = "unknown"
+scope = "MF"
+what = "the end of a run of OpenESQL through ODBC without AUTOCOMMIT, with changes which no COMMIT or ROLLBACK ended; Cobaltite rolls them back"
+searched = "Visual COBOL 12.0 OpenESQL: ROLLBACK gmp1742952484448, SET AUTOCOMMIT obl1742952483734, SQLCLRTRANS enc1742952483561, INIT ibk1742952485065, Database Connections nbj1742952474252, Embedded SQL statements wmr1742952513950; Visual COBOL 11.0 AUTOCOMMIT HRDBRHSQLO06, TRANSACTION GUID-89019343; Server Express 4.0 SP2 and Net Express 4.0 dbesql.htm, Server Express 2.0 dbembe.htm; docs/evidence/sql.md, points of EXEC SQL (ledger T0144)"
+values = ["rollback"]
+
+[USQ055.unguaranteed]
+value = "rollback"
+why = "INIT=PROT rolls back at an abnormal end (ibk1742952485065) and OpenESQL disconnects at the end of the program (nbj1742952474252), but no page says that the changes are rolled back, rather than committed, when a run ends normally; ODBC leaves it to the driver"
 
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

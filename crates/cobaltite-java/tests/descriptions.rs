@@ -275,3 +275,16 @@ fn java_refuses_mq_q101640_() {
         "{java}"
     );
 }
+
+/// OpenESQL through ODBC, `kind = "postgresql"` and the other kinds of `Server` (input.md, "A
+/// database through ODBC"; CONNECT, bcj1764777205979 of Visual COBOL 12.0), which the interpreter
+/// takes, is refused by Java as not there yet, not as a kind which is not known.
+#[test]
+fn java_refuses_openesql_through_odbc_bcj1764777205979() {
+    for kind in ["postgresql", "sqlserver", "sqlserver:2022", "mysql", "db2"] {
+        let text = format!("[database]\nkind = \"{kind}\"\n");
+        assert!(ours(&text).starts_with("OK"), "{kind}: {}", ours(&text));
+        let java = theirs(&text);
+        assert!(java.starts_with("ERR ") && java.contains(&format!("the kind of database {kind}, OpenESQL through ODBC, is not in Java yet")), "{kind}: {java}");
+    }
+}

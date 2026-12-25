@@ -1545,7 +1545,7 @@ impl Settings {
                         return Err(refused(&format!("the option {}", s.text), &why));
                     }
                 }
-                if o.allow_null_char && o.picx_binding_not_default {
+                if o.allow_null_char && o.picx_binding != PicxBinding::Default {
                     let why = "as ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT (GUID-B62C5427)";
                     return Err(refused(&format!("the option {}", s.text), why));
                 }
@@ -2577,9 +2577,11 @@ pub struct OpenEsqlOptions {
     /// CURSORCASE: the names of cursors are told apart by case; NOCURSORCASE, the default, does not
     /// (HRDBRHSQLO0F).
     pub cursor_case: bool,
-    /// PICXBINDING other than DEFAULT (GUID-B62C5427): it only changes the spaces at the end of what a PIC X
-    /// host variable sends, which the answers do not tell apart, but ALLOWNULLCHAR goes only with DEFAULT.
-    pub picx_binding_not_default: bool,
+    /// PICXBINDING (GUID-B62C5427, ski1742952487030 of Visual COBOL 12.0): the spaces at the end of what a PIC X
+    /// host variable sends to a database through ODBC, and its length; the answers do not tell them apart, but
+    /// ALLOWNULLCHAR goes only with DEFAULT.
+    #[serde(default)]
+    pub picx_binding: PicxBinding,
     /// BEHAVIOR=ANSI: a cursor which is neither FOR UPDATE nor FOR READ ONLY is updatable; with OPTIMIZED and
     /// MAINFRAME, the default, it is read only (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41).
     pub ansi_behavior: bool,
@@ -2632,9 +2634,30 @@ pub struct OpenEsqlOptions {
     /// GEN-HV-FROM-GROUP: a group of groups after INTO of FETCH or a singleton SELECT is its elementary items
     /// (GUID-244188B3).
     pub gen_hv_from_group: bool,
+    /// INIT=PROT or INIT=P: a connection at the start, with DB and PASS (ibk1742952485065 of Visual COBOL 12.0,
+    /// HRDBRHSQLO0P); with the answers it changes nothing, and a database through ODBC does not make it yet.
+    #[serde(default)]
+    pub init: bool,
     /// GEN-SQLCA: the program has the SQLCA of EXEC SQL INCLUDE SQLCA without the statement (GUID-F3AFCCF2),
     /// if it declares none of SQLCA, SQLCODE and SQLSTATE itself.
     pub gen_sqlca: bool,
+}
+
+/// PICXBINDING of OpenESQL: how a PIC X(n) host variable goes to the DBMS (ski1742952487030 of Visual COBOL
+/// 12.0, GUID-B62C5427 of 11.0).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum PicxBinding {
+    /// DEFAULT: without the spaces at the end, one space for one of only spaces, as fixed-length data for
+    /// all DBMSs but SQL Server, which depends on the locale.
+    #[default]
+    Default,
+    /// PAD or FIXED: with the spaces at the end, as fixed-length data.
+    Pad,
+    /// TRIM or VARIABLE: without the spaces at the end, one space for one of only spaces, as variable-length
+    /// data.
+    Trim,
+    /// TRIMALL: without the spaces at the end, an empty string for one of only spaces, as variable-length data.
+    TrimAll,
 }
 
 /// DATE of OpenESQL: ODBC, ISO and JIS are yyyy-mm-dd, USA mm/dd/yyyy, EUR dd.mm.yyyy (GUID-33CA5D04).
@@ -2680,7 +2703,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false }
     }
 }
 
@@ -2696,7 +2719,7 @@ pub enum SqlOption {
     CheckDupCursor(bool),
     AllowNullChar(bool),
     CursorCase(bool),
-    PicxBindingNotDefault(bool),
+    PicxBinding(PicxBinding),
     /// BEHAVIOR, ANSI or not; it sets the primitive directives to its own.
     Behavior(bool),
     /// BEHAVIOR=UNOPTIMIZED, which has no primitive directives of its own (HRDBRHSQLO08).
@@ -2718,6 +2741,8 @@ pub enum SqlOption {
     TestSqlstate(bool),
     PicxBinary(bool),
     GenHvFromGroup(bool),
+    /// INIT=PROT or INIT=P, or NOINIT.
+    Init(bool),
     GenSqlca(bool),
     /// One which changes nothing here.
     None,
@@ -2790,6 +2815,7 @@ impl OpenEsqlOptions {
             SqlOption::TestSqlstate(tests) => self.test_sqlstate = tests,
             SqlOption::PicxBinary(is) => self.picx_binary = is,
             SqlOption::GenHvFromGroup(is) => self.gen_hv_from_group = is,
+            SqlOption::Init(init) => self.init = init,
             SqlOption::GenSqlca(is) => self.gen_sqlca = is,
             SqlOption::Primitive(_) if !(self.behavior_given && self.target_given) => {
                 return Err("as a primitive directive of BEHAVIOR only works after BEHAVIOR and TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F002)");
@@ -2808,7 +2834,7 @@ impl OpenEsqlOptions {
             SqlOption::CheckDupCursor(checks) => self.check_dup_cursor = checks,
             SqlOption::AllowNullChar(allows) => self.allow_null_char = allows,
             SqlOption::CursorCase(cased) => self.cursor_case = cased,
-            SqlOption::PicxBindingNotDefault(is) => self.picx_binding_not_default = is,
+            SqlOption::PicxBinding(b) => self.picx_binding = b,
             SqlOption::None | SqlOption::ErrorMap(_) => {}
         }
         Ok(())
@@ -2876,8 +2902,10 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
             // What a PIC X host variable sends differs only in the spaces at its end, and in an empty
             // text or one space for one of only spaces, which the answers do not tell apart; that Oracle
             // keeps an empty text as NULL is what the database does (GUID-B62C5427).
-            ("PICXBINDING", Some("DEFAULT")) => SqlOption::PicxBindingNotDefault(false),
-            ("PICXBINDING", Some("PAD" | "TRIM" | "TRIMALL" | "FIXED" | "VARIABLE")) => SqlOption::PicxBindingNotDefault(true),
+            ("PICXBINDING", Some("DEFAULT")) => SqlOption::PicxBinding(PicxBinding::Default),
+            ("PICXBINDING", Some("PAD" | "FIXED")) => SqlOption::PicxBinding(PicxBinding::Pad),
+            ("PICXBINDING", Some("TRIM" | "VARIABLE")) => SqlOption::PicxBinding(PicxBinding::Trim),
+            ("PICXBINDING", Some("TRIMALL")) => SqlOption::PicxBinding(PicxBinding::TrimAll),
             // TARGETDB only keeps or removes a FOR READ ONLY which OpenESQL itself adds, and is not in the
             // text which the answers are for (HRDBRHSQLO12).
             ("TARGETDB", Some("MSSQLSERVER")) => {
@@ -3003,7 +3031,8 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
             ("IGNORESCHEMAERRORS" | "NOIGNORESCHEMAERRORS", None) => SqlOption::None,
             // PROT only makes the code which protects the database when the program ends abnormally; the database
             // is the description here (HRDBRHSQLO0P).
-            ("NOINIT", None) | ("INIT", Some("PROT" | "P")) => SqlOption::None,
+            ("NOINIT", None) => SqlOption::Init(false),
+            ("INIT", Some("PROT" | "P")) => SqlOption::Init(true),
             // The Comments of the OpenESQL page name INIT=S and INIT=X, but they are values of the INIT of the Db2
             // preprocessor, shared and exclusive mode (pev1742952501134); the OpenESQL syntax has neither.
             ("INIT", Some("S" | "X")) => {

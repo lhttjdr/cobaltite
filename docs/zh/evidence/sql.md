@@ -628,6 +628,12 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - PL/SQL Packages and Types Reference 19，DBMS_LOB（`reference/oracle/plsql-packages-19/DBMS_LOB.html`）：FILECLOSEALL 引发 UNOPENED_FILE "No file has been opened in the session"（GUID-027FBE8C）；数量小于 1 时 LOADFROMFILE 引发 INVALID_ARGVAL（GUID-25F5EE35），且只允许正的非零数量（Rules and Limits，GUID-4D20E628）；UNOPENED_FILE 为 22289，INVALID_ARGVAL 为 21560（Exceptions，GUID-35960696）。
   - 在 Oracle Database Free 23.26.4 上实测（任务容器，SQL\*Plus）：FILEOPEN 并 FILECLOSE 之后、再一次之后、FILEOPEN 失败（ORA-22288）之后以及 ROLLBACK 之后，FILECLOSEALL 都不报错；在 `lob_points_measured_usq006_usq007_usq008` 的程序中，关闭唯一打开的 BFILE 的 FILE CLOSE ALL 之后，第二次 FILE CLOSE ALL 也不报错。因此“opened in the session”就是字面意思。
   - Pro*COBOL 程序调用的 OCI 函数（OCILobLoadFromFile2、OCILobFileCloseAll）不在 `reference/` 中；指南列出的是 DBMS_LOB 例程，`run` 连接数据库时发送的也是它们。
+- **`USQ055`，T0144 检索（2026-12-25）**：不带 AUTOCOMMIT 的 OpenESQL 运行正常结束时，没有被 COMMIT 或 ROLLBACK 结束的修改怎么处理。没有任何页面说明。
+  - Visual COBOL 12.0 中含 "rolled back" 的 OpenESQL 页：ROLLBACK（gmp1742952484448）、SET AUTOCOMMIT（obl1742952483734）、SQLCLRTRANS（enc1742952483561）、OPTION（pdc1742951808147）、Embedded SQL statements（wmr1742952513950）、SAVEPOINT（xtr1742952483652）。都不涉及运行结束。
+  - INIT（ibk1742952485065）：PROT "protects the database when an application terminates abnormally"，只针对异常结束。
+  - Database Connections（nbj1742952474252）：INIT 的回滚针对异常结束；隐式连接 "OpenESQL automatically disconnects from the data source when the program terminates"，没有说未结束的事务是提交还是回滚。
+  - Visual COBOL 11.0（日文版）：AUTOCOMMIT（HRDBRHSQLO06）、ESQLVERSION（HRDBRHSQLO0K）；TRANSACTION（GUID-89019343）在 amc.rocketsoftware.co.jp 上没有页面。
+  - Server Express 4.0 SP2 和 Net Express 4.0（`dbesql.htm`）、Server Express 2.0（`dbembe.htm`）：只讲 AUTOCOMMIT 和 ROLLBACK。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

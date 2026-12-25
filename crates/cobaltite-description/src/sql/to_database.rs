@@ -17,6 +17,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, codes: &Codes, values: &[(String, Option<HostSent>)]) -> Done<Answer> {
         let text = short(&s.text);
         let refuse = |why: &str| wrong(format!("not supported with a database yet: {why}: {text}"));
+        if self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) {
+            return self.from_odbc(s, &texts_of(values));
+        }
+        // Oracle through ODBC is not in scope: Oracle has Pro*COBOL (input.md, "A database through ODBC").
+        if s.open_esql.is_some() {
+            return wrong(format!("not supported: OpenESQL with kind = \"oracle\" of [database], as Oracle through ODBC is not in scope: Oracle has Pro*COBOL: {text}"));
+        }
         if s.oracle.is_none() {
             return refuse("a database is only for Pro*COBOL");
         }
@@ -1073,7 +1080,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         h.handle.is_none() && h.external.is_none() && matches!(&h.value, HostValue::Item(p) if self.m.kind(p).is_national())
     }
 
-    fn is_number(&self, h: &Host<M::Place>) -> bool {
+    pub(super) fn is_number(&self, h: &Host<M::Place>) -> bool {
         // The item of a handle has a number or a pointer, which is not what is sent (see
         // `handle_value`).
         if h.handle.is_some() {

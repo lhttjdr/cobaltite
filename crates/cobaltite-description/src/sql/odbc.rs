@@ -1,0 +1,555 @@
+//! OpenESQL of Micro Focus through ODBC: the database of an ODBC data source, which executes the
+//! SQL statements of OpenESQL in place of the answers of a description of the input, with a
+//! `[database]` whose `kind` names the server (input.md, "A database through ODBC").
+//!
+//! [`Odbc`] is what is asked of the driver manager, statement by statement; with the cargo
+//! feature `odbc` it is unixODBC or the driver manager of Windows (`driver`). What is here
+//! besides is what OpenESQL makes of what the driver gives, which needs no driver: the SQLCODE of
+//! an SQLSTATE, the connection string of each form of CONNECT, and the text with `?` for each
+//! host variable.
+
+use crate::Database;
+
+/// A diagnostic record of the driver: SQLSTATE, the native error, and the message.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub state: String,
+    pub native: i32,
+    pub message: String,
+}
+
+/// Why a call failed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OdbcError {
+    /// The call returned SQL_ERROR, with the diagnostic records of the driver; none when it gave
+    /// none.
+    Driver(Vec<Diagnostic>),
+    /// What is not supported, which is refused.
+    Refused(String),
+}
+
+pub type Odbced<T> = Result<T, OdbcError>;
+
+/// A call which did not fail: SQL_SUCCESS, or SQL_SUCCESS_WITH_INFO with the records of the
+/// driver, or SQL_NO_DATA.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Called {
+    /// What SQLRowCount gave, for a statement which changes rows.
+    pub rows: Option<i64>,
+    /// The diagnostic records of SQL_SUCCESS_WITH_INFO.
+    pub warnings: Vec<Diagnostic>,
+    /// SQL_NO_DATA: a searched UPDATE or DELETE which changed no row, or a FETCH after the last.
+    pub no_data: bool,
+}
+
+/// A parameter, of one host variable: its text, `None` for NULL; a number as its digits, with
+/// a point and a sign where it has them. `fixed`: a text as fixed-length data (SQL_CHAR), as
+/// PICXBINDING has a PIC X host variable go (ski1742952487030), else as SQL_VARCHAR.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Param {
+    pub value: Option<String>,
+    pub number: bool,
+    pub fixed: bool,
+}
+
+/// What a column of a row is, by its SQL type (SQLDescribeCol).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ColumnKind {
+    /// SQL_DECIMAL, SQL_NUMERIC, the integers and the floating point types.
+    Number,
+    /// The characters, and every type which is not another one here.
+    Text,
+    /// SQL_TYPE_DATE, SQL_TYPE_TIME and SQL_TYPE_TIMESTAMP, which OpenESQL puts into a PIC X
+    /// host variable as DATE, TIME and TSTAMPSEP have it (GUID-E8BBD698).
+    Date,
+    Time,
+    Timestamp,
+    /// SQL_BINARY, SQL_VARBINARY and SQL_LONGVARBINARY.
+    Binary,
+}
+
+impl ColumnKind {
+    /// The kind of an SQL type of ODBC, as SQLDescribeCol gives it.
+    pub fn of_sql_type(t: i16) -> ColumnKind {
+        match t {
+            // SQL_NUMERIC, SQL_DECIMAL, SQL_INTEGER, SQL_SMALLINT, SQL_FLOAT, SQL_REAL, SQL_DOUBLE,
+            // SQL_BIGINT, SQL_TINYINT, SQL_BIT.
+            2 | 3 | 4 | 5 | 6 | 7 | 8 | -5 | -6 | -7 => ColumnKind::Number,
+            // SQL_TYPE_DATE, SQL_TYPE_TIME, SQL_TYPE_TIMESTAMP, and SQL_DATE, SQL_TIME,
+            // SQL_TIMESTAMP of ODBC 2.
+            91 | 9 => ColumnKind::Date,
+            92 | 10 => ColumnKind::Time,
+            93 | 11 => ColumnKind::Timestamp,
+            -2 | -3 | -4 => ColumnKind::Binary,
+            _ => ColumnKind::Text,
+        }
+    }
+}
+
+/// A column of a row: its text as SQL_C_CHAR gives it, `None` for NULL.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Column {
+    pub value: Option<String>,
+    pub kind: ColumnKind,
+}
+
+/// The driver manager, with the connections of the program: each by its name, the one of the
+/// last CONNECT the current one, at which the statements are executed.
+pub trait Odbc {
+    /// SQLDriverConnect without a prompt, to `connection`, a connection string; the connection is
+    /// named `name` and is the current one. What the driver gives back as the connection string
+    /// (`RETURNING`). `autocommit`: SQL_AUTOCOMMIT_ON, else OFF.
+    fn connect(&mut self, name: &str, connection: &str, autocommit: bool) -> Odbced<(String, Called)>;
+    /// Whether there is a connection of this name.
+    fn has(&self, name: &str) -> bool;
+    /// The names of the connections.
+    fn names(&self) -> Vec<String>;
+    /// The name of the current connection, if there is one.
+    fn current(&self) -> Option<String>;
+    /// Disconnects the connection of this name, with its cursors.
+    fn disconnect(&mut self, name: &str) -> Odbced<Called>;
+    /// A statement which is not a query, with a `?` for each parameter.
+    fn execute(&mut self, text: &str, params: &[Param]) -> Odbced<Called>;
+    /// Opens a cursor for a query, at the current connection.
+    fn open(&mut self, cursor: &str, text: &str, params: &[Param]) -> Odbced<Called>;
+    /// The next row of an open cursor, `None` after the last.
+    fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)>;
+    /// Whether a cursor is open: not after CONNECT RESET of its connection.
+    fn is_open(&self, cursor: &str) -> bool;
+    /// Closes a cursor; nothing if it is not open.
+    fn close(&mut self, cursor: &str);
+    /// SQLEndTran of the current connection: COMMIT, or ROLLBACK.
+    fn end(&mut self, commit: bool) -> Odbced<Called>;
+    /// The connections where a statement which changes rows or definitions ran without autocommit
+    /// since the last COMMIT or ROLLBACK.
+    fn pending(&self) -> Vec<String>;
+}
+
+/// The driver manager for `[database]` of an ODBC kind.
+pub fn open(d: &Database) -> Result<Box<dyn Odbc>, String> {
+    let _ = d;
+    driver()
+}
+
+#[cfg(feature = "odbc")]
+fn driver() -> Result<Box<dyn Odbc>, String> {
+    Ok(Box::new(driver::Driver::new()?))
+}
+
+#[cfg(not(feature = "odbc"))]
+fn driver() -> Result<Box<dyn Odbc>, String> {
+    Err("not supported: the description of the input has a database of OpenESQL through ODBC, but this was built without ODBC (the cargo feature \"odbc\")".into())
+}
+
+#[cfg(feature = "odbc")]
+mod driver;
+
+/// The SQLCODE of OpenESQL for an SQLSTATE of the driver: "A class value of \"01\" indicates a
+/// warning and is accompanied by a SQLCODE of 1. Class values other than \"01\", except for the
+/// class \"IM\", indicate an error and are accompanied by a SQLCODE of -10000" (SQLSTATE Values,
+/// fne1742952527671 of the messages of Visual COBOL 12.0; HRDBRHESQL16 of 11.0). Class `IM` is
+/// `None`: no page gives its SQLCODE.
+pub fn sqlcode_of(state: &str) -> Option<i32> {
+    match state.get(..2) {
+        Some("00") => Some(0),
+        Some("01") => Some(1),
+        Some("IM") | None => None,
+        Some(_) => Some(-10000),
+    }
+}
+
+/// The SQLCODE of SQL_ERROR from its diagnostic records: -10000 with "The first error message
+/// returned by the ODBC call SQLError after the OpenESQL run-time module detected an error"
+/// (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), so the first record of
+/// an error gives the message and the SQLSTATE, past warnings of class 01 which a driver may put
+/// before it. `Ok(None)` when there is no record, which is -10000, "Unable to retrieve ODBC error".
+/// Refused: an error of class `IM`, whose SQLCODE no page gives (fne1742952527671), and records
+/// with no error at all, which have no such message.
+pub fn error_of(records: &[Diagnostic]) -> Result<Option<(i32, &Diagnostic)>, String> {
+    if records.is_empty() {
+        return Ok(None);
+    }
+    let Some(d) = records.iter().find(|d| !matches!(sqlcode_of(&d.state), Some(0 | 1))) else {
+        let states = records.iter().map(|d| d.state.as_str()).collect::<Vec<_>>().join(", ");
+        return Err(format!("not supported: an error of the driver whose diagnostic records, of SQLSTATE {states}, have no error, as SQLCODE -10000 has the first error message (hqm1742952528237) and no page says what OpenESQL gives without one"));
+    };
+    match sqlcode_of(&d.state) {
+        Some(code) => Ok(Some((code, d))),
+        None => Err(format!(
+            "not supported: SQLSTATE {} of class IM, \"specific to warnings and errors that derive from the implementation of ODBC itself\", for which no page gives the SQLCODE (fne1742952527671): {}",
+            d.state, d.message
+        )),
+    }
+}
+
+/// The warning of SQL_SUCCESS_WITH_INFO, which gives SQLCODE +1 with its SQLSTATE: the first record
+/// of class 01, past those of class 00 (SQLSTATE, fne1742952527671 of Visual COBOL 12.0). Refused:
+/// one of class `IM`, whose SQLCODE no page gives, and one of another class, which is not a warning.
+/// The driver of the tests, psqlODBC, gives neither, so this is tested by itself.
+pub fn warning_of(records: &[Diagnostic]) -> Result<Option<&Diagnostic>, String> {
+    let Some(d) = records.iter().find(|d| d.state.get(..2) != Some("00")) else { return Ok(None) };
+    match sqlcode_of(&d.state) {
+        Some(1) => Ok(Some(d)),
+        None => Err(format!(
+            "not supported: SQLSTATE {} of class IM, \"specific to warnings and errors that derive from the implementation of ODBC itself\", for which no page gives the SQLCODE (fne1742952527671): {}",
+            d.state, d.message
+        )),
+        Some(_) => Err(format!("not supported: SQL_SUCCESS_WITH_INFO of the driver with SQLSTATE {}, which is not of a warning (fne1742952527671)", d.state)),
+    }
+}
+
+/// A value of a keyword of a connection string: in braces, with each `}` doubled, when it has a
+/// character which would end it or a space at either end ("attribute-value" of SQLDriverConnect in
+/// the ODBC 3 reference: "{[]}(),;?*=!@" are special, and a value in braces may hold them).
+pub fn attribute(value: &str) -> String {
+    let special = value.chars().any(|c| "[]{}(),;?*=!@".contains(c)) || value.starts_with(' ') || value.ends_with(' ');
+    if special { format!("{{{}}}", value.replace('}', "}}")) } else { value.to_string() }
+}
+
+/// The text for the driver: that of `bound`, with `?` for each of its bind variables `:1`, `:2`
+/// and so on, which are in their order in a statement of SQL.
+pub fn with_markers(bound: &str) -> String {
+    let chars: Vec<char> = bound.chars().collect();
+    let mut out = String::with_capacity(bound.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            '\'' | '"' => {
+                let mut j = i + 1;
+                while j < chars.len() {
+                    if chars[j] == c {
+                        if chars.get(j + 1) == Some(&c) {
+                            j += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    j += 1;
+                }
+                let j = (j + 1).min(chars.len());
+                out.extend(&chars[i..j]);
+                i = j;
+            }
+            ':' if chars.get(i + 1).is_some_and(|c| c.is_ascii_digit()) && (i == 0 || chars[i - 1] != ':') => {
+                out.push('?');
+                i += 1;
+                while chars.get(i).is_some_and(|c| c.is_ascii_digit()) {
+                    i += 1;
+                }
+            }
+            _ => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    out
+}
+
+/// A form of CONNECT, as the driver gets it (CONNECT, bcj1764777205979 of Visual COBOL 12.0,
+/// HRDBRHESQL07 of 11.0).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Connect {
+    /// Forms 1, 2, 5 and 6: the connection string, the name of the connection (`DEFAULT` when it
+    /// has none), and whether it has RETURNING.
+    To { connection: String, name: String, returning: bool },
+    /// Form 4, CONNECT RESET: the connection of this name, or CURRENT, DEFAULT or ALL.
+    Reset(Reset),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Reset {
+    Current,
+    Default,
+    All,
+}
+
+/// The value of a host variable of CONNECT, by its name without the colon.
+pub type HostText<'a> = &'a dyn Fn(&str) -> Result<String, String>;
+
+/// The parts of the text of CONNECT: a literal in quotes as it is written, a host variable with
+/// its colon, or another word as it is written.
+fn tokens(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let chars: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_whitespace() || c == ',' {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        if c == '\'' || c == '"' {
+            i += 1;
+            while i < chars.len() {
+                if chars[i] == c {
+                    if chars.get(i + 1) == Some(&c) {
+                        i += 2;
+                        continue;
+                    }
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+        } else {
+            while i < chars.len() && !chars[i].is_whitespace() && chars[i] != '\'' && chars[i] != '"' {
+                i += 1;
+            }
+        }
+        out.push(chars[start..i].iter().collect());
+    }
+    out
+}
+
+/// The value of a part of CONNECT: a literal without its quotes, a host variable's text, or the
+/// word.
+fn value(token: &str, host: HostText<'_>) -> Result<String, String> {
+    if let Some(name) = token.strip_prefix(':') {
+        return host(name);
+    }
+    for q in ['\'', '"'] {
+        if token.len() >= 2 && token.starts_with(q) && token.ends_with(q) {
+            let doubled: String = [q, q].iter().collect();
+            return Ok(token[1..token.len() - 1].replace(&doubled, &q.to_string()));
+        }
+    }
+    Ok(token.to_string())
+}
+
+/// The connection string of the data source `ds`: a DSN, or a connection string of ODBC, which
+/// has `=` in it; the default data source when it is left out.
+fn data_source(ds: Option<String>, default: Option<&str>) -> Result<String, String> {
+    match ds.or(default.map(str::to_string)) {
+        Some(ds) if ds.contains('=') => Ok(ds),
+        Some(ds) => Ok(format!("DSN={ds}")),
+        None => Err(no_default()),
+    }
+}
+
+/// The form of CONNECT, of its text without EXEC SQL; `host` gives the value of a host variable,
+/// `default` is `connect` of `[database]`, the default data source. An error is why it is
+/// refused.
+pub fn connect_form(text: &str, host: HostText<'_>, default: Option<&str>, server: crate::Server) -> Result<Connect, String> {
+    let t = tokens(text);
+    let upper: Vec<String> = t.iter().map(|w| w.to_uppercase()).collect();
+    let at = |word: &str| upper.iter().position(|x| x == word);
+    let after = |word: &str| at(word).and_then(|i| t.get(i + 1)).map(String::as_str);
+    let has = |word: &str| at(word).is_some();
+    // WITH PROMPT: the manuals leave what it does to the platform, a dialog on Windows
+    // (bcj1764777205979) and "no effect in a UNIX environment" (Server Express 2.0 to 4.0,
+    // dbembe.htm), so the lowering refuses it before the program runs (`connect` of cobaltite-ir
+    // sql.rs). Here it is an internal error, not a refusal of its own.
+    if has("PROMPT") && !has("NO") {
+        return Err("WITH PROMPT, which the lowering refuses before the program runs, came to run time, which is a defect of Cobaltite".into());
+    }
+    if upper.get(1).map(String::as_str) == Some("RESET") {
+        return match upper.get(2).map(String::as_str) {
+            None | Some("CURRENT") => Ok(Connect::Reset(Reset::Current)),
+            Some("DEFAULT") => Ok(Connect::Reset(Reset::Default)),
+            Some("ALL") => Ok(Connect::Reset(Reset::All)),
+            Some(_) => Err(format!("CONNECT RESET {}, as the page lists only CURRENT, DEFAULT and ALL for its name (bcj1764777205979)", t[2])),
+        };
+    }
+    // The words which end a part.
+    let keywords = ["TO", "AS", "AT", "USER", "IDENTIFIED", "BY", "USING", "WITH", "NO", "PROMPT", "RETURNING", "DSN"];
+    let part = |word: &str| -> Result<Option<String>, String> {
+        match after(word).filter(|w| !keywords.contains(&w.to_uppercase().as_str())) {
+            Some(token) => value(token, host).map(Some),
+            None => Ok(None),
+        }
+    };
+    let returning = has("RETURNING");
+    // OS authentication, a user / with spaces or no password, or no user at all, is stated "When
+    // using Oracle, DB2 or SQL Server" (bcj1764777205979).
+    let authenticated = |user: &str| -> Result<(), String> {
+        let os = user.trim().is_empty() || user.trim() == "/";
+        match server {
+            crate::Server::PostgreSql | crate::Server::MySql if os => Err(
+                "a CONNECT without a user, or with the user /, which is OS authentication: the page states it \"When using Oracle, DB2 or SQL Server\" (bcj1764777205979)"
+                    .into(),
+            ),
+            _ => Ok(()),
+        }
+    };
+    let login = |mut connection: String, user: &str, password: &str| {
+        if !user.trim().is_empty() && user.trim() != "/" {
+            connection.push_str(&format!(";UID={};PWD={}", attribute(user.trim()), attribute(password.trim())));
+        }
+        connection
+    };
+    let (connection, name) = match upper.get(1).map(String::as_str) {
+        // 5: CONNECT DSN input_connection; 6: CONNECT USING input_connection [AS db_name].
+        Some("DSN") | Some("USING") => match t.get(2) {
+            Some(token) => (value(token, host)?, part("AS")?),
+            None => return Err("CONNECT DSN or USING without the connection string".into()),
+        },
+        // 1: CONNECT TO [data_source] [AS db_name] USER [user[.password]].
+        Some("TO") => {
+            let ds = part("TO")?;
+            let user = part("USER")?.unwrap_or_default();
+            authenticated(&user)?;
+            let (user, password) = user.split_once('.').map_or((user.clone(), String::new()), |(u, p)| (u.to_string(), p.to_string()));
+            (login(data_source(ds, default)?, &user, &password), part("AS")?)
+        }
+        // 2: CONNECT user {IDENTIFIED BY password | '/'password} [AT db_name] [USING data_source];
+        // the example has 'username.password'.
+        Some(_) => {
+            let user = value(&t[1], host)?;
+            let (user, password) = match part("BY")? {
+                Some(p) if has("IDENTIFIED") => (user, p),
+                _ => match user.split_once(['.', '/']) {
+                    Some((u, p)) => (u.to_string(), p.to_string()),
+                    None => (user, String::new()),
+                },
+            };
+            authenticated(&user)?;
+            (login(data_source(part("USING")?, default)?, &user, &password), part("AT")?)
+        }
+        None => return Err("CONNECT without a data source".into()),
+    };
+    // "Do not use Embedded SQL keywords or CURRENT or DEFAULT or ALL for the connection name;
+    // they are invalid", and "If db_name is omitted, DEFAULT is assumed" (bcj1764777205979).
+    let name = name.map(|n| n.trim().to_uppercase());
+    if let Some(n) = name.as_deref().filter(|n| ["CURRENT", "DEFAULT", "ALL"].contains(n)) {
+        return Err(format!("the connection name {n}, as the page says that CURRENT, DEFAULT and ALL \"are invalid\" for it, but not what the program gets then (bcj1764777205979)"));
+    }
+    // "When connecting to SQL Server, db_name is the database to which you are connecting"
+    // (bcj1764777205979): not yet, as nothing checks it with SQL Server.
+    if name.is_some() && matches!(server, crate::Server::SqlServer) {
+        return Err("a connection name with SQL Server, where it is also the database (bcj1764777205979), which is not checked against SQL Server yet".into());
+    }
+    Ok(Connect::To { connection, name: name.unwrap_or_else(|| "DEFAULT".into()), returning })
+}
+
+/// Why a statement which needs the default data source is refused without one.
+pub fn no_default() -> String {
+    "a CONNECT which names no data source, as [database] of the description of the input has no connect, the default data source".into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Server;
+
+    /// SQLSTATE class 01 is SQLCODE 1, other classes but IM -10000, and IM is not known
+    /// (fne1742952527671 of the messages of Visual COBOL 12.0, HRDBRHESQL16 of 11.0).
+    #[test]
+    fn sqlcode_of_sqlstate_fne1742952527671() {
+        assert_eq!(sqlcode_of("00000"), Some(0));
+        assert_eq!(sqlcode_of("01004"), Some(1));
+        assert_eq!(sqlcode_of("01S03"), Some(1));
+        assert_eq!(sqlcode_of("23505"), Some(-10000));
+        assert_eq!(sqlcode_of("42000"), Some(-10000));
+        assert_eq!(sqlcode_of("42P01"), Some(-10000));
+        assert_eq!(sqlcode_of("08001"), Some(-10000));
+        assert_eq!(sqlcode_of("IM002"), None);
+    }
+
+    /// SQL_ERROR is -10000 with "The first error message returned by the ODBC call SQLError"
+    /// (hqm1742952528237 of the messages of Visual COBOL 12.0): the first record of an error, past
+    /// warnings before it; none is "Unable to retrieve ODBC error"; IM, and records without an
+    /// error, are refused (fne1742952527671).
+    #[test]
+    fn first_error_message_of_sqlerror_hqm1742952528237() {
+        let d = |state: &str, message: &str| Diagnostic { state: state.into(), native: 0, message: message.into() };
+        assert_eq!(error_of(&[]), Ok(None));
+        let records = [d("23505", "duplicate"), d("42000", "second")];
+        assert_eq!(error_of(&records), Ok(Some((-10000, &records[0]))));
+        let records = [d("01004", "cut"), d("01S02", "changed"), d("42P01", "no table")];
+        assert_eq!(error_of(&records), Ok(Some((-10000, &records[2]))));
+        let e = error_of(&[d("01004", "cut"), d("IM001", "no function")]).unwrap_err();
+        assert!(e.starts_with("not supported: SQLSTATE IM001 of class IM") && e.contains("fne1742952527671"), "{e}");
+        let e = error_of(&[d("01004", "cut"), d("00000", "")]).unwrap_err();
+        assert!(e.contains("diagnostic records, of SQLSTATE 01004, 00000, have no error") && e.contains("hqm1742952528237"), "{e}");
+    }
+
+    /// SQL_SUCCESS_WITH_INFO: +1 with the first warning of class 01; class IM and others refused
+    /// (fne1742952527671).
+    #[test]
+    fn warning_of_success_with_info_fne1742952527671() {
+        let d = |state: &str, message: &str| Diagnostic { state: state.into(), native: 0, message: message.into() };
+        assert_eq!(warning_of(&[]), Ok(None));
+        assert_eq!(warning_of(&[d("00000", "")]), Ok(None));
+        let records = [d("00000", ""), d("01004", "cut"), d("IM001", "no function")];
+        assert_eq!(warning_of(&records), Ok(Some(&records[1])));
+        let e = warning_of(&[d("IM001", "no function")]).unwrap_err();
+        assert!(e.starts_with("not supported: SQLSTATE IM001 of class IM") && e.contains("fne1742952527671"), "{e}");
+        let e = warning_of(&[d("42000", "odd")]).unwrap_err();
+        assert!(e.contains("SQL_SUCCESS_WITH_INFO of the driver with SQLSTATE 42000, which is not of a warning"), "{e}");
+    }
+
+    #[test]
+    fn markers_for_the_driver() {
+        assert_eq!(with_markers("INSERT INTO T VALUES (:1, ':2', :2)"), "INSERT INTO T VALUES (?, ':2', ?)");
+        assert_eq!(with_markers("SELECT A FROM T WHERE B = :1 AND C = \"x:1\""), "SELECT A FROM T WHERE B = ? AND C = \"x:1\"");
+        assert_eq!(with_markers("SELECT A::INT FROM T"), "SELECT A::INT FROM T");
+    }
+
+    /// A user or password with `;`, `=` or braces goes in braces, `}` doubled (SQLDriverConnect,
+    /// ODBC 3 reference), so that it does not end the value or add a keyword.
+    #[test]
+    fn user_and_password_in_braces_bcj1764777205979() {
+        assert_eq!(attribute("Secret"), "Secret");
+        assert_eq!(attribute("a;DSN=x"), "{a;DSN=x}");
+        assert_eq!(attribute("p}w{"), "{p}}w{}");
+        let host: HostText<'_> = &|_: &str| Ok("u.p;w=1".into());
+        assert_eq!(connect_form("CONNECT TO 'PG1' USER :U", host, None, Server::PostgreSql), to("DSN=PG1;UID=u;PWD={p;w=1}", "DEFAULT", false));
+    }
+
+
+    fn to(connection: &str, name: &str, returning: bool) -> Result<Connect, String> {
+        Ok(Connect::To { connection: connection.into(), name: name.into(), returning })
+    }
+
+    /// The forms of CONNECT, as the driver gets them (CONNECT, bcj1764777205979 of Visual COBOL 12.0).
+    #[test]
+    fn forms_of_connect_bcj1764777205979() {
+        let host: HostText<'_> = &|name: &str| match name.to_uppercase().as_str() {
+            "SVR" => Ok("PG9".into()),
+            "USR" => Ok("app.Secret".into()),
+            _ => Err(format!("no {name}")),
+        };
+        let form = |t: &str| connect_form(t, host, Some("D0"), Server::PostgreSql);
+        // 1: TO [ds] [AS name] USER [u[.p]], with literals and host variables, as in its example.
+        assert_eq!(form("CONNECT TO 'PG1' AS C1 USER 'APP.SECRET'"), to("DSN=PG1;UID=APP;PWD=SECRET", "C1", false));
+        assert_eq!(form("CONNECT TO :svr USER :usr"), to("DSN=PG9;UID=app;PWD=Secret", "DEFAULT", false));
+        assert_eq!(form("CONNECT TO USER 'A.B'"), to("DSN=D0;UID=A;PWD=B", "DEFAULT", false));
+        // A connection string for ds, and WITH NO PROMPT, which is taken (input.md).
+        assert_eq!(
+            form("CONNECT TO 'Driver={PostgreSQL Unicode};Server=h' USER 'A.B' WITH NO PROMPT"),
+            to("Driver={PostgreSQL Unicode};Server=h;UID=A;PWD=B", "DEFAULT", false)
+        );
+        // 2: u IDENTIFIED BY p [AT name] [USING ds], and 'username.password' of its example; the
+        // default data source without USING.
+        assert_eq!(form("CONNECT 'A' IDENTIFIED BY 'B' AT C2 USING 'PG2'"), to("DSN=PG2;UID=A;PWD=B", "C2", false));
+        assert_eq!(form("CONNECT 'username.password' USING 'servername'"), to("DSN=servername;UID=username;PWD=password", "DEFAULT", false));
+        assert_eq!(form("CONNECT 'A' IDENTIFIED BY 'B'"), to("DSN=D0;UID=A;PWD=B", "DEFAULT", false));
+        // 5 and 6: a connection string, as written.
+        assert_eq!(form("CONNECT DSN 'DSN=X;UID=A' RETURNING :Q"), to("DSN=X;UID=A", "DEFAULT", true));
+        assert_eq!(form("CONNECT USING 'FileDSN=Oracle8;PWD=tiger' AS c3"), to("FileDSN=Oracle8;PWD=tiger", "C3", false));
+        // 4: RESET.
+        assert_eq!(form("CONNECT RESET"), Ok(Connect::Reset(Reset::Current)));
+        assert_eq!(form("CONNECT RESET CURRENT"), Ok(Connect::Reset(Reset::Current)));
+        assert_eq!(form("CONNECT RESET DEFAULT"), Ok(Connect::Reset(Reset::Default)));
+        assert_eq!(form("CONNECT RESET ALL"), Ok(Connect::Reset(Reset::All)));
+        assert!(form("CONNECT RESET C1").unwrap_err().contains("only CURRENT, DEFAULT and ALL"));
+        // 3: WITH PROMPT, in every form, which the lowering refuses (an internal error here).
+        for t in ["CONNECT WITH PROMPT", "CONNECT TO 'PG1' USER 'A.B' WITH PROMPT", "CONNECT USING 'DSN=X' AS C WITH PROMPT"] {
+            assert!(form(t).unwrap_err().ends_with("which is a defect of Cobaltite"), "{t}");
+        }
+        // CURRENT, DEFAULT and ALL "are invalid" as names.
+        assert!(form("CONNECT USING 'DSN=X' AS DEFAULT").unwrap_err().contains("are invalid"));
+        // OS authentication with PostgreSQL and MySQL.
+        assert!(form("CONNECT TO 'PG1' USER '/'").unwrap_err().contains("OS authentication"));
+        assert!(form("CONNECT TO 'PG1' USER").unwrap_err().contains("OS authentication"));
+        assert!(connect_form("CONNECT TO 'MY' USER '/'", host, None, Server::MySql).unwrap_err().contains("OS authentication"));
+        assert_eq!(connect_form("CONNECT TO 'MS' USER '/'", host, None, Server::SqlServer), to("DSN=MS", "DEFAULT", false));
+        assert!(connect_form("CONNECT TO 'MS' AS DB1 USER 'A.B'", host, None, Server::SqlServer).unwrap_err().contains("also the database"));
+        // Without connect of [database], a CONNECT which names no data source has none.
+        assert_eq!(connect_form("CONNECT 'A' IDENTIFIED BY 'B'", host, None, Server::PostgreSql), Err(no_default()));
+        assert_eq!(connect_form("CONNECT TO USER 'A.B'", host, None, Server::PostgreSql), Err(no_default()));
+    }
+}

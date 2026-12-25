@@ -624,6 +624,12 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - PL/SQL Packages and Types Reference 19, DBMS_LOB (`reference/oracle/plsql-packages-19/DBMS_LOB.html`): FILECLOSEALL raises UNOPENED_FILE "No file has been opened in the session" (GUID-027FBE8C); LOADFROMFILE raises INVALID_ARGVAL for an amount below 1 (GUID-25F5EE35), and only positive, nonzero amounts are permitted (Rules and Limits, GUID-4D20E628); UNOPENED_FILE is 22289 and INVALID_ARGVAL 21560 (Exceptions, GUID-35960696).
   - Measured on Oracle Database Free 23.26.4 (task container, SQL\*Plus): FILECLOSEALL gave no error after a FILEOPEN and FILECLOSE, again after that, after a FILEOPEN which failed (ORA-22288) and after a ROLLBACK; and in the program of `lob_points_measured_usq006_usq007_usq008`, none for a second FILE CLOSE ALL after one which closed the only open BFILE. So "opened in the session" is meant as written.
   - The OCI functions which a Pro*COBOL program calls (OCILobLoadFromFile2, OCILobFileCloseAll) are not in `reference/`; the guide names the DBMS_LOB routines, which `run` with a database sends.
+- **`USQ055`, searched in T0144 (2026-12-25)**: what happens to changes which no COMMIT or ROLLBACK ended when a run of OpenESQL without AUTOCOMMIT ends normally. No page says it.
+  - Visual COBOL 12.0, the OpenESQL pages with "rolled back": ROLLBACK (gmp1742952484448), SET AUTOCOMMIT (obl1742952483734), SQLCLRTRANS (enc1742952483561), OPTION (pdc1742951808147), Embedded SQL statements (wmr1742952513950), SAVEPOINT (xtr1742952483652). None is about the end of a run.
+  - INIT (ibk1742952485065): PROT "protects the database when an application terminates abnormally", that is, only an abnormal end.
+  - Database Connections (nbj1742952474252): the rollback of INIT is for an abnormal end; for an implicit connection "OpenESQL automatically disconnects from the data source when the program terminates", without saying whether the open transaction is committed or rolled back.
+  - Visual COBOL 11.0 (Japanese): AUTOCOMMIT (HRDBRHSQLO06), ESQLVERSION (HRDBRHSQLO0K); TRANSACTION (GUID-89019343) gave no page on amc.rocketsoftware.co.jp.
+  - Server Express 4.0 SP2 and Net Express 4.0 (`dbesql.htm`), Server Express 2.0 (`dbembe.htm`): only AUTOCOMMIT and ROLLBACK.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

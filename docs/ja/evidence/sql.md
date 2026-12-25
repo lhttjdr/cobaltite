@@ -628,6 +628,12 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - PL/SQL Packages and Types Reference 19、DBMS_LOB（`reference/oracle/plsql-packages-19/DBMS_LOB.html`）：FILECLOSEALL は UNOPENED_FILE "No file has been opened in the session" を上げます（GUID-027FBE8C）。LOADFROMFILE は量が 1 未満なら INVALID_ARGVAL を上げ（GUID-25F5EE35）、量は正のゼロでない値だけが許されます（Rules and Limits、GUID-4D20E628）。UNOPENED_FILE は 22289、INVALID_ARGVAL は 21560 です（Exceptions、GUID-35960696）。
   - Oracle Database Free 23.26.4 で測定（タスクのコンテナー、SQL\*Plus）：FILEOPEN と FILECLOSE の後、もう一度その後、失敗した FILEOPEN（ORA-22288）の後、ROLLBACK の後のいずれも FILECLOSEALL はエラーになりませんでした。`lob_points_measured_usq006_usq007_usq008` のプログラムでも、ただ一つ開いていた BFILE を閉じた FILE CLOSE ALL の後の 2 回目の FILE CLOSE ALL はエラーになりませんでした。つまり「opened in the session」は書かれたとおりの意味です。
   - Pro*COBOL のプログラムが呼ぶ OCI 関数（OCILobLoadFromFile2、OCILobFileCloseAll）は `reference/` にありません。ガイドが挙げるのは DBMS_LOB のルーチンで、`run` がデータベースに送るのもそれです。
+- **`USQ055`、T0144 で検索（2026-12-25）**：AUTOCOMMIT なしの OpenESQL の実行が正常に終わるとき、COMMIT も ROLLBACK も終えていない変更がどうなるか。どのページにも書かれていません。
+  - Visual COBOL 12.0 で "rolled back" を含む OpenESQL のページ：ROLLBACK（gmp1742952484448）、SET AUTOCOMMIT（obl1742952483734）、SQLCLRTRANS（enc1742952483561）、OPTION（pdc1742951808147）、Embedded SQL statements（wmr1742952513950）、SAVEPOINT（xtr1742952483652）。どれも実行の終わりの話ではない。
+  - INIT（ibk1742952485065）：PROT は "protects the database when an application terminates abnormally"、つまり異常終了だけ。
+  - Database Connections（nbj1742952474252）：INIT のロールバックは異常終了のため。暗黙の接続では "OpenESQL automatically disconnects from the data source when the program terminates" とあるが、開いたトランザクションをコミットするかロールバックするかは書かれていない。
+  - Visual COBOL 11.0（日本語版）：AUTOCOMMIT（HRDBRHSQLO06）、ESQLVERSION（HRDBRHSQLO0K）。TRANSACTION（GUID-89019343）は amc.rocketsoftware.co.jp にページがなかった。
+  - Server Express 4.0 SP2 と Net Express 4.0（`dbesql.htm`）、Server Express 2.0（`dbembe.htm`）：AUTOCOMMIT と ROLLBACK だけ。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

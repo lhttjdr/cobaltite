@@ -320,6 +320,9 @@ impl Machine<'_> {
         // CSPG, at the end of the task, also by STOP RUN.
         let result = result.and_then(|code| crate::description::cics::exec::Maps::cspg_after_task(&mut self).map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| crate::description::dli::exec::Units::dli_ends(&mut self).map(|_| code).map_err(|p| p.at(0, &Position::default())));
+        // OpenESQL through ODBC: changes no COMMIT ended are rolled back (USQ055). After a failure
+        // the session is dropped with the machine, which rolls them back as well.
+        let result = result.and_then(|code| self.odbc_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         // Also after a failure, so that they have what was written before it.
         let closed = self.close_all();

@@ -412,13 +412,18 @@ parsed whatever `--sql` says.
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL (Micro Focus) | Visual COBOL 11.0; the diagrams of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 | manual ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ with `sql = "openesql"` or the directive `SQL` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../../../reference/README.md)) |
+| OpenESQL (Micro Focus) | Visual COBOL 11.0; the diagrams of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 | manual ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ with `sql = "openesql"` or the directive `SQL`, with the answers; ◐ ¹⁹ with a database through ODBC | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../../../reference/README.md)) |
 
 ¹⁹ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed with the formats and examples of its pages (test
 `openesql`), and with `--strict` checked against their syntax diagrams in every version (87 specs), their keywords reserved as names in SQL
 (test `diagrams_of_open_esql`); the statements of other precompilers, as `VAR` and `ARRAYLEN`, are reported
 (test `other_precompilers_in_open_esql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
-description; what the pages leave open is refused. Details:
+description; what the pages leave open is refused. With the cargo feature `odbc` and `[database]` of an ODBC kind,
+CONNECT (bcj1764777205979), COMMIT, ROLLBACK, AUTOCOMMIT (HRDBRHSQLO06), SELECT INTO, the statements which change rows or definitions, and
+forward cursors run on the database, with SQLCODE from the SQLSTATE of the driver (fne1742952527671); checked with
+PostgreSQL 16 and psqlODBC (`tools/odbc-test.sh`). The kinds of SQL Server, MySQL and Db2 are read but not checked
+against a database, by decision. Dynamic SQL, stored procedures, host tables, `INIT` and Java are not yet
+([openesql.md](../../using/input/openesql.md#what-runs-through-odbc)). Details:
 [compatibility-notes.md](../compatibility-notes/procobol.md#note-19).
 
 <a id="cobsql-of-micro-focus"></a>

@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 279 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 30, `UCI` 43, `UDI` 40, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 280 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 31, `UCI` 43, `UDI` 40, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -434,6 +434,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `USQ053` | `unspecified.sql.var-length-field-big-endian` | unknown | SQL | refuse |
 | `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
+| `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -533,7 +534,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -591,6 +592,13 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `measured`: no source may be measured for the precompiler (scope `SQL`). `unguaranteed`: `raw-bytes`, the bytes of the group as they are, length field and text alike, as VAR names the host variable by its address (19c, VAR, 4-38, 4-39).
 - Tests: `var_group_of_another_shape_usq054` (crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too: groups of one item, two items of text, three items, a 4-byte item under VARCHAR and a 2-byte item under LONG VARCHAR, with the rules of IBM and of Micro Focus, at the default level, `measured` and `unguaranteed`) and `var_group_of_another_shape_guid_98db158d` (crates/cobaltite-rules/tests/unspecified_sql.rs).
 - The search is in [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order).
+
+`USQ055`: a run of OpenESQL through ODBC without AUTOCOMMIT (and without TRANSACTION=AUTO or ESQLVERSION=2.0) which ends normally with changes that no COMMIT or ROLLBACK ended. INIT=PROT rolls back only at an abnormal end (ibk1742952485065), and no page says what a normal end does. Cobaltite rolls the changes back at every level; by default the run then ends with the error of the point, naming the connections.
+
+- `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
+- `unguaranteed`: the value `rollback`; the run ends normally with the warning of the point.
+- Tests: `a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065` (crates/cobaltite-rules), `a_run_which_ends_in_a_transaction_through_odbc_usq055` (crates/cobaltite-interp/tests/sql, with PostgreSQL through `tools/odbc-test.sh`: both levels, and the rows are not committed).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 

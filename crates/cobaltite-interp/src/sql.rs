@@ -363,4 +363,10 @@ impl Machine<'_> {
     pub(crate) fn ends_unit(&mut self, rolls_back: bool) {
         self.sql.ends_unit(rolls_back);
     }
+
+    /// The end of the run for OpenESQL through ODBC: what no COMMIT or ROLLBACK ended is rolled
+    /// back, and refused at USQ055 unless that is accepted (`Session::odbc_ends`).
+    pub(crate) fn odbc_ends(&mut self) -> Result<(), Problem> {
+        self.sql.odbc_ends().map_err(Problem::Text)
+    }
 }

@@ -303,9 +303,9 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL（Micro Focus） | Visual COBOL 11.0。構文図は Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../../../reference/README.md)） |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0。構文図は Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で、答えを使って；◐ ¹⁹ ODBC を通したデータベースで | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があればすべてのバージョンの構文図（87 個の仕様）と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](../compatibility-notes/procobol.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があればすべてのバージョンの構文図（87 個の仕様）と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。cargo の機能 `odbc` があり `[database]` が ODBC の種類なら、CONNECT（bcj1764777205979）、COMMIT、ROLLBACK、AUTOCOMMIT（HRDBRHSQLO06）、SELECT INTO、行や定義を変える文、前方へのカーソルはデータベースで動き、SQLCODE はドライバーの SQLSTATE から得ます（fne1742952527671）。PostgreSQL 16 と psqlODBC で確かめました（`tools/odbc-test.sh`）。SQL Server、MySQL、Db2 の種類は読みますが、決定によりデータベースでは確かめません。動的 SQL、ストアド プロシージャ、ホスト テーブル、`INIT`、Java はまだです（[openesql.md](../../using/input/openesql.md#odbc-を通して動くもの)）。詳細：[compatibility-notes.md](../compatibility-notes/procobol.md#note-19)。
 
 <a id="cobsql-of-micro-focus"></a>
 
