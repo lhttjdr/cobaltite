@@ -1040,7 +1040,8 @@ final class CobolDatabase {
         /**
          * `Oracle::fits` (T0533): refuses, before anything is prepared, a text bind variable among `binds` (null for one which is no scalar)
          * whose value has more bytes in NLS_LANG than the bind with which run sends a text, 8191 characters of that set (`clientBind`),
-         * into which ODPI-C refuses it with DPI-1019. Not for a batch of rows (`executeMany`), whose buffers ODPI-C grows.
+         * into which ODPI-C refuses it with DPI-1019. Also each row of a batch (`executeMany`), before any is sent, as run does (its
+         * batch has buffers of 8192 characters, which it does not grow beyond that; T0533 review).
          */
         private void fits(List<Bind> binds) throws Failed {
             int bytes = clientBind(clientSet);
@@ -1740,6 +1741,9 @@ final class CobolDatabase {
         public Many executeMany(String text, List<List<Bind>> rows) {
             Connection c;
             try {
+                for (List<Bind> row : rows) {
+                    fits(row);
+                }
                 c = connection();
             } catch (Failed f) {
                 return new Many(0, f);
@@ -2142,7 +2146,6 @@ final class CobolDatabase {
 
         @Override
         public List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed {
-            fits(binds);
             Connection c = connection();
             String at = current;
             boolean[] bytes = bytesSent(List.of(binds));

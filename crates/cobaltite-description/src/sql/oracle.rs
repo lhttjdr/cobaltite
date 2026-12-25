@@ -211,8 +211,11 @@ impl Oracle {
     /// JA16SJIS, 8191 in US7ASCII), whose buffer ODPI-C allocates with that many bytes and into which it
     /// refuses a longer value with DPI-1019 (measured on Oracle Database Free 23.26.4, T0506, T0533).
     /// The size of the bind is Cobaltite's: the OCI Programmer's Guide leaves it to the program (19c,
-    /// GUID-2A4C92CD), so the refusal is "not supported". A batch of rows (`execute_many`) grows its
-    /// buffers and is not refused.
+    /// GUID-2A4C92CD), so the refusal is "not supported". A batch of rows (`execute_many`) is refused
+    /// the same way, each row before any is sent: its buffer has `po2(8191)` = 8192 characters, and on
+    /// DPI-1019 the batch grows it only to the type of the value, 8192 characters again
+    /// (vendor/oracle/src/batch.rs, `BindType::new`, `bind_internal`), so that one limit, that of
+    /// the other statements, is kept for all (T0533 review).
     fn fits<'b>(&self, binds: impl Iterator<Item = Option<&'b Bind>>) -> Answered<()> {
         let set = self.client.as_deref().unwrap_or("AL32UTF8");
         // NLS_LANG has one of the sets of `client_bind` (`Charset::of_nls_lang` refuses the others).
@@ -228,8 +231,10 @@ impl Oracle {
     /// the block gave a text bind variable more bytes than PL/SQL has for the bind of the client
     /// ([`text_bind`]; NLS_LANG in another set than the database, measured on Oracle Database Free
     /// 23.26.4, T0506), is refused as such; the others as `Codec::fail`.
-    fn failed_block(&self, e: oracle::Error) -> Failed {
-        let given_too_long = e.dpi_code() == Some(1037) && e.to_string().contains("error 1406");
+    /// `texts`: whether the block has a text bind variable and no CHARF one, which could give ORA-01406 too;
+    /// otherwise the failure is that of ODPI-C as it is.
+    fn failed_block(&self, e: oracle::Error, texts: bool) -> Failed {
+        let given_too_long = texts && e.dpi_code() == Some(1037) && e.to_string().contains("error 1406");
         let set = self.client.as_deref().unwrap_or("AL32UTF8");
         match (given_too_long, self.charset().and_then(|database| text_bind(set, &database))) {
             (true, Some((plsql, _))) => Failed::Refused(given_too_long_text(plsql, set)),
@@ -681,7 +686,8 @@ impl Database for Oracle {
             self.bind_one(&mut statement, i + 1, b, plsql)?;
         }
         if let Err(e) = statement.execute(&[]) {
-            return Err(if plsql { self.failed_block(e) } else { fail(e) });
+            let texts = binds.iter().any(|b| b.kind == BindKind::Text) && !binds.iter().any(|b| matches!(b.kind, BindKind::Char(_)));
+            return Err(if plsql { self.failed_block(e, texts) } else { fail(e) });
         }
         if plsql {
             for (i, b) in binds.iter_mut().enumerate() {
@@ -735,7 +741,10 @@ impl Database for Oracle {
             }
         }
         if let Err(e) = statement.execute(&[]) {
-            return Err(self.failed_block(e));
+            let ones = || binds.iter().filter_map(|b| if let Bound::One(b) = b { Some(b) } else { None });
+            let charf = binds.iter().any(|b| matches!(b, Bound::Table { kind: TableKind::Charf(_), .. }));
+            let texts = ones().any(|b| b.kind == BindKind::Text) && !charf && !ones().any(|b| matches!(b.kind, BindKind::Char(_)));
+            return Err(self.failed_block(e, texts));
         }
         let mut opened = Vec::new();
         for (i, b) in binds.iter_mut().enumerate() {
@@ -769,6 +778,10 @@ impl Database for Oracle {
     }
 
     fn execute_many(&mut self, text: &Chars, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
+        // Each row before any is sent (`fits`).
+        if let Some(e) = rows.iter().find_map(|row| self.fits(row.iter().map(Some)).err()) {
+            return (0, Err(e));
+        }
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = match self.connection() {

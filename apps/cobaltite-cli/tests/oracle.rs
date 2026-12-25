@@ -1582,10 +1582,13 @@ fn a_text_bind_cut_usq056_with_the_database_t0506() {
 /// T0533: a text host variable whose value has more bytes than the bind with which Cobaltite sends a text,
 /// a VARCHAR2 of 8191 characters of NLS_LANG (8191 bytes in US7ASCII; OCI Programmer's Guide 19c,
 /// GUID-2A4C92CD leaves the size of a bind open), is refused before the statement runs, saying so, where
-/// ODPI-C would refuse it with DPI-1019: in a block of PL/SQL, in SQL (INSERT) and in OPEN of a cursor,
-/// in run and in Java, at the default level and at another (it is no point of the policy). TXT is a
-/// VARCHAR host variable (Pro*COBOL Programmer's Guide 10.2, 4-21, 14-31) whose length says how many of
-/// its bytes are sent. 8191 bytes go: the row has LENGTH 8191.
+/// ODPI-C would refuse it with DPI-1019: in a block of PL/SQL, also one with a host table (bound as a
+/// PL/SQL table, G 6-10), in SQL (INSERT), in INSERT ... RETURNING ... INTO (G 5-7), in OPEN of a cursor,
+/// and in an INSERT of a host table (a batch of rows, T0533 review: ODPI-C would refuse more than 8192
+/// characters there), in run and in Java, at the default level and at another (it is no point of the
+/// policy). TXT is a VARCHAR host variable (Pro*COBOL Programmer's Guide 10.2, 4-21, 14-31) whose length
+/// says how many of its bytes are sent; TXTS a host table of PIC X with PICX=VARCHAR2, whose elements go
+/// with all their bytes (G 4-34 to 4-37, 7-2). 8191 bytes go: each row has LENGTH 8191.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
@@ -1602,6 +1605,9 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
         let statement: Vec<&str> = match how {
             "block" => vec!["    EXEC SQL EXECUTE BEGIN", "    INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT)); END;", "    END-EXEC."],
             "insert" => vec!["    EXEC SQL INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT)) END-EXEC."],
+            "blocktable" => vec!["    EXEC SQL EXECUTE BEGIN :NUMS(1) := 7;", "    INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT)); END;", "    END-EXEC."],
+            "returning" => vec!["    EXEC SQL INSERT INTO CBL_T0533 VALUES (LENGTH(:TXT))", "    RETURNING N INTO :N END-EXEC."],
+            "table" => vec!["    MOVE ALL \"a\" TO TXTS(1) TXTS(2).", "    EXEC SQL INSERT INTO CBL_T0533 VALUES (LENGTH(:TXTS))", "    END-EXEC."],
             _ => vec![
                 "    EXEC SQL DECLARE C1 CURSOR FOR",
                 "    SELECT LENGTH(:TXT) FROM DUAL END-EXEC.",
@@ -1626,9 +1632,10 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
             "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
             "   05 SQLWARN PIC X(8).",
             "   05 SQLEXT PIC X(8).",
-            "01 USR PIC X(10) VALUE \"COBALTITE\".",
-            "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+            "01 USR PIC X(9) VALUE \"COBALTITE\".",
+            "01 PWD PIC X(9) VALUE \"COBALTITE\".",
             "01 N PIC S9(6) COMP-5 VALUE 0.",
+            "01 NUMS PIC S9(4) COMP-5 OCCURS 2 VALUE 0.",
             "01 TXT.",
             "   49 TXT-LEN PIC S9(4) COMP-5 VALUE 1.",
             "   49 TXT-ARR PIC X(9000) VALUE ALL \"a\".",
@@ -1637,6 +1644,7 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
         ]
         .map(String::from)
         .to_vec();
+        lines.insert(lines.len() - 2, format!("01 TXTS PIC X({n}) OCCURS 2."));
         lines.push(format!("    MOVE {n} TO TXT-LEN."));
         lines.push("    DISPLAY \"BEFORE\".".to_string());
         lines.extend(statement.iter().map(|l| l.to_string()));
@@ -1647,9 +1655,14 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
     };
     let database = work.join("database.toml");
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    // With PICX=VARCHAR2 for the host table (`table` in the name of the source).
     let way = |source: &Path, java: bool, level: Option<&str>| {
+        let mut options = vec!["--precompiler-option", "VARCHAR=YES"];
+        if source.to_string_lossy().contains("-table-") {
+            options.extend(["--precompiler-option", "PICX=VARCHAR2"]);
+        }
         if java {
-            let mut args = ["--precompiler-option", "VARCHAR=YES"].map(String::from).to_vec();
+            let mut args: Vec<String> = options.iter().map(|o| o.to_string()).collect();
             if let Some(level) = level {
                 args.extend(["--unspecified".to_string(), level.to_string()]);
             }
@@ -1657,7 +1670,7 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
             return java_one_logged(&name, source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"));
         }
         let mut c = cobaltite();
-        c.args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", "VARCHAR=YES"]);
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&options);
         if let Some(level) = level {
             c.args(["--unspecified", level]);
         }
@@ -1669,16 +1682,17 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
         db.commit().unwrap();
         n
     };
-    let refused = "not supported with a database yet: the value of the text bind variable 1 has 8192 bytes, more than the 8191 bytes of the bind \
+    // The bind variable of TXT: the second where the host table NUMS comes first.
+    let refused = |how: &str| format!("not supported with a database yet: the value of the text bind variable {} has 8192 bytes, more than the 8191 bytes of the bind \
                    with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of US7ASCII, which the Oracle client refuses (DPI-1019); the OCI \
-                   Programmer's Guide leaves the size of a bind open (19c, GUID-2A4C92CD)";
+                   Programmer's Guide leaves the size of a bind open (19c, GUID-2A4C92CD)", if how == "blocktable" { 2 } else { 1 });
     let mut wrong = Vec::new();
-    for how in ["block", "insert", "open"] {
+    for how in ["block", "blocktable", "insert", "returning", "open", "table"] {
         let source = program(8192, how);
         for level in [None, Some("unguaranteed")] {
             for java in [false, true] {
                 let o = way(&source, java, level);
-                if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.success() || (!java && o.status.code() != Some(3)) || !String::from_utf8_lossy(&o.stderr).contains(refused) {
+                if String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || o.status.success() || (!java && o.status.code() != Some(3)) || !String::from_utf8_lossy(&o.stderr).contains(&refused(how)) {
                     wrong.push(format!("{how} 8192 {level:?} java {java}:\n{}", shown(&o)));
                 }
                 let kept = rows();
@@ -1694,7 +1708,7 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
                 wrong.push(format!("{how} 8191 java {java}:\n{}", shown(&o)));
             }
             let kept = rows();
-            if kept != 1 {
+            if kept != if how == "table" { 2 } else { 1 } {
                 wrong.push(format!("{how} 8191 java {java}: {kept} rows kept"));
             }
         }
