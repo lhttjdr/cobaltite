@@ -714,6 +714,9 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **`USQ070`、T0518（2026-12-25）**：`EXEC SQL VAR ... IS RAW` または `LONG RAW` の固定長のホスト変数が、それより少ないバイトの RAW またはテキスト（VARCHAR2 の列が返すものなど）から何を受け取るか。どのページにも書かれていないので点とし（[未規定の動作](../unspecified-behaviour.md#exec-sql-の点)）、どのレベルでも拒否します。ホスト変数を埋めるのは SQLLIB なので、Oracle Database Free では測定できません。
   - 検索：Pro*COBOL Programmer's Guide 10.2、4-6（RAW と LONG RAW は「fixed-length binary data」）、4-8（VARRAW）、4-31 の Table 4-9、4-18（「Fetching Truncated Values」）と 4-19（標識変数の値）は長い値のことしか述べていません。23、4.1.2.15（RAW）と 4.1.2.22（VARRAW）。OCI Programmer's Guide 19c、Data Types（RAW、VARRAW：出力の埋め方の記述なし）。
   - 同じページで決まっているので点ではないもの：長い RAW はエラーなしで警告とともに切り詰め、標識変数にその長さが入ります（4-18、4-19。DBMS=V7 または V8 では 7-4）。
+- **`USQ078`、T0541（2026-12-25）**：`EXEC SQL VAR ... IS VARRAW` または `LONG VARRAW` のホスト変数が入る量より少ないバイトを受け取ったとき、データの残りが何になるか。どのページにも書かれていないので点です（[マニュアルが決めていない動作](../unspecified-behaviour.md#exec-sql-の点)）。そのバイトは不明で、それを使うプログラムはそこで終わります。
+  - 検索：Pro*COBOL Programmer's Guide 10.2、4-8（VARRAW：「to get the length of a VARRAW variable, simply refer to its length field」）、4-6（LONG VARRAW）、4-18 と 4-19（長い値のことだけ）、5-3、7-4、4-31 の Table 4-9。19、4.1.2.22 と 4.6.4.2（出力の VARCHAR：「Pro*COBOL sets the length field」、残りのことはなし）。8.0.5、4-13 から 4-19。受け取ったバイトの後のバイトが何になるかはどれにも書かれていません。
+  - T0541 より前は、ゼロのバイト（`PIC X(n)`）または空白（テキストを受け取ったグループ）にしていましたが、それを述べるページはありません。
 - **`USQ055`、T0144 で検索（2026-12-25）**：AUTOCOMMIT なしの OpenESQL の実行が正常に終わるとき、COMMIT も ROLLBACK も終えていない変更がどうなるか。どのページにも書かれていません。
   - Visual COBOL 12.0 で "rolled back" を含む OpenESQL のページ：ROLLBACK（gmp1742952484448）、SET AUTOCOMMIT（obl1742952483734）、SQLCLRTRANS（enc1742952483561）、OPTION（pdc1742951808147）、Embedded SQL statements（wmr1742952513950）、SAVEPOINT（xtr1742952483652）。どれも実行の終わりの話ではない。
   - INIT（ibk1742952485065）：PROT は "protects the database when an application terminates abnormally"、つまり異常終了だけ。

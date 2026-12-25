@@ -4409,7 +4409,15 @@ final class CobolDatabase {
                     // its bytes, where they go as they are, by setCHAR, which the driver takes as no fixed CHAR, so that the text of the
                     // statement casts it to one (`fixedChars`). In PL/SQL (`plsql`) as a text, as ODPI-C binds it there.
                     boolean fixed = b.kind.equals("Char") && !plsql;
-                    if (set != null && set >= 0) {
+                    if (b.value.length() >= 32766) {
+                        // The driver fails a text of 32766 characters or more: "ORA-17157: setString can only process strings of
+                        // less than 32766 characters", as measured with ojdbc11 at Oracle Database Free (tests/oracle/indminus2-long.cbl,
+                        // T0544), where ODPI-C binds the text to a LONG column; also when it goes as the bytes of the host variable
+                        // (setCHAR). Refused before the statement goes, not as an error of the database: a bind as a stream is not in
+                        // the Java runtime yet (docs/translation/java.md).
+                        throw Failed.refused("not supported in Java yet: the text of the bind variable " + i + " has " + b.value.length()
+                                + " characters, and the Oracle JDBC driver binds a text only of less than 32766 (ORA-17157)");
+                    } else if (set != null && set >= 0) {
                         setChars(statement, i, b.sent, set);
                     } else if (fixed) {
                         oracle(statement, "setFixedCHAR", new Class<?>[] {int.class, String.class}, i, b.value);

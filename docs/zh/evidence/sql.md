@@ -714,6 +714,9 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **`USQ070`，T0518（2026-12-25）**：`EXEC SQL VAR ... IS RAW` 或 `LONG RAW` 的定长宿主变量从字节数更少的 RAW 或文本（例如 VARCHAR2 列给出的）得到什么。没有页面说明，所以它是点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)），在所有级别拒绝：填写宿主变量的是 SQLLIB，Oracle Database Free 无法为此实测。
   - 检索：Pro*COBOL Programmer's Guide 10.2，4-6（RAW 和 LONG RAW 是“fixed-length binary data”）、4-8（VARRAW）、4-31 的 Table 4-9、4-18（“Fetching Truncated Values”）和 4-19（指示变量的值），都只讲更长的值；23，4.1.2.15（RAW）和 4.1.2.22（VARRAW）；OCI Programmer's Guide 19c，Data Types（RAW、VARRAW：没有讲输出的填充）。
   - 同样这些页面已规定、因而不是点的：更长的 RAW 被截断，不报错而给出警告，指示变量得到其长度（4-18、4-19；DBMS=V7 或 V8 时见 7-4）。
+- **`USQ078`，T0541（2026-12-25）**：`EXEC SQL VAR ... IS VARRAW` 或 `LONG VARRAW` 的宿主变量得到的字节少于它能容纳的字节时，其数据的其余部分得到什么。没有页面说明，所以是一个点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)）：这些字节是未知的，使用它们的程序在那里结束。
+  - 检索：Pro*COBOL Programmer's Guide 10.2，4-8（VARRAW：“to get the length of a VARRAW variable, simply refer to its length field”）、4-6（LONG VARRAW）、4-18 和 4-19（只讲更长的值）、5-3、7-4、4-31 的 Table 4-9；19，4.1.2.22 和 4.6.4.2（输出时的 VARCHAR：“Pro*COBOL sets the length field”，没有说其余部分）；8.0.5，4-13 到 4-19。都没有说明得到的字节之后的字节得到什么。
+  - T0541 之前，这些字节被设为零字节（`PIC X(n)`）或空格（得到文本的组），没有页面这样说。
 - **`USQ055`，T0144 检索（2026-12-25）**：不带 AUTOCOMMIT 的 OpenESQL 运行正常结束时，没有被 COMMIT 或 ROLLBACK 结束的修改怎么处理。没有任何页面说明。
   - Visual COBOL 12.0 中含 "rolled back" 的 OpenESQL 页：ROLLBACK（gmp1742952484448）、SET AUTOCOMMIT（obl1742952483734）、SQLCLRTRANS（enc1742952483561）、OPTION（pdc1742951808147）、Embedded SQL statements（wmr1742952513950）、SAVEPOINT（xtr1742952483652）。都不涉及运行结束。
   - INIT（ibk1742952485065）：PROT "protects the database when an application terminates abnormally"，只针对异常结束。

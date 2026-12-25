@@ -3483,7 +3483,7 @@ SQL<CLOSE C1>.
 }
 
 const METHOD_4_BUFFERS: &str = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT A, B, C FROM T WHERE A = :F AND B = :V AND C = :L'\n\
-    with = { 'F' = 2.5, 'V' = 'AB', 'L' = '5051' }\nrows = [[-0.75, 'XYZ', { hex = 'D1D2D3' }]]\n";
+    with = { 'F' = 2.5, 'V' = 'AB', 'L' = '5051' }\nrows = [[-0.75, 'XYZ', { hex = 'D1D2D3D4' }]]\n";
 
 fn with_micro_focus(f: &dyn Fn() -> (String, Result<i32, String>, Described)) -> (String, Result<i32, String>, Described) {
     MICRO_FOCUS.with(|m| m.set(true));
@@ -3500,7 +3500,7 @@ fn with_micro_focus(f: &dyn Fn() -> (String, Result<i32, String>, Described)) ->
 /// for Windows 10.2, 2-2; 10.2, A-2).
 #[test]
 fn oracle_method_4_length_fields() {
-    let expected = "   -0.75\n          3\n[XYZ       ]\n          3\n";
+    let expected = "   -0.75\n          3\n[XYZ       ]\n          4\n";
     // IBM: big-endian COMP length fields.
     let (out, result, _) = outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP", "COMP", false), Some(OracleOptions::default()));
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
@@ -3551,10 +3551,10 @@ EXEC SQL INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR) END-EXEC.
 MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN.
 EXEC SQL SELECT A, B, C, D, E INTO :VE, :VR, :VG, :LV, :LR FROM T END-EXEC.
 IF VE(1:2) = X\"{four}\" DISPLAY \"VE \" VE(3:4) END-IF.
-IF VR(1:5) = X\"{three}D1D2D3\" DISPLAY \"VR\" END-IF.
+IF VR(1:6) = X\"{four}D1D2D3D4\" DISPLAY \"VR\" END-IF.
 MOVE VG-LEN TO SHOWN. DISPLAY \"VG\" SHOWN \" [\" VG-ARR \"]\".
 MOVE LV-LEN TO SHOWN. DISPLAY \"LV\" SHOWN \" [\" LV-ARR \"]\".
-MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR(1:2) \"]\".",
+MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR \"]\".",
         two = n(2),
         three = n(3),
         four = n(4)
@@ -3564,9 +3564,9 @@ MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR(1:2) \"]\".",
 
 const VAR_LENGTH_FIELDS: &str = "[[sql]]\nstatement = 'INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR)'\n\
     with = { VE = 'ABC', VR = { hex = '0102' }, VG = 'XY', LV = 'LONG', LR = 'P' }\nsqlcode = 0\n\
-    [[sql]]\nstatement = 'SELECT A, B, C, D, E INTO ... FROM T'\nrows = [['WXYZ', { hex = 'D1D2D3' }, 'AB', 'ABCDE', 'AB']]\n";
+    [[sql]]\nstatement = 'SELECT A, B, C, D, E INTO ... FROM T'\nrows = [['WXYZ', { hex = 'D1D2D3D4' }, 'AB', 'ABCDE', 'ABCD']]\n";
 
-const VAR_LENGTH_EXPECTED: &str = "CODE    0\nVE WXYZ\nVR\nVG    2 [AB   ]\nLV    5 [ABCDE ]\nLR    2 [AB]\n";
+const VAR_LENGTH_EXPECTED: &str = "CODE    0\nVE WXYZ\nVR\nVG    2 [AB   ]\nLV    5 [ABCDE ]\nLR    4 [ABCD]\n";
 
 /// Pro*COBOL: the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order
 /// of the bytes of the machine, as SQLLIB reads and writes it: "Oracle libraries expect binary numbers to be stored in
@@ -3616,15 +3616,15 @@ IF LG-ARR(1:3) = X\"00FF01\" DISPLAY \"LG BYTES\" END-IF.";
         let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
         (format!("[[sql]]\nstatement = 'SELECT A, B INTO ... FROM T'\nrows = [[{rows}]]\n"), source)
     };
-    let (toml, source) = program("{ hex = 'D1D2' }, { hex = '00FF01' }");
+    let (toml, source) = program("{ hex = 'D1D2D3D4' }, { hex = '00FF01EE' }");
     let (out, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
-    assert_eq!((out.as_str(), result), ("CODE    0\nRG    2\nRG BYTES\nLG    3\nLG BYTES\n", Ok(0)));
+    assert_eq!((out.as_str(), result), ("CODE    0\nRG    4\nRG BYTES\nLG    4\nLG BYTES\n", Ok(0)));
     // Five bytes for the four of the data of RG.
     let (toml, source) = program("{ hex = '4142434445' }, { hex = '00' }");
     let (_, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
     let without_indicator = "which has 4 bytes and no indicator: the Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE";
     assert!(result.as_ref().is_err_and(|e| e.contains(&format!("\"ABCDE\" for :RG, {without_indicator}"))), "{result:?}");
-    let (toml, source) = program("{ hex = '00' }, { hex = '4142434445' }");
+    let (toml, source) = program("{ hex = '00010203' }, { hex = '4142434445' }");
     let (_, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
     assert!(result.as_ref().is_err_and(|e| e.contains(&format!("\"ABCDE\" for :LG, {without_indicator}"))), "{result:?}");
 }
@@ -3698,9 +3698,9 @@ DISPLAY I1 I2 I3 I4 I5."
     let (out, result, _) = outcome_with(&table_toml, &source, oracle(&["DBMS=V7"]));
     assert_eq!(out, "");
     assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" for :TB(1), which has 4 bytes and no indicator: with DBMS=V7 or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4")), "{result:?}");
-    // A block which gives five bytes to the VARRAW group.
+    // A block which gives five bytes to the VARRAW group, whose length field is 0 before, which Java binds as run does (T0542).
     let block_toml = "[[sql]]\nstatement = 'EXECUTE BEGIN :RG:I2 := F; END;'\nsqlcode = 0\nsets = { RG = { hex = '4142434445' } }\n";
-    let source = program(with_indicators, "", "MOVE 1 TO RG-LEN. MOVE \"A\" TO RG-ARR. EXEC SQL EXECUTE BEGIN :RG:I2 := F; END; END-EXEC. DISPLAY \"NOT HERE\". ");
+    let source = program(with_indicators, "", "MOVE 0 TO RG-LEN. EXEC SQL EXECUTE BEGIN :RG:I2 := F; END; END-EXEC. DISPLAY \"NOT HERE\". ");
     let (out, result, _) = outcome_with(block_toml, &source, Some(OracleOptions::default()));
     assert_eq!(out, "");
     assert!(result.as_ref().is_err_and(|e| e.contains("the block gives \"ABCDE\" to :RG, which has 4 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2")), "{result:?}");
@@ -3715,7 +3715,7 @@ DISPLAY I1 I2 I3 I4 I5."
 #[test]
 fn raw_shorter_than_a_fixed_raw_usq070() {
     let source = |var: &str| {
-        let data = format!("01 RW PIC X(4) VALUE \"WXYZ\". EXEC SQL VAR RW IS {var}(4) END-EXEC.\n01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.");
+        let data = format!("01 RW PIC X(4) VALUE \"WXYZ\". EXEC SQL VAR RW IS {var}(4) END-EXEC.\n01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(2). EXEC SQL VAR RG IS VARRAW(2) END-EXEC.");
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n\
              EXEC SQL SELECT A INTO :RG FROM T END-EXEC. DISPLAY RG-LEN.\nEXEC SQL SELECT A INTO :RW FROM T END-EXEC. DISPLAY \"NOT HERE \" RW.\n"
@@ -3738,6 +3738,127 @@ fn raw_shorter_than_a_fixed_raw_usq070() {
             }
         }
     }
+}
+
+/// Pro*COBOL (T0541): a host variable of EXEC SQL VAR ... IS VARRAW or LONG VARRAW, a `PIC X(n)` or a group of a length
+/// item and the data (Programmer's Guide 10.2, 4-6, 4-8; 23, 4.1.2.22), which gets fewer bytes than its data holds: it
+/// gets them and their number in its length field, "to get the length of a VARRAW variable, simply refer to its length
+/// field" (4-8), but no page tells what the rest of the data gets (4-18 and 4-19 only tell of a longer value; 19,
+/// 4.6.4.2 of VARCHAR on output only of the length field). That is the point USQ078: the rest is not known, so a program
+/// which uses it ends there, at every level, as SQLLIB decides it and no allowed source can be measured. The bytes it
+/// got, the host variable as an input host variable (which sends only those, 4-8), and bytes the program puts into the
+/// rest are known. A compiled program and Java, which keep no such marks of parts of fields, are refused at the statement
+/// (apps/cobaltite-cli/tests/oracle-refused/varraw-rest.cbl).
+#[test]
+fn varraw_rest_is_not_known_usq078_4_8() {
+    let source = |read: &str| {
+        let data = "01 VR PIC X(6). EXEC SQL VAR VR IS VARRAW(4) END-EXEC.
+01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+01 LR PIC X(8). EXEC SQL VAR LR IS LONG VARRAW(4) END-EXEC.
+01 LG. 05 LG-LEN PIC S9(9) COMP. 05 LG-ARR PIC X(4). EXEC SQL VAR LG IS LONG VARRAW(4) END-EXEC.";
+        let procedure = format!(
+            "MOVE ALL \"*\" TO VR RG-ARR LR LG-ARR.
+EXEC SQL SELECT A, B, C, D INTO :VR, :RG, :LR, :LG FROM T END-EXEC.
+DISPLAY \"VR \" VR(3:2) \" RG \" RG-LEN \" \" RG-ARR(1:RG-LEN) \" LR \" LR(5:2) \" LG \" LG-LEN \" \" LG-ARR(1:2).
+EXEC SQL INSERT INTO U VALUES (:VR, :RG, :LR, :LG) END-EXEC.
+MOVE \"YZ\" TO RG-ARR(3:2). DISPLAY \"RG \" RG-ARR.
+{read}
+DISPLAY \"NOT HERE\"."
+        );
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    // Two bytes of a RAW for each, and a text of two characters, as a column of VARCHAR2 gives it.
+    for cell in ["{ hex = '4142' }", "'AB'"] {
+        let toml = format!(
+            "[[sql]]\nstatement = 'SELECT A, B, C, D INTO ... FROM T'\nrows = [[{cell}, {cell}, {cell}, {cell}]]\n\
+             [[sql]]\nstatement = 'INSERT INTO U VALUES (:VR, :RG, :LR, :LG)'\nsqlcode = 0\n\
+             with = {{ VR = {{ hex = '4142' }}, RG = {{ hex = '4142' }}, LR = {{ hex = '4142' }}, LG = {{ hex = '4142' }} }}\n"
+        );
+        let known = "VR AB RG +0002 AB LR AB LG +000000002 AB\nRG ABYZ\n";
+        for (read, name, kind, of) in [("DISPLAY VR.", "VR", "VARRAW", ":VR"), ("DISPLAY LR.", "LR", "LONG VARRAW", ":LR"), ("DISPLAY LG-ARR.", "LG-ARR", "LONG VARRAW", ":LG")] {
+            for argument in [None, Some("USQ078=unguaranteed"), Some("USQ=measured")] {
+                let run = || outcome_with(&toml, &source(read), Some(OracleOptions::default()));
+                let (out, result, _) = match argument {
+                    Some(a) => with_unspecified(a, run),
+                    None => run(),
+                };
+                assert_eq!(out, known, "{cell} {read} {argument:?}");
+                let failed = result.unwrap_err();
+                let place = format!(
+                    "{name} is used, but what is in it is not known, as it comes from the 2 bytes of the data of {of} after the 2 which its {kind} got, \
+                     as the Pro*COBOL Programmer's Guide (10.2, 4-8, 4-18, 4-19; 23, 4.1.2.22, 4.6.4.2) does not tell what they get"
+                );
+                assert!(failed.contains(&place) && failed.ends_with(&unspecified_text("USQ078", argument)), "{cell} {read} {argument:?}: {failed}");
+            }
+        }
+    }
+    // Four bytes fill the data: nothing is left which is not known.
+    let toml = "[[sql]]\nstatement = 'SELECT A, B, C, D INTO ... FROM T'\nrows = [[{ hex = '41424344' }, { hex = '41424344' }, { hex = '41424344' }, { hex = '41424344' }]]\n\
+                [[sql]]\nstatement = 'INSERT INTO U VALUES (:VR, :RG, :LR, :LG)'\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &source("DISPLAY VR(3:4) \" \" LR(5:4) \" \" LG-ARR."), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("VR AB RG +0004 ABCD LR AB LG +000000004 AB\nRG ABYZ\nABCD ABCD ABCD\nNOT HERE\n", Ok(0)));
+}
+
+/// Pro*COBOL (T0544): a value cut for its host variable whose length is too large for the indicator, a 2-byte integer
+/// ("an indicator variable must be declared as a 2-byte integer", Programmer's Guide 10.2, 5-3): the indicator gets -2,
+/// "Oracle assigned a truncated column value to the host variable, but could not assign the original length of the
+/// column value to the indicator variable because the number was too large" (5-3; 4-19: "the original column value
+/// could not be determined (a LONG column, for example)"), text and RAW alike, with SQLWARN as for any cut (4-18).
+/// 32767 is put. A length which a 2-byte integer holds but the PICTURE of the indicator does not (S9(4) COMP by the
+/// rules of IBM) is refused before the host variable or the indicator gets anything.
+#[test]
+fn indicator_minus_2_where_the_length_is_too_large_4_19_5_3() {
+    let source = |usage: &str| {
+        let data = format!(
+            "01 X PIC X(4) VALUE \"****\". 01 RW PIC X(4) VALUE \"****\". EXEC SQL VAR RW IS LONG RAW(4) END-EXEC.
+01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+01 I1 PIC S9(4) {usage}. 01 I2 PIC S9(4) {usage}. 01 I3 PIC S9(4) {usage}. 01 SHOWN PIC -(5)9."
+        );
+        let procedure = "EXEC SQL SELECT A, B, C INTO :X:I1, :RW:I2, :RG:I3 FROM T END-EXEC.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN \" \" SQLWARN0 \" \" SQLSTATE.
+DISPLAY X \" \" RW \" \" RG-LEN \" \" RG-ARR.
+MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let toml = |a: usize, b: usize, c: usize| {
+        format!(
+            "[[sql]]\nstatement = 'SELECT A, B, C INTO ... FROM T'\nrows = [['{}', {{ hex = '{}' }}, {{ hex = '{}' }}]]\n",
+            "A".repeat(a),
+            "42".repeat(b),
+            "43".repeat(c)
+        )
+    };
+    // Too large for a 2-byte integer: -2.
+    let (out, result, _) = outcome_with(&toml(40000, 32768, 65533), &source("COMP"), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1    -2\nI2    -2\nI3    -2\n", Ok(0)));
+    // 32767 fits a 2-byte integer, which COMP-5 holds whole.
+    let (out, result, _) = outcome_with(&toml(32767, 32767, 5), &source("COMP-5"), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1 32767\nI2 32767\nI3     5\n", Ok(0)));
+    // 10000 fits a 2-byte integer but not the PICTURE of S9(4) COMP: nothing runs after the SELECT.
+    let (out, result, _) = outcome_with(&toml(10000, 1, 1), &source("COMP"), Some(OracleOptions::default()));
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(
+        failed.contains("not supported: the indicator I1 of :X gets 10000, the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not")
+            && failed.contains("gets the length, -2 only where it is too large for it (4-19, 5-3)"),
+        "{failed}"
+    );
+}
+
+/// Pro*COBOL (T0542): a group of EXEC SQL VAR ... IS VARRAW whose length field is 0, bound in a block of PL/SQL, sends
+/// no byte: "to get the length of a VARRAW variable, simply refer to its length field" (Programmer's Guide 10.2, 4-8),
+/// and "if the VARCHAR is an input host variable ... set the length field to the actual length of the value" (6-8).
+/// The interpreter and Java bind it alike; before, Java stopped at it ("(1:0) is not within 4 characters").
+#[test]
+fn an_empty_varraw_group_bound_in_a_block_4_8_6_8() {
+    let data = "01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.";
+    let procedure = "MOVE 0 TO RG-LEN. MOVE \"ABCD\" TO RG-ARR.
+EXEC SQL EXECUTE BEGIN INSERT INTO T VALUES (:RG); END; END-EXEC.
+DISPLAY \"CODE \" SQLCODE \" \" RG-LEN \" \" RG-ARR.";
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let toml = "[[sql]]\nstatement = 'EXECUTE BEGIN INSERT INTO T VALUES (:RG); END;'\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &source, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE +0000000000 +0000 ABCD\n", Ok(0)));
 }
 
 /// Pro*COBOL with little-endian rules: the length field of EXEC SQL VAR ... IS VARCHAR and the like in a binary item
@@ -4041,7 +4162,7 @@ fn with_micro_focus_lowered(source: &str) -> Vec<String> {
 /// the rules of IBM, binary with those of Micro Focus.
 #[test]
 fn oracle_method_4_float() {
-    let expected = "   -0.75\n          3\n[XYZ       ]\n          3\n";
+    let expected = "   -0.75\n          3\n[XYZ       ]\n          4\n";
     let (out, result, _) = outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP", "COMP", true), Some(OracleOptions::default()));
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
     let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP-5", true), Some(OracleOptions::default())));

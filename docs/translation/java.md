@@ -373,8 +373,13 @@ which the database makes, as for a character host variable, the same as `cobalti
 - Into a host variable of `EXEC SQL VAR ... IS RAW`, `VARRAW`, `LONG RAW` or `LONG VARRAW` a RAW or LONG RAW
   column is not defined and comes by `getBytes`, as its bytes, as in `run`, of a cursor variable too; a FETCH
   which puts a column otherwise than another FETCH of the same cursor or cursor variable is refused as in `run`;
-  RETURNING ... INTO registers a RAW (`Types.VARBINARY`) for such a host variable and takes its bytes, as `run` (T0516); a group of VARRAW or LONG VARRAW gets the bytes and their number, as in `run` (T0517); an ANSI descriptor item of TYPE 15, 23, 24 or 95 gets the bytes of the hexadecimal characters which the column was defined as at OPEN, as in `run` (T0519), and so do an item of such a TYPE without DATA, read by GET DESCRIPTOR, and a buffer of an SQLDA of such a SELDVTYP (T0525)
+  RETURNING ... INTO registers a RAW (`Types.VARBINARY`) for such a host variable and takes its bytes, as `run` (T0516); a group of VARRAW or LONG VARRAW gets the bytes and their number, as in `run` (T0517), but where fewer bytes come than its data holds Java refuses the statement (USQ078, T0541; a limit of Java and compiled programs, where `run` only marks the rest as not known and refuses a program which reads it): the Java runtime keeps unknown marks per whole field, and exact marks (T0326) are the way out; an ANSI descriptor item of TYPE 15, 23, 24 or 95 gets the bytes of the hexadecimal characters which the column was defined as at OPEN, as in `run` (T0519), and so do an item of such a TYPE without DATA, read by GET DESCRIPTOR, and a buffer of an SQLDA of such a SELDVTYP (T0525)
   (T0501, [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
+- A text bind variable of 32766 characters or more, such as for a LONG column, is refused in Java before the
+  statement goes ("not supported in Java yet"): the Oracle JDBC driver binds a text only of less than 32766
+  characters (ORA-17157, measured with ojdbc11 at Oracle Database Free), and a bind as a stream is not in the
+  runtime yet. `run` and compiled programs bind it through ODPI-C, and with the answers Java does the same as `run`
+  (T0544, `tests/oracle/indminus2-long.cbl`).
 - `FETCH ABSOLUTE n` with `n` of 0 or less is NOT FOUND, as through OCI; JDBC would count a negative `n` from
   the end.
 

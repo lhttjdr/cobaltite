@@ -73,6 +73,10 @@ pub trait Memory {
     fn not_known(&mut self, _p: &Self::Place, _why: &str) -> Result<(), Wrong> {
         Ok(())
     }
+    /// The same for `length` bytes of the place from `offset` on, before anything is put into the
+    /// rest of it: the rest of the data of a VARRAW after the bytes it got (the point USQ078). A
+    /// compiled program, which keeps no such marks, refuses it there.
+    fn not_known_part(&mut self, p: &Self::Place, offset: usize, length: usize, why: &str) -> Result<(), Wrong>;
     /// Whether [`Memory::not_known`] keeps what is not known apart from the rest, so that using
     /// it ends the program. Only the interpreter does.
     fn marks_unknown(&self) -> bool {
@@ -4640,9 +4644,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Cell::Value(v) => match self.as_characters(s, h, &self.as_received(h, v)?)? {
                     v => match self.fitted(s, h, &v, occurrence.is_some(), false)? {
                     Some((cut, length)) => {
+                        let indicated = self.cut_indicated(s, h, length)?;
                         self.set_host(h, &cut)?;
                         self.truncated = true;
-                        length
+                        indicated
                     }
                     None => {
                         match self.set_host(h, &v) {
@@ -4766,6 +4771,34 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         self.cut_refused(s, h, o, &String::from_utf8_lossy(b), size, "bytes", is_table, from_block)?;
         Ok(Some((Value::Bytes(b[..size].to_vec()), b.len() as i128)))
+    }
+
+    /// What the indicator of `h` gets for a value which was cut from `length` (characters or bytes, see
+    /// [`Executing::fitted`]): that length, or -2 where it is too large for the indicator, a 2-byte
+    /// integer (Pro*COBOL Programmer's Guide 10.2, 4-19: "the original column value could not be
+    /// determined"; 5-3: "could not assign the original length of the column value to the indicator
+    /// variable because the number was too large"; "an indicator variable must be declared as a 2-byte
+    /// integer"). It is put before the host variable gets the value, so that an indicator whose
+    /// PICTURE does not hold the length stops the program before anything is written.
+    fn cut_indicated(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, length: i128) -> Done<i128> {
+        let indicated = if length > i128::from(i16::MAX) { -2 } else { length };
+        if let Some(i) = &h.indicator {
+            match self.set_place(i, &Value::Number(Decimal::new(indicated, 0))) {
+                Err(Wrong::Text(why)) if why.contains("does not fit into") => {
+                    return wrong(format!(
+                        "not supported: the indicator {} of {} gets {length}, the length of the value which is cut for it, which a \
+                         2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, \
+                         a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE \
+                         shows then: {}",
+                        self.m.name(i),
+                        h.name,
+                        short(&s.text)
+                    ));
+                }
+                r => r?,
+            }
+        }
+        Ok(indicated)
     }
 
     /// Where a value longer than its host variable of `size` (in `unit`) is refused instead of cut,
@@ -4930,17 +4963,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Varying { length, text } => {
                 // A group of EXEC SQL VAR ... IS VARRAW or LONG VARRAW, a length item and the data
                 // (Pro*COBOL Programmer's Guide 10.2, 4-6, 4-8; 23, 4.1.2.22), gets the bytes of a
-                // RAW with no conversion (Table 4-9 on 4-31) and their number in its length item,
-                // the rest of the data filled as with a PIC X(n) of VARRAW (`set_external_host`).
-                if let (Value::Bytes(b), Some(e)) = (value, h.external.as_ref().filter(|e| e.kind.is_raw())) {
+                // RAW with no conversion (Table 4-9 on 4-31), or those of a text as they are (4-7),
+                // and their number in its length item; the rest of the data is the point USQ078, as
+                // with a PIC X(n) of VARRAW (`set_external_host`).
+                if let Some(e) = h.external.as_ref().filter(|e| e.kind.is_raw()) {
+                    let data = match value {
+                        Value::Bytes(b) => b.clone(),
+                        Value::Text(t) => t.as_bytes().to_vec(),
+                        Value::Chars(c) => c.0.clone(),
+                        Value::Number(_) => return wrong(format!("in the description of the input, {} needs a text", h.name)),
+                    };
                     let cap = self.m.size(text)?;
-                    if b.len() > cap {
-                        return wrong(format!("{:?} is too long for {}, which has {cap} bytes of {}", String::from_utf8_lossy(b), h.name, e.kind.name()));
+                    if data.len() > cap {
+                        return wrong(format!("{:?} is too long for {}, which has {cap} bytes of {}", String::from_utf8_lossy(&data), h.name, e.kind.name()));
                     }
-                    let data = self.m.bytes_mut(text)?;
-                    data[..b.len()].copy_from_slice(b);
-                    data[b.len()..].fill(0);
-                    return self.set_place(length, &Value::Number(Decimal::new(b.len() as i128, 0)));
+                    self.varraw_rest(&h.name, text, 0, cap, data.len(), e)?;
+                    self.m.bytes_mut_part(text, 0, data.len())?.copy_from_slice(&data);
+                    return self.set_place(length, &Value::Number(Decimal::new(data.len() as i128, 0)));
                 }
                 let n = match value {
                     Value::Text(t) => self.host_bytes(t, &h.name)?.len(),
@@ -4989,7 +5028,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if data.len() > cap {
                 return wrong(format!("{:?} is too long for {name}, which has {cap} bytes of {}", String::from_utf8_lossy(&data), e.kind.name()));
             }
-            let fill = if e.kind.is_raw() { 0 } else { b' ' };
+            // VARRAW and LONG VARRAW: the rest of the data after the bytes it got is the point USQ078.
+            if e.kind.is_raw() {
+                self.varraw_rest(name, p, prefix, cap, data.len(), e)?;
+                let bytes = self.m.bytes_mut_part(p, 0, prefix + data.len())?;
+                write_prefix(data.len() as i64, &mut bytes[..prefix], e.little_prefix);
+                bytes[prefix..].copy_from_slice(&data);
+                return Ok(());
+            }
+            let fill = b' ';
             let bytes = self.m.bytes_mut(p)?;
             write_prefix(data.len() as i64, &mut bytes[..prefix], e.little_prefix);
             bytes[prefix..prefix + data.len()].copy_from_slice(&data);
@@ -5097,6 +5144,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             e.kind.name()
         );
         wrong(refused_at(self.decide("USQ070"), place))
+    }
+
+    /// The point USQ078: a VARRAW or LONG VARRAW host variable `name` (`p` the place of its data at
+    /// `offset`, which has `cap` bytes) got `n` bytes, and no page tells what the rest of its data
+    /// gets (Pro*COBOL Programmer's Guide 10.2, 4-8, 4-18, 4-19; 23, 4.1.2.22, 4.6.4.2): it is not
+    /// known, so a program which uses it ends there; a compiled program, which keeps no such marks,
+    /// is refused here, before the host variable gets anything.
+    fn varraw_rest(&mut self, name: &str, p: &M::Place, offset: usize, cap: usize, n: usize, e: &External) -> Done<()> {
+        if n >= cap {
+            return Ok(());
+        }
+        let place = format!(
+            "the {} bytes of the data of {name} after the {n} which its {} got, as the Pro*COBOL Programmer's Guide (10.2, 4-8, \
+             4-18, 4-19; 23, 4.1.2.22, 4.6.4.2) does not tell what they get",
+            cap - n,
+            e.kind.name()
+        );
+        let why = refused_at(self.decide("USQ078"), place);
+        self.m.not_known_part(p, offset + n, cap - n, &why)
     }
 
     /// What a stored procedure sets. `false` if a NULL ends it with ORA-01405, see
