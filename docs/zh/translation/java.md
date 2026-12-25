@@ -13,7 +13,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - Java 代码是给人阅读和维护的。它不是运行 COBOL 的手段：那是 `cobaltite run` 的用途。
 - 段落成为方法，组项成为类，88 级成为方法 `isXxx()`，注释被保留。COBOL 使代码难看的地方，只有那一处难看。
 - 程序决不会默默地做出不同的行为。能加注释的地方就加一条注释；不支持的内容以错误拒绝，决不粗略地翻译。
-- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）和 `Functions.java`（`SQRT`、`RANDOM` 等）；含 `EXEC SQL` 的程序还需要 `CobolSql.java` 和 `CobolDescription.java`。
+- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）和 `Functions.java`（`SQRT`、`RANDOM` 等）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`（T0461）。
 
 ## 各部分从哪里来
 
@@ -46,7 +46,8 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - `files` 按文件被 ASSIGN 的名字放置文件，路径相对于描述所在的文件夹，名字大小写相同或仅 ASCII 大小写不同均可；
   - 没有 `other-files = "environment"` 时，打开 `files` 未放置的文件会以 `run` 的消息结束运行，此前程序已做的照常保留；
   - 有它时，这样的文件按其名字查找，与没有描述时相同。
-  - 一起翻译的程序有文件时，main 在程序开始之前读取描述（因此运行时带有 `CobolDescription`），Java 拒绝的内容在执行任何东西之前就被拒绝。
+  - 只要给出了描述，`main` 就在程序开始之前读取它（`CobolDescription.describe`），Java 拒绝的内容在执行任何东西之前就被拒绝。不经过翻译程序的 `main` 运行的程序（例如单独翻译、由 Java 代码启动的程序）在第一条语句之前读取描述（`run` 开头的 `Cobol.describe`）。
+  - 有描述时，日期和时间与 `run` 一样是它的 `now`（`Cobol.time`）：停在某一时刻，或 `"computer"`；没有 `now` 时，请求日期或时间的程序（`ACCEPT FROM DATE` 等、`CURRENT-DATE`、`WHEN-COMPILED`、`SECONDS-PAST-MIDNIGHT`）在那里以解释器的消息结束。让停住的时间前进的 `tick` 被拒绝（测试 `description_without_sql_files_or_stop_docs_using_input`，T0461）。
   - 测试：`files_which_the_description_places_docs_using_input`（`crates/cobaltite-java/tests/files_and_calls.rs`），在解释器和 Java 中运行相同的程序（T0479）。
 - 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
@@ -232,7 +233,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 段号从 50 起的段的每个段落，在控制从另一个段进来时（通过 `PERFORM`、`GO TO` 或从前一个段的末尾）更新它的 `GO TO`，并把自己的段号放进去；其他段落放 0。
   - 从被执行的内容返回的控制回到原来的段，不更新它，与解释器相同。
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
-- **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。main 在程序开始之前读取描述（因此即使没有 `EXEC SQL`，运行时也带有 `CobolDescription`），Java 在那里拒绝该键，此时什么都还没有执行。只考虑一起翻译的程序：单独翻译并被调用的程序在有描述时仍会等待一行（docs/todo.md）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
+- **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`，T0461）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
 - **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。
 
 ### 程序和调用
@@ -249,7 +250,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **含区位数的参数**（单独的或在组项中）是 `Cobol.Area`，因为程序被调用时实参中不一定是数，`BY CONTENT` 的副本也可能只填满其中一部分。只有在程序读参数的地方才读它的字节，所以不是数的数在那里按 `run.invalid-zoned` 结束程序，与解释器相同。
 - **含压缩十进制数的参数**出于同样的原因也是 `Cobol.Area`：传给 `CALL` 的无 `VALUE` 数据项的字节由 `run.data-without-value` 决定，Micro Focus 下是空格（`DEFAULTBYTE"32"`，HRCDRHCDIR2L），不是压缩十进制数。只有当程序在每条路径上、在可能读它们或结束之前都把数存入它们的全部时（`assigned.rs` 中的 `sets_parameter_first`），它们才保持为字段：这时 `CALL` 根本不把实参的字节交给它们，只取回程序存入的值。调用方的这种数据项本身也在区域中，像区位数一样原样交出它的字节。测试：`tests/micro_focus.rs` 中的 `packed_without_value`。
 - **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。
-- **不在给出的程序中的字面量名字的 CALL**：与没有描述该程序的输入描述时 `cobaltite run` 的做法相同（`calls.rs` 的 `not_given`）：有 `ON EXCEPTION` 或 `ON OVERFLOW` 时执行它，否则运行以 "there is no program" 结束。在此之前，与解释器的 `check_known` 相同，若传递的项含有未知的字节（输入描述只给出一部分的参数，或 EXEC SQL 留下的字节），就结束运行。含 EXEC SQL 或参数的程序带输入描述运行时（Java 中输入描述不能描述调用），也与解释器相同，在那里以 "there is no program …, and nothing about it in the description of the input" 结束运行。翻译会给出注释，因为输入描述可能描述该程序。IMS（`CBLTDLI`、`AIBTDLI`）和 IBM MQ（`MQ...`）的调用被拒绝。
+- **不在给出的程序中的字面量名字的 CALL**：与没有描述该程序的输入描述时 `cobaltite run` 的做法相同（`calls.rs` 的 `not_given`）：有 `ON EXCEPTION` 或 `ON OVERFLOW` 时执行它，否则运行以 "there is no program" 结束。在此之前，与解释器的 `check_known` 相同，若传递的项含有未知的字节（输入描述只给出一部分的参数，或 EXEC SQL 留下的字节），就结束运行。程序带输入描述运行时（Java 中输入描述不能描述调用，`calls` 被拒绝），与解释器相同，即使有 `ON EXCEPTION` 也在那里以 "there is no program …, and nothing about it in the description of the input" 结束运行。项中的名字不是任何给出的程序时，`CALL` 也是如此（T0461；测试 `description_without_sql_files_or_stop_docs_using_input`）。翻译会给出注释，因为输入描述可能描述该程序。IMS（`CBLTDLI`、`AIBTDLI`）和 IBM MQ（`MQ...`）的调用被拒绝。
 - IBM 的**带字面量和 NODYNAM 的 CALL**：程序的类在 `calledDynamically` 中保存它是如何被调用的，只要程序还在。既这样调用又被动态调用的程序会存在两份，发生这种情况时被拒绝（报错）。
 - 对一起给出的程序的 `CALL`，其 **ON EXCEPTION** 被省略，并带一条注释：这些程序都在。
 - **CANCEL** 生成一个新对象。在此之前用 `closeFiles()` 关闭程序的文件。如果名字在数据项中，它是一个 `switch`，与 `CALL` 相同。
@@ -424,4 +425,4 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 它们需要 JDK（17 或更新）。将 `COBALTITE_COBC` 设为 `cobc` 的路径时，带注释 `AGAIN` 的程序会与 GnuCOBOL 比较；没有它时，这些程序被略过。
 
-`COBALTITE_NIST_JAVA=1` 使 `apps/cobaltite-cli/tests/nist.rs` 也翻译 COBOL 85 测试套件的程序，并将其报告与 `cobaltite run` 的报告比较；见该文件开头。
+`COBALTITE_NIST_JAVA=1` 使 `apps/cobaltite-cli/tests/nist.rs` 也翻译 COBOL 85 测试套件的程序，并将其报告与 `cobaltite run` 的报告比较；见该文件开头。带输入描述的程序通过 `COBALTITE_INPUT` 得到描述；NC214M 的描述让日期和时间停住（`now`），所以显示它们的报告也整体比较（T0461）。

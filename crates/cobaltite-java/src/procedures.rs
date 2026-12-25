@@ -553,6 +553,11 @@ impl Translator<'_> {
             out.push(format!("        {name}();"));
             self.fields.start_local_storage = Some(name);
         }
+        // A program which is not in another one can be started without the main of a translated program, as by Java
+        // code: it reads the description of the input before its first statement, as main does (T0461).
+        if self.world.parents[self.id].is_none() {
+            out.push("        Cobol.describe();".into());
+        }
         let mut start = None;
         if !self.units[0].jumps && !self.units[0].is_empty {
             let lines = self.unit_body(0);
@@ -946,25 +951,11 @@ impl Translator<'_> {
         if all.map(|(o, _)| o).any(is_sql) {
             out.push("        CobolSql.needsDescription();".into());
         }
-        // STOP with a literal waits for the operator only without a description of the input: it is read before
-        // the program starts, so that what Java refuses of it is refused before anything is executed.
-        let pauses = |o: &cobaltite_ir::Operation| matches!(o, cobaltite_ir::Operation::Pause { .. });
-        let all = self.world.all.iter().flat_map(|(_, l)| &l.blocks).flat_map(|b| &b.operations);
-        if all.map(|(o, _)| o).any(pauses) {
-            out.push("        if (CobolDescription.given()) {".into());
-            out.push("            CobolDescription.description();".into());
-            out.push("            Cobol.describedRun = true;".into());
-            out.push("        }".into());
-        }
-        // Where the files are, with a description of the input: as in cobaltite run, its `files` place them, and
-        // without `other-files` one which it does not place ends the run when it is opened
-        // (docs/using/input/README.md). It is read before the program starts, as above.
-        if has_files {
-            out.push("        if (CobolDescription.given()) {".into());
-            out.push("            Cobol.describedFiles = CobolDescription.description().files;".into());
-            out.push("            Cobol.describedOtherFiles = CobolDescription.description().hasOtherFiles;".into());
-            out.push("        }".into());
-        }
+        // A description of the input is read before the program starts whenever one is given, as cobaltite run reads
+        // it: what Java refuses of it is refused before anything is executed, and what it tells of STOP with a
+        // literal (no operator), of files (`files`, `other-files`) and of CALL (no program which it does not tell
+        // of) counts for every program of the run, also for those translated separately (`Cobol.describe`).
+        out.push("        CobolDescription.describe();".into());
         // CALL "SQLROWIDGET" (Pro*COBOL Programmer's Guide 10.2, 4-27): only then does the JDBC driver ask
         // for the ROWIDs of the rows which INSERT and UPDATE changed (CobolDatabase.java).
         let uses_rowid = self.world.all.iter().any(|(_, l)| {

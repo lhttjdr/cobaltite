@@ -553,9 +553,12 @@ fn how_functions_look() {
         assert!(c.source.contains(line), "{line}
 {}", c.source);
     }
+    // Its own code needs Functions only where a function has no exact result; the runtime of a program with a main
+    // has it anyway, as main reads the description of the input with the classes of EXEC SQL (T0461).
+    assert!(c.uses_functions);
+    assert!(!made("COMPUTE A = FUNCTION ABS(B) / I.").uses_functions);
     let names = |c| cobaltite_java::runtime(&[c]).iter().map(|r| r.0).collect::<Vec<_>>();
-    assert_eq!(names(c), ["Cobol", "Functions"]);
-    assert_eq!(names(made("COMPUTE A = FUNCTION ABS(B) / I.")), ["Cobol"]);
+    assert_eq!(names(c), ["CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "Cobol", "HexFloat", "Functions"]);
 }
 
 #[test]

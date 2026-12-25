@@ -677,6 +677,7 @@ Micro Focus では次のものも含みます：
 | `SEQUENTIAL` と `LINE SEQUENTIAL` ファイル。複数のレコードレイアウトを持つものも | ✔ |
 | `OPTIONAL` ファイル | ✔ インタプリタと同じ状態で。存在しないディレクトリについても |
 | 入力の記述があるときのファイルの場所（`files`、`other-files`） | ✔ `cobaltite run` と同じ：`files` が場所を示し、`other-files` がないと場所を示さないファイルを開くと `run` のメッセージで実行が終わります。プログラムの開始前に読み、`EXEC SQL` がなくても同じです（`files_which_the_description_places_docs_using_input`、T0479、[java.md](../../translation/java.md#exec-sql)） |
+| すべてのプログラムでの入力の記述（`COBALTITE_INPUT`） | ◐ 与えられていれば、`EXEC SQL`、ファイル、リテラル付き STOP がなくても `main` がプログラムの開始前に読み、Java が受け付けないキー（`accept`、`calls`、`switches`、`tick` など）はそこで拒否する。そのとき与えられていないプログラムの `CALL` は、`ON EXCEPTION` があっても `run` と同じく実行を終える。日付と時刻はその `now`（止まった時刻か `"computer"`）で、それがなければ日付や時刻を求めると `run` と同じく実行を終える。その `main` を通らずに始めたプログラムは最初の文の前に読む（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`、T0461、[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL について `READ PREVIOUS` と `UNLOCK` |

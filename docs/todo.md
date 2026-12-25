@@ -473,21 +473,11 @@ refused with an error. Still missing, with what is probably needed most first:
   `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
-  - Programs which need `--input` or `--debugging` are not tried:
-    - `--debugging` (the DB programs): Java has no switch for `USE FOR DEBUGGING`, whose sections are left out. The
-      IR puts the calls of the sections inside the statements (`End::Debug` after `Condition::Debugging`), which the
-      translation, by statements, does not have places for yet (T0371).
-    - `--input`: the CM programs, whose communication module Java refuses anyway, and DB205A (T0461).
-  - A program without `EXEC SQL`, parameters or files does not read the description of the input
-    (`COBALTITE_INPUT`), so it neither uses nor refuses what it has: `CALL` of a program which is not given
-    goes on as without one (`calls.rs`, where the interpreter looks in the description and ends the run if
-    nothing there tells of the program), and its keys which Java refuses (`accept`, `calls`, …) are not
-    refused. Only STOP with a literal (T0029) and files (T0479) make it read there. Needs main to read the description whenever
-    one is given, and `CobolDescription` in every run (T0461).
-  - STOP with a literal in a program translated separately from the one which starts the run waits for a line
-    of the standard input, and such a program opens its files by their names, also with a description of the input: only main of the programs translated together
-    reads it (`Cobol.describedRun`, `Cobol.describedFiles`, procedures.rs). Same fix as the item above (T0461).
-  - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits (T0461).
+  - Programs which need `--debugging` (the DB programs) are not tried: Java has no switch for `USE FOR DEBUGGING`,
+    whose sections are left out. The IR puts the calls of the sections inside the statements (`End::Debug` after
+    `Condition::Debugging`), which the translation, by statements, does not have places for yet (T0371).
+  - Programs which need `--input` get the description in `COBALTITE_INPUT`; the CM programs and DB205A are refused
+    for their communication module, which Java does not have (T0461).
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`; T0030). After a `PERFORM` only what may be unset
     before it counts, and numbers which are only used by their values are fields anyway; of the
@@ -514,7 +504,7 @@ refused with an error. Still missing, with what is probably needed most first:
 - The file handler configuration file of Micro Focus (EXTFH, `extfh.cfg`) is read by `run` and compiled programs
   (dialects/compatibility/execution.md, "The file handler configuration of Micro Focus"), but not by the translated
   Java: it needs the same reading in the Java runtime, or a refusal when one is there, after finding whether JVM COBOL
-  reads it (T0461; found by T0416).
+  reads it (T0572; found by T0416).
 
 ## Before publishing
 

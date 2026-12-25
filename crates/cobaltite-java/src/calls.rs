@@ -513,12 +513,10 @@ impl<'a> Translator<'a> {
             }
         }
         // With a description of the input the interpreter looks there next (`call_described`), and ends the run if
-        // nothing there tells of the program (`Calls::next` of cobaltite-description, given.rs); Java refuses a
-        // description which tells of calls, and reads one only where the program has EXEC SQL or parameters.
-        if has_sql || self.tracks_unknown() {
-            let text = crate::encoded::quoted_text(&format!("there is no program {called:?}, and nothing about it in the description of the input"));
-            self.method.line(format!("if (CobolDescription.given()) throw new IllegalStateException({text});"));
-        }
+        // nothing there tells of the program (`Calls::next` of cobaltite-description, given.rs), also with ON
+        // EXCEPTION; Java refuses a description which tells of calls (`calls`), and main reads one whenever it is given.
+        let text = crate::encoded::quoted_text(&format!("there is no program {called:?}, and nothing about it in the description of the input"));
+        self.method.line(format!("if (CobolDescription.given()) throw new IllegalStateException({text});"));
         self.note(format!(
             "CALL of {called}, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it"
         ));
@@ -796,12 +794,20 @@ impl<'a> Translator<'a> {
         }
         // [MF] Or a class extension, whose CALL registers its methods (17.3).
         let extensions = if is_pointer { Vec::new() } else { self.extensions() };
+        // With a description of the input a program which is not among them ends the run, also with ON EXCEPTION, as
+        // in `not_given`; the name as the interpreter writes it (`{name:?}`, `CobolSql.debug`).
+        let undescribed = (!is_pointer).then(|| {
+            format!("if (CobolDescription.given()) throw new IllegalStateException(\"there is no program \" + CobolSql.debug(Cobol.charsOfUtf8({shown})) + \", and nothing about it in the description of the input\");")
+        });
         let reach = match &other {
             Some(_) => {
                 self.method.open("default ->");
                 if !extensions.is_empty() {
                     let with_items = !call.arguments.is_empty() || call.returning.is_some();
                     self.method.open(&format!("if (!Cobol.Objects.register(Cobol.charsOfUtf8({shown}), {with_items}, {}))", extensions.join(", ")));
+                }
+                if let Some(line) = &undescribed {
+                    self.method.line(line.clone());
                 }
                 let reach = self.phrase(other.as_ref());
                 if !extensions.is_empty() {
@@ -814,15 +820,27 @@ impl<'a> Translator<'a> {
                 let with_items = !call.arguments.is_empty() || call.returning.is_some();
                 self.method.open("default ->");
                 self.method.open(&format!("if (!Cobol.Objects.register(Cobol.charsOfUtf8({shown}), {with_items}, {}))", extensions.join(", ")));
+                if let Some(line) = &undescribed {
+                    self.method.line(line.clone());
+                }
                 self.method.line(fail("is not among the programs"));
                 self.method.close("");
                 self.method.close("");
                 Reach::Yes
             }
-            None => {
-                self.method.line(format!("default -> {}", fail("is not among the programs")));
-                Reach::Yes
-            }
+            None => match &undescribed {
+                Some(line) => {
+                    self.method.open("default ->");
+                    self.method.line(line.clone());
+                    self.method.line(fail("is not among the programs"));
+                    self.method.close("");
+                    Reach::Yes
+                }
+                None => {
+                    self.method.line(format!("default -> {}", fail("is not among the programs")));
+                    Reach::Yes
+                }
+            },
         };
         self.method.switches -= 1;
         self.method.close("");
