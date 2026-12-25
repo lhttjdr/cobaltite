@@ -10,7 +10,7 @@ use odbc_sys::{
     Pointer, SqlDataType, SqlReturn, ULen, NULL_DATA,
 };
 
-use super::{Column, ColumnKind, Diagnostic, Called, Odbc, OdbcError, Odbced, Param};
+use super::{Called, Changes, Column, ColumnKind, Diagnostic, Odbc, OdbcError, Odbced, Param};
 
 /// The parameters of a statement, which the driver reads from where they are bound.
 struct Bound {
@@ -27,14 +27,38 @@ struct Cursor {
 
 pub struct Driver {
     environment: Handle,
+    /// The kind of `[database]`, which tells whether the server can be asked what a transaction
+    /// changed (`Driver::wrote`).
+    server: crate::Server,
     connections: HashMap<String, HDbc>,
     current: Option<String>,
     cursors: HashMap<String, Cursor>,
     /// The connections in autocommit mode.
     autocommits: HashSet<String>,
-    /// The connections where a statement which changes rows or definitions ran without
-    /// autocommit since the last COMMIT or ROLLBACK.
-    pending: HashSet<String>,
+    /// The connections where a statement ran without autocommit since the last COMMIT or
+    /// ROLLBACK, with what the statements said they changed (`Odbc::changes`).
+    touched: HashMap<String, Changes>,
+}
+
+/// SQL_NO_TOTAL of SQLGetData: the length of what is left is not known.
+const NO_TOTAL: Len = -4;
+
+/// How many bytes of the buffer of a call of SQLGetData which returned `r` (SQL_SUCCESS 0 or
+/// SQL_SUCCESS_WITH_INFO 1) with `indicator` are data, without the NUL at the end, and whether
+/// more comes in the next call. A length which fits is that of the indicator, also with
+/// SUCCESS_WITH_INFO of another warning; a longer one, and SQL_NO_TOTAL with SUCCESS_WITH_INFO,
+/// are data truncated (01004), which fill the buffer but its NUL and go on in the next call;
+/// SQL_NO_TOTAL with SQL_SUCCESS is all of the data, up to its NUL ("SQLGetData", ODBC 3
+/// reference: the driver NUL-terminates character data). Another negative length is refused.
+fn got(r: i16, indicator: Len, buffer: &[u8]) -> Result<(usize, bool), String> {
+    let room = buffer.len() - 1;
+    match indicator {
+        n if (0..=room as Len).contains(&n) => Ok((n as usize, r == 1)),
+        n if n > room as Len => Ok((room, true)),
+        NO_TOTAL if r == 1 => Ok((room, true)),
+        NO_TOTAL => Ok((buffer[..room].iter().position(|&b| b == 0).unwrap_or(room), false)),
+        n => Err(format!("the driver gave the length {n} for a column, which is neither a length, SQL_NULL_DATA nor SQL_NO_TOTAL")),
+    }
 }
 
 fn succeeded(r: SqlReturn) -> bool {
@@ -81,7 +105,7 @@ fn text(t: &str) -> Vec<u8> {
 const NTS: i32 = -3;
 
 impl Driver {
-    pub fn new() -> Result<Driver, String> {
+    pub fn new(server: crate::Server) -> Result<Driver, String> {
         let mut environment = Handle::null();
         // SAFETY: a new environment handle, which is freed in `drop`.
         unsafe {
@@ -94,7 +118,7 @@ impl Driver {
                 return Err("the driver manager of ODBC does not take ODBC 3".into());
             }
         }
-        Ok(Driver { environment, connections: HashMap::new(), current: None, cursors: HashMap::new(), autocommits: HashSet::new(), pending: HashSet::new() })
+        Ok(Driver { environment, server, connections: HashMap::new(), current: None, cursors: HashMap::new(), autocommits: HashSet::new(), touched: HashMap::new() })
     }
 
     /// A statement handle of the current connection.
@@ -108,6 +132,49 @@ impl Driver {
             return Err(OdbcError::Driver(diagnostics(HandleType::Dbc, dbc.as_handle())));
         }
         Ok((handle.as_hstmt(), name))
+    }
+
+    /// A statement ran at this connection: without autocommit it may have changed something.
+    fn touch(&mut self, connection: &str) {
+        if !self.autocommits.contains(connection) {
+            self.touched.entry(connection.to_string()).or_insert(Changes::Maybe);
+        }
+    }
+
+    /// Whether the transaction of the connection of this name wrote anything, as the server says:
+    /// PostgreSQL gives a transaction its id when it first writes, which txid_current_if_assigned
+    /// gives, NULL before (PostgreSQL 10 and later). `None` when the server cannot be asked, or the
+    /// question failed, as in a transaction which an error aborted.
+    fn wrote(&self, name: &str) -> Option<bool> {
+        if self.server != crate::Server::PostgreSql {
+            return None;
+        }
+        let dbc = *self.connections.get(name)?;
+        let mut handle = Handle::null();
+        // SAFETY: a statement handle of an open connection, freed before it returns; the buffer
+        // is as long as is passed.
+        unsafe {
+            if !succeeded(odbc_sys::SQLAllocHandle(HandleType::Stmt, dbc.as_handle(), &mut handle)) {
+                return None;
+            }
+            let statement = handle.as_hstmt();
+            let t = text("SELECT CASE WHEN txid_current_if_assigned() IS NULL THEN 0 ELSE 1 END");
+            let mut answer = None;
+            if succeeded(odbc_sys::SQLExecDirect(statement, t.as_ptr(), NTS)) && succeeded(odbc_sys::SQLFetch(statement)) {
+                let mut buffer = [0u8; 8];
+                let mut indicator: Len = 0;
+                let r = odbc_sys::SQLGetData(statement, 1, CDataType::Char, buffer.as_mut_ptr() as Pointer, buffer.len() as Len, &mut indicator);
+                if r.0 == 0 && indicator == 1 {
+                    answer = match buffer[0] {
+                        b'0' => Some(false),
+                        b'1' => Some(true),
+                        _ => None,
+                    };
+                }
+            }
+            let _ = odbc_sys::SQLFreeHandle(HandleType::Stmt, handle);
+            answer
+        }
     }
 
     /// Binds the parameters, which stay where they are until the statement is freed.
@@ -233,6 +300,13 @@ impl Odbc for Driver {
         for c in cursors {
             self.close(&c);
         }
+        // What it has not committed is rolled back first, which the caller has decided (USQ058).
+        if self.touched.contains_key(name) {
+            // SAFETY: an open connection.
+            let r = unsafe { odbc_sys::SQLEndTran(HandleType::Dbc, dbc.as_handle(), CompletionType::Rollback) };
+            checked(r, HandleType::Dbc, dbc.as_handle())?;
+            self.touched.remove(name);
+        }
         // SAFETY: an open connection.
         let r = unsafe { odbc_sys::SQLDisconnect(dbc) };
         let done = checked(r, HandleType::Dbc, dbc.as_handle())?;
@@ -240,7 +314,6 @@ impl Odbc for Driver {
         let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Dbc, dbc.as_handle()) };
         self.connections.remove(name);
         self.autocommits.remove(name);
-        self.pending.remove(name);
         if self.current.as_deref() == Some(name) {
             self.current = None;
         }
@@ -249,9 +322,7 @@ impl Odbc for Driver {
 
     fn execute(&mut self, text: &str, params: &[Param]) -> Odbced<Called> {
         let (statement, connection, _bound, mut done) = self.executed(text, params)?;
-        if !self.autocommits.contains(&connection) {
-            self.pending.insert(connection);
-        }
+        self.touch(&connection);
         if !done.no_data {
             let mut rows: Len = -1;
             // SAFETY: an executed statement.
@@ -293,6 +364,7 @@ impl Odbc for Driver {
             }
             kinds.push(ColumnKind::of_sql_type(sql_type.0));
         }
+        self.touch(&connection);
         self.cursors.insert(cursor.to_string(), Cursor { statement, connection, kinds, _params: bound });
         Ok(done)
     }
@@ -324,14 +396,9 @@ impl Odbc for Driver {
                             null = true;
                             break;
                         }
-                        // Without the NUL at the end: the length of the indicator when it fits,
-                        // also with SUCCESS_WITH_INFO of another warning; all of the buffer but
-                        // the NUL when the rest comes in the next call (01004) or the length is
-                        // not known.
-                        let room = buffer.len() - 1;
-                        let got = if (0..=room as Len).contains(&indicator) { indicator as usize } else { room };
-                        value.extend_from_slice(&buffer[..got]);
-                        if r.0 == 0 {
+                        let (n, more) = got(r.0, indicator, &buffer).map_err(OdbcError::Refused)?;
+                        value.extend_from_slice(&buffer[..n]);
+                        if !more {
                             break;
                         }
                     }
@@ -364,14 +431,23 @@ impl Odbc for Driver {
         // SAFETY: an open connection.
         let r = unsafe { odbc_sys::SQLEndTran(HandleType::Dbc, dbc.as_handle(), how) };
         let done = checked(r, HandleType::Dbc, dbc.as_handle())?;
-        self.pending.remove(&name);
+        self.touched.remove(&name);
         Ok(done)
     }
 
-    fn pending(&self) -> Vec<String> {
-        let mut names: Vec<String> = self.pending.iter().cloned().collect();
-        names.sort();
-        names
+    fn changed(&mut self) {
+        if let Some(name) = self.current.clone().filter(|n| !self.autocommits.contains(n)) {
+            self.touched.insert(name, Changes::Surely);
+        }
+    }
+
+    fn changes(&self, name: &str) -> Option<Changes> {
+        let said = *self.touched.get(name)?;
+        match self.wrote(name) {
+            Some(true) => Some(Changes::Surely),
+            Some(false) => None,
+            None => Some(said),
+        }
     }
 }
 
@@ -391,5 +467,28 @@ impl Drop for Driver {
             }
             let _ = odbc_sys::SQLFreeHandle(HandleType::Env, self.environment);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The bytes of a call of SQLGetData by its return and its length ("SQLGetData" of the ODBC 3
+    /// reference): a length which fits; one longer than the buffer, and SQL_NO_TOTAL with
+    /// SQL_SUCCESS_WITH_INFO (01004), fill the buffer but its NUL and go on; SQL_NO_TOTAL with
+    /// SQL_SUCCESS is all of the data, up to its NUL; another negative length is refused.
+    /// psqlODBC gives the length of a text, so SQL_NO_TOTAL is tested here.
+    #[test]
+    fn lengths_of_sqlgetdata_with_sql_no_total() {
+        let mut buffer = [0u8; 8];
+        buffer[..3].copy_from_slice(b"abc");
+        assert_eq!(got(0, 3, &buffer), Ok((3, false)));
+        assert_eq!(got(1, 3, &buffer), Ok((3, true)));
+        assert_eq!(got(1, 20, &buffer), Ok((7, true)));
+        assert_eq!(got(1, NO_TOTAL, &buffer), Ok((7, true)));
+        assert_eq!(got(0, NO_TOTAL, &buffer), Ok((3, false)));
+        assert_eq!(got(0, NO_TOTAL, b"abcdefgh"), Ok((7, false)));
+        assert_eq!(got(0, -7, &buffer), Err("the driver gave the length -7 for a column, which is neither a length, SQL_NULL_DATA nor SQL_NO_TOTAL".into()));
     }
 }

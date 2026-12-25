@@ -93,6 +93,17 @@ pub struct Column {
     pub kind: ColumnKind,
 }
 
+/// What the statements of a connection without autocommit changed since its last COMMIT or ROLLBACK
+/// ([`Odbc::changes`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Changes {
+    /// Statements ran which may have changed rows without saying so, a query or an UPDATE or DELETE
+    /// of no row, and the server cannot be asked whether they did.
+    Maybe,
+    /// Rows or definitions were changed: the statements said so, or the server did.
+    Surely,
+}
+
 /// The driver manager, with the connections of the program: each by its name, the one of the
 /// last CONNECT the current one, at which the statements are executed.
 pub trait Odbc {
@@ -106,7 +117,10 @@ pub trait Odbc {
     fn names(&self) -> Vec<String>;
     /// The name of the current connection, if there is one.
     fn current(&self) -> Option<String>;
-    /// Disconnects the connection of this name, with its cursors.
+    /// Disconnects the connection of this name, with its cursors. What it has not committed is rolled
+    /// back first, as a driver may refuse to disconnect with a transaction open (SQLSTATE 25000 of
+    /// SQLDisconnect in the ODBC 3 reference): the caller decides before, by [`Odbc::changes`],
+    /// whether that may be done (the point USQ058).
     fn disconnect(&mut self, name: &str) -> Odbced<Called>;
     /// A statement which is not a query, with a `?` for each parameter.
     fn execute(&mut self, text: &str, params: &[Param]) -> Odbced<Called>;
@@ -120,24 +134,29 @@ pub trait Odbc {
     fn close(&mut self, cursor: &str);
     /// SQLEndTran of the current connection: COMMIT, or ROLLBACK.
     fn end(&mut self, commit: bool) -> Odbced<Called>;
-    /// The connections where a statement which changes rows or definitions ran without autocommit
-    /// since the last COMMIT or ROLLBACK.
-    fn pending(&self) -> Vec<String>;
+    /// Marks the current connection as one where rows or definitions were changed: an INSERT, UPDATE
+    /// or DELETE which changed rows, or a definition. Nothing for a connection in autocommit mode.
+    fn changed(&mut self);
+    /// What the statements of the connection of this name may have changed which no COMMIT or
+    /// ROLLBACK ended, `None` for nothing: what the server says when it can be asked (PostgreSQL),
+    /// else what the statements said. Each statement which ran without autocommit since the last
+    /// COMMIT or ROLLBACK may have changed something, as a query can call a function which writes
+    /// and an UPDATE or DELETE of no row can fire a trigger.
+    fn changes(&self, name: &str) -> Option<Changes>;
 }
 
 /// The driver manager for `[database]` of an ODBC kind.
 pub fn open(d: &Database) -> Result<Box<dyn Odbc>, String> {
-    let _ = d;
-    driver()
+    driver(d.server)
 }
 
 #[cfg(feature = "odbc")]
-fn driver() -> Result<Box<dyn Odbc>, String> {
-    Ok(Box::new(driver::Driver::new()?))
+fn driver(server: crate::Server) -> Result<Box<dyn Odbc>, String> {
+    Ok(Box::new(driver::Driver::new(server)?))
 }
 
 #[cfg(not(feature = "odbc"))]
-fn driver() -> Result<Box<dyn Odbc>, String> {
+fn driver(_: crate::Server) -> Result<Box<dyn Odbc>, String> {
     Err("not supported: the description of the input has a database of OpenESQL through ODBC, but this was built without ODBC (the cargo feature \"odbc\")".into())
 }
 
@@ -424,6 +443,26 @@ pub fn connect_form(text: &str, host: HostText<'_>, default: Option<&str>, serve
     Ok(Connect::To { connection, name: name.unwrap_or_else(|| "DEFAULT".into()), returning })
 }
 
+/// What connections have which no COMMIT or ROLLBACK ended ([`Odbc::changes`]), for the messages
+/// of the points USQ055 and USQ058: changes, and statements which may have made some.
+pub fn uncommitted(pending: &[(String, Changes)]) -> String {
+    let of = |changes: Changes| pending.iter().filter(|(_, c)| *c == changes).map(|(n, _)| n.as_str()).collect::<Vec<_>>();
+    let on = |names: &[&str]| format!("on the connection{} {}", if names.len() > 1 { "s" } else { "" }, names.join(", "));
+    let mut parts = Vec::new();
+    let surely = of(Changes::Surely);
+    if !surely.is_empty() {
+        parts.push(format!("changes which no COMMIT or ROLLBACK ended, {}", on(&surely)));
+    }
+    let maybe = of(Changes::Maybe);
+    if !maybe.is_empty() {
+        parts.push(format!(
+            "statements which no COMMIT or ROLLBACK ended and which may have changed rows, {}, as a query can call a function which writes and an UPDATE or DELETE of no row can fire a trigger, and that server cannot be asked whether they did",
+            on(&maybe)
+        ));
+    }
+    parts.join(", and ")
+}
+
 /// Why a statement which needs the default data source is refused without one.
 pub fn no_default() -> String {
     "a CONNECT which names no data source, as [database] of the description of the input has no connect, the default data source".into()
@@ -479,6 +518,18 @@ mod tests {
         assert!(e.starts_with("not supported: SQLSTATE IM001 of class IM") && e.contains("fne1742952527671"), "{e}");
         let e = warning_of(&[d("42000", "odd")]).unwrap_err();
         assert!(e.contains("SQL_SUCCESS_WITH_INFO of the driver with SQLSTATE 42000, which is not of a warning"), "{e}");
+    }
+
+    /// The connections of the messages of USQ055 and USQ058, by what they may have changed; the
+    /// places are tested with PostgreSQL (`a_run_which_ends_in_a_transaction_through_odbc_usq055`,
+    /// `connect_reset_with_changes_through_odbc_usq058` of cobaltite-interp).
+    #[test]
+    fn uncommitted_of_the_connections_odbc_usq055() {
+        let c = |n: &str, c: Changes| (n.to_string(), c);
+        assert_eq!(uncommitted(&[c("C2", Changes::Surely)]), "changes which no COMMIT or ROLLBACK ended, on the connection C2");
+        assert_eq!(uncommitted(&[c("A", Changes::Surely), c("B", Changes::Surely)]), "changes which no COMMIT or ROLLBACK ended, on the connections A, B");
+        let both = uncommitted(&[c("A", Changes::Maybe), c("B", Changes::Surely)]);
+        assert!(both.starts_with("changes which no COMMIT or ROLLBACK ended, on the connection B, and statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection A, as a query"), "{both}");
     }
 
     #[test]

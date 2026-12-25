@@ -35,6 +35,12 @@ const NOT_YET: &[(&str, &str)] = &[
     ("not_done_through_odbc_yet_hrdbrhsqlo0b", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("picxbinding_through_odbc_ski1742952487030", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("what_a_run_changed_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("what_a_run_may_have_changed_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("a_failed_run_rolls_back_through_odbc_ibk1742952485065", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("connect_reset_with_changes_through_odbc_usq058", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("texts_of_minus_19701_and_19702_through_odbc_usq059", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("warnings_of_select_into_through_odbc_fne1742952527671", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     (
         "sqlrowidget_in_the_default_context_of_pro_cobol",
         "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",

@@ -24,9 +24,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 31);
+    assert_eq!(codes.len(), 33);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 21);
     assert_eq!(of("SQL").last(), Some(&"USQ054"));
@@ -47,12 +47,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054 and USQ055 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055, USQ058 and USQ059 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ058", "USQ059"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -189,5 +189,32 @@ fn a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065() {
             assert!(notice.text.contains("ibk1742952485065"), "{}", notice.text);
         }
         d => panic!("USQ055 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ058 and USQ059 of OpenESQL through ODBC (ledger T0509): CONNECT RESET of a connection with
+/// changes which no COMMIT or ROLLBACK ended, of which neither CONNECT (bcj1764777205979) nor
+/// DISCONNECT (iij1742952484981) speaks, and the text of SQLERRMC after -19701 or -19702, for which
+/// the page gives two each (hqm1742952528237). Refused by default; `measured` has no source (scope
+/// MF); `unguaranteed` takes the rollback and the text of the case, with a notice. The places are
+/// tested in crates/cobaltite-interp/tests/sql/cases.rs.
+#[test]
+fn connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237() {
+    for (code, value, page) in [("USQ058", "rollback", "iij1742952484981"), ("USQ059", "by-statement", "hqm1742952528237")] {
+        match registry().decide(code, &Policy::default()) {
+            Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+            d => panic!("{code} is accepted by default: {d:?}"),
+        }
+        match registry().decide(code, &policy(&format!("{code}=measured"))) {
+            Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+            d => panic!("{code} is accepted at measured: {d:?}"),
+        }
+        match registry().decide(code, &policy(&format!("{code}=unguaranteed"))) {
+            Decision::Accept { value: v, notice } => {
+                assert_eq!(v, value);
+                assert!(notice.text.contains(page), "{}", notice.text);
+            }
+            d => panic!("{code} is not accepted at unguaranteed: {d:?}"),
+        }
     }
 }

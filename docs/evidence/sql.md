@@ -650,6 +650,15 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - Database Connections (nbj1742952474252): the rollback of INIT is for an abnormal end; for an implicit connection "OpenESQL automatically disconnects from the data source when the program terminates", without saying whether the open transaction is committed or rolled back.
   - Visual COBOL 11.0 (Japanese): AUTOCOMMIT (HRDBRHSQLO06), ESQLVERSION (HRDBRHSQLO0K); TRANSACTION (GUID-89019343) gave no page on amc.rocketsoftware.co.jp.
   - Server Express 4.0 SP2 and Net Express 4.0 (`dbesql.htm`), Server Express 2.0 (`dbembe.htm`): only AUTOCOMMIT and ROLLBACK.
+- **`USQ058`, searched in T0509 (2026-12-25)**: what CONNECT RESET (or DISCONNECT) does with changes of its connection which no COMMIT or ROLLBACK ended. No page says it.
+  - CONNECT (bcj1764777205979 of Visual COBOL 12.0 for Linux/UNIX): "Resets (disconnects) the specified connection", nothing about the transaction.
+  - DISCONNECT (iij1742952484981 of Enterprise Developer 12.0; HRDBRHESQL0D of Visual COBOL 11.0, Japanese; `rhesql0d.htm` of Server Express 5.1 WrapPack 2): "Closes the connection(s) to a database. In addition, all cursors opened for that connection are automatically closed", nothing about the transaction.
+  - Database Connections (nbj1742952474252): the rollback of INIT=PROT is for an abnormal end only.
+  - Server Express 4.0 SP2 (`dbesql.htm`, `dbembe.htm`): the examples disconnect after COMMIT, or after an error, without saying what happens to the changes.
+  - SQLDisconnect in the ODBC 3 reference: with a transaction open the driver returns SQLSTATE 25000 and stays connected, or leaves it to the driver.
+- **`USQ059`, searched in T0509 (2026-12-25)**: which of the two texts of -19701 ("NULL connection name" or "Connection name not found") and of -19702 ("Connection name not found" or "Attempt to close non-existent connection") comes when. Every version gives both with "or", and no other page names them.
+  - SQLCODE Values: hqm1742952528237 (Visual COBOL and Enterprise Developer 12.0 messages), dxt1743377759522 (10.0), dnw1743705313671 (9.0), HRDBRHESQL17 (Visual COBOL 3.0, 5.0 to 8.0; Enterprise Developer 7.0, 8.0), `rhesql17.htm` (Server Express 5.1 WrapPack 2).
+  - Server Express 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0 SP2 (`dbdata.htm`).
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

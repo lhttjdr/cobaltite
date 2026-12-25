@@ -438,16 +438,18 @@ impl<P> Session<P> {
     /// after the rollback; with `unguaranteed` the rollback is taken with a warning.
     pub fn odbc_ends(&mut self) -> Result<(), String> {
         let Some(db) = self.odbc.as_ref() else { return Ok(()) };
-        let pending = db.pending();
+        // What each connection may have changed, by what the server says or the statements said
+        // (`Odbc::changes`): an UPDATE or DELETE of no row is not a change for PostgreSQL, a
+        // query which called a function that writes is.
+        let mut names = db.names();
+        names.sort();
+        let pending: Vec<(String, odbc::Changes)> = names.into_iter().filter_map(|n| db.changes(&n).map(|c| (n, c))).collect();
         // Dropping the driver rolls back what is open and disconnects (`Drop` of odbc/driver.rs).
         self.odbc = None;
         if pending.is_empty() {
             return Ok(());
         }
-        let place = format!(
-            "not supported: the run ended with changes which no COMMIT or ROLLBACK ended, on the connection {}, which were rolled back, as no page of OpenESQL says what happens to them then",
-            pending.join(", ")
-        );
+        let place = format!("not supported: the run ended with {}, which were rolled back, as no page of OpenESQL says what happens to them then", odbc::uncommitted(&pending));
         match decide_at("USQ055", &self.odbc_levels) {
             Ok(Decision::Accept { notice, .. }) => {
                 cobaltite_rules::unspecified::note(&notice);

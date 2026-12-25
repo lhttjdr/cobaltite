@@ -297,6 +297,9 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝。
   - `RESET` 关闭其连接的游标。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同。
   - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以之后读取 SQLSTATE 的程序被拒绝。
+  - 页面为 -19701 和 -19702 各给出两个文本，没有说什么时候出现哪一个。之后读取 `SQLERRM` 的程序是点 `USQ059`：默认拒绝。`unguaranteed` 级别下，没有连接时的语句得到 "NULL connection name"，没有连接时的 `RESET` 得到 "Attempt to close non-existent connection"。测试 `texts_of_minus_19701_and_19702_through_odbc_usq059`。
+    - 各版本都用 "or" 并列两个文本：Visual COBOL 12.0（hqm1742952528237）、3.0 和 5.0 到 10.0、Enterprise Developer 7.0 到 10.0、Server Express 2.0 到 5.1（[证据](../../evidence/sql.md)）。
+  - `RESET` 一个还有未被 `COMMIT` 或 `ROLLBACK` 结束的修改的连接，是点 `USQ058`：`CONNECT`（bcj1764777205979）和 `DISCONNECT`（iij1742952484981）都没有说这些修改被提交还是回滚。默认在断开任何连接之前拒绝；`unguaranteed` 级别下回滚这些修改，并给出它的警告。什么算修改，见下面的 `COMMIT`。测试 `connect_reset_with_changes_through_odbc_usq058`。
   - 形式 1 或 2 的数据源是 DSN，含 `=` 时是连接字符串。写成 `用户名.密码` 或 `用户名/密码` 的用户给出连接字符串的关键字 `UID`（用户名）和 `PWD`（密码）。
   - 以 `CURRENT`、`DEFAULT` 和 `ALL` 为名称被拒绝：页面说它们 "are invalid"，但没有说程序得到什么。
   - 驱动程序拒绝的 `CONNECT` 被拒绝：页面对驱动程序的错误给出 -10000（fne1742952527671），又有 -19703 "Could not make connection"（hqm1742952528237），没有说它得到哪一个。
@@ -305,6 +308,9 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `COMMIT [WORK]` 和 `ROLLBACK [WORK]`。
   - 自动提交关闭，因为默认是 `NOAUTOCOMMIT`（见上文）。`AUTOCOMMIT`、`TRANSACTION=AUTO` 和 `ESQLVERSION=2.0` 以打开自动提交（`SQL_AUTOCOMMIT_ON`）的方式连接，驱动程序提交每条语句（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。测试 `autocommit_through_odbc_hrdbrhsqlo06`。
   - 运行结束时没有被 `COMMIT` 或 `ROLLBACK` 结束的修改被回滚。没有页面说正常结束时怎样，所以这是点 `USQ055`（[手册未规定的行为](../../unspecified-behaviour.md)）：默认级别下运行随后以它的错误结束，`unguaranteed` 级别下给出它的警告。测试 `a_run_which_ends_in_a_transaction_through_odbc_usq055`。
+  - 事务修改了什么，以 PostgreSQL 的回答为准：事务第一次写入时才得到事务号（`txid_current_if_assigned`）。所以没有匹配行的 `UPDATE` 或 `DELETE`、只读的查询不算修改，调用了写入函数的查询算修改。测试 `what_a_run_changed_through_odbc_usq055`。
+  - 其他种类不去询问。那里最后一次 `COMMIT` 或 `ROLLBACK` 之后的每条语句都可能修改了行：查询可以调用写入的函数，没有匹配行的 `UPDATE` 或 `DELETE` 可以触发触发器。这样的运行也是点 `USQ055`，消息会说这些语句可能修改了行。测试 `what_a_run_may_have_changed_through_odbc_usq055`。
+  - 失败的运行同样回滚：运行的会话结束时，驱动程序回滚还开着的事务。测试 `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE` 和 `TRUNCATE` 按原文发送，每个宿主变量换成 `?`。`SQLERRD(3)` 是 `INSERT`、`UPDATE` 和 `DELETE` 改变的行数。没有改变任何行（ODBC 的 SQL_NO_DATA）是 100 和 `02000`："No rows were processed"（hqm1742952528237）。测试 `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（向前，一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
@@ -312,11 +318,12 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。
   - 错误是 -10000，带 "The first error message returned by the ODBC call SQLError"（hqm1742952528237）：第一个错误记录给出消息和 SQLSTATE，跳过它前面的警告。没有错误的记录被拒绝。测试 `first_error_message_of_sqlerror_hqm1742952528237`。
   - 没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
+  - `SELECT INTO` 的警告是 1 加上它的 SQLSTATE，行照样放进宿主变量。psqlODBC 把函数发出的警告给成 `01000`。测试 `warnings_of_select_into_through_odbc_fne1742952527671`。
 - 宿主变量以文本交给驱动程序，NULL 由指示变量给出。`COMP-1` 或 `COMP-2` 宿主变量被拒绝，因为还没有以 `SQL_DOUBLE` 绑定。
   - `PIC X` 宿主变量按 `PICXBINDING` 发送（Visual COBOL 12.0 的 ski1742952487030，11.0 的 GUID-B62C5427）。`DEFAULT` 去掉末尾空格，全是空格时发送一个空格，作为定长数据（`SQL_CHAR`）。`PAD` 和 `FIXED` 保留空格，作为定长数据。`TRIM` 和 `VARIABLE` 与 `DEFAULT` 相同，但作为变长数据（`SQL_VARCHAR`）。`TRIMALL` 对全是空格的变量发送空字符串。测试 `picxbinding_through_odbc_ski1742952487030`。
   - 对 SQL Server，`DEFAULT` 在 SBCS 区域设置下发送定长数据，在 DBCS 区域设置下发送变长数据。描述没有给出区域设置，所以 `DEFAULT` 且 `kind = "sqlserver"` 时的 `PIC X` 宿主变量被拒绝。
   - 对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE`，与 `FETCH` 一样被拒绝：页面没有给出它的 SQLCODE。
-  - 长于 `SQLGetData` 缓冲区的值分段读取。列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的文本、日期、时间或时间戳由 OpenESQL 截断，这里尚未实现截断，所以被拒绝；对宿主变量过大的数字、给没有指示变量的宿主变量的 NULL 也被拒绝。二进制列和 `NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+  - 长于 `SQLGetData` 缓冲区的值分段读取，驱动程序给出长度 `SQL_NO_TOTAL` 时也一样；其他负的长度被拒绝（测试 `lengths_of_sqlgetdata_with_sql_no_total`）。列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的文本、日期、时间或时间戳由 OpenESQL 截断，这里尚未实现截断，所以被拒绝；对宿主变量过大的数字、给没有指示变量的宿主变量的 NULL 也被拒绝。二进制列和 `NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`INIT=PROT` 和 `INIT=P`；`AT`、SQLDA 和宿主表；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
 - 尚未实现、因而被拒绝：动态 SQL，`CALL` 和存储过程的其他语句，宿主表，可滚动游标和向前以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC`），语句前缀（尚未解析），二进制列和宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

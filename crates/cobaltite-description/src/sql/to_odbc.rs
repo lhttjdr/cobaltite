@@ -5,7 +5,7 @@
 //! which FETCH reads forward. The others are refused.
 
 use super::database::bound;
-use super::odbc::{self, Called, Column, ColumnKind, Connect, Diagnostic, OdbcError, Param, Reset};
+use super::odbc::{self, Called, Changes, Column, ColumnKind, Connect, Diagnostic, OdbcError, Param, Reset};
 use super::*;
 use crate::Datetime;
 use cobaltite_rules::options::PicxBinding;
@@ -200,6 +200,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let changes = ["INSERT", "UPDATE", "DELETE"].contains(&first);
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let called = db.execute(&t, &p);
+                // A definition, and an INSERT, UPDATE or DELETE which changed rows, changed
+                // something; one of no row only may have, by a trigger (`Odbc::changes`).
+                if let Ok(c) = &called {
+                    if !changes || !c.no_data && c.rows.is_some_and(|n| n > 0) {
+                        db.changed();
+                    }
+                }
                 let mut answer = self.called(s, called.clone(), None)?;
                 if let Ok(c) = called {
                     if changes {
@@ -319,6 +326,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if names.is_empty() {
                     return self.own_code(s, -19702, "Attempt to close non-existent connection");
                 }
+                // A connection with changes which no COMMIT or ROLLBACK ended: no page says whether
+                // CONNECT RESET commits them or rolls them back (CONNECT bcj1764777205979,
+                // DISCONNECT iij1742952484981, Database Connections nbj1742952474252), so this is
+                // the point USQ058, refused before any connection is reset; accepted, they are
+                // rolled back (`Odbc::disconnect`).
+                let db = self.session.odbc.as_deref().expect("it is opened");
+                let pending: Vec<(String, Changes)> = names.iter().filter_map(|n| db.changes(n).map(|c| (n.clone(), c))).collect();
+                if !pending.is_empty() {
+                    let place = format!("not supported: CONNECT RESET with {}, as no page of OpenESQL says whether CONNECT RESET commits or rolls them back: {text}", odbc::uncommitted(&pending));
+                    match self.decide("USQ058") {
+                        Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                        decision => return wrong(refused_at(decision, place)),
+                    }
+                }
                 let mut last = Ok(Called::default());
                 for n in names {
                     last = self.odbc().disconnect(&n);
@@ -376,6 +397,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn own_code(&self, s: &Sql<M::Place>, code: i32, message: &str) -> Done<Answer> {
         if self.program.uses.state {
             return wrong(format!("not supported: SQLSTATE after SQLCODE {code}, \"{message}\", for which the page gives no SQLSTATE (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text)));
+        }
+        // The page gives two texts for each of -19701 and -19702, and not which one comes when
+        // (hqm1742952528237; so too Server Express 2.0 to 5.1 and Visual COBOL 3.0, 5.0 to 10.0): the
+        // point USQ059 for a program which reads SQLERRM. Accepted, the text is that of the case:
+        // "NULL connection name" for a statement without a connection, "Attempt to close
+        // non-existent connection" for CONNECT RESET.
+        if self.program.uses.message && matches!(code, -19701 | -19702) {
+            let texts = if code == -19701 { "\"NULL connection name\" or \"Connection name not found\"" } else { "\"Connection name not found\" or \"Attempt to close non-existent connection\"" };
+            let place = format!("not supported: SQLERRMC after SQLCODE {code}, for which the page gives two texts, {texts}, and not which one comes when (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text));
+            match self.decide("USQ059") {
+                Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                decision => return wrong(refused_at(decision, place)),
+            }
         }
         Ok(Answer::of_database(None, Vec::new(), Ending { code, message: Some(message.into()), ..Ending::default() }))
     }

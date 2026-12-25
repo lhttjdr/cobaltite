@@ -279,5 +279,29 @@ values = ["rollback"]
 value = "rollback"
 why = "INIT=PROT rolls back at an abnormal end (ibk1742952485065) and OpenESQL disconnects at the end of the program (nbj1742952474252), but no page says that the changes are rolled back, rather than committed, when a run ends normally; ODBC leaves it to the driver"
 
+[USQ058]
+name = "unspecified.sql.openesql-connect-reset-in-transaction"
+class = "unknown"
+scope = "MF"
+what = "CONNECT RESET of OpenESQL through ODBC without AUTOCOMMIT of a connection with changes which no COMMIT or ROLLBACK ended; Cobaltite rolls them back"
+searched = "Visual COBOL 12.0 OpenESQL: CONNECT bcj1764777205979, DISCONNECT iij1742952484981 (Enterprise Developer 12.0), Database Connections nbj1742952474252, ROLLBACK gmp1742952484448, INIT ibk1742952485065; Visual COBOL 11.0 DISCONNECT HRDBRHESQL0D, AUTOCOMMIT HRDBRHSQLO06; Server Express 4.0 SP2 and Net Express 4.0 dbesql.htm, Server Express 2.0 dbembe.htm; SQLDisconnect of the ODBC 3 reference leaves a transaction to the driver (SQLSTATE 25000); docs/evidence/sql.md, points of EXEC SQL (ledger T0509)"
+values = ["rollback"]
+
+[USQ058.unguaranteed]
+value = "rollback"
+why = "the pages of CONNECT and DISCONNECT only say that the connection is reset and its cursors closed (bcj1764777205979, iij1742952484981), and SQLDisconnect of ODBC refuses a connection with a transaction open or leaves it to the driver; rolling back first is what INIT=PROT does at an abnormal end (ibk1742952485065)"
+
+[USQ059]
+name = "unspecified.sql.openesql-connection-error-text"
+class = "unknown"
+scope = "MF"
+what = "the text in SQLERRMC of OpenESQL after SQLCODE -19701 (\"NULL connection name\" or \"Connection name not found\") or -19702 (\"Connection name not found\" or \"Attempt to close non-existent connection\")"
+searched = "Visual COBOL and Enterprise Developer 12.0 messages: SQLCODE Values hqm1742952528237; Visual COBOL 3.0 and 5.0 to 8.0 HRDBRHESQL17, 9.0 dnw1743705313671, 10.0 dxt1743377759522; Enterprise Developer 7.0 to 10.0; Server Express 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0 SP2 dbdata.htm, 5.1 WrapPack 2 rhesql17.htm: each gives both texts with \"or\"; docs/evidence/sql.md, points of EXEC SQL (ledger T0509)"
+values = ["by-statement"]
+
+[USQ059.unguaranteed]
+value = "by-statement"
+why = "the page gives two texts for each code and not which one comes when (hqm1742952528237); Cobaltite gives \"NULL connection name\" for a statement without a connection and \"Attempt to close non-existent connection\" for CONNECT RESET without one, the text of each which names that case"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"
