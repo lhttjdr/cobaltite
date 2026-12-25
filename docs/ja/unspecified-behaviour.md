@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。288 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 31、`UCI` 43、`UDI` 48、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 2、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。297 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 31、`UCI` 43、`UDI` 49、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -284,6 +284,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI066` | `unspecified.directives.prexml-options` | unknown | MF | refuse |
 | `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
 | `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
+| `UDI069` | `unspecified.directives.basis-before-5` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -445,6 +446,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
+| `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
+| `USR004` | `unspecified.source.basis-text-name` | unknown | MF | refuse, unguaranteed |
+| `USR005` | `unspecified.source.basis-number-not-in-subject` | unknown | MF | refuse, unguaranteed |
+| `USR006` | `unspecified.source.basis-subject-out-of-order` | undefined | MF | refuse |
+| `USR007` | `unspecified.source.basis-lines-before-edit` | unknown | MF | refuse, unguaranteed |
+| `USR008` | `unspecified.source.basis-with-other-preprocessor` | unknown | MF | refuse, unguaranteed |
+| `USR009` | `unspecified.source.basis-sequence-error` | unknown | MF | refuse |
+| `USR010` | `unspecified.source.basis-without-statement` | unknown | MF | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |

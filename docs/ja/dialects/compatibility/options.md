@@ -442,7 +442,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `++INCLUDE` は言語リファレンスのとおり 8 桁目で受け付けます（HRLHLHCOMP0I、Visual COBOL 12.0 の HETE0En8QamYlmViTKEfDA）。`PANVALET` のページは A 領域または B 領域とするため（HRCDRHCDIR93、12.0 の J4cMXaAKOg3eOwXUuYa1dg）、注記行またはプログラムテキストの行頭で、ほかの桁にある `++INCLUDE` は取り込まず、メッセージに両方のページを示します。`PANVALET"1"` では注記行はメッセージを出しません。自由形式はページに記述がないため、どの桁でも拒否します（[evidence.md](../../evidence/micro-focus.md#micro-focus-include-column) を参照）。それ以外の場所では指令ではありません。
   - 既定の `PANVALET-INCLUDES-IN-COMMENTS` では、注記行の 8 桁目からの `++INCLUDE` も処理します（GUID-5E14B067）。
   - `PANVALET` と `LIBRARIAN` をともに指定すると、プログラムはメインフレームと互換性がないという警告を出します（HRCDRHCDIR93）。
-- `PREPROCESS(BASIS)` は拒否し、ソース中の `BASIS`、`INSERT`、`DELETE` も拒否します。BASIS 機構は別のソースファイルを行の順序番号で編集するもので（HRLHLHCOMP0C から 0F）、ここでは行いません。厳格モードは指令があればその構文を受け付けます。この機構は固定形式だけのもので（HRLHLHCOMP0C）、厳格モードはそれを検査しません。
+- ソースの外からの `PREPROCESS(BASIS)` は BASIS 機構を有効にし、前処理がそれを行います。ファイルは編集制御ファイルで、その `INSERT` と `DELETE` が 1 行目の指す編集元プログラムを編集します（HRLHLHCOMP0C 〜 0F、Visual COBOL 12.0 の VXx5lDb2L5_aJr7hhpO9UQ）。`$SET` では拒否します。BASIS 文は 1 行目でなければならないためです（HRLHLHCOMP0D）。指令がなければ `BASIS`、`INSERT`、`DELETE` は受け付けません。5.0 より前は点 `UDI069` です。規則とほかの点は [input](../../using/input/README.md#the-basis-mechanism) を参照。
 - `DB2`（EXEC SQL を DB2 LUW の呼び出しにする）、`PCOMP`（ユーザーのプログラムをプリコンパイラにする）、`XMLGEN`（XML Extensions 用の XML モデルファイル）、`HOSTRW`（ASA 文字付きの報告書作成のファイル）、`EXECSQL-FLAG`（EXEC 文を DB2 のプリプロセッサまたはコプロセッサのとおりに検査する）、`ACUOPT`（ACUCOBOL-GT のコンパイラのオプション）は、その理由で拒否します。既定の `NODB2`、`NOXMLGEN`、`NOHOSTRW`、`NOEXECSQL-FLAG` は受け入れます。
 
 `IGNOREEXEC` があると、手続き部の EXEC 文は注記になります（Visual COBOL 11.0 の GUID-BD48A3B0）。この指令がソースの外から来ても `$SET` から来ても、`NOIGNOREEXEC` までパーサが木から取り除きます。データ部の EXEC 文は残ります。ソース全体に効くほかの指令と同じく、最初のプログラムが始まった後にあれば拒否します。

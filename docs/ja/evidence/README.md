@@ -937,7 +937,7 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
 
 ## Micro Focus：BASIS メカニズム（T0483、2026-12-25）
 
-COBOL 3.2（HP による MPE/iX 5.0 向けの再版）から Visual COBOL 12.0 まで、Language Reference は BASIS メカニズムを同じように定義している。5.0 からは `PREPROCESS(BASIS)` が必要という一文が加わる。text-name がどのファイルを指すかは "a unique external file-name ... Lower case is translated into upper case" 以外に書いたページがなく、一連番号が存在しない場合や編集元プログラムの一連番号が昇順でない場合も書かれていない。結論と T0484 への作業：`.claude/ledger/tasks/T0483-mf-basis-research.md` の Result。T0484 と一緒にドキュメントへ移す。
+COBOL 3.2（HP による MPE/iX 5.0 向けの再版）から Visual COBOL 12.0 まで、Language Reference は BASIS メカニズムを同じように定義している。5.0 からは `PREPROCESS(BASIS)` が必要という一文が加わる。text-name がどのファイルを指すかは "a unique external file-name ... Lower case is translated into upper case" 以外に書いたページがなく、一連番号が存在しない場合や編集元プログラムの一連番号が昇順でない場合も書かれていない。結論（T0484 がこれに基づいて実装）と、定まらないまま残る点は [input](../using/input/README.md#the-basis-mechanism) を参照。
 
 各ページの内容（挙げた版はどれも同じ文）：
 

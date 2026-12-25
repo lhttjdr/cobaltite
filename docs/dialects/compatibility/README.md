@@ -203,7 +203,7 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 | 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
 
 - A sourced exception is a sentence which the level does not take on purpose, with the page that says why in its `known:` line:
-  - syntax which the page gives only with a directive (`OSVS`, `DOSVS`, `VSC2`, `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET`): the test checks that the level takes it after `$SET OSVS`;
+  - syntax which the page gives only with a directive (`OSVS`, `DOSVS`, `VSC2`, `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET`): the test checks that the level takes it after `$SET OSVS`; the BASIS mechanism itself is done with `PREPROCESS(BASIS)` from outside the source, before 5.0 as the point `UDI069` ([input](../../using/input/README.md#the-basis-mechanism));
   - a slip of the drawing which other pages correct, or a sentence which only the drawing makes and a rule forbids (as `INSERT` with its statements on one line, `BASIS`, `DELETE` and `INSERT` in free format, which the BASIS mechanism does not have, or `++INCLUDE` in free format, which has no column 8).
 - The gaps (open in [todo.md](../../todo.md)):
   - 3.0 and 4.0, 15 sentences: `STRING` without `DELIMITED` and `REWRITE … FROM` a literal, as the managed COBOL reference draws them (GUID-F9CE37EA, GUID-7FC564F6); strict mode goes by level and cannot tell managed code from native;

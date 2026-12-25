@@ -173,7 +173,7 @@ The other differences between these drawings and the grammar are written in the 
 - HRLHLHPDF209: `ASSIGN` and `FILE STATUS` are one clause for all files, as format 1 (HRLHLHPDF206IMG) has them without a box; `PASSWORD` needs OSVS, DOSVS or VSC2, which reserve it; and `LOCK MODE` and `SHARING` are not told apart by organization.
 - HRLHLHPDF20A and HRLHLHPDFX01: `APPLY` and `REMARKS` need the directives which reserve their words (HRLHLHARES01U005).
 - HRLHLHPDFX04: `STATIC` is reserved only for managed COBOL.
-- HRLHLHCOMP0D to HRLHLHCOMP0I: `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` need `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET` (HRLHLHCOMP0C, HRCDRHCDIRB7), with which they are taken (`(with …)`); `-INC` and `++INCLUDE` include their files, the BASIS mechanism is refused (compatibility.md, `LIBRARIAN` and `PANVALET`).
+- HRLHLHCOMP0D to HRLHLHCOMP0I: `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` need `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET` (HRLHLHCOMP0C, HRCDRHCDIRB7), with which they are taken (`(with …)`); `-INC` and `++INCLUDE` include their files, and with `PREPROCESS(BASIS)` from outside the source the BASIS mechanism edits the program; before 5.0 it is the point `UDI069` ([the BASIS mechanism](../../using/input/README.md#the-basis-mechanism)).
 
 **The concepts of the language (part 1) and the additional topics of part 3** (the report writer, debugging, segmentation, the double-byte characters, the extensions of object-oriented COBOL and of XML, and the other dialects), 77 diagrams, done and transcribed as specs, all 77 (2026-12-17). Changed by them:
 

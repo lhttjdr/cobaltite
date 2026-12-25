@@ -16,7 +16,7 @@ use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
+use crate::preprocessing::{BasisFindings, CopyInclude, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -600,6 +600,14 @@ impl CobolParser {
         }
         parse.done();
 
+        // [MF] Why the BASIS mechanism left nothing to compile (crate::preprocessing::basis): the program is the edit,
+        // which is not there, so these are the errors, and no "Failed to parse" after them.
+        let basis_errors = parse.source_mut().find_source::<BasisFindings>().map(|b| b.errors().to_vec()).unwrap_or_default();
+        accepts &= basis_errors.is_empty();
+        for (token, text) in basis_errors {
+            parse.messages().error(token, text);
+        }
+
         if !accepts && parse.messages().errors.is_empty() {
             let mut msg = String::from("Failed to parse.");
             if has_final_frame {
@@ -647,6 +655,9 @@ impl CobolParser {
         if !bad.is_empty() {
             let splitter = LineSplitter::for_source(file, text);
             bad_bytes = crate::bad_bytes::placed(splitter.with_column_rule(columns_for(&self.project, file, self.dialect)), text, bad);
+        }
+        if let Some(basis) = parse.source_mut().find_source::<BasisFindings>() {
+            bad_bytes.extend(basis.bad_bytes().iter().cloned());
         }
         if let Some(copy) = parse.source_mut().find_source::<CopyInclude>() {
             bad_bytes.extend(copy.bad_bytes().iter().cloned());
@@ -733,6 +744,10 @@ impl CobolParser {
         let mut preprocessing_problems = Vec::new();
         // The codes of the source and of the members, which the preprocessing stages noted.
         let source_bytes: SourceBytes = codes.borrow().clone();
+        // The warnings of the points of the BASIS mechanism which the policy accepted.
+        if let Some(basis) = source.find_source::<BasisFindings>() {
+            preprocessing_problems.extend(basis.notices().iter().cloned());
+        }
         if let Some(copy) = source.find_source::<CopyInclude>() {
             preprocessed_directives += copy.handled_directives().len();
             preprocessing_problems.extend(copy.problems().iter().cloned());

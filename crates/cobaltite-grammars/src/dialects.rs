@@ -104,6 +104,27 @@ pub struct Dialect {
     /// (T0411, GUID-69AC447D); see [`Dialect::with_unspecified`]. The reader and the parser read with it
     /// (`cobaltite_core::sources::line_endings::set_thread_cr_ends_lines`).
     pub cr_ends_lines: bool,
+    /// The levels which the policy gives the points of the BASIS mechanism of Micro Focus, met while the lines are
+    /// read (T0484); see [`Dialect::with_unspecified`].
+    pub basis_levels: BasisLevels,
+}
+
+/// The levels of the points of behaviour no manual settles which the BASIS mechanism of Micro Focus meets before
+/// any rules, while its preprocessing edits the subject program (T0484, docs/using/input/README.md#the-basis-mechanism):
+/// those of [`BASIS_POINTS`], in their order, each `refuse` unless the policy says otherwise.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BasisLevels(pub [cobaltite_rules::unspecified::Level; BASIS_POINTS.len()]);
+
+/// The points of [`BasisLevels`].
+pub const BASIS_POINTS: [&str; 9] = ["UDI069", "USR003", "USR004", "USR005", "USR006", "USR007", "USR008", "USR009", "USR010"];
+
+impl BasisLevels {
+    pub const REFUSE: BasisLevels = BasisLevels([cobaltite_rules::unspecified::Level::Refuse; BASIS_POINTS.len()]);
+
+    /// The level of `code`, one of [`BASIS_POINTS`]; `refuse` for any other.
+    pub fn of(&self, code: &str) -> cobaltite_rules::unspecified::Level {
+        BASIS_POINTS.iter().position(|c| *c == code).map_or(cobaltite_rules::unspecified::Level::Refuse, |i| self.0[i])
+    }
 }
 
 /// The directives of Micro Focus which change its reserved words, by the table of Visual
@@ -680,11 +701,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -1051,6 +1072,29 @@ impl Dialect {
         self.outside?.outside.iter().fold(None, |format, t| source_format_by(t, format))
     }
 
+    /// [MF] The preprocessors other than BASIS which the directives from outside the source name with PREPROCESS or
+    /// P, as written, after the last NOPREPROCESS (HRCDRHCDIR56): with PREPROCESS(BASIS) the BASIS mechanism then
+    /// meets the rule that a preprocessor handles it (prprep 17.3.3 of Object COBOL 4.1; HRPPRHPREP0F), see T0484.
+    pub fn other_preprocessors(&self) -> Vec<String> {
+        let mut found = Vec::new();
+        let Some(outside) = self.outside.filter(|_| self.name == "MF") else { return found };
+        for line in &outside.outside {
+            let parts = set_parts(line);
+            for (i, part) in parts.iter().enumerate() {
+                match (part, parts.get(i + 1)) {
+                    (SetPart::Name(n), Some(SetPart::Text(p) | SetPart::Parenthesized(p))) if n == "PREPROCESS" || n == "P" => {
+                        if !p.trim().eq_ignore_ascii_case("BASIS") {
+                            found.push(p.trim().to_string());
+                        }
+                    }
+                    (SetPart::Name(n), _) if n == "NOPREPROCESS" || n == "NOP" => found.clear(),
+                    _ => {}
+                }
+            }
+        }
+        found
+    }
+
     /// The format which a `$SET` of Micro Focus sets, if any: by SOURCEFORMAT, anywhere
     /// (HRCDRHCDIR63), and by DIALECT, whose directives set SOURCEFORMAT"FIXED" for all but ACU, RM,
     /// SAA1 and SAA2 (HRCDRHCDIR2P), in their order. DIALECT is only allowed in a `$SET` before
@@ -1392,6 +1436,10 @@ impl Dialect {
         // A file whose lines do not all end alike, or with a lone CR: in a dialect of Micro Focus, accepted, a lone CR
         // ends a line too, as on the page of SOURCEFORMAT"TERMINAL" (GUID-69AC447D, T0411).
         self.cr_ends_lines = self.name == "MF" && matches!(cobaltite_rules::unspecified::registry().decide("USR001", policy), cobaltite_rules::unspecified::Decision::Accept { .. });
+        // The points of the BASIS mechanism, which the preprocessing decides where it meets them (T0484).
+        for (i, code) in BASIS_POINTS.iter().enumerate() {
+            self.basis_levels.0[i] = policy.level_of(code, cobaltite_rules::unspecified::registry().point(code));
+        }
         self
     }
 

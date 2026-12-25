@@ -168,7 +168,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 | 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
 
 - 有出处的例外是级别有意不接受的句子，其 `known:` 行写明说明原因的页面：
-  - 页面只在某个指令（`OSVS`、`DOSVS`、`VSC2`、`PREPROCESS(BASIS)`、`LIBRARIAN` 或 `PANVALET`）下才有的语法：测试检查级别在 `$SET OSVS` 之后接受它；
+  - 页面只在某个指令（`OSVS`、`DOSVS`、`VSC2`、`PREPROCESS(BASIS)`、`LIBRARIAN` 或 `PANVALET`）下才有的语法：测试检查级别在 `$SET OSVS` 之后接受它；BASIS 机制本身在由源文件之外给出 `PREPROCESS(BASIS)` 时完成，5.0 之前作为点 `UDI069`（[input](../../using/input/README.md#the-basis-mechanism)）；
   - 其他页面纠正了的图的笔误，或只有图能生成、而规则禁止的句子（如语句写在同一行的 `INSERT`，写在 BASIS 机制所没有的自由格式中的 `BASIS`、`DELETE` 和 `INSERT`，或写在没有第 8 列的自由格式中的 `++INCLUDE`）。
 - 缺口（在 [todo.md](../../../todo.md) 中待办）：
   - 3.0 和 4.0，15 个句子：托管 COBOL 参考所画的没有 `DELIMITED` 的 `STRING` 和 `REWRITE … FROM` 字面量（GUID-F9CE37EA、GUID-7FC564F6）；严格模式按级别判断，分不清托管代码和本机代码；

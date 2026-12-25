@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 288 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 31, `UCI` 43, `UDI` 48, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 297 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 31, `UCI` 43, `UDI` 49, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -284,6 +284,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI066` | `unspecified.directives.prexml-options` | unknown | MF | refuse |
 | `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
 | `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
+| `UDI069` | `unspecified.directives.basis-before-5` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -445,6 +446,14 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
+| `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
+| `USR004` | `unspecified.source.basis-text-name` | unknown | MF | refuse, unguaranteed |
+| `USR005` | `unspecified.source.basis-number-not-in-subject` | unknown | MF | refuse, unguaranteed |
+| `USR006` | `unspecified.source.basis-subject-out-of-order` | undefined | MF | refuse |
+| `USR007` | `unspecified.source.basis-lines-before-edit` | unknown | MF | refuse, unguaranteed |
+| `USR008` | `unspecified.source.basis-with-other-preprocessor` | unknown | MF | refuse, unguaranteed |
+| `USR009` | `unspecified.source.basis-sequence-error` | unknown | MF | refuse |
+| `USR010` | `unspecified.source.basis-without-statement` | unknown | MF | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |

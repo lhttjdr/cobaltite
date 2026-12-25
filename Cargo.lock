@@ -818,6 +818,7 @@ dependencies = [
  "cobaltite-core",
  "cobaltite-grammars",
  "cobaltite-plsql",
+ "cobaltite-rules",
  "cobaltite-runtime",
 ]
 

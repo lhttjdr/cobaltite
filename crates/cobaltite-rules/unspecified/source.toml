@@ -25,3 +25,93 @@ values = ["lf-and-cr-lf"]
 [USR002.unguaranteed]
 value = "lf-and-cr-lf"
 why = "each LF ends a line, with a CR before it or not, and a lone CR ends none, as GnuCOBOL 3.2 does (measured)"
+
+# The BASIS mechanism of Micro Focus (T0484): decided where the preprocessing of crates/cobaltite-parser/src/preprocessing/basis.rs
+# meets them, with the levels of Dialect::with_unspecified. The pages: HRLHLHCOMP0C to 0F of Enterprise Developer 2.1 to 11.0,
+# VXx5lDb2L5_aJr7hhpO9UQ and the pages of its statements in Visual COBOL 12.0; the search: docs/evidence/README.md.
+
+[USR003]
+name = "unspecified.source.basis-relative-literal"
+class = "unknown"
+scope = "MF"
+what = "the folder in which the file of a BASIS statement is looked for, which its literal names without a folder or with a relative one"
+searched = "docs/evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25: the literal \"conforms to the operating system rules for file-names\" (HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA of Visual COBOL 12.0); no page says against which folder a relative one is taken, nor whether COBCPY or COPYEXT count"
+values = ["working-folder"]
+
+[USR003.unguaranteed]
+value = "working-folder"
+why = "the operating system's rule for a relative file name: against the folder which the compiler has as its current one, the working folder of the project or the current folder of Cobaltite"
+
+[USR004]
+name = "unspecified.source.basis-text-name"
+class = "unknown"
+scope = "MF"
+what = "the file which the text-name of a BASIS statement names"
+searched = "docs/evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25: text-name \"defines a unique external file-name which conforms to the rules for user-defined words. Lower case is translated into upper case\" (HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA of Visual COBOL 12.0); no page says in which folder, with which extension, nor whether COBCPY or COPYEXT count"
+values = ["upper-case-name-in-working-folder"]
+
+[USR004.unguaranteed]
+value = "upper-case-name-in-working-folder"
+why = "the file of exactly the name in upper case, without an extension added, in the folder which the compiler has as its current one, as for a literal without a folder"
+
+[USR005]
+name = "unspecified.source.basis-number-not-in-subject"
+class = "unknown"
+scope = "MF"
+what = "an INSERT or DELETE of the BASIS mechanism whose sequence number, or every number of whose range, no line of the subject program has"
+searched = "docs/evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25: the numbers \"refer to sequence numbers of those statements within the COBOL source file\" and INSERT to \"that statement ... after which\" the lines go (XgQvFVBOD_q4sctJW7NFmA, Eyib1hIrzBjB2zK04Q40MQ of Visual COBOL 12.0; HRLHLHCOMP0E, 0F); no page says what a number which no line has does"
+values = ["by-number"]
+
+[USR005.unguaranteed]
+value = "by-number"
+why = "the lines go where the number would be: after the last line of the subject program with a lower number, or before its first line if none has; a DELETE omits only the lines which have its numbers"
+
+[USR006]
+name = "unspecified.source.basis-subject-out-of-order"
+class = "undefined"
+scope = "MF"
+what = "a subject program which INSERT or DELETE edit, a line of which has no number of six digits in columns 1 to 6, or a number not above that of the line before"
+searched = "docs/evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25: the sequence field \"must contain numeric sequence numbers in ascending order\" (HRLHLHCOMP0C; HRLHLHCPRO01U979 of Enterprise Developer 2.1; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0); no page says what the compiler does with one which does not"
+
+[USR007]
+name = "unspecified.source.basis-lines-before-edit"
+class = "unknown"
+scope = "MF"
+what = "lines of an edit control file between its BASIS statement and its first INSERT or DELETE"
+searched = "docs/evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25: the pages place the lines after an INSERT or a DELETE (XgQvFVBOD_q4sctJW7NFmA, Eyib1hIrzBjB2zK04Q40MQ of Visual COBOL 12.0; HRLHLHCOMP0E, 0F); none says where lines before the first go"
+values = ["before-the-subject"]
+
+[USR007.unguaranteed]
+value = "before-the-subject"
+why = "they go before the first line of the subject program, where no INSERT can put them, as INSERT takes only a positive number"
+
+[USR008]
+name = "unspecified.source.basis-with-other-preprocessor"
+class = "unknown"
+scope = "MF"
+what = "PREPROCESS(BASIS) from outside the source together with another preprocessor"
+searched = "docs/evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25: with a preprocessor active the BASIS mechanism \"must be handled by the preprocessor\" (prprep 17.3.3 of Object COBOL 4.1, 16.3.3 of Server Express 4.0 SP2); a preprocessor which reads the output of another is nested in its directives (HRPPRHPREP0F of Visual COBOL 11.0); no page says in which order BASIS and another one named beside it run"
+values = ["basis-first"]
+
+[USR008.unguaranteed]
+value = "basis-first"
+why = "the edit is made first and the other preprocessor reads its result, as it reads any source"
+
+[USR009]
+name = "unspecified.source.basis-sequence-error"
+class = "unknown"
+scope = "MF"
+what = "what the compiler makes of an edit control file whose sequence numbers in INSERT and DELETE are not in ascending order, after its message COBCH0019"
+searched = "docs/evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25: COBCH0019 \"BASIS line number sequencing error\" (puk1742953141611 of the Visual COBOL 12.0 messages; HRERRHSERR0Y of 11.0) gives no severity, so it is not known whether anything is compiled after it"
+
+[USR010]
+name = "unspecified.source.basis-without-statement"
+class = "unknown"
+scope = "MF"
+what = "a source compiled with PREPROCESS(BASIS) whose first line is no BASIS statement"
+searched = "docs/evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25: the BASIS statement \"must be the first line of the edit control file\" (HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA of Visual COBOL 12.0); no page says what the preprocessor does with a source which is no edit control file"
+values = ["unedited"]
+
+[USR010.unguaranteed]
+value = "unedited"
+why = "the source is compiled as it is, as without the directive"

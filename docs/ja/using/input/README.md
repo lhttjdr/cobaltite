@@ -251,6 +251,41 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
   - crates/cobaltite-core：`cobol_source_ends_lines_at_lf_and_cr_lf_usr002`、`mixed_endings_and_lone_cr_are_found_usr001`、`micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d`、`reading_checked`、Koopa の golden（tests/golden.rs）。
   - そのほか：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、`the_parse_of_a_file_decides_the_line_endings_usr001_usr002`（デスクトップアプリケーションの構文解析とバッチ）、`the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d`、`places_of_the_parser_after_a_lone_cr_and_mixed_endings` と `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d`（apps/cobaltite-lsp）。
 
+## Micro Focus の BASIS 機構
+
+<a id="the-basis-mechanism"></a>
+
+**Micro Focus：ソースの外から `PREPROCESS(BASIS)` を与えると、解析するファイルは編集制御ファイルになり、コンパイルされるのは 1 行目が指す編集元プログラムをそれが編集した結果です（T0484）。** その `INSERT` 文と `DELETE` 文は、第 1 〜 6 桁の一連番号でそのプログラムを編集します。結果はどのソースとも同じく `COPY`、`REPLACE`、指令を通り、各行はメッセージのために自分のファイルと行を保ちます。
+
+- 根拠のページ：The BASIS Mechanism、The BASIS Statement、The DELETE Statement、The INSERT Statement（Enterprise Developer 2.1 〜 11.0 の HRLHLHCOMP0C 〜 0F、Visual COBOL 12.0 の VXx5lDb2L5_aJr7hhpO9UQ、vTyNVv4vLDFqVfCDM8LkGA、XgQvFVBOD_q4sctJW7NFmA、Eyib1hIrzBjB2zK04Q40MQ）、Sequence Numbers（HRLHLHCPRO01U979）。
+- `BASIS` は 1 行目です。各文は第 1 〜 66 桁から始まり、前に第 1 〜 6 桁の一連番号と空白を置けます。見出し領域は読みません。
+- 桁はソースのバイトで数えます。ほかの固定形式と同じく、Shift_JIS の 2 バイト文字は 2 桁を占めます。
+- 原文名は大文字にします。定数は二重引用符で囲み、フォルダ付きのものはそのまま読みます。単一引用符で囲んだ定数はエラーです。マニュアルは二重引用符と単一引用符を別の文字としており（HRLHLHCLANU002）、英数字定数を「二重引用符または単一引用符」で区切るとしているので（HRLHLHCLANU014F001）、「二重引用符で囲む」は単一引用符も受け付けるとは言っていません。
+- `DELETE` は 6 桁の番号と範囲 `n-m` をコンマで区切って取り、後の行は最後に省いた行の位置に入ります。B 領域だけにあり、有効な番号が続かない `DELETE` は COBOL の `DELETE` です。
+- `INSERT n` は後の行を番号 `n` の行の後に入れます。少なくとも 1 行が続く必要があります。
+- これらの文は大文字で、各 1 行に収め、固定形式でだけ使います。この規則に反する文はその行でエラーになり、何もコンパイルしません。
+- `INSERT` と `DELETE` の番号が昇順でないと COBCH0019 "BASIS line number sequencing error"（puk1742953141611、HRERRHSERR0Y）になり、何もコンパイルしません。
+- 編集後のプログラムの `COPY` は、コンパイルするファイルである編集制御ファイルと同じように複写原文を探します。
+- `$SET` の `PREPROCESS(BASIS)` は拒否します。BASIS 文は 1 行目でなければならないためです。指令がなければ `BASIS`、`INSERT`、`DELETE` は受け付けません。ページが 5.0 以降それを求めるためです。
+
+**ページが定めないところは[マニュアルが定めない動作](../../unspecified-behaviour.md)の点で、既定では拒否します。** 拒否すると両方のファイルとも何もコンパイルせず、エラーは点とその調査を示します。
+
+| コード | 内容 | `unguaranteed` のとき |
+| --- | --- | --- |
+| `UDI069` | 5.0 より前（`MFLEVEL` 20 未満）の機構。そのページはこれを有効にする指令を示さない | 5.0 以降と同じ：ソースの外からの `PREPROCESS(BASIS)` |
+| `USR003` | フォルダがない、または相対フォルダの定数 | 作業フォルダで探す |
+| `USR004` | 原文名が指すファイル | 大文字の名前を拡張子を付けずに作業フォルダで探す |
+| `USR005` | 編集元プログラムのどの行にもない `INSERT` または `DELETE` の番号 | それより小さい番号の最後の行の後に入れる |
+| `USR006` | `INSERT` または `DELETE` で編集するのに、第 1 〜 6 桁が昇順の 6 桁の番号でない編集元プログラム | なし：どのレベルでも拒否 |
+| `USR007` | `BASIS` と最初の `INSERT` または `DELETE` の間の行 | 編集元プログラムの 1 行目の前に入れる |
+| `USR008` | `PREPROCESS(BASIS)` と別のプリプロセッサの併用 | 先に編集し、その結果を別のプリプロセッサが読む |
+| `USR009` | COBCH0019 の後にコンパイラがファイルをどう扱うか（ページは重大度を示さない） | なし：どのレベルでも拒否 |
+| `USR010` | `PREPROCESS(BASIS)` でコンパイルし、1 行目が BASIS 文でないソース | そのままコンパイル |
+
+- 調査：[evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25)。
+- 5.0 より前のレベル：3.0 と 4.0 は `MFLEVEL` 19、5.0 は 20（crates/cobaltite-rules の `MICRO_FOCUS_PRODUCTS`）。
+- テスト：crates/cobaltite-parser/tests/basis.rs（各文と各点を、既定のレベルと別のレベルで）、`micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` と `micro_focus_library_includes`（crates/cobaltite-parser/tests/dialects.rs）、crates/cobaltite-rules/src/options.rs の `PREPROCESS(BASIS)` の例、`basis_points_follow_the_policy_of_the_settings_usr007`（crates/cobaltite-backend/tests/backend.rs）。
+
 ## キー
 
 `keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](../../dialects/compatibility/screens.md#micro-focus-の画面)、`--dialect GC` にも[あります](../../dialects/compatibility/screens.md#gnucobol-の画面)：
