@@ -1635,6 +1635,9 @@ impl Lowerer<'_> {
             match c.name().unwrap_or_default() {
                 "sourceUnit" => {}
                 "execSQLStatement" => {
+                    if let Err(e) = self.statement_prefixes(&c) {
+                        self.fail(e);
+                    }
                     if let Some(v) = c.descendant(&["sqlStatement", "varStatement"]) {
                         if let Err(e) = self.declare_var(&v) {
                             self.fail(e);
@@ -1648,6 +1651,39 @@ impl Lowerer<'_> {
                 _ => self.host_declarations(&c),
             }
         }
+    }
+
+    /// The statement prefixes of OpenESQL of Enterprise Developer before a statement, in either
+    /// division (SQL Statement Prefixes for DIALECT Directive, omn1742951800388 and
+    /// pul1742952785439 of Enterprise Developer 12.0), which "must be used in conjunction with the
+    /// DIALECT compiler directive option", an option of Enterprise Developer only. Its default,
+    /// NONE, "Equivalent to not specifying DIALECT", "Supports only the [NOPLAN] statement prefix"
+    /// (tko1742951800123), and with it [MAINFRAME] and [NODIALECT] "cause compilation errors"
+    /// (yke1742951800539): refused. [NOPLAN] treats the statement "as dynamic SQL at run time"
+    /// instead of writing it to a DBRM (omn1742951800388); every statement goes to the database
+    /// when it runs here, so it runs as the others do. With TARGETDB of PostgreSQL the DIALECT page
+    /// of HCOPG lists no prefix for NONE, and its page of the prefixes has no [NOPLAN]
+    /// (ogr1742952786371, pul1742952785439), while that of HCOSS has it: refused.
+    fn statement_prefixes(&self, exec: &Rc<Tree>) -> Result<()> {
+        let prefixes: Vec<String> = exec.children_named("statementPrefix").iter().map(|p| upper(p).replace(' ', "")).collect();
+        let Some(first) = exec.child_named("statementPrefix") else { return Ok(()) };
+        let statement = exec.child_named("sqlStatement").map_or_else(String::new, |s| text_of(&s));
+        let refuse = |why: String| error(&first, format!("not supported: {} {statement}, as {why}", prefixes.concat()));
+        let Some(o) = self.open_esql else {
+            return refuse("statement prefixes are of OpenESQL of Enterprise Developer, with its DIALECT directive (omn1742951800388)".into());
+        };
+        if let Some(p) = prefixes.iter().find(|p| *p != "[NOPLAN]") {
+            return refuse(format!(
+                "{p} causes a compilation error with DIALECT=NONE (yke1742951800539), and DIALECT, an option of Enterprise Developer only, is NONE here (tko1742951800123)"
+            ));
+        }
+        if o.target_postgresql {
+            return refuse(
+                "with TARGETDB=POSTGRESQL the DIALECT page of HCOPG lists no statement prefix for NONE and its page of the prefixes has no [NOPLAN] (ogr1742952786371, pul1742952785439), while that of HCOSS has (tko1742951800123), and no page says which holds"
+                    .into(),
+            );
+        }
+        Ok(())
     }
 
     fn declare_var(&mut self, s: &Rc<Tree>) -> Result<()> {

@@ -6068,6 +6068,48 @@ fn what_open_esql_still_refuses() {
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(2).", "SQLERRD(1) or SQLERRD(2)");
 }
 
+/// The statement prefixes of OpenESQL of Enterprise Developer (SQL Statement Prefixes for DIALECT
+/// Directive, omn1742951800388 of HCOSS, pul1742952785439 of HCOPG, Enterprise Developer 12.0),
+/// which go with DIALECT, whose default NONE "Supports only the [NOPLAN] statement prefix"
+/// (tko1742951800123). [NOPLAN] runs as the statement without it, which is what goes to the
+/// database; [MAINFRAME] and [NODIALECT] "cause compilation errors" with NONE (yke1742951800539),
+/// so they are refused before the program runs, in either division; with TARGETDB=POSTGRESQL no
+/// page gives a prefix for NONE (ogr1742952786371, pul1742952785439), so [NOPLAN] is refused too;
+/// and so is any prefix without OpenESQL.
+#[test]
+fn statement_prefixes_of_open_esql_omn1742951800388() {
+    let toml = "other-sql = { sqlcode = 0 }";
+    let run = |procedure: &str| open_esql(|| outcome(toml, &source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)));
+    let (out, result, d) = run("SQL{[NOPLAN] DELETE FROM T WHERE A = 1} DISPLAY SQLCODE. SQL{[NOPLAN] [NOPLAN] COMMIT} DISPLAY SQLCODE.");
+    assert_eq!((out.as_str(), result), ("+0000000000\n+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[0].text, "DELETE FROM T WHERE A = 1");
+    assert_eq!(d.statements()[1].text, "COMMIT");
+    let refused = |procedure: &str, data: &str, why: &str| {
+        let source = source(procedure).replace(SQLCA, &format!("{OPEN_ESQL_SQLCA}\n{data}"));
+        let errors = open_esql(|| lowered(&source)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{procedure}: {errors:?}");
+    };
+    let mainframe = "not supported: [MAINFRAME] DELETE FROM T, as [MAINFRAME] causes a compilation error with DIALECT=NONE (yke1742951800539)";
+    refused("SQL{[MAINFRAME] DELETE FROM T}.", "", mainframe);
+    refused("SQL{[NODIALECT] DELETE FROM T}.", "", "as [NODIALECT] causes a compilation error with DIALECT=NONE (yke1742951800539), and DIALECT, an option of Enterprise Developer only, is NONE here (tko1742951800123)");
+    refused("SQL{[NOPLAN][MAINFRAME] DELETE FROM T}.", "", "not supported: [NOPLAN][MAINFRAME] DELETE FROM T, as [MAINFRAME] causes");
+    // In the working-storage section, as DECLARE CURSOR may be.
+    refused("DISPLAY 'A'.", "EXEC SQL [NODIALECT] DECLARE C9 CURSOR FOR SELECT A FROM T END-EXEC.", "not supported: [NODIALECT] DECLARE C9 CURSOR FOR SELECT A FROM T, as [NODIALECT] causes");
+    // TARGETDB=POSTGRESQL, and the same without it.
+    let targeted = format!("$SET SQL(TARGETDB=POSTGRESQL)\n{}", source("SQL{[NOPLAN] DELETE FROM T}.").replace(SQLCA, OPEN_ESQL_SQLCA));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = lowered(&targeted).map(|_| ()).unwrap_err();
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert!(errors.iter().any(|e| e.contains("not supported: [NOPLAN] DELETE FROM T, as with TARGETDB=POSTGRESQL the DIALECT page of HCOPG lists no statement prefix for NONE")), "{errors:?}");
+    assert_eq!(with_sql_directive("SQL(TARGETDB=DB2)", toml, "SQL{[NOPLAN] DELETE FROM T} DISPLAY SQLCODE."), ("+0000000000\n".into(), Ok(0)));
+    // Without OpenESQL: Db2 and Pro*COBOL.
+    let without = "not supported: [NOPLAN] DELETE FROM T, as statement prefixes are of OpenESQL of Enterprise Developer, with its DIALECT directive (omn1742951800388)";
+    let errors = lowered(&source("SQL{[NOPLAN] DELETE FROM T}.")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(without)), "{errors:?}");
+    let errors = lowered_for(&source("SQL{[NOPLAN] DELETE FROM T}."), true).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(without)), "{errors:?}");
+}
+
 /// The SQL directive of Micro Focus in the source chooses OpenESQL, as DBMAN=ODBC is its default
 /// (HRDBRHSQLO0H of Visual COBOL 11.0), and its options change what SELECT INTO and COMMIT give
 /// (HRDBRHSQLO0B, HRDBRHSQLO05, GUID-A6D23CA1, GUID-773F494B).

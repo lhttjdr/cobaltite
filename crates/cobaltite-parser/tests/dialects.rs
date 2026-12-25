@@ -7346,6 +7346,13 @@ fn other_precompilers_in_open_esql() {
     // WITH RETURN, for SQL CLR stored procedures with DIALECT=MAINFRAME (HRDBRHESQL08 of Enterprise
     // Developer 7.0 to 10.0), and EXEC ADO of ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0).
     one("DECLARE C1 CURSOR WITH RETURN FOR SELECT A FROM T", "WITH RETURN: OpenESQL takes this only in a SQL CLR stored procedure", "HRDBRHESQL08 of Enterprise Developer 7.0 to 10.0");
+    // The statement prefixes, only with DIALECT of Enterprise Developer (omn1742951800388,
+    // pul1742952785439 of Enterprise Developer 12.0), which Visual COBOL 11.0 has not (HRDBRHSQLO03).
+    for prefix in ["NOPLAN", "MAINFRAME", "NODIALECT"] {
+        one(&format!("[{prefix}] DELETE FROM T WHERE A = 1"), &format!("[{prefix}]: a statement prefix, which OpenESQL takes only with the DIALECT directive"), "HRDBRHSQLO03");
+    }
+    let said = at(true, "", "EXEC SQL [NOPLAN][MAINFRAME] DELETE FROM T END-EXEC.");
+    assert!(said.len() == 2 && said[1].starts_with("[MAINFRAME]: a statement prefix") && said[0].contains("omn1742951800388"), "{said:?}");
     let ado = "EXEC ADO UNBIND CONNECTION END-EXEC.";
     let said = at(true, "", ado);
     assert!(said.len() == 1 && said[0].starts_with("EXEC ADO: the embedded ADO statements are of ADO.NET") && said[0].contains("GUID-85E9CEC5"), "{said:?}");
