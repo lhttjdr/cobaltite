@@ -201,7 +201,8 @@ with why; nothing is made up in its place.
   the runtime sends texts as characters (`setString`, no orai18n.jar needed), but those whose bytes the characters would
   not keep go as they are:
   - The text of a host variable whose code does not come back from its character (X'8790', X'ED40') or which is no
-    character (X'82' alone, X'4182', T0328) goes as a RAW of its bytes in `UTL_RAW.CAST_TO_VARCHAR2(:n)` (PL/SQL
+    character (X'82' alone, X'4182', T0328) goes as a RAW of its bytes in `NVL(UTL_RAW.CAST_TO_VARCHAR2(:n), :En)`, where
+    `:En` is an empty text whose bind makes the expression one of up to 32767 bytes, as the bind of run is (T0623) (PL/SQL
     Packages and Types Reference, UTL_RAW), which gives the database those bytes as they are, as OCI does where NLS_LANG
     has the set of the database (GUID-372A5104). `CobolDatabase.asBytes` puts the function round each such bind variable
     of the text, reading quotes as `bound` does (`quoteEnd`), so that both see the same marks, also in comments; the log
@@ -258,7 +259,8 @@ with why; nothing is made up in its place.
     `dbms-4182`; PL/SQL Packages and Types Reference 19, DBMS_SQL):
     - a query with a LONG column is opened in a block as a REF CURSOR, and a cursor variable is a local REF CURSOR of
       the wrap of its block; after it, TO_CURSOR_NUMBER makes it a cursor of DBMS_SQL (GUID-C105E213);
-    - DESCRIBE_COLUMNS (GUID-E7924792) gives its types; with CHAR, VARCHAR2 or LONG columns and else only NUMBER
+    - DESCRIBE_COLUMNS2 (GUID-D78D23FA) gives its types (DESCRIBE_COLUMNS, GUID-E7924792, is ORA-06502 for a column name of more than 32
+      bytes, such as that of an expression, T0623); with CHAR, VARCHAR2 or LONG columns and else only NUMBER
       columns, each is defined there (DEFINE_COLUMN, GUID-7D8E4D94), each text, a LONG too, as a VARCHAR2 of 32767
       bytes; otherwise TO_REFCURSOR (GUID-6006977D) makes it a REF CURSOR again;
     - each FETCH is a block with FETCH_ROWS, which gives each text as `UTL_RAW.CAST_TO_RAW` (GUID-E837A246), into
@@ -393,6 +395,9 @@ which the database makes, as for a character host variable, the same as `cobalti
   - in a block or CALL, a text or CHARF of more than 32767 bytes;
   - a PIC N of more than 16383 characters, or of more than 32764 bytes of UTF-8;
   - a text which run binds in at most 32767 bytes, but which has more in the database character set.
+- In a statement of SQL Java tells the driver the size of a text bind, so that an expression with it can be as long as in
+  `run` (T0623, `the_declared_size_of_a_text_bind_t0623`; two gaps are in
+  [interpreters.md](../using/input/interpreters.md)).
 - At a database in JA16SJIS a text of more than 16383 characters in a block needs orai18n.jar (ORA-17056 of the
   driver without it; `a_text_in_the_set_of_the_database_t0605`).
 - `FETCH ABSOLUTE n` with `n` of 0 or less is NOT FOUND, as through OCI; JDBC would count a negative `n` from

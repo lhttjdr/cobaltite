@@ -7350,7 +7350,7 @@ final class CobolSql {
             }
             List<Host> hosts = s.action.is("Open") && program.cursor != null && program.cursor.query.prepared == null && s.uses.isEmpty() ? program.cursor.query.uses : s.uses;
             Integer tableN = tableRows != null ? tableRows : repeatedRows != null ? repeatedRows : blockRows;
-            List<String> kindsGiven = s.usingAnsi != null ? ansiKinds(s.oracle, s.usingAnsi) : s.usingOracle != null ? oracleKinds(s.usingOracle) : null;
+            List<SentAs> kindsGiven = s.usingAnsi != null ? ansiKinds(s.oracle, s.usingAnsi) : s.usingOracle != null ? oracleKinds(s.usingOracle) : null;
             if (kindsGiven != null && block) {
                 throw refuseWithDatabase("a block of PL/SQL with a descriptor or an SQLDA", text);
             }
@@ -7364,7 +7364,9 @@ final class CobolSql {
                 for (int i = 0; i < kindsGiven.size(); i++) {
                     List<CobolDatabase.Bind> column = new ArrayList<>();
                     for (int j = 0; j < n; j++) {
-                        column.add(sent(new CobolDatabase.Bind(values.get(i * n + j).second, kindsGiven.get(i))));
+                        CobolDatabase.Bind bind = sent(new CobolDatabase.Bind(values.get(i * n + j).second, kindsGiven.get(i).kind()));
+                        bind.size = kindsGiven.get(i).size();
+                        column.add(bind);
                     }
                     columns.add(column);
                 }
@@ -7425,7 +7427,11 @@ final class CobolSql {
                             column.add(new CobolDatabase.Bind(value, kind));
                             continue;
                         }
-                        column.add(sent(new CobolDatabase.Bind(value, kind)));
+                        CobolDatabase.Bind bind = sent(new CobolDatabase.Bind(value, kind));
+                        // A VARCHAR has the length which its length field has before the block (6-1, 6-2, 6-8).
+                        boolean varchar = !h.value.isItem() || h.external != null && h.external.kind.varying() != null;
+                        bind.size = kind.equals("Text") && !varchar ? declared(h) : charSize;
+                        column.add(bind);
                     }
                     columns.add(column);
                     at += k;
@@ -8308,14 +8314,18 @@ final class CobolSql {
             return CobolDescription.Value.number(d);
         }
 
+        /** What a value of a descriptor or an SQLDA is sent as: the kind of its `Bind`, and the bytes of a "Char" (`BindKind::Char`), also where it is NULL, else 0. */
+        record SentAs(String kind, int size) {
+        }
+
         /** `Executing::ansi_kinds`: for each item of a descriptor of USING, what its value is sent as (`sentKind`). */
-        List<String> ansiKinds(OracleOptions o, AnsiDescriptor d) {
+        List<SentAs> ansiKinds(OracleOptions o, AnsiDescriptor d) {
             AnsiKey key = ansiKey(d);
             AnsiArea area = session.descriptors.get(key);
             if (area == null) {
                 throw wrong("the descriptor " + key.name() + " is not allocated");
             }
-            List<String> out = new ArrayList<>();
+            List<SentAs> out = new ArrayList<>();
             for (int i = 0; i < area.items.size(); i++) {
                 AnsiEntry entry = area.items.get(i);
                 String what = "the DATA of VALUE " + (i + 1) + " of the descriptor " + key.name();
@@ -8323,8 +8333,8 @@ final class CobolSql {
                     throw ansiNotSet(what);
                 }
                 Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
-                long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
-                out.add(sentKind((int) code, what));
+                long[] external = ansiExternal(o, what, host.occurrence(1), entry);
+                out.add(sentKind((int) external[0], external[1], what));
             }
             return out;
         }
@@ -8373,25 +8383,26 @@ final class CobolSql {
         }
 
         /** `Executing::oracle_kinds`: the same for the bind variables of an SQLDA of Method 4, by BNDDVTYP. */
-        List<String> oracleKinds(OracleSqlda d) {
-            List<String> out = new ArrayList<>();
+        List<SentAs> oracleKinds(OracleSqlda d) {
+            List<SentAs> out = new ArrayList<>();
             long room = sqldaRoom(d);
             for (long j = 1; j <= room; j++) {
                 int code = sqldaValue(d.kind.occurrence(j)).and(BigInteger.valueOf(0x7FFF)).intValue();
-                out.add(sentKind(code, "the bind variable " + j + " of the SQLDA, of BNDDVTYP(" + j + ")"));
+                // BNDDVLN: the length of the buffer of the value (11-6).
+                out.add(sentKind(code, sqldaNumber(d.vlen.occurrence(j)), "the bind variable " + j + " of the SQLDA, of BNDDVTYP(" + j + ")"));
             }
             return out;
         }
 
-        /** `sent_kind`: what a value of an external datatype is sent as (Table 11-2 on 11-12). */
-        private static String sentKind(int code, String what) {
+        /** `sent_kind`: what a value of an external datatype is sent as, whose buffer has `length` bytes (Table 11-2 on 11-12). */
+        private static SentAs sentKind(int code, long length, String what) {
             return switch (code) {
-                case 2, 3, 4, 6, 7, 91 -> "Number";
-                case 1, 5, 8, 9, 94, 97, 11 -> "Text";
+                case 2, 3, 4, 6, 7, 91 -> new SentAs("Number", 0);
+                case 1, 5, 8, 9, 94, 97, 11 -> new SentAs("Text", 0);
                 // CHARF (96) with its trailing blanks, as a CHAR, as a PIC X with PICX=CHARF goes (4-23, T0352).
-                case 96 -> "Char";
-                case 12 -> "Date";
-                case 15, 23, 24, 95 -> "Raw";
+                case 96 -> new SentAs("Char", (int) Math.min(Math.max(length, 1), Integer.MAX_VALUE));
+                case 12 -> new SentAs("Date", 0);
+                case 15, 23, 24, 95 -> new SentAs("Raw", 0);
                 default -> throw wrong("not supported with a database yet: " + what + ", of the external datatype " + code + ", which is sent as its bytes");
             };
         }
@@ -8454,6 +8465,11 @@ final class CobolSql {
             }
             boolean charf = h.external == null ? keepsBlanks : h.external.kind == ExternalType.CHAR || h.external.kind == ExternalType.CHAR_F;
             return charf ? Math.max(m.size(h.value.item), 1) : 0;
+        }
+
+        /** `Executing::declared` (T0571): the declared length in bytes of the text of a host variable, of a VARCHAR that of its string field (4-21). */
+        int declared(Host h) {
+            return m.size(h.value.isItem() ? h.value.item : h.value.text);
         }
 
         /** `Executing::answer`: the next answer for a statement. */
@@ -11537,7 +11553,7 @@ final class CobolSql {
                     throw lobError(s, "buffering is enabled for " + h.name + ", which it sets", "13-7");
                 }
             }
-            // With a database the LOB is that which the database keeps for the handle (`select_lobs`).
+            // With a database the LOB is that which the database keeps for the handle (`CobolDatabase.Database.fetch`).
             if (!kind.equals("Rowid") && lobsOnDatabase()) {
                 Locator held = new Locator(kind, null);
                 held.database = cell.is != CobolDescription.Cell.Is.NULL;

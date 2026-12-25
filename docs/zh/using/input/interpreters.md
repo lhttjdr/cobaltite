@@ -100,6 +100,21 @@ plsql = "interpreter"
         - 块或 CALL 中超过 32767 字节的 CHARF。run 把它作为 LONG 发送：PL/SQL 给出它的 LENGTH，对 LENGTHB 则是 ORA-22998；
         - run 以至多 32767 字节绑定、但在数据库字符集中超过 32767 字节的文本，例如 AL32UTF8 数据库中 10923 个 JA16SJIS 半角片假名。Oracle 在 run 中拒绝它（ORA-01460、ORA-01461），却接受 JDBC 驱动把它送入 LONG 或 CLOB 列。
       - 在 JA16SJIS 数据库上，块中超过 16383 个字符的文本需要 orai18n.jar，没有它时 JDBC 驱动以 ORA-17056 失败；有它时 Java 与 run 的结果相同。
+      - 在块或 CALL 中，PICX=VARCHAR2 的 `PIC X` 的声明长度比其值长时，按声明长度绑定，最多 32767 字节（NLS_LANG 为 JA16SJIS 或 UTF8 时 32766，AL32UTF8 时 32764；T0571）：Oracle 给输出宿主变量的值最长为其声明长度（Programmer's Guide 10.2，VARCHAR2，4-7 和 4-8），而传入时不带末尾空格（4-23）。
+        - 由 EXEC SQL VAR 设为没有长度字段的文本（VARCHAR2、STRING）的 `PIC X` 也一样，与 PICX 无关。
+        - VARCHAR 按其长度字段中的长度绑定，程序必须在块之前把它设为声明长度（6-1、6-2、6-8）。
+        - CALL ... INTO 给宿主变量（VARCHAR 也是，与长度字段的值无关）最多 4000 字节：函数返回更长的值时是 ORA-06502，与绑定的大小无关（在 Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD 上实测）。
+      - VARCHAR 的长度字段不是声明长度时，目前的行为：
+        - 较短，且块给出的值超过上面的绑定（至少 8191 个字符）：NLS_LANG 与数据库字符集不同时是 USQ056（`a_text_bind_cut_usq056_with_the_database_t0506`），相同时是 ORA-06502（`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`）。绑定容纳得下的值完整返回。
+        - 为负或大于声明长度：在块或 CALL 之前拒绝，什么都不执行。这不是策略的点（`a_length_field_out_of_range_before_a_block_t0571`，tests/oracle.rs；`a_length_field_out_of_range_before_a_block_6_1`，cobaltite-interp 和 Java）。
+      - 在块或 CALL 中还有：
+        - PIC N 仍按其值绑定，PL/SQL 解释器仍是 8191 个字符。
+        - 测试：`a_text_bind_of_a_block_has_the_declared_length_t0571`（tests/oracle.rs，run 和 Java）和 `a_text_bind_of_a_block_has_the_declared_length_4_8`（cobaltite-description）。
+      - 在 SQL 中，含绑定的表达式能有多长，由绑定的大小而不是它的值决定（T0623，在 Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD 上实测）。绑定在数据库字符集中超过 4000 字节时，`:1 || x` 最多给出 32767 字节；较小时，`||` 的结果超过 4000 字节就是 ORA-01489，RPAD 则把结果无错截断为 4000 字节。
+        - run 把文本和 PIC N（包括 NULL）绑定为超过 4000 字节的绑定，把 CHARF 绑定为其宿主变量大小的 CHAR：n 字节按 NLS_LANG 的 n 个最宽字符计算；NLS_LANG 与数据库字符集不同时，在 AL32UTF8 的数据库下再乘以 3，在 JA16SJIS 下乘以 2。
+        - Java 在查询、INSERT、宿主表和 RETURNING 中，以及对 ANSI 描述符或 SQLDA 的项（包括 NULL），用相同的大小绑定。
+        - Java 尚未做到：在 PL/SQL 块内的 SQL 语句中，短文本按其值的大小绑定，所以 run 给出较长文本的地方，Java 给出 ORA-01489 或截断为 4000 字节的文本。NLS_LANG 和数据库都是 AL32UTF8 时，块外的 SQL 对 1001 到 2000 字节、不是有效 UTF-8 的 CHARF 也是如此。
+        - 测试：`the_declared_size_of_a_text_bind_t0623`（tests/oracle.rs），它也固定了这两处差距。
       - 测试：`a_shared_cursor_with_binds_of_other_lengths_t0605` 和 `a_text_in_the_set_of_the_database_t0605`（tests/oracle.rs；后者在 AL32UTF8 和 JA16SJIS 的数据库上使用一、二、三字节的字符）。
       - 测试：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs，在 Oracle Database Free 23.26.4 上以 US7ASCII 的 NLS_LANG 实测）；`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）和 Java 的探测检查这些大小。
     - 过程给出的值超过 PL/SQL 所有字节数的 CALL，在其值返回之前作为不支持拒绝（DPI-1037 和 ORA-01406）。run 和 Java 相同；这不是策略的点（在默认级别和 `unguaranteed` 下测试；T0533，测试 `a_text_bind_cut_usq056_with_the_database_t0506`，tests/oracle.rs）。
