@@ -141,7 +141,7 @@ interpreter decides what is right, and the tests compare with it.
   - the SQL side finds those characters as unknown ranges, for the partial text with PART;
   - only the first program with parameters has these checks, so other programs translate as before.
   Test: `text_known_in_part` of `cases.rs`.
-- Not yet in Java: the blocks of the PL/SQL interpreter (T0007).
+- Java keeps refusing `plsql = "interpreter"` for now (user decision of 2026-12-25, T0007): the database and the answers of the description (`"database"` and `"mock"`) run the blocks of PL/SQL in Java too, and the interpreter of PL/SQL is optional and comes second.
 
 ### A database through JDBC
 
@@ -158,7 +158,7 @@ with why; nothing is made up in its place.
   against Oracle Database Free 23.26.4.
 - **`plsql`** as in Rust: `"database"`, the default with `connect`, has the database execute the blocks of PL/SQL;
   `"mock"`, the default without it, has the answers of the description stand for them. `"interpreter"` is
-  refused: the interpreter of PL/SQL is not in the Java runtime (#40).
+  refused: the interpreter of PL/SQL is not in the Java runtime (T0007).
 - **`kind = "oracle:V"`**: CONNECT checks the major version of the server, as `run` does; Java reads it from
   the driver's `DatabaseMetaData`.
 - **The test** is `in_java_with_the_database` in `apps/cobaltite-cli/tests/oracle.rs` (`tools/oracle-test.sh`).

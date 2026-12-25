@@ -411,7 +411,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 6.0 的 `PIC U`（第 51 页），它在所有级别都被拒绝，因为不支持 `USAGE UTF-8` 的项；
 - 9.0 的 ENTCOBOL 方言的用户定义函数（第 37 页），因为 3.0 起就画了 `FUNCTION-ID`（HRLHLHPDFX08）；
 - 9.0 的调用 Java 静态方法，它是对字面量的 `CALL`；
-- 9.0 的常量 `__unix`、`__windows`、`__dotnet`、`__jvm` 和 `__native`，它们是 `$IF` 中的名字（从 9.0 起，预处理器定义规则所指平台的那个，`__unix` 或 `__windows`，以及代码的那个，`__native` 或 `__jvm`；从不定义 `__dotnet`）。
+- 9.0 的常量 `__unix`、`__windows`、`__dotnet`、`__jvm` 和 `__native`，它们是 `$IF` 中的名字（从 9.0 起，`__native` 总是有定义，因为在这里运行的程序是本机代码，测试 `compiled_as_native_code`；`__unix` 和 `__windows` 取决于规则所指的平台，没有给出平台时，含有它们的条件会被拒绝，消息说明如何给出平台，测试 `platform_constants_not_known`，两者都在 `crates/cobaltite-interp/tests/micro_focus.rs` 中；`__dotnet` 从不定义）。
 
 内部函数按同样的变更列表：
 

@@ -842,9 +842,10 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. A program which needs another one
-is refused with the name of the rule, such as `run.arithmetic = "limited-31"`. Of the 403, 392 and 403 programs of the COBOL 85 test suite for `GC`, `IBM` and
-`ISO:1985`, 383, 380 and 382 are translated, and each gives the same report as with `cobaltite run`
-(`COBALTITE_NIST_JAVA=1` of `tests/nist.rs`).
+is refused with the name of the rule, such as `run.arithmetic = "limited-31"`. Measured on 2026-12-25 by the merge test (`COBALTITE_NIST_JAVA=1` of
+`tests/nist.rs`): of the 392, 403 and 403 programs of the COBOL 85 test suite for `IBM`, `GC` and `ISO:1985`,
+384, 387 and 386 are translated, and each gives the same report as with `cobaltite run`. No test pins these
+counts yet (T0590).
 
 Files translated together may have different dialects, rules and encodings (the `[[override]]`s of a project),
 as with `cobaltite run` (T0372, [how](../../translation/java.md#programs-and-calls)):

@@ -409,7 +409,7 @@ Nothing to mark:
 - `PIC U` of 6.0 (p. 51), which is refused at every level, as items of `USAGE UTF-8` are not supported;
 - the user-defined functions of the dialect ENTCOBOL of 9.0 (p. 37), as `FUNCTION-ID` is drawn from 3.0 on (HRLHLHPDFX08);
 - the call of a Java static method of 9.0, which is a `CALL` of a literal;
-- the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0, which are names in `$IF` (from 9.0 on the preprocessor defines the one of the platform of the rules, `__unix` or `__windows`, and the one of the code, `__native` or `__jvm`; never `__dotnet`).
+- the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0, which are names in `$IF` (from 9.0 on, `__native` is always defined, as a program which runs here is native code, test `compiled_as_native_code`; `__unix` and `__windows` follow the platform of the rules, and without one a condition with them is refused with a message which tells how to give it, test `platform_constants_not_known`, both in `crates/cobaltite-interp/tests/micro_focus.rs`; `__dotnet` is never defined).
 
 Intrinsic functions by the same lists:
 

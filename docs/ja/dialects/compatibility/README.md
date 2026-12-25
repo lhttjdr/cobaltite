@@ -636,7 +636,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 ## Java への変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます。COBOL 85 テストスイートの `GC`、`IBM`、`ISO:1985` の 403、392、403 のプログラムのうち 383、380、382 が翻訳され、どれも `cobaltite run` と同じレポートになります（`tests/nist.rs` の `COBALTITE_NIST_JAVA=1`）。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます。2026-12-25 にマージテストで測定（`tests/nist.rs` の `COBALTITE_NIST_JAVA=1`）：COBOL 85 テストスイートの `IBM`、`GC`、`ISO:1985` の 392、403、403 のプログラムのうち 384、387、386 が翻訳され、どれも `cobaltite run` と同じレポートになります。この数はまだテストで固定されていません（T0590）。
 
 一緒に翻訳するファイルは、`cobaltite run` と同じく、方言、規則、エンコーディングが違ってもかまいません（プロジェクトの `[[override]]`。T0372、[仕組み](../../translation/java.md#プログラムと呼び出し)）。
 

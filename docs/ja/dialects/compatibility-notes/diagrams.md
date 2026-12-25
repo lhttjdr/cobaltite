@@ -411,7 +411,7 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 - 6.0 の `PIC U`（51 ページ）。`USAGE UTF-8` の項はサポートしないので、どのレベルでも拒否します。
 - 9.0 の ENTCOBOL 方言の利用者定義関数（37 ページ）。`FUNCTION-ID` は 3.0 から描かれています（HRLHLHPDFX08）。
 - 9.0 の Java 静的メソッドの呼び出しも同じで、定数の `CALL` です。
-- 9.0 の定数 `__unix`、`__windows`、`__dotnet`、`__jvm`、`__native` も同じで、`$IF` の中の名前です（前処理は 9.0 から、規則のプラットフォームのもの `__unix` か `__windows` と、コードのもの `__native` か `__jvm` を定義します。`__dotnet` は定義しません）。
+- 9.0 の定数 `__unix`、`__windows`、`__dotnet`、`__jvm`、`__native` も同じで、`$IF` の中の名前です（9.0 から、ここで動くプログラムはネイティブ コードなので `__native` は常に定義されます（テスト `compiled_as_native_code`）。`__unix` と `__windows` は規則のプラットフォームに従い、それがないと、これらを使う条件はプラットフォームの与え方を示すメッセージで拒否されます（テスト `platform_constants_not_known`）。どちらも `crates/cobaltite-interp/tests/micro_focus.rs` にあります。`__dotnet` は定義しません）。
 
 組み込み関数も同じ変更一覧に従います：
 
