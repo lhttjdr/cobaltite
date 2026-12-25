@@ -900,3 +900,48 @@ fn files_which_the_description_places_docs_using_input() {
     }
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// T0479: the refusal of a file which the description does not place also where the message of a failed operation
+/// names the file (`located` of cobaltite run, `place` in Java): a READ of such a file which was never opened ends
+/// with the refusal, not with the status 47. A file which the description places is the file of its path, also where
+/// its name is a device of Micro Focus without the description (":CO", HRRTRHRTCF1S): it is written, not shown. The
+/// same programs run in the interpreter and in Java, with the description in COBALTITE_INPUT (docs/using/input/README.md).
+#[test]
+fn placed_devices_and_unplaced_failures_docs_using_input() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("described-failures-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("data")).unwrap();
+    let ran = |what: &str, program: &str, dialect: Dialect, toml: &str| {
+        let path = folder.join(format!("{what}.toml"));
+        let toml = format!("format = 1\n{toml}");
+        std::fs::write(&path, &toml).unwrap();
+        let ours = interpreted_with_description(program, dialect, &toml, &path);
+        let group = vec![vec![program.to_string()]];
+        let theirs = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown(&format!("described-{what}"), &group, dialect)).remove(0);
+        (ours, theirs)
+    };
+    // A READ of a file which was never opened, without FILE STATUS.
+    let select = "SELECT F ASSIGN TO 'custin' ORGANIZATION SEQUENTIAL.\nSELECT G ASSIGN TO 'absentg.txt' ORGANIZATION SEQUENTIAL.";
+    let files = "FD F.\n01 R PIC X(5).\nFD G.\n01 Q PIC X(5).";
+    let program = with_files("DESCR", select, files, "", "DISPLAY 'BEFORE' READ G DISPLAY 'AFTER' STOP RUN.");
+    let expected = "the description of the input does not tell where the file absentg.txt is";
+    let ((out, failure), shown) = ran("unopened", &program, Dialect::default(), "[files]\ncustin = \"data/cust.dat\"\n");
+    assert_eq!(out, "BEFORE\n", "the interpreter, which ends with {failure:?}");
+    assert!(failure.as_deref().is_some_and(|f| f.contains(expected)), "the interpreter ends with {failure:?}");
+    assert!(shown.starts_with("BEFORE\nFAILED") && shown.contains(expected), "Java shows {shown}");
+    // A device of Micro Focus which the description places.
+    let program = with_files("DESCD", "SELECT H ASSIGN TO ':CO' ORGANIZATION SEQUENTIAL.", "FD H.\n01 HR PIC X(5).", "", "OPEN OUTPUT H WRITE HR FROM 'abc' CLOSE H DISPLAY 'DONE' STOP RUN.");
+    let written = folder.join("data").join("co.dat");
+    let path = folder.join("device.toml");
+    let toml = "format = 1\n[files]\n\":CO\" = \"data/co.dat\"\n";
+    std::fs::write(&path, toml).unwrap();
+    let (out, failure) = interpreted_with_description(&program, Dialect::MicroFocus, toml, &path);
+    assert_eq!((out.as_str(), failure.as_deref()), ("DONE\n", None), "the interpreter");
+    assert_eq!(std::fs::read(&written).unwrap(), b"abc  ", "the interpreter");
+    std::fs::remove_file(&written).unwrap();
+    let group = vec![vec![program]];
+    let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown("described-device", &group, Dialect::MicroFocus)).remove(0);
+    assert_eq!(shown, "DONE\n", "Java");
+    assert_eq!(std::fs::read(&written).unwrap(), b"abc  ", "Java");
+    let _ = std::fs::remove_dir_all(&folder);
+}
