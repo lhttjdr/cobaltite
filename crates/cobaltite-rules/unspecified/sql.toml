@@ -253,7 +253,7 @@ why = "the guides leave the format of input lines to the COBOL compiler (GUID-77
 name = "unspecified.sql.var-length-field-big-endian"
 class = "unknown"
 scope = "SQL"
-what = "the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5"
+what = "the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, or of a buffer of CALL \"SQLADR\" of Oracle dynamic SQL Method 4, in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5"
 searched = "Pro*COBOL Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C), 23 and 26 (Oracle libraries expect binary numbers in Little Endian format); Getting Started for Windows 10.2, 2-2 (COMP-5=yes converts COMP items if they are potential host variables, which no page explains); 10.2 and 26, the note before Table 14-2 (COMP5 is left to the platform manuals); docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)"
 
 [USQ054]

@@ -3437,11 +3437,20 @@ fn oracle_method_4_length_fields() {
     // A COMP length field there is big-endian, which SQLLIB would read byte-swapped: 256 as 1, a
     // silently wrong length. With COMP-5=no "precompiled files generally do not run on Intel
     // platforms" (Getting Started for Windows 10.2, 2-2), so a buffer which begins with a COMP of 2
-    // or 4 bytes is refused before the program runs, whatever it holds.
-    MICRO_FOCUS.with(|m| m.set(true));
-    let errors = lowered_with(&method_4_buffers("COMP-5", "COMP", false), Some(OracleOptions::default())).map(|_| ()).unwrap_err();
-    MICRO_FOCUS.with(|m| m.set(false));
-    assert!(errors.iter().any(|e| e.contains("BND-VC-LEN, which is COMP (big-endian) here")), "{errors:?}");
+    // or 4 bytes is refused before the program runs, whatever it holds: the point USQ053, as the length field of EXEC
+    // SQL VAR in such an item, which no level accepts ("Oracle libraries expect binary numbers to be stored in Little
+    // Endian format (machine format)", 19c, F.1.2, GUID-5EBBE48C).
+    for level in [None, Some("unguaranteed"), Some("measured")] {
+        let lowered = || with_micro_focus_lowered(&method_4_buffers("COMP-5", "COMP", false));
+        let errors = match level {
+            Some(level) => with_unspecified(level, lowered),
+            None => lowered(),
+        };
+        assert!(
+            errors.iter().any(|e| e.contains("BND-VC-LEN, which is COMP (big-endian) here") && e.contains("GUID-5EBBE48C") && e.contains(&unspecified_text("USQ053", level)) && e.ends_with("no level accepts it)")),
+            "{level:?}: {errors:?}"
+        );
+    }
     // With the rules of IBM a COMP length field is what SQLLIB reads.
     assert!(lowered_with(&method_4_buffers("COMP", "COMP", false), Some(OracleOptions::default())).is_ok());
 }
@@ -4189,6 +4198,98 @@ fn ansi_types_of_bytes() {
     let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n{number}\nPROCEDURE DIVISION.\n{fetch}\n");
     let (out, result, _) = outcome_with(toml, &program, options);
     assert_eq!((out.as_str(), result), ("C108\n", Ok(0)));
+}
+
+/// ANSI dynamic SQL of Pro*COBOL: the length field of the DATA of a PIC X(n) of TYPE VARCHAR (9), VARRAW (15),
+/// LONG VARCHAR (94) and LONG VARRAW (95) is in the order of the bytes of the machine, as SQLLIB reads and writes it:
+/// "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)" (Pro*COBOL
+/// Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), as with EXEC SQL VAR
+/// (`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`). With the rules of IBM the high-order byte
+/// first, with those of Micro Focus the lowest first; DATA and REF DATA, sent and fetched, by FETCH and by GET
+/// DESCRIPTOR. Without a rule for the byte order only the DATA of those types is refused, when the run gives the TYPE.
+#[test]
+fn ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c() {
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP.
+        01 DYN PIC X(40) VALUE \"UPDATE T SET A = :A\".
+        01 T9 PIC S9(9) COMP VALUE 9. 01 T15 PIC S9(9) COMP VALUE 15. 01 T94 PIC S9(9) COMP VALUE 94.
+        01 T95 PIC S9(9) COMP VALUE 95. 01 T23 PIC S9(9) COMP VALUE 23.
+        01 VC PIC X(8). 01 VO PIC X(8). 01 RW PIC X(3) VALUE \"AB \".";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = || Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+    // What the EXECUTE sends after `bytes` were moved to VC, with TYPE `ty` and DATA (`by` "") or REF DATA.
+    // A refusal gives what was displayed and the error.
+    let sent = |bytes: &str, ty: &str, by: &str| -> Result<Vec<(String, Option<String>)>, (String, String)> {
+        let procedure = format!(
+            "MOVE X\"{bytes}\" TO VC(1:{}). SQL{{ALLOCATE DESCRIPTOR 'in'}}. SQL{{PREPARE s FROM :DYN}}. SQL{{SET DESCRIPTOR 'in' COUNT = 1}}.
+            SQL{{SET DESCRIPTOR 'in' VALUE 1 TYPE = :{ty}, {by} DATA = :VC}}. SQL{{EXECUTE s USING DESCRIPTOR 'in'}}. DISPLAY SQLCODE.",
+            bytes.len() / 2
+        );
+        let (out, result, d) = outcome_with("other-sql = { sqlcode = 0 }", &program(&procedure), options());
+        match result {
+            Ok(_) => Ok(d.statements().iter().rev().find(|s| s.text.starts_with("EXECUTE")).unwrap().values.clone()),
+            Err(e) => Err((out, e)),
+        }
+    };
+    let value = |v: &str| Ok(vec![("A".to_string(), Some(v.to_string()))]);
+    // IBM, big-endian.
+    for by in ["", "REF"] {
+        assert_eq!(sent("00024142", "T9", by), value("AB"));
+        assert_eq!(sent("00024142", "T15", by), value("4142"));
+        assert_eq!(sent("000000024142", "T94", by), value("AB"));
+        assert_eq!(sent("000000024142", "T95", by), value("4142"));
+    }
+    // Micro Focus, little-endian: the same values with the lowest byte first.
+    let mf = |bytes: &'static str, ty: &'static str, by: &'static str| {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = sent(bytes, ty, by);
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    for by in ["", "REF"] {
+        assert_eq!(mf("02004142", "T9", by), value("AB"));
+        assert_eq!(mf("02004142", "T15", by), value("4142"));
+        assert_eq!(mf("020000004142", "T94", by), value("AB"));
+        assert_eq!(mf("020000004142", "T95", by), value("4142"));
+        // There the high-order byte first is another length: X"0002" is 512, more than VC holds.
+        let (out, wrong) = mf("00024142", "T9", by).unwrap_err();
+        assert!(out.is_empty() && wrong.contains("512"), "{out}{wrong}");
+    }
+    // FETCH into the descriptor, by REF DATA and by GET DESCRIPTOR ... = DATA: the length field written in the
+    // order of the machine. The cursor is opened twice.
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT X FROM T'\nrows = [['abc']]\nrepeat = true\n";
+    let fetch = |ty: &str, length: &str| {
+        let shown = format!("IF VO(1:{n}) = X\"{length}\" DISPLAY 'LENGTH' END-IF. DISPLAY '[' VO({at}:3) ']'.", n = length.len() / 2, at = length.len() / 2 + 1);
+        let open = "MOVE 'SELECT X FROM T' TO DYN. SQL{ALLOCATE DESCRIPTOR 'out'}. SQL{PREPARE s FROM :DYN}. SQL{DECLARE c CURSOR FOR s}.
+            SQL{OPEN c}. SQL{SET DESCRIPTOR 'out' COUNT = 1}.";
+        // REF DATA: FETCH puts the value into VO. DATA: the descriptor keeps it (VC, of length 0, is only what SET
+        // takes), and GET DESCRIPTOR puts it into VO.
+        format!(
+            "{open} SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :{ty}, REF DATA = :VO}}. SQL{{FETCH c INTO DESCRIPTOR 'out'}}. {shown}
+            SQL{{CLOSE c}}. MOVE SPACES TO VO. MOVE LOW-VALUES TO VC. SQL{{OPEN c}}. SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :{ty}, DATA = :VC}}.
+            SQL{{FETCH c INTO DESCRIPTOR 'out'}}. SQL{{GET DESCRIPTOR 'out' VALUE 1 :VO = DATA}}. {shown}"
+        )
+    };
+    let expected = "LENGTH\n[abc]\nLENGTH\n[abc]\n";
+    for (ty, ibm, micro_focus) in [("T9", "0003", "0300"), ("T94", "00000003", "03000000")] {
+        let (out, result, _) = outcome_with(toml, &program(&fetch(ty, ibm)), options());
+        assert_eq!((out.as_str(), result), (expected, Ok(0)), "{ty}");
+        let (out, result, _) = with_micro_focus(&|| outcome_with(toml, &program(&fetch(ty, micro_focus)), options()));
+        assert_eq!((out.as_str(), result), (expected, Ok(0)), "{ty}");
+    }
+    // RAW (23) has no length field: the same with both orders.
+    let raw = "SQL{ALLOCATE DESCRIPTOR 'in'}. SQL{PREPARE s FROM :DYN}. SQL{SET DESCRIPTOR 'in' COUNT = 1}.
+        SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :T23, REF DATA = :RW}. SQL{EXECUTE s USING DESCRIPTOR 'in'}. DISPLAY SQLCODE.";
+    let (out, result, _) = with_micro_focus(&|| outcome_with("other-sql = { sqlcode = 0 }", &program(raw), options()));
+    assert_eq!((out.as_str(), result), ("+000000000\n", Ok(0)));
+    // Without a rule for the byte order nothing is executed: no program is lowered (run.byte-order is not one of the
+    // rules a program can do without).
+    NO_BYTE_ORDER.with(|n| n.set(true));
+    let errors = lowered_with(&program(raw), options()).map(|_| ()).unwrap_err();
+    NO_BYTE_ORDER.with(|n| n.set(false));
+    assert!(errors.iter().any(|e| e.contains("there is no rule for run.byte-order")), "{errors:?}");
 }
 
 /// The points of ANSI dynamic SQL which no manual settles (docs/unspecified-behaviour.md,

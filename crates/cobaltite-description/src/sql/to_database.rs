@@ -1083,7 +1083,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for (i, entry) in area.items.iter().enumerate() {
             let what = format!("the DATA of VALUE {} of the descriptor {}", i + 1, key.1);
             let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else { return Err(ansi_not_set(&what)) };
-            let host = self.ansi_typed(o, entry.kind, host);
+            let host = self.ansi_typed(o, entry.kind, host, d.is_little);
             let (code, length) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
             out.push(sent_kind(code, length, &what)?);
         }

@@ -93,6 +93,7 @@
   - Getting Started for Windows 10.2、2-2：`COMP-5=yes` では "All COMP data items (if they are potential host variables) are converted to COMP-5"。それがどの項目かは以前に検索しましたが答えはありません（[上記](#procobol-comp5-format)）。
 - **ほかの形のグループ（点 USQ054）。** 上のページと 10.2 の 4-35 は、VARCHAR のグループを長さフィールドとその後のテキストフィールドとして述べています。項目が一つ、三つ以上、または最初の項目が長さフィールドの大きさの 2 進項目でないグループを SQLLIB がどう扱うかは、どれにも書かれていません。
 - **ほかのプラットフォーム。** F.1.2 は Windows（Net Express）の付録にあります。10.2、19c、23、26 のガイドで "Endian"、"byte order"、Linux、Solaris を検索しました。Linux と Windows をリトルエンディアン、Solaris をビッグエンディアンと書くのは 23 の 4.14「Platform Endianness Support」だけで、それも PIC N についてだけです（オプション PICN_ENDIAN）。SQLLIB が Linux でも長さフィールドをマシンのバイト順で読むというのは、「machine format」からの推測です。
+- **ANSI 動的 SQL と `CALL "SQLADR"` のバッファ（T0500、2026-12-25）。** F.1.2 を F.1.1、F.1.3、F.1.4 とともに読み直しました。SQLLIB が読む 2 進数について述べており、EXEC SQL VAR に限っていないので、TYPE が 9、15、94、95 の `PIC X(n)` の DATA の長さフィールドも同じ順で扱います。10.2 と 19c のガイドで "endian"、"byte order"、"length field" を検索し直しました。長さフィールドは述べています（10.2 の 4-21 と第 4 章のデータ型。11-12 の Table 11-2 はそこを参照し、その注 2 は "Include the n-byte length field"）が、バイト順は述べていません。バイト順を述べるのは 19c の 4.13 "Platform Endianness Support" だけで、PIC N についてです。COMP の項目で始まる `CALL "SQLADR"` のバッファは EXEC SQL VAR と同じ未解決の問いを持つので、これも点 USQ053 です。
 - **どれにも書かれていないこと：** VAR のホスト変数の長さフィールドである COMP の項目をプリコンパイラが変換するかどうか。ほかの形のグループを SQLLIB がどう扱うか。
 
 <a id="openesql-odbc"></a>

@@ -376,6 +376,12 @@ pub struct AnsiDescriptor<P> {
     pub global: bool,
     /// A literal, or a host variable which has the name.
     pub name: SqlText<P>,
+    /// The machine has the lowest byte first, as the rules tell (`run.byte-order`, without which no
+    /// program runs). SQLLIB reads and writes the length field of the DATA of an item of TYPE VARCHAR
+    /// (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW (95) in the order of the machine: "Oracle
+    /// libraries expect binary numbers to be stored in Little Endian format (machine format)" (Pro*COBOL
+    /// Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), see `External::little_prefix`.
+    pub is_little: bool,
 }
 
 /// What a descriptor has for an item (Tables 10-4 and 10-5 on page 10-12).
@@ -859,7 +865,7 @@ impl<P> OracleSqlda<P> {
 
 impl<P> AnsiDescriptor<P> {
     pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> AnsiDescriptor<Q> {
-        AnsiDescriptor { global: self.global, name: self.name.map(f) }
+        AnsiDescriptor { global: self.global, name: self.name.map(f), is_little: self.is_little }
     }
 }
 

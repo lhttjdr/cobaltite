@@ -617,11 +617,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8"、"4" と NOSOURCETABSTOP、プロジェクト、`java`、`format`）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
 
-`USQ053`：リトルエンディアンの規則で、EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にあるもの。SQLLIB は長さフィールドをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを説明したマニュアルはありません（Getting Started for Windows 10.2、2-2）。どのレベルでも、プログラムの実行前に拒否します。
+`USQ053`：リトルエンディアンの規則で、EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にあるものと、Method 4 の `CALL "SQLADR"` のバッファがそうした 2 または 4 バイトの項目で始まる集団項目であるもの。SQLLIB は長さフィールドをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを説明したマニュアルはありません（Getting Started for Windows 10.2、2-2）。どのレベルでも、プログラムの実行前に拒否します。
 
 - `measured`：プリコンパイラには測ってよい情報源がありません（scope `SQL`）。`unguaranteed`：値は記録されていません。
 - COMP-5、または付録 F がプログラムをビルドするのと同じ `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6）で、その項目はリトルエンディアンになり、プログラムは動きます（[sql.md](using/input/sql.md)）。
-- テスト：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：既定レベル、`unguaranteed`、`measured`。BINARY、COMP-4、長さフィールドの一部だけの項目、`$SET MAKESYN "COMP-5" = "COMP"` のもとの COMP の長さ項目。最後のものは動きます）。
+- テスト：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：既定レベル、`unguaranteed`、`measured`。BINARY、COMP-4、長さフィールドの一部だけの項目、`$SET MAKESYN "COMP-5" = "COMP"` のもとの COMP の長さ項目。最後のものは動きます）。`CALL "SQLADR"` のバッファは `oracle_method_4_length_fields`（同じ三つのレベル）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order) にあります。
 
 `USQ054`：EXEC SQL VAR が VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW を与えるグループで、「マシンのバイト順の 2 または 4 バイトの 2 進の長さ項目とその後のテキスト」でないもの：項目が一つ、三つ以上、最初の項目が 2 進項目でない、バイト数が違う、またはマシンのバイト順でない。ガイドが述べるのは長さフィールドとテキストフィールドからなるグループだけです（Programmer's Guide 10.2、4-35。19c、4.1.2.11、GUID-98DB158D と 4.1.2.19、GUID-967EC0BE）。既定では、IBM と Micro Focus のどちらの規則でも、プログラムの実行前に拒否します。

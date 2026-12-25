@@ -78,6 +78,7 @@
   - 检索含 COMP5 的 Linux 与 UNIX 版 Administrator's Reference：没有找到。一条检索结果提到 My Oracle Support note 412258.1：在 Linux x86-64 和 Solaris x86-64 的 10.2.0.1 到 10.2.0.4 上，用 COMP5 预编译会报“PCB-S-0001: CMD-LINE: Option does not exist: comp5”。该 note 需要登录，未读。
   - www.bnl.gov 上 Getting Started 8.0.4（a55974）的镜像重定向到另一主机，未跟随：它不是 Oracle 的网站。
 - **FORMAT=ANSI 时的第 73 到 80 列，2026-12-22。** 只有 8.0.5 提到它们：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）。8.1.5、9.2、10.2、11.2、12.2、19、23 和 26 的指南只给出 B 区为第 12 到 72 列（10.2，2-8；26，GUID-776F3ADD），对第 73 到 80 列没有说明。Cobaltite 按 8.0.5 忽略这些列，不给出提示。
+- **ANSI 动态 SQL 与 `CALL "SQLADR"` 的缓冲区（T0500，2026-12-25）。** 重新通读 F.1.2，以及 F.1.1、F.1.3 和 F.1.4：它说的是 SQLLIB 读取的二进制数，并不只限于 EXEC SQL VAR，所以 TYPE 为 9、15、94 或 95 的 `PIC X(n)` 的 DATA，其长度字段也按同样的顺序。在 10.2 和 19c 的指南中重新检索了 "endian"、"byte order" 和 "length field"：它们给出了长度字段（10.2 的 4-21 和第 4 章的数据类型，11-12 的 Table 11-2 指向这些页，其注 2 为 "Include the n-byte length field"），但没有给出其字节序；只有 19c 的 4.13 "Platform Endianness Support" 谈到字节序，而且只针对 PIC N。以 COMP 项开头的 `CALL "SQLADR"` 缓冲区与 EXEC SQL VAR 有同样的未决问题，所以也是点 USQ053。
 - **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及第 IRECLEN 列之后的文本会怎样。
 
 <a id="procobol-var-length-field-byte-order"></a>
