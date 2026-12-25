@@ -295,6 +295,20 @@ source = "oracle-free"
 version = "23.26.4"
 value = "oracle"
 test = "apps/cobaltite-cli/tests/oracle.rs::a_text_bind_cut_by_the_interpreter_usq056"
+
+# No measured level: the precompiler and SQLLIB are no allowed source (user, 2026-12-25), and Oracle
+# Database Free has no Pro*COBOL.
+[USQ057]
+name = "unspecified.sql.sqlerrd-reserved"
+class = "unknown"
+scope = "SQL"
+what = "SQLERRD(1), (2), (4) or (6) of the SQLCA of Pro*COBOL, or SQLERRD with a subscript which is not a number, which a program looks at; the guides reserve them for future use and do not say what SQLLIB leaves there"
+searched = "Pro*COBOL Programmer's Guide 19 and 23, 8.3.4.5 \"SQLERRD\", p. 8-9 (ja GUID-FC85E714), the same in 8.0.5, 9.2, 10.2, 11.1, 11.2, 12.1, 12.2 and 26; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"; Figure 8-2 declares SQLERRD without VALUE; docs/evidence/sql.md, points of EXEC SQL (ledger T0473)"
+values = ["zero"]
+
+[USQ057.unguaranteed]
+value = "zero"
+why = "the guides give no value for the fields reserved for future use (8.3.4.5, p. 8-9); Cobaltite leaves 0 in them after each statement, as for a field which nothing uses"
 [USQ058]
 name = "unspecified.sql.openesql-connect-reset-in-transaction"
 class = "unknown"

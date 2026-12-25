@@ -685,6 +685,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **`USQ059`，T0509 检索（2026-12-25）**：-19701 的两个文本（"NULL connection name" 或 "Connection name not found"）和 -19702 的两个文本（"Connection name not found" 或 "Attempt to close non-existent connection"）什么时候出现哪一个。各版本都用 "or" 并列两者，没有其他页面提到它们。
   - SQLCODE 值：hqm1742952528237（Visual COBOL 和 Enterprise Developer 12.0 消息）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0 到 8.0；Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
   - Server Express 2.0、2.0.11 SP1、2.2 SP1 和 4.0 SP2（`dbdata.htm`）。
+- **`USQ057`，T0473 检索（2026-12-25）**：SQLLIB 在 Pro\*COBOL 的 SQLERRD(1)、(2)、(4)、(6) 中留下什么。各版手册都把它们保留给将来使用，没有给出值。
+  - Pro\*COBOL Programmer's Guide，8.3.4.5 "SQLERRD"："SQLERRD(1) This field is reserved for future use. SQLERRD(2) This field is reserved for future use."，(4)、(6) 同样，见 8.0.5、9.2、10.2、11.1、11.2、12.1、12.2、19（p. 8-9）、23（p. 8-9）和 26；日文版 19 与 26，GUID-FC85E714。Programmer's Guide to the Oracle Precompilers 1.8 第 8 章 "SQLERRD" 相同。
+  - 图 8-2 声明 `SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL`，没有 VALUE。SQLERRD(3) 是处理的行数，SQLERRD(5) 是解析错误偏移（19，8.3.3.4）。
+  - 曾提议在 Oracle Database Free 上用 Pro\*C 预编译器观察 SQLLIB 写入的值，未被采纳：预编译器不是允许的来源（用户，2026-12-25），因此没有 `measured` 级别。
+  - 完整记录（包括 Db2 for z/OS 方面的 SQLERRD(1)）见提交 a626b523a（分支 t0473-sqlerrd1，docs/evidence/README.md）。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

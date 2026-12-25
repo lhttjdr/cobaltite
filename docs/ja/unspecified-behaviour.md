@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。306 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 37、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。307 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 38、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -448,6 +448,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
 | `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
+| `USQ057` | `unspecified.sql.sqlerrd-reserved` | unknown | SQL | refuse, unguaranteed |
 | `USQ058` | `unspecified.sql.openesql-connect-reset-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ059` | `unspecified.sql.openesql-connection-error-text` | unknown | MF | refuse, unguaranteed |
 | `USQ060` | `unspecified.sql.lob-read-only-written` | unknown | ORACLE | refuse, measured |
@@ -634,6 +635,15 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `measured`：プリコンパイラには測ってよい情報源がありません（scope `SQL`）。`unguaranteed`：`raw-bytes`。VAR はホスト変数をアドレスで指すので（19c、VAR、4-38、4-39）、グループのバイトをそのまま使います。長さフィールドもテキストも同じです。
 - テスト：`var_group_of_another_shape_usq054`（crates/cobaltite-interp/tests/sql/cases.rs。Java のランタイムも実行します：項目一つのグループ、テキスト二つ、項目三つ、VARCHAR での 4 バイトの項目、LONG VARCHAR での 2 バイトの項目を、IBM と Micro Focus の規則で、既定レベル、`measured`、`unguaranteed` で）と `var_group_of_another_shape_guid_98db158d`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order) にあります。
+
+`USQ057`：Pro*COBOL のプログラムが SQLCA の SQLERRD(1)、(2)、(4) または (6) を、あるいは数字でない添字で SQLERRD を参照する場合です。どの版のガイドもこの 4 つについて "This field is reserved for future use" と書き（Programmer's Guide 19 と 23、8.3.4.5、p. 8-9；日本語版 GUID-FC85E714；8.0.5 から 26 と Precompilers 1.8 も同じ）、SQLLIB がそこに何を残すかはどこにも書かれていません。デフォルトではプログラムの実行前に拒否します。自分の文を持たないプログラムでも同じです。
+
+- `measured`：プリコンパイラには測定してよい情報源がありません（scope `SQL`；Pro*C も情報源ではありません、ユーザー 2026-12-25）。そのため拒否します。
+- `unguaranteed`：値 `zero`；各文はこの 4 つのフィールドに 0 を残し、この点の警告を出します。
+- この点に当たらないもの：そのどれかに値を入れるだけのプログラム（`MOVE 0 TO SQLERRD(1)`）と、SQLCA 全体を転記するプログラム。その転記は 4 つのフィールドの内容をそのまま運びます。SQLERRD(3) と SQLERRD(5) は別のフィールドです。
+- Pro*COBOL の SCROLL カーソルは、Db2 だけに当てはまる SQLERRD(1)、SQLERRD(2)（カーソルの行数）の拒否にもう当たりません。
+- テスト：`sqlerrd_reserved_for_future_use_usq057`（crates/cobaltite-interp/tests/sql/cases.rs、Java ランタイムも実行：SQLERRD(1)、(2)、(4)、(6) と変数の添字を、デフォルトのレベル、`measured`、`unguaranteed` で、MODE=ORACLE と ANSI、SCROLL カーソル、書き込みだけ、SQLERRD(3)）と `sqlerrd_reserved_for_future_use_guid_fc85e714`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 検索記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
 `USQ055`：AUTOCOMMIT なし（TRANSACTION=AUTO も ESQLVERSION=2.0 もなし）で ODBC を通して動く OpenESQL の実行が、COMMIT も ROLLBACK も終えていない変更を残して正常に終わること。INIT=PROT がロールバックするのは異常終了のときだけで（ibk1742952485065）、正常終了で何が起きるかはどのページにもありません。Cobaltite はどのレベルでも変更をロールバックし、デフォルトではそのあと、接続名を挙げたこの点のエラーで実行を終えます。
 

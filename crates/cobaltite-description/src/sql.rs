@@ -2818,7 +2818,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     FetchFrom::Relative(n) => Start::Relative(self.sql_number(n)?),
                 };
                 let c = self.cursor();
-                let may_count = c.scrolls && c.counts_rows != Some(false);
+                // SQLERRD(1) and SQLERRD(2) as the rows of the cursor are of Db2; of Pro*COBOL they are reserved for future
+                // use (Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9; the point USQ057), and of OpenESQL they are refused
+                // when the program is lowered.
+                let may_count = c.scrolls && c.counts_rows != Some(false) && s.oracle.is_none() && s.open_esql.is_none();
                 let scrolls = c.scrolls;
                 if let Ok(a) = answer {
                     let mut result = match n {
@@ -4956,6 +4959,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             Some(Err(why)) if uses.total => return wrong(format!("the program looks at SQLERRD(1) or SQLERRD(2), and {why}")),
             _ => {}
+        }
+        // SQLERRD(1), (2), (4) and (6) of Pro*COBOL, "reserved for future use" (Programmer's Guide 19 and 23, 8.3.4.5,
+        // p. 8-9): a program looks at them only where the point USQ057 is accepted, with 0 in them.
+        if uses.reserved {
+            for p in &area.reserved {
+                self.set_place(p, &Value::Number(Decimal::new(0, 0)))?;
+            }
         }
         if let Some((length_place, text)) = &area.message {
             let message = ending.message.as_deref().unwrap_or_default();

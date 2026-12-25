@@ -685,6 +685,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **`USQ059`、T0509 で検索（2026-12-25）**：-19701 の 2 つのテキスト（"NULL connection name" または "Connection name not found"）と -19702 の 2 つ（"Connection name not found" または "Attempt to close non-existent connection"）のどちらがいつ来るか。どの版も "or" で両方を並べ、ほかのページは触れていません。
   - SQLCODE 値：hqm1742952528237（Visual COBOL と Enterprise Developer 12.0 のメッセージ）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0〜8.0、Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
   - Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2（`dbdata.htm`）。
+- **`USQ057`、T0473 で検索（2026-12-25）**：Pro\*COBOL の SQLERRD(1)、(2)、(4)、(6) に SQLLIB が何を残すか。どのガイドもこれらを将来の使用のために確保しており、値を示していません。
+  - Pro\*COBOL Programmer's Guide、8.3.4.5 "SQLERRD"："SQLERRD(1) This field is reserved for future use. SQLERRD(2) This field is reserved for future use."、(4)、(6) も同じ。8.0.5、9.2、10.2、11.1、11.2、12.1、12.2、19（p. 8-9）、23（p. 8-9）、26；日本語版 19 と 26、GUID-FC85E714。Programmer's Guide to the Oracle Precompilers 1.8 第 8 章 "SQLERRD" も同じです。
+  - 図 8-2 は `SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL` を VALUE なしで宣言します。SQLERRD(3) は処理した行数、SQLERRD(5) は解析エラーのオフセットです（19、8.3.3.4）。
+  - Oracle Database Free で Pro\*C プリコンパイラを動かして SQLLIB が書く値を見ることを提案しましたが、採用されませんでした：プリコンパイラは許された情報源ではありません（ユーザー、2026-12-25）。そのため `measured` レベルはありません。
+  - Db2 for z/OS 側の SQLERRD(1) を含む完全な記録は、コミット a626b523a（ブランチ t0473-sqlerrd1、docs/evidence/README.md）にあります。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

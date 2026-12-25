@@ -1076,6 +1076,8 @@ final class CobolSql {
         Place state;
         Place count;
         Place total;
+        /** SQLERRD(1), (2), (4) and (6) of Pro*COBOL, reserved for future use (Programmer's Guide 19 and 23, 8.3.4.5): `reserved`. */
+        List<Place> reserved = new ArrayList<>();
         Place messageLength;
         Place message;
         Place warnings;
@@ -1090,6 +1092,7 @@ final class CobolSql {
         boolean message;
         boolean total;
         boolean first;
+        boolean reserved;
         boolean oracaText;
         boolean oracaStatistics;
     }
@@ -1143,6 +1146,7 @@ final class CobolSql {
         out.uses.message = bool(u.get("message"));
         out.uses.total = bool(u.get("total"));
         out.uses.first = bool(u.get("first"));
+        out.uses.reserved = bool(u.get("reserved"));
         out.uses.oracaText = bool(u.get("oraca_text"));
         out.uses.oracaStatistics = bool(u.get("oraca_statistics"));
         return out;
@@ -1571,6 +1575,11 @@ final class CobolSql {
             a.state = place(m.get("state"));
             a.count = place(m.get("count"));
             a.total = place(m.get("total"));
+            if (m.get("reserved") != null) {
+                for (Object p : list(m.get("reserved"))) {
+                    a.reserved.add(place(p));
+                }
+            }
             if (m.get("message") != null) {
                 List<Object> pair = list(m.get("message"));
                 a.messageLength = place(pair.get(0));
@@ -6225,7 +6234,8 @@ final class CobolSql {
                         default -> new Start(from.kind, 0);
                     };
                     Cursor c = cursor();
-                    boolean mayCount = c.scrolls && !Boolean.FALSE.equals(c.countsRows);
+                    // `may_count`: SQLERRD(1) and SQLERRD(2) as the rows of the cursor are of Db2 (Pro*COBOL: USQ057).
+                    boolean mayCount = c.scrolls && !Boolean.FALSE.equals(c.countsRows) && s.oracle == null && s.openEsql == null;
                     boolean scrolls = c.scrolls;
                     if (answer != null) {
                         CobolDescription.Answer a = answer;
@@ -9694,6 +9704,13 @@ final class CobolSql {
                 }
             } else if (result.hasTotal && uses.total) {
                 throw wrong("the program looks at SQLERRD(1) or SQLERRD(2), and " + result.totalWhy);
+            }
+            // SQLERRD(1), (2), (4) and (6) of Pro*COBOL, "reserved for future use" (Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9): a
+            // program looks at them only where the point USQ057 is accepted, with 0 in them.
+            if (uses.reserved) {
+                for (Place p : area.reserved) {
+                    setPlace(p, whole(0));
+                }
             }
             if (area.message != null) {
                 String message = ending.message == null ? "" : ending.message;

@@ -471,6 +471,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | 開いているカーソルの `OPEN` | 開き直します。MODE=ANSI では除きます | G 14-22、5-11 | `defaults_of_pro_cobol` |
 | 行の終わり | `--sql oracle` では SQLCODE +1403、または END_OF_FETCH のとおり。記述に `not-found` があればそれに従います | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO の後は 1 か 0、FETCH の後は累計です | G 8-6 | `defaults_of_pro_cobol` |
+| `SQLERRD(1)`、`(2)`、`(4)`、`(6)` | 将来の使用のために確保：そのどれか、または数字でない添字の SQLERRD を参照するプログラムは実行前に拒否します（`USQ057`）。`USQ057=unguaranteed` では各文がそこに 0 を残します。値を入れることと SQLCA 全体の転記は拒否しません | 19 と 23、8.3.4.5、p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
 | `MINUS`、`START WITH`、`CONNECT BY`、1 つ以上の表の `LOCK TABLE` | 解析して実行します | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |
 | `EXECUTE IMMEDIATE` | テキストは引用符なしでも、コロンのないホスト変数でもかまいません | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | Guide のとおりです（[WHENEVER](#procobol-の-whenever)） | G E-68、8-11〜8-13 | `whenever_of_pro_cobol` |
