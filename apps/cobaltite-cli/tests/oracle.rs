@@ -3557,6 +3557,104 @@ fn statements_on_a_closed_cursor_usq077() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// T0559, with the database, at the default level: OPEN of an open cursor and CLOSE of a closed one, with MODE=ORACLE and
+/// MODE=ANSI, in `run` and in Java (JDBC) alike.
+/// - MODE=ORACLE: OPEN opens it again (Pro*COBOL Programmer's Guide 10.2, 14-22; Precompilers 1.8, Table 6-4, "no
+///   error"), CLOSE of a closed cursor ends with 0 (Error Messages 19, 154-2).
+/// - MODE=ANSI: OPEN of an open cursor is SQL-02117 (Error Messages 19, 154-3; Table 6-4: error -2117), and the cursor
+///   goes on where it was; CLOSE of a cursor which CLOSE or COMMIT (CLOSE_ON_COMMIT=YES, 14-11) closed is SQL-02114
+///   (154-2), SQLSTATE 24000 both (Table 8-4 on 8-24). The settled CLOSE after COMMIT closes the statement of the
+///   database too, and the cursor opens again after it.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn open_of_an_open_cursor_and_close_of_a_closed_one_by_mode() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0559-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let sqlca = "01 SQLCA.
+   05 SQLCAID PIC X(8).
+   05 SQLCABC PIC S9(9) COMP-5.
+   05 SQLCODE PIC S9(9) COMP-5.
+   05 SQLERRM.
+      49 SQLERRML PIC S9(4) COMP-5.
+      49 SQLERRMC PIC X(70).
+   05 SQLERRP PIC X(8).
+   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+   05 SQLWARN PIC X(8).
+   05 SQLEXT PIC X(8).
+01 USR PIC X(10) VALUE \"COBALTITE\".
+01 PWD PIC X(10) VALUE \"COBALTITE\".
+01 N PIC S9(4) COMP-5.";
+    // With MODE=ANSI the status variables and the host variables in the Declare Section (8-2, Table 8-5; 2-15), and
+    // SQLSTATE is shown too.
+    let section = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+01 SQLCODE PIC S9(9) COMP-5.
+01 SQLSTATE PIC X(5).
+01 USR PIC X(10) VALUE \"COBALTITE\".
+01 PWD PIC X(10) VALUE \"COBALTITE\".
+01 N PIC S9(4) COMP-5.
+EXEC SQL END DECLARE SECTION END-EXEC.";
+    let source = |name: &str, status: &str, state: &str| {
+        let text = format!(
+            "IDENTIFICATION DIVISION.
+PROGRAM-ID. {name}.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+{status}
+01 SHOWN PIC -(8)9.
+PROCEDURE DIVISION.
+    EXEC SQL DECLARE C1 CURSOR FOR SELECT 5 FROM DUAL END-EXEC.
+    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+    EXEC SQL OPEN C1 END-EXEC.
+    EXEC SQL OPEN C1 END-EXEC.
+    MOVE SQLCODE TO SHOWN.
+    DISPLAY \"OPEN\" SHOWN{state}.
+    EXEC SQL FETCH C1 INTO :N END-EXEC.
+    MOVE N TO SHOWN.
+    DISPLAY \"FETCH\" SHOWN.
+    EXEC SQL CLOSE C1 END-EXEC.
+    EXEC SQL CLOSE C1 END-EXEC.
+    MOVE SQLCODE TO SHOWN.
+    DISPLAY \"CLOSE\" SHOWN{state}.
+    EXEC SQL OPEN C1 END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL CLOSE C1 END-EXEC.
+    MOVE SQLCODE TO SHOWN.
+    DISPLAY \"COMMIT\" SHOWN{state}.
+    EXEC SQL OPEN C1 END-EXEC.
+    EXEC SQL FETCH C1 INTO :N END-EXEC.
+    MOVE N TO SHOWN.
+    DISPLAY \"AGAIN\" SHOWN.
+    EXEC SQL COMMIT WORK RELEASE END-EXEC.
+    STOP RUN."
+        );
+        let path = work.join(format!("{}.cbl", name.to_lowercase()));
+        fs::write(&path, text.lines().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        path
+    };
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let oracle = format!("OPEN{:>9}\nFETCH{:>9}\nCLOSE{:>9}\nCOMMIT{:>9}\nAGAIN{:>9}\n", 0, 5, 0, 0, 5);
+    let ansi = format!("OPEN{:>9} 24000\nFETCH{:>9}\nCLOSE{:>9} 24000\nCOMMIT{:>9} 24000\nAGAIN{:>9}\n", -2117, 5, -2114, -2114, 5);
+    for (name, mode, status, state, expected) in [("T0559O", "MODE=ORACLE", sqlca, "", oracle), ("T0559A", "MODE=ANSI", section, " \" \" SQLSTATE", ansi)] {
+        let source = source(name, status, state);
+        let ran = cobaltite()
+            .args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", mode])
+            .arg("--input")
+            .arg(&database)
+            .arg(&source)
+            .current_dir(&work)
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), expected, "{mode}: {}", shown(&ran));
+        assert!(ran.status.success(), "{mode}: {}", shown(&ran));
+        let args = ["--precompiler-option".to_string(), mode.to_string()];
+        let java = java_one_logged(&name.to_lowercase(), &source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "{mode} in Java: {}", shown(&java));
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// SQLERRD(5), the offset of a parse error, with the database (T0532): "If Oracle finds an error, an offset is stored in
 /// the SQLCA variable SQLERRD(5) ... The first character occupies position zero", and 0 after a statement without a parse
 /// error (Pro*COBOL Programmer's Guide 19, 8.3.3.4 "Parse Error Offset", p. 8-7 and 8-8). The offset which the database

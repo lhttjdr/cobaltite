@@ -762,6 +762,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "close an already CLOSEd cursor"：MODE=ANSI では error -2114、MODE=ORACLE では no error；第 4 章（"You cannot fetch from a closed cursor"、MODE={ANSI|ANSI14} では COMMIT がすべての明示カーソルを閉じる）；付録 F の CLOSE（"Rows cannot be fetched from a closed cursor"）。FETCH のエラーはここにもありません。
   - Pro\*C/C++ Programmer's Guide 19c、"Datatypes and Host Variables"："You cannot FETCH from a CLOSEd cursor variable"、エラーは書かれていません。
   - SQLLIB は Oracle Database Free では測定できません。Pro\*COBOL がないからです。
+- **開いているカーソルの OPEN、T0559 で確認（2026-12-25）**：決まっており、未規定の点ではありません。MODE=ORACLE では開き直し、MODE=ANSI、ANSI14 と ANSI13 では SQL-02117、SQLSTATE 24000 です。
+  - Oracle Database Error Messages 19（154-3）と 21（158-3）：SQL-02117 "Invalid SQL Cursor usage: trying to OPEN an OPENed cursor"、"An attempt was made to OPEN a cursor that was already OPENed with MODE={ANSI|ANSI14|ANSI13}. An open cursor can be re-OPENed only when MODE=ORACLE."
+  - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "open an already OPENed cursor"：MODE=ANSI では error -2117、MODE=ORACLE では no error（DBMS=V7 と V6）。
+  - Pro\*COBOL Programmer's Guide 10.2：14-22（MODE=ANSI："You cannot open a cursor that is already open ... (When MODE=ORACLE, you can reOPEN an open cursor to avoid re-parsing.)"）、5-11（"When MODE=ANSI, you must close the cursor before reopening it"）、C-5（開き直しは Oracle の拡張）、8-24 の Table 8-4（SQL-02117 の SQLSTATE は 24000）。ガイドは MODE=ANSI だけを挙げ、Error Messages は ANSI14 と ANSI13 も挙げており、矛盾するページはありません。
+  - 決まっていないこと：REQUEST BEGIN または END が閉じたかもしれないカーソルがまだ開いているか（26、5.10）。そのため MODE=ANSI、ANSI14 または ANSI13 ではその OPEN を拒否したままです。
 - **`USQ072`、T0511 で検索（2026-12-25）**：どの接続でもない名前への SET CONNECTION がどの SQLCODE になるか。どのページにもありません。
   - SQLCODE Values（hqm1742952528237）：-19701 は "NULL connection name" または "Connection name not found"、-19702 は "Connection name not found" または "Attempt to close non-existent connection"。どちらも "occur when a program refers to a connection which does not exist"。
   - SET CONNECTION：Visual COBOL 12.0 の yfj1742952516683、Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0 の HRDBRHESQL0W（`reference/micro-focus/`）：エラーを挙げていません。
