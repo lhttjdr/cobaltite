@@ -389,7 +389,7 @@ is also its default (13-7, 13-8):
     SAVEPOINT, an UPDATE of no row, a failed INSERT, LOCK TABLE, SET TRANSACTION READ ONLY or a data definition statement.
     It comes before ORA-22293 of a LOB open already (`USQ007`). A temporary LOB opens READ WRITE without a transaction.
   - So the answers give ORA-22292 when no statement since the end of the transaction may lock rows; after one which may,
-    they refuse at every level, as only the database knows whether a row was locked.
+    they refuse at every level, as only the database knows whether a row was locked. REQUEST BEGIN keeps the transaction unless it replaces the connection (26, 5.10), so it is such a statement too; REQUEST END rolls back.
   - The text is "ORA-22292: cannot open a LOB in read/write mode without a transaction"; with another language in NLS_LANG
     the statement is refused.
   - Tests: `lob_open_read_write_without_transaction` (interpreter and Java) and `lob_open_read_write_without_transaction_84_11`

@@ -4915,6 +4915,11 @@ fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, S
     // ROLLBACK ends it too; ROLLBACK TO a savepoint does not.
     let rolled_back = format!("SQL{{UPDATE T SET K = 1}}. SQL{{ROLLBACK}}. {unlocked}");
     assert_eq!(measured(&other, &rolled_back, "USQ061=measured", "USQ061"), ok(&format!("{not_locked}+000000011+000000000\n")));
+    // REQUEST BEGIN keeps the transaction unless the connection cannot be used (26, 5.10): still refused (T0523);
+    // REQUEST END rolls it back.
+    everywhere(&other, &format!("SQL{{UPDATE T SET K = 1}}. SQL{{REQUEST BEGIN}}. {}", unlocked.replace(shown, "DISPLAY 'NOT REFUSED'.")), maybe);
+    let ended = format!("SQL{{UPDATE T SET K = 1}}. SQL{{REQUEST END}}. {unlocked}");
+    assert_eq!(measured(&other, &ended, "USQ061=measured", "USQ061"), ok(&format!("{not_locked}+000000011+000000000\n")));
     let to_savepoint = format!("SQL{{SAVEPOINT S1}}. SQL{{UPDATE T SET K = 1}}. SQL{{ROLLBACK TO SAVEPOINT S1}}. {}", unlocked.replace(shown, "DISPLAY 'NOT REFUSED'."));
     everywhere(&other, &to_savepoint, maybe);
     // Each runtime context has its own connection (12-6): COMMIT in another one does not end it.
@@ -5030,6 +5035,19 @@ fn lob_open_read_write_without_transaction(run: &dyn Fn(&str, &str) -> (String, 
         assert_eq!(out, "", "{failed}");
         assert!(failed.contains(maybe), "{argument:?}: {failed}");
     }
+    // REQUEST BEGIN replaces the connection only when it cannot be used (Pro*COBOL Programmer's Guide 26, 5.10): else the
+    // transaction of the UPDATE goes on, so it is refused at every level; REQUEST END rolls it back: ORA-22292.
+    let begun = opened("SQL{UPDATE T SET K = 1}. SQL{REQUEST BEGIN}.", "").replace(shown, "DISPLAY 'NOT REFUSED'.");
+    for argument in [None, Some("USQ=measured"), Some("USQ=unguaranteed")] {
+        let (out, result) = match argument {
+            Some(a) => with_unspecified(a, || run(&other, &begun)),
+            None => run(&other, &begun),
+        };
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{failed}");
+        assert!(failed.contains(maybe), "{argument:?}: {failed}");
+    }
+    at_each_level(&other, &opened("SQL{UPDATE T SET K = 1}. SQL{REQUEST END}.", ""), ok(&format!("{no_transaction}+000000000\n")));
     // The text was measured with NLS_LANG in AMERICAN: in another language OPEN is refused before it is done.
     let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{other}");
     let (out, result) = run(&japanese, &opened("", "").replace(shown, "DISPLAY 'NOT REFUSED'."));

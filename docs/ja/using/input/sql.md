@@ -283,7 +283,7 @@ LOB の文（13-8 から 13-19、E-42 から E-50）は、データベースに�
 - Database Error Messages が原因とともに示すエラーで、応答もデータベースと同じです（T0523、T0524）：
   - 取得した文が行をロックしていない表の LOB を `OPEN ... READ WRITE` すると、トランザクションが始まっていなければ ORA-22292 になります（Database Error Messages 19、84-11；10.2、14-43）。
   - Oracle Database Free 23.26.4 で測定すると、そのトランザクションは行を変更またはロックしたものです。行の UPDATE や SELECT ... FOR UPDATE の後（別の行でも）は OPEN READ WRITE が成功し、トランザクションがないとき、SAVEPOINT、どの行も更新しない UPDATE、失敗した INSERT、LOCK TABLE、SET TRANSACTION READ ONLY、データ定義文の後は ORA-22292 になりました。開いている LOB の ORA-22293（`USQ007`）より先です。一時 LOB はトランザクションなしでも READ WRITE で開きます。
-  - そのため応答は、トランザクションの終わり以降に行をロックしうる文がなければ ORA-22292 を返し、そのような文の後はどのレベルでも拒否します。行がロックされたかはデータベースしか知らないからです。
+  - そのため応答は、トランザクションの終わり以降に行をロックしうる文がなければ ORA-22292 を返し、そのような文の後はどのレベルでも拒否します。行がロックされたかはデータベースしか知らないからです。REQUEST BEGIN は接続を置き換えない限りトランザクションを続けるので（26、5.10）、これもそのような文です。REQUEST END はロールバックします。
   - メッセージは "ORA-22292: cannot open a LOB in read/write mode without a transaction" です。NLS_LANG が他の言語のときは文を拒否します。
   - テスト：`lob_open_read_write_without_transaction`（インタープリタと Java）と `lob_open_read_write_without_transaction_84_11`（tests/oracle.rs）。
   - 元の末尾より後のオフセットからの `COPY` と `LOAD FROM FILE` は ORA-22994 になり（Database Error Messages 19、84-38）、何も変えません。マニュアルは、コピーの途中で元の末尾に達してもエラーではないとだけ言っており（13-10、13-14）、これは変わりません：残りはコピーします。

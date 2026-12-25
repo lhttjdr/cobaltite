@@ -668,7 +668,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
     | COPY，数量 2，目标是不带 FOR UPDATE 取得的定位符，在对其行执行 SELECT ... FOR UPDATE 或 UPDATE 之后，无论在取得定位符之前还是之后 | 不报错，已复制 |
     | 同上，但 SELECT ... FOR UPDATE 的是另一行 | ORA-22920 |
 
-  - 所以打开模式先于加锁，未打开的 BFILE 先于两者；以 READ ONLY 打开的临时 LOB 是另一个错误，排在最前。锁是写 LOB 时该行的锁，不管事务中哪个语句加的；应答只知道取得定位符的语句，所以在另一个可能给行加锁的语句之后，在所有级别拒绝；只知道部分文本的动态语句也一样，并且按运行时上下文分别记录，因为每个上下文有自己的连接（12-6）。应答在 `measured` 下采用 ORA-22294、ORA-22920 和 ORA-24823，源已无剩余时也一样：手册只说到达源的末尾不是错误（13-10、13-14），而打开模式和锁仍是错误（13-15、13-5）。
+  - 所以打开模式先于加锁，未打开的 BFILE 先于两者；以 READ ONLY 打开的临时 LOB 是另一个错误，排在最前。锁是写 LOB 时该行的锁，不管事务中哪个语句加的；应答只知道取得定位符的语句，所以在另一个可能给行加锁的语句之后，在所有级别拒绝；只知道部分文本的动态语句也一样，并且按运行时上下文分别记录，因为每个上下文有自己的连接（12-6）。应答在 `measured` 下采用 ORA-22294、ORA-22920 和 ORA-24823，COPY 在源已无剩余时也一样（从文件末尾之后执行 LOAD FROM FILE 先给出 ORA-22994，T0524）：手册只说到达源的末尾不是错误（13-10、13-14），而打开模式和锁仍是错误（13-15、13-5）。
   - 另外观察到：LOADFROMFILE 超过文件剩余量时给出 ORA-22993 和 ORA-22994，而带数据库的 `run` 先取长度，只发送剩余的部分（13-14）；ORA-22994 在 T0524 中采用（见下）。
 - **从源末尾之后的偏移量开始时的 ORA-22994，T0524（2026-12-25）**：源偏移量在源末尾之后的 LOB COPY 和 LOAD FROM FILE。Database Error Messages 连同原因给出了这个错误，所以它不是点；此前应答不复制任何内容（但在目标偏移量之前写填充），带数据库的 `run` 什么也不发送。
   - Database Error Messages 19（E95938-07）84-38：ORA-22994 "source offset is beyond the end of the source LOB"，原因 "The source offset for a LOB COPY or LOB LOADFROMFILE is beyond the end of the source LOB"。不采用 ORA-22993（原因 2："the end of the source LOB/FILE value was reached before the specified input amount was copied/loaded"）：Pro\*COBOL Programmer's Guide 10.2 的 13-10 和 13-14 说此时 COPY 和 LOAD 停止且不报错。

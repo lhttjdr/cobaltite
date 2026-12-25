@@ -283,7 +283,7 @@ LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数�
 - Database Error Messages 连同原因给出的错误，应答与数据库相同（T0523、T0524）：
   - 对取得它的语句没有给其行加锁的表的 LOB 执行 `OPEN ... READ WRITE`，在尚未开始事务时给出 ORA-22292（Database Error Messages 19，84-11；10.2，14-43）。
   - 在 Oracle Database Free 23.26.4 上实测，这样的事务是修改过或锁定过某行的事务：在 UPDATE 某行或 SELECT ... FOR UPDATE 之后（其他行也一样）OPEN READ WRITE 成功；没有事务时，以及在 SAVEPOINT、没有更新任何行的 UPDATE、失败的 INSERT、LOCK TABLE、SET TRANSACTION READ ONLY 或数据定义语句之后，给出 ORA-22292。它先于已打开 LOB 的 ORA-22293（`USQ007`）。临时 LOB 没有事务也能以 READ WRITE 打开。
-  - 所以，自事务结束以来没有可能锁行的语句时，应答给出 ORA-22292；有这样的语句之后，在所有级别拒绝，因为是否锁了行只有数据库知道。
+  - 所以，自事务结束以来没有可能锁行的语句时，应答给出 ORA-22292；有这样的语句之后，在所有级别拒绝，因为是否锁了行只有数据库知道。REQUEST BEGIN 除非替换连接，否则事务继续（26，5.10），所以它也属于这样的语句；REQUEST END 回滚。
   - 消息文本是 "ORA-22292: cannot open a LOB in read/write mode without a transaction"；NLS_LANG 为其他语言时语句被拒绝。
   - 测试：`lob_open_read_write_without_transaction`（解释器与 Java）和 `lob_open_read_write_without_transaction_84_11`（tests/oracle.rs）。
   - 从源末尾之后的偏移量执行 `COPY` 和 `LOAD FROM FILE` 给出 ORA-22994（Database Error Messages 19，84-38），不改变任何内容。手册只说复制中途到达源的末尾不是错误（13-10、13-14），这一点不变：剩余部分照常复制。

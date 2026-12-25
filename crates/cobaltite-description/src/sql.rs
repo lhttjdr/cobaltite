@@ -2469,6 +2469,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let oracle = if by == "REQUEST BEGIN" { None } else { s.oracle };
             self.session.closes_cursors(by, true, oracle, None, Some(&database));
             self.transaction_ended(database, false);
+            // REQUEST BEGIN replaces the connection only when it cannot be used (26, 5.10); else the transaction goes
+            // on, with the rows it locked: whether one is locked only the database knows (`Executing::copied_into`,
+            // `Executing::opened_without_transaction`, T0523). REQUEST END rolls it back.
+            if by == "REQUEST BEGIN" {
+                self.lock_may_be_held();
+            }
         }
         // A session of the database begins with CONNECT and ends with COMMIT or ROLLBACK ...
         // RELEASE; REQUEST BEGIN may replace it (26, 5.10): what FILE CLOSE ALL depends on

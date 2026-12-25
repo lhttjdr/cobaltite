@@ -5619,6 +5619,11 @@ final class CobolSql {
                 OracleOptions oracle = by.equals("REQUEST BEGIN") ? null : s.oracle;
                 session.closesCursors(by, true, oracle, null, true, database);
                 transactionEnded(database, false);
+                // REQUEST BEGIN replaces the connection only when it cannot be used (26, 5.10); else the transaction goes on, with the
+                // rows it locked: whether one is locked only the database knows (T0523). REQUEST END rolls it back.
+                if (by.equals("REQUEST BEGIN")) {
+                    lockMayBeHeld();
+                }
             }
             // A session of the database begins with CONNECT and ends with COMMIT or ROLLBACK ... RELEASE; REQUEST BEGIN may
             // replace it (26, 5.10): what FILE CLOSE ALL depends on (`sessionChanged`).
