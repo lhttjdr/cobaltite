@@ -1108,6 +1108,9 @@ final class CobolDescription {
             }
             // IBM MQ (docs/execution/communication.md, "IBM MQ: the mode \"ibm-mq\""): cobaltite run and compiled programs pass the calls to
             // the C client of IBM MQ; Java stays pure Java, without a client of its own, so it makes none.
+            // Hitachi OpenTP1 (docs/using/input/README.md, "OpenTP1"): cobaltite run executes its programs; Java does not yet.
+            case "opentp1" -> throw problem("opentp1 is not taken by a program translated to Java: the programs of OpenTP1 (CALL 'CBLDCRPC' and the others) "
+                    + "are executed only by cobaltite run yet; nothing was executed", item);
             case "mq" -> throw problem("mq is not taken by a program translated to Java: the calls of IBM MQ (CALL 'MQCONN' and the others) are made "
                     + "only by cobaltite run and by compiled programs, through the C client of IBM MQ, and Java has no client of IBM MQ; nothing was executed", item);
             default -> {

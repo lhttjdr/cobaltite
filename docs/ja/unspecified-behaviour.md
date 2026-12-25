@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。345 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 61、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。350 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 61、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1、`UTP` 5。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -174,6 +174,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UMQ` | IBM MQ |
 | `UCI` | CICS |
 | `UDL` | DL/I |
+| `UTP` | 日立 OpenTP1 |
 
 名前は `unspecified.<area>.<name>` で、lint の規則の `lint.<group>.<name>` に対応します。
 
@@ -502,6 +503,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USR008` | `unspecified.source.basis-with-other-preprocessor` | unknown | MF | refuse, unguaranteed |
 | `USR009` | `unspecified.source.basis-sequence-error` | unknown | MF | refuse |
 | `USR010` | `unspecified.source.basis-without-statement` | unknown | MF | refuse, unguaranteed |
+| `UTP001` | `unspecified.opentp1.call-before-open` | undefined | OPENTP1 | refuse |
+| `UTP002` | `unspecified.opentp1.call-after-close` | undefined | OPENTP1 | refuse |
+| `UTP003` | `unspecified.opentp1.transaction-without-attribute` | undefined | OPENTP1 | refuse |
+| `UTP004` | `unspecified.opentp1.parameter-count` | unknown | OPENTP1 | refuse |
+| `UTP005` | `unspecified.opentp1.parameter-too-short` | undefined | OPENTP1 | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -585,6 +591,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UNC020`（台帳 T0431、MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
+- `UTP001` から `UTP005`（台帳 T0589、日立 OpenTP1）：3000-3-D55-A0 のページがプログラムに求め、反したときのステータスコードを示していない規則。受け入れるレベルはありません。OpenTP1 には許可された測定元がなく、記録された選択もないためです。呼び出しは、その何かを実行する前に拒否します。
+  - `UTP001`：呼び出しの前に成功した `CBLDCRPC('OPEN    ')` がない（PCBL0124）。失敗した `OPEN` は呼び出したものと数えるので、呼び出していないときの `CALL` と `CBLDCLOG` のコードは当てはまりません。`UTP002`：`CBLDCRPC('CLOSE   ')` の後の呼び出し（PCBL0115）。`UTP003`：トランザクション属性のない `CBLDCTRN`（PCBL0139）。`UTP004`：パラメタの数の違い。これを述べたページはありません。`UTP005`：ページのデータ名より短いパラメタ（PCBL0027）。
+  - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-points) にあります。テスト：`points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114`（`apps/cobaltite-cli/tests/opentp1.rs`）。
 - `UNC019`（台帳 T0403、MF 2.1 から 2.3 と 17 以下のレベル）：DBCS 項目のレベル 88 を、後の `$SET DBSPACE` か `NODBSPACE` によってその記述項と設定が違う文で使う場合。後の `$SET` の指令はその後にコンパイルされるものに効きます（HHBUCHCOMP08）が、レベル 88 の値の DBCS 空白が記述項のものか文のものかを述べたページはありません。
   - 既定では、条件でも `SET ... TO TRUE` でも、何も実行せずに拒否します。`unguaranteed` は文の DBCS 空白を使い、警告を出します。`measured` は MF に測定元がないので拒否します。
   - 条件変数への `USE FOR DEBUGGING`（そのような条件名が参照します）は項目を表示するだけで、この点には当たりません。
@@ -972,10 +981,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 568 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 573 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、78 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行）です。
-- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 518。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、83 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行）です。
+- 分類は第一の見立てです：`undefined` 47、`unspecified` 7、`unknown` 519。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
@@ -995,6 +1004,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UMQ` | 3 | unknown 3 | IBM MQ の開発者向けキューマネージャー |
 | `UCI` | 52 | unknown 52 | なし |
 | `UDL` | 3 | unknown 3 | なし |
+| `UTP` | 5 | undefined 4、unknown 1 | なし |
 
 一覧からわかること：
 

@@ -46,6 +46,30 @@ Searched once more (2026-12-18):
 - The COBOL reference sends the formats of `CBLDCMCF` `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` to the protocol manuals (PCBL0088). Found: OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編, 3000-3-D70-50 (April 2024), HTML TCPI0001 to TCPI0217 under https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/, PDF `A03D7050.PDF`, saved locally as `reference/hitachi/3000-3-d70-50.pdf` (SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec). An AIX edition is `30003D7020/c3D7020.PDF`.
 - Not fetched, as only programs of those protocols need them: the protocol manuals for OSI TP and the other protocols, and OpenTP1 システム定義, which has the syntax of the user service definition (the description will name the program of each service instead).
 
+<a id="hitachi-opentp1-points"></a>
+
+## Hitachi OpenTP1: rules without a status code (T0589, 2026-12-26)
+
+**Not settled.** The pages state rules for the program and give no status code for breaking them. Nothing found says what OpenTP1 then does. They are the points `UTP001` to `UTP005` ([Registered points](../unspecified-behaviour.md#registered-points)).
+
+- The COBOL reference 3000-3-D55-A0:
+  - `UTP001`: `CBLDCRPC('OPEN    ')` comes before every other program, once a process (PCBL0124). `CALL` (00302, PCBL0114) and `CBLDCLOG` (01901, PCBL0073) have a code for an `OPEN` which was not called, not for one which failed; the pages of `CBLDCTRN`, `CBLDCLCK` and `CBLDCADM` do not. After a failed `OPEN` the program still calls `CLOSE` (PCBL0115).
+  - `UTP002`: after `CLOSE` the programs cannot be used and `OPEN` cannot be called (PCBL0115).
+  - `UTP003`: a UAP which starts a transaction has the transaction attribute (PCBL0139). 00905 names a wrong context and the journal-less mode, not the missing attribute. システム定義 says of `atomic_update=N` that the functions of the transaction service cannot be used (DEFI0138 of 3000-3-D52-D0), not what they return.
+  - `UTP004`: each page gives one form of `USING`; no page tells of another number of parameters.
+  - `UTP005`: the digits of the data names are not to be changed, or the program may not work, "正常に動作しないことがあります" (PCBL0027).
+- The edition 3000-3-D55-B0 (copyright 2026) on the same site: the pages PCBL0027, 0034, 0069 to 0071, 0073, 0114, 0115, 0124, 0139, 0140 and 0142 have the same text.
+- プログラム作成リファレンス C言語編 3000-3-D54-A0: `dc_rpc_close` (PRGC0125) and `dc_rpc_open` (PRGC0135) state the same rules, with no return value for breaking them. The English edition 3000-3-D54-30(E): PRGC0135 and `dc_trn_begin` (PRGC0153), the same.
+- プログラム作成の手引 3000-3-D51-A0, pages PROG0020 to PROG0120: the transaction attribute (PROG0061) and the report of the start (PROG0069) are asked for, without what happens otherwise. PROG0043, 2.1.11 (1)(b), tells how chained RPC ends, which 00367 of PCBL0114 needs.
+- 解説 3000-3-D50-D0, pages DESC0040 to DESC0070: DESC0051 asks for the attribute; nothing more.
+- システム定義: `atomic_update` is set for a service group (DEFI0138 of 3000-3-D52-D0), and `Y` where nothing sets it (DEFI0133 of 3000-3-D52-C0).
+
+Web searches, 2026-12-26:
+
+- Yahoo! JAPAN, in Japanese, English and Chinese: "OpenTP1 CBLDCRPC OPEN 呼び出す前 CBLDCTRN BEGIN エラー", "OpenTP1 dc_trn_begin atomic_update N トランザクション属性でない UAP エラーリターン", "OpenTP1 Programming Reference COBOL CBLDCRPC \"number of digits\" data name CBLDCTRN transaction attribute", "OpenTP1 COBOL 日立 事务 CBLDCRPC 调用 错误". The hits are the pages above and copies of Hitachi manuals as PDFs on tmphero.org: the COBOL reference 3000-3-D55-60 and the C reference 3000-3-D54-60, older editions with the same rules, and 使用の手引 Windows編 3000-3-D64-20, whose text layer cannot be read, so it was not searched.
+- Google: `/sorry/` with HTTP 429. DuckDuckGo: a captcha. Neither was bypassed.
+- Bing: results which have nothing to do with the query.
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM and Micro Focus: numbers whose characters are not digits

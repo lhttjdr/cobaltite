@@ -46,6 +46,30 @@
 - COBOL 言語編は `CBLDCMCF` の `SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC`、`RESEND` の形式をプロトコル編に委ねている（PCBL0088）。見つかったもの：OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編、3000-3-D70-50（2024 年 4 月）、HTML TCPI0001 から TCPI0217 が https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/ にあり、PDF `A03D7050.PDF` を `reference/hitachi/3000-3-d70-50.pdf` としてローカルに保存した（SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec）。AIX 版は `30003D7020/c3D7020.PDF`。
 - 取得していないもの（そのプロトコルのプログラムだけが必要とする）：OSI TP などほかのプロトコル編、およびユーザサービス定義の文法がある OpenTP1 システム定義（各サービスのプログラムは記述で示す）。
 
+<a id="hitachi-opentp1-points"></a>
+
+## 日立 OpenTP1：ステータスコードのない規則（T0589、2026-12-26）
+
+**定まらない。**ページはプログラムの規則を述べているが、それに反したときのステータスコードを示していない。そのとき OpenTP1 が何をするかを述べた資料は見つからなかった。これらは `UTP001` から `UTP005` の点である（[登録済みの点](../unspecified-behaviour.md#登録済みの点)）。
+
+- COBOL 言語編 3000-3-D55-A0：
+  - `UTP001`：`CBLDCRPC('OPEN    ')` はほかのすべてのプログラムに先立って、プロセスで 1 回呼び出す（PCBL0124）。`CALL`（00302、PCBL0114）と `CBLDCLOG`（01901、PCBL0073）には `OPEN` を呼び出していないときのコードがあるが、失敗したときのものではない。`CBLDCTRN`、`CBLDCLCK`、`CBLDCADM` のページにはない。`OPEN` が失敗した後も、プログラムは `CLOSE` を呼び出す（PCBL0115）。
+  - `UTP002`：`CLOSE` の後はプログラムを使えず、`OPEN` も呼び出せない（PCBL0115）。
+  - `UTP003`：トランザクションを開始する UAP にはトランザクション属性を指定しておく（PCBL0139）。00905 が挙げるのは正しくないコンテクストとジャーナルファイルレスモードで、属性がないことではない。システム定義は `atomic_update=N` ならトランザクションサービスの関数は使用できないと述べるが（3000-3-D52-D0 の DEFI0138）、何を返すかは述べていない。
+  - `UTP004`：各ページは `USING` の形式を一つだけ示す。パラメタの数が違うときのことを述べたページはない。
+  - `UTP005`：データ名のけた数は変更しない。変更すると「正常に動作しないことがあります」（PCBL0027）。
+- 同じサイトの 3000-3-D55-B0 版（著作権表示 2026 年）：PCBL0027、0034、0069 から 0071、0073、0114、0115、0124、0139、0140、0142 の各ページの文章は同じ。
+- プログラム作成リファレンス C言語編 3000-3-D54-A0：`dc_rpc_close`（PRGC0125）と `dc_rpc_open`（PRGC0135）は同じ規則を述べ、反したときのリターン値を示していない。英語版 3000-3-D54-30(E) の PRGC0135 と `dc_trn_begin`（PRGC0153）も同じ。
+- プログラム作成の手引 3000-3-D51-A0、PROG0020 から PROG0120：トランザクション属性の指定（PROG0061）と開始処理完了の報告（PROG0069）を求めるが、そうしないときのことは述べていない。PROG0043 の 2.1.11 (1)(b) は連鎖 RPC の終わり方を述べており、PCBL0114 の 00367 に必要である。
+- 解説 3000-3-D50-D0、DESC0040 から DESC0070：DESC0051 が属性を求めるだけで、それ以上はない。
+- システム定義：`atomic_update` はサービスグループごとに指定し（3000-3-D52-D0 の DEFI0138）、どこにも指定がなければ `Y`（3000-3-D52-C0 の DEFI0133）。
+
+ウェブの検索、2026-12-26：
+
+- Yahoo! JAPAN、日本語、英語、中国語："OpenTP1 CBLDCRPC OPEN 呼び出す前 CBLDCTRN BEGIN エラー"、"OpenTP1 dc_trn_begin atomic_update N トランザクション属性でない UAP エラーリターン"、"OpenTP1 Programming Reference COBOL CBLDCRPC \"number of digits\" data name CBLDCTRN transaction attribute"、"OpenTP1 COBOL 日立 事务 CBLDCRPC 调用 错误"。見つかったのは上のページと、tmphero.org にある日立マニュアルの PDF の写し：COBOL 言語編 3000-3-D55-60 と C 言語編 3000-3-D54-60 は同じ規則を持つ古い版、使用の手引 Windows編 3000-3-D64-20 は文字の層が読めないので調べていない。
+- Google：`/sorry/`、HTTP 429。DuckDuckGo：captcha。どちらも回避していない。
+- Bing：検索語と関係のない結果。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM と Micro Focus：文字が数字でない数
