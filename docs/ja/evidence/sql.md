@@ -818,3 +818,13 @@ NLS_LANG がデータベース文字セットでないとき、ブロックが�
 - **検索語**（q3、12、DuckDuckGo と Yahoo! JAPAN）："Pro\*COBOL tab character in EXEC SQL source"、"Pro\*COBOL precompiler tab expansion column"、"\"Pro\*COBOL\" tab stop source format TERMINAL ANSI"、"Pro\*COBOL タブ文字 EXEC SQL プリコンパイル"、"Pro\*COBOL 制表符 EXEC SQL 预编译"、"site:docs.oracle.com Pro\*COBOL tab character"、"procob tab character PCB-S error"、"Pro\*COBOL CHARF host table PL/SQL block bind length"、"Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\""、"Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length"、"site:docs.oracle.com \"host bind array too small\""、"Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ"。
 - **見つかったもの**：収録済みのガイド（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai とその日本語版）、docs.oracle.com/cd/F25597_01 の 8.1.5（A62771-1）、9.0.1（J04180-01）、9.2（J06298-01）の日本語 PDF（英語版を収録済みの本の翻訳）、9.2 と 8.0.3 の Pro\*COBOL メッセージ（PCB、収録済み）、21c の "Running the Oracle Precompilers"（zzpre）、NEC の「COBOL SQL アクセス プログラミングの手引」（ほかのベンダー）、ORA-06502 "host bind array too small" についてのフォーラムの投稿（Stack Overflow、Experts Exchange、orafaq、Tek-Tips。証拠になりません）。タブの数え方も、PL/SQL でのホスト表の CHAR バインドの長さも、どれにも書かれていません。
 - **AMC FAQ**（Micro Focus 側）：CB05007、SX03009、VC05001 は Oracle の実行時ライブラリ（`rtsora`、`ORASQL8`）の読み込みについてで、タブやバインドとは関係ありません。
+
+## OpenESQL：どのページも定めない ODBC のカーソルのオプション（T0539、2026-12-25）
+
+OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus のページが、OpenESQL がそこで何をするかを述べていないためである。ブラウザによる Web 検索（Google、Bing、DuckDuckGo）はまだ済んでいない。済むまでは拒否のままとする。
+
+- **スクロールオプションのない並行性**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 型のカーソルの `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）はオプションを挙げるが組み合わせは述べない。BEHAVIOR（HRDBRHSQLO08）は DBMS ごとの既定値だけを示す。RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）は「標準の ODBC の型」と言うだけである。ドライバーが並行性を変えたとき（psqlODBC は LOCK と VALUES を ROWVER に変える、01S02）どうなるかはどれも述べない。
+- **NOCURSORCASE のときの ODBC カーソル名**：UPDATE (Positioned)（bmh1742952517431）と DELETE (Positioned)（fut1742952514698）は OpenESQL が「ODBC カーソル名を COBOL カーソル名と同じにする」と言う。CURSORCASE（HRDBRHSQLO0F）は COBOL カーソル名の比べ方を述べるが、ODBC 名をどの大文字小文字で設定するかは述べない。NOCURSORCASE のとき、DECLARE が名前を小文字で書くカーソルの WHERE CURRENT OF は拒否する。
+- **ドライバーが複数のオプションを持つときの SCROLL と OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）は OpenESQL がドライバーの持つオプションを選ぶと言うが、どれかは述べない。一つならそれを取り、複数またはゼロならカーソルを拒否する。
+- **kind = "sqlserver" で RO_CURSOR のない読み取り専用カーソル**：BEHAVIOR（HRDBRHSQLO08）の既定値は「FORWARD or IC_FH」で、RO_CURSOR（BKDBDBESQL08F004）は MARS のある接続では IC_FH が FORWARD になると言う。接続が MARS を持つかは入力の記述にないため、FORWARD とはせずカーソルを拒否する。
+- **設定した属性をそのまま保たないドライバー**（設定後に読み戻す）：OpenESQL が OPEN を失敗させるか、変わった属性のまま進むかはどのページも述べない。拒否する。

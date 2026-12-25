@@ -818,3 +818,13 @@ NLS_LANG 不是数据库字符集时，块给文本绑定变量一个比客户�
 - **查询**（q3，12 个，DuckDuckGo 和 Yahoo! JAPAN）："Pro\*COBOL tab character in EXEC SQL source"、"Pro\*COBOL precompiler tab expansion column"、"\"Pro\*COBOL\" tab stop source format TERMINAL ANSI"、"Pro\*COBOL タブ文字 EXEC SQL プリコンパイル"、"Pro\*COBOL 制表符 EXEC SQL 预编译"、"site:docs.oracle.com Pro\*COBOL tab character"、"procob tab character PCB-S error"、"Pro\*COBOL CHARF host table PL/SQL block bind length"、"Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\""、"Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length"、"site:docs.oracle.com \"host bind array too small\""、"Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ"。
 - **检索结果**：已收录的指南（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai 及其日文版），docs.oracle.com/cd/F25597_01 上 8.1.5（A62771-1）、9.0.1（J04180-01）和 9.2（J06298-01）的日文 PDF（已收录英文版的译本），9.2 和 8.0.3 的 Pro\*COBOL 消息（PCB，已收录），21c 的 "Running the Oracle Precompilers"（zzpre），NEC 的《COBOL SQL アクセス プログラミングの手引》（其他厂商），以及关于 ORA-06502 "host bind array too small" 的论坛帖子（Stack Overflow、Experts Exchange、orafaq、Tek-Tips；不算证据）。都没有说明制表符如何计数，或 PL/SQL 中宿主表的 CHAR 绑定有多长。
 - **AMC FAQ**（Micro Focus 方面）：CB05007、SX03009 和 VC05001 讲的是加载 Oracle 运行库（`rtsora`、`ORASQL8`）；与制表符和绑定无关。
+
+## OpenESQL：没有页面说明的 ODBC 游标选项（T0539、2026-12-25）
+
+OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页面没有说明 OpenESQL 在这些情况下如何处理。用浏览器检索网络（Google、Bing、DuckDuckGo）尚未完成；完成前仍然拒绝。
+
+- **没有滚动选项的并发**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 类型游标上的 `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）列出了选项但没有说明组合；BEHAVIOR（HRDBRHSQLO08）只给出各 DBMS 的默认值；RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）只说“标准 ODBC 类型”。都没有说明驱动改变并发时如何处理（psqlODBC 把 LOCK 和 VALUES 改为 ROWVER，01S02）。
+- **NOCURSORCASE 下的 ODBC 游标名**：UPDATE (Positioned)（bmh1742952517431）和 DELETE (Positioned)（fut1742952514698）说 OpenESQL “把 ODBC 游标名设为与 COBOL 游标名相同”；CURSORCASE（HRDBRHSQLO0F）说明 COBOL 游标名如何比较，没有说明 ODBC 名以何种大小写设置。在 NOCURSORCASE 下，对 DECLARE 以小写书写名称的游标使用 WHERE CURRENT OF 被拒绝。
+- **驱动支持多个选项时的 SCROLL 和 OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）说 OpenESQL 选择驱动支持的一个选项，没有说明选哪个。只有一个时采用它；有多个或没有时拒绝该游标。
+- **kind = "sqlserver" 且没有 RO_CURSOR 的只读游标**：BEHAVIOR（HRDBRHSQLO08）给出的默认值是 “FORWARD or IC_FH”，RO_CURSOR（BKDBDBESQL08F004）说在支持 MARS 的连接上 IC_FH 变为 FORWARD。连接是否支持 MARS 不在输入的描述中，因此拒绝该游标，而不是当作 FORWARD。
+- **驱动没有按设置保留属性**（设置后读回）：没有页面说明 OpenESQL 是让 OPEN 失败还是用改变后的属性继续。拒绝。

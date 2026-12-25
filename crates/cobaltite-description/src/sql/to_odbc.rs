@@ -333,7 +333,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                 };
                 // How the driver is asked to open it ([`Self::opening`]).
-                let how = self.opening(s, c)?;
+                let how = self.opening(s, c, &query)?;
                 if words(&query).first().is_none_or(|w| w != "SELECT" && w != "WITH") {
                     return refuse("a cursor of other than a query");
                 }
@@ -427,14 +427,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// with NOCURSORCASE, as no page says whether the cursor name of ODBC is then the name as written
     /// or in upper case.
     fn positioned(&self, s: &Sql<M::Place>, w: &[String]) -> Done<Option<String>> {
-        if !w.windows(2).any(|x| x[0] == "CURRENT" && x[1] == "OF") {
-            return Ok(None);
-        }
+        // CURRENT OF and a cursor name, outside literals; the grammar takes no CURRENT OF without one.
+        let Some(written) = cursor_after_current_of(&s.text) else { return Ok(None) };
         let text = short(&s.text);
         let o = s.open_esql.unwrap_or_default();
-        let Some(written) = cursor_after_current_of(&s.text) else {
-            return wrong(format!("not supported with a database through ODBC yet: WHERE CURRENT OF without a cursor name: {text}"));
-        };
         let name = if o.cursor_case { written.clone() } else { written.to_uppercase() };
         let key = (self.program.source, name.clone());
         if self.session.open.get(&key).is_none_or(|open| open.ended_by.is_some()) {
@@ -469,7 +465,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// other than READ ONLY in a DECLARE CURSOR without a scroll option, as no page says whether
     /// UPD_CURSOR then chooses its type; FASTFORWARD, FF and IC_FH, which are of SQL Server; and SCROLL
     /// and OPTIMISTIC, which pick an option that the driver supports, where it supports more than one.
-    fn opening(&self, s: &Sql<M::Place>, c: &Cursor<M::Place>) -> Done<Opening> {
+    fn opening(&self, s: &Sql<M::Place>, c: &Cursor<M::Place>, query: &str) -> Done<Opening> {
         let text = short(&s.text);
         let refuse = |why: &str| wrong(format!("not supported with a database through ODBC yet: {why}: {text}"));
         let o = s.open_esql.unwrap_or_default();
@@ -485,23 +481,46 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if declared.is_none() && concurrency.is_some_and(|c| c != "READONLY") {
             return refuse(&format!("a cursor declared {} without SCROLL, KEYSET, DYNAMIC, STATIC or FORWARD, as no page says whether UPD_CURSOR of BEHAVIOR then chooses its type (HRDBRHSQLO08)", concurrency.unwrap_or_default()));
         }
+        let unoptimized = "a cursor which BEHAVIOR=UNOPTIMIZED makes updatable and scroll, which SET SCROLLOPTION makes DYNAMIC, or FORWARD where the driver has no DYNAMIC (HRDBRHESQL0Y, GUID-643BE97C), with the concurrency LOCKCC of SET CONCURRENCY, or READONLY where the driver has no LOCKCC (HRDBRHESQL0V)";
+        // Whether it is updatable: as the lowering found it from its DECLARE CURSOR; else, for a cursor
+        // of a prepared statement (or of other than a plain query), from the text of the query, which
+        // is known now: FOR UPDATE, FOR READ ONLY, or neither, which DEF_CURSOR and BEHAVIOR decide
+        // (HRDBRHSQLO08, BKDBDBESQL08F001), as for one written in the program.
+        let updates = match c.updates {
+            Some(updates) => updates,
+            None => {
+                let by_text = updatability_of(query);
+                match concurrency {
+                    Some("READONLY") if by_text == Some(true) => return refuse("a cursor declared READ ONLY of a query FOR UPDATE, as no page says which one wins (vrs1742952484075)"),
+                    Some("READONLY") => false,
+                    // Only with a scroll option (refused above without one): the concurrency below.
+                    Some(_) => false,
+                    // UNOPTIMIZED: all but what is read only is updatable and scrolls (GUID-643BE97C).
+                    None if o.unoptimized && by_text != Some(false) => return refuse(unoptimized),
+                    None if o.unoptimized => false,
+                    None => o.cursor_updates(by_text),
+                }
+            }
+        };
         let kind = match declared {
             Some(t) => t,
-            None if c.scrolls && o.unoptimized => {
-                return refuse("a cursor which BEHAVIOR=UNOPTIMIZED makes scroll, which SET SCROLLOPTION makes DYNAMIC, or FORWARD where the driver has no DYNAMIC (HRDBRHESQL0Y, GUID-643BE97C)")
-            }
-            None => match c.updates {
-                Some(true) => o.upd_cursor_type.unwrap_or(if server == Some(crate::Server::SqlServer) { CursorType::Dynamic } else { CursorType::Keyset }),
-                Some(false) => o.ro_cursor_type.unwrap_or(CursorType::Forward),
-                // With UNOPTIMIZED one declared read only, and a cursor of a prepared statement or of
-                // other than a plain query, whose updatability the lowering does not know: they only
-                // go forward (`cursor_of` of cobaltite-ir), without a concurrency.
-                None => CursorType::Forward,
+            None if c.scrolls && o.unoptimized => return refuse(unoptimized),
+            None if updates => o.upd_cursor_type.unwrap_or(if server == Some(crate::Server::SqlServer) { CursorType::Dynamic } else { CursorType::Keyset }),
+            None => match (o.ro_cursor_type, server) {
+                (Some(t), _) => t,
+                // "FORWARD or IC_FH" for SQL Server (HRDBRHSQLO08), and IC_FH "is converted to FORWARD"
+                // on a connection which supports MARS (BKDBDBESQL08F004), which the description does
+                // not tell.
+                (None, Some(crate::Server::SqlServer)) => {
+                    return refuse("a read only cursor with kind = \"sqlserver\" without RO_CURSOR, whose default is \"FORWARD or IC_FH\" (HRDBRHSQLO08), IC_FH being converted to FORWARD on a connection which supports MARS (BKDBDBESQL08F004), which the description of the input does not tell")
+                }
+                (None, _) => CursorType::Forward,
             },
         };
         // A type which scrolls only where the lowering lets FETCH scroll the cursor, and the other way
-        // round: both come from the same directives.
-        if kind.scrolls() != c.scrolls {
+        // round: both come from the same directives. Where the lowering did not know the updatability
+        // (a cursor of a prepared statement) it lets only FETCH NEXT, which SQLFetch does on any type.
+        if c.updates.is_some() && kind.scrolls() != c.scrolls {
             return wrong(format!("the cursor {} is {}, but the lowering has it scroll {}, which is a defect of Cobaltite: {text}", c.name, format!("{kind:?}").to_uppercase(), c.scrolls));
         }
         let scrolling = match kind {
@@ -519,7 +538,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Concurrency::Optimistic => self.optimistic_choice(s, scrolling).map(Some),
         };
         let concurrency = match concurrency {
-            None if c.updates == Some(true) => updatable(o.upd_concurrency)?,
+            None if updates => updatable(o.upd_concurrency)?,
             None | Some("READONLY") => None,
             Some("LOCK") => updatable(Some(Concurrency::Lock))?,
             Some("OPTCC") => updatable(Some(Concurrency::OptCc))?,
@@ -1070,26 +1089,49 @@ fn no_current(text: &str) -> String {
     )
 }
 
-/// The cursor name after `CURRENT OF` in a text, as it is written.
-fn cursor_after_current_of(text: &str) -> Option<String> {
-    let upper = text.to_ascii_uppercase();
-    let mut from = 0;
-    while let Some(i) = upper[from..].find("CURRENT") {
-        let at = from + i;
-        let rest = &upper[at + 7..];
-        let gap = rest.len() - rest.trim_start().len();
-        let before_ok = at == 0 || !upper.as_bytes()[at - 1].is_ascii_alphanumeric();
-        if before_ok && gap > 0 && rest.trim_start().starts_with("OF") {
-            let after = at + 7 + gap + 2;
-            let tail = &text[after..];
-            if tail.starts_with(|ch: char| ch.is_whitespace()) {
-                let name: String = tail.trim_start().chars().take_while(|ch| ch.is_alphanumeric() || matches!(ch, '_' | '-' | '$' | '#' | '@')).collect();
-                return (!name.is_empty()).then_some(name);
+/// The words of a text outside its literals and quoted names, each with where it begins.
+fn bare_words(text: &str) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, ch)) = chars.next() {
+        if ch == '\'' || ch == '"' {
+            for (_, c) in chars.by_ref() {
+                if c == ch {
+                    break;
+                }
             }
+        } else if ch.is_alphanumeric() || matches!(ch, '_' | '-' | '$' | '#' | '@') {
+            let mut word = ch.to_string();
+            while let Some(&(_, c)) = chars.peek() {
+                if !(c.is_alphanumeric() || matches!(c, '_' | '-' | '$' | '#' | '@')) {
+                    break;
+                }
+                word.push(c);
+                chars.next();
+            }
+            out.push((i, word));
         }
-        from = at + 7;
     }
-    None
+    out
+}
+
+/// The cursor name after `CURRENT OF` in a text, outside literals, as it is written.
+fn cursor_after_current_of(text: &str) -> Option<String> {
+    let w = bare_words(text);
+    w.windows(3).find(|x| x[0].1.eq_ignore_ascii_case("CURRENT") && x[1].1.eq_ignore_ascii_case("OF")).map(|x| x[2].1.clone())
+}
+
+/// Whether the text of a query says FOR UPDATE (`Some(true)`), FOR READ ONLY or FOR FETCH ONLY, or
+/// neither, outside literals.
+fn updatability_of(query: &str) -> Option<bool> {
+    let w: Vec<String> = bare_words(query).into_iter().map(|(_, w)| w.to_ascii_uppercase()).collect();
+    if w.windows(2).any(|x| x[0] == "FOR" && x[1] == "UPDATE") {
+        Some(true)
+    } else if w.windows(3).any(|x| x[0] == "FOR" && (x[1] == "READ" || x[1] == "FETCH") && x[2] == "ONLY") {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 /// The cell of a value which the driver gave, by the kind of its column, or why it is refused: a

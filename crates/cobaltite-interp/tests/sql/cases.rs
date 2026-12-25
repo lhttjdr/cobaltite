@@ -9252,7 +9252,7 @@ fn cursors_through_odbc_by_behavior_hrdbrhsqlo08() {
         ("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED RO_CURSOR=IC_FH)", "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}RO_CURSOR=FF or IC_FH")),
         ("SQL", "DECLARE C1 FORWARD FASTFORWARD CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}FASTFORWARD, a cursor of SQL Server (vrs1742952484075)")),
         ("SQL", "DECLARE C1 LOCK CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}a cursor declared LOCK without SCROLL, KEYSET, DYNAMIC, STATIC or FORWARD, as no page says whether UPD_CURSOR of BEHAVIOR then chooses its type (HRDBRHSQLO08)")),
-        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}a cursor which BEHAVIOR=UNOPTIMIZED makes scroll")),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}a cursor which BEHAVIOR=UNOPTIMIZED makes updatable and scroll")),
     ] {
         let procedure = format!("{table} SQL{{{declare}}} DISPLAY 'BEFORE'. SQL{{OPEN C1}} DISPLAY SQLCODE.");
         let (out, result) = odbc_directive_outcome(directive, &toml, &procedure, &c);
@@ -9260,6 +9260,88 @@ fn cursors_through_odbc_by_behavior_hrdbrhsqlo08() {
         let failed = result.unwrap_err();
         assert!(failed.contains(fragment), "{directive} {declare}: {failed}");
     }
+}
+
+/// Each value of RO_CURSOR, UPD_CURSOR and UPD_CONCURRENCY (BKDBDBESQL08F004, BKDBDBESQL08F005,
+/// BKDBDBESQL08F006) and each concurrency of DECLARE CURSOR (vrs1742952484075 of Visual COBOL 12.0) is
+/// asked of the driver, which runs it or is refused where psqlODBC changes it or does not take it.
+/// With kind = "sqlserver" (here over psqlODBC) an updatable cursor is DYNAMIC, which psqlODBC changes,
+/// and a read only one without RO_CURSOR is refused, as its default is "FORWARD or IC_FH" (HRDBRHSQLO08)
+/// and IC_FH is FORWARD with MARS (BKDBDBESQL08F004). A cursor of a prepared statement is updatable by the
+/// text of its query as one written in the program is. CURRENT OF in a literal makes no positioned UPDATE.
+#[test]
+fn cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004() {
+    let Some(c) = odbc_connection("cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004") else { return };
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_T (K INTEGER)}
+        SQL{INSERT INTO CBL_ODBC_T VALUES (1), (2), (3)}";
+    let ran = "+0000000000\n+0000000000 +0001\n";
+    // psqlODBC opens an updatable KEYSET or FORWARD cursor with 01S02, "cursor updatability changed": a
+    // warning of the driver, +1 (fne1742952527671).
+    let warned = "+0000000001\n+0000000000 +0001\n";
+    let yet = "not supported with a database through ODBC yet: ";
+    let several = "SCROLL with a driver which supports KEYSET and STATIC";
+    let dynamic = "a cursor which the driver is asked for SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC, as it does not take that as it is (SQLSTATE 01S02";
+    let lock = "a cursor which the driver is asked for SQL_ATTR_CONCURRENCY = SQL_CONCUR_LOCK, for LOCK, as it does not take that as it is (SQLSTATE 01S02";
+    let values = "a cursor which the driver is asked for SQL_ATTR_CONCURRENCY = SQL_CONCUR_VALUES, for OPTCCVAL, as it does not take that as it is (SQLSTATE 01S02";
+    let neither = "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_T";
+    let update = "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_T FOR UPDATE";
+    let prepared = "MOVE 'SELECT K FROM CBL_ODBC_T FOR UPDATE' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1}";
+    let prepared_neither = "MOVE 'SELECT K FROM CBL_ODBC_T' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1}";
+    let ansi = "SQL(TARGETDB=DB2 BEHAVIOR=ANSI";
+    let optimized = "SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED";
+    let cases: Vec<(&str, String, String, Result<&str, String>)> = vec![
+        // UPD_CURSOR, for a cursor which ANSI makes updatable.
+        ("postgresql", format!("{ansi} UPD_CURSOR=SCROLL UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("{yet}{several}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=KEYSET UPD_CONCURRENCY=OPTCC)"), neither.into(), Ok(warned)),
+        ("postgresql", format!("{ansi} UPD_CURSOR=DYNAMIC UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("not supported: {dynamic}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=FORWARD UPD_CONCURRENCY=OPTCC)"), neither.into(), Ok(warned)),
+        ("postgresql", format!("{ansi} UPD_CURSOR=STATIC UPD_CONCURRENCY=LOCK)"), neither.into(), Err(format!("not supported: {lock}"))),
+        // RO_CURSOR, for a cursor which OPTIMIZED makes read only.
+        ("postgresql", format!("{optimized} RO_CURSOR=SCROLL)"), neither.into(), Err(format!("{yet}{several}"))),
+        ("postgresql", format!("{optimized} RO_CURSOR=FORWARD)"), neither.into(), Ok(ran)),
+        ("postgresql", format!("{optimized} RO_CURSOR=DYNAMIC)"), neither.into(), Err(format!("not supported: {dynamic}"))),
+        ("postgresql", format!("{optimized} RO_CURSOR=KEYSET)"), neither.into(), Ok(ran)),
+        // The concurrency of DECLARE CURSOR.
+        ("postgresql", "SQL".into(), "DECLARE C1 STATIC LOCKCC CURSOR FOR SELECT K FROM CBL_ODBC_T".into(), Err(format!("not supported: {lock}"))),
+        ("postgresql", "SQL".into(), "DECLARE C1 STATIC OPTIMISTIC CURSOR FOR SELECT K FROM CBL_ODBC_T".into(), Ok(ran)),
+        ("postgresql", "SQL".into(), "DECLARE C1 STATIC OPTCCVAL CURSOR FOR SELECT K FROM CBL_ODBC_T".into(), Err(format!("not supported: {values}"))),
+        ("postgresql", "SQL".into(), "DECLARE C1 STATIC READ ONLY CURSOR FOR SELECT K FROM CBL_ODBC_T".into(), Ok(ran)),
+        // SQL Server.
+        ("sqlserver", "SQL".into(), update.into(), Err(format!("not supported: {dynamic}"))),
+        ("sqlserver", "SQL".into(), neither.into(), Err(format!("{yet}a read only cursor with kind = \"sqlserver\" without RO_CURSOR, whose default is \"FORWARD or IC_FH\" (HRDBRHSQLO08)"))),
+        ("sqlserver", format!("{optimized} RO_CURSOR=FORWARD)"), neither.into(), Ok(ran)),
+        // A cursor of a prepared statement, as the same cursor written in the program.
+        ("postgresql", "SQL".into(), format!("SQL{{{update}}}"), Err(format!("not supported: {lock}"))),
+        ("postgresql", "SQL".into(), prepared.into(), Err(format!("not supported: {lock}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=STATIC)"), prepared_neither.into(), Err(format!("not supported: {lock}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=STATIC UPD_CONCURRENCY=OPTCC)"), prepared_neither.into(), Ok(ran)),
+        ("postgresql", "SQL".into(), prepared_neither.into(), Ok(ran)),
+        ("postgresql", "SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)".into(), prepared_neither.into(), Err(format!("{yet}a cursor which BEHAVIOR=UNOPTIMIZED makes updatable and scroll"))),
+    ];
+    for (kind, directive, declare, expected) in cases {
+        let toml = format!("[database]\nkind = \"{kind}\"\nconnect = \"{c}\"");
+        let declare = if declare.starts_with("DECLARE") { format!("SQL{{{declare}}}") } else { declare };
+        let procedure = format!(
+            "{table} {declare} DISPLAY 'BEFORE'. SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' N.
+            SQL{{UPDATE CBL_ODBC_T SET K = 9 WHERE CURRENT OF C1}} SQL{{CLOSE C1}} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+        );
+        let (out, result) = odbc_directive_outcome(&directive, &toml, &procedure, &c);
+        match expected {
+            Ok(shown) => {
+                assert!(out.starts_with(&format!("BEFORE\n{shown}")), "{kind} {directive} {declare}: {out} {result:?}");
+            }
+            Err(fragment) => {
+                assert_eq!(out, "BEFORE\n", "{kind} {directive} {declare}");
+                let failed = result.unwrap_err();
+                assert!(failed.contains(&fragment), "{kind} {directive} {declare}: {failed}");
+            }
+        }
+    }
+    // CURRENT OF in a literal: a searched UPDATE, of no row here.
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let literal = format!("{table} SQL{{UPDATE CBL_ODBC_T SET K = 4 WHERE 'CURRENT OF X' = 'Y'}} DISPLAY SQLCODE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_outcome(&toml, &literal, &c), ("+0000000100\n".into(), Ok(0)));
 }
 
 /// The check of a definition with kind = "mysql" (`definitions_commit_with_mysql_through_odbc_usq055`) on
@@ -9272,8 +9354,8 @@ fn cursors_through_odbc_by_behavior_hrdbrhsqlo08() {
 /// - A positioned UPDATE or DELETE is not in the list; what it changed is of the connection of its
 ///   cursor, where it runs (UPDATE (Positioned), bmh1742952517431), not of the current one.
 #[test]
-fn mysql_definitions_on_the_paths_of_cursors_and_connections_usq055() {
-    let Some(c) = odbc_connection("mysql_definitions_on_the_paths_of_cursors_and_connections_usq055") else { return };
+fn mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055() {
+    let Some(c) = odbc_connection("mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055") else { return };
     let c = format!("{c};UseDeclareFetch=1;Fetch=1");
     let toml = format!("[database]\nkind = \"mysql\"\nconnect = \"{c}\"");
     let connect = "SQL{CONNECT USING :CS AS C2} SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'c2' TO Q.";
@@ -9281,23 +9363,23 @@ fn mysql_definitions_on_the_paths_of_cursors_and_connections_usq055() {
     let maybe = "a definition with kind = \"mysql\" after statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection DEFAULT";
     // Changes at DEFAULT do not stop a definition at C2, but stop one at DEFAULT again.
     let switched = format!(
-        "{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}}
-        SQL{{SET CONNECTION :Q}} SQL{{CREATE TABLE CBL_ODBC_MZ (K INTEGER)}} DISPLAY SQLCODE.
-        SQL{{SET CONNECTION DEFAULT}} SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY 'NOT REFUSED'."
+        "{connect} SQL{{CREATE TABLE CBL_ODBC_MS (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MS VALUES (1)}}
+        SQL{{SET CONNECTION :Q}} SQL{{CREATE TABLE CBL_ODBC_MU (K INTEGER)}} DISPLAY SQLCODE.
+        SQL{{SET CONNECTION DEFAULT}} SQL{{CREATE INDEX CBL_ODBC_MSI ON CBL_ODBC_MS (K)}} DISPLAY 'NOT REFUSED'."
     );
     // A cursor which scrolls: its query may have changed rows.
     let scrolled = format!(
-        "{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{DECLARE C1 STATIC CURSOR FOR SELECT K FROM CBL_ODBC_MY}}
-        SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY 'NOT REFUSED'."
+        "{connect} SQL{{CREATE TABLE CBL_ODBC_MS (K INTEGER)}} SQL{{DECLARE C1 STATIC CURSOR FOR SELECT K FROM CBL_ODBC_MS}}
+        SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{CREATE INDEX CBL_ODBC_MSI ON CBL_ODBC_MS (K)}} DISPLAY 'NOT REFUSED'."
     );
     // A positioned UPDATE while C2 is current changes DEFAULT, where its cursor is: a definition at C2
     // runs, one at DEFAULT is refused after changes, not after a query which may have changed rows.
     let positioned = format!(
-        "{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}} SQL{{COMMIT}}
-        SQL{{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_MY}} SQL{{OPEN c1}} SQL{{FETCH c1 INTO :N}}
-        SQL{{SET CONNECTION :Q}} SQL{{UPDATE CBL_ODBC_MY SET K = 2 WHERE CURRENT OF c1}} DISPLAY SQLCODE ' ' SQLERRD(3).
-        SQL{{CREATE TABLE CBL_ODBC_MZ (K INTEGER)}} DISPLAY SQLCODE.
-        SQL{{SET CONNECTION DEFAULT}} SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY 'NOT REFUSED'."
+        "{connect} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_MP (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MP VALUES (1)}} SQL{{COMMIT}}
+        SQL{{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_MP}} SQL{{OPEN c1}} SQL{{FETCH c1 INTO :N}}
+        SQL{{SET CONNECTION :Q}} SQL{{UPDATE CBL_ODBC_MP SET K = 2 WHERE CURRENT OF c1}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{CREATE TABLE CBL_ODBC_MU (K INTEGER)}} DISPLAY SQLCODE.
+        SQL{{SET CONNECTION DEFAULT}} SQL{{CREATE INDEX CBL_ODBC_MSI ON CBL_ODBC_MS (K)}} DISPLAY 'NOT REFUSED'."
     );
     for (procedure, shown, fragment) in [(&switched, "+0000000000\n", pending), (&scrolled, "+0000000000\n", maybe), (&positioned, "+0000000000 +0000000001\n+0000000000\n", pending)] {
         let (out, result) = odbc_directive_outcome("SQL(CURSORCASE)", &toml, procedure, &c);

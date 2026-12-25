@@ -307,6 +307,7 @@ impl Driver {
             Some(Concurrent::OptCcVal) => attributes.push((StatementAttribute::Concurrency, 4, "SQL_ATTR_CONCURRENCY = SQL_CONCUR_VALUES, for OPTCCVAL")),
             None => {}
         }
+        let asked = attributes.clone();
         for (attribute, value, name) in attributes {
             // SAFETY: a new statement handle; the value is an integer passed as the pointer.
             let r = unsafe { odbc_sys::SQLSetStmtAttr(statement, attribute, value as Pointer, 0) };
@@ -316,6 +317,22 @@ impl Driver {
                 let why = said.first().map_or(format!("it returned {}", r.0), |d| format!("SQLSTATE {}, {}", d.state, d.message));
                 return Err(OdbcError::Refused(format!(
                     "a cursor which the driver is asked for {name}, as it does not take that as it is ({why}), and the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0, BEHAVIOR HRDBRHSQLO08)"
+                )));
+            }
+        }
+        // Each one as it is after all are set: a driver may change one which was set before when it
+        // takes a later one, without a warning (SQLSetStmtAttr, ODBC 3 reference: setting the cursor type
+        // or the concurrency can change the other attributes), so that it would open another cursor than
+        // asked.
+        for (attribute, value, name) in asked {
+            let mut now: usize = 0;
+            // SAFETY: an integer attribute, which SQLGetStmtAttr writes as a SQLULEN.
+            let r = unsafe { odbc_sys::SQLGetStmtAttr(statement, attribute, &mut now as *mut usize as Pointer, 0, null_mut()) };
+            if !succeeded(r) || now != value {
+                free();
+                let got = if succeeded(r) { format!("it has {now} after the others were set") } else { format!("SQLGetStmtAttr returned {}", r.0) };
+                return Err(OdbcError::Refused(format!(
+                    "a cursor which the driver is asked for {name}, as it does not keep that as it is ({got}), and the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0, BEHAVIOR HRDBRHSQLO08)"
                 )));
             }
         }
