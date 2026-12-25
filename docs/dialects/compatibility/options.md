@@ -129,7 +129,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"3"` |
-| `SYMBSTART` | HRCDRHCDIR6W | without a value, numbers other than `"0"` and `"1"` |
+| `SYMBSTART` | HRCDRHCDIR6W | without a value or a number; numbers above 255 (a limit of Cobaltite) |
 | `SOURCEFORMAT` | HRCDRHCDIR63 | without a value, `"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
 | 4 more | | their `NO` form only, see the next list |
@@ -199,7 +199,10 @@ Changed by this test:
   - other size errors without `ON SIZE ERROR` still leave the targets as they are; with `ON SIZE ERROR` nothing changes, as the directive "has no effect" there;
   - `CHECKDIV"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC2"` end the run with the error, `"ACOS"` gives the dividend, as before.
 - `COMP"PACKED"` (HRCDRHCDIR1Z): a signed `COMP` item is packed decimal with its sign nibble, as `COMP-3`; `COMP"BINARY"` gives the binary item back. An unsigned `COMP` item, or `USAGE COMP` of a group, is refused, as an unsigned packed item has no sign nibble, the form of `COMP-6`, which is refused for Micro Focus.
-- `SYMBSTART"0"` (HRCDRHCDIR6W): the numbers of `SYMBOLIC CHARACTERS` count from 0, as the example of the page has it (`bee is 67` is `C`); `"1"`, the default, from 1. Other numbers stay refused, as the page tells only these two.
+- `SYMBSTART"n"` (HRCDRHCDIR6W): the numbers of `SYMBOLIC CHARACTERS` count from n, "the number to use" (cyadir of Object COBOL 4.1 the same).
+  - `"0"`, for older products: `bee is 67` is `C`, as the example of the page has it; `"1"`, the default, for ANSI: `B`.
+  - Another number counts the same way (since T0496): with `"2"` `bee is 67` is `A`, and a number below n is no character, an error.
+  - Above 255 it is refused, a limit of Cobaltite.
 - `NOPARAMCOUNTCHECK` (HRCDRHCDIR51): a program then has to get all the parameters of its `USING`. `PARAMCOUNTCHECK` is the default; no `DIALECT` sets `NOPARAMCOUNTCHECK` (`DIALECT"RM"` sets `PARAMCOUNTCHECK`).
   - `run` refuses a `CALL` with fewer arguments when it happens, as the page asks for `PARAMCOUNTCHECK` then.
   - A main program with a `LINKAGE SECTION` needs `PARAMCOUNTCHECK` too; `run` refuses it before it starts only where parameters of its `USING` get no storage. Parameters which `COMMAND-LINE-LINKAGE` or `parm` and `parameters` of the description give, a `LINKAGE SECTION` without `USING`, and a program for CICS, whose EIB and COMMAREA the run gives, are run.

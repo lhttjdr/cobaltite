@@ -205,7 +205,35 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
         ("MF", "OLDREADINTO", "UDI039", "the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
         ("MF", "PROTECT-LINKAGE", "UDI040", "the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
     ];
-    for (syntax, set, code, place) in cases {
+    refused_at_every_level(&cases);
+}
+
+/// More directives of Micro Focus whose behaviour their pages do not tell, which were refused without a point (ledger
+/// T0496), each now a point with no value to take, refused before anything runs at every level of the policy as
+/// those above. The pages searched, by code: UDI061 HRCDRHCDIR53 and HRCDRHCDIRB8 (only DIALECT"MVS" names
+/// PERFORM-TYPE"MVS"); UDI062 HRCDRHCDIR2I; UDI063 and UDI064 HRCDRHCDIR4U; UDI065 HRCDRHCDIR2J; UDI066 BKDIDIXMLEIDBC
+/// and BKDIDIXMLES007; UDI067 GUID-BF6AE898; UDI068 HRCDRHCDIR98.
+#[test]
+fn more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898() {
+    let cases = [
+        ("MF", "PERFORM-TYPE\"MVS\"", "UDI061", "as no page tells what it does (HRCDRHCDIRB8, HRCDRHCDIR53)"),
+        ("MF", "DBCS", "UDI062", "which level DBCS without a number is (HRCDRHCDIR2I)"),
+        ("MF", "OOCTRL(-F)", "UDI063", "no page tells how a method of COBOL is found then"),
+        ("MF", "OOCTRL(+G)", "UDI064", "nor which copy an object of a subclass reaches"),
+        ("MF", "DBSPACE\"MIXED\" NCHAR\"2\"", "UDI065", "the option NCHAR\"2\", after DBSPACE\"MIXED\", as it sets DBSPACE, and no page tells whether the rules of MIXED for SPACE stay (HRCDRHCDIR2J)"),
+        ("MF", "PREPROCESS(PREXML) WARN ENDP", "UDI066", "the option WARN of PREXML, as its examples have it (BKDIDIXMLEIDBC, BKDIDIXMLES007), but no page tells what it does"),
+        ("MF", "NUMPROC\"ACOS\"", "UDI067", "partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
+        ("MF", "NUMPROC\"AS400\"", "UDI067", "partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
+        ("MF", "SIGN-FIXUP", "UDI068", "partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
+    ];
+    refused_at_every_level(&cases);
+}
+
+/// Each case, (syntax, `$SET` line, code, text of its place), is refused before anything runs with its text and the
+/// code of its point, at the default level and at every other level of the policy, as its point has no value.
+#[track_caller]
+fn refused_at_every_level(cases: &[(&str, &str, &str, &str)]) {
+    for &(syntax, set, code, place) in cases {
         let point = cobaltite_rules::unspecified::registry().point(code).unwrap_or_else(|| panic!("{code}"));
         assert!(point.values.is_empty() && point.unguaranteed.is_none() && point.measured.is_empty(), "{code}");
         let source = fixed(set, "01 X PIC X.", "    DISPLAY 'NOT HERE'");

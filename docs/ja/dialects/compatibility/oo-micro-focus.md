@@ -89,8 +89,8 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 
 拒否するもの：
 
-- OOCTRL(-F)。プログラムが呼び出すメソッド名の大文字小文字をそのままにするもので、"for Java"、Java のメソッド名は "are case-sensitive" だからですが、COBOL のメソッド名の大文字小文字についてはどのページも述べていません（INVOKE は "must contain the method-name contained in the METHOD-ID paragraph"、Object COBOL 4.1 の lrooxt）。
-- OOCTRL(+G)。インスタンスに対してクラスデータをグローバルにするもので、Object COBOL 4.1 以降どのページも "not recommended" とし、それ以上、名前の探し方もサブクラスのオブジェクトがどのコピーに届くかも述べていません（調べたもの：Object COBOL 4.1 の lrooxt、Server Express 2.0 の cyadir、4.0 SP2 の optrbl、Net Express 5.0 の lhooxt01、Visual COBOL 11.0 の HRCDRHCDIR4U と HRLHLHOOXT01）。
+- OOCTRL(-F)。プログラムが呼び出すメソッド名の大文字小文字をそのままにするもので、"for Java"、Java のメソッド名は "are case-sensitive" だからですが、COBOL のメソッド名の大文字小文字についてはどのページも述べていません（INVOKE は "must contain the method-name contained in the METHOD-ID paragraph"、Object COBOL 4.1 の lrooxt）。[マニュアルが定めない動作](../../unspecified-behaviour.md)の点 `UDI063` です。
+- OOCTRL(+G)。インスタンスに対してクラスデータをグローバルにするもので、Object COBOL 4.1 以降どのページも "not recommended" とし、それ以上、名前の探し方もサブクラスのオブジェクトがどのコピーに届くかも述べていません（調べたもの：Object COBOL 4.1 の lrooxt、Server Express 2.0 の cyadir、4.0 SP2 の optrbl、Net Express 5.0 の lhooxt01、Visual COBOL 11.0 の HRCDRHCDIR4U と HRLHLHOOXT01）。点 `UDI064` です。
 - レベル 12 から、OOCTRL(+W) も (-W) もないときのオブジェクトやクラスオブジェクトの WORKING-STORAGE。同じ版のページどうしが一致しないためです。したがってメソッドのものも同じです。
 
 ## メソッドと INVOKE

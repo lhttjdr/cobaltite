@@ -120,7 +120,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"3"` |
-| `SYMBSTART` | HRCDRHCDIR6W | 値なし、`"0"` と `"1"` 以外の数 |
+| `SYMBSTART` | HRCDRHCDIR6W | 値なしまたは数でないもの。255 を超える数（Cobaltite の制限） |
 | `SOURCEFORMAT` | HRCDRHCDIR63 | 値なし、`"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`（ページにないレベル） |
 | ほか 4 個 | | `NO` 形式のみ、次のリストを参照 |
@@ -190,7 +190,10 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `ON SIZE ERROR` のないほかのサイズ エラーは、これまでどおり受け取り側をそのままにします。`ON SIZE ERROR` があれば何も変わりません。指令はそこでは「効果がない」ためです；
   - `CHECKDIV"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"`、`"VSC2"` はエラーで実行を終え、`"ACOS"` は被除数を与えます。これまでと同じです。
 - `COMP"PACKED"`（HRCDRHCDIR1Z）：符号付きの `COMP` 項目は符号のニブル付きのパック 10 進数で、`COMP-3` と同じです。`COMP"BINARY"` で 2 進数に戻ります。符号なしの `COMP` 項目と集団の `USAGE COMP` は拒否します。符号なしのパック項目には符号のニブルがなく、Micro Focus では拒否する `COMP-6` の形になるためです。
-- `SYMBSTART"0"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` の番号を 0 から数えます。ページの例のとおりです（`bee is 67` は `C`）。既定の `"1"` では 1 から数えます。ほかの数は、ページがこの 2 つしか述べないので拒否のままです。
+- `SYMBSTART"n"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` の番号を n から数えます。n は「使用する番号」です（Object COBOL 4.1 の cyadir も同じ）。
+  - `"0"` は旧製品用：`bee is 67` はページの例のとおり `C`。既定の `"1"` は ANSI 用：`B`。
+  - ほかの数も同じように数えます（T0496 から）：`"2"` では `bee is 67` は `A` で、n より小さい番号は文字がなく、エラーです。
+  - 255 を超える数は拒否します。Cobaltite の制限です。
 - `NOPARAMCOUNTCHECK`（HRCDRHCDIR51）：プログラムは `USING` のすべてのパラメーターを受け取る必要があります。既定値は `PARAMCOUNTCHECK` で、`NOPARAMCOUNTCHECK` を設定する `DIALECT` はありません（`DIALECT"RM"` は `PARAMCOUNTCHECK` を設定します）。
   - `run` は、引数の少ない `CALL` を起きたときに拒否します。ページはそのとき `PARAMCOUNTCHECK` を求めているためです。
   - `LINKAGE SECTION` のある主プログラムも `PARAMCOUNTCHECK` を必要とします。`run` は、`USING` のパラメーターが記憶域を得られない場合に限り、実行の開始前に拒否します。`COMMAND-LINE-LINKAGE` や記述の `parm` と `parameters` が与えるパラメーター、`USING` のない `LINKAGE SECTION`、実行が EIB と COMMAREA を与える CICS のプログラムはそのまま実行します。

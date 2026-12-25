@@ -295,6 +295,63 @@ scope = "MF"
 what = "what the lines CBL and PROCESS do for Micro Focus"
 searched = "the directives of Visual COBOL and cyadir of Object COBOL 4.1, none of which tells these lines of IBM (docs/dialects/compatibility/option-effects.md)"
 
+# The directives of Micro Focus whose refusals rested on the silence of their pages without a point (ledger T0496).
+[UDI061]
+name = "unspecified.directives.performtype-mvs"
+class = "unknown"
+scope = "MF"
+what = "what PERFORM-TYPE\"MVS\" does with the return jumps of nested PERFORM statements"
+searched = "HRCDRHCDIR53 (PERFORM-TYPE) of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of REUZE Developer 6.0d (2009), lrpdfb of Mainframe Express 2.5 SP1 and 3.0: none has MVS; only HRCDRHCDIRB8 (the directives which DIALECT\"MVS\" sets) names it"
+
+[UDI062]
+name = "unspecified.directives.dbcs-without-level"
+class = "unknown"
+scope = "MF"
+what = "the level of DBCS which DBCS without a number gives"
+searched = "HRCDRHCDIR2I (DBCS) of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, cyadir of Object COBOL 4.1 and Server Express 2.2 SP1: the syntax has DBCS alone, the parameter is 1, 2 or 3, and none tells which DBCS alone is"
+
+[UDI063]
+name = "unspecified.directives.ooctrl-minus-f"
+class = "unknown"
+scope = "MF"
+what = "how the method of COBOL which an INVOKE names is found with OOCTRL(-F), which leaves the names in their case"
+searched = "HRCDRHCDIR4U (OOCTRL) of Visual COBOL 8.0 and 11.0, HRLHLHOOXT01 of 11.0, lrooxt of Object COBOL 4.1 (no F), cyadir and optrbl of Server Express 2.0 and 4.0 SP2, lhooxt01 of Net Express 5.0: -F is for Java, whose method names are case-sensitive; none tells the case of the METHOD-ID which an INVOKE then matches"
+
+[UDI064]
+name = "unspecified.directives.ooctrl-plus-g"
+class = "unknown"
+scope = "MF"
+what = "what OOCTRL(+G), class data global to instances, does: how names are found, and which copy an object of a subclass reaches"
+searched = "HRCDRHCDIR4U (OOCTRL) of Visual COBOL 8.0 and 11.0, lrooxt of Object COBOL 4.1, Net Express 3.0 and Server Express 2.0, cyadir of Server Express 2.0: each says only that +G makes class data global for instances, is not recommended and is kept for earlier releases"
+
+[UDI065]
+name = "unspecified.directives.dbspace-after-mixed"
+class = "unknown"
+scope = "MF"
+what = "whether the rules of DBSPACE\"MIXED\" for SPACE stay when a later directive sets DBSPACE as its dependency (NCHAR\"2\", SAA, VSC2\"2\" or \"3\", COBOL370, MF above 7)"
+searched = "HRCDRHCDIR2J (DBSPACE) of Visual COBOL 2.3 Update 1 to 11.0 (MIXED, which DBSPACE and NODBSPACE turn off, and the directives which set DBSPACE), HRCDRHCDIR2I (DBCS) and HRCDRHCDIR4J (NCHAR) of 11.0: none tells whether a directive which sets DBSPACE turns MIXED off"
+
+[UDI066]
+name = "unspecified.directives.prexml-options"
+class = "unknown"
+scope = "MF"
+what = "what the options of the XML preprocessor between PREPROCESS(PREXML) and ENDP do, such as WARN and O(file)"
+searched = "BKDIDIXMLOS002, BKDIDIXMLEIDBC and BKDIDIXMLES007 of Enterprise Developer 5.0 to 11.0 (WARN and O(foo.pp) in examples only), HRLHLHXMLS16 of Enterprise Developer 2.1 to 11.0, lhxmls16 of Net Express 5.0 and Server Express 5.0, dixmls, dixmle, gsxmlr and gsxmlt of Server Express 4.0 SP2: no page lists or explains them"
+
+[UDI067]
+name = "unspecified.directives.numproc"
+class = "unknown"
+scope = "MF"
+what = "which handling of data which is not valid NUMPROC\"AS400\" and NUMPROC\"ACOS\" give, which their page calls partly compatible with AS/400 and ACOS COBOL"
+searched = "GUID-BF6AE898 (NUMPROC) of Enterprise Developer and Visual COBOL 11.0, the only versions with the page; HRCDRHCDIR98 (SIGN-FIXUP) and the pages of HOST-NUMMOVE and HOST-NUMCOMPARE, which it names"
+
+[UDI068]
+name = "unspecified.directives.signfixup"
+class = "unknown"
+scope = "MF"
+what = "which part of NUMPROC(NOPFD) of the mainframe SIGN-FIXUP gives with HOST-NUMMOVE and HOST-NUMCOMPARE, which its page calls a limited emulation"
+searched = "HRCDRHCDIR98 (SIGN-FIXUP) of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, GUID-BF6AE898 (NUMPROC) of 11.0: none tells which part"
+
 [retired]
 UDI041 = "proposed by the inventory (T0356) for a test of OLDCOPY, the same place as UDI031 (T0361)"
 UDI042 = "proposed by the inventory (T0356) for a test of CMPR2, the same place as UDI032 (T0361)"

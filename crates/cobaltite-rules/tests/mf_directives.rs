@@ -188,7 +188,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR6T", "STICKY-PERFORM", Accepted, &[], &["STICKY-PERFORM", "NOSTICKY-PERFORM"]),
     ("HRCDRHCDIR6U", "SUPFF", Accepted, &[], &["SUPFF", "NOSUPFF"]),
     ("HRCDRHCDIR6V", "SWITCH-TYPE", Partly, &[r#"SWITCH-TYPE"3""#], &[r#"SWITCH-TYPE"1""#, r#"SWITCH-TYPE"2""#]),
-    ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART"], &[r#"SYMBSTART"1""#, r#"SYMBSTART"0""#]),
+    ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART"], &[r#"SYMBSTART"1""#, r#"SYMBSTART"0""#, r#"SYMBSTART"2""#]),
     ("HRCDRHCDIR6Y", "TERMPAGE", Accepted, &[], &["TERMPAGE", "NOTERMPAGE"]),
     ("HRCDRHCDIR6Z", "TESTCOVER", Accepted, &[], &["TESTCOVER", "NOTESTCOVER"]),
     ("HRCDRHCDIR70", "TIME", Accepted, &[], &["TIME", "NOTIME"]),

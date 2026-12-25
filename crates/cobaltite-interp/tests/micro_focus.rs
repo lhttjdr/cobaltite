@@ -1976,7 +1976,7 @@ fn perform_types() {
     assert!(run("PERFORM-TYPE\"OSVS\"", n, section).starts_with("not supported: PERFORMs of a section and of its last paragraph at once"));
     assert_eq!(run("PERFORM-TYPE\"RM\"", n, section), "S2\nS2\n");
     let e = lowered_as(&fixed("PERFORM-TYPE\"MVS\"", n, "    DISPLAY N"), SourceFormat::FIXED, None).unwrap_err();
-    assert!(e.iter().any(|e| e.contains("not supported: the option PERFORM-TYPE\"MVS\", as no page tells what it does")), "{e:?}");
+    assert!(e.iter().any(|e| e.contains("not supported: the option PERFORM-TYPE\"MVS\", as no page tells what it does (HRCDRHCDIRB8, HRCDRHCDIR53) (UDI061 ")), "{e:?}");
 }
 
 /// STICKY-PERFORM (HRCDRHCDIR6T): with PERFORM-TYPE"OSVS" or "RM", what a program had not come
@@ -3551,7 +3551,8 @@ fn directives_of_older_compilers() {
     assert_eq!(order("ALPHASTART\"1\""), "A FIRST\n");
     let e = lowered_as(&fixed("", "01 D PIC X(8).", "    MOVE CURRENT-DATE TO D"), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("CURRENT-DATE")), "{e:?}");
-    // SYMBSTART"0" numbers symbolic characters from 0, so 67 is "C"; "2" is refused, as its page tells only "0" and "1" (HRCDRHCDIR6W, T0205).
+    // SYMBSTART"0" numbers symbolic characters from 0, so 67 is "C"; "2" from 2, so 67 is "A" (HRCDRHCDIR6W, T0205, T0496);
+    // above 255 is refused, a limit of Cobaltite.
     let symbolic: String = String::from(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
          \x20   SYMBOLIC CHARACTERS SB IS 67.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\n\
@@ -3562,7 +3563,9 @@ fn directives_of_older_compilers() {
     .collect();
     assert_eq!(shown(lowered_as(&symbolic, SourceFormat::FIXED, None)), "B\n");
     assert_eq!(shown(lowered_as(&format!("      $SET SYMBSTART\"0\"\n{symbolic}"), SourceFormat::FIXED, None)), "C\n");
-    assert!(lowered_as(&format!("      $SET SYMBSTART\"2\"\n{symbolic}"), SourceFormat::FIXED, None).is_err());
+    assert_eq!(shown(lowered_as(&format!("      $SET SYMBSTART\"2\"\n{symbolic}"), SourceFormat::FIXED, None)), "A\n");
+    let e = lowered_as(&format!("      $SET SYMBSTART\"256\"\n{symbolic}"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.starts_with("not supported: the option SYMBSTART\"256\", as a number above 255 is not supported here")), "{e:?}");
 }
 
 /// Directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0
@@ -4652,7 +4655,9 @@ fn comp_display_hrcdrhcdir1z() {
 }
 
 /// HRCDRHCDIR6W: SYMBSTART"1", the default, numbers the characters of SYMBOLIC CHARACTERS from 1, so `bee is 67` is B;
-/// with SYMBSTART"0", for older products, from 0, so it is C, as the example of the page has it (T0205).
+/// with SYMBSTART"0", for older products, from 0, so it is C, as the example of the page has it (T0205). The parameter is
+/// "the number to use" (HRCDRHCDIR6W; cyadir of Object COBOL 4.1): with SYMBSTART"2" the first character is 2, so 67 is A
+/// and 1 is no character (T0496).
 #[test]
 fn symbolic_characters_from_zero_hrcdrhcdir6w() {
     let source = |set: &str| {
@@ -4665,6 +4670,8 @@ fn symbolic_characters_from_zero_hrcdrhcdir6w() {
     assert_eq!(run(""), "B[\u{0}]\n");
     assert_eq!(run("SYMBSTART\"1\""), "B[\u{0}]\n");
     assert_eq!(run("SYMBSTART\"0\""), "C[\u{1}]\n");
+    let e = lowered_as(&source("SYMBSTART\"2\""), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("there is no character with the number 1")), "{e:?}");
 }
 
 /// HRCDRHCDIR51: PARAMCOUNTCHECK, the default (no DIALECT sets NOPARAMCOUNTCHECK; DIALECT"RM" sets PARAMCOUNTCHECK), lets

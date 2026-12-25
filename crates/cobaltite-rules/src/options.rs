@@ -335,8 +335,8 @@ pub struct Settings {
     /// numbers in an ALPHABET clause count from, 1 (the default, as the standard has it) or 0 (HRCDRHCDIR15).
     pub alphabet_start: u8,
     /// SYMBSTART of Micro Focus: the number of the first character in the collating sequence, which the numbers of
-    /// SYMBOLIC CHARACTERS count from, 1 (the default, as ANSI has it) or 0 (for older products): with 0 `bee is 67`
-    /// is C, not B (HRCDRHCDIR6W).
+    /// SYMBOLIC CHARACTERS count from, 1 (the default, as ANSI has it), 0 (for older products) or any other integer
+    /// the directive gives, "the number to use": with 0 `bee is 67` is C, not B, with 2 it is A (HRCDRHCDIR6W).
     pub symbol_start: u8,
     /// OLDBLANKLINE of Micro Focus: BLANK LINE in the screen section clears what is right of the item, as ERASE EOL
     /// does, not the whole line (HRCDRHCDIR4O).
@@ -1381,7 +1381,7 @@ impl Settings {
                     }
                     given.push(p);
                 }
-                out.extend(preprocessor(s, &given, place));
+                out.extend(preprocessor(s, &given, place, &self.rules.unspecified));
             } else if let Some(why) = is_micro_focus.then(|| missing_at_level(&s.name, &self.rules)).flatten() {
                 // Not of the level: only those which are given are refused so, not those which DIALECT
                 // and the like set, which are of the pages of the product (DIALECT, see micro_focus_dialect_of) or of 11.0.
@@ -1741,7 +1741,7 @@ impl Settings {
         if family == Family::MicroFocus {
             if let Err(why) = self.take_dbcs(s) {
                 *self = before;
-                return Err(refused(&format!("the option {}", s.text), why));
+                return Err(refused(&format!("the option {}", s.text), &why));
             }
             // "The behavior of a program compiled with DBSPACE(MIXED) and CHARSET(EBCDIC) is undefined" (HRCDRHCDIR2J),
             // in either order.
@@ -1836,7 +1836,7 @@ impl Settings {
     /// "3" and MF"7" set DBCS"2", COBOL370 and MF above 7 DBCS"3" (HRCDRHCDIR2I); DBCS"2", SAA,
     /// VSC2"2" and "3", COBOL370 and MF above 7 set DBSPACE (HRCDRHCDIR2I, HRCDRHCDIR2J); XOPEN"4",
     /// which XOPEN without a level is, DBCS"3" (HRCDRHCDIR7E). The directives refused are not here.
-    fn take_dbcs(&mut self, s: &Setting) -> Result<(), &'static str> {
+    fn take_dbcs(&mut self, s: &Setting) -> Result<(), String> {
         let name = s.name.replace('-', "").to_uppercase();
         let level = s.whole.first().and_then(|a| a.parse::<u8>().ok());
         let dbcs = match (name.as_str(), s.whole.len(), level) {
@@ -1885,7 +1885,7 @@ impl Settings {
             ("DBSPACE", [m]) if is_mixed(m) => self.dbcs_space_mixed = true,
             ("DBSPACE" | "NODBSPACE", []) => self.dbcs_space_mixed = false,
             _ if dbcs_space.is_some() && self.dbcs_space_mixed => {
-                return Err("after DBSPACE\"MIXED\", as it sets DBSPACE, and no page tells whether the rules of MIXED for SPACE stay (HRCDRHCDIR2J)");
+                return Err(unsettled_why(crate::unspecified::registry().decide("UDI065", &self.rules.unspecified), "after DBSPACE\"MIXED\", as it sets DBSPACE, and no page tells whether the rules of MIXED for SPACE stay (HRCDRHCDIR2J)"));
             }
             _ => {}
         }
@@ -2057,11 +2057,12 @@ fn unsettled(decision: crate::unspecified::Decision, why: &str) -> Effect {
 /// cobaltite-grammars). In `$SET` it is only allowed on the first line (HRCDRHCDIR56). Of its own
 /// directives COLOR adds `WITH COLOR`, and NOERRQ only stops the compiler from asking whether to
 /// go on after an error (BKUIUIWNSYS002, 003F003). AUTOCLOSE makes `EXIT PROGRAM` end the window
-/// syntax, after which the screen is shown again (BKUIUIWNSYS004), which is not done here.
+/// subsystem, which the next window statement starts again, showing the background screen and its contents
+/// again (BKUIUIWNSYS004), which is not done here.
 /// "PREXML" is the XML syntax of Micro Focus (BKDIDIXMLOS002, HRLHLHXMLS16), whose programs are
 /// refused when they run; its examples give it WARN and O(foo.pp) (BKDIDIXMLEIDBC, BKDIDIXMLES007),
 /// which no page explains.
-fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
+fn preprocessor(s: &Setting, given: &[&Setting], place: Place, policy: &crate::unspecified::Policy) -> Vec<String> {
     let what = format!("the option {}", s.text);
     if s.argument().is_some_and(|a| a.eq_ignore_ascii_case("BASIS")) {
         return vec![refused(&what, "as the BASIS mechanism, which edits another source file by its sequence numbers, is not done here (HRLHLHCOMP0C)")];
@@ -2078,14 +2079,14 @@ fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
         return vec![refused(&what, "which is only allowed before the program (HRCDRHCDIR56)")];
     }
     if s.argument() == Some("PREXML") {
-        let why = "as its examples have it, but no page tells what it does";
-        return given.iter().map(|p| refused(&format!("the option {} of PREXML", p.text), why)).collect();
+        let why = "as its examples have it (BKDIDIXMLEIDBC, BKDIDIXMLES007), but no page tells what it does";
+        return given.iter().map(|p| refused(&format!("the option {} of PREXML", p.text), &unsettled_why(crate::unspecified::registry().decide("UDI066", policy), why))).collect();
     }
     given
         .iter()
         .filter(|p| !(p.arguments.is_empty() && matches!(p.name.as_str(), "COLOR" | "NOERRQ" | "ERRQ")))
         .map(|p| match p.name.as_str() {
-            "AUTOCLOSE" => refused(&format!("the option {} of \"window1\"", p.text), "as Cobaltite does not yet end the window syntax at EXIT PROGRAM and show the screen again, which it asks for (BKUIUIWNSYS004)"),
+            "AUTOCLOSE" => refused(&format!("the option {} of \"window1\"", p.text), "as Cobaltite does not yet end the window subsystem at EXIT PROGRAM, which it asks for, so that the next window statement starts it again and shows the background screen and its contents again (BKUIUIWNSYS004)"),
             _ => refused(&format!("the option {} of \"window1\"", p.text), "as its pages name only COLOR, NOERRQ and AUTOCLOSE"),
         })
         .collect()
@@ -4522,7 +4523,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PERFORMTYPE", Some("RM")) => Effect::PerformDepth(Some(1)),
         // Only the page of DIALECT"MVS" names it (HRCDRHCDIRB8 of Visual COBOL 11.0); that of
         // PERFORM-TYPE in 11.0 and those of Server Express 1.0, 2.0 and 2.2 SP1 and Object COBOL 4.1 do not.
-        ("PERFORMTYPE", Some("MVS")) => Refused("as no page tells what it does"),
+        ("PERFORMTYPE", Some("MVS")) => unsettled(crate::unspecified::registry().decide("UDI061", &given.unspecified), "as no page tells what it does (HRCDRHCDIRB8, HRCDRHCDIR53)"),
         ("STICKYPERFORM", _) if is_plain => Effect::StickyPerform(true),
         ("NOSTICKYPERFORM", _) if is_plain => Effect::StickyPerform(false),
         ("AREACHECK", _) if is_plain => Effect::AreaCheck(true),
@@ -4684,7 +4685,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // cobaltite-grammars.
         ("MFCOMMENT" | "NOMFCOMMENT" | "ALTCOMMENT" | "NOALTCOMMENT", _) if is_plain => Effect::None,
         // The grammars do it, see `ReservedWords` in cobaltite-grammars (GUID-EBF6F038).
-        ("OOCTRL", _) if !is_plain => object_controls(&s.arguments.concat()),
+        ("OOCTRL", _) if !is_plain => object_controls(&s.arguments.concat(), &given.unspecified),
         ("ACUUNDERSCORE" | "NOACUUNDERSCORE", _) if is_plain => Effect::None,
         // The grammars do it, see `Dialect::pipe_comments_after` in cobaltite-grammars (GUID-200F1867).
         ("ACUCOMMENT" | "NOACUCOMMENT", _) if is_plain => Effect::None,
@@ -4696,7 +4697,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // DBCS, DBSPACE and DBCHECK are taken by `Settings::take_dbcs`. DBCS without a level is not told
         // (HRCDRHCDIR2I).
-        ("DBCS", None) if is_plain => Refused("as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),
+        ("DBCS", None) if is_plain => unsettled(crate::unspecified::registry().decide("UDI062", &given.unspecified), "as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),
         ("NODBCS" | "NODBCHECK" | "NODBSPACE" | "DBSPACE", _) if is_plain => Effect::None,
         // DBSPACE"MIXED" too, whose comparisons with SPACE lowering makes `Condition::MixedTexts` of cobaltite-ir (HRCDRHCDIR2J).
         // Not before 2.3 Update 1 (HRCDRHCDIR2J of ED23 and ED23U1).
@@ -4757,8 +4758,12 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("ALPHASTART", Some("1")) => Effect::AlphabetStart(1),
         ("ALPHASTART", _) => Refused("as its value is 0 or 1 (HRCDRHCDIR15)"),
         // HRCDRHCDIR6W: "1" for ANSI, "0" for older products, which numbers from 0 (`bee is 67` is C); see cobaltite-ir.
-        ("SYMBSTART", Some("0")) => Effect::SymbolStart(0),
-        ("SYMBSTART", Some("1")) => Effect::SymbolStart(1),
+        // "integer: the number to use", from which the positions of SYMBOLIC CHARACTERS are counted (HRCDRHCDIR6W;
+        // cyadir of Object COBOL 4.1): "1" for ANSI, "0" for older products, and any other as the page defines it.
+        ("SYMBSTART", Some(n)) if n.bytes().all(|b| b.is_ascii_digit()) => match n.parse::<u8>() {
+            Ok(start) => Effect::SymbolStart(start),
+            Err(_) => Refused(SYMBSTART_ABOVE_255),
+        },
         ("OLDBLANKLINE", _) if is_plain => Effect::OldBlankLine(true),
         ("NOOLDBLANKLINE", _) if is_plain => Effect::OldBlankLine(false),
         // HRCDRHCDIRBD: "$SET: Initial", which the test of `does_same` in `Settings::take` keeps before the first
@@ -4833,7 +4838,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("LIBRARIAN" | "PANVALET", None | Some("1" | "2")) => Effect::None,
         ("OLDCOPY", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI031", &given.unspecified), "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         // What a program does, which the pages do not tell enough of.
-        ("SYMBSTART", _) => Refused("as its page tells only \"1\", for ANSI, and \"0\", for older products (HRCDRHCDIR6W)"),
+        ("SYMBSTART", _) => Refused("as its value is a number (HRCDRHCDIR6W)"),
         // The preprocessor of CICS, for native COBOL; NOCICSECM is its default, and EXEC CICS is executed here
         // with either (HRCDRHCDIR9K of Enterprise Developer 11.0).
         ("CICSECM", _) => cics_ecm(s),
@@ -4862,11 +4867,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("LITVALSIZE", Some(n @ ("1" | "2" | "3" | "4"))) => Effect::LiteralSize(Some(n.parse().expect("a digit"))),
         ("LITVALSIZE", Some(_)) => Refused("as its value is a number of bytes up to 4 (HRCDRHCDIR47)"),
         ("NLS", _) if is_plain => Refused("as programs do not take the locale here (HRCDRHCDIR4L)"),
-        ("NUMPROC", _) => Refused("as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
+        ("NUMPROC", _) => unsettled(crate::unspecified::registry().decide("UDI067", &given.unspecified), "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
         ("NONUMPROC", None) => Effect::None,
         ("OLDREADINTO", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI039", &given.unspecified), "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
         ("PROTECTLINKAGE", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI040", &given.unspecified), "as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
-        ("SIGNFIXUP", _) if is_plain => Refused("as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
+        ("SIGNFIXUP", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI068", &given.unspecified), "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         _ if source_format(s).is_some() => source_format(s).unwrap_or(Effect::None),
         _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
@@ -4876,6 +4881,16 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
 /// [MF] Why IDXFORMAT"2" is refused (HRCDRHCDIR3N).
 pub const IDXFORMAT_2: &str = "as with IDXFORMAT\"2\" ANS85, which is always in effect here, cannot be, and its page does not \
                                tell what the program then does (HRCDRHCDIR3N)";
+
+/// [MF] Why OOCTRL(-F) is refused, the point UDI063: see [`object_controls`].
+const OOCTRL_MINUS_F: &str = "as -F leaves the names of the methods which a program invokes in their case, for Java, and no page tells how a method of COBOL is found then";
+
+/// [MF] Why OOCTRL(+G) is refused, the point UDI064: see [`object_controls`].
+const OOCTRL_PLUS_G: &str = "as +G makes class data global to instances, which no page tells more of: not how names are found, nor which copy an object of a subclass reaches";
+
+/// [MF] SYMBSTART above 255: the page takes any integer (HRCDRHCDIR6W), but here the number of the first position is
+/// kept in a byte, a limit of Cobaltite.
+const SYMBSTART_ABOVE_255: &str = "as a number above 255 is not supported here: the page takes any integer (HRCDRHCDIR6W), but Cobaltite does not yet count positions from it";
 
 /// [MF] OOCTRL, "the language options for compiling native OO COBOL classes and interfaces"
 /// (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Of the options, A (the OLE class library for
@@ -4897,7 +4912,7 @@ pub const IDXFORMAT_2: &str = "as with IDXFORMAT\"2\" ANS85, which is always in 
 /// COBOL, but -W in the reference of native OO COBOL of the same version (HRLHLHOOXT01), in
 /// those of Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 2.0 (lrooxt) and in the
 /// directives of Server Express 1.0 to 2.2 (cyadir).
-fn object_controls(options: &str) -> Effect {
+fn object_controls(options: &str, policy: &crate::unspecified::Policy) -> Effect {
     let chars: Vec<char> = options.chars().collect();
     if chars.is_empty() || chars.len() % 2 != 0 {
         return Refused("as its options are each + or - and a letter");
@@ -4914,8 +4929,8 @@ fn object_controls(options: &str) -> Effect {
             ('P', p) => parameter_types = Some(p),
             ('W', w) => working_storage = Some(w),
             ('N', n) => class_object = Some(n),
-            ('F', false) => return Refused("as -F leaves the names of the methods which a program invokes in their case, for Java, and no page tells how a method of COBOL is found then"),
-            ('G', true) => return Refused("as +G makes class data global to instances, which no page tells more of: not how names are found, nor which copy an object of a subclass reaches"),
+            ('F', false) => return unsettled(crate::unspecified::registry().decide("UDI063", policy), OOCTRL_MINUS_F),
+            ('G', true) => return unsettled(crate::unspecified::registry().decide("UDI064", policy), OOCTRL_PLUS_G),
             _ => return Refused("as the page has no such option"),
         }
     }
@@ -5274,16 +5289,19 @@ mod tests {
         assert_eq!(window1("PREPROCESS\"window1\" COLOR NOERRQ ENDP NOSEG", Place::BeforeAll), [""; 0]);
         assert_eq!(window1("P(WINDOW1) ENDP NOPREPROCESS", Place::BeforeAll), [""; 0]);
         // AUTOCLOSE: told by its page (BKUIUIWNSYS004), not done yet; a limit of Cobaltite, not a point (UDI060 retired).
-        assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll), ["not supported: the option AUTOCLOSE of \"window1\", as Cobaltite does not yet end the window syntax at EXIT PROGRAM and show the screen again, which it asks for (BKUIUIWNSYS004)"]);
+        assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll), ["not supported: the option AUTOCLOSE of \"window1\", as Cobaltite does not yet end the window subsystem at EXIT PROGRAM, which it asks for, so that the next window statement starts it again and shows the background screen and its contents again (BKUIUIWNSYS004)"]);
         assert_eq!(window1("PREPROCESS\"window1\" FOO", Place::BeforeAll).len(), 1);
         // PREPROCESS(cobsql) is read by crate::cobsql (qfm1742952511753), see tests/cobsql.rs.
         assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::BeforeAll), [""; 0]);
         assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::InProgram).len(), 1);
         assert_eq!(window1("PREPROCESS\"window1\"", Place::InProgram).len(), 1);
-        // PREPROCESS(PREXML), the XML syntax (BKDIDIXMLOS002); WARN and O of its examples are not told.
+        // PREPROCESS(PREXML), the XML syntax (BKDIDIXMLOS002); WARN and O of its examples (BKDIDIXMLEIDBC,
+        // BKDIDIXMLES007) are not told: the point UDI066, each option on its own (ledger T0496).
         assert_eq!(window1("PREPROCESS(PREXML) ENDP", Place::BeforeAll), [""; 0]);
         let prexml = window1("PREPROCESS(PREXML) WARN ENDP", Place::BeforeAll);
-        assert!(prexml.len() == 1 && prexml[0].contains("the option WARN of PREXML"), "{prexml:?}");
+        let why = point("UDI066", "as its examples have it (BKDIDIXMLEIDBC, BKDIDIXMLES007), but no page tells what it does");
+        assert_eq!(prexml, [format!("not supported: the option WARN of PREXML, {why}")]);
+        assert_eq!(window1("PREPROCESS(PREXML) O(foo.pp) WARN ENDP", Place::BeforeAll).len(), 2);
         // PREPROCESS(BASIS), the BASIS mechanism (HRLHLHCOMP0C; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL
         // 12.0), which edits another file by sequence numbers: not done here.
         let basis = window1("P(BASIS) ENDP", Place::Outside);
@@ -5342,8 +5360,10 @@ mod tests {
         assert_eq!(set("OOCTRL(+N-N)").class_object_paragraph, Some(false));
         assert_eq!(set("OOCTRL(+W)").class_object_paragraph, None);
         for (wrong, why) in [
-            ("OOCTRL(-F)", "as -F leaves the names of the methods which a program invokes in their case, for Java, and no page tells how a method of COBOL is found then"),
-            ("OOCTRL(+G)", "as +G makes class data global to instances, which no page tells more of: not how names are found, nor which copy an object of a subclass reaches"),
+            // The points UDI063 and UDI064 (ledger T0496), with what the registry adds.
+            ("OOCTRL(-F)", &point("UDI063", OOCTRL_MINUS_F)[..]),
+            ("OOCTRL(+G)", &point("UDI064", OOCTRL_PLUS_G)[..]),
+            ("OOCTRL(+P-F)", &point("UDI063", OOCTRL_MINUS_F)[..]),
             ("OOCTRL(+X)", "as the page has no such option"),
             ("OOCTRL(F)", "as its options are each + or - and a letter"),
         ] {
@@ -5801,7 +5821,8 @@ mod tests {
         let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
         for (text, last) in [("DBSPACE\"MIXED\" NCHAR\"2\"", "NCHAR\"2\""), ("DBSPACE\"MIXED\" JAPANESE", "JAPANESE"), ("DBSPACE\"MIXED\" SAA", "SAA")] {
             let all = refused(text);
-            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {last}, after DBSPACE\"MIXED\"")) && all[0].contains("HRCDRHCDIR2J"), "{text}: {all:?}");
+            let why = point("UDI065", "after DBSPACE\"MIXED\", as it sets DBSPACE, and no page tells whether the rules of MIXED for SPACE stay (HRCDRHCDIR2J)");
+            assert_eq!(all, [format!("not supported: the option {last}, {why}")], "{text}");
         }
         for (text, last) in [("DBSPACE\"MIXED\" CHARSET\"EBCDIC\"", "CHARSET\"EBCDIC\""), ("CHARSET\"EBCDIC\" DBSPACE\"MIXED\"", "DBSPACE\"MIXED\"")] {
             let all = refused(text);
@@ -6684,7 +6705,11 @@ mod tests {
             ("JAPANESE\"1\"", nchar),
             ("NCHAR\"3\"", "as its value is 1 or 2 (HRCDRHCDIR4J)"),
             ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
-            ("SYMBSTART\"2\"", "as its page tells only \"1\", for ANSI, and \"0\", for older products (HRCDRHCDIR6W)"),
+            ("SYMBSTART\"256\"", SYMBSTART_ABOVE_255),
+            ("SYMBSTART\"A\"", "as its value is a number (HRCDRHCDIR6W)"),
+            ("SYMBSTART", "as its value is a number (HRCDRHCDIR6W)"),
+            ("PERFORM-TYPE\"MVS\"", "as no page tells what it does (HRCDRHCDIRB8, HRCDRHCDIR53)"),
+            ("DBCS", "as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),
             ("CALL-RECOVERY\"2\"", "as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
             ("DATA-CONTEXT", "as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
             ("CMPR2", "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
@@ -6698,12 +6723,15 @@ mod tests {
             ("LITVAL-SIZE\"5\"", "as its value is a number of bytes up to 4 (HRCDRHCDIR47)"),
             ("NLS", "as programs do not take the locale here (HRCDRHCDIR4L)"),
             ("NUMPROC\"ACOS\"", "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
+            ("NUMPROC\"AS400\"", "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
             ("OLDREADINTO", "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
             ("PROTECT-LINKAGE", "as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
             ("SIGN-FIXUP", "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         ] {
             // The points of the registry of behaviour no manual settles (ledger T0361), with what it adds.
             let codes = [("OLDCOPY", "UDI031"), ("CMPR2", "UDI032"), ("DE-EDIT\"1\"", "UDI033"), ("FASTCALL", "UDI034"), ("INITCALL\"MOD1\"", "UDI035"), ("INITIAL\"2\"", "UDI036"), ("LINKALIAS\"NONE\"", "UDI037"), ("OLDREADINTO", "UDI039"), ("PROTECT-LINKAGE", "UDI040")];
+            // And those of ledger T0496.
+            let codes = [&codes[..], &[("PERFORM-TYPE\"MVS\"", "UDI061"), ("DBCS", "UDI062"), ("NUMPROC\"ACOS\"", "UDI067"), ("NUMPROC\"AS400\"", "UDI067"), ("SIGN-FIXUP", "UDI068")]].concat();
             let why = codes.iter().find(|(w, _)| *w == wrong).map_or(why.to_string(), |(_, code)| point(code, why));
             assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
         }
@@ -7117,12 +7145,14 @@ mod tests {
             assert_eq!(division(text), Some(DivisionByZero::Error), "{text}");
         }
         assert_eq!(division("CHECKDIV\"ACOS\""), Some(DivisionByZero::Dividend));
-        // HRCDRHCDIR6W: SYMBSTART"1" (the default) or "0"; "$SET: 最初の行".
+        // HRCDRHCDIR6W: SYMBSTART"1" (the default), "0" or another integer, "the number to use" (cyadir of Object
+        // COBOL 4.1 the same); "$SET: 最初の行".
         let mf = |text: &str, place: Place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
         assert_eq!(plain.symbol_start, 1);
         assert_eq!((set(Dialect::MicroFocus, "SYMBSTART\"0\"").symbol_start, set(Dialect::MicroFocus, "SYMBSTART\"0\" SYMBSTART\"1\"").symbol_start), (0, 1));
         assert!(mf("SYMBSTART\"0\"", Place::InProgram)[0].starts_with("not supported: the option SYMBSTART\"0\", which is not before"));
-        assert!(mf("SYMBSTART\"2\"", Place::BeforeAll)[0].ends_with("(HRCDRHCDIR6W)"));
+        assert_eq!((set(Dialect::MicroFocus, "SYMBSTART\"2\"").symbol_start, set(Dialect::MicroFocus, "SYMBSTART\"255\"").symbol_start), (2, 255));
+        assert_eq!(mf("SYMBSTART\"256\"", Place::BeforeAll), [format!("not supported: the option SYMBSTART\"256\", {SYMBSTART_ABOVE_255}")]);
         // HRCDRHCDIR51: PARAMCOUNTCHECK is the default; with NOPARAMCOUNTCHECK cobaltite-interp refuses a call with fewer
         // arguments and a main program with a LINKAGE SECTION when they happen.
         assert!(plain.checks_parameter_count);

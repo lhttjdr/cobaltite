@@ -89,8 +89,8 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 
 拒绝：
 
-- OOCTRL(-F)，它让程序调用的方法名保留大小写，"for Java"，因为 Java 方法名 "are case-sensitive"，而没有页面说明 COBOL 方法名的大小写（INVOKE "must contain the method-name contained in the METHOD-ID paragraph"，Object COBOL 4.1 的 lrooxt）。
-- OOCTRL(+G)，实例可全局访问类数据，从 Object COBOL 4.1 起每个页面都称之为 "not recommended" 且没有更多说明，既没说名字如何查找，也没说子类的对象访问哪一份（查过：Object COBOL 4.1 的 lrooxt、Server Express 2.0 的 cyadir、4.0 SP2 的 optrbl、Net Express 5.0 的 lhooxt01、Visual COBOL 11.0 的 HRCDRHCDIR4U 和 HRLHLHOOXT01）。
+- OOCTRL(-F)，它让程序调用的方法名保留大小写，"for Java"，因为 Java 方法名 "are case-sensitive"，而没有页面说明 COBOL 方法名的大小写（INVOKE "must contain the method-name contained in the METHOD-ID paragraph"，Object COBOL 4.1 的 lrooxt）。这是[手册未规定的行为](../../unspecified-behaviour.md)的点 `UDI063`。
+- OOCTRL(+G)，实例可全局访问类数据，从 Object COBOL 4.1 起每个页面都称之为 "not recommended" 且没有更多说明，既没说名字如何查找，也没说子类的对象访问哪一份（查过：Object COBOL 4.1 的 lrooxt、Server Express 2.0 的 cyadir、4.0 SP2 的 optrbl、Net Express 5.0 的 lhooxt01、Visual COBOL 11.0 的 HRCDRHCDIR4U 和 HRLHLHOOXT01）。这是点 `UDI064`。
 - 从级别 12 起既没有 OOCTRL(+W) 也没有 (-W) 时对象或类对象的 WORKING-STORAGE，因为同一版本的页面彼此不一致，方法的也因此拒绝。
 
 ## 方法和 INVOKE
