@@ -836,6 +836,7 @@ For Micro Focus these are also:
 | Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL ²⁹. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](../../translation/java.md) |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
+| Where files are, with a description of the input (`files`, `other-files`) | ✔ as with `cobaltite run`: `files` places them, and without `other-files` opening a file which it does not place ends the run with the message of `run`; read before the program starts, also without `EXEC SQL` (`files_which_the_description_places_docs_using_input`, T0479, [java.md](../../translation/java.md#exec-sql)) |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
 | `USE FOR DEBUGGING` | ◐ left out, as by `cobaltite run` without `--debugging`: there is no switch for debugging in Java |
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run`; `READ PREVIOUS` and `UNLOCK` for GnuCOBOL |

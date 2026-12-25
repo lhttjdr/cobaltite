@@ -946,12 +946,9 @@ fn cstop_abnormal_end_rolls_back_kzt1742952534548() {
     let database = work.join("database.toml");
     let environment = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\n";
     let at_database = format!("[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n");
-    // `run` and compiled programs take the place of the file from `[files]`; a program translated to Java takes
-    // only what EXEC SQL needs of a description, so it gets one without `[files]` (T0479 looks at how Java finds
-    // the file).
+    // Each way of running takes the place of the file from `[files]`: without it the OPEN would be refused, as the
+    // description does not place the file (docs/using/input/README.md), in Java too (T0479).
     fs::write(&database, format!("{environment}[files]\n\"cbl-cstop-absent.dat\" = \"cbl-cstop-absent.dat\"\n{at_database}")).unwrap();
-    let for_java = work.join("for-java.toml");
-    fs::write(&for_java, format!("{environment}{at_database}")).unwrap();
     // CSTOP "is not available on UNIX" (kzt1742952534548): the rules tell Windows.
     let windows = work.join("windows.toml");
     fs::write(&windows, "format = 1\nname = 'windows'\nextends = ['MF']\nplatform = 'windows'\n").unwrap();
@@ -1010,7 +1007,7 @@ fn cstop_abnormal_end_rolls_back_kzt1742952534548() {
                 "in Java",
                 Box::new(|| {
                     let more: Vec<String> = ["--dialect", "mf", "--preprocess", "--rules"].map(String::from).into_iter().chain([windows.display().to_string()]).collect();
-                    java_one_logged(name, &source, &more, &for_java, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"))
+                    java_one_logged(name, &source, &more, &database, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"))
                 }),
             ),
         ];

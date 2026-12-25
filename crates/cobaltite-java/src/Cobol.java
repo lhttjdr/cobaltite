@@ -164,6 +164,56 @@ final class Cobol {
     static boolean describedRun;
 
     /**
+     * Where the files are which the description of the input places (`files`), by the name to which each is assigned;
+     * null without a description. Main of a program with files reads the description before the program starts
+     * (CobolDescription), so that what Java refuses of it is refused before anything is executed.
+     */
+    static java.util.Map<String, String> describedFiles;
+
+    /** `other-files = "environment"` of the description: files which are not in `files` are found as without one. */
+    static boolean describedOtherFiles;
+
+    /**
+     * `Description::file` of cobaltite_description: where the file assigned to `assigned` is, if the description tells
+     * it, the name in the same case first and else in other ASCII case; null if the environment tells that, as without a
+     * description. Without `other-files` a file which the description does not place ends the run, as in cobaltite run
+     * and compiled programs (docs/using/input/README.md: "opening a file which is not in it is an error").
+     */
+    static String describedFile(String assigned) {
+        if (describedFiles == null) {
+            return null;
+        }
+        String path = describedFiles.get(assigned);
+        if (path == null) {
+            for (java.util.Map.Entry<String, String> e : describedFiles.entrySet()) {
+                if (isSameInAsciiCase(e.getKey(), assigned)) {
+                    path = e.getValue();
+                    break;
+                }
+            }
+        }
+        if (path == null && !describedOtherFiles) {
+            throw new IllegalStateException("the description of the input does not tell where the file " + assigned + " is");
+        }
+        return path;
+    }
+
+    /** `str::eq_ignore_ascii_case`: the same, but for the case of ASCII letters. */
+    private static boolean isSameInAsciiCase(String a, String b) {
+        if (a.length() != b.length()) {
+            return false;
+        }
+        for (int i = 0; i < a.length(); i++) {
+            char x = a.charAt(i);
+            char y = b.charAt(i);
+            if (x != y && !(x < 128 && y < 128 && Character.toLowerCase(x) == Character.toLowerCase(y))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * STOP with a literal: the text is displayed, and the operator lets the program go on with a line, which is
      * not kept; at the end of the input it goes on at once, as `pause` of the interpreter does. With a description
      * of the input only its `accept = "standard-input"` gives an operator, and Java refuses that key, so the

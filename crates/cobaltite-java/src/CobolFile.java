@@ -65,6 +65,8 @@ class CobolFile {
     private final Kind kind;
     private final String name;
     private String assigned;
+    /** Where the description of the input places the file at the last OPEN (Cobol.describedFile), or null. */
+    private String described;
     /** The length of the longest record. */
     final int size;
     /** The length of the shortest record. */
@@ -496,6 +498,8 @@ class CobolFile {
 
     /** It keeps the mode in which it is open already. One which was closed WITH LOCK cannot be opened. */
     private void opening(OpenMode newMode, Runnable open) {
+        // As in cobaltite run, which finds where the file is before anything else of OPEN.
+        described = Cobol.describedFile(assigned);
         boolean noRewind = isNoRewind;
         isNoRewind = false;
         if (!isOpen()) {
@@ -669,7 +673,7 @@ class CobolFile {
      * record at a time, as ACCEPT reads it too; what is written goes where DISPLAY writes, or DISPLAY UPON SYSERR.
      */
     private boolean openedOnDevice(OpenMode newMode) {
-        if (!microFocus || isOpen() || assigned.isEmpty()) {
+        if (!microFocus || isOpen() || assigned.isEmpty() || described != null) {
             return false;
         }
         Device device = microFocusDevice(microFocusPlace(), onWindows);
@@ -1249,7 +1253,7 @@ class CobolFile {
      * the other compilers do is not known, so the program ends. Gives whether the name is only spaces.
      */
     final boolean isNameless(boolean asGnuCobol) {
-        if (!assigned.isEmpty()) {
+        if (!assigned.isEmpty() || described != null) {
             return false;
         }
         if (!asGnuCobol) {
@@ -1354,7 +1358,7 @@ class CobolFile {
     }
 
     final Path path() throws IOException {
-        if (assigned.isEmpty()) {
+        if (assigned.isEmpty() && described == null) {
             throw new NoSuchFileException("");
         }
         return Path.of(place());
@@ -1681,6 +1685,13 @@ class CobolFile {
 
     /** As `assigned_path` of cobaltite-runtime. */
     private String place() throws NotAllocated {
+        // A path of the description is the file, without mapping, devices or variables. Found each time, as `located`
+        // of cobaltite run does, also for the message of a failed operation, which a file the description does not
+        // place ends with the refusal instead.
+        String at = Cobol.describedFile(assigned);
+        if (at != null) {
+            return at;
+        }
         if (microFocus) {
             return withCobdata(microFocusPlace());
         }

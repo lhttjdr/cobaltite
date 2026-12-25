@@ -42,6 +42,12 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 显示的内容、运行以何种原因结束，以及描述为每条语句记录的（语句文本、动态语句、宿主变量的值和 SQLCODE），都必须逐字节相同。
 - Java 尚未运行的测试放在 `crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中，并写明原因；`not_yet_are_tests` 检查每个名字都是 `cases.rs` 中的测试。
 - 输入描述是环境变量 `COBALTITE_INPUT` 指定的文件（与编译后的程序相同），或系统属性 `cobaltite.input` 指定的文件。没有它时，含 `EXEC SQL` 的程序在开始前就结束，与 `run` 相同。
+- 有输入描述时，程序查找文件的方式与 `run` 和编译后的程序相同（[输入](../using/input/README.md)，键 `files` 和 `other-files`），没有 `EXEC SQL` 时也是如此：
+  - `files` 按文件被 ASSIGN 的名字放置文件，路径相对于描述所在的文件夹，名字大小写相同或仅 ASCII 大小写不同均可；
+  - 没有 `other-files = "environment"` 时，打开 `files` 未放置的文件会以 `run` 的消息结束运行，此前程序已做的照常保留；
+  - 有它时，这样的文件按其名字查找，与没有描述时相同。
+  - 一起翻译的程序有文件时，main 在程序开始之前读取描述（因此运行时带有 `CobolDescription`），Java 拒绝的内容在执行任何东西之前就被拒绝。
+  - 测试：`files_which_the_description_places_docs_using_input`（`crates/cobaltite-java/tests/files_and_calls.rs`），在解释器和 Java 中运行相同的程序（T0479）。
 - 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
 - 非 ASCII 的字符数据：数据项的每个字节是一个 Java `char`（X'00' 至 X'FF'），`DISPLAY` 按原样写出这些字节（`Cobol.outPrint`、`Cobol.errPrint`），所以字节与解释器相同。字面量、 figurative 常量和初值可以是任意字节。
