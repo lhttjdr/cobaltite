@@ -528,6 +528,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;
         self.codes_kept(s, codes)?;
+        // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansi_raws`).
+        let ansi_raws: Vec<bool> = match (&s.into_ansi, &s.action) {
+            (Some(d), SqlAction::Fetch { .. }) => self.ansi_raws(s.oracle.unwrap_or_default(), d)?,
+            _ => Vec::new(),
+        };
         let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts, codes: codes.clone() };
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
@@ -940,6 +945,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let cursor = cursor.expect("it is a cursor");
                 let mut position = None;
+                // Items of a RAW type of a descriptor get a RAW column as its bytes, as RAW host variables
+                // do (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22; TYPE
+                // 15, 23, 24 and 95, Table 10-3 on 10-9): their TYPE is known only now, after OPEN
+                // defined the columns, so the database is told before each FETCH whose items differ
+                // from the last (`Database::nationals`), which gives those RAW columns as bytes again.
+                if let (Some(_), Some(k), true) = (&s.into_ansi, &key, is_open) {
+                    let asked = self.session.open.get(k).and_then(|o| o.nationals.as_ref()).map(|(_, r)| r.clone()).unwrap_or_default();
+                    if ansi_raws != asked && (ansi_raws.contains(&true) || asked.contains(&true)) {
+                        let nationals = declared.map(|c| c.nationals.clone()).unwrap_or_default();
+                        if let Err(e) = db.nationals(&cursor, &nationals, &ansi_raws) {
+                            return finish(back, Err(e), &text);
+                        }
+                        if let Some(o) = self.session.open.get_mut(k) {
+                            o.nationals = Some((nationals, ansi_raws.clone()));
+                        }
+                    }
+                }
                 let fetched = if !is_open && !ended_for_update {
                     // Not opened, or closed by COMMIT or ROLLBACK as the options of the precompiler
                     // have it (see `closes_cursors`).
@@ -1093,6 +1115,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let host = self.ansi_typed(o, entry.kind, host, d.is_little);
             let (code, length) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
             out.push(sent_kind(code, length, &what)?);
+        }
+        Ok(out)
+    }
+
+    /// For each item of the descriptor `d` of FETCH ... INTO which has DATA, whether its external
+    /// datatype is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95), whose host variable
+    /// gets a RAW column as its bytes (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31). An
+    /// item without DATA keeps the value for GET DESCRIPTOR as before (`ansi_put_rows`). A
+    /// descriptor which is not allocated has none: the FETCH tells that.
+    fn ansi_raws(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<bool>> {
+        let key = self.ansi_key(d)?;
+        let Some(area) = self.session.descriptors.get(&key) else { return Ok(Vec::new()) };
+        let mut out = Vec::new();
+        for (i, entry) in area.items.iter().enumerate() {
+            let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else {
+                out.push(false);
+                continue;
+            };
+            let what = format!("the DATA of VALUE {} of the descriptor {}", i + 1, key.1);
+            let host = self.ansi_typed(o, entry.kind, host, d.is_little);
+            let (code, _) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
+            out.push(matches!(code, 15 | 23 | 24 | 95));
         }
         Ok(out)
     }

@@ -506,7 +506,9 @@ struct Open {
     /// Of a cursor variable with a database: the host variables of its first FETCH which are PIC N,
     /// whose columns that FETCH defined in the national character set (`Database::nationals`),
     /// and those which are of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, whose
-    /// RAW columns it defined as bytes; `None` before it.
+    /// RAW columns it defined as bytes; `None` before it. Of a cursor which a FETCH into a
+    /// descriptor asked to give RAW columns as bytes (`ansi_raws` of to_database.rs): the same, with
+    /// the items of a RAW type.
     nationals: Option<(Vec<bool>, Vec<bool>)>,
 }
 

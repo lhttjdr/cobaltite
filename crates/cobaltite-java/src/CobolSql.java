@@ -7022,6 +7022,8 @@ final class CobolSql {
             Integer fetchesN = s.action.is("Fetch") ? descriptorN : null;
             int rowsWanted = fetchesN != null ? fetchesN : fetchesTables ? (int) rowCount(s, null) : 1;
             boolean intoAnsi = s.intoAnsi != null;
+            // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansiRaws`).
+            List<Boolean> ansiRaws = s.intoAnsi != null && s.action.is("Fetch") ? ansiRaws(s.oracle, s.intoAnsi) : List.of();
             CobolDatabase.Database db = session.database;
             db.at(connection);
             // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
@@ -7409,6 +7411,17 @@ final class CobolSql {
                                 }
                             }
                         }
+                        // Items of a RAW type of a descriptor get a RAW column as its bytes, as `to_database.rs` tells the database before
+                        // each FETCH whose items differ from the last (Table 4-9 on 4-31; TYPE 15, 23, 24 and 95, Table 10-3 on 10-9).
+                        if (s.intoAnsi != null && isOpen) {
+                            List<Boolean> asked = open.nationals != null && open.raws != null ? open.raws : List.of();
+                            if (!ansiRaws.equals(asked) && (ansiRaws.contains(Boolean.TRUE) || asked.contains(Boolean.TRUE))) {
+                                List<Boolean> nationals = declared != null ? declared.nationals : List.of();
+                                db.nationals(cursor, nationals, ansiRaws);
+                                open.nationals = nationals;
+                                open.raws = ansiRaws;
+                            }
+                        }
                         Long position = null;
                         List<List<CobolDescription.Cell>> rows;
                         if (!isOpen && !endedForUpdate) {
@@ -7779,6 +7792,28 @@ final class CobolSql {
                 Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
                 long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
                 out.add(sentKind((int) code, what));
+            }
+            return out;
+        }
+
+        /** `Executing::ansi_raws`: for each item of the descriptor of FETCH ... INTO which has DATA, whether its external datatype is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95). */
+        List<Boolean> ansiRaws(OracleOptions o, AnsiDescriptor d) {
+            AnsiKey key = ansiKey(d);
+            AnsiArea area = session.descriptors.get(key);
+            if (area == null) {
+                return List.of();
+            }
+            List<Boolean> out = new ArrayList<>();
+            for (int i = 0; i < area.items.size(); i++) {
+                AnsiEntry entry = area.items.get(i);
+                if (entry.data == null) {
+                    out.add(false);
+                    continue;
+                }
+                String what = "the DATA of VALUE " + (i + 1) + " of the descriptor " + key.name();
+                Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
+                long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
+                out.add(code == 15 || code == 23 || code == 24 || code == 95);
             }
             return out;
         }

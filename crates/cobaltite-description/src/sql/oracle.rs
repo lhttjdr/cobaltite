@@ -46,6 +46,13 @@ struct OpenCursor {
     rows: ResultSet<'static, Row>,
     /// The columns which go into PIC N host variables (`for_rows_into`).
     nationals: Vec<bool>,
+    /// Those which OPEN defined as RAW, for RAW host variables (`for_rows_into`); `None` for a
+    /// cursor variable, whose first FETCH defines them ([`Database::nationals`]).
+    defined_raws: Option<Vec<bool>>,
+    /// The RAW and LONG RAW columns which OPEN defined as texts, as hexadecimal characters, and
+    /// which a FETCH now puts into items of a RAW type of a descriptor ([`Database::nationals`]):
+    /// their bytes again (`row_cells`).
+    hexed: Vec<bool>,
 }
 
 impl Oracle {
@@ -437,8 +444,9 @@ fn national_define(t: &OracleType) -> Option<OracleType> {
 /// LOBs get the LOBs of the row (an empty text, or NULL), which go to `kept` with the handle of the
 /// locator of that row, for the caller to keep; a row beyond the handles keeps none. A LONG or a
 /// CLOB which goes into PIC N (`nationals`) is refused: it is not defined in the national character
-/// set (`national_define`), and comes in that of NLS_LANG.
-fn row_cells(codec: Codec, row: &Row, r: usize, into: &[Option<LobInto>], nationals: &[bool], kept: &mut Vec<(u64, Option<LobRef>)>) -> Answered<Vec<Cell>> {
+/// set (`national_define`), and comes in that of NLS_LANG. A RAW column of `hexed` gives its bytes, from
+/// the hexadecimal characters which it was defined to come as (`OpenCursor::hexed`).
+fn row_cells(codec: Codec, row: &Row, r: usize, into: &[Option<LobInto>], nationals: &[bool], hexed: &[bool], kept: &mut Vec<(u64, Option<LobRef>)>) -> Answered<Vec<Cell>> {
     let mut cells = Vec::new();
     for i in 0..row.sql_values().len() {
         if nationals.get(i) == Some(&true) {
@@ -448,6 +456,11 @@ fn row_cells(codec: Codec, row: &Row, r: usize, into: &[Option<LobInto>], nation
             }
         }
         match into.get(i).and_then(|o| o.as_ref()) {
+            None if hexed.get(i) == Some(&true) => cells.push(match cell(codec, row, i)? {
+                Cell::Value(Value::Chars(c)) => Cell::Value(Value::Bytes(c.ascii().and_then(raw_bytes).ok_or_else(|| Failed::Refused(format!("internal error: the RAW of the column {} came as {c:?}, which is not hexadecimal (row_cells)", i + 1)))?)),
+                Cell::Value(Value::Text(t)) => Cell::Value(Value::Bytes(raw_bytes(&t).ok_or_else(|| Failed::Refused(format!("internal error: the RAW of the column {} came as {t:?}, which is not hexadecimal (row_cells)", i + 1)))?)),
+                other => other,
+            }),
             None => cells.push(cell(codec, row, i)?),
             Some(LobInto { handles, kind }) => {
                 let lob = LobRef::of_column(codec, row, i, *kind)?;
@@ -646,7 +659,7 @@ impl Database for Oracle {
         drop(statement);
         self.rowid = rowid;
         for (name, rows) in opened {
-            self.cursors.insert(name, OpenCursor { at: self.current.clone(), rows, nationals: Vec::new() });
+            self.cursors.insert(name, OpenCursor { at: self.current.clone(), rows, nationals: Vec::new(), defined_raws: None, hexed: Vec::new() });
         }
         Ok(n)
     }
@@ -811,17 +824,32 @@ impl Database for Oracle {
         let values = binds.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>()?;
         let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
         let rows = statement.into_result_set(&params).map_err(fail)?;
-        self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows, nationals: nationals.to_vec() });
+        self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows, nationals: nationals.to_vec(), defined_raws: Some(raws.to_vec()), hexed: Vec::new() });
         Ok(())
     }
 
     fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()> {
         let fail = self.codec.failer();
         let Some(open) = self.cursors.get_mut(cursor) else { return Ok(()) };
+        // A cursor which OPEN defined: the RAW columns which it defined as texts and which a FETCH
+        // into a descriptor now puts into items of a RAW type come as their hexadecimal characters,
+        // which are the bytes again (Table 4-9 on 4-31, note 3), without defining them again after
+        // OPEN.
+        if let Some(defined) = &open.defined_raws {
+            if nationals != open.nationals.as_slice() {
+                return Err(Failed::Refused("internal error: the columns into PIC N of a cursor which OPEN defined changed (Oracle::nationals)".into()));
+            }
+            let info = open.rows.column_info();
+            open.hexed = (0..info.len())
+                .map(|i| raws.get(i) == Some(&true) && defined.get(i) != Some(&true) && matches!(info[i].oracle_type(), OracleType::Raw(_) | OracleType::LongRaw))
+                .collect();
+            return Ok(());
+        }
         // As the block defined them (`for_rows`), with those into PIC N in the national character set,
         // and the RAW columns into RAW host variables as RAW.
         open.rows.define(column_define(Vec::new(), nationals.to_vec(), raws.to_vec())).map_err(fail)?;
         open.nationals = nationals.to_vec();
+        open.defined_raws = Some(raws.to_vec());
         Ok(())
     }
 
@@ -896,7 +924,7 @@ impl Database for Oracle {
             Scroll::Relative(n) => FetchMode::Relative(offset(n)?),
         };
         let got = {
-            let OpenCursor { rows, nationals, .. } = self.cursor(cursor)?;
+            let OpenCursor { rows, nationals, hexed, .. } = self.cursor(cursor)?;
             match rows.scroll(mode) {
                 None => Ok(None),
                 // Beyond the rows OCI gives OER(1403), "not all rows requested ... could be fetched"
@@ -904,7 +932,7 @@ impl Database for Oracle {
                 Some(Err(e)) if e.kind() == ErrorKind::DpiError && e.db_error().is_some_and(|d| d.message().starts_with("DPI-1027")) => Ok(None),
                 Some(Err(e)) => Err(fail(e)),
                 Some(Ok(row)) => {
-                    let cells = row_cells(codec, &row, 0, into, nationals, &mut kept)?;
+                    let cells = row_cells(codec, &row, 0, into, nationals, hexed, &mut kept)?;
                     Ok(Some((cells, rows.row_count().map_err(fail)?)))
                 }
             }
@@ -919,13 +947,13 @@ impl Database for Oracle {
         let mut out = Vec::new();
         let mut kept = Vec::new();
         {
-            let OpenCursor { rows, nationals, .. } = self.cursor(cursor)?;
+            let OpenCursor { rows, nationals, hexed, .. } = self.cursor(cursor)?;
             while out.len() < n {
                 match rows.next() {
                     None => break,
                     Some(row) => {
                         let row = row.map_err(fail)?;
-                        out.push(row_cells(codec, &row, out.len(), into, nationals, &mut kept)?);
+                        out.push(row_cells(codec, &row, out.len(), into, nationals, hexed, &mut kept)?);
                     }
                 }
             }

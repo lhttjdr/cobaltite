@@ -393,6 +393,9 @@ pub trait Database {
     /// for those of a cursor: the block which opened it defined its columns before the program
     /// fetched (Pro*COBOL Developer's Guide 26, 14.8.5). Nothing for a cursor variable which is
     /// not open: its FETCH tells that.
+    /// For a cursor which OPEN defined, from the next FETCH on, the RAW columns of `raws` which it
+    /// defined as texts come as their bytes, for the items of a RAW type of a descriptor (`nationals`
+    /// as OPEN had them).
     fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()>;
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
