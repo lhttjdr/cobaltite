@@ -99,7 +99,7 @@ impl OptionsSoFar {
     /// And the directives in it after which SPZERO is on or off, see [`statements_with_spaces_zero`], and those after
     /// which DBSPACE is on or off, see [`turned_dbcs_space`].
     #[allow(clippy::type_complexity)]
-    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Rules>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
         let (mut directives, mut names) = (Vec::new(), Vec::new());
         in_order(unit, &mut false, &mut directives, &mut names);
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
@@ -111,7 +111,7 @@ impl OptionsSoFar {
         let mut names = names.into_iter().peekable();
         for (i, (d, _)) in directives.iter().enumerate().skip(before) {
             while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
-                assigned.extend((self.current != *settings).then(|| (name, self.current.rules.clone())));
+                assigned.extend((self.current != *settings).then(|| (name, Arc::new(self.current.clone()))));
             }
             let (was, was_dbcs_space) = (self.current.spaces_zero, self.current.dbcs_space);
             self.take(d, Place::InProgram);
@@ -122,7 +122,7 @@ impl OptionsSoFar {
                 dbcs_space.push((d.clone(), self.current.dbcs_space));
             }
         }
-        assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, self.current.rules.clone())));
+        assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, Arc::new(self.current.clone()))));
         (self.has_own, self.has_programs) = (false, true);
         (settings, assigned, spaces_zero, dbcs_space)
     }
@@ -291,12 +291,13 @@ fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], ent
 }
 
 /// The directives in a program, and whether something of it is before them. And the names in
-/// ASSIGN clauses, each with the number of directives before it.
+/// ASSIGN clauses, and their `diskClause` with the names in it, as ASSIGN TO PRINTER has it with or without one, each
+/// with the number of directives before it.
 fn in_order(node: &Rc<Tree>, is_inside: &mut bool, out: &mut Vec<(Rc<Tree>, bool)>, names: &mut Vec<(Rc<Tree>, usize)>) {
     for c in node.children() {
         if c.is_node_named("directive") {
             out.push((c, *is_inside));
-        } else if c.is_node_named("name") && node.is_node_named("assignToClause") {
+        } else if matches!(c.name(), Some("name" | "diskClause")) && node.is_node_named("assignToClause") || c.is_node_named("dataName") && node.is_node_named("diskClause") {
             names.push((c.clone(), out.len()));
             in_order(&c, is_inside, out, names);
         } else if c.is_node() {

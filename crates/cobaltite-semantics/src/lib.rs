@@ -174,8 +174,9 @@ pub struct Program {
     pub settings: Arc<Settings>,
     /// The rules for the names in ASSIGN clauses after a directive in the program which changed
     /// them, by the node of the name: `$SET ASSIGN` of GnuCOBOL counts for those after it, also
-    /// in the same program, measured with cobc 3.2. The programs in it have the same list.
-    pub assigned: Rc<Vec<(Rc<Tree>, Arc<Rules>)>>,
+    /// in the same program, measured with cobc 3.2. The programs in it have the same list. So do ASSIGN-PRINTER and
+    /// PRINT-EXT of Micro Focus ("$SET: Any", HRCDRHCDIR1E, HRCDRHCDIR58), for the `diskClause` of ASSIGN TO PRINTER.
+    pub assigned: Rc<Vec<(Rc<Tree>, Arc<Settings>)>>,
     /// [MF] The statements compiled with SPZERO, by the address of their node (`Rc::as_ptr`), such as `moveStatement`:
     /// those after a `$SET SPZERO`, before the program or in it, up to a `$SET NOSPZERO` ("$SET: Any", Phase Both,
     /// HRCDRHCDIR64). The programs in it have the same set.
@@ -595,7 +596,12 @@ pub struct Issue {
 impl Program {
     /// The rules for the name in an ASSIGN clause: see [`Program::assigned`].
     pub fn rules_of_assigned(&self, name: &Rc<Tree>) -> &Rules {
-        self.assigned.iter().find(|(n, _)| Rc::ptr_eq(n, name)).map_or(&self.settings.rules, |(_, rules)| rules)
+        &self.settings_of_assigned(name).rules
+    }
+
+    /// The settings for the name, or the `diskClause`, in an ASSIGN clause: see [`Program::assigned`].
+    pub fn settings_of_assigned(&self, node: &Rc<Tree>) -> &Settings {
+        self.assigned.iter().find(|(n, _)| Rc::ptr_eq(n, node)).map_or(&self.settings, |(_, settings)| settings)
     }
 
     /// An item's name with that of the items and the file containing it, for

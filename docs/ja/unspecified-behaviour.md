@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。357 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 61、`UCI` 43、`UDI` 49、`UDT` 8、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。360 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 61、`UCI` 43、`UDI` 49、`UDT` 8、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -295,6 +295,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
 | `UDT049` | `unspecified.data.display-signed-comp-unpacked-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
+| `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
+| `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
+| `UFI018` | `unspecified.files.assign-printer-print-ext` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -643,6 +646,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 測ったがまだ実行しないので拒否のまま：`ACCEPT OMITTED`（`USC006`）、`UPDATE` 付きの `BLANK WHEN ZERO`（`USC008`）、数字編集項目への入力（`USC013`）、空白を含む数字での Backspace と Delete（`USC027`）。`USC001` と `USC002` は、項目に前から数字がなかった場合だけ拒否のままです。その場合は測っていません。
   - テスト：`crates/cobaltite-interp/tests/screens_gnucobol.rs` の `measured_points_of_gnucobol_usc`。
 - `UFI015` と `USC047`（台帳 T0567、MF）：ISO-2022-JP。その漢字は ESC $ B の後の ASCII のバイトです。`UFI015` は、ファイル名のマッピングの後もバイト X'2F' を持つ漢字（渥）が残る UNIX のファイル名で、UNIX はそのバイトを区切りとします。`USC047` は、ソースが ISO-2022-JP のときの画面のフィールドの ACCEPT です。どちらにも測定元も記録された選択もないので、どのレベルも拒否します。調査の記録は [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567) にあります。テスト：`cobaltite-runtime` の `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1`（既定で）、`cobaltite-interp` の `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` と `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `file_points_are_refused_at_every_level_bkfhfhnameu002`。
+- `UFI016` から `UFI018`（台帳 T0604、MF）：ファイル名のない `ASSIGN TO PRINTER` に `ASSIGN-PRINTER()` が与えるファイル名（HRCDRHCDIR1E）。`SELECT` の名前がそのまま使われますが、3 つの点はどのページにも書かれていません。既定ではどれも拒否し、何も実行しません。調査の記録は [evidence](evidence/README.md#mf-assign-printer-empty-t0604) にあります。
+  - `UFI016`：`SELECT` の名前に小文字があるときの、ファイル名の大文字小文字。`unguaranteed` は `ASSIGN TO PRINTER` の後の語と同じに扱います。書かれたとおりで、`ASSIGN"EXTERNAL"` のときは大文字です。
+  - `UFI017`：`ASSIGN"EXTERNAL"` のとき、ハイフンのある名前の全体が使われるか（HRCDRHCDIR1E）、最後のハイフンの後だけが使われるか（HRLHLHPDF209）。2 つのページはここで矛盾するため、どちらの読み方も登録せず、どの版でもどのレベルも拒否します。
+  - `UFI018`：`PRINT-EXT`（HRCDRHCDIR58）の値にピリオド、フォルダーの区切り、コロン、空白があるとき、または名前が 255 バイトを超えるときのファイル名。登録できる読み方を示すページがないため、どのレベルも拒否します。
+  - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `USR001` と `USR002`（台帳 T0411）：行が CR LF と LF の両方で終わる、または行を終えない CR を含むソース、コピーブック、メンバー。Micro Focus の方言では `USR001`、GC 以外のほかの方言では `USR002` です。すべての行が同じように終わるファイルは点ではありません。検索の記録は[証拠](evidence/README.md#ソースの改行t04112026-12-25)にあります。
   - 拒否すると、`run`、`compile`、`java`、`test` はそのファイルを何も実行せず、`check`、`lint`、`flow`、`uses`、`layout` は拒否だけを報告します。`analyze` はそのグラフを作らず、拒否だけを示します。
   - `USR001`：Micro Focus が定めるのは `SOURCEFORMAT"TERMINAL"` だけで、その行は CR または改行で終わります（GUID-69AC447D）。そこでは点ではありません（形式自体は読まないため拒否、HRCDRHCDIR63）。ほかの形式では `unguaranteed` はそのページと同じく、CR、LF、CR LF のそれぞれが行を終えるものとして読み、そのページを示す警告を出します。
@@ -993,10 +1001,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 580 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 583 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、90 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行）です。
-- 分類は第一の見立てです：`undefined` 50、`unspecified` 7、`unknown` 523。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、93 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行）です。
+- 分類は第一の見立てです：`undefined` 50、`unspecified` 7、`unknown` 526。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
@@ -1005,7 +1013,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
 | `UDT` | 44 | undefined 4、unknown 40 | GnuCOBOL 1 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
-| `UFI` | 14 | undefined 6、unknown 8 | なし |
+| `UFI` | 17 | undefined 6、unknown 11 | なし |
 | `UCA` | 17 | undefined 1、unspecified 1、unknown 15 | なし |
 | `UCB` | 10 | unknown 10 | なし |
 | `UDI` | 66 | undefined 5、unknown 61 | なし |

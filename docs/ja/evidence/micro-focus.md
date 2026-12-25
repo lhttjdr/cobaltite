@@ -1238,8 +1238,8 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 | 方言 | 拒否の理由 | マニュアルで解決できるか |
 | --- | --- | --- |
 | RM | 2.3 Update 1 より前、および Server Express と Net Express：`RM_CAME_WITH_2_3_UPDATE_1`。そこでは DIALECT の値ではないため（HRCDRHCDIR2P。GUID-FFB75D4D は 2.3 Update 1 で現れた） | 解決済み：拒否はマニュアルに従う |
-| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令。`ASSIGN-PRINTER""`、次に `DEFAULTCALLS"1024"`、`FILETYPE"21"`、2.3 Update 1 ではさらに `COMP"UNPACKED"`（下の行）。リストのほかの IBMCOMP のサブセットと CALL の内部フラグは実装しておらず、リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
-| RM | `ASSIGN-PRINTER""`（「ファイル名のない ASSIGN TO PRINTER の書き込み先」） | おそらく可能：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
+| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令。`DEFAULTCALLS"1024"`、次に `FILETYPE"21"`、2.3 Update 1 ではその前に `COMP"UNPACKED"`（下の行）。リストのほかの IBMCOMP のサブセットと CALL の内部フラグは実装しておらず、リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
+| RM | `ASSIGN-PRINTER""` | 決着済み（T0597）、実装済み（T0604）。[下の節](#mf-comp-unpacked-assign-printer)を参照：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
 | RM | `COMP"UNPACKED"` | 解決済み（T0597）で、2.3 Update 2 以降で実装済み（T0603）：RM/COBOL 12 のバイトを使う。[下の節](#mf-comp-unpacked-assign-printer) を参照。UDI016 は、ほかの数字バイトや符号バイトを読む場合だけになった |
 | RM | `DEFAULTCALLS"1024"`（既定以外の呼び出し規則） | 1024 については可能：ビット 10 が定義されている |
 | RM | `FILETYPE"21"`、および `IDXFORMAT"21"` のファイルの OPEN | 状態コードは可能（BKCGCGRMSCS003、uxs1742952241456）。RM のファイル形式は説明されていない |
@@ -1291,7 +1291,13 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
   - `-()-`：Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 と 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0 と 5.1（日本語）の cyadir。Reuze Developer 6.0d の rhcdir1e。Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3 の HRCDRHCDIR1E。
   - `-""-`：Enterprise Developer 2.3 Update 1 と 2、3.0 から 11.0、Visual COBOL 2.3 Update 2 から 11.0 の HRCDRHCDIR1E。新しい行「DIALECT"RM" により ASSIGN-PRINTER"" が設定されます」がある。12.0 の sej1742953123279："DIALECT"RM" sets ASSIGN-PRINTER"" immediately"。
 - PRINT-EXT、HRCDRHCDIR58（Visual COBOL 11.0 日本語）：「ファイル名を指定せずに ASSIGN-PRINTER() を使用する場合のみ有効」。
-- NOASSIGN-PRINTER（既定）：出力は装置 `LST:` に送られる。Object COBOL 4.1 と Developer Suite 4.2 は "On DOS, Windows and OS/2" とし、"On UNIX it causes the output to be placed in a file called LPT1" を加える。Enterprise Developer 2.3 から 12.0 は "Windows environments only"。Server Express 1.0 から 5.1 と Enterprise Developer 2.1、2.2 にはどちらの文もないので、UNIX での既定は 4.x の本だけが述べています。
-- 書かれていないこと：SELECT から取った名前の大文字小文字、およびファイル名マッピング（`dd_`）がそれに適用されるか。これは実装の課題で、他のページが答えなければ拒否します。
+- NOASSIGN-PRINTER（既定）：出力は装置 `LST:` に送られる。Object COBOL 4.1 と Developer Suite 4.2 は "On DOS, Windows and OS/2" とし、"On UNIX it causes the output to be placed in a file called LPT1" を加える。Enterprise Developer 2.3 から 12.0 は "Windows environments only"。Server Express 1.0 から 5.1 と Enterprise Developer 2.1、2.2 にはどちらの文もありません。UNIX での既定は現在のディレクトリのファイル `LPT1` で、`dd_LPT1` でマップされます：
+  - prdevc、Object COBOL 4.1 の 16.2.1、Server Express 2.0 と 4.0 SP2 の 15.2.3：`PRINTER` と `PRINTER-1` について "if no explicit filename is specified, a filename of LPT1 or LPT2 is assumed"、"mapped to a disk file named LPT1 or LPT2 respectively in the current directory"。
+  - Object COBOL 4.1（UNIX）の fhname の 2.3："The ASSIGN TO PRINTER clause does not send output to a printer; it sends it to a file named LPT1"。COBOL 3.2 も同じです（`cbl_main.html`、1994 年の System Reference）。`dd_LPT1` で別の場所に送れます。
+  - Server Express 4.0 SP2 の cgrmci："By default, this COBOL system writes all output intended for a printer to disk"。`dd_LPT1` でマップされます。Visual COBOL 8.0 と Enterprise Developer 11.0（日本語）の BKCGCGRMCIS002F004 も同じです。
+  - UNIX を対象とするときは、どの版でもこのとおりに実行します（T0638）。このようなページのない版（12.0 を含む）については推定です。Windows は拒否のままです。
+- ファイル名マッピングはこの名前にも適用されます（T0604。T0597 の記述を訂正）。Visual COBOL 8.0 と Enterprise Developer 11.0（日本語）の BKCGCGRMCIS002F004 は、このようなファイルの出力を環境変数 `dd_` とファイル名で切り替えるとしています。COBOL 3.2 の変更点も、すべての `ASSIGN TO PRINTER` について同じことを述べています："You can now map the output from an ASSIGN TO PRINTER by using dd_ filename mapping"。
+- ファイルの種類：`ASSIGN TO PRINTER` は、名前があるときも "equivalent to specifying LINE ADVANCING" で（prdevc、Object COBOL 4.1 の 16.2.1 と Server Express 2.0 の 15.2.3）、プリンター順ファイルです（Visual COBOL 8.0 の BKFHFHORGSS006 と HHFLCHFILE0F）。
+- 書かれておらず、点として登録したもの（T0604）：SELECT から取った名前の大文字小文字（`UFI016`）。`ASSIGN"EXTERNAL"` のとき最後のハイフンの後だけが使われるか（`UFI017`。HRLHLHPDF209 は句の中の名前についてこの規則を持つ）。`PRINT-EXT` にピリオド、区切り、コロン、空白があるとき、または長すぎるときの名前（`UFI018`）。検索の記録は [README.md](README.md#mf-assign-printer-empty-t0604) にあります。
 
 検索の記録は [README.md](README.md#mf-comp-unpacked-assign-printer-t0597) にあります。

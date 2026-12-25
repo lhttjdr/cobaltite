@@ -59,7 +59,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは未知の指令として拒否されます。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、180 個は受け付け、32 個は一部を拒否、65 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照。`KEYCHECK` と `STICKY-LINKAGE` も同様です。「実行時の指令、第 2 弾」を参照。`RWHARDPAGE` も同様です。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` も同様です。「注記行の指令」を参照。`DBSPACE"MIXED"`（2.3 Update 1 から）も同様です。「Micro Focus の国別項目と DBCS 項目」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、180 個は受け付け、33 個は一部を拒否、64 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照。`KEYCHECK` と `STICKY-LINKAGE` も同様です。「実行時の指令、第 2 弾」を参照。`RWHARDPAGE` も同様です。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` も同様です。「注記行の指令」を参照。`DBSPACE"MIXED"`（2.3 Update 1 から）も同様です。「Micro Focus の国別項目と DBCS 項目」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -70,13 +70,12 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 全体を拒否（`NO` 形式以外のすべて）：
 
 - 33 個は .NET と JVM のコード用で、Cobaltite はこれを生成しません：`DOTNET`、`ILSTATIC` とほか 31 個の `IL…` 指令。
-- ほかの 32 個。理由はこの節または `options.rs` のテストにあります：
+- ほかの 31 個。理由はこの節または `options.rs` のテストにあります：
 
 | 指令 | ページ | 指令 | ページ |
 |---|---|---|---|
-| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `ISO2002` | HRCDRHCDIR3V |
-| `AMODE` | HRCDRHCDIR9E | `IXNLSKEY` | HRCDRHCDIR3W |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `IXNUMKEY` | HRCDRHCDIR3X |
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNLSKEY` | HRCDRHCDIR3W |
+| `AMODE` | HRCDRHCDIR9E | `IXNUMKEY` | HRCDRHCDIR3X |
 | `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
 | `CALL-RECOVERY` | HRCDRHCDIR1M | `NLS` | HRCDRHCDIR4L |
 | `CMPR2` | HRCDRHCDIR8K | `ODOOSVS` | HRCDRHCDIR8Z |
@@ -90,6 +89,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `HOSTFD` | HRCDRHCDIR8S | `WB` | HRCDRHCDIR78 |
 | `INDD` | HRCDRHCDIR3O | `WB2` | HRCDRHCDIR79 |
 | `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
+| `ISO2002` | HRCDRHCDIR3V | | |
 
 一部を拒否（一部の値、またはデフォルトでオンの指令の `NO` 形式）：
 
@@ -97,6 +97,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | 値なしまたは数でないもの。255 を超える数（Cobaltite の制限） |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | 値なし、ファイル名（[option-effects.md](option-effects.md)） |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、ユーザー独自のハンドラー |
 | `CALLSORT` | HRCDRHCDIR1P | 値なし |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |

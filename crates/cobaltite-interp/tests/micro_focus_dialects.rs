@@ -249,8 +249,8 @@ fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
 /// GUID-FFB75D4D: DIALECT"RM" came with Enterprise Developer and Visual COBOL 2.3 Update 1; the list of DIALECT of 2.1 to 2.3
 /// has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express, so the program is refused there before it
 /// runs. From 2.3 Update 1 on (GUID-FFB75D4D of 2.3 Update 1 to 11.0, byc1742952256386 of 12.0) the dialect sets its list,
-/// and the program is refused by the first directive of the list which is refused, ASSIGN-PRINTER"" (HRCDRHCDIR1E), in
-/// $SET and from outside the source alike (T0594).
+/// and the program is refused by the first directive of the list which is refused, DEFAULTCALLS"1024" (HRCDRHCDIR2M), and in
+/// 2.3 Update 1 COMP"UNPACKED" (HRCDRHCDIR1Z), in $SET and from outside the source alike (T0594, T0604).
 #[test]
 fn dialect_rm_by_version_guid_ffb75d4d() {
     let (data, procedure) = ("01 N PIC 9 VALUE 7.", "    DISPLAY N");
@@ -260,10 +260,11 @@ fn dialect_rm_by_version_guid_ffb75d4d() {
         refused(at(&source, syntax), before);
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), before);
     }
-    let printer = "not supported: the option DIALECT\"RM\", as it sets ASSIGNPRINTER\"\": not supported: the option ASSIGNPRINTER\"\", as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)";
-    for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:5.0", "MF:11.0", "MF:12.0", "MF"] {
-        refused(at(&source, syntax), printer);
-        refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), printer);
+    let unpacked = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
+    let calls = "not supported: the option DIALECT\"RM\", as it sets DEFAULTCALLS\"1024\": not supported: the option DEFAULTCALLS\"1024\", as calling conventions other than the default are not supported here (HRCDRHCDIR2M)";
+    for (syntax, why) in [("MF:2.3U1", unpacked), ("MF:2.3U2", calls), ("MF:18", calls), ("MF:3.0", calls), ("MF:5.0", calls), ("MF:11.0", calls), ("MF:12.0", calls), ("MF", calls)] {
+        refused(at(&source, syntax), why);
+        refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), why);
     }
     // Without it the program runs.
     assert_eq!(shown(at(&fixed("", data, procedure), "MF")), "7\n");

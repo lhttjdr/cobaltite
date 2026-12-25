@@ -1492,10 +1492,32 @@ The bytes of `COMP"UNPACKED"` and the empty value of `ASSIGN-PRINTER` are settle
   - Bing (`setlang=en`): `"COMP\"UNPACKED\"" OR "COMP UNPACKED" RM/COBOL site:docs.rocketsoftware.com` no results; `Micro Focus RM/COBOL COMP unpacked decimal sign byte 0C 0D DIALECT RM` unrelated pages (Wikipedia "Micro", Microsoft).
   - DuckDuckGo (`html.duckduckgo.com`, `"ASSIGN-PRINTER" "DIALECT" RM empty filename`): image challenge, not passed.
   - Google (`"COMP\"UNPACKED\"" RM/COBOL`): `/sorry/` (HTTP 429), not bypassed.
-- Not found anywhere: what Micro Focus does with a sign byte other than 0Ch or 0Dh, or a digit byte above 09h, in a `COMP"UNPACKED"` item; the letter case of the name that `ASSIGN-PRINTER()` takes from the SELECT, and whether `dd_` mapping applies to it.
+- Not found anywhere: what Micro Focus does with a sign byte other than 0Ch or 0Dh, or a digit byte above 09h, in a `COMP"UNPACKED"` item; the letter case of the name that `ASSIGN-PRINTER()` takes from the SELECT. (That `dd_` mapping applies to it was found later: [T0604](#mf-assign-printer-empty-t0604).)
 - `DISPLAY` and `NUMERIC` of such items (T0603, 2026-12-26):
   - Local manuals: the DISPLAY statement of Visual COBOL and Enterprise Developer (HRLHLHPDF80D), Net Express 3.0, 3.1 and 5.0, Server Express 1.0, 2.0, 4.0 SP2 and 5.0, Object COBOL 4.1 and 4.1.20: the same rule in all, "separate sign" without its place (list in `crates/cobaltite-rules/rules/MF-run.toml`); class conditions (HRLHLHPDF60H); RM/COBOL 12 Language Reference, pp. 219, 301 and 306, and User's Guide, pp. 318 and 462.
   - Yahoo! JAPAN, `Micro Focus COBOL DISPLAY statement COMP signed "separate sign" leading trailing`: the RM/COBOL 8.0 Language Reference on supportline (does not answer; the RM/COBOL manuals here were read instead), the storage page `lhclan` of Reuze 6.0d (opened: storage only), the release notes of Visual COBOL 11.0 (read as the three PDFs in `reference/micro-focus/visual-cobol-11.0-en/`: they do not name `UNPACKED` or `DISPLAY` of a signed `COMP` item; the nearest is the new parameter of `DISPSIGN`, a "leading or trailing separate sign, depending on the data definition", p. 9 of Visual COBOL and p. 10 of Enterprise Developer, which is for the mainframe dialects only, p. 25 there and HRCDRHCDIRA0), IBM and third-party pages. `Visual COBOL DISPLAY 文 COMP 符号付き 分離記号 表示 符号 位置`: HRLHLHPDF80D of Visual COBOL 9.0 (already in `reference/`), pages of other vendors. The hits of other vendors and third parties were not opened, as they are no evidence for Micro Focus.
   - Bing: in English (`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`) the result entries came without text; in Chinese (`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`) only unrelated pages (Wikipedia "Micro", Microsoft).
   - DuckDuckGo: image challenge, not passed. Google: `/sorry/` (HTTP 429), not bypassed.
   - Not found: where the separate sign goes, and what stands for plus (UDT049).
+
+<a id="mf-assign-printer-empty-t0604"></a>
+
+## Micro Focus: the name of the file with ASSIGN-PRINTER() (T0604, 2026-12-26)
+
+The filename mapping applies to the name which `ASSIGN-PRINTER()` takes from the SELECT. No page tells the case of its letters, what a hyphen in it does with `ASSIGN"EXTERNAL"`, or what an unusual `PRINT-EXT` gives; these are the points `UFI016` to `UFI018`. The conclusions are in [micro-focus.md](micro-focus.md#mf-comp-unpacked-assign-printer).
+
+- Local manuals (`reference/micro-focus/`, all sets), for `ASSIGN-PRINTER`, `PRINT-EXT` and `TO PRINTER`:
+  - HRCDRHCDIR1E and HRCDRHCDIR58 of Enterprise Developer 2.1 to 11.0, sej1742953123279 of 12.0, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1, and the COBOL System Reference of 1994 (`cobol-for-unix-hp-mpeix-5.0/system-reference-2-32.htm` and `-40.htm`): the same sentences in all; none has the case of the letters or an example of an extension.
+  - BKCGCGRMCIS002F004 of Visual COBOL 8.0 and Enterprise Developer 11.0: the `dd_` variable for such a file.
+  - The changes of COBOL 3.2 (`cobol-3.2-sun/changes.1.html`): `dd_` mapping of `ASSIGN TO PRINTER`.
+  - prdevc of Object COBOL 4.1 and Server Express 2.0, fhorgs of Server Express 2.0 and Net Express 3.1, BKFHFHORGSS006 and HHFLCHFILE0F of Visual COBOL 8.0: the kind of file.
+  - HRLHLHPDF209 (the ASSIGN clause): the part after the last hyphen, for a name in the clause only.
+  - For the default on UNIX (T0638), `LPT1` and `COBPRINTER` in all sets:
+    - The file `LPT1`: `cobol-3.2.20-dgux/cbl_main.html`, the System Reference of 1994 (`system-reference-1-51.htm`, `-2-32.htm`), cyadir, fhname and prdevc of Object COBOL 4.1, prdevc of Server Express 2.0 and 4.0 SP2, cgrmci of Server Express 4.0 SP2, BKCGCGRMCIS002F004 of Visual COBOL 8.0 and Enterprise Developer 11.0. The sets of the other versions, 12.0 included, have no such page here and none says otherwise: for them `LPT1` is inferred.
+    - `LPT1` as "First parallel printer": the device names in fhname of Server Express 1.0 to 5.1, `BKFHFHNAME` of Enterprise Developer 2.1 to 2.3 Update 1 and BKFHFHNAMES011 of 11.0. They name no platform; prdevc and BKCGCGRMCIS002F004 are for UNIX and win there.
+    - `COBPRINTER`: only the process for `DISPLAY UPON PRINTER` (prdevc of Object COBOL 4.1 and Server Express 2.0, cyaenv of Server Express 4.0 SP2, GUID-F0C24B4E of Visual COBOL 2.3 Update 2, `system-reference-2-80.htm`).
+- Browser (Playwright MCP, 2026-12-26):
+  - Yahoo! JAPAN: `"ASSIGN-PRINTER" COBOL 指令 プリンタ ファイル名 大文字`, `"PRINT-EXT" "ASSIGN-PRINTER" COBOL extension file name` and `"PRINT-EXT" COBOL 指令 拡張子 ピリオド プリンタ`: HRCDRHCDIR1E of Visual COBOL 9.0, cyadir of Server Express 5.0, rhcdir0w of Reuze 6.0d, the index pages of 2.3 Update 1, and two pages of Enterprise Developer 9.0 on docs.rocketsoftware.com. `"ASSIGN-PRINTER" COBOL 指令 打印 文件名 大小写 扩展名` (Chinese): only an unrelated Redbook.
+  - Opened on docs.rocketsoftware.com: ASSIGN-PRINTER (vfh1743705993427) and Run-time Behavior - General (ydg1743705977215) of Enterprise Developer 9.0: the sentences of the local pages, nothing more.
+  - Bing: `"ASSIGN-PRINTER" "PRINT-EXT" COBOL directive` and `"ASSIGN-PRINTER" COBOL 编译指令 打印机 文件名 大小写` (the result entries of the first came without text), `Micro Focus COBOL PRINT-EXT directive extension ASSIGN-PRINTER file name`: only unrelated pages.
+  - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.

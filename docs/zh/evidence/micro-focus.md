@@ -1237,8 +1237,8 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 | 方言 | 被拒原因 | 手册能否解决 |
 | --- | --- | --- |
 | RM | 2.3 Update 1 之前，以及 Server Express 和 Net Express：`RM_CAME_WITH_2_3_UPDATE_1`，因为在那里它不是 DIALECT 的值（HRCDRHCDIR2P；GUID-FFB75D4D 随 2.3 Update 1 出现） | 已解决：拒绝依据手册 |
-| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令，`ASSIGN-PRINTER""`，其次是 `DEFAULTCALLS"1024"` 和 `FILETYPE"21"`，在 2.3 Update 1 中还有 `COMP"UNPACKED"`（见下面各行）。列表之外的 IBMCOMP 子集与 CALL 的内部标志没有实现；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
-| RM | `ASSIGN-PRINTER""`（“where ASSIGN TO PRINTER without a file name writes”） | 很可能：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
+| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令，`DEFAULTCALLS"1024"`，其次是 `FILETYPE"21"`，在 2.3 Update 1 中它们之前还有 `COMP"UNPACKED"`（见下面各行）。列表之外的 IBMCOMP 子集与 CALL 的内部标志没有实现；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
+| RM | `ASSIGN-PRINTER""` | 已确定（T0597）并已实现（T0604），见[下面一节](#mf-comp-unpacked-assign-printer)：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
 | RM | `COMP"UNPACKED"` | 已解决（T0597），并从 2.3 Update 2 起实现（T0603）：采用 RM/COBOL 12 的字节，见[下面的章节](#mf-comp-unpacked-assign-printer)；UDI016 现在只针对读取其他数字字节或符号字节 |
 | RM | `DEFAULTCALLS"1024"`（默认以外的任何调用约定） | 对 1024 能：位 10 有定义 |
 | RM | `FILETYPE"21"`，以及 `IDXFORMAT"21"` 文件的 OPEN | 状态码能（BKCGCGRMSCS003、uxs1742952241456）；RM 文件格式没有描述 |
@@ -1290,7 +1290,13 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
   - `-()-`：Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 和 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0 和 5.1（日文）的 cyadir；Reuze Developer 6.0d 的 rhcdir1e；Enterprise Developer 2.1、2.2、2.2 Update 1 和 2、2.3 的 HRCDRHCDIR1E。
   - `-""-`：Enterprise Developer 2.3 Update 1 和 2、3.0 到 11.0 以及 Visual COBOL 2.3 Update 2 到 11.0 的 HRCDRHCDIR1E，新增一行 "DIALECT"RM" により ASSIGN-PRINTER"" が設定されます"；12.0 的 sej1742953123279："DIALECT"RM" sets ASSIGN-PRINTER"" immediately"。
 - PRINT-EXT，HRCDRHCDIR58（Visual COBOL 11.0 日文）：只在不带文件名使用 ASSIGN-PRINTER() 时有效。
-- NOASSIGN-PRINTER（默认）：输出送到设备 `LST:`，Object COBOL 4.1 和 Developer Suite 4.2 写 "On DOS, Windows and OS/2"，并加上 "On UNIX it causes the output to be placed in a file called LPT1"；Enterprise Developer 2.3 到 12.0 写 "Windows environments only"。Server Express 1.0 到 5.1 和 Enterprise Developer 2.1、2.2 两句都没有，所以 UNIX 上的默认只有 4.x 的手册说明。
-- 未说明：取自 SELECT 的名称的大小写，以及文件名映射（`dd_`）是否适用于它。这些留给实现处理，没有其他页面回答时拒绝。
+- NOASSIGN-PRINTER（默认）：输出送到设备 `LST:`，Object COBOL 4.1 和 Developer Suite 4.2 写 "On DOS, Windows and OS/2"，并加上 "On UNIX it causes the output to be placed in a file called LPT1"；Enterprise Developer 2.3 到 12.0 写 "Windows environments only"。Server Express 1.0 到 5.1 和 Enterprise Developer 2.1、2.2 两句都没有。UNIX 上的默认是当前目录中的文件 `LPT1`，由 `dd_LPT1` 映射：
+  - prdevc，Object COBOL 4.1 的 16.2.1，Server Express 2.0 和 4.0 SP2 的 15.2.3：对 `PRINTER` 和 `PRINTER-1`，"if no explicit filename is specified, a filename of LPT1 or LPT2 is assumed"，"mapped to a disk file named LPT1 or LPT2 respectively in the current directory"。
+  - Object COBOL 4.1（UNIX）fhname 的 2.3："The ASSIGN TO PRINTER clause does not send output to a printer; it sends it to a file named LPT1"；COBOL 3.2 的说法相同（`cbl_main.html`、1994 年的 System Reference）；`dd_LPT1` 可把它送到别处。
+  - Server Express 4.0 SP2 的 cgrmci："By default, this COBOL system writes all output intended for a printer to disk"，由 `dd_LPT1` 映射；Visual COBOL 8.0 和 Enterprise Developer 11.0（日文）的 BKCGCGRMCIS002F004 说法相同。
+  - 目标为 UNIX 时，所有版本都这样执行（T0638），没有这种页面的版本（包括 12.0）是推断；Windows 仍被拒绝。
+- 文件名映射适用于这个名称（T0604，更正 T0597 的记录）：Visual COBOL 8.0 和 Enterprise Developer 11.0（日文）的 BKCGCGRMCIS002F004 说明，这种文件的输出由环境变量 `dd_` 加文件名重定向。COBOL 3.2 的变更说明对任何 `ASSIGN TO PRINTER` 也这样写："You can now map the output from an ASSIGN TO PRINTER by using dd_ filename mapping"。
+- 文件的种类：`ASSIGN TO PRINTER`，带名称时也一样，"equivalent to specifying LINE ADVANCING"（prdevc，Object COBOL 4.1 的 16.2.1 和 Server Express 2.0 的 15.2.3），即打印机顺序文件（Visual COBOL 8.0 的 BKFHFHORGSS006 和 HHFLCHFILE0F）。
+- 未说明并已登记为点（T0604）：取自 SELECT 的名称的大小写（`UFI016`）；带 `ASSIGN"EXTERNAL"` 时是否只有最后一个连字符之后的部分有效（`UFI017`；HRLHLHPDF209 对子句中的名称有这条规则）；`PRINT-EXT` 含句点、分隔符、冒号或空格或过长时的名称（`UFI018`）。检索记录见 [README.md](README.md#mf-assign-printer-empty-t0604)。
 
 检索记录见 [README.md](README.md#mf-comp-unpacked-assign-printer-t0597)。
