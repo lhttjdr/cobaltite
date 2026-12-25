@@ -6,12 +6,12 @@ priority: high
 size: S
 estimate_h: 2.5
 actual_min: 10
-progress: 30
-state: planned
-worktree: ../koopa-rs-t0473-sqlerrd1
-branch: t0473-sqlerrd1
+progress: 70
+state: running
+worktree: ../koopa-rs-t0473-sqlerrd-point
+branch: t0473-sqlerrd-point
 depends: T0445 (same description/ir sql files)
-updated: 2026-12-25 11:55
+updated: 2026-12-25 16:02
 commits: [a626b523a]
 claims: research first; then SQLERRD(1) sites in runtime/description sql (after T0445 if overlapping)
 ---
@@ -22,6 +22,7 @@ From docs/todo.md (todo.md:755), found untagged by the T0448/T0451/T0449 review 
 
 ## Time
 - 2026-12-25 11:45 → 11:55 research-agent (10 min)
+- 2026-12-25 15:50 → (open) procobol-engineer
 
 ## Log
 
@@ -30,6 +31,10 @@ From docs/todo.md (todo.md:755), found untagged by the T0448/T0451/T0449 review 
 - 2026-12-25 11:47 research-agent: Pro*COBOL 8.0.5..26 and Precompilers 1.8: SQLERRD(1),(2),(4),(6) "reserved for future use"; (5) parse offset.
 - 2026-12-25 11:50 research-agent: todo item is Db2 for z/OS; conflict confirmed in Db2 12 PDFs and Db2 13 online. Found Pro*COBOL defect: Db2 scroll-count refusal fires for Pro*COBOL (description sql.rs:2743); SQLERRD(5) never set; reads_first/reads_total count (4)-(6).
 - 2026-12-25 11:54 research-agent: search record committed a626b523a (docs/evidence/README.md, en only per brief). progress 30 = research done; code+tests+docs remain (est. 2.5 h, see Result).
+
+- 2026-12-25 15:50 procobol-engineer: started code step in koopa-rs-t0473-sqlerrd-point: USQ057 (B) + Db2-wording fix (A).
+
+- 2026-12-25 16:01 procobol-engineer: code+docs written (uncommitted): USQ057 decide in ir sql.rs sqlca_area (reads of SQLERRD 1/2/4/6/variable, writes excluded, also without statements), SqlArea.reserved/reads_reserved + AreasUse.reserved, zeros under unguaranteed in description tell and Java tell; fix A (may_count only Db2) Rust+Java; registry sql.toml, rules tests, cases.rs sqlerrd_reserved_for_future_use_usq057; docs unspecified-behaviour/inventory/evidence sql.md/using sql.md/compat en zh ja. progress 70 = code done, EC2 tests running.
 
 ## Result
 Research step (2026-12-25, research-agent). Search record: docs/evidence/README.md "SQLERRD(1): Pro*COBOL and Db2 for z/OS (T0473)", commit a626b523a in t0473-sqlerrd1. No product code changed.
@@ -76,3 +81,4 @@ Not done: code/tests/docs for A-E; zh/ja of the search record (the brief allowed
 - 2026-12-25 12:26 pm: correction: T0445 takes USQ054 (non-length+text VAR group shapes); use USQ055 for SQLERRD reads.
 - 2026-12-25 12:51 pm: USQ056 reserved for T0455 (text bind cut) if it does not extend USQ051.
 - 2026-12-25 12:58 pm: code reassignment: USQ055 taken by T0144 (OpenESQL run-end rollback), USQ056 reserved for T0455; T0473 uses USQ057.
+- 2026-12-25 15:48 pm: dispatched (user asked to speed up high tasks).

@@ -512,3 +512,12 @@ Retro: review rounds dominate (T0144: 3 rounds). Untested refusals remain the to
 - 2026-12-25 batch 260 (main dc4fe1c8c, 3503 unit, Oracle 106; first run red: T0455 test db lacked T0501's raws param, merge fix 3721bd05d). T0455 est 2 h, actual 120 min, factor 1.00 (4 review rounds: docs, point registration, literal decide, per-element path). T0501 est 5 h, actual 37 min, factor 0.12 (clear page, one review). T0500 est 1.5 h, actual 44 min, factor 0.49 (one-off Oracle failure cost a round). Retro: shared-trait changes (Database::open params) break other branches' test doubles at merge; briefs that change a trait must say "grep all impls incl. tests in other open branches' areas" and the PM should batch trait changers with care. Box hit the 3 h cap at 14:06 right after the test: start merges earlier in a round.
 - 2026-12-25 batch 261 (main e293fbb5e, 3529 unit, Oracle 107, green first run): T0509 est 1.5 h, actual 29 min, factor 0.32 (one review pass). T0499 est 2.5 h, actual 43 min, factor 0.29 (one return: version-dependent OPEN OUTPUT the brief did not flag). Retro: second shared-signature change (creating flag) merged clean because the author grepped callers; keep that line in briefs.
 - 2026-12-25 batch 262 (main 7052c33a7, 3533 unit, Oracle 108, green first run): T0508 est 1 h, actual 60 min, factor 1.00 (2 review rounds; measured Oracle order and per-context locks were not in the brief). T0515 est 1 h, actual 6 min, factor 0.10. T0507 est 1 h, actual 15 min, factor 0.25 (found and fixed a CLASS defect). Retro: S tasks with a clear page finish at 0.1-0.3; tasks that measure Oracle behaviour run near 1.0 because review finds state-keying gaps; size those as M.
+
+### Batch 263 (2026-12-25 16:03, main 7810f2180)
+| Task | Est h | Actual min | Factor |
+| --- | --- | --- | --- |
+| T0520 | 1.5 | 36 | 0.40 |
+| T0516 | 1.5 | 20 | 0.22 |
+| T0517 | 2 | 6 | 0.05 |
+| T0519 | 1.5 | 29 | 0.32 |
+Retro: the RAW chain went quickly once the page was clear; T0517 was nearly done inside T0516. Running the batch as soon as reviews pass, instead of waiting for a fixed time, unblocked T0518/T0525 about an hour earlier. Disk C 99% (7.8 GB free) is a risk; clean worktrees at once.

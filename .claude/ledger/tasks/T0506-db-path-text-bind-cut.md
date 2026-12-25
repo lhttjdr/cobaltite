@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0506-text-bind-cut
+branch: t0506-text-bind-cut
 depends: T0455
 claims: crates/cobaltite-description sql/to_database.rs text binds, Java JDBC equivalent, tests, docs
 ---
@@ -27,3 +27,4 @@ Wrong data, found by the T0455 re-review (tasks/T0455-plsql-char-bytes-charsets.
 ## Result
 
 ## Notes for others
+- 2026-12-25 15:48 pm: dispatched (user asked to speed up high tasks).
