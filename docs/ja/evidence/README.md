@@ -1266,7 +1266,7 @@ Yahoo! JAPAN での検索と結果：
 - Google：最初の検索で `/sorry/`（HTTP 429）。回避はしていない。
 - DuckDuckGo：`duckduckgo.com` と `html.duckduckgo.com` のどちらも画像のチャレンジ。通していない。
 - Bing：最初の語だけの結果（「Pro」「get」の辞書ページ）。使っていない。
-- Yahoo! JAPAN（Google のインデックスを表示）：使える。英語、日本語、中国語で 49 の検索を、結果ページから同一オリジンの fetch で実行。
+- Yahoo! JAPAN（Google のインデックスを表示）：使える。英語、日本語、中国語で 50 の検索を、結果ページから同一オリジンの fetch で実行。
 - docs.rocketsoftware.com：検索 API（`/api/khub/clustered-search`）で 17 の検索。トピックの本文は `/api/khub/maps/<map>/topics/<topic>/content` から。
 
 **`USQ071`、RAW の項目を GET DESCRIPTOR で別の型のホスト変数へ入れること**：

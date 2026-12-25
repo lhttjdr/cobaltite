@@ -1266,7 +1266,7 @@ Yahoo! JAPAN 上的查询及结果：
 - Google：第一个查询就是 `/sorry/`（HTTP 429）；未绕过。
 - DuckDuckGo：`duckduckgo.com` 和 `html.duckduckgo.com` 都出图片验证；未通过。
 - Bing：只按第一个词给结果（“Pro”“get”的词典页面）；未使用。
-- Yahoo! JAPAN（显示 Google 的索引）：可用。49 个英文、日文、中文查询，从其结果页以同源 fetch 运行。
+- Yahoo! JAPAN（显示 Google 的索引）：可用。50 个英文、日文、中文查询，从其结果页以同源 fetch 运行。
 - docs.rocketsoftware.com：其检索 API（`/api/khub/clustered-search`），17 个查询；主题正文取自 `/api/khub/maps/<map>/topics/<topic>/content`。
 
 **`USQ071`，RAW 项由 GET DESCRIPTOR 放入其他类型的宿主变量**：

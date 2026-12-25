@@ -1266,7 +1266,7 @@ Engines (2026-12-25, Playwright MCP, headless Chromium):
 - Google: `/sorry/` (HTTP 429) at the first query; not bypassed.
 - DuckDuckGo: an image challenge on `duckduckgo.com` and on `html.duckduckgo.com`; not passed.
 - Bing: results for the first word only (dictionary pages for "Pro" and "get"); not used.
-- Yahoo! JAPAN, which shows Google's index: works. 49 queries in English, Japanese and Chinese, run as same-origin fetches from its results page.
+- Yahoo! JAPAN, which shows Google's index: works. 50 queries in English, Japanese and Chinese, run as same-origin fetches from its results page.
 - docs.rocketsoftware.com: its search API (`/api/khub/clustered-search`), 17 queries; the text of a topic from `/api/khub/maps/<map>/topics/<topic>/content`.
 
 **`USQ071`, GET DESCRIPTOR of a RAW item into a host variable of another type**:
