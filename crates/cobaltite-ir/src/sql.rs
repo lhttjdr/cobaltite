@@ -1299,6 +1299,17 @@ impl Lowerer<'_> {
                 // With ARRAYLEN ... EXECUTE the tables go whole to a block of PL/SQL, which is
                 // executed once, with scalars as well (Pro*COBOL Programmer's Guide 10.2, 6-13).
                 _ if kind == "executeStatement" && uses.iter().any(|h| h.arraylen.as_ref().is_some_and(|a| a.execute)) => {}
+                // OpenESQL: the point USQ090. Host arrays are for the input of INSERT, UPDATE and DELETE,
+                // INTO of SELECT and FETCH, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations"
+                // (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); OPEN has no FOR, and no page says what
+                // a table in its USING does (OPEN, xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0).
+                _ if kind == "openStatement" && self.open_esql.is_some() => {
+                    let place = format!(
+                        "not supported: {}, as no page of OpenESQL says what a host table in USING of OPEN does: host arrays are for INSERT, UPDATE, DELETE, SELECT INTO, FETCH, CALL and EXECUTE (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0), and OPEN has no FOR (xth1742952515813 of 12.0)",
+                        text_of(s)
+                    );
+                    return error(s, refused_at(registry().decide("USQ090", &self.program.settings.rules.unspecified), place));
+                }
                 // The scalars of OPEN are tables of one element: see below.
                 _ if kind == "openStatement" => {}
                 // And so are those in VALUES of INSERT, of which the precompiler warns.
@@ -2375,6 +2386,14 @@ impl Lowerer<'_> {
         let Definition::Item(id) = item.definition else { return Ok(None) };
         let Some((_, l)) = self.around(item.program) else { return Ok(None) };
         let items = &l.program.items;
+        // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL make a length item and the data, and VARBINARY a
+        // redefinition of the data besides (GUID-B5BE97B5, GUID-03F56450 of Visual COBOL 11.0): a VARCHAR of bytes,
+        // whose host variable is `binary` (`is_sql_binary`).
+        let own: Vec<ItemId> = items[id].children.iter().copied().filter(|&c| items[c].redefines.is_none()).collect();
+        if let (&[length, text], true) = (&own[..], is_sql_binary(&items[id].node) && own.iter().all(|&c| items[c].node.is_node_named("usageClause"))) {
+            let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
+            return Ok(Some(HostValue::Varying { length: place(length)?, text: place(text)? }));
+        }
         let &[length, text] = &items[id].children[..] else { return Ok(None) };
         // PIC X(n) VARYING of Pro*COBOL makes them at level 05 under an item of level 01 or 77 (G 4-21).
         // The implicit form of two items at level 49 is a VARCHAR only with VARCHAR=YES, or for
@@ -3131,12 +3150,13 @@ struct Expanded {
     binary: bool,
 }
 
-/// Whether an item is declared `SQL TYPE IS BINARY(n)`.
+/// Whether an item is declared `SQL TYPE IS BINARY(n)`, `VARBINARY(n)` or `LONG-VARBINARY(n)` (BINARY SQL 型,
+/// VARBINARY SQL 型 and LONG-VARBINARY SQL 型, GUID-77D1F850, GUID-B5BE97B5, GUID-03F56450 of Visual COBOL 11.0).
 fn is_sql_binary(node: &Rc<Tree>) -> bool {
     node.child_named("usageClause").is_some_and(|c| {
         let words = upper(&c);
         let words = words.split(|ch: char| ch.is_whitespace() || ch == '(').filter(|w| *w != "IS").collect::<Vec<_>>();
-        words.windows(3).any(|w| w == ["SQL", "TYPE", "BINARY"])
+        words.windows(3).any(|w| w[..2] == ["SQL", "TYPE"] && ["BINARY", "VARBINARY", "LONG-VARBINARY"].contains(&w[2]))
     })
 }
 

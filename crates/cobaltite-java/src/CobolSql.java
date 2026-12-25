@@ -9899,6 +9899,28 @@ final class CobolSql {
                 setPlace(h.value.length, whole(data.length));
                 return;
             }
+            // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL get the bytes as they are, the rest of the data x"00", and
+            // their number in the length item, as `set_host` (Variable-length Binary Strings, tvg1742952540748 of Visual COBOL 12.0,
+            // GUID-F8175EF7 of 11.0).
+            if (h.binary && h.external == null) {
+                byte[] data;
+                if (value.isBytes()) {
+                    data = value.bytes;
+                } else if (value.isChars()) {
+                    data = value.chars;
+                } else if (value.isText()) {
+                    data = hostBytes(value.text, h.name);
+                } else {
+                    throw wrong("in the description of the input, " + h.name + " needs bytes or a text");
+                }
+                int cap = m.size(h.value.text);
+                if (data.length > cap) {
+                    throw wrong("the " + data.length + " bytes for " + h.name + " are more than the " + cap + " of its data");
+                }
+                m.writePart(h.value.text, 0, java.util.Arrays.copyOf(data, cap));
+                setPlace(h.value.length, whole(data.length));
+                return;
+            }
             if (!value.isText() && !value.isChars()) {
                 throw wrong("in the description of the input, " + h.name + " needs a text");
             }

@@ -5077,6 +5077,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.m.bytes_mut_part(text, 0, data.len())?.copy_from_slice(&data);
                     return self.set_place(length, &Value::Number(Decimal::new(data.len() as i128, 0)));
                 }
+                // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL get the bytes as they are, "OpenESQL does not perform data
+                // conversion", and the rest of the data "is padded with null (x"00") bytes" (Variable-length Binary Strings,
+                // tvg1742952540748 of Visual COBOL 12.0, GUID-F8175EF7 of 11.0);
+                // the length item their number, "the valid length" (可変長文字列, of the same form). A value longer than the
+                // data is cut before, with SQLWARN1, where the database gives it (`fitted_cell`).
+                if h.binary && h.external.is_none() {
+                    let data = match value {
+                        Value::Bytes(b) => b.clone(),
+                        Value::Text(t) => self.host_bytes(t, &h.name)?,
+                        Value::Chars(c) => c.0.clone(),
+                        Value::Number(_) => return wrong(format!("in the description of the input, {} needs bytes or a text", h.name)),
+                    };
+                    let cap = self.m.size(text)?;
+                    if data.len() > cap {
+                        return wrong(format!("the {} bytes for {} are more than the {cap} of its data", data.len(), h.name));
+                    }
+                    let mut filled = data.clone();
+                    filled.resize(cap, 0);
+                    self.m.bytes_mut_part(text, 0, cap)?.copy_from_slice(&filled);
+                    return self.set_place(length, &Value::Number(Decimal::new(data.len() as i128, 0)));
+                }
                 let n = match value {
                     Value::Text(t) => self.host_bytes(t, &h.name)?.len(),
                     Value::Chars(c) => c.0.len(),

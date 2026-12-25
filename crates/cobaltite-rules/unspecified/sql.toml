@@ -607,5 +607,12 @@ scope = "MF"
 what = "the SQLCODE of a FETCH into host tables of OpenESQL which gets some rows, but fewer than the elements it is for (the smaller of the size of the tables and FOR), at the end of the rows or by an error, and what the tables get then"
 searched = "Visual COBOL 11.0 and 8.0 and Enterprise Developer 11.0: FETCH HRDBRHESQL0I (\"If there are no more rows to fetch SQLCODE is set to 100\"; SQLERRD(3) \"the number of rows actually fetched\"), SELECT INTO HRDBRHESQL0T, INSERT HRDBRHESQL0K; Visual COBOL 12.0: FETCH wyi1742952484157, Embedded ADO FETCH tjq1742952519083, iaf1742952518103, the SQLCODE list hqm1742952528237; Server Express 4.0 (ja): dbembe.htm (FETCH), dbdata.htm (SQLERRD(3) of OpenESQL \"rows affected\"; the cumulative count there is of DB2); the web (Yahoo! JAPAN in Japanese and English; Bing gave no hits or unrelated ones; Google 429; DuckDuckGo a challenge); docs/evidence/sql.md, points of EXEC SQL (ledger T0576)"
 
+[USQ090]
+name = "unspecified.sql.openesql-open-host-tables"
+class = "unknown"
+scope = "MF"
+what = "what a host table in USING of OPEN of OpenESQL does: for which of its elements the cursor is opened, and with which SQLCODE"
+searched = "Visual COBOL 11.0, 9.0 and 10.0 and Enterprise Developer 11.0 and 2.3 (ja): ホスト配列 BKDBDBHOSTU002 (host arrays for the input of INSERT, UPDATE and DELETE, INTO of SELECT and FETCH, and \"multiple CALL, EXECUTE, INSERT, or UPDATE operations\"; not OPEN); OPEN HRDBRHESQL0L of the 30 versions in reference/micro-focus (no array, no FOR); Visual COBOL and Enterprise Developer 12.0: OPEN xth1742952515813, EXECUTE xhp1742952515067 and CALL iaq1742951816041 (FOR :host_integer, which OPEN has not), ARRAYCHECK hwn1742952522094; the web (Yahoo! JAPAN in Japanese and English: the page above, a FETCH page, a 404, Oracle and IBM pages of other products; Bing unrelated in English and Chinese; Google 429; DuckDuckGo a challenge); docs/evidence/sql.md, points of EXEC SQL (ledger T0580)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

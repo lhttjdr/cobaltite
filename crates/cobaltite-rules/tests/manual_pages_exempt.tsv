@@ -31,7 +31,6 @@ GUID-CFEF4211	pending: a rule of OpenESQL through ODBC (docs/using/input/openesq
 djy1742952468182	pending: a rule of OpenESQL through ODBC (docs/using/input/openesql.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
 vup1742952488715	pending: a rule of OpenESQL through ODBC (docs/using/input/openesql.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
 gmc1742952483983	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (docs/using/input/README.md)
-iaq1742951816041	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (docs/using/input/README.md)
 txg1742951277566	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (docs/using/input/README.md)
 yiw1742952217328	source: that stored procedure calls are less portable than other OpenESQL statements; nothing to execute
 hff1742952527287	source: where the page is (the Linux/UNIX book of Visual COBOL 12.0), cited for that (docs/using/input/README.md)

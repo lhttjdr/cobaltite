@@ -1495,16 +1495,38 @@ impl DataBuilder<'_> {
                     }
                 }
             }
-            // ROWID and VARBINARY: it makes items whose names we do not know.
+            // OpenESQL (and DB2 ECM): VARBINARY(n) makes `49 NAME-LEN PIC S9(4) COMP-5`, `49 NAME-VAL PIC X(n)` and
+            // `49 NAME-TEXT REDEFINES NAME-VAL PIC X(n)` (VARBINARY SQL 型, GUID-B5BE97B5 of Visual COBOL 11.0,
+            // poo1742952542995 of 12.0); LONG-VARBINARY(n) `03 NAME-LEN PIC S9(9) COMP-5` and `03 NAME-VAL PIC X(n)`
+            // (LONG-VARBINARY SQL 型, GUID-03F56450, pbd1742952543102 of 12.0).
+            [kind @ ("VARBINARY" | "LONG-VARBINARY"), "(", length, ")"] if length.parse::<u32>().is_ok_and(|n| n > 0) => {
+                let bytes = made_up(&format!("X({length})"));
+                if *kind == "VARBINARY" {
+                    self.part_at(&clause, id, "LEN", made_up("S9(4)"), Usage::NativeBinary, 49, None);
+                    let data = self.part_at(&clause, id, "VAL", bytes.clone(), Usage::Display, 49, None);
+                    self.part_at(&clause, id, "TEXT", bytes, Usage::Display, 49, Some(data));
+                } else {
+                    self.part_at(&clause, id, "LEN", number(), Usage::NativeBinary, 3, None);
+                    self.part_at(&clause, id, "VAL", bytes, Usage::Display, 3, None);
+                }
+            }
+            // ROWID: it makes items whose names we do not know.
             _ => self.p.gaps.push(sql),
         }
     }
 
     /// Adds an item which a precompiler makes out of the clause of another one.
     fn part(&mut self, clause: &Rc<Tree>, id: ItemId, suffix: &str, picture: Picture, usage: Usage) {
+        let level = if self.p.items[id].level < 5 || self.p.items[id].level == 77 { 5 } else { 49 };
+        self.part_at(clause, id, suffix, picture, usage, level, None);
+    }
+
+    /// As [`Self::part`], at `level`, and redefining `redefines` if it is given; the item made.
+    #[allow(clippy::too_many_arguments)]
+    fn part_at(&mut self, clause: &Rc<Tree>, id: ItemId, suffix: &str, picture: Picture, usage: Usage, level: u32, redefines: Option<ItemId>) -> ItemId {
         let of = &self.p.items[id];
         let item = DataItem {
-            level: if of.level < 5 || of.level == 77 { 5 } else { 49 },
+            level,
             name: of.name.as_ref().map(|n| format!("{n}-{suffix}")),
             // Not the entry: that is the group's.
             node: clause.clone(),
@@ -1517,7 +1539,7 @@ impl DataBuilder<'_> {
             usage,
             sign: None,
             occurs: None,
-            redefines: None,
+            redefines,
             renames: None,
             synchronized: false,
             synchronized_itself: false,
@@ -1543,6 +1565,7 @@ impl DataBuilder<'_> {
         }
         self.p.items.push(item);
         self.p.items[id].children.push(child);
+        child
     }
 
     fn item(&mut self, node: &Rc<Tree>, level: u32, name_node: Option<Rc<Tree>>, parent: Option<ItemId>) -> DataItem {

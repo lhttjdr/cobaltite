@@ -6478,6 +6478,53 @@ fn call_with_tables_of_open_esql() {
     assert!(failed.contains("as the CALL is for the rows 1 to 2"), "{failed}");
 }
 
+/// The point USQ090: a host table in USING of OPEN of OpenESQL. Host arrays are for the input of INSERT,
+/// UPDATE and DELETE, INTO of SELECT and FETCH, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations"
+/// (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); OPEN has no FOR, and its page does not say what a table
+/// does there (OPEN, xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0). Refused when the program is lowered,
+/// before anything runs, at the default and at unguaranteed, with a database through ODBC as without.
+#[test]
+fn host_tables_in_open_of_open_esql_usq090() {
+    let procedure = "DISPLAY 'BEFORE'. MOVE 'SELECT NAME FROM T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING :NUMS}.";
+    let source = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA);
+    for level in [None, Some("USQ090=unguaranteed")] {
+        let lower = || open_esql(|| lowered(&source)).map(|_| ()).unwrap_err();
+        let errors = match level {
+            Some(l) => with_unspecified(l, lower),
+            None => lower(),
+        };
+        let why = "as no page of OpenESQL says what a host table in USING of OPEN does";
+        assert!(errors.iter().any(|e| e.contains(why) && e.ends_with(&unspecified_text("USQ090", level))), "{errors:?}");
+    }
+    // A scalar in USING is opened as the page says (xth1742952515813).
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT NAME FROM T ...", "rows = [['B']]"));
+    check_open_esql(&toml, "MOVE 'SELECT NAME FROM T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING :N} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.", "B    \n");
+}
+
+/// SQL TYPE IS VARBINARY(n) makes NAME-LEN PIC S9(4) COMP-5, NAME-VAL PIC X(n) and NAME-TEXT REDEFINES NAME-VAL (VARBINARY
+/// SQL 型, GUID-B5BE97B5 of Visual COBOL 11.0, poo1742952542995 of 12.0), LONG-VARBINARY(n) NAME-LEN PIC S9(9) COMP-5 and
+/// NAME-VAL PIC X(n) (GUID-03F56450, pbd1742952543102). As a host variable it gets the bytes as they are, the rest of the data
+/// "padded with null (x"00") bytes" (Variable-length Binary Strings, tvg1742952540748 of 12.0, GUID-F8175EF7 of 11.0), and
+/// their number in the length item, "the valid length" of the data (可変長文字列, of the same form); it sends the bytes which
+/// the length item tells. More bytes in an answer than the data holds is an error of the description.
+#[test]
+fn varbinary_host_variables_of_open_esql_tvg1742952540748() {
+    let data = "01 VB SQL TYPE IS VARBINARY(6). 01 LVB SQL TYPE IS LONG-VARBINARY(5). 01 DT PIC";
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT A, B INTO :VB, :LVB FROM T", "rows = [['ABC', 'XY']]"));
+    let procedure = "MOVE ALL 'Q' TO VB-VAL LVB-VAL. SQL{SELECT A, B INTO :VB, :LVB FROM T} MOVE VB-LEN TO C. DISPLAY C ' ' VB-TEXT(1:3).
+        MOVE LVB-LEN TO C. DISPLAY C ' ' LVB-VAL(1:2).
+        IF VB-VAL(4:3) = LOW-VALUES AND LVB-VAL(3:3) = LOW-VALUES DISPLAY 'ZEROS' END-IF.
+        MOVE 2 TO VB-LEN. MOVE 'PQRS' TO VB-VAL. SQL{UPDATE T SET A = :VB}.";
+    let program = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 DT PIC", data);
+    let (out, result, d) = open_esql(|| outcome(&toml, &program));
+    assert_eq!((out.as_str(), result), ("    3 ABC\n    2 XY\nZEROS\n", Ok(0)));
+    assert_eq!(d.statements()[1].values, [(":VB".to_string(), Some("PQ".to_string()))]);
+    let toml = answer("SELECT A INTO :VB FROM T", "rows = [['ABCDEFG']]");
+    let longer = source("SQL{SELECT A INTO :VB FROM T} DISPLAY 'AFTER'.").replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 DT PIC", data);
+    let (out, result, _) = open_esql(|| outcome(&toml, &longer));
+    assert_eq!((out.as_str(), result), ("", Err("the 7 bytes for :VB are more than the 6 of its data".to_string())));
+}
+
 /// MFSQLMESSAGETEXT, an item of its own, gets the whole message whenever SQLCODE is not 0, beyond the 70
 /// bytes of SQLERRMC, and stays as it is otherwise; it has to be PIC X(n) (BKDBDBESQLS015 of Visual COBOL
 /// 11.0).
@@ -10653,8 +10700,62 @@ fn host_tables_through_odbc_hrdbrhesql0k() {
         .unwrap_err();
         assert!(failed.contains("not supported: an error of the driver (SQLSTATE 23505") && failed.contains("for the set 2 of 3 of the elements of the host tables") && failed.ends_with(&unspecified_text("USQ087", level)), "{failed}");
     }
-    let failed = refused("MOVE 'DELETE FROM CBL_ODBC_T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1 USING :NUMS}", None);
-    assert!(failed.contains("not supported with a database through ODBC yet: host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO and FETCH NEXT"), "{failed}");
+    let failed = refused("SQL{CALL P(:NUMS, :NAMES)}", None);
+    assert!(failed.contains("not supported with a database through ODBC yet: host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT and EXECUTE"), "{failed}");
+}
+
+/// EXECUTE of a prepared INSERT, UPDATE or DELETE with host tables in USING through ODBC: executed once
+/// for each set of their elements, as many as the tables have or as FOR :host_integer says, "the maximum
+/// number of host array elements processed" (EXECUTE, xhp1742952515067 of Visual COBOL 12.0, HRDBRHESQL0G
+/// of 11.0), as host arrays perform "multiple CALL, EXECUTE, INSERT, or UPDATE operations" (ホスト配列,
+/// BKDBDBHOSTU002 of Visual COBOL 11.0); SQLERRD(3) the total, none changed 100, as for the statements
+/// written in the program (`host_tables_through_odbc_hrdbrhesql0k`). One set which fails is the error of
+/// the driver; an error for one set of several is the point USQ087, at the default and at unguaranteed.
+/// Refused before the driver is asked: a prepared statement with a result set, or one which is not
+/// INSERT, UPDATE or DELETE.
+#[test]
+fn execute_with_host_tables_through_odbc_xhp1742952515067() {
+    let Some(c) = odbc_connection("execute_with_host_tables_through_odbc_xhp1742952515067") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_T (K INTEGER PRIMARY KEY, NAME CHAR(3))}
+        MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3) MOVE 'A1' TO NAMES(1) MOVE 'A2' TO NAMES(2) MOVE 'A3' TO NAMES(3)
+        SQL{INSERT INTO CBL_ODBC_T VALUES (:NUMS, :NAMES)}";
+    let procedure = format!(
+        "{table}
+        MOVE 'UPDATE CBL_ODBC_T SET NAME = ? WHERE K = ?' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        MOVE 'C1' TO NAMES(1) MOVE 'C2' TO NAMES(2) MOVE 'C9' TO NAMES(3) MOVE 9 TO NUMS(3)
+        SQL{{EXECUTE S1 USING :NAMES, :NUMS}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 'INSERT INTO CBL_ODBC_T VALUES (?, ?)' TO Q. SQL{{PREPARE S2 FROM :Q}}
+        MOVE 7 TO NUMS(1) MOVE 8 TO NUMS(2) MOVE 9 TO NUMS(3) MOVE 2 TO N
+        SQL{{FOR :N EXECUTE S2 USING :NUMS, :NAMES}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{SELECT COUNT(*) INTO :I FROM CBL_ODBC_T WHERE K > 6}} DISPLAY I.
+        MOVE 'DELETE FROM CBL_ODBC_T WHERE K = ?' TO Q. SQL{{PREPARE S3 FROM :Q}}
+        MOVE 50 TO NUMS(1) MOVE 51 TO NUMS(2) MOVE 52 TO NUMS(3) SQL{{EXECUTE S3 USING :NUMS}} DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLERRD(3).
+        MOVE 7 TO NUMS(1) MOVE 8 TO NUMS(2) SQL{{EXECUTE S3 USING :NUMS}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{SELECT NAME INTO :NAME FROM CBL_ODBC_T WHERE K = 2}} DISPLAY NAME.
+        MOVE 1 TO N MOVE 1 TO NUMS(1) SQL{{FOR :N EXECUTE S2 USING :NUMS, :NAMES}} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 +0000000002\n+0000000000 +0000000002\n+0002\n+0000000100 02000 +0000000000\n+0000000000 +0000000002\nC2   \n-0000010000 23505\n";
+    assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+    let refused = |procedure: &str, level: Option<&str>| -> String {
+        let run = || odbc_outcome(&toml, &format!("{table} {procedure} DISPLAY 'AFTER'. SQL{{ROLLBACK}}."), &c);
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        assert_eq!(out, "", "{procedure}");
+        result.expect_err(procedure)
+    };
+    let query = "MOVE 'SELECT K FROM CBL_ODBC_T WHERE K = ?' TO Q. SQL{PREPARE S4 FROM :Q} SQL{EXECUTE S4 USING :NUMS}";
+    let failed = refused(query, None);
+    assert!(failed.contains("not supported with a database through ODBC yet: host tables in USING of EXECUTE of a prepared statement other than INSERT, UPDATE or DELETE without a result set"), "{failed}");
+    let duplicate = "MOVE 'INSERT INTO CBL_ODBC_T VALUES (?, ?)' TO Q. SQL{PREPARE S2 FROM :Q} MOVE 4 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 5 TO NUMS(3) SQL{EXECUTE S2 USING :NUMS, :NAMES}";
+    for level in [None, Some("USQ087=unguaranteed")] {
+        let failed = refused(duplicate, level);
+        assert!(failed.contains("not supported: an error of the driver (SQLSTATE 23505") && failed.contains("for the set 2 of 3 of the elements of the host tables") && failed.ends_with(&unspecified_text("USQ087", level)), "{failed}");
+    }
 }
 
 /// The bytes of a binary column go into SQL TYPE BINARY(n), and with PICXBINARY into PIC X(n), with "no
@@ -10705,6 +10806,56 @@ fn binary_columns_through_odbc_guid_54084bf1() {
     }
     let failed = odbc_with_data("SQL", more, &toml, &format!("{table} SQL{{SELECT B INTO :N FROM CBL_ODBC_Y WHERE K = 1}}.")).1.unwrap_err();
     assert!(failed.contains("not supported: a binary column for N, which is neither SQL TYPE BINARY nor PIC X"), "{failed}");
+}
+
+/// COMP-1 and COMP-2 in the hexadecimal format of the mainframe (the rules of IBM, which these tests
+/// have without those of Micro Focus) go to the driver as SQL_DOUBLE, the nearest double to their value
+/// (COMP-2 as SQL_DOUBLE, uie1742952528511 of Visual COBOL 12.0; the format is that of the program, as for
+/// Pro*COBOL in `comp_1_and_comp_2_host_variables`): 0.1 in COMP-1 is X'4019999A', exactly
+/// 0.10000002384185791015625, which the binary COMP-1 is not, and 0.1 in COMP-2 is X'401999999999999A',
+/// the double 0.1. A floating point column comes into them as the text of the driver.
+#[test]
+fn hexadecimal_floating_point_through_odbc_uie1742952528511() {
+    let Some(c) = odbc_connection("hexadecimal_floating_point_through_odbc_uie1742952528511") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_F (K INTEGER, D DOUBLE PRECISION)}
+        SQL{SELECT 0.1, 0.1 INTO :F1, :F2} DISPLAY SQLCODE.
+        SQL{INSERT INTO CBL_ODBC_F VALUES (1, :F1)} SQL{INSERT INTO CBL_ODBC_F VALUES (2, :F2)} DISPLAY SQLCODE.
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_F WHERE K = 1 AND D = CAST(0.10000002384185791015625 AS DOUBLE PRECISION)} DISPLAY N.
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_F WHERE K = 1 AND D = CAST(CAST(0.1 AS REAL) AS DOUBLE PRECISION)} DISPLAY N.
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_F WHERE K = 2 AND D = CAST(0.1 AS DOUBLE PRECISION)} DISPLAY N.
+        SQL{ROLLBACK} SQL{CONNECT RESET}.";
+    let cs = format!("01 CS PIC X(200) VALUE '{c};Uid=cobaltite;Pwd=cobaltite'.");
+    let source = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", &format!("01 C PIC -(4)9. {cs} 01 F1 COMP-1."));
+    let (out, result, _) = open_esql(|| outcome(&toml, &source));
+    assert_eq!((out.as_str(), result), ("+0000000000\n+0000000000\n+0001\n+0000\n+0001\n", Ok(0)));
+}
+
+/// SQL TYPE IS VARBINARY(n) through ODBC goes to the driver as SQL_VARBINARY with the bytes which its length item tells, as
+/// they are (SQL/COBOL Data Type Mappings, uie1742952528511 of Visual COBOL 12.0; Variable-length Binary Strings,
+/// tvg1742952540748, "OpenESQL does not perform data conversion"), NULL by its indicator. A binary column comes into
+/// VARBINARY and LONG-VARBINARY as it is, the rest of the data x"00" and the length item the number of bytes; one longer
+/// than the data is cut with SQLWARN1, +1 and 01004, as for BINARY (tvg1742952540748; fne1742952527671, iaf1742952518103).
+#[test]
+fn varbinary_through_odbc_tvg1742952540748() {
+    let Some(c) = odbc_connection("varbinary_through_odbc_tvg1742952540748") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_B (K INTEGER, B BYTEA)}
+        MOVE 'AB' TO VB-VAL. MOVE LOW-VALUE TO VB-VAL(3:1). MOVE 3 TO VB-LEN.
+        SQL{INSERT INTO CBL_ODBC_B VALUES (1, :VB)} DISPLAY SQLCODE.
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_B WHERE B = DECODE('414200', 'hex')} DISPLAY N.
+        MOVE ALL 'Q' TO LVB-VAL. SQL{SELECT B INTO :LVB FROM CBL_ODBC_B WHERE K = 1} MOVE LVB-LEN TO C.
+        DISPLAY SQLCODE ' ' C ' ' LVB-VAL(1:2). IF LVB-VAL(3:3) = LOW-VALUES DISPLAY 'ZEROS' END-IF.
+        SQL{SELECT B INTO :VB2 FROM CBL_ODBC_B WHERE K = 1} MOVE VB2-LEN TO C. DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLWARN1 ' ' C ' ' VB2-VAL.
+        MOVE -1 TO I. SQL{INSERT INTO CBL_ODBC_B VALUES (2, :VB:I)}
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_B WHERE B IS NULL} DISPLAY N.
+        SQL{ROLLBACK} SQL{CONNECT RESET}.";
+    let data = "01 VB SQL TYPE IS VARBINARY(6). 01 VB2 SQL TYPE IS VARBINARY(2). 01 LVB SQL TYPE IS LONG-VARBINARY(5).";
+    let source = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", &format!("01 C PIC -(4)9. {data}"));
+    let (out, result, _) = open_esql(|| outcome(&toml, &source));
+    assert_eq!((out.as_str(), result), ("+0000000000\n+0001\n+0000000000     3 AB\nZEROS\n+0000000001 01004 W     2 AB\n+0001\n", Ok(0)));
 }
 
 /// COMP-1 goes to the driver as SQL_REAL and COMP-2 as SQL_DOUBLE, the binary value as it is, and a
