@@ -509,6 +509,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | `CALL ... INTO` | 接收函数返回的值及其指示变量 | G E-9、6-16 | `call_into_of_pro_cobol` |
 | `COMMIT ... COMMENT`、`COMMIT ... FORCE` | COMMENT 像 `COMMIT` 一样结束当前事务；FORCE 只提交有疑问的事务，保留当前事务（[COMMIT](#procobol-的-commit)） | G E-11、3-17 | `commit_of_pro_cobol` |
 | INSERT、UPDATE 和 DELETE 的表的 `PARTITION (p)` | 修改表的该分区中的行 | G E-23、E-40、E-64 | `partition_of_pro_cobol` |
+| INSERT 的表自己的名字，`INSERT INTO t e (e.a) VALUES ...` | 原样发送给数据库，与 `PARTITION`、子查询、查询、`RETURNING` 一起使用以及在 PL/SQL 块中也是如此。在 `INSERT ALL` 和 `INSERT FIRST` 中以及 `AS` 之后不可用：有宿主变量时在程序运行之前拒绝，没有时由数据库给出错误。不是 Pro\*COBOL 时，这个名字本身也这样处理：有宿主变量时在程序运行之前拒绝，没有时文本原样发送给数据库 | `insert_into_clause::=` 的 `t_alias` 和 “Restriction on Table Aliases”（INSERT，SQL Language Reference 26 第 18 章） | `a_name_for_the_table_of_insert`、`no_name_for_the_tables_of_a_multitable_insert`、`a_name_for_the_table_of_insert_t0622`（Oracle、Java） |
 | 作为 INSERT、UPDATE 和 DELETE 的表的子查询 | 像视图一样修改其基表的行（[子查询](#procobol-中作为表的子查询)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
 | 表或过程之后的数据库链接 | 与名字区分开（[查找动态 SQL](README.md#查找动态-sql)） | | `database_links` |
 
@@ -581,6 +582,7 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | 形式 | 最早的发行版 |
 | --- | --- |
 | `SAMPLE` | 8.1.5（`sample_clause`，7-542；8.0 的 `SAMPLE` 是 `ANALYZE` 的） |
+| INSERT 的表的名字（`t_alias`） | 8.1.5（7-512、7-517；8.0 的 INSERT，4-452，没有；测试 `a_name_for_the_table_of_insert_by_version`） |
 | `ORDER SIBLINGS BY`；`INSERT ALL` 和 `INSERT FIRST` | 9.0（17-10；16-56） |
 | `AS OF SCN`、`AS OF TIMESTAMP` | 9.2（18-4、18-6） |
 | `VERSIONS BETWEEN`；`MODEL`；`CONNECT BY NOCYCLE`；`CONNECT_BY_ROOT` | 10.1（19-6；19-10；9-3；4-6） |

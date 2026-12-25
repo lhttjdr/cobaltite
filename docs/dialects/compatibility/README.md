@@ -310,7 +310,7 @@ What is reported:
 - The forms of SQL99 of the appendix "Oracle and Standard SQL" of the SQL Language Reference 11.1, by the
   SQL Reference of the release which first has each, and `SUBSTRING`, `POSITION` and `AS` before the alias
   of a table in all ([input.md](../../using/input/sql.md#sql99-in-the-sql-of-procobol); test `forms_of_sql99_of_pro_cobol`).
-- Oracle's own SQL in the same statements, from `SAMPLE` (8.1.5) to `QUALIFY` (26), and also `REGEXP_LIKE` (10.1), `LISTAGG` (11.2), `CONTAINERS` (12.1), the JSON functions with clauses and `JSON_EQUAL` (12.1, 12.2, 18, 19, 20), `SHARDS` (18), the analytic views (12.2, 18) and `BOOLEAN`, `VECTOR_EMBEDDING` and the vector distance operators (23), by the SQL Reference of the release which first has each ([input.md](../../using/input/sql.md#oracles-own-sql-in-procobol); test `oracle_sql_of_pro_cobol`).
+- Oracle's own SQL in the same statements, from `SAMPLE` (8.1.5) to `QUALIFY` (26), and also the name for the table of INSERT (8.1.5), `REGEXP_LIKE` (10.1), `LISTAGG` (11.2), `CONTAINERS` (12.1), the JSON functions with clauses and `JSON_EQUAL` (12.1, 12.2, 18, 19, 20), `SHARDS` (18), the analytic views (12.2, 18) and `BOOLEAN`, `VECTOR_EMBEDDING` and the vector distance operators (23), by the SQL Reference of the release which first has each ([input.md](../../using/input/sql.md#oracles-own-sql-in-procobol); tests `oracle_sql_of_pro_cobol` and, for INSERT, `a_name_for_the_table_of_insert_by_version`).
 - `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` with each of their clauses, by the release whose SQL
   Language Reference first has it, from 12.1 to 23; in blocks of PL/SQL from 12.2.
 - In blocks of PL/SQL, what each release of PL/SQL added, from 8.0 (nested tables, VARRAYs, the LOB

@@ -690,6 +690,11 @@ impl Lowerer<'_> {
                 }
             }
         }
+        // t_alias of insert_into_clause::= (INSERT, SQL Language Reference 26, chapter 18). Without a
+        // host variable the text goes to the database as it is, which tells.
+        if self.oracle.is_none() && s.is_node_named("insertStatement") && s.has_child("correlationName") && below(&s, "hostParameterSpecification").is_some() {
+            return error(&s, format!("not supported: {}, as a name of its own for the table of INSERT is of Pro*COBOL", text_of(&s)));
+        }
         let target_subquery = match s.name().unwrap_or_default() {
             "insertStatement" => s.child_named("subquery"),
             "updateStatement" | "deleteStatement" => s.child_named("targetTable").and_then(|t| t.child_named("subquery")),

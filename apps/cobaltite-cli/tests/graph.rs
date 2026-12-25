@@ -1610,6 +1610,151 @@ fn literal_dynamic_sql() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
+/// The columns which the name of the table of INSERT qualifies (t_alias of insert_into_clause::=, INSERT, SQL
+/// Language Reference 26, chapter 18) are those of its table, also where the query, or another statement of
+/// the block, gives the same name to its own; with a subquery as the table, those of the table of the subquery.
+#[test]
+fn columns_by_the_name_of_the_table_of_insert() {
+    let one = ["READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"];
+    let through = ["READS column:T1.A", "READS table:T1", "WRITES column:T1.A", "WRITES table:T1"];
+    let cases: [(&str, &[&str]); 12] = [
+        ("INSERT INTO T1 E (E.A) SELECT U.B FROM T2 U", &one),
+        ("INSERT INTO T1 E (E.A) SELECT E.B FROM T2 E", &one),
+        ("INSERT INTO T1 (T1.A) SELECT T1.B FROM T2 T1", &one),
+        // RETURNING reads the column of T1.
+        (
+            "INSERT INTO T1 E (E.A) VALUES ((SELECT E.B FROM T2 E)) RETURNING E.A INTO :X",
+            &["READS column:T1.A", "READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"],
+        ),
+        ("EXECUTE BEGIN INSERT INTO T1 E (E.A) VALUES (1); DELETE FROM T2 E WHERE E.B = 1; END;", &["READS column:T2.B", "WRITES column:T1.A", "WRITES table:T1", "WRITES table:T2"]),
+        // The list needs no qualifier; whose column B is, the text does not tell the graph.
+        ("INSERT INTO T1 (A) SELECT B FROM T2", &["READS table:T2", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("INSERT INTO T1 (A) SELECT T2.B FROM T2", &one),
+        // The list of a multitable INSERT is not of the table of its query.
+        ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &["READS column:T2.B", "READS table:T2"]),
+        ("INSERT INTO (SELECT Q.A FROM T1 Q) E (E.A) VALUES (1)", &through),
+        ("INSERT INTO (SELECT A FROM T1) E (E.A) SELECT E.B FROM T2 E", &["READS table:T1", "READS table:T2", "READS column:T2.B", "WRITES column:T1.A", "WRITES table:T1"]),
+        // The subquery gives the column another name: no column X of T1.
+        ("INSERT INTO (SELECT Q.A X FROM T1 Q) E (E.X) VALUES (1)", &["READS column:T1.A", "READS table:T1", "WRITES table:T1"]),
+        // Whose column it is, the text does not tell.
+        ("INSERT INTO (SELECT T1.A FROM T1, T2 WHERE T1.K = T2.K) E (E.A) VALUES (1)", &["READS column:T1.A", "READS column:T1.K", "READS column:T2.K", "READS table:T1", "READS table:T2", "WRITES table:T1"]),
+    ];
+    columns_of_statements("insert-name", &cases);
+}
+
+/// The columns which the name of the table of UPDATE and DELETE qualifies (t_alias of UPDATE and DELETE, SQL Language
+/// Reference 26) are those of its table, static and in a block of PL/SQL, also where a subquery or another
+/// statement of the block gives the same name to another table.
+#[test]
+fn columns_by_the_name_of_the_table_of_update_and_delete() {
+    let nested = ["READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"];
+    let cases: [(&str, &[&str]); 8] = [
+        ("UPDATE T1 E SET E.A = :X", &["WRITES column:T1.A", "WRITES table:T1"]),
+        ("UPDATE T1 E SET E.A = E.A + 1", &["READS column:T1.A", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("DELETE FROM T1 E WHERE E.B = 1", &["READS column:T1.B", "WRITES table:T1"]),
+        ("UPDATE T1 E SET E.A = (SELECT E.B FROM T2 E)", &nested),
+        ("UPDATE T1 E SET E.A = (SELECT Q.B FROM T2 Q WHERE Q.K = E.K)", &["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"]),
+        // The inner E is a query: E.C is no column of T1.
+        ("UPDATE T1 E SET E.A = (SELECT E.C FROM (SELECT Q.B C FROM T2 Q) E)", &nested),
+        ("EXECUTE BEGIN UPDATE T1 E SET E.A = 1; DELETE FROM T2 E WHERE E.B = 1; END;", &["READS column:T2.B", "WRITES column:T1.A", "WRITES table:T1", "WRITES table:T2"]),
+        ("EXECUTE BEGIN DELETE FROM T2 E WHERE E.B = 1; UPDATE T1 E SET E.A = 1; END;", &["READS column:T2.B", "WRITES column:T1.A", "WRITES table:T1", "WRITES table:T2"]),
+    ];
+    columns_of_statements("change-name", &cases);
+}
+
+/// White space in the name of a table or around the dot of a column, also over two lines, is not part of the name, nor
+/// is the (+) of an outer join ("Joins", SQL Language Reference 26).
+#[test]
+fn columns_of_names_with_white_space() {
+    let cases: [(&str, &[&str]); 5] = [
+        ("INSERT INTO S . T1 (A) VALUES (1)", &["WRITES column:S.T1.A", "WRITES table:S.T1"]),
+        ("INSERT INTO S .\n    T1 E (E . A) VALUES (1)", &["WRITES column:S.T1.A", "WRITES table:S.T1"]),
+        ("SELECT T1.A INTO :X FROM S . T1", &["READS column:S.T1.A", "READS table:S.T1"]),
+        ("SELECT T1.A INTO :X FROM S .\n    T1", &["READS column:S.T1.A", "READS table:S.T1"]),
+        ("SELECT E.A INTO :X FROM T1 E, T2 U WHERE E.K = U.K (+)", &["READS column:T1.A", "READS column:T1.K", "READS column:T2.K", "READS table:T1", "READS table:T2"]),
+    ];
+    columns_of_statements("spaced-name", &cases);
+}
+
+/// The columns of MERGE by the names of its table and of what USING names (merge_into_clause and merge_using_clause of
+/// MERGE, SQL Language Reference 26), in ON and in each branch. A query of USING gives the names in it to no other part.
+/// The columns which a branch sets or inserts are of the table of MERGE, also without a qualifier.
+#[test]
+fn columns_of_merge() {
+    let cases: [(&str, &[&str]); 5] = [
+        (
+            "MERGE INTO T1 Q USING T2 S ON (Q.K = S.K) WHEN MATCHED THEN UPDATE SET Q.A = S.B WHERE S.C > 0 DELETE WHERE Q.D = 0 \
+             WHEN NOT MATCHED THEN INSERT (Q.E, F) VALUES (S.G, S.H)",
+            &[
+                "READS column:T1.D", "READS column:T1.K", "READS column:T2.B", "READS column:T2.C", "READS column:T2.G", "READS column:T2.H",
+                "READS column:T2.K", "READS table:T2", "WRITES column:T1.A", "WRITES column:T1.E", "WRITES column:T1.F", "WRITES table:T1",
+            ],
+        ),
+        // The inner Q is T2, the outer one T1; S.K is a column of the query, not of a table.
+        (
+            "MERGE INTO T1 Q USING (SELECT Q.B FROM T2 Q) S ON (Q.K = S.K) WHEN MATCHED THEN UPDATE SET A = S.B",
+            &["READS column:T1.K", "READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"],
+        ),
+        // K is read by ON and written by INSERT.
+        (
+            "MERGE INTO T1 USING T2 ON (T1.K = T2.K) WHEN NOT MATCHED THEN INSERT (K) VALUES (T2.B)",
+            &["READS column:T2.B", "READS column:T2.K", "READS table:T2", "WRITES table:T1", "READS column:T1.K", "WRITES column:T1.K"],
+        ),
+        (
+            "MERGE INTO S . T1 USING T2 ON (T1.K = T2.K) WHEN MATCHED THEN UPDATE SET T1.A = T2.B",
+            &["READS column:S.T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T2", "WRITES column:S.T1.A", "WRITES table:S.T1"],
+        ),
+        (
+            "EXECUTE BEGIN MERGE INTO T1 Q USING T2 S ON (Q.K = S.K) WHEN MATCHED THEN UPDATE SET Q.A = S.B; DELETE FROM T3 S WHERE S.C = 1; END;",
+            &[
+                "READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS column:T3.C", "READS table:T2", "WRITES column:T1.A",
+                "WRITES table:T1", "WRITES table:T3",
+            ],
+        ),
+    ];
+    columns_of_statements("merge", &cases);
+}
+
+/// The columns which UPDATE sets are of its table, also beside a subquery. The grammar skips the FROM of UPDATE of
+/// OpenESQL: its tables have no edge, and a column which could be of one of them has none.
+#[test]
+fn columns_of_update_with_other_tables() {
+    let cases: [(&str, &[&str]); 3] = [
+        ("UPDATE T1 SET A = (SELECT MAX(T2.B) FROM T2)", &["READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K AND C = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        // This FROM names no table. The grammar has no IS DISTINCT FROM, so B is skipped.
+        ("UPDATE T1 SET A = 1 WHERE C = 1 AND B IS DISTINCT FROM 2", &["READS column:T1.C", "WRITES column:T1.A", "WRITES table:T1"]),
+    ];
+    columns_of_statements("update-from", &cases);
+}
+
+/// The edges to tables and columns of each statement alone in a program.
+fn columns_of_statements(test: &str, cases: &[(&str, &[&str])]) {
+    for (n, (sql, expected)) in cases.iter().enumerate() {
+        let root = copy_of("sql", &format!("{test}-{n}"));
+        for file in ["literal.cbl", "sql.cbl"] {
+            std::fs::remove_file(root.join("src").join(file)).unwrap();
+        }
+        let program = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. INSNAME.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC 9(4).\n\
+             PROCEDURE DIVISION.\n    EXEC SQL {sql} END-EXEC\n    STOP RUN.\n"
+        );
+        std::fs::write(root.join("src/insname.cbl"), program).unwrap();
+        let out = outside(&root, "out");
+        analyze(&root, &out);
+        let edges: std::collections::BTreeSet<String> = json_lines(&out.join("graph.ndjson"))
+            .iter()
+            .filter(|e| e["type"] == "relationship" && matches!(e["label"].as_str(), Some("READS" | "WRITES")))
+            .map(|e| format!("{} {}", e["label"].as_str().unwrap(), e["end"]["id"].as_str().unwrap()))
+            .filter(|e| e.contains(" table:") || e.contains(" column:"))
+            .collect();
+        let expected: std::collections::BTreeSet<String> = expected.iter().map(|e| e.to_string()).collect();
+        assert_eq!(edges, expected, "{sql}");
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&out);
+    }
+}
+
 /// --program: the full graph of the unit of one program, its shared vertices and the links within
 /// it. With one program it is the whole graph; calls to programs of other units are left out.
 #[test]

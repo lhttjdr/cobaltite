@@ -312,6 +312,10 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 选择列表为 `*` 时，读的是表而不是列；
   - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
   - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
+  - INSERT 列清单中的列，以及 UPDATE、MERGE 设置或插入的列，属于被修改的表，没有限定也一样：`INSERT INTO T1 (A) SELECT B FROM T2` 写 `T1.A`，`B` 没有边；
+  - 限定名按最近一层查询或语句给表起的名字解释，MERGE 的 USING 也一样；派生表的列没有边，其查询里的列有边；
+  - 同一语句既读又写的列（如 `SET A = A + 1`）两种边都有；
+  - 尚不支持：`UPDATE ... FROM`（OpenESQL）的 FROM。其中的表和列没有边，这种 UPDATE 读取的未限定列也没有边。
 - **CICS：**
   - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`，双向（`back: true`）；
   - PUT、DELETE 和 MOVE 的目标是对 `Container` 的 `WRITES`，GET 和 MOVE 的来源是 `READS`（`channel/name` 取自字面量）；

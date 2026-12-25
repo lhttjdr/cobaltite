@@ -460,6 +460,13 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     output); `into` lists those written (INTO, VALUES, SET) and `from` those read;
   - an unqualified column of a statement with several tables has no Column edge (it is not guessed
     which table it belongs to); its Table edges remain.
+  - the columns which INSERT lists and which UPDATE and MERGE set or insert are of the table changed, also
+    without a qualifier: `INSERT INTO T1 (A) SELECT B FROM T2` writes `T1.A`, and `B` has no edge;
+  - a qualifier is the name which the nearest query or statement gives a table, in the USING of MERGE too;
+    a column of a derived table has no edge, those in its query have;
+  - a column which a statement reads and writes, as in `SET A = A + 1`, has both edges;
+  - not covered: the FROM of `UPDATE ... FROM` (OpenESQL). Its tables and their columns have no edge, nor
+    has an unqualified column which such an UPDATE reads.
 - **CICS:**
   - LINK and XCTL with COMMAREA are `CALLS` (`via`), and `PASSES` from the COMMAREA item to the
     DFHCOMMAREA of the program called, both ways (`back: true`);

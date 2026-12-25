@@ -125,7 +125,7 @@ pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool
             continue;
         }
         let alias = table.parent().and_then(|p| match p.name() {
-            Some("tableReference") => p.child_named("correlationName"),
+            Some("tableReference" | "insertStatement") => p.child_named("correlationName"),
             Some("targetTable") => p.parent().and_then(|s| s.child_named("correlationName")),
             _ => None,
         });

@@ -680,7 +680,7 @@ end
 def insertStatement =
     [ rowsAt ]
     ( multiTableInsert
-    | INSERT [INTO] ( tableName [ targetPartition ] | subquery )
+    | INSERT insertTarget
       [ insertColumns ]
       [ outputClause ]
       [ insertSource ]
@@ -716,6 +716,34 @@ def insertStatement =
       | selectStatement
       )
   end
+end
+
+# The table of INSERT. Oracle can give it a name of its own, after INTO: insert_into_clause::=
+# (INSERT, SQL Language Reference 26, chapter 18; from 8.1.5 on, table_expression_clause::= on
+# 7-512 of the SQL Reference 8.1.5), without AS, before the columns, VALUES or the query. The multitable
+# INSERT cannot have one ("Restriction on Table Aliases" of the same page). It is for Pro*COBOL:
+# cobaltite-ir refuses it otherwise.
+private def insertTarget =
+    ( INTO ( tableName [ targetPartition ] | subquery ) [ insertAlias ]
+    |      ( tableName [ targetPartition ] | subquery )
+    )
+
+  where private def insertAlias =
+      (%not reservedAfterInsertTarget) correlationName (%not notAfterInsertAlias)
+  end
+
+  where def correlationName =  identifier  end
+
+  # What can follow the table when it has no name of its own, and be before what follows a name.
+  where private def reservedAfterInsertTarget =
+      ( VALUES | SELECT | WITH | SET | DEFAULT | TABLE | AS | BY | FOR    # reserved words of Oracle
+      | PARTITION | SUBPARTITION                                # [Oracle INSERT]
+      | INCLUDE                                                 # [IBM DB2 SQL Statements]
+      | OUTPUT | EXEC | EXECUTE                                 # [SQL Server]
+      )
+  end
+
+  where private def notAfterInsertAlias =  (%not ( '(' | VALUES | SELECT | WITH ))  end
 end
 
 # How many elements of the host tables are used. eg: FOR :N INSERT INTO ...
@@ -880,7 +908,7 @@ def plsqlInsert =
     insertStatement: (
       [ rowsAt ]
       ( plsqlMultiTableInsert
-      | INSERT [INTO] ( tableName [ targetPartition ] | subquery )
+      | INSERT insertTarget
         [ insertColumns ]
         [ outputClause ]
         [ plsqlInsertSource ]
