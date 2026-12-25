@@ -7,6 +7,12 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+- 2026-12-25 09:58 grammar-engineer T0476 review fixes (worktree t0476-invoked-as-point)
+
+- 2026-12-25 09:49 procobol-engineer T0447 (worktree t0447-cobsql-cstop, Oracle slot task)
+- 2026-12-25 09:50 procobol-engineer T0453 (worktree t0453-sjis-lead-byte, Oracle slot task)
+- 2026-12-25 10:12 runtime-engineer T0456 review fixes (worktree t0456-cobsql-unsaved-text)
+
 
 
 
@@ -77,6 +83,9 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 10:08 merge agent batch 252 rerun (merge-20261225 c5c3ee058 = first run fe26f2a51 + T0380 fix 03024efda) used ~6 min: green; check 0 warnings x3, 256 binaries 3370/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 50+13+17+7=87, mq 13+8=21; total 274 s; registry 233 = docs en/zh/ja = Unspecified.java; main c5c3ee058 pushed; w/merge-20261225, local worktree and branch removed, merge-warm kept; box left up.
+- 2026-12-25 09:54 T0454 java-engineer used ~10 min (workspace check 0 warnings; description lib sql 31/31; cli oracle_sjis 7/7 with the JA16SJIS DB, slot task; manual_pages 3/3; target/tmp removed; box left up: others in use)
+- 2026-12-25 10:05 merge agent batch 252 (merge-20261225 at fe26f2a51: T0431 c3510de70, T0446 2984702b9, T0380 9eb08439c, T0448 175888e3b, T0449 1760adfe1, T0451 bb4e89d89) used ~10 min: NOT green, 1 failure: cobaltite-rules --test unspecified every_point_is_asked_for_and_every_code_asked_is_registered (USQ006-008 asked nowhere; T0380 bed9e4ab3 asks them via measured_lob(code), not decide("...")). Otherwise check 0 warnings x3, 256 binaries 3369/1, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 50+13+17+7=87, mq 13+8=21; total 296 s. Main untouched; w/merge-20261225 and local worktree removed, branch merge-20261225 kept; merge-warm kept; box left up.
 - 2026-12-25 08:18 T0440 grammar-engineer used ~40 min (PDF rendering in /tmp/t0440 with a temporary venv, removed; no cargo; box left up: others in use)
 - 2026-12-25 08:16 T0403 runtime-engineer used ~10 min (regenerated Unspecified.java; check 0 warnings; java unspecified 2/2, rules unspecified 19/19, micro_focus_dbcs 51/51; target/tmp removed; box left up)
 - 2026-12-25 08:10 T0403 runtime-engineer used ~25 min (check 0 warnings; java unspecified 2/2 after regeneration, rules unspecified 19/19, micro_focus_dbcs 51/51; target/tmp removed; box left up)
@@ -616,3 +625,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 06:42 pm: T0420 used box 06:3x-06:41 (session, no line of its own).
 - 2026-12-25 06:40 merge-248 (batch 248: T0425 T0430 T0433 T0435 T0432) used about 20 (green: conflicts only docs/{,zh/,ja/}evidence/README.md, both sections kept; check 0 warnings incl. oracle and mq, 255 result lines 3319/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, Oracle 84 (50+13+15+6) merge slot, MQ 21, overview test passed in unit run; main f863807b4 pushed; merge-248 and t0425/t0430/t0433 dirs deleted, disk 38G free; box left up for PM)
 - 2026-12-25 08:41 pm: box down 08:38 (round 06:18-08:38, about 3.5 USD; today about 9.7 USD). Batch 251 green, pushed 95fe27ee2 after C: disk full repair.
+- 2026-12-25 09:38 pm: box up (user approved 09:36) for batch 252 + T0476 + code-first tasks.

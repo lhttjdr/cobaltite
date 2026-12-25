@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 22
 progress: 100
-state: review
+state: merged
 started: 2026-12-25 08:08
 updated: 2026-12-25 08:40
 finished: 2026-12-25 08:20
@@ -52,3 +52,5 @@ Follow-up (decision for PM/user): either keep all usv1742952511467 refusals (MF 
 ## Notes for others
 - 2026-12-25 08:22 pm: decision (a) for now: keep all COBSQL refusals of usv1742952511467. Reason: the MF list describes what passes through COBSQL; the Oracle orathrd2 example is precompiled by procob directly, not via COBSQL, so the two do not cover the same path. Reported to the user, who may choose (b). Docs-only review dispatched.
 - 2026-12-25 08:30 pm: docs review returned (see review report relayed by PM); fixes sent to author.
+- 2026-12-25 08:45 pm: delta re-check passed; ready-to-merge.
+- 2026-12-25 10:00 pm: merged in batch 252 (main c5c3ee058).

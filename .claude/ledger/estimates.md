@@ -439,3 +439,16 @@ Retro: T0426's rounds came from scope the brief did not name (compiled/Java pari
 | T0440 | 2.5 | 50 | 0.33 | one review return (misread brace, docs bullet) |
 
 Retro: reading tasks land near 0.35-0.4; tasks whose refusal becomes a registered point take two review rounds (T0403), so give them factor 0.7. Batch green at first run (3360 tests). Push blocked by a full C: drive on the workstation (not a build); repaired by checking out the merged files, then fast-forward. New rule for the PM: check `df -h /c` before a merge-tester run and at each 进度; delete merged worktrees after each batch (110 had piled up, ~8 GB).
+
+### Batch 252 (2026-12-25, main c5c3ee058)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0431 | 2.0 | 47 | 0.39 | blocked on T0443 research first; merge with T0403 registry |
+| T0446 | 2.0 | 18 | 0.15 | one review return (vacuous test, EXEC ORACLE) |
+| T0380 | 2.0 | 59 | 0.49 | three review returns + one batch failure (registry scan needs literal decide codes) |
+| T0448 | 1.0 | 22 | 0.37 | research; PM decision (a) |
+| T0449 | 1.0 | 21 | 0.35 | research; copybook text not found |
+| T0451 | 1.0 | 18 | 0.30 | docs; created T0452-T0475 |
+
+Retro: all high-priority tasks are merged (248/248). Batch 252 went red once on a branch-only defect (T0380 hid registry codes behind a helper); the briefs for registry points now say "ask with literal codes". Merge-tester reported a false "commit not found" before reading its own output; rerun cost ~5 min. Median |factor-1| of the last 10 finished: about 0.62 (estimates still 2-3x too high for S/M tasks): lower the S size to 0.75 h and M to 1.5 h raw.
