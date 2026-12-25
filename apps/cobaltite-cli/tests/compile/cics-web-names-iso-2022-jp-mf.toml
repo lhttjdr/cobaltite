@@ -1,0 +1,12 @@
+format = 1
+
+# The names of the request go into the data of the program in ISO-2022-JP, the encoding of its source.
+[cics]
+[cics.web]
+method = "GET"
+path = "/"
+query = "チ=1&界=4&ア=5"
+version = "HTTP/1.1"
+scheme = "http"
+host = "h"
+headers = [{ name = "チ", value = "2" }, { name = "X-Name", value = "3" }]

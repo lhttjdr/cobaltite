@@ -272,6 +272,30 @@ fn description_texts_web_names_fold_only_single_bytes_dfhp4_webread() {
         assert_eq!((out.as_str(), result), ("NOTFND\nNOTFND\nNOTFND\n1\n3\n", Ok(0)));
 }
 
+/// In ISO-2022-JP every byte of a name is of ASCII, also those of a kanji after ESC $ B (WHATWG Encoding Standard
+/// 12.2.1): チ is ESC $ B %A ESC ( B and メ ESC $ B %a ESC ( B, so the names are compared by their characters
+/// (dfhp4_webread, "not case sensitive"): HTTPHEADER('メ'), QUERYPARM('メ') and STARTBROWSE QUERYPARM('メ') do not find
+/// チ, while HTTPHEADER('チ') does, and 'x-name' finds 'X-Name'. Only characters of ASCII separate the pairs of the
+/// query string and escape: 界 is ESC $ B 3& ESC ( B and ア ESC $ B %" ESC ( B, and QUERYPARM('界') and FORMFIELD('ア')
+/// of GET find them in 'チ=1&界=4&ア=5'.
+#[test]
+fn description_texts_web_names_in_iso_2022_jp_fold_only_single_bytes_dfhp4_webread_whatwg_12_2_1() {
+    let data = "01 V PIC X(20). 01 VL PIC S9(8) COMP. 01 R PIC S9(8) COMP. 01 NM PIC X(8).";
+    let procedure = "    MOVE 20 TO VL\n    CICS{WEB READ HTTPHEADER('メ') NAMELENGTH(8) VALUE(V) VALUELENGTH(VL) RESP(R)}\n    IF R = 13 DISPLAY \"NOTFND\" END-IF\n\
+        MOVE 20 TO VL\n    CICS{WEB READ QUERYPARM('メ') NAMELENGTH(8) VALUE(V) VALUELENGTH(VL) RESP(R)}\n    IF R = 13 DISPLAY \"NOTFND\" END-IF\n\
+        MOVE 'メ' TO NM\n    CICS{WEB STARTBROWSE QUERYPARM(NM) NAMELENGTH(8) RESP(R)}\n    IF R = 13 DISPLAY \"NOTFND\" END-IF\n\
+        MOVE 20 TO VL\n    CICS{WEB READ HTTPHEADER('チ') NAMELENGTH(8) VALUE(V) VALUELENGTH(VL)}\n    DISPLAY V(1:VL)\n\
+        MOVE 20 TO VL\n    CICS{WEB READ QUERYPARM('チ') NAMELENGTH(8) VALUE(V) VALUELENGTH(VL)}\n    DISPLAY V(1:VL)\n\
+        MOVE 20 TO VL\n    CICS{WEB READ QUERYPARM('界') NAMELENGTH(8) VALUE(V) VALUELENGTH(VL)}\n    DISPLAY V(1:VL)\n\
+        MOVE 20 TO VL\n    CICS{WEB READ FORMFIELD('ア') NAMELENGTH(8) VALUE(V) VALUELENGTH(VL)}\n    DISPLAY V(1:VL)\n\
+        MOVE 20 TO VL\n    CICS{WEB READ HTTPHEADER('x-name') NAMELENGTH(6) VALUE(V) VALUELENGTH(VL)}\n    DISPLAY V(1:VL)\n    CICS{RETURN}.";
+    let main = program(data, "01 DFHCOMMAREA PIC X(4).", "", procedure);
+    let toml = "[cics]\n[cics.web]\nmethod = 'GET'\npath = '/'\nquery = 'チ=1&界=4&ア=5'\nversion = 'HTTP/1.1'\nscheme = 'http'\nhost = 'h'\n\
+        headers = [{ name = 'チ', value = '2' }, { name = 'X-Name', value = '3' }]\n";
+    let (out, result) = outcome(toml, &main, "ISO-2022-JP");
+    assert_eq!((out.as_str(), result), ("NOTFND\nNOTFND\nNOTFND\n2\n1\n4\n5\n3\n", Ok(0)));
+}
+
 /// The parse of `parm` refuses a text of more than 32767 characters, which has more bytes in every encoding; one of
 /// fewer characters, but more than 32767 bytes in the encoding of the source, is refused when the program starts
 /// (GUID-12D27CD2): 11000 kanji have 33000 bytes in UTF-8, 22000 in Shift_JIS.

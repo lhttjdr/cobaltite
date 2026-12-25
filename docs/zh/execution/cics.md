@@ -362,7 +362,8 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
 - `XINIT` 是字节，与编码无关。
 - 源码以不同于映像集的编码读入的程序，不能发送 `INITIAL` 不是 ASCII 的映像：其字节不是程序中这些字符的字节，所以 `SEND MAP` 被拒绝，并指出两个编码。`encoding` 与 `--encoding` 相同时，屏幕显示这些字符。
 - `{ source = "..." }` 是其字符在 `encoding` 中的字节；编码中没有的字符，或由多个字节序列表示的字符，被拒绝。
-- 屏幕把多字节字符显示为它本身，占两列；不是字符的字节显示为空白。
+- 屏幕把多字节字符显示为它本身，占两列；不是字符的字节显示为空白，从一行末尾延续到下一行的字符也显示为空白。
+- 每个字段从它的属性字节到下一个属性字节单独读取，与程序持有的其数据文本一致。
 - 测试 `macros_in_shift_jis_and_euc_jp_dfhp3cf` 和 `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`（crates/cobaltite-description）、`cics_names_mapset_*`（crates/cobaltite-interp）。
 
 ISO-2022-JP 的映像集按字符读取，而不只按字节，因为它的每个字节都是 ASCII 字节：日是 ESC $ B、F| 和 ESC ( B（WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder"）。
@@ -372,7 +373,9 @@ ISO-2022-JP 的映像集按字符读取，而不只按字节，因为它的每�
 - 与位于第 71 列和第 72 列的字符一样被拒绝（`UCI001`）：位于第 72 列的转义序列，以及第 1 到 71 列在 ESC $ B 之后、而不是在 ESC ( B 之后结束的行。
 - 与切断字符一样被拒绝（`UCI002`）：切断转义序列的 `LENGTH`（消息指明是转义序列），以及 `'日本'` 上的 `LENGTH=5`，它保留 ESC $ B 和日，却没有结束它们的 ESC ( B。
 - 与其他编码一样，源码以其他编码读入的程序不能发送含汉字的 `INITIAL`。
-- 测试 `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`、`column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`、`kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1` 和 `initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf`（crates/cobaltite-description），`points_no_manual_settles_dfhp473` 和 `cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf`（crates/cobaltite-interp）。
+- ISO-2022-JP 程序的屏幕把汉字显示为汉字，而不是其字节的字母（日本不是 `$BF|K\`），每个转义序列显示为三个空白，即它占的位置。每个字段从 ASCII 开始读取，所以一行末尾的 ESC $ B 与下一行的汉字一起读取，在 ESC $ B 之后被截断的字段也不会使下一个字段成为汉字。
+- 这种程序中 `WEB READ` 和 `WEB STARTBROWSE` 的名称按字符比较：`HTTPHEADER('メ')`（ESC $ B %a ESC ( B）找不到 `チ`（ESC $ B %A ESC ( B）；只有 ASCII 字符才分隔查询字符串的对并表示转义：`界`（ESC $ B 3& ESC ( B）和 `ア`（ESC $ B %" ESC ( B）在 `チ=1&界=4&ア=5` 中是名称。
+- 测试 `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`、`column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`、`kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1` 和 `initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf`（crates/cobaltite-description），`screen_shown_in_iso_2022_jp_whatwg_12_2_1` 和 `screen_shown_character_across_lines_dfhp3cf`（crates/cobaltite-description），`points_no_manual_settles_dfhp473`、`cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf`、`cics_names_mapset_in_iso_2022_jp_shown_as_kanji_dfhp3cf_whatwg_12_2_1` 和 `description_texts_web_names_in_iso_2022_jp_fold_only_single_bytes_dfhp4_webread_whatwg_12_2_1`（crates/cobaltite-interp），以及编译后的程序 `cics-iso-2022-jp-mf` 和 `cics-web-names-iso-2022-jp-mf`（apps/cobaltite-cli/tests/compile）。
 
 其他宏（如 `COPY`）是错误，消息中的错误也是：
 

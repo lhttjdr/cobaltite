@@ -1,0 +1,4 @@
+not supported: ACCEPT of fields on the screen, as the source of the program is read in ISO-2022-JP
+(USC047 
+; no level accepts it)
+!ACCEPTED

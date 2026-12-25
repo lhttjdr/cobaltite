@@ -10,8 +10,9 @@
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
 //! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
 //! `{programs}` this folder of the programs. Each line of `<name>.shows` is in what `run` shows (its exit
-//! code, output and messages); with `!` before it, it is not. On UNIX each line of `<name>.disk`, hexadecimal bytes,
-//! is the name of a file which it writes, as the system has it.
+//! code, output and messages); with `!` before it, it is not; with `unix:` before either, the line holds only on
+//! UNIX. On UNIX each line of `<name>.disk`, hexadecimal bytes, is the name of a file which it writes, as the system
+//! has it.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -122,6 +123,12 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.shows"))).unwrap_or_default();
     let shows = shown(&ran);
     for line in text.lines().filter(|l| !l.is_empty()) {
+        // A line with `unix:` before it holds only on UNIX.
+        let line = match line.strip_prefix("unix:") {
+            Some(_) if !cfg!(unix) => continue,
+            Some(rest) => rest,
+            None => line,
+        };
         let is_wrong = match line.strip_prefix('!') {
             Some(not) => shows.contains(not),
             None => !shows.contains(line),

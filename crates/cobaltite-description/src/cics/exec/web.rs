@@ -182,10 +182,11 @@ pub trait Webs: Executes {
     fn form(&self, c: &Command<Self::Parts>, unknown: &'static str) -> Done<Pairs> {
         let (request, http) = self.http()?;
         self.no_conversion(c)?;
-        let data = match http.method.as_str() {
-            "GET" => self.text_in_program("the query string of `cics.web`", http.query.as_deref().unwrap_or_default())?,
+        // The query string is in the bytes of the program, a body as the client sends it.
+        let (data, encoding) = match http.method.as_str() {
+            "GET" => (self.text_in_program("the query string of `cics.web`", http.query.as_deref().unwrap_or_default())?, self.source_encoding()),
             "POST" => match content_type(&http).as_deref().map(media_type) {
-                Some(t) if t.eq_ignore_ascii_case("application/x-www-form-urlencoded") => request.body,
+                Some(t) if t.eq_ignore_ascii_case("application/x-www-form-urlencoded") => (request.body, None),
                 Some(t) if t.eq_ignore_ascii_case("multipart/form-data") => {
                     return unsettled(decide("UCI037"), format!("not supported: forms of multipart/form-data, as the API reference does not say what WEB READ FORMFIELD gives for the headers and files of their parts: {}", c.text));
                 }
@@ -200,7 +201,7 @@ pub trait Webs: Executes {
             return raised("INVREQ", 13);
         }
         // "Invalid forms data was found in the input message."
-        pairs(&data).map_or_else(|| raised("INVREQ", 17), Ok)
+        pairs(&data, encoding).map_or_else(|| raised("INVREQ", 17), Ok)
     }
 
     /// The parameters of the query string, "for all HTTP methods".
@@ -212,7 +213,7 @@ pub trait Webs: Executes {
         if data.is_empty() {
             return raised("INVREQ", 13);
         }
-        pairs(&data).map_or_else(|| raised("INVREQ", 17), Ok)
+        pairs(&data, self.source_encoding()).map_or_else(|| raised("INVREQ", 17), Ok)
     }
 
     /// The HTTP headers of the request: "INVREQ 43: No HTTP headers found."
@@ -997,12 +998,14 @@ fn is_media_type(t: &str) -> bool {
 
 /// Whether two names, in the bytes of `encoding` (that of the source), are the same without regard to case: the
 /// letters of ASCII of single-byte characters are folded, the bytes of a character of more than one byte are compared
-/// as they are, as the second byte of one of Shift_JIS can be a letter (ア X'8341', ヂ X'8361').
+/// as they are, as the second byte of one of Shift_JIS can be a letter (ア X'8341', ヂ X'8361'). In ISO-2022-JP all
+/// bytes are of ASCII, also those of a kanji after ESC $ B (WHATWG Encoding Standard 12.2.1): チ is ESC $ B %A ESC ( B
+/// and メ ESC $ B %a ESC ( B, so its names are read by their characters even when all their bytes are of ASCII.
 fn same_name(a: &[u8], b: &[u8], encoding: Option<&str>) -> bool {
     if a.len() != b.len() {
         return false;
     }
-    if a.is_ascii() && b.is_ascii() {
+    if a.is_ascii() && b.is_ascii() && !encoding.is_some_and(crate::screens::is_iso_2022_jp) {
         return a.eq_ignore_ascii_case(b);
     }
     let (ca, cb) = (cobaltite_core::util::characters_with(a, encoding), cobaltite_core::util::characters_with(b, encoding));
@@ -1028,23 +1031,47 @@ fn host_type(host: &str) -> i128 {
 
 /// The pairs of a query string or of a form of application/x-www-form-urlencoded, unescaped: `+` is
 /// a space, and `%` with two hexadecimal digits a byte. `None` if one is not a name and a value with
-/// `=` between, or has a wrong escape.
-fn pairs(data: &[u8]) -> Option<Pairs> {
-    data.split(|b| *b == b'&')
-        .map(|pair| {
-            let at = pair.iter().position(|b| *b == b'=')?;
-            Some((unescape(&pair[..at])?, unescape(&pair[at + 1..])?))
-        })
-        .collect()
+/// `=` between, or has a wrong escape. The bytes are in `encoding` (None: as they are): only characters
+/// of ASCII separate and escape, not the bytes of a kanji of ISO-2022-JP (see [`ascii_characters`]).
+fn pairs(data: &[u8], encoding: Option<&str>) -> Option<Pairs> {
+    let ascii = ascii_characters(data, encoding);
+    let is = |i: usize, b: u8| ascii[i] && data[i] == b;
+    let mut all = Vec::new();
+    let mut start = 0;
+    for end in (0..=data.len()).filter(|&i| i == data.len() || is(i, b'&')) {
+        let at = (start..end).find(|&i| is(i, b'='))?;
+        all.push((unescape(&data[start..at], &ascii[start..at])?, unescape(&data[at + 1..end], &ascii[at + 1..end])?));
+        start = end + 1;
+    }
+    Some(all)
 }
 
-fn unescape(text: &[u8]) -> Option<Vec<u8>> {
+/// Whether each byte is a character of ASCII by itself in `encoding`. In ISO-2022-JP every byte is
+/// one of ASCII, also those of a kanji after ESC $ B and of the escape sequences (WHATWG Encoding
+/// Standard 12.2.1): ア is ESC $ B %" ESC ( B, whose % is no escape, and 界 ESC $ B 3& ESC ( B,
+/// whose & separates no pairs. No byte of a character of more than one byte is a byte of ASCII
+/// below X'40' in Shift_JIS, EUC-JP or UTF-8.
+fn ascii_characters(data: &[u8], encoding: Option<&str>) -> Vec<bool> {
+    if !encoding.is_some_and(crate::screens::is_iso_2022_jp) {
+        return data.iter().map(u8::is_ascii).collect();
+    }
+    let mut all = vec![false; data.len()];
+    for (range, c) in cobaltite_core::util::characters_with(data, encoding) {
+        if range.len() == 1 && c == Some(data[range.start] as char) {
+            all[range.start] = true;
+        }
+    }
+    all
+}
+
+/// Unescapes a name or a value, of which `ascii` tells which bytes are characters of ASCII.
+fn unescape(text: &[u8], ascii: &[bool]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < text.len() {
         match text[i] {
-            b'+' => out.push(b' '),
-            b'%' => {
+            b'+' if ascii[i] => out.push(b' '),
+            b'%' if ascii[i] => {
                 let hex = text.get(i + 1..i + 3).filter(|h| h.iter().all(u8::is_ascii_hexdigit))?;
                 out.push(u8::from_str_radix(std::str::from_utf8(hex).ok()?, 16).ok()?);
                 i += 2;

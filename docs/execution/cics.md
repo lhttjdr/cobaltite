@@ -471,7 +471,8 @@ quotes go onto the screen as their bytes are in the file.
 - `{ source = "..." }` is the bytes of its characters in `encoding`; a character which the encoding does not have,
   or which more than one sequence of its bytes stands for, is refused.
 - The screen shows a character of more than one byte as itself, two columns wide; bytes which are no character are
-  blanks.
+  blanks, and so is a character which goes on from the end of a line to the next.
+- Each field, from its attribute byte to the next, is read by itself, as the program has the text of its data.
 - Tests `macros_in_shift_jis_and_euc_jp_dfhp3cf` and `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`
   (crates/cobaltite-description), `cics_names_mapset_*` (crates/cobaltite-interp).
 
@@ -482,7 +483,9 @@ A mapset in ISO-2022-JP is read by its characters, not by its bytes alone, as ea
 - Refused as for a character in columns 71 and 72 (`UCI001`): an escape sequence in column 72, and columns 1 to 71 which end after ESC $ B, not after ESC ( B.
 - Refused as a cut character (`UCI002`): `LENGTH` which cuts an escape sequence, named as such, and `LENGTH=5` on `'日本'`, which keeps ESC $ B and 日 without the ESC ( B which ends them.
 - A program whose source is read in another encoding cannot send an `INITIAL` with kanji, as for any other encoding.
-- Tests `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`, `column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`, `kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1` and `initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf` (crates/cobaltite-description), `points_no_manual_settles_dfhp473` and `cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf` (crates/cobaltite-interp).
+- The screen of a program in ISO-2022-JP shows its kanji as kanji, not as the letters of their bytes (日本 is not `$BF|K\`), and each escape sequence as three blanks, the places it takes. Each field is read from ASCII on, so ESC $ B at the end of one line is read with the kanji on the next, and a field cut after ESC $ B does not make the next one kanji.
+- The names of `WEB READ` and `WEB STARTBROWSE` in such a program are compared by their characters: `HTTPHEADER('メ')` (ESC $ B %a ESC ( B) does not find `チ` (ESC $ B %A ESC ( B), and only characters of ASCII separate the pairs of the query string and escape: `界` (ESC $ B 3& ESC ( B) and `ア` (ESC $ B %" ESC ( B) are names in `チ=1&界=4&ア=5`.
+- Tests `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`, `column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`, `kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1` and `initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf` (crates/cobaltite-description), `screen_shown_in_iso_2022_jp_whatwg_12_2_1` and `screen_shown_character_across_lines_dfhp3cf` (crates/cobaltite-description), `points_no_manual_settles_dfhp473`, `cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf`, `cics_names_mapset_in_iso_2022_jp_shown_as_kanji_dfhp3cf_whatwg_12_2_1` and `description_texts_web_names_in_iso_2022_jp_fold_only_single_bytes_dfhp4_webread_whatwg_12_2_1` (crates/cobaltite-interp), and the compiled programs `cics-iso-2022-jp-mf` and `cics-web-names-iso-2022-jp-mf` (apps/cobaltite-cli/tests/compile).
 
 Other macros, such as `COPY`, are errors, as are the errors of the messages:
 

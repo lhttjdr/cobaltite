@@ -362,7 +362,8 @@ Micro Focus と同じく：
 - `XINIT` はエンコーディングによらずバイトです。
 - ソースをマップセットと別のエンコーディングで読むプログラムは、`INITIAL` が ASCII でないマップを送れません。そのバイトはプログラムがその文字に持つバイトではないので、`SEND MAP` は両方のエンコーディングを示して拒否されます。`encoding` が `--encoding` と同じなら、画面にはその文字が出ます。
 - `{ source = "..." }` は、その文字の `encoding` でのバイトです。エンコーディングにない文字や、複数のバイト列が表す文字は拒否されます。
-- 画面は複数バイトの文字をその文字として 2 桁幅で示し、文字でないバイトは空白にします。
+- 画面は複数バイトの文字をその文字として 2 桁幅で示し、文字でないバイトは空白にします。行の終わりから次の行に続く文字も空白です。
+- 各フィールドは、その属性バイトから次の属性バイトまでを単独で読みます。プログラムが持つそのデータのテキストと同じです。
 - テスト `macros_in_shift_jis_and_euc_jp_dfhp3cf` と `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`（crates/cobaltite-description）、`cics_names_mapset_*`（crates/cobaltite-interp）。
 
 ISO-2022-JP のマップセットは、バイトだけでなく文字で読みます。そのバイトはどれも ASCII のバイトだからです：日は ESC $ B、F|、ESC ( B です（WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder"）。
@@ -372,7 +373,9 @@ ISO-2022-JP のマップセットは、バイトだけでなく文字で読み�
 - 71 桁目と 72 桁目にある文字と同じく拒否されます（`UCI001`）：72 桁目のエスケープシーケンスと、1 桁目から 71 桁目が ESC ( B でなく ESC $ B の後で終わる行。
 - 文字を切るものと同じく拒否されます（`UCI002`）：エスケープシーケンスを切る `LENGTH`（メッセージはエスケープシーケンスと示します）と、`'日本'` に対する `LENGTH=5`。これは ESC $ B と日を残し、それを終える ESC ( B を残しません。
 - ほかのエンコーディングと同じく、ソースを別のエンコーディングで読むプログラムは漢字のある `INITIAL` を送れません。
-- テスト `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`、`column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`、`kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1`、`initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf`（crates/cobaltite-description）、`points_no_manual_settles_dfhp473` と `cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf`（crates/cobaltite-interp）。
+- ISO-2022-JP のプログラムの画面は、漢字をそのバイトの英字ではなく漢字として示し（日本は `$BF|K\` ではありません）、エスケープシーケンスはそれが占める 3 つの位置の空白にします。各フィールドは ASCII から読むので、行の終わりの ESC $ B は次の行の漢字とともに読み、ESC $ B の後で切れたフィールドが次のフィールドを漢字にすることもありません。
+- このようなプログラムの `WEB READ` と `WEB STARTBROWSE` の名前は文字で比べます：`HTTPHEADER('メ')`（ESC $ B %a ESC ( B）は `チ`（ESC $ B %A ESC ( B）を見つけません。照会ストリングの対を区切り、エスケープを示すのは ASCII の文字だけです：`界`（ESC $ B 3& ESC ( B）と `ア`（ESC $ B %" ESC ( B）は `チ=1&界=4&ア=5` の名前です。
+- テスト `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`、`column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`、`kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1`、`initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf`（crates/cobaltite-description）、`screen_shown_in_iso_2022_jp_whatwg_12_2_1` と `screen_shown_character_across_lines_dfhp3cf`（crates/cobaltite-description）、`points_no_manual_settles_dfhp473`、`cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf`、`cics_names_mapset_in_iso_2022_jp_shown_as_kanji_dfhp3cf_whatwg_12_2_1` と `description_texts_web_names_in_iso_2022_jp_fold_only_single_bytes_dfhp4_webread_whatwg_12_2_1`（crates/cobaltite-interp）、コンパイルしたプログラム `cics-iso-2022-jp-mf` と `cics-web-names-iso-2022-jp-mf`（apps/cobaltite-cli/tests/compile）。
 
 ほかのマクロ（`COPY` など）はエラーで、メッセージにあるエラーもエラーです：
 

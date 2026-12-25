@@ -1,0 +1,5 @@
+format = 1
+
+[cics]
+screen = [2, 20]
+mapsets = { S = { path = "cics-iso-2022-jp-mf.bms", encoding = "ISO-2022-JP" } }
