@@ -7,7 +7,7 @@ size: M
 estimate_h: 3
 actual_min: 35
 progress: 100
-state: ready-to-merge
+state: merging
 started: 2026-12-25 16:22
 updated: 2026-12-25 16:57
 finished: 2026-12-25 16:57

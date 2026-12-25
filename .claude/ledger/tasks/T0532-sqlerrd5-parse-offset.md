@@ -5,10 +5,10 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 43
-progress: 100
-state: fix
-updated: 2026-12-25 17:37
+actual_min: 55
+progress: 85
+state: running
+updated: 2026-12-25 17:49
 commits: 9fae72380
 worktree: ../koopa-rs-t0532-sqlerrd5
 branch: t0532-sqlerrd5
@@ -23,6 +23,7 @@ From T0473 (tasks/T0473-sqlerrd1.md, Result item C): SQLERRD(5) should hold the 
 ## Time
 - 2026-12-25 16:54 → 17:37 procobol-engineer (43 min)
 - 2026-12-25 17:35 → 17:41 reviewer (6 min)
+- 2026-12-25 17:37 → 17:49 procobol-engineer (12 min)
 
 ## Log
 
@@ -34,6 +35,7 @@ From T0473 (tasks/T0473-sqlerrd1.md, Result item C): SQLERRD(5) should hold the 
 - 2026-12-25 17:33 procobol-engineer: oracle-test.sh: description 68/68, oracle 21/22 (mine: DISPLAY of a variable named OFF refused; renamed WHERE-AT), oracle_sjis 8/8; rerun of parse_error_offset 1/1. manual_pages 3/3; check --workspace --tests and -p cobaltite-cli -p cobaltite-description --features oracle --tests: no warnings.
 - 2026-12-25 17:36 procobol-engineer: committed 9fae72380 in t0532-sqlerrd5. progress 100.
 - 2026-12-25 17:41 reviewer: review of 9fae72380: MUST-FIX. (1) sql.rs parse_offset and CobolSql.parseOffset leave SQLERRD(5) stale (Ok(None)/null) where USQ076 applies but uses.offset is false, instead of m.not_known; reads_offset (cobaltite-ir/src/sql.rs:2826) sees only SQLERRD names, so MOVE SQLCA TO SAVE-AREA or CALL ... USING SQLCA into a differently named LINKAGE after a FETCH or a rewritten-text parse error reads the old value silently (uses_message already counts SQLCA). (2) The offset-in-another-text refusal is never asserted at a refusing level (oracle test reaches it only at unguaranteed; CONNECT refuses first at default/measured): test it, or record it unreachable at refusing levels; plus the known no-offset gap. Doubts: the -6550 block test does not pin whether run took the exact or the USQ076 path; ODPI offset of non-parse runtime errors (ORA-01722) is taken as SQLERRD(5); COMMIT/FETCH execute before the !parses refusal (decidable up front; in practice CONNECT refuses first). Java not-yet refusal comes after a failed statement (no effect) and is tested by the -6550 case. Counts 313 / USQ 42 to recount at merge.
+- 2026-12-25 17:49 procobol-engineer: fix round written, NOT tested, NOT committed (waiting for box; it stopped 17:46). (a) parse_offset/CobolSql.parseOffset now return Set or Unknown: refused, SQLERRD(5) is marked not known (oraca_not_known, the USQ035 pattern) and the program ends where it reads it, also via MOVE SQLCA; compiled programs refuse at the statement if they read it; accepted, warning counted only where read. reads_offset also counts SQLCA group use (IR). Java mirrors (unknownOffset + oracaNotKnown; the Java-only not-yet refusal is now also marked unknown). (b) This makes the refusals reachable at default/measured: oracle test now refuses at the host-variable DELETE (offset in another text) with stdout = first line, Rust and Java. (c) New oracle test parse_error_offset_without_offset_8_3_3_4_usq076: failing host-table INSERT (executeMany) and an interpreter block (RAISE_APPLICATION_ERROR, plsql = interpreter), default + measured refused, unguaranteed SQLCODE and 0 with 1 warning; Java for the table case. First run of it (before the redesign) failed because CONNECT refused first, which motivated (a). (d) -6550 doubt fixed: default level without the bind-variable DELETE runs to the end with the same lines (exact path). (e) interp test: COMMIT then DISPLAY shows output before the refusal at the read; MOVE SQLCA TO SAVE-SQLCA then DISPLAY refused at default/measured, ok at unguaranteed. Docs en/zh/ja updated (input/sql.md row, unspecified-behaviour USQ076 paragraph, compat footnote). Not done: ORA-01722 doubt (ODPI offset of runtime errors) left as noted. To run on next box: check workspace --tests, interp sql, java sql, description lib, then tools/oracle-test.sh in full. progress 85.
 
 ## Result
 
@@ -68,3 +70,4 @@ From T0473 (tasks/T0473-sqlerrd1.md, Result item C): SQLERRD(5) should hold the 
 - 2026-12-25 16:53 pm: dispatched after batch 265 (main 6c6a8c9d7).
 - 2026-12-25 17:34 pm: 9fae72380 verified. Sent back: add the Oracle test reaching the no-offset refusal (failing host-table INSERT); rerun oracle suite. Review in parallel.
 - 2026-12-25 17:39 pm: review 2 must-fix (stale SQLERRD(5) when SQLCA read as a group; another-text refusal untested at refusing level). Sent back with the no-offset test.
+- 2026-12-25 17:47 pm: fix round written, untested; needs ~15 min box (check, interp/java sql, description lib, full oracle-test.sh).

@@ -11,7 +11,7 @@ started: 2026-12-25 16:02
 updated: 2026-12-25 17:00
 finished: 2026-12-25 17:00
 commits: [54dbee2d1]
-state: ready-to-merge
+state: merging
 worktree: ../koopa-rs-t0525-raw-hex-paths
 branch: t0525-raw-hex-paths
 depends: T0519

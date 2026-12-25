@@ -9,7 +9,7 @@ actual_min: 62
 progress: 100
 commits: [e4350bdad, 87b90a963]
 updated: 2026-12-25 17:11
-state: ready-to-merge
+state: merging
 worktree: ../koopa-rs-t0518-raw-length
 branch: t0518-raw-length
 depends: T0501

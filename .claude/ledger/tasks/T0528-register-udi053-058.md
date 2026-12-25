@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 21
 progress: 100
-state: ready-to-merge
+state: merging
 updated: 2026-12-25 17:08
 commits: [bf22bc4ce, bd75d6182]
 worktree: ../koopa-rs-t0527-mf32-key-check

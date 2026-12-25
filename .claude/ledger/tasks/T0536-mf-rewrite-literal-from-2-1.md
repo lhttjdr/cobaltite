@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 16
 progress: 100
-state: ready-to-merge
+state: merging
 worktree: ../koopa-rs-t0536-mf-grammar-followups
 branch: t0536-mf-grammar-followups
 depends: T0485

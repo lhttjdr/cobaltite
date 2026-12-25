@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 46
 progress: 100
-state: ready-to-merge
+state: merging
 worktree: ../koopa-rs-t0523-lob-open-copy
 branch: t0523-lob-open-copy
 depends: T0508

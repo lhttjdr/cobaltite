@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 11
 progress: 100
-state: ready-to-merge
+state: merging
 commits: [0d1ee020d]
 finished: 2026-12-25 16:33
 worktree: ../koopa-rs-t0529-openesql-describe

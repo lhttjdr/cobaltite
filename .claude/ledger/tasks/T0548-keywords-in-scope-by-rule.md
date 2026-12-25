@@ -43,3 +43,4 @@ Estimate: raw 4 h × factor about 0.37 ≈ 1.5 h.
 
 ## Notes for others
 - 2026-12-25 17:35 pm: T0505/T0536 ready-to-merge; still waits for T0530 and the batch.
+- 2026-12-25 18:15 pm: note from T0530 review: move the reach_furthest doc line back (parse.rs:2300, now on seen_from_here).

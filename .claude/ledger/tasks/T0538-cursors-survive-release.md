@@ -5,9 +5,9 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 2
-actual_min: 25
+actual_min: 29
 progress: 100
-state: review
+state: merging
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0538-cursors-release
 branch: t0538-cursors-release
 commits: 3ef6549ea
@@ -22,6 +22,7 @@ From T0522 (tasks/T0522-statements-after-release.md, Open): after COMMIT/ROLLBAC
 ## Time
 
 - 2026-12-25 17:18 → 17:43 procobol-engineer (25 min)
+- 2026-12-25 17:43 → 17:47 reviewer (4 min)
 
 ## Log
 
@@ -30,6 +31,8 @@ From T0522 (tasks/T0522-statements-after-release.md, Open): after COMMIT/ROLLBAC
 - 2026-12-25 17:25 procobol-engineer: fix: RELEASE marks cursors at its AT database in the runtime context (Open.ended_by = "RELEASE") and records prepared statements there as freed (Session.prepared_at, freed; swapped per context); Executing::not_freed refuses FETCH, CLOSE, EXECUTE, DESCRIBE and OPEN of a prepared cursor after the USQ067 check, before anything is sent, at every level, until OPEN/PREPARE again. No USQ code taken: refused at every level like other unknown-result refusals. Java CobolSql frees/notFreed the same.
 - 2026-12-25 17:34 procobol-engineer: EC2: cargo check --workspace --tests 0 warnings; interp --test sql 190/190; java --test sql 219/219; description 55+13 ok; rules manual_pages 3/3; oracle.rs after_release 2/2 (run and JDBC). Commit 3ef6549ea.
 - 2026-12-25 17:42 procobol-engineer: tools/oracle-test.sh (task slot): description+oracle 68/68, 13/13; cli oracle 24/24; oracle_sjis 8/8. progress 100 (code, tests, docs, Oracle run done).
+
+- 2026-12-25 17:47 reviewer: PASS for 3ef6549ea. RELEASE (code>=0, s.oracle) marks Open.ended_by=RELEASE and prepared_at to freed for that AT name, swapped per context; not_freed sits after USQ067 and before answer lookup and sending; Rust/Java same text; cases.rs (interp + Java via include!) at default/unguaranteed/measured, AT and context negative scope; oracle.rs run + JDBC. Plain refusal matches the analogous "statement S is not prepared" refusal (plain, every level) and G E-10/5-11 ("cannot fetch from a closed cursor", no code). Follow-ups, not blocking: (1) the same closed-cursor state is handled three ways: FETCH of a cursor closed by CLOSE/COMMIT gets a synthesized ORA-01001 with the database (to_database.rs:967-971) and takes an explicit FETCH answer (sql.rs:3047-3051); CLOSE of it gives 0 with the database (db.close no-op); after RELEASE all are refused even with an answer; G 14-22 forbids CLOSE of a closed cursor only with MODE=ANSI. One registered point "statement on a closed cursor" (all causes) would unify. (2) nit: sql.rs not_freed doc says FETCH of a cursor variable is refused, code does not; oracle.rs doc says EXECUTE is tested, test uses OPEN C2. (3) no positive AT test (cursor at REMOTE freed by AT REMOTE RELEASE).
 
 ## Result
 
@@ -42,3 +45,4 @@ From T0522 (tasks/T0522-statements-after-release.md, Open): after COMMIT/ROLLBAC
 ## Notes for others
 - 2026-12-25 17:17 pm: dispatched, main e14d504f4. Code first.
 - 2026-12-25 17:43 pm: 3ef6549ea verified; review dispatched (question for reviewer: plain refusal vs registered point).
+- 2026-12-25 17:47 pm: review PASS; ready-to-merge (3ef6549ea). Follow-ups (a)-(c) -> T0552.

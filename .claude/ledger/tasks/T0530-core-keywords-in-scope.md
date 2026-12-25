@@ -5,13 +5,13 @@ owner: grammar-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 43
-progress: 90
-state: waiting-for-box
+actual_min: 50
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0530-core-keywords
 branch: t0530-core-keywords
 depends: T0485
-commits: [acec17082, d230fd232]
+commits: [acec17082, d230fd232, 1f8b6e779]
 claims: crates/cobaltite-core (grammar.rs keywords in scope, error position), golden expectations
 ---
 
@@ -23,8 +23,10 @@ From T0485 Notes for others (tasks/T0485-mf-syntax-refused-3-8-16.md): (1) gramm
 - 2026-12-25 16:54 → 17:29 grammar-engineer (35 min)
 - 2026-12-25 17:33 → 17:38 grammar-engineer (5 min)
 - 2026-12-25 17:42 → 17:45 grammar-engineer (3 min)
+- 2026-12-25 18:07 → 18:14 grammar-engineer (7 min)
 - 2026-12-25 17:30 → 17:35 reviewer (5 min)
 - 2026-12-25 17:39 → 17:42 reviewer (3 min)
+- 2026-12-25 18:14 → 18:17 reviewer (3 min)
 
 ## Log
 
@@ -42,7 +44,11 @@ From T0485 Notes for others (tasks/T0485-mf-syntax-refused-3-8-16.md): (1) gramm
 
 - 2026-12-25 17:45 grammar-engineer: re-review must-fix (17:42) coded, NOT committed (box went down at 17:44 before the first test run): parse.rs Outcome keeps Seen (Inside, or the whole Around where the stack does not pass through the rule's frame, as in a limiter closure) for before/last; match_scoped uses seen_from_here/reach_outcome both the first time and on reuse; reach split into reach/reach_at. New test furthest.rs a_limiter_reached_in_a_rule_tells_its_own_rules (%upto in file, keyword limiter THEN read while r is matched; expects stack [file]); not yet checked that it fails without the fix. State waiting-for-box. To run: -p cobaltite-core, -p cobaltite-parser (dump.rs, speed.rs), -p cobaltite-grammars -p cobaltite-kg, COBALTITE_GOLDEN=full golden.
 
+- 2026-12-25 18:14 grammar-engineer: re-review fix tested: -p cobaltite-core all ok (furthest 4/4), golden full (release) cobol85, cobol85_pp, koopa_samples ok; grammars/kg/parser ok (38 results ok, 0 failed, incl. dump.rs and speed.rs); check 0 warnings. Without the parse.rs change the new test fails with stack [file, r, file]. Committed 1f8b6e779.
+- 2026-12-25 18:17 reviewer: re-review 1f8b6e779: PASS. seen_from_here keeps the absolute Around only where the reach stack does not pass through the rule frame (limiter closures set above the rule), relative Inside otherwise, as units do; nested outcomes compose (an absolute Around stays absolute one level up); replay under the same Place has the same limiter (limits key), so the kept head is right. Test a_limiter_reached_in_a_rule_tells_its_own_rules pins the stack: the limiter reach via r comes first and the later THEN reach of file does not replace it (strict <). Nit, not blocking: parse.rs:2300 the doc line "What the rules in a unit reached, seen from outside." of reach_furthest now sits on seen_from_here, and reach_furthest has none; move it back when next touched.
+
 ## Result
+- Re-review fix 1f8b6e779: a kept outcome keeps the whole stack where a limiter's closure does not pass through the rule (Seen::Around); test a_limiter_reached_in_a_rule_tells_its_own_rules (fails without the fix: [file, r, file]).
 - Review fix d230fd232: cached rule outcomes (match_scoped) keep and replay what their rules reached; test what_a_failed_rule_reached_counts_where_its_outcome_is_used_again.
 - Review doubts, noted, not changed: (a) the keyword memo is keyed by data identity only, without limiters or no-skip, so its count could differ under other limiters; this keying predates T0530 (the word itself is cached the same way), and reach_word only follows it. (b) reach_word notes the stack without the keyword rule: the same as the first read, where accepts pops the keyword rule's frame before reach_last.
 
@@ -71,3 +77,5 @@ Not run: Java NIST/compiled (batch only).
 - 2026-12-25 17:39 pm: d230fd232 verified; re-review sent. Semantics/interp/NIST not rerun after d230fd232: batch covers them.
 - 2026-12-25 17:42 pm: re-review must-fix (rule stack doubled under limiter closures via inside()). Sent back.
 - 2026-12-25 17:45 pm: fix written, untested (box down 17:44). Next round: also check the new test fails without the fix.
+- 2026-12-25 18:14 pm: 1f8b6e779 verified; re-review sent.
+- 2026-12-25 18:15 pm: re-review PASS; ready-to-merge (1f8b6e779). Nit for T0548: reach_furthest doc line moved onto seen_from_here (parse.rs:2300).
