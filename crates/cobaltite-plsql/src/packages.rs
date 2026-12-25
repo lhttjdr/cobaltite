@@ -219,6 +219,11 @@ const BUFFER_FULL: u32 = 145;
 const PUT_LINE_PUT: u32 = 167;
 const RAISE_HELPER: u32 = 32;
 
+/// The bytes of a text which PUT took, in the database character set, which `put` counted.
+fn put_bytes(s: &str) -> usize {
+    crate::charset::bytes(s).expect("a text whose bytes `put` counted in the database character set")
+}
+
 /// The most bytes of a line (PTR 23, DBMS_OUTPUT Rules and Limits: "The maximum line size is
 /// 32767 bytes"; measured: 32767 fit, one more is ORU-10028).
 const LINE: usize = 32767;
@@ -236,8 +241,9 @@ impl Output {
         }
     }
 
+    /// The bytes of what is in the buffer, in the database character set (T0455).
     fn bytes(&self) -> usize {
-        self.lines.iter().map(String::len).sum::<usize>() + self.partial.len()
+        self.lines.iter().map(|l| put_bytes(l)).sum::<usize>() + put_bytes(&self.partial)
     }
 
     /// PUT: the bytes of the text, and no more, count for the limit (measured with ENABLE(2000):
@@ -246,10 +252,11 @@ impl Output {
     fn put(&mut self, text: &str, put_line: bool) -> Done<()> {
         self.before_put();
         let frames = |inner: u32| -> Vec<u32> { if put_line { vec![RAISE_HELPER, inner, PUT_LINE_PUT] } else { vec![RAISE_HELPER, inner] } };
-        if self.partial.len() + text.len() > LINE {
+        let n = text_bytes(text)?;
+        if put_bytes(&self.partial) + n > LINE {
             return Err(raised_in("SYS.DBMS_OUTPUT", 20000, "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line".into(), &frames(LINE_LONG)));
         }
-        if let Some(limit) = self.limit.filter(|limit| self.bytes() + text.len() > *limit) {
+        if let Some(limit) = self.limit.filter(|limit| self.bytes() + n > *limit) {
             return Err(raised_in("SYS.DBMS_OUTPUT", 20000, format!("ORA-20000: ORU-10027: buffer overflow, limit of {limit} bytes"), &frames(BUFFER_FULL)));
         }
         self.partial.push_str(text);

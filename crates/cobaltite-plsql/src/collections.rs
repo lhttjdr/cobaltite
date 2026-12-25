@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{as_text, compare, fitted, raised, value_error, Done, Stop};
+use super::{as_text, compare, fitted, raised, text_bytes, value_error, Done, Stop};
 use crate::ast::{Binary, Pos};
 use crate::value::{Collection, CollectionKind, CollectionType, Type, Value};
 
@@ -61,8 +61,9 @@ pub(super) fn key(t: &CollectionType, v: &Value, at: Pos) -> Done<Key> {
     match t.kind {
         CollectionKind::Associative { by_text: Some(size) } => {
             let text = as_text(v, at)?;
-            // A key longer than VARCHAR2(size) (measured: 'abcd' for VARCHAR2(3)).
-            if text.len() > size as usize {
+            // A key longer than VARCHAR2(size) (measured: 'abcd' for VARCHAR2(3)), in bytes of the
+            // database character set, which has each character of a key (T0455).
+            if text_bytes(&text)? > size as usize {
                 return Err(value_error(Some("associative array key violates its type constraints"), at));
             }
             Ok(Key::Text(text))
@@ -181,13 +182,30 @@ pub(super) fn keys(c: &Collection) -> Vec<Key> {
     match c {
         Collection::Array(items) => items.iter().enumerate().filter(|(_, e)| e.is_some()).map(|(i, _)| Key::Integer(i as i32 + 1)).collect(),
         Collection::ByInteger(m) => m.keys().map(|i| Key::Integer(*i)).collect(),
-        Collection::ByText(m) => m.keys().map(|s| Key::Text(s.clone())).collect(),
+        Collection::ByText(m) => {
+            let mut all: Vec<Key> = m.keys().map(|s| Key::Text(s.clone())).collect();
+            if crate::charset::other().is_some() {
+                all.sort_by(|a, b| text_order(a).cmp(&text_order(b)));
+            }
+            all
+        }
+    }
+}
+
+/// The order of the keys of an associative array indexed by string: that of their bytes in the
+/// database character set (LR 23, Character Comparisons, 3-39; T0455), which has each character
+/// of a key, as `key` counts its bytes there.
+fn text_order(k: &Key) -> Vec<u8> {
+    match k {
+        Key::Text(s) => crate::charset::encoded(s).expect("a key of the database character set, whose bytes `key` counted"),
+        Key::Integer(_) => Vec::new(),
     }
 }
 
 pub(super) fn before(a: &Key, b: &Key) -> bool {
     match (a, b) {
         (Key::Integer(x), Key::Integer(y)) => x < y,
+        (Key::Text(_), Key::Text(_)) if crate::charset::other().is_some() => text_order(a) < text_order(b),
         (Key::Text(x), Key::Text(y)) => x.as_bytes() < y.as_bytes(),
         _ => false,
     }

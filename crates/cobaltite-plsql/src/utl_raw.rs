@@ -586,7 +586,8 @@ fn call_value(m: &mut Machine, f: Function, args: &[Expr], at: Pos) -> Done<Valu
                 return Ok(Value::Null);
             }
             let text = as_text(v, at)?;
-            let bytes = text.into_bytes();
+            // The bytes of the text in the database character set (T0455).
+            let bytes = text_encoded(&text)?;
             if bytes.len() > 32767 {
                 return Err(value_error(Some("character string buffer too small"), at));
             }
@@ -594,6 +595,10 @@ fn call_value(m: &mut Machine, f: Function, args: &[Expr], at: Pos) -> Done<Valu
         }
         Function::CastToVarchar2 => {
             let Some(bytes) = raw_arg(&values[0], at)? else { return Ok(Value::Null) };
+            if !bytes.is_ascii() {
+                // Bytes of characters other than ASCII in another database character set (T0455).
+                only_in_al32utf8("UTL_RAW.CAST_TO_VARCHAR2 of bytes other than ASCII")?;
+            }
             match String::from_utf8(bytes) {
                 Ok(s) => Ok(Value::Text(s)),
                 Err(_) => Err(not_yet("UTL_RAW.CAST_TO_VARCHAR2 of bytes which are not valid UTF-8 (Oracle keeps the bytes; a text of this interpreter is UTF-8)")),

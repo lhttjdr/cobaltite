@@ -53,11 +53,14 @@ pub use packages::Session;
 pub struct Options {
     /// The release of Oracle, as `--sql oracle:V` has it: for its reserved words.
     pub version: String,
+    /// The database character set, which counts the bytes of CHAR and VARCHAR2 (PL/SQL Language
+    /// Reference 23, 3-1 and 4-23); `None` for AL32UTF8, the bytes of the texts here.
+    pub charset: Option<crate::DatabaseCharset>,
 }
 
 impl Default for Options {
     fn default() -> Options {
-        Options { version: "26".into() }
+        Options { version: "26".into(), charset: None }
     }
 }
 
@@ -319,6 +322,48 @@ fn cursor_var_for_mismatch() -> Stop {
 
 fn not_yet(what: &str) -> Stop {
     Stop::Refused(format!("not supported yet in PL/SQL: {what}"))
+}
+
+/// A character which the database character set does not have as itself, met where its bytes
+/// count: refused, as Oracle would have another character for it there (PL/SQL Language
+/// Reference 23, 3-1).
+fn not_in_charset(c: char) -> Stop {
+    let set = crate::charset::other().unwrap_or_else(|| "AL32UTF8".into());
+    not_yet(&format!(
+        "the character {c} (U+{:04X}), which the database character set {set} does not have as itself, so that Oracle has another \
+         character for it (PL/SQL Language Reference 23, 3-1), which the interpreter does not give (T0455)",
+        u32::from(c)
+    ))
+}
+
+/// The number of bytes of a text of the database character set (PL/SQL Language Reference 23,
+/// 3-1, 4-23).
+fn text_bytes(t: &str) -> Done<usize> {
+    crate::charset::bytes(t).map_err(not_in_charset)
+}
+
+/// The bytes of a text in the database character set.
+fn text_encoded(t: &str) -> Done<Vec<u8>> {
+    crate::charset::encoded(t).map_err(not_in_charset)
+}
+
+/// Refused where the database character set is not AL32UTF8: `what` is done here only as it is in
+/// AL32UTF8, where it was measured, as it depends on the bytes of the characters in that set,
+/// which no manual gives for the other sets (T0455).
+fn only_in_al32utf8(what: &str) -> Done<()> {
+    match crate::charset::other() {
+        None => Ok(()),
+        Some(_) => Err(not_in_al32utf8(what)),
+    }
+}
+
+/// The refusal of [`only_in_al32utf8`].
+fn not_in_al32utf8(what: &str) -> Stop {
+    let set = crate::charset::other().unwrap_or_else(|| "AL32UTF8".into());
+    not_yet(&format!(
+        "{what} in a database of the character set {set}: the interpreter does it only as in AL32UTF8, where it was measured on \
+         Oracle Database Free, as it depends on the bytes of the characters in the set (T0455)"
+    ))
 }
 
 #[derive(Clone, Debug)]
@@ -6887,7 +6932,17 @@ fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
             // Blank-padded when both are CHAR, which text literals are; nonpadded when one is
             // a VARCHAR2 (LR 23, Value Comparisons, 4-24; SQL Language Reference 23, Text
             // Literals, 2-62). The order is that of the binary values (LR 23, Character
-            // Comparisons, 3-39).
+            // Comparisons, 3-39), in the database character set (T0455): those of its bytes there.
+            if crate::charset::other().is_some() && !(a.is_ascii() && b.is_ascii()) && !(x.national() || y.national()) {
+                let (a, b) = (text_encoded(a)?, text_encoded(b)?);
+                return Ok(if matches!(x, Value::Char(_)) && matches!(y, Value::Char(_)) {
+                    let n = a.len().max(b.len());
+                    let byte = |s: &[u8], i: usize| s.get(i).copied().unwrap_or(b' ');
+                    (0..n).map(|i| byte(&a, i).cmp(&byte(&b, i))).find(|o| *o != Ordering::Equal).unwrap_or(Ordering::Equal)
+                } else {
+                    a.cmp(&b)
+                });
+            }
             if matches!(x, Value::Char(_) | Value::NChar(_)) && matches!(y, Value::Char(_) | Value::NChar(_)) {
                 let n = a.len().max(b.len());
                 let byte = |s: &str, i: usize| s.as_bytes().get(i).copied().unwrap_or(b' ');
@@ -6966,14 +7021,22 @@ fn like(text: &str, pattern: &str, escape: Option<char>) -> bool {
     dp[n][m]
 }
 
-/// A text for a variable of this size in bytes or characters, or ORA-06502 "character string buffer
-/// too small" (LR 23, 4-22).
-fn check_text(t: &str, size: u32, at: Pos) -> Done<()> {
-    if t.len() > size as usize {
+/// The length of a text for a variable of this size in bytes of the database character set, or
+/// in characters with `chars` (`CHAR(n CHAR)`, `VARCHAR2(n CHAR)`), in that unit; or ORA-06502
+/// "character string buffer too small" (LR 23, 4-22). A CHAR or VARCHAR2 has 32,767 bytes at
+/// most "whether you specify the maximum size in characters or bytes" (LR 23, 4-23, "Declaring
+/// Variables for Multibyte Characters").
+fn check_text(t: &str, size: u32, chars: bool, at: Pos) -> Done<usize> {
+    let bytes = text_bytes(t)?;
+    let n = if chars { t.chars().count() } else { bytes };
+    if n > size as usize || bytes > MAX_TEXT_BYTES {
         return Err(value_error(Some("character string buffer too small"), at));
     }
-    Ok(())
+    Ok(n)
 }
+
+/// The bytes of a CHAR or VARCHAR2 at most (LR 23, 4-23).
+const MAX_TEXT_BYTES: usize = 32767;
 
 /// What a value becomes in a variable of a type, or the exception for it.
 /// A value which is not NULL as text by the default format of its type: as assignment to a
@@ -7116,28 +7179,38 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => Ok(Value::text(t.clone())),
             _ => Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
         },
-        (Type::Varchar2 { size, .. }, v) => {
+        // The size is in bytes of the database character set, or in characters with CHAR (LR 23,
+        // 4-22, 4-23; T0455).
+        (Type::Varchar2 { size, chars }, v) => {
             let is_text = v.text_of().is_some();
             let t = as_text(&v, at)?;
             if !is_text && t.len() > *size as usize {
                 // A value which is converted to a text too long for the variable: ORA-06502
                 // without the detail which a text too long has (measured: VARCHAR2(20) :=
-                // TIMESTAMP '2024-01-31 10:20:30.5').
+                // TIMESTAMP '2024-01-31 10:20:30.5'). Such texts are of ASCII, one byte for
+                // each character.
                 return Err(value_error(None, at));
             }
-            check_text(&t, *size, at)?;
+            check_text(&t, *size, *chars, at)?;
             Ok(Value::Text(t))
         }
-        (Type::Char { size, .. }, v) => {
+        // Blank-padded to its size, in bytes or in characters (LR 23, 4-24, Example 4-18: a
+        // CHAR(10 CHAR) has 10 characters).
+        (Type::Char { size, chars }, v) => {
             let is_text = v.text_of().is_some();
             let t = as_text(&v, at)?;
             if !is_text && t.len() > *size as usize {
                 return Err(value_error(None, at));
             }
-            check_text(&t, *size, at)?;
+            let n = check_text(&t, *size, *chars, at)?;
             let width = *size as usize;
             let mut padded = t;
-            padded.push_str(&" ".repeat(width - padded.len()));
+            padded.push_str(&" ".repeat(width - n));
+            if *chars && text_bytes(&padded)? > MAX_TEXT_BYTES {
+                // CHAR(n CHAR) whose blanks would take it beyond 32,767 bytes: no manual tells
+                // whether Oracle pads it to fewer characters or raises ORA-06502.
+                return Err(not_yet("a CHAR(n CHAR) which its blanks would make longer than 32,767 bytes (LR 23, 4-23)"));
+            }
             Ok(Value::Char(padded))
         }
         (Type::Nvarchar2 { size }, v) => {
@@ -10494,7 +10567,39 @@ pub enum TableKind {
 /// to n is ORA-06513 when the block gives the tables back; reading one is NO_DATA_FOUND (measured
 /// on Oracle Database Free 23.26.4).
 pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
-    executed(text, binds, sql, session, options).map_err(|f| with_help(f, options))
+    crate::charset::within(options.charset.as_ref(), || {
+        in_database_charset(text, binds)?;
+        executed(text, binds, sql, session, options)
+    })
+    .map_err(|f| with_help(f, options))
+}
+
+/// The block and the values given to it, in a database character set other than AL32UTF8: a
+/// character which that set does not have as itself is refused before the block runs, as Oracle
+/// would have it as another character there, the replacement character or one like it (PL/SQL
+/// Language Reference 23, 3-1: PL/SQL has the source text and the values of CHAR and VARCHAR2 in
+/// the database character set), which the interpreter, whose texts are characters, does not do.
+fn in_database_charset(text: &str, binds: &[BlockBind]) -> Answered<()> {
+    let Some(set) = crate::charset::other() else { return Ok(()) };
+    let check = |s: &str, what: &str| {
+        crate::charset::encoded(s).map(|_| ()).map_err(|c| {
+            Failed::Refused(format!(
+                "not supported yet in PL/SQL: the character {c} (U+{:04X}) in {what}, which the database character set {set} does not have as \
+                 itself, so that Oracle has another character for it (PL/SQL Language Reference 23, 3-1), which the interpreter does not \
+                 give (T0455)",
+                u32::from(c)
+            ))
+        })
+    };
+    check(text, "the block")?;
+    for b in binds {
+        match b {
+            BlockBind::One(b) if matches!(b.kind, BindKind::Text | BindKind::Char(_)) => b.value.as_deref().map_or(Ok(()), |v| check(v, "a bind variable"))?,
+            BlockBind::One(_) => {}
+            BlockBind::Table { elements, .. } => elements.iter().flatten().try_for_each(|e| check(e, "an element of a host table"))?,
+        }
+    }
+    Ok(())
 }
 
 /// Whether an error has the `Help:` line of Oracle Database 23 and 26. Releases 19 and 21 do not
@@ -10588,6 +10693,13 @@ fn with_help(f: Failed, options: &Options) -> Failed {
 /// becomes one of the session, compiled now, and the blocks which follow call it. Without OR
 /// REPLACE a name which is there already is ORA-00955.
 pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<()> {
+    crate::charset::within(options.charset.as_ref(), || {
+        in_database_charset(text, &[])?;
+        created(text, sql, session, options)
+    })
+}
+
+fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<()> {
     let reserved = plsql_reserved(&options.version).0;
     let source = if text.trim_end().ends_with(';') { text.to_string() } else { format!("{text};") };
     let parsed = match parse_create(&source, reserved) {

@@ -75,6 +75,12 @@ plsql = "interpreter"
 - NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；它接受的转换、结果的字符集和错误见 [evidence.md](../../evidence/plsql.md#plsql-national-functions)。
 - NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY 和 BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN，以及日期时间和间隔的 EXTRACT（SQL Language Reference 23 第 7 章）；Oracle 没有的 NLS_SORT 是 ORA-06502，NLSSORT 的语言排序予以拒绝（[evidence.md](../../evidence/plsql.md#plsql-nls-functions)）。
 - 函数中 ASCII 以外的字符：UPPER、LOWER 和 INITCAP 使用 Oracle 的大小写表（按码点，分 AL32UTF8 和 AL16UTF16；数据库字符集不做使字符变长的大小写转换），ASCII 给出字节数或 UTF-16 单元数，127 以上的 CHR 给出该数在 AL32UTF8 中的字节（在字符中间结束时是 ORA-29275），切到字符中间的 SUBSTRB 为其字节补空格（NCHAR 或 NVARCHAR2 中取完整的 UTF-16 单元），NEXT_DAY 按 LOWER 的大小写读星期，日期 ROUND 或 TRUNC 的格式含 ASCII 以外的字符是 ORA-01821（[evidence.md](../../evidence/plsql.md#plsql-other-characters)）。
+- 数据库字符集（T0455）：PL/SQL 用它表示 CHAR 和 VARCHAR2 的值（PL/SQL Language Reference 23，3-1），所以解释器按 `connect` 的数据库的字符集计算它们的字节数，没有 `connect` 时按 AL32UTF8。支持 AL32UTF8、UTF8、US7ASCII、JA16SJIS、JA16EUC 及其 TILDE 形式，日文字符集使用 Oracle Database Free 的映射；其他字符集的数据库在块执行前拒绝。
+  - 按该字符集计算：`CHAR(n)` 和 `VARCHAR2(n)` 的大小以及 CHAR 的补空格；任何一种最多 32,767 字节，`CHAR(n CHAR)` 和 `VARCHAR2(n CHAR)` 也是，它们的大小按字符计，CHAR 补空格到 n 个字符（4-22 至 4-24，"Declaring Variables for Multibyte Characters"，其中举了 JA16SJIS）；LENGTHB、取整字符的 SUBSTRB、ASCII、NLSSORT、UTL_RAW.CAST_TO_RAW；比较的顺序、关联数组键的顺序和键的大小；DBMS_OUTPUT 的缓冲区；NLS_CHARSET_ID('CHAR_CS')。
+  - 在 AL32UTF8 以外的字符集中拒绝，因为只在 AL32UTF8 中实测过：含 ASCII 以外字符的 INSTRB、COMPOSE、DECOMPOSE、INITCAP、NLS_INITCAP、LPAD 和 RPAD；对有另一种大小写的字符做 UPPER、LOWER、NLS_UPPER、NLS_LOWER 以及 BINARY_CI 的 NLSSORT；大于 127 的 CHR；切开字符的 SUBSTRB；ASCII 以外字节的 UTL_RAW.CAST_TO_VARCHAR2；把 ASCII 以外的字符 DBMS_LOB.READ 到文本中。
+  - 该字符集没有原样对应的字符（JA16SJIS 的 é 和 ¥，Oracle 在那里会变成别的字符）拒绝：在块和传给块的值中于执行前拒绝，在计算其字节数的地方也拒绝。
+  - 补空格后会超过 32,767 字节的 `CHAR(n CHAR)` 拒绝，因为没有手册写明 Oracle 此时的行为。
+  - 测试：`cobaltite-plsql/tests/cases-ja16sjis` 的用例，由解释器（`cases_in_ja16sjis`）和 JA16SJIS 的 Oracle Database Free（`cases_of_plsql_in_ja16sjis_by_oracle`）运行；`the_database_character_sets_of_the_interpreter_t0455`（cobaltite-description）。
 - 静态 SQL 接受 INTERVAL YEAR TO MONTH 和 DAY TO SECOND、NCHAR 和 NVARCHAR2、UROWID、CLOB 和 NCLOB 的列和变量，以及语句中的记录字段 `r.f` 和集合元素 `c(i)`（[evidence.md](../../evidence/plsql.md#plsql-static-sql)，`tests/cases/static_types.toml`）：
   - INTERVAL 列经 SELECT INTO、BULK COLLECT 和 FETCH 放入 INTERVAL 变量、%ROWTYPE 字段和集合元素，WHERE 中的 INTERVAL 变量按其文本绑定；INTERVAL 列放入 VARCHAR2 时用默认格式（`+01-02`、`+03 04:05:06.700000`）。%ROWTYPE 字段带有列的精度，超出时是 ORA-01873。
   - NCHAR 或 NVARCHAR2 列的 %ROWTYPE 字段是 NCHAR 或 NVARCHAR2，长度按字符计；这些字段彼此兼容，与 CHAR 或 VARCHAR2 字段不兼容（PLS-00382）。
@@ -145,9 +151,7 @@ PROXY_USER = false        # false 表示 NULL
 - 元素类型与数据库绑定的一致（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1）：数值宿主表为 NUMBER，PIC X 宿主表（CHARF）为元素字节数的 CHAR（19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F；T0387，T0391），其他按 CHAR 传送的文本（EXEC SQL VAR 的 STRING 等）为 CHAR(2000)，PICX=VARCHAR2 或 EXEC SQL VAR VARCHAR2 为 VARCHAR2(8000)。表之外的 CHARF 宿主变量在块中也是其字节数的 CHAR。
   - CHARF 元素或变量的值就是传来的值，带着数据项的尾随空格；块赋给它的值补空格到字节数，比较时按补空格语义（实测：对 PIC X(4)，"AB  " 的 `LENGTH(:T(1))` 为 4，`:T(2) := 'ZZ'` 和 `:C := 'Q'` 之后也为 4）。
   - 更长的值是 VALUE_ERROR，块的异常处理器可以捕获；结束了块的则与数据库一样是 `USQ051`（[未规定行为](../../unspecified-behaviour.md#exec-sql-的点)）。
-  - 解释器按 AL32UTF8 计算 CHAR 的字节数（没有 `connect` 时它代表 AL32UTF8 的数据库）。NLS_LANG 或 `connect` 的数据库为其他字符集时，块可能给这种变量或元素赋值的，在执行前拒绝；只读取它们的块照常执行。
-    - NLS_LANG 与数据库字符集不同：默认级别由 `USQ051` 拒绝，`measured` 时由解释器拒绝，因为此时 Oracle 给 PL/SQL 的较大 CHAR 没有任何手册写明。
-    - NLS_LANG 与数据库为同一个非 AL32UTF8 的字符集（两者都是 JA16SJIS）：在所有级别都由解释器拒绝，因为它不按该字符集计算字节数（尚未支持，见 [todo](../../../todo.md)）。测试：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs，两种情况）。
+  - 解释器按数据库字符集计算 CHAR 的字节数（见下），所以 NLS_LANG 与数据库字符集相同时（两者都是 JA16SJIS：PIC X(4) 中的 U+30A2 为 X'8341' 加两个空格；T0455），给这种变量或元素赋值的块照常执行。字符集不同时，可能给它赋值的块在执行前拒绝：默认级别由 `USQ051` 拒绝，`measured` 时由解释器拒绝，因为此时 Oracle 给 PL/SQL 的较大 CHAR 没有任何手册写明；只读取它们的块照常执行。测试：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs），`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。
   - CHAR(2000) 元素保留 OCI 给它的长度，以及从同一表的其他元素复制来的长度；其他赋值会把它补空格到 2000 个字符（实测：值为长度为 1 的 "C" 时 `LENGTH(:T(3))` 为 1；`:T(2) := 'ZZ'` 得到 2000 个字符）。
   - 测试：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp），`a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3` 和 `a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f`（cobaltite-plsql），`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs，连接数据库）。
   - 读取 1 到 n 以外的下标是 NO_DATA_FOUND。写入则是块返回宿主表时的 ORA-06513，此时任何绑定变量都不返回（实测）。

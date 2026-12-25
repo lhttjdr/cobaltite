@@ -283,20 +283,14 @@ fn nls_initcap(s: &str) -> String {
 /// The key of NLSSORT for BINARY and BINARY_CI as hexadecimal characters: the bytes of the text
 /// in AL32UTF8 and a zero byte (measured on Oracle Database Free 23.26.4: 'abc' is 61626300, 'é'
 /// is C3A900, and BINARY_CI has the simple lower case, É as é and ß as ß).
-fn nls_sort_key(s: &str, lower: bool) -> String {
-    let bytes: Vec<u8> = if lower {
-        s.chars().flat_map(|c| {
-            let mut buf = [0u8; 4];
-            simple_lower(c).encode_utf8(&mut buf).as_bytes().to_vec()
-        }).collect()
-    } else {
-        s.as_bytes().to_vec()
-    };
+fn nls_sort_key(s: &str, lower: bool) -> Done<String> {
+    // In another database character set, its bytes there (T0455).
+    let bytes: Vec<u8> = if lower { text_encoded(&s.chars().map(simple_lower).collect::<String>())? } else { text_encoded(s)? };
     let mut out = String::with_capacity(2 * (bytes.len() + 1));
     for b in bytes.iter().chain(std::iter::once(&0u8)) {
         out.push_str(&format!("{b:02X}"));
     }
-    out
+    Ok(out)
 }
 
 fn charset_name(id: i64) -> Option<&'static str> {
@@ -465,6 +459,7 @@ impl Machine<'_> {
         if f.starts_with("REGEXP_") {
             return self.regexp_call(f, v, at);
         }
+        charset_bound(f, v)?;
         // NULL of a NULL argument, before the zone is looked at (measured on Oracle Database Free
         // 23.26.4: TZ_OFFSET(NULL), FROM_TZ(NULL, '+01:00') and FROM_TZ(t, NULL) are NULL).
         if matches!(f, "TZ_OFFSET" | "FROM_TZ" | "SYS_EXTRACT_UTC") && v.iter().any(Value::is_null_like) {
@@ -658,8 +653,8 @@ impl Machine<'_> {
                     return Ok(Value::Null);
                 }
                 let key = match sort.as_str() {
-                    "BINARY" => nls_sort_key(&s, false),
-                    "BINARY_CI" => nls_sort_key(&s, true),
+                    "BINARY" => nls_sort_key(&s, false)?,
+                    "BINARY_CI" => nls_sort_key(&s, true)?,
                     "BINARY_AI" => return Err(not_yet("NLSSORT with NLS_SORT=BINARY_AI, whose keys have the accents removed")),
                     other => return Err(not_yet(&format!("NLSSORT with the linguistic sort {other}"))),
                 };
@@ -675,6 +670,13 @@ impl Machine<'_> {
             }
             "NLS_CHARSET_ID" => {
                 let name = text(&v[0], at)?.to_ascii_uppercase();
+                // CHAR_CS is the database character set, NCHAR_CS the national one (SQL Language
+                // Reference 23, ch. 7, NLS_CHARSET_ID; T0455).
+                let name = match name.as_str() {
+                    "CHAR_CS" => crate::charset::other().unwrap_or_else(|| "AL32UTF8".into()),
+                    "NCHAR_CS" => "AL16UTF16".into(),
+                    _ => name,
+                };
                 Ok(match charset_id(&name) {
                     Some(id) => Value::Number(Number::parse(&id.to_string()).expect("a character set id is a number")),
                     None => Value::Null,
@@ -782,7 +784,14 @@ impl Machine<'_> {
             "CHR" => chr(&number(&v[0], at)?, at),
             "ASCII" => {
                 let s = text(&v[0], at)?;
-                let code = s.chars().next().map_or(0, |c| ascii_code(c, v[0].national()));
+                let code = match s.chars().next() {
+                    // "the decimal representation in the database character set of the first
+                    // character" (SQL Language Reference 23, ch. 7, ASCII): its bytes there (T0455).
+                    Some(c) if !v[0].national() && crate::charset::other().is_some() => {
+                        text_encoded(c.encode_utf8(&mut [0u8; 4]))?.iter().fold(0, |n, b| n << 8 | i64::from(*b))
+                    }
+                    c => c.map_or(0, |c| ascii_code(c, v[0].national())),
+                };
                 Ok(Value::Number(Number::parse(&code.to_string()).expect("a whole number is a NUMBER")))
             }
             "ABS" | "SIGN" | "CEIL" | "FLOOR" => {
@@ -905,7 +914,7 @@ impl Machine<'_> {
             "UNISTR" => text_result(unistr(&text(&v[0], at)?)?, at),
             "LENGTHB" => {
                 let s = text(&v[0], at)?;
-                Ok(count(if v[0].national() { s.encode_utf16().count() * 2 } else { s.len() }))
+                Ok(count(if v[0].national() { s.encode_utf16().count() * 2 } else { text_bytes(&s)? }))
             }
             "LENGTHC" | "LENGTH4" => Ok(count(text(&v[0], at)?.chars().count())),
             "LENGTH2" => Ok(count(text(&v[0], at)?.encode_utf16().count())),
@@ -915,7 +924,7 @@ impl Machine<'_> {
                 let length = v.get(2).map(|x| integer(x, at)).transpose()?;
                 let out = match f {
                     "SUBSTRB" if v[0].national() => return national_text_result(national_substrb(&s, position, length)?, at),
-                    "SUBSTRB" => substrb(&s, position, length),
+                    "SUBSTRB" => substrb(&s, position, length)?,
                     "SUBSTR2" => {
                         let units: Vec<u16> = s.encode_utf16().collect();
                         let out = substr_units(&units, position, length);
@@ -1554,6 +1563,10 @@ fn chr(n: &Number, at: Pos) -> Done<Value> {
         return Err(value_error(None, at));
     }
     let code = n.as_integer().and_then(|i| u32::try_from(i).ok()).ok_or_else(|| value_error(None, at))?;
+    if code > 127 {
+        // The bytes of a character in another database character set (T0455).
+        only_in_al32utf8("CHR of a number above 127")?;
+    }
     let bytes: Vec<u8> = code.to_be_bytes().into_iter().skip_while(|&x| x == 0).collect();
     let bytes = if bytes.is_empty() { vec![0] } else { bytes };
     match String::from_utf8(bytes) {
@@ -1586,7 +1599,38 @@ fn byte_window(n: usize, position: i64, length: Option<i64>) -> Option<(usize, u
 /// character at one of the first three bytes of the text, the spaces go to the end of that
 /// character, beyond the length (SUBSTRB('日', 2, 1) is two spaces, SUBSTRB('a😀', 3, 1) three,
 /// SUBSTRB('é日a', 4, 1) one).
-fn substrb(s: &str, position: i64, length: Option<i64>) -> String {
+///
+/// In another database character set the bytes are those of that set (SQL Language Reference 23,
+/// SUBSTR: "SUBSTRB uses bytes instead of characters"); the characters whose bytes are all taken
+/// are the result, and bytes which cut a character, which were measured in AL32UTF8 only, are
+/// refused (T0455).
+fn substrb(s: &str, position: i64, length: Option<i64>) -> Done<String> {
+    if crate::charset::other().is_some() && !s.is_ascii() {
+        let mut ends = Vec::with_capacity(s.len());
+        let mut n = 0;
+        for c in s.chars() {
+            n += text_bytes(c.encode_utf8(&mut [0u8; 4]))?;
+            ends.push((c, n));
+        }
+        let Some((start, end)) = byte_window(n, position, length) else {
+            return Ok(String::new());
+        };
+        let mut out = String::new();
+        let mut from = 0;
+        for (c, to) in ends {
+            if from >= start && to <= end {
+                out.push(c);
+            } else if from < end && to > start {
+                return Err(not_in_al32utf8("SUBSTRB which takes a part of the bytes of a character"));
+            }
+            from = to;
+        }
+        return Ok(out);
+    }
+    Ok(substrb_utf8(s, position, length))
+}
+
+fn substrb_utf8(s: &str, position: i64, length: Option<i64>) -> String {
     let Some((start, mut end)) = byte_window(s.len(), position, length) else {
         return String::new();
     };
@@ -1621,9 +1665,40 @@ fn national_substrb(s: &str, position: i64, length: Option<i64>) -> Done<String>
     String::from_utf16(&taken).map_err(|_| not_yet("SUBSTRB of NVARCHAR2 which takes half of a character beyond U+FFFF, which a text here cannot hold"))
 }
 
-/// A text as the result, which is NULL if it is empty, or ORA-06502 if it is too long.
+/// The functions which, in a database character set other than AL32UTF8, the interpreter does
+/// not do for a text with characters other than ASCII (T0455), as what they give depends on the
+/// bytes of those characters in the set, or on their case or class there, which was measured in
+/// AL32UTF8 only and which no manual gives (SQL Language Reference 23, ch. 7): INSTRB,
+/// COMPOSE, DECOMPOSE, INITCAP and NLS_INITCAP, whose words are of the characters of the set,
+/// UPPER and LOWER of a character which has another case, NLSSORT with BINARY_CI, LPAD and RPAD,
+/// which count the display length. Arguments of NCHAR and NVARCHAR2 are of the national
+/// character set, which this does not change. CHR is refused in `chr`, SUBSTRB in `substrb`.
+fn charset_bound(f: &str, v: &[Value]) -> Done<()> {
+    if crate::charset::other().is_none() {
+        return Ok(());
+    }
+    let texts = || v.iter().filter(|x| !x.national()).filter_map(Value::text_of);
+    let refused = match f {
+        "INSTRB" | "COMPOSE" | "DECOMPOSE" | "INITCAP" | "NLS_INITCAP" | "LPAD" | "RPAD" => texts().any(|t| !t.is_ascii()),
+        "UPPER" | "LOWER" | "NLS_UPPER" | "NLS_LOWER" => texts().take(1).any(|t| {
+            t.chars().any(|c| !c.is_ascii() && (case_map::upper(c, true) != c || case_map::lower(c, true) != c || simple_upper(c) != c || simple_lower(c) != c))
+        }),
+        "NLSSORT" => {
+            let ci = v.get(1).and_then(Value::text_of).is_some_and(|p| p.to_ascii_uppercase().contains("BINARY_CI"));
+            ci && texts().take(1).any(|t| t.chars().any(|c| !c.is_ascii() && simple_lower(c) != c))
+        }
+        _ => false,
+    };
+    if refused {
+        only_in_al32utf8(&format!("{f} of a text with characters other than ASCII"))?;
+    }
+    Ok(())
+}
+
+/// A text as the result, which is NULL if it is empty, or ORA-06502 if it is too long: 32,767
+/// bytes of the database character set (LR 23, 4-23).
 fn text_result(s: String, at: Pos) -> Done<Value> {
-    if s.len() > LONGEST {
+    if text_bytes(&s)? > LONGEST {
         return Err(value_error(Some("character string buffer too small"), at));
     }
     Ok(Value::text(s))

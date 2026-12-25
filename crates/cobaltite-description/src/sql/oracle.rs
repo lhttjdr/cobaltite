@@ -1425,6 +1425,54 @@ mod plsql_cases {
         assert!(wrong.is_empty(), "{} of {count} runs are not as the cases say:\n{}", wrong.len(), wrong.join("\n\n"));
     }
 
+    /// The cases of `cobaltite-plsql/tests/cases-ja16sjis` by Oracle Database in JA16SJIS
+    /// (`COBALTITE_ORACLE_JA16SJIS`, tools/oracle-db.sh), and by the interpreter beside it, which
+    /// takes the database character set from its connection and counts the bytes of CHAR and
+    /// VARCHAR2 in it (PL/SQL Language Reference 23, 3-1, 4-23; T0455). Both connect without
+    /// NLS_LANG, in UTF-8, through which the texts of the binds go. Oracle does not run the cases
+    /// which the interpreter refuses.
+    #[test]
+    #[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
+    fn cases_of_plsql_in_ja16sjis_by_oracle() {
+        let Ok(at) = std::env::var("COBALTITE_ORACLE_JA16SJIS") else {
+            eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh");
+            return;
+        };
+        let mut db = Oracle::new(at.clone(), Some(23));
+        db.connect("COBALTITE", "COBALTITE", None).unwrap();
+        let mut second = Oracle::new(at, Some(23));
+        second.connect("COBALTITE", "COBALTITE", None).unwrap();
+        let mut interpreter = Interpreted::new(Some(Box::new(second)), 23);
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases-ja16sjis");
+        let mut files: Vec<_> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
+        files.sort();
+        let (mut wrong, mut count) = (Vec::new(), 0);
+        for file in &files {
+            let shown = file.file_name().unwrap().to_string_lossy().to_string();
+            for case in read(&fs::read_to_string(file).unwrap()).unwrap() {
+                count += 1;
+                let mut binds = case.binds.clone();
+                let result = in_utf8(&mut interpreter, &case.block, &mut binds);
+                if let Err(why) = check(&case, &result, &binds) {
+                    wrong.push(format!("the interpreter: {shown} / {} ({}): {why}", case.name, case.manual));
+                }
+                interpreter.rollback().unwrap();
+                if !case.oracle || matches!(case.expect, Expect::Refused(_)) {
+                    continue;
+                }
+                count += 1;
+                let mut binds = case.binds.clone();
+                let result = in_utf8(&mut db, &case.block, &mut binds);
+                if let Err(why) = check(&case, &result, &binds) {
+                    wrong.push(format!("Oracle: {shown} / {} ({}): {why}", case.name, case.manual));
+                }
+                db.rollback().unwrap();
+            }
+        }
+        assert!(count > 0, "no cases in {}", folder.display());
+        assert!(wrong.is_empty(), "{} of {count} runs are not as the cases say:\n{}", wrong.len(), wrong.join("\n\n"));
+    }
+
     /// CONNECT checks the major version of `kind = "oracle:V"` against that of the server, and
     /// refuses another (docs/using/input/databases.md, "A database for Pro*COBOL"): measured with Oracle AI Database
     /// 26ai Free, release 23.26, of major version 23; with `kind = "oracle"` there is no check.

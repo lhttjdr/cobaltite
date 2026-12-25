@@ -16,6 +16,7 @@
 
 pub mod ast;
 mod case_map;
+mod charset;
 pub mod cases;
 pub mod convert;
 pub mod datetime;
@@ -27,6 +28,7 @@ mod run;
 pub mod value;
 pub mod zones;
 
+pub use charset::{DatabaseCharset, Encode};
 pub use number::Number;
 pub use run::{create, drop_object, run, run_block, BlockBind, Options, Session, TableKind, USERENV};
 // Shared with the grammars and the database, which do not depend on the interpreter.

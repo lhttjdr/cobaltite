@@ -1,0 +1,232 @@
+# The bytes of CHAR and VARCHAR2 in a database in JA16SJIS (T0455): PL/SQL has the values of CHAR
+# and VARCHAR2 in the database character set (LR 23, 3-1, "Database Character Set"), whose
+# characters have one or two bytes (4-23, "Declaring Variables for Multibyte Characters", which
+# names JA16SJIS): ア is X'8341', ｱ X'B1', α X'83BF'. The interpreter runs these cases with the
+# database character set JA16SJIS (cobaltite-description, `cases_in_ja16sjis`), and Oracle
+# Database Free 23.26.4 in JA16SJIS runs them as well (`cases_of_plsql_in_ja16sjis_by_oracle`,
+# with COBALTITE_ORACLE_JA16SJIS); the texts of the binds go through a connection in UTF-8.
+
+[[case]]
+name = "CHAR(n) pads to n bytes of JA16SJIS: two for a full-width character, one for a half-width one"
+manual = "LR 23, 3-1; 4-22 to 4-24, Declaring Variables for Multibyte Characters, How Blank-Padding Works"
+block = "DECLARE C CHAR(10) := 'アイ'; H CHAR(4) := 'ｱｲ'; BEGIN :1 := C || '*'; :2 := LENGTHB(C); :3 := LENGTH(C); :4 := H || '*'; :5 := LENGTHB(H); :6 := LENGTH(H); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "アイ      *" }, { value = "10" }, { value = "8" }, { value = "ｱｲ  *" }, { value = "4" }, { value = "4" }]
+
+[[case]]
+name = "VARCHAR2(4) takes two full-width characters, four bytes of JA16SJIS"
+manual = "LR 23, 4-22, 4-23, Declaring Variables for Multibyte Characters; SQL Language Reference 23, LENGTH: LENGTHB uses bytes"
+block = "DECLARE V VARCHAR2(4) := 'アイ'; W VARCHAR2(3) := 'ｱｲｳ'; BEGIN :1 := V; :2 := LENGTHB(V); :3 := LENGTHB(W); :4 := LENGTHB('アｱa'); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "アイ" }, { value = "4" }, { value = "3" }, { value = "4" }]
+
+[[case]]
+name = "VARCHAR2(4) := three full-width characters, six bytes, is too long"
+manual = "LR 23, 4-22, Assigning or Inserting Too-Long Values; 4-23"
+block = "DECLARE V VARCHAR2(4); BEGIN V := 'アイウ'; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "CHAR(n CHAR) and VARCHAR2(n CHAR) count characters, padded to n characters"
+manual = "LR 23, 4-22 to 4-24, Example 4-18"
+block = "DECLARE C CHAR(3 CHAR) := 'アイ'; V VARCHAR2(2 CHAR) := 'アイ'; BEGIN :1 := C || '*'; :2 := LENGTHB(C); :3 := LENGTHB(V); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "アイ *" }, { value = "5" }, { value = "4" }]
+
+[[case]]
+name = "comparisons are by the bytes of JA16SJIS: ア X'8341' before α X'83BF', though U+30A2 is after U+03B1"
+manual = "LR 23, Character Comparisons, 3-39; Value Comparisons, 4-24"
+block = "DECLARE V VARCHAR2(4) := 'α'; C CHAR(4) := 'ア'; BEGIN :1 := CASE WHEN 'ア' < 'α' THEN 'T' ELSE 'F' END; :2 := CASE WHEN V > C THEN 'T' ELSE 'F' END; :3 := CASE WHEN C = 'ア' THEN 'T' ELSE 'F' END; :4 := GREATEST('ア', 'α', 'ｱ'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "T" }, { value = "ｱ" }]
+
+[[case]]
+name = "an associative array indexed by string is in the order of the bytes of its keys in JA16SJIS"
+manual = "LR 23, ch. 6, Associative Arrays; Character Comparisons, 3-39"
+block = "DECLARE TYPE T IS TABLE OF NUMBER INDEX BY VARCHAR2(4); A T; BEGIN A('α') := 1; A('ア') := 2; A('ｱ') := 3; :1 := A.FIRST; :2 := A.NEXT(A.FIRST); :3 := A.LAST; :4 := A.PRIOR('α'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "ア" }, { value = "α" }, { value = "ｱ" }, { value = "ア" }]
+
+[[case]]
+name = "a key of an associative array longer than its VARCHAR2(n) in bytes of JA16SJIS"
+manual = "LR 23, ch. 6, Associative Arrays; 4-23"
+block = "DECLARE TYPE T IS TABLE OF NUMBER INDEX BY VARCHAR2(3); A T; BEGIN A('ｱｲｳ') := 1; A('アイ') := 2; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: associative array key violates its type constraints", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "ASCII, NLSSORT and UTL_RAW.CAST_TO_RAW give the bytes of JA16SJIS"
+manual = "SQL Language Reference 23, ch. 7, ASCII: the decimal representation in the database character set; NLSSORT; PTR 23, UTL_RAW.CAST_TO_RAW"
+block = "BEGIN :1 := ASCII('アイ'); :2 := ASCII('ｱ'); :3 := NLSSORT('アα'); :4 := UTL_RAW.CAST_TO_RAW('アｱa'); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "33601" }, { value = "177" }, { value = "834183BF00" }, { value = "8341B161" }]
+
+[[case]]
+name = "SUBSTRB takes the characters whose bytes of JA16SJIS are all taken"
+manual = "SQL Language Reference 23, ch. 7, SUBSTR: SUBSTRB uses bytes instead of characters"
+block = "BEGIN :1 := SUBSTRB('アイｳ', 3, 2); :2 := SUBSTRB('アイｳ', 5); :3 := SUBSTRB('アイｳ', -3, 2); :4 := SUBSTRB('アイｳ', 6); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "イ" }, { value = "ｳ" }, { value = "イ" }, {}]
+
+[[case]]
+name = "NLS_CHARSET_ID of CHAR_CS is that of the database character set, JA16SJIS"
+manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_ID"
+block = "BEGIN :1 := NLS_CHARSET_ID('CHAR_CS'); :2 := NLS_CHARSET_ID('NCHAR_CS'); END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "832" }, { value = "2000" }]
+
+[[case]]
+name = "DBMS_OUTPUT counts the bytes of JA16SJIS for the limit of its buffer"
+manual = "PTR 23, DBMS_OUTPUT, PUT Procedure, Exceptions; LR 23, 3-1"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE(2000); FOR i IN 1..1000 LOOP DBMS_OUTPUT.PUT('ア'); END LOOP; DBMS_OUTPUT.PUT('ｱ'); END;"
+error = 20000
+message = ["ORA-20000: ORU-10027: buffer overflow, limit of 2000 bytes", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 32", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 145", "ORA-06512: at line 1"]
+
+[[case]]
+name = "UPPER and LOWER of ASCII with full-width characters, which have no case to change"
+manual = "SQL Language Reference 23, ch. 7, UPPER, LOWER"
+block = "BEGIN :1 := UPPER('aアｱ'); :2 := LOWER('Bイ'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "Aアｱ" }, { value = "bイ" }]
+
+# What the interpreter does only as in AL32UTF8, where it was measured (T0455).
+
+[[case]]
+name = "INSTRB of characters other than ASCII is refused"
+manual = "SQL Language Reference 23, ch. 7, INSTR"
+block = "BEGIN :1 := INSTRB('アイ', 'イ'); END;"
+binds = [{ type = "number" }]
+refused = "INSTRB of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "COMPOSE of characters other than ASCII is refused"
+manual = "SQL Language Reference 23, ch. 7, COMPOSE"
+block = "BEGIN :1 := COMPOSE('ア'); END;"
+binds = [{ type = "text" }]
+refused = "COMPOSE of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "DECOMPOSE of characters other than ASCII is refused"
+manual = "SQL Language Reference 23, ch. 7, DECOMPOSE"
+block = "BEGIN :1 := DECOMPOSE('ガ'); END;"
+binds = [{ type = "text" }]
+refused = "DECOMPOSE of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "INITCAP and NLS_INITCAP of characters other than ASCII are refused"
+manual = "SQL Language Reference 23, ch. 7, INITCAP, NLS_INITCAP"
+block = "BEGIN :1 := INITCAP('アbc'); END;"
+binds = [{ type = "text" }]
+refused = "INITCAP of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "NLS_INITCAP of characters other than ASCII is refused"
+manual = "SQL Language Reference 23, ch. 7, NLS_INITCAP"
+block = "BEGIN :1 := NLS_INITCAP('アbc'); END;"
+binds = [{ type = "text" }]
+refused = "NLS_INITCAP of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "LPAD of characters other than ASCII is refused, as it counts their display length"
+manual = "SQL Language Reference 23, ch. 7, LPAD"
+block = "BEGIN :1 := LPAD('ア', 4); END;"
+binds = [{ type = "text" }]
+refused = "LPAD of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "RPAD of characters other than ASCII is refused, as it counts their display length"
+manual = "SQL Language Reference 23, ch. 7, RPAD"
+block = "BEGIN :1 := RPAD('a', 4, 'ア'); END;"
+binds = [{ type = "text" }]
+refused = "RPAD of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "UPPER of a full-width letter, which has another case, is refused"
+manual = "SQL Language Reference 23, ch. 7, UPPER"
+block = "BEGIN :1 := UPPER('ａ'); END;"
+binds = [{ type = "text" }]
+refused = "UPPER of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "LOWER of a Greek letter, which has another case, is refused"
+manual = "SQL Language Reference 23, ch. 7, LOWER"
+block = "BEGIN :1 := LOWER('Α'); END;"
+binds = [{ type = "text" }]
+refused = "LOWER of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "NLS_UPPER of a full-width letter is refused"
+manual = "SQL Language Reference 23, ch. 7, NLS_UPPER"
+block = "BEGIN :1 := NLS_UPPER('ａ'); END;"
+binds = [{ type = "text" }]
+refused = "NLS_UPPER of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "NLS_LOWER of a full-width letter is refused"
+manual = "SQL Language Reference 23, ch. 7, NLS_LOWER"
+block = "BEGIN :1 := NLS_LOWER('Ａ'); END;"
+binds = [{ type = "text" }]
+refused = "NLS_LOWER of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "NLSSORT with BINARY_CI of a full-width letter is refused"
+manual = "SQL Language Reference 23, ch. 7, NLSSORT"
+block = "BEGIN :1 := NLSSORT('Ａ', 'NLS_SORT=BINARY_CI'); END;"
+binds = [{ type = "text" }]
+refused = "NLSSORT of a text with characters other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "CHR above 127 is refused"
+manual = "SQL Language Reference 23, ch. 7, CHR"
+block = "BEGIN :1 := CHR(33601); END;"
+binds = [{ type = "text" }]
+refused = "CHR of a number above 127 in a database of the character set JA16SJIS"
+
+[[case]]
+name = "SUBSTRB which cuts a character of JA16SJIS is refused"
+manual = "SQL Language Reference 23, ch. 7, SUBSTR"
+block = "BEGIN :1 := SUBSTRB('アイ', 2, 2); END;"
+binds = [{ type = "text" }]
+refused = "SUBSTRB which takes a part of the bytes of a character in a database of the character set JA16SJIS"
+
+[[case]]
+name = "UTL_RAW.CAST_TO_VARCHAR2 of bytes other than ASCII is refused"
+manual = "PTR 23, UTL_RAW.CAST_TO_VARCHAR2"
+block = "BEGIN :1 := UTL_RAW.CAST_TO_VARCHAR2('8341'); END;"
+binds = [{ type = "text" }]
+refused = "UTL_RAW.CAST_TO_VARCHAR2 of bytes other than ASCII in a database of the character set JA16SJIS"
+
+[[case]]
+name = "DBMS_LOB.READ of characters other than ASCII into a VARCHAR2 is refused"
+manual = "PTR 23, DBMS_LOB.READ"
+block = "DECLARE L CLOB := 'アイ'; N INTEGER := 2; B VARCHAR2(10); BEGIN DBMS_LOB.READ(L, N, 1, B); :1 := B; END;"
+binds = [{ type = "text" }]
+refused = "DBMS_LOB.READ of characters other than ASCII into a text buffer in a database of the character set JA16SJIS"
+
+[[case]]
+name = "a CHAR(n CHAR) which its blanks would make longer than 32,767 bytes is refused"
+manual = "LR 23, 4-23, Declaring Variables for Multibyte Characters"
+block = "DECLARE C CHAR(32767 CHAR); BEGIN C := 'ア'; :1 := LENGTHB(C); END;"
+binds = [{ type = "number" }]
+refused = "a CHAR(n CHAR) which its blanks would make longer than 32,767 bytes"
+
+[[case]]
+name = "a character which JA16SJIS does not have, in the block, is refused before it runs"
+manual = "LR 23, 3-1"
+block = "BEGIN :1 := 'é'; END;"
+binds = [{ type = "text" }]
+refused = "the character é (U+00E9) in the block, which the database character set JA16SJIS does not have as itself"
+
+[[case]]
+name = "a character which JA16SJIS does not have, in a value given to the block, is refused before it runs"
+manual = "LR 23, 3-1"
+block = "BEGIN :2 := :1; END;"
+binds = [{ type = "text", value = "¥" }, { type = "text" }]
+refused = "the character ¥ (U+00A5) in a bind variable, which the database character set JA16SJIS does not have as itself"
+
+[[case]]
+name = "a character which JA16SJIS does not have, made in the block, is refused where its bytes count"
+manual = "LR 23, 3-1"
+block = "DECLARE V VARCHAR2(10); BEGIN V := UNISTR('\\00E9'); END;"
+refused = "the character é (U+00E9), which the database character set JA16SJIS does not have as itself"

@@ -646,10 +646,11 @@ fn block_with_the_interpreter_names_the_first_host_variable() {
 /// The interpreter of PL/SQL beside the database in JA16SJIS (`plsql = "interpreter"`), with a
 /// block which gives a CHARF host variable a value (T0391). The database binds it as a CHAR of the
 /// bytes of the item (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; T0387), and the
-/// interpreter counts the bytes of a CHAR in AL32UTF8:
+/// interpreter counts the bytes of a CHAR in the database character set (PL/SQL Language Reference
+/// 23, 3-1 and 4-23; T0455):
 /// - NLS_LANG in JA16SJIS, the set of the database: the sets are the same, so no USQ051, and the
-///   interpreter refuses the block before it runs at every level, as it does not count those
-///   bytes; the database runs the program;
+///   interpreter runs the block as the database does, at every level: U+30A2 of UNISTR in a PIC
+///   X(4) is X'8341' and two blanks, three characters (T0391 refused it before T0455);
 /// - NLS_LANG in AL32UTF8 at this database: the sets differ, so USQ051 refuses before the block by
 ///   default, and with `measured` the interpreter, naming the database in JA16SJIS.
 /// A block which only reads the variable runs with the interpreter.
@@ -690,6 +691,10 @@ fn a_charf_given_a_value_with_the_interpreter_at_this_database_t0391() {
         "    EXEC SQL EXECUTE BEGIN :NM := 'Q'; NULL; NULL; END;",
         "    END-EXEC.",
         "    DISPLAY \"GIVEN [\" NM \"]\".",
+        "    EXEC SQL EXECUTE BEGIN :NM := UNISTR('\\30A2');",
+        "    :L1 := LENGTH(:NM); END;",
+        "    END-EXEC.",
+        "    DISPLAY \"KANA [\" NM \"] \" L1.",
         "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
         "    STOP RUN.",
     ];
@@ -707,17 +712,15 @@ fn a_charf_given_a_value_with_the_interpreter_at_this_database_t0391() {
         c.arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap()
     };
     let out = |o: &Output| (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
-    // The database, in the set of NLS_LANG: a CHAR of the 4 bytes.
+    // The database, in the set of NLS_LANG: a CHAR of the 4 bytes, and the interpreter the same.
+    let given: &[u8] = b"READ 4\nGIVEN [Q   ]\nKANA [\x83\x41  ] 3\n";
     let ran = run(NLS_LANG, false, None);
-    assert_eq!(out(&ran).0, "READ 4\nGIVEN [Q   ]\n", "{}", shown(&ran));
+    assert_eq!(ran.stdout, given, "{}", shown(&ran));
     assert_eq!(ran.status.code(), Some(0), "{}", shown(&ran));
-    let same = "not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG and the database in JA16SJIS";
     for level in [None, Some("USQ051=measured")] {
-        let refused = run(NLS_LANG, true, level);
-        let (o, e) = out(&refused);
-        assert_eq!(o, "READ 4\n", "{level:?}: {}", shown(&refused));
-        assert!(e.contains(same) && !e.contains("USQ051"), "{level:?}: {}", shown(&refused));
-        assert_ne!(refused.status.code(), Some(0), "{level:?}: {}", shown(&refused));
+        let ran = run(NLS_LANG, true, level);
+        assert_eq!(ran.stdout, given, "{level:?}: {}", shown(&ran));
+        assert_eq!(ran.status.code(), Some(0), "{level:?}: {}", shown(&ran));
     }
     let utf8 = "AMERICAN_AMERICA.AL32UTF8";
     let refused = run(utf8, true, None);

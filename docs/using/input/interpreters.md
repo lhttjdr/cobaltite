@@ -197,6 +197,31 @@ it goes to the answers of the description of the input; a statement without an a
   SUBSTRB which cuts a character spaces its bytes (and in NCHAR or NVARCHAR2 takes whole UTF-16
   units), NEXT_DAY reads the day in LOWER's case, and a format of ROUND or TRUNC of a date with a
   character other than ASCII is ORA-01821 ([evidence.md](../../evidence/plsql.md#plsql-other-characters)).
+- The database character set (T0455): PL/SQL has the values of CHAR and VARCHAR2 in it (PL/SQL
+  Language Reference 23, 3-1), so the interpreter counts their bytes in that of the database of
+  `connect`, or without `connect` in AL32UTF8. It does in AL32UTF8, UTF8, US7ASCII, JA16SJIS,
+  JA16EUC and their TILDE forms, with the mappings of the Japanese sets which Oracle Database Free
+  has; a database in another set is refused before a block.
+  - Counted in that set: the size of `CHAR(n)` and `VARCHAR2(n)` and the blanks of a CHAR; the
+    32,767 bytes which any of them has at most, also `CHAR(n CHAR)` and `VARCHAR2(n CHAR)`, whose
+    size is in characters and a CHAR padded to n characters (4-22 to 4-24, "Declaring Variables
+    for Multibyte Characters", which names JA16SJIS); LENGTHB, SUBSTRB of whole characters,
+    ASCII, NLSSORT, UTL_RAW.CAST_TO_RAW; the order of comparisons and of the keys of associative
+    arrays, and the size of those keys; the buffer of DBMS_OUTPUT; NLS_CHARSET_ID('CHAR_CS').
+  - Refused in a set other than AL32UTF8, as they were measured in AL32UTF8 only: INSTRB,
+    COMPOSE, DECOMPOSE, INITCAP, NLS_INITCAP, LPAD and RPAD of characters other than ASCII; UPPER,
+    LOWER, NLS_UPPER, NLS_LOWER, and NLSSORT with BINARY_CI, of a character which has another
+    case; CHR above 127; SUBSTRB which cuts a character; UTL_RAW.CAST_TO_VARCHAR2 of bytes other
+    than ASCII; DBMS_LOB.READ of characters other than ASCII into a text.
+  - A character which the set does not have as itself (é and ¥ of JA16SJIS, which Oracle has as
+    other characters there) is refused: in the block and in the values given to it before it
+    runs, and where its bytes count.
+  - A `CHAR(n CHAR)` which its blanks would make longer than 32,767 bytes is refused, as no manual
+    tells what Oracle does then.
+  - Tests: the cases of `cobaltite-plsql/tests/cases-ja16sjis`, by the interpreter
+    (`cases_in_ja16sjis`) and by Oracle Database Free in JA16SJIS
+    (`cases_of_plsql_in_ja16sjis_by_oracle`); `the_database_character_sets_of_the_interpreter_t0455`
+    (cobaltite-description).
 - Static SQL takes columns and variables of INTERVAL YEAR TO MONTH and DAY TO SECOND, NCHAR and
   NVARCHAR2, UROWID, CLOB and NCLOB, and in a statement a field `r.f` of a record or an element
   `c(i)` of a collection ([evidence.md](../../evidence/plsql.md#plsql-static-sql),
@@ -386,16 +411,14 @@ the block gives back as many elements as the PL/SQL table has after it.
     PIC X(4), LENGTH(:T(1)) of "AB  " is 4, and 4 after :T(2) := 'ZZ' and after :C := 'Q').
   - A longer value is VALUE_ERROR, which a handler of the block takes; one which ends the block is
     `USQ051`, as with the database ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
-  - The interpreter counts the bytes of a CHAR in AL32UTF8 (without `connect` it stands for a
-    database in AL32UTF8). Where NLS_LANG or the database of `connect` is in another character set,
-    a block which may give such a variable or element a value is refused before it runs; a block
-    which only reads them runs.
-    - NLS_LANG and the database in different sets: by `USQ051` at the default level, and by the
-      interpreter at `measured`, as the larger CHAR which Oracle gives PL/SQL then is in no manual.
-    - NLS_LANG and the database in one set other than AL32UTF8 (JA16SJIS for both): by the
-      interpreter at every level, as it does not count the bytes of that set (not yet,
-      [todo](../../todo.md)). Test: `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`
-      (tests/oracle_sjis.rs, both cases).
+  - The interpreter counts the bytes of a CHAR in the database character set (below), so a block
+    which gives such a variable or element a value runs where NLS_LANG is the character set of
+    the database (JA16SJIS for both: U+30A2 in a PIC X(4) is X'8341' and two blanks; T0455). Where
+    they differ, a block which may give it a value is refused before it runs, by `USQ051` at the
+    default level and by the interpreter at `measured`, as the larger CHAR which Oracle gives
+    PL/SQL then is in no manual; a block which only reads them runs. Tests:
+    `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391` (tests/oracle_sjis.rs),
+    `a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455` (cobaltite-description).
   - A CHAR(2000) element keeps the length of the value which OCI gave it, and of a copy from another
     element of the same table; an assignment of any other value pads it to 2000 characters
     (measured: LENGTH(:T(3)) of "C" is 1; :T(2) := 'ZZ' gives 2000 characters).
