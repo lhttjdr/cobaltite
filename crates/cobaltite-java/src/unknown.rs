@@ -101,9 +101,12 @@ impl Translator<'_> {
         }
         let operations = self.operations(s);
         let mut lines: Vec<String> = Vec::new();
+        let ir = self.ir;
         for o in operations {
-            let Some(places) = unknown::places(o) else {
-                // The interpreter refuses an operation whose storage is not all in it while
+            // The statements for files check what they read of the storage of their file.
+            let Some(places) = unknown::places(o, &|id| ir.files.get(id)) else {
+                // The interpreter refuses an operation whose storage is not all in it (the
+                // screen, messages, the command line and the environment, XML and JSON) while
                 // anything is not known. Nothing in this test suite does, and the storage of
                 // those is not in the class which has the unknowable parts.
                 continue;

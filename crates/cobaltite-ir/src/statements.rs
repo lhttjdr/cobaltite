@@ -198,7 +198,9 @@ impl Lowerer<'_> {
 
     pub fn add(&mut self, operation: Operation, node: &Tree) {
         if let Some((item, read @ None)) = &mut self.undefined {
-            if crate::unknown::places(&operation).is_some_and(|all| all.iter().any(|p| overlaps(p, item))) {
+            // The statements for files are not followed here: the item which is undefined
+            // (`accept_from_outside`) is not looked for in the storage of a file.
+            if crate::unknown::places(&operation, &|_| None).is_some_and(|all| all.iter().any(|p| overlaps(p, item))) {
                 *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
             }
         }

@@ -3996,6 +3996,65 @@ fn sqlerrd5_through_the_sqlca_8_3_3_4_usq076() {
     assert_eq!(result, Ok(0));
 }
 
+/// A program of Pro*COBOL with the file OUTF, whose record OUTR has 10 bytes, and `procedure`.
+fn program_with_a_file(folder: &Path, procedure: &str) -> String {
+    let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT OUTF ASSIGN TO '{}/f' FILE STATUS OUTS.\nDATA DIVISION.\nFILE SECTION.\nFD OUTF.\n01 OUTR PIC X(10).\n\
+         WORKING-STORAGE SECTION.\n{SQLCA}\n{DATA}\n01 OUTS PIC XX.\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n",
+        folder.display()
+    )
+}
+
+/// A statement for a file uses only the storage of its file (`cobaltite_ir::unknown::places`): after a statement which
+/// leaves SQLERRD(5) not known (USQ076, Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7; 10.2, 8-20) or SQLERRD(3)
+/// (USQ035, Pro*COBOL Programmer's Guide 23, 7-6, 8-9), OPEN, WRITE and CLOSE of a file go on, and the program ends only
+/// where it looks at what is not known: also where a statement for a file reads it, as WRITE ... ADVANCING SQLERRD(5)
+/// LINES, at the default level and `measured`.
+#[test]
+fn file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-file-after-unknown", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let toml = format!("other-files = 'environment'\nother-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT NAME ...", "rows = [['A']]"));
+    // CONNECT, then OPEN of a file, a SELECT, and only then a look at SQLERRD(5), which the SELECT set.
+    let program = program_with_a_file(
+        &folder,
+        "SQL{CONNECT :NAME IDENTIFIED BY :Q}. OPEN OUTPUT OUTF. MOVE 'X' TO OUTR. WRITE OUTR. CLOSE OUTF. DISPLAY OUTS.
+         SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(5).",
+    );
+    let (out, result, _) = outcome_for(&toml, &program, true);
+    assert_eq!((out.as_str(), result), ("00\n+0000000000\n", Ok(0)));
+    // Without the SELECT the look at SQLERRD(5) after the file statements ends the program there.
+    let program = program_with_a_file(&folder, "SQL{CONNECT :NAME IDENTIFIED BY :Q}. OPEN OUTPUT OUTF. CLOSE OUTF. DISPLAY OUTS. DISPLAY SQLERRD(5).");
+    // A statement for a file which reads SQLERRD(5) ends the program there.
+    let advancing = program_with_a_file(
+        &folder,
+        "SQL{CONNECT :NAME IDENTIFIED BY :Q}. OPEN OUTPUT OUTF. DISPLAY OUTS. MOVE 'X' TO OUTR.
+         WRITE OUTR AFTER ADVANCING SQLERRD(5) LINES. DISPLAY 'NOT REACHED'.",
+    );
+    for level in [None, Some("measured")] {
+        for program in [&program, &advancing] {
+            let run = || outcome_for(&toml, program, true);
+            let (out, result, _) = match level {
+                Some(level) => with_unspecified(level, run),
+                None => run(),
+            };
+            let e = result.unwrap_err();
+            assert_eq!(out, "00\n", "{level:?}: {e}");
+            assert!(e.contains("not supported: the program looks at SQLERRD(5) after CONNECT") && e.contains(&unspecified_text("USQ076", level)), "{level:?}: {e}");
+        }
+    }
+    // SQLERRD(3) after SQL-02112 of SELECT INTO host tables (USQ035): the same.
+    let too_many = format!("other-files = 'environment'\n{}", answer("SELECT A ...", "sqlcode = -2112\nsqlstate = \"21000\""));
+    let program = program_with_a_file(&folder, "SQL{SELECT A INTO :TAB FROM T}. OPEN OUTPUT OUTF. CLOSE OUTF. DISPLAY OUTS. DISPLAY SQLERRD(3).");
+    let (out, result, _) = outcome_for(&too_many, &program, true);
+    let e = result.unwrap_err();
+    assert_eq!(out, "00\n", "{e}");
+    assert!(e.contains("SQLERRD(3) after SQL-02112 of SELECT INTO host tables") && e.contains(&unspecified_text("USQ035", None)), "{e}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.
 fn with_micro_focus_lowered(source: &str) -> Vec<String> {
     MICRO_FOCUS.with(|m| m.set(true));
