@@ -486,5 +486,20 @@ values = ["records"]
 value = "records"
 why = "DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) say that the records are the default, BEHAVIOR (HRDBRHSQLO08) that BEHAVIOR=OPTIMIZED is, which sets DESCRIBEDTCHAR (GUID-158F8CE2); Cobaltite takes the records, ESQL-DATE-REC 386, ESQL-TIME-REC 390 and ESQL-TIMESTAMP-REC 394, which the pages of DESCRIBE and DESCRIBEDTREC name"
 
+[USQ077]
+name = "unspecified.sql.closed-cursor-statement"
+class = "unknown"
+scope = "SQL"
+what = "FETCH of a cursor of Pro*COBOL which is not open (never opened, its OPEN failed, closed by CLOSE, or closed by COMMIT or ROLLBACK as the precompiler options have it), and CLOSE of one which was never opened or whose OPEN failed"
+searched = "Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12, 3-16 (Fetch out of Sequence of a cursor FOR UPDATE), 5-11 (\"You cannot fetch from a closed cursor\"), 14-11 (CLOSE_ON_COMMIT), 14-22 (MODE=ANSI: \"You cannot ... CLOSE a cursor that is already closed\"), E-10 (\"Rows cannot be fetched from a closed cursor\"), Table 8-4 on 8-24 (SQLSTATE 24000, invalid cursor state, for ORA-01001 to ORA-01003 and SQL-02114); the same in 19 and 26; Oracle Database Error Messages 19 72-13 and 21 72-14 (ORA-01001 \"invalid cursor\", for an invalid cursor in a host language call), 19 154-2 and 21 158-2 (SQL-02114, CLOSE of a CLOSEd cursor, which settles CLOSE again but not CLOSE of a cursor never opened); Programmer's Guide to the Oracle Precompilers 1.8, Table 6-4 (close an already CLOSEd cursor), ch. 4 (fetch from a closed cursor); docs/evidence/sql.md, points of EXEC SQL (ledger T0552)"
+values = ["ora-01001"]
+
+# The guide says that a closed cursor cannot be fetched from (5-11, E-10), not what such a FETCH gives; SQL-02114 settles
+# CLOSE of a closed cursor, but no page calls a cursor never opened closed. SQLLIB, which answers these statements, cannot
+# be measured on Oracle Database Free.
+[USQ077.unguaranteed]
+value = "ora-01001"
+why = "no page of Pro*COBOL says what FETCH of a closed cursor, or CLOSE of a cursor never opened, gives (5-11, E-10, 14-22); with the database Cobaltite ends such a FETCH with ORA-01001 \"invalid cursor\" (Oracle Database Error Messages 19 72-13, 21 72-14) without asking the database and such a CLOSE with 0 (with MODE=ANSI or ANSI14 that CLOSE stays refused), and with the answers takes the answer of the description"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

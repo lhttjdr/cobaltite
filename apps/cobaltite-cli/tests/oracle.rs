@@ -2944,7 +2944,7 @@ fn a_statement_after_release_usq067() {
 
 /// T0538: COMMIT WORK RELEASE frees the cursors and the prepared statements of the session (Pro*COBOL Programmer's Guide
 /// 10.2, 3-11, 3-12; prepare again after logging off and reconnecting, 9-10). With the database, after CONNECT a FETCH of a
-/// cursor opened before RELEASE, and an EXECUTE of a statement prepared before it, are refused before they are sent, at
+/// cursor opened before RELEASE, and an OPEN of a cursor for a statement prepared before it, are refused before they are sent, at
 /// the default level and at `unguaranteed`, in `run` and in Java (JDBC) alike; OPEN and PREPARE again run.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -3032,4 +3032,86 @@ fn cursors_and_statements_after_release_and_connect() {
     assert_eq!(String::from_utf8_lossy(&ran.stdout), expected, "{}", shown(&ran));
     let java = java_one_logged("t0538a", &again, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
+}
+
+/// T0552, with the database: a FETCH of a cursor which CLOSE closed is the point USQ077, as a program cannot fetch from a
+/// closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10) but no page says what the statement gives: refused by
+/// default before anything is sent or shown, in `run` and in Java (JDBC) alike. With `unguaranteed` the FETCH ends with
+/// ORA-01001 "invalid cursor" (Oracle Database Error Messages 19, 72-13), which Cobaltite gives without asking the
+/// database. A CLOSE of the closed cursor ends with 0 with MODE=ORACLE (Error Messages 19, 154-2, SQL-02114: "A CLOSEd
+/// cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}"), and the cursor opens again after them.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn statements_on_a_closed_cursor_usq077() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-usq077-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. USQ077.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 N PIC S9(4) COMP-5.",
+        "01 SHOWN PIC -(8)9.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL DECLARE C1 CURSOR FOR SELECT 5 FROM DUAL END-EXEC.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "    EXEC SQL OPEN C1 END-EXEC.",
+        "    EXEC SQL CLOSE C1 END-EXEC.",
+        "    EXEC SQL FETCH C1 INTO :N END-EXEC.",
+        "    MOVE SQLCODE TO SHOWN.",
+        "    DISPLAY \"FETCH\" SHOWN \" \" SQLERRMC(1:SQLERRML).",
+        "    EXEC SQL CLOSE C1 END-EXEC.",
+        "    MOVE SQLCODE TO SHOWN.",
+        "    DISPLAY \"CLOSE\" SHOWN.",
+        "    EXEC SQL OPEN C1 END-EXEC.",
+        "    EXEC SQL FETCH C1 INTO :N END-EXEC.",
+        "    MOVE N TO SHOWN.",
+        "    DISPLAY \"AGAIN\" SHOWN.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("usq077.cbl");
+    fs::write(&source, lines.map(|l| format!("       {l}\n")).concat()).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let run = |level: Option<&str>| {
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap()
+    };
+    let place = "FETCH C1 INTO :N, as CLOSE closed the cursor C1: a program cannot fetch from a closed cursor";
+    let refused = run(None);
+    let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(refused.stdout.is_empty() && !refused.status.success(), "{}", shown(&refused));
+    assert!(errors.contains(place) && errors.contains("USQ077 unspecified.sql.closed-cursor-statement"), "{}", shown(&refused));
+    let expected = format!("FETCH{:>9} ORA-01001: invalid cursor\nCLOSE{:>9}\nAGAIN{:>9}\n", -1001, 0, 5);
+    let accepted = run(Some("USQ077=unguaranteed"));
+    assert_eq!(String::from_utf8_lossy(&accepted.stdout), expected, "{}", shown(&accepted));
+    assert!(accepted.status.success() && String::from_utf8_lossy(&accepted.stderr).contains("USQ077"), "{}", shown(&accepted));
+    // Java with JDBC: the same.
+    let java = java_one_logged("usq077", &source, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(java.stdout.is_empty() && String::from_utf8_lossy(&java.stderr).contains(place), "in Java: {}", shown(&java));
+    assert!(String::from_utf8_lossy(&java.stderr).contains("USQ077 unspecified.sql.closed-cursor-statement"), "in Java: {}", shown(&java));
+    let args = ["--unspecified".to_string(), "USQ077=unguaranteed".to_string()];
+    let java = java_one_logged("usq077-unguaranteed", &source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
+    assert!(java.status.success() && String::from_utf8_lossy(&java.stderr).contains("USQ077"), "in Java: {}", shown(&java));
+    let _ = fs::remove_dir_all(&work);
 }

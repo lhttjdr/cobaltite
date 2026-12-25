@@ -968,10 +968,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                 }
                 let fetched = if !is_open && !ended_for_update {
-                    // Not opened, or closed by COMMIT or ROLLBACK as the options of the precompiler
-                    // have it (see `closes_cursors`).
+                    // Not opened, closed by CLOSE, or closed by COMMIT or ROLLBACK as the options of the
+                    // precompiler have it (see `closes_cursors`): the point USQ077, which only `unguaranteed`
+                    // lets come here (`Executing::not_closed`). Its ORA-01001 is Cobaltite's, not the
+                    // database's, which is not asked.
                     let _ = db.close(&cursor);
-                    Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() })
+                    Err(Failed::Database { code: 1001, message: INVALID_CURSOR.into() })
                 } else if let Some(to) = to {
                     db.scroll(&cursor, to, &lob_into).map(|row| match row {
                         Some((cells, at)) => {
