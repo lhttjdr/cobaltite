@@ -691,11 +691,18 @@ impl Lowerer<'_> {
         };
         let describing = match s.name() {
             // For Pro*COBOL, INTO of DESCRIBE is the SQLDA of Oracle dynamic SQL Method 4.
+            // OpenESQL has SELECT LIST FOR and BIND VARIABLES FOR before the name of the statement,
+            // which the grammar takes with the INTO as for Pro*COBOL (DESCRIBE, HRDBRHESQL0C of
+            // Visual COBOL 11.0).
+            Some("describeStatement") if self.open_esql.is_some() && s.has_child("describeOracle") => Some("describeOracle"),
             Some("describeStatement") if self.oracle.is_none() => Some("describeInto"),
             Some("prepareStatement") => Some("prepareInto"),
             _ => None,
         };
         let described = describing.and_then(|n| s.child_named(n));
+        // DESCRIBE BIND VARIABLES FOR of OpenESQL: "information about input parameters is returned
+        // in the SQLDA rather than information about results columns" (HRDBRHESQL0C).
+        let describes_bind = described.as_ref().is_some_and(|d| d.is_node_named("describeOracle") && upper(d).starts_with("BIND "));
         let through = self.through_descriptor(&s)?;
         // Pro*COBOL keeps the descriptors of ANSI dynamic SQL itself, which only DYNAMIC=ANSI
         // has; those of Oracle dynamic SQL Method 4 are another thing (Pro*COBOL Programmer's
@@ -787,7 +794,7 @@ impl Lowerer<'_> {
                     return unsupported(&s);
                 }
                 let Some(name) = below(&s, "statementName") else { return unsupported(&s) };
-                SqlAction::Describe { name: upper(&name).replace(' ', "") }
+                SqlAction::Describe { name: upper(&name).replace(' ', ""), bind: describes_bind }
             }
             "allocateDescriptorStatement" => SqlAction::AllocateDescriptor { name: self.ansi_descriptor(&s)?, most: self.ansi_most(&s)?, array },
             "deallocateDescriptorStatement" => SqlAction::DeallocateDescriptor { name: self.ansi_descriptor(&s)? },
@@ -2025,7 +2032,7 @@ impl Lowerer<'_> {
             return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
         }
         let declared = match action {
-            SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => self.prepared_at(name, s)?,
+            SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => self.prepared_at(name, s)?,
             _ => None,
         };
         match (own, declared) {

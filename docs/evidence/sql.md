@@ -766,6 +766,11 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - DESCRIBE 文 (BKDBDBDATAS022, fetched from amc.rocketsoftware.co.jp/manuals/ED110/Eclipse/): "the return value of DESCRIBE depends on the data source", generally COMP-3 for NUMERIC and DECIMAL and COMP-5 for integers, SQLLEN "1, 2, 4, or 18" for integers; BKDBDBDATAS019 to BKDBDBDATAS021: PREPARE INTO, FETCH, OPEN and EXECUTE with an SQLDA.
   - DESCRIBEDTCHAR (GUID-158F8CE2: "BEHAVIOR=OPTIMIZED automatically sets DESCRIBEDTCHAR"), DESCRIBEDTREC (GUID-D9FDAD96: default DESCRIBEDTREC), DESCRIBEVARCHAR49 (GUID-AE7E4012), DESCRIBEVARCHARPICX (GUID-56744C9F: default); BEHAVIOR (HRDBRHSQLO08: default BEHAVIOR=OPTIMIZED, MAINFRAME the same).
   - Not found: SQLLEN of BIGINT other than "18", of dates and times, of floating-point, long and Unicode columns, and whether the W types of ODBC reach OpenESQL as such.
+- **SQLNAME of a parameter of DESCRIBE BIND VARIABLES FOR, `USQ074`, searched in T0546 (2026-12-25)**: what SQLNAME DESCRIBE BIND VARIABLES FOR puts for an input parameter, which has no name.
+  - DESCRIBE (HRDBRHESQL0C of Visual COBOL 11.0, Japanese; elf1742952514882, English; Enterprise Developer 11.0 and Visual COBOL 6.0 the same): BIND VARIABLES FOR returns "information about input parameters ... rather than information about results columns", and nothing on SQLNAME.
+  - SQLDA データ構造体 (HRDBRHESQL18): SQLNAMEC is "the column name", and for a derived column its position in the select list; nothing on parameters.
+  - BKDBDBDATAS019 to BKDBDBDATAS022 (SQLDA の使用, Visual COBOL and Enterprise Developer 11.0, the same bytes; now in `reference/`): SQLD, SQLTYPE and SQLLEN after DESCRIBE, nothing on SQLNAME.
+  - A local search of every page of Visual COBOL 6.0 and 11.0 and Enterprise Developer 11.0 in `reference/micro-focus/` for `BIND VARIABLES` finds only the DESCRIBE pages above. The web search of step 2 of the evidence rules is not done yet for this.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

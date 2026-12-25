@@ -176,6 +176,9 @@ pub trait Odbc {
     /// The columns of the result set of the statement prepared as `name`, as SQLDescribeCol gives
     /// them, for DESCRIBE and PREPARE INTO.
     fn described(&self, name: &str) -> Odbced<Vec<Described>>;
+    /// The parameters of the statement prepared as `name`, as SQLNumParams and SQLDescribeParam
+    /// give them, without names, for DESCRIBE BIND VARIABLES FOR.
+    fn described_params(&self, name: &str) -> Odbced<Vec<Described>>;
 }
 
 /// How a cursor scrolls, which the driver is asked for before its query runs: SCROLL is "a scroll

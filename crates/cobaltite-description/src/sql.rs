@@ -2214,7 +2214,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
             // A database through ODBC prepares the text itself (`from_odbc`).
             SqlAction::Prepare { .. } if s.describes.is_some() || self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => other = dynamic.clone(),
-            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
             SqlAction::Open { .. } => {
                 // The host variable of FOR is not one of USING.
                 let own = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
@@ -2651,7 +2651,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => None,
                 }
             }
-            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => self.freed_statement(name),
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => self.freed_statement(name),
             SqlAction::Open { .. } => match &self.cursor().query {
                 Query::Prepared(name) => self.freed_statement(name),
                 Query::Text { .. } => None,
@@ -2907,6 +2907,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if let (Some(Open { ended_by: None, .. }), false) = (self.session.open.get(&key), opens_again) {
                 return wrong(format!("the cursor {} is open already, and what happens then is not supported", key.1));
             }
+        }
+        // DESCRIBE BIND VARIABLES FOR of OpenESQL describes the input parameters (HRDBRHESQL0C of
+        // Visual COBOL 11.0), while the answers of a description of the input describe columns:
+        // only a database through ODBC runs it (SQLDescribeParam, see `from_odbc`).
+        if matches!(s.action, SqlAction::Describe { bind: true, .. }) && !self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) {
+            let why = "as it describes the input parameters (HRDBRHESQL0C), and the answers of a description of the input describe columns";
+            return wrong(format!("not supported without a database through ODBC: DESCRIBE BIND VARIABLES FOR, {why}: {}", short(&s.text)));
         }
         let from_database: Answer;
         let answer = match self.to_the_database(s, other) {

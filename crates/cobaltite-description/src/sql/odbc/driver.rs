@@ -655,6 +655,33 @@ impl Odbc for Driver {
         }
         Ok(columns)
     }
+
+    fn described_params(&self, name: &str) -> Odbced<Vec<Described>> {
+        let Some(p) = self.prepared.get(name) else {
+            return Err(OdbcError::Refused(format!("the statement {name} is not prepared")));
+        };
+        let statement = p.statement;
+        let mut count = 0i16;
+        // SAFETY: a prepared statement.
+        let r = unsafe { odbc_sys::SQLNumParams(statement, &mut count) };
+        checked(r, HandleType::Stmt, statement.as_handle())?;
+        let mut params = Vec::with_capacity(count.max(0) as usize);
+        for param in 1..=count.max(0) as u16 {
+            let (mut sql_type, mut size, mut digits, mut nullable) = (SqlDataType::UNKNOWN_TYPE, 0 as ULen, 0i16, Nullability::UNKNOWN);
+            // SAFETY: a prepared statement which has `count` parameters.
+            let r = unsafe { odbc_sys::SQLDescribeParam(statement, param, &mut sql_type, &mut size, &mut digits, &mut nullable) };
+            checked(r, HandleType::Stmt, statement.as_handle())?;
+            let nullable = if nullable == Nullability::NULLABLE {
+                Some(true)
+            } else if nullable == Nullability::NO_NULLS {
+                Some(false)
+            } else {
+                None
+            };
+            params.push(Described { name: String::new(), sql_type: sql_type.0, size: size as u64, digits, nullable });
+        }
+        Ok(params)
+    }
 }
 
 impl Drop for Driver {

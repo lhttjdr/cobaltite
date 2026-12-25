@@ -770,6 +770,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - DESCRIBE 文（BKDBDBDATAS022、amc.rocketsoftware.co.jp/manuals/ED110/Eclipse/ から取得）：「DESCRIBE の戻り値はデータ ソースに依存」、一般に NUMERIC と DECIMAL は COMP-3、整数は COMP-5、整数の SQLLEN は「1、2、4、または 18」。BKDBDBDATAS019 から BKDBDBDATAS021：SQLDA を使う PREPARE INTO、FETCH、OPEN、EXECUTE。
   - DESCRIBEDTCHAR（GUID-158F8CE2：「BEHAVIOR=OPTIMIZED は自動的に DESCRIBEDTCHAR を設定」）、DESCRIBEDTREC（GUID-D9FDAD96：既定 DESCRIBEDTREC）、DESCRIBEVARCHAR49（GUID-AE7E4012）、DESCRIBEVARCHARPICX（GUID-56744C9F：既定）、BEHAVIOR（HRDBRHSQLO08：既定 BEHAVIOR=OPTIMIZED、MAINFRAME も同じ）。
   - 見つからないもの：「18」以外の BIGINT の SQLLEN、日付時刻・浮動小数点・長い列・Unicode の列の SQLLEN、ODBC の W 型がそのまま OpenESQL に届くか。
+- **DESCRIBE BIND VARIABLES FOR のパラメーターの SQLNAME、`USQ074`、T0546 で調査（2026-12-25）**：名前のない入力パラメーターに DESCRIBE BIND VARIABLES FOR がどの SQLNAME を入れるか。
+  - DESCRIBE（Visual COBOL 11.0 日本語 HRDBRHESQL0C、英語 elf1742952514882。Enterprise Developer 11.0 と Visual COBOL 6.0 も同じ）：BIND VARIABLES FOR は「結果列に関する情報ではなく、入力パラメーターに関する情報」を返す。SQLNAME についてはなし。
+  - SQLDA データ構造体（HRDBRHESQL18）：SQLNAMEC は「列名」、派生列では選択リストでの位置。パラメーターについてはなし。
+  - BKDBDBDATAS019 から BKDBDBDATAS022（SQLDA の使用、Visual COBOL と Enterprise Developer 11.0 で同じバイト。`reference/` に保存）：DESCRIBE 後の SQLD、SQLTYPE、SQLLEN。SQLNAME についてはなし。
+  - `reference/micro-focus/` の Visual COBOL 6.0、11.0、Enterprise Developer 11.0 の全ページを `BIND VARIABLES` で検索して、見つかるのは上の DESCRIBE のページだけ。証拠の規則の手順 2 のウェブ検索はこれについてまだしていません。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 
