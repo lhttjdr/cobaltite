@@ -1,6 +1,7 @@
 id: concat-expression-2
 page: Concatenation Expressions, format 2, of the English pages of Visual COBOL 11.0 (itKA~rvhgBayQH6TNwoqNw) and 12.0 (Br7jRs6Obyt80MqOHldhNQ)
 versions: 11.0-12.0
+# 11.0 (Japanese): HRLHLHCLANU014F006 (連結式) of Enterprise Developer and Visual COBOL 11.0 in Japanese draws format 1 alone (HRLHLHCLAN04IMG); the claim rests on the English page of 11.0 named above, read 2026-12-25 (T0394)
 place: procedure
 template: SET ID9 TO {}.
 icons: NET JVM | the line of icons before format 2

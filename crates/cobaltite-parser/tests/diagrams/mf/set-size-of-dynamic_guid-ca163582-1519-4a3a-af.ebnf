@@ -1,6 +1,7 @@
 id: set-size-of-dynamic_guid-ca163582-1519-4a3a-af
 page: SET Statement, format 23 (dynamic length), of the English pages of Visual COBOL 11.0 (n7C3cUtDyiRIh7fSN4Mqxw) and 12.0 (7A6BlEpmwqreZvI6BpDx7Q)
 versions: 11.0-12.0
+# 11.0 (Japanese): HRLHLHPDFC03 (SET 文) of Enterprise Developer and Visual COBOL 11.0 in Japanese draws 21 pictures, the last GUID-171BE3AB, none of them this format; the claim rests on the English page of 11.0 named above, read 2026-12-25 (T0394)
 place: procedure
 template: {}.
 icons: MF | ROCKET, the mark of Micro Focus, on the frame of format 23
