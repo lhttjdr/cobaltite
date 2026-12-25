@@ -2131,7 +2131,11 @@ fn pro_cobol_release_of_the_command_line() {
     assert_eq!(run(&["--sql", "oracle:11.1"]), (0, "ABC  \n".into(), String::new()));
     assert_eq!(run(&["--sql", "oracle:11.1", "--precompiler-option", "CWH_SQL99=NO"]).0, 2);
     assert_eq!(run(&["--sql", "oracle", "--precompiler-option", "CWH_SQL99=NO"]), (0, "ABC  \n".into(), String::new()));
+    // The held cursor which ROLLBACK closed: its FETCH is the point USQ077 (T0552; Pro*COBOL Programmer's Guide 10.2,
+    // 5-11, E-10), refused by default; with `unguaranteed` the FETCH still needs an answer, as before.
     let (code, out, messages) = run(&["--sql", "oracle"]);
+    assert!(code != 0 && out.is_empty() && messages.contains("FETCH C1 INTO :NAME, as ROLLBACK closed the cursor C1") && messages.contains("USQ077 unspecified.sql.closed-cursor-statement"), "{code} {out} {messages}");
+    let (code, out, messages) = run(&["--sql", "oracle", "--unspecified", "USQ077=unguaranteed"]);
     assert!(code != 0 && out.is_empty() && messages.contains("whether the cursor C1 is still open after ROLLBACK"), "{code} {out} {messages}");
     let (code, _, messages) = run(&["--sql", "oracle:10.2", "--precompiler-option", "STMT_CACHE=10"]);
     assert!(code == 2 && messages.contains("STMT_CACHE is only in Pro*COBOL from 11.1 on (Programmer's Guide 11.1, 14-34), and this is 10.2"), "{messages}");
