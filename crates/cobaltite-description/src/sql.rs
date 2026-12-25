@@ -4543,6 +4543,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
             HostValue::Varying { length, text } => {
+                // A group of EXEC SQL VAR ... IS VARRAW or LONG VARRAW, a length item and the data
+                // (Pro*COBOL Programmer's Guide 10.2, 4-6, 4-8; 23, 4.1.2.22), gets the bytes of a
+                // RAW with no conversion (Table 4-9 on 4-31) and their number in its length item,
+                // the rest of the data filled as with a PIC X(n) of VARRAW (`set_external_host`).
+                if let (Value::Bytes(b), Some(e)) = (value, h.external.as_ref().filter(|e| e.kind.is_raw())) {
+                    let cap = self.m.size(text)?;
+                    if b.len() > cap {
+                        return wrong(format!("{:?} is too long for {}, which has {cap} bytes of {}", String::from_utf8_lossy(b), h.name, e.kind.name()));
+                    }
+                    let data = self.m.bytes_mut(text)?;
+                    data[..b.len()].copy_from_slice(b);
+                    data[b.len()..].fill(0);
+                    return self.set_place(length, &Value::Number(Decimal::new(b.len() as i128, 0)));
+                }
                 let n = match value {
                     Value::Text(t) => self.host_bytes(t, &h.name)?.len(),
                     Value::Chars(c) => c.0.len(),

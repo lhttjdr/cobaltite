@@ -166,8 +166,9 @@ rows = [["SMITH"]]
 - 因此，SELECT INTO、游标的 FETCH 或游标变量的第一次 FETCH 把 RAW 或 LONG RAW 列放入这种宿主变量时，Cobaltite 按原类型定义该列；RETURNING ... INTO 把这种宿主变量作为 RAW 绑定，取得其字节（T0516）；解释器、编译后的程序和 Java 相同。T0501 之前它们以十六进制字符发送（DUMP 给出类型 1 而不是 23），取回的也是十六进制字符。
 - 与 `PIC N` 一样，游标的列在 OPEN 时定义一次。在取任何数据之前拒绝：把某列放入与同一游标的另一个 FETCH、或同一游标变量的第一次 FETCH 不同种类宿主变量的 FETCH（两个方向都拒绝）；以及从另一个 FETCH 把列放入这种宿主变量的游标 FETCH 到 ANSI 描述符或 SQLDA。
 - 在块执行之前拒绝：PL/SQL 块中的这种宿主变量，无论读取还是赋值；Cobaltite 还不在块中绑定它（`tests/oracle-refused` 的 `raw-block`，T0516）。
+- `VARRAW` 或 `LONG VARRAW` 下的组（长度项加数据，10.2，4-6、4-8；23，4.1.2.22）取得字节，并在长度项中得到字节数，使用数据库和答案的 `{ hex = ... }` 时都一样，与 `PIC X(n)` 宿主变量相同；长于数据部分的字节被拒绝（T0517；`crates/cobaltite-interp/tests/sql/cases.rs` 的 `varraw_groups_get_bytes_table_4_9_4_1_2_22`，run 和 Java，以及 `varmf.cbl`）。
 - 测试：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、游标、游标变量、RETURNING ... INTO、LONG RAW 放入 LONG VARRAW、VARRAW 的 DUMP），`tests/oracle-refused` 的 `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed` 和 `raw-block`（run、编译和 Java），以及 `sql/oracle.rs` 的 `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
-- 未完成：与答案的 `{ hex = ... }` 一样，长度与定长 `RAW` 宿主变量不同的 RAW，以及长于 `VARRAW` 数据部分的 RAW，会被拒绝（程序以错误停止）；Oracle 此时如何处理，T0501 未调查。`VARRAW` 或 `LONG VARRAW` 下的组（长度项加数据）还不能取得字节，答案也一样（“needs a text”）；`PIC X(n)` 宿主变量可以。
+- 未完成：与答案的 `{ hex = ... }` 一样，长度与定长 `RAW` 宿主变量不同的 RAW，以及长于 `VARRAW` 数据部分的 RAW，会被拒绝（程序以错误停止）；Oracle 此时如何处理，T0501 未调查。
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。
 

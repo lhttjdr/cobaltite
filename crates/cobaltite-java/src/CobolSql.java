@@ -9266,6 +9266,20 @@ final class CobolSql {
                 give(h.name, p, value);
                 return;
             }
+            // A group of EXEC SQL VAR ... IS VARRAW or LONG VARRAW gets the bytes of a RAW and their number in its length item, as
+            // `set_host` (Pro*COBOL Programmer's Guide 10.2, 4-6, 4-8; 23, 4.1.2.22; Table 4-9 on 4-31).
+            if (value.isBytes() && h.external != null && h.external.kind.isRaw()) {
+                int cap = m.size(h.value.text);
+                if (value.bytes.length > cap) {
+                    throw wrong(debug(lossy(value.bytes)) + " is too long for " + h.name + ", which has " + cap + " bytes of " + h.external.kind.written);
+                }
+                byte[] data = m.rawBytes(h.value.text);
+                System.arraycopy(value.bytes, 0, data, 0, value.bytes.length);
+                Arrays.fill(data, value.bytes.length, data.length, (byte) 0);
+                m.write(h.value.text, data);
+                setPlace(h.value.length, whole(value.bytes.length));
+                return;
+            }
             if (!value.isText() && !value.isChars()) {
                 throw wrong("in the description of the input, " + h.name + " needs a text");
             }

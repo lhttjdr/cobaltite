@@ -61,6 +61,14 @@ statement = "SELECT L INTO :LR FROM CBL_VARMF WHERE ID = 4"
 rows = [[{ hex = "0102" }]]
 
 [[sql]]
+statement = "SELECT R INTO :RG FROM CBL_VARMF WHERE ID = 1"
+rows = [[{ hex = "0102" }]]
+
+[[sql]]
+statement = "SELECT L INTO :LG FROM CBL_VARMF WHERE ID = 4"
+rows = [[{ hex = "0102" }]]
+
+[[sql]]
 statement = "SELECT V INTO :VE FROM CBL_VARMF WHERE ID = 3"
 rows = [["LONG"]]
 

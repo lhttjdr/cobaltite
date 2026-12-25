@@ -12,7 +12,8 @@
       * A RAW column comes into a PIC X host variable as hexadecimal
       * characters, into VARRAW and LONG VARRAW as its bytes, with
       * no conversion, by SELECT INTO, a cursor, a cursor variable
-      * and RETURNING ... INTO;
+      * and RETURNING ... INTO, also in a group of a length item and
+      * the data;
       * a VARRAW goes to the database as a RAW, of type 23 for DUMP
       * (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23,
       * 4.1.2.15, 4.1.2.22).
@@ -53,6 +54,14 @@
            EXEC SQL VAR LV IS LONG VARCHAR(6) END-EXEC.
        01 LR PIC X(10).
            EXEC SQL VAR LR IS LONG VARRAW(6) END-EXEC.
+       01 RG.
+          05 RG-LEN PIC S9(4) COMP-5.
+          05 RG-ARR PIC X(4).
+           EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+       01 LG.
+          05 LG-LEN PIC S9(9) COMP-5.
+          05 LG-ARR PIC X(6).
+           EXEC SQL VAR LG IS LONG VARRAW(6) END-EXEC.
        01 CUR SQL-CURSOR.
        01 HX PIC X(8).
        01 DM PIC X(24).
@@ -141,6 +150,22 @@
            ELSE
              DISPLAY "LR ? [" B1 " " B2 "]"
            END-IF.
+      * Groups of VARRAW and LONG VARRAW, a length item and the data,
+      * get the bytes too (T0517).
+           MOVE ALL "*" TO RG-ARR.
+           EXEC SQL SELECT R INTO :RG FROM CBL_VARMF WHERE ID = 1
+           END-EXEC.
+           COMPUTE B1 = FUNCTION ORD(RG-ARR(1:1)) - 1.
+           COMPUTE B2 = FUNCTION ORD(RG-ARR(2:1)) - 1.
+           MOVE RG-LEN TO SHOWN-N.
+           DISPLAY "RG" SHOWN-N " [" B1 " " B2 "]".
+           MOVE ALL "*" TO LG-ARR.
+           EXEC SQL SELECT L INTO :LG FROM CBL_VARMF WHERE ID = 4
+           END-EXEC.
+           COMPUTE B1 = FUNCTION ORD(LG-ARR(1:1)) - 1.
+           COMPUTE B2 = FUNCTION ORD(LG-ARR(2:1)) - 1.
+           MOVE LG-LEN TO SHOWN-N.
+           DISPLAY "LG" SHOWN-N " [" B1 " " B2 "]".
            EXEC SQL SELECT V INTO :VE FROM CBL_VARMF WHERE ID = 3
            END-EXEC.
            IF VE(1:2) = X"0400"

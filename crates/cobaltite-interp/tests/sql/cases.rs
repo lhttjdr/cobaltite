@@ -3523,6 +3523,36 @@ fn var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c() {
     assert!(errors.iter().any(|e| e.contains("there is no rule for run.byte-order")), "{errors:?}");
 }
 
+/// Pro*COBOL: a group of EXEC SQL VAR ... IS VARRAW or LONG VARRAW, a length item and the data (Programmer's Guide
+/// 10.2, 4-6, 4-8; 23, 4.1.2.22), gets a RAW as its bytes, with no conversion (Table 4-9 on 4-31), and their number in
+/// its length item, as a `PIC X(n)` host variable of VARRAW does; bytes longer than its data are refused (T0517).
+#[test]
+fn varraw_groups_get_bytes_table_4_9_4_1_2_22() {
+    let program = |rows: &str| -> (String, String) {
+        let data = "01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+01 LG. 05 LG-LEN PIC S9(9) COMP. 05 LG-ARR PIC X(4). EXEC SQL VAR LG IS LONG VARRAW(4) END-EXEC.
+01 SHOWN PIC -(4)9.";
+        let procedure = "EXEC SQL SELECT A, B INTO :RG, :LG FROM T END-EXEC.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN.
+MOVE RG-LEN TO SHOWN. DISPLAY \"RG\" SHOWN.
+IF RG-ARR(1:2) = X\"D1D2\" DISPLAY \"RG BYTES\" END-IF.
+MOVE LG-LEN TO SHOWN. DISPLAY \"LG\" SHOWN.
+IF LG-ARR(1:3) = X\"00FF01\" DISPLAY \"LG BYTES\" END-IF.";
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        (format!("[[sql]]\nstatement = 'SELECT A, B INTO ... FROM T'\nrows = [[{rows}]]\n"), source)
+    };
+    let (toml, source) = program("{ hex = 'D1D2' }, { hex = '00FF01' }");
+    let (out, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE    0\nRG    2\nRG BYTES\nLG    3\nLG BYTES\n", Ok(0)));
+    // Five bytes for the four of the data of RG.
+    let (toml, source) = program("{ hex = '4142434445' }, { hex = '00' }");
+    let (_, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
+    assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" is too long for :RG, which has 4 bytes of VARRAW")), "{result:?}");
+    let (toml, source) = program("{ hex = '00' }, { hex = '4142434445' }");
+    let (_, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
+    assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" is too long for :LG, which has 4 bytes of LONG VARRAW")), "{result:?}");
+}
+
 /// Pro*COBOL with little-endian rules: the length field of EXEC SQL VAR ... IS VARCHAR and the like in a binary item
 /// which is big-endian there (COMP, BINARY and COMP-4 of Micro Focus, which "stores binary numbers in Big Endian
 /// format", Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C) is the point USQ053: SQLLIB reads it in the order
