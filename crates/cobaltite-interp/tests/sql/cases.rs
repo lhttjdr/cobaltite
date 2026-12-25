@@ -3633,7 +3633,8 @@ DISPLAY I1 I2 I3 I4 I5."
     assert!(result.as_ref().is_err_and(|e| e.contains("the block gives \"ABCDE\" to :RG, which has 4 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2")), "{result:?}");
 }
 
-/// Pro*COBOL (T0518): a RAW of fewer bytes than a fixed host variable of EXEC SQL VAR ... IS RAW or LONG RAW. RAW is
+/// Pro*COBOL (T0518): a RAW, or a text as a column of characters gives it, of fewer bytes than a fixed host variable of
+/// EXEC SQL VAR ... IS RAW or LONG RAW. RAW is
 /// "fixed-length binary data" which gets the bytes with no conversion (Programmer's Guide 10.2, 4-6, Table 4-9 on
 /// 4-31), but no page tells what the rest of the host variable gets then (4-18 and 4-19 only tell of a longer value):
 /// the point USQ070, refused at every level, as SQLLIB decides it and no allowed source can be measured for it.
@@ -3647,18 +3648,21 @@ fn raw_shorter_than_a_fixed_raw_usq070() {
              EXEC SQL SELECT A INTO :RG FROM T END-EXEC. DISPLAY RG-LEN.\nEXEC SQL SELECT A INTO :RW FROM T END-EXEC. DISPLAY \"NOT HERE \" RW.\n"
         )
     };
-    let toml = "[[sql]]\nstatement = 'SELECT A INTO ... FROM T'\nrows = [[{ hex = '4142' }]]\n".repeat(2);
-    for var in ["RAW", "LONG RAW"] {
-        for argument in [None, Some("USQ070=unguaranteed"), Some("USQ=measured")] {
-            let run = || outcome_with(&toml, &source(var), Some(OracleOptions::default()));
-            let (out, result, _) = match argument {
-                Some(a) => with_unspecified(a, run),
-                None => run(),
-            };
-            assert_eq!(out, "+0002\n", "{var} {argument:?}");
-            let failed = result.unwrap_err();
-            let place = format!("not supported: 2 bytes of a RAW for :RW, which has 4 bytes of {var}, as the Pro*COBOL Programmer's Guide (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19)");
-            assert!(failed.contains(&place) && failed.ends_with(&unspecified_text("USQ070", argument)), "{var} {argument:?}: {failed}");
+    // Two bytes of a RAW, and a text of two characters, as a column of VARCHAR2 gives it.
+    for row in ["{ hex = '4142' }", "'AB'"] {
+        let toml = format!("[[sql]]\nstatement = 'SELECT A INTO ... FROM T'\nrows = [[{row}]]\n").repeat(2);
+        for var in ["RAW", "LONG RAW"] {
+            for argument in [None, Some("USQ070=unguaranteed"), Some("USQ=measured")] {
+                let run = || outcome_with(&toml, &source(var), Some(OracleOptions::default()));
+                let (out, result, _) = match argument {
+                    Some(a) => with_unspecified(a, run),
+                    None => run(),
+                };
+                assert_eq!(out, "+0002\n", "{row} {var} {argument:?}");
+                let failed = result.unwrap_err();
+                let place = format!("not supported: 2 bytes for :RW, which has 4 bytes of {var}, as the Pro*COBOL Programmer's Guide (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19)");
+                assert!(failed.contains(&place) && failed.ends_with(&unspecified_text("USQ070", argument)), "{row} {var} {argument:?}: {failed}");
+            }
         }
     }
 }

@@ -4712,13 +4712,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // gets (Pro*COBOL Programmer's Guide 10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19),
                     // more than it holds are cut before (`fitted_bytes`).
                     if b.len() < size && e.kind.is_raw() {
-                        let place = format!(
-                            "not supported: {} bytes of a RAW for {name}, which has {size} bytes of {}, as the Pro*COBOL Programmer's Guide \
-                             (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19) does not tell what the rest of it gets",
-                            b.len(),
-                            e.kind.name()
-                        );
-                        return wrong(refused_at(self.decide("USQ070"), place));
+                        return self.raw_shorter(name, b.len(), size, e);
                     }
                     if b.len() != size {
                         return wrong(format!("{name} has {size} bytes, not {}", b.len()));
@@ -4735,6 +4729,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         };
                         return wrong(format!("{t:?} is too long for {name}, which has {size} bytes"));
                     }
+                    // A text or a column of characters of fewer bytes than a fixed RAW or LONG RAW: USQ070 too.
+                    if data.len() < size && e.kind.is_raw() {
+                        return self.raw_shorter(name, data.len(), size, e);
+                    }
                     let fill = if e.kind.is_raw() { 0 } else { b' ' };
                     let bytes = self.m.bytes_mut(p)?;
                     bytes.fill(fill);
@@ -4750,6 +4748,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         self.give(name.to_string(), p, value)
+    }
+
+    /// The point USQ070: `n` bytes, of a RAW or of characters, for the fixed RAW or LONG RAW host
+    /// variable `name` of `size` bytes, whose rest no page tells (Pro*COBOL Programmer's Guide 10.2,
+    /// 4-6, Table 4-9 on 4-31, 4-18, 4-19). Refused before the host variable gets anything.
+    fn raw_shorter(&self, name: &str, n: usize, size: usize, e: &External) -> Done<()> {
+        let place = format!(
+            "not supported: {n} bytes for {name}, which has {size} bytes of {}, as the Pro*COBOL Programmer's Guide (10.2, 4-6, \
+             Table 4-9 on 4-31, 4-18, 4-19) does not tell what the rest of it gets",
+            e.kind.name()
+        );
+        wrong(refused_at(self.decide("USQ070"), place))
     }
 
     /// What a stored procedure sets. `false` if a NULL ends it with ORA-01405, see

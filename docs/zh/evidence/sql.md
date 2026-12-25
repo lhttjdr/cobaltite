@@ -670,7 +670,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 
   - 所以打开模式先于加锁，未打开的 BFILE 先于两者；以 READ ONLY 打开的临时 LOB 是另一个错误，排在最前。锁是写 LOB 时该行的锁，不管事务中哪个语句加的；应答只知道取得定位符的语句，所以在另一个可能给行加锁的语句之后，在所有级别拒绝；只知道部分文本的动态语句也一样，并且按运行时上下文分别记录，因为每个上下文有自己的连接（12-6）。应答在 `measured` 下采用 ORA-22294、ORA-22920 和 ORA-24823，源已无剩余时也一样：手册只说到达源的末尾不是错误（13-10、13-14），而打开模式和锁仍是错误（13-15、13-5）。
   - 另外观察到但未采用：对行未加锁的 LOB 在没有事务时 OPEN READ WRITE，在 OPEN 时就给出 ORA-22292；LOADFROMFILE 超过文件剩余量时给出 ORA-22993 和 ORA-22994，而带数据库的 `run` 先取长度，只发送剩余的部分（13-14）。
-- **`USQ070`，T0518（2026-12-25）**：`EXEC SQL VAR ... IS RAW` 或 `LONG RAW` 的定长宿主变量从字节数更少的 RAW 得到什么。没有页面说明，所以它是点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)），在所有级别拒绝：填写宿主变量的是 SQLLIB，Oracle Database Free 无法为此实测。
+- **`USQ070`，T0518（2026-12-25）**：`EXEC SQL VAR ... IS RAW` 或 `LONG RAW` 的定长宿主变量从字节数更少的 RAW 或文本（例如 VARCHAR2 列给出的）得到什么。没有页面说明，所以它是点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)），在所有级别拒绝：填写宿主变量的是 SQLLIB，Oracle Database Free 无法为此实测。
   - 检索：Pro*COBOL Programmer's Guide 10.2，4-6（RAW 和 LONG RAW 是“fixed-length binary data”）、4-8（VARRAW）、4-31 的 Table 4-9、4-18（“Fetching Truncated Values”）和 4-19（指示变量的值），都只讲更长的值；23，4.1.2.15（RAW）和 4.1.2.22（VARRAW）；OCI Programmer's Guide 19c，Data Types（RAW、VARRAW：没有讲输出的填充）。
   - 同样这些页面已规定、因而不是点的：更长的 RAW 被截断，不报错而给出警告，指示变量得到其长度（4-18、4-19；DBMS=V7 或 V8 时见 7-4）。
 - **`USQ055`，T0144 检索（2026-12-25）**：不带 AUTOCOMMIT 的 OpenESQL 运行正常结束时，没有被 COMMIT 或 ROLLBACK 结束的修改怎么处理。没有任何页面说明。

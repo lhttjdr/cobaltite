@@ -172,7 +172,7 @@ rows = [["SMITH"]]
 - 比宿主变量长的 RAW（`VARRAW` 或 `LONG VARRAW` 的数据部分、定长 `RAW` 或 `LONG RAW`）被截断为放得下的字节，不报错：SQLWARN0 和 SQLWARN1 为 'W'，SQLSTATE 为 01004，指示变量得到列值的长度（10.2，4-18、4-19；DBMS=V7 或 V8 时见 7-4），与文本相同（T0518）。
   - 与文本一样拒绝：MODE=ORACLE 时没有指示变量（4-20 与 5-5 矛盾）、DBMS=V7 或 V8 时没有指示变量表的宿主表（7-4 与 8.0.5 的 10-6 矛盾），以及给出这种字节的块（26，6.1.3.2、6.5.2 没有讲 SQLWARN）。
   - 测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run 和 Java），`tests/oracle` 的 `rawcut.cbl`（数据库和答案：run、编译和 Java）。
-- 字节数少于定长 `RAW` 或 `LONG RAW` 宿主变量的 RAW 是点 `USQ070`，在所有级别拒绝，因为没有页面说明宿主变量其余部分得到什么（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)；测试 `raw_shorter_than_a_fixed_raw_usq070` 和 `tests/oracle-refused` 的 `raw-shorter`）。
+- 字节数少于定长 `RAW` 或 `LONG RAW` 宿主变量的 RAW 或文本（例如 VARCHAR2 列给出的）是点 `USQ070`，在所有级别拒绝，因为没有页面说明宿主变量其余部分得到什么（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)；测试 `raw_shorter_than_a_fixed_raw_usq070` 和 `tests/oracle-refused` 的 `raw-shorter` 和 `raw-shorter-text`）。
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。
 

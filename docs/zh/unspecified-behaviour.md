@@ -685,12 +685,12 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`lob_read_only_and_unlocked`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认、`unguaranteed`、`measured`、先后顺序、源已无剩余、所有级别的拒绝、ROLLBACK、保存点、两个上下文、NLS_LANG 为 JAPANESE），`lob_lock_after_a_text_known_in_part_13_5`（同一文件），`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs），`lob_points_measured_usq060_usq061`（apps/cobaltite-cli/tests/oracle.rs：数据库、两种级别的应答、两者的 Java）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
-`USQ070`：RAW 的字节数少于 `EXEC SQL VAR ... IS RAW` 或 `LONG RAW` 的定长宿主变量。RAW 是“fixed-length binary data”，不经转换地取得（Pro\*COBOL Programmer's Guide 10.2，4-6，4-31 的 Table 4-9），但没有哪一页说明这时宿主变量其余部分得到什么；4-18 和 4-19 只讲更长的值。在所有级别都拒绝，在该宿主变量得到任何内容之前。
+`USQ070`：RAW 或文本（例如 VARCHAR2 列给出的）的字节数少于 `EXEC SQL VAR ... IS RAW` 或 `LONG RAW` 的定长宿主变量。RAW 是“fixed-length binary data”，不经转换地取得（Pro\*COBOL Programmer's Guide 10.2，4-6，4-31 的 Table 4-9），但没有哪一页说明这时宿主变量其余部分得到什么；4-18 和 4-19 只讲更长的值。在所有级别都拒绝，在该宿主变量得到任何内容之前。
 
 - 填写宿主变量的是 SQLLIB 而不是数据库，所以没有可以实测的允许来源（scope `SQL`），`unguaranteed` 也没有记录的选择。
 - 有 `[database]` 和 `connect` 时同样判定这个点：数据库给出字节，宿主变量得到什么由 Cobaltite 负责。
 - 更长的 RAW 不是点：它像文本一样被截断，设置 SQLWARN，指示变量得到其长度（[输入](using/input/sql.md#procobol-的-exec-sql-var-与-arraylen)）。
-- 测试：`raw_shorter_than_a_fixed_raw_usq070`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：RAW 和 LONG RAW，默认、`USQ070=unguaranteed` 和 `USQ=measured`），`apps/cobaltite-cli/tests/oracle-refused` 的 `raw-shorter`（数据库：run、编译和 Java），`sql_points_are_refused_at_every_level`（登记表）。
+- 测试：`raw_shorter_than_a_fixed_raw_usq070`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：RAW 和文本放入 RAW 和 LONG RAW，默认、`USQ070=unguaranteed` 和 `USQ=measured`），`apps/cobaltite-cli/tests/oracle-refused` 的 `raw-shorter` 和 `raw-shorter-text`（数据库：run、编译和 Java），`sql_points_are_refused_at_every_level`（登记表）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。

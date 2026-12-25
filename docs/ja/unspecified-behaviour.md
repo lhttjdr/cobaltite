@@ -686,12 +686,12 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`lob_read_only_and_unlocked`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`unguaranteed`、`measured`、順序、元に残りがないとき、どのレベルでも拒否するもの、ROLLBACK、セーブポイント、2 つのコンテキスト、NLS_LANG が JAPANESE）、`lob_lock_after_a_text_known_in_part_13_5`（同じファイル）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq060_usq061`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベルの応答、両方の Java）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ070`：`EXEC SQL VAR ... IS RAW` または `LONG RAW` の固定長のホスト変数より少ないバイトの RAW。RAW は「fixed-length binary data」で、変換なしで受け取ります（Pro\*COBOL Programmer's Guide 10.2、4-6、4-31 の Table 4-9）。しかしそのときホスト変数の残りが何になるかはどのページにも書かれていません。4-18 と 4-19 は長い値のことしか述べていません。どのレベルでも、そのホスト変数に何かが入る前に拒否します。
+`USQ070`：`EXEC SQL VAR ... IS RAW` または `LONG RAW` の固定長のホスト変数より少ないバイトの RAW またはテキスト（VARCHAR2 の列が返すものなど）。RAW は「fixed-length binary data」で、変換なしで受け取ります（Pro\*COBOL Programmer's Guide 10.2、4-6、4-31 の Table 4-9）。しかしそのときホスト変数の残りが何になるかはどのページにも書かれていません。4-18 と 4-19 は長い値のことしか述べていません。どのレベルでも、そのホスト変数に何かが入る前に拒否します。
 
 - ホスト変数を埋めるのはデータベースではなく SQLLIB なので、測定してよい情報源はなく（scope `SQL`）、`unguaranteed` の選択も記録されていません。
 - `[database]` と `connect` があるときもこの点を判定します。バイトはデータベースが返し、ホスト変数に何が入るかは Cobaltite の受け持ちです。
 - 長い RAW は点ではありません。テキストと同じく切り詰め、SQLWARN を立て、標識変数にその長さが入ります（[入力](using/input/sql.md#procobol-の-exec-sql-var-と-arraylen)）。
-- テスト：`raw_shorter_than_a_fixed_raw_usq070`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：RAW と LONG RAW、既定、`USQ070=unguaranteed`、`USQ=measured`）、`apps/cobaltite-cli/tests/oracle-refused` の `raw-shorter`（データベース：run、コンパイル、Java）、`sql_points_are_refused_at_every_level`（登録簿）。
+- テスト：`raw_shorter_than_a_fixed_raw_usq070`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：RAW とテキストを RAW と LONG RAW へ、既定、`USQ070=unguaranteed`、`USQ=measured`）、`apps/cobaltite-cli/tests/oracle-refused` の `raw-shorter` と `raw-shorter-text`（データベース：run、コンパイル、Java）、`sql_points_are_refused_at_every_level`（登録簿）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。

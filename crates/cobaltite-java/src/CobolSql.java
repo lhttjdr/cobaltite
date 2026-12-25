@@ -9365,6 +9365,12 @@ final class CobolSql {
             setPlace(h.value.length, whole(n));
         }
 
+        /** `Executing::raw_shorter`: the point USQ070, fewer bytes than a fixed RAW or LONG RAW host variable holds. */
+        Wrong rawShorter(String name, int n, int size, External e) {
+            return wrong(refusedAt("USQ070", "not supported: " + n + " bytes for " + name + ", which has " + size + " bytes of " + e.kind.written
+                    + ", as the Pro*COBOL Programmer's Guide (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19) does not tell what the rest of it gets"));
+        }
+
         /** `Executing::set_external_host`: into a host variable which EXEC SQL VAR gave an external datatype. */
         void setExternalHost(String name, Place p, External e, CobolDescription.Value given) {
             // A text of the database of a character type (`Value.chars`) is its bytes; for NUMBER, VARNUM and DATE, which have their own
@@ -9469,8 +9475,7 @@ final class CobolSql {
                 if (value.isBytes()) {
                     // Fewer bytes than a fixed RAW or LONG RAW holds: no page tells what the rest of it gets (`set_external_host`).
                     if (value.bytes.length < size && e.kind.isRaw()) {
-                        throw wrong(refusedAt("USQ070", "not supported: " + value.bytes.length + " bytes of a RAW for " + name + ", which has " + size + " bytes of "
-                                + e.kind.written + ", as the Pro*COBOL Programmer's Guide (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19) does not tell what the rest of it gets"));
+                        throw rawShorter(name, value.bytes.length, size, e);
                     }
                     if (value.bytes.length != size) {
                         throw wrong(name + " has " + size + " bytes, not " + value.bytes.length);
@@ -9480,6 +9485,10 @@ final class CobolSql {
                     byte[] data = text == null ? new byte[0] : text;
                     if (data.length > size) {
                         throw wrong(debug(value.isChars() ? shown(value.chars) : value.text) + " is too long for " + name + ", which has " + size + " bytes");
+                    }
+                    // A text or a column of characters of fewer bytes than a fixed RAW or LONG RAW: USQ070 too.
+                    if (data.length < size && e.kind.isRaw()) {
+                        throw rawShorter(name, data.length, size, e);
                     }
                     Arrays.fill(bytes, e.kind.isRaw() ? 0 : (byte) ' ');
                     System.arraycopy(data, 0, bytes, 0, data.length);

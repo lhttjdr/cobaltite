@@ -378,7 +378,7 @@ test = "apps/cobaltite-cli/tests/oracle.rs::lob_points_measured_usq060_usq061"
 name = "unspecified.sql.raw-shorter-than-fixed-raw"
 class = "unknown"
 scope = "SQL"
-what = "a RAW of fewer bytes than a fixed host variable of EXEC SQL VAR ... IS RAW or LONG RAW gets: what the rest of the host variable gets"
+what = "a RAW, a text or a column of characters of fewer bytes than a fixed host variable of EXEC SQL VAR ... IS RAW or LONG RAW: what the rest of the host variable gets"
 searched = "Pro*COBOL Programmer's Guide 10.2, 4-6 (RAW, LONG RAW: fixed-length binary data), Table 4-9 on 4-31, 4-18 and 4-19 (only a longer value); 23, 4.1.2.15; OCI Programmer's Guide 19c, Data Types (RAW, VARRAW); docs/evidence/sql.md, points of EXEC SQL (ledger T0518)"
 
 [retired]

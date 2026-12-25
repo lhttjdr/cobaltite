@@ -172,7 +172,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - ホスト変数より長い RAW（`VARRAW` や `LONG VARRAW` のデータ部、固定長の `RAW` や `LONG RAW`）は、入るバイトまで切り詰め、エラーにしません。SQLWARN0 と SQLWARN1 は 'W'、SQLSTATE は 01004 になり、標識変数には列の値の長さが入ります（10.2、4-18、4-19。DBMS=V7 または V8 では 7-4）。テキストと同じです（T0518）。
   - テキストと同じく拒否するもの：MODE=ORACLE で標識変数がないとき（4-20 と 5-5 が食い違う）、DBMS=V7 または V8 で標識変数の表がないホスト表（7-4 と 8.0.5 の 10-6 が食い違う）、そのようなバイトを返すブロック（26、6.1.3.2、6.5.2 は SQLWARN を述べていない）。
   - テスト：`crates/cobaltite-interp/tests/sql/cases.rs` の `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run と Java）、`tests/oracle` の `rawcut.cbl`（データベースと答え：run、コンパイル、Java）。
-- 固定長の `RAW` や `LONG RAW` のホスト変数より少ないバイトの RAW は点 `USQ070` で、どのレベルでも拒否します。ホスト変数の残りが何になるかをどのページも述べていないためです（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)。テスト `raw_shorter_than_a_fixed_raw_usq070` と `tests/oracle-refused` の `raw-shorter`）。
+- 固定長の `RAW` や `LONG RAW` のホスト変数より少ないバイトの RAW またはテキスト（VARCHAR2 の列が返すものなど）は点 `USQ070` で、どのレベルでも拒否します。ホスト変数の残りが何になるかをどのページも述べていないためです（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)。テスト `raw_shorter_than_a_fixed_raw_usq070` と `tests/oracle-refused` の `raw-shorter` と `raw-shorter-text`）。
 
 `EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。
 

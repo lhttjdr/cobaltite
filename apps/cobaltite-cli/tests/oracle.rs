@@ -459,6 +459,7 @@ const REFUSED_ALSO_IN_JAVA: &[&str] = &[
     "raw-descriptor-mixed",
     "raw-fetch-mixed",
     "raw-shorter",
+    "raw-shorter-text",
     "raw-variable-later",
     "raw-variable-mixed",
     "samecharset-number",
