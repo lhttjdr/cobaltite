@@ -212,11 +212,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
         crates/cobaltite-plsql/src/parser.rs; case "the alternative quoting mechanism" of tests/cases/blocks.toml) (T0475).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
-41. The length field of the DATA of ANSI dynamic SQL whose TYPE is VARCHAR (9), VARRAW (15), LONG VARCHAR (94) or
-    LONG VARRAW (95), from a `PIC X(n)` host variable, is still read high-order byte first, while EXEC SQL VAR and
-    Method 4 have it in the order of the machine, as SQLLIB reads it (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C;
-    [sql.md](using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)). The order has to reach `ansi_typed` of
-    cobaltite-description and `ansiTyped` of CobolSql.java at run time (T0445).
 44. The PL/SQL interpreter counts the bytes of a CHAR (and VARCHAR2) in AL32UTF8. With NLS_LANG and the database of
     `connect` in one other set (JA16SJIS for both, the production setup), a block which may give a CHARF host
     variable or table element a value is refused at every level, as the interpreter cannot give it the CHAR of the

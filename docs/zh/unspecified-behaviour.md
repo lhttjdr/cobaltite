@@ -579,11 +579,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
 
-`USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中。SQLLIB 按机器的字节序读长度字段（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明预编译器是否把这样的项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
+`USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中；以及 Method 4 中 `CALL "SQLADR"` 的缓冲区是以这样一个 2 或 4 字节的项开头的组。SQLLIB 按机器的字节序读长度字段（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明预编译器是否把这样的项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
 
 - `measured`：预编译器没有可实测的来源（scope `SQL`）。`unguaranteed`：没有登记值。
 - 用 COMP-5，或像附录 F 构建程序那样用 `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6），该项就是小端，程序可以运行（[sql.md](using/input/sql.md)）。
-- 测试：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：默认级别、`unguaranteed` 和 `measured`；BINARY、COMP-4、只占长度字段一部分的项，以及 `$SET MAKESYN "COMP-5" = "COMP"` 下的 COMP 长度项，后者可以运行）。
+- 测试：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：默认级别、`unguaranteed` 和 `measured`；BINARY、COMP-4、只占长度字段一部分的项，以及 `$SET MAKESYN "COMP-5" = "COMP"` 下的 COMP 长度项，后者可以运行）；`CALL "SQLADR"` 的缓冲区见 `oracle_method_4_length_fields`（同样三个级别）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order)。
 
 `USQ054`：EXEC SQL VAR 给出 VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的组，不是“按机器字节序的 2 或 4 字节二进制长度项后跟文本”：只有一个项、有三个或更多项、第一个项不是二进制项、字节数不同或不按机器字节序。指南只描述由长度字段和文本字段组成的组（Programmer's Guide 10.2，4-35；19c，4.1.2.11，GUID-98DB158D，以及 4.1.2.19，GUID-967EC0BE）。默认在程序运行之前拒绝，IBM 和 Micro Focus 规则下相同。

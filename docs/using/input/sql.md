@@ -186,7 +186,7 @@ The length field of `VARCHAR`, `VARRAW`, `LONG VARCHAR` and `LONG VARRAW` is rea
 - A host variable of `PIC X(n)` holds it in its first 2 or 4 bytes. A group holds it in its first item when that is a binary item of those bytes in the order of the machine: COMP with the rules of IBM, COMP-5 with those of Micro Focus, or COMP under `MAKESYN "COMP-5" = "COMP"`, with which Appendix F builds the programs (GUID-68A666E6). Any other group (one item, three or more, a first item which is not binary, or one of another size) is the point `USQ054`: the guides do not tell how SQLLIB takes it. It is refused by default; at `unguaranteed` the bytes of the group are taken as they are (`raw-bytes`), length field and text alike.
 - With little-endian rules a length field which is, or is in, a COMP, BINARY or COMP-4 item, which is big-endian there, is the point `USQ053`, refused at every level before the program runs: no manual tells whether the precompiler makes the item COMP-5, as `COMP-5=yes` does with "all COMP data items (if they are potential host variables)" (Getting Started for Windows 10.2, 2-2).
 - Tests: `var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` and `var_length_field_big_endian_usq053_guid_5ebbe48c` (with a COMP length item under `$SET MAKESYN "COMP-5" = "COMP"` and the rules of Micro Focus, which runs) and `var_group_of_another_shape_usq054` (the rules of IBM and of Micro Focus, at the default level, `measured` and `unguaranteed`) (sql/cases.rs, which the Java runtime runs too), and with a database `apps/cobaltite-cli/tests/oracle/varmf.cbl`.
-- Open: the DATA of ANSI dynamic SQL whose TYPE is 9, 15, 94 or 95 still has its length field high-order byte first ([todo](../../todo.md), item 41 of Pro\*COBOL).
+- The DATA of ANSI dynamic SQL whose TYPE is 9, 15, 94 or 95 has its length field in the same order (see "Descriptors of Pro*COBOL"; test `ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`, and `apps/cobaltite-cli/tests/oracle/ansivarmf.cbl` with a database).
 
 `EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12, 6-13): a statement uses that many elements, or fewer if the table is shorter.
 
@@ -458,6 +458,7 @@ The DATA of an item is converted by its TYPE as the codes of Table 11-2 (11-12) 
 
 - VARCHAR (9) and VARRAW (15) have a length field of two bytes before the data;
 - LONG VARCHAR (94) and LONG VARRAW (95) one of four;
+- that length field is in the byte order of the machine, as SQLLIB reads and writes it (19c, F.1.2, GUID-5EBBE48C), as with `EXEC SQL VAR` (see "EXEC SQL VAR and ARRAYLEN of Pro*COBOL"): the high-order byte first with the rules of IBM, the lowest first with those of Micro Focus, for DATA and REF DATA, sent and fetched, and by GET DESCRIPTOR. Tests: `ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` (sql/cases.rs, which the Java runtime runs too) and, with a database, `apps/cobaltite-cli/tests/oracle/ansivarmf.cbl`;
 - RAW (23) and LONG RAW (24) are the bytes as they are;
 - NUMBER (2) is the bytes of the internal format of Oracle (4-7), as with `EXEC SQL VAR ... IS NUMBER`: Table
   11-2 gives it `PIC X(n)`.
@@ -558,7 +559,7 @@ More of Method 4, as it is here:
 - The length fields of VARCHAR (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW (95) in such a buffer are read and written in the same byte order of the machine.
   - Note 2 of Table 11-2 (11-12): "Include the n-byte length field". Pro*COBOL declares it `PIC S9(4) COMP` (10.2, 4-21).
   - With `COMP-5=yes` the items which the precompiler generates are COMP-5, and with `COMP-5=no` "precompiled files generally do not run on Intel platforms" (Getting Started for Windows 10.2, 2-2). So SQLLIB reads the length field in the order of the machine.
-  - With the rules of Micro Focus the length field therefore has to be COMP-5. A buffer of `CALL "SQLADR"` which is a group beginning with a COMP, BINARY or COMP-4 item of 2 or 4 bytes is refused before the program runs, whatever it holds: read byte-swapped, 256 would be 1, and the manual does not tell what happens with `COMP-5=no`.
+  - With the rules of Micro Focus the length field therefore has to be COMP-5. A buffer of `CALL "SQLADR"` which is a group beginning with a COMP, BINARY or COMP-4 item of 2 or 4 bytes is refused before the program runs, whatever it holds: read byte-swapped, 256 would be 1, and the manual does not tell what happens with `COMP-5=no`. It is the point `USQ053`, as with EXEC SQL VAR, refused at every level (test `oracle_method_4_length_fields`, at the default level, `unguaranteed` and `measured`).
   - `PIC X(n) VARYING` makes its -LEN COMP here, as the option COMP5 is refused (see "COMP5 and FORMAT"), so under those rules a VARYING item given to `CALL "SQLADR"` is refused in the same way.
   - EXEC SQL VAR has its length field in the same order; there a COMP length field with little-endian rules is the point `USQ053` (see "EXEC SQL VAR and ARRAYLEN of Pro*COBOL").
 - A buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table 11-2 on 11-12): hexadecimal with the rules of IBM, binary with those of Micro Focus (`run.floating-point`).

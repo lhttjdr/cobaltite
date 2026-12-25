@@ -837,6 +837,8 @@ final class CobolSql {
     static final class AnsiDescriptor {
         boolean global;
         SqlText name;
+        /** `is_little`: the machine has the lowest byte first (run.byte-order); SQLLIB reads the length field of the DATA of TYPE 9, 15, 94 and 95 in the order of the machine (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C). */
+        boolean isLittle;
     }
 
     /** One item of `AnsiSet::Value`: the item, whether it is REF, and its host variable. */
@@ -1296,6 +1298,7 @@ final class CobolSql {
             AnsiDescriptor d = new AnsiDescriptor();
             d.global = bool(m.get("global"));
             d.name = text(m.get("name"));
+            d.isLittle = bool(m.get("is_little"));
             return d;
         }
 
@@ -7714,7 +7717,7 @@ final class CobolSql {
                 if (entry.data == null) {
                     throw ansiNotSet(what);
                 }
-                Host host = ansiTyped(o, entry.kind, entry.data.host());
+                Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
                 long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
                 out.add(sentKind((int) code, what));
             }
@@ -8068,7 +8071,8 @@ final class CobolSql {
             if (n < 0 || n > cap) {
                 throw wrong("the length field of " + m.name(p) + " is " + n + ", which is not from 0 to " + cap);
             }
-            return new CobolDescription.Pair<>(m.bytesPart(p, k, (int) n), cap);
+            // A length of 0 is the empty value, as in Rust; a reference modification of no characters is not one.
+            return new CobolDescription.Pair<>(n == 0 ? new byte[0] : m.bytesPart(p, k, (int) n), cap);
         }
 
         /** `Executing::host_values`: `rows`, how many of the tables are used. */
@@ -9722,18 +9726,18 @@ final class CobolSql {
                     return ok;
                 }
                 case "SetDescriptor" -> {
-                    ansiSet(s.oracle == null ? new OracleOptions() : s.oracle, key, ansiArea(key), a.set);
+                    ansiSet(s.oracle == null ? new OracleOptions() : s.oracle, key, ansiArea(key), a.set, a.descriptor.isLittle);
                     return ok;
                 }
                 case "GetDescriptor" -> {
-                    return ansiGet(s, key, ansiArea(key), a.get);
+                    return ansiGet(s, key, ansiArea(key), a.get, a.descriptor.isLittle);
                 }
                 default -> throw new IllegalStateException("it is a statement of a descriptor");
             }
         }
 
         /** `Executing::ansi_set`: what SET DESCRIPTOR sets. */
-        void ansiSet(OracleOptions o, AnsiKey key, AnsiArea area, AnsiSet set) {
+        void ansiSet(OracleOptions o, AnsiKey key, AnsiArea area, AnsiSet set, boolean isLittle) {
             if (set.count != null) {
                 long n = sqlNumber(set.count);
                 if (n < 0 || n > area.most) {
@@ -9773,7 +9777,7 @@ final class CobolSql {
                             entry.data = new AnsiData(m.kept(host), null);
                         } else {
                             // The values are taken as TYPE says, if it is set before DATA.
-                            Host typed = ansiTyped(o, entry.kind, host);
+                            Host typed = ansiTyped(o, entry.kind, host, isLittle);
                             List<String> values = new ArrayList<>();
                             for (long at = 1; at <= count; at++) {
                                 values.add(descriptorValue(ansiSent(o, entry.kind, typed).occurrence(at)));
@@ -9799,7 +9803,7 @@ final class CobolSql {
         }
 
         /** `Executing::ansi_get`: what GET DESCRIPTOR gets, and how the statement ends. */
-        Result2 ansiGet(Sql s, AnsiKey key, AnsiArea area, AnsiGet get) {
+        Result2 ansiGet(Sql s, AnsiKey key, AnsiArea area, AnsiGet get, boolean isLittle) {
             OracleOptions o = s.oracle == null ? new OracleOptions() : s.oracle;
             Result2 ok = new Result2();
             if (get.count != null) {
@@ -9833,7 +9837,7 @@ final class CobolSql {
                     Host h = host.occurs != null ? host.occurrence(at) : host;
                     String name = count > 1 ? "GET DESCRIPTOR " + key.name() + " VALUE " + n + " " + ansiItemName(item) + " of the element " + at : "GET DESCRIPTOR " + key.name() + " VALUE " + n + " " + ansiItemName(item);
                     AnsiFetched fetched = at - 1 < entry.fetched.size() ? entry.fetched.get((int) (at - 1)) : null;
-                    Result2 r = ansiGetItem(s, o, entry, item, h, fetched, asksIndicator, name);
+                    Result2 r = ansiGetItem(s, o, entry, item, h, fetched, asksIndicator, name, isLittle);
                     if (r != null) {
                         return r;
                     }
@@ -9843,7 +9847,7 @@ final class CobolSql {
         }
 
         /** `Executing::ansi_get_item`: what GET DESCRIPTOR gets for one element of an item. Not null if the statement ends so. */
-        Result2 ansiGetItem(Sql s, OracleOptions o, AnsiEntry entry, String item, Host host, AnsiFetched fetched, boolean asksIndicator, String what) {
+        Result2 ansiGetItem(Sql s, OracleOptions o, AnsiEntry entry, String item, Host host, AnsiFetched fetched, boolean asksIndicator, String what, boolean isLittle) {
             switch (item) {
                 case "Type", "Length", "OctetLength", "Precision", "Scale", "Nullable", "NationalCharacter", "InternalLength" -> {
                     Long v = switch (item) {
@@ -9911,7 +9915,7 @@ final class CobolSql {
                             }
                             return null;
                         }
-                        Host typed = ansiTyped(o, entry.kind, host);
+                        Host typed = ansiTyped(o, entry.kind, host, isLittle);
                         ansiExternal(o, what, typed, entry);
                         setHost(typed, asReceived(typed, fetched.value()));
                     }
@@ -9933,9 +9937,11 @@ final class CobolSql {
         /**
          * `Executing::ansi_typed`: the host variable of the DATA of an item, with the external datatype which its TYPE
          * gives it, where that has a format of bytes which PIC X(n) can hold (Pro*COBOL Programmer's Guide 10.2, 4-6 to
-         * 4-8, Table 11-2 on 11-12). Others are as they were.
+         * 4-8, Table 11-2 on 11-12). Others are as they were. `isLittle`: the order of the bytes of the machine
+         * (`AnsiDescriptor::is_little`), in which SQLLIB reads the length field of 9, 15, 94 and 95 (19c, F.1.2,
+         * GUID-5EBBE48C).
          */
-        Host ansiTyped(OracleOptions o, Integer kind, Host host) {
+        Host ansiTyped(OracleOptions o, Integer kind, Host host, boolean isLittle) {
             if (!host.value.isItem() || host.external != null || m.kind(host.value.item).is != CobolDescription.Kind.Is.TEXT) {
                 return host;
             }
@@ -9960,9 +9966,12 @@ final class CobolSql {
             if (external == null) {
                 return host;
             }
+            // The length field of 9, 15, 94 and 95 in the order of the bytes of the machine (19c, F.1.2, GUID-5EBBE48C).
+            boolean littlePrefix = external.varying() != null && isLittle;
             Host h = host.copy();
             h.external = new External();
             h.external.kind = external;
+            h.external.littlePrefix = littlePrefix;
             return h;
         }
 
@@ -10184,7 +10193,7 @@ final class CobolSql {
                 if (entry.data == null) {
                     throw ansiNotSet(what);
                 }
-                Host host = ansiTyped(o, entry.kind, entry.data.host());
+                Host host = ansiTyped(o, entry.kind, entry.data.host(), s.usingAnsi.isLittle);
                 ansiExternal(o, what, host.occurrence(1), entry);
                 long count;
                 if (rows != null) {
@@ -10253,7 +10262,7 @@ final class CobolSql {
                     entry.fits(array == null ? 1 : array, what);
                     continue;
                 }
-                Host host = ansiTyped(o, entry.kind, entry.data.host());
+                Host host = ansiTyped(o, entry.kind, entry.data.host(), s.intoAnsi.isLittle);
                 kinds.add(ansiExternal(o, what, host.occurrence(1), entry));
                 entry.fits(array == null ? 1 : array, what);
             }
@@ -10305,7 +10314,7 @@ final class CobolSql {
                                 setPlace(ansiPlace(entry.returnedLength, at), ansiNumber(returnedLength));
                             }
                             if (entry.data != null && entry.data.values() == null) {
-                                Host h = ansiTyped(o, entry.kind, entry.data.host()).occurrence(at);
+                                Host h = ansiTyped(o, entry.kind, entry.data.host(), s.intoAnsi.isLittle).occurrence(at);
                                 CobolDescription.Value got = asReceived(h, v);
                                 long indicated;
                                 CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, got, array != null, false);

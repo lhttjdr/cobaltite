@@ -5561,7 +5561,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::SetDescriptor { name, set } => {
                 let key = self.ansi_key(name)?;
                 let mut area = self.ansi_area(&key)?;
-                let r = self.ansi_set(s.oracle.unwrap_or_default(), &key, &mut area, set);
+                let r = self.ansi_set(s.oracle.unwrap_or_default(), &key, &mut area, set, name.is_little);
                 self.session.descriptors.insert(key, area);
                 r?;
                 Ok(ok)
@@ -5569,7 +5569,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::GetDescriptor { name, get } => {
                 let key = self.ansi_key(name)?;
                 let area = self.ansi_area(&key)?;
-                let r = self.ansi_get(s, &key, &area, get);
+                let r = self.ansi_get(s, &key, &area, get, name.is_little);
                 self.session.descriptors.insert(key, area);
                 r
             }
@@ -5589,7 +5589,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(Host { value, indicator, ..h.clone() })
     }
 
-    fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>) -> Done<()> {
+    fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>, is_little: bool) -> Done<()> {
         match set {
             AnsiSet::Count(number) => {
                 let n = self.sql_number(number)?;
@@ -5627,7 +5627,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 AnsiData::Ref(host.clone())
                             } else {
                                 // The values are taken as TYPE says, if it is set before DATA.
-                                let typed = self.ansi_typed(o, entry.kind, host);
+                                let typed = self.ansi_typed(o, entry.kind, host, is_little);
                                 let mut values = Vec::new();
                                 for at in 1..=count {
                                     values.push(self.descriptor_value(&self.ansi_sent(o, entry.kind, &typed).occurrence(at))?);
@@ -5656,7 +5656,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// What GET DESCRIPTOR gets, and how the statement ends.
-    fn ansi_get(&mut self, s: &Sql<M::Place>, key: &(Option<usize>, String), area: &AnsiArea<M::Place>, get: &AnsiGet<M::Place>) -> Done<Result2> {
+    fn ansi_get(&mut self, s: &Sql<M::Place>, key: &(Option<usize>, String), area: &AnsiArea<M::Place>, get: &AnsiGet<M::Place>, is_little: bool) -> Done<Result2> {
         let o = s.oracle.unwrap_or_default();
         let ok = Result2::default();
         match get {
@@ -5689,7 +5689,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     for at in 1..=count {
                         let h = if host.occurs.is_some() { host.occurrence(at) } else { host.clone() };
                         let name = if count > 1 { format!("GET DESCRIPTOR {} VALUE {n} {} of the element {at}", key.1, ansi_item_name(*item)) } else { format!("GET DESCRIPTOR {} VALUE {n} {}", key.1, ansi_item_name(*item)) };
-                        if let Some(r) = self.ansi_get_item(s, o, entry, *item, &h, entry.fetched.get(at as usize - 1), asks_indicator, &name)? {
+                        if let Some(r) = self.ansi_get_item(s, o, entry, *item, &h, entry.fetched.get(at as usize - 1), asks_indicator, &name, is_little)? {
                             return Ok(r);
                         }
                     }
@@ -5701,7 +5701,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What GET DESCRIPTOR gets for one element of an item. `Some` if the statement ends so.
     #[allow(clippy::too_many_arguments)]
-    fn ansi_get_item(&mut self, s: &Sql<M::Place>, o: OracleOptions, entry: &AnsiEntry<M::Place>, item: AnsiItem, host: &Host<M::Place>, fetched: Option<&Fetched>, asks_indicator: bool, what: &str) -> Done<Option<Result2>> {
+    fn ansi_get_item(&mut self, s: &Sql<M::Place>, o: OracleOptions, entry: &AnsiEntry<M::Place>, item: AnsiItem, host: &Host<M::Place>, fetched: Option<&Fetched>, asks_indicator: bool, what: &str, is_little: bool) -> Done<Option<Result2>> {
         let number = |v: Option<i64>| v.map(ansi_number).ok_or_else(|| ansi_not_set(what));
         match item {
             AnsiItem::Type => {
@@ -5785,7 +5785,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                         return Ok(None);
                     }
-                    let host = &self.ansi_typed(o, entry.kind, host);
+                    let host = &self.ansi_typed(o, entry.kind, host, is_little);
                     self.ansi_external(o, what, host, entry)?;
                     self.set_host(host, &self.as_received(host, value)?)?;
                 }
@@ -5814,7 +5814,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// (23) and LONG RAW (24) as they are (Pro*COBOL Programmer's Guide 10.2, 4-6 to 4-8, Table 11-2
     /// on 11-12), DATE (12) in its 7 bytes (4-4, Table 4-3) and ROWID (11) as its text (4-6). It is
     /// then converted as EXEC SQL VAR would have it (4-34). Others are as they were.
-    fn ansi_typed(&self, o: OracleOptions, kind: Option<i32>, host: &Host<M::Place>) -> Host<M::Place> {
+    /// `is_little`: the order of the bytes of the machine (`AnsiDescriptor::is_little`), in which SQLLIB
+    /// reads and writes the length field of 9, 15, 94 and 95: "Oracle libraries expect binary numbers to
+    /// be stored in Little Endian format (machine format)" (Pro*COBOL Programmer's Guide 19c, F.1.2,
+    /// GUID-5EBBE48C).
+    fn ansi_typed(&self, o: OracleOptions, kind: Option<i32>, host: &Host<M::Place>, is_little: bool) -> Host<M::Place> {
         let HostValue::Item(p) = &host.value else { return host.clone() };
         if host.external.is_some() || !matches!(self.m.kind(p), Kind::Text) {
             return host.clone();
@@ -5835,7 +5839,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Some(95) => ExternalType::LongVarraw,
             _ => return host.clone(),
         };
-        Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None, little_prefix: false }), ..host.clone() }
+        let little_prefix = external.varying().is_some() && is_little;
+        Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None, little_prefix }), ..host.clone() }
     }
 
     /// The host variable of a descriptor as its value is sent: `host` of [`Self::ansi_typed`], and a
@@ -6025,7 +6030,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let host = match data {
                 AnsiData::Value(h, _) | AnsiData::Ref(h) => h,
             };
-            let host = &self.ansi_typed(o, entry.kind, host);
+            let host = &self.ansi_typed(o, entry.kind, host, d.is_little);
             self.ansi_external(o, &what, &host.occurrence(1), entry)?;
             let count = match rows {
                 Some(a) => {
@@ -6103,7 +6108,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     continue;
                 };
-                let host = &self.ansi_typed(o, entry.kind, host);
+                let host = &self.ansi_typed(o, entry.kind, host, d.is_little);
                 kinds.push(self.ansi_external(o, &what, &host.occurrence(1), entry)?);
                 match array {
                     Some(a) => entry.fits(a, &what)?,
@@ -6163,7 +6168,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 self.set_place(&p, &ansi_number(n))?;
                             }
                             if let Some(AnsiData::Ref(h)) = &entry.data {
-                                let h = self.ansi_typed(o, entry.kind, h).occurrence(at);
+                                let h = self.ansi_typed(o, entry.kind, h, d.is_little).occurrence(at);
                                 let v = &self.as_received(&h, v)?;
                                 let indicated = match self.fitted(s, &h, v, array.is_some(), false)? {
                                     Some((cut, length)) => {

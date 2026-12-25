@@ -1057,7 +1057,9 @@ impl Lowerer<'_> {
                 None => return unsupported(&name),
             },
         };
-        Ok(AnsiDescriptor { global, name })
+        // The length field of the DATA of TYPE 9, 15, 94 and 95 in the order of the machine (19c, F.1.2,
+        // GUID-5EBBE48C); no program is lowered without a rule for it (run.byte-order).
+        Ok(AnsiDescriptor { global, name, is_little: self.rules.is_little_endian })
     }
 
     /// WITH MAX of ALLOCATE DESCRIPTOR: an integer constant from 0 to 64K, 100 without it
@@ -1540,7 +1542,8 @@ impl Lowerer<'_> {
     /// (95) are, is refused, whatever its length holds. SQLLIB reads those length fields in the
     /// order of the bytes of the machine (see `OracleSqlda::is_little`), and a COMP one is
     /// big-endian here: with `COMP-5=no` "precompiled files generally do not run on Intel
-    /// platforms" (Getting Started for Windows 10.2, 2-2), so what happens is not told.
+    /// platforms" (Getting Started for Windows 10.2, 2-2), so what happens is not told: the point
+    /// USQ053, as with EXEC SQL VAR (`var_length_field`; 19c, F.1.2, GUID-5EBBE48C).
     pub(crate) fn sqladr_buffer(&self, arguments: &[Argument], s: &Rc<Tree>) -> Result<()> {
         if self.oracle.is_none() || !self.rules.is_little_endian {
             return Ok(());
@@ -1553,14 +1556,17 @@ impl Lowerer<'_> {
         }
         let size = items[first].layout.map(|l| l.size).unwrap_or(0);
         if first != id && items[first].usage == Usage::Binary && matches!(size, 2 | 4) {
-            return error(
-                s,
-                format!(
-                    "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, SQLLIB reads it in the order of the bytes of the machine, which needs COMP-5; with COMP-5=no \"precompiled files generally do not run on Intel platforms\" (Pro*COBOL Getting Started for Windows 10.2, 2-2)",
-                    items[id].name.as_deref().unwrap_or("FILLER"),
-                    items[first].name.as_deref().unwrap_or("FILLER")
-                ),
+            let place = format!(
+                "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, SQLLIB reads it in the order of the bytes of the machine, \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), which needs COMP-5; with COMP-5=no \"precompiled files generally do not run on Intel platforms\" (Pro*COBOL Getting Started for Windows 10.2, 2-2)",
+                items[id].name.as_deref().unwrap_or("FILLER"),
+                items[first].name.as_deref().unwrap_or("FILLER")
             );
+            // The point USQ053, as the length field of EXEC SQL VAR in such an item (`var_length_field`).
+            return match self.decide("USQ053", &place) {
+                Err(text) => error(s, text),
+                // USQ053 has no value, so no level accepts it: only a value added to the registry without code here.
+                Ok(value) => error(s, format!("{place} (USQ053: the value {value} cannot be taken here, which is a defect of Cobaltite)")),
+            };
         }
         Ok(())
     }

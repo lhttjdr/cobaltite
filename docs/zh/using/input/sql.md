@@ -158,7 +158,7 @@ rows = [["SMITH"]]
 - `PIC X(n)` 的宿主变量把它放在开头的 2 或 4 字节。组的第一个项如果是这么多字节、按机器字节序的二进制项，长度字段就是它：IBM 规则下是 COMP，Micro Focus 规则下是 COMP-5，或在 `MAKESYN "COMP-5" = "COMP"` 下的 COMP（附录 F 用它构建程序，GUID-68A666E6）。其他的组（只有一个项、有三个或更多项、第一个项不是二进制项或字节数不同）属于点 `USQ054`：指南没有说明 SQLLIB 如何处理它。默认拒绝；在 `unguaranteed` 下按组的字节原样处理（`raw-bytes`），长度字段和文本都是如此。
 - 在小端规则下，长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中时，属于点 `USQ053`，在所有级别下都在程序运行之前被拒绝：没有手册说明预编译器是否把该项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。
 - 测试：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` 和 `var_length_field_big_endian_usq053_guid_5ebbe48c`（含 Micro Focus 规则下 `$SET MAKESYN "COMP-5" = "COMP"` 的 COMP 长度项，可以运行）和 `var_group_of_another_shape_usq054`（IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）（sql/cases.rs，Java 运行时也运行它们），以及连接数据库的 `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
-- 未完成：ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 DATA，其长度字段仍是高位字节在前（[todo](../../../todo.md)，Pro\*COBOL 第 41 项）。
+- ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 DATA，其长度字段也按同样的顺序（见“Pro*COBOL 的描述符”；测试 `ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`，以及连接数据库的 `apps/cobaltite-cli/tests/oracle/ansivarmf.cbl`）。
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。
 
@@ -345,6 +345,7 @@ columns = [
 
 - VARCHAR（9）和 VARRAW（15）在数据前有 2 字节的长度字段；
 - LONG VARCHAR（94）和 LONG VARRAW（95）有 4 字节的；
+- 这个长度字段按机器的字节序存放，与 SQLLIB 的读写相同（19c，F.1.2，GUID-5EBBE48C），也与 `EXEC SQL VAR` 相同（见“Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN”）：IBM 规则下高位字节在前，Micro Focus 规则下低位字节在前；DATA 与 REF DATA、发送与取回、以及 GET DESCRIPTOR 都如此。测试：`ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`（sql/cases.rs，Java 运行时也运行），以及连接数据库的 `apps/cobaltite-cli/tests/oracle/ansivarmf.cbl`；
 - RAW（23）和 LONG RAW（24）则是原样的字节；
 - NUMBER（2）是 Oracle 内部格式的字节（4-7），与 `EXEC SQL VAR ... IS NUMBER` 相同：Table 11-2 给它的是 `PIC X(n)`。
 
@@ -400,7 +401,7 @@ Method 4 在这里的其他做法：
 - 这类缓冲区中 VARCHAR (9)、VARRAW (15)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的长度字段，同样按机器的字节序读写。
   - Table 11-2（11-12）的注 2："Include the n-byte length field"。Pro*COBOL 把它声明为 `PIC S9(4) COMP`（10.2，4-21）。
   - `COMP-5=yes` 时预编译器生成的项都是 COMP-5；`COMP-5=no` 时 "precompiled files generally do not run on Intel platforms"（Getting Started for Windows 10.2，2-2）。所以 SQLLIB 按机器的字节序读长度字段。
-  - 因此在 Micro Focus 规则下长度字段必须是 COMP-5。`CALL "SQLADR"` 的缓冲区如果是以 2 或 4 字节的 COMP、BINARY 或 COMP-4 项开头的组，不论其中存着什么，都在程序运行之前被拒绝：按字节交换读取时 256 会变成 1，而手册没有说明 `COMP-5=no` 时会怎样。
+  - 因此在 Micro Focus 规则下长度字段必须是 COMP-5。`CALL "SQLADR"` 的缓冲区如果是以 2 或 4 字节的 COMP、BINARY 或 COMP-4 项开头的组，不论其中存着什么，都在程序运行之前被拒绝：按字节交换读取时 256 会变成 1，而手册没有说明 `COMP-5=no` 时会怎样。这是点 `USQ053`，与 EXEC SQL VAR 相同，在所有级别下都被拒绝（测试 `oracle_method_4_length_fields`：默认级别、`unguaranteed` 和 `measured`）。
   - 这里 `PIC X(n) VARYING` 的 -LEN 是 COMP，因为 COMP5 选项被拒绝（见“COMP5 与 FORMAT”），所以在这些规则下交给 `CALL "SQLADR"` 的 VARYING 项同样被拒绝。
   - EXEC SQL VAR 的长度字段也按这个字节序；在小端规则下 COMP 的长度字段是点 `USQ053`（见“Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN”）。
 - FLOAT (4) 的缓冲区是程序的 COMP-1 或 COMP-2（Table 11-2，11-12）：IBM 规则下是十六进制浮点，Micro Focus 规则下是二进制浮点（`run.floating-point`）。
