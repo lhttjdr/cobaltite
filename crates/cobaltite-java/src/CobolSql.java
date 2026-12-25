@@ -9769,7 +9769,7 @@ final class CobolSql {
                 return 0L;
             }
             if (ending.fromDatabase && ending.offsetRewritten != null && reads) {
-                throw wrong("not supported in Java yet: the program looks at SQLERRD(5) after " + text + ", which failed with an error of the database, whose"
+                return offsetUnknown("not supported in Java yet: the program looks at SQLERRD(5) after " + text + ", which failed with an error of the database, whose"
                         + " offset counts in the text which the Java runtime sent, which is not Cobaltite's own, as " + ending.offsetRewritten);
             }
             if (ending.fromDatabase) {
@@ -9777,26 +9777,36 @@ final class CobolSql {
                         + " no offset of a parse error (one of SQLLIB, of host tables or of the interpreter of PL/SQL), so that what Oracle"
                         + " stores there is not known (" + page + ")", 0);
             }
+            // An answer without `parse-offset`: a defect of the description where the program looks at SQLERRD(5).
+            String why = "the program uses SQLERRD(5), so the description of the input needs `parse-offset` for " + text + ", which ended with the SQLCODE " + ending.code + " (" + page + ")";
             if (reads) {
-                throw wrong("the program uses SQLERRD(5), so the description of the input needs `parse-offset` for " + text + ", which ended with the SQLCODE " + ending.code + " (" + page + ")");
+                throw wrong(why);
             }
-            return null;
+            return offsetUnknown(why);
         }
 
-        /** The decision at the point USQ076 (`parse_offset`): `value` where it is accepted, null where the program does not look at SQLERRD(5). */
+        /** The decision at the point USQ076 (`parse_offset`): `value` where it is accepted, null (with `unknownOffset`) where it is refused. */
         private Long offsetPoint(boolean reads, String place, long value) {
-            if (!reads) {
-                return null;
-            }
             Unspecified.Decision d = decide("USQ076");
             if (d == null) {
                 throw wrong(refusedAt("USQ076", place));
             }
             if (!d.accepted) {
-                throw wrong(place + " (" + d.text + ")");
+                return offsetUnknown(place + " (" + d.text + ")");
             }
-            noted(d);
+            // Accepted where the program does not look at it: nothing to warn about.
+            if (reads) {
+                noted(d);
+            }
             return value;
+        }
+
+        /** Why SQLERRD(5) is not known after the statement (`Offset::Unknown`), for `tell`. */
+        private String unknownOffset;
+
+        private Long offsetUnknown(String why) {
+            unknownOffset = why;
+            return null;
         }
 
         /** `Executing::tell`: tells the program how a statement ended. `what` is its text. */
@@ -9863,9 +9873,14 @@ final class CobolSql {
                 }
             }
             if (area.offset != null) {
+                unknownOffset = null;
                 Long n = parseOffset(ending, s);
                 if (n != null) {
                     setPlace(area.offset, whole(n));
+                } else if (uses.offset) {
+                    // Ends the program where it looks at it, also through the SQLCA as a whole. A program which does not look at it
+                    // can leave it as it is: marked, other statements which can use any storage (OPEN of a file) would end.
+                    oracaNotKnown(List.of(area.offset), uses.offset, unknownOffset);
                 }
             }
             if (area.message != null) {

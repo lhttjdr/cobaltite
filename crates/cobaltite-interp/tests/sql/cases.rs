@@ -3798,11 +3798,17 @@ fn sqlerrd5_parse_error_offset_8_3_3_4_usq076() {
             };
             let e = result.unwrap_err();
             let place = format!("not supported: the program looks at SQLERRD(5) after {which}, of which the guide does not say whether Oracle parses it");
-            assert!(e.contains(&place) && e.contains("10.2, 8-20") && e.ends_with(&unspecified_text("USQ076", level)), "{statement} {level:?}: {e}");
+            assert!(e.contains(&place) && e.contains("10.2, 8-20") && e.contains(&unspecified_text("USQ076", level)), "{statement} {level:?}: {e}");
         }
         let (out, result, _) = with_unspecified("USQ076=unguaranteed", || outcome_for(&fetch, &program, true));
         assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{statement}");
     }
+    // Refused, SQLERRD(5) is not known after the statement: the program goes on, and ends where it looks at it.
+    let program = source("SQL{COMMIT}. DISPLAY 'AFTER'. DISPLAY SQLERRD(5). DISPLAY 'NOT REACHED'.");
+    let (out, result, _) = outcome_for(&fetch, &program, true);
+    let e = result.unwrap_err();
+    assert_eq!(out, "AFTER\n", "{e}");
+    assert!(e.contains("not supported: the program looks at SQLERRD(5) after COMMIT") && e.contains(&unspecified_text("USQ076", None)), "{e}");
     // OPEN is parsed: 0. Only giving SQLERRD(5) a value is no look at it: FETCH leaves it as it is.
     let program = source("SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. MOVE 7 TO SQLERRD(5). SQL{OPEN C1}. DISPLAY SQLERRD(5).");
     let (out, result, _) = outcome_for(&fetch, &program, true);
@@ -3810,6 +3816,29 @@ fn sqlerrd5_parse_error_offset_8_3_3_4_usq076() {
     let program = source("SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. MOVE 7 TO SQLERRD(5). SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.");
     let (out, result, _) = outcome_for(&fetch, &program, true);
     assert_eq!((out.as_str(), result), ("A    \n", Ok(0)));
+}
+
+/// SQLERRD(5) not known after a statement (USQ076, Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7), looked at through the
+/// SQLCA as a whole: MOVE SQLCA, then the copy.
+#[test]
+fn sqlerrd5_through_the_sqlca_8_3_3_4_usq076() {
+    let fetch = "other-sql = { sqlcode = 0 }\n";
+    // Also through the SQLCA as a whole, without the name SQLERRD: MOVE SQLCA and a look at the copy end the program
+    // (the interpreter moves what is not known on and ends at the DISPLAY of the copy).
+    let program = source("SQL{COMMIT}. DISPLAY 'BEFORE'. MOVE SQLCA TO SAVE-SQLCA. DISPLAY SAVE-SQLCA.")
+        .replace("PROCEDURE DIVISION.", "01 SAVE-SQLCA PIC X(136).\nPROCEDURE DIVISION.");
+    for level in [None, Some("measured")] {
+        let run = || outcome_for(fetch, &program, true);
+        let (out, result, _) = match level {
+            Some(level) => with_unspecified(level, run),
+            None => run(),
+        };
+        let e = result.unwrap_err();
+        assert_eq!(out, "BEFORE\n", "{level:?}: {e}");
+        assert!(e.contains("not supported: the program looks at SQLERRD(5) after COMMIT") && e.contains(&unspecified_text("USQ076", level)), "{level:?}: {e}");
+    }
+    let (_, result, _) = with_unspecified("USQ076=unguaranteed", || outcome_for(fetch, &program, true));
+    assert_eq!(result, Ok(0));
 }
 
 /// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.

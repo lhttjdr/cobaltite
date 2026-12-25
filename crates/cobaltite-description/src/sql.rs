@@ -1288,6 +1288,13 @@ impl<M: Memory> Executing<'_, '_, M> {
     }
 }
 
+/// What SQLERRD(5) has after a statement (`Executing::parse_offset`).
+enum Offset {
+    Set(u32),
+    /// Not known, with why: the program ends where it looks at it.
+    Unknown(String),
+}
+
 /// The text of a place which refuses at a point of behaviour no manual settles, with what the
 /// registry adds: its code, class, the search and how the user could accept it. For the points
 /// whose place takes no value (no `values` in `unspecified/sql.toml`): a point which got one
@@ -4915,8 +4922,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// error, `parse-offset` of an answer, and the offset of the database where it counts in the statement as the program
     /// has it (its text went as it is, in ASCII; or 0, where the text which went starts as the statement does).
     ///
-    /// The guides leave open, the point USQ076, decided only where the program looks at SQLERRD(5)
-    /// (`AreasUse::offset`; where it does not, SQLERRD(5) is left as it is):
+    /// The guides leave open, the point USQ076. Refused, SQLERRD(5) is not known after the statement, and the program
+    /// ends where it looks at it, also through the SQLCA as a whole (a compiled program, which cannot keep it apart,
+    /// ends at the statement if it looks at SQLERRD(5) or the SQLCA: `AreasUse::offset`). Accepted, the warning is
+    /// counted only where the program looks at them:
     /// - the offset of the database in another text, as where host variables went as bind variables: the guide counts
     ///   in "the SQL statement", and the text which the precompiler gives Oracle is in no guide;
     /// - a statement which Oracle may not parse: "Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"
@@ -4925,7 +4934,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     ///   or of the interpreter of PL/SQL.
     ///
     /// `unguaranteed` takes the offset which the database gave, and 0 where it gave none.
-    fn parse_offset(&self, ending: &Ending, s: &Sql<M::Place>) -> Done<Option<u32>> {
+    fn parse_offset(&self, ending: &Ending, s: &Sql<M::Place>) -> Done<Offset> {
         let reads = self.program.uses.offset;
         let text = short(&s.text);
         let page = "Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7";
@@ -4934,15 +4943,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             s.action,
             SqlAction::Execute | SqlAction::Call | SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. }
         ) && !matches!(first.as_str(), "CONNECT" | "COMMIT" | "ROLLBACK" | "REQUEST");
-        let point = |place: String, value: u32| -> Done<Option<u32>> {
-            if !reads {
-                return Ok(None);
-            }
+        let point = |place: String, value: u32| -> Done<Offset> {
             match self.decide("USQ076") {
                 Err(defect) => wrong(format!("{place} ({defect})")),
+                Ok(Decision::Refuse(r)) => Ok(Offset::Unknown(r.with(&place))),
+                // Accepted where the program does not look at it: nothing to warn about.
+                Ok(_) if !reads => Ok(Offset::Set(value)),
                 Ok(d) => match d.noted() {
-                    Ok(_) => Ok(Some(value)),
-                    Err(r) => wrong(r.with(&place)),
+                    Ok(_) => Ok(Offset::Set(value)),
+                    Err(r) => Ok(Offset::Unknown(r.with(&place))),
                 },
             }
         };
@@ -4951,11 +4960,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (Some(n), None) if ending.code >= 0 && n != 0 => {
                 wrong(format!("the answer gives parse-offset {n}, but the statement ends without an error, after which SQLERRD(5) is 0 ({page}): {text}"))
             }
-            (Some(n), None) => Ok(Some(n)),
+            (Some(n), None) => Ok(Offset::Set(n)),
             (Some(n), Some(sent)) => {
                 let statement = self.parsed.as_deref().unwrap_or_default();
                 if sent == statement && sent.is_ascii() || n == 0 && sent.chars().next() == statement.chars().next() {
-                    return Ok(Some(n));
+                    return Ok(Offset::Set(n));
                 }
                 point(
                     format!(
@@ -4975,7 +4984,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 ),
                 0,
             ),
-            (None, _) if ending.code >= 0 => Ok(Some(0)),
+            (None, _) if ending.code >= 0 => Ok(Offset::Set(0)),
             (None, _) if ending.from_database => point(
                 format!(
                     "not supported: the program looks at SQLERRD(5) after {text}, which failed with an error for which the database gave \
@@ -4984,11 +4993,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 ),
                 0,
             ),
-            (None, _) if reads => wrong(format!(
-                "the program uses SQLERRD(5), so the description of the input needs `parse-offset` for {text}, which ended with the SQLCODE {} ({page})",
-                ending.code
-            )),
-            (None, _) => Ok(None),
+            // An answer without `parse-offset`: a defect of the description where the program looks at SQLERRD(5).
+            (None, _) => {
+                let why = format!(
+                    "the program uses SQLERRD(5), so the description of the input needs `parse-offset` for {text}, which ended with the SQLCODE {} ({page})",
+                    ending.code
+                );
+                match reads {
+                    true => wrong(why),
+                    false => Ok(Offset::Unknown(why)),
+                }
+            }
         }
     }
 
@@ -5081,8 +5096,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         if let Some(p) = &area.offset {
-            if let Some(n) = self.parse_offset(ending, s)? {
-                self.set_place(p, &Value::Number(Decimal::new(n as i128, 0)))?;
+            match self.parse_offset(ending, s)? {
+                Offset::Set(n) => self.set_place(p, &Value::Number(Decimal::new(n as i128, 0)))?,
+                // Ends the program where it looks at it, also through the SQLCA as a whole. A program which does not look at it
+                // can leave it as it is: marked, other statements which can use any storage (OPEN of a file) would end.
+                Offset::Unknown(why) if uses.offset => self.oraca_not_known(&[p], uses.offset, &why)?,
+                Offset::Unknown(_) => {}
             }
         }
         if let Some((length_place, text)) = &area.message {

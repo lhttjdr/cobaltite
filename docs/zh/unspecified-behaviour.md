@@ -699,7 +699,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`sql_points_are_refused_at_every_level`（crates/cobaltite-rules）、`prepared_at_another_connection_through_odbc_usq065`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：OPEN 和 EXECUTE，默认和 `unguaranteed`；在 PREPARE 的连接上两者都运行）。
 - 搜索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
-`USQ076`：Pro*COBOL 程序查看 SQLERRD(5)（解析错误的偏移），而手册没有确定其中的值。手册在 "the SQL statement" 中计算偏移，并规定没有解析错误的语句之后为 0（Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8）。凡是这能确定的地方，Cobaltite 都设置 SQLERRD(5)；以下三种情况在程序会读取它的语句之后判定该点：
+`USQ076`：Pro*COBOL 程序查看 SQLERRD(5)（解析错误的偏移），而手册没有确定其中的值。手册在 "the SQL statement" 中计算偏移，并规定没有解析错误的语句之后为 0（Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8）。凡是这能确定的地方，Cobaltite 都设置 SQLERRD(5)；以下三种情况判定该点。拒绝时，该语句之后 SQLERRD(5) 的值未知：程序继续执行，在查看它的地方结束，也包括通过整个 SQLCA 查看（MOVE SQLCA 之后查看副本）；编译后的程序无法单独区分它，若查看 SQLERRD(5) 或 SQLCA，则在该语句处结束。三种情况：
 
 - 手册没有说 Oracle 会解析的语句："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2，8-20），以及 `USQ028` 的其他语句（CLOSE、DESCRIBE、LOB 语句等）。这时 Oracle 或 SQLLIB 是否设置 SQLERRD(5) 不得而知。
 - 数据库给出的解析错误偏移是在另一个文本中计算的，而不是程序中的语句本身，例如宿主变量作为绑定变量发送：没有手册给出预编译器发给 Oracle 的文本，而 ODPI-C 的偏移按客户端发送的文本的字节计算。
@@ -707,7 +707,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `measured`：预编译器没有可测量的来源（scope `SQL`），因此拒绝。
 - `unguaranteed`：取值 `database-or-zero`；取数据库给出的偏移，没有给出时取 0，并给出该点的警告。
 - 不属于该点：不查看 SQLERRD(5) 的程序；在值已知的地方它会被设置，否则保持原样。使用应答时，没有 `parse-offset` 的错误会拒绝查看 SQLERRD(5) 的程序（[SQL](using/input/sql.md)）。
-- 测试：`sqlerrd5_parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：有无 `parse-offset` 的应答，FETCH、CLOSE 和 COMMIT 在默认级别、`measured`、`unguaranteed` 下，OPEN，只写，MODE=ORACLE 与 ANSI）、`parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-rules/tests/unspecified_sql.rs）和 `parse_error_offset_in_sqlerrd5_8_3_3_4`（apps/cobaltite-cli/tests/oracle.rs，连接数据库，`run` 与 Java：静态 DELETE 和 EXECUTE IMMEDIATE 的 ORA-00942，带绑定变量的 DELETE，CONNECT 和 COMMIT）。
+- 测试：`sqlerrd5_parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：有无 `parse-offset` 的应答，FETCH、CLOSE 和 COMMIT 在默认级别、`measured`、`unguaranteed` 下，OPEN，只写，MODE=ORACLE 与 ANSI，在查看处结束）、`sqlerrd5_through_the_sqlca_8_3_3_4_usq076`（同一文件：MOVE SQLCA 后查看副本；Java 尚未支持，它在 MOVE 处结束）、`parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-rules/tests/unspecified_sql.rs）和 `parse_error_offset_in_sqlerrd5_8_3_3_4`（apps/cobaltite-cli/tests/oracle.rs，连接数据库，`run` 与 Java：静态 DELETE 和 EXECUTE IMMEDIATE 的 ORA-00942，带绑定变量的 DELETE（之后查看 SQLERRD(5) 时被拒绝），CONNECT 和 COMMIT）以及 `parse_error_offset_without_offset_8_3_3_4_usq076`（同一文件：宿主表的 INSERT 和由 PL/SQL 解释器执行的块，即没有偏移的错误，在默认级别、`measured` 和 `unguaranteed` 下）。
 - 在 Java 中，Java 运行时以另一种文本发送的语句（它会包装的块、作为字节发送的绑定变量、带 LONG 列的查询）出错后，若程序查看 SQLERRD(5)，则以 "not supported in Java yet" 拒绝。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 

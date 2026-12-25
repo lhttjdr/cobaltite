@@ -18,6 +18,7 @@ mod compiler;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
+    ("sqlerrd5_through_the_sqlca_8_3_3_4_usq076", "the Java runtime ends at a MOVE from storage which is not known (USQ076, T0532), the interpreter moves the marks on and ends at the use of the copy"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("host_tables_in_blocks_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("charf_host_variables_by_the_interpreter_guid_c6e97cc3", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
