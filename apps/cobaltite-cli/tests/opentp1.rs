@@ -338,8 +338,9 @@ fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143() {
 /// attribute, or with atomic-update = false (PCBL0139); a call before OPEN where its page gives no
 /// status for that (PCBL0124), after CLOSE, and CLOSE before OPEN (PCBL0115); COMPLETE again
 /// (PCBL0034); the end of a transaction in a run with EXEC SQL; a text of the message log of more
-/// than 222 bytes (PCBL0073); another number of parameters; a first parameter of less than 13
-/// bytes, or none (PCBL0027).
+/// than 222 bytes (PCBL0073); another number of parameters; a parameter shorter than the layout of
+/// its page, or without a binary item where the page has PIC S9(9) COMP; a first parameter of
+/// less than 13 bytes, or none (PCBL0027).
 #[test]
 fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0124_pcbl0115_pcbl0034_pcbl0073_pcbl0027() {
     let p = Place::new("calls");
@@ -363,6 +364,9 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0124_pcbl0115_pcbl0034_pcb
         (TRANSACTIONS, String::new(), "    MOVE 'OPEN' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN\n".into(), "CALL 'CBLDCRPC' with the request code 'OPEN' (PCBL0124) has 2 arguments, but its page gives 1"),
         (TRANSACTIONS, String::new(), "    CALL 'CBLDCRPC' USING SHORT\n".into(), "SHORT has 4 bytes, but the request code and the status code of CALL 'CBLDCRPC' need 13 (PCBL0027)"),
         (TRANSACTIONS, String::new(), "    CALL 'CBLDCRPC'\n".into(), "CALL 'CBLDCRPC' needs its first parameter, with the request code and the status code (3000-3-D55-A0 PCBL0027)"),
+        (TRANSACTIONS, open.clone(), "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA SHORT\n".into(), "SHORT has 4 bytes, but needs 48"),
+        (TRANSACTIONS, String::new(), "    MOVE 'OPEN' TO TRN-CODE\n    CALL 'CBLDCRPC' USING TRN-AREA\n".into(), "TRN-AREA has 16 bytes, but needs 20 for the PIC S9(9) COMP at byte 16"),
+        (TRANSACTIONS, String::new(), "    MOVE 'OPEN' TO LG-NAME\n    CALL 'CBLDCRPC' USING LCK-GET\n".into(), "no binary item of 4 bytes is declared at byte 16 of LCK-GET"),
     ];
     for (description, first, call, text) in cases {
         let (code, out, messages) = p.run(description, &format!("{first}    DISPLAY 'BEFORE'\n{call}    DISPLAY 'AFTER'\n"));
