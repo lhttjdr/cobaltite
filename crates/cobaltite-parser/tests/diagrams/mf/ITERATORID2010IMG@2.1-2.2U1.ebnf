@@ -9,7 +9,7 @@ template: PROCEDURE DIVISION.
 template: END ITERATOR.
 template: END CLASS C1.
 icons: NET JVM | the line of icons of HRLHLHPDFX14
-note: the period after ITERATOR-ID is the separator of the paragraph header, left out as in ENUMID2010IMG@2.1-2.2U1, so that the sentences of the versions compare.
+note: the period after ITERATOR-ID is the separator of the paragraph header, left out as in CLASSIDID2010IMG@3.0-4.0 (lrpdfx03 draws CLASS-ID. too), so that the sentences of the versions compare.
 ---
 ITERATOR-ID iterator-name-1
   [ AS literal-1 ]

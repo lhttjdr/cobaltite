@@ -294,7 +294,7 @@
   - 2.1 的 `HRLHLHPDF310IMG` 画的是 `literal-5`，而 2.1 至 2.3 的日文 `lrpdf310` 是 `整数-5`。
   - 其页面引用、但第一次下载时缺少的图，现存于 `reference/micro-focus/enterprise-developer-2.1-en`，取自 Wayback Machine（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518），均与 3.0 字节相同；`INTERFACEID2010IMG-low.png`（20130614063048）与 5.0 字节相同。
   - 无存档（CDX 查询，2026-12-21）：`ENUMID2010IMG`（有记录，但存档返回 "not archived"）、`OPERATORIDEXT2010IMG`、GUID-56C6A560、GUID-7E83ECBD、GUID-924AD690、GUID-C49355E8、GUID-CAD90412、GUID-08D4E27F、GUID-451A097C、GUID-BA83AAC3、`HRLHLHPDF323IMG`、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC49IMG`、`HRLHLHDRMF01IMG`、`02`、`07`、`08`、`HRLHLHPDF605IMG`、`607`、`804`、`805`、`821`、`822`、`922`、`HRLHLHPDFB06IMG`、`B09`、`B10`、`HRLHLHPDFC11IMG`、`C14`、`C48`、`C55`、`ITERATORID2010IMG`。
-  - 2026-12-25 重新查找（T0486）。`ENUMID2010IMG-low.png` 现在可以取得（存档 20130614123505），字节与 3.0 相同，所以规格 ENUMID2010IMG 列出 2.1，2.1 至 2.2 Update 1 的日文图 lhpdfx15 不再作为规格。上面列表中 amc 上 2.1 站点没有提供的其余 16 个名称（T0103）以及 `SOLARHRLHLHPDF810IMG` 仍然没有存档：
+  - 2026-12-25 重新查找（T0486）。`ENUMID2010IMG-low.png` 现在可以取得（存档 20130614123505），字节与 3.0 相同，所以规格 ENUMID2010IMG 列出 2.1，2.1 至 2.2 Update 1 的日文图 lhpdfx15 不再作为规格。上面列表中 T0103 没有从 amc 上 2.1 站点取得的其余 16 个名称以及 `SOLARHRLHLHPDF810IMG` 仍然没有存档：
     - 每个 URL 的 CDX 和 availability API 都没有结果；
     - 对 `help/topic/` 的前缀和过滤 CDX 查询返回 503（"Temporarily Offline"）；
     - 其他 14 个 infocenter ID（`visualcobol.eclipsewin`、`enterprisedeveloper.visualstudio` 等）也没有 `DELEGATEID2010IMG-low.png` 的存档。
