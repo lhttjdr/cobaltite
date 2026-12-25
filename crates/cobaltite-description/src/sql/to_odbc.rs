@@ -7,10 +7,10 @@
 //! others are refused.
 
 use super::database::bound;
-use super::odbc::{self, Called, Changes, Column, ColumnKind, Connect, Diagnostic, OdbcError, Orientation, Param, Reset, Scrolling};
+use super::odbc::{self, Called, Changes, Column, ColumnKind, Concurrent, Connect, Diagnostic, OdbcError, Opening, Orientation, Param, Reset, Scrolling};
 use super::*;
 use crate::Datetime;
-use cobaltite_rules::options::PicxBinding;
+use cobaltite_rules::options::{Concurrency, CursorType, PicxBinding};
 
 /// The name of the cursor of a SELECT INTO, which is not one of the program.
 const SELECTED: &str = "SELECT INTO";
@@ -203,22 +203,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Ok(answer)
             }
             SqlAction::Execute if AS_WRITTEN.contains(&first) => {
-                if w.windows(2).any(|x| x[0] == "CURRENT" && x[1] == "OF") {
-                    return refuse("WHERE CURRENT OF");
-                }
+                // A positioned UPDATE or DELETE runs at the connection of its cursor, for the
+                // statement only ([`Self::positioned`]); the current one is chosen again after it.
+                let at = self.positioned(s, &w)?;
                 let (t, p) = params(&s.text)?;
-                let changes = ["INSERT", "UPDATE", "DELETE"].contains(&first);
-                self.commit_allowed(s, &w)?;
-                let db = self.session.odbc.as_mut().expect("it is opened");
-                let called = db.execute(&t, &p);
-                self.after_written(&w, called.as_ref().map(|c| (c.no_data, c.rows)));
-                let mut answer = self.called(s, called.clone(), None)?;
-                if let Ok(c) = called {
-                    if changes {
-                        answer.ending.rows = Some(c.rows.map_or(0, |n| i32::try_from(n).unwrap_or(i32::MAX)));
+                let back = match at {
+                    Some(at) => {
+                        let back = self.odbc().current();
+                        self.odbc().set_current(&at);
+                        back
                     }
+                    None => None,
+                };
+                let done = self.written(s, &w, &t, &p);
+                if let Some(back) = back {
+                    self.odbc().set_current(&back);
                 }
-                Ok(answer)
+                done
             }
             // PREPARE: SQLPrepare of the text (PREPARE, jmt1742952515913 of Visual COBOL 12.0,
             // HRDBRHESQL0M of 11.0), which the driver may check then or at EXECUTE.
@@ -332,16 +333,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         (other.expect("the text of the prepared statement is found before it comes here (`prepared`)").to_string(), true)
                     }
                 };
-                // A cursor which scrolls asks the driver for the scroll option which DECLARE CURSOR
-                // names (vrs1742952484075 of Visual COBOL 12.0). One which BEHAVIOR makes scroll is
-                // KEYSET or DYNAMIC by its primitive directives (HRDBRHSQLO08), which is not passed
-                // to the driver yet; nor is SENSITIVE or INSENSITIVE.
-                let scrolling = match (c.scrolls, c.scroll_option.as_deref().and_then(Scrolling::of)) {
-                    (false, _) => None,
-                    (true, Some(_)) if c.counts_rows.is_some() => return refuse("a scrollable cursor declared SENSITIVE or INSENSITIVE"),
-                    (true, Some(scrolling)) => Some(scrolling),
-                    (true, None) => return refuse("a cursor which scrolls by BEHAVIOR, without SCROLL, KEYSET, DYNAMIC or STATIC in its DECLARE CURSOR"),
-                };
+                // How the driver is asked to open it ([`Self::opening`]).
+                let how = self.opening(s, c, &query)?;
                 if words(&query).first().is_none_or(|w| w != "SELECT" && w != "WITH") {
                     return refuse("a cursor of other than a query");
                 }
@@ -353,10 +346,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 };
                 let cursor = cursor.expect("it is a cursor");
                 let db = self.session.odbc.as_mut().expect("it is opened");
-                let called = match scrolling {
-                    Some(scrolling) => db.open_scrolling(&cursor, &t, &p, scrolling),
-                    None => db.open(&cursor, &t, &p),
-                };
+                let called = db.open_as(&cursor, &t, &p, &how);
                 self.called(s, called, Some(Vec::new()))
             }
             // FETCH NEXT, PRIOR, FIRST and LAST (FETCH, wyi1742952484157 of Visual COBOL 12.0,
@@ -407,6 +397,181 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             _ => refuse("this statement"),
         }
+    }
+
+    /// A statement which goes as written, `t` with the parameters `p`, at the current connection.
+    fn written(&mut self, s: &Sql<M::Place>, w: &[String], t: &str, p: &[Param]) -> Done<Answer> {
+        let changes = ["INSERT", "UPDATE", "DELETE"].contains(&w.first().map_or("", String::as_str));
+        self.commit_allowed(s, w)?;
+        let db = self.session.odbc.as_mut().expect("it is opened");
+        let called = db.execute(t, p);
+        self.after_written(w, called.as_ref().map(|c| (c.no_data, c.rows)));
+        let mut answer = self.called(s, called.clone(), None)?;
+        if let Ok(c) = called {
+            if changes {
+                answer.ending.rows = Some(c.rows.map_or(0, |n| i32::try_from(n).unwrap_or(i32::MAX)));
+            }
+        }
+        Ok(answer)
+    }
+
+    /// For a positioned UPDATE or DELETE, of `WHERE CURRENT OF` a cursor, the connection where its
+    /// cursor is open, at which it runs: "if omitted [AT], the connection automatically switches to the
+    /// connection associated with the DECLARE CURSOR statement if different than the current
+    /// connection, but only for the duration of the statement" (UPDATE (Positioned) bmh1742952517431,
+    /// DELETE (Positioned) fut1742952514698 of Visual COBOL 12.0). The text goes to the driver as it is
+    /// written, as OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names to facilitate
+    /// positioned update and delete" (the same pages); whether the driver takes it is the driver's
+    /// matter ("Not all drivers provide support for positioned update"), and its error is the error of
+    /// the statement. `None` for another statement. Refused before the driver runs it: a cursor which
+    /// is not open, as the pages give no SQLCODE for it; and one whose name is written in lower case
+    /// with NOCURSORCASE, as no page says whether the cursor name of ODBC is then the name as written
+    /// or in upper case.
+    fn positioned(&self, s: &Sql<M::Place>, w: &[String]) -> Done<Option<String>> {
+        // CURRENT OF and a cursor name, outside literals; the grammar takes no CURRENT OF without one.
+        let Some(written) = cursor_after_current_of(&s.text) else { return Ok(None) };
+        let text = short(&s.text);
+        let o = s.open_esql.unwrap_or_default();
+        let name = if o.cursor_case { written.clone() } else { written.to_uppercase() };
+        let key = (self.program.source, name.clone());
+        if self.session.open.get(&key).is_none_or(|open| open.ended_by.is_some()) {
+            return wrong(format!("not supported: {} WHERE CURRENT OF the cursor {name}, which is not open, as the pages of OpenESQL do not give its SQLCODE (UPDATE (Positioned) bmh1742952517431, DELETE (Positioned) fut1742952514698): {text}", w[0]));
+        }
+        let db = self.session.odbc.as_deref().expect("it is opened");
+        let Some((at, odbc_name)) = db.cursor_of(&format!("{} {name}", self.program.source)) else {
+            return wrong(format!("the cursor {name} is open, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
+        };
+        if odbc_name.is_none() {
+            return wrong(format!(
+                "not supported: {} WHERE CURRENT OF the cursor {name}, whose DECLARE CURSOR writes its name in lower case, with NOCURSORCASE, as OpenESQL makes the cursor name of ODBC that of the COBOL cursor (bmh1742952517431, fut1742952514698), and no page says whether that is the name as written or in upper case when case does not tell names apart (CURSORCASE, HRDBRHSQLO0F): {text}",
+                w[0]
+            ));
+        }
+        Ok(Some(at))
+    }
+
+    /// How a cursor is opened through ODBC (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0):
+    /// - its type: the scroll option of DECLARE CURSOR, else, for one which BEHAVIOR makes scroll,
+    ///   UPD_CURSOR for an updatable cursor and RO_CURSOR for a read only one, by default KEYSET, or
+    ///   DYNAMIC with SQL Server, and FORWARD (HRDBRHSQLO08, BKDBDBESQL08F004, BKDBDBESQL08F006),
+    ///   "standard ODBC types";
+    /// - its concurrency: that of DECLARE CURSOR, else UPD_CONCURRENCY for an updatable cursor, by
+    ///   default LOCK (BKDBDBESQL08F005, HRDBRHSQLO08); a read only one keeps the default of ODBC,
+    ///   SQL_CONCUR_READ_ONLY;
+    /// - SENSITIVE or INSENSITIVE, as SQL_ATTR_CURSOR_SENSITIVITY;
+    /// - its cursor name of ODBC, that of the COBOL cursor (UPDATE (Positioned), bmh1742952517431).
+    ///
+    /// Refused before the driver is asked: what BEHAVIOR=UNOPTIMIZED makes scroll, as the type then
+    /// depends on whether the driver has DYNAMIC (SET SCROLLOPTION, HRDBRHESQL0Y); a concurrency
+    /// other than READ ONLY in a DECLARE CURSOR without a scroll option, as no page says whether
+    /// UPD_CURSOR then chooses its type; FASTFORWARD, FF and IC_FH, which are of SQL Server; and SCROLL
+    /// and OPTIMISTIC, which pick an option that the driver supports, where it supports more than one.
+    fn opening(&self, s: &Sql<M::Place>, c: &Cursor<M::Place>, query: &str) -> Done<Opening> {
+        let text = short(&s.text);
+        let refuse = |why: &str| wrong(format!("not supported with a database through ODBC yet: {why}: {text}"));
+        let o = s.open_esql.unwrap_or_default();
+        let server = self.description.database.as_ref().map(|d| d.server);
+        let declared = c.scroll_option.as_deref().map(|t| match t {
+            "SCROLL" => CursorType::Scroll,
+            "KEYSET" => CursorType::Keyset,
+            "DYNAMIC" => CursorType::Dynamic,
+            "STATIC" => CursorType::Static,
+            _ => CursorType::Forward,
+        });
+        let concurrency = c.concurrency.as_deref();
+        if declared.is_none() && concurrency.is_some_and(|c| c != "READONLY") {
+            return refuse(&format!("a cursor declared {} without SCROLL, KEYSET, DYNAMIC, STATIC or FORWARD, as no page says whether UPD_CURSOR of BEHAVIOR then chooses its type (HRDBRHSQLO08)", concurrency.unwrap_or_default()));
+        }
+        let unoptimized = "a cursor which BEHAVIOR=UNOPTIMIZED makes updatable and scroll, which SET SCROLLOPTION makes DYNAMIC, or FORWARD where the driver has no DYNAMIC (HRDBRHESQL0Y, GUID-643BE97C), with the concurrency LOCKCC of SET CONCURRENCY, or READONLY where the driver has no LOCKCC (HRDBRHESQL0V)";
+        // Whether it is updatable: as the lowering found it from its DECLARE CURSOR; else, for a cursor
+        // of a prepared statement (or of other than a plain query), from the text of the query, which
+        // is known now: FOR UPDATE, FOR READ ONLY, or neither, which DEF_CURSOR and BEHAVIOR decide
+        // (HRDBRHSQLO08, BKDBDBESQL08F001), as for one written in the program.
+        let updates = match c.updates {
+            Some(updates) => updates,
+            None => {
+                let by_text = updatability_of(query);
+                match concurrency {
+                    Some("READONLY") if by_text == Some(true) => return refuse("a cursor declared READ ONLY of a query FOR UPDATE, as no page says which one wins (vrs1742952484075)"),
+                    Some("READONLY") => false,
+                    // Only with a scroll option (refused above without one): the concurrency below.
+                    Some(_) => false,
+                    // UNOPTIMIZED: all but what is read only is updatable and scrolls (GUID-643BE97C).
+                    None if o.unoptimized && by_text != Some(false) => return refuse(unoptimized),
+                    None if o.unoptimized => false,
+                    None => o.cursor_updates(by_text),
+                }
+            }
+        };
+        let kind = match declared {
+            Some(t) => t,
+            None if c.scrolls && o.unoptimized => return refuse(unoptimized),
+            None if updates => o.upd_cursor_type.unwrap_or(if server == Some(crate::Server::SqlServer) { CursorType::Dynamic } else { CursorType::Keyset }),
+            None => match (o.ro_cursor_type, server) {
+                (Some(t), _) => t,
+                // "FORWARD or IC_FH" for SQL Server (HRDBRHSQLO08), and IC_FH "is converted to FORWARD"
+                // on a connection which supports MARS (BKDBDBESQL08F004), which the description does
+                // not tell.
+                (None, Some(crate::Server::SqlServer)) => {
+                    return refuse("a read only cursor with kind = \"sqlserver\" without RO_CURSOR, whose default is \"FORWARD or IC_FH\" (HRDBRHSQLO08), IC_FH being converted to FORWARD on a connection which supports MARS (BKDBDBESQL08F004), which the description of the input does not tell")
+                }
+                (None, _) => CursorType::Forward,
+            },
+        };
+        // A type which scrolls only where the lowering lets FETCH scroll the cursor, and the other way
+        // round: both come from the same directives. Where the lowering did not know the updatability
+        // (a cursor of a prepared statement) it lets only FETCH NEXT, which SQLFetch does on any type.
+        if c.updates.is_some() && kind.scrolls() != c.scrolls {
+            return wrong(format!("the cursor {} is {}, but the lowering has it scroll {}, which is a defect of Cobaltite: {text}", c.name, format!("{kind:?}").to_uppercase(), c.scrolls));
+        }
+        let scrolling = match kind {
+            CursorType::Forward => None,
+            CursorType::Keyset => Some(Scrolling::Keyset),
+            CursorType::Dynamic => Some(Scrolling::Dynamic),
+            CursorType::Static => Some(Scrolling::Static),
+            CursorType::Scroll => Some(self.scroll_choice(s)?),
+            CursorType::FastForward | CursorType::Firehose => return refuse("RO_CURSOR=FF or IC_FH, cursors of SQL Server (BKDBDBESQL08F004)"),
+        };
+        let updatable = |c: Option<Concurrency>| match c.unwrap_or(Concurrency::Lock) {
+            Concurrency::Lock => Ok(Some(Concurrent::Lock)),
+            Concurrency::OptCc => Ok(Some(Concurrent::OptCc)),
+            Concurrency::OptCcVal => Ok(Some(Concurrent::OptCcVal)),
+            Concurrency::Optimistic => self.optimistic_choice(s, scrolling).map(Some),
+        };
+        let concurrency = match concurrency {
+            None if updates => updatable(o.upd_concurrency)?,
+            None | Some("READONLY") => None,
+            Some("LOCK") => updatable(Some(Concurrency::Lock))?,
+            Some("OPTCC") => updatable(Some(Concurrency::OptCc))?,
+            Some("OPTCCVAL") => updatable(Some(Concurrency::OptCcVal))?,
+            Some("OPTIMISTIC") => updatable(Some(Concurrency::Optimistic))?,
+            Some(_) => return refuse("FASTFORWARD, a cursor of SQL Server (vrs1742952484075)"),
+        };
+        // The cursor name of ODBC: with NOCURSORCASE, one written in lower case gets none, and WHERE
+        // CURRENT OF it is refused ([`Self::positioned`]).
+        let name = (o.cursor_case || c.written == c.written.to_uppercase()).then(|| c.written.clone());
+        Ok(Opening { scrolling, concurrency, sensitive: c.sensitive, name })
+    }
+
+    /// The scroll option of SCROLL, "a scroll option, other than FORWARD, that is supported by the
+    /// driver" (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0): the one which the driver
+    /// supports (SQL_SCROLL_OPTIONS); where it supports more than one, which OpenESQL picks no page
+    /// says.
+    fn scroll_choice(&self, s: &Sql<M::Place>) -> Done<Scrolling> {
+        let text = short(&s.text);
+        let db = self.session.odbc.as_deref().expect("it is opened");
+        let options = db.scroll_options().or_else(|e| wrong(format!("not supported: SCROLL, as SQLGetInfo of SQL_SCROLL_OPTIONS failed ({}): {text}", odbc::why(&e))))?;
+        scroll_option_of(&options).or_else(|why| wrong(format!("{why}: {text}")))
+    }
+
+    /// The concurrency of OPTIMISTIC, "an optimistic concurrency mode (OPTCC or OPTCCVAL) that is
+    /// supported by the driver" (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), for a cursor
+    /// which scrolls as `scrolling` says: as for SCROLL ([`Self::scroll_choice`]).
+    fn optimistic_choice(&self, s: &Sql<M::Place>, scrolling: Option<Scrolling>) -> Done<Concurrent> {
+        let text = short(&s.text);
+        let db = self.session.odbc.as_deref().expect("it is opened");
+        let options = db.optimistic(scrolling).or_else(|e| wrong(format!("not supported: OPTIMISTIC, as SQLGetInfo of the attributes of the cursor type failed ({}): {text}", odbc::why(&e))))?;
+        optimistic_of(&options).or_else(|why| wrong(format!("{why}: {text}")))
     }
 
     /// CONNECT, in each of its forms (CONNECT, bcj1764777205979 of Visual COBOL 12.0).
@@ -922,6 +1087,51 @@ fn no_current(text: &str) -> String {
     )
 }
 
+/// The words of a text outside its literals and quoted names, each with where it begins.
+fn bare_words(text: &str) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, ch)) = chars.next() {
+        if ch == '\'' || ch == '"' {
+            for (_, c) in chars.by_ref() {
+                if c == ch {
+                    break;
+                }
+            }
+        } else if ch.is_alphanumeric() || matches!(ch, '_' | '-' | '$' | '#' | '@') {
+            let mut word = ch.to_string();
+            while let Some(&(_, c)) = chars.peek() {
+                if !(c.is_alphanumeric() || matches!(c, '_' | '-' | '$' | '#' | '@')) {
+                    break;
+                }
+                word.push(c);
+                chars.next();
+            }
+            out.push((i, word));
+        }
+    }
+    out
+}
+
+/// The cursor name after `CURRENT OF` in a text, outside literals, as it is written.
+fn cursor_after_current_of(text: &str) -> Option<String> {
+    let w = bare_words(text);
+    w.windows(3).find(|x| x[0].1.eq_ignore_ascii_case("CURRENT") && x[1].1.eq_ignore_ascii_case("OF")).map(|x| x[2].1.clone())
+}
+
+/// Whether the text of a query says FOR UPDATE (`Some(true)`), FOR READ ONLY or FOR FETCH ONLY, or
+/// neither, outside literals.
+fn updatability_of(query: &str) -> Option<bool> {
+    let w: Vec<String> = bare_words(query).into_iter().map(|(_, w)| w.to_ascii_uppercase()).collect();
+    if w.windows(2).any(|x| x[0] == "FOR" && x[1] == "UPDATE") {
+        Some(true)
+    } else if w.windows(3).any(|x| x[0] == "FOR" && (x[1] == "READ" || x[1] == "FETCH") && x[2] == "ONLY") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 /// The cell of a value which the driver gave, by the kind of its column, or why it is refused: a
 /// number which is not one (such as NaN of PostgreSQL), a date, time or timestamp in a form which
 /// the answers do not have, and a binary column, which is not done yet. A date, time and timestamp
@@ -944,9 +1154,53 @@ fn cell_of(kind: ColumnKind, v: String) -> Result<Cell, String> {
     }
 }
 
+/// The scroll option of SCROLL, which "selects a scroll option, other than FORWARD, that is supported
+/// by the driver" (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), of the options of the driver
+/// (SQL_SCROLL_OPTIONS): the one it has; none, or several, as the page does not say which, is refused.
+fn scroll_option_of(options: &[Scrolling]) -> Result<Scrolling, String> {
+    match options {
+        [one] => Ok(*one),
+        [] => Err("not supported: SCROLL with a driver which has no scroll option other than FORWARD (SQL_SCROLL_OPTIONS), as the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)".into()),
+        several => Err(format!(
+            "not supported with a database through ODBC yet: SCROLL with a driver which supports {}, as SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\", and no page says which one OpenESQL picks (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)",
+            several.iter().map(|o| o.name()).collect::<Vec<_>>().join(" and ")
+        )),
+    }
+}
+
+/// The concurrency of OPTIMISTIC, "an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported
+/// by the driver" (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), of those the driver has for
+/// the cursor type: as [`scroll_option_of`].
+fn optimistic_of(options: &[Concurrent]) -> Result<Concurrent, String> {
+    match options {
+        [one] => Ok(*one),
+        [] => Err("not supported: OPTIMISTIC with a driver which has neither OPTCC nor OPTCCVAL for the cursor (SQL_..._CURSOR_ATTRIBUTES2), as the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)".into()),
+        _ => Err("not supported with a database through ODBC yet: OPTIMISTIC with a driver which supports OPTCC and OPTCCVAL for the cursor, as OPTIMISTIC \"selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver\", and no page says which one OpenESQL picks (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)".into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// SCROLL and OPTIMISTIC take the one option the driver has, and refuse none or several, as
+    /// DECLARE CURSOR (vrs1742952484075 of Visual COBOL 12.0) does not say which. psqlODBC has KEYSET and
+    /// STATIC, and OPTCC only, so the other cases are pinned here, not through the driver.
+    #[test]
+    fn scroll_and_optimistic_options_through_odbc_vrs1742952484075() {
+        assert_eq!(scroll_option_of(&[Scrolling::Keyset]), Ok(Scrolling::Keyset));
+        assert_eq!(scroll_option_of(&[Scrolling::Dynamic]), Ok(Scrolling::Dynamic));
+        assert!(scroll_option_of(&[]).unwrap_err().starts_with("not supported: SCROLL with a driver which has no scroll option other than FORWARD"));
+        assert!(scroll_option_of(&[Scrolling::Keyset, Scrolling::Static])
+            .unwrap_err()
+            .starts_with("not supported with a database through ODBC yet: SCROLL with a driver which supports KEYSET and STATIC, as SCROLL"));
+        assert_eq!(optimistic_of(&[Concurrent::OptCc]), Ok(Concurrent::OptCc));
+        assert_eq!(optimistic_of(&[Concurrent::OptCcVal]), Ok(Concurrent::OptCcVal));
+        assert!(optimistic_of(&[]).unwrap_err().starts_with("not supported: OPTIMISTIC with a driver which has neither OPTCC nor OPTCCVAL"));
+        assert!(optimistic_of(&[Concurrent::OptCc, Concurrent::OptCcVal])
+            .unwrap_err()
+            .starts_with("not supported with a database through ODBC yet: OPTIMISTIC with a driver which supports OPTCC and OPTCCVAL"));
+    }
 
     /// What the driver gives, by the kind of its column (the table of HRDBRHESQL13 of Visual COBOL
     /// 11.0; GUID-297498B4 for the fraction of a timestamp). psqlODBC gives no date or time in

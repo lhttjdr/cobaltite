@@ -3161,7 +3161,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
     let forward = says("scrollability", "NO SCROLL") || says("cursorScrolling", "FORWARD");
     // The scroll option which it names, which a database through ODBC asks the driver for (DECLARE
     // CURSOR, vrs1742952484075 of Visual COBOL 12.0).
-    let scroll_option = ["KEYSET", "DYNAMIC", "STATIC"].into_iter().find(|w| says("cursorScrolling", w)).or(says("scrollability", "SCROLL").then_some("SCROLL")).map(str::to_string);
+    let scroll_option = ["KEYSET", "DYNAMIC", "STATIC", "FORWARD"].into_iter().find(|w| says("cursorScrolling", w)).or(says("scrollability", "SCROLL").then_some("SCROLL")).map(str::to_string);
     // Otherwise BEHAVIOR of OpenESQL chooses the database cursor, by whether the cursor is updatable
     // (HRDBRHSQLO08, BKDBDBESQL08F001).
     let by_behavior = || match (open_esql, updatability(d)) {
@@ -3169,6 +3169,13 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         _ => false,
     };
     let scrolls = declared || (!forward && by_behavior());
+    // Whether BEHAVIOR makes it updatable, and the concurrency of DECLARE CURSOR, which a database
+    // through ODBC passes to the driver (HRDBRHSQLO08, vrs1742952484075 of Visual COBOL 12.0).
+    let updates = open_esql.filter(|o| !o.unoptimized).and_then(|o| updatability(d).map(|u| o.cursor_updates(u)));
+    let concurrency = d.child_named("cursorConcurrency").map(|c| match upper(&c).split_whitespace().collect::<String>().as_str() {
+        "LOCKCC" => "LOCK".to_string(),
+        other => other.to_string(),
+    });
     let sensitivity = d.child_named("sensitivity").map(|c| upper(&c).split_whitespace().collect::<Vec<_>>().join(" "));
     // SENSITIVE alone is SENSITIVE DYNAMIC.
     let counts_rows = match sensitivity.as_deref() {
@@ -3183,6 +3190,14 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         holds: says("holdability", "WITH HOLD"),
         scrolls,
         scroll_option,
+        updates,
+        concurrency,
+        written: text_of(&*part(d, "cursorName")?),
+        sensitive: match sensitivity.as_deref() {
+            Some("SENSITIVE") => Some(true),
+            Some("INSENSITIVE") => Some(false),
+            _ => None,
+        },
         counts_rows,
         has_rowsets: d.has_child("positioning"),
         is_foreign: false,
