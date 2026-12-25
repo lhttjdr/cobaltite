@@ -29,7 +29,7 @@
 ²³ 带 `PREFIXING`、`SUFFIXING` 和 `JOINING` 的 `COPY`，依据 Visual COBOL 11.0 的 HRLHLHCOMP02：
 
 - `PREFIXING` 和 `SUFFIXING` 把它们的单词放在以下名称的前面和后面：层号之后的名称（`FILLER` 除外）、`REDEFINES` 之后的名称（层号 01 的条目除外）、`RENAMES` 之后的名称和限定词，以及 `OCCURS` 中的索引名和 `KEY IS` 之后的名称和限定词；对这些名称的其他引用不改变。
-- 含有 `ADDRESS` 的拷贝簿会被略去，因为该页还提到地址名，却没有说明（Wayback Machine 于 2024-11-11 保存的 Visual COBOL 7.0 英文页面也写的是 "address name"）。
+- 该页还提到地址名（“アドレス名”；Wayback Machine 于 2024-11-11 保存的 Visual COBOL 7.0 英文页面写的是 "address name"）。只有 Hitachi 的 `ADDRESSED` 子句定义这种名称（COBOL2002 言語 拡張仕様編，3021-3-605-60，15.2.1 和 15.3.1，第 308-309 页），而 Micro Focus 没有这个子句，所以 Micro Focus 的拷贝簿里没有地址名：含有 `ADDRESS OF` 的拷贝簿和其他拷贝簿一样被复制（测试 `copy_prefixing`）。
 - 那里这几种格式同样没有方言图标，所以只在 `PREFIXING`、`SUFFIXING`、`JOINING` 和 `DISJOINING` 是保留字的地方接受它们：表中有这些词的产品（3.0 到 11.0，HRLHLHARES01U005）从 `MF"13"` 起，2.3 及更早版本、`NOMF` 和 `DIALECT"OSVS"` 下不接受；其他情况下拷贝簿会被略去，并给出问题（`crates/cobaltite-parser/tests/micro_focus.rs` 中的测试 `copy_prefixing`、`copy_joining_names` 和 `copy_formats_need_their_words`）。
 - 不带 `DISJOINING` 的 `JOINING w AS PREFIX` 在层号之后和 `REDEFINES` 之后的名称（层号 01 的条目除外）前面加上 `w-`，`AS SUFFIX` 则在后面加上 `-w`；对 Fujitsu 只适用于其 `XMDLIB` 和 `XFDLIB` 的描述符，层号 01 也包括在内（NetCOBOL V11.1 语言参考）。
 - 带 `DISJOINING` 时，它替换到连字符为止或从连字符起的单词部分。

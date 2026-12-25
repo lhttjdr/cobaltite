@@ -701,8 +701,8 @@ fn constant_expressions() {
     let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
                 78 L3 VALUE LENGTH OF \"ABC\".\n01 T.\n 05 E PIC X OCCURS 3.\n78 L4 VALUE LENGTH OF T.\n78 L5 VALUE LENGTH OF E.";
     check(data, "DISPLAY L1 ' ' L2 ' ' L3 ' ' L4.", "5 16 3 3\n");
-    // Whether it is one occurrence or all of them.
-    refused(data, "DISPLAY L5.", "not supported: L5");
+    // Whether it is one occurrence or all of them: the point UDT048.
+    refused(data, "DISPLAY L5.", "not supported: L5, a level 78 constant with LENGTH OF an item with OCCURS");
 }
 
 /// "a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the
@@ -723,7 +723,7 @@ fn null_terminated_literals() {
 /// before it, after the first element of a table, and where the first item of a group starts;
 /// START OF is the offset of the item. For the LINKAGE SECTION and EXTERNAL records they count
 /// from the start of the level 01 item. Elsewhere from the start of the DATA DIVISION, and where
-/// its records are is not told, so those are refused.
+/// its records are is not told, so those are the point UDT047.
 #[test]
 fn constants_with_offsets() {
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
@@ -735,7 +735,7 @@ fn constants_with_offsets() {
     assert_eq!(run("DISPLAY N1 ' ' N2 ' ' N3 ' ' S1 ' ' S2.").unwrap(), "3 3 5 12 0\n");
     for name in ["W1", "W2"] {
         let e = run(&format!("DISPLAY {name}.")).unwrap_err();
-        assert!(e.iter().any(|e| e.contains(&format!("not supported: {name}"))), "{e:?}");
+        assert!(e.iter().any(|e| e.contains(&format!("not supported: {name}, a level 78 constant with NEXT or START OF"))), "{e:?}");
     }
 }
 
@@ -750,6 +750,53 @@ fn not_yet_supported() {
     refused(data, "DISPLAY K2.", "not supported: K2");
     refused(data, "DISPLAY K3.", "not supported: K3");
     refused("01 N PIC 9(5) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2), with fewer bytes than its picture needs");
+}
+
+/// HRLHLHPDF40R of Visual COBOL 5.0 to 11.0: DATE-COMPILED in a constant is "an integer value representing the
+/// date the compilation started, in the format YYYYMMDD". The compilation is the analysis, so it is the date of this
+/// computer then; it is a number as any other in an expression.
+#[test]
+fn date_compiled_in_a_constant_hrlhlhpdf40r() {
+    // SOURCE_DATE_EPOCH fixes the date, as for reproducible builds: 1735084800 is 2024-12-25 00:00 in UTC.
+    std::env::set_var("SOURCE_DATE_EPOCH", "1735084800");
+    let data = "78 D VALUE DATE-COMPILED.\n78 Y VALUE DATE-COMPILED / 10000.\n01 N PIC 9(8).";
+    let (programs, read) = cobaltite_core::inputs::recorded(|| lowered(data, "MOVE D TO N DISPLAY N ' ' Y."));
+    assert_eq!(shown(programs), "20241225 2024\n");
+    // The analysis says that it read the date, so that the index cache keys the unit by it; without DATE-COMPILED not.
+    assert!(read.variables.contains("SOURCE_DATE_EPOCH"), "{:?}", read.variables);
+    assert!(read.variables.contains("DATE-COMPILED=20241225"), "the date used: {:?}", read.variables);
+    let (_, read) = cobaltite_core::inputs::recorded(|| lowered("78 D VALUE 7.\n01 N PIC 9(8).", "MOVE D TO N DISPLAY N."));
+    assert!(!read.variables.contains("SOURCE_DATE_EPOCH"), "{:?}", read.variables);
+    // A SOURCE_DATE_EPOCH which is not a number is told, not taken for today.
+    std::env::set_var("SOURCE_DATE_EPOCH", "tomorrow");
+    let errors = lowered(data, "DISPLAY D.").map(|_| ()).unwrap_err();
+    std::env::set_var("SOURCE_DATE_EPOCH", "1735084800");
+    let told = "SOURCE_DATE_EPOCH is \"tomorrow\", not a number of seconds since 1970-01-01 00:00 UTC, so DATE-COMPILED has no date for the constant D (HRLHLHPDF40R)";
+    assert!(errors.iter().any(|e| e == told), "{errors:?}");
+}
+
+/// HRLHLHPDF40R: LENGTH OF and SIZE OF an item in a constant are "the size of the storage allocated for" it. Such a
+/// constant is worked out where a PICTURE after it needs it, from the items described before, as `PIC X(L)`, also
+/// inside a group, of an item of it which is complete.
+#[test]
+fn length_of_an_item_in_a_picture_hrlhlhpdf40r() {
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A * 2.\n\
+                01 H PIC X(L).\n01 K PIC X(L2).\n01 R.\n 05 C PIC X(2).\n 78 LC VALUE LENGTH OF C + 1.\n 05 D PIC X(LC).";
+    check(data, "DISPLAY LENGTH OF H ' ' LENGTH OF K ' ' LENGTH OF D ' ' L ' ' LC.", "000000005 000000006 000000003 5 3\n");
+}
+
+/// HRERRHSERRN6 (message COBCH1113 of Enterprise Developer 2.3 and 11.0): an ELSE or WHEN OTHER without
+/// statements is taken as CONTINUE, before END-IF, END-EVALUATE or the period. HRLHLHPDF60A of 2.3 Update 2
+/// and 11.0: "THEN may be used instead of THAN", which the compiler names (COBCH0676, HRERRHSERRHC).
+#[test]
+fn empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a() {
+    let data = "01 A PIC 9 VALUE 2.";
+    check(data, "IF A = 1 DISPLAY 'ONE' ELSE END-IF DISPLAY 'AFTER'.", "AFTER\n");
+    check(data, "IF A = 2 DISPLAY 'TWO' ELSE.\nDISPLAY 'AFTER'.", "TWO\nAFTER\n");
+    check(data, "IF A = 1 DISPLAY 'ONE' ELSE.\nDISPLAY 'AFTER'.", "AFTER\n");
+    check(data, "EVALUATE A WHEN 1 DISPLAY 'ONE' WHEN OTHER END-EVALUATE DISPLAY 'AFTER'.", "AFTER\n");
+    check(data, "EVALUATE A WHEN 2 DISPLAY 'TWO' WHEN OTHER.\nDISPLAY 'AFTER'.", "TWO\nAFTER\n");
+    check(data, "IF A GREATER THEN 1 DISPLAY 'G' END-IF IF A LESS THEN 3 DISPLAY 'L' END-IF IF A LESS THEN 2 DISPLAY 'X' END-IF.", "G\nL\n");
 }
 
 /// HRLHLHEDBC0N, HRLHLHEDBC0O: with USAGE NCHAR or JAPANESE, N, B, / and 0 are
@@ -802,6 +849,63 @@ fn binary_with_bytes() {
     // TRUNC"ANSI": the digits of the picture.
     check(data, "MOVE 12345 TO C MOVE C TO E DISPLAY E.", " 2345\n");
     refused("01 N PIC 9(3) BINARY(1).", "MOVE 1 TO N.", "the manual does not tell what happens to numbers which do not fit");
+}
+
+/// The point UDT046 (HRLHLHPDF40Q): BINARY (n) with fewer bytes than its picture needs is refused at every level, as
+/// no page tells what a number which does not fit becomes and no value is recorded; the refusal names the point.
+#[test]
+fn binary_with_fewer_bytes_than_its_picture_is_the_point_udt046_hrlhlhpdf40q() {
+    for levels in [&[][..], &["unguaranteed"], &["measured"]] {
+        for (name, usage, picture) in [("N", "BINARY(1)", "9(3)"), ("M", "COMP-5(2)", "S9(5)")] {
+            let source = fixed("", &format!("01 {name} PIC {picture} {usage}."), &format!("MOVE 1 TO {name}."));
+            let errors = lowered_policy(&source, levels).map(|_| ()).unwrap_err();
+            let place = format!("not supported: {name} has USAGE {usage}, with fewer bytes than its picture needs");
+            let point = "(UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown:";
+            assert!(errors.iter().any(|e| e.starts_with(&place) && e.contains(point) && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+    }
+}
+
+/// The points UDT047 and UDT048 (HRLHLHPDF40R, HRLHLHCLANU020): a level 78 constant with NEXT or START OF an item
+/// outside the LINKAGE SECTION and EXTERNAL records, which count from a place no page tells, and one with LENGTH OF
+/// an item with OCCURS, which no page tells to be one occurrence or all, are refused where they are used, at every
+/// level, as no value is recorded; so is a constant which names them. The refusal names the point.
+#[test]
+fn constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt047_udt048_hrlhlhpdf40r() {
+    let data = "01 W PIC X(5).\n78 W1 VALUE NEXT.\n78 W2 VALUE START OF W.\n78 W3 VALUE W2 + 1.\n\
+                01 T.\n 05 E PIC X OCCURS 3.\n78 L1 VALUE LENGTH OF E.\n78 L2 VALUE L1 * 2.";
+    let offset = ("(UDT047 unspecified.data.constant-offset-outside-linkage-mf, unknown:", "a level 78 constant with NEXT or START OF an item outside");
+    let table = ("(UDT048 unspecified.data.constant-length-of-table-mf, unknown:", "a level 78 constant with LENGTH OF an item with OCCURS");
+    for levels in [&[][..], &["unguaranteed"], &["measured"]] {
+        for (name, (point, what)) in [("W1", offset), ("W2", offset), ("W3", offset), ("L1", table), ("L2", table)] {
+            let source = fixed("", data, &format!("DISPLAY {name}."));
+            let errors = lowered_policy(&source, levels).map(|_| ()).unwrap_err();
+            let place = format!("not supported: {name}, {what}");
+            assert!(errors.iter().any(|e| e.starts_with(&place) && e.contains(point) && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+        // Where the data division uses them: in a PICTURE, in OCCURS and in VALUE; the refusal names the clause and
+        // the item.
+        for (more, name, (point, what), clause) in [
+            ("01 H PIC X(W1).", "W1", offset, "PICTURE clause of H"),
+            ("01 H PIC X(L2).", "L2", table, "PICTURE clause of H"),
+            ("01 U.\n 05 F PIC X OCCURS L1 TIMES.", "L1", table, "OCCURS clause of F"),
+            ("01 V PIC 9(3) VALUE W3.", "W3", offset, "VALUE clause of V"),
+        ] {
+            let source = fixed("", &format!("{data}\n{more}"), "DISPLAY 'X'.");
+            let errors = lowered_policy(&source, levels).map(|_| ()).unwrap_err();
+            let place = format!("not supported: {name}, {what}");
+            assert!(
+                errors.iter().any(|e| e.starts_with(&place) && e.contains(&format!("(HRLHLHPDF40R), in the {clause} (")) && e.contains(point) && e.ends_with("no level accepts it)")),
+                "{levels:?} {more}: {errors:?}"
+            );
+        }
+    }
+    // A literal which looks like the name of such a constant does not use it.
+    for more in ["01 V PIC X(2) VALUE \"W1\".", "01 V PIC X(2) VALUE 'L1'.", "01 V PIC X(2).\n 88 C VALUE 'L1'.", "01 V PIC X(2) VALUE X\"5731\"."] {
+        let source = fixed("", &format!("{data}\n{more}"), "DISPLAY V.");
+        let program = lowered_policy(&source, &[]).unwrap_or_else(|e| panic!("{more}: {e:?}"));
+        assert!(shown(Ok(program)).len() == 3, "{more}");
+    }
 }
 
 /// The manual: BY VALUE passes numbers in the system area, and GIVING of GOBACK and EXIT

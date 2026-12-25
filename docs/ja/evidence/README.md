@@ -1011,3 +1011,27 @@ COBOL 3.2 は自身のファイル名マッピングを文書化している：S
 - amc.rocketsoftware.co.jp、VC23U2/Eclipse：BKFHFHNAMEU002（すべての要素、`dd_` のみ、`$`、`$$`）、BKFHFHNAMES009（複数パスは UNIX でも `;`、`dd_dir=/a/b;/c/d;`）、S010、S002、S004 から S006、U010、S011、S012（取得済み）。日本語版 COBOL 3.2 のマニュアルはこのサイトにもほかにもない。
 - WebSearch：`"Micro Focus COBOL" 3.2 "file-name mapping" dd_ COBDATA "System Reference"`（REUZE、Net Express 3.0/3.1、Object COBOL 4.1、ED 2.3 の fhname ページ；3.2 のページはない）；`Micro Focus COBOL 3.2J ファイル名マッピング dd_ 環境変数 COBDATA`（Visual COBOL 5.0 から 10.0 のファイル処理の環境変数ページ；3.2J のものはない）。
 - ブラウザー（Playwright MCP、ヘッドレス Chromium）：Yahoo! JAPAN `"Micro Focus COBOL" "System Reference" "File-name Mapping" 3.2`（1 件：BB243390044.15145/59.htm、同じ本）と `Micro Focus COBOL 3.2 ファイル名マッピング dd_`（SE 4.0 の cyaenv、VC 5.0 の HRENRHENVV01、無関係なページ）；Bing `"Micro Focus COBOL" "3.2" "External File-name Mapping"`（zh-CN の結果、無関係）；DuckDuckGo は画像チャレンジを出し、回避していない。
+
+## Micro Focus：文のない ELSE と WHEN OTHER、THAN の代わりの THEN（T0463、2026-12-25）
+
+コンパイラーのメッセージの本が両方を決めています。文がないときコンパイラーは `CONTINUE` とみなし、`THEN` は `THAN` を表します。[互換性](../dialects/compatibility/README.md)を参照。
+
+- COBCH1113（Enterprise Developer 2.3 の HRERRHSERRN6、`ED23/html`、および 11.0、`ED110/Eclipse`）：「無条件文がない - CONTINUE とみなす」。プログラムに「条件文が含まれていますが、その後に無条件文が続いていません」。
+- COBCH0676（同じく HRERRHSERRHC）：「THEN を THAN の代わりに使用している」。2.3 Update 2 と 11.0 の HRLHLHPDF60A：「THAN の代わりに THEN も使用できる」。
+- Enterprise Developer 11.0 の目次（`toc.tsv`、メッセージ COBCH0001 から）で `ELSE`、`WHEN OTHER`、`THAN`、`無条件文` を探して見つけました。そこで COBCH0585「無条件文がない」（HRERRHSERREZ）も見ましたが、どんなときに COBCH1113 の代わりに出るかは述べていません。
+
+## Micro Focus：COPY PREFIXING のアドレス名、バイト数の少ない BINARY (n)（T0463、2026-12-25）
+
+HRLHLHCOMP02 が `PREFIXING` で変わるものに挙げるアドレス名は Hitachi のもので、Micro Focus にはそれを定義する構文がありません。PICTURE に必要なより少ないバイト数の `BINARY (n)` は引き続き拒否し、いまは点 UDT046 です。
+
+- Visual COBOL 8.0、11.0 と Enterprise Developer 11.0 の HRLHLHCOMP02 の「アドレス名」が、ここにある日本語の本でのこの語の唯一の用例です（`visual-cobol-*-ja`、`enterprise-developer-*-ja` を grep）。
+- Hitachi COBOL2002 言語 拡張仕様編（3021-3-605-60）15.2.1（308 ページ）：「アドレス名は，利用者定義語である … データ記述項の作業場所節または局所場所節で，ADDRESSED 句を指定することによって定義される」。`ADDRESSED` はここにある Micro Focus のどの本にもなく（`reference/micro-focus` を grep）、文法も Hitachi でだけ受け付けます。
+- Visual COBOL 11.0 の HRLHLHPDF40Q：バイト数は PICTURE の 9 に必要なバイト数より小さくても、等しくても、大きくてもよい。収まらない数がどうなるかは述べていません。TRUNC（HRCDRHCDIR73）は PICTURE の桁数までしか切りません。
+
+## Micro Focus：LINKAGE SECTION 以外のオフセットを持つレベル 78 の定数、表の LENGTH OF（T0463、2026-12-25）
+
+LINKAGE SECTION と EXTERNAL レコード以外のレコードがどこに置かれるかも、`OCCURS` を持つ項目の `LENGTH OF` が 1 回の出現か表全体かも、述べたページはありません。どちらも今は点 UDT047 と UDT048 です。
+
+- Visual COBOL と Enterprise Developer の HRLHLHPDF40R、Net Express 4.0、Server Express 2.0、Object COBOL 4.1 の lrpdf4：`NEXT` と `START OF` は LINKAGE SECTION と EXTERNAL レコードではレベル 01 の項目の先頭から、それ以外では DATA DIVISION または LOCAL-STORAGE SECTION の先頭から数えます。
+- ALIGN（HRCDRHCDIR14）はレベル 01 と 77 の項目を境界に置くだけで、レコードの間に何があるかは述べていません。
+- `LENGTH OF`：項目の「the size of the storage allocated for」（HRLHLHPDF40R、lrpdf4）、特殊レジスタ：「the current number of bytes of storage used by」（HRLHLHCLANU020、lrclan）。どちらも `OCCURS` を持つ項目には触れていません。

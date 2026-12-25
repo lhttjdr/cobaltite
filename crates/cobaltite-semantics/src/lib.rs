@@ -21,6 +21,7 @@ mod build;
 pub mod class_body;
 pub use build::oracle_option;
 mod constant_expressions;
+pub use constant_expressions::{compile_date, why_constant_has_no_value};
 pub mod calls;
 pub mod chart;
 mod cobsql;
@@ -421,6 +422,10 @@ pub struct Constant {
     pub value: String,
     /// It is from a directive, and holds until the next one with its name.
     pub(crate) by_directive: bool,
+    /// [MF] The point of the registry (docs/unspecified-behaviour.md) for which a constant expression of level 78 has
+    /// no value: `UDT047` for `NEXT` and `START OF` which count from a place no page tells, `UDT048` for `LENGTH OF` an
+    /// item with `OCCURS` (see `constant_expressions::after_layout`).
+    pub unknown: Option<&'static str>,
 }
 
 #[derive(Debug)]
@@ -817,6 +822,8 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
+        constant_expressions::refuse_in_data(p);
+        constant_expressions::refuse_wrong_date(p);
     }
     resolve::references(&mut model, options);
     xml_syntax::check(&mut model, tree);

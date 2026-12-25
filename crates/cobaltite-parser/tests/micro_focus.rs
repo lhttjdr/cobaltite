@@ -246,6 +246,12 @@ fn regions() {
 
 /// The entries of the data division which a COPY statement gives, with the problems. Free format.
 fn copied(name: &str, book: &str, copy: &str, dialect: &str) -> (Vec<String>, Vec<String>) {
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
+    copied_into(name, book, &source, dialect)
+}
+
+/// As [`copied`], with the COPY statement where `source` has it.
+fn copied_into(name: &str, book: &str, source: &str, dialect: &str) -> (Vec<String>, Vec<String>) {
     fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {
         if t.is_node_named("dataDescriptionEntry") {
             out.push(t.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
@@ -255,7 +261,6 @@ fn copied(name: &str, book: &str, copy: &str, dialect: &str) -> (Vec<String>, Ve
     let dir = std::env::temp_dir().join(format!("cobaltite-micro-focus-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("BOOK.CPY"), book).unwrap();
-    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
     let paths: Vec<PathBuf> = vec![dir.clone()];
     // The copybook is BOOK.CPY: on Windows, where names match without case, the default COPYEXT
     // there takes it (HRCDRHCDIR27).
@@ -301,10 +306,14 @@ fn copy_prefixing() {
     );
     let (entries, _) = copied("prefix-only", "01 REC PIC X.\n", "COPY BOOK PREFIXING NEW.", "MF");
     assert_eq!(entries, ["01 NEWREC PIC X."]);
-    // The page also names address names, which no page explains.
-    let (entries, problems) = copied("address", "01 P USAGE POINTER VALUE ADDRESS OF Q.\n", "COPY BOOK PREFIXING ZZ.", "MF");
-    assert!(entries.is_empty());
-    assert_eq!(problems, ["not supported: PREFIXING and SUFFIXING of COPY BOOK, as it has ADDRESS, and the manual does not tell which address names they change"]);
+    // The page also names address names, which are Hitachi's, defined by the ADDRESSED clause (3021-3-605-60, 15.2.1,
+    // p. 308), which Micro Focus does not have: a copybook with ADDRESS OF, which names a data item, is copied, and the
+    // references in it are not changed.
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n\
+                  LINKAGE SECTION.\n01 Q PIC X.\nPROCEDURE DIVISION.\nCOPY BOOK PREFIXING ZZ.\n    STOP RUN.\n";
+    let (entries, problems) = copied_into("address", "    SET ADDRESS OF Q TO P\n", source, "MF");
+    assert_eq!(problems, [""; 0]);
+    assert_eq!(entries, ["01 P USAGE POINTER.", "01 Q PIC X."]);
 }
 
 /// Formats 2 to 4 of COPY have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in English, and

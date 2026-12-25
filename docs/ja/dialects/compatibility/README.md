@@ -510,6 +510,18 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 
 述べられておらず、調べないもの：どの定数を `BY REFERENCE` で渡せるか、そして `BY VALUE` のポインター。
 
+### Micro Focus の文のない ELSE と WHEN OTHER、および THAN の代わりの THEN
+
+Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-EVALUATE` またはピリオドの前で `CONTINUE` とみなします。構文図ではそこに必ず文がありますが（HRLHLHPDF90A）、コンパイラーは `CONTINUE` とみなします。
+
+- メッセージ COBCH1113「無条件文がない - CONTINUE とみなす」（Enterprise Developer 2.3 と 11.0 の HRERRHSERRN6）。
+- テスト：インタープリターと Java の `empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a`。
+
+`THAN` の代わりの `THEN`（`GREATER THEN`、`LESS THEN`）は `THAN` です。
+
+- 「THAN の代わりに THEN も使用できる」（Enterprise Developer 2.3 Update 2 と 11.0 の HRLHLHPDF60A）。
+- コンパイラーはメッセージ COBCH0676「THEN を THAN の代わりに使用している」でそれを示します（2.3 と 11.0 の HRERRHSERRHC）。`FLAG` はそれを報告します。[options.md](options.md) を参照。
+
 ### プログラムが使用する製品
 
 | 製品 | バージョン | そこから来ているもの |

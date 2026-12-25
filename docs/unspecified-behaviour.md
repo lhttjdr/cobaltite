@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 297 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 31, `UCI` 43, `UDI` 49, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 300 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 31, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -289,6 +289,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
 | `UDT045` | `unspecified.data.abbreviation-past-condition-name-gc` | unknown | GC | refuse, measured |
+| `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
+| `UDT047` | `unspecified.data.constant-offset-outside-linkage-mf` | unknown | MF | refuse |
+| `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -531,6 +534,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT045` (ledger T0427, GC): an abbreviated relation after a condition-name or switch status in the same sequence, as `3` in `A = 1 OR C AND = 3` or `A = 1 OR C OR 3`. The other dialects end the insertion of the omitted subject and operator at a complete simple condition (MF HRLHLHPDF60Q), and no manual of GnuCOBOL tells it.
   - Refused by default. `measured` does what cobc 3.2 does, with a warning: it inserts the subject and operator stated before the condition-name. `unguaranteed` refuses, as no choice is recorded.
   - The other dialects refuse it with their pages. The search and the measurements are in [evidence](evidence/README.md#abbreviation-past-condition-name-t0427).
+- `UDT046` (ledger T0463, MF): `BINARY (n)`, `COMP (n)`, `COMP-5 (n)` and the like with fewer bytes than the picture needs, which HRLHLHPDF40Q allows without telling what a number that does not fit becomes. Refused at every level, as no value is recorded. The inventory proposed it as `UDT011`, which is retired; `UCB005`, the address names of `COPY PREFIXING`, is retired too, as they are those of Hitachi and the refusal is removed.
+- `UDT047` (ledger T0463, MF): a level 78 constant with `NEXT` or `START OF` an item outside the LINKAGE SECTION and EXTERNAL records. These count from the start of the DATA DIVISION or of the LOCAL-STORAGE SECTION (HRLHLHPDF40R), and no page tells how the records are placed there. Refused where the constant is used, in the procedure division and in a PICTURE, OCCURS or VALUE clause, at every level, as no value is recorded.
+- `UDT048` (ledger T0463, MF): a level 78 constant with `LENGTH OF` an item with `OCCURS`. Neither "the size of the storage allocated for" it (HRLHLHPDF40R) nor "the current number of bytes of storage used by" it (HRLHLHCLANU020) tells whether that is one occurrence or all. Refused where the constant is used, in the procedure division and in a PICTURE, OCCURS or VALUE clause, at every level, as no value is recorded.
 - `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -700,17 +706,17 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 540 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 542 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 50 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 490 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 52 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 492 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
 | `URR` | 42 | 4 undefined, 6 unspecified, 32 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
-| `UDT` | 41 | 4 undefined, 37 unknown | 1 GnuCOBOL |
+| `UDT` | 43 | 4 undefined, 39 unknown | 1 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 14 | 6 undefined, 8 unknown | none |
 | `UCA` | 17 | 1 undefined, 1 unspecified, 15 unknown | none |

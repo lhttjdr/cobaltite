@@ -684,6 +684,18 @@ examples of GUID-B798A606 of 9.0 do not tell it, and 10.0 and 11.0 do not have t
 
 Not told, and not checked: which constants can be passed `BY REFERENCE`, and pointers `BY VALUE`.
 
+### ELSE and WHEN OTHER without statements, and THEN for THAN, of Micro Focus
+
+An `ELSE` or `WHEN OTHER` of Micro Focus without statements is taken as `CONTINUE`, before `END-IF`, `END-EVALUATE` or the period. The diagrams always have statements there (HRLHLHPDF90A), but the compiler assumes `CONTINUE`.
+
+- Message COBCH1113, "Imperative statement missing - CONTINUE assumed" (HRERRHSERRN6 of Enterprise Developer 2.3 and 11.0).
+- Tests: `empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a` of the interpreter and of Java.
+
+`THEN` in place of `THAN` (`GREATER THEN`, `LESS THEN`) is `THAN`.
+
+- "THEN may be used instead of THAN" (HRLHLHPDF60A of Enterprise Developer 2.3 Update 2 and 11.0).
+- The compiler names it in message COBCH0676, "THEN used instead of THAN" (HRERRHSERRHC of 2.3 and 11.0); `FLAG` reports it, see [options.md](options.md#more-on-flag-of-micro-focus).
+
 ### Products which programs use
 
 | Product | Version | What comes from it |

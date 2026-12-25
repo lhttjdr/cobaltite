@@ -614,15 +614,12 @@ impl CopyInclude {
             }
         };
 
-        // The page of PREFIXING also names "アドレス名", which no page we have explains (HRLHLHCOMP02
-        // of Visual COBOL 11.0; "address name" in the English one of 7.0): a copybook which may
-        // have such names is left out.
-        if matches!(renaming, Some(Renaming::Prefixing { .. })) && has_word(&text, "ADDRESS") {
-            self.problems.push(format!(
-                "not supported: PREFIXING and SUFFIXING of COPY {text_name}, as it has ADDRESS, and the manual does not tell which address names they change"
-            ));
-            return false;
-        }
+        // The page of PREFIXING also names "アドレス名" (HRLHLHCOMP02 of Visual COBOL 11.0; "address name" in the
+        // English one of 7.0). The format is that of Hitachi, where an address name is a user-defined word which the
+        // ADDRESSED clause of a data description entry defines (15.2.1 and 15.3.1 of COBOL2002 言語 拡張仕様編,
+        // 3021-3-605-60, pp. 308-309). Micro Focus has no ADDRESSED clause (no page of its manuals has it, and the
+        // grammar takes it only for Hitachi), so a copybook of its programs has no address names to change: ADDRESS
+        // OF names a data item, which the rules above cover.
 
         // Any REPLACING instructions which need to be activated.
         let instructions = statement::replacement_instructions(copy);
@@ -684,32 +681,6 @@ fn unreserved_copy_word(dialect: &Dialect, copy: &Tree) -> Option<String> {
     let with = dialect.word_directives.to_string();
     let with = if with.is_empty() { String::new() } else { format!(" with {with}") };
     Some(format!("{word} is no reserved word of {}{with}, so COPY cannot have it", dialect.full_title()))
-}
-
-/// Whether the text has the word, in any case, outside of literals and of the comment lines of
-/// fixed format.
-fn has_word(text: &str, word: &str) -> bool {
-    text.lines().filter(|l| !matches!(l.chars().nth(6), Some('*' | '/'))).any(|line| {
-        let mut quote = None;
-        let mut current = String::new();
-        for c in line.chars().chain([' ']) {
-            match quote {
-                Some(q) if c == q => quote = None,
-                Some(_) => {}
-                None if c == '"' || c == '\'' => quote = Some(c),
-                None if c.is_alphanumeric() || c == '-' || c == '_' => {
-                    current.push(c);
-                    continue;
-                }
-                None => {}
-            }
-            if eq_ignore_case(&current, word) {
-                return true;
-            }
-            current.clear();
-        }
-        false
-    })
 }
 
 /// [MF] Why BASIS, INSERT or DELETE (`text`) in the program read is not taken: the BASIS mechanism, which edits the

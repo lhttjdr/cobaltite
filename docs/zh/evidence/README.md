@@ -1011,3 +1011,27 @@ COBOL 3.2 写明了自己的文件名映射：其 System Reference 第 1 卷第 
 - amc.rocketsoftware.co.jp，VC23U2/Eclipse：BKFHFHNAMEU002（每个元素、只有 `dd_`、`$`、`$$`）、BKFHFHNAMES009（多路径在 UNIX 上也用 `;`，`dd_dir=/a/b;/c/d;`）、S010、S002、S004 至 S006、U010、S011、S012（已下载）。该网站及其他地方都没有日文版 COBOL 3.2 手册。
 - WebSearch：`"Micro Focus COBOL" 3.2 "file-name mapping" dd_ COBDATA "System Reference"`（REUZE、Net Express 3.0/3.1、Object COBOL 4.1、ED 2.3 的 fhname 页；没有 3.2 的页面）；`Micro Focus COBOL 3.2J ファイル名マッピング dd_ 環境変数 COBDATA`（Visual COBOL 5.0 至 10.0 的文件处理环境变量页；没有 3.2J 的内容）。
 - 浏览器（Playwright MCP，无头 Chromium）：Yahoo! JAPAN `"Micro Focus COBOL" "System Reference" "File-name Mapping" 3.2`（一条结果：BB243390044.15145/59.htm，即同一本书）与 `Micro Focus COBOL 3.2 ファイル名マッピング dd_`（SE 4.0 的 cyaenv、VC 5.0 的 HRENRHENVV01、无关页面）；Bing `"Micro Focus COBOL" "3.2" "External File-name Mapping"`（zh-CN 结果，无关）；DuckDuckGo 出图片验证，未绕过。
+
+## Micro Focus：没有语句的 ELSE 和 WHEN OTHER，代替 THAN 的 THEN（T0463，2026-12-25）
+
+编译器消息手册对两者都有说明：没有语句时编译器假定为 `CONTINUE`，`THEN` 代表 `THAN`。见[兼容性](../dialects/compatibility/README.md)。
+
+- COBCH1113（Enterprise Developer 2.3 的 HRERRHSERRN6，`ED23/html`，以及 11.0，`ED110/Eclipse`）：“Imperative statement missing - CONTINUE assumed”；程序“含有后面没有无条件语句的条件语句”。
+- COBCH0676（同上的 HRERRHSERRHC）：“THEN used instead of THAN”。2.3 Update 2 和 11.0 的 HRLHLHPDF60A：“THEN may be used instead of THAN”。
+- 通过 Enterprise Developer 11.0 的目录（`toc.tsv`，从消息 COBCH0001 起）查找 `ELSE`、`WHEN OTHER`、`THAN` 和 `無条件文` 找到；在那里还看到 COBCH0585“Imperative statement missing”（HRERRHSERREZ），它没有说明何时代替 COBCH1113 给出。
+
+## Micro Focus：COPY PREFIXING 的地址名，字节数较少的 BINARY (n)（T0463，2026-12-25）
+
+HRLHLHCOMP02 列为 `PREFIXING` 改名对象的地址名是 Hitachi 的，Micro Focus 没有定义它的语法；字节数少于图像所需的 `BINARY (n)` 仍然拒绝，现在作为点 UDT046。
+
+- Visual COBOL 8.0、11.0 和 Enterprise Developer 11.0 的 HRLHLHCOMP02 中的「アドレス名」是这里日文手册中该词唯一的用处（grep `visual-cobol-*-ja`、`enterprise-developer-*-ja`）。
+- Hitachi COBOL2002 言語 拡張仕様編（3021-3-605-60）15.2.1（第 308 页）：地址名是用户定义字，在工作存储节或局部存储节的数据描述项中由 ADDRESSED 子句定义。`ADDRESSED` 不在这里的任何 Micro Focus 手册中（grep `reference/micro-focus`），语法也只对 Hitachi 接受它。
+- Visual COBOL 11.0 的 HRLHLHPDF40Q：字节数可以小于、等于或大于图像的 9 所需的字节数；放不下的数怎样没有说明。TRUNC（HRCDRHCDIR73）只截到图像的位数。
+
+## Micro Focus：LINKAGE SECTION 以外的偏移的 78 级常量，表的 LENGTH OF（T0463，2026-12-25）
+
+没有页面说明 LINKAGE SECTION 和 EXTERNAL 记录以外的记录放在哪里，也没有说明有 `OCCURS` 的项的 `LENGTH OF` 是一次出现还是整个表；两者现在是点 UDT047 和 UDT048。
+
+- Visual COBOL 和 Enterprise Developer 的 HRLHLHPDF40R，以及 Net Express 4.0、Server Express 2.0 和 Object COBOL 4.1 的 lrpdf4：`NEXT` 和 `START OF` 在 LINKAGE SECTION 和 EXTERNAL 记录中从 01 级项的开头算起，在其他地方从 DATA DIVISION 或 LOCAL-STORAGE SECTION 的开头算起。
+- ALIGN（HRCDRHCDIR14）只把 01 级和 77 级项放在边界上；没有页面说明记录之间是什么。
+- `LENGTH OF`：项的“the size of the storage allocated for”（HRLHLHPDF40R、lrpdf4）；特殊寄存器：“the current number of bytes of storage used by”（HRLHLHCLANU020、lrclan）。两者都没有提到有 `OCCURS` 的项。

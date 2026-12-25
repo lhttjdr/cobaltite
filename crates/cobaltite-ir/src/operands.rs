@@ -736,6 +736,23 @@ impl Lowerer<'_> {
             let is_plain = name.subscripts.is_empty() && name.modifier.is_none();
             let Some((_, there)) = self.around(program).filter(|_| is_plain) else { return unsupported(node) };
             let constant = &there.program.constants[i];
+            // [MF] A constant expression without a value for a point of the registry, which no level accepts, as no
+            // value is recorded for either (HRLHLHPDF40R).
+            if let Some(code) = constant.unknown {
+                let place = format!(
+                    "not supported: {}, a level 78 constant with {} (HRLHLHPDF40R)",
+                    constant.name,
+                    cobaltite_semantics::why_constant_has_no_value(code)
+                );
+                let decided = match code {
+                    "UDT047" => self.decide("UDT047", &place),
+                    _ => self.decide("UDT048", &place),
+                };
+                return match decided {
+                    Err(text) => error(node, text),
+                    Ok(value) => unreachable!("{code} has no value, so the registry accepts none: {value}"),
+                };
+            }
             // A concatenation expression is the literal which it makes (HRLHLHCLANU014F006).
             if let Some(joined) = crate::syntax::below(&constant.node, "literal").filter(|l| l.has_child("concatenatedLiteral")) {
                 return self.joined_literals(&joined);

@@ -25,17 +25,19 @@ enum Piece {
 /// The value of the expression in the clause, if it is not just a literal and
 /// all of it can be worked out. `constant` gives the value of an earlier
 /// constant, `length` the bytes of an item, once they are known, and `offset` the
-/// value of `START OF` an item, or with `None` that of `NEXT`.
+/// value of `START OF` an item, or with `None` that of `NEXT`; `compiled` is what `DATE-COMPILED` gives, see
+/// [`date_compiled`].
 pub(crate) fn value(
     clause: &Rc<Tree>,
     logic: Option<ConstantLogic>,
+    compiled: Option<i64>,
     constant: &dyn Fn(&str) -> Option<String>,
     length: &dyn Fn(&str) -> Option<i64>,
     offset: &dyn Fn(Option<&str>) -> Option<i64>,
 ) -> Option<i64> {
     let constant = |name: &str| constant(name).as_deref().and_then(integer).map(Number::plain);
     let offset = |name: Option<&str>| offset(name).map(Number::plain);
-    evaluate(clause, logic, &constant, length, &offset).and_then(Number::known)
+    evaluate(clause, logic, compiled, &constant, length, &offset).and_then(Number::known)
 }
 
 /// A number, or an offset in a record whose own place is not known (`START OF` and `NEXT` outside
@@ -62,6 +64,7 @@ impl Number {
 fn evaluate(
     clause: &Rc<Tree>,
     logic: Option<ConstantLogic>,
+    compiled: Option<i64>,
     constant: &dyn Fn(&str) -> Option<Number>,
     length: &dyn Fn(&str) -> Option<i64>,
     offset: &dyn Fn(Option<&str>) -> Option<Number>,
@@ -79,7 +82,7 @@ fn evaluate(
     if !has_operator && is_literal {
         return None;
     }
-    let mut e = Evaluation { pieces: &pieces, at: 0, logic, constant, length, offset };
+    let mut e = Evaluation { pieces: &pieces, at: 0, logic, compiled, constant, length, offset };
     let v = e.expression()?;
     (e.at == pieces.len()).then_some(v)
 }
@@ -110,6 +113,8 @@ struct Evaluation<'a> {
     at: usize,
     /// Without it no operator is worked out.
     logic: Option<ConstantLogic>,
+    /// What `DATE-COMPILED` gives, if it is known: see [`date_compiled`].
+    compiled: Option<i64>,
     constant: &'a dyn Fn(&str) -> Option<Number>,
     length: &'a dyn Fn(&str) -> Option<i64>,
     offset: &'a dyn Fn(Option<&str>) -> Option<Number>,
@@ -183,6 +188,16 @@ impl Evaluation<'_> {
             let v = self.expression()?;
             return self.take(")").then_some(v);
         }
+        if self.take("DATE-COMPILED") {
+            // The value depends on the day (or on SOURCE_DATE_EPOCH): the inputs of the analysis say so, and the key
+            // of the index cache takes the date (cobaltite-cli index_cache.rs).
+            if let Some(date) = self.compiled {
+                cobaltite_core::inputs::variable("SOURCE_DATE_EPOCH");
+                // The date used, so that an analysis which crosses midnight is keyed by it (no variable has `=`).
+                cobaltite_core::inputs::variable(&format!("DATE-COMPILED={date}"));
+            }
+            return self.compiled.map(Number::plain);
+        }
         if self.take("NEXT") {
             return (self.offset)(None);
         }
@@ -246,6 +261,8 @@ fn length(text: &str) -> Option<i64> {
 /// or of one whose size varies, is not worked out.
 pub(crate) fn after_layout(p: &mut Program) {
     let logic = p.settings.rules.constant_logic;
+    let compiled = date_compiled(&p.settings);
+    let is_micro_focus = cobaltite_rules::options::is_micro_focus(&p.settings.rules) && !p.settings.acu;
     // Those which are offsets in a record whose place is not known: they have no value, but those
     // after them may, as `NEXT - START OF R`.
     let mut relative: Vec<Option<Number>> = vec![None; p.constants.len()];
@@ -254,36 +271,121 @@ pub(crate) fn after_layout(p: &mut Program) {
         if integer(&p.constants[i].value).is_some() {
             continue;
         }
+        // What made it have no value, for the point of the registry: an offset in a record whose place is not known
+        // (UDT047), or LENGTH OF an item with OCCURS (UDT048), here or in a constant it names.
+        let (met_offset, met_table) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
         let earlier = |n: &str| {
             let j = p.constants[..i].iter().rposition(|c| c.name == n)?;
+            met_offset.set(met_offset.get() || p.constants[j].unknown == Some("UDT047") || relative[j].is_some_and(|r| r.record.is_some()));
+            met_table.set(met_table.get() || p.constants[j].unknown == Some("UDT048"));
             relative[j].or_else(|| integer(&p.constants[j].value).map(Number::plain))
         };
         let length = |n: &str| {
             let mut named = p.items.iter().filter(|item| item.name.as_deref() == Some(n));
-            let item = named.next().filter(|_| named.next().is_none())?;
-            let layout = item.layout.filter(|l| !l.moves)?;
-            // With ACU that of a table is the whole table (GUID-E09B1605, "LENGTH OF 式").
-            let times = match item.occurs {
-                None => 1,
-                Some(o) if p.settings.acu && !o.variable => o.max?,
-                Some(_) => return None,
+            let is_table = named.next().filter(|_| named.next().is_none()).is_some_and(|item| item.occurs.is_some());
+            met_table.set(met_table.get() || is_table);
+            item_length(p, n, &[])
+        };
+        let offset = |name: Option<&str>| {
+            let found = match name {
+                Some(n) => {
+                    let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
+                    let (id, _) = named.next().filter(|_| named.next().is_none())?;
+                    let (layout, record) = known_offset(p, id)?;
+                    Some(Number { record, n: i64::try_from(layout.offset).ok()? })
+                }
+                None => next(p, &p.constants[i].node),
             };
-            i64::try_from(layout.size.checked_mul(times)?).ok()
+            met_offset.set(met_offset.get() || found.is_some_and(|f| f.record.is_some()));
+            found
         };
-        let offset = |name: Option<&str>| match name {
-            Some(n) => {
-                let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
-                let (id, _) = named.next().filter(|_| named.next().is_none())?;
-                let (layout, record) = known_offset(p, id)?;
-                Some(Number { record, n: i64::try_from(layout.offset).ok()? })
-            }
-            None => next(p, &p.constants[i].node),
+        let value = evaluate(&clause, logic, compiled, &earlier, &length, &offset);
+        let unknown = match (met_table.get(), met_offset.get()) {
+            (true, _) => Some("UDT048"),
+            (false, true) => Some("UDT047"),
+            (false, false) => None,
         };
-        match evaluate(&clause, logic, &earlier, &length, &offset) {
+        match value {
             Some(Number { record: None, n }) => p.constants[i].value = n.to_string(),
-            v => relative[i] = v,
+            v => {
+                relative[i] = v;
+                p.constants[i].unknown = unknown.filter(|_| is_micro_focus);
+            }
         }
     }
+}
+
+/// [MF] Why a constant of the point `code` (`UDT047` or `UDT048`, see [`after_layout`]) has no value, for the refusal
+/// where it is used: in the data division here, in the procedure division in cobaltite-ir.
+pub fn why_constant_has_no_value(code: &str) -> &'static str {
+    match code {
+        "UDT047" => {
+            "NEXT or START OF an item outside the LINKAGE SECTION and EXTERNAL records, which count from the start of the \
+             DATA DIVISION or of the LOCAL-STORAGE SECTION, and no page tells where the records are placed there"
+        }
+        _ => "LENGTH OF an item with OCCURS, and no page tells whether that is one occurrence or all of them",
+    }
+}
+
+/// [MF] The constants of the points UDT047 and UDT048 (see [`after_layout`]) where the data division uses them: in a
+/// PICTURE (`X(L)`), in OCCURS (`OCCURS L TIMES`) and in VALUE (HRLHLHPDF40R). They have no value, so the registry is
+/// asked there, as where the procedure division uses them, and its refusal takes the place of the problems of the
+/// clause, which would only say that the picture or the number is wrong.
+pub(crate) fn refuse_in_data(p: &mut Program) {
+    use cobaltite_rules::unspecified::registry;
+    if p.constants.iter().all(|c| c.unknown.is_none()) {
+        return;
+    }
+    let mut found = Vec::new();
+    for item in &p.items {
+        for clause in ["pictureClause", "occursClause", "valueClause"] {
+            let Some(node) = item.node.child_named(clause) else { continue };
+            // The words of the names in it: not those inside a literal, as VALUE "W1" (nor X"..", N"..", Z"..").
+            let text = without_literals(&node.program_text()).to_uppercase();
+            let words = text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).filter(|w| !w.is_empty());
+            let unknown = words.filter_map(|w| p.constants.iter().rfind(|c| c.name == w)).find(|c| c.unknown.is_some());
+            if let Some(c) = unknown {
+                let clause = clause.trim_end_matches("Clause").to_uppercase();
+                let item = item.name.as_deref().unwrap_or("FILLER");
+                found.push((node, c.name.clone(), c.unknown.unwrap_or_default(), clause, item.to_string()));
+            }
+        }
+    }
+    for (node, name, code, clause, item) in found {
+        let place = format!("not supported: {name}, a level 78 constant with {} (HRLHLHPDF40R), in the {clause} clause of {item}", why_constant_has_no_value(code));
+        let decided = match code {
+            "UDT047" => registry().decide("UDT047", &p.settings.rules.unspecified).noted(),
+            _ => registry().decide("UDT048", &p.settings.rules.unspecified).noted(),
+        };
+        match decided {
+            Err(refusal) => p.refused.push((node.clone(), refusal.with(&place))),
+            Ok(value) => unreachable!("{code} has no value, so the registry accepts none: {value}"),
+        }
+        let inside = |n: &Rc<Tree>| std::iter::successors(Some(n.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, &node));
+        p.issues.retain(|issue| !inside(&issue.node));
+    }
+}
+
+/// `text` without its string literals, with the letters before them (`"W1"`, `'L1'`, `X"5731"`, `N"..."`): spaces
+/// instead, so that a literal which looks like a name is not taken for it.
+fn without_literals(text: &str) -> String {
+    let mut out = String::new();
+    let mut quote = None;
+    for c in text.chars() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == '"' || c == '\'' => {
+                while out.ends_with(|l: char| l.is_ascii_alphabetic()) {
+                    out.pop();
+                }
+                out.push(' ');
+                quote = Some(c);
+            }
+            None => out.push(c),
+        }
+    }
+    out
 }
 
 /// The layout of an item, if its offset is what `START OF` and `NEXT` give: from the start of the
@@ -329,4 +431,70 @@ fn entries_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
             _ => entries_in(&c, out),
         }
     }
+}
+
+/// What `DATE-COMPILED` in a constant gives for Micro Focus: "an integer value representing the date the
+/// compilation started, in the format YYYYMMDD" (HRLHLHPDF40R of Visual COBOL and Enterprise Developer 5.0 to 11.0;
+/// 3.0, 4.0 and 2.3 Update 2 do not have it). The compilation is the analysis here, which `run`, `java` and the
+/// compiler do first: so the date of this computer when it is done, or, when the environment variable
+/// `SOURCE_DATE_EPOCH` holds a number of seconds since 1970 (the convention of reproducible builds), the date in UTC
+/// of that time, so that a build or a test can fix it. `None` for ACU and the other dialects, RM/COBOL among them,
+/// whose manuals were not read for it: the constant is then not worked out.
+pub(crate) fn date_compiled(settings: &cobaltite_rules::options::Settings) -> Option<i64> {
+    if !cobaltite_rules::options::is_micro_focus(&settings.rules) || settings.acu {
+        return None;
+    }
+    compile_date().ok()
+}
+
+/// The date of the compilation as YYYYMMDD: that of `SOURCE_DATE_EPOCH` in UTC when it is set to a number of seconds,
+/// else today on this computer (see [`date_compiled`]). A `SOURCE_DATE_EPOCH` which is not such a number is an error,
+/// not a reason to take today.
+pub fn compile_date() -> Result<i64, String> {
+    use chrono::Datelike;
+    let today = match std::env::var_os("SOURCE_DATE_EPOCH") {
+        None => chrono::Local::now().date_naive(),
+        Some(text) => {
+            let text = text.to_string_lossy();
+            let time = text.trim().parse::<i64>().ok().and_then(|s| chrono::DateTime::from_timestamp(s, 0));
+            let wrong = || format!("SOURCE_DATE_EPOCH is \"{text}\", not a number of seconds since 1970-01-01 00:00 UTC, so DATE-COMPILED has no date");
+            time.ok_or_else(wrong)?.date_naive()
+        }
+    };
+    Ok(i64::from(today.year()) * 10000 + i64::from(today.month()) * 100 + i64::from(today.day()))
+}
+
+/// [MF] A refusal where a level 78 constant has DATE-COMPILED (HRLHLHPDF40R) and SOURCE_DATE_EPOCH is not a number, see
+/// [`compile_date`]: the constant has no value then.
+pub(crate) fn refuse_wrong_date(p: &mut Program) {
+    if date_compiled(&p.settings).is_some() || !cobaltite_rules::options::is_micro_focus(&p.settings.rules) || p.settings.acu {
+        return;
+    }
+    let Err(why) = compile_date() else { return };
+    for c in &p.constants {
+        let Some(clause) = c.node.child_named("constantValueClause") else { continue };
+        let text = without_literals(&clause.program_text()).to_uppercase();
+        if text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).any(|w| w == "DATE-COMPILED") {
+            p.refused.push((c.node.clone(), format!("{why} for the constant {} (HRLHLHPDF40R)", c.name)));
+        }
+    }
+}
+
+/// What `LENGTH OF` or `SIZE OF` the item `n` gives, once it is laid out: the bytes of the one item of that name, but
+/// not of one of the groups `open`, which are not complete (what is below them and not open is). That of an item
+/// with OCCURS (but with ACU), or of one whose size varies, is not worked out.
+pub(crate) fn item_length(p: &Program, n: &str, open: &[crate::ItemId]) -> Option<i64> {
+    let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
+    let (id, item) = named.next().filter(|_| named.next().is_none())?;
+    if open.contains(&id) {
+        return None;
+    }
+    let layout = item.layout.filter(|l| !l.moves)?;
+    // With ACU that of a table is the whole table (GUID-E09B1605, "LENGTH OF 式").
+    let times = match item.occurs {
+        None => 1,
+        Some(o) if p.settings.acu && !o.variable => o.max?,
+        Some(_) => return None,
+    };
+    i64::try_from(layout.size.checked_mul(times)?).ok()
 }

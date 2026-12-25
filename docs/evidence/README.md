@@ -1011,3 +1011,27 @@ Searched (2026-12-25):
 - amc.rocketsoftware.co.jp, VC23U2/Eclipse: BKFHFHNAMEU002 (every element, `dd_` only, `$`, `$$`), BKFHFHNAMES009 (multiple paths written with `;` on UNIX too, `dd_dir=/a/b;/c/d;`), S010, S002, S004 to S006, U010, S011, S012 (fetched). No Japanese COBOL 3.2 manual on the site or elsewhere.
 - WebSearch: `"Micro Focus COBOL" 3.2 "file-name mapping" dd_ COBDATA "System Reference"` (fhname pages of REUZE, Net Express 3.0/3.1, Object COBOL 4.1, ED 2.3; no 3.2 page); `Micro Focus COBOL 3.2J ファイル名マッピング dd_ 環境変数 COBDATA` (the File Handling environment variable pages of Visual COBOL 5.0 to 10.0; nothing of 3.2J).
 - Browser (Playwright MCP, headless Chromium): Yahoo! JAPAN `"Micro Focus COBOL" "System Reference" "File-name Mapping" 3.2` (one hit: BB243390044.15145/59.htm, the same book) and `Micro Focus COBOL 3.2 ファイル名マッピング dd_` (cyaenv of SE 4.0, HRENRHENVV01 of VC 5.0, unrelated pages); Bing `"Micro Focus COBOL" "3.2" "External File-name Mapping"` (zh-CN results, unrelated); DuckDuckGo showed an image challenge, not passed.
+
+## Micro Focus: ELSE and WHEN OTHER without statements, THEN for THAN (T0463, 2026-12-25)
+
+The books of compiler messages settle both: without statements the compiler assumes `CONTINUE`, and `THEN` stands for `THAN`. See [compatibility](../dialects/compatibility/README.md#else-and-when-other-without-statements-and-then-for-than-of-micro-focus).
+
+- COBCH1113 (HRERRHSERRN6 of Enterprise Developer 2.3, `ED23/html`, and 11.0, `ED110/Eclipse`): "Imperative statement missing - CONTINUE assumed"; the program "contains a conditional statement not followed by an imperative statement".
+- COBCH0676 (HRERRHSERRHC of the same): "THEN used instead of THAN". HRLHLHPDF60A of 2.3 Update 2 and 11.0: "THEN may be used instead of THAN".
+- Found through the table of contents of Enterprise Developer 11.0 (`toc.tsv`, the messages COBCH0001 on), searched for `ELSE`, `WHEN OTHER`, `THAN` and `無条件文`; also seen there: COBCH0585 "Imperative statement missing" (HRERRHSERREZ), which does not tell when it is given instead of COBCH1113.
+
+## Micro Focus: address names of COPY PREFIXING, BINARY (n) with fewer bytes (T0463, 2026-12-25)
+
+The address names which HRLHLHCOMP02 lists among what `PREFIXING` changes are Hitachi's, and Micro Focus has no syntax that defines one; `BINARY (n)` with fewer bytes than the picture needs stays refused, now as the point UDT046.
+
+- アドレス名 on HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0 and Enterprise Developer 11.0 is the only use of the word in the Japanese books here (grep of `visual-cobol-*-ja`, `enterprise-developer-*-ja`).
+- Hitachi COBOL2002 言語 拡張仕様編 (3021-3-605-60), 15.2.1 (p. 308): "アドレス名は，利用者定義語である … データ記述項の作業場所節または局所場所節で，ADDRESSED 句を指定することによって定義される". `ADDRESSED` is in no Micro Focus book here (grep of `reference/micro-focus`), and the grammar takes it only for Hitachi.
+- HRLHLHPDF40Q of Visual COBOL 11.0: the number of bytes may be smaller than, equal to or larger than what the 9s of the picture need; nothing on a number that does not fit. TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture.
+
+## Micro Focus: level 78 constants with offsets outside the LINKAGE SECTION, LENGTH OF a table (T0463, 2026-12-25)
+
+No page tells where the records outside the LINKAGE SECTION and EXTERNAL records are placed, nor whether `LENGTH OF` an item with `OCCURS` is one occurrence or the table; both are now the points UDT047 and UDT048.
+
+- HRLHLHPDF40R of Visual COBOL and Enterprise Developer, and lrpdf4 of Net Express 4.0, Server Express 2.0 and Object COBOL 4.1: `NEXT` and `START OF` count from the start of the level 01 item in the LINKAGE SECTION and EXTERNAL records, elsewhere from the start of the DATA DIVISION or of the LOCAL-STORAGE SECTION.
+- ALIGN (HRCDRHCDIR14) only puts items of levels 01 and 77 on boundaries; nothing tells what is between records.
+- `LENGTH OF`: "the size of the storage allocated for" the item (HRLHLHPDF40R, lrpdf4); the special register: "the current number of bytes of storage used by" it (HRLHLHCLANU020, lrclan). Neither names an item with `OCCURS`.

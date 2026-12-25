@@ -1,3 +1,6 @@
 # Behaviour no manual settles: the points of the area copybooks (codes UCB000-UCB999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+
+[retired]
+UCB005 = "proposed by the inventory (T0356) for PREFIXING and SUFFIXING of COPY with ADDRESS: the address names which HRLHLHCOMP02 lists are those of Hitachi, defined by the ADDRESSED clause (3021-3-605-60, 15.2.1), which Micro Focus does not have, so the refusal is removed (T0463)"

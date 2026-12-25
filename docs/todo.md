@@ -548,26 +548,8 @@ refused with an error. Still missing, with what is probably needed most first:
 
 ## Syntax of Micro Focus
 
-Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
-`USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
-numbers which do not fit (HRLHLHPDF40Q of Visual COBOL 5.0 to 11.0, the only page on it; TRUNC, HRCDRHCDIR73, cuts only
-to the digits of the picture; 3.0 and 4.0 and the older manuals do not have it); level 78 constants whose expressions need the
-place of an item outside of the LINKAGE SECTION and EXTERNAL records (`NEXT`, `START OF`, which there count from the
-start of the DATA DIVISION or of the LOCAL-STORAGE SECTION, and how the records are placed in it is not told: the
-directive ALIGN only says that a level 01 item starts a multiple of its bytes after the one before), `LENGTH OF` an item
-with `OCCURS` (one occurrence or all? "the size of the storage allocated for" it, HRLHLHPDF40R and lrpdf4 of Net
-Express 4.0, Server Express 2.0 and Object COBOL 4.1, and "the current number of bytes of storage used by" it,
-HRLHLHCLANU020 and lrclan, do not tell), or the date (`DATE-COMPILED`), and those with `LENGTH OF` an item where
-they are used before the items are laid out, as in a `PICTURE` (other expressions are worked out, by the rule
-`types.constant-logic`). `COPY ... PREFIXING` leaves out a copybook with
-`ADDRESS` in it, as the Japanese page names "アドレス名" among what is prefixed and no page we have explains it
-(HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0, Enterprise Developer 3.0 to 11.0; not in Net Express 3.0 to 4.0, Server
-Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page of Visual
-COBOL 7.0, from the Wayback Machine, says "address name" and does not explain it either (T0463).
-
-No manual we have tells of these, which are accepted because programs have them:
-an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
-header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it. These are T0463.
+No manual we have tells of this, which is accepted because programs have it: a prototype or method with data but
+without the header of its section (T0505).
 
 The XML Extensions of Micro Focus (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and
 `lixmldef.cpy` or for another manual which tells what its statements do as syntax; see compatibility.md for what

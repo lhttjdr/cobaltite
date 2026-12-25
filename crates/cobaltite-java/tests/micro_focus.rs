@@ -1507,3 +1507,83 @@ fn external_names_of_object_cobol_4_1() {
     assert_eq!(refusal(&ours), refusal(&theirs), "{theirs}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// An ELSE or WHEN OTHER without statements is CONTINUE (COBCH1113, HRERRHSERRN6 of Enterprise Developer 2.3 and
+/// 11.0), and THEN may be used instead of THAN (HRLHLHPDF60A), in Java as in the interpreter.
+#[test]
+fn empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a() {
+    let procedure = "IF A = 1 DISPLAY 'ONE' ELSE END-IF DISPLAY 'AFTER'. IF A = 2 DISPLAY 'TWO' ELSE.\n\
+                     EVALUATE A WHEN 1 DISPLAY 'ONE' WHEN OTHER END-EVALUATE. EVALUATE A WHEN 2 DISPLAY 'TWO' WHEN OTHER.\n\
+                     IF A GREATER THEN 1 DISPLAY 'G' END-IF IF A LESS THEN 2 DISPLAY 'X' END-IF. STOP RUN.";
+    check("mf-empty-else", "01 A PIC 9 VALUE 2.", procedure);
+}
+
+/// DATE-COMPILED in a constant, the date the compilation started as YYYYMMDD (HRLHLHPDF40R of Visual COBOL 5.0 to
+/// 11.0): the analysis which comes before the translation, in Java as in the interpreter. SOURCE_DATE_EPOCH fixes the date
+/// (2024-12-25 in UTC), so that the two cannot see two days.
+#[test]
+fn date_compiled_in_a_constant_hrlhlhpdf40r() {
+    std::env::set_var("SOURCE_DATE_EPOCH", "1735084800");
+    check("mf-date-compiled", "78 D VALUE DATE-COMPILED.\n78 Y VALUE DATE-COMPILED / 10000.\n01 N PIC 9(8).", "MOVE D TO N DISPLAY N ' ' Y. STOP RUN.");
+}
+
+/// BINARY (n) with fewer bytes than its picture needs, the point UDT046 (HRLHLHPDF40Q): Java refuses the source before
+/// anything is translated, with the refusal `run` gives (`crates/cobaltite-interp/tests/micro_focus.rs`), by default and
+/// at `unguaranteed`, as no value is recorded.
+#[test]
+fn binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpdf40q() {
+    let program = source("MFPROG", "01 N PIC 9(3) BINARY(1).", "MOVE 1 TO N DISPLAY N. STOP RUN.");
+    let point = "(UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown:";
+    for level in [None, Some("unguaranteed")] {
+        let errors = at_level(level, || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(
+            errors.iter().any(|e| e.starts_with("not supported: N has USAGE BINARY(1), with fewer bytes than its picture needs") && e.contains(point) && e.ends_with("no level accepts it)")),
+            "{level:?}: {errors:?}"
+        );
+    }
+}
+
+/// The translation with the policy `level` for every point (docs/unspecified-behaviour.md), or with the default.
+fn at_level<T>(level: Option<&str>, f: impl FnOnce() -> T) -> T {
+    let Some(level) = level else { return f() };
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take(level).unwrap();
+    let out = common::with_rules(rules, f);
+    cobaltite_rules::unspecified::take_reached();
+    out
+}
+
+/// The points UDT047 and UDT048 (HRLHLHPDF40R): Java refuses a level 78 constant with NEXT or START OF an item outside
+/// the LINKAGE SECTION and EXTERNAL records, and one with LENGTH OF an item with OCCURS, before anything is translated,
+/// with the refusals `run` gives (`crates/cobaltite-interp/tests/micro_focus.rs`): where the procedure division uses it
+/// and where a PICTURE uses it, by default and at `unguaranteed`.
+#[test]
+fn constants_with_offsets_outside_linkage_and_lengths_of_tables_are_refused_as_by_run_udt047_udt048_hrlhlhpdf40r() {
+    let data = "01 W PIC X(5).\n78 W1 VALUE START OF W.\n01 T.\n 05 E PIC X OCCURS 3.\n78 L1 VALUE LENGTH OF E.";
+    let offset = "(UDT047 unspecified.data.constant-offset-outside-linkage-mf, unknown:";
+    let table = "(UDT048 unspecified.data.constant-length-of-table-mf, unknown:";
+    for level in [None, Some("unguaranteed")] {
+        for (more, procedure, name, point) in [
+            ("", "DISPLAY W1.", "W1", offset),
+            ("", "DISPLAY L1.", "L1", table),
+            ("\n01 H PIC X(W1).", "DISPLAY H.", "W1", offset),
+            ("\n01 H PIC X(L1).", "DISPLAY H.", "L1", table),
+        ] {
+            let program = source("MFPROG", &format!("{data}{more}"), &format!("{procedure} STOP RUN."));
+            let errors = at_level(level, || translated_together(&[program], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+            assert!(
+                errors.iter().any(|e| e.starts_with(&format!("not supported: {name}, a level 78 constant with")) && e.contains(point) && e.ends_with("no level accepts it)")),
+                "{level:?} {more} {procedure}: {errors:?}"
+            );
+        }
+    }
+}
+
+/// LENGTH OF and SIZE OF an item in a constant which a PICTURE after it uses, as `PIC X(L)` (HRLHLHPDF40R), in Java as
+/// in the interpreter.
+#[test]
+fn length_of_an_item_in_a_picture_hrlhlhpdf40r() {
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A * 2.\n\
+                01 H PIC X(L).\n01 K PIC X(L2).\n01 R.\n 05 C PIC X(2).\n 78 LC VALUE LENGTH OF C + 1.\n 05 D PIC X(LC).";
+    check("mf-length-in-picture", data, "MOVE ALL 'x' TO H K D DISPLAY H '|' K '|' D '|' L ' ' LC. STOP RUN.");
+}

@@ -876,6 +876,7 @@ dependencies = [
 name = "cobaltite-semantics"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-grammars",

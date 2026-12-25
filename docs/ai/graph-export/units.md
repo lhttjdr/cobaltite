@@ -23,6 +23,9 @@ The key of a unit is the SHA-256 of all of these:
   for them that were not there: rule files and those they extend, `cobol.dir`, `$COBDIR/etc/cobopt`,
   files of directives named by USE or DIRECTIVES;
 - the environment variables COBDIR and COBOPT, and those that USE or DIRECTIVES name with `$`;
+- [MF] where a level 78 constant uses DATE-COMPILED (HRLHLHPDF40R), the date it gave: `read.variables` then has
+  `SOURCE_DATE_EPOCH` (whose value counts as that of any variable) and `DATE-COMPILED=<YYYYMMDD>`, the date the
+  analysis used, which is no variable; a unit whose date is not today's has no key, so it is analysed again;
 - the version of cobaltite and the hash of its executable;
 - the version of the format;
 - the names of its programs whose ids have `@<unit>` because another unit has a program of that id

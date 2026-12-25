@@ -29,7 +29,7 @@
 ²³ `PREFIXING`、`SUFFIXING`、`JOINING` 付きの `COPY`。Visual COBOL 11.0 の HRLHLHCOMP02 による：
 
 - `PREFIXING` と `SUFFIXING` は、その語を次の名前の前と後ろに付ける：レベル番号の直後の名前（`FILLER` を除く）、`REDEFINES` の直後の名前（レベル 01 の記述項を除く）、`RENAMES` の後の名前と修飾子、`OCCURS` の指標名と `KEY IS` の後の名前と修飾子。これらの名前へのその他の参照は変わらない。
-- `ADDRESS` を含む登録集は省かれる。そのページはアドレス名にも触れているが、説明していないため（Wayback Machine が 2024-11-11 に保存した Visual COBOL 7.0 の英語のページも "address name" と書いている）。
+- そのページはアドレス名にも触れている（Wayback Machine が 2024-11-11 に保存した Visual COBOL 7.0 の英語のページでは "address name"）。これは Hitachi の `ADDRESSED` 句だけが定義する名前で（COBOL2002 言語 拡張仕様編、3021-3-605-60、15.2.1 と 15.3.1、308-309 ページ）、Micro Focus にはこの句がないので、Micro Focus の登録集にアドレス名はない：`ADDRESS OF` を含む登録集もほかと同じく複写される（テスト `copy_prefixing`）。
 - そこでもこれらの形式には方言アイコンがないので、`PREFIXING`、`SUFFIXING`、`JOINING`、`DISJOINING` が予約語である所でだけ受け付ける：表にこれらの語がある製品（3.0 から 11.0、HRLHLHARES01U005）では `MF"13"` から。2.3 以前、`NOMF`、`DIALECT"OSVS"` では受け付けない。それ以外では登録集は省かれ、問題が報告される（`crates/cobaltite-parser/tests/micro_focus.rs` のテスト `copy_prefixing`、`copy_joining_names`、`copy_formats_need_their_words`）。
 - `DISJOINING` なしの `JOINING w AS PREFIX` は、レベル番号の直後と `REDEFINES` の直後の名前（レベル 01 の記述項を除く）の前に `w-` を、`AS SUFFIX` は後ろに `-w` を付ける；Fujitsu では `XMDLIB` と `XFDLIB` の記述子だけで、レベル 01 も含む（NetCOBOL V11.1 言語リファレンス）。
 - `DISJOINING` 付きでは、ハイフンまでの、またはハイフンからの語の部分を置き換える。

@@ -1646,6 +1646,24 @@ fn micro_focus_statements_by_level_and_drawing() {
     assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
 }
 
+/// DATE-COMPILED in a level 78 constant: first in HRLHLHPDF40R of Visual COBOL 5.0, level 20; the page of
+/// 3.0, 4.0 and Enterprise Developer 2.3 Update 2 does not have it, so strict mode reports it before (T0463).
+#[test]
+fn micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let before_20: Vec<String> =
+        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() < 20).map(|d| d.version.unwrap().to_string()).collect();
+    assert!(!before_20.is_empty());
+    assert_eq!(versions("MF", "78 K VALUE 7.", "DISPLAY K."), Vec::<String>::new());
+    assert_eq!(versions("MF", "78 K VALUE DATE-COMPILED.", "DISPLAY K."), before_20);
+    // After an operator too: the versions which object to the expression, and those before 5.0.
+    let mut expected = versions("MF", "78 K VALUE 1 + 2.", "DISPLAY K.");
+    expected.extend(before_20.iter().filter(|v| !expected.contains(v)).cloned().collect::<Vec<_>>());
+    let order: Vec<String> = mf.all_versions().map(|d| d.version.unwrap().to_string()).collect();
+    expected.sort_by_key(|v| order.iter().position(|o| o == v));
+    assert_eq!(versions("MF", "78 K VALUE 1 + DATE-COMPILED.", "DISPLAY K."), expected);
+}
+
 /// Syntax which the pages of Enterprise Developer 2.1 to 2.3 (levels 16 to 18) do not have, and
 /// which came with a later version: strict mode reports it before its level (T0103; the specs of the
 /// diagrams say `before: flagged` or have a picture of 2.x without it). From level 19: ACCEPT FROM

@@ -109,6 +109,12 @@ pub fn hex(bytes: &[u8]) -> String {
 /// listed where it is the current folder of the compiler, as the project root is for IBM,
 /// which looks there first.
 pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Option<String> {
+    key_on(job, read, tool, kept, cobaltite_semantics::compile_date().ok())
+}
+
+/// [`key_of`] on the day `today` (YYYYMMDD; `None` if SOURCE_DATE_EPOCH is not a number), for a unit whose
+/// constants use DATE-COMPILED.
+fn key_on(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path, today: Option<i64>) -> Option<String> {
     let mut h = Sha256::new();
     let mut part = |tag: &str, bytes: &[u8]| {
         h.update(tag.as_bytes());
@@ -121,6 +127,14 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Opt
     // What the directives from outside the sources depend on (cobaltite_rules::Directives::gather).
     for variable in ["COBDIR", "COBOPT"].iter().copied().chain(read.variables.iter().map(String::as_str)) {
         part("variable", variable.as_bytes());
+        // [MF] DATE-COMPILED in a level 78 constant is the date of the analysis, or that of SOURCE_DATE_EPOCH
+        // (HRLHLHPDF40R): where a constant uses it, the analysis records `DATE-COMPILED=<YYYYMMDD>`, the date it used,
+        // which is no variable. A unit analysed on another date than today has no key, so it is analysed again.
+        if let Some(used) = variable.strip_prefix("DATE-COMPILED=") {
+            (used == today?.to_string()).then_some(())?;
+            part("date", used.as_bytes());
+            continue;
+        }
         part("value", std::env::var_os(variable).map(|v| v.to_string_lossy().into_owned()).unwrap_or_else(|| "\0none".into()).as_bytes());
     }
     let current = std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
@@ -268,6 +282,38 @@ mod tests {
         assert!(listing(&dir, &kept, &copypath).contains("X.cbl"));
         let cobcpy = cobaltite_api::ParserSettings { cobcpy: vec![folder], ..plain.clone() };
         assert!(listing(&dir, &kept, &cobcpy).contains("X.cbl"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// [MF] DATE-COMPILED in a level 78 constant (HRLHLHPDF40R) is the date of the analysis, which records SOURCE_DATE_EPOCH
+    /// and `DATE-COMPILED=<date used>` where a constant uses it: the key of such a unit changes with the date, a unit
+    /// analysed on another date than today has none (so it is analysed again), and the key of other units stays.
+    #[test]
+    fn the_date_counts_where_date_compiled_is_used_hrlhlhpdf40r() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-key-date-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("p.cbl");
+        std::fs::write(&source, "source").unwrap();
+        let job = IndexJob { file: source.to_string_lossy().into_owned(), settings: Default::default() };
+        let dated = |date: &str| ReadInputs { folders: Vec::new(), files: Vec::new(), variables: vec![format!("DATE-COMPILED={date}"), "SOURCE_DATE_EPOCH".into()] };
+        let plain = ReadInputs { folders: Vec::new(), files: Vec::new(), variables: Vec::new() };
+        let keys = |epoch: &str| {
+            std::env::set_var("SOURCE_DATE_EPOCH", epoch);
+            [dated("20241225"), dated("20241226"), plain.clone()].map(|read| key_of(&job, &read, "t", &dir))
+        };
+        // 2024-12-25 and 2024-12-26 in UTC.
+        let (one, two) = (keys("1735084800"), keys("1735171200"));
+        std::env::remove_var("SOURCE_DATE_EPOCH");
+        assert!(one[0].is_some() && one[1].is_none(), "{one:?}");
+        assert!(two[0].is_none() && two[1].is_some(), "{two:?}");
+        assert_ne!(one[0], two[1]);
+        assert!(one[2].is_some() && one[2] == two[2]);
+        // Without SOURCE_DATE_EPOCH the day is that of the computer: two dates, each on its own day, give two keys.
+        let first = key_on(&job, &dated("20241225"), "t", &dir, Some(20241225));
+        let second = key_on(&job, &dated("20241226"), "t", &dir, Some(20241226));
+        assert!(first.is_some() && second.is_some() && first != second, "{first:?} {second:?}");
+        assert_eq!(key_on(&job, &dated("20241225"), "t", &dir, Some(20241226)), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
