@@ -939,7 +939,7 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
 
 ## Micro Focus 3.2：外部文件名映射（T0243，2026-12-25）
 
-COBOL 3.2 写明了自己的文件名映射：其 System Reference 第 1 卷第 11 章。实质上与 Object COBOL 4.1 fhname 2.3 的映射相同，只有几处差别，因此级别 10 不必借用 4.1 的页面（结论与确切规则见 `.claude` 任务 T0243，随代码写入 [execution.md](../dialects/compatibility/execution.md)）。
+COBOL 3.2 写明了自己的文件名映射：其 System Reference 第 1 卷第 11 章。实质上与 Object COBOL 4.1 fhname 2.3 的映射相同，只有几处差别，因此级别 10 不必借用 4.1 的页面（实现的规则和拒绝的情况见 [execution.md](../dialects/compatibility/execution.md)）。
 
 - 手册：Micro Focus COBOL System Reference, Volume 1，HP 编号 B2433-90044，“Edition Issue 2 April 1994”（`system-reference-1-2.htm`），即 COBOL 3.2.20 for Solaris 的 `main.1` 所列的 “COBOL System Reference (Issue 2, April 1994)”。第 2 卷为 B2433-90046，同一版次。
 - 页面：第 1 卷 p. 51 第 11 章 “Operation”（dd_、`DD_`、第一个元素、`.` 写作 `_`、用 `:` 分隔的多路径、检索顺序、`%NLS%`、`&`、`$`、管道、COBDATA）；p. 59 数据文件分配；第 2 卷 p. 19 运行时配置文件中的 `setenv`，“`$COBDIR/cobconfig` if COBCONFIG is undefined”；第 2 卷 p. 72 COBDATA（“the initial colon indicates that the current directory is to be searched first”）。

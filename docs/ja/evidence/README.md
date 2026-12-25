@@ -939,7 +939,7 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
 
 ## Micro Focus 3.2：外部ファイル名マッピング（T0243、2026-12-25）
 
-COBOL 3.2 は自身のファイル名マッピングを文書化している：System Reference 第 1 巻の第 11 章。実質は Object COBOL 4.1 の fhname 2.3 のマッピングと同じで、いくつかの違いがあるだけなので、レベル 10 が 4.1 のページを借りる必要はない（結論と正確な規則は `.claude` のタスク T0243、コードとともに [execution.md](../dialects/compatibility/execution.md) へ）。
+COBOL 3.2 は自身のファイル名マッピングを文書化している：System Reference 第 1 巻の第 11 章。実質は Object COBOL 4.1 の fhname 2.3 のマッピングと同じで、いくつかの違いがあるだけなので、レベル 10 が 4.1 のページを借りる必要はない（実装した規則と拒否するものは [execution.md](../dialects/compatibility/execution.md)）。
 
 - マニュアル：Micro Focus COBOL System Reference, Volume 1、HP 部品番号 B2433-90044、「Edition Issue 2 April 1994」（`system-reference-1-2.htm`）。COBOL 3.2.20 for Solaris の `main.1` が挙げる「COBOL System Reference (Issue 2, April 1994)」である。第 2 巻は B2433-90046、同じ版。
 - ページ：第 1 巻 p. 51 第 11 章「Operation」（dd_、`DD_`、最初の要素、`.` を `_` と書く、`:` で区切る複数パス、検索順序、`%NLS%`、`&`、`$`、パイプ、COBDATA）；p. 59 データファイルの割り当て；第 2 巻 p. 19 実行時構成ファイルの `setenv`、「`$COBDIR/cobconfig` if COBCONFIG is undefined」；第 2 巻 p. 72 COBDATA（「the initial colon indicates that the current directory is to be searched first」）。

@@ -238,7 +238,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
         let native = cobaltite_runtime::configuration::NativeFloats::of(meta.programs.iter().map(|p| p.native_floating_point));
-        if let Err(e) = cobaltite_runtime::configuration::start(first.windows, native) {
+        if let Err(e) = cobaltite_runtime::configuration::start(first.windows, first.configuration_edition, native) {
             end_before(&e);
         }
         // [MF] An indexed file which some statement opens, in a format of the file handler configuration file which is

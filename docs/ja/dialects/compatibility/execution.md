@@ -469,11 +469,38 @@ Micro Focus は、ファイル名（定数、データ項目の内容、また�
 - Server Express 4.0 SP2 以降は `dd_` の次に `DD_` を探します（4.0 SP2 の mgfile、BKFHFHNAMEU002）。それより前の fhname は `dd_` だけを挙げますが、`DD_` を探さないとは述べていません（Object COBOL 4.1 は両方を探します）。そのため、これらのバージョンでは `DD_` の変数だけがマップする名前を拒否します。
 - Server Express 1.0 から 2.2 では、要素の `.` を変数名で `_` と書きます（"you must replace the "." with the underscore character"、fhname）。Net Express と Server Express 4.0 SP2 以降はそうしません。
 
-Object COBOL 4.1（`MF:OC4.1` と水準 10）には独自の手順があります（その fhname の 2.3）。
+Object COBOL 4.1（`MF:OC4.1`）には独自の手順があります（その fhname の 2.3）。
 
 - 最初の要素だけを、`.` を `_` として `dd_` または `DD_` でマップし、`ASSIGN TO EXTERNAL` では要素そのものでもマップします。
 - 区切り文字、`-` または数字で始まる名前はマップしません。
 - 拒否するもの：ページが何も述べない `$`。ハイフンを含む EXTERNAL の名前（ページは "the last element of the filename following the final hyphen is significant" と述べるだけで、どのファイルかを述べません）。`dd_` と `DD_` が両方とも異なるパスに設定されている場合。
+
+COBOL 3.2（`MF:3.2`）にも UNIX での独自の手順があります。Micro Focus COBOL System Reference 第 1 巻（HP B2433-90044、Issue 2 April 1994。COBOL 3.2.20 の `main.1` が挙げる本）第 11 章 External File-name Mapping の "Operation"、51 ページで、COBDATA は第 2 巻（B2433-90046）の 72 ページにもあります。実質は Object COBOL 4.1 の手順で、違いは次のとおりです。
+
+- 値の中の複数のパスは `:` で区切り、順に探します。先頭の `:` はカレントディレクトリです。どこにもないファイルは最初のパスで開くか作ります（"it will be created in the first directory in the search sequence"、"If no file is found, the first directory is used if a file is to be created"、72 ページ）。
+- `ASSIGN TO EXTERNAL`：変数は最後のハイフンより後の部分です（`a-b-c-defg` は `dd_defg`、次に `defg`）。
+- 先頭の `$` はマッピングを強制します。`"$file1"` は `dd_file1` か `DD_file1` で、どちらもなければ OPEN は 35（"file not found"）になります。ページがマップされない名前は探さないと述べるためです。
+- 空の変数はマップしません（"the contents of this are not set"）。
+- COBDATA（`:directory:directory...`）は、名前をマップする変数がないときだけ使います（"The full mapping order for files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment mappings"、72 ページ）。`/` を含む名前にも使います。`/` か `-` で始まる名前は、COBDATA があってもそのままです。
+- 数字で始まる名前は `dd_` ではマップしませんが、ページが `/` と `-` しか挙げない COBDATA はマップします。
+- COBCONFIG がないときの実行時構成ファイルは `$COBDIR/cobconfig` です（下記）。
+
+`MF:3.2` で OPEN のときに理由を示して拒否するもの：
+
+- UNIX 以外のプラットフォーム、またはわからないプラットフォーム：本は UNIX のものです。
+- `dd_` と `DD_` が両方とも異なるパスに設定されている場合。
+- パスのリストへの `$`、`/` を含む名前の前の `$`（"supported only when mapping is to a file-name"）。`dd_file1` がなく `$file1` か `file1` がある場合（ページは "$file1" を挙げますが、その中身を述べません）。
+- どの変数もマップしないハイフン付きの EXTERNAL の名前と、その `$` の変数がある名前（"$filename environment variables"、意味をページが述べません）。
+- 1 要素の名前に対するパスのリスト中の空のパス。COBDATA があるときのパスのリスト。
+- `dd_` がマップした相対パスがカレントディレクトリになく COBDATA の別のディレクトリにある場合（72 ページは COBDATA がそれにも働くかを述べません）。`:` で始まらない COBDATA（"the search will not work"）。
+- ここでは行わない `%NLS%`、値の先頭の `&`（索引とデータを別にする）、パイプ（`<`、`>`、`|`）。
+- 実行時構成ファイルの `setenv` が環境と異なる値を与えた変数：その値は "override values already set in the environment"（第 2 巻 19 ページ）ですが、マッピングは cobconfig の変数より先に `dd_` の環境変数を見ます。
+
+水準 10（`MF:10`）だけのときは COBOL 3.2 か Object COBOL 4.1 です。両方の手順が同じファイルを与えるときだけ名前を開き、そうでなければ製品（`MF:3.2` か `MF:OC4.1`）を求めて拒否します。
+
+Java にはまだ 3.2 の手順がありません。`MF:3.2` や水準 10 だけのファイルは、プログラムを翻訳するときに拒否します。
+
+テスト：`cobaltite-runtime` の `mapping_of_cobol_3_2_bb243390044_15145_51`、`cobaltite-interp` の `micro_focus_3_2_files` のプログラム、`cobaltite-java` の `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。
 
 水準 11（`MF:11`）だけのときは、Windows では Net Express 3.0、3.1、UNIX では Server Express 2.0、2.2 で、規則のプラットフォームが決めます。
 
@@ -572,6 +599,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 ファイルの場所：
 
 - COBCONFIG がファイルを示します。COBCONFIG がなければ、UNIX では `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 の cyconf の 14.2）、Windows では `$COBDIR\cobopt.cfg`（Net Express 3.1 の fhname の 3.5.3）です。
+- COBOL 3.2（`MF:3.2`）は代わりに `$COBDIR/cobconfig` を読みます（"called $COBDIR/cobconfig if COBCONFIG is undefined"、その System Reference 第 2 巻 B2433-90046 の 19 ページ）。本は UNIX のものなので、Windows ではどちらかの場所にファイルがあれば拒否します。水準 10（`MF:10`）だけのときは、`$COBDIR/cobconfig` と `$COBDIR/etc/cobconfig` が同じでなければ拒否します（`cobaltite-runtime` のテスト `where_the_file_of_cobol_3_2_is_bb243390046_15153_19` と `cobaltite-interp` の `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
 - プラットフォームがわからないときは、そのどちらかがある場合だけ実行を拒否します。
 - ファイルがないことはエラーではありません（HRRTRHRTCF01）。
 

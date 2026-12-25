@@ -270,6 +270,9 @@ pub struct Program {
     /// the tuner mainframe_floating_point say (HRCDRHCDIRBD, HCOMCMFLTPS002). A run of programs which all have it is
     /// not refused for those (`configuration::start` of cobaltite-runtime).
     pub native_floating_point: bool,
+    /// [MF] Which run-time system reads the run-time configuration file, by the version of the syntax: where it is
+    /// without COBCONFIG (`configuration::Edition` of cobaltite-runtime).
+    pub configuration_edition: cobaltite_runtime::configuration::Edition,
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,

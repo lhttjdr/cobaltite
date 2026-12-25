@@ -4,7 +4,8 @@
 //!
 //! The file is the one which COBCONFIG names; without COBCONFIG, `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf,
 //! Server Express 4.0 SP2) and `$COBDIR\cobopt.cfg` on Windows (3.5.3 of fhname, Net Express 3.1), as the pages of
-//! 11.0 name no other. One which is not there is no error (HRRTRHRTCF01; 14.2 of cyconf).
+//! 11.0 name no other. One which is not there is no error (HRRTRHRTCF01; 14.2 of cyconf). COBOL 3.2 has
+//! `$COBDIR/cobconfig` instead (see [`Edition`]).
 //!
 //! Of the 53 tuners of 11.0 (ランタイム チューナーのリスト, HRRTRHRTCF02), those which tell what the run gives are
 //! done: `cobconfig_error_report`, `environment_mapper`, the date and the time (`current_year` to `current_second`,
@@ -32,6 +33,12 @@ pub struct Configuration {
     pub warp: Warp,
     /// What `setenv` sets, in order: these win over the environment (HRRTRHRTCF01; 14.2 of cyconf).
     pub environment: Vec<(String, String)>,
+    /// The names of `environment` which the environment of the run had already, with another value: `setenv` values
+    /// "override values already set in the environment" (ch 26, p. 19 of the System Reference Vol 2 of COBOL 3.2,
+    /// B2433-90046), while the file-name mapping of 3.2 looks at dd_ environment variables before those of cobconfig
+    /// (ch 11, p. 51 of Vol 1, B2433-90044), so the mapping of 3.2 refuses such a name (`cobol32_path` of
+    /// [`crate::files`]).
+    pub overridden: Vec<String>,
     /// `device_name_detection` (HRRTRHRTCF1S): names of devices are devices, see [`crate::files::micro_focus_device`].
     pub device_names: bool,
     /// `mainframe_floating_point` (HRRTRHRTCF1I), which MAINFRAME_FLOATING_POINT overrides: see [`floating_point`].
@@ -42,7 +49,7 @@ pub struct Configuration {
 
 impl Default for Configuration {
     fn default() -> Configuration {
-        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), device_names: true, mainframe_floats: false, command_line_accept: false }
+        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), overridden: Vec::new(), device_names: true, mainframe_floats: false, command_line_accept: false }
     }
 }
 
@@ -297,9 +304,37 @@ fn character(value: &str) -> Option<char> {
     }
 }
 
+/// Which run-time system of Micro Focus reads the file, by the version of the syntax (`MF:<version>`): where the file
+/// is without COBCONFIG is not the same in all.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Edition {
+    /// Object COBOL 4.1 and after: `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf, Server Express 4.0 SP2) and
+    /// `$COBDIR\cobopt.cfg` on Windows (3.5.3 of fhname, Net Express 3.1).
+    #[default]
+    Later,
+    /// COBOL 3.2: the file is "pointed to by the COBCONFIG environment variable, or called $COBDIR/cobconfig if
+    /// COBCONFIG is undefined" (ch 26, p. 19 of the System Reference Vol 2, B2433-90046, Issue 2 April 1994). That
+    /// book is of UNIX: of DOS, Windows and OS/2 no page is here.
+    Cobol32,
+    /// Level 10 without its product: COBOL 3.2 or Object COBOL 4.1, refused where the two read different files.
+    Level10,
+}
+
+impl Edition {
+    /// That of `MF:<version>`, as [`crate::files::MappingVersion::of`] tells it.
+    pub fn of(version: Option<&str>) -> Edition {
+        match crate::files::MappingVersion::of(version) {
+            crate::files::MappingVersion::Cobol32 => Edition::Cobol32,
+            crate::files::MappingVersion::Level10 => Edition::Level10,
+            _ => Edition::Later,
+        }
+    }
+}
+
 /// The file, and its text: `None` if there is none.
 pub fn file(
     windows: Option<bool>,
+    edition: Edition,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&Path) -> std::io::Result<String>,
 ) -> Result<Option<(PathBuf, String)>, String> {
@@ -308,28 +343,69 @@ pub fn file(
         None => {
             let Some(folder) = found("COBDIR").map(|f| f.to_string_lossy().into_owned()) else { return Ok(None) };
             let (windows_file, unix_file) = (PathBuf::from(format!("{folder}\\cobopt.cfg")), Path::new(&folder).join("etc").join("cobconfig"));
-            match windows {
-                Some(true) if folder.contains(';') => {
+            let file_32 = Path::new(&folder).join("cobconfig");
+            let missing = |f: &Path| read(f).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+            let there = |files: &[&PathBuf]| files.iter().find(|f| read(f).is_ok()).map(|f| f.display().to_string());
+            match (edition, windows) {
+                (Edition::Later, Some(true)) if folder.contains(';') => {
                     return Err(format!(
                         "not supported: COBDIR has several paths, {folder}, and no page tells in which of them the run-time \
                          configuration file is (3.5.3 of fhname, Net Express 3.1)"
                     ))
                 }
-                Some(true) => windows_file,
-                Some(false) => unix_file,
-                // Only where there is one does the platform matter.
-                None => match [windows_file, unix_file].into_iter().find(|f| read(f).is_ok()) {
-                    None => return Ok(None),
-                    Some(f) => {
+                (Edition::Later, Some(true)) => windows_file,
+                (Edition::Later, Some(false)) => unix_file,
+                (Edition::Cobol32, Some(false)) => file_32,
+                // Level 10 on UNIX: $COBDIR/cobconfig in 3.2, $COBDIR/etc/cobconfig in Object COBOL 4.1.
+                (Edition::Level10, Some(false)) => match (missing(&file_32), missing(&unix_file)) {
+                    (true, true) => return Ok(None),
+                    _ if read(&file_32).ok() == read(&unix_file).ok() => unix_file,
+                    _ => {
                         return Err(format!(
                             "not supported: COBCONFIG is not set, and the run-time configuration file is then \
-                             $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf, Server Express 4.0 SP2) and $COBDIR\\cobopt.cfg \
-                             on Windows (3.5.3 of fhname, Net Express 3.1); there is {}, and the platform is not known: {}",
-                            f.display(),
-                            cobaltite_rules::Platform::HOW_TO_SET
+                             $COBDIR/cobconfig in COBOL 3.2 (p. 19 of B2433-90046) and $COBDIR/etc/cobconfig in Object \
+                             COBOL 4.1 and after (14.2 of cyconf): {} and {} are not the same, and level 10 does not tell \
+                             which of them runs (name the product, as MF:3.2 or MF:OC4.1)",
+                            file_32.display(),
+                            unix_file.display()
                         ))
                     }
                 },
+                // COBOL 3.2 on DOS, Windows or OS/2, of which no page is here; level 10 there may be it.
+                (Edition::Cobol32 | Edition::Level10, Some(true)) => match there(&[&windows_file, &file_32]) {
+                    None => return Ok(None),
+                    Some(f) => {
+                        return Err(format!(
+                            "not supported: COBCONFIG is not set, and there is {f}, but the System Reference of COBOL 3.2 \
+                             here (p. 19 of B2433-90046) is that of UNIX, and no page tells which run-time configuration \
+                             file 3.2 reads on DOS, Windows or OS/2{}",
+                            match edition {
+                                Edition::Level10 => " (level 10 is 3.2 or Object COBOL 4.1: name the product, as MF:OC4.1)",
+                                _ => "",
+                            }
+                        ))
+                    }
+                },
+                // Only where there is one does the platform matter.
+                (_, None) => {
+                    let files = match edition {
+                        Edition::Later => vec![&windows_file, &unix_file],
+                        Edition::Cobol32 => vec![&windows_file, &file_32],
+                        Edition::Level10 => vec![&windows_file, &unix_file, &file_32],
+                    };
+                    match there(&files) {
+                        None => return Ok(None),
+                        Some(f) => {
+                            return Err(format!(
+                                "not supported: COBCONFIG is not set, and the run-time configuration file is then \
+                                 $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf, Server Express 4.0 SP2; $COBDIR/cobconfig in \
+                                 COBOL 3.2, p. 19 of B2433-90046) and $COBDIR\\cobopt.cfg on Windows (3.5.3 of fhname, Net \
+                                 Express 3.1); there is {f}, and the platform is not known: {}",
+                                cobaltite_rules::Platform::HOW_TO_SET
+                            ))
+                        }
+                    }
+                }
             }
         }
     };
@@ -561,18 +637,21 @@ impl NativeFloats {
 /// [`file`] and [`parse`], with what the run starts with: the date and the time of the computer then.
 pub fn load(
     windows: Option<bool>,
+    edition: Edition,
     native: NativeFloats,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&Path) -> std::io::Result<String>,
     now: Now,
 ) -> Result<Configuration, String> {
-    let Some((path, text)) = file(windows, found, read)? else {
+    let Some((path, text)) = file(windows, edition, found, read)? else {
         let c = Configuration::default();
         floating_point(&c, native, found)?;
         return Ok(c);
     };
     let mut c = parse(&text, &path, windows)?;
     c.warp = c.warp.started(now)?;
+    // Those which `setenv` gives another value than the environment had (see `Configuration::overridden`).
+    c.overridden = c.environment.iter().filter(|(n, v)| found(n).is_some_and(|e| e != std::ffi::OsStr::new(v))).map(|(n, _)| n.clone()).collect();
     floating_point(&c, native, found)?;
     Ok(c)
 }
@@ -623,13 +702,13 @@ static STARTED: OnceLock<Configuration> = OnceLock::new();
 /// Reads the configuration when the run starts, once, and sets the environment variables which it has; then the file
 /// handler configuration file ([`crate::handler::start`]). A
 /// configuration which is wrong, or not supported, stops the run before its first statement. `native` tells which
-/// programs of the run were compiled with NATIVE-FLOATING-POINT.
-pub fn start(windows: Option<bool>, native: NativeFloats) -> Result<(), String> {
+/// programs of the run were compiled with NATIVE-FLOATING-POINT, `edition` which run-time system reads the file.
+pub fn start(windows: Option<bool>, edition: Edition, native: NativeFloats) -> Result<(), String> {
     if STARTED.get().is_some() {
         return Ok(());
     }
     let found = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
-    let c = load(windows, native, &found, &|p| std::fs::read_to_string(p), crate::functions::computer_now())?;
+    let c = load(windows, edition, native, &found, &|p| std::fs::read_to_string(p), crate::functions::computer_now())?;
     for (name, value) in &c.environment {
         // SAFETY: the run has not started, so nothing else of it reads the environment yet.
         unsafe { std::env::set_var(name, value) };
@@ -867,7 +946,7 @@ mod tests {
                 "MAINFRAME_FLOATING_POINT" => variable.map(Into::into),
                 _ => None,
             };
-            load(Some(false), native, &found, &read, at(2026, 12, 19, 10, 0, 0))
+            load(Some(false), Edition::Later, native, &found, &read, at(2026, 12, 19, 10, 0, 0))
         };
         let run = |file: Option<&'static str>, variable: Option<&'static str>| run_of(NativeFloats::None, file, variable);
         let refused = |r: Result<Configuration, String>, page: &str| matches!(r, Err(e) if e.starts_with("not supported") && e.contains(page));
@@ -906,7 +985,7 @@ mod tests {
                 "MAINFRAME_FLOATING_POINT" => variable.map(Into::into),
                 _ => None,
             };
-            load(Some(false), native, &found, &read, at(2026, 12, 19, 10, 0, 0))
+            load(Some(false), Edition::Later, native, &found, &read, at(2026, 12, 19, 10, 0, 0))
         };
         assert_eq!(NativeFloats::of([true, true]), NativeFloats::All);
         assert_eq!(NativeFloats::of([true, false]), NativeFloats::Some);
@@ -936,7 +1015,7 @@ mod tests {
             _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
         };
         let env = |pairs: &'static [(&'static str, &'static str)]| move |n: &str| pairs.iter().find(|(k, _)| *k == n).map(|(_, v)| (*v).into());
-        let path = |windows, pairs| file(windows, &env(pairs), &read).map(|f| f.map(|(p, _)| p.display().to_string()));
+        let path = |windows, pairs| file(windows, Edition::Later, &env(pairs), &read).map(|f| f.map(|(p, _)| p.display().to_string()));
         assert_eq!(path(Some(false), &[("COBCONFIG", "mine"), ("COBDIR", "/cob")]), Ok(Some("mine".into())));
         assert_eq!(path(Some(false), &[("COBCONFIG", "gone")]), Ok(None));
         assert!(path(Some(false), &[("COBCONFIG", "locked")]).is_err());
@@ -946,6 +1025,57 @@ mod tests {
         assert_eq!(path(None, &[("COBDIR", "/elsewhere")]), Ok(None));
         assert!(matches!(path(None, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
         assert_eq!(path(Some(false), &[]), Ok(None));
+    }
+
+    /// COBOL 3.2 reads COBCONFIG, or else "$COBDIR/cobconfig if COBCONFIG is undefined" (ch 26, p. 19 of the System
+    /// Reference Vol 2, B2433-90046, Issue 2 April 1994: BB243390046.15153/19), not $COBDIR/etc/cobconfig, which
+    /// Object COBOL 4.1 and after read (14.2 of cyconf); its book is of UNIX, so on Windows a file there is refused.
+    /// Level 10 alone (MF:10) is 3.2 or Object COBOL 4.1: refused where the two files are not the same.
+    #[test]
+    fn where_the_file_of_cobol_3_2_is_bb243390046_15153_19() {
+        let read = |p: &Path| match p.to_str() {
+            Some("/cob/cobconfig" | "/both/cobconfig" | "/both/etc/cobconfig" | "/old/etc/cobconfig" | "mine") => Ok("set lock_mode=2".to_string()),
+            Some("c:\\win\\cobopt.cfg") => Ok("set lock_mode=2".to_string()),
+            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+        };
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |n: &str| pairs.iter().find(|(k, _)| *k == n).map(|(_, v)| (*v).into());
+        let path = |windows, edition, pairs| file(windows, edition, &env(pairs), &read).map(|f| f.map(|(p, _)| p.display().to_string()));
+        assert_eq!(Edition::of(Some("3.2")), Edition::Cobol32);
+        assert_eq!(Edition::of(Some("10")), Edition::Level10);
+        assert_eq!(Edition::of(Some("OC4.1")), Edition::Later);
+        assert_eq!(Edition::of(None), Edition::Later);
+        let unix = Some(false);
+        assert_eq!(path(unix, Edition::Cobol32, &[("COBDIR", "/cob")]), Ok(Some("/cob/cobconfig".into())));
+        assert_eq!(path(unix, Edition::Later, &[("COBDIR", "/cob")]), Ok(None));
+        assert_eq!(path(unix, Edition::Cobol32, &[("COBDIR", "/old")]), Ok(None));
+        assert_eq!(path(unix, Edition::Cobol32, &[("COBCONFIG", "mine"), ("COBDIR", "/cob")]), Ok(Some("mine".into())));
+        // Level 10: the same file, or none, in both places.
+        assert_eq!(path(unix, Edition::Level10, &[("COBDIR", "/none")]), Ok(None));
+        assert_eq!(path(unix, Edition::Level10, &[("COBDIR", "/both")]), Ok(Some("/both/etc/cobconfig".into())));
+        for folder in ["/cob", "/old"] {
+            let pairs: &'static [(&'static str, &'static str)] = if folder == "/cob" { &[("COBDIR", "/cob")] } else { &[("COBDIR", "/old")] };
+            assert!(matches!(path(unix, Edition::Level10, pairs), Err(r) if r.contains("name the product, as MF:3.2 or MF:OC4.1")), "{folder}");
+        }
+        // Not on UNIX.
+        assert!(matches!(path(Some(true), Edition::Cobol32, &[("COBDIR", "c:\\win")]), Err(r) if r.contains("that of UNIX")));
+        assert_eq!(path(Some(true), Edition::Cobol32, &[("COBDIR", "c:\\none")]), Ok(None));
+        assert!(matches!(path(None, Edition::Cobol32, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+    }
+
+    /// `setenv` values "override values already set in the environment" (p. 19 of B2433-90046): those which had another
+    /// value are kept, for the file-name mapping of 3.2, which looks at dd_ environment variables first (ch 11, p. 51 of
+    /// B2433-90044: BB243390044.15145/51).
+    #[test]
+    fn overridden_by_setenv_bb243390044_15145_51() {
+        let read = |_: &Path| -> std::io::Result<String> { Ok("setenv dd_A x\nsetenv dd_B y\nsetenv dd_C z\n".to_string()) };
+        let found = |n: &str| -> Option<std::ffi::OsString> { match n {
+            "COBCONFIG" => Some("c".into()),
+            "dd_A" => Some("other".into()),
+            "dd_B" => Some("y".into()),
+            _ => None,
+        } };
+        let c = load(Some(false), Edition::Cobol32, NativeFloats::None, &found, &read, at(2026, 12, 25, 12, 0, 0)).unwrap();
+        assert_eq!(c.overridden, ["dd_A"]);
     }
 
     /// current_year to current_second, datewarp_dynamic and timewarp_dynamic (HRRTRHRTCF0T, HRRTRHRTCF1A, HRRTRHRTCF1D,

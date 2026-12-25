@@ -1819,7 +1819,8 @@ mod tests {
         assert_eq!(V::of(Some("NE5.0")), V::EveryElement);
         assert_eq!(V::of(Some("11")), V::Level11);
         assert_eq!(V::of(Some("12")), V::Level12);
-        assert_eq!(V::of(Some("10")), V::ObjectCobol);
+        assert_eq!(V::of(Some("10")), V::Level10);
+        assert_eq!(V::of(Some("3.2")), V::Cobol32);
         assert_eq!(V::of(Some("5")), V::Older);
         assert_eq!(V::of(Some("24")), V::EveryElement);
         let env = |more: &'static [(&'static str, &'static str)]| move |name: &str| more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into());
@@ -1854,6 +1855,104 @@ mod tests {
         assert!(matches!(at("UT-A", false, true, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("final")));
         let clash = env(&[("dd_K", "a"), ("DD_K", "b")]);
         assert!(matches!(at("K", false, false, V::ObjectCobol, &clash), Err(Unlocated::Refused(r)) if r.contains("both")));
+    }
+
+    /// The file-name mapping of COBOL 3.2, its own and not that of Object COBOL 4.1 (ch 11, p. 51 of the System
+    /// Reference Vol 1, B2433-90044, Issue 2 April 1994: BB243390044.15145/51; COBDATA also App L, p. 72 of Vol 2,
+    /// B2433-90046: BB243390046.15153/72; EXTERNAL also ch 13, p. 59: BB243390044.15145/59). Level 10 alone is 3.2 or
+    /// Object COBOL 4.1, refused where the two differ.
+    #[test]
+    fn mapping_of_cobol_3_2_bb243390044_15145_51() {
+        use std::ffi::OsString;
+        use std::path::{Path, PathBuf};
+        use MappingVersion as V;
+        assert_eq!(V::of(Some("3.2")), V::Cobol32);
+        assert_eq!(V::of(Some("10")), V::Level10);
+        assert_eq!(V::of(Some("OC4.1")), V::ObjectCobol);
+        let c = crate::configuration::Configuration::default();
+        type Env = &'static [(&'static str, &'static str)];
+        let in_env = |env: Env| move |name: &str| env.iter().find(|(n, _)| *n == name).map(|(_, v)| OsString::from(*v));
+        let readable_of = |files: &'static [&'static str]| move |p: &Path| files.iter().any(|f| Path::new(f) == p);
+        let on = |name: &str, external: bool, version: MappingVersion, env: Env, files: &'static [&'static str], c: &crate::configuration::Configuration| {
+            let mapping = Mapping::MicroFocus { external, windows: Some(false), item: false, version, subpaths: false };
+            assigned_path_in(name, mapping, &in_env(env), c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files))
+        };
+        let at = |name: &str, env: Env| on(name, false, V::Cobol32, env, &[], &c);
+        let ok = |p: &str| -> Result<PathBuf, Unlocated> { Ok(p.into()) };
+        let refused = |r: Result<PathBuf, Unlocated>, part: &str| {
+            assert!(matches!(&r, Err(Unlocated::Refused(why)) if why.contains(part)), "{r:?} has no {part:?}");
+        };
+        // The first element only, by dd_ or DD_, with the rest after it; `.` written `_`.
+        assert_eq!(at("dir/file1", &[("dd_dir", "d2/d4")]), ok("d2/d4/file1"));
+        assert_eq!(at("dir1/dir2/file1", &[("dd_dir1", "d2"), ("dd_dir2", "x")]), ok("d2/dir2/file1"));
+        assert_eq!(at("file1", &[("dd_file1", "d2")]), ok("d2"));
+        assert_eq!(at("file.PNT", &[("dd_file_PNT", "/usr/qa/myfile_pnt")]), ok("/usr/qa/myfile_pnt"));
+        assert_eq!(at("G", &[("DD_G", "g")]), ok("g"));
+        refused(at("K", &[("dd_K", "a"), ("DD_K", "b")]), "both set");
+        // Not mapped: /, - or a digit first; a variable which is empty.
+        for name in ["/abs/f", "-f", "1A"] {
+            assert_eq!(at(name, &[("dd_", "x"), ("dd_1A", "n"), ("dd_-f", "m")]), ok(name));
+        }
+        assert_eq!(at("E", &[("dd_E", "")]), ok("E"));
+        // Several paths apart by `:`, looked for in turn; a file in none is made in the first.
+        let list: Env = &[("dd_dir1", "d1:d2"), ("dd_file1", "f1:f2"), ("dd_cur", ":d1/d2"), ("dd_one", ":f")];
+        assert_eq!(on("dir1/file1", false, V::Cobol32, list, &["d2/file1"], &c), ok("d2/file1"));
+        assert_eq!(on("dir1/file1", false, V::Cobol32, list, &[], &c), ok("d1/file1"));
+        assert_eq!(on("file1", false, V::Cobol32, list, &["f2"], &c), ok("f2"));
+        assert_eq!(on("cur/file1", false, V::Cobol32, list, &["d1/d2/file1"], &c), ok("d1/d2/file1"));
+        assert_eq!(on("cur/file1", false, V::Cobol32, list, &[], &c), ok("file1"));
+        refused(at("one", list), "empty path");
+        // EXTERNAL: what follows the final hyphen, by dd_, then the variable alone; $ and it refused; a hyphenated
+        // name which nothing maps refused.
+        let ext = |name: &str, env: Env| on(name, true, V::Cobol32, env, &[], &c);
+        assert_eq!(ext("a-b-c-defg", &[("dd_defg", "x")]), ok("x"));
+        assert_eq!(ext("a-b-c-defg", &[("defg", "y")]), ok("y"));
+        assert_eq!(ext("masterfile", &[("masterfile", "myfile.cbl")]), ok("myfile.cbl"));
+        assert_eq!(at("masterfile", &[("masterfile", "myfile.cbl")]), ok("masterfile"));
+        refused(ext("a-defg", &[("$defg", "z")]), "$filename environment variables");
+        refused(ext("a-b-c-defg", &[]), "final hyphen");
+        assert_eq!(ext("plain", &[]), ok("plain"));
+        // $ forces the mapping: dd_ and the name, or else file not found.
+        assert_eq!(at("$file1", &[("dd_file1", "x")]), ok("x"));
+        assert_eq!(at("$file1", &[]), Err(Unlocated::Status(*b"35")));
+        refused(at("$file1", &[("$file1", "y")]), "\"$file1\"");
+        refused(at("$file1", &[("file1", "y")]), "\"$file1\"");
+        refused(at("$file1", &[("dd_file1", "a:b")]), "directory path list");
+        refused(at("$d/f", &[]), "no file-name");
+        // Not done here: %NLS%, & and pipes; a backslash before them names such a file.
+        refused(at("%NLS%file1", &[]), "National Language Support");
+        refused(at("f", &[("dd_f", "%NLS%file3")]), "National Language Support");
+        refused(at("f", &[("dd_f", "&/disk1/data.dat&/disk2/data.idx")]), "index and the data");
+        refused(at("f", &[("dd_f", "<ls -l")]), "pipe");
+        refused(at("f", &[("dd_f", ">pr -h Title")]), "pipe");
+        refused(at("f", &[("dd_f", "|proc")]), "pipe");
+        assert_eq!(at("f", &[("dd_f", "\\&x")]), ok("&x"));
+        // COBDATA: after each directory, from the current one; it begins with a colon; not for - or /.
+        let data: Env = &[("COBDATA", ":demo:user"), ("dd_m", "g")];
+        assert_eq!(on("f", false, V::Cobol32, data, &["user/f"], &c), ok("user/f"));
+        assert_eq!(on("f", false, V::Cobol32, data, &[], &c), ok("f"));
+        assert_eq!(on("1A", false, V::Cobol32, data, &["demo/1A"], &c), ok("demo/1A"));
+        assert_eq!(on("-f", false, V::Cobol32, data, &["demo/-f"], &c), ok("-f"));
+        assert_eq!(on("m", false, V::Cobol32, data, &["g"], &c), ok("g"));
+        refused(on("m", false, V::Cobol32, data, &["demo/g"], &c), "does not tell whether COBDATA also applies");
+        refused(on("f", false, V::Cobol32, &[("COBDATA", "demo")], &[], &c), "must begin with a colon");
+        refused(on("dir1/f", false, V::Cobol32, &[("COBDATA", ":demo"), ("dd_dir1", "a:b")], &[], &c), "whether COBDATA applies");
+        // A variable which setenv gave another value than the environment had.
+        let set = crate::configuration::Configuration { environment: vec![("dd_O".into(), "v".into())], overridden: vec!["dd_O".into()], ..Default::default() };
+        refused(on("O", false, V::Cobol32, &[("dd_O", "v")], &[], &set), "override values already set");
+        // UNIX only.
+        let elsewhere = |windows| {
+            let mapping = Mapping::MicroFocus { external: false, windows, item: false, version: V::Cobol32, subpaths: false };
+            assigned_path_in("f", mapping, &in_env(&[]), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &|_: &Path| false)
+        };
+        refused(elsewhere(Some(true)), "that of UNIX");
+        refused(elsewhere(None), cobaltite_rules::Platform::HOW_TO_SET);
+        // Level 10 alone: the same file by both, or refused.
+        let ten = |name: &str, env: Env| on(name, false, V::Level10, env, &[], &c);
+        assert_eq!(ten("F", &[]), ok("F"));
+        assert_eq!(ten("dir/f", &[("dd_dir", "d")]), ok("d/f"));
+        refused(ten("dir/f", &[("dd_dir", "a:b")]), "name the product, as MF:3.2 or MF:OC4.1");
+        refused(ten("$x", &[]), "name the product, as MF:3.2 or MF:OC4.1");
     }
 
     /// Device names of Micro Focus (device_name_detection, HRRTRHRTCF1S; デバイス名の割り当て, BKFHFHNAMES011; Table
@@ -2349,6 +2448,30 @@ fn micro_focus_path_on(
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
     let (quote, escape) = (configured(c.quote), c.escape.map(configured));
     let name = &literal_name_with(name, item, &quote, escape.as_deref()).map_err(refused)?;
+    match version {
+        MappingVersion::Cobol32 => cobol32_path(name, external, windows, c, found, readable),
+        MappingVersion::Level10 => {
+            let of_32 = cobol32_path(name, external, windows, c, found, readable);
+            let of_41 = later_path(name, external, windows, MappingVersion::ObjectCobol, subpaths, c, found, read, readable);
+            level10_path(name, of_32, of_41)
+        }
+        _ => later_path(name, external, windows, version, subpaths, c, found, read, readable),
+    }
+}
+
+/// [`micro_focus_path_on`] for the name without its quotes and escapes, by a version after COBOL 3.2.
+#[allow(clippy::too_many_arguments)]
+fn later_path(
+    name: &str,
+    external: bool,
+    windows: Option<bool>,
+    version: MappingVersion,
+    subpaths: bool,
+    c: &crate::configuration::Configuration,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    read: &dyn Fn(&std::path::Path) -> Option<String>,
+    readable: &dyn Fn(&std::path::Path) -> bool,
+) -> Result<std::path::PathBuf, Unlocated> {
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
     let mapper = match c.mapper {
         true => external_mapper(found, read, readable).map_err(refused)?,
@@ -2591,6 +2714,281 @@ fn with_cobdata(
     Ok(candidates.into_iter().find(|c| readable(c)).unwrap_or(first))
 }
 
+/// The pages of the file-name mapping of COBOL 3.2, which its refusals name.
+const PAGE_32: &str = "ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044";
+
+/// What the mapping of level 10 alone adds to a refusal, and to the files of 3.2 and 4.1 where they differ.
+const LEVEL_10: &str = "level 10 is COBOL 3.2 or Object COBOL 4.1, and does not tell which (name the product, as MF:3.2 or MF:OC4.1)";
+
+/// The file of a name by the file-name mapping of COBOL 3.2 ("Operation" in ch 11, External File-name Mapping, p. 51 of
+/// the Micro Focus COBOL System Reference Vol 1, B2433-90044, Issue 2 April 1994; COBDATA also in App L, p. 72 of Vol
+/// 2, B2433-90046), on UNIX, of which that book is:
+///
+/// - A name which begins with `/`, `-` or a digit is not mapped by dd_ ("File-names which begin with a slash ( / ), a
+///   hyphen ( - ) or the digits 0 to 9 are not mapped"); COBDATA leaves those with `/` or `-` ("All mappings are
+///   ignored for any file-name starting with a hyphen ( - ) character or a "/"").
+/// - The first element, before the first `/`, with `.` written `_` ("dd_file_PNT ... refers to the logical file-name
+///   "file.PNT""), gives the variable `DD_` and it, or `dd_` and it ("dd_" is also recognized"): its value takes the
+///   place of the element, and the rest comes after it. A variable which is not set, or empty ("the contents of this
+///   are not set"), maps nothing. Both set, to different values, is refused, as the page does not tell which wins.
+/// - Several paths in the value, apart by `:`, are looked for in turn ("if a "file not found" condition is returned
+///   for the first file in the path"), a leading `:` being the current directory; a file in none is made in the first
+///   ("it will be created in the first directory in the search sequence"; "If no file is found, the first directory
+///   is used if a file is to be created", p. 72 of Vol 2).
+/// - ASSIGN TO EXTERNAL: "only the last element of the file-name following the final hyphen is significant", and after
+///   dd_ and cobconfig come "$filename environment variables", then "file-name literals" (the variable without
+///   `dd_`). A hyphenated name which nothing maps is refused, as the page does not tell what is opened then, and so is
+///   one whose `$` variable is set, of which the page tells nothing more.
+/// - `$` first "forces the system to attempt to map the specified file": by dd_ and the name, and without it "a "file
+///   not found" condition", status 35, "and does not search for the unmapped file-name". The page then names the
+///   variable "$file1", without telling what it holds: a name with that variable, or the name alone, set is refused.
+///   It is "supported only when mapping is to a file-name", so a path list is refused.
+/// - Without a variable, COBDATA (":directory:directory...", which "must begin with a colon"): the name after each
+///   directory, the first which can be read, or else the first, which is the current one.
+/// - Refused: `%NLS%`, `&` (index and data apart), the pipes `<`, `>` and `|`, which are not done here.
+///
+/// A variable which `setenv` of the run-time configuration file gave another value than the environment had is
+/// refused: those values "override values already set in the environment" (p. 19 of Vol 2), while the mapping looks at
+/// dd_ environment variables before those of cobconfig.
+fn cobol32_path(
+    name: &str,
+    external: bool,
+    windows: Option<bool>,
+    c: &crate::configuration::Configuration,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    readable: &dyn Fn(&std::path::Path) -> bool,
+) -> Result<std::path::PathBuf, Unlocated> {
+    let no = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
+    match windows {
+        Some(false) => {}
+        Some(true) => {
+            return Err(no(format!(
+                "as the file-name mapping of COBOL 3.2 here ({PAGE_32}) is that of UNIX, and no page tells that of DOS, \
+                 Windows or OS/2"
+            )))
+        }
+        None => {
+            return Err(no(format!(
+                "as the file-name mapping of COBOL 3.2 here ({PAGE_32}) is that of UNIX, and the platform is not known: {}",
+                cobaltite_rules::Platform::HOW_TO_SET
+            )))
+        }
+    }
+    if name.starts_with("%NLS%") {
+        return Err(no(format!(
+            "which begins with %NLS%, which has it processed by the rules of National Language Support ({PAGE_32}), which \
+             are not done here"
+        )));
+    }
+    if name.starts_with(['/', '-']) {
+        return Ok(name.into());
+    }
+    // The value of a variable, if it is set and not one which setenv took from the environment.
+    let look = |variable: &str| -> Result<Option<String>, Unlocated> {
+        let Some(value) = found(variable) else { return Ok(None) };
+        let value = value.to_string_lossy().into_owned();
+        let by_file = c.environment.iter().rev().find(|(n, _)| n == variable).map(|(_, v)| v);
+        if c.overridden.iter().any(|n| n == variable) && by_file == Some(&value) {
+            return Err(no(format!(
+                "as {variable} is set in the environment, and to another value by setenv of the run-time configuration \
+                 file, whose values \"override values already set in the environment\" (p. 19 of B2433-90046), while the \
+                 mapping looks at dd_ environment variables before those of cobconfig ({PAGE_32})"
+            )));
+        }
+        Ok(Some(value))
+    };
+    // dd_ or DD_ and the variable of an element.
+    let dd = |variable: &str| -> Result<Option<(String, String)>, Unlocated> {
+        let (lower, upper) = (format!("dd_{variable}"), format!("DD_{variable}"));
+        match (look(&lower)?, look(&upper)?) {
+            (Some(a), Some(b)) if a != b => Err(no(format!(
+                "as {lower} and {upper} are both set, to different paths, and the page recognizes both without telling \
+                 which wins ({PAGE_32})"
+            ))),
+            (Some(a), _) => Ok(Some((lower, a))),
+            (None, Some(b)) => Ok(Some((upper, b))),
+            (None, None) => Ok(None),
+        }
+    };
+    if let Some(bare) = name.strip_prefix('$') {
+        if bare.is_empty() || bare.contains('/') {
+            return Err(no(format!("with $ before what is no file-name: the page tells of $ only before one, as \"$file1\" ({PAGE_32})")));
+        }
+        let variable = bare.replace('.', "_");
+        let Some((which, value)) = dd(&variable)? else {
+            if let Some(other) = [format!("${bare}"), bare.to_string()].into_iter().find(|v| found(v).is_some()) {
+                return Err(no(format!(
+                    "as {other} is set: with $ the page searches for \"dd_file1\" \"then \"$file1\"\", without telling \
+                     what that variable holds ({PAGE_32})"
+                )));
+            }
+            return Err(Unlocated::Status(*b"35"));
+        };
+        let paths = cobol32_paths(&which, &value, None).map_err(no)?;
+        if paths.len() > 1 {
+            return Err(no(format!(
+                "with $, as {which} has several paths, {value}: forcing the mapping \"is supported only when mapping is to a \
+                 file-name. It is not supported to a directory path list\" ({PAGE_32})"
+            )));
+        }
+        return cobol32_located(name, &paths[0], Some(&which), c, found, readable);
+    }
+    let hyphen = external && name.contains('-');
+    let key = if hyphen { name.rsplit('-').next().unwrap_or_default() } else { name };
+    let (first, rest) = key.split_once('/').map_or((key, None), |(f, r)| (f, Some(r)));
+    let variable = first.replace('.', "_");
+    let mut mapping = None;
+    if !key.starts_with(|ch: char| ch.is_ascii_digit()) && !variable.is_empty() {
+        mapping = dd(&variable)?;
+        if mapping.is_none() && external {
+            let dollar = format!("${variable}");
+            if found(&dollar).is_some() {
+                return Err(no(format!(
+                    "assigned to EXTERNAL, as {dollar} is set: the page lists \"$filename environment variables\" among the \
+                     mappings of such a file without telling what they hold ({PAGE_32})"
+                )));
+            }
+            mapping = look(&variable)?.map(|v| (variable.clone(), v));
+        }
+    }
+    let Some((which, value)) = mapping else {
+        if hyphen {
+            return Err(no(format!(
+                "assigned to EXTERNAL with a hyphen, and no variable of {variable} maps it: only what follows the final \
+                 hyphen \"is significant for file-name mapping\" ({PAGE_32}), and the page does not tell which file is \
+                 opened then"
+            )));
+        }
+        return cobol32_located(name, name, None, c, found, readable);
+    };
+    let paths = cobol32_paths(&which, &value, rest).map_err(no)?;
+    if let [path] = paths.as_slice() {
+        return cobol32_located(name, path, Some(&which), c, found, readable);
+    }
+    if found("COBDATA").is_some() {
+        return Err(no(format!(
+            "as {which} has several paths, {value}, and COBDATA is set: the pages do not tell whether COBDATA applies to \
+             the paths of a dd_ list too ({PAGE_32}; p. 72 of B2433-90046)"
+        )));
+    }
+    let first = paths[0].clone();
+    Ok(paths.into_iter().find(|p| readable(std::path::Path::new(p))).unwrap_or(first).into())
+}
+
+/// The paths which the value of the variable `which` of COBOL 3.2 gives for a name whose element it maps, with `rest`
+/// the elements after it: one, or several apart by `:` ([`cobol32_path`]). Why it is refused, if it is.
+fn cobol32_paths(which: &str, value: &str, rest: Option<&str>) -> Result<Vec<String>, String> {
+    if value.starts_with('&') {
+        return Err(format!(
+            "as {which} is {value}: \"&\" at its start puts the index and the data of an indexed file in separate \
+             directories ({PAGE_32}), which is not done here"
+        ));
+    }
+    if value.starts_with(['<', '>', '|']) {
+        return Err(format!("as {which} is {value}, which sets up a pipe ({PAGE_32}), which is not done here"));
+    }
+    if value.starts_with("%NLS%") {
+        return Err(format!(
+            "as {which} is {value}: %NLS% has the file processed by the rules of National Language Support ({PAGE_32}), \
+             which are not done here"
+        ));
+    }
+    // "if you want to reference any file whose name begins with this character you must precede the name with a
+    // backslash ( \ ) character".
+    let value = match value.strip_prefix('\\') {
+        Some(after) if after.starts_with(['&', '<', '>', '|']) => after,
+        _ => value,
+    };
+    value
+        .split(':')
+        .map(|entry| match (entry.is_empty(), rest) {
+            (true, Some(rest)) => Ok(rest.to_string()),
+            (true, None) => Err(format!(
+                "as {which} is {value}, with an empty path, the current directory, for a name of one element, which the \
+                 page does not tell of ({PAGE_32})"
+            )),
+            (false, Some(rest)) if entry.ends_with('/') => Ok(format!("{entry}{rest}")),
+            (false, Some(rest)) => Ok(format!("{entry}/{rest}")),
+            (false, None) => Ok(entry.to_string()),
+        })
+        .collect()
+}
+
+/// The file of `path` for the name, which the variable `which`, if any, mapped to it, by COBOL 3.2 ([`cobol32_path`]):
+/// a device, if it is one, or else by COBDATA. COBDATA comes after dd_ in the order of the mappings ("1. Any dd_ or
+/// cobcap environment mappings ... 3. Any COBDATA environment mappings", p. 72 of B2433-90046), which does not tell
+/// whether it also applies to a name which dd_ gave: as COBDATA begins with the current directory, the two give the
+/// same file unless that name is not there but in another directory of COBDATA, which is refused.
+fn cobol32_located(
+    name: &str,
+    path: &str,
+    which: Option<&str>,
+    c: &crate::configuration::Configuration,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    readable: &dyn Fn(&std::path::Path) -> bool,
+) -> Result<std::path::PathBuf, Unlocated> {
+    let no = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
+    if c.device_names {
+        if let Some(device) = micro_focus_device(path, Some(false)).map_err(Unlocated::Refused)? {
+            return Err(Unlocated::Device(device));
+        }
+    }
+    let Some(locations) = found("COBDATA") else { return Ok(path.into()) };
+    if path.starts_with(['/', '-']) {
+        return Ok(path.into());
+    }
+    let locations = locations.to_string_lossy().into_owned();
+    if !locations.starts_with(':') {
+        return Err(no(format!(
+            "as COBDATA is {locations}, which does not begin with a colon: \"The COBDATA value string must begin with a colon \
+             ( : ) character or the search will not work\" ({PAGE_32}; p. 72 of B2433-90046), which does not tell what is \
+             opened then"
+        )));
+    }
+    let candidates: Vec<String> = locations
+        .split(':')
+        .map(|location| match location {
+            "" => path.to_string(),
+            _ if location.ends_with('/') => format!("{location}{path}"),
+            _ => format!("{location}/{path}"),
+        })
+        .collect();
+    match (candidates.iter().position(|p| readable(std::path::Path::new(p))), which) {
+        (None | Some(0), _) => Ok(path.into()),
+        (Some(i), None) => Ok(candidates[i].clone().into()),
+        (Some(i), Some(which)) => Err(no(format!(
+            "which {which} maps to {path}, which is not in the current directory but is {} by COBDATA: the order of the \
+             mappings puts dd_ before COBDATA, and does not tell whether COBDATA also applies to the name which dd_ gives \
+             (p. 72 of B2433-90046; {PAGE_32})",
+            candidates[i]
+        ))),
+    }
+}
+
+/// The file of level 10 alone: that of COBOL 3.2 if that of Object COBOL 4.1 is the same, else refused.
+fn level10_path(
+    name: &str,
+    of_32: Result<std::path::PathBuf, Unlocated>,
+    of_41: Result<std::path::PathBuf, Unlocated>,
+) -> Result<std::path::PathBuf, Unlocated> {
+    let told = |r: &Result<std::path::PathBuf, Unlocated>| match r {
+        Ok(path) => path.display().to_string(),
+        Err(Unlocated::Status(status)) => format!("status {}", String::from_utf8_lossy(status)),
+        Err(Unlocated::Device(device)) => format!("the device {device:?}"),
+        Err(Unlocated::Refused(why)) => why.clone(),
+    };
+    match (of_32, of_41) {
+        (a, b) if a == b => a,
+        (Err(Unlocated::Refused(why)), _) | (_, Err(Unlocated::Refused(why))) => Err(Unlocated::Refused(format!("{why}; {LEVEL_10}"))),
+        (a, b) => Err(Unlocated::Refused(format!(
+            "not supported: the file {name}, which is {} by the file-name mapping of COBOL 3.2 ({PAGE_32}) and {} by that \
+             of Object COBOL 4.1 (2.3 of fhname): {LEVEL_10}",
+            told(&a),
+            told(&b)
+        ))),
+    }
+}
+
 /// [`micro_focus_path_on`] but for COBDATA.
 fn micro_focus_mapped_path(
     name: &str,
@@ -2673,6 +3071,11 @@ pub enum MappingVersion {
     ServerExpress40Sp1,
     /// Object COBOL 4.1, level 10 (2.3 of fhname).
     ObjectCobol,
+    /// COBOL 3.2, level 10: its own procedure (ch 11, p. 51 of the System Reference Vol 1, B2433-90044, Issue 2 April
+    /// 1994), see `cobol32_path`.
+    Cobol32,
+    /// Level 10 without its product: COBOL 3.2 or Object COBOL 4.1, refused where the two give different files.
+    Level10,
     /// Levels 1 to 9, whose pages are not here: any of them.
     Older,
 }
@@ -2683,13 +3086,14 @@ impl MappingVersion {
         let Some(version) = version else { return MappingVersion::EveryElement };
         match version.to_ascii_uppercase().as_str() {
             "OC4.1" => MappingVersion::ObjectCobol,
+            "3.2" => MappingVersion::Cobol32,
             "NE3.0" | "NE3.1" | "NE4.0" => MappingVersion::NetExpress,
             "SX2.0" | "SX2.2" => MappingVersion::ServerExpress,
             "SX4.0SP1" => MappingVersion::ServerExpress40Sp1,
             "SX4.0SP2" | "NE5.0" | "SX5.0" | "NE5.1" => MappingVersion::EveryElement,
             _ => match cobaltite_rules::micro_focus_level(version) {
                 Some(1..=9) => MappingVersion::Older,
-                Some(10) => MappingVersion::ObjectCobol,
+                Some(10) => MappingVersion::Level10,
                 Some(11) => MappingVersion::Level11,
                 Some(12) => MappingVersion::Level12,
                 _ => MappingVersion::EveryElement,
@@ -2713,6 +3117,8 @@ impl MappingVersion {
             (MappingVersion::Level12, true) => NET_12,
             (MappingVersion::Level12, false) | (MappingVersion::ServerExpress40Sp1, _) => SERVER_12,
             (MappingVersion::ObjectCobol, _) => &[P::OBJECT_COBOL],
+            // Never asked: `micro_focus_path_on` takes these aside, as the procedure of 3.2 is not one of an element.
+            (MappingVersion::Cobol32 | MappingVersion::Level10, _) => unreachable!("the mapping of COBOL 3.2 is not a procedure of elements"),
             (MappingVersion::Older, _) => OLDER,
         }
     }

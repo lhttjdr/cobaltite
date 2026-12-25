@@ -160,6 +160,19 @@ impl Translator<'_> {
             if external.is_some() {
                 self.check_external(id);
             }
+            // [MF] The file-name mapping of COBOL 3.2 (`cobol32_path` of cobaltite-runtime), which level 10 alone may have,
+            // is not in CobolFile yet: refused before anything runs.
+            use cobaltite_runtime::files::MappingVersion as V;
+            if let cobaltite_runtime::files::Mapping::MicroFocus { version: version @ (V::Cobol32 | V::Level10), .. } = file.mapping {
+                let which = if version == V::Level10 { ", which level 10 may have," } else { "" };
+                let text = format!(
+                    "not supported in Java: the file {}, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System \
+                     Reference Vol 1, B2433-90044){which} is not translated to Java yet",
+                    file.name
+                );
+                let node = &self.program.files[id].name_node;
+                self.fail(crate::syntax::error::<()>(node, text).unwrap_err());
+            }
             let kind = match file.organization {
                 _ if file.keyed.is_some() => kind,
                 Organization::Lines => "lines",

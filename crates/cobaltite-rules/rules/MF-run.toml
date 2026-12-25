@@ -256,7 +256,8 @@ debug-subjects = "all"
 # NOCOMS85 (HRCDRHCDIRB7). With COMS85 older versions had the module of COBOL 85, so "standard"
 # then. Visual COBOL 8.0 tells that it is not supported any more (COBCH1895).
 communication = "none"
-# The run-time configuration file which COBCONFIG names, or else $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf,
+# The run-time configuration file which COBCONFIG names, or else $COBDIR/etc/cobconfig on UNIX ($COBDIR/cobconfig in
+# COBOL 3.2, p. 19 of its System Reference Vol 2, B2433-90046; from the manuals) (14.2 of cyconf,
 # Server Express 4.0 SP2) and $COBDIR\cobopt.cfg on Windows (3.5.3 of fhname, Net Express 3.1): the run-time
 # tuners of ランタイム チューナーのリスト (HRRTRHRTCF02 of Enterprise Developer 11.0) and, on UNIX, environment
 # variables (HRRTRHRTCF01). A tuner which would change what the run gives in a way which is not done, or which its

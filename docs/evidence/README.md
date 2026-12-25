@@ -939,7 +939,7 @@ Searched without the text of `lixmlrpl.cpy` (2026-12-25):
 
 ## Micro Focus 3.2: external file-name mapping (T0243, 2026-12-25)
 
-COBOL 3.2 documents its file-name mapping: chapter 11 of its System Reference, Volume 1. It is the mapping of 2.3 of fhname of Object COBOL 4.1 in substance, with a few differences, so level 10 need not borrow 4.1's page (conclusion and the exact rule: `.claude` task T0243, to go to [execution.md](../dialects/compatibility/execution.md) with the code).
+COBOL 3.2 documents its file-name mapping: chapter 11 of its System Reference, Volume 1. It is the mapping of 2.3 of fhname of Object COBOL 4.1 in substance, with a few differences, so level 10 need not borrow 4.1's page (the rule as done, and what is refused: [execution.md](../dialects/compatibility/execution.md#environment-variables-of-files-for-micro-focus)).
 
 - The book: Micro Focus COBOL System Reference, Volume 1, HP part B2433-90044, "Edition Issue 2 April 1994" (`system-reference-1-2.htm`), the "COBOL System Reference (Issue 2, April 1994)" listed by `main.1` of COBOL 3.2.20 for Solaris. Volume 2 is B2433-90046, the same issue.
 - Pages: Vol 1 p. 51 "Operation" of chapter 11 (dd_, `DD_`, the first element, `.` written `_`, multiple paths with `:`, the search orders, `%NLS%`, `&`, `$`, pipes, COBDATA); p. 59 data file assignment; Vol 2 p. 19 `setenv` in the run-time configuration file, "`$COBDIR/cobconfig` if COBCONFIG is undefined"; Vol 2 p. 72 COBDATA ("the initial colon indicates that the current directory is to be searched first").

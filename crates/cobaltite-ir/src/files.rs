@@ -568,9 +568,18 @@ impl Lowerer<'_> {
         }
         // In the characters of the program, as literals and items are (8.11.1 of prnals).
         let text = |t: &str| Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?));
+        // [MF] COBOL 3.2, and level 10 alone, which may be it, map an external name by what follows its final hyphen, but
+        // do not tell which file is opened when nothing maps it (ch 11, p. 51 of the System Reference Vol 1, B2433-90044):
+        // the mapping takes the whole word (`cobol32_path` of cobaltite-runtime).
+        let whole = micro_focus && {
+            use cobaltite_runtime::files::MappingVersion as V;
+            let version = V::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+            matches!(version, V::Cobol32 | V::Level10)
+        };
         if is_external {
             let word = upper(&name);
             return match (name.name().unwrap_or_default(), cobaltite_runtime::files::external_name(&word)) {
+                ("name", Some(_)) if whole => Ok((text(&word)?, true)),
                 ("name", Some(after)) => Ok((text(after)?, true)),
                 ("name", None) => error(&name, format!("{word} has nothing after its last hyphen, which is the name (HRLHLHPDF209)")),
                 _ => unsupported(clause),
@@ -589,6 +598,7 @@ impl Lowerer<'_> {
                 None => text(&text_of(&name)),
             },
             // The external name, after label- and S- or AS- (p. 142 of SC27-8713-03), and so with ASSIGN"EXTERNAL".
+            "name" if whole && cobaltite_runtime::files::external_name(&upper(&name)).is_some() => return Ok((text(&upper(&name))?, true)),
             "name" => return Ok((text(cobaltite_runtime::files::external_name(&upper(&name)).unwrap_or_default())?, true)),
             _ => unsupported(clause),
         };
