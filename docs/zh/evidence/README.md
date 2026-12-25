@@ -1073,3 +1073,29 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
   - Bing：`"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`：无关结果。
   - DuckDuckGo：图片验证，未通过。
   - Yahoo! JAPAN：`SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`：Db2 12 的日文 AP Guide 页面（同样文字）和 Oracle 的プリコンパイラ手册；没有能调和 Db2 两段文字的内容。
+
+<a id="mf-rewrite-collection-literal"></a>
+
+## Micro Focus 2.1 至 2.2 Update 2：集合的 REWRITE FROM 字面量（T0531、T0536，2026-12-25）
+
+集合的 `REWRITE … FROM` 字面量自级别 16（2.1）起接受，与其 `KEY` 字面量相同。2.1 至 2.2 Update 2 的图只画了标识符，但这些版本有两个页面写了字面量，PM 裁定 2.1 也照此处理（T0531）。
+
+找到的内容（都在 `reference/micro-focus/`；amc = `https://www.amc.rocketsoftware.co.jp/manuals/<site>/html/<page>`）：
+
+- ED22、ED22U1、ED22U2 和 ED23 的 COBCH1644 “Cannot use KEY phrase with WRITE statement applied to lists”，GUID-CE0C473B：“you can use the KEY phrase with the REWRITE statement, which enables you to write to a specific location in your list”，并有 `rewrite stringlist from "New item" key 2 *> but this will update list at key 2`。ED22 和 ED22U1 字节相同；ED21 返回 404。
+- 其上级页面 GUID-2AE60433（COBCH1641 - COBCH1660）在 ED22 至 ED23 中列出它（ED21：404）。ED22 至 ED22U2 的 tocView.html 都不链接这两个页面；各页面的反馈主题标明了所属版本。
+- 2.1 至 2.3 的 REWRITE Collection，GUID-54161CCB：示例 `rewrite stringList from "ITEM REWRITE" key 0`。2.1 至 2.2 Update 2 的正文字节相同；2.3 只有空白不同。
+- 图 GUID-7FC564F6：2.1 至 2.2 Update 2 为 `REWRITE identifier-1 FROM identifier-2 KEY identifier-3`；2.3 起（3.0 的字节）为 `FROM {source-literal | source-identifier} KEY {key-literal | key-identifier}`，并有 `INVALID KEY` 和 `END-REWRITE`。
+- 2.1 至 2.2 Update 2 的同族页面情况相同：READ Collection（GUID-07B98262，图 GUID-129A6E5F）和 WRITE Collection（GUID-9F37A708，图 GUID-C13D0E12）的示例都有图里没画的写法（`read stringList into val key 0`；`write stringList from "item 0"` 没有图中必需的 `KEY`）。语法仅凭示例就自级别 16 起对这四个语句接受 `KEY` 字面量。
+- 2.2（GUID-BB691CCC）、2.2 Update 1（GUID-D006DDF0）、2.2 Update 2（GUID-AD5D0C55）和 2.3（GUID-333CECD0）的新功能页面（从 ED23 读取）：集合语句没有变化，因此没有任何页面说字面量是 2.3 才加入的。
+
+查找过但没有更多答案（2026-12-25）：
+
+- `reference/`：2.1 至 11.0 的 GUID-54161CCB 和图 GUID-7FC564F6，按 SHA256 比较；同族页面 GUID-07B98262、GUID-9F37A708、GUID-D45B9275 和 GUID-03EEDEF5 及其图。`enterprise-developer-2.1-en` 没有 JVM 集合页面。2.1 和 2.2 Update 2 的 `HRLHLHCLAN01`、`HRLHLHCPRO01` 和 `HRLHLHGLOS01`：没有列表 REWRITE 的内容。
+- 用 curl 查 amc：遍历 ED21、ED22、ED22U1、ED22U2 和 ED23 的 `tocView.html`，查找 集合、コレクション、リスト、辞書、collection、dictionary、新機能 和 COBCH16xx。命中：六个集合语句页面、COBCH1606 和 COBCH1607（2.1；与字面量无关），以及 ED23 的新功能子树，连同 JVM COBOL 支持 GUID-DEAFFCA6 和 JVM 代码 GUID-9D20701D：集合没有变化。
+- microfocus.com/documentation：`visual-cobol/{VC21,VC22,VC221,VC222,VC23}/EclWin/GUID-54161CCB…` 和 `enterprise-developer/{ed22,ed221,ed222,ed23}/ED-Eclipse/…` 全部重定向到 OpenText 的 404。
+- Wayback Machine：在 `documentation.microfocus.com` 的 infocenter 路径和 `www.microfocus.com/documentation/` 下用 availability API 查 GUID-54161CCB 和 GUID-7FC564F6：没有存档（23 次）或出错（7 次）。CDX 回答 “Temporarily Offline”，连已知的存档也返回空，当天无法使用。
+- WebSearch：`"rewrite stringList from" COBOL`、`"REWRITE Collection 文" COBOL リスト 辞書`、`COBOL REWRITE 集合 列表 字典 "rewrite" "key 0" Micro Focus JVM COBOL`，以及加上 `"source-literal" "collection-identifier"`、`Visual COBOL 2.2 collection syntax` 的同类查询，和 `site:community.rocketsoftware.com OR site:portal.microfocus.com …`。命中只有 VC 2.3 至 9.0 的 GUID-54161CCB、9F37A708 和 07B98262，示例相同；没有 Rocket KB 或社区帖子。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Google：429，验证码。DuckDuckGo（html 和 JS 版）：图片验证。Bing：无关的日本市场结果。
+  - Yahoo! JAPAN：`"REWRITE Collection" "stringList" COBOL` 只得到 academia.edu 上 2017 年的一本书（不是 2.x 的手册，未打开）；`"REWRITE Collection 文"` 得到 ED23U1 的 GUID-CE0C473B，由此找到了结论。

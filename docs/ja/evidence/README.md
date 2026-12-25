@@ -1073,3 +1073,29 @@ Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers
   - Bing：`"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`：無関係な結果。
   - DuckDuckGo：画像による確認、通過せず。
   - Yahoo! JAPAN：`SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`：Db2 12 の日本語の AP Guide のページ（同じ文）と Oracle のプリコンパイラ・ガイド。Db2 の 2 つの文を両立させるものはありません。
+
+<a id="mf-rewrite-collection-literal"></a>
+
+## Micro Focus 2.1 から 2.2 Update 2：コレクションの REWRITE の FROM のリテラル（T0531、T0536、2026-12-25）
+
+コレクションの `REWRITE` でリテラルを `FROM` に書くものは、その `KEY` のリテラルと同じくレベル 16（2.1）から受け付けます。2.1 から 2.2 Update 2 の図は一意名だけを描きますが、これらの版の 2 つのページがリテラルを書いており、PM は 2.1 もそれに従うと裁定しました（T0531）。
+
+見つかったもの（すべて `reference/micro-focus/`。amc = `https://www.amc.rocketsoftware.co.jp/manuals/<site>/html/<page>`）：
+
+- ED22、ED22U1、ED22U2、ED23 の COBCH1644「Cannot use KEY phrase with WRITE statement applied to lists」、GUID-CE0C473B：「you can use the KEY phrase with the REWRITE statement, which enables you to write to a specific location in your list」とあり、`rewrite stringlist from "New item" key 2 *> but this will update list at key 2` を挙げます。ED22 と ED22U1 は同じバイト列で、ED21 は 404 を返します。
+- その親ページ GUID-2AE60433（COBCH1641 - COBCH1660）は ED22 から ED23 でこれを挙げます（ED21：404）。ED22 から ED22U2 の tocView.html はどちらのページにもリンクしません。各ページのフィードバックの件名が版を示します。
+- 2.1 から 2.3 の REWRITE Collection、GUID-54161CCB：例 `rewrite stringList from "ITEM REWRITE" key 0`。本文は 2.1 から 2.2 Update 2 で同じバイト列、2.3 は空白だけが違います。
+- 図 GUID-7FC564F6：2.1 から 2.2 Update 2 は `REWRITE identifier-1 FROM identifier-2 KEY identifier-3`、2.3 から（3.0 のバイト列）は `FROM {source-literal | source-identifier} KEY {key-literal | key-identifier}` と `INVALID KEY`、`END-REWRITE`。
+- 2.1 から 2.2 Update 2 の同じ系統のページも同様です：READ Collection（GUID-07B98262、図 GUID-129A6E5F）と WRITE Collection（GUID-9F37A708、図 GUID-C13D0E12）の例は図にない書き方をします（`read stringList into val key 0`、図では必須の `KEY` のない `write stringList from "item 0"`）。文法は例だけを根拠に、この 4 つの文で `KEY` のリテラルをレベル 16 から受け付けます。
+- 2.2（GUID-BB691CCC）、2.2 Update 1（GUID-D006DDF0）、2.2 Update 2（GUID-AD5D0C55）、2.3（GUID-333CECD0）の新機能（ED23 で読んだもの）：コレクションの文の変更はなく、リテラルが 2.3 で加わったとするページはありません。
+
+探したが、それ以上の答えがなかったもの（2026-12-25）：
+
+- `reference/`：2.1 から 11.0 の GUID-54161CCB と図 GUID-7FC564F6 を SHA256 で比較。同じ系統のページ GUID-07B98262、GUID-9F37A708、GUID-D45B9275、GUID-03EEDEF5 とその図。`enterprise-developer-2.1-en` には JVM のコレクションのページがありません。2.1 と 2.2 Update 2 の `HRLHLHCLAN01`、`HRLHLHCPRO01`、`HRLHLHGLOS01`：リストの REWRITE の記述はありません。
+- curl で amc：ED21、ED22、ED22U1、ED22U2、ED23 の `tocView.html` を 集合、コレクション、リスト、辞書、collection、dictionary、新機能、COBCH16xx でたどりました。当たり：コレクションの文の 6 ページ、COBCH1606 と COBCH1607（2.1。リテラルの記述なし）、ED23 の新機能の部分木と JVM COBOL サポート GUID-DEAFFCA6、JVM コード GUID-9D20701D：コレクションの変更なし。
+- microfocus.com/documentation：`visual-cobol/{VC21,VC22,VC221,VC222,VC23}/EclWin/GUID-54161CCB…` と `enterprise-developer/{ed22,ed221,ed222,ed23}/ED-Eclipse/…` はすべて OpenText の 404 にリダイレクトします。
+- Wayback Machine：`documentation.microfocus.com` の infocenter のパスと `www.microfocus.com/documentation/` の下で GUID-54161CCB と GUID-7FC564F6 を availability API で調べました：保存なし（23 回）かエラー（7 回）。CDX は「Temporarily Offline」で、既知の保存にも空を返したため、この日は使えませんでした。
+- WebSearch：`"rewrite stringList from" COBOL`、`"REWRITE Collection 文" COBOL リスト 辞書`、`COBOL REWRITE 集合 列表 字典 "rewrite" "key 0" Micro Focus JVM COBOL`、これに `"source-literal" "collection-identifier"` や `Visual COBOL 2.2 collection syntax` を加えたもの、`site:community.rocketsoftware.com OR site:portal.microfocus.com …`。当たりは VC 2.3 から 9.0 の GUID-54161CCB、9F37A708、07B98262 だけで、例は同じでした。Rocket KB やコミュニティの投稿はありません。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Google：429、CAPTCHA。DuckDuckGo（html 版と JS 版）：画像の確認。Bing：無関係な日本市場の結果。
+  - Yahoo! JAPAN：`"REWRITE Collection" "stringList" COBOL` は academia.edu の 2017 年の本だけ（2.x のマニュアルではなく、開いていません）。`"REWRITE Collection 文"` で ED23U1 の GUID-CE0C473B が見つかり、結論につながりました。

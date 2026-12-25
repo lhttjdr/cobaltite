@@ -1656,22 +1656,24 @@ fn micro_focus_statements_by_level_and_drawing() {
     assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
 }
 
-/// REWRITE of a collection FROM a literal from the product 2.3: the JVM COBOL reference of 2.3 to 4.0
-/// draws `REWRITE collection FROM { literal | identifier } KEY ...` (GUID-7FC564F6, named by the page
-/// GUID-54161CCB of ED23, kept in reference/), that of 2.1 to 2.2 Update 2 FROM an identifier alone.
-/// REWRITE of a record keeps no literal at level 19 (lrpdfc02, lrpdfc03 of 3.0 and 4.0;
-/// micro_focus_what_5_0_added): its missing KEY tells it apart. FLAG"OSVS", "DOSVS" and "VSC2"
+/// REWRITE of a collection FROM a literal from level 16, as its KEY literal: the JVM COBOL reference of
+/// 2.3 on draws `REWRITE collection FROM { literal | identifier } KEY ...` (GUID-7FC564F6); that of 2.1
+/// to 2.2 Update 2 draws FROM an identifier alone, but the example of its page GUID-54161CCB has
+/// `rewrite stringList from "ITEM REWRITE" key 0` from 2.1 on, and the message COBCH1644 of 2.2 to 2.2
+/// Update 2 (GUID-CE0C473B, kept in reference/) names `rewrite stringlist from "New item" key 2` the
+/// correct form (T0531). REWRITE of a record keeps no literal at level 19 (lrpdfc02, lrpdfc03 of 3.0
+/// and 4.0; micro_focus_what_5_0_added): its missing KEY tells it apart. FLAG"OSVS", "DOSVS" and "VSC2"
 /// report the literal as they report that of a record: OS/VS, DOS/VS COBOL and VS COBOL II have neither.
 #[test]
 fn micro_focus_rewrite_collection_from_a_literal_guid_7fc564f6() {
     let source = |statement: &str| format!("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\n{statement}\nEND METHOD.\nEND CLASS C1.\n");
     let literal = source("REWRITE COL1 FROM \"LIT1\" KEY \"K1\".");
-    for level in ["MF:18", "MF:2.3", "MF:2.3U1", "MF:19", "MF:20", "MF"] {
+    // GUID-54161CCB (2.1 on) and GUID-CE0C473B (2.2, 2.2 Update 1 and 2).
+    for level in ["MF:16", "MF:2.1", "MF:2.2", "MF:17", "MF:2.2U1", "MF:2.2U2", "MF:18", "MF:2.3", "MF:2.3U1", "MF:19", "MF:20", "MF"] {
         assert_eq!(objections(&literal, level), [""; 0], "{level}");
     }
-    for level in ["MF:16", "MF:17", "MF:2.2U1", "MF:2.2U2"] {
-        assert_ne!(objections(&literal, level), [""; 0], "{level}");
-    }
+    // Before level 16 there is no KEY of a collection (Cumulative Changes 12.0, p. 101).
+    assert_ne!(objections(&literal, "MF:15"), [""; 0]);
     let identifier = source("REWRITE COL1 FROM ID1 KEY \"K1\".");
     for level in ["MF:16", "MF:17", "MF:2.2U2", "MF:19"] {
         assert_eq!(objections(&identifier, level), [""; 0], "{level}");
@@ -1682,7 +1684,7 @@ fn micro_focus_rewrite_collection_from_a_literal_guid_7fc564f6() {
     for flag in ["OSVS", "DOSVS", "VSC2"] {
         let set = format!("$SET FLAG\"{flag}\" FLAGAS\"S\"
 ");
-        for level in ["MF:2.3", "MF:20", "MF"] {
+        for level in ["MF:2.2", "MF:2.2U2", "MF:2.3", "MF:20", "MF"] {
             let with_literal = objections(&format!("{set}{}", program(d, "REWRITE COL1 FROM \"LIT1\" KEY \"K1\".")), level);
             let mut with_identifier = objections(&format!("{set}{}", program(d, "REWRITE COL1 FROM ID1 KEY \"K1\".")), level);
             with_identifier.push("\"LIT1\"".into());

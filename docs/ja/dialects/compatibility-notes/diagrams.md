@@ -306,7 +306,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 レベル 20 より前：
 
 - `SYMBOLIC CHARACTERS` だけ、`NUMERIC SIGN` に `LEADING` も `CHARACTER` もなく、`XML-SCHEMA` もありません（`lrpdf204`、3.0 の HRLHLHPDF205）。
-- `RELEASE` とレコードの `REWRITE` の `FROM` の後に定数は書けません（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）。コレクションの `REWRITE` は製品 2.3 から書けます（2.2 Update 2 では書けません）。2.3 から 4.0 の JVM COBOL リファレンスが描くからです（GUID-7FC564F6、ED23 のページ GUID-54161CCB が参照）。
+- `RELEASE` とレコードの `REWRITE` の `FROM` の後に定数は書けません（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）。コレクションの `REWRITE` は、その `KEY` のリテラルと同じくレベル 16 から書けます。GUID-54161CCB の例が 2.1 から書き、2.2 から 2.2 Update 2 の COBCH1644（GUID-CE0C473B）が正しい書き方として挙げ、2.3 からの JVM COBOL リファレンスが描くからです。2.1 から 2.2 Update 2 の図は描きません（T0531、T0536）。
 - `METHOD-ID` に `SYNC`、`STATIC`、`EXTENSION`、属性句、`USING` はなく、アクセス修飾子、`FINAL`、`ABSTRACT` は `IS` の後だけです（lrpdf109）。
 
 3.0 と 4.0 の lrpdfx03 にはありませんが、レベル 19 でも残すもの：

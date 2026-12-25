@@ -52,6 +52,7 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3，以及 Vi
 - 每个图族都写上了 2.1、有自己的 2.x 规格，或写了 `before:`（2026-12-22）。2.1 英文页面引用的图，若 2.1 网站（ED21）提供，就可作为 2.1 的依据：PM 于 2026-12-25 接受了 ED21（T0486），因为其中 Wayback Machine 存档过的 140 张图有 139 张与存档字节相同。ED22U1、ED22U2 和 ED23 中仅凭图的字节不作依据（T0102），因为 amc 在这些文件包中提供 3.0 的文件。文件包中可读的页面所引用、并保存在 `reference/` 中的图，可作为该版本的依据（PM 2026-12-25，T0485）：
   - GUID-F9CE37EA，JVM COBOL 的 `STRING`，由 ED23 的页面 GUID-0BD5F787 引用（2.3）；
   - GUID-7FC564F6，集合的 `REWRITE`，由 ED23 的页面 GUID-54161CCB 引用（2.3）。
+    - 它的 `FROM` 字面量仍与其 `KEY` 字面量一样自级别 16 起接受：GUID-54161CCB 的示例自 2.1 起就有它，2.2 至 2.2 Update 2 的 COBCH1644（GUID-CE0C473B）称它为正确写法（PM 2026-12-25，T0531、T0536）。
 - `ENUM-ID` 的 PARTIAL、FINAL、ABSTRACT 和 CUSTOM-ATTRIBUTE 只在级别 16 和 17 保留（2026-12-25，T0485）。2.1 至 2.2 Update 1 的日文 HRLHLHPDFX13 画了它们（lhpdfx15），日文页面就是依据；英文 2.1 和 2.2 Update 2 起画的是不含它们的 ENUMID2010IMG，因此现在没有规格包含它们（测试 `micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17`）。
   - 依据 ED21，`OPERATOR-ID`（含 `B-NOT`、`B-LEFT`、`B-RIGHT` 和 `EXTENSION`，因此语法在所有级别都接受它们）、`ITERATOR-ID`、`STOP ITERATOR`、`INSPECT` 的书写形式 5、`USE FOR DEBUGGING`、本机 `CLASS-ID` 和 `XML PARSE` 的 3.0 规格写上了 2.1，画得较少的日文 2.x 规格已删除（T0485）。2.1 的 `XML GENERATE` 是 2.2 至 2.2 Update 2 的图。
   - 测试 `micro_focus_operators_from_2_1_operatoridext2010img` 固定了从 16 起所有级别的这些运算符。

@@ -1073,3 +1073,29 @@ Searched without a further answer (2026-12-25):
   - Bing: `"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`: unrelated results.
   - DuckDuckGo: image challenge; not passed.
   - Yahoo! JAPAN: `SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`: the Japanese AP Guide page of Db2 12 (same text) and Oracle's プリコンパイラ guide; nothing that reconciles the two Db2 texts.
+
+<a id="mf-rewrite-collection-literal"></a>
+
+## Micro Focus 2.1 to 2.2 Update 2: REWRITE of a collection FROM a literal (T0531, T0536, 2026-12-25)
+
+`REWRITE` of a collection `FROM` a literal is taken from level 16 (2.1) on, as its `KEY` literal. The picture of 2.1 to 2.2 Update 2 draws an identifier alone, but two pages of those builds show the literal, and the PM ruled to follow them at 2.1 too (T0531).
+
+Found (all in `reference/micro-focus/`; amc = `https://www.amc.rocketsoftware.co.jp/manuals/<site>/html/<page>`):
+
+- COBCH1644 "Cannot use KEY phrase with WRITE statement applied to lists", GUID-CE0C473B of ED22, ED22U1, ED22U2 and ED23: "you can use the KEY phrase with the REWRITE statement, which enables you to write to a specific location in your list", with `rewrite stringlist from "New item" key 2 *> but this will update list at key 2`. ED22 and ED22U1 serve the same bytes; ED21 answers 404.
+- Its parent GUID-2AE60433 (COBCH1641 - COBCH1660) lists it in ED22 to ED23 (ED21: 404). The tocView.html of ED22 to ED22U2 links neither page; the feedback subject of each page dates it to its build.
+- REWRITE Collection, GUID-54161CCB of 2.1 to 2.3: the example `rewrite stringList from "ITEM REWRITE" key 0`. The text is byte-identical in 2.1 to 2.2 Update 2; 2.3 differs only in whitespace.
+- The picture GUID-7FC564F6: in 2.1 to 2.2 Update 2 `REWRITE identifier-1 FROM identifier-2 KEY identifier-3`; from 2.3 on (bytes of 3.0) `FROM {source-literal | source-identifier} KEY {key-literal | key-identifier}`, `INVALID KEY` and `END-REWRITE`.
+- The same pattern in the sibling pages of 2.1 to 2.2 Update 2: READ Collection (GUID-07B98262, picture GUID-129A6E5F) and WRITE Collection (GUID-9F37A708, picture GUID-C13D0E12) have examples which their pictures do not draw (`read stringList into val key 0`; `write stringList from "item 0"` without the `KEY` drawn as required). The grammar takes `KEY` literal from level 16 for all four statements on the examples alone.
+- What's new of 2.2 (GUID-BB691CCC), 2.2 Update 1 (GUID-D006DDF0), 2.2 Update 2 (GUID-AD5D0C55) and 2.3 (GUID-333CECD0), read from ED23: no change of the collection statements, so nothing says the literal came with 2.3.
+
+Searched without a further answer (2026-12-25):
+
+- `reference/`: GUID-54161CCB and the picture GUID-7FC564F6 of 2.1 to 11.0, compared by SHA256; the sibling pages GUID-07B98262, GUID-9F37A708, GUID-D45B9275 and GUID-03EEDEF5 with their pictures. `enterprise-developer-2.1-en` has no JVM collection pages. `HRLHLHCLAN01`, `HRLHLHCPRO01` and `HRLHLHGLOS01` of 2.1 and 2.2 Update 2: nothing on REWRITE of a list.
+- amc with curl: `tocView.html` of ED21, ED22, ED22U1, ED22U2 and ED23, walked for 集合, コレクション, リスト, 辞書, collection, dictionary, 新機能 and COBCH16xx. Hits: the six collection-statement pages, COBCH1606 and COBCH1607 (2.1; nothing on literals), and in ED23 the what's-new subtree, with JVM COBOL support GUID-DEAFFCA6 and JVM code GUID-9D20701D: no collection change.
+- microfocus.com/documentation: `visual-cobol/{VC21,VC22,VC221,VC222,VC23}/EclWin/GUID-54161CCB…` and `enterprise-developer/{ed22,ed221,ed222,ed23}/ED-Eclipse/…` all redirect to an OpenText 404.
+- Wayback Machine: the availability API for GUID-54161CCB and GUID-7FC564F6 under the infocenter paths of `documentation.microfocus.com` and under `www.microfocus.com/documentation/`: no capture (23 checks) or an error (7). CDX answered "Temporarily Offline", and empty even for a known capture, so it was not usable that day.
+- WebSearch: `"rewrite stringList from" COBOL`, `"REWRITE Collection 文" COBOL リスト 辞書`, `COBOL REWRITE 集合 列表 字典 "rewrite" "key 0" Micro Focus JVM COBOL`, the same with `"source-literal" "collection-identifier"` and with `Visual COBOL 2.2 collection syntax`, and `site:community.rocketsoftware.com OR site:portal.microfocus.com …`. Hits: only VC 2.3 to 9.0 copies of GUID-54161CCB, 9F37A708 and 07B98262, with the same example; no Rocket KB or community post.
+- Browser (Playwright MCP, headless Chromium):
+  - Google: 429, captcha. DuckDuckGo (html and JS): image challenge. Bing: unrelated Japanese-market results.
+  - Yahoo! JAPAN: `"REWRITE Collection" "stringList" COBOL` gave only a 2017 book on academia.edu (not a manual of 2.x, not opened); `"REWRITE Collection 文"` gave ED23U1 GUID-CE0C473B, which led to the finding.

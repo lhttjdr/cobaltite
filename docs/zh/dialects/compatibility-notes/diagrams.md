@@ -306,7 +306,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 级别 20 之前：
 
 - 只有 `SYMBOLIC CHARACTERS`，`NUMERIC SIGN` 没有 `LEADING` 也没有 `CHARACTER`，没有 `XML-SCHEMA`（`lrpdf204`，3.0 的 HRLHLHPDF205）；
-- `RELEASE` 和记录的 `REWRITE` 的 `FROM` 后不能是字面量（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）；集合的 `REWRITE` 自产品 2.3 起可以（2.2 Update 2 不行），因为 2.3 至 4.0 的 JVM COBOL 参考画了它（GUID-7FC564F6，由 ED23 的页面 GUID-54161CCB 引用）；
+- `RELEASE` 和记录的 `REWRITE` 的 `FROM` 后不能是字面量（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）；集合的 `REWRITE` 与其 `KEY` 字面量一样自级别 16 起可以：GUID-54161CCB 的示例自 2.1 起就有它，2.2 至 2.2 Update 2 的 COBCH1644（GUID-CE0C473B）称它为正确写法，2.3 起的 JVM COBOL 参考也画了它（GUID-7FC564F6），只是 2.1 至 2.2 Update 2 的图没有画（T0531、T0536）；
 - `METHOD-ID` 没有 `SYNC`、`STATIC`、`EXTENSION`、属性子句和 `USING`，访问修饰符、`FINAL` 和 `ABSTRACT` 只能写在 `IS` 之后（lrpdf109）。
 
 3.0 和 4.0 的 lrpdfx03 虽然不画，级别 19 仍保留：
