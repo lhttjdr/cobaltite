@@ -4679,6 +4679,7 @@ private def somethingFollowingAStatement =
     ( . 
     | (THEN | AND) (%at verb)            # Before the next statement, see statementConnector.
     | verb
+    | verbPhrase                         # Statements whose first word is not reserved: CREATE L after SET O TO NEW X() (GUID-057A5A55).
     | name SECTION [segmentNumber] .   # After a missing period.
 
     | COPY
@@ -5765,11 +5766,19 @@ def blankPhrase =
 end
 
 def blinkPhrase =
-    (%except(GC) BLINKING | BLINK)
+    (%except(MF GC) BLINKING | BLINK)   # [MF] BLINK alone, see boldPhrase
 end
 
+# [MF] BOLD, BLINKING, UNDERLINED, COLOR, COLOUR and SCROLL are not among the phrases after WITH of
+# DISPLAY (format 3) and ACCEPT (format 5) in any version: lrpdf822 and lrpdf805 of 2.1 to 3.0,
+# HRLHLHPDF822IMG and HRLHLHPDF805IMG of 4.0 to 11.0, the books of Net Express 3.0 and 4.0. lhpdf80d
+# of Server Express 5.1 WrapPack 2 alone says "HIGHLIGHT, HIGH, and BOLD are synonymous", in rules for
+# a format 4 which it does not draw, with the words of the windows of ACUCOBOL-GT. The chapter for
+# RM/COBOL has none of them either (HRLHLHDRMF01U915, U916), and no table reserves them but for
+# ACUCOBOL-GT (column ACU of HRLHLHARES01U005 of 2.3 Update 1 to 5.0). So after WITH too they are
+# names (T0621).
 def boldPhrase =
-    %except(GC) BOLD
+    %except(MF GC) BOLD
 end
 
 def capitalizationPhrase =
@@ -5777,7 +5786,7 @@ def capitalizationPhrase =
 end
 
 def colorPhrase =
-    (COLOR | %except(GC) COLOUR) [IS] (identifier_format2 | integerLiteral)
+    (%except(MF) COLOR | %except(MF GC) COLOUR) [IS] (identifier_format2 | integerLiteral)
 end
 
 def controlPhrase =
@@ -5826,7 +5835,7 @@ def highPhrase =
 end
 
 def linePhrase =
-    (LEFTLINE | OVERLINE | UNDERLINE | %except(GC) UNDERLINED)
+    (LEFTLINE | OVERLINE | UNDERLINE | %except(MF GC) UNDERLINED)
 end
 
 def noAdvancing =
@@ -5860,7 +5869,7 @@ def reversePhrase =
     (%except(MF) (REVERSE | REVERSED) | REVERSE-VIDEO)   # these two are for DIALECT"RM" in Micro Focus
 end
 
-def scrollPhrase =
+def scrollPhrase = %except(MF)
     SCROLL (UP | DOWN)
     [[BY] (integer | identifier) (LINE | LINES)]
 end

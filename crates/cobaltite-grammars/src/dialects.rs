@@ -238,6 +238,16 @@ pub struct WordDirectives {
     /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
     /// Server Express 4.0 SP2; cyadir).
     pub coms85: bool,
+    /// ILGEN, DOTNET and JVMGEN: the source is compiled to .NET or JVM code, and the words of managed COBOL
+    /// are reserved (HRCDRHCDIRBL, HRCDRHCDIRCR, GUID-A042F670; `words/MF-MANAGED.txt`). ILGEN sets DOTNET.
+    /// ILGEN and DOTNET are "supported for .NET COBOL only", where ILGEN"MAIN" is the default from 2.3
+    /// Update 2 on (NOILGEN up to 2.3 Update 1); NODOTNET and NOJVMGEN are the defaults of the others. None
+    /// is allowed in $SET, so a source does not tell which it is. No page says what NOILGEN and NODOTNET do
+    /// to the other: here NOILGEN takes back ILGEN with the DOTNET it set, not a DOTNET of its own, and
+    /// NODOTNET takes back both.
+    pub ilgen: bool,
+    pub dotnet: bool,
+    pub jvmgen: bool,
 }
 
 /// What COPYPATH of Micro Focus gives (HRCDRHCDIRCQ).
@@ -459,6 +469,9 @@ impl WordDirectives {
         copy_path: None,
         fold_copy_name: None,
         coms85: false,
+        ilgen: false,
+        dotnet: false,
+        jvmgen: false,
     };
 
     /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
@@ -542,6 +555,12 @@ impl WordDirectives {
                 ("NOOSVS", _) => self.osvs = false,
                 ("COMS85", _) => self.coms85 = true,
                 ("NOCOMS85", _) => self.coms85 = false,
+                ("ILGEN", _) => self.ilgen = true,
+                ("NOILGEN", _) => self.ilgen = false,
+                ("DOTNET", _) => self.dotnet = true,
+                ("NODOTNET", _) => (self.ilgen, self.dotnet) = (false, false),
+                ("JVMGEN", _) => self.jvmgen = true,
+                ("NOJVMGEN", _) => self.jvmgen = false,
                 ("DOSVS", _) => (self.osvs, self.dosvs) = (false, true),
                 ("NODOSVS", _) => self.dosvs = false,
                 ("VSC2", None) => self.vsc2 = Some(4),
@@ -619,6 +638,10 @@ impl WordDirectives {
                             iso2002: self.iso2002,
                             bs2000: self.bs2000,
                             copy_path: self.copy_path,
+                            // Apart from the dialects (HRLHLHARES04 of 11.0: a special case, needed besides them).
+                            ilgen: self.ilgen,
+                            dotnet: self.dotnet,
+                            jvmgen: self.jvmgen,
                             ..WordDirectives::NONE
                         },
                         _ => match DIALECT_WORDS.iter().find(|(d, _)| *d == dialect) {
@@ -665,6 +688,11 @@ impl WordDirectives {
         let standard = listed(include_str!("../words/MF-ANS74.txt"))
             || (!self.no_ans85 && listed(include_str!("../words/MF-ANS85.txt")));
         standard || self.reserves_for_ibm(word)
+    }
+
+    /// Whether the source is compiled to .NET or JVM code.
+    fn is_managed(&self) -> bool {
+        self.ilgen || self.dotnet || self.jvmgen
     }
 
     /// Whether the directives of other dialects reserve the word: OSVS, DOSVS, VSC2, COBOL370,
@@ -1926,6 +1954,25 @@ impl Dialect {
         }
     }
 
+    /// Whether ILGEN, DOTNET or JVMGEN reserves the word in this version of Micro Focus: column NET of the table of
+    /// Server Express 4.0 SP1 (lhares01) to Enterprise Developer 2.3 (HRLHLHARES01U005), MGD from 2.3
+    /// Update 1 on. A line of the list is the word, the version whose table has it first, and the one which no
+    /// longer has it, if any: PARENT is in those of 2.3 Update 1 to 5.0. From 10.0 on they are the English tables, as in
+    /// [`MF_VERSIONS`]. Earlier products have no such column.
+    fn reserves_for_managed(&self, word: &str) -> bool {
+        let place = |version: &str| self.versions.iter().position(|v| *v == version);
+        // Without a version it is the latest.
+        let own = self.version.and_then(place).unwrap_or(self.versions.len());
+        self.name == "MF"
+            && self.word_directives.is_managed()
+            && include_str!("../words/MF-MANAGED.txt").lines().any(|line| {
+                let mut parts = line.split_whitespace();
+                parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
+                    && parts.next().and_then(place).is_some_and(|since| since <= own)
+                    && parts.next().and_then(place).is_none_or(|until| own < until)
+            })
+    }
+
     /// As [`Dialect::reserves`], by the list of the dialect alone.
     fn reserves_itself(&self, word: &str) -> Option<bool> {
         // Those of GnuCOBOL are what `cobc --list-reserved` of 3.2 gives, with
@@ -1943,7 +1990,7 @@ impl Dialect {
         // which cobc and the manual of IBM agree. Not known are those of 2023. For Micro Focus,
         // the directives tell which are reserved, see [`WordDirectives`]: those of MF are in
         // `words/mf`, the others from the table of Visual COBOL 8.0 (HRLHLHARES01U005).
-        if self.name == "MF" && self.word_directives.reserves(word) {
+        if self.name == "MF" && (self.word_directives.reserves(word) || self.reserves_for_managed(word)) {
             return Some(true);
         }
         if self.name == "MF" {
@@ -2021,7 +2068,14 @@ impl Dialect {
         let words: BTreeSet<Arc<str>> = declared(source).into_iter().filter(is_one).map(Arc::from).collect();
         let has_own = (this.name == "GC" || this.name == "MF") && (this.list.is_some() || this.words.is_some());
         let free = words.iter().filter(|w| has_own && this.frees(w)).cloned().collect();
-        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free))
+        // The syntax of managed code is not marked as such, but a source which defines one of its words is native,
+        // unless a directive says that it is managed.
+        let is_managed = |w: &String| MANAGED_OR_ISO2002.contains(&w.as_str());
+        let absent = match this.name {
+            "MF" if !this.word_directives.is_managed() => declared_items(source).into_iter().filter(is_managed).map(Arc::from).filter(|w: &Arc<str>| words.contains(w)).collect(),
+            _ => BTreeSet::new(),
+        };
+        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free).with_absent(absent))
     }
 
     /// All which this dialect does not have: the syntax, and names which are
@@ -2049,13 +2103,17 @@ impl Dialect {
             (word, text)
         });
         let devices = tree.map(device_mnemonic_names).unwrap_or_default();
+        // ILGEN, DOTNET and JVMGEN come from outside the source only, so the message has to name them.
+        let mut native = *self;
+        let directives = &mut native.word_directives;
+        (directives.ilgen, directives.dotnet, directives.jvmgen) = (false, false, false);
         let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
             // GnuCOBOL takes any word for the name of a program.
             let any_word = self.name == "GC" && name.name() == Some("programName");
             let objects = this.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
-            let by = if this.word_directives.reserves_for_ibm(text) && self.reserves(text) != Some(true) {
+            let by = if (this.word_directives.reserves_for_ibm(text) || this.reserves_for_managed(text)) && native.reserves(text) != Some(true) {
                 format!(" with {}", this.word_directives)
             } else {
                 String::new()
@@ -2402,6 +2460,18 @@ fn keywords(tree: &Rc<Tree>, skip: &[&str]) -> Vec<TokenRef> {
     }
     found
 }
+
+/// Words which the grammar has as keywords of Micro Focus wherever it does not know better, though its
+/// tables reserve them only for managed code or with ISO2002 (columns MGD and I2 of
+/// HRLHLHARES01U005), and no table as context-sensitive (HRLHLHARES04). "Extra reserved words
+/// needed by features outside ANS X3.23-1985 are reserved only when the appropriate dialect-control
+/// directive is present" (HRLHLHNOTN of 2.1). For the words of column MGD that makes a program which
+/// defines an item of the name native. For CONSTANT, EXCEPTION-OBJECT and BIT of ISO2002, and for
+/// AWAIT, no page says that a managed program cannot define them: that such a program has none of that
+/// syntax is inferred. AWAIT, of the await-expression of .NET COBOL (GUID-CF8F85BD), is in no table, and BIT is
+/// of level 14 too, from 2.3 Update 1 on.
+const MANAGED_OR_ISO2002: &[&str] =
+    &["AWAIT", "BIT", "CONDITION-VALUE", "CONSTANT", "CREATE", "DECIMAL", "DECLARE", "END-SYNC", "END-TRY", "EXCEPTION-OBJECT", "NEW", "RAISE"];
 
 /// The directives in a tree.
 fn directives_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
@@ -3054,6 +3124,11 @@ impl std::fmt::Display for WordDirectives {
         if self.progid_comment {
             set.push("PROGID-COMMENT".to_string());
         }
+        for (on, name) in [(self.ilgen, "ILGEN"), (self.dotnet, "DOTNET"), (self.jvmgen, "JVMGEN")] {
+            if on {
+                set.push(name.to_string());
+            }
+        }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
         }
@@ -3092,7 +3167,19 @@ fn words(rule: &str) -> String {
 /// which an integer follows is no name: the clauses after a data name start with a word, so it is
 /// a clause, as `COLUMNS 1` of a report of ISO 2002 in an entry without a name.
 pub fn declared(source: &[Data]) -> Vec<String> {
-    let pieces = pieces(source);
+    declared_where(source, false)
+}
+
+/// Of [`declared`], those which surely are: `SELECT` of a file starts an entry, unlike that of EXEC SQL, and
+/// a sentence of one word, as `RAISE.` of managed code is, is not taken for a paragraph; nor is the last
+/// part of `AS TYPE System.Decimal.`: the period which ends a sentence has a space or the end of the
+/// line after it.
+fn declared_items(source: &[Data]) -> Vec<String> {
+    declared_where(source, true)
+}
+
+fn declared_where(source: &[Data], surely: bool) -> Vec<String> {
+    let (pieces, touching) = pieces_and_touching(source);
     let is_level = |w: &str| matches!(w.parse(), Ok(1..=49 | 66 | 77 | 78 | 88)) && w.len() <= 2;
     let at = |i: usize, back: usize| i.checked_sub(back).map_or(".", |i| pieces[i].as_str());
     let after = |i: usize| pieces.get(i + 1).map_or("", String::as_str);
@@ -3111,11 +3198,13 @@ pub fn declared(source: &[Data]) -> Vec<String> {
     }
     let integer_after = |i: usize| pieces.get(i + 1).is_some_and(|p| p.chars().all(|c| c.is_ascii_digit()));
     let is_declared = |&i: &usize| match at(i, 1) {
-        "FD" | "SD" | "SELECT" => true,
-        "OPTIONAL" => at(i, 2) == "SELECT",
+        "FD" | "SD" | "SELECT" => !surely || at(i, 2) == ".",
+        "OPTIONAL" => at(i, 2) == "SELECT" && (!surely || at(i, 3) == "."),
         "INDEXED" => i > 0,
         "BY" => at(i, 2) == "INDEXED",
-        "." if in_procedures[i] && matches!(after(i), "." | "SECTION") => true,
+        "." if surely && touching[i] => false,
+        "." if in_procedures[i] && after(i) == "SECTION" => true,
+        "." if in_procedures[i] && after(i) == "." => !(surely && matches!(pieces[i].as_str(), "RAISE" | "END-TRY" | "END-SYNC")),
         level => i > 0 && is_level(level) && at(i, 2) == "." && !integer_after(i),
     };
     (0..pieces.len()).filter(is_declared).map(|i| pieces[i].clone()).collect()
@@ -3165,21 +3254,31 @@ pub fn defined_statements(source: &[Data]) -> BTreeSet<Rc<str>> {
 /// The program text, upper case, with each word in one piece: those with digits are
 /// several tokens.
 fn pieces(source: &[Data]) -> Vec<String> {
+    pieces_and_touching(source).0
+}
+
+/// The same, and whether each piece follows the one before it without a space or the end of a line.
+fn pieces_and_touching(source: &[Data]) -> (Vec<String>, Vec<bool>) {
     let mut pieces: Vec<String> = Vec::new();
+    let mut touching = Vec::new();
     let mut goes_on = false;
+    let mut touches = false;
     for d in source {
         let Some(t) = d.as_token().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty()) else {
-            goes_on = false;
+            (goes_on, touches) = (false, false);
             continue;
         };
         let is_word = t.text().chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
         match pieces.last_mut() {
             Some(last) if goes_on && is_word => last.push_str(&t.text().to_uppercase()),
-            _ => pieces.push(t.text().to_uppercase()),
+            _ => {
+                pieces.push(t.text().to_uppercase());
+                touching.push(touches);
+            }
         }
-        goes_on = is_word;
+        (goes_on, touches) = (is_word, true);
     }
-    pieces
+    (pieces, touching)
 }
 
 /// What the rest of the program tells, with the icons of its box in the Language Reference of

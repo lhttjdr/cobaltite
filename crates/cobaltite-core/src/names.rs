@@ -24,6 +24,8 @@ pub struct Names {
     keywords: RefCell<FastMap<P, Arc<FastSet<Arc<str>>>>>,
     /// Of the words, those which are never keywords, see [`Names::with_free`].
     free: BTreeSet<Arc<str>>,
+    /// Of the words, those which no syntax has, see [`Names::with_absent`].
+    absent: BTreeSet<Arc<str>>,
 }
 
 impl Names {
@@ -38,7 +40,7 @@ impl Names {
             (!all.is_empty()).then_some((p, all))
         };
         let starts = foreign.iter().filter_map(start).collect();
-        Names { words, grammar, foreign, starts, keywords: RefCell::default(), free: BTreeSet::new() }
+        Names { words, grammar, foreign, starts, keywords: RefCell::default(), free: BTreeSet::new(), absent: BTreeSet::new() }
     }
 
     /// With some of the words which are never keywords, wherever they are: they are not
@@ -48,8 +50,22 @@ impl Names {
         self
     }
 
+    /// With some of the words which no syntax of the source has: neither as a keyword, nor where the
+    /// grammar compares a word by its text alone. For syntax which depends on how the source gets
+    /// compiled, while the source itself does not say so: as its words are reserved with it, a
+    /// source which defines one of them is one without that syntax.
+    pub fn with_absent(mut self, absent: BTreeSet<Arc<str>>) -> Names {
+        self.absent = absent.into_iter().filter(|w| self.words.contains(w)).collect();
+        self
+    }
+
     pub(crate) fn is_free(&self, word: &str) -> bool {
-        self.free.contains(word)
+        self.free.contains(word) || self.absent.contains(word)
+    }
+
+    /// Whether syntax of this grammar with the word is not there, see [`Names::with_absent`].
+    pub(crate) fn is_absent(&self, grammar: Gid, word: &str) -> bool {
+        !self.absent.is_empty() && self.grammar == grammar && self.absent.contains(word)
     }
 
     pub(crate) fn has(&self, word: &str) -> bool {
@@ -77,6 +93,6 @@ impl Names {
 
     /// Whether the same gets parsed with both.
     pub(crate) fn is_same(&self, other: &Names) -> bool {
-        self.words == other.words && self.foreign == other.foreign && self.free == other.free
+        self.words == other.words && self.foreign == other.foreign && self.free == other.free && self.absent == other.absent
     }
 }
