@@ -1448,3 +1448,13 @@ fn omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l() {
     let used = program("P", "DISPLAY X\n    CALL 'S' USING X\n    CALL 'S' USING BY CONTENT X");
     assert!(translated_together(&[format!("{given}{used}{called}")], Dialect::MicroFocus).is_ok());
 }
+
+/// An ELSE or WHEN OTHER without statements is CONTINUE (COBCH1113, HRERRHSERRN6 of Enterprise Developer 2.3 and
+/// 11.0), and THEN may be used instead of THAN (HRLHLHPDF60A), in Java as in the interpreter.
+#[test]
+fn empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a() {
+    let procedure = "IF A = 1 DISPLAY 'ONE' ELSE END-IF DISPLAY 'AFTER'. IF A = 2 DISPLAY 'TWO' ELSE.\n\
+                     EVALUATE A WHEN 1 DISPLAY 'ONE' WHEN OTHER END-EVALUATE. EVALUATE A WHEN 2 DISPLAY 'TWO' WHEN OTHER.\n\
+                     IF A GREATER THEN 1 DISPLAY 'G' END-IF IF A LESS THEN 2 DISPLAY 'X' END-IF. STOP RUN.";
+    check("mf-empty-else", "01 A PIC 9 VALUE 2.", procedure);
+}

@@ -934,3 +934,11 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
   - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。只有 amc 与 docs.rocketsoftware.com 的手册页，没有复制文件的副本。
   - Bing：`"lixmlrpl.cpy"` 与 `"lixmlall.cpy" REPLACE`（en-US）：结果与查询无关。
   - Google（"unusual traffic"）与 DuckDuckGo（图片验证）出验证码；未绕过。
+
+## Micro Focus：没有语句的 ELSE 和 WHEN OTHER，代替 THAN 的 THEN（T0463，2026-12-25）
+
+编译器消息手册对两者都有说明：没有语句时编译器假定为 `CONTINUE`，`THEN` 代表 `THAN`。见[兼容性](../dialects/compatibility/README.md)。
+
+- COBCH1113（Enterprise Developer 2.3 的 HRERRHSERRN6，`ED23/html`，以及 11.0，`ED110/Eclipse`）：“Imperative statement missing - CONTINUE assumed”；程序“含有后面没有无条件语句的条件语句”。
+- COBCH0676（同上的 HRERRHSERRHC）：“THEN used instead of THAN”。2.3 Update 2 和 11.0 的 HRLHLHPDF60A：“THEN may be used instead of THAN”。
+- 通过 Enterprise Developer 11.0 的目录（`toc.tsv`，从消息 COBCH0001 起）查找 `ELSE`、`WHEN OTHER`、`THAN` 和 `無条件文` 找到；在那里还看到 COBCH0585“Imperative statement missing”（HRERRHSERREZ），它没有说明何时代替 COBCH1113 给出。

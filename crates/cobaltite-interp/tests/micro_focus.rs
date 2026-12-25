@@ -752,6 +752,20 @@ fn not_yet_supported() {
     refused("01 N PIC 9(5) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2), with fewer bytes than its picture needs");
 }
 
+/// HRERRHSERRN6 (message COBCH1113 of Enterprise Developer 2.3 and 11.0): an ELSE or WHEN OTHER without
+/// statements is taken as CONTINUE, before END-IF, END-EVALUATE or the period. HRLHLHPDF60A of 2.3 Update 2
+/// and 11.0: "THEN may be used instead of THAN", which the compiler names (COBCH0676, HRERRHSERRHC).
+#[test]
+fn empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a() {
+    let data = "01 A PIC 9 VALUE 2.";
+    check(data, "IF A = 1 DISPLAY 'ONE' ELSE END-IF DISPLAY 'AFTER'.", "AFTER\n");
+    check(data, "IF A = 2 DISPLAY 'TWO' ELSE.\nDISPLAY 'AFTER'.", "TWO\nAFTER\n");
+    check(data, "IF A = 1 DISPLAY 'ONE' ELSE.\nDISPLAY 'AFTER'.", "AFTER\n");
+    check(data, "EVALUATE A WHEN 1 DISPLAY 'ONE' WHEN OTHER END-EVALUATE DISPLAY 'AFTER'.", "AFTER\n");
+    check(data, "EVALUATE A WHEN 2 DISPLAY 'TWO' WHEN OTHER.\nDISPLAY 'AFTER'.", "TWO\nAFTER\n");
+    check(data, "IF A GREATER THEN 1 DISPLAY 'G' END-IF IF A LESS THEN 3 DISPLAY 'L' END-IF IF A LESS THEN 2 DISPLAY 'X' END-IF.", "G\nL\n");
+}
+
 /// HRLHLHEDBC0N, HRLHLHEDBC0O: with USAGE NCHAR or JAPANESE, N, B, / and 0 are
 /// characters of two bytes, and SYNCHRONIZED is ignored. Without the directive NCHAR the
 /// items themselves are refused, as it turns these extensions on (HRLHLHEDBC01, HRCDRHCDIR4J);

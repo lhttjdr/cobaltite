@@ -934,3 +934,11 @@ Searched without the text of `lixmlrpl.cpy` (2026-12-25):
   - Yahoo! JAPAN: `"lixmlrpl"`, `"lixmldef.cpy"`, `"lixmlall" github`, `"lixmlrpl" ACUCOBOL`, `"==XML INITIALIZE=="`, `"XML EXPORT FILE" CALL xmlif`, `"lixmlall.cpy" REPLACE`, `"lixmlrpl.cpy" 内容`, `"lixmltrm.cpy"`, `"lixmldsp.cpy"`, `"XML-data-group" "XML-Status" PIC`. Only manual pages of amc and docs.rocketsoftware.com; no copy of the copybooks.
   - Bing: `"lixmlrpl.cpy"` and `"lixmlall.cpy" REPLACE` (en-US): unrelated results.
   - Google ("unusual traffic") and DuckDuckGo (image challenge) showed captchas; not passed.
+
+## Micro Focus: ELSE and WHEN OTHER without statements, THEN for THAN (T0463, 2026-12-25)
+
+The books of compiler messages settle both: without statements the compiler assumes `CONTINUE`, and `THEN` stands for `THAN`. See [compatibility](../dialects/compatibility/README.md#else-and-when-other-without-statements-and-then-for-than-of-micro-focus).
+
+- COBCH1113 (HRERRHSERRN6 of Enterprise Developer 2.3, `ED23/html`, and 11.0, `ED110/Eclipse`): "Imperative statement missing - CONTINUE assumed"; the program "contains a conditional statement not followed by an imperative statement".
+- COBCH0676 (HRERRHSERRHC of the same): "THEN used instead of THAN". HRLHLHPDF60A of 2.3 Update 2 and 11.0: "THEN may be used instead of THAN".
+- Found through the table of contents of Enterprise Developer 11.0 (`toc.tsv`, the messages COBCH0001 on), searched for `ELSE`, `WHEN OTHER`, `THAN` and `無条件文`; also seen there: COBCH0585 "Imperative statement missing" (HRERRHSERREZ), which does not tell when it is given instead of COBCH1113.

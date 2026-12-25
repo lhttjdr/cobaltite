@@ -934,3 +934,11 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
   - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。amc と docs.rocketsoftware.com のマニュアルページだけで、コピーファイルの写しはない。
   - Bing：`"lixmlrpl.cpy"` と `"lixmlall.cpy" REPLACE`（en-US）：無関係な結果。
   - Google（"unusual traffic"）と DuckDuckGo（画像による確認）は CAPTCHA を出した。回避はしていない。
+
+## Micro Focus：文のない ELSE と WHEN OTHER、THAN の代わりの THEN（T0463、2026-12-25）
+
+コンパイラーのメッセージの本が両方を決めています。文がないときコンパイラーは `CONTINUE` とみなし、`THEN` は `THAN` を表します。[互換性](../dialects/compatibility/README.md)を参照。
+
+- COBCH1113（Enterprise Developer 2.3 の HRERRHSERRN6、`ED23/html`、および 11.0、`ED110/Eclipse`）：「無条件文がない - CONTINUE とみなす」。プログラムに「条件文が含まれていますが、その後に無条件文が続いていません」。
+- COBCH0676（同じく HRERRHSERRHC）：「THEN を THAN の代わりに使用している」。2.3 Update 2 と 11.0 の HRLHLHPDF60A：「THAN の代わりに THEN も使用できる」。
+- Enterprise Developer 11.0 の目次（`toc.tsv`、メッセージ COBCH0001 から）で `ELSE`、`WHEN OTHER`、`THAN`、`無条件文` を探して見つけました。そこで COBCH0585「無条件文がない」（HRERRHSERREZ）も見ましたが、どんなときに COBCH1113 の代わりに出るかは述べていません。

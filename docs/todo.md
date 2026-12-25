@@ -573,9 +573,8 @@ they are used before the items are laid out, as in a `PICTURE` (other expression
 Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page of Visual
 COBOL 7.0, from the Wayback Machine, says "address name" and does not explain it either (T0463).
 
-No manual we have tells of these, which are accepted because programs have them:
-an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
-header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it. These are T0463.
+No manual we have tells of this, which is accepted because programs have it: a prototype or method with data but
+without the header of its section (T0463).
 
 The XML Extensions of Micro Focus (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and
 `lixmldef.cpy` or for another manual which tells what its statements do as syntax; see compatibility.md for what

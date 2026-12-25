@@ -507,6 +507,18 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 
 没有说明、因而不检查的：哪些常量可以 `BY REFERENCE` 传递，以及 `BY VALUE` 的指针。
 
+### Micro Focus 中没有语句的 ELSE 和 WHEN OTHER，以及代替 THAN 的 THEN
+
+Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位于 `END-IF`、`END-EVALUATE` 或句号之前。语法图在那里总有语句（HRLHLHPDF90A），但编译器假定为 `CONTINUE`。
+
+- 消息 COBCH1113，“无条件语句缺失 - 假定为 CONTINUE”（Enterprise Developer 2.3 和 11.0 的 HRERRHSERRN6）。
+- 测试：解释器和 Java 的 `empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a`。
+
+代替 `THAN` 的 `THEN`（`GREATER THEN`、`LESS THEN`）就是 `THAN`。
+
+- “THEN may be used instead of THAN”（Enterprise Developer 2.3 Update 2 和 11.0 的 HRLHLHPDF60A）。
+- 编译器以消息 COBCH0676“THEN used instead of THAN”指出它（2.3 和 11.0 的 HRERRHSERRHC）；`FLAG` 报告它，见 [options.md](options.md)。
+
 ### 程序所用的产品
 
 | 产品 | 版本 | 从中获得的内容 |
