@@ -104,6 +104,20 @@ fn cics_names_mapset_in_another_encoding_is_refused_dfhp3cf() {
     }
 }
 
+/// A mapset in ISO-2022-JP sent by a program in ISO-2022-JP (dfhp3cf): the screen shows the kanji of INITIAL, bytes
+/// of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1), as kanji, not as the letters $BF|K\, and the escape
+/// sequences as blanks; ESC $ B, which goes on from the end of line 1 to line 2, is read with the kanji after it.
+#[test]
+fn cics_names_mapset_in_iso_2022_jp_shown_as_kanji_dfhp3cf_whatwg_12_2_1() {
+    let macros = "S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,20)\n         DFHMDF POS=(1,1),LENGTH=10,INITIAL='日本'\n\
+                  \x20        DFHMDF POS=(1,12),LENGTH=16,INITIAL='ABCDEF日本'\nS        DFHMSD TYPE=FINAL\n";
+    let toml = format!("screen = [2, 20]\n[cics.mapsets.S]\nsource = '''\n{macros}'''\nencoding = 'ISO-2022-JP'\n");
+    let (out, result) = outcome(&toml, &program("MAIN", "", "    CICS{SEND MAP('M1') MAPSET('S') MAPONLY ERASE}\n    CICS{RETURN}."), "ISO-2022-JP");
+    assert_eq!(result, Ok(0));
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.contains("    01|    日本    ABCDEF\n    02| 日本\n"), "{out}");
+}
+
 /// A mapset in ISO-2022-JP with kanji in INITIAL, bytes of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1),
 /// sent by a program in Shift_JIS is refused as one in UTF-8 is: its bytes are not those of the program (dfhp3cf).
 #[test]

@@ -899,37 +899,62 @@ impl Screen {
     /// 1 on, attribute bytes, nulls and fields with DRK as blanks. The bytes are characters of
     /// `encoding`, that of the source of the program (None: UTF-8): a character of more than one
     /// byte, all of them shown, is itself, with blanks after it for its bytes beyond two (the
-    /// columns of a wide character); bytes which are no character are blanks.
+    /// columns of a wide character); bytes which are no character are blanks, also those of a character which goes on
+    /// from the end of a line to the next, and the escape sequences of ISO-2022-JP, which take their three places.
     pub fn shown(&self, encoding: Option<&str>) -> Vec<String> {
+        let n = self.data.len();
+        let visible = |i: usize| {
+            let hidden = self.attributes[i].is_some() || self.attribute_of(i).is_some_and(|a| a & bits::INTENSITY == bits::DARK);
+            !hidden && self.data[i] != 0
+        };
+        // What each place shows: a character, nothing (the second column of a wide character) or a blank.
+        let mut cells: Vec<Option<char>> = vec![Some(' '); n];
+        for (at, len, c) in self.characters(encoding) {
+            let in_one_line = at + len <= n && at % self.columns + len <= self.columns;
+            match c {
+                Some(c) if in_one_line && len == 1 && (c.is_ascii_graphic() || !c.is_ascii() && !c.is_control()) && visible(at) => cells[at] = Some(c),
+                Some(c) if in_one_line && len > 1 && !c.is_control() && (at..at + len).all(visible) => {
+                    cells[at] = Some(c);
+                    cells[at + 1] = None;
+                }
+                _ => {}
+            }
+        }
         let mut out = Vec::new();
         for line in 0..self.lines {
-            let start = line * self.columns;
-            let row = &self.data[start..start + self.columns];
-            let visible = |i: usize| {
-                let hidden = self.attributes[i].is_some() || self.attribute_of(i).is_some_and(|a| a & bits::INTENSITY == bits::DARK);
-                !hidden && self.data[i] != 0
-            };
-            let mut text = String::new();
-            let characters = match row.is_ascii() {
-                true => (0..row.len()).map(|k| (k..k + 1, Some(row[k] as char))).collect(),
-                false => cobaltite_core::util::characters_with(row, encoding),
-            };
-            for (range, c) in characters {
-                match c {
-                    Some(c) if range.len() == 1 && (c.is_ascii_graphic() || !c.is_ascii() && !c.is_control()) && visible(start + range.start) => text.push(c),
-                    Some(c) if range.len() > 1 && !c.is_control() && range.clone().all(|k| visible(start + k)) => {
-                        text.push(c);
-                        text.extend(std::iter::repeat_n(' ', range.len().saturating_sub(2)));
-                    }
-                    _ => text.extend(std::iter::repeat_n(' ', range.len())),
-                }
-            }
+            let text: String = cells[line * self.columns..(line + 1) * self.columns].iter().flatten().collect();
             let text = text.trim_end();
             if !text.is_empty() {
                 out.push(format!("{:02}|{text}", line + 1));
             }
         }
         out
+    }
+
+    /// The characters of the buffer, in `encoding`: where each begins, its bytes and the character (None: bytes which
+    /// are no character, or an escape sequence of ISO-2022-JP). Each field, from its attribute byte to the next, is
+    /// read by itself, as the program has the text of its data, and so from ASCII on in ISO-2022-JP, whose escape
+    /// sequences choose the set in which the bytes after them are read (WHATWG Encoding Standard 12.2.1
+    /// "ISO-2022-JP decoder"): ESC $ B at the end of one line is read with the kanji on the next. A field which goes on
+    /// from the end of the buffer goes on at its start; without fields the buffer is read from its start.
+    fn characters(&self, encoding: Option<&str>) -> Vec<(usize, usize, Option<char>)> {
+        let n = self.data.len();
+        let starts: Vec<usize> = (0..n).filter(|&i| self.attributes[i].is_some()).collect();
+        let fields: Vec<(usize, usize)> = match starts.first() {
+            None => vec![(0, n)],
+            Some(&first) => starts.iter().enumerate().map(|(k, &s)| (s, starts.get(k + 1).copied().unwrap_or(first + n) - s)).collect(),
+        };
+        let stateful = encoding.is_some_and(crate::screens::is_iso_2022_jp);
+        let mut all = Vec::new();
+        for (start, len) in fields {
+            let bytes: Vec<u8> = (start..start + len).map(|i| self.data[i % n]).collect();
+            let units = match bytes.is_ascii() && !stateful {
+                true => (0..bytes.len()).map(|k| (k..k + 1, Some(bytes[k] as char))).collect(),
+                false => cobaltite_core::util::characters_with(&bytes, encoding),
+            };
+            all.extend(units.into_iter().map(|(r, c)| ((start + r.start) % n, r.len(), c)));
+        }
+        all
     }
 }
 
@@ -1305,6 +1330,42 @@ X        DFHMSD TYPE=FINAL
         assert!(e.0.contains("the characters 日本 (bytes X'1B2442467C4B5C1B2842') outside quotes are not ASCII"), "{e:?}");
         let e = mapset_in(&mapset("A        DFHMDF POS=(1,1),LENGTH=3,XINIT='日'"), Some("ISO-2022-JP")).unwrap_err();
         assert!(e.0.contains("the characters 日 (bytes X'1B2442467C1B2842') in XINIT are not ASCII"), "{e:?}");
+    }
+
+    /// The screen of a program in ISO-2022-JP shows its kanji, bytes of ASCII after ESC $ B (WHATWG Encoding Standard
+    /// 12.2.1), as kanji, not as letters, and its escape sequences as blanks: also the kanji on line 2 after ESC $ B
+    /// at the end of line 1 of the field. Each field is read from ASCII on, as the program has its text: AB of the
+    /// field after one cut after 日 are letters, not a kanji.
+    #[test]
+    fn screen_shown_in_iso_2022_jp_whatwg_12_2_1() {
+        let iso = |t: &str| cobaltite_core::util::encode_with(t, Some("ISO-2022-JP")).unwrap();
+        let put = |s: &mut Screen, at: usize, bytes: &[u8]| {
+            s.attributes[at] = Some(0);
+            s.data[at + 1..at + 1 + bytes.len()].copy_from_slice(bytes);
+        };
+        let mut s = Screen::new(2, 10);
+        put(&mut s, 0, &iso("ABCDEF日本"));
+        assert_eq!(s.shown(Some("ISO-2022-JP")), ["01| ABCDEF", "02|日本"]);
+        let mut s = Screen::new(1, 20);
+        put(&mut s, 0, &iso("日本"));
+        put(&mut s, 11, b"AB");
+        assert_eq!(s.shown(Some("ISO-2022-JP")), ["01|    日本    AB"]);
+        let mut s = Screen::new(1, 20);
+        put(&mut s, 0, &iso("日本")[..5]);
+        put(&mut s, 6, b"AB");
+        assert_eq!(s.shown(Some("ISO-2022-JP")), ["01|    日 AB"]);
+        // Read as plain ASCII, as other encodings have it, the same bytes are letters.
+        assert_eq!(s.shown(Some("Shift_JIS")), ["01|  $BF| AB"]);
+    }
+
+    /// A character which goes on from the end of a line to the next is shown as blanks: ア of Shift_JIS, X'8341', whose
+    /// second byte is the letter A, is not A on line 2.
+    #[test]
+    fn screen_shown_character_across_lines_dfhp3cf() {
+        let mut s = Screen::new(2, 10);
+        s.attributes[0] = Some(0);
+        s.data[1..12].copy_from_slice(b"ABCDEFGH\x83\x41Z");
+        assert_eq!(s.shown(Some("Shift_JIS")), ["01| ABCDEFGH", "02| Z"]);
     }
 
     /// A mapset in ISO-2022-JP whose INITIAL has kanji, bytes of ASCII after ESC $ B, is in another encoding than a
