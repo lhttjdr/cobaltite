@@ -1115,6 +1115,7 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
 - 托管 COBOL：method-specification（GUID-2D5E9319，页面 GUID-09EFFEEC，2.1 至 12.0）在方法头之后画了 `[ local-data-item ... ]`；2.1 的示例在 `method-id` 之后直接写了数据项。
 
 查找过但没有更多答案：`reference/` 中只有 Server Express 4.0 SP2 的 opmeth；Visual COBOL 11.0 的 OO 页面（HRLHLHOOXT01 至 08、HRLHLHPDFX01 至 09）没有提到方法中节的头部。
+
 <a id="mf-typedef-level-77"></a>
 
 ## Micro Focus：77 级的 TYPEDEF（T0549，2026-12-25）

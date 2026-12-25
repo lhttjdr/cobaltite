@@ -1396,6 +1396,9 @@ fn typedef_at_level_77_hrlhlhexam02() {
     assert!(e.iter().any(|e| e.contains("USHORT is a type, which is not a data item")), "{e:?}");
     let e = run("01 G.\n   05 S PIC 9 TYPEDEF.\n01 X PIC 9.", "    DISPLAY X").unwrap_err();
     assert!(e.iter().any(|e| e.contains("TYPEDEF is only for an item of level 01 or 77, not of level 05")), "{e:?}");
+    // A level-77 TYPEDEF stays elementary: an item of level 05 after it has no level 01 item, as after any level 77 item.
+    let e = run("77 T IS TYPEDEF.\n   05 A PIC 9.\n01 X USAGE T.", "    DISPLAY A OF X").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("level 05 item without a level 01 item")), "{e:?}");
 }
 
 /// A numeric literal which CALL passes BY REFERENCE or BY CONTENT: an integer of 32 bits, in

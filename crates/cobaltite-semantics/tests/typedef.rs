@@ -422,8 +422,9 @@ mod micro_focus {
                       \x20    returning         int\n\
                       \x20    .\n\
                       \x20end program \"c_typedefs\".\n";
-        // The program of the example, with the header of the data division, which it leaves out, and `ws-parm-3`
-        // for its `ws-parm -3`.
+        // The program of the example, inlined in place of its `copy 'sample.cpy'`, with the header of the data division,
+        // which it leaves out, `ws-parm-3` for its `ws-parm -3`, and without some of its DISPLAY statements;
+        // only `check` is done here, as the C function is not there to call.
         let prog = " identification division.\n program-id.  prog.\n data division.\n working-storage section.\n\
                     \x2001  ws-parm-1                       usage num-type.\n\
                     \x2001  ws-parm-2                       pic x(50)\n\
@@ -463,6 +464,25 @@ mod micro_focus {
         let data = "77 USHORT PIC 9(4) COMP-5 TYPEDEF VALUE 7.\n01 X USAGE USHORT.\n77 Y USHORT.\n";
         check(data, "DISPLAY X Y.", &[]);
         check(data, "DISPLAY USHORT.", &["USHORT is a type, which is not a data item"]);
+        // A level-77 TYPEDEF stays elementary: a level 77 item is never the parent of what follows, so an item of
+        // levels 02 to 49 after it has no level 01 item and is refused, as after any level 77 item, and the type has
+        // no PICTURE. Condition names (88) are its own.
+        let m = model_mf(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             77 T IS TYPEDEF.\n 05 A PIC 9.\n 05 B PIC X.\n01 X USAGE T.\nPROCEDURE DIVISION.\nSTOP RUN.\n",
+        );
+        let issues: Vec<(&str, &str)> = m.programs[0].issues.iter().map(|i| (i.id, i.text.as_str())).collect();
+        assert_eq!(
+            issues,
+            [
+                (ids::DATA_NO_LEVEL_01, "level 05 item without a level 01 item"),
+                (ids::DATA_NO_LEVEL_01, "level 05 item without a level 01 item"),
+                (ids::LAYOUT_LENGTH, "the length of T is not known: no PICTURE"),
+                (ids::LAYOUT_LENGTH, "the length of X is not known: no PICTURE"),
+            ]
+        );
+        assert!(m.programs[0].issues.iter().filter(|i| i.id == ids::DATA_NO_LEVEL_01).all(|i| i.certainty == Certainty::Sure), "{issues:?}");
+        check("77 E PIC 9 TYPEDEF.\n 88 E1 VALUE 1.\n01 X USAGE E.", "IF E1 OF X DISPLAY 'Y'.", &[]);
         // The other levels stay refused, also for an elementary item.
         let refused = |data: &str, level: &str| check(data, "CONTINUE.", &[&format!("TYPEDEF is only for an item of level 01 or 77, not of level {level}")]);
         refused("01 G.\n 05 S PIC 9 TYPEDEF.", "05");

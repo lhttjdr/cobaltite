@@ -1115,6 +1115,7 @@ Found (all in `reference/micro-focus/`):
 - Managed COBOL: method-specification (GUID-2D5E9319, page GUID-09EFFEEC, 2.1 to 12.0) draws `[ local-data-item ... ]` after the method header; the example of 2.1 has a data item right after `method-id`.
 
 Searched without a further answer: opmeth of other versions is not in `reference/` (Server Express 4.0 SP2 only); the OO pages of Visual COBOL 11.0 (HRLHLHOOXT01 to 08, HRLHLHPDFX01 to 09) say nothing of the header of a section in a method.
+
 <a id="mf-typedef-level-77"></a>
 
 ## Micro Focus: TYPEDEF at level 77 (T0549, 2026-12-25)

@@ -1115,6 +1115,7 @@ Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers
 - マネージ COBOL：method-specification（GUID-2D5E9319、ページ GUID-09EFFEEC、2.1 から 12.0）はメソッドの見出しの後に `[ local-data-item ... ]` を描きます。2.1 の例は `method-id` の直後にデータ項目を書いています。
 
 探したが、それ以上の答えがなかったもの：`reference/` にある opmeth は Server Express 4.0 SP2 のものだけです。Visual COBOL 11.0 の OO のページ（HRLHLHOOXT01 から 08、HRLHLHPDFX01 から 09）は、メソッドの中の節の見出しについて何も書いていません。
+
 <a id="mf-typedef-level-77"></a>
 
 ## Micro Focus：レベル 77 の TYPEDEF（T0549、2026-12-25）
