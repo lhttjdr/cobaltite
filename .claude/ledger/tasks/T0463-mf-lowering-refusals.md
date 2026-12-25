@@ -2,16 +2,16 @@
 id: T0463
 title: "MF syntax: refusals at lowering (BINARY(n), level 78 NEXT/START OF/LENGTH OF, COPY PREFIXING ADDRESS); ELSE/WHEN OTHER without statements; THEN for THAN"
 owner: grammar-engineer
-priority: medium
+priority: high
 size: L
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0463-mf-lowering-refusals
+branch: t0463-mf-lowering-refusals
 depends: 
-claims:
+claims: crates/cobaltite-ir (lowering refusals listed; not operands.rs until T0480 merges), grammar for ELSE/WHEN OTHER/THEN-THAN, tests, docs
 ---
 
 ## Brief
@@ -27,3 +27,5 @@ From docs/todo.md (item group 15 in tasks/T0451-todo-cleanup.md Result). MF synt
 ## Result
 
 ## Notes for others
+- 2026-12-25 11:43 pm: priority -> high (user rule 2026-12-25: bugs and valid MF/Pro*COBOL code refused are high).
+- 2026-12-25 11:44 pm: dispatched as high (user rule 11:43).

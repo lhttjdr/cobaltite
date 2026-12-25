@@ -2,16 +2,16 @@
 id: T0243
 title: "MF 3.2 file-name mapping: MappingVersion::of(\"3.2\") falls back to Object COBOL 4.1's mapping"
 owner: manual-researcher
-priority: low (paused 2026-12-23)
+priority: high
 size: S
 estimate_h: 0.5
 actual_min: 6
 progress: 40
-state: blocked
-worktree: ../koopa-rs-t0243-mf-3-2-file-names
-branch: t0243-mf-3-2-file-names
+state: running
+worktree: ../koopa-rs-t0243-mf32-file-mapping
+branch: t0243-mf32-file-mapping
 depends: [T0240]
-claims: [crates/cobaltite-runtime/src/files.rs (MappingVersion), docs/evidence.md (3.2 file names), docs file-handling section for 3.2]
+claims: crates/cobaltite-runtime/src/files.rs (MappingVersion), its tests, docs files mapping en/zh/ja
 evidence: [3kranger BB243390044.15145/51 (System Reference Vol 1, Issue 2 Apr 1994, Ch 11 Operation); /59 (Ch 13); BB243390051.15068/7; BB243390049.15066/24; OC 4.1 fhname 2.3]
 commits: []
 updated: 2026-12-23 02:56
@@ -60,3 +60,5 @@ No EC2 run was done.
 
 ## Notes for others
 - 2026-12-23 pm: dispatched (box down; write uncommitted). T0242 and T0243 may both touch crates/cobaltite-runtime/src/files.rs: T0242 only line endings / COBOPT, T0243 only MappingVersion.
+- 2026-12-25 11:43 pm: priority -> high (user rule 2026-12-25: bugs and valid MF/Pro*COBOL code refused are high).
+- 2026-12-25 11:44 pm: dispatched as high (user rule 11:43).

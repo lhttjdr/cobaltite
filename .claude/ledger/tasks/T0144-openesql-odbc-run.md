@@ -2,12 +2,12 @@
 id: T0144
 title: "OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind)"
 owner: procobol-engineer
-priority: 2
+priority: high
 size: L
 estimate_h: 3
 actual_min: 55
 progress: 80
-state: blocked
+state: running
 started: 2026-12-22 02:53
 worktree: ../koopa-rs-t0144-openesql-odbc-run
 branch: t0144-openesql-odbc-run
@@ -56,3 +56,5 @@ Review round 1 (1627aabb3): bugs 1-5, (a), (b) in input.md, (c) done. Left: mino
 - 2026-12-22 PM: part 2 split must leave out SQL Server/MySQL/Db2 real-database checks (user questioned SQL Server); PostgreSQL via ODBC stays the real-database test.
 - 2026-12-22 PM: review 5 bugs + minors sent back; odbc-test.sh joins the merge test (Skipped when no PostgreSQL); no SQL Server/MySQL/Db2 checks.
 - 2026-12-22 PM: fix round 1627aabb3: bugs 1-5 and (a)-(c) green on EC2. Left for next round: minors (SELECT INTO warnings, ANSI92ENTRY re-OPEN order, 01-then-error diagnostics, RESET of another connection leaves cursors), doubts (-19701 after RESET page or refuse, timestamp fraction, x::type in bound()), compatibility note 19 wording (not checked, en/zh/ja), DB tests for NULL/indicators/truncation/cursor after COMMIT; then re-review. Part 2 still to split. Agent ran box.sh down at 04:0x while T0164 had just started (not yet registered).
+- 2026-12-25 11:43 pm: priority -> high (user rule 2026-12-25: bugs and valid MF/Pro*COBOL code refused are high).
+- 2026-12-25 11:44 pm: dispatched as high (user rule 11:43).

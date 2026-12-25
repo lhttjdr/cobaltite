@@ -2,7 +2,7 @@
 id: T0478
 title: "ISO-2022-JP: a character split across columns 72/73 gives the wrong message (character_starts_with ignores escape sequences)"
 owner: runtime-engineer
-priority: low
+priority: medium
 size: S
 estimate_h: 0.75
 actual_min: 0
@@ -27,3 +27,4 @@ From T0456 (tasks/T0456-cobsql-unsaved-text.md, Open): in ISO-2022-JP a 72/73 sp
 ## Result
 
 ## Notes for others
+- 2026-12-25 11:43 pm: priority -> medium (user rule: bugs in other dialects are medium).

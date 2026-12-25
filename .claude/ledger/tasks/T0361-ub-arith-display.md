@@ -8,6 +8,8 @@ estimate_h: 3.0
 actual_min: 0
 progress: 0
 state: running
+started: 2026-12-25 11:18
+updated: 2026-12-25 11:18
 worktree: ../koopa-rs-t0361-ub-arith-display
 branch: t0361-ub-arith-display
 depends: T0359
@@ -23,10 +25,12 @@ User decisions 2026-12-24: one central module (registry, resolver, one diagnosti
 Every entry: test naming the manual pages searched; Rust/Java/native equal; docs en/zh/ja; compatibility.md where support changes.
 
 ## Time
+- 2026-12-25 11:18 → (open) runtime-engineer
 
 ## Log
 
 - 2026-12-24 pm: created from T0356 split list.
+- 2026-12-25 11:22 runtime-engineer: read design + inventory; scope per split list is UAR (11 rows) + UDI = directives/options/run-time configuration (58 rows), not DISPLAY (title). UDI041-052 are test duplicates (no codes); UAR005 already UAR001 (T0413); UAR008 is a Java limitation (not a point); inventory UDI007 (AUTOCLOSE) is a Cobaltite limitation. Real places about 45 UDI + 9 UAR. Size: M is wrong, L: remaining estimate 6-7 h. Plan: first commit = UAR compile-time points + MF directive points of options.rs; then SQL options, configuration.rs, given.rs, dialects.rs, run-time undefined results.
 
 ## Result
 

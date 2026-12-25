@@ -27,3 +27,4 @@ From docs/todo.md (item group 12 in tasks/T0451-todo-cleanup.md Result). Java: -
 ## Result
 
 ## Notes for others
+- 2026-12-25 pm note (from T0480): the Java test harness parses without a dialect (crates/cobaltite-java/tests/common/mod.rs:137); GC E(C+1) cross-check is listed not-yet there. Consider passing the dialect.

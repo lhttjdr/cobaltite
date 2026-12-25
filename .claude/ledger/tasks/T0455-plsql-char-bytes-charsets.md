@@ -20,8 +20,11 @@ From docs/todo.md (item group 4 in tasks/T0451-todo-cleanup.md Result). Pro*COBO
 
 ## Time
 
+- 2026-12-25 11:18 → (open) procobol-engineer
+
 ## Log
 
+- 2026-12-25 11:20 procobol-engineer: started; reading todo 44, interpreted.rs charf_given_unsized, cobaltite-plsql byte counting.
 - 2026-12-25 08:22 pm: created from T0451's list of open todo items without a task (user: every todo item needs a task).
 
 ## Result

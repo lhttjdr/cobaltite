@@ -2,16 +2,16 @@
 id: T0473
 title: "Pro*COBOL: SQLERRD(1) open item"
 owner: procobol-engineer
-priority: medium
+priority: high
 size: S
 estimate_h: 1
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0473-sqlerrd1
+branch: t0473-sqlerrd1
 depends:
-claims:
+claims: research first; then SQLERRD(1) sites in runtime/description sql (after T0445 if overlapping)
 ---
 
 ## Brief
@@ -27,3 +27,5 @@ From docs/todo.md (todo.md:755), found untagged by the T0448/T0451/T0449 review 
 ## Result
 
 ## Notes for others
+- 2026-12-25 11:43 pm: priority -> high (user rule 2026-12-25: bugs and valid MF/Pro*COBOL code refused are high).
+- 2026-12-25 11:44 pm: dispatched as high (user rule 11:43).

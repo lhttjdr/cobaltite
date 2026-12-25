@@ -18,6 +18,8 @@ claims: LOB mock (Rust/Java), apps/cobaltite-cli/tests/oracle.rs LOB cases
 
 From T0471 (tasks/T0471-lob-mock-differences.md, Open): EXEC SQL LOB COPY with amount 0 probably raises ORA-21560 in DBMS_LOB.COPY (check the DBMS_LOB 19 page, reference/oracle/plsql-packages-19/DBMS_LOB.html), but the mock copies nothing. Read the page, measure on Oracle Free (task slot), make the mock (Rust and Java) match or refuse; tests naming the page; docs en/zh/ja.
 
+Also measure (from the T0471 review, tasks/T0471-lob-mock-differences.md): LOAD amount 0 of a file not in bfiles (mock now -21560, was "not in bfiles"); READ ONLY error (changed(), 13-15) vs 21560 order on the zero path; reset of the FILE CLOSE ALL session state by COMMIT/ROLLBACK RELEASE alone (untested).
+
 ## Time
 
 ## Log
