@@ -1735,16 +1735,18 @@ fn micro_focus_exit_iterator_from_2_1_guid_08d4e27f() {
 #[test]
 fn micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17() {
     for header in ["IS PARTIAL", "FINAL", "IS ABSTRACT", "CUSTOM-ATTRIBUTE IS A1"] {
-        let source = format!("ENUM-ID E1 {header}.\
-78 RED VALUE 1.\
-END ENUM.\
-");
+        let source = format!("ENUM-ID E1 {header}.\n78 RED VALUE 1.\nEND ENUM.\n");
         for level in ["MF:16", "MF:17"] {
             assert_eq!(objections(&source, level), [""; 0], "{header} {level}");
         }
+        // From 18 the first word of the modifier is objected to, and nothing else.
+        let first = header.split(' ').next().unwrap();
         for level in ["MF:18", "MF:19", "MF"] {
-            assert_ne!(objections(&source, level), [""; 0], "{header} {level}");
+            assert_eq!(objections(&source, level), [first], "{header} {level}");
         }
+    }
+    for level in ["MF:18", "MF:19", "MF"] {
+        assert_eq!(objections("ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n", level), [""; 0], "{level}");
     }
 }
 
