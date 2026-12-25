@@ -5287,16 +5287,17 @@ final class CobolSql {
             Result2 local = switch (s0.action.kind) {
                 case "AllocateDescriptor", "DeallocateDescriptor", "SetDescriptor", "GetDescriptor" -> ansiStatement(s0);
                 case "Allocate", "Free", "EnableThreads" -> handleStatement(s0);
-                case "Lob" -> lobStatement(s0);
+                // A statement of LOBs reads or changes a LOB, so it needs a session (`loggedOff`).
+                case "Lob" -> {
+                    // Each takes AT (10.2, E-42 to E-50), whose database its session and its BFILEs are of.
+                    takeAt(s0, s0.at);
+                    Result2 off = loggedOff(s0, this.at == null ? null : this.at[1]);
+                    yield off != null ? off : lobStatement(s0);
+                }
                 default -> null;
             };
             if (local != null) {
-                List<String> what = CobolDescription.words(s0.text);
-                seen = new Seen();
-                session.unknown = null;
-                mapErrors(s0, local.ending);
-                tell(local, what, s0);
-                session.outcome = outcome(description, s0, local.ending, false);
+                endedHere(s0, local);
                 return;
             }
             Sql s = s0;
@@ -5417,18 +5418,20 @@ final class CobolSql {
                 default -> {
                 }
             }
-            SqlText at = s.action.is("Open") ? cursor().at : s.at;
-            if (at == null) {
-                this.at = null;
-            } else if (at.literal != null) {
-                this.at = new String[] {"AT " + at.literal, at.literal};
-            } else {
-                String name = hostValue(at.host);
-                if (name == null) {
-                    throw wrong("the database of AT " + at.host.name + " is NULL: " + shortly(s.text));
+            CobolDescription.Pair<String, String> atValue = takeAt(s, s.action.is("Open") ? cursor().at : s.at);
+            if (atValue != null) {
+                values.add(atValue);
+            }
+            // After RELEASE only CONNECT begins a session again (`loggedOff`). FETCH, CLOSE and GET NEXT RESULT SET have no AT:
+            // they are at the database of their cursor, which OPEN took (3-5).
+            String sessionAt = s.action.is("Fetch") || s.action.is("Close") || s.action.is("NextResultSet") ? cursorDatabase() : this.at == null ? null : this.at[1];
+            List<String> leading = CobolDescription.words(s.text);
+            if (leading.isEmpty() || !leading.get(0).equals("CONNECT")) {
+                Result2 off = loggedOff(s, sessionAt);
+                if (off != null) {
+                    endedHere(s, off);
+                    return;
                 }
-                values.add(new CobolDescription.Pair<>(at.host.name, name));
-                this.at = new String[] {"AT " + at.host.name, trim(name).toUpperCase(Locale.ROOT)};
             }
             Long forRows = s.rows != null && s.rows.wanted != null ? sqlNumber(s.rows.wanted) : null;
             List<String> inputs = binds(other == null ? "" : other).first;
@@ -5659,6 +5662,91 @@ final class CobolSql {
             if (seen != null) {
                 seen.code = code;
             }
+        }
+
+        /**
+         * `Executing::take_at`: {@code this.at} of the database of AT {@code at}, if any: its name as it is written, or the characters of
+         * its host variable, whose name and value are given back for the values of the statement (null otherwise).
+         */
+        CobolDescription.Pair<String, String> takeAt(Sql s, SqlText at) {
+            if (at == null) {
+                this.at = null;
+                return null;
+            }
+            if (at.literal != null) {
+                this.at = new String[] {"AT " + at.literal, at.literal};
+                return null;
+            }
+            String name = hostValue(at.host);
+            if (name == null) {
+                throw wrong("the database of AT " + at.host.name + " is NULL: " + shortly(s.text));
+            }
+            this.at = new String[] {"AT " + at.host.name, trim(name).toUpperCase(Locale.ROOT)};
+            return new CobolDescription.Pair<>(at.host.name, name);
+        }
+
+        /** `Executing::cursor_database`: the database of the cursor of FETCH, CLOSE or GET NEXT RESULT SET, null for the default one. */
+        String cursorDatabase() {
+            Open o = session.open.get(cursorKey());
+            if (o != null) {
+                return o.database;
+            }
+            SqlText at = cursor().at;
+            return at != null && at.literal != null ? at.literal : null;
+        }
+
+        /**
+         * `Executing::ended_here`: the end of a statement which got {@code result} without the answers and the database: one which only
+         * changes a descriptor of ANSI dynamic SQL or a handle, a statement of LOBs, or one after RELEASE ({@code loggedOff}).
+         */
+        void endedHere(Sql s, Result2 result) {
+            List<String> what = CobolDescription.words(s.text);
+            seen = new Seen();
+            session.unknown = null;
+            mapErrors(s, result.ending);
+            tell(result, what, s);
+            session.outcome = outcome(description, s, result.ending, false);
+        }
+
+        /** `NOT_LOGGED_ON` of sql.rs: the text of ORA-01012 in Oracle Database Error Messages 8.0.5 (15-73), 19 and 21 (72-15). */
+        private static final String NOT_LOGGED_ON = "ORA-01012: not logged on";
+
+        /**
+         * `Executing::logged_off`: Pro*COBOL, a statement at the database {@code at} (AT, null for the default one) of the runtime context,
+         * after COMMIT or ROLLBACK ... RELEASE logged off that database (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12) and before CONNECT:
+         * a program must log on before it queries or changes data (3-1), but no page says what such a statement gives, so it is the point
+         * USQ067, refused before anything is sent; with unguaranteed it ends with ORA-01012 and executes nothing (with NLS_LANG in
+         * AMERICAN only). Null when the session is there. CONNECT, ALLOCATE, FREE, CONTEXT ALLOCATE and FREE, ENABLE THREADS and the
+         * statements of descriptors of ANSI dynamic SQL do not ask (Table E-2; before CONNECT in the examples of 12-8, and ENABLE THREADS is the first executable statement, 12-6).
+         */
+        Result2 loggedOff(Sql s, String at) {
+            if (s.oracle == null || !session.filesReleased.contains(fileSession(at))) {
+                return null;
+            }
+            String place = "not supported: " + shortly(s.text) + ", as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12) and no CONNECT followed: a program must log on before it queries or changes data (3-1), but no page says what a statement gives then";
+            Unspecified.Decision d = decide("USQ067");
+            if (d == null || !d.accepted || !d.value.equals("ora-01012")) {
+                throw wrong(refusedAtDecided("USQ067", d, place));
+            }
+            CobolDatabase.SessionNls nls = CobolDatabase.sessionNls(description);
+            if (nls != null && !nls.language().equals("AMERICAN")) {
+                throw wrong(place + " (USQ067: the text of ORA-01012 is that of the Error Messages manual, \"" + NOT_LOGGED_ON + "\"; its text in " + nls.language()
+                        + ", which NLS_LANG asks for, is not known)");
+            }
+            noted(d);
+            session.lastMessage = NOT_LOGGED_ON;
+            return oracleEnding(1012, NOT_LOGGED_ON);
+        }
+
+        /** `refused_at` of a decision which is not taken here: refused, no level of the policy (null), or another value. */
+        private String refusedAtDecided(String code, Unspecified.Decision d, String place) {
+            if (d == null) {
+                return refusedAt(code, place);
+            }
+            if (d.accepted) {
+                return place + " (" + code + ": the value " + d.value + " cannot be taken here yet, which is a defect of Cobaltite)";
+            }
+            return place + " (" + d.text + ")";
         }
 
         /** `Executing::oraca`: Pro*COBOL with ORACA=YES, what the ORACA has after the statement. */
@@ -10838,7 +10926,7 @@ final class CobolSql {
         /**
          * `Executing::session_changed`: a session of the database began ({@code Began}, CONNECT), ended ({@code Ended}, COMMIT or
          * ROLLBACK ... RELEASE) or may have been replaced ({@code Maybe}, REQUEST BEGIN): FILE CLOSE ALL gives ORA-22289 only in a
-         * session in which no BFILE was opened (measured, T0471), and is refused after RELEASE until CONNECT (T0481).
+         * session in which no BFILE was opened (measured, T0471); after RELEASE until CONNECT each statement which needs a session is USQ067 (`loggedOff`).
          */
         void sessionChanged(String database, String change) {
             String key = fileSession(database);
@@ -11303,10 +11391,7 @@ final class CobolSql {
                     // DBMS_LOB.FILECLOSEALL, its equivalent (13-4, Table 13-1), raises UNOPENED_FILE, ORA-22289, when "No file has been opened in the session"
                     // (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696; measured on Oracle Database Free 23.26.4).
                     String key = fileSession(this.at == null ? null : this.at[1]);
-                    // After RELEASE, which logs off (3-11, 3-12), and before CONNECT there is no session (T0481).
-                    if (session.filesReleased.contains(key)) {
-                        throw wrong("not supported: " + shortly(s.text) + ", as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12) and no CONNECT followed: what the database gives for a statement then the description of the input does not say");
-                    }
+                    // After RELEASE and before CONNECT no statement of LOBs comes here (USQ067, `loggedOff`).
                     if (session.filesUnknown.contains(key)) {
                         throw wrong("not supported: " + shortly(s.text) + ", as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened, and the database gives ORA-22289 for FILE CLOSE ALL only in a session in which none was (PL/SQL Packages and Types Reference 19, DBMS_LOB), but whether that happened only the database knows");
                     }

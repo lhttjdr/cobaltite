@@ -2789,10 +2789,19 @@ fn commit_of_pro_cobol() {
     assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x'}"), ("A    \n".to_string(), Err(unknown.to_string())));
     assert_eq!(after(for_update, "SQL{COMMIT FORCE '22.31.83'}"), stays);
     // RELEASE comes after COMMENT, and is not shown after FORCE (G E-11).
-    assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x' RELEASE}"), ("A    \n".to_string(), Err(unknown.to_string())));
-    assert_eq!(after(for_update, "SQL{COMMIT WORK COMMENT 'x' RELEASE}"), ("A    \n".to_string(), Err(unknown.to_string())));
-    assert_eq!(after("SELECT NAME FROM CUST", "SQL{COMMIT WORK RELEASE}"), stays);
-    assert_eq!(after("SELECT NAME FROM CUST", "SQL{COMMIT RELEASE}"), stays);
+    // RELEASE logs off (3-11), so the FETCH after it is the point USQ067 (`statements_after_release_3_11_3_12`).
+    let logged_off = "RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12) and no CONNECT followed";
+    for (query, commit) in [
+        (for_update, "SQL{COMMIT COMMENT 'x' RELEASE}"),
+        (for_update, "SQL{COMMIT WORK COMMENT 'x' RELEASE}"),
+        ("SELECT NAME FROM CUST", "SQL{COMMIT WORK RELEASE}"),
+        ("SELECT NAME FROM CUST", "SQL{COMMIT RELEASE}"),
+    ] {
+        let (out, result) = after(query, commit);
+        let failed = result.unwrap_err();
+        assert_eq!(out, "A    \n", "{commit}: {failed}");
+        assert!(failed.contains(logged_off) && failed.contains("USQ067"), "{commit}: {failed}");
+    }
 
     let refused = |procedure: &str, expected: &str| {
         let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
@@ -4928,7 +4937,8 @@ fn lob_amount_zero(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), fi
     let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{clob}");
     let why = "as the database gives ORA-21560 for it (PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4): Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" with NLS_LANG in AMERICAN";
     refused(&japanese, &copy(0, "").replace(shown, "DISPLAY 'NOT REFUSED'."), why);
-    // FILE CLOSE ALL after RELEASE, with a BFILE opened before or not, and before CONNECT: refused; after
+    // FILE CLOSE ALL after RELEASE, with a BFILE opened before or not, and before CONNECT: refused, USQ067
+    // (`statements_after_release_3_11_3_12`); after
     // CONNECT the new session has none open (ORA-22289).
     let other = format!("other-sql = {{ sqlcode = 0 }}\n{files}");
     let set = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN.
@@ -8730,4 +8740,116 @@ fn raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6() {
         let error = result.unwrap_err();
         assert!(error.contains(&format!("not supported: RID of ROWID has the bytes X'{hex}20")), "{encoding}: {error}");
     }
+}
+
+/// Statements after COMMIT or ROLLBACK ... RELEASE, which "logs off the database" (Pro*COBOL Programmer's Guide 10.2,
+/// 3-11, 3-12), and before CONNECT: a program "must log on to Oracle before querying or manipulating data" (3-1), and no
+/// page says what such a statement gives, so it is the point USQ067 (T0522), refused before anything is sent, by
+/// default and with `measured` (no source: SQLLIB). `unguaranteed` gives ORA-01012 "not logged on" (Oracle Database
+/// Error Messages 8.0.5 15-73, 19 and 21 72-15) and executes nothing; its text in another language of NLS_LANG is not
+/// known. What only allocates or frees memory or moves values of a descriptor (Table E-2, E-3; before CONNECT in the
+/// examples of 12-8, 12-6) still runs, and CONNECT logs on again. The session is that of the database of AT and of
+/// the runtime context.
+#[test]
+fn statements_after_release_3_11_3_12() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 A-CLOB SQL-CLOB. 01 CTX1 SQL-CONTEXT. 01 N PIC S9(9) COMP. 01 AMT PIC S9(9) COMP. 01 BUF PIC X(5).
+            01 USR PIC X(5) VALUE 'SCOTT'. 01 DSC PIC X(10) VALUE 'OUT'. 01 CNT PIC S9(9) COMP.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = || Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options());
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT 1 INTO ...", "rows = [[1]]\nrepeat = true"));
+    let place = "as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12) and no CONNECT followed: a program must log on before it queries or changes data (3-1), but no page says what a statement gives then";
+    let refused = |toml: &str, procedure: &str, argument: Option<&str>| {
+        let (out, result) = match argument {
+            Some(a) => with_unspecified(a, || run(toml, procedure)),
+            None => run(toml, procedure),
+        };
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{procedure}: {failed}");
+        assert!(failed.contains(place), "{procedure}: {failed}");
+        assert!(failed.ends_with(&unspecified_text("USQ067", argument)), "{procedure} {argument:?}: {failed}");
+    };
+    // Refused by default and with `measured`: a query, a change, dynamic SQL, a block of PL/SQL, COMMIT, a statement of
+    // LOBs, also after ROLLBACK ... RELEASE.
+    let after = |release: &str, statement: &str| format!("SQL{{{release}}}. SQL{{{statement}}}. DISPLAY 'NOT REFUSED'.");
+    for statement in ["SELECT 1 INTO :N FROM DUAL", "UPDATE T SET A = 1", "EXECUTE IMMEDIATE 'DELETE FROM T'", "EXECUTE BEGIN NULL; END;", "COMMIT"] {
+        for release in ["COMMIT WORK RELEASE", "ROLLBACK RELEASE"] {
+            refused(&toml, &after(release, statement), None);
+        }
+        refused(&toml, &after("COMMIT WORK RELEASE", statement), Some("USQ067=measured"));
+    }
+    let lob = "SQL{ALLOCATE :A-CLOB}. SQL{SELECT C INTO :A-CLOB FROM T FOR UPDATE}. SQL{COMMIT WORK RELEASE}. MOVE 5 TO AMT.
+        SQL{LOB READ :AMT FROM :A-CLOB INTO :BUF}. DISPLAY 'NOT REFUSED'.";
+    let clob = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT C INTO ...", "rows = [['HELLO']]"));
+    refused(&clob, lob, None);
+    refused(&clob, lob, Some("USQ067=measured"));
+    // FILE CLOSE ALL, which gave ORA-22289 in a session with no BFILE opened (T0481), is the same.
+    refused(&toml, "SQL{COMMIT WORK RELEASE}. SQL{LOB FILE CLOSE ALL}. DISPLAY 'NOT REFUSED'.", None);
+    // `unguaranteed`: ORA-01012, which WHENEVER and SQLCA see as an error, and nothing is executed; CONNECT logs on
+    // again.
+    let shown = "DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLERRMC(1:SQLERRML).";
+    let again = format!(
+        "SQL{{COMMIT WORK RELEASE}}. SQL{{SELECT 1 INTO :N FROM DUAL}}. {shown} SQL{{LOB FILE CLOSE ALL}}. {shown}
+        SQL{{CONNECT :USR IDENTIFIED BY :USR}}. SQL{{SELECT 1 INTO :N FROM DUAL}}. DISPLAY N ' ' SQLCODE."
+    );
+    let not_logged_on = "-0000001012 72000 ORA-01012: not logged on\n";
+    assert_eq!(with_unspecified("USQ067=unguaranteed", || run(&toml, &again)), ok(&format!("{not_logged_on}{not_logged_on}+000000001 +0000000000\n")));
+    let lob_read = lob.replace("DISPLAY 'NOT REFUSED'.", shown);
+    assert_eq!(with_unspecified("USQ=unguaranteed", || run(&clob, &lob_read)), ok(not_logged_on));
+    // Its text was not measured in another language of NLS_LANG.
+    let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{toml}");
+    let (out, result) = with_unspecified("USQ067=unguaranteed", || run(&japanese, &after("COMMIT WORK RELEASE", "UPDATE T SET A = 1")));
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.contains(place) && failed.ends_with("(USQ067: the text of ORA-01012 is that of the Error Messages manual, \"ORA-01012: not logged on\"; its text in JAPANESE, which NLS_LANG asks for, is not known)"), "{failed}");
+    // What needs no session runs: ALLOCATE and FREE of a locator, CONTEXT ALLOCATE and FREE, the statements of
+    // descriptors of ANSI dynamic SQL; then CONNECT, after which a query runs again.
+    let memory = "SQL{COMMIT WORK RELEASE}. SQL{ALLOCATE :A-CLOB}. SQL{FREE :A-CLOB}. SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT FREE :CTX1}.
+        SQL{ALLOCATE DESCRIPTOR :DSC}. MOVE 1 TO N. SQL{SET DESCRIPTOR :DSC COUNT = :N}. SQL{GET DESCRIPTOR :DSC :CNT = COUNT}. SQL{DEALLOCATE DESCRIPTOR :DSC}.
+        DISPLAY CNT ' ' SQLCODE. SQL{CONNECT :USR IDENTIFIED BY :USR}. SQL{SELECT 1 INTO :N FROM DUAL}. DISPLAY N ' ' SQLCODE.";
+    assert_eq!(run(&toml, memory), ok("+000000001 +0000000000\n+000000001 +0000000000\n"));
+    // The session is that of the database of AT and of the runtime context: another one is still logged on.
+    let at = "SQL{DECLARE REMOTE DATABASE}. SQL{AT REMOTE COMMIT WORK RELEASE}. SQL{UPDATE T SET A = 1}. DISPLAY SQLCODE.
+        SQL{AT REMOTE UPDATE T SET A = 1}. DISPLAY 'NOT REFUSED'.";
+    let (out, result) = run(&toml, at);
+    let failed = result.unwrap_err();
+    assert_eq!(out, "+0000000000\n", "{failed}");
+    assert!(failed.contains(place) && failed.ends_with(&unspecified_text("USQ067", None)), "{failed}");
+    let context = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{COMMIT WORK RELEASE}. SQL{CONTEXT USE :CTX1}. SQL{UPDATE T SET A = 1}. DISPLAY SQLCODE.
+        SQL{CONTEXT USE DEFAULT}. SQL{UPDATE T SET A = 1}. DISPLAY 'NOT REFUSED'.";
+    let (out, result) = run(&toml, context);
+    let failed = result.unwrap_err();
+    assert_eq!(out, "+0000000000\n", "{failed}");
+    assert!(failed.contains(place), "{failed}");
+    // A statement of LOBs is at the database of its AT (E-42 to E-50): RELEASE of REMOTE refuses AT REMOTE LOB FILE CLOSE ALL,
+    // not FILE CLOSE ALL at the default one, which gives ORA-22289 as no BFILE was opened there (T0481); after RELEASE of
+    // the default one AT REMOTE runs.
+    let none_open = "-0000022289\n";
+    let remote = "SQL{DECLARE REMOTE DATABASE}. SQL{AT REMOTE COMMIT WORK RELEASE}. SQL{LOB FILE CLOSE ALL}. DISPLAY SQLCODE.
+        SQL{AT REMOTE LOB FILE CLOSE ALL}. DISPLAY 'NOT REFUSED'.";
+    let (out, result) = run(&toml, remote);
+    let failed = result.unwrap_err();
+    assert_eq!(out, none_open, "{failed}");
+    assert!(failed.contains(place) && failed.ends_with(&unspecified_text("USQ067", None)), "{failed}");
+    let default = "SQL{DECLARE REMOTE DATABASE}. SQL{COMMIT WORK RELEASE}. SQL{AT REMOTE LOB FILE CLOSE ALL}. DISPLAY SQLCODE.";
+    assert_eq!(run(&toml, default), ok(none_open));
+    // FETCH and CLOSE have no AT: they are at the database of the DECLARE of their cursor (3-5). RELEASE of the default one
+    // leaves a cursor at REMOTE to them, RELEASE of REMOTE does not.
+    let cursor = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("AT REMOTE SELECT N FROM T2", "rows = [[5]]\nrepeat = true"));
+    let fetch = |release: &str| {
+        format!("SQL{{DECLARE REMOTE DATABASE}}. SQL{{AT REMOTE DECLARE C1 CURSOR FOR SELECT N FROM T2}}. SQL{{OPEN C1}}. SQL{{{release}}}.
+            SQL{{FETCH C1 INTO :N}}. DISPLAY N. SQL{{CLOSE C1}}. DISPLAY SQLCODE.")
+    };
+    assert_eq!(run(&cursor, &fetch("COMMIT WORK RELEASE")), ok("+000000005\n+0000000000\n"));
+    let (out, result) = run(&cursor, &fetch("AT REMOTE COMMIT WORK RELEASE"));
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.contains("FETCH C1 INTO :N") && failed.contains(place), "{failed}");
 }

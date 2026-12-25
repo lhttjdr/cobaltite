@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 312 points are registered (`URR` 9, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 41, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 313 points are registered (`URR` 9, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 42, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -459,6 +459,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ063` | `unspecified.sql.openesql-execute-of-a-query` | unknown | MF | refuse, unguaranteed |
 | `USQ064` | `unspecified.sql.openesql-dynamic-text-not-allowed` | unknown | MF | refuse, unguaranteed |
 | `USQ065` | `unspecified.sql.openesql-prepared-at-another-connection` | unknown | MF | refuse |
+| `USQ067` | `unspecified.sql.statement-after-release` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -725,6 +726,17 @@ The points in the registry now, with the levels that can accept them. A test kee
 - With `[database]` and `connect` these statements go to the database, and no point is decided.
 - Java does the same, and tells the warning when the run ends.
 - Tests: `lob_read_only_and_unlocked` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `unguaranteed`, `measured`, the order, nothing left, the refusals at every level, ROLLBACK, a savepoint, two contexts, NLS_LANG in JAPANESE), `lob_lock_after_a_text_known_in_part_13_5` (the same file), `lob_points_measured_on_oracle_free_13_14_13_16` (crates/cobaltite-rules/tests/unspecified_sql.rs), `lob_points_measured_usq060_usq061` (apps/cobaltite-cli/tests/oracle.rs: the database, the answers at both levels, Java with both).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ067`: a statement after COMMIT or ROLLBACK ... RELEASE and before CONNECT. RELEASE "logs off the database" (Pro\*COBOL Programmer's Guide 10.2, 3-11, 3-12), and a program must log on before it queries or changes data (3-1), but no page says what a statement then gives. It is refused by default, before anything goes to the answers or the database; `unguaranteed` ends the statement with ORA-01012 and executes nothing.
+
+- Which statements: every one that reaches run time, but CONNECT and those which only allocate or free memory or move values of a descriptor: ALLOCATE, FREE, CONTEXT ALLOCATE, CONTEXT FREE, ENABLE THREADS and the statements of descriptors of ANSI dynamic SQL (Table E-2, E-3). ENABLE THREADS has to be the first executable statement (12-6), and the examples of 12-8 execute CONTEXT ALLOCATE before CONNECT. Declarations, WHENEVER and CONTEXT USE do not reach run time. The statements of LOBs are included, FILE CLOSE ALL too.
+- The session is that of the database of AT and of the runtime context: RELEASE of one leaves the others logged on, and CONNECT to it logs on again. The statements of LOBs take AT too (E-42 to E-50); FETCH, CLOSE and GET NEXT RESULT SET have none and are at the database of the DECLARE of their cursor, as OPEN is (3-5).
+- `measured`: SQLLIB cannot be measured on Oracle Database Free, so it is refused.
+- `unguaranteed`: the value `ora-01012`: SQLCODE -1012, SQLSTATE 72000 (Table 8-4, 8-23 to 8-26), SQLERRMC "ORA-01012: not logged on", with the warning of the point. Its cause in Oracle Database Error Messages (8.0.5 15-73, 19 and 21 72-15) is "A host language program issued an Oracle call ... without being logged on to Oracle". The text is that of NLS_LANG in AMERICAN; with another language the statement is refused at every level.
+- With the database as with the answers: nothing is sent.
+- Java does the same, and tells the warning when the run ends.
+- Tests: `statements_after_release_3_11_3_12` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `measured`, `unguaranteed`, NLS_LANG in JAPANESE, the statements which still run, AT, AT of LOB statements, FETCH and CLOSE of a cursor at another database, runtime contexts), `statement_after_release_3_1_3_11_3_12` (crates/cobaltite-rules/tests/unspecified_sql.rs), `a_statement_after_release_usq067` (apps/cobaltite-cli/tests/oracle.rs: the database, both levels, Java with JDBC).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).

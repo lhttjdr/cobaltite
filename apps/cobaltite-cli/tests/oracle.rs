@@ -2576,3 +2576,77 @@ fn a_longer_value_by_dynamic_sql_once_for_each_element_usq051() {
     );
     p.check(&format!("SHORT{:>9} [Z   ][Y   ]\n", 0), &format!("LONG{:>9} [Z   ][Y   ]\n", -6502), &format!("LONG{:>9} [Z   ][ABCD]\n", 0));
 }
+
+/// USQ067 (T0522): a statement after COMMIT WORK RELEASE, which logs off (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12),
+/// and before CONNECT, with the database: refused by default before it is sent, in `run` and in Java (JDBC) alike;
+/// with `unguaranteed` it ends with ORA-01012 "not logged on" (Oracle Database Error Messages 19, 72-15) without reaching
+/// the database, and CONNECT logs on again, after which the query runs.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_statement_after_release_usq067() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-usq067-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. USQ067.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 N PIC S9(4) COMP-5.",
+        "01 SHOWN PIC -(8)9.",
+        "01 SHOWN2 PIC -(8)9.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    EXEC SQL SELECT 1 INTO :N FROM DUAL END-EXEC.",
+        "    MOVE SQLCODE TO SHOWN.",
+        "    DISPLAY \"AFTER\" SHOWN \" \" SQLERRMC(1:SQLERRML).",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "    EXEC SQL SELECT 2 INTO :N FROM DUAL END-EXEC.",
+        "    MOVE SQLCODE TO SHOWN. MOVE N TO SHOWN2.",
+        "    DISPLAY \"AGAIN\" SHOWN SHOWN2.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("usq067.cbl");
+    fs::write(&source, lines.map(|l| format!("       {l}\n")).concat()).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let run = |level: Option<&str>| {
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap()
+    };
+    let refused = run(None);
+    let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(refused.stdout.is_empty() && !refused.status.success(), "{}", shown(&refused));
+    assert!(errors.contains("RELEASE logged off the database") && errors.contains("USQ067 unspecified.sql.statement-after-release"), "{}", shown(&refused));
+    let expected = format!("AFTER{:>9} ORA-01012: not logged on\nAGAIN{:>9}{:>9}\n", -1012, 0, 2);
+    let accepted = run(Some("USQ067=unguaranteed"));
+    assert_eq!(String::from_utf8_lossy(&accepted.stdout), expected, "{}", shown(&accepted));
+    assert!(accepted.status.success() && String::from_utf8_lossy(&accepted.stderr).contains("USQ067"), "{}", shown(&accepted));
+    // Java with JDBC: the same.
+    let java = java_one_logged("usq067", &source, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(java.stdout.is_empty() && String::from_utf8_lossy(&java.stderr).contains("USQ067 unspecified.sql.statement-after-release"), "in Java: {}", shown(&java));
+    let args = ["--unspecified".to_string(), "USQ067=unguaranteed".to_string()];
+    let java = java_one_logged("usq067-unguaranteed", &source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
+    assert!(java.status.success() && String::from_utf8_lossy(&java.stderr).contains("USQ067"), "in Java: {}", shown(&java));
+    let _ = fs::remove_dir_all(&work);
+}

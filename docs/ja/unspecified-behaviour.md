@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。312 点を登録しています（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 41、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。313 点を登録しています（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 42、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -459,6 +459,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ063` | `unspecified.sql.openesql-execute-of-a-query` | unknown | MF | refuse, unguaranteed |
 | `USQ064` | `unspecified.sql.openesql-dynamic-text-not-allowed` | unknown | MF | refuse, unguaranteed |
 | `USQ065` | `unspecified.sql.openesql-prepared-at-another-connection` | unknown | MF | refuse |
+| `USQ067` | `unspecified.sql.statement-after-release` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -725,6 +726,17 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `[database]` と `connect` があるとき、これらの文はデータベースへ送られ、点は判定しません。
 - Java も同じで、実行の終わりに警告を出します。
 - テスト：`lob_read_only_and_unlocked`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`unguaranteed`、`measured`、順序、元に残りがないとき、どのレベルでも拒否するもの、ROLLBACK、セーブポイント、2 つのコンテキスト、NLS_LANG が JAPANESE）、`lob_lock_after_a_text_known_in_part_13_5`（同じファイル）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq060_usq061`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベルの応答、両方の Java）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
+
+`USQ067`：COMMIT または ROLLBACK ... RELEASE のあと、CONNECT の前の文。RELEASE は "logs off the database"（Pro\*COBOL Programmer's Guide 10.2、3-11、3-12）、プログラムはデータを問い合わせたり変更したりする前にログオンしなければなりません（3-1）が、そのとき文が何を返すかはどのページにもありません。既定では、応答やデータベースに何かを送る前に拒否します。`unguaranteed` では文を ORA-01012 で終え、何も実行しません。
+
+- 対象の文：実行時に届くすべての文。ただし CONNECT と、メモリの割り当て・解放や記述子とホスト変数の間の値の移動だけをする文は除きます：ALLOCATE、FREE、CONTEXT ALLOCATE、CONTEXT FREE、ENABLE THREADS、ANSI 動的 SQL の記述子の文（Table E-2、E-3）。ENABLE THREADS は最初の実行文でなければならず（12-6）、12-8 の例は CONTEXT ALLOCATE を CONNECT の前に実行しています。宣言、WHENEVER、CONTEXT USE は実行時に届きません。LOB の文は含み、FILE CLOSE ALL も同じです。
+- セッションは AT のデータベースと実行時コンテキストごとです：1 つの RELEASE はほかのセッションをログオンしたままにし、それへの CONNECT で再びログオンします。LOB の文も AT を取ります（E-42〜E-50）。FETCH、CLOSE、GET NEXT RESULT SET には AT がなく、OPEN と同じくカーソルの DECLARE のデータベースに属します（3-5）。
+- `measured`：SQLLIB は Oracle Database Free で測定できないので拒否します。
+- `unguaranteed`：値 `ora-01012`：SQLCODE -1012、SQLSTATE 72000（Table 8-4、8-23〜8-26）、SQLERRMC "ORA-01012: not logged on" と、点の警告。Oracle Database Error Messages（8.0.5 15-73、19 と 21 72-15）はその原因を "A host language program issued an Oracle call ... without being logged on to Oracle" としています。テキストは NLS_LANG が AMERICAN のときのもので、別の言語ではどのレベルでも拒否します。
+- データベースがあるときも応答のときと同じで、何も送りません。
+- Java も同じで、実行の終わりに警告を出します。
+- テスト：`statements_after_release_3_11_3_12`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`measured`、`unguaranteed`、NLS_LANG が JAPANESE、まだ実行する文、AT、LOB の文の AT、別のデータベースのカーソルの FETCH と CLOSE、実行時コンテキスト）、`statement_after_release_3_1_3_11_3_12`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`a_statement_after_release_usq067`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベル、JDBC の Java）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。

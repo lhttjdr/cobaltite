@@ -377,8 +377,8 @@ is also its default (13-7, 13-8):
     23.26.4: no error once one was opened, also after it was closed or its OPEN failed, until CONNECT begins another
     session. After REQUEST BEGIN, which may replace the connection (26, 5.10), it is refused in a session in which
     one was opened, as only the database knows whether the session goes on. After COMMIT or ROLLBACK with RELEASE,
-    which logs off (10.2, 3-11), and before CONNECT, the answers refuse it: there is no session, and what the
-    database gives then they do not know.
+    which logs off (10.2, 3-11), and before CONNECT, it is the point `USQ067`, as every statement which needs a
+    session ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
   - The texts are those which Oracle Database Free 23.26.4 gave with NLS_LANG in AMERICAN: "ORA-21560: argument
     at position 3 is null, invalid, or out of range" and "ORA-22289: cannot perform FILECLOSEALL operation on an
     unopened file or LOB". With another language in NLS_LANG the statement is refused, as the text is not known.

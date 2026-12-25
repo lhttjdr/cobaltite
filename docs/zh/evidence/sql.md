@@ -706,6 +706,10 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 图 8-2 声明 `SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL`，没有 VALUE。SQLERRD(3) 是处理的行数，SQLERRD(5) 是解析错误偏移（19，8.3.3.4）。
   - 曾提议在 Oracle Database Free 上用 Pro\*C 预编译器观察 SQLLIB 写入的值，未被采纳：预编译器不是允许的来源（用户，2026-12-25），因此没有 `measured` 级别。
   - 完整记录（包括 Db2 for z/OS 方面的 SQLERRD(1)）见[检索记录](README.md#sqlerrd1procobol-与-db2-for-zost04732026-12-25)。
+- **`USQ067`，T0522 检索（2026-12-25）**：COMMIT 或 ROLLBACK ... RELEASE 之后、CONNECT 之前的语句得到什么。指南只说 RELEASE 会注销，以及程序在查询或修改数据之前必须登录。
+  - Pro\*COBOL Programmer's Guide 10.2：3-1（"must log on to Oracle before querying or manipulating data"），3-11 和 3-12（RELEASE "logs off the database"），3-14（Using the RELEASE Option，只讲程序的结束），9-10（Method 2："you log off and reconnect" 之后要重新 PREPARE），Table 8-4（8-23 到 8-26：SQLSTATE 08003 "connection does not exist" 没有对应的 Oracle 错误），Table E-2（E-3：各语句的用途），12-6（ENABLE THREADS 必须是第一个可执行语句）和 12-8（在 CONNECT 之前执行 CONTEXT ALLOCATE 的示例）；AUTO_CONNECT（14-10）只在第一个可执行语句时连接。19c 中文字相同。
+  - Oracle Database Error Messages 8.0.5（15-73）、19 和 21（72-15）：ORA-01012 "not logged on"，原因是宿主语言程序未登录就发出 Oracle 调用，用的是 OCI 的说法（OLON、OLOGON），不是预编译器语句的说法；SQLLIB 的消息 SQL-02100 到 SQL-02140 中没有对应的（SQL-02125 讲的是没有连接时错误的文本）。
+  - SQLLIB 无法在 Oracle Database Free 上实测，它不带 Pro\*COBOL。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

@@ -1410,6 +1410,10 @@ struct Executing<'a, 'b, M: Memory> {
 /// Where the guides tell which character set the text of host variables is in.
 const CHARSET_PAGES: &str = "Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34";
 
+/// The text of ORA-01012 in Oracle Database Error Messages 8.0.5 (15-73), 19 and 21 (72-15), which `unguaranteed` gives
+/// for a statement after RELEASE (USQ067, `Executing::logged_off`).
+const NOT_LOGGED_ON: &str = "ORA-01012: not logged on";
+
 /// Why bytes of the client which would change on the way to the database, or from it, are refused.
 const SAME_CHARSET: &str = "the character set of NLS_LANG is that of the database, so Oracle converts nothing and keeps the bytes as they \
      are (Database Globalization Support Guide 19, \"Should the NLS_LANG Setting Match the Database Character Set?\", GUID-372A5104), \
@@ -2125,20 +2129,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Some(self.ansi_statement(s)?)
             }
             SqlAction::Allocate { .. } | SqlAction::Free { .. } | SqlAction::EnableThreads => Some(self.handle_statement(s)?),
-            SqlAction::Lob(ref l) => Some(self.lob_statement(s, l)?),
+            // A statement of LOBs reads or changes a LOB, so it needs a session (`Executing::logged_off`).
+            SqlAction::Lob(ref l) => match {
+                // Each takes AT (10.2, E-42 to E-50), whose database its session and its BFILEs are of.
+                self.take_at(s, s.at.as_ref())?;
+                self.logged_off(s, self.at.as_ref().map(|(_, name)| name.clone()))?
+            } {
+                Some(result) => Some(result),
+                None => Some(self.lob_statement(s, l)?),
+            },
             _ => None,
         };
-        if let Some(mut result) = local {
-            let what = words(&s.text);
-            self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false, ending: None });
-            self.session.unknown = None;
-            self.map_errors(s, &mut result.ending)?;
-            self.tell(&result, &what, s)?;
-            if let Some(seen) = &mut self.seen {
-                seen.ending = Some(result.ending.clone());
-            }
-            self.session.outcome = outcome(self.description, s, &result.ending, false)?;
-            return Ok(());
+        if let Some(result) = local {
+            return self.ended_here(s, result);
         }
         let through;
         let s = match &s.through {
@@ -2241,18 +2244,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Open { .. } => &self.cursor().at,
             _ => &s.at,
         };
-        self.at = match at {
-            None => None,
-            Some(SqlText::Literal(name)) => Some((format!("AT {name}"), name.clone())),
-            Some(SqlText::Host(h)) => {
-                let Some(name) = self.host_value(h)? else {
-                    return wrong(format!("the database of AT {} is NULL: {}", h.name, short(&s.text)));
-                };
-                let named = name.text.trim().to_uppercase();
-                values.push((h.name.clone(), Some(name)));
-                Some((format!("AT {}", h.name), named))
-            }
+        values.extend(self.take_at(s, at.as_ref())?);
+        // After RELEASE only CONNECT begins a session again (`Executing::logged_off`). FETCH, CLOSE and GET NEXT RESULT SET
+        // have no AT: they are at the database of their cursor, which OPEN took (3-5).
+        let session_at = match &s.action {
+            SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. } => self.cursor_database(),
+            _ => self.at.as_ref().map(|(_, name)| name.clone()),
         };
+        if !words(&s.text).first().is_some_and(|w| w == "CONNECT") {
+            if let Some(result) = self.logged_off(s, session_at)? {
+                return self.ended_here(s, result);
+            }
+        }
         // The values of a descriptor of ANSI dynamic SQL, for the bind variables of the statement.
         let for_rows = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
             Some(n) => Some(self.sql_number(n)?),
@@ -2496,6 +2499,89 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             seen.ending = Some(ending);
         }
         Ok(())
+    }
+
+    /// `self.at` of the database of AT `at`, if any: its name as it is written, or the characters of its host variable,
+    /// whose name and value are given back for the values of the statement.
+    fn take_at(&mut self, s: &Sql<M::Place>, at: Option<&SqlText<M::Place>>) -> Done<Option<(String, Option<HostSent>)>> {
+        let (at, value) = match at {
+            None => (None, None),
+            Some(SqlText::Literal(name)) => (Some((format!("AT {name}"), name.clone())), None),
+            Some(SqlText::Host(h)) => {
+                let Some(name) = self.host_value(h)? else {
+                    return wrong(format!("the database of AT {} is NULL: {}", h.name, short(&s.text)));
+                };
+                let named = name.text.trim().to_uppercase();
+                (Some((format!("AT {}", h.name), named)), Some((h.name.clone(), Some(name))))
+            }
+        };
+        self.at = at;
+        Ok(value)
+    }
+
+    /// The database of the cursor of FETCH, CLOSE or GET NEXT RESULT SET: that which OPEN took, or that of its DECLARE
+    /// when it is not open and names it as it is written; `None` for the default one.
+    fn cursor_database(&self) -> Option<String> {
+        match self.session.open.get(&self.cursor_key()) {
+            Some(open) => open.database.clone(),
+            None => match &self.cursor().at {
+                Some(SqlText::Literal(name)) => Some(name.clone()),
+                _ => None,
+            },
+        }
+    }
+
+    /// The end of a statement which got `result` without the answers and the database: one which only changes a
+    /// descriptor of ANSI dynamic SQL or a handle, a statement of LOBs, or one after RELEASE ([`Executing::logged_off`]).
+    fn ended_here(&mut self, s: &Sql<M::Place>, mut result: Result2) -> Done<()> {
+        let what = words(&s.text);
+        self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false, ending: None });
+        self.session.unknown = None;
+        self.map_errors(s, &mut result.ending)?;
+        self.tell(&result, &what, s)?;
+        if let Some(seen) = &mut self.seen {
+            seen.ending = Some(result.ending.clone());
+        }
+        self.session.outcome = outcome(self.description, s, &result.ending, false)?;
+        Ok(())
+    }
+
+    /// Pro*COBOL: a statement at the database `at` (AT, `None` for the default one) of the runtime context, after COMMIT or
+    /// ROLLBACK ... RELEASE logged off that database and before CONNECT logged on again. RELEASE "logs off the
+    /// database" (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12), and a program "must log on to Oracle before querying or
+    /// manipulating data" (3-1), but no page says what such a statement gives: the point USQ067, refused before anything
+    /// is sent. With `unguaranteed` it ends with ORA-01012 "not logged on", whose cause is "A host language program
+    /// issued an Oracle call ... without being logged on to Oracle" (Oracle Database Error Messages 8.0.5, 15-73; 19 and
+    /// 21, 72-15), and executes nothing; that text is of NLS_LANG in AMERICAN, so with another language it is refused
+    /// at every level. `None` when the session is there.
+    ///
+    /// The statements which need no session do not ask: CONNECT, which logs on (3-1), and those which only allocate or
+    /// free memory or move values between a descriptor and host variables, ALLOCATE, FREE, CONTEXT ALLOCATE, CONTEXT
+    /// FREE, ENABLE THREADS and the statements of descriptors of ANSI dynamic SQL (Table E-2, E-3), which the examples
+    /// of 12-8 execute before CONNECT, as ENABLE THREADS has to be the first executable statement (12-6). The
+    /// declarations, WHENEVER and CONTEXT USE do not reach run time.
+    fn logged_off(&mut self, s: &Sql<M::Place>, at: Option<String>) -> Done<Option<Result2>> {
+        if s.oracle.is_none() || !self.session.files_released.contains(&(self.context, at)) {
+            return Ok(None);
+        }
+        let place = format!(
+            "not supported: {}, as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12) and no CONNECT followed: a program must log on before it queries or changes data (3-1), but no page says what a statement gives then",
+            short(&s.text)
+        );
+        match self.decide("USQ067") {
+            Ok(Decision::Accept { value, notice }) if value == "ora-01012" => {
+                let language = database::session_nls(self.description).or_else(wrong)?.map(|n| n.language);
+                if let Some(language) = language.filter(|l| l != "AMERICAN") {
+                    return wrong(format!("{place} (USQ067: the text of ORA-01012 is that of the Error Messages manual, \"{NOT_LOGGED_ON}\"; its text in {language}, which NLS_LANG asks for, is not known)"));
+                }
+                cobaltite_rules::unspecified::note(&notice);
+                let ending = Ending { code: -1012, state: Some(database::state_of_ora(1012).into()), message: Some(NOT_LOGGED_ON.into()), ..Ending::default() };
+                self.session.last_message = Some(NOT_LOGGED_ON.into());
+                self.session.last_message_chars = None;
+                Ok(Some(Result2 { ending, ..Result2::default() }))
+            }
+            decision => wrong(refused_at(decision, place)),
+        }
     }
 
     /// Pro*COBOL with ORACA=YES: what the ORACA has after the statement (Pro*COBOL Programmer's
