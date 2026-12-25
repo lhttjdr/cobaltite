@@ -1175,7 +1175,7 @@ Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 
 
 ## Micro Focus：DIALECT"RM" と DIALECT"BS2000"（T0592、2026-12-26）
 
-どちらの方言も指令の一覧として完全に定義され、そのページは変わる動作の大部分を説明しています。どちらも当面は拒否のままです。それぞれの一覧に Cobaltite が拒否する指令が含まれるためです。RM の障害はマニュアルで解消できます。BS2000 はさらに、他の方言と共通の三つの拒否（`NOANS85`、`ISO2002`、`FLAG"BS2000"` と `FLAGAS"S"`）と、ここにあるどのマニュアルも説明しない BS2000 の実行時アドオンに依存します。
+どちらの方言も指令の一覧として完全に定義され、そのページは変わる動作の大部分を説明しています。どちらも当面は拒否のままです。それぞれの一覧に Cobaltite が拒否する指令が含まれるためです。RM の障害の大部分はマニュアルで解消できます（`FILETYPE"21"` のファイル形式は除く。どのマニュアルも説明していません）。BS2000 はさらに、他の方言と共通の三つの拒否（`NOANS85`、`ISO2002`、`FLAG"BS2000"` と `FLAGAS"S"`）と、ここにあるどのマニュアルも説明しない BS2000 の実行時アドオンに依存します。
 
 - DIALECT"RM" は Enterprise Developer と Visual COBOL の 2.3 Update 1 以降にだけあり、それより前にはありません。Server Express と Net Express にもありません。それらの DIALECT の一覧に RM はありません。
 - DIALECT"BS2000" と "BS2000-OFFLOAD" は DIALECT のあるすべての製品にあります。Server Express 2.0（レベル 11）から Enterprise Developer と Visual COBOL 12.0 までです。
@@ -1239,7 +1239,7 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 | --- | --- | --- |
 | RM | `MF_DIALECTS_REFUSED`：IBMCOMP のサブセットと CALL の内部フラグ | 大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
 | RM | `ASSIGN-PRINTER""`（「ファイル名のない ASSIGN TO PRINTER の書き込み先」） | おそらく可能：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
-| RM | `COMP"UNPACKED"`（UDI016、HRCDRHCDIR1Z が数字と符号のバイトを述べていない） | 可能かもしれない：RM/COBOL User's Guide 12（付録 C、462 ページ）は 1 バイトに 1 桁で 00h から 09h、末尾の符号バイト 0Ch または 0Dh とする。一方 12.0 の COMP のページ（zms1742952256573）は「display representation」と言っており、両者を突き合わせる必要がある |
+| RM | `COMP"UNPACKED"`（UDI016、HRCDRHCDIR1Z が数字と符号のバイトを述べていない） | ほぼ可能：12.0 の COMP のページ（zms1742952256573）は「display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed」と言っており、RM/COBOL User's Guide 12（付録 C、462 ページ）と同じ配置である。残るのはバイト値だけ（RM のガイドどおり 00h から 09h と符号バイト 0Ch または 0Dh か、表示形式の数字か） |
 | RM | `DEFAULTCALLS"1024"`（既定以外の呼び出し規則） | 1024 については可能：ビット 10 が定義されている |
 | RM | `FILETYPE"21"`、および `IDXFORMAT"21"` のファイルの OPEN | 状態コードは可能（BKCGCGRMSCS003、uxs1742952241456）。RM のファイル形式は説明されていない |
 | BS2000、BS2000-OFFLOAD | `BS2000`（章が残りを Siemens のマニュアルに任せている） | 上記の章のページと、`reference/fujitsu/` に入れた COBOL85 V2.3 のマニュアル |

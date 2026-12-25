@@ -1174,7 +1174,7 @@ Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对
 
 ## Micro Focus：DIALECT"RM" 与 DIALECT"BS2000"（T0592，2026-12-26）
 
-两个方言都有完整的指令列表，其页面也说明了它们改变的大部分行为。两者目前仍被拒绝：各自的列表里都有 Cobaltite 拒绝的指令。RM 的这些障碍可以凭手册消除；BS2000 还取决于与其他方言共用的三项拒绝（`NOANS85`、`ISO2002`、`FLAG"BS2000"` 加 `FLAGAS"S"`），以及 BS2000 的运行时附加组件，而这里没有任何手册描述它。
+两个方言都有完整的指令列表，其页面也说明了它们改变的大部分行为。两者目前仍被拒绝：各自的列表里都有 Cobaltite 拒绝的指令。RM 的大部分障碍可以凭手册消除（`FILETYPE"21"` 的文件格式除外，没有手册描述它）；BS2000 还取决于与其他方言共用的三项拒绝（`NOANS85`、`ISO2002`、`FLAG"BS2000"` 加 `FLAGAS"S"`），以及 BS2000 的运行时附加组件，而这里没有任何手册描述它。
 
 - DIALECT"RM" 只存在于 Enterprise Developer 和 Visual COBOL 2.3 Update 1 及以后，之前没有。Server Express 和 Net Express 没有：它们的 DIALECT 列表里没有 RM。
 - DIALECT"BS2000" 和 "BS2000-OFFLOAD" 存在于所有有 DIALECT 的产品：从 Server Express 2.0（级别 11）到 Enterprise Developer 和 Visual COBOL 12.0。
@@ -1238,7 +1238,7 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 | --- | --- | --- |
 | RM | `MF_DIALECTS_REFUSED`：IBMCOMP 子集与 CALL 的内部标志 | 大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
 | RM | `ASSIGN-PRINTER""`（“where ASSIGN TO PRINTER without a file name writes”） | 很可能：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
-| RM | `COMP"UNPACKED"`（UDI016，HRCDRHCDIR1Z 没有说明数字与符号的字节） | 也许：RM/COBOL User's Guide 12（附录 C，第 462 页）给出每字节一位数字 00h 至 09h，尾随符号字节 0Ch 或 0Dh；而 12.0 的 COMP 页（zms1742952256573）说“display representation”，两者需要调和 |
+| RM | `COMP"UNPACKED"`（UDI016，HRCDRHCDIR1Z 没有说明数字与符号的字节） | 大部分可以：12.0 的 COMP 页（zms1742952256573）说“display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed”，与 RM/COBOL User's Guide 12（附录 C，第 462 页）的布局相同；只剩字节值未定（按 RM 手册为 00h 至 09h 加符号字节 0Ch 或 0Dh，还是显示数字） |
 | RM | `DEFAULTCALLS"1024"`（默认以外的任何调用约定） | 对 1024 能：位 10 有定义 |
 | RM | `FILETYPE"21"`，以及 `IDXFORMAT"21"` 文件的 OPEN | 状态码能（BKCGCGRMSCS003、uxs1742952241456）；RM 文件格式没有描述 |
 | BS2000、BS2000-OFFLOAD | `BS2000`（该章把其余交给 Siemens 手册） | 上述各章页面，加上现已存入 `reference/fujitsu/` 的 COBOL85 V2.3 手册 |

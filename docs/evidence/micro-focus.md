@@ -1175,7 +1175,7 @@ Seven of eight directives are silent on what the refusal needs, and became point
 
 ## Micro Focus: DIALECT"RM" and DIALECT"BS2000" (T0592, 2026-12-26)
 
-Both dialects are fully defined as lists of directives, and their pages describe most of what they change. Both stay refused for now. Each is blocked by directives in its list that Cobaltite refuses, and the blockers of RM can be cleared from the manuals. BS2000 also hangs on three refusals shared with other dialects (`NOANS85`, `ISO2002`, `FLAG"BS2000"` with `FLAGAS"S"`) and on the run-time add-on of BS2000, which no manual here describes.
+Both dialects are fully defined as lists of directives, and their pages describe most of what they change. Both stay refused for now. Each is blocked by directives in its list that Cobaltite refuses, and most blockers of RM can be cleared from the manuals (not the `FILETYPE"21"` formats, which no manual describes). BS2000 also hangs on three refusals shared with other dialects (`NOANS85`, `ISO2002`, `FLAG"BS2000"` with `FLAGAS"S"`) and on the run-time add-on of BS2000, which no manual here describes.
 
 - DIALECT"RM" is in Enterprise Developer and Visual COBOL from 2.3 Update 1 on, not before. It is not in Server Express or Net Express: their DIALECT lists have no RM.
 - DIALECT"BS2000" and "BS2000-OFFLOAD" are in every product with DIALECT: Server Express 2.0 (level 11) to Enterprise Developer and Visual COBOL 12.0.
@@ -1239,7 +1239,7 @@ These are read from `options.rs` (`MF_DIALECTS_REFUSED`, `micro_focus_dialects_a
 | --- | --- | --- |
 | RM | `MF_DIALECTS_REFUSED`: the IBMCOMP subset and the internal CALL flag | mostly: call convention 1024 (rmz1742952253454, sjz1742952238557); binary sizes and SYNC (sjz, RM/COBOL User's Guide 12 p. 315, Language Reference 12 p. 139) |
 | RM | `ASSIGN-PRINTER""` ("where ASSIGN TO PRINTER without a file name writes") | likely: the syntax has `""`, and the comments say `ASSIGN-PRINTER()` "results in the same behavior as" `select filename-1 assign to printer filename-1`, the internal file name as the output file (sej1742953123279); the comment writes `()` for the `""` of the syntax |
-| RM | `COMP"UNPACKED"` (UDI016, bytes of digits and sign not told on HRCDRHCDIR1Z) | perhaps: the RM/COBOL User's Guide 12 (Appendix C, p. 462) gives one digit per byte as 00h to 09h and a trailing sign byte 0Ch or 0Dh, while the COMP page of 12.0 (zms1742952256573) says "display representation"; the two have to be reconciled |
+| RM | `COMP"UNPACKED"` (UDI016, bytes of digits and sign not told on HRCDRHCDIR1Z) | mostly: the COMP page of 12.0 (zms1742952256573) says "display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed", the same layout as the RM/COBOL User's Guide 12 (Appendix C, p. 462); only the byte values stay open (00h to 09h with a sign byte 0Ch or 0Dh as in the RM guide, or display digits) |
 | RM | `DEFAULTCALLS"1024"` (any calling convention other than the default) | yes, for 1024: bit 10 is defined |
 | RM | `FILETYPE"21"`, and OPEN of `IDXFORMAT"21"` files | the status codes yes (BKCGCGRMSCS003, uxs1742952241456); the RM file formats are not described |
 | BS2000, BS2000-OFFLOAD | `BS2000` (the chapter leaves the rest to the Siemens manual) | the chapter pages above, with the COBOL85 V2.3 manual now in `reference/fujitsu/` |
