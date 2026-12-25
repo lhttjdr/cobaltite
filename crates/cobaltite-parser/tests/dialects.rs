@@ -926,6 +926,63 @@ fn the_decimal_point_from_a_copybook() {
     }
 }
 
+/// T0462: the period is the decimal point of the literals of COPY and REPLACE statements and of
+/// compiler directives, with DECIMAL-POINT IS COMMA as well: the clause "is not processed until after
+/// the text manipulation stage of the compilation process and therefore does not impact literals
+/// specified in compiler directives, COPY statements, or REPLACE statements" (ISO/IEC 1989:2002
+/// 12.2.6, the note to general rule 14, p. 205). So `COPY ... REPLACING 1.5 BY 2` is taken there and
+/// `1,5` is reported, whether the preprocessor parses the statement or the parser, where the COPY is
+/// not expanded, and the statements after them keep the comma. [MF] Translating a compilation group
+/// with COPY statements is logically the same as processing all of them first and then the
+/// compilation group which results (HRLHLHCOMP02, general rules, Enterprise Developer 11.0).
+/// - The period which ends the statement has a space after it and is not in pseudo-text; RM/COBOL
+///   ends it with END-COPY (RM/COBOL Language Reference Manual, p. 44).
+/// - The directives of the standard take their numbers with a period (`cdfNumber`); a numeric
+///   literal of `$IF` of Micro Focus is zero or a positive integer (HRLHLHCOMP0N, syntax rule 2).
+/// - [GnuCOBOL] cobc 3.2 takes the literals of COPY ... REPLACING as text, with either point:
+///   `REPLACING V BY 1,5`, `BY 1.5`, `BY ,5` and `REPLACING 1,5 BY 2,5`, with the clause and without
+///   it (measured 2026-12-25).
+#[test]
+fn the_decimal_point_of_copy_and_directives_is_the_period() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let fixed = |statements: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n\
+             \x20      CONFIGURATION SECTION.\n       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n\
+             \x20      DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC S9(4)V99.\n\
+             \x20      PROCEDURE DIVISION.\n           {statements}\n           ADD 1,5 TO A.\n"
+        )
+    };
+    // Expanded: the preprocessor parses the COPY statement by itself.
+    let expanded = |statements: &str, dialect: &str| {
+        let strict = Some(Dialect::from_name(dialect).unwrap());
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&fixed(statements));
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new(), "{statements}");
+        assert_eq!(numeric_literals(&r).last().map(String::as_str), Some("1,5"), "{statements}");
+        r.valid && r.errors.is_empty() && r.warnings.is_empty()
+    };
+    // Not expanded: the parser reads it, in a program with the clause.
+    let kept = |statements: &str| decimal_comma_program(true, &format!("{statements}\nADD 1,5 TO A."));
+    for dialect in ["MF", "IBM", "FUJITSU", "ISO", "GC"] {
+        for statements in ["COPY NOOP REPLACING 1.5 BY 2.", "COPY NOOP REPLACING ==X. Y== BY ==Z== 1.5 BY 2."] {
+            assert!(expanded(statements, dialect), "{dialect}: {statements}");
+            assert!(!complains(&kept(statements), dialect), "{dialect}: {statements}");
+        }
+        let comma = "COPY NOOP REPLACING 1,5 BY 2.";
+        assert_eq!(expanded(comma, dialect), dialect == "GC", "{dialect}: {comma}");
+        assert_eq!(complains(&kept(comma), dialect), dialect != "GC", "{dialect}: {comma}");
+    }
+    assert_eq!(numeric_literals(&parse(&kept("COPY NOOP REPLACING 1.5 BY 2."), "IBM")), ["1.5", "2", "1,5"]);
+    assert_eq!(numeric_literals(&parse(&kept("COPY NOOP REPLACING 1,5 BY 2."), "GC")), ["1,5", "2", "1,5"]);
+    assert!(!complains(&kept("COPY NOOP REPLACING 1.5 BY 2 END-COPY"), "RM"));
+    assert!(complains(&kept("COPY NOOP REPLACING 1,5 BY 2 END-COPY"), "RM"));
+    // The directives of the standard take a period (cdfNumber of Directives.kg).
+    for dialect in ["MF", "ISO"] {
+        assert!(!complains(&kept(">>DEFINE CV1 AS 1.5"), dialect), "{dialect}");
+    }
+}
+
 /// T0321: a sign with digits right after it is no binary operator, as a binary operator has a space
 /// after it; `+2` in `C +2` is a literal, and two operands are no expression.
 /// - [MF] Arithmetic Operators HRLHLPDF603S001; ISO/IEC 1989:2002 8.7.1 (p. 120); [IBM] Enterprise
@@ -1085,6 +1142,122 @@ fn a_concatenation_operator_has_spaces_around_it() {
     for dialect in ["MF", "FUJITSU", "RM", "ISO", "GC", "HITACHI"] {
         assert!(!complains(&spaced, dialect), "{dialect}: 'A' & 'B' {:?}", parse(&spaced, dialect).warnings);
     }
+}
+
+/// How many nodes of a tree have the name.
+fn nodes_named(tree: &Rc<Tree>, name: &str) -> usize {
+    usize::from(tree.name() == Some(name)) + tree.children().iter().map(|c| nodes_named(c, name)).sum::<usize>()
+}
+
+/// T0462: [GnuCOBOL] a minus sign right after the closing quote of a literal without a prefix, or
+/// with N, concatenates, as `&` does: cobc 3.2 displays `AB` for `DISPLAY 'A'-'B'`,
+/// `"A"-'B'` and `'A'-X'42'`, `ABC` for `'A'-'B'-'C'`, `'A'-'B'&'C'` and `'A'&'B'-'C'`, and `A"` for
+/// `'A'-QUOTE`; it refuses `'A' -'B'`, `'A' - 'B'`, `X'41'-'B'` and `Z'A'-'B'` (measured 2026-12-25).
+/// No other dialect has it: a closing quote has a separator after it ([MF] Separators HRLHLHCLANU904;
+/// ISO/IEC 1989:2002 8.3.2, p. 83), and the minus sign is none. Not here: `'A'- 'B'`, which cobc shows as AB,
+/// where the minus sign and the space after it are a floating literal continuation indicator (ISO/IEC
+/// 1989:2002 6.2.4; `string` of cobaltite_core::sources::separation), an open point.
+#[test]
+fn a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol() {
+    let data = "01 B PIC X(4).";
+    let taken = [
+        ("DISPLAY 'A'-'B'.", 1),
+        ("DISPLAY \"A\"-'B'.", 1),
+        ("DISPLAY 'A'-X'42'.", 1),
+        ("DISPLAY 'A'-'B'-'C'.", 2),
+        ("DISPLAY 'A'-'B'&'C'.", 2),
+        ("DISPLAY 'A'&'B'-'C'.", 2),
+        ("DISPLAY 'A'-QUOTE.", 1),
+        ("DISPLAY N'A'-N'B'.", 1),
+        ("MOVE 'A'-'B' TO B.", 1),
+    ];
+    for (statements, joined) in taken {
+        let source = program(data, statements);
+        let r = parse(&source, "GC");
+        assert!(!complains(&source, "GC"), "{statements}: {:?} {:?}", r.errors, r.warnings);
+        assert_eq!(nodes_named(r.tree.as_ref().unwrap(), "concatenatedLiteral"), joined, "{statements}");
+        for dialect in ["MF", "IBM", "FUJITSU", "ISO", "HITACHI"] {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    for statements in ["DISPLAY 'A' -'B'.", "DISPLAY 'A' - 'B'.", "DISPLAY X'41'-'B'.", "DISPLAY Z'A'-'B'."] {
+        assert!(complains(&program(data, statements), "GC"), "{statements}");
+    }
+}
+
+/// T0462: a binary arithmetic operator has a space before and after it, whatever comes before or
+/// after it, and so has the operator of a relative subscript:
+/// - "They are represented by specific characters that shall be preceded by a space and followed by
+///   a space except that no space is required between a left parenthesis and a unary operator or
+///   between a unary operator and a left parenthesis" (ISO/IEC 1989:2002 8.7.1, p. 120); [MF]
+///   Arithmetic Operators HRLHLPDF603S001 (Enterprise Developer 11.0); [IBM] Enterprise COBOL 6.4
+///   Language Reference, Arithmetic operators (p. 267) and Relative subscripting: "The operators +
+///   and - must be preceded and followed by a space" (p. 74); [ACU] p. 6-6; [RM] p. 205; [Fujitsu]
+///   p. 242; [ILE] p. 228; [Tandem] p. 274 (see `a_sign_with_digits_after_it_is_no_operator`).
+/// - [GnuCOBOL] cobc 3.2 takes `C*2`, `C/2`, `C**2`, `C*C`, `C+C`, `C +C`, `C *C`, `C* 2`, `C+ 2`,
+///   `C -C`, `(C)*2` and `(C)+C`, and `E(C+ 1)` as a relative subscript (measured 2026-12-25). It
+///   takes `C- 2` as well, where the parser reads the word `C-`, an open point.
+/// - [Hitachi] reported, by ISO/IEC 1989:2002 (see `an_operator_or_a_quote_is_no_separator`).
+#[test]
+fn an_arithmetic_operator_has_a_space_before_and_after_it() {
+    let data = "01 A PIC S9(4)V9.\n01 C PIC 9.\n01 T.\n 05 E PIC 9 OCCURS 9.";
+    let unspaced = [
+        "COMPUTE A = C+C.",
+        "COMPUTE A = C+ 2.",
+        "COMPUTE A = C +C.",
+        "COMPUTE A = C*2.",
+        "COMPUTE A = C* 2.",
+        "COMPUTE A = C *C.",
+        "COMPUTE A = C*C.",
+        "COMPUTE A = C/2.",
+        "COMPUTE A = C**2.",
+        "COMPUTE A = (C)*2.",
+        "COMPUTE A = (C)+C.",
+        "COMPUTE A = C -C.",
+        "MOVE 1 TO E(C+ 1).",
+    ];
+    for statements in unspaced {
+        let source = program(data, statements);
+        assert!(!complains(&source, "GC"), "GC: {statements} {:?}", parse(&source, "GC").warnings);
+        for dialect in DIALECTS.iter().map(|d| d.name).filter(|d| *d != "GC") {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    let spaced = ["COMPUTE A = C + C.", "COMPUTE A = C * 2.", "COMPUTE A = C ** 2.", "COMPUTE A = (C) * 2.", "COMPUTE A = C * -2.", "COMPUTE A = (-C) * 2."];
+    for statements in spaced {
+        let source = program(data, statements);
+        for dialect in DIALECTS.iter().map(|d| d.name) {
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+    }
+    for dialect in ["MF", "IBM", "GC"] {
+        let source = program(data, "MOVE 1 TO E(C + 1).");
+        assert!(!complains(&source, dialect), "{dialect}: E(C + 1) {:?}", parse(&source, dialect).warnings);
+    }
+}
+
+/// T0462: [GnuCOBOL] a sign with digits right after it starts a literal, also right after a name, so
+/// `E(C+1)` has the two subscripts `C` and `+1`: cobc 3.2 reports "'E' requires one subscript" for a
+/// table of one dimension, and takes `E2(C+1)` of one of two as `E2(C, 1)`, but `E(C+ 1)` and `E(C +
+/// 1)` as relative subscripts (measured 2026-12-25). The dialect decides it, as the command line and
+/// the backend parse (`ParserConfig::dialect`); the others have a relative subscript there, which
+/// strict mode reports for the operator without spaces (test above).
+#[test]
+fn a_sign_with_digits_after_a_name_is_a_subscript_for_gnucobol() {
+    let data = "01 C PIC 9.\n01 T.\n 05 R OCCURS 3.\n  10 E2 PIC 9 OCCURS 3.";
+    let tree = |statements: &str, dialect: &str| {
+        let strict = Some(Dialect::from_name(dialect).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&program(data, statements));
+        assert!(r.valid, "{dialect}: {statements} {:?}", r.errors);
+        r.tree.unwrap()
+    };
+    let gc = tree("MOVE 1 TO E2(C+1).", "GC");
+    assert_eq!((nodes_named(&gc, "subscript"), nodes_named(&gc, "relativeSubscript")), (2, 0));
+    let gc = tree("MOVE 1 TO E2(C-1 C+ 1).", "GC");
+    assert_eq!((nodes_named(&gc, "subscript"), nodes_named(&gc, "relativeSubscript")), (2, 1));
+    let mf = tree("MOVE 1 TO E2(C+1).", "MF");
+    assert_eq!((nodes_named(&mf, "subscript"), nodes_named(&mf, "relativeSubscript")), (1, 1));
 }
 
 /// `COLUMNS 1` of ISO 2002 in a report: Micro Focus does not reserve COLUMNS (HRLHLHARES01U005)

@@ -184,6 +184,10 @@ fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
     !word.is_empty() && words.accepts(&word)
 }
 
+/// The statements of the text manipulation stage which have literals: COPY and REPLACE. Where the
+/// period is their decimal point, the reading before the parse tells (crate::decimal_comma, T0462).
+const COPY_OR_REPLACE: [&str; 2] = ["copyStatement", "replaceStatement"];
+
 /// Rules of `CobolPreprocessingBaseGrammar`: `word` (private, the keyword
 /// parser) and `cobolWord`.
 pub fn define_cobol_preprocessing_base(b: &mut GrammarsBuilder, g: Gid, words: &Arc<CobolWords>) {
@@ -217,8 +221,16 @@ pub fn define_cobol_preprocessing_base(b: &mut GrammarsBuilder, g: Gid, words: &
     );
     // Whether DECIMAL-POINT IS COMMA is in force at what comes next, or is known not to be
     // (crate::decimal_comma); neither where it is not known, as in a copybook parsed by itself.
+    // In COPY and REPLACE statements and compiler directives it is the period (T0462), which the
+    // reading tells, and the preprocessor, which parses these statements by themselves.
     b.rule(g, "commaIsDecimalPoint", "commaIsDecimalPoint", Visibility::Private, true, native("commaIsDecimalPoint", |parse, _g| parse.decimal_point_is_comma() == Some(true)));
     b.rule(g, "periodIsDecimalPoint", "periodIsDecimalPoint", Visibility::Private, true, native("periodIsDecimalPoint", |parse, _g| parse.decimal_point_is_comma() == Some(false)));
+    // Whether this is in a COPY or REPLACE statement, whose literals GnuCOBOL takes as text (see
+    // unsigned_decimal of CobolPreprocessing.kg).
+    b.rule(g, "inCopyOrReplace", "inCopyOrReplace", Visibility::Private, true, native("inCopyOrReplace", |parse, _g| parse.innermost(&COPY_OR_REPLACE).is_some()));
+    // Whether a sign with digits right after it starts a literal right after a name, by the dialect
+    // (crate::decimal_comma::decimal_comma_of, T0462).
+    b.rule(g, "signStartsLiteral", "signStartsLiteral", Visibility::Private, true, native("signStartsLiteral", |parse, _g| parse.sign_starts_literal()));
     // Whether a comma right between two digits, as in 1,2, separates them here, by the dialect
     // (crate::decimal_comma::decimal_comma_of).
     b.rule(
@@ -292,6 +304,22 @@ pub fn define_sql_base(b: &mut GrammarsBuilder, g: Gid) {
 /// Rules of `CobolBaseGrammar`: `pictureString`, `levelNumber` and
 /// `commentEntry`. `exponent` and `inList` are not from there.
 pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
+    // Whether a minus sign comes right after the closing quote of a literal without a prefix, or
+    // with N, the national prefix: GnuCOBOL concatenates there (concatenatedLiteral of Cobol.kg,
+    // T0462). The prefix is a word right before the opening quote, a separate token.
+    b.rule(
+        g,
+        "minusAfterPlainQuote",
+        "minusAfterPlainQuote",
+        Visibility::Private,
+        true,
+        native("minusAfterPlainQuote", |parse, _g| {
+            let minus = parse.peek().is_some_and(|d| d.as_token().is_some_and(|t| t.text() == "-"));
+            let closed = parse.last_token().is_some_and(|t| t.has_tag(Tag::STRING));
+            let prefix = parse.token_before_last().filter(|t| !t.text().is_empty() && t.text().chars().all(|c| c.is_alphanumeric() || c == '_'));
+            minus && closed && prefix.is_none_or(|p| p.text().eq_ignore_ascii_case("N"))
+        }),
+    );
     b.simple_rule(
         g,
         "pictureString",

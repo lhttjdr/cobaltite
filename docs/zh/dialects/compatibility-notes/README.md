@@ -210,13 +210,42 @@ cobc 3.2，2026-12-23 用 `-std=default`、`mf`、`ibm`、`cobol85` 和 `acu` �
 | `ADD 1,5,3 TO A`，有 DECIMAL-POINT IS COMMA | 接受：加上 1,5 和 ,3（1,80） |
 | `ADD 1.5 TO A`、`ADD 1,5.3`、`ADD 1.5E+0`，有 DECIMAL-POINT IS COMMA | 拒绝：“unexpected .” |
 | 在有 DECIMAL-POINT IS COMMA 的程序所包含的程序中 `ADD 1,5 TO A`；在其 `END PROGRAM` 之后的下一个程序中 | 1,50；6.00 |
+| `DISPLAY 'A'- 'B'`、`"A"-'B'`、`'A'-X'42'`、`'A'-'B'-'C'`、`'A'-'B'&'C'`、`'A'&'B'-'C'`、`'A'-QUOTE` | 接受：AB、AB、AB、ABC、ABC、ABC 和 A" |
+| `DISPLAY 'A' -'B'`、`'A' - 'B'`、`X'41'-'B'`、`Z'A'-'B'`；`'A'-ZERO`、`'A'-N'B'` | 拒绝：语法错误；“only literals with the same category can be concatenated” |
+| `COMPUTE A = C*2`、`C/2`、`C**2`、`C*C`、`C +C`、`C *C`、`C* 2`、`C+ 2`、`C- 2`、`C -C`、`(C)*2`、`(C)+C` | 接受 |
+| `MOVE 'Q' TO E(C+1)`、`E(C +1)`、`E(C+C+1)`，E 为一维 | 拒绝：“'E' requires one subscript” |
+| `MOVE 'Q' TO E(C+ 1)`、`E(C + 1)`、`E(C+C)`；`E2(C+1)`，E2 为二维 | 接受；`E2(C, 1)` |
+| 对内容为 `ADD V TO A` 的副本 `COPY ... REPLACING V BY 1,5`、`BY 1.5`、`BY ,5`，有 DECIMAL-POINT IS COMMA | 作为文本接受：1,50；拒绝，因为 `ADD 1.5` 被拒绝；0,50 |
+| 同上但没有 DECIMAL-POINT IS COMMA；对 `ADD 1,5 TO A` 的 `REPLACING 1,5 BY 2,5`，没有和有该子句 | 作为文本接受：6.00、1.50 和 5.00；7.00 和 2,50 |
 
-尚未检查：
 
-- COPY、REPLACE 和编译器指令中的常量两种小数点都接受，而该子句并不适用于它们（ISO/IEC 1989:2002 12.2.6 通用规则 14 的注）（[todo](../../../todo.md#separators-of-literals)）。
-- cobc 3.2 把紧跟在闭引号之后的减号读成连接运算符（`'A'-'B'` 即 `AB`），语法没有这种运算符；`GC` 把 `DISPLAY 'A'-1` 当作两个常量接受，而 cobc 拒绝它。
-- cobc 3.2 把 `E(C+1)` 读成两个下标（报告“'E' requires one subscript”），而语法把它当作相对下标。
-- 紧跟在名字之后的二元运算符（如 `C+C` 或 `C+ 2`）不被报告，尽管 Micro Focus 和其他厂商也要求运算符之前有空格。
+COPY 语句中常量的小数点是句点，有 DECIMAL-POINT IS COMMA 时也一样（T0462）：在这样的程序中 `COPY ... REPLACING 1.5 BY 2` 被接受，`1,5` 在那里被报告。
+
+- ISO/IEC 1989:2002 12.2.6 通用规则 14 的注（p. 205）：该子句“is not processed until after the text manipulation stage of the compilation process and therefore does not impact literals specified in compiler directives, COPY statements, or REPLACE statements”。
+- Micro Focus：翻译含 COPY 语句的翻译组，逻辑上等于先处理所有 COPY 语句，再处理所得的翻译组（HRLHLHCOMP02，通用规则）。
+- 语句结束于其后有空格、且不在伪文本中的句点，或 RM/COBOL 的 END-COPY（p. 44）。由预处理器解析该语句时如此，由解析器解析（COPY 未展开）时也如此；程序其余部分照旧按该子句读取。
+- REPLACE 除伪文本外没有常量（ISO/IEC 1989:2002 7.1.3.1）。标准的编译器指令以句点读取数字（`Directives.kg` 的 `cdfNumber`），Micro Focus 的 `$IF` 的数字常量是零或正整数（HRLHLHCOMP0N，语法规则 2）。
+- `GC` 在那里两种小数点都接受，因为 cobc 3.2 把 `COPY ... REPLACING` 的常量当作文本（见上表）。
+- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `the_decimal_point_of_copy_and_directives_is_the_period`。
+
+`GC` 在紧跟于无前缀或前缀为 N 的常量的闭引号之后的减号处连接常量，与 cobc 3.2 相同（T0462）。其他方言没有这一点：减号在闭引号之后不是分隔符（HRLHLHCLANU904；ISO/IEC 1989:2002 8.3.2）。
+
+- 因此在 `GC` 中 `DISPLAY 'A'-'B'` 显示 AB，`'A'-'B'-'C'` 显示 ABC；`DISPLAY 'A'-1` 在程序降级时被拒绝，与含数字的连接表达式一样，而以前 `GC` 把它当作两个常量接受。
+- `'A' -'B'`、`X'41'-'B'` 和 `Z'A'-'B'` 被拒绝，与 cobc 相同（见上表）。
+- 未解决：`'A'- 'B'`，cobc 显示 AB。解析器把减号及其后的空格读成浮动常量续行标志（ISO/IEC 1989:2002 6.1.2 和 6.2.4），它结束该行（[todo](../../../todo.md#separators-of-literals)）。
+- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol`，`crates/cobaltite-interp/tests/programs.rs` 中的 `a_minus_sign_after_a_closing_quote_concatenates`，以及 `crates/cobaltite-java/tests/gnucobol.rs` 中的 `a_minus_sign_after_a_closing_quote`（Java 结果相同）。
+
+二元算术运算符前后都有空格，不论其旁边是什么；相对下标的运算符也一样（T0462）。严格模式在除 `GC` 外的所有方言中报告 `C+C`、`C+ 2`、`C +C`、`C*2`、`(C)*2` 和 `E(C+ 1)`。
+
+- ISO/IEC 1989:2002 8.7.1（p. 120）：运算符“shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis”；Micro Focus HRLHLPDF603S001；IBM Enterprise COBOL 6.4 Language Reference p. 267，相对下标见 p. 74：“The operators + and - must be preceded and followed by a space”；其他厂商的页见上文“符号后紧跟数字”一段。
+- cobc 3.2 全部接受（见上表），所以 `GC` 接受它们。未解决：`GC` 拒绝 `C- 2`，因为解析器在那里读出单词 `C-`（[todo](../../../todo.md#separators-of-literals)）。
+- 测试：`an_arithmetic_operator_has_a_space_before_and_after_it`。
+
+对 `GC`，紧跟在名字之后的符号加数字开始一个常量，所以 `E(C+1)` 有 `C` 和 `+1` 两个下标，与 cobc 3.2 的读法相同（T0462）。
+
+- 由方言决定，命令行和后端都按方言解析：一维表因此被拒绝（“E needs 1 subscripts, not 2”），二维表的 `E2(C+1)` 即 `E2(C, 1)`。`E(C+ 1)` 在那里是相对下标，与 cobc 相同。
+- 其他方言以及不指定方言的解析把它当作相对下标，严格模式报告缺少的空格。
+- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_sign_with_digits_after_a_name_is_a_subscript_for_gnucobol` 和 `crates/cobaltite-interp/tests/programs.rs` 中的 `a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol`。
 
 ## 注 24：GOBACK 的 GIVING 和 RETURNING 之后可写什么
 

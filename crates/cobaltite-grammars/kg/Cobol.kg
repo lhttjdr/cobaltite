@@ -8795,8 +8795,15 @@ end
 
 # [MF] With a data name, of the standard of 1985 (GUID-651DDF89); dialects.rs tells an index name
 # from a data name.
+# The operator has a space before and after it: "The operators + and - must be preceded and followed
+# by a space" ([IBM] Enterprise COBOL 6.4 Language Reference, Relative subscripting, p. 74); [MF] the
+# operator + or - (HRLHLHCLANU045F003) is no separator (HRLHLHCLANU904), so I+1 is one
+# character-string; ISO/IEC 1989:2002 8.7.1 for a data-name, which is an arithmetic expression there
+# (8.4.1.2.1). [GnuCOBOL] A sign with digits right after it is a literal, so E(C+1) has two subscripts
+# (signStartsLiteral); cobc 3.2 takes E(C+ 1) as a relative subscript (measured 2026-12-25; T0462).
 def relativeSubscript =
-    identifier (%not signOfNext) ('+' | '-') integer
+    identifier (%not signOfNext) (%not (signStartsLiteral signedNumber))
+    spaceAroundOperator ('+' | '-') spaceAroundOperator integer
 end
 
 # [MF] Of the standard of 1985 (HRLHLHCLANU045F006 of Enterprise Developer 11.0).
@@ -8884,10 +8891,27 @@ hiding def expression =
       ( %at %not signedNumber
       | %except(IBM ILE MF GC ACU RM FUJITSU HITACHI TANDEM ISO) %at signedNumber
       )
-      ( add:      %except(STDNUC2) '+' term
-      | subtract: %except(STDNUC2) '-' term
+      spaceAroundOperator
+      ( add:      %except(STDNUC2) '+' spaceAroundOperator term
+      | subtract: %except(STDNUC2) '-' spaceAroundOperator term
       )
     )*
+end
+
+# A binary arithmetic operator has a space before and after it, whatever comes before or after it:
+# "They are represented by specific characters that shall be preceded by a space and followed by a
+# space except that no space is required between a left parenthesis and a unary operator or between
+# a unary operator and a left parenthesis" (ISO/IEC 1989:2002 8.7.1, p. 120); [MF] Arithmetic
+# Operators, HRLHLPDF603S001 ("前後を空白で区切る", Enterprise Developer 11.0); [IBM] Enterprise
+# COBOL 6.4 Language Reference, chapter 27, Arithmetic operators (p. 267); [ACU] p. 6-6; [RM] p. 205;
+# [Fujitsu] p. 242; [ILE] p. 228; [Tandem] p. 274 (the pages at signedNumber). So C+C, C+ 2, C +C,
+# C*2 and (C)*2 are reported (T0462). [GnuCOBOL] cobc 3.2 takes C*2, C/2, C**2, C*C, C+C, C +C, C *C,
+# C* 2, C+ 2, C- 2, (C)*2 and (C)+C (measured 2026-12-25 with -std=default). [Hitachi] ISO/IEC
+# 1989:2002, as at delimited of CobolPreprocessing.kg.
+private def spaceAroundOperator =
+    ( spaced
+    | %only(GC) %at %not spaced
+    )
 end
 
 # A sign with digits right after it is no operator: a binary operator has a space after it, so +2 in
@@ -8906,13 +8930,15 @@ end
 
 hiding def term =
     factor 
-    ( multiply : %except(STDNUC2) '*' factor
-    | divide   : %except(STDNUC2) '/' factor
+    ( spaceAroundOperator
+      ( multiply : %except(STDNUC2) '*' spaceAroundOperator factor
+      | divide   : %except(STDNUC2) '/' spaceAroundOperator factor
+      )
     )*
 end
 
 hiding def factor =
-    base (power: %except(STDNUC2) ('*' ++ '*' | %except(IBM ILE TANDEM MF ISO) '^') base)* 
+    base (spaceAroundOperator (power: %except(STDNUC2) ('*' ++ '*' | %except(IBM ILE TANDEM MF ISO) '^') spaceAroundOperator base))* 
 end
 
 hiding def base =
@@ -9684,8 +9710,15 @@ def concatenatedLiteral = %except(IBM ILE TANDEM ACU ISO<2002 FLAGOSVS FLAGDOSVS
     # [RM] & is no separator (RM/COBOL 12 Language Reference Manual, Separators, p. 6, 7, and
     # Concatenation Expressions, p. 27). [GnuCOBOL] cobc 3.2 takes 'A'&'B', 'A' &'B' and 'A'& 'B'
     # (measured 2026-12-23). [Hitachi] ISO/IEC 1989:2002, as at delimited of CobolPreprocessing.kg.
+    # [GnuCOBOL] A minus sign right after the closing quote of a literal without a prefix, or with N,
+    # concatenates too: cobc 3.2 displays AB for DISPLAY 'A'-'B', 'A'- 'B', "A"-'B' and 'A'-X'42',
+    # ABC for 'A'-'B'-'C', 'A'-'B'&'C' and 'A'&'B'-'C', and A" for 'A'-QUOTE; it refuses 'A' -'B',
+    # 'A' - 'B', X'41'-'B' and Z'A'-'B' (syntax errors), and 'A'-1, 'A'-ZERO and 'A'-N'B' ("only
+    # literals with the same category can be concatenated"), as a concatenation expression is
+    # refused when it is lowered with a number (measured 2026-12-25; T0462). No other dialect has it.
     ( spaced '&' spaced
     | %only(GC) '&'
+    | %only(GC) minusAfterPlainQuote '-'
     )
     ( literalValue
     | (%not ('TYPE' | 'NEW' | 'SIZE' | 'TABLE')) constant (%not ('(' | '[' | IN | OF | ':' ++ ':'))

@@ -34,15 +34,25 @@ use crate::dialects::Dialect;
 ///   otherwise. Without a dialect it is the same, as it was before T0341.
 /// - [GnuCOBOL] cobc 3.2 takes it as a separator anywhere: `ADD 1,2 TO A` adds 1 and 2 (measured
 ///   2026-12-23).
+///
+/// And whether a sign with digits right after it starts a literal right after a name
+/// ([`DecimalComma::sign_starts_literal`], T0462): only for GnuCOBOL, as cobc 3.2 reads `E(C+1)` as
+/// the two subscripts `C` and `+1` ("'E' requires one subscript"; `E2(C+1)` of a table of two
+/// dimensions is `E2(C, 1)`), but `E(C+ 1)` and `E(C + 1)` as relative subscripts (measured
+/// 2026-12-25). The others have a relative subscript there, whose operator needs a space before and
+/// after it ([IBM] Enterprise COBOL 6.4 Language Reference, Relative subscripting, p. 74), which
+/// strict mode reports (`relativeSubscript` in `Cobol.kg`).
 pub fn decimal_comma_of(dialect: Option<Dialect>) -> impl FnOnce(&[Data]) -> DecimalComma {
     let comma_between_digits = match dialect.map(|d| d.name) {
         Some("GC") => CommaBetweenDigits::Separates,
         Some("MF") | None => CommaBetweenDigits::SeparatesSubscripts,
         Some(_) => CommaBetweenDigits::Refused,
     };
+    let sign_starts_literal = dialect.is_some_and(|d| d.name == "GC");
     move |source| {
         let mut found = decimal_comma(source);
         found.comma_between_digits = comma_between_digits;
+        found.sign_starts_literal = sign_starts_literal;
         found
     }
 }
@@ -136,6 +146,11 @@ pub fn decimal_comma(source: &[Data]) -> DecimalComma {
         points.push(point);
     }
     let mut found = DecimalComma::default();
+    if points.iter().all(|p| *p == DecimalPoint::Period) {
+        return found;
+    }
+    let manipulated = text_manipulation(source, &pieces);
+    let mut manipulated = manipulated.iter().peekable();
     let mut next = 0;
     let mut point = DecimalPoint::Period;
     for (i, d) in source.iter().enumerate() {
@@ -143,11 +158,59 @@ pub fn decimal_comma(source: &[Data]) -> DecimalComma {
             point = starts[next].1.map_or(DecimalPoint::Period, |p| points[p]);
             next += 1;
         }
-        if let Some(t) = d.as_token() {
+        while manipulated.next_if(|r| r.1 < i).is_some() {}
+        let in_statement = manipulated.peek().is_some_and(|r| r.0 <= i);
+        if let Some(t) = d.as_token().filter(|_| !in_statement) {
             found.add_token(t, point);
         }
     }
     found
+}
+
+/// The items, first and last, of the statements of the text manipulation stage, in order: COPY and
+/// REPLACE statements, to their period (one with a space after it, outside of pseudo-text) or the
+/// END-COPY or END-REPLACE of RM/COBOL (pp. 44, 48 of its Language Reference Manual). The period is
+/// the decimal point of their literals, as DECIMAL-POINT IS COMMA "is not processed until after the
+/// text manipulation stage of the compilation process and therefore does not impact literals
+/// specified in compiler directives, COPY statements, or REPLACE statements" (ISO/IEC 1989:2002
+/// 12.2.6, the note to general rule 14, p. 205; T0462); [MF] translating a compilation group which
+/// has COPY statements is logically the same as processing all of them first and then the
+/// compilation group which results (HRLHLHCOMP02, general rules, Enterprise Developer 11.0).
+/// Compiler directives need nothing here: those of the standard (`>>`) are no program text, and
+/// `Directives.kg` takes their numbers with a period only (`cdfNumber`); a numeric literal of `$IF` of
+/// Micro Focus is zero or a positive integer (HRLHLHCOMP0N, syntax rule 2).
+fn text_manipulation(source: &[Data], pieces: &[(String, usize)]) -> Vec<(usize, usize)> {
+    let ends_statement = |i: usize| source.get(i + 1).and_then(Data::as_token).is_none_or(|t| !is_text(t));
+    let mut ranges = Vec::new();
+    // In pseudo-text, which ==, two adjacent equal signs, opens and closes.
+    let mut pseudo = false;
+    let mut open: Option<usize> = None;
+    let mut k = 0;
+    while k < pieces.len() {
+        let (piece, at) = (&pieces[k].0, pieces[k].1);
+        let next = pieces.get(k + 1);
+        if piece == "=" && next.is_some_and(|(p, a)| p == "=" && *a == at + 1) {
+            pseudo = !pseudo;
+            k += 2;
+            continue;
+        }
+        if !pseudo {
+            match (open, piece.as_str()) {
+                (None, "COPY" | "REPLACE") => open = Some(at),
+                (Some(start), ".") if ends_statement(at) => {
+                    ranges.push((start, at));
+                    open = None;
+                }
+                (Some(start), "END-COPY" | "END-REPLACE") => {
+                    ranges.push((start, at));
+                    open = None;
+                }
+                _ => {}
+            }
+        }
+        k += 1;
+    }
+    ranges
 }
 
 fn is_text(t: &cobaltite_core::data::TokenRef) -> bool {
