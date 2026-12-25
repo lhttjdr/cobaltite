@@ -75,6 +75,10 @@ const NOT_YET: &[(&str, &str)] = &[
     ),
     ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    (
+        "varraw_rest_is_not_known_usq078_4_8",
+        "USQ078: Java checks the marks of bytes which are not known by whole fields (`Cobol.Area.text`, ledger T0326), so it refuses the statement which leaves the rest of a VARRAW not known, as a compiled program does (`CobolSql.varrawRest`; apps/cobaltite-cli/tests/oracle-refused/varraw-rest), instead of ending where the program uses those bytes",
+    ),
     ("a_first_byte_before_sent_blanks_for_the_interpreter_4_23", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     (
         "oraca_groups_with_orastxtc_not_known_8_22",

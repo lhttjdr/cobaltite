@@ -256,6 +256,10 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("lobtab", "with the database", "host tables of locators of LOBs"),
     // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/translation/java.md).
     ("ansinat", "with the database", "whose OCTET_LENGTH in bytes"),
+    // A CHARF of more than 32766 characters, which the JDBC driver does not take by setFixedCHAR (ORA-17157,
+    // `the_text_binds_of_the_jdbc_driver_ora_17157`), refused before it is bound; with the answers Java does what run does
+    // (docs/translation/java.md, T0544, T0551).
+    ("indminus2-long", "with the database", "not supported in Java yet: the CHARF text of the bind variable 1 has 32768 characters"),
     // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
     // driver gives no key for DELETE (docs/translation/java.md, "A database through JDBC").
     ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),
@@ -466,6 +470,7 @@ const REFUSED_ALSO_IN_JAVA: &[&str] = &[
     "sqltext-other-set",
     "twocodes",
     "twocodes2",
+    "varraw-rest",
 ];
 
 /// The program translated to Java and run with the database: what it did, or why it did not run.
@@ -3821,4 +3826,113 @@ fn parse_error_offset_without_offset_8_3_3_4_usq076() {
             assert!(refused.stdout.is_empty() && errors.contains(place) && errors.contains(&refusal(None)), "{name}: java: {}", shown(&refused));
         }
     }
+}
+
+/// T0551 with T0544: how the Oracle JDBC driver (ojdbc11 of `jdbc::ojdbc`) binds a long text, by each way Java could bind it, at
+/// Oracle Database Free: setString, setCHAR (the bytes of AL32UTF8, `setChars`), setNString, setCharacterStream and setFixedCHAR (CHARF), for 32765 to
+/// 40000 characters of ASCII, in SQL (LENGTH of the bind), into a LONG and a CLOB column, and in a block of PL/SQL. Each line is
+/// the length, the way, and what each place gave: the length the database saw, or the code of the error (ORA-17157: "setString can
+/// only process strings of less than 32766 characters", only by setFixedCHAR, above 32766). Java binds a text by setString or
+/// setCHAR, and a CHARF outside PL/SQL by setFixedCHAR (`CobolDatabase.bind`), whose limit it refuses before sending.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn the_text_binds_of_the_jdbc_driver_ora_17157() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jdbclong-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let probe = r#"import java.sql.*;
+import oracle.jdbc.*;
+import oracle.sql.*;
+
+public class JdbcLong {
+    interface Way { void bind(PreparedStatement p, int i, String v) throws SQLException; }
+
+    static String tried(Connection c, String sql, boolean call, Way w, String v, String read) {
+        try (PreparedStatement p = call ? c.prepareCall(sql) : c.prepareStatement(sql)) {
+            if (call) {
+                ((CallableStatement) p).registerOutParameter(1, Types.NUMERIC);
+                w.bind(p, 2, v);
+                p.execute();
+                return "" + ((CallableStatement) p).getLong(1);
+            }
+            w.bind(p, 1, v);
+            if (read == null) {
+                try (ResultSet r = p.executeQuery()) { r.next(); return "" + r.getLong(1); }
+            }
+            p.execute();
+            try (Statement s = c.createStatement(); ResultSet r = s.executeQuery(read)) { r.next(); return "" + r.getLong(1); }
+        } catch (SQLException e) {
+            return "ORA-" + e.getErrorCode();
+        } finally {
+            try (Statement s = c.createStatement()) { s.execute("DELETE FROM CBL_JDBCLONG"); s.execute("DELETE FROM CBL_JDBCCLOB"); } catch (SQLException e) { }
+        }
+    }
+
+    public static void main(String[] a) throws Exception {
+        Connection c = DriverManager.getConnection("jdbc:oracle:thin:@" + a[0], a[1], a[2]);
+        try (Statement s = c.createStatement()) {
+            try { s.execute("DROP TABLE CBL_JDBCLONG"); } catch (SQLException e) { }
+            try { s.execute("DROP TABLE CBL_JDBCCLOB"); } catch (SQLException e) { }
+            s.execute("CREATE TABLE CBL_JDBCLONG (L LONG)");
+            s.execute("CREATE TABLE CBL_JDBCCLOB (C CLOB)");
+        }
+        CharacterSet set = CharacterSet.make(CharacterSet.AL32UTF8_CHARSET);
+        String[] names = {"setString", "setCHAR", "setNString", "setCharacterStream", "setFixedCHAR"};
+        Way[] ways = {
+            (p, i, v) -> p.setString(i, v),
+            (p, i, v) -> ((OraclePreparedStatement) p).setCHAR(i, new CHAR(v.getBytes(java.nio.charset.StandardCharsets.UTF_8), set)),
+            (p, i, v) -> p.setNString(i, v),
+            (p, i, v) -> p.setCharacterStream(i, new java.io.StringReader(v), v.length()),
+            (p, i, v) -> ((OraclePreparedStatement) p).setFixedCHAR(i, v),
+        };
+        for (int n : new int[] {32765, 32766, 32767, 40000}) {
+            String v = "a".repeat(n);
+            for (int w = 0; w < ways.length; w++) {
+                System.out.println(n + " " + names[w]
+                        + " sql " + tried(c, "SELECT LENGTH(?) FROM DUAL", false, ways[w], v, null)
+                        + " long " + tried(c, "INSERT INTO CBL_JDBCLONG VALUES (?)", false, ways[w], v, "SELECT COUNT(*) FROM CBL_JDBCLONG")
+                        + " clob " + tried(c, "INSERT INTO CBL_JDBCCLOB VALUES (?)", false, ways[w], v, "SELECT DBMS_LOB.GETLENGTH(C) FROM CBL_JDBCCLOB")
+                        + " block " + tried(c, "BEGIN ? := LENGTH(?); END;", true, ways[w], v, null));
+            }
+        }
+        try (Statement s = c.createStatement()) {
+            s.execute("DROP TABLE CBL_JDBCLONG");
+            s.execute("DROP TABLE CBL_JDBCCLOB");
+        }
+        c.close();
+    }
+}
+"#;
+    fs::write(work.join("JdbcLong.java"), probe).unwrap();
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcLong.java")).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", shown(&made));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let classpath = format!("{}{separator}{}", work.display(), ojdbc().display());
+    let ran = Command::new("java").arg("-cp").arg(&classpath).args(["JdbcLong", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
+    // ORA-1460 (unimplemented or unreasonable conversion) in SQL beyond the 32767 bytes of a VARCHAR2; ORA-1401 and ORA-22835 for
+    // an NVARCHAR2 into a LONG. ORA-17157 only for setFixedCHAR, above 32766 characters.
+    let expected = [
+        "32765 setString sql 32765 long 1 clob 32765 block 32765",
+        "32765 setCHAR sql 32765 long 1 clob 32765 block 32765",
+        "32765 setNString sql ORA-1460 long 1 clob 32765 block 32765",
+        "32765 setCharacterStream sql 32765 long 1 clob 32765 block 32765",
+        "32765 setFixedCHAR sql 32765 long 1 clob 32765 block 32765",
+        "32766 setString sql 32766 long 1 clob 32766 block 32766",
+        "32766 setCHAR sql 32766 long 1 clob 32766 block 32766",
+        "32766 setNString sql ORA-1460 long ORA-1401 clob 32766 block 32766",
+        "32766 setCharacterStream sql 32766 long 1 clob 32766 block 32766",
+        "32766 setFixedCHAR sql 32766 long 1 clob 32766 block 32766",
+        "32767 setString sql 32767 long 1 clob 32767 block 32767",
+        "32767 setCHAR sql 32767 long 1 clob 32767 block 32767",
+        "32767 setNString sql 32767 long ORA-22835 clob 32767 block 32767",
+        "32767 setCharacterStream sql 32767 long 1 clob 32767 block 32767",
+        "32767 setFixedCHAR sql ORA-17157 long ORA-17157 clob ORA-17157 block ORA-17157",
+        "40000 setString sql ORA-1460 long 1 clob 40000 block 40000",
+        "40000 setCHAR sql ORA-1460 long 1 clob 40000 block ORA-1460",
+        "40000 setNString sql 40000 long ORA-22835 clob 40000 block 40000",
+        "40000 setCharacterStream sql ORA-1460 long 1 clob 40000 block 40000",
+        "40000 setFixedCHAR sql ORA-17157 long ORA-17157 clob ORA-17157 block ORA-17157",
+    ];
+    assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\n{}\n--- errors\n", expected.join("\n")));
+    let _ = fs::remove_dir_all(&work);
 }

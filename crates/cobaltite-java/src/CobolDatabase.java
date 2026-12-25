@@ -4521,6 +4521,16 @@ final class CobolDatabase {
                     if (set != null && set >= 0) {
                         setChars(statement, i, b.sent, set);
                     } else if (fixed) {
+                        if (b.value.length() > 32766) {
+                            // The driver fails a fixed CHAR of more than 32766 characters: "ORA-17157: setString can only process
+                            // strings of less than 32766 characters", measured with ojdbc11 at Oracle Database Free for setFixedCHAR
+                            // at 32767 and 40000 characters in SQL, into a LONG or a CLOB and in a block, while setString and setCHAR
+                            // bind 40000 (cli tests/oracle.rs, `the_text_binds_of_the_jdbc_driver_ora_17157`, T0551; T0544,
+                            // tests/oracle/indminus2-long.cbl, where ODPI-C binds the CHARF to a LONG column). Refused before the
+                            // statement goes, not as an error of the database.
+                            throw Failed.refused("not supported in Java yet: the CHARF text of the bind variable " + i + " has " + b.value.length()
+                                    + " characters, and the Oracle JDBC driver binds a fixed CHAR (setFixedCHAR) only of up to 32766 (ORA-17157)");
+                        }
                         oracle(statement, "setFixedCHAR", new Class<?>[] {int.class, String.class}, i, b.value);
                     } else {
                         statement.setString(i, b.value);

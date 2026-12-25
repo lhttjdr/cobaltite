@@ -182,6 +182,10 @@ impl Memory for Storage<'_> {
         Err(Wrong::Text(format!("not supported in a compiled program: {} would not be known, as it comes from {why}", self.name(p))))
     }
 
+    fn not_known_part(&mut self, p: &Spot, _offset: usize, _length: usize, why: &str) -> Result<(), Wrong> {
+        self.not_known(p, why)
+    }
+
     fn hexadecimal(&self, p: &Spot) -> Result<Decimal, Wrong> {
         if let Spot::Given { index, occurrence } = p {
             let (ptr, len) = self.located(*index, *occurrence, false);
