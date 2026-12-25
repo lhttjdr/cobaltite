@@ -96,7 +96,8 @@
            EXEC SQL LOB DESCRIBE :CL GET CHUNKSIZE INTO :N1 END-EXEC.
            MOVE N1 TO SHOWN-N.
            DISPLAY "CHUNK" SHOWN-N.
-      * A locator which SELECT got without FOR UPDATE can be written.
+      * A locator which SELECT got without FOR UPDATE can be written:
+      * the SELECT ... FOR UPDATE above locked its row (T0508, T0524).
            EXEC SQL SELECT C INTO :C2 FROM CBL_LE WHERE K = 1 END-EXEC.
            MOVE "Z" TO BUF. MOVE 1 TO AMT. MOVE 1 TO OFF.
            EXEC SQL LOB WRITE :AMT FROM :BUF INTO :C2 AT :OFF

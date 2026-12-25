@@ -668,8 +668,49 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
     | COPY，数量 2，目标是不带 FOR UPDATE 取得的定位符，在对其行执行 SELECT ... FOR UPDATE 或 UPDATE 之后，无论在取得定位符之前还是之后 | 不报错，已复制 |
     | 同上，但 SELECT ... FOR UPDATE 的是另一行 | ORA-22920 |
 
-  - 所以打开模式先于加锁，未打开的 BFILE 先于两者；以 READ ONLY 打开的临时 LOB 是另一个错误，排在最前。锁是写 LOB 时该行的锁，不管事务中哪个语句加的；应答只知道取得定位符的语句，所以在另一个可能给行加锁的语句之后，在所有级别拒绝；只知道部分文本的动态语句也一样，并且按运行时上下文分别记录，因为每个上下文有自己的连接（12-6）。应答在 `measured` 下采用 ORA-22294、ORA-22920 和 ORA-24823，源已无剩余时也一样：手册只说到达源的末尾不是错误（13-10、13-14），而打开模式和锁仍是错误（13-15、13-5）。
-  - 另外观察到但未采用：对行未加锁的 LOB 在没有事务时 OPEN READ WRITE，在 OPEN 时就给出 ORA-22292；LOADFROMFILE 超过文件剩余量时给出 ORA-22993 和 ORA-22994，而带数据库的 `run` 先取长度，只发送剩余的部分（13-14）。
+  - 所以打开模式先于加锁，未打开的 BFILE 先于两者；以 READ ONLY 打开的临时 LOB 是另一个错误，排在最前。锁是写 LOB 时该行的锁，不管事务中哪个语句加的；应答只知道取得定位符的语句，所以在另一个可能给行加锁的语句之后，在所有级别拒绝；只知道部分文本的动态语句也一样，并且按运行时上下文分别记录，因为每个上下文有自己的连接（12-6）。应答在 `measured` 下采用 ORA-22294、ORA-22920 和 ORA-24823，COPY 在源已无剩余时也一样（从文件末尾之后执行 LOAD FROM FILE 先给出 ORA-22994，T0524）：手册只说到达源的末尾不是错误（13-10、13-14），而打开模式和锁仍是错误（13-15、13-5）。
+  - 另外观察到：LOADFROMFILE 超过文件剩余量时给出 ORA-22993 和 ORA-22994，而带数据库的 `run` 先取长度，只发送剩余的部分（13-14）；ORA-22994 在 T0524 中采用（见下）。
+- **从源末尾之后的偏移量开始时的 ORA-22994，T0524（2026-12-25）**：源偏移量在源末尾之后的 LOB COPY 和 LOAD FROM FILE。Database Error Messages 连同原因给出了这个错误，所以它不是点；此前应答不复制任何内容（但在目标偏移量之前写填充），带数据库的 `run` 什么也不发送。
+  - Database Error Messages 19（E95938-07）84-38：ORA-22994 "source offset is beyond the end of the source LOB"，原因 "The source offset for a LOB COPY or LOB LOADFROMFILE is beyond the end of the source LOB"。不采用 ORA-22993（原因 2："the end of the source LOB/FILE value was reached before the specified input amount was copied/loaded"）：Pro\*COBOL Programmer's Guide 10.2 的 13-10 和 13-14 说此时 COPY 和 LOAD 停止且不报错。
+  - PL/SQL Packages and Types Reference 19 DBMS_LOB：COPY（GUID-092C14BA）"It is not an error to specify an amount that exceeds the length of the data in the source LOB"；LOADFROMFILE（GUID-25F5EE35）"There is an error if the input amount plus offset exceeds the length of the data in the BFILE"。两者都没有提到偏移量越过末尾的情形。
+  - 在 Oracle Database Free 23.26.4 上实测（task 容器，SQL\*Plus，目标是 FOR UPDATE 锁定的行，每个情形都回滚）：
+
+    | 调用 | 结果 |
+    | --- | --- |
+    | COPY，数量 2，从 XYZ 的偏移量 4 或 20，到 ABCDE 的偏移量 3 或 10 | ORA-22994；不变 |
+    | COPY，数量 2，从空 CLOB 或 BLOB 的偏移量 1，到偏移量 10 或 3 | 无错误；长度 5，无填充 |
+    | COPY，数量 2，从空 CLOB 的偏移量 2 | ORA-22994 |
+    | COPY，数量 5，从 XYZ 的偏移量 2，到偏移量 10 | 无错误；`ABCDE    YZ`，BLOB 为零字节 |
+    | COPY，数量 9，从 XYZ 的偏移量 3，到偏移量 10 | 无错误；长度 10 |
+    | COPY，数量 2，从偏移量 20，目标行未加锁 | ORA-22920 |
+    | COPY，数量 2，从偏移量 20，到临时 CLOB；以 READ ONLY 打开时 | ORA-22994；ORA-24823 |
+    | LOADFROMFILE，数量 2，从 HELLO 的偏移量 6，已打开 | ORA-22994 |
+    | LOADFROMFILE，数量 2，从空文件的偏移量 1 或 2 | ORA-22994 |
+    | LOADFROMFILE，数量 2，从偏移量 6，BFILE 未打开 | ORA-22289 |
+    | LOADFROMFILE，数量 2，从偏移量 6 或 20，到以 READ ONLY 打开的临时 LOB，BFILE 打开与否 | ORA-24823 |
+
+  - 所以 COPY 先检查目标的模式和锁，LOADFROMFILE 先检查源（T0508：目标以 READ ONLY 打开或行未加锁时也是 ORA-22994）。应答在这些位置给出 ORA-22994，带数据库的 `run` 原样发送 COPY，没有剩余时以所要求的数量发送 LOADFROMFILE。
+- **OPEN READ WRITE 时的 ORA-22292，T0523（2026-12-25）**：对行未加锁的表的 LOB 执行 OPEN READ WRITE。Database Error Messages 连同原因给出了这个错误，所以它不是点：应答与数据库一样给出它。
+  - Database Error Messages 19（E95938-07）84-11，以及 10.2 的 14-43：ORA-22292 "Cannot open a LOB in read-write mode without a transaction"，原因 "An attempt was made to open a LOB in read-write mode before a transaction was started"，对策 "issuing a SQL DML or SELECT FOR UPDATE command"；"Opening the LOB in read-only mode does not require a transaction"。
+  - Pro\*COBOL Programmer's Guide 10.2 的 13-14（OPEN）和 PL/SQL Packages and Types Reference 19 DBMS_LOB 的 OPEN（GUID-28A86576）没有给出它。
+  - 在 Oracle Database Free 23.26.4 上实测（task 容器，在 SQL\*Plus 中执行 DBMS_LOB 块，OPEN 前显示 DBMS_TRANSACTION.LOCAL_TRANSACTION_ID，每个情形都回滚）；除非另行说明，定位器都是不带 FOR UPDATE 取得的：
+
+    | OPEN READ WRITE 之前 | 事务 ID | 结果 |
+    | --- | --- | --- |
+    | 什么都没有；CLOB 和 BLOB | 无 | ORA-22292 "cannot open a LOB in read/write mode without a transaction" |
+    | UPDATE 另一张表的一行 | 有 | 打开；之后对它 COPY 给出 ORA-22920 |
+    | 对另一行 SELECT ... FOR UPDATE | 有 | 打开 |
+    | 对其所在行 SELECT ... FOR UPDATE（即取得定位器的语句） | 有 | 打开 |
+    | SAVEPOINT | 有 | ORA-22292 |
+    | 没有更新任何行的 UPDATE | 有 | ORA-22292 |
+    | LOCK TABLE ... IN ROW SHARE MODE | 有 | ORA-22292 |
+    | SET TRANSACTION READ ONLY | 有 | ORA-22292 |
+    | 失败的 INSERT（ORA-00001） | 无 | ORA-22292 |
+    | UPDATE 一行后 CREATE TABLE 和 DROP TABLE | 无 | ORA-22292 |
+    | CREATETEMPORARY、对其 OPEN READ WRITE 和 WRITEAPPEND | 无 | 临时 LOB 打开；之后 ORA-22292 |
+    | 对同一 LOB 先 OPEN READ ONLY | 无 | ORA-22292，先于 ORA-22293 |
+
+  - 所以消息所说的事务是修改过或锁定过某行的事务。自事务结束以来没有可能锁行的语句时（`lob::cannot_lock`，T0508），应答知道没有这样的事务，并在此给出 ORA-22292；在可能锁行的语句之后，在所有级别拒绝。
 - **`USQ070`，T0518（2026-12-25）**：`EXEC SQL VAR ... IS RAW` 或 `LONG RAW` 的定长宿主变量从字节数更少的 RAW 或文本（例如 VARCHAR2 列给出的）得到什么。没有页面说明，所以它是点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)），在所有级别拒绝：填写宿主变量的是 SQLLIB，Oracle Database Free 无法为此实测。
   - 检索：Pro*COBOL Programmer's Guide 10.2，4-6（RAW 和 LONG RAW 是“fixed-length binary data”）、4-8（VARRAW）、4-31 的 Table 4-9、4-18（“Fetching Truncated Values”）和 4-19（指示变量的值），都只讲更长的值；23，4.1.2.15（RAW）和 4.1.2.22（VARRAW）；OCI Programmer's Guide 19c，Data Types（RAW、VARRAW：没有讲输出的填充）。
   - 同样这些页面已规定、因而不是点的：更长的 RAW 被截断，不报错而给出警告，指示变量得到其长度（4-18、4-19；DBMS=V7 或 V8 时见 7-4）。

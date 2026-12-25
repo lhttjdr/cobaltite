@@ -350,8 +350,11 @@ What Oracle Database Free 23 did through the `oracle` crate (OCI):
   into a LOB opened READ ONLY or of a row not locked, and FILE CLOSE ALL in a session in which no BFILE was opened
   ORA-22289, as DBMS_LOB documents; the answers give the same ([LOBs](sql.md#lobs-of-procobol)). Test:
   `lob_points_measured_usq006_usq007_usq008`.
-- A locator which `SELECT` got without `FOR UPDATE` can be written: the database does not ask for the lock
-  which the manual says is needed (13-5). The answers refuse such a write. Test: tests/oracle/loberr.
+- A locator which `SELECT` got without `FOR UPDATE` could be written because an earlier `SELECT ... FOR UPDATE` of
+  the same transaction had locked its row: the database looks at the lock of the row when the LOB is written,
+  whichever statement took it, and gives ORA-22920 when none did (13-5; measured, T0508). The answers know only the
+  statement which got the locator, so they refuse such a write. Tests: tests/oracle/loberr,
+  `lob_points_measured_usq060_usq061`.
 - The chunk size of a CLOB of a table was 8060. Test: tests/oracle/loberr.
 - A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value. Test: tests/oracle/loberr.
 - An empty NCLOB, which `ALLOCATE` gives, is `CAST(EMPTY_CLOB() AS NCLOB)`: `TO_NCLOB(EMPTY_CLOB())` is a

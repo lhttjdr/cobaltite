@@ -664,8 +664,49 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
     | COPY, amount 2, into a locator got without FOR UPDATE, after a SELECT ... FOR UPDATE or an UPDATE of its row, before or after the locator was got | no error, copied |
     | the same after a SELECT ... FOR UPDATE of another row | ORA-22920 |
 
-  - So the mode comes before the lock, and an unopened BFILE before both; a temporary LOB opened READ ONLY is another error, which comes first. The lock is that of the row when the LOB is written, whichever statement of the transaction took it; the answers know the statement which got the locator only, so after another statement which may have locked rows they refuse at every level; so does a dynamic statement of which only part of the text is known, and this is kept for each runtime context, which has its own connection (12-6). The answers take ORA-22294, ORA-22920 and ORA-24823 at `measured`, also with nothing left of the source: the guide says only that reaching the end of the source is no error (13-10, 13-14), while the mode and the lock are still errors (13-15, 13-5).
-  - Also seen, not taken: OPEN READ WRITE of a LOB whose row is not locked, with no transaction, gave ORA-22292 at the OPEN; LOADFROMFILE of more than is left of the file gave ORA-22993 and ORA-22994, where `run` with a database asks the length first and sends only what is left (13-14).
+  - So the mode comes before the lock, and an unopened BFILE before both; a temporary LOB opened READ ONLY is another error, which comes first. The lock is that of the row when the LOB is written, whichever statement of the transaction took it; the answers know the statement which got the locator only, so after another statement which may have locked rows they refuse at every level; so does a dynamic statement of which only part of the text is known, and this is kept for each runtime context, which has its own connection (12-6). The answers take ORA-22294, ORA-22920 and ORA-24823 at `measured`, for COPY also with nothing left of the source (LOAD FROM FILE from after the end of the file gives ORA-22994 first, T0524): the guide says only that reaching the end of the source is no error (13-10, 13-14), while the mode and the lock are still errors (13-15, 13-5).
+  - Also seen: LOADFROMFILE of more than is left of the file gave ORA-22993 and ORA-22994, where `run` with a database asks the length first and sends only what is left (13-14); ORA-22994 is taken in T0524 (below).
+- **ORA-22994 from an offset after the end of the source, T0524 (2026-12-25)**: LOB COPY and LOAD FROM FILE whose source offset is after the end of the source. The Database Error Messages name the error with its cause, so it is no point; the answers had copied nothing (with fillers up to the offset of the target) and `run` with a database had sent nothing.
+  - Database Error Messages 19 (E95938-07), 84-38: ORA-22994 "source offset is beyond the end of the source LOB", cause "The source offset for a LOB COPY or LOB LOADFROMFILE is beyond the end of the source LOB". ORA-22993 (cause 2: "the end of the source LOB/FILE value was reached before the specified input amount was copied/loaded") is not taken: Pro\*COBOL Programmer's Guide 10.2, 13-10 and 13-14, say that COPY and LOAD then stop without an error.
+  - PL/SQL Packages and Types Reference 19, DBMS_LOB: COPY (GUID-092C14BA) "It is not an error to specify an amount that exceeds the length of the data in the source LOB"; LOADFROMFILE (GUID-25F5EE35) "There is an error if the input amount plus offset exceeds the length of the data in the BFILE". Neither names the offset after the end.
+  - Measured on Oracle Database Free 23.26.4 (task container, SQL\*Plus, the target of a row locked by FOR UPDATE, each case rolled back):
+
+    | Call | Result |
+    | --- | --- |
+    | COPY, amount 2, from the offset 4 or 20 of XYZ, to the offset 3 or 10 of ABCDE | ORA-22994; unchanged |
+    | COPY, amount 2, from the offset 1 of an empty CLOB or BLOB, to the offset 10 or 3 | no error; length 5, no fillers |
+    | COPY, amount 2, from the offset 2 of an empty CLOB | ORA-22994 |
+    | COPY, amount 5, from the offset 2 of XYZ, to the offset 10 | no error; `ABCDE    YZ`, BLOB with zero bytes |
+    | COPY, amount 9, from the offset 3 of XYZ, to the offset 10 | no error; length 10 |
+    | COPY, amount 2, from the offset 20, into a row not locked | ORA-22920 |
+    | COPY, amount 2, from the offset 20, into a temporary CLOB; opened READ ONLY | ORA-22994; ORA-24823 |
+    | LOADFROMFILE, amount 2, from the offset 6 of HELLO, opened | ORA-22994 |
+    | LOADFROMFILE, amount 2, from the offset 1 or 2 of an empty file | ORA-22994 |
+    | LOADFROMFILE, amount 2, from the offset 6, the BFILE not opened | ORA-22289 |
+    | LOADFROMFILE, amount 2, from the offset 6 or 20, into a temporary LOB opened READ ONLY, the BFILE opened or not | ORA-24823 |
+
+  - So COPY checks the mode and the lock of the target first and LOADFROMFILE the source first (T0508: ORA-22994 also into a LOB opened READ ONLY or a row not locked). The answers give ORA-22994 at these places, and `run` with a database sends COPY as it is and LOADFROMFILE with nothing left with the amount asked.
+- **ORA-22292 at OPEN READ WRITE, T0523 (2026-12-25)**: OPEN READ WRITE of a LOB of a table whose row is not locked. The Database Error Messages name the error with its cause, so it is no point: the answers give it as the database does.
+  - Database Error Messages 19 (E95938-07), 84-11, and 10.2, 14-43: ORA-22292 "Cannot open a LOB in read-write mode without a transaction", cause "An attempt was made to open a LOB in read-write mode before a transaction was started", action "issuing a SQL DML or SELECT FOR UPDATE command"; "Opening the LOB in read-only mode does not require a transaction".
+  - Pro\*COBOL Programmer's Guide 10.2, 13-14 (OPEN) and PL/SQL Packages and Types Reference 19, DBMS_LOB, OPEN (GUID-28A86576) do not name it.
+  - Measured on Oracle Database Free 23.26.4 (task container, a block of DBMS_LOB in SQL\*Plus, DBMS_TRANSACTION.LOCAL_TRANSACTION_ID shown before the OPEN, each case rolled back); the locator was got without FOR UPDATE unless said:
+
+    | Before OPEN READ WRITE | Transaction id | Result |
+    | --- | --- | --- |
+    | nothing; CLOB and BLOB | none | ORA-22292 "cannot open a LOB in read/write mode without a transaction" |
+    | UPDATE of a row of another table | yes | opened; a COPY into it then gave ORA-22920 |
+    | SELECT ... FOR UPDATE of another row | yes | opened |
+    | SELECT ... FOR UPDATE of its row (the locator) | yes | opened |
+    | SAVEPOINT | yes | ORA-22292 |
+    | UPDATE of no row | yes | ORA-22292 |
+    | LOCK TABLE ... IN ROW SHARE MODE | yes | ORA-22292 |
+    | SET TRANSACTION READ ONLY | yes | ORA-22292 |
+    | an INSERT which failed (ORA-00001) | none | ORA-22292 |
+    | UPDATE of a row, then CREATE TABLE and DROP TABLE | none | ORA-22292 |
+    | CREATETEMPORARY, OPEN READ WRITE of it and WRITEAPPEND | none | the temporary LOB opened; then ORA-22292 |
+    | OPEN READ ONLY of the same LOB | none | ORA-22292, before ORA-22293 |
+
+  - So the transaction which the message means is one which changed or locked a row. The answers know that none did when no statement since the end of the transaction may lock rows (`lob::cannot_lock`, T0508): they give ORA-22292 there; after one which may, they refuse at every level.
 - **`USQ070`, T0518 (2026-12-25)**: what a fixed host variable of `EXEC SQL VAR ... IS RAW` or `LONG RAW` gets from a RAW, or a text such as a VARCHAR2 column gives, of fewer bytes. No page tells, so it is a point ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)), refused at every level: SQLLIB fills the host variable, so Oracle Database Free cannot be measured for it.
   - Searched: Pro*COBOL Programmer's Guide 10.2, 4-6 (RAW and LONG RAW are "fixed-length binary data"), 4-8 (VARRAW), Table 4-9 on 4-31, 4-18 ("Fetching Truncated Values") and 4-19 (indicator values), which speak only of a longer value; 23, 4.1.2.15 (RAW) and 4.1.2.22 (VARRAW); OCI Programmer's Guide 19c, Data Types (RAW, VARRAW: nothing on output padding).
   - Settled on the same pages, so no point: a longer RAW is cut with no error and a warning, and the indicator gets its length (4-18, 4-19; with DBMS=V7 or V8, 7-4).

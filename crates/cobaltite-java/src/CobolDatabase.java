@@ -2429,26 +2429,16 @@ final class CobolDatabase {
                         // fails): LOADFROMFILE and COPY give ORA-21560 for it, of a BFILE opened or not or of no file, into a row not locked
                         // or a LOB opened READ ONLY (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-25F5EE35, GUID-092C14BA;
                         // measured on Oracle Database Free 23.26.4, T0471, T0481), the equivalents (13-4), as oracle.rs does.
+                        // COPY goes as it is: DBMS_LOB.COPY stops at the end of the source without an error, gives ORA-22994 from an offset
+                        // after it and copies nothing from the offset 1 of an empty source (T0524). LOADFROMFILE gets what is left of the file,
+                        // or with nothing left the amount asked, and gives ORA-24823, ORA-22289 or ORA-22994 (T0508, T0524), as oracle.rs does.
                         long amount = op.amount;
-                        if (amount != 0) {
-                            // Up to the end of the source, without an error (13-10, 13-14).
+                        if (load && amount != 0) {
                             LobOp len = new LobOp("Length");
                             len.handle = op.from;
                             long left = Math.max(lob(len).count - (op.fromAt - 1), 0);
-                            long capped = Math.min(op.amount, left);
-                            // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives ORA-22289 (USQ008,
-                            // measured on Oracle Database Free 23.26.4), so it is called with the amount asked, which it refuses.
-                            boolean unopened = false;
-                            if (load && capped == 0) {
-                                LobOp open = new LobOp("IsOpen");
-                                open.handle = op.from;
-                                unopened = !lob(open).flag;
-                            }
-                            if (capped == 0 && !unopened) {
-                                return LobDone.nothing();
-                            }
-                            if (!unopened) {
-                                amount = capped;
+                            if (left > 0) {
+                                amount = Math.min(op.amount, left);
                             }
                         }
                         String text = load ? "BEGIN DBMS_LOB.LOADFROMFILE(:1, :2, :3, :4, :5); END;" : "BEGIN DBMS_LOB.COPY(:1, :2, :3, :4, :5); END;";

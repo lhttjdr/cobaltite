@@ -135,6 +135,16 @@ const LOB_OPENED: &str = "ORA-22293: LOB already opened in the same transaction"
 /// BFILE open (measured with NLS_LANG in AMERICAN, T0380).
 const NONE_OPEN: &str = "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB";
 
+/// The text of ORA-22292, which the Database Error Messages give for OPEN READ WRITE of a LOB "before a
+/// transaction was started" (19, 84-11; 10.2, 14-43), as Oracle Database Free 23.26.4 gave it with NLS_LANG in
+/// AMERICAN (T0523).
+const NO_TRANSACTION: &str = "ORA-22292: cannot open a LOB in read/write mode without a transaction";
+
+/// The text of ORA-22994, which the Database Error Messages give when "the source offset for a LOB COPY or
+/// LOB LOADFROMFILE is beyond the end of the source LOB" (19, 84-38), as Oracle Database Free 23.26.4 gave
+/// it with NLS_LANG in AMERICAN (T0524).
+const OFFSET_BEYOND: &str = "ORA-22994: source offset is beyond the end of the source LOB";
+
 /// The text of ORA-21560 which Oracle Database Free 23.26.4 gave for DBMS_LOB.LOADFROMFILE and COPY of an
 /// amount of 0, its third argument (measured with NLS_LANG in AMERICAN, T0380, T0481).
 const NO_AMOUNT: &str = "ORA-21560: argument at position 3 is null, invalid, or out of range";
@@ -503,8 +513,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// does not name (13-5, 13-15), nor DBMS_LOB, its equivalent (13-4, Table 13-1; PL/SQL Packages
     /// and Types Reference 19, DBMS_LOB, OPEN GUID-28A86576: "an error is returned"). DBMS_LOB.COPY and
     /// LOADFROMFILE on Oracle Database Free 23.26.4 gave ORA-22294 for the first and ORA-22920 for the
-    /// second, the mode before the lock, also with nothing left of the source (13-10 says only that
-    /// reaching its end is no error): the points USQ060 and USQ061, refused by default and taken at
+    /// second, the mode before the lock, for COPY also from an offset after the end of the source, before
+    /// ORA-22994 (13-10 says only that reaching its end is no error): the points USQ060 and USQ061, refused by default and taken at
     /// measured with their notice. A temporary LOB opened READ ONLY is USQ062 (`temporary_read_only`).
     /// A row not locked by the statement which got the LOB, when another statement of the session's
     /// transaction may have locked it (`cannot_lock`), is refused at every level: the database looks
@@ -550,6 +560,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let notice = self.measured_lob("USQ062", self.decide("USQ062"), place, "ora-24823", Some(TEMPORARY_READ_ONLY))?;
         cobaltite_rules::unspecified::note(&notice);
         Ok(Some(Result2 { ending: oracle_ending(24823, TEMPORARY_READ_ONLY.to_string()), ..Result2::default() }))
+    }
+
+    /// OPEN READ WRITE of the LOB `i` of a table whose row the statement which got it did not lock. The
+    /// database gives ORA-22292 for it "before a transaction was started", one which DML or SELECT FOR UPDATE
+    /// starts (Database Error Messages 19, 84-11; 10.2, 14-43), also when the LOB is open already, before
+    /// ORA-22293. Measured on Oracle Database Free 23.26.4 (T0523), that transaction is one which changed or
+    /// locked a row: OPEN READ WRITE worked after an UPDATE of a row or a SELECT FOR UPDATE, of another table
+    /// or row too, and gave ORA-22292 with no transaction, after SAVEPOINT, an UPDATE of no row, an INSERT
+    /// which failed, LOCK TABLE, SET TRANSACTION READ ONLY, a data definition statement, or writes into a
+    /// temporary LOB; a temporary LOB opened READ WRITE with no transaction. So with no statement since the
+    /// transaction ended which may lock rows (`cannot_lock`) it is ORA-22292; after one, whether it locked a
+    /// row only the database knows, and it is refused at every level. `Ok(None)`: nothing stops it.
+    fn opened_without_transaction(&self, s: &Sql<M::Place>, h: &Host<M::Place>, i: usize) -> Done<Option<Result2>> {
+        let Origin::Table { database, locked: false, .. } = &self.session.lobs[i].origin else { return Ok(None) };
+        if self.session.locks_maybe.contains(&self.file_session(database.clone())) {
+            return wrong(format!("not supported: {}, as the row of the LOB of {} is not locked by the statement which got it, and the database opens a LOB READ WRITE only in a transaction which changed or locked a row (Database Error Messages 19, 84-11; measured on Oracle Database Free 23.26.4): another statement of the transaction may have, but whether it did only the database knows", short(&s.text), h.name));
+        }
+        self.documented_by(s, 22292, NO_TRANSACTION, "Database Error Messages 19, 84-11").map(Some)
     }
 
     /// Only ASSIGN, READ and WRITE work with a locator for which buffering is enabled, and
@@ -745,8 +773,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if let Some(ended) = self.copied_into(s, dst, to)? {
                     return Ok(ended);
                 }
-                let fill = filler(self.session.locators[&to_handle].kind);
-                write_at(&mut self.session.lobs[to].units, to_at, &units, fill);
+                // From an offset after the end of the source: ORA-22994 (Database Error Messages 19, 84-38); 13-10
+                // says only that reaching the end while copying is no error. DBMS_LOB.COPY on Oracle Database Free
+                // 23.26.4 gave it after the mode and the lock of the target, and took the offset 1 of an empty
+                // source, copying nothing and writing no fillers after the end of the target (T0524).
+                let length = self.session.lobs[from].units.len() as u64;
+                if from_at > length.max(1) {
+                    return self.documented_by(s, 22994, OFFSET_BEYOND, "Database Error Messages 19, 84-38");
+                }
+                if !units.is_empty() {
+                    let fill = filler(self.session.locators[&to_handle].kind);
+                    write_at(&mut self.session.lobs[to].units, to_at, &units, fill);
+                }
             }
             LobVerb::CreateTemporary => {
                 let src = source.expect("CREATE TEMPORARY has a source");
@@ -875,6 +913,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     cobaltite_rules::unspecified::note(&notice);
                     return Ok(Result2 { ending, ..Result2::default() });
                 }
+                // From an offset after the end of the file, also the offset 1 of an empty one: ORA-22994 (Database
+                // Error Messages 19, 84-38); 13-14 says only that reaching the end while loading is no error.
+                // DBMS_LOB.LOADFROMFILE on Oracle Database Free 23.26.4 gave it after ORA-24823 and ORA-22289, and
+                // before ORA-22294 and ORA-22920 of the target (T0508, T0524).
+                if from_at > content.len() as u64 {
+                    return self.documented_by(s, 22994, OFFSET_BEYOND, "Database Error Messages 19, 84-38");
+                }
                 // Into a LOB opened READ ONLY or a row not locked (USQ060, USQ061, measured).
                 if let Some(ended) = self.copied_into(s, dst, to)? {
                     return Ok(ended);
@@ -916,6 +961,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.session.files_opened.insert(key);
                 } else {
                     let (_, i) = self.internal(s, src, "OPEN")?;
+                    if write {
+                        if let Some(ended) = self.opened_without_transaction(s, src, i)? {
+                            return Ok(ended);
+                        }
+                    }
                     if self.session.lobs[i].open.is_some() {
                         // USQ007, measured: ORA-22293, whatever the two modes; the LOB stays open as it was.
                         let place = format!("not supported: {}, as the LOB of {} is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name);
@@ -980,9 +1030,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// `message` which Oracle Database Free 23.26.4 gave with NLS_LANG in AMERICAN. With another
     /// language of NLS_LANG its text is not known, and the statement is refused before it is done.
     fn documented_error(&self, s: &Sql<M::Place>, code: i32, message: &str) -> Done<Result2> {
+        self.documented_by(s, code, message, "PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4")
+    }
+
+    /// The same for an error which the pages `documents` give for the statement.
+    fn documented_by(&self, s: &Sql<M::Place>, code: i32, message: &str, documents: &str) -> Done<Result2> {
         let language = crate::sql::database::session_nls(self.description).or_else(wrong)?.map(|n| n.language);
         if let Some(language) = language.filter(|l| l != "AMERICAN") {
-            return wrong(format!("not supported: {}, as the database gives ORA-{code} for it (PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4): Oracle Database Free 23.26.4 gave \"{message}\" with NLS_LANG in AMERICAN; its text in {language}, which NLS_LANG asks for, was not measured", short(&s.text)));
+            return wrong(format!("not supported: {}, as the database gives ORA-{code} for it ({documents}): Oracle Database Free 23.26.4 gave \"{message}\" with NLS_LANG in AMERICAN; its text in {language}, which NLS_LANG asks for, was not measured", short(&s.text)));
         }
         Ok(Result2 { ending: oracle_ending(code, message.to_string()), ..Result2::default() })
     }

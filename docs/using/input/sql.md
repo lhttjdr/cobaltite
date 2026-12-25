@@ -392,6 +392,31 @@ is also its default (13-7, 13-8):
     unopened file or LOB". With another language in NLS_LANG the statement is refused, as the text is not known.
   - Tests: `lob_errors_of_dbms_lob` and `lob_amount_zero` (interpreter and Java) and `lob_points_measured_usq006_usq007_usq008`
     (tests/oracle.rs: the database, the answers and Java alike).
+- Errors which the Database Error Messages give with their cause, the same with the answers as with the database (T0523, T0524):
+  - `OPEN ... READ WRITE` of a LOB of a table whose row the statement which got it did not lock gives ORA-22292 when no
+    transaction was started (Database Error Messages 19, 84-11; 10.2, 14-43).
+  - Measured on Oracle Database Free 23.26.4, such a transaction is one which changed or locked a row: OPEN READ WRITE worked
+    after an UPDATE of a row or a SELECT ... FOR UPDATE, also of another row, and gave ORA-22292 with no transaction, after
+    SAVEPOINT, an UPDATE of no row, a failed INSERT, LOCK TABLE, SET TRANSACTION READ ONLY or a data definition statement.
+    It comes before ORA-22293 of a LOB open already (`USQ007`). A temporary LOB opens READ WRITE without a transaction.
+  - So the answers give ORA-22292 when no statement since the end of the transaction may lock rows; after one which may,
+    they refuse at every level, as only the database knows whether a row was locked. REQUEST BEGIN keeps the transaction unless it replaces the connection (26, 5.10), so it is such a statement too; REQUEST END rolls back.
+  - The text is "ORA-22292: cannot open a LOB in read/write mode without a transaction"; with another language in NLS_LANG
+    the statement is refused.
+  - Tests: `lob_open_read_write_without_transaction` (interpreter and Java) and `lob_open_read_write_without_transaction_84_11`
+    (tests/oracle.rs).
+  - `COPY` and `LOAD FROM FILE` from an offset after the end of the source give ORA-22994 (Database Error Messages 19,
+    84-38) and change nothing. The guide says only that reaching the end of the source while copying is no error (13-10,
+    13-14), which stays so: what is left is copied.
+  - Measured on Oracle Database Free 23.26.4: `COPY` takes the offset 1 of an empty source, copies nothing and writes no
+    fillers after the end of the target; `LOAD FROM FILE` gives ORA-22994 also from the offset 1 of an empty file.
+    `COPY` gives it after a target opened READ ONLY or whose row is not locked (`USQ060`, `USQ061`); `LOAD FROM FILE`
+    before them, and after a temporary target opened READ ONLY (`USQ062`) and a BFILE which is not open (`USQ008`).
+  - The text is "ORA-22994: source offset is beyond the end of the source LOB"; with another language in NLS_LANG the
+    statement is refused. With a database, `COPY` goes as it is and `LOAD FROM FILE` with nothing left gets the amount
+    asked, so the database gives these errors.
+  - Tests: `lob_after_the_end_of_the_source` (interpreter and Java) and `lob_copy_and_load_after_the_end_84_38`
+    (tests/oracle.rs).
 - `DESCRIBE` puts the attributes into their host variables, and SQLERRD(3) tells how many (13-18, 13-19).
   `DIRECTORY` and `FILENAME` are cut to fit, and their indicator gets their length then. `CHUNKSIZE` is
   refused, as the database chooses it.

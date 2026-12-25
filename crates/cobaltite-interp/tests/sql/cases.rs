@@ -4980,6 +4980,8 @@ fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32,
     lob_errors_of_dbms_lob(run, files, &blob, &none, set, shown);
     lob_amount_zero(run, files, &blob, &none, clob, select, shown);
     lob_read_only_and_unlocked(run, &blob, clob, select, shown);
+    lob_open_read_write_without_transaction(run, clob, select, shown);
+    lob_after_the_end_of_the_source(run, &blob, clob, select, shown);
     // Nor a file which is not in `bfiles`.
     let elsewhere = files.replace("a.txt", "b.txt");
     assert!(unasked(&elsewhere, closed).1.unwrap_err().contains("is not in `bfiles` of the description of the input"));
@@ -5131,8 +5133,9 @@ fn lob_amount_zero(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), fi
 /// "an error is returned", Operational Notes GUID-04F68159 "you must lock the row"). The points USQ060
 /// and USQ061: refused by default and with unguaranteed; `measured` takes ORA-22294 and ORA-22920, which
 /// Oracle Database Free 23.26.4 gave (apps/cobaltite-cli/tests/oracle.rs, `lob_points_measured_usq060_usq061`),
-/// the mode before the lock and after ORA-22289 of a BFILE which is not open, also with nothing left of the
-/// source (13-10 says only that reaching its end is no error). USQ062: a temporary LOB opened READ ONLY,
+/// the mode before the lock and after ORA-22289 of a BFILE which is not open, for COPY also from an offset after
+/// the end of the source, before ORA-22994 (13-10 says only that reaching its end is no error;
+/// `lob_after_the_end_of_the_source`). USQ062: a temporary LOB opened READ ONLY,
 /// ORA-24823, before ORA-22289. A row which another statement of the session's transaction may have
 /// locked is refused at every level.
 fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), blob: &str, clob: &str, select: &str, shown: &str) {
@@ -5208,6 +5211,11 @@ fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, S
     // ROLLBACK ends it too; ROLLBACK TO a savepoint does not.
     let rolled_back = format!("SQL{{UPDATE T SET K = 1}}. SQL{{ROLLBACK}}. {unlocked}");
     assert_eq!(measured(&other, &rolled_back, "USQ061=measured", "USQ061"), ok(&format!("{not_locked}+000000011+000000000\n")));
+    // REQUEST BEGIN keeps the transaction unless the connection cannot be used (26, 5.10): still refused (T0523);
+    // REQUEST END rolls it back.
+    everywhere(&other, &format!("SQL{{UPDATE T SET K = 1}}. SQL{{REQUEST BEGIN}}. {}", unlocked.replace(shown, "DISPLAY 'NOT REFUSED'.")), maybe);
+    let ended = format!("SQL{{UPDATE T SET K = 1}}. SQL{{REQUEST END}}. {unlocked}");
+    assert_eq!(measured(&other, &ended, "USQ061=measured", "USQ061"), ok(&format!("{not_locked}+000000011+000000000\n")));
     let to_savepoint = format!("SQL{{SAVEPOINT S1}}. SQL{{UPDATE T SET K = 1}}. SQL{{ROLLBACK TO SAVEPOINT S1}}. {}", unlocked.replace(shown, "DISPLAY 'NOT REFUSED'."));
     everywhere(&other, &to_savepoint, maybe);
     // Each runtime context has its own connection (12-6): COMMIT in another one does not end it.
@@ -5217,8 +5225,8 @@ fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, S
         unlocked.replace(shown, "DISPLAY 'NOT REFUSED'.")
     );
     everywhere(&other, &contexts, maybe);
-    // Nothing left of the source, from its offset 20: the same points (13-10 says only that reaching the end
-    // of the source is no error).
+    // COPY from the offset 20, after the end of the source: the same points, which come before ORA-22994 (13-10 says
+    // only that reaching the end of the source is no error; `lob_after_the_end_of_the_source`).
     refused(clob, &copy(true, read_only, 20), "USQ060", None);
     assert_eq!(measured(clob, &copy(true, read_only, 20), "USQ060=measured", "USQ060"), ok(&format!("{read_only_written}+000000011+000000001\n")));
     refused(clob, &copy(false, "", 20), "USQ061", None);
@@ -5253,9 +5261,8 @@ fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, S
     let unopened = "-0000022289 99999 ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o\n+000000002\n";
     assert_eq!(measured(blob, &load(false, true, blob_read_only, 1), "USQ008=measured", "USQ008"), ok(unopened));
     assert_eq!(measured(blob, &load(false, false, "", 1), "USQ008=measured", "USQ008"), ok(unopened));
-    // Nothing left of the file, from its offset 20, opened: USQ061.
-    refused(blob, &load(true, false, "", 20), "USQ061", None);
-    assert_eq!(measured(blob, &load(true, false, "", 20), "USQ061=measured", "USQ061"), ok(&format!("{not_locked}+000000002\n")));
+    // LOAD from the offset 20, after the end of the file: ORA-22994 comes before the lock and the mode
+    // (`lob_after_the_end_of_the_source`).
     // USQ062 into a temporary BLOB, also from a BFILE which is not open, as ORA-24823 came before ORA-22289.
     let temporary_load = |opened: bool| load(opened, true, "SQL{LOB CREATE TEMPORARY :A-BLOB}. SQL{LOB OPEN :A-BLOB READ ONLY}.", 1);
     refused(blob, &temporary_load(true), "USQ062", None);
@@ -5275,6 +5282,145 @@ fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, S
     // ERASE, TRIM and WRITE into a LOB opened READ ONLY, which were not measured, stay refused at every level.
     let trimmed = format!("{select} SQL{{LOB OPEN :A-CLOB READ ONLY}}. MOVE 1 TO LEN. SQL{{LOB TRIM :A-CLOB TO :LEN}}. DISPLAY 'NOT REFUSED'.");
     everywhere(clob, &trimmed, "as the LOB of :A-CLOB is open READ ONLY: the manual says that this is an error, but not which (Pro*COBOL Programmer's Guide 10.2, 13-15)");
+}
+
+/// OPEN READ WRITE of a LOB of a table whose row the statement which got it did not lock (T0523): the
+/// database gives ORA-22292 when it is opened so "before a transaction was started" (Database Error Messages
+/// 19, 84-11; 10.2, 14-43), the same at every level, as no point stands for it. Measured on Oracle Database
+/// Free 23.26.4 (apps/cobaltite-cli/tests/oracle.rs, `lob_open_read_write_without_transaction_84_11`): also
+/// after SAVEPOINT and when the LOB is open READ ONLY already, before ORA-22293 (USQ007); a temporary LOB opens
+/// READ WRITE without a transaction. After a statement which may lock rows, whether the transaction locked
+/// one only the database knows: refused at every level; COMMIT ends that transaction.
+fn lob_open_read_write_without_transaction(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), clob: &str, select: &str, shown: &str) {
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let unlocked = select.replace(" FOR UPDATE", "");
+    assert_ne!(unlocked, select);
+    let other = format!("other-sql = {{ sqlcode = 0 }}\n{clob}");
+    let opened = |before: &str, between: &str| {
+        format!("{before} {unlocked} {between} SQL{{LOB OPEN :A-CLOB READ WRITE}}. {shown} SQL{{LOB DESCRIBE :A-CLOB GET ISOPEN INTO :ISO}}. DISPLAY ISO.")
+    };
+    let no_transaction = "-0000022292 99999 ORA-22292: cannot open a LOB in read/write mode without a transaction\n";
+    let at_each_level = |toml: &str, procedure: &str, expected: (String, Result<i32, String>)| {
+        assert_eq!(run(toml, procedure), expected, "default");
+        for argument in ["USQ=measured", "USQ=unguaranteed"] {
+            assert_eq!(with_unspecified(argument, || run(toml, procedure)), expected, "{argument}");
+            assert!(cobaltite_interp::reached().reached.is_empty(), "{argument}");
+        }
+    };
+    // With no transaction, and after SAVEPOINT, which locks no row: ORA-22292, and the LOB is not open.
+    at_each_level(&other, &opened("", ""), ok(&format!("{no_transaction}+000000000\n")));
+    at_each_level(&other, &opened("SQL{SAVEPOINT S1}.", ""), ok(&format!("{no_transaction}+000000000\n")));
+    // Opened READ ONLY already: ORA-22292 before ORA-22293 of USQ007, and it stays open.
+    at_each_level(&other, &opened("", "SQL{LOB OPEN :A-CLOB READ ONLY}."), ok(&format!("{no_transaction}+000000001\n")));
+    // After an UPDATE and COMMIT, which ended its transaction: ORA-22292.
+    at_each_level(&other, &opened("SQL{UPDATE T SET K = 1}. SQL{COMMIT}.", ""), ok(&format!("{no_transaction}+000000000\n")));
+    // Locked by FOR UPDATE: opened; a temporary LOB too, with no transaction.
+    let locked = format!("{select} SQL{{LOB OPEN :A-CLOB READ WRITE}}. DISPLAY SQLCODE. SQL{{LOB DESCRIBE :A-CLOB GET ISOPEN INTO :ISO}}. DISPLAY ISO.");
+    assert_eq!(run(clob, &locked), ok("+0000000000\n+000000001\n"));
+    let temporary = format!("SQL{{ALLOCATE :B-CLOB}}. SQL{{LOB CREATE TEMPORARY :B-CLOB}}. SQL{{LOB OPEN :B-CLOB READ WRITE}}. DISPLAY SQLCODE. SQL{{LOB DESCRIBE :B-CLOB GET ISOPEN INTO :ISO}}. DISPLAY ISO.");
+    assert_eq!(run(clob, &temporary), ok("+0000000000\n+000000001\n"));
+    // After an UPDATE, which may have locked a row, and before COMMIT: refused at every level, before it is done.
+    let maybe = "as the row of the LOB of :A-CLOB is not locked by the statement which got it, and the database opens a LOB READ WRITE only in a transaction which changed or locked a row (Database Error Messages 19, 84-11; measured on Oracle Database Free 23.26.4): another statement of the transaction may have, but whether it did only the database knows";
+    let updated = opened("SQL{UPDATE T SET K = 1}.", "").replace(shown, "DISPLAY 'NOT REFUSED'.");
+    for argument in [None, Some("USQ=measured"), Some("USQ=unguaranteed")] {
+        let (out, result) = match argument {
+            Some(a) => with_unspecified(a, || run(&other, &updated)),
+            None => run(&other, &updated),
+        };
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{failed}");
+        assert!(failed.contains(maybe), "{argument:?}: {failed}");
+    }
+    // REQUEST BEGIN replaces the connection only when it cannot be used (Pro*COBOL Programmer's Guide 26, 5.10): else the
+    // transaction of the UPDATE goes on, so it is refused at every level; REQUEST END rolls it back: ORA-22292.
+    let begun = opened("SQL{UPDATE T SET K = 1}. SQL{REQUEST BEGIN}.", "").replace(shown, "DISPLAY 'NOT REFUSED'.");
+    for argument in [None, Some("USQ=measured"), Some("USQ=unguaranteed")] {
+        let (out, result) = match argument {
+            Some(a) => with_unspecified(a, || run(&other, &begun)),
+            None => run(&other, &begun),
+        };
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{failed}");
+        assert!(failed.contains(maybe), "{argument:?}: {failed}");
+    }
+    at_each_level(&other, &opened("SQL{UPDATE T SET K = 1}. SQL{REQUEST END}.", ""), ok(&format!("{no_transaction}+000000000\n")));
+    // The text was measured with NLS_LANG in AMERICAN: in another language OPEN is refused before it is done.
+    let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{other}");
+    let (out, result) = run(&japanese, &opened("", "").replace(shown, "DISPLAY 'NOT REFUSED'."));
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.contains("as the database gives ORA-22292 for it (Database Error Messages 19, 84-11): Oracle Database Free 23.26.4 gave \"ORA-22292: cannot open a LOB in read/write mode without a transaction\" with NLS_LANG in AMERICAN; its text in JAPANESE"), "{failed}");
+}
+
+/// COPY and LOAD FROM FILE from an offset after the end of the source (T0524): ORA-22994, which the Database Error
+/// Messages give when "the source offset for a LOB COPY or LOB LOADFROMFILE is beyond the end of the source LOB"
+/// (19, 84-38); the guide says only that reaching the end while copying or loading is no error (10.2, 13-10,
+/// 13-14). The same at every level, as no point stands for it. Measured on Oracle Database Free 23.26.4
+/// (apps/cobaltite-cli/tests/oracle.rs, `lob_copy_and_load_after_the_end_84_38`): COPY gives it after ORA-22294
+/// and ORA-22920 of the target (USQ060, USQ061), and takes the offset 1 of an empty source, copying nothing and
+/// writing no fillers after the end of the target; LOAD gives it also from the offset 1 of an empty file, after
+/// ORA-24823 (USQ062) and ORA-22289 (USQ008), before ORA-22294 and ORA-22920. The target stays as it was.
+fn lob_after_the_end_of_the_source(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), blob: &str, clob: &str, select: &str, shown: &str) {
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let beyond = "-0000022994 99999 ORA-22994: source offset is beyond the end of the source LOB\n";
+    let at_each_level = |toml: &str, procedure: &str, expected: (String, Result<i32, String>)| {
+        assert_eq!(run(toml, procedure), expected, "default");
+        for argument in ["USQ=measured", "USQ=unguaranteed"] {
+            assert_eq!(with_unspecified(argument, || run(toml, procedure)), expected, "{argument}");
+            assert!(cobaltite_interp::reached().reached.is_empty(), "{argument}");
+        }
+    };
+    // COPY of 2 from the offset `from` of :A-CLOB, HELLO WORLD or empty, into :B-CLOB, HELLO WORLD of a row locked, at its
+    // offset 20, after its end.
+    let copy = |from: u32, shown: &str| {
+        format!(
+            "{select} SQL{{ALLOCATE :B-CLOB}}. SQL{{SELECT C INTO :B-CLOB FROM T FOR UPDATE}}. MOVE 2 TO AMT. MOVE {from} TO OFF. MOVE 20 TO LEN.
+            SQL{{LOB COPY :AMT FROM :A-CLOB AT :OFF TO :B-CLOB AT :LEN}}. {shown} SQL{{LOB DESCRIBE :B-CLOB GET LENGTH INTO :LEN}}. DISPLAY LEN."
+        )
+    };
+    at_each_level(clob, &copy(12, shown), ok(&format!("{beyond}+000000011\n")));
+    at_each_level(clob, &copy(20, shown), ok(&format!("{beyond}+000000011\n")));
+    // From the last character: it is copied, with fillers before it.
+    assert_eq!(run(clob, &copy(11, "DISPLAY SQLCODE.")), ok("+0000000000\n+000000020\n"));
+    // An empty source: from its offset 1 nothing is copied, and no fillers are written; from its offset 2 ORA-22994.
+    let empty = format!("{}{clob}", answer("SELECT C INTO :A-CLOB FROM E", "rows = [['']]\nrepeat = true"));
+    let from_empty = |from: u32, shown: &str| copy(from, shown).replacen("FROM T FOR UPDATE", "FROM E", 1);
+    assert_ne!(from_empty(1, ""), copy(1, ""));
+    at_each_level(&empty, &from_empty(1, "DISPLAY SQLCODE."), ok("+0000000000\n+000000011\n"));
+    at_each_level(&empty, &from_empty(2, shown), ok(&format!("{beyond}+000000011\n")));
+    // LOAD of 2 from the offset `from` of the BFILE, FILE DATA, opened or not, into the BLOB of :A-BLOB, 0102.
+    let load = |opened: bool, from: u32, between: &str| {
+        let open = if opened { "SQL{LOB OPEN :A-BFILE READ ONLY}." } else { "" };
+        format!(
+            "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN.
+            SQL{{ALLOCATE :A-BFILE}}. SQL{{LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME}}. {open}
+            SQL{{ALLOCATE :A-BLOB}}. SQL{{SELECT B INTO :A-BLOB FROM T FOR UPDATE}}. {between} MOVE 2 TO AMT. MOVE {from} TO OFF.
+            SQL{{LOB LOAD :AMT FROM FILE :A-BFILE AT :OFF INTO :A-BLOB}}. {shown} SQL{{LOB DESCRIBE :A-BLOB GET LENGTH INTO :LEN}}. DISPLAY LEN."
+        )
+    };
+    let loaded_beyond = ok(&format!("{beyond}+000000002\n"));
+    at_each_level(blob, &load(true, 10, ""), loaded_beyond.clone());
+    at_each_level(blob, &load(true, 20, ""), loaded_beyond.clone());
+    // Before a LOB opened READ ONLY and a row not locked, so not USQ060 or USQ061.
+    at_each_level(blob, &load(true, 20, "SQL{LOB OPEN :A-BLOB READ ONLY}."), loaded_beyond.clone());
+    at_each_level(blob, &load(true, 20, "").replace(" FOR UPDATE}", "}"), loaded_beyond.clone());
+    // An empty file: also from its offset 1.
+    let empty_file = blob.replace("content = 'FILE DATA'", "content = ''");
+    assert_ne!(empty_file, blob);
+    at_each_level(&empty_file, &load(true, 1, ""), loaded_beyond);
+    // After a BFILE which is not open (USQ008) and a temporary LOB opened READ ONLY (USQ062): those points.
+    let reached = |toml: &str, procedure: &str, code: &str| {
+        let failed = run(toml, procedure).1.unwrap_err();
+        assert!(failed.ends_with(&unspecified_text(code, None)), "{code}: {failed}");
+    };
+    reached(blob, &load(false, 20, ""), "USQ008");
+    reached(blob, &load(true, 20, "SQL{LOB CREATE TEMPORARY :A-BLOB}. SQL{LOB OPEN :A-BLOB READ ONLY}."), "USQ062");
+    // The text was measured with NLS_LANG in AMERICAN: in another language the statement is refused before it is done.
+    let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{clob}");
+    let (out, result) = run(&japanese, &copy(12, "DISPLAY 'NOT REFUSED'."));
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.contains("as the database gives ORA-22994 for it (Database Error Messages 19, 84-38): Oracle Database Free 23.26.4 gave \"ORA-22994: source offset is beyond the end of the source LOB\" with NLS_LANG in AMERICAN; its text in JAPANESE"), "{failed}");
 }
 
 /// T0508: a dynamic statement of which only part of the text is known may have locked the row (an UPDATE

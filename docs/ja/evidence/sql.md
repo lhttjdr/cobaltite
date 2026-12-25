@@ -668,8 +668,49 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
     | COPY、量 2、FOR UPDATE なしで取得したロケーターへ、その行への SELECT ... FOR UPDATE または UPDATE の後、ロケーターの取得の前でも後でも | エラーなし、コピーされる |
     | 同じだが SELECT ... FOR UPDATE が別の行 | ORA-22920 |
 
-  - つまりモードはロックより先、開いていない BFILE は両方より先です。READ ONLY で開いた一時 LOB は別のエラーで、いちばん先に来ます。ロックは LOB を書くときの行のロックで、トランザクションのどの文が取ったかは問いません。応答はロケーターを取得した文しか知らないので、行をロックしたかもしれない別の文の後では、どのレベルでも拒否します。テキストの一部しか分からない動的な文の後も同じで、実行時コンテキストはそれぞれ自分の接続を持つので（12-6）、コンテキストごとに記録します。応答は `measured` で ORA-22294、ORA-22920、ORA-24823 を取り、元に残りがない場合も同じです。ガイドは元の終わりに達してもエラーにならないとしか書いておらず（13-10、13-14）、モードとロックはやはりエラーだからです（13-15、13-5）。
-  - ほかに見えたが取り入れていないもの：ロックしていない行の LOB をトランザクションなしで OPEN READ WRITE すると、OPEN で ORA-22292 になりました。ファイルの残りより多い LOADFROMFILE は ORA-22993 と ORA-22994 になりました。データベースを使う `run` は先に長さを聞き、残りだけを送ります（13-14）。
+  - つまりモードはロックより先、開いていない BFILE は両方より先です。READ ONLY で開いた一時 LOB は別のエラーで、いちばん先に来ます。ロックは LOB を書くときの行のロックで、トランザクションのどの文が取ったかは問いません。応答はロケーターを取得した文しか知らないので、行をロックしたかもしれない別の文の後では、どのレベルでも拒否します。テキストの一部しか分からない動的な文の後も同じで、実行時コンテキストはそれぞれ自分の接続を持つので（12-6）、コンテキストごとに記録します。応答は `measured` で ORA-22294、ORA-22920、ORA-24823 を取り、COPY では元に残りがない場合も同じです（ファイルの末尾より後からの LOAD FROM FILE は先に ORA-22994 を返します、T0524）。ガイドは元の終わりに達してもエラーにならないとしか書いておらず（13-10、13-14）、モードとロックはやはりエラーだからです（13-15、13-5）。
+  - ほかに見えたもの：ファイルの残りより多い LOADFROMFILE は ORA-22993 と ORA-22994 になりました。データベースを使う `run` は先に長さを聞き、残りだけを送ります（13-14）。ORA-22994 は T0524 で取り入れました（下記）。
+- **元の末尾より後のオフセットからの ORA-22994、T0524（2026-12-25）**：元のオフセットが元の末尾より後の LOB COPY と LOAD FROM FILE。Database Error Messages がこのエラーを原因とともに示しているので、点ではありません。これまで応答は何もコピーせず（ただし書き込み先のオフセットまで埋め字を書き）、データベースを使う `run` は何も送っていませんでした。
+  - Database Error Messages 19（E95938-07）84-38：ORA-22994 "source offset is beyond the end of the source LOB"、原因 "The source offset for a LOB COPY or LOB LOADFROMFILE is beyond the end of the source LOB"。ORA-22993（原因 2："the end of the source LOB/FILE value was reached before the specified input amount was copied/loaded"）は取りません：Pro\*COBOL Programmer's Guide 10.2 の 13-10 と 13-14 は、そのとき COPY と LOAD がエラーなしで止まるとしています。
+  - PL/SQL Packages and Types Reference 19 DBMS_LOB：COPY（GUID-092C14BA）"It is not an error to specify an amount that exceeds the length of the data in the source LOB"、LOADFROMFILE（GUID-25F5EE35）"There is an error if the input amount plus offset exceeds the length of the data in the BFILE"。どちらも末尾より後のオフセットには触れていません。
+  - Oracle Database Free 23.26.4 で測定（task コンテナ、SQL\*Plus、書き込み先は FOR UPDATE でロックした行、各ケースはロールバック）：
+
+    | 呼び出し | 結果 |
+    | --- | --- |
+    | COPY、量 2、XYZ のオフセット 4 または 20 から、ABCDE のオフセット 3 または 10 へ | ORA-22994。変化なし |
+    | COPY、量 2、空の CLOB または BLOB のオフセット 1 から、オフセット 10 または 3 へ | エラーなし。長さ 5、埋め字なし |
+    | COPY、量 2、空の CLOB のオフセット 2 から | ORA-22994 |
+    | COPY、量 5、XYZ のオフセット 2 から、オフセット 10 へ | エラーなし。`ABCDE    YZ`、BLOB はゼロバイト |
+    | COPY、量 9、XYZ のオフセット 3 から、オフセット 10 へ | エラーなし。長さ 10 |
+    | COPY、量 2、オフセット 20 から、行をロックしていない書き込み先へ | ORA-22920 |
+    | COPY、量 2、オフセット 20 から、一時 CLOB へ。READ ONLY で開いたとき | ORA-22994。ORA-24823 |
+    | LOADFROMFILE、量 2、HELLO のオフセット 6 から、開いた BFILE | ORA-22994 |
+    | LOADFROMFILE、量 2、空のファイルのオフセット 1 または 2 から | ORA-22994 |
+    | LOADFROMFILE、量 2、オフセット 6 から、BFILE は開いていない | ORA-22289 |
+    | LOADFROMFILE、量 2、オフセット 6 または 20 から、READ ONLY で開いた一時 LOB へ、BFILE は開いていても開いていなくても | ORA-24823 |
+
+  - したがって COPY は書き込み先のモードとロックを先に、LOADFROMFILE は元を先に調べます（T0508：READ ONLY で開いた LOB やロックしていない行へも ORA-22994）。応答はこれらの場所で ORA-22994 を返し、データベースを使う `run` は COPY をそのまま送り、残りのない LOADFROMFILE は求められた量で送ります。
+- **OPEN READ WRITE での ORA-22292、T0523（2026-12-25）**：行をロックしていない表の LOB の OPEN READ WRITE。Database Error Messages がこのエラーを原因とともに示しているので、点ではありません。応答はデータベースと同じにこれを返します。
+  - Database Error Messages 19（E95938-07）84-11 と 10.2 の 14-43：ORA-22292 "Cannot open a LOB in read-write mode without a transaction"、原因 "An attempt was made to open a LOB in read-write mode before a transaction was started"、処置 "issuing a SQL DML or SELECT FOR UPDATE command"。"Opening the LOB in read-only mode does not require a transaction"。
+  - Pro\*COBOL Programmer's Guide 10.2 の 13-14（OPEN）と PL/SQL Packages and Types Reference 19 DBMS_LOB の OPEN（GUID-28A86576）はこれを挙げていません。
+  - Oracle Database Free 23.26.4 で測定（task コンテナ、SQL\*Plus で DBMS_LOB のブロック、OPEN の前に DBMS_TRANSACTION.LOCAL_TRANSACTION_ID を表示、各ケースはロールバック）。ことわりのない限り、ロケータは FOR UPDATE なしで取得しました：
+
+    | OPEN READ WRITE の前 | トランザクション ID | 結果 |
+    | --- | --- | --- |
+    | 何もなし。CLOB と BLOB | なし | ORA-22292 "cannot open a LOB in read/write mode without a transaction" |
+    | 別の表の行の UPDATE | あり | 開いた。その後の COPY は ORA-22920 |
+    | 別の行の SELECT ... FOR UPDATE | あり | 開いた |
+    | その行の SELECT ... FOR UPDATE（ロケータを取得した文） | あり | 開いた |
+    | SAVEPOINT | あり | ORA-22292 |
+    | どの行も更新しない UPDATE | あり | ORA-22292 |
+    | LOCK TABLE ... IN ROW SHARE MODE | あり | ORA-22292 |
+    | SET TRANSACTION READ ONLY | あり | ORA-22292 |
+    | 失敗した INSERT（ORA-00001） | なし | ORA-22292 |
+    | 行の UPDATE の後に CREATE TABLE と DROP TABLE | なし | ORA-22292 |
+    | CREATETEMPORARY、その OPEN READ WRITE と WRITEAPPEND | なし | 一時 LOB は開いた。その後 ORA-22292 |
+    | 同じ LOB の OPEN READ ONLY | なし | ORA-22292、ORA-22293 より先 |
+
+  - したがって、メッセージのいうトランザクションは行を変更またはロックしたものです。トランザクションの終わり以降に行をロックしうる文がなければ（`lob::cannot_lock`、T0508）、応答はそのようなトランザクションがないとわかるので ORA-22292 を返します。そのような文の後は、どのレベルでも拒否します。
 - **`USQ070`、T0518（2026-12-25）**：`EXEC SQL VAR ... IS RAW` または `LONG RAW` の固定長のホスト変数が、それより少ないバイトの RAW またはテキスト（VARCHAR2 の列が返すものなど）から何を受け取るか。どのページにも書かれていないので点とし（[未規定の動作](../unspecified-behaviour.md#exec-sql-の点)）、どのレベルでも拒否します。ホスト変数を埋めるのは SQLLIB なので、Oracle Database Free では測定できません。
   - 検索：Pro*COBOL Programmer's Guide 10.2、4-6（RAW と LONG RAW は「fixed-length binary data」）、4-8（VARRAW）、4-31 の Table 4-9、4-18（「Fetching Truncated Values」）と 4-19（標識変数の値）は長い値のことしか述べていません。23、4.1.2.15（RAW）と 4.1.2.22（VARRAW）。OCI Programmer's Guide 19c、Data Types（RAW、VARRAW：出力の埋め方の記述なし）。
   - 同じページで決まっているので点ではないもの：長い RAW はエラーなしで警告とともに切り詰め、標識変数にその長さが入ります（4-18、4-19。DBMS=V7 または V8 では 7-4）。
