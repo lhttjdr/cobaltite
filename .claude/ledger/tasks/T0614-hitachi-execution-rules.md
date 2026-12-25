@@ -1,0 +1,31 @@
+---
+id: T0614
+title: "HITACHI execution rules (cobaltite run refuses HITACHI programs as a whole, HITACHI-run.toml)"
+owner: runtime-engineer
+priority: high
+size: L
+estimate_h: 8
+actual_min: 0
+progress: 0
+state: planned
+worktree:
+branch:
+depends: T0589 T0607 T0608 T0609 T0610 T0611
+claims: OpenTP1 runtime (HITACHI-run.toml, interp dialect rules)
+---
+
+## Brief
+
+Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes and pages) and tasks/done/T0066-*.md (Result). Builds on T0589 piece 1. Tests name the PCBL pages; docs en/zh/ja (docs/using/input/README.md#opentp1, compatibility row "Hitachi OpenTP1").
+
+## Time
+
+## Log
+
+- 2026-12-26 pm: created from T0589's split.
+
+## Result
+
+## Notes for others
+- 2026-12-26 pm: blocked: needs the user to decide whether HITACHI execution rules are high now (OpenTP1 is only usable for real with them). Split before dispatch.
+- 2026-12-26 01:29 pm: user: "OpenTP1优先一些" — the OpenTP1 pieces T0607-T0611 go first; HITACHI execution rules after them (stays high, unblocked from the user question).

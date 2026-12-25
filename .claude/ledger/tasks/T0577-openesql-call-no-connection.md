@@ -4,14 +4,14 @@ title: "OpenESQL SQL{CALL P(:NAMES)} with kind=postgresql and no connection ends
 owner: runtime-engineer
 priority: high
 size: S
-estimate_h: 1
+estimate_h: 0.7
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0577-openesql-call
+branch: t0577-openesql-call
 depends: T0512 T0576
-claims: OpenESQL CALL path (crates/cobaltite-description sql/odbc, to_odbc.rs, interp)
+claims: OpenESQL CALL path (cobaltite-description sql/odbc, to_odbc.rs, cobaltite-interp sql), docs/using/input/openesql.md; not CobolDatabase.java (T0605); new points from USQ091
 ---
 
 ## Brief
@@ -28,3 +28,5 @@ From T0512 (tasks/T0512-openesql-host-tables-types.md, Result "Open"/Notes). See
 
 ## Notes for others
 - 2026-12-25 22:15 pm: T0512 used USQ081–USQ088; next free USQ089 (T0575 keeps USQ080).
+- 2026-12-26 01:22 pm: note (T0580): host tables in CALL through ODBC wait on this task (CALL through ODBC is refused as a whole).
+- 2026-12-26 02:41 pm: dispatched from main after batch 277 (t0577-openesql-call); estimate now 0.7 h.

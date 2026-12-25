@@ -31,3 +31,4 @@ Docs en/zh/ja; Java parity or NOT_YET with a reason.
 ## Result
 
 ## Notes for others
+- 2026-12-26 01:22 pm: note (T0580): BKDBDBHOSTU002 says FOR <= 0 processes no rows, but the code refuses n < 1 today: settle with the cap scope.

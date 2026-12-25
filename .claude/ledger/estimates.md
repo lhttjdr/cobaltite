@@ -623,3 +623,14 @@ Retro: batch 271 red (T0548 reserved words in test programs; T0551 vs T0541 JDBC
 - 275: T0581 T0582 T0576 merged first run (38dfd64b1); 0 listener refusals at PROCESSES 400.
 - 276: T0551 T0588 T0594(+T0592) T0597 merged first run (a480da89b); full-merge4.sh now prints the listener report.
 - Retro: a probe that runs one statement text at several bind lengths can flip under load (shared cursor): probe statements get unique text (rule for oracle tests). PM sent a fix to a reviewer agent by mistake (lost ~5 min): check the agent's role before SendMessage. Box idle-stopped between batches (no cargo 8 min): start the merge test before the last task leaves EC2.
+
+### Batch 277 (2026-12-26 02:39, main c89bf5c76)
+| Task | Size | Est h | Actual | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0564 | M | 2 | 67 min | 0.56 | Fujitsu, ILE and others done too; one review return |
+| T0580 | M | 3 | 41 min | 0.23 | passed review at once |
+| T0589 | S | 4 | 50 min | 0.21 | two review returns |
+| T0602 | M | 3 | 28 min | 0.16 | one review return |
+| T0603 | M | 3 | 44 min | 0.24 | one review return |
+| T0618 | S | 0.8 | 9 min | 0.19 | |
+Retro: green on the first run, 863 s, 3743 unit tests, Oracle 137. Median |factor - 1| of the 6: 0.78, still far over: runtime M tasks take 0.5-1 h, so new M runtime tasks are estimated at 1 h. Causes of the review returns: a new refusal without a point code (T0603), a transaction rule of the same page not followed to the commit (T0589), a manual cited but not in reference/ (T0589). Briefs now say: a refusal for silence of the manual is registered at once; a cited manual is in reference/ in the same batch; read the whole page of a status code, not only its row.
