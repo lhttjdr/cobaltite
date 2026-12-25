@@ -4431,8 +4431,10 @@ final class CobolSql {
 
         /**
          * `Executing::sent_text`: the characters of the bytes of a host variable which go to the database as they are, where it takes
-         * them so (`exact`): bytes which are no character of the set of NLS_LANG are only shown, as U+FFFD (`shown`), and kept with
-         * why they would be refused (`notCharsAt`), as Rust sends them as they are (GUID-372A5104); otherwise as `chars`.
+         * them so (`exact`): the characters which the database reads them as (`decode`, X'4182' of JA16SJIS as A), as in Rust; bytes
+         * which `decode` refuses are only shown, each code which is no character of the set of NLS_LANG as U+FFFD (`shown`, Rust's
+         * `decode_shown`), and kept with why they would be refused (`notCharsAt`), as Rust sends them as they are (GUID-372A5104);
+         * otherwise as `chars` (T0454).
          */
         String sentChars(byte[] bytes, String name) {
             if (!sendsSomeBytes() || isAscii(bytes)) {

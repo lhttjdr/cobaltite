@@ -1,0 +1,3 @@
+SQLCODE        0
+--- refused
+not supported: the bytes X'4182' in VBUF, which JA16SJIS reads as U+0041, which Cobaltite sends, and which the database stores as X'41'

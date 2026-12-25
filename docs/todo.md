@@ -233,9 +233,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
     SQL is read with its blanks and trimmed afterwards (`partial_text`), and it is not known whether Pro\*COBOL
     takes the blanks off such a text. Settle that, then read each text so that the decoder knows whether its
     blanks are sent.
-43. The text which is only shown of the bytes of a host variable that go to a database as they are differs:
-    Rust shows X'4182' as `A\u{FFFD}` (`decode_shown`), Java as `A` (`decode`). What is sent is the same; only the
-    log or the description shows it differently. Make the two show the same (T0342 notes, T0352).
 44. The PL/SQL interpreter counts the bytes of a CHAR (and VARCHAR2) in AL32UTF8. With NLS_LANG and the database of
     `connect` in one other set (JA16SJIS for both, the production setup), a block which may give a CHARF host
     variable or table element a value is refused at every level, as the interpreter cannot give it the CHAR of the
