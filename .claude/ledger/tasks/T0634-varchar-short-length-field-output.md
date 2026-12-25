@@ -5,14 +5,14 @@ owner: manual-researcher, then procobol-engineer
 priority: high
 size: S
 estimate_h: 0.8
-actual_min: 10
-progress: 30
-state: planned
-worktree:
-branch:
+actual_min: 17
+progress: 85
+state: blocked
+worktree: ../koopa-rs-t0632-method4-indicators
+branch: t0632-method4-indicators
 depends: T0571
 started: 2026-12-26 03:50
-updated: 2026-12-26 04:00
+updated: 2026-12-26 06:01
 claims: crates/cobaltite-rules/unspecified/sql.toml (one point), description/src/sql/{oracle,to_database}.rs, CobolSql.java, docs unspecified-behaviour.md, interpreters.md
 ---
 
@@ -22,12 +22,32 @@ From the review of T0571. The guides (10.2 6-1, 6-2, 6-8; 9.2, 19, 23, 26 alike)
 
 ## Time
 - 2026-12-26 03:50 → 2026-12-26 04:00 manual-researcher (10 min)
+- 2026-12-26 05:42 → 05:48 procobol-engineer (6 min)
+- 2026-12-26 06:02 → 06:07 reviewer (1 min, of 6 for five tasks)
 
 ## Log
 
 - 2026-12-26 04:00 manual-researcher: step 1 (research) done, nothing outside this file changed. Progress 30%: 1 step of research done; the point, run and Java, tests and docs are left (estimate 0.5 h, unchanged).
+- 2026-12-26 06:01 procobol-engineer: step 2 written, uncommitted, not compiled. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0634.patch, on top of T0632.patch. Progress 85: the EC2 run is left. Blocked: needs EC2.
 
 ## Result
+
+### Step 2: code (uncommitted, not compiled)
+
+- USQ096 `unspecified.sql.block-varchar-short-length` (SQL): refused by default and at measured; `unguaranteed` gives the value whole with a warning. Run, compiled, interpreter of PL/SQL and Java: `short_length_field` in description/src/sql.rs, `shortLengthField` in CobolSql.java. Nothing is put into any host variable before the refusal (`give_back` checks all values first); the block itself has run, as with USQ056.
+- CALL ... INTO belongs to the point: 10.2, 6-16 (19c, 6.8.2.2) puts CALL under the rules of blocks.
+- interpreters.md (en, zh, ja) says that MAX_STRING_SIZE=EXTENDED with CALL ... INTO is not measured.
+- Tests: cases.rs `a_varchar_of_a_block_with_a_short_length_field_usq096_6_1` and a case in `blocks_of_pl_sql_by_the_interpreter`; unspecified_sql.rs; oracle.rs `a_varchar_with_a_short_length_field_usq096_t0634`. T0506, T0534 and T0571 of oracle.rs now set the length field or the level.
+
+EC2 commands (one run for the five tasks of this worktree; filter `test result|FAILED|panicked|error:|overflow|signal`):
+
+1. `ec2.sh t0632-method4-indicators 'cargo check --locked --workspace --tests'`
+2. `ec2.sh t0632-method4-indicators 'cargo test --locked --no-fail-fast -p cobaltite-rules'`
+3. `ec2.sh t0632-method4-indicators 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql'`
+4. `ec2.sh t0632-method4-indicators 'cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified'`
+5. `ec2.sh t0632-method4-indicators 'cargo test --locked --no-fail-fast -p cobaltite-cli --test compile sql'`
+6. once 1 to 5 pass: `ec2.sh t0632-method4-indicators 'tools/oracle-test.sh'` (oracle and oracle_sjis)
+
 
 **Not settled: a point to register.** No page says what happens to a value longer than the length field but within the declared length. The pages lean towards the length field being the limit; none gives whole, cut or an error for this case.
 
@@ -84,3 +104,14 @@ No page tells what a block or CALL does when it gives a VARCHAR host variable a 
 - 2026-12-26 04:00 manual-researcher: the point also reaches the host variable of CALL ... INTO (6.8.2.2), which T0571 binds by its declared length whatever its length field has; decide there or here. The USQ number: USQ091 to USQ093 are used by T0624, USQ100 is named in T0561; the PM picks the next free one. Web pages read were not added to reference/ (outside the claims); the page that matters most (Pro*C 19, 5.1.4) is held already.
 - 2026-12-26 04:00 pm: step 1 accepted: point USQ095 (USQ091, 092, 094 T0624, USQ093 T0561), refuse by default, `unguaranteed` = whole, no `measured`. CALL ... INTO a VARCHAR belongs to it if 6-17 (6.8.2.2) puts the INTO variable under the rules of blocks: read the page first; if it does not, leave it sized by the declared length and say why. Step 2 after batch 279.
 - 2026-12-26 04:59 pm: from the review of T0571: interpreters.md (en/zh/ja) must say that CALL ... INTO with MAX_STRING_SIZE=EXTENDED is not measured: do it here.
+- 2026-12-26 05:31 pm: dispatched from main 43bb80a51 in t0632-method4-indicators, code first without the box (batch 280).
+- 2026-12-26 06:01 procobol-engineer: CALL ... INTO with a value longer than the declared length is cut by the rules of a FETCH, while a block refuses that; not changed, the guides do not tell the two apart (6-16).
+- 2026-12-26 06:02 pm: written; review of the patches dispatched.
+
+## Review
+
+- 2026-12-26 06:07 reviewer: **PASS**, T0634.patch, by reading, nothing compiled.
+  - 10.2, 6-16 read: "The concepts presented earlier for the embedded PL/SQL block holds true for the CALL statement", followed by the syntax with INTO :ret_var, "the optional host variable which receives the result". It does not speak of the length field of ret_var itself; taking INTO into the point is an inference from the general sentence, and a sound one. 6-1 and 6-8 say what the message quotes.
+  - Programs which set the field to the declared length, inputs which the block leaves alone, and IN OUT with a value not longer than the field are not touched. IN OUT with the length of the input and a longer value back is refused; that is what 6-1 leaves open.
+  - Checked before any host variable of the block is written, with the length fields as before, also for one variable given twice; Rust and Java equal; run and compiled share the code. No existing program under tests/oracle*, and no other case in cases.rs, was found which now meets the point. Three levels, 370/69/32 totals, registry, inventory, three languages agree.
+- 2026-12-26 06:07 pm: review PASS; ready for the EC2 round of batch 280.

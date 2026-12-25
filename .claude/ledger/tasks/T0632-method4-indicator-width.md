@@ -5,13 +5,14 @@ owner: manual-researcher (step 1), procobol-engineer (step 2)
 priority: high
 size: M
 estimate_h: 1.4
-actual_min: 12
-progress: 40
+actual_min: 31
+progress: 85
 started: 2026-12-26 03:44
-state: planned
-worktree:
-branch:
+state: blocked
+worktree: ../koopa-rs-t0632-method4-indicators
+branch: t0632-method4-indicators
 depends: T0561, T0622, T0623, T0571
+updated: 2026-12-26 06:01
 claims: step 1: docs/evidence/sql.md (the record is handed over in this file, not written while T0561 is open); step 2: oracle_put_row and oracle_values in cobaltite-description/src/sql.rs, CobolSql.java, sqladr_buffer in cobaltite-ir/src/sql.rs, the Method 4 tests, docs/using/input/sql.md
 ---
 
@@ -25,12 +26,43 @@ Step 2, code, after batch 279.
 ## Time
 
 - 2026-12-26 03:44 → 03:56 manual-researcher (12 min)
+- 2026-12-26 05:31 → 05:41 procobol-engineer (10 min)
+- 2026-12-26 05:42 → 05:45 reviewer (4 min)
+- 2026-12-26 05:48 → 05:51 procobol-engineer (3 min)
+- 2026-12-26 06:02 → 06:07 reviewer (2 min, of 6 for five tasks)
 
 ## Log
 
 - 2026-12-26 03:56 manual-researcher: step 1 done. All guides in reference/oracle read (list in Result), Pro*C chapter 15 of 9.2 to 26 fetched, web searched. Progress 40: step 1 of 2 finished, step 2 (code) is the larger one. No code, no docs changed, EC2 not used.
+- 2026-12-26 05:41 procobol-engineer: step 2 written, uncommitted: 2-byte indicators in run and Java, USQ095, tests, docs (en, zh, ja), reference/. Nothing compiled or run (box stopped). Patch: C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0632.patch (39 files). Progress 80: only the EC2 run and what it finds are left. State blocked: needs EC2.
+- 2026-12-26 06:01 procobol-engineer: the two MUST-FIX of the review and the unsigned case written, uncommitted, not compiled. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0632-review.patch, on top of T0634.patch. Blocked: needs EC2.
+- 2026-12-26 06:09 procobol-engineer: review point done: the indicators of `oracle_method_4_integer_byte_order` have the USAGE of the SQLDA. In T0647-review.patch; time counted in T0647.
 
 ## Result
+
+### After the review (uncommitted, not compiled)
+
+- A COMP indicator with little-endian rules is USQ053 (widened, no new code; own text with 11-3, F.1.2 and the ways out COMP-5 and MAKESYN), item and group, refused at every level: `oracle_method_4_indicators_big_endian_usq053_11_3`, which also runs COMP-5 and MAKESYN "COMP-5" = "COMP".
+- "In bytes" and the length are marked as inferred from 5-3 in docs, comments and tests. No disagreement with 5-3: its "characters" are for PIC N and PIC G (4-23), which dynamic SQL does not take (4-29).
+- An indicator without a sign (PIC 9(4) COMP) is USQ095.
+- Order of the patches: T0632, T0634, T0632-review, T0643, T0645, T0644.
+
+### Step 2: code (uncommitted, not compiled)
+
+- Run and Java: METHOD_4_INDICATOR = 2, width and stride, in oracle_values and oracle_put_row (cobaltite-description/src/sql.rs), oracleValues and oraclePutRow (CobolSql.java); -2 above 32767.
+- USQ095 `unspecified.sql.method4-indicator-not-2-bytes` (scope SQL): sqladr_indicator in cobaltite-ir/src/sql.rs, at lowering, so for run, compiled and Java. Refused by default and at measured; unguaranteed = two-bytes with a warning. A number which is no 2-byte binary is refused (COMP-3, DISPLAY, COMP-1, S9(18) too); PIC X is not looked at.
+- Also corrected: the USQ053 check of CALL "SQLADR" looked up a GLOBAL item of an outer program in the inner program's items (sqladr_buffer).
+- Tests: cases.rs oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8, oracle_method_4_indicators_of_other_sizes_usq095_11_18 (interp and java); unspecified_sql.rs method_4_indicators_which_are_not_2_bytes_11_18; with a database oracle/method4ind.cbl (MF, COMP-5, 64-bit SQLDA, double-byte text). Our S9(9) programs changed to S9(4).
+- Expected outputs written by hand, to check in the first run: oracle/method4.out, method4mf.out (five digits for S9(4) COMP-5), method4ind.out.
+
+EC2 commands (filter: `test result|FAILED|panicked|error:|overflow|signal`):
+
+1. `ec2.sh t0632-method4-indicators 'cargo check --locked --workspace --tests'`
+2. `ec2.sh t0632-method4-indicators 'cargo test --locked --no-fail-fast -p cobaltite-rules'` (registry, manual_pages, inventory)
+3. `ec2.sh t0632-method4-indicators 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql'`
+4. `ec2.sh t0632-method4-indicators 'cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified'`
+5. `ec2.sh t0632-method4-indicators 'cargo test --locked --no-fail-fast -p cobaltite-cli --test compile sql'`
+6. once 1 to 5 pass: `ec2.sh t0632-method4-indicators 'tools/oracle-test.sh'` (oracle, oracle_sjis)
 
 ### Step 1: conclusion
 
@@ -129,3 +161,29 @@ The indicators at SELDI/BNDDI are 2-byte integers. What a PIC S9(9) COMP table g
 - 2026-12-26 03:56 manual-researcher: outside the claims, so not done: Pro*C chapter 15 (19 and 26) should go into reference/ (README row, SHA256SUMS); URLs in the search record.
 - 2026-12-26 03:56 manual-researcher: the 64-bit descriptor (S9(18) addresses, SELDFILL1/2; guides 11.2 to 26): oracle_sqlda in cobaltite-ir/src/sql.rs finds the fields by name and their own size, so it should work (read, not run); no program in crates/ or apps/ has SELDFILL. Step 2 should use one 64-bit SQLDA in its tests, as production is Oracle 19c on x86_64.
 - 2026-12-26 03:57 pm: step 1 accepted. Decision by the project's policy for unsettled behaviour: an S9(9) table is a registered point, refused by default, `unguaranteed` = 2 bytes at the address, no `measured`. Say in the docs that -2 above 32767 is inferred from 5-3. Step 2 (procobol-engineer) after batch 279 is merged; it also adds Pro*C ch. 15 to reference/ (README row, SHA256SUMS) and translates the search record.
+- 2026-12-26 05:31 pm: dispatched from main 43bb80a51 in t0632-method4-indicators, code first without the box (batch 280).
+- 2026-12-26 05:41 procobol-engineer: outside this task: a Method 4 FETCH which cuts a text sets no SQLWARN(2), as a static FETCH does, and without an indicator address cuts it silently (read in oracle_put_row, not run; no manual looked up for it).
+- 2026-12-26 05:42 pm: written; review of the patch dispatched; the agent goes on in the same worktree.
+
+## Review
+
+- 2026-12-26 05:45 reviewer: **MUST-FIX** (2). Patch T0632.patch against 43bb80a51, by reading; nothing compiled or run. Names, not lines, as the worktree moves.
+  1. `sqladr_indicator` (cobaltite-ir/src/sql.rs): `size == 2 && is_binary` accepts a binary in either byte order, and the runtime writes in the order of the machine. With the rules of Micro Focus, `SEL-DI PIC S9(4) COMP` (big-endian there) therefore shows a cut length swapped and without a warning: 9 becomes 2304, -2 becomes -257 (-1 and 0 are right). 11-3 asks for COMP5 there, and the message of USQ095 says so too, but nothing refuses or warns. `docs/using/input/sql.md` tells it only of an INTEGER buffer ("holding 1 is read as 16777216"), and no test has a COMP indicator whose length is read with those rules. The same table passed as its group (`USING XSELDI SELDI(1)`) is refused, but by USQ053, whose text calls the indicator the length field of a VARCHAR. Wanted: for SELDI/BNDDI decide the byte order in `sqladr_indicator` (is_little against `rules.is_little_endian`), skip the USQ053 check for those two fields, test elementary item and group at the default and at a non-default level. Whether it joins USQ095 (its `what` and `why` then need the byte order) or is a point of its own is the PM's decision, as real programs with COMP and only NULL checks would be refused by default.
+  2. "Length in bytes (11-8)" is not on that page: 11-8 has only "a positive integer (the value was truncated)". The length is in 5-3, which says "expressed in characters, instead of bytes, for multibyte Globalization Support host variables". Places: `docs/using/input/sql.md` (en, zh, ja: "NULL, 0, or the length in bytes when a text is cut (11-8)"), the comment of `oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8`, the headers of `method4ind.cbl` and `method4ind.toml`, and "chapter 11 has only -1, 0 and the length" in `oracle_put_row` and its Java twin. Cite 5-3 for the length and call its use for Method 4, and bytes for PIC X, inferred, as the docs already do for -2.
+- Checked and right:
+  - Pages: 11-4 and 11-32/33 S9(4) COMP, table before 11-29 S9(4), 11-18 S9(9), 5-3 (2-byte integer; -2), 11-8; Pro*C 19 `short **I`, `short ind_dept[ARRAY_SIZE]`. Both new files are in reference/ and match SHA256SUMS.
+  - Width 2 and stride 2 for select and bind, -1/0/length/-2, NULL binds, the same in Rust and Java; run and compiled share the code; USQ095 is decided at lowering, so for all three.
+  - No wrong refusal by USQ095 found for S9(4) COMP/COMP-5, LINKAGE items, tables, GLOBAL items, or PIC X. Only a group whose first item is S9(9) and is redefined as S9(4) is refused though it could be meant right; rare, accepted.
+  - An address taken into another item and moved to SELDI is not seen; 2 bytes are used. The docs say so.
+  - USQ053 with GLOBAL items: `owner` gives the right program; tested in a contained program.
+  - Expected outputs calculated by hand and equal: method4, method4mf, method4ind, the two new tests in cases.rs, the changed ones (+0000), T0623 (BND-DI -1 stays NULL).
+  - Registry, Unspecified.java, inventory, 369/68/31 totals, compatibility notes, en/zh/ja agree. No compile error seen.
+- Doubt, not required: `PIC 9(4) COMP` (unsigned) passes as a 2-byte binary, and a NULL is then 65535.
+- 2026-12-26 05:46 pm: 2 MUST-FIX sent back. Decision: a COMP indicator under little-endian rules falls under USQ053 (widened), no new code; unsigned items under USQ095.
+- 2026-12-26 06:02 pm: written; review of the patches dispatched.
+
+- 2026-12-26 06:07 reviewer: second review, T0632-review.patch, by reading, nothing compiled: **MUST-FIX** (1).
+  1. `oracle_method_4_integer_byte_order` (crates/cobaltite-interp/tests/sql/cases.rs) was not changed and will fail. Its case "A COMP buffer there holds 1 as 00 00 00 01" runs `program("COMP-5", "COMP")` with the rules of Micro Focus, and `{buffers}` is the USAGE of BND-DI and SEL-DI too. Those are now USQ053 at `CALL "SQLADR"`, so the lowering fails and the helper panics. Give the indicators a USAGE of their own (COMP-5 in that case) and keep BND-NUM and SEL-NUM in COMP. sql.md (en, zh, ja) names this test as the pin of the 16777216 of a COMP buffer.
+  - Both earlier points are done: item and group give USQ053 with its own text at three levels, the VARCHAR text no longer appears, COMP-5 and MAKESYN give 7/-1/0 and -2/300/-1; unsigned is USQ095 at three levels; 11-8 and 5-3 are cited for what they say (4-29 has "No Dynamic SQL"), en, zh, ja alike.
+- 2026-12-26 06:07 pm: one test fix sent back; then ready, no further review.
+- 2026-12-26 06:09 pm: test fix reported (T0647-review.patch); ready for the EC2 round of batch 280.

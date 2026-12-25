@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 0
 progress: 0
-state: planned
+state: dropped
 worktree:
 branch:
 depends: T0541
@@ -29,3 +29,4 @@ Done: tests naming the page at the place, run and Java equal or Java refuses bef
 ## Result
 
 ## Notes for others
+- 2026-12-26 06:07 pm: dropped: covered by T0571 (VARCHAR sized by its length field in a block, 6-1, 6-2, 6-8; tests and docs) and T0634 (USQ096, longer value than the field).
