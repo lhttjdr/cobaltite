@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 351 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 61、`UCI` 43、`UDI` 49、`UDT` 8、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1、`UTP` 5；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 354 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 61、`UCI` 43、`UDI` 49、`UDT` 8、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 5；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -295,6 +295,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
 | `UDT049` | `unspecified.data.display-signed-comp-unpacked-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
+| `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
+| `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
+| `UFI018` | `unspecified.files.assign-printer-print-ext` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -633,6 +636,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 已实测但尚未执行，所以仍拒绝：`ACCEPT OMITTED`（`USC006`）、`BLANK WHEN ZERO` 加 `UPDATE`（`USC008`）、输入数字编辑项（`USC013`）、含空格的数字中的 Backspace 和 Delete（`USC027`）。`USC001` 和 `USC002` 只在项原先不是数字时仍拒绝，这种情况没有实测。
   - 测试：`crates/cobaltite-interp/tests/screens_gnucobol.rs` 中的 `measured_points_of_gnucobol_usc`。
 - `UFI015` 和 `USC047`（台账 T0567，MF）：ISO-2022-JP，其汉字是 ESC $ B 之后的 ASCII 字节。`UFI015` 是 UNIX 上经文件名映射后仍保留含字节 X'2F' 的汉字（渥）的文件名，UNIX 把这个字节当作分隔符；`USC047` 是源码为 ISO-2022-JP 时在屏幕上 ACCEPT 字段。两者都没有来源，也没有记录的选择，所以每一级都拒绝。搜索记录见 [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567)。测试：`cobaltite-runtime` 的 `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1`（默认级别），`cobaltite-interp` 的 `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` 和 `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `file_points_are_refused_at_every_level_bkfhfhnameu002`。
+- `UFI016` 到 `UFI018`（台账 T0604，MF）：`ASSIGN-PRINTER()` 给没有文件名的 `ASSIGN TO PRINTER` 的文件名（HRCDRHCDIR1E）。它就是 `SELECT` 中的名称，但有三点没有页面说明。默认都被拒绝，什么都不执行。搜索记录见 [evidence](evidence/README.md#mf-assign-printer-empty-t0604)。
+  - `UFI016`：`SELECT` 中的名称含小写字母时，文件名的大小写。`unguaranteed` 按 `ASSIGN TO PRINTER` 之后的单词处理：照原样，带 `ASSIGN"EXTERNAL"` 时为大写。
+  - `UFI017`：带 `ASSIGN"EXTERNAL"` 时，含连字符的名称是整个有效（HRCDRHCDIR1E），还是只有最后一个连字符之后的部分有效（HRLHLHPDF209）。两个页面在这里互相矛盾，所以两种读法都没有登记，在任何版本中每一级都拒绝。
+  - `UFI018`：`PRINT-EXT`（HRCDRHCDIR58）的值含句点、目录分隔符、冒号或空格，或使名称超过 255 字节时的文件名。没有页面给出任何可以登记的读法，所以每一级都拒绝。
+  - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `USR001` 和 `USR002`（台账 T0411）：行以 CR LF 和 LF 两种方式结束、或含有不结束行的 CR 的源程序、副本或成员；Micro Focus 方言中是 `USR001`，GC 以外的其他方言中是 `USR002`。所有行以同样方式结束的文件不是点。查找记录见[证据](evidence/README.md#源文件的换行符t04112026-12-25)。
   - 被拒绝时，`run`、`compile`、`java` 和 `test` 不执行该文件的任何部分，`check`、`lint`、`flow`、`uses` 和 `layout` 只报告拒绝；`analyze` 不为其生成图，只报告拒绝。
   - `USR001`：Micro Focus 只规定了 `SOURCEFORMAT"TERMINAL"`，其行在 CR 或换行处结束（GUID-69AC447D）；在该格式下不是点（该格式本身因不读取而被拒绝，HRCDRHCDIR63）。对其他格式，`unguaranteed` 按该页面的方式读取：CR、LF 和 CR LF 各自结束一行，警告中写明该页面。
@@ -982,10 +990,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 574 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 577 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；84 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行）。
-- 分类是初步判断：47 个 `undefined`，7 个 `unspecified`，520 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；87 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0604 补充 3 行）。
+- 分类是初步判断：47 个 `undefined`，7 个 `unspecified`，523 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
@@ -994,7 +1002,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
 | `UDT` | 44 | 4 undefined、40 unknown | 1 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
-| `UFI` | 14 | 6 undefined、8 unknown | 无 |
+| `UFI` | 17 | 6 undefined、11 unknown | 无 |
 | `UCA` | 17 | 1 undefined、1 unspecified、15 unknown | 无 |
 | `UCB` | 10 | 10 unknown | 无 |
 | `UDI` | 66 | 5 undefined、61 unknown | 无 |

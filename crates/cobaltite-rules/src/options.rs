@@ -301,6 +301,14 @@ pub struct Settings {
     /// SEQUENTIAL"ADVANCING" of Micro Focus (HRCDRHCDIR5X): a sequential file, told so or not, is a line advancing
     /// file, as with LINE ADVANCING FILE.
     pub sequential_advancing: bool,
+    /// ASSIGN-PRINTER with the empty value, `()` or `""`, of Micro Focus: a file which is ASSIGN TO PRINTER without the
+    /// name of a file is one with the file-name of its SELECT, "the same behavior as including" `select filename-1 assign
+    /// to printer filename-1` (HRCDRHCDIR1E; sej1742953123279). It counts for the clauses after it ("$SET: Any"), see
+    /// `Program::assigned` of cobaltite-semantics.
+    pub names_printer_files: bool,
+    /// PRINT-EXT of Micro Focus, as it is written: the extension which that name gets (HRCDRHCDIR58). Without
+    /// [`Settings::names_printer_files`] it does nothing.
+    pub print_extension: Option<String>,
     /// EXITPROGRAM"GOBACK" of Micro Focus: EXIT PROGRAM is as GOBACK, so that in the main program it
     /// ends the run (GUID-4C982429). EXITPROGRAM"ANSI", its default, goes on there.
     pub exit_program_goes_back: bool,
@@ -696,6 +704,8 @@ fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'static str> {
         ("CHECKDIV", Some("ACOS" | "ISO2002")) if before(19, "4.0") => Some(CHECKDIV_CAME_WITH_4_0),
         ("DIALECT", Some("ACU")) if before(18, "2.3U1") => Some(DIALECT_ACU_CAME_WITH_2_3_UPDATE_1),
         ("NOPRINTEXT", None) if before(18, "2.3U1") => Some(NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1),
+        // `()` is no value here (`Setting::whole`), so only `""`.
+        ("ASSIGNPRINTER", Some("")) if before(18, "2.3U1") => Some(ASSIGN_PRINTER_QUOTES_CAME_WITH_2_3_UPDATE_1),
         // The names of the dialect of COBOL/370 by product (T0401): COB370 for DIALECT in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3), for
         // RECMODE up to 2.3 (HRCDRHCDIR5H) and for PERFORM-TYPE up to 4.0 (HRCDRHCDIR53), from level 12 on (rhcdir5h and rhcdir53
         // of Server Express 4.0 to 5.1 and REUZE Developer 6.0d, T0420); COBOL370 after them.
@@ -739,6 +749,8 @@ const RMCOBOL_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and E
 const CHECKDIV_CAME_WITH_4_0: &str = "which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U of Enterprise Developer 2.3, 2.3 Update 1, 2.3 Update 2 and 3.0) has only ANSI, COBOL370, ENTCOBOL, MVS, OS390, OSVS and VSC2, and the books of the products before it have no ACOS or ISO2002 either";
 
 const DIALECT_ACU_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it";
+
+const ASSIGN_PRINTER_QUOTES_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of ASSIGN-PRINTER of 2.1 to 2.3 (HRCDRHCDIR1E of Enterprise Developer 2.1 to 2.3) and those of the products before it (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1) write the empty value as ASSIGN-PRINTER()";
 
 const NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of PRINT-EXT of 2.3 (HRCDRHCDIR58 of Enterprise Developer 2.3) has no NO form, as those of the products before it have none";
 
@@ -965,6 +977,10 @@ enum Effect {
     IsoSwitches(bool),
     /// KEYCHECK and NOKEYCHECK (HRCDRHCDIR3Z).
     KeyCheck(bool),
+    /// ASSIGN-PRINTER with the empty value, and NOASSIGN-PRINTER (HRCDRHCDIR1E).
+    NamesPrinterFiles(bool),
+    /// PRINT-EXT with its extension, and NOPRINT-EXT (HRCDRHCDIR58).
+    PrintExtension(Option<String>),
     /// IDXFORMAT with its value (HRCDRHCDIR3N).
     IndexFormat(u8),
     /// COMP without a value (`true`) and NOCOMP (HRCDRHCDIR1Z).
@@ -1186,6 +1202,8 @@ impl Settings {
             mf_dialect: "",
             sequential_lines: false,
             sequential_advancing: false,
+            names_printer_files: false,
+            print_extension: None,
             native_ebcdic: false,
             exit_program_goes_back: false,
             restricts_go_to: false,
@@ -1600,6 +1618,8 @@ impl Settings {
             Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links) = (Some(true), true),
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
             Effect::KeyCheck(checks) => self.checks_keys = checks,
+            Effect::NamesPrinterFiles(names) => self.names_printer_files = names,
+            Effect::PrintExtension(extension) => self.print_extension = extension,
             Effect::IndexFormat(format) => self.index_format = Some(format),
             Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
@@ -1995,8 +2015,15 @@ fn definition_of_micro_focus(directive: &Setting, named: Option<&Setting>) -> Op
 /// Measured with cobc 3.2: ASSIGN counts for the names in the ASSIGN clauses after it, also in the
 /// same program and between those of one SELECT. The settings of the program are not changed by
 /// one in it, but those of the programs after it are: see `Program::assigned` in cobaltite-semantics.
+/// [MF] ASSIGN-PRINTER and PRINT-EXT too: "$SET: Any" with Phase Syntax check (HRCDRHCDIR1E, HRCDRHCDIR58), and a directive
+/// in a later $SET counts for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3).
 fn is_for_clauses_after(family: Family, s: &Setting) -> bool {
-    family == Family::GnuCobol && s.name.replace('-', "") == "ASSIGN"
+    let name = s.name.replace('-', "").to_uppercase();
+    match family {
+        Family::GnuCobol => name == "ASSIGN",
+        Family::MicroFocus => matches!(name.as_str(), "ASSIGNPRINTER" | "NOASSIGNPRINTER" | "PRINTEXT" | "NOPRINTEXT"),
+        _ => false,
+    }
 }
 
 /// Measured with cobc 3.2: see [`Settings::apply_to_file`].
@@ -4907,7 +4934,18 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The grammar takes a comment entry after the program name with it, and AS and the attributes without
         // it (HRCDRHCDIR94, HRLHLHPDFX02), see `WordDirectives` in cobaltite-grammars.
         ("PROGIDCOMMENT", _) if is_plain => Effect::None,
-        ("ASSIGNPRINTER", _) => Refused("as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)"),
+        // The empty value: `()` in the diagrams of Object COBOL 4.1 to 2.3 and in the comments of every version, `""` in the
+        // diagrams from 2.3 Update 1 on (`value_missing_at_level`), where parentheses can stand for quotes as in any
+        // directive (HRCDRHCDIR0X). A name in it, and none of the two, is refused.
+        ("ASSIGNPRINTER", Some("")) => Effect::NamesPrinterFiles(true),
+        ("ASSIGNPRINTER", None) if is_plain && s.text.ends_with(')') => Effect::NamesPrinterFiles(true),
+        ("ASSIGNPRINTER", None) => Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"),
+        ("ASSIGNPRINTER", Some(_)) => Refused("as only its empty value is done here, not the name of a file to which ASSIGN TO PRINTER without a file name writes (HRCDRHCDIR1E)"),
+        ("NOASSIGNPRINTER", _) if is_plain => Effect::NamesPrinterFiles(false),
+        ("PRINTEXT", Some("")) => Refused("as its value is an extension (HRCDRHCDIR58)"),
+        // As it is written, not in upper case as `Setting::whole` has it.
+        ("PRINTEXT", Some(_)) => Effect::PrintExtension(s.text.get(s.name.len()..).map(|v| v.trim().trim_matches(['(', ')', '"']).trim().to_string())),
+        ("NOPRINTEXT", _) if is_plain => Effect::PrintExtension(None),
         ("FILETYPE", Some(t)) if t != "0" => Refused("as files are not written in other formats than the default here (HRCDRHCDIR37)"),
         ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
         ("PCOMP", _) => Refused("as no program of the user is called to precompile the source here (HRCDRHCDIRC1)"),
@@ -4972,12 +5010,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("FASTLINK" | "NOFASTLINK" | "FIXOPT" | "NOFIXOPT" | "PROGIDINTNAME" | "NOPROGIDINTNAME" | "JAVACALLABLE" | "NOJAVACALLABLE", _) if is_plain => Effect::None,
         ("INTLEVEL" | "LOCALCOUNT", _) | ("NOINTLEVEL", None) => Effect::None,
         // TRUNCINC cuts the names of ++INCLUDE in `CopyInclude::library_include` (HRCDRHCDIRCC). The others only
-        // count for what is refused in any case: ASSIGN TO PRINTER
-        // without a file name (HRCDRHCDIR58, 1E), several threads on SYSOUT or OUTDD (HRCDRHCDIR82), the dialects of
+        // count for what is refused in any case: several threads on SYSOUT or OUTDD (HRCDRHCDIR82), the dialects of
         // the mainframe (GUID-D16C5A95), NLS (GUID-6508FD4C), PIC N with PIC X in STRING, UNSTRING and
         // INSPECT (HRCDRHCDIR4S; these statements are refused for DBCS items), and AMODE (HRCDRHCDIR9F).
         ("TRUNCINC", Some(length)) if !length.parse::<u16>().is_ok_and(|n| (8..=255).contains(&n)) => Refused("as its value is a number of characters from 8 to 255 (HRCDRHCDIRCC)"),
-        ("TRUNCINC" | "PRINTEXT" | "DISPSIGN" | "NLSCURRENCYLENGTH" | "DATA", Some(_)) | ("NOTRUNCINC" | "NOPRINTEXT", None) => Effect::None,
+        ("TRUNCINC" | "DISPSIGN" | "NLSCURRENCYLENGTH" | "DATA", Some(_)) | ("NOTRUNCINC", None) => Effect::None,
         ("SHAREOUTDD" | "NOSHAREOUTDD" | "OLDSTRMIX" | "NOOLDSTRMIX", None) => Effect::None,
         // The internal ones which cannot be in the source (HRCDRHCDIR78 to 7A, 48). The files of directives of USE,
         // DIRECTIVES and DIR (HRCDRHCDIR74, 2R) are read in their place by `Directives::expand`, in the folder of
@@ -6780,7 +6817,7 @@ mod tests {
         assert_eq!((set("SAA").dbcs, set("SAA\"1\" NOSAA").dbcs), (Some(2), Some(2)));
         assert!(Settings { dbcs: None, ..set("SAA") }.does_same(&plain));
         assert!(Settings { dbcs: None, ..set("SAA\"1\" NOSAA") }.does_same(&plain));
-        assert_eq!(refused("DIALECT\"RM\""), [RM_BY_ASSIGN_PRINTER]);
+        assert_eq!(refused("DIALECT\"RM\""), [RM_BY_DEFAULTCALLS]);
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called"]);
@@ -6858,7 +6895,7 @@ mod tests {
             "CALLSORT\"EXTSM\"", "CURRENT-DATE\"MMDDYY\"", "DE-EDIT\"2\"", "SYMBSTART\"1\"", "DATACOMPRESS\"0\"", "NODATACOMPRESS",
             "KEYCOMPRESS\"0\"", "NOKEYCOMPRESS", "LINKALIAS\"ALL\"", "LITVAL-SIZE\"4\"", "LOCKTYPE\"0\"",
             "NONUMPROC", "FASTLINK", "FIXOPT", "PROGID-INT-NAME", "JAVA-CALLABLE", "INTLEVEL\"2\"", "NOINTLEVEL",
-            "LOCALCOUNT\"5\"", "TRUNCINC\"12\"", "NOTRUNCINC", "PRINT-EXT\"PRN\"", "DISPSIGN\"SEP\"", "NLS-CURRENCY-LENGTH\"3\"",
+            "LOCALCOUNT\"5\"", "TRUNCINC\"12\"", "NOTRUNCINC", "NOPRINT-EXT", "DISPSIGN\"SEP\"", "NLS-CURRENCY-LENGTH\"3\"",
             "DATA\"24\"", "SHARE-OUTDD", "OLDSTRMIX", "NOILGEN", "NOILVERIFY", "NOJVMGEN", "NOMANAGED-FNC-PARAM-BY",
         ] {
             assert!(refused(none).is_empty() && set(none).does_same(&plain), "{none}: {:?}", refused(none));
@@ -7051,13 +7088,17 @@ mod tests {
     }
 
     /// The directives of the list of DIALECT"RM" which are refused each by itself (GUID-FFB75D4D of 3.0 to 11.0,
-    /// byc1742952256386 of 12.0), in the order of the list: ASSIGN-PRINTER"" (HRCDRHCDIR1E), DEFAULTCALLS"1024"
+    /// byc1742952256386 of 12.0), in the order of the list: DEFAULTCALLS"1024"
     /// (HRCDRHCDIR2M) and FILETYPE"21" (HRCDRHCDIR37). COMP"UNPACKED" of the list is taken since T0603
-    /// from 2.3 Update 2 on (zms1742952256573, ldo1742952238637): the rest of the list below has it.
-    const RM_REFUSED_ITEMS: [&str; 3] = ["ASSIGNPRINTER\"\"", "DEFAULTCALLS\"1024\"", "FILETYPE\"21\""];
+    /// from 2.3 Update 2 on (zms1742952256573, ldo1742952238637), and ASSIGN-PRINTER"" since T0604
+    /// (HRCDRHCDIR1E): the rest of the list below has them.
+    const RM_REFUSED_ITEMS: [&str; 2] = ["DEFAULTCALLS\"1024\"", "FILETYPE\"21\""];
 
     /// DIALECT"RM" refused by the first of [`RM_REFUSED_ITEMS`], with its page.
-    const RM_BY_ASSIGN_PRINTER: &str = "not supported: the option DIALECT\"RM\", as it sets ASSIGNPRINTER\"\": not supported: the option ASSIGNPRINTER\"\", as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)";
+    const RM_BY_DEFAULTCALLS: &str = "not supported: the option DIALECT\"RM\", as it sets DEFAULTCALLS\"1024\": not supported: the option DEFAULTCALLS\"1024\", as calling conventions other than the default are not supported here (HRCDRHCDIR2M)";
+
+    /// DIALECT"RM" in 2.3 Update 1, refused by COMP"UNPACKED", which is before them in the list and came with 2.3 Update 2.
+    const RM_BY_UNPACKED: &str = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
 
     /// DIALECT"RM" by version (T0594; docs/evidence/micro-focus.md#mf-dialect-rm-bs2000): none before Enterprise Developer
     /// and Visual COBOL 2.3 Update 1, nor in Server Express and Net Express (HRCDRHCDIR2P of 2.1 to 2.3; cyadir and rhcdir2p);
@@ -7093,10 +7134,12 @@ mod tests {
             assert!(all.contains(&"RM\"ANSI\"".to_string()) && all.contains(&"DEFAULTCALLS\"1024\"".to_string()), "{syntax}");
         }
         // From 2.3 Update 1 on it is refused by the first directive of its list which is refused.
-        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:5.0", "MF:11.0", "MF"] {
-            for place in [Place::BeforeAll, Place::Outside] {
-                assert_eq!(applied(syntax, "DIALECT\"RM\"", place), [RM_BY_ASSIGN_PRINTER], "{syntax} {place:?}");
+        for place in [Place::BeforeAll, Place::Outside] {
+            for syntax in ["MF:2.3U2", "MF:18", "MF:3.0", "MF:5.0", "MF:11.0", "MF"] {
+                assert_eq!(applied(syntax, "DIALECT\"RM\"", place), [RM_BY_DEFAULTCALLS], "{syntax} {place:?}");
             }
+            let all = applied("MF:2.3U1", "DIALECT\"RM\"", place);
+            assert!(all.len() == 1 && all[0].starts_with(RM_BY_UNPACKED), "{place:?}: {all:?}");
         }
         // A refused dialect changes nothing.
         let mut s = Settings::new(rules("MF"));
@@ -7124,6 +7167,8 @@ mod tests {
             let mut ansi = Settings::new(rules(syntax));
             assert_eq!(ansi.apply(&Line::Set("RM\"ANSI\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
             assert_eq!((s.rm, s.displays_on_crt, s.sequential_lines, s.mf_dialect), (Some(true), true, false, "RM"), "{syntax}");
+            // "DIALECT"RM" sets ASSIGN-PRINTER"" immediately" (HRCDRHCDIR1E; sej1742953123279).
+            assert!(s.names_printer_files && !plain.names_printer_files && s.print_extension.is_none(), "{syntax}");
             assert_eq!(s.rules.storage.index, plain.rules.storage.index, "{syntax}");
             // COMP"UNPACKED" of the list (T0603), with COMP2"DECIMAL" of it, which COMP-2 items keep apart.
             assert_eq!((s.rules.storage.comp, s.rules.storage.comp_2), (Some(crate::Comp::Unpacked), Some(crate::Comp2::Decimal)), "{syntax}");
@@ -7237,10 +7282,39 @@ mod tests {
             let all = mf(line);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}")) && all[0].contains(why), "{line}: {all:?}");
         };
-        // HRCDRHCDIR1E: ASSIGN-PRINTER; its default changes nothing.
-        refused("ASSIGN-PRINTER", "ASSIGN TO PRINTER without a file name");
-        refused("ASSIGN-PRINTER\"LPT1\"", "(HRCDRHCDIR1E)");
-        assert_eq!(mf("NOASSIGN-PRINTER"), [""; 0]);
+        // HRCDRHCDIR1E: ASSIGN-PRINTER with its empty value; its default changes nothing.
+        refused("ASSIGN-PRINTER", "as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)");
+        refused("ASSIGN-PRINTER\"LPT1\"", "as only its empty value is done here, not the name of a file");
+        refused("ASSIGN-PRINTER(LPT1)", "(HRCDRHCDIR1E)");
+        assert!(!set("NOASSIGN-PRINTER").names_printer_files && !set("ASSIGN-PRINTER() NOASSIGN-PRINTER").names_printer_files);
+        assert!(set("ASSIGN-PRINTER()").names_printer_files && set("ASSIGN-PRINTER\"\"").names_printer_files && set("assignprinter ()").names_printer_files);
+        // HRCDRHCDIR58: PRINT-EXT, whose value keeps its case; NOPRINT-EXT is the default.
+        let extension = |line: &str| set(line).print_extension;
+        assert_eq!((extension("PRINT-EXT\"Lst\"").as_deref(), extension("PRINT-EXT(PRN)").as_deref()), (Some("Lst"), Some("PRN")));
+        assert_eq!((extension("PRINT-EXT\"Lst\" NOPRINT-EXT"), extension("NOPRINT-EXT")), (None, None));
+        refused("PRINT-EXT\"\"", "as its value is an extension (HRCDRHCDIR58)");
+        // Both pages: "$SET: Any", so also between programs and in one.
+        for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+            assert_eq!(s.apply(&Line::Set("ASSIGN-PRINTER() PRINT-EXT\"PRN\"".into()), place), [""; 0], "{place:?}");
+            assert!(s.names_printer_files && s.print_extension.as_deref() == Some("PRN"), "{place:?}");
+        }
+        // The spelling by version: `()` in all, `""` from 2.3 Update 1 on (HRCDRHCDIR1E of 2.1 to 12.0; cyadir).
+        let given = |syntax: &str, line: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let all = s.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (all, s.names_printer_files)
+        };
+        for syntax in ["MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:NE5.1", "MF:2.1", "MF:2.3"] {
+            assert_eq!(given(syntax, "ASSIGN-PRINTER()"), (vec![], true), "{syntax}");
+            let why = format!("not supported: the option ASSIGN-PRINTER\"\", {ASSIGN_PRINTER_QUOTES_CAME_WITH_2_3_UPDATE_1}");
+            assert_eq!(given(syntax, "ASSIGN-PRINTER\"\""), (vec![why], false), "{syntax}");
+        }
+        for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:11.0", "MF:12.0", "MF"] {
+            for line in ["ASSIGN-PRINTER()", "ASSIGN-PRINTER\"\""] {
+                assert_eq!(given(syntax, line), (vec![], true), "{syntax} {line}");
+            }
+        }
         // HRCDRHCDIR37: FILETYPE, of which only the default is taken; neither its "11", the mainframe
         // print files, nor ASSIGN-PRINTER (HRCDRHCDIR1E) tell which files FDCLEAR"3" clears.
         for other in ["FILETYPE\"11\"", "FILETYPE\"3\"", "FILETYPE\"21\""] {

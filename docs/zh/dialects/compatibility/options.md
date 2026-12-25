@@ -59,7 +59,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的作为未知指令被拒绝。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，180 个接受，32 个部分拒绝，65 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，180 个接受，33 个部分拒绝，64 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -70,13 +70,12 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 整个拒绝（除 `NO` 形式外的所有形式）：
 
 - 33 个用于 .NET 和 JVM 代码，Cobaltite 不生成这种代码：`DOTNET`、`ILSTATIC` 和另外 31 个 `IL…` 指令。
-- 另外 32 个，原因见本节或 `options.rs` 的测试：
+- 另外 31 个，原因见本节或 `options.rs` 的测试：
 
 | 指令 | 页 | 指令 | 页 |
 |---|---|---|---|
-| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `ISO2002` | HRCDRHCDIR3V |
-| `AMODE` | HRCDRHCDIR9E | `IXNLSKEY` | HRCDRHCDIR3W |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `IXNUMKEY` | HRCDRHCDIR3X |
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNLSKEY` | HRCDRHCDIR3W |
+| `AMODE` | HRCDRHCDIR9E | `IXNUMKEY` | HRCDRHCDIR3X |
 | `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
 | `CALL-RECOVERY` | HRCDRHCDIR1M | `NLS` | HRCDRHCDIR4L |
 | `CMPR2` | HRCDRHCDIR8K | `ODOOSVS` | HRCDRHCDIR8Z |
@@ -90,6 +89,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `HOSTFD` | HRCDRHCDIR8S | `WB` | HRCDRHCDIR78 |
 | `INDD` | HRCDRHCDIR3O | `WB2` | HRCDRHCDIR79 |
 | `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
+| `ISO2002` | HRCDRHCDIR3V | | |
 
 部分拒绝（某些值，或默认开启的指令的 `NO` 形式）：
 
@@ -97,6 +97,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | 不带值或不是数；大于 255 的数（Cobaltite 的限制） |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | 不带值、文件名（[option-effects.md](option-effects.md)） |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
 | `CALLSORT` | HRCDRHCDIR1P | 不带值 |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |

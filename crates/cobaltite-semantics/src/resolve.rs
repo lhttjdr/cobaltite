@@ -189,6 +189,9 @@ impl Resolver<'_> {
                 }
                 // The name is only for the operating system.
                 "assignToClause" if c.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("EXTERNAL")) => continue,
+                // [MF] The name after PRINTER can be a word which is only for the operating system, as in
+                // ASSIGN TO name (HRLHLHPDF209: "external-file-reference, data-name-1 or literal-1").
+                "dataName" if is("diskClause") && self.is_word_for_printer(node, &c) => continue,
                 "dataName" if is("recordKeyDefinition") || is("diskClause") => {
                     let next = node.children().into_iter().skip(c.child_index() as usize + 1).find(|n| !n.is_token());
                     let qualifier = next.filter(|n| n.is_node_named("qualifier"));
@@ -733,6 +736,15 @@ impl Resolver<'_> {
     }
 
     // -- data names ----------------------------------------------------------
+
+    /// [MF] Whether `name`, in the `diskClause` `device`, is the word after PRINTER which names no item: none is declared,
+    /// or ASSIGN"EXTERNAL" makes such a name one for the operating system only (HRCDRHCDIR1D).
+    fn is_word_for_printer(&self, device: &Rc<Tree>, name: &Rc<Tree>) -> bool {
+        self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
+            && device.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("PRINTER"))
+            && !device.has_child("qualifier")
+            && (self.model.programs[self.id].rules_of_assigned(name).assign_to_items == Some(false) || self.candidates(&name_of(name), &[]).is_empty())
+    }
 
     /// `key_of`: the table, for names in its KEY phrase.
     fn data(&mut self, node: &Rc<Tree>, qualifiers: &[Rc<Tree>], key_of: Option<ItemId>) {

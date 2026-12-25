@@ -1468,10 +1468,32 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
   - Bing（`setlang=en`）：`"COMP\"UNPACKED\"" OR "COMP UNPACKED" RM/COBOL site:docs.rocketsoftware.com` は結果なし。`Micro Focus RM/COBOL COMP unpacked decimal sign byte 0C 0D DIALECT RM` は無関係なページ（Wikipedia「Micro」、Microsoft）。
   - DuckDuckGo（`html.duckduckgo.com`、`"ASSIGN-PRINTER" "DIALECT" RM empty filename`）：画像の確認が出て、通過せず。
   - Google（`"COMP\"UNPACKED\"" RM/COBOL`）：`/sorry/`（HTTP 429）、回避せず。
-- どこにもなかったこと：`COMP"UNPACKED"` の項目で 0Ch、0Dh 以外の符号バイトや 09h を超える数字のバイトを Micro Focus がどう扱うか。`ASSIGN-PRINTER()` が SELECT から取る名前の大文字小文字と、`dd_` マッピングがそれに適用されるか。
+- どこにもなかったこと：`COMP"UNPACKED"` の項目で 0Ch、0Dh 以外の符号バイトや 09h を超える数字のバイトを Micro Focus がどう扱うか。`ASSIGN-PRINTER()` が SELECT から取る名前の大文字小文字。（`dd_` マッピングが適用されることは、後で見つかりました：[T0604](#mf-assign-printer-empty-t0604)。）
 - そのような項目の `DISPLAY` と `NUMERIC`（T0603、2026-12-26）：
   - ローカルのマニュアル：Visual COBOL と Enterprise Developer（HRLHLHPDF80D）、Net Express 3.0、3.1、5.0、Server Express 1.0、2.0、4.0 SP2、5.0、Object COBOL 4.1、4.1.20 の DISPLAY 文。どれも同じ規則で、"separate sign" とだけあり位置はない（一覧は `crates/cobaltite-rules/rules/MF-run.toml`）。字類条件（HRLHLHPDF60H）。RM/COBOL 12 Language Reference の 219、301、306 ページと User's Guide の 318、462 ページ。
   - Yahoo! JAPAN、`Micro Focus COBOL DISPLAY statement COMP signed "separate sign" leading trailing`：supportline の RM/COBOL 8.0 Language Reference（応答なし。代わりに手元の RM/COBOL のマニュアルを読んだ）、Reuze 6.0d の記憶域のページ `lhclan`（開いた。記憶域のことだけ）、Visual COBOL 11.0 のリリースノート（`reference/micro-focus/visual-cobol-11.0-en/` の 3 つの PDF を読んだ。`UNPACKED` も符号付き `COMP` 項目の `DISPLAY` も出てこない。最も近いのは `DISPSIGN` の新しいパラメーター "leading or trailing separate sign, depending on the data definition" で、Visual COBOL の 9 ページと Enterprise Developer の 10 ページにあるが、メインフレーム方言専用である（後者の 25 ページと HRCDRHCDIRA0））、IBM と第三者のページ。`Visual COBOL DISPLAY 文 COMP 符号付き 分離記号 表示 符号 位置`：Visual COBOL 9.0 の HRLHLHPDF80D（`reference/` にある）と他社のページ。他社と第三者の結果は Micro Focus の証拠にならないので開いていない。
   - Bing：英語（`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`）は結果の項目に文字がなかった。中国語（`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`）は無関係なページだけ（Wikipedia「Micro」、Microsoft）。
   - DuckDuckGo：画像の確認が出て、通過せず。Google：`/sorry/`（HTTP 429）、回避せず。
   - 見つからなかったこと：分離した符号の位置と、正の符号に何を表示するか（UDT049）。
+
+<a id="mf-assign-printer-empty-t0604"></a>
+
+## Micro Focus：ASSIGN-PRINTER() のときのファイル名（T0604、2026-12-26）
+
+ファイル名マッピングは、`ASSIGN-PRINTER()` が SELECT から取る名前にも適用されます。文字の大文字小文字、`ASSIGN"EXTERNAL"` のときの名前の中のハイフンの働き、特殊な `PRINT-EXT` の結果は、どのページにも書かれていません。これらは点 `UFI016` から `UFI018` です。結論は [micro-focus.md](micro-focus.md#mf-comp-unpacked-assign-printer) にあります。
+
+- ローカルのマニュアル（`reference/micro-focus/` の全セット）で `ASSIGN-PRINTER`、`PRINT-EXT`、`TO PRINTER` を検索：
+  - Enterprise Developer 2.1 から 11.0 の HRCDRHCDIR1E と HRCDRHCDIR58、12.0 の sej1742953123279、Object COBOL 4.1 と Server Express 1.0 から 5.1 の cyadir、1994 年の COBOL System Reference（`cobol-for-unix-hp-mpeix-5.0/system-reference-2-32.htm` と `-40.htm`）：どれも同じ文です。大文字小文字の説明も、拡張子の例もありません。
+  - Visual COBOL 8.0 と Enterprise Developer 11.0 の BKCGCGRMCIS002F004：このようなファイルの `dd_` 変数。
+  - COBOL 3.2 の変更点（`cobol-3.2-sun/changes.1.html`）：`ASSIGN TO PRINTER` の `dd_` マッピング。
+  - Object COBOL 4.1 と Server Express 2.0 の prdevc、Server Express 2.0 と Net Express 3.1 の fhorgs、Visual COBOL 8.0 の BKFHFHORGSS006 と HHFLCHFILE0F：ファイルの種類。
+  - HRLHLHPDF209（ASSIGN 句）：最後のハイフンの後の部分。句の中の名前についてだけです。
+  - UNIX での既定（T0638）。すべてのマニュアルで `LPT1` と `COBPRINTER` を検索：
+    - ファイル `LPT1`：`cobol-3.2.20-dgux/cbl_main.html`、1994 年の System Reference（`system-reference-1-51.htm`、`-2-32.htm`）、Object COBOL 4.1 の cyadir、fhname、prdevc、Server Express 2.0 と 4.0 SP2 の prdevc、Server Express 4.0 SP2 の cgrmci、Visual COBOL 8.0 と Enterprise Developer 11.0 の BKCGCGRMCIS002F004。ほかの版（12.0 を含む）のマニュアルにはここにこのようなページがなく、これに反する記述もありません。それらの版の `LPT1` は推定です。
+    - "First parallel printer" としての `LPT1`：Server Express 1.0 から 5.1 の fhname、Enterprise Developer 2.1 から 2.3 Update 1 の `BKFHFHNAME`、11.0 の BKFHFHNAMES011 の装置名。プラットフォームは書かれていません。prdevc と BKCGCGRMCIS002F004 は UNIX についてのもので、UNIX ではこちらを優先します。
+    - `COBPRINTER`：`DISPLAY UPON PRINTER` のプロセスだけ（Object COBOL 4.1 と Server Express 2.0 の prdevc、Server Express 4.0 SP2 の cyaenv、Visual COBOL 2.3 Update 2 の GUID-F0C24B4E、`system-reference-2-80.htm`）。
+- ブラウザー（Playwright MCP、2026-12-26）：
+  - Yahoo! JAPAN：`"ASSIGN-PRINTER" COBOL 指令 プリンタ ファイル名 大文字`、`"PRINT-EXT" "ASSIGN-PRINTER" COBOL extension file name`、`"PRINT-EXT" COBOL 指令 拡張子 ピリオド プリンタ`：Visual COBOL 9.0 の HRCDRHCDIR1E、Server Express 5.0 の cyadir、Reuze 6.0d の rhcdir0w、2.3 Update 1 の索引ページ、docs.rocketsoftware.com の Enterprise Developer 9.0 の 2 ページ。`"ASSIGN-PRINTER" COBOL 指令 打印 文件名 大小写 扩展名`（中国語）：無関係な Redbook だけ。
+  - docs.rocketsoftware.com で開いたページ：Enterprise Developer 9.0 の ASSIGN-PRINTER（vfh1743705993427）と Run-time Behavior - General（ydg1743705977215）。ローカルのページと同じ文だけです。
+  - Bing：`"ASSIGN-PRINTER" "PRINT-EXT" COBOL directive` と `"ASSIGN-PRINTER" COBOL 编译指令 打印机 文件名 大小写`（前者は結果の項目に文字がない）、`Micro Focus COBOL PRINT-EXT directive extension ASSIGN-PRINTER file name`：無関係なページだけ。
+  - Google：`/sorry/`（HTTP 429）、回避せず。DuckDuckGo：画像の確認が出て、通過せず。

@@ -1737,17 +1737,91 @@ fn alphabet_numbers_from_alphastart_hrcdrhcdir15() {
 }
 
 /// DIALECT"RM" is refused in Java as in the interpreter, before anything is translated: before Enterprise Developer and
-/// Visual COBOL 2.3 Update 1 (GUID-FFB75D4D; HRCDRHCDIR2P of 2.1 to 2.3), and from it on by ASSIGN-PRINTER"" of its list
-/// (GUID-FFB75D4D, HRCDRHCDIR1E). See `dialect_rm_by_version_guid_ffb75d4d` of cobaltite-interp (T0594).
+/// Visual COBOL 2.3 Update 1 (GUID-FFB75D4D; HRCDRHCDIR2P of 2.1 to 2.3), and from it on by its list: COMP"UNPACKED"
+/// (HRCDRHCDIR1Z) in 2.3 Update 1, DEFAULTCALLS"1024" (HRCDRHCDIR2M) after it. See `dialect_rm_by_version_guid_ffb75d4d` of cobaltite-interp (T0594).
 #[test]
 fn dialect_rm_refused_guid_ffb75d4d() {
     let program = format!("$SET DIALECT\"RM\"\n{}", source("RMDIAL", "01 N PIC 9 VALUE 7.", "DISPLAY N. STOP RUN."));
     let before = "not supported: the option DIALECT\"RM\", which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D)";
-    let printer = "not supported: the option DIALECT\"RM\", as it sets ASSIGNPRINTER\"\": not supported: the option ASSIGNPRINTER\"\", as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)";
-    for (syntax, why) in [("MF:2.3", before), ("MF:SX4.0SP2", before), ("MF:2.3U1", printer), ("MF:3.0", printer), ("MF", printer)] {
+    let unpacked = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
+    let calls = "not supported: the option DIALECT\"RM\", as it sets DEFAULTCALLS\"1024\": not supported: the option DEFAULTCALLS\"1024\", as calling conventions other than the default are not supported here (HRCDRHCDIR2M)";
+    for (syntax, why) in [("MF:2.3", before), ("MF:SX4.0SP2", before), ("MF:2.3U1", unpacked), ("MF:3.0", calls), ("MF", calls)] {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.syntax = Some(syntax.to_string());
         let errors = common::with_rules(rules, || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{syntax}: {errors:?}");
     }
+}
+
+/// A program which writes a line to each file of `clauses` (the name of the file and what follows it in SELECT), with the
+/// line `set` before it; COBDATA (HRENRHENVV01) puts the files into the folder of the test.
+fn printer_program(set: &str, clauses: &[(&str, &str)]) -> String {
+    let select: String = clauses.iter().map(|(f, to)| format!("SELECT {f} {to}.\n")).collect();
+    let files: String = clauses.iter().enumerate().map(|(i, (f, _))| format!("FD {f}.\n01 R{i} PIC X(4).\n")).collect();
+    let writes: String = clauses.iter().enumerate().map(|(i, (f, _))| format!("OPEN OUTPUT {f} MOVE 'AB' TO R{i} WRITE R{i} CLOSE {f} ")).collect();
+    let procedure = format!("DISPLAY 'COBDATA' UPON ENVIRONMENT-NAME DISPLAY '@' UPON ENVIRONMENT-VALUE {writes}STOP RUN.");
+    format!("{set}\n{}", with_files("MFPRT", &select, &files, "01 W PIC X(20) VALUE 'byitem.txt'.", &procedure))
+}
+
+/// The rules of Micro Focus on UNIX, with this level of `--unspecified` if there is one.
+fn unix_rules(level: Option<&str>) -> cobaltite_semantics::Rules {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    if let Some(level) = level {
+        rules.unspecified.take(level).unwrap();
+    }
+    rules
+}
+
+/// ASSIGN TO PRINTER in Java: the same files with the same bytes as the interpreter writes
+/// (`crates/cobaltite-interp/tests/mf_assign_printer.rs`): named after the SELECT by ASSIGN-PRINTER() (HRCDRHCDIR1E), with
+/// the extension of PRINT-EXT (HRCDRHCDIR58), or by the clause (HRLHLHPDF209, HHFLCHFILE0F).
+#[test]
+fn assign_printer_names_the_file_hrcdrhcdir1e_hrcdrhcdir58() {
+    let clauses = [("PRTOUT", "ASSIGN TO PRINTER"), ("PRT-TWO", "ASSIGN TO PRINTER"), ("PRTLIT", "ASSIGN TO PRINTER 'prseq.dat'"), ("PRTITEM", "ASSIGN TO PRINTER W"), ("PRTWORD", "ASSIGN TO PRINTER LISTING")];
+    for (what, set) in [("name", "$SET ASSIGN-PRINTER()"), ("extension", "$SET ASSIGN-PRINTER\"\" PRINT-EXT\"PRN\"")] {
+        let group = vec![printer_program(set, &clauses)];
+        common::with_rules(unix_rules(None), || check_groups_by(&format!("mf-assign-printer-{what}"), &[group], &[], Dialect::MicroFocus));
+    }
+}
+
+/// ASSIGN TO PRINTER without a name with NOASSIGN-PRINTER, the default, in Java as in the interpreter: on UNIX the file LPT1
+/// (15.2.3 of prdevc, Server Express 2.0), which dd_LPT1 maps (BKCGCGRMCIS002F004); on Windows, the device LST: (HRCDRHCDIR1E),
+/// and where the platform is not known, refused before anything is translated.
+#[test]
+fn assign_printer_default_is_lpt1_on_unix_bkcgcgrmcis002f004() {
+    let program = printer_program("", &[("PRTOUT", "ASSIGN TO PRINTER")]);
+    let mapped = program.replace("'COBDATA'", "'dd_LPT1'").replace("'@'", "'@/spool.txt'");
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-printer-lpt1", &[vec![mapped]], &[], Dialect::MicroFocus));
+    // LPT1 itself is a device where the test runs on Windows.
+    if cfg!(unix) {
+        common::with_rules(unix_rules(None), || check_groups_by("mf-assign-printer-named-lpt1", &[vec![program.clone()]], &[], Dialect::MicroFocus));
+    }
+    for (platform, why) in [(Some(cobaltite_semantics::Platform::Windows), "sends to the device LST: on Windows (HRCDRHCDIR1E), a printer, which is not done here"), (None, "and the platform is not known: ")] {
+        let mut rules = unix_rules(None);
+        rules.platform = platform;
+        let errors = common::with_rules(rules, || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: ASSIGN TO PRINTER without the name of a file") && e.contains(why)), "{platform:?}: {errors:?}");
+    }
+}
+
+/// What the interpreter refuses of ASSIGN TO PRINTER Java refuses before anything is translated: at the points UFI016 (the case of the letters; accepted with
+/// `unguaranteed`, then with the files of the interpreter), UFI017 (HRLHLHPDF209) and UFI018 (HRCDRHCDIR58), which no
+/// level accepts.
+#[test]
+fn assign_printer_unspecified_ufi016_hrcdrhcdir1e() {
+    let refused = |set: &str, name: &str, level: Option<&str>, why: &str| {
+        let program = printer_program(set, &[(name, "ASSIGN TO PRINTER")]);
+        let errors = common::with_rules(unix_rules(level), || translated_together(&[program], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        cobaltite_rules::unspecified::take_reached();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: ASSIGN TO PRINTER ") && e.contains(why)), "{set} {name} {level:?}: {errors:?}");
+    };
+    refused("$SET ASSIGN-PRINTER()", "PrtOut", None, "(UFI016 unspecified.files.assign-printer-letter-case, unknown:");
+    for level in [None, Some("unguaranteed")] {
+        refused("$SET ASSIGN-PRINTER() ASSIGN\"EXTERNAL\"", "PRT-OUT", level, "(UFI017 unspecified.files.assign-printer-external-hyphen, unknown:");
+        refused("$SET ASSIGN-PRINTER() PRINT-EXT\".PRN\"", "PRTOUT", level, "(UFI018 unspecified.files.assign-printer-print-ext, unknown:");
+    }
+    let group = vec![printer_program("$SET ASSIGN-PRINTER()", &[("PrtOut", "ASSIGN TO PRINTER")])];
+    common::with_rules(unix_rules(Some("UFI016=unguaranteed")), || check_groups_by("mf-assign-printer-case", &[group], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
 }

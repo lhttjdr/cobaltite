@@ -11,10 +11,14 @@ use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 use crate::conditions::relation;
 use crate::lower::Lowerer;
 use crate::statements::{part, Context};
-use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{error, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+/// The most bytes of the name of a file on Linux (NAME_MAX) and characters on Windows, the "maximum length the operating
+/// system allows" of ASSIGN-PRINTER (sej1742953123279).
+const LONGEST_FILE_NAME: usize = 255;
 
 /// What can only be told when all statements are known. `rewrites_lines`: lines can be opened
 /// I-O, as GnuCOBOL and Micro Focus have it.
@@ -187,7 +191,7 @@ impl Lowerer<'_> {
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
-        let (mut locking, mut is_vsam_sequential, mut assigned_externally) = (None, false, false);
+        let (mut locking, mut is_vsam_sequential, mut assigned_externally, mut is_printer) = (None, false, false, false);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -201,7 +205,8 @@ impl Lowerer<'_> {
                 "assignClause" => {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
                     is_vsam_sequential = cobaltite_runtime::files::is_vsam_sequential(&word);
-                    let (to, externally) = self.assigned(&c)?;
+                    is_printer = self.printer(&c).is_some();
+                    let (to, externally) = self.assigned(&c, select)?;
                     (assigned, assigned_externally) = (Some(to), externally);
                 }
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
@@ -261,6 +266,16 @@ impl Lowerer<'_> {
         // SEQUENTIAL"ADVANCING" of Micro Focus: a sequential file, told so or not, is a line advancing file
         // (HRCDRHCDIR5X), as LINE ADVANCING FILE makes it (HRLHLHPDF209).
         if settings.sequential_advancing && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+            organization = Organization::LineAdvancing;
+        }
+        // [MF] ASSIGN TO PRINTER, with the name of a file too, is "equivalent to specifying LINE ADVANCING" (16.2.1 of prdevc,
+        // Object COBOL 4.1; 15.2.3 of Server Express 2.0): a printer sequential file (fhorgs of Server Express 2.0,
+        // BKFHFHORGSS006), as `select prseq assign to printer "prseq.dat"` is one (HHFLCHFILE0F).
+        if is_printer {
+            let is_record_sequential = matches!(organization, Organization::Fixed | Organization::LineAdvancing);
+            if file.is_sort_file || is_indexed || is_relative || !is_record_sequential {
+                return error(select, format!("not supported: ASSIGN TO PRINTER for {name}, which is not a record sequential file"));
+            }
             organization = Organization::LineAdvancing;
         }
         // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.1 (lhdrmf01 of
@@ -419,11 +434,11 @@ impl Lowerer<'_> {
             let what = match () {
                 _ if linage.is_some() => Some("LINAGE"),
                 _ if description.has_child("reportClause") => Some("REPORT"),
-                _ if self.program.settings.has_control_byte => Some("NOADV"),
                 _ => None,
             };
             if let Some(what) = what {
-                return error(description, format!("not supported: {what} for {name}, which SEQUENTIAL\"ADVANCING\" makes a line advancing file, as no page tells what they do together"));
+                let maker = if is_printer { "ASSIGN TO PRINTER" } else { "SEQUENTIAL\"ADVANCING\"" };
+                return error(description, format!("not supported: {what} for {name}, which {maker} makes a line advancing file, as no page tells what they do together"));
             }
         }
         if linage.is_some() {
@@ -534,7 +549,12 @@ impl Lowerer<'_> {
     /// ファイル名の動的割り当て, BKFHFHNAMES005, and its example, HHFLCHNAME02), mapped as the contents of other
     /// data items (BKFHFHNAMEU002); a literal is not allowed with it (HRLHLHPDF209). Where the program does not
     /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), as the semantics does here.
-    fn assigned(&self, clause: &Rc<Tree>) -> Result<(Operand, bool)> {
+    ///
+    /// ASSIGN TO PRINTER of Micro Focus: see [`Lowerer::assigned_to_printer`]. `select`: the SELECT of the clause.
+    fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
+        if let Some(printer) = self.printer(clause) {
+            return self.assigned_to_printer(clause, &printer, select);
+        }
         let to = part(clause, "assignToClause")?;
         let words: Vec<String> = parts(&to)
             .iter()
@@ -567,18 +587,9 @@ impl Lowerer<'_> {
                 _ => error(&name, "ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)".to_string()),
             };
         }
-        // In the characters of the program, as literals and items are (8.11.1 of prnals).
-        let text = |t: &str| Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?));
-        // [MF] COBOL 3.2 and Object COBOL 4.1 (and level 10 alone, which is one of them) map an external name by what
-        // follows its final hyphen, but do not tell which file is opened when nothing maps it (ch 11, p. 51 of the System
-        // Reference Vol 1, B2433-90044; 2.3.2 of fhname of 4.1): the mapping takes the whole word (`cobol32_path` and
-        // `object_cobol_mapped` of cobaltite-runtime).
-        let whole = micro_focus && {
-            use cobaltite_runtime::files::MappingVersion as V;
-            let version = V::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
-            matches!(version, V::Cobol32 | V::Level10 | V::ObjectCobol)
-        };
         if is_external {
+            let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?)) };
+            let whole = self.maps_whole_words();
             let word = upper(&name);
             return match (name.name().unwrap_or_default(), cobaltite_runtime::files::external_name(&word)) {
                 ("name", Some(_)) if whole => Ok((text(&word)?, true)),
@@ -587,24 +598,128 @@ impl Lowerer<'_> {
                 _ => unsupported(clause),
             };
         }
-        // The directive sets it, else it is as for the program.
-        let to_items = self.program.rules_of_assigned(&name).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items);
+        self.assigned_name(clause, &name)
+    }
+
+    /// [MF] COBOL 3.2 and Object COBOL 4.1 (and level 10 alone, which is one of them) map an external name by what
+    /// follows its final hyphen, but do not tell which file is opened when nothing maps it (ch 11, p. 51 of the System
+    /// Reference Vol 1, B2433-90044; 2.3.2 of fhname of 4.1): the mapping takes the whole word (`cobol32_path` and
+    /// `object_cobol_mapped` of cobaltite-runtime).
+    fn maps_whole_words(&self) -> bool {
+        use cobaltite_runtime::files::MappingVersion as V;
+        let version = V::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+        self.rules.variable_contents == VariableContents::MicroFocus && matches!(version, V::Cobol32 | V::Level10 | V::ObjectCobol)
+    }
+
+    /// Whether a name in an ASSIGN clause can be an item: the directive before it sets it, else it is as for the program.
+    fn assigns_to_items(&self, node: &Rc<Tree>) -> bool {
+        self.program.rules_of_assigned(node).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items)
+    }
+
+    /// What `name` in `clause` is, a literal or a word, without EXTERNAL or DYNAMIC: see [`Lowerer::assigned`].
+    fn assigned_name(&self, clause: &Rc<Tree>, name: &Rc<Tree>) -> Result<(Operand, bool)> {
+        // In the characters of the program, as literals and items are (8.11.1 of prnals).
+        let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, name)?)) };
+        let whole = self.maps_whole_words();
+        let to_items = self.assigns_to_items(name);
         let operand = match name.name().unwrap_or_default() {
             // [MF] Also a DBCS literal, as its characters (HRLHLHDBCS0Q).
-            "literal" => match self.name_with_dbcs(&name, || self.literal(&name))? {
+            "literal" => match self.name_with_dbcs(name, || self.literal(name))? {
                 Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
             },
-            "name" if to_items => match self.assigned_item(&name, &upper(&name))? {
+            // It is a dataName after PRINTER.
+            "name" | "dataName" if to_items => match self.assigned_item(name, &upper(name))? {
                 Some(item) => Ok(item),
-                None => text(&text_of(&name)),
+                None => text(&text_of(name)),
             },
             // The external name, after label- and S- or AS- (p. 142 of SC27-8713-03), and so with ASSIGN"EXTERNAL".
-            "name" if whole && cobaltite_runtime::files::external_name(&upper(&name)).is_some() => return Ok((text(&upper(&name))?, true)),
-            "name" => return Ok((text(cobaltite_runtime::files::external_name(&upper(&name)).unwrap_or_default())?, true)),
+            "name" | "dataName" if whole && cobaltite_runtime::files::external_name(&upper(name)).is_some() => return Ok((text(&upper(name))?, true)),
+            "name" | "dataName" => return Ok((text(cobaltite_runtime::files::external_name(&upper(name)).unwrap_or_default())?, true)),
             _ => unsupported(clause),
         };
         Ok((operand?, false))
+    }
+
+    /// [MF] The `diskClause` of ASSIGN TO PRINTER, with names of files after it or without.
+    fn printer(&self, clause: &Rc<Tree>) -> Option<Rc<Tree>> {
+        if self.rules.variable_contents != VariableContents::MicroFocus {
+            return None;
+        }
+        let to = clause.child_named("assignToClause")?;
+        let words = |node: &Tree| -> Vec<String> { parts(node).into_iter().filter_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).collect() };
+        // Not after DYNAMIC or EXTERNAL.
+        let is_alone = words(&to).iter().all(|w| w == "TO");
+        to.child_named("diskClause").filter(|d| is_alone && words(d) == ["PRINTER"])
+    }
+
+    /// [MF] ASSIGN TO PRINTER. With the name of a file "that keyword is ignored" for the name (HRLHLHPDF209 of Enterprise
+    /// Developer 2.1), which is as after ASSIGN TO, and ASSIGN-PRINTER "has no effect" (sej1742953123279, HRCDRHCDIR1E).
+    ///
+    /// Without one, ASSIGN-PRINTER with the empty value has "the same behavior as including `select filename-1 assign to
+    /// printer filename-1`. That is, the filename used in your COBOL program is also used as the filename for your output"
+    /// (sej1742953123279), with the extension of PRINT-EXT (HRCDRHCDIR58). The filename mapping applies to that name: "to
+    /// redirect the output, set dd_file-name" (BKCGCGRMCIS002F004 of Visual COBOL 8.0 and Enterprise Developer 11.0).
+    /// "If the internal filename is too long for your operating system to handle, it is truncated": a name of COBOL has at
+    /// most 128 bytes of UTF-8 (IDENTIFIERLEN, GUID-E0DE015B, checked by the lowering), so it is too long only in an encoding
+    /// which needs more bytes, ISO-2022-JP with its escape sequences. The cut is not done: such a name is refused.
+    ///
+    /// With NOASSIGN-PRINTER, the default, it is the file LPT1 on UNIX (cyadir and 2.3 of fhname of Object COBOL 4.1): "a
+    /// filename of LPT1 or LPT2 is assumed", "mapped to a disk file named LPT1 or LPT2 respectively in the current directory"
+    /// (15.2.3 of prdevc, Server Express 2.0), which dd_LPT1 maps (BKCGCGRMCIS002F004). On Windows it is the device LST:
+    /// (HRCDRHCDIR1E), refused. PRINT-EXT is only for ASSIGN-PRINTER() (HRCDRHCDIR58), and COBPRINTER only for DISPLAY UPON
+    /// PRINTER (15.5 of prdevc; cyaenv of Server Express 4.0 SP2).
+    fn assigned_to_printer(&self, clause: &Rc<Tree>, printer: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
+        match nodes(printer).as_slice() {
+            [] => {}
+            [name] => return self.assigned_name(clause, name),
+            _ => return unsupported(clause),
+        }
+        let settings = self.program.settings_of_assigned(printer);
+        if !settings.names_printer_files {
+            let what = "not supported: ASSIGN TO PRINTER without the name of a file, whose output NOASSIGN-PRINTER, the default, sends to the device LST: on Windows";
+            return match settings.rules.platform {
+                Some(cobaltite_rules::Platform::Unix) => Ok((Operand::Text(self.alphanumeric_bytes_of("LPT1", clause)?), false)),
+                Some(cobaltite_rules::Platform::Windows) => error(clause, format!("{what} (HRCDRHCDIR1E), a printer, which is not done here; ASSIGN-PRINTER() names a file after its SELECT")),
+                None => error(clause, format!("{what} (HRCDRHCDIR1E) and to the file LPT1 on UNIX (BKCGCGRMCIS002F004), and the platform is not known: {}", cobaltite_rules::Platform::HOW_TO_SET)),
+            };
+        }
+        let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
+            return internal(select, "a SELECT without the name of its file,");
+        };
+        let written = text_of(&name);
+        let place = |why: &str| format!("not supported: ASSIGN TO PRINTER for {written} without the name of a file, which ASSIGN-PRINTER() names after its SELECT, {why}");
+        if written.chars().any(char::is_lowercase) {
+            // Its only value is the word as `ASSIGN TO PRINTER filename-1` has it here: as written, but in upper case with
+            // ASSIGN"EXTERNAL", as in `assigned_name`.
+            let why = place("as no page tells the case of the letters of the name of the file (HRCDRHCDIR1E)");
+            self.decide("UFI016", &why).or_else(|why| error(&name, why))?;
+        }
+        let is_external = !self.assigns_to_items(printer);
+        // Of a word with hyphens ASSIGN"EXTERNAL" takes what is after the last (HRLHLHPDF209), but the file has the name used in
+        // the program (HRCDRHCDIR1E). That is so in every version: those whose mapping takes the whole word
+        // (`maps_whole_words`) would decide it only at OPEN, or not at all where a variable maps the last part.
+        if is_external && written.contains('-') {
+            let place = place("as no page tells whether with ASSIGN\"EXTERNAL\" only what is after its last hyphen counts (HRCDRHCDIR1E, HRLHLHPDF209)");
+            return error(&name, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UFI017", &self.program.settings.rules.unspecified), &place));
+        }
+        let word = if is_external { written.to_uppercase() } else { written.clone() };
+        let mut bytes = self.alphanumeric_bytes_of(&word, &name)?;
+        if bytes.len() > LONGEST_FILE_NAME {
+            let encoding = self.source_encoding().unwrap_or_else(|| "UTF-8".to_string());
+            let why = format!("as that name has {} bytes in {encoding}, the encoding of the source, and one longer than the {LONGEST_FILE_NAME} of the operating system is truncated (HRCDRHCDIR1E), which is not done here", bytes.len());
+            return error(&name, place(&why));
+        }
+        if let Some(extension) = &settings.print_extension {
+            let is_plain = !extension.contains(['.', '/', '\\', ':']) && !extension.contains(char::is_whitespace);
+            let added = self.alphanumeric_bytes_of(&format!(".{extension}"), &name)?;
+            if !is_plain || bytes.len() + added.len() > LONGEST_FILE_NAME {
+                let place = place(&format!("as no page tells what the name is with PRINT-EXT\"{extension}\" (HRCDRHCDIR58)"));
+                return error(&name, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UFI018", &self.program.settings.rules.unspecified), &place));
+            }
+            bytes.extend(added);
+        }
+        Ok((Operand::Text(bytes), is_external))
     }
 
     /// The item named `word` which a file is assigned to, of this program or GLOBAL in one around it; `None` if

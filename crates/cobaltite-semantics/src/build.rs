@@ -111,7 +111,7 @@ fn program(
     directives: &[Rc<Tree>],
     before: &[Program],
     settings: Arc<Settings>,
-    assigned: Rc<Vec<(Rc<Tree>, Arc<Rules>)>>,
+    assigned: Rc<Vec<(Rc<Tree>, Arc<Settings>)>>,
     encodings: &FileEncodings,
 ) -> Program {
     let rules = &settings.rules.clone();

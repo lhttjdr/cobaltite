@@ -1468,10 +1468,32 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Bing（`setlang=en`）：`"COMP\"UNPACKED\"" OR "COMP UNPACKED" RM/COBOL site:docs.rocketsoftware.com` 无结果；`Micro Focus RM/COBOL COMP unpacked decimal sign byte 0C 0D DIALECT RM` 为无关页面（Wikipedia "Micro"、Microsoft）。
   - DuckDuckGo（`html.duckduckgo.com`，`"ASSIGN-PRINTER" "DIALECT" RM empty filename`）：图片验证，未通过。
   - Google（`"COMP\"UNPACKED\"" RM/COBOL`）：`/sorry/`（HTTP 429），未绕过。
-- 各处都没有找到：Micro Focus 对 `COMP"UNPACKED"` 数据项中 0Ch、0Dh 以外的符号字节或大于 09h 的数字字节怎样处理；`ASSIGN-PRINTER()` 从 SELECT 取得的名称的大小写，以及 `dd_` 映射是否适用于它。
+- 各处都没有找到：Micro Focus 对 `COMP"UNPACKED"` 数据项中 0Ch、0Dh 以外的符号字节或大于 09h 的数字字节怎样处理；`ASSIGN-PRINTER()` 从 SELECT 取得的名称的大小写。（`dd_` 映射适用于它，是后来查到的：[T0604](#mf-assign-printer-empty-t0604)。）
 - 此类数据项的 `DISPLAY` 和 `NUMERIC`（T0603，2026-12-26）：
   - 本地手册：Visual COBOL 和 Enterprise Developer（HRLHLHPDF80D）、Net Express 3.0、3.1 和 5.0、Server Express 1.0、2.0、4.0 SP2 和 5.0、Object COBOL 4.1 和 4.1.20 的 DISPLAY 语句：规则都相同，只写 "separate sign"，不写位置（列表见 `crates/cobaltite-rules/rules/MF-run.toml`）；类条件（HRLHLHPDF60H）；RM/COBOL 12 Language Reference 第 219、301、306 页和 User's Guide 第 318、462 页。
   - Yahoo! JAPAN，`Micro Focus COBOL DISPLAY statement COMP signed "separate sign" leading trailing`：supportline 上的 RM/COBOL 8.0 Language Reference（无响应，改为阅读本地的 RM/COBOL 手册）、Reuze 6.0d 的存储页面 `lhclan`（已打开：只讲存储）、Visual COBOL 11.0 的发行说明（阅读的是 `reference/micro-focus/visual-cobol-11.0-en/` 中的三个 PDF：没有提到 `UNPACKED`，也没有提到有符号 `COMP` 数据项的 `DISPLAY`；最接近的是 `DISPSIGN` 的新参数，"leading or trailing separate sign, depending on the data definition"，见 Visual COBOL 第 9 页和 Enterprise Developer 第 10 页，但它只用于大型机方言，见后者第 25 页和 HRCDRHCDIRA0）、IBM 和第三方页面。`Visual COBOL DISPLAY 文 COMP 符号付き 分離記号 表示 符号 位置`：Visual COBOL 9.0 的 HRLHLHPDF80D（已在 `reference/` 中）和其他厂商的页面。其他厂商和第三方的结果没有打开，因为它们不是 Micro Focus 的证据。
   - Bing：英文（`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`）的结果条目没有文字；中文（`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`）只有无关页面（Wikipedia "Micro"、Microsoft）。
   - DuckDuckGo：图片验证，未通过。Google：`/sorry/`（HTTP 429），未绕过。
   - 没有找到：分离的符号放在哪里，正号显示成什么（UDT049）。
+
+<a id="mf-assign-printer-empty-t0604"></a>
+
+## Micro Focus：带 ASSIGN-PRINTER() 时的文件名（T0604，2026-12-26）
+
+文件名映射适用于 `ASSIGN-PRINTER()` 从 SELECT 取得的名称。没有页面说明其字母的大小写、带 `ASSIGN"EXTERNAL"` 时名称中连字符的作用，以及不寻常的 `PRINT-EXT` 得到什么；它们是点 `UFI016` 到 `UFI018`。结论见 [micro-focus.md](micro-focus.md#mf-comp-unpacked-assign-printer)。
+
+- 本地手册（`reference/micro-focus/` 全部各套），查找 `ASSIGN-PRINTER`、`PRINT-EXT` 和 `TO PRINTER`：
+  - Enterprise Developer 2.1 到 11.0 的 HRCDRHCDIR1E 和 HRCDRHCDIR58、12.0 的 sej1742953123279、Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir，以及 1994 年的 COBOL System Reference（`cobol-for-unix-hp-mpeix-5.0/system-reference-2-32.htm` 和 `-40.htm`）：各处句子相同；都没有说明大小写，也没有扩展名的例子。
+  - Visual COBOL 8.0 和 Enterprise Developer 11.0 的 BKCGCGRMCIS002F004：用于这种文件的 `dd_` 变量。
+  - COBOL 3.2 的变更说明（`cobol-3.2-sun/changes.1.html`）：`ASSIGN TO PRINTER` 的 `dd_` 映射。
+  - Object COBOL 4.1 和 Server Express 2.0 的 prdevc、Server Express 2.0 和 Net Express 3.1 的 fhorgs、Visual COBOL 8.0 的 BKFHFHORGSS006 和 HHFLCHFILE0F：文件的种类。
+  - HRLHLHPDF209（ASSIGN 子句）：最后一个连字符之后的部分，只针对子句中的名称。
+  - UNIX 上的默认（T0638），在所有手册集中查找 `LPT1` 和 `COBPRINTER`：
+    - 文件 `LPT1`：`cobol-3.2.20-dgux/cbl_main.html`，1994 年的 System Reference（`system-reference-1-51.htm`、`-2-32.htm`），Object COBOL 4.1 的 cyadir、fhname 和 prdevc，Server Express 2.0 和 4.0 SP2 的 prdevc，Server Express 4.0 SP2 的 cgrmci，Visual COBOL 8.0 和 Enterprise Developer 11.0 的 BKCGCGRMCIS002F004。其他版本（包括 12.0）的手册集在这里没有这样的页面，也没有相反的说法：对它们，`LPT1` 是推断的。
+    - `LPT1` 作为 "First parallel printer"：Server Express 1.0 到 5.1 的 fhname、Enterprise Developer 2.1 到 2.3 Update 1 的 `BKFHFHNAME` 和 11.0 的 BKFHFHNAMES011 中的设备名。它们没有写明平台；prdevc 和 BKCGCGRMCIS002F004 针对 UNIX，在 UNIX 上以它们为准。
+    - `COBPRINTER`：只是 `DISPLAY UPON PRINTER` 的进程（Object COBOL 4.1 和 Server Express 2.0 的 prdevc，Server Express 4.0 SP2 的 cyaenv，Visual COBOL 2.3 Update 2 的 GUID-F0C24B4E，`system-reference-2-80.htm`）。
+- 浏览器（Playwright MCP，2026-12-26）：
+  - Yahoo! JAPAN：`"ASSIGN-PRINTER" COBOL 指令 プリンタ ファイル名 大文字`、`"PRINT-EXT" "ASSIGN-PRINTER" COBOL extension file name` 和 `"PRINT-EXT" COBOL 指令 拡張子 ピリオド プリンタ`：Visual COBOL 9.0 的 HRCDRHCDIR1E、Server Express 5.0 的 cyadir、Reuze 6.0d 的 rhcdir0w、2.3 Update 1 的索引页，以及 docs.rocketsoftware.com 上 Enterprise Developer 9.0 的两个页面。`"ASSIGN-PRINTER" COBOL 指令 打印 文件名 大小写 扩展名`（中文）：只有一本无关的 Redbook。
+  - 在 docs.rocketsoftware.com 打开：Enterprise Developer 9.0 的 ASSIGN-PRINTER（vfh1743705993427）和 Run-time Behavior - General（ydg1743705977215）：与本地页面的句子相同，没有更多内容。
+  - Bing：`"ASSIGN-PRINTER" "PRINT-EXT" COBOL directive` 和 `"ASSIGN-PRINTER" COBOL 编译指令 打印机 文件名 大小写`（前者的结果条目没有文字）、`Micro Focus COBOL PRINT-EXT directive extension ASSIGN-PRINTER file name`：只有无关页面。
+  - Google：`/sorry/`（HTTP 429），未绕过。DuckDuckGo：图片验证，未通过。

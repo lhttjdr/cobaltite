@@ -1,0 +1,5 @@
+# Micro Focus on UNIX, where ASSIGN TO PRINTER without the name of a file is the file LPT1 (BKCGCGRMCIS002F004).
+format = 1
+name = 'assign-printer-lpt1-mf'
+extends = ['MF']
+platform = 'unix'

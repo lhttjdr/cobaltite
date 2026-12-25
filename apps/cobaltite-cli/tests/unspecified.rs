@@ -308,3 +308,37 @@ fn check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_0
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// ASSIGN TO PRINTER without the name of a file (Micro Focus): `run`, `java` and `compile` refuse it alike before anything
+/// runs or is written, with NOASSIGN-PRINTER, the default (HRCDRHCDIR1E), and at the points UFI016 (the case of the letters
+/// of the name, HRCDRHCDIR1E) and UFI018 (PRINT-EXT with a period, HRCDRHCDIR58), the latter at `unguaranteed` too.
+#[test]
+fn run_java_and_compile_refuse_assign_printer_ufi016_hrcdrhcdir1e_ufi018_hrcdrhcdir58() {
+    let dir = folder("assign-printer", None);
+    let before = std::fs::read_dir(&dir).unwrap().count() + 1;
+    let program = |set: &str, name: &str| {
+        format!(
+            "{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n\
+             \x20      FILE-CONTROL.\n           SELECT {name} ASSIGN TO PRINTER.\n       DATA DIVISION.\n       FILE SECTION.\n       FD {name}.\n\
+             \x20      01 R PIC X.\n       PROCEDURE DIVISION.\n           DISPLAY 'STARTED'\n           OPEN OUTPUT {name}\n           CLOSE {name}\n           STOP RUN.\n"
+        )
+    };
+    for (set, name, level, why) in [
+        ("", "PRTOUT", "refuse", "whose output NOASSIGN-PRINTER, the default, sends to the device LST: on Windows (HRCDRHCDIR1E) and to the file LPT1 on UNIX (BKCGCGRMCIS002F004), and the platform is not known: "),
+        ("      $SET ASSIGN-PRINTER()\n", "PrtOut", "refuse", "(UFI016 unspecified.files.assign-printer-letter-case, unknown:"),
+        ("      $SET ASSIGN-PRINTER() PRINT-EXT\".PRN\"\n", "PRTOUT", "refuse", "(UFI018 unspecified.files.assign-printer-print-ext, unknown:"),
+        ("      $SET ASSIGN-PRINTER() PRINT-EXT\".PRN\"\n", "PRTOUT", "unguaranteed", "(UFI018 unspecified.files.assign-printer-print-ext, unknown:"),
+    ] {
+        std::fs::write(dir.join("P.cbl"), program(set, name)).unwrap();
+        for command in ["run", "java", "compile"] {
+            // The refusal comes before clang is looked for.
+            let output: &[&str] = if command == "compile" { &["-o", "P"] } else { &[] };
+            let out = cobaltite(&dir, &[&[command, "--dialect", "mf", "--unspecified", level, "P.cbl"][..], output].concat());
+            let errors = String::from_utf8_lossy(&out.stderr);
+            assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).contains("STARTED")), (Some(1), false), "{command} {set} {level}: {errors}");
+            assert!(errors.contains("not supported: ASSIGN TO PRINTER ") && errors.contains(why), "{command} {set} {level}: {errors}");
+            assert_eq!(std::fs::read_dir(&dir).unwrap().count(), before, "{command} {set} {level}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

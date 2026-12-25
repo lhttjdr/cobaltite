@@ -519,9 +519,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       value of `DIALECT`: the list of 2.1 to 2.3 has no RM (HRCDRHCDIR2P), and its page came with 2.3 Update 1
       (GUID-FFB75D4D).
     - From 2.3 Update 1 on it sets the list of its page, and is refused by the first directive of the list which is
-      refused, now `ASSIGN-PRINTER""` (HRCDRHCDIR1E). `DEFAULTCALLS"1024"` and `FILETYPE"21"` are refused too;
-      `COMP"UNPACKED"` of the list is taken since T0603 from 2.3 Update 2 on, and refused in 2.3 Update 1, whose page
-      of `COMP` has no parameter (HRCDRHCDIR1Z).
+      refused, now `DEFAULTCALLS"1024"` (HRCDRHCDIR2M). `FILETYPE"21"` is refused too. `ASSIGN-PRINTER""` of the list is
+      taken since T0604. `COMP"UNPACKED"` is taken since T0603 from 2.3 Update 2 on; in 2.3 Update 1, whose page of
+      `COMP` has no parameter (HRCDRHCDIR1Z), it refuses the dialect.
   - Its list has 26 directives with `ALIGN"4"` and without `NOFASTINIT` in 2.3 Update 1 and 2 (GUID-FFB75D4D), and 27
     with `ALIGN"4 FIXED"` and `NOFASTINIT` from 3.0 to 12.0 (GUID-FFB75D4D, byc1742952256386). The `RM"ANSI"` of the
     list sets only itself, without the directives which `RM"ANSI"` given directly sets (HRCDRHCDIR5R).
@@ -542,8 +542,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
     are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL`, `LOCALCOUNT`,
     `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
-    call the program. Those which only count for what is refused in any case: `PRINT-EXT`
-    (`ASSIGN TO PRINTER` without a file name), `SHARE-OUTDD` (threads on `OUTDD`), `DISPSIGN` (the dialects of the
+    call the program. Those which only count for what is refused in any case: `SHARE-OUTDD` (threads on `OUTDD`), `DISPSIGN` (the dialects of the
     mainframe), `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
@@ -712,16 +711,47 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   without its spaces at the end and a carriage return after it, with line feeds, or a form feed for `PAGE`, before
   it for `AFTER` and after it for `BEFORE`; without `ADVANCING` it is `AFTER ADVANCING 1 LINE` (HRLHLHPDF209).
   `OPEN INPUT` and `I-O` are refused, as such files "should not be opened for INPUT or I/O", and so are `GIVING`,
-  `LINAGE`, `REPORT` and `NOADV` for them, as no page tells what they do together. `SEQUENTIAL"ANSI"` is refused:
+  `LINAGE` and `REPORT` for them, as no page tells what they do together. `ADV` and `NOADV` do nothing (HRCDRHCDIR7J). `SEQUENTIAL"ANSI"` is refused:
   the books of the directives of Object COBOL 4.1, Server Express 1.0 to 4.0 SP2 and Visual COBOL 11.0 call it no
   more than "ANSI-conforming RECORD SEQUENTIAL", and neither the books of file handling here nor the web (searched
   for that phrase and for `SEQUENTIAL"ANSI"`, 2026-12-17) tell more.
 - `PROGID-COMMENT` of Micro Focus (HRCDRHCDIR94) makes `PROGRAM-ID` of its format 1, with a comment entry after the
   program name, in place of format 2, with `AS` and the attributes (HRLHLHPDFX02 of Enterprise Developer 11.0). So
   in strict mode a comment entry is reported without it, the default, and `AS` and the attributes with it; `FLAG`
-  reports a comment entry in any case. `ASSIGN-PRINTER` (HRCDRHCDIR1E) and `FILETYPE` other than
-  `"0"` (HRCDRHCDIR37) are refused, as where `ASSIGN TO PRINTER` without a file name writes, and files in other
-  formats, are not done here.
+  reports a comment entry in any case. `FILETYPE` other than
+  `"0"` (HRCDRHCDIR37) is refused, as files in other formats are not done here.
+- `ASSIGN-PRINTER` of Micro Focus with its empty value (HRCDRHCDIR1E; sej1742953123279 of 12.0) names the file of an
+  `ASSIGN TO PRINTER` without a file name after its `SELECT`, since T0604. `SELECT PRTOUT ASSIGN TO PRINTER` writes to
+  `PRTOUT`.
+  - Spelling: `ASSIGN-PRINTER()` in every version, `ASSIGN-PRINTER""` from 2.3 Update 1 on; before it `""` is refused.
+  - `PRINT-EXT"ext"` (HRCDRHCDIR58) adds `.ext`, as it is written, to that name only. `NOPRINT-EXT` is the default.
+  - A name in the clause wins (HRLHLHPDF209): a literal, an item, or a word that names no item. The directives then do
+    nothing.
+  - The filename mapping (`dd_`, `COBDATA`) applies to the name (BKCGCGRMCIS002F004), with its extension: `PRTOUT` with
+    `PRINT-EXT"PRN"` is mapped by `dd_PRTOUT.PRN`, not by `dd_PRTOUT` (HRCDRHCDIR58, BKFHFHNAMEU002).
+  - Both directives count from their `$SET` on, also between two `SELECT`s.
+  - `ASSIGN TO PRINTER`, with or without a name, makes the file printer sequential (BKFHFHORGSS006, HHFLCHFILE0F), with the
+    bytes of `SEQUENTIAL"ADVANCING"` above. Sort, indexed, relative and line sequential files, `LINAGE` and
+    `REPORT` are refused with it. `ADV` and `NOADV` do nothing (HRCDRHCDIR7J).
+  - The cut of a long name to the limit of the operating system is not done. A name has at most 128 bytes in UTF-8
+    (`IDENTIFIERLEN`, GUID-E0DE015B), below the 255 of Linux and Windows. Only in a source in ISO-2022-JP can it have more,
+    because of the escape sequences: it is then refused.
+  - With `NOASSIGN-PRINTER`, the default, a clause without a name depends on the platform of the rules (T0638):
+    - UNIX: the file `LPT1` in the current directory (15.2.3 of prdevc, Server Express 2.0), mapped by `dd_LPT1` and the
+      other steps of the filename mapping (BKCGCGRMCIS002F004). Pages of COBOL 3.2, Object COBOL 4.1, Server Express 2.0
+      and 4.0 SP2, Visual COBOL 8.0 and Enterprise Developer 11.0 say so; for the other versions, 12.0 included, it is
+      inferred from them. Two files without a name are the same `LPT1`: opened one after the other, `OPEN OUTPUT` of the
+      second replaces what the first wrote, and `OPEN EXTEND` adds to it. `dd_LPT1=">lp"`, a pipe to the spooler,
+      is refused at `OPEN` (BKFHFHNAMES012). `PRINT-EXT` and `COBPRINTER`, which is for `DISPLAY UPON PRINTER`, do nothing.
+    - Windows: refused, as the output goes to the device `LST:` (HRCDRHCDIR1E).
+    - Not told: refused, with how to tell it.
+  - Refused: `ASSIGN-PRINTER"filename"`, and several names after `PRINTER`.
+  - No page tells three things, which are points of the registry: the case of the letters where the `SELECT` has lower-case
+    ones (`UFI016`; `unguaranteed` takes them as written), a hyphen with `ASSIGN"EXTERNAL"` (`UFI017`), and a `PRINT-EXT` with
+    a period, a separator, a colon or a space, or beyond 255 bytes (`UFI018`). No level accepts the last two.
+  - Java and compiled programs do the same. Tests: `crates/cobaltite-interp/tests/mf_assign_printer.rs`, `assign_printer_*` of
+    `crates/cobaltite-java/tests/micro_focus.rs`, `tests/compile/assign-printer-mf.cbl`, `assign-printer-case-mf.cbl` and `assign-printer-lpt1-mf.cbl` of
+    `apps/cobaltite-cli`.
 - `DEFAULTBYTE"n"` of Micro Focus (HRCDRHCDIR2L): each byte of the working-storage section without a `VALUE`, also
   in numbers of any `USAGE` and in indexes, and with `FDCLEAR` each byte of the record area after a `WRITE`, is the
   byte `n`, 0 to 254, as it is, whatever the character set of the data: the page names `DEFAULTBYTE"64"` for a space
