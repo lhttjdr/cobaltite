@@ -587,7 +587,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 - BS2000：HRCDRHCDIR1K は何が変わるかを書いていません。Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01（「Siemens BS2000 COBOL Syntax Support」）が構文を挙げ、残りは Siemens のマニュアルに譲っています。
 - DBCHECK：HRCDRHCDIR2H、「$SET: 最初の行」、英語では「Initial」（Visual COBOL 12.0 の lEF4ca4sYyeWktZC6C4gow）。
 - 探したが見つからなかったもの：
-  - `reference/micro-focus` の日本語以外のすべてのフォルダーで COMP 指令（`"UNPACKED"`、`"PACKED"`）の英語の説明：なし。そのため `COMP"UNPACKED"` は拒否のまま（数字と符号のバイトが書かれていない）、`COMP"PACKED"` は日本語のページだけ（HRCDRHCDIR1Z：1 バイトに 2 桁、符号付きなら符号のニブル）に基づき、符号付きの項目に限って受け付ける（符号なしの項目には符号のニブルがない；T0205）；
+  - `reference/micro-focus` の日本語以外のすべてのフォルダーで COMP 指令（`"UNPACKED"`、`"PACKED"`）の英語の説明：なし（`COMP"UNPACKED"` の数字と符号のバイトは後に RM/COBOL のページから決まった（2.3 Update 2 以降）：00h から 09h、符号バイト 0Dh または 0Ch、[後述](#mf-comp-unpacked-assign-printer)、T0597）。`COMP"PACKED"` は日本語のページだけ（HRCDRHCDIR1Z：1 バイトに 2 桁、符号付きなら符号のニブル）に基づき、符号付きの項目に限って受け付ける（符号なしの項目には符号のニブルがない；T0205）；
   - Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英語）、Visual COBOL 11.0（英語と日本語）での「印刷ファイル」（FDCLEAR"3"）の定義：なし。この語を使うのは ADV（HRCDRHCDIR7J）と FILETYPE（HRCDRHCDIR37）だけ；
   - Server Express 4.0 SP2 の cyadir の SEQUENTIAL"ANSI"：「ANSI 準拠のレコード順編成」以上の記述なし；
   - アドレスが 8 バイトのとき LITVAL-SIZE（HRCDRHCDIR47）とシステム領域（HRLHLHPDF804）のどちらが効くか：どちらのページにもないため、そのときは LITVAL-SIZE を拒否します。
@@ -1255,3 +1255,36 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 - `reference/fujitsu/bs2000-cobol85-v2.3-reference-manual-1998-05.pdf` と `bs2000-cobol85-v2.3-user-guide-2014-07.pdf`：HRLHLHDSNI01 が名指すマニュアル。所有者から取得。
 
 結果のなかった検索：[検索記録](README.md#mf-dialect-rm-bs2000-t0592)を参照。
+
+<a id="mf-comp-unpacked-assign-printer"></a>
+
+## Micro Focus：COMP"UNPACKED" のバイトと ASSIGN-PRINTER の空の値（T0597、2026-12-26）
+
+`COMP"UNPACKED"` は RM/COBOL 12 が COMP に格納するものを格納します。1 バイトに 1 桁で値は 00h から 09h、符号付きの項目には末尾に符号バイトが付き、負は 0Dh、正は 0Ch です。符号なしの項目には符号バイトがありません。これは Enterprise Developer と Visual COBOL 2.3 Update 2 以降、つまり COMP のページにパラメーター `UNPACKED` が現れる版について言えることです。
+
+- UDI016 の元になった矛盾：COMP のページ（zms1742952256573）は `UNPACKED` に `DISPLAY` と同じ言葉 "specifies display representation of the numeric value" を使っています。文字どおりに読めば表示用の数字、30h から 39h です。
+- 00h から 09h は推論で、この緩い言い回しより優先します。根拠は 3 つのページです。RM/COBOL データ型のページはすべてのデータ型が RM/COBOL と同じように動作するとし、HRLHLHDRMF01 は RM/COBOL のバージョン 12 を挙げ、RM/COBOL User's Guide 12 の付録 C がバイトを示します。
+- さらに 2 つの事実が裏付けます。COMP のページは "that is, one decimal digit per byte with a trailing sign byte" と続け、これは表示形式ではなく RM のレイアウトです。また Micro Focus の古い本は RM の COMP を `01 02 03` と示しています。
+- 2.3 Update 2 より前は決まりません。Enterprise Developer 2.2 から 2.3 Update 1 の RM/COBOL データ型のページは、その文が古くからあることを示すだけです。2.2 の HRLHLHDRMF01 は RM/COBOL バージョン 2.0（正の符号は 0Bh）を挙げ、2.3 Update 1 以前の COMP のページにはパラメーターがありません。
+
+- COMP、zms1742952256573（Enterprise Developer 12.0）と HRCDRHCDIR1Z（日本語、パラメーター付きは 2.3 Update 2 から 11.0。2.3 Update 1 はまだパラメーターのない COMP）：`UNPACKED` は "specifies display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed"。`DISPLAY` は別のパラメーター。"DIALECT"RM" sets COMP"UNPACKED" immediately"。
+- RM/COBOL Data Types、ldo1742952238637（Enterprise Developer 12.0）と BKCGCGRMDF（Enterprise Developer 2.2、2.3、2.3 Update 1、3.0。日本語 5.0 から 11.0）："When you compile your programs with the DIALECT"RM" Compiler directive, all data types behave in the same way that they do in RM/COBOL. If you do not compile with the DIALECT directive, you can still preserve RM/COBOL behavior for certain data types by using certain other Compiler directives: COMP, COMP1, COMP2, and COMP-6."
+- どの RM/COBOL か：RM/COBOL Syntax Support、zwz1742952253654（12.0）と HRLHLHDRMF01（Enterprise Developer 2.3 から 11.0、Visual COBOL 2.3 Update 2 から 11.0）：構文は "purely for compatibility with version 12 of RM/COBOL"。
+- Compiling RM/COBOL Programs Without DIALECT"RM"、sjz1742952238557（12.0）と GUID-DE0AF376（日本語 8.0、11.0）：RM/COBOL のファイルのデータ項目を変換しない場合 "directives that define data format may be required, such as COMP"UNPACKED""。つまりこの指令は RM/COBOL の形式を読みます。
+- RM/COBOL User's Guide 第 2 版（バージョン 12）付録 C、461 ページと 462 ページ（`reference/rm-cobol/rm-cobol-12-users-guide.pdf`）：COMP は "one binary coded decimal digit per byte"（731.24 は `07 03 01 02 04`）。"The operational sign occupies a separate byte following the least significant digit. A negative sign is represented by the value 0Dh. A positive sign is normally represented by a value of 0Ch." 第 10 章 318 ページ：正の符号を 0Bh にするのは構成キーワード COMPUTATIONAL-VERSION=RMCOBOL2 または RMCOS だけで、既定は RMCOBOL85。COMPUTATIONAL-VERSION を挙げる Micro Focus の指令やページはないので、`COMP"UNPACKED"` の正の符号は 0Ch。
+- Micro Focus の古い本は数字では一致し、COMP を DISPLAY にした旧 RM 指令向けに RM/COBOL 2 の古い符号を記述しています：
+  - COBOL 3.2 の Compatibility Guide（HP MPE/iX 5.0 の再版、`compatibility-guide-32.htm`、1994）："the RM/COBOL system always sets such bits to the value 0"、`PIC 999 COMP VALUE 123` は "is held in three bytes as hexadecimal value 01 02 03"。Micro Focus は DISPLAY として 31 32 33 で保持。RM の表（`compatibility-guide-102.htm`）："USAGE COMP means unpacked with top nybbles zero"。
+  - Server Express 4.0 SP2 の Converting RM/COBOL Data Types（`cgrmdf.htm`）：1234 の数字は 00 から 04、符号バイトは正が 0Bh、負が 0Dh で、後置分離符号付きの DISPLAY に変換するとする。これは RM/COBOL 2 の規約で、バージョン 12 の RM の手引きが RMCOBOL2 と呼ぶもの。RM/COBOL 12 を対象とする後のページが優先します。
+- まだ書かれていないこと：符号付きの項目が別の符号バイト（RMCOBOL2 構成の RM/COBOL が書く 0Bh）や 09h を超えるバイトを読んだときの結果。Micro Focus にとっては無効なデータで、登録された未規定の点のままです。
+
+空の値の `ASSIGN-PRINTER` は、ファイル名のない `ASSIGN TO PRINTER` の出力を、プログラムの SELECT のファイル名を名前とするファイルに書かせます。空の値は Object COBOL 4.1、Server Express 1.0 から 5.1、Enterprise Developer 2.1 から 2.3 では `()`、Enterprise Developer 2.3 Update 1 から 12.0 と Visual COBOL 2.3 Update 2 から 12.0（検索した最も古い Visual COBOL の版）の構文では `""` と書かれ、その説明はまだ `ASSIGN-PRINTER()` と書いています。
+
+- ASSIGN-PRINTER、sej1742953123279（12.0）と HRCDRHCDIR1E（日本語、2.1 から 11.0）："ASSIGN-PRINTER() results in the same behavior as including the following COBOL statement: select filename-1 assign to printer filename-1 That is, the filename used in your COBOL program is also used as the filename for your output. If the internal filename is too long for your operating system to handle, it is truncated to the maximum length the operating system allows. By default, the filename does not include an extension, but you can specify an extension by using the PRINT-EXT directive." 指令は "has no effect if you specify a filename as part of the ASSIGN TO PRINTER clause"。`$SET` はどこでも可。
+- 版ごとの構文図：
+  - `-()-`：Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 と 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0 と 5.1（日本語）の cyadir。Reuze Developer 6.0d の rhcdir1e。Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3 の HRCDRHCDIR1E。
+  - `-""-`：Enterprise Developer 2.3 Update 1 と 2、3.0 から 11.0、Visual COBOL 2.3 Update 2 から 11.0 の HRCDRHCDIR1E。新しい行「DIALECT"RM" により ASSIGN-PRINTER"" が設定されます」がある。12.0 の sej1742953123279："DIALECT"RM" sets ASSIGN-PRINTER"" immediately"。
+- PRINT-EXT、HRCDRHCDIR58（Visual COBOL 11.0 日本語）：「ファイル名を指定せずに ASSIGN-PRINTER() を使用する場合のみ有効」。
+- NOASSIGN-PRINTER（既定）：出力は装置 `LST:` に送られる。Object COBOL 4.1 と Developer Suite 4.2 は "On DOS, Windows and OS/2" とし、"On UNIX it causes the output to be placed in a file called LPT1" を加える。Enterprise Developer 2.3 から 12.0 は "Windows environments only"。Server Express 1.0 から 5.1 と Enterprise Developer 2.1、2.2 にはどちらの文もないので、UNIX での既定は 4.x の本だけが述べています。
+- 書かれていないこと：SELECT から取った名前の大文字小文字、およびファイル名マッピング（`dd_`）がそれに適用されるか。これは実装の課題で、他のページが答えなければ拒否します。
+
+検索の記録は [README.md](README.md#mf-comp-unpacked-assign-printer-t0597) にあります。

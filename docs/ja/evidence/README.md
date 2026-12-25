@@ -1427,3 +1427,21 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
 - WebSearch：`"DIALECT\"RM\"" IBMCOMP "subset of flags" word-storage mode RM/COBOL` は Visual COBOL 3.0 から 8.0 の同じページ（GUID-FFB75D4D、GUID-DE0AF376、BKCGCGRMSCS002、HRCDRHCDIR3M、HRCDRHCDIR5R）を見つけ、フラグを挙げるページはなかった。
 
 除外したもの：Google と DuckDuckGo の確認は回避していない。個人サイトにあるマニュアルの写し、フォーラムやブログの投稿は所有者が公開したマニュアルではない。Micro Focus と Fujitsu のコンパイラーは使っていない。
+
+<a id="mf-comp-unpacked-assign-printer-t0597"></a>
+
+## Micro Focus：COMP"UNPACKED" のバイトと ASSIGN-PRINTER""（T0597、2026-12-26）
+
+`COMP"UNPACKED"` のバイトと `ASSIGN-PRINTER` の空の値は Micro Focus のページから決まりました。結論は [micro-focus.md](micro-focus.md#mf-comp-unpacked-assign-printer) にあります。以下は検索の範囲です。
+
+- ローカルのマニュアル（`reference/micro-focus/` の全セット）：`unpacked` と アンパック。`ASSIGN-PRINTER` とフォルダーごとの構文図の形。`COMPUTATIONAL-VERSION`（どの Micro Focus のセットにもない）。ファイル処理の本の `assign to printer`（Server Express 4.0 SP2 の `fhorgs.htm`：プリンター ファイルのみ）。
+- 答えのあったページ：BKCGCGRMDF（Visual COBOL 11.0 日本語、T0592 で格納済み）、ldo1742952238637、zwz1742952253654、sjz1742952238557（Enterprise Developer 12.0、T0592 で格納済み）、2.3 から 11.0 の HRLHLHDRMF01、Server Express 4.0 SP2 の `cgrmdf.htm`、COBOL for UNIX（HP MPE/iX 5.0）の `compatibility-guide-32.htm` と `-102.htm`、各版の HRCDRHCDIR1E と cyadir、HRCDRHCDIR58。
+- amc.rocketsoftware.co.jp、`manuals/<set>/BKCGCGRMDF.html`（curl、2026-12-26）：ED21/html は 404。ED22、ED22U2、ED23、ED23U1（`html/`）、ED23U2、VC23U2、ED30、VC30、VC40（`Eclipse/`）は 200 で、文は同じ。ED22、ED23、ED23U1、ED30 を格納。`manuals/{ED23,ED23U1}/html/HRCDRHCDIR1Z.html`：どちらもパラメーターのない COMP。
+- RM/COBOL User's Guide 12（`reference/rm-cobol/`、pdftotext）：付録 C の 461 ページと 462 ページ、第 10 章 317 ページと 318 ページ（COMPUTATIONAL-TYPE。COMPUTATIONAL-VERSION は 318 ページ）。
+- WebSearch（2026-12-26）：`"COMP\"UNPACKED\"" Micro Focus RM/COBOL directive` と `Visual COBOL RM/COBOL compatibility "unpacked" COMP data format sign byte DIALECT"RM"`：microfocus.com と docs.rocketsoftware.com の上記のページ、`sx20books/cgrmdf.htm`、HP MPE/iX の再版（`BB243390051.15068/37.htm`）、ACUCOBOL（別製品）の supportline の技術情報。新しいものはなし。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium、2026-12-26）：
+  - Yahoo! JAPAN：`"COMP" "UNPACKED" "DIALECT" RM COBOL`（docs.rocketsoftware.com の Visual COBOL 9.0 の RM DIALECT setting と DIALECT"RM" なしのページ、RM/COBOL 8.0 Language Reference、GnuCOBOL のガイド）。`COMP"UNPACKED" RM/COBOL 符号 バイト Visual COBOL`（同じページと無関係な結果）。`RM/COBOL COMP 非压缩 十进制 符号字节 Micro Focus`（結果なし）。`"ASSIGN-PRINTER" 指令 COBOL`（VC 9.0 の HRCDRHCDIR1E、VC 6.0 と ED 2.2 の HRCDRHCDIR0W、SE 5.0 の cyadir、Reuze 6.0d の rhcdir0w、docs.rocketsoftware.com の ASSIGN-PRINTER のページ：すべて `reference/` にある）。
+  - Bing（`setlang=en`）：`"COMP\"UNPACKED\"" OR "COMP UNPACKED" RM/COBOL site:docs.rocketsoftware.com` は結果なし。`Micro Focus RM/COBOL COMP unpacked decimal sign byte 0C 0D DIALECT RM` は無関係なページ（Wikipedia「Micro」、Microsoft）。
+  - DuckDuckGo（`html.duckduckgo.com`、`"ASSIGN-PRINTER" "DIALECT" RM empty filename`）：画像の確認が出て、通過せず。
+  - Google（`"COMP\"UNPACKED\"" RM/COBOL`）：`/sorry/`（HTTP 429）、回避せず。
+- どこにもなかったこと：`COMP"UNPACKED"` の項目で 0Ch、0Dh 以外の符号バイトや 09h を超える数字のバイトを Micro Focus がどう扱うか。`ASSIGN-PRINTER()` が SELECT から取る名前の大文字小文字と、`dd_` マッピングがそれに適用されるか。

@@ -1427,3 +1427,21 @@ Browser (Playwright MCP, headless Chromium, 2026-12-26):
 - WebSearch: `"DIALECT\"RM\"" IBMCOMP "subset of flags" word-storage mode RM/COBOL` found the same pages of Visual COBOL 3.0 to 8.0 (GUID-FFB75D4D, GUID-DE0AF376, BKCGCGRMSCS002, HRCDRHCDIR3M, HRCDRHCDIR5R) and nothing that names the flags.
 
 Ruled out: the challenges of Google and DuckDuckGo were not bypassed. Copies of manuals on private sites, forum and blog posts are not owner-published manuals. The compilers of Micro Focus and Fujitsu were not used.
+
+<a id="mf-comp-unpacked-assign-printer-t0597"></a>
+
+## Micro Focus: COMP"UNPACKED" bytes and ASSIGN-PRINTER"" (T0597, 2026-12-26)
+
+The bytes of `COMP"UNPACKED"` and the empty value of `ASSIGN-PRINTER` are settled from Micro Focus pages; the conclusions are in [micro-focus.md](micro-focus.md#mf-comp-unpacked-assign-printer). This is what was searched.
+
+- Local manuals (`reference/micro-focus/`, all sets): `unpacked` and アンパック; `ASSIGN-PRINTER` with the form of its syntax diagram per folder; `COMPUTATIONAL-VERSION` (no hit in any Micro Focus set); `assign to printer` in the file handling books (`fhorgs.htm` of Server Express 4.0 SP2: printer files only).
+- Hits that answered: BKCGCGRMDF (Visual COBOL 11.0 Japanese, stored by T0592), ldo1742952238637, zwz1742952253654 and sjz1742952238557 (Enterprise Developer 12.0, stored by T0592), HRLHLHDRMF01 of 2.3 to 11.0, `cgrmdf.htm` of Server Express 4.0 SP2, `compatibility-guide-32.htm` and `-102.htm` of COBOL for UNIX (HP MPE/iX 5.0), HRCDRHCDIR1E and cyadir of every version, HRCDRHCDIR58.
+- amc.rocketsoftware.co.jp, `manuals/<set>/BKCGCGRMDF.html` (curl, 2026-12-26): ED21/html 404; ED22, ED22U2, ED23, ED23U1 (`html/`), ED23U2, VC23U2, ED30, VC30, VC40 (`Eclipse/`) 200, all with the same sentence; ED22, ED23, ED23U1 and ED30 stored. `manuals/{ED23,ED23U1}/html/HRCDRHCDIR1Z.html`: COMP without a parameter in both.
+- RM/COBOL User's Guide 12 (`reference/rm-cobol/`, pdftotext): Appendix C pp. 461 and 462, Chapter 10 pp. 317 and 318 (COMPUTATIONAL-TYPE, COMPUTATIONAL-VERSION on p. 318).
+- WebSearch (2026-12-26): `"COMP\"UNPACKED\"" Micro Focus RM/COBOL directive` and `Visual COBOL RM/COBOL compatibility "unpacked" COMP data format sign byte DIALECT"RM"`: the pages above on microfocus.com and docs.rocketsoftware.com, `sx20books/cgrmdf.htm`, the HP MPE/iX reprint (`BB243390051.15068/37.htm`), a supportline tip of ACUCOBOL (another product); nothing new.
+- Browser (Playwright MCP, headless Chromium, 2026-12-26):
+  - Yahoo! JAPAN: `"COMP" "UNPACKED" "DIALECT" RM COBOL` (RM DIALECT setting and the page without DIALECT"RM" of Visual COBOL 9.0 on docs.rocketsoftware.com, the RM/COBOL 8.0 Language Reference, GnuCOBOL guides); `COMP"UNPACKED" RM/COBOL 符号 バイト Visual COBOL` (the same page, unrelated hits); `RM/COBOL COMP 非压缩 十进制 符号字节 Micro Focus` (no results); `"ASSIGN-PRINTER" 指令 COBOL` (HRCDRHCDIR1E of VC 9.0, HRCDRHCDIR0W of VC 6.0 and ED 2.2, cyadir of SE 5.0, rhcdir0w of Reuze 6.0d, the ASSIGN-PRINTER page on docs.rocketsoftware.com: all already in `reference/`).
+  - Bing (`setlang=en`): `"COMP\"UNPACKED\"" OR "COMP UNPACKED" RM/COBOL site:docs.rocketsoftware.com` no results; `Micro Focus RM/COBOL COMP unpacked decimal sign byte 0C 0D DIALECT RM` unrelated pages (Wikipedia "Micro", Microsoft).
+  - DuckDuckGo (`html.duckduckgo.com`, `"ASSIGN-PRINTER" "DIALECT" RM empty filename`): image challenge, not passed.
+  - Google (`"COMP\"UNPACKED\"" RM/COBOL`): `/sorry/` (HTTP 429), not bypassed.
+- Not found anywhere: what Micro Focus does with a sign byte other than 0Ch or 0Dh, or a digit byte above 09h, in a `COMP"UNPACKED"` item; the letter case of the name that `ASSIGN-PRINTER()` takes from the SELECT, and whether `dd_` mapping applies to it.
