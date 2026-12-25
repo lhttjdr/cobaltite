@@ -1135,6 +1135,7 @@ public class TextBind {
                 + CobolDatabase.mayBeCut(kana, "JA16SJIS") + " " + CobolDatabase.mayBeCut(kana + "a", "JA16SJIS") + " "
                 + CobolDatabase.mayBeCut(kana + "a", null) + " " + CobolDatabase.mayBeCut("a".repeat(32760), null) + " "
                 + CobolDatabase.mayBeCut("a".repeat(32761), null));
+        System.out.println("cut to " + CobolDatabase.cutTo("a".repeat(8192), "US7ASCII", 8191).length() + " " + CobolDatabase.cutTo(kana + "\u30A2\u30A2", "JA16SJIS", 16382).length() + " " + CobolDatabase.cutTo("\u00E9".repeat(8192), "US7ASCII", 8191).length() + " " + CobolDatabase.mayBeCut("\u00E9".repeat(8190), "US7ASCII"));
         System.out.println(CobolDatabase.wrapped("BEGIN :1 := 'A'; END;", List.of("Text"), false, " VARCHAR2(24573 BYTE)").text());
     }
 }
@@ -1145,8 +1146,8 @@ public class TextBind {
 /// for it (measured on Oracle Database Free 23.26.4, T0455; the OCI Programmer's Guide 19c, GUID-2A4C92CD, leaves the size open).
 /// Java takes the sizes of run (`client_bind` and `text_bind` of interpreted.rs): the local variable of a text in the wrapped
 /// block has the bytes of PL/SQL, so that a longer value ends with ORA-06502 as through OCI; and a value with more bytes than the
-/// bind of the client less one widest character, which run cannot tell from a cut one, is refused (`refuseCutGiven`, through
-/// Oracle in cobaltite-cli tests/oracle.rs, `a_text_bind_cut_usq056_with_the_database_t0506`).
+/// bind of the client less one widest character, which run cannot tell from a cut one, is cut as OCI does (`cutTo`, a
+/// character which NLS_LANG lacks as the one byte of its replacement) and is the point USQ056 (`Jdbc.cutGiven`, through Oracle in cobaltite-cli tests/oracle.rs, `a_text_bind_cut_usq056_with_the_database_t0506`).
 #[test]
 fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("text-bind-{}", std::process::id()));
@@ -1169,6 +1170,7 @@ fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
         "plsql JA16SJISTILDE JA16SJIS 32764",
         "plsql US7ASCII WE8ISO8859P1 null",
         "cut false true false true false false true",
+        "cut to 8191 8191 8191 false",
         "DECLARE Q1 VARCHAR2(24573 BYTE) := :i1; BEGIN BEGIN Q1 := 'A'; END; :o1 := Q1; END;",
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected);

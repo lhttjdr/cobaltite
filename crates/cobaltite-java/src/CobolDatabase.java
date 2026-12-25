@@ -374,6 +374,15 @@ final class CobolDatabase {
         }
 
         /**
+         * `Database::text_maybe_cut`: after a block or CALL, where NLS_LANG is not the database character set, the bytes of a value
+         * of a text bind variable which may be one cut to the bind of the client, and the bytes of that bind (`Jdbc.cutGiven`); taken.
+         * Null for the others.
+         */
+        default int[] textMaybeCut() {
+            return null;
+        }
+
+        /**
          * Whether the bytes of host variables can go to the database as they are now (`carriesBytes`, or as RAWs in
          * UTL_RAW.CAST_TO_VARCHAR2 at a database in JA16SJIS, `Jdbc.sendsBytes`), so that bytes which are no character are kept
          * until it is known which bind variables go so (`CobolSql.sentChars`).
@@ -834,18 +843,34 @@ final class CobolDatabase {
             case "JA16SJIS" -> 2;
             default -> 0;
         };
-        return times == 0 ? null : Math.min(clientBind(client) * times, 32767);
+        return times == 0 || clientBind(client) == 0 ? null : Math.min(clientBind(client) * times, 32767);
     }
 
     /**
      * `Oracle::cut_given`: whether a text which a block gave back may be one cut to the bind of the client (`clientBind`): with more
      * bytes in NLS_LANG `client` (null: AL32UTF8) than that bind less those of the widest character of the set. A character which the
-     * set does not have counts with those of the widest, so that none is missed.
+     * set does not have counts with one byte, that of the replacement character which Oracle gives for it ("?").
      */
     static boolean mayBeCut(String value, String client) {
         int bind = clientBind(client);
         int widest = bind / TEXT_BIND;
-        return bytesIn(value, client, widest) + widest > bind;
+        return bytesIn(value, client, 1) + widest > bind;
+    }
+
+    /** What OCI gives back of `value` in the bind of the client of `bind` bytes in `client` (null: AL32UTF8): its whole characters within them. */
+    static String cutTo(String value, String client, int bind) {
+        long n = 0;
+        int i = 0;
+        while (i < value.length()) {
+            int c = value.codePointAt(i);
+            long more = bytesIn(new String(Character.toChars(c)), client, 1);
+            if (n + more > bind) {
+                break;
+            }
+            n += more;
+            i += Character.charCount(c);
+        }
+        return value.substring(0, i);
     }
 
     /** The bytes of `value` in the set `set` (null: AL32UTF8); a character which it does not have with the 4 bytes of the widest. */
@@ -977,33 +1002,49 @@ final class CobolDatabase {
             return bytes == null ? null : " VARCHAR2(" + bytes + " BYTE)";
         }
 
+        /** What `cutGiven` found after the last block or CALL, for `textMaybeCut`. */
+        private int[] maybeCut;
+
+        @Override
+        public int[] textMaybeCut() {
+            int[] m = maybeCut;
+            maybeCut = null;
+            return m;
+        }
+
         /**
-         * `Oracle::cut_given` and USQ056 (`to_database::usq056_after`), after a block or CALL `text` with the values which it gave back
-         * to `binds` (null for one which is no scalar): where NLS_LANG is not the database character set, a value of a text bind
-         * variable which the block may give one (`givenValues`) and which OCI would give back cut, or so long that it may be one cut
-         * (`mayBeCut`), or longer than the bytes which PL/SQL has for the bind of OCI (`textBind`), which OCI ends with ORA-06502. The
-         * JDBC driver gives the whole value, so Java does not take it: refused at every level, after the block, before any host
-         * variable gets the value, as run refuses it by default.
+         * `Oracle::cut_given`, after a block or CALL `text` with the values which it gave back to `binds` (null for one which is no
+         * scalar): where NLS_LANG is not the database character set, a value of a text bind variable which the block may give one
+         * (`givenValues`) and which is so long that OCI would give it back cut, or may have (`mayBeCut`), becomes what OCI gives:
+         * cut to the whole characters within the bind of the client (`cutTo`), and the first is kept for `textMaybeCut`, where
+         * USQ056 decides (`CobolSql.Executing.usq056After`), as run does. One longer than the bytes which PL/SQL has for the bind
+         * of OCI (`textBind`), which OCI does not give back (DPI-1037 with ORA-01406, which run refuses), can come only from a CALL
+         * (a block has its local variable of those bytes, `textType`): refused too.
          */
-        private void refuseCutGiven(String text, List<Bind> binds) throws Failed {
+        private void cutGiven(String text, List<Bind> binds) throws Failed {
+            maybeCut = null;
             if (!charsetsDiffer()) {
                 return;
             }
             boolean[] given = givenValues(text);
             Integer plsql = textBind(clientSet, charset());
+            int bind = clientBind(clientSet);
             for (int i = 0; i < binds.size(); i++) {
                 Bind b = binds.get(i);
                 if (b == null || !b.kind.equals("Text") || b.value == null || (i < given.length && !given[i])) {
                     continue;
                 }
-                boolean longer = plsql != null && bytesIn(b.value, charset()) > plsql;
-                if (longer || mayBeCut(b.value, clientSet)) {
-                    throw Failed.refused("not supported in Java: the block of PL/SQL or CALL gave the text bind variable " + (i + 1) + " a value of "
-                            + b.value.codePointCount(0, b.value.length()) + " characters, with NLS_LANG in another character set than the database,"
-                            + " which the bind of the client of OCI, " + clientBind(clientSet) + " bytes, gives back cut to the whole characters within"
-                            + " them, without an error (Oracle Database Free 23.26.4; OCI Programmer's Guide 19c, GUID-2A4C92CD), and so long that run"
-                            + " cannot tell whether it is one cut (USQ056 unspecified.sql.block-text-bind-cut), while the JDBC driver gives the"
-                            + " whole value");
+                if (plsql != null && bytesIn(b.value, charset()) > plsql) {
+                    throw Failed.refused("not supported in Java: the CALL gave the text bind variable " + (i + 1) + " a value of more than the "
+                            + plsql + " bytes which PL/SQL has for the bind of OCI, with NLS_LANG in another character set than the database,"
+                            + " which OCI does not give back (DPI-1037 with ORA-01406 of ODPI-C, which run refuses; Oracle Database Free 23.26.4),"
+                            + " while the JDBC driver gives the whole value");
+                }
+                if (mayBeCut(b.value, clientSet)) {
+                    b.value = cutTo(b.value, clientSet, bind);
+                    if (maybeCut == null) {
+                        maybeCut = new int[] {(int) bytesIn(b.value, clientSet, 1), bind};
+                    }
                 }
             }
         }
@@ -1325,6 +1366,7 @@ final class CobolDatabase {
 
         @Override
         public long execute(String text, List<Bind> binds) throws Failed {
+            maybeCut = null;
             if (isBlock(text)) {
                 List<Bound> bounds = new ArrayList<>();
                 for (Bind b : binds) {
@@ -1371,7 +1413,7 @@ final class CobolDatabase {
                         binds.get(i).value = calledBack(binds.get(i), call, i + 1);
                         binds.get(i).got = gotBytes(call, i + 1, binds.get(i));
                     }
-                    refuseCutGiven(text, binds);
+                    cutGiven(text, binds);
                     rowid = null;
                 } else {
                     // As OCI's last_row_id: after INSERT or UPDATE the ROWID of the last row, after anything else none.
@@ -1385,6 +1427,7 @@ final class CobolDatabase {
 
         @Override
         public long executeBlock(String text, List<Bound> binds) throws Failed {
+            maybeCut = null;
             Connection c = connection();
             // A block is wrapped (`wrapped`); CALL is as it is, each bind variable in and out.
             List<Slot> plan = new ArrayList<>();
@@ -1600,7 +1643,7 @@ final class CobolDatabase {
                 for (Bound b : binds) {
                     ones.add(b.is.equals("One") ? b.one : null);
                 }
-                refuseCutGiven(text, ones);
+                cutGiven(text, ones);
                 long n = Math.max(statement.getUpdateCount(), 0);
                 // None after a block of PL/SQL or a CALL, as OCI_ATTR_ROWID measured with Oracle Database Free 23.
                 rowid = null;
@@ -4710,6 +4753,11 @@ final class CobolDatabase {
         @Override
         public boolean carriesBytes() {
             return inner.carriesBytes();
+        }
+
+        
+        public int[] textMaybeCut() {
+            return inner.textMaybeCut();
         }
 
         @Override

@@ -400,7 +400,7 @@ What came with which version: [compatibility-notes.md](../compatibility-notes/pr
   A text bind variable has the bytes which Oracle Database Free gives PL/SQL at a database in AL32UTF8 or JA16SJIS, for
   each NLS_LANG; at a database in another set a block which may give it a value is refused, and a value which Oracle would cut
   without an error is the point USQ056 (T0455). With `plsql = "database"` a value which comes back as long as a cut one is
-  the point too, after the block; Java refuses it at every level (T0506).
+  the point too, after the block, in Java as well (T0506).
 
 Details: [compatibility-notes.md](../compatibility-notes/procobol.md#note-17).
 
