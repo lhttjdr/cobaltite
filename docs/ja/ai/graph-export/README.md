@@ -4,7 +4,7 @@
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 15（2026-12-26：形式 14 で、IBM MQ の構造体のフィールドをポインタより後とオプション構造体でも区別し、フィールドの使用に `mq_version` と `implicit: true` を付けたもの。[IBM MQ](#ibm-mq) を参照。形式 14 は 2026-12-25：形式 13 で、バージョンの記憶域規則が分からないときにオフセット、長さ、集団項目のサイズを書かないようにしたもの。[記憶域規則が分からないとき](#記憶域規則が分からないとき)を参照。形式 13 は 2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 15（2026-12-26：形式 14 で、IBM MQ の構造体のフィールドをポインタより後とオプション構造体でも区別し、フィールドの使用に `mq_version` と `implicit: true` を付け、`CALL 'MQCTL'` の行き先を見つからないプログラムではなく `routine:MQCTL` としたもの。[IBM MQ](#ibm-mq) を参照。形式 14 は 2026-12-25：形式 13 で、バージョンの記憶域規則が分からないときにオフセット、長さ、集団項目のサイズを書かないようにしたもの。[記憶域規則が分からないとき](#記憶域規則が分からないとき)を参照。形式 13 は 2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -359,8 +359,12 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - 実引数がパラメーターより多いか少ないか、OMITTED があれば、文は `unknown: ["mq-arguments"]` を持ち、実引数は `update` のままである。
 - キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。ObjDesc として渡す実引数（MQOPEN、MQPUT1）は全体として使い（input/output）、その中で MQOD の 1 つのフィールドに収まる各項目はそのフィールドとして使う：`access` はフィールドの方向から、`mq_parameters` は `ObjDesc.<フィールド>`。
   - フィールドは MQOD バージョン 4 のすべてで、COBOL の宣言（q098100_）が与えるとおり前のフィールドの直後に置く（SYNCHRONIZED がないので埋め草バイトはない）：ObjectName は 12-59 バイト目。
-  - ObjectRecPtr 以降のオフセットは POINTER の大きさによる。ページは一つの大きさを示さない（MQOD_CURRENT_LENGTH は「value differs by platform or version」、ポインタは 32 ビットのアプリケーションで 4 バイト、64 ビットで 8 バイト）。コピー集はこれらのフィールドを POINTER と宣言するので、プログラムの POINTER と同じ長さとする：方言 IBM では 4、Micro Focus の P64 では 8。MQCHARV（ObjectString、SelectionString、ResObjectString）は POINTER と 16 バイト（q094690_）。記憶域規則が POINTER の大きさを示さないときは、フィールドは ResponseRecOffset までとする。
-  - 方向は「Field details for MQOD」（q098105_）による：KnownDestCount、UnknownDestCount、InvalidDestCount、ResolvedQName、ResolvedQMgrName、ResObjectString、ResolvedType は output、ほかは input。
+  - ObjectRecPtr 以降のオフセットは POINTER の大きさによる。ページは一つの大きさを示さない（MQOD_CURRENT_LENGTH は「value differs by platform or version」、ポインタは 32 ビットのアプリケーションで 4 バイト、64 ビットで 8 バイト）。コピー集はこれらのフィールドを POINTER と宣言するので、プログラムの POINTER と同じ長さとする：方言 IBM では 4、Micro Focus の P64 では 8。MQCHARV（ObjectString、SelectionString、ResObjectString）は POINTER と 16 バイト（q094690_）。
+  - 記憶域規則が POINTER の大きさを示さないとき（組み込みの規則はすべて示す。`storage.address` のない自前の規則ファイルだけが当たる）、POINTER を含む集団項目には長さがない。そのときその構造体のフィールドは、POINTER より前のものも含めて区別せず、実引数全体の辺だけがある。POINTER のない構造体（MQDMHO など）は区別する。
+  - 記憶域規則が分からないバージョン（MF:3.0 など。[記憶域規則が分からないとき](#記憶域規則が分からないとき)）では、方言の組み込みの規則、つまり 4 バイトの POINTER でフィールドを区別する。項目に `offset` はない。
+  - プログラムはポインタのフィールドをバイト列として宣言できる（MQCHARV、q094690_、p. 238：`COPY CMQCHRVV REPLACING POINTER BY ==BINARY PIC S9(9)==`）。最初の POINTER からは、各ポインタ（または MQCHARV 全体）があるはずの位置にちょうど実引数の項目がある間だけフィールドを区別する。バイト列の長さが違うとき（P64 でのこの 4 バイトなど）は、最初のポインタ以降のフィールドを区別しない。
+  - 方向は「Field details for MQOD」（q098105_）による：KnownDestCount、UnknownDestCount、InvalidDestCount、ResolvedQName、ResolvedQMgrName、ResObjectString、ResolvedType は output、ほかは input。そのうち 3 つはページが input とも output とも呼ばないので、方向は文面から推定した（pp. 451-452）：SelectionString（「If SelectionString is provided」）、ResObjectString（「will not be returned, but the length will be returned」）、ResolvedType（「the type of the resolved (base) object being opened」）。
+  - output の MQCHARV（ResObjectString、MQSTS の ObjectString と SubName）は、呼び出し側が MQCHARV に記したバッファーに文字列を返す（q094690_、p. 240）。メンバーはそれぞれの `access` を持つ：VSPtr、VSOffset、VSBufSize（「must be initialised with the length of the buffer provided」）は `read`、VSLength は `write`、VSCCSID は `update`（呼び出し側の値を読むのか自分の値を返すのかをページは述べない）、MQCHARV 全体は `update`。したがって `MOVE 100 TO MQOD-RESOBJECTSTRING-VSBUFSIZE` は MQOPEN に届く。
   - ObjectName と ObjectQMgrName は MQOPEN で「when ObjectName is the name of a model queue」のとき input/output である。ソースからはそれが分からないので、MQOPEN では `update`、MQPUT1 では `read` とする。
   - `mq_version`：フィールドの表は「The remaining fields are ignored if Version is less than」2（RecsPresent から）、3（AlternateSecurityId から）、4（ObjectString から）と書く。そのようなフィールドの辺は `mq_version`（呼び出しがそれを使う最小の Version）を持つ。バージョン 1 の MQOD は 168 バイト目で終わる。Version フィールドの値はデータでグラフはそれを追わないので、辺は残し、いつ成り立つかを示す。バージョン 1 のフィールドは `mq_version` を持たない。
   - `implicit: true`：CALL が書くのは実引数で、その中の項目ではない。ほかの暗黙の使用と同じである。実引数そのものの辺は暗黙ではない。
@@ -370,15 +374,14 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
   | パラメータ（呼び出し） | 構造体、ページ | 区別するフィールド | 区別しないものと理由 |
   |---|---|---|---|
-  | ControlOpts（MQCTL） | MQCTLO q095800_、pp. 291-293 | StrucId、Version、Options（input） | Reserved（方向がない）、ConnectionArea（「an input and output field to the callback function」で、MQCTL に対する方向ではない） |
-  | DltMsgHOpts（MQDLTMH） | MQDMHO q096320_、pp. 310-311 | StrucId、Version、Options（input） | なし |
-  | DltPropOpts（MQDLTMP） | MQDMPO q096430_、pp. 312-314 | StrucId、Version、Options（input） | なし |
-  | InqPropOpts（MQINQMP） | MQIMPO q097210_、pp. 367-376 | StrucId、Version、Options（input）、ReturnedEncoding、ReturnedCCSID（output） | RequestedEncoding、RequestedCCSID（方向がない）。Reserved1 以降：COBOL の宣言（p. 368）は Reserved1 に PICTURE がなく、ReturnedName は MQCHARV の 5 つのフィールドのうち 3 つだけで、TypeString（MQCHAR8）を PIC S9(9) BINARY とする |
-  | SetPropOpts（MQSETMP） | MQSMPO q100270_、pp. 555-558 | StrucId、Version、Options、ValueEncoding、ValueCCSID（input） | なし |
-  | Stat（MQSTAT） | MQSTS q100520_、pp. 562-568 | StrucId、Version（input）、ほか（output）。ObjectString、SubName（MQCHARV）、OpenOptions、SubOptions は `mq_version` 2 | なし |
-  | SubRqOpts（MQSUBRQ） | MQSRO q100400_、pp. 559-561 | StrucId、Version（input）、NumPubs（output） | Options（方向がない） |
+  | ControlOpts（MQCTL） | MQCTLO q095800_、pp. 291-294 | StrucId、Version、Options（input） | Reserved（「The value must be zero」）、ConnectionArea（「an input and output field to the callback function」で、MQCTL に対する方向ではない） |
+  | DltMsgHOpts（MQDLTMH） | MQDMHO q096320_、pp. 310-312 | StrucId、Version、Options（input） | なし |
+  | DltPropOpts（MQDLTMP） | MQDMPO q096430_、pp. 312-315 | StrucId、Version、Options（input） | なし |
+  | InqPropOpts（MQINQMP） | MQIMPO q097210_、pp. 367-376 | StrucId、Version、Options、RequestedEncoding、RequestedCCSID（input。後の 2 つは Options の説明の「input value」による、p. 371）、ReturnedEncoding、ReturnedCCSID（output） | Reserved1 以降：COBOL の宣言（p. 368）は Reserved1 に PICTURE がなく、ReturnedName は MQCHARV の 5 つのフィールドのうち 3 つだけで、TypeString（MQCHAR8）を PIC S9(9) BINARY とする |
+  | SetPropOpts（MQSETMP） | MQSMPO q100270_、pp. 555-559 | StrucId、Version、Options、ValueEncoding、ValueCCSID（input） | なし |
+  | Stat（MQSTAT） | MQSTS q100520_、pp. 562-571 | StrucId、Version（input）、ほか（output）。ObjectString、SubName（MQCHARV）、OpenOptions、SubOptions は `mq_version` 2 | なし |
+  | SubRqOpts（MQSUBRQ） | MQSRO q100400_、pp. 559-561 | StrucId、Version、Options（input。Options は「One of the following options must be specified」から推定）、NumPubs（output） | なし |
 
-  - ページが方向を示さないフィールドも位置は保つので、その後のフィールドは区別するが、そのフィールド自身の辺はない。
   - 呼び出しに渡すほかの構造体（MQMD、MQPMO、MQGMO、MQCNO、MQSD、MQBO、MQCBD、MQPD など）は分けない：そのフィールドはこれらの表にない。
 - 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく `CALLS` の行き先になる。変わるのは `CALLS` だけである：各単位はプロジェクトのほかの部分を見ずに解析するので、文は `mqi` を持ったままで、`USES` と `REACHES` も MQI の方向に従う。
 

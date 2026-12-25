@@ -742,9 +742,9 @@ fn mq_calls_q023750_q101740_q101870() {
 /// only writes. MQCTL (q101790_) is a call of the MQI; MQCB_FUNCTION (q101730_: "No entry point
 /// called MQCB_FUNCTION is provided by the queue manager") is not, so its CALL is that of a
 /// program. The option structures: MQCTLO (q095800_) of MQCTL, MQSTS (q100520_) of MQSTAT
-/// (q101920_), MQSRO (q100400_) of MQSUBRQ (q101940_); a field the page gives no direction
-/// (MQCTLO Reserved, MQSRO Options) or one for the callback only (ConnectionArea) is not told
-/// apart, nor an item across fields (MQSTS-COUNTS).
+/// (q101920_), MQSRO (q100400_) of MQSUBRQ (q101940_); MQCTLO Reserved ("The value must be zero")
+/// and ConnectionArea (for the callback only) are not told apart, nor an item across fields
+/// (MQSTS-COUNTS).
 #[test]
 fn mq_object_descriptor_fields_q098105_q101790_q101730() {
     let root = copy_of("mq-fields", "mq-fields");
@@ -791,7 +791,7 @@ fn mq_object_descriptor_fields_q098105_q101790_q101730() {
     one(2, "OBJECTSTRING", "read", "ObjDesc.ObjectString", Some(4));
     one(2, "OBJECTSTRING.MQOD-OBJECTSTRING-VSCCSID", "read", "ObjDesc.ObjectString", Some(4));
     one(2, "SELECTIONSTRING", "read", "ObjDesc.SelectionString", Some(4));
-    one(2, "RESOBJECTSTRING", "write", "ObjDesc.ResObjectString", Some(4));
+    one(2, "RESOBJECTSTRING", "update", "ObjDesc.ResObjectString", Some(4));
     one(2, "RESOLVEDTYPE", "write", "ObjDesc.ResolvedType", Some(4));
     one(4, "OBJDESC", "update", "ObjDesc", None);
     one(4, "OBJECTNAME", "read", "ObjDesc.ObjectName", None);
@@ -821,15 +821,15 @@ fn mq_object_descriptor_fields_q098105_q101790_q101730() {
     check(7, "STS", "update", "Stat", false, None);
     check(7, "STS.MQSTS.MQSTS-STRUCID", "read", "Stat.StrucId", true, None);
     check(7, "STS.MQSTS.MQSTS-COMPCODE", "write", "Stat.CompCode", true, None);
-    check(7, "STS.MQSTS.MQSTS-OBJECTSTRING", "write", "Stat.ObjectString", true, Some(2));
-    check(7, "STS.MQSTS.MQSTS-SUBNAME", "write", "Stat.SubName", true, Some(2));
+    check(7, "STS.MQSTS.MQSTS-OBJECTSTRING", "update", "Stat.ObjectString", true, Some(2));
+    check(7, "STS.MQSTS.MQSTS-SUBNAME", "update", "Stat.SubName", true, Some(2));
     check(7, "STS.MQSTS.MQSTS-SUBOPTIONS", "write", "Stat.SubOptions", true, Some(2));
     assert!(uses_of(7, "STS.MQSTS.MQSTS-COUNTS").is_empty() && uses_of(7, "STS.MQSTS.MQSTS-NAMES").is_empty());
     assert_eq!(statement(8)["properties"]["mqi"], "MQSUBRQ");
     check(8, "SRO", "update", "SubRqOpts", false, None);
     check(8, "SRO.MQSRO.MQSRO-VERSION", "read", "SubRqOpts.Version", true, None);
     check(8, "SRO.MQSRO.MQSRO-NUMPUBS", "write", "SubRqOpts.NumPubs", true, None);
-    assert!(uses_of(8, "SRO.MQSRO.MQSRO-OPTIONS").is_empty());
+    check(8, "SRO.MQSRO.MQSRO-OPTIONS", "read", "SubRqOpts.Options", true, None);
     let links = json_lines(&out.join("links.jsonl"));
     assert!(links.iter().any(|v| v["id"] == "routine:MQCTL" && v["properties"]["kind"] == "mq" && v["properties"]["page"] == "IBM MQ 9.4 q101790_"), "{links:?}");
     assert!(links.iter().any(|v| v["id"] == "program:MQCB_FUNCTION" && v["properties"]["found"] == false), "{links:?}");
@@ -866,6 +866,161 @@ fn mq_object_descriptor_fields_p64_q098100_q098105() {
         assert_eq!((&all[0]["access"], &all[0]["mq_parameters"], &all[0]["mq_version"]), (&serde_json::json!(access), &serde_json::json!([format!("ObjDesc.{parameter}")]), &serde_json::json!(version)), "{name}");
     }
     assert_eq!(data("RESOLVEDTYPE")["properties"]["offset"].as_u64(), Some(416));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// The uses in a graph of the items below level 01, which a call of the MQI uses as fields of the
+/// structure it is passed: statement number, item, access, parameter with field, Version.
+fn mq_field_uses(root: &Path) -> std::collections::BTreeSet<(u32, String, String, String, Option<u64>)> {
+    let out = outside(root, "out");
+    analyze(root, &out);
+    let uses = json_lines(&out.join("graph.ndjson"))
+        .iter()
+        .filter(|v| v["label"] == "USES")
+        .flat_map(|v| {
+            let p = &v["properties"];
+            let statement = v["start"]["id"].as_str().unwrap().rsplit('#').next().unwrap().parse().unwrap();
+            let item = v["end"]["id"].as_str().unwrap().rsplit(['.', '/']).next().unwrap().to_string();
+            let access = p["access"].as_str().unwrap().to_string();
+            let version = p.get("mq_version").and_then(|n| n.as_u64());
+            let parameters = p.get("mq_parameters").and_then(|a| a.as_array()).cloned().unwrap_or_default();
+            parameters.into_iter().map(move |f| (statement, item.clone(), access.clone(), f.as_str().unwrap().to_string(), version))
+        })
+        .filter(|u: &(u32, String, String, String, Option<u64>)| u.3.contains('.'))
+        .collect();
+    let _ = std::fs::remove_dir_all(&out);
+    uses
+}
+
+/// IBM MQ 9.4: the option structures of MQDLTMH (MQDMHO, q096320_), MQDLTMP (MQDMPO, q096430_),
+/// MQINQMP (MQIMPO, q097210_: nothing from Reserved1 on) and MQSETMP (MQSMPO, q100270_), and the
+/// members of the MQCHARV which are output: ResObjectString of MQOD (q098105_, refdev pp. 451-452),
+/// ObjectString and SubName of MQSTS (q100520_, refdev p. 570). VSBufSize "must be initialised with
+/// the length of the buffer provided" when the MQCHARV is an output field (q094690_, refdev p. 240),
+/// so the MOVE to it reaches the call; the length is returned in VSLength, so a MOVE to that does not.
+#[test]
+fn mq_option_structures_q096320_q096430_q097210_q100270_q094690() {
+    let root = copy_of("mq-options", "mq-options");
+    let uses = mq_field_uses(&root);
+    let of = |n: u32, prefix: &str| -> Vec<(String, String, String, Option<u64>)> {
+        uses.iter().filter(|u| u.0 == n && u.1.starts_with(prefix)).map(|u| (u.1[prefix.len()..].to_string(), u.2.clone(), u.3.clone(), u.4)).collect()
+    };
+    let expect = |n: u32, prefix: &str, all: &[(&str, &str, &str)], version: Option<u64>| {
+        let mut all: Vec<_> = all.iter().map(|(i, a, f)| (i.to_string(), a.to_string(), f.to_string(), version)).collect();
+        all.sort();
+        assert_eq!(of(n, prefix), all, "#{n} {prefix}");
+    };
+    for (n, prefix, field) in [(3, "MQOD-RESOBJECTSTRING", "ObjDesc.ResObjectString"), (8, "MQSTS-OBJECTSTRING", "Stat.ObjectString"), (8, "MQSTS-SUBNAME", "Stat.SubName")] {
+        let members = [("", "update"), ("-VSPTR", "read"), ("-VSOFFSET", "read"), ("-VSBUFSIZE", "read"), ("-VSLENGTH", "write"), ("-VSCCSID", "update")];
+        expect(n, prefix, &members.map(|(m, access)| (m, access, field)), Some(if n == 3 { 4 } else { 2 }));
+    }
+    let members = ["", "-VSPTR", "-VSOFFSET", "-VSBUFSIZE", "-VSLENGTH", "-VSCCSID"];
+    expect(3, "MQOD-SELECTIONSTRING", &members.map(|m| (m, "read", "ObjDesc.SelectionString")), Some(4));
+    expect(9, "MQDMHO-", &[("STRUCID", "read", "DltMsgHOpts.StrucId"), ("VERSION", "read", "DltMsgHOpts.Version"), ("OPTIONS", "read", "DltMsgHOpts.Options")], None);
+    expect(10, "MQDMPO-", &[("STRUCID", "read", "DltPropOpts.StrucId"), ("VERSION", "read", "DltPropOpts.Version"), ("OPTIONS", "read", "DltPropOpts.Options")], None);
+    expect(
+        11,
+        "MQIMPO-",
+        &[
+            ("STRUCID", "read", "InqPropOpts.StrucId"),
+            ("VERSION", "read", "InqPropOpts.Version"),
+            ("OPTIONS", "read", "InqPropOpts.Options"),
+            ("REQUESTEDENCODING", "read", "InqPropOpts.RequestedEncoding"),
+            ("REQUESTEDCCSID", "read", "InqPropOpts.RequestedCCSID"),
+            ("RETURNEDENCODING", "write", "InqPropOpts.ReturnedEncoding"),
+            ("RETURNEDCCSID", "write", "InqPropOpts.ReturnedCCSID"),
+        ],
+        None,
+    );
+    expect(
+        12,
+        "MQSMPO-",
+        &[
+            ("STRUCID", "read", "SetPropOpts.StrucId"),
+            ("VERSION", "read", "SetPropOpts.Version"),
+            ("OPTIONS", "read", "SetPropOpts.Options"),
+            ("VALUEENCODING", "read", "SetPropOpts.ValueEncoding"),
+            ("VALUECCSID", "read", "SetPropOpts.ValueCCSID"),
+        ],
+        None,
+    );
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let expanded = reaches_expanded(&read_text(&out.join("graph.ndjson")));
+    let reaches = |from: usize, to: usize, item: &str| expanded.contains(&format!("statement:MAIN//#{from}\tstatement:MAIN//#{to}\tdata:MAIN/{item}"));
+    assert!(reaches(1, 3, "OBJDESC.MQOD.MQOD-RESOBJECTSTRING.MQOD-RESOBJECTSTRING-VSBUFSIZE"), "{expanded:?}");
+    assert!(!reaches(2, 3, "OBJDESC.MQOD.MQOD-RESOBJECTSTRING.MQOD-RESOBJECTSTRING-VSLENGTH"), "{expanded:?}");
+    assert!(reaches(3, 4, "OBJDESC.MQOD.MQOD-RESOBJECTSTRING.MQOD-RESOBJECTSTRING-VSLENGTH"), "MQOPEN returns it: {expanded:?}");
+    assert!(reaches(5, 8, "STS.MQSTS.MQSTS-OBJECTSTRING.MQSTS-OBJECTSTRING-VSBUFSIZE"), "{expanded:?}");
+    assert!(reaches(6, 8, "STS.MQSTS.MQSTS-SUBNAME.MQSTS-SUBNAME-VSBUFSIZE"), "{expanded:?}");
+    assert!(!reaches(7, 8, "STS.MQSTS.MQSTS-SUBNAME.MQSTS-SUBNAME-VSLENGTH"), "{expanded:?}");
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// IBM MQ 9.4 q094690_ (refdev p. 238): where COBOL has no pointers, "you can declare the pointer
+/// fields as byte strings of the appropriate length", as with `COPY CMQCHRVV REPLACING POINTER BY
+/// ==BINARY PIC S9(9)==`. Where they are as long as a POINTER of the program (dialect IBM, 4 bytes)
+/// the fields are the same; where they are not (P64 of Micro Focus, 8 bytes) the later fields lie
+/// elsewhere, and none from the first pointer on is told apart.
+#[test]
+fn mq_pointer_fields_as_byte_strings_q094690() {
+    let root = copy_of("mq-options", "mq-bytes");
+    let replace = |root: &Path| {
+        let main = root.join("src/main.cbl");
+        let text = std::fs::read_to_string(&main).unwrap();
+        std::fs::write(&main, text.replace(" POINTER.", " BINARY PIC S9(9).")).unwrap();
+    };
+    let pointers = mq_field_uses(&root);
+    replace(&root);
+    assert_eq!(mq_field_uses(&root), pointers);
+    let _ = std::fs::remove_dir_all(&root);
+
+    let root = copy_of("mq-fields-p64", "mq-bytes");
+    let pointers = mq_field_uses(&root);
+    replace(&root);
+    let bytes = mq_field_uses(&root);
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(pointers.iter().any(|u| u.1 == "MQOD-RESOLVEDQNAME"), "{pointers:?}");
+    let before: std::collections::BTreeSet<_> = pointers.into_iter().filter(|u| u.4.unwrap_or(1) <= 2 && !u.1.ends_with("PTR")).collect();
+    assert!(before.iter().any(|u| u.1 == "MQOD-RESPONSERECOFFSET"), "{before:?}");
+    assert_eq!(bytes, before);
+}
+
+/// IBM MQ 9.4 q098100_ and q096320_, where the size of a POINTER is not known: in a rule file
+/// without `storage.address` a group with a POINTER in it has no length, so no field of MQOD, MQSTS
+/// or MQIMPO is told apart, only the argument as a whole; a structure without POINTERs (MQDMHO,
+/// MQDMPO, MQSMPO) is. At MF:3.0, whose storage rules are not known (HRLHLHPDF40Q), the fields are
+/// told apart as at MF:11.0, with POINTERs of 4 bytes, though the items have no offsets.
+#[test]
+fn mq_fields_without_the_size_of_a_pointer_q098100_q096320() {
+    let root = copy_of("mq-options", "mq-no-address");
+    let toml = |source: &str| std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n{source}\n")).unwrap();
+    std::fs::write(
+        root.join("own.toml"),
+        "format = 1\nname = 'own'\nsyntax = 'IBM'\nextends = ['common', 'IBM-run']\n[storage]\nplacing = 'slack-before-group'\nindex = 4\n\
+         [storage.binary]\nsigned = { 4 = 2, 9 = 4, 18 = 8 }\nunsigned = { 4 = 2, 9 = 4, 18 = 8 }\n",
+    )
+    .unwrap();
+    toml("rules = [\"own.toml\"]");
+    let own = mq_field_uses(&root);
+    let split: std::collections::BTreeSet<u32> = own.iter().map(|u| u.0).collect();
+    assert_eq!(split.into_iter().collect::<Vec<_>>(), [9, 10, 12], "{own:?}");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let whole = json_lines(&out.join("graph.ndjson"));
+    assert!(whole.iter().any(|v| v["label"] == "USES" && v["start"]["id"] == "statement:MAIN//#3" && v["end"]["id"] == "data:MAIN/OBJDESC" && v["properties"]["mq_parameters"] == serde_json::json!(["ObjDesc"])));
+
+    toml("dialect = \"MF:11.0\"");
+    let known = mq_field_uses(&root);
+    assert!(known.iter().any(|u| u.1 == "MQOD-RESOLVEDTYPE"), "{known:?}");
+    toml("dialect = \"MF:3.0\"");
+    assert_eq!(mq_field_uses(&root), known);
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let item = graph.iter().find(|v| v["id"] == "data:MAIN/OBJDESC.MQOD.MQOD-RESOLVEDTYPE").unwrap();
+    assert!(item["properties"].get("offset").is_none(), "{item}");
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&out);
 }

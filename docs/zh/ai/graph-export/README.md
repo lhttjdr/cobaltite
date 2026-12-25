@@ -4,7 +4,7 @@
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 15（2026-12-26：在格式 14 基础上，IBM MQ 结构的字段在指针之后和选项结构中也加以区分，字段的使用带 `mq_version` 和 `implicit: true`，见 [IBM MQ](#ibm-mq)；格式 14，2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 15（2026-12-26：在格式 14 基础上，IBM MQ 结构的字段在指针之后和选项结构中也加以区分，字段的使用带 `mq_version` 和 `implicit: true`，`CALL 'MQCTL'` 指向 `routine:MQCTL` 而不再是缺失的程序，见 [IBM MQ](#ibm-mq)；格式 14，2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -359,8 +359,12 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 实参比参数多或少，或有 OMITTED 时，语句带 `unknown: ["mq-arguments"]`，实参保持 `update`。
 - 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。作为 ObjDesc 传递的实参（MQOPEN、MQPUT1）整体使用（input/output），其中落在 MQOD 某一个字段内的每个项按该字段使用：`access` 取自字段的方向，`mq_parameters` 为 `ObjDesc.<字段>`。
   - 字段是 MQOD 版本 4 的全部字段，偏移按 COBOL 声明（q098100_）逐个相接（没有 SYNCHRONIZED，所以没有填充字节）：ObjectName 是第 12-59 字节。
-  - 从 ObjectRecPtr 起，偏移取决于 POINTER 的大小。页面没有给出唯一的大小（MQOD_CURRENT_LENGTH “value differs by platform or version”；32 位应用中指针为 4 字节，64 位中为 8 字节）。副本把这些字段声明为 POINTER，所以它们和程序的 POINTER 一样长：方言 IBM 中为 4，Micro Focus 的 P64 下为 8。MQCHARV（ObjectString、SelectionString、ResObjectString）是一个 POINTER 加 16 字节（q094690_）。存储规则没有给出 POINTER 的大小时，字段到 ResponseRecOffset 为止。
-  - 方向取自 “Field details for MQOD”（q098105_）：KnownDestCount、UnknownDestCount、InvalidDestCount、ResolvedQName、ResolvedQMgrName、ResObjectString 和 ResolvedType 为 output，其余为 input。
+  - 从 ObjectRecPtr 起，偏移取决于 POINTER 的大小。页面没有给出唯一的大小（MQOD_CURRENT_LENGTH “value differs by platform or version”；32 位应用中指针为 4 字节，64 位中为 8 字节）。副本把这些字段声明为 POINTER，所以它们和程序的 POINTER 一样长：方言 IBM 中为 4，Micro Focus 的 P64 下为 8。MQCHARV（ObjectString、SelectionString、ResObjectString）是一个 POINTER 加 16 字节（q094690_）。
+  - 存储规则没有给出 POINTER 的大小时（内置规则都给出；只有自己的规则文件没有 `storage.address` 时才会如此），含 POINTER 的组没有长度。这时该结构的字段都不加以区分，POINTER 之前的也不例外；只有实参整体的边。没有 POINTER 的结构（如 MQDMHO）仍然拆分。
+  - 在存储规则未知的版本（如 MF:3.0，见[存储规则未知](#存储规则未知)），字段按该方言的内置规则区分，即 POINTER 为 4 字节，尽管各项没有 `offset`。
+  - 程序可以把指针字段声明为字节串（MQCHARV，q094690_，p. 238：`COPY CMQCHRVV REPLACING POINTER BY ==BINARY PIC S9(9)==`）。从第一个 POINTER 起，只有当实参中有一项恰好位于每个指针（或每个完整的 MQCHARV）应在的位置时，才区分字段。字节串长度不同时（例如 P64 下的这 4 字节），从第一个指针起的字段都不区分。
+  - 方向取自 “Field details for MQOD”（q098105_）：KnownDestCount、UnknownDestCount、InvalidDestCount、ResolvedQName、ResolvedQMgrName、ResObjectString 和 ResolvedType 为 output，其余为 input。其中三个字段，页面既没有称为 input 也没有称为 output，方向由措辞推断（pp. 451-452）：SelectionString（“If SelectionString is provided”）、ResObjectString（“will not be returned, but the length will be returned”）和 ResolvedType（“the type of the resolved (base) object being opened”）。
+  - 作为 output 的 MQCHARV（ResObjectString；MQSTS 的 ObjectString 和 SubName）把字符串返回到调用者在 MQCHARV 中描述的缓冲区（q094690_，p. 240）。它的成员各有自己的 `access`：VSPtr、VSOffset 和 VSBufSize（“must be initialised with the length of the buffer provided”）为 `read`，VSLength 为 `write`，VSCCSID 为 `update`（页面没有说明调用是读取调用者的值还是返回自己的值），整个 MQCHARV 为 `update`。所以 `MOVE 100 TO MQOD-RESOBJECTSTRING-VSBUFSIZE` 到达 MQOPEN。
   - ObjectName 和 ObjectQMgrName 在 MQOPEN 上 “when ObjectName is the name of a model queue” 时为 input/output。源程序看不出这一点，所以在 MQOPEN 上为 `update`，在 MQPUT1 上为 `read`。
   - `mq_version`：字段表写着 “The remaining fields are ignored if Version is less than” 2（从 RecsPresent 起）、3（从 AlternateSecurityId 起）和 4（从 ObjectString 起）。这类字段的边带 `mq_version`，即调用使用它的最小 Version；版本 1 的 MQOD 到第 168 字节为止。Version 字段的值是数据，图不跟踪它，所以边照样存在，并说明何时成立；版本 1 的字段没有 `mq_version`。
   - `implicit: true`：CALL 写出的是实参，而不是其中的项，与其他隐含的使用相同。实参本身的边不是隐含的。
@@ -370,15 +374,14 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
   | 参数（调用） | 结构，页面 | 区分的字段 | 不区分的字段及原因 |
   |---|---|---|---|
-  | ControlOpts（MQCTL） | MQCTLO q095800_，pp. 291-293 | StrucId、Version、Options（input） | Reserved（没有方向）、ConnectionArea（“an input and output field to the callback function”，不是对 MQCTL 的方向） |
-  | DltMsgHOpts（MQDLTMH） | MQDMHO q096320_，pp. 310-311 | StrucId、Version、Options（input） | 无 |
-  | DltPropOpts（MQDLTMP） | MQDMPO q096430_，pp. 312-314 | StrucId、Version、Options（input） | 无 |
-  | InqPropOpts（MQINQMP） | MQIMPO q097210_，pp. 367-376 | StrucId、Version、Options（input）、ReturnedEncoding、ReturnedCCSID（output） | RequestedEncoding、RequestedCCSID（没有方向）；从 Reserved1 起，因为 COBOL 声明（p. 368）没有给 Reserved1 写 PICTURE，ReturnedName 只有 MQCHARV 五个字段中的三个，TypeString（MQCHAR8）写成 PIC S9(9) BINARY |
-  | SetPropOpts（MQSETMP） | MQSMPO q100270_，pp. 555-558 | StrucId、Version、Options、ValueEncoding、ValueCCSID（input） | 无 |
-  | Stat（MQSTAT） | MQSTS q100520_，pp. 562-568 | StrucId、Version（input），其余（output）；ObjectString、SubName（MQCHARV）、OpenOptions、SubOptions 带 `mq_version` 2 | 无 |
-  | SubRqOpts（MQSUBRQ） | MQSRO q100400_，pp. 559-561 | StrucId、Version（input）、NumPubs（output） | Options（没有方向） |
+  | ControlOpts（MQCTL） | MQCTLO q095800_，pp. 291-294 | StrucId、Version、Options（input） | Reserved（“The value must be zero”）、ConnectionArea（“an input and output field to the callback function”，不是对 MQCTL 的方向） |
+  | DltMsgHOpts（MQDLTMH） | MQDMHO q096320_，pp. 310-312 | StrucId、Version、Options（input） | 无 |
+  | DltPropOpts（MQDLTMP） | MQDMPO q096430_，pp. 312-315 | StrucId、Version、Options（input） | 无 |
+  | InqPropOpts（MQINQMP） | MQIMPO q097210_，pp. 367-376 | StrucId、Version、Options、RequestedEncoding、RequestedCCSID（input；后两个依据 Options 所说的 “input value”，p. 371）、ReturnedEncoding、ReturnedCCSID（output） | 从 Reserved1 起，因为 COBOL 声明（p. 368）没有给 Reserved1 写 PICTURE，ReturnedName 只有 MQCHARV 五个字段中的三个，TypeString（MQCHAR8）写成 PIC S9(9) BINARY |
+  | SetPropOpts（MQSETMP） | MQSMPO q100270_，pp. 555-559 | StrucId、Version、Options、ValueEncoding、ValueCCSID（input） | 无 |
+  | Stat（MQSTAT） | MQSTS q100520_，pp. 562-571 | StrucId、Version（input），其余（output）；ObjectString、SubName（MQCHARV）、OpenOptions、SubOptions 带 `mq_version` 2 | 无 |
+  | SubRqOpts（MQSUBRQ） | MQSRO q100400_，pp. 559-561 | StrucId、Version、Options（input；Options 由 “One of the following options must be specified” 推断）、NumPubs（output） | 无 |
 
-  - 页面没有给出方向的字段保留其位置，所以其后的字段仍加以区分，但它自己没有边。
   - 传给调用的其他结构（MQMD、MQPMO、MQGMO、MQCNO、MQSD、MQBO、MQCBD、MQPD 等）不拆分：它们的字段不在这些表中。
 - 项目里与调用同名的程序是 `CALLS` 的目标，与其他例程相同。改变的只有 `CALLS`：每个单元在不看项目其余部分的情况下分析，所以语句仍带 `mqi`，`USES` 和 `REACHES` 仍按 MQI 的方向。
 
