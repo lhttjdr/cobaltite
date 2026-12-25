@@ -594,6 +594,15 @@ fn micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005() {
         let tree = r.tree.unwrap();
         assert_eq!((names(&tree, "NEW"), names(&tree, "RAISE"), names(&tree, "DECIMAL"), names(&tree, "CREATE")), (3, 3, 2, 3), "{version}");
         assert_eq!((count(&tree, "creation"), count(&tree, "raiseStatement"), count(&tree, "createStatement")), (0, 0, 0), "{version}");
+        // A file and an index make the source native too: these words are defined by nothing else.
+        let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT NEW ASSIGN TO \"F\".\n\
+                      DATA DIVISION. FILE SECTION.\nFD NEW.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n01 T. 05 E PIC X OCCURS 5 INDEXED BY CREATE.\n\
+                      PROCEDURE DIVISION.\nMAIN.\nOPEN INPUT NEW. SET CREATE TO 1. DISPLAY E (CREATE). SET CREATE UP BY 1. CLOSE NEW. STOP RUN.\n";
+        let r = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: d, strict: d, ..Default::default() }).unwrap().parse_string(source);
+        assert!(r.valid && r.warnings.is_empty(), "{version}: {:?} {:?}", r.errors, r.warnings);
+        let tree = r.tree.unwrap();
+        assert_eq!((count(&tree, "openStatement"), count(&tree, "setStatement"), count(&tree, "closeStatement")), (1, 2, 1), "{version}");
+        assert_eq!((count(&tree, "creation"), count(&tree, "createStatement")), (0, 0), "{version}");
     }
 }
 
