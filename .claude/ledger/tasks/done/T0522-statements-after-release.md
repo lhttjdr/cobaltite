@@ -5,13 +5,13 @@ owner: procobol-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 57
+actual_min: 59
 progress: 100
-state: fix
+state: merged
 worktree: ../koopa-rs-t0522-after-release
 branch: t0522-after-release
 depends: T0508
-commits: [25af98ee8, fae538e56]
+commits: [25af98ee8, fae538e56, d6dde855c]
 claims: crates/cobaltite-description/src/sql (statement dispatch), Java CobolSql dispatch
 ---
 
@@ -22,9 +22,10 @@ After RELEASE (Pro*COBOL guide 3-11 COMMIT RELEASE, 3-12 ROLLBACK RELEASE) the p
 Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: code checklist of the ledger README (refusals tested at their place at default and non-default level; Java same or refused before running; docs en/zh/ja; compatibility table; measured behaviour only from Oracle Free on the task slot).
 
 ## Time
-- 2026-12-25 16:45 → (open) procobol-engineer
+- 2026-12-25 16:45 → 2026-12-25 16:55 procobol-engineer (10 min)
 - 2026-12-25 15:49 → 2026-12-25 16:39 procobol-engineer (50 min)
 - 2026-12-25 16:39 → 2026-12-25 16:46 reviewer (7 min)
+- 2026-12-25 16:56 → 2026-12-25 16:57 reviewer (2 min)
 
 ## Log
 
@@ -41,6 +42,10 @@ Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: 
 
 - 2026-12-25 16:52 procobol-engineer: review fixes: LOB statements read their AT (take_at) before logged_off and lob_statement; FETCH/CLOSE/NextResultSet use the cursor's database (cursor_database, from Open.database or the DECLARE literal); Rust and Java; tests added (AT REMOTE LOB FILE CLOSE ALL both ways, FETCH/CLOSE of an AT REMOTE cursor both ways); docs en/zh/ja. check 0 warnings; interp sql 183/183, java sql 211/211. Committed d6dde855c. Oracle suite queued (/tmp/t0522-o3.log).
 
+- 2026-12-25 16:55 procobol-engineer: Oracle suite after d6dde855c: description 67+13, oracle 21/21, oracle_sjis 8/8. Back to review.
+
+- 2026-12-25 16:56 reviewer: re-review of d6dde855c (fae538e56..d6dde855c): PASS. (1) LOB statements: take_at/takeAt sets self.at from s.at before logged_off and lob_statement (Rust and Java); test AT REMOTE RELEASE refuses AT REMOTE LOB FILE CLOSE ALL while FILE CLOSE ALL at the default gives ORA-22289, and AT REMOTE runs after the default RELEASE. The T0481 check is now unreachable: lob.rs keys use the same (context, self.at) that logged_off already cleared. (2) FETCH/CLOSE/NextResultSet use cursor_database/cursorDatabase (the open entry's database, else the literal of the DECLARE); tested both ways (default RELEASE: FETCH and CLOSE of the REMOTE cursor run; AT REMOTE RELEASE: FETCH refused). (3) Docs en/zh/ja are now true and list the new tests; CJK spacing fine. Doubt, not blocking: a cursor that was never opened and is declared AT :host is checked against the default session (cursor_database gives None), so under unguaranteed, after a default RELEASE, its FETCH gets -1012 rather than the cursor error.
+
 ## Result
 
 - Point: USQ067 `unspecified.sql.statement-after-release` (scope SQL; values ora-01012; unguaranteed accepts). Code taken per PM note (USQ063-065 T0510).
@@ -54,3 +59,5 @@ Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: 
 - 2026-12-25 15:48 pm: dispatched (user asked to speed up high tasks).
 - 2026-12-25 16:39 pm: 25af98ee8+fae538e56 verified; review dispatched while the Oracle rerun (/tmp/t0522-o2.log) waits for the task-slot lock. Cursors/prepared statements surviving RELEASE -> T0538.
 - 2026-12-25 16:45 pm: review returned 3 must-fix (LOB AT ignored; FETCH/CLOSE use default session; docs). Sent back.
+- 2026-12-25 16:57 pm: re-review PASS (d6dde855c); ready-to-merge (batch 266; full Oracle run there covers the pending rerun).
+- 2026-12-25 17:16 pm: merged in batch 266 (main e14d504f4).

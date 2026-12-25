@@ -5,9 +5,9 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 62
+actual_min: 67
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0506-text-bind-cut
 branch: t0506-text-bind-cut
 depends: T0455
@@ -21,6 +21,7 @@ Wrong data, found by the T0455 re-review (tasks/T0455-plsql-char-bytes-charsets.
 
 ## Time
 - 2026-12-25 16:28 → 16:33 (5 min) reviewer
+- 2026-12-25 16:54 → 16:55 (5 min) reviewer
 - 2026-12-25 16:32 → 16:52 (20 min) procobol-engineer
 
 ## Log
@@ -32,6 +33,8 @@ Wrong data, found by the T0455 re-review (tasks/T0455-plsql-char-bytes-charsets.
 - 2026-12-25 16:31 reviewer: review of 2cb238a96: CHANGES. Rust path correct (cut_given window n+widest>bind catches every OCI cut; reset per execute; usq056_after before host variables at all 3 call sites; default+measured tested, row rollback checked). Refusal after the block accepted: length unknowable before, same as the interpreter's USQ056, documented en/zh/ja. Exact-window values refused: inherent, documented. Must-fix: (1) Java refuses USQ056=measured after running the block while run accepts; Java has the whole JDBC value and can do exactly what run/OCI does (cut to whole chars within clientBind of NLS_LANG, notice via Unspecified.decide), or else say "not supported in Java yet" + follow-up, docs as not yet; (2) detection paths untested: Rust Oracle::execute_block cut_given (block with a host table plus a scalar text) and Java CALL refuseCutGiven (CobolDatabase.java:1374, CALL of a procedure with OUT VARCHAR2); add both to a_text_bind_cut_usq056_with_the_database_t0506. Doubts: Java mayBeCut counts an unmappable char as widest while OCI returns a 1-byte replacement (Java may refuse where run runs); docs "commits nothing" does not hold for a block that COMMITs itself (pre-existing wording); clientBind default 0 would give VARCHAR2(0 BYTE) in textType if NLS_LANG were an unmeasured set.
 
 - 2026-12-25 16:52 procobol-engineer: review fixes: (1) Java measured parity: Jdbc.cutGiven cuts a window value to whole chars within clientBind (missing char = 1 byte replacement), Database.textMaybeCut, CobolSql Executing.usq056After decides USQ056 (refuse default, measured notice) after the 5 PL/SQL execute sites; (2) test now covers a block with a host table (Oracle::execute_block cut_given) and a CALL with IN OUT VARCHAR2 (Java CALL path), both ways, both levels; CALL beyond the PL/SQL bind (30000): run refuses (ODPI DPI-1037 / ORA-01406, measured, not ORA-06502), Java refuses. Extras: mayBeCut counts a missing char as 1 byte; textBind null when clientBind 0; docs "rolled back unless the block committed itself" en/zh/ja. EC2: check --workspace --tests and cli --features oracle 0 warnings; java --test sql 211/211; oracle-test.sh a_text_bind_cut: 2/2. Full cli oracle suite not rerun after this commit (last full run green except the then-new test, on 2cb238a96). Committed 12c837864.
+- 2026-12-25 16:55 reviewer: re-review of 12c837864: PASS. (1) Java cutGiven cuts window values with cutTo like OCI, usq056After at all 5 PL/SQL execute sites in CobolSql (7302, 7328, 7362, 7385, 7391; 7262/7131 are non-PL/SQL), refuse default / measured notice; test run+Java at both levels. (2) block with host table (:NUMS(1), Rust execute_block) and CALL IN OUT VARCHAR2 (Java CALL path) covered at both levels. DPI-1037/ORA-01406 CALL 30000: run exit 3 + Java refusal tested, documented en/zh/ja. Nits: Logged.textMaybeCut lacks @Override and has a whitespace-only line before it (CobolDatabase.java ~4758); with clientBind 0 (unreachable set) Java measured would cut to "" where run keeps the value; run DPI-1037 message is opaque like DPI-1019 (add to T0533).
+
 ## Result
 
 - PM ruling: refusing after the block, before any host variable gets a value, is accepted as a change from the brief ("refused BEFORE the block"): the length cannot be known before, and the interpreter USQ056 does the same.
@@ -48,3 +51,5 @@ Wrong data, found by the T0455 re-review (tasks/T0455-plsql-char-bytes-charsets.
 - 2026-12-25 16:27 pm: 2cb238a96 verified; review dispatched. Follow-ups -> T0533 (DPI-1019 message), T0534 (Java same-set size), T0535 (host tables/national in mixed sets).
 - 2026-12-25 16:31 pm: review returned 2 must-fix (Java measured parity; two untested detection places). PM accepts refusal after the block (before host variables get values), as the interpreter USQ056 does. Sent back.
 - 2026-12-25 16:54 pm: 12c837864; re-review sent.
+- 2026-12-25 16:55 pm: re-review PASS (12c837864); ready-to-merge (batch 266). Nits (@Override, blank line) left for the next touch.
+- 2026-12-25 17:16 pm: merged in batch 266 (main e14d504f4).

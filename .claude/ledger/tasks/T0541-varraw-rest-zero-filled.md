@@ -27,3 +27,4 @@ From T0518 (tasks/T0518-raw-length-mismatch.md, Open): When fewer bytes arrive t
 ## Result
 
 ## Notes for others
+- 2026-12-25 17:11 pm: unblocked once T0518 merges (ready-to-merge). Also fix the stray space before a comma in docs/using/input/sql.md (T0518 review nit).

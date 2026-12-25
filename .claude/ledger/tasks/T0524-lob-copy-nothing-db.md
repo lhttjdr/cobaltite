@@ -7,7 +7,7 @@ size: S
 estimate_h: 2
 actual_min: 25
 progress: 100
-state: review
+state: merging
 worktree: ../koopa-rs-t0523-lob-open-copy
 branch: t0523-lob-open-copy
 depends: T0508
@@ -30,6 +30,9 @@ Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: 
 - 2026-12-25 16:06 procobol-engineer: started (after T0523 in the same branch). Measured on Oracle Free 23.26.4 (sqlplus): DBMS_LOB.COPY from src offset > max(len,1) -> ORA-22994 (after 22294/22920/24823 of the target); offset 1 of empty source -> no error, nothing written, no fillers; partial copy past dest end pads (spaces / zero bytes); LOADFROMFILE from offset > file length (also offset 1 of empty file) -> 22994, after 24823 and 22289, before 22294/22920 (T0508). Page: Database Error Messages 19 E95938-07 84-38 names ORA-22994 for LOB COPY / LOADFROMFILE source offset beyond end -> documented error, no USQ point (USQ068/069 not needed).
 - 2026-12-25 16:29 procobol-engineer: code: lob.rs COPY 22994 + no fillers for nothing copied, LOAD 22994 before USQ060/061; oracle.rs DB path COPY uncapped, LOAD with nothing left gets the amount asked; Java CobolSql + CobolDatabase same; tests cases.rs lob_after_the_end_of_the_source (LOAD offset 20 now 22994, was USQ061), oracle.rs lob_copy_and_load_after_the_end_84_38; docs sql.md, compatibility, evidence, unspecified-behaviour (nothing-left bullet), databases.md (d) reworded, loberr.cbl comment, sql.toml comments; en/zh/ja. progress 70 (code+docs written; EC2 check running).
 - 2026-12-25 16:52 procobol-engineer: EC2: check --workspace --tests 0 warnings; interp sql lob 3/3; java sql lob 4/4; rules unspecified_sql 3/3, unspecified 21/21, manual_pages 9/9. Oracle task slot: first run lob_copy_and_load_after_the_end_84_38 failed on the 72-column check of its own program (LOAD line 73 chars), split; rerun 1/1 ok; T0508 lob tests and T0523 test ok in the same run. Committed 93b115892. EC2 target/tmp, release removed. progress 100.
+- 2026-12-25 16:58 reviewer (93b115892): code OK. Answers order matches the measurement (COPY: USQ062/060/061 then 22994; offset 1 of an empty source copies nothing, no fillers; LOAD: 21560, USQ062, USQ008, 22994, then USQ060/061); DB path COPY uncapped, LOAD with the amount asked only when nothing is left (22993 still avoided); Rust and Java equal; default/measured/unguaranteed and NLS refusal tested. T0508 test change justified by T0508's own SQL*Plus row ('LOADFROMFILE ... from its offset 6 or 20 | ORA-22994, also into a LOB opened READ ONLY or a row not locked'); the Oracle test pins only the READ ONLY order, not the unlocked one (doubt). Must-fix (small, docs): evidence/sql.md en/zh/ja, T0508 summary bullet still says the answers take ORA-22294/22920/24823 at measured 'also with nothing left of the source': true for COPY only now. Blocking item is in T0523 (REQUEST BEGIN clears locks_maybe), same branch.
+- 2026-12-25 17:07 procobol-engineer: review fixes in aefabdffa: (T0523) REQUEST BEGIN re-marks locks_maybe after transaction_ended (sql.rs, CobolSql.java; 26, 5.10), REQUEST END still clears; tests: OPEN READ WRITE after UPDATE+REQUEST BEGIN refused at default/measured/unguaranteed, after REQUEST END ORA-22292; T0508 COPY into unlocked after REQUEST BEGIN refused at every level, after REQUEST END USQ061 measured 22920; sql.md en/zh/ja sentence. (T0524) evidence/sql.md en/zh/ja T0508 summary: nothing left holds for COPY only. EC2: check 0 warnings, interp sql 182/182, java sql lob 4/4, java sql request 2/2.
+- 2026-12-25 17:08 reviewer re-review aefabdffa: PASS. REQUEST BEGIN re-marks locks_maybe after transaction_ended (sql.rs 2472, CobolSql.java 5622, same key), REQUEST END clears it; tests: UPDATE+REQUEST BEGIN -> OPEN RW refused at default/measured/unguaranteed, nothing shown; UPDATE+REQUEST END -> 22292 at each level; T0508 COPY: BEGIN refused everywhere, END -> USQ061 measured 22920. Docs en/zh/ja sql.md and evidence bullet (COPY only) fixed.
 ## Result
 - Commit 93b115892 in t0523-lob-open-copy (after T0523 b6be94adb).
 - ORA-22994 is named with its cause ("source offset for a LOB COPY or LOB LOADFROMFILE is beyond the end of the source LOB") by Database Error Messages 19 (E95938-07) 84-38: no USQ point; USQ068/USQ069 not taken. The guide's "end reached -> no error" (10.2, 13-10, 13-14) stays for partial copies.
@@ -43,3 +46,7 @@ Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: 
 ## Notes for others
 - 2026-12-25 15:48 pm: dispatched together with T0523 (same lob answers files), same agent and branch, after T0523.
 - 2026-12-25 16:54 pm: b6be94adb/93b115892 verified; review dispatched. Note: oracle-test.sh needs COBALTITE_ORACLE_KEEP=1 on the task slot (port clash) -> check in T0402 docs.
+- 2026-12-25 16:59 pm: review returned (T0523 REQUEST BEGIN clears locks_maybe; T0524 evidence wording). Sent back.
+- 2026-12-25 17:08 pm: aefabdffa verified; re-review sent.
+- 2026-12-25 17:09 pm: re-review PASS; ready-to-merge.
+- 2026-12-25 17:17 pm: in batch 267.

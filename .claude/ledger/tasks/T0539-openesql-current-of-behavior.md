@@ -27,3 +27,4 @@ Split from T0511 (tasks/T0511-openesql-cursors-connections.md, Result/Open). Imp
 ## Result
 
 ## Notes for others
+- 2026-12-25 17:00 pm: from T0511 review (b): FETCH/CLOSE of a cursor opened at another connection runs on the cursor connection; no page says so. Cursor counterpart of USQ065: register a point (ask the PM for a code) or cite a page, with tests.

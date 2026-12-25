@@ -5,12 +5,13 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 25
-progress: 70
-state: review
+actual_min: 35
+progress: 100
+state: merging
 started: 2026-12-25 16:22
-updated: 2026-12-25 16:47
-commits: [2ae68c03a]
+updated: 2026-12-25 16:57
+finished: 2026-12-25 16:57
+commits: [2ae68c03a, d33a8e343]
 worktree: ../koopa-rs-t0511-openesql-scroll
 branch: t0511-openesql-scroll
 depends: T0510
@@ -24,6 +25,8 @@ Find the OpenESQL pages first (VC 12.0 / 11.0 ja; SE 4.0 SP2), cite them in test
 
 ## Time
 - 2026-12-25 16:22 → 16:47 runtime-engineer (25 min)
+- 2026-12-25 16:47 → 16:57 runtime-engineer (10 min)
+- 2026-12-25 16:58 → 17:12 reviewer (14 min, review)
 
 ## Log
 
@@ -33,6 +36,10 @@ Find the OpenESQL pages first (VC 12.0 / 11.0 ja; SE 4.0 SP2), cite them in test
 - 2026-12-25 16:37 runtime-engineer: code written (odbc.rs Scrolling/Orientation/set_connection, driver.rs open_scrolling/fetch_scroll/set_current, to_odbc.rs SET CONNECTION + scroll OPEN/FETCH, runtime+ir scroll_option), tests set_connection_through_odbc_yfj1742952516683, scrollable_cursors_through_odbc_wyi1742952484157, unit names_of_set_connection_yfj1742952516683; Java NOT_YET +2; docs en/zh/ja partly. First EC2 run: compile error (runtime Cursor::map missing field), fixed; rerunning odbc-test.sh. progress 55 (code+tests written, not yet green; docs half).
 - 2026-12-25 16:41 runtime-engineer: observed psqlODBC: STATIC and KEYSET work; SQL_ATTR_CURSOR_SCROLLABLE gives HYC00 (so SCROLL refused), DYNAMIC gives 01S02 (refused). Tests pinned to that. EC2: odbc-test.sh description lib odbc 12/12, interp sql odbc 22/22; cobaltite-java not_yet_are_tests 1/1; interp sql "scroll" 4/4; cargo check --workspace --tests no warnings; manual_pages 3/3 after dropping the wyi1742952484157 exemption (now named by a test).
 - 2026-12-25 16:47 runtime-engineer: committed 2ae68c03a. progress 70 (basis: brief items SET CONNECTION and scrollable cursors done; WHERE CURRENT OF and statement prefixes open).
+- 2026-12-25 16:56 runtime-engineer: USQ072 registered per PM (refuse default, unguaranteed minus-19701, measured no source); EC2: cobaltite-rules all ok (unspecified_sql incl. new test), java unspecified 2/2 after regenerating Unspecified.java, odbc-test 12/12 + 22/22, check --workspace --tests no warnings. Committed d33a8e343. Scope closed: rest to T0539 (WHERE CURRENT OF, BEHAVIOR scroll) and T0540 (prefixes); progress 100 at this scope.
+
+- 2026-12-25 17:12 reviewer: review of 2ae68c03a + d33a8e343 (c15f90841..d33a8e343, read-only) -> PASS. Checked: USQ072 literal decide in odbc_set_connection before set_current, reached at default (nothing after BEFORE) and unguaranteed (-19701, current kept), with and without a connection; registry default/measured(NoSource)/unguaranteed; SET CONNECTION dispatched before the no-current -19701 check, works after CONNECT RESET of the current; scroll attribute set by SQLSetStmtAttr before bind/SQLExecDirect, non-SUCCESS (HYC00, 01S02) refused, handle freed, tested for SCROLL and DYNAMIC; BEHAVIOR-only, SENSITIVE/INSENSITIVE (counts_rows Some only with sensitivity on a scrolling cursor) and FETCH ABSOLUTE refused before the query/fetch, tested; FETCH NEXT/PRIOR/FIRST/LAST and 100/02000 pinned for STATIC and KEYSET; PREVIOUS keeps its existing refusal; Java NOT_YET x2 naming T0514; page IDs in tests; exemption wyi1742952484157 dropped; docs en/zh/ja agree, CJK spacing ok; todo narrowed. serde default on Cursor.scroll_option keeps old JSON readable; the index cache key hashes the executable (index_cache::tool), so no bump is needed, and the runtime Cursor is not in the index output.
+  Follow-ups (not blocking): (a) SCROLL is refused with psqlODBC (HYC00) although the page lets OpenESQL pick any driver-supported option; which one is unsettled, so it could become a registered point (refuse default; unguaranteed e.g. STATIC) instead of a plain refusal, as USQ072 was. Same for DYNAMIC answered with 01S02. (b) FETCH/CLOSE of a cursor opened at another connection than the current (now easy with SET CONNECTION, possible before through a second CONNECT) runs at the cursor's connection without a page; the analogue of USQ065 for cursors (HRDBRHESQL08 says only AT switches). (c) The NULL-host-variable branch of SET CONNECTION has no test; likely unreachable without an indicator in the grammar.
 
 ## Result
 Done at this scope (PM 2026-12-25): SET CONNECTION and scrollable cursors. WHERE CURRENT OF and BEHAVIOR scrolling moved to T0539, statement prefixes to T0540.
@@ -59,3 +66,6 @@ Open: WHERE CURRENT OF (psqlODBC needs an updatable cursor, i.e. the concurrency
 - 2026-12-25 16:21 pm: dispatched after batch 264 (main c15f90841).
 - 2026-12-25 16:47 runtime-engineer: USQ072/USQ073 not used. SET CONNECTION to an unknown name (-19701 vs -19702) is a plain refusal; registering it as USQ072 needs docs/unspecified-behaviour.md, which T0518 claims: PM to decide (follow-up). Touched outside claims: crates/cobaltite-runtime/src/sql.rs (Cursor.scroll_option + map), crates/cobaltite-ir/src/sql.rs (cursor_of, 4 lines), crates/cobaltite-java/tests/sql.rs (NOT_YET +2), crates/cobaltite-rules/tests/manual_pages_exempt.tsv (-1 line). Merge with T0529 (same to_odbc.rs): my hunks are the SET CONNECTION dispatch, OPEN scroll, FETCH arm, new fn odbc_set_connection; Odbc trait gained 3 methods (driver.rs open/fetch split into opened/fetched).
 - 2026-12-25 16:47 pm: 2ae68c03a reported (SET CONNECTION, scroll options). Asked to register USQ072 (unknown SET CONNECTION name). Remaining split: T0539 WHERE CURRENT OF + BEHAVIOR scrolling, T0540 statement prefixes.
+- 2026-12-25 16:57 pm: d33a8e343 verified; review dispatched. Batch 266 (T0506, T0522) started.
+- 2026-12-25 17:00 pm: review PASS (d33a8e343); ready-to-merge (next batch). Follow-ups (a) -> T0545, (b) -> T0539 note.
+- 2026-12-25 17:17 pm: in batch 267.
