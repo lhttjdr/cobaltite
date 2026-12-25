@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 50 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 58 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the nine of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,9 +26,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 50);
+    assert_eq!(codes.len(), 58);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 27);
     assert_eq!(of("SQL").last(), Some(&"USQ077"));
@@ -423,5 +423,26 @@ fn parse_error_offset_8_3_3_4_usq076() {
             assert!(notice.text.contains("8.3.3.4"), "{}", notice.text);
         }
         d => panic!("USQ076 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ081 to USQ088 of OpenESQL through ODBC (ledger T0512): where OpenESQL cuts a value (the indicator, a character which
+/// does not fit whole, SQLERRMC, another warning besides; The SQLCA Data Structure, iaf1742952518103 of Visual COBOL 12.0),
+/// SELECT INTO host tables of more or fewer rows than they are for (SELECT INTO, HRDBRHESQL0T of 11.0), an error of the
+/// driver for one set of the elements of host tables (PARAMARRAY, HRDBRHSQLO0V), and a double beyond COMP-1
+/// (uie1742952528511). No value: refused at every level, `measured` with no source (scope MF), `unguaranteed` with no
+/// choice. The places are tested in crates/cobaltite-interp/tests/sql/cases.rs (`host_tables_through_odbc_hrdbrhesql0k`,
+/// `binary_columns_through_odbc_guid_54084bf1`, `floating_point_through_odbc_uie1742952528511`,
+/// `texts_cut_through_odbc_iaf1742952518103`), at the default and at `unguaranteed`.
+#[test]
+fn openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t() {
+    for code in ["USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088"] {
+        for (argument, why) in [(None, Why::Refused), (Some("measured"), Why::NoSource), (Some("unguaranteed"), Why::NoChoice)] {
+            let p = argument.map(|a| policy(&format!("{code}={a}"))).unwrap_or_default();
+            match registry().decide(code, &p) {
+                Decision::Refuse(r) => assert_eq!(r.why, why, "{code} {argument:?}: {}", r.text),
+                d => panic!("{code} is accepted at {argument:?}: {d:?}"),
+            }
+        }
     }
 }

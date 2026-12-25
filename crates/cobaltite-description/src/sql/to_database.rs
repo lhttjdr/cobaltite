@@ -1405,7 +1405,7 @@ fn done(rows: Option<u64>) -> Answer {
 /// The text of a statement without `FOR :n` or `FOR n` before it, which tells how many elements
 /// of its tables it is for (Pro*COBOL Programmer's Guide 10.2, 7-12) and is not for the
 /// database.
-fn without_for(text: &str) -> &str {
+pub(super) fn without_for(text: &str) -> &str {
     let t = text.trim_start();
     let Some(rest) = t.get(..3).filter(|w| w.eq_ignore_ascii_case("FOR")).map(|_| &t[3..]) else { return text };
     if !rest.starts_with(char::is_whitespace) {

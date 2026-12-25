@@ -533,5 +533,63 @@ values = ["ora-01001"]
 value = "ora-01001"
 why = "no page of Pro*COBOL says what FETCH of a closed cursor, or CLOSE of a cursor never opened, gives (5-11, E-10, 14-22); with the database Cobaltite ends such a FETCH with ORA-01001 \"invalid cursor\" (Oracle Database Error Messages 19 72-13, 21 72-14) without asking the database and such a CLOSE with 0 (with MODE=ANSI or ANSI14 that CLOSE stays refused), and with the answers takes the answer of the description"
 
+# OpenESQL through ODBC (ledger T0512): what OpenESQL does where it cuts a value, with host tables, and with a double for
+# COMP-1. No value: only Micro Focus could tell, which may not be measured.
+[USQ081]
+name = "unspecified.sql.openesql-cut-indicator"
+class = "unknown"
+scope = "MF"
+what = "the indicator variable of a PIC X or binary host variable of OpenESQL which gets a text or binary value longer than itself, which is cut with SQLWARN1"
+searched = "Visual COBOL 12.0: The SQLCA Data Structure iaf1742952518103 (SQLWARN1, truncation), SQLSTATE fne1742952527671; Visual COBOL 11.0 and 8.0: HRDBRHESQL15, HRDBRHESQL16 (01004), SELECT INTO HRDBRHESQL0T (\"If data is truncated, the value of sqlwarn1 is set\"), FETCH HRDBRHESQL0I, Variable-length Character Strings BKDBDBDTYPU015, fixed-length binary GUID-54084BF1, VARBINARY GUID-F8175EF7, BLOB GUID-A4949848, GET DIAGNOSTICS GUID-4A30C0B6, EXTENDEDINDICATOR GUID-8984903C; no page gives the indicator of a cut value; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+
+[USQ082]
+name = "unspecified.sql.openesql-cut-characters"
+class = "unknown"
+scope = "MF"
+what = "a text of OpenESQL which is not ASCII and is longer than its PIC X host variable, where a character may not fit whole"
+searched = "Visual COBOL 12.0: iaf1742952518103 (SQLWARN1); Visual COBOL 11.0 and 8.0: HRDBRHESQL15, HRDBRHESQL0T, BKDBDBDTYPU015 (\"the data is truncated and the SQLWARN1 flag ... is set\"), which say that it is cut, not where; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+
+[USQ083]
+name = "unspecified.sql.openesql-cut-message"
+class = "unknown"
+scope = "MF"
+what = "SQLERRMC of OpenESQL after a value which OpenESQL, not the driver, cut to fit its host variable (SQLSTATE 01004)"
+searched = "Visual COBOL 12.0: SQLSTATE fne1742952527671 (the message of a warning is that of the driver), iaf1742952518103 (SQLERRMC), the SQLCODE list hqm1742952528237 (no message for +1 of 01004); Visual COBOL 11.0: HRDBRHESQL15, HRDBRHESQL16; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+
+[USQ084]
+name = "unspecified.sql.openesql-cut-and-other-warning"
+class = "unknown"
+scope = "MF"
+what = "a statement of OpenESQL which cuts a value to fit its host variable and also gives another SQLCODE or warning, as +1, 21000 and SQLWARN4 of a SELECT INTO of more than one row"
+searched = "Visual COBOL 12.0: iaf1742952518103 (one SQLCODE, SQLSTATE and the SQLWARN flags), fne1742952527671; Visual COBOL 11.0: SELECT INTO HRDBRHESQL0T and HRDBRHSQLO0B (21000, SQLWARN4), HRDBRHESQL15, HRDBRHESQL16; no page says which SQLCODE and SQLSTATE come when both apply; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+
+[USQ085]
+name = "unspecified.sql.openesql-select-into-tables-more-rows"
+class = "unknown"
+scope = "MF"
+what = "SELECT INTO host tables of OpenESQL which finds more rows than the elements it is for (the smaller of the size of the tables and FOR)"
+searched = "Visual COBOL 11.0 and 8.0: SELECT INTO HRDBRHESQL0T (\"populated up to either the maximum size of the array, the value of host_integer or the number of rows returned, whichever is the smallest\"; of a SELECT INTO of host variables which are not tables, the other rows are discarded with SQLWARN4), CHECKSINGLETON HRDBRHSQLO0B; Visual COBOL 12.0: iaf1742952518103; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+
+[USQ086]
+name = "unspecified.sql.openesql-select-into-tables-fewer-rows"
+class = "unknown"
+scope = "MF"
+what = "the SQLCODE and SQLSTATE of SELECT INTO host tables of OpenESQL which finds some rows, but fewer than the elements it is for"
+searched = "Visual COBOL 11.0 and 8.0: SELECT INTO HRDBRHESQL0T (which rows the tables get, not the SQLCODE), FETCH HRDBRHESQL0I; Visual COBOL 12.0: iaf1742952518103, the SQLCODE list hqm1742952528237 (+100 for no row); docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+
+[USQ087]
+name = "unspecified.sql.openesql-host-table-set-error"
+class = "unknown"
+scope = "MF"
+what = "an INSERT, UPDATE or DELETE of OpenESQL with host tables whose execution for one set of elements fails while others ran: whether the other sets run, and SQLCODE and SQLERRD(3)"
+searched = "Visual COBOL 11.0 and 8.0: INSERT HRDBRHESQL0K (\"executed once for each set of array elements\"), UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, PARAMARRAY HRDBRHSQLO0V (the default, arrays bound as parameter arrays); Visual COBOL 12.0: iaf1742952518103 (SQLERRD(3), the rows affected); docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+
+[USQ088]
+name = "unspecified.sql.openesql-comp-1-out-of-range"
+class = "unknown"
+scope = "MF"
+what = "a COMP-1 host variable of OpenESQL which gets a floating point column beyond the largest value of COMP-1"
+searched = "Visual COBOL 12.0: SQL/COBOL Data Type Mappings uie1742952528511 (SQL_REAL and COMP-1, SQL_DOUBLE and COMP-2), iaf1742952518103, the SQLCODE list hqm1742952528237; Visual COBOL 11.0 and 8.0: SELECT INTO HRDBRHESQL0T (\"The data type and length of the host variable must be compatible with the value assigned to it\"), HRDBRHESQL13; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

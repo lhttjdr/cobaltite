@@ -30,6 +30,8 @@ struct Cursor {
     /// The cursor name of ODBC which it was given.
     name: Option<String>,
     kinds: Vec<ColumnKind>,
+    /// The floating point columns which come as SQL_C_DOUBLE ([`Odbc::as_doubles`]).
+    doubles: Vec<usize>,
     _params: Bound,
 }
 
@@ -421,7 +423,7 @@ impl Driver {
             kinds.push(ColumnKind::of_sql_type(sql_type.0));
         }
         self.touch(&connection);
-        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, _params: bound });
+        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, doubles: Vec::new(), _params: bound });
         Ok(done)
     }
 
@@ -452,7 +454,7 @@ impl Driver {
         }
         let mut row = Vec::new();
         for (i, &kind) in c.kinds.iter().enumerate() {
-            if kind == ColumnKind::Float {
+            if kind == ColumnKind::Float && c.doubles.contains(&i) {
                 let mut double = 0f64;
                 let mut indicator: Len = 0;
                 // SAFETY: the buffer is a f64, as SQL_C_DOUBLE writes.
@@ -609,6 +611,12 @@ impl Odbc for Driver {
 
     fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)> {
         self.fetched(cursor, None)
+    }
+
+    fn as_doubles(&mut self, cursor: &str, columns: &[usize]) {
+        if let Some(c) = self.cursors.get_mut(cursor) {
+            c.doubles = columns.to_vec();
+        }
     }
 
     fn open_as(&mut self, cursor: &str, text: &str, params: &[Param], how: &Opening) -> Odbced<Called> {

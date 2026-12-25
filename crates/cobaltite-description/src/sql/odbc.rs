@@ -70,8 +70,9 @@ pub enum Raw {
 pub enum ColumnKind {
     /// SQL_DECIMAL, SQL_NUMERIC and the integers.
     Number,
-    /// SQL_FLOAT, SQL_REAL and SQL_DOUBLE, which come as SQL_C_DOUBLE, so that COMP-2 gets the value
-    /// as it is (uie1742952528511 of Visual COBOL 12.0).
+    /// SQL_FLOAT, SQL_REAL and SQL_DOUBLE: as SQL_C_DOUBLE for COMP-1 and COMP-2, so that they get the
+    /// value as it is (uie1742952528511 of Visual COBOL 12.0), and as the text of the driver for the
+    /// others ([`Odbc::as_doubles`]).
     Float,
     /// The characters, and every type which is not another one here.
     Text,
@@ -104,8 +105,9 @@ impl ColumnKind {
 }
 
 /// A column of a row: its text as SQL_C_CHAR gives it, `None` for NULL; of a binary column the bytes
-/// which SQL_C_BINARY gives, as two hexadecimal digits each; of a floating point column the double
-/// which SQL_C_DOUBLE gives, as the shortest digits which give it again, with an exponent.
+/// which SQL_C_BINARY gives, as two hexadecimal digits each; of a floating point column which
+/// [`Odbc::as_doubles`] asks for, the double which SQL_C_DOUBLE gives, as the shortest digits which give
+/// it again, with an exponent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Column {
     pub value: Option<String>,
@@ -151,6 +153,9 @@ pub trait Odbc {
     fn open(&mut self, cursor: &str, text: &str, params: &[Param]) -> Odbced<Called>;
     /// The next row of an open cursor, `None` after the last.
     fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)>;
+    /// The floating point columns (by their index from 0) which the fetches of an open cursor after
+    /// this give as SQL_C_DOUBLE; the others come as text.
+    fn as_doubles(&mut self, cursor: &str, columns: &[usize]);
     /// Whether a cursor is open: not after CONNECT RESET of its connection.
     fn is_open(&self, cursor: &str) -> bool;
     /// Closes a cursor; nothing if it is not open.

@@ -10133,10 +10133,13 @@ fn odbc_with_data(directive: &str, more: &str, toml: &str, procedure: &str) -> (
 /// Host tables through ODBC: INSERT and a searched UPDATE and DELETE are "executed once for each set
 /// of array elements", with SQLERRD(3) "the total number of rows" (INSERT HRDBRHESQL0K, UPDATE
 /// HRDBRHESQL11, DELETE HRDBRHESQL0B of Visual COBOL 11.0); no row changed by any set is 100. SELECT
-/// INTO gets as many rows as the tables hold, or none with 100 (HRDBRHESQL0T). Refused: SELECT INTO which
-/// finds more rows than the tables hold, or fewer but some; an error of the driver for one set of several (PARAMARRAY, HRDBRHSQLO0V); FETCH into tables,
-/// whose SQLERRD(3) would count the rows of the FETCH statements before (HRDBRHESQL0I); tables of another
-/// statement, such as EXECUTE.
+/// INTO gets as many rows as the tables hold, or none with 100 (HRDBRHESQL0T). FOR :n is "the maximum
+/// number of host array elements processed" of each (HRDBRHESQL0K, HRDBRHESQL11, HRDBRHESQL0B,
+/// HRDBRHESQL0T) and does not go to the driver. The points, at the default and at unguaranteed:
+/// USQ085, SELECT INTO which finds more rows than the elements it is for; USQ086, fewer but some; USQ087,
+/// an error of the driver for one set of several (PARAMARRAY, HRDBRHSQLO0V). Refused: FETCH into
+/// tables, whose SQLERRD(3) would count the rows of the FETCH statements before (HRDBRHESQL0I); tables
+/// of another statement, such as EXECUTE.
 #[test]
 fn host_tables_through_odbc_hrdbrhesql0k() {
     let Some(c) = odbc_connection("host_tables_through_odbc_hrdbrhesql0k") else { return };
@@ -10159,21 +10162,58 @@ fn host_tables_through_odbc_hrdbrhesql0k() {
     let expected = "+0000000000 +0000000003\n+0000000000 +0000000002\n+0000000000 +0000000002\n+0000000100 02000 +0000000000\n\
         +0000000000 +0000000003 +0001B1 +0002B2 +0003A3 \n+0000000100 +0000000000\n";
     assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
-    let refused = |procedure: &str| -> String {
-        let (_, result) = odbc_outcome(&toml, &format!("{table} {procedure} SQL{{ROLLBACK}}."), &c);
+    // FOR :n: two of the three elements, and the statement without FOR goes to the driver.
+    let for_n = format!(
+        "{table} MOVE 2 TO N. MOVE 7 TO NUMS(1) MOVE 8 TO NUMS(2) MOVE 9 TO NUMS(3)
+        SQL{{FOR :N INSERT INTO CBL_ODBC_T VALUES (:NUMS, :NAMES)}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{SELECT COUNT(*) INTO :I FROM CBL_ODBC_T WHERE K > 6}} DISPLAY I.
+        MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{FOR :N SELECT K INTO :NUMS FROM CBL_ODBC_T WHERE K > 6 ORDER BY K}}
+        DISPLAY SQLCODE ' ' SQLERRD(3) ' ' NUMS(1) NUMS(2) NUMS(3).
+        SQL{{FOR :N UPDATE CBL_ODBC_T SET NAME = 'X' WHERE K = :NUMS}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{FOR :N DELETE FROM CBL_ODBC_T WHERE K = :NUMS}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 +0000000002
++0002
++0000000000 +0000000002 +0007+0008+0000
++0000000000 +0000000002
++0000000000 +0000000002
+";
+    assert_eq!(odbc_outcome(&toml, &for_n, &c), (expected.into(), Ok(0)));
+    let refused = |procedure: &str, level: Option<&str>| -> String {
+        let run = || odbc_outcome(&toml, &format!("{table} {procedure} SQL{{ROLLBACK}}."), &c);
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        assert_eq!(out, "", "{procedure}");
         result.expect_err(procedure)
     };
-    let failed = refused("SQL{SELECT K, NAME INTO :NUMS, :NAMES FROM CBL_ODBC_T UNION ALL SELECT 4, 'A4'}");
-    assert!(failed.contains("not supported: a SELECT INTO which finds more rows than its host tables of 3 elements hold") && failed.contains("HRDBRHESQL0T"), "{failed}");
-    let failed = refused("SQL{SELECT K, NAME INTO :NUMS, :NAMES FROM CBL_ODBC_T WHERE K < 3}");
-    assert!(failed.contains("not supported: a SELECT INTO which finds 2 rows for host tables of 3 elements, as no page gives its SQLCODE then"), "{failed}");
+    for level in [None, Some("USQ085=unguaranteed")] {
+        let failed = refused("SQL{SELECT K, NAME INTO :NUMS, :NAMES FROM CBL_ODBC_T UNION ALL SELECT 4, 'A4'}", level);
+        assert!(failed.contains("not supported: a SELECT INTO which finds more rows than the 3 elements of its host tables which it is for") && failed.ends_with(&unspecified_text("USQ085", level)), "{failed}");
+        let failed = refused("MOVE 2 TO N. SQL{FOR :N SELECT K INTO :NUMS FROM CBL_ODBC_T WHERE K <= 3}", level);
+        assert!(failed.contains("finds more rows than the 2 elements of its host tables") && failed.ends_with(&unspecified_text("USQ085", level)), "{failed}");
+    }
+    for level in [None, Some("USQ086=unguaranteed")] {
+        let failed = refused("SQL{SELECT K, NAME INTO :NUMS, :NAMES FROM CBL_ODBC_T WHERE K < 3}", level);
+        assert!(failed.contains("not supported: a SELECT INTO which finds 2 rows for the 3 elements of its host tables which it is for, as no page gives its SQLCODE then") && failed.ends_with(&unspecified_text("USQ086", level)), "{failed}");
+    }
     let duplicate = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_U (K INTEGER PRIMARY KEY)}
         MOVE 1 TO NUMS(1) MOVE 1 TO NUMS(2) MOVE 2 TO NUMS(3) SQL{INSERT INTO CBL_ODBC_U VALUES (:NUMS)}.";
-    let failed = odbc_outcome(&toml, duplicate, &c).1.unwrap_err();
-    assert!(failed.contains("not supported: an error of the driver (SQLSTATE 23505") && failed.contains("for the set 2 of 3 of the elements of the host tables") && failed.contains("HRDBRHSQLO0V"), "{failed}");
-    let failed = refused("SQL{DECLARE C2 CURSOR FOR SELECT K FROM CBL_ODBC_T} SQL{OPEN C2} SQL{FETCH C2 INTO :NUMS}");
+    for level in [None, Some("USQ087=unguaranteed")] {
+        let run = || odbc_outcome(&toml, duplicate, &c);
+        let failed = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        }
+        .1
+        .unwrap_err();
+        assert!(failed.contains("not supported: an error of the driver (SQLSTATE 23505") && failed.contains("for the set 2 of 3 of the elements of the host tables") && failed.ends_with(&unspecified_text("USQ087", level)), "{failed}");
+    }
+    let failed = refused("SQL{DECLARE C2 CURSOR FOR SELECT K FROM CBL_ODBC_T} SQL{OPEN C2} SQL{FETCH C2 INTO :NUMS}", None);
     assert!(failed.contains("not supported with a database through ODBC yet: FETCH into host tables, as SQLERRD(3) would count") && failed.contains("HRDBRHESQL0I"), "{failed}");
-    let failed = refused("MOVE 'DELETE FROM CBL_ODBC_T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1 USING :NUMS}");
+    let failed = refused("MOVE 'DELETE FROM CBL_ODBC_T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1 USING :NUMS}", None);
     assert!(failed.contains("not supported with a database through ODBC yet: host tables other than those of INSERT, a searched UPDATE or DELETE and SELECT INTO"), "{failed}");
 }
 
@@ -10182,8 +10222,9 @@ fn host_tables_through_odbc_hrdbrhesql0k() {
 /// larger (固定長バイナリ文字列, GUID-54084BF1 of Visual COBOL 11.0); the cut is SQLCODE +1 and 01004 as
 /// for a text (iaf1742952518103 of 12.0, HRDBRHESQL16 of 11.0). SQL TYPE BINARY(n) goes to the driver
 /// as SQL_BINARY with all of its bytes (uie1742952528511 of 12.0). Without PICXBINARY a PIC X host
-/// variable is the point USQ033 (GUID-4C913416). Refused: a cut with an indicator, of which no page
-/// says what it gets; a binary column for a host variable which is neither of these.
+/// variable is the point USQ033 (GUID-4C913416), which has no value, so unguaranteed refuses it too.
+/// The point USQ081: a cut with an indicator, of which no page says what it gets. Refused: a binary
+/// column for a host variable which is neither of these.
 #[test]
 fn binary_columns_through_odbc_guid_54084bf1() {
     let Some(c) = odbc_connection("binary_columns_through_odbc_guid_54084bf1") else { return };
@@ -10208,8 +10249,20 @@ fn binary_columns_through_odbc_guid_54084bf1() {
     assert_eq!(odbc_with_data("SQL(PICXBINARY)", more, &toml, &picx), ("+0000000000\nFILLED\n".into(), Ok(0)));
     let failed = odbc_with_data("SQL", more, &toml, &picx).1.unwrap_err();
     assert!(failed.contains("without PICXBINARY its page (GUID-4C913416)") && failed.ends_with(&unspecified_text("USQ033", None)), "{failed}");
-    let failed = odbc_with_data("SQL", more, &toml, &format!("{table} SQL{{SELECT B INTO :BIN2:I FROM CBL_ODBC_Y WHERE K = 1}}.")).1.unwrap_err();
-    assert!(failed.contains("not supported: the 4 bytes of a binary column which the database gives for BIN2, which has 2 bytes and an indicator"), "{failed}");
+    let level = Some("USQ033=unguaranteed");
+    let failed = with_unspecified("USQ033=unguaranteed", || odbc_with_data("SQL", more, &toml, &picx)).1.unwrap_err();
+    assert!(failed.contains("without PICXBINARY its page (GUID-4C913416)") && failed.ends_with(&unspecified_text("USQ033", level)), "{failed}");
+    let cut = format!("{table} SQL{{SELECT B INTO :BIN2:I FROM CBL_ODBC_Y WHERE K = 1}}.");
+    for level in [None, Some("USQ081=unguaranteed")] {
+        let run = || odbc_with_data("SQL", more, &toml, &cut);
+        let failed = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        }
+        .1
+        .unwrap_err();
+        assert!(failed.contains("not supported: the 4 bytes of a binary column which the database gives for BIN2, which has 2 bytes and an indicator") && failed.ends_with(&unspecified_text("USQ081", level)), "{failed}");
+    }
     let failed = odbc_with_data("SQL", more, &toml, &format!("{table} SQL{{SELECT B INTO :N FROM CBL_ODBC_Y WHERE K = 1}}.")).1.unwrap_err();
     assert!(failed.contains("not supported: a binary column for N, which is neither SQL TYPE BINARY nor PIC X"), "{failed}");
 }
@@ -10218,7 +10271,10 @@ fn binary_columns_through_odbc_guid_54084bf1() {
 /// column of the database gets into them as a number (SQL/COBOL Data Type Mappings, uie1742952528511 of
 /// Visual COBOL 12.0, HRDBRHESQL13 of 11.0): 0.1 of COMP-1 is the REAL 0.1 in the database, not the
 /// text 0.1, and 1/3 of the database comes back into COMP-2, and that REAL into COMP-1, and each goes to
-/// it again equal; NULL goes by the indicator.
+/// it again equal; NULL goes by the indicator. Into other host variables a floating point column comes as
+/// the text of the driver, as the other types do: REAL 0.1 into PIC V9(9) is .1. The point USQ088, at the
+/// default and at unguaranteed: a double beyond the largest value of COMP-1 (HRDBRHESQL0T: the host
+/// variable "must be compatible with the value assigned to it").
 #[test]
 fn floating_point_through_odbc_uie1742952528511() {
     let Some(c) = odbc_connection("floating_point_through_odbc_uie1742952528511") else { return };
@@ -10237,14 +10293,29 @@ fn floating_point_through_odbc_uie1742952528511() {
         SQL{ROLLBACK} SQL{CONNECT RESET}.";
     let expected = "+0000000000\n+0001\n+0000000000\n+0001\n+0001\n+0002\n";
     assert_eq!(odbc_with_data("SQL", "01 F1 COMP-1.", &toml, procedure), (expected.into(), Ok(0)));
+    let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}";
+    let text = format!("{connect} SQL{{SELECT CAST(0.1 AS REAL) INTO :FR}} DISPLAY SQLCODE ' ' FR. SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_data("SQL", "01 F1 COMP-1. 01 FR PIC V9(9).", &toml, &text), ("+0000000000 .100000000\n".into(), Ok(0)));
+    let beyond = format!("{connect} SQL{{SELECT CAST(1E300 AS DOUBLE PRECISION) INTO :F1}}.");
+    for level in [None, Some("USQ088=unguaranteed")] {
+        let run = || odbc_with_data("SQL", "01 F1 COMP-1.", &toml, &beyond);
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        assert_eq!(out, "");
+        let failed = result.unwrap_err();
+        assert!(failed.contains("not supported: the double 1e300 which the database gives for the COMP-1 host variable F1, which is beyond the largest value of COMP-1") && failed.ends_with(&unspecified_text("USQ088", level)), "{failed}");
+    }
 }
 
 /// A text longer than its PIC X host variable is cut: SQLCODE +1, as "a warning flag will be set if
 /// SQLCODE contains a value of +1", SQLWARN1, "data was truncated on output to a character host
 /// variable" (The SQLCA Data Structure, iaf1742952518103 of Visual COBOL 12.0, HRDBRHESQL15 of 11.0),
-/// and SQLSTATE 01004 (SQLSTATE 値, HRDBRHESQL16 of 11.0), by SELECT INTO and FETCH. Refused: one with
-/// an indicator, of which no page says what it gets; one which is not ASCII, as no page says how a
-/// character which does not fit whole is cut; SQLERRMC then, whose message is the driver's; a cut
+/// and SQLSTATE 01004 (SQLSTATE 値, HRDBRHESQL16 of 11.0; +1 for class 01, fne1742952527671), by SELECT
+/// INTO and FETCH. The points, at the default and at unguaranteed: USQ081, one with an indicator, of
+/// which no page says what it gets; USQ082, one which is not ASCII, as no page says how a character
+/// which does not fit whole is cut; USQ083, SQLERRMC then, whose message is the driver's; USQ084, a cut
 /// besides another warning, as SQLSTATE 21000 of a SELECT INTO of two rows.
 #[test]
 fn texts_cut_through_odbc_iaf1742952518103() {
@@ -10260,13 +10331,21 @@ fn texts_cut_through_odbc_iaf1742952518103() {
     );
     let expected = "+0000000001 01004 WW ABCDE\n+0000000000 00000/ /ABCDE\n+0000000001 01004 W VWXYZ\n";
     assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
-    for (procedure, fragment) in [
-        ("SQL{SELECT 'ABCDEFGH' INTO :NAME:I}.", "not supported: the text of 8 bytes which the database gives for NAME, which has 5 bytes and an indicator"),
-        ("SQL{SELECT 'ÄÖÜABC' INTO :NAME}.", "as it is not ASCII and no page says how OpenESQL cuts a character which does not fit whole"),
-        ("SQL{SELECT 'ABCDEFGH' INTO :NAME} DISPLAY SQLERRMC.", "not supported: SQLERRMC after a value cut to fit its host variable, SQLSTATE 01004"),
-        ("SQL{SELECT V INTO :NAME FROM (VALUES ('abcdefgh'), ('b')) AS X(V)}.", "not supported: a value cut to fit its host variable by a statement which also gives SQLCODE 1, SQLSTATE 21000"),
+    for (code, procedure, fragment) in [
+        ("USQ081", "SQL{SELECT 'ABCDEFGH' INTO :NAME:I}.", "not supported: the text of 8 bytes which the database gives for NAME, which has 5 bytes and an indicator"),
+        ("USQ082", "SQL{SELECT 'ÄÖÜABC' INTO :NAME}.", "as it is not ASCII and no page says how OpenESQL cuts a character which does not fit whole"),
+        ("USQ083", "SQL{SELECT 'ABCDEFGH' INTO :NAME} DISPLAY SQLERRMC.", "not supported: SQLERRMC after a value cut to fit its host variable, SQLSTATE 01004"),
+        ("USQ084", "SQL{SELECT V INTO :NAME FROM (VALUES ('abcdefgh'), ('b')) AS X(V)}.", "not supported: a value cut to fit its host variable by a statement which also gives SQLCODE 1, SQLSTATE 21000"),
     ] {
-        let (_, result) = odbc_outcome(&toml, &format!("{connect} {procedure}"), &c);
-        assert!(result.as_ref().is_err_and(|e| e.contains(fragment)), "{procedure}: {result:?}");
+        let level = format!("{code}=unguaranteed");
+        for level in [None, Some(level.as_str())] {
+            let run = || odbc_outcome(&toml, &format!("{connect} {procedure}"), &c);
+            let (out, result) = match level {
+                Some(l) => with_unspecified(l, run),
+                None => run(),
+            };
+            assert_eq!(out, "", "{procedure}");
+            assert!(result.as_ref().is_err_and(|e| e.contains(fragment) && e.ends_with(&unspecified_text(code, level))), "{procedure} {level:?}: {result:?}");
+        }
     }
 }

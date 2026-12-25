@@ -29,6 +29,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// of EXECUTE and of OPEN of its cursor.
     pub(super) fn from_odbc(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Answer> {
         let text = short(&s.text);
+        // The statement without FOR :n, which is not for the database: "the maximum number of host array
+        // elements processed" (INSERT HRDBRHESQL0K, UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, SELECT INTO
+        // HRDBRHESQL0T of Visual COBOL 11.0), which `row_count` takes; one larger than the tables it
+        // refuses before the statement comes here.
+        let body = super::to_database::without_for(&s.text);
         let refuse = |why: &str| wrong(format!("not supported with a database through ODBC yet: {why}: {text}"));
         if s.oracle.is_some() {
             return wrong(format!("not supported: [database] of the description of the input is a database of OpenESQL through ODBC, and this statement is of Pro*COBOL, which needs kind = \"oracle\": {text}"));
@@ -64,7 +69,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // statements are not done yet either.
         let tables = s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
         if s.rows.is_some() || tables {
-            let w = words(&s.text);
+            let w = words(body);
             let first = w.first().map_or("", String::as_str);
             if matches!(s.action, SqlAction::Fetch { .. }) {
                 return refuse("FETCH into host tables, as SQLERRD(3) would count the rows of the FETCH statements before it too, where the page gives those which this one fetched (FETCH, HRDBRHESQL0I of Visual COBOL 11.0)");
@@ -104,7 +109,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if server == Some(crate::Server::SqlServer) && binding == PicxBinding::Default && hosts.iter().any(|h| self.is_picx(h)) {
             return wrong(format!("not supported: a PIC X host variable with PICXBINDING=DEFAULT and kind = \"sqlserver\", which passes it as fixed-length data in an SBCS locale and as variable-length data in a DBCS locale (ski1742952487030), and the description of the input does not tell the locale: {text}"));
         }
-        let w = words(&s.text);
+        let w = words(body);
         let first = w.first().map_or("", String::as_str);
         if matches!(s.action, SqlAction::Execute) && first == "CONNECT" {
             return self.odbc_connect(s, values);
@@ -127,7 +132,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // The parameters, one for each host variable, in the order of the text. `element`: of host
         // tables of `n` elements each, all of them tables, the element `k` (from 0), whose values
-        // are the `k`-th of the `n` of each host variable.
+        // are the `k`-th of the `n` of each host variable; the values have one of each host variable
+        // which is not a table, as that of FOR :n (`host_values`).
         let params = |text: &str, element: Option<(u64, u64)>| -> Done<(String, Vec<Param>)> {
             let (t, names) = bound(text).or_else(wrong)?;
             let mut params = Vec::new();
@@ -138,7 +144,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the host variable {n} of the text is not one of those of the statement, which is a defect of Cobaltite: {text}"));
                 };
                 let (one, at) = match element {
-                    Some((count, k)) => (Some(hosts[i].occurrence(k + 1)), i * count as usize + k as usize),
+                    Some((count, k)) => {
+                        let start: usize = hosts[..i].iter().map(|h| if h.occurs.is_some() { count as usize } else { 1 }).sum();
+                        (Some(hosts[i].occurrence(k + 1)), start + k as usize)
+                    }
                     None => (None, i),
                 };
                 let value = values.get(at).and_then(|(_, v)| v.clone());
@@ -159,16 +168,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.called(s, ended, None)
             }
             SqlAction::Execute if tables && !s.into.is_empty() => {
-                let (t, p) = params(&s.text, None)?;
+                let (t, p) = params(body, None)?;
                 self.selected_into_tables(s, &t, &p)
             }
             SqlAction::Execute if !s.into.is_empty() => {
                 if first != "SELECT" {
                     return refuse("INTO other than that of SELECT INTO");
                 }
-                let (t, p) = params(&s.text, None)?;
+                let (t, p) = params(body, None)?;
+                let doubles = self.doubles(s);
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let opened = db.open(SELECTED, &t, &p);
+                db.as_doubles(SELECTED, &doubles);
                 // One row more than it takes, to tell whether there are more. The warnings of the
                 // fetch of the row which it keeps are those of the statement, as with FETCH.
                 let mut rows = Vec::new();
@@ -245,10 +256,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // where only some host variables are tables.
                 if tables {
                     let n = self.row_count(s, None)?;
-                    let sets = (0..n).map(|k| params(&s.text, Some((n, k)))).collect::<Done<Vec<_>>>()?;
+                    let sets = (0..n).map(|k| params(body, Some((n, k)))).collect::<Done<Vec<_>>>()?;
                     return self.written_sets(s, &w, &sets);
                 }
-                let (t, p) = params(&s.text, None)?;
+                let (t, p) = params(body, None)?;
                 let back = match at {
                     Some(at) => {
                         let back = self.odbc().current();
@@ -406,7 +417,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => Orientation::Next,
                 });
                 let cursor = cursor.expect("it is a cursor");
+                let doubles = self.doubles(s);
                 let db = self.session.odbc.as_mut().expect("it is opened");
+                db.as_doubles(&cursor, &doubles);
                 let fetched = match orientation {
                     Some(o) => db.fetch_scroll(&cursor, o),
                     None => db.fetch(&cursor),
@@ -1132,10 +1145,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 continue;
             };
             // A double of the driver goes into COMP-1 and COMP-2 as it is, to the nearest of COMP-1, not
-            // by its digits (uie1742952528511 of Visual COBOL 12.0).
-            let floating = match (c.kind, s.into.get(i).map(|h| &h.value)) {
-                (ColumnKind::Float, Some(HostValue::Item(p))) => match self.m.kind(p) {
-                    Kind::Floating(f) if !f.is_hexadecimal() => v.parse::<f64>().ok().filter(|d| d.is_finite()).map(|d| if matches!(self.m.size(p), Ok(4)) { (d as f32).to_le_bytes().to_vec() } else { d.to_le_bytes().to_vec() }),
+            // by its digits (uie1742952528511 of Visual COBOL 12.0); [`Self::doubles`] asks the driver
+            // for it. One beyond the largest of COMP-1 is the point USQ088: "The data type and length of
+            // the host variable must be compatible with the value assigned to it" (SELECT INTO,
+            // HRDBRHESQL0T of Visual COBOL 11.0), and no page says what OpenESQL does when it is not.
+            let floating = match (c.kind, s.into.get(i)) {
+                (ColumnKind::Float, Some(h @ Host { value: HostValue::Item(p), .. })) => match self.m.kind(p) {
+                    Kind::Floating(f) if !f.is_hexadecimal() => match v.parse::<f64>().ok().filter(|d| d.is_finite()) {
+                        Some(d) if matches!(self.m.size(p), Ok(4)) => {
+                            let single = d as f32;
+                            if single.is_infinite() {
+                                let place = format!(
+                                    "not supported: the double {d:e} which the database gives for the COMP-1 host variable {}, which is beyond the largest value of COMP-1, as the host variable must be compatible with the value (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0) and no page says what OpenESQL does when it is not: {text}",
+                                    h.name.trim_start_matches(':')
+                                );
+                                return wrong(refused_at(self.decide("USQ088"), place));
+                            }
+                            Some(single.to_le_bytes().to_vec())
+                        }
+                        Some(d) => Some(d.to_le_bytes().to_vec()),
+                        None => None,
+                    },
                     _ => None,
                 },
                 _ => None,
@@ -1156,12 +1186,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok((out, cut))
     }
 
+    /// The columns which go into COMP-1 and COMP-2 host variables, which the driver gives as
+    /// SQL_C_DOUBLE ([`Self::cells`]); the others come as its text, as for the other types, so that
+    /// REAL 0.1 into PIC V9(9) is .1, not the digits of the double nearest to the REAL.
+    fn doubles(&self, s: &Sql<M::Place>) -> Vec<usize> {
+        let floating = |h: &Host<M::Place>| match &h.value {
+            HostValue::Item(p) => matches!(self.m.kind(p), Kind::Floating(f) if !f.is_hexadecimal()),
+            _ => false,
+        };
+        s.into.iter().enumerate().filter(|(_, h)| floating(h)).map(|(i, _)| i).collect()
+    }
+
     /// A value which the database gives for a host variable it does not fit as it is, and whether it
     /// was cut; `None` when it fits, or is not one of these:
     /// - a text longer than its PIC X host variable is cut, which SQLWARN1 tells: "data was truncated
     ///   on output to a character host variable" (The SQLCA Data Structure, iaf1742952518103 of Visual
-    ///   COBOL 12.0, HRDBRHESQL15 of 11.0); one which is not ASCII is refused, as no page says how a
-    ///   character which does not fit whole is cut;
+    ///   COBOL 12.0, HRDBRHESQL15 of 11.0); one which is not ASCII is the point USQ082, as no page says
+    ///   how a character which does not fit whole is cut;
     /// - the bytes of a binary column, which go into SQL TYPE BINARY(n), or into PIC X(n) with
     ///   PICXBINARY, with "no data conversion": "if the host variable is smaller than the data which is
     ///   fetched, the data is truncated and SQLWARN1 is set to W; if it is larger, the rest is filled
@@ -1169,8 +1210,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     ///   on the pages of VARBINARY and BLOB, GUID-F8175EF7 and GUID-A4949848). Without PICXBINARY a PIC
     ///   X host variable is the point USQ033, where the value is put (GUID-4C913416).
     ///
-    /// No page says what the indicator of a value which is cut gets, so that one with an indicator
-    /// is refused.
+    /// No page says what the indicator of a value which is cut gets: one with an indicator is the
+    /// point USQ081.
     fn fitted_cell(&self, s: &Sql<M::Place>, h: &Host<M::Place>, cell: &Cell) -> Done<Option<(Cell, bool)>> {
         let text = short(&s.text);
         let name = h.name.trim_start_matches(':');
@@ -1178,9 +1219,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let size = self.m.size(p)?;
         let cut_refused = |what: &str| -> Done<()> {
             if h.indicator.is_some() {
-                return wrong(format!(
+                let place = format!(
                     "not supported: {what} which the database gives for {name}, which has {size} bytes and an indicator, as no page says what the indicator of a value which OpenESQL cuts gets (iaf1742952518103 of Visual COBOL 12.0, GUID-54084BF1 of 11.0): {text}"
-                ));
+                );
+                return wrong(refused_at(self.decide("USQ081"), place));
             }
             Ok(())
         };
@@ -1207,9 +1249,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return Ok(None);
                 }
                 if !t.is_ascii() {
-                    return wrong(format!(
+                    let place = format!(
                         "not supported: the text of {n} bytes which the database gives for {name}, which has {size} bytes, as it is not ASCII and no page says how OpenESQL cuts a character which does not fit whole (iaf1742952518103 of Visual COBOL 12.0): {text}"
-                    ));
+                    );
+                    return wrong(refused_at(self.decide("USQ082"), place));
                 }
                 cut_refused(&format!("the text of {n} bytes"))?;
                 Ok(Some((Cell::Value(Value::Text(t[..size].to_string())), true)))
@@ -1221,22 +1264,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// The answer of a statement which cut a value to fit its host variable ([`Self::fitted_cell`]):
     /// SQLCODE +1, as "a warning flag will be set if SQLCODE contains a value of +1", SQLWARN1, and
     /// SQLSTATE 01004, "String data, right truncated" (The SQLCA Data Structure, iaf1742952518103 of
-    /// Visual COBOL 12.0; SQLSTATE 値, HRDBRHESQL16 of 11.0). Refused: another warning or SQLCODE of
-    /// the statement besides, as no page says which one then comes, and a program which reads
-    /// SQLERRMC, whose message for 01004 is that of the driver, which here was not asked.
+    /// Visual COBOL 12.0; SQLSTATE 値, HRDBRHESQL16 of 11.0; SQLCODE +1 for class 01, fne1742952527671).
+    /// The points USQ084, another warning or SQLCODE of the statement besides, as no page says which
+    /// one then comes, and USQ083, a program which reads SQLERRMC, whose message for 01004 is that
+    /// of the driver, which here was not asked.
     fn with_cut(&self, s: &Sql<M::Place>, answer: &mut Answer) -> Done<()> {
         let text = short(&s.text);
         if answer.ending.code != 0 || !answer.ending.warnings.is_empty() {
-            return wrong(format!(
+            let place = format!(
                 "not supported: a value cut to fit its host variable by a statement which also gives SQLCODE {}, SQLSTATE {}, as no page says which SQLCODE, SQLSTATE and warnings come then (iaf1742952518103 of Visual COBOL 12.0): {text}",
                 answer.ending.code,
                 answer.ending.state.as_deref().unwrap_or("")
-            ));
+            );
+            return wrong(refused_at(self.decide("USQ084"), place));
         }
         if self.program.uses.message {
-            return wrong(format!(
-                "not supported: SQLERRMC after a value cut to fit its host variable, SQLSTATE 01004, whose message is that of the driver (fne1742952527671 of Visual COBOL 12.0), which here does not cut it and gives none: {text}"
-            ));
+            let place = format!(
+                "not supported: SQLERRMC after a value cut to fit its host variable, SQLSTATE 01004, whose message is that of the driver (fne1742952527671 of Visual COBOL 12.0), which here does not cut it and gives none, and no page gives a message of OpenESQL for it: {text}"
+            );
+            return wrong(refused_at(self.decide("USQ083"), place));
         }
         answer.ending = Ending { code: 1, state: Some("01004".into()), warnings: vec![1], ..answer.ending.clone() };
         Ok(())
@@ -1245,15 +1291,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// SELECT INTO host tables, `t` with the parameters `p`: they get as many rows "as the smallest of
     /// the maximum size of the array, the value of host_integer, or the number of rows returned"
     /// (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0), and SQLERRD(3) the number. No row is 100, as
-    /// for a SELECT INTO of no row. Refused before the host variables get anything: more rows than
-    /// they hold, as the page does not say whether SQLWARN4 and +1 tell of the others as for one row,
-    /// and fewer than they hold but some, of which no page gives the SQLCODE (the answers of a
-    /// description need `sqlcode` then too).
+    /// for a SELECT INTO of no row. Before the host variables get anything, the points USQ085, more
+    /// rows than the elements it is for (the smaller of their size and FOR), as the page does not say
+    /// whether SQLWARN4 and +1 tell of the others as for one row, and USQ086, fewer but some, of
+    /// which no page gives the SQLCODE (the answers of a description need `sqlcode` then too).
     fn selected_into_tables(&mut self, s: &Sql<M::Place>, t: &str, p: &[Param]) -> Done<Answer> {
         let text = short(&s.text);
         let n = self.row_count(s, None)? as usize;
+        let doubles = self.doubles(s);
         let db = self.session.odbc.as_mut().expect("it is opened");
         let opened = db.open(SELECTED, t, p);
+        db.as_doubles(SELECTED, &doubles);
         let (mut rows, mut warnings, mut fetched) = (Vec::new(), Vec::new(), Ok(()));
         if opened.is_ok() {
             // One row more than they hold, to tell whether there are more.
@@ -1280,15 +1328,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Err(e) => return self.called(s, Err(e), None),
         };
         if rows.len() > n {
-            return wrong(format!(
-                "not supported: a SELECT INTO which finds more rows than its host tables of {n} elements hold, as the page says that they get as many as the smallest of their size, FOR and the rows, but not whether SQLWARN4 and SQLCODE +1 tell of the others, as they do of the rows after the first of one which is not a table (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): {text}"
-            ));
+            let place = format!(
+                "not supported: a SELECT INTO which finds more rows than the {n} elements of its host tables which it is for, as the page says that they get as many as the smallest of their size, FOR and the rows, but not whether SQLWARN4 and SQLCODE +1 tell of the others, as they do of the rows after the first of one which is not a table (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): {text}"
+            );
+            return wrong(refused_at(self.decide("USQ085"), place));
         }
         if (1..n).contains(&rows.len()) {
-            return wrong(format!(
-                "not supported: a SELECT INTO which finds {} rows for host tables of {n} elements, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): {text}",
+            let place = format!(
+                "not supported: a SELECT INTO which finds {} rows for the {n} elements of its host tables which it is for, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): {text}",
                 rows.len()
-            ));
+            );
+            return wrong(refused_at(self.decide("USQ086"), place));
         }
         let (mut cells, mut cut) = (Vec::new(), false);
         for row in rows {
@@ -1311,10 +1361,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// INSERT, or a searched UPDATE or DELETE, with host tables: "executed once for each set of array
     /// elements" (INSERT, HRDBRHESQL0K of Visual COBOL 11.0), one set of parameters in `sets` for each,
-    /// and SQLERRD(3) "the total number of rows" which they changed (INSERT; UPDATE, HRDBRHESQL11).
+    /// and SQLERRD(3) "the total number of rows" which they changed (INSERT; UPDATE, HRDBRHESQL11); the
+    /// page of DELETE (HRDBRHESQL0B) does not say it, so for DELETE it is "the number of rows affected"
+    /// (The SQLCA Data Structure, iaf1742952518103 of Visual COBOL 12.0).
     /// SQL_NO_DATA of every set is 100, as for one statement which changes no row ("No rows were
     /// processed", hqm1742952528237 of the messages of 12.0). The warnings are those of the sets.
-    /// Refused: an error of the driver for one set of several, after the sets before it ran, as
+    /// The point USQ087: an error of the driver for one set of several, after the sets before it ran, as
     /// OpenESQL binds the tables as arrays (PARAMARRAY, its default, HRDBRHSQLO0V of 11.0), so that
     /// the driver decides whether the other sets are executed, and no page says what SQLCODE and
     /// SQLERRD(3) are then.
@@ -1337,13 +1389,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if changed {
                         self.odbc().changed();
                     }
-                    return wrong(format!(
+                    let place = format!(
                         "not supported: an error of the driver ({}) for the set {} of {} of the elements of the host tables, as OpenESQL binds them as arrays (PARAMARRAY, its default, HRDBRHSQLO0V of Visual COBOL 11.0), so that the driver decides whether the other sets are executed, and no page says what SQLCODE and SQLERRD(3) are then (INSERT HRDBRHESQL0K): {}",
                         odbc::why(&e),
                         k + 1,
                         sets.len(),
                         short(&s.text)
-                    ));
+                    );
+                    return wrong(refused_at(self.decide("USQ087"), place));
                 }
             }
         }
