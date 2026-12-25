@@ -20,6 +20,8 @@ Subtask T04860 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "P
 
 ## Time
 
+- 2026-12-25 11:51 → (open) grammar-engineer
+
 ## Log
 
 - 2026-12-25 pm: created from the T0464 split.
