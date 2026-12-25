@@ -1233,11 +1233,12 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 
 ### 現在それぞれを拒否させているもの
 
-以下は `options.rs`（`MF_DIALECTS_REFUSED`、`micro_focus_dialects_and_what_keeps_them_refused`）から読んだものです。
+以下は `options.rs`（`RM_CAME_WITH_2_3_UPDATE_1`、`micro_focus_dialects_and_what_keeps_them_refused`、`micro_focus_dialect_rm_by_version`。T0594）から読んだものです。
 
 | 方言 | 拒否の理由 | マニュアルで解決できるか |
 | --- | --- | --- |
-| RM | `MF_DIALECTS_REFUSED`：IBMCOMP のサブセットと CALL の内部フラグ | 大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
+| RM | 2.3 Update 1 より前、および Server Express と Net Express：`RM_CAME_WITH_2_3_UPDATE_1`。そこでは DIALECT の値ではないため（HRCDRHCDIR2P。GUID-FFB75D4D は 2.3 Update 1 で現れた） | 解決済み：拒否はマニュアルに従う |
+| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令。`ASSIGN-PRINTER""`、次に `COMP"UNPACKED"`、`DEFAULTCALLS"1024"`、`FILETYPE"21"`（下の行）。リストのほかの IBMCOMP のサブセットと CALL の内部フラグは実装しておらず、リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
 | RM | `ASSIGN-PRINTER""`（「ファイル名のない ASSIGN TO PRINTER の書き込み先」） | おそらく可能：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
 | RM | `COMP"UNPACKED"`（UDI016、HRCDRHCDIR1Z が数字と符号のバイトを述べていない） | ほぼ可能：12.0 の COMP のページ（zms1742952256573）は「display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed」と言っており、RM/COBOL User's Guide 12（付録 C、462 ページ）と同じ配置である。残るのはバイト値だけ（RM のガイドどおり 00h から 09h と符号バイト 0Ch または 0Dh か、表示形式の数字か） |
 | RM | `DEFAULTCALLS"1024"`（既定以外の呼び出し規則） | 1024 については可能：ビット 10 が定義されている |
