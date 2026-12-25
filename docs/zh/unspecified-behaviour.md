@@ -708,6 +708,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `unguaranteed`：取值 `database-or-zero`；取数据库给出的偏移，没有给出时取 0，并给出该点的警告。
 - 不属于该点：不查看 SQLERRD(5) 的程序；在值已知的地方它会被设置，否则保持原样。使用应答时，没有 `parse-offset` 的错误会拒绝查看 SQLERRD(5) 的程序（[SQL](using/input/sql.md)）。
 - 测试：`sqlerrd5_parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：有无 `parse-offset` 的应答，FETCH、CLOSE 和 COMMIT 在默认级别、`measured`、`unguaranteed` 下，OPEN，只写，MODE=ORACLE 与 ANSI，在查看处结束）、`sqlerrd5_through_the_sqlca_8_3_3_4_usq076`（同一文件：MOVE SQLCA 后查看副本；Java 尚未支持，它在 MOVE 处结束）、`parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-rules/tests/unspecified_sql.rs）和 `parse_error_offset_in_sqlerrd5_8_3_3_4`（apps/cobaltite-cli/tests/oracle.rs，连接数据库，`run` 与 Java：静态 DELETE 和 EXECUTE IMMEDIATE 的 ORA-00942，带绑定变量的 DELETE（之后查看 SQLERRD(5) 时被拒绝），CONNECT 和 COMMIT）以及 `parse_error_offset_without_offset_8_3_3_4_usq076`（同一文件：宿主表的 INSERT 和由 PL/SQL 解释器执行的块，即没有偏移的错误，在默认级别、`measured` 和 `unguaranteed` 下）。
+- 已知限制：在某处查看 SQLERRD(5) 的程序中，被拒绝的语句之后，可使用任意存储的语句（例如文件的 OPEN）会以 "storage not known" 结束，即使程序从不读取该标记；与 `USQ035` 相同。修复见 T0556。仅有 EXEC SQL INCLUDE SQLCA 不算查看 SQLERRD(5)：带它的编译后程序继续执行，而查看 SQLERRD(5) 的编译后程序在默认级别和 `measured` 下于该语句处停止（`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`，apps/cobaltite-cli/tests/compile.rs）。
 - 在 Java 中，Java 运行时以另一种文本发送的语句（它会包装的块、作为字节发送的绑定变量、带 LONG 列的查询）出错后，若程序查看 SQLERRD(5)，则以 "not supported in Java yet" 拒绝。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
