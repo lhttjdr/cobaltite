@@ -697,6 +697,10 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - DECLARE CURSOR (HRDBRHESQL08): only a cursor declared `AT db_name` switches to its connection for the statements which refer to it.
   - SET CONNECTION (HRDBRHESQL0W), CONNECT (bcj1764777205979): which connection is current, nothing about prepared statements.
   - `dbdyna.htm` of Server Express 4.0 SP2 and 5.1 WrapPack 2: nothing either.
+- **`USQ072`, searched in T0511 (2026-12-25)**: which SQLCODE SET CONNECTION to a name of no connection gives. No page says it.
+  - SQLCODE Values (hqm1742952528237): -19701 "NULL connection name" or "Connection name not found", -19702 "Connection name not found" or "Attempt to close non-existent connection"; both "occur when a program refers to a connection which does not exist".
+  - SET CONNECTION: yfj1742952516683 of Visual COBOL 12.0, HRDBRHESQL0W of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0 (`reference/micro-focus/`): no error named.
+  - Net Express 4.0 `dbesql.htm`: SET CONNECTION only in the text on connections, no error.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

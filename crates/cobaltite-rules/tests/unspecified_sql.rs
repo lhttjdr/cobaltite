@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 40 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 41 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the eight of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,9 +26,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 40);
+    assert_eq!(codes.len(), 41);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 21);
     assert_eq!(of("SQL").last(), Some(&"USQ054"));
@@ -49,12 +49,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055, USQ056, USQ058, USQ059, USQ060 to USQ062, USQ063 and USQ064 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055, USQ056, USQ058, USQ059, USQ060 to USQ062, USQ063, USQ064 and USQ072 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ072"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -273,5 +273,29 @@ fn dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913() {
             }
             d => panic!("{code} is not accepted at unguaranteed: {d:?}"),
         }
+    }
+}
+
+/// USQ072 of OpenESQL through ODBC (ledger T0511): SET CONNECTION to a name of no connection, for
+/// which the page gives both -19701 and -19702, each with "Connection name not found"
+/// (hqm1742952528237; SET CONNECTION yfj1742952516683). Refused by default; `measured` has no source
+/// (scope MF); `unguaranteed` takes -19701, with a notice. The place is tested in
+/// crates/cobaltite-interp/tests/sql/cases.rs (`set_connection_through_odbc_yfj1742952516683`).
+#[test]
+fn set_connection_to_no_connection_of_openesql_yfj1742952516683() {
+    match registry().decide("USQ072", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ072 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ072", &policy("USQ072=measured")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+        d => panic!("USQ072 is accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ072", &policy("USQ072=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "minus-19701");
+            assert!(notice.text.contains("hqm1742952528237"), "{}", notice.text);
+        }
+        d => panic!("USQ072 is not accepted at unguaranteed: {d:?}"),
     }
 }

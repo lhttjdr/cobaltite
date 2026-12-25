@@ -306,7 +306,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - SQL Server では `AS` の名前はデータベースでもあります（bcj1764777205979）。SQL Server で確かめるまで拒否します。
   - `WITH PROMPT` はどの形式でも、プログラムを動かす前に拒否します。
 - 名前、`DEFAULT` またはホスト変数の `SET CONNECTION` は、その接続を現在の接続にし、あとの文はそこへ行きます（SET CONNECTION、Visual COBOL 12.0 の yfj1742952516683、11.0 の HRDBRHESQL0W）。ほかの接続が開いたまま現在の接続を `RESET` したあとも、接続を選び直せます。テスト `set_connection_through_odbc_yfj1742952516683`。
-  - どの接続でもない名前は、何かを実行する前に拒否します：-19701 と -19702 はどちらもプログラムが "refers to a connection which does not exist" ときのもので、どちらの 2 つのテキストにも "Connection name not found" があり、どちらが来るかを述べるページはありません（hqm1742952528237）。
+  - どの接続でもない名前は点 `USQ072` です：-19701 と -19702 はどちらもプログラムが "refers to a connection which does not exist" ときのもので、どちらの 2 つのテキストにも "Connection name not found" があり、どちらが来るかを述べるページはありません（hqm1742952528237）。既定では何かを実行する前に拒否します。`unguaranteed` では -19701、"Connection name not found" に警告を付け、現在の接続はそのままです。
 - `COMMIT [WORK]` と `ROLLBACK [WORK]`。
   - 既定が `NOAUTOCOMMIT` なので（上記）、自動コミットは切ってあります。`AUTOCOMMIT`、`TRANSACTION=AUTO`、`ESQLVERSION=2.0` では自動コミットを入れて（`SQL_AUTOCOMMIT_ON`）接続し、ドライバーが文ごとにコミットします（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。テスト `autocommit_through_odbc_hrdbrhsqlo06`。
   - 実行の終わりに COMMIT も ROLLBACK も終えていない変更はロールバックします。正常終了で何が起きるかはどのページにもないので、これは点 `USQ055` です（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）。デフォルトではそのあと実行がそのエラーで終わり、`unguaranteed` ではその警告が出ます。テスト `a_run_which_ends_in_a_transaction_through_odbc_usq055`。

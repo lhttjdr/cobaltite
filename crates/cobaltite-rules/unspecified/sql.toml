@@ -403,5 +403,17 @@ scope = "MF"
 what = "EXECUTE of OpenESQL through ODBC, or OPEN of a cursor of a prepared statement, while the current connection is another than the one where PREPARE prepared the statement"
 searched = "Visual COBOL 12.0 OpenESQL: PREPARE jmt1742952515913, EXECUTE xhp1742952515067, OPEN xth1742952515813, CONNECT bcj1764777205979; Visual COBOL 11.0 PREPARE HRDBRHESQL0M, EXECUTE HRDBRHESQL0G, OPEN HRDBRHESQL0L, DECLARE CURSOR HRDBRHESQL08 (only a cursor declared AT db_name switches to its connection), SET CONNECTION HRDBRHESQL0W; Server Express 4.0 SP2 and 5.1 WrapPack 2 dbdyna.htm; docs/evidence/sql.md, points of EXEC SQL (ledger T0510)"
 
+[USQ072]
+name = "unspecified.sql.openesql-set-connection-unknown"
+class = "unknown"
+scope = "MF"
+what = "SET CONNECTION of OpenESQL through ODBC to a name of no connection, for which both -19701 and -19702 fit"
+searched = "Visual COBOL 12.0 OpenESQL: SET CONNECTION yfj1742952516683, CONNECT bcj1764777205979; messages, SQLCODE Values hqm1742952528237 (-19701 \"NULL connection name\" or \"Connection name not found\", -19702 \"Connection name not found\" or \"Attempt to close non-existent connection\", both for \"a program refers to a connection which does not exist\"); SET CONNECTION HRDBRHESQL0W of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0 (no error named); Net Express 4.0 dbesql.htm; docs/evidence/sql.md, points of EXEC SQL (ledger T0511)"
+values = ["minus-19701"]
+
+[USQ072.unguaranteed]
+value = "minus-19701"
+why = "the page gives -19701 and -19702 for a program which refers to a connection which does not exist, each with the text \"Connection name not found\" (hqm1742952528237); Cobaltite takes -19701, \"Connection name not found\", as the texts of -19702 are otherwise about closing a connection"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

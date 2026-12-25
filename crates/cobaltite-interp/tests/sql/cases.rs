@@ -8480,9 +8480,9 @@ fn prepared_at_another_connection_through_odbc_usq065() {
 /// variable, the current one, where the statements after it go (SET CONNECTION, yfj1742952516683 of
 /// Visual COBOL 12.0, HRDBRHESQL0W of 11.0): a temporary table of C2 is not seen at DEFAULT. After
 /// CONNECT RESET of the current connection while DEFAULT is open, it chooses one again. A name of no
-/// connection is refused before anything runs: -19701 and -19702 are both for a program which "refers
+/// connection is the point USQ072, refused by default before anything runs: -19701 and -19702 are both for a program which "refers
 /// to a connection which does not exist", each with "Connection name not found" among its texts, and
-/// no page says which one comes (SQLCODE Values, hqm1742952528237).
+/// no page says which one comes (SQLCODE Values, hqm1742952528237); at unguaranteed it is -19701.
 #[test]
 fn set_connection_through_odbc_yfj1742952516683() {
     let Some(c) = odbc_connection("set_connection_through_odbc_yfj1742952516683") else { return };
@@ -8502,11 +8502,25 @@ fn set_connection_through_odbc_yfj1742952516683() {
         SQL{CONNECT RESET}.";
     let expected = "+0000000000\n+0000000000\n-0000010000 42P01\n+0000000000\n+0000000000 +0002\n+0000000000\n+0000000000 +0001\n";
     assert_eq!(odbc_outcome(&toml, procedure, &c), (expected.into(), Ok(0)));
-    for procedure in ["DISPLAY 'BEFORE'. SQL{SET CONNECTION C9} DISPLAY SQLCODE.", "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} DISPLAY 'BEFORE'. SQL{SET CONNECTION C9} DISPLAY SQLCODE."] {
-        let (out, result) = odbc_outcome(&toml, procedure, &c);
-        assert_eq!(out, "BEFORE\n", "{procedure}");
-        let failed = result.unwrap_err();
-        assert!(failed.contains("not supported: SET CONNECTION to C9, which is no connection, as -19701 and -19702 are both for a program which \"refers to a connection which does not exist\"") && failed.contains("hqm1742952528237"), "{failed}");
+    // USQ072: refused by default before anything runs; at unguaranteed -19701 with the warning of
+    // the point, and the current connection stays as it was.
+    let none = "DISPLAY 'BEFORE'. SQL{SET CONNECTION C9} DISPLAY SQLCODE.";
+    let one = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} DISPLAY 'BEFORE'. SQL{SET CONNECTION C9} DISPLAY SQLCODE. SQL{SELECT 1 INTO :N} DISPLAY SQLCODE ' ' N. SQL{CONNECT RESET}.";
+    for (procedure, accepted) in [(none, "BEFORE\n-0000019701\n"), (one, "BEFORE\n-0000019701\n+0000000000 +0001\n")] {
+        for level in [None, Some("USQ072=unguaranteed")] {
+            let (out, result) = match level {
+                None => odbc_outcome(&toml, procedure, &c),
+                Some(l) => with_unspecified(l, || odbc_outcome(&toml, procedure, &c)),
+            };
+            if level.is_some() {
+                assert_eq!((out.as_str(), result), (accepted, Ok(0)), "{procedure}");
+                continue;
+            }
+            assert_eq!(out, "BEFORE\n", "{procedure}");
+            let failed = result.unwrap_err();
+            assert!(failed.contains("not supported: SET CONNECTION to C9, which is no connection, as -19701 and -19702 are both for a program which \"refers to a connection which does not exist\"") && failed.contains("hqm1742952528237"), "{failed}");
+            assert!(failed.contains(&unspecified_text("USQ072", level)), "{failed}");
+        }
     }
 }
 

@@ -701,6 +701,10 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - DECLARE CURSOR（HRDBRHESQL08）：`AT db_name` で宣言したカーソルだけが、それを参照する文でその接続に切り替わります。
   - SET CONNECTION（HRDBRHESQL0W）、CONNECT（bcj1764777205979）：どれが現在の接続かだけで、準備済みの文には触れていません。
   - Server Express 4.0 SP2 と 5.1 WrapPack 2 の `dbdyna.htm`：やはりありません。
+- **`USQ072`、T0511 で検索（2026-12-25）**：どの接続でもない名前への SET CONNECTION がどの SQLCODE になるか。どのページにもありません。
+  - SQLCODE Values（hqm1742952528237）：-19701 は "NULL connection name" または "Connection name not found"、-19702 は "Connection name not found" または "Attempt to close non-existent connection"。どちらも "occur when a program refers to a connection which does not exist"。
+  - SET CONNECTION：Visual COBOL 12.0 の yfj1742952516683、Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0 の HRDBRHESQL0W（`reference/micro-focus/`）：エラーを挙げていません。
+  - Net Express 4.0 の `dbesql.htm`：接続についての文で SET CONNECTION に触れるだけで、エラーはありません。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

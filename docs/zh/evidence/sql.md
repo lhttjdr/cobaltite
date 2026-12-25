@@ -701,6 +701,10 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - DECLARE CURSOR（HRDBRHESQL08）：只有用 `AT db_name` 声明的游标会在引用它的语句中切换到其连接。
   - SET CONNECTION（HRDBRHESQL0W）、CONNECT（bcj1764777205979）：哪个连接是当前连接，没有提到已准备语句。
   - Server Express 4.0 SP2 和 5.1 WrapPack 2 的 `dbdyna.htm`：同样没有。
+- **`USQ072`，T0511 检索（2026-12-25）**：SET CONNECTION 指定不是任何连接的名称时得到哪个 SQLCODE。没有页面说明。
+  - SQLCODE Values（hqm1742952528237）：-19701 "NULL connection name" 或 "Connection name not found"，-19702 "Connection name not found" 或 "Attempt to close non-existent connection"；两者都 "occur when a program refers to a connection which does not exist"。
+  - SET CONNECTION：Visual COBOL 12.0 的 yfj1742952516683，Visual COBOL 3.0 到 11.0 和 Enterprise Developer 2.1 到 11.0 的 HRDBRHESQL0W（`reference/micro-focus/`）：没有提到任何错误。
+  - Net Express 4.0 的 `dbesql.htm`：只在关于连接的文字中提到 SET CONNECTION，没有错误。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

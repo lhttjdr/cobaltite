@@ -306,7 +306,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 对 SQL Server，`AS` 的名称同时是数据库（bcj1764777205979）；在对 SQL Server 检查之前被拒绝。
   - `WITH PROMPT` 在任何形式中都在程序运行之前被拒绝。
 - 带名称、`DEFAULT` 或宿主变量的 `SET CONNECTION` 使该连接成为当前连接，之后的语句都发往那里（SET CONNECTION，Visual COBOL 12.0 的 yfj1742952516683，11.0 的 HRDBRHESQL0W）。其他连接仍打开时当前连接被 `RESET` 之后，它也能再选定一个。测试 `set_connection_through_odbc_yfj1742952516683`。
-  - 不是任何连接的名称在任何东西执行之前被拒绝：-19701 和 -19702 都用于程序 "refers to a connection which does not exist" 的情况，两者的两种文本中都有 "Connection name not found"，没有页面说明出现哪一个（hqm1742952528237）。
+  - 不是任何连接的名称是点 `USQ072`：-19701 和 -19702 都用于程序 "refers to a connection which does not exist" 的情况，两者的两种文本中都有 "Connection name not found"，没有页面说明出现哪一个（hqm1742952528237）。默认在任何东西执行之前拒绝；在 `unguaranteed` 下为 -19701 "Connection name not found"，并给出其警告，当前连接保持不变。
 - `COMMIT [WORK]` 和 `ROLLBACK [WORK]`。
   - 自动提交关闭，因为默认是 `NOAUTOCOMMIT`（见上文）。`AUTOCOMMIT`、`TRANSACTION=AUTO` 和 `ESQLVERSION=2.0` 以打开自动提交（`SQL_AUTOCOMMIT_ON`）的方式连接，驱动程序提交每条语句（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。测试 `autocommit_through_odbc_hrdbrhsqlo06`。
   - 运行结束时没有被 `COMMIT` 或 `ROLLBACK` 结束的修改被回滚。没有页面说正常结束时怎样，所以这是点 `USQ055`（[手册未规定的行为](../../unspecified-behaviour.md)）：默认级别下运行随后以它的错误结束，`unguaranteed` 级别下给出它的警告。测试 `a_run_which_ends_in_a_transaction_through_odbc_usq055`。

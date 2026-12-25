@@ -493,7 +493,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// SET CONNECTION: the connection which it names becomes the current one (SET CONNECTION,
     /// yfj1742952516683 of Visual COBOL 12.0, HRDBRHESQL0W of 11.0), and the statements after it go
-    /// there. A name of no connection is refused: -19701 and -19702 are for a program which "refers
+    /// there. A name of no connection is the point USQ072: -19701 and -19702 are for a program which "refers
     /// to a connection which does not exist", each with the text "Connection name not found" among
     /// its two, and no page says which one comes (SQLCODE Values, hqm1742952528237).
     fn odbc_set_connection(&mut self, s: &Sql<M::Place>, values: &[(String, Option<String>)]) -> Done<Answer> {
@@ -509,10 +509,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Ok(name) => name,
             Err(why) => return wrong(format!("not supported: {why}: {text}")),
         };
+        // The point USQ072; accepted, -19701 "Connection name not found", as the texts of -19702
+        // are otherwise about closing one. The connections stay as they are.
         if !self.session.odbc.as_deref().is_some_and(|db| db.has(&name)) {
-            return wrong(format!(
+            let place = format!(
                 "not supported: SET CONNECTION to {name}, which is no connection, as -19701 and -19702 are both for a program which \"refers to a connection which does not exist\", each with the text \"Connection name not found\", and no page says which one comes (SQLCODE Values, hqm1742952528237): {text}"
-            ));
+            );
+            match self.decide("USQ072") {
+                Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                decision => return wrong(refused_at(decision, place)),
+            }
+            return self.own_code(s, -19701, "Connection name not found");
         }
         self.odbc().set_current(&name);
         Ok(Answer::of_database(None, Vec::new(), Ending::default()))
