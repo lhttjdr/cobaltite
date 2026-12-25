@@ -746,6 +746,7 @@ fn lob_points_measured_usq060_usq061() {
         "01 BL SQL-BLOB.",
         "01 CL2 SQL-CLOB.",
         "01 BL2 SQL-BLOB.",
+        "01 TL SQL-CLOB.",
         "01 AMT PIC S9(9) COMP.",
         "01 N PIC S9(9) COMP.",
         "01 SHOWN PIC -(8)9.",
@@ -799,6 +800,13 @@ fn lob_points_measured_usq060_usq061() {
         "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
         "PERFORM SHOW-CODE.",
         "EXEC SQL LOB CLOSE :BL END-EXEC.",
+        "EXEC SQL ALLOCATE :TL END-EXEC.",
+        "EXEC SQL LOB CREATE TEMPORARY :TL END-EXEC.",
+        "EXEC SQL LOB OPEN :TL READ ONLY END-EXEC.",
+        "EXEC SQL LOB COPY :AMT FROM :CL TO :TL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :TL END-EXEC.",
+        "EXEC SQL LOB FREE TEMPORARY :TL END-EXEC.",
         "EXEC SQL LOB DESCRIBE :CL GET LENGTH INTO :N END-EXEC.",
         "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
         "EXEC SQL LOB DESCRIBE :CL2 GET LENGTH INTO :N END-EXEC.",
@@ -860,6 +868,8 @@ fn lob_points_measured_usq060_usq061() {
         read_only,
         // A BFILE which is not open: ORA-22289 before the mode.
         line(-22289, "ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o"),
+        // A temporary LOB opened READ ONLY: ORA-24823 (USQ062).
+        line(-24823, "ORA-24823: The write operation is not allowed for read-only LOB"),
         format!("LENGTH{:>9}\n", 5),
         format!("LENGTH{:>9}\n", 5),
         format!("LENGTH{:>9}\n", 0),
@@ -882,7 +892,7 @@ fn lob_points_measured_usq060_usq061() {
             d => panic!("{code}: {d:?}"),
         }
     };
-    let warnings = format!("warning: {} (reached 2 times)\nwarning: {} (reached 3 times)\nwarning: {} (reached 1 times)\n", notice("USQ061"), notice("USQ060"), notice("USQ008"));
+    let warnings = format!("warning: {} (reached 2 times)\nwarning: {} (reached 3 times)\nwarning: {} (reached 1 times)\nwarning: {} (reached 1 times)\n", notice("USQ061"), notice("USQ060"), notice("USQ008"), notice("USQ062"));
     let measured = run(&answers, Some("USQ=measured"));
     assert_eq!(shown(&measured), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "with the answers at measured");
     // Java: the same with the answers and with the database (JDBC).

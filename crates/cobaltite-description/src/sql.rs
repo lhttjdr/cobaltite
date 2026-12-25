@@ -216,10 +216,11 @@ pub struct Session<P = ()> {
     /// How many transactions have ended, by their database: a locator of a LOB of a table is
     /// not for a later one (13-3).
     transactions: HashMap<Option<String>, u64>,
-    /// The databases whose transaction ran a statement which may have locked rows (`lob::cannot_lock`):
+    /// The sessions of the database, by the runtime context and the name of AT (`file_session`), whose
+    /// transaction ran a statement which may have locked rows (`lob::cannot_lock`), or one known only in part:
     /// the database looks at the lock of the row of a LOB when the LOB is written, whichever statement
     /// took it (`Executing::copied_into`, T0508).
-    locks_maybe: std::collections::HashSet<Option<String>>,
+    locks_maybe: std::collections::HashSet<(Option<u64>, Option<String>)>,
     last_handle: u64,
     /// What is of each runtime context of Pro*COBOL, while another one is used: each has its
     /// own connections, and so its own statements, cursors and descriptors (12-6).
@@ -2277,6 +2278,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let partial = other.as_ref().is_some_and(|t| t.contains(PART));
         self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: texts_of(&values), code: None, partial, ending: None });
         if partial {
+            // What it does is not known: it may lock rows (`Executing::copied_into`, T0508).
+            if s.oracle.is_some() {
+                self.lock_may_be_held();
+            }
             return self.not_known(s, other.as_deref().unwrap_or_default());
         }
         self.session.unknown = None;
@@ -2426,7 +2431,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // statement commits before and after itself, whether it fails or not (3-11, E-57).
         // A statement which may have locked rows (T0508; `Executing::copied_into`).
         if s.oracle.is_some() && !lob::cannot_lock(what) {
-            self.session.locks_maybe.insert(self.at.as_ref().map(|(_, name)| name.clone()));
+            self.lock_may_be_held();
         }
         let definition = DEFINITIONS.iter().find(|&&d| s.oracle.is_some() && is(what, d));
         let ended_by = match () {

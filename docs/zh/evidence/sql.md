@@ -648,7 +648,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 
   - 所以数量 0 的检查先于加锁、打开模式和文件的检查；偏移量的检查在它之前，但 Cobaltite 已经拒绝偏移量 0。ORA-22294 和 ORA-22920 不在 DBMS_LOB 页面中，该页对写入以 READ ONLY 打开的 LOB 只说“an error is returned”（OPEN，Note），所以数量更大时应答曾拒绝这些情况；T0508 把它们登记为点 `USQ060` 和 `USQ061`（见下）。
   - 带 RELEASE 的 COMMIT 或 ROLLBACK “logs off the database”（Pro*COBOL Programmer's Guide 10.2，COMMIT 在 3-11，ROLLBACK 在 3-12）。到下一个 CONNECT 之前的语句没有会话；应答在此拒绝 FILE CLOSE ALL，以前给出的是 ORA-22289。此时 SQLLIB 给出什么没有实测：预编译器不是允许的实测来源。
-- **`USQ060` 和 `USQ061`，T0508（2026-12-25）**：数量大于 0 的 COPY 和 LOAD FROM FILE，目标 LOB 以 READ ONLY 打开，或目标行未加锁。没有页面写明是哪个错误，所以两者都是点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)），值在此实测。
+- **`USQ060` 到 `USQ062`，T0508（2026-12-25）**：数量大于 0 的 COPY 和 LOAD FROM FILE，目标 LOB 以 READ ONLY 打开、目标行未加锁，或目标是以 READ ONLY 打开的临时 LOB。没有页面写明是哪个错误，所以三者都是点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)），值在此实测。
   - 检索：Pro*COBOL Programmer's Guide 10.2，13-5（行必须加锁）、13-10 和 13-14（COPY 和 LOAD 到源的末尾就停止，不报错）、13-15（写入以 READ ONLY 打开的 LOB 是错误）；PL/SQL Packages and Types Reference 19，DBMS_LOB：OPEN（GUID-28A86576，Note：“an error is returned”）、Operational Notes（GUID-04F68159：“you must lock the row”）、COPY（GUID-092C14BA）和 LOADFROMFILE（GUID-25F5EE35），其异常表都没有提到这两个错误。
   - 在 Oracle Database Free 23.26.4 上实测（task 容器，在 SQL\*Plus 中执行 DBMS_LOB 块，每个情形都回滚）：
 
@@ -667,7 +667,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
     | COPY，数量 2，目标是不带 FOR UPDATE 取得的定位符，在对其行执行 SELECT ... FOR UPDATE 或 UPDATE 之后，无论在取得定位符之前还是之后 | 不报错，已复制 |
     | 同上，但 SELECT ... FOR UPDATE 的是另一行 | ORA-22920 |
 
-  - 所以打开模式先于加锁，未打开的 BFILE 先于两者；以 READ ONLY 打开的临时 LOB 是另一个错误，排在最前。锁是写 LOB 时该行的锁，不管事务中哪个语句加的；应答只知道取得定位符的语句，所以在另一个可能给行加锁的语句之后，在所有级别拒绝。应答在 `measured` 下采用 ORA-22294 和 ORA-22920，对临时 LOB 和源已无剩余的情形在所有级别拒绝，因为手册说 COPY 和 LOAD 到源的末尾不报错地结束（13-10、13-14）。
+  - 所以打开模式先于加锁，未打开的 BFILE 先于两者；以 READ ONLY 打开的临时 LOB 是另一个错误，排在最前。锁是写 LOB 时该行的锁，不管事务中哪个语句加的；应答只知道取得定位符的语句，所以在另一个可能给行加锁的语句之后，在所有级别拒绝；只知道部分文本的动态语句也一样，并且按运行时上下文分别记录，因为每个上下文有自己的连接（12-6）。应答在 `measured` 下采用 ORA-22294、ORA-22920 和 ORA-24823，源已无剩余时也一样：手册只说到达源的末尾不是错误（13-10、13-14），而打开模式和锁仍是错误（13-15、13-5）。
   - 另外观察到但未采用：对行未加锁的 LOB 在没有事务时 OPEN READ WRITE，在 OPEN 时就给出 ORA-22292；LOADFROMFILE 超过文件剩余量时给出 ORA-22993 和 ORA-22994，而带数据库的 `run` 先取长度，只发送剩余的部分（13-14）。
 - **`USQ055`，T0144 检索（2026-12-25）**：不带 AUTOCOMMIT 的 OpenESQL 运行正常结束时，没有被 COMMIT 或 ROLLBACK 结束的修改怎么处理。没有任何页面说明。
   - Visual COBOL 12.0 中含 "rolled back" 的 OpenESQL 页：ROLLBACK（gmp1742952484448）、SET AUTOCOMMIT（obl1742952483734）、SQLCLRTRANS（enc1742952483561）、OPTION（pdc1742951808147）、Embedded SQL statements（wmr1742952513950）、SAVEPOINT（xtr1742952483652）。都不涉及运行结束。

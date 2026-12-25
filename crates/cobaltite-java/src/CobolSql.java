@@ -2599,7 +2599,7 @@ final class CobolSql {
         CobolDatabase.Database database;
         final HashMap<String, Long> transactions = new HashMap<>();
         /** `Session::locks_maybe`: the databases whose transaction ran a statement which may have locked rows (T0508). */
-        final HashSet<String> locksMaybe = new HashSet<>();
+        final HashSet<String> locksMaybe = new HashSet<>(); // by `Executing.fileSession`
         /** `Session::autocommit`: what SET AUTOCOMMIT set last, by the database (null for the default one). */
         final HashMap<String, Boolean> autocommit = new HashMap<>();
         /** `Session::begun`: the databases where BEGIN TRANSACTION started a transaction in autocommit mode. */
@@ -4366,7 +4366,7 @@ final class CobolSql {
 
         /**
          * `Executing::measured_lob`: the decision at the point {@code code} of a LOB statement which the database answers (USQ006 to USQ008,
-         * USQ060, USQ061): the decision which accepts the value measured on Oracle Database Free, which has to be {@code value}, for the
+         * USQ060 to USQ062): the decision which accepts the value measured on Oracle Database Free, which has to be {@code value}, for the
          * caller to note when the statement takes that value, or the refusal at {@code place}. {@code message} is the text of the error which the database gave, if any, measured with NLS_LANG
          * in AMERICAN: with another language of NLS_LANG its text is not known, and the place refuses at every level.
          */
@@ -4425,6 +4425,8 @@ final class CobolSql {
         /** `READ_ONLY_WRITTEN` and `NOT_LOCKED` of lob.rs: the texts of ORA-22294 and ORA-22920 (USQ060, USQ061, measured with NLS_LANG in AMERICAN, T0508). */
         private static final String READ_ONLY_WRITTEN = "ORA-22294: cannot update a LOB opened in read-only mode";
         private static final String NOT_LOCKED = "ORA-22920: row containing the LOB value is not locked prior to update";
+        /** `TEMPORARY_READ_ONLY` of lob.rs: the text of ORA-24823 (USQ062, measured with NLS_LANG in AMERICAN, T0508). */
+        private static final String TEMPORARY_READ_ONLY = "ORA-24823: The write operation is not allowed for read-only LOB";
 
         /** What `Executing::open_file` gives: the content of the file, and the ending of ORA-22289 if the locator did not open it (USQ008). */
         record OpenedFile(byte[] content, Result2 unopened, Unspecified.Decision notice) {
@@ -5420,6 +5422,10 @@ final class CobolSql {
             seen.values = new ArrayList<>(values);
             seen.partial = partial;
             if (partial) {
+                // What it does is not known: it may lock rows (`copiedInto`, T0508).
+                if (s.oracle != null) {
+                    lockMayBeHeld();
+                }
                 notKnown(s, other);
                 return;
             }
@@ -5561,7 +5567,7 @@ final class CobolSql {
             }
             // A statement which may have locked rows (T0508; `copiedInto`).
             if (s.oracle != null && !cannotLock(what)) {
-                session.locksMaybe.add(this.at == null ? null : this.at[1]);
+                lockMayBeHeld();
             }
             String first = what.isEmpty() ? "" : what.get(0);
             String definition = s.oracle != null && DEFINITIONS.contains(first) ? first : null;
@@ -10649,13 +10655,18 @@ final class CobolSql {
 
         /** `Executing::transaction_ended` */
         void transactionEnded(String database, boolean rollsBack) {
-            session.locksMaybe.remove(database);
+            session.locksMaybe.remove(fileSession(database));
             session.transactions.merge(database, 1L, Long::sum);
             if (rollsBack) {
                 for (Lob lob : session.lobs) {
                     lob.open = null;
                 }
             }
+        }
+
+        /** `Executing::lock_may_be_held`: a statement of the session of the statement may have locked rows (T0508). */
+        void lockMayBeHeld() {
+            session.locksMaybe.add(fileSession(this.at == null ? null : this.at[1]));
         }
 
         /** `Executing::file_session`: the session of the database of the statement, by its runtime context and AT. */
@@ -10804,11 +10815,14 @@ final class CobolSql {
         /**
          * `Executing::copied_into`: the target {@code i} of COPY or LOAD of more than 0, after {@code changedByNone} (T0508). A LOB of a table
          * opened READ ONLY is the point USQ060 (ORA-22294 measured), one whose row is not locked USQ061 (ORA-22920), the mode first; a
-         * temporary LOB opened READ ONLY stays refused; with nothing {@code left} of the source each is refused at every level (13-10, 13-14).
+         * temporary LOB opened READ ONLY is USQ062 (ORA-24823); a row which another statement of the session's transaction may have locked is refused at every level.
          * Null: nothing stops it.
          */
-        Result2 copiedInto(Sql s, Host h, int i, boolean left) {
-            notTemporaryReadOnly(s, h, i);
+        Result2 copiedInto(Sql s, Host h, int i) {
+            Result2 temporary = temporaryReadOnly(s, h, i);
+            if (temporary != null) {
+                return temporary;
+            }
             Lob lob = session.lobs.get(i);
             boolean readOnly = Boolean.FALSE.equals(lob.open);
             boolean unlocked = lob.origin.equals("Table") && !lob.locked;
@@ -10816,10 +10830,7 @@ final class CobolSql {
                 return null;
             }
             String why = readOnly ? "the LOB of " + h.name + " is open READ ONLY" : "the row of the LOB of " + h.name + " is not locked";
-            if (!left) {
-                throw wrong("not supported: " + shortly(s.text) + ", as " + why + " and nothing is left of the source: the manual says that the statement then ends without an error (Pro*COBOL Programmer's Guide 10.2, 13-10, 13-14), but DBMS_LOB on Oracle Database Free 23.26.4 gave the error of the LOB all the same, so which a program gets is not known");
-            }
-            if (!readOnly && session.locksMaybe.contains(lob.database)) {
+            if (!readOnly && session.locksMaybe.contains(fileSession(lob.database))) {
                 throw wrong("not supported: " + shortly(s.text) + ", as " + why + " by the statement which got it, but another statement of the transaction may have locked it, and the database looks at the lock of the row when the LOB is written, whichever statement took it (measured on Oracle Database Free 23.26.4): whether it is locked only the database knows");
             }
             if (readOnly) {
@@ -10848,12 +10859,15 @@ final class CobolSql {
             };
         }
 
-        /** `Executing::not_temporary_read_only`: a temporary LOB opened READ ONLY, into which COPY or LOAD writes (13-15; ORA-24823 measured, T0508). */
-        void notTemporaryReadOnly(Sql s, Host h, int i) {
+        /** `Executing::temporary_read_only`: a temporary LOB opened READ ONLY, into which COPY or LOAD writes, the point USQ062 (13-15; ORA-24823 measured, T0508). */
+        Result2 temporaryReadOnly(Sql s, Host h, int i) {
             Lob lob = session.lobs.get(i);
-            if (Boolean.FALSE.equals(lob.open) && lob.origin.equals("Temporary")) {
-                throw lobError(s, "the temporary LOB of " + h.name + " is open READ ONLY", "13-15");
+            if (!Boolean.FALSE.equals(lob.open) || !lob.origin.equals("Temporary")) {
+                return null;
             }
+            String place = "not supported: " + shortly(s.text) + ", as the temporary LOB of " + h.name + " is open READ ONLY: the manual says that this is an error, but not which (Pro*COBOL Programmer's Guide 10.2, 13-15)";
+            noted(measuredLob("USQ062", decide("USQ062"), place, "ora-24823", TEMPORARY_READ_ONLY));
+            return oracleEnding(24823, TEMPORARY_READ_ONLY);
         }
 
         /** `Executing::not_buffered`: only ASSIGN, READ and WRITE work with a locator for which buffering is enabled (13-7). */
@@ -11078,7 +11092,7 @@ final class CobolSql {
                     int start = (int) Math.min(fromAt - 1, all.size());
                     int end = (int) Math.min(start + amount, all.size());
                     // Into a LOB opened READ ONLY or a row not locked (USQ060, USQ061, measured).
-                    Result2 stopped = copiedInto(s, target, to, end > start);
+                    Result2 stopped = copiedInto(s, target, to);
                     if (stopped != null) {
                         return stopped;
                     }
@@ -11199,8 +11213,11 @@ final class CobolSql {
                     int start = (int) Math.min(fromAt - 1, content.length);
                     int end = (int) Math.min(start + amount, content.length);
                     byte[] bytes = Arrays.copyOfRange(content, start, end);
-                    // A temporary LOB opened READ ONLY: ORA-24823 before ORA-22289 (measured, T0508), refused.
-                    notTemporaryReadOnly(s, target, to);
+                    // A temporary LOB opened READ ONLY: ORA-24823 before ORA-22289 (USQ062, measured, T0508).
+                    Result2 temporary = temporaryReadOnly(s, target, to);
+                    if (temporary != null) {
+                        return temporary;
+                    }
                     // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when nothing is left to load, and before a
                     // LOB opened READ ONLY or a row not locked (measured, T0508).
                     if (opened.unopened() != null) {
@@ -11208,7 +11225,7 @@ final class CobolSql {
                         return opened.unopened();
                     }
                     // Into a LOB opened READ ONLY or a row not locked (USQ060, USQ061, measured).
-                    Result2 stopped = copiedInto(s, target, to, bytes.length > 0);
+                    Result2 stopped = copiedInto(s, target, to);
                     if (stopped != null) {
                         return stopped;
                     }

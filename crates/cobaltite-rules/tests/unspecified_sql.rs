@@ -15,18 +15,18 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 33 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
-/// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the six of ORACLE can be
+/// The 34 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the seven of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
 /// for a CHARF host variable or element in a block, USQ051; 10.2, 13-5, 13-15: COPY or LOAD into a LOB
-/// opened READ ONLY or a row not locked, USQ060, USQ061).
+/// opened READ ONLY or a row not locked, USQ060, USQ061; a temporary LOB opened READ ONLY, USQ062).
 #[test]
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 33);
-    assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ060", "USQ061"]);
+    assert_eq!(codes.len(), 34);
+    assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ060", "USQ061", "USQ062"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 21);
@@ -48,12 +48,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055, USQ060 and USQ061 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 and USQ060 to USQ062 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ060", "USQ061"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ060", "USQ061", "USQ062"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -76,12 +76,12 @@ fn sql_points_are_refused_at_every_level() {
 /// error, ORA-22293, ORA-22289), with a notice which names it; `unguaranteed` has no choice. The places
 /// are tested in crates/cobaltite-interp/tests/sql/cases.rs (`lob_points_no_manual_settles`, interpreter
 /// and Java) and apps/cobaltite-cli/tests/oracle.rs (`lob_points_measured_usq006_usq007_usq008`).
-/// The same for USQ060 and USQ061 (T0508): COPY or LOAD FROM FILE of more than 0 into a LOB opened READ
+/// The same for USQ060 to USQ062 (T0508): COPY or LOAD FROM FILE of more than 0 into a LOB opened READ
 /// ONLY or a row not locked (13-5, 13-15), ORA-22294 and ORA-22920 (`lob_read_only_and_unlocked` in
 /// cases.rs, `lob_points_measured_usq060_usq061` in oracle.rs).
 #[test]
 fn lob_points_measured_on_oracle_free_13_14_13_16() {
-    for (code, value) in [("USQ006", "no-error"), ("USQ007", "ora-22293"), ("USQ008", "ora-22289"), ("USQ060", "ora-22294"), ("USQ061", "ora-22920")] {
+    for (code, value) in [("USQ006", "no-error"), ("USQ007", "ora-22293"), ("USQ008", "ora-22289"), ("USQ060", "ora-22294"), ("USQ061", "ora-22920"), ("USQ062", "ora-24823")] {
         match registry().decide(code, &Policy::default()) {
             Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
             d => panic!("{code} is accepted by default: {d:?}"),

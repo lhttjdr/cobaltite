@@ -648,7 +648,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 
   - つまり量 0 の検査はロック、モード、ファイルの検査より先です。オフセットの検査はそれより前ですが、Cobaltite はオフセット 0 をすでに拒否します。ORA-22294 と ORA-22920 は DBMS_LOB のページになく、READ ONLY で開いた LOB への書き込みについては「an error is returned」とだけあります（OPEN、Note）。そのため量がそれより大きいとき、応答はこれらを拒否していました。T0508 でこれらを点 `USQ060` と `USQ061` にしました（下記）。
   - RELEASE 付きの COMMIT や ROLLBACK は「logs off the database」です（Pro*COBOL Programmer's Guide 10.2、COMMIT は 3-11、ROLLBACK は 3-12）。次の CONNECT までの文にはセッションがありません。応答はそこで FILE CLOSE ALL を拒否します。以前は ORA-22289 を返していました。そのとき SQLLIB が何を返すかは測定していません。プリコンパイラーは許された測定元ではないからです。
-- **`USQ060` と `USQ061`、T0508（2026-12-25）**：量が 0 より大きい COPY と LOAD FROM FILE で、書き込み先の LOB が READ ONLY で開かれているもの、または行がロックされていないもの。どのページもエラーを特定していないので、どちらも点です（[未規定の動作](../unspecified-behaviour.md#exec-sql-の点)）。値はここで測定しました。
+- **`USQ060` から `USQ062`、T0508（2026-12-25）**：量が 0 より大きい COPY と LOAD FROM FILE で、書き込み先の LOB が READ ONLY で開かれているもの、行がロックされていないもの、または READ ONLY で開いた一時 LOB であるもの。どのページもエラーを特定していないので、3 つとも点です（[未規定の動作](../unspecified-behaviour.md#exec-sql-の点)）。値はここで測定しました。
   - 検索した箇所：Pro*COBOL Programmer's Guide 10.2、13-5（行はロックが必要）、13-10 と 13-14（COPY と LOAD は元の終わりでエラーなしに止まる）、13-15（READ ONLY で開いた LOB への WRITE はエラー）。PL/SQL Packages and Types Reference 19、DBMS_LOB：OPEN（GUID-28A86576、Note：「an error is returned」）、Operational Notes（GUID-04F68159：「you must lock the row」）、COPY（GUID-092C14BA）と LOADFROMFILE（GUID-25F5EE35）。例外の表はどちらのエラーも挙げていません。
   - Oracle Database Free 23.26.4 で測定（task コンテナー、SQL\*Plus で DBMS_LOB のブロック、各ケースはロールバック）：
 
@@ -667,7 +667,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
     | COPY、量 2、FOR UPDATE なしで取得したロケーターへ、その行への SELECT ... FOR UPDATE または UPDATE の後、ロケーターの取得の前でも後でも | エラーなし、コピーされる |
     | 同じだが SELECT ... FOR UPDATE が別の行 | ORA-22920 |
 
-  - つまりモードはロックより先、開いていない BFILE は両方より先です。READ ONLY で開いた一時 LOB は別のエラーで、いちばん先に来ます。ロックは LOB を書くときの行のロックで、トランザクションのどの文が取ったかは問いません。応答はロケーターを取得した文しか知らないので、行をロックしたかもしれない別の文の後では、どのレベルでも拒否します。応答は `measured` で ORA-22294 と ORA-22920 を取り、一時 LOB と元に残りがない場合はどのレベルでも拒否します。ガイドは COPY と LOAD が元の終わりでエラーなしに終わるとしているからです（13-10、13-14）。
+  - つまりモードはロックより先、開いていない BFILE は両方より先です。READ ONLY で開いた一時 LOB は別のエラーで、いちばん先に来ます。ロックは LOB を書くときの行のロックで、トランザクションのどの文が取ったかは問いません。応答はロケーターを取得した文しか知らないので、行をロックしたかもしれない別の文の後では、どのレベルでも拒否します。テキストの一部しか分からない動的な文の後も同じで、実行時コンテキストはそれぞれ自分の接続を持つので（12-6）、コンテキストごとに記録します。応答は `measured` で ORA-22294、ORA-22920、ORA-24823 を取り、元に残りがない場合も同じです。ガイドは元の終わりに達してもエラーにならないとしか書いておらず（13-10、13-14）、モードとロックはやはりエラーだからです（13-15、13-5）。
   - ほかに見えたが取り入れていないもの：ロックしていない行の LOB をトランザクションなしで OPEN READ WRITE すると、OPEN で ORA-22292 になりました。ファイルの残りより多い LOADFROMFILE は ORA-22993 と ORA-22994 になりました。データベースを使う `run` は先に長さを聞き、残りだけを送ります（13-14）。
 - **`USQ055`、T0144 で検索（2026-12-25）**：AUTOCOMMIT なしの OpenESQL の実行が正常に終わるとき、COMMIT も ROLLBACK も終えていない変更がどうなるか。どのページにも書かれていません。
   - Visual COBOL 12.0 で "rolled back" を含む OpenESQL のページ：ROLLBACK（gmp1742952484448）、SET AUTOCOMMIT（obl1742952483734）、SQLCLRTRANS（enc1742952483561）、OPTION（pdc1742951808147）、Embedded SQL statements（wmr1742952513950）、SAVEPOINT（xtr1742952483652）。どれも実行の終わりの話ではない。

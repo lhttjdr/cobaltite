@@ -4373,6 +4373,7 @@ fn lobs_of_pro_cobol() {
     let program = |procedure: &str| {
         let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
         let decl = "01 A-CLOB SQL-CLOB. 01 B-CLOB SQL-CLOB. 01 A-BLOB SQL-BLOB. 01 A-BFILE SQL-BFILE.
+            01 CTX1 SQL-CONTEXT. 01 CTX2 SQL-CONTEXT.
             01 BUF PIC X(5). 01 VBUF PIC X(12) VARYING. 01 DIR PIC X(10) VARYING. 01 FNAME PIC X(20) VARYING. 01 D3 PIC X(3) VARYING.
             01 AMT PIC S9(9) COMP. 01 OFF PIC S9(9) COMP. 01 LEN PIC S9(9) COMP. 01 ISO PIC S9(9) COMP. 01 TMP PIC S9(9) COMP. 01 D-IND PIC S9(4) COMP.";
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
@@ -4678,8 +4679,10 @@ fn lob_amount_zero(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), fi
 /// "an error is returned", Operational Notes GUID-04F68159 "you must lock the row"). The points USQ060
 /// and USQ061: refused by default and with unguaranteed; `measured` takes ORA-22294 and ORA-22920, which
 /// Oracle Database Free 23.26.4 gave (apps/cobaltite-cli/tests/oracle.rs, `lob_points_measured_usq060_usq061`),
-/// the mode before the lock and after ORA-22289 of a BFILE which is not open. A temporary LOB opened READ
-/// ONLY (ORA-24823 there) and nothing left of the source (13-10, 13-14) are refused at every level.
+/// the mode before the lock and after ORA-22289 of a BFILE which is not open, also with nothing left of the
+/// source (13-10 says only that reaching its end is no error). USQ062: a temporary LOB opened READ ONLY,
+/// ORA-24823, before ORA-22289. A row which another statement of the session's transaction may have
+/// locked is refused at every level.
 fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), blob: &str, clob: &str, select: &str, shown: &str) {
     let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
     let refused = |toml: &str, procedure: &str, code: &str, argument: Option<&str>| {
@@ -4750,14 +4753,30 @@ fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, S
     // Opened READ ONLY, the lock does not matter.
     let both_maybe = copy(false, read_only, 1).replacen("SQL{SELECT C INTO :A-CLOB FROM T}", "SQL{SELECT C INTO :A-CLOB FROM T FOR UPDATE}", 1);
     assert_eq!(measured(&other, &both_maybe, "USQ060=measured", "USQ060"), ok(&format!("{read_only_written}+000000011+000000001\n")));
-    // Nothing left of the source, from its offset 20: refused at every level.
-    let nothing = "and nothing is left of the source: the manual says that the statement then ends without an error (Pro*COBOL Programmer's Guide 10.2, 13-10, 13-14)";
-    everywhere(clob, &copy(true, read_only, 20).replace(shown, "DISPLAY 'NOT REFUSED'."), nothing);
-    everywhere(clob, &copy(false, "", 20).replace(shown, "DISPLAY 'NOT REFUSED'."), nothing);
-    // A temporary LOB opened READ ONLY: refused at every level.
-    let temporary = format!("{select} SQL{{ALLOCATE :B-CLOB}}. SQL{{LOB CREATE TEMPORARY :B-CLOB}}. {read_only} MOVE 2 TO AMT. SQL{{LOB COPY :AMT FROM :A-CLOB TO :B-CLOB}}. DISPLAY 'NOT REFUSED'.");
-    let temporary_read_only = "as the temporary LOB of :B-CLOB is open READ ONLY: the manual says that this is an error, but not which (Pro*COBOL Programmer's Guide 10.2, 13-15)";
-    everywhere(clob, &temporary, temporary_read_only);
+    // ROLLBACK ends it too; ROLLBACK TO a savepoint does not.
+    let rolled_back = format!("SQL{{UPDATE T SET K = 1}}. SQL{{ROLLBACK}}. {unlocked}");
+    assert_eq!(measured(&other, &rolled_back, "USQ061=measured", "USQ061"), ok(&format!("{not_locked}+000000011+000000000\n")));
+    let to_savepoint = format!("SQL{{SAVEPOINT S1}}. SQL{{UPDATE T SET K = 1}}. SQL{{ROLLBACK TO SAVEPOINT S1}}. {}", unlocked.replace(shown, "DISPLAY 'NOT REFUSED'."));
+    everywhere(&other, &to_savepoint, maybe);
+    // Each runtime context has its own connection (12-6): COMMIT in another one does not end it.
+    let contexts = format!(
+        "SQL{{CONTEXT ALLOCATE :CTX1}}. SQL{{CONTEXT ALLOCATE :CTX2}}. SQL{{CONTEXT USE :CTX1}}. SQL{{UPDATE T SET K = 1}}.
+        SQL{{CONTEXT USE :CTX2}}. SQL{{COMMIT}}. SQL{{CONTEXT USE :CTX1}}. {}",
+        unlocked.replace(shown, "DISPLAY 'NOT REFUSED'.")
+    );
+    everywhere(&other, &contexts, maybe);
+    // Nothing left of the source, from its offset 20: the same points (13-10 says only that reaching the end
+    // of the source is no error).
+    refused(clob, &copy(true, read_only, 20), "USQ060", None);
+    assert_eq!(measured(clob, &copy(true, read_only, 20), "USQ060=measured", "USQ060"), ok(&format!("{read_only_written}+000000011+000000001\n")));
+    refused(clob, &copy(false, "", 20), "USQ061", None);
+    assert_eq!(measured(clob, &copy(false, "", 20), "USQ061=measured", "USQ061"), ok(&format!("{not_locked}+000000011+000000000\n")));
+    // USQ062: a temporary LOB opened READ ONLY; ORA-24823, and it stays open and empty.
+    let temporary = format!("{select} SQL{{ALLOCATE :B-CLOB}}. SQL{{LOB CREATE TEMPORARY :B-CLOB}}. {read_only} MOVE 2 TO AMT. SQL{{LOB COPY :AMT FROM :A-CLOB TO :B-CLOB}}. {shown} SQL{{LOB DESCRIBE :B-CLOB GET LENGTH, ISOPEN INTO :LEN, :ISO}}. DISPLAY LEN ISO.");
+    let temporary_written = "-0000024823 99999 ORA-24823: The write operation is not allowed for read-only LOB\n";
+    refused(clob, &temporary, "USQ062", None);
+    refused(clob, &temporary, "USQ062", Some("USQ062=unguaranteed"));
+    assert_eq!(measured(clob, &temporary, "USQ062=measured", "USQ062"), ok(&format!("{temporary_written}+000000000+000000001\n")));
     // LOAD of 2 from the BFILE, opened or not, into the BLOB of :A-BLOB.
     let load = |opened: bool, locked: bool, between: &str, from: u32| {
         let open = if opened { "SQL{LOB OPEN :A-BFILE READ ONLY}." } else { "" };
@@ -4782,17 +4801,15 @@ fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, S
     let unopened = "-0000022289 99999 ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o\n+000000002\n";
     assert_eq!(measured(blob, &load(false, true, blob_read_only, 1), "USQ008=measured", "USQ008"), ok(unopened));
     assert_eq!(measured(blob, &load(false, false, "", 1), "USQ008=measured", "USQ008"), ok(unopened));
-    // Nothing left of the file, from its offset 20, opened: refused at every level.
-    everywhere(blob, &load(true, false, "", 20).replace(shown, "DISPLAY 'NOT REFUSED'."), nothing);
-    // A temporary LOB opened READ ONLY: refused at every level; of a BFILE which is not open also where
-    // USQ008 is measured, as ORA-24823 came before ORA-22289.
-    let temporary_load = |opened: bool| load(opened, true, "SQL{LOB CREATE TEMPORARY :A-BLOB}. SQL{LOB OPEN :A-BLOB READ ONLY}.", 1).replace(shown, "DISPLAY 'NOT REFUSED'.");
-    let temporary_blob = "as the temporary LOB of :A-BLOB is open READ ONLY";
-    everywhere(blob, &temporary_load(true), temporary_blob);
-    let (out, result) = with_unspecified("USQ008=measured", || run(blob, &temporary_load(false)));
-    let failed = result.unwrap_err();
-    assert_eq!(out, "", "{failed}");
-    assert!(failed.contains(temporary_blob), "{failed}");
+    // Nothing left of the file, from its offset 20, opened: USQ061.
+    refused(blob, &load(true, false, "", 20), "USQ061", None);
+    assert_eq!(measured(blob, &load(true, false, "", 20), "USQ061=measured", "USQ061"), ok(&format!("{not_locked}+000000002\n")));
+    // USQ062 into a temporary BLOB, also from a BFILE which is not open, as ORA-24823 came before ORA-22289.
+    let temporary_load = |opened: bool| load(opened, true, "SQL{LOB CREATE TEMPORARY :A-BLOB}. SQL{LOB OPEN :A-BLOB READ ONLY}.", 1);
+    refused(blob, &temporary_load(true), "USQ062", None);
+    let temporary_loaded = format!("{temporary_written}+000000000\n");
+    assert_eq!(measured(blob, &temporary_load(true), "USQ062=measured", "USQ062"), ok(&temporary_loaded));
+    assert_eq!(measured(blob, &temporary_load(false), "USQ=measured", "USQ062"), ok(&temporary_loaded));
     // The texts were measured with NLS_LANG in AMERICAN: in another language the place refuses at measured too.
     let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{clob}");
     for (procedure, code, message) in [(&into_read_only, "USQ060", read_only_written), (&unlocked, "USQ061", not_locked)] {
@@ -4806,6 +4823,36 @@ fn lob_read_only_and_unlocked(run: &dyn Fn(&str, &str) -> (String, Result<i32, S
     // ERASE, TRIM and WRITE into a LOB opened READ ONLY, which were not measured, stay refused at every level.
     let trimmed = format!("{select} SQL{{LOB OPEN :A-CLOB READ ONLY}}. MOVE 1 TO LEN. SQL{{LOB TRIM :A-CLOB TO :LEN}}. DISPLAY 'NOT REFUSED'.");
     everywhere(clob, &trimmed, "as the LOB of :A-CLOB is open READ ONLY: the manual says that this is an error, but not which (Pro*COBOL Programmer's Guide 10.2, 13-15)");
+}
+
+/// T0508: a dynamic statement of which only part of the text is known may have locked the row (an UPDATE
+/// does, PL/SQL Packages and Types Reference 19, DBMS_LOB, Operational Notes GUID-04F68159), so COPY into
+/// a LOB which the statement that got it did not lock (Pro*COBOL Programmer's Guide 10.2, 13-5) is refused
+/// at every level, not taken as USQ061 at measured.
+#[test]
+fn lob_lock_after_a_text_known_in_part_13_5() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 Q PIC X(60). 01 A-CLOB SQL-CLOB. 01 B-CLOB SQL-CLOB. 01 AMT PIC S9(9) COMP.
+LINKAGE SECTION.\n01 W PIC X(10).\nPROCEDURE DIVISION USING W.\n{procedure}\n"
+        )
+    };
+    let options = || Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap());
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT C INTO ...", "rows = [['HELLO WORLD']]\nrepeat = true"));
+    let copy = "SQL{ALLOCATE :A-CLOB}. SQL{SELECT C INTO :A-CLOB FROM T}. SQL{ALLOCATE :B-CLOB}. SQL{SELECT C INTO :B-CLOB FROM T}.
+        MOVE 2 TO AMT. SQL{LOB COPY :AMT FROM :A-CLOB TO :B-CLOB}. DISPLAY 'NOT REFUSED'.";
+    let partial = format!("MOVE 'UPDATE T SET K = ' TO Q. MOVE W TO Q(18:10). SQL{{EXECUTE IMMEDIATE :Q}}. {copy}");
+    let maybe = "by the statement which got it, but another statement of the transaction may have locked it";
+    for argument in ["USQ=refuse", "USQ061=measured", "USQ=unguaranteed"] {
+        let (out, result, _) = with_unspecified(argument, || outcome_with(&toml, &program(&partial), options()));
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{argument}: {failed}");
+        assert!(failed.contains(maybe) && !failed.contains("USQ061"), "{argument}: {failed}");
+    }
+    // Without it, USQ061 at measured.
+    let (out, result, _) = with_unspecified("USQ061=measured", || outcome_with(&toml, &program(copy), options()));
+    assert_eq!((out.as_str(), result), ("NOT REFUSED\n", Ok(0)));
 }
 
 /// Pro*COBOL: CALL "SQLGLM" gives the full message of the last error (G 8-9, 8-10), and

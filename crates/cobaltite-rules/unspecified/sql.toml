@@ -289,8 +289,8 @@ values = ["ora-22294"]
 
 # What the database does (T0508): ORA-22294 "cannot update a LOB opened in read-only mode" for DBMS_LOB.COPY and
 # LOADFROMFILE, CLOB and BLOB, also into a row not locked (before ORA-22920); the LOB stays open and unchanged. After
-# ORA-22289 of a BFILE which is not open; also with nothing left of the source, which the answers refuse, as the manual
-# says that the statement ends without an error then (13-10, 13-14). A temporary LOB gave ORA-24823 instead: refused.
+# ORA-22289 of a BFILE which is not open; also with nothing left of the source (13-10 says only that reaching the end
+# of the source is no error). A temporary LOB gave ORA-24823 instead: USQ062.
 [[USQ060.measured]]
 source = "oracle-free"
 version = "23.26.4"
@@ -307,7 +307,7 @@ values = ["ora-22920"]
 
 # What the database does (T0508): ORA-22920 "row containing the LOB value is not locked prior to update" for
 # DBMS_LOB.COPY and LOADFROMFILE, CLOB and BLOB; the LOB is unchanged. After ORA-22289 of a BFILE which is not open and
-# after ORA-22294 of a LOB opened READ ONLY; also with nothing left of the source, which the answers refuse (13-10, 13-14).
+# after ORA-22294 of a LOB opened READ ONLY; also with nothing left of the source.
 # The database looks at the lock of the row when the LOB is written, whichever statement took it (a SELECT ... FOR UPDATE
 # or an UPDATE of the row, before or after the locator was got): after another statement which may have locked rows
 # the answers refuse at every level (`lob::cannot_lock`).
@@ -315,6 +315,22 @@ values = ["ora-22920"]
 source = "oracle-free"
 version = "23.26.4"
 value = "ora-22920"
+test = "apps/cobaltite-cli/tests/oracle.rs::lob_points_measured_usq060_usq061"
+
+[USQ062]
+name = "unspecified.sql.lob-temporary-read-only-written"
+class = "unknown"
+scope = "ORACLE"
+what = "LOB COPY or LOAD FROM FILE of more than 0 into a temporary LOB opened READ ONLY"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-4, 13-10, 13-14, 13-15; PL/SQL Packages and Types Reference 19, DBMS_LOB, OPEN GUID-28A86576 (\"an error is returned\"), COPY GUID-092C14BA, LOADFROMFILE GUID-25F5EE35; docs/evidence/sql.md, points of EXEC SQL (ledger T0508)"
+values = ["ora-24823"]
+
+# What the database does (T0508): ORA-24823 "The write operation is not allowed for read-only LOB" for DBMS_LOB.COPY
+# and LOADFROMFILE, CLOB and BLOB, also before ORA-22289 of a BFILE which is not open.
+[[USQ062.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "ora-24823"
 test = "apps/cobaltite-cli/tests/oracle.rs::lob_points_measured_usq060_usq061"
 
 [retired]
