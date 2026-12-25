@@ -813,10 +813,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 552 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 553 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 62 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 502 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 63 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 503 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -832,7 +832,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 64 | 4 undefined, 60 unknown | 51 perhaps Oracle Free, where the database answers |
+| `USQ` | 65 | 4 undefined, 61 unknown | 51 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |
