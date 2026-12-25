@@ -2276,6 +2276,9 @@ private def headlessDataDivision =
       [ body ]
     ) )
 
+  # Keep this list in step with the body of dataDivision. It is a copy, not a shared rule: a rule of
+  # its own adds its first words to the keywords in scope (see above), which broke ACUCOBOL-GT
+  # sentences (DISPLAY SCREEN) when tried.
   where private def body =
       ( fileSection
       | workingStorageSection
@@ -7081,11 +7084,12 @@ def rewriteStatement =
     [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS11
 
     # [MF] No literal in REWRITE of a record in 3.0 and 4.0 (lrpdfc02, lrpdfc03). REWRITE of a
-    # collection takes one from level 18: the JVM COBOL reference of 2.3 to 4.0 draws it
-    # (GUID-7FC564F6, the bytes of 3.0 in 2.3), that of 2.1 to 2.2 Update 2 does not; its KEY tells it
-    # apart. It comes first, as a mark objects to what took the words.
+    # collection takes one from the product 2.3 (not 2.2 Update 2, also level 18): the JVM COBOL
+    # reference of 2.3 to 4.0 draws it (GUID-7FC564F6, named by the page GUID-54161CCB of ED23, kept
+    # in reference/), that of 2.1 to 2.2 Update 2 does not; its KEY tells it apart. It comes first, as
+    # a mark objects to what took the words; FLAG reports it as the literal of a record.
     [FROM ( identifier
-          | %only(MF>=18) literal (%at KEY)
+          | %except(MF<2.3 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal (%at KEY)
           | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal
           )]
     [%only(MF>=16) KEY (literal | identifier)]      # [MF JVM COBOL] of a collection, GUID-54161CCB; from level 16, as createStatement
@@ -7586,9 +7590,10 @@ def stringStatement = %except(STDNUC2)
     # [MF] What comes last without DELIMITED is of the standard of 1985 (HRLHLHPDFC07 of
     # Enterprise Developer 11.0); the Language Reference of 2.1 to 4.0 draws DELIMITED in every
     # group (lrpdfc21), but the JVM COBOL reference of 2.3 to 4.0 draws it optional (GUID-F9CE37EA,
-    # the bytes of 3.0 in 2.3; that of 2.2 Update 1 and 2 draws it in every group). A level does
-    # not tell managed from native code, so it takes what either page has: from level 18.
-    ( %except(MF<18 FLAGOSVS FLAGDOSVS ICONANS85 ICONISO2002 ICONMF) ( identifier | literal ) (%at INTO)
+    # named by the page GUID-0BD5F787 of ED23, kept in reference/; that of 2.2 Update 1 and 2 draws it
+    # in every group). A level does not tell managed from native code, so it takes what either page
+    # has: from the product 2.3, not 2.2 Update 2, which is level 18 too.
+    ( %except(MF<2.3 FLAGOSVS FLAGDOSVS ICONANS85 ICONISO2002 ICONMF) ( identifier | literal ) (%at INTO)
     | ( identifier | literal ) [DELIMITED [BY] (SIZE | identifier | literal)]
     )+
     # [MF] The receiving item reference-modified is MF and OS390, not ANS85 (HRLHLHPDFC07).

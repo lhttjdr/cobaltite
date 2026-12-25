@@ -1609,9 +1609,9 @@ fn micro_focus_key_after_invalid() {
     assert_eq!(who(d, "WRITE R INVALID CONTINUE."), ["MF"]);
 }
 
-/// STRING: a group without DELIMITED from level 18: the JVM COBOL reference draws DELIMITED optional
-/// from 2.3 (GUID-F9CE37EA, the bytes of 3.0 in 2.3; that of 2.2 Update 1 and 2 draws it in every
-/// group), and HRLHLHPDFC07 of 5.0 on boxes the last group without it ANS85 ISO2002 MF (GUID-BEC9A678),
+/// STRING: a group without DELIMITED from the product 2.3: the JVM COBOL reference draws DELIMITED
+/// optional from 2.3 (GUID-F9CE37EA, named by the page GUID-0BD5F787 of ED23, kept in reference/;
+/// that of 2.2 Update 1 and 2, level 18 as 2.3, draws it in every group), and HRLHLHPDFC07 of 5.0 on boxes the last group without it ANS85 ISO2002 MF (GUID-BEC9A678),
 /// while lrpdfc21 of 2.1 to 4.0 draws DELIMITED in every group: a level does not tell managed from
 /// native code (strict-mode note 4). SORT of a table: IN and ORDER after
 /// DUPLICATES each optional (HRLHLHPDFC16IMG; HRLHLHDSNI01U962 the same). SET ... UP BY: LENGTH OF
@@ -1624,15 +1624,19 @@ fn micro_focus_statements_by_level_and_drawing() {
     let before_20: Vec<String> =
         mf.all_versions().filter(|d| d.micro_focus_level().unwrap() < 20).map(|d| d.version.unwrap().to_string()).collect();
     assert!(!before_20.is_empty());
-    let before_18: Vec<String> =
-        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() < 18).map(|d| d.version.unwrap().to_string()).collect();
-    assert!(!before_18.is_empty() && before_18.len() < before_20.len());
+    // Before the product 2.3: the levels before 18 and 2.2 Update 2, the one product of level 18 before it.
+    let before_2_3: Vec<String> = mf
+        .all_versions()
+        .filter(|d| d.micro_focus_level().unwrap() < 18 || d.version == Some("2.2U2"))
+        .map(|d| d.version.unwrap().to_string())
+        .collect();
+    assert!(before_2_3.contains(&"2.2U2".to_string()) && before_2_3.len() < before_20.len());
     let none: Vec<String> = Vec::new();
     let d = "01 A PIC X. 01 B PIC X(9).";
     for (statement, objecting) in [
         ("STRING A DELIMITED SIZE INTO B.", &none),
-        ("STRING A INTO B.", &before_18),
-        ("STRING A DELIMITED SIZE A INTO B.", &before_18),
+        ("STRING A INTO B.", &before_2_3),
+        ("STRING A DELIMITED SIZE A INTO B.", &before_2_3),
         ("UNLOCK F RECORD.", &none),
         ("UNLOCK F RECORDS.", &none),
         ("UNLOCK F.", &before_20),
@@ -1652,23 +1656,38 @@ fn micro_focus_statements_by_level_and_drawing() {
     assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
 }
 
-/// REWRITE of a collection FROM a literal from level 18: the JVM COBOL reference of 2.3 to 4.0 draws
-/// `REWRITE collection FROM { literal | identifier } KEY ...` (GUID-7FC564F6, the bytes of 3.0 in 2.3),
-/// that of 2.1 to 2.2 Update 2 FROM an identifier alone. REWRITE of a record keeps no literal at level
-/// 19 (lrpdfc02, lrpdfc03 of 3.0 and 4.0; micro_focus_what_5_0_added): its missing KEY tells it apart.
+/// REWRITE of a collection FROM a literal from the product 2.3: the JVM COBOL reference of 2.3 to 4.0
+/// draws `REWRITE collection FROM { literal | identifier } KEY ...` (GUID-7FC564F6, named by the page
+/// GUID-54161CCB of ED23, kept in reference/), that of 2.1 to 2.2 Update 2 FROM an identifier alone.
+/// REWRITE of a record keeps no literal at level 19 (lrpdfc02, lrpdfc03 of 3.0 and 4.0;
+/// micro_focus_what_5_0_added): its missing KEY tells it apart. FLAG"OSVS", "DOSVS" and "VSC2"
+/// report the literal as they report that of a record: OS/VS, DOS/VS COBOL and VS COBOL II have neither.
 #[test]
 fn micro_focus_rewrite_collection_from_a_literal_guid_7fc564f6() {
     let source = |statement: &str| format!("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\n{statement}\nEND METHOD.\nEND CLASS C1.\n");
     let literal = source("REWRITE COL1 FROM \"LIT1\" KEY \"K1\".");
-    for level in ["MF:18", "MF:2.3", "MF:19", "MF:20", "MF"] {
+    for level in ["MF:18", "MF:2.3", "MF:2.3U1", "MF:19", "MF:20", "MF"] {
         assert_eq!(objections(&literal, level), [""; 0], "{level}");
     }
-    for level in ["MF:16", "MF:17"] {
+    for level in ["MF:16", "MF:17", "MF:2.2U1", "MF:2.2U2"] {
         assert_ne!(objections(&literal, level), [""; 0], "{level}");
     }
     let identifier = source("REWRITE COL1 FROM ID1 KEY \"K1\".");
-    for level in ["MF:16", "MF:17", "MF:19"] {
+    for level in ["MF:16", "MF:17", "MF:2.2U2", "MF:19"] {
         assert_eq!(objections(&identifier, level), [""; 0], "{level}");
+    }
+    // Under FLAG the literal is reported, at every level, on top of what the program reports with an
+    // identifier (in a program, as FLAG reports CLASS-ID first).
+    let d = "01 COL1 PIC X. 01 ID1 PIC X.";
+    for flag in ["OSVS", "DOSVS", "VSC2"] {
+        let set = format!("$SET FLAG\"{flag}\" FLAGAS\"S\"
+");
+        for level in ["MF:2.3", "MF:20", "MF"] {
+            let with_literal = objections(&format!("{set}{}", program(d, "REWRITE COL1 FROM \"LIT1\" KEY \"K1\".")), level);
+            let mut with_identifier = objections(&format!("{set}{}", program(d, "REWRITE COL1 FROM ID1 KEY \"K1\".")), level);
+            with_identifier.push("\"LIT1\"".into());
+            assert_eq!(with_literal, with_identifier, "{flag} {level}");
+        }
     }
 }
 
@@ -1706,6 +1725,25 @@ fn micro_focus_exit_iterator_from_2_1_guid_08d4e27f() {
         let source = format!("CLASS-ID C1.\nITERATOR-ID IT1.\nPROCEDURE DIVISION.\n{statement}\nEND ITERATOR.\nEND CLASS C1.\n");
         for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF"] {
             assert_eq!(objections(&source, level), [""; 0], "{statement} {level}");
+        }
+    }
+}
+
+/// ENUM-ID with PARTIAL, FINAL, ABSTRACT or CUSTOM-ATTRIBUTE at levels 16 and 17 only: the Japanese
+/// HRLHLHPDFX13 of Enterprise Developer 2.1 to 2.2 Update 1 draws lhpdfx15 with them; 2.2 Update 2 on
+/// (level 18) draw ENUMID2010IMG without them, as the English 2.1 does. The Japanese pages are the source.
+#[test]
+fn micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17() {
+    for header in ["IS PARTIAL", "FINAL", "IS ABSTRACT", "CUSTOM-ATTRIBUTE IS A1"] {
+        let source = format!("ENUM-ID E1 {header}.\
+78 RED VALUE 1.\
+END ENUM.\
+");
+        for level in ["MF:16", "MF:17"] {
+            assert_eq!(objections(&source, level), [""; 0], "{header} {level}");
+        }
+        for level in ["MF:18", "MF:19", "MF"] {
+            assert_ne!(objections(&source, level), [""; 0], "{header} {level}");
         }
     }
 }

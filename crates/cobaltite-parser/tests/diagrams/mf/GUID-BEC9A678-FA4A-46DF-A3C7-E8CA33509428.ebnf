@@ -4,7 +4,7 @@ versions: 5.0-12.0
 place: procedure
 template: {}.
 note: the last group without DELIMITED is in a box of ANS85 ISO2002 MF.
-known: STRING "LIT1" DELIMITED ID2 ID1 INTO ID3 | MF:18,MF:19 flagged (sourced) | a group without DELIMITED is in the JVM COBOL reference of 2.3 to 4.0 (GUID-F9CE37EA, the bytes of 3.0 in 2.3), and a level does not tell managed from native code, so levels 18 and 19 take what either page has (strict-mode note 4), though lrpdfc21 of 2.1 to 4.0 draws DELIMITED in every group
+known: STRING "LIT1" DELIMITED ID2 ID1 INTO ID3 | MF:18,MF:19 flagged (sourced) | a group without DELIMITED is in the JVM COBOL reference of 2.3 to 4.0 (GUID-F9CE37EA, named by the page GUID-0BD5F787 of ED23), and a level does not tell managed from native code, so the products from 2.3 (MF:18 is 2.3 Update 2) and 3.0 take what either page has (strict-mode note 4), though lrpdfc21 of 2.1 to 4.0 draws DELIMITED in every group
 known: STRING "LIT1" INTO ID3 | MF:18,MF:19 flagged (sourced) | the same
 known: STRING ID1 "LIT1" DELIMITED ID2 ID1 INTO ID3 | MF:18,MF:19 flagged (sourced) | the same
 known: STRING ID1 "LIT1" INTO ID3 | MF:18,MF:19 flagged (sourced) | the same

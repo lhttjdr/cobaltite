@@ -135,7 +135,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - `SET`（HRLHLHPDFC03）中，不带 `OF` 的 `SIZE` 和 `CONTENT` 现在可以解析；只属于某一种写法的词带上了该写法的图标供 `FLAG` 使用：`ADDRESS OF`、`NULL` 和 `NULLS` 为 VSC2（写法 3），`ENTRY` 为 MF（写法 8），监视器的值为 MF，`=`、`SIZE`、`CONTENT`、字面量和算术表达式为 NET JVM（写法 18 至 21），`ON`、`OFF` 和 `TRUE` 为 ANS85。
 - 只能靠名字的用途区分的写法，`FLAG` 按数据部中的用途区分：指针，带 `TO` 为写法 3（VSC2），带 `UP` 或 `DOWN` 为写法 5（ISO2002 MF）；过程指针为写法 8（MF）；对象引用为写法 9（ISO2002 MF）；事件、监视器、互斥体和信号量的指针为写法 10 至 17（MF）；条件值为写法 20（NET JVM）；只有一个名字、且该名字是数据项而不是文件的 `START` 是写法 3，即线程的 `START`（MF，HRLHLHPDFC45IMG）。写法 21（.NET 的数据项）没有用途能把它与写法 6 区分开（todo.md）。画同样语法却没有图标的页（JVM COBOL 参考的 GUID-EB68BB01，标识符的 HRLHLHCLAN35IMG 和 HRLHLHCLAN36IMG）有已知行，FLAG 按 HRLHLHPDFC03 的框。
 - `FLAG` 现在报告 `STOP RUN` 的 `GIVING` 和 `RETURNING`（写法 2，框为 MF，HRLHLHPDFC20IMG）以及 `STOP ITERATOR`（NET JVM，GUID-BA83AAC3）。
-- `STRING` 中不带 `DELIMITED` 的组在级别 18 之前不接受。2.1 至 4.0 的 lrpdfc21 每组都画了 `DELIMITED`，但 2.3 至 4.0 的 JVM COBOL 参考把它画成可选（GUID-F9CE37EA），而级别接受任一页面所有的语法；5.0 起的 HRLHLHPDFC07 把不带它的最后一组框为 ANS85 ISO2002 MF。
+- `STRING` 中不带 `DELIMITED` 的组在产品 2.3 之前不接受（2.2 Update 2 同为级别 18，也不接受）。2.1 至 4.0 的 lrpdfc21 每组都画了 `DELIMITED`，但 2.3 至 4.0 的 JVM COBOL 参考把它画成可选（GUID-F9CE37EA，由 ED23 的页面 GUID-0BD5F787 引用），而级别接受任一页面所有的语法；5.0 起的 HRLHLHPDFC07 把不带它的最后一组框为 ANS85 ISO2002 MF。
 - `SORT` 的 `DUPLICATES` 之后的 `IN` 和 `ORDER` 各自可省略（HRLHLHPDFC15IMG、HRLHLHPDFC16IMG；原来是一个方括号）。
 - `UNLOCK` 之后的 `RECORD` 或 `RECORDS`，以及 `UNSTRING` 中分隔符之间的 `OR`（框为 OSVS MF），从级别 20 起可以省略，因为 3.0 和 4.0 的 lrpdfc26 和 lrpdfc27 把它们画成必需的（5.0 起的 HRLHLHPDFC26IMG、GUID-A38A015F）。
 - Enterprise Developer 3.0 和 4.0 较窄的 `XML PARSE`（lrpdfc48，`PROCESSING PROCEDURE` 必需）有自己的规格，因为 Visual COBOL 3.0 和 4.0 画的是 5.0 起的 HRLHLHPDFC48IMG。
@@ -306,7 +306,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 级别 20 之前：
 
 - 只有 `SYMBOLIC CHARACTERS`，`NUMERIC SIGN` 没有 `LEADING` 也没有 `CHARACTER`，没有 `XML-SCHEMA`（`lrpdf204`，3.0 的 HRLHLHPDF205）；
-- `RELEASE` 和记录的 `REWRITE` 的 `FROM` 后不能是字面量（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）；集合的 `REWRITE` 自级别 18 起可以，因为 2.3 至 4.0 的 JVM COBOL 参考画了它（GUID-7FC564F6）；
+- `RELEASE` 和记录的 `REWRITE` 的 `FROM` 后不能是字面量（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）；集合的 `REWRITE` 自产品 2.3 起可以（2.2 Update 2 不行），因为 2.3 至 4.0 的 JVM COBOL 参考画了它（GUID-7FC564F6，由 ED23 的页面 GUID-54161CCB 引用）；
 - `METHOD-ID` 没有 `SYNC`、`STATIC`、`EXTENSION`、属性子句和 `USING`，访问修饰符、`FINAL` 和 `ABSTRACT` 只能写在 `IS` 之后（lrpdf109）。
 
 3.0 和 4.0 的 lrpdfx03 虽然不画，级别 19 仍保留：
