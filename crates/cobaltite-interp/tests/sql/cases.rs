@@ -1738,6 +1738,32 @@ fn a_text_bind_cut_usq056() {
     assert_eq!(run(within), ("bb |+0000000000\n".to_string(), Ok(0)));
 }
 
+/// USQ056 at a block of dynamic SQL with host tables without ARRAYLEN ... EXECUTE, which is
+/// executed once for each element (Pro*COBOL Programmer's Guide 10.2, 6-13; 19c, 4.1.2.2
+/// GUID-C6E97CC3): each time that cuts a text bind (OCI Programmer's Guide 19c, GUID-2A4C92CD;
+/// T0455) is refused by default before its elements get the cut value; with `measured` cut.
+#[test]
+fn a_text_bind_cut_once_for_each_element_usq056() {
+    let toml = "other-sql = { sqlcode = 0 }\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    // The mock answers PREPARE; the block goes to the interpreter.
+    // PICX=VARCHAR2 makes the PIC X elements text binds (14-25).
+    let run = |procedure: &str| {
+        let text = source(procedure).replace("01 C PIC", "01 BIGS. 05 BT PIC X(9000) OCCURS 2.\n01 C PIC");
+        let (out, result, _) = outcome_with(toml, &text, Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() }));
+        (out, result)
+    };
+    let block = |n: u32| {
+        format!("MOVE \"BEGIN :A := RPAD('a', {n}, 'b'); END;\" TO Q. DISPLAY 'BEFORE'. SQL{{PREPARE S FROM :Q}}. SQL{{EXECUTE S USING :BT}}. DISPLAY BT(1)(8190:3) BT(2)(8190:3) '|' SQLCODE.")
+    };
+    let (out, result) = run(&block(8192));
+    assert_eq!(out, "BEFORE\n");
+    let why = result.unwrap_err();
+    assert!(why.contains("gave a text bind variable a value of 8192 bytes") && why.contains("cut to the 8191 bytes of the bind of the client") && why.contains(&unspecified_text("USQ056", None)), "{why}");
+    let (out, result) = with_unspecified("USQ056=measured", || run(&block(8192)));
+    assert_eq!((out.as_str(), result), ("BEFORE\nbb bb |+0000000000\n", Ok(0)));
+    assert_eq!(run(&block(8191)), ("BEFORE\nbb bb |+0000000000\n".to_string(), Ok(0)));
+}
+
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
 /// indicator the host variable is left and the indicator is -1 (G 6-2, 6-9); without one it is
 /// ORA-01405 with SQLSTATE 22002 whatever UNSAFE_NULL is (14-30), and as the manual does not tell

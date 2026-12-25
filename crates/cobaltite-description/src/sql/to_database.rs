@@ -781,6 +781,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let mut given = row;
                         let executed = db.execute(&t, &mut given);
                         usq051_after(&self.unspecified, db.texts, charf, &executed, &text)?;
+                        // A text bind cut by the interpreter is USQ056, before the elements take the cut values.
+                        usq056_after(db, &self.unspecified, &text)?;
                         match executed {
                             Ok(_) => {}
                             Err(Failed::Database { code, message }) => {
@@ -1387,7 +1389,8 @@ fn charf_given(binds: &[Bind], t: &str) -> bool {
 /// itself Cobaltite does not see the cut.
 fn usq056_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) -> Done<()> {
     let Some((long, cut)) = db.db.text_cut() else { return Ok(()) };
-    decided("USQ056", levels, format!(
+    let decide = |code: &str| decide_at(code, levels);
+    decided(decide("USQ056"), format!(
         "not supported: a block of PL/SQL gave a text bind variable a value of {long} bytes, with NLS_LANG in another character set than \
          the database: Oracle Database Free 23.26.4 gives it back cut to the {cut} bytes of the bind of the client, without an error, \
          and no manual tells how large that bind is (OCI Programmer's Guide 19c, GUID-2A4C92CD): {}",
@@ -1583,13 +1586,14 @@ pub(super) fn given_values(text: &str) -> Vec<bool> {
 /// The decision at USQ051 (`executed_block`): the refusal at `place`, or nothing after the notice
 /// of the value measured on Oracle Database Free.
 fn longer_charf(levels: &[(String, String)], place: String) -> Done<()> {
-    decided("USQ051", levels, place)
+    let decide = |code: &str| decide_at(code, levels);
+    decided(decide("USQ051"), place)
 }
 
-/// The decision at the point `code`: the refusal at `place`, or nothing after the notice of the
-/// value measured on Oracle Database Free.
-fn decided(code: &str, levels: &[(String, String)], place: String) -> Done<()> {
-    match decide_at(code, levels) {
+/// The decision `d` at a point: the refusal at `place`, or nothing after the notice of the value
+/// measured on Oracle Database Free.
+fn decided(d: Result<Decision<'static>, String>, place: String) -> Done<()> {
+    match d {
         Err(defect) => wrong(format!("{place} ({defect})")),
         Ok(d) => match d.noted() {
             Ok(_) => Ok(()),

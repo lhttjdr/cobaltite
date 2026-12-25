@@ -528,7 +528,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Through the database itself Cobaltite sees no cut, and this is what Oracle gives the program.
 - `unguaranteed`: no choice.
 - A run ended by the refusal commits nothing: the SQL which the block ran is rolled back, as for every refusal.
-- Tests: `a_text_bind_cut_usq056` (cobaltite-interp, both levels), `a_text_bind_cut_by_the_interpreter_usq056` (tests/oracle.rs, both levels, and the row which the block inserted is not kept after the refusal), `a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd` (registry).
+- Tests: `a_text_bind_cut_usq056` and `a_text_bind_cut_once_for_each_element_usq056` (cobaltite-interp, both levels; the second for dynamic SQL run once for each element of host tables), `a_text_bind_cut_by_the_interpreter_usq056` (tests/oracle.rs, both levels, and the row which the block inserted is not kept after the refusal), `a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd` (registry).
 - The search is in [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).

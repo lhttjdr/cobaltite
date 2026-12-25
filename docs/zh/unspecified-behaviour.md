@@ -528,7 +528,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 经由数据库本身时 Cobaltite 看不到截断，程序得到的就是 Oracle 给的值。
 - `unguaranteed`：没有选择。
 - 因这一拒绝而结束的运行不提交任何东西：块执行过的 SQL 与其他拒绝一样回滚。
-- 测试：`a_text_bind_cut_usq056`（cobaltite-interp，两个级别），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
+- 测试：`a_text_bind_cut_usq056` 和 `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp，两个级别；后者是对主机表每个元素各执行一次的动态 SQL），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25)。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。

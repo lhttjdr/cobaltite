@@ -528,7 +528,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - データベースそのものを通すときは Cobaltite には切られたことが見えず、プログラムは Oracle が返す値を受け取ります。
 - `unguaranteed`：選択肢はありません。
 - この拒否で終わった実行は何もコミットしません。ブロックが実行した SQL は、ほかの拒否と同じくロールバックされます。
-- テスト：`a_text_bind_cut_usq056`（cobaltite-interp、両方のレベル）、`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs、両方のレベル、拒否の後にブロックが挿入した行が残らないこと）、`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登録表）。
+- テスト：`a_text_bind_cut_usq056` と `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp、両方のレベル。後者はホスト表の要素ごとに 1 回ずつ実行される動的 SQL）、`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs、両方のレベル、拒否の後にブロックが挿入した行が残らないこと）、`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登録表）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
