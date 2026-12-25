@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0501-raw-fetch-varraw
+branch: t0501-raw-fetch-varraw
 depends: T0445
 claims: crates/cobaltite-description sql/oracle.rs RAW column definition, Java JDBC RAW path, tests, docs
 ---
@@ -28,3 +28,4 @@ Standard checklist: Java does what run does or refuses before running; refusals 
 ## Result
 
 ## Notes for others
+- 2026-12-25 12:56 pm: dispatched (deps merged in batch 257, main d2e1916dd).

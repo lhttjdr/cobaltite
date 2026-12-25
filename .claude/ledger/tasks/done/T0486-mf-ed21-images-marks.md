@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.5
 actual_min: 31
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0486-mf-ed21-images-marks
 branch: t0486-mf-ed21-images-marks
 depends: 
@@ -48,3 +48,4 @@ Subtask T04860 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "P
 - 2026-12-25 12:17 pm: 010047024 verified; review dispatched. PM decision on ED21: accepted as 2.1 evidence (139/140 Wayback captures byte-equal; the one differing is older, not 3.0; the 2026-12-22 T0102 cases are all ED22U1/ED22U2/ED23, which stay excluded). Re-dating the 7 images + Cobol.kg B-NOT/B-LEFT/B-RIGHT -> T0485 (Cobol.kg after T0463). ENUM-ID branch at 16-17 kept on the Japanese 2.1-2.2U1 page (a vendor manual).
 - 2026-12-25 12:19 pm: review must-fix: SHA256SUMS:19321 stale hash of ed-2.1-en/sources.tsv; minor: ITERATORID2010IMG@2.1-2.2U1.ebnf:12 points to deleted spec. Sent back to author.
 - 2026-12-25 12:20 pm: 776513d2b verified (hash line present); reviewer had said pass after these fixes; ready-to-merge.
+- 2026-12-25 12:55 pm: merged in batch 257 (main d2e1916dd).

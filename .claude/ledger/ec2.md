@@ -6,7 +6,10 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- 2026-12-25 12:08 T0455 procobol-engineer (koopa-rs-t0455-plsql-char-bytes): review fixes, plsql/interp sql tests, oracle JA16SJIS bind measurement
+- 2026-12-25 12:51 T0455 procobol-engineer (koopa-rs-t0455-plsql-char-bytes): USQ056 text-bind cut, plsql/interp/java sql/rules tests
+- 2026-12-25 12:47 T0484 grammar-engineer (koopa-rs-t0484-mf-basis): check, parser/rules tests, golden full, semantics/interp
+- 2026-12-25 12:44 T0144 procobol-engineer (koopa-rs-t0144-openesql-odbc-run): round 2, check, description/rules/interp/java tests, odbc-test.sh
+- 2026-12-25 12:39 T0481 procobol-engineer (koopa-rs-t0481-lob-copy-zero): check, interp/java sql tests, oracle task slot
 
 
 
@@ -83,12 +86,17 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 12:50 T0496 runtime-engineer used ~6 min (rules check + workspace check 0 warnings; rules lib 79/79, unspecified 20/20, manual_pages 3/3, mf_directives 4/4; java unspecified 2/2 after regenerating; interp micro_focus 182/182, micro_focus_defaults 7/7; target/tmp removed; box left up, others in use)
+- 2026-12-25 12:48 T0463 grammar-engineer used ~12 min (run5+run6: workspace check 0 warnings; parser/rules/ir/interp/semantics all binaries ok with COBALTITE_WRITE_OVERVIEW=1; java micro_focus 73/73, programs 34/34; COBALTITE_GOLDEN=full golden 3/3 + nist 5/5; target/tmp and target/release removed; box left up)
+- 2026-12-25 12:39 T0243 runtime-engineer used ~3 min (java check 0 warnings; java micro_focus external_names+filename_mapping 4/4; target/tmp removed; box left up)
+- 2026-12-25 12:36 T0243 runtime-engineer used ~6 min (review fixes: check 0 warnings; runtime lib 142/142, interp micro_focus_3_2_files 3/3, micro_focus 181/181, dialects/objects/pcw green, java micro_focus filename_mapping+external_names 4/4; target/tmp removed; box left up)
 - 2026-12-25 12:26 T0463 grammar-engineer used ~28 min (4 runs: workspace check 0 warnings; interp+semantics+parser+rules all binaries ok; java micro_focus/programs ok; COBALTITE_GOLDEN=full golden 3/3 + nist 5/5 ok; target/tmp removed; box left up)
 - 2026-12-25 12:23 T0243 runtime-engineer used ~12 min (workspace check 0 warnings x3; runtime lib 142/142, interp micro_focus_3_2_files 3/3 + micro_focus 181/181 + 7 other MF binaries green, java filename_mapping 3/3, manual_pages 3/3; target/tmp removed; box left up)
 - 2026-12-25 12:15 T0144 procobol-engineer used ~25 min (check 0 warnings x4, description lib 47/47, rules 79/79 + manual_pages 3/3, interp sql 165/165, java sql 193/193, odbc-test.sh 6/6 + 7/7; target/tmp and release removed; box left up)
 - 2026-12-25 12:15 T0486 grammar-engineer used ~15 min (diagrams 10/10, manual_pages 3/3, overview rewrite, workspace check 0 warnings; target/tmp and target/release removed; box left up)
 - 2026-12-25 11:22 T0477 grammar-engineer used ~12 min (check 0 warnings x2, related tests green; target/tmp removed; box left up)
 - 2026-12-25 10:02 T0454 java-engineer used ~5 min (follow-up: workspace check 0 warnings, description lib nls 16/16, oracle_sjis 7/7; target/tmp removed; box left up)
+- 2026-12-25 12:54 merge agent batch 257 (merge-20261225f: T0486 776513d2b, T0495 f3d9a61dc, T0243 faf9076bb, T0445 1f6860e5e, T0482 c56ed29ed) used ~12 min: green; conflicts SHA256SUMS (union, 276 new lines sha256sum -c OK), evidence README en/zh/ja (sections of T0483, T0495, T0243 all kept), reference/README (both rows), diagrams.rs MF_STRICT + compatibility en/zh/ja (MF:19 535/169/76, verified by diagrams test 10/10); registry 279 (USQ 30) = docs en/zh/ja fixed in merge; full-merge4 with WRITE_OVERVIEW: check 0 warnings x3, 258 binaries 3429/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 51+13+18+8=90 merge slot (wait 0), mq 13+8=21; total 340 s; overview unchanged; main d2e1916dd pushed; w/merge-20261225f, local worktree and branch removed, merge-warm kept; disk 84% (16 GB free); box left up.
 - 2026-12-25 12:25 merge agent batch 256 (merge-20261225e: T0471 49b0edafb, T0393 6e72f3712, T0483 372893e47, T0361 15a1a66d3, T0480 be3b04cf9) used ~8 min: green; no conflicts (operands.rs auto-merged); registry 277 = docs; full-merge4 with WRITE_OVERVIEW: check 0 warnings x3, 257 binaries 3414/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 51+13+18+8=90 merge slot (wait 0), mq 13+8=21; total 329 s; overview CRLF-only, no commit; main f0f88393e pushed; w/merge-20261225e, local worktree and branch removed, merge-warm kept (disk 23G free); box left up.
 - 2026-12-25 11:50 merge agent batch 255 (merge-20261225d: T0477 56b2245a4, T0479 4033b342b) used ~15 min: green; no conflicts; check 0 warnings x3, 257 binaries 3403/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 51+13+18+8=90 merge slot, mq 13+8=21; total 280 s; main 62c1b2e6a pushed; w/merge-20261225d, local worktree and branch removed, merge-warm kept; box left up.
 - 2026-12-25 10:44 merge agent batch 254 (merge-20261225c: T0453 8f01473d9, T0462 aaa581dad, T0447 8e5333f46) used ~8 min: green; conflicts: sql.rs/CobolSql.java sent_text doc (T0453+T0454 combined; Rust exact path now decode_sent, as Java decodeSent), docs/todo.md x3 (resolved items dropped, T0462 GC items kept), cobsql.rs imports (union), evidence/sql.md en/zh/ja (T0447 CSTOP/CSTART + T0448 constants); check 0 warnings x3, 257 binaries 3397/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 51+13+18+8=90, mq 13+8=21; total 287 s; main 70ef8562f pushed; w/merge-20261225c, local worktree and branch removed, merge-warm kept; box left up.

@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 25
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0495-mf23-file-mapping
 branch: t0495-mf23-file-mapping
 depends:
@@ -126,3 +126,4 @@ Open:
 
 ## Notes for others
 - 2026-12-25 12:20 pm: f3d9a61dc verified; docs/reference only; ready-to-merge. Change F decided: follow BKFHFHNAMEU002/HHFLCHNAME06 (keep an unmapped last $x element). Code A-G -> T0499.
+- 2026-12-25 12:55 pm: merged in batch 257 (main d2e1916dd).

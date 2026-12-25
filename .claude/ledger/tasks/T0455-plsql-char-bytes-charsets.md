@@ -5,11 +5,11 @@ owner: procobol-engineer
 priority: medium
 size: M
 estimate_h: 2
-actual_min: 35
+actual_min: 75
 progress: 100
 state: running
-commits: 3e1a1fd8a 646b30a14
-updated: 2026-12-25 11:56
+commits: 3e1a1fd8a 646b30a14 0ba375aeb
+updated: 2026-12-25 12:48
 worktree: ../koopa-rs-t0455-plsql-char-bytes
 branch: t0455-plsql-char-bytes
 depends: 
@@ -23,7 +23,8 @@ From docs/todo.md (item group 4 in tasks/T0451-todo-cleanup.md Result). Pro*COBO
 ## Time
 
 - 2026-12-25 11:18 → 11:53 (35 min) procobol-engineer
-- 2026-12-25 12:08 → (open) procobol-engineer
+- 2026-12-25 12:08 → 12:48 (40 min) procobol-engineer
+- 2026-12-25 12:51 → (open) procobol-engineer
 
 ## Log
 
@@ -34,11 +35,13 @@ From docs/todo.md (item group 4 in tasks/T0451-todo-cleanup.md Result). Pro*COBO
 - 2026-12-25 11:51 procobol-engineer: tools/oracle-test.sh with JA16SJIS (task slot): description-oracle 55/55 (cases_of_plsql_in_ja16sjis_by_oracle: all 13 Oracle-run cases match Oracle Free in JA16SJIS and the interpreter beside it; cases_of_plsql_by_oracle with the new AL32UTF8 text/nls cases), mq 13/13, cli oracle 18/18, oracle_sjis 8/8 (T0391 test now: interpreter runs, KANA [X'8341'  ] 3), no Skipped. Then: CREATE refusal names "the statement" + unit test; check 0 warnings, plsql green, description --lib 44/44. Commit 646b30a14. target/tmp removed; ec2.md line removed (box left to PM).
 - 2026-12-25 12:08 procobol-engineer: review fixes started (docs 507, host-table refusal test, JA16SJIS bind size measurement).
 - 2026-12-25 12:20 procobol-engineer: docs unspecified-behaviour.md:507 rewritten en/zh/ja (counts in the database set; same set runs; links interpreters.md, todo 45 removed); host-table refusal test added in a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455 (execute_block, Bound::Table with U+00E9, JA16SJIS); interp test comment fixed. Measuring text bind size on Oracle (new ignored test the_size_of_a_text_bind_in_each_character_set_t0455).
+- 2026-12-25 12:35 procobol-engineer: measured text bind size on Oracle Free 23.26.4 (DB AL32UTF8 and JA16SJIS x 7 NLS_LANG sets, RPAD and U+30A2 loops): client binds 8191 chars of its set (32764 AL32UTF8, 24573 UTF8/EUC, 16382 SJIS(TILDE), 8191 US7ASCII); same set: PL/SQL = that; else x3 at AL32UTF8, x2 at JA16SJIS, max 32767; longer = ORA-06502; in mixed sets a value longer than the client bind comes back cut silently. Interpreter had 32764 always (wrong for SJIS/SJIS: allowed 16383..32764). Fix: Options.text_bind from Interpreted::text_bind table; mixed-set cut refused after the block; DB in an unmeasured set refuses blocks that may give a text bind a value. Tests: the_bytes_of_a_text_bind_guid_2a4c92cd (no DB), the_size_of_a_text_bind_in_each_character_set_t0455 (Oracle). Docs interpreters.md + compatibility en/zh/ja. Two wasted EC2 runs (a perl regex with \| broke interpreted.rs; then two test Options literals missing the field).
+- 2026-12-25 12:48 procobol-engineer: EC2: check --workspace --tests 0 warnings; plsql all binaries green; description --lib 45/45 (new the_bytes_of_a_text_bind_guid_2a4c92cd, host-table refusal in a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455); interp --test sql 158/158; java --test sql 186/186; rules manual_pages 3/3. tools/oracle-test.sh with JA16SJIS (task slot): description-oracle 57/57 (incl. the_size_of_a_text_bind_in_each_character_set_t0455), mq 13/13, cli oracle 18/18, oracle_sjis 8/8. Committed 0ba375aeb. State review.
 - 2026-12-25 08:22 pm: created from T0451's list of open todo items without a task (user: every todo item needs a task).
 
 ## Result
 
-commits: 3e1a1fd8a, 646b30a14 (branch t0455-plsql-char-bytes)
+commits: 3e1a1fd8a, 646b30a14, 0ba375aeb (branch t0455-plsql-char-bytes)
 
 - The PL/SQL interpreter counts CHAR and VARCHAR2 bytes in the database character set of `connect` (AL32UTF8 without it), per PL/SQL LR 23 3-1 and 4-22..4-24 (which names JA16SJIS). Mechanism: `Options.charset` (cobaltite-plsql `DatabaseCharset`), whose encoder comes from cobaltite-description `nls::Charset` with a round-trip check. Supported: AL32UTF8, UTF8, US7ASCII, JA16SJIS(TILDE), JA16EUC(TILDE). A database in any other set is refused before a block.
 - Counted in that set: CHAR/VARCHAR2 size and padding; the 32,767-byte cap, also for n CHAR. The n CHAR semantics are fixed too: size in characters, CHAR padded to n characters (before, it counted bytes, even in AL32UTF8). Also LENGTHB, SUBSTRB of whole characters, ASCII, NLSSORT, UTL_RAW.CAST_TO_RAW, the order of comparisons and of associative-array keys, key size, the DBMS_OUTPUT buffer, NLS_CHARSET_ID CHAR_CS/NCHAR_CS.
@@ -52,6 +55,8 @@ commits: 3e1a1fd8a, 646b30a14 (branch t0455-plsql-char-bytes)
 - No registered point is needed: the manual settles the counting, and the rest are not-yet refusals that could be measured on Oracle Free later. Java has no PL/SQL interpreter; unchanged.
 - Docs: using/input/interpreters.md and the compatibility README rows, en/zh/ja. todo.md item 44 is left for the PM (claimed by T0480).
 - Tests: cases-ja16sjis/bytes.toml (31 cases, interpreter and Oracle Free JA16SJIS), text.toml +2, nls_functions.toml +1, 3 description unit tests, oracle_sjis T0391 test. All green, Oracle included.
+- Review fixes (0ba375aeb): (1) unspecified-behaviour.md USQ051 interpreter paragraph rewritten en/zh/ja (counts in the database set; same set runs; todo 45 link gone). (2) host-table element with a character the set lacks: tested through execute_block / run_block (Bound::Table, U+00E9, JA16SJIS). (3) Text bind size measured on Oracle Free 23.26.4 (DB AL32UTF8 and JA16SJIS x 7 NLS_LANG sets): client binds 8191 chars of its set; same set = those bytes (JA16SJIS 16382, so the old 32764 accepted 16383..32764 which Oracle rejects with ORA-06502); other set = x3 at AL32UTF8, x2 at JA16SJIS, max 32767, and a value longer than the client bind comes back cut silently. Interpreter now uses this table (Options.text_bind); the silent cut is refused after the block; a database in another set refuses blocks that may give a text bind a value. Tests the_bytes_of_a_text_bind_guid_2a4c92cd, the_size_of_a_text_bind_in_each_character_set_t0455. Docs interpreters.md + compatibility en/zh/ja.
+- Open: the cut refusal comes after the block has run (its SQL may have executed), as USQ051 does after the statement; databases in UTF8, US7ASCII, JA16EUC(TILDE), JA16SJISTILDE need a container of that set to measure.
 
 ## Notes for others
 - 2026-12-25 11:18 pm: dispatched (user "继续"; box up for other tasks).
@@ -60,3 +65,5 @@ commits: 3e1a1fd8a, 646b30a14 (branch t0455-plsql-char-bytes)
 - 2026-12-25 11:50 procobol-engineer: suspected pre-existing gap, not this task: LPAD/RPAD count characters, while SQL LR 23 says n is the display length (CJK is 2 wide in multibyte sets), also in AL32UTF8. Not measured; in other sets T0455 refuses non-ASCII LPAD/RPAD. Candidate todo item.
 - 2026-12-25 12:01 pm: 646b30a14 verified; review dispatched. todo item 44 to be deleted at merge (merge-tester). LPAD/RPAD display length -> T0497.
 - 2026-12-25 12:07 pm: review must-fix: (1) docs/unspecified-behaviour.md:507 (en/zh/ja) still describes the removed T0391 refusal and todo 45; (2) run.rs:10599 host-table element refusal untested (needs run_block case with BlockBind::Table, JA16SJIS db). Doubt to settle: text bind VARCHAR2(32764) sized for AL32UTF8 (run.rs:11132); measure in JA16SJIS. Fix dispatched.
+- 2026-12-25 12:49 pm: 0ba375aeb verified; re-review sent. Text bind measured per set (16382 bytes in JA16SJIS).
+- 2026-12-25 12:51 pm: re-review: cut must be a registered point (USQ056 or USQ051 extended), refuse default / measured = Oracle cut; no commit of open txn on that refusal. Sent back. Database-path cut -> T0506.

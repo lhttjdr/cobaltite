@@ -485,3 +485,15 @@ Retro: factors 0.43-0.51, closer to 1 than batch 253 because review rounds added
 | T0480 | M | 1.5 | 73 | 0.81 | shared tokenizer change broke REPLACING; found only at re-review |
 
 Retro: research and claims checks run at ~0.2 of estimate: halve their raw estimates (S research 0.75 h). Code touching shared code (tokenizer) took 0.8: callers must be checked before review (brief rule added 12:04). Median |factor-1| of last 10 ≈ 0.6, still not improving; the spread is by kind, so use per-kind factors: research 0.2, code-only clear page 0.35, shared-code 0.8.
+
+### Batch 257 (2026-12-25 12:53, main d2e1916dd)
+
+| Task | Size | Est h | Actual min | Factor | Why |
+| --- | --- | --- | --- | --- | --- |
+| T0486 | M | 2.5 | 31 | 0.21 | only 1 of 19 images on Wayback; rest deferred by evidence rule; 1 small review fix |
+| T0495 | M | 1.5 | 25 | 0.28 | research, pages consistent |
+| T0243 | S | 0.5 | 53 | 1.77 | code part estimated as small; grew to 24 files (Edition through IR/native/Java) + 2 review rounds |
+| T0445 | M | 1.5 | 50 | 0.56 | 2 review rounds (untested big-endian change, zh/ja evidence missed) |
+| T0482 | S | 0.75 | 14 | 0.31 | 1 review fix (known line was sourced) |
+
+Retro: T0243 is the first big overrun: the code part was sized from the research Result without counting the plumbing (config edition through IR, native meta, Java refusal). Rule: size code from the list of crates it must cross, not from the number of rules. Research/diagram tasks stay ~0.25. Review rounds still cost 10-20 min per task, mostly for missing tests of changed behaviour and zh/ja omissions: add "zh/ja of every changed doc, including evidence" to the self-check line of briefs.

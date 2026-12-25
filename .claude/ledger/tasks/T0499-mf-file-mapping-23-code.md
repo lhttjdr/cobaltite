@@ -7,9 +7,9 @@ size: M
 estimate_h: 2.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0499-mf-file-mapping-23
+branch: t0499-mf-file-mapping-23
 depends: T0243
 claims: crates/cobaltite-runtime files.rs + configuration.rs mapping, cobaltite-java runtime CobolFile.java/Cobol.java mapping, tests, docs/execution.md (en/zh/ja), compatibility README
 ---
@@ -29,3 +29,5 @@ Start after T0243 merges (same files.rs code). Standard checklist: refusals test
 ## Result
 
 ## Notes for others
+- 2026-12-25 12:56 pm: dispatched (deps merged in batch 257, main d2e1916dd).
+- 2026-12-25 12:56 pm: T0502/T0503 now depend on T0499 (same files: Java CobolFile, configuration.rs).

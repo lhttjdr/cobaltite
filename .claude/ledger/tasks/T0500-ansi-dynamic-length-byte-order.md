@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0500-ansi-dynamic-length-order
+branch: t0500-ansi-dynamic-length-order
 depends: T0445
 claims: crates/cobaltite-ir/src/sql.rs ansi_typed, cobaltite-interp sql ANSI dynamic, cobaltite-java ansiTyped, tests, docs
 ---
@@ -28,3 +28,4 @@ Standard checklist: Java does what run does or refuses before running; refusals 
 ## Result
 
 ## Notes for others
+- 2026-12-25 12:56 pm: dispatched (deps merged in batch 257, main d2e1916dd).

@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree:
 branch:
-depends: T0243
+depends: T0243, T0499
 claims: crates/cobaltite-runtime configuration.rs tuner tables, tests, docs/execution.md
 ---
 

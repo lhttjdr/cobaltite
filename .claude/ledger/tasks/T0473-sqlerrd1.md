@@ -74,3 +74,4 @@ Not done: code/tests/docs for A-E; zh/ja of the search record (the brief allowed
 - 2026-12-25 12:09 pm: USER decision: Pro*C is NOT a measured source. SQLERRD(1),(2),(4),(6) = registered point, default refuse; unguaranteed = 0 with warning. No measured level for them.
 - 2026-12-25 12:22 pm: from T0445: USQ053 is taken (VAR length field in COMP on little-endian); next free USQ code is USQ054. T0445 also edits crates/cobaltite-ir/src/sql.rs (declare_var, var_length_field, varying_var).
 - 2026-12-25 12:26 pm: correction: T0445 takes USQ054 (non-length+text VAR group shapes); use USQ055 for SQLERRD reads.
+- 2026-12-25 12:51 pm: USQ056 reserved for T0455 (text bind cut) if it does not extend USQ051.

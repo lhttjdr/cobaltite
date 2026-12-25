@@ -5,16 +5,16 @@ owner: runtime-engineer
 priority: high
 size: S
 estimate_h: 0.5
-actual_min: 44
+actual_min: 53
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0243-mf32-file-mapping
 branch: t0243-mf32-file-mapping
 depends: [T0240]
 claims: crates/cobaltite-runtime/src/files.rs (MappingVersion), its tests, docs files mapping en/zh/ja
 evidence: [3kranger BB243390044.15145/51 (System Reference Vol 1, Issue 2 Apr 1994, Ch 11 Operation); /59 (Ch 13); BB243390051.15068/7; BB243390049.15066/24; OC 4.1 fhname 2.3]
-commits: [f9d8a5cd8, b34e29456]
-updated: 2026-12-25 12:24
+commits: [f9d8a5cd8, b34e29456, 3da8fcd09, faf9076bb]
+updated: 2026-12-25 12:39
 ---
 
 ## Brief
@@ -25,6 +25,8 @@ From T0240: `MappingVersion::of("3.2")` (cobaltite-runtime/src/files.rs) falls b
 - 2026-12-23 02:50 → 02:56 manual-researcher (6 min)
 - 2026-12-25 11:45 → 11:55 manual-researcher (10 min)
 - 2026-12-25 11:55 → 12:23 runtime-engineer (28 min)
+- 2026-12-25 12:30 → 12:36 runtime-engineer (review fixes, 6 min)
+- 2026-12-25 12:36 → 12:39 runtime-engineer (re-review fix, 3 min)
 
 ## Log
 
@@ -90,3 +92,10 @@ Code part: hand to runtime-engineer (files.rs MappingVersion, configuration.rs c
 - 2026-12-25 12:24 runtime-engineer: claims were files.rs only; the change also touched configuration.rs, ir (files.rs, lib.rs, lower.rs), interp/native start, native meta, llvm emit, java files.rs + test, MF-run.toml comment, docs (execution, compatibility README, evidence) — all small and needed by the brief (cobconfig path, Java refusal); no other running task's claims were checked to conflict.
 - 2026-12-25 12:24 runtime-engineer: follow-up candidates: Java port of the 3.2 mapping; 3.2's own cobconfig tuner list (Vol 2 ch 26).
 - 2026-12-25 12:25 pm: b34e29456 verified; review dispatched. Beyond claims: ir files/lib/lower (T0463 claims ir lowering refusals: possible merge conflict, resolved at batch). Follow-ups: Java port -> T0502, 3.2 cobconfig tuner list -> T0503.
+- 2026-12-25 12:29 pm: review must-fix (MF:10 hyphenated EXTERNAL refused; Mfextmap silently ignored for 3.2; Level10 Windows/unknown untested; EXTEND test; zh/ja anchors). Sent back. Points for manual-silent mapping refusals -> T0504.
+- 2026-12-25 12:36 runtime-engineer: review must-fix done in 3da8fcd09: (1) IR gives the whole EXTERNAL word for MF:OC4.1 too; object_cobol_mapped (Rust + Java objectCobolMapped) maps by the text after the final hyphen and refuses only when nothing maps it; program tests for MF:3.2/OC4.1/10 (UT-S-MASTER with dd_MASTER opens; UT-S-NONE41 refused), Java cross-check external_names_of_object_cobol_4_1; (2) cobol32_path refuses environment_mapper=TRUE (unit + subprocess program test on Windows platform); (3) Level10 Windows/unknown cobconfig branches tested with the level-10 message; (4) EXTEND with a dd_ path list pinned (program test; docs give the V2 p.72 reading), zh/ja links now use an explicit anchor. Tests: check 0 warnings, runtime lib 142/142, interp micro_focus_3_2_files 3/3, micro_focus 181/181, dialects/objects/pcw green, java 4/4.
+- 2026-12-25 12:36 pm: 3da8fcd09 verified; re-review sent.
+- 2026-12-25 12:37 pm: re-review: one must-fix (Java unmapped OC4.1 hyphen refusal untested); sent back.
+- 2026-12-25 12:39 runtime-engineer: re-review must-fix: external_names_of_object_cobol_4_1 now runs EXTERNAL UT-S-NONE41 in run and Java and asserts the refusal text equal (from "not supported: the file UT-S-NONE41, " to "...opened then"); java micro_focus 4/4; commit faf9076bb.
+- 2026-12-25 12:40 pm: faf9076bb verified (the one test the re-review asked for); ready-to-merge.
+- 2026-12-25 12:55 pm: merged in batch 257 (main d2e1916dd).
