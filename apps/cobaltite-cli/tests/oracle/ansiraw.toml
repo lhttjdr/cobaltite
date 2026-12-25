@@ -1,0 +1,9 @@
+format = 1
+# What Oracle Database Free gave to ansiraw.cbl, as answers: it does the same with them. A RAW
+# into an item of a RAW type is its bytes, into PIC X and an item of CHARF its hexadecimal
+# characters.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT HEXTORAW('0102'), HEXTORAW('0304'), HEXTORAW('0506'), HEXTORAW('0708') FROM DUAL UNION ALL SELECT HEXTORAW('090A'), HEXTORAW('0B0C'), HEXTORAW('0D0E'), HEXTORAW('ABFF') FROM DUAL UNION ALL SELECT HEXTORAW('C1C2'), HEXTORAW('C3C4'), HEXTORAW('C5C6'), HEXTORAW('C7C8') FROM DUAL"
+rows = [[{ hex = "0102" }, { hex = "0304" }, { hex = "0506" }, { hex = "0708" }], ["090A", "0B0C", "0D0E", "ABFF"], ["C1C2", "C3C4", "C5C6", "C7C8"]]

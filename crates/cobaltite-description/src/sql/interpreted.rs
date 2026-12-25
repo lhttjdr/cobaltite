@@ -1027,10 +1027,11 @@ impl Program {
         }
     }
 
-    /// What RETURNING gave, for the program: a national text stays AL16UTF16 (`Returning::National`).
+    /// What RETURNING gave, for the program: a national text stays AL16UTF16 (`Returning::National`),
+    /// and the bytes of a RAW stay as they are (`Returning::Raw`).
     fn rows_out(self, got: (u64, Vec<Vec<Option<Chars>>>), into: &[Returning]) -> database::Answered<(u64, Vec<Vec<Option<Chars>>>)> {
         let (count, rows) = got;
-        let out = |c: Chars, r: Option<&Returning>| if r == Some(&Returning::National) { Ok(c) } else { self.outward(c) };
+        let out = |c: Chars, r: Option<&Returning>| if matches!(r, Some(Returning::National | Returning::Raw)) { Ok(c) } else { self.outward(c) };
         let rows = rows.into_iter().map(|r| r.into_iter().enumerate().map(|(j, v)| v.map(|c| out(c, into.get(j))).transpose()).collect()).collect::<database::Answered<_>>()?;
         Ok((count, rows))
     }

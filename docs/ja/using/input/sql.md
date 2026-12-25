@@ -163,10 +163,13 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 データベースを使うとき、`RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` はそのバイトを RAW として送り、RAW または LONG RAW の列を変換なしにバイトとして受け取ります。それ以外のホスト変数は、そのような列を 16 進文字で受け取ります。
 
 - Programmer's Guide 10.2 の 4-31 ページの表 4-9 では、RAW と VARRAW は内部型 RAW と I/O です。その注 3 は文字型に 16 進形式を定めています。"RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions"（23、4.1.2.15。VARRAW は 4.1.2.22）。
-- そのため、SELECT INTO、カーソルの FETCH、カーソル変数の最初の FETCH が RAW または LONG RAW の列をそのようなホスト変数に入れるとき、Cobaltite はその列を元の型のまま定義します。インタプリタ、コンパイルしたプログラム、Java で同じです。T0501 より前は 16 進文字として送り（DUMP は 23 ではなく型 1）、受け取るのも 16 進文字でした。
+- そのため、SELECT INTO、カーソルの FETCH、カーソル変数の最初の FETCH が RAW または LONG RAW の列をそのようなホスト変数に入れるとき、Cobaltite はその列を元の型のまま定義します。RETURNING ... INTO はそのようなホスト変数を RAW としてバインドし、バイトを受け取ります（T0516）。インタプリタ、コンパイルしたプログラム、Java で同じです。T0501 より前は 16 進文字として送り（DUMP は 23 ではなく型 1）、受け取るのも 16 進文字でした。
 - `PIC N` と同じく、カーソルの列は OPEN で一度だけ定義します。何も取り出す前に拒否するもの：同じカーソルの別の FETCH、または同じカーソル変数の最初の FETCH と違う種類のホスト変数に列を入れる FETCH（どちらの向きも）、そして別の FETCH がそのようなホスト変数に入れるカーソルから ANSI 記述子または SQLDA への FETCH。
-- テスト：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、カーソル、カーソル変数、LONG RAW から LONG VARRAW、VARRAW の DUMP）、`tests/oracle-refused` の `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed`（run、コンパイル、Java）、`sql/oracle.rs` の `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
-- 未対応：答えの `{ hex = ... }` と同じく、固定長 `RAW` ホスト変数と長さが違う RAW、および `VARRAW` のデータ部より長い RAW は拒否します（プログラムはエラーで止まります）。そのとき Oracle がどうするかは T0501 では調べていません。`VARRAW` や `LONG VARRAW` の集団項目（長さ項目とデータ）はまだバイトを受け取れません。答えでも同じです（「needs a text」）。`PIC X(n)` のホスト変数なら受け取れます。
+- ブロックの実行前に拒否するもの：PL/SQL ブロックの中のそのようなホスト変数（読むだけでも値を受け取るのでも）。Cobaltite はまだブロックの中でバインドしません（`tests/oracle-refused` の `raw-block`、T0516）。
+- ANSI 記述子の項目で DATA が TYPE VARRAW（15）、RAW（23）、LONG RAW（24）、LONG VARRAW（95）のものも、RAW の列をバイトとして受け取ります（Oracle のコード、TYPE_CODE=ORACLE、10.2、10-9 ページの表 10-3）。TYPE は FETCH のときにしか分からず、そのとき OPEN は列をテキストとして定義済みなので、その 16 進文字をバイトに戻します。両者は正確に対応します（注 3）。同じカーソルの後の FETCH が文字の項目や PIC X のホスト変数に入れるときは 16 進文字を受け取ります（T0519。`tests/oracle/ansiraw.cbl`、run、コンパイル、Java、答え）。T0519 より前はこれらの項目も 16 進文字を受け取っていました。DATA のない項目（GET DESCRIPTOR で読むもの）は以前と同じく値を保ちます。SELDVTYP が 23 の Method 4 の SQLDA は調べていません。
+- `VARRAW` や `LONG VARRAW` の集団項目（長さ項目とデータ、10.2、4-6、4-8。23、4.1.2.22）は、バイトを受け取り、その数を長さ項目に受け取ります。データベースでも答えの `{ hex = ... }` でも同じで、`PIC X(n)` のホスト変数と同じです。データ部より長いバイトは拒否します（T0517。`crates/cobaltite-interp/tests/sql/cases.rs` の `varraw_groups_get_bytes_table_4_9_4_1_2_22`、run と Java、`varmf.cbl`）。
+- テスト：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、カーソル、カーソル変数、RETURNING ... INTO、LONG RAW から LONG VARRAW、VARRAW の DUMP）、`tests/oracle-refused` の `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed`、`raw-block`（run、コンパイル、Java）、`sql/oracle.rs` の `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
+- 未対応：答えの `{ hex = ... }` と同じく、固定長 `RAW` ホスト変数と長さが違う RAW、および `VARRAW` のデータ部より長い RAW は拒否します（プログラムはエラーで止まります）。そのとき Oracle がどうするかは T0501 では調べていません。
 
 `EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。
 

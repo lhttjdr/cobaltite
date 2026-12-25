@@ -270,7 +270,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && is_lob(h)) {
             return refuse("a host table of locators of LOBs in a block of PL/SQL, as Table 6-1 of the Pro*COBOL Programmer's Guide 10.2 (6-11) has no PL/SQL table of LOBs");
         }
-        // What a block gives back to a RAW host variable would be the hexadecimal characters.
+        // Not yet: a RAW host variable in a block, which Pro*COBOL binds as a RAW (Table 4-9 on 4-31)
+        // and whose bytes the block gives back; `given_back` of oracle.rs would give hexadecimal
+        // characters, and an IN OUT bind would need the size of what the block puts in it
+        // (tests/oracle-refused/raw-block.cbl).
         if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
             return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
         }
@@ -525,6 +528,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;
         self.codes_kept(s, codes)?;
+        // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansi_raws`).
+        let ansi_raws: Vec<bool> = match (&s.into_ansi, &s.action) {
+            (Some(d), SqlAction::Fetch { .. }) => self.ansi_raws(s.oracle.unwrap_or_default(), d)?,
+            _ => Vec::new(),
+        };
         let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts, codes: codes.clone() };
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
@@ -579,6 +587,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         .enumerate()
                         .map(|(j, &number)| match lob_into.get(j).and_then(|l| l.as_ref()) {
                             Some(LobInto { handles, kind }) => Returning::Lob(handles[0], *kind),
+                            // A RAW host variable gets a RAW as its bytes, as SELECT INTO does
+                            // (`into_raws`; Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22).
+                            None if into_raws[j] => Returning::Raw,
                             None if number => Returning::Number,
                             None if into_nationals[j] => Returning::National,
                             None => Returning::Text,
@@ -604,6 +615,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                     (Some(v), Returning::Text) => Cell::Value(back.value(v, BindKind::Text).or_else(wrong)?),
                                     (Some(v), Returning::National) => Cell::Value(back.value(v, BindKind::National).or_else(wrong)?),
                                     (Some(v), Returning::Boolean) => Cell::Boolean(v.ascii().is_some_and(|t| t.eq_ignore_ascii_case("TRUE"))),
+                                    (Some(v), Returning::Raw) => Cell::Value(Value::Bytes(v.0.clone())),
                                     (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
                             }
@@ -933,6 +945,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let cursor = cursor.expect("it is a cursor");
                 let mut position = None;
+                // Items of a RAW type of a descriptor get a RAW column as its bytes, as RAW host variables
+                // do (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22; TYPE
+                // 15, 23, 24 and 95, Table 10-3 on 10-9): their TYPE is known only now, after OPEN
+                // defined the columns, so the database is told before each FETCH whose items differ
+                // from the last (`Database::nationals`), which gives those RAW columns as bytes again.
+                // Every FETCH of the cursor is told, so that one into host variables or an SQLDA, which
+                // has no such items (`ansi_raws` empty), gets the hexadecimal characters again.
+                if let (Some(k), true) = (&key, is_open) {
+                    let asked = self.session.open.get(k).and_then(|o| o.nationals.as_ref()).map(|(_, r)| r.clone()).unwrap_or_default();
+                    if ansi_raws != asked && (ansi_raws.contains(&true) || asked.contains(&true)) {
+                        let nationals = declared.map(|c| c.nationals.clone()).unwrap_or_default();
+                        if let Err(e) = db.nationals(&cursor, &nationals, &ansi_raws) {
+                            return finish(back, Err(e), &text);
+                        }
+                        if let Some(o) = self.session.open.get_mut(k) {
+                            o.nationals = Some((nationals, ansi_raws.clone()));
+                        }
+                    }
+                }
                 let fetched = if !is_open && !ended_for_update {
                     // Not opened, or closed by COMMIT or ROLLBACK as the options of the precompiler
                     // have it (see `closes_cursors`).
@@ -1086,6 +1117,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let host = self.ansi_typed(o, entry.kind, host, d.is_little);
             let (code, length) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
             out.push(sent_kind(code, length, &what)?);
+        }
+        Ok(out)
+    }
+
+    /// For each item of the descriptor `d` of FETCH ... INTO which has DATA, whether its external
+    /// datatype is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95), whose host variable
+    /// gets a RAW column as its bytes (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31). An
+    /// item without DATA keeps the value for GET DESCRIPTOR as before (`ansi_put_rows`). A
+    /// descriptor which is not allocated has none: the FETCH tells that.
+    fn ansi_raws(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<bool>> {
+        let key = self.ansi_key(d)?;
+        let Some(area) = self.session.descriptors.get(&key) else { return Ok(Vec::new()) };
+        let mut out = Vec::new();
+        for (i, entry) in area.items.iter().enumerate() {
+            let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else {
+                out.push(false);
+                continue;
+            };
+            let what = format!("the DATA of VALUE {} of the descriptor {}", i + 1, key.1);
+            let host = self.ansi_typed(o, entry.kind, host, d.is_little);
+            let (code, _) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
+            out.push(matches!(code, 15 | 23 | 24 | 95));
         }
         Ok(out)
     }

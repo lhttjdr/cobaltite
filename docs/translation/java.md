@@ -372,7 +372,8 @@ which the database makes, as for a character host variable, the same as `cobalti
   `run` asks nothing of the kind (T0344; `tests/oracle/curvar-text.cbl`, `picn-curvar-*.cbl`).
 - Into a host variable of `EXEC SQL VAR ... IS RAW`, `VARRAW`, `LONG RAW` or `LONG VARRAW` a RAW or LONG RAW
   column is not defined and comes by `getBytes`, as its bytes, as in `run`, of a cursor variable too; a FETCH
-  which puts a column otherwise than another FETCH of the same cursor or cursor variable is refused as in `run`
+  which puts a column otherwise than another FETCH of the same cursor or cursor variable is refused as in `run`;
+  RETURNING ... INTO registers a RAW (`Types.VARBINARY`) for such a host variable and takes its bytes, as `run` (T0516); a group of VARRAW or LONG VARRAW gets the bytes and their number, as in `run` (T0517); an ANSI descriptor item of TYPE 15, 23, 24 or 95 gets the bytes of the hexadecimal characters which the column was defined as at OPEN, as in `run` (T0519)
   (T0501, [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
 - `FETCH ABSOLUTE n` with `n` of 0 or less is NOT FOUND, as through OCI; JDBC would count a negative `n` from
   the end.

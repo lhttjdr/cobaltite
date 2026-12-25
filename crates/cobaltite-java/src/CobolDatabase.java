@@ -189,8 +189,9 @@ final class CobolDatabase {
 
     /**
      * `Returning`: what RETURNING ... INTO gets: "Number", "Text", "National" (a PIC N host variable, in the national character set:
-     * Pro*COBOL Developer's Guide 26, 14.8.5), or a locator of a LOB by its type ("Blob", "Clob", "Nclob" or "Bfile"), with the
-     * handle of the locator which gets the LOB of the row.
+     * Pro*COBOL Developer's Guide 26, 14.8.5), "Raw" (a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW,
+     * which gets a RAW as its bytes: Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31), or a locator of a LOB by its type
+     * ("Blob", "Clob", "Nclob" or "Bfile"), with the handle of the locator which gets the LOB of the row.
      */
     record Returning(String kind, long handle) {
         Returning(String kind) {
@@ -207,6 +208,10 @@ final class CobolDatabase {
 
         boolean isNational() {
             return kind.equals("National");
+        }
+
+        boolean isRaw() {
+            return kind.equals("Raw");
         }
     }
 
@@ -817,7 +822,11 @@ final class CobolDatabase {
      * cursor variable which a block opened, whose columns are not defined (`convertedCell`); `dbms`, a cursor of DBMS_SQL whose rows
      * come by blocks of PL/SQL (`Dbms`), for which `rows` and `statement` are null.
      */
-    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals, List<Boolean> raws, Raw raw, boolean variable, Dbms dbms) {
+    /** `hexed`: as `OpenCursor::hexed` of oracle.rs, the RAW columns which OPEN defined as texts and which a FETCH into a descriptor now puts into items of a RAW type. */
+    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals, List<Boolean> raws, Raw raw, boolean variable, Dbms dbms, List<Boolean> hexed) {
+        Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals, List<Boolean> raws, Raw raw, boolean variable, Dbms dbms) {
+            this(connection, statement, rows, nationals, raws, raw, variable, dbms, List.of());
+        }
     }
 
     /**
@@ -1603,6 +1612,9 @@ final class CobolDatabase {
                         place += RETURNED_PIECES - 1;
                     } else if (r.isText()) {
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, place, Types.VARCHAR, 32767);
+                    } else if (r.isRaw()) {
+                        // A RAW, whose bytes come with no conversion (Table 4-9 on 4-31), as `oracle::returning` takes it.
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, place, Types.VARBINARY, 32767);
                     } else if (r.isNational()) {
                         // In the national character set, as a PIC N host variable has it (14.8.5), as `oracle::returning` takes an
                         // NVARCHAR2: a VARCHAR of the national form of use (the driver refuses NVARCHAR here with ORA-17068, measured
@@ -1639,6 +1651,11 @@ final class CobolDatabase {
                             } else if (r.isText()) {
                                 row.add(returned.getString(column[j]));
                                 rowChars.add(kept ? returned.getBytes(column[j]) : null);
+                            } else if (r.isRaw()) {
+                                // The bytes of the RAW as they are; the text only tells NULL from a value.
+                                byte[] b = returned.getBytes(column[j]);
+                                row.add(b == null ? null : "");
+                                rowChars.add(b);
                             } else if (r.isNational()) {
                                 row.add(returned.getNString(column[j]));
                                 rowChars.add(null);
@@ -1767,6 +1784,19 @@ final class CobolDatabase {
             if (open == null) {
                 return;
             }
+            // A cursor which OPEN defined: the RAW columns which it defined as texts and which a FETCH into a descriptor now puts into
+            // items of a RAW type come as their bytes again (`row`), as `oracle::nationals` (Table 4-9 on 4-31, note 3).
+            if (!open.variable()) {
+                if (!nationals.equals(open.nationals())) {
+                    throw new IllegalStateException("internal error: the columns into PIC N of a cursor which OPEN defined changed (CobolDatabase.nationals)");
+                }
+                List<Boolean> hexed = new ArrayList<>();
+                for (int k = 0; k < raws.size(); k++) {
+                    hexed.add(Boolean.TRUE.equals(raws.get(k)) && !(k < open.raws().size() && Boolean.TRUE.equals(open.raws().get(k))));
+                }
+                cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), open.nationals(), open.raws(), open.raw(), false, open.dbms(), List.copyOf(hexed)));
+                return;
+            }
             // oracle.rs defines the columns here (`column_define`); the JDBC driver does not define those of a cursor variable again
             // (ORA-17028), so `convertedCell` converts what the definition would.
             cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals), List.copyOf(raws), open.raw(), open.variable(), open.dbms()));
@@ -1854,7 +1884,7 @@ final class CobolDatabase {
                     return null;
                 }
                 List<LobKeep> kept = new ArrayList<>();
-                Scrolled got = new Scrolled(row(rows, into, open.nationals, open.raws, open.raw, open.variable, kept, 0), rows.getRow());
+                Scrolled got = new Scrolled(row(rows, into, open.nationals, open.raws, open.hexed, open.raw, open.variable, kept, 0), rows.getRow());
                 keepLobs(at, kept);
                 return got;
             } catch (SQLException e) {
@@ -1893,7 +1923,7 @@ final class CobolDatabase {
             List<LobKeep> kept = new ArrayList<>();
             try {
                 while (out.size() < n && rows.next()) {
-                    out.add(row(rows, into, open.nationals, open.raws, open.raw, open.variable, kept, out.size()));
+                    out.add(row(rows, into, open.nationals, open.raws, open.hexed, open.raw, open.variable, kept, out.size()));
                 }
             } catch (SQLException e) {
                 throw failed(e);
@@ -3463,7 +3493,19 @@ final class CobolDatabase {
      * a row beyond the handles keeps none (a locator has one handle, as Java refuses host tables of locators). `variable`: the
      * rows of a cursor variable, whose columns are not defined.
      */
-    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<Boolean> nationals, List<Boolean> raws, Raw raw, boolean variable, List<LobKeep> kept, int r) throws SQLException, Failed {
+    /** The bytes of the hexadecimal characters `h` of a RAW of the column `k`, as `raw_bytes` of oracle.rs. */
+    private static byte[] hexBytes(String h, int k) {
+        if (h.length() % 2 != 0 || !h.chars().allMatch(c -> Character.digit(c, 16) >= 0)) {
+            throw new IllegalStateException("internal error: the RAW of the column " + k + " came as " + h + ", which is not hexadecimal (row)");
+        }
+        byte[] out = new byte[h.length() / 2];
+        for (int j = 0; j < out.length; j++) {
+            out[j] = (byte) Integer.parseInt(h.substring(2 * j, 2 * j + 2), 16);
+        }
+        return out;
+    }
+
+    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<Boolean> nationals, List<Boolean> raws, List<Boolean> hexed, Raw raw, boolean variable, List<LobKeep> kept, int r) throws SQLException, Failed {
         ResultSetMetaData m = rows.getMetaData();
         List<CobolDescription.Cell> out = new ArrayList<>();
         int n = raw == null ? m.getColumnCount() : raw.at().length;
@@ -3484,6 +3526,13 @@ final class CobolDatabase {
             } else {
                 boolean national = k - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(k - 1));
                 String type = m.getColumnTypeName(i);
+                // One which OPEN defined as a text, for an item of a RAW type of a descriptor: the bytes of its hexadecimal characters, as
+                // `oracle::row_cells`.
+                if (k - 1 < hexed.size() && Boolean.TRUE.equals(hexed.get(k - 1)) && (type.equals("RAW") || type.equals("LONG RAW"))) {
+                    String h = rows.getString(i);
+                    out.add(h == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.bytes(hexBytes(h, k))));
+                    continue;
+                }
                 // A RAW or LONG RAW into a RAW host variable, which `forRows` leaves as it is: its bytes, as `oracle::cell`
                 // (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15). Of a cursor variable too, which has no defines.
                 if (k - 1 < raws.size() && Boolean.TRUE.equals(raws.get(k - 1)) && (type.equals("RAW") || type.equals("LONG RAW"))) {

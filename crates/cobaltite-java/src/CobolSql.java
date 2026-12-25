@@ -7031,13 +7031,15 @@ final class CobolSql {
                 if (isLobHost(h)) {
                     intoReturns.add(new CobolDatabase.Returning(h.handle, handleOf(h)));
                 } else {
-                    intoReturns.add(new CobolDatabase.Returning(intoNumbers.get(k) ? "Number" : intoNationals.get(k) ? "National" : "Text"));
+                    intoReturns.add(new CobolDatabase.Returning(intoRaws.get(k) ? "Raw" : intoNumbers.get(k) ? "Number" : intoNationals.get(k) ? "National" : "Text"));
                 }
             }
             // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
             Integer fetchesN = s.action.is("Fetch") ? descriptorN : null;
             int rowsWanted = fetchesN != null ? fetchesN : fetchesTables ? (int) rowCount(s, null) : 1;
             boolean intoAnsi = s.intoAnsi != null;
+            // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansiRaws`).
+            List<Boolean> ansiRaws = s.intoAnsi != null && s.action.is("Fetch") ? ansiRaws(s.oracle, s.intoAnsi) : List.of();
             CobolDatabase.Database db = session.database;
             db.at(connection);
             // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
@@ -7146,6 +7148,7 @@ final class CobolSql {
                                         row.add(one.get(k) == null ? CobolDescription.Cell.NULL
                                                 : CobolDescription.Cell.value(kind.isNumber() ? valueOf(one.get(k), true)
                                                         : kind.isNational() ? CobolDescription.Value.text(one.get(k))
+                                                        : kind.isRaw() ? CobolDescription.Value.bytes(oneChars.get(k))
                                                         : kind.isText() ? (oneChars.get(k) != null ? CobolDescription.Value.chars(oneChars.get(k)) : valueOf(one.get(k), false))
                                                         : CobolDescription.Value.text("")));
                                     }
@@ -7422,6 +7425,18 @@ final class CobolSql {
                                             + " of a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets it in the national character set"
                                             + " (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)", text);
                                 }
+                            }
+                        }
+                        // Items of a RAW type of a descriptor get a RAW column as its bytes, as `to_database.rs` tells the database before
+                        // each FETCH whose items differ from the last (Table 4-9 on 4-31; TYPE 15, 23, 24 and 95, Table 10-3 on 10-9).
+                        // Every FETCH of the cursor, so that one into host variables or an SQLDA (`ansiRaws` empty) gets the hexadecimal characters again.
+                        if (isOpen) {
+                            List<Boolean> asked = open.nationals != null && open.raws != null ? open.raws : List.of();
+                            if (!ansiRaws.equals(asked) && (ansiRaws.contains(Boolean.TRUE) || asked.contains(Boolean.TRUE))) {
+                                List<Boolean> nationals = declared != null ? declared.nationals : List.of();
+                                db.nationals(cursor, nationals, ansiRaws);
+                                open.nationals = nationals;
+                                open.raws = ansiRaws;
                             }
                         }
                         Long position = null;
@@ -7794,6 +7809,28 @@ final class CobolSql {
                 Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
                 long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
                 out.add(sentKind((int) code, what));
+            }
+            return out;
+        }
+
+        /** `Executing::ansi_raws`: for each item of the descriptor of FETCH ... INTO which has DATA, whether its external datatype is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95). */
+        List<Boolean> ansiRaws(OracleOptions o, AnsiDescriptor d) {
+            AnsiKey key = ansiKey(d);
+            AnsiArea area = session.descriptors.get(key);
+            if (area == null) {
+                return List.of();
+            }
+            List<Boolean> out = new ArrayList<>();
+            for (int i = 0; i < area.items.size(); i++) {
+                AnsiEntry entry = area.items.get(i);
+                if (entry.data == null) {
+                    out.add(false);
+                    continue;
+                }
+                String what = "the DATA of VALUE " + (i + 1) + " of the descriptor " + key.name();
+                Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
+                long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
+                out.add(code == 15 || code == 23 || code == 24 || code == 95);
             }
             return out;
         }
@@ -9279,6 +9316,20 @@ final class CobolSql {
                     throw wrong(refusedAt("USQ033", "not supported: bytes of the description of the input for " + h.name + ", which is not SQL TYPE IS BINARY, " + why));
                 }
                 give(h.name, p, value);
+                return;
+            }
+            // A group of EXEC SQL VAR ... IS VARRAW or LONG VARRAW gets the bytes of a RAW and their number in its length item, as
+            // `set_host` (Pro*COBOL Programmer's Guide 10.2, 4-6, 4-8; 23, 4.1.2.22; Table 4-9 on 4-31).
+            if (value.isBytes() && h.external != null && h.external.kind.isRaw()) {
+                int cap = m.size(h.value.text);
+                if (value.bytes.length > cap) {
+                    throw wrong(debug(lossy(value.bytes)) + " is too long for " + h.name + ", which has " + cap + " bytes of " + h.external.kind.written);
+                }
+                byte[] data = m.rawBytes(h.value.text);
+                System.arraycopy(value.bytes, 0, data, 0, value.bytes.length);
+                Arrays.fill(data, value.bytes.length, data.length, (byte) 0);
+                m.write(h.value.text, data);
+                setPlace(h.value.length, whole(value.bytes.length));
                 return;
             }
             if (!value.isText() && !value.isChars()) {

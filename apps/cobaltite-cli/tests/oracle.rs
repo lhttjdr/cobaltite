@@ -455,6 +455,7 @@ const REFUSED_ALSO_IN_JAVA: &[&str] = &[
     "picn-variable",
     "picn-variable-clob",
     "picn-variable-mixed",
+    "raw-block",
     "raw-descriptor-mixed",
     "raw-fetch-mixed",
     "raw-variable-later",
