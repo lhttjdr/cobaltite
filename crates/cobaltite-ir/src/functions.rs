@@ -661,13 +661,14 @@ impl Lowerer<'_> {
             if let ("LENGTH" | "BYTE-LENGTH", Some(n)) = (name.as_str(), self.register_length(&arguments[0], &name)?) {
                 return Ok(self.known_length(n));
             }
+            let mut dbcs_literal = false;
             let operand = match name.as_str() {
-                // [MF] Also a DBCS literal (HRLHLHDBCS01S014), whose length is that of an alphanumeric
-                // one, in bytes, as for an item of any class but national (HRLHLHPDF70O).
+                // [MF] Also a DBCS literal (HRLHLHDBCS01S014) or NCHAR literal (lhedbc01.htm "Category of NCHAR
+                // Literals"): BYTE-LENGTH gives its bytes, LENGTH is `micro_focus_dbcs_length`.
                 "LENGTH" | "BYTE-LENGTH" => {
                     let before = self.dbcs_literals.replace(Some(false));
                     let measured = self.measured(&arguments[0]);
-                    self.dbcs_literals.set(before);
+                    dbcs_literal = self.dbcs_literals.replace(before) == Some(true);
                     measured?
                 }
                 _ if name.contains("NUMVAL") => self.narrow_characters(&arguments[0])?,
@@ -680,6 +681,14 @@ impl Lowerer<'_> {
                     // Reference of Enterprise COBOL 6.4); for Micro Focus one of any class (HRLHLHPDF70O).
                     if name == "LENGTH" && operand.is_dbcs() && operand.dbcs_space().is_none() {
                         return error(node, "LENGTH cannot have DBCS characters as its argument");
+                    }
+                    if name == "LENGTH" {
+                        if let Some(length) = self.micro_focus_dbcs_length(&operand, dbcs_literal, node)? {
+                            return Ok(match length {
+                                Expression::Number(n) if self.rules.length_digits.is_none() => self.known_length(n),
+                                e => Value::Expression(e),
+                            });
+                        }
                     }
                     let length = if name == "LENGTH" && operand.is_national() {
                         self.national_length(operand, node)
@@ -940,6 +949,47 @@ impl Lowerer<'_> {
             }
             other => other,
         })
+    }
+
+    /// [MF] FUNCTION LENGTH of an item of class DBCS or NCHAR, or of a DBCS or NCHAR literal (`literal`, as
+    /// `dbcs_literals` told), or none for any other argument. See docs/evidence/README.md#length-nchar-t0443.
+    ///
+    /// - An item counts its characters: "except where otherwise stated, the length of the data item for all purposes is
+    ///   the number of" its N, B, / and 0, each "one 2-byte character position" (Net Express 5.1 WP1 lhedbc01.htm;
+    ///   HRLHLHEDBC01; COBOL 3.2 additional-topics-45), and of its G and B under DBCS (lhdbcs01.htm, HRLHLHDBCS01S010);
+    ///   AMC white paper 074 (MFWPV3-2402-00MFB) counts "２バイト文字項目" in characters too.
+    /// - A literal is the point UNC020: the Returned Values of LENGTH name only an alphanumeric and a national literal
+    ///   (HRLHLHPDF70O, lhpdf70o.htm), and the chapters of DBCS and NCHAR tell only where these literals can be used.
+    /// - COBOL 3.2: "For MF only: It must not be DBCS" (Language Reference, Issue 14, "LENGTH",
+    ///   language-reference-48.htm), so an item or literal of class DBCS is an error; NCHAR items count characters.
+    fn micro_focus_dbcs_length(&self, operand: &Operand, literal: bool, node: &Tree) -> Result<Option<Expression>> {
+        let is_item = operand.dbcs_space().is_some();
+        if !literal && !is_item {
+            return Ok(None);
+        }
+        let is_nchar_item = matches!(operand, Operand::Item(p) if matches!(*p.kind, Kind::Dbcs(_, _, Some(_))));
+        let is_nchar_literal = literal && self.program.settings.nchar;
+        let at_3_2 = self.program.settings.rules.syntax.as_deref() == Some("MF:3.2");
+        if at_3_2 && ((is_item && !is_nchar_item) || (literal && !is_nchar_literal)) {
+            return error(
+                node,
+                "LENGTH cannot have an item or literal of class DBCS as its argument in Micro Focus COBOL 3.2: \"For MF only: It must not \
+                 be DBCS\" (COBOL 3.2 Language Reference, Issue 14, \"LENGTH\", language-reference-48.htm)",
+            );
+        }
+        if literal {
+            let place = "not supported: FUNCTION LENGTH of a DBCS or NCHAR literal, as no page tells whether it counts characters or bytes: the \
+                         Returned Values of LENGTH name only an \"alphanumeric literal\" and a \"national literal\" (HRLHLHPDF70O; lhpdf70o.htm of \
+                         Net Express 5.1 WP1), and the chapters of DBCS and NCHAR tell only where these literals can be used \
+                         (HRLHLHDBCS01S014; lhedbc01.htm \"Category of NCHAR Literals\")";
+            let Operand::Text(t) = operand else { return unsupported(node) };
+            return match self.decide("UNC020", place) {
+                Ok("characters") => Ok(Some(Expression::Number(Decimal::new((t.len() / 2) as i128, 0)))),
+                Ok(_) => Ok(Some(Expression::Number(Decimal::new(t.len() as i128, 0)))),
+                Err(text) => error(node, text),
+            };
+        }
+        self.national_length(operand.clone(), node).map(Some)
     }
 
     /// The argument of HEX-OF and BIT-OF, whatever it is.

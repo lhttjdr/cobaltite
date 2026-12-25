@@ -926,6 +926,28 @@ fn nchar_items_refused_hrlhlhedbc0o() {
     }
 }
 
+/// FUNCTION LENGTH of DBCS: Java does what the interpreter does or refuses before running
+/// (docs/evidence/README.md#length-nchar-t0443). LENGTH of a DBCS item, which counts characters in the interpreter
+/// (HRLHLHDBCS01S010), is refused with the item, as Java has no DBCS items. LENGTH of a DBCS literal is the point UNC020
+/// (HRLHLHPDF70O), refused by default when the program is lowered, so before Java; at `unguaranteed` it is a number of
+/// characters folded there, and Java shows what the interpreter shows.
+#[test]
+fn dbcs_length_unc020_hrlhlhpdf70o() {
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let item = format!("$SET DBCS\"3\"\n{}", source("MFDBLEN1", "01 G PIC G(3) USAGE DISPLAY-1.\n01 L PIC 99.", "MOVE FUNCTION LENGTH(G) TO L DISPLAY L STOP RUN."));
+    let item_errors = translated_together(&[item], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let literal = vec![format!("$SET DBCS\"3\"\n{}", source("MFDBLEN2", "01 L PIC 99.", "MOVE FUNCTION LENGTH(G\"日本\") TO L DISPLAY L STOP RUN."))];
+    let literal_errors = translated_together(&literal, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UNC020=unguaranteed").unwrap();
+    let shown = common::with_rules(rules.clone(), || common::interpreted_by(&literal, Dialect::MicroFocus));
+    common::with_rules(rules, || check_groups_by("mf-unc020", &[literal.clone()], &[], Dialect::MicroFocus));
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert!(item_errors.iter().any(|e| e == "not supported in Java: G, which has DBCS characters"), "{item_errors:?}");
+    assert!(literal_errors.iter().any(|e| e.contains("(UNC020 unspecified.national.length-of-dbcs-literal-mf")), "{literal_errors:?}");
+    assert_eq!(shown, "02\n");
+}
+
 /// A currency string which is not its symbol (HRLHLHPDF205, HRLHLHPDF40G), as "EUR" WITH PICTURE SYMBOL "@" or a
 /// symbol in lower case, which the interpreter puts in (`currency_strings` in `currency_signs.rs` of
 /// cobaltite-interp), while the editing of Java puts in the symbol of the picture, in upper case.
