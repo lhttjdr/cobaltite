@@ -882,7 +882,7 @@ Enterprise Developer and Visual COBOL 3.0 to 5.0 draw some pictures differently,
 
 - Contents read: `tocView.html` of ED30 and ED40, `tocViewVC.html` of VC30 and VC40, `mf-toc.html` of ED50 and VC50 (all under `https://www.amc.rocketsoftware.co.jp/manuals/`).
 - ENTRY, format 1: Visual COBOL 3.0 and 4.0 show `HRLHLHPDF901IMG` of 5.0, with the mnemonic-name; Enterprise Developer 3.0 and 4.0 draw `lrpdf901`, without it.
-- READ: `HRLHLHPDFB02` is READ in Visual COBOL and RAISE in Enterprise Developer 3.0 to 5.0; Enterprise Developer 3.0 and 4.0 draw READ in `HRLHLHPDFB03` (`lrpdfb06` to `lrpdfb10`).
+- READ: `HRLHLHPDFB02` is READ in Visual COBOL and RAISE in Enterprise Developer 3.0 to 5.0; Enterprise Developer 3.0 and 4.0 draw READ in `HRLHLHPDFB03` (`lrpdfb06` to `lrpdfb10`). Visual COBOL 3.0 and 4.0 also have `HRLHLHPDFB03` as a READ page with `lrpdfb06` to `lrpdfb10`.
 - Enterprise Developer 5.0 (Eclipse): the contents link the entry of READ to the old page of RAISE, so READ is only in its Visual Studio 2019 book; the folder does not serve `lrpdfb17` and `lrpdf915` (404), which Visual COBOL 5.0 serves with the bytes of 4.0.
 - THREAD-LOCAL-STORAGE (`HRLHLHPDF304`): 2.1 to 4.0 show `lrpdf325`, with the bytes of `HRLHLHPDF325IMG` of 5.0.
 

@@ -1,7 +1,7 @@
 id: HRLHLHPDFB06IMG
 page: HRLHLHPDFB02 READ 文, 書き方 1 (レコード順編成ファイル)
 versions: 3.0-12.0
-# Enterprise Developer 3.0 to 5.0 (Eclipse books): HRLHLHPDFB02 is the page of RAISE. 3.0 and 4.0 draw READ in HRLHLHPDFB03 with lrpdfb06 (the @3.0-4.0 spec); the contents of 5.0 link the entry of READ to that page of RAISE, so that book draws no READ, and its Visual Studio 2019 book (enterprise-developer-5.0-vs2019-ja) shows this picture with the bytes of Visual COBOL, as the Visual Studio 2017 book of 3.0 does. Visual COBOL 4.0 links READ from its contents to HRLHLHPDFB03 (lrpdfb06) and from the directive pages to HRLHLHPDFB02, which shows this picture (T0393, 2026-12-25).
+# Enterprise Developer 3.0 to 5.0 (Eclipse books): HRLHLHPDFB02 is the page of RAISE. 3.0 and 4.0 draw READ in HRLHLHPDFB03 with lrpdfb06 (the @3.0-4.0 spec); the contents of 5.0 link the entry of READ to that page of RAISE, so that book draws no READ, and its Visual Studio 2019 book (enterprise-developer-5.0-vs2019-ja) shows this picture with the bytes of Visual COBOL, as the Visual Studio 2017 book of 3.0 does. Visual COBOL 3.0 and 4.0 also have HRLHLHPDFB03, a READ page with lrpdfb06 to b10; Visual COBOL 4.0 links READ from its contents to that page (lrpdfb06) and from the directive pages to HRLHLHPDFB02, which shows this picture (T0393, 2026-12-25).
 place: procedure
 template: {}.
 note: 3.0 to 5.0 are the bytes of Visual COBOL; Enterprise Developer 3.0 and 4.0 draw this format in lrpdfb06.

@@ -1,7 +1,7 @@
 id: HRLHLHPDF901IMG
 page: HRLHLHPDF902 ENTRY 文, format 1
-versions: 5.0-12.0
-# 3.0 and 4.0: HRLHLHPDF902 of Visual COBOL 3.0 and 4.0 shows this picture, with the mnemonic-name (the same bytes as 5.0); Enterprise Developer 3.0 and 4.0 draw lrpdf901, without it (the @3.0-4.0 spec). This spec does not name 3.0 and 4.0 yet: naming them makes the mnemonic-name a sentence of level 19 and drops the strict gap of the known line below (T0393, 2026-12-25; left for after T0480, as it changes MF_COVERAGE and MF_STRICT of tests/diagrams.rs).
+versions: 3.0-12.0
+# 3.0 and 4.0: HRLHLHPDF902 of Visual COBOL 3.0 and 4.0 shows this picture, with the mnemonic-name (the same bytes as 5.0); Enterprise Developer 3.0 and 4.0 draw lrpdf901, without it (the @3.0-4.0 spec). The grammar takes the mnemonic-name at level 19, as Visual COBOL draws (T0393, T0482, 2026-12-25).
 # 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF and the line of icons as a box; it has no period after the statement, as lrpdf901 of 3.0 and 4.0, and is written with it
 place: procedure
 template: {}
@@ -9,7 +9,7 @@ also: special-names | CALL-CONVENTION 0 IS MN1.
 also: linkage | 01 DN1 PIC X. 01 DN2 PIC X(4).
 icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF902
 note: BY is not underlined before REFERENCE and VALUE.
-known: ENTRY "LIT1" MN1 . | MF:19 flagged | lrpdf901 of 3.0 and 4.0 has no mnemonic-name; the grammar takes it at each level, as 5.0 to 11.0 draw
+known: ENTRY "LIT1" MN1 . | MF:16,MF:17,MF:18 flagged | a gap: the Japanese pages HRLHLHPDF902 of Enterprise Developer 2.1 to 2.3 Update 2 and of Visual COBOL 2.3 Update 2 draw lrpdf901 (the bytes of that of Enterprise Developer 3.0), without the mnemonic-name; the English 2.1 page names HRLHLHPDF901IMG-low.gif, whose bytes are not kept (the Wayback Machine was offline, 2026-12-25); the grammar takes the mnemonic-name at each level, and has no mark which tells 16 to 18 from 19
 ---
 ENTRY literal-1 <MF: [ mnemonic-name ]>
 [ USING { <MF: [ [ BY ] REFERENCE ]> { data-name-1 } ... | <MF: [ BY ] VALUE { data-name-2 } ...> } ... ] "."

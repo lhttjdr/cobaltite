@@ -881,7 +881,7 @@ Enterprise Developer 和 Visual COBOL 的 3.0 到 5.0 有几张图画法不同�
 
 - 读过的目录：ED30 和 ED40 的 `tocView.html`，VC30 和 VC40 的 `tocViewVC.html`，ED50 和 VC50 的 `mf-toc.html`（都在 `https://www.amc.rocketsoftware.co.jp/manuals/` 下）。
 - ENTRY 格式 1：Visual COBOL 3.0 和 4.0 显示 5.0 的 `HRLHLHPDF901IMG`，带助记名；Enterprise Developer 3.0 和 4.0 画的是 `lrpdf901`，不带助记名。
-- READ：`HRLHLHPDFB02` 在 Visual COBOL 中是 READ，在 Enterprise Developer 3.0 到 5.0 中是 RAISE；Enterprise Developer 3.0 和 4.0 在 `HRLHLHPDFB03` 中画 READ（`lrpdfb06` 到 `lrpdfb10`）。
+- READ：`HRLHLHPDFB02` 在 Visual COBOL 中是 READ，在 Enterprise Developer 3.0 到 5.0 中是 RAISE；Enterprise Developer 3.0 和 4.0 在 `HRLHLHPDFB03` 中画 READ（`lrpdfb06` 到 `lrpdfb10`）。Visual COBOL 3.0 和 4.0 也有 `HRLHLHPDFB03`，是含 `lrpdfb06` 到 `lrpdfb10` 的 READ 页。
 - Enterprise Developer 5.0（Eclipse）：目录中 READ 一项链接到旧的 RAISE 页面，所以 READ 只在其 Visual Studio 2019 手册中；该目录不提供 `lrpdfb17` 和 `lrpdf915`（404），Visual COBOL 5.0 提供这两张图，字节与 4.0 相同。
 - THREAD-LOCAL-STORAGE（`HRLHLHPDF304`）：2.1 到 4.0 显示 `lrpdf325`，字节与 5.0 的 `HRLHLHPDF325IMG` 相同。
 

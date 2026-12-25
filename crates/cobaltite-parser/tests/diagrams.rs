@@ -99,8 +99,8 @@ const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
 /// version table in docs/dialects/compatibility/README.md gives, in all three languages, with the mark of each
 /// version (✔ where it has no gap and no image is missing). A change here changes that note too.
 const MF_COVERAGE: &[(&str, Coverage)] = &[
-    ("3.0", coverage(587, 2, 4594, 84, 15, 1)),
-    ("4.0", coverage(509, 2, 4132, 56, 15, 3)),
+    ("3.0", coverage(588, 2, 4604, 84, 15, 1)),
+    ("4.0", coverage(510, 2, 4142, 56, 15, 3)),
     ("5.0", coverage(601, 1, 4658, 83, 2, 6)),
     ("6.0", coverage(614, 1, 4755, 82, 2, 0)),
     ("7.0", coverage(618, 1, 4795, 82, 2, 0)),
@@ -136,7 +136,7 @@ struct Strict {
 /// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:19", strict(542, 169, 77)),
+    ("MF:19", strict(541, 169, 76)),
     ("MF:20", strict(389, 100, 73)),
     ("MF:21", strict(350, 140, 45)),
     ("MF:22", strict(296, 152, 37)),
