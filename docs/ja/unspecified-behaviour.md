@@ -505,9 +505,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT045`（台帳 T0427、GC）：同じ並びの中で条件名またはスイッチ状態の後にある省略された比較条件（`A = 1 OR C AND = 3` や `A = 1 OR C OR 3` の `3`）。ほかの方言は省略された主語と演算子の挿入を完全な単純条件で終わらせ（MF HRLHLHPDF60Q）、GnuCOBOL のマニュアルには記述がありません。
   - 既定では拒否します。`measured` は cobc 3.2 と同じく、条件名の前に書かれた主語と演算子を挿入し、警告を出します。`unguaranteed` は選択が記録されていないので拒否します。
   - ほかの方言はそれぞれのページで拒否します。検索と実測は[証拠](evidence/README.md#abbreviation-past-condition-name-t0427)にあります。
-- `UDT046`（台帳 T0463、MF）：PICTURE に必要なバイト数より少ない `BINARY (n)`、`COMP (n)`、`COMP-5 (n)` など。HRLHLHPDF40Q はこれを許しますが、収まらない数がどうなるかを述べていません。値が記録されていないので、どのレベルでも拒否します。
-- `UDT047`（台帳 T0463、MF）：LINKAGE SECTION と EXTERNAL レコード以外の項目の `NEXT` または `START OF` を持つレベル 78 の定数。これらは DATA DIVISION または LOCAL-STORAGE SECTION の先頭から数えますが（HRLHLHPDF40R）、そこでレコードがどう配置されるかを述べたページはありません。値が記録されていないので、定数を使う箇所でどのレベルでも拒否します。
-- `UDT048`（台帳 T0463、MF）：`OCCURS` を持つ項目の `LENGTH OF` を持つレベル 78 の定数。「the size of the storage allocated for」（HRLHLHPDF40R）も「the current number of bytes of storage used by」（HRLHLHCLANU020）も、それが 1 回の出現か全体かを述べていません。値が記録されていないので、定数を使う箇所でどのレベルでも拒否します。
+- `UDT046`（台帳 T0463、MF）：PICTURE に必要なバイト数より少ない `BINARY (n)`、`COMP (n)`、`COMP-5 (n)` など。HRLHLHPDF40Q はこれを許しますが、収まらない数がどうなるかを述べていません。値が記録されていないので、どのレベルでも拒否します。インベントリはこれを `UDT011` として提案しましたが、そのコードは廃止しました。`COPY PREFIXING` のアドレス名の `UCB005` も、日立のものであり拒否を外したので廃止しました。
+- `UDT047`（台帳 T0463、MF）：LINKAGE SECTION と EXTERNAL レコード以外の項目の `NEXT` または `START OF` を持つレベル 78 の定数。これらは DATA DIVISION または LOCAL-STORAGE SECTION の先頭から数えますが（HRLHLHPDF40R）、そこでレコードがどう配置されるかを述べたページはありません。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。
+- `UDT048`（台帳 T0463、MF）：`OCCURS` を持つ項目の `LENGTH OF` を持つレベル 78 の定数。「the size of the storage allocated for」（HRLHLHPDF40R）も「the current number of bytes of storage used by」（HRLHLHCLANU020）も、それが 1 回の出現か全体かを述べていません。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。
 - `UNC020`（台帳 T0431、MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -657,17 +657,17 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 527 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 529 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、37 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行）です。
-- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 477。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、39 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0463 が 2 行）です。
+- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 479。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
 |---|---|---|---|
 | `URR` | 42 | undefined 4、unspecified 6、unknown 32 | `ISO1985` だけ GC の値 |
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
-| `UDT` | 41 | undefined 4、unknown 37 | GnuCOBOL 1 |
+| `UDT` | 43 | undefined 4、unknown 39 | GnuCOBOL 1 |
 | `UNC` | 19 | undefined 1、unknown 18 | なし |
 | `UFI` | 14 | undefined 6、unknown 8 | なし |
 | `UCA` | 16 | undefined 1、unspecified 1、unknown 14 | なし |

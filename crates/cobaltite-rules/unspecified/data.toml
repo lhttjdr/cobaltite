@@ -79,3 +79,6 @@ class = "unknown"
 scope = "MF"
 what = "the value of a level 78 constant whose expression has LENGTH OF an item with OCCURS: the length of one occurrence or of all of them"
 searched = "HRLHLHPDF40R and lrpdf4 of Net Express 4.0, Server Express 2.0 and Object COBOL 4.1 say \"the size of the storage allocated for\" the item, HRLHLHCLANU020 and lrclan \"the current number of bytes of storage used by\" it; neither tells whether that is one occurrence or the table (docs/evidence/README.md, T0463)"
+
+[retired]
+UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

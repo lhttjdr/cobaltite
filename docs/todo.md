@@ -550,7 +550,7 @@ refused with an error. Still missing, with what is probably needed most first:
 ## Syntax of Micro Focus
 
 No manual we have tells of this, which is accepted because programs have it: a prototype or method with data but
-without the header of its section (T0463).
+without the header of its section (T0505).
 
 The XML Extensions of Micro Focus (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and
 `lixmldef.cpy` or for another manual which tells what its statements do as syntax; see compatibility.md for what

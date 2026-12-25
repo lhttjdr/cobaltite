@@ -505,9 +505,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT045`（台账 T0427，GC）：同一序列中条件名或开关状态之后的缩写关系条件，如 `A = 1 OR C AND = 3` 或 `A = 1 OR C OR 3` 中的 `3`。其他方言在遇到完整的简单条件时结束省略的主语和运算符的插入（MF HRLHLHPDF60Q），GnuCOBOL 的手册没有说明。
   - 默认拒绝。`measured` 按 cobc 3.2 的做法执行并发出警告：插入条件名之前写出的主语和运算符。`unguaranteed` 拒绝，因为没有记录选择。
   - 其他方言以各自的页面拒绝。检索和实测见[证据](evidence/README.md#abbreviation-past-condition-name-t0427)。
-- `UDT046`（台账 T0463，MF）：字节数少于图像所需的 `BINARY (n)`、`COMP (n)`、`COMP-5 (n)` 等，HRLHLHPDF40Q 允许这样写，却没有说明放不下的数会变成什么。没有记录值，所以每个级别都拒绝。
-- `UDT047`（台账 T0463，MF）：带有 LINKAGE SECTION 和 EXTERNAL 记录以外的项的 `NEXT` 或 `START OF` 的 78 级常量。它们从 DATA DIVISION 或 LOCAL-STORAGE SECTION 的开头算起（HRLHLHPDF40R），而没有页面说明记录在那里怎样排列。没有记录值，所以在使用常量的地方每个级别都拒绝。
-- `UDT048`（台账 T0463，MF）：带有 `OCCURS` 的项的 `LENGTH OF` 的 78 级常量。“the size of the storage allocated for”（HRLHLHPDF40R）和“the current number of bytes of storage used by”（HRLHLHCLANU020）都没有说明这是一次出现还是全部。没有记录值，所以在使用常量的地方每个级别都拒绝。
+- `UDT046`（台账 T0463，MF）：字节数少于图像所需的 `BINARY (n)`、`COMP (n)`、`COMP-5 (n)` 等，HRLHLHPDF40Q 允许这样写，却没有说明放不下的数会变成什么。没有记录值，所以每个级别都拒绝。清单曾把它提为 `UDT011`，该代码已退役；`COPY PREFIXING` 的地址名 `UCB005` 也已退役，因为那是日立的地址名，拒绝已去掉。
+- `UDT047`（台账 T0463，MF）：带有 LINKAGE SECTION 和 EXTERNAL 记录以外的项的 `NEXT` 或 `START OF` 的 78 级常量。它们从 DATA DIVISION 或 LOCAL-STORAGE SECTION 的开头算起（HRLHLHPDF40R），而没有页面说明记录在那里怎样排列。没有记录值，所以在使用常量的地方（过程部，以及 PICTURE、OCCURS 或 VALUE 子句）每个级别都拒绝。
+- `UDT048`（台账 T0463，MF）：带有 `OCCURS` 的项的 `LENGTH OF` 的 78 级常量。“the size of the storage allocated for”（HRLHLHPDF40R）和“the current number of bytes of storage used by”（HRLHLHCLANU020）都没有说明这是一次出现还是全部。没有记录值，所以在使用常量的地方（过程部，以及 PICTURE、OCCURS 或 VALUE 子句）每个级别都拒绝。
 - `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
@@ -657,17 +657,17 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 527 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 529 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；37 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，477 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；39 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0463 补充 2 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，479 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
 | `URR` | 42 | 4 undefined、6 unspecified、32 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
-| `UDT` | 41 | 4 undefined、37 unknown | 1 个 GnuCOBOL |
+| `UDT` | 43 | 4 undefined、39 unknown | 1 个 GnuCOBOL |
 | `UNC` | 19 | 1 undefined、18 unknown | 无 |
 | `UFI` | 14 | 6 undefined、8 unknown | 无 |
 | `UCA` | 16 | 1 undefined、1 unspecified、14 unknown | 无 |

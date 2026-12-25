@@ -584,6 +584,32 @@ fn parameter_count_check_off_is_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// BINARY (n) with fewer bytes than its picture needs, the point UDT046 (HRLHLHPDF40Q): compile refuses it as `run` does,
+/// with the code, by default and at `unguaranteed`, as no value is recorded, and makes nothing (T0463).
+#[test]
+fn binary_with_fewer_bytes_than_its_picture_is_refused_udt046_hrlhlhpdf40q() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("udt046-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("udt046.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 N PIC 9(3) BINARY(1).",
+        "PROCEDURE DIVISION.", "    MOVE 1 TO N DISPLAY N", "    STOP RUN."];
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let program = work.join("udt046");
+    for level in [&[][..], &["--unspecified", "unguaranteed"]] {
+        let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).args(level).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert_eq!(o.status.code(), Some(1), "{level:?}: {}", shown(&o));
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(errors.contains("not supported: N has USAGE BINARY(1), with fewer bytes than its picture needs"), "{level:?}: {errors}");
+        assert!(errors.contains("(UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown:"), "{level:?}: {errors}");
+        assert!(!program.exists());
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The omitted-argument condition (HRLHLHPDF60L) and the instance-of condition (HRLHLHPDF60M), which `run` executes, are
 /// not compiled yet: refused with their pages, and nothing is made.
 #[test]

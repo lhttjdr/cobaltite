@@ -189,6 +189,11 @@ impl Evaluation<'_> {
             return self.take(")").then_some(v);
         }
         if self.take("DATE-COMPILED") {
+            // The value depends on the day (or on SOURCE_DATE_EPOCH): the inputs of the analysis say so, and the key
+            // of the index cache takes the date (cobaltite-cli index_cache.rs).
+            if self.compiled.is_some() {
+                cobaltite_core::inputs::variable("SOURCE_DATE_EPOCH");
+            }
             return self.compiled.map(Number::plain);
         }
         if self.take("NEXT") {
@@ -308,6 +313,56 @@ pub(crate) fn after_layout(p: &mut Program) {
     }
 }
 
+/// [MF] Why a constant of the point `code` (`UDT047` or `UDT048`, see [`after_layout`]) has no value, for the refusal
+/// where it is used: in the data division here, in the procedure division in cobaltite-ir.
+pub fn why_constant_has_no_value(code: &str) -> &'static str {
+    match code {
+        "UDT047" => {
+            "NEXT or START OF an item outside the LINKAGE SECTION and EXTERNAL records, which count from the start of the \
+             DATA DIVISION or of the LOCAL-STORAGE SECTION, and no page tells where the records are placed there"
+        }
+        _ => "LENGTH OF an item with OCCURS, and no page tells whether that is one occurrence or all of them",
+    }
+}
+
+/// [MF] The constants of the points UDT047 and UDT048 (see [`after_layout`]) where the data division uses them: in a
+/// PICTURE (`X(L)`), in OCCURS (`OCCURS L TIMES`) and in VALUE (HRLHLHPDF40R). They have no value, so the registry is
+/// asked there, as where the procedure division uses them, and its refusal takes the place of the problems of the
+/// clause, which would only say that the picture or the number is wrong.
+pub(crate) fn refuse_in_data(p: &mut Program) {
+    use cobaltite_rules::unspecified::registry;
+    if p.constants.iter().all(|c| c.unknown.is_none()) {
+        return;
+    }
+    let mut found = Vec::new();
+    for item in &p.items {
+        for clause in ["pictureClause", "occursClause", "valueClause"] {
+            let Some(node) = item.node.child_named(clause) else { continue };
+            let text = node.program_text().to_uppercase();
+            let words = text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).filter(|w| !w.is_empty());
+            let unknown = words.filter_map(|w| p.constants.iter().rfind(|c| c.name == w)).find(|c| c.unknown.is_some());
+            if let Some(c) = unknown {
+                let clause = clause.trim_end_matches("Clause").to_uppercase();
+                let item = item.name.as_deref().unwrap_or("FILLER");
+                found.push((node, c.name.clone(), c.unknown.unwrap_or_default(), clause, item.to_string()));
+            }
+        }
+    }
+    for (node, name, code, clause, item) in found {
+        let place = format!("not supported: {name}, a level 78 constant with {} (HRLHLHPDF40R), in the {clause} clause of {item}", why_constant_has_no_value(code));
+        let decided = match code {
+            "UDT047" => registry().decide("UDT047", &p.settings.rules.unspecified).noted(),
+            _ => registry().decide("UDT048", &p.settings.rules.unspecified).noted(),
+        };
+        match decided {
+            Err(refusal) => p.refused.push((node.clone(), refusal.with(&place))),
+            Ok(value) => unreachable!("{code} has no value, so the registry accepts none: {value}"),
+        }
+        let inside = |n: &Rc<Tree>| std::iter::successors(Some(n.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, &node));
+        p.issues.retain(|issue| !inside(&issue.node));
+    }
+}
+
 /// The layout of an item, if its offset is what `START OF` and `NEXT` give: from the start of the
 /// level 01 record of the LINKAGE SECTION or the EXTERNAL record which it is in (HRLHLHPDF40R of
 /// Visual COBOL 11.0, lrpdf4 of Net Express 4.0, Server Express 2.0 and Object COBOL 4.1). Others
@@ -356,15 +411,27 @@ fn entries_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
 /// What `DATE-COMPILED` in a constant gives for Micro Focus: "an integer value representing the date the
 /// compilation started, in the format YYYYMMDD" (HRLHLHPDF40R of Visual COBOL and Enterprise Developer 5.0 to 11.0;
 /// 3.0, 4.0 and 2.3 Update 2 do not have it). The compilation is the analysis here, which `run`, `java` and the
-/// compiler do first: so the date of this computer when it is done. `None` for ACU and the other dialects, RM/COBOL
-/// among them, whose manuals were not read for it: the constant is then not worked out.
+/// compiler do first: so the date of this computer when it is done, or, when the environment variable
+/// `SOURCE_DATE_EPOCH` holds a number of seconds since 1970 (the convention of reproducible builds), the date in UTC
+/// of that time, so that a build or a test can fix it. `None` for ACU and the other dialects, RM/COBOL among them,
+/// whose manuals were not read for it: the constant is then not worked out.
 pub(crate) fn date_compiled(settings: &cobaltite_rules::options::Settings) -> Option<i64> {
-    use chrono::Datelike;
     if !cobaltite_rules::options::is_micro_focus(&settings.rules) || settings.acu {
         return None;
     }
-    let today = chrono::Local::now();
-    Some(i64::from(today.year()) * 10000 + i64::from(today.month()) * 100 + i64::from(today.day()))
+    Some(compile_date())
+}
+
+/// The date of the compilation as YYYYMMDD: that of `SOURCE_DATE_EPOCH` in UTC when it is set to a number of seconds,
+/// else today on this computer (see [`date_compiled`]).
+pub fn compile_date() -> i64 {
+    use chrono::Datelike;
+    let fixed = std::env::var("SOURCE_DATE_EPOCH").ok().and_then(|s| s.trim().parse::<i64>().ok());
+    let today = match fixed.and_then(|s| chrono::DateTime::from_timestamp(s, 0)) {
+        Some(t) => t.date_naive(),
+        None => chrono::Local::now().date_naive(),
+    };
+    i64::from(today.year()) * 10000 + i64::from(today.month()) * 100 + i64::from(today.day())
 }
 
 /// What `LENGTH OF` or `SIZE OF` the item `n` gives, once it is laid out: the bytes of the one item of that name, but

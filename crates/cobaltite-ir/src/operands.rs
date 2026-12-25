@@ -739,10 +739,14 @@ impl Lowerer<'_> {
             // [MF] A constant expression without a value for a point of the registry, which no level accepts, as no
             // value is recorded for either (HRLHLHPDF40R).
             if let Some(code) = constant.unknown {
-                let place = |why: &str| format!("not supported: {}, a level 78 constant with {why} (HRLHLHPDF40R)", constant.name);
+                let place = format!(
+                    "not supported: {}, a level 78 constant with {} (HRLHLHPDF40R)",
+                    constant.name,
+                    cobaltite_semantics::why_constant_has_no_value(code)
+                );
                 let decided = match code {
-                    "UDT047" => self.decide("UDT047", &place("NEXT or START OF an item outside the LINKAGE SECTION and EXTERNAL records, which count from the start of the DATA DIVISION or of the LOCAL-STORAGE SECTION, and no page tells where the records are placed there")),
-                    _ => self.decide("UDT048", &place("LENGTH OF an item with OCCURS, and no page tells whether that is one occurrence or all of them")),
+                    "UDT047" => self.decide("UDT047", &place),
+                    _ => self.decide("UDT048", &place),
                 };
                 return match decided {
                     Err(text) => error(node, text),

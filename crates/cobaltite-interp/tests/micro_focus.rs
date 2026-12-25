@@ -757,15 +757,15 @@ fn not_yet_supported() {
 /// computer then; it is a number as any other in an expression.
 #[test]
 fn date_compiled_in_a_constant_hrlhlhpdf40r() {
-    let today = || {
-        use chrono::Datelike;
-        let t = chrono::Local::now();
-        i64::from(t.year()) * 10000 + i64::from(t.month()) * 100 + i64::from(t.day())
-    };
-    let before = today();
-    let out = shown(lowered("78 D VALUE DATE-COMPILED.\n78 Y VALUE DATE-COMPILED / 10000.\n01 N PIC 9(8).", "MOVE D TO N DISPLAY N ' ' Y."));
-    let after = today();
-    assert!([before, after].iter().any(|d| out == format!("{d:08} {}\n", d / 10000)), "{out}");
+    // SOURCE_DATE_EPOCH fixes the date, as for reproducible builds: 1735084800 is 2024-12-25 00:00 in UTC.
+    std::env::set_var("SOURCE_DATE_EPOCH", "1735084800");
+    let data = "78 D VALUE DATE-COMPILED.\n78 Y VALUE DATE-COMPILED / 10000.\n01 N PIC 9(8).";
+    let (programs, read) = cobaltite_core::inputs::recorded(|| lowered(data, "MOVE D TO N DISPLAY N ' ' Y."));
+    assert_eq!(shown(programs), "20241225 2024\n");
+    // The analysis says that it read the date, so that the index cache keys the unit by it; without DATE-COMPILED not.
+    assert!(read.variables.contains("SOURCE_DATE_EPOCH"), "{:?}", read.variables);
+    let (_, read) = cobaltite_core::inputs::recorded(|| lowered("78 D VALUE 7.\n01 N PIC 9(8).", "MOVE D TO N DISPLAY N."));
+    assert!(!read.variables.contains("SOURCE_DATE_EPOCH"), "{:?}", read.variables);
 }
 
 /// HRLHLHPDF40R: LENGTH OF and SIZE OF an item in a constant are "the size of the storage allocated for" it. Such a
@@ -875,6 +875,22 @@ fn constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt04
             let errors = lowered_policy(&source, levels).map(|_| ()).unwrap_err();
             let place = format!("not supported: {name}, {what}");
             assert!(errors.iter().any(|e| e.starts_with(&place) && e.contains(point) && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+        // Where the data division uses them: in a PICTURE, in OCCURS and in VALUE; the refusal names the clause and
+        // the item.
+        for (more, name, (point, what), clause) in [
+            ("01 H PIC X(W1).", "W1", offset, "PICTURE clause of H"),
+            ("01 H PIC X(L2).", "L2", table, "PICTURE clause of H"),
+            ("01 U.\n 05 F PIC X OCCURS L1 TIMES.", "L1", table, "OCCURS clause of F"),
+            ("01 V PIC 9(3) VALUE W3.", "W3", offset, "VALUE clause of V"),
+        ] {
+            let source = fixed("", &format!("{data}\n{more}"), "DISPLAY 'X'.");
+            let errors = lowered_policy(&source, levels).map(|_| ()).unwrap_err();
+            let place = format!("not supported: {name}, {what}");
+            assert!(
+                errors.iter().any(|e| e.starts_with(&place) && e.contains(&format!("(HRLHLHPDF40R), in the {clause} (")) && e.contains(point) && e.ends_with("no level accepts it)")),
+                "{levels:?} {more}: {errors:?}"
+            );
         }
     }
 }

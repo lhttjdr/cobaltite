@@ -122,6 +122,11 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Opt
     for variable in ["COBDIR", "COBOPT"].iter().copied().chain(read.variables.iter().map(String::as_str)) {
         part("variable", variable.as_bytes());
         part("value", std::env::var_os(variable).map(|v| v.to_string_lossy().into_owned()).unwrap_or_else(|| "\0none".into()).as_bytes());
+        // [MF] DATE-COMPILED in a level 78 constant is the date of the analysis, or that of SOURCE_DATE_EPOCH, which the
+        // analysis records only where a constant uses it (HRLHLHPDF40R): such a unit is keyed by that date too.
+        if variable == "SOURCE_DATE_EPOCH" {
+            part("date", cobaltite_semantics::compile_date().to_string().as_bytes());
+        }
     }
     let current = std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
     part("current", current.as_bytes());
@@ -268,6 +273,30 @@ mod tests {
         assert!(listing(&dir, &kept, &copypath).contains("X.cbl"));
         let cobcpy = cobaltite_api::ParserSettings { cobcpy: vec![folder], ..plain.clone() };
         assert!(listing(&dir, &kept, &cobcpy).contains("X.cbl"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// [MF] DATE-COMPILED in a level 78 constant (HRLHLHPDF40R) is the date of the analysis, which records the variable
+    /// SOURCE_DATE_EPOCH where a constant uses it: the key of such a unit changes with the date, that of others does not.
+    #[test]
+    fn the_date_counts_where_date_compiled_is_used_hrlhlhpdf40r() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-key-date-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("p.cbl");
+        std::fs::write(&source, "source").unwrap();
+        let job = IndexJob { file: source.to_string_lossy().into_owned(), settings: Default::default() };
+        let dated = ReadInputs { folders: Vec::new(), files: Vec::new(), variables: vec!["SOURCE_DATE_EPOCH".into()] };
+        let plain = ReadInputs { folders: Vec::new(), files: Vec::new(), variables: Vec::new() };
+        let keys = |epoch: &str| {
+            std::env::set_var("SOURCE_DATE_EPOCH", epoch);
+            (key_of(&job, &dated, "t", &dir).unwrap(), key_of(&job, &plain, "t", &dir).unwrap())
+        };
+        // 2024-12-25 and 2024-12-26 in UTC.
+        let (one, two) = (keys("1735084800"), keys("1735171200"));
+        std::env::remove_var("SOURCE_DATE_EPOCH");
+        assert_ne!(one.0, two.0);
+        assert_eq!(one.1, two.1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

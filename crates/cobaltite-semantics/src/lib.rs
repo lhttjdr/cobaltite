@@ -21,6 +21,7 @@ mod build;
 pub mod class_body;
 pub use build::oracle_option;
 mod constant_expressions;
+pub use constant_expressions::{compile_date, why_constant_has_no_value};
 pub mod calls;
 pub mod chart;
 mod cobsql;
@@ -821,6 +822,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
+        constant_expressions::refuse_in_data(p);
     }
     resolve::references(&mut model, options);
     xml_syntax::check(&mut model, tree);
