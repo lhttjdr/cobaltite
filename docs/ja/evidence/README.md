@@ -1312,3 +1312,41 @@ Yahoo! JAPAN での検索と結果：
 - amc.rocketsoftware.co.jp `support/manuals.asp`：37 のマニュアル（ED21 から ED110、VC23U2 から VC110、NE、NE40 から NE51、SE、SE22、SE40、SE40SP2、SE50、SE51）。すべて `reference/micro-focus/` にある。`manuals/SE40SP2/dbembe.htm` と `dbescl.htm` は 404。
 - www.microfocus.com `documentation/reuze/60d/dbesql.htm`（REUZE Developer 6.0d、OpenESQL）：200。SCROLLOPTION と CONCURRENCY について Server Express の本と同じ文で、DESCRIBE BIND VARIABLES も ODBC のカーソル名もない。
 - Wayback CDX：`community.microfocus.com/t5/Visual-COBOL-Knowledge-Base/*` は 85 の URL で、DESCRIBE のものは 1 つ（上記）。`community.microfocus.com/cobol/visualcobol/w/knowledge_base/*` は「Temporarily Offline」。`portal.microfocus.com/s/article/*` は 25,462 の URL で、名前が番号なので語では検索できない。
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL：CLOSE_ON_COMMIT を指定しない MODE=ANSI14 での COMMIT と ROLLBACK（T0574、2026-12-25）
+
+MODE=ANSI14 で CLOSE_ON_COMMIT を指定しないとき、COMMIT や ROLLBACK が明示カーソルをすべて閉じるかを定めるページはない。結論と引用は [sql.md](sql.md#procobol-ansi14-close-on-commit-t0574) にある。新しく見つかったガイドは 1 つ、Developer's Guide to the Oracle Precompilers、Release 26 である。これは Pro\*COBOL ガイドの第 3 章の側に立ち、Table 14-1 には触れない。
+
+ローカルの `reference/oracle/`（PDF は `pdftotext` でテキストにし、HTML は grep）：
+
+- Pro\*COBOL ガイド 8.0.3（HTML）、8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23、26（`CLOSE_ON_COMMIT`、`ANSI14`、"all explicit cursors"、"remain open across"）：8.0 以降どの版にも両方の記述がある（第 3 章とマクロ・オプションの表）。
+- 日本語版 26ai ガイド（`database-concepts.html`、`precompiler-options.html`、`embedded-SQL.html`）：英語版と同じ。
+- リリース・ノート 12.1、12.2、18、19、21、23（英語）、12.1 から 20（日本語）、8.0.5、10.1、11.1 の README：CLOSE_ON_COMMIT にも ANSI14 にも触れない。
+- Programmer's Guide to the Oracle Precompilers 1.8（1997）：ch04、ch06、ch07 で ANSI|ANSI14 はすべて閉じる。Table 6-4 には MODE=ANSI の列（"all explicit"）しかない。写しには脚注 1 が欠けている。
+- Pro\*COBOL 1.8 supplement：ANSI14 での COMMIT には触れない。
+- Pro\*C 9.2 のオプション（`pc_10opt.htm`）：Pro\*C には ANSI14 がない。
+
+curl で取得（2026-12-25）し、`reference/oracle/precompilers-26-developers-guide/` に保存：
+
+- `docs.oracle.com/en/database/oracle/oracle-database/{26,23,21,19}/zzpre/running-Oracle-precompilers.html`：200。26 と 23 は同一。26 には 6.7.6 CLOSE_ON_COMMIT、6.7.47 MODE、Table 6-4 があり、マクロ・オプションの表はない。
+- `…/26/zzpre/defining-controlling-transactions.html`（7.4、7.5）と `…/26/zzpre/using-embedded-SQL.html`（4.4.4）：200。
+- `…/26/zzpre/performance-tuning.html`、`embedded-SQL-commands-and-directives.html`、`changes-this-release.html`、`new-features.html`：200、ANSI14 にも CLOSE_ON_COMMIT にも触れない。
+- `docs.oracle.com/database/122/LNPCB/precompiler-options.htm`：200。Table 14-1 は ANSI14 に CLOSE_ON_COMMIT=NO を与える。WebSearch の要約は YES としていたが、読み違いである。
+- `www.amc.rocketsoftware.co.jp/manuals/VC60/VS2019/BKDBDBCURSS007.html`（COBSQL、カーソルのクローズ）：MODE については Oracle のガイドを参照させ、COMMIT が何を閉じるかは言わない。
+- `forums.oracle.com/ords/apexds/post/pro-cobol-cursor-position-holding-2720`：WebFetch では ECONNRESET、ブラウザーでは 403。そもそもフォーラムは証拠にならない。
+
+WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Server、Teradata で、Oracle のものはない）、`Pro*COBOL ANSI14 commit closes cursors CLOSE_ON_COMMIT default`（extended。手元にあるガイド）、`Pro*COBOL MODE=ANSI14 cursor remains open after COMMIT ORA-01002 fetch out of sequence`（手元にあるガイド、そのミラー、上のフォーラムのスレッド）。
+
+ブラウザー（Playwright MCP、ヘッドレス Chromium、2026-12-25）：
+
+- Google：最初の検索 `"ANSI14" "CLOSE_ON_COMMIT"` で `/sorry/`（HTTP 429）。回避していない。
+- DuckDuckGo：`html.duckduckgo.com` でも `duckduckgo.com` でも画像認証。通過していない。
+- Bing：`"ANSI14" "CLOSE_ON_COMMIT"`、`"Pro*COBOL" "ANSI14" commit cursors closed`、`MODE=ANSI14 CLOSE_ON_COMMIT site:docs.oracle.com` は無関係なページ（辞書、健康）を返した。zh-CN マーケットでは `Pro*COBOL ANSI14 COMMIT 游标 关闭 CLOSE_ON_COMMIT` の結果はなかった。
+- Yahoo! JAPAN：使える。
+  - `"ANSI14" "CLOSE_ON_COMMIT"`：手元にあるガイド（日本語版 26 のオプションと概念、comp.nus.edu.sg の 10.2、日本語版 9.2 の PDF J06298-01）と、日本語版プリコンパイラ・ガイド 12.1 と 18（`cd/E57425_01/121/ZZPRE`、`cd/E96517_01/zzpre`）。これが英語版 26 の手がかりになった。
+  - `Pro*COBOL ANSI14 COMMIT カーソル クローズ`：手元にあるガイド、Pro\*C/C++ の「COMMIT文の使用」（MODE=ANSI だけ）、上の AMC の COBSQL のページ、ブログと Q&A サイト（証拠にならない）。
+  - `ANSI14 游标 提交 Pro*COBOL`：手元にあるガイド（日本語版 9.0.1 の PDF）と無関係なページ。
+
+除外：Google と DuckDuckGo の認証は回避していない。フォーラムやブログの投稿は所有者が公開したマニュアルではない。この動作は SQLLIB にあるので、Oracle Database Free での実測では答えられない。

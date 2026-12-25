@@ -866,3 +866,28 @@ Five points of OPEN and of positioned statements are refused, because the Micro 
 - **SCROLL and OPTIMISTIC with more than one option the driver supports**: DECLARE CURSOR (vrs1742952484075) says OpenESQL picks an option the driver supports, not which one. With one option it is taken; with several, or none, the cursor is refused.
 - **A read only cursor with kind = "sqlserver" and no RO_CURSOR**: BEHAVIOR (HRDBRHSQLO08) gives the default "FORWARD or IC_FH", and RO_CURSOR (BKDBDBESQL08F004) says IC_FH becomes FORWARD on a connection with MARS. Whether the connection has MARS is not in the description of the input, so the cursor is refused rather than taken as FORWARD.
 - **A driver which does not keep an attribute as set** (read back after setting): no page says whether OpenESQL fails the OPEN or goes on with the changed attribute. Refused.
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL: what COMMIT and ROLLBACK close under MODE=ANSI14 without CLOSE_ON_COMMIT (T0574, 2026-12-25)
+
+Not settled: Oracle's pages contradict each other in every Pro\*COBOL guide from 8.0 to 26ai, and no page reconciles them. Under MODE=ANSI14 (or ISO14) without CLOSE_ON_COMMIT, a COMMIT or ROLLBACK may close every explicit cursor not declared WITH HOLD, or only the cursors of FOR UPDATE and CURRENT OF. No manual settles which, so this is a point for the unspecified-behaviour register (refused by default). MODE=ANSI (all close) and MODE=ANSI13 and ORACLE (only FOR UPDATE and CURRENT OF) are not in doubt.
+
+- **All explicit cursors close** (Pro\*COBOL Developer's Guide 26ai, G44201-03; 19c E96466-02 pages in brackets):
+  - 3.6 Using the COMMIT Statement (LNPCB-GUID-F6D78EC6, 19c 3-11): "If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed." Then: "When MODE={ANSI13 | ORACLE}, explicit cursors not referenced in a CURRENT OF clause remain open across commits."
+  - 3.7 Using the ROLLBACK Statement (LNPCB-GUID-C323E4D2, 19c 3-13): "If MODE={ANSI | ANSI14}, then all explicit cursors are closed."
+  - The same two sentences appear in 8.1.6 to 26ai and in the Japanese 26ai guide. 8.0.3, 8.0.5 and 8.1.5 have "MODE={ANSI|ANSI14}, closes all explicit cursors".
+  - Developer's Guide to the Oracle Precompilers, Release 26, G44321-01: 6.7.47 MODE (ZZPRE-GUID-6D682FBD) says "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)". 4.4.4 Closing a Cursor (ZZPRE-GUID-9ABBDACE) says "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors", and 7.5 (ZZPRE-GUID-73E5DA28) says the same of ROLLBACK. The COMMIT bullet of 7.4 (ZZPRE-GUID-A4B199D5) reads "when MODE={ANSI13|ORACLE}, closes all explicit cursors". The sentence after it says the opposite, and the 1.8 text of the same bullet has "MODE={ANSI|ANSI14}", so that bullet is a slip.
+  - Programmer's Guide to the Oracle Precompilers 1.8 (A42525-1, 1997), written before CLOSE_ON_COMMIT existed, says the same in ch04 (Closing a Cursor), ch06 (MODE) and ch07 (COMMIT, ROLLBACK).
+  - The usage notes of CLOSE_ON_COMMIT in Pro\*COBOL 8.0.3 and 8.0.5 say "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)". From 8.1.5 to 10.2 the parenthesis reads "When MODE=ORACLE". From 11.1 on the sentence is gone.
+- **Only the cursors of FOR UPDATE and CURRENT OF close**:
+  - 14.3.2 Macro and Micro Options (LNPCB-GUID-B8F5D2F9), Table 14-1 (19c 14-4): the row "MODE=ANSI14 | ANSI13 | ISO14 | ISO13" sets CLOSE_ON_COMMIT=NO, DECLARE_SECTION=YES and END_OF_FETCH=100. The Japanese 26ai table is the same, and so is the table in every guide since 8.0.5 (Table 7-1 there).
+  - What CLOSE_ON_COMMIT=NO means: 14.8.6 CLOSE_ON_COMMIT (LNPCB-GUID-839B1E64, 19c 14-14) says "When CLOSE_ON_COMMIT=NO (when MODE=ORACLE), issuing a COMMIT or ROLLBACK will close only cursors that are declared using the FOR UPDATE clause or are referenced in a CURRENT OF clause". 5.5.4 Closing a Cursor (LNPCB-GUID-7EFA839A) says the same.
+- **Why neither side wins**:
+  - Both stand in the same edition of every guide since 8.0, so the rule that the later manual wins does not decide it.
+  - Both could be true only if MODE=ANSI14 closed cursors apart from the micro option. The 8.0.3 notes of CLOSE_ON_COMMIT speak of "the existing behavior which is associated with the MODE option". But for MODE=ANSI the guides say CLOSE_ON_COMMIT=NO keeps the cursors open (5.5.1 Declaring a Cursor, LNPCB-GUID-925C6FC9: "Setting CLOSE_ON_COMMIT=NO when MODE=ANSI results in performance improvement"). There, then, MODE does not close cursors apart from the micro option, and no page says that ANSI14 is different.
+  - 14.8.6 and 5.5.4 tie NO to MODE=ORACLE and YES to MODE=ANSI, and do not name ANSI14.
+  - SQL-02114 (Database Error Messages 19 and 21) names MODE={ANSI|ANSI14} only for a CLOSE of a cursor already closed. It does not say what COMMIT closes.
+  - Pro\*C/C++ has no MODE=ANSI14: Table 10-1 of Pro\*C 9.2 lists only ANSI and ORACLE.
+  - It cannot be measured. The behaviour is in the run time of the precompiler (SQLLIB), not in the database, and Pro\*C is not an allowed source.
+- **Searched**: the guides in `reference/oracle/`, docs.oracle.com, Yahoo! JAPAN, Bing and WebSearch. Google and DuckDuckGo showed challenges, which were not passed. See [README.md](README.md#procobol-ansi14-close-on-commit-t0574).

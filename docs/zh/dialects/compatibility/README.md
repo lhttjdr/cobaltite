@@ -238,7 +238,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 | | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../../../reference/README.md)，另有日文版和发行说明 |
 | | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../../../reference/README.md)；20 另有日文版，21 另有发行说明 |
 | | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../../../reference/README.md)，另有发行说明 |
-| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../../../reference/README.md)，另有日文版 |
+| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../../../reference/README.md)，另有日文版；Oracle 预编译器开发者指南 26 的三章，为 MODE=ANSI14 下 COMMIT 和 ROLLBACK 关闭什么而读（[证据](../../evidence/sql.md#procobol-ansi14-close-on-commit-t0574)） |
 | Micro Focus 的 COBSQL（`PREPROCESS(cobsql)`） | Visual COBOL 和 Enterprise Developer 3.0 至 12.0 | 同 Pro\*COBOL | 同 Pro\*COBOL | 同 Pro\*COBOL | ◐ 按 Pro\*COBOL 执行，带 END-C 与 ENDP 之间的选项 (qfm1742952511753)；拒绝：USAGE COMP、COMP-4 和 BINARY 的项 (fcx1742952535182, wsr1742952511382)，NOMAKESYN 和 KEEPCOMP (vue1742952535100)，SQLCA、ORACA 和 SQLDA 的字节，以及 [COBSQL](#cobsql-of-micro-focus) 列出的其他内容 | ✔ Visual COBOL 12.0 的页面（[reference](../../../../reference/README.md)） |
 
 ¹⁴ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](../../using/input/README.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。

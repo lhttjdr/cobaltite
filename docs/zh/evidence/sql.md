@@ -870,3 +870,28 @@ OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页�
 - **驱动支持多个选项时的 SCROLL 和 OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）说 OpenESQL 选择驱动支持的一个选项，没有说明选哪个。只有一个时采用它；有多个或没有时拒绝该游标。
 - **kind = "sqlserver" 且没有 RO_CURSOR 的只读游标**：BEHAVIOR（HRDBRHSQLO08）给出的默认值是 “FORWARD or IC_FH”，RO_CURSOR（BKDBDBESQL08F004）说在支持 MARS 的连接上 IC_FH 变为 FORWARD。连接是否支持 MARS 不在输入的描述中，因此拒绝该游标，而不是当作 FORWARD。
 - **驱动没有按设置保留属性**（设置后读回）：没有页面说明 OpenESQL 是让 OPEN 失败还是用改变后的属性继续。拒绝。
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL：未指定 CLOSE_ON_COMMIT 时 MODE=ANSI14 下 COMMIT 和 ROLLBACK 关闭什么（T0574，2026-12-25）
+
+没有定论：从 8.0 到 26ai 的每一版 Pro\*COBOL 指南里，Oracle 的页面都互相矛盾，也没有页面调和它们。MODE=ANSI14（或 ISO14）且未指定 CLOSE_ON_COMMIT 时，COMMIT 或 ROLLBACK 可能关闭所有未声明 WITH HOLD 的显式游标，也可能只关闭 FOR UPDATE 和 CURRENT OF 的游标。没有手册说明是哪一种，所以这是一个应登记到未规定行为登记表中的点（默认拒绝）。MODE=ANSI（全部关闭）以及 MODE=ANSI13 和 ORACLE（只关闭 FOR UPDATE 和 CURRENT OF）没有疑问。
+
+- **关闭所有显式游标**（Pro\*COBOL Developer's Guide 26ai，G44201-03；括号内为 19c E96466-02 的页码）：
+  - 3.6 Using the COMMIT Statement（LNPCB-GUID-F6D78EC6，19c 3-11）："If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed." 接着："When MODE={ANSI13 | ORACLE}, explicit cursors not referenced in a CURRENT OF clause remain open across commits."
+  - 3.7 Using the ROLLBACK Statement（LNPCB-GUID-C323E4D2，19c 3-13）："If MODE={ANSI | ANSI14}, then all explicit cursors are closed."
+  - 8.1.6 到 26ai 以及日文 26ai 指南中这两句相同。8.0.3、8.0.5 和 8.1.5 写作 "MODE={ANSI|ANSI14}, closes all explicit cursors"。
+  - Developer's Guide to the Oracle Precompilers，Release 26，G44321-01：6.7.47 MODE（ZZPRE-GUID-6D682FBD）说 "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)"。4.4.4 Closing a Cursor（ZZPRE-GUID-9ABBDACE）说 "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors"，7.5（ZZPRE-GUID-73E5DA28）对 ROLLBACK 也这样说。7.4（ZZPRE-GUID-A4B199D5）的 COMMIT 一条写作 "when MODE={ANSI13|ORACLE}, closes all explicit cursors"。紧接的一句说的正相反，1.8 中同一条写的是 "MODE={ANSI|ANSI14}"，所以这一条是笔误。
+  - Programmer's Guide to the Oracle Precompilers 1.8（A42525-1，1997）写于 CLOSE_ON_COMMIT 出现之前，在 ch04（Closing a Cursor）、ch06（MODE）和 ch07（COMMIT、ROLLBACK）中说法相同。
+  - Pro\*COBOL 8.0.3 和 8.0.5 中 CLOSE_ON_COMMIT 的用法说明写着 "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)"。8.1.5 到 10.2 的括号里写作 "When MODE=ORACLE"。11.1 起这句被删除。
+- **只关闭 FOR UPDATE 和 CURRENT OF 的游标**：
+  - 14.3.2 Macro and Micro Options（LNPCB-GUID-B8F5D2F9），Table 14-1（19c 14-4）："MODE=ANSI14 | ANSI13 | ISO14 | ISO13" 一行设定 CLOSE_ON_COMMIT=NO、DECLARE_SECTION=YES 和 END_OF_FETCH=100。日文 26ai 的表相同，8.0.5 起各版指南的这张表（8.0.5 中为 Table 7-1）也相同。
+  - CLOSE_ON_COMMIT=NO 的含义：14.8.6 CLOSE_ON_COMMIT（LNPCB-GUID-839B1E64，19c 14-14）说 "When CLOSE_ON_COMMIT=NO (when MODE=ORACLE), issuing a COMMIT or ROLLBACK will close only cursors that are declared using the FOR UPDATE clause or are referenced in a CURRENT OF clause"。5.5.4 Closing a Cursor（LNPCB-GUID-7EFA839A）说法相同。
+- **为什么哪一方都不胜出**：
+  - 8.0 起每一版指南的同一版次里两种说法并存，所以“较新的手册优先”的规则无法裁定。
+  - 只有当 MODE=ANSI14 在微选项之外另行关闭游标时，两种说法才能同时成立。8.0.3 的 CLOSE_ON_COMMIT 说明提到 "the existing behavior which is associated with the MODE option"。但对 MODE=ANSI，指南说 CLOSE_ON_COMMIT=NO 会让游标保持打开（5.5.1 Declaring a Cursor，LNPCB-GUID-925C6FC9："Setting CLOSE_ON_COMMIT=NO when MODE=ANSI results in performance improvement"）。可见在那里 MODE 并不在微选项之外关闭游标，而没有页面说 ANSI14 不同。
+  - 14.8.6 和 5.5.4 把 NO 与 MODE=ORACLE、YES 与 MODE=ANSI 对应起来，没有提到 ANSI14。
+  - SQL-02114（Database Error Messages 19 和 21）只就 CLOSE 一个已关闭的游标提到 MODE={ANSI|ANSI14}，没有说 COMMIT 关闭什么。
+  - Pro\*C/C++ 没有 MODE=ANSI14：Pro\*C 9.2 的 Table 10-1 只列出 ANSI 和 ORACLE。
+  - 无法实测。这一行为在预编译器的运行时（SQLLIB）中，不在数据库里，而 Pro\*C 不是允许的来源。
+- **查找范围**：`reference/oracle/` 中的指南、docs.oracle.com、Yahoo! JAPAN、Bing 和 WebSearch。Google 和 DuckDuckGo 出现了验证，没有通过。见 [README.md](README.md#procobol-ansi14-close-on-commit-t0574)。

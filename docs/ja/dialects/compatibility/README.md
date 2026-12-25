@@ -238,7 +238,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 | | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../../../reference/README.md)、日本語版とリリース・ノートも |
 | | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
 | | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../../../reference/README.md)、リリース・ノートも |
-| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../../../reference/README.md)、日本語版も |
+| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../../../reference/README.md)、日本語版も。MODE=ANSI14 で COMMIT と ROLLBACK が何を閉じるかについて、Oracle プリコンパイラ開発者ガイド 26 の 3 章も読んだ（[証拠](../../evidence/sql.md#procobol-ansi14-close-on-commit-t0574)） |
 | Micro Focus の COBSQL（`PREPROCESS(cobsql)`） | Visual COBOL と Enterprise Developer 3.0 から 12.0 | Pro\*COBOL と同じ | Pro\*COBOL と同じ | Pro\*COBOL と同じ | ◐ END-C と ENDP の間のオプションで Pro\*COBOL として実行 (qfm1742952511753)。拒否：USAGE COMP、COMP-4、BINARY の項目 (fcx1742952535182, wsr1742952511382)、NOMAKESYN と KEEPCOMP (vue1742952535100)、SQLCA、ORACA、SQLDA のバイト、[COBSQL](#cobsql-of-micro-focus) に挙げたもの | ✔ Visual COBOL 12.0 のページ（[reference](../../../../reference/README.md)） |
 
 ¹⁴ 構文と実行する内容は 10.2 の Programmer's Guide に従い、文書が引くページ（G）はこの本のものです。それが不明確か何も述べていないところでは、ほかの版を読み、[input.md](../../using/input/README.md) がその箇所ごとにどれを読んだかを記しています：たとえば疑似型、`WHENEVER ... DO CALL`、26 の構文図に従う `COMMIT ... RELEASE` です。Precompilers 1.8 はそうした箇所でだけ読みました。

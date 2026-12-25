@@ -1312,3 +1312,41 @@ Other places (2026-12-25):
 - amc.rocketsoftware.co.jp `support/manuals.asp`: 37 manual sets (ED21 to ED110, VC23U2 to VC110, NE, NE40 to NE51, SE, SE22, SE40, SE40SP2, SE50, SE51), all in `reference/micro-focus/`; `manuals/SE40SP2/dbembe.htm` and `dbescl.htm` are 404.
 - www.microfocus.com `documentation/reuze/60d/dbesql.htm` (REUZE Developer 6.0d, OpenESQL): 200; the same text as the Server Express book on SCROLLOPTION and CONCURRENCY, nothing on DESCRIBE BIND VARIABLES or the ODBC cursor name.
 - Wayback CDX: `community.microfocus.com/t5/Visual-COBOL-Knowledge-Base/*` 85 URLs, one on DESCRIBE (above); `community.microfocus.com/cobol/visualcobol/w/knowledge_base/*` "Temporarily Offline"; `portal.microfocus.com/s/article/*` 25,462 URLs whose names are numbers, not searchable by word.
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL: COMMIT and ROLLBACK under MODE=ANSI14 without CLOSE_ON_COMMIT (T0574, 2026-12-25)
+
+No page settles whether a COMMIT or ROLLBACK closes all explicit cursors under MODE=ANSI14 without CLOSE_ON_COMMIT. The conclusion and the quotations are in [sql.md](sql.md#procobol-ansi14-close-on-commit-t0574). One guide was new: the Developer's Guide to the Oracle Precompilers, Release 26. It sides with chapter 3 of the Pro\*COBOL guide and does not mention Table 14-1.
+
+Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
+
+- Pro\*COBOL guides 8.0.3 (HTML), 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26 (`CLOSE_ON_COMMIT`, `ANSI14`, "all explicit cursors", "remain open across"): each from 8.0 on has both sides (chapter 3 against the macro table).
+- The Japanese 26ai guide (`database-concepts.html`, `precompiler-options.html`, `embedded-SQL.html`): the same as the English.
+- Release notes 12.1, 12.2, 18, 19, 21 and 23 (en), 12.1 to 20 (ja), and the READMEs of 8.0.5, 10.1 and 11.1: nothing on CLOSE_ON_COMMIT or ANSI14.
+- Programmer's Guide to the Oracle Precompilers 1.8 (1997): ANSI|ANSI14 close all, in ch04, ch06 and ch07. Table 6-4 has only a MODE=ANSI column ("all explicit"). Its footnote 1 is missing from the copy.
+- Pro\*COBOL 1.8 supplement: nothing on COMMIT under ANSI14.
+- Pro\*C 9.2 options (`pc_10opt.htm`): Pro\*C has no ANSI14.
+
+Fetched (curl, 2026-12-25), kept in `reference/oracle/precompilers-26-developers-guide/`:
+
+- `docs.oracle.com/en/database/oracle/oracle-database/{26,23,21,19}/zzpre/running-Oracle-precompilers.html`: 200. 26 and 23 are identical. 26 has 6.7.6 CLOSE_ON_COMMIT, 6.7.47 MODE and Table 6-4, and no macro table.
+- `…/26/zzpre/defining-controlling-transactions.html` (7.4, 7.5) and `…/26/zzpre/using-embedded-SQL.html` (4.4.4): 200.
+- `…/26/zzpre/performance-tuning.html`, `embedded-SQL-commands-and-directives.html`, `changes-this-release.html`, `new-features.html`: 200, nothing on ANSI14 or CLOSE_ON_COMMIT.
+- `docs.oracle.com/database/122/LNPCB/precompiler-options.htm`: 200. Table 14-1 gives CLOSE_ON_COMMIT=NO for ANSI14. A WebSearch summary had claimed YES, which was a misreading.
+- `www.amc.rocketsoftware.co.jp/manuals/VC60/VS2019/BKDBDBCURSS007.html` (COBSQL, closing a cursor): it refers to the Oracle guide for MODE and does not say what COMMIT closes.
+- `forums.oracle.com/ords/apexds/post/pro-cobol-cursor-position-holding-2720`: ECONNRESET with WebFetch and 403 in the browser. A forum is no evidence anyway.
+
+WebSearch: `"MODE=ANSI14" "CLOSE_ON_COMMIT"` (Micro Focus OpenESQL, SQL Server, Teradata, nothing of Oracle), `Pro*COBOL ANSI14 commit closes cursors CLOSE_ON_COMMIT default` (extended; the guides already held), `Pro*COBOL MODE=ANSI14 cursor remains open after COMMIT ORA-01002 fetch out of sequence` (guides held, mirrors of them, the forum thread above).
+
+Browser (Playwright MCP, headless Chromium, 2026-12-25):
+
+- Google: `/sorry/` (HTTP 429) at the first query, `"ANSI14" "CLOSE_ON_COMMIT"`. Not bypassed.
+- DuckDuckGo: image challenge on both `html.duckduckgo.com` and `duckduckgo.com`. Not passed.
+- Bing: `"ANSI14" "CLOSE_ON_COMMIT"`, `"Pro*COBOL" "ANSI14" commit cursors closed` and `MODE=ANSI14 CLOSE_ON_COMMIT site:docs.oracle.com` gave unrelated pages (dictionaries, health). The zh-CN market gave no results for `Pro*COBOL ANSI14 COMMIT 游标 关闭 CLOSE_ON_COMMIT`.
+- Yahoo! JAPAN: works.
+  - `"ANSI14" "CLOSE_ON_COMMIT"`: the guides held (26 options and concepts in Japanese, 10.2 at comp.nus.edu.sg, 9.2 Japanese PDF J06298-01), and the Japanese Precompilers guide 12.1 and 18 (`cd/E57425_01/121/ZZPRE`, `cd/E96517_01/zzpre`), which led to the English 26.
+  - `Pro*COBOL ANSI14 COMMIT カーソル クローズ`: the guides held, Pro\*C/C++ 「COMMIT文の使用」 (MODE=ANSI only), the AMC COBSQL page above, and blogs and Q&A sites, which are no evidence.
+  - `ANSI14 游标 提交 Pro*COBOL`: the guides held (9.0.1 Japanese PDF), and unrelated pages.
+
+Ruled out: the challenges of Google and DuckDuckGo were not bypassed. Forum and blog posts are not owner-published manuals. Measuring on Oracle Database Free cannot answer, as the behaviour is in SQLLIB.

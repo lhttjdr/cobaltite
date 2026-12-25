@@ -870,3 +870,28 @@ OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus
 - **ドライバーが複数のオプションを持つときの SCROLL と OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）は OpenESQL がドライバーの持つオプションを選ぶと言うが、どれかは述べない。一つならそれを取り、複数またはゼロならカーソルを拒否する。
 - **kind = "sqlserver" で RO_CURSOR のない読み取り専用カーソル**：BEHAVIOR（HRDBRHSQLO08）の既定値は「FORWARD or IC_FH」で、RO_CURSOR（BKDBDBESQL08F004）は MARS のある接続では IC_FH が FORWARD になると言う。接続が MARS を持つかは入力の記述にないため、FORWARD とはせずカーソルを拒否する。
 - **設定した属性をそのまま保たないドライバー**（設定後に読み戻す）：OpenESQL が OPEN を失敗させるか、変わった属性のまま進むかはどのページも述べない。拒否する。
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL：CLOSE_ON_COMMIT を指定しない MODE=ANSI14 で COMMIT と ROLLBACK が何を閉じるか（T0574、2026-12-25）
+
+決着していない：8.0 から 26ai までのどの Pro\*COBOL ガイドでも Oracle のページどうしが食い違い、それを調停するページもない。MODE=ANSI14（または ISO14）で CLOSE_ON_COMMIT を指定しないとき、COMMIT や ROLLBACK は WITH HOLD で宣言していない明示カーソルをすべて閉じるのかもしれないし、FOR UPDATE と CURRENT OF のカーソルだけを閉じるのかもしれない。どちらかを定めるマニュアルはないので、未規定の動作の登録簿に載せるべき点である（既定では拒否）。MODE=ANSI（すべて閉じる）と、MODE=ANSI13 および ORACLE（FOR UPDATE と CURRENT OF だけ）には疑いがない。
+
+- **明示カーソルをすべて閉じる**（Pro\*COBOL Developer's Guide 26ai、G44201-03。括弧内は 19c E96466-02 のページ）：
+  - 3.6 Using the COMMIT Statement（LNPCB-GUID-F6D78EC6、19c 3-11）："If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed." 続けて："When MODE={ANSI13 | ORACLE}, explicit cursors not referenced in a CURRENT OF clause remain open across commits."
+  - 3.7 Using the ROLLBACK Statement（LNPCB-GUID-C323E4D2、19c 3-13）："If MODE={ANSI | ANSI14}, then all explicit cursors are closed."
+  - 8.1.6 から 26ai まで、および日本語版 26ai ガイドでこの 2 文は同じ。8.0.3、8.0.5、8.1.5 は "MODE={ANSI|ANSI14}, closes all explicit cursors"。
+  - Developer's Guide to the Oracle Precompilers、Release 26、G44321-01：6.7.47 MODE（ZZPRE-GUID-6D682FBD）は "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)" と言う。4.4.4 Closing a Cursor（ZZPRE-GUID-9ABBDACE）は "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors" と言い、7.5（ZZPRE-GUID-73E5DA28）も ROLLBACK について同じことを言う。7.4（ZZPRE-GUID-A4B199D5）の COMMIT の項目は "when MODE={ANSI13|ORACLE}, closes all explicit cursors" となっている。すぐ後の文はその逆を言い、1.8 の同じ項目は "MODE={ANSI|ANSI14}" なので、この項目は誤記である。
+  - Programmer's Guide to the Oracle Precompilers 1.8（A42525-1、1997）は CLOSE_ON_COMMIT ができる前に書かれ、ch04（Closing a Cursor）、ch06（MODE）、ch07（COMMIT、ROLLBACK）で同じことを言う。
+  - Pro\*COBOL 8.0.3 と 8.0.5 の CLOSE_ON_COMMIT の使用上の注意は "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)" と言う。8.1.5 から 10.2 では括弧内が "When MODE=ORACLE" になり、11.1 以降この文はない。
+- **FOR UPDATE と CURRENT OF のカーソルだけを閉じる**：
+  - 14.3.2 Macro and Micro Options（LNPCB-GUID-B8F5D2F9）、Table 14-1（19c 14-4）：行 "MODE=ANSI14 | ANSI13 | ISO14 | ISO13" は CLOSE_ON_COMMIT=NO、DECLARE_SECTION=YES、END_OF_FETCH=100 を設定する。日本語版 26ai の表も、8.0.5 以降の各ガイドの表（8.0.5 では Table 7-1）も同じ。
+  - CLOSE_ON_COMMIT=NO の意味：14.8.6 CLOSE_ON_COMMIT（LNPCB-GUID-839B1E64、19c 14-14）は "When CLOSE_ON_COMMIT=NO (when MODE=ORACLE), issuing a COMMIT or ROLLBACK will close only cursors that are declared using the FOR UPDATE clause or are referenced in a CURRENT OF clause" と言う。5.5.4 Closing a Cursor（LNPCB-GUID-7EFA839A）も同じ。
+- **どちらも優先しない理由**：
+  - 8.0 以降どのガイドでも同じ版に両方が載っているので、新しいマニュアルを優先するという規則では決まらない。
+  - 両方が成り立つのは、MODE=ANSI14 がマイクロ・オプションとは別にカーソルを閉じる場合だけである。8.0.3 の CLOSE_ON_COMMIT の注意は "the existing behavior which is associated with the MODE option" に触れている。しかし MODE=ANSI について、ガイドは CLOSE_ON_COMMIT=NO でカーソルが開いたままになると言う（5.5.1 Declaring a Cursor、LNPCB-GUID-925C6FC9："Setting CLOSE_ON_COMMIT=NO when MODE=ANSI results in performance improvement"）。つまりそこでは MODE はマイクロ・オプションとは別にカーソルを閉じない。ANSI14 が違うと言うページはない。
+  - 14.8.6 と 5.5.4 は NO を MODE=ORACLE に、YES を MODE=ANSI に結び付け、ANSI14 には触れない。
+  - SQL-02114（Database Error Messages 19 と 21）が MODE={ANSI|ANSI14} を挙げるのは、閉じたカーソルの CLOSE についてだけである。COMMIT が何を閉じるかは言わない。
+  - Pro\*C/C++ には MODE=ANSI14 がない：Pro\*C 9.2 の Table 10-1 は ANSI と ORACLE だけを挙げる。
+  - 実測できない。この動作はデータベースではなくプリコンパイラのランタイム（SQLLIB）にあり、Pro\*C は認められた情報源ではない。
+- **探した範囲**：`reference/oracle/` のガイド、docs.oracle.com、Yahoo! JAPAN、Bing、WebSearch。Google と DuckDuckGo は認証が出て、通過しなかった。[README.md](README.md#procobol-ansi14-close-on-commit-t0574) を参照。
