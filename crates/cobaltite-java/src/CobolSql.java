@@ -8282,6 +8282,12 @@ final class CobolSql {
                     m.notKnown(p, why);
                 }
             }
+            // SQLERRD(1), (2), (4) and (6) of Pro*COBOL: 0 where USQ057 is accepted, as in `tell`.
+            if (program.uses.reserved) {
+                for (Place p : area.reserved) {
+                    setPlace(p, whole(0));
+                }
+            }
             for (Host h0 : s.into) {
                 long count = h0.occurs == null ? 1 : h0.occurs;
                 for (long n = 1; n <= count; n++) {

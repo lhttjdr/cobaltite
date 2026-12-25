@@ -3702,6 +3702,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for p in area.code.iter().chain(&area.state).chain(&area.count).chain(&area.total).chain(&area.warnings).chain(message).chain(own) {
             self.m.not_known(p, &why)?;
         }
+        // SQLERRD(1), (2), (4) and (6) of Pro*COBOL: 0 where USQ057 is accepted, whatever the statement did, as in `tell`.
+        if self.program.uses.reserved {
+            for p in &area.reserved {
+                self.set_place(p, &Value::Number(Decimal::new(0, 0)))?;
+            }
+        }
         for h in &s.into {
             for n in 1..=h.occurs.unwrap_or(1) {
                 let h = if h.occurs.is_some() { h.occurrence(n) } else { h.clone() };

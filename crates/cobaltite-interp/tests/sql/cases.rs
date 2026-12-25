@@ -3703,6 +3703,26 @@ fn sqlerrd_reserved_for_future_use_usq057() {
     assert_eq!((out.as_str(), result), ("B    +0000000000\n", Ok(0)));
     let errors = lowered_with(&fetched, Some(OracleOptions::default())).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("looks at SQLERRD(2)") && !e.contains("Db2")), "{errors:?}");
+    // The same FETCH LAST and FETCH NEXT beyond the end taken from the rows of the OPEN, without an answer of their own
+    // (Programmer's Guide 23, 5.6.1.3): 0 as well, not USQ029 of Db2.
+    let from_rows = source(
+        "SQL{DECLARE C1 SCROLL CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. MOVE 7 TO SQLERRD(2).
+        SQL{FETCH LAST C1 INTO :NAME}. DISPLAY NAME SQLERRD(2). MOVE 7 TO SQLERRD(2). SQL{FETCH ABSOLUTE 1 C1 INTO :NAME}. DISPLAY NAME SQLERRD(2).",
+    );
+    let (out, result, _) = with_unspecified("USQ057=unguaranteed", || outcome_for(&answer("SELECT NAME FROM CUST", "rows = [['A'], ['B']]"), &from_rows, true));
+    assert_eq!((out.as_str(), result), ("B    +0000000000\nA    +0000000000\n", Ok(0)));
+    // The warning of the point goes with the program, which `run` prints (apps/cobaltite-cli/src/run.rs).
+    let programs = with_unspecified("USQ057=unguaranteed", || lowered_with(&from_rows, Some(OracleOptions::default()))).unwrap();
+    let notices: Vec<&str> = programs[0].unspecified_notices.iter().filter(|n| n.code == "USQ057").map(|n| n.text.as_str()).collect();
+    assert!(notices.len() == 1 && notices[0].contains("zero is used, which no manual guarantees") && notices[0].contains("8.3.4.5"), "{notices:?}");
+    // After a statement of which only part of the text is known, they have 0 too, while SQLCODE is not known.
+    let partly = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SQLCA. 05 SQLCODE PIC S9(9) COMP-5.
+        05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70). 05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+        05 SQLWARN. 10 SQLWARN0 PIC X. 05 SQLEXT. 10 SQLSTATE PIC X(5).\n01 Q PIC X(60).
+LINKAGE SECTION.\n01 W PIC X(10).\nPROCEDURE DIVISION USING W.
+MOVE 7 TO SQLERRD(2). MOVE 'DELETE FROM T WHERE ' TO Q. MOVE W TO Q(21:10). EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC. DISPLAY SQLERRD(2).\n";
+    let (out, result, _) = with_unspecified("USQ057=unguaranteed", || outcome_with("other-sql = { sqlcode = 0 }", partly, Some(OracleOptions::default())));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 }
 
 /// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.
