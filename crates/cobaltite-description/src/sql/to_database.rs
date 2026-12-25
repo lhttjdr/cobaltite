@@ -1067,7 +1067,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         character_set: None,
                         national: Some(national),
                     };
-                    columns.push(crate::Column { name, name_chars: back.bytes.then(|| d.name.clone()), kind: 0, length: 0, ccsid: None, oracle: Some(oracle) });
+                    columns.push(crate::Column { name, name_chars: back.bytes.then(|| d.name.clone()), kind: 0, length: 0, precision_scale: None, ccsid: None, oracle: Some(oracle) });
                 }
                 let mut a = Answer::of_database(None, Vec::new(), Ending::default());
                 a.columns = Some(columns);

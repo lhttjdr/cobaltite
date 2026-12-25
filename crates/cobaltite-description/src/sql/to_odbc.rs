@@ -54,9 +54,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.at.is_some() {
             return refuse("AT");
         }
-        if s.describes.is_some() {
-            return refuse("an SQLDA");
-        }
         if s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some()) {
             return refuse("host tables");
         }
@@ -229,7 +226,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let key = format!("{} {name}", self.program.source);
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let prepared = db.prepare(&key, dynamic).map(|(c, _)| c);
-                self.called(s, prepared, None)
+                // PREPARE INTO is PREPARE and DESCRIBE (HRDBRHESQL0C, BKDBDBDATAS022).
+                if prepared.is_err() || s.describes.is_none() {
+                    return self.called(s, prepared, None);
+                }
+                let columns = self.sqlda_columns(s, &key)?;
+                let mut answer = self.called(s, prepared, None)?;
+                answer.columns = Some(columns);
+                Ok(answer)
+            }
+            // DESCRIBE: "the data types, lengths and column names" of the result set of the prepared
+            // statement (DESCRIBE, HRDBRHESQL0C of Visual COBOL 11.0), which SQLDescribeCol gives.
+            // The forms with SELECT LIST FOR and BIND VARIABLES FOR are refused before the program
+            // runs (`what_open_esql_still_refuses` of cobaltite-interp).
+            SqlAction::Describe { name } => {
+                let key = format!("{} {name}", self.program.source);
+                if self.session.odbc.as_deref().and_then(|db| db.prepared(&key)).is_none() {
+                    return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
+                }
+                let columns = self.sqlda_columns(s, &key)?;
+                let mut answer = Answer::of_database(None, Vec::new(), Ending::default());
+                answer.columns = Some(columns);
+                Ok(answer)
             }
             // EXECUTE IMMEDIATE: SQLExecDirect; "any results returned from this statement are
             // discarded ... If any rows are returned, SQLCODE is set to +1" (ezh1742952515167 of
@@ -507,6 +525,75 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Ok((no_data, rows)) if !changes || !no_data && rows.is_some_and(|n| n > 0) => self.odbc().changed(),
             _ => {}
         }
+    }
+
+    /// The columns which DESCRIBE, and PREPARE INTO, put into the SQLDA for the statement prepared
+    /// as `key` ([`odbc::sqlvar_of`]). Refused before the SQLDA is touched: a column type which is
+    /// not done yet; what the pages leave open of SQLTYPE and SQLLEN, the point USQ074; a date, a
+    /// time or a timestamp when neither BEHAVIOR nor DESCRIBEDTCHAR or DESCRIBEDTREC is given, the
+    /// point USQ075, as DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) say that the
+    /// records are the default, while BEHAVIOR=OPTIMIZED, the default of BEHAVIOR (HRDBRHSQLO08),
+    /// sets DESCRIBEDTCHAR (GUID-158F8CE2); accepted, they are the records.
+    fn sqlda_columns(&self, s: &Sql<M::Place>, key: &str) -> Done<Vec<crate::Column>> {
+        let text = short(&s.text);
+        let db = self.session.odbc.as_deref().expect("it is opened");
+        let described = match db.described(key) {
+            Ok(d) => d,
+            Err(OdbcError::Refused(why)) => return wrong(format!("not supported: {why}: {text}")),
+            // SQLDescribeCol of a statement which SQLPrepare took: no driver here fails it, so no test
+            // reaches this.
+            Err(OdbcError::Driver(d)) => {
+                let why = d.first().map_or("without a diagnostic record".to_string(), |d| format!("with SQLSTATE {}, {}", d.state, d.message));
+                return wrong(format!("not supported with a database through ODBC yet: DESCRIBE which SQLDescribeCol of the driver refused ({why}): {text}"));
+            }
+        };
+        let o = s.open_esql.unwrap_or_default();
+        let is_datetime = |c: &odbc::Described| matches!(c.sql_type, 91 | 9 | 92 | 10 | 93 | 11);
+        let dt_char = match o.describe_dt_char {
+            Some(dt_char) => dt_char,
+            None if described.iter().any(is_datetime) => {
+                let place = format!(
+                    "not supported: DESCRIBE of a date, a time or a timestamp without BEHAVIOR, DESCRIBEDTCHAR or DESCRIBEDTREC, as DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) give the records as the default, while BEHAVIOR=OPTIMIZED, the default of BEHAVIOR (HRDBRHSQLO08), sets DESCRIBEDTCHAR (GUID-158F8CE2): {text}"
+                );
+                match self.decide("USQ075") {
+                    Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                    decision => return wrong(refused_at(decision, place)),
+                }
+                false
+            }
+            None => false,
+        };
+        let mut sqlvars = Vec::new();
+        for c in &described {
+            sqlvars.push(odbc::sqlvar_of(c, dt_char, o.describe_varchar49).or_else(|why| wrong(format!("{why}: {text}")))?);
+        }
+        let mut open: Vec<&str> = sqlvars.iter().flat_map(|v| v.open.iter().map(String::as_str)).collect();
+        open.sort_unstable();
+        open.dedup();
+        if !open.is_empty() {
+            let place = format!(
+                "not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE and SQLLEN ({}), as the SQLDA (HRDBRHESQL18), DESCRIBE (HRDBRHESQL0C) and the DESCRIBE statement (BKDBDBDATAS022) give only some of them: {text}",
+                open.join("; ")
+            );
+            match self.decide("USQ074") {
+                Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                decision => return wrong(refused_at(decision, place)),
+            }
+        }
+        Ok(described
+            .iter()
+            .zip(sqlvars)
+            .enumerate()
+            .map(|(i, (c, v))| crate::Column {
+                name: odbc::sqlname_of(c, i + 1),
+                name_chars: None,
+                kind: v.sqltype,
+                length: v.sqllen,
+                precision_scale: v.precision_scale,
+                ccsid: None,
+                oracle: None,
+            })
+            .collect())
     }
 
     /// A PIC X(n) host variable, of fixed length: an item of characters which is not PIC N.

@@ -698,6 +698,12 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - DECLARE CURSOR (HRDBRHESQL08): only a cursor declared `AT db_name` switches to its connection for the statements which refer to it.
   - SET CONNECTION (HRDBRHESQL0W), CONNECT (bcj1764777205979): which connection is current, nothing about prepared statements.
   - `dbdyna.htm` of Server Express 4.0 SP2 and 5.1 WrapPack 2: nothing either.
+- **`USQ074` and `USQ075`, searched in T0529 (2026-12-25)**: which SQLTYPE and SQLLEN DESCRIBE of OpenESQL puts for each column type, and the default for dates and times. The pages give the values of SQLTYPE by name and SQLLEN only in part; they disagree on the default of dates.
+  - SQLDA データ構造体 (HRDBRHESQL18 of Visual COBOL and Enterprise Developer 10.0 and 11.0, Japanese; fnw1742952544182 of 12.0): the SQLDA, the values of SQLTYPE (ESQL-CHAR 452 to ESQL-PICX-VARYING 1208), SQLLEN "the length of the value", for DECIMAL precision in the first byte and scale in the second, SQLNAMEC the position of a derived column.
+  - DESCRIBE (HRDBRHESQL0C): by default DATE-RECORD, TIME-RECORD and TIMESTAMP-RECORD; with BEHAVIOR=OPTIMIZED strings; "most drivers do not fully implement" DESCRIBE BIND VARIABLES.
+  - DESCRIBE 文 (BKDBDBDATAS022, fetched from amc.rocketsoftware.co.jp/manuals/ED110/Eclipse/): "the return value of DESCRIBE depends on the data source", generally COMP-3 for NUMERIC and DECIMAL and COMP-5 for integers, SQLLEN "1, 2, 4, or 18" for integers; BKDBDBDATAS019 to BKDBDBDATAS021: PREPARE INTO, FETCH, OPEN and EXECUTE with an SQLDA.
+  - DESCRIBEDTCHAR (GUID-158F8CE2: "BEHAVIOR=OPTIMIZED automatically sets DESCRIBEDTCHAR"), DESCRIBEDTREC (GUID-D9FDAD96: default DESCRIBEDTREC), DESCRIBEVARCHAR49 (GUID-AE7E4012), DESCRIBEVARCHARPICX (GUID-56744C9F: default); BEHAVIOR (HRDBRHSQLO08: default BEHAVIOR=OPTIMIZED, MAINFRAME the same).
+  - Not found: SQLLEN of BIGINT other than "18", of dates and times, of floating-point, long and Unicode columns, and whether the W types of ODBC reach OpenESQL as such.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 
