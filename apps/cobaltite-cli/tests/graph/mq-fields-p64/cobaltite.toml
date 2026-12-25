@@ -1,0 +1,7 @@
+[project]
+name = "mq-fields-p64"
+sources = ["src"]
+
+[source]
+format = "fixed"
+dialect = "mf"

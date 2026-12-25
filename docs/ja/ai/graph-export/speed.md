@@ -4,7 +4,7 @@
 
 この文書は英語版 [`docs/ai/graph-export/speed.md`](../../../ai/graph-export/speed.md) の翻訳です。正式なのは英語版です。
 
-[グラフ出力：制御フローとデータフローの JSON lines（形式 14）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
+[グラフ出力：制御フローとデータフローの JSON lines（形式 15）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
 
 ## 圧縮と速度
 

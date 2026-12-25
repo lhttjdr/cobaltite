@@ -1,0 +1,6 @@
+[project]
+name = "mq-options"
+sources = ["src"]
+
+[source]
+format = "free"

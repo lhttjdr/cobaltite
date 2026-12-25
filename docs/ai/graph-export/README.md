@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 14)
+# Graph export: control flow and data flow as JSON lines (format 15)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 14 (2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 15 (2026-12-26: format 14 with the fields of the structures of IBM MQ told apart past the pointers and in the option structures, `mq_version` and `implicit: true` on the uses of fields, and `CALL 'MQCTL'` calling `routine:MQCTL` instead of a program not found, [IBM MQ](#ibm-mq); format 14, 2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -272,7 +272,7 @@ A `Statement` whose `text` has a character with another code in the source than 
 | `HAS_PART` | DataItem | DataItem | `order` | the program |
 | `REDEFINES` | DataItem | DataItem | | the program |
 | `OVERLAPS` | DataItem | DataItem | | the program |
-| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`, `length`, `any`), `implicit`, `mq_parameters` ([IBM MQ](#ibm-mq)) | the program |
+| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`, `length`, `any`), `implicit`, `mq_parameters`, `mq_version` ([IBM MQ](#ibm-mq)) | the program |
 | `DEFINES_INTO` | Statement (a write) | Definitions | | the program |
 | `REACHES` | Definitions | Statement (a read) | | the program |
 | `READS`, `WRITES` | Statement | FileDescription, Table, Column, Container | `host` (the ids of the host variables), `into`, `from` | the program |
@@ -529,18 +529,65 @@ as the parameter's direction says.
   `REACHES` shows the MOVE that gave it a value. The argument passed as ObjDesc (MQOPEN, MQPUT1)
   is used as a whole (input/output), and each item in it that lies inside one field of MQOD is
   used as that field: `access` from the field's direction, `mq_parameters` `ObjDesc.<field>`.
-  - The fields are StrucId to ResponseRecOffset, at the offsets the COBOL declaration
-    (q098100_) gives them: ObjectName is bytes 12-59.
+  - The fields are all of MQOD version 4, at the offsets the COBOL declaration (q098100_) gives
+    them, each after the last (no SYNCHRONIZED, so no slack bytes): ObjectName is bytes 12-59.
+  - From ObjectRecPtr on the offsets depend on the size of a POINTER. The pages give no one size
+    (MQOD_CURRENT_LENGTH "value differs by platform or version"; a pointer is 4 bytes in 32-bit
+    and 8 in 64-bit applications). The copybook declares those fields POINTER, so they are as
+    long as a POINTER of the program: 4 in the dialect IBM, 8 with P64 of Micro Focus. An
+    MQCHARV (ObjectString, SelectionString, ResObjectString) is a POINTER and 16 bytes (q094690_).
+  - Where the storage rules give no size of a POINTER (none of the built-in ones; a rule file of
+    your own without `storage.address`), a group with a POINTER in it has no length. No field of
+    such a structure is then told apart, those before the POINTER neither; only the edge of the
+    argument as a whole is there. A structure without POINTERs, such as MQDMHO, is still split.
+  - At a version whose storage rules are not known, such as MF:3.0
+    ([Storage rules not known](#storage-rules-not-known)), the fields are told apart with the
+    built-in rules of the dialect, so with POINTERs of 4 bytes, though the items have no `offset`.
+  - A program may declare the pointer fields as byte strings (MQCHARV, q094690_, p. 238: `COPY
+    CMQCHRVV REPLACING POINTER BY ==BINARY PIC S9(9)==`). From the first POINTER on, the fields
+    are told apart only while an item of the argument lies exactly where each pointer, or each
+    whole MQCHARV, is expected. With byte strings of another length, such as those 4 bytes with
+    P64, no field from the first pointer on is told apart.
   - Their directions are those of "Field details for MQOD" (q098105_): KnownDestCount,
-    UnknownDestCount and InvalidDestCount are output, the others input.
+    UnknownDestCount, InvalidDestCount, ResolvedQName, ResolvedQMgrName, ResObjectString and
+    ResolvedType are output, the others input. The page calls three of them neither input nor
+    output; their direction is inferred from its wording (pp. 451-452): SelectionString ("If
+    SelectionString is provided"), ResObjectString ("will not be returned, but the length will be
+    returned") and ResolvedType ("the type of the resolved (base) object being opened").
+  - An MQCHARV that is output (ResObjectString; ObjectString and SubName of MQSTS) returns its
+    string into a buffer which the caller describes in the MQCHARV (q094690_, p. 240). Its members
+    have their own access: VSPtr, VSOffset and VSBufSize ("must be initialised with the length of
+    the buffer provided") `read`, VSLength `write`, VSCCSID `update` (the pages do not say
+    whether the call reads the caller's or returns its own), and the whole MQCHARV `update`. So
+    `MOVE 100 TO MQOD-RESOBJECTSTRING-VSBUFSIZE` reaches the MQOPEN.
   - ObjectName and ObjectQMgrName are input/output on MQOPEN "when ObjectName is the name of a
     model queue". The source does not tell that, so on MQOPEN they are `update`; on MQPUT1
     `read`.
+  - `mq_version`: the field table says "The remaining fields are ignored if Version is less than"
+    2 (from RecsPresent), 3 (from AlternateSecurityId) and 4 (from ObjectString). The edge of such
+    a field has `mq_version`, the least Version at which the call uses it; a version-1 MQOD ends
+    at byte 168. The value of the Version field is data, which the graph does not follow, so the
+    edge is there and says when it holds; a field of version 1 has no `mq_version`.
+  - `implicit: true`: the CALL names the argument, not the items in it, as for the other
+    implicit uses. The edge of the argument itself is not implicit.
   - `REACHES` follows the fields the call reads: the MOVE to ObjectName reaches the MQOPEN under
     ObjectName. The writes of the call are those of the argument as a whole.
-  - Not told apart: the fields from ObjectRecPtr on, whose offsets depend on the size of a
-    POINTER, which the pages do not give, and an item across two fields, such as the group of
-    all.
+  - Not told apart: an item across two fields, such as the group of all.
+- The option structures of seven calls are split in the same way, from their COBOL declaration
+  and field details (IBM MQ 9.4 Developing Applications Reference):
+
+  | Parameter (call) | Structure, page | Fields told apart | Not told apart, and why |
+  |---|---|---|---|
+  | ControlOpts (MQCTL) | MQCTLO q095800_, pp. 291-294 | StrucId, Version, Options (input) | Reserved ("The value must be zero"), ConnectionArea ("an input and output field to the callback function", not to MQCTL) |
+  | DltMsgHOpts (MQDLTMH) | MQDMHO q096320_, pp. 310-312 | StrucId, Version, Options (input) | none |
+  | DltPropOpts (MQDLTMP) | MQDMPO q096430_, pp. 312-315 | StrucId, Version, Options (input) | none |
+  | InqPropOpts (MQINQMP) | MQIMPO q097210_, pp. 367-376 | StrucId, Version, Options, RequestedEncoding, RequestedCCSID (input; the last two as Options speaks of their "input value", p. 371), ReturnedEncoding, ReturnedCCSID (output) | from Reserved1 on, as the COBOL declaration (p. 368) gives Reserved1 no PICTURE, ReturnedName three of the five MQCHARV fields and TypeString (MQCHAR8) PIC S9(9) BINARY |
+  | SetPropOpts (MQSETMP) | MQSMPO q100270_, pp. 555-559 | StrucId, Version, Options, ValueEncoding, ValueCCSID (input) | none |
+  | Stat (MQSTAT) | MQSTS q100520_, pp. 562-571 | StrucId, Version (input), the others (output); ObjectString, SubName (MQCHARV), OpenOptions, SubOptions with `mq_version` 2 | none |
+  | SubRqOpts (MQSUBRQ) | MQSRO q100400_, pp. 559-561 | StrucId, Version, Options (input; Options inferred from "One of the following options must be specified"), NumPubs (output) | none |
+
+  - The other structures passed to calls (MQMD, MQPMO, MQGMO, MQCNO, MQSD, MQBO, MQCBD, MQPD and
+    the others) are not split: their fields are not in these tables.
 - A program of the project with the name of a call is the target of `CALLS`, as for the other
   routines. Only `CALLS` changes: each unit is analysed without the rest of the project, so the
   statement still has `mqi`, and `USES` and `REACHES` still follow the directions of the MQI.

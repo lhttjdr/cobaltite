@@ -4,7 +4,7 @@
 
 本文是英文版 [`docs/ai/graph-export/speed.md`](../../../ai/graph-export/speed.md) 的翻译，以英文版为准。
 
-属于 [图导出：控制流与数据流的 JSON lines（格式 14）](README.md)。相关：[文档目录](../../README.md#文档目录)
+属于 [图导出：控制流与数据流的 JSON lines（格式 15）](README.md)。相关：[文档目录](../../README.md#文档目录)
 
 ## 压缩与速度
 

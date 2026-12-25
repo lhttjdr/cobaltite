@@ -332,37 +332,51 @@ fn mq_parameter(model: &Model, u: &Use) -> Option<(&'static str, crate::mq::Dire
 
 /// The items in an argument of a call of the MQI that lie in a known field of the structure it is
 /// passed as (`crate::mq::fields_passed`).
-fn mq_fields(model: &Model, owner: usize, u: &Use) -> Vec<(usize, String, crate::mq::Direction)> {
+fn mq_fields(model: &Model, owner: usize, u: &Use) -> Vec<crate::mq::FieldUse> {
     let (Some(argument), Some(caller), Some(p)) = (u.argument.filter(|_| u.access == Access::Any), model.programs.get(u.program), model.programs.get(owner)) else { return Vec::new() };
     crate::mq::fields_passed(caller, argument, p, u.item)
 }
 
+/// The `USES` of one statement and item with one access: whether all its uses are implicit, the
+/// parameters of the MQI it is passed as, and the least Version of the structure from which a
+/// call uses it where every use is of a field used only from a later Version than 1.
+struct Found {
+    implicit: bool,
+    parameters: BTreeSet<String>,
+    version: Option<u32>,
+}
+
 fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
-    // Whether all are implicit, and the parameters of the MQI they are passed as.
-    let mut found: BTreeMap<(String, String), BTreeMap<&'static str, (bool, BTreeSet<String>)>> = BTreeMap::new();
+    let mut found: BTreeMap<(String, String), BTreeMap<&'static str, Found>> = BTreeMap::new();
+    let new = || Found { implicit: true, parameters: BTreeSet::new(), version: Some(u32::MAX) };
     for (owner, u) in list {
         let Some(sid) = u.step.and_then(|s| cfg.statements.get(&s)) else { continue };
         let mq = mq_parameter(model, u);
         let how = mq.map_or_else(|| access(u), |(_, d)| d.access());
-        let entry = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(how).or_insert((true, BTreeSet::new()));
-        entry.0 &= u.implicit;
+        let entry = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(how).or_insert_with(new);
+        entry.implicit &= u.implicit;
+        entry.version = None;
         if let Some((name, _)) = mq {
-            entry.1.insert(name.to_string());
+            entry.parameters.insert(name.to_string());
         }
         // The items in a structure of the MQI passed whole that lie in one of its known fields
-        // (MQOD for ObjDesc): used as the field details give the field.
-        for (item, field, direction) in mq_fields(model, *owner, u) {
-            let entry = found.entry((sid.clone(), data_ids[*owner][item].clone())).or_default().entry(direction.access()).or_insert((true, BTreeSet::new()));
-            entry.0 &= u.implicit;
-            entry.1.insert(field);
+        // (MQOD for ObjDesc, the option structures): used as the field details give the field.
+        // The statement does not name them: implicit.
+        for f in mq_fields(model, *owner, u) {
+            let entry = found.entry((sid.clone(), data_ids[*owner][f.item].clone())).or_default().entry(f.direction.access()).or_insert_with(new);
+            entry.version = entry.version.map(|v| v.min(f.version)).filter(|v| *v > 1);
+            entry.parameters.insert(f.name);
         }
     }
     for ((sid, item), all) in found {
-        for (access, (implicit, parameters)) in &all {
+        for (access, f) in &all {
             let mut props = places.unit();
             props.insert("access".into(), json!(access));
-            props.insert("implicit".into(), json!(implicit));
-            props.insert("mq_parameters".into(), json!(parameters));
+            props.insert("implicit".into(), json!(f.implicit));
+            props.insert("mq_parameters".into(), json!(f.parameters));
+            if let Some(version) = f.version {
+                props.insert("mq_version".into(), json!(version));
+            }
             let label = if all.len() > 1 { format!("USES[{access}]") } else { "USES".to_string() };
             g.edge_as("USES", &label, ("Statement", &sid), ("DataItem", &item), props);
         }
@@ -512,9 +526,9 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         // A known field of a structure of the MQI passed whole, which the call reads: what
         // reaches the call reaches it under the item in that field too. The writes of the call
         // are those of the argument, above.
-        for (item, _, direction) in mq_fields(model, *owner, u) {
-            if direction != crate::mq::Direction::Output {
-                reads.push((n, *owner, item));
+        for f in mq_fields(model, *owner, u) {
+            if f.direction != crate::mq::Direction::Output {
+                reads.push((n, *owner, f.item));
             }
         }
     }
