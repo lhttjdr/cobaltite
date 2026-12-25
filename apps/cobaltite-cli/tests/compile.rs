@@ -288,6 +288,63 @@ fn numbers_in_the_code_are_what_run_has() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// UDI016 where a compiled program reads a COMP item with COMP"UNPACKED" which has a byte that is neither a digit nor its
+/// sign, besides arithmetic and SORT (`comp-unpacked-mf`, `comp-unpacked-sort-mf`): in XML GENERATE and JSON GENERATE, as a
+/// value and where SUPPRESS compares it with ZERO, as the place of a DISPLAY on the screen, and as a host variable of EXEC
+/// SQL. At the default level and at one which asks for more, compiled as with `run`: nothing
+/// is shown after it (zms1742952256573, ldo1742952238637; RM/COBOL User's Guide 12, pp. 461-462).
+#[test]
+fn comp_unpacked_bytes_not_valid_are_refused_where_read_udi016_zms1742952256573() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("comp-unpacked-{}", std::process::id()));
+    let cases = [
+        ("xml", "XML GENERATE X FROM G"),
+        ("json", "JSON GENERATE X FROM G"),
+        ("suppress", "XML GENERATE X FROM G SUPPRESS WHEN ZERO"),
+        ("screen", "DISPLAY 'A' AT U"),
+        ("sql", "EXEC SQL INSERT INTO T VALUES (:U) END-EXEC"),
+    ];
+    let levels: [&[&str]; 2] = [&[], &["--unspecified", "unguaranteed"]];
+    let all: Vec<_> = cases.iter().flat_map(|c| (0..levels.len()).map(move |l| (*c, l))).collect();
+    let wrong: Vec<String> = parallel::each(&all, || (), |_, &((name, statement), level)| {
+        let folder = work.join(format!("{name}-{level}"));
+        fs::create_dir_all(&folder).unwrap();
+        let (source, input, program) = (folder.join("t.cbl"), folder.join("in.toml"), folder.join("program"));
+        // The first time with valid bytes, so that the statement itself is known to be executed.
+        let text = format!(
+            "      $SET COMP\"UNPACKED\" SQL\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       \
+             01 G.\n          05 U PIC 9(4) COMP VALUE 0305.\n       01 X PIC X(200).\n       01 SQLCODE PIC S9(9) COMP-5.\n       PROCEDURE DIVISION.\n           \
+             PERFORM P\n           DISPLAY 'READ' UPON SYSERR\n           MOVE X'0003001F' TO G\n           PERFORM P\n           \
+             DISPLAY 'NOT HERE' UPON SYSERR\n           STOP RUN.\n       P.\n           {statement}.\n"
+        );
+        fs::write(&source, text).unwrap();
+        fs::write(&input, "format = 1\nkeys = []\n[[sql]]\nstatement = \"INSERT INTO T VALUES (:U)\"\nsqlcode = 0\n").unwrap();
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(["--dialect", "MF"]).args(levels[level]).arg(&source).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).args(levels[level]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        if !compiled.status.success() {
+            return Some(format!("{name}: not compiled\n{}", shown(&compiled)));
+        }
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        // The rules which are only assumed and the points accepted when it was lowered: compile tells them, not the program.
+        let told: String = String::from_utf8_lossy(&ran.stderr).lines().filter(|l| !l.contains("only assumed") && !is_accepted_point(l)).map(|l| format!("{l}\n")).collect();
+        let ran = Output { stderr: told.clone().into_bytes(), ..ran };
+        let asked = "; unguaranteed was asked, but no choice is recorded;";
+        let is_right = shown(&ran) == shown(&executed)
+            && !ran.status.success()
+            && told.contains("READ")
+            && !told.contains("NOT HERE")
+            && told.contains("not supported: reading a COMP item with COMP\"UNPACKED\" of Micro Focus which has the byte X\"1F\"")
+            && told.contains("(UDI016 unspecified.directives.comp-unpacked, unknown: ")
+            && told.contains(asked) == (level == 1);
+        (!is_right).then(|| format!("{name}, level {level}: run\n{}\ncompiled\n{}", shown(&ran), shown(&executed)))
+    }).into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A link level of CICS cannot have the storage of a program which a level before it uses while
 /// something still uses it, as the programs in `tests/compile/refused` do: the run ends there,
 /// and does not go on with what would be wrong.
