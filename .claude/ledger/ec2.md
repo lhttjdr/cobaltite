@@ -6,6 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- 2026-12-25 23:19 T0582 procobol-engineer (oracle diagnosis; oracle-test.sh task slot x3: one with PROCESSES 200, two with 400 - restarts the task-slot instances once, under the task lock)
+- 2026-12-25 23:19 batch 273 merger (full-merge4.sh, merge slot) running
 - 2026-12-25 22:25 T0568 procobol-engineer used ~15 min (plsql cases 1/1, description cases_in_ja16sjis 1/1, check workspace --tests 0 warnings, oracle-test.sh task slot KEEP=1 JA16SJIS: description 74+13, cli oracle 35/35, oracle_sjis 8/8; target/tmp removed; box left up)
 - 2026-12-25 21:04 T0559 procobol-engineer used ~9 min (review fixes 8479b2257: check workspace --tests and cli --features oracle 0 warnings; interp sql 210/210; java sql 239/239; oracle-test.sh task slot KEEP=1: description 72+13, cli oracle 34/34, oracle_sjis 8/8; target/tmp removed; box left up)
 
@@ -696,3 +698,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 20:48 pm: box stop+start to reset the 3 h cap (nothing running, In use empty); batch 271 next (standing approval).
 - 2026-12-25 21:15 pm: batch 271 red (T0548, T0551); batch 271b started without them, plus T0461 and T0559.
 - 2026-12-25 23:13 pm: box down (In use empty, no cargo). Round 20:51-23:13, about 3.6 USD; batch 272 merged (ea4d11447). Today about 16.2 USD.
+- 2026-12-25 23:19 pm: box up (standing approval) for batch 273 (T0512 T0566 T0568 T0461 T0567) and T0551 tests.

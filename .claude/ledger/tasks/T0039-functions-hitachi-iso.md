@@ -52,3 +52,4 @@ todo.md "Execute more of COBOL" 1.
 ## Notes for others
 - 2026-12-25 18:14 pm: re-searched with Playwright MCP (user 18:13), branch r0009-fuj-acu-hitachi.
 - 2026-12-25 18:47 pm: ISO 1985 (FIPS 21-3, 42 functions) and 2014 (N4561, 86 functions) found; Hitachi 標準仕様編 product media only; 2023 none. Blocked on Hitachi/2023; ISO 1985/2014 function work -> T0555.
+- 2026-12-25 pm: from T0578 mapping: Hitachi COBOL2002 reserved words as names (標準仕様編 4.8) belongs here too (same manual, product-only); evidence/README.md#netcobol-acu-hitachi-t0009.
