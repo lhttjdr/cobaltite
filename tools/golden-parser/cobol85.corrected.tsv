@@ -58,7 +58,7 @@ SG204A.CBL	true	4834	4834	0	0	0	0	881:29	883	829	53	9dbef318164e070bc7be8c6e74a8
 SG303M.CBL	true	71	71	0	0	0	0	34:52	40	30	9	52fbc8380f47b5f5c38f4db49ed3d645828f05ed30dacff96757201d9dc1c69f	
 SG401M.CBL	true	70	70	0	0	0	0	33:52	42	31	10	d610ef6ce21d6a09ffb5bd1f4eed1647a4d085b417926ee864269c44f9ff326f	
 SM101A.CBL	false	2507	113	0	1	0	0	90:22	-1	-1	-1	7f8f3455fd6d75f54282d693dc1cb5c4eae39d67278a2f99dafbd94ee7d9c7b4	E@90:23 Incomplete parse. Last successful match: dataDescriptionEntry_format1 < dataDescriptionEntry < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinition < sourceUnit < compilationGroup. | 
-SM103A.CBL	false	2515	2291	0	1	0	0	484:20	-1	-1	-1	ed0a6a373761a4fa2c6cc9a9c5a9147d19b4b3569958cdddcc3ffbe91f644aff	E@484:20 Incomplete parse. Last successful match: pointerAtStart < identifier < times < performStatement < statement < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilationGroup. | 
+SM103A.CBL	false	2515	22	0	1	0	0	48:62	-1	-1	-1	40b5e6ea4a4dfe2136006aa1a6867e03fedd9e8db0fdb511e88ef930445073ca	E@48:62 Incomplete parse. Last successful match: cobolWord < justAName < computerName < sourceComputerParagraph < body < configurationSection < body < environmentDivision < programDefinition < sourceUnit < compilationGroup. | 
 SM105A.CBL	true	3188	3188	0	0	0	0	613:16	615	551	63	8c2b23ddab26a039f07a5bca13e8b62ac9b06733d2773852c6e1aeb83156bd83	
 SM201A.CBL	true	2766	2766	0	0	0	0	635:29	637	520	116	5c6652c260043920617770bca3212f0b96cad2e2415f90a17629b43775dd3d1c	
 SM203A.CBL	true	1993	1993	0	0	0	0	380:29	382	326	55	d296fb8deb5f4cf721d1cd26605e2ec1ae850f3b36eed2fe452e690dd7cb38ce	

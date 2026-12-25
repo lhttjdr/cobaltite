@@ -549,7 +549,7 @@ impl Grammars {
         &self,
         p: P,
         kws: &mut FastSet<Arc<str>>,
-        seen: &mut FastSet<Arc<str>>,
+        seen: &mut FastSet<P>,
         what: &Collect,
     ) {
         use Node::*;
@@ -557,11 +557,10 @@ impl Grammars {
             return;
         }
         match &self.nodes[p] {
-            Scoped { name, allow_keywords, body, .. } => {
-                if seen.contains(name) {
+            Scoped { allow_keywords, body, .. } => {
+                if !seen.insert(p) {
                     return;
                 }
-                seen.insert(name.clone());
                 if *allow_keywords {
                     self.add_all_leading_keywords(body.get().copied().unwrap(), kws, seen, what);
                 }
@@ -597,7 +596,7 @@ impl Grammars {
         &self,
         p: P,
         kws: &mut FastSet<Arc<str>>,
-        seen: &mut FastSet<Arc<str>>,
+        seen: &mut FastSet<P>,
         what: &Collect,
     ) {
         use Node::*;
@@ -605,11 +604,10 @@ impl Grammars {
             return;
         }
         match &self.nodes[p] {
-            Scoped { name, allow_keywords, body, .. } => {
-                if seen.contains(name) {
+            Scoped { allow_keywords, body, .. } => {
+                if !seen.insert(p) {
                     return;
                 }
-                seen.insert(name.clone());
                 if *allow_keywords {
                     self.add_all_leading_keywords(body.get().copied().unwrap(), kws, seen, what);
                 }

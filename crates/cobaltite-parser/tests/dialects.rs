@@ -406,6 +406,22 @@ fn words_which_are_names_elsewhere() {
     assert_eq!(not, [""; 0]);
 }
 
+/// [ACU] DISPLAY SCREEN [SIZE] {80 | 132}, format 4 of DISPLAY (ACUCOBOL-GT 8.1.3 Reference Manual,
+/// p. 6-152), with its exception phrases and END-DISPLAY: SCREEN is its key word, not a data item
+/// to display (T0548). Only ACUCOBOL-GT has the format, so the others report it.
+#[test]
+fn acu_display_screen_size_p6_152() {
+    for statement in ["DISPLAY SCREEN SIZE 80.", "DISPLAY SCREEN 132.", "DISPLAY SCREEN SIZE 132 ON EXCEPTION CONTINUE NOT ON EXCEPTION CONTINUE END-DISPLAY."] {
+        let source = program("01 A PIC X.", statement);
+        assert!(!complains(&source, "ACU"), "{statement}");
+        let tree = parse(&source, "ACU").tree.unwrap();
+        assert_eq!(nodes_named(&tree, "displayScreenSize"), 1, "{statement}");
+        assert_eq!(nodes_named(&tree, "identifier"), 0, "{statement}");
+    }
+    let others: Vec<&str> = DIALECTS.iter().map(|d| d.name).filter(|d| *d != "ACU").collect();
+    assert_eq!(who("01 A PIC X.", "DISPLAY SCREEN SIZE 80."), others);
+}
+
 /// A name which is also how some literals start, as N of N"text", does not keep syntax of
 /// other dialects from starting with it.
 #[test]

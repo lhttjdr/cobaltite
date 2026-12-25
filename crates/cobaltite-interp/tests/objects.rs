@@ -917,7 +917,7 @@ fn mf_characters_by(statements: &str, run: Option<&str>) -> String {
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
          01 Z.\n  05 FILLER PIC X(5) VALUE \"apple\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
          01 G PIC X(10) VALUE ALL \"*\".\n01 H PIC X(3).\n01 C PIC X.\n01 R PIC 99 COMP-5.\n01 K PIC 9(9) COMP-5.\n\
-         01 FP PIC X(20) VALUE \"c:\\dos\\fred.txt\".\n01 FN PIC X(24) VALUE ALL \"*\".\n01 FD.\n  05 FILLER PIC X(10) VALUE \"Cargo.toml\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
+         01 FP PIC X(20) VALUE \"c:\\dos\\fred.txt\".\n01 FN PIC X(24) VALUE ALL \"*\".\n01 FM.\n  05 FILLER PIC X(10) VALUE \"Cargo.toml\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
          01 FQ.\n  05 FILLER PIC X(11) VALUE \"c:\\windows\\\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n01 FB.\n  05 FILLER PIC X(6) VALUE \"alfred\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
          01 FE.\n  05 FILLER PIC X(3) VALUE \"bak\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n01 FS.\n  05 FILLER PIC X(3) VALUE \"src\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
          PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
@@ -1285,7 +1285,7 @@ fn micro_focus_filename() {
                       INVOKE S \"setPathZ\" USING FQ\nINVOKE S \"setBasenameZ\" USING FB\nINVOKE S \"setExtensionZ\" USING FE\n\
                       INVOKE S \"getValue\" RETURNING FN\nDISPLAY FN\nINVOKE S \"copy\" RETURNING T\nINVOKE T \"equal\" USING S RETURNING R\nDISPLAY R\n\
                       INVOKE S \"asExternalFilename\" RETURNING U\nINVOKE U \"display\"\nDISPLAY \"|\"\n\
-                      INVOKE Filename \"withValue\" USING FD RETURNING T\nINVOKE T \"exists\" RETURNING R\nDISPLAY R\nINVOKE T \"IsDirectory\" RETURNING R\nDISPLAY R\n\
+                      INVOKE Filename \"withValue\" USING FM RETURNING T\nINVOKE T \"exists\" RETURNING R\nDISPLAY R\nINVOKE T \"IsDirectory\" RETURNING R\nDISPLAY R\n\
                       INVOKE Filename \"withValue\" USING FS RETURNING U\nINVOKE U \"IsDirectory\" RETURNING R\nDISPLAY R\n\
                       INVOKE Filename \"withValue\" USING Z RETURNING U\nINVOKE U \"exists\" RETURNING R\nDISPLAY R\nINVOKE U \"sizeOfFile\" RETURNING K\nDISPLAY K\n\
                       INVOKE U \"equalsIgnoreCase\" USING S RETURNING R\nDISPLAY R\nINVOKE T \"setBasenameZ\" USING FB";
@@ -1328,8 +1328,8 @@ fn micro_focus_text_pages() {
         (format!("{made}INVOKE U \"AppendDir\" USING FQ"), "not supported: \"AppendDir\" of Filename, whose example puts c:\\windows\\tmp where c:\\dos was (clflnm01)".to_string()),
         (format!("{made}INVOKE U \"asInternalFilename\" RETURNING T"), "not supported: \"asInternalFilename\" of Filename, whose page tells only \"Return the internal filename\" (clflnm03)".to_string()),
         (format!("{made}INVOKE U \"containsDBCSCharacters\" RETURNING R"), "not supported: \"containsDBCSCharacters\" of Filename, whose page tells what \"containsCharacters\" does (clflnm07)".to_string()),
-        ("INVOKE Filename \"expandWildcards\" USING FD RETURNING T".to_string(), wildcards("expandWildcards")),
-        ("INVOKE Filename \"findFirst\" USING FD RETURNING T".to_string(), wildcards("findFirst")),
+        ("INVOKE Filename \"expandWildcards\" USING FM RETURNING T".to_string(), wildcards("expandWildcards")),
+        ("INVOKE Filename \"findFirst\" USING FM RETURNING T".to_string(), wildcards("findFirst")),
         (format!("{made}INVOKE U \"findNext\" RETURNING T"), "not supported: \"findNext\" of Filename, as \"findFirst\" is not executed (clflnm0i)".to_string()),
         (format!("{made}INVOKE U \"fullfilename\" RETURNING T"), "not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)".to_string()),
         (format!("{made}INVOKE U \"getAddress\" RETURNING T"), "not supported: \"getAddress\" of Filename, whose page gives back the address in an OBJECT (clflnm0k)".to_string()),

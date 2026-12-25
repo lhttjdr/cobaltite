@@ -68,6 +68,10 @@ fn grammars() -> Arc<Grammars> {
 /// * K3IOA, K3IOB, K3SNA, K3SNB: copybooks which Java could not parse;
 /// * K101A, KP004, SM208A: they cannot be parsed, at the same place as in Java,
 ///   but the last match is a paragraph, whose period Micro Focus may leave out;
+/// * SM103A: it cannot be parsed from line 48, at the COPY after SOURCE-COMPUTER, not at line
+///   484: COPY is reserved and no computer-name. The keywords in scope are those of each rule,
+///   not of each name; Java keys them by name (Scoped.addAllKeywordsInScopeTo), so that only the
+///   first of the rules named `body` counted and COPY was taken as the computer-name (T0548);
 /// * KP010: a word of about 340 characters, alone, which Java's limit of 31 refused
 ///   at its start; words have no limit in the parser now, as each dialect has its own,
 ///   so it still cannot be parsed, but only after the word;
