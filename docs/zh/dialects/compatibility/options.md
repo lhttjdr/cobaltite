@@ -120,7 +120,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"3"` |
-| `SYMBSTART` | HRCDRHCDIR6W | 不带值、`"0"` 和 `"1"` 以外的数 |
+| `SYMBSTART` | HRCDRHCDIR6W | 不带值或不是数；大于 255 的数（Cobaltite 的限制） |
 | `SOURCEFORMAT` | HRCDRHCDIR63 | 不带值、`"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`，其页面上没有这个级别 |
 | 另外 4 个 | | 只有 `NO` 形式，见下一个列表 |
@@ -190,7 +190,10 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 没有 `ON SIZE ERROR` 的其他尺寸错误仍保持接收项不变；有 `ON SIZE ERROR` 时不变，因为该指令对其“没有影响”；
   - `CHECKDIV"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"` 和 `"VSC2"` 以错误结束运行，`"ACOS"` 给出被除数，与以前相同。
 - `COMP"PACKED"`（HRCDRHCDIR1Z）：有符号的 `COMP` 数据项是带符号半字节的压缩十进制，即 `COMP-3`；`COMP"BINARY"` 恢复二进制。无符号的 `COMP` 数据项或组的 `USAGE COMP` 拒绝，因为无符号压缩数据项没有符号半字节，即 `COMP-6` 的形式，而 Micro Focus 的 `COMP-6` 被拒绝。
-- `SYMBSTART"0"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` 的编号从 0 开始，如页面的示例（`bee is 67` 是 `C`）；默认的 `"1"` 从 1 开始。其他数仍拒绝，因为页面只讲这两个。
+- `SYMBSTART"n"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` 的编号从 n 开始数，n 是 "the number to use"（Object COBOL 4.1 的 cyadir 相同）。
+  - `"0"` 用于旧产品：`bee is 67` 是 `C`，如页面的示例；默认的 `"1"` 用于 ANSI：是 `B`。
+  - 其他数也同样数（自 T0496 起）：`"2"` 时 `bee is 67` 是 `A`，小于 n 的编号不是字符，是错误。
+  - 大于 255 的拒绝，这是 Cobaltite 的限制。
 - `NOPARAMCOUNTCHECK`（HRCDRHCDIR51）：此时程序必须得到其 `USING` 的全部参数。默认是 `PARAMCOUNTCHECK`；没有哪个 `DIALECT` 设置 `NOPARAMCOUNTCHECK`（`DIALECT"RM"` 设置 `PARAMCOUNTCHECK`）。
   - `run` 在实参较少的 `CALL` 发生时拒绝，因为页面此时要求 `PARAMCOUNTCHECK`。
   - 有 `LINKAGE SECTION` 的主程序也需要 `PARAMCOUNTCHECK`；`run` 只在其 `USING` 的参数得不到存储时于运行开始前拒绝。由 `COMMAND-LINE-LINKAGE` 或描述的 `parm` 和 `parameters` 给出的参数、没有 `USING` 的 `LINKAGE SECTION`，以及由运行给出 EIB 和 COMMAREA 的 CICS 程序，都照常运行。

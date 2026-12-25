@@ -91,8 +91,8 @@ So:
 
 Refused:
 
-- OOCTRL(-F), which leaves the names of the methods which a program invokes in their case, "for Java", whose method names "are case-sensitive", while no page tells of the case of those of COBOL (an INVOKE "must contain the method-name contained in the METHOD-ID paragraph", lrooxt of Object COBOL 4.1).
-- OOCTRL(+G), class data global to instances, which every page from Object COBOL 4.1 on calls "not recommended" and tells no more of, not how names are found nor which copy an object of a subclass reaches (checked: lrooxt of Object COBOL 4.1, cyadir of Server Express 2.0, optrbl of 4.0 SP2, lhooxt01 of Net Express 5.0, HRCDRHCDIR4U and HRLHLHOOXT01 of Visual COBOL 11.0).
+- OOCTRL(-F), which leaves the names of the methods which a program invokes in their case, "for Java", whose method names "are case-sensitive", while no page tells of the case of those of COBOL (an INVOKE "must contain the method-name contained in the METHOD-ID paragraph", lrooxt of Object COBOL 4.1). It is the point `UDI063` of [behaviour no manual settles](../../unspecified-behaviour.md).
+- OOCTRL(+G), class data global to instances, which every page from Object COBOL 4.1 on calls "not recommended" and tells no more of, not how names are found nor which copy an object of a subclass reaches (checked: lrooxt of Object COBOL 4.1, cyadir of Server Express 2.0, optrbl of 4.0 SP2, lhooxt01 of Net Express 5.0, HRCDRHCDIR4U and HRLHLHOOXT01 of Visual COBOL 11.0). It is the point `UDI064`.
 - The WORKING-STORAGE of an object or class object without OOCTRL(+W) or (-W) from level 12 on, as the pages of one version disagree, and so that of a method too.
 
 ## Methods and INVOKE

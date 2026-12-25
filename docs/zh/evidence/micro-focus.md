@@ -1128,3 +1128,17 @@ Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对
 - 早于规格的：DEFINED 条件、>>IF 指令和 >>EVALUATE TRUE 的画法与规格相同，而规格从 5.0 开始。带值的 >>EVALUATE 也有，形状略有不同。过程指针比较和常量表达式也有，但形式不同。
 - 图中的笔误都已记录。拼错的关键字算作相同（ROLLBLACK；WRITE 中把 FROM 写成 FORM）；错误的操作数或选项算作不同（字类条件中 ALPHABETIC-LOWER 出现两次；SEARCH ALL 中把 condition-name-1 写成 condition-1；SET … ENTRY 后把 literal-1 写成 integer-1）。
 - 没有家族的格式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD 和 YEAR-TO-YYYY（排版文字，第 343 至 372 页）以及 >>REPOSITORY UPDATE（第 588 页）。
+
+## Micro Focus：重读没有点的指令拒绝（T0496，2026-12-25）
+
+八个指令中有七个在拒绝所需之处没有说明，成为点 `UDI061` 到 `UDI068`；SYMBSTART 由其自己的页面规定，予以接受。只完整重读了 `reference/` 中的手册；不需要网络检索，因为每个页面都写明了参数，空白就在文字本身。
+
+- PERFORM-TYPE"MVS"（`UDI061`）：Enterprise Developer 2.1 至 11.0 和 Visual COBOL 2.3 Update 2 至 11.0 的 HRCDRHCDIR53、Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir、REUZE Developer 6.0d 的 rhcdir53、Mainframe Express 2.5 SP1 和 3.0 的 lrpdfb：都没有 MVS。`reference/micro-focus` 中所有 `PERFORM-TYPE"MVS"`（27 处）都在 DIALECT"MVS" 所设指令的页面上（HRCDRHCDIRB8、rhcdirb8）。
+- 不带数的 DBCS（`UDI062`）：各版本的 HRCDRHCDIR2I、Object COBOL 4.1 和 Server Express 2.2 SP1 的 cyadir：语法有单独的 DBCS，参数 "must be 1, 2 or 3"，没有单独 DBCS 的默认级别。
+- OOCTRL(-F) 和 (+G)（`UDI063`、`UDI064`）：Visual COBOL 11.0 的 HRCDRHCDIR4U、Object COBOL 4.1 的 lrooxt、Server Express 2.0 的 cyadir（其余见 [oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#ooctrl)）。
+- DBSPACE"MIXED" 之后的 DBSPACE（`UDI065`）：11.0 的 HRCDRHCDIR2J 写明 DBSPACE 和 NODBSPACE 是关闭 MIXED 的形式，也列出设置 DBSPACE 的指令，但没有说这样的指令对 MIXED 有何作用。
+- PREPROCESS(PREXML) 的选项（`UDI066`）：WARN 和 O(file) 只出现在示例中（BKDIDIXMLEIDBC、BKDIDIXMLES007；Server Express 4.0 SP2 的 dixmle）；BKDIDIXMLOS002、HRLHLHXMLS16、Net Express 5.0 和 Server Express 5.0 的 lhxmls16，以及 Server Express 4.0 SP2 的 dixmls、gsxmlr 和 gsxmlt 给出的 `p(prexml) endp` 都不带选项。
+- NUMPROC（`UDI067`）：Enterprise Developer 和 Visual COBOL 5.0 至 11.0 的 GUID-BF6AE898，各版文字相同，Visual COBOL 12.0 的英文页面（99GnnfNtS7J6WGS6sbxJ5w）也相同；3.0 和 4.0 没有 NUMPROC 的页面。都只说对无效数据与 AS/400 和 NEC ACOS "部分兼容"，没有说是哪一部分。
+- SIGN-FIXUP（`UDI068`）：各版本的 HRCDRHCDIR98：NUMPROC(NOPFD) 的 "限定的模拟"，"不是完整的模拟"，没有列出模拟了什么。
+- SYMBSTART（接受）：各版本的 HRCDRHCDIR6W 和 Object COBOL 4.1 的 cyadir 把参数定义为 "the number to be used"，从它开始数位置；"1" 和 "0" 是建议（ANSI、旧产品），不是唯一的值。ALPHASTART（HRCDRHCDIR15）措辞相同，"1" 以上仍被拒绝；那不在本任务范围内。
+- "window1" 的 AUTOCLOSE：Visual COBOL 11.0 的 BKUIUIWNSYS004 说 `EXIT PROGRAM` 结束窗口子系统，下一条窗口语句再次将其初始化，并重新显示背景屏幕及其内容：有说明，所以和以前一样是 Cobaltite 的限制（`UDI060` 已退役）；只改正了拒绝的文字。

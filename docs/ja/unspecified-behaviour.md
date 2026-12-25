@@ -276,6 +276,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI039` | `unspecified.directives.oldreadinto` | unknown | MF | refuse |
 | `UDI040` | `unspecified.directives.protect-linkage` | undefined | MF | refuse |
 | `UDI059` | `unspecified.directives.cbl-process-mf` | unknown | MF | refuse |
+| `UDI061` | `unspecified.directives.performtype-mvs` | unknown | MF | refuse |
+| `UDI062` | `unspecified.directives.dbcs-without-level` | unknown | MF | refuse |
+| `UDI063` | `unspecified.directives.ooctrl-minus-f` | unknown | MF | refuse |
+| `UDI064` | `unspecified.directives.ooctrl-plus-g` | unknown | MF | refuse |
+| `UDI065` | `unspecified.directives.dbspace-after-mixed` | unknown | MF | refuse |
+| `UDI066` | `unspecified.directives.prexml-options` | unknown | MF | refuse |
+| `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
+| `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -487,6 +495,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 廃止：`UDI041` ～ `UDI052` は同じ箇所のテストでした。`UDI060`（PREPROCESS"window1" の AUTOCLOSE、一覧の `UDI007`）はページに書かれていて、ここでは実装していないもので、Cobaltite の制限です。
   - まだ移していないもの：製品のレベルを超える MF"n"（一覧の `UDI002`。文法が厳格モードで拒否し、ポリシーが届きません）と、`UDI053` ～ `UDI058` の実行時チューナー（構成ファイルはポリシーなしで読みます）。
   - テスト：`directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`options_no_manual_settles_udi009_udi059_sc27_8714_03_p388`（`crates/cobaltite-interp/tests/options.rs`）、`command_line_linkage_refused_hrcdrhcdir1t`（`crates/cobaltite-interp/tests/ebcdic.rs`）、`literal_value_size_then_p64_hrcdrhcdir47`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` の `UDI006`、`check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03`（`apps/cobaltite-cli/tests/unspecified.rs`）。
+- `UDI061` ～ `UDI068`（台帳 T0496、MF）：ページの説明が足りないとして拒否していたが、点のなかった指令です。`UDI003` ～ `UDI040` と同じく採る値がないため、どのレベルでも指令を読む箇所で、何も実行する前に拒否し、`check` は種類 `unspecified` のエラーを返します。
+  - `UDI061`：PERFORM-TYPE"MVS"。DIALECT"MVS" のページだけが名前を挙げます（HRCDRHCDIRB8。HRCDRHCDIR53 に MVS はありません）。したがって DIALECT"MVS" は拒否のままで、最初の理由は `COBFSTATCONV` です。
+  - `UDI062`：数のない DBCS（HRCDRHCDIR2I は 1、2、3 のいずれか）。
+  - `UDI063` と `UDI064`：OOCTRL(-F) と OOCTRL(+G)（HRCDRHCDIR4U）。[oo-micro-focus.md](dialects/compatibility/oo-micro-focus.md#ooctrl) 参照。
+  - `UDI065`：DBSPACE"MIXED" の後で DBSPACE を設定する指令。NCHAR"2" や SAA など（HRCDRHCDIR2J）。
+  - `UDI066`：PREPROCESS(PREXML) と ENDP の間の XML プリプロセッサのオプションそれぞれ。例にある WARN や O(file) など（BKDIDIXMLEIDBC、BKDIDIXMLES007）。
+  - `UDI067` と `UDI068`：NUMPROC（GUID-BF6AE898）と SIGN-FIXUP（HRCDRHCDIR98）。ページは部分的な互換性、限定的なエミュレーションとしています。
+  - 点でないもの：ほかの数の SYMBSTART は、ページのパラメーターの定義「使用する番号」（HRCDRHCDIR6W）のとおりに受け付け、255 を超える数だけを Cobaltite の制限として拒否します。AUTOCLOSE は Cobaltite の制限のままです（上の `UDI060`）。一覧の行 `UNC014` は `UDI062` です。
+  - テスト：`more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`perform_types` と `symbolic_characters_from_zero_hrcdrhcdir6w`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`micro_focus_directives_which_stay_refused` と `micro_focus_dbspace_mixed_hrcdrhcdir2j`（`crates/cobaltite-rules/src/options.rs`）。
 - `UAR002` ～ `UAR007` と `UAR012`（台帳 T0361、MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
   - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。
@@ -674,10 +691,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 527 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 537 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、37 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行）です。
-- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 477。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、47 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行）です。
+- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 487。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
@@ -685,11 +702,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `URR` | 42 | undefined 4、unspecified 6、unknown 32 | `ISO1985` だけ GC の値 |
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
 | `UDT` | 41 | undefined 4、unknown 37 | GnuCOBOL 1 |
-| `UNC` | 19 | undefined 1、unknown 18 | なし |
+| `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 14 | undefined 6、unknown 8 | なし |
-| `UCA` | 16 | undefined 1、unspecified 1、unknown 14 | なし |
+| `UCA` | 17 | undefined 1、unspecified 1、unknown 15 | なし |
 | `UCB` | 10 | unknown 10 | なし |
-| `UDI` | 58 | undefined 5、unknown 53 | なし |
+| `UDI` | 66 | undefined 5、unknown 61 | なし |
 | `USC` | 46（12 行は T0365 が発見） | unknown 46 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
 | `UOO` | 133 | undefined 14、unknown 119 | なし |

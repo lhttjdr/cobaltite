@@ -25,3 +25,6 @@ values = ["characters", "bytes"]
 [UNC020.unguaranteed]
 value = "characters"
 why = "as of an item of the same class, whose length for all purposes is the number of its characters (lhedbc01.htm, HRLHLHEDBC01, HRLHLHDBCS01S010)"
+
+[retired]
+UNC014 = "proposed by the inventory (T0356) for DBCS without a number, a directive: registered as UDI062 (T0496)"

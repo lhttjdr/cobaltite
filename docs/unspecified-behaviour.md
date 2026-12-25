@@ -276,6 +276,14 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI039` | `unspecified.directives.oldreadinto` | unknown | MF | refuse |
 | `UDI040` | `unspecified.directives.protect-linkage` | undefined | MF | refuse |
 | `UDI059` | `unspecified.directives.cbl-process-mf` | unknown | MF | refuse |
+| `UDI061` | `unspecified.directives.performtype-mvs` | unknown | MF | refuse |
+| `UDI062` | `unspecified.directives.dbcs-without-level` | unknown | MF | refuse |
+| `UDI063` | `unspecified.directives.ooctrl-minus-f` | unknown | MF | refuse |
+| `UDI064` | `unspecified.directives.ooctrl-plus-g` | unknown | MF | refuse |
+| `UDI065` | `unspecified.directives.dbspace-after-mixed` | unknown | MF | refuse |
+| `UDI066` | `unspecified.directives.prexml-options` | unknown | MF | refuse |
+| `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
+| `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -487,6 +495,15 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Retired: `UDI041` to `UDI052` were tests of the same places; `UDI060` (AUTOCLOSE of PREPROCESS"window1", `UDI007` of the inventory) is told by its page and not done, a limit of Cobaltite.
   - Not moved yet: MF"n" above the level of the product (inventory `UDI002`, refused by the grammars in strict mode, where no policy reaches), and the run-time tunables of `UDI053` to `UDI058` (the configuration file is read without the policy).
   - Tests: `directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533` (`crates/cobaltite-interp/tests/micro_focus_defaults.rs`), `options_no_manual_settles_udi009_udi059_sc27_8714_03_p388` (`crates/cobaltite-interp/tests/options.rs`), `command_line_linkage_refused_hrcdrhcdir1t` (`crates/cobaltite-interp/tests/ebcdic.rs`), `literal_value_size_then_p64_hrcdrhcdir47` (`crates/cobaltite-interp/tests/micro_focus.rs`), `UDI006` in `crates/cobaltite-interp/tests/micro_focus_dbcs.rs`, `check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03` (`apps/cobaltite-cli/tests/unspecified.rs`).
+- `UDI061` to `UDI068` (ledger T0496, MF): directives which were refused as their pages do not tell enough, without a point. The same as `UDI003` to `UDI040`: no value to take, so every level refuses them where the directive is read, before anything runs, and `check` gives an error of kind `unspecified`.
+  - `UDI061`: PERFORM-TYPE"MVS", which only the page of DIALECT"MVS" names (HRCDRHCDIRB8; HRCDRHCDIR53 has no MVS). So DIALECT"MVS" stays refused, by `COBFSTATCONV` first.
+  - `UDI062`: DBCS without a number (HRCDRHCDIR2I gives 1, 2 or 3).
+  - `UDI063` and `UDI064`: OOCTRL(-F) and OOCTRL(+G) (HRCDRHCDIR4U), see [oo-micro-focus.md](dialects/compatibility/oo-micro-focus.md#ooctrl).
+  - `UDI065`: a directive which sets DBSPACE after DBSPACE"MIXED", such as NCHAR"2" or SAA (HRCDRHCDIR2J).
+  - `UDI066`: each option of the XML preprocessor between PREPROCESS(PREXML) and ENDP, such as WARN and O(file) of its examples (BKDIDIXMLEIDBC, BKDIDIXMLES007).
+  - `UDI067` and `UDI068`: NUMPROC (GUID-BF6AE898) and SIGN-FIXUP (HRCDRHCDIR98), which their pages call partly compatible and a limited emulation.
+  - Not points: SYMBSTART with another number is taken as its page defines the parameter, "the number to use" (HRCDRHCDIR6W), and only a number above 255 is refused, a limit of Cobaltite; AUTOCLOSE stays a limit of Cobaltite (`UDI060` above). The inventory row `UNC014` is `UDI062`.
+  - Tests: `more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898` (`crates/cobaltite-interp/tests/micro_focus_defaults.rs`), `perform_types` and `symbolic_characters_from_zero_hrcdrhcdir6w` (`crates/cobaltite-interp/tests/micro_focus.rs`), `micro_focus_directives_which_stay_refused` and `micro_focus_dbspace_mixed_hrcdrhcdir2j` (`crates/cobaltite-rules/src/options.rs`).
 - `UAR002` to `UAR007` and `UAR012` (ledger T0361, MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).
@@ -674,10 +691,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 527 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 537 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 37 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 477 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 47 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 487 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -685,11 +702,11 @@ The three must do the same at every level.
 | `URR` | 42 | 4 undefined, 6 unspecified, 32 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
 | `UDT` | 41 | 4 undefined, 37 unknown | 1 GnuCOBOL |
-| `UNC` | 19 | 1 undefined, 18 unknown | none |
+| `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 14 | 6 undefined, 8 unknown | none |
-| `UCA` | 16 | 1 undefined, 1 unspecified, 14 unknown | none |
+| `UCA` | 17 | 1 undefined, 1 unspecified, 15 unknown | none |
 | `UCB` | 10 | 10 unknown | none |
-| `UDI` | 58 | 5 undefined, 53 unknown | none |
+| `UDI` | 66 | 5 undefined, 61 unknown | none |
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |

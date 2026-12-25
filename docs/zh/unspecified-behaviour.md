@@ -276,6 +276,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI039` | `unspecified.directives.oldreadinto` | unknown | MF | refuse |
 | `UDI040` | `unspecified.directives.protect-linkage` | undefined | MF | refuse |
 | `UDI059` | `unspecified.directives.cbl-process-mf` | unknown | MF | refuse |
+| `UDI061` | `unspecified.directives.performtype-mvs` | unknown | MF | refuse |
+| `UDI062` | `unspecified.directives.dbcs-without-level` | unknown | MF | refuse |
+| `UDI063` | `unspecified.directives.ooctrl-minus-f` | unknown | MF | refuse |
+| `UDI064` | `unspecified.directives.ooctrl-plus-g` | unknown | MF | refuse |
+| `UDI065` | `unspecified.directives.dbspace-after-mixed` | unknown | MF | refuse |
+| `UDI066` | `unspecified.directives.prexml-options` | unknown | MF | refuse |
+| `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
+| `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -487,6 +495,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 已退役：`UDI041` 到 `UDI052` 是同一位置的测试；`UDI060`（PREPROCESS"window1" 的 AUTOCLOSE，清单中的 `UDI007`）其页面有说明而这里没有实现，是 Cobaltite 的限制。
   - 尚未迁移：高于产品级别的 MF"n"（清单 `UDI002`，由语法在严格模式下拒绝，策略到不了那里），以及 `UDI053` 到 `UDI058` 的运行时调优参数（配置文件在没有策略的情况下读取）。
   - 测试：`directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`options_no_manual_settles_udi009_udi059_sc27_8714_03_p388`（`crates/cobaltite-interp/tests/options.rs`）、`command_line_linkage_refused_hrcdrhcdir1t`（`crates/cobaltite-interp/tests/ebcdic.rs`）、`literal_value_size_then_p64_hrcdrhcdir47`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` 中的 `UDI006`、`check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03`（`apps/cobaltite-cli/tests/unspecified.rs`）。
+- `UDI061` 到 `UDI068`（台账 T0496，MF）：因页面说明不足而拒绝、但此前没有点的指令。与 `UDI003` 到 `UDI040` 相同：没有可采用的值，所以所有级别都在读取指令的地方拒绝，什么都不执行，`check` 给出 `unspecified` 类的错误。
+  - `UDI061`：PERFORM-TYPE"MVS"，只有 DIALECT"MVS" 的页面提到它（HRCDRHCDIRB8；HRCDRHCDIR53 没有 MVS）。所以 DIALECT"MVS" 仍被拒绝，最先因为 `COBFSTATCONV`。
+  - `UDI062`：不带数的 DBCS（HRCDRHCDIR2I 给出 1、2 或 3）。
+  - `UDI063` 和 `UDI064`：OOCTRL(-F) 和 OOCTRL(+G)（HRCDRHCDIR4U），见 [oo-micro-focus.md](dialects/compatibility/oo-micro-focus.md#ooctrl)。
+  - `UDI065`：在 DBSPACE"MIXED" 之后设置 DBSPACE 的指令，例如 NCHAR"2" 或 SAA（HRCDRHCDIR2J）。
+  - `UDI066`：PREPROCESS(PREXML) 与 ENDP 之间 XML 预处理器的每个选项，例如其示例中的 WARN 和 O(file)（BKDIDIXMLEIDBC、BKDIDIXMLES007）。
+  - `UDI067` 和 `UDI068`：NUMPROC（GUID-BF6AE898）和 SIGN-FIXUP（HRCDRHCDIR98），其页面称之为部分兼容和有限的模拟。
+  - 不是点的：其他数的 SYMBSTART 按页面对参数的定义 "the number to use"（HRCDRHCDIR6W）接受，只有大于 255 的数被拒绝，这是 Cobaltite 的限制；AUTOCLOSE 仍是 Cobaltite 的限制（上面的 `UDI060`）。清单行 `UNC014` 即 `UDI062`。
+  - 测试：`more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`perform_types` 和 `symbolic_characters_from_zero_hrcdrhcdir6w`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`micro_focus_directives_which_stay_refused` 和 `micro_focus_dbspace_mixed_hrcdrhcdir2j`（`crates/cobaltite-rules/src/options.rs`）。
 - `UAR002` 到 `UAR007` 和 `UAR012`（台账 T0361，MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。
@@ -674,10 +691,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 527 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 537 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；37 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，477 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；47 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，487 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
@@ -685,11 +702,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `URR` | 42 | 4 undefined、6 unspecified、32 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
 | `UDT` | 41 | 4 undefined、37 unknown | 1 个 GnuCOBOL |
-| `UNC` | 19 | 1 undefined、18 unknown | 无 |
+| `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 14 | 6 undefined、8 unknown | 无 |
-| `UCA` | 16 | 1 undefined、1 unspecified、14 unknown | 无 |
+| `UCA` | 17 | 1 undefined、1 unspecified、15 unknown | 无 |
 | `UCB` | 10 | 10 unknown | 无 |
-| `UDI` | 58 | 5 undefined、53 unknown | 无 |
+| `UDI` | 66 | 5 undefined、61 unknown | 无 |
 | `USC` | 46（12 行由 T0365 找到） | 46 unknown | 14 个 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | 无 |
 | `UOO` | 133 | 14 undefined、119 unknown | 无 |

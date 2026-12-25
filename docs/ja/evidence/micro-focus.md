@@ -1129,3 +1129,17 @@ Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 
 - 仕様より早いもの：定義済み条件、>>IF 指令、>>EVALUATE TRUE は仕様どおりに描かれていますが、仕様は 5.0 からです。値をとる >>EVALUATE もあり、形が少し違います。手続きポインタの比較と定数式もありますが、形が違います。
 - 図の誤記はすべて記録しました。綴りを誤ったキーワードは同じとします（ROLLBLACK。WRITE で FROM が FORM）。誤った作用対象や選択肢は違いとします（字類条件で ALPHABETIC-LOWER が二回。SEARCH ALL で condition-name-1 が condition-1。SET … ENTRY の後の literal-1 が integer-1）。
 - ファミリーのない形式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD、YEAR-TO-YYYY（組版された文字、343 から 372 ページ）と >>REPOSITORY UPDATE（588 ページ）。
+
+## Micro Focus：点のない指令の拒否を読み直す（T0496、2026-12-25）
+
+8 つの指令のうち 7 つは拒否に要るところをページが述べておらず、点 `UDI061` ～ `UDI068` になりました。SYMBSTART は自身のページが定めているので受け付けます。読み直したのは `reference/` のマニュアルだけで、すべて通読しました。各ページがパラメーターを明記しており、空白は本文そのものにあるので、Web 検索は要りませんでした。
+
+- PERFORM-TYPE"MVS"（`UDI061`）：Enterprise Developer 2.1 ～ 11.0 と Visual COBOL 2.3 Update 2 ～ 11.0 の HRCDRHCDIR53、Object COBOL 4.1 と Server Express 1.0 ～ 2.2 SP1 の cyadir、REUZE Developer 6.0d の rhcdir53、Mainframe Express 2.5 SP1 と 3.0 の lrpdfb：MVS はありません。`reference/micro-focus` の `PERFORM-TYPE"MVS"`（27 か所）はすべて DIALECT"MVS" が設定する指令のページ（HRCDRHCDIRB8、rhcdirb8）にあります。
+- 数のない DBCS（`UDI062`）：各版の HRCDRHCDIR2I、Object COBOL 4.1 と Server Express 2.2 SP1 の cyadir：構文には DBCS 単独があり、パラメーターは "must be 1, 2 or 3" で、DBCS 単独の既定のレベルはありません。
+- OOCTRL(-F) と (+G)（`UDI063`、`UDI064`）：Visual COBOL 11.0 の HRCDRHCDIR4U、Object COBOL 4.1 の lrooxt、Server Express 2.0 の cyadir（残りは [oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#ooctrl) 参照）。
+- DBSPACE"MIXED" の後の DBSPACE（`UDI065`）：11.0 の HRCDRHCDIR2J は MIXED をオフにする形として DBSPACE と NODBSPACE を挙げ、DBSPACE を設定する指令も挙げますが、そうした指令が MIXED をどうするかは述べていません。
+- PREPROCESS(PREXML) のオプション（`UDI066`）：WARN と O(file) は例にあるだけです（BKDIDIXMLEIDBC、BKDIDIXMLES007、Server Express 4.0 SP2 の dixmle）。BKDIDIXMLOS002、HRLHLHXMLS16、Net Express 5.0 と Server Express 5.0 の lhxmls16、Server Express 4.0 SP2 の dixmls、gsxmlr、gsxmlt の `p(prexml) endp` はオプションなしです。
+- NUMPROC（`UDI067`）：Enterprise Developer と Visual COBOL 5.0 ～ 11.0 の GUID-BF6AE898 はどの版も同じ文で、Visual COBOL 12.0 の英語のページ（99GnnfNtS7J6WGS6sbxJ5w）も同じです。3.0 と 4.0 には NUMPROC のページがありません。どれも無効なデータについて AS/400 と NEC ACOS との「部分的な互換性」とし、どの部分かは述べていません。
+- SIGN-FIXUP（`UDI068`）：各版の HRCDRHCDIR98：NUMPROC(NOPFD) の「限定的なエミュレーション」で、「完全なエミュレーションは提供されません」とし、何をエミュレートするかの一覧はありません。
+- SYMBSTART（受け付け）：各版の HRCDRHCDIR6W と Object COBOL 4.1 の cyadir はパラメーターを「使用する番号」とし、そこから位置を数えます。"1" と "0" は推奨（ANSI、旧製品）で、唯一の値ではありません。ALPHASTART（HRCDRHCDIR15）も同じ書き方ですが "1" を超えると拒否のままです。このタスクの範囲外です。
+- "window1" の AUTOCLOSE：Visual COBOL 11.0 の BKUIUIWNSYS004 によれば、`EXIT PROGRAM` がウィンドウ サブシステムを終え、次のウィンドウの文がそれを再び初期化して背景画面と内容を再表示します。書かれているので、これまでどおり Cobaltite の制限です（`UDI060` は廃止）。拒否の文だけを直しました。

@@ -90,7 +90,7 @@ The window syntax of ACUCOBOL-GT, which Micro Focus has with the directive `PREP
 `DISPLAY WINDOW`, `DISPLAY LINE` and `DISPLAY BOX` with their phrases in any order, `CLOSE WINDOW` and `BEFORE TIME`
 in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED,
 POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and COLOR with COLOR given to the preprocessor before `ENDP`
-(BKUIUIWNSYS002, 004); of the directives for the preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused as not done yet: its page tells that `EXIT PROGRAM` then ends the window syntax and the screen is shown again (BKUIUIWNSYS004), which Cobaltite does not do.
+(BKUIUIWNSYS002, 004); of the directives for the preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused as not done yet: its page tells that `EXIT PROGRAM` then ends the window subsystem, which the next window statement starts again, showing the background screen and its contents again (BKUIUIWNSYS004), which Cobaltite does not do.
 Only Micro Focus has the syntax, so `FLAG` of another dialect reports `DISPLAY WINDOW`, `LINE` and `BOX`: the pages have no icons.
 
 These are executed (BKUIUIWNSYS003F001 to F003, uiwnsy):
