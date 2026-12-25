@@ -556,6 +556,8 @@ fn statement(sql: &Rc<Tree>, out: &mut Vec<(TokenRef, String)>) {
         }
         "releaseStatement" if word("SAVEPOINT").is_none() => put(out, s.start_token(), &text(&s), pages),
         "insertStatement" => {
+            // The name of its own which Oracle gives the table of INSERT.
+            put(out, node("correlationName"), "a name of its own for the table", pages);
             if let Some(c) = s.child_named("insertRows") {
                 put(out, c.start_token(), &text(&c), pages);
             }

@@ -509,6 +509,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | `CALL ... INTO` | 関数が返す値を標識変数とともに受け取ります | G E-9、6-16 | `call_into_of_pro_cobol` |
 | `COMMIT ... COMMENT`、`COMMIT ... FORCE` | COMMENT は `COMMIT` と同じように現在のトランザクションを終了し、FORCE は未確定のトランザクションだけをコミットして現在のものを残します（[COMMIT](#procobol-の-commit)） | G E-11、3-17 | `commit_of_pro_cobol` |
 | INSERT、UPDATE、DELETE の表の `PARTITION (p)` | 表のそのパーティションの行を変更します | G E-23、E-40、E-64 | `partition_of_pro_cobol` |
+| INSERT の表に付ける名前、`INSERT INTO t e (e.a) VALUES ...` | そのままデータベースに送ります。`PARTITION`、副問合せ、問合せ、`RETURNING` と一緒のときも、PL/SQL ブロックの中でも同じです。`INSERT ALL` と `INSERT FIRST` の中と `AS` の後では使えません。ホスト変数があればプログラムの実行前に拒否し、なければデータベースがエラーを返します。Pro\*COBOL でなければ、この名前自体も同じ扱いです。ホスト変数があればプログラムの実行前に拒否し、なければテキストをそのままデータベースに送ります | `insert_into_clause::=` の `t_alias` と「Restriction on Table Aliases」（INSERT、SQL Language Reference 26 の第 18 章） | `a_name_for_the_table_of_insert`、`no_name_for_the_tables_of_a_multitable_insert`、`a_name_for_the_table_of_insert_t0622`（Oracle、Java） |
 | INSERT、UPDATE、DELETE の表としての副問合せ | ビューと同じようにその基表の行を変更します（[副問合せ](#procobol-の表としての副問合せ)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
 | 表やプロシージャの後のデータベースリンク | 名前と区別します（[動的 SQL を見つける](README.md#動的-sql-を見つける)） | | `database_links` |
 
@@ -581,6 +582,7 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 | 形 | 最初のリリース |
 | --- | --- |
 | `SAMPLE` | 8.1.5（`sample_clause`、7-542。8.0 の `SAMPLE` は `ANALYZE` のもの） |
+| INSERT の表の名前（`t_alias`） | 8.1.5（7-512、7-517。8.0 の INSERT、4-452 にはありません。テスト `a_name_for_the_table_of_insert_by_version`） |
 | `ORDER SIBLINGS BY`、`INSERT ALL` と `INSERT FIRST` | 9.0（17-10、16-56） |
 | `AS OF SCN`、`AS OF TIMESTAMP` | 9.2（18-4、18-6） |
 | `VERSIONS BETWEEN`、`MODEL`、`CONNECT BY NOCYCLE`、`CONNECT_BY_ROOT` | 10.1（19-6、19-10、9-3、4-6） |

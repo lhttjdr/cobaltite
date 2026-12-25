@@ -2956,6 +2956,47 @@ fn subquery_as_the_table() {
     assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
 }
 
+/// Pro*COBOL: a name of its own for the table of INSERT, t_alias of insert_into_clause::= (INSERT, SQL
+/// Language Reference 26, chapter 18), goes to the database as the program has it. "You cannot specify
+/// t_alias during a multi-table insert" (the same page), and AS is not in the diagram: with a host variable
+/// these are refused before the program runs, as is any name without Pro*COBOL; without one the text goes to
+/// the database as it is, which tells.
+#[test]
+fn a_name_for_the_table_of_insert() {
+    let run = |sql: &str| {
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(&format!("MOVE 7 TO N. SQL{{{sql}}}. DISPLAY SQLCODE.")), true);
+        assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{sql}");
+        assert_eq!(d.statements()[0].text, sql);
+        d.statements()[0].values.clone()
+    };
+    let n = || (":N".to_string(), Some("7".to_string()));
+    for (sql, values) in [
+        ("INSERT INTO T E (E.A, B) VALUES (:N, 'X')", vec![n()]),
+        ("INSERT INTO T E VALUES (:N)", vec![n()]),
+        ("INSERT INTO T PARTITION (P1) E (A) VALUES (:N)", vec![n()]),
+        ("INSERT INTO (SELECT A FROM T WHERE A < :N) E (E.A) VALUES (:N)", vec![n(), n()]),
+        ("INSERT INTO T E (A) SELECT U.A FROM U WHERE U.B = :N", vec![n()]),
+        ("INSERT INTO T E (A) VALUES (1)", vec![]),
+        ("INSERT ALL INTO T E (A) VALUES (1) SELECT B FROM U", vec![]),
+        ("INSERT INTO T AS E (A) VALUES (1)", vec![]),
+    ] {
+        assert_eq!(run(sql), values, "{sql}");
+    }
+    let returning = "MOVE 7 TO N. SQL{INSERT INTO T E (A) VALUES (:N) RETURNING E.A INTO :I}. DISPLAY I.";
+    let (out, result, _) = outcome_for(&answer("insert into t e ...", "rows = [[8]]"), &source(returning), true);
+    assert_eq!((out.as_str(), result), ("+0008\n", Ok(0)));
+
+    let errors = |sql: &str, pro_cobol: bool| lowered_for(&source(&format!("DISPLAY 'RAN'. SQL{{{sql}}}.")), pro_cobol).map(|_| ()).unwrap_err();
+    let several = errors("INSERT ALL INTO T E (A) VALUES (:N) SELECT B FROM U", true);
+    assert!(several.iter().any(|e| e.starts_with("not understood: ") && e.contains("INTO T E (A) VALUES (:N)")), "{several:?}");
+    let with_as = errors("INSERT INTO T AS E (A) VALUES (:N)", true);
+    assert!(with_as.iter().any(|e| e == "not understood: AS E (A) VALUES (:N)"), "{with_as:?}");
+    let other = errors("INSERT INTO T E (A) VALUES (:N)", false);
+    assert_eq!(other, ["not supported: INSERT INTO T E (A) VALUES (:N), as a name of its own for the table of INSERT is of Pro*COBOL"]);
+    let d = check("other-sql = { sqlcode = 0 }", "SQL{INSERT INTO T E (A) VALUES (1)}. DISPLAY SQLCODE.", "+0000000000\n");
+    assert_eq!(d.statements().len(), 1);
+}
+
 /// Pro*COBOL: EXPLAIN PLAN, AUDIT, NOAUDIT, ANALYZE and COMMENT ON, whose syntax and what they do
 /// to a transaction are in the SQL Language Reference 23 (chapter 10, and the statements).
 #[test]

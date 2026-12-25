@@ -698,6 +698,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `CALL ... INTO` | Receives the value which the function returns, with its indicator | G E-9, 6-16 | `call_into_of_pro_cobol` |
 | `COMMIT ... COMMENT`, `COMMIT ... FORCE` | COMMENT ends the current transaction as `COMMIT` does; FORCE commits only the in-doubt transaction and leaves the current one ([COMMIT](#commit-of-procobol)) | G E-11, 3-17 | `commit_of_pro_cobol` |
 | `PARTITION (p)` of the table of INSERT, UPDATE and DELETE | Changes the rows of that partition of the table | G E-23, E-40, E-64 | `partition_of_pro_cobol` |
+| A name of its own for the table of INSERT, `INSERT INTO t e (e.a) VALUES ...` | Goes to the database as it is, also with `PARTITION`, a subquery, a query, `RETURNING` and in a block of PL/SQL. Not in `INSERT ALL` and `INSERT FIRST`, nor after `AS`: with a host variable refused before the program runs, without one the database gives its error. Without Pro\*COBOL the name itself is refused in the same way: with a host variable before the program runs, without one the text goes to the database | `t_alias` of `insert_into_clause::=` and "Restriction on Table Aliases" (INSERT, SQL Language Reference 26, chapter 18) | `a_name_for_the_table_of_insert`, `no_name_for_the_tables_of_a_multitable_insert`, `a_name_for_the_table_of_insert_t0622` (Oracle, Java) |
 | A subquery as the table of INSERT, UPDATE and DELETE | Changes the rows of its base table as that of a view ([subquery](#a-subquery-as-the-table-of-procobol)) | G E-23, E-40, E-64 | `subquery_as_the_table` |
 | A database link after a table or a procedure | Told apart from its name ([finding dynamic SQL](README.md#finding-dynamic-sql)) | | `database_links` |
 
@@ -843,6 +844,7 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | Form | First release |
 | --- | --- |
 | `SAMPLE` | 8.1.5 (`sample_clause`, 7-542; the `SAMPLE` of 8.0 is that of `ANALYZE`) |
+| A name for the table of INSERT (`t_alias`) | 8.1.5 (7-512, 7-517; the INSERT of 8.0, 4-452, has none; test `a_name_for_the_table_of_insert_by_version`) |
 | `ORDER SIBLINGS BY`; `INSERT ALL` and `INSERT FIRST` | 9.0 (17-10; 16-56) |
 | `AS OF SCN`, `AS OF TIMESTAMP` | 9.2 (18-4, 18-6) |
 | `VERSIONS BETWEEN`; `MODEL`; `CONNECT BY NOCYCLE`; `CONNECT_BY_ROOT` | 10.1 (19-6; 19-10; 9-3; 4-6) |

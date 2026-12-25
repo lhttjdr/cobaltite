@@ -4869,3 +4869,95 @@ fn a_text_in_the_set_of_the_database_t0605() {
     assert!(wrong.is_empty() && kept.is_empty(), "{}\n\n{}", kept.join("\n"), wrong.join("\n\n"));
     let _ = fs::remove_dir_all(&work);
 }
+
+/// A name of its own for the table of INSERT (T0622): t_alias of insert_into_clause::= (INSERT, SQL Language Reference 26,
+/// chapter 18), before the columns, VALUES and the query, after a partition and a subquery, with RETURNING, a host table and in a
+/// block of PL/SQL, by `run` and Java. The database itself refuses what the page forbids, "You cannot specify t_alias during a
+/// multi-table insert", and AS before it, here by dynamic SQL, as a static one with a host variable is refused before the run
+/// (the page gives no codes: ORA-00928 and ORA-00926 are measured on Oracle Database Free 23.26.4).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_name_for_the_table_of_insert_t0622() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0622-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 A PIC S9(4) COMP VALUE 1.",
+        "01 B PIC X(3) VALUE \"abc\".",
+        "01 R PIC S9(4) COMP VALUE 0.",
+        "01 TAS.",
+        "   05 TA PIC S9(4) COMP OCCURS 3.",
+        "01 STMT PIC X(80).",
+        "01 CODE1 PIC -(8)9.",
+        "01 ROWS1 PIC -(8)9.",
+    ];
+    // The name, the statement, and the rows it inserts.
+    let inserts = [
+        ("COLUMNS", "INSERT INTO CBL_T0622 E (E.A, B) VALUES (:A, :B)", 1),
+        ("VALUES", "INSERT INTO CBL_T0622 E VALUES (:A, :B)", 1),
+        ("PARTITION", "INSERT INTO CBL_T0622 PARTITION (P1) E (E.A) VALUES (:A)", 1),
+        ("SUBQUERY", "INSERT INTO (SELECT A FROM CBL_T0622) E (E.A) VALUES (:A)", 1),
+        ("QUERY", "INSERT INTO CBL_T0622 E (A) SELECT :A FROM DUAL", 1),
+        ("PARENTHESES", "INSERT INTO CBL_T0622 E (SELECT :A, :B FROM DUAL)", 1),
+        ("RETURNING", "INSERT INTO CBL_T0622 E (A) VALUES (:A) RETURNING E.A + 41 INTO :R", 1),
+        ("TABLE", "INSERT INTO CBL_T0622 E (E.A) VALUES (:TA)", 3),
+        ("BLOCK", "EXECUTE BEGIN INSERT INTO CBL_T0622 E (E.A) VALUES (:A); END;", 1),
+    ];
+    let mut statements: Vec<String> = ["    MOVE 11 TO TA(1). MOVE 12 TO TA(2). MOVE 13 TO TA(3)."].map(String::from).to_vec();
+    let mut printed = String::from("BEFORE\n");
+    let mut show = |statements: &mut Vec<String>, name: &str, code: i32, rows: i32| {
+        statements.push("    MOVE SQLCODE TO CODE1. MOVE SQLERRD(3) TO ROWS1.".to_string());
+        statements.push(format!("    DISPLAY \"{name}\" CODE1 ROWS1."));
+        printed.push_str(&format!("{name}{code:>9}{rows:>9}\n"));
+    };
+    for (name, sql, rows) in inserts {
+        statements.push("    EXEC SQL".to_string());
+        statements.push(format!("      {}", sql.replace(" VALUES", "\n             VALUES")));
+        statements.push("    END-EXEC.".to_string());
+        show(&mut statements, name, 0, rows);
+    }
+    for (name, sql, code) in [
+        ("ALL", "INSERT ALL INTO CBL_T0622 E (A) VALUES (1) SELECT 1 FROM DUAL", -928),
+        ("AS", "INSERT INTO CBL_T0622 AS E (A) VALUES (1)", -926),
+    ] {
+        let (into, values) = sql.split_at(sql.find("VALUES").unwrap());
+        statements.push(format!("    MOVE SPACES TO STMT.\n           STRING \"{into}\""));
+        statements.push(format!("      \"{values}\""));
+        statements.push("      DELIMITED BY SIZE INTO STMT.".to_string());
+        statements.push("    EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.".to_string());
+        show(&mut statements, name, code, 0);
+    }
+    statements.push("    MOVE R TO CODE1. DISPLAY \"R\" CODE1.".to_string());
+    printed.push_str(&format!("R{:>9}\n", 42));
+    let text = t0535_program("T0622", &data, &statements);
+    assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+    let source = work.join("t0622.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let mut wrong = Vec::new();
+    for java in [false, true] {
+        let _ = db.execute(&"DROP TABLE CBL_T0622".into(), &mut []);
+        let table = "CREATE TABLE CBL_T0622 (A NUMBER(4), B VARCHAR2(3)) PARTITION BY RANGE (A) (PARTITION P1 VALUES LESS THAN (10), PARTITION P2 VALUES LESS THAN (100))";
+        db.execute(&table.into(), &mut []).unwrap();
+        let o = t0535_way(&source, &[], java, None, &database, &work);
+        if shown(&o) != format!("exit Some(0)\n--- out\n{printed}--- errors\n") {
+            wrong.push(format!("java {java}, not\n{printed}\n{}", shown(&o)));
+        }
+        // The rows are in the table: 8 of 1, 3 of 11 to 13; three have B.
+        for (condition, rows) in [("A = 1", 8), ("A > 10", 3)] {
+            let found = db.execute(&format!("DELETE FROM CBL_T0622 WHERE {condition}").as_str().into(), &mut []).unwrap();
+            if found != rows {
+                wrong.push(format!("java {java}: {found} rows with {condition}, not {rows}"));
+            }
+        }
+        db.commit().unwrap();
+    }
+    db.execute(&"DROP TABLE CBL_T0622".into(), &mut []).unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}

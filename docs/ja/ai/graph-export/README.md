@@ -312,6 +312,10 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - 選択リストが `*` のときは、列ではなく表を読むとする。
   - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。書かれるもの（INTO、VALUES、SET）は `into`、読まれるものは `from` に並べる。
   - 複数の表がある文の限定のない列には Column の辺を出さない（どの表の列か推測しない）。Table の辺は残る。
+  - INSERT の列の並び、および UPDATE と MERGE が設定・挿入する列は、限定がなくても変更される表の列とする。`INSERT INTO T1 (A) SELECT B FROM T2` は `T1.A` を書き、`B` に辺はない。
+  - 限定名は、いちばん近い問い合わせまたは文が表に付けた名前とする（MERGE の USING も同じ）。導出表の列に辺はなく、その問い合わせの中の列にはある。
+  - 一つの文が読み書きする列（`SET A = A + 1` など）は両方の辺を持つ。
+  - 未対応：`UPDATE ... FROM`（OpenESQL）の FROM。その表と列に辺はなく、この UPDATE が読む限定のない列にもない。
 - **CICS：**
   - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を両方向に持つ（`back: true`）。
   - PUT、DELETE、MOVE の移す先は `Container` への `WRITES`、GET と MOVE の移す元は `READS` である（`channel/name` は字面から）。

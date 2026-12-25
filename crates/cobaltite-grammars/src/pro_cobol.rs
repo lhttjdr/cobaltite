@@ -963,6 +963,9 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
         if in_sql && !in_plsql && forms::is_table_as(&node) {
             out.extend(node.start_token().and_then(|t| of_form(&forms::TABLE_AS, version, options).map(|say| (t, say))));
         }
+        if let Some(alias) = node.child_named("correlationName").filter(|_| in_sql && !in_plsql && node.is_node_named("insertStatement")) {
+            out.extend(alias.start_token().and_then(|t| of_form(&forms::INSERT_ALIAS, version, options).map(|say| (t, say))));
+        }
         // What is in a function which the version does not have is not reported again.
         if let Some(form) = json_form(&node).filter(|_| in_sql && !in_plsql) {
             if let Some(say) = of_form(form, version, options) {
