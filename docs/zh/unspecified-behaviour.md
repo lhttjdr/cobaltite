@@ -769,20 +769,20 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 在 Java 中，Java 运行时以另一种文本发送的语句（它会包装的块、作为字节发送的绑定变量、带 LONG 列的查询）出错后，若程序查看 SQLERRD(5)，则以 "not supported in Java yet" 拒绝。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
-`USQ056`：由 PL/SQL 解释器或数据库执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。数据库路径把这种变量绑定为 NLS_LANG 字符集 8191 个字符的 VARCHAR2，没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
+`USQ056`：由 PL/SQL 解释器或数据库执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。数据库路径把这种变量绑定为按传入值确定大小的 VARCHAR2（T0551）：其字节能放进 NLS_LANG 字符集的 8191 个字符时为 8191 个字符，否则为 32767 字节内最多的字符数，再否则为 ODPI-C 的动态缓冲区，数据库把它当作 LONG；没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
 
 - 在 AL32UTF8 和 JA16SJIS 的数据库上、NLS_LANG 取各字符集时于 Oracle Database Free 23.26.4 实测：值截断为客户端绑定字节数以内的整字符（JA16SJIS 为 16382 字节，US7ASCII 为 8191），不报错（[interpreters.md](using/input/interpreters.md#plsql-解释器)）。
-- 经由数据库本身时（`plsql = "database"`，T0506），Cobaltite 只看到 Oracle 返回的值。字节数多于客户端绑定减去一个 NLS_LANG 字符的值（US7ASCII 下多于 8190 字节）可能是截断后的值，因此是这一点，在块之后判断；更短的值没有被截断，照常执行。`measured` 时取 Oracle 返回的值。
+- 经由数据库本身时（`plsql = "database"`，T0506），Cobaltite 只看到 Oracle 返回的值。字节数多于该变量的客户端绑定减去一个 NLS_LANG 字符的值（US7ASCII 下，传入值在 8191 字节以内时多于 8190 字节，更长时多于 32766 字节）可能是截断后的值，因此是这一点，在块之后判断；更短的值没有被截断，照常执行。传入值超过 32767 字节的变量使用动态缓冲区，块给的值完整返回，永远不是这一点（tests/oracle.rs 的 `a_text_bind_sized_to_its_value_guid_2a4c92cd` 中 40000 字节的 `give`；Java 在这样的块执行前拒绝）。`measured` 时取 Oracle 返回的值。
 - Java 做法相同：JDBC 驱动返回完整的值，Java 先按 OCI 的做法截断（NLS_LANG 没有的字符按其替换字符的 1 个字节计），再由这一点判断。块中文本的局部变量具有经由 OCI 时 PL/SQL 的字节数，所以更长的值在 Java 中同样以 ORA-06502 结束；过程给出的值超过这些字节的 CALL，run（ODPI-C 给出 DPI-1037 和 ORA-01406）和 Java 都以相同的消息拒绝（T0533）。
 - 块中 VARCHAR2 宿主表的元素同样是这一点（T0535）。数据库路径把它们绑定为 VARCHAR2(8000) 的 PL/SQL 表；NLS_LANG 为其他字符集时，Oracle 把更长的元素无错截断为 NLS_LANG 最宽字符的 8000 倍字节内的完整字符（US7ASCII 为 8000 字节，JA16SJIS 为 16000，UTF8 为 24000，AL32UTF8 为 32000）；字符集相同时不截断。这么长的元素在块之后成为这一点，run 和 Java 相同（`a_text_bind_cut_in_a_host_table_usq056_t0535`，tests/oracle.rs，两个级别）。
 - `unguaranteed`：没有选择。
 - 因这一拒绝而结束的运行不再提交任何东西：块执行过的 SQL 与其他拒绝一样回滚，除非块自己已经提交。
 - 测试：`a_text_bind_cut_usq056` 和 `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp，两个级别；后者是对主机表每个元素各执行一次的动态 SQL），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_usq056_with_the_database_t0506`（tests/oracle.rs：数据库路径下 8192 和 8191 字节的两个级别，也包括带主机表的块和 CALL，8190 字节不拒绝，超出 PL/SQL 绑定的 CALL；run 和 Java），`a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`（cobaltite-java：大小与 Java 的检查），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25)。
-`USQ068`：经由数据库（`plsql = "database"`）执行的 PL/SQL 块给国家字符绑定变量（PIC N）一个比客户端绑定更长的值。数据库路径把它绑定为连接的 UTF-8 中 8191 个字符的 NVARCHAR2，即 32764 字节，没有手册说明它有多大、更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认在块之后、任何宿主变量得到值之前拒绝；`measured` 按 Oracle Database Free 23.26.4 返回的值执行，并给出指明这一点的警告。
+`USQ068`：经由数据库（`plsql = "database"`）执行的 PL/SQL 块给国家字符绑定变量（PIC N）一个比客户端绑定更长的值。传入值能放进时，数据库路径把它绑定为连接的 UTF-8 中 8191 个字符的 NVARCHAR2，即 32764 字节，否则放在 ODPI-C 的动态缓冲区中（T0551）；没有手册说明它有多大、更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认在块之后、任何宿主变量得到值之前拒绝；`measured` 按 Oracle Database Free 23.26.4 返回的值执行，并给出指明这一点的警告。
 
 - 在 AL32UTF8 和 JA16SJIS 的数据库上，NLS_LANG 不设、取 US7ASCII、UTF8 和 JA16SJIS 时于 Oracle Database Free 23.26.4 实测：与文本不同，截断在所有字符集下都会发生。10922 个 U+30A2（UTF-8 为 32766 字节）无错返回为 10921 个，10923 个和 16383 个也是。只有不带 NLS_NCHAR 连接的 US7ASCII 实测测试对 16383 个得到 10922 个；run 按 PIC N 的要求带 NLS_NCHAR AL16UTF16，在这四个字符集下都得到 10921 个。16383 个 ASCII 字符完整返回，16384 个为 ORA-06502（PL/SQL 的 NVARCHAR2 的 32767 字节）。
-- Cobaltite 只看到 Oracle 返回的值。UTF-8 超过 32760 字节（绑定减去最宽字符）的值可能是被截断的，因此是这一点；更短的值没有被截断，照常执行。
+- Cobaltite 只看到 Oracle 返回的值。UTF-8 超过 32760 字节（绑定减去最宽字符）的值可能是被截断的，因此是这一点；更短的值没有被截断，照常执行。传入值超过 32764 字节的变量使用动态缓冲区，永远不是这一点；Java 在发送任何内容之前拒绝这样的值（T0551）。
 - Java 默认以相同的消息拒绝，消息写的是 32760 字节，而不是返回的长度。JDBC 驱动给 Java 完整的值，因此 `measured` 时 Java 将其截断为 UTF-8 32764 字节内的完整字符。这在 NLS_LANG 为 AL32UTF8、US7ASCII、UTF8 或 JA16SJIS 时与 run 的结果相同；NLS_LANG 为其他未实测的字符集时，Java 在块之后、任何宿主变量得到值之前拒绝该值（"not supported in Java yet"）。块中国家字符文本的局部变量是 16383 个字符的 NVARCHAR2，与经由 OCI 时 PL/SQL 的一样。
 - `unguaranteed`：没有选择。
 - 测试：`a_national_bind_cut_usq068_with_the_database_t0535`（tests/oracle.rs：五个 NLS_LANG 字符集下的两个级别，拒绝后块的行不保留，11000 个 ASCII 字符不拒绝；run 和 Java），`host_tables_and_national_binds_in_each_character_set_t0535`（实测，以及 Oracle 截断的每个值都被发现），`a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。

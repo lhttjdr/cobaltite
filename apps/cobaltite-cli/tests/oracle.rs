@@ -1905,6 +1905,15 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
             "table" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:TXTS))", "    END-EXEC."],
             "national" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (N)", "    VALUES (LENGTH(:NTXT)) END-EXEC."],
             "nblock" => vec!["    EXEC SQL EXECUTE BEGIN", "    INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:NTXT)); END;", "    END-EXEC."],
+            "ntable" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:NTXTS))", "    END-EXEC."],
+            "nreturning" => vec!["    EXEC SQL INSERT INTO CBL_T0551 (N) VALUES (LENGTH(:NTXT))", "    RETURNING N INTO :N END-EXEC.", "    DISPLAY \"RETURNED \" N."],
+            "nopen" => vec![
+                "    EXEC SQL DECLARE C2 CURSOR FOR",
+                "    SELECT LENGTH(:NTXT) FROM DUAL END-EXEC.",
+                "    EXEC SQL OPEN C2 END-EXEC.",
+                "    EXEC SQL FETCH C2 INTO :N END-EXEC.",
+                "    DISPLAY \"FETCHED \" N.",
+            ],
             _ => vec![
                 "    EXEC SQL DECLARE C1 CURSOR FOR",
                 "    SELECT LENGTH(:TXT) FROM DUAL END-EXEC.",
@@ -1941,6 +1950,7 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         lines.push(format!("01 TXT PIC X({n}) VALUE ALL \"a\"."));
         lines.push(format!("01 TXTS PIC X({n}) OCCURS 2 VALUE ALL \"a\"."));
         lines.push(format!("01 NTXT PIC N({n}) VALUE ALL N\"a\"."));
+        lines.push(format!("01 NTXTS PIC N({n}) OCCURS 2 VALUE ALL N\"a\"."));
         lines.extend(["PROCEDURE DIVISION.", "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.", "    DISPLAY \"BEFORE\"."].map(String::from));
         lines.extend(statement.iter().map(|l| l.to_string()));
         lines.extend(
@@ -2045,6 +2055,12 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         ("give", 40000, printed(&["GIVEN AAAA"], ok, 1, Some(40000)), block_text(1, 40000)),
         ("national", 33000, printed(&[], long, 0, None), national.to_string()),
         ("nblock", 33000, printed(&[], ok, 1, Some(33000)), national.to_string()),
+        // A block with a host table goes to `executeBlock` of Java on its own, not through `execute`.
+        ("blocktable", 40000, printed(&[], ok, 1, Some(40000)), block_text(2, 40000)),
+        // The host table (a batch of rows, `executeMany`), RETURNING and OPEN of Java.
+        ("ntable", 33000, printed(&[], long, 0, None), national.to_string()),
+        ("nreturning", 33000, printed(&["RETURNED 0000000000"], long, 0, None), national.to_string()),
+        ("nopen", 33000, printed(&["FETCHED 0000000000"], "-000001001", 0, None), national.to_string()),
     ];
     for (how, n, expected, refusal) in &java_refused {
         let source = program(*n, how);
