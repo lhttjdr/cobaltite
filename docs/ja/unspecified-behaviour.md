@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。313 点を登録しています（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 42、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。314 点を登録しています（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 43、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -585,7 +585,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -713,11 +713,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 `USQ068`：データベースを通して（`plsql = "database"`）実行する PL/SQL のブロックが、各国語のバインド変数（PIC N）にクライアントのバインドより長い値を与えます。データベースの経路はそれを接続の UTF-8 で 8191 文字の NVARCHAR2、つまり 32764 バイトとしてバインドし、その大きさも、それより長い値がどうなるかも、どのマニュアルにもありません（OCI Programmer's Guide 19c、GUID-2A4C92CD）。既定ではブロックの後、どのホスト変数も値を受け取る前に拒否し、`measured` では Oracle Database Free 23.26.4 が返した値で続け、この点を示す警告を出します。
 
-- AL32UTF8 と JA16SJIS のデータベースで、NLS_LANG なし、US7ASCII、UTF8、JA16SJIS にして Oracle Database Free 23.26.4 で実測しました。テキストと違い、どの文字セットでも切られます。U+30A2 の 10922 文字（UTF-8 で 32766 バイト）はエラーなしに 10921 文字で戻り、ASCII の 16383 文字はそのまま戻り、16384 文字は ORA-06502 です（PL/SQL の NVARCHAR2 の 32767 バイト）。
+- AL32UTF8 と JA16SJIS のデータベースで、NLS_LANG なし、US7ASCII、UTF8、JA16SJIS にして Oracle Database Free 23.26.4 で実測しました。テキストと違い、どの文字セットでも切られます。U+30A2 の 10922 文字（UTF-8 で 32766 バイト）はエラーなしに 10921 文字で戻り、10923 文字と 16383 文字も同じです。NLS_NCHAR なしで接続する US7ASCII の実測テストだけが 16383 文字で 10922 文字を得ました。PIC N に必要な NLS_NCHAR AL16UTF16 を付けた run は、4 つの文字セットのどれでも 10921 文字を得ます。ASCII の 16383 文字はそのまま戻り、16384 文字は ORA-06502 です（PL/SQL の NVARCHAR2 の 32767 バイト）。
 - Cobaltite に見えるのは Oracle が返した値だけです。UTF-8 で 32760 バイト（バインドから最も幅の広い文字を引いた数）より長い値は切られたものかもしれないのでこの点になり、それより短い値は切られていないので実行します。
-- Java も同じです。JDBC ドライバーは値全体を返すので、Java は OCI と同じように UTF-8 の 32764 バイトに収まる文字まで切ってから、この点で判断します。ブロック内の各国語テキストのローカル変数は、OCI を通したときの PL/SQL と同じく 16383 文字の NVARCHAR2 です。
+- Java は既定で同じメッセージで拒否します。メッセージが示すのは戻った長さではなく 32760 バイトです。JDBC ドライバーは Java に値全体を返すので、`measured` では Java が UTF-8 の 32764 バイトに収まる文字まで切ります。これは NLS_LANG が AL32UTF8、US7ASCII、UTF8、JA16SJIS のときの run の結果と同じです。NLS_LANG が実測していないほかの文字セットのとき、Java はブロックの後、ホスト変数が値を得る前にその値を拒否します（"not supported in Java yet"）。ブロック内の各国語テキストのローカル変数は、OCI を通したときの PL/SQL と同じく 16383 文字の NVARCHAR2 です。
 - `unguaranteed`：選択肢はありません。
-- テスト：`a_national_bind_cut_usq068_with_the_database_t0535`（tests/oracle.rs：両方のレベル、拒否の後にブロックの行が残らないこと、ASCII の 11000 文字は拒否しないこと、run と Java）、`host_tables_and_national_binds_in_each_character_set_t0535`（実測と、Oracle が切った値をすべて捉えること）、`a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（レジストリ）。
+- テスト：`a_national_bind_cut_usq068_with_the_database_t0535`（tests/oracle.rs：NLS_LANG の 5 つの文字セットで両方のレベル、拒否の後にブロックの行が残らないこと、ASCII の 11000 文字は拒否しないこと、run と Java）、`host_tables_and_national_binds_in_each_character_set_t0535`（実測と、Oracle が切った値をすべて捉えること）、`a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（レジストリ）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-host-tables-and-national-binds-cut-usq056-usq068-t0535-2026-12-25) にあります。
 
 `USQ060` から `USQ062`：量が 0 より大きい LOB COPY と LOAD FROM FILE で、書き込み先が READ ONLY で開いた表の LOB であるもの、取得した文がその行をロックしなかった（FOR UPDATE）LOB であるもの、または READ ONLY で開いた一時 LOB であるもの。ガイドはどれもエラーとするだけで、どのエラーかは書いていません（Pro\*COBOL Programmer's Guide 10.2、13-5、13-15）。対応する DBMS_LOB も同じです（13-4；PL/SQL Packages and Types Reference 19、DBMS_LOB、OPEN GUID-28A86576、Operational Notes GUID-04F68159）。既定では拒否します。`measured` は Oracle Database Free 23.26.4 と同じに動き、警告を出します。`unguaranteed` は選択が記録されていないので拒否します。

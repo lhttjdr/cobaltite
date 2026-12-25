@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 313 个点（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 42、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 314 个点（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 43、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -585,7 +585,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下）。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -712,11 +712,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25)。
 `USQ068`：经由数据库（`plsql = "database"`）执行的 PL/SQL 块给国家字符绑定变量（PIC N）一个比客户端绑定更长的值。数据库路径把它绑定为连接的 UTF-8 中 8191 个字符的 NVARCHAR2，即 32764 字节，没有手册说明它有多大、更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认在块之后、任何宿主变量得到值之前拒绝；`measured` 按 Oracle Database Free 23.26.4 返回的值执行，并给出指明这一点的警告。
 
-- 在 AL32UTF8 和 JA16SJIS 的数据库上，NLS_LANG 不设、取 US7ASCII、UTF8 和 JA16SJIS 时于 Oracle Database Free 23.26.4 实测：与文本不同，截断在所有字符集下都会发生。10922 个 U+30A2（UTF-8 为 32766 字节）无错返回为 10921 个；16383 个 ASCII 字符完整返回，16384 个为 ORA-06502（PL/SQL 的 NVARCHAR2 的 32767 字节）。
+- 在 AL32UTF8 和 JA16SJIS 的数据库上，NLS_LANG 不设、取 US7ASCII、UTF8 和 JA16SJIS 时于 Oracle Database Free 23.26.4 实测：与文本不同，截断在所有字符集下都会发生。10922 个 U+30A2（UTF-8 为 32766 字节）无错返回为 10921 个，10923 个和 16383 个也是。只有不带 NLS_NCHAR 连接的 US7ASCII 实测测试对 16383 个得到 10922 个；run 按 PIC N 的要求带 NLS_NCHAR AL16UTF16，在这四个字符集下都得到 10921 个。16383 个 ASCII 字符完整返回，16384 个为 ORA-06502（PL/SQL 的 NVARCHAR2 的 32767 字节）。
 - Cobaltite 只看到 Oracle 返回的值。UTF-8 超过 32760 字节（绑定减去最宽字符）的值可能是被截断的，因此是这一点；更短的值没有被截断，照常执行。
-- Java 做法相同：JDBC 驱动返回完整的值，Java 按 OCI 的做法截断为 UTF-8 32764 字节内的完整字符，再由这一点判断。块中国家字符文本的局部变量是 16383 个字符的 NVARCHAR2，与经由 OCI 时 PL/SQL 的一样。
+- Java 默认以相同的消息拒绝，消息写的是 32760 字节，而不是返回的长度。JDBC 驱动给 Java 完整的值，因此 `measured` 时 Java 将其截断为 UTF-8 32764 字节内的完整字符。这在 NLS_LANG 为 AL32UTF8、US7ASCII、UTF8 或 JA16SJIS 时与 run 的结果相同；NLS_LANG 为其他未实测的字符集时，Java 在块之后、任何宿主变量得到值之前拒绝该值（"not supported in Java yet"）。块中国家字符文本的局部变量是 16383 个字符的 NVARCHAR2，与经由 OCI 时 PL/SQL 的一样。
 - `unguaranteed`：没有选择。
-- 测试：`a_national_bind_cut_usq068_with_the_database_t0535`（tests/oracle.rs：两个级别，拒绝后块的行不保留，11000 个 ASCII 字符不拒绝；run 和 Java），`host_tables_and_national_binds_in_each_character_set_t0535`（实测，以及 Oracle 截断的每个值都被发现），`a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
+- 测试：`a_national_bind_cut_usq068_with_the_database_t0535`（tests/oracle.rs：五个 NLS_LANG 字符集下的两个级别，拒绝后块的行不保留，11000 个 ASCII 字符不拒绝；run 和 Java），`host_tables_and_national_binds_in_each_character_set_t0535`（实测，以及 Oracle 截断的每个值都被发现），`a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-host-tables-and-national-binds-cut-usq056-usq068-t0535-2026-12-25)。
 
 `USQ060` 到 `USQ062`：数量大于 0 的 LOB COPY 和 LOAD FROM FILE，目标是以 READ ONLY 打开的表的 LOB、取得它的语句没有给其行加锁（FOR UPDATE）的 LOB，或以 READ ONLY 打开的临时 LOB。手册说这些都是错误，但没说是哪个（Pro\*COBOL Programmer's Guide 10.2，13-5、13-15），对应的 DBMS_LOB 也一样（13-4；PL/SQL Packages and Types Reference 19，DBMS_LOB，OPEN GUID-28A86576，Operational Notes GUID-04F68159）。默认拒绝；`measured` 照 Oracle Database Free 23.26.4 的做法执行并给出警告；`unguaranteed` 拒绝，因为没有登记选择。

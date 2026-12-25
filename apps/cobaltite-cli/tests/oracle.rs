@@ -1847,7 +1847,10 @@ fn a_text_bind_cut_in_a_host_table_usq056_t0535() {
 /// size open). Refused by default after the block, before NAT gets a value, and the row of the block is not kept; with
 /// `USQ068=measured` the value as Oracle gave it (the 10922nd character is not U+30A2), with the notice, and the row
 /// kept. 11000 characters of ASCII run (11000 bytes of UTF-8). Run and Java (`Jdbc.nationalGiven`) alike. NAT is
-/// filled with "a" first, so that what goes in has 11000 bytes of UTF-8.
+/// filled with "a" first, so that what goes in has 11000 bytes of UTF-8. 16383 characters U+30A2 with NLS_LANG in
+/// AL32UTF8, US7ASCII, UTF8 and JA16SJIS: refused by both by default, with the same message; measured, 10921 come back in
+/// run, the whole characters within 32764 bytes, as Java cuts them. With NLS_LANG in JA16EUC, which is not measured, Java,
+/// whose driver gives the whole value, refuses after the block ("not supported in Java yet"), the row not kept.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn a_national_bind_cut_usq068_with_the_database_t0535() {
@@ -1860,12 +1863,15 @@ fn a_national_bind_cut_usq068_with_the_database_t0535() {
     db.commit().unwrap();
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0535n-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    let database = work.join("database.toml");
-    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
-    // `wide`: 10922 characters U+30A2, else 11000 characters "a".
-    let program = |wide: bool| {
+    let description = |set: &str| {
+        let database = work.join(format!("database-{set}.toml"));
+        fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+        database
+    };
+    let database = description("AL32UTF8");
+    // `n` characters: U+30A2 where `wide`, else "a".
+    let program = |n: usize, wide: bool| {
         let value = if wide { "V := V || UNISTR('\\30A2');" } else { "V := V || N'a';" };
-        let n = if wide { 10922 } else { 11000 };
         let statements = [
             "    MOVE ALL X\"0061\" TO NAT-HEX.".to_string(),
             "    EXEC SQL EXECUTE DECLARE V NVARCHAR2(32767);".to_string(),
@@ -1877,7 +1883,7 @@ fn a_national_bind_cut_usq068_with_the_database_t0535() {
             "    ELSE IF NAT-HEX(21841:2) = X\"30A2\" DISPLAY \"CUT\"".to_string(),
             "    ELSE DISPLAY \"OTHER\" END-IF END-IF.".to_string(),
         ];
-        let source = work.join(format!("t0535n-{n}.cbl"));
+        let source = work.join(format!("t0535n-{n}-{wide}.cbl"));
         fs::write(&source, t0535_program("T0535N", &["01 NAT PIC N(11000).", "01 NAT-HEX REDEFINES NAT PIC X(22000)."], &statements)).unwrap();
         source
     };
@@ -1887,11 +1893,12 @@ fn a_national_bind_cut_usq068_with_the_database_t0535() {
         n
     };
     let mut wrong = Vec::new();
-    let source = program(true);
+    let usq068 = "not supported: a block of PL/SQL gave a national bind variable a value which came back with more than 32760 bytes of UTF-8";
+    let source = program(10922, true);
     for java in [false, true] {
         let refused = t0535_way(&source, &[], java, None, &database, &work);
         let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
-        if String::from_utf8_lossy(&refused.stdout) != "BEFORE\n" || refused.status.success() || !errors.contains("a value which came back with 32763 bytes of UTF-8") || !errors.contains("USQ068 unspecified.sql.block-national-bind-cut") {
+        if String::from_utf8_lossy(&refused.stdout) != "BEFORE\n" || refused.status.success() || !errors.contains(usq068) || !errors.contains("USQ068 unspecified.sql.block-national-bind-cut") {
             wrong.push(format!("wide java {java} refused:\n{}", shown(&refused)));
         }
         if kept() != 0 {
@@ -1905,7 +1912,41 @@ fn a_national_bind_cut_usq068_with_the_database_t0535() {
             wrong.push(format!("wide java {java} measured: the row was not kept"));
         }
     }
-    let source = program(false);
+    // 16383 characters U+30A2 in each set of NLS_LANG: where Java cuts as OCI does (`NATIONAL_CUT_SETS`) both give 10921
+    // ("CUT"); in JA16EUC, not measured, run takes what OCI gives and Java refuses.
+    let source = program(16383, true);
+    for set in ["AL32UTF8", "US7ASCII", "UTF8", "JA16SJIS", "JA16EUC"] {
+        let measured_set = set != "JA16EUC";
+        let at_set = description(set);
+        for java in [false, true] {
+            let refused = t0535_way(&source, &[], java, None, &at_set, &work);
+            let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+            if String::from_utf8_lossy(&refused.stdout) != "BEFORE\n" || refused.status.success() || !errors.contains(usq068) || !errors.contains("USQ068 unspecified.sql.block-national-bind-cut") {
+                wrong.push(format!("{set} java {java} refused:\n{}", shown(&refused)));
+            }
+            if kept() != 0 {
+                wrong.push(format!("{set} java {java} refused: the row was kept"));
+            }
+            let measured = t0535_way(&source, &[], java, Some("USQ068=measured"), &at_set, &work);
+            let out = String::from_utf8_lossy(&measured.stdout).into_owned();
+            let errors = String::from_utf8_lossy(&measured.stderr).into_owned();
+            let right = if java && !measured_set {
+                out == "BEFORE\n" && !measured.status.success()
+                    && errors.contains("not supported in Java yet: a block of PL/SQL gave a national bind variable a value of more than 32760 bytes of UTF-8")
+            } else if measured_set {
+                out == "BEFORE\nCUT\n" && measured.status.success() && errors.contains("USQ068")
+            } else {
+                out.starts_with("BEFORE\n") && measured.status.success() && errors.contains("USQ068")
+            };
+            if !right {
+                wrong.push(format!("{set} java {java} measured:\n{}", shown(&measured)));
+            }
+            if kept() != u64::from(!java || measured_set) {
+                wrong.push(format!("{set} java {java} measured: rows kept wrong"));
+            }
+        }
+    }
+    let source = program(11000, false);
     for java in [false, true] {
         let o = t0535_way(&source, &[], java, None, &database, &work);
         if shown(&o) != "exit Some(0)\n--- out\nBEFORE\nOTHER\n--- errors\n" {

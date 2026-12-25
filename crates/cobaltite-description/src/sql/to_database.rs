@@ -1526,9 +1526,12 @@ fn usq056_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) ->
 /// Cobaltite sees only a value so long that it may be a cut one: refused by default after the block,
 /// before any host variable gets a value; with `measured` the value as Oracle gave it, with the notice.
 fn usq068_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) -> Done<()> {
-    let Some((long, bind)) = db.db.national_maybe_cut() else { return Ok(()) };
+    // The message names the 4 bytes below the bind, not the length which came back: Java, whose driver gives the whole
+    // value, knows that length only in the character sets in which it cuts as OCI does (T0535).
+    let Some((_, bind)) = db.db.national_maybe_cut() else { return Ok(()) };
+    let below = bind - 4;
     decided(decide_at("USQ068", levels), format!(
-        "not supported: a block of PL/SQL gave a national bind variable a value which came back with {long} bytes of UTF-8: Oracle \
+        "not supported: a block of PL/SQL gave a national bind variable a value which came back with more than {below} bytes of UTF-8: Oracle \
          Database Free 23.26.4 gives a value longer than the {bind} bytes of the bind of the client back cut to whole characters, \
          without an error, in every character set, so that this value may be one cut, and no manual tells how large that bind is \
          (OCI Programmer's Guide 19c, GUID-2A4C92CD): {}",

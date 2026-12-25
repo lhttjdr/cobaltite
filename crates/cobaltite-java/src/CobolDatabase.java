@@ -838,6 +838,14 @@ final class CobolDatabase {
     static final int NATIONAL_BIND = 4 * TEXT_BIND;
 
     /**
+     * The sets of NLS_LANG in which run (with NLS_NCHAR in AL16UTF16, which a PIC N host variable needs) got a national value longer than
+     * `NATIONAL_BIND` bytes of UTF-8 back cut to the whole characters within them, as `Jdbc.nationalGiven` cuts it: 16383 characters
+     * U+30A2 came back as 10921 from Oracle Database Free 23.26.4 (T0535, `a_national_bind_cut_usq068_with_the_database_t0535`). Other
+     * sets are not measured.
+     */
+    static final java.util.Set<String> NATIONAL_CUT_SETS = java.util.Set.of("AL32UTF8", "US7ASCII", "UTF8", "JA16SJIS");
+
+    /**
      * The characters of the local variable of a national text in a wrapped block: the 32767 bytes of an NVARCHAR2 of PL/SQL in
      * AL16UTF16, which run has through OCI (16383 characters of ASCII come back whole, 16384 are ORA-06502; Oracle Database Free
      * 23.26.4, T0535).
@@ -1141,7 +1149,9 @@ final class CobolDatabase {
          * one which is no scalar), in any character set, a value of a national bind variable which the block may give one
          * (`givenValues`) and which is so long in UTF-8 that OCI would give it back cut, or may have, becomes what OCI gives: cut to the
          * whole characters within the `NATIONAL_BIND` bytes of UTF-8 of the bind of the client (`cutTo`), and the first is kept for
-         * `nationalMaybeCut`, where USQ068 decides (`CobolSql.Executing.usq068After`), as run does.
+         * `nationalMaybeCut`, where USQ068 decides (`CobolSql.Executing.usq068After`), as run does. That is what OCI gave only with
+         * NLS_LANG in `NATIONAL_CUT_SETS`; in another set, not measured, the third number is 0, and Java refuses a value which USQ068
+         * would accept (`nationalCutUnknown`).
          */
         private void nationalGiven(String text, List<Bind> binds) {
             nationalCut = null;
@@ -1154,7 +1164,7 @@ final class CobolDatabase {
                 if (bytesIn(b.value, null) > NATIONAL_BIND - 4) {
                     b.value = cutTo(b.value, null, NATIONAL_BIND);
                     if (nationalCut == null) {
-                        nationalCut = new int[] {(int) bytesIn(b.value, null), NATIONAL_BIND};
+                        nationalCut = new int[] {(int) bytesIn(b.value, null), NATIONAL_BIND, NATIONAL_CUT_SETS.contains(setName()) ? 1 : 0};
                     }
                 }
             }

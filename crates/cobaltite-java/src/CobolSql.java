@@ -4443,7 +4443,7 @@ final class CobolSql {
             if (m == null) {
                 return;
             }
-            String place = "not supported: a block of PL/SQL gave a national bind variable a value which came back with " + m[0] + " bytes of UTF-8:"
+            String place = "not supported: a block of PL/SQL gave a national bind variable a value which came back with more than " + (m[1] - 4) + " bytes of UTF-8:"
                     + " Oracle Database Free 23.26.4 gives a value longer than the " + m[1] + " bytes of the bind of the client back cut to whole"
                     + " characters, without an error, in every character set, so that this value may be one cut, and no manual tells how large"
                     + " that bind is (OCI Programmer's Guide 19c, GUID-2A4C92CD): " + shortly(text);
@@ -4451,7 +4451,22 @@ final class CobolSql {
             if (d == null || !d.accepted) {
                 throw wrong(refusedAt("USQ068", place));
             }
+            if (m.length > 2 && m[2] == 0) {
+                throw wrong(nationalCutUnknown(text));
+            }
             noted(d);
+        }
+
+        /**
+         * Where USQ068 accepts a national value which may be cut but NLS_LANG is not one of `CobolDatabase.NATIONAL_CUT_SETS`: the JDBC
+         * driver gives Java the whole value, and how OCI cuts it in that set is not measured (T0535), so Java refuses it after the block,
+         * before any host variable gets a value, where run takes what OCI gave.
+         */
+        private static String nationalCutUnknown(String text) {
+            return "not supported in Java yet: a block of PL/SQL gave a national bind variable a value of more than "
+                    + (CobolDatabase.NATIONAL_BIND - 4) + " bytes of UTF-8, which OCI gives back cut, and Java cuts it as OCI does only with"
+                    + " NLS_LANG in AL32UTF8, US7ASCII, UTF8 or JA16SJIS (measured on Oracle Database Free 23.26.4; OCI Programmer's Guide 19c,"
+                    + " GUID-2A4C92CD leaves the size of the bind open): " + shortly(text);
         }
 
         /**
