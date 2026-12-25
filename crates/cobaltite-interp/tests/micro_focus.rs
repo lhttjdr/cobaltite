@@ -4342,6 +4342,40 @@ fn invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrl
     assert_eq!(noticed, ["UCA017"]);
 }
 
+/// INVOKED in the header of an ordinary program, or of a method of a class which is not external: "A method interface
+/// definition must be nested within an external class" (HRLHLHOOXT08), and no other format has the phrase. `run`
+/// refuses the source before anything runs, at every level of `--unspecified`, as it is an error, not a point
+/// (crates/cobaltite-semantics/tests/invoked.rs); the same source without INVOKED runs.
+#[test]
+fn invoked_outside_a_method_of_an_external_class_is_refused_before_running_hrlhlhooxt08() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION\n    INVOKED AS ==SHOW-BOX <SELF>==.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n";
+    let method = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n\
+                  CLASS-ID. C1.\nOBJECT.\nMETHOD-ID. M1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L1 PIC X.\n\
+                  PROCEDURE DIVISION USING L1\n    INVOKED AS ==ADDIT <SELF> <L1>==.\n    EXIT METHOD.\nEND METHOD M1.\nEND OBJECT.\nEND CLASS C1.\n";
+    let lowered = |source: &str, levels: &[&str]| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}", results.errors);
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| ()).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    let rule = "the INVOKED phrase is in the header of a method interface definition, and \"a method interface definition must be nested \
+                within an external class\" (HRLHLHOOXT08)";
+    for (source, unit) in [(program, "the program T"), (method, "the method M1 of the class C1, which is not external")] {
+        for levels in [&[][..], &["unguaranteed"]] {
+            let errors = lowered(source, levels).unwrap_err();
+            let error = format!("INVOKED in the PROCEDURE DIVISION header of {unit}: {rule}");
+            assert!(errors.contains(&error), "{unit} {levels:?}: {errors:?}");
+        }
+    }
+    cobaltite_rules::unspecified::take_reached();
+    assert_eq!(shown(lowered_source(&program.replace("\n    INVOKED AS ==SHOW-BOX <SELF>==", ""))), "T\n");
+}
+
 /// The relation condition (HRLHLHPDF60A) allows in parentheses only a nonnumeric literal, under OSVS and
 /// VSC2 and never MF; an identifier in parentheses is an arithmetic expression, whose identifiers "must
 /// represent either numeric elementary items or numeric literals" (HRLHLPDF603), and parentheses enclose

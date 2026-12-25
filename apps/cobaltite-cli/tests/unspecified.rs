@@ -197,6 +197,40 @@ fn check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// INVOKED in the header of an ordinary program is in no format: "A method interface definition must be nested within an
+/// external class" (HRLHLHOOXT08). Unlike INVOKED in a call prototype (UCA017) it is an error of the program, not a
+/// point, so at every level: `check` gives it at the phrase (line 4, column 12) with the ID `check.objects.invoked-place`
+/// and exit code 1; `run` and `java` refuse the program with it, and `run` shows nothing of the program.
+#[test]
+fn invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt08() {
+    let dir = folder("invoked-place", None);
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION\n           INVOKED AS ==SHOW-BOX <SELF>==.\n\
+                   \x20          DISPLAY 'RAN'.\n           STOP RUN.\n";
+    std::fs::write(dir.join("P.cbl"), program).unwrap();
+    let error = "INVOKED in the PROCEDURE DIVISION header of the program T: the INVOKED phrase is in the header of a method interface \
+                 definition, and \"a method interface definition must be nested within an external class\" (HRLHLHOOXT08)";
+    let told = |o: &Output| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    for levels in [&[][..], &["--unspecified", "unguaranteed"]] {
+        let with = |command: &'static str, more: &[&'static str]| [&[command, "--dialect", "mf"][..], more, levels, &["P.cbl"]].concat();
+        let check = cobaltite(&dir, &with("check", &[]));
+        assert_eq!(check.status.code(), Some(1), "{levels:?}: {}", told(&check));
+        assert!(told(&check).contains(&format!("P.cbl:4:12: problem: {error}")), "{levels:?}: {}", told(&check));
+        let out = cobaltite(&dir, &with("check", &["--json"]));
+        assert_eq!(out.status.code(), Some(1), "{levels:?}: {}", told(&out));
+        let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let found: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.objects.invoked-place").collect();
+        assert_eq!(found.len(), 1, "{document}");
+        let d = found[0];
+        assert_eq!([&d["severity"], &d["position"]["line"], &d["position"]["column"]], [&serde_json::json!("error"), &serde_json::json!(4), &serde_json::json!(12)], "{d}");
+        assert!(d["text"].as_str().unwrap().contains(error), "{d}");
+        let (run, java) = (cobaltite(&dir, &with("run", &[])), cobaltite(&dir, &with("java", &[])));
+        assert_eq!((run.status.code(), java.status.code()), (Some(1), Some(1)), "{levels:?}: {}\n{}", told(&run), told(&java));
+        assert!(told(&run).contains(error) && told(&java).contains(error), "{levels:?}: {}\n{}", told(&run), told(&java));
+        assert!(!String::from_utf8_lossy(&run.stdout).contains("RAN"), "{levels:?}: {}", told(&run));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// With two files `java` gives the warnings file by file, in the order of `run`: those of the first, whose prototype
 /// both then refuse (UCA017), before those of the second, whose lowering accepts UDT042 (HRLHLHPDF60A); `java` gives
 /// those of the second although the translation fails, as `run` does.

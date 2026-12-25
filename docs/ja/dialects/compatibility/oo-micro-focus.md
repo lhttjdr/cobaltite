@@ -114,6 +114,12 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 - クラスが自分で持つ、パラメーターまたは `RETURNING` のある "doesNotUnderstand"、または `RETURNING` のある `INVOKE` でそこに至る場合。マニュアルがそれに何が渡されるかを述べていないためです（メッセージは "whatdidntIUnderstand" で得られます、clbase25）。また、Base のないクラスのオブジェクトに対する、そのメソッドのないメッセージ。
 - `INVOKE` の `ON EXCEPTION`：調べた Micro Focus の形式のどれにもありません。Server Express 2.0 の図（lrooxt14）と Enterprise Developer、Visual COBOL 3.0 から 11.0 の図（lrpdf922、HRLHLHPDF922）です。これらと Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1、4.0（lrpdf9、lrooxt）の INVOKE の本文も exception や overflow に触れていません。調査の記録は [evidence.md](../../evidence/micro-focus.md#mf-oo-invoke-on-exception) にあります。
 
+`PROCEDURE DIVISION` 見出しの `INVOKED` 句は外部クラスのメソッドのものです。それ以外の場所では `check`、`run`、`cobaltite java` が拒否します。HRLHLHOOXT08（Method Interface Definition）："A method interface definition must be nested within an external class"。この句はその見出しにあります。
+
+- `IS EXTERNAL` のクラスのメソッドでは、各 verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれかがちょうど 1 つ必要で、そうでなければエラーです（`check.objects.invoked`）。
+- 通常のプログラム、`IS PROTOTYPE` のプロトタイプ、`IS EXTERNAL` のないクラスのメソッドでは、`--unspecified` のどのレベルでもエラーです（`check.objects.invoked-place`）。`run` と `cobaltite java` は何も実行する前にそのソースを拒否します（テスト `invoked_outside_a_method_of_an_external_class_*`、`invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt08`）。
+- 呼び出しプロトタイプ（`PROGRAM-ID. ... IS EXTERNAL`）では未規定の点 `UCA017` です（[未規定の動作](../../unspecified-behaviour.md#登録済みの点)）。
+
 ## NIL と null のオブジェクト参照
 
 - `NIL`、つまり "an object reference referencing a nil object"。Checker が各プログラムに挿入します（11.7）。"An object handle with value x"0000" always refers to the NilObject"（14.2.1）なので null です。

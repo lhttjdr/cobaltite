@@ -116,6 +116,12 @@ Refused:
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with `RETURNING`, as the manual does not tell what it gets (the message it gets from "whatdidntIUnderstand", clbase25); and a message which an object of a class without Base has no method for.
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the images of Server Express 2.0 (lrooxt14) and of Enterprise Developer and Visual COBOL 3.0 to 11.0 (lrpdf922, HRLHLHPDF922), and the text of INVOKE in all of these, in Object COBOL 4.1 (lrooxt) and in Net Express 3.0, 3.1 and 4.0 (lrpdf9, lrooxt) tells of no exception or overflow; search record in [evidence.md](../../evidence/micro-focus.md#mf-oo-invoke-on-exception).
 
+The `INVOKED` phrase of a `PROCEDURE DIVISION` header belongs to a method of an external class; `check`, `run` and `cobaltite java` refuse it anywhere else. HRLHLHOOXT08 (Method Interface Definition): "A method interface definition must be nested within an external class", and the phrase is in its header.
+
+- In a method of a class with `IS EXTERNAL`, each verb-signature needs exactly one of `<OBJECT>`, `<SELF>` and `<THIS>`; otherwise it is an error (`check.objects.invoked`).
+- In an ordinary program, a prototype with `IS PROTOTYPE` or a method of a class without `IS EXTERNAL` it is an error at every level of `--unspecified` (`check.objects.invoked-place`). `run` and `cobaltite java` refuse the source before anything runs (tests `invoked_outside_a_method_of_an_external_class_*`, `invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt08`).
+- In a call prototype (`PROGRAM-ID. ... IS EXTERNAL`) it is the point `UCA017` ([unspecified behaviour](../../unspecified-behaviour.md#registered-points)).
+
 ## NIL and null object references
 
 - `NIL`, "an object reference referencing a nil object", which the Checker inserts into each program (11.7): it is null, as "An object handle with value x"0000" always refers to the NilObject" (14.2.1).

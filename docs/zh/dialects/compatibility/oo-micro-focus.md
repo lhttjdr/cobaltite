@@ -114,6 +114,12 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 - 类自己定义的、带参数或 `RETURNING` 的 "doesNotUnderstand"，或者带 `RETURNING` 的 `INVOKE` 走到它时，因为手册没有说明它得到什么（消息由 "whatdidntIUnderstand" 得到，clbase25）；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
 - `INVOKE` 的 `ON EXCEPTION`：查过的 Micro Focus 格式中都没有它，包括 Server Express 2.0 的图（lrooxt14）和 Enterprise Developer、Visual COBOL 3.0 至 11.0 的图（lrpdf922、HRLHLHPDF922）；这些版本以及 Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1 和 4.0（lrpdf9、lrooxt）中 INVOKE 的正文也都没有提到 exception 或 overflow。检索记录见 [evidence.md](../../evidence/micro-focus.md#mf-oo-invoke-on-exception)。
 
+`PROCEDURE DIVISION` 首部的 `INVOKED` 短语属于外部类的方法；在其他地方，`check`、`run` 和 `cobaltite java` 都拒绝它。HRLHLHOOXT08（Method Interface Definition）："A method interface definition must be nested within an external class"，该短语就在它的首部。
+
+- 在带 `IS EXTERNAL` 的类的方法中，每个 verb-signature 必须恰好有 `<OBJECT>`、`<SELF>`、`<THIS>` 之一，否则是错误（`check.objects.invoked`）。
+- 在普通程序、带 `IS PROTOTYPE` 的原型或不带 `IS EXTERNAL` 的类的方法中，它在 `--unspecified` 的任何级别下都是错误（`check.objects.invoked-place`）。`run` 和 `cobaltite java` 在执行任何东西之前拒绝该源程序（测试 `invoked_outside_a_method_of_an_external_class_*`、`invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt08`）。
+- 在调用原型（`PROGRAM-ID. ... IS EXTERNAL`）中，它是未规定点 `UCA017`（[未规定行为](../../unspecified-behaviour.md#已登记的点)）。
+
 ## NIL 和 null 对象引用
 
 - `NIL`，即 "an object reference referencing a nil object"，由 Checker 插入每个程序（11.7）：它为 null，因为 "An object handle with value x"0000" always refers to the NilObject"（14.2.1）。
