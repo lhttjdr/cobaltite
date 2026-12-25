@@ -68,6 +68,8 @@ the copybook `DSLANG.CPY` defines with `INVOKED AS`. They can only be parsed wit
 other 3 are copies of one file, parts of which were overwritten. `DS-CNTRL.MF`, which comes with
 Micro Focus COBOL, is built in. Some other copybooks are not in the repository either.
 
+They parse the same at every level of the policy for behaviour no manual settles, but `INVOKED` in a call prototype is the point `UCA017` (see [unspecified behaviour](../unspecified-behaviour.md#registered-points)): `check` refuses the prototypes of `DSLANG.CPY` by default, and `--unspecified UCA017=unguaranteed` accepts them with a warning.
+
 The programs of `apac-accounting-code` are from two times. Of the 717 outside the folder `New Development` 703 can be
 parsed. The other 14 have mistakes: words which are misspelt or missing, a period too many, text in the wrong column. In
 `New Development` it is 108 of 339: in 211 of the others the text of many lines starts in the wrong column.

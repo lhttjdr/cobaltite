@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。232 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UNC` 1、`UAR` 1、`USR` 2、`UCA` 2。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。233 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UNC` 1、`UAR` 1、`USR` 2、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -186,6 +186,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
+| `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -420,6 +421,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA001`：それ自身が省略された仮引数を `CALL` で全体として `BY REFERENCE` で渡すこと。既定ではそれを渡す `CALL` で拒否します。`measured` は cobc 3.2 と同じく省略として渡し、警告を出します。Micro Focus はマニュアルのページに従い省略として渡します（HRLHLHPDF60L、一般規則 1c）。
   - `UCA002`：引数としての空アドレス：`NULL`、またはアドレスのない `BASED` 項目や `LINKAGE` 項目、および `SET ADDRESS` でアドレスが変わったパラメータ。既定では `IS OMITTED` を評価する箇所で拒否します。`measured` は cobc 3.2 と同じく条件をパラメータの今のアドレスに従わせ、警告を出します。
   - `unguaranteed` はどちらも拒否します。記録された選択がないためです。実測は [evidence](evidence/README.md#omitted-and-instance-of-t0426) にあります。
+- `UCA017`（台帳 T0476、MF）：呼び出しプロトタイプ（`PROGRAM-ID. ... IS EXTERNAL`）の `PROCEDURE DIVISION` 見出しにある `INVOKED`。Dialog System の登録集 `DSLANG.CPY`（1994 年）が語彙をこれで定義しています。定義しているページはありません：`INVOKED` は外部クラスに入れ子にしたメソッド インターフェイス定義にだけあり（HRLHLHOOXT08）、呼び出しプロトタイプの見出しにはありません（HRLHLHDPF602、HRLHLHPDF604IMG）。検索の記録は[証拠](evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25)にあります。
+  - プログラムを解析するところで判定するので、`check` が報告し、`run` と `java` は何かを実行する前にそのソースを拒否します。文法はどのレベルでも構文解析するので、それが定義する文を使うプログラムは読めます。
+  - 既定ではその句で拒否します。`unguaranteed` はメソッド インターフェイス定義の句として読み、HRLHLHOOXT08 を挙げる警告を出します。`measured` は拒否します。MF には実測してよい情報源がないためです（GnuCOBOL には `INVOKED` がありません）。プロトタイプは実行せず、それが定義する文も実行しません。
+  - テスト：`invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`crates/cobaltite-semantics/tests/invoked.rs`）、`invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08`（`crates/cobaltite-java/tests/micro_focus.rs`）。
 - `UCI001` から `UCI052`（CICS、台帳 T0368）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
@@ -567,6 +572,7 @@ Oracle Database Free でまだ測定すべきもの。どの点も先に `values
 - Java は純粋な Java のままです。`Unspecified.java` は、各点・各レベルでの Rust の決定をその文言とともに持ちます。`crates/cobaltite-java/tests/unspecified.rs` がそれを生成し（`COBALTITE_WRITE_UNSPECIFIED=1`）、ファイルと比べ、`java` で実行して決定を一つずつ Rust と比べます。
 - 変換したプログラムは解決済みの方針を表として持ち（`Policy::resolved`）、Rust のコードが `decide` に問い合わせるのと同じように `Unspecified.decide(code, level)` に問い合わせます。
 - 警告と拒否の文言はどこでも同じです：モジュールの一つの関数が書き、`Unspecified.java` も同じ文言を持ちます。
+- `cobaltite java` は、解析と下位変換が受け入れた点について `run` と同じ警告行を、ファイルごとに一度出します（T0476。`apps/cobaltite-cli/tests/unspecified.rs` の `java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a`）。
 - 相互検証のテストは、各ケースを三つのレベルでインタープリター、Java、コンパイルしたプログラムに通し、出力、終わり方、失敗、`unspecified` の一覧をバイト単位で比べます。
 - 選んだ値を実現できないバックエンドは、コードとバックエンドの名前を示して拒否します。
 

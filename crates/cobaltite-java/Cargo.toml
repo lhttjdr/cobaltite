@@ -8,6 +8,7 @@ description = "Translates COBOL programs to Java which is meant to be read and m
 [dependencies]
 cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-ir = { path = "../cobaltite-ir" }
+cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }
 serde = { version = "1", features = ["derive"] }
@@ -16,7 +17,6 @@ serde_json = "1"
 [dev-dependencies]
 cobaltite-interp = { path = "../cobaltite-interp" }
 cobaltite-parser = { path = "../cobaltite-parser" }
-cobaltite-rules = { path = "../cobaltite-rules" }
 
 [features]
 # The tests of EXEC SQL, which are those of the interpreter, look at whether it has Oracle.

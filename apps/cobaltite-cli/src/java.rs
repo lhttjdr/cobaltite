@@ -72,14 +72,25 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
     let Some((_, first)) = sources.first() else { return Err((ExitCode::from(2), false)) };
     // Each file by its own settings of the project, as `run` reads it: its dialect, rules and encoding.
     let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() });
-    let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
+    // The points no manual settles which the analysis of each file accepted (as INVOKED in a call prototype, UCA017): a
+    // warning each, as `run` gives them.
+    let models: Vec<cobaltite_semantics::Model> = sources
+        .iter()
+        .map(|(file, s)| {
+            let made = model(s);
+            for (notice, _) in cobaltite_rules::unspecified::take_reached() {
+                eprintln!("{}: warning: {}", file.display(), notice.text);
+            }
+            made
+        })
+        .collect();
     // The literals of each are lowered in the encoding of its file, named as it was written, as messages name it.
     let encodings = sources.iter().map(|(_, s)| cobaltite_java::SourceEncoding { utf8: s.utf8, name: s.encoding_name.clone() }).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
     let options = cobaltite_java::Options { utf8: first.utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, files: files.iter().map(|f| f.display().to_string()).collect(), encodings };
-    let classes = match cobaltite_java::translate(&all, options) {
-        Ok(classes) => classes,
+    let (classes, accepted) = match cobaltite_java::translate_noting(&all, options) {
+        Ok(made) => made,
         Err(errors) => {
             errors.iter().for_each(|e| complain(&told(e, "")));
             let refused = errors.iter().all(|e| e.text.starts_with("not supported"));
@@ -87,13 +98,10 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
         }
     };
     classes.iter().flat_map(|c| &c.notes).for_each(|n| eprintln!("{}", told(n, "note: ")));
-    // The points no manual settles which the policy accepted for the run-time rules, the same decision
-    // the lowering made: a warning each, once for each file, as `run` gives them (docs/unspecified-behaviour.md).
-    // Those of the rules of each file.
-    for (file, source) in &sources {
-        if let Ok(decided) = source.rules.for_programs() {
-            decided.notices.iter().for_each(|n| eprintln!("{}: warning: {}", file.display(), n.text));
-        }
+    // The points no manual settles which the lowering accepted, those of the run-time rules among them: a warning each,
+    // once for each file, as `run` gives them (docs/unspecified-behaviour.md).
+    for (file, notice) in &accepted {
+        eprintln!("{file}: warning: {}", notice.text);
     }
     Ok(classes)
 }

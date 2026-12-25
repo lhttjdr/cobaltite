@@ -133,6 +133,9 @@ ids! {
     // Files.
     FILES_XML_PHRASE = "check.files.xml-phrase", "AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus";
 
+    // Objects.
+    OBJECTS_INVOKED = "check.objects.invoked", "a verb-signature of INVOKED without one of <OBJECT>, <SELF> and <THIS>, or with more than one";
+
     // CICS.
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";
 

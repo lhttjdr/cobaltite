@@ -358,7 +358,11 @@ fn program<'a>(
         _ => None,
     };
     let Some(heading) = heading else {
-        return Err(wrong(format!("not supported: {} is not a program", p.name)));
+        // What the analysis refused in it comes first, as INVOKED in a call prototype (the point UCA017, refused by
+        // default), so that a refusal of a point names its code here too.
+        let mut errors: Vec<Error> = p.refused.iter().map(|(node, why)| Error { position: position(node), text: why.clone() }).collect();
+        errors.extend(wrong(format!("not supported: {} is not a program", p.name)));
+        return Err(errors);
     };
     // "PGMNAME(LONGMIXED)" in the Programming Guide of IBM: "all program-name definitions must be
     // specified using the literal format of the program-name in the PROGRAM-ID paragraph".

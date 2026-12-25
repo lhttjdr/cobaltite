@@ -60,6 +60,8 @@
 
 `kello` 的程序使用 Dialog System 的词汇：例如 `MOVE-OBJECT-HANDLE` 这样的语句，由拷贝簿 `DSLANG.CPY` 用 `INVOKED AS` 定义。只有借助该拷贝簿才能解析它们：使用 `--preprocess`，并在 `-I` 之后给出文件夹 `src/copybook_files`、`CPY` 和 `CPB`。1417 个中有 1414 个可以解析，其余 3 个是同一个文件的副本，其中部分内容被覆盖了。随 Micro Focus COBOL 提供的 `DS-CNTRL.MF` 是内置的。还有一些其他拷贝簿也不在该仓库中。
 
+在“手册未规定的行为”策略的任何级别下，它们的解析结果都相同，但调用原型中的 `INVOKED` 是未规定点 `UCA017`（见[未规定行为](../unspecified-behaviour.md#registered-points)）：`check` 默认拒绝 `DSLANG.CPY` 的原型，`--unspecified UCA017=unguaranteed` 则接受它们并给出警告。
+
 `apac-accounting-code` 的程序来自两个时期。文件夹 `New Development` 之外的 717 个中有 703 个可以解析。其余 14 个有错误：拼错或缺少的单词、多余的句点、写错列的文本。在 `New Development` 中是 339 个中的 108 个：其余程序中有 211 个，许多行的文本从错误的列开始。
 
 重现方法：

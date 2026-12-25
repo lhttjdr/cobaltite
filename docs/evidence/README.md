@@ -859,6 +859,8 @@ What the pages say:
 
 Conclusion: a refused unspecified point is the reading the manuals support. The documented `INVOKED` breaks two rules of HRLHLHOOXT08 in a program prototype (external class, `<SELF>`), and the syntax the copybook needs is behind `EARLY-RELEASE`, which Cobaltite already refuses because no page says which syntax it adds (option-effects.md). Today it is accepted only because programs have it. The PM decides whether it stays accepted for parsing (as `unguaranteed`, warning) or is refused at the default level.
 
+Decided (T0476): the point `UCA017`, refused by default; `unguaranteed` accepts it with a warning naming HRLHLHOOXT08; `measured` refuses. See [unspecified behaviour](../unspecified-behaviour.md#registered-points).
+
 Searched without result (2026-12-25):
 
 - Local `reference/micro-focus/`: grep for `INVOKED`, `verb-signature`, `vocabulary`, `dslang` and `EARLY-RELEASE` over all folders (ED and VC 2.0 to 12.0 en and ja, NE 3.0 to 6.0, SE 1.0 to 6.0, OC 4.1 and 4.2, Mainframe Express 2.0 to 3.0, the COBOL 3.2 and 4.0.5 notes, HP's COBOL 3.2 reprint, the PCW 1.1 class library sources and copybooks). Only the pages above have `INVOKED`; PCW 1.1 has the word only in comments and in a data name; no page names `DSLANG`.

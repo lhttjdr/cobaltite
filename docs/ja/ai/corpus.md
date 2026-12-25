@@ -60,6 +60,8 @@ Micro Focus については、84 の公開リポジトリの COBOL ファイル�
 
 `kello` のプログラムは Dialog System の語彙を使います：`MOVE-OBJECT-HANDLE` のような文で、登録集 `DSLANG.CPY` が `INVOKED AS` で定義しています。それらはその登録集があるときにだけ構文解析できます：`--preprocess` と、`-I` の後にフォルダ `src/copybook_files`、`CPY`、`CPB`。1417 のうち 1414 が構文解析でき、残りの 3 つは一つのファイルのコピーで、その一部が上書きされています。Micro Focus COBOL に付属する `DS-CNTRL.MF` は内蔵されています。ほかのいくつかの登録集もリポジトリにはありません。
 
+マニュアルが定めていない動作のポリシーがどのレベルでも構文解析の結果は同じですが、呼び出しプロトタイプの `INVOKED` は未規定点 `UCA017` です（[未規定の動作](../unspecified-behaviour.md#registered-points)を参照）：`check` は既定で `DSLANG.CPY` のプロトタイプを拒否し、`--unspecified UCA017=unguaranteed` は警告付きで受け入れます。
+
 `apac-accounting-code` のプログラムは二つの時期のものです。フォルダ `New Development` の外にある 717 のうち 703 が構文解析できます。残りの 14 には誤りがあります：綴りの誤った語や欠けた語、余分なピリオド、誤った桁にあるテキスト。`New Development` では 339 のうち 108 です：ほかのうち 211 では、多くの行のテキストが誤った桁から始まっています。
 
 再現の方法：

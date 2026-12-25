@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 232 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UNC` 1, `UAR` 1, `USR` 2, `UCA` 2; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 233 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UNC` 1, `UAR` 1, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -186,6 +186,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
+| `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -420,6 +421,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA001`: a formal parameter which is omitted itself, passed on whole `BY REFERENCE` in a `CALL`. Refused by default where the `CALL` passes it; `measured` passes it on as omitted, as cobc 3.2 does, with a warning. Micro Focus passes it on as omitted by its page (HRLHLHPDF60L, general rule 1c).
   - `UCA002`: a null address as the argument: `NULL`, or a `BASED` or `LINKAGE` item without an address; and a parameter whose address `SET ADDRESS` changed. Refused by default where `IS OMITTED` is evaluated; `measured` makes the condition follow the address the parameter has now, as cobc 3.2 does, with a warning.
   - `unguaranteed` refuses both, as no choice is recorded. The measurements are in [evidence](evidence/README.md#omitted-and-instance-of-t0426).
+- `UCA017` (ledger T0476, MF): `INVOKED` in the `PROCEDURE DIVISION` header of a call prototype (`PROGRAM-ID. ... IS EXTERNAL`), as the copybook `DSLANG.CPY` of Dialog System (1994) defines its vocabulary. No page defines it: `INVOKED` is only in a method interface definition nested within an external class (HRLHLHOOXT08), and the header of a call prototype has none (HRLHLHDPF602, HRLHLHPDF604IMG). The search is in [evidence](evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25).
+  - Decided where the program is analysed, so `check` reports it and `run` and `java` refuse the source before anything runs; the grammar parses it at every level, so programs that use the statements it defines can be read.
+  - Refused by default at the phrase; `unguaranteed` reads it as the phrase of a method interface definition, with a warning naming HRLHLHOOXT08; `measured` refuses, as no source may be measured for MF (GnuCOBOL has no `INVOKED`). A prototype is never run, and a statement it defines is not executed.
+  - Tests: `invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`crates/cobaltite-semantics/tests/invoked.rs`), `invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`crates/cobaltite-interp/tests/micro_focus.rs`), `invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08` (`crates/cobaltite-java/tests/micro_focus.rs`).
 - `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
@@ -567,6 +572,7 @@ The three must do the same at every level.
 - Java stays pure Java. `Unspecified.java` holds the decision of Rust at every point and level, with its text; `crates/cobaltite-java/tests/unspecified.rs` generates it (`COBALTITE_WRITE_UNSPECIFIED=1`), compares it with the file, and runs it with `java` to compare each decision with Rust.
 - The translated program carries the resolved policy as a table (`Policy::resolved`), and asks `Unspecified.decide(code, level)` as the Rust code asks `decide`.
 - The warnings and refusals have the same texts everywhere: one function in the module writes them, and `Unspecified.java` has them.
+- `cobaltite java` warns of the points which the analysis and the lowering accepted with the same lines as `run`, once for each file (T0476; `java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a` in `apps/cobaltite-cli/tests/unspecified.rs`).
 - Cross-check tests run each case at the three levels through the interpreter, Java and a compiled program, and compare output, end, failure and the `unspecified` list byte for byte.
 - A back end that cannot do a chosen value refuses, with the code and the name of the back end.
 

@@ -859,6 +859,8 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
 
 結論：マニュアルが支える読み方は「拒否する未規定点」です。文書化された `INVOKED` はプログラム プロトタイプでは HRLHLHOOXT08 の二つの規則（外部クラス、`<SELF>`）に反し、登録集が必要とする構文は `EARLY-RELEASE` の先にあります。Cobaltite はこの指令を、どの構文を加えるかを書いたページがないため既に拒否しています（option-effects.md）。今受け付けているのはプログラムにあるからにすぎません。`unguaranteed`（警告）として構文解析で受け付け続けるか、既定のレベルで拒否するかは PM が決めます。
 
+決定（T0476）：未規定点 `UCA017`。既定では拒否し、`unguaranteed` は HRLHLHOOXT08 を挙げる警告付きで受け入れ、`measured` は拒否します。[未規定の動作](../unspecified-behaviour.md#registered-points)を参照。
+
 探して見つからなかったもの（2026-12-25）：
 
 - ローカルの `reference/micro-focus/`：すべてのフォルダーを `INVOKED`、`verb-signature`、`vocabulary`、`dslang`、`EARLY-RELEASE` で grep（ED と VC 2.0～12.0 en と ja、NE 3.0～6.0、SE 1.0～6.0、OC 4.1 と 4.2、Mainframe Express 2.0～3.0、COBOL 3.2 と 4.0.5 の注記、HP の COBOL 3.2 再版、PCW 1.1 のクラス ライブラリのソースと登録集）。`INVOKED` があるのは上のページだけで、PCW 1.1 ではこの語は注釈と一つのデータ名にしか出てきません。`DSLANG` を挙げるページはありません。

@@ -654,8 +654,8 @@ they are used before the items are laid out, as in a `PICTURE` (other expression
 Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page of Visual
 COBOL 7.0, from the Wayback Machine, says "address name" and does not explain it either.
 
-No manual we have tells of these, which are accepted because programs have them: `INVOKED AS` in a call
-prototype (the copybook which uses it, of 1994, calls it an early release feature that may go away), an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
+No manual we have tells of these, which are accepted because programs have them:
+an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
 header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it.
 
 The words of Micro Focus depend on the directives `MF`, `ANS85`, `OSVS`, `DOSVS` and `VSC2`, which `$SET`

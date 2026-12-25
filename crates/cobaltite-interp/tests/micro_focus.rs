@@ -4305,6 +4305,42 @@ fn string_into_a_number_is_refused() {
     }
 }
 
+/// INVOKED in a call prototype, which no page defines: HRLHLHOOXT08 puts it only in a method interface definition nested
+/// within an external class, and the header of a call prototype has none (HRLHLHDPF602, HRLHLHPDF604IMG). It is the
+/// point UCA017 (crates/cobaltite-semantics/tests/invoked.rs). `run` refuses the source before anything runs: by default
+/// with the refusal of the point at the phrase, before what is said of every prototype, that it is not a program which can
+/// be run; with `unguaranteed` the warning of the point is given, and the prototype is still not run.
+#[test]
+fn invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img() {
+    let source = "PROGRAM-ID. PROTO IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC 9(8) COMP-X.\n01 B PIC X(255).\n\
+                  PROCEDURE DIVISION USING A B\n    INVOKED AS ==SHOW-BOX <a> <b>==.\nEND PROGRAM PROTO.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n";
+    let lowered = |levels: &[&str]| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}", results.errors);
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) });
+        let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| ()).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+        let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+        (lowered, noticed)
+    };
+    let point = "(UCA017 unspecified.calls.invoked-in-call-prototype-mf, unknown:";
+    let not_run = "not supported: PROTO is not a program";
+    cobaltite_rules::unspecified::take_reached();
+    let (errors, noticed) = lowered(&[]);
+    let errors = errors.unwrap_err();
+    let at = errors.iter().position(|e| e.starts_with("INVOKED in the PROCEDURE DIVISION header of the call prototype PROTO") && e.contains("(HRLHLHOOXT08)") && e.contains("HRLHLHPDF604IMG") && e.contains(point));
+    assert!(at.is_some_and(|at| errors.iter().position(|e| e == not_run).is_some_and(|n| at < n)), "{errors:?}");
+    assert!(noticed.is_empty(), "{noticed:?}");
+    let (errors, noticed) = lowered(&["UCA017=unguaranteed"]);
+    assert_eq!(errors.unwrap_err(), [not_run]);
+    assert_eq!(noticed, ["UCA017"]);
+}
+
 /// The relation condition (HRLHLHPDF60A) allows in parentheses only a nonnumeric literal, under OSVS and
 /// VSC2 and never MF; an identifier in parentheses is an arithmetic expression, whose identifiers "must
 /// represent either numeric elementary items or numeric literals" (HRLHLPDF603), and parentheses enclose

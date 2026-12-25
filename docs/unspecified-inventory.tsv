@@ -517,6 +517,7 @@ UCA013	unknown	none	refused	crates/cobaltite-semantics/src/calls.rs:1113	the flo
 UCA014	unknown	none	refused	crates/cobaltite-semantics/src/calls.rs:1179	the size of {name} is not known
 UCA015	unknown	none	refused	crates/cobaltite-semantics/src/calls.rs:1230	the size of {name} is not known
 UCA016	unknown	none	refused	crates/cobaltite-semantics/src/calls.rs:1375	the size of {name} is not known
+UCA017	unknown	none	registered (T0476): refused by default; unguaranteed reads it as a method interface	crates/cobaltite-semantics/src/invoked.rs:55	INVOKED in the PROCEDURE DIVISION header of the call prototype {}, which no page of Micro Focus defines (HRLHLHOOXT08, HRLHLHDPF602, HRLHLHPDF604IMG)
 USQ050	unknown	none (MF OpenESQL)	refused	crates/cobaltite-semantics/src/cobsql.rs:64	an item of USAGE COMP, COMP-4 or BINARY, which COBSQL converts to COMP-5 in a way that its pages do not tell alike", "fcx1742952535182, wsr1742952511382, znh1742952511316
 UDT035	unknown	none	refused	crates/cobaltite-semantics/src/inherited.rs:85	not supported: WITH DATA of {name}, which has no {what} paragraph, from {other}, which has data in it, as the manuals do not tell where the copy goes then
 UDT036	unknown	none	refused	crates/cobaltite-semantics/src/lib.rs:784	{} is not known in {}: the grammar skips it

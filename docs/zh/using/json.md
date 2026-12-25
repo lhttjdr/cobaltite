@@ -184,6 +184,7 @@
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
 | `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
 | `check.files.xml-phrase` | 对 Micro Focus 的 XML 文件的 READ 或 WRITE 带 AT END 或 INVALID KEY |
+| `check.objects.invoked` | INVOKED 的 verb-signature 没有 `<OBJECT>`、`<SELF>`、`<THIS>` 之一，或有不止一个（HRLHLHOOXT08） |
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |

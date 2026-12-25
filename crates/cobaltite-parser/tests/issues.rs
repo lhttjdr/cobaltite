@@ -1518,7 +1518,10 @@ fn continuations_without_text() {
 }
 
 /// Statements which a call prototype defines with INVOKED AS (Micro Focus), as the
-/// vocabulary of Dialog System does.
+/// vocabulary of Dialog System does. No page defines INVOKED in a call prototype
+/// (HRLHLHOOXT08, HRLHLHPDF604IMG): it is the point UCA017, which is decided where the
+/// program is analysed (crates/cobaltite-semantics/tests/invoked.rs), so that it is
+/// parsed alike at every level and the programs which use the statements can be read.
 #[test]
 fn defined_statements() {
     let prototype = |statement: &str| {

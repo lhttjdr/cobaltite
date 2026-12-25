@@ -859,6 +859,8 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
 
 结论：手册支持的读法是"拒绝的未规定点"。有文档的 `INVOKED` 用在程序原型里，违反 HRLHLHOOXT08 的两条规则（外部类、`<SELF>`）；而副本需要的语法在 `EARLY-RELEASE` 之后，Cobaltite 已经拒绝该指令，因为没有页面说明它增加哪些语法（option-effects.md）。现在接受它只是因为程序里有。是作为 `unguaranteed`（警告）继续在解析时接受，还是在默认级别拒绝，由 PM 决定。
 
+已决定（T0476）：未规定点 `UCA017`，默认拒绝；`unguaranteed` 接受并给出指名 HRLHLHOOXT08 的警告；`measured` 拒绝。见[未规定行为](../unspecified-behaviour.md#registered-points)。
+
 搜索无果（2026-12-25）：
 
 - 本地 `reference/micro-focus/`：对所有文件夹 grep `INVOKED`、`verb-signature`、`vocabulary`、`dslang` 和 `EARLY-RELEASE`（ED 与 VC 2.0～12.0 en 与 ja，NE 3.0～6.0，SE 1.0～6.0，OC 4.1 与 4.2，Mainframe Express 2.0～3.0，COBOL 3.2 与 4.0.5 的说明，HP 的 COBOL 3.2 翻印本，PCW 1.1 类库源码与副本）。只有上面的页面有 `INVOKED`；PCW 1.1 中这个词只出现在注释和一个数据名里；没有页面提到 `DSLANG`。

@@ -4336,7 +4336,9 @@ end
 
 # A statement which the program itself defines, in a call prototype with INVOKED AS.
 # These are in the copybook dslang.cpy of Micro Focus, which calls it an early release
-# feature, and says how to use it. No manual we know has it.
+# feature, and says how to use it. No manual we know has it: INVOKED in a call prototype is
+# the point UCA017 of behaviour no manual settles, decided where the program is analysed
+# (cobaltite-semantics, invoked.rs), so it is parsed alike at every level.
 def definedStatement = %only(MF)
     atDefinedStatement (statementName : word)
     (literal | (%not verb) identifier)*

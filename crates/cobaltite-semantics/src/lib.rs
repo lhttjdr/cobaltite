@@ -31,6 +31,7 @@ mod embedded;
 pub mod flow;
 mod functions;
 pub mod inherited;
+pub mod invoked;
 pub mod hirdb;
 pub mod ids;
 mod layout;
@@ -819,6 +820,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     resolve::references(&mut model, options);
     xml_syntax::check(&mut model, tree);
+    invoked::check(&mut model);
     // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {

@@ -1345,6 +1345,26 @@ fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
     common::with_rules(rules, || check_groups_by("mf-uar001", &[program], &[], Dialect::MicroFocus));
 }
 
+/// INVOKED in a call prototype, the point UCA017 (HRLHLHOOXT08, HRLHLHPDF604IMG): Java refuses the source before anything
+/// is translated, as `run` does (`crates/cobaltite-interp/tests/micro_focus.rs`): by default with the refusal of the point,
+/// and with `unguaranteed` as a prototype, which is not a program that can be run.
+#[test]
+fn invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08() {
+    let sources = "PROGRAM-ID. PROTO IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC 9(8) COMP-X.\n01 B PIC X(255).\n\
+                   PROCEDURE DIVISION USING A B\n    INVOKED AS ==SHOW-BOX <a> <b>==.\nEND PROGRAM PROTO.\n\
+                   IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n";
+    let point = "(UCA017 unspecified.calls.invoked-in-call-prototype-mf, unknown:";
+    let not_run = "not supported: PROTO is not a program";
+    let errors = translated_together(&[sources.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("INVOKED in the PROCEDURE DIVISION header of the call prototype PROTO") && e.contains(point)), "{errors:?}");
+    assert!(errors.iter().any(|e| e == not_run), "{errors:?}");
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UCA017=unguaranteed").unwrap();
+    let errors = common::with_rules(rules, || translated_together(&[sources.to_string()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    cobaltite_rules::unspecified::take_reached();
+    assert_eq!(errors, [not_run]);
+}
+
 /// The omitted-argument condition (HRLHLHPDF60L), which the interpreter executes, is not translated to Java yet: it is
 /// refused with its page.
 #[test]

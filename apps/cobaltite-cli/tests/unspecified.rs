@@ -117,3 +117,43 @@ fn run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005()
     assert_eq!(errors.matches("F.cbl: warning: UAR001 unspecified.arithmetic.floating-items-mf, unknown: ").count(), 1, "{errors}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The warnings of the points which the policy accepted, as `run` gives them: the lines of its standard error which tell
+/// of a point of the registry.
+fn warnings(out: &Output) -> Vec<String> {
+    let text = String::from_utf8_lossy(&out.stderr).into_owned();
+    let point = |l: &&str| l.split_once(": warning: ").is_some_and(|(_, w)| w.get(..6).is_some_and(cobaltite_rules::unspecified::is_code));
+    text.lines().filter(point).map(str::to_string).collect()
+}
+
+/// `java` warns of the points which the policy accepted as `run` does, the same lines once for each file: one the analysis
+/// accepts, INVOKED in a call prototype (UCA017, HRLHLHOOXT08), where both then refuse the prototype, which is no
+/// program that can be run; and one the lowering accepts, an alphanumeric item in parentheses (UDT042, HRLHLHPDF60A),
+/// where both go on.
+#[test]
+fn java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a() {
+    let dir = folder("java-as-run", None);
+    let prototype = "       PROGRAM-ID. PROTO IS EXTERNAL.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 A PIC X.\n\
+                     \x20      PROCEDURE DIVISION USING A\n           INVOKED AS ==SHOW-BOX <a>==.\n       END PROGRAM PROTO.\n\
+                     \x20      IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           DISPLAY 'T'.\n\
+                     \x20          STOP RUN.\n       END PROGRAM T.\n";
+    let parentheses = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. Q.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                       \x20      01 X PIC X(4) VALUE 'AB'.\n       01 Y PIC X(4) VALUE 'AB'.\n       PROCEDURE DIVISION.\n\
+                       \x20          IF (X) = (Y) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
+    std::fs::write(dir.join("P.cbl"), prototype).unwrap();
+    std::fs::write(dir.join("Q.cbl"), parentheses).unwrap();
+    for (file, level, code, status) in [("P.cbl", "UCA017=unguaranteed", "UCA017", 1), ("Q.cbl", "UDT042=unguaranteed", "UDT042", 0)] {
+        let run = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", level, file]);
+        let java = cobaltite(&dir, &["java", "--dialect", "mf", "--unspecified", level, file]);
+        let told = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();
+        assert_eq!((run.status.code(), java.status.code()), (Some(status), Some(status)), "{file}: {}\n{}", told(&run), told(&java));
+        let (by_run, by_java) = (warnings(&run), warnings(&java));
+        assert!(by_run.len() == 1 && by_run[0].starts_with(&format!("{file}: warning: {code} ")), "{file}: {}", told(&run));
+        assert_eq!(by_java, by_run, "{file}: {}", told(&java));
+        // By default neither warns, and both refuse.
+        let (run, java) = (cobaltite(&dir, &["run", "--dialect", "mf", file]), cobaltite(&dir, &["java", "--dialect", "mf", file]));
+        assert_eq!((run.status.code(), java.status.code(), warnings(&run), warnings(&java)), (Some(1), Some(1), Vec::new(), Vec::new()), "{file}");
+        assert!(told(&run).contains(&format!("({code} ")) && told(&java).contains(&format!("({code} ")), "{file}: {}\n{}", told(&run), told(&java));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

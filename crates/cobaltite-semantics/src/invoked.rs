@@ -1,0 +1,120 @@
+//! [MF] The INVOKED phrase of the PROCEDURE DIVISION header (Method Interface Definition, HRLHLHOOXT08 of Enterprise
+//! Developer 2.1 to 11.0; diagrams HRLHLHOOXT08IMG and HRLHLHOOXT09IMG of 2.1 to 12.0):
+//!
+//! - "A method interface definition must be nested within an external class", and the phrase is in its header. The
+//!   header of a call prototype (`PROGRAM-ID. ... IS EXTERNAL`), format 2, has no INVOKED (HRLHLHDPF602, diagram
+//!   HRLHLHPDF604IMG). Programs have it there all the same: the copybook DSLANG.CPY of Dialog System (1994) defines
+//!   its vocabulary so, and calls it an early release feature, which the directive EARLY-RELEASE enables and no page
+//!   describes. So it is the point UCA017 of behaviour no manual settles (docs/evidence/README.md, "INVOKED AS in a
+//!   call prototype"): refused by default; `unguaranteed` reads it as the phrase of a method interface definition,
+//!   with a warning naming HRLHLHOOXT08; `measured` refuses, as no source may be measured for Micro Focus. The
+//!   grammar parses it in any case, so that programs which use the statements it defines can be read.
+//! - "The words <OBJECT>, <SELF> and <THIS> are equivalent. One of them must be present once and only once in each
+//!   verb-signature." A verb-signature of a method with none of them, or with more than one, is an error. The
+//!   signatures of a prototype accepted by UCA017 are not checked so: a program has no object, and those of
+//!   DSLANG.CPY have none of the words.
+//!
+//! A prototype is never run (`cobaltite_ir` lowers no unit which is not a program), so only `check` and the refusal
+//! of `run` meet the point; they meet it here, where the program is analysed.
+
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_rules::unspecified::registry;
+
+use crate::syntax::{is_unit, text_of};
+use crate::{ids, Certainty, Model, Program};
+
+/// Asks each program with INVOKED in its own PROCEDURE DIVISION header: a call prototype for UCA017, a method for its
+/// verb-signatures.
+pub(crate) fn check(model: &mut Model) {
+    for p in &mut model.programs {
+        let phrases = own(&p.node, "invokedAs");
+        if phrases.is_empty() {
+            continue;
+        }
+        let is_prototype = p.node.has_child("callPrototypeDefinition");
+        for phrase in phrases {
+            if is_prototype {
+                prototype(p, &phrase);
+            } else if p.node.is_node_named("methodDefinition") {
+                signatures(p, &phrase);
+            }
+        }
+    }
+}
+
+/// UCA017: INVOKED in the header of the call prototype `p`.
+fn prototype(p: &mut Program, phrase: &Rc<Tree>) {
+    let place = format!(
+        "INVOKED in the PROCEDURE DIVISION header of the call prototype {}, which no page of Micro Focus defines: INVOKED is \
+         in a method interface definition, nested within an external class, with one of <OBJECT>, <SELF> and <THIS> in each \
+         verb-signature (HRLHLHOOXT08), and the header of a call prototype has no INVOKED (HRLHLHDPF602, HRLHLHPDF604IMG)",
+        p.name
+    );
+    if let Err(refusal) = registry().decide("UCA017", &p.settings.rules.unspecified).noted() {
+        p.refused.push((phrase.clone(), refusal.with(&place)));
+    }
+}
+
+/// The verb-signatures of INVOKED in a method: each has one of <OBJECT>, <SELF> and <THIS>, once (HRLHLHOOXT08).
+fn signatures(p: &mut Program, phrase: &Rc<Tree>) {
+    for signature in phrase.children_named("pseudoLiteral") {
+        let text = text_of(&signature);
+        let count = objects(&text);
+        if count != 1 {
+            let how = if count == 0 { "has none".to_string() } else { format!("has {count}") };
+            let message = format!(
+                "the verb-signature {} {how} of <OBJECT>, <SELF> and <THIS>, which are equivalent: one of them must be present \
+                 once and only once in each verb-signature (HRLHLHOOXT08)",
+                text.trim()
+            );
+            p.issue(Certainty::Sure, ids::OBJECTS_INVOKED, &signature, message);
+        }
+    }
+}
+
+/// How often `<OBJECT>`, `<SELF>` or `<THIS>` is in the text of a verb-signature, in any case and with or without
+/// spaces inside the brackets.
+fn objects(text: &str) -> usize {
+    let mut count = 0;
+    let mut rest = text;
+    while let Some(open) = rest.find('<') {
+        let after = &rest[open + 1..];
+        let Some(close) = after.find('>') else { break };
+        let word = after[..close].trim();
+        if ["OBJECT", "SELF", "THIS"].iter().any(|w| word.eq_ignore_ascii_case(w)) {
+            count += 1;
+        }
+        rest = &after[close + 1..];
+    }
+    count
+}
+
+/// The nodes named `name` below `unit` which are its own, not of a unit in it.
+fn own(unit: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
+    let mut out = Vec::new();
+    for c in unit.children() {
+        if c.is_node_named(name) {
+            out.push(c.clone());
+        } else if !is_unit(&c) {
+            out.extend(own(&c, name));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::objects;
+
+    /// HRLHLHOOXT08: the three words are equivalent; the brackets enclose a word, as `<DN3>` for data-name-3.
+    #[test]
+    fn objects_in_a_verb_signature_hrlhlhooxt08() {
+        assert_eq!(objects("== ADDIT <SELF> <A1> =="), 1);
+        assert_eq!(objects("== ADDIT < self > <A1> =="), 1);
+        assert_eq!(objects("== ADD2 <A1> =="), 0);
+        assert_eq!(objects("== TWICE <OBJECT> TO <THIS> =="), 2);
+        assert_eq!(objects("== OPEN <A1 =="), 0);
+    }
+}

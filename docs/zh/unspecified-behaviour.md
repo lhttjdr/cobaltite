@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 232 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UNC` 1、`UAR` 1、`USR` 2、`UCA` 2；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 233 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UNC` 1、`UAR` 1、`USR` 2、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -186,6 +186,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
+| `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -420,6 +421,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA001`：本身被省略的形式参数在 `CALL` 中整体以 `BY REFERENCE` 传下去。默认在传递它的 `CALL` 处拒绝；`measured` 像 cobc 3.2 那样把它作为省略传下去，并给出警告。Micro Focus 按其手册页把它作为省略传下去（HRLHLHPDF60L，一般规则 1c）。
   - `UCA002`：空地址作为实参：`NULL`，或没有地址的 `BASED` 或 `LINKAGE` 项；以及地址被 `SET ADDRESS` 改变的形参。默认在求值 `IS OMITTED` 处拒绝；`measured` 像 cobc 3.2 那样使条件跟随形参现在的地址，并给出警告。
   - `unguaranteed` 两者都拒绝，因为没有记录的选择。实测记录在 [evidence](evidence/README.md#omitted-and-instance-of-t0426)。
+- `UCA017`（台账 T0476，MF）：调用原型（`PROGRAM-ID. ... IS EXTERNAL`）的 `PROCEDURE DIVISION` 首部中的 `INVOKED`，Dialog System 的拷贝簿 `DSLANG.CPY`（1994 年）用它定义词汇。没有页面定义它：`INVOKED` 只在嵌套于外部类中的方法接口定义里（HRLHLHOOXT08），调用原型的首部没有它（HRLHLHDPF602、HRLHLHPDF604IMG）。检索记录见[证据](evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25)。
+  - 在分析程序时判定，所以 `check` 报告它，`run` 和 `java` 在执行任何东西之前拒绝该源程序；语法在所有级别都解析它，使用它所定义的语句的程序因而可以读入。
+  - 默认在该短语处拒绝；`unguaranteed` 把它当作方法接口定义的短语来读，并给出指名 HRLHLHOOXT08 的警告；`measured` 拒绝，因为 MF 没有可以实测的来源（GnuCOBOL 没有 `INVOKED`）。原型从不运行，它所定义的语句也不执行。
+  - 测试：`invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`crates/cobaltite-semantics/tests/invoked.rs`）、`invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08`（`crates/cobaltite-java/tests/micro_focus.rs`）。
 - `UCI001` 至 `UCI052`（CICS，台账 T0368）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
@@ -567,6 +572,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - Java 保持纯 Java。`Unspecified.java` 持有 Rust 在每个点、每个级别上的决定及其文字；`crates/cobaltite-java/tests/unspecified.rs` 生成它（`COBALTITE_WRITE_UNSPECIFIED=1`），与文件比较，并用 `java` 运行它，逐个决定与 Rust 比较。
 - 翻译后的程序以表的形式带有解析好的策略（`Policy::resolved`），像 Rust 代码询问 `decide` 那样询问 `Unspecified.decide(code, level)`。
 - 警告和拒绝在各处文字相同：由模块中的一个函数写出，`Unspecified.java` 中也有同样的文字。
+- `cobaltite java` 对分析和降级所接受的点给出与 `run` 相同的警告行，每个文件一次（T0476；`apps/cobaltite-cli/tests/unspecified.rs` 中的 `java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a`）。
 - 交叉检查测试让每个用例在三个级别下分别经过解释器、Java 和编译后的程序，逐字节比较输出、结束方式、失败和 `unspecified` 列表。
 - 无法实现所选值的后端会拒绝，并带上代码和后端的名称。
 
