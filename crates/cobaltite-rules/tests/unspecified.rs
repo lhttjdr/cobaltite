@@ -84,9 +84,175 @@ fn sources_are_only_the_allowed_ones() {
     assert_eq!(scopes, vec![("cobc", &["GC"][..]), ("oracle-free", &["ORACLE", "PLSQL"][..]), ("ibm-mq", &["MQ"][..])]);
 }
 
-/// Every code which the sources of Cobaltite ask `decide` for is in the registry, and every point
-/// is asked for, except those of [`NOT_YET_ASKED`]. [`ASKING_EVERY_POINT`] are left out: the module,
-/// its JSON and their tests, which ask for points as examples.
+/// The folders whose files are tests, not product code: `tests` of a crate, `test` of a Java tree,
+/// and the folders no source of Cobaltite is in.
+const NOT_PRODUCT_FOLDERS: &[&str] = &["tests", "test", "benches", "target", "node_modules", ".git"];
+
+/// The end of the string, character or comment which starts at `i` of `b`, or `None` when none
+/// starts there. Raw strings (`r"…"`, `r#"…"#`) and nested block comments are known; a quote which
+/// is a lifetime (`'a`) starts nothing.
+fn skip_literal(b: &[u8], i: usize) -> Option<usize> {
+    let at = |j: usize| b.get(j).copied().unwrap_or(0);
+    match at(i) {
+        b'/' if at(i + 1) == b'/' => Some(b[i..].iter().position(|&c| c == b'\n').map_or(b.len(), |n| i + n)),
+        b'/' if at(i + 1) == b'*' => {
+            let (mut j, mut depth) = (i + 2, 1);
+            while j < b.len() && depth > 0 {
+                if at(j) == b'/' && at(j + 1) == b'*' {
+                    depth += 1;
+                    j += 2;
+                } else if at(j) == b'*' && at(j + 1) == b'/' {
+                    depth -= 1;
+                    j += 2;
+                } else {
+                    j += 1;
+                }
+            }
+            Some(j)
+        }
+        b'r' if (at(i + 1) == b'"' || at(i + 1) == b'#') && !(i > 0 && (b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_')) => {
+            let hashes = b[i + 1..].iter().take_while(|&&c| c == b'#').count();
+            if at(i + 1 + hashes) != b'"' {
+                return None;
+            }
+            let close: Vec<u8> = std::iter::once(b'"').chain(std::iter::repeat(b'#').take(hashes)).collect();
+            let from = i + 2 + hashes;
+            Some(b[from..].windows(close.len()).position(|w| w == close.as_slice()).map_or(b.len(), |n| from + n + close.len()))
+        }
+        b'"' => {
+            let mut j = i + 1;
+            while j < b.len() && b[j] != b'"' {
+                j += if b[j] == b'\\' { 2 } else { 1 };
+            }
+            Some((j + 1).min(b.len()))
+        }
+        b'\'' if at(i + 1) == b'\\' => Some(b[i + 2..].iter().position(|&c| c == b'\'').map_or(b.len(), |n| i + 3 + n)),
+        b'\'' if at(i + 2) == b'\'' => Some(i + 3),
+        _ => None,
+    }
+}
+
+/// `text` without the items marked `#[cfg(test)]`: from the attribute to the `;` or the closing
+/// brace of the item, strings and comments skipped when the braces are counted.
+fn without_test_items(text: &str) -> String {
+    const MARK: &str = "#[cfg(test)]";
+    let b = text.as_bytes();
+    let mut kept = String::new();
+    let mut from = 0;
+    while let Some(n) = text[from..].find(MARK) {
+        let start = from + n;
+        kept.push_str(&text[from..start]);
+        let mut i = start + MARK.len();
+        let mut depth = 0usize;
+        while i < b.len() {
+            if let Some(end) = skip_literal(b, i) {
+                i = end;
+                continue;
+            }
+            match b[i] {
+                b'{' | b'[' | b'(' => depth += 1,
+                b'}' | b']' | b')' => {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 && b[i] == b'}' {
+                        i += 1;
+                        break;
+                    }
+                }
+                b';' if depth == 0 => {
+                    i += 1;
+                    break;
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        from = i.min(b.len());
+    }
+    kept.push_str(&text[from..]);
+    kept
+}
+
+/// `text` without its comments; strings are kept as they are.
+fn without_comments(text: &str) -> String {
+    let b = text.as_bytes();
+    let (mut kept, mut from, mut i) = (String::new(), 0, 0);
+    while i < b.len() {
+        match skip_literal(b, i) {
+            Some(end) if b[i] == b'/' => {
+                kept.push_str(&text[from..i]);
+                (from, i) = (end, end);
+            }
+            Some(end) => i = end,
+            None => i += 1,
+        }
+    }
+    kept.push_str(&text[from.min(b.len())..]);
+    kept
+}
+
+/// The codes which product code `text` asks `decide` for, literally: `decide("CODE"` or
+/// `decide_at("CODE"`, called on its own, as a method or as a closure (`self.decide("USQ058")`,
+/// `let decide = |code| …; decide("USQ056")`), outside comments and items marked `#[cfg(test)]`.
+fn codes_asked_in(text: &str) -> Vec<String> {
+    let text = without_comments(&without_test_items(text));
+    let mut codes = Vec::new();
+    for name in ["decide(\"", "decide_at(\""] {
+        for (i, _) in text.match_indices(name) {
+            if text[..i].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                continue;
+            }
+            let start = i + name.len();
+            let code = text.get(start..start + 6).unwrap_or("");
+            if is_code(code) && text[start + 6..].starts_with('"') {
+                codes.push(code.to_string());
+            }
+        }
+    }
+    codes
+}
+
+/// The scan of [`every_point_is_asked_for_and_every_code_asked_is_registered`] on a fixture: the
+/// styles of a place count; a test module, a test function, a lookalike name, a comment and an
+/// escaped string do not (ledger T0515).
+#[test]
+fn the_scan_counts_only_literal_decides_of_product_code() {
+    let fixture = r##"
+fn place(&self) {
+    match self.decide("USQ058") { _ => {} }
+    let decide = |code| registry().decide(code, &policy);
+    decide("USQ056");
+    decide_at("USQ055", &levels);
+    registry().decide("UDI006", &p);
+    // decide("UCM001") in a comment
+    let s = "decide(\"UCM002\")";
+    undecide("UCM003");
+    decided("UCM004");
+    decide("UCM00");
+}
+#[cfg(any(feature = "oracle", test))]
+fn kept() { decide("UOR001"); }
+#[cfg(test)]
+fn a_test() { let c = '}'; let r = r#"}"#; decide("UCM005"); }
+#[cfg(test)]
+use something::decide;
+#[cfg(test)]
+mod tests {
+    fn inner() { if x { decide("UCM006"); } /* } */ }
+    #[test]
+    fn t() { decide("UCM007"); }
+}
+fn after() { decide("UDI007"); }
+"##;
+    let mut codes = codes_asked_in(fixture);
+    codes.sort();
+    assert_eq!(codes, ["UDI006", "UDI007", "UOR001", "USQ055", "USQ056", "USQ058"]);
+}
+
+/// Every code which the product code of Cobaltite asks `decide` for is in the registry, and every
+/// point is asked for at a place of the product code, except those of [`NOT_YET_ASKED`]. Tests
+/// (folders of [`NOT_PRODUCT_FOLDERS`], items marked `#[cfg(test)]`) do not count, so a point whose
+/// place was removed or renamed fails here (ledger T0515). [`ASKING_EVERY_POINT`] are left out: the
+/// module, its JSON and their tests, which ask for points as examples.
 #[test]
 fn every_point_is_asked_for_and_every_code_asked_is_registered() {
     let root = root();
@@ -98,17 +264,11 @@ fn every_point_is_asked_for_and_every_code_asked_is_registered() {
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
             if path.is_dir() {
-                if !matches!(name.as_str(), "target" | "node_modules" | ".git") {
+                if !NOT_PRODUCT_FOLDERS.contains(&name.as_str()) {
                     folders.push(path);
                 }
-            } else if (name.ends_with(".rs") || name.ends_with(".java")) && !left_out.contains(&path) {
-                let text = std::fs::read_to_string(&path).unwrap_or_default();
-                for (i, _) in text.match_indices("decide(\"") {
-                    let code = &text[i + 8..(i + 14).min(text.len())];
-                    if is_code(code) {
-                        asked.insert(code.to_string());
-                    }
-                }
+            } else if (name.ends_with(".rs") || name.ends_with(".java")) && name != "tests.rs" && !left_out.contains(&path) {
+                asked.extend(codes_asked_in(&std::fs::read_to_string(&path).unwrap_or_default()));
             }
         }
     }

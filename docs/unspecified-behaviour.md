@@ -720,7 +720,7 @@ Points reach the JSON of `check`, `run` and `test` by one path.
 
 ## Tests
 
-- The registry: codes unique and well formed, none reused, every entry with a class, a search record and its values; every code asked for in the code is in the registry, and every entry is asked for somewhere. The points registered with the module and not asked yet, `UMQ001` and `URR035`, are listed (`NOT_YET_ASKED` in `crates/cobaltite-rules/tests/unspecified.rs`); the list only shrinks.
+- The registry: codes unique and well formed, none reused, every entry with a class, a search record and its values; every code asked for in the code is in the registry, and every entry is asked for somewhere in the product code: a literal `decide("CODE"` or `decide_at("CODE"`; tests (folders `tests` and `test`) and items marked `#[cfg(test)]` do not count, so an entry whose place was removed or renamed fails. The points registered with the module and not asked yet, `UMQ001` and `URR035`, are listed (`NOT_YET_ASKED` in `crates/cobaltite-rules/tests/unspecified.rs`); the list only shrinks.
 - Every point: a test of `refuse`, and one of each level it offers, naming the code and the manual page.
 - Measured values: a test that names the code, the source and its version. It runs against the source when it is there (`COBALTITE_COBC`, `COBALTITE_ORACLE`, the MQ queue manager of `tools/mq-qm.sh`) and checks the recorded value; without the source it checks that the recorded value is used.
 - The table of codes in the docs is generated from the registry, and a test keeps them equal.
