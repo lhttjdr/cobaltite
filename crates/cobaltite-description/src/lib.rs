@@ -211,6 +211,9 @@ pub struct Column {
     /// SQLTYPE and SQLLEN
     pub kind: i32,
     pub length: i32,
+    /// For a DECIMAL column of OpenESQL through ODBC: the precision and the scale, which DESCRIBE puts
+    /// into the first and the second byte of SQLLEN (HRDBRHESQL18 of Visual COBOL 11.0).
+    pub precision_scale: Option<(u8, u8)>,
     /// For a string column, what DESCRIBE puts into SQLDATA.
     pub ccsid: Option<u16>,
     /// For Pro*COBOL: what DESCRIBE OUTPUT of ANSI dynamic SQL tells about the column.
@@ -1309,7 +1312,7 @@ fn column((table, span): Entry) -> Read<Column> {
             (false, Some(_)) => return Err((format!("ccsid is only for columns of character and graphic strings, not of the type {kind}"), span)),
             _ => {}
         }
-        return Ok(Column { name, name_chars: None, kind, length, ccsid, oracle: None });
+        return Ok(Column { name, name_chars: None, kind, length, precision_scale: None, ccsid, oracle: None });
     }
     let Some(name) = name else {
         return Err(("a column must have name, oracle-type and oracle-length".into(), span));
@@ -1320,7 +1323,7 @@ fn column((table, span): Entry) -> Read<Column> {
     if kind.is_some() || length.is_some() || ccsid.is_some() {
         return Err(("a column has type, length and ccsid of Db2, or oracle-type and oracle-length of Pro*COBOL, not both".into(), span));
     }
-    Ok(Column { name, name_chars: None, kind: 0, length: 0, ccsid: None, oracle: Some(OracleColumn { kind: o_kind, length: o_length, precision, scale, nullable, octet_length, internal_length, character_set, national }) })
+    Ok(Column { name, name_chars: None, kind: 0, length: 0, precision_scale: None, ccsid: None, oracle: Some(OracleColumn { kind: o_kind, length: o_length, precision, scale, nullable, octet_length, internal_length, character_set, national }) })
 }
 
 /// SQLTYPE of a column of characters or graphic characters: VARCHAR, CHAR, LONG VARCHAR,

@@ -2155,11 +2155,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let through;
         let s = match &s.through {
             None => s,
-            // The SQLDA of USING DESCRIPTOR and INTO DESCRIPTOR is not done with a database through
-            // ODBC yet (`from_odbc`), which is said before what it addresses is read.
-            Some(_) if self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => {
-                return wrong(format!("not supported with a database through ODBC yet: an SQLDA: {}", short(&s.text)));
-            }
             Some((d, is_into)) => {
                 let arrays = match &s.action {
                     SqlAction::Fetch { is_rowset: true, .. } => Arrays::All,
@@ -3851,7 +3846,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for (i, c) in columns.iter().enumerate() {
             let n = i as u64 + 1;
             self.set_place(&d.kind.occurrence(n), &number(c.kind as i128))?;
-            self.set_place(&d.size.occurrence(n), &number(c.length as i128))?;
+            // DECIMAL of an answer has its `length` as [precision, scale], that is precision * 256 + scale.
+            let decimal = (c.kind & !1 == 484).then(|| ((c.length >> 8) as u8, (c.length & 0xFF) as u8));
+            match c.precision_scale.or(decimal) {
+                // "The first byte contains the precision, and the second the scale" (HRDBRHESQL18;
+                // SQLLEN in the SQL Reference of Db2 for z/OS), whatever the order of the bytes of
+                // the number, as `in_sqlda` reads them.
+                Some((precision, scale)) => {
+                    let size = d.size.occurrence(n);
+                    let bytes = self.m.bytes_mut(&size)?;
+                    if bytes.len() != 2 {
+                        return wrong(format!("SQLLEN has {} bytes, but DESCRIBE puts the precision and the scale of {} into its first two", bytes.len(), c.name));
+                    }
+                    bytes.copy_from_slice(&[precision, scale]);
+                }
+                None => self.set_place(&d.size.occurrence(n), &number(c.length as i128))?,
+            }
             let HostValue::Varying { length, text } = d.name.occurrence(n) else { unreachable!("is a VARCHAR") };
             // Longer ones are cut.
             let room = self.m.size(&text)?;
@@ -4278,7 +4288,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let number = |p: &M::Place| Ok::<_, Wrong>(self.number(&p.occurrence(n))?.to_integer().unwrap_or(-1));
             let (sqltype, length) = (number(&d.kind)?, number(&d.size)?);
             let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, signs: Signs::Ascii });
-            let (precision, scale) = ((length >> 8) as u32, (length & 0xFF) as i32);
+            // For DECIMAL "the first byte contains the precision, and the second the scale"
+            // (HRDBRHESQL18 of OpenESQL; SQLLEN in the SQL Reference of Db2 for z/OS), whatever the
+            // order of the bytes of the number, which differs between BINARY and COMP-5.
+            let (precision, scale) = match self.m.bytes(&d.size.occurrence(n))? {
+                [first, second] => (u32::from(*first), i32::from(*second)),
+                _ => ((length >> 8) as u32, (length & 0xFF) as i32),
+            };
             let decimal = |repr| match precision {
                 1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true, signs: Signs::Ascii })),
                 _ => wrong(format!("SQLLEN of {name} has the precision {precision} and the scale {scale}")),

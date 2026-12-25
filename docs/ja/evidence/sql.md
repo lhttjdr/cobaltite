@@ -720,6 +720,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - Database Connections（nbj1742952474252）：INIT のロールバックは異常終了のため。暗黙の接続では "OpenESQL automatically disconnects from the data source when the program terminates" とあるが、開いたトランザクションをコミットするかロールバックするかは書かれていない。
   - Visual COBOL 11.0（日本語版）：AUTOCOMMIT（HRDBRHSQLO06）、ESQLVERSION（HRDBRHSQLO0K）。TRANSACTION（GUID-89019343）は amc.rocketsoftware.co.jp にページがなかった。
   - Server Express 4.0 SP2 と Net Express 4.0（`dbesql.htm`）、Server Express 2.0（`dbembe.htm`）：AUTOCOMMIT と ROLLBACK だけ。
+  - トランザクションが何を変えたか（T0521、2026-12-25）：PostgreSQL は行をロックするだけの `SELECT ... FOR UPDATE` にもトランザクション ID を与えるので、`txid_current_if_assigned` ではロックと書き込みを区別できません。メッセージは「行を書いたかロックした」と言います。MySQL は定義文の前後でコミットします（"Statements That Cause an Implicit Commit"、MySQL 8.4 Reference Manual 15.3.3、https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html、2026-12-25 に読んだ）：DDL と GRANT、REVOKE、TRUNCATE TABLE。TEMPORARY 付きの CREATE や DROP TABLE は除きます。
 - **`USQ058`、T0509 で検索（2026-12-25）**：CONNECT RESET（または DISCONNECT）が、その接続の COMMIT も ROLLBACK も終えていない変更をどうするか。どのページにもありません。
   - CONNECT（Visual COBOL 12.0 Linux/UNIX 版の bcj1764777205979）："Resets (disconnects) the specified connection"。トランザクションには触れていません。
   - DISCONNECT（Enterprise Developer 12.0 の iij1742952484981、Visual COBOL 11.0 日本語版の HRDBRHESQL0D、Server Express 5.1 WrapPack 2 の `rhesql0d.htm`）："Closes the connection(s) to a database. In addition, all cursors opened for that connection are automatically closed"。トランザクションには触れていません。
@@ -763,6 +764,12 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - 12.2、19、26 のガイドの同じ Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`、語句 "external type of your host variable"）。それ以上の記述はありません。
   - この変換はデータベースではなく SQLLIB が行います。Oracle Database Free では実測できないので、この点に元はありません（スコープ `SQL`）。
   - 同じページで決まり、点ではないもの：RAW の型の項目はバイトを保ちます（10-12 と表 4-9）。SELDVTYP が RAW の型の SQLDA のバッファもバイトを受け取ります。「These codes determine how Oracle data is converted when stored in the data buffers」（10.2、11-7）だからです。
+- **`USQ074` と `USQ075`、T0529 で検索（2026-12-25）**：OpenESQL の DESCRIBE が列の型ごとにどの SQLTYPE と SQLLEN を入れるか、日付時刻の既定。ページは SQLTYPE の値を名前で挙げ、SQLLEN は一部しか書いていません。日付の既定はページによって食い違います。
+  - SQLDA データ構造体（Visual COBOL と Enterprise Developer 10.0、11.0 日本語版の HRDBRHESQL18、12.0 の fnw1742952544182）：SQLDA の構造、SQLTYPE の値（ESQL-CHAR 452 から ESQL-PICX-VARYING 1208）、SQLLEN は「値の長さ」、DECIMAL では最初のバイトが精度で次が位取り、派生列の SQLNAMEC は位置。
+  - DESCRIBE（HRDBRHESQL0C）：既定は DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD、BEHAVIOR=OPTIMIZED では文字列。DESCRIBE BIND VARIABLES は「ほとんどのドライバーが完全には実装していない」。
+  - DESCRIBE 文（BKDBDBDATAS022、amc.rocketsoftware.co.jp/manuals/ED110/Eclipse/ から取得）：「DESCRIBE の戻り値はデータ ソースに依存」、一般に NUMERIC と DECIMAL は COMP-3、整数は COMP-5、整数の SQLLEN は「1、2、4、または 18」。BKDBDBDATAS019 から BKDBDBDATAS021：SQLDA を使う PREPARE INTO、FETCH、OPEN、EXECUTE。
+  - DESCRIBEDTCHAR（GUID-158F8CE2：「BEHAVIOR=OPTIMIZED は自動的に DESCRIBEDTCHAR を設定」）、DESCRIBEDTREC（GUID-D9FDAD96：既定 DESCRIBEDTREC）、DESCRIBEVARCHAR49（GUID-AE7E4012）、DESCRIBEVARCHARPICX（GUID-56744C9F：既定）、BEHAVIOR（HRDBRHSQLO08：既定 BEHAVIOR=OPTIMIZED、MAINFRAME も同じ）。
+  - 見つからないもの：「18」以外の BIGINT の SQLLEN、日付時刻・浮動小数点・長い列・Unicode の列の SQLLEN、ODBC の W 型がそのまま OpenESQL に届くか。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

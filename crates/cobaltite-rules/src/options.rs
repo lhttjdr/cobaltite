@@ -2651,6 +2651,19 @@ pub struct OpenEsqlOptions {
     /// GEN-SQLCA: the program has the SQLCA of EXEC SQL INCLUDE SQLCA without the statement (GUID-F3AFCCF2),
     /// if it declares none of SQLCA, SQLCODE and SQLSTATE itself.
     pub gen_sqlca: bool,
+    /// What DESCRIBE puts as the SQLTYPE of a date, a time and a timestamp: `Some(true)` the types of
+    /// characters, by DESCRIBEDTCHAR or BEHAVIOR=OPTIMIZED or MAINFRAME given, `Some(false)` the records, by
+    /// DESCRIBEDTREC or another BEHAVIOR given (GUID-158F8CE2, GUID-D9FDAD96, HRDBRHESQL0C); `None` when neither
+    /// is given, where the pages disagree (USQ075).
+    #[serde(default)]
+    pub describe_dt_char: Option<bool>,
+    /// DESCRIBEDTCHAR or DESCRIBEDTREC was given, which BEHAVIOR then does not change.
+    #[serde(default)]
+    pub describe_dt_given: bool,
+    /// DESCRIBEVARCHAR49: DESCRIBE puts the SQLTYPE of a VARCHAR host variable with level 49 items for a
+    /// VARCHAR column; DESCRIBEVARCHARPICX, the default, that of PIC X (GUID-AE7E4012, GUID-56744C9F).
+    #[serde(default)]
+    pub describe_varchar49: bool,
 }
 
 /// PICXBINDING of OpenESQL: how a PIC X(n) host variable goes to the DBMS (ski1742952487030 of Visual COBOL
@@ -2713,7 +2726,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
     }
 }
 
@@ -2754,6 +2767,11 @@ pub enum SqlOption {
     /// INIT=PROT or INIT=P, or NOINIT.
     Init(bool),
     GenSqlca(bool),
+    /// DESCRIBEDTCHAR (`true`) or DESCRIBEDTREC: the SQLTYPE which DESCRIBE puts for a date, a time or a
+    /// timestamp (GUID-158F8CE2, GUID-D9FDAD96).
+    DescribeDtChar(bool),
+    /// DESCRIBEVARCHAR49 (`true`) or DESCRIBEVARCHARPICX (GUID-AE7E4012, GUID-56744C9F).
+    DescribeVarchar49(bool),
     /// One which changes nothing here.
     None,
 }
@@ -2779,6 +2797,13 @@ impl OpenEsqlOptions {
             }
             SqlOption::Behavior(ansi) => {
                 self.ansi_behavior = ansi;
+                // BEHAVIOR=OPTIMIZED (and MAINFRAME, which is the same) sets DESCRIBEDTCHAR (GUID-158F8CE2); the
+                // others leave DESCRIBEDTREC, the default (GUID-D9FDAD96).
+                // An explicit DESCRIBEDTCHAR or DESCRIBEDTREC wins, before or after: DESCRIBEDTREC "overrides"
+                // BEHAVIOR=OPTIMIZED (GUID-D9FDAD96), and only OPTIMIZED sets DESCRIBEDTCHAR.
+                if !self.describe_dt_given {
+                    self.describe_dt_char = Some(!ansi);
+                }
                 self.unoptimized = false;
                 self.behavior_given = true;
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
@@ -2786,6 +2811,9 @@ impl OpenEsqlOptions {
             }
             SqlOption::Unoptimized => {
                 (self.ansi_behavior, self.unoptimized, self.behavior_given) = (false, true, true);
+                if !self.describe_dt_given {
+                    self.describe_dt_char = Some(false);
+                }
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
                 self.upd_cursor_dynamic = false;
             }
@@ -2827,6 +2855,8 @@ impl OpenEsqlOptions {
             SqlOption::GenHvFromGroup(is) => self.gen_hv_from_group = is,
             SqlOption::Init(init) => self.init = init,
             SqlOption::GenSqlca(is) => self.gen_sqlca = is,
+            SqlOption::DescribeDtChar(is) => (self.describe_dt_char, self.describe_dt_given) = (Some(is), true),
+            SqlOption::DescribeVarchar49(is) => self.describe_varchar49 = is,
             SqlOption::Primitive(_) if !(self.behavior_given && self.target_given) => {
                 return Err("as a primitive directive of BEHAVIOR only works after BEHAVIOR and TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F002)");
             }
@@ -3013,7 +3043,10 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
             }
             // What DESCRIBE puts as SQLTYPE for columns of dates, times and VARCHAR: `type` of `columns` in an
             // answer is the SQLTYPE itself (GUID-158F8CE2, GUID-D9FDAD96, GUID-AE7E4012, GUID-56744C9F).
-            ("DESCRIBEDTCHAR" | "DESCRIBEDTREC" | "DESCRIBEVARCHAR49" | "DESCRIBEVARCHARPICX", None) => SqlOption::None,
+            ("DESCRIBEDTCHAR", None) => SqlOption::DescribeDtChar(true),
+            ("DESCRIBEDTREC", None) => SqlOption::DescribeDtChar(false),
+            ("DESCRIBEVARCHAR49", None) => SqlOption::DescribeVarchar49(true),
+            ("DESCRIBEVARCHARPICX", None) => SqlOption::DescribeVarchar49(false),
             // 1.0 and 3.0, the default, have the same defaults of SET CONCURRENCY and SET SCROLLOPTION, which only
             // 2.0 changes (HRDBRHESQL0V, HRDBRHESQL0Y); 3.1 only gives longer messages, which the answers have.
             // 2.0 also sets AUTOCOMMIT and CURSORCASE (HRDBRHSQLO0K). Its KEYSET of SET SCROLLOPTION only works

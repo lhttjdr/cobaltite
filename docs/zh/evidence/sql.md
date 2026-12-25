@@ -720,6 +720,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Database Connections（nbj1742952474252）：INIT 的回滚针对异常结束；隐式连接 "OpenESQL automatically disconnects from the data source when the program terminates"，没有说未结束的事务是提交还是回滚。
   - Visual COBOL 11.0（日文版）：AUTOCOMMIT（HRDBRHSQLO06）、ESQLVERSION（HRDBRHSQLO0K）；TRANSACTION（GUID-89019343）在 amc.rocketsoftware.co.jp 上没有页面。
   - Server Express 4.0 SP2 和 Net Express 4.0（`dbesql.htm`）、Server Express 2.0（`dbembe.htm`）：只讲 AUTOCOMMIT 和 ROLLBACK。
+  - 事务修改了什么（T0521，2026-12-25）：PostgreSQL 对只锁定行的 `SELECT ... FOR UPDATE` 也分配事务号，所以 `txid_current_if_assigned` 分不出锁定和写入；消息说“写入或锁定了行”。MySQL 在定义语句前后都会提交（"Statements That Cause an Implicit Commit"，MySQL 8.4 Reference Manual 15.3.3，https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html，2026-12-25 阅读）：DDL 以及 GRANT、REVOKE、TRUNCATE TABLE；带 TEMPORARY 的 CREATE 或 DROP TABLE 除外。
 - **`USQ058`，T0509 检索（2026-12-25）**：CONNECT RESET（或 DISCONNECT）怎样处理其连接上没有被 COMMIT 或 ROLLBACK 结束的修改。没有任何页面说明。
   - CONNECT（Visual COBOL 12.0 Linux/UNIX 版的 bcj1764777205979）："Resets (disconnects) the specified connection"，没有提到事务。
   - DISCONNECT（Enterprise Developer 12.0 的 iij1742952484981；Visual COBOL 11.0 日文版的 HRDBRHESQL0D；Server Express 5.1 WrapPack 2 的 `rhesql0d.htm`）："Closes the connection(s) to a database. In addition, all cursors opened for that connection are automatically closed"，没有提到事务。
@@ -763,6 +764,12 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 12.2、19 和 26 版手册中相同的 Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`，短语 "external type of your host variable"），没有更多内容。
   - 这一转换由 SQLLIB 而不是数据库完成：Oracle Database Free 无法实测，所以该点没有来源（范围 `SQL`）。
   - 由同样几页确定、不是点的：RAW 类型的项保留字节（10-12 与表 4-9），SELDVTYP 为 RAW 类型的 SQLDA 缓冲区取得字节，因为 “These codes determine how Oracle data is converted when stored in the data buffers”（10.2，11-7）。
+- **`USQ074` 和 `USQ075`，T0529 检索（2026-12-25）**：OpenESQL 的 DESCRIBE 对各列类型写入什么 SQLTYPE 和 SQLLEN，以及日期时间的默认形式。页面按名称给出 SQLTYPE 的值，SQLLEN 只给出一部分；日期的默认形式各页面说法不一。
+  - SQLDA データ構造体（Visual COBOL 和 Enterprise Developer 10.0、11.0 日文版 HRDBRHESQL18；12.0 的 fnw1742952544182）：SQLDA 结构、SQLTYPE 的值（ESQL-CHAR 452 到 ESQL-PICX-VARYING 1208）、SQLLEN 为“值的长度”，DECIMAL 第一个字节为精度、第二个字节为小数位，派生列的 SQLNAMEC 为位置。
+  - DESCRIBE（HRDBRHESQL0C）：默认为 DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD；BEHAVIOR=OPTIMIZED 时为字符串；“大多数驱动程序没有完全实现” DESCRIBE BIND VARIABLES。
+  - DESCRIBE 文（BKDBDBDATAS022，取自 amc.rocketsoftware.co.jp/manuals/ED110/Eclipse/）：“DESCRIBE 的返回值取决于数据源”，一般 NUMERIC 和 DECIMAL 为 COMP-3，整数为 COMP-5，整数的 SQLLEN 为 “1、2、4 或 18”；BKDBDBDATAS019 到 BKDBDBDATAS021：带 SQLDA 的 PREPARE INTO、FETCH、OPEN 和 EXECUTE。
+  - DESCRIBEDTCHAR（GUID-158F8CE2：“BEHAVIOR=OPTIMIZED 自动设置 DESCRIBEDTCHAR”）、DESCRIBEDTREC（GUID-D9FDAD96：默认 DESCRIBEDTREC）、DESCRIBEVARCHAR49（GUID-AE7E4012）、DESCRIBEVARCHARPICX（GUID-56744C9F：默认）；BEHAVIOR（HRDBRHSQLO08：默认 BEHAVIOR=OPTIMIZED，MAINFRAME 相同）。
+  - 未找到：BIGINT 除 “18” 以外的 SQLLEN，日期时间、浮点、长列和 Unicode 列的 SQLLEN，以及 ODBC 的 W 类型是否原样到达 OpenESQL。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

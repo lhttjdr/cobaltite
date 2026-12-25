@@ -10,7 +10,7 @@ use odbc_sys::{
     Nullability, ParamType, Pointer, SqlDataType, SqlReturn, StatementAttribute, ULen, NULL_DATA,
 };
 
-use super::{Called, Changes, Column, ColumnKind, Diagnostic, Odbc, OdbcError, Odbced, Orientation, Param, Scrolling};
+use super::{Called, Changes, Column, ColumnKind, Described, Diagnostic, Odbc, OdbcError, Odbced, Orientation, Param, Scrolling};
 
 /// The parameters of a statement, which the driver reads from where they are bound.
 struct Bound {
@@ -554,10 +554,19 @@ impl Odbc for Driver {
         }
     }
 
+    fn committed(&mut self) {
+        if let Some(name) = self.current.clone() {
+            self.touched.remove(&name);
+        }
+    }
+
     fn changes(&self, name: &str) -> Option<Changes> {
         let said = *self.touched.get(name)?;
         match self.wrote(name) {
-            Some(true) => Some(Changes::Surely),
+            Some(true) if said == Changes::Surely => Some(Changes::Surely),
+            // Only queries ran: one called a function which writes, or SELECT ... FOR UPDATE
+            // locked rows, which also gives the transaction its id.
+            Some(true) => Some(Changes::WroteOrLocked),
             Some(false) => None,
             None => Some(said),
         }
@@ -615,6 +624,36 @@ impl Odbc for Driver {
         drop(bound);
         self.touch(&connection);
         ended
+    }
+
+    fn described(&self, name: &str) -> Odbced<Vec<Described>> {
+        let Some(p) = self.prepared.get(name) else {
+            return Err(OdbcError::Refused(format!("the statement {name} is not prepared")));
+        };
+        let statement = p.statement;
+        let mut columns = Vec::with_capacity(p.columns);
+        for column in 1..=p.columns as u16 {
+            let mut name = [0u8; 256];
+            let (mut name_length, mut sql_type, mut size, mut digits, mut nullable) = (0i16, SqlDataType::UNKNOWN_TYPE, 0 as ULen, 0i16, Nullability::UNKNOWN);
+            // SAFETY: a prepared statement; the buffers are as long as is passed.
+            let r = unsafe { odbc_sys::SQLDescribeCol(statement, column, name.as_mut_ptr(), name.len() as i16, &mut name_length, &mut sql_type, &mut size, &mut digits, &mut nullable) };
+            checked(r, HandleType::Stmt, statement.as_handle())?;
+            let length = (name_length.max(0) as usize).min(name.len());
+            columns.push(Described {
+                name: String::from_utf8_lossy(&name[..length]).into_owned(),
+                sql_type: sql_type.0,
+                size: size as u64,
+                digits,
+                nullable: if nullable == Nullability::NULLABLE {
+                    Some(true)
+                } else if nullable == Nullability::NO_NULLS {
+                    Some(false)
+                } else {
+                    None
+                },
+            });
+        }
+        Ok(columns)
     }
 }
 

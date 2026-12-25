@@ -100,7 +100,11 @@ pub enum Changes {
     /// Statements ran which may have changed rows without saying so, a query or an UPDATE or DELETE
     /// of no row, and the server cannot be asked whether they did.
     Maybe,
-    /// Rows or definitions were changed: the statements said so, or the server did.
+    /// The server says that the transaction wrote or locked rows, and the statements did not say
+    /// that they changed any: PostgreSQL gives a transaction its id when it first writes, and also
+    /// when SELECT ... FOR UPDATE locks a row, and cannot be asked which of the two it was.
+    WroteOrLocked,
+    /// Rows or definitions were changed: the statements said so.
     Surely,
 }
 
@@ -137,6 +141,10 @@ pub trait Odbc {
     /// Marks the current connection as one where rows or definitions were changed: an INSERT, UPDATE
     /// or DELETE which changed rows, or a definition. Nothing for a connection in autocommit mode.
     fn changed(&mut self);
+    /// Marks the current connection as one where the server committed what was open by itself: a
+    /// definition with MySQL, which commits before and after it ("Statements That Cause an
+    /// Implicit Commit", 15.3.3 of the MySQL 8.4 Reference Manual).
+    fn committed(&mut self);
     /// What the statements of the connection of this name may have changed which no COMMIT or
     /// ROLLBACK ended, `None` for nothing: what the server says when it can be asked (PostgreSQL),
     /// else what the statements said. Each statement which ran without autocommit since the last
@@ -165,6 +173,9 @@ pub trait Odbc {
     fn fetch_scroll(&mut self, cursor: &str, orientation: Orientation) -> Odbced<(Option<Vec<Column>>, Called)>;
     /// Makes the connection of this name the current one; `false` when there is none.
     fn set_current(&mut self, name: &str) -> bool;
+    /// The columns of the result set of the statement prepared as `name`, as SQLDescribeCol gives
+    /// them, for DESCRIBE and PREPARE INTO.
+    fn described(&self, name: &str) -> Odbced<Vec<Described>>;
 }
 
 /// How a cursor scrolls, which the driver is asked for before its query runs: SCROLL is "a scroll
@@ -212,6 +223,122 @@ pub fn set_connection(text: &str, host: HostText<'_>) -> Result<String, String> 
         // The grammar takes only these (yfj1742952516683), so another is a defect.
         _ => Err("SET CONNECTION without one name, DEFAULT or host variable came to run time, which the grammar does not take: a defect of Cobaltite".into()),
     }
+}
+
+/// A column of the result set of a prepared statement, as SQLDescribeCol gives it: its name, SQL
+/// type, size, decimal digits, and whether it can be NULL (`None`: SQL_NULLABLE_UNKNOWN).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Described {
+    pub name: String,
+    pub sql_type: i16,
+    pub size: u64,
+    pub digits: i16,
+    pub nullable: Option<bool>,
+}
+
+/// What DESCRIBE puts into the SQLVAR of a column: SQLTYPE, SQLLEN, and for a DECIMAL column the
+/// precision and the scale, which go into the first and the second byte of SQLLEN (SQLDA データ構造体,
+/// HRDBRHESQL18 of Visual COBOL 11.0). `open`: what of them the pages leave open, the point USQ074.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sqlvar {
+    pub sqltype: i32,
+    pub sqllen: i32,
+    pub precision_scale: Option<(u8, u8)>,
+    pub open: Vec<String>,
+}
+
+/// The SQLVAR which DESCRIBE puts for a column of a database through ODBC, by its SQL type, with
+/// the values of SQLTYPE of HRDBRHESQL18, or why it is not done yet. `dt_char`: DESCRIBEDTCHAR (or
+/// BEHAVIOR=OPTIMIZED), else DESCRIBEDTREC; `varchar49`: DESCRIBEVARCHAR49, else DESCRIBEVARCHARPICX.
+/// What the pages give (HRDBRHESQL18, HRDBRHESQL0C, BKDBDBDATAS022 of Visual COBOL 11.0;
+/// GUID-158F8CE2, GUID-D9FDAD96, GUID-AE7E4012, GUID-56744C9F):
+/// - an odd SQLTYPE tells that the column can be NULL;
+/// - TINYINT, SMALLINT and INTEGER are COMP-5, ESQL-TINYINT 502, ESQL-SMALLINT 500 and ESQL-INTEGER
+///   496, with their sizes 1, 2 and 4 in SQLLEN;
+/// - NUMERIC and DECIMAL are COMP-3, ESQL-DECIMAL 484, with the precision and the scale in SQLLEN;
+/// - CHAR is ESQL-CHAR 452, and VARCHAR the same for a PIC X host variable (DESCRIBEVARCHARPICX) or
+///   ESQL-VARCHAR 448 for one with level 49 items (DESCRIBEVARCHAR49), with the length of the column;
+/// - a date, a time and a timestamp are ESQL-DATE-REC 386, ESQL-TIME-REC 390 and
+///   ESQL-TIMESTAMP-REC 394 with DESCRIBEDTREC, and ESQL-DATE-CHAR 384, ESQL-TIME-CHAR 388 and
+///   ESQL-TIMESTAMP-CHAR 392 with DESCRIBEDTCHAR.
+///
+/// Left open (`open`): the SQLLEN of BIGINT, for which the page gives "1, 2, 4, or 18"; that of a
+/// date, a time and a timestamp; floating-point and long columns; columns which the driver gives
+/// as Unicode; a column whose nullability the driver does not know.
+pub fn sqlvar_of(c: &Described, dt_char: bool, varchar49: bool) -> Result<Sqlvar, String> {
+    let yet = |what: &str| Err(format!("not supported with a database through ODBC yet: DESCRIBE of the column {}, {what}", c.name));
+    let size = || i32::try_from(c.size).ok().filter(|n| *n <= i32::from(i16::MAX));
+    let sized = |sqltype: i32| match size() {
+        Some(n) => Ok((sqltype, n)),
+        None => Err(format!("not supported with a database through ODBC yet: DESCRIBE of the column {}, of {} characters, more than SQLLEN PIC S9(4) COMP-5 holds", c.name, c.size)),
+    };
+    let mut open = Vec::new();
+    let mut precision_scale = None;
+    let (sqltype, sqllen) = match c.sql_type {
+        // SQL_TINYINT, SQL_SMALLINT, SQL_INTEGER.
+        -6 => (502, 1),
+        5 => (500, 2),
+        4 => (496, 4),
+        // SQL_BIGINT.
+        -5 => {
+            open.push("SQLLEN of a BIGINT column, as the page gives SQLLEN of an integer column as \"1, 2, 4, or 18\" (BKDBDBDATAS022), and a BIGINT of COMP-5 has 8 bytes".to_string());
+            (492, 8)
+        }
+        // SQL_NUMERIC, SQL_DECIMAL.
+        2 | 3 => {
+            let (Ok(p), Ok(s)) = (u8::try_from(c.size), u8::try_from(c.digits)) else { return yet(&format!("whose precision {} or scale {} does not go into a byte of SQLLEN", c.size, c.digits)) };
+            precision_scale = Some((p, s));
+            (484, i32::from(p) * 256 + i32::from(s))
+        }
+        // SQL_CHAR, SQL_VARCHAR.
+        1 => sized(452)?,
+        12 => sized(if varchar49 { 448 } else { 452 })?,
+        // SQL_LONGVARCHAR.
+        -1 => {
+            open.push("the SQLTYPE and SQLLEN of a LONGVARCHAR column: the page names ESQL-LONGVARCHAR (408), but not that DESCRIBE puts it, nor SQLLEN".to_string());
+            sized(408)?
+        }
+        // SQL_WCHAR, SQL_WVARCHAR, SQL_WLONGVARCHAR.
+        -8 | -9 | -10 => {
+            open.push("the SQLTYPE and SQLLEN of a column which the driver gives as Unicode (SQL_WCHAR, SQL_WVARCHAR or SQL_WLONGVARCHAR): the page names ESQL-WCHAR (1080), ESQL-WVARCHAR (1090) and ESQL-WLONGVARCHAR (1100), but not that DESCRIBE puts them, nor SQLLEN".to_string());
+            sized(match c.sql_type {
+                -8 => 1080,
+                -9 => 1090,
+                _ => 1100,
+            })?
+        }
+        // SQL_REAL, SQL_FLOAT, SQL_DOUBLE.
+        7 | 6 | 8 => {
+            open.push("the SQLTYPE and SQLLEN of a floating-point column: the page names ESQL-REAL (482) and ESQL-DOUBLE (480), but not that DESCRIBE puts them, nor SQLLEN".to_string());
+            if c.sql_type == 7 { (482, 4) } else { (480, 8) }
+        }
+        // SQL_TYPE_DATE, SQL_TYPE_TIME, SQL_TYPE_TIMESTAMP and those of ODBC 2.
+        91 | 9 | 92 | 10 | 93 | 11 => {
+            open.push("SQLLEN of a date, a time or a timestamp, which no page gives".to_string());
+            let (char_type, record, record_length) = match c.sql_type {
+                91 | 9 => (384, 386, 6),
+                92 | 10 => (388, 390, 6),
+                _ => (392, 394, 16),
+            };
+            if dt_char { sized(char_type)? } else { (record, record_length) }
+        }
+        -2 | -3 | -4 => return yet("a binary column"),
+        t => return yet(&format!("of the SQL type {t} of ODBC, which has no SQLTYPE here")),
+    };
+    let nullable = match c.nullable {
+        Some(n) => n,
+        None => {
+            open.push("whether a column which the driver does not know to be nullable (SQL_NULLABLE_UNKNOWN) gets the odd SQLTYPE".to_string());
+            true
+        }
+    };
+    Ok(Sqlvar { sqltype: sqltype + i32::from(nullable), sqllen, precision_scale, open })
+}
+
+/// SQLNAMEC of a column: its name, or for a derived column, which has none, "the ASCII numeric
+/// literal value of its original position in the select list" (HRDBRHESQL18).
+pub fn sqlname_of(c: &Described, position: usize) -> String {
+    if c.name.is_empty() { position.to_string() } else { c.name.clone() }
 }
 
 /// The driver manager for `[database]` of an ODBC kind.
@@ -573,6 +700,13 @@ pub fn uncommitted(pending: &[(String, Changes)]) -> String {
     if !surely.is_empty() {
         parts.push(format!("changes which no COMMIT or ROLLBACK ended, {}", on(&surely)));
     }
+    let locked = of(Changes::WroteOrLocked);
+    if !locked.is_empty() {
+        parts.push(format!(
+            "statements which no COMMIT or ROLLBACK ended and which wrote or locked rows, {}, as PostgreSQL gives a transaction its id when it first writes or locks a row (SELECT ... FOR UPDATE), and cannot be asked which",
+            on(&locked)
+        ));
+    }
     let maybe = of(Changes::Maybe);
     if !maybe.is_empty() {
         parts.push(format!(
@@ -640,6 +774,45 @@ mod tests {
         assert!(e.contains("SQL_SUCCESS_WITH_INFO of the driver with SQLSTATE 42000, which is not of a warning"), "{e}");
     }
 
+    /// The SQLVAR of each SQL type of ODBC (SQLDA データ構造体 HRDBRHESQL18, DESCRIBE HRDBRHESQL0C and
+    /// BKDBDBDATAS022 of Visual COBOL 11.0; DESCRIBEDTCHAR GUID-158F8CE2, DESCRIBEDTREC GUID-D9FDAD96,
+    /// DESCRIBEVARCHAR49 GUID-AE7E4012, DESCRIBEVARCHARPICX GUID-56744C9F), what is left open (USQ074),
+    /// and what is not done yet; the places are tested with PostgreSQL (`describe_through_odbc_hrdbrhesql0c`,
+    /// `describe_through_odbc_usq074_usq075` of cobaltite-interp).
+    #[test]
+    fn sqlvars_of_odbc_types_hrdbrhesql18() {
+        let c = |sql_type: i16, size: u64, digits: i16, nullable: Option<bool>| Described { name: "C".into(), sql_type, size, digits, nullable };
+        let of = |sql_type, size, digits, nullable, dt_char, varchar49| {
+            let v = sqlvar_of(&c(sql_type, size, digits, nullable), dt_char, varchar49).unwrap();
+            (v.sqltype, v.sqllen, v.precision_scale, v.open.len())
+        };
+        assert_eq!(of(-6, 3, 0, Some(false), false, false), (502, 1, None, 0));
+        assert_eq!(of(5, 5, 0, Some(true), false, false), (501, 2, None, 0));
+        assert_eq!(of(4, 10, 0, Some(false), false, false), (496, 4, None, 0));
+        assert_eq!(of(3, 7, 2, Some(true), false, false), (485, 7 * 256 + 2, Some((7, 2)), 0));
+        assert_eq!(of(2, 9, 0, Some(false), false, false), (484, 9 * 256, Some((9, 0)), 0));
+        assert_eq!(of(1, 5, 0, Some(false), false, false), (452, 5, None, 0));
+        assert_eq!(of(12, 20, 0, Some(true), false, false), (453, 20, None, 0));
+        assert_eq!(of(12, 20, 0, Some(false), false, true), (448, 20, None, 0));
+        assert_eq!(of(-5, 19, 0, Some(false), false, false), (492, 8, None, 1));
+        assert_eq!(of(-1, 1000, 0, Some(false), false, false), (408, 1000, None, 1));
+        assert_eq!(of(-9, 4, 0, Some(true), false, false), (1091, 4, None, 1));
+        assert_eq!(of(7, 7, 0, Some(false), false, false), (482, 4, None, 1));
+        assert_eq!(of(8, 15, 0, Some(false), false, false), (480, 8, None, 1));
+        assert_eq!(of(91, 10, 0, Some(false), false, false), (386, 6, None, 1));
+        assert_eq!(of(91, 10, 0, Some(false), true, false), (384, 10, None, 1));
+        assert_eq!(of(92, 8, 0, Some(true), false, false), (391, 6, None, 1));
+        assert_eq!(of(93, 26, 6, Some(false), false, false), (394, 16, None, 1));
+        assert_eq!(of(93, 26, 6, Some(false), true, false), (392, 26, None, 1));
+        assert_eq!(of(4, 10, 0, None, false, false), (497, 4, None, 1));
+        assert_eq!(sqlvar_of(&c(-3, 4, 0, Some(true)), false, false).unwrap_err(), "not supported with a database through ODBC yet: DESCRIBE of the column C, a binary column");
+        assert_eq!(sqlvar_of(&c(-11, 36, 0, Some(true)), false, false).unwrap_err(), "not supported with a database through ODBC yet: DESCRIBE of the column C, of the SQL type -11 of ODBC, which has no SQLTYPE here");
+        assert!(sqlvar_of(&c(1, 40000, 0, Some(true)), false, false).unwrap_err().contains("of 40000 characters, more than SQLLEN PIC S9(4) COMP-5 holds"));
+        assert!(sqlvar_of(&c(2, 300, 0, Some(true)), false, false).unwrap_err().contains("whose precision 300 or scale 0 does not go into a byte of SQLLEN"));
+        assert_eq!(sqlname_of(&c(4, 10, 0, None), 3), "C");
+        assert_eq!(sqlname_of(&Described { name: String::new(), ..c(4, 10, 0, None) }, 3), "3");
+    }
+
     /// The connections of the messages of USQ055 and USQ058, by what they may have changed; the
     /// places are tested with PostgreSQL (`a_run_which_ends_in_a_transaction_through_odbc_usq055`,
     /// `connect_reset_with_changes_through_odbc_usq058` of cobaltite-interp).
@@ -650,6 +823,10 @@ mod tests {
         assert_eq!(uncommitted(&[c("A", Changes::Surely), c("B", Changes::Surely)]), "changes which no COMMIT or ROLLBACK ended, on the connections A, B");
         let both = uncommitted(&[c("A", Changes::Maybe), c("B", Changes::Surely)]);
         assert!(both.starts_with("changes which no COMMIT or ROLLBACK ended, on the connection B, and statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection A, as a query"), "{both}");
+        assert_eq!(
+            uncommitted(&[c("A", Changes::WroteOrLocked)]),
+            "statements which no COMMIT or ROLLBACK ended and which wrote or locked rows, on the connection A, as PostgreSQL gives a transaction its id when it first writes or locks a row (SELECT ... FOR UPDATE), and cannot be asked which"
+        );
     }
 
     /// What a text of dynamic SQL cannot have (PREPARE, jmt1742952515913 of Visual COBOL 12.0;

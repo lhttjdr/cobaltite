@@ -870,6 +870,38 @@ KEPT
     refused("SQL{DESCRIBE S1 INTO SQLDA USING LABELS}.", "not supported: INTO SQLDA USING LABELS");
 }
 
+/// An SQLDA of OpenESQL declared with COMP-5 (HRDBRHESQL18 of Visual COBOL 11.0 gives it so, and
+/// says COMP-5 equals BINARY there): SQLLEN of a DECIMAL holds the precision in its first byte and
+/// the scale in its second, so DESCRIBE writes the two bytes and USING DESCRIPTOR reads them, whatever
+/// the byte order of the field. Read as a COMP-5 number, little-endian, the bytes 7 and 2 are 519.
+#[test]
+fn describe_with_a_comp5_sqlda_hrdbrhesql18() {
+    let comp5 = |procedure: &str| source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace(" BINARY.", " COMP-5.");
+    let columns = "columns = [{ name = 'NAME', type = 452, length = 5, ccsid = 37 }, { name = 'PRICE', type = 485, length = [7, 2] }]";
+    let toml = format!(
+        "other-sql = {{ sqlcode = 0 }}\n{}{}",
+        answer("SELECT NAME, PRICE FROM CUST", &format!("{columns}\nrepeat = true")),
+        answer("SELECT NAME, PRICE FROM CUST", "rows = [['A', 12.34]]")
+    );
+    // DESCRIBE, then FETCH USING DESCRIPTOR with what it wrote.
+    let described = "SQL{DECLARE C1 CURSOR FOR S1}. SQL{PREPARE S1 FROM 'SELECT NAME, PRICE FROM CUST'}. MOVE 2 TO SQLN.
+        SQL{DESCRIBE S1 INTO :SQLDA}. DISPLAY SQLD ' ' SQLTYPE(2) ' ' SQLLEN(2).
+        SET SQLDATA(1) TO ADDRESS OF NAME. SET SQLDATA(2) TO ADDRESS OF PRICE. SET SQLIND(2) TO ADDRESS OF I.
+        SQL{OPEN C1}. SQL{FETCH C1 USING DESCRIPTOR :SQLDA}. DISPLAY SQLCODE ' ' NAME ' ' PRICE ' ' I.";
+    // With the rules of Micro Focus COMP-5 is little-endian, so the bytes 7 and 2 read as 519; with
+    // the default rules here it is big-endian, 1794. Either way the row goes where SQLDATA says.
+    let (out, result, _) = open_esql(|| with_micro_focus(&|| outcome(&toml, &comp5(described))));
+    assert_eq!((out.as_str(), result), ("+00002 +00485 +00519\n+0000000000 A     +00012.34 +0000\n", Ok(0)));
+    let (out, result, _) = open_esql(|| outcome(&toml, &comp5(described)));
+    assert_eq!((out.as_str(), result), ("+00002 +00485 +01794\n+0000000000 A     +00012.34 +0000\n", Ok(0)));
+    // A program which sets the bytes itself: precision 7 in the first byte, scale 2 in the second.
+    let set = "MOVE 1 TO SQLN SQLD. MOVE 484 TO SQLTYPE(1) COMPUTE SQLLEN(1) = 2 * 256 + 7 SET SQLDATA(1) TO ADDRESS OF PRICE.
+        SQL{PREPARE S1 FROM 'INSERT INTO T VALUES (?)'}. MOVE 1.5 TO PRICE. SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}. DISPLAY SQLCODE.";
+    let (out, result, d) = open_esql(|| with_micro_focus(&|| outcome("other-sql = { sqlcode = 0 }", &comp5(set))));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[1].values, [("SQLVAR(1)".to_string(), Some("1.50".to_string()))]);
+}
+
 /// The host variables are where SQLDATA and SQLIND say, as in "Field descriptions of an
 /// occurrence of a base SQLVAR" of the SQL Reference of Db2 for z/OS.
 #[test]
@@ -6003,6 +6035,9 @@ fn what_open_esql_still_refuses() {
     of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", &unspecified_text("USQ044", None));
     of("SQL{CONNECT WITH PROMPT}.", "WITH PROMPT asks for what the connection needs in a dialog");
     of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
+    // The forms with SELECT LIST FOR and BIND VARIABLES FOR (HRDBRHESQL0C) are not lowered yet.
+    of("SQL{DESCRIBE SELECT LIST FOR S1 INTO :SQLDA}.", "not supported: DESCRIBE SELECT LIST FOR S1 INTO :SQLDA with a descriptor");
+    of("SQL{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA}.", "not supported: DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA with a descriptor");
     of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", &unspecified_text("USQ046", None));
@@ -8213,11 +8248,10 @@ fn open_esql_through_odbc_without_a_driver_bcj1764777205979() {
     let (_, result) = with_sql_directive("SQL(INIT=PROT DB=D)", toml, "SQL{DELETE FROM T}.");
     assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: INIT=PROT or INIT=P"), "{result:?}");
     // Not done with the database yet, and refused before the driver (input.md, "What runs through
-    // ODBC"): AT, an SQLDA and host tables.
+    // ODBC"): AT and host tables. PREPARE INTO, which needs a connection, is -19701 without one.
     let (_, result) = run("SQL{AT C2 DELETE FROM T}.");
     assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: AT: "), "{result:?}");
-    let (_, result) = run("MOVE 1 TO SQLN. SQL{PREPARE S1 INTO SQLDA FROM 'SELECT A FROM T'}.");
-    assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: an SQLDA: "), "{result:?}");
+    assert_eq!(run("MOVE 1 TO SQLN. SQL{PREPARE S1 INTO SQLDA FROM 'SELECT A FROM T'} DISPLAY SQLCODE."), ("-0000019701\n".into(), Ok(0)));
     let (_, result) = run("SQL{INSERT INTO T VALUES (:NAMES)}.");
     assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: host tables: "), "{result:?}");
     // A statement of neither OpenESQL nor Pro*COBOL.
@@ -8494,14 +8528,16 @@ fn a_run_which_ends_in_a_transaction_through_odbc_usq055() {
 /// and a DELETE of no row, which are 100 and 02000 (hqm1742952528237), a query and a cursor change
 /// nothing for PostgreSQL, so the run ends without the point; a SELECT INTO of a function which
 /// writes changes a row, so the run ends with the error of the point, and at `unguaranteed` with its
-/// warning, and the row is rolled back at both levels.
+/// warning, and the row is rolled back at both levels. PostgreSQL gives the transaction its id for
+/// SELECT ... FOR UPDATE too, which only locks, and cannot be asked which of the two it was, so the
+/// message says that the statements "wrote or locked rows".
 #[test]
 fn what_a_run_changed_through_odbc_usq055() {
     let Some(c) = odbc_connection("what_a_run_changed_through_odbc_usq055") else { return };
     let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
     let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
         SQL{DROP FUNCTION IF EXISTS CBL_ODBC_W()} SQL{DROP TABLE IF EXISTS CBL_ODBC_G}
-        SQL{CREATE TABLE CBL_ODBC_G (K INTEGER)}
+        SQL{CREATE TABLE CBL_ODBC_G (K INTEGER)} SQL{INSERT INTO CBL_ODBC_G VALUES (1)}
         SQL{CREATE FUNCTION CBL_ODBC_W() RETURNS INTEGER LANGUAGE SQL AS 'INSERT INTO CBL_ODBC_G VALUES (7) RETURNING 1'}
         SQL{COMMIT} SQL{CONNECT RESET}.";
     assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
@@ -8509,24 +8545,32 @@ fn what_a_run_changed_through_odbc_usq055() {
         SQL{UPDATE CBL_ODBC_G SET K = 2 WHERE K = 99} DISPLAY SQLCODE ' ' SQLSTATE.
         SQL{DELETE FROM CBL_ODBC_G WHERE K = 99} DISPLAY SQLCODE ' ' SQLSTATE.
         SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_G} DISPLAY N.
-        SQL{DECLARE C11 CURSOR FOR SELECT K FROM CBL_ODBC_G} SQL{OPEN C11} SQL{FETCH C11 INTO :N} DISPLAY SQLCODE.";
+        SQL{DECLARE C11 CURSOR FOR SELECT K FROM CBL_ODBC_G WHERE K = 99} SQL{OPEN C11} SQL{FETCH C11 INTO :N} DISPLAY SQLCODE.";
     cobaltite_rules::unspecified::take_reached();
-    assert_eq!(odbc_outcome(&toml, nothing, &c), ("+0000000100 02000\n+0000000100 02000\n+0000\n+0000000100\n".into(), Ok(0)));
+    assert_eq!(odbc_outcome(&toml, nothing, &c), ("+0000000100 02000\n+0000000100 02000\n+0001\n+0000000100\n".into(), Ok(0)));
     assert!(cobaltite_rules::unspecified::take_reached().is_empty());
+    let written = "not supported: the run ended with statements which no COMMIT or ROLLBACK ended and which wrote or locked rows, on the connection DEFAULT, as PostgreSQL gives a transaction its id when it first writes or locks a row (SELECT ... FOR UPDATE), and cannot be asked which, which were rolled back";
     let writes = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT CBL_ODBC_W() INTO :N} DISPLAY SQLCODE ' ' N.";
-    let (out, result) = odbc_outcome(&toml, writes, &c);
-    assert_eq!(out, "+0000000000 +0001\n");
-    let failed = result.unwrap_err();
+    let locks = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT K INTO :N FROM CBL_ODBC_G FOR UPDATE} DISPLAY SQLCODE ' ' N.";
+    for (procedure, shown) in [(writes, "+0000000000 +0001\n"), (locks, "+0000000000 +0001\n")] {
+        let (out, result) = odbc_outcome(&toml, procedure, &c);
+        assert_eq!(out, shown, "{procedure}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(written), "{failed}");
+        assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
+        let (out, result) = with_unspecified("USQ055=unguaranteed", || odbc_outcome(&toml, procedure, &c));
+        assert_eq!((out.as_str(), result), (shown, Ok(0)), "{procedure}");
+        let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+        assert_eq!(noticed, ["USQ055"]);
+    }
+    // An INSERT, which says that it changed a row, is a change.
+    let inserts = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT CBL_ODBC_W() INTO :N} SQL{INSERT INTO CBL_ODBC_G VALUES (8)}.";
+    let failed = odbc_outcome(&toml, inserts, &c).1.unwrap_err();
     assert!(failed.contains("not supported: the run ended with changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT, which were rolled back"), "{failed}");
-    assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
-    let (out, result) = with_unspecified("USQ055=unguaranteed", || odbc_outcome(&toml, writes, &c));
-    assert_eq!((out.as_str(), result), ("+0000000000 +0001\n", Ok(0)));
-    let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
-    assert_eq!(noticed, ["USQ055"]);
     let count = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
         SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_G} DISPLAY N.
         SQL{DROP FUNCTION CBL_ODBC_W()} SQL{DROP TABLE CBL_ODBC_G} SQL{COMMIT} SQL{CONNECT RESET}.";
-    assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n".into(), Ok(0)));
+    assert_eq!(odbc_outcome(&toml, count, &c), ("+0001\n".into(), Ok(0)));
 }
 
 /// A server which cannot be asked what a transaction wrote (here kind = "db2", with the database of
@@ -8554,6 +8598,57 @@ fn what_a_run_may_have_changed_through_odbc_usq055() {
     assert_eq!(noticed, ["USQ055"]);
     let committed = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT 1 INTO :N} SQL{COMMIT} DISPLAY N.";
     assert_eq!(odbc_outcome(&toml, committed, &c), ("+0001\n".into(), Ok(0)));
+}
+
+/// MySQL commits by itself before and after a definition: the statements of "Statements That Cause
+/// an Implicit Commit" (15.3.3 of the MySQL 8.4 Reference Manual) "implicitly end any transaction
+/// active in the current session, as if you had done a COMMIT before executing the statement", and
+/// most of them commit after too; CREATE TABLE and DROP TABLE with TEMPORARY do not. With kind =
+/// "mysql" (here with the database of the tests, as no MySQL is checked, decision of 2026-12-22):
+/// a definition leaves nothing open, so the run ends without the point USQ055; one after
+/// statements which no COMMIT or ROLLBACK ended is refused before the driver executes it, written
+/// or dynamic, as whether a definition which fails committed them is not followed; CREATE
+/// TEMPORARY TABLE is not refused and leaves the changes open.
+#[test]
+fn definitions_commit_with_mysql_through_odbc_usq055() {
+    let Some(c) = odbc_connection("definitions_commit_with_mysql_through_odbc_usq055") else { return };
+    let toml = format!("[database]\nkind = \"mysql\"\nconnect = \"{c}\"");
+    let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}";
+    cobaltite_rules::unspecified::take_reached();
+    let defined = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} DISPLAY SQLCODE. SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY SQLCODE.");
+    assert_eq!(odbc_outcome(&toml, &defined, &c), ("+0000000000\n+0000000000\n".into(), Ok(0)));
+    assert!(cobaltite_rules::unspecified::take_reached().is_empty());
+    let written = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}} DISPLAY SQLCODE.
+        SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY 'NOT REFUSED'.");
+    let dynamic = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}} DISPLAY SQLCODE.
+        MOVE 'DROP TABLE CBL_ODBC_MY' TO Q. SQL{{EXECUTE IMMEDIATE :Q}} DISPLAY 'NOT REFUSED'.");
+    let prepared = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} MOVE 'DROP TABLE CBL_ODBC_MY' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}} DISPLAY SQLCODE. SQL{{EXECUTE S1}} DISPLAY 'NOT REFUSED'.");
+    for procedure in [&written, &dynamic, &prepared] {
+        let (out, result) = odbc_outcome(&toml, procedure, &c);
+        assert_eq!(out, "+0000000000\n", "{procedure}");
+        let failed = result.unwrap_err();
+        assert!(
+            failed.contains("not supported with a database through ODBC yet: a definition with kind = \"mysql\" after changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT, as MySQL commits them before a definition (\"Statements That Cause an Implicit Commit\", 15.3.3 of the MySQL 8.4 Reference Manual)"),
+            "{failed}"
+        );
+    }
+    // A query may have changed rows (kind = "mysql" is not asked), so it too.
+    let queried = format!("{connect} SQL{{SELECT 1 INTO :N}} DISPLAY N. SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} DISPLAY 'NOT REFUSED'.");
+    let (out, result) = odbc_outcome(&toml, &queried, &c);
+    assert_eq!(out, "+0001\n");
+    assert!(result.as_ref().unwrap_err().contains("a definition with kind = \"mysql\" after statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection DEFAULT"), "{result:?}");
+    // After COMMIT it runs.
+    let committed = format!("{connect} SQL{{SELECT 1 INTO :N}} SQL{{COMMIT}} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} DISPLAY SQLCODE.");
+    assert_eq!(odbc_outcome(&toml, &committed, &c), ("+0000000000\n".into(), Ok(0)));
+    // CREATE TEMPORARY TABLE commits nothing: the INSERT before it is still open when the run ends.
+    let temporary = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}}
+        SQL{{CREATE TEMPORARY TABLE CBL_ODBC_MYT (K INTEGER)}} DISPLAY SQLCODE.");
+    let (out, result) = odbc_outcome(&toml, &temporary, &c);
+    assert_eq!(out, "+0000000000\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: the run ended with changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT, which were rolled back"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
 }
 
 /// A run which fails ends with the session of the database dropped, which rolls back what no COMMIT
@@ -8611,7 +8706,7 @@ fn connect_reset_with_changes_through_odbc_usq058() {
 }
 
 /// USQ059: the page gives two texts for each of -19701 and -19702 and not which one comes when
-/// (SQLCODE Values, hqm1742952528237 of Visual COBOL 12.0): a program which reads SQLERRMC after
+/// (SQLCODE Values, hqm1742952528237 of Visual COBOL 12.0, HRDBRHESQL17 of 11.0): a program which reads SQLERRMC after
 /// one is refused by default; at `unguaranteed` it gets the text of the case, "NULL connection name"
 /// for a statement without a connection and "Attempt to close non-existent connection" for CONNECT
 /// RESET without one. A program which does not read it is not the point.
@@ -8786,16 +8881,126 @@ fn dynamic_sql_through_odbc_jmt1742952515913() {
         SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_I} DISPLAY N.
         SQL{DROP TABLE CBL_ODBC_I} SQL{COMMIT} SQL{CONNECT RESET}.";
     assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n+0000000001\n+0001\n".into(), Ok(0)));
-    // DESCRIBE, PREPARE INTO and USING DESCRIPTOR need an SQLDA, which is not done through ODBC yet.
-    let sqlda = |statement: &str| format!("SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} MOVE 'SELECT 1' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 1 TO SQLN. {statement}");
-    for statement in [
-        "SQL{DESCRIBE S1 INTO SQLDA}.",
-        "SQL{EXECUTE S1 USING DESCRIPTOR SQLDA}.",
-        "SQL{PREPARE S2 INTO SQLDA FROM :Q}.",
-        "SQL{DECLARE C2 CURSOR FOR S1} SQL{OPEN C2} SQL{FETCH C2 USING DESCRIPTOR SQLDA}.",
+}
+
+/// DESCRIBE and PREPARE INTO through ODBC put into the SQLDA what SQLDescribeCol gives, with the
+/// SQLTYPE values of the SQLDA (HRDBRHESQL18 of Visual COBOL 11.0): INTEGER, SMALLINT and NUMERIC are
+/// COMP-5 and COMP-3, ESQL-INTEGER 496 and ESQL-SMALLINT 500 with SQLLEN 4 and 2, and ESQL-DECIMAL
+/// 484 with the precision and the scale in the first and the second byte of SQLLEN (here BINARY, so
+/// 7 * 256 + 2); an odd SQLTYPE for a column which can be NULL; SQLD the number of columns, SQLNAME
+/// the name (DESCRIBE HRDBRHESQL0C, BKDBDBDATAS019, BKDBDBDATAS022). Then FETCH, EXECUTE and OPEN
+/// USING DESCRIPTOR take the host variables at SQLDATA, with their indicators at SQLIND, after the
+/// program has set SQLTYPE and SQLLEN for them (BKDBDBDATAS020, BKDBDBDATAS021). DESCRIBE of a
+/// statement which is not a query sets SQLD to 0; SQLN smaller than the columns only sets SQLD.
+#[test]
+fn describe_through_odbc_hrdbrhesql0c() {
+    let Some(c) = odbc_connection("describe_through_odbc_hrdbrhesql0c") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let show = "DISPLAY SQLDAID ' ' SQLDABC ' ' SQLD. PERFORM VARYING N FROM 1 BY 1 UNTIL N > SQLD DISPLAY SQLTYPE(N) ' ' SQLLEN(N) ' ' SQLNAMEC(N)(1:SQLNAMEL(N)) END-PERFORM.";
+    let procedure = format!(
+        "SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}}
+        SQL{{DROP TABLE IF EXISTS CBL_ODBC_DS}} SQL{{CREATE TABLE CBL_ODBC_DS (K INTEGER NOT NULL, S SMALLINT, P NUMERIC(7,2))}}
+        SQL{{INSERT INTO CBL_ODBC_DS VALUES (7, NULL, 12.34)}} SQL{{COMMIT}}
+        MOVE 'SELECT K, S, P FROM CBL_ODBC_DS' TO Q. MOVE 5 TO SQLN.
+        SQL{{PREPARE S1 FROM :Q}} SQL{{DESCRIBE S1 INTO :SQLDA}} DISPLAY SQLCODE. {show}
+        MOVE 1 TO SQLN. SQL{{PREPARE S2 INTO :SQLDA FROM :Q}} DISPLAY SQLCODE ' ' SQLD.
+        MOVE 'DELETE FROM CBL_ODBC_DS WHERE K = 0' TO Q. MOVE 5 TO SQLN. SQL{{PREPARE S3 INTO :SQLDA FROM :Q}} DISPLAY SQLD.
+        MOVE 3 TO SQLN SQLD.
+        MOVE 500 TO SQLTYPE(1) MOVE 2 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF N.
+        MOVE 501 TO SQLTYPE(2) MOVE 2 TO SQLLEN(2) SET SQLDATA(2) TO ADDRESS OF I SET SQLIND(2) TO ADDRESS OF INDS(1).
+        MOVE 485 TO SQLTYPE(3) COMPUTE SQLLEN(3) = 7 * 256 + 2 SET SQLDATA(3) TO ADDRESS OF PRICE SET SQLIND(3) TO ADDRESS OF INDS(2).
+        SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1}} SQL{{FETCH C1 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE ' ' N ' ' INDS(1) ' ' PRICE ' ' INDS(2).
+        SQL{{FETCH C1 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE. SQL{{CLOSE C1}}
+        MOVE 'INSERT INTO CBL_ODBC_DS VALUES (?, ?, ?)' TO Q. SQL{{PREPARE S4 FROM :Q}}
+        MOVE 8 TO N MOVE 9 TO I MOVE 0 TO INDS(1) MOVE 1.5 TO PRICE MOVE -1 TO INDS(2).
+        SQL{{EXECUTE S4 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 'SELECT K, S, P FROM CBL_ODBC_DS WHERE K > ?' TO Q. SQL{{PREPARE S5 FROM :Q}} SQL{{DECLARE C2 CURSOR FOR S5}}
+        MOVE 1 TO SQLD. MOVE 7 TO N. SQL{{OPEN C2 USING DESCRIPTOR :SQLDA}} MOVE 3 TO SQLD.
+        SQL{{FETCH C2 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE ' ' N ' ' I ' ' INDS(1) ' ' INDS(2). SQL{{CLOSE C2}}
+        SQL{{ROLLBACK}} SQL{{DROP TABLE CBL_ODBC_DS}} SQL{{COMMIT}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000\nSQLDA    +000000236 +0003\n+0496 +0004 k\n+0501 +0002 s\n+0485 +1794 p\n+0000000000 +0003\n+0000\n\
+        +0000000000 +0007 -0001 +00012.34 +0000\n+0000000100\n+0000000000 +0000000001\n+0000000000 +0008 +0009 +0000 -0001\n";
+    assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+}
+
+/// USQ074: what the pages leave open of SQLTYPE and SQLLEN of DESCRIBE (HRDBRHESQL18,
+/// BKDBDBDATAS022): here SQLLEN of BIGINT, for which the page gives "1, 2, 4, or 18", and that of a
+/// date. Refused by default before the SQLDA is touched; at `unguaranteed` the SQLTYPE of the same
+/// name, ESQL-BIGINT 492 with SQLLEN 8. USQ075: a date without BEHAVIOR, DESCRIBEDTCHAR or
+/// DESCRIBEDTREC, as DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) give the records as
+/// the default and BEHAVIOR=OPTIMIZED, the default of BEHAVIOR (HRDBRHSQLO08), sets DESCRIBEDTCHAR
+/// (GUID-158F8CE2); at `unguaranteed` the record, ESQL-DATE-REC 386. DESCRIBEDTREC and DESCRIBEDTCHAR
+/// settle it: 387 with 6, the ODBC record, and 385 with the length of the column.
+#[test]
+fn describe_through_odbc_usq074_usq075() {
+    let Some(c) = odbc_connection("describe_through_odbc_usq074_usq075") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let of = |query: &str| {
+        format!(
+            "SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_DT (B BIGINT, D DATE)}}
+            MOVE '{query}' TO Q. MOVE 5 TO SQLN MOVE 0 TO SQLD. SQL{{PREPARE S1 FROM :Q}} SQL{{DESCRIBE S1 INTO :SQLDA}}
+            DISPLAY SQLD ' ' SQLTYPE(1) ' ' SQLLEN(1). SQL{{ROLLBACK}}."
+        )
+    };
+    let (bigint, date) = (of("SELECT B FROM CBL_ODBC_DT"), of("SELECT D FROM CBL_ODBC_DT"));
+    cobaltite_rules::unspecified::take_reached();
+    let (out, result) = odbc_outcome(&toml, &bigint, &c);
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE and SQLLEN (SQLLEN of a BIGINT column, as the page gives SQLLEN of an integer column as \"1, 2, 4, or 18\" (BKDBDBDATAS022)"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ074", None)), "{failed}");
+    assert_eq!(with_unspecified("USQ074=unguaranteed", || odbc_outcome(&toml, &bigint, &c)), ("+0001 +0493 +0008\n".into(), Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ074"]);
+    // A date without the directives: USQ075 first, then the SQLLEN of USQ074.
+    let failed = with_unspecified("USQ074=unguaranteed", || odbc_outcome(&toml, &date, &c)).1.unwrap_err();
+    assert!(failed.contains("not supported: DESCRIBE of a date, a time or a timestamp without BEHAVIOR, DESCRIBEDTCHAR or DESCRIBEDTREC"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ075", None)), "{failed}");
+    let failed = with_unspecified("USQ075=unguaranteed", || odbc_outcome(&toml, &date, &c)).1.unwrap_err();
+    assert!(failed.contains("SQLLEN of a date, a time or a timestamp, which no page gives"), "{failed}");
+    assert_eq!(with_unspecified("USQ074=unguaranteed", || with_unspecified("USQ075=unguaranteed", || odbc_outcome(&toml, &date, &c))), ("+0001 +0387 +0006\n".into(), Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ075", "USQ074"]);
+    // DESCRIBEDTREC and DESCRIBEDTCHAR settle USQ075.
+    let directed = |directive: &str| with_unspecified("USQ074=unguaranteed", || with_sql_directive(directive, &toml, &date));
+    assert_eq!(directed("SQL(DESCRIBEDTREC)"), ("+0001 +0387 +0006\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(DESCRIBEDTCHAR)"), ("+0001 +0385 +0010\n".into(), Ok(0)));
+    // BEHAVIOR=OPTIMIZED sets DESCRIBEDTCHAR (GUID-158F8CE2), and MAINFRAME is the same (HRDBRHSQLO08); ANSI leaves the default.
+    assert_eq!(directed("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED)"), ("+0001 +0385 +0010\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(TARGETDB=DB2 BEHAVIOR=MAINFRAME)"), ("+0001 +0385 +0010\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)"), ("+0001 +0387 +0006\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED DESCRIBEDTREC)"), ("+0001 +0387 +0006\n".into(), Ok(0)));
+    // An explicit DESCRIBEDTCHAR or DESCRIBEDTREC wins over a later BEHAVIOR: only OPTIMIZED sets DESCRIBEDTCHAR
+    // (GUID-158F8CE2), and DESCRIBEDTREC overrides it (GUID-D9FDAD96).
+    assert_eq!(directed("SQL(DESCRIBEDTREC TARGETDB=DB2 BEHAVIOR=OPTIMIZED)"), ("+0001 +0387 +0006\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(DESCRIBEDTCHAR TARGETDB=DB2 BEHAVIOR=ANSI)"), ("+0001 +0385 +0010\n".into(), Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ074"]);
+    // DESCRIBEVARCHARPICX, the default, and DESCRIBEVARCHAR49 (GUID-56744C9F, GUID-AE7E4012) for a VARCHAR column.
+    let varchar = date.replace("(B BIGINT, D DATE)", "(B BIGINT, D DATE, V VARCHAR(12))").replace("SELECT D FROM", "SELECT V FROM");
+    let directed = |directive: &str| with_sql_directive(directive, &toml, &varchar);
+    assert_eq!(directed("SQL(DESCRIBEVARCHAR49)"), ("+0001 +0449 +0012\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(DESCRIBEVARCHARPICX)"), ("+0001 +0453 +0012\n".into(), Ok(0)));
+    assert_eq!(directed("SQL(DESCRIBEVARCHAR49 DESCRIBEVARCHARPICX)"), ("+0001 +0453 +0012\n".into(), Ok(0)));
+    assert!(cobaltite_interp::reached().reached.is_empty());
+    // Not done yet, at every level, before the SQLDA is touched: a binary column, one longer than
+    // SQLLEN PIC S9(4) COMP-5 holds, and a DECIMAL whose precision does not go into a byte.
+    let column = |definition: &str| {
+        format!(
+            "SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_DY (X {definition})}}
+            MOVE 'SELECT X FROM CBL_ODBC_DY' TO Q. MOVE 5 TO SQLN MOVE 0 TO SQLD. SQL{{PREPARE S1 FROM :Q}} SQL{{DESCRIBE S1 INTO :SQLDA}}
+            DISPLAY SQLD. SQL{{ROLLBACK}}."
+        )
+    };
+    for (definition, why) in [
+        ("BYTEA", "DESCRIBE of the column x, a binary column"),
+        ("VARCHAR(40000)", "DESCRIBE of the column x, of 40000 characters, more than SQLLEN PIC S9(4) COMP-5 holds"),
+        ("NUMERIC(300, 2)", "DESCRIBE of the column x, whose precision 300 or scale 2 does not go into a byte of SQLLEN"),
     ] {
-        let (_, result) = odbc_outcome(&toml, &sqlda(statement), &c);
-        assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: an SQLDA: "), "{statement}: {result:?}");
+        let (out, result) = with_unspecified("unguaranteed", || odbc_outcome(&toml, &column(definition), &c));
+        assert_eq!(out, "", "{definition}");
+        assert!(result.as_ref().unwrap_err().contains(&format!("not supported with a database through ODBC yet: {why}")), "{definition}: {result:?}");
     }
 }
 

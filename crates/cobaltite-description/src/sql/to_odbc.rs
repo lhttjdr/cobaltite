@@ -55,9 +55,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.at.is_some() {
             return refuse("AT");
         }
-        if s.describes.is_some() {
-            return refuse("an SQLDA");
-        }
         if s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some()) {
             return refuse("host tables");
         }
@@ -211,15 +208,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let (t, p) = params(&s.text)?;
                 let changes = ["INSERT", "UPDATE", "DELETE"].contains(&first);
+                self.commit_allowed(s, &w)?;
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let called = db.execute(&t, &p);
-                // A definition, and an INSERT, UPDATE or DELETE which changed rows, changed
-                // something; one of no row only may have, by a trigger (`Odbc::changes`).
-                if let Ok(c) = &called {
-                    if !changes || !c.no_data && c.rows.is_some_and(|n| n > 0) {
-                        db.changed();
-                    }
-                }
+                self.after_written(&w, called.as_ref().map(|c| (c.no_data, c.rows)));
                 let mut answer = self.called(s, called.clone(), None)?;
                 if let Ok(c) = called {
                     if changes {
@@ -240,7 +232,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let key = format!("{} {name}", self.program.source);
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let prepared = db.prepare(&key, dynamic).map(|(c, _)| c);
-                self.called(s, prepared, None)
+                // PREPARE INTO is PREPARE and DESCRIBE (HRDBRHESQL0C, BKDBDBDATAS022).
+                if prepared.is_err() || s.describes.is_none() {
+                    return self.called(s, prepared, None);
+                }
+                let columns = self.sqlda_columns(s, &key)?;
+                let mut answer = self.called(s, prepared, None)?;
+                answer.columns = Some(columns);
+                Ok(answer)
+            }
+            // DESCRIBE: "the data types, lengths and column names" of the result set of the prepared
+            // statement (DESCRIBE, HRDBRHESQL0C of Visual COBOL 11.0), which SQLDescribeCol gives.
+            // The forms with SELECT LIST FOR and BIND VARIABLES FOR are refused before the program
+            // runs (`what_open_esql_still_refuses` of cobaltite-interp).
+            SqlAction::Describe { name } => {
+                let key = format!("{} {name}", self.program.source);
+                if self.session.odbc.as_deref().and_then(|db| db.prepared(&key)).is_none() {
+                    return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
+                }
+                let columns = self.sqlda_columns(s, &key)?;
+                let mut answer = Answer::of_database(None, Vec::new(), Ending::default());
+                answer.columns = Some(columns);
+                Ok(answer)
             }
             // EXECUTE IMMEDIATE: SQLExecDirect; "any results returned from this statement are
             // discarded ... If any rows are returned, SQLCODE is set to +1" (ezh1742952515167 of
@@ -252,6 +265,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return self.own_code(s, -19957, "Statement text not found or empty");
                 }
                 self.dynamic_allowed(s, dynamic, "EXECUTE IMMEDIATE")?;
+                self.commit_allowed(s, &words(dynamic))?;
                 // Prepared first, so that whether it returns a result set is known before the
                 // driver executes it (`rows_allowed`); then executed without parameters, as
                 // SQLExecDirect would.
@@ -296,6 +310,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.rows_allowed(s, columns)?;
                 }
                 let params = self.dynamic_params(s, values, binding)?;
+                self.commit_allowed(s, &words(dynamic))?;
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let executed = db.execute_prepared(&key, &params);
                 self.dynamic_done(s, dynamic, executed)
@@ -525,6 +540,127 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(Answer::of_database(None, Vec::new(), Ending::default()))
     }
 
+    /// Whether the statement of the words `w`, which goes as written, is one which the server
+    /// commits by itself: a definition with MySQL, which "implicitly end[s] any transaction active
+    /// in the current session, as if you had done a COMMIT before executing the statement", and
+    /// most of them commit after too; CREATE TABLE and DROP TABLE with TEMPORARY do not ("Statements
+    /// That Cause an Implicit Commit", 15.3.3 of the MySQL 8.4 Reference Manual). Every definition
+    /// of [`AS_WRITTEN`] is in its list (with GRANT, REVOKE and TRUNCATE TABLE).
+    fn commits_implicitly(&self, w: &[String]) -> bool {
+        let server = self.description.database.as_ref().map(|d| d.server);
+        let first = w.first().map_or("", String::as_str);
+        server == Some(crate::Server::MySql)
+            && AS_WRITTEN.contains(&first)
+            && !["INSERT", "UPDATE", "DELETE"].contains(&first)
+            && !(["CREATE", "DROP"].contains(&first) && w.get(1).is_some_and(|x| x == "TEMPORARY"))
+    }
+
+    /// A statement which the server commits by itself ([`Self::commits_implicitly`]) while the
+    /// current connection has statements which no COMMIT or ROLLBACK ended is refused before the
+    /// driver executes it: MySQL commits them "before executing the statement", but a definition
+    /// which fails may or may not have got so far, and which one is not followed yet.
+    fn commit_allowed(&self, s: &Sql<M::Place>, w: &[String]) -> Done<()> {
+        if !self.commits_implicitly(w) {
+            return Ok(());
+        }
+        let Some(db) = self.session.odbc.as_deref() else { return Ok(()) };
+        let Some((name, c)) = db.current().and_then(|n| db.changes(&n).map(|c| (n, c))) else { return Ok(()) };
+        wrong(format!(
+            "not supported with a database through ODBC yet: a definition with kind = \"mysql\" after {}, as MySQL commits them before a definition (\"Statements That Cause an Implicit Commit\", 15.3.3 of the MySQL 8.4 Reference Manual), and whether it did when the definition fails is not followed: {}",
+            odbc::uncommitted(&[(name, c)]),
+            short(&s.text)
+        ))
+    }
+
+    /// What a statement which goes as written (`w`), executed with what the call gave (whether it
+    /// was SQL_NO_DATA, and the rows), changed at the current connection, for the end of the run
+    /// and CONNECT RESET (USQ055, USQ058). A definition, and an INSERT, UPDATE or DELETE which
+    /// changed rows, changed something; one of no row only may have, by a trigger
+    /// (`Odbc::changes`). A definition with MySQL commits after it ([`Self::commits_implicitly`];
+    /// before it nothing was open, [`Self::commit_allowed`]), so nothing is then open.
+    fn after_written(&mut self, w: &[String], called: Result<(bool, Option<i64>), &OdbcError>) {
+        let first = w.first().map_or("", String::as_str);
+        let changes = ["INSERT", "UPDATE", "DELETE"].contains(&first);
+        let mysql = self.description.database.as_ref().is_some_and(|d| d.server == crate::Server::MySql);
+        match called {
+            Ok(_) if self.commits_implicitly(w) => self.odbc().committed(),
+            // CREATE and DROP of a TEMPORARY TABLE with MySQL neither commit nor can be rolled
+            // back (15.3.3 of the MySQL 8.4 Reference Manual): no change which a ROLLBACK undoes.
+            Ok(_) if mysql && !changes => {}
+            Ok((no_data, rows)) if !changes || !no_data && rows.is_some_and(|n| n > 0) => self.odbc().changed(),
+            _ => {}
+        }
+    }
+
+    /// The columns which DESCRIBE, and PREPARE INTO, put into the SQLDA for the statement prepared
+    /// as `key` ([`odbc::sqlvar_of`]). Refused before the SQLDA is touched: a column type which is
+    /// not done yet; what the pages leave open of SQLTYPE and SQLLEN, the point USQ074; a date, a
+    /// time or a timestamp when neither BEHAVIOR nor DESCRIBEDTCHAR or DESCRIBEDTREC is given, the
+    /// point USQ075, as DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) say that the
+    /// records are the default, while BEHAVIOR=OPTIMIZED, the default of BEHAVIOR (HRDBRHSQLO08),
+    /// sets DESCRIBEDTCHAR (GUID-158F8CE2); accepted, they are the records.
+    fn sqlda_columns(&self, s: &Sql<M::Place>, key: &str) -> Done<Vec<crate::Column>> {
+        let text = short(&s.text);
+        let db = self.session.odbc.as_deref().expect("it is opened");
+        let described = match db.described(key) {
+            Ok(d) => d,
+            Err(OdbcError::Refused(why)) => return wrong(format!("not supported: {why}: {text}")),
+            // SQLDescribeCol of a statement which SQLPrepare took: no driver here fails it, so no test
+            // reaches this.
+            Err(OdbcError::Driver(d)) => {
+                let why = d.first().map_or("without a diagnostic record".to_string(), |d| format!("with SQLSTATE {}, {}", d.state, d.message));
+                return wrong(format!("not supported with a database through ODBC yet: DESCRIBE which SQLDescribeCol of the driver refused ({why}): {text}"));
+            }
+        };
+        let o = s.open_esql.unwrap_or_default();
+        let is_datetime = |c: &odbc::Described| matches!(c.sql_type, 91 | 9 | 92 | 10 | 93 | 11);
+        let dt_char = match o.describe_dt_char {
+            Some(dt_char) => dt_char,
+            None if described.iter().any(is_datetime) => {
+                let place = format!(
+                    "not supported: DESCRIBE of a date, a time or a timestamp without BEHAVIOR, DESCRIBEDTCHAR or DESCRIBEDTREC, as DESCRIBE (HRDBRHESQL0C) and DESCRIBEDTREC (GUID-D9FDAD96) give the records as the default, while BEHAVIOR=OPTIMIZED, the default of BEHAVIOR (HRDBRHSQLO08), sets DESCRIBEDTCHAR (GUID-158F8CE2): {text}"
+                );
+                match self.decide("USQ075") {
+                    Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                    decision => return wrong(refused_at(decision, place)),
+                }
+                false
+            }
+            None => false,
+        };
+        let mut sqlvars = Vec::new();
+        for c in &described {
+            sqlvars.push(odbc::sqlvar_of(c, dt_char, o.describe_varchar49).or_else(|why| wrong(format!("{why}: {text}")))?);
+        }
+        let mut open: Vec<&str> = sqlvars.iter().flat_map(|v| v.open.iter().map(String::as_str)).collect();
+        open.sort_unstable();
+        open.dedup();
+        if !open.is_empty() {
+            let place = format!(
+                "not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE and SQLLEN ({}), as the SQLDA (HRDBRHESQL18), DESCRIBE (HRDBRHESQL0C) and the DESCRIBE statement (BKDBDBDATAS022) give only some of them: {text}",
+                open.join("; ")
+            );
+            match self.decide("USQ074") {
+                Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                decision => return wrong(refused_at(decision, place)),
+            }
+        }
+        Ok(described
+            .iter()
+            .zip(sqlvars)
+            .enumerate()
+            .map(|(i, (c, v))| crate::Column {
+                name: odbc::sqlname_of(c, i + 1),
+                name_chars: None,
+                kind: v.sqltype,
+                length: v.sqllen,
+                precision_scale: v.precision_scale,
+                ccsid: None,
+                oracle: None,
+            })
+            .collect())
+    }
+
     /// A PIC X(n) host variable, of fixed length: an item of characters which is not PIC N.
     fn is_picx(&self, h: &Host<M::Place>) -> bool {
         h.handle.is_none() && h.external.is_none() && !self.is_number(h) && matches!(&h.value, HostValue::Item(p) if !self.m.kind(p).is_national())
@@ -681,11 +817,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let w = words(dynamic);
         let first = w.first().map_or("", String::as_str);
         let changes = ["INSERT", "UPDATE", "DELETE"].contains(&first);
-        // As for the statements written in the program (`Odbc::changed`).
-        if let Ok((c, _)) = &executed {
-            if AS_WRITTEN.contains(&first) && (!changes || !c.no_data && c.rows.is_some_and(|n| n > 0)) {
-                self.odbc().changed();
-            }
+        // As for the statements written in the program.
+        if AS_WRITTEN.contains(&first) {
+            self.after_written(&w, executed.as_ref().map(|(c, _)| (c.no_data, c.rows)));
         }
         match executed {
             // A program which reads SQLSTATE was refused before (`rows_allowed`). The warnings of
