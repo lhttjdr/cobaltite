@@ -108,7 +108,7 @@
 
 | 方言 | 来源 | 未说明的内容 |
 | --- | --- | --- |
-| ISO | 1985 年：其内部函数模块 ANSI X3.23a-1989，即 FIPS PUB 21-3（42 个函数，2.5 到 2.46 节）；2014 年：草案 CD 1.2（2009）及其变更列表，以及 FCD 1.0（2010，SC22 N4561），其保留字（8.9）和 86 个函数（第 15 章）与 CD 1.2 相同；GnuCOBOL 3.2 的 `-std=cobol85`、`2002`、`2014` | 2014 年的正式出版本：FCD 1.0 是公开文本中最新的。2023：只有一份已发布的新特性列表（COBOL コンソーシアム，2024），没有保留字、函数和指令（[证据](../evidence/README.md#versions-and-iso-t0015)） |
+| ISO | 1985 年：其内部函数模块 ANSI X3.23a-1989，即 FIPS PUB 21-3（42 个函数，2.5 到 2.46 节）；2014 年：草案 CD 1.2（2009）及其变更列表，以及 FCD 1.0（2010，SC22 N4561），其保留字（8.9）和 87 个函数（第 15 章，15.7 到 15.93）与 CD 1.2 相同；GnuCOBOL 3.2 的 `-std=cobol85`、`2002`、`2014` | 2014 年的正式出版本：FCD 1.0 是公开文本中最新的。2023：只有一份已发布的新特性列表（COBOL コンソーシアム，2024），没有保留字、函数和指令（[证据](../evidence/README.md#versions-and-iso-t0015)） |
 | IBM | Enterprise COBOL 语言参考 4.2、5.2、6.1 到 6.4，以及 6.4 的迁移指南 | 5.1 只有变更列表。PTF 增加的内容视为从其版本开始时就有 |
 | Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0 和 5.1 WrapPack 1、Server Express 2.0 和 4.0 SP2、Enterprise Developer 2.1 到 2.3、Enterprise Developer 2.3 Update 1，以及 Visual COBOL 和 Enterprise Developer 2.3 Update 2 和 3.0 到 11.0（日文版通过索引 `manuals.asp` 获得，[见下](#japanese-manuals-of-micro-focus)）的保留字表和上下文相关词表，带有每个词的 `MFLEVEL` 级别；发行说明 | 级别 1 到 9（HP MPE/iX 5.0 的 COBOL 3.2 的表除外）和 13 到 15（它们新增的词除外）的产品的表 |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | 函数，在另一本书中；保留字在附录 B（8.1.3、9.2.5、10.0、10.0.1、10.2）中，语法尚未遵循它；GnuCOBOL 3.2 的 `-std=acu` 知道其中一些词，但那不是证据 |
@@ -133,7 +133,7 @@
   - 10.2：用 `$` 代替 `FUNCTION`（ECN-4489）；函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（ECN-4487、ECN-4490）；属性 `ATW-CSS-CLASS` 和 `ATW-CSS-ID`（ECN-4484）。
   - 10.2.1：ECN-4540（`RETURN-CODE` 和 `RETURN-UNSIGNED` 按线程保存）、ECN-4552、ECN-4560、ECN-4577、ECN-SQL160 和 ECN-SQL161。语法没有变化。
 
-  这些都没有改变 8.1.3 手册中的格式，所以它的每张语法图（`crates/cobaltite-parser/tests/diagrams/acucobol/`）都适用于所有版本，即 `versions: 8.1.3-10.2`。
+  这些都没有改变 8.1.3 手册中的格式，所以它的每张语法图（`crates/cobaltite-parser/tests/diagrams/acucobol/`）都适用于所有版本，即 `versions: 8.1.3-10.2`。测试：`acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540`。
 
   这里 ACUCOBOL-GT 只有一个版本：9.0 至 10.2 新增的内容中 Cobaltite 只有去除指定字符的 `TRIM`，按 extend 11.0 的说明执行，所以版本没有可区分的内容。
 
@@ -141,10 +141,10 @@
 - RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。
   - 从 2026-12-18 起，`reference/` 里也有更早版本的手册：7.5 和 8.0 的 Language Reference、Syntax Summary 和 User's Guide，9 的第一版，10 的 10.01 readme，11 的 Supplement A，以及 12 的 User's Guide 和 12.07 到 12.13 的补充。
   - 语法图还没有按版本标记。
-- Hitachi COBOL2002 在这里只有一个版本。它的变更历史已经找到，但每项变更都同时绑定平台和版本，而且还没有按版次固定它们的测试。
+- Hitachi COBOL2002 在这里只有一个版本 04-70，所以它有之前每个版次增加的内容。它的变更历史把每项变更同时绑定到平台和版本，所以没有按版次区分的版本；测试固定了历史中增加的函数和格式都在 04-70 中：`hitachi_functions_by_edition_gd450576_gd450588` 和 `hitachi_syntax_by_edition_gd450576_gd450588`。
   - 来源：拡張仕様編 3021-3-605-40、-50 和 -60（04-00 到 04-70）以及 3020-3-D45-Q0（01-00 到 03-05），连同 itpfdoc.hitachi.co.jp 上 HTML 形式的日文变更历史：各版次的「変更内容」，-60 的付録D（3021-3-605 到 -50）和 D45-Q0 的付録C（A0 到 P0）。PDF 要有 poppler-data 才能取出日文，HTML 不需要（[证据](../evidence/README.md#versions-and-iso-t0015)）。
   - 函数：03-05 中 `COUNT-CHAR`、`DISPLAY-OF`、`LENGTH-OF-SUBSTRING`、`NATIONAL-OF` 和 `SUBSTRING` 支持代理对和 IVS，AIX 和 Linux 上还支持 UCS-4；Windows 的历史说这些函数是新增的（「追加した」），AIX 和 Linux 的说是开始支持（「対応した」）。04-00 中 `COUNT-CHAR`、`LENGTH-OF-SUBSTRING` 和 `SUBSTRING` 支持日文 EUC。04-60 中 Linux x64 上有了 `CONVERT-CODE`。
-  - 语法：命令行用的 `SPECIAL-NAMES` 格式（03-00）；`FILE-CONTROL` 的 `ALTERNATE RECORD KEY` 和 `I-O-CONTROL` 的 `APPLY FILE-SHARE`（03-01）；动态长度基本项和日文组项（见 Windows 和 Linux 的 03-01、AIX 的 03-02 的历史）；`STRING` 的一条语法规则，为了更长的数字项（04-70）。
+  - 语法：命令行用的 `SPECIAL-NAMES` 格式（03-00）；`FILE-CONTROL` 的 `ALTERNATE RECORD KEY` 和 `I-O-CONTROL` 的 `APPLY FILE-SHARE`（03-01）；动态长度基本项和日文组项（见 Windows 和 Linux 的 03-01、AIX 的 03-02 的历史）；`STRING` 的一条语法规则，为了更长的数字项（04-70），这里没有它的格式：`STRING` 在標準仕様編中。
   - 其余是平台、选项和运行时行为，例如选项 `-FunctionECSup,CodeConvErr`，它让 `CONVERT-CODE`、`DISPLAY-OF` 和 `NATIONAL-OF` 在转换出错时不引发 `EC-ARGUMENT-FUNCTION`（04-70）。
 - NonStop COBOL：只有一本手册（862332-003，2018），也没有找到 HP 或 HPE 自己发布的其他发行版，所以无法比较两个版次的保留字（[证据](../evidence/README.md#versions-and-iso-t0015)）。
   - 520347-006（2010）只有第三方网站上的副本，不使用。

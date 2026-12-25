@@ -1917,6 +1917,56 @@ fn diagrams_of_hitachi() {
     check(&HITACHI);
 }
 
+/// The release notes of ACUCOBOL-GT extend 10.1.1 and 10.2.1 change no format (their "What's New":
+/// 10.1.1 only ECN-4483, OEM data with TRANSLATE-TO-ANSI; 10.2.1 ECN-4540, RETURN-CODE and
+/// RETURN-UNSIGNED per thread, ECN-4552, ECN-4560, ECN-4577, ECN-SQL160 and ECN-SQL161; the same in
+/// Appendix C of the documentation of 10.5.1 and 11.0, "Changes Affecting Version 10.1.1" and
+/// "... 10.2.1"; docs/dialects/dialect-versions.md). So they are no versions of the book, and every
+/// format is of 8.1.3 to 10.2, the newest release whose notes add syntax (ECN-4487, ECN-4489, ECN-4490).
+#[test]
+fn acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540() {
+    let versions: Vec<&str> = ACUCOBOL.versions.iter().map(|v| v.0).collect();
+    assert_eq!(versions, ["8.1.3", "9.0", "9.1", "10.0", "10.1", "10.2"]);
+    let specs = specs(&ACUCOBOL);
+    assert_eq!(specs.len(), ACUCOBOL.all);
+    for spec in &specs {
+        assert_eq!(spec.versions, versions, "{}", spec.id);
+    }
+    for (list, rows) in lists(&ACUCOBOL) {
+        for (image, _, _, v) in rows {
+            assert_eq!(v, "8.1.3-10.2", "{list}: {image}");
+        }
+    }
+}
+
+/// COBOL2002 of Hitachi is one version here, 04-70 (拡張仕様編 3021-3-605-60), so its formats are
+/// those after every change of the editions before. The formats which the change histories name as
+/// added or changed are in its lists, of 04-70, with a spec (which diagrams_of_hitachi parses):
+/// 付録C of 3020-3-D45-Q0 (GD450576.HTM): the SPECIAL-NAMES of the access to the command line with
+/// 03-00 (3020-3-D45-G0), the ALTERNATE RECORD KEY of FILE-CONTROL and APPLY FILE-SHARE with 03-01
+/// (3020-3-D45-J0). The change of 04-70 in 付録D of 3021-3-605-60 (GD450588.HTM, 3021-3-605-50), a
+/// syntax rule of STRING with numeric items of more digits on Windows, has no format: STRING is in
+/// 標準仕様編 (row std50a, `missing`). Its functions by edition: hitachi_functions_by_edition_gd450576_gd450588
+/// in crates/cobaltite-ir/src/functions.rs.
+#[test]
+fn hitachi_syntax_by_edition_gd450576_gd450588() {
+    assert_eq!(HITACHI.versions, [("04-70", "HITACHI")]);
+    let rows: Vec<(String, String, String, String)> = lists(&HITACHI).into_iter().flat_map(|(_, rows)| rows).collect();
+    let specs = specs(&HITACHI);
+    for (edition, image, what) in [
+        ("03-00", "lr190a", "SPECIAL-NAMES of the access to the command line (10.1.1)"),
+        ("03-01", "lr71a", "ALTERNATE RECORD KEY of FILE-CONTROL (4.2.1)"),
+        ("03-01", "lr492b", "APPLY FILE-SHARE (25.2.3 (3))"),
+    ] {
+        let row = rows.iter().find(|r| r.0 == image).unwrap_or_else(|| panic!("{what}, of {edition}: no row {image}"));
+        assert_eq!((row.1.as_str(), row.3.as_str()), ("syntax", "04-70"), "{what}, of {edition}");
+        let spec = specs.iter().find(|s| s.id == image).unwrap_or_else(|| panic!("{what}, of {edition}: no spec {image}"));
+        assert_eq!(spec.versions, ["04-70"], "{what}, of {edition}");
+    }
+    let string = rows.iter().find(|r| r.0 == "std50a").unwrap();
+    assert_eq!(string.1, "missing");
+}
+
 #[test]
 fn diagrams_of_open_esql() {
     check(&OPEN_ESQL);

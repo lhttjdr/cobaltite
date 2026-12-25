@@ -108,7 +108,7 @@ T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ�
 
 | 方言 | 出所 | 分からないこと |
 | --- | --- | --- |
-| ISO | 1985 年：その組み込み関数モジュール ANSI X3.23a-1989 を収めた FIPS PUB 21-3（42 関数、2.5 から 2.46 節）。2014 年：草案 CD 1.2（2009）とその変更一覧、および FCD 1.0（2010、SC22 N4561）。FCD 1.0 の予約語（8.9）と 86 関数（15 章）は CD 1.2 と同じです。`-std=cobol85`、`2002`、`2014` を指定した GnuCOBOL 3.2 | 2014 年の出版された規格：公開されている最新の本文は FCD 1.0 です。2023：公開された新機能の一覧（COBOL コンソーシアム、2024）だけで、予約語、関数、指令はありません（[証拠](../evidence/README.md#versions-and-iso-t0015)） |
+| ISO | 1985 年：その組み込み関数モジュール ANSI X3.23a-1989 を収めた FIPS PUB 21-3（42 関数、2.5 から 2.46 節）。2014 年：草案 CD 1.2（2009）とその変更一覧、および FCD 1.0（2010、SC22 N4561）。FCD 1.0 の予約語（8.9）と 87 関数（15 章、15.7 から 15.93）は CD 1.2 と同じです。`-std=cobol85`、`2002`、`2014` を指定した GnuCOBOL 3.2 | 2014 年の出版された規格：公開されている最新の本文は FCD 1.0 です。2023：公開された新機能の一覧（COBOL コンソーシアム、2024）だけで、予約語、関数、指令はありません（[証拠](../evidence/README.md#versions-and-iso-t0015)） |
 | IBM | Enterprise COBOL の言語リファレンス 4.2、5.2、6.1 から 6.4、および 6.4 の移行ガイド | 5.1 は変更一覧だけによります。PTF が追加したものは、そのバージョンの最初からあるものとして数えます |
 | Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0、5.1 WrapPack 1、Server Express 2.0、4.0 SP2、Enterprise Developer 2.1 から 2.3、Enterprise Developer 2.3 Update 1、Visual COBOL と Enterprise Developer 2.3 Update 2 と 3.0 から 11.0（日本語版は索引 `manuals.asp` から。[下記](#japanese-manuals-of-micro-focus)）の予約語と文脈依存語の表。それぞれ `MFLEVEL` のレベル付き。リリースノート | レベル 1 から 9（HP MPE/iX 5.0 の COBOL 3.2 の表を除く）と 13 から 15（追加された語を除く）の製品の表 |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | 別の本にある関数。予約語は付録 B（8.1.3、9.2.5、10.0、10.0.1、10.2）にありますが、文法はまだそれに従っていません。`-std=acu` を指定した GnuCOBOL 3.2 はいくつかの語を知っていますが、それは証拠になりません |
@@ -133,7 +133,7 @@ T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ�
   - 10.2：`FUNCTION` の代わりの `$`（ECN-4489）、関数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING`、文字を指定する `TRIM`（ECN-4487、ECN-4490）、プロパティ `ATW-CSS-CLASS` と `ATW-CSS-ID`（ECN-4484）。
   - 10.2.1：ECN-4540（`RETURN-CODE` と `RETURN-UNSIGNED` をスレッドごとに保持）、ECN-4552、ECN-4560、ECN-4577、ECN-SQL160、ECN-SQL161。構文の変更はありません。
 
-  どれも 8.1.3 のマニュアルの形式を変えないので、その構文図（`crates/cobaltite-parser/tests/diagrams/acucobol/`）はどれもすべての版のもので、`versions: 8.1.3-10.2` です。
+  どれも 8.1.3 のマニュアルの形式を変えないので、その構文図（`crates/cobaltite-parser/tests/diagrams/acucobol/`）はどれもすべての版のもので、`versions: 8.1.3-10.2` です。テスト：`acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540`。
 
   ここでは ACUCOBOL-GT は一つの版です。9.0 から 10.2 で加わったもののうち Cobaltite にあるのは文字を指定する `TRIM` だけで、extend 11.0 のとおりに実行するので、版で区別するものがありません。
 
@@ -141,10 +141,10 @@ T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ�
 - RM/COBOL：12 の Language Reference と 12.14 の補足です。補足にある 12.01 から 12.14 のコンパイラの項目は修正で、構文を変えないので、ここでは 12 を一つの版とします。
   - 2026-12-18 からは、それより前の版のマニュアルも `reference/` にあります：7.5 と 8.0 の Language Reference、Syntax Summary、User's Guide、9 の第 1 版、10 の 10.01 の readme、11 の Supplement A、12 の User's Guide と 12.07 から 12.13 の補足です。
   - 構文図はまだ版ごとに印を付けていません。
-- Hitachi COBOL2002 はここでは一つの版です。変更履歴は手に入りましたが、各変更はバージョンだけでなくプラットフォームにも結びついており、版ごとにそれを固定するテストもまだありません。
+- Hitachi COBOL2002 はここでは一つの版 04-70 で、それ以前の各版で追加されたものを持ちます。変更履歴は各変更をバージョンだけでなくプラットフォームにも結びつけているので、版ごとのバージョンは設けていません。履歴が追加した関数と形式が 04-70 にあることはテストで固定しています：`hitachi_functions_by_edition_gd450576_gd450588` と `hitachi_syntax_by_edition_gd450576_gd450588`。
   - 出典：言語 拡張仕様編 3021-3-605-40、-50、-60（04-00 から 04-70）と 3020-3-D45-Q0（01-00 から 03-05）、および itpfdoc.hitachi.co.jp の HTML 版にある日本語の変更履歴：各版の「変更内容」、-60 の付録D（3021-3-605 から -50）、D45-Q0 の付録C（A0 から P0）。PDF から日本語を取り出すには poppler-data が要りますが、HTML なら要りません（[証拠](../evidence/README.md#versions-and-iso-t0015)）。
   - 関数：03-05 で `COUNT-CHAR`、`DISPLAY-OF`、`LENGTH-OF-SUBSTRING`、`NATIONAL-OF`、`SUBSTRING` がサロゲートと IVS に、AIX と Linux では UCS-4 にも対応。Windows の履歴はこれらの関数を「追加した」とし、AIX と Linux の履歴は「対応した」としています。04-00 で `COUNT-CHAR`、`LENGTH-OF-SUBSTRING`、`SUBSTRING` が日本語 EUC に対応。04-60 で Linux x64 に `CONVERT-CODE`。
-  - 構文：コマンド行のアクセスの `SPECIAL-NAMES` の形式（03-00）、`FILE-CONTROL` の `ALTERNATE RECORD KEY` と `I-O-CONTROL` の `APPLY FILE-SHARE`（03-01）、動的長基本項目と日本語集団項目（Windows と Linux の 03-01、AIX の 03-02 の履歴）、数字項目のけた拡張に伴う `STRING` の構文規則（04-70）。
+  - 構文：コマンド行のアクセスの `SPECIAL-NAMES` の形式（03-00）、`FILE-CONTROL` の `ALTERNATE RECORD KEY` と `I-O-CONTROL` の `APPLY FILE-SHARE`（03-01）、動的長基本項目と日本語集団項目（Windows と Linux の 03-01、AIX の 03-02 の履歴）、数字項目のけた拡張に伴う `STRING` の構文規則（04-70）。ただし `STRING` の形式は標準仕様編にあるので、ここにはありません。
   - 残りはプラットフォーム、オプション、実行時の動作です。たとえばオプション `-FunctionECSup,CodeConvErr` は、`CONVERT-CODE`、`DISPLAY-OF`、`NATIONAL-OF` が文字コード変換エラーで `EC-ARGUMENT-FUNCTION` を起こさないようにします（04-70）。
 - NonStop COBOL：マニュアルは一つ（862332-003、2018）で、HP や HPE 自身が出したほかのリリースは見つからなかったので、二つの版の予約語は比べられません（[証拠](../evidence/README.md#versions-and-iso-t0015)）。
   - 520347-006（2010）は第三者のサイトの写ししかなく、使いません。

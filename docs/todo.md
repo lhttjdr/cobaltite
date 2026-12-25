@@ -245,11 +245,10 @@ Open:
    What it added (`TYPEDEF` and `TYPE`, `::`, `OPTIONAL` and `IS OMITTED`, `COUNT BYTES`, VSAMDB),
    with the pages, is in [evidence.md](evidence/README.md#ibm-6-5-manuals); its reserved words are those of 6.4.
    `reference/` has its Language Reference only in Japanese (T0331).
-5. Versions of ILE, RM/COBOL, COBOL2002 and GnuCOBOL (after Micro Focus); what `reference/` has is in
+5. Versions of ILE, RM/COBOL and GnuCOBOL (after Micro Focus); what `reference/` has is in
    dialect-versions.md. Missing: for ILE, marking the grammar by the Language Reference of V6R1 next to
    that of 7.3; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
-   `reference/` has since 2026-12-18; for COBOL2002, tests of what each edition added by its change
-   history (付録D of 3021-3-605-60, 付録C of 3020-3-D45-Q0); for GnuCOBOL, versions by `NEWS` are possible
+   `reference/` has since 2026-12-18; for GnuCOBOL, versions by `NEWS` are possible
    for syntax, but not for reserved words (T0014 for RM/COBOL, T0015 for the others).
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too (T0016).
@@ -588,7 +587,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed by the dialect: only those which its manual has, by the version or
    level for IBM, Micro Focus and ISO (`OF_IBM`, `OF_MF` and `functions_of` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](dialects/compatibility/README.md)). Open: the functions of Micro Focus levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1), taken to be the 56 of levels 12 and 16, with those which came later refused as not known, as no list of them was found (searched again 2026-12-20, see [evidence.md](evidence/micro-focus.md#mf-functions-13-15): the help of Studio Enterprise Edition 6.0 SP1 in the Wayback Machine is cut before its function table; next lead, a complete copy of one of those CHMs or of the Visual COBOL 1.0 Eclipse help jar); the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM (all seven Hitachi manuals here searched again on 2026-12-18, the older editions of 拡張仕様編 among them: no other name); those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 1985 with its amendment, 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009; a refusal names the draft).
+   [compatibility.md](dialects/compatibility/README.md)). Open: the functions of Micro Focus levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1), taken to be the 56 of levels 12 and 16, with those which came later refused as not known, as no list of them was found (searched again 2026-12-20, see [evidence.md](evidence/micro-focus.md#mf-functions-13-15): the help of Studio Enterprise Edition 6.0 SP1 in the Wayback Machine is cut before its function table; next lead, a complete copy of one of those CHMs or of the Visual COBOL 1.0 Eclipse help jar); the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM (all seven Hitachi manuals here searched again on 2026-12-18, the older editions of 拡張仕様編 among them: no other name); those of ISO/IEC 1989:2023, of which only the contents are here; 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, FCD 1.0 of 2010; a refusal names the draft); COBOL 1985 has the text of its amendment, FIPS PUB 21-3.
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`). (T0038 for Micro Focus, T0039 for Hitachi and ISO.)

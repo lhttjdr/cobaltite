@@ -364,9 +364,9 @@ The 42 functions of the amendment of 1989 to COBOL 85 (ISO 1989:1985/Amd 1) are 
 
 | Dialect | Functions | Source |
 | --- | --- | --- |
-| `ISO:1985` | the 42 | the amendment, which the grammar takes as part of COBOL 85; its 42 are taken from Annex D of the Final Committee Draft of 2001, a draft, as the amendment itself is not here: its sample (`iso/iso-1989-1985-amd-1-1992-sample.pdf`) ends before the functions, and FIPS PUB 21-4 names the module but not its functions (2026-12-18) |
+| `ISO:1985` | the 42 | the amendment, which the grammar takes as part of COBOL 85: ANSI X3.23a-1989 as FIPS PUB 21-3 (`iso/fips-21-3-ansi-x3.23a-1989.pdf`, since 2026-12-25), sections 2.5 to 2.46 (Table 1, pp. A-30 to A-32), the same 42 as Annex D of the Final Committee Draft of 2001 gives; a refusal names FIPS PUB 21-3. Tested: `iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3` |
 | `ISO:2002` | 76: the 42 and the 34 of Annex D, item 77 | Final Committee Draft of 2001, clause 15 |
-| `ISO:2014` | 87: those and 11 more, `TRIM` among them | Committee Draft 1.2 of 2009, clause 15 and Annex D.2, item 4 (p. 855) |
+| `ISO:2014` | 87: those and 11 more, `TRIM` among them | Committee Draft 1.2 of 2009, clause 15 and Annex D.2, item 4 (p. 855); the same 87 in clause 15 of Final Committee Draft 1.0 of 2010 (SC22 N4561, 15.7 to 15.93), which a refusal names. Tested: `iso_2014_functions_are_the_87_of_n4561_clause_15` |
 | `ISO:2023`, `ISO` | the 87 of 2014; other names are not known | only the contents of ISO/IEC 1989:2023 are here, which end before clause 15 |
 | `GC` | the 115 of GnuCOBOL 3.2, the 12 it does not implement among them | Appendix C of the GnuCOBOL Manual 3.2-dev (pp. 66 to 68), the same as `function_list` of `cobc/reserved.c` of 3.2 but `ABSOLUTE-VALUE`, which only `acu.words` switches on |
 | `ACU` | the 42, `ABS` (also `ABSOLUTE-VALUE`), `COUNT-LEADING`, `COUNT-TRAILING`, `INTERVAL-TIMER`, `TRIM` | Appendix F of extend 11.0 (docs.rocketsoftware.com); the last four came with 10.2 (ECN-4487, ECN-4490, pp. 31 and 32 of its release notes). Its `TRIM` takes a second argument, the character to trim: only the first character of it, which is taken away at the start and at the end, and if nothing is left the result has no characters; `LEADING` and `TRAILING`, which it does not have, are refused |
