@@ -108,36 +108,48 @@
 
 | 方言 | 来源 | 未说明的内容 |
 | --- | --- | --- |
-| ISO | 2014 年标准的草案及其变更列表；GnuCOBOL 3.2 的 `-std=cobol85`、`2002`、`2014` | 2023：只有已发布的新特性列表，没有保留字 |
+| ISO | 1985 年：其内部函数模块 ANSI X3.23a-1989，即 FIPS PUB 21-3（42 个函数，2.5 到 2.46 节）；2014 年：草案 CD 1.2（2009）及其变更列表，以及 FCD 1.0（2010，SC22 N4561），其保留字（8.9）和 86 个函数（第 15 章）与 CD 1.2 相同；GnuCOBOL 3.2 的 `-std=cobol85`、`2002`、`2014` | 2014 年的正式出版本：FCD 1.0 是公开文本中最新的。2023：只有一份已发布的新特性列表（COBOL コンソーシアム，2024），没有保留字、函数和指令（[证据](../evidence/README.md#versions-and-iso-t0015)） |
 | IBM | Enterprise COBOL 语言参考 4.2、5.2、6.1 到 6.4，以及 6.4 的迁移指南 | 5.1 只有变更列表。PTF 增加的内容视为从其版本开始时就有 |
 | Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0 和 5.1 WrapPack 1、Server Express 2.0 和 4.0 SP2、Enterprise Developer 2.1 到 2.3、Enterprise Developer 2.3 Update 1，以及 Visual COBOL 和 Enterprise Developer 2.3 Update 2 和 3.0 到 11.0（日文版通过索引 `manuals.asp` 获得，[见下](#japanese-manuals-of-micro-focus)）的保留字表和上下文相关词表，带有每个词的 `MFLEVEL` 级别；发行说明 | 级别 1 到 9（HP MPE/iX 5.0 的 COBOL 3.2 的表除外）和 13 到 15（它们新增的词除外）的产品的表 |
-| ACUCOBOL-GT | Reference Manual 8.1.3 | 函数和保留字，它们在另一本书中；GnuCOBOL 3.2 的 `-std=acu` 知道其中一些词，但那不是证据 |
+| ACUCOBOL-GT | Reference Manual 8.1.3 | 函数，在另一本书中；保留字在附录 B（8.1.3、9.2.5、10.0、10.0.1、10.2）中，语法尚未遵循它；GnuCOBOL 3.2 的 `-std=acu` 知道其中一些词，但那不是证据 |
 | RM/COBOL | Language Reference Manual 12 及其补充 12.14 | 无；即使只有 2.0 版本的选项才使其成为名字，它的词也是保留的 |
-| Fujitsu | NetCOBOL V10.2 和 V10.5 的 COBOL文法書（B1WD-1361-03Z0、-06Z0），V11.0 到 V12.2 的 Language Reference（B1WD-3304-01ENZ0 到 -05ENZ0，B1WD-3477-01ENZ0 到 -04ENZ0），Linux 版 V12 和 Windows 版 V13 的发行说明 | V10.4 的保留字列表，以及 V13 新增的保留字（如果有的话） |
+| Fujitsu | NetCOBOL V10.2 和 V10.5 的 COBOL文法書（B1WD-1361-03Z0、-06Z0），V11.0 到 V12.2 的 Language Reference（B1WD-3304-01ENZ0 到 -05ENZ0，B1WD-3477-01ENZ0 到 -04ENZ0），V12.2 的 COBOL文法書（B1WD-3442-06Z0，2020），Linux 版 V12 和 Windows 版 V13 的发行说明，Linux 版 V13 的软件说明书（J2UL-S566-01Z0） | V10.4 的保留字列表，以及 V13 新增的保留字（如果有的话）：V13 的 COBOL文法書只在产品 CD-ROM 上（J2UL-S566-01Z0，3.1；[证据](../evidence/README.md#netcobol-acu-hitachi-t0009)） |
 
 #### 没有版本的方言
 
 没有版本的方言，以及 `reference/` 中有关它们的资料（2026-12）：
 
-- ILE COBOL：只有 IBM i 7.3 的 Language Reference；COBOL/400 V3R0M5 是 ILE 之前的编译器。要区分版本，需要 ILE COBOL 的另一个发行版。
-- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0、9.1、9.2（含 9.2.1 至 9.2.5）、10.0（含 10.0.1）、10.1 和 10.2 的发行说明（`reference/acucobol/`）。按发行说明，各版本在语言上新增的内容（附 ECN 编号）：
+- ILE COBOL：有 IBM i 7.3 和 V6R1（SC09-2539-06，2008）的 Language Reference；COBOL/400 V3R0M5 是 ILE 之前的编译器。这里 ILE COBOL 仍只有一个版本：V6R1 还没有用来标记版本。
+  - V6R1 的附录 E（第 637 页）把 `COMP-5` 和 `COMPUTATIONAL-5` 标为不支持；7.3 把它们标为 IBM 扩展。
+  - 7.3 的「What's New」（第 5-7 页）列出了 7.1、7.2 和 7.3 新增的内容。
+  - V5R3 和 V5R4 在同一个 IBM 服务器上，V7R1 不在（[证据](../evidence/README.md#versions-and-iso-t0015)）。
+- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0、9.1、9.2（含 9.2.1 至 9.2.5）、10.0（含 10.0.1）、10.1（含 10.1.1）和 10.2（含 10.2.1）的发行说明（`reference/acucobol/`）。按发行说明，各版本在语言上新增的内容（附 ECN 编号）：
   - 9.0：`DISPLAY ... UPON ENVIRONMENT-VALUE`（ECN-3984；8.1.3 只有 `UPON ENVIRONMENT-NAME`，即 `DISPLAY` 的格式 17）；`>>IMP MARGIN-R IS AFTER END OF RECORD` 和选项 `-Sl`（ECN-3892）；`$XFD` 中的续行和 `WHEN` 的复杂条件（ECN-3953、ECN-3973）；.NET 组件的内联 `DISPLAY`（ECN-3983）和 .NET 对象（ECN-4031）。
   - 9.1：程序末尾隐含 `EXIT PROGRAM`（ECN-4042）；对网格属性的 `INQUIRE`（ECN-4059）。
   - 9.2：属性 `FOREGROUND-RGB`、`BACKGROUND-RGB`、`ITEM-COLOR`、`SELECTION-COLOR`、`TRANSPARENT-COLOR` 和 `SORT-TYPES`（ECN-4218）；`LOCK MODE AUTOMATIC WITH LOCK ON RECORD WITH ROLLBACK` 可以解析，这是一个修正（ECN-4181）；只有 RM/COBOL 才有的非数值项的 `CALL ... RETURNING` 不再接受（ECN-4204）。9.2.1 至 9.2.5 只有修正。
   - 10.0：带排序序列的表的 `SORT`（ECN-4279）；属性 `AUTOFILL-*`（ECN-4341）；选项 `-Wu`（ECN-4348）。10.0.1 只有修正。
   - 10.1：Unicode 运行时（ECN-4363）；语法没有变化。
+  - 10.1.1：只有 ECN-4483（OEM 数据，`TRANSLATE-TO-ANSI` 恢复）；其余都是修正。语法没有变化。
   - 10.2：用 `$` 代替 `FUNCTION`（ECN-4489）；函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（ECN-4487、ECN-4490）；属性 `ATW-CSS-CLASS` 和 `ATW-CSS-ID`（ECN-4484）。
+  - 10.2.1：ECN-4540（`RETURN-CODE` 和 `RETURN-UNSIGNED` 按线程保存）、ECN-4552、ECN-4560、ECN-4577、ECN-SQL160 和 ECN-SQL161。语法没有变化。
 
   这些都没有改变 8.1.3 手册中的格式，所以它的每张语法图（`crates/cobaltite-parser/tests/diagrams/acucobol/`）都适用于所有版本，即 `versions: 8.1.3-10.2`。
 
   这里 ACUCOBOL-GT 只有一个版本：9.0 至 10.2 新增的内容中 Cobaltite 只有去除指定字符的 `TRIM`，按 extend 11.0 的说明执行，所以版本没有可区分的内容。
 
-  没有找到：10.1.1 和 10.2.1 的发行说明（www.microfocus.com、dl.microfocus.com 和 bugzilla.microfocus.com 都转到一个 HTML 页面，Wayback Machine 也没有副本；2026-12-17）。
+  10.1.1 和 10.2.1 的发行说明是 Wayback Machine 的副本；docs.rocketsoftware.com 上 10.5.1 和 11.0 文档的附录 C 列出了相同的变更（[证据](../evidence/README.md#versions-and-iso-t0015)）。
 - RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。
   - 从 2026-12-18 起，`reference/` 里也有更早版本的手册：7.5 和 8.0 的 Language Reference、Syntax Summary 和 User's Guide，9 的第一版，10 的 10.01 readme，11 的 Supplement A，以及 12 的 User's Guide 和 12.07 到 12.13 的补充。
   - 语法图还没有按版本标记。
-- Hitachi COBOL2002：拡張仕様編的三个版次（3021-3-605-40、-50、-60，对应 04-00 到 04-70）和 3020-3-D45-Q0（01-00 到 03-05）都有变更历史，但这里的 `pdftotext` 缺少日文 CMap（poppler-data），只能取出其中的拉丁字母词：04-70 的 `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF` 和 `NATIONAL-OF`，04-60 的 `CONVERT-CODE`。
-- NonStop COBOL：只有一本手册（862332-003，2018）。
+- Hitachi COBOL2002 在这里只有一个版本。它的变更历史已经找到，但每项变更都同时绑定平台和版本，而且还没有按版次固定它们的测试。
+  - 来源：拡張仕様編 3021-3-605-40、-50 和 -60（04-00 到 04-70）以及 3020-3-D45-Q0（01-00 到 03-05），连同 itpfdoc.hitachi.co.jp 上 HTML 形式的日文变更历史：各版次的「変更内容」，-60 的付録D（3021-3-605 到 -50）和 D45-Q0 的付録C（A0 到 P0）。PDF 要有 poppler-data 才能取出日文，HTML 不需要（[证据](../evidence/README.md#versions-and-iso-t0015)）。
+  - 函数：03-05 中 `COUNT-CHAR`、`DISPLAY-OF`、`LENGTH-OF-SUBSTRING`、`NATIONAL-OF` 和 `SUBSTRING` 支持代理对和 IVS，AIX 和 Linux 上还支持 UCS-4；Windows 的历史说这些函数是新增的（「追加した」），AIX 和 Linux 的说是开始支持（「対応した」）。04-00 中 `COUNT-CHAR`、`LENGTH-OF-SUBSTRING` 和 `SUBSTRING` 支持日文 EUC。04-60 中 Linux x64 上有了 `CONVERT-CODE`。
+  - 语法：命令行用的 `SPECIAL-NAMES` 格式（03-00）；`FILE-CONTROL` 的 `ALTERNATE RECORD KEY` 和 `I-O-CONTROL` 的 `APPLY FILE-SHARE`（03-01）；动态长度基本项和日文组项（见 Windows 和 Linux 的 03-01、AIX 的 03-02 的历史）；`STRING` 的一条语法规则，为了更长的数字项（04-70）。
+  - 其余是平台、选项和运行时行为，例如选项 `-FunctionECSup,CodeConvErr`，它让 `CONVERT-CODE`、`DISPLAY-OF` 和 `NATIONAL-OF` 在转换出错时不引发 `EC-ARGUMENT-FUNCTION`（04-70）。
+- NonStop COBOL：只有一本手册（862332-003，2018），也没有找到 HP 或 HPE 自己发布的其他发行版，所以无法比较两个版次的保留字（[证据](../evidence/README.md#versions-and-iso-t0015)）。
+  - 520347-006（2010）只有第三方网站上的副本，不使用。
+  - HP 自己的 520347-003 和 -004（Wayback Machine，2008）不完整，打不开。
+  - HPE 的 c02126620 是 862332-001（2016），即我们这本手册的第一版。
 - GnuCOBOL：cobc 3.2 本身、3.2-dev 的手册，以及 3.2 源码中的 `NEWS`（不在 `reference/` 中），后者列出了自 OpenCOBOL 1.0 以来每个发行版的新语法。3.2 之前发行版的保留字没有资料。
 
 #### 严格模式对标准的检查
@@ -419,7 +431,7 @@ Pro\*COBOL 在这里不增加词，因此不拒绝它的关键字：
 
 这里不知道其保留字的方言（ACUCOBOL-GT、Hitachi）没有这样的名字，因此改为查了它们的 `INITIALIZE`（2026-12）：
 
-- ACUCOBOL-GT 8.1.3（Reference Manual，INITIALIZE Statement，6-232）有 `WITH FILLER` 和 `REPLACING`，但既没有 `ALL TO VALUE` 也没有 `TO DEFAULT`；extend 9.0 到 10.2 的发行说明对它没有补充。所以这两个短语对 `ACU` 是外来语法，严格模式下那里的 `INITIALIZE DEFAULT OF G` 会得到警告。它仍按短语解析：没有 ACUCOBOL-GT 的保留字表（Book 4 的附录 B，我们没有），`DEFAULT` 不能成为名字。
+- ACUCOBOL-GT 8.1.3（Reference Manual，INITIALIZE Statement，6-232）有 `WITH FILLER` 和 `REPLACING`，但既没有 `ALL TO VALUE` 也没有 `TO DEFAULT`；extend 9.0 到 10.2 的发行说明对它没有补充。所以这两个短语对 `ACU` 是外来语法，严格模式下那里的 `INITIALIZE DEFAULT OF G` 会得到警告。它仍按短语解析：语法还没有遵循 ACUCOBOL-GT 的保留字（附录 B，`reference/` 中有 8.1.3、9.2.5、10.0、10.0.1 和 10.2 的），所以 `DEFAULT` 不能成为名字。
 - NonStop COBOL（TNS/E 和 TNS/X 的手册 862332-003，2018，INITIALIZE）只有 `REPLACING`，所以 `WITH FILLER`、`ALL TO VALUE` 和 `TO DEFAULT` 对 `TANDEM` 是外来语法；`DEFAULT` 不在 `TANDEM.txt` 中，在源程序把它定义为名字的地方就是名字。
 - Hitachi 方面我们只有 COBOL2002 的扩展规格卷（言語 拡張仕様編，3021-3-605-40/50/60 和 3020-3-D45-Q0）；`INITIALIZE` 的语法在标准规格卷（標準仕様編）中，我们没有。COBOL2002 在这里遵循 ISO 2002，后者三个短语都有，所以保留它们。
 

@@ -223,14 +223,17 @@ How it works and the sources are in [dialect-versions.md](dialects/dialect-versi
 Open:
 
 1. NetCOBOL: whether V13 added reserved words, and marks in the grammar for its syntax
-   (listed in dialect-versions.md). Needs the Language Reference (COBOL文法書, `cobwr32.pdf`)
-   of V13, which was not found online (T0009).
+   (listed in dialect-versions.md). Needs the COBOL文法書 of V13 (`cobrxl.pdf` on Linux, `cobwr32.pdf`
+   on Windows), which is only on the product CD-ROM (J2UL-S566-01Z0, 3.1); the newest on the web is
+   that of V12.2, B1WD-3442-06Z0 (T0009; [evidence](evidence/README.md#netcobol-acu-hitachi-t0009)).
 2. ISO 2023: reserved words, and checking the marks; needs the standard (T0010).
 3. Words which the dialect does not reserve are names where the source defines them, also as
    paragraphs and sections, and then syntax of other dialects is not looked for
    ([dialect-versions.md](dialects/dialect-versions.md)). Open: ACUCOBOL-GT and Hitachi have no such
-   names, since their reserved words are not known (ACUCOBOL-GT: Appendix B of Book 4; Hitachi:
-   the 標準仕様編 of COBOL2002; neither is in `reference/`) (T0011).
+   names yet. For ACUCOBOL-GT, Appendix B "Reserved Words" is in `reference/` (8.1.3, 9.2.5, 10.0,
+   10.0.1, 10.2), and following it is T0553. For Hitachi, the 標準仕様編 of COBOL2002, which has the
+   reserved words (4.8), comes only with the product (HTML help on Windows, CD-ROM on UNIX) (T0011;
+   [evidence](evidence/README.md#netcobol-acu-hitachi-t0009)).
    For GnuCOBOL, of the 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and
    `ACCEPT`, only `AUTO` still differs: cobc also refuses it as an argument of `CALL`, which
    is not followed here. That these words are names where cobc takes them for names was
@@ -242,12 +245,12 @@ Open:
    What it added (`TYPEDEF` and `TYPE`, `::`, `OPTIONAL` and `IS OMITTED`, `COUNT BYTES`, VSAMDB),
    with the pages, is in [evidence.md](evidence/README.md#ibm-6-5-manuals); its reserved words are those of 6.4.
    `reference/` has its Language Reference only in Japanese (T0331).
-5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
-   has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the release notes of extend
-   10.1.1 and 10.2.1; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
-   `reference/` has since 2026-12-18; the Japanese text of the Hitachi
-   change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
-   for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words (T0014 for RM/COBOL, T0015 for the others).
+5. Versions of ILE, RM/COBOL, COBOL2002 and GnuCOBOL (after Micro Focus); what `reference/` has is in
+   dialect-versions.md. Missing: for ILE, marking the grammar by the Language Reference of V6R1 next to
+   that of 7.3; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
+   `reference/` has since 2026-12-18; for COBOL2002, tests of what each edition added by its change
+   history (付録D of 3021-3-605-60, 付録C of 3020-3-D45-Q0); for GnuCOBOL, versions by `NEWS` are possible
+   for syntax, but not for reserved words (T0014 for RM/COBOL, T0015 for the others).
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too (T0016).
 7. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
