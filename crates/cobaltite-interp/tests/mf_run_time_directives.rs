@@ -173,6 +173,13 @@ fn sticky_linkage_2_hrcdrhcdir6s() {
     assert!(out.contains("not supported: LINK-1 is not passed") && out.contains("BY CONTENT") && out.contains("(HRCDRHCDIR6S)"), "{out}");
 }
 
+/// The levels other than the default, each with what the refusal of a point which records no value says at it for Micro
+/// Focus (refusal_text of cobaltite-rules): only a policy which reached the refusing place gives these.
+const LEVELS: [(cobaltite_rules::unspecified::Level, &str); 2] = [
+    (cobaltite_rules::unspecified::Level::Measured, "measured was asked, but no source may be measured for MF; no level accepts it"),
+    (cobaltite_rules::unspecified::Level::Unguaranteed, "unguaranteed was asked, but no choice is recorded; no level accepts it"),
+];
+
 /// A program with two descriptions of the same indexed file: F1 with the key in the first two bytes, F2 in the third.
 fn two_keys(options: &str, path: &std::path::Path) -> String {
     let path = path.display();
@@ -200,14 +207,17 @@ fn key_check_hrcdrhcdir3z() {
     assert_eq!(shown(&two_keys("", &path)), "AAX 00\nF2 39\n");
     assert_eq!(shown(&two_keys("KEYCHECK", &path)), "AAX 00\nF2 39\n");
     let out = shown(&two_keys("NOKEYCHECK", &path));
-    // The point URR055, which records no value: refused at a level which would take one too.
-    let unguaranteed = shown_at(&two_keys("NOKEYCHECK", &path), Some(cobaltite_rules::unspecified::Level::Unguaranteed));
+    // The point URR055, which records no value: refused at the levels which would take one too, with the text of the
+    // level asked, which only a policy which reached the OPEN gives.
+    let levels: Vec<(String, &str)> = LEVELS.iter().map(|(level, said)| (shown_at(&two_keys("NOKEYCHECK", &path), Some(*level)), *said)).collect();
     let _ = std::fs::remove_file(&path);
     assert!(out.starts_with("AAX 00\n") && !out.contains("F2 39"), "{out}");
     assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
-    assert!(out.contains("URR055") && out.contains("unspecified.run.nokeycheck-open-mf"), "{out}");
-    assert!(unguaranteed.starts_with("AAX 00\n") && !unguaranteed.contains("F2 39"), "{unguaranteed}");
-    assert!(unguaranteed.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && unguaranteed.contains("URR055") && unguaranteed.contains("no level accepts it"), "{unguaranteed}");
+    assert!(out.contains("URR055") && out.contains("unspecified.run.nokeycheck-open-mf") && !out.contains(" was asked, but "), "{out}");
+    for (at, said) in &levels {
+        assert!(at.starts_with("AAX 00\n") && !at.contains("F2 39"), "{at}");
+        assert!(at.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && at.contains("URR055") && at.contains(said), "{at}");
+    }
 }
 
 /// COMP without a value (HRCDRHCDIR1Z) with NOT ON SIZE ERROR alone on a binary item: the number which does not fit is
@@ -274,15 +284,17 @@ fn key_check_sort_using_hrcdrhcdir3z() {
     // The 39 ends the run as one of OPEN does, as SORT sets the status of the file (run.sort.file-status of MF).
     assert!(checked.contains("opening F2 (") && checked.contains("failed with the status 39") && !checked.contains("DONE"), "{checked}");
     let unchecked = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F2")));
-    let unguaranteed = shown_at(&sorting_two_keys("NOKEYCHECK", &path, &sort("F2")), Some(cobaltite_rules::unspecified::Level::Unguaranteed));
+    let levels: Vec<(String, &str)> = LEVELS.iter().map(|(level, said)| (shown_at(&sorting_two_keys("NOKEYCHECK", &path, &sort("F2")), Some(*level)), *said)).collect();
     let matching = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F1")));
     // MERGE opens its files of USING the same way.
     let merged = shown(&sorting_two_keys("NOKEYCHECK", &path, "MERGE W ON ASCENDING KEY RW USING F1 F2\n        OUTPUT PROCEDURE SHOW-IT"));
     let _ = std::fs::remove_file(&path);
     assert!(unchecked.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && unchecked.contains("NOKEYCHECK"), "{unchecked}");
     assert!(!unchecked.contains("status 39") && !unchecked.contains("DONE") && !unchecked.contains("AAX"), "{unchecked}");
-    assert!(unchecked.contains("URR055") && unguaranteed.contains("URR055") && unguaranteed.contains("no level accepts it"), "{unguaranteed}");
-    assert!(!unguaranteed.contains("DONE") && !unguaranteed.contains("AAX"), "{unguaranteed}");
+    assert!(unchecked.contains("URR055") && !unchecked.contains(" was asked, but "), "{unchecked}");
+    for (at, said) in &levels {
+        assert!(at.contains("URR055") && at.contains(said) && !at.contains("DONE") && !at.contains("AAX"), "{at}");
+    }
     assert_eq!(matching, "BBX\nAAX\nDONE\n");
     assert!(merged.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && !merged.contains("status 39") && !merged.contains("DONE"), "{merged}");
 }

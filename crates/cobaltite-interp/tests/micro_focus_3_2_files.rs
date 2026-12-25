@@ -226,12 +226,21 @@ fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
     let (on, off) = (Some("set isam_open_key_check=TRUE\n"), Some("set isam_open_key_check=FALSE\n"));
     assert_eq!(run("MF:3.2", on), "39");
     let unchecked = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text("B", false);
-    // The point URR054, which records no value: refused at the default level and at one which would take a value.
-    for refused in [run("MF:3.2", off), run("MF:3.2", None), cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, off, Some("keys:unguaranteed"))] {
+    // The point URR054, which records no value: refused at the default level, and at the levels which would take a
+    // value with the text of the level asked, which only a policy which reached the OPEN gives.
+    for refused in [run("MF:3.2", off), run("MF:3.2", None)] {
         assert!(refused.starts_with(&unchecked) && refused.contains("URR054") && refused.contains("unspecified.run.isam-open-key-check-false-mf"), "{refused}");
+        assert!(!refused.contains(" was asked, but "), "{refused}");
     }
-    let unguaranteed = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, None, Some("keys:unguaranteed"));
-    assert!(unguaranteed.starts_with(&unchecked) && unguaranteed.contains("URR054") && unguaranteed.contains("no level accepts it"), "{unguaranteed}");
+    for (level, said) in [
+        ("measured", "measured was asked, but no source may be measured for MF; no level accepts it"),
+        ("unguaranteed", "unguaranteed was asked, but no choice is recorded; no level accepts it"),
+    ] {
+        for config in [off, None] {
+            let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, config, Some(&format!("keys:{level}")));
+            assert!(refused.starts_with(&unchecked) && refused.contains("URR054") && refused.contains(said), "{level}: {refused}");
+        }
+    }
     assert!(unchecked.contains("isam_open_key_check is FALSE") && unchecked.contains("BB243390046.15153/19"), "{unchecked}");
     assert_eq!(run("MF:10", on), "39");
     let level_10 = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text("B", true);

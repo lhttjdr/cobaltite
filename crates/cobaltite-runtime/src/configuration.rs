@@ -1316,10 +1316,13 @@ mod tests {
         ] {
             for edition in [Edition::Later, Edition::Underscored] {
                 let r = super::parse(text, p, windows, edition, &Policy::default()).unwrap_err();
-                assert!(r.starts_with(&format!("not supported: the line {text:?}")) && r.contains(code), "{text}: {r}");
+                assert!(r.starts_with(&format!("not supported: the line {text:?}")) && r.contains(code) && !r.contains(" was asked, but "), "{text}: {r}");
                 for level in [Level::Measured, Level::Unguaranteed] {
                     let r = super::parse(text, p, windows, edition, &Policy::all(level)).unwrap_err();
-                    assert!(r.starts_with("not supported") && r.contains(code) && r.contains("no level accepts it"), "{text} {level:?}: {r}");
+                    assert!(r.starts_with("not supported") && r.contains(code) && r.contains(match level {
+                        Level::Measured => "measured was asked, but no source may be measured for MF; no level accepts it",
+                        _ => "unguaranteed was asked, but no choice is recorded; no level accepts it",
+                    }), "{text} {level:?}: {r}");
                 }
             }
         }

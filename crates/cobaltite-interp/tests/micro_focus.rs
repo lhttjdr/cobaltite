@@ -3991,10 +3991,16 @@ fn tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrt
         ("set screen_cols=80", "URR052"),
         ("set screen_lines=0", "URR053"),
     ] {
-        for level in [None, Some("unguaranteed")] {
+        for level in [None, Some("measured"), Some("unguaranteed")] {
             let (refused, written) = run(&format!("{text}\n"), level);
             assert!(refused.starts_with(&format!("not supported: the line {text:?}")) && refused.contains(code), "{text} {level:?}: {refused}");
-            assert!(level.is_none() || refused.contains("no level accepts it"), "{text}: {refused}");
+            // The text of the level asked, which only a policy which reached the place gives.
+            let said = match level {
+                None => None,
+                Some("measured") => Some("measured was asked, but no source may be measured for MF; no level accepts it"),
+                Some(_) => Some("unguaranteed was asked, but no choice is recorded; no level accepts it"),
+            };
+            assert!(said.map_or(!refused.contains(" was asked, but "), |s| refused.contains(s)), "{text} {level:?}: {refused}");
             assert!(!written, "{text}");
         }
     }
