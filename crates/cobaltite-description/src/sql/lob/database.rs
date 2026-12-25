@@ -298,7 +298,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HandleKind::Nclob => LobData::National(text()),
             _ => {
                 let bytes = self.buffer_bytes(s, l, buffer)?;
-                let n = crate::sql::nls::bytes_of_chars(Texts::of(self.description).0, &bytes, units.len());
+                // `units` are the characters of `sent_text` (T0454): with `decode` where it reads the
+                // bytes, so the bytes are cut as it reads them (X'822041' is two characters of
+                // three bytes; X'4182' one, A, whose dropped X'82' is never sent), and with
+                // `decode_shown`, one code each, where it refuses them (`bytes_of_sent_chars`).
+                let n = crate::sql::nls::bytes_of_sent_chars(Texts::of(self.description).0, &bytes, units.len());
                 LobData::Chars(Chars(bytes[..n].to_vec()))
             }
         };

@@ -620,6 +620,28 @@ pub(crate) fn bytes_of_chars(set: Option<Charset>, bytes: &[u8], n: usize) -> us
     at
 }
 
+/// How many of `bytes`, in the set `set` (UTF-8 for `None`), the first `n` characters of `sent_text`
+/// of sql.rs are, which the AMOUNT of a WRITE of a CLOB counts (Pro*COBOL Programmer's Guide 10.2,
+/// 13-17): where `decode` reads the bytes, as it reads them, a first byte of JA16SJIS with the
+/// byte after it whatever that is ([`sjis_unit`]: X'822041' is U+FFFD A, two characters of three
+/// bytes), a first byte at the end, which it drops, the last; where it refuses them, one code each
+/// ([`bytes_of_chars`]), as `decode_shown` gives one U+FFFD for each (T0454).
+pub(crate) fn bytes_of_sent_chars(set: Option<Charset>, bytes: &[u8], n: usize) -> usize {
+    match set {
+        Some(c @ Charset::ShiftJis { .. }) if c.decode(bytes).is_ok() => {
+            let mut at = 0;
+            for _ in 0..n {
+                if at >= bytes.len() {
+                    break;
+                }
+                at += sjis_unit(&bytes[at..]);
+            }
+            at
+        }
+        _ => bytes_of_chars(set, bytes, n),
+    }
+}
+
 /// How many of `bytes`, in the set `set`, fit into `room` bytes with whole codes, and how many
 /// codes those are: a text of the database is cut before a character, never inside one
 /// (Pro*COBOL Programmer's Guide 10.2, 4-19; 12.2, 4-33).
@@ -1178,5 +1200,23 @@ mod tests {
         assert_eq!(bytes_of_chars(Some(euc(false)), b"\x8f\xa2\xaf\xa4\xa2", 1), 3);
         assert_eq!(bytes_of_chars(None, "a\u{3042}\u{1F600}b".as_bytes(), 3), 8);
         assert_eq!(bytes_of_chars(Some(Charset::UsAscii), b"abc", 2), 2);
+    }
+
+    /// The bytes of the first characters of `sent_text`, which WRITE of a CLOB sends (Pro*COBOL
+    /// Programmer's Guide 10.2, 13-17), cut as `decode` reads them where it does (T0454): X'822041' is
+    /// U+FFFD A, so its two characters are all three bytes, and X'4182' is A, one byte; where `decode`
+    /// refuses them (X'8220' before blanks at the end), one code each, as `decode_shown`.
+    #[test]
+    fn the_bytes_of_the_characters_which_are_sent_13_17() {
+        let s = Some(sjis(false));
+        assert_eq!(sjis(false).decode(b"\x82\x20A").unwrap(), "\u{FFFD}A");
+        assert_eq!(bytes_of_sent_chars(s, b"\x82\x20A", 2), 3);
+        assert_eq!(bytes_of_sent_chars(s, b"\x82\x20A", 1), 2);
+        assert_eq!(bytes_of_sent_chars(s, b"A\x82", 1), 1);
+        assert_eq!(bytes_of_sent_chars(s, b"A\x82\xa0\x87\x90\x85B", 4), 6);
+        assert!(sjis(false).decode(b"A\x82 ").is_err());
+        assert_eq!(sjis(false).decode_shown(b"A\x82 "), "A\u{FFFD} ");
+        assert_eq!(bytes_of_sent_chars(s, b"A\x82 ", 2), 2);
+        assert_eq!(bytes_of_sent_chars(None, "a\u{3042}b".as_bytes(), 2), 4);
     }
 }
