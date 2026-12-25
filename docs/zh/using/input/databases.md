@@ -46,12 +46,12 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - Oracle 23 的 `BOOLEAN` 进入 `PIC 9` 为 1 或 0，进入 `PIC X` 为 `TRUE` 或 `FALSE`（23，5.4）。
   - 测试：apps/cobaltite-cli/tests/oracle/datetime.cbl。
 - 每个连接是一个独立的会话，有自己的事务和 NLS 设置：默认连接，以及每个运行时上下文中每个 `AT` 名字的连接（G 3-3 至 3-6、12-7）。
-  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...` 和 `AT :host` 连接并使用该名字的连接（3-3 至 3-5、E-12）；`AT` 的宿主变量给出名字，不是绑定变量。
+  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...` 和 `AT :host` 连接并使用该名字的连接（3-3 至 3-5、E-12；19c，E.9 CONNECT，GUID-8E024106）；`AT` 的宿主变量给出名字，不是绑定变量。只有 `CONNECT ... AT` 时不建立默认连接（T0558）。
   - `OPEN`、`FETCH` 和 `CLOSE` 在其游标的 `DECLARE` 所在的连接上执行（3-5）。
   - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束自己连接的事务；`RELEASE` 只结束那个连接。
   - 在不存在或已结束的连接上执行的语句得到 ORA-01012 “not logged on”，与第一个 `CONNECT` 之前的语句相同。
   - `CONTEXT USE :c` 之后的语句使用该运行时上下文的连接，一个上下文的游标不是另一个上下文的游标（12-7）。
-  - 测试：apps/cobaltite-cli/tests/oracle/at.cbl。
+  - 测试：apps/cobaltite-cli/tests/oracle/at.cbl；apps/cobaltite-cli/tests/oracle.rs 和 crates/cobaltite-interp/tests/sql/cases.rs 中的 `connect_at_a_database_using_guid_8e024106`。
 - 声明了 `SCROLL` 的游标是 OCI 的可滚动游标（Pro\*COBOL Programmer's Guide 23，5.6.1.3）。
   - `FETCH` 的 `FIRST`、`PRIOR`、`NEXT`、`LAST`、`CURRENT`、`ABSOLUTE n` 和 `RELATIVE n` 把游标移到某一行并取出该行。行号从 1 开始，`CURRENT` 就是 `RELATIVE 0`（OCI Programmer's Guide 19c 的“About Using Scrollable Cursors in OCI”、OCIStmtFetch2）。`BEFORE` 和 `AFTER` 是 Db2 的，被拒绝。
   - 没有取到行的 `FETCH` 为 NOT FOUND：+1403，MODE=ANSI、ANSI14 或 ANSI13 时为 +100。Oracle Database Free 对 `ABSOLUTE 0` 和 `ABSOLUTE -1` 也给出 NOT FOUND。
