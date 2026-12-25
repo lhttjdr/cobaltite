@@ -424,4 +424,4 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 
 これらには JDK（17 以降）が必要です。`COBALTITE_COBC` に `cobc` のパスを指定すると、注記 `AGAIN` を持つプログラムを GnuCOBOL と比較します。指定しなければそれらは省きます。
 
-`COBALTITE_NIST_JAVA=1` を指定すると、`apps/cobaltite-cli/tests/nist.rs` は COBOL 85 テストスイートのプログラムも変換し、その報告を `cobaltite run` のものと比較します。そのファイルの冒頭を参照してください。
+`COBALTITE_NIST_JAVA=1` を指定すると、`apps/cobaltite-cli/tests/nist.rs` は COBOL 85 テストスイートのプログラムも変換し、その報告を `cobaltite run` のものと比較します。そのファイルの冒頭を参照してください。入力の記述のあるプログラムは `COBALTITE_INPUT` で記述を受け取ります。NC214M の記述は日付と時刻を止める（`now`）ので、それを表示する報告も丸ごと比較します（T0461）。

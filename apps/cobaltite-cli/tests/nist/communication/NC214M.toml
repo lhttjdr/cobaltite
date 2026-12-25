@@ -1,0 +1,5 @@
+format = 1
+other-files = "environment"
+# NC214M shows the date and the time of day (ACCEPT ... FROM DATE, DAY, TIME): stopped here, so that
+# the run and its translation to Java show the same (T0461).
+now = 2026-01-02T09:00:00.25Z

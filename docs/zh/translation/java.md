@@ -424,4 +424,4 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 它们需要 JDK（17 或更新）。将 `COBALTITE_COBC` 设为 `cobc` 的路径时，带注释 `AGAIN` 的程序会与 GnuCOBOL 比较；没有它时，这些程序被略过。
 
-`COBALTITE_NIST_JAVA=1` 使 `apps/cobaltite-cli/tests/nist.rs` 也翻译 COBOL 85 测试套件的程序，并将其报告与 `cobaltite run` 的报告比较；见该文件开头。
+`COBALTITE_NIST_JAVA=1` 使 `apps/cobaltite-cli/tests/nist.rs` 也翻译 COBOL 85 测试套件的程序，并将其报告与 `cobaltite run` 的报告比较；见该文件开头。带输入描述的程序通过 `COBALTITE_INPUT` 得到描述；NC214M 的描述让日期和时间停住（`now`），所以显示它们的报告也整体比较（T0461）。

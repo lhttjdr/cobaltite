@@ -1101,4 +1101,6 @@ They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`, prog
 note `AGAIN` are compared with GnuCOBOL; without it they are left out.
 
 `COBALTITE_NIST_JAVA=1` makes `apps/cobaltite-cli/tests/nist.rs` translate the programs of the
-COBOL 85 test suite as well, and compare their reports with those of `cobaltite run`; see its top.
+COBOL 85 test suite as well, and compare their reports with those of `cobaltite run`; see its top. Programs with
+a description of the input get it in `COBALTITE_INPUT`; that of NC214M stops the date and time (`now`), so its
+report, which shows them, is compared whole (T0461).

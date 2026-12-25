@@ -955,16 +955,6 @@ impl Drop for Server {
     }
 }
 
-/// The report with the digits of the time of day which NC214M shows (`ACCEPT ... FROM TIME`) as `9`:
-/// the two runs are not at the same moment. Nothing else of the report is changed.
-fn without_time_of_day(report: &str) -> String {
-    report
-        .lines()
-        .map(|l| if l.contains("HHMMSSFF FORMAT") { l.replace(|c: char| c.is_ascii_digit(), "9") } else { l.to_string() })
-        .map(|l| l + "\n")
-        .collect()
-}
-
 /// What became of a program in Java, and why.
 fn in_java(interpreted: &Result, folder: &Path, translated: &Result) -> (&'static str, String) {
     let outcome = translated.row.split('\t').nth(1).unwrap();
@@ -976,7 +966,8 @@ fn in_java(interpreted: &Result, folder: &Path, translated: &Result) -> (&'stati
     }
     let program = interpreted.row.split('\t').next().unwrap();
     let report = |f: &Path| fs::read(f.join(format!("{program}.report"))).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
-    let (ours, theirs) = (without_time_of_day(&report(folder)), without_time_of_day(&report(&folder.join(JAVA))));
+    // NC214M shows the date and the time of day: its description stops them for both (T0461).
+    let (ours, theirs) = (report(folder), report(&folder.join(JAVA)));
     if interpreted.row != translated.row {
         let errors = translated.errors.lines().next().unwrap_or_default();
         return ("different", format!("{} in Java, not {}: {errors}", translated.row, interpreted.row));

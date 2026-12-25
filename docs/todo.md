@@ -476,7 +476,6 @@ refused with an error. Still missing, with what is probably needed most first:
     `Condition::Debugging`), which the translation, by statements, does not have places for yet (T0371).
   - Programs which need `--input` get the description in `COBALTITE_INPUT`; the CM programs and DB205A are refused
     for their communication module, which Java does not have.
-  - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits (T0461).
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`; T0030). After a `PERFORM` only what may be unset
     before it counts, and numbers which are only used by their values are fields anyway; of the
