@@ -199,7 +199,7 @@ it goes to the answers of the description of the input; a statement without an a
   character other than ASCII is ORA-01821 ([evidence.md](../../evidence/plsql.md#plsql-other-characters)).
 - LPAD and RPAD of characters other than ASCII are refused in every character set, NCHAR and
   NVARCHAR2 included, where such a character would be counted: in the text, or in the pad when it
-  is used (T0497). n is the length of the result as displayed on a terminal, which differs from
+  is used (T0497); the message says which (T0568). n is the length of the result as displayed on a terminal, which differs from
   the number of characters in some multibyte character sets (SQL Language Reference 19c, 23ai and
   26ai, ch. 7, LPAD and RPAD), and no manual gives the display length of a character.
   - ASCII characters, control characters too, count one column each, as Oracle Database Free
