@@ -471,11 +471,11 @@ refused with an error. Still missing, with what is probably needed most first:
   `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
-  - Programs which need `--input` or `--debugging` are not tried:
-    - `--debugging` (the DB programs): Java has no switch for `USE FOR DEBUGGING`, whose sections are left out. The
-      IR puts the calls of the sections inside the statements (`End::Debug` after `Condition::Debugging`), which the
-      translation, by statements, does not have places for yet (T0371).
-    - `--input`: the CM programs, whose communication module Java refuses anyway, and DB205A (T0461).
+  - Programs which need `--debugging` (the DB programs) are not tried: Java has no switch for `USE FOR DEBUGGING`,
+    whose sections are left out. The IR puts the calls of the sections inside the statements (`End::Debug` after
+    `Condition::Debugging`), which the translation, by statements, does not have places for yet (T0371).
+  - Programs which need `--input` get the description in `COBALTITE_INPUT`; the CM programs and DB205A are refused
+    for their communication module, which Java does not have.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits (T0461).
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`; T0030). After a `PERFORM` only what may be unset

@@ -58,8 +58,9 @@
 //! With `COBALTITE_NIST_JAVA=1` each program is also translated with `cobaltite java`, compiled
 //! with `javac` and executed with `java`, which have to be on the PATH; see docs/translation/java.md. Its
 //! report has to be the same as that of `cobaltite run`, which is executed as always, next to it.
-//! Those which need `--input` or `--debugging` are not tried, as Java does not have them; the
-//! operator answers OBNC1M in Java too. The work is in `target/tmp/nist-java/<dialect>`:
+//! Those which need `--debugging` are not tried, as Java does not have it; those which need
+//! `--input` get the description in COBALTITE_INPUT. The operator answers OBNC1M in Java too.
+//! The work is in `target/tmp/nist-java/<dialect>`:
 //! `java.tsv` there has what became of each program, and `messages.tsv` what keeps how many from
 //! being translated.
 
@@ -504,9 +505,9 @@ impl Suite {
         let is_debugging = program.starts_with("DB") && program != "DB102A" && !is_described;
         if let Some(classes) = folder.ends_with(JAVA).then(|| file(program, "classes")) {
             let refused = |errors: String| Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors, failures: Vec::new() };
-            let needs = [(is_described, "--input"), (is_debugging, "--debugging")];
-            if let Some((_, what)) = needs.iter().find(|(is, _)| *is) {
-                return refused(format!("not tried: it needs {what}\n"));
+            // A description of the input is given in COBALTITE_INPUT, as to a compiled program (T0461).
+            if is_debugging {
+                return refused("not tried: it needs --debugging\n".to_string());
             }
             let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
                 .arg("java")
@@ -541,6 +542,8 @@ impl Suite {
                 .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xss64m", "-cp"])
                 .arg(&classpath)
                 .arg(main)
+                .env_remove("COBALTITE_INPUT")
+                .envs(is_described.then(|| ("COBALTITE_INPUT", described.as_os_str())))
                 .current_dir(folder)
                 .stdin(input)
                 .stdout(File::create(file(program, "out")).unwrap())
