@@ -678,7 +678,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `acu_library` | GUID-DD639017 | そのとき aculibs が F-ERRNO などの外部項目に入れる値は filesys.def とファイル システムによるもので、どのページにもない |
 | `ansi_input_mode` | HRRTRHRTCF03 | ANSI と OEM の文字セットにどの文字があるかは Windows のコード ページによるが、ページはそれを挙げていない |
 | `arguments_are_initial` | HRRTRHRTCF0P | トリガー（`run`、`cobrun`）による実行と実行可能ファイルによる実行を区別するが、ここの実行はどちらでもない |
-| `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。デフォルトは Windows では FALSE、UNIX では TRUE なので、プラットフォームがわからないときは拒否（点 `URR045`） |
+| `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。プラットフォームの既定値（Windows では FALSE、UNIX では TRUE）以外の値は点 `URR045`。プラットフォームがわからないときは既定値もわからないので、どの値も拒否 |
 | `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない（点 `URR046`） |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない（点 `URR047`） |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE はプロセス内で二度開いたファイルの共有とロックをオペレーティング システムに任せるが、ページはそれを述べていない（点 `URR048`） |
@@ -708,6 +708,7 @@ COBOL 3.2（`MF:3.2`）には上の 53 のチューナーではなく、独自�
   - TRUE は OPEN 時にキーを検査し、矛盾すれば 39 です（Language Reference p. 58 の OPEN 規則 6、p. 80 の状態 39、p. 85 の Fixed File Attributes、リリースノートの "ISAM Key Check"）。
   - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがレコードと合わない OPEN は、NOKEYCHECK と同じく拒否します。合っていれば TRUE と同じです。
   - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルはファイルにかかわらず 39 です（KEYCHECK、HRCDRHCDIR3Z）。
+  - 最初のプログラムが後のレベルの実行では、ファイルはそのレベルの規則で読まれ、その規則に `isam_open_key_check` はありません。そこでの 3.2 のプログラムはファイルの設定がわからないので、そのような OPEN は拒否し、メッセージはどのレベルがファイルを読んだかを示します。
   - Java は 3.2 とレベル 10 のすべてのファイルを実行前に拒否するので（上のファイル名マッピング）、そのような OPEN には至りません。コンパイルしたプログラムは `run` と同じです。
 - 既定値だけを受け入れ、他の値は点 `URR044`（未規定の動作）です。ページが実行の結果を述べていないためです：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19。Vol 1 p. 59 は長すぎる名前に "a file status error" とだけ述べ、コードはありません）。
 - 点 `URR043`（すべてのレベルで拒否）：3.2 のチューナブルでない名前、コメント以外の 80 文字を超える行（ページは 80 をコメントについてだけ述べています）、行末を含めて 80 文字を超えるコメント（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、0 で始まる数値（ページは "integer" とだけ言い、8 進と 16 進は Server Express 4.0 SP2 の cyconf 14.3 のものです）。

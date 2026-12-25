@@ -678,7 +678,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `acu_library` | GUID-DD639017 | aculibs 此时给 F-ERRNO 等外部数据项的值来自 filesys.def 和文件系统，没有页面列出 |
 | `ansi_input_mode` | HRRTRHRTCF03 | ANSI 和 OEM 字符集包含哪些字符取决于 Windows 的代码页，页面没有说明 |
 | `arguments_are_initial` | HRRTRHRTCF0P | 它区分由触发程序（`run`、`cobrun`）运行和由可执行文件运行，而这里的运行两者都不是 |
-| `command_line_linkage` | HRRTRHRTCF05 | 只在链接后的可执行文件中起作用；COMMAND-LINE-LINKAGE 指令已实现。默认值在 Windows 上为 FALSE，在 UNIX 上为 TRUE，所以平台未知时拒绝（点 `URR045`） |
+| `command_line_linkage` | HRRTRHRTCF05 | 只在链接后的可执行文件中起作用；COMMAND-LINE-LINKAGE 指令已实现。不同于该平台默认值（Windows 上为 FALSE，UNIX 上为 TRUE）的值是点 `URR045`。平台未知时默认值也未知，所以任何值都被拒绝 |
 | `entry_point_mapper` | HRRTRHRTCF1E | 页面没有说明它映射的名字从哪里来（点 `URR046`） |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 在装入程序时发生，页面没有说明那是什么时候（点 `URR047`） |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE 把进程内两次打开的文件的共享和锁交给操作系统，页面没有说明（点 `URR048`） |
@@ -708,6 +708,7 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
   - TRUE 在 OPEN 时检查键，冲突时给出 39（Language Reference p. 58 的 OPEN 规则 6、p. 80 的状态 39、p. 85 的 Fixed File Attributes；发行说明的 "ISAM Key Check"）。
   - 默认值 FALSE 在 OPEN 时不核对键（p. 19），而 3.2 的任何页面都没说此时 OPEN 和其他 I/O 怎么做：键与记录不符的 OPEN 被拒绝，与 NOKEYCHECK 相同。键相符时与 TRUE 相同。
   - 只有级别 10 时，TRUE 给出 39，因为 3.2 和 Object COBOL 4.1 都如此；FALSE 时这样的 OPEN 被拒绝，并要求指明产品。更晚的级别不论文件如何都给出 39（KEYCHECK，HRCDRHCDIR3Z）。
+  - 第一个程序属于更晚级别的运行按该级别的规则读取文件，而那些规则没有 `isam_open_key_check`。其中的 3.2 程序不知道文件设置了什么，所以这样的 OPEN 被拒绝，信息会说明是哪个级别读取了文件。
   - Java 在运行前拒绝 3.2 和级别 10 的每个文件（见上文的文件名映射），所以到不了这样的 OPEN；编译后的程序与 `run` 相同。
 - 只接受默认值，其他值是点 `URR044`（未规定行为），因为各页没有说明运行结果：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 对过长的名字只说 "a file status error"，没有代码）。
 - 点 `URR043`，所有级别都拒绝：不是 3.2 可调参数的名称、注释以外超过 80 个字符的行（页面只对注释说明 80）、连行尾超过 80 个字符的注释（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、以 0 开头的数字（页面只说 "integer"；八进制和十六进制出自 Server Express 4.0 SP2 的 cyconf 14.3）。

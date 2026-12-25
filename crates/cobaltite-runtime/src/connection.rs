@@ -88,12 +88,17 @@ impl KeyedShape {
     /// tunable FALSE, its default, which "Specifies whether or not the key descriptions specified in the program should
     /// be verified with those in an existing file during open processing" (ch 26, p. 19 of the System Reference Vol 2,
     /// B2433-90046). Later levels check them (KEYCHECK, the default).
-    pub fn unchecked(&self, isam_open_key_check: bool) -> Option<crate::keyed::Unchecked> {
+    /// `read_by` is the run-time system which read the configuration: where it is a later level, which has no such
+    /// tunable, whether 3.2 checks the keys is not known.
+    pub fn unchecked(&self, isam_open_key_check: bool, read_by: Option<crate::configuration::Edition>) -> Option<crate::keyed::Unchecked> {
         use crate::configuration::Edition;
         use crate::keyed::Unchecked;
+        let later = matches!(read_by, Some(Edition::Later | Edition::Underscored));
         match self.edition {
             _ if self.unchecked_keys => Some(Unchecked::Directive),
-            _ if self.keys.is_empty() || isam_open_key_check => None,
+            _ if self.keys.is_empty() => None,
+            Edition::Cobol32 | Edition::Level10 if later => Some(Unchecked::NotRead(self.edition == Edition::Level10)),
+            _ if isam_open_key_check => None,
             Edition::Cobol32 => Some(Unchecked::Cobol32),
             Edition::Level10 => Some(Unchecked::Level10),
             Edition::Later | Edition::Underscored => None,
@@ -116,7 +121,10 @@ impl<S> Opened<S> {
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
                     .optional_for_update(shape.is_optional_for_update)
-                    .unchecked_by(k.unchecked(crate::configuration::current().isam_open_key_check));
+                    .unchecked_by({
+                        let c = crate::configuration::current();
+                        k.unchecked(c.isam_open_key_check, c.read_by)
+                    });
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,

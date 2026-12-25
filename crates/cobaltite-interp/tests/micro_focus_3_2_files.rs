@@ -237,6 +237,11 @@ fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
         assert_eq!(run(later, off), "39", "{later}");
         assert_eq!(run(later, None), "39", "{later}");
     }
+    // A run whose first program is of a later level, which reads the file by its rules and has no such tunable: the
+    // program of 3.2 does not know what the file sets, TRUE here, so the refusal says so, not "FALSE, its default".
+    let mixed = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, on, Some("keys-after:MF"));
+    assert_eq!(mixed, format!("called\n{}", cobaltite_runtime::keyed::unchecked_keys_not_read_text("B", false)));
+    assert!(!mixed.contains("its default"), "{mixed}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -254,7 +259,7 @@ fn cobconfig_of_level_10_without_platform_bb243390046_15153_19() {
 
 /// A run of [`cobconfig_of_cobol_3_2_run`] in `dir`, which is COBDIR, with `syntax`, dd_C32 set to `environment`, and
 /// COBCONFIG naming a file with `config`. `first` is the syntax of a program which calls that of 3.2 first, on Windows,
-/// `windows` for Windows alone, `noplatform` for no platform, `keys` for the program of the keys of
+/// `windows` for Windows alone, `noplatform` for no platform, `keys-after:<syntax>` for it called by a first program, `keys` for the program of the keys of
 /// [`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`],
 /// or else a level of `--unspecified` for all points.
 fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Option<&str>, config: Option<&str>, first: Option<&str>) -> String {
@@ -281,6 +286,10 @@ fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Opti
     match first {
         Some("keys") => {
             command.env("COBALTITE_KEYS", "1");
+        }
+        // The program of the keys, called by a first program of the syntax after the colon, on UNIX.
+        Some(first) if first.starts_with("keys-after:") => {
+            command.env("COBALTITE_KEYS", "1").env("COBALTITE_FIRST", &first["keys-after:".len()..]);
         }
         Some("windows") => {
             command.env("COBALTITE_PLATFORM", "windows");

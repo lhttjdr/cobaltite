@@ -101,6 +101,23 @@ pub enum Unchecked {
     Cobol32,
     /// Level 10 alone, COBOL 3.2 or Object COBOL 4.1, with isam_open_key_check FALSE, see [`unchecked_keys_of_cobol_32_text`].
     Level10,
+    /// A program of COBOL 3.2 (false) or of level 10 alone (true) in a run whose configuration later levels read, by the
+    /// first program of the run, which have no isam_open_key_check: whether 3.2 checks the keys is not known, see
+    /// [`unchecked_keys_not_read_text`].
+    NotRead(bool),
+}
+
+/// [MF] Why an OPEN of a file whose keys do not match is refused for a program of COBOL 3.2 (`level_10` false) or of level
+/// 10 alone in a run whose run-time configuration was read by the rules of a later level: what the file sets for
+/// isam_open_key_check is not read (ch 26, p. 19 of the System Reference Vol 2, B2433-90046).
+pub fn unchecked_keys_not_read_text(name: &str, level_10: bool) -> String {
+    let (by, which) = if level_10 { ("a program of level 10 alone", " (level 10 is 3.2 or Object COBOL 4.1)") } else { ("a program of COBOL 3.2", "") };
+    format!(
+        "not supported: OPEN of {name} by {by}{which}, as the keys of its records do not match those of the program, and the \
+         run-time configuration of this run was read by the rules of a later level, those of its first program, which \
+         have no isam_open_key_check: whether 3.2 checks the keys at OPEN is not known ({})",
+        crate::configuration::PAGE_32
+    )
 }
 
 /// [MF] Why an OPEN of a file whose keys do not match is refused for a program of COBOL 3.2 (`level_10` false) or of level
@@ -352,6 +369,7 @@ impl KeyedFile {
             Unchecked::Directive => Some(unchecked_keys_text(name)),
             Unchecked::Cobol32 => Some(unchecked_keys_of_cobol_32_text(name, false)),
             Unchecked::Level10 => Some(unchecked_keys_of_cobol_32_text(name, true)),
+            Unchecked::NotRead(level_10) => Some(unchecked_keys_not_read_text(name, level_10)),
         }
     }
 
@@ -1427,16 +1445,23 @@ mod tests {
         assert_eq!(f.close(), OK);
         let mut checked = file(2..3, None);
         assert_eq!((checked.open(&path, OpenMode::Input), checked.refused_open("F")), (*b"39", None));
-        for (why, level_10) in [(Unchecked::Cobol32, false), (Unchecked::Level10, true)] {
+        for (why, text) in [
+            (Unchecked::Cobol32, unchecked_keys_of_cobol_32_text("F", false)),
+            (Unchecked::Level10, unchecked_keys_of_cobol_32_text("F", true)),
+            (Unchecked::NotRead(false), unchecked_keys_not_read_text("F", false)),
+            (Unchecked::NotRead(true), unchecked_keys_not_read_text("F", true)),
+        ] {
             let mut unchecked = file(2..3, Some(why));
             assert_eq!(unchecked.open(&path, OpenMode::Input), *b"39");
-            assert_eq!(unchecked.refused_open("F"), Some(unchecked_keys_of_cobol_32_text("F", level_10)));
+            assert_eq!(unchecked.refused_open("F"), Some(text));
             let mut matching = file(0..2, Some(why));
             assert_eq!(matching.open(&path, OpenMode::Input), OK);
             assert_eq!(matching.close(), OK);
         }
         assert!(unchecked_keys_of_cobol_32_text("F", false).contains("isam_open_key_check is FALSE") && unchecked_keys_of_cobol_32_text("F", false).contains("BB243390046.15153/19"));
         assert!(unchecked_keys_of_cobol_32_text("F", true).contains("name the product, as MF:3.2 or MF:OC4.1"));
+        // Read by a later level, whatever the file sets: not "FALSE, its default".
+        assert!(unchecked_keys_not_read_text("F", false).contains("read by the rules of a later level") && !unchecked_keys_not_read_text("F", false).contains("its default"));
         std::fs::remove_file(&path).unwrap();
     }
 

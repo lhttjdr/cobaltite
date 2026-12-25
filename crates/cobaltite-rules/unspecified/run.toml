@@ -102,7 +102,7 @@ searched = "command_line_linkage: p. 19 of the System Reference Vol 2 of COBOL 3
 name = "unspecified.run.cobconfig-command-line-linkage-mf"
 class = "unknown"
 scope = "MF"
-what = "the run-time tuner command_line_linkage set to other than the default of the platform (TRUE on Windows, FALSE on UNIX), in a run which is not a linked executable"
+what = "the run-time tuner command_line_linkage set to TRUE on Windows or to FALSE on UNIX, which are not its defaults (FALSE on Windows, TRUE on UNIX), in a run which is not a linked executable"
 searched = "HRRTRHRTCF05 of Enterprise Developer 11.0 and 10.0, which gives the defaults FALSE (Windows) and TRUE (UNIX) and the Linkage Section which TRUE passes, and says it works only in a linked executable; command_line_linkage in cyconf of Server Express 4.0 SP2 (default TRUE), which points to Writing Programs; neither tells what a run which is not a linked executable gives with the other value (the directive COMMAND-LINE-LINKAGE, GUID-5C6BEF2F, is done) (docs/evidence/README.md#mf-cobconfig-defaults)"
 
 [URR046]

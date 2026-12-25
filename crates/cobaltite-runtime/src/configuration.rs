@@ -50,11 +50,15 @@ pub struct Configuration {
     /// indexed file by a program of 3.2, or of level 10 alone, checks its keys, see
     /// [`crate::connection::KeyedShape::unchecked`]. FALSE, the default; only the tunables of 3.2 set it.
     pub isam_open_key_check: bool,
+    /// The run-time system by whose rules the run read its configuration when it started ([`load`]): that of the first
+    /// program of the run. None before. A program of COBOL 3.2 in a run which later levels read it for does not know
+    /// its `isam_open_key_check` (see [`crate::connection::KeyedShape::unchecked`]).
+    pub read_by: Option<Edition>,
 }
 
 impl Default for Configuration {
     fn default() -> Configuration {
-        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), overridden: Vec::new(), device_names: true, mainframe_floats: false, command_line_accept: false, isam_open_key_check: false }
+        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), overridden: Vec::new(), device_names: true, mainframe_floats: false, command_line_accept: false, isam_open_key_check: false, read_by: None }
     }
 }
 
@@ -913,11 +917,12 @@ pub fn load(
     now: Now,
 ) -> Result<Configuration, String> {
     let Some((path, text)) = file(windows, edition, found, read)? else {
-        let c = Configuration::default();
+        let c = Configuration { read_by: Some(edition), ..Configuration::default() };
         floating_point(&c, native, found)?;
         return Ok(c);
     };
     let mut c = parse(&text, &path, windows, edition, policy)?;
+    c.read_by = Some(edition);
     c.warp = c.warp.started(now)?;
     // Those which `setenv` gives another value than the environment had (see `Configuration::overridden`).
     c.overridden = c.environment.iter().filter(|(n, v)| found(n).is_some_and(|e| e != std::ffi::OsStr::new(v))).map(|(n, _)| n.clone()).collect();
