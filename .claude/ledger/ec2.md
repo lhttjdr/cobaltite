@@ -6,6 +6,7 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- 2026-12-25 22:10 T0566 grammar-engineer: ec2.sh t0566-gufid-spec (parser diagrams test)
 - 2026-12-25 22:20 T0568 procobol-engineer (plsql cases, description cases_in_ja16sjis, check, oracle task slot)
 - T0461 java-engineer since 2026-12-25 21:40: ec2.sh t0461-java-input (oracle -1012 repro: oracle-test.sh task slot)
 - 2026-12-25 22:06 merge agent batch 272 (merge-1225v: T0548 T0551 T0378 T0574), merge slot, merge-warm
