@@ -288,6 +288,9 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
   - `VALIDATING`（そのスキーマは z/OS XML System Services の Optimized Schema Representation（OSR、SC27-8714-03 の 634-636 ページ）で、その形式は公開されていません。SA38-0681-40 が示すのはそのアドレスを入れる制御域だけです（210 ページ））。
   - コンパイラオプション `XMLPARSE(COMPAT)` と同じ動作の `XML PARSE`。
 - `XML PARSE` に対する整形式でない文書は、プログラムをエラーで終了させます。マニュアルにはわずかな例外のコードしかないためです：一致しない終了タグと、宣言されていない接頭辞のものです。これらは処理手続きに渡されます。
+- このような文書は、処理手続きがどのイベントについても実行される前に拒否されます。Micro Focus でも同じです（`UXJ005`、`UXJ023`、`UXJ028` とサポートしないもの）。パーサーはその箇所より前のイベントを先に返しますが、`XML PARSE` はまずセグメントの終わりまでのイベントを読みます。
+  - 文をより早く終えるはずのプログラム（`XML-CODE` に -1 を入れる）も同じく拒否されます。
+  - `END-OF-INPUT` の後は処理手続き次第です：次のセグメントは処理手続きが渡した時点で読むため、拒否される時には前のセグメントのイベントは実行済みです。
 - Micro Focus の XML 構文：`ORGANIZATION IS XML`、`XD`、`IDENTIFIED BY`、`IS ATTRIBUTE`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`、およびそのようなファイルの `OPEN`、`READ`、`WRITE`、`REWRITE`、`DELETE`、`START`、`CLOSE`。構文解析はされますが、それを含むプログラムは拒否されます。
   - そのページ（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHXMLS01 から HRLHLHXMLS17、および BKDIDIXMLOS002 と BKDIDIXMLES002 から 009 を含む XML 構文拡張のガイド）には、構文、状態コード、例があります。Net Express、Server Express、Object COBOL 4.1 にはこの構文がありません。
   - プリプロセッサが必要です：`$SET PREPROCESS(PREXML) ENDP`（BKDIDIXMLOS002、BKDIDIXMLEIDBC、HRLHLHXMLS16）。また `XD` には `TYPEDEF`、`EXTERNAL`、`THREAD-LOCAL`、`VALUE`、`ANY LENGTH` を書けません（BKDIDIXMLES004）。どちらも検査します：`PREPROCESS(PREXML)` がないと厳密モードはこの構文を報告し、`XD` にこれらの句があるとエラーになります。

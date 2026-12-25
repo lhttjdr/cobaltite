@@ -446,6 +446,12 @@ These are refused, as it is not known what the compiler does:
 - A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
   codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
   not declared. These are given to the processing procedure.
+- Such a document is refused before the processing procedure runs for any event, for Micro Focus too
+  (`UXJ005`, `UXJ023`, `UXJ028`, and what is not supported), although the parser tells the events before
+  the place. `XML PARSE` reads the events up to the end of the segment first.
+  - A program which would end the statement earlier (-1 in `XML-CODE`) is refused all the same.
+  - What follows `END-OF-INPUT` depends on the processing procedure: the next segment is read when the
+    procedure has given it, so the events of the earlier segments have run when it is refused.
 - The XML syntax of Micro Focus: `ORGANIZATION IS XML`, `XD`, `IDENTIFIED BY`, `IS ATTRIBUTE`, `COUNT IN`,
   `NAMESPACE`, `PROCESSING-INSTRUCTION`, and `OPEN`, `READ`, `WRITE`, `REWRITE`, `DELETE`, `START` and `CLOSE`
   of such files. It is parsed, but its programs are refused.
