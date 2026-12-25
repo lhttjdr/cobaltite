@@ -183,6 +183,19 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
 - **文字の途中で切れる SUBSTRB** は、取った部分の文字の残りのバイトごとに空白を 1 つ返します。取った部分がテキストの先頭 3 バイト以内の文字から始まる場合は、空白がその文字の終わりまで長さを超えて続きます（`SUBSTRB('é日a', 4, 1)` は空白 1 つ、`SUBSTRB('日', 2, 1)` は 2 つ、`SUBSTRB('a😀', 3, 1)` は 3 つ、`SUBSTRB('é日a', 1, 3)` は `é `）。1581 の位置と長さで測り、src/functions.rs のモデルはすべて一致します。
 - **NCHAR や NVARCHAR2 の SUBSTRB** は AL16UTF16 のバイトで数え、2 バイトの単位を丸ごと取ります：`SUBSTRB(N'é日a', 2, 3)` は `日`、`SUBSTRB(N'é日a', 2, 2)` は NULL です。1314 の位置と長さで測りました。U+FFFF を超える文字の半分（Oracle は単独で保つ）は拒否します。
 - **NEXT_DAY** は曜日を LOWER の大小で読みます：`'frİ'` は金曜日、`'frı'` は ORA-01846 で、UPPER では ı が I になるのに違います。`'FRIé'` と `'SUNDAY日'` は通り、最初の 3 文字で足ります。日付の ROUND や TRUNC の書式に ASCII 以外の文字が一つでもあれば ORA-01821 "date format not recognized" です（UPPER が ASCII になる `'ıw'` でも、`'MMé'` でも）。
+- **LPAD と RPAD は表示長で数えますが、文字の表示幅はどのマニュアルにもありません**（T0497）。SQL Language Reference は、n は結果を端末に表示したときの長さで、一部のマルチバイト文字セットでは文字数と異なると述べます（19c、23ai、26ai の第 7 章 LPAD、RPAD）。Globalization Support Guide も NCHAR の RPAD で同じことを述べ（"Programming with Unicode"）、文字の幅は示しません。そこでインタープリターは、数えられる ASCII 以外の文字のある LPAD と RPAD を、どの文字セットでも拒否します。Oracle Database Free 23.26.4 の AL32UTF8 と JA16SJIS のデータベースで PL/SQL により測りました（2026-12-25。cobaltite-description のテスト `lpad_and_rpad_count_the_display_length_sql_lr_23_ch_7_t0497` が確かめます）：
+
+  | ブロック | AL32UTF8 | JA16SJIS |
+  | --- | --- | --- |
+  | `LPAD('日本', 5, '*')` | `*日本` | `*日本` |
+  | `LPAD('日本', 3)`、`RPAD('日本', 3, '*')` | ` 日`、`日 `（切られた全角文字は埋め文字ではなく空白になる） | 同じ |
+  | `LPAD('a', 4, 'ア')` | ` アa` | 同じ |
+  | `LPAD('Α', 3, '*')`、`LPAD('Ж', 3, '*')` | `**Α`、`**Ж`（1 桁） | `*Α`、`*Ж`（2 桁） |
+  | `LPAD('ｱ', 3, '*')`、`LPAD('é', 3, '*')`、結合文字 U+0301 | それぞれ 1 桁 | ｱ は 1 桁 |
+  | 가、Ａ、😀 | それぞれ 2 桁 | Ａ は 2 桁 |
+  | ①、─、¥ | それぞれ 1 桁 | ① と ─ は 2 桁 |
+  | `LPAD(CHR(9), 3, '*')`、`LPAD(CHR(0), 3, '*')`、`RPAD(CHR(127), 3, CHR(7))` | それぞれ 1 桁 | 同じ |
+  | 日本 の NVARCHAR2 `LPAD(x, 5, '*')` | `*日本` | 同じ |
 
 <a id="plsql-national-functions"></a>
 

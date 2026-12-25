@@ -741,6 +741,21 @@ impl Machine<'_> {
                 if n > LONGEST {
                     return Err(value_error(Some("character string buffer too small"), at));
                 }
+                // n is the display length of the result, which differs from the number of characters
+                // in some multibyte character sets (SQL Language Reference 23, ch. 7, LPAD, RPAD; the
+                // same in 19c and 26ai). No manual gives the display length of a character: Oracle
+                // Database Free 23.26.4 has 1 for each ASCII character, also a control character, in
+                // AL32UTF8 and JA16SJIS, but 2 for 日 and ア in both, 1 for Α and Ж in AL32UTF8 and 2
+                // in JA16SJIS, and a cut wide character becomes a blank (T0497, docs/evidence/plsql.md).
+                // So a character other than ASCII which would be counted is refused, in any character
+                // set, NCHAR and NVARCHAR2 too.
+                if !s.iter().all(char::is_ascii) || (s.len() < n && !pad.iter().all(char::is_ascii)) {
+                    return Err(not_yet(&format!(
+                        "{f} of a text with characters other than ASCII: n is the length of the result as displayed on a terminal \
+                         (SQL Language Reference 23, ch. 7, {f}), and no manual gives the display length of such a character, \
+                         which Oracle has as 1 or 2 by the character and the character set (T0497)"
+                    )));
+                }
                 let padded: String = if s.len() >= n {
                     s[..n].iter().collect()
                 } else {
@@ -1670,16 +1685,17 @@ fn national_substrb(s: &str, position: i64, length: Option<i64>) -> Done<String>
 /// bytes of those characters in the set, or on their case or class there, which was measured in
 /// AL32UTF8 only and which no manual gives (SQL Language Reference 23, ch. 7): INSTRB,
 /// COMPOSE, DECOMPOSE, INITCAP and NLS_INITCAP, whose words are of the characters of the set,
-/// UPPER and LOWER of a character which has another case, NLSSORT with BINARY_CI, LPAD and RPAD,
-/// which count the display length. Arguments of NCHAR and NVARCHAR2 are of the national
-/// character set, which this does not change. CHR is refused in `chr`, SUBSTRB in `substrb`.
+/// UPPER and LOWER of a character which has another case, NLSSORT with BINARY_CI. Arguments of
+/// NCHAR and NVARCHAR2 are of the national character set, which this does not change. CHR is
+/// refused in `chr`, SUBSTRB in `substrb`, LPAD and RPAD of characters other than ASCII in every
+/// character set in `call` (T0497).
 fn charset_bound(f: &str, v: &[Value]) -> Done<()> {
     if crate::charset::other().is_none() {
         return Ok(());
     }
     let texts = || v.iter().filter(|x| !x.national()).filter_map(Value::text_of);
     let refused = match f {
-        "INSTRB" | "COMPOSE" | "DECOMPOSE" | "INITCAP" | "NLS_INITCAP" | "LPAD" | "RPAD" => texts().any(|t| !t.is_ascii()),
+        "INSTRB" | "COMPOSE" | "DECOMPOSE" | "INITCAP" | "NLS_INITCAP" => texts().any(|t| !t.is_ascii()),
         "UPPER" | "LOWER" | "NLS_UPPER" | "NLS_LOWER" => texts().take(1).any(|t| {
             t.chars().any(|c| !c.is_ascii() && (case_map::upper(c, true) != c || case_map::lower(c, true) != c || simple_upper(c) != c || simple_lower(c) != c))
         }),

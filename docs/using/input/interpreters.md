@@ -197,6 +197,16 @@ it goes to the answers of the description of the input; a statement without an a
   SUBSTRB which cuts a character spaces its bytes (and in NCHAR or NVARCHAR2 takes whole UTF-16
   units), NEXT_DAY reads the day in LOWER's case, and a format of ROUND or TRUNC of a date with a
   character other than ASCII is ORA-01821 ([evidence.md](../../evidence/plsql.md#plsql-other-characters)).
+- LPAD and RPAD of characters other than ASCII are refused in every character set, NCHAR and
+  NVARCHAR2 included, where such a character would be counted: in the text, or in the pad when it
+  is used (T0497). n is the length of the result as displayed on a terminal, which differs from
+  the number of characters in some multibyte character sets (SQL Language Reference 19c, 23ai and
+  26ai, ch. 7, LPAD and RPAD), and no manual gives the display length of a character.
+  - ASCII characters, control characters too, count one column each, as Oracle Database Free
+    23.26.4 gives in AL32UTF8 and JA16SJIS.
+  - Oracle gives 2 columns for 日 and ア in both sets, 1 or 2 for Α and Ж by the set, and a blank
+    for a cut wide character (`RPAD('日本', 3, '*')` is `日 `); the table is in
+    [evidence.md](../../evidence/plsql.md#plsql-other-characters).
 - The database character set (T0455): PL/SQL has the values of CHAR and VARCHAR2 in it (PL/SQL
   Language Reference 23, 3-1), so the interpreter counts their bytes in that of the database of
   `connect`, or without `connect` in AL32UTF8. It does in AL32UTF8, UTF8, US7ASCII, JA16SJIS,
@@ -209,7 +219,7 @@ it goes to the answers of the description of the input; a statement without an a
     ASCII, NLSSORT, UTL_RAW.CAST_TO_RAW; the order of comparisons and of the keys of associative
     arrays, and the size of those keys; the buffer of DBMS_OUTPUT; NLS_CHARSET_ID('CHAR_CS').
   - Refused in a set other than AL32UTF8, as they were measured in AL32UTF8 only: INSTRB,
-    COMPOSE, DECOMPOSE, INITCAP, NLS_INITCAP, LPAD and RPAD of characters other than ASCII; UPPER,
+    COMPOSE, DECOMPOSE, INITCAP and NLS_INITCAP of characters other than ASCII; UPPER,
     LOWER, NLS_UPPER, NLS_LOWER, and NLSSORT with BINARY_CI, of a character which has another
     case; CHR above 127; SUBSTRB which cuts a character; UTL_RAW.CAST_TO_VARCHAR2 of bytes other
     than ASCII; DBMS_LOB.READ of characters other than ASCII into a text.
