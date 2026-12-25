@@ -3467,6 +3467,78 @@ fn cursors_and_statements_after_release_and_connect() {
     assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
 }
 
+/// T0558, with the database: CONNECT with AT after the user and the password, by a database name and by a host
+/// variable, and USING the connect string (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, E-12,
+/// 3-4). Each makes the connection of its name, at which the statements with that AT run; the default connection is
+/// not made, so a statement without AT is not logged on (ORA-01012). `run` and Java (JDBC) alike.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn connect_at_a_database_using_guid_8e024106() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0558-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.".to_string(),
+        "PROGRAM-ID. T0558.".into(),
+        "DATA DIVISION.".into(),
+        "WORKING-STORAGE SECTION.".into(),
+        "01 SQLCA.".into(),
+        "   05 SQLCAID PIC X(8).".into(),
+        "   05 SQLCABC PIC S9(9) COMP-5.".into(),
+        "   05 SQLCODE PIC S9(9) COMP-5.".into(),
+        "   05 SQLERRM.".into(),
+        "      49 SQLERRML PIC S9(4) COMP-5.".into(),
+        "      49 SQLERRMC PIC X(70).".into(),
+        "   05 SQLERRP PIC X(8).".into(),
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.".into(),
+        "   05 SQLWARN PIC X(8).".into(),
+        "   05 SQLEXT PIC X(8).".into(),
+        "01 USR PIC X(10) VALUE \"COBALTITE\".".into(),
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".".into(),
+        format!("01 S PIC X(40) VALUE \"{at}\"."),
+        "01 DBN PIC X(10) VALUE \"DB2\".".into(),
+        "01 U PIC X(12).".into(),
+        "01 SHOWN PIC -(8)9.".into(),
+        "PROCEDURE DIVISION.".into(),
+        "    EXEC SQL DECLARE DB1 DATABASE END-EXEC.".into(),
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD AT DB1".into(),
+        "      USING :S END-EXEC.".into(),
+        "    PERFORM SHOW-CODE.".into(),
+        "    EXEC SQL AT DB1 SELECT USER INTO :U FROM DUAL END-EXEC.".into(),
+        "    DISPLAY \"DB1 \" U.".into(),
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD AT :DBN".into(),
+        "      USING :S END-EXEC.".into(),
+        "    PERFORM SHOW-CODE.".into(),
+        "    EXEC SQL AT :DBN SELECT USER INTO :U FROM DUAL END-EXEC.".into(),
+        "    DISPLAY \"DB2 \" U.".into(),
+        "    EXEC SQL SELECT USER INTO :U FROM DUAL END-EXEC.".into(),
+        "    PERFORM SHOW-CODE.".into(),
+        "    EXEC SQL AT DB1 COMMIT WORK RELEASE END-EXEC.".into(),
+        "    EXEC SQL AT :DBN COMMIT WORK RELEASE END-EXEC.".into(),
+        "    PERFORM SHOW-CODE.".into(),
+        "    STOP RUN.".into(),
+        "SHOW-CODE.".into(),
+        "    MOVE SQLCODE TO SHOWN.".into(),
+        "    DISPLAY \"SQLCODE\" SHOWN.".into(),
+        "    IF SQLERRML > 0".into(),
+        "      DISPLAY SQLERRMC(1:SQLERRML)".into(),
+        "    END-IF.".into(),
+    ];
+    let text: String = lines.iter().map(|l| format!("       {l}\n")).collect();
+    assert!(text.lines().all(|l| l.len() <= 72), "{text}");
+    let source = work.join("t0558.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let code = |n: i32| format!("SQLCODE{n:>9}\n");
+    let expected = [code(0), "DB1 COBALTITE   \n".into(), code(0), "DB2 COBALTITE   \n".into(), code(-1012), "ORA-01012: not logged on\n".into(), code(0)].concat();
+    let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap();
+    assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "run");
+    let java = java_one_logged("t0558", &source, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "in Java");
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// T0552, with the database: a FETCH of a cursor which CLOSE closed is the point USQ077, as a program cannot fetch from a
 /// closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10) but no page says what the statement gives: refused by
 /// default before anything is sent or shown, in `run` and in Java (JDBC) alike. With `unguaranteed` the FETCH ends with

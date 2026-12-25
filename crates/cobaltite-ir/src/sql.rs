@@ -209,7 +209,7 @@ fn statement(exec: &Rc<Tree>) -> Result<Rc<Tree>> {
 }
 
 /// What in a statement is only of OpenESQL, which the grammar takes (埋め込み SQL 文 of Visual
-/// COBOL 11.0): its own statements, AT after FOR, FOR where neither Pro*COBOL nor Db2 has it,
+/// COBOL 11.0): its own statements, AT after FOR (not that of CONNECT), FOR where neither Pro*COBOL nor Db2 has it,
 /// the result and the named or directed parameters of CALL, the settings of SET, what SET of a
 /// host variable tells, the prompt and the connection string of CONNECT, and DESCRIBE CURSOR.
 fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
@@ -232,7 +232,11 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
     }
     let clause = |what: &str| Some(what.to_string());
     match () {
-        _ if s.has_child("atDatabase") => clause("AT after FOR"),
+        // AT within CONNECT, after the user and the password, is of Pro*COBOL too: `CONNECT { :user IDENTIFIED BY
+        // :password | :user_password } [AT { db_name | :host_variable }] [USING :connect_string]` (Pro*COBOL
+        // Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, E-12). Only the AT of another statement, which
+        // OpenESQL has after FOR, is in the statement; that of Pro*COBOL is before it (`at_of`).
+        _ if s.has_child("atDatabase") && name != "connectStatement" => clause("AT after FOR"),
         _ if s.has_child("arrayRows") && ["selectStatement", "callStatement", "executeImmediateStatement"].contains(&name) => clause("FOR before SELECT, CALL or EXECUTE IMMEDIATE"),
         _ if s.has_child("callResult") => clause("the result of CALL before it"),
         _ if s.children_named("callArgument").iter().any(|a| a.has_child("argumentKeyword") || a.has_child("argumentMode")) => {
@@ -597,6 +601,12 @@ impl Lowerer<'_> {
         }
         if s.is_node_named("openStatement") && self.oracle.is_none() && s.has_child("openInto") {
             return order("only Pro*COBOL has INTO in OPEN", "10-18");
+        }
+        // CONNECT has AT before it or after the user and the password (3-4; 19c, E.9 CONNECT, GUID-8E024106), not both:
+        // the run time would connect at the first and pass over the other.
+        if s.is_node_named("connectStatement") && s.has_child("atDatabase") && at_of(&s).is_some() {
+            let why = "as CONNECT has AT either before it or after the user and the password, not both (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, 3-4, E-12)";
+            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
         }
         if let Some(what) = of_open_esql(&s).filter(|_| self.open_esql.is_none()) {
             return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, which needs sql = \"openesql\" (--sql openesql) or its SQL directive", text_of(&s)));

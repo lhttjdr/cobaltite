@@ -6293,6 +6293,38 @@ fn what_is_only_of_open_esql_is_refused() {
     of("WHENEVER SQLERROR PERFORM P", "PERFORM without DO in WHENEVER");
 }
 
+/// CONNECT with AT after the user and the password, by a database name and by a host variable, and USING:
+/// `CONNECT { :user IDENTIFIED BY :password | :user_password } [AT { db_name | :host_variable }] [USING
+/// :connect_string]` is of Pro*COBOL (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, E-12,
+/// 3-4), not the AT after FOR of OpenESQL (`what_is_only_of_open_esql_is_refused`): it runs, and the statements at
+/// that database after it are at the connection it made (T0558).
+#[test]
+fn connect_at_a_database_using_guid_8e024106() {
+    let toml = "other-sql = { sqlcode = 0 }\n";
+    let procedure = "MOVE 'SCOTT' TO NAME. MOVE 'DB2' TO Q. SQL{DECLARE DB1 DATABASE}
+        SQL{CONNECT :NAME IDENTIFIED BY :NAME AT DB1 USING :NAME} DISPLAY SQLCODE.
+        SQL{CONNECT :NAME IDENTIFIED BY :NAME AT :Q USING :NAME} DISPLAY SQLCODE.
+        SQL{AT DB1 UPDATE T SET A = 1} DISPLAY SQLCODE. SQL{AT :Q UPDATE T SET A = 1} DISPLAY SQLCODE.";
+    let (out, result, d) = outcome_for(toml, &source(procedure), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n".repeat(4).as_str(), Ok(0)), "{procedure}");
+    let texts: Vec<&str> = d.statements().iter().map(|s| s.text.as_str()).collect();
+    assert!(texts.contains(&"CONNECT :NAME IDENTIFIED BY :NAME AT DB1 USING :NAME") && texts.contains(&"CONNECT :NAME IDENTIFIED BY :NAME AT :Q USING :NAME"), "{texts:?}");
+}
+
+/// CONNECT has AT before it or after the user and the password (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT,
+/// GUID-8E024106; 10.2, 3-4, E-12), not both: refused before the program runs, as Pro*COBOL and as the default.
+#[test]
+fn connect_with_two_ats_is_refused_guid_8e024106() {
+    let statement = "CONNECT :NAME IDENTIFIED BY :NAME AT DB2 USING :NAME";
+    let why = "as CONNECT has AT either before it or after the user and the password, not both (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, 3-4, E-12)";
+    let expected = format!("not supported: {statement}, {why}");
+    let procedure = format!("DISPLAY 'BEFORE'. SQL{{DECLARE DB1 DATABASE}} SQL{{DECLARE DB2 DATABASE}} SQL{{AT DB1 {statement}}} DISPLAY SQLCODE.");
+    // The lowering refuses it, which `run`, compiled programs and Java share: nothing runs or is shown.
+    let errors = lowered_for(&source(&procedure), true).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(&expected)), "{errors:?}");
+    refused(&procedure, &expected);
+}
+
 /// That of OpenESQL, without its values (SQLCA データ構造体, HRDBRHESQL15 of Visual COBOL 11.0).
 const OPEN_ESQL_SQLCA: &str = "01 SQLCA. 05 SQLCAID PIC X(8). 05 SQLCABC PIC S9(9) COMP-5. 05 SQLCODE PIC S9(9) COMP-5.
     05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70). 05 SQLERRP PIC X(8). 05 SQLERRD PIC S9(9) COMP-5 OCCURS 6.
