@@ -145,8 +145,8 @@ impl<'a> Machine<'a> {
     }
 
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out (see
-    /// `assigned_os_path`).
-    pub(crate) fn located(&self, file: &File) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
+    /// `assigned_os_path`); `creating`: as OPEN OUTPUT makes it, which takes the first path of a list (`files::Search`).
+    pub(crate) fn located(&self, file: &File, creating: bool) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
         let bytes = self.characters(&file.assigned, 1)?;
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
@@ -187,7 +187,7 @@ impl<'a> Machine<'a> {
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
         let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
-        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &names);
+        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             return Err(Problem::Text(why));
         }
@@ -201,8 +201,8 @@ impl<'a> Machine<'a> {
 
     /// Where the file is, for messages: the name it is assigned to if that cannot be found out. A path of the system
     /// is shown in the characters of the encoding of the source.
-    pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
-        match self.located(file)? {
+    pub(crate) fn path(&self, file: &File, creating: bool) -> Result1<PathBuf> {
+        match self.located(file, creating)? {
             Ok(Ok(path)) => Ok(self.shown_path(path)),
             _ => {
                 let name = self.characters(&file.assigned, 1)?;
@@ -260,13 +260,13 @@ impl<'a> Machine<'a> {
         }
         let stops = file.status.is_none() || connection::stops_despite_status(status, file.rm_file_errors);
         if stops && done.is_open && self.declared.is_none() {
-            return Err(Problem::Text(files::failed_text(what, &file.name, &self.path(file)?, status)));
+            return Err(Problem::Text(files::failed_text(what, &file.name, &self.path(file, mode == Some(OpenMode::Output))?, status)));
         }
         Ok(())
     }
 
     pub(crate) fn open(&mut self, id: FileId, mode: OpenMode, no_rewind: bool) -> Result1<()> {
-        let path = self.located(&self.programs[self.current.program].files[id])?;
+        let path = self.located(&self.programs[self.current.program].files[id], mode == OpenMode::Output)?;
         self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
         let mut status = match path {
             Ok(Ok(path)) => self.home(id).connection.open(&path, mode),
@@ -447,8 +447,10 @@ impl<'a> Machine<'a> {
         if status == files::OK {
             return Ok(());
         }
+        // The file of a path list which OPEN OUTPUT made (`files::Search`).
+        let creating = self.home(id).connection.mode == Some(OpenMode::Output);
         let file = &self.programs[self.current.program].files[id];
-        Err(Problem::Text(files::failed_text("printing a report to", &file.name, &self.path(file)?, status)))
+        Err(Problem::Text(files::failed_text("printing a report to", &file.name, &self.path(file, creating)?, status)))
     }
 
     /// What is written. `None` if the length given for it is not valid.

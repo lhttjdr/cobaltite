@@ -1326,13 +1326,13 @@ class CobolFile {
 
     /** Which procedure of filename mapping a version of Micro Focus has, as `MappingVersion` of cobaltite-runtime. */
     enum MappingVersion {
-        EveryElement, NetExpress, ServerExpress, Level11, Level12, ServerExpress40Sp1, ObjectCobol, Older;
+        EveryElement, ReservedCobdata, NetExpress, ServerExpress, Level11, Level12, ServerExpress40Sp1, ObjectCobol, Older;
 
         Procedure[] procedures(boolean windows) {
             Procedure[] net = {Procedure.FIRST, Procedure.FIRST_UPPER};
             Procedure[] server = {Procedure.PERIODS, Procedure.PERIODS_UPPER};
             return switch (this) {
-                case EveryElement -> new Procedure[] {Procedure.EVERY};
+                case EveryElement, ReservedCobdata -> new Procedure[] {Procedure.EVERY};
                 case NetExpress -> net;
                 case ServerExpress -> server;
                 case Level11 -> windows ? net : server;
@@ -1374,6 +1374,125 @@ class CobolFile {
     /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
     private static final String HOW_TO_SET =
             "set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
+
+    /**
+     * As `reserved_cobdata` of cobaltite-runtime: COBDATA on Windows in Enterprise Developer 2.1 to 2.2 Update 2, where it
+     * is reserved for the system (HRENRHENVV01 of those versions), is refused while it is set.
+     */
+    private void reservedCobdata() {
+        if (mappingVersion != MappingVersion.ReservedCobdata || Boolean.FALSE.equals(onWindows) || setVariable("COBDATA") == null) {
+            return;
+        }
+        String unknown = onWindows == null ? ", and the platform is not known: " + HOW_TO_SET : "";
+        throw new IllegalStateException("not supported: the file " + literalName() + ", as COBDATA is set, which on Windows \"システムで使用するために"
+                + "予約されています\" in Enterprise Developer 2.1 to 2.2 Update 2 (HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2), and no"
+                + " page tells what it does then; levels 16 to 18 may be one of those (name the product, as MF:2.3)" + unknown);
+    }
+
+    /**
+     * What the mapping of a name gives, as `Mapped` of cobaltite-runtime: its path, or a path for each of several in an
+     * environment variable (BKFHFHNAMES009); `unlisted`, where that list ends with an empty entry, the name without the
+     * element which it maps, or null.
+     */
+    record Mapped(java.util.List<String> paths, String unlisted) {
+        static Mapped one(String path) {
+            return new Mapped(java.util.List.of(path), null);
+        }
+
+        boolean isList() {
+            return paths.size() > 1 || unlisted != null;
+        }
+
+        String shown() {
+            return String.join(";", paths);
+        }
+    }
+
+    /** As `is_present` of cobaltite-runtime: only "file not found" moves on to the next path of a list (BKFHFHNAMES009). */
+    private static boolean isPresent(String path) {
+        try {
+            Files.readAttributes(Path.of(path), java.nio.file.attribute.BasicFileAttributes.class);
+            return true;
+        } catch (NoSuchFileException e) {
+            return false;
+        } catch (IOException | java.nio.file.InvalidPathException e) {
+            return true;
+        }
+    }
+
+    /**
+     * As `listed_path` of cobaltite-runtime: the first path where the file is, else the first; for OPEN OUTPUT the first
+     * (BKFHFHNAMES009). SEARCHONCREATE=ON of the file handler configuration file looks for it first then (HRFLRHEXFH29),
+     * but Java does not read that file: where it would give another path, and there is such a file, it is refused.
+     */
+    private String listedPath(Mapped mapped) {
+        String refused = "not supported: the file " + literalName() + ", ";
+        String paths = mapped.shown();
+        if (setVariable("COBDATA") != null) {
+            if (cobdataSubpaths) {
+                throw new IllegalStateException(refused + "whose environment variable has several paths, " + paths + ", while COBDATA is set and the"
+                        + " program is compiled with DIALECT\"ACU\", which looks for a sub-path in the locations of COBDATA too: the pages do not"
+                        + " tell whether COBDATA applies to the paths of a list (BKFHFHNAMES009, HRENRHENVV01)");
+            }
+            for (String path : mapped.paths()) {
+                boolean separated = onWindows == null ? path.contains("\\") || path.contains("/") : path.contains(onWindows ? "\\" : "/");
+                if (!separated) {
+                    throw new IllegalStateException(refused + "whose environment variable has several paths, " + paths + ", of which " + path
+                            + " has no separator, while COBDATA is set: the pages do not tell whether COBDATA applies to the paths of a list"
+                            + " (BKFHFHNAMES009, HRENRHENVV01)");
+                }
+            }
+        }
+        String first = mapped.paths().get(0);
+        String there = null;
+        for (String path : mapped.paths()) {
+            if (isPresent(path)) {
+                there = path;
+                break;
+            }
+        }
+        if (mode == OpenMode.OUTPUT) {
+            String handler = handlerFile();
+            if (there != null && !there.equals(first) && handler != null) {
+                throw new IllegalStateException("not supported in Java: the file " + literalName() + ", opened OUTPUT, whose environment variable has"
+                        + " several paths, " + paths + ": it is made in the first unless SEARCHONCREATE is ON (BKFHFHNAMES009, HRFLRHEXFH29), and"
+                        + " is in " + there + ", but Java does not read the file handler configuration file " + handler + ", which tells it");
+            }
+            return first;
+        }
+        if (there != null) {
+            return there;
+        }
+        if (mapped.unlisted() != null && isPresent(mapped.unlisted())) {
+            throw new IllegalStateException(refused + "which is in none of the paths " + paths + ", but is " + mapped.unlisted() + ": the list ends"
+                    + " with an empty entry, as \"dd_dir=/a/b;/c/d;\" does, and the page does not tell whether it stands for the current directory"
+                    + " (BKFHFHNAMES009)");
+        }
+        return first;
+    }
+
+    /**
+     * The file handler configuration file which `cobaltite run` would read (`handler::file` of cobaltite-runtime), if one
+     * is there: that of EXTFH, `extfh.cfg` in the current folder, or the one in the folder etc of COBDIR.
+     */
+    private static String handlerFile() {
+        java.util.List<String> files = new java.util.ArrayList<>();
+        String named = System.getenv("EXTFH");
+        if (named != null && !named.isEmpty()) {
+            files.add(named);
+        }
+        files.add("extfh.cfg");
+        String cobdir = System.getenv("COBDIR");
+        if (cobdir != null && !cobdir.isEmpty()) {
+            files.add(Path.of(cobdir, "etc", "extfh.cfg").toString());
+        }
+        for (String file : files) {
+            if (Files.exists(Path.of(file))) {
+                return file;
+            }
+        }
+        return null;
+    }
 
     /** As `with_cobdata` of cobaltite-runtime: COBDATA (HRENRHENVV01; cyaenv of Server Express 4.0 SP2). */
     private String withCobdata(String mapped) {
@@ -1445,20 +1564,26 @@ class CobolFile {
         return assigned;
     }
 
-    /** As `micro_focus_path` of cobaltite-runtime. */
-    private String microFocusPlace() {
+    /** As `micro_focus_mapped_path` of cobaltite-runtime. */
+    private Mapped microFocusMappedPlace() {
         String name = literalName();
         if (onWindows != null) {
             return microFocusMapped(name, onWindows ? '\\' : '/');
         }
-        String windows = microFocusMapped(name, '\\');
-        String unix = microFocusMapped(name, '/');
+        Mapped windows = microFocusMapped(name, '\\');
+        Mapped unix = microFocusMapped(name, '/');
         if (!windows.equals(unix)) {
-            throw new IllegalStateException("not supported: the file " + assigned + ", which is " + windows + " on Windows and " + unix
+            throw new IllegalStateException("not supported: the file " + assigned + ", which is " + windows.shown() + " on Windows and " + unix.shown()
                     + " on UNIX, as the separator of the elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the"
                     + " platform is not known: " + HOW_TO_SET);
         }
         return windows;
+    }
+
+    /** The path of the mapping, chosen from a list if it is one (`listed_path` of cobaltite-runtime). */
+    private String microFocusPlace() {
+        Mapped mapped = microFocusMappedPlace();
+        return mapped.isList() ? listedPath(mapped) : mapped.paths().get(0);
     }
 
     /**
@@ -1566,18 +1691,51 @@ class CobolFile {
     }
 
     /** As `by` in `micro_focus_mapped_path` of cobaltite-runtime: the procedures of the version, which have to agree. */
-    private String microFocusMapped(String name, char separator) {
+    private Mapped microFocusMapped(String name, char separator) {
         Procedure[] procedures = mappingVersion.procedures(separator == '\\');
-        String path = mappedBy(name, separator, procedures[0]);
+        Mapped path = mappedBy(name, separator, procedures[0]);
         for (int i = 1; i < procedures.length; i++) {
-            String elsewhere = mappedBy(name, separator, procedures[i]);
+            Mapped elsewhere = mappedBy(name, separator, procedures[i]);
             if (!elsewhere.equals(path)) {
-                throw new IllegalStateException("not supported: the file " + name + ", which is " + path + " by " + procedures[0].told()
-                        + " and " + elsewhere + " by " + procedures[i].told() + ", and " + mappingVersion.told()
+                throw new IllegalStateException("not supported: the file " + name + ", which is " + path.shown() + " by " + procedures[0].told()
+                        + " and " + elsewhere.shown() + " by " + procedures[i].told() + ", and " + mappingVersion.told()
                         + " does not tell which of them the run has");
             }
         }
         return path;
+    }
+
+    /**
+     * As `listed_values` of cobaltite-runtime: the paths of a value, apart by `;` (BKFHFHNAMES009), and whether it ends
+     * with an empty entry, which is left out; an empty entry before the last and a library (BKFHFHNAMES010) are refused.
+     */
+    private static java.util.List<String> listedValues(String name, String element, String value, boolean[] trailing) {
+        String refused = "not supported: the file " + name + ", ";
+        if (value.startsWith("<") || value.startsWith(">") || value.startsWith("|")) {
+            throw new IllegalStateException(refused + "whose environment variable for " + element + " sets up a pipe, " + value + " (BKFHFHNAMES012)");
+        }
+        trailing[0] = false;
+        if (!value.contains(";")) {
+            return java.util.List.of(value);
+        }
+        java.util.List<String> entries = new java.util.ArrayList<>(java.util.Arrays.asList(value.split(";", -1)));
+        if (entries.get(entries.size() - 1).isEmpty()) {
+            entries.remove(entries.size() - 1);
+            trailing[0] = true;
+        }
+        for (String entry : entries) {
+            if (entry.isEmpty()) {
+                throw new IllegalStateException(refused + "whose environment variable for " + element + " has several paths, " + value + ", with an"
+                        + " empty one before the last, of which the page does not tell (BKFHFHNAMES009)");
+            }
+        }
+        for (String entry : entries) {
+            if (entry.toLowerCase(java.util.Locale.ROOT).contains(".lbr")) {
+                throw new IllegalStateException(refused + "whose environment variable for " + element + " has several paths, " + value + ", with the"
+                        + " library " + entry + " (BKFHFHNAMES010), which is not done here");
+            }
+        }
+        return entries;
     }
 
     /** As `mapping_value` of cobaltite-runtime. */
@@ -1634,23 +1792,28 @@ class CobolFile {
     }
 
     /** As `mapped_by` of cobaltite-runtime. */
-    private String mappedBy(String name, char separator, Procedure procedure) {
+    private Mapped mappedBy(String name, char separator, Procedure procedure) {
         if (procedure.objectCobol()) {
-            return objectCobolMapped(name, separator);
+            return Mapped.one(objectCobolMapped(name, separator));
         }
         String refused = "not supported: the file " + name + ", ";
         if (name.startsWith("$$")) {
             throw new IllegalStateException(refused + "whose name tells a Fileshare server with $$ (BKFHFHNAMEU002), which is not there");
         }
         String[] elements = name.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1);
-        StringBuilder path = new StringBuilder();
+        // As in cobaltite-runtime: the paths so far, the element with a list, and the name without it.
+        java.util.List<StringBuilder> paths = new java.util.ArrayList<>(java.util.List.of(new StringBuilder()));
+        String listed = null;
+        StringBuilder unlisted = null;
         for (int i = 0; i < elements.length; i++) {
             String element = elements[i];
             boolean isLast = i + 1 == elements.length;
+            String after = isLast ? "" : String.valueOf(separator);
             if (i > 0 && !procedure.everyElement()) {
-                path.append(asGiven(element));
-                if (!isLast) {
-                    path.append(separator);
+                String part = asGiven(element) + after;
+                paths.forEach(p -> p.append(part));
+                if (unlisted != null) {
+                    unlisted.append(part);
                 }
                 continue;
             }
@@ -1667,25 +1830,41 @@ class CobolFile {
                     value = setVariable(variable);
                 }
             }
-            String part;
             if (value != null) {
-                part = mappingValue(name, bare, value);
-            } else if (dollar && elements.length > 1 && isLast) {
-                throw new IllegalStateException(refused + "whose last element " + element + " has $ and is not mapped: BKFHFHNAMEU002 leaves it out"
-                        + " \"together with the first slash\", but there is none after it");
-            } else if (dollar && elements.length > 1) {
-                part = null;
+                boolean[] trailing = {false};
+                java.util.List<String> entries = listedValues(name, bare, value, trailing);
+                if (entries.size() == 1 && !trailing[0]) {
+                    String part = entries.get(0) + after;
+                    paths.forEach(p -> p.append(part));
+                    if (unlisted != null) {
+                        unlisted.append(part);
+                    }
+                    continue;
+                }
+                if (listed != null) {
+                    throw new IllegalStateException(refused + "whose environment variables for " + listed + " and " + element + " both have several"
+                            + " paths: the page tells of a list for one element (BKFHFHNAMES009)");
+                }
+                listed = element;
+                String before = paths.get(0).toString();
+                if (trailing[0] && !isLast) {
+                    unlisted = new StringBuilder(before);
+                }
+                paths.clear();
+                for (String entry : entries) {
+                    paths.add(new StringBuilder(before + entry + after));
+                }
+            } else if (dollar && !isLast) {
+                // Left out with the separator after it; the last element stays, as "$file1" alone does (HHFLCHNAME06).
             } else {
-                part = asGiven(element);
-            }
-            if (part != null) {
-                path.append(part);
-                if (!isLast) {
-                    path.append(separator);
+                String part = asGiven(element) + after;
+                paths.forEach(p -> p.append(part));
+                if (unlisted != null) {
+                    unlisted.append(part);
                 }
             }
         }
-        return path.toString();
+        return new Mapped(paths.stream().map(StringBuilder::toString).toList(), unlisted == null ? null : unlisted.toString());
     }
 
     /** As `assigned_path` of cobaltite-runtime. */
@@ -1698,7 +1877,11 @@ class CobolFile {
             return at;
         }
         if (microFocus) {
-            return withCobdata(microFocusPlace());
+            // As `later_path` of cobaltite-runtime: a path of a list, to which COBDATA does not apply here.
+            Mapped mapped = microFocusMappedPlace();
+            String path = mapped.isList() ? listedPath(mapped) : mapped.paths().get(0);
+            reservedCobdata();
+            return mapped.isList() ? path : withCobdata(path);
         }
         if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=' || c == 0)) {
             String path = setVariable("DD_" + assigned);

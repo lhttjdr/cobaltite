@@ -1589,7 +1589,8 @@ mod tests {
         assert_eq!(on("/tmp/x", unix), Ok("/tmp/x".into()));
         assert_eq!(on("$none/x", unix), Ok("x".into()));
         assert_eq!(on("$file9", unix), Ok("$file9".into()));
-        assert!(matches!(on("x/$none", unix), Err(Unlocated::Refused(_))));
+        // The last element has no separator after it, so it stays as $file1 alone does (BKFHFHNAMEU002, HHFLCHNAME06).
+        assert_eq!(on("x/$none", unix), Ok("x/$none".into()));
         // dd_, then DD_, then the name only for EXTERNAL.
         assert_eq!(on("F", unix), Ok("small".into()));
         assert_eq!(on("G", unix), Ok("large".into()));
@@ -1604,9 +1605,9 @@ mod tests {
         assert_eq!(on("file2", unknown), Ok("d2".into()));
         assert_eq!(on("x/y", unknown), Ok("x/y".into()));
         assert!(matches!(on("dir/file1", unknown), Err(Unlocated::Refused(r)) if r.contains("platform is not known") && r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
-        // Fileshare, several paths and pipes are not there.
+        // Fileshare and pipes are not there; of several paths, the first, where the file is in none (BKFHFHNAMES009).
         assert!(matches!(on("$$server/x", unix), Err(Unlocated::Refused(r)) if r.contains("Fileshare")));
-        assert!(matches!(on("many", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES009")));
+        assert_eq!(on("many", unix), Ok("a".into()));
         assert!(matches!(on("pipe", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES012")));
         // A name in quotes is what is in them, two of them being one (filename_quote_char, HRRTRHRTCF11, which names
         // no platform; Example 2 of BKFHFHNAMES005).
@@ -1691,7 +1692,7 @@ mod tests {
         let windows = Some(true);
         let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
         let at = |name: &str, external, c: &crate::configuration::Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
-            micro_focus_path_on(name, external, windows, false, MappingVersion::EveryElement, false, c, &|ch: char| ch.to_string(), found, &files, &readable)
+            micro_focus_path_on(name, external, windows, false, MappingVersion::EveryElement, false, c, &|ch: char| ch.to_string(), found, &files, &readable, &Search { searched: true, present: &|_: &std::path::Path| false })
         };
         let none = env(&[]);
         assert_eq!(at("bigdata", true, &mapper, &none), Ok("c:\\big\\bigdata.dat".into()));
@@ -1727,7 +1728,7 @@ mod tests {
         };
         let readable2 = |p: &std::path::Path| files2(p).is_some();
         let at2 = |name: &str, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
-            micro_focus_path_on(name, true, windows, false, MappingVersion::EveryElement, false, &mapper, &|ch: char| ch.to_string(), found, &files2, &readable2)
+            micro_focus_path_on(name, true, windows, false, MappingVersion::EveryElement, false, &mapper, &|ch: char| ch.to_string(), found, &files2, &readable2, &Search { searched: true, present: &|_: &std::path::Path| false })
         };
         // The first mfextmap.dat along the paths is the one used.
         assert_eq!(at2("one", &env(&[("COBDIR", "c1;c2")])), Ok("c:\\one.dat".into()));
@@ -1768,36 +1769,36 @@ mod tests {
         // dd_日本.
         let dd = values(vec![(join(&[b"dd_", &japan]), path_bytes(&japan_dir))]);
         let name = join(&[&japan, b"/", &data]);
-        assert_eq!(assigned_os_path_on(&name, mapping, &dd, &names, &plain), Ok(japan_dir.join(os(&data))));
+        assert_eq!(assigned_os_path_on(&name, mapping, &dd, &names, &plain, true), Ok(japan_dir.join(os(&data))));
         // COBDATA: the first folder does not have the file, the second does.
         std::fs::write(japan_dir.join(os(&data)), b"x").unwrap();
         std::fs::write(japan_dir.join(os(&table)), b"x").unwrap();
         let cobdata = values(vec![(b"COBDATA".to_vec(), join(&[&path_bytes(&dir.join("a")), b":", &path_bytes(&japan_dir)]))]);
-        assert_eq!(assigned_os_path_on(&data, mapping, &cobdata, &names, &plain), Ok(japan_dir.join(os(&data))));
-        assert_eq!(assigned_os_path_on(&table, mapping, &cobdata, &names, &plain), Ok(japan_dir.join(os(&table))));
+        assert_eq!(assigned_os_path_on(&data, mapping, &cobdata, &names, &plain, true), Ok(japan_dir.join(os(&data))));
+        assert_eq!(assigned_os_path_on(&table, mapping, &cobdata, &names, &plain, true), Ok(japan_dir.join(os(&table))));
         // MFEXTMAP in the folder 日本, whose mfextmap.dat maps 帳票 to a path of Shift_JIS bytes; the same value in the
         // environment is no conflict, another one is, and the message has the name in its characters.
         let target = join(&[&path_bytes(&japan_dir), b"/", &data]);
         let (a, di) = (sjis("ア"), sjis("ヂ"));
         std::fs::write(japan_dir.join("mfextmap.dat"), join(&[&ledger, b" ", &target, b"\n", &a, b" /a\n"])).unwrap();
         let mfextmap = values(vec![(b"MFEXTMAP".to_vec(), path_bytes(&japan_dir))]);
-        assert_eq!(assigned_os_path_on(&ledger, mapping, &mfextmap, &names, &mapper), Ok(os(&target).into()));
+        assert_eq!(assigned_os_path_on(&ledger, mapping, &mfextmap, &names, &mapper, true), Ok(os(&target).into()));
         let same = values(vec![(b"MFEXTMAP".to_vec(), path_bytes(&japan_dir)), (ledger.clone(), target.clone())]);
-        assert_eq!(assigned_os_path_on(&ledger, mapping, &same, &names, &mapper), Ok(os(&target).into()));
+        assert_eq!(assigned_os_path_on(&ledger, mapping, &same, &names, &mapper, true), Ok(os(&target).into()));
         let other = values(vec![(b"MFEXTMAP".to_vec(), path_bytes(&japan_dir)), (ledger.clone(), b"/elsewhere".to_vec())]);
-        let refused = assigned_os_path_on(&ledger, mapping, &other, &names, &mapper);
+        let refused = assigned_os_path_on(&ledger, mapping, &other, &names, &mapper, true);
         assert!(matches!(&refused, Err(Unlocated::Refused(r)) if r.contains("as 帳票 is ") && r.contains("/日本/データ.txt in mfextmap.dat")), "{refused:?}");
         // ア is mapped, ヂ is another name, which is not in mfextmap.dat in other letters.
-        assert_eq!(assigned_os_path_on(&a, mapping, &mfextmap, &names, &mapper), Ok("/a".into()));
-        assert_eq!(assigned_os_path_on(&di, mapping, &mfextmap, &names, &mapper), Ok(os(&di).into()));
+        assert_eq!(assigned_os_path_on(&a, mapping, &mfextmap, &names, &mapper, true), Ok("/a".into()));
+        assert_eq!(assigned_os_path_on(&di, mapping, &mfextmap, &names, &mapper, true), Ok(os(&di).into()));
         // ^ escapes the space after データ, but the ^ of its タ is no escape; | quotes ポ, whose second byte is |.
         let escaping = crate::configuration::Configuration { escape: Some('^'), ..Default::default() };
         let by_name = Mapping::MicroFocus { external: false, windows: Some(false), item: true, version: MappingVersion::EveryElement, subpaths: false };
         let named = join(&[&sjis("データ"), b"^ x"]);
-        assert_eq!(assigned_os_path_on(&named, by_name, &values(vec![]), &names, &escaping), Ok(os(&join(&[&sjis("データ"), b" x"])).into()));
+        assert_eq!(assigned_os_path_on(&named, by_name, &values(vec![]), &names, &escaping, true), Ok(os(&join(&[&sjis("データ"), b" x"])).into()));
         let quoting = crate::configuration::Configuration { quote: '|', ..Default::default() };
         let quoted = join(&[b"|", &sjis("ポ"), b" x|"]);
-        assert_eq!(assigned_os_path_on(&quoted, by_name, &values(vec![]), &names, &quoting), Ok(os(&join(&[&sjis("ポ"), b" x"])).into()));
+        assert_eq!(assigned_os_path_on(&quoted, by_name, &values(vec![]), &names, &quoting, true), Ok(os(&join(&[&sjis("ポ"), b" x"])).into()));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1825,7 +1826,7 @@ mod tests {
         assert_eq!(V::of(Some("24")), V::EveryElement);
         let env = |more: &'static [(&'static str, &'static str)]| move |name: &str| more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into());
         let at = |name: &str, windows, external, version, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
-            micro_focus_mapped_path(name, external, Some(windows), version, found)
+            micro_focus_mapped_path(name, external, Some(windows), version, found).map(|m| std::path::PathBuf::from(m.shown()))
         };
         let both = env(&[("dd_A", "x"), ("dd_B", "y")]);
         // Every element, or the first only.
@@ -1859,6 +1860,72 @@ mod tests {
         assert!(matches!(at("K", false, false, V::ObjectCobol, &clash), Err(Unlocated::Refused(r)) if r.contains("both")));
     }
 
+    /// Levels 16 to 18, Enterprise Developer and Visual COBOL 2.1 to 2.3 Update 2, map every element (BKFHFHNAMEU002 of
+    /// Visual COBOL 2.3 Update 2), `dd_` before `DD_` (HRENRHENVV01 of 2.3 Update 2; mgfile of Server Express 4.0 SP2),
+    /// and keep an unmapped last `$x` (HHFLCHNAME06). Several paths apart by `;`, on UNIX too (複数パス, BKFHFHNAMES009):
+    /// the first where the file is, else the first; OPEN OUTPUT the first, unless SEARCHONCREATE is ON (HRFLRHEXFH29);
+    /// `:` is no separator then. COBDATA is reserved on Windows before 2.3 (HRENRHENVV01 of 2.1 to 2.2 Update 2).
+    #[test]
+    fn mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009() {
+        use MappingVersion as V;
+        for v in ["2.3", "2.3U1", "2.3U2"] {
+            assert_eq!(V::of(Some(v)), V::EveryElement, "{v}");
+        }
+        for v in ["2.1", "2.2", "2.2U1", "2.2U2", "16", "17", "18"] {
+            assert_eq!(V::of(Some(v)), V::ReservedCobdata, "{v}");
+        }
+        for v in [V::EveryElement, V::ReservedCobdata] {
+            assert_eq!(v.procedures(true), &[Procedure::EVERY]);
+            assert_eq!(v.procedures(false), &[Procedure::EVERY]);
+        }
+        let env = |more: &'static [(&'static str, &'static str)]| move |name: &str| more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into());
+        let there = |p: &std::path::Path| matches!(p.to_str(), Some("/b/f" | "c:\\b\\f" | "f"));
+        let c = crate::configuration::Configuration::default();
+        let none = |_: &std::path::Path| None;
+        let mapped = |name: &str, windows: bool, version, subpaths, searched, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
+            micro_focus_path_on(name, false, Some(windows), false, version, subpaths, &c, &|ch: char| ch.to_string(), found, &none, &there, &Search { searched, present: &there })
+        };
+        let at = |name: &str, windows: bool, version, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| mapped(name, windows, version, false, true, found);
+        let refused = |r: Result<std::path::PathBuf, Unlocated>, part: &str| {
+            assert!(matches!(&r, Err(Unlocated::Refused(why)) if why.starts_with("not supported: the file ") && why.contains(part)), "{part}: {r:?}");
+        };
+        // A path list: the first path with the file; the first in none; the first for OPEN OUTPUT.
+        let list = env(&[("dd_D", "/a;/b;")]);
+        assert_eq!(at("D/f", false, V::EveryElement, &list), Ok("/b/f".into()));
+        assert_eq!(at("D/g", false, V::EveryElement, &list), Ok("/a/g".into()));
+        assert_eq!(mapped("D/f", false, V::EveryElement, false, false, &list), Ok("/a/f".into()));
+        assert_eq!(at("D/f", false, V::ReservedCobdata, &list), Ok("/b/f".into()));
+        // On Windows, with \; by the first element too (Net Express).
+        let on_windows = env(&[("dd_D", "c:\\a;c:\\b;")]);
+        assert_eq!(at("D\\f", true, V::EveryElement, &on_windows), Ok("c:\\b\\f".into()));
+        assert_eq!(at("D\\f", true, V::NetExpress, &on_windows), Ok("c:\\b\\f".into()));
+        assert_eq!(mapped("D\\f", true, V::EveryElement, false, false, &on_windows), Ok("c:\\a\\f".into()));
+        // `:` is a character of the path at 16 to 18 (only COBOL 3.2 has it for lists).
+        assert_eq!(at("C/f", false, V::ReservedCobdata, &env(&[("dd_C", "d:x")])), Ok("d:x/f".into()));
+        // dd_ before DD_; DD_ alone.
+        assert_eq!(at("E", false, V::EveryElement, &env(&[("dd_E", "/l"), ("DD_E", "/u")])), Ok("/l".into()));
+        assert_eq!(at("E", false, V::EveryElement, &env(&[("DD_E", "/u")])), Ok("/u".into()));
+        // An unmapped last $x stays.
+        assert_eq!(at("A/$X", false, V::EveryElement, &env(&[])), Ok("A/$X".into()));
+        // Refused: lists in two elements; an empty entry before the last; a trailing empty entry where the file is only
+        // at the name without the list; a library; COBDATA with a path without a separator, or with DIALECT"ACU".
+        refused(at("D/E/f", false, V::EveryElement, &env(&[("dd_D", "/a;/b"), ("dd_E", "x;y")])), "both have several paths");
+        refused(at("D/f", false, V::EveryElement, &env(&[("dd_D", "/a;;/b")])), "with an empty one before the last");
+        refused(at("D/f", false, V::EveryElement, &env(&[("dd_D", "/a;/c;")])), "the list ends with an empty entry");
+        assert_eq!(at("D/f", false, V::EveryElement, &env(&[("dd_D", "/a;/c")])), Ok("/a/f".into()));
+        refused(at("D/f", false, V::EveryElement, &env(&[("dd_D", "/a;/x/l.lbr")])), "BKFHFHNAMES010");
+        refused(at("F", false, V::EveryElement, &env(&[("dd_F", "a;b"), ("COBDATA", "/c")])), "of which a has no separator");
+        assert_eq!(at("D/f", false, V::EveryElement, &env(&[("dd_D", "/a;/b"), ("COBDATA", "/c")])), Ok("/b/f".into()));
+        refused(mapped("D/f", false, V::EveryElement, true, true, &env(&[("dd_D", "/a;/b"), ("COBDATA", "/c")])), "DIALECT\"ACU\"");
+        // COBDATA on Windows: reserved in 2.1 to 2.2 Update 2 and levels 16 to 18; used from 2.3 and on UNIX.
+        let cobdata = env(&[("COBDATA", "c:\\d")]);
+        refused(at("g", true, V::ReservedCobdata, &cobdata), "HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2");
+        assert_eq!(at("g", true, V::EveryElement, &cobdata), Ok("c:\\d\\g".into()));
+        assert_eq!(at("g", false, V::ReservedCobdata, &env(&[("COBDATA", "/d")])), Ok("/d/g".into()));
+        let unknown = reserved_cobdata("g", V::ReservedCobdata, None, &cobdata);
+        assert!(matches!(&unknown, Err(Unlocated::Refused(r)) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)), "{unknown:?}");
+    }
+
     /// The file-name mapping of COBOL 3.2, its own and not that of Object COBOL 4.1 (ch 11, p. 51 of the System
     /// Reference Vol 1, B2433-90044, Issue 2 April 1994: BB243390044.15145/51; COBDATA also App L, p. 72 of Vol 2,
     /// B2433-90046: BB243390046.15153/72; EXTERNAL also ch 13, p. 59: BB243390044.15145/59). Level 10 alone is 3.2 or
@@ -1877,7 +1944,7 @@ mod tests {
         let readable_of = |files: &'static [&'static str]| move |p: &Path| files.iter().any(|f| Path::new(f) == p);
         let on = |name: &str, external: bool, version: MappingVersion, env: Env, files: &'static [&'static str], c: &crate::configuration::Configuration| {
             let mapping = Mapping::MicroFocus { external, windows: Some(false), item: false, version, subpaths: false };
-            assigned_path_in(name, mapping, &in_env(env), c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files))
+            assigned_path_in(name, mapping, &in_env(env), c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: true, present: &readable_of(files) })
         };
         let at = |name: &str, env: Env| on(name, false, V::Cobol32, env, &[], &c);
         let ok = |p: &str| -> Result<PathBuf, Unlocated> { Ok(p.into()) };
@@ -1945,7 +2012,7 @@ mod tests {
         // UNIX only.
         let elsewhere = |windows| {
             let mapping = Mapping::MicroFocus { external: false, windows, item: false, version: V::Cobol32, subpaths: false };
-            assigned_path_in("f", mapping, &in_env(&[]), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &|_: &Path| false)
+            assigned_path_in("f", mapping, &in_env(&[]), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &|_: &Path| false, &Search { searched: true, present: &|_: &Path| false })
         };
         refused(elsewhere(Some(true)), "that of UNIX");
         refused(elsewhere(None), cobaltite_rules::Platform::HOW_TO_SET);
@@ -2006,7 +2073,7 @@ mod tests {
         let found = |name: &str| (name == "dd_REPORT").then(|| ":CO:".into());
         let nothing = |_: &std::path::Path| None;
         let never = |_: &std::path::Path| false;
-        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, MappingVersion::EveryElement, false, c, &|ch: char| ch.to_string(), &found, &nothing, &never);
+        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, MappingVersion::EveryElement, false, c, &|ch: char| ch.to_string(), &found, &nothing, &never, &Search { searched: true, present: &never });
         assert_eq!(at("REPORT", &c), Err(Unlocated::Device(Device::Output)));
         assert_eq!(at("stderr", &c), Err(Unlocated::Device(Device::Error)));
         let off = crate::configuration::Configuration { device_names: false, ..Default::default() };
@@ -2266,7 +2333,7 @@ pub fn device_refused(name: &str, device: Device, organization: Organization, ke
 /// Where a file is: as the environment variables tell by [`Mapping`]. If there are none it has that name
 /// itself. For IBM it is [`NOT_ALLOCATED`] if the options are not valid, or are those of a data set of z/OS,
 /// which cannot be allocated here. The name, the variables and the path are text: see [`assigned_os_path`] for
-/// those of the system.
+/// those of the system. The file is one to be found, not one which OPEN OUTPUT makes (see [`Search`]).
 pub fn assigned_path(
     assigned: &str,
     mapping: Mapping,
@@ -2274,7 +2341,31 @@ pub fn assigned_path(
 ) -> Result<std::path::PathBuf, Unlocated> {
     let read = |p: &std::path::Path| std::fs::read_to_string(p).ok();
     let readable = |p: &std::path::Path| std::fs::File::open(p).is_ok();
-    assigned_path_in(assigned, mapping, &value, &crate::configuration::current(), &|ch: char| ch.to_string(), &read, &readable)
+    let search = Search { searched: true, present: &is_present };
+    assigned_path_in(assigned, mapping, &value, &crate::configuration::current(), &|ch: char| ch.to_string(), &read, &readable, &search)
+}
+
+/// Whether a file is at `path` as the search of a path list sees it: only "file not found" moves on to the next path
+/// ("最初のパスに対して「ファイルが見つからない」という状態が返されると、システムは次のファイルを検索します",
+/// BKFHFHNAMES009), so a file which cannot be looked at for another reason counts as there, and its OPEN fails.
+fn is_present(path: &std::path::Path) -> bool {
+    std::fs::metadata(path).map_or_else(|e| e.kind() != std::io::ErrorKind::NotFound, |_| true)
+}
+
+/// How the file of a path list (複数パス, BKFHFHNAMES009) is chosen: `searched`, the first path where `present` finds
+/// it, else the first path; or else the first path, for OPEN OUTPUT, which makes the file "定義されている最初のパス"
+/// unless SEARCHONCREATE is ON (HRFLRHEXFH29).
+pub struct Search<'a> {
+    pub searched: bool,
+    pub present: &'a dyn Fn(&std::path::Path) -> bool,
+}
+
+impl Search<'_> {
+    /// Whether the paths are searched for a file opened in `creating` (OPEN OUTPUT, or SORT GIVING, which writes it as
+    /// OPEN OUTPUT does), by the file handler configuration file which the run started with.
+    pub fn searched_for(creating: bool) -> bool {
+        !creating || crate::handler::current().search_on_create
+    }
 }
 
 /// What [`assigned_os_path`] needs to know of the names of the system, which the encoding in which the source is read
@@ -2296,31 +2387,36 @@ pub struct SystemNames<'a> {
 /// program has set, or one of the environment of the run. The path is of such bytes too, and so are the paths which
 /// are probed (COBDATA) and read (mfextmap.dat, whose contents are bytes as well): a path from the environment and a
 /// name of the program are joined as bytes. The mapping works on text with a character for each byte (see
-/// [`text_of`]), and makes the bytes again at each of these places, so no byte is changed or lost.
+/// [`text_of`]), and makes the bytes again at each of these places, so no byte is changed or lost. `creating`: the
+/// file is opened OUTPUT (see [`Search`]).
 pub fn assigned_os_path(
     assigned: &[u8],
     mapping: Mapping,
     value: &dyn Fn(&[u8]) -> Option<Vec<u8>>,
     names: &SystemNames,
+    creating: bool,
 ) -> Result<std::path::PathBuf, Unlocated> {
-    assigned_os_path_on(assigned, mapping, value, names, &crate::configuration::current())
+    assigned_os_path_on(assigned, mapping, value, names, &crate::configuration::current(), Search::searched_for(creating))
 }
 
-/// [`assigned_os_path`] with the configuration `c`.
+/// [`assigned_os_path`] with the configuration `c`, and the paths of a list `searched` (see [`Search`]).
 fn assigned_os_path_on(
     assigned: &[u8],
     mapping: Mapping,
     value: &dyn Fn(&[u8]) -> Option<Vec<u8>>,
     names: &SystemNames,
     c: &crate::configuration::Configuration,
+    searched: bool,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let text = |bytes: &[u8]| text_of(bytes, &(names.starts)(bytes));
     let os = |p: &std::path::Path| p.to_str().and_then(|t| os_path_of(bytes_of(t)));
     let found = |name: &str| value(&bytes_of(name)).map(|v| std::ffi::OsString::from(text(&v)));
     let read = |p: &std::path::Path| os(p).and_then(|p| std::fs::read(p).ok()).map(|b| text(&b));
     let readable = |p: &std::path::Path| os(p).is_some_and(|p| std::fs::File::open(p).is_ok());
+    let present = |p: &std::path::Path| os(p).is_some_and(|p| is_present(&p));
+    let search = Search { searched, present: &present };
     let configured = |ch: char| (names.bytes_of)(ch).map_or_else(|| ch.to_string(), |b| text(&b));
-    match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable) {
+    match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable, &search) {
         Ok(path) => os(&path).ok_or_else(|| {
             let shown = shown_bytes(&path.to_string_lossy(), names.shown);
             Unlocated::Refused(format!("not supported: the file {shown}, whose name is not UTF-8, which Windows needs"))
@@ -2387,7 +2483,8 @@ fn shown_bytes(text: &str, shown: &dyn Fn(&[u8]) -> String) -> String {
 }
 
 /// [`assigned_path`] with the configuration `c`, files read by `read`, and `readable` telling whether one is there
-/// to be read.
+/// to be read, and `search` choosing the path of a list.
+#[allow(clippy::too_many_arguments)]
 fn assigned_path_in(
     assigned: &str,
     mapping: Mapping,
@@ -2396,11 +2493,12 @@ fn assigned_path_in(
     configured: &dyn Fn(char) -> String,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
     readable: &dyn Fn(&std::path::Path) -> bool,
+    search: &Search,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let found = |name: &str| value(name).filter(|v| !v.is_empty());
     let allocated = match mapping {
         Mapping::MicroFocus { external, windows, item, version, subpaths } => {
-            return micro_focus_path_on(assigned, external, windows, item, version, subpaths, c, configured, &found, read, readable)
+            return micro_focus_path_on(assigned, external, windows, item, version, subpaths, c, configured, &found, read, readable, search)
         },
         Mapping::ByName => None,
         Mapping::Allocated(kind) => Some(kind),
@@ -2450,6 +2548,7 @@ fn micro_focus_path_on(
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
     readable: &dyn Fn(&std::path::Path) -> bool,
+    search: &Search,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
     let (quote, escape) = (configured(c.quote), c.escape.map(configured));
@@ -2458,10 +2557,10 @@ fn micro_focus_path_on(
         MappingVersion::Cobol32 => cobol32_path(name, external, windows, c, found, readable),
         MappingVersion::Level10 => {
             let of_32 = cobol32_path(name, external, windows, c, found, readable);
-            let of_41 = later_path(name, external, windows, MappingVersion::ObjectCobol, subpaths, c, found, read, readable);
+            let of_41 = later_path(name, external, windows, MappingVersion::ObjectCobol, subpaths, c, found, read, readable, search);
             level10_path(name, of_32, of_41)
         }
-        _ => later_path(name, external, windows, version, subpaths, c, found, read, readable),
+        _ => later_path(name, external, windows, version, subpaths, c, found, read, readable, search),
     }
 }
 
@@ -2477,6 +2576,7 @@ fn later_path(
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
     readable: &dyn Fn(&std::path::Path) -> bool,
+    search: &Search,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
     let mapper = match c.mapper {
@@ -2514,12 +2614,102 @@ fn later_path(
             mapped
         }
     };
+    let listed = mapped.is_list();
+    let mapped = match listed {
+        true => listed_path(name, mapped, windows, subpaths, search, found)?,
+        false => mapped.paths[0].clone().into(),
+    };
     if c.device_names {
         if let Some(device) = mapped.to_str().map(|m| micro_focus_device(m, windows)).transpose().map_err(Unlocated::Refused)?.flatten() {
             return Err(Unlocated::Device(device));
         }
     }
-    with_cobdata(name, mapped, windows, subpaths, found, readable)
+    reserved_cobdata(name, version, windows, found)?;
+    match listed {
+        // `listed_path` has refused a list to which COBDATA could apply.
+        true => Ok(mapped),
+        false => with_cobdata(name, mapped, windows, subpaths, found, readable),
+    }
+}
+
+/// The path of a list (複数パス, BKFHFHNAMES009 of Visual COBOL 2.3 Update 2, the same in 11.0) for an OPEN by
+/// `search`: "OPEN INPUT、OPEN I-O、OPEN EXTEND ... で既存ファイルを開く場合、環境変数は、対象のファイルが検出された最初
+/// のパスに展開されます", and a file which is in none is made "定義されている最初のパス"; so is one of OPEN OUTPUT, but with
+/// SEARCHONCREATE=ON, which looks for it in the paths first (HRFLRHEXFH29). Refused:
+///
+/// - while COBDATA is set, a path without a separator, or any path with DIALECT"ACU", which puts a sub-path after the
+///   locations of COBDATA too: the pages do not tell whether COBDATA applies to the paths of a list (HRENRHENVV01);
+/// - a file which is in no path of a list with an empty last entry, as `dd_dir=/a/b;/c/d;` of the page, but at the name
+///   without the listed element: that entry may stand for the current directory, which the page does not tell.
+fn listed_path(
+    name: &str,
+    mapped: Mapped,
+    windows: Option<bool>,
+    subpaths: bool,
+    search: &Search,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, Unlocated> {
+    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    let paths = mapped.shown();
+    if found("COBDATA").is_some() {
+        let separators: &[char] = match windows {
+            Some(true) => &['\\'],
+            Some(false) => &['/'],
+            None => &['\\', '/'],
+        };
+        if subpaths {
+            return refused(format!(
+                "whose environment variable has several paths, {paths}, while COBDATA is set and the program is compiled with \
+                 DIALECT\"ACU\", which looks for a sub-path in the locations of COBDATA too: the pages do not tell whether \
+                 COBDATA applies to the paths of a list (BKFHFHNAMES009, HRENRHENVV01)"
+            ));
+        }
+        if let Some(bare) = mapped.paths.iter().find(|p| !p.contains(separators)) {
+            return refused(format!(
+                "whose environment variable has several paths, {paths}, of which {bare} has no separator, while COBDATA is \
+                 set: the pages do not tell whether COBDATA applies to the paths of a list (BKFHFHNAMES009, HRENRHENVV01)"
+            ));
+        }
+    }
+    let first = mapped.paths[0].clone();
+    if !search.searched {
+        return Ok(first.into());
+    }
+    if let Some(there) = mapped.paths.iter().find(|p| (search.present)(std::path::Path::new(p))) {
+        return Ok(there.into());
+    }
+    if let Some(unlisted) = mapped.unlisted.as_deref().filter(|u| (search.present)(std::path::Path::new(u))) {
+        return refused(format!(
+            "which is in none of the paths {paths}, but is {unlisted}: the list ends with an empty entry, as \
+             \"dd_dir=/a/b;/c/d;\" does, and the page does not tell whether it stands for the current directory \
+             (BKFHFHNAMES009)"
+        ));
+    }
+    Ok(first.into())
+}
+
+/// COBDATA on Windows in Enterprise Developer 2.1 to 2.2 Update 2, where it "システムで使用するために予約されています"
+/// (HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2): what it does there no page tells, so it is refused while
+/// it is set; from 2.3 it locates data files (HRENRHENVV01 of 2.3 to 2.3 Update 2). Levels 16 to 18 without a product
+/// may be one of those (18 is 2.2 Update 2 or 2.3). On UNIX COBDATA locates data files in all of them (BKCYCYAENV).
+fn reserved_cobdata(
+    name: &str,
+    version: MappingVersion,
+    windows: Option<bool>,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+) -> Result<(), Unlocated> {
+    if version != MappingVersion::ReservedCobdata || windows == Some(false) || found("COBDATA").is_none() {
+        return Ok(());
+    }
+    let unknown = match windows {
+        None => format!(", and the platform is not known: {}", cobaltite_rules::Platform::HOW_TO_SET),
+        _ => String::new(),
+    };
+    Err(Unlocated::Refused(format!(
+        "not supported: the file {name}, as COBDATA is set, which on Windows \"システムで使用するために予約されています\" in \
+         Enterprise Developer 2.1 to 2.2 Update 2 (HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2), and no page \
+         tells what it does then; levels 16 to 18 may be one of those (name the product, as MF:2.3){unknown}"
+    )))
 }
 
 /// The name as it is meant, without its quotes and escapes. In the quotes of `filename_quote_char`, `"` unless the
@@ -3001,14 +3191,39 @@ fn level10_path(
     }
 }
 
-/// [`micro_focus_path_on`] but for COBDATA.
+/// What the mapping of a name gives ([`mapped_by`]): its path, or where an environment variable has several paths
+/// (複数パス, BKFHFHNAMES009), a path for each, in their order. `unlisted`: where that list ends with an empty entry,
+/// the name without the element which it maps, if the element is not the last (see [`listed_path`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Mapped {
+    paths: Vec<String>,
+    unlisted: Option<String>,
+}
+
+impl Mapped {
+    fn one(path: String) -> Mapped {
+        Mapped { paths: vec![path], unlisted: None }
+    }
+
+    /// Whether it is a list, whose path [`listed_path`] chooses.
+    fn is_list(&self) -> bool {
+        self.paths.len() > 1 || self.unlisted.is_some()
+    }
+
+    /// The paths, apart by `;`, for a message.
+    fn shown(&self) -> String {
+        self.paths.join(";")
+    }
+}
+
+/// [`micro_focus_path_on`] but for COBDATA and the choice of a path of a list.
 fn micro_focus_mapped_path(
     name: &str,
     external: bool,
     windows: Option<bool>,
     version: MappingVersion,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
-) -> Result<std::path::PathBuf, Unlocated> {
+) -> Result<Mapped, Unlocated> {
     let by = |separator| {
         // The products of a level are for Windows or for UNIX: those of the platform whose separator this is.
         let procedures = version.procedures(separator == '\\');
@@ -3022,9 +3237,9 @@ fn micro_focus_mapped_path(
             Some((other, elsewhere)) => Err(Unlocated::Refused(format!(
                 "not supported: the file {name}, which is {} by {} and {} by {}, and {} does not tell which of them \
                  the run has",
-                path.display(),
+                path.shown(),
                 first.told(),
-                elsewhere.display(),
+                elsewhere.shown(),
                 other.told(),
                 version.told()
             ))),
@@ -3040,8 +3255,8 @@ fn micro_focus_mapped_path(
                     "not supported: the file {name}, which is {} on Windows and {} on UNIX, as the separator of the \
                      elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the platform is not \
                      known: {}",
-                    on_windows.display(),
-                    on_unix.display(),
+                    on_windows.shown(),
+                    on_unix.shown(),
                     cobaltite_rules::Platform::HOW_TO_SET
                 )));
             }
@@ -3067,9 +3282,16 @@ fn micro_focus_mapped_path(
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum MappingVersion {
     /// Every element, with `dd_` and `DD_`: the last version, level 13 on, Server Express 4.0 SP2 and 5.0, Net
-    /// Express 5.0 and 5.1.
+    /// Express 5.0 and 5.1. Levels 16 to 18 too (Enterprise Developer and Visual COBOL 2.1 to 2.3 Update 2): the
+    /// same procedure is on ファイル名マッピング (BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2, and `BKFHFHNAME` of
+    /// Enterprise Developer 2.1 to 2.3 Update 1, for Windows); `DD_` is named for Windows (HRENRHENVV01 of 2.1 to 2.3
+    /// Update 2), and its order after `dd_` is that of mgfile of Server Express 4.0 SP2.
     #[default]
     EveryElement,
+    /// [`MappingVersion::EveryElement`], but COBDATA is "システムで使用するために予約されています" on Windows (HRENRHENVV01
+    /// of 2.1 to 2.2 Update 2), see [`reserved_cobdata`]: Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2,
+    /// and levels 16 to 18 without a product (18 is 2.2 Update 2 or 2.3).
+    ReservedCobdata,
     /// Net Express 3.0, 3.1 and 4.0: the first element, `dd_`.
     NetExpress,
     /// Server Express 2.0 and 2.2: the first element, `dd_`, `.` written `_`.
@@ -3103,11 +3325,13 @@ impl MappingVersion {
             "SX2.0" | "SX2.2" => MappingVersion::ServerExpress,
             "SX4.0SP1" => MappingVersion::ServerExpress40Sp1,
             "SX4.0SP2" | "NE5.0" | "SX5.0" | "NE5.1" => MappingVersion::EveryElement,
+            "2.3" | "2.3U1" | "2.3U2" => MappingVersion::EveryElement,
             _ => match cobaltite_rules::micro_focus_level(version) {
                 Some(1..=9) => MappingVersion::Older,
                 Some(10) => MappingVersion::Level10,
                 Some(11) => MappingVersion::Level11,
                 Some(12) => MappingVersion::Level12,
+                Some(16..=18) => MappingVersion::ReservedCobdata,
                 _ => MappingVersion::EveryElement,
             },
         }
@@ -3123,7 +3347,7 @@ impl MappingVersion {
         const SERVER_12: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER, P::EVERY];
         const OLDER: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::PERIODS, P::PERIODS_UPPER, P::EVERY, P::OBJECT_COBOL];
         match (self, windows) {
-            (MappingVersion::EveryElement, _) => EVERY,
+            (MappingVersion::EveryElement | MappingVersion::ReservedCobdata, _) => EVERY,
             (MappingVersion::NetExpress, _) | (MappingVersion::Level11, true) => NET,
             (MappingVersion::ServerExpress, _) | (MappingVersion::Level11, false) => SERVER,
             (MappingVersion::Level12, true) => NET_12,
@@ -3167,6 +3391,9 @@ impl Procedure {
     const PERIODS_UPPER: Procedure = Procedure { upper: true, ..Procedure::PERIODS };
     const OBJECT_COBOL: Procedure = Procedure { every_element: false, upper: true, periods: true, object_cobol: true };
 
+    /// What it is, with its pages, for a message. That of every element is also the one of 2.1 to 2.3 Update 2
+    /// (BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2; `DD_` in HRENRHENVV01 of 2.1 to 2.3 Update 2, after `dd_` by mgfile
+    /// of Server Express 4.0 SP2).
     fn told(self) -> String {
         if self.object_cobol {
             return "the mapping of Object COBOL 4.1 (2.3 of fhname)".into();
@@ -3193,7 +3420,42 @@ fn variable_of(element: &str, procedure: Procedure) -> String {
     }
 }
 
-/// The value of an environment variable which maps a file, if it can be used.
+/// The paths of the value of an environment variable which maps an element of a file by every element or the first
+/// ([`mapped_by`]), if they can be used: one, or several apart by `;` on Windows and on UNIX alike ("Windows：
+/// dd_dir=\a\b;\c\d;", "UNIX： dd_dir=/a/b;/c/d;", 複数パス, BKFHFHNAMES009 of Visual COBOL 2.3 Update 2 and 11.0; fhname
+/// of Server Express 2.0 to 5.1). Whether the list ends with an empty entry, as those of the page do, which is left
+/// out (see [`listed_path`]). Refused: an empty entry before the last, of which the page does not tell, and a library
+/// (`.lbr`, ライブラリ名, BKFHFHNAMES010), which is not done here.
+fn listed_values(name: &str, element: &str, value: std::ffi::OsString) -> Result<(Vec<String>, bool), Unlocated> {
+    let v = value.to_string_lossy().into_owned();
+    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    if v.starts_with(['<', '>', '|']) {
+        return refused(format!("whose environment variable for {element} sets up a pipe, {v} (BKFHFHNAMES012)"));
+    }
+    if !v.contains(';') {
+        return Ok((vec![v], false));
+    }
+    let mut entries: Vec<String> = v.split(';').map(str::to_string).collect();
+    let trailing = entries.last().is_some_and(String::is_empty);
+    if trailing {
+        entries.pop();
+    }
+    if entries.iter().any(String::is_empty) {
+        return refused(format!(
+            "whose environment variable for {element} has several paths, {v}, with an empty one before the last, of which \
+             the page does not tell (BKFHFHNAMES009)"
+        ));
+    }
+    if let Some(library) = entries.iter().find(|e| e.to_ascii_lowercase().contains(".lbr")) {
+        return refused(format!(
+            "whose environment variable for {element} has several paths, {v}, with the library {library} (BKFHFHNAMES010), \
+             which is not done here"
+        ));
+    }
+    Ok((entries, trailing))
+}
+
+/// The value of an environment variable which maps a file by Object COBOL 4.1, if it can be used: one path.
 fn mapping_value(name: &str, element: &str, value: std::ffi::OsString) -> Result<String, Unlocated> {
     let v = value.to_string_lossy().into_owned();
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
@@ -3263,32 +3525,43 @@ fn object_cobol_mapped(
 /// The steps of a `procedure` for the elements of the name, before each `separator` (BKFHFHNAMEU002): without a
 /// `$` before it, the element is mapped by the environment variable `dd_` and it, then `DD_` and it (Example 1 of
 /// "Filename Mapping" of mgfile, Server Express 4.0 SP2), then for ASSIGN TO EXTERNAL or a `$` by the element
-/// alone. If none is set the element is as it is, but one with `$` is left out with the separator after it in a
-/// name which has one ("$file1" alone is opened as it is: 強制ファイル名マッピングの例, HHFLCHNAME06). A procedure of
-/// the first element only leaves the others as they are.
+/// alone. If none is set the element is as it is, but one with `$` is left out with the separator after it, which
+/// only an element before the last has ("ファイル名の先頭が $ 記号で始まり、少なくとも 1 個のバックスラッシュ文字を含む
+/// 場合" its first element goes, BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2 and 11.0): the last element stays, as
+/// "$file1" alone is opened as it is (強制ファイル名マッピングの例, HHFLCHNAME06). A procedure of the first element only
+/// leaves the others as they are. A value with several paths gives a path for each ([`listed_values`]); such a list
+/// in two elements of one name is refused, as the page tells of one list (複数パス, BKFHFHNAMES009).
 fn mapped_by(
     name: &str,
     separator: char,
     external: bool,
     procedure: Procedure,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
-) -> Result<std::path::PathBuf, Unlocated> {
+) -> Result<Mapped, Unlocated> {
     if procedure.object_cobol {
-        return object_cobol_mapped(name, separator, external, found);
+        return object_cobol_mapped(name, separator, external, found).map(|p| Mapped::one(p.to_string_lossy().into_owned()));
     }
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
     if name.starts_with("$$") {
         return refused("whose name tells a Fileshare server with $$ (BKFHFHNAMEU002), which is not there".into());
     }
     let elements: Vec<&str> = name.split(separator).collect();
-    let mut path = String::new();
+    // The paths so far, one for each entry of the list if an element has one; the element which has it; and the name
+    // without that element, if its list ends with an empty entry.
+    let mut paths = vec![String::new()];
+    let mut listed: Option<&str> = None;
+    let mut unlisted: Option<String> = None;
+    let add = |paths: &mut Vec<String>, unlisted: &mut Option<String>, part: &str| {
+        paths.iter_mut().for_each(|p| p.push_str(part));
+        if let Some(u) = unlisted {
+            u.push_str(part);
+        }
+    };
     for (i, element) in elements.iter().enumerate() {
         let is_last = i + 1 == elements.len();
+        let after = if is_last { String::new() } else { separator.to_string() };
         if i > 0 && !procedure.every_element {
-            path.push_str(element);
-            if !is_last {
-                path.push(separator);
-            }
+            add(&mut paths, &mut unlisted, &format!("{element}{after}"));
             continue;
         }
         let (dollar, bare) = element.strip_prefix('$').map_or((false, *element), |b| (true, b));
@@ -3300,25 +3573,30 @@ fn mapped_by(
                 .or_else(|| procedure.upper.then(|| found(&format!("DD_{variable}"))).flatten())
                 .or_else(|| (external || dollar).then(|| found(&variable)).flatten())
         };
-        let part = match value {
-            Some(v) => Some(mapping_value(name, bare, v)?),
-            None if dollar && elements.len() > 1 && is_last => {
-                return refused(format!(
-                    "whose last element {element} has $ and is not mapped: BKFHFHNAMEU002 leaves it out \"together with \
-                     the first slash\", but there is none after it"
-                ));
+        match value {
+            Some(v) => {
+                let (entries, trailing) = listed_values(name, bare, v)?;
+                if entries.len() == 1 && !trailing {
+                    add(&mut paths, &mut unlisted, &format!("{}{after}", entries[0]));
+                    continue;
+                }
+                if let Some(other) = listed {
+                    return refused(format!(
+                        "whose environment variables for {other} and {element} both have several paths: the page tells of \
+                         a list for one element (BKFHFHNAMES009)"
+                    ));
+                }
+                listed = Some(element);
+                if trailing && !is_last {
+                    unlisted = Some(paths[0].clone());
+                }
+                paths = entries.iter().map(|e| format!("{}{e}{after}", paths[0])).collect();
             }
-            None if dollar && elements.len() > 1 => None,
-            None => Some(element.to_string()),
-        };
-        if let Some(part) = part {
-            path.push_str(&part);
-            if !is_last {
-                path.push(separator);
-            }
+            None if dollar && !is_last => {}
+            None => add(&mut paths, &mut unlisted, &format!("{element}{after}")),
         }
     }
-    Ok(path.into())
+    Ok(Mapped { paths, unlisted })
 }
 
 /// The external name in an assignment-name which is a word, for IBM: what comes after the last hyphen, as

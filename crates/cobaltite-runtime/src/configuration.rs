@@ -5,7 +5,7 @@
 //! The file is the one which COBCONFIG names; without COBCONFIG, `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf,
 //! Server Express 4.0 SP2) and `$COBDIR\cobopt.cfg` on Windows (3.5.3 of fhname, Net Express 3.1), as the pages of
 //! 11.0 name no other. One which is not there is no error (HRRTRHRTCF01; 14.2 of cyconf). COBOL 3.2 has
-//! `$COBDIR/cobconfig` instead (see [`Edition`]).
+//! `$COBDIR/cobconfig` instead (see [`Edition`]); 2.1 to 5.0 name it by COBCONFIG_ on Windows.
 //!
 //! Of the 53 tuners of 11.0 (ランタイム チューナーのリスト, HRRTRHRTCF02), those which tell what the run gives are
 //! done: `cobconfig_error_report`, `environment_mapper`, the date and the time (`current_year` to `current_second`,
@@ -312,6 +312,12 @@ pub enum Edition {
     /// `$COBDIR\cobopt.cfg` on Windows (3.5.3 of fhname, Net Express 3.1).
     #[default]
     Later,
+    /// Enterprise Developer and Visual COBOL 2.1 to 5.0, levels 16 to 20: as [`Edition::Later`], but on Windows the file
+    /// is named by COBCONFIG_ ("COBCONFIG_ (Windows) または COBCONFIG (UNIX)", HRRTRHRTCF01 of Visual COBOL 2.3 Update 2
+    /// and Enterprise Developer 5.0; HRENRHENVV01 of 2.1 to 5.0), by COBCONFIG from 6.0 on (HRRTRHRTCF01 of 6.0 to
+    /// 10.0). COBCONFIG set there as well is refused: no page tells which wins, while "COBCONFIG または COBCONFIG_ のど
+    /// ちらかの環境変数が設定されている" can give a run-time error (HODD00COMP of Visual COBOL 2.3 Update 2).
+    Underscored,
     /// COBOL 3.2: the file is "pointed to by the COBCONFIG environment variable, or called $COBDIR/cobconfig if
     /// COBCONFIG is undefined" (ch 26, p. 19 of the System Reference Vol 2, B2433-90046, Issue 2 April 1994). That
     /// book is of UNIX: of DOS, Windows and OS/2 no page is here.
@@ -326,8 +332,35 @@ impl Edition {
         match crate::files::MappingVersion::of(version) {
             crate::files::MappingVersion::Cobol32 => Edition::Cobol32,
             crate::files::MappingVersion::Level10 => Edition::Level10,
+            _ if version.and_then(cobaltite_rules::micro_focus_level).is_some_and(|l| (16..=20).contains(&l)) => Edition::Underscored,
             _ => Edition::Later,
         }
+    }
+}
+
+/// The value of the variable which names the file for `edition` on the platform (see [`Edition::Underscored`]), or why
+/// it is refused.
+fn named_file(windows: Option<bool>, edition: Edition, found: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<Option<std::ffi::OsString>, String> {
+    if edition != Edition::Underscored || windows == Some(false) {
+        return Ok(found("COBCONFIG"));
+    }
+    let (underscored, plain) = (found("COBCONFIG_"), found("COBCONFIG"));
+    match windows {
+        Some(_) if plain.is_some() => Err(format!(
+            "not supported: COBCONFIG is set, but on Windows Enterprise Developer and Visual COBOL 2.1 to 5.0 name the run-time \
+             configuration file by COBCONFIG_ (\"COBCONFIG_ (Windows) または COBCONFIG (UNIX)\", HRRTRHRTCF01 of Visual COBOL 2.3 \
+             Update 2), and no page tells what COBCONFIG does there, which can give a run-time error (HODD00COMP){}",
+            if underscored.is_some() { ", while COBCONFIG_ is set too" } else { "" }
+        )),
+        Some(_) => Ok(underscored),
+        None if underscored.is_some() || plain.is_some() => Err(format!(
+            "not supported: {} is set, and Enterprise Developer and Visual COBOL 2.1 to 5.0 name the run-time configuration \
+             file by COBCONFIG_ on Windows and by COBCONFIG on UNIX (HRRTRHRTCF01 of Visual COBOL 2.3 Update 2), and the \
+             platform is not known: {}",
+            if underscored.is_some() { "COBCONFIG_" } else { "COBCONFIG" },
+            cobaltite_rules::Platform::HOW_TO_SET
+        )),
+        None => Ok(None),
     }
 }
 
@@ -338,7 +371,8 @@ pub fn file(
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&Path) -> std::io::Result<String>,
 ) -> Result<Option<(PathBuf, String)>, String> {
-    let path = match found("COBCONFIG") {
+    let named = named_file(windows, edition, found)?;
+    let path = match named {
         Some(path) => PathBuf::from(path),
         None => {
             let Some(folder) = found("COBDIR").map(|f| f.to_string_lossy().into_owned()) else { return Ok(None) };
@@ -347,14 +381,14 @@ pub fn file(
             let missing = |f: &Path| read(f).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
             let there = |files: &[&PathBuf]| files.iter().find(|f| read(f).is_ok()).map(|f| f.display().to_string());
             match (edition, windows) {
-                (Edition::Later, Some(true)) if folder.contains(';') => {
+                (Edition::Later | Edition::Underscored, Some(true)) if folder.contains(';') => {
                     return Err(format!(
                         "not supported: COBDIR has several paths, {folder}, and no page tells in which of them the run-time \
                          configuration file is (3.5.3 of fhname, Net Express 3.1)"
                     ))
                 }
-                (Edition::Later, Some(true)) => windows_file,
-                (Edition::Later, Some(false)) => unix_file,
+                (Edition::Later | Edition::Underscored, Some(true)) => windows_file,
+                (Edition::Later | Edition::Underscored, Some(false)) => unix_file,
                 (Edition::Cobol32, Some(false)) => file_32,
                 // Level 10 on UNIX: $COBDIR/cobconfig in 3.2, $COBDIR/etc/cobconfig in Object COBOL 4.1.
                 (Edition::Level10, Some(false)) => match (missing(&file_32), missing(&unix_file)) {
@@ -389,7 +423,7 @@ pub fn file(
                 // Only where there is one does the platform matter.
                 (_, None) => {
                     let files = match edition {
-                        Edition::Later => vec![&windows_file, &unix_file],
+                        Edition::Later | Edition::Underscored => vec![&windows_file, &unix_file],
                         Edition::Cobol32 => vec![&windows_file, &file_32],
                         Edition::Level10 => vec![&windows_file, &unix_file, &file_32],
                     };
@@ -1025,6 +1059,44 @@ mod tests {
         assert_eq!(path(None, &[("COBDIR", "/elsewhere")]), Ok(None));
         assert!(matches!(path(None, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
         assert_eq!(path(Some(false), &[]), Ok(None));
+    }
+
+    /// Enterprise Developer and Visual COBOL 2.1 to 5.0 name the file by COBCONFIG_ on Windows and by COBCONFIG on UNIX
+    /// ("COBCONFIG_ (Windows) または COBCONFIG (UNIX)", HRRTRHRTCF01 of Visual COBOL 2.3 Update 2 and of Enterprise
+    /// Developer 5.0), 6.0 on by COBCONFIG on both (HRRTRHRTCF01 of Enterprise Developer 6.0); COBCONFIG on Windows at
+    /// 2.1 to 5.0 is refused, as no page tells which wins and it can give an error (HODD00COMP).
+    #[test]
+    fn where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01() {
+        let read = |p: &Path| match p.to_str() {
+            Some("mine" | "/cob/etc/cobconfig" | "c:\\cob\\cobopt.cfg") => Ok("set lock_mode=2".to_string()),
+            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+        };
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |n: &str| pairs.iter().find(|(k, _)| *k == n).map(|(_, v)| (*v).into());
+        let path = |windows, version: &str, pairs| file(windows, Edition::of(Some(version)), &env(pairs), &read).map(|f| f.map(|(p, _)| p.display().to_string()));
+        for version in ["2.1", "2.3", "2.3U2", "16", "18", "3.0", "5.0", "20"] {
+            assert_eq!(Edition::of(Some(version)), Edition::Underscored, "{version}");
+        }
+        for version in ["6.0", "21", "11.0", "15", "SX4.0SP2", "NE5.0"] {
+            assert_eq!(Edition::of(Some(version)), Edition::Later, "{version}");
+        }
+        let windows = Some(true);
+        assert_eq!(path(windows, "2.3", &[("COBCONFIG_", "mine")]), Ok(Some("mine".into())));
+        let both = path(windows, "2.3", &[("COBCONFIG_", "mine"), ("COBCONFIG", "other")]);
+        assert!(matches!(&both, Err(r) if r.contains("HRRTRHRTCF01") && r.contains("HODD00COMP") && r.ends_with("while COBCONFIG_ is set too")), "{both:?}");
+        let plain = path(windows, "2.3", &[("COBCONFIG", "mine")]);
+        assert!(matches!(&plain, Err(r) if r.starts_with("not supported: COBCONFIG is set") && r.ends_with("(HODD00COMP)")), "{plain:?}");
+        // Without it, where the later ones look; 6.0 reads COBCONFIG.
+        assert_eq!(path(windows, "2.3", &[("COBDIR", "c:\\cob")]), Ok(Some("c:\\cob\\cobopt.cfg".into())));
+        assert_eq!(path(windows, "6.0", &[("COBCONFIG", "mine")]), Ok(Some("mine".into())));
+        assert_eq!(path(windows, "6.0", &[("COBCONFIG_", "mine")]), Ok(None));
+        // UNIX: COBCONFIG, else $COBDIR/etc/cobconfig.
+        let unix = Some(false);
+        assert_eq!(path(unix, "2.3", &[("COBCONFIG", "mine"), ("COBCONFIG_", "other")]), Ok(Some("mine".into())));
+        assert_eq!(path(unix, "2.3", &[("COBDIR", "/cob")]), Ok(Some("/cob/etc/cobconfig".into())));
+        // Where the platform is not known, either variable is refused.
+        assert!(matches!(path(None, "2.3", &[("COBCONFIG", "mine")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        assert!(matches!(path(None, "2.3", &[("COBCONFIG_", "mine")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        assert_eq!(path(None, "2.3", &[]), Ok(None));
     }
 
     /// COBOL 3.2 reads COBCONFIG, or else "$COBDIR/cobconfig if COBCONFIG is undefined" (ch 26, p. 19 of the System

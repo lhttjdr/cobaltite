@@ -1076,6 +1076,77 @@ fn filename_mapping_by_version() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Several paths in an environment variable, apart by `;` on UNIX too (複数パス, BKFHFHNAMES009 of Visual COBOL 2.3
+/// Update 2), the same in Java as in the interpreter, at MF:2.3U2 and MF:2.1: OPEN INPUT and EXTEND take the first path
+/// where the file is, OPEN OUTPUT the first path (SEARCHONCREATE OFF, HRFLRHEXFH29); a file in none is made in the
+/// first by OPTIONAL EXTEND, and INPUT of one which is not OPTIONAL gives 35. An unmapped last element with `$` stays
+/// (BKFHFHNAMEU002, HHFLCHNAME06).
+#[test]
+fn path_lists_bkfhfhnames009() {
+    let names = [("F", "'DIR/f.txt'", ""), ("G", "'DIR/g.txt'", "OPTIONAL "), ("H", "'DIR/h.txt'", ""), ("A", "'@/a/f.txt'", ""), ("B", "'@/b/f.txt'", ""), ("X", "'@/$X'", "")];
+    let select = names
+        .iter()
+        .map(|(f, to, optional)| format!("SELECT {optional}{f} ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S."))
+        .collect::<Vec<_>>();
+    let files = names.iter().map(|(f, ..)| format!("FD {f}.\n01 R{f} PIC X(3).")).collect::<Vec<_>>();
+    let procedure = "DISPLAY 'dd_DIR' UPON ENVIRONMENT-NAME DISPLAY '@/a;@/b;' UPON ENVIRONMENT-VALUE \
+                     OPEN INPUT F DISPLAY S READ F DISPLAY RF CLOSE F \
+                     OPEN EXTEND F DISPLAY S WRITE RF FROM 'new' CLOSE F \
+                     OPEN OUTPUT F DISPLAY S WRITE RF FROM 'out' CLOSE F \
+                     OPEN INPUT A DISPLAY S READ A DISPLAY RA CLOSE A \
+                     OPEN INPUT B DISPLAY S READ B DISPLAY RB READ B DISPLAY RB CLOSE B \
+                     OPEN INPUT H DISPLAY S \
+                     OPEN EXTEND G DISPLAY S WRITE RG FROM 'gee' CLOSE G \
+                     OPEN INPUT X DISPLAY S READ X DISPLAY RX CLOSE X STOP RUN.";
+    let there: &[(&str, &[u8])] = &[("a/keep", b""), ("b/f.txt", b"abc\n"), ("$X", b"dol\n")];
+    for syntax in ["MF:2.3U2", "MF:2.1"] {
+        let group = vec![with_files("LISTS", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", procedure)];
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(cobaltite_semantics::Platform::Unix);
+        rules.syntax = Some(syntax.to_string());
+        common::with_rules(rules, || check_groups_by("mf-path-lists", &[group], there, Dialect::MicroFocus));
+    }
+}
+
+/// What a path list refuses (BKFHFHNAMES009, BKFHFHNAMES010), COBDATA on Windows before 2.3 (HRENRHENVV01 of 2.1 to 2.2
+/// Update 2), in Java with the words of the interpreter; and OPEN OUTPUT of a list where SEARCHONCREATE of a file handler
+/// configuration file, which Java does not read, would give another path (HRFLRHEXFH29).
+#[test]
+fn path_lists_refused_bkfhfhnames009() {
+    let program = |name: &str, to: &str, value: &str| {
+        let select = format!("SELECT F ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S.");
+        let procedure = format!(
+            "DISPLAY 'dd_DIR' UPON ENVIRONMENT-NAME DISPLAY '{value}' UPON ENVIRONMENT-VALUE \
+             OPEN OUTPUT F DISPLAY S CLOSE F STOP RUN."
+        );
+        vec![with_files(name, &select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.", &procedure)]
+    };
+    let run = |what: &str, group: Vec<String>, syntax: &str, platform, env: &[(&str, &str)]| {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(platform);
+        rules.syntax = Some(syntax.to_string());
+        // The runner tells on standard error why a program stopped.
+        common::with_rules(rules, || common::java_run_with(what, &[group], Dialect::MicroFocus, env)).1
+    };
+    let unix = cobaltite_semantics::Platform::Unix;
+    let has = |failures: String, part: &str| assert!(failures.contains("not supported") && failures.contains(part), "{part}: {failures}");
+    has(run("mf-list-two", program("LTWO", "'DIR/DIR/f.txt'", "a;b"), "MF:2.3U2", unix, &[]), "both have several paths");
+    has(run("mf-list-empty", program("LEMPTY", "'DIR/f.txt'", "a;;b"), "MF:2.3U2", unix, &[]), "with an empty one before the last");
+    has(run("mf-list-lbr", program("LLBR", "'DIR/f.txt'", "a;l.lbr"), "MF:2.3U2", unix, &[]), "BKFHFHNAMES010");
+    has(run("mf-list-cobdata", program("LCOBDATA", "'DIR'", "a;b"), "MF:2.3U2", unix, &[("COBDATA", "c")]), "of which a has no separator");
+    let windows = cobaltite_semantics::Platform::Windows;
+    has(run("mf-cobdata-reserved", program("LRES", "'out.txt'", "x"), "MF:2.2U2", windows, &[("COBDATA", "c")]), "HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2");
+    // The file is only in the second path, and a file handler configuration file is there.
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-list-search-{}", std::process::id())).join("java");
+    std::fs::create_dir_all(folder.join("b")).unwrap();
+    std::fs::write(folder.join("b").join("f.txt"), "abc\n").unwrap();
+    let handler = folder.join("on.cfg");
+    std::fs::write(&handler, "[XFH-DEFAULT]\nSEARCHONCREATE=ON\n").unwrap();
+    let failures = run("mf-list-search", program("LSEARCH", "'DIR/f.txt'", "@/a;@/b"), "MF:2.3U2", unix, &[("EXTFH", handler.to_str().unwrap())]);
+    assert!(failures.contains("not supported in Java") && failures.contains("HRFLRHEXFH29"), "{failures}");
+    assert!(!folder.join("a").join("f.txt").exists());
+}
+
 /// Where the platform is not known, the reason tells how to give it, in the words of the interpreter.
 #[test]
 fn platform_named_in_refusals() {
