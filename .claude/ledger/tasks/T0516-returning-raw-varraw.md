@@ -6,9 +6,9 @@ priority: high
 size: S
 estimate_h: 1.5
 actual_min: 0
-progress: 60
+progress: 100
 started: 2026-12-25 14:46
-state: running
+state: review
 worktree: ../koopa-rs-t0516-raw-followups
 branch: t0516-raw-followups
 depends: T0501
@@ -28,6 +28,7 @@ Source: tasks/T0501-raw-fetch-into-varraw.md (Result, Open). Done: per the code 
 
 - 2026-12-25 pm: created from T0501 report.
 - 2026-12-25 14:59 procobol-engineer: code done: Returning::Raw (database.rs, oracle.rs bind RAW 32767 + bytes, to_database.rs Value::Bytes, interpreted.rs rows_out passes raw), Java Returning "Raw" (VARBINARY + getBytes); stale cell() comment fixed; block VAR RAW is refused (to_database.rs 274, CobolSql 6841) and was untested -> new tests/oracle-refused/raw-block (run, compiled, Java); varmf RETURNING case; docs en/zh/ja. Oracle run 1 started.
+- 2026-12-25 15:12 procobol-engineer: Oracle run 1 (full): description lib 66/66, oracle_sjis 8/8; oracle 16/19 -> raw-block used X"0200" (IBM big-endian, fixed) and the T0519 probe ansiraw (not T0516). Run 2 (with_the_database filter): raw-block refused in run/compiled/Java, varmf with RETURNING passes with the database, answers, compiled and Java. check --workspace --tests and -p cli/description --features oracle --tests: 0 warnings. java --test sql returning 2/2 on the T0516 tree. Commit 7fa2ee9e2.
 
 ## Result
 

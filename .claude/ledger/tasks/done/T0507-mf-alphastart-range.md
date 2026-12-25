@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 15
 progress: 100
-state: ready-to-merge
+state: merged
 started: 2026-12-25 14:46
 finished: 2026-12-25 15:01
 updated: 2026-12-25 15:01
@@ -46,3 +46,5 @@ Valid MF code refused: ALPHASTART has the same wording as SYMBSTART ("the number
 - 2026-12-25 15:02 pm: 190eb4993 verified; review dispatched (CLASS change and >255 limit to check).
 - 2026-12-25 15:04 pm: review PASS (aa8da0d8731b49d41). Doubts: SE 4.0 SP2 cyadir cited but not in reference/ (download with README/SHA256SUMS row at next touch); top n+255 natural reading. ready-to-merge (batch 262).
 - 2026-12-25 15:10 pm: batch 262 merge started.
+- 2026-12-25 15:27 merge: batch 262 green, merged in main 7052c33a7 (pushed); fm4 260 binaries 3533/0, check 0 warnings x3, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 108, mq 21.
+- 2026-12-25 15:27 pm: merged in batch 262 (main 7052c33a7), closed.

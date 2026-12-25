@@ -9,7 +9,7 @@ actual_min: 6
 started: 2026-12-25 14:46
 progress: 100
 finished: 2026-12-25 14:52
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0515-decide-scanner
 branch: t0515-decide-scanner
 depends:
@@ -49,3 +49,6 @@ Done: the scan skips tests/ dirs and #[cfg(test)] modules (or otherwise counts o
 - 2026-12-25 14:54 pm: review PASS (abd0d86596f83609b). Nits left: skip_literal char quote ends 1 byte early (unspecified.rs:129); fixture lacks test/benches/tests.rs skips; docs omit benches/tests.rs. ready-to-merge (next batch).
 - 14:52-15:00 reviewer (8 min)
 - 2026-12-25 15:10 pm: batch 262 merge started.
+- 2026-12-25 15:27 merge: batch 262 green, merged in main 7052c33a7 (pushed); fm4 260 binaries 3533/0, check 0 warnings x3, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 108, mq 21.
+- 2026-12-25 15:27 merge: after merging T0508 the scanner test (crates/cobaltite-rules/tests/unspecified.rs) passed: every registered code incl. USQ058-USQ062 found at a literal product decide.
+- 2026-12-25 15:27 pm: merged in batch 262 (main 7052c33a7), closed.

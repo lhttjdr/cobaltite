@@ -10,7 +10,7 @@ started: 2026-12-25 13:16
 updated: 2026-12-25 14:58
 commits: [b5801ad5c, f276548f3]
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0508-lob-readonly-points
 branch: t0508-lob-readonly-points
 depends: T0481
@@ -72,3 +72,6 @@ Other follow-ups found: (a) mock OPEN READ WRITE of a LOB whose row is not locke
 - 2026-12-25 14:59 pm: f276548f3 verified; re-review sent to a7b44a915506e8cf9.
 - 2026-12-25 15:00 pm: re-review PASS (a7b44a915506e8cf9) on f276548f3. ready-to-merge (batch 262 with T0515). Merge: point counts conflict in unspecified-behaviour.md; regenerate Unspecified.java, inventory, count tests.
 - 2026-12-25 15:10 pm: batch 262 merge started.
+- 2026-12-25 15:27 merge: batch 262 green, merged in main 7052c33a7 (pushed); fm4 260 binaries 3533/0, check 0 warnings x3, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 108, mq 21.
+- 2026-12-25 15:27 merge: conflicts with USQ056/058/059 of main resolved as union (306 points, USQ 37); inventory.tsv also got the missing USQ056 row (548 rows); Unspecified.java union matches the registry (java unspecified tests green).
+- 2026-12-25 15:27 pm: merged in batch 262 (main 7052c33a7), closed.

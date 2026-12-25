@@ -6,13 +6,13 @@ priority: high
 size: M
 estimate_h: 3.5
 actual_min: 0
-progress: 55
+progress: 80
 state: running
 worktree: ../koopa-rs-t0485-mf-grammar-t04850
 branch: t0485-mf-grammar-t04850
 depends: T0463
 started: 2026-12-25 14:46
-updated: 2026-12-25 15:10
+updated: 2026-12-25 15:23
 claims: crates/cobaltite-grammars/kg/Cobol.kg, diagrams.rs, mf specs
 ---
 
@@ -27,6 +27,8 @@ Subtask T04850 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "P
 
 - 2026-12-25 pm: created from the T0464 split.
 - 2026-12-25 14:49 grammar-engineer: started; read T0464 split (row c) and T0486 Result/notes.
+- 2026-12-25 15:10 grammar-engineer: grammar and specs done. STRING without DELIMITED MF<20 -> MF<18 (GUID-F9CE37EA: 2.3 is level 18); REWRITE of a collection FROM a literal (%at KEY) from 18, record REWRITE keeps MF<20; both data-division headers left out at 20-21 only after a present identification division (headlessDataDivision; first try inside dataDivision made phantom programs after errors, lifting `body` to a top-level helper broke 20 ACU DISPLAY SCREEN sentences, bisected: own where-body now); EXIT ITERATOR template without YIELDING; OPERATOR-ID MF<2.3U1 dropped; 7 specs re-dated to 2.1 by ED21, 8 @2.x specs deleted, HRLHLHPDFC49IMG@2.2-2.2U2 -> @2.1-2.2U2; 8.0 missing image fetched (a flowchart: not-syntax). diagrams: coverage gaps 0 at 3.0-12.0, 6.0/7.0/8.0 complete; strict MF:19 530/181/76 (17 native STRING sentences sourced at 18,19). dialects 162/162. progress 55 (grammar, specs, tests done; docs, overview, golden left).
+- 2026-12-25 15:23 grammar-engineer: docs en/zh/ja (compat notes 4 and 7, strict-mode, diagrams, evidence micro-focus, todo items removed, reference README row + SHA256SUMS), overview regenerated (6 pages). diagrams 10/10, dialects 162/162, manual_pages 3/3, check 0 warnings. Golden full first run: 461 diffs, cause: the label identificationDivision in the restructured programDefinition took env and data divisions as children (labels bind to the rest of the sequence); wrapped in parentheses, rerunning. progress 80.
 
 ## Result
 

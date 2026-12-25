@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 15:10)
+# Board (updated 2026-12-25 15:27)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,22 +8,21 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 261/279 merged, 8 active, 0 blocked | 93% of 444.1 h | 154.4 | 31.8 h | see 进度 | 0 without estimate |
-| Medium priority | 95/137 merged, 2 active, 2 blocked | 58% of 228.0 h | 55.8 | 94.8 h | see 进度 | 6 without estimate |
+| High priority | 262/279 merged, 7 active, 0 blocked | 94% of 444.1 h | 155.0 | 24.7 h | see 进度 | 0 without estimate |
+| Medium priority | 97/137 merged, 0 active, 2 blocked | 58% of 228.0 h | 55.8 | 94.8 h | see 进度 | 6 without estimate |
 | Low priority | 18/73 merged, 0 active, 7 blocked | 25% of 94.1 h | 7.6 | 70.9 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0485](tasks/T0485-mf-syntax-refused-3-8-16.md) | MF syntax refused at 3.0-8.0 and level 16, in Cobol.kg (T0464-c) | grammar-engineer | high | running | 55% | T0463 |
-| [T0503](tasks/T0503-mf32-cobconfig-tuners.md) | MF 3.2 cobconfig: its own tuner list (Vol 2 ch 26) instead of 11.0's | runtime-engineer | high | running | 0% | T0243, T0499 |
-| [T0510](tasks/T0510-openesql-dynamic-sql.md) | OpenESQL through ODBC: dynamic SQL (PREPARE, EXECUTE, EXECUTE IMMEDIATE, DESCRIBE) | runtime-engineer | high | running | 0% | T0509 |
-| [T0516](tasks/T0516-returning-raw-varraw.md) | RETURNING a RAW column into a VARRAW host variable arrives as hex text | procobol-engineer | high | running | 60% | T0501 |
-| [T0517](tasks/T0517-varraw-group-bytes.md) | A VARRAW / LONG VARRAW group (length + data) cannot take bytes | procobol-engineer | high | running | 0% | T0516 (same branch, after it) |
-| [T0519](tasks/T0519-ansi-descriptor-raw-fetch.md) | FETCH INTO an ANSI descriptor item of TYPE 23/15 (RAW/VARRAW) probably gives hex, not bytes | procobol-engineer | high | running | 0% | T0516 (same branch, after it) |
-| [T0520](tasks/T0520-flaky-samecharset-table.md) | One-off: samecharset-table-interpreter (compiled) ran instead of being refused | procobol-engineer | high | running | 75% | T0455 |
-| [T0507](tasks/T0507-mf-alphastart-range.md) | MF ALPHASTART: accept every number the page allows (now only 0 and 1) | runtime-engineer | high | ready-to-merge | 100% | T0463, T0496 |
+| [T0485](tasks/T0485-mf-syntax-refused-3-8-16.md) | MF syntax refused at 3.0-8.0 and level 16, in Cobol.kg (T0464-c) | grammar-engineer | high | running | 80% | T0463 |
+| [T0503](tasks/T0503-mf32-cobconfig-tuners.md) | MF 3.2 cobconfig: its own tuner list (Vol 2 ch 26) instead of 11.0's | runtime-engineer | high | running | 60% | T0243, T0499 |
+| [T0510](tasks/T0510-openesql-dynamic-sql.md) | OpenESQL through ODBC: dynamic SQL (PREPARE, EXECUTE, EXECUTE IMMEDIATE, DESCRIBE) | runtime-engineer | high | running | 55% | T0509 |
+| [T0519](tasks/T0519-ansi-descriptor-raw-fetch.md) | FETCH INTO an ANSI descriptor item of TYPE 23/15 (RAW/VARRAW) probably gives hex, not bytes | procobol-engineer | high | running | 50% | T0516 (same branch, after it) |
+| [T0516](tasks/T0516-returning-raw-varraw.md) | RETURNING a RAW column into a VARRAW host variable arrives as hex text | procobol-engineer | high | review | 100% | T0501 |
+| [T0517](tasks/T0517-varraw-group-bytes.md) | A VARRAW / LONG VARRAW group (length + data) cannot take bytes | procobol-engineer | high | review | 100% | T0516 (same branch, after it) |
+| [T0520](tasks/T0520-flaky-samecharset-table.md) | One-off: samecharset-table-interpreter (compiled) ran instead of being refused | procobol-engineer | high | ready-to-merge | 100% | T0455 |
 | [T0473](tasks/T0473-sqlerrd1.md) | Pro*COBOL: SQLERRD(1) open item | procobol-engineer | high | planned | 30% | T0445 (same description/ir sql files) |
 | [T0505](tasks/T0505-mf-prototype-data-no-section.md) | MF: prototype or method with data but without the header of its section | grammar-engineer | high | planned | 0% | T0463 |
 | [T0506](tasks/T0506-db-path-text-bind-cut.md) | plsql=database: text bind over 8191 chars silently cut when NLS_LANG differs from the database set | procobol-engineer | high | planned | 0% | T0455 |
@@ -104,7 +103,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 15:10)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 15:27)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -298,12 +297,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0499](tasks/done/T0499-mf-file-mapping-23-code.md) | MF file-name mapping fixes from T0495 (path lists, COBCONFIG_, COBDATA, $x), Rust and Java | runtime-engineer | high | merged | 100% | T0243 |
 | [T0500](tasks/done/T0500-ansi-dynamic-length-byte-order.md) | ANSI dynamic SQL DATA length field in machine byte order (TYPE 9/15/94/95); SQLADR COMP refusal as USQ053 | procobol-engineer | high | merged | 100% | T0445 |
 | [T0501](tasks/done/T0501-raw-fetch-into-varraw.md) | RAW column fetched into VAR RAW/VARRAW host variable gives hex text, not bytes (real database) | procobol-engineer | high | merged | 100% | T0445 |
+| [T0507](tasks/done/T0507-mf-alphastart-range.md) | MF ALPHASTART: accept every number the page allows (now only 0 and 1) | runtime-engineer | high | merged | 100% | T0463, T0496 |
 | [T0509](tasks/done/T0509-openesql-dirty-flag-fixes.md) | OpenESQL: no-row UPDATE/DELETE marks connection dirty; side-effect SELECT; CONNECT RESET with uncommitted; small open items | runtime-engineer | high | merged | 100% | T0144 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |
-| [T0508](tasks/T0508-lob-readonly-unlocked-points.md) | LOB COPY/LOAD >0 into a READ ONLY LOB or an unlocked row: measured points (ORA-22294, ORA-22920) | procobol-engineer | medium | ready-to-merge | 100% | T0481 |
-| [T0515](tasks/T0515-decide-scanner-skip-tests.md) | UB scanner: count only decide(\"CODE\") at product places, not in tests | runtime-engineer | medium | ready-to-merge | 100% | claims: crates/cobaltite-rules/tests/unspecified.rs |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
@@ -439,6 +437,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0481](tasks/done/T0481-lob-copy-amount-zero.md) | LOB COPY with amount 0: DBMS_LOB.COPY likely ORA-21560; mock copies nothing | procobol-engineer | medium | merged | 100% | T0471 |
 | [T0482](tasks/done/T0482-mf-entry-901-coverage.md) | MF diagrams: HRLHLHPDF901IMG names 3.0-12.0 (ENTRY format 1 mnemonic-name), coverage/strict numbers | grammar-engineer | medium | merged | 100% | T0480, T0393 |
 | [T0496](tasks/done/T0496-ub-inventory-gap-directives.md) | UB inventory gap: 'no page tells' directive refusals still plain Refused (PERFORMTYPE MVS, DBCS, OOCTRL -F/+G, DBSPACE after MIXED, PREXML, SYMBSTART, NUMPROC, SIGNFIXUP) | runtime-engineer | medium | merged | 100% | T0361 |
+| [T0508](tasks/done/T0508-lob-readonly-unlocked-points.md) | LOB COPY/LOAD >0 into a READ ONLY LOB or an unlocked row: measured points (ORA-22294, ORA-22920) | procobol-engineer | medium | merged | 100% | T0481 |
+| [T0515](tasks/done/T0515-decide-scanner-skip-tests.md) | UB scanner: count only decide(\"CODE\") at product places, not in tests | runtime-engineer | medium | merged | 100% | claims: crates/cobaltite-rules/tests/unspecified.rs |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |

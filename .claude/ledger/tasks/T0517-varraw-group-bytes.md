@@ -6,8 +6,8 @@ priority: high
 size: S
 estimate_h: 2
 actual_min: 0
-progress: 0
-state: running
+progress: 100
+state: review
 worktree: ../koopa-rs-t0516-raw-followups
 branch: t0516-raw-followups
 depends: T0516 (same branch, after it)
@@ -26,6 +26,7 @@ Source: tasks/T0501-raw-fetch-into-varraw.md (Result, Open). Done: per the code 
 ## Log
 
 - 2026-12-25 pm: created from T0501 report.
+- 2026-12-25 15:21 procobol-engineer: sql.rs set_host Varying + CobolSql.setHost take Value::Bytes for a VAR VARRAW/LONG VARRAW group (length item, data, rest 0 as a PIC X(n) VARRAW), too long refused. Test varraw_groups_get_bytes_table_4_9_4_1_2_22 (interp 1/1, java 1/1, incl. both refusals); varmf.cbl RG/LG groups pass with the database, answers, compiled, Java (Oracle run 2). check 0 warnings. Commit c77f54f64.
 
 ## Result
 

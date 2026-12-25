@@ -6,7 +6,7 @@ priority: high
 size: S
 estimate_h: 1.5
 actual_min: 0
-progress: 0
+progress: 50
 state: running
 worktree: ../koopa-rs-t0516-raw-followups
 branch: t0516-raw-followups
@@ -26,6 +26,7 @@ Done: code checklist of the ledger README; T0500 (ANSI length fields) touches th
 ## Log
 
 - 2026-12-25 pm: created from T0501 review.
+- 2026-12-25 15:21 procobol-engineer: confirmed on Oracle Free (task slot): tests/oracle/ansiraw.cbl, RAW column into TYPE 23 REF DATA item got "0304" (hex chars; run, compiled and Java refused for length 4 into 2). Design: the TYPE is known only at FETCH, after OPEN defined the columns, and JDBC cannot define again after execute, so Database::nationals on a regular cursor sets 'hexed' columns (RAW defined as text, now into RAW-typed items) whose hex comes back as bytes (exact inverse of note 3); to_database/CobolSql call it before each descriptor FETCH whose items differ.
 
 ## Result
 
