@@ -1689,3 +1689,20 @@ fn length_of_an_item_in_a_picture_hrlhlhpdf40r() {
                 01 H PIC X(L).\n01 K PIC X(L2).\n01 R.\n 05 C PIC X(2).\n 78 LC VALUE LENGTH OF C + 1.\n 05 D PIC X(LC).";
     check("mf-length-in-picture", data, "MOVE ALL 'x' TO H K D DISPLAY H '|' K '|' D '|' L ' ' LC. STOP RUN.");
 }
+
+/// ALPHASTART"n" (HRCDRHCDIR15, "integer: the number to be used"): the numbers in an ALPHABET clause count from n, so
+/// that 67 is C with "0", B with "1" and A with "2", in Java as in the interpreter (T0507); those of a CLASS clause
+/// count from 1 whatever it is (HRLHLHPDF205). (No @ here: the test harness puts a folder in its place.)
+#[test]
+fn alphabet_numbers_from_alphastart_hrcdrhcdir15() {
+    let environment = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nOBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE A1.\n\
+                       SPECIAL-NAMES. ALPHABET A1 IS 67 CLASS C1 IS 66 THRU 67.\nDATA DIVISION.";
+    let data = "01 XA PIC X VALUE 'A'.\n01 XB PIC X VALUE 'B'.\n01 XC PIC X VALUE 'C'.";
+    let procedure = "IF XA < XB AND XA < XC DISPLAY 'A'. IF XB < XA AND XB < XC DISPLAY 'B'. IF XC < XA AND XC < XB DISPLAY 'C'.
+        IF XA IS C1 DISPLAY 'A C1'. IF XB IS C1 DISPLAY 'B C1'. IF XC IS C1 DISPLAY 'C C1'. STOP RUN.";
+    for (start, first) in [("0", "C"), ("1", "B"), ("2", "A")] {
+        let group = vec![format!("$SET ALPHASTART\"{start}\"\n{}", source("ASTART", data, procedure).replacen("DATA DIVISION.", environment, 1))];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), format!("{first}\nA C1\nB C1\n"), "ALPHASTART\"{start}\"");
+        check_groups_by(&format!("mf-alphastart-{start}"), &[group], &[], Dialect::MicroFocus);
+    }
+}

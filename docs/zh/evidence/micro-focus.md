@@ -1140,5 +1140,8 @@ Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对
 - PREPROCESS(PREXML) 的选项（`UDI066`）：WARN 和 O(file) 只出现在示例中（BKDIDIXMLEIDBC、BKDIDIXMLES007；Server Express 4.0 SP2 的 dixmle）；BKDIDIXMLOS002、HRLHLHXMLS16、Net Express 5.0 和 Server Express 5.0 的 lhxmls16，以及 Server Express 4.0 SP2 的 dixmls、gsxmlr 和 gsxmlt 给出的 `p(prexml) endp` 都不带选项。
 - NUMPROC（`UDI067`）：Enterprise Developer 和 Visual COBOL 5.0 至 11.0 的 GUID-BF6AE898，各版文字相同，Visual COBOL 12.0 的英文页面（99GnnfNtS7J6WGS6sbxJ5w）也相同；3.0 和 4.0 没有 NUMPROC 的页面。都只说对无效数据与 AS/400 和 NEC ACOS "部分兼容"，没有说是哪一部分。
 - SIGN-FIXUP（`UDI068`）：各版本的 HRCDRHCDIR98：NUMPROC(NOPFD) 的 "限定的模拟"，"不是完整的模拟"，没有列出模拟了什么。
-- SYMBSTART（接受）：各版本的 HRCDRHCDIR6W 和 Object COBOL 4.1 的 cyadir 把参数定义为 "the number to be used"，从它开始数位置；"1" 和 "0" 是建议（ANSI、旧产品），不是唯一的值。ALPHASTART（HRCDRHCDIR15）措辞相同，"1" 以上仍被拒绝；那不在本任务范围内。
+- SYMBSTART（接受）：各版本的 HRCDRHCDIR6W 和 Object COBOL 4.1 的 cyadir 把参数定义为 "the number to be used"，从它开始数位置；"1" 和 "0" 是建议（ANSI、旧产品），不是唯一的值。
+- ALPHASTART（接受，T0507）：措辞相同，"the number to be used"，见于各版本的 HRCDRHCDIR15、Object COBOL 4.1 和 Server Express 4.0 SP2 的 cyadir（日文："何番目からカウントするかを指定します"），以及 HP MPE/iX 5.0 版 COBOL for UNIX 的 system-reference-2-31。
+  - HRLHLHPDF205（Enterprise Developer 2.1 英文版、日文页面、HP MPE/iX 5.0 的 language-reference-28）：其指令列表说 ALPHASTART "determines whether valid numeric literals used in the ALPHABET clause can begin with 0 or with 1"，与 SYMBSTART 的概述相同。它举出的是指令页面的两个值，并不拒绝其他值；定义参数的是指令页面。
+  - 同一页面："The lowest valid values for numeric literals in the ALPHABET clause are sensitive to the ALPHASTART Compiler directive"；`CLASS` 子句编号的规则（"one (1) through the maximum number of characters"）没有这样的句子，HRCDRHCDIR15 也只说 ALPHABET 子句。所以 `CLASS` 的编号从 1 开始数；T0507 之前 Cobaltite 也按 ALPHASTART 数它们。
 - "window1" 的 AUTOCLOSE：Visual COBOL 11.0 的 BKUIUIWNSYS004 说 `EXIT PROGRAM` 结束窗口子系统，下一条窗口语句再次将其初始化，并重新显示背景屏幕及其内容：有说明，所以和以前一样是 Cobaltite 的限制（`UDI060` 已退役）；只改正了拒绝的文字。

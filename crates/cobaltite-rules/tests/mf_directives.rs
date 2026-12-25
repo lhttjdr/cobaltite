@@ -24,7 +24,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR12", "ADDRSV", Accepted, &[], &[r#"ADDRSV"HALT""#]),
     ("HRCDRHCDIR13", "ADDSYN", Accepted, &[], &[r#"ADDSYN"STOP" = "HALT""#]),
     ("HRCDRHCDIR14", "ALIGN", Accepted, &[], &["ALIGN", r#"ALIGN"8 OPT""#, r#"ALIGN"OPT""#]),
-    ("HRCDRHCDIR15", "ALPHASTART", Partly, &["ALPHASTART"], &[r#"ALPHASTART"1""#, r#"ALPHASTART"0""#]),
+    ("HRCDRHCDIR15", "ALPHASTART", Partly, &["ALPHASTART", r#"ALPHASTART"256""#], &[r#"ALPHASTART"1""#, r#"ALPHASTART"0""#, r#"ALPHASTART"2""#]),
     ("HRCDRHCDIR16", "ALTER", Accepted, &[], &["ALTER", "NOALTER"]),
     ("HRCDRHCDIR17", "ANIM", Accepted, &[], &["ANIM", "NOANIM"]),
     ("HRCDRHCDIR18", "ANS85", Partly, &["NOANS85", r#"ANS85"SYNTAX""#], &["ANS85"]),
@@ -354,18 +354,18 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     let dir = std::env::temp_dir().join(format!("cobaltite-mf-directives-cobol-dir-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("cobol.dir"), "NOTRUNC ALPHALITCONT USE\"more\"\nNOSUCHDIRECTIVE ALPHASTART\"2\"\n").unwrap();
+    std::fs::write(dir.join("cobol.dir"), "NOTRUNC ALPHALITCONT USE\"more\"\nNOSUCHDIRECTIVE ALPHASTART\"256\"\n").unwrap();
     std::fs::write(dir.join("more.dir"), "ALPHALITCONT\n").unwrap();
     // Windows: neither COBOPT nor cobopt counts, whatever the environment has.
     let outside = Directives::gather(&dir, None, Some(cobaltite_rules::Platform::Windows), &[]);
     let _ = std::fs::remove_dir_all(&dir);
     let outside = outside.unwrap();
-    let text = "NOTRUNC ALPHALITCONT ALPHALITCONT NOSUCHDIRECTIVE ALPHASTART\"2\"";
+    let text = "NOTRUNC ALPHALITCONT ALPHALITCONT NOSUCHDIRECTIVE ALPHASTART\"256\"";
     assert_eq!(outside.outside, [text]);
     let own = outside.cobol_dir.as_deref().unwrap();
     assert_eq!(own, [true, true, false, true, true]);
     let still = |why: &str| {
-        vec![format!("not supported: the option ALPHALITCONT, {why}"), "not supported: the option NOSUCHDIRECTIVE".to_string(), "not supported: the option ALPHASTART\"2\", as its value is 0 or 1 (HRCDRHCDIR15)".to_string()]
+        vec![format!("not supported: the option ALPHALITCONT, {why}"), "not supported: the option NOSUCHDIRECTIVE".to_string(), "not supported: the option ALPHASTART\"256\", as a number above 255 is not supported here: the page takes any integer (HRCDRHCDIR15), but Cobaltite does not yet count characters from it".to_string()]
     };
     for (syntax, level) in [("MF:SX4.0SP2", 12), ("MF:2.1", 16), ("MF:2.2", 16), ("MF:2.2U1", 17), ("MF:2.2U2", 18), ("MF:2.3", 18), ("MF:16", 16), ("MF:17", 17)] {
         let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);

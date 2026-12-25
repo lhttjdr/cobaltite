@@ -3631,7 +3631,8 @@ fn align_changes_no_offset() {
 }
 
 /// OLDNEXTSENTENCE: NEXT SENTENCE does what CONTINUE does (HRCDRHCDIR4Q). ALPHASTART"0": the numbers in an ALPHABET
-/// clause count the characters from 0, so 66 is B, not A (HRCDRHCDIR15). CURRENT-DATE"DDMMYY" is refused, as the
+/// clause count the characters from 0, so 66 is B, not A, and from 2 with ALPHASTART"2" (HRCDRHCDIR15); not those of a
+/// CLASS clause (HRLHLHPDF205). CURRENT-DATE"DDMMYY" is refused, as the
 /// special register which it changes, of OS/VS COBOL, is not supported (HRCDRHCDIR2C).
 #[test]
 fn directives_of_older_compilers() {
@@ -3653,6 +3654,31 @@ fn directives_of_older_compilers() {
     assert_eq!(order(""), "A FIRST\n");
     assert_eq!(order("ALPHASTART\"0\""), "B FIRST\n");
     assert_eq!(order("ALPHASTART\"1\""), "A FIRST\n");
+    // HRCDRHCDIR15: "integer: the number to be used" (cyadir of Object COBOL 4.1 and Server Express 4.0 SP2 the same),
+    // so with ALPHASTART"2" 66 is @ (T0507); a number below it is no character; above 255 is refused, a limit of
+    // Cobaltite. The numbers of a CLASS clause count from 1 whatever ALPHASTART is (HRLHLHPDF205).
+    let first = |set: &str, alphabet: &str| {
+        let program: String = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nOBJECT-COMPUTER. X\n\
+             \x20   PROGRAM COLLATING SEQUENCE IS A1.\nSPECIAL-NAMES.\n    ALPHABET A1 IS {alphabet}\n    CLASS C1 IS 66 THRU 67.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PIC X VALUE '@'.\n01 A PIC X VALUE 'A'.\n01 B PIC X VALUE 'B'.\n\
+             PROCEDURE DIVISION.\n    IF P < A AND P < B DISPLAY '@' END-IF\n    IF A < P AND A < B DISPLAY 'A' END-IF\n\
+             \x20   IF B < P AND B < A DISPLAY 'B' END-IF\n    IF P IS C1 DISPLAY '@ C1' END-IF\n    IF A IS C1 DISPLAY 'A C1' END-IF\n\
+             \x20   IF B IS C1 DISPLAY 'B C1' END-IF\n    STOP RUN.",
+        )
+        .lines()
+        .map(|l| format!("       {l}\n"))
+        .collect();
+        lowered_as(&format!("      $SET {set}\n{program}"), SourceFormat::FIXED, None)
+    };
+    assert_eq!(shown(first("ALPHASTART\"1\"", "66")), "A\nA C1\nB C1\n");
+    assert_eq!(shown(first("ALPHASTART\"0\"", "66")), "B\nA C1\nB C1\n");
+    assert_eq!(shown(first("ALPHASTART\"2\"", "66")), "@\nA C1\nB C1\n");
+    assert_eq!(shown(first("ALPHASTART\"3\"", "68 THRU 67")), "A\nA C1\nB C1\n");
+    let e = first("ALPHASTART\"2\"", "1").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("there is no character with the number 1")), "{e:?}");
+    let e = first("ALPHASTART\"256\"", "66").unwrap_err();
+    assert!(e.iter().any(|e| e.starts_with("not supported: the option ALPHASTART\"256\", as a number above 255 is not supported here")), "{e:?}");
     let e = lowered_as(&fixed("", "01 D PIC X(8).", "    MOVE CURRENT-DATE TO D"), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("CURRENT-DATE")), "{e:?}");
     // SYMBSTART"0" numbers symbolic characters from 0, so 67 is "C"; "2" from 2, so 67 is "A" (HRCDRHCDIR6W, T0205, T0496);

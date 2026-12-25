@@ -104,7 +104,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 
 | Directive | Page | Refused |
 |---|---|---|
-| `ALPHASTART` | HRCDRHCDIR15 | without a value |
+| `ALPHASTART` | HRCDRHCDIR15 | without a value or a number; numbers above 255 (a limit of Cobaltite) |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`, `ANS85"SYNTAX"` |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
@@ -203,6 +203,13 @@ Changed by this test:
   - `"0"`, for older products: `bee is 67` is `C`, as the example of the page has it; `"1"`, the default, for ANSI: `B`.
   - Another number counts the same way (since T0496): with `"2"` `bee is 67` is `A`, and a number below n is no character, an error.
   - Above 255 it is refused, a limit of Cobaltite.
+- `ALPHASTART"n"` (HRCDRHCDIR15): the numbers of an `ALPHABET` clause count from n, "the number to be used" (cyadir of Object COBOL 4.1 and Server Express 4.0 SP2 the same).
+  - `"1"`, the default, for ANSI: `ALPHABET A1 IS 66` puts `A` first; `"0"`, as the example of the page has it: `B`.
+  - Another number counts the same way (since T0507): with `"2"` 66 is `@`, and a number below n is no character, an error.
+  - Above 255 it is refused, a limit of Cobaltite.
+  - The numbers of a `CLASS` clause count from 1 whatever it is: HRLHLHPDF205 ties only those of `ALPHABET` to the directive.
+  - The summary in HRLHLHPDF205, "can begin with 0 or with 1", names the two values the directive page names; it refuses no other.
+  - Tests: `directives_of_older_compilers` (interp micro_focus.rs), `alphabet_numbers_from_alphastart_hrcdrhcdir15` (Java), `micro_focus_rest_of_the_list` (options.rs).
 - `NOPARAMCOUNTCHECK` (HRCDRHCDIR51): a program then has to get all the parameters of its `USING`. `PARAMCOUNTCHECK` is the default; no `DIALECT` sets `NOPARAMCOUNTCHECK` (`DIALECT"RM"` sets `PARAMCOUNTCHECK`).
   - `run` refuses a `CALL` with fewer arguments when it happens, as the page asks for `PARAMCOUNTCHECK` then.
   - A main program with a `LINKAGE SECTION` needs `PARAMCOUNTCHECK` too; `run` refuses it before it starts only where parameters of its `USING` get no storage. Parameters which `COMMAND-LINE-LINKAGE` or `parm` and `parameters` of the description give, a `LINKAGE SECTION` without `USING`, and a program for CICS, whose EIB and COMMAREA the run gives, are run.

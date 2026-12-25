@@ -95,7 +95,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 | 指令 | ページ | 拒否する形式 |
 |---|---|---|
-| `ALPHASTART` | HRCDRHCDIR15 | 値なし |
+| `ALPHASTART` | HRCDRHCDIR15 | 値なしまたは数でないもの。255 を超える数（Cobaltite の制限） |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、ユーザー独自のハンドラー |
 | `CALLSORT` | HRCDRHCDIR1P | 値なし |
@@ -194,6 +194,13 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `"0"` は旧製品用：`bee is 67` はページの例のとおり `C`。既定の `"1"` は ANSI 用：`B`。
   - ほかの数も同じように数えます（T0496 から）：`"2"` では `bee is 67` は `A` で、n より小さい番号は文字がなく、エラーです。
   - 255 を超える数は拒否します。Cobaltite の制限です。
+- `ALPHASTART"n"`（HRCDRHCDIR15）：`ALPHABET` 句の番号を n から数えます。n は「使用する番号」です（Object COBOL 4.1 と Server Express 4.0 SP2 の cyadir も同じ）。
+  - 既定の `"1"` は ANSI 用：`ALPHABET A1 IS 66` は `A` を先頭にします。`"0"` ではページの例のとおり `B` です。
+  - ほかの数も同じように数えます（T0507 から）：`"2"` では 66 は `@` で、n より小さい番号は文字がなく、エラーです。
+  - 255 を超える数は拒否します。Cobaltite の制限です。
+  - `CLASS` 句の番号は、この指令にかかわらず 1 から数えます。HRLHLHPDF205 が指令と結び付けているのは `ALPHABET` の番号だけです。
+  - HRLHLHPDF205 の概要「0 または 1 のどちらで始まるか」は指令のページが挙げる 2 つの値を挙げたもので、ほかの値を拒否してはいません。
+  - テスト：`directives_of_older_compilers`（interp micro_focus.rs）、`alphabet_numbers_from_alphastart_hrcdrhcdir15`（Java）、`micro_focus_rest_of_the_list`（options.rs）。
 - `NOPARAMCOUNTCHECK`（HRCDRHCDIR51）：プログラムは `USING` のすべてのパラメーターを受け取る必要があります。既定値は `PARAMCOUNTCHECK` で、`NOPARAMCOUNTCHECK` を設定する `DIALECT` はありません（`DIALECT"RM"` は `PARAMCOUNTCHECK` を設定します）。
   - `run` は、引数の少ない `CALL` を起きたときに拒否します。ページはそのとき `PARAMCOUNTCHECK` を求めているためです。
   - `LINKAGE SECTION` のある主プログラムも `PARAMCOUNTCHECK` を必要とします。`run` は、`USING` のパラメーターが記憶域を得られない場合に限り、実行の開始前に拒否します。`COMMAND-LINE-LINKAGE` や記述の `parm` と `parameters` が与えるパラメーター、`USING` のない `LINKAGE SECTION`、実行が EIB と COMMAREA を与える CICS のプログラムはそのまま実行します。

@@ -95,7 +95,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 
 | 指令 | 页 | 拒绝的形式 |
 |---|---|---|
-| `ALPHASTART` | HRCDRHCDIR15 | 不带值 |
+| `ALPHASTART` | HRCDRHCDIR15 | 不带值或不是数；大于 255 的数（Cobaltite 的限制） |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
 | `CALLSORT` | HRCDRHCDIR1P | 不带值 |
@@ -194,6 +194,13 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `"0"` 用于旧产品：`bee is 67` 是 `C`，如页面的示例；默认的 `"1"` 用于 ANSI：是 `B`。
   - 其他数也同样数（自 T0496 起）：`"2"` 时 `bee is 67` 是 `A`，小于 n 的编号不是字符，是错误。
   - 大于 255 的拒绝，这是 Cobaltite 的限制。
+- `ALPHASTART"n"`（HRCDRHCDIR15）：`ALPHABET` 子句的编号从 n 开始数，n 是 "the number to be used"（Object COBOL 4.1 和 Server Express 4.0 SP2 的 cyadir 相同）。
+  - 默认的 `"1"` 用于 ANSI：`ALPHABET A1 IS 66` 把 `A` 排在最前；`"0"` 如页面的示例：是 `B`。
+  - 其他数也同样数（自 T0507 起）：`"2"` 时 66 是 `@`，小于 n 的编号不是字符，是错误。
+  - 大于 255 的拒绝，这是 Cobaltite 的限制。
+  - `CLASS` 子句的编号不论它是多少都从 1 开始数：HRLHLHPDF205 只把 `ALPHABET` 的编号和该指令联系起来。
+  - HRLHLHPDF205 中的概述 "can begin with 0 or with 1" 举出的是指令页面举出的两个值，并不拒绝其他值。
+  - 测试：`directives_of_older_compilers`（interp micro_focus.rs）、`alphabet_numbers_from_alphastart_hrcdrhcdir15`（Java）、`micro_focus_rest_of_the_list`（options.rs）。
 - `NOPARAMCOUNTCHECK`（HRCDRHCDIR51）：此时程序必须得到其 `USING` 的全部参数。默认是 `PARAMCOUNTCHECK`；没有哪个 `DIALECT` 设置 `NOPARAMCOUNTCHECK`（`DIALECT"RM"` 设置 `PARAMCOUNTCHECK`）。
   - `run` 在实参较少的 `CALL` 发生时拒绝，因为页面此时要求 `PARAMCOUNTCHECK`。
   - 有 `LINKAGE SECTION` 的主程序也需要 `PARAMCOUNTCHECK`；`run` 只在其 `USING` 的参数得不到存储时于运行开始前拒绝。由 `COMMAND-LINE-LINKAGE` 或描述的 `parm` 和 `parameters` 给出的参数、没有 `USING` 的 `LINKAGE SECTION`，以及由运行给出 EIB 和 COMMAREA 的 CICS 程序，都照常运行。

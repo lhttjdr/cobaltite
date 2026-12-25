@@ -124,7 +124,7 @@ impl Lowerer<'_> {
             match p {
                 Part::Word(w) if w == "ALSO" && is_one => also = true,
                 Part::Node(n) if n.is_node_named("literal") => {
-                    let characters = self.characters_of_alphabet(&n)?;
+                    let characters = self.characters_of_alphabet(&n, self.program.settings.alphabet_start)?;
                     is_one = characters.len() == 1;
                     match places.last_mut().filter(|_| std::mem::take(&mut also)) {
                         Some(last) if is_one => last.extend(characters),
@@ -133,7 +133,7 @@ impl Lowerer<'_> {
                     }
                 }
                 Part::Node(n) if n.is_node_named("literalRange") && !also => {
-                    places.extend(self.range_of_characters(&n)?.into_iter().map(|c| vec![c]));
+                    places.extend(self.range_of_characters(&n, self.program.settings.alphabet_start)?.into_iter().map(|c| vec![c]));
                     is_one = false;
                 }
                 _ => return unsupported(alphabet),
@@ -145,8 +145,8 @@ impl Lowerer<'_> {
         })
     }
 
-    /// A number is that of a character, from 1 on.
-    fn characters_of_alphabet(&self, literal: &Rc<Tree>) -> Result<Vec<u8>> {
+    /// A number is that of a character, counted from `first`.
+    fn characters_of_alphabet(&self, literal: &Rc<Tree>, first: u8) -> Result<Vec<u8>> {
         let text = upper(literal);
         match text.as_str() {
             // These do not depend on the order which is made here, or on that of the program.
@@ -162,8 +162,9 @@ impl Lowerer<'_> {
         match self.literal(literal)? {
             Operand::Text(t) => Ok(t),
             Operand::Figurative(f) if !matches!(f, Figurative::All(_)) => Ok(figurative_bytes(&f, 1)),
-            // The first character is number 1, or 0 with ALPHASTART"0" of Micro Focus (HRCDRHCDIR15).
-            Operand::Number(n, _) => match n.to_integer().and_then(|n| u8::try_from(n - i128::from(self.program.settings.alphabet_start)).ok()).filter(|_| n.scale <= 0) {
+            // The first character is number `first`: 1, or in an ALPHABET clause of Micro Focus that of ALPHASTART
+            // (HRCDRHCDIR15). A number below it, or above the last character, is none.
+            Operand::Number(n, _) => match n.to_integer().and_then(|n| u8::try_from(n - i128::from(first)).ok()).filter(|_| n.scale <= 0) {
                 Some(c) => Ok(vec![c]),
                 None => error(literal, format!("there is no character with the number {text}")),
             },
@@ -229,7 +230,8 @@ impl Lowerer<'_> {
             if self.is_ebcdic() {
                 return error(number, crate::ebcdic::not_yet(&format!("the symbolic character {}", symbol.name)));
             }
-            // [MF] SYMBSTART"0" numbers from 0 (HRCDRHCDIR6W); otherwise the first is 1.
+            // [MF] The first is the number of SYMBSTART, 1 by default, 0 for older products, or any other up to 255
+            // (HRCDRHCDIR6W); a number below it is no character.
             let start = usize::from(self.program.settings.symbol_start);
             let place = upper(number).parse::<usize>().ok().and_then(|p| p.checked_sub(start));
             let order = match &alphabet {
@@ -337,13 +339,15 @@ impl Lowerer<'_> {
             _ => {}
         }
         let Some(clause) = o.name_node.parent().filter(|n| n.is_node_named("classIs")) else { return unsupported(node) };
+        // The numbers count from 1 (HRLHLHPDF205: "within the range of one (1) through the maximum number of characters
+        // in the native character set"), whatever ALPHASTART is, which counts in an ALPHABET clause only (HRCDRHCDIR15).
         let mut all = Vec::new();
         for p in parts(&clause) {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "CLASS" | "IS") => {}
                 Part::Node(n) if Rc::ptr_eq(&n, &o.name_node) => {}
-                Part::Node(n) if n.is_node_named("literal") => all.extend(there.characters_of_alphabet(&n)?),
-                Part::Node(n) if n.is_node_named("literalRange") => all.extend(there.range_of_characters(&n)?),
+                Part::Node(n) if n.is_node_named("literal") => all.extend(there.characters_of_alphabet(&n, 1)?),
+                Part::Node(n) if n.is_node_named("literalRange") => all.extend(there.range_of_characters(&n, 1)?),
                 _ => return unsupported(&clause),
             }
         }
@@ -353,8 +357,8 @@ impl Lowerer<'_> {
     }
 
     /// `"A" THROUGH "Z"`, or the other way round.
-    fn range_of_characters(&self, range: &Rc<Tree>) -> Result<Vec<u8>> {
-        let ends = range.children_named("literal").iter().map(|l| self.characters_of_alphabet(l)).collect::<Result<Vec<_>>>()?;
+    fn range_of_characters(&self, range: &Rc<Tree>, first: u8) -> Result<Vec<u8>> {
+        let ends = range.children_named("literal").iter().map(|l| self.characters_of_alphabet(l, first)).collect::<Result<Vec<_>>>()?;
         let [[first], [last]] = [&ends[0][..], &ends[1][..]] else {
             return error(range, "there can only be one character before and after THROUGH");
         };
