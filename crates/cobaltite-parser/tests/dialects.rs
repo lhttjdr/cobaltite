@@ -452,6 +452,30 @@ fn words_which_are_names_elsewhere() {
     assert_eq!(wrong, [""; 0]);
 }
 
+/// [MF] SD, FD and REPORT are reserved words from level 1 on (the table of reserved words,
+/// HRLHLHARES01U005; words/mf), so they are no program-name or section-name, which
+/// are user-defined words. Keyed by rule, the first words of the file and report sections are
+/// keywords of the whole program, so a program which names something so is not valid (T0548;
+/// before, keyed by name, they were taken as names).
+#[test]
+fn reserved_words_are_no_names_hrlhlhares01u005() {
+    let parse_mf = |source: &str| {
+        let mf = Dialect::from_name("MF").unwrap();
+        CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: Some(mf), ..Default::default() }).unwrap().parse_string(source)
+    };
+    for word in ["SD", "FD", "REPORT"] {
+        assert_eq!(Dialect::from_name("MF").unwrap().reserves(word), Some(true), "{word}");
+        let program_name = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {word}.\nPROCEDURE DIVISION.\nMAIN.\n    GOBACK.\n");
+        let section_name = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    PERFORM {word}.\n    GOBACK.\n{word} SECTION.\n    DISPLAY 'X'.\n");
+        for source in [&program_name, &section_name] {
+            assert!(!parse_mf(source).valid, "{word} taken as a name:\n{source}");
+            let other = source.replace(word, &format!("{word}X"));
+            let r = parse_mf(&other);
+            assert!(r.valid && r.errors.is_empty(), "{:?}\n{other}", r.errors);
+        }
+    }
+}
+
 /// [ACU] DISPLAY SCREEN [SIZE] {80 | 132}, format 4 of DISPLAY (ACUCOBOL-GT 8.1.3 Reference Manual,
 /// p. 6-152), with its exception phrases and END-DISPLAY: SCREEN is its key word, not a data item
 /// to display (T0548). Only ACUCOBOL-GT has the format, so the others report it.
