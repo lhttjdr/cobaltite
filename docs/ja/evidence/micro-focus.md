@@ -1170,3 +1170,88 @@ Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 
   - HRLHLHPDF205（Enterprise Developer 2.1 の英語版、日本語のページ、HP MPE/iX 5.0 の language-reference-28）：指令の一覧は ALPHASTART を「ALPHABET 句で使用する有効な数値定数が 0 または 1 のどちらで始まるかを指定する」とし、SYMBSTART と同じ概要です。指令のページの 2 つの値を挙げたもので、ほかの値を拒否してはいません。パラメーターを定めるのは指令のページです。
   - 同じページ：「ALPHABET 句の数値定数の有効な最小値は、ALPHASTART コンパイラ指令の影響を受ける」。`CLASS` 句の番号の規則（「1 以上で、固有文字集合の最大文字数以下」）にはこの文がなく、HRCDRHCDIR15 も ALPHABET 句だけを述べています。したがって `CLASS` の番号は 1 から数えます。T0507 より前の Cobaltite はこれも ALPHASTART から数えていました。
 - "window1" の AUTOCLOSE：Visual COBOL 11.0 の BKUIUIWNSYS004 によれば、`EXIT PROGRAM` がウィンドウ サブシステムを終え、次のウィンドウの文がそれを再び初期化して背景画面と内容を再表示します。書かれているので、これまでどおり Cobaltite の制限です（`UDI060` は廃止）。拒否の文だけを直しました。
+
+<a id="mf-dialect-rm-bs2000"></a>
+
+## Micro Focus：DIALECT"RM" と DIALECT"BS2000"（T0592、2026-12-26）
+
+どちらの方言も指令の一覧として完全に定義され、そのページは変わる動作の大部分を説明しています。どちらも当面は拒否のままです。それぞれの一覧に Cobaltite が拒否する指令が含まれるためです。RM の障害の大部分はマニュアルで解消できます（`FILETYPE"21"` のファイル形式は除く。どのマニュアルも説明していません）。BS2000 はさらに、他の方言と共通の三つの拒否（`NOANS85`、`ISO2002`、`FLAG"BS2000"` と `FLAGAS"S"`）と、ここにあるどのマニュアルも説明しない BS2000 の実行時アドオンに依存します。
+
+- DIALECT"RM" は Enterprise Developer と Visual COBOL の 2.3 Update 1 以降にだけあり、それより前にはありません。Server Express と Net Express にもありません。それらの DIALECT の一覧に RM はありません。
+- DIALECT"BS2000" と "BS2000-OFFLOAD" は DIALECT のあるすべての製品にあります。Server Express 2.0（レベル 11）から Enterprise Developer と Visual COBOL 12.0 までです。
+
+### 各方言が設定する指令（版ごと）
+
+| 製品と版 | DIALECT"RM" | DIALECT"BS2000" / "BS2000-OFFLOAD" |
+| --- | --- | --- |
+| Object COBOL 4.1 以前（レベル 10 以下） | DIALECT なし | DIALECT なし |
+| Server Express 2.0、2.0.11 SP1、2.2 SP1（レベル 11） | 値にない（cyadir の一覧は ANS85、BS2000、BS2000-OFFLOAD、COBOL370、DOSVS、ISO2000、MF、OSVS、SAA1、SAA2、VSC21-24） | cyadir では両者で一列：`ISO2000`、`CURRENT-DATE"MMDDYYYY"`、`INTLEVEL"4"`、`INFORETURN"U"`、`FLAGCD"w"`。BS2000 は `BS2000`、`CHARSET"EBCDIC"`、`SWITCH-TYPE"3"`、OFFLOAD は `BS2000-OFFLOAD`、`CHARSET(ASCII)`、`SWITCH-TYPE"2"` |
+| Server Express 4.0 SP2、5.0（日本語の cyadir） | 値にない | レベル 11 と同じ列 |
+| Server Express 4.0 から 5.1、Net Express 5.1 WP1、REUZE Developer 6.0d（レベル 12 から 15） | 値にない（REUZE 6.0d の rhcdir2p） | rhcdirb1 と rhcdirb2 |
+| Enterprise Developer 2.1 から 2.3（16 から 18） | 値にない（HRCDRHCDIR2P に RM なし） | HRCDRHCDIRB1、B2：11.0 の一覧に `ALIGN"8"`、`COMP5-BYTE-ORDER"NATIVE"`、`NOEXTINDEX`、`FLAGCD"W"`、`INFORETURN"U"`、`INTLEVEL"4"`、`NOOLDSTRSUB` を加え、`ALIGN"8 OPT"`、`NOFASTINIT`、`FCDCAT`、`INFORETURN"0"`、`RTNCODE-TYPE"COMP5"` を除いたもの |
+| ED と VC 2.3 Update 1、2.3 Update 2（18） | GUID-FFB75D4D：26 指令、`ALIGN"4"`、`NOFASTINIT` なし | 2.1 から 2.3 と同じ |
+| ED と VC 3.0 | GUID-FFB75D4D：27 指令、`ALIGN"4 FIXED"`、`NOFASTINIT` | 11.0 に `NOEXTINDEX`、`INFORETURN"U"`、`INTLEVEL"4"`、`NOOLDSTRSUB` を加え、`INFORETURN"0"`、`RTNCODE-TYPE"COMP5"` を除いたもの |
+| ED と VC 4.0、5.0 | 3.0 と同じ、加えて注記「ネイティブ COBOL プログラムだけに使用」 | 11.0 に `NOEXTINDEX`、`INFORETURN"U"`、`NOOLDSTRSUB` を加え、`INFORETURN"0"` を除いたもの |
+| ED と VC 6.0 から 11.0 | 4.0 と同じ | 11.0 の HRCDRHCDIRB1、B2（ED には `FCDCAT` もある。Visual COBOL 6.0 の Readme に修正 #26440「TRUNC、BS2000-OFFLOAD および INFORETURN 指令の誤った記載」の訂正） |
+| ED 12.0（英語） | byc1742952256386：11.0 と同じ | oby1742953110336、ufl1742953110410：11.0 を Rocket の名前にしたもの（`ARITHMETIC"ROCKET"`、`PERFORM-TYPE"ROCKET"`、`NOLANGLEVEL`、`NOALTCOMMENT`） |
+
+3.0 から 12.0 の RM の一覧：`ALIGN"4 FIXED"`、`ASSIGN-PRINTER""`、`COMP"UNPACKED"`、`COMP1"BINARY"`、`COMP2"DECIMAL"`、`COMP-5"1"`、`COMP-6"3"`、`COPYSEARCH"RM"`、`COPYEXT",cbl,CBL"`、`DEFAULTCALLS"1024"`、`DISPLAY"CRT"`、`NOFASTINIT`、`FILETYPE"21"`、`FILESHARE`、`IBMCOMP`、`IDXFORMAT"21"`、`NOOLDINDEX`、`NOOPTIONAL-FILE`、`PARAMCOUNTCHECK`、`PERFORM-TYPE"RM"`、`RECMODE"RMCOBOL"`、`RETRYLOCK`、`RM"ANSI"`、`SEQUENTIAL"RECORD"`、`SIGN"TRAILING"`、`SIGN"EBCDIC"`、`NOTRUNC`。2.1 から 11.0 の BS2000 の一覧はすでに `options.rs` の `MF_DIALECTS` と `DIALECT_DELTAS` にあります（T0401）。レベル 11 から 15 の一覧は使っていません。そこではこの方言はいずれにせよ拒否されるためです。
+
+### DIALECT"RM" が変えるもの
+
+GUID-FFB75D4D（12.0 では byc1742952256386）の説明は、一覧のほかに四つのことを述べています。
+
+- 方言が設定する `RM"ANSI"` は、直接指定した `RM"ANSI"` が設定する追加の指令を設定しません（HRCDRHCDIR5R）。
+- すべてのファイルで `LOCK MODE IS AUTOMATIC`。
+- 「内部フラグ」により、CALL の GIVING または RETURNING の項目を任意の型にできます。ページ「DIALECT"RM" を使用しない RM/COBOL プログラムのコンパイル」（Visual COBOL 4.0 以降の GUID-DE0AF376、12.0 の sjz1742952238557）はこれを呼び出し規則 1024 に結び付けています：「The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified」。`CALL "SYSTEM"` もそれがあるときだけ RM 互換です。呼び出し規則のビット 10 は「The first parameter is always the RETURNING item for the CALL」です（Visual COBOL 11.0 の HHMXCHMIXL19、12.0 の rmz1742952253454）。DIALECT"RM" は `DEFAULTCALLS"1024"` を設定します（HRCDRHCDIR2M）。
+- 「IBMCOMP の場合、RM/COBOL と同じ方法でバイナリ項目について語記憶モードにするフラグのサブセットのみが設定されます。」そのフラグは挙げられていません。sjz1742952238557 は単独の IBMCOMP の違いを述べています：「will also cause length specifiers in data description entries to increase to the word size」、「which is different from RM/COBOL behavior」。RM/COBOL User's Guide 12（315 ページ、BINARY-ALLOCATION）は RM の割り当てを「two, four, eight, or sixteen bytes」としています。DIALECT"RM" がないと「The SYNCHRONIZED clause follows Enterprise Developer specifications instead of RM/COBOL specifications」（sjz）。RM の規則は RM/COBOL Language Reference 12 の 139 ページにあります。偶数バイト境界で、暗黙の FILLER が 1 バイト入ります。
+
+構文の章「RM/COBOL 構文サポート」（HRLHLHDRMF01、zwz1742952253654）は RM/COBOL バージョン 12 を対象とし、残りは RM/COBOL Language Reference Manual に任せています。各ページが DIALECT"RM" で示すもの：
+
+- 環境部：`ASSIGN` の INPUT、OUTPUT、INPUT-OUTPUT、PRINT、RANDOM は注記（U903）。`ORGANIZATION`（U904）。SELECT の `CODE-SET`、FD のものと一致が必要（GUID-B364669E）。ORGANIZATION と両立するときの `RECORD DELIMITER` LINE-SEQUENTIAL または BINARY-SEQUENTIAL（GUID-C343BC7C）。
+- データ部：`NUMERIC SIGN` を想定（U908）。任意のレベルの `USAGE` とバイナリ割り当てオーバーライド `BINARY(n)`、n は 1 から 16（U909）。UPDATE、CONVERT、NO CONVERT のある `CONTROL`（GUID-728852C4）。
+- 手続き部：添字の境界を検査しない（U913）。指標データ項目は 4 バイト、`RM` では 2 バイト（U914）。RM の ACCEPT と DISPLAY の書き方、UPON のない DISPLAY は ADIS で処理（U915、U916）。数字項目への英数字の値の転記、右詰めで左に空白（U917）。順編成ファイルの OPEN と CLOSE の NO REWIND（U918）。PERFORM-TYPE"RM"（U919）。データ名と同じ手続き名（U920）。行順編成ファイルの同じ長さでの REWRITE（U921）。整数付きの `STOP RUN`（U922）。FILETYPE"21" での RM/COBOL ファイル状態コード（U923、BKCGCGRMSCS003）。ロックされたレコードは、該当する宣言節がなければ読み直し（U924、`RM` で）。CALL のパラメーターとしての定数（U911）。
+
+sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げています。上記のほかに：装置型 SORT-WORK、CARD-PUNCH、CARD-READER、CASSETTE、DISC、および PRINTER1 をプリンターとして扱うこと。ASSIGN"EXTERNAL" での ASSIGN DYNAMIC の想定。キー名をファイル名で暗黙に修飾。空の集団は警告だけ（COBCH0217、COBCH0256）。前方参照されるデータ名の暗黙の定義（CRT STATUS、CURSOR、FILE STATUS）。画面記述項での単独の ERASE。ACCEPT ... ON EXCEPTION の CRT STATUS を RM の値に変換。ポップアップ ウィンドウ。ACCEPT の UNIT と ECHO。呼び出し規則 1024 での手続き部見出しの数字でない RETURNING。USE 手続きとファイル状態があるときだけ OPEN が再試行ロックを設定すること。
+
+### DIALECT"BS2000" が変えるもの
+
+指令 `BS2000`（HRCDRHCDIR1K、gcq1742953109880）は、Siemens BS2000 COBOL の予約語を予約し「特定の機能の動作を変更」するとしか述べていません。章「Siemens BS2000 COBOL 構文のサポート」（HRLHLHDSNI01、hzi1742953078610）は、DIALECT"BS2000" または "BS2000-OFFLOAD" で使える構文を挙げています。その一部は標準と同じ構文ですが、この方言では「動作が異なる」と述べ、詳細は COBOL85 (BS2000) COBOL Compiler Reference Manual に任せています。各ページ（VC 11.0）：
+
+- 概念：注記行はどこにでも書ける（U903）。レベル 01 は A 領域でも B 領域でもよい（U904）。特殊レジスタ（U905）。文字定数は 180 文字まで（U906）。添え字は算術式でよく、指標の値は表の外でも -2\*\*31 から 2\*\*31-1 の範囲ならよい（U012、U960）。BINARY は PICTURE で検査して切り捨て、COMP と COMP-5 はしない。桁数により 2、4、8 バイト（U910）。
+- 見出し部と環境部：`ID DIVISION`、段落は任意の順序（U915、U916）。オブジェクト関係の段落、AS、USING、IMPLEMENTS、PROPERTY は不可（U917 から U921、U925）。特殊名段落の作成者語 COMPILER-INFO、CONSOLE、CPU-TIME、DATE-ISO4、`JV_jobvariable-name`、PRINTER、PRINTER01 から PRINTER99（PRINTER-1 として）、PROCESS-INFO、SYSIPT と SYSOPT（注記として）、TERMINAL、TERMINAL-INFO、TSW-0 から 31、USW-0 から 31（U923）。FILE STATUS の 2 番目のデータ名は注記（U924）。S のない RECORDING MODE、LABEL RECORDS のデータ名（U927、U928）。
+- データ部：メソッド内の作業場所節（U929）。`IS DYNAMIC` は注記（U930）。OCCURS DEPENDING の下限の省略（U931）。外部浮動小数点（U932）。REDEFINES の修飾（U933）。集団項目と指標項目の SYNC（U934）。COMP-1、COMP-2、COMP-3、OBJECT REFERENCE（U935）。表の VALUE 書き方 4（U936、文法にはすでにある）。
+- 手続き部：COMP-3 の字類条件（U938）。関数 ADDR、BYTE-LENGTH、DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD、YEAR-TO-YYYY（U939、U940）。作成者語を使う ACCEPT と DISPLAY（U941、U946）。CALL USING の 88 以外の任意のレベル、BY VALUE、BY CONTENT の定数（U942）。EXIT [TO TEST OF] PERFORM（U949）。集団項目への INSPECT（U951）。MERGE と SORT の KEY-YY（U953、U963）。複数の受け取り側への MOVE CORRESPONDING（U954）。行順編成ファイルの OPEN は INPUT と OUTPUT だけ（U955）。READ でファイル名直後の NO LOCK、AT END のある READ は READ NEXT として扱う（U957）。START ... NO LOCK は注記（U965）。行順編成ファイルへの REWRITE は不可（U958）。SEARCH ALL のキーは左右どちらでもよい（U959）。SET ... TO FALSE、オブジェクト参照の SET（U960）。表の SORT、USING で別の表（U962）。最後の DELIMITED を省略した STRING（U966）。宣言手続きから非宣言手続きへの PERFORM（U967）。1 文字の項目を指定した WRITE ADVANCING は注記（U969）。COPY SUPPRESS と入れ子の COPY（U971）。
+
+この章の版による違い：
+
+- Server Express 4.0 SP1 と SP2、Net Express 5.0 と 5.1 WP1、Mainframe Express 3.0（`lhdsni01`）、Enterprise Developer 2.1 から 3.0：RETURN-CODE は `PIC S9(8) COMP-5 SYNC`。特殊レジスタについてはそれだけです。
+- Enterprise Developer 4.0 から（HRLHLHDSNI01U905）：DIALECT"BS2000" では特殊レジスタ BYTE-LENGTH もあり、LENGTH OF はバイト数ではなく文字数を返します。Fujitsu の COBOL85 V2.3 のマニュアル（1998）に BYTE-LENGTH はありません。
+- 3.0 から：翻訳指示文のページ（U970）。
+- 12.0 で BASED 句が加わりました（fhc1742953080646）：「a simple template to which no storage space is allocated」。連絡節のレベル 01 または 77 だけに指定でき、設定するまで開始アドレスは NULL です。
+- `JV_jobvariable-name`、TSW-n、USW-n は「必要な実行時サポートを提供する BS/2000 アドオンが存在する場合にのみ機能する」（U923、U941、U946）。DIALECT"BS2000" が設定する SWITCH-TYPE"3" はこれらのスイッチのためのものです（HRCDRHCDIR6V）。DIALECT"BS2000-OFFLOAD" は代わりに SWITCH-TYPE"2" と CHARSET"ASCII" を設定します。
+
+### 現在それぞれを拒否させているもの
+
+以下は `options.rs`（`RM_CAME_WITH_2_3_UPDATE_1`、`micro_focus_dialects_and_what_keeps_them_refused`、`micro_focus_dialect_rm_by_version`。T0594）から読んだものです。
+
+| 方言 | 拒否の理由 | マニュアルで解決できるか |
+| --- | --- | --- |
+| RM | 2.3 Update 1 より前、および Server Express と Net Express：`RM_CAME_WITH_2_3_UPDATE_1`。そこでは DIALECT の値ではないため（HRCDRHCDIR2P。GUID-FFB75D4D は 2.3 Update 1 で現れた） | 解決済み：拒否はマニュアルに従う |
+| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令。`ASSIGN-PRINTER""`、次に `COMP"UNPACKED"`、`DEFAULTCALLS"1024"`、`FILETYPE"21"`（下の行）。リストのほかの IBMCOMP のサブセットと CALL の内部フラグは実装しておらず、リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
+| RM | `ASSIGN-PRINTER""`（「ファイル名のない ASSIGN TO PRINTER の書き込み先」） | おそらく可能：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
+| RM | `COMP"UNPACKED"`（UDI016、HRCDRHCDIR1Z が数字と符号のバイトを述べていない） | ほぼ可能：12.0 の COMP のページ（zms1742952256573）は「display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed」と言っており、RM/COBOL User's Guide 12（付録 C、462 ページ）と同じ配置である。残るのはバイト値だけ（RM のガイドどおり 00h から 09h と符号バイト 0Ch または 0Dh か、表示形式の数字か） |
+| RM | `DEFAULTCALLS"1024"`（既定以外の呼び出し規則） | 1024 については可能：ビット 10 が定義されている |
+| RM | `FILETYPE"21"`、および `IDXFORMAT"21"` のファイルの OPEN | 状態コードは可能（BKCGCGRMSCS003、uxs1742952241456）。RM のファイル形式は説明されていない |
+| BS2000、BS2000-OFFLOAD | `BS2000`（章が残りを Siemens のマニュアルに任せている） | 上記の章のページと、`reference/fujitsu/` に入れた COBOL85 V2.3 のマニュアル |
+| BS2000、BS2000-OFFLOAD | `NOANS85`（ANS'74 のファイル状態）、`ISO2002` | 不可：共通の拒否。それぞれの記録を参照 |
+| BS2000、BS2000-OFFLOAD | `FLAG"BS2000"` と `FLAGAS"S"`（UDI003、BS2000 に欠けているもの） | COBOL85 V2.3 のマニュアルで可能かもしれない |
+| BS2000 | `SWITCH-TYPE"3"`（BS2000 アドオンが必要） | 不可：アドオンは説明されていない |
+
+### 保存したもの
+
+- `reference/micro-focus/enterprise-developer-12.0-en/`：RM/COBOL 互換性、方言のページ、BS2000 の章の 27 ページ。
+- `reference/micro-focus/visual-cobol-11.0-ja/`：7 ページ。HHMXCHMIXL19、GUID-DE0AF376、BKCGCGRMSCS002、BKCGCGRMDF、BKCGCGRMCI と呼び出し規則の 2 ページ。
+- `reference/fujitsu/bs2000-cobol85-v2.3-reference-manual-1998-05.pdf` と `bs2000-cobol85-v2.3-user-guide-2014-07.pdf`：HRLHLHDSNI01 が名指すマニュアル。所有者から取得。
+
+結果のなかった検索：[検索記録](README.md#mf-dialect-rm-bs2000-t0592)を参照。

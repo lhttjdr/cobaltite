@@ -1725,3 +1725,19 @@ fn alphabet_numbers_from_alphastart_hrcdrhcdir15() {
         check_groups_by(&format!("mf-alphastart-{start}"), &[group], &[], Dialect::MicroFocus);
     }
 }
+
+/// DIALECT"RM" is refused in Java as in the interpreter, before anything is translated: before Enterprise Developer and
+/// Visual COBOL 2.3 Update 1 (GUID-FFB75D4D; HRCDRHCDIR2P of 2.1 to 2.3), and from it on by ASSIGN-PRINTER"" of its list
+/// (GUID-FFB75D4D, HRCDRHCDIR1E). See `dialect_rm_by_version_guid_ffb75d4d` of cobaltite-interp (T0594).
+#[test]
+fn dialect_rm_refused_guid_ffb75d4d() {
+    let program = format!("$SET DIALECT\"RM\"\n{}", source("RMDIAL", "01 N PIC 9 VALUE 7.", "DISPLAY N. STOP RUN."));
+    let before = "not supported: the option DIALECT\"RM\", which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D)";
+    let printer = "not supported: the option DIALECT\"RM\", as it sets ASSIGNPRINTER\"\": not supported: the option ASSIGNPRINTER\"\", as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)";
+    for (syntax, why) in [("MF:2.3", before), ("MF:SX4.0SP2", before), ("MF:2.3U1", printer), ("MF:3.0", printer), ("MF", printer)] {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.syntax = Some(syntax.to_string());
+        let errors = common::with_rules(rules, || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{syntax}: {errors:?}");
+    }
+}

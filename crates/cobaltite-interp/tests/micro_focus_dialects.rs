@@ -245,3 +245,26 @@ fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
         assert_eq!(shown(at(&fixed("", data, procedure), syntax)), standard, "{syntax}");
     }
 }
+
+/// GUID-FFB75D4D: DIALECT"RM" came with Enterprise Developer and Visual COBOL 2.3 Update 1; the list of DIALECT of 2.1 to 2.3
+/// has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express, so the program is refused there before it
+/// runs. From 2.3 Update 1 on (GUID-FFB75D4D of 2.3 Update 1 to 11.0, byc1742952256386 of 12.0) the dialect sets its list,
+/// and the program is refused by the first directive of the list which is refused, ASSIGN-PRINTER"" (HRCDRHCDIR1E), in
+/// $SET and from outside the source alike (T0594).
+#[test]
+fn dialect_rm_by_version_guid_ffb75d4d() {
+    let (data, procedure) = ("01 N PIC 9 VALUE 7.", "    DISPLAY N");
+    let source = fixed("DIALECT\"RM\"", data, procedure);
+    let before = "not supported: the option DIALECT\"RM\", which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express";
+    for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:SX2.2", "MF:SX4.0SP2", "MF:NE5.1", "MF:15"] {
+        refused(at(&source, syntax), before);
+        refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), before);
+    }
+    let printer = "not supported: the option DIALECT\"RM\", as it sets ASSIGNPRINTER\"\": not supported: the option ASSIGNPRINTER\"\", as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)";
+    for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:5.0", "MF:11.0", "MF:12.0", "MF"] {
+        refused(at(&source, syntax), printer);
+        refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), printer);
+    }
+    // Without it the program runs.
+    assert_eq!(shown(at(&fixed("", data, procedure), "MF")), "7\n");
+}

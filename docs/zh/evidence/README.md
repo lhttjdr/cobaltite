@@ -1390,3 +1390,40 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
 - Google：第一次查询即 HTTP 429（`/sorry/`）。DuckDuckGo：图片验证。Bing：无关页面（旅游）。
 - Yahoo! JAPAN：`oracle "failed login" delay "SEC_MAX_FAILED_LOGIN_ATTEMPTS"` 找到上面的 Security Guide 页面；`TNS-12516 "handler blocked" PROCESSES 上限` 和 `ORA-12516 监听 processes 参数 连接被拒` 找到上面的 Net Services 页面以及博客和问答网站（它们也指向 PROCESSES，但本身不是证据）。
 - 用 curl 获取：Security Guide 19 和 26 的 `configuring-password-protection.html`，Net Services Reference 23 的 `parameters-for-the-sqlnet.ora.html` 和 `oracle-net-listener-parameters-in-listener-ora.html`（未涉及处理程序阻塞），Database Reference 23 的 `PROCESSES.html`，`docs.oracle.com/en/error-help/db/ora-12516/`。
+
+<a id="mf-dialect-rm-bs2000-t0592"></a>
+
+## Micro Focus：DIALECT"RM" 与 DIALECT"BS2000"（T0592，2026-12-26）
+
+两个方言的列表和它们改变的大部分行为都找到了，主要在本地手册中。仍未解决的是：RM 的 IBMCOMP 子集是哪些标志、FILETYPE"21" 的 RM 文件格式、BS2000 附加组件。结论见 [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000)。
+
+本地（`reference/`，2026-12-26）：
+
+- HRCDRHCDIR2P，Enterprise Developer 和 Visual COBOL 2.1 至 11.0 日文版中的 37 份：RM 和 ACU 从 2.3 Update 1 起才有链接；2.1 至 2.3 列出 ANS85、BS2000、BS2000-OFFLOAD、COBOL370、DOSVS、ENTCOBOL、ISO2002、MF、MVS、OS390、OSVS、VSC21 至 VSC24。
+- 21 个版本中的 GUID-FFB75D4D（RM），以及全部版本中的 HRCDRHCDIRB1 和 B2（BS2000），逐项比较。
+- HRLHLHDRMF01（RM 语法）和 HRLHLHDSNI01（BS2000 语法）及其子页；Server Express 4.0 SP1 和 SP2、Net Express 5.0 和 5.1 WP1、Mainframe Express 3.0 的 `lhdsni01`。
+- Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2 和 5.0（日文）的 cyadir，REUZE Developer 6.0d 的 rhcdir2p、rhcdirb1、rhcdirb2。
+- RM/COBOL 12 的 Language Reference 和 User's Guide（`reference/rm-cobol/`）：BINARY-ALLOCATION（User's Guide 第 315 页）、COMP 格式（附录 C，第 462 页）、SYNCHRONIZED（Language Reference 第 139 页）。
+- 本地没有：调用约定各位的页面。日文镜像中只有 HHMXCHMIXL19，本地缺少，已取回。
+
+镜像与网站，用 curl 取得（2026-12-26）：
+
+- `docs-be.rocketsoftware.com/api/bundle/enterprisedevelopereclwin_ug_120/page/<page>`：主题 ID 来自本地 Enterprise Developer 12.0 的 `toc.json`。出现多次的指令页面不带后缀时回答 404（`{"error_code":404}`），需要 `_1` 或 `_2`。存档 27 页。
+- `www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>.html`：存档 7 页。`manuals/ED23U1/Eclipse/GUID-DE0AF376…` 回答 404；`VC23U2`、`VC30` 和 `VC40` 回答 200 但内容为空。
+- `www.microfocus.com/documentation/visual-cobol/{VC23,VC30,VC40}/EclWin/GUID-DE0AF376…`：301（已迁往 Rocket）。
+- `bs2manuals.ts.fujitsu.com`：COBOL85 V2.3 页面列出 Reference Manual（1998-05）、User Guide（2014-07）和 V2.3A Release Notes（2012-06）；存档前两份（`download/manual/1135`、`1136`）。
+
+浏览器（Playwright MCP，无头 Chromium，2026-12-26）：
+
+- Google：第一个查询 `"DIALECT" "BS2000" site:docs.rocketsoftware.com` 就出现 `/sorry/`（HTTP 429）。未绕过。
+- DuckDuckGo：`html.duckduckgo.com` 和 `lite.duckduckgo.com` 出现图片验证，未通过；`duckduckgo.com` 对 `"DIALECT" "BS2000" COBOL Micro Focus` 给出空结果页。
+- Bing：`"DIALECT" "BS2000" site:docs.rocketsoftware.com`（cn 市场）无结果；`"DIALECT" "BS2000" Micro Focus COBOL`（`setmkt=en-US`）和 `DIALECT RM IBMCOMP "word-storage mode" RM/COBOL`（`cc=US`）给出无关页面（旅游页面和一家无关公司）。
+- Yahoo! JAPAN：可用。
+  - `DIALECT BS2000 COBOL 方言`：HRCDRHCDIR05（VC40、ED21）、SE50 的 cyadir、HRCDRHCDIR0W（VC60、ED22）、ED23U1 的索引；没有上述以外的页面。
+  - `"COBOL85" BS2000 "Reference Manual"`：Fujitsu BS2000 文档中 COBOL85 V2.3 的页面（已存档），私人网站上的 Fujitsu 手册副本（未使用），COBOL2000 的数据表。
+  - `"word-storage mode" IBMCOMP RM/COBOL`：docs.rocketsoftware.com 上 Visual COBOL 9.0 的 RM DIALECT setting 和“Compiling RM/COBOL Programs Without DIALECT"RM"”（与上文相同），REUZE 6.0d 的 rhcdir0w，COBOL-IT 的兼容性主题；没有列出这些标志的页面。
+  - `"BS2000-OFFLOAD"`：ED 2.2 Update 2 的死代码分析限制（GUID-6B17F40E，把 BS2000 和 BS2000-OFFLOAD 列为 Siemens BS2000 COBOL），REUZE 6.0d 的 rhcdircd，Visual COBOL 6.0 的 readme（修正 #26440，TRUNC、BS2000-OFFLOAD 和 INFORETURN 的条目已更正）。
+  - `Micro Focus COBOL 编译指令 DIALECT RM 方言`（中文）：SE50 的 cyadir、VC50 的 GUID-B364669E、REUZE 6.0d 的 mcdire（其中没有 RM 或 BS2000）、无关页面。
+- WebSearch：`"DIALECT\"RM\"" IBMCOMP "subset of flags" word-storage mode RM/COBOL` 找到 Visual COBOL 3.0 至 8.0 的同样页面（GUID-FFB75D4D、GUID-DE0AF376、BKCGCGRMSCS002、HRCDRHCDIR3M、HRCDRHCDIR5R），没有列出这些标志的页面。
+
+排除：Google 和 DuckDuckGo 的验证没有绕过。私人网站上的手册副本、论坛和博客文章不是所有者发布的手册。没有使用 Micro Focus 或 Fujitsu 的编译器。

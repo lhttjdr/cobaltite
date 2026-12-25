@@ -1390,3 +1390,40 @@ Search (Playwright, headless Chromium, 2026-12-25):
 - Google: HTTP 429 (`/sorry/`) at the first query. DuckDuckGo: image challenge. Bing: unrelated pages (travel).
 - Yahoo! JAPAN: `oracle "failed login" delay "SEC_MAX_FAILED_LOGIN_ATTEMPTS"` led to the Security Guide pages above; `TNS-12516 "handler blocked" PROCESSES 上限` and `ORA-12516 监听 processes 参数 连接被拒` led to the Net Services page above and to blogs and Q&A sites (they too name PROCESSES; no evidence by themselves).
 - Fetched with curl: Security Guide 19 and 26 `configuring-password-protection.html`, Net Services Reference 23 `parameters-for-the-sqlnet.ora.html` and `oracle-net-listener-parameters-in-listener-ora.html` (nothing on handler blocking), Database Reference 23 `PROCESSES.html`, `docs.oracle.com/en/error-help/db/ora-12516/`.
+
+<a id="mf-dialect-rm-bs2000-t0592"></a>
+
+## Micro Focus: DIALECT"RM" and DIALECT"BS2000" (T0592, 2026-12-26)
+
+The lists of both dialects and most of what they change were found, mostly in the local manuals. What is still open: the flags of the IBMCOMP subset of RM, the RM file formats of FILETYPE"21", and the BS2000 add-on. The findings are in [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000).
+
+Local (`reference/`, 2026-12-26):
+
+- HRCDRHCDIR2P, 37 copies in the Japanese editions of Enterprise Developer and Visual COBOL 2.1 to 11.0: RM and ACU are linked from 2.3 Update 1 on; 2.1 to 2.3 list ANS85, BS2000, BS2000-OFFLOAD, COBOL370, DOSVS, ENTCOBOL, ISO2002, MF, MVS, OS390, OSVS, VSC21 to VSC24.
+- GUID-FFB75D4D (RM) in 21 editions, and HRCDRHCDIRB1 and B2 (BS2000) in all, compared item by item.
+- HRLHLHDRMF01 (RM syntax) and HRLHLHDSNI01 (BS2000 syntax) with their subpages; `lhdsni01` of Server Express 4.0 SP1 and SP2, Net Express 5.0 and 5.1 WP1, Mainframe Express 3.0.
+- cyadir of Server Express 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2 and 5.0 (Japanese), and rhcdir2p, rhcdirb1, rhcdirb2 of REUZE Developer 6.0d.
+- The RM/COBOL 12 Language Reference and User's Guide (`reference/rm-cobol/`): BINARY-ALLOCATION (User's Guide p. 315), COMP format (Appendix C, p. 462), SYNCHRONIZED (Language Reference p. 139).
+- Not found locally: the page of the call convention bits. The Japanese mirrors have it only as HHMXCHMIXL19, which was missing here and was fetched.
+
+Mirrors and sites, fetched with curl (2026-12-26):
+
+- `docs-be.rocketsoftware.com/api/bundle/enterprisedevelopereclwin_ug_120/page/<page>`: the topic IDs came from the local `toc.json` of Enterprise Developer 12.0. Directive pages that appear more than once answer 404 (`{"error_code":404}`) without a suffix and need `_1` or `_2`. 27 pages were stored.
+- `www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>.html`: 7 pages stored. `manuals/ED23U1/Eclipse/GUID-DE0AF376…` answered 404. `VC23U2`, `VC30` and `VC40` answered 200 with an empty body.
+- `www.microfocus.com/documentation/visual-cobol/{VC23,VC30,VC40}/EclWin/GUID-DE0AF376…`: 301 (moved to Rocket).
+- `bs2manuals.ts.fujitsu.com`: the COBOL85 V2.3 page lists the Reference Manual (1998-05), the User Guide (2014-07) and the V2.3A Release Notes (2012-06). The first two were stored (`download/manual/1135`, `1136`).
+
+Browser (Playwright MCP, headless Chromium, 2026-12-26):
+
+- Google: `/sorry/` (HTTP 429) at the first query, `"DIALECT" "BS2000" site:docs.rocketsoftware.com`. Not bypassed.
+- DuckDuckGo: the image challenge on `html.duckduckgo.com` and `lite.duckduckgo.com`. Not passed. `duckduckgo.com` gave an empty result page for `"DIALECT" "BS2000" COBOL Micro Focus`.
+- Bing: no results for `"DIALECT" "BS2000" site:docs.rocketsoftware.com` (cn market). Unrelated pages for `"DIALECT" "BS2000" Micro Focus COBOL` (`setmkt=en-US`) and for `DIALECT RM IBMCOMP "word-storage mode" RM/COBOL` (`cc=US`): travel pages and an unrelated company.
+- Yahoo! JAPAN: works.
+  - `DIALECT BS2000 COBOL 方言`: HRCDRHCDIR05 (VC40, ED21), cyadir of SE50, HRCDRHCDIR0W (VC60, ED22), the indexes of ED23U1; nothing beyond the pages above.
+  - `"COBOL85" BS2000 "Reference Manual"`: the Fujitsu BS2000 documentation page of COBOL85 V2.3 (stored), copies of Fujitsu manuals on a private site (not used), COBOL2000 datasheets.
+  - `"word-storage mode" IBMCOMP RM/COBOL`: RM DIALECT setting and "Compiling RM/COBOL Programs Without DIALECT"RM"" of Visual COBOL 9.0 on docs.rocketsoftware.com (the same text as above), rhcdir0w of REUZE 6.0d, the COBOL-IT compatibility topics; nothing that names the flags.
+  - `"BS2000-OFFLOAD"`: the dead-code analysis restrictions of ED 2.2 Update 2 (GUID-6B17F40E: lists BS2000 and BS2000-OFFLOAD as Siemens BS2000 COBOL), rhcdircd of REUZE 6.0d, the readme of Visual COBOL 6.0 (fix #26440, the entries of TRUNC, BS2000-OFFLOAD and INFORETURN corrected).
+  - `Micro Focus COBOL 编译指令 DIALECT RM 方言` (Chinese): cyadir of SE50, GUID-B364669E of VC50, mcdire of REUZE 6.0d (no RM or BS2000 in it), unrelated pages.
+- WebSearch: `"DIALECT\"RM\"" IBMCOMP "subset of flags" word-storage mode RM/COBOL` found the same pages of Visual COBOL 3.0 to 8.0 (GUID-FFB75D4D, GUID-DE0AF376, BKCGCGRMSCS002, HRCDRHCDIR3M, HRCDRHCDIR5R) and nothing that names the flags.
+
+Ruled out: the challenges of Google and DuckDuckGo were not bypassed. Copies of manuals on private sites, forum and blog posts are not owner-published manuals. The compilers of Micro Focus and Fujitsu were not used.
