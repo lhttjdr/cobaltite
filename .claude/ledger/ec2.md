@@ -6,8 +6,7 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- 2026-12-26 03:02 procobol-engineer T0622: check, related tests, Oracle task slot, golden full (w/t0622-insert-alias)
-- 2026-12-26 03:02 procobol-engineer T0623+T0571: oracle probes and tests, task slot (w/t0623-java-clob-1489)
+
 
 
 
@@ -90,6 +89,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 20:47 T0559 procobol-engineer used ~12 min (check touched crates + workspace --tests 0 warnings; interp sql 210/210, java sql 239/239 after fix, description 58+13, rules manual_pages 3/3; oracle-test.sh task slot KEEP=1: description 72+13, cli oracle 34/34, oracle_sjis 8/8; target/tmp removed; box left up)
 - 2026-12-25 20:20 merge agent batch 270 rerun (merge-1225s + T0552 fix 1dc84b773 + T0539/T0554 60c2d2c1a) used ~17 min: GREEN. T0539 conflicts: odbc.rs trait (both methods sets), options.rs Default (target_postgresql + cursor_type/concurrency fields), todo.md / compat note 19 en/zh/ja (not-yet list: stored procedures, host tables, WHERE CURRENT OF in dynamic SQL, INIT, Java; prefixes sentence and DESCRIBE forms kept), openesql.md en/zh/ja (HEAD list + WHERE CURRENT OF in dynamic SQL); registry unchanged by T0539 (332 points, USQ 50, inventory 567). fm4: checks 0 warnings x3, 261 binaries 3629/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 72+13+0+33+8=126 merge slot (wait 0), mq 13+8=21, total 705 s; main 5b64b76ce pushed; worktree, branch, w/merge-1225s removed; merge-warm kept; box left up; also removed w/t0539, t0540, t0552, t0555 (merged, idle)
 ## Log
+- 2026-12-26 05:28 merge agent batch 279: GREEN on the 2nd run, main d6a30128a pushed (T0607 de235a1e8, T0604+T0638 e98ea9031, T0622+T0631 329cd35fb, T0621+T0619 bafb4c2b1, T0596 ca01eaa94, T0545+T0624 aea3f922f, T0606+T0620+T0636 e173e0a9f, T0575+T0561 03dcbead1, T0623+T0571 8abb6a23a). 1st run: only cobaltite-lsp has_every_list_of_the_parser failed (MF-MANAGED.txt of T0619 not in LISTS), fixed by d6a30128a. Conflicts: unspecified-behaviour en/zh/ja, inventory, sql.toml, Unspecified.java, unspecified_sql.rs, java micro_focus.rs, evidence README and micro-focus.md en/zh/ja, dialects.rs (list form of T0606 kept, it leaves ILGEN, DOTNET, JVMGEN alone). Registry 368 (USQ 67, last USQ094), inventory 591 rows. fm4 835 s and 787 s: checks 0 warnings x3, 267 binaries 3844/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 84+13+0+43+8=148 merge slot (0 refusals, peak 161/400 and 106/400 processes, 228/622 and 138/622 sessions), mq 13+8=21; overview no difference. Worktree, branch, w/batch279 removed; merge-warm kept; w/ dirs and worktrees of the merged tasks not removed; box left up.
 - 2026-12-26 03:05 T0577 runtime-engineer review fix, used ~7 min (interp sql 230/230, java sql 259/259, odbc-test.sh 16/16 + 40/40, 0 warnings; target/tmp removed; box left up)
 - 2026-12-26 02:55 T0577 runtime-engineer used ~9 min (check workspace 0 warnings; interp sql 230/230, java sql 259/259, odbc-test.sh 16/16 + 40/40; target/tmp removed; box left up)
 - 2026-12-26 03:24 merge agent batch 278 used ~15 min: GREEN on the 1st run, main 5c52be314 pushed (T0605 e6e325617, T0577 b76b67f6b; T0621 not in it). No conflicts, no fn lost, docs en/zh/ja in step, no Cargo, diagram or .claude change. fm4 897 s: checks 0 warnings x3, 264 binaries 3747/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 80+13+0+38+8=139 merge slot (wait 0; 0 refusals, peak 119/400 and 106/400 processes, 164/622 and 135/622 sessions), mq 13+8=21. T0605 JA16SJIS half ran: its CBL_T0605S* tables were made and dropped in the merge-ja16sjis database 03:16:16-03:17:59. Worktree, branch, w/merge-1226d removed; merge-warm kept; box left up.
@@ -725,3 +725,11 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-26 03:06 pm: batch 278 merge started: T0605 e6e325617, T0577 b76b67f6b; T0621 joins if ready by 03:20.
 - 2026-12-26 03:19 runtime-engineer T0596: done with the box (used 02:48 to 03:18); target/tmp removed, w/t0596-mf-rm-binary kept for the review.
 - 2026-12-26 03:24 pm: batch 278 closed; box still used by T0622, T0623+T0571, T0619; down when they are done, about 03:40.
+- 2026-12-26 03:27 pm: box down 03:27 (user: too little load to pay for). Round 01:43-03:27, 1.75 h, about 3.6-5 USD (estimate at 1.9-2.6 USD/h + 10% tax). T0622 T0623 T0596 finish their edits without the box; tests in the next round.
+- 2026-12-26 04:17 pm: box up 04:17 (user approved this round, estimate 2-2.5 h, 4-7 USD) for the tests of batch 279: T0621 T0619 T0607 T0596 T0622 T0631 T0623 T0571 T0545 T0624 T0575 T0561 T0606 T0620 T0636 T0604 T0638. Cap about 07:17.
+- 2026-12-26 04:27 pm: /dev/shm of user ubuntu is wiped by logind (RemoveIPC) when the last SSH session ends; linger enabled at 2026-12-26 04:27 so that build folders there survive.
+- 2026-12-26 04:27 pm: merge of batch 279 prepared by the merge-tester (local conflict work first).
+- 2026-12-26 04:31 runtime-engineer T0596: done with the box (04:19 to 04:31); target/tmp removed.
+- 2026-12-26 04:58 pm: list of batch 279 complete (17 tasks), full merge test started by the merge-tester; no other run on the box.
+- 2026-12-26 05:13 pm: first full run of batch 279: 3843 passed, 1 failed (lsp words list of T0619, one line); fixed on batch279, second full run started.
+- 2026-12-26 05:30 pm: batch 279 pushed (d6a30128a). Box down 05:29 after 1.2 h, about 2.5-3.5 USD. EC2 dirs of the merged tasks removed, disk 56 % used.

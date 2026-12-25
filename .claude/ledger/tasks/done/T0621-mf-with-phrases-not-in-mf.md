@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 10
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0621-mf-display-words
 branch: t0621-mf-display-words
 depends: T0564
@@ -41,3 +41,5 @@ From the review of T0564 (doubt 3): these words have no MF mark after WITH, thou
 - 2026-12-26 02:41 pm: dispatched from main after batch 277 (t0621-mf-display-words); estimate now 0.4 h.
 - 2026-12-26 03:06 pm: d81d891e7 seen; review dispatched for batch 278.
 - 2026-12-26 03:10 rules-reviewer: d81d891e7 PASS. Doubts: UNDERLINED/BLINKING reported as "line phrase"/"blink phrase"; comment says 4.0 to 11.0, specs also cover 12.0. Author's full-batch numbers (golden full, semantics, interp) are not in Result yet.
+- 2026-12-26 04:30 pm: bafb4c2b1 verified; batch 279.
+- 2026-12-26 05:30 pm: merged in batch 279 (main d6a30128a), pushed.

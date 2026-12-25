@@ -1,4 +1,4 @@
-# Board (updated 2026-12-26 03:24)
+# Board (updated 2026-12-26 05:30)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,41 +8,38 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 320/347 merged, 7 active, 1 blocked | 91% of 579.6 h | 194.2 | 53.6 h | see 进度 | 0 without estimate |
-| Medium priority | 112/161 merged, 0 active, 1 blocked | 57% of 269.1 h | 63.5 | 116.4 h | see 进度 | 5 without estimate |
+| High priority | 337/361 merged, 0 active, 0 blocked | 91% of 584.5 h | 201.0 | 51.0 h | see 进度 | 0 without estimate |
+| Medium priority | 113/166 merged, 0 active, 1 blocked | 57% of 270.9 h | 63.5 | 117.8 h | see 进度 | 5 without estimate |
 | Low priority | 22/82 merged, 0 active, 7 blocked | 22% of 114.8 h | 8.8 | 89.6 h | see 进度 | 30 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0571](tasks/T0571-inout-varchar-declared-length.md) | Bind an IN OUT VARCHAR by its declared length (Pro*COBOL 10.2 p. 4-21), not its current value: a block that lengthens it beyond the bind fails | procobol-engineer | high | running | 0% | T0551 |
-| [T0622](tasks/T0622-oracle-insert-table-alias.md) | Pro*COBOL static SQL: INSERT INTO t alias (cols) VALUES refused as not understood | procobol-engineer | high | running | 60% | T0605 |
-| [T0623](tasks/T0623-java-clob-concat-sjis-1489.md) | Java, JA16SJIS client and database: INSERT INTO t VALUES (:1 || n) into a CLOB gives ORA-01489, run stores the row | procobol-engineer | high | running | 0% | T0605 |
-| [T0596](tasks/T0596-mf-rm-binary-storage.md) | RM binary storage, BINARY(n), SYNC (R3) | runtime-engineer | high | review | 100% | T0594 |
-| [T0607](tasks/T0607-opentp1-spp-mainloop.md) | OpenTP1: SPP service programs and MAINLOOP | runtime-engineer | high | review | 100% | T0589 |
-| [T0619](tasks/T0619-mf-managed-words-native.md) | MF: words of managed COBOL (NEW, DECIMAL, CREATE, RAISE, AWAIT, END-TRY, END-SYNC) as data names in native programs | grammar-engineer | high | review | 100% | T0564 |
-| [T0621](tasks/T0621-mf-with-phrases-not-in-mf.md) | MF DISPLAY/ACCEPT WITH: BOLD, BLINKING, UNDERLINED, COLOR, SCROLL taken as phrases though MF lacks them | grammar-engineer | high | review | 100% | T0564 |
-| [T0545](tasks/T0545-openesql-scroll-option-choice.md) | OpenESQL: a cursor declared SCROLL (or DYNAMIC) is refused when the driver lacks that option, though OpenESQL may pick any supported option | runtime-engineer | high | blocked | 50% | T0539 T0541 T0543 T0512 |
 | [T0513](tasks/T0513-openesql-procedures-init.md) | OpenESQL through ODBC: stored procedures (CALL), INIT auto-connect | runtime-engineer | high | planned | 0% | T0512 |
 | [T0526](tasks/T0526-var-raw-in-plsql-block.md) | VAR RAW host variable in a PL/SQL block is refused (valid code) | procobol-engineer | high | planned | 0% | T0533 T0535 T0541 |
-| [T0561](tasks/T0561-indicator-minus-2-descriptors.md) | Indicator -2 for ANSI descriptor REF INDICATOR and Method 4 SQLDA indicators | procobol-engineer | high | planned | 0% | T0541 |
 | [T0562](tasks/T0562-varchar-out-length-in-block.md) | VARCHAR output in a PL/SQL block: length field set to the maximum first (Pro*COBOL 10.2 6-8) | procobol-engineer | high | planned | 0% | T0541 |
 | [T0569](tasks/T0569-host-table-element-bind-size.md) | Host-table elements in a PL/SQL block still bound as VARCHAR2(8000): an element over 8000 characters can hit the unclear DPI-1019 | procobol-engineer | high | planned | 0% | T0551 T0571 |
-| [T0575](tasks/T0575-usq080-ansi14-close-on-commit.md) | USQ080: MODE=ANSI14/ISO14 without CLOSE_ON_COMMIT, whether COMMIT/ROLLBACK closes all explicit cursors (pages disagree) - refuse by default | procobol-engineer | high | planned | 0% | T0559 T0574 |
 | [T0595](tasks/T0595-mf-callconv-1024.md) | Call convention 1024: RETURNING as first parameter (R2) | runtime-engineer | high | planned | 0% | T0594 |
 | [T0598](tasks/T0598-mf-rm-files.md) | RM file handling under DIALECT"RM" (R5) | runtime-engineer | high | planned | 0% | T0594 |
 | [T0599](tasks/T0599-mf-rm-syntax.md) | RM syntax and semantics under DIALECT"RM" (R6) | grammar-engineer | high | planned | 0% | T0594 |
 | [T0601](tasks/T0601-openesql-for-cap-scope.md) | OpenESQL FOR cap: scope beyond FETCH/INSERT, SELECT INTO test, ODBC no-row warnings | procobol-engineer | high | planned | 0% | T0576 T0580 |
-| [T0604](tasks/T0604-mf-assign-printer-empty.md) | ASSIGN-PRINTER() / "" : printer file named after the SELECT name | runtime-engineer | high | planned | 0% | T0594 T0597 T0603 |
-| [T0606](tasks/T0606-dialect-foldcopyname-kept.md) | DIALECT list without FOLDCOPYNAME drops an earlier FOLDCOPYNAME (ACU, RM) | grammar-engineer | high | planned | 0% | T0594 T0564 |
 | [T0608](tasks/T0608-opentp1-mcf-tcpip.md) | OpenTP1: MCF on TCP/IP | runtime-engineer | high | planned | 0% | T0607 |
 | [T0609](tasks/T0609-opentp1-dam-tam.md) | OpenTP1: DAM/TAM | runtime-engineer | high | planned | 0% | T0589 |
 | [T0610](tasks/T0610-opentp1-xatmi-tx.md) | OpenTP1: XATMI/TX | runtime-engineer | high | planned | 0% | T0589 |
 | [T0611](tasks/T0611-opentp1-jnl-ujput.md) | OpenTP1: JNL UJPUT (where user journals go: decide) | runtime-engineer | high | planned | 0% | T0589 |
 | [T0614](tasks/T0614-hitachi-execution-rules.md) | HITACHI execution rules (cobaltite run refuses HITACHI programs as a whole, HITACHI-run.toml) | runtime-engineer | high | planned | 0% | T0589 T0607 T0608 T0609 T0610 T0611 |
 | [T0616](tasks/T0616-openesql-level49-varbinary-rowid.md) | OpenESQL binary host variables: level-49 VARBINARY, ROWID, non-ASCII bytes under Shift_JIS, LONG-VARBINARY levels and dialect, NULL before length | procobol-engineer | high | planned | 0% | T0580 |
-| [T0624](tasks/T0624-openesql-set-option-diagnostics.md) | OpenESQL through ODBC: execute SET OPTION (LOGINTIME before CONNECT), SET :h = CURRENT CONNECTION/DATABASE, GET DIAGNOSTICS, SET TRACELEVEL, GET HENV, BIND CONNECTION | runtime-engineer | high | planned | 0% | T0577 |
+| [T0626](tasks/T0626-java-plsql-bind-size-silent-cut.md) | Java: SQL inside a PL/SQL block with a short VARCHAR2 bind cuts text to 4000 bytes silently (RPAD) or gives ORA-01489; run gives the longer text | procobol-engineer | high | planned | 0% | T0623 |
+| [T0628](tasks/T0628-opentp1-shared-files.md) | OpenTP1: files shared by the processes of a run (write-through of indexed and relative files, record locks between processes) | runtime-engineer | high | planned | 0% | T0607 |
+| [T0632](tasks/T0632-method4-indicator-width.md) | Pro*COBOL Method 4: SELDI/BNDDI indicators are read and written as 4 bytes, Oracle's samples declare PIC S9(4) COMP | manual-researcher (step 1), procobol-engineer (step 2) | high | planned | 40% | T0561, T0622, T0623, T0571 |
+| [T0633](tasks/T0633-graph-openesql-update-from.md) | OpenESQL UPDATE ... FROM: the grammar skips the FROM in SET, so its tables and columns have no edge in the graph | grammar-engineer | high | planned | 0% | T0631, T0624 |
+| [T0634](tasks/T0634-varchar-short-length-field-output.md) | Pro*COBOL: a VARCHAR whose length field is short gets a longer value of a PL/SQL block whole; no guide read says what Oracle does | manual-researcher, then procobol-engineer | high | planned | 30% | T0571 |
+| [T0635](tasks/T0635-graph-insert-all-and-false-columns.md) | Graph: INSERT ALL / FIRST has no edge to its target tables; SYSTIMESTAMP and PL/SQL variables become columns read | procobol-engineer | high | planned | 0% | T0631 |
+| [T0637](tasks/T0637-openesql-remaining-options.md) | OpenESQL: the remaining options of SET OPTION, ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS; inventory rows of USQ081 to USQ090 | procobol-engineer | high | planned | 0% | T0624 |
+| [T0640](tasks/T0640-mf-printer-pipe-and-printer-n.md) | Micro Focus on UNIX: dd_LPT1=\">lp\" (pipe to a printer or command) is refused at OPEN; ASSIGN TO PRINTER-1 without a name (LPT2) unsupported | runtime-engineer | high | planned | 0% | T0638 |
+| [T0641](tasks/T0641-mf-two-files-one-path-open.md) | Micro Focus: two files of one run unit open at once on the same path overwrite each other silently | manual-researcher, then runtime-engineer | high | planned | 0% | T0638, T0607 |
+| [T0643](tasks/T0643-ansi-descriptor-indicator-comp5.md) | Pro*COBOL ANSI descriptors: an INDICATOR host variable of PIC S9(4) COMP-5 is refused | manual-researcher, then procobol-engineer | high | planned | 0% | T0561 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -113,7 +110,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 03:24)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 05:30)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -340,6 +337,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0540](tasks/done/T0540-openesql-statement-prefixes.md) | OpenESQL: statement prefixes are not parsed | grammar-engineer | high | merged | 100% | T0511 |
 | [T0541](tasks/done/T0541-varraw-rest-zero-filled.md) | After a short RAW, the rest of a VARRAW's data is set to zero bytes, which no page states | procobol-engineer | high | merged | 100% | T0518 |
 | [T0544](tasks/done/T0544-indicator-minus-2.md) | Pro*COBOL: indicator -2 (length too large for the indicator) not done; host variable written before the 'does not fit' stop | procobol-engineer | high | merged | 100% | T0518 |
+| [T0545](tasks/done/T0545-openesql-scroll-option-choice.md) | OpenESQL: a cursor declared SCROLL (or DYNAMIC) is refused when the driver lacks that option, though OpenESQL may pick any supported option | runtime-engineer | high | merged | 100% | T0539 T0541 T0543 T0512 |
 | [T0546](tasks/done/T0546-openesql-describe-select-list.md) | OpenESQL: DESCRIBE SELECT LIST FOR and DESCRIBE BIND VARIABLES FOR are refused at lowering (valid MF code) | runtime-engineer | high | merged | 100% | T0529 |
 | [T0548](tasks/done/T0548-keywords-in-scope-by-rule.md) | Core: keywords in scope keyed by rule, with the grammar fixes it needs | grammar-engineer | high | merged | 100% | T0530 T0505 T0536 |
 | [T0549](tasks/done/T0549-typedef-level-77.md) | Research: TYPEDEF at level 77 (manual example sample.cpy vs syntax rule HRLHLHPDF40P) | manual-researcher | high | merged | 100% | updated: 2026-12-25 17:44 |
@@ -350,8 +348,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0556](tasks/done/T0556-open-after-unknown-mark.md) | Pro*COBOL: a file OPEN ends with 'storage not known' after a USQ035/USQ076 mark the program never reads | runtime-engineer | high | merged | 100% | T0532 |
 | [T0558](tasks/done/T0558-connect-at-using-procobol.md) | Pro*COBOL CONNECT ... AT db USING :s refused as OpenESQL syntax | procobol-engineer | high | merged | 100% | T0552 |
 | [T0559](tasks/done/T0559-open-open-cursor-ansi.md) | OPEN of an already open cursor under MODE=ANSI: SQL-02117 per Precompilers 1.8 Table 6-4 | procobol-engineer | high | merged | 100% | T0552 |
+| [T0561](tasks/done/T0561-indicator-minus-2-descriptors.md) | Indicator -2 for ANSI descriptor REF INDICATOR and Method 4 SQLDA indicators | procobol-engineer | high | merged | 100% | T0541 |
 | [T0564](tasks/done/T0564-names-elsewhere-words.md) | Words a dialect does not reserve but the grammar treats as keywords (names_elsewhere.tsv), MF first | grammar-engineer | high | merged | 100% | T0548 |
+| [T0571](tasks/done/T0571-inout-varchar-declared-length.md) | Bind a PIC X (PICX=VARCHAR2) of a PL/SQL block or CALL by its declared length (Pro*COBOL 10.2 4-8, 4-23); a VARCHAR stays sized by its length field (4-21, 6-2, 6-8) | procobol-engineer | high | merged | 100% | T0551 |
 | [T0574](tasks/done/T0574-ansi14-close-on-commit.md) | MODE=ANSI14 without CLOSE_ON_COMMIT: pages disagree whether COMMIT/ROLLBACK closes all explicit cursors (3-10, 3-12, 14-11 vs Table 14-1) | manual-researcher | high | merged | 100% | T0559 |
+| [T0575](tasks/done/T0575-usq080-ansi14-close-on-commit.md) | USQ080: MODE=ANSI14/ISO14 without CLOSE_ON_COMMIT, whether COMMIT/ROLLBACK closes all explicit cursors (pages disagree) - refuse by default | procobol-engineer | high | merged | 100% | T0559 T0574 |
 | [T0576](tasks/done/T0576-openesql-fetch-tables-sqlerrd3.md) | OpenESQL FETCH into host tables: SQLERRD(3) is cumulative in sql.rs answered (HRDBRHESQL0I: rows of this FETCH only); then enable FETCH into tables | runtime-engineer | high | merged | 100% | T0512 T0559 |
 | [T0577](tasks/done/T0577-openesql-call-no-connection.md) | OpenESQL SQL{CALL P(:NAMES)} with kind=postgresql and no connection ends Ok(0) with no -19701 and no refusal | runtime-engineer | high | merged | 100% | T0512 T0576 |
 | [T0578](tasks/done/T0578-retire-todo-md.md) | Delete docs/todo.md: every open item becomes a ledger task, conclusions go to the docs, doc links fixed | docs-writer | high | merged | 100% | claims: docs/todo.md, docs/zh/todo.md, docs/ja/todo.md, AGENTS.md, README*.md, docs/** links to todo.md, tools/docs-split |
@@ -362,11 +363,24 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0589](tasks/done/T0589-opentp1-impl.md) | OpenTP1: implement the split proposed in T0066 | runtime-engineer | high | merged | 100% | claims: OpenTP1 runtime (see T0066 Result) |
 | [T0592](tasks/done/T0592-mf-dialect-rm-bs2000.md) | MF DIALECT\"RM\" and DIALECT\"BS2000\": find what the manuals define, then support or refuse with pages | manual-researcher | high | merged | 100% | started: 2026-12-25 23:46 |
 | [T0594](tasks/done/T0594-mf-dialect-rm-versions.md) | DIALECT"RM" per version (R1) | runtime-engineer | high | merged | 100% | T0592 |
+| [T0596](tasks/done/T0596-mf-rm-binary-storage.md) | RM binary storage, BINARY(n), SYNC (R3) | runtime-engineer | high | merged | 100% | T0594 |
 | [T0597](tasks/done/T0597-mf-comp-unpacked-printer.md) | COMP"UNPACKED" decision and ASSIGN-PRINTER"" (R4) | manual-researcher | high | merged | 100% | T0592 |
 | [T0602](tasks/done/T0602-mq-graph-followups.md) | MQ graph: MQOD fields from ObjectRecPtr on; option structures of the 7 added calls | runtime-engineer | high | merged | 100% | T0588 |
 | [T0603](tasks/done/T0603-mf-comp-unpacked-storage.md) | COMP"UNPACKED" storage (RM bytes 00h-09h, sign 0Ch/0Dh) | runtime-engineer | high | merged | 100% | T0594 T0597 |
+| [T0604](tasks/done/T0604-mf-assign-printer-empty.md) | ASSIGN-PRINTER() / "" : printer file named after the SELECT name | runtime-engineer | high | merged | 100% | T0594 T0597 T0603 |
 | [T0605](tasks/done/T0605-oracle-shared-cursor-binds.md) | Shared Oracle cursor: same statement text with different bind lengths in run and Java | procobol-engineer | high | merged | 100% | T0551 |
+| [T0606](tasks/done/T0606-dialect-foldcopyname-kept.md) | DIALECT list without FOLDCOPYNAME drops an earlier FOLDCOPYNAME (ACU, RM) | grammar-engineer | high | merged | 100% | T0594 T0564 |
+| [T0607](tasks/done/T0607-opentp1-spp-mainloop.md) | OpenTP1: SPP service programs and MAINLOOP | runtime-engineer | high | merged | 100% | T0589 |
 | [T0618](tasks/done/T0618-opentp1-manual-b0.md) | OpenTP1 manuals T0589 rests on (3000-3-D51-A0, D54-A0, D50-D0, D55-B0) into reference/; what changed in D55-B0 | manual-researcher | high | merged | 100% | claims: reference/ (Hitachi OpenTP1), docs/evidence |
+| [T0619](tasks/done/T0619-mf-managed-words-native.md) | MF: words of managed COBOL (NEW, DECIMAL, CREATE, RAISE, AWAIT, END-TRY, END-SYNC) as data names in native programs | grammar-engineer | high | merged | 100% | T0564 |
+| [T0621](tasks/done/T0621-mf-with-phrases-not-in-mf.md) | MF DISPLAY/ACCEPT WITH: BOLD, BLINKING, UNDERLINED, COLOR, SCROLL taken as phrases though MF lacks them | grammar-engineer | high | merged | 100% | T0564 |
+| [T0622](tasks/done/T0622-oracle-insert-table-alias.md) | Pro*COBOL static SQL: INSERT INTO t alias (cols) VALUES refused as not understood | procobol-engineer | high | merged | 100% | T0605 |
+| [T0623](tasks/done/T0623-java-clob-concat-sjis-1489.md) | Java, JA16SJIS client and database: INSERT INTO t VALUES (:1 || n) into a CLOB gives ORA-01489, run stores the row | procobol-engineer | high | merged | 100% | T0605 |
+| [T0624](tasks/done/T0624-openesql-set-option-diagnostics.md) | OpenESQL through ODBC: execute SET OPTION (LOGINTIME before CONNECT), SET :h = CURRENT CONNECTION/DATABASE, GET DIAGNOSTICS, SET TRACELEVEL, GET HENV, BIND CONNECTION | runtime-engineer | high | merged | 100% | T0577 |
+| [T0629](tasks/done/T0629-mf-dialect-defaults-research.md) | DIALECT\"MF\": does it reset earlier COPYSEARCH, TRUNCINC, INC-FORMAT, NOPANVALET-INCLUDES-IN-COMMENTS (not named in its list) | manual-researcher | high | merged | 100% | T0606 |
+| [T0631](tasks/done/T0631-graph-merge-update-from-columns.md) | Graph: columns of MERGE (aliases) and of OpenESQL UPDATE ... FROM are wrong or missing | procobol-engineer | high | merged | 100% | T0622 |
+| [T0636](tasks/done/T0636-mf-dialect-keeps-other-directives.md) | Micro Focus: DIALECT\"MF\" / \"ROCKET\" drops COPYSEARCH, TRUNCINC, INC-FORMAT, NOPANVALET-INCLUDES-IN-COMMENTS, though its list does not set them | grammar-engineer | high | merged | 100% | T0606, T0620, T0629 |
+| [T0638](tasks/done/T0638-mf-assign-to-printer-unix-lpt1.md) | Micro Focus on UNIX: ASSIGN TO PRINTER without a name is refused; the manual writes it to LPT1 (dd_LPT1) | runtime-engineer | high | merged | 100% | T0604 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |
@@ -417,8 +431,12 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0600](tasks/T0600-mf-bs2000-chapter.md) | BS2000 syntax chapter HRLHLHDSNI01 (B1) | grammar-engineer | medium | planned | 0% | T0592 |
 | [T0612](tasks/T0612-opentp1-java.md) | OpenTP1 in Java (pure Java, cross-checked) | java-engineer | medium | planned | 0% | T0589 |
 | [T0617](tasks/T0617-mq-graph-mqpd-charv.md) | MQ graph: split PropDesc (MQPD) and the MQCHARV Name parameter; field-subpage IDs | runtime-engineer | medium | planned | 0% | T0602 |
-| [T0620](tasks/T0620-fujitsu-accept-phrase-order.md) | Fujitsu ACCEPT format 2: phrases in any order | grammar-engineer | medium | planned | 0% | T0564 |
 | [T0625](tasks/T0625-occurs-sync-odd-length.md) | OCCURS with SYNC on an item of odd length: element stride apart from the item length (RM/COBOL LR 12 pp. 139-140) | runtime-engineer | medium | planned | 0% | T0596 |
+| [T0627](tasks/T0627-oracle-insert-set-by-name.md) | Pro*COBOL: INSERT ... SET and BY NAME / BY POSITION (insert_set_clause, by_name_position_clause of SQL Language Reference 26) | procobol-engineer | medium | planned | 0% | T0622 |
+| [T0630](tasks/T0630-fujitsu-strict-unit-after-item.md) | Fujitsu strict mode accepts UNIT directly after the item of ACCEPT/DISPLAY | grammar-engineer | medium | planned | 0% | T0620 |
+| [T0639](tasks/T0639-mf-other-dialects-whole-lists.md) | Micro Focus: OSVS, DOSVS, VSC2x, COBOL37x, ENTCOBOL, MVS, OS390, BS2000, ISO2002 do not reset FLAGSTD, PROGID-COMMENT (six: COMS85), which their lists name | grammar-engineer | medium | planned | 0% | T0636 |
+| [T0642](tasks/T0642-mf-native-paragraph-raise.md) | Micro Focus native: a paragraph RAISE., END-TRY. or END-SYNC. as the only such name is read as the managed statement | grammar-engineer | medium | planned | 0% | T0619 |
+| [T0644](tasks/T0644-oracle-sjis-national-descriptor-tests.md) | Permanent JA16SJIS tests for ansinchar and indminus2-ansi (T0561 ran them by hand) | procobol-engineer | medium | planned | 0% | T0561, T0623 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -531,6 +549,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0567](tasks/done/T0567-iso2022-outside-cobsql.md) | ISO-2022-JP outside COBSQL: kanji X'2F' in UNIX file names, screen cursor on escape sequences, BMS LENGTH leaving ESC $ B open, BMS checks skipped on all-ASCII-byte lines | runtime-engineer | medium | merged | 100% | T0478 |
 | [T0568](tasks/done/T0568-lpad-pad-message-cases.md) | PL/SQL LPAD/RPAD follow-ups: message when only the pad is non-ASCII; JA16SJIS unused non-ASCII pad case; CHR(0) case | procobol-engineer | medium | merged | 100% | T0497 |
 | [T0581](tasks/done/T0581-bms-shown-iso2022.md) | BMS Screen::shown and web same_name treat ISO-2022-JP rows as plain ASCII (kanji shown as letters) | runtime-engineer | medium | merged | 100% | T0567 |
+| [T0620](tasks/done/T0620-fujitsu-accept-phrase-order.md) | Fujitsu ACCEPT format 2: phrases in any order | grammar-engineer | medium | merged | 100% | T0564 |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |

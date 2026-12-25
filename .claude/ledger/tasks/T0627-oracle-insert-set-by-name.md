@@ -1,0 +1,29 @@
+---
+id: T0627
+title: "Pro*COBOL: INSERT ... SET and BY NAME / BY POSITION (insert_set_clause, by_name_position_clause of SQL Language Reference 26)"
+owner: procobol-engineer
+priority: medium
+size: S
+estimate_h: 0.6
+actual_min: 0
+progress: 0
+state: planned
+worktree:
+branch:
+depends: T0622
+claims: crates/cobaltite-grammars/kg/SQL.kg (insertStatement), crates/cobaltite-parser/tests/sql_insert.rs
+---
+
+## Brief
+
+Seen in T0622: these forms of INSERT are not in the grammar and were not looked into. Find from which version they exist and whether Pro*COBOL's own manual allows them in static SQL (its precompiler grammar may be older than the server), then add them by version or refuse with the page. Medium: only the newest database has them; downstream is 19c.
+
+## Time
+
+## Log
+
+- 2026-12-26 03:34 pm: created from the T0622 report.
+
+## Result
+
+## Notes for others

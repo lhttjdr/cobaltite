@@ -641,3 +641,28 @@ Retro: green on the first run, 863 s, 3743 unit tests, Oracle 137. Median |facto
 | T0605 | M | 3 | 89 min | 0.49 | one review return (default PICX in a block untested); multi-byte tests found a second defect |
 | T0577 | S | 0.7 | 20 min | 0.48 | the hole of the brief did not reproduce; wrong codes found beside it |
 Retro: green on the first run, 897 s, 3747 unit tests, Oracle 139. Median |factor - 1| of the last 8: 0.77. A finished commit (T0621) sat 5 min unseen because its agent went on with a second task: with two tasks in one worktree the brief must ask for a report after the first. Oracle text tests must include double-byte data from the start.
+
+### Batch 279 (2026-12-26 05:28, main d6a30128a)
+| Task | Size | Est h | Actual | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0621 | S | 0.4 | 10 min | 0.42 | missed batch 278 by minutes |
+| T0619 | M | 1 | 52 min | 0.87 | three review rounds; its word list was missing in the language server, found by the batch |
+| T0607 | M | 1.5 | 53 min | 0.59 | 7 review points, green on the first run |
+| T0596 | M | 1.5 | 57 min | 0.63 | two review returns |
+| T0622 | S | 0.7 | 37 min | 0.88 | two review returns, graph defects found beside it |
+| T0631 | S | 0.4 | 9 min | 0.37 | follow-up of T0622 |
+| T0623 | S | 0.7 | 37 min | 0.88 | Oracle at JA16SJIS found a lost byte which review had passed |
+| T0571 | M | 0.7 | 48 min | 1.14 | the reason of the brief did not hold; the CALL exception had no effect in Oracle |
+| T0545 | S | 0.5 | 14 min | 0.47 | one test wrong |
+| T0624 | M | 1 | 37 min | 0.62 | 5 review points; new warning channel |
+| T0575 | S | 0.7 | 20 min | 0.48 | passed at once |
+| T0561 | S | 0.7 | 34 min | 0.81 | 8 review points in two rounds; Method 4 split off (T0632) |
+| T0606 | S | 0.4 | 5 min | 0.21 | passed at once |
+| T0620 | S | 0.4 | 2 min | 0.08 | docs only |
+| T0636 | S | 0.4 | 33 min | 1.38 | from T0629; scope grew to FLAG* and ANS85 |
+| T0604 | M | 0.8 | 40 min | 0.83 | 7 review points |
+| T0638 | S | 0.5 | 11 min | 0.37 | follow-up of T0604 |
+| T0629 | S | 0.4 | 13 min | 0.54 | research |
+Sum: 12.7 h estimated, 8.5 h actual, ratio 0.67; median factor 0.60, median |factor - 1| 0.40 (batch 278: 0.77).
+Box: 04:17 to 05:29, 1.2 h, about 2.5-3.5 USD, for 17 tasks (approved: 2-2.5 h, 4-7 USD). Two full runs (835 s, 787 s); the first failed in one test.
+Retro: writing and reviewing everything before the box starts works: 7 of 9 worktrees needed no change of product code after the first compile, and reading alone caught tests that would have failed. What reading did not find, Oracle did (T0623, T0571): text binds need both databases. Rules: (1) a new file in words/ needs the cobaltite-lsp tests in the task itself; (2) builds of several worktrees go to /dev/shm (loginctl enable-linger, else logind wipes it); (3) merge conflicts are resolved while the last tasks are still tested; (4) the last tip came 17 min after the others: give Oracle tasks the box first.
