@@ -1441,10 +1441,21 @@ fn charf_given(binds: &[Bind], t: &str) -> bool {
 /// the OCI guide leaves the size open (19c, GUID-2A4C92CD). The interpreter of
 /// PL/SQL cuts it so and tells it ([`Database::text_cut`]): refused by default after the block, before
 /// any host variable gets a value; with `measured` as Oracle did, with the notice. Through Oracle
-/// itself Cobaltite does not see the cut.
+/// itself (`plsql = "database"`) Cobaltite does not see the cut, only a value so long that it may be
+/// one ([`Database::text_maybe_cut`], `Oracle::cut_given`): the same point, after the block, as the
+/// cut leaves nothing else to see before or after it (T0506).
 fn usq056_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) -> Done<()> {
-    let Some((long, cut)) = db.db.text_cut() else { return Ok(()) };
     let decide = |code: &str| decide_at(code, levels);
+    if let Some((long, bind)) = db.db.text_maybe_cut() {
+        return decided(decide("USQ056"), format!(
+            "not supported: a block of PL/SQL gave a text bind variable a value which came back with {long} bytes, with NLS_LANG in \
+             another character set than the database: Oracle Database Free 23.26.4 gives a value longer than the {bind} bytes of the \
+             bind of the client back cut to the whole characters within them, without an error, so that this value may be one cut, \
+             and no manual tells how large that bind is (OCI Programmer's Guide 19c, GUID-2A4C92CD): {}",
+            short(text)
+        ));
+    }
+    let Some((long, cut)) = db.db.text_cut() else { return Ok(()) };
     decided(decide("USQ056"), format!(
         "not supported: a block of PL/SQL gave a text bind variable a value of {long} bytes, with NLS_LANG in another character set than \
          the database: Oracle Database Free 23.26.4 gives it back cut to the {cut} bytes of the bind of the client, without an error, \

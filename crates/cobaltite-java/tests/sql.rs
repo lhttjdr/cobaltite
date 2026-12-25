@@ -1117,6 +1117,64 @@ fn raw_route_returning_and_block_wrap_t0353() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// The probe of `a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`.
+const TEXT_BIND_PROBE: &str = r#"import java.util.List;
+
+public class TextBind {
+    public static void main(String[] a) throws Exception {
+        for (String c : new String[] {null, "UTF8", "JA16EUC", "JA16SJISTILDE", "US7ASCII"}) {
+            System.out.println("client " + c + " " + CobolDatabase.clientBind(c));
+        }
+        String[][] pairs = {{"US7ASCII", "AL32UTF8"}, {"JA16SJIS", "AL32UTF8"}, {"US7ASCII", "JA16SJIS"}, {"JA16SJISTILDE", "JA16SJIS"}, {"US7ASCII", "WE8ISO8859P1"}};
+        for (String[] p : pairs) {
+            System.out.println("plsql " + p[0] + " " + p[1] + " " + CobolDatabase.textBind(p[0], p[1]));
+        }
+        String ascii = "a".repeat(8190);
+        String kana = "\u30A2".repeat(8190);
+        System.out.println("cut " + CobolDatabase.mayBeCut(ascii, "US7ASCII") + " " + CobolDatabase.mayBeCut(ascii + "a", "US7ASCII") + " "
+                + CobolDatabase.mayBeCut(kana, "JA16SJIS") + " " + CobolDatabase.mayBeCut(kana + "a", "JA16SJIS") + " "
+                + CobolDatabase.mayBeCut(kana + "a", null) + " " + CobolDatabase.mayBeCut("a".repeat(32760), null) + " "
+                + CobolDatabase.mayBeCut("a".repeat(32761), null));
+        System.out.println(CobolDatabase.wrapped("BEGIN :1 := 'A'; END;", List.of("Text"), false, " VARCHAR2(24573 BYTE)").text());
+    }
+}
+"#;
+
+/// USQ056 in Java (T0506): where NLS_LANG is not the database character set, OCI binds a text as 8191 characters of NLS_LANG
+/// and gives a longer value back cut to the whole characters within those bytes, without an error, while PL/SQL has more bytes
+/// for it (measured on Oracle Database Free 23.26.4, T0455; the OCI Programmer's Guide 19c, GUID-2A4C92CD, leaves the size open).
+/// Java takes the sizes of run (`client_bind` and `text_bind` of interpreted.rs): the local variable of a text in the wrapped
+/// block has the bytes of PL/SQL, so that a longer value ends with ORA-06502 as through OCI; and a value with more bytes than the
+/// bind of the client less one widest character, which run cannot tell from a cut one, is refused (`refuseCutGiven`, through
+/// Oracle in cobaltite-cli tests/oracle.rs, `a_text_bind_cut_usq056_with_the_database_t0506`).
+#[test]
+fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("text-bind-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("TextBind.java"), TEXT_BIND_PROBE).unwrap();
+    javac(&folder, &["TextBind.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("TextBind").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let expected = [
+        "client null 32764",
+        "client UTF8 24573",
+        "client JA16EUC 24573",
+        "client JA16SJISTILDE 16382",
+        "client US7ASCII 8191",
+        "plsql US7ASCII AL32UTF8 24573",
+        "plsql JA16SJIS AL32UTF8 32767",
+        "plsql US7ASCII JA16SJIS 16382",
+        "plsql JA16SJISTILDE JA16SJIS 32764",
+        "plsql US7ASCII WE8ISO8859P1 null",
+        "cut false true false true false false true",
+        "DECLARE Q1 VARCHAR2(24573 BYTE) := :i1; BEGIN BEGIN Q1 := 'A'; END; :o1 := Q1; END;",
+    ];
+    assert_eq!(shown.lines().collect::<Vec<_>>(), expected);
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// T0029: a CALL of a program which is not given checks the items which it gives first, as `check_known` of the
 /// interpreter does before ON EXCEPTION (CALL, HRLHLHPDF902): one whose bytes are not known ends the run, in Java as
 /// in the interpreter, also BY CONTENT after a literal. Not known are a parameter which the description of the input

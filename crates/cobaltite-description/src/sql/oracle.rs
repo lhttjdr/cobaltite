@@ -7,6 +7,7 @@ use oracle::sql_type::{Bfile, Blob, CharBytes, Clob, Lob, Nclob, OracleType, Ref
 use oracle::{Connection, Connector, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
 use super::database::{national_chars, national_refused, national_text, Answered, Bind, BindKind, Bound, Chars, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, SessionNls, TableKind};
+use super::interpreted::client_bind;
 use super::nls::Charset;
 use crate::{Cell, Value};
 
@@ -37,6 +38,8 @@ pub struct Oracle {
     /// The character set of NLS_LANG, in which it connects, with its name, see [`Codec`].
     client: Option<String>,
     codec: Codec,
+    /// What [`Oracle::cut_given`] found after the last block, for [`Database::text_maybe_cut`].
+    maybe_cut: Option<(usize, u32)>,
 }
 
 /// An open cursor.
@@ -63,6 +66,7 @@ impl Oracle {
             charsets: HashMap::new(),
             client: None,
             codec: Codec(None),
+            maybe_cut: None,
         }
     }
 
@@ -164,6 +168,34 @@ impl Oracle {
                 }
             }
         })
+    }
+
+    /// After a block of PL/SQL (or CALL) `text`, with the values which it gave back to `binds` (`None` for a
+    /// bind variable which is no scalar): where NLS_LANG is not the database character set, the first text
+    /// bind variable which the block may give a value (`given_values`) and whose value may be one cut to the
+    /// bind of the client, for [`Database::text_maybe_cut`] (USQ056). Oracle Database Free 23.26.4 cuts a
+    /// longer value to the whole characters within the bytes of that bind, 8191 characters of NLS_LANG
+    /// ([`client_bind`]), without an error (T0455, `the_size_of_a_text_bind_in_each_character_set_t0455`),
+    /// and no manual tells it (OCI Programmer's Guide 19c, GUID-2A4C92CD). A cut leaves the value longer
+    /// than the bytes of the bind less those of one character of NLS_LANG at most (the character which did
+    /// not fit), so a shorter value was not cut; one so long may be a value of the block itself, which
+    /// Cobaltite cannot tell from a cut one, and is the point.
+    fn cut_given<'b>(&mut self, text: &Chars, binds: impl Iterator<Item = Option<&'b Bind>>) {
+        self.maybe_cut = None;
+        if !self.charsets_differ() {
+            return;
+        }
+        // NLS_LANG has one of the sets of `client_bind` (`Charset::of_nls_lang` refuses AL16UTF16, the
+        // only other one of `Charset`); were it another, every value given back would count as cut.
+        let bind = client_bind(self.client.as_deref().unwrap_or("AL32UTF8")).unwrap_or(0);
+        let widest = (bind / TEXT_BIND) as usize;
+        let given = super::to_database::given_values(&super::database::Texts(self.codec.0).shown(text));
+        for (i, b) in binds.enumerate() {
+            let Some(b) = b.filter(|b| b.kind == BindKind::Text && given.get(i).copied().unwrap_or(true)) else { continue };
+            let Some(long) = b.value.as_ref().map(|v| v.0.len()).filter(|&n| n + widest > bind as usize) else { continue };
+            self.maybe_cut = Some((long, bind));
+            return;
+        }
     }
 
     fn cursor(&mut self, cursor: &str) -> Answered<&mut OpenCursor> {
@@ -569,6 +601,7 @@ impl Database for Oracle {
     }
 
     fn execute(&mut self, text: &Chars, binds: &mut [Bind]) -> Answered<u64> {
+        self.maybe_cut = None;
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
@@ -587,10 +620,14 @@ impl Database for Oracle {
         let rowid = statement.last_row_id().map_err(fail)?;
         drop(statement);
         self.rowid = rowid;
+        if plsql {
+            self.cut_given(text, binds.iter().map(Some));
+        }
         Ok(n)
     }
 
     fn execute_block(&mut self, text: &Chars, binds: &mut [Bound]) -> Answered<u64> {
+        self.maybe_cut = None;
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
@@ -643,6 +680,10 @@ impl Database for Oracle {
         let rowid = statement.last_row_id().map_err(fail)?;
         drop(statement);
         self.rowid = rowid;
+        self.cut_given(text, binds.iter().map(|b| match b {
+            Bound::One(b) => Some(b),
+            Bound::Table { .. } | Bound::Cursor(_) => None,
+        }));
         for (name, rows) in opened {
             self.cursors.insert(name, OpenCursor { at: self.current.clone(), rows, nationals: Vec::new() });
         }
@@ -964,6 +1005,10 @@ impl Database for Oracle {
     fn charsets_differ(&self) -> bool {
         let client = self.client.as_deref().unwrap_or("AL32UTF8");
         self.charset().is_some_and(|database| !database.eq_ignore_ascii_case(client))
+    }
+
+    fn text_maybe_cut(&mut self) -> Option<(usize, u32)> {
+        self.maybe_cut.take()
     }
 
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
@@ -1539,7 +1584,14 @@ mod plsql_cases {
                         db.rollback().unwrap();
                     }
                     let (o, i) = (&shown[0], &shown[1]);
-                    cuts += usize::from(interpreter.text_cut().is_some());
+                    let cut = interpreter.text_cut().is_some();
+                    cuts += usize::from(cut);
+                    // The database path (T0506, USQ056): each value which Oracle cut, as the interpreter does, may be a cut one
+                    // (`cut_given`), and one which may be a cut one came back with more than the bytes of the bind less one character.
+                    let maybe = oracle.text_maybe_cut();
+                    if cut && maybe.is_none() || maybe.is_some_and(|(n, bind)| n as u32 + bind / TEXT_BIND <= bind || o != &format!("ok {n}")) {
+                        wrong.push(format!("{db_env} NLS_LANG {} | {} | Oracle {o}, cut by the interpreter {cut}, may be cut {maybe:?}", client.map_or("AL32UTF8", |c| c.name()), &block[..block.len().min(60)]));
+                    }
                     let as_oracle = o == i;
                     let row = format!("{db_env} NLS_LANG {} | {} | Oracle {o} | interpreter {}", client.map_or("AL32UTF8", |c| c.name()), &block[..block.len().min(60)], &i[..i.len().min(160)]);
                     if !as_oracle {

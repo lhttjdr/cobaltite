@@ -848,6 +848,19 @@ impl Interpreted {
     }
 }
 
+/// The bytes of the bind of the client for a text bind variable: 8191 characters of NLS_LANG
+/// `client` ([`text_bind`]); `None` for a set which is not measured. Also for what the database
+/// path checks after a block (oracle.rs, `Oracle::cut_given`, USQ056).
+pub(super) fn client_bind(client: &str) -> Option<u32> {
+    Some(match client.trim().to_ascii_uppercase().as_str() {
+        "AL32UTF8" => 32764,
+        "UTF8" | "JA16EUC" | "JA16EUCTILDE" => 24573,
+        "JA16SJIS" | "JA16SJISTILDE" => 16382,
+        "US7ASCII" => 8191,
+        _ => return None,
+    })
+}
+
 /// The bytes which the database path makes PL/SQL give a text bind variable, a VARCHAR2 of
 /// `TEXT_BIND` (8191) characters of the client (sql/oracle.rs), and where NLS_LANG (`client`) is
 /// not the database character set, the bytes in NLS_LANG to which Oracle cuts a value which the
@@ -867,13 +880,7 @@ impl Interpreted {
 ///
 /// `None` for a database in another set, which is not measured.
 fn text_bind(client: &str, database: &str) -> Option<(u32, Option<u32>)> {
-    let at_client = match client.trim().to_ascii_uppercase().as_str() {
-        "AL32UTF8" => 32764,
-        "UTF8" | "JA16EUC" | "JA16EUCTILDE" => 24573,
-        "JA16SJIS" | "JA16SJISTILDE" => 16382,
-        "US7ASCII" => 8191,
-        _ => return None,
-    };
+    let at_client = client_bind(client)?;
     let times: u32 = match database.trim().to_ascii_uppercase().as_str() {
         "AL32UTF8" => 3,
         "JA16SJIS" => 2,

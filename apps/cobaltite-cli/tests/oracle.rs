@@ -1377,6 +1377,153 @@ fn a_text_bind_cut_by_the_interpreter_usq056() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// USQ056 with `plsql = "database"` (T0506): NLS_LANG in US7ASCII at this database in AL32UTF8, a
+/// block which inserts a row and gives a text bind variable a value. Oracle Database Free 23.26.4
+/// binds it through OCI as 8191 characters of NLS_LANG, 8191 bytes, and gives a longer value back
+/// cut to them without an error (OCI Programmer's Guide 19c, GUID-2A4C92CD; T0455), so that a value
+/// which comes back with more than 8190 bytes (the bytes of the bind less one character) may be one
+/// cut, which Cobaltite cannot tell:
+/// - 8192 bytes, cut to 8191 by Oracle: refused by default after the block, and the row which it
+///   inserted is not kept (Pro*COBOL Developer's Guide 26, 3.5, 3.6); with `measured` the value is
+///   the one Oracle cut, with the notice, and the row is committed.
+/// - 8191 bytes, not cut but as long as a cut one: the same.
+/// - 8190 bytes: no point, the value as it is.
+///
+/// Java, whose JDBC driver gives the whole value, refuses the first two at every level and gives the
+/// third as run does (`refuseCutGiven`). TXT, two items of level 49 with VARCHAR=YES, is a VARCHAR
+/// host variable, a text bind (Pro*COBOL Programmer's Guide 10.2, 4-21, 14-31), which sends the one
+/// character of its length: a PIC X(9000) would send its 9000 bytes, more than the bind of the client.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_text_bind_cut_usq056_with_the_database_t0506() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute(&"DROP TABLE CBL_T0506".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_T0506 (N NUMBER(4))".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0506-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = |n: usize| {
+        let rpad = format!("    :TXT := RPAD('a', {n}, 'b'); END;");
+        let lines = [
+            "IDENTIFICATION DIVISION.",
+            "PROGRAM-ID. T0506.",
+            "DATA DIVISION.",
+            "WORKING-STORAGE SECTION.",
+            "01 SQLCA.",
+            "   05 SQLCAID PIC X(8).",
+            "   05 SQLCABC PIC S9(9) COMP-5.",
+            "   05 SQLCODE PIC S9(9) COMP-5.",
+            "   05 SQLERRM.",
+            "      49 SQLERRML PIC S9(4) COMP-5.",
+            "      49 SQLERRMC PIC X(70).",
+            "   05 SQLERRP PIC X(8).",
+            "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+            "   05 SQLWARN PIC X(8).",
+            "   05 SQLEXT PIC X(8).",
+            "01 USR PIC X(10) VALUE \"COBALTITE\".",
+            "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+            "01 TXT.",
+            "   49 TXT-LEN PIC S9(4) COMP-5 VALUE 1.",
+            "   49 TXT-ARR PIC X(9000) VALUE \"x\".",
+            "PROCEDURE DIVISION.",
+            "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "    DISPLAY \"BEFORE\".",
+            "    EXEC SQL EXECUTE BEGIN INSERT INTO CBL_T0506 VALUES (1);",
+            rpad.as_str(),
+            "    END-EXEC.",
+            "    DISPLAY \"GIVEN \" TXT-ARR(8190:3) \"|\".",
+            "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "    STOP RUN.",
+        ];
+        let source = work.join(format!("t0506-{n}.cbl"));
+        fs::write(&source, lines.map(|l| format!("       {l}\n")).concat()).unwrap();
+        source
+    };
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let run = |source: &Path, level: Option<&str>| {
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", "VARCHAR=YES"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&database).arg(source).current_dir(&work).output().unwrap()
+    };
+    let in_java = |n: usize, source: &Path, level: Option<&str>| {
+        let mut args = ["--precompiler-option", "VARCHAR=YES"].map(String::from).to_vec();
+        if let Some(level) = level {
+            args.extend(["--unspecified".to_string(), level.to_string()]);
+        }
+        java_one_logged(&format!("t0506-{n}-{}", level.is_some()), source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{n}: {e}"))
+    };
+    // The rows kept, once the session of the program is over (the table can be locked).
+    let mut kept = || {
+        let locked = (0..40).any(|_| {
+            let done = db.execute(&"LOCK TABLE CBL_T0506 IN EXCLUSIVE MODE NOWAIT".into(), &mut []).is_ok();
+            if !done {
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
+            done
+        });
+        assert!(locked, "the transaction of the program is still open");
+        let found = db.execute(&"DELETE FROM CBL_T0506".into(), &mut []).unwrap();
+        db.commit().unwrap();
+        found
+    };
+    let mut wrong = Vec::new();
+    for (n, back, given) in [(8192, 8191, "bb "), (8191, 8191, "bb ")] {
+        let source = program(n);
+        let refused = run(&source, None);
+        let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+        if String::from_utf8_lossy(&refused.stdout) != "BEFORE\n"
+            || refused.status.success()
+            || !errors.contains(&format!("a value which came back with {back} bytes"))
+            || !errors.contains("USQ056 unspecified.sql.block-text-bind-cut")
+        {
+            wrong.push(format!("{n} refused:\n{}", shown(&refused)));
+        }
+        if kept() != 0 {
+            wrong.push(format!("{n} refused: the row was kept"));
+        }
+        let measured = run(&source, Some("USQ056=measured"));
+        if String::from_utf8_lossy(&measured.stdout) != format!("BEFORE\nGIVEN {given}|\n") || !measured.status.success() || !String::from_utf8_lossy(&measured.stderr).contains("USQ056") {
+            wrong.push(format!("{n} measured:\n{}", shown(&measured)));
+        }
+        if kept() != 1 {
+            wrong.push(format!("{n} measured: the row was not kept"));
+        }
+        // Java at the default level and at `measured` alike.
+        for level in [None, Some("USQ056=measured")] {
+            let java = in_java(n, &source, level);
+            let errors = String::from_utf8_lossy(&java.stderr).into_owned();
+            if String::from_utf8_lossy(&java.stdout) != "BEFORE\n" || java.status.success() || !errors.contains("not supported in Java") || !errors.contains("USQ056") {
+                wrong.push(format!("{n} in Java {level:?}:\n{}", shown(&java)));
+            }
+            if kept() != 0 {
+                wrong.push(format!("{n} in Java {level:?}: the row was kept"));
+            }
+        }
+    }
+    let source = program(8190);
+    for how in ["run", "in Java"] {
+        let o = if how == "run" { run(&source, None) } else { in_java(8190, &source, None) };
+        if shown(&o) != "exit Some(0)\n--- out\nBEFORE\nGIVEN b  |\n--- errors\n" {
+            wrong.push(format!("8190 {how}:\n{}", shown(&o)));
+        }
+        if kept() != 1 {
+            wrong.push(format!("8190 {how}: the row was not kept"));
+        }
+    }
+    db.execute(&"DROP TABLE CBL_T0506".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// `lint.sql.host-length` with the database of `--input` (docs/using/lint.md): the character host
 /// variables of SELECT ... INTO are compared with CHAR_LENGTH of the VARCHAR2 and CHAR columns of
 /// ALL_TAB_COLUMNS; a wrong password is a mistake of the environment, exit code 3.

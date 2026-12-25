@@ -714,6 +714,7 @@ What becomes of a value which a block gives a text bind variable, longer than th
   - The client bind has 8191 characters of its set: 32764 bytes in AL32UTF8, 24573 in UTF8 and JA16EUC, 16382 in JA16SJIS, 8191 in US7ASCII.
   - NLS_LANG in the database set: PL/SQL has those bytes; a longer value is ORA-06502.
   - Another set: PL/SQL has three times those bytes at AL32UTF8 and two times at JA16SJIS, at most 32767; a value between the client bind and that size comes back cut to the whole characters within the client bind, without an error (`RPAD('a', 8192)` gives 8191 bytes with NLS_LANG in US7ASCII).
+- **The database path** (T0506): a cut leaves the value with more bytes than the client bind less one character of NLS_LANG, the character which did not fit, and leaves no other trace; so a value that long which comes back through the database is the point, and a shorter one was not cut (`a_text_bind_cut_usq056_with_the_database_t0506`; the same measurement test checks that each value Oracle cut is caught).
 
 <a id="procobol-browser-search-t0424"></a>
 

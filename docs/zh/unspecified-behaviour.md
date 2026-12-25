@@ -657,13 +657,14 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`texts_of_minus_19701_and_19702_through_odbc_usq059`（crates/cobaltite-interp/tests/sql：不用数据库的 -19701，用 PostgreSQL 的 -19702，两个级别）。
 - 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
-`USQ056`：由 PL/SQL 解释器执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。数据库路径把这种变量绑定为 NLS_LANG 字符集 8191 个字符的 VARCHAR2，没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
+`USQ056`：由 PL/SQL 解释器或数据库执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。数据库路径把这种变量绑定为 NLS_LANG 字符集 8191 个字符的 VARCHAR2，没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
 
 - 在 AL32UTF8 和 JA16SJIS 的数据库上、NLS_LANG 取各字符集时于 Oracle Database Free 23.26.4 实测：值截断为客户端绑定字节数以内的整字符（JA16SJIS 为 16382 字节，US7ASCII 为 8191），不报错（[interpreters.md](using/input/interpreters.md#plsql-解释器)）。
-- 经由数据库本身时 Cobaltite 看不到截断，程序得到的就是 Oracle 给的值。
+- 经由数据库本身时（`plsql = "database"`，T0506），Cobaltite 只看到 Oracle 返回的值。字节数多于客户端绑定减去一个 NLS_LANG 字符的值（US7ASCII 下多于 8190 字节）可能是截断后的值，因此是这一点，在块之后判断；更短的值没有被截断，照常执行。`measured` 时取 Oracle 返回的值。
+- Java 在所有级别都拒绝这样的值，因为 JDBC 驱动返回完整的值；块中文本的局部变量具有经由 OCI 时 PL/SQL 的字节数，所以更长的值在 Java 中同样以 ORA-06502 结束。
 - `unguaranteed`：没有选择。
 - 因这一拒绝而结束的运行不提交任何东西：块执行过的 SQL 与其他拒绝一样回滚。
-- 测试：`a_text_bind_cut_usq056` 和 `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp，两个级别；后者是对主机表每个元素各执行一次的动态 SQL），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
+- 测试：`a_text_bind_cut_usq056` 和 `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp，两个级别；后者是对主机表每个元素各执行一次的动态 SQL），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_usq056_with_the_database_t0506`（tests/oracle.rs：数据库路径下 8192 和 8191 字节的两个级别、8190 字节不拒绝，以及 Java），`a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`（cobaltite-java：大小与 Java 的检查），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25)。
 `USQ060` 到 `USQ062`：数量大于 0 的 LOB COPY 和 LOAD FROM FILE，目标是以 READ ONLY 打开的表的 LOB、取得它的语句没有给其行加锁（FOR UPDATE）的 LOB，或以 READ ONLY 打开的临时 LOB。手册说这些都是错误，但没说是哪个（Pro\*COBOL Programmer's Guide 10.2，13-5、13-15），对应的 DBMS_LOB 也一样（13-4；PL/SQL Packages and Types Reference 19，DBMS_LOB，OPEN GUID-28A86576，Operational Notes GUID-04F68159）。默认拒绝；`measured` 照 Oracle Database Free 23.26.4 的做法执行并给出警告；`unguaranteed` 拒绝，因为没有登记选择。
 
