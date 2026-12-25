@@ -185,6 +185,7 @@
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |
 | `check.files.xml-phrase` | Micro Focus の XML ファイルの READ や WRITE の AT END や INVALID KEY |
 | `check.objects.invoked` | INVOKED の verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれもない、または複数ある（HRLHLHOOXT08） |
+| `check.objects.invoked-place` | 外部クラスのメソッドでも呼び出しプロトタイプでもない単位の PROCEDURE DIVISION 見出しにある INVOKED（HRLHLHOOXT08） |
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
 | `run.program.not-executable` | ソースにある、実行できないもの |

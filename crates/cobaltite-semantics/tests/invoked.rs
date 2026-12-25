@@ -109,3 +109,54 @@ fn verb_signatures_of_a_method_interface_hrlhlhooxt08() {
     let issue = model.programs.iter().flat_map(|p| &p.issues).find(|i| i.id == ids::OBJECTS_INVOKED).unwrap();
     assert_eq!(issue.certainty, Certainty::Sure);
 }
+
+/// The errors of INVOKED where it is in no format, as (the text of the node, the text of the error, its certainty).
+fn elsewhere(model: &Model) -> Vec<(String, String, Certainty)> {
+    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.id == ids::OBJECTS_INVOKED_PLACE);
+    issues.map(|i| (text_of(&i.node), i.text.clone(), i.certainty)).collect()
+}
+
+/// HRLHLHOOXT08: "A method interface definition must be nested within an external class", and the INVOKED phrase is in
+/// its header; no other format has it (HRLHLHDPF602, HRLHLHPDF604IMG). So INVOKED in an ordinary program, in a program
+/// prototype with IS PROTOTYPE and in a method of a class which is not external is an error of the program, at the phrase,
+/// at every level of `--unspecified` (it is no point), and without the check of the verb-signatures of a method
+/// interface: a signature with <SELF> in a method of a class which is not external is still an error, one without is
+/// not told twice.
+#[test]
+fn invoked_outside_a_method_of_an_external_class_is_an_error_hrlhlhooxt08() {
+    let rule = ": the INVOKED phrase is in the header of a method interface definition, and \"a method interface definition must be \
+                nested within an external class\" (HRLHLHOOXT08)";
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\n\
+                   PROCEDURE DIVISION USING A\n    INVOKED AS ==SHOW-BOX <a>==.\n    DISPLAY 'T'\n    GOBACK.\nEND PROGRAM T.\n";
+    let prototype = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PP IS PROTOTYPE.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\n\
+                     PROCEDURE DIVISION USING A\n    INVOKED AS ==SHOW-BOX <a>==.\nEND PROGRAM PP.\n";
+    let class = |phrase: &str| {
+        format!(
+            "CLASS-ID. C1.\nOBJECT.\nMETHOD-ID. M1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L1 PIC X.\n\
+             PROCEDURE DIVISION USING L1\n    {phrase}.\nEND METHOD M1.\nEND OBJECT.\nEND CLASS C1.\n"
+        )
+    };
+    let cases = [
+        (program.to_string(), "INVOKED in the PROCEDURE DIVISION header of the program T"),
+        (prototype.to_string(), "INVOKED in the PROCEDURE DIVISION header of the program prototype PP (IS PROTOTYPE)"),
+        (class("INVOKED AS ==ADDIT <SELF> <L1>=="), "INVOKED in the PROCEDURE DIVISION header of the method M1 of the class C1, which is not external"),
+        (class("INVOKED ==ADD2 <L1>=="), "INVOKED in the PROCEDURE DIVISION header of the method M1 of the class C1, which is not external"),
+    ];
+    for (source, unit) in &cases {
+        for levels in [&[][..], &["unguaranteed"], &["measured"]] {
+            let (model, noticed) = analyzed(source, levels);
+            let found = elsewhere(&model);
+            assert_eq!(found.len(), 1, "{unit} {levels:?}: {found:?}");
+            assert!(found[0].0.starts_with("INVOKED"), "{found:?}");
+            assert_eq!(found[0].1.trim_start_matches('"'), format!("{unit}{rule}").trim_start_matches('"'), "{found:?}");
+            assert_eq!(found[0].2, Certainty::Sure, "{found:?}");
+            assert_eq!((signatures(&model), refused(&model), noticed), (Vec::new(), Vec::new(), Vec::new()), "{unit} {levels:?}");
+        }
+    }
+    // The method of the same class with IS EXTERNAL is a method interface definition: no such error.
+    let (model, _) = analyzed(&class("INVOKED AS ==ADDIT <SELF> <L1>==").replace("CLASS-ID. C1.", "CLASS-ID. C1 IS EXTERNAL."), &[]);
+    assert_eq!((elsewhere(&model), signatures(&model)), (Vec::new(), Vec::new()));
+    // Without INVOKED none of them is told anything of it.
+    let (model, _) = analyzed(&program.replace("\n    INVOKED AS ==SHOW-BOX <a>==", ""), &[]);
+    assert_eq!(elsewhere(&model), Vec::new());
+}

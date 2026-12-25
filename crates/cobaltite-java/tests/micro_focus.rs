@@ -1387,6 +1387,24 @@ fn invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08() {
     assert_eq!(errors, [not_run]);
 }
 
+/// INVOKED in the header of an ordinary program, or of a method of a class which is not external, which no format has
+/// (HRLHLHOOXT08: "A method interface definition must be nested within an external class"): Java refuses the source
+/// before anything is translated, with the error `run` gives (`crates/cobaltite-interp/tests/micro_focus.rs`).
+#[test]
+fn invoked_outside_a_method_of_an_external_class_is_refused_as_by_run_hrlhlhooxt08() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION\n    INVOKED AS ==SHOW-BOX <SELF>==.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n";
+    let method = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n\
+                  CLASS-ID. C1.\nOBJECT.\nMETHOD-ID. M1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L1 PIC X.\n\
+                  PROCEDURE DIVISION USING L1\n    INVOKED AS ==ADDIT <SELF> <L1>==.\n    EXIT METHOD.\nEND METHOD M1.\nEND OBJECT.\nEND CLASS C1.\n";
+    let rule = "the INVOKED phrase is in the header of a method interface definition, and \"a method interface definition must be nested \
+                within an external class\" (HRLHLHOOXT08)";
+    for (source, unit) in [(program, "the program T"), (method, "the method M1 of the class C1, which is not external")] {
+        let errors = translated_together(&[source.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let error = format!("INVOKED in the PROCEDURE DIVISION header of {unit}: {rule}");
+        assert!(errors.contains(&error), "{unit}: {errors:?}");
+    }
+}
+
 /// The omitted-argument condition (HRLHLHPDF60L), which the interpreter executes, is not translated to Java yet: it is
 /// refused with its page.
 #[test]

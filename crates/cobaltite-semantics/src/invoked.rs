@@ -13,6 +13,9 @@
 //!   verb-signature." A verb-signature of a method interface definition, a method of an external class, with none of them, or with more than one, is an error. The
 //!   signatures of a prototype accepted by UCA017 are not checked so: a program has no object, and those of
 //!   DSLANG.CPY have none of the words.
+//! - Anywhere else (an ordinary program or function, a prototype with IS PROTOTYPE, a method of a class which is not
+//!   external) the header is not that of a method interface definition, and no format has the phrase: an error of the
+//!   program (`check.objects.invoked-place`), so that `run` and Java refuse it before anything runs.
 //!
 //! A prototype is never run (`cobaltite_ir` lowers no unit which is not a program), so only `check` and the refusal
 //! of `run` meet the point; they meet it here, where the program is analysed.
@@ -39,6 +42,8 @@ pub(crate) fn check(model: &mut Model) {
                 prototype(p, &phrase);
             } else if is_in_external_class(&p.node) {
                 signatures(p, &phrase);
+            } else {
+                elsewhere(p, &phrase);
             }
         }
     }
@@ -55,6 +60,40 @@ fn prototype(p: &mut Program, phrase: &Rc<Tree>) {
     if let Err(refusal) = registry().decide("UCA017", &p.settings.rules.unspecified).noted() {
         p.refused.push((phrase.clone(), refusal.with(&place)));
     }
+}
+
+/// INVOKED in the header of `p`, which is neither a method of an external class nor a call prototype: an ordinary
+/// program or function, a prototype with IS PROTOTYPE, a method of a class which is not external or of none. Its header
+/// is not that of a method interface definition, which "must be nested within an external class" (HRLHLHOOXT08), and
+/// no other format has the phrase (HRLHLHDPF602, HRLHLHPDF604IMG). An error of the program, as a rule of the manual is
+/// broken, not a point: `check` gives it, and `run` and Java lower nothing of the program.
+fn elsewhere(p: &mut Program, phrase: &Rc<Tree>) {
+    let unit = what(&p.node, &p.name);
+    let message = format!(
+        "INVOKED in the PROCEDURE DIVISION header of {unit}: the INVOKED phrase is in the header of a method interface \
+         definition, and \"a method interface definition must be nested within an external class\" (HRLHLHOOXT08)"
+    );
+    p.issue(Certainty::Sure, ids::OBJECTS_INVOKED_PLACE, phrase, message);
+}
+
+/// What the unit `node` named `name` is, for a message.
+fn what(node: &Rc<Tree>, name: &str) -> String {
+    if node.is_node_named("methodDefinition") {
+        let class = std::iter::successors(node.parent(), |n| n.parent()).find(|n| n.is_node_named("classDefinition"));
+        let Some(class) = class else { return format!("the method {name}, which is in no class") };
+        // The word after CLASS-ID, as `CLASS-ID. C1.` names the class C1.
+        let id = first_below(&class, "classIdParagraph").map(|id| text_of(&id)).unwrap_or_default();
+        let words: Vec<&str> = id.split(|c: char| c.is_whitespace() || c == '.').filter(|w| !w.is_empty()).collect();
+        let class = words.get(1).copied().unwrap_or_default();
+        return format!("the method {name} of the class {class}, which is not external");
+    }
+    let kinds = [
+        ("programPrototype", "the program prototype {} (IS PROTOTYPE)"),
+        ("functionPrototype", "the function prototype {} (IS PROTOTYPE)"),
+        ("functionDefinition", "the function {}"),
+        ("programDefinition", "the program {}"),
+    ];
+    kinds.iter().find(|(kind, _)| node.has_child(kind)).map_or_else(|| name.to_string(), |(_, text)| text.replace("{}", name))
 }
 
 /// The verb-signatures of INVOKED in a method: each has one of <OBJECT>, <SELF> and <THIS>, once (HRLHLHOOXT08).
@@ -93,7 +132,7 @@ fn objects(text: &str) -> usize {
 
 /// Whether `unit` is a method of a class with IS EXTERNAL, which is a method interface definition: "A method interface
 /// definition must be nested within an external class" (HRLHLHOOXT08). INVOKED anywhere else but in a call prototype is
-/// in no format: ledger T0477.
+/// in no format, an error (`elsewhere`).
 fn is_in_external_class(unit: &Rc<Tree>) -> bool {
     if !unit.is_node_named("methodDefinition") {
         return false;

@@ -135,6 +135,7 @@ ids! {
 
     // Objects.
     OBJECTS_INVOKED = "check.objects.invoked", "a verb-signature of INVOKED without one of <OBJECT>, <SELF> and <THIS>, or with more than one";
+    OBJECTS_INVOKED_PLACE = "check.objects.invoked-place", "INVOKED in the PROCEDURE DIVISION header of a unit which is neither a method of an external class nor a call prototype";
 
     // CICS.
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";
