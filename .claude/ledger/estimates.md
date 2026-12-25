@@ -612,3 +612,8 @@ Retro: batch 271 red (T0548 reserved words in test programs; T0551 vs T0541 JDBC
 
 - Merged T0548 T0378 T0574 (main ea4d11447). T0551 out (USQ077 conflict in its test). Runs 1-2 hit the Oracle -1012 flake (T0582).
 - Retro: the -1012 flake under full-merge4 cost two extra full runs here and made me drop T0461 wrongly from 271b. Rule: a tip whose tests do not reach the failing code is not dropped for an Oracle flake; rerun, and keep oracle.log.
+
+### Batch 273 (2026-12-25 23:19-23:39, ~20 min, 1 full run)
+
+- Merged T0512 T0566 T0568 T0461 T0567 (main 91307ac59). No Oracle flake this run. Merge-tester added 290c22bba: T0567 had not regenerated Unspecified.java.
+- Retro: a task adding registry points must regenerate Unspecified.java and the doc totals itself; add to briefs that register points.

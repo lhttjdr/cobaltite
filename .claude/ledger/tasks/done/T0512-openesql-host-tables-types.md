@@ -7,7 +7,7 @@ size: M
 estimate_h: 3
 actual_min: 64
 progress: 100
-state: ready-to-merge
+state: merged
 updated: 2026-12-25 22:14
 worktree: ../koopa-rs-t0512-openesql-odbc-tables
 branch: t0512-openesql-odbc-tables
@@ -65,3 +65,4 @@ Open: FETCH into host tables (needs the sql.rs fix in Notes, T0576); host tables
 - 2026-12-25 21:49 pm: review must-fix sent back (FOR :n stripped and tested; COMP-1 infinity; register new points from USQ081 with search record; float columns as double only for COMP-1/2; citations). USQ080 stays with T0575.
 - 2026-12-25 22:13 pm: 9a7568fc9 verified (clean tree); re-review sent. FOR larger than tables → T0576; EXECUTE/OPEN/CALL host tables, VARBINARY, hex COMP-1/2 test → T0580.
 - 2026-12-25 22:15 pm: re-review PASS (a468e88fa20fa6a57); ready-to-merge at 9a7568fc9 (batch 273).
+- 2026-12-25 23:45 pm: merged in batch 273 (main 91307ac59).

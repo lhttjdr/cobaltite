@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0581-bms-shown-iso2022
+branch: t0581-bms-shown-iso2022
 depends: T0567
 claims: crates/cobaltite-description/src/bms.rs (shown, same_name), tests, docs/execution/cics.md
 ---
@@ -28,3 +28,4 @@ From T0567 (tasks/T0567-iso2022-outside-cobsql.md, Result/Open): `Screen::shown(
 
 ## Notes for others
 - 2026-12-25 22:57 pm: from T0567 review: no compiled (native) test drives a program to the ISO-2022-JP refusals (UFI015 etc.); add one here.
+- 2026-12-25 23:41 pm: dispatched from origin/main 91307ac59.

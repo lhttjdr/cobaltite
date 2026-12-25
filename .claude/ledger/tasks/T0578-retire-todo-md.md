@@ -8,7 +8,7 @@ estimate_h: 3.5
 actual_min: 20
 progress: 100
 started: 2026-12-25 23:14
-state: review
+state: fix
 worktree: ../koopa-rs-t0578-retire-todo
 branch: t0578-retire-todo
 depends:
@@ -44,6 +44,7 @@ Done: mapping in Result; files deleted; no dangling link (run the docs link chec
 - 2026-12-25 23:27 docs-writer: 113 replacements in 68 files en/zh/ja (script with exact-once matching); docs/todo.md deleted; split.mjs manual_pages.rs patch taken out (it would refuse once T0579 edits that file). `git grep -n 'todo\.md' -- docs README* AGENTS.md tools` empty. Link check `node tools/docs-split/split.mjs --check`: 22 broken before, 20 non-todo after (all pre-existing zh/ja anchors), plus 1971 crates/** references to docs/todo.md (T0579). Commit 3613e9ff6. progress 90 (all brief steps but the EC2 run).
 - 2026-12-25 23:31 docs-writer: no page ID added or removed, so manual_pages cannot change; still to run on EC2: `cargo test --locked -p cobaltite-rules --test manual_pages --test docs_contents`. Needs: box (stopped; not started, per brief).
 - 2026-12-25 23:33 docs-writer: box up (PM); EC2 `cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages --test docs_contents` → manual_pages 3/3, docs_contents 3/3; target/tmp removed; ec2.md line removed, box left up (others in use). progress 100.
+- 2026-12-25 23:39 reviewer: 3613e9ff6 must-fix: (1) java.md:161 en/zh/ja:79 "(#40)" dangles (old todo item number) and Q39 decision with reason not stated (java.md:144/161); (2) $IF __unix/__windows claim in diagrams.md omits the refusal when the platform is unknown (micro_focus.rs platform_constants_not_known); (3) Java NIST counts moved into compatibility README without a test or date. Mapping sample 30+ items OK, AGENTS.md OK, no todo.md links, docs-split change safe. Details in reviewer report.
 
 ## Result
 
@@ -109,3 +110,4 @@ Missing tests for claims in the touched docs: the Java NIST counts (above). Not 
 ## Notes for others
 - 2026-12-25 23:14 pm: dispatched, worktree ../koopa-rs-t0578-retire-todo from origin/main ea4d11447.
 - 2026-12-25 23:35 pm: 3613e9ff6 verified; tasks T0583-T0589 created from P1-P8 (P2 folded into T0039); Q39/Q40 answered by user (T0007 blocked/low, T0008 low; java.md should state the reason — reviewer to check). Review dispatched.
+- 2026-12-25 23:40 pm: review must-fix 1-3 sent back; T0590 created for pinning the Java NIST counts; ledger README notes ea4d11447 for old todo citations.
