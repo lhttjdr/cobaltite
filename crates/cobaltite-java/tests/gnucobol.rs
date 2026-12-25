@@ -870,3 +870,11 @@ fn zoned_moves() {
         assert_eq!(failures.matches(&text).count(), count, "{n} {what}: {failures}");
     }
 }
+
+/// T0462: a minus sign right after a closing quote concatenates for GnuCOBOL (cobc 3.2 displays `AB`
+/// and `ABC`, measured 2026-12-25), in Java as with the interpreter.
+#[test]
+fn a_minus_sign_after_a_closing_quote() {
+    let procedure = "DISPLAY 'A'-'B'. DISPLAY 'A'-'B'-'C'. MOVE 'A'-'B' TO B. DISPLAY B '|'. STOP RUN.";
+    check_groups_by("gc-minus", &[vec![source("MINUS", "01 B PIC X(4).", procedure)]], &[], Dialect::GnuCobol);
+}

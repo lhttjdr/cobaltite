@@ -2579,3 +2579,45 @@ fn a_comma_between_digits_in_subscripts_with_decimal_point_is_comma() {
     }
     assert!(lowered_by(&source("1,2"), Dialect::MicroFocus).is_ok());
 }
+
+/// T0462: [GnuCOBOL] a minus sign right after the closing quote of a literal concatenates, as `&`
+/// does: cobc 3.2 displays `AB` and `ABC` for `DISPLAY 'A'-'B'` and `'A'-'B'-'C'`,
+/// and refuses `DISPLAY 'A'-1` ("only literals with the same category can be concatenated"; measured
+/// 2026-12-25). The concatenation expression with a number is refused when it is lowered, as with `&`.
+#[test]
+fn a_minus_sign_after_a_closing_quote_concatenates() {
+    check_gnucobol("01 B PIC X(4).", "DISPLAY 'A'-'B'. DISPLAY 'A'-'B'-'C'. MOVE 'A'-'B' TO B. DISPLAY B '|'. STOP RUN.", "AB\nABC\nAB  |\n");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY 'A'-1.\nSTOP RUN.\n";
+    let errors = lowered_by(source, cobaltite_semantics::Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("1 is a number, which a concatenation expression cannot have")), "{errors:?}");
+}
+
+/// T0462: [GnuCOBOL] a sign with digits right after a name starts a literal, so `E2(C+1)` has the
+/// two subscripts `C` and `+1`: cobc 3.2 displays the first element for `DISPLAY E2(C+1)` with C 1 of
+/// a table of two dimensions, and refuses `E(C+1)` of one ("'E' requires one subscript"; measured
+/// 2026-12-25). The dialect decides it when the program is parsed, as `cobaltite run` does.
+#[test]
+fn a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol() {
+    let source = |subscripts: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C PIC 9 VALUE 1.\n\
+             01 T VALUE 'ABCDEFGHI'.\n 05 R OCCURS 3.\n  10 E2 PIC X OCCURS 3.\n01 U VALUE 'XYZ'.\n 05 E PIC X OCCURS 3.\n\
+             PROCEDURE DIVISION.\nDISPLAY {subscripts}.\nSTOP RUN.\n"
+        )
+    };
+    let lowered = |subscripts: &str| {
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("GC"), ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source(subscripts));
+        assert!(results.valid, "{:?}", results.errors);
+        let rules = readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::GnuCobol));
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..Default::default() });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    for (subscripts, shown) in [("E2(C+1)", "A\n"), ("E2(C+ 1 C)", "D\n"), ("E(C+ 1)", "Y\n")] {
+        let mut out = Vec::new();
+        run(&lowered(subscripts).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), shown, "{subscripts}");
+    }
+    let errors = lowered("E(C+1)").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("needs 1 subscripts, not 2")), "{errors:?}");
+}

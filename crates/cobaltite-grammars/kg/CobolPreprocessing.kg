@@ -176,9 +176,11 @@ def literal =
     )
 end
 
+# A decimal first, as in Cobol.kg: an integer would take the 5 of ,5 after the comma, which it skips
+# as a separator, where GnuCOBOL takes ,5 (unsigned_decimal, T0462).
 def numeric =
-    ( integerLiteral
-    | decimal
+    ( decimal
+    | integerLiteral
     | hexadecimal
     )
 end
@@ -228,8 +230,9 @@ end
 private def separated =
     ( %only(GC) %at ('+' | '*' | '/' | '=' | '<' | '>' | (@STRING _) | ('-' ++ '.' ++ (@NUMBER _)))
     # A comma right between two digits, without DECIMAL-POINT IS COMMA, separates them for GnuCOBOL,
-    # and for Micro Focus in subscripts; the dialect decides (commaSeparatesDigits, T0341).
-    | %at (periodIsDecimalPoint ',' ++ (@NUMBER _)) commaSeparatesDigits
+    # and for Micro Focus in subscripts; the dialect decides (commaSeparatesDigits, T0341). Not in
+    # COPY and REPLACE, where GnuCOBOL takes 1,5 as one literal (unsigned_decimal, T0462).
+    | %at (periodIsDecimalPoint ',' ++ (@NUMBER _)) (%not inCopyOrReplace) commaSeparatesDigits
     | delimited
     )
 end
@@ -391,12 +394,21 @@ def decimal =
     )
 end
 
+# In COPY and REPLACE statements and compiler directives the period is the decimal point, with the
+# clause or without it (crate::decimal_comma; ISO/IEC 1989:2002 12.2.6, the note to general rule 14,
+# p. 205; T0462). [GnuCOBOL] cobc 3.2 takes the literals of COPY ... REPLACING as text, with either
+# point: REPLACING V BY 1,5, BY 1.5 and BY ,5, and REPLACING 1,5 BY 2,5 put that text into the
+# copybook, with DECIMAL-POINT IS COMMA and without it (measured 2026-12-25: ADD V TO A gives 1,50
+# and 6.00 for 1,5, 0,50 and 5.00 for ,5). The comma comes before inCopyOrReplace, which asks for
+# the rules around, so that only a comma has it asked.
 private def unsigned_decimal =
     ( uintgr ++ ( (%not periodIsDecimalPoint ',') uintgr
                 | (%not commaIsDecimalPoint '.') uintgr
+                | %only(GC) ',' inCopyOrReplace uintgr
                 )
     | %not commaIsDecimalPoint '.' ++ uintgr
     | commaIsDecimalPoint ',' ++ uintgr
+    | %only(GC) ',' ++ inCopyOrReplace ++ uintgr
     )
 end
 

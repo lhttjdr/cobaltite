@@ -227,13 +227,42 @@ cobc 3.2、2026-12-23 に `-std=default`、`mf`、`ibm`、`cobol85`、`acu` で�
 | `ADD 1,5,3 TO A`、DECIMAL-POINT IS COMMA あり | 受け付ける：1,5 と ,3 を加える（1,80） |
 | `ADD 1.5 TO A`、`ADD 1,5.3`、`ADD 1.5E+0`、DECIMAL-POINT IS COMMA あり | 拒否：「unexpected .」 |
 | DECIMAL-POINT IS COMMA のあるプログラムが含むプログラムの `ADD 1,5 TO A`；その `END PROGRAM` の後の次のプログラム | 1,50；6.00 |
+| `DISPLAY 'A'- 'B'`、`"A"-'B'`、`'A'-X'42'`、`'A'-'B'-'C'`、`'A'-'B'&'C'`、`'A'&'B'-'C'`、`'A'-QUOTE` | 受け付ける：AB、AB、AB、ABC、ABC、ABC、A" |
+| `DISPLAY 'A' -'B'`、`'A' - 'B'`、`X'41'-'B'`、`Z'A'-'B'`；`'A'-ZERO`、`'A'-N'B'` | 拒否：構文エラー；「only literals with the same category can be concatenated」 |
+| `COMPUTE A = C*2`、`C/2`、`C**2`、`C*C`、`C +C`、`C *C`、`C* 2`、`C+ 2`、`C- 2`、`C -C`、`(C)*2`、`(C)+C` | 受け付ける |
+| `MOVE 'Q' TO E(C+1)`、`E(C +1)`、`E(C+C+1)`、E は 1 次元 | 拒否：「'E' requires one subscript」 |
+| `MOVE 'Q' TO E(C+ 1)`、`E(C + 1)`、`E(C+C)`；`E2(C+1)`、E2 は 2 次元 | 受け付ける；`E2(C, 1)` |
+| `ADD V TO A` の登録集に対する `COPY ... REPLACING V BY 1,5`、`BY 1.5`、`BY ,5`、DECIMAL-POINT IS COMMA あり | 文字列として受け付ける：1,50；`ADD 1.5` が拒否されるので拒否；0,50 |
+| 同じく DECIMAL-POINT IS COMMA なし；`ADD 1,5 TO A` に対する `REPLACING 1,5 BY 2,5`、この句なしとあり | 文字列として受け付ける：6.00、1.50、5.00；7.00、2,50 |
 
-まだ検査していないもの：
 
-- COPY、REPLACE、コンパイラ指令の中の定数はどちらの小数点も受け付けるが、この句はそれらには適用されない（ISO/IEC 1989:2002 12.2.6 一般規則 14 の注）（[todo](../../../todo.md#separators-of-literals)）。
-- cobc 3.2 は終了引用符の直後の負号を連結演算子と読む（`'A'-'B'` は `AB`）が、文法にはこの演算子がない。`GC` は `DISPLAY 'A'-1` を 2 つの定数として受け付けるが、cobc は拒否する。
-- cobc 3.2 は `E(C+1)` を 2 つの添字と読む（「'E' requires one subscript」）が、文法は相対添字とする。
-- 名前の直後の 2 項演算子（`C+C`、`C+ 2`）は報告しない。Micro Focus もほかのベンダーも演算子の前にも空白を求めている。
+COPY 文の定数の小数点は、DECIMAL-POINT IS COMMA があっても終止符である（T0462）。そのようなプログラムで `COPY ... REPLACING 1.5 BY 2` は受け付け、`1,5` はそこで報告する。
+
+- ISO/IEC 1989:2002 12.2.6 一般規則 14 の注（p. 205）：この句は「is not processed until after the text manipulation stage of the compilation process and therefore does not impact literals specified in compiler directives, COPY statements, or REPLACE statements」。
+- Micro Focus：COPY 文を含む翻訳群の翻訳は、論理的には、すべての COPY 文を処理してからその結果の翻訳群を処理することに等しい（HRLHLHCOMP02、一般規則）。
+- 文は、後に空白があり、仮原文の中にない終止符か、RM/COBOL の END-COPY（p. 44）で終わる。前処理がその文を解析する場合も、COPY が展開されずパーサーが解析する場合も同じで、プログラムの残りはこれまでどおりこの句に従って読む。
+- REPLACE には仮原文の中にしか定数がない（ISO/IEC 1989:2002 7.1.3.1）。標準のコンパイラ指令は数字を終止符で読み（`Directives.kg` の `cdfNumber`）、Micro Focus の `$IF` の数字定数はゼロまたは正の整数である（HRLHLHCOMP0N、構文規則 2）。
+- `GC` はそこでどちらの小数点も受け付ける。cobc 3.2 は `COPY ... REPLACING` の定数を文字列として扱うため（上表）。
+- テスト：`crates/cobaltite-parser/tests/dialects.rs` の `the_decimal_point_of_copy_and_directives_is_the_period`。
+
+`GC` は、接頭辞のない定数または N の付いた定数の終了引用符の直後にある負号で連結する。cobc 3.2 と同じである（T0462）。ほかの方言にはない：終了引用符の後の負号は区切り文字ではない（HRLHLHCLANU904；ISO/IEC 1989:2002 8.3.2）。
+
+- したがって `GC` で `DISPLAY 'A'-'B'` は AB、`'A'-'B'-'C'` は ABC を表示し、`DISPLAY 'A'-1` は数字を含む連結式と同じくプログラムの変換時に拒否する。以前の `GC` は 2 つの定数として受け付けていた。
+- `'A' -'B'`、`X'41'-'B'`、`Z'A'-'B'` は cobc と同じく拒否する（上表）。
+- 未解決：`'A'- 'B'`。cobc は AB を表示する。パーサーは負号とその後の空白を浮動定数継続標識（ISO/IEC 1989:2002 6.1.2 と 6.2.4）と読み、それで行が終わる（[todo](../../../todo.md#separators-of-literals)）。
+- テスト：`crates/cobaltite-parser/tests/dialects.rs` の `a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol`、`crates/cobaltite-interp/tests/programs.rs` の `a_minus_sign_after_a_closing_quote_concatenates`、`crates/cobaltite-java/tests/gnucobol.rs` の `a_minus_sign_after_a_closing_quote`（Java でも同じ結果）。
+
+2 項算術演算子は、隣が何であっても前後に空白を置く。相対添字の演算子も同じである（T0462）。厳格モードは `GC` 以外のすべての方言で `C+C`、`C+ 2`、`C +C`、`C*2`、`(C)*2`、`E(C+ 1)` を報告する。
+
+- ISO/IEC 1989:2002 8.7.1（p. 120）：演算子は「shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis」；Micro Focus HRLHLPDF603S001；IBM Enterprise COBOL 6.4 Language Reference p. 267、相対添字は p. 74：「The operators + and - must be preceded and followed by a space」；ほかのベンダーのページは上の「符号の直後の数字」の段落を参照。
+- cobc 3.2 はすべて受け付ける（上表）ので、`GC` はこれらを受け付ける。未解決：`GC` は `C- 2` を拒否する。パーサーがそこで語 `C-` を読むため（[todo](../../../todo.md#separators-of-literals)）。
+- テスト：`an_arithmetic_operator_has_a_space_before_and_after_it`。
+
+`GC` では、名前の直後の符号と数字は定数を始めるので、`E(C+1)` は `C` と `+1` の 2 つの添字を持つ。cobc 3.2 の読み方と同じである（T0462）。
+
+- 方言が決め、コマンドラインとバックエンドは方言に従って解析する：1 次元の表はそのため拒否し（「E needs 1 subscripts, not 2」）、2 次元の表の `E2(C+1)` は `E2(C, 1)` である。`E(C+ 1)` はそこでは cobc と同じく相対添字である。
+- ほかの方言と、方言を指定しない解析では相対添字であり、厳格モードは足りない空白を報告する。
+- テスト：`crates/cobaltite-parser/tests/dialects.rs` の `a_sign_with_digits_after_a_name_is_a_subscript_for_gnucobol` と `crates/cobaltite-interp/tests/programs.rs` の `a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol`。
 
 ## 注 24：GOBACK の GIVING と RETURNING の後に書けるもの
 

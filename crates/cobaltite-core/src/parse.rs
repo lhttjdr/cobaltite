@@ -675,6 +675,12 @@ impl<'g> Parse<'g> {
         self.decimal_comma.as_ref().map(|d| d.comma_between_digits)
     }
 
+    /// Whether a sign with digits right after it starts a literal right after a name (see
+    /// [`DecimalComma::sign_starts_literal`]); `false` without [`Parse::with_decimal_comma`].
+    pub fn sign_starts_literal(&self) -> bool {
+        self.decimal_comma.as_ref().is_some_and(|d| d.sign_starts_literal)
+    }
+
     /// The whole source, which the first call reads and puts back.
     fn read_source(&mut self) -> Rc<Vec<Data>> {
         if let Some(items) = &self.read {
@@ -1227,6 +1233,13 @@ impl<'g> Parse<'g> {
     pub fn last_token(&self) -> Option<&TokenRef> {
         self.asked_stack.set(true);
         self.last_pushed_token()
+    }
+
+    /// The token before [`Parse::last_token`], skipped or not, if it is in the unit which is being
+    /// parsed.
+    pub fn token_before_last(&self) -> Option<&TokenRef> {
+        self.asked_stack.set(true);
+        self.pending.iter().rev().filter_map(|d| d.as_token()).nth(1)
     }
 
     /// Whether program text, not comments or blanks, was accepted since the last commit at the

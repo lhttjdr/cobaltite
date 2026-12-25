@@ -251,13 +251,42 @@ cobc 3.2, measured on 2026-12-23 with `-std=default`, `mf`, `ibm`, `cobol85` and
 | `ADD 1,5,3 TO A`, with DECIMAL-POINT IS COMMA | taken: adds 1,5 and ,3 (1,80) |
 | `ADD 1.5 TO A`, `ADD 1,5.3`, `ADD 1.5E+0`, with DECIMAL-POINT IS COMMA | refused: "unexpected ." |
 | `ADD 1,5 TO A` in a program contained in one with DECIMAL-POINT IS COMMA; in the next program after its `END PROGRAM` | 1,50; 6.00 |
+| `DISPLAY 'A'- 'B'`, `"A"-'B'`, `'A'-X'42'`, `'A'-'B'-'C'`, `'A'-'B'&'C'`, `'A'&'B'-'C'`, `'A'-QUOTE` | taken: AB, AB, AB, ABC, ABC, ABC and A" |
+| `DISPLAY 'A' -'B'`, `'A' - 'B'`, `X'41'-'B'`, `Z'A'-'B'`; `'A'-ZERO`, `'A'-N'B'` | refused: syntax errors; "only literals with the same category can be concatenated" |
+| `COMPUTE A = C*2`, `C/2`, `C**2`, `C*C`, `C +C`, `C *C`, `C* 2`, `C+ 2`, `C- 2`, `C -C`, `(C)*2`, `(C)+C` | taken |
+| `MOVE 'Q' TO E(C+1)`, `E(C +1)`, `E(C+C+1)`, where E has one dimension | refused: "'E' requires one subscript" |
+| `MOVE 'Q' TO E(C+ 1)`, `E(C + 1)`, `E(C+C)`; `E2(C+1)`, where E2 has two dimensions | taken; `E2(C, 1)` |
+| `COPY ... REPLACING V BY 1,5`, `BY 1.5`, `BY ,5`, of a copybook with `ADD V TO A`, with DECIMAL-POINT IS COMMA | taken as text: 1,50; refused, as `ADD 1.5` is; 0,50 |
+| The same without DECIMAL-POINT IS COMMA; `REPLACING 1,5 BY 2,5` of `ADD 1,5 TO A`, without it and with it | taken as text: 6.00, 1.50 and 5.00; 7.00 and 2,50 |
 
-Not checked yet:
 
-- Literals in COPY, REPLACE and compiler directives take either point, while the clause does not apply to them (ISO/IEC 1989:2002 12.2.6, the note to general rule 14) ([todo](../../todo.md#separators-of-literals)).
-- cobc 3.2 reads a minus sign right after a closing quote as a concatenation operator (`'A'-'B'` is `AB`), which the grammar does not have; `GC` takes `DISPLAY 'A'-1` as two literals, which cobc refuses.
-- cobc 3.2 reads `E(C+1)` as two subscripts (it reports "'E' requires one subscript"), where the grammar takes a relative subscript.
-- A binary operator right after a name, as `C+C` or `C+ 2`, is not reported, although Micro Focus and the others want a space before it too.
+The period is the decimal point of the literals of COPY statements, with DECIMAL-POINT IS COMMA as well (T0462): `COPY ... REPLACING 1.5 BY 2` is taken in such a program and `1,5` is reported there.
+
+- ISO/IEC 1989:2002 12.2.6, the note to general rule 14 (p. 205): the clause "is not processed until after the text manipulation stage of the compilation process and therefore does not impact literals specified in compiler directives, COPY statements, or REPLACE statements".
+- Micro Focus: translating a compilation group with COPY statements is logically the same as processing all of them first and then the compilation group which results (HRLHLHCOMP02, general rules).
+- The statement ends at its period with a space after it, outside of pseudo-text, or at the END-COPY of RM/COBOL (p. 44). It is so where the preprocessor parses the statement, and where the parser does, as the COPY was not expanded; the parser reads the clause for the rest of the program as before.
+- REPLACE has no literals but in pseudo-text (ISO/IEC 1989:2002 7.1.3.1). The directives of the standard take their numbers with a period (`cdfNumber` of `Directives.kg`), and a numeric literal of `$IF` of Micro Focus is zero or a positive integer (HRLHLHCOMP0N, syntax rule 2).
+- `GC` takes either point there, as cobc 3.2 takes the literals of `COPY ... REPLACING` as text (table above).
+- Test: `the_decimal_point_of_copy_and_directives_is_the_period` in `crates/cobaltite-parser/tests/dialects.rs`.
+
+`GC` concatenates at a minus sign right after the closing quote of a literal without a prefix, or with N, as cobc 3.2 does (T0462). No other dialect has it: the minus sign is no separator after a closing quote (HRLHLHCLANU904; ISO/IEC 1989:2002 8.3.2).
+
+- So `DISPLAY 'A'-'B'` shows AB in `GC`, `'A'-'B'-'C'` ABC, and `DISPLAY 'A'-1` is refused when the program is lowered, as a concatenation expression with a number is, where `GC` took it before as two literals.
+- `'A' -'B'`, `X'41'-'B'` and `Z'A'-'B'` are refused, as cobc refuses them (table above).
+- Open: `'A'- 'B'`, which cobc shows as AB. The parser reads the minus sign and the space after it as a floating literal continuation indicator (ISO/IEC 1989:2002 6.1.2 and 6.2.4), which ends the line ([todo](../../todo.md#separators-of-literals)).
+- Tests: `a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol` in `crates/cobaltite-parser/tests/dialects.rs`, `a_minus_sign_after_a_closing_quote_concatenates` in `crates/cobaltite-interp/tests/programs.rs`, and `a_minus_sign_after_a_closing_quote` in `crates/cobaltite-java/tests/gnucobol.rs`, the same in Java.
+
+A binary arithmetic operator has a space before and after it, whatever is next to it, and so has the operator of a relative subscript (T0462). Strict mode reports `C+C`, `C+ 2`, `C +C`, `C*2`, `(C)*2` and `E(C+ 1)` in every dialect but `GC`.
+
+- ISO/IEC 1989:2002 8.7.1 (p. 120): the operators "shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis"; Micro Focus HRLHLPDF603S001; IBM Enterprise COBOL 6.4 Language Reference, p. 267, and for relative subscripts, "The operators + and - must be preceded and followed by a space" (p. 74); the pages of the other vendors listed above for a sign with digits.
+- cobc 3.2 takes them all (table above), so `GC` takes them. Open: `GC` refuses `C- 2`, as the parser reads the word `C-` there ([todo](../../todo.md#separators-of-literals)).
+- Test: `an_arithmetic_operator_has_a_space_before_and_after_it`.
+
+For `GC`, a sign with digits right after a name starts a literal, so `E(C+1)` has the two subscripts `C` and `+1`, as cobc 3.2 reads it (T0462).
+
+- The dialect decides it, as the command line and the backend parse with it: a table of one dimension is then refused ("E needs 1 subscripts, not 2"), and `E2(C+1)` of one of two dimensions is `E2(C, 1)`. `E(C+ 1)` is a relative subscript there, as for cobc.
+- The other dialects, and a parse without a dialect, have a relative subscript there, which strict mode reports for the missing spaces.
+- Tests: `a_sign_with_digits_after_a_name_is_a_subscript_for_gnucobol` in `crates/cobaltite-parser/tests/dialects.rs` and `a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol` in `crates/cobaltite-interp/tests/programs.rs`.
 
 ## Note 24: what follows GIVING and RETURNING of GOBACK
 

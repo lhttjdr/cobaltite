@@ -628,12 +628,10 @@ does not fail.
 
 ## Separators of literals
 
-What strict mode checks between literals is in [Note 23](dialects/compatibility-notes/README.md#note-23-what-may-not-follow-a-numeric-literal). Still open (T0321):
+What strict mode checks between literals is in [Note 23](dialects/compatibility-notes/README.md#note-23-what-may-not-follow-a-numeric-literal). Still open (T0462), both of `GC`, where cobc 3.2 takes what is refused:
 
-- Literals of COPY, REPLACE and compiler directives take either decimal point, where `DECIMAL-POINT IS COMMA` does not apply (ISO/IEC 1989:2002 12.2.6, note to general rule 14): they should take the period only.
-- A minus sign right after a closing quote is a concatenation operator for cobc 3.2 (`'A'-'B'` is `AB`); the grammar has no such operator, so `GC` takes `DISPLAY 'A'-1` as two literals, which cobc refuses.
-- `E(C+1)` is two subscripts for cobc 3.2; the grammar takes a relative subscript.
-- A binary operator right after a name (`C+C`, `C+ 2`) is not reported, though the manuals want a space before it too.
+- `'A'- 'B'`, which cobc shows as AB: the tokenizer reads the minus sign and the space after it as a floating literal continuation indicator (ISO/IEC 1989:2002 6.1.2 and 6.2.4), which ends the line.
+- `C- 2`, which cobc subtracts: the parser reads the word `C-`, though a word does not end with a hyphen.
 
 ## Syntax of Micro Focus
 

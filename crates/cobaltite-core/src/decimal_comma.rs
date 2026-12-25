@@ -38,6 +38,10 @@ pub struct DecimalComma {
     unknown: FastSet<usize>,
     /// See [`CommaBetweenDigits`]; it is up to the dialect.
     pub comma_between_digits: CommaBetweenDigits,
+    /// Whether a sign with digits right after it starts a numeric literal even right after a name,
+    /// so that `E(C+1)` has the two subscripts `C` and `+1`, not a relative subscript. Not of the
+    /// clause, but up to the dialect and read with it, as [`Self::comma_between_digits`] is.
+    pub sign_starts_literal: bool,
 }
 
 impl DecimalComma {
