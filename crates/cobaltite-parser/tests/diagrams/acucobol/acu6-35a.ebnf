@@ -6,6 +6,6 @@ template: DISPLAY PUSH-BUTTON {}
 also: working-storage | 01 H1 USAGE HANDLE.
 name: font-handle | H1
 note: the brace of IS and = holds IS, which is not underlined, so either may be left out. The phrase sets a control's font (p. 6-36); put in DISPLAY control-type-name (Format 14, p. 6-199) with PUSH-BUTTON. Font-handle is USAGE HANDLE or HANDLE OF FONT (DISPLAY syntax rule 13, p. 6-201): H1.
-known: FONT = H1 | ACU accepted | the grammar lacks it: FONT {IS / =} font-handle on a control (DISPLAY format 14) (p. 6-35, FONT phrase; DISPLAY syntax rule 13 p. 6-201); docs/todo.md
+known: FONT = H1 | ACU accepted | the grammar lacks it: FONT {IS / =} font-handle on a control (DISPLAY format 14) (p. 6-35, FONT phrase; DISPLAY syntax rule 13 p. 6-201); T0019
 ---
 FONT { [ IS ] | "=" } font-handle

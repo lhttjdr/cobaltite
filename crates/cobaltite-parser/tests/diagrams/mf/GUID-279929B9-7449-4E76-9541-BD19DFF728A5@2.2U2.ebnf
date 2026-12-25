@@ -30,20 +30,20 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: {}.
 template: STOP RUN.
-known: ACCEPT ID1 UNIT ID2 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 UNIT "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 REVERSE | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 UNIT ID2 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 UNIT "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 REVERSE | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
 flag: none | the chapter for RM/COBOL draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 note: drawn again from the gif of 2.1 to 2.2 Update 1 without POS, which 3.0 has not either; transcribed with the 3.0 reading, as GUID-279929B9 and HRLHLHDRMF07IMG of 2.3 to 12.0 draw it and as the specs of 2.1 to 2.2 Update 2 of the other families read their pictures: identifier-1 is written once and the phrases follow it; the picture draws the phrases one under the other inside the brace of identifier-1, which read literally makes statements without identifier-1 (ACCEPT SIZE ID5, DISPLAY LINE ID3), which no text of the chapter describes and which only the drawing makes. The operands have the names of the picture of 3.0, so that the checks compare syntax, not names.
-known: ACCEPT ID1 PROMPT "LIT6" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 ECHO | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 CONVERT | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 TAB | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 OFF | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 HIGH | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 LOW | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 ID1 REVERSE | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: ACCEPT ID1 ON EXCEPTION ID9 DISPLAY "S1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 PROMPT "LIT6" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 ECHO | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 CONVERT | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 TAB | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 OFF | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 HIGH | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 LOW | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 ID1 REVERSE | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: ACCEPT ID1 ON EXCEPTION ID9 DISPLAY "S1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
 ---
 ACCEPT { identifier-1 [ UNIT { identifier-2 | literal-1 } ]
   [ LINE { identifier-6 | literal-5 } ] [ POSITION { identifier-3 | literal-2 } ]

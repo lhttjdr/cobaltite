@@ -6,6 +6,6 @@ template: MOVE {} TO W1
 also: working-storage | 01 G1. 03 W0 PIC X(4). 03 DN1 PIC X.
 also: working-storage | 01 W1 PIC 9(9).
 note: OF is not underlined. Data-name is an item of level 01 to 50 (syntax rule 1); DN1 is at level 03 of G1. The result is a numeric literal like a PIC 9(9) item (syntax rule 2, general rule 3), moved to such an item.
-known: RECORD-POSITION DN1 | ACU accepted | the grammar lacks it: RECORD-POSITION [OF] data-name as a numeric literal (p. 5-19, general format; syntax rule 2 (anywhere a numeric literal may appear)); docs/todo.md
+known: RECORD-POSITION DN1 | ACU accepted | the grammar lacks it: RECORD-POSITION [OF] data-name as a numeric literal (p. 5-19, general format; syntax rule 2 (anywhere a numeric literal may appear)); T0019
 ---
 RECORD-POSITION [ OF ] data-name

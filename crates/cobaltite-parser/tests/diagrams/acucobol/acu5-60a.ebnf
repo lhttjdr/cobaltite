@@ -34,7 +34,7 @@ name: font-name | DEFAULT-FONT
 name: control-type | ENTRY-FIELD
 name: layout-name | LM-RESIZE
 note: the format spans pp. 5-60 and 5-61. IS and OF are not underlined. The numeric usages take a picture of "9"s (syntax rules 5 and 6, p. 5-62), given by `when`; INDEX, POINTER, FLOAT, DOUBLE, the C-style types and HANDLE take none (syntax rules 7, 9, 10, 11 and 13, pp. 5-62 and 5-63), so the whole program is the template. Font-name is one of the fonts of syntax rule 14, control-type a control type name (syntax rule 12), layout-name LM-RESIZE (syntax rule 16).
-known: HANDLE ENTRY-FIELD | ACU accepted | the grammar lacks it: USAGE HANDLE OF control-type (control type names) (p. 5-60, syntax rule 12 p. 5-62); docs/todo.md
+known: HANDLE ENTRY-FIELD | ACU accepted | the grammar lacks it: USAGE HANDLE OF control-type (control type names) (p. 5-60, syntax rule 12 p. 5-62); T0019
 ---
 [ USAGE [ IS ] ] { COMPUTATIONAL | COMP | COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-2 | COMP-2 | COMPUTATIONAL-3 | COMP-3
   | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5 | COMPUTATIONAL-6 | COMP-6 | COMPUTATIONAL-X | COMP-X

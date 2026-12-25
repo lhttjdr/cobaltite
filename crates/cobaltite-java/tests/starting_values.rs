@@ -159,6 +159,6 @@ fn occurrences_of_small_tables() {
     assert!(java.contains("halfTableArea") || java.contains("halfElementArea"), "{java}");
     // A subscript which is not a number uses both, and one is not set.
     assert!(java.contains("variedTableArea") || java.contains("variedElementArea"), "{java}");
-    // A loop sets none of them as far as the analysis knows (docs/todo.md).
+    // A loop sets none of them as far as the analysis knows (T0030).
     assert!(java.contains("loopTableArea") || java.contains("loopElementArea"), "{java}");
 }

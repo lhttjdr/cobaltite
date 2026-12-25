@@ -182,7 +182,7 @@ const LIBRARY: [&str; 76] = [
 
 /// All 76 sources of the class library, lowered together: what is still refused, with its place,
 /// is in `tests/pcw/library-refusals.txt` (COBALTITE_PCW_UPDATE=1 writes it), by cause in
-/// docs/todo.md, "Executing whole programs of the references". All of them parse.
+/// T0452 (the tally is in docs/dialects/compatibility/oo-micro-focus.md). All of them parse.
 #[test]
 fn class_library_refusals_pcw() {
     let Some(library) = library() else { return };

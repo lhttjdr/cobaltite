@@ -5,7 +5,7 @@ place: procedure
 template: DISPLAY W1 {}
 also: working-storage | 01 W1 PIC X(10).
 note: only NO is underlined: WITH and ADVANCING are drawn not underlined, so they are optional, as in the drawing of the Format 1 ACCEPT. Put in DISPLAY Format 1 (p. 6-137), which takes it.
-known: NO | ACU accepted | the grammar lacks it: NO ADVANCING phrase with ADVANCING left out (only NO underlined): DISPLAY W1 [WITH] NO (p. 6-44, NO ADVANCING Phrase format); docs/todo.md
-known: WITH NO | ACU accepted | the grammar lacks it: NO ADVANCING phrase with ADVANCING left out (only NO underlined): DISPLAY W1 [WITH] NO (p. 6-44, NO ADVANCING Phrase format); docs/todo.md
+known: NO | ACU accepted | the grammar lacks it: NO ADVANCING phrase with ADVANCING left out (only NO underlined): DISPLAY W1 [WITH] NO (p. 6-44, NO ADVANCING Phrase format); T0019
+known: WITH NO | ACU accepted | the grammar lacks it: NO ADVANCING phrase with ADVANCING left out (only NO underlined): DISPLAY W1 [WITH] NO (p. 6-44, NO ADVANCING Phrase format); T0019
 ---
 [ WITH ] NO [ ADVANCING ]

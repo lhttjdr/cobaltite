@@ -6,10 +6,10 @@ template: DISPLAY W1 {}
 also: working-storage | 01 W1 PIC X(10).
 name: scrl-num | 2
 note: the format runs from p. 6-51 to p. 6-52, where DOWN and LINES are. BY is not underlined, nor are LINE and LINES, whose brace may therefore be left out. Put in DISPLAY Format 1 (p. 6-138). Scrl-num is a numeric literal or item (DISPLAY syntax rule 6, p. 6-139): 2.
-known: SCROLL | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); docs/todo.md
-known: SCROLL 2 | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); docs/todo.md
-known: SCROLL BY 2 | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); docs/todo.md
-known: SCROLL 2 LINE | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); docs/todo.md
-known: SCROLL 2 LINES | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); docs/todo.md
+known: SCROLL | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); T0019
+known: SCROLL 2 | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); T0019
+known: SCROLL BY 2 | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); T0019
+known: SCROLL 2 LINE | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); T0019
+known: SCROLL 2 LINES | ACU accepted | the grammar lacks it: SCROLL with UP/DOWN left out (neither underlined), and scrl-num without LINE/LINES (p. 6-51 to 6-52, SCROLL Phrase format, rules 2 and 3); T0019
 ---
 SCROLL [ UP | DOWN ] [ [ BY ] scrl-num [ LINE | LINES ] ]

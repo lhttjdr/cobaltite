@@ -9,7 +9,7 @@ template: END FUNCTION F1.
 icons: ISO2002 MF ENT | the line of icons of the page, ROCKET, ENT and ISO2002
 note: format 2 of HRLHLHPDFX17IMG of the Japanese pages of 5.0 to 11.0 (HRLHLHPDFX08), with the ENTRY-INTERFACE and ENTRY-NAME clauses, which are documentary only (General Rules). IS is not underlined before PROTOTYPE, as in HRLHLHPDFX17IMG.
 before: accepted | the Japanese pages of 5.0 to 11.0 draw the paragraph without the clauses (HRLHLHPDFX17IMG); the clauses came with 10.0, level 23 (Cumulative Changes 12.0, p. 32), which the known lines name
-known: FUNCTION-ID F1 PROTOTYPE | FLAG"ENTCOBOL" not flagged | the English pages of 11.0 and 12.0 put the paragraph under ENT, as user-defined functions came for Enterprise COBOL 6.4 with 9.0 (Cumulative Changes 12.0, p. 37); the grammar marks the source unit ISO2002 MF, by the Japanese pages (HRLHLHPDFX08, HRLHLHPDF101); the 82 redrawn images of 12.0 are compared separately (docs/todo.md)
+known: FUNCTION-ID F1 PROTOTYPE | FLAG"ENTCOBOL" not flagged | the English pages of 11.0 and 12.0 put the paragraph under ENT, as user-defined functions came for Enterprise COBOL 6.4 with 9.0 (Cumulative Changes 12.0, p. 37); the grammar marks the source unit ISO2002 MF, by the Japanese pages (HRLHLHPDFX08, HRLHLHPDF101); the 82 redrawn images of 12.0 are compared separately (docs/dialects/compatibility-notes/strict-mode.md)
 known: FUNCTION-ID F1 AS "LIT1" PROTOTYPE | FLAG"ENTCOBOL" not flagged | the same
 known: FUNCTION-ID F1 IS PROTOTYPE | FLAG"ENTCOBOL" not flagged | the same
 known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE STATIC | MF:19 accepted | ENTRY-INTERFACE and ENTRY-NAME came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)
