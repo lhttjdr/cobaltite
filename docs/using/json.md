@@ -144,7 +144,7 @@ not by the text.
 | `check.data.currency-symbol` | a currency symbol which cannot be one |
 | `check.data.currency-case` | two currency symbols which differ only in case |
 | `check.data.bwz-star` | BLANK WHEN ZERO of a picture with * under NOBWZSTAR |
-| `check.types.typedef-level` | TYPEDEF of an item which is not of level 01 |
+| `check.types.typedef-level` | TYPEDEF of an item which is not of level 01 or 77 |
 | `check.types.typedef-filler` | TYPEDEF without a name |
 | `check.types.beside-typedef` | a clause which cannot be beside TYPEDEF |
 | `check.types.value-in-type` | VALUE of an item in a type |

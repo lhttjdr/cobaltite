@@ -47,10 +47,11 @@ not supported (GUID-68FB85DA), and the grammars do not have it for Micro Focus. 
 `types.micro-focus` in `MF.toml`, with `build.rs`, `layout.rs` and `resolve.rs` of
 `cobaltite-semantics`.
 
-- `TYPEDEF` is only for an item of level 01, which has a name, and cannot be given with
+- `TYPEDEF` is only for an item of level 01 or 77, which has a name, and cannot be given with
   `DYNAMIC LENGTH`, `EXTERNAL`, `GLOBAL`, `OCCURS` or `REDEFINES`. The older manuals also
   exclude `SYNCHRONIZED` and `VALUE` there; Visual COBOL 11.0 has `VALUE` on the item with
   `TYPEDEF`.
+- Level 77 is taken although the syntax rule says level 01 only (HRLHLHPDF40P): the example of call prototypes declares the C base types as "Level 77's that map all the basic C data types to COBOL typedefs" (`sample.cpy` of HRLHLHEXAM02 and HRLHLHEXAM01), h2cpy writes level-77 typedefs, and no COBCH message ties `TYPEDEF` to a level (PM ruling, T0550; search record in [evidence](../evidence/README.md#mf-typedef-level-77); tests `micro_focus_typedef_at_level_77_hrlhlhexam02` and `typedef_at_level_77_hrlhlhexam02`). Levels 02 to 49 are refused.
 - `VALUE` is not for the items in a type, condition names (88) aside. The page which shows
   how to do without `SAME AS` (GUID-68FB85DA) has an example with `VALUE` in the items of a
   type, which the syntax rule of every version excludes; the syntax rule is followed here.

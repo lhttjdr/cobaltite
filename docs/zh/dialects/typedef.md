@@ -26,7 +26,8 @@
 
 带类型名的 `TYPEDEF` 和 `USAGE` 与 Visual COBOL 11.0 手册所写的一致（HRLHLHPDF40P、HRLHLHPDF40Q）。Object COBOL 4.1、Net Express 3.0 至 4.0 和 Server Express 2.0 的语言参考手册 8.1.1.22 与 8.1.1.23 有相同的规则（英文）。不支持 `SAME AS`（GUID-68FB85DA），文法中也没有给 Micro Focus 提供它。这些规则是 `MF.toml` 中的 `types.micro-focus`，以及 `cobaltite-semantics` 的 `build.rs`、`layout.rs` 和 `resolve.rs`。
 
-- `TYPEDEF` 只用于有名字的 01 级数据项，不能与 `DYNAMIC LENGTH`、`EXTERNAL`、`GLOBAL`、`OCCURS` 或 `REDEFINES` 同时给出。较旧的手册还排除了 `SYNCHRONIZED` 和 `VALUE`；Visual COBOL 11.0 则允许带 `TYPEDEF` 的数据项有 `VALUE`。
+- `TYPEDEF` 只用于有名字的 01 级或 77 级数据项，不能与 `DYNAMIC LENGTH`、`EXTERNAL`、`GLOBAL`、`OCCURS` 或 `REDEFINES` 同时给出。较旧的手册还排除了 `SYNCHRONIZED` 和 `VALUE`；Visual COBOL 11.0 则允许带 `TYPEDEF` 的数据项有 `VALUE`。
+- 虽然语法规则只允许 01 级（HRLHLHPDF40P），77 级也被接受：调用原型的示例把 C 的基本类型声明为“将所有 C 基本数据类型映射到 COBOL typedef 的 77 级项”（HRLHLHEXAM02 和 HRLHLHEXAM01 的 `sample.cpy`），h2cpy 也生成 77 级的 typedef，且没有任何 COBCH 消息把 `TYPEDEF` 与级别联系起来（PM 裁定，T0550；检索记录见[证据](../evidence/README.md#mf-typedef-level-77)；测试 `micro_focus_typedef_at_level_77_hrlhlhexam02` 和 `typedef_at_level_77_hrlhlhexam02`）。02 至 49 级被拒绝。
 - `VALUE` 不用于类型中的数据项，条件名（88）除外。说明如何不用 `SAME AS` 的那一页（GUID-68FB85DA）有一个在类型的数据项中用 `VALUE` 的例子，而每个版本的语法规则都排除这种写法；这里按语法规则处理。
 - 带 `USAGE` 和类型名的数据项不能有 `BLANK WHEN ZERO`、`JUSTIFIED`、`PICTURE`、`SIGN`、`SYNCHRONIZED` 或 `VALUE`，同一层次结构中更高层也不能有显式的 `USAGE` 子句，也不能有从属数据项：层号比它高的一个都不行，78 除外，所以 66 和 88 也算在内。
 - 类型必须在使用之前定义，在同一个源文件中：在同一个程序中，或在它之前的任何程序中。调用原型（`PROGRAM-ID` 段中有 `EXTERNAL` 的程序）中的 `TYPEDEF` 可以在编译组中其后的任何源程序行里使用（HRLHLHPDF40P），编译组就是交给编译器的源文件（HRLHLHPDF101）。如果有多个同名的类型，该数据项会被拒绝。

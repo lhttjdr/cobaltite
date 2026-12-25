@@ -26,7 +26,8 @@ cobc 3.2（`-std=default`）で測定しました。ほかのコンパイラは�
 
 型名を持つ `TYPEDEF` と `USAGE` は、Visual COBOL 11.0 のマニュアルのとおりです（HRLHLHPDF40P、HRLHLHPDF40Q）。Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 2.0 の言語リファレンス 8.1.1.22 と 8.1.1.23 にも同じ規則が英語で載っています。`SAME AS` はサポートされず（GUID-68FB85DA）、文法にも Micro Focus 用はありません。これらの規則は `MF.toml` の `types.micro-focus` と、`cobaltite-semantics` の `build.rs`、`layout.rs`、`resolve.rs` です。
 
-- `TYPEDEF` は名前を持つ 01 レベルのデータ項目にだけ使え、`DYNAMIC LENGTH`、`EXTERNAL`、`GLOBAL`、`OCCURS`、`REDEFINES` とは一緒に指定できません。古いマニュアルでは `SYNCHRONIZED` と `VALUE` もそこで除外しています。Visual COBOL 11.0 では `TYPEDEF` の付いたデータ項目に `VALUE` があります。
+- `TYPEDEF` は名前を持つ 01 レベルまたは 77 レベルのデータ項目にだけ使え、`DYNAMIC LENGTH`、`EXTERNAL`、`GLOBAL`、`OCCURS`、`REDEFINES` とは一緒に指定できません。古いマニュアルでは `SYNCHRONIZED` と `VALUE` もそこで除外しています。Visual COBOL 11.0 では `TYPEDEF` の付いたデータ項目に `VALUE` があります。
+- 構文規則はレベル 01 だけとしていますが（HRLHLHPDF40P）、レベル 77 も受け付けます。呼び出しプロトタイプの例は C の基本型を「C の基本的なデータ型を COBOL の型定義にマッピングするレベル 77 のデータ項目」として宣言し（HRLHLHEXAM02 と HRLHLHEXAM01 の `sample.cpy`）、h2cpy もレベル 77 の型定義を出力し、`TYPEDEF` をレベルに結び付ける COBCH メッセージはありません（PM の裁定、T0550。検索記録は[証拠](../evidence/README.md#mf-typedef-level-77)、テストは `micro_focus_typedef_at_level_77_hrlhlhexam02` と `typedef_at_level_77_hrlhlhexam02`）。レベル 02 から 49 は拒否されます。
 - `VALUE` は型の中のデータ項目には使えません。条件名（88）は別です。`SAME AS` なしで済ませる方法を示すページ（GUID-68FB85DA）には、型のデータ項目に `VALUE` を使った例がありますが、どのバージョンの構文規則もそれを認めていません。ここでは構文規則に従います。
 - `USAGE` と型名を持つデータ項目は、`BLANK WHEN ZERO`、`JUSTIFIED`、`PICTURE`、`SIGN`、`SYNCHRONIZED`、`VALUE` を持てません。同じ階層の上位レベルに明示的な `USAGE` 句があることも、下位のデータ項目があることもできません。自分よりレベル番号が大きいものは 78 を除いて一つもだめなので、66 と 88 も含みます。
 - 型は使う前に定義しなければならず、同じソースファイルの中で、同じプログラムか、その前にあるプログラムのいずれかで定義します。呼び出しプロトタイプ（`PROGRAM-ID` 段落に `EXTERNAL` を持つプログラム）の中の `TYPEDEF` は、コンパイル グループのそれ以降のどのソース行からでも使えます（HRLHLHPDF40P）。コンパイル グループはコンパイラに渡されるソースファイルです（HRLHLHPDF101）。その名前の型が複数ある場合、そのデータ項目は拒否されます。

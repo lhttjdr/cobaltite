@@ -451,6 +451,19 @@ fn typedef() {
           "MOVE 'Hello' TO PART-1 OF B MOVE 42 TO X DISPLAY PART-1 OF B DISPLAY PART-2 OF B DISPLAY X. STOP RUN.");
 }
 
+/// TYPEDEF at level 77 on an elementary item, as at level 01 (HRLHLHEXAM02, HRLHLHEXAM01, prh2cp; the syntax rule of
+/// HRLHLHPDF40P says 01; T0549, T0550): Java does what run does.
+#[test]
+fn typedef_at_level_77_hrlhlhexam02() {
+    check("mf-typedef-77", "77 USHORT PIC 9(4) COMP-5 TYPEDEF.\n77 INT PIC S9(9) COMP-5 IS TYPEDEF.\n\
+                            01 A.\n   05 X USHORT.\n   05 N USAGE INT.\n77 Y USAGE USHORT.",
+          "MOVE 42 TO X MOVE 7 TO Y MOVE -5 TO N DISPLAY X DISPLAY Y DISPLAY N. STOP RUN.");
+    // A TYPEDEF of level 05 is not translated, as it is not run.
+    let level_05 = source("MFPROG", "01 G.\n   05 S PIC 9 TYPEDEF.\n01 X PIC 9.", "DISPLAY X. STOP RUN.");
+    let errors = translated_together(&[level_05], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("TYPEDEF is only for an item of level 01 or 77, not of level 05")), "{errors:?}");
+}
+
 /// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
 /// after one which fails; not for a file with SAME RECORD AREA.
 #[test]

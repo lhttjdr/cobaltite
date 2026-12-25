@@ -1382,6 +1382,22 @@ fn types_of_micro_focus() {
     assert!(e.iter().any(|e| e.contains("VALUE cannot be given beside USAGE S")), "{e:?}");
 }
 
+/// TYPEDEF at level 77 on an elementary item, as at level 01: the example of call prototypes has "Level 77's that
+/// map all the basic C data types to COBOL typedefs" (HRLHLHEXAM02, HRLHLHEXAM01), and h2cpy writes them so
+/// (prh2cp); only the syntax rule of HRLHLHPDF40P says level 01 (T0549, T0550). A level-05 TYPEDEF is not run.
+#[test]
+fn typedef_at_level_77_hrlhlhexam02() {
+    let data = "77 USHORT PIC 9(4) COMP-5 TYPEDEF.\n77 INT PIC S9(9) COMP-5 IS TYPEDEF.\n\
+                01 A.\n   05 X USHORT.\n   05 N USAGE INT.\n77 Y USAGE USHORT.";
+    let run = |data: &str, procedure: &str| lowered_as(&fixed("", data, procedure), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    let procedure = "    MOVE 42 TO X\n    MOVE 7 TO Y\n    MOVE -5 TO N\n    DISPLAY X\n    DISPLAY Y";
+    assert_eq!(run(data, procedure).unwrap(), "00042\n00007\n");
+    let e = run(data, "    DISPLAY USHORT").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("USHORT is a type, which is not a data item")), "{e:?}");
+    let e = run("01 G.\n   05 S PIC 9 TYPEDEF.\n01 X PIC 9.", "    DISPLAY X").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("TYPEDEF is only for an item of level 01 or 77, not of level 05")), "{e:?}");
+}
+
 /// A numeric literal which CALL passes BY REFERENCE or BY CONTENT: an integer of 32 bits, in
 /// COMP-X if it is not negative and in COMP if it is, without the decimal point (HRLHLHPDF804 of
 /// Visual COBOL 6.0 to 11.0).

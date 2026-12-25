@@ -259,7 +259,7 @@ mod micro_focus {
             "CONTINUE.",
             &["DYNAMIC LENGTH cannot be given beside TYPEDEF", "the length of S is not known: it has DYNAMIC LENGTH, so its length varies at run time"],
         );
-        beside("01 G.\n 05 S TYPEDEF.\n  10 A PIC 9.", "TYPEDEF is only for an item of level 01, not of level 05");
+        beside("01 G.\n 05 S TYPEDEF.\n  10 A PIC 9.", "TYPEDEF is only for an item of level 01 or 77, not of level 05");
         beside("01 FILLER TYPEDEF.\n 05 A PIC 9.", "TYPEDEF needs a name, so it cannot be FILLER");
         // VALUE is for the item with TYPEDEF and for the condition names, not for the other items.
         beside("01 S TYPEDEF. 05 A PIC 99 VALUE 7. 88 C VALUE 7.", "VALUE cannot be given in A, which is in a type");
@@ -366,8 +366,8 @@ mod micro_focus {
     /// call prototypes (HRLHLHEXAM02 of 3.0 to 11.0, HRLHLHEXAM01 of the Japanese 2.1 to 2.3 Update 2,
     /// lhexam02 of Server Express 4.0 SP2) has `entry … using by value int by reference uns-char delimited
     /// by reference complex-type returning int`, without headers; here also with them. A type stays no
-    /// data item in the procedure division of an ordinary program. The types are of level 01 here: the example
-    /// writes level-77 TYPEDEFs, which the syntax rule of HRLHLHPDF40P excludes (left to the PM, T0505).
+    /// data item in the procedure division of an ordinary program. The example writes its C base types as level-77
+    /// TYPEDEFs, which micro_focus_typedef_at_level_77_hrlhlhexam02 has as written; here they are of level 01.
     #[test]
     fn types_as_parameters_of_a_call_prototype_hrlhlhexam02() {
         let types = "01 UCHAR PIC X IS TYPEDEF.\n01 INT PIC S9(9) COMP-5 IS TYPEDEF.\n01 PAIR IS TYPEDEF.\n 02 N1 USAGE INT.\n 02 N2 USAGE INT.\n";
@@ -395,5 +395,78 @@ mod micro_focus {
             let issues: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
             assert!(issues.contains(&"S is a type, which is not a data item"), "{issues:?}\n{source}");
         }
+    }
+
+    /// TYPEDEF at level 77 on an elementary item, as at level 01. sample.cpy of the example of call prototypes, as
+    /// written after the editing the example asks for, has "Level 77's that map all the basic C data types to COBOL
+    /// typedefs" (HRLHLHEXAM02 of the English 2.1 and the Japanese 3.0 to 11.0, HRLHLHEXAM01 of the Japanese 2.1 to
+    /// 2.3 Update 2, lhexam02 of Server Express 4.0 SP2), and h2cpy writes level-77 typedefs (prh2cp of Object COBOL
+    /// 4.1, Server Express 2.0 and 4.0 SP2). Only the syntax rule of HRLHLHPDF40P says level 01; no COBCH message ties
+    /// TYPEDEF to a level (docs/evidence/README.md#mf-typedef-level-77; PM ruling, T0549, T0550). Levels 02 to 49 stay
+    /// refused (HRLHLHPDF40P).
+    #[test]
+    fn micro_focus_typedef_at_level_77_hrlhlhexam02() {
+        let sample = " program-id. \"c_typedefs\" is external.\n\
+                      \x2077  uns-char               pic x             is typedef.\n\
+                      \x2077  int                    pic s9(9)  comp-5 is typedef.\n\
+                      \x2077  long                   pic s9(9)  comp-5 is typedef.\n\
+                      \x2077  data-pointer                     pointer is typedef.\n\
+                      \x2001 num-type           is typedef       usage int.\n\
+                      \x2001 complex-type       is typedef.\n\
+                      \x20    02 num1              usage int.\n\
+                      \x20    02 num2              usage long.\n\
+                      \x20entry \"my_C_function\" using\n\
+                      \x20        by value      int\n\
+                      \x20        by reference  uns-char delimited\n\
+                      \x20        by reference  complex-type\n\
+                      \x20    returning         int\n\
+                      \x20    .\n\
+                      \x20end program \"c_typedefs\".\n";
+        // The program of the example, with the header of the data division, which it leaves out, and `ws-parm-3`
+        // for its `ws-parm -3`.
+        let prog = " identification division.\n program-id.  prog.\n data division.\n working-storage section.\n\
+                    \x2001  ws-parm-1                       usage num-type.\n\
+                    \x2001  ws-parm-2                       pic x(50)\n\
+                    \x20     value \"This is a PIC X string from COBOL\".\n\
+                    \x2001  ws-parm-3                       usage complex-type.\n\
+                    \x2001  ws-return-code                  usage int.\n\
+                    \x20procedure division.\n main-code section.\n\
+                    \x20    display \"prog: started\"\n\
+                    \x20    move 123     to ws-parm-1\n\
+                    \x20    move 1       to num1 IN ws-parm-3\n\
+                    \x20    move 2       to num2 IN ws-parm-3\n\
+                    \x20    call \"my_C_function\" using ws-parm-1\n\
+                    \x20                               ws-parm-2\n\
+                    \x20                               ws-parm-3\n\
+                    \x20                         returning ws-return-code\n\
+                    \x20    end-call\n\
+                    \x20    display \"prog: 'my_C_function' return code = \"\n\
+                    \x20            ws-return-code\n\
+                    \x20    call \"my_C_function\" using 0\n\
+                    \x20                               OMITTED\n\
+                    \x20                               OMITTED\n\
+                    \x20                         returning ws-return-code\n\
+                    \x20    end-call\n\
+                    \x20    exit program\n\
+                    \x20    stop run.\n";
+        let m = model_mf(&format!("{sample}{prog}"));
+        let issues: Vec<&str> = m.programs.iter().flat_map(|p| p.issues.iter().map(|i| i.text.as_str())).collect();
+        assert_eq!(issues, Vec::<&str>::new());
+        let p = m.programs.iter().find(|p| p.items.iter().any(|i| i.name.as_deref() == Some("WS-PARM-1"))).unwrap();
+        let size = |name: &str| p.items.iter().find(|i| i.name.as_deref() == Some(name)).and_then(|i| i.layout).map(|l| l.size);
+        assert_eq!(
+            [size("WS-PARM-1"), size("WS-PARM-3"), size("WS-RETURN-CODE")],
+            [Some(4), Some(8), Some(4)]
+        );
+
+        // In an ordinary program too: the type is no data item, an item of it has its length and VALUE.
+        let data = "77 USHORT PIC 9(4) COMP-5 TYPEDEF VALUE 7.\n01 X USAGE USHORT.\n77 Y USHORT.\n";
+        check(data, "DISPLAY X Y.", &[]);
+        check(data, "DISPLAY USHORT.", &["USHORT is a type, which is not a data item"]);
+        // The other levels stay refused, also for an elementary item.
+        let refused = |data: &str, level: &str| check(data, "CONTINUE.", &[&format!("TYPEDEF is only for an item of level 01 or 77, not of level {level}")]);
+        refused("01 G.\n 05 S PIC 9 TYPEDEF.", "05");
+        refused("01 G.\n 02 S PIC 9 TYPEDEF.", "02");
+        refused("01 G.\n 49 S PIC 9 TYPEDEF.", "49");
     }
 }

@@ -528,6 +528,15 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - 「THAN の代わりに THEN も使用できる」（Enterprise Developer 2.3 Update 2 と 11.0 の HRLHLHPDF60A）。
 - コンパイラーはメッセージ COBCH0676「THEN を THAN の代わりに使用している」でそれを示します（2.3 と 11.0 の HRERRHSERRHC）。`FLAG` はそれを報告します。[options.md](options.md) を参照。
 
+### Micro Focus のレベル 77 の TYPEDEF
+
+Micro Focus のすべてのバージョンで、レベル 77 の基本項目の `TYPEDEF` はレベル 01 と同じく `check`、`run`、Java が受け付けます。レベル 02 から 49 のものは拒否します（`check.types.typedef-level`）。
+
+- 構文規則はレベル 01 だけです（2.1 から 11.0 の HRLHLHPDF40P、および COBOL 3.2 までの言語リファレンス）。
+- 呼び出しプロトタイプの例は C の基本型を「C の基本的なデータ型を COBOL の型定義にマッピングするレベル 77 のデータ項目」として宣言し（HRLHLHEXAM02 と HRLHLHEXAM01 の `sample.cpy`、Server Express 4.0 SP2 の lhexam02、COBOL 3.2 の Additional Topics）、h2cpy もレベル 77 の型定義を出力します（prh2cp）。
+- `TYPEDEF` をレベルに結び付ける COBCH メッセージはないため、例に従います（PM の裁定、T0550）。検索記録：[証拠](../../evidence/README.md#mf-typedef-level-77)。
+- テスト：`cobaltite-semantics` の `micro_focus_typedef_at_level_77_hrlhlhexam02`（`sample.cpy` をそのまま）、インタープリターと Java の `typedef_at_level_77_hrlhlhexam02`。
+
 ### プログラムが使用する製品
 
 | 製品 | バージョン | そこから来ているもの |

@@ -70,7 +70,7 @@ ids! {
     DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.
-    TYPES_TYPEDEF_LEVEL = "check.types.typedef-level", "TYPEDEF of an item which is not of level 01";
+    TYPES_TYPEDEF_LEVEL = "check.types.typedef-level", "TYPEDEF of an item which is not of level 01 or 77";
     TYPES_TYPEDEF_FILLER = "check.types.typedef-filler", "TYPEDEF without a name";
     TYPES_BESIDE_TYPEDEF = "check.types.beside-typedef", "a clause which cannot be beside TYPEDEF";
     TYPES_VALUE_IN_TYPE = "check.types.value-in-type", "VALUE of an item in a type";
