@@ -1,0 +1,2 @@
+--- refused
+not supported: the bytes X'8220' in VBUF, which JA16SJIS reads as U+FFFD, which Cobaltite sends, and which the database stores as X'8148'

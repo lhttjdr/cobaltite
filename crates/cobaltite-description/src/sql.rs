@@ -196,6 +196,11 @@ pub struct Session<P = ()> {
     handles: HashMap<u64, HandleKind>,
     /// The locators of LOBs and the ROWIDs, by their handles, and the LOBs (13-3, 4-25).
     locators: HashMap<u64, lob::Locator>,
+    /// The sessions of the database, by the runtime context and the name of AT (`None` for the
+    /// default ones), in which a BFILE was opened, and those where that is not known (FILE CLOSE
+    /// ALL, `Executing::session_changed`).
+    files_opened: std::collections::HashSet<(Option<u64>, Option<String>)>,
+    files_unknown: std::collections::HashSet<(Option<u64>, Option<String>)>,
     lobs: Vec<lob::Lob>,
     rowids: HashMap<u64, Option<String>>,
     /// The ROWID of the last row which a statement inserted, updated or selected, by the handle of
@@ -262,6 +267,8 @@ impl<P> Default for Session<P> {
             handles: HashMap::new(),
             last_handle: 0,
             locators: HashMap::new(),
+            files_opened: Default::default(),
+            files_unknown: Default::default(),
             lobs: Vec::new(),
             rowids: HashMap::new(),
             last_rowids: HashMap::new(),
@@ -2407,6 +2414,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let oracle = if by == "REQUEST BEGIN" { None } else { s.oracle };
             self.session.closes_cursors(by, true, oracle, None, Some(&database));
             self.transaction_ended(database, false);
+        }
+        // A session of the database begins with CONNECT and ends with COMMIT or ROLLBACK ...
+        // RELEASE; REQUEST BEGIN may replace it (26, 5.10): what FILE CLOSE ALL depends on
+        // (`Executing::session_changed`).
+        if s.oracle.is_some() && code >= 0 {
+            let database = self.at.as_ref().map(|(_, name)| name.clone());
+            if is(what, "CONNECT") || (is(what, "COMMIT") || is(what, "ROLLBACK")) && has("RELEASE") {
+                self.session_changed(database, true);
+            } else if is(what, "REQUEST") && has("BEGIN") {
+                self.session_changed(database, false);
+            }
         }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);

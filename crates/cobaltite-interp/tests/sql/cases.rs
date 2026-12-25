@@ -4326,13 +4326,10 @@ fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32,
         assert!(cobaltite_interp::reached().reached.is_empty(), "{procedure}");
         ended
     };
-    // LOAD of an amount of 0 is refused at measured too: DBMS_LOB.LOADFROMFILE gave ORA-21560 for it
-    // on Oracle Database Free, opened or not, which is not a value of USQ008 (13-14 says nothing).
-    let none = load(1).replace("MOVE 4 TO AMT", "MOVE 0 TO AMT").replace(shown, "DISPLAY 'LOADED'.");
-    refused(&blob, &none, "USQ008", None);
-    let failed = unasked(&blob, &none);
-    assert_eq!(failed.0, "");
-    assert!(failed.1.unwrap_err().contains("did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008"));
+    // LOAD of an amount of 0 is no place of USQ008: ORA-21560 comes first, opened or not (T0471).
+    let none = load(1).replace("MOVE 4 TO AMT", "MOVE 0 TO AMT");
+    assert_eq!(unasked(&blob, &none), ok("-0000021560 72000 ORA-21560: argument at position 3 is null, invalid, or out of range\n"));
+    lob_errors_of_dbms_lob(run, files, &blob, &none, set, shown);
     // Nor a file which is not in `bfiles`.
     let elsewhere = files.replace("a.txt", "b.txt");
     assert!(unasked(&elsewhere, closed).1.unwrap_err().contains("is not in `bfiles` of the description of the input"));
@@ -4355,6 +4352,58 @@ fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32,
     // 13-11: DISABLE BUFFERING does not flush what was written through the buffers (USQ005).
     let buffered = format!("{select} SQL{{LOB ENABLE BUFFERING :A-CLOB}}. MOVE 'ABC' TO BUF. MOVE 3 TO AMT. SQL{{LOB WRITE APPEND :AMT FROM :BUF INTO :A-CLOB}}. SQL{{LOB DISABLE BUFFERING :A-CLOB}}.");
     refused(clob, &buffered, "USQ005", None);
+}
+
+/// The errors which DBMS_LOB documents for the equivalents of FILE CLOSE ALL and LOAD FROM FILE
+/// (Pro*COBOL Programmer's Guide 10.2, 13-4, Table 13-1: "a functional equivalent to the PL/SQL
+/// interface"; PL/SQL Packages and Types Reference 19, DBMS_LOB: FILECLOSEALL GUID-027FBE8C,
+/// LOADFROMFILE GUID-25F5EE35, Rules and Limits GUID-4D20E628, Exceptions GUID-35960696), with the
+/// texts which Oracle Database Free 23.26.4 gave with NLS_LANG in AMERICAN (T0380, T0471;
+/// apps/cobaltite-cli/tests/oracle.rs, `lob_points_measured_usq006_usq007_usq008`). No point of
+/// the registry: the same at every level.
+fn lob_errors_of_dbms_lob(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), files: &str, blob: &str, none: &str, set: &str, shown: &str) {
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    // LOAD of an amount of 0: ORA-21560, from a BFILE which is not open, also by default (where
+    // USQ008 refuses one which is not open), and from one which is open; nothing is loaded.
+    let zero = "-0000021560 72000 ORA-21560: argument at position 3 is null, invalid, or out of range\n";
+    assert_eq!(run(blob, none), ok(zero));
+    let opened = format!("{} SQL{{LOB DESCRIBE :A-BLOB GET LENGTH INTO :LEN}}. DISPLAY LEN.", none.replacen("SQL{ALLOCATE :A-BLOB}", "SQL{LOB OPEN :A-BFILE READ ONLY}. SQL{ALLOCATE :A-BLOB}", 1));
+    assert_eq!(run(blob, &opened), ok(&format!("{zero}+000000002\n")));
+    // FILE CLOSE ALL in a session in which no BFILE was opened: ORA-22289 of FILECLOSEALL; with one
+    // open it closes it, and after that no error, though none is open (measured on Oracle Database
+    // Free 23.26.4: also after an OPEN and a CLOSE). A new session, which CONNECT begins, has none.
+    let unopened = "-0000022289 99999 ORA-22289: cannot perform FILECLOSEALL operation on an unopened file o\n";
+    assert_eq!(run(files, &format!("SQL{{LOB FILE CLOSE ALL}}. {shown}")), ok(unopened));
+    let all = format!(
+        "{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB FILE CLOSE ALL}}. DISPLAY SQLCODE.
+        SQL{{LOB DESCRIBE :A-BFILE GET ISOPEN INTO :ISO}}. DISPLAY ISO. SQL{{LOB FILE CLOSE ALL}}. DISPLAY SQLCODE."
+    );
+    assert_eq!(run(files, &all), ok("+0000000000\n+000000000\n+0000000000\n"));
+    let other = format!("other-sql = {{ sqlcode = 0 }}\n{files}");
+    let again = format!(
+        "{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB CLOSE :A-BFILE}}. SQL{{LOB FILE CLOSE ALL}}. DISPLAY SQLCODE.
+        SQL{{CONNECT :DIR IDENTIFIED BY :FNAME}}. SQL{{LOB FILE CLOSE ALL}}. {shown}"
+    );
+    assert_eq!(run(&other, &again), ok(&format!("+0000000000\n{unopened}")));
+    // REQUEST BEGIN may replace the connection (26, 5.10): after a BFILE was opened, whether its session
+    // goes on is not known, and FILE CLOSE ALL is refused before it is done; without one it is ORA-22289.
+    let begun = format!("{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB CLOSE :A-BFILE}}. SQL{{REQUEST BEGIN}}. SQL{{LOB FILE CLOSE ALL}}. DISPLAY 'NOT REFUSED'.");
+    let (out, result) = run(&other, &begun);
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened")), "{result:?}");
+    assert_eq!(run(&other, &format!("SQL{{REQUEST BEGIN}}. SQL{{LOB FILE CLOSE ALL}}. {shown}")), ok(unopened));
+    // The texts were measured with NLS_LANG in AMERICAN: in another language each statement is
+    // refused before it is done, and before the program shows anything after it.
+    let japanese = |toml: &str| format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{toml}");
+    let refused = |toml: &str, procedure: &str, code: &str, message: &str| {
+        let (out, result) = run(&japanese(toml), procedure);
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{failed}");
+        let why = format!(", as the database gives ORA-{code} for it (PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4): Oracle Database Free 23.26.4 gave \"{message}\" with NLS_LANG in AMERICAN; its text in JAPANESE, which NLS_LANG asks for, was not measured");
+        assert!(failed.contains(&why), "{failed}");
+    };
+    refused(files, "SQL{LOB FILE CLOSE ALL}. DISPLAY 'NOT REFUSED'.", "22289", "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB");
+    refused(blob, &none.replace(shown, "DISPLAY 'NOT REFUSED'."), "21560", "ORA-21560: argument at position 3 is null, invalid, or out of range");
 }
 
 /// Pro*COBOL: CALL "SQLGLM" gives the full message of the last error (G 8-9, 8-10), and

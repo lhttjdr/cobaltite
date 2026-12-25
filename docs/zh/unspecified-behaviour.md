@@ -488,7 +488,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 - 2026-12-25 用 DBMS_LOB.OPEN、READ 和 LOADFROMFILE 实测，即 `run` 连接数据库时发送的调用，在 SQL\*Plus 和程序中都测了。
 - 读到 BFILE 末尾之后仍是 ORA-22289，这是实测结果：对未打开的 BFILE 从末尾之后执行 DBMS_LOB.READ，以及从那里以非零数量执行 LOADFROMFILE，都给出该错误；而已打开的 BFILE 给出 NOT FOUND 或什么也不装入。连接数据库时，Cobaltite 此时仍会询问数据库（先 ISOPEN，再读一个字节或按所要求的数量装入），由数据库给出该错误。
-- 从未打开的 BFILE 以数量 0 执行 LOAD FROM FILE，在 `measured` 下也拒绝，无论使用应答还是连接数据库（在执行任何操作之前）：DBMS_LOB.LOADFROMFILE 对此给出 ORA-21560 "argument at position 3 is null, invalid, or out of range"，无论是否打开，这不是 `USQ008` 的值；13-14 也没有说明数量为 0 时的行为。
+- 以数量 0 执行 LOAD FROM FILE 不是 `USQ008` 的位置：无论 BFILE 是否打开，都给出 ORA-21560，这是 DBMS_LOB 为 LOADFROMFILE 记载的行为（T0471；[LOB](using/input/sql.md#procobol-的-lob)）。
 - DESCRIBE 不是 `USQ008` 的位置：BFILE 的属性不需要 OPEN（对未打开的 BFILE，DBMS_LOB.GETLENGTH 给出了长度）。
 - ORA-22293 和 ORA-22289 的文本是在 NLS_LANG 为 AMERICAN 时实测的。NLS_LANG 为其他语言时文本未知，`measured` 对 `USQ007` 和 `USQ008` 也拒绝；`USQ006` 没有文本。
 - 有 `[database]` 和 `connect` 时，这些语句发给数据库，不判定任何点：这些点属于描述文件的应答。
