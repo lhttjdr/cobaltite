@@ -1169,3 +1169,87 @@ Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对
   - HRLHLHPDF205（Enterprise Developer 2.1 英文版、日文页面、HP MPE/iX 5.0 的 language-reference-28）：其指令列表说 ALPHASTART "determines whether valid numeric literals used in the ALPHABET clause can begin with 0 or with 1"，与 SYMBSTART 的概述相同。它举出的是指令页面的两个值，并不拒绝其他值；定义参数的是指令页面。
   - 同一页面："The lowest valid values for numeric literals in the ALPHABET clause are sensitive to the ALPHASTART Compiler directive"；`CLASS` 子句编号的规则（"one (1) through the maximum number of characters"）没有这样的句子，HRCDRHCDIR15 也只说 ALPHABET 子句。所以 `CLASS` 的编号从 1 开始数；T0507 之前 Cobaltite 也按 ALPHASTART 数它们。
 - "window1" 的 AUTOCLOSE：Visual COBOL 11.0 的 BKUIUIWNSYS004 说 `EXIT PROGRAM` 结束窗口子系统，下一条窗口语句再次将其初始化，并重新显示背景屏幕及其内容：有说明，所以和以前一样是 Cobaltite 的限制（`UDI060` 已退役）；只改正了拒绝的文字。
+
+<a id="mf-dialect-rm-bs2000"></a>
+
+## Micro Focus：DIALECT"RM" 与 DIALECT"BS2000"（T0592，2026-12-26）
+
+两个方言都有完整的指令列表，其页面也说明了它们改变的大部分行为。两者目前仍被拒绝：各自的列表里都有 Cobaltite 拒绝的指令。RM 的大部分障碍可以凭手册消除（`FILETYPE"21"` 的文件格式除外，没有手册描述它）；BS2000 还取决于与其他方言共用的三项拒绝（`NOANS85`、`ISO2002`、`FLAG"BS2000"` 加 `FLAGAS"S"`），以及 BS2000 的运行时附加组件，而这里没有任何手册描述它。
+
+- DIALECT"RM" 只存在于 Enterprise Developer 和 Visual COBOL 2.3 Update 1 及以后，之前没有。Server Express 和 Net Express 没有：它们的 DIALECT 列表里没有 RM。
+- DIALECT"BS2000" 和 "BS2000-OFFLOAD" 存在于所有有 DIALECT 的产品：从 Server Express 2.0（级别 11）到 Enterprise Developer 和 Visual COBOL 12.0。
+
+### 各方言按版本设置的指令
+
+| 产品与版本 | DIALECT"RM" | DIALECT"BS2000" / "BS2000-OFFLOAD" |
+| --- | --- | --- |
+| Object COBOL 4.1 及以前（级别 10 及以下） | 没有 DIALECT | 没有 DIALECT |
+| Server Express 2.0、2.0.11 SP1、2.2 SP1（级别 11） | 不是可用值（cyadir 列出 ANS85、BS2000、BS2000-OFFLOAD、COBOL370、DOSVS、ISO2000、MF、OSVS、SAA1、SAA2、VSC21-24） | cyadir 中两者共用一栏：`ISO2000`、`CURRENT-DATE"MMDDYYYY"`、`INTLEVEL"4"`、`INFORETURN"U"`、`FLAGCD"w"`；BS2000：`BS2000`、`CHARSET"EBCDIC"`、`SWITCH-TYPE"3"`；OFFLOAD：`BS2000-OFFLOAD`、`CHARSET(ASCII)`、`SWITCH-TYPE"2"` |
+| Server Express 4.0 SP2、5.0（日文 cyadir） | 不是可用值 | 与级别 11 同一栏 |
+| Server Express 4.0 至 5.1、Net Express 5.1 WP1、REUZE Developer 6.0d（级别 12 至 15） | 不是可用值（REUZE 6.0d 的 rhcdir2p） | rhcdirb1 和 rhcdirb2 |
+| Enterprise Developer 2.1 至 2.3（16 至 18） | 不是可用值（HRCDRHCDIR2P 没有 RM） | HRCDRHCDIRB1、B2：11.0 的列表加 `ALIGN"8"`、`COMP5-BYTE-ORDER"NATIVE"`、`NOEXTINDEX`、`FLAGCD"W"`、`INFORETURN"U"`、`INTLEVEL"4"`、`NOOLDSTRSUB`，去掉 `ALIGN"8 OPT"`、`NOFASTINIT`、`FCDCAT`、`INFORETURN"0"`、`RTNCODE-TYPE"COMP5"` |
+| ED 和 VC 2.3 Update 1、2.3 Update 2（18） | GUID-FFB75D4D：26 条指令，`ALIGN"4"`，没有 `NOFASTINIT` | 同 2.1 至 2.3 |
+| ED 和 VC 3.0 | GUID-FFB75D4D：27 条指令，`ALIGN"4 FIXED"`、`NOFASTINIT` | 11.0 加 `NOEXTINDEX`、`INFORETURN"U"`、`INTLEVEL"4"`、`NOOLDSTRSUB`，去掉 `INFORETURN"0"`、`RTNCODE-TYPE"COMP5"` |
+| ED 和 VC 4.0、5.0 | 同 3.0，另有注记“只用于原生 COBOL 程序” | 11.0 加 `NOEXTINDEX`、`INFORETURN"U"`、`NOOLDSTRSUB`，去掉 `INFORETURN"0"` |
+| ED 和 VC 6.0 至 11.0 | 同 4.0 | 11.0 的 HRCDRHCDIRB1、B2（ED 另有 `FCDCAT`；Visual COBOL 6.0 的 readme 列有修正 #26440：TRUNC、BS2000-OFFLOAD 和 INFORETURN 指令的条目已更正） |
+| ED 12.0（英文） | byc1742952256386：同 11.0 | oby1742953110336、ufl1742953110410：11.0 改用 Rocket 名称（`ARITHMETIC"ROCKET"`、`PERFORM-TYPE"ROCKET"`、`NOLANGLEVEL`、`NOALTCOMMENT`） |
+
+3.0 至 12.0 的 RM 列表：`ALIGN"4 FIXED"`、`ASSIGN-PRINTER""`、`COMP"UNPACKED"`、`COMP1"BINARY"`、`COMP2"DECIMAL"`、`COMP-5"1"`、`COMP-6"3"`、`COPYSEARCH"RM"`、`COPYEXT",cbl,CBL"`、`DEFAULTCALLS"1024"`、`DISPLAY"CRT"`、`NOFASTINIT`、`FILETYPE"21"`、`FILESHARE`、`IBMCOMP`、`IDXFORMAT"21"`、`NOOLDINDEX`、`NOOPTIONAL-FILE`、`PARAMCOUNTCHECK`、`PERFORM-TYPE"RM"`、`RECMODE"RMCOBOL"`、`RETRYLOCK`、`RM"ANSI"`、`SEQUENTIAL"RECORD"`、`SIGN"TRAILING"`、`SIGN"EBCDIC"`、`NOTRUNC`。2.1 至 11.0 的 BS2000 列表已在 `options.rs` 的 `MF_DIALECTS` 和 `DIALECT_DELTAS` 中（T0401）；级别 11 至 15 的列表没有使用，因为那里该方言反正被拒绝。
+
+### DIALECT"RM" 改变什么
+
+GUID-FFB75D4D（12.0 为 byc1742952256386）的注释在列表之外还说了四件事：
+
+- 方言设置的 `RM"ANSI"` 不会像直接指定的 `RM"ANSI"` 那样再设置额外的指令（HRCDRHCDIR5R）。
+- 所有文件都是 `LOCK MODE IS AUTOMATIC`。
+- “一个内部标志”使 CALL 的 GIVING 或 RETURNING 项可以是任意类型。页面“不使用 DIALECT"RM" 编译 RM/COBOL 程序”（Visual COBOL 4.0 起的 GUID-DE0AF376；12.0 的 sjz1742952238557）把这一点与调用约定 1024 联系起来：“The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified”，`CALL "SYSTEM"` 也只有用它才与 RM 兼容。调用约定的位 10 表示“The first parameter is always the RETURNING item for the CALL”（Visual COBOL 11.0 的 HHMXCHMIXL19，12.0 的 rmz1742952253454）。DIALECT"RM" 设置 `DEFAULTCALLS"1024"`（HRCDRHCDIR2M）。
+- “For IBMCOMP, only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL are set.” 这些标志没有列出。sjz1742952238557 说明了单独的 IBMCOMP 有何不同：它“will also cause length specifiers in data description entries to increase to the word size”，“which is different from RM/COBOL behavior”。RM/COBOL User's Guide 12（第 315 页，BINARY-ALLOCATION）给出 RM 的分配方式为“two, four, eight, or sixteen bytes”。不用 DIALECT"RM" 时，“The SYNCHRONIZED clause follows Enterprise Developer specifications instead of RM/COBOL specifications”（sjz）。RM 的规则见 RM/COBOL Language Reference 12 第 139 页：偶数字节边界，隐含一个 FILLER 字节。
+
+语法章“RM/COBOL Syntax Support”（HRLHLHDRMF01，zwz1742952253654）针对 RM/COBOL 第 12 版，其余交给 RM/COBOL Language Reference Manual。其各页在 DIALECT"RM" 下给出：
+
+- 环境部：`ASSIGN` 中的 INPUT、OUTPUT、INPUT-OUTPUT、PRINT 和 RANDOM 作为注释（U903）；`ORGANIZATION`（U904）；SELECT 中的 `CODE-SET`，须与 FD 的一致（GUID-B364669E）；与 ORGANIZATION 相容时的 `RECORD DELIMITER` LINE-SEQUENTIAL 或 BINARY-SEQUENTIAL（GUID-C343BC7C）；
+- 数据部：默认 `NUMERIC SIGN`（U908）；任意层的 `USAGE` 与二进制分配覆盖 `BINARY(n)`，n 为 1 至 16（U909）；带 UPDATE、CONVERT 和 NO CONVERT 的 `CONTROL`（GUID-728852C4）；
+- 过程部：不检查下标边界（U913）；索引项 4 字节，`RM` 下为 2 字节（U914）；RM 的 ACCEPT 和 DISPLAY 格式，无 UPON 的 DISPLAY 经 ADIS（U915、U916）；字母数字值移入数值项，右对齐、左补空格（U917）；顺序文件 OPEN 和 CLOSE 的 NO REWIND（U918）；PERFORM-TYPE"RM"（U919）；过程名与数据名相同（U920）；行顺序文件同长度的 REWRITE（U921）；带整数的 `STOP RUN`（U922）；FILETYPE"21" 下的 RM/COBOL 文件状态码（U923，BKCGCGRMSCS003）；记录被锁时除非有适用的声明否则重试（U924，`RM` 下）；常量作为 CALL 参数（U911）。
+
+sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外：设备类型 SORT-WORK、CARD-PUNCH、CARD-READER、CASSETTE 和 DISC，以及把 PRINTER1 当作打印机；ASSIGN"EXTERNAL" 下默认 ASSIGN DYNAMIC；键名隐式以文件限定；空组只是警告（COBCH0217、COBCH0256）；前向引用数据名的隐式定义（CRT STATUS、CURSOR、FILE STATUS）；屏幕项中单独的 ERASE；ACCEPT ... ON EXCEPTION 的 CRT STATUS 转换为 RM 值；弹出窗口；ACCEPT 的 UNIT 和 ECHO；调用约定 1024 下过程部首部的非数值 RETURNING；只有在有 USE 过程和文件状态时 OPEN 才设置重试锁。
+
+### DIALECT"BS2000" 改变什么
+
+指令 `BS2000`（HRCDRHCDIR1K，gcq1742953109880）只说它保留 Siemens BS2000 COBOL 的保留字，并“changes the behavior of certain features”。章“Siemens BS2000 COBOL Syntax Support”（HRLHLHDSNI01，hzi1742953078610）列出 DIALECT"BS2000" 或 "BS2000-OFFLOAD" 接受的语法，说其中一部分是标准语法但在该方言下“behaves differently”，并把“a full description”交给 COBOL85 (BS2000) COBOL Compiler Reference Manual。各页（VC 11.0）：
+
+- 概念：注释行可在任何位置（U903）；层号 01 可在 A 区或 B 区（U904）；特殊寄存器（U905）；字面量最长 180 字符（U906）；下标可为算术表达式，索引值可在表外，但须在 -2\*\*31 至 2\*\*31-1 内（U012、U960）；BINARY 按图片检查并截断，COMP 和 COMP-5 不截断，按位数占 2、4 或 8 字节（U910）；
+- 标识部与环境部：`ID DIVISION`，段落顺序任意（U915、U916）；对象相关段落，不含 AS、USING、IMPLEMENTS、PROPERTY（U917 至 U921、U925）；SPECIAL-NAMES 的实现者名 COMPILER-INFO、CONSOLE、CPU-TIME、DATE-ISO4、`JV_jobvariable-name`、PRINTER、PRINTER01 至 PRINTER99（作为 PRINTER-1）、PROCESS-INFO、SYSIPT 和 SYSOPT（作为注释）、TERMINAL、TERMINAL-INFO、TSW-0 至 31、USW-0 至 31（U923）；FILE STATUS 的第二个数据名作为注释（U924）；不含 S 的 RECORDING MODE，LABEL RECORDS 的数据名（U927、U928）；
+- 数据部：方法中的 WORKING-STORAGE（U929）；`IS DYNAMIC` 作为注释（U930）；OCCURS DEPENDING 省略下限（U931）；外部浮点（U932）；REDEFINES 对象可限定（U933）；组项与索引项上的 SYNC（U934）；COMP-1、COMP-2、COMP-3、OBJECT REFERENCE（U935）；表的 VALUE 格式 4（U936，语法已有）；
+- 过程部：COMP-3 上的类别条件（U938）；函数 ADDR、BYTE-LENGTH、DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD、YEAR-TO-YYYY（U939、U940）；带实现者名的 ACCEPT 和 DISPLAY（U941、U946）；CALL USING 除 88 外任意层、BY VALUE、BY CONTENT 字面量（U942）；EXIT [TO TEST OF] PERFORM（U949）；对组项的 INSPECT（U951）；MERGE 和 SORT 的 KEY-YY（U953、U963）；MOVE CORRESPONDING 到多个接收项（U954）；行顺序文件只能 OPEN INPUT 和 OUTPUT（U955）；READ 中文件名后的 NO LOCK，带 AT END 的 READ 视为 READ NEXT（U957）；START ... NO LOCK 作为注释（U965）；行顺序文件不能 REWRITE（U958）；SEARCH ALL 的键可在任一侧（U959）；SET ... TO FALSE、对象引用的 SET（U960）；对表的 SORT，USING 另一个表（U962）；STRING 省略最后的 DELIMITED（U966）；声明中 PERFORM 非声明过程（U967）；WRITE ADVANCING 一字符项作为注释（U969）；COPY SUPPRESS 和嵌套 COPY（U971）。
+
+该章按版本的变化：
+
+- Server Express 4.0 SP1 和 SP2、Net Express 5.0 和 5.1 WP1、Mainframe Express 3.0（`lhdsni01`），以及 Enterprise Developer 2.1 至 3.0：RETURN-CODE 为 `PIC S9(8) COMP-5 SYNC`，特殊寄存器方面别无其他。
+- Enterprise Developer 4.0 起（HRLHLHDSNI01U905）：DIALECT"BS2000" 下另有特殊寄存器 BYTE-LENGTH，且 LENGTH OF 计字符数而非字节数。Fujitsu 的 COBOL85 V2.3 手册（1998）中没有 BYTE-LENGTH。
+- 3.0 起：增加编译器指示语句一页（U970）。
+- 12.0 增加 BASED 子句（fhc1742953080646）：“a simple template to which no storage space is allocated”，只用于连接节的 01 或 77 层，在设置前起始地址为 NULL。
+- `JV_jobvariable-name`、TSW-n 和 USW-n“only work if the BS/2000 add-on that provides the necessary run-time support is present”（U923、U941、U946）。DIALECT"BS2000" 设置的 SWITCH-TYPE"3" 就是用于这些开关（HRCDRHCDIR6V）。DIALECT"BS2000-OFFLOAD" 则设置 SWITCH-TYPE"2" 和 CHARSET"ASCII"。
+
+### 目前各自被什么拒绝
+
+以下读自 `options.rs`（`MF_DIALECTS_REFUSED`、`micro_focus_dialects_and_what_keeps_them_refused`）。
+
+| 方言 | 被拒原因 | 手册能否解决 |
+| --- | --- | --- |
+| RM | `MF_DIALECTS_REFUSED`：IBMCOMP 子集与 CALL 的内部标志 | 大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
+| RM | `ASSIGN-PRINTER""`（“where ASSIGN TO PRINTER without a file name writes”） | 很可能：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
+| RM | `COMP"UNPACKED"`（UDI016，HRCDRHCDIR1Z 没有说明数字与符号的字节） | 大部分可以：12.0 的 COMP 页（zms1742952256573）说“display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed”，与 RM/COBOL User's Guide 12（附录 C，第 462 页）的布局相同；只剩字节值未定（按 RM 手册为 00h 至 09h 加符号字节 0Ch 或 0Dh，还是显示数字） |
+| RM | `DEFAULTCALLS"1024"`（默认以外的任何调用约定） | 对 1024 能：位 10 有定义 |
+| RM | `FILETYPE"21"`，以及 `IDXFORMAT"21"` 文件的 OPEN | 状态码能（BKCGCGRMSCS003、uxs1742952241456）；RM 文件格式没有描述 |
+| BS2000、BS2000-OFFLOAD | `BS2000`（该章把其余交给 Siemens 手册） | 上述各章页面，加上现已存入 `reference/fujitsu/` 的 COBOL85 V2.3 手册 |
+| BS2000、BS2000-OFFLOAD | `NOANS85`（ANS'74 文件状态）、`ISO2002` | 不能：共用的拒绝，见各自的记录 |
+| BS2000、BS2000-OFFLOAD | `FLAG"BS2000"` 加 `FLAGAS"S"`（UDI003，BS2000 缺什么） | 也许，凭 COBOL85 V2.3 手册 |
+| BS2000 | `SWITCH-TYPE"3"`（需要 BS2000 附加组件） | 不能：该组件没有描述 |
+
+### 已存档
+
+- `reference/micro-focus/enterprise-developer-12.0-en/`：27 页，RM/COBOL 兼容性、方言页面与 BS2000 章。
+- `reference/micro-focus/visual-cobol-11.0-ja/`：7 页：HHMXCHMIXL19、GUID-DE0AF376、BKCGCGRMSCS002、BKCGCGRMDF、BKCGCGRMCI 和两页调用约定。
+- `reference/fujitsu/bs2000-cobol85-v2.3-reference-manual-1998-05.pdf` 和 `bs2000-cobol85-v2.3-user-guide-2014-07.pdf`：HRLHLHDSNI01 所指的手册，来自其所有者。
+
+未找到结果的搜索：见[搜索记录](README.md#mf-dialect-rm-bs2000-t0592)。

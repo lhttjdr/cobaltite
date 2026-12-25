@@ -1170,3 +1170,87 @@ Seven of eight directives are silent on what the refusal needs, and became point
   - HRLHLHPDF205 (Enterprise Developer 2.1 in English; the Japanese pages; language-reference-28 of HP MPE/iX 5.0): its list of directives says ALPHASTART "determines whether valid numeric literals used in the ALPHABET clause can begin with 0 or with 1", the same summary as for SYMBSTART. It names the two values of the directive page and refuses no other; the directive page defines the parameter.
   - The same page: "The lowest valid values for numeric literals in the ALPHABET clause are sensitive to the ALPHASTART Compiler directive"; the rule for the numbers of the CLASS clause ("one (1) through the maximum number of characters") has no such sentence, and HRCDRHCDIR15 speaks of the ALPHABET clause only. So CLASS numbers count from 1; before T0507 Cobaltite counted them from ALPHASTART too.
 - AUTOCLOSE of "window1": BKUIUIWNSYS004 of Visual COBOL 11.0 has `EXIT PROGRAM` end the window subsystem, which the next window statement initializes again, showing the background screen and its contents again: told, so a limit of Cobaltite, as before (`UDI060` retired); only the refusal text was corrected.
+
+<a id="mf-dialect-rm-bs2000"></a>
+
+## Micro Focus: DIALECT"RM" and DIALECT"BS2000" (T0592, 2026-12-26)
+
+Both dialects are fully defined as lists of directives, and their pages describe most of what they change. Both stay refused for now. Each is blocked by directives in its list that Cobaltite refuses, and most blockers of RM can be cleared from the manuals (not the `FILETYPE"21"` formats, which no manual describes). BS2000 also hangs on three refusals shared with other dialects (`NOANS85`, `ISO2002`, `FLAG"BS2000"` with `FLAGAS"S"`) and on the run-time add-on of BS2000, which no manual here describes.
+
+- DIALECT"RM" is in Enterprise Developer and Visual COBOL from 2.3 Update 1 on, not before. It is not in Server Express or Net Express: their DIALECT lists have no RM.
+- DIALECT"BS2000" and "BS2000-OFFLOAD" are in every product with DIALECT: Server Express 2.0 (level 11) to Enterprise Developer and Visual COBOL 12.0.
+
+### What each dialect sets, by version
+
+| Product and version | DIALECT"RM" | DIALECT"BS2000" / "BS2000-OFFLOAD" |
+| --- | --- | --- |
+| Object COBOL 4.1 and before (level 10 and below) | no DIALECT | no DIALECT |
+| Server Express 2.0, 2.0.11 SP1, 2.2 SP1 (level 11) | not a value (cyadir lists ANS85, BS2000, BS2000-OFFLOAD, COBOL370, DOSVS, ISO2000, MF, OSVS, SAA1, SAA2, VSC21-24) | one column for both in cyadir: `ISO2000`, `CURRENT-DATE"MMDDYYYY"`, `INTLEVEL"4"`, `INFORETURN"U"`, `FLAGCD"w"`; BS2000: `BS2000`, `CHARSET"EBCDIC"`, `SWITCH-TYPE"3"`; OFFLOAD: `BS2000-OFFLOAD`, `CHARSET(ASCII)`, `SWITCH-TYPE"2"` |
+| Server Express 4.0 SP2, 5.0 (Japanese cyadir) | not a value | the same column as level 11 |
+| Server Express 4.0 to 5.1, Net Express 5.1 WP1, REUZE Developer 6.0d (levels 12 to 15) | not a value (rhcdir2p of REUZE 6.0d) | rhcdirb1 and rhcdirb2 |
+| Enterprise Developer 2.1 to 2.3 (16 to 18) | not a value (HRCDRHCDIR2P has no RM) | HRCDRHCDIRB1, B2: the 11.0 lists with `ALIGN"8"`, `COMP5-BYTE-ORDER"NATIVE"`, `NOEXTINDEX`, `FLAGCD"W"`, `INFORETURN"U"`, `INTLEVEL"4"`, `NOOLDSTRSUB`, and without `ALIGN"8 OPT"`, `NOFASTINIT`, `FCDCAT`, `INFORETURN"0"`, `RTNCODE-TYPE"COMP5"` |
+| ED and VC 2.3 Update 1, 2.3 Update 2 (18) | GUID-FFB75D4D: 26 directives, `ALIGN"4"`, no `NOFASTINIT` | as 2.1 to 2.3 |
+| ED and VC 3.0 | GUID-FFB75D4D: 27 directives, `ALIGN"4 FIXED"`, `NOFASTINIT` | 11.0 with `NOEXTINDEX`, `INFORETURN"U"`, `INTLEVEL"4"`, `NOOLDSTRSUB`, without `INFORETURN"0"`, `RTNCODE-TYPE"COMP5"` |
+| ED and VC 4.0, 5.0 | as 3.0, plus the note "for native COBOL programs only" | 11.0 with `NOEXTINDEX`, `INFORETURN"U"`, `NOOLDSTRSUB`, without `INFORETURN"0"` |
+| ED and VC 6.0 to 11.0 | as 4.0 | HRCDRHCDIRB1, B2 of 11.0 (ED also has `FCDCAT`; the Visual COBOL 6.0 readme lists fix #26440, "the entries of TRUNC, BS2000-OFFLOAD and INFORETURN" corrected) |
+| ED 12.0 (English) | byc1742952256386: as 11.0 | oby1742953110336, ufl1742953110410: 11.0 with Rocket names (`ARITHMETIC"ROCKET"`, `PERFORM-TYPE"ROCKET"`, `NOLANGLEVEL`, `NOALTCOMMENT`) |
+
+The RM list of 3.0 to 12.0: `ALIGN"4 FIXED"`, `ASSIGN-PRINTER""`, `COMP"UNPACKED"`, `COMP1"BINARY"`, `COMP2"DECIMAL"`, `COMP-5"1"`, `COMP-6"3"`, `COPYSEARCH"RM"`, `COPYEXT",cbl,CBL"`, `DEFAULTCALLS"1024"`, `DISPLAY"CRT"`, `NOFASTINIT`, `FILETYPE"21"`, `FILESHARE`, `IBMCOMP`, `IDXFORMAT"21"`, `NOOLDINDEX`, `NOOPTIONAL-FILE`, `PARAMCOUNTCHECK`, `PERFORM-TYPE"RM"`, `RECMODE"RMCOBOL"`, `RETRYLOCK`, `RM"ANSI"`, `SEQUENTIAL"RECORD"`, `SIGN"TRAILING"`, `SIGN"EBCDIC"`, `NOTRUNC`. The BS2000 lists of 2.1 to 11.0 are already in `MF_DIALECTS` and `DIALECT_DELTAS` of `options.rs` (T0401); those of levels 11 to 15 are not used, as the dialect is refused there anyway.
+
+### What DIALECT"RM" changes
+
+The comments of GUID-FFB75D4D (byc1742952256386 in 12.0) name four things beyond the list:
+
+- `RM"ANSI"` set by the dialect does not set the extra directives which `RM"ANSI"` given directly sets (HRCDRHCDIR5R).
+- `LOCK MODE IS AUTOMATIC` for every file.
+- "An internal flag" lets the GIVING or RETURNING item of CALL be of any type. The page "Compiling RM/COBOL Programs Without DIALECT"RM"" (GUID-DE0AF376 of Visual COBOL 4.0 on; sjz1742952238557 of 12.0) ties this to the call convention 1024: "The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified", and `CALL "SYSTEM"` is RM-compatible only with it. Bit 10 of the call convention means "The first parameter is always the RETURNING item for the CALL" (HHMXCHMIXL19 of Visual COBOL 11.0, rmz1742952253454 of 12.0). DIALECT"RM" sets `DEFAULTCALLS"1024"` (HRCDRHCDIR2M).
+- "For IBMCOMP, only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL are set." The flags are not named. sjz1742952238557 says what plain IBMCOMP does differently: it "will also cause length specifiers in data description entries to increase to the word size", "which is different from RM/COBOL behavior". The RM/COBOL User's Guide 12 (p. 315, BINARY-ALLOCATION) gives the RM scheme as "two, four, eight, or sixteen bytes". Without DIALECT"RM", "The SYNCHRONIZED clause follows Enterprise Developer specifications instead of RM/COBOL specifications" (sjz). The RM rule is in the RM/COBOL Language Reference 12, p. 139: even-byte boundaries, with one implied FILLER byte.
+
+The syntax chapter "RM/COBOL Syntax Support" (HRLHLHDRMF01, zwz1742952253654) covers RM/COBOL version 12 and leaves the rest to the RM/COBOL Language Reference Manual. What its pages give under DIALECT"RM":
+
+- environment division: `ASSIGN` with INPUT, OUTPUT, INPUT-OUTPUT, PRINT and RANDOM as comments (U903); `ORGANIZATION` (U904); `CODE-SET` in SELECT, which must agree with that of the FD (GUID-B364669E); `RECORD DELIMITER` LINE-SEQUENTIAL or BINARY-SEQUENTIAL when compatible with ORGANIZATION (GUID-C343BC7C);
+- data division: `NUMERIC SIGN` assumed (U908); `USAGE` at any level and the binary allocation override `BINARY(n)`, n 1 to 16 (U909); `CONTROL` with UPDATE, CONVERT and NO CONVERT (GUID-728852C4);
+- procedure division: no subscript bounds check (U913); index items of 4 bytes, against 2 with `RM` (U914); ACCEPT and DISPLAY formats of RM, DISPLAY without UPON through ADIS (U915, U916); an alphanumeric value moved to a numeric item, right-justified with leading spaces (U917); NO REWIND on OPEN and CLOSE of sequential files (U918); PERFORM-TYPE"RM" (U919); a procedure-name equal to a data-name (U920); REWRITE of a line sequential file of the same length (U921); `STOP RUN` with an integer (U922); RM/COBOL file status codes with FILETYPE"21" (U923, BKCGCGRMSCS003); retry of a locked record unless a declarative applies (U924, with RM); constants as CALL arguments (U911).
+
+sjz1742952238557 lists about 45 behaviours that need DIALECT"RM". Besides those above: device types SORT-WORK, CARD-PUNCH, CARD-READER, CASSETTE and DISC, and PRINTER1 as a printer; ASSIGN DYNAMIC assumed with ASSIGN"EXTERNAL"; key names qualified by the file implicitly; empty groups only a warning (COBCH0217, COBCH0256); implicit definition of forward-referenced data-names (CRT STATUS, CURSOR, FILE STATUS); a plain ERASE in a screen entry; the CRT STATUS of ACCEPT ... ON EXCEPTION converted to RM values; pop-up windows; UNIT and ECHO of ACCEPT; nonnumeric RETURNING in the procedure division header with call convention 1024; OPEN setting retry lock only with a USE procedure and file status.
+
+### What DIALECT"BS2000" changes
+
+The directive `BS2000` (HRCDRHCDIR1K, gcq1742953109880) says only that it reserves the words of Siemens BS2000 COBOL and "changes the behavior of certain features". The chapter "Siemens BS2000 COBOL Syntax Support" (HRLHLHDSNI01, hzi1742953078610) lists the syntax that DIALECT"BS2000" or "BS2000-OFFLOAD" accepts. It says that part of it is standard syntax which "behaves differently" under the dialect, and leaves "a full description" to the COBOL85 (BS2000) COBOL Compiler Reference Manual. Its pages (VC 11.0):
+
+- concepts: comment lines anywhere (U903); level 01 in area A or B (U904); special registers (U905); literals up to 180 characters (U906); subscripts as arithmetic expressions, and index values outside the table within -2\*\*31 to 2\*\*31-1 (U012, U960); BINARY checked against the picture and truncated, COMP and COMP-5 not, with 2, 4 or 8 bytes by digits (U910);
+- identification and environment division: `ID DIVISION`, paragraphs in any order (U915, U916); the object paragraphs without AS, USING, IMPLEMENTS, PROPERTY (U917 to U921, U925); SPECIAL-NAMES implementor names COMPILER-INFO, CONSOLE, CPU-TIME, DATE-ISO4, `JV_jobvariable-name`, PRINTER, PRINTER01 to PRINTER99 as PRINTER-1, PROCESS-INFO, SYSIPT and SYSOPT as comments, TERMINAL, TERMINAL-INFO, TSW-0 to 31, USW-0 to 31 (U923); a second data-name of FILE STATUS as a comment (U924); RECORDING MODE without S, LABEL RECORDS data-name (U927, U928);
+- data division: WORKING-STORAGE in methods (U929); `IS DYNAMIC` as a comment (U930); OCCURS DEPENDING without the lower bound (U931); external floating point (U932); qualified REDEFINES object (U933); SYNC on groups and index items (U934); COMP-1, COMP-2, COMP-3, OBJECT REFERENCE (U935); VALUE format 4 for tables (U936, already in the grammar);
+- procedure division: class condition on COMP-3 (U938); functions ADDR, BYTE-LENGTH, DATE-TO-YYYYMMDD, DAY-TO-YYYYDDD, YEAR-TO-YYYY (U939, U940); ACCEPT and DISPLAY with the implementor names (U941, U946); CALL USING any level but 88, BY VALUE, BY CONTENT literals (U942); EXIT [TO TEST OF] PERFORM (U949); INSPECT on groups (U951); KEY-YY in MERGE and SORT (U953, U963); MOVE CORRESPONDING to several receivers (U954); OPEN of line sequential only INPUT and OUTPUT (U955); NO LOCK after the file name in READ, and READ with AT END taken as READ NEXT (U957); START ... NO LOCK as a comment (U965); REWRITE not on line sequential files (U958); SEARCH ALL key on either side (U959); SET ... TO FALSE, SET of object references (U960); SORT of a table, with USING another table (U962); STRING without the last DELIMITED (U966); PERFORM of non-declarative procedures from a declarative (U967); WRITE ADVANCING a 1-character item as a comment (U969); COPY SUPPRESS and nested COPY (U971).
+
+Changes by version of the chapter:
+
+- Server Express 4.0 SP1 and SP2, Net Express 5.0 and 5.1 WP1, Mainframe Express 3.0 (`lhdsni01`), and Enterprise Developer 2.1 to 3.0: RETURN-CODE is `PIC S9(8) COMP-5 SYNC`, and nothing more on special registers.
+- From Enterprise Developer 4.0 (HRLHLHDSNI01U905): under DIALECT"BS2000" also the special register BYTE-LENGTH, and LENGTH OF counts characters, not bytes. The Fujitsu COBOL85 V2.3 manual (1998) has no BYTE-LENGTH.
+- From 3.0: a page of compiler-directing statements (U970).
+- 12.0 adds the BASED clause (fhc1742953080646): "a simple template to which no storage space is allocated", only on level 01 or 77 of the linkage section, start address NULL until set.
+- `JV_jobvariable-name`, TSW-n and USW-n "only work if the BS/2000 add-on that provides the necessary run-time support is present" (U923, U941, U946). SWITCH-TYPE"3", which DIALECT"BS2000" sets, is for those switches (HRCDRHCDIR6V). DIALECT"BS2000-OFFLOAD" sets SWITCH-TYPE"2" and CHARSET"ASCII" instead.
+
+### What keeps each refused now
+
+These are read from `options.rs` (`MF_DIALECTS_REFUSED`, `micro_focus_dialects_and_what_keeps_them_refused`).
+
+| Dialect | Refused by | Can a manual settle it? |
+| --- | --- | --- |
+| RM | `MF_DIALECTS_REFUSED`: the IBMCOMP subset and the internal CALL flag | mostly: call convention 1024 (rmz1742952253454, sjz1742952238557); binary sizes and SYNC (sjz, RM/COBOL User's Guide 12 p. 315, Language Reference 12 p. 139) |
+| RM | `ASSIGN-PRINTER""` ("where ASSIGN TO PRINTER without a file name writes") | likely: the syntax has `""`, and the comments say `ASSIGN-PRINTER()` "results in the same behavior as" `select filename-1 assign to printer filename-1`, the internal file name as the output file (sej1742953123279); the comment writes `()` for the `""` of the syntax |
+| RM | `COMP"UNPACKED"` (UDI016, bytes of digits and sign not told on HRCDRHCDIR1Z) | mostly: the COMP page of 12.0 (zms1742952256573) says "display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed", the same layout as the RM/COBOL User's Guide 12 (Appendix C, p. 462); only the byte values stay open (00h to 09h with a sign byte 0Ch or 0Dh as in the RM guide, or display digits) |
+| RM | `DEFAULTCALLS"1024"` (any calling convention other than the default) | yes, for 1024: bit 10 is defined |
+| RM | `FILETYPE"21"`, and OPEN of `IDXFORMAT"21"` files | the status codes yes (BKCGCGRMSCS003, uxs1742952241456); the RM file formats are not described |
+| BS2000, BS2000-OFFLOAD | `BS2000` (the chapter leaves the rest to the Siemens manual) | the chapter pages above, with the COBOL85 V2.3 manual now in `reference/fujitsu/` |
+| BS2000, BS2000-OFFLOAD | `NOANS85` (ANS'74 file statuses), `ISO2002` | no: shared refusals, see their own records |
+| BS2000, BS2000-OFFLOAD | `FLAG"BS2000"` with `FLAGAS"S"` (UDI003, what BS2000 lacks) | perhaps, by the COBOL85 V2.3 manual |
+| BS2000 | `SWITCH-TYPE"3"` (needs the BS2000 add-on) | no: the add-on is not described |
+
+### Stored
+
+- `reference/micro-focus/enterprise-developer-12.0-en/`: 27 pages of RM/COBOL compatibility, the dialect pages and the BS2000 chapter.
+- `reference/micro-focus/visual-cobol-11.0-ja/`: 7 pages: HHMXCHMIXL19, GUID-DE0AF376, BKCGCGRMSCS002, BKCGCGRMDF, BKCGCGRMCI and the two calling convention pages.
+- `reference/fujitsu/bs2000-cobol85-v2.3-reference-manual-1998-05.pdf` and `bs2000-cobol85-v2.3-user-guide-2014-07.pdf`: the manual which HRLHLHDSNI01 names, from the owner.
+
+Searched without result: see [the search record](README.md#mf-dialect-rm-bs2000-t0592).

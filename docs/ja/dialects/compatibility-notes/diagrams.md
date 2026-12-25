@@ -197,7 +197,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 変えなかったもの：
 
 - 報告集団の `BLANK WHEN` の `ZEROS` には `OSVS` と `MF` があって `VSC2` はありませんが、`VSC2` のある FLAG の方言に報告書作成機能はありません。
-- RM/COBOL と BS2000 の形式は `DIALECT"RM"` と `DIALECT"BS2000"` のもので、これらは拒否します。
+- RM/COBOL と BS2000 の形式は `DIALECT"RM"` と `DIALECT"BS2000"` のもので、これらは拒否します。両者が版ごとに設定し有効にするものと、拒否させているもの：[根拠](../../evidence/micro-focus.md#mf-dialect-rm-bs2000)（T0592）。
 - `FUNCTION` のない名前は `REPOSITORY` 段落が名付けて初めて関数なので、それがなければデータ名のままです（HRLHLHCLAN30IMG）。
 
 ### ほかの見出しの下の画像
