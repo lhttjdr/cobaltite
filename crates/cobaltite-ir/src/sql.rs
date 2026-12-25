@@ -209,7 +209,7 @@ fn statement(exec: &Rc<Tree>) -> Result<Rc<Tree>> {
 }
 
 /// What in a statement is only of OpenESQL, which the grammar takes (埋め込み SQL 文 of Visual
-/// COBOL 11.0): its own statements, AT after FOR, FOR where neither Pro*COBOL nor Db2 has it,
+/// COBOL 11.0): its own statements, AT after FOR (not that of CONNECT), FOR where neither Pro*COBOL nor Db2 has it,
 /// the result and the named or directed parameters of CALL, the settings of SET, what SET of a
 /// host variable tells, the prompt and the connection string of CONNECT, and DESCRIBE CURSOR.
 fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
@@ -232,7 +232,11 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
     }
     let clause = |what: &str| Some(what.to_string());
     match () {
-        _ if s.has_child("atDatabase") => clause("AT after FOR"),
+        // AT within CONNECT, after the user and the password, is of Pro*COBOL too: `CONNECT { :user IDENTIFIED BY
+        // :password | :user_password } [AT { db_name | :host_variable }] [USING :connect_string]` (Pro*COBOL
+        // Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, E-12). Only the AT of another statement, which
+        // OpenESQL has after FOR, is in the statement; that of Pro*COBOL is before it (`at_of`).
+        _ if s.has_child("atDatabase") && name != "connectStatement" => clause("AT after FOR"),
         _ if s.has_child("arrayRows") && ["selectStatement", "callStatement", "executeImmediateStatement"].contains(&name) => clause("FOR before SELECT, CALL or EXECUTE IMMEDIATE"),
         _ if s.has_child("callResult") => clause("the result of CALL before it"),
         _ if s.children_named("callArgument").iter().any(|a| a.has_child("argumentKeyword") || a.has_child("argumentMode")) => {
@@ -598,6 +602,12 @@ impl Lowerer<'_> {
         if s.is_node_named("openStatement") && self.oracle.is_none() && s.has_child("openInto") {
             return order("only Pro*COBOL has INTO in OPEN", "10-18");
         }
+        // CONNECT has AT before it or after the user and the password (3-4; 19c, E.9 CONNECT, GUID-8E024106), not both:
+        // the run time would connect at the first and pass over the other.
+        if s.is_node_named("connectStatement") && s.has_child("atDatabase") && at_of(&s).is_some() {
+            let why = "as CONNECT has AT either before it or after the user and the password, not both (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, 3-4, E-12)";
+            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+        }
         if let Some(what) = of_open_esql(&s).filter(|_| self.open_esql.is_none()) {
             return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, which needs sql = \"openesql\" (--sql openesql) or its SQL directive", text_of(&s)));
         }
@@ -691,11 +701,18 @@ impl Lowerer<'_> {
         };
         let describing = match s.name() {
             // For Pro*COBOL, INTO of DESCRIBE is the SQLDA of Oracle dynamic SQL Method 4.
+            // OpenESQL has SELECT LIST FOR and BIND VARIABLES FOR before the name of the statement,
+            // which the grammar takes with the INTO as for Pro*COBOL (DESCRIBE, HRDBRHESQL0C of
+            // Visual COBOL 11.0).
+            Some("describeStatement") if self.open_esql.is_some() && s.has_child("describeOracle") => Some("describeOracle"),
             Some("describeStatement") if self.oracle.is_none() => Some("describeInto"),
             Some("prepareStatement") => Some("prepareInto"),
             _ => None,
         };
         let described = describing.and_then(|n| s.child_named(n));
+        // DESCRIBE BIND VARIABLES FOR of OpenESQL: "information about input parameters is returned
+        // in the SQLDA rather than information about results columns" (HRDBRHESQL0C).
+        let describes_bind = described.as_ref().is_some_and(|d| d.is_node_named("describeOracle") && upper(d).starts_with("BIND "));
         let through = self.through_descriptor(&s)?;
         // Pro*COBOL keeps the descriptors of ANSI dynamic SQL itself, which only DYNAMIC=ANSI
         // has; those of Oracle dynamic SQL Method 4 are another thing (Pro*COBOL Programmer's
@@ -787,7 +804,7 @@ impl Lowerer<'_> {
                     return unsupported(&s);
                 }
                 let Some(name) = below(&s, "statementName") else { return unsupported(&s) };
-                SqlAction::Describe { name: upper(&name).replace(' ', "") }
+                SqlAction::Describe { name: upper(&name).replace(' ', ""), bind: describes_bind }
             }
             "allocateDescriptorStatement" => SqlAction::AllocateDescriptor { name: self.ansi_descriptor(&s)?, most: self.ansi_most(&s)?, array },
             "deallocateDescriptorStatement" => SqlAction::DeallocateDescriptor { name: self.ansi_descriptor(&s)? },
@@ -1628,6 +1645,9 @@ impl Lowerer<'_> {
             match c.name().unwrap_or_default() {
                 "sourceUnit" => {}
                 "execSQLStatement" => {
+                    if let Err(e) = self.statement_prefixes(&c) {
+                        self.fail(e);
+                    }
                     if let Some(v) = c.descendant(&["sqlStatement", "varStatement"]) {
                         if let Err(e) = self.declare_var(&v) {
                             self.fail(e);
@@ -1641,6 +1661,47 @@ impl Lowerer<'_> {
                 _ => self.host_declarations(&c),
             }
         }
+    }
+
+    /// The statement prefixes of OpenESQL of Enterprise Developer before a statement, in either
+    /// division (SQL Statement Prefixes for DIALECT Directive, omn1742951800388 and
+    /// pul1742952785439 of Enterprise Developer 12.0), which "must be used in conjunction with the
+    /// DIALECT compiler directive option", an option of Enterprise Developer only. Its default,
+    /// NONE, "Equivalent to not specifying DIALECT", "Supports only the [NOPLAN] statement prefix"
+    /// (tko1742951800123), and with it [MAINFRAME] and [NODIALECT] "cause compilation errors"
+    /// (yke1742951800539): refused. [NOPLAN] treats the statement "as dynamic SQL at run time"
+    /// instead of writing it to a DBRM (omn1742951800388); every statement goes to the database
+    /// when it runs here, so it runs as the others do. With TARGETDB of PostgreSQL the DIALECT page
+    /// of HCOPG lists no prefix for NONE, and its page of the prefixes has no [NOPLAN]
+    /// (ogr1742952786371, pul1742952785439), while that of HCOSS has it: refused.
+    fn statement_prefixes(&self, exec: &Rc<Tree>) -> Result<()> {
+        let prefixes: Vec<String> = exec.children_named("statementPrefix").iter().map(|p| upper(p).replace(' ', "")).collect();
+        let Some(first) = exec.child_named("statementPrefix") else { return Ok(()) };
+        let statement = exec.child_named("sqlStatement").map_or_else(String::new, |s| text_of(&s));
+        let refuse = |why: String| error(&first, format!("not supported: {} {statement}, as {why}", prefixes.concat()));
+        let Some(o) = self.open_esql else {
+            return refuse("statement prefixes are of OpenESQL of Enterprise Developer, with its DIALECT directive (omn1742951800388)".into());
+        };
+        if let Some(p) = prefixes.iter().find(|p| *p != "[NOPLAN]") {
+            return refuse(format!(
+                "{p} causes a compilation error with DIALECT=NONE (yke1742951800539), and DIALECT, an option of Enterprise Developer only, is NONE here (tko1742951800123)"
+            ));
+        }
+        // INCLUDE is expanded by the preprocessor only right after EXEC SQL (sql_include.rs), so
+        // with a prefix its member would be left out without a word. The pages give the prefixes
+        // for "Any DB2 statement, or DB2-compatible SQL Server statement" whose plan or conversion
+        // they change (omn1742951800388), and say nothing of INCLUDE, which the precompiler does
+        // itself: refused, in either division.
+        if exec.descendant(&["sqlStatement", "includeStatement"]).is_some() {
+            return refuse("the pages give statement prefixes for the SQL statements whose plan or conversion they change, and nothing of INCLUDE, whose member is copied by the precompiler (omn1742951800388)".into());
+        }
+        if o.target_postgresql {
+            return refuse(
+                "with TARGETDB=POSTGRESQL the DIALECT page of HCOPG lists no statement prefix for NONE and its page of the prefixes has no [NOPLAN] (ogr1742952786371, pul1742952785439), while that of HCOSS has (tko1742951800123), and no page says which holds"
+                    .into(),
+            );
+        }
+        Ok(())
     }
 
     fn declare_var(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -2025,7 +2086,7 @@ impl Lowerer<'_> {
             return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
         }
         let declared = match action {
-            SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => self.prepared_at(name, s)?,
+            SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => self.prepared_at(name, s)?,
             _ => None,
         };
         match (own, declared) {
@@ -3110,7 +3171,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
     let forward = says("scrollability", "NO SCROLL") || says("cursorScrolling", "FORWARD");
     // The scroll option which it names, which a database through ODBC asks the driver for (DECLARE
     // CURSOR, vrs1742952484075 of Visual COBOL 12.0).
-    let scroll_option = ["KEYSET", "DYNAMIC", "STATIC"].into_iter().find(|w| says("cursorScrolling", w)).or(says("scrollability", "SCROLL").then_some("SCROLL")).map(str::to_string);
+    let scroll_option = ["KEYSET", "DYNAMIC", "STATIC", "FORWARD"].into_iter().find(|w| says("cursorScrolling", w)).or(says("scrollability", "SCROLL").then_some("SCROLL")).map(str::to_string);
     // Otherwise BEHAVIOR of OpenESQL chooses the database cursor, by whether the cursor is updatable
     // (HRDBRHSQLO08, BKDBDBESQL08F001).
     let by_behavior = || match (open_esql, updatability(d)) {
@@ -3118,6 +3179,13 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         _ => false,
     };
     let scrolls = declared || (!forward && by_behavior());
+    // Whether BEHAVIOR makes it updatable, and the concurrency of DECLARE CURSOR, which a database
+    // through ODBC passes to the driver (HRDBRHSQLO08, vrs1742952484075 of Visual COBOL 12.0).
+    let updates = open_esql.filter(|o| !o.unoptimized).and_then(|o| updatability(d).map(|u| o.cursor_updates(u)));
+    let concurrency = d.child_named("cursorConcurrency").map(|c| match upper(&c).split_whitespace().collect::<String>().as_str() {
+        "LOCKCC" => "LOCK".to_string(),
+        other => other.to_string(),
+    });
     let sensitivity = d.child_named("sensitivity").map(|c| upper(&c).split_whitespace().collect::<Vec<_>>().join(" "));
     // SENSITIVE alone is SENSITIVE DYNAMIC.
     let counts_rows = match sensitivity.as_deref() {
@@ -3132,6 +3200,14 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         holds: says("holdability", "WITH HOLD"),
         scrolls,
         scroll_option,
+        updates,
+        concurrency,
+        written: text_of(&*part(d, "cursorName")?),
+        sensitive: match sensitivity.as_deref() {
+            Some("SENSITIVE") => Some(true),
+            Some("INSENSITIVE") => Some(false),
+            _ => None,
+        },
         counts_rows,
         has_rowsets: d.has_child("positioning"),
         is_foreign: false,

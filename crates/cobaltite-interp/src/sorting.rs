@@ -203,6 +203,7 @@ impl<'a> Machine<'a> {
         self.outcome = if record.is_some() { crate::Outcome::Succeeded } else { crate::Outcome::Failed };
         if let Some(mut record) = record {
             record.resize(range.len(), cobaltite_runtime::charset::local(b' '));
+            self.defines(&range);
             self.memory[range].copy_from_slice(&record);
         }
         Ok(())

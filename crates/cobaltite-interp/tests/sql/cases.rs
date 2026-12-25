@@ -339,7 +339,11 @@ fn cwh_sql99_rollback_closes_held_cursor() {
         let (out, result, _) = outcome_with(&toml, &source(&with(end)), options(given, release));
         (out, result)
     };
-    let closed = Err("whether the cursor C1 is still open after ROLLBACK depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME".to_string());
+    // A cursor which ROLLBACK closed: its FETCH is the point USQ077 (`statements_on_a_closed_cursor_usq077_5_11_e_10`).
+    let closed = Err(format!(
+        "not supported: FETCH C1 INTO :NAME, as ROLLBACK closed the cursor C1 as the options of the precompiler have it (3-11, 3-12, 14-11): a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives{}",
+        unspecified_text("USQ077", None)
+    ));
     assert_eq!(run(&[], 2600, "ROLLBACK").1, closed);
     assert_eq!(run(&[], 1102, "ROLLBACK WORK").1, closed);
     assert_eq!(run(&["CWH_SQL99=YES"], 2600, "ROLLBACK").1, closed);
@@ -900,6 +904,30 @@ fn describe_with_a_comp5_sqlda_hrdbrhesql18() {
     let (out, result, d) = open_esql(|| with_micro_focus(&|| outcome("other-sql = { sqlcode = 0 }", &comp5(set))));
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     assert_eq!(d.statements()[1].values, [("SQLVAR(1)".to_string(), Some("1.50".to_string()))]);
+}
+
+/// DESCRIBE SELECT LIST FOR of OpenESQL is DESCRIBE: "If neither SELECT LIST FOR or BIND VARIABLES
+/// FOR is specified, SELECT LIST FOR is used by default" (DESCRIBE, HRDBRHESQL0C of Visual COBOL
+/// 11.0). BIND VARIABLES FOR describes the input parameters instead, which the answers of a
+/// description of the input, which describe columns, cannot give: refused there before the SQLDA
+/// is touched; it runs through ODBC (`describe_bind_variables_through_odbc_hrdbrhesql0c`).
+#[test]
+fn describe_select_list_and_bind_variables_hrdbrhesql0c() {
+    let columns = "columns = [{ name = 'NAME', type = 452, length = 5, ccsid = 37 }, { name = 'PRICE', type = 485, length = [7, 2] }]";
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT NAME, PRICE FROM CUST", &format!("{columns}\nrepeat = true")));
+    let run = |procedure: &str| {
+        let (out, result, _) = open_esql(|| outcome(&toml, &source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)));
+        (out, result)
+    };
+    let prepare = "SQL{PREPARE S1 FROM 'SELECT NAME, PRICE FROM CUST'}. MOVE 2 TO SQLN.";
+    let show = "DISPLAY SQLD ' ' SQLTYPE(2) ' ' SQLNAMEC(2)(1:5).";
+    let plain = run(&format!("{prepare} SQL{{DESCRIBE S1 INTO :SQLDA}}. {show}"));
+    assert_eq!(plain, ("+0002 +0485 PRICE\n".to_string(), Ok(0)));
+    assert_eq!(run(&format!("{prepare} SQL{{DESCRIBE SELECT LIST FOR S1 INTO :SQLDA}}. {show}")), plain);
+    let (out, result) = run(&format!("{prepare} SQL{{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA}}. {show}"));
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported without a database through ODBC: DESCRIBE BIND VARIABLES FOR, as it describes the input parameters (HRDBRHESQL0C)"), "{failed}");
 }
 
 /// The host variables are where SQLDATA and SQLIND say, as in "Field descriptions of an
@@ -2405,11 +2433,15 @@ fn precompiler_options() {
     // COMMIT closes all cursors (CLOSE_ON_COMMIT=YES, 14-11).
     let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT ...", "rows = [['A'], ['B']]"));
     let commit = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{COMMIT}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
-    assert_eq!(run(&ansi, &open, &declared, commit).1, Err("whether the cursor C1 is still open after COMMIT depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME".into()));
+    let closed = format!(
+        "not supported: FETCH C1 INTO :NAME, as COMMIT closed the cursor C1 as the options of the precompiler have it (3-11, 3-12, 14-11): a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives{}",
+        unspecified_text("USQ077", None)
+    );
+    assert_eq!(run(&ansi, &open, &declared, commit).1, Err(closed));
     assert_eq!(run(&["MODE=ANSI", "CLOSE_ON_COMMIT=NO"], &open, &declared, commit), ok("A    \n"));
-    // An open cursor must be closed before it is opened again, and what happens if not is not told (5-11).
-    let twice = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{OPEN C1}. DISPLAY SQLCODE SQLSTATE.";
-    assert_eq!(run(&ansi, &open, &declared, twice).1, Err("the cursor C1 is open already, and what happens then is not supported".into()));
+    // An open cursor must be closed before it is opened again (5-11): SQL-02117, SQLSTATE 24000 (Database Error Messages 19, 154-3; T0559).
+    let twice = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{OPEN C1}. DISPLAY SQLCODE SQLSTATE. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    assert_eq!(run(&ansi, &open, &declared, twice), ok("-00000211724000\nA    \n"));
 
     // Host variables only from the Declare Section (2-15).
     let outside = section(&format!("{code} {state}"), hosts);
@@ -3451,7 +3483,7 @@ SQL<CLOSE C1>.
 }
 
 const METHOD_4_BUFFERS: &str = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT A, B, C FROM T WHERE A = :F AND B = :V AND C = :L'\n\
-    with = { 'F' = 2.5, 'V' = 'AB', 'L' = '5051' }\nrows = [[-0.75, 'XYZ', { hex = 'D1D2D3' }]]\n";
+    with = { 'F' = 2.5, 'V' = 'AB', 'L' = '5051' }\nrows = [[-0.75, 'XYZ', { hex = 'D1D2D3D4' }]]\n";
 
 fn with_micro_focus(f: &dyn Fn() -> (String, Result<i32, String>, Described)) -> (String, Result<i32, String>, Described) {
     MICRO_FOCUS.with(|m| m.set(true));
@@ -3468,7 +3500,7 @@ fn with_micro_focus(f: &dyn Fn() -> (String, Result<i32, String>, Described)) ->
 /// for Windows 10.2, 2-2; 10.2, A-2).
 #[test]
 fn oracle_method_4_length_fields() {
-    let expected = "   -0.75\n          3\n[XYZ       ]\n          3\n";
+    let expected = "   -0.75\n          3\n[XYZ       ]\n          4\n";
     // IBM: big-endian COMP length fields.
     let (out, result, _) = outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP", "COMP", false), Some(OracleOptions::default()));
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
@@ -3519,10 +3551,10 @@ EXEC SQL INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR) END-EXEC.
 MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN.
 EXEC SQL SELECT A, B, C, D, E INTO :VE, :VR, :VG, :LV, :LR FROM T END-EXEC.
 IF VE(1:2) = X\"{four}\" DISPLAY \"VE \" VE(3:4) END-IF.
-IF VR(1:5) = X\"{three}D1D2D3\" DISPLAY \"VR\" END-IF.
+IF VR(1:6) = X\"{four}D1D2D3D4\" DISPLAY \"VR\" END-IF.
 MOVE VG-LEN TO SHOWN. DISPLAY \"VG\" SHOWN \" [\" VG-ARR \"]\".
 MOVE LV-LEN TO SHOWN. DISPLAY \"LV\" SHOWN \" [\" LV-ARR \"]\".
-MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR(1:2) \"]\".",
+MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR \"]\".",
         two = n(2),
         three = n(3),
         four = n(4)
@@ -3532,9 +3564,9 @@ MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR(1:2) \"]\".",
 
 const VAR_LENGTH_FIELDS: &str = "[[sql]]\nstatement = 'INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR)'\n\
     with = { VE = 'ABC', VR = { hex = '0102' }, VG = 'XY', LV = 'LONG', LR = 'P' }\nsqlcode = 0\n\
-    [[sql]]\nstatement = 'SELECT A, B, C, D, E INTO ... FROM T'\nrows = [['WXYZ', { hex = 'D1D2D3' }, 'AB', 'ABCDE', 'AB']]\n";
+    [[sql]]\nstatement = 'SELECT A, B, C, D, E INTO ... FROM T'\nrows = [['WXYZ', { hex = 'D1D2D3D4' }, 'AB', 'ABCDE', 'ABCD']]\n";
 
-const VAR_LENGTH_EXPECTED: &str = "CODE    0\nVE WXYZ\nVR\nVG    2 [AB   ]\nLV    5 [ABCDE ]\nLR    2 [AB]\n";
+const VAR_LENGTH_EXPECTED: &str = "CODE    0\nVE WXYZ\nVR\nVG    2 [AB   ]\nLV    5 [ABCDE ]\nLR    4 [ABCD]\n";
 
 /// Pro*COBOL: the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order
 /// of the bytes of the machine, as SQLLIB reads and writes it: "Oracle libraries expect binary numbers to be stored in
@@ -3584,15 +3616,15 @@ IF LG-ARR(1:3) = X\"00FF01\" DISPLAY \"LG BYTES\" END-IF.";
         let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
         (format!("[[sql]]\nstatement = 'SELECT A, B INTO ... FROM T'\nrows = [[{rows}]]\n"), source)
     };
-    let (toml, source) = program("{ hex = 'D1D2' }, { hex = '00FF01' }");
+    let (toml, source) = program("{ hex = 'D1D2D3D4' }, { hex = '00FF01EE' }");
     let (out, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
-    assert_eq!((out.as_str(), result), ("CODE    0\nRG    2\nRG BYTES\nLG    3\nLG BYTES\n", Ok(0)));
+    assert_eq!((out.as_str(), result), ("CODE    0\nRG    4\nRG BYTES\nLG    4\nLG BYTES\n", Ok(0)));
     // Five bytes for the four of the data of RG.
     let (toml, source) = program("{ hex = '4142434445' }, { hex = '00' }");
     let (_, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
     let without_indicator = "which has 4 bytes and no indicator: the Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE";
     assert!(result.as_ref().is_err_and(|e| e.contains(&format!("\"ABCDE\" for :RG, {without_indicator}"))), "{result:?}");
-    let (toml, source) = program("{ hex = '00' }, { hex = '4142434445' }");
+    let (toml, source) = program("{ hex = '00010203' }, { hex = '4142434445' }");
     let (_, result, _) = outcome_with(&toml, &source, Some(OracleOptions::default()));
     assert!(result.as_ref().is_err_and(|e| e.contains(&format!("\"ABCDE\" for :LG, {without_indicator}"))), "{result:?}");
 }
@@ -3666,9 +3698,9 @@ DISPLAY I1 I2 I3 I4 I5."
     let (out, result, _) = outcome_with(&table_toml, &source, oracle(&["DBMS=V7"]));
     assert_eq!(out, "");
     assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" for :TB(1), which has 4 bytes and no indicator: with DBMS=V7 or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4")), "{result:?}");
-    // A block which gives five bytes to the VARRAW group.
+    // A block which gives five bytes to the VARRAW group, whose length field is 0 before, which Java binds as run does (T0542).
     let block_toml = "[[sql]]\nstatement = 'EXECUTE BEGIN :RG:I2 := F; END;'\nsqlcode = 0\nsets = { RG = { hex = '4142434445' } }\n";
-    let source = program(with_indicators, "", "MOVE 1 TO RG-LEN. MOVE \"A\" TO RG-ARR. EXEC SQL EXECUTE BEGIN :RG:I2 := F; END; END-EXEC. DISPLAY \"NOT HERE\". ");
+    let source = program(with_indicators, "", "MOVE 0 TO RG-LEN. EXEC SQL EXECUTE BEGIN :RG:I2 := F; END; END-EXEC. DISPLAY \"NOT HERE\". ");
     let (out, result, _) = outcome_with(block_toml, &source, Some(OracleOptions::default()));
     assert_eq!(out, "");
     assert!(result.as_ref().is_err_and(|e| e.contains("the block gives \"ABCDE\" to :RG, which has 4 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2")), "{result:?}");
@@ -3683,7 +3715,7 @@ DISPLAY I1 I2 I3 I4 I5."
 #[test]
 fn raw_shorter_than_a_fixed_raw_usq070() {
     let source = |var: &str| {
-        let data = format!("01 RW PIC X(4) VALUE \"WXYZ\". EXEC SQL VAR RW IS {var}(4) END-EXEC.\n01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.");
+        let data = format!("01 RW PIC X(4) VALUE \"WXYZ\". EXEC SQL VAR RW IS {var}(4) END-EXEC.\n01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(2). EXEC SQL VAR RG IS VARRAW(2) END-EXEC.");
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n\
              EXEC SQL SELECT A INTO :RG FROM T END-EXEC. DISPLAY RG-LEN.\nEXEC SQL SELECT A INTO :RW FROM T END-EXEC. DISPLAY \"NOT HERE \" RW.\n"
@@ -3706,6 +3738,127 @@ fn raw_shorter_than_a_fixed_raw_usq070() {
             }
         }
     }
+}
+
+/// Pro*COBOL (T0541): a host variable of EXEC SQL VAR ... IS VARRAW or LONG VARRAW, a `PIC X(n)` or a group of a length
+/// item and the data (Programmer's Guide 10.2, 4-6, 4-8; 23, 4.1.2.22), which gets fewer bytes than its data holds: it
+/// gets them and their number in its length field, "to get the length of a VARRAW variable, simply refer to its length
+/// field" (4-8), but no page tells what the rest of the data gets (4-18 and 4-19 only tell of a longer value; 19,
+/// 4.6.4.2 of VARCHAR on output only of the length field). That is the point USQ078: the rest is not known, so a program
+/// which uses it ends there, at every level, as SQLLIB decides it and no allowed source can be measured. The bytes it
+/// got, the host variable as an input host variable (which sends only those, 4-8), and bytes the program puts into the
+/// rest are known. A compiled program and Java, which keep no such marks of parts of fields, are refused at the statement
+/// (apps/cobaltite-cli/tests/oracle-refused/varraw-rest.cbl).
+#[test]
+fn varraw_rest_is_not_known_usq078_4_8() {
+    let source = |read: &str| {
+        let data = "01 VR PIC X(6). EXEC SQL VAR VR IS VARRAW(4) END-EXEC.
+01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+01 LR PIC X(8). EXEC SQL VAR LR IS LONG VARRAW(4) END-EXEC.
+01 LG. 05 LG-LEN PIC S9(9) COMP. 05 LG-ARR PIC X(4). EXEC SQL VAR LG IS LONG VARRAW(4) END-EXEC.";
+        let procedure = format!(
+            "MOVE ALL \"*\" TO VR RG-ARR LR LG-ARR.
+EXEC SQL SELECT A, B, C, D INTO :VR, :RG, :LR, :LG FROM T END-EXEC.
+DISPLAY \"VR \" VR(3:2) \" RG \" RG-LEN \" \" RG-ARR(1:RG-LEN) \" LR \" LR(5:2) \" LG \" LG-LEN \" \" LG-ARR(1:2).
+EXEC SQL INSERT INTO U VALUES (:VR, :RG, :LR, :LG) END-EXEC.
+MOVE \"YZ\" TO RG-ARR(3:2). DISPLAY \"RG \" RG-ARR.
+{read}
+DISPLAY \"NOT HERE\"."
+        );
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    // Two bytes of a RAW for each, and a text of two characters, as a column of VARCHAR2 gives it.
+    for cell in ["{ hex = '4142' }", "'AB'"] {
+        let toml = format!(
+            "[[sql]]\nstatement = 'SELECT A, B, C, D INTO ... FROM T'\nrows = [[{cell}, {cell}, {cell}, {cell}]]\n\
+             [[sql]]\nstatement = 'INSERT INTO U VALUES (:VR, :RG, :LR, :LG)'\nsqlcode = 0\n\
+             with = {{ VR = {{ hex = '4142' }}, RG = {{ hex = '4142' }}, LR = {{ hex = '4142' }}, LG = {{ hex = '4142' }} }}\n"
+        );
+        let known = "VR AB RG +0002 AB LR AB LG +000000002 AB\nRG ABYZ\n";
+        for (read, name, kind, of) in [("DISPLAY VR.", "VR", "VARRAW", ":VR"), ("DISPLAY LR.", "LR", "LONG VARRAW", ":LR"), ("DISPLAY LG-ARR.", "LG-ARR", "LONG VARRAW", ":LG")] {
+            for argument in [None, Some("USQ078=unguaranteed"), Some("USQ=measured")] {
+                let run = || outcome_with(&toml, &source(read), Some(OracleOptions::default()));
+                let (out, result, _) = match argument {
+                    Some(a) => with_unspecified(a, run),
+                    None => run(),
+                };
+                assert_eq!(out, known, "{cell} {read} {argument:?}");
+                let failed = result.unwrap_err();
+                let place = format!(
+                    "{name} is used, but what is in it is not known, as it comes from the 2 bytes of the data of {of} after the 2 which its {kind} got, \
+                     as the Pro*COBOL Programmer's Guide (10.2, 4-8, 4-18, 4-19; 23, 4.1.2.22, 4.6.4.2) does not tell what they get"
+                );
+                assert!(failed.contains(&place) && failed.ends_with(&unspecified_text("USQ078", argument)), "{cell} {read} {argument:?}: {failed}");
+            }
+        }
+    }
+    // Four bytes fill the data: nothing is left which is not known.
+    let toml = "[[sql]]\nstatement = 'SELECT A, B, C, D INTO ... FROM T'\nrows = [[{ hex = '41424344' }, { hex = '41424344' }, { hex = '41424344' }, { hex = '41424344' }]]\n\
+                [[sql]]\nstatement = 'INSERT INTO U VALUES (:VR, :RG, :LR, :LG)'\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &source("DISPLAY VR(3:4) \" \" LR(5:4) \" \" LG-ARR."), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("VR AB RG +0004 ABCD LR AB LG +000000004 AB\nRG ABYZ\nABCD ABCD ABCD\nNOT HERE\n", Ok(0)));
+}
+
+/// Pro*COBOL (T0544): a value cut for its host variable whose length is too large for the indicator, a 2-byte integer
+/// ("an indicator variable must be declared as a 2-byte integer", Programmer's Guide 10.2, 5-3): the indicator gets -2,
+/// "Oracle assigned a truncated column value to the host variable, but could not assign the original length of the
+/// column value to the indicator variable because the number was too large" (5-3; 4-19: "the original column value
+/// could not be determined (a LONG column, for example)"), text and RAW alike, with SQLWARN as for any cut (4-18).
+/// 32767 is put. A length which a 2-byte integer holds but the PICTURE of the indicator does not (S9(4) COMP by the
+/// rules of IBM) is refused before the host variable or the indicator gets anything.
+#[test]
+fn indicator_minus_2_where_the_length_is_too_large_4_19_5_3() {
+    let source = |usage: &str| {
+        let data = format!(
+            "01 X PIC X(4) VALUE \"****\". 01 RW PIC X(4) VALUE \"****\". EXEC SQL VAR RW IS LONG RAW(4) END-EXEC.
+01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.
+01 I1 PIC S9(4) {usage}. 01 I2 PIC S9(4) {usage}. 01 I3 PIC S9(4) {usage}. 01 SHOWN PIC -(5)9."
+        );
+        let procedure = "EXEC SQL SELECT A, B, C INTO :X:I1, :RW:I2, :RG:I3 FROM T END-EXEC.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN \" \" SQLWARN0 \" \" SQLSTATE.
+DISPLAY X \" \" RW \" \" RG-LEN \" \" RG-ARR.
+MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let toml = |a: usize, b: usize, c: usize| {
+        format!(
+            "[[sql]]\nstatement = 'SELECT A, B, C INTO ... FROM T'\nrows = [['{}', {{ hex = '{}' }}, {{ hex = '{}' }}]]\n",
+            "A".repeat(a),
+            "42".repeat(b),
+            "43".repeat(c)
+        )
+    };
+    // Too large for a 2-byte integer: -2.
+    let (out, result, _) = outcome_with(&toml(40000, 32768, 65533), &source("COMP"), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1    -2\nI2    -2\nI3    -2\n", Ok(0)));
+    // 32767 fits a 2-byte integer, which COMP-5 holds whole.
+    let (out, result, _) = outcome_with(&toml(32767, 32767, 5), &source("COMP-5"), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1 32767\nI2 32767\nI3     5\n", Ok(0)));
+    // 10000 fits a 2-byte integer but not the PICTURE of S9(4) COMP: nothing runs after the SELECT.
+    let (out, result, _) = outcome_with(&toml(10000, 1, 1), &source("COMP"), Some(OracleOptions::default()));
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(
+        failed.contains("not supported: the indicator I1 of :X gets 10000, the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not")
+            && failed.contains("gets the length, -2 only where it is too large for it (4-19, 5-3)"),
+        "{failed}"
+    );
+}
+
+/// Pro*COBOL (T0542): a group of EXEC SQL VAR ... IS VARRAW whose length field is 0, bound in a block of PL/SQL, sends
+/// no byte: "to get the length of a VARRAW variable, simply refer to its length field" (Programmer's Guide 10.2, 4-8),
+/// and "if the VARCHAR is an input host variable ... set the length field to the actual length of the value" (6-8).
+/// The interpreter and Java bind it alike; before, Java stopped at it ("(1:0) is not within 4 characters").
+#[test]
+fn an_empty_varraw_group_bound_in_a_block_4_8_6_8() {
+    let data = "01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.";
+    let procedure = "MOVE 0 TO RG-LEN. MOVE \"ABCD\" TO RG-ARR.
+EXEC SQL EXECUTE BEGIN INSERT INTO T VALUES (:RG); END; END-EXEC.
+DISPLAY \"CODE \" SQLCODE \" \" RG-LEN \" \" RG-ARR.";
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let toml = "[[sql]]\nstatement = 'EXECUTE BEGIN INSERT INTO T VALUES (:RG); END;'\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &source, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE +0000000000 +0000 ABCD\n", Ok(0)));
 }
 
 /// Pro*COBOL with little-endian rules: the length field of EXEC SQL VAR ... IS VARCHAR and the like in a binary item
@@ -3996,6 +4149,176 @@ fn sqlerrd5_through_the_sqlca_8_3_3_4_usq076() {
     assert_eq!(result, Ok(0));
 }
 
+/// A program of Pro*COBOL with the file OUTF, whose record OUTR has 10 bytes, and `procedure`.
+fn program_with_a_file(folder: &Path, procedure: &str) -> String {
+    let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT OUTF ASSIGN TO '{}/f' FILE STATUS OUTS.\nDATA DIVISION.\nFILE SECTION.\nFD OUTF.\n01 OUTR PIC X(10).\n\
+         WORKING-STORAGE SECTION.\n{SQLCA}\n{DATA}\n01 OUTS PIC XX.\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n",
+        folder.display()
+    )
+}
+
+/// A statement for a file uses only the storage of its file (`cobaltite_ir::unknown::places`): after a statement which
+/// leaves SQLERRD(5) not known (USQ076, Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7; 10.2, 8-20) or SQLERRD(3)
+/// (USQ035, Pro*COBOL Programmer's Guide 23, 7-6, 8-9), OPEN, WRITE and CLOSE of a file go on, and the program ends only
+/// where it looks at what is not known: also where a statement for a file reads it, as WRITE ... ADVANCING SQLERRD(5)
+/// LINES, at the default level and `measured`.
+#[test]
+fn file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-file-after-unknown", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let toml = format!("other-files = 'environment'\nother-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT NAME ...", "rows = [['A']]"));
+    // CONNECT, then OPEN of a file, a SELECT, and only then a look at SQLERRD(5), which the SELECT set.
+    let program = program_with_a_file(
+        &folder,
+        "SQL{CONNECT :NAME IDENTIFIED BY :Q}. OPEN OUTPUT OUTF. MOVE 'X' TO OUTR. WRITE OUTR. CLOSE OUTF. DISPLAY OUTS.
+         SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(5).",
+    );
+    let (out, result, _) = outcome_for(&toml, &program, true);
+    assert_eq!((out.as_str(), result), ("00\n+0000000000\n", Ok(0)));
+    // Without the SELECT the look at SQLERRD(5) after the file statements ends the program there.
+    let program = program_with_a_file(&folder, "SQL{CONNECT :NAME IDENTIFIED BY :Q}. OPEN OUTPUT OUTF. CLOSE OUTF. DISPLAY OUTS. DISPLAY SQLERRD(5).");
+    // A statement for a file which reads SQLERRD(5) ends the program there.
+    let advancing = program_with_a_file(
+        &folder,
+        "SQL{CONNECT :NAME IDENTIFIED BY :Q}. OPEN OUTPUT OUTF. DISPLAY OUTS. MOVE 'X' TO OUTR.
+         WRITE OUTR AFTER ADVANCING SQLERRD(5) LINES. DISPLAY 'NOT REACHED'.",
+    );
+    for level in [None, Some("measured")] {
+        for program in [&program, &advancing] {
+            let run = || outcome_for(&toml, program, true);
+            let (out, result, _) = match level {
+                Some(level) => with_unspecified(level, run),
+                None => run(),
+            };
+            let e = result.unwrap_err();
+            assert_eq!(out, "00\n", "{level:?}: {e}");
+            assert!(e.contains("not supported: the program looks at SQLERRD(5) after CONNECT") && e.contains(&unspecified_text("USQ076", level)), "{level:?}: {e}");
+        }
+    }
+    // SQLERRD(3) after SQL-02112 of SELECT INTO host tables (USQ035): the same.
+    let too_many = format!("other-files = 'environment'\n{}", answer("SELECT A ...", "sqlcode = -2112\nsqlstate = \"21000\""));
+    let program = program_with_a_file(&folder, "SQL{SELECT A INTO :TAB FROM T}. OPEN OUTPUT OUTF. CLOSE OUTF. DISPLAY OUTS. DISPLAY SQLERRD(3).");
+    let (out, result, _) = outcome_for(&too_many, &program, true);
+    let e = result.unwrap_err();
+    assert_eq!(out, "00\n", "{e}");
+    assert!(e.contains("SQLERRD(3) after SQL-02112 of SELECT INTO host tables") && e.contains(&unspecified_text("USQ035", None)), "{e}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Each statement for a file goes on while the parameter W, which the description of the input does not have, is not
+/// known, as none of them reads it (`cobaltite_ir::unknown::places`): WRITE, READ and REWRITE of a sequential file; WRITE,
+/// READ by the RELATIVE KEY, START, READ NEXT and DELETE of a relative one; the same and REWRITE of an indexed one; WRITE
+/// and READ with RECORD VARYING DEPENDING ON; SORT with USING and GIVING, and with RELEASE and RETURN, which puts a record
+/// which is known into an area whose bytes were not; and a line of a report. WRITE, REWRITE and RELEASE ... FROM put
+/// what is known into a record which had bytes of W, before they write it, in `run` and in Java.
+#[test]
+fn file_statements_go_on_while_a_parameter_is_not_known() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-files-not-known", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let f = folder.display();
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT SQF ASSIGN TO '{f}/s' FILE STATUS SS.\nSELECT SQG ASSIGN TO '{f}/g' FILE STATUS GS.\n\
+         SELECT RF ASSIGN TO '{f}/r' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY RK FILE STATUS RS.\n\
+         SELECT XF ASSIGN TO '{f}/x' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY XK FILE STATUS XS.\n\
+         SELECT VF ASSIGN TO '{f}/v' FILE STATUS VS.\nSELECT SF ASSIGN TO '{f}/w'.\nSELECT PF ASSIGN TO '{f}/p'.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD SQF.\n01 SQR PIC XX.\nFD SQG.\n01 GR PIC XX.\nFD RF.\n01 RR PIC XX.\n\
+         FD XF.\n01 XR. 05 XK PIC XX. 05 XV PIC XX.\nFD VF RECORD VARYING FROM 1 TO 6 DEPENDING ON VL.\n01 VR PIC X(6).\n\
+         SD SF.\n01 SR. 05 SK PIC XX.\nFD PF REPORT IS RP.\nWORKING-STORAGE SECTION.\n\
+         01 SS PIC XX. 01 GS PIC XX. 01 RS PIC XX. 01 XS PIC XX. 01 VS PIC XX.\n\
+         01 RK PIC 9(4). 01 VL PIC 9. 01 KN PIC XX VALUE 'EF'. 01 K PIC XX VALUE 'LN'.\n\
+         LINKAGE SECTION.\n01 W PIC X(10).\nREPORT SECTION.\nRD RP.\n01 D TYPE DE LINE PLUS 1.\n03 COLUMN 1 PIC XX SOURCE K.\n\
+         PROCEDURE DIVISION USING W.\nM.\n\
+         OPEN OUTPUT SQF. MOVE 'CD' TO SQR. WRITE SQR. MOVE W TO SQR. WRITE SQR FROM KN. CLOSE SQF.\n\
+         OPEN I-O SQF. READ SQF. MOVE W TO SQR. REWRITE SQR FROM 'ab'. CLOSE SQF. DISPLAY SS.\n\
+         OPEN OUTPUT RF. MOVE 1 TO RK. MOVE 'R1' TO RR. WRITE RR. MOVE 2 TO RK. MOVE 'R2' TO RR. WRITE RR. CLOSE RF.\n\
+         OPEN I-O RF. MOVE 2 TO RK. READ RF. DISPLAY RR. MOVE 1 TO RK. START RF KEY = RK. READ RF NEXT. DISPLAY RR RK.\n\
+         DELETE RF. DISPLAY RS. CLOSE RF.\n\
+         OPEN OUTPUT XF. MOVE 'K1V1' TO XR. WRITE XR. MOVE 'K2V2' TO XR. WRITE XR. CLOSE XF.\n\
+         OPEN I-O XF. MOVE 'K2' TO XK. READ XF. DISPLAY XR. MOVE 'K1' TO XK. START XF KEY = XK. READ XF NEXT.\n\
+         MOVE 'v1' TO XV. REWRITE XR. DELETE XF. DISPLAY XR XS. CLOSE XF.\n\
+         OPEN OUTPUT VF. MOVE 3 TO VL. MOVE 'abc' TO VR. WRITE VR. CLOSE VF.\n\
+         OPEN INPUT VF. MOVE 0 TO VL. READ VF. DISPLAY VL VR(1:3). CLOSE VF.\n\
+         SORT SF ON ASCENDING KEY SK USING SQF GIVING SQG. OPEN INPUT SQG. READ SQG. DISPLAY GR. CLOSE SQG.\n\
+         SORT SF ON DESCENDING KEY SK INPUT PROCEDURE IP OUTPUT PROCEDURE OP.\n\
+         OPEN OUTPUT PF. INITIATE RP. GENERATE D. TERMINATE RP. CLOSE PF. DISPLAY 'END'. STOP RUN.\n\
+         IP. MOVE 'A1' TO SK. RELEASE SR. MOVE W TO SR. RELEASE SR FROM KN.\n\
+         OP. MOVE W TO SR. RETURN SF AT END DISPLAY 'NONE' END-RETURN. DISPLAY SR. RETURN SF AT END DISPLAY 'NONE' END-RETURN. DISPLAY SR.\n"
+    );
+    let (out, result, _) = outcome("other-files = 'environment'", &source);
+    assert_eq!((out.as_str(), result), ("00\nR2\nR10001\n00\nK2V2\nK1v100\n3abc\nEF\nEF\nA1\nEND\n", Ok(0)));
+    // The parameter itself is still not known.
+    let (_, result, _) = outcome("other-files = 'environment'", &source.replace("DISPLAY 'END'.", "DISPLAY W."));
+    assert_eq!(result.unwrap_err(), "W is used, but what is in it is not known, as it comes from the parameter W, which the description of the input does not have");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A statement for a file which reads storage that is not known ends the program there: after CONNECT, which leaves
+/// SQLERRD(5) not known (USQ076, Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7; 10.2, 8-20), its bytes as the RELATIVE
+/// KEY of WRITE with random access, as the item of RECORD VARYING DEPENDING ON of WRITE, and, with the rules of Micro
+/// Focus, as the item of ASSIGN TO DYNAMIC of OPEN (HRLHLHPDF209), at the default level and `measured`.
+#[test]
+fn file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-file-reads-unknown", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let f = folder.display();
+    let program = |select: &str, fd: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+             DATA DIVISION.\nFILE SECTION.\n{fd}\nWORKING-STORAGE SECTION.\n{SQLCA}\n\
+             01 SQLCA-N REDEFINES SQLCA. 05 FILLER PIC X(92). 05 ERRD5 PIC 9(9) COMP-5.\n\
+             01 SQLCA-X REDEFINES SQLCA. 05 FILLER PIC X(92). 05 ERRD5-X PIC X(4).\n{DATA}\n01 FS PIC XX.\n\
+             PROCEDURE DIVISION.\nEXEC SQL CONNECT :NAME IDENTIFIED BY :Q END-EXEC. DISPLAY 'BEFORE'.\n{procedure}\nDISPLAY 'NOT REACHED'.\n"
+        )
+    };
+    let cases = [
+        (
+            false,
+            program(
+                &format!("SELECT RF ASSIGN TO '{f}/r' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY ERRD5 FILE STATUS FS."),
+                "FD RF.\n01 RR PIC XX.",
+                "OPEN OUTPUT RF. DISPLAY FS. MOVE 'R1' TO RR. WRITE RR.",
+            ),
+            "BEFORE\n00\n",
+            "ERRD5 ",
+        ),
+        (
+            false,
+            program(
+                &format!("SELECT VF ASSIGN TO '{f}/v' FILE STATUS FS."),
+                "FD VF RECORD VARYING FROM 1 TO 6 DEPENDING ON ERRD5.\n01 VR PIC X(6).",
+                "OPEN OUTPUT VF. DISPLAY FS. MOVE 'abc' TO VR. WRITE VR.",
+            ),
+            "BEFORE\n00\n",
+            "ERRD5 ",
+        ),
+        (true, program("SELECT DF ASSIGN TO DYNAMIC ERRD5-X FILE STATUS FS.", "FD DF.\n01 DR PIC XX.", "OPEN OUTPUT DF."), "BEFORE\n", "ERRD5-X "),
+    ];
+    let toml = "other-files = 'environment'\nother-sql = { sqlcode = 0 }";
+    for (mf, source, shown, item) in &cases {
+        for level in [None, Some("measured")] {
+            let run = || {
+                MICRO_FOCUS.with(|m| m.set(*mf));
+                let out = outcome_for(toml, source, true);
+                MICRO_FOCUS.with(|m| m.set(false));
+                out
+            };
+            let (out, result, _) = match level {
+                Some(level) => with_unspecified(level, run),
+                None => run(),
+            };
+            let e = result.unwrap_err();
+            assert_eq!(out, *shown, "{item} {level:?}: {e}");
+            assert!(e.starts_with(item), "{item} {level:?}: {e}");
+            assert!(e.contains("not supported: the program looks at SQLERRD(5) after CONNECT") && e.contains(&unspecified_text("USQ076", level)), "{item} {level:?}: {e}");
+        }
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.
 fn with_micro_focus_lowered(source: &str) -> Vec<String> {
     MICRO_FOCUS.with(|m| m.set(true));
@@ -4009,7 +4332,7 @@ fn with_micro_focus_lowered(source: &str) -> Vec<String> {
 /// the rules of IBM, binary with those of Micro Focus.
 #[test]
 fn oracle_method_4_float() {
-    let expected = "   -0.75\n          3\n[XYZ       ]\n          3\n";
+    let expected = "   -0.75\n          3\n[XYZ       ]\n          4\n";
     let (out, result, _) = outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP", "COMP", true), Some(OracleOptions::default()));
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
     let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP-5", true), Some(OracleOptions::default())));
@@ -4846,7 +5169,9 @@ fn handles_of_pro_cobol() {
         SQL{{CONTEXT USE DEFAULT}}. SQL{{FETCH C1 INTO :NAME}}."
     );
     let (out, result) = run(&[], &toml, &both);
-    assert_eq!((out.as_str(), result.unwrap_err()), ("A    \n", "the cursor C1 is not open, and the description of the input has no answer for FETCH C1 INTO :NAME".to_string()));
+    // In the default context C1 was not opened: the point USQ077 (`statements_on_a_closed_cursor_usq077_5_11_e_10`).
+    let not_open = "not supported: FETCH C1 INTO :NAME, as the cursor C1 is not open: it was not opened, or its OPEN failed: a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives";
+    assert_eq!((out.as_str(), result.unwrap_err()), ("A    \n", format!("{not_open}{}", unspecified_text("USQ077", None))));
     // A context which is not allocated, or no more.
     let freed = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT FREE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}.";
     assert!(run(&[], "other-sql = { sqlcode = 0 }", freed).1.unwrap_err().contains("the runtime context in :CTX1 of CONTEXT USE is not allocated"));
@@ -5968,6 +6293,38 @@ fn what_is_only_of_open_esql_is_refused() {
     of("WHENEVER SQLERROR PERFORM P", "PERFORM without DO in WHENEVER");
 }
 
+/// CONNECT with AT after the user and the password, by a database name and by a host variable, and USING:
+/// `CONNECT { :user IDENTIFIED BY :password | :user_password } [AT { db_name | :host_variable }] [USING
+/// :connect_string]` is of Pro*COBOL (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, E-12,
+/// 3-4), not the AT after FOR of OpenESQL (`what_is_only_of_open_esql_is_refused`): it runs, and the statements at
+/// that database after it are at the connection it made (T0558).
+#[test]
+fn connect_at_a_database_using_guid_8e024106() {
+    let toml = "other-sql = { sqlcode = 0 }\n";
+    let procedure = "MOVE 'SCOTT' TO NAME. MOVE 'DB2' TO Q. SQL{DECLARE DB1 DATABASE}
+        SQL{CONNECT :NAME IDENTIFIED BY :NAME AT DB1 USING :NAME} DISPLAY SQLCODE.
+        SQL{CONNECT :NAME IDENTIFIED BY :NAME AT :Q USING :NAME} DISPLAY SQLCODE.
+        SQL{AT DB1 UPDATE T SET A = 1} DISPLAY SQLCODE. SQL{AT :Q UPDATE T SET A = 1} DISPLAY SQLCODE.";
+    let (out, result, d) = outcome_for(toml, &source(procedure), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n".repeat(4).as_str(), Ok(0)), "{procedure}");
+    let texts: Vec<&str> = d.statements().iter().map(|s| s.text.as_str()).collect();
+    assert!(texts.contains(&"CONNECT :NAME IDENTIFIED BY :NAME AT DB1 USING :NAME") && texts.contains(&"CONNECT :NAME IDENTIFIED BY :NAME AT :Q USING :NAME"), "{texts:?}");
+}
+
+/// CONNECT has AT before it or after the user and the password (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT,
+/// GUID-8E024106; 10.2, 3-4, E-12), not both: refused before the program runs, as Pro*COBOL and as the default.
+#[test]
+fn connect_with_two_ats_is_refused_guid_8e024106() {
+    let statement = "CONNECT :NAME IDENTIFIED BY :NAME AT DB2 USING :NAME";
+    let why = "as CONNECT has AT either before it or after the user and the password, not both (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, 3-4, E-12)";
+    let expected = format!("not supported: {statement}, {why}");
+    let procedure = format!("DISPLAY 'BEFORE'. SQL{{DECLARE DB1 DATABASE}} SQL{{DECLARE DB2 DATABASE}} SQL{{AT DB1 {statement}}} DISPLAY SQLCODE.");
+    // The lowering refuses it, which `run`, compiled programs and Java share: nothing runs or is shown.
+    let errors = lowered_for(&source(&procedure), true).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(&expected)), "{errors:?}");
+    refused(&procedure, &expected);
+}
+
 /// That of OpenESQL, without its values (SQLCA データ構造体, HRDBRHESQL15 of Visual COBOL 11.0).
 const OPEN_ESQL_SQLCA: &str = "01 SQLCA. 05 SQLCAID PIC X(8). 05 SQLCABC PIC S9(9) COMP-5. 05 SQLCODE PIC S9(9) COMP-5.
     05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70). 05 SQLERRP PIC X(8). 05 SQLERRD PIC S9(9) COMP-5 OCCURS 6.
@@ -6121,9 +6478,6 @@ fn what_open_esql_still_refuses() {
     of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", &unspecified_text("USQ044", None));
     of("SQL{CONNECT WITH PROMPT}.", "WITH PROMPT asks for what the connection needs in a dialog");
     of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
-    // The forms with SELECT LIST FOR and BIND VARIABLES FOR (HRDBRHESQL0C) are not lowered yet.
-    of("SQL{DESCRIBE SELECT LIST FOR S1 INTO :SQLDA}.", "not supported: DESCRIBE SELECT LIST FOR S1 INTO :SQLDA with a descriptor");
-    of("SQL{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA}.", "not supported: DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA with a descriptor");
     of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", &unspecified_text("USQ046", None));
@@ -6131,6 +6485,53 @@ fn what_open_esql_still_refuses() {
     // Visual COBOL 12.0, rhesql15 of Server Express 5.1 WP2); no page says what of the diagnostics they get.
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(1).", "SQLERRD(1) or SQLERRD(2)");
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(2).", "SQLERRD(1) or SQLERRD(2)");
+}
+
+/// The statement prefixes of OpenESQL of Enterprise Developer (SQL Statement Prefixes for DIALECT
+/// Directive, omn1742951800388 of HCOSS, pul1742952785439 of HCOPG, Enterprise Developer 12.0),
+/// which go with DIALECT, whose default NONE "Supports only the [NOPLAN] statement prefix"
+/// (tko1742951800123). [NOPLAN] runs as the statement without it, which is what goes to the
+/// database; [MAINFRAME] and [NODIALECT] "cause compilation errors" with NONE (yke1742951800539),
+/// so they are refused before the program runs, in either division; with TARGETDB=POSTGRESQL no
+/// page gives a prefix for NONE (ogr1742952786371, pul1742952785439), so [NOPLAN] is refused too;
+/// and so is any prefix without OpenESQL.
+#[test]
+fn statement_prefixes_of_open_esql_omn1742951800388() {
+    let toml = "other-sql = { sqlcode = 0 }";
+    let run = |procedure: &str| open_esql(|| outcome(toml, &source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)));
+    let (out, result, d) = run("SQL{[NOPLAN] DELETE FROM T WHERE A = 1} DISPLAY SQLCODE. SQL{[NOPLAN] [NOPLAN] COMMIT} DISPLAY SQLCODE.");
+    assert_eq!((out.as_str(), result), ("+0000000000\n+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[0].text, "DELETE FROM T WHERE A = 1");
+    assert_eq!(d.statements()[1].text, "COMMIT");
+    let refused = |procedure: &str, data: &str, why: &str| {
+        let source = source(procedure).replace(SQLCA, &format!("{OPEN_ESQL_SQLCA}\n{data}"));
+        let errors = open_esql(|| lowered(&source)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{procedure}: {errors:?}");
+    };
+    let mainframe = "not supported: [MAINFRAME] DELETE FROM T, as [MAINFRAME] causes a compilation error with DIALECT=NONE (yke1742951800539)";
+    refused("SQL{[MAINFRAME] DELETE FROM T}.", "", mainframe);
+    refused("SQL{[NODIALECT] DELETE FROM T}.", "", "as [NODIALECT] causes a compilation error with DIALECT=NONE (yke1742951800539), and DIALECT, an option of Enterprise Developer only, is NONE here (tko1742951800123)");
+    refused("SQL{[NOPLAN][MAINFRAME] DELETE FROM T}.", "", "not supported: [NOPLAN][MAINFRAME] DELETE FROM T, as [MAINFRAME] causes");
+    // In the working-storage section, as DECLARE CURSOR may be.
+    refused("DISPLAY 'A'.", "EXEC SQL [NODIALECT] DECLARE C9 CURSOR FOR SELECT A FROM T END-EXEC.", "not supported: [NODIALECT] DECLARE C9 CURSOR FOR SELECT A FROM T, as [NODIALECT] causes");
+    // INCLUDE, which the preprocessor expands only right after EXEC SQL: with a prefix its member
+    // would be left out, and no page gives a prefix for it (omn1742951800388), in either division.
+    let include = "as the pages give statement prefixes for the SQL statements whose plan or conversion they change, and nothing of INCLUDE";
+    refused("DISPLAY 'A'.", "EXEC SQL [NOPLAN] INCLUDE MYREC END-EXEC.", &format!("not supported: [NOPLAN] INCLUDE MYREC, {include}"));
+    refused("SQL{[NOPLAN] INCLUDE SQLCA}.", "", &format!("not supported: [NOPLAN] INCLUDE SQLCA, {include}"));
+    // TARGETDB=POSTGRESQL, and the same without it.
+    let targeted = format!("$SET SQL(TARGETDB=POSTGRESQL)\n{}", source("SQL{[NOPLAN] DELETE FROM T}.").replace(SQLCA, OPEN_ESQL_SQLCA));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = lowered(&targeted).map(|_| ()).unwrap_err();
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert!(errors.iter().any(|e| e.contains("not supported: [NOPLAN] DELETE FROM T, as with TARGETDB=POSTGRESQL the DIALECT page of HCOPG lists no statement prefix for NONE")), "{errors:?}");
+    assert_eq!(with_sql_directive("SQL(TARGETDB=DB2)", toml, "SQL{[NOPLAN] DELETE FROM T} DISPLAY SQLCODE."), ("+0000000000\n".into(), Ok(0)));
+    // Without OpenESQL: Db2 and Pro*COBOL.
+    let without = "not supported: [NOPLAN] DELETE FROM T, as statement prefixes are of OpenESQL of Enterprise Developer, with its DIALECT directive (omn1742951800388)";
+    let errors = lowered(&source("SQL{[NOPLAN] DELETE FROM T}.")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(without)), "{errors:?}");
+    let errors = lowered_for(&source("SQL{[NOPLAN] DELETE FROM T}."), true).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(without)), "{errors:?}");
 }
 
 /// The SQL directive of Micro Focus in the source chooses OpenESQL, as DBMAN=ODBC is its default
@@ -8841,8 +9242,8 @@ fn warnings_of_select_into_through_odbc_fne1742952527671() {
 
 /// What is not done through ODBC yet is refused before the driver runs it, after CONNECT (input.md,
 /// "What runs through ODBC"; CONNECT, bcj1764777205979 of Visual COBOL 12.0): COMMIT and ROLLBACK
-/// other than [WORK], INTO other than that of SELECT INTO, WHERE CURRENT OF, a scrollable cursor,
-/// one of other than a query, FETCH other than NEXT, and the other statements. A SELECT INTO of more
+/// other than [WORK], INTO other than that of SELECT INTO, a cursor of other than a query, and the
+/// other statements. A SELECT INTO of more
 /// rows with CHECKSINGLETON or ANSI92ENTRY gives -811 or -1, 21000 and SQLWARN4, but no page says
 /// what the host variables get then (SELECT INTO, HRDBRHSQLO0B of Visual COBOL 11.0). What the
 /// driver gives which has no value in COBOL yet: a binary column, NaN, and
@@ -8863,7 +9264,6 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{COMMIT WORK RELEASE}.", "COMMIT other than COMMIT [WORK]"),
         ("SQL{ROLLBACK TRANSACTION}.", "ROLLBACK other than ROLLBACK [WORK]"),
         ("SQL{WITH X AS (SELECT 1 AS K) SELECT K INTO :N FROM X}.", "INTO other than that of SELECT INTO"),
-        ("SQL{DECLARE C7 CURSOR FOR SELECT 1} SQL{OPEN C7} SQL{UPDATE T SET K = 1 WHERE CURRENT OF C7}.", "WHERE CURRENT OF"),
         ("SQL{DECLARE C9 CURSOR FOR (SELECT 1)} SQL{OPEN C9}.", "a cursor of other than a query"),
         ("SQL{SYNCPOINT}.", "this statement"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
@@ -9034,7 +9434,7 @@ fn describe_through_odbc_usq074_usq075() {
     let (out, result) = odbc_outcome(&toml, &bigint, &c);
     assert_eq!(out, "");
     let failed = result.unwrap_err();
-    assert!(failed.contains("not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE and SQLLEN (SQLLEN of a BIGINT column, as the page gives SQLLEN of an integer column as \"1, 2, 4, or 18\" (BKDBDBDATAS022)"), "{failed}");
+    assert!(failed.contains("not supported: DESCRIBE through ODBC of what the pages leave open of SQLTYPE, SQLLEN and SQLNAME (SQLLEN of a BIGINT column, as the page gives SQLLEN of an integer column as \"1, 2, 4, or 18\" (BKDBDBDATAS022)"), "{failed}");
     assert!(failed.contains(&unspecified_text("USQ074", None)), "{failed}");
     assert_eq!(with_unspecified("USQ074=unguaranteed", || odbc_outcome(&toml, &bigint, &c)), ("+0001 +0493 +0008\n".into(), Ok(0)));
     let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
@@ -9088,6 +9488,38 @@ fn describe_through_odbc_usq074_usq075() {
         assert_eq!(out, "", "{definition}");
         assert!(result.as_ref().unwrap_err().contains(&format!("not supported with a database through ODBC yet: {why}")), "{definition}: {result:?}");
     }
+}
+
+/// DESCRIBE BIND VARIABLES FOR through ODBC: "information about input parameters is returned in the
+/// SQLDA rather than information about results columns" (DESCRIBE, HRDBRHESQL0C of Visual COBOL
+/// 11.0, elf1742952514882 in English), as SQLDescribeParam gives them: SQLD the number of the parameters, SQLTYPE and SQLLEN of
+/// each (BKDBDBDATAS019, HRDBRHESQL18), 0 for a statement which has none. No page gives SQLNAME of a
+/// parameter (HRDBRHESQL18 names only columns), which is left open with the rest of USQ074: refused
+/// by default before the SQLDA is touched, and at `unguaranteed` the position, as for a derived
+/// column. SELECT LIST FOR is DESCRIBE, the columns.
+#[test]
+fn describe_bind_variables_through_odbc_hrdbrhesql0c() {
+    let Some(c) = odbc_connection("describe_bind_variables_through_odbc_hrdbrhesql0c") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_DB (K INTEGER NOT NULL, P NUMERIC(7,2))}
+        MOVE 'SELECT K FROM CBL_ODBC_DB WHERE K = ? AND P > ?' TO Q. MOVE 5 TO SQLN. SQL{PREPARE S1 FROM :Q}
+        SQL{DESCRIBE SELECT LIST FOR S1 INTO :SQLDA} DISPLAY SQLD ' ' SQLTYPE(1) ' ' SQLNAMEC(1)(1:SQLNAMEL(1)).
+        MOVE 9 TO SQLD. SQL{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA} DISPLAY SQLCODE ' ' SQLD.
+        PERFORM VARYING N FROM 1 BY 1 UNTIL N > SQLD DISPLAY SQLTYPE(N) ' ' SQLLEN(N) ' ' SQLNAMEC(N)(1:SQLNAMEL(N)) END-PERFORM.
+        MOVE 'DELETE FROM CBL_ODBC_DB' TO Q. SQL{PREPARE S2 FROM :Q} SQL{DESCRIBE BIND VARIABLES FOR S2 INTO :SQLDA} DISPLAY SQLD.
+        SQL{ROLLBACK}.";
+    cobaltite_rules::unspecified::take_reached();
+    let (out, result) = odbc_outcome(&toml, procedure, &c);
+    assert_eq!(out, "+0001 +0496 k\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("SQLNAME of an input parameter of DESCRIBE BIND VARIABLES FOR, which no page gives (HRDBRHESQL0C, HRDBRHESQL18)"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ074", None)), "{failed}");
+    // psqlODBC gives the parameter of the NUMERIC(7,2) column as NUMERIC(28,6), 28 * 256 + 6, and does not
+    // know whether a parameter can be NULL, so SQLTYPE is odd (USQ074).
+    let expected = "+0001 +0496 k\n+0000000000 +0002\n+0497 +0004 1\n+0485 +7174 2\n+0000\n";
+    assert_eq!(with_unspecified("USQ074=unguaranteed", || odbc_outcome(&toml, procedure, &c)), (expected.into(), Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ074"]);
 }
 
 /// USQ063: EXECUTE of a prepared statement which returns a result set, which the pages say cannot
@@ -9260,9 +9692,9 @@ fn scrollable_cursors_through_odbc_wyi1742952484157() {
     }
     let yet = "not supported with a database through ODBC yet: ";
     for (declare, then, fragment) in [
-        ("DECLARE C2 CURSOR FOR SELECT K FROM CBL_ODBC_L FOR UPDATE", "SQL{OPEN C2}", "a cursor which scrolls by BEHAVIOR, without SCROLL, KEYSET, DYNAMIC or STATIC in its DECLARE CURSOR"),
-        ("DECLARE C3 INSENSITIVE SCROLL CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C3}", "a scrollable cursor declared SENSITIVE or INSENSITIVE"),
         ("DECLARE C4 STATIC CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C4} DISPLAY SQLCODE. SQL{FETCH ABSOLUTE 2 C4 INTO :N}", "FETCH other than FETCH NEXT, PRIOR, FIRST or LAST of one row"),
+        // psqlODBC supports KEYSET and STATIC (SQL_SCROLL_OPTIONS), of which SCROLL picks one.
+        ("DECLARE C5 SCROLL CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C5}", "SCROLL with a driver which supports KEYSET and STATIC, as SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\""),
     ] {
         let procedure = format!("{table} SQL{{{declare}}} DISPLAY 'BEFORE'. {then}.");
         let (out, result) = odbc_outcome(&toml, &procedure, &c);
@@ -9271,15 +9703,270 @@ fn scrollable_cursors_through_odbc_wyi1742952484157() {
         let failed = result.unwrap_err();
         assert!(failed.contains(&format!("{yet}{fragment}")), "{declare}: {failed}");
     }
-    // psqlODBC does not take SQL_ATTR_CURSOR_SCROLLABLE (HYC00), and gives another cursor type for
-    // SQL_CURSOR_DYNAMIC (01S02): refused before the query runs.
-    for (option, said) in [("SCROLL", "SQL_ATTR_CURSOR_SCROLLABLE = SQL_SCROLLABLE, for SCROLL as it is (SQLSTATE HYC00"), ("DYNAMIC", "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC as it is (SQLSTATE 01S02")] {
-        let procedure = format!("{table} SQL{{DECLARE C5 {option} CURSOR FOR SELECT K FROM CBL_ODBC_L}} DISPLAY 'BEFORE'. SQL{{OPEN C5}} DISPLAY SQLCODE.");
+    // psqlODBC gives another cursor type for SQL_CURSOR_DYNAMIC (01S02), and does not take
+    // SQL_ATTR_CURSOR_SENSITIVITY (HYC00): refused before the query runs.
+    for (option, said) in [("DYNAMIC", "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC, as it does not take that as it is (SQLSTATE 01S02"), ("INSENSITIVE STATIC", "SQL_ATTR_CURSOR_SENSITIVITY = SQL_INSENSITIVE, for INSENSITIVE, as it does not take that as it is (SQLSTATE HYC00"), ("SENSITIVE KEYSET", "SQL_ATTR_CURSOR_SENSITIVITY = SQL_SENSITIVE, for SENSITIVE, as it does not take that as it is (SQLSTATE HYC00")] {
+        let procedure = format!("{table} SQL{{DECLARE C6 {option} CURSOR FOR SELECT K FROM CBL_ODBC_L}} DISPLAY 'BEFORE'. SQL{{OPEN C6}} DISPLAY SQLCODE.");
         let (out, result) = odbc_outcome(&toml, &procedure, &c);
         assert_eq!(out, "BEFORE\n", "{option}");
         let failed = result.unwrap_err();
-        assert!(failed.contains(&format!("not supported: a scrollable cursor, as the driver does not take {said}")) && failed.contains("vrs1742952484075"), "{option}: {failed}");
+        assert!(failed.contains(&format!("not supported: a cursor which the driver is asked for {said}")) && failed.contains("vrs1742952484075"), "{option}: {failed}");
     }
+}
+
+/// As [`odbc_outcome`], with `$SET {directive}` before the program, with the rules of Micro Focus.
+fn odbc_directive_outcome(directive: &str, toml: &str, procedure: &str, connection: &str) -> (String, Result<i32, String>) {
+    let cs = format!("01 CS PIC X(200) VALUE '{connection};Uid=cobaltite;Pwd=cobaltite'.");
+    let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", &format!("01 C PIC -(4)9. {cs} 01 UP PIC 9(5) COMP-3. 01 OUT PIC X(1000).")));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let (out, result, _) = open_esql(|| outcome(toml, &source));
+    MICRO_FOCUS.with(|m| m.set(false));
+    (out, result)
+}
+
+/// A cursor through ODBC is opened with the type and the concurrency which BEHAVIOR and its primitive
+/// directives give it, "standard ODBC types": an updatable one UPD_CURSOR and UPD_CONCURRENCY, by
+/// default KEYSET and LOCK, a read only one RO_CURSOR, by default FORWARD (HRDBRHSQLO08,
+/// BKDBDBESQL08F004, BKDBDBESQL08F005, BKDBDBESQL08F006); the concurrency of DECLARE CURSOR wins, and
+/// OPTIMISTIC is the optimistic one which the driver supports, OPTCC with psqlODBC (DECLARE CURSOR,
+/// vrs1742952484075 of Visual COBOL 12.0). Refused before the query runs: what the driver changes
+/// (psqlODBC takes no SQL_CONCUR_LOCK), FF and IC_FH of SQL Server, FASTFORWARD, a concurrency of
+/// DECLARE CURSOR without a scroll option, and what BEHAVIOR=UNOPTIMIZED makes scroll.
+#[test]
+fn cursors_through_odbc_by_behavior_hrdbrhsqlo08() {
+    let Some(c) = odbc_connection("cursors_through_odbc_by_behavior_hrdbrhsqlo08") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_B (K INTEGER)}
+        SQL{INSERT INTO CBL_ODBC_B VALUES (1), (2), (3)}";
+    let scrolls = |declare: &str| {
+        format!(
+            "{table} SQL{{{declare}}}
+            SQL{{OPEN C1}} DISPLAY SQLCODE.
+            SQL{{FETCH LAST C1 INTO :N}} DISPLAY SQLCODE ' ' N.
+            SQL{{FETCH PRIOR C1 INTO :N}} DISPLAY SQLCODE ' ' N.
+            SQL{{CLOSE C1}} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+        )
+    };
+    let expected = "+0000000000\n+0000000000 +0003\n+0000000000 +0002\n";
+    let update = "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B FOR UPDATE";
+    // A cursor neither FOR UPDATE nor FOR READ ONLY is updatable with ANSI.
+    let neither = "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B";
+    for directive in ["SQL(TARGETDB=DB2 BEHAVIOR=ANSI UPD_CURSOR=STATIC UPD_CONCURRENCY=OPTCC)", "SQL(TARGETDB=DB2 BEHAVIOR=ANSI UPD_CURSOR=STATIC UPD_CONCURRENCY=OPTIMISTIC)"] {
+        assert_eq!(odbc_directive_outcome(directive, &toml, &scrolls(neither), &c), (expected.into(), Ok(0)), "{directive}");
+    }
+    // OPTCC of DECLARE CURSOR wins over LOCK, the default of UPD_CONCURRENCY.
+    assert_eq!(odbc_directive_outcome("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", &toml, &scrolls("DECLARE C1 STATIC OPTCC CURSOR FOR SELECT K FROM CBL_ODBC_B"), &c), (expected.into(), Ok(0)));
+    // psqlODBC opens an updatable cursor FOR UPDATE, and its FETCH is an error of the driver, which is
+    // that of the statement: the driver adds a condition after FOR UPDATE.
+    let fetched = format!("{table} SQL{{{update}}} SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{FETCH LAST C1 INTO :N}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_directive_outcome("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED UPD_CURSOR=STATIC UPD_CONCURRENCY=OPTCC)", &toml, &fetched, &c), ("+0000000000\n-0000010000 42601\n".into(), Ok(0)));
+    assert_eq!(odbc_directive_outcome("SQL(TARGETDB=DB2 BEHAVIOR=ANSI RO_CURSOR=STATIC)", &toml, &scrolls("DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B FOR READ ONLY"), &c), (expected.into(), Ok(0)));
+    let yet = "not supported with a database through ODBC yet: ";
+    for (directive, declare, fragment) in [
+        ("SQL", update, "not supported: a cursor which the driver is asked for SQL_ATTR_CONCURRENCY = SQL_CONCUR_LOCK, for LOCK, as it does not take that as it is (SQLSTATE 01S02"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED UPD_CURSOR=STATIC)", update, "not supported: a cursor which the driver is asked for SQL_ATTR_CONCURRENCY = SQL_CONCUR_LOCK, for LOCK"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED UPD_CURSOR=STATIC UPD_CONCURRENCY=OPTCCVAL)", update, "not supported: a cursor which the driver is asked for SQL_ATTR_CONCURRENCY = SQL_CONCUR_VALUES, for OPTCCVAL"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED RO_CURSOR=FF)", "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}RO_CURSOR=FF or IC_FH, cursors of SQL Server (BKDBDBESQL08F004)")),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED RO_CURSOR=IC_FH)", "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}RO_CURSOR=FF or IC_FH")),
+        ("SQL", "DECLARE C1 FORWARD FASTFORWARD CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}FASTFORWARD, a cursor of SQL Server (vrs1742952484075)")),
+        ("SQL", "DECLARE C1 LOCK CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}a cursor declared LOCK without SCROLL, KEYSET, DYNAMIC, STATIC or FORWARD, as no page says whether UPD_CURSOR of BEHAVIOR then chooses its type (HRDBRHSQLO08)")),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_B", &format!("{yet}a cursor which BEHAVIOR=UNOPTIMIZED makes updatable and scroll")),
+    ] {
+        let procedure = format!("{table} SQL{{{declare}}} DISPLAY 'BEFORE'. SQL{{OPEN C1}} DISPLAY SQLCODE.");
+        let (out, result) = odbc_directive_outcome(directive, &toml, &procedure, &c);
+        assert_eq!(out, "BEFORE\n", "{directive} {declare}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(fragment), "{directive} {declare}: {failed}");
+    }
+}
+
+/// Each value of RO_CURSOR, UPD_CURSOR and UPD_CONCURRENCY (BKDBDBESQL08F004, BKDBDBESQL08F005,
+/// BKDBDBESQL08F006) and each concurrency of DECLARE CURSOR (vrs1742952484075 of Visual COBOL 12.0) is
+/// asked of the driver, which runs it or is refused where psqlODBC changes it or does not take it.
+/// With kind = "sqlserver" (here over psqlODBC) an updatable cursor is DYNAMIC, which psqlODBC changes,
+/// and a read only one without RO_CURSOR is refused, as its default is "FORWARD or IC_FH" (HRDBRHSQLO08)
+/// and IC_FH is FORWARD with MARS (BKDBDBESQL08F004). A cursor of a prepared statement is updatable by the
+/// text of its query as one written in the program is. CURRENT OF in a literal makes no positioned UPDATE.
+#[test]
+fn cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004() {
+    let Some(c) = odbc_connection("cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004") else { return };
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_T (K INTEGER)}
+        SQL{INSERT INTO CBL_ODBC_T VALUES (1), (2), (3)}";
+    let ran = "+0000000000\n+0000000000 +0001\n";
+    // psqlODBC opens an updatable KEYSET or FORWARD cursor with 01S02, "cursor updatability changed": a
+    // warning of the driver, +1 (fne1742952527671).
+    let warned = "+0000000001\n+0000000000 +0001\n";
+    let yet = "not supported with a database through ODBC yet: ";
+    let several = "SCROLL with a driver which supports KEYSET and STATIC";
+    let dynamic = "a cursor which the driver is asked for SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC, as it does not take that as it is (SQLSTATE 01S02";
+    let lock = "a cursor which the driver is asked for SQL_ATTR_CONCURRENCY = SQL_CONCUR_LOCK, for LOCK, as it does not take that as it is (SQLSTATE 01S02";
+    let values = "a cursor which the driver is asked for SQL_ATTR_CONCURRENCY = SQL_CONCUR_VALUES, for OPTCCVAL, as it does not take that as it is (SQLSTATE 01S02";
+    let neither = "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_T";
+    let update = "DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_T FOR UPDATE";
+    let prepared = "MOVE 'SELECT K FROM CBL_ODBC_T FOR UPDATE' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1}";
+    let prepared_neither = "MOVE 'SELECT K FROM CBL_ODBC_T' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1}";
+    let ansi = "SQL(TARGETDB=DB2 BEHAVIOR=ANSI";
+    let optimized = "SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED";
+    let cases: Vec<(&str, String, String, Result<&str, String>)> = vec![
+        // UPD_CURSOR, for a cursor which ANSI makes updatable.
+        ("postgresql", format!("{ansi} UPD_CURSOR=SCROLL UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("{yet}{several}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=KEYSET UPD_CONCURRENCY=OPTCC)"), neither.into(), Ok(warned)),
+        ("postgresql", format!("{ansi} UPD_CURSOR=DYNAMIC UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("not supported: {dynamic}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=FORWARD UPD_CONCURRENCY=OPTCC)"), neither.into(), Ok(warned)),
+        ("postgresql", format!("{ansi} UPD_CURSOR=STATIC UPD_CONCURRENCY=LOCK)"), neither.into(), Err(format!("not supported: {lock}"))),
+        // RO_CURSOR, for a cursor which OPTIMIZED makes read only.
+        ("postgresql", format!("{optimized} RO_CURSOR=SCROLL)"), neither.into(), Err(format!("{yet}{several}"))),
+        ("postgresql", format!("{optimized} RO_CURSOR=FORWARD)"), neither.into(), Ok(ran)),
+        ("postgresql", format!("{optimized} RO_CURSOR=DYNAMIC)"), neither.into(), Err(format!("not supported: {dynamic}"))),
+        ("postgresql", format!("{optimized} RO_CURSOR=KEYSET)"), neither.into(), Ok(ran)),
+        // The concurrency of DECLARE CURSOR.
+        ("postgresql", "SQL".into(), "DECLARE C1 STATIC LOCKCC CURSOR FOR SELECT K FROM CBL_ODBC_T".into(), Err(format!("not supported: {lock}"))),
+        ("postgresql", "SQL".into(), "DECLARE C1 STATIC OPTIMISTIC CURSOR FOR SELECT K FROM CBL_ODBC_T".into(), Ok(ran)),
+        ("postgresql", "SQL".into(), "DECLARE C1 STATIC OPTCCVAL CURSOR FOR SELECT K FROM CBL_ODBC_T".into(), Err(format!("not supported: {values}"))),
+        ("postgresql", "SQL".into(), "DECLARE C1 STATIC READ ONLY CURSOR FOR SELECT K FROM CBL_ODBC_T".into(), Ok(ran)),
+        // SQL Server.
+        ("sqlserver", "SQL".into(), update.into(), Err(format!("not supported: {dynamic}"))),
+        ("sqlserver", "SQL".into(), neither.into(), Err(format!("{yet}a read only cursor with kind = \"sqlserver\" without RO_CURSOR, whose default is \"FORWARD or IC_FH\" (HRDBRHSQLO08)"))),
+        ("sqlserver", format!("{optimized} RO_CURSOR=FORWARD)"), neither.into(), Ok(ran)),
+        // A cursor of a prepared statement, as the same cursor written in the program.
+        ("postgresql", "SQL".into(), format!("SQL{{{update}}}"), Err(format!("not supported: {lock}"))),
+        ("postgresql", "SQL".into(), prepared.into(), Err(format!("not supported: {lock}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=STATIC)"), prepared_neither.into(), Err(format!("not supported: {lock}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=STATIC UPD_CONCURRENCY=OPTCC)"), prepared_neither.into(), Ok(ran)),
+        ("postgresql", "SQL".into(), prepared_neither.into(), Ok(ran)),
+        ("postgresql", "SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)".into(), prepared_neither.into(), Err(format!("{yet}a cursor which BEHAVIOR=UNOPTIMIZED makes updatable and scroll"))),
+    ];
+    for (kind, directive, declare, expected) in cases {
+        let toml = format!("[database]\nkind = \"{kind}\"\nconnect = \"{c}\"");
+        let declare = if declare.starts_with("DECLARE") { format!("SQL{{{declare}}}") } else { declare };
+        let procedure = format!(
+            "{table} {declare} DISPLAY 'BEFORE'. SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' N.
+            SQL{{UPDATE CBL_ODBC_T SET K = 9 WHERE CURRENT OF C1}} SQL{{CLOSE C1}} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+        );
+        let (out, result) = odbc_directive_outcome(&directive, &toml, &procedure, &c);
+        match expected {
+            Ok(shown) => {
+                assert_eq!((out, result), (format!("BEFORE\n{shown}"), Ok(0)), "{kind} {directive} {declare}");
+            }
+            Err(fragment) => {
+                assert_eq!(out, "BEFORE\n", "{kind} {directive} {declare}");
+                let failed = result.unwrap_err();
+                assert!(failed.contains(&fragment), "{kind} {directive} {declare}: {failed}");
+            }
+        }
+    }
+    // CURRENT OF in a literal: a searched UPDATE, of no row here.
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let literal = format!("{table} SQL{{UPDATE CBL_ODBC_T SET K = 4 WHERE 'CURRENT OF X' = 'Y'}} DISPLAY SQLCODE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_outcome(&toml, &literal, &c), ("+0000000100\n".into(), Ok(0)));
+}
+
+/// The check of a definition with kind = "mysql" (`definitions_commit_with_mysql_through_odbc_usq055`) on
+/// the paths which came after it. MySQL commits what is open "in the current session" ("Statements That
+/// Cause an Implicit Commit", 15.3.3 of the MySQL 8.4 Reference Manual), and each connection is a session:
+/// - SET CONNECTION sends nothing to the server, so it is no statement of that list; the check follows the
+///   connection which it makes current (SET CONNECTION, yfj1742952516683 of Visual COBOL 12.0).
+/// - OPEN of a cursor which scrolls runs a query, which is not in the list either, but which may have
+///   changed rows, as one which does not scroll.
+/// - A positioned UPDATE or DELETE is not in the list; what it changed is of the connection of its
+///   cursor, where it runs (UPDATE (Positioned), bmh1742952517431), not of the current one.
+#[test]
+fn mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055() {
+    let Some(c) = odbc_connection("mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055") else { return };
+    let c = format!("{c};UseDeclareFetch=1;Fetch=1");
+    let toml = format!("[database]\nkind = \"mysql\"\nconnect = \"{c}\"");
+    let connect = "SQL{CONNECT USING :CS AS C2} SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'c2' TO Q.";
+    let pending = "a definition with kind = \"mysql\" after changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT";
+    let maybe = "a definition with kind = \"mysql\" after statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection DEFAULT";
+    // Changes at DEFAULT do not stop a definition at C2, but stop one at DEFAULT again.
+    let switched = format!(
+        "{connect} SQL{{CREATE TABLE CBL_ODBC_MS (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MS VALUES (1)}}
+        SQL{{SET CONNECTION :Q}} SQL{{CREATE TABLE CBL_ODBC_MU (K INTEGER)}} DISPLAY SQLCODE.
+        SQL{{SET CONNECTION DEFAULT}} SQL{{CREATE INDEX CBL_ODBC_MSI ON CBL_ODBC_MS (K)}} DISPLAY 'NOT REFUSED'."
+    );
+    // A cursor which scrolls: its query may have changed rows.
+    let scrolled = format!(
+        "{connect} SQL{{CREATE TABLE CBL_ODBC_MS (K INTEGER)}} SQL{{DECLARE C1 STATIC CURSOR FOR SELECT K FROM CBL_ODBC_MS}}
+        SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{CREATE INDEX CBL_ODBC_MSI ON CBL_ODBC_MS (K)}} DISPLAY 'NOT REFUSED'."
+    );
+    // A positioned UPDATE while C2 is current changes DEFAULT, where its cursor is: a definition at C2
+    // runs, one at DEFAULT is refused after changes, not after a query which may have changed rows.
+    let positioned = format!(
+        "{connect} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_MP (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MP VALUES (1)}} SQL{{COMMIT}}
+        SQL{{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_MP}} SQL{{OPEN c1}} SQL{{FETCH c1 INTO :N}}
+        SQL{{SET CONNECTION :Q}} SQL{{UPDATE CBL_ODBC_MP SET K = 2 WHERE CURRENT OF c1}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{CREATE TABLE CBL_ODBC_MU (K INTEGER)}} DISPLAY SQLCODE.
+        SQL{{SET CONNECTION DEFAULT}} SQL{{CREATE INDEX CBL_ODBC_MSI ON CBL_ODBC_MS (K)}} DISPLAY 'NOT REFUSED'."
+    );
+    for (procedure, shown, fragment) in [(&switched, "+0000000000\n", pending), (&scrolled, "+0000000000\n", maybe), (&positioned, "+0000000000 +0000000001\n+0000000000\n", pending)] {
+        let (out, result) = odbc_directive_outcome("SQL(CURSORCASE)", &toml, procedure, &c);
+        assert_eq!(out, shown, "{procedure}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(&format!("not supported with a database through ODBC yet: {fragment}")), "{procedure}: {failed}");
+    }
+}
+
+/// A positioned UPDATE or DELETE through ODBC goes to the driver as it is written, with the cursor name
+/// of ODBC that of the COBOL cursor (UPDATE (Positioned) bmh1742952517431, DELETE (Positioned)
+/// fut1742952514698 of Visual COBOL 12.0), at the connection of the cursor for the statement only
+/// (the same pages; FETCH wyi1742952484157). psqlODBC does positioned statements only with
+/// UseDeclareFetch, where it declares a cursor of PostgreSQL of that name, which PostgreSQL folds to
+/// lower case where the statement does not quote it: so with CURSORCASE a cursor written in lower case
+/// works, and C1 with NOCURSORCASE is the error of the driver ("Not all drivers provide support for
+/// positioned update"). Refused before the driver runs it: a cursor which is not open, and one written
+/// in lower case with NOCURSORCASE.
+#[test]
+fn positioned_update_through_odbc_bmh1742952517431() {
+    let Some(c) = odbc_connection("positioned_update_through_odbc_bmh1742952517431") else { return };
+    let c = format!("{c};UseDeclareFetch=1;Fetch=1");
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let table = "SQL{CONNECT USING :CS AS C2}
+        SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_P (K INTEGER, V VARCHAR(5))}
+        SQL{INSERT INTO CBL_ODBC_P VALUES (1, 'a'), (2, 'b'), (3, 'c')}";
+    let cased = format!(
+        "{table} SQL{{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_P}}
+        SQL{{OPEN c1}} SQL{{FETCH c1 INTO :N}} SQL{{FETCH c1 INTO :N}} DISPLAY SQLCODE ' ' N.
+        MOVE 'c2' TO Q. SQL{{SET CONNECTION :Q}}
+        SQL{{UPDATE CBL_ODBC_P SET V = 'x' WHERE CURRENT OF c1}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{FETCH c1 INTO :N}} DISPLAY SQLCODE ' ' N.
+        SQL{{DELETE FROM CBL_ODBC_P WHERE CURRENT OF c1}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{SET CONNECTION DEFAULT}} SQL{{CLOSE c1}}
+        SQL{{SELECT V INTO :NAME FROM CBL_ODBC_P WHERE K = 2}} DISPLAY SQLCODE ' ' NAME.
+        SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_P}} DISPLAY SQLCODE ' ' N.
+        SQL{{ROLLBACK}} SQL{{SET CONNECTION :Q}}
+        SQL{{SELECT K INTO :N FROM CBL_ODBC_P WHERE K = 1}} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET ALL}}."
+    );
+    // The UPDATE and the DELETE ran at DEFAULT, where the table is, while C2 was current; C2 has no
+    // such table.
+    let expected = "+0000000000 +0002\n+0000000000 +0000000001\n+0000000000 +0003\n+0000000000 +0000000001\n+0000000000 x    \n+0000000000 +0002\n-0000010000 42P01\n";
+    assert_eq!(odbc_directive_outcome("SQL(CURSORCASE)", &toml, &cased, &c), (expected.into(), Ok(0)));
+    // NOCURSORCASE, the default: the cursor name of ODBC is C1, which PostgreSQL does not find for
+    // the unquoted C1 of the statement.
+    let upper = format!(
+        "{table} SQL{{DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_P}}
+        SQL{{OPEN C1}} SQL{{FETCH C1 INTO :N}}
+        SQL{{UPDATE CBL_ODBC_P SET V = 'x' WHERE CURRENT OF C1}} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET ALL}}."
+    );
+    assert_eq!(odbc_outcome(&toml, &upper, &c), ("-0000010000 34000\n".into(), Ok(0)));
+    let refused = |procedure: &str, fragment: &str| {
+        let (out, result) = odbc_outcome(&toml, &format!("{table} {procedure}"), &c);
+        assert_eq!(out, "BEFORE\n", "{procedure}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(fragment), "{procedure}: {failed}");
+    };
+    refused(
+        "SQL{DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_P} DISPLAY 'BEFORE'. SQL{UPDATE CBL_ODBC_P SET V = 'x' WHERE CURRENT OF C1} DISPLAY SQLCODE.",
+        "not supported: UPDATE WHERE CURRENT OF the cursor C1, which is not open, as the pages of OpenESQL do not give its SQLCODE (UPDATE (Positioned) bmh1742952517431",
+    );
+    refused(
+        "SQL{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_P} SQL{OPEN c1} SQL{FETCH c1 INTO :N} DISPLAY 'BEFORE'. SQL{DELETE FROM CBL_ODBC_P WHERE CURRENT OF c1} DISPLAY SQLCODE.",
+        "not supported: DELETE WHERE CURRENT OF the cursor C1, whose DECLARE CURSOR writes its name in lower case, with NOCURSORCASE",
+    );
 }
 
 /// A program with PREPROCESS(cobsql) of Micro Focus and no binary item runs as one of Pro*COBOL with the options
@@ -9580,7 +10267,8 @@ fn cursors_and_statements_after_release_3_11_9_10() {
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
     };
     let run = |procedure: &str| {
-        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5]]\nrepeat = true"));
+        let rows = "rows = [[5]]\nrepeat = true";
+        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}{}", answer("SELECT N FROM T2", rows), answer("AT REMOTE SELECT N FROM T2", rows));
         let options = OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap();
         let (out, result, _) = outcome_with(&toml, &program(procedure), Some(options));
         (out, result)
@@ -9632,4 +10320,217 @@ fn cursors_and_statements_after_release_3_11_9_10() {
         SQL{CONTEXT USE :CTX1}. SQL{COMMIT WORK RELEASE}. SQL{CONNECT :USR IDENTIFIED BY :USR}. SQL{CONTEXT USE DEFAULT}.
         SQL{FETCH C1 INTO :N}. DISPLAY N.";
     assert_eq!(run(context), ok("+000000005\n"));
+    // A cursor at REMOTE is freed by AT REMOTE ... RELEASE (T0552): after CONNECT ... AT REMOTE its FETCH and CLOSE are
+    // refused, while one at the default database stays open.
+    let at_remote = "SQL{DECLARE REMOTE DATABASE}. SQL{AT REMOTE DECLARE C3 CURSOR FOR SELECT N FROM T2}. SQL{OPEN C3}.
+        SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}. SQL{OPEN C1}. SQL{AT REMOTE COMMIT WORK RELEASE}.
+        SQL{AT REMOTE CONNECT :USR IDENTIFIED BY :USR}.";
+    refused(&format!("{at_remote} SQL{{FETCH C3 INTO :N}}. DISPLAY N."), "FETCH C3 INTO :N", "the cursor C3 was open");
+    refused(&format!("{at_remote} SQL{{CLOSE C3}}. DISPLAY SQLCODE."), "CLOSE C3", "the cursor C3 was open");
+    assert_eq!(run(&format!("{at_remote} SQL{{FETCH C1 INTO :N}}. DISPLAY N.")), ok("+000000005\n"));
+}
+
+/// T0552: FETCH and CLOSE of a cursor of Pro*COBOL which is not open.
+///
+/// A CLOSE of a cursor which CLOSE, COMMIT or ROLLBACK closed is settled, and goes neither to the answers nor to the
+/// database: with MODE=ORACLE (and ANSI13) it ends with 0, as "A CLOSEd cursor can be re-CLOSEd only when
+/// MODE={ORACLE|ANSI13}" (Oracle Database Error Messages 19, 154-2; Programmer's Guide to the Oracle Precompilers 1.8,
+/// Table 6-4: "no error"), and with MODE=ANSI or ANSI14 it is SQL-02114, SQLSTATE 24000 (the same page; Pro*COBOL
+/// Programmer's Guide 10.2, 14-22, Table 8-4 on 8-24).
+///
+/// The rest is the point USQ077: "You cannot fetch from a closed cursor" (5-11; E-10), but no page says what a FETCH
+/// then gives, nor what a CLOSE of a cursor never opened gives. Refused before anything goes to the answers, with
+/// nothing shown, by default and with `measured` (no source: SQLLIB), whatever closed the cursor. `unguaranteed` goes on
+/// as before. A CLOSE of a cursor never opened with MODE=ANSI is refused at every level. A FETCH of a cursor FOR UPDATE
+/// which COMMIT closed is not the point: the database gives its "Fetch out of Sequence error" (3-16).
+#[test]
+fn statements_on_a_closed_cursor_usq077_5_11_e_10() {
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let data = format!("{SQLCA}\n01 N PIC S9(9) COMP. 01 USR PIC X(5) VALUE 'SCOTT'.");
+    let run = |given: &[&str], toml: &str, data: &str, procedure: &str, argument: Option<&str>| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        let options = OracleOptions::of(&[&given]).unwrap();
+        let go = || {
+            let (out, result, _) = outcome_with(toml, &program(data, procedure), Some(options));
+            (out, result)
+        };
+        match argument {
+            Some(a) => with_unspecified(a, go),
+            None => go(),
+        }
+    };
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5]]\nrepeat = true"));
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let place = |statement: &str, why: &str| {
+        format!("not supported: {statement}, as {why}: a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives")
+    };
+    let not_open = "the cursor C1 is not open: it was not opened, or its OPEN failed";
+    let closed = "CLOSE closed the cursor C1";
+    let committed = |by: &str| format!("{by} closed the cursor C1 as the options of the precompiler have it (3-11, 3-12, 14-11)");
+    let refused = |given: &[&str], toml: &str, procedure: &str, statement: &str, why: &str, shown: &str| {
+        for argument in [None, Some("USQ077=measured")] {
+            let (out, result) = run(given, toml, &data, procedure, argument);
+            let failed = result.unwrap_err();
+            assert_eq!(out, shown, "{procedure} {argument:?}: {failed}");
+            assert_eq!(failed, format!("{}{}", place(statement, why), unspecified_text("USQ077", argument)), "{procedure} {argument:?}");
+        }
+    };
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}.";
+    let fetch = "SQL{FETCH C1 INTO :N}. DISPLAY N.";
+    let close = "SQL{CLOSE C1}. DISPLAY SQLCODE.";
+    // FETCH of a cursor never opened, or closed by CLOSE: refused, also with an answer for it.
+    let answered = format!("{toml}{}", answer("FETCH C1 ...", "sqlcode = -1001\nsqlstate = '24000'"));
+    for t in [&toml, &answered] {
+        refused(&[], t, &format!("{declare} {fetch}"), "FETCH C1 INTO :N", not_open, "");
+        refused(&[], t, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {fetch}"), "FETCH C1 INTO :N", closed, "");
+    }
+    // CLOSE of a cursor never opened.
+    refused(&[], &toml, &format!("{declare} {close}"), "CLOSE C1", not_open, "");
+    // An OPEN which failed opened nothing.
+    let failed_open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("OPEN C1", "sqlcode = -942"));
+    refused(&[], &failed_open, &format!("{declare} SQL{{OPEN C1}}. DISPLAY SQLCODE. {fetch}"), "FETCH C1 INTO :N", not_open, "-0000000942\n");
+    // FETCH of a cursor closed by COMMIT or ROLLBACK with CLOSE_ON_COMMIT=YES (14-11).
+    for end in ["COMMIT", "ROLLBACK"] {
+        refused(&["CLOSE_ON_COMMIT=YES"], &toml, &format!("{declare} SQL{{OPEN C1}}. SQL{{{end}}}. {fetch}"), "FETCH C1 INTO :N", &committed(end), "");
+    }
+    // A cursor FOR UPDATE which COMMIT closed (3-11): its FETCH is not the point, but takes the answer of the Fetch out
+    // of Sequence error (3-16), and without one needs it.
+    let for_update = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2 FOR UPDATE}. SQL{OPEN C1}. SQL{COMMIT}.";
+    let toml_for_update = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2 FOR UPDATE", "rows = [[5]]"));
+    let out_of_sequence = format!("{toml_for_update}{}", answer("FETCH C1 ...", "sqlcode = -1002\nsqlstate = '72000'"));
+    assert_eq!(run(&[], &out_of_sequence, &data, &format!("{for_update} SQL{{FETCH C1 INTO :N}}. DISPLAY SQLCODE."), None), ok("-0000001002\n"));
+    let needs = "whether the cursor C1 is still open after COMMIT depends on the database: the description of the input needs an answer for FETCH C1 INTO :N";
+    assert_eq!(run(&[], &toml_for_update, &data, &format!("{for_update} {fetch}"), None), (String::new(), Err(needs.to_string())));
+    // CLOSE again with MODE=ORACLE: 0, without an answer, after CLOSE, COMMIT with CLOSE_ON_COMMIT=YES, or COMMIT of a
+    // cursor FOR UPDATE; OPEN opens it again.
+    let zero = "+0000000000\n";
+    assert_eq!(run(&[], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {close} {close}"), None), ok(&zero.repeat(2)));
+    assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {close}"), None), ok(zero));
+    assert_eq!(run(&[], &toml_for_update, &data, &format!("{for_update} {close}"), None), ok(zero));
+    assert_eq!(run(&["MODE=ANSI13"], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {close}"), None), ok(zero));
+    let again = format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. SQL{{OPEN C1}}. {fetch} {close} {close}");
+    assert_eq!(run(&[], &toml, &data, &again, None), ok(&format!("+000000005\n{zero}{zero}")));
+    // After RELEASE and CONNECT a cursor closed before is one which was not opened.
+    let released = format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. SQL{{COMMIT WORK RELEASE}}. SQL{{CONNECT :USR IDENTIFIED BY :USR}}. {close}");
+    refused(&[], &toml, &released, "CLOSE C1", not_open, "");
+    // CLOSE again with MODE=ANSI or ANSI14: SQL-02114, SQLSTATE 24000, without an answer.
+    let ansi_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5). 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    let shown = "SQL{CLOSE C1}. DISPLAY SQLCODE ' ' SQLSTATE.";
+    // SQLSTATE is not a status variable with MODE=ANSI14 (8-2), so SQLCODE alone shows it there.
+    let ansi14_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    for (mode, data, shown, out) in [("MODE=ANSI", ansi_data, shown, "-000002114 24000\n"), ("MODE=ANSI14", ansi14_data, close, "-000002114\n")] {
+        assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {shown}"), None), ok(out), "{mode}");
+        assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok(out), "{mode}");
+    }
+    // The settled CLOSE of a cursor which COMMIT closed closes it as CLOSE does (T0559): a FETCH after it is of a cursor
+    // which CLOSE closed, and a CLOSE again is settled again.
+    let committed_closed = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. SQL{{CLOSE C1}}.");
+    refused(&["CLOSE_ON_COMMIT=YES"], &toml, &format!("{committed_closed} {fetch}"), "FETCH C1 INTO :N", closed, "");
+    assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &format!("{committed_closed} {close}"), None), ok(zero));
+    assert_eq!(run(&["MODE=ANSI"], &toml, ansi_data, &format!("{committed_closed} {shown}"), None), ok("-000002114 24000\n"));
+    // CLOSE of a cursor never opened with MODE=ANSI or ANSI14: refused at every level; its FETCH is the point.
+    for (mode, data, shown) in [("MODE=ANSI", ansi_data, shown), ("MODE=ANSI14", ansi14_data, close)] {
+        for argument in [None, Some("USQ077=unguaranteed"), Some("USQ077=measured")] {
+            let (out, result) = run(&[mode], &toml, data, &format!("{declare} {shown}"), argument);
+            let failed = result.unwrap_err();
+            assert_eq!(out, "", "{mode} {argument:?}: {failed}");
+            let why = "; with MODE=ANSI and ANSI14 a CLOSE of a closed cursor is SQL-02114 (Database Error Messages 19, 154-2), but whether one never opened is closed no page says";
+            assert_eq!(failed, format!("{}{why}", place("CLOSE C1", not_open)), "{mode} {argument:?}");
+        }
+    }
+    let (out, result) = run(&["MODE=ANSI"], &toml, ansi_data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {fetch}"), None);
+    assert_eq!((out.as_str(), result), ("", Err(format!("{}{}", place("FETCH C1 INTO :N", closed), unspecified_text("USQ077", None)))));
+    // `unguaranteed`: as before, the answer is taken, and without one the statement needs it; a CLOSE of a cursor never
+    // opened takes the answer of other-sql.
+    let level = Some("USQ077=unguaranteed");
+    let fetched = "SQL{FETCH C1 INTO :N}. DISPLAY SQLCODE ' ' SQLSTATE.";
+    assert_eq!(run(&[], &answered, &data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {fetched}"), level), ok("-0000001001 24000\n"));
+    let no_answer = "the cursor C1 is not open, and the description of the input has no answer for FETCH C1 INTO :N";
+    assert_eq!(run(&[], &toml, &data, &format!("{declare} {fetch}"), level), (String::new(), Err(no_answer.to_string())));
+    assert_eq!(run(&[], &toml, &data, &format!("{declare} {close}"), Some("USQ=unguaranteed")), ok(zero));
+    let ended = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {fetch}");
+    assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &ended, level), (String::new(), Err(needs.to_string())));
+    // An open cursor is not the point.
+    assert_eq!(run(&[], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. {fetch} {close}"), None), ok(&format!("+000000005\n{zero}")));
+}
+
+/// T0559: OPEN of a cursor of Pro*COBOL which is open.
+///
+/// With MODE=ORACLE it opens it again (Pro*COBOL Programmer's Guide 10.2, 14-22: "When MODE=ORACLE, you can reOPEN an open
+/// cursor to avoid re-parsing"; Programmer's Guide to the Oracle Precompilers 1.8, Table 6-4: "open an already OPENed
+/// cursor", "no error"), and the active set starts again. With MODE=ANSI, ANSI14 or ANSI13 it is SQL-02117 "Invalid SQL
+/// Cursor usage: trying to OPEN an OPENed cursor": "An attempt was made to OPEN a cursor that was already OPENed with
+/// MODE={ANSI|ANSI14|ANSI13}. An open cursor can be re-OPENed only when MODE=ORACLE" (Oracle Database Error Messages 19,
+/// 154-3; 21, 158-3; Table 6-4: error -2117 with MODE=ANSI), SQLSTATE 24000 (Table 8-4 on 8-24). It goes neither to the
+/// answers nor to the database, and the cursor stays open where it was. A cursor which REQUEST BEGIN may have closed
+/// (Pro*COBOL Programmer's Guide 26, 5.10) is open or not: with MODE=ANSI its OPEN is refused at every level.
+#[test]
+fn open_of_an_open_cursor_sql_02117_table_6_4() {
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |given: &[&str], toml: &str, data: &str, procedure: &str, argument: Option<&str>| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        let options = OracleOptions::of(&[&given]).unwrap();
+        let go = || {
+            let (out, result, _) = outcome_with(toml, &program(data, procedure), Some(options));
+            (out, result)
+        };
+        match argument {
+            Some(a) => with_unspecified(a, go),
+            None => go(),
+        }
+    };
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let data = format!("{SQLCA}\n01 N PIC S9(9) COMP.");
+    // One answer for the query, taken once: a second OPEN which asked for it would fail.
+    let once = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5], [6]]"));
+    let repeated = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5], [6]]\nrepeat = true"));
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}.";
+    let fetch = "SQL{FETCH C1 INTO :N}. DISPLAY N.";
+    let twice = format!("{declare} SQL{{OPEN C1}}. {fetch} SQL{{OPEN C1}}.");
+    // MODE=ORACLE (the default): opened again, from the first row.
+    let shown = "DISPLAY SQLCODE ' ' SQLERRMC(1:SQLERRML).";
+    assert_eq!(run(&[], &repeated, &data, &format!("{twice} DISPLAY SQLCODE. {fetch}"), None), ok("+000000005\n+0000000000\n+000000005\n"));
+    // MODE=ANSI13, with the SQLCA: SQL-02117, and the cursor goes on where it was.
+    let error = "-0000002117 SQL-02117: Invalid SQL Cursor usage: trying to OPEN an OPENed cursor\n";
+    // MODE=ANSI13 implies DECLARE_SECTION=YES (Table 14-1; 14-13): N in the Declare Section.
+    let data13 = format!("{SQLCA}\nEXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.");
+    assert_eq!(run(&["MODE=ANSI13"], &once, &data13, &format!("{twice} {shown} {fetch}"), None), ok(&format!("+000000005\n{error}+000000006\n")));
+    // MODE=ANSI with SQLCODE and SQLSTATE; MODE=ANSI14 with SQLCODE alone, as SQLSTATE is not a status variable there (8-2).
+    let ansi_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5). 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    let ansi14_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    let ansi = format!("{twice} DISPLAY SQLCODE ' ' SQLSTATE. {fetch}");
+    assert_eq!(run(&["MODE=ANSI"], &once, ansi_data, &ansi, None), ok("+000000005\n-000002117 24000\n+000000006\n"));
+    let ansi14 = format!("{twice} DISPLAY SQLCODE. {fetch}");
+    assert_eq!(run(&["MODE=ANSI14"], &once, ansi14_data, &ansi14, None), ok("+000000005\n-000002117\n+000000006\n"));
+    // After CLOSE, or COMMIT (CLOSE_ON_COMMIT=YES by default with MODE=ANSI, 14-11), OPEN opens it again.
+    let closed = format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. SQL{{OPEN C1}}. {fetch}");
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &closed, None), ok("+000000005\n"));
+    let committed = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. SQL{{OPEN C1}}. {fetch}");
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &committed, None), ok("+000000005\n"));
+    // A cursor which REQUEST BEGIN or END may have closed (FOR UPDATE, which the rollback of REQUEST END may close, 3-12):
+    // refused with MODE=ANSI, ANSI14 and ANSI13 at every level, before anything is shown.
+    let for_update = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2 FOR UPDATE", "rows = [[5], [6]]\nrepeat = true"));
+    let declare_for_update = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2 FOR UPDATE}.";
+    for request in ["REQUEST BEGIN", "REQUEST END"] {
+        let maybe = format!("{declare_for_update} SQL{{OPEN C1}}. SQL{{{request}}}. SQL{{OPEN C1}}. DISPLAY 'NOT REFUSED'.");
+        let why = format!("not supported: OPEN C1, as {request} may have closed the cursor C1: with MODE=ANSI, ANSI14 and ANSI13 an OPEN of an open cursor is SQL-02117 (Database Error Messages 19, 154-3), but whether the cursor is still open no page says");
+        for (mode, data) in [("MODE=ANSI", ansi_data), ("MODE=ANSI14", ansi14_data), ("MODE=ANSI13", data13.as_str())] {
+            for argument in [None, Some("USQ=unguaranteed")] {
+                assert_eq!(run(&[mode], &for_update, data, &maybe, argument), (String::new(), Err(why.clone())), "{request} {mode} {argument:?}");
+            }
+        }
+        // With MODE=ORACLE it is opened again.
+        assert_eq!(run(&[], &for_update, &data, &maybe, None), ok("NOT REFUSED\n"), "{request}");
+    }
+    // A COMMIT after REQUEST BEGIN closes the cursor for certain (CLOSE_ON_COMMIT=YES with MODE=ANSI, 14-11): OPEN opens it
+    // again, and CLOSE is SQL-02114.
+    let begun = format!("{declare} SQL{{OPEN C1}}. SQL{{REQUEST BEGIN}}. SQL{{COMMIT}}.");
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &format!("{begun} SQL{{OPEN C1}}. DISPLAY SQLCODE ' ' SQLSTATE. {fetch}"), None), ok("+000000000 00000\n+000000005\n"));
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &format!("{begun} SQL{{CLOSE C1}}. DISPLAY SQLCODE ' ' SQLSTATE."), None), ok("-000002114 24000\n"));
 }

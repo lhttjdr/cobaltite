@@ -1,6 +1,7 @@
 id: coloncolonpointers_guid-d7476b0f-919b-4771-b36
 page: Pointer Dereferencing, format 1, of the English pages of Visual COBOL 10.0 (la9sNSuv1cVrJ577_SFSKA), 11.0 (WoWFAJ7zUmUivFsBpzWUHQ) and 12.0 (6fVuN8Enwj7ZJXsKAYELdw)
 versions: 10.0-12.0
+# 10.0 and 11.0 (Japanese): the Japanese books of Enterprise Developer and Visual COBOL 10.0 and 11.0 have no page of pointer dereferencing (their contents, mf-toc.html, name none); the claims rest on the English pages of 10.0 and 11.0 named above, read 2026-12-25 (T0394)
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 T1 TYPEDEF. 05 TC1 PIC X. 01 PTR1 USAGE POINTER.

@@ -354,12 +354,26 @@ pub fn decode_strict_with(bytes: &[u8], encoding: Option<&str>) -> Result<String
 /// itself, without a character. For names whose bytes are matched against ASCII separators, quotes, escapes and
 /// letters, where the second byte of a character of Shift_JIS can be one of them: 表 is X'955C', タ X'835E', ポ
 /// X'837C', ア X'8341'.
+///
+/// In ISO-2022-JP the set which a byte is read in is chosen by the escape sequence before it (WHATWG Encoding
+/// Standard 12.2.1 "ISO-2022-JP decoder"): ESC $ B and the two bytes F| after it are 日, F and | alone are ASCII. An
+/// escape sequence is one by itself, without a character, and each run after it is read as the decoder reads it
+/// there, after that escape sequence.
 pub fn characters_with(bytes: &[u8], encoding: Option<&str>) -> Vec<(std::ops::Range<usize>, Option<char>)> {
+    let stateful = encoding.and_then(for_label) == Some(encoding_rs::ISO_2022_JP);
+    // The last escape sequence, which the bytes after it are read after.
+    let mut escape: &[u8] = &[];
     let mut all = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
+        if stateful && bytes[i] == 0x1B && bytes.len() - i >= 3 && decode_strict_with(&bytes[i..i + 3], encoding).is_ok_and(|t| t.is_empty()) {
+            escape = &bytes[i..i + 3];
+            all.push((i..i + 3, None));
+            i += 3;
+            continue;
+        }
         let one = (1..=4.min(bytes.len() - i)).find_map(|n| {
-            let text = decode_strict_with(&bytes[i..i + n], encoding).ok()?;
+            let text = decode_strict_with(&[escape, &bytes[i..i + n]].concat(), encoding).ok()?;
             let mut chars = text.chars();
             match (chars.next(), chars.next()) {
                 (Some(c), None) => Some((n, c)),
@@ -373,7 +387,8 @@ pub fn characters_with(bytes: &[u8], encoding: Option<&str>) -> Vec<(std::ops::R
     all
 }
 
-/// Whether each byte starts a character of the encoding, as [`characters_with`] has them.
+/// Whether each byte starts a character of the encoding, or an escape sequence of ISO-2022-JP, as [`characters_with`]
+/// has them.
 pub fn character_starts_with(bytes: &[u8], encoding: Option<&str>) -> Vec<bool> {
     let mut starts = vec![false; bytes.len()];
     for (range, _) in characters_with(bytes, encoding) {
@@ -1327,6 +1342,29 @@ mod tests {
         assert!(three.len() == 3 && three[2].0 == 3 && three[2].1.is_some(), "{three:?}");
         assert_eq!(of("表/x".as_bytes(), None), [(3, Some('表')), (1, Some('/')), (1, Some('x'))]);
         assert_eq!(of(b"\xE8\xA1", None), [(1, None), (1, None)]);
+    }
+
+    /// In ISO-2022-JP the escape sequence before a byte chooses the set it is read in (WHATWG Encoding Standard
+    /// 12.2.1 "ISO-2022-JP decoder"): after ESC $ B the two bytes F| are 日 (JIS X 0208 X'467C'), after ESC ( B they
+    /// are two letters of ASCII, after ESC ( J X'5C' is ¥. An escape sequence starts no character but is one unit, so
+    /// that the second byte of a kanji is no start.
+    #[test]
+    fn characters_of_iso_2022_jp_follow_escape_sequences() {
+        let iso = Some("ISO-2022-JP");
+        assert_eq!(encode_with("A日本B", iso).unwrap(), b"A\x1B$BF|K\\\x1B(BB");
+        let of = |bytes: &[u8]| characters_with(bytes, iso).into_iter().map(|(r, c)| (r.len(), c)).collect::<Vec<_>>();
+        assert_eq!(of(b"A\x1B$BF|K\\\x1B(BB"), [(1, Some('A')), (3, None), (2, Some('日')), (2, Some('本')), (3, None), (1, Some('B'))]);
+        assert_eq!(character_starts_with(b"A\x1B$BF|K\\\x1B(BB", iso), [true, true, false, false, true, false, true, false, true, false, false, true]);
+        assert_eq!(of(b"F|"), [(1, Some('F')), (1, Some('|'))]);
+        assert_eq!(of(b"\x1B(J\\a"), [(3, None), (1, Some('\u{00A5}')), (1, Some('a'))]);
+        // ESC $ @ chooses JIS X 0208 as ESC $ B does, ESC ( I the katakana of JIS X 0201 (WHATWG 12.2.1).
+        assert_eq!(of(b"\x1B$@F|\x1B(B"), [(3, None), (2, Some('日')), (3, None)]);
+        assert_eq!(of(b"\x1B(I1\x1B(B"), [(3, None), (1, Some('\u{FF71}')), (3, None)]);
+        // A lead byte of JIS X 0208 without its trail byte, and ESC which begins no escape sequence.
+        assert_eq!(of(b"\x1B$BF"), [(3, None), (1, None)]);
+        assert_eq!(of(b"\x1BxA"), [(1, None), (1, Some('x')), (1, Some('A'))]);
+        // Other encodings have no escape sequences: ESC is a character of its own in Shift_JIS.
+        assert_eq!(characters_with(b"\x1B$BF|", Some("Shift_JIS")).len(), 5);
     }
 
     /// Reads bytes as a file in an encoding: its text and what reading found.

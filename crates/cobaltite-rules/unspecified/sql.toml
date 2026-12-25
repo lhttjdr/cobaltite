@@ -454,6 +454,7 @@ scope = "SQL"
 what = "GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW into a host variable of another kind, or whose TYPE is another into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW"
 searched = "Pro*COBOL Programmer's Guide 10.2, 10-4, 10-11, 10-12 (\"you must set the type to be the external type of your host variable\"), Table 4-9 on 4-31 (conversions of columns, not of items), Table 11-2 on 11-12; the same pages in the guides of 12.2, 19 and 26; docs/evidence/sql.md, points of EXEC SQL (ledger T0525)"
 
+
 # SQLLIB fills the host variable, not the database, so Oracle Database Free cannot tell it (T0518).
 [USQ070]
 name = "unspecified.sql.raw-shorter-than-fixed-raw"
@@ -466,13 +467,13 @@ searched = "Pro*COBOL Programmer's Guide 10.2, 4-6 (RAW, LONG RAW: fixed-length 
 name = "unspecified.sql.openesql-describe-type-open"
 class = "unknown"
 scope = "MF"
-what = "DESCRIBE or PREPARE INTO of OpenESQL through ODBC of a column whose SQLTYPE or SQLLEN the pages leave open: SQLLEN of BIGINT (the page gives \"1, 2, 4, or 18\"), of a date, a time and a timestamp, the SQLTYPE and SQLLEN of floating-point and long columns and of columns which the driver gives as Unicode, and a column whose nullability the driver does not know"
-searched = "Visual COBOL 11.0 (Japanese): SQLDA データ構造体 HRDBRHESQL18 (the values of SQLTYPE by name, SQLLEN of DECIMAL), DESCRIBE HRDBRHESQL0C, DESCRIBE 文 BKDBDBDATAS022 (COMP-3 for NUMERIC and DECIMAL, COMP-5 for integers with SQLLEN 1, 2, 4 or 18, \"depends on the data source\"), PREPARE 文と DESCRIBE 文 BKDBDBDATAS019, DESCRIBEDTCHAR GUID-158F8CE2, DESCRIBEDTREC GUID-D9FDAD96, DESCRIBEVARCHAR49 GUID-AE7E4012, DESCRIBEVARCHARPICX GUID-56744C9F; Enterprise Developer 10.0 the same pages; docs/evidence/sql.md, points of EXEC SQL (ledger T0529)"
+what = "DESCRIBE or PREPARE INTO of OpenESQL through ODBC of a column whose SQLTYPE or SQLLEN the pages leave open: SQLLEN of BIGINT (the page gives \"1, 2, 4, or 18\"), of a date, a time and a timestamp, the SQLTYPE and SQLLEN of floating-point and long columns and of columns which the driver gives as Unicode, a column whose nullability the driver does not know, and SQLNAME of an input parameter of DESCRIBE BIND VARIABLES FOR"
+searched = "Visual COBOL 11.0 (Japanese): SQLDA データ構造体 HRDBRHESQL18 (the values of SQLTYPE by name, SQLLEN of DECIMAL), DESCRIBE HRDBRHESQL0C, DESCRIBE 文 BKDBDBDATAS022 (COMP-3 for NUMERIC and DECIMAL, COMP-5 for integers with SQLLEN 1, 2, 4 or 18, \"depends on the data source\"), PREPARE 文と DESCRIBE 文 BKDBDBDATAS019 (BKDBDBDATAS019 to BKDBDBDATAS022 in reference/ since T0546), DESCRIBEDTCHAR GUID-158F8CE2, DESCRIBEDTREC GUID-D9FDAD96, DESCRIBEVARCHAR49 GUID-AE7E4012, DESCRIBEVARCHARPICX GUID-56744C9F; Enterprise Developer 10.0 the same pages; docs/evidence/sql.md, points of EXEC SQL (ledger T0529)"
 values = ["by-name"]
 
 [USQ074.unguaranteed]
 value = "by-name"
-why = "the pages give the values of SQLTYPE by name and SQLLEN only for integers and DECIMAL; Cobaltite takes the SQLTYPE of the same name as the ODBC type (ESQL-BIGINT 492, ESQL-REAL 482, ESQL-DOUBLE 480, ESQL-LONGVARCHAR 408, ESQL-WCHAR 1080, ESQL-WVARCHAR 1090, ESQL-WLONGVARCHAR 1100), SQLLEN 8 for BIGINT, 4 for REAL and 8 for DOUBLE, the length of the column for characters and for a date, a time or a timestamp as characters, 6, 6 and 16 for their records (the ODBC structures), and the odd SQLTYPE when the nullability is not known"
+why = "the pages give the values of SQLTYPE by name and SQLLEN only for integers and DECIMAL; Cobaltite takes the SQLTYPE of the same name as the ODBC type (ESQL-BIGINT 492, ESQL-REAL 482, ESQL-DOUBLE 480, ESQL-LONGVARCHAR 408, ESQL-WCHAR 1080, ESQL-WVARCHAR 1090, ESQL-WLONGVARCHAR 1100), SQLLEN 8 for BIGINT, 4 for REAL and 8 for DOUBLE, the length of the column for characters and for a date, a time or a timestamp as characters, 6, 6 and 16 for their records (the ODBC structures), the odd SQLTYPE when the nullability is not known, and for an input parameter of DESCRIBE BIND VARIABLES FOR its position as SQLNAME, as for a derived column (HRDBRHESQL18)"
 
 [USQ075]
 name = "unspecified.sql.openesql-describe-datetime-default"
@@ -517,6 +518,29 @@ source = "oracle-free"
 version = "23.26.4"
 value = "oracle"
 test = "apps/cobaltite-cli/tests/oracle.rs::a_national_bind_cut_usq068_with_the_database_t0535"
+
+[USQ077]
+name = "unspecified.sql.closed-cursor-statement"
+class = "unknown"
+scope = "SQL"
+what = "FETCH of a cursor of Pro*COBOL which is not open (never opened, its OPEN failed, closed by CLOSE, or closed by COMMIT or ROLLBACK as the precompiler options have it), and CLOSE of one which was never opened or whose OPEN failed"
+searched = "Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12, 3-16 (Fetch out of Sequence of a cursor FOR UPDATE), 5-11 (\"You cannot fetch from a closed cursor\"), 14-11 (CLOSE_ON_COMMIT), 14-22 (MODE=ANSI: \"You cannot ... CLOSE a cursor that is already closed\"), E-10 (\"Rows cannot be fetched from a closed cursor\"), Table 8-4 on 8-24 (SQLSTATE 24000, invalid cursor state, for ORA-01001 to ORA-01003 and SQL-02114); the same in 19 and 26; Oracle Database Error Messages 19 72-13 and 21 72-14 (ORA-01001 \"invalid cursor\", for an invalid cursor in a host language call), 19 154-2 and 21 158-2 (SQL-02114, CLOSE of a CLOSEd cursor, which settles CLOSE again but not CLOSE of a cursor never opened); Programmer's Guide to the Oracle Precompilers 1.8, Table 6-4 (close an already CLOSEd cursor), ch. 4 (fetch from a closed cursor); docs/evidence/sql.md, points of EXEC SQL (ledger T0552)"
+values = ["ora-01001"]
+
+# The guide says that a closed cursor cannot be fetched from (5-11, E-10), not what such a FETCH gives; SQL-02114 settles
+# CLOSE of a closed cursor, but no page calls a cursor never opened closed. SQLLIB, which answers these statements, cannot
+# be measured on Oracle Database Free.
+[USQ077.unguaranteed]
+value = "ora-01001"
+why = "no page of Pro*COBOL says what FETCH of a closed cursor, or CLOSE of a cursor never opened, gives (5-11, E-10, 14-22); with the database Cobaltite ends such a FETCH with ORA-01001 \"invalid cursor\" (Oracle Database Error Messages 19 72-13, 21 72-14) without asking the database and such a CLOSE with 0 (with MODE=ANSI or ANSI14 that CLOSE stays refused), and with the answers takes the answer of the description"
+
+# SQLLIB fills the host variable, not the database, so Oracle Database Free cannot tell it (T0541).
+[USQ078]
+name = "unspecified.sql.varraw-rest"
+class = "unknown"
+scope = "SQL"
+what = "the rest of the data of a host variable of EXEC SQL VAR ... IS VARRAW or LONG VARRAW (a PIC X(n) or a group of a length item and the data) after fewer bytes than it holds: what those bytes get; they are not known, and a program which uses them ends there (a compiled program and Java are refused at the statement)"
+searched = "Pro*COBOL Programmer's Guide 10.2, 4-8 (VARRAW: \"To get the length of a VARRAW variable, simply refer to its length field\"), 4-6 (LONG VARRAW), 4-18 and 4-19 (only a longer value), 5-3, 7-4, Table 4-9 on 4-31; 19, 4.1.2.22, 4.6.4.2 (VARCHAR on output: only the length field); 8.0.5, 4-13 to 4-19; docs/evidence/sql.md, points of EXEC SQL (ledger T0541)"
 
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

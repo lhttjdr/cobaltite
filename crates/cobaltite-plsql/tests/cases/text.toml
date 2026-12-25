@@ -53,7 +53,7 @@ gives = [{ value = "éé *" }, { value = "5" }, { value = "4" }, { value = "3" }
 [[case]]
 name = "a VARCHAR2(n CHAR) has 32,767 bytes at most, whatever its characters"
 manual = "LR 23, ch. 4, Declaring Variables for Multibyte Characters, 4-23: 32,767 bytes, whether you specify the maximum size in characters or bytes (T0455)"
-block = "DECLARE S VARCHAR2(32766) := RPAD('é', 16383, 'é'); V VARCHAR2(32767 CHAR); BEGIN V := S || 'é'; END;"
+block = "DECLARE S VARCHAR2(32766); V VARCHAR2(32767 CHAR); BEGIN FOR I IN 1..16383 LOOP S := S || 'é'; END LOOP; V := S || 'é'; END;"
 error = 6502
 message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
 

@@ -50,9 +50,14 @@ const NOT_YET: &[(&str, &str)] = &[
     ("prepared_at_another_connection_through_odbc_usq065", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports dynamic SQL through JDBC)"),
     ("set_connection_through_odbc_yfj1742952516683", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports SET CONNECTION through JDBC)"),
     ("scrollable_cursors_through_odbc_wyi1742952484157", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports scrollable cursors through JDBC)"),
+    ("cursors_through_odbc_by_behavior_hrdbrhsqlo08", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports cursors through JDBC)"),
+    ("positioned_update_through_odbc_bmh1742952517431", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports cursors through JDBC)"),
+    ("cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports cursors through JDBC)"),
+    ("mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("definitions_commit_with_mysql_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("describe_through_odbc_hrdbrhesql0c", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("describe_through_odbc_usq074_usq075", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("describe_bind_variables_through_odbc_hrdbrhesql0c", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     (
         "sqlrowidget_in_the_default_context_of_pro_cobol",
         "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",
@@ -75,6 +80,10 @@ const NOT_YET: &[(&str, &str)] = &[
     ),
     ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    (
+        "varraw_rest_is_not_known_usq078_4_8",
+        "USQ078: Java checks the marks of bytes which are not known by whole fields (`Cobol.Area.text`, ledger T0326), so it refuses the statement which leaves the rest of a VARRAW not known, as a compiled program does (`CobolSql.varrawRest`; apps/cobaltite-cli/tests/oracle-refused/varraw-rest), instead of ending where the program uses those bytes",
+    ),
     ("a_first_byte_before_sent_blanks_for_the_interpreter_4_23", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     (
         "oraca_groups_with_orastxtc_not_known_8_22",
@@ -83,12 +92,18 @@ const NOT_YET: &[(&str, &str)] = &[
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of
-/// the interpreter and that of Java. Only for what each does without its own client of Oracle.
-const OTHER_WORDS: &[(&str, &str, &str)] = &[(
-    "a_database_for_pro_cobol",
-    "this was built without Oracle (the cargo feature \"oracle\")",
-    "the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path",
-)];
+/// the interpreter and that of Java. Only for what each does without its own client of Oracle, and
+/// for the name of what is not known (T0556): the Java runtime names the item which the statement of
+/// SQL left not known (SQLERRD), the interpreter the item which redefines it and is read.
+const OTHER_WORDS: &[(&str, &str, &str)] = &[
+    (
+        "a_database_for_pro_cobol",
+        "this was built without Oracle (the cargo feature \"oracle\")",
+        "the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path",
+    ),
+    ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5-X is used", "SQLERRD is used"),
+    ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5 is used", "SQLERRD is used"),
+];
 
 /// Where the runtime is compiled, with the compiler of the tests.
 fn runtime() -> &'static Path {

@@ -154,8 +154,13 @@ pub enum SqlAction<P> {
     /// OpenESQL: GET NEXT RESULT SET, the next result set of the cursor (Visual COBOL 11.0,
     /// GET NEXT RESULT SET).
     NextResultSet { cursor: usize },
-    /// DESCRIBE
-    Describe { name: String },
+    /// DESCRIBE. `bind`: DESCRIBE BIND VARIABLES FOR of OpenESQL, which describes the input
+    /// parameters instead of the result columns (DESCRIBE, HRDBRHESQL0C of Visual COBOL 11.0).
+    Describe {
+        name: String,
+        #[serde(default)]
+        bind: bool,
+    },
     /// ALLOCATE DESCRIPTOR of Pro*COBOL, with at most `most` items.
     AllocateDescriptor { name: AnsiDescriptor<P>, most: i64, array: Option<SqlNumber<P>> },
     DeallocateDescriptor { name: AnsiDescriptor<P> },
@@ -641,11 +646,29 @@ pub struct Cursor<P> {
     pub holds: bool,
     /// SCROLL
     pub scrolls: bool,
-    /// OpenESQL: the scroll option which DECLARE CURSOR names, `SCROLL`, `KEYSET`, `DYNAMIC` or
-    /// `STATIC`, which a database through ODBC asks the driver for (DECLARE CURSOR,
+    /// OpenESQL: the scroll option which DECLARE CURSOR names, `SCROLL`, `KEYSET`, `DYNAMIC`, `STATIC` or
+    /// `FORWARD`, which a database through ODBC asks the driver for (DECLARE CURSOR,
     /// vrs1742952484075 of Visual COBOL 12.0); `None` without one, also when BEHAVIOR makes it scroll.
     #[serde(default)]
     pub scroll_option: Option<String>,
+    /// OpenESQL: whether BEHAVIOR makes it updatable (`Some(true)`) or read only (HRDBRHSQLO08,
+    /// BKDBDBESQL08F001), which gives the concurrency and, when BEHAVIOR makes it scroll, the type of
+    /// database cursor which a database through ODBC asks the driver for; `None` when not known: with
+    /// UNOPTIMIZED, or a concurrency of its DECLARE CURSOR other than READ ONLY.
+    #[serde(default)]
+    pub updates: Option<bool>,
+    /// OpenESQL: the concurrency which DECLARE CURSOR names, `LOCK` (also for LOCKCC), `OPTIMISTIC`,
+    /// `OPTCC`, `OPTCCVAL`, `READONLY` (also for READ ONLY) or `FASTFORWARD` (vrs1742952484075 of Visual
+    /// COBOL 12.0).
+    #[serde(default)]
+    pub concurrency: Option<String>,
+    /// OpenESQL: the name as DECLARE CURSOR writes it, which OpenESQL makes the cursor name of ODBC
+    /// (UPDATE (Positioned) bmh1742952517431, DELETE (Positioned) fut1742952514698 of Visual COBOL 12.0).
+    #[serde(default)]
+    pub written: String,
+    /// OpenESQL: SENSITIVE (`Some(true)`) or INSENSITIVE of DECLARE CURSOR (vrs1742952484075).
+    #[serde(default)]
+    pub sensitive: Option<bool>,
     /// Whether a FETCH after the last row tells how many rows there are, in SQLERRD(1) and
     /// SQLERRD(2): for INSENSITIVE and SENSITIVE STATIC. An ASENSITIVE one can be either,
     /// so it is not known. See FETCH and DECLARE CURSOR in the SQL Reference of Db2 for z/OS.
@@ -935,7 +958,7 @@ impl<P> SqlAction<P> {
             SqlAction::Fetch { cursor, from, is_rowset } => SqlAction::Fetch { cursor: *cursor, from: from.map(f), is_rowset: *is_rowset },
             SqlAction::Close { cursor } => SqlAction::Close { cursor: *cursor },
             SqlAction::NextResultSet { cursor } => SqlAction::NextResultSet { cursor: *cursor },
-            SqlAction::Describe { name } => SqlAction::Describe { name: name.clone() },
+            SqlAction::Describe { name, bind } => SqlAction::Describe { name: name.clone(), bind: *bind },
             SqlAction::AllocateDescriptor { name, most, array } => {
                 SqlAction::AllocateDescriptor { name: name.map(f), most: *most, array: array.as_ref().map(|n| n.map(f)) }
             }
@@ -1055,7 +1078,7 @@ impl<P> Cursor<P> {
         let nationals = self.nationals.clone();
         let raws = self.raws.clone();
         let at = self.at.as_ref().map(|t| t.map(f));
-        Cursor { name: self.name.clone(), query, holds, scrolls, scroll_option: self.scroll_option.clone(), counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals, raws }
+        Cursor { name: self.name.clone(), query, holds, scrolls, scroll_option: self.scroll_option.clone(), updates: self.updates, concurrency: self.concurrency.clone(), written: self.written.clone(), sensitive: self.sensitive, counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals, raws }
     }
 }
 

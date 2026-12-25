@@ -1,6 +1,7 @@
 id: qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e
 page: Uniqueness of Reference, qualification format 5, of the English pages of Visual COBOL 11.0 (2dPpUWe~PERF1ORvCKJJnA) and 12.0 (rdKjEpNx2UUJISRjn3bDAA); Qualification, format 5, of those of 10.0 (MINrWe_o30Xc_kMAiR6GUg)
 versions: 10.0-12.0
+# 10.0 and 11.0 (Japanese): HRLHLHCLANU045F001 (修飾) of Enterprise Developer and Visual COBOL 10.0 and 11.0 in Japanese draws formats 1 to 4 alone (HRLHLHCLAN20IMG to HRLHLHCLAN23IMG); that of 9.0 draws format 5 without subscripts (GUID-CC7AE3C9); the claims rest on the English pages of 10.0 and 11.0 named above, read 2026-12-25 (T0394)
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 DN3. 05 DN4 PIC X OCCURS 3.

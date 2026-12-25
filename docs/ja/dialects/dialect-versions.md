@@ -108,36 +108,48 @@ T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ�
 
 | 方言 | 出所 | 分からないこと |
 | --- | --- | --- |
-| ISO | 2014 年の規格の草案とその変更一覧。`-std=cobol85`、`2002`、`2014` を指定した GnuCOBOL 3.2 | 2023：公開された新機能の一覧だけで、予約語はありません |
+| ISO | 1985 年：その組み込み関数モジュール ANSI X3.23a-1989 を収めた FIPS PUB 21-3（42 関数、2.5 から 2.46 節）。2014 年：草案 CD 1.2（2009）とその変更一覧、および FCD 1.0（2010、SC22 N4561）。FCD 1.0 の予約語（8.9）と 87 関数（15 章、15.7 から 15.93）は CD 1.2 と同じです。`-std=cobol85`、`2002`、`2014` を指定した GnuCOBOL 3.2 | 2014 年の出版された規格：公開されている最新の本文は FCD 1.0 です。2023：公開された新機能の一覧（COBOL コンソーシアム、2024）だけで、予約語、関数、指令はありません（[証拠](../evidence/README.md#versions-and-iso-t0015)） |
 | IBM | Enterprise COBOL の言語リファレンス 4.2、5.2、6.1 から 6.4、および 6.4 の移行ガイド | 5.1 は変更一覧だけによります。PTF が追加したものは、そのバージョンの最初からあるものとして数えます |
 | Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0、5.1 WrapPack 1、Server Express 2.0、4.0 SP2、Enterprise Developer 2.1 から 2.3、Enterprise Developer 2.3 Update 1、Visual COBOL と Enterprise Developer 2.3 Update 2 と 3.0 から 11.0（日本語版は索引 `manuals.asp` から。[下記](#japanese-manuals-of-micro-focus)）の予約語と文脈依存語の表。それぞれ `MFLEVEL` のレベル付き。リリースノート | レベル 1 から 9（HP MPE/iX 5.0 の COBOL 3.2 の表を除く）と 13 から 15（追加された語を除く）の製品の表 |
-| ACUCOBOL-GT | Reference Manual 8.1.3 | 別の本にある関数と予約語。`-std=acu` を指定した GnuCOBOL 3.2 はいくつかの語を知っていますが、それは証拠になりません |
+| ACUCOBOL-GT | Reference Manual 8.1.3 | 別の本にある関数。予約語は付録 B（8.1.3、9.2.5、10.0、10.0.1、10.2）にありますが、文法はまだそれに従っていません。`-std=acu` を指定した GnuCOBOL 3.2 はいくつかの語を知っていますが、それは証拠になりません |
 | RM/COBOL | Language Reference Manual 12 とその補遺 12.14 | なし。バージョン 2.0 用のオプションだけが名前にする語も予約されています |
-| Fujitsu | NetCOBOL V10.2 と V10.5 の COBOL文法書（B1WD-1361-03Z0、-06Z0）、V11.0 から V12.2 の Language Reference（B1WD-3304-01ENZ0 から -05ENZ0、B1WD-3477-01ENZ0 から -04ENZ0）、Linux 用 V12 と Windows 用 V13 のリリースノート | 一覧としての V10.4 の予約語と、V13 が追加したもの（あれば） |
+| Fujitsu | NetCOBOL V10.2 と V10.5 の COBOL文法書（B1WD-1361-03Z0、-06Z0）、V11.0 から V12.2 の Language Reference（B1WD-3304-01ENZ0 から -05ENZ0、B1WD-3477-01ENZ0 から -04ENZ0）、V12.2 の COBOL文法書（B1WD-3442-06Z0、2020）、Linux 用 V12 と Windows 用 V13 のリリースノート、Linux 用 V13 のソフトウェア説明書（J2UL-S566-01Z0） | 一覧としての V10.4 の予約語と、V13 が追加したもの（あれば）。V13 の COBOL文法書は製品の CD-ROM にしかありません（J2UL-S566-01Z0、3.1。[証拠](../evidence/README.md#netcobol-acu-hitachi-t0009)） |
 
 #### 版のない方言
 
 版のない方言と、`reference/` にあるその資料（2026-12）：
 
-- ILE COBOL：IBM i 7.3 の Language Reference だけです。COBOL/400 V3R0M5 は ILE より前のコンパイラです。版を分けるには ILE COBOL のもう一つのリリースが必要です。
-- ACUCOBOL-GT：8.1.3 の Reference Manual と、extend 9.0、9.1、9.2（9.2.1 から 9.2.5 を含む）、10.0（10.0.1 を含む）、10.1、10.2 のリリースノートです（`reference/acucobol/`）。リリースノートによる、各版が言語に加えたもの（ECN 番号つき）：
+- ILE COBOL：IBM i 7.3 と V6R1（SC09-2539-06、2008）の Language Reference です。COBOL/400 V3R0M5 は ILE より前のコンパイラです。ここでは ILE COBOL はまだ一つの版です：V6R1 はまだ版の印に使っていません。
+  - V6R1 の付録 E（637 ページ）は `COMP-5` と `COMPUTATIONAL-5` をサポートされないものとし、7.3 は IBM 拡張としています。
+  - 7.3 の「What's New」（5-7 ページ）は 7.1、7.2、7.3 で加わったものを挙げています。
+  - V5R3 と V5R4 は同じ IBM のサーバーにあり、V7R1 はありません（[証拠](../evidence/README.md#versions-and-iso-t0015)）。
+- ACUCOBOL-GT：8.1.3 の Reference Manual と、extend 9.0、9.1、9.2（9.2.1 から 9.2.5 を含む）、10.0（10.0.1 を含む）、10.1（10.1.1 を含む）、10.2（10.2.1 を含む）のリリースノートです（`reference/acucobol/`）。リリースノートによる、各版が言語に加えたもの（ECN 番号つき）：
   - 9.0：`DISPLAY ... UPON ENVIRONMENT-VALUE`（ECN-3984。8.1.3 には `DISPLAY` の形式 17 の `UPON ENVIRONMENT-NAME` しかない）、`>>IMP MARGIN-R IS AFTER END OF RECORD` とオプション `-Sl`（ECN-3892）、`$XFD` の継続行と `WHEN` の複雑な条件（ECN-3953、ECN-3973）、.NET コンポーネントのインライン `DISPLAY`（ECN-3983）と .NET オブジェクト（ECN-4031）。
   - 9.1：プログラムの終わりに `EXIT PROGRAM` があるものとみなす（ECN-4042）、グリッドのプロパティの `INQUIRE`（ECN-4059）。
   - 9.2：プロパティ `FOREGROUND-RGB`、`BACKGROUND-RGB`、`ITEM-COLOR`、`SELECTION-COLOR`、`TRANSPARENT-COLOR`、`SORT-TYPES`（ECN-4218）、`LOCK MODE AUTOMATIC WITH LOCK ON RECORD WITH ROLLBACK` の解析（修正、ECN-4181）、RM/COBOL だけにあった数字でない項目の `CALL ... RETURNING` を受け付けなくなった（ECN-4204）。9.2.1 から 9.2.5 は修正だけです。
   - 10.0：照合順序を指定した表の `SORT`（ECN-4279）、プロパティ `AUTOFILL-*`（ECN-4341）、オプション `-Wu`（ECN-4348）。10.0.1 は修正だけです。
   - 10.1：Unicode のランタイム（ECN-4363）。構文の変更はありません。
+  - 10.1.1：ECN-4483（OEM データ、`TRANSLATE-TO-ANSI` の復活）だけで、ほかは修正です。構文の変更はありません。
   - 10.2：`FUNCTION` の代わりの `$`（ECN-4489）、関数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING`、文字を指定する `TRIM`（ECN-4487、ECN-4490）、プロパティ `ATW-CSS-CLASS` と `ATW-CSS-ID`（ECN-4484）。
+  - 10.2.1：ECN-4540（`RETURN-CODE` と `RETURN-UNSIGNED` をスレッドごとに保持）、ECN-4552、ECN-4560、ECN-4577、ECN-SQL160、ECN-SQL161。構文の変更はありません。
 
-  どれも 8.1.3 のマニュアルの形式を変えないので、その構文図（`crates/cobaltite-parser/tests/diagrams/acucobol/`）はどれもすべての版のもので、`versions: 8.1.3-10.2` です。
+  どれも 8.1.3 のマニュアルの形式を変えないので、その構文図（`crates/cobaltite-parser/tests/diagrams/acucobol/`）はどれもすべての版のもので、`versions: 8.1.3-10.2` です。テスト：`acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540`。
 
   ここでは ACUCOBOL-GT は一つの版です。9.0 から 10.2 で加わったもののうち Cobaltite にあるのは文字を指定する `TRIM` だけで、extend 11.0 のとおりに実行するので、版で区別するものがありません。
 
-  見つからなかったもの：10.1.1 と 10.2.1 のリリースノート（www.microfocus.com、dl.microfocus.com、bugzilla.microfocus.com は HTML のページに転送し、Wayback Machine にも写しがない。2026-12-17）。
+  10.1.1 と 10.2.1 のリリースノートは Wayback Machine の写しです。docs.rocketsoftware.com の 10.5.1 と 11.0 のドキュメントの付録 C にも同じ変更が載っています（[証拠](../evidence/README.md#versions-and-iso-t0015)）。
 - RM/COBOL：12 の Language Reference と 12.14 の補足です。補足にある 12.01 から 12.14 のコンパイラの項目は修正で、構文を変えないので、ここでは 12 を一つの版とします。
   - 2026-12-18 からは、それより前の版のマニュアルも `reference/` にあります：7.5 と 8.0 の Language Reference、Syntax Summary、User's Guide、9 の第 1 版、10 の 10.01 の readme、11 の Supplement A、12 の User's Guide と 12.07 から 12.13 の補足です。
   - 構文図はまだ版ごとに印を付けていません。
-- Hitachi COBOL2002：言語 拡張仕様編の三つの版（3021-3-605-40、-50、-60、04-00 から 04-70）と 3020-3-D45-Q0（01-00 から 03-05）には変更履歴がありますが、ここの `pdftotext` には日本語の CMap（poppler-data）がないため、そのうちラテン文字の語しか取り出せません：04-70 の `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF`、`NATIONAL-OF`、04-60 の `CONVERT-CODE` です。
-- NonStop COBOL：マニュアルは一つ（862332-003、2018）です。
+- Hitachi COBOL2002 はここでは一つの版 04-70 で、それ以前の各版で追加されたものを持ちます。変更履歴は各変更をバージョンだけでなくプラットフォームにも結びつけているので、版ごとのバージョンは設けていません。下に挙げる関数と形式が 04-70 にあることはテストで固定しています（形式のない 04-70 の `STRING` の規則は除く）：`hitachi_functions_by_edition_gd450576_gd450588` と `hitachi_syntax_by_edition_gd450576_gd450588`。
+  - 出典：言語 拡張仕様編 3021-3-605-40、-50、-60（04-00 から 04-70）と 3020-3-D45-Q0（01-00 から 03-05）、および itpfdoc.hitachi.co.jp の HTML 版にある日本語の変更履歴：各版の「変更内容」、-60 の付録D（3021-3-605 から -50）、D45-Q0 の付録C（A0 から P0）。PDF から日本語を取り出すには poppler-data が要りますが、HTML なら要りません（[証拠](../evidence/README.md#versions-and-iso-t0015)）。
+  - 関数：03-05 で `COUNT-CHAR`、`DISPLAY-OF`、`LENGTH-OF-SUBSTRING`、`NATIONAL-OF`、`SUBSTRING` がサロゲートと IVS に、AIX と Linux では UCS-4 にも対応。Windows の履歴はこれらの関数を「追加した」とし、AIX と Linux の履歴は「対応した」としています。04-00 で `COUNT-CHAR`、`LENGTH-OF-SUBSTRING`、`SUBSTRING` が日本語 EUC に対応。04-60 で Linux x64 に `CONVERT-CODE`。
+  - 構文：コマンド行のアクセスの `SPECIAL-NAMES` の形式（03-00）、`FILE-CONTROL` の `ALTERNATE RECORD KEY` と `I-O-CONTROL` の `APPLY FILE-SHARE`（03-01）、動的長基本項目と日本語集団項目（Windows と Linux の 03-01、AIX の 03-02 の履歴）、数字項目のけた拡張に伴う `STRING` の構文規則（04-70）。ただし `STRING` の形式は標準仕様編にあるので、ここにはありません。
+  - 残りはプラットフォーム、オプション、実行時の動作です。たとえばオプション `-FunctionECSup,CodeConvErr` は、`CONVERT-CODE`、`DISPLAY-OF`、`NATIONAL-OF` が文字コード変換エラーで `EC-ARGUMENT-FUNCTION` を起こさないようにします（04-70）。
+- NonStop COBOL：マニュアルは一つ（862332-003、2018）で、HP や HPE 自身が出したほかのリリースは見つからなかったので、二つの版の予約語は比べられません（[証拠](../evidence/README.md#versions-and-iso-t0015)）。
+  - 520347-006（2010）は第三者のサイトの写ししかなく、使いません。
+  - HP 自身の 520347-003 と -004（Wayback Machine、2008）は途中で切れていて開けません。
+  - HPE の c02126620 は 862332-001（2016）で、手元のマニュアルの初版です。
 - GnuCOBOL：cobc 3.2 そのもの、3.2-dev のマニュアル、3.2 のソースの `NEWS`（`reference/` にはありません）です。`NEWS` は OpenCOBOL 1.0 以降の各リリースの新しい構文を挙げています。3.2 より前のリリースの予約語はありません。
 
 #### 規格についての厳密モードの検査
@@ -419,7 +431,7 @@ Pro\*COBOL はここで語を加えません。そのためそのキーワード
 
 ここで予約語がわからない方言（ACUCOBOL-GT、Hitachi）にはこのような名前がありません。そのため代わりにそれらの `INITIALIZE` を調べました（2026-12）：
 
-- ACUCOBOL-GT 8.1.3（Reference Manual、INITIALIZE Statement、6-232）には `WITH FILLER` と `REPLACING` がありますが、`ALL TO VALUE` も `TO DEFAULT` もありません。extend 9.0 から 10.2 のリリースノートはこれに何も加えていません。したがって両方の指定は `ACU` にとって他方言の構文であり、厳密モードではそこでの `INITIALIZE DEFAULT OF G` に警告が出ます。それでも指定として読みます：ACUCOBOL-GT の予約語一覧（Book 4 の付録 B、手元にありません）がないので、`DEFAULT` は名前になれません。
+- ACUCOBOL-GT 8.1.3（Reference Manual、INITIALIZE Statement、6-232）には `WITH FILLER` と `REPLACING` がありますが、`ALL TO VALUE` も `TO DEFAULT` もありません。extend 9.0 から 10.2 のリリースノートはこれに何も加えていません。したがって両方の指定は `ACU` にとって他方言の構文であり、厳密モードではそこでの `INITIALIZE DEFAULT OF G` に警告が出ます。それでも指定として読みます：文法はまだ ACUCOBOL-GT の予約語（付録 B。`reference/` に 8.1.3、9.2.5、10.0、10.0.1、10.2 のものがあります）に従っていないので、`DEFAULT` は名前になれません。
 - NonStop COBOL（TNS/E と TNS/X のマニュアル 862332-003、2018、INITIALIZE）には `REPLACING` しかないので、`WITH FILLER`、`ALL TO VALUE`、`TO DEFAULT` は `TANDEM` にとって他方言の構文です。`DEFAULT` は `TANDEM.txt` になく、ソースが名前として定義している場合には名前です。
 - Hitachi については COBOL2002 の言語 拡張仕様編（3021-3-605-40/50/60 と 3020-3-D45-Q0）しかなく、`INITIALIZE` の構文は手元にない標準仕様編にあります。COBOL2002 はここで ISO 2002 に従っており、ISO 2002 には三つの指定がすべてあるので、残します。
 

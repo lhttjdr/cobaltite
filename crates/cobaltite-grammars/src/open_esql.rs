@@ -240,6 +240,20 @@ pub fn beyond_the_pages(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
                 )));
             }
         }
+        // The statement prefixes, which "must be used in conjunction with the DIALECT compiler
+        // directive option" (omn1742951800388, pul1742952785439 of Enterprise Developer 12.0), an
+        // option of Enterprise Developer which Visual COBOL 11.0 does not have (HRDBRHSQLO03).
+        if node.is_node_named("execSQLStatement") {
+            for p in node.children_named("statementPrefix") {
+                if let Some(t) = p.start_token() {
+                    out.push((t, format!(
+                        "{}: a statement prefix, which OpenESQL takes only with the DIALECT directive of Enterprise Developer \
+                         (omn1742951800388, pul1742952785439 of Enterprise Developer 12.0), an option which HRDBRHSQLO03 of Visual COBOL 11.0 does not have.",
+                        text(&p)
+                    )));
+                }
+            }
+        }
         if node.is_node_named("sqlStatement") {
             statement(&node, &mut out);
             placed(&node, in_procedure, &mut out);

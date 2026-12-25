@@ -1,6 +1,7 @@
 id: occurs-clause-format-4_guid-6c1d6850-e8dc-4144
 page: The OCCURS Clause, format 4, of the English pages of Visual COBOL 9.0 (GyHFf_dA_o7BdlHw5wlU5w; HRLHLHPDF40F of microfocus.com, image GUID-6C1D6850-E8DC-4144-8932-75666538044F), 10.0 (CbUSkYwiqNhhD~xrOfBoQA), 11.0 (qXl6i9qju6AuDKKfUST0Kw) and 12.0 (bydc4iedN5~W13byVI1Hnw)
 versions: 9.0-12.0
+# 9.0, 10.0 and 11.0 (Japanese): HRLHLHPDF40F (OCCURS 句) of Enterprise Developer and Visual COBOL 9.0, 10.0 and 11.0 in Japanese draws formats 1 to 3 alone (HRLHLHPDF322IMG, GUID-4336DCA4, HRLHLHPDF333IMG); the claims rest on the English pages of 9.0, 10.0 and 11.0 named above, read 2026-12-25 (T0394)
 place: working-storage
 template: 01 G1.
 template: 05 DN4 PIC 9.

@@ -178,9 +178,11 @@ const OF_MF: &[(u8, &[&str])] = &[
 ];
 
 /// The 42 functions of the Intrinsic Function Module of 1989 (ANSI X3.23a-1989, ISO 1989:1985/Amd
-/// 1:1992): the 76 of the Final Committee Draft of COBOL 2002 (15.6 to 15.81 of
-/// iso-iec-fcd-1989-2001.pdf) but the 34 which its Annex D, item 77, names as new. COBOL 85 itself
-/// has none: FUNCTION is not among its reserved words (FIPS PUB 21-2, chapter 8).
+/// 1:1992), sections 2.5 (ACOS) to 2.46 (WHEN-COMPILED) of its text as FIPS PUB 21-3
+/// (fips-21-3-ansi-x3.23a-1989.pdf; Table 1, pp. A-30 to A-32). They are also the 76 of the Final
+/// Committee Draft of COBOL 2002 (15.6 to 15.81 of iso-iec-fcd-1989-2001.pdf) but the 34 which its
+/// Annex D, item 77, names as new. COBOL 85 itself has none: FUNCTION is not among its reserved
+/// words (FIPS PUB 21-2, chapter 8).
 const OF_1989: &[&str] = &[
     "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DAY-OF-INTEGER", "FACTORIAL",
     "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN",
@@ -200,7 +202,8 @@ const OF_ISO2002: &[&str] = &[
 ];
 
 /// The 11 which COBOL 2014 adds: Annex D.2, item 4, of Committee Draft 1.2 of 2009
-/// (iso-iec-1989-20xx-cd-1.2-2009.pdf, p. 855), whose clause 15 has 87 functions (15.7 to 15.93).
+/// (iso-iec-1989-20xx-cd-1.2-2009.pdf, p. 855), whose clause 15 has 87 functions (15.7 to 15.93),
+/// the same 87 as clause 15 of the newer Final Committee Draft 1.0 of 2010 (SC22 N4561, 15.7 to 15.93).
 const OF_ISO2014: &[&str] = &[
     "COMBINED-DATETIME", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME", "FORMATTED-TIME",
     "INTEGER-OF-FORMATTED-DATE", "LOCALE-TIME-FROM-SECONDS", "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT",
@@ -466,13 +469,14 @@ impl Lowerer<'_> {
         }
         // Only these have functions of the user besides the intrinsic ones.
         let of_user = matches!(dialect, "IBM" | "MF" | "GC") || (dialect == "ISO" && version != Some("1985"));
-        // The functions of ISO are those of its drafts, as the published standards are not here.
+        // The functions of ISO 1985 are those of the amendment of 1989, whose text FIPS PUB 21-3 is;
+        // those of 2002 and 2014 are those of their drafts, as the published standards are not here.
         let basis = match (dialect, version) {
-            ("ISO", Some("1985")) => {
-                "; by Annex D of the Final Committee Draft of COBOL 2002 (2001), a draft, as the amendment of 1989 is not here"
-            }
+            ("ISO", Some("1985")) => "; by ANSI X3.23a-1989, the intrinsic function module, as FIPS PUB 21-3",
             ("ISO", Some("2002")) => "; by its Final Committee Draft (2001), a draft, as the published standard is not here",
-            ("ISO", Some("2014")) => "; by its Committee Draft 1.2 (2009), a draft, as the published standard is not here",
+            ("ISO", Some("2014")) => {
+                "; by its Final Committee Draft 1.0 (2010, SC22 N4561), a draft, as the published standard is not here"
+            }
             _ => "",
         };
         match has {
@@ -1325,5 +1329,117 @@ impl Lowerer<'_> {
             Value::Operand(o) => o,
             Value::Expression(_) | Value::Address(_) => return unsupported(node),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    /// Every name any list of this file knows, to check that a dialect has no name besides those
+    /// of its source.
+    fn every_name() -> BTreeSet<&'static str> {
+        let mut all: BTreeSet<&str> = OF_1989.iter().chain(OF_ISO2002).chain(OF_ISO2014).chain(OF_GNUCOBOL).copied().collect();
+        all.extend(OF_MF.iter().flat_map(|(_, names)| names.iter().copied()));
+        for d in ["ACU", "ILE", "TANDEM", "FUJITSU", "HITACHI"] {
+            let f = functions_of(d, None).unwrap();
+            all.extend(f.more.iter().chain(f.more_2).copied());
+        }
+        all
+    }
+
+    /// The functions of a version of ISO are exactly those of its source: each has it, and no
+    /// other name which this file knows.
+    fn exactly(version: &str, source: &[(&str, &str)]) {
+        let f = functions_of("ISO", Some(version)).unwrap();
+        assert!(f.complete, "ISO:{version}");
+        let names: BTreeSet<&str> = source.iter().map(|(_, n)| *n).collect();
+        assert_eq!(names.len(), source.len(), "ISO:{version}: a name twice in the source");
+        for (section, name) in source {
+            assert_eq!(other_has(&f, name), Some(true), "ISO:{version}: {section} {name}");
+        }
+        for name in every_name().difference(&names) {
+            assert_eq!(other_has(&f, name), Some(false), "ISO:{version}: {name} is not in the source");
+        }
+    }
+
+    /// ISO 1985 with its amendment: the 42 functions of ANSI X3.23a-1989, the Intrinsic Function
+    /// Module, sections 2.5 to 2.46 of its text as FIPS PUB 21-3 (Table 1, pp. A-30 to A-32;
+    /// reference/iso/fips-21-3-ansi-x3.23a-1989.pdf).
+    #[test]
+    fn iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3() {
+        let source = [
+            ("2.5", "ACOS"), ("2.6", "ANNUITY"), ("2.7", "ASIN"), ("2.8", "ATAN"), ("2.9", "CHAR"), ("2.10", "COS"),
+            ("2.11", "CURRENT-DATE"), ("2.12", "DATE-OF-INTEGER"), ("2.13", "DAY-OF-INTEGER"), ("2.14", "FACTORIAL"),
+            ("2.15", "INTEGER"), ("2.16", "INTEGER-OF-DATE"), ("2.17", "INTEGER-OF-DAY"), ("2.18", "INTEGER-PART"),
+            ("2.19", "LENGTH"), ("2.20", "LOG"), ("2.21", "LOG10"), ("2.22", "LOWER-CASE"), ("2.23", "MAX"), ("2.24", "MEAN"),
+            ("2.25", "MEDIAN"), ("2.26", "MIDRANGE"), ("2.27", "MIN"), ("2.28", "MOD"), ("2.29", "NUMVAL"), ("2.30", "NUMVAL-C"),
+            ("2.31", "ORD"), ("2.32", "ORD-MAX"), ("2.33", "ORD-MIN"), ("2.34", "PRESENT-VALUE"), ("2.35", "RANDOM"),
+            ("2.36", "RANGE"), ("2.37", "REM"), ("2.38", "REVERSE"), ("2.39", "SIN"), ("2.40", "SQRT"),
+            ("2.41", "STANDARD-DEVIATION"), ("2.42", "SUM"), ("2.43", "TAN"), ("2.44", "UPPER-CASE"), ("2.45", "VARIANCE"),
+            ("2.46", "WHEN-COMPILED"),
+        ];
+        assert_eq!(source.len(), 42);
+        exactly("1985", &source);
+    }
+
+    /// ISO 2014: the 87 functions of clause 15 of its Final Committee Draft 1.0 (2010, SC22 N4561;
+    /// reference/iso/iso-iec-fcd-1989-2010-sc22-n4561.pdf), 15.7 (ABS) to 15.93 (YEAR-TO-YYYY): the 76
+    /// of the Final Committee Draft of 2001 and 11 more.
+    #[test]
+    fn iso_2014_functions_are_the_87_of_n4561_clause_15() {
+        let source = [
+            ("15.7", "ABS"), ("15.8", "ACOS"), ("15.9", "ANNUITY"), ("15.10", "ASIN"), ("15.11", "ATAN"),
+            ("15.12", "BOOLEAN-OF-INTEGER"), ("15.13", "BYTE-LENGTH"), ("15.14", "CHAR"), ("15.15", "CHAR-NATIONAL"),
+            ("15.16", "COMBINED-DATETIME"), ("15.17", "COS"), ("15.18", "CURRENT-DATE"), ("15.19", "DATE-OF-INTEGER"),
+            ("15.20", "DATE-TO-YYYYMMDD"), ("15.21", "DAY-OF-INTEGER"), ("15.22", "DAY-TO-YYYYDDD"), ("15.23", "DISPLAY-OF"),
+            ("15.24", "E"), ("15.25", "EXCEPTION-FILE"), ("15.26", "EXCEPTION-FILE-N"), ("15.27", "EXCEPTION-LOCATION"),
+            ("15.28", "EXCEPTION-LOCATION-N"), ("15.29", "EXCEPTION-STATEMENT"), ("15.30", "EXCEPTION-STATUS"), ("15.31", "EXP"),
+            ("15.32", "EXP10"), ("15.33", "FACTORIAL"), ("15.34", "FORMATTED-CURRENT-DATE"), ("15.35", "FORMATTED-DATE"),
+            ("15.36", "FORMATTED-DATETIME"), ("15.37", "FORMATTED-TIME"), ("15.38", "FRACTION-PART"),
+            ("15.39", "HIGHEST-ALGEBRAIC"), ("15.40", "INTEGER"), ("15.41", "INTEGER-OF-BOOLEAN"), ("15.42", "INTEGER-OF-DATE"),
+            ("15.43", "INTEGER-OF-DAY"), ("15.44", "INTEGER-OF-FORMATTED-DATE"), ("15.45", "INTEGER-PART"), ("15.46", "LENGTH"),
+            ("15.47", "LOCALE-COMPARE"), ("15.48", "LOCALE-DATE"), ("15.49", "LOCALE-TIME"), ("15.50", "LOCALE-TIME-FROM-SECONDS"),
+            ("15.51", "LOG"), ("15.52", "LOG10"), ("15.53", "LOWER-CASE"), ("15.54", "LOWEST-ALGEBRAIC"), ("15.55", "MAX"),
+            ("15.56", "MEAN"), ("15.57", "MEDIAN"), ("15.58", "MIDRANGE"), ("15.59", "MIN"), ("15.60", "MOD"),
+            ("15.61", "NATIONAL-OF"), ("15.62", "NUMVAL"), ("15.63", "NUMVAL-C"), ("15.64", "NUMVAL-F"), ("15.65", "ORD"),
+            ("15.66", "ORD-MAX"), ("15.67", "ORD-MIN"), ("15.68", "PI"), ("15.69", "PRESENT-VALUE"), ("15.70", "RANDOM"),
+            ("15.71", "RANGE"), ("15.72", "REM"), ("15.73", "REVERSE"), ("15.74", "SECONDS-FROM-FORMATTED-TIME"),
+            ("15.75", "SECONDS-PAST-MIDNIGHT"), ("15.76", "SIGN"), ("15.77", "SIN"), ("15.78", "SQRT"),
+            ("15.79", "STANDARD-COMPARE"), ("15.80", "STANDARD-DEVIATION"), ("15.81", "SUM"), ("15.82", "TAN"),
+            ("15.83", "TEST-DATE-YYYYMMDD"), ("15.84", "TEST-DAY-YYYYDDD"), ("15.85", "TEST-FORMATTED-DATETIME"),
+            ("15.86", "TEST-NUMVAL"), ("15.87", "TEST-NUMVAL-C"), ("15.88", "TEST-NUMVAL-F"), ("15.89", "TRIM"),
+            ("15.90", "UPPER-CASE"), ("15.91", "VARIANCE"), ("15.92", "WHEN-COMPILED"), ("15.93", "YEAR-TO-YYYY"),
+        ];
+        assert_eq!(source.len(), 87);
+        exactly("2014", &source);
+        // The 11 which it adds to the Final Committee Draft of 2001 (OF_1989 and OF_ISO2002).
+        let added: BTreeSet<&str> =
+            source.iter().map(|(_, n)| *n).filter(|n| !OF_1989.contains(n) && !OF_ISO2002.contains(n)).collect();
+        assert_eq!(added, OF_ISO2014.iter().copied().collect());
+    }
+
+    /// The functions which the change histories of COBOL2002 of Hitachi name as added in an edition
+    /// before 04-70 are among those known of it, as its one version here is 04-70 (3021-3-605-60):
+    /// 付録C of 3020-3-D45-Q0 (GD450576.HTM): COUNT-CHAR, DISPLAY-OF, LENGTH-OF-SUBSTRING,
+    /// NATIONAL-OF and SUBSTRING with 03-05 (3020-3-D45-P0, Windows); 付録D of 3021-3-605-60
+    /// (GD450588.HTM): CONVERT-CODE with 04-60 on Linux (x64) (3021-3-605-40). Of the other changes
+    /// there, those of 04-00 (3021-3-605-10: COUNT-CHAR, LENGTH-OF-SUBSTRING and SUBSTRING in EUC)
+    /// and 04-70 (3021-3-605-50: DISPLAY-OF and NATIONAL-OF with -FunctionECSup) change what they
+    /// do, not which functions there are.
+    #[test]
+    fn hitachi_functions_by_edition_gd450576_gd450588() {
+        let f = functions_of("HITACHI", None).unwrap();
+        for (edition, name) in [
+            ("03-05", "COUNT-CHAR"),
+            ("03-05", "DISPLAY-OF"),
+            ("03-05", "LENGTH-OF-SUBSTRING"),
+            ("03-05", "NATIONAL-OF"),
+            ("03-05", "SUBSTRING"),
+            ("04-60", "CONVERT-CODE"),
+        ] {
+            assert_eq!(other_has(&f, name), Some(true), "{name}, added with {edition}");
+        }
     }
 }

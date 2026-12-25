@@ -487,7 +487,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let connection = format!("{context}@{}", named.unwrap_or_default());
         // A cursor is one in each runtime context (12-7).
         let key = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }).then(|| self.cursor_key());
-        let cursor = key.as_ref().map(|(source, name)| format!("{context} {source} {name}"));
+        let cursor = key.as_ref().map(|k| cursor_name(self.context, k));
         let is_open = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_none()));
         let select_error = s.oracle.is_none_or(|o| o.select_error);
         // A scrollable cursor after a FETCH beyond its rows, which is nowhere that is known.
@@ -969,10 +969,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                 }
                 let fetched = if !is_open && !ended_for_update {
-                    // Not opened, or closed by COMMIT or ROLLBACK as the options of the precompiler
-                    // have it (see `closes_cursors`).
+                    // Not opened, closed by CLOSE, or closed by COMMIT or ROLLBACK as the options of the
+                    // precompiler have it (see `closes_cursors`): the point USQ077, which only `unguaranteed`
+                    // lets come here (`Executing::not_closed`). Its ORA-01001 is Cobaltite's, not the
+                    // database's, which is not asked.
                     let _ = db.close(&cursor);
-                    Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into(), offset: None })
+                    Err(Failed::Database { code: 1001, message: INVALID_CURSOR.into(), offset: None })
                 } else if let Some(to) = to {
                     db.scroll(&cursor, to, &lob_into).map(|row| match row {
                         Some((cells, at)) => {
@@ -1386,6 +1388,12 @@ fn raws_differ(name: &str, n: usize, raw: bool, of: &str, defined: &str) -> Stri
         (format!("a {RAWS}"), "a host variable of another kind", "as hexadecimal characters", "its bytes")
     };
     format!("{name}, {this}, gets the column {n} of {of} into {other}, so that a RAW column is {defined} to come {comes}, where {name} takes {takes} (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31)")
+}
+
+/// The name of the cursor of the database of the declared cursor `key` (its source and name) in the runtime context
+/// `context`, which is unique in the run: a cursor is one in each runtime context (12-7).
+pub(super) fn cursor_name(context: Option<u64>, (source, name): &(usize, String)) -> String {
+    format!("{} {source} {name}", context.map_or(String::new(), |c| c.to_string()))
 }
 
 /// The name of the cursor of the database of the cursor variable of a handle, which is unique in

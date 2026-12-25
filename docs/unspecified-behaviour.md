@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 331 points are registered (`URR` 20, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 49, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 333 points are registered (`URR` 20, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 51, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -478,6 +478,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ074` | `unspecified.sql.openesql-describe-type-open` | unknown | MF | refuse, unguaranteed |
 | `USQ075` | `unspecified.sql.openesql-describe-datetime-default` | unknown | MF | refuse, unguaranteed |
 | `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
+| `USQ077` | `unspecified.sql.closed-cursor-statement` | unknown | SQL | refuse, unguaranteed |
+| `USQ078` | `unspecified.sql.varraw-rest` | unknown | SQL | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -619,7 +621,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) has none.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -733,12 +735,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 - Tests: `sql_points_are_refused_at_every_level` (crates/cobaltite-rules), `prepared_at_another_connection_through_odbc_usq065` (crates/cobaltite-interp/tests/sql, with PostgreSQL: OPEN and EXECUTE, default and `unguaranteed`; at the connection of PREPARE both run).
 
-`USQ074` (ledger T0529): DESCRIBE or PREPARE INTO of OpenESQL through ODBC of a column whose SQLTYPE or SQLLEN the pages leave open. The SQLDA page names the values of SQLTYPE (HRDBRHESQL18), and the DESCRIBE statement gives SQLLEN only for integers and DECIMAL (BKDBDBDATAS022).
+`USQ074` (ledger T0529): DESCRIBE or PREPARE INTO of OpenESQL through ODBC of a column whose SQLTYPE or SQLLEN the pages leave open, and DESCRIBE BIND VARIABLES FOR of a parameter, whose SQLNAME no page gives (ledger T0546). The SQLDA page names the values of SQLTYPE (HRDBRHESQL18), and the DESCRIBE statement gives SQLLEN only for integers and DECIMAL (BKDBDBDATAS022).
 
-- Open: SQLLEN of BIGINT, for which the page gives "1, 2, 4, or 18"; SQLLEN of a date, a time and a timestamp; floating-point and long columns; columns which the driver gives as Unicode (`SQL_WCHAR` and the others); a column whose nullability the driver does not know.
+- Open: SQLLEN of BIGINT, for which the page gives "1, 2, 4, or 18"; SQLLEN of a date, a time and a timestamp; floating-point and long columns; columns which the driver gives as Unicode (`SQL_WCHAR` and the others); a column whose nullability the driver does not know; SQLNAME of an input parameter of DESCRIBE BIND VARIABLES FOR (HRDBRHESQL0C, HRDBRHESQL18).
 - Default: refused before the SQLDA is touched.
-- `unguaranteed`: the value `by-name`, with the warning of the point. The SQLTYPE of the same name as the ODBC type (ESQL-BIGINT 492, ESQL-REAL 482, ESQL-DOUBLE 480, ESQL-LONGVARCHAR 408, ESQL-WCHAR 1080, ESQL-WVARCHAR 1090, ESQL-WLONGVARCHAR 1100); SQLLEN 8 for BIGINT, 4 for REAL, 8 for DOUBLE, the length of the column for characters and for dates and times as characters, 6, 6 and 16 for their records; the odd SQLTYPE when the nullability is not known.
-- Tests: `dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913` (crates/cobaltite-rules), `sqlvars_of_odbc_types_hrdbrhesql18` (crates/cobaltite-description), `describe_through_odbc_usq074_usq075` (crates/cobaltite-interp/tests/sql, with PostgreSQL: BIGINT and DATE, default and `unguaranteed`).
+- `unguaranteed`: the value `by-name`, with the warning of the point. The SQLTYPE of the same name as the ODBC type (ESQL-BIGINT 492, ESQL-REAL 482, ESQL-DOUBLE 480, ESQL-LONGVARCHAR 408, ESQL-WCHAR 1080, ESQL-WVARCHAR 1090, ESQL-WLONGVARCHAR 1100); SQLLEN 8 for BIGINT, 4 for REAL, 8 for DOUBLE, the length of the column for characters and for dates and times as characters, 6, 6 and 16 for their records; the odd SQLTYPE when the nullability is not known; for a parameter its position as SQLNAME, as for a derived column (HRDBRHESQL18).
+- Tests: `dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913` (crates/cobaltite-rules), `sqlvars_of_odbc_types_hrdbrhesql18` (crates/cobaltite-description), `describe_through_odbc_usq074_usq075` (crates/cobaltite-interp/tests/sql, with PostgreSQL: BIGINT and DATE, default and `unguaranteed`), `describe_bind_variables_through_odbc_hrdbrhesql0c` (the same, SQLNAME of a parameter).
 
 `USQ075` (ledger T0529): DESCRIBE or PREPARE INTO of OpenESQL of a date, a time or a timestamp when neither `BEHAVIOR` nor `DESCRIBEDTCHAR` or `DESCRIBEDTREC` is given. The pages disagree on the default.
 
@@ -765,7 +767,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `unguaranteed`: the value `database-or-zero`; the offset which the database gave, and 0 where it gave none, with the warning of the point.
 - Not the point: a program which does not look at SQLERRD(5); it gets SQLERRD(5) where it is known, and it is left as it is otherwise. With answers, an error without `parse-offset` refuses a program which looks at SQLERRD(5) ([SQL](using/input/sql.md)).
 - Tests: `sqlerrd5_parse_error_offset_8_3_3_4_usq076` (crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too: answers with and without `parse-offset`, FETCH, CLOSE and COMMIT at the default level, `measured` and `unguaranteed`, OPEN, a write only, MODE=ORACLE and ANSI, the end where the program looks at it), `sqlerrd5_through_the_sqlca_8_3_3_4_usq076` (the same file: MOVE SQLCA, then the copy; not yet in Java, which ends at the MOVE), `parse_error_offset_8_3_3_4_usq076` (crates/cobaltite-rules/tests/unspecified_sql.rs) and `parse_error_offset_in_sqlerrd5_8_3_3_4` (apps/cobaltite-cli/tests/oracle.rs, with the database, `run` and Java: ORA-00942 of a static DELETE and of EXECUTE IMMEDIATE, a DELETE with a bind variable, refused where the program looks at SQLERRD(5) after it, CONNECT and COMMIT) and `parse_error_offset_without_offset_8_3_3_4_usq076` (the same file: an INSERT of a host table and a block run by the interpreter of PL/SQL, errors without an offset, at the default level, `measured` and `unguaranteed`).
-- Known limit: in a program which looks at SQLERRD(5) somewhere, a statement which can use any storage, such as OPEN of a file, after a refused statement ends with "storage not known", even where the program never reads that mark; the same as with `USQ035`. The fix is T0556. EXEC SQL INCLUDE SQLCA alone is no look at SQLERRD(5): a compiled program with it goes on, while one which looks at SQLERRD(5) stops at the statement at the default level and `measured` (`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`, apps/cobaltite-cli/tests/compile.rs).
+- A statement for a file after a refused statement uses only the storage of its file. OPEN, WRITE and CLOSE go on, and the program ends where it reads SQLERRD(5), also in WRITE ... ADVANCING SQLERRD(5) LINES; the same after `USQ035` (`file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076`, crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too). Its bytes as a RELATIVE KEY, an item of RECORD VARYING DEPENDING ON or one of ASSIGN TO DYNAMIC end the program at the file statement which reads them (`file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076`, the same file). The other statements for files, READ, REWRITE, DELETE, START, SORT, RELEASE, RETURN and a line of a report, go on too (`file_statements_go_on_while_a_parameter_is_not_known`, the same file).
+- EXEC SQL INCLUDE SQLCA alone is no look at SQLERRD(5): a compiled program with it goes on, while one which looks at SQLERRD(5) stops at the statement at the default level and `measured` (`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`, apps/cobaltite-cli/tests/compile.rs).
 - In Java, an error of a statement which the Java runtime sent in another text (a block, which it wraps; bind variables which go as bytes; a query with a LONG column) is refused where the program looks at SQLERRD(5), "not supported in Java yet".
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
@@ -819,6 +822,21 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Tests: `statements_after_release_3_11_3_12` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `measured`, `unguaranteed`, NLS_LANG in JAPANESE, the statements which still run, AT, AT of LOB statements, FETCH and CLOSE of a cursor at another database, runtime contexts), `statement_after_release_3_1_3_11_3_12` (crates/cobaltite-rules/tests/unspecified_sql.rs), `a_statement_after_release_usq067` (apps/cobaltite-cli/tests/oracle.rs: the database, both levels, Java with JDBC).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
+`USQ077` (ledger T0552): FETCH of a cursor of Pro\*COBOL which is not open, and CLOSE of one which was never opened. "You cannot fetch from a closed cursor" (Pro\*COBOL Programmer's Guide 10.2, 5-11; E-10), but no page says what such a FETCH gives. It is refused by default, before anything goes to the answers or the database, whatever closed the cursor.
+
+- Which statements: a FETCH of a cursor never opened, whose OPEN failed, closed by CLOSE, or ended by COMMIT or ROLLBACK as the precompiler options have it (3-11, 3-12, 14-11; CWH_SQL99, 11.2 What's New xxvii); a CLOSE of a cursor never opened or whose OPEN failed.
+- Settled, not the point: a CLOSE of a cursor which CLOSE, COMMIT or ROLLBACK closed ends with 0 with MODE=ORACLE or ANSI13 and with SQL-02114, SQLSTATE 24000, with MODE=ANSI or ANSI14. SQL-02114 is of "a cursor that was already CLOSEd with MODE={ANSI|ANSI14}", and "A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}" (Oracle Database Error Messages 19 154-2, 21 158-2; G 14-22; Table 8-4 on 8-24; Precompilers 1.8, Table 6-4: "no error" with MODE=ORACLE).
+- Not the point either: a cursor freed by RELEASE (refused at every level, T0538); a FETCH of a cursor FOR UPDATE or of CURRENT OF which COMMIT or ROLLBACK ended, whose "Fetch out of Sequence error" the database gives (3-16); a cursor which REQUEST BEGIN or END may have ended. These take an answer, or go to the database.
+- With MODE=ANSI or ANSI14 a CLOSE of a cursor never opened is refused at every level: no page calls such a cursor closed, so both SQL-02114 and 0 would be guesses.
+- `measured`: SQLLIB, which answers these statements, cannot be measured on Oracle Database Free, so it is refused.
+- `unguaranteed`: the value `ora-01001`, with the warning of the point. It does what Cobaltite did before:
+  - With the database a FETCH ends with SQLCODE -1001, SQLSTATE 24000 (Table 8-4 on 8-24) and "ORA-01001: invalid cursor" (Oracle Database Error Messages 19 72-13, 21 72-14), which Cobaltite gives without asking the database. That text is of NLS_LANG in AMERICAN; with another language the FETCH is refused at every level.
+  - With the database a CLOSE ends with 0.
+  - With the answers the answer of the description is taken; without one the statement still needs it.
+- Java does the same, and tells the warning when the run ends.
+- Tests: `statements_on_a_closed_cursor_usq077_5_11_e_10` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: each cause at the default and `measured`, a failed OPEN, COMMIT and ROLLBACK with CLOSE_ON_COMMIT=YES, FOR UPDATE, CLOSE again with MODE=ORACLE, ANSI13, ANSI and ANSI14, RELEASE, `unguaranteed`), `closed_cursor_statement_5_11_e_10` (crates/cobaltite-rules/tests/unspecified_sql.rs), `statements_on_a_closed_cursor_usq077` (apps/cobaltite-cli/tests/oracle.rs, `run` and Java with the database: default, `unguaranteed`, NLS_LANG in JAPANESE).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
 `USQ071`: GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW (15, 23, 24, 95, or their negatives with TYPE_CODE=ANSI) into another kind of host variable, or of an item of another TYPE into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW. The FETCH keeps the value of such an item by its TYPE, which is to be "the external type of your host variable" (Pro\*COBOL Programmer's Guide 10.2, 10-12); no page says what GET gives when the two differ (Table 4-9 on 4-31 converts columns, not items). It is refused before anything is got.
 
 - `measured`: SQLLIB converts it, not the database, so no source may be measured (scope `SQL`). `unguaranteed`: no choice.
@@ -831,6 +849,14 @@ The points in the registry now, with the levels that can accept them. A test kee
 - With `[database]` and `connect` the point is decided too: the database gives the bytes, and what the host variable gets is Cobaltite's part.
 - A longer RAW is no point: it is cut, with SQLWARN and its length in the indicator, as a text is ([input](using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
 - Tests: `raw_shorter_than_a_fixed_raw_usq070` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: a RAW and a text into RAW and LONG RAW at the default, `USQ070=unguaranteed` and `USQ=measured`), `raw-shorter` and `raw-shorter-text` of `apps/cobaltite-cli/tests/oracle-refused` (the database: run, compiled and Java), `sql_points_are_refused_at_every_level` (registry).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ078`: the rest of the data of a host variable of `EXEC SQL VAR ... IS VARRAW` or `LONG VARRAW` (a `PIC X(n)` or a group of a length item and the data) after fewer bytes than it holds. It gets the bytes and their number in its length field, "to get the length of a VARRAW variable, simply refer to its length field" (Pro\*COBOL Programmer's Guide 10.2, 4-8), but no page tells what the rest of the data gets. Those bytes are not known: a program that uses them ends there, at every level.
+
+- SQLLIB fills the host variable, not the database, so no allowed source can be measured (scope `SQL`), and no choice is recorded for `unguaranteed`.
+- The bytes it got, the host variable as an input host variable (which sends only those, 4-8) and bytes the program puts into the rest are known.
+- A compiled program and Java keep no such marks of parts of fields (Java checks whole fields, ledger T0326), so they are refused at the statement, before the host variable gets anything.
+- Tests: `varraw_rest_is_not_known_usq078_4_8` (crates/cobaltite-interp/tests/sql/cases.rs, the interpreter: a RAW and a text into a `PIC X(n)` and a group of VARRAW and LONG VARRAW at the default, `USQ078=unguaranteed` and `USQ=measured`), `varraw-rest` of `apps/cobaltite-cli/tests/oracle-refused` (the database: run, compiled and Java), `sql_points_are_refused_at_every_level` (registry).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
@@ -907,10 +933,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 567 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 568 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 77 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 517 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 78 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 518 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -926,7 +952,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 72 | 4 undefined, 68 unknown | 52 perhaps Oracle Free, where the database answers |
+| `USQ` | 73 | 4 undefined, 69 unknown | 53 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

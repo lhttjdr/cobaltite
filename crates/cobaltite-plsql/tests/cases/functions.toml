@@ -60,6 +60,48 @@ binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text
 gives = [{ value = "   ab" }, { value = "xyxab" }, { value = "abc" }, { value = "ab***" }, {}, { value = " ab" }, {}, {}]
 
 [[case]]
+name = "LPAD and RPAD count each ASCII character, a control character too, as one column; a pad not used may be any"
+manual = "SQL Language Reference 23, ch. 7, LPAD, RPAD (n is the display length; in most character sets the number of characters); measured on Oracle Database Free 23.26.4 (T0497)"
+block = "BEGIN :1 := LPAD(CHR(9), 3, '*'); :2 := RPAD(CHR(127), 3, CHR(7)); :3 := LPAD('abc', 2, 'ア'); :4 := RPAD('abc', 3, '日'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "**\t" }, { value = "\u007F\u0007\u0007" }, { value = "ab" }, { value = "abc" }]
+
+[[case]]
+name = "LPAD of CJK characters is refused in AL32UTF8 too, as n is their display length, which no manual gives (Oracle: *日本)"
+manual = "SQL Language Reference 23, ch. 7, LPAD (n is the length as displayed on a terminal, which differs from the number of characters in some multibyte character sets)"
+block = "BEGIN :1 := LPAD('日本', 5, '*'); END;"
+binds = [{ type = "text" }]
+refused = "LPAD of a text with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, LPAD)"
+
+[[case]]
+name = "RPAD which cuts a text of characters other than ASCII is refused (Oracle: 日 and a blank for RPAD('日本', 3, '*'))"
+manual = "SQL Language Reference 23, ch. 7, RPAD (the portion of expr1 that fits in n)"
+block = "BEGIN :1 := RPAD('日本', 3, '*'); END;"
+binds = [{ type = "text" }]
+refused = "RPAD of a text with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, RPAD)"
+
+[[case]]
+name = "RPAD with a pad of characters other than ASCII is refused when the pad is used (Oracle: aア for RPAD('a', 3, 'ア'))"
+manual = "SQL Language Reference 23, ch. 7, RPAD"
+block = "BEGIN :1 := RPAD('a', 3, 'ア'); END;"
+binds = [{ type = "text" }]
+refused = "RPAD of a text with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, RPAD)"
+
+[[case]]
+name = "LPAD of an NVARCHAR2 of characters other than ASCII is refused as well (Oracle: *日本)"
+manual = "SQL Language Reference 23, ch. 7, LPAD (NVARCHAR2 is in the same character set as expr1)"
+block = "DECLARE x NVARCHAR2(10) := '日本'; BEGIN :1 := LPAD(x, 5, '*'); END;"
+binds = [{ type = "text" }]
+refused = "LPAD of a text with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, LPAD)"
+
+[[case]]
+name = "LPAD of a Latin letter other than ASCII is refused, as its display length is not in a manual either (Oracle: **é in AL32UTF8)"
+manual = "SQL Language Reference 23, ch. 7, LPAD"
+block = "BEGIN :1 := LPAD('é', 3, '*'); END;"
+binds = [{ type = "text" }]
+refused = "LPAD of a text with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, LPAD)"
+
+[[case]]
 name = "LPAD longer than a VARCHAR2 of PL/SQL"
 manual = "LR 23, ch. 4, VARCHAR2 Data Type (32767 bytes); measured"
 block = "BEGIN :1 := LENGTH(LPAD('a', 40000)); END;"
