@@ -1130,7 +1130,7 @@ Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 
 - OOCTRL(-F) と (+G)（`UDI063`、`UDI064`）：Visual COBOL 11.0 の HRCDRHCDIR4U、Object COBOL 4.1 の lrooxt、Server Express 2.0 の cyadir（残りは [oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#ooctrl) 参照）。
 - DBSPACE"MIXED" の後の DBSPACE（`UDI065`）：11.0 の HRCDRHCDIR2J は MIXED をオフにする形として DBSPACE と NODBSPACE を挙げ、DBSPACE を設定する指令も挙げますが、そうした指令が MIXED をどうするかは述べていません。
 - PREPROCESS(PREXML) のオプション（`UDI066`）：WARN と O(file) は例にあるだけです（BKDIDIXMLEIDBC、BKDIDIXMLES007、Server Express 4.0 SP2 の dixmle）。BKDIDIXMLOS002、HRLHLHXMLS16、Net Express 5.0 と Server Express 5.0 の lhxmls16、Server Express 4.0 SP2 の dixmls、gsxmlr、gsxmlt の `p(prexml) endp` はオプションなしです。
-- NUMPROC（`UDI067`）：GUID-BF6AE898 は 11.0 にしかありません。無効なデータについて AS/400 と NEC ACOS との「部分的な互換性」とし、どの部分かは述べていません。
+- NUMPROC（`UDI067`）：Enterprise Developer と Visual COBOL 5.0 ～ 11.0 の GUID-BF6AE898 はどの版も同じ文で、Visual COBOL 12.0 の英語のページ（99GnnfNtS7J6WGS6sbxJ5w）も同じです。3.0 と 4.0 には NUMPROC のページがありません。どれも無効なデータについて AS/400 と NEC ACOS との「部分的な互換性」とし、どの部分かは述べていません。
 - SIGN-FIXUP（`UDI068`）：各版の HRCDRHCDIR98：NUMPROC(NOPFD) の「限定的なエミュレーション」で、「完全なエミュレーションは提供されません」とし、何をエミュレートするかの一覧はありません。
 - SYMBSTART（受け付け）：各版の HRCDRHCDIR6W と Object COBOL 4.1 の cyadir はパラメーターを「使用する番号」とし、そこから位置を数えます。"1" と "0" は推奨（ANSI、旧製品）で、唯一の値ではありません。ALPHASTART（HRCDRHCDIR15）も同じ書き方ですが "1" を超えると拒否のままです。このタスクの範囲外です。
 - "window1" の AUTOCLOSE：Visual COBOL 11.0 の BKUIUIWNSYS004 によれば、`EXIT PROGRAM` がウィンドウ サブシステムを終え、次のウィンドウの文がそれを再び初期化して背景画面と内容を再表示します。書かれているので、これまでどおり Cobaltite の制限です（`UDI060` は廃止）。拒否の文だけを直しました。

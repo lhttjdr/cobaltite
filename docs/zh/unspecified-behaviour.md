@@ -670,8 +670,8 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 537 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；45 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0496 补充 8 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，485 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；47 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，487 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
@@ -679,9 +679,9 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `URR` | 42 | 4 undefined、6 unspecified、32 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
 | `UDT` | 41 | 4 undefined、37 unknown | 1 个 GnuCOBOL |
-| `UNC` | 19 | 1 undefined、18 unknown | 无 |
+| `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 14 | 6 undefined、8 unknown | 无 |
-| `UCA` | 16 | 1 undefined、1 unspecified、14 unknown | 无 |
+| `UCA` | 17 | 1 undefined、1 unspecified、15 unknown | 无 |
 | `UCB` | 10 | 10 unknown | 无 |
 | `UDI` | 66 | 5 undefined、61 unknown | 无 |
 | `USC` | 46（12 行由 T0365 找到） | 46 unknown | 14 个 GnuCOBOL |

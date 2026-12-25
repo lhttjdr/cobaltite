@@ -4760,7 +4760,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR6W: "1" for ANSI, "0" for older products, which numbers from 0 (`bee is 67` is C); see cobaltite-ir.
         // "integer: the number to use", from which the positions of SYMBOLIC CHARACTERS are counted (HRCDRHCDIR6W;
         // cyadir of Object COBOL 4.1): "1" for ANSI, "0" for older products, and any other as the page defines it.
-        ("SYMBSTART", Some(n)) if n.bytes().all(|b| b.is_ascii_digit()) => match n.parse::<u8>() {
+        ("SYMBSTART", Some(n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => match n.parse::<u8>() {
             Ok(start) => Effect::SymbolStart(start),
             Err(_) => Refused(SYMBSTART_ABOVE_255),
         },
@@ -6707,6 +6707,7 @@ mod tests {
             ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
             ("SYMBSTART\"256\"", SYMBSTART_ABOVE_255),
             ("SYMBSTART\"A\"", "as its value is a number (HRCDRHCDIR6W)"),
+            ("SYMBSTART\"\"", "as its value is a number (HRCDRHCDIR6W)"),
             ("SYMBSTART", "as its value is a number (HRCDRHCDIR6W)"),
             ("PERFORM-TYPE\"MVS\"", "as no page tells what it does (HRCDRHCDIRB8, HRCDRHCDIR53)"),
             ("DBCS", "as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),

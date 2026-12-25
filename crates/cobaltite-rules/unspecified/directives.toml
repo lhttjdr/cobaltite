@@ -343,7 +343,7 @@ name = "unspecified.directives.numproc"
 class = "unknown"
 scope = "MF"
 what = "which handling of data which is not valid NUMPROC\"AS400\" and NUMPROC\"ACOS\" give, which their page calls partly compatible with AS/400 and ACOS COBOL"
-searched = "GUID-BF6AE898 (NUMPROC) of Enterprise Developer and Visual COBOL 11.0, the only versions with the page; HRCDRHCDIR98 (SIGN-FIXUP) and the pages of HOST-NUMMOVE and HOST-NUMCOMPARE, which it names"
+searched = "GUID-BF6AE898 (NUMPROC) of Enterprise Developer and Visual COBOL 5.0 to 11.0, all the same, and 99GnnfNtS7J6WGS6sbxJ5w of Visual COBOL 12.0 in English, the same; no page of NUMPROC before 5.0 (only HRCDRHCDIR98 of 3.0 and 4.0 names it); HRCDRHCDIR98 (SIGN-FIXUP) and the pages of HOST-NUMMOVE and HOST-NUMCOMPARE, which it names"
 
 [UDI068]
 name = "unspecified.directives.signfixup"

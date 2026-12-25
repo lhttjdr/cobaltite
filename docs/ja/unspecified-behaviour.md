@@ -670,8 +670,8 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 [unspecified-inventory.tsv](../unspecified-inventory.tsv) は 537 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、45 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0496 が 8 行）です。
-- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 485。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、47 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行）です。
+- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 487。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
@@ -679,9 +679,9 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `URR` | 42 | undefined 4、unspecified 6、unknown 32 | `ISO1985` だけ GC の値 |
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
 | `UDT` | 41 | undefined 4、unknown 37 | GnuCOBOL 1 |
-| `UNC` | 19 | undefined 1、unknown 18 | なし |
+| `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 14 | undefined 6、unknown 8 | なし |
-| `UCA` | 16 | undefined 1、unspecified 1、unknown 14 | なし |
+| `UCA` | 17 | undefined 1、unspecified 1、unknown 15 | なし |
 | `UCB` | 10 | unknown 10 | なし |
 | `UDI` | 66 | undefined 5、unknown 61 | なし |
 | `USC` | 46（12 行は T0365 が発見） | unknown 46 | GnuCOBOL 14 |

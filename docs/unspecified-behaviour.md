@@ -670,8 +670,8 @@ The three must do the same at every level.
 
 [unspecified-inventory.tsv](unspecified-inventory.tsv) has 537 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 45 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 8 by T0496).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 485 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 47 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 487 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -679,9 +679,9 @@ The three must do the same at every level.
 | `URR` | 42 | 4 undefined, 6 unspecified, 32 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
 | `UDT` | 41 | 4 undefined, 37 unknown | 1 GnuCOBOL |
-| `UNC` | 19 | 1 undefined, 18 unknown | none |
+| `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 14 | 6 undefined, 8 unknown | none |
-| `UCA` | 16 | 1 undefined, 1 unspecified, 14 unknown | none |
+| `UCA` | 17 | 1 undefined, 1 unspecified, 15 unknown | none |
 | `UCB` | 10 | 10 unknown | none |
 | `UDI` | 66 | 5 undefined, 61 unknown | none |
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |

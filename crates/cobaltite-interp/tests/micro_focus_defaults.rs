@@ -212,7 +212,7 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
 /// T0496), each now a point with no value to take, refused before anything runs at every level of the policy as
 /// those above. The pages searched, by code: UDI061 HRCDRHCDIR53 and HRCDRHCDIRB8 (only DIALECT"MVS" names
 /// PERFORM-TYPE"MVS"); UDI062 HRCDRHCDIR2I; UDI063 and UDI064 HRCDRHCDIR4U; UDI065 HRCDRHCDIR2J; UDI066 BKDIDIXMLEIDBC
-/// and BKDIDIXMLES007; UDI067 GUID-BF6AE898; UDI068 HRCDRHCDIR98.
+/// and BKDIDIXMLES007; UDI067 GUID-BF6AE898 (5.0 to 11.0) and 99GnnfNtS7J6WGS6sbxJ5w (12.0); UDI068 HRCDRHCDIR98.
 #[test]
 fn more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898() {
     let cases = [
