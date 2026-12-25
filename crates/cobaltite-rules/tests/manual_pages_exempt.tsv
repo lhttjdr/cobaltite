@@ -14,7 +14,6 @@ HHNLCHUNIC02	source: tells how national items are coded; they are refused (docs/
 HHNLCHUNIC05	source: tells how national items are coded; they are refused (docs/dialects/compatibility/national-dbcs.md, National and DBCS items of Micro Focus), so no test can show it
 HHPFCHPERF0E	source: searched and not found (no copy in the Wayback Machine, 404 on amc.rocketsoftware.co.jp), docs/dialects/compatibility/README.md on invalid zoned data
 mwm1742952510851	source: Micro Focus recommends COBSQL only for programs which already use it; a recommendation, nothing to execute
-zir1742952510930	source: how COBSQL applications are linked (csqlsupp.lib) and shipped, which is not done here
 HCOMCMDEVEUSET	source: describes the page list and page buffer of BMS, cited for SET, which is refused as no page tells the orders written (cics.md, What BMS refuses)
 HCOMCMDEVES019	source: the first of HCOMCMDEVES019 to ES024 on the page buffer of BMS, cited for SET, which is refused (cics.md, What BMS refuses)
 HRRHCAPIAS09	source: SEND TEXT MAPPED, named as what could be done for SET, which is refused (cics.md)

@@ -7000,7 +7000,9 @@ fn cobsql_end_of_fetch() {
 /// of the input, which keeps nothing of a run after it: a program which ends at a statement the description has no
 /// answer for ends as without CSTOP and without the directive. With the database every way of running it rolls back
 /// (Pro*COBOL Developer's Guide 26, 3.5, 3.9; cobaltite-cli tests/oracle.rs `cstop_abnormal_end_rolls_back_kzt1742952534548`);
-/// on UNIX and without a platform it is refused (cobaltite-interp tests/cobsql.rs `cobsql_cstop_by_platform`).
+/// on UNIX and without a platform it is refused (cobaltite-interp tests/cobsql.rs `cobsql_cstart_cstop_by_platform`).
+/// CSTART and CST (ozg1742952534466), which only change how the program is loaded and are not available on UNIX
+/// either, likewise.
 #[test]
 fn cobsql_cstop_kzt1742952534548() {
     let lines = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{}\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'.\n    EXEC SQL INSERT INTO T1 (A) VALUES (1) END-EXEC.\n    DISPLAY 'AFTER'.\n    STOP RUN.", SQLCA.replace("\n    ", "\n"));
@@ -7017,7 +7019,7 @@ fn cobsql_cstop_kzt1742952534548() {
     let toml = description("");
     let plain = ran(&[model(&fixed)], true, Some(&toml));
     assert_eq!((plain.0.as_str(), &plain.1), ("BEFORE\n", &Err("the description of the input has no answer for INSERT INTO T1 (A) VALUES (1)".to_string())));
-    for option in ["CSTOP", "CSP", "NOCSTOP"] {
+    for option in ["CSTOP", "CSP", "NOCSTOP", "CSTART", "CST", "NOCSTART"] {
         let cobsql = ran(&[model(&format!("      $SET P(cobsql) {option} END-C ENDP\n{fixed}"))], true, Some(&toml));
         assert_eq!((cobsql.0.as_str(), &cobsql.1), (plain.0.as_str(), &plain.1), "{option}");
     }
