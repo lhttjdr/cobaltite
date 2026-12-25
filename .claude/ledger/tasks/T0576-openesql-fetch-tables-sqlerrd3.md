@@ -4,7 +4,7 @@ title: "OpenESQL FETCH into host tables: SQLERRD(3) is cumulative in sql.rs answ
 owner: runtime-engineer
 priority: high
 size: S
-estimate_h: 2.5
+estimate_h: 3
 actual_min: 0
 progress: 0
 state: planned
@@ -27,3 +27,5 @@ From T0512 (tasks/T0512-openesql-host-tables-types.md, Result "Open"/Notes). HRD
 ## Result
 
 ## Notes for others
+- 2026-12-25 22:13 pm: note from T0512 (tasks/T0512-…md): FOR larger than the host tables is refused by row_count in sql.rs before from_odbc runs; HRDBRHESQL0K/0T make FOR a maximum, so use the smaller of the two. Belongs here (sql.rs). New points from T0512 are USQ081–USQ088; next free after T0512 is USQ089.
+- 2026-12-25 22:15 pm: T0512 used USQ081–USQ088; next free USQ089 (T0575 keeps USQ080).

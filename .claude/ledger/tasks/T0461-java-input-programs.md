@@ -5,14 +5,14 @@ owner: java-engineer
 priority: medium
 size: L
 estimate_h: 3
-actual_min: 55
+actual_min: 121
 progress: 100
-state: fix
+state: ready-to-merge
 worktree: ../koopa-rs-t0461-java-input
 branch: t0461-java-input
 depends: 
 claims: crates/cobaltite-java (not CobolSql/Jdbc/CobolDatabase), apps/cobaltite-cli/tests/nist.rs, apps/cobaltite-cli/tests/nist/communication/NC214M.toml, docs/translation/java.md, docs/todo.md, docs/dialects/compatibility (Java section)
-commits: 07ec10f57 5798c5512 6b7f1b51a 86783bd58
+07ec10f57 5798c5512 6b7f1b51a 86783bd58 92b455f14
 ---
 
 ## Brief
@@ -22,6 +22,7 @@ From docs/todo.md (item group 12 in tasks/T0451-todo-cleanup.md Result). Java: -
 ## Time
 - 2026-12-25 20:00 → 20:46 java-engineer (46 min)
 - 2026-12-25 20:52 → 21:01 java-engineer (9 min, review fix)
+- 2026-12-25 21:40 → 22:46 java-engineer (66 min, Oracle -1012 investigation)
 - 2026-12-25 20:47 → 20:52 reviewer (5 min, review)
 - 2026-12-25 21:02 → 21:06 reviewer (4 min, re-review)
 
@@ -41,6 +42,8 @@ From docs/todo.md (item group 12 in tasks/T0451-todo-cleanup.md Result). Java: -
 - 2026-12-25 21:01 java-engineer: review fix 86783bd58: run() of each outermost program calls Cobol.describe() before its first statement; Driver refusal now with empty stdout; `arguments` description refused before anything (Driver and main); ACCEPT FROM ARGUMENT-VALUE pinned as refused at translation ("not supported in Java: ACCEPT X FROM ARGUMENT-VALUE"); YEAR-TO-YYYY added to the now cross-check; todo EXTFH -> T0572, --input item -> T0461. EC2: check 0 warnings; cobaltite-java 25/25 binaries (programs 34/34 after fixing one assertion text); NIST Java sample NC214M,OBNC1M,NC101A,SQ101M,IX101A 5/5 same in GC/IBM/ISO; target/tmp removed.
 
 - 2026-12-25 21:05 reviewer: re-review of 86783bd58: PASS. (1) procedures.rs:556-560 run() of every outermost program calls Cobol.describe() after local-storage setup and before the first statement (no-op once main read it); programs.rs stop_with_a_literal now pins empty stdout for the Driver `accept` refusal and an `arguments` description refused with empty stdout via Driver and main; ACCEPT FROM ARGUMENT-VALUE refusal at translation pinned. (2) YEAR-TO-YYYY(24) added to the `now` cross-check. todo ids fixed (EXTFH T0572). Remark, not blocking: the --input todo item (todo.md:477) now names T0461, which goes to done; the open gap there (no communication module in Java) would better name an open task or none. Not checked: an ENTRY point or OO method started directly by Java code does not go through run() (edge, no claim in docs).
+
+- 2026-12-25 22:46 java-engineer: batch 271b Oracle -1012: merged origin/main (45294fdc8) into the branch (merge 92b455f14, no conflicts). Not reproduced: `COBALTITE_ORACLE_KEEP=1 tools/oracle-test.sh` in the task slot 4 times in a row on the merged tree, all green (description 74/74, cli oracle 35/35 each; run 4 while the box had load average ~100 from the merge test). All listed failing tests run only `cobaltite run` / lint (ODPI-C, user COBALTITE); T0461 changes no code they reach (only crates/cobaltite-java, nist.rs, docs; the cli uses cobaltite-java only for `java`/`test`). -1012 after CONNECT means the CONNECT itself failed (its SQLCODE is not shown by those programs); suspects outside T0461: merge-slot database load or login delay after host_length_with_the_database's deliberate wrong password (Oracle 23 delays logins after failed attempts). The failing run logs (/tmp/fm4) were overwritten, so the ORA code of the failed CONNECT is unknown. Merged tree: check 0 warnings, cobaltite-java all binaries ok.
 
 ## Result
 
@@ -64,3 +67,4 @@ Open:
 - 2026-12-25 21:02 pm: 86783bd58 verified; re-review sent to a123908cc0cc2e6d1. Java CALL-by-item of Oracle/MQ routines (pre-existing) noted to T0563.
 - 2026-12-25 21:02 pm: re-review PASS; ready-to-merge at 86783bd58. Open bits -> T0573.
 - 2026-12-25 22:03 pm: left out of batch 271b: with T0461 the cli oracle suite failed (2 then 11 tests) with SQLCODE -1012 instead of the expected output/refusal; intermittent; green without it. Sent back.
+- 2026-12-25 22:47 pm: -1012 not reproducible in 4 task-slot runs (one under merge load); failing tests do not reach T0461 code. Back to ready-to-merge at 92b455f14 (batch 273); merge-tester keeps oracle.log if it fails again. Diagnosis of the flaky -1012 → T0582.

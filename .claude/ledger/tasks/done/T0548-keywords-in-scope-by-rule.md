@@ -11,7 +11,7 @@ updated: 2026-12-25 21:33
 commits: [6a101d22a, 4bc504dce, 99183bd31, 8d23c3b5c]
 finished: 2026-12-25 21:29
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0548-keywords-by-rule
 branch: t0548-keywords-by-rule
 depends: T0530 T0505 T0536
@@ -104,3 +104,4 @@ Docs: overview pages only; compatibility tables unchanged (ACU parsing stays ◐
 - 2026-12-25 21:15 pm: batch 271 red: SD/REPORT as names (Java micro_focus, files_and_calls/keyed_and_sorted, cli mq_mode) - sent back to author; must also run -p cobaltite-java and cli mq_mode.
 - 2026-12-25 21:29 pm: 8d23c3b5c verified: failing test programs used reserved words (SD, REPORT; HRLHLHARES01U005) as names; renamed, new test reserved_words_are_no_names_hrlhlhares01u005; PM accepts the manual-based fix; re-review sent to a9ddb74d5e7530714.
 - 2026-12-25 21:32 pm: re-review PASS; ready-to-merge at 8d23c3b5c (next batch).
+- 2026-12-25 23:15 pm: merged in batch 272 (main ea4d11447).

@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 17
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0574-ansi14-close-on-commit
 branch: t0574-ansi14-close-on-commit
 depends: T0559
@@ -48,3 +48,4 @@ From the T0559 re-review (tasks/T0559-open-open-cursor-ansi.md, Log 21:06 review
 - 2026-12-25 21:07 pm: research dispatched now (code part waits for T0559 to merge).
 - 2026-12-25 21:23 pm: 458296e54 verified (docs); review dispatched. Not settled -> USQ080 registered with T0575 (code, after T0559 merges).
 - 2026-12-25 21:25 pm: review PASS (a60e739c29488ef15); ready-to-merge at 458296e54.
+- 2026-12-25 23:15 pm: merged in batch 272 (main ea4d11447).

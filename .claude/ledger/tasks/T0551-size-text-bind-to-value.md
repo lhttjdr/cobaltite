@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.2
 actual_min: 82
 progress: 100
-state: ready-to-merge
+state: running
 worktree: ../koopa-rs-t0551-size-text-bind
 branch: t0551-size-text-bind
 depends: T0533 T0535
@@ -70,3 +70,5 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 - 2026-12-25 21:15 pm: batch 271 red: Java text limit contradicts T0541 (ORA-17157 <32766 vs this test 32767/40000); author merges t0541-raw-varraw in and settles the JDBC limit by measurement.
 - 2026-12-25 21:41 pm: merge 2e65eb9f2 (t0541 into t0551) verified; JDBC limit measured (ORA-17157 only from setFixedCHAR at >=32767); T0544 refusal narrowed to CHARF outside PL/SQL >32766. Re-review sent to a1b816d2644a832d6.
 - 2026-12-25 21:43 pm: re-review PASS; ready-to-merge at 2e65eb9f2 (contains t0541-raw-varraw).
+- 2026-12-25 23:15 pm: left out of batch 272 again: a_text_bind_sized_to_its_value_guid_2a4c92cd fails against main USQ077 (OPEN C1 with a 40000-char bind does not leave C1 open; FETCH refused "cursor C1 is not open", run and Java). Merge-tester kept merge-1225v-with-t0551 with conflicts resolved. Also: inventory "perhaps Oracle Free" count is 52 on this branch (main says 53).
+- 2026-12-25 23:14 pm: re-dispatched to fix against USQ077 (new procobol-engineer); box stopped, Needs: box when testing.

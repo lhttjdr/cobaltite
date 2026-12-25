@@ -7,10 +7,10 @@ size: M
 estimate_h: 3.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
-depends: batch 272 merged
+state: running
+worktree: ../koopa-rs-t0578-retire-todo
+branch: t0578-retire-todo
+depends:
 claims: docs/todo.md, docs/zh/todo.md, docs/ja/todo.md, AGENTS.md, README*.md, docs/** links to todo.md, tools/docs-split
 ---
 
@@ -37,3 +37,4 @@ Done: mapping in Result; files deleted; no dangling link (run the docs link chec
 ## Result
 
 ## Notes for others
+- 2026-12-25 23:14 pm: dispatched, worktree ../koopa-rs-t0578-retire-todo from origin/main ea4d11447.

@@ -607,3 +607,8 @@ Retro 2026-12-25 21:28 batch 271: red on two tasks whose own runs missed the fai
 | T0547 | S | 0.5 | 21 min | batch 271b |
 | T0559 | S | 1 | 38 min | batch 271b |
 Retro: batch 271 red (T0548 reserved words in test programs; T0551 vs T0541 JDBC limit); 271b red twice with T0461 (intermittent -1012 in cli oracle), green without it. Units 3651, Oracle 130. Lesson: Java runtime changes touching run() startup must run cli --features oracle tests before review.
+
+### Batch 272 (2026-12-25 22:08-23:13, ~65 min, 3 full runs)
+
+- Merged T0548 T0378 T0574 (main ea4d11447). T0551 out (USQ077 conflict in its test). Runs 1-2 hit the Oracle -1012 flake (T0582).
+- Retro: the -1012 flake under full-merge4 cost two extra full runs here and made me drop T0461 wrongly from 271b. Rule: a tip whose tests do not reach the failing code is not dropped for an Oracle flake; rerun, and keep oracle.log.

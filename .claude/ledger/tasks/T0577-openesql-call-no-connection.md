@@ -27,3 +27,4 @@ From T0512 (tasks/T0512-openesql-host-tables-types.md, Result "Open"/Notes). See
 ## Result
 
 ## Notes for others
+- 2026-12-25 22:15 pm: T0512 used USQ081–USQ088; next free USQ089 (T0575 keeps USQ080).

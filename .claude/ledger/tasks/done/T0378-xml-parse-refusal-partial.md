@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 14
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0378-xml-parse-partway
 branch: t0378-xml-parse-partway
 depends: T0364
@@ -47,3 +47,4 @@ Refusals of UXJ005, UXJ023, UXJ028 (crates/cobaltite-description/src/markup.rs ~
 - 2026-12-25 20:59 pm: dispatched from main 5b64b76ce (load-based fill while batch 271 runs).
 - 2026-12-25 21:14 pm: f99022115 verified; wider claims accepted (tests, compile case, execution.md); review dispatched.
 - 2026-12-25 21:16 pm: review PASS (a072f080324516efc); ready-to-merge at f99022115 (next batch). Optional notes (inventory line numbers, IBM warning early stop in docs, memory per queued event) left for a later markup task.
+- 2026-12-25 23:15 pm: merged in batch 272 (main ea4d11447).
