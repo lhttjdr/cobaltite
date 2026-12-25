@@ -7,9 +7,9 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0511-openesql-scroll
+branch: t0511-openesql-scroll
 depends: T0510
 claims: crates/cobaltite-description sql/odbc + to_odbc.rs, cobaltite-interp sql (OpenESQL), tests, docs/using/input/openesql.md, compatibility README
 ---
@@ -28,3 +28,4 @@ Find the OpenESQL pages first (VC 12.0 / 11.0 ja; SE 4.0 SP2), cite them in test
 ## Result
 
 ## Notes for others
+- 2026-12-25 16:21 pm: dispatched after batch 264 (main c15f90841).

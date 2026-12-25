@@ -6,7 +6,7 @@ priority: high
 size: M
 estimate_h: 3
 actual_min: 0
-progress: 0
+progress: 60
 state: running
 worktree: ../koopa-rs-t0522-after-release
 branch: t0522-after-release
@@ -27,6 +27,7 @@ Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: 
 
 - 2026-12-25 pm: created from T0508 report.
 - 2026-12-25 15:49 procobol-engineer: started; reading dispatch code and guide pages.
+- 2026-12-25 16:10 procobol-engineer: code done (sql.rs logged_off/ended_here, CobolSql.java loggedOff/endedHere, lob.rs FILE CLOSE ALL release check removed as unreachable), point USQ067 (PM: use 067), tests in cases.rs, unspecified_sql.rs, oracle.rs; docs en/zh/ja. Evidence: 10.2 3-1, 3-11, 3-12, Table E-2, 12-6, 12-8; Error Messages ORA-01012. Next: EC2 tests. progress 60 (code+docs written, no test run yet).
 
 ## Result
 

@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0529-openesql-describe
+branch: t0529-openesql-describe
 depends: T0509
 claims: crates/cobaltite-description/src/sql/to_odbc.rs, docs/using/input/openesql.md
 ---
@@ -32,3 +32,4 @@ Done: code checklist of the ledger README; docs en/zh/ja.
 ## Result
 
 ## Notes for others
+- 2026-12-25 16:21 pm: dispatched with T0529 (same to_odbc.rs), same agent and branch, first.

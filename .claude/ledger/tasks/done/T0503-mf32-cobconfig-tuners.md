@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 38
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0503-mf32-tuner-list
 branch: t0503-mf32-tuner-list
 depends: T0243, T0499
@@ -63,3 +63,4 @@ Commit 3d004d31b in t0503-mf32-tuner-list.
 - 2026-12-25 15:46 pm: review returned (1 must-fix): URR044 registered before search finished; isam_open_key_check=TRUE settled by LR-58/80/85 + changes.1.html; same_proc_excl by changes.1.html ~1316, UG p.35, SR1 p.30; long_filenames cite SR1 p.59; evidence README. Doubts: setenv vs set on Windows, isam_block_size p.54 vs p.19. Sent back to author.
 - 2026-12-25 15:55 pm: fix 6fc2299d2 verified; re-review sent.
 - 2026-12-25 15:56 pm: re-review PASS (6fc2299d2); ready-to-merge (batch 264).
+- 2026-12-25 16:20 pm: merged in batch 264 (main c15f90841).

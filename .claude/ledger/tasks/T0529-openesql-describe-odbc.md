@@ -7,9 +7,9 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0529-openesql-describe
+branch: t0529-openesql-describe
 depends: T0510
 claims: crates/cobaltite-interp/src/sql/to_odbc.rs, OpenESQL SQLDA code, docs/using/input/openesql.md
 ---
@@ -27,3 +27,4 @@ Valid OpenESQL programs that DESCRIBE a prepared statement, PREPARE ... INTO, or
 ## Result
 
 ## Notes for others
+- 2026-12-25 16:21 pm: dispatched after batch 264 (main c15f90841).

@@ -6,13 +6,13 @@ priority: high
 size: S
 estimate_h: 2.5
 actual_min: 10
-progress: 70
+progress: 95
 state: running
 worktree: ../koopa-rs-t0473-sqlerrd-point
 branch: t0473-sqlerrd-point
 depends: T0445 (same description/ir sql files)
-updated: 2026-12-25 16:02
-commits: [a626b523a]
+updated: 2026-12-25 16:25
+commits: [a626b523a, 6e641c2a0]
 claims: research first; then SQLERRD(1) sites in runtime/description sql (after T0445 if overlapping)
 ---
 
@@ -35,6 +35,8 @@ From docs/todo.md (todo.md:755), found untagged by the T0448/T0451/T0449 review 
 - 2026-12-25 15:50 procobol-engineer: started code step in koopa-rs-t0473-sqlerrd-point: USQ057 (B) + Db2-wording fix (A).
 
 - 2026-12-25 16:01 procobol-engineer: code+docs written (uncommitted): USQ057 decide in ir sql.rs sqlca_area (reads of SQLERRD 1/2/4/6/variable, writes excluded, also without statements), SqlArea.reserved/reads_reserved + AreasUse.reserved, zeros under unguaranteed in description tell and Java tell; fix A (may_count only Db2) Rust+Java; registry sql.toml, rules tests, cases.rs sqlerrd_reserved_for_future_use_usq057; docs unspecified-behaviour/inventory/evidence sql.md/using sql.md/compat en zh ja. progress 70 = code done, EC2 tests running.
+
+- 2026-12-25 16:24 procobol-engineer: EC2: rules unspecified_sql/unspecified/manual_pages 21+10+3 ok; java unspecified 2/2 (Unspecified.java regenerated); interp --test sql 183/183; java --test sql filtered 9/9 (incl. sqlerrd_reserved_for_future_use_usq057); description+ir lib 54+1 ok; cargo check --workspace --tests: 0 warnings. Commit 6e641c2a0. Oracle suite running.
 
 ## Result
 Research step (2026-12-25, research-agent). Search record: docs/evidence/README.md "SQLERRD(1): Pro*COBOL and Db2 for z/OS (T0473)", commit a626b523a in t0473-sqlerrd1. No product code changed.
@@ -68,6 +70,14 @@ E (Db2, medium). The SQLERRD(1) refusal (description sql.rs:4847) is a plain `wr
 Measurement to propose (procobol engineer, Oracle Free on the box, only if the PM/user accepts Pro*C plus Oracle Free as a `measured` source): build a Pro*C program with the Instant Client precompiler (the same SQLLIB as Pro*COBOL, as the code already relies on for Pro*C 19 8.4.4). Before each statement, set sqlca.sqlerrd[0..5] to -7, then print all six after: SELECT INTO, INSERT, a FETCH, a scroll FETCH LAST, and a failing `SELECT nosuchcol FROM dual` (ORA-00904). Answers: whether SQLLIB writes (1)/(2)/(4)/(6), and the (5) offsets for C.
 
 Not done: code/tests/docs for A-E; zh/ja of the search record (the brief allowed en only).
+
+
+Code step (2026-12-25, procobol-engineer), commit 6e641c2a0 in t0473-sqlerrd-point:
+- B done as USQ057 (unspecified.sql.sqlerrd-reserved, scope SQL, values [zero], unguaranteed only; user decision 12:09). Literal decide("USQ057") in crates/cobaltite-ir/src/sql.rs sqlca_area, before the no-statement early return: a read of SQLERRD(1|2|4|6) or a variable subscript in a Pro*COBOL program (any MODE) is refused at lowering; writes only (Access::Write uses of the same node) and whole-SQLCA moves are not the point. Accepted: SqlArea.reserved (places 1,2,4,6) + reads_reserved -> AreasUse.reserved; description tell() and Java tell() set them to 0 after each statement.
+- A done: may_count (Rust description sql.rs, Java CobolSql mayCount) only without s.oracle and s.open_esql.
+- Tests: cases.rs sqlerrd_reserved_for_future_use_usq057 (interp + Java: 1,2,4,6,variable x MODE ORACLE/ANSI x default/measured; no-statement program; write only; MOVE SQLCA; unguaranteed zeros in ORACLE and ANSI; answered SCROLL FETCH LAST under unguaranteed gives 0, not the Db2 text); rules unspecified_sql sqlerrd_reserved_for_future_use_guid_fc85e714 (3 levels), counts 38/22.
+- Docs en/zh/ja: unspecified-behaviour.md (307 points, USQ 38, table row, paragraph), evidence/sql.md bullet, using/input/sql.md Pro*COBOL row, compatibility README footnote 17 bullet; inventory tsv row.
+- Not done (out of this brief): C (SQLERRD(5) parse offset never set; suggest own task, high), D and E (Db2, medium). Research record a626b523a (docs/evidence/README.md, en only) is still only on branch t0473-sqlerrd1; evidence/sql.md points to it.
 
 ## Notes for others
 - 2026-12-25 11:55 research-agent: needs PM: dispatch code step (A-C HIGH Pro*COBOL; D-E medium Db2), decide whether Pro*C + Oracle Free measurement counts as `measured`; C may be split off as its own task.

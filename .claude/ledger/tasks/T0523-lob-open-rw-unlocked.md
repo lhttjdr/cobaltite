@@ -6,7 +6,7 @@ priority: high
 size: S
 estimate_h: 1.5
 actual_min: 0
-progress: 0
+progress: 60
 state: running
 worktree: ../koopa-rs-t0523-lob-open-copy
 branch: t0523-lob-open-copy
@@ -27,6 +27,7 @@ Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: 
 
 - 2026-12-25 pm: created from T0508 report.
 - 2026-12-25 15:50 procobol-engineer: started in worktree at 78e1c7f0c.
+- 2026-12-25 16:06 procobol-engineer: measured on Oracle Free 23.26.4 (task container, sqlplus): ORA-22292 'cannot open a LOB in read/write mode without a transaction' with no tx, after SAVEPOINT, UPDATE of no row, LOCK TABLE, SET TRANSACTION RO, failed INSERT, DDL, temp-LOB writes; opened after UPDATE of a row or FOR UPDATE (other row too); 22292 before 22293; temp LOB opens RW without tx. Page: Database Error Messages 19 E95938-07 84-11 (10.2 14-43) names ORA-22292 with cause -> documented error, no USQ point. Code: lob.rs opened_without_transaction + documented_by; CobolSql openedWithoutTransaction + documentedBy; tests cases.rs lob_open_read_write_without_transaction, oracle.rs lob_open_read_write_without_transaction_84_11; docs sql.md, compatibility, evidence en/zh/ja. progress 60 (code+docs written, not compiled).
 
 ## Result
 

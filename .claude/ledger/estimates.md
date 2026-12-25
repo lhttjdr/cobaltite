@@ -521,3 +521,10 @@ Retro: review rounds dominate (T0144: 3 rounds). Untested refusals remain the to
 | T0517 | 2 | 6 | 0.05 |
 | T0519 | 1.5 | 29 | 0.32 |
 Retro: the RAW chain went quickly once the page was clear; T0517 was nearly done inside T0516. Running the batch as soon as reviews pass, instead of waiting for a fixed time, unblocked T0518/T0525 about an hour earlier. Disk C 99% (7.8 GB free) is a risk; clean worktrees at once.
+
+### Batch 264 (2026-12-25 16:20, main c15f90841)
+| Task | Est h | Actual min | Factor |
+| --- | --- | --- | --- |
+| T0510 | 3 | 43 | 0.24 |
+| T0503 | 1.5 | 38 | 0.42 |
+Retro: both needed one review return (T0503 registered a point before its search was finished; T0510 refused after execution). Briefs already say "search first" and "nothing runs before a refusal"; the returns were caught in review within 30 min, so no change of process. Pre-assigning USQ codes to parallel branches avoided renumbering at merge.

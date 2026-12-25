@@ -6,7 +6,8 @@ priority: high
 size: S
 estimate_h: 1.5
 actual_min: 0
-progress: 0
+progress: 55
+updated: 2026-12-25 16:16
 state: running
 worktree: ../koopa-rs-t0518-raw-length
 branch: t0518-raw-length
@@ -22,8 +23,11 @@ Source: tasks/T0501-raw-fetch-into-varraw.md (Result, Open). Done: per the code 
 
 ## Time
 
+- 2026-12-25 16:02 → (open) procobol-engineer
+
 ## Log
 
+- 2026-12-25 16:16 procobol-engineer: pages: 10.2 4-18 (Fetching Truncated Values: no error, warning, indicator = length), 4-19 (indicator table), 7-4 (DBMS=V7/V8), 4-6 (RAW fixed-length), Table 4-9 on 4-31. Code: description sql.rs fitted -> fitted_bytes (cut + indicator, refusals shared via cut_refused), set_external_host fewer bytes than fixed RAW/LONG RAW -> USQ070 (literal decide, scope SQL, no values); Java CobolSql fittedBytes/cutRefused/USQ070 same. Tests: cases.rs raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4, raw_shorter_than_a_fixed_raw_usq070, varraw_groups test updated; tests/oracle/rawcut (cbl/args/toml/out), tests/oracle-refused/raw-shorter (+Java list). Registry sql.toml USQ070, unspecified_sql.rs counts 38/22. Docs en/zh/ja: unspecified-behaviour (row, 307/USQ 38, section, inventory counts), inventory.tsv, evidence/sql.md, using/input/sql.md, compatibility. progress 55: code+docs written, not compiled; Unspecified.java regen, tests, oracle run, commit left.
 - 2026-12-25 pm: created from T0501 report.
 
 ## Result

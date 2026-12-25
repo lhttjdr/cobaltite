@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0527-mf32-key-check
+branch: t0527-mf32-key-check
 depends: T0503
 claims: crates/cobaltite-runtime keyed.rs OPEN key check, tests, docs/execution.md
 ---
@@ -30,3 +30,4 @@ Done: code checklist of the ledger README.
 
 ## Notes for others
 - 2026-12-25 15:56 pm: from T0503 re-review (tasks/T0503-*.md): (a) its run test cannot tell isam_open_key_check TRUE from FALSE until this task makes FALSE skip the check: extend it to show both. (b) Under MF:10 on an unknown platform with COBCONFIG set, a set line is refused with the "name the product" message though the missing fact is the platform (configuration.rs): fix the message while here, with a run test.
+- 2026-12-25 16:21 pm: dispatched after batch 264 (main c15f90841).

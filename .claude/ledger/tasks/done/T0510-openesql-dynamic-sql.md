@@ -7,7 +7,7 @@ size: M
 estimate_h: 3
 actual_min: 43
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0510-openesql-dynamic
 branch: t0510-openesql-dynamic
 depends: T0509
@@ -68,3 +68,4 @@ Open: DESCRIBE / PREPARE INTO / USING DESCRIPTOR through ODBC (needs the ODBC ty
 - 2026-12-25 15:43 pm: review returned 2 must-fix (refusal after execution in dynamic_done; EXECUTE vs OPEN connection mismatch). Sent back to author.
 - 2026-12-25 15:54 pm: fix f188df0e7 verified; re-review sent. USQ065 taken here. Assigned USQ066 T0506, USQ067 T0522, USQ068-069 T0523/T0524; T0473 has USQ057.
 - 2026-12-25 15:55 pm: re-review PASS (f188df0e7); ready-to-merge (batch 264).
+- 2026-12-25 16:20 pm: merged in batch 264 (main c15f90841).
