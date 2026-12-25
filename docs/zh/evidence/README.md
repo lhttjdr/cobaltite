@@ -1368,3 +1368,21 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - 打开的命中页面：Visual COBOL 7.0 for Linux and UNIX Readme（amc `support/fixpacks/mfvisualcobol-dised-70-install-readme.html`，以及 `-r7-`）：通过 kterm 用日文做 DISPLAY/ACCEPT，"デフォルトでは SJIS モードが使用されます"，COBTERMOPTS 示例只有 `-km euc` 和 `-km sjis`。Net Express UNIX Option User Guide（amc `manuals/NE/books/UNIX_Option_User_Guide.pdf`）：只讲 Shift JIS 和 EUC；发布时文件名和路径名从 Shift JIS 转换为 EUC。白皮书 059、074 和 086（amc `pdf/products/COBOL/whitepaper/visualcobol/`）：Unicode、UTF-8 和 Shift JIS 区域设置，没有 JIS。Visual COBOL 应用兼容性指南（`VC_compatibility_nxsx_vc8.0.pdf`）、Enterprise Developer 2.2 BKFHFHNAME、9.0 GUID-B9DF8B87、Server Express 5.0 `cyterm.htm`、IDXNAMETYPE（HRFLRHEXFH16）：没有 ISO-2022-JP、JIS 转义或名字中的汉字字节。
   - amc.rocketsoftware.co.jp `support/manuals.asp` 及其 `mf-toc.html` 手册集：37 套都已在 `reference/micro-focus/` 中，已被上面的本地搜索覆盖。
 - Windows 不受影响：在那里文件系统得到的是名字中字符的 UTF-8（cobaltite-runtime 的 `os_name`），其超出 ASCII 的字节不是分隔符，也不含 ESC。
+
+<a id="mf-comp-unpacked-assign-printer-t0597"></a>
+
+## Micro Focus：COMP"UNPACKED" 的字节与 ASSIGN-PRINTER""（T0597，2026-12-26）
+
+`COMP"UNPACKED"` 的字节和 `ASSIGN-PRINTER` 的空值已由 Micro Focus 的页面确定，结论见 [micro-focus.md](micro-focus.md#mf-comp-unpacked-assign-printer)。以下是检索的范围。
+
+- 本地手册（`reference/micro-focus/` 全部各套）：`unpacked` 和 アンパック；`ASSIGN-PRINTER` 及各目录中其语法图的写法；`COMPUTATIONAL-VERSION`（任何 Micro Focus 手册都没有）；文件处理手册中的 `assign to printer`（Server Express 4.0 SP2 的 `fhorgs.htm`：只讲打印机文件）。
+- 有答案的页面：BKCGCGRMDF（Visual COBOL 11.0 日文，T0592 已存）、ldo1742952238637、zwz1742952253654 和 sjz1742952238557（Enterprise Developer 12.0，T0592 已存）、2.3 到 11.0 的 HRLHLHDRMF01、Server Express 4.0 SP2 的 `cgrmdf.htm`、COBOL for UNIX（HP MPE/iX 5.0）的 `compatibility-guide-32.htm` 和 `-102.htm`、各版本的 HRCDRHCDIR1E 和 cyadir、HRCDRHCDIR58。
+- amc.rocketsoftware.co.jp，`manuals/<set>/BKCGCGRMDF.html`（curl，2026-12-26）：ED21/html 为 404；ED22、ED22U2、ED23、ED23U1（`html/`）、ED23U2、VC23U2、ED30、VC30、VC40（`Eclipse/`）为 200，句子相同；已存 ED22、ED23、ED23U1 和 ED30。`manuals/{ED23,ED23U1}/html/HRCDRHCDIR1Z.html`：两者的 COMP 都没有参数。
+- RM/COBOL User's Guide 12（`reference/rm-cobol/`，pdftotext）：附录 C 第 461、462 页，第 10 章第 317 页（COMPUTATIONAL-TYPE、COMPUTATIONAL-VERSION）。
+- WebSearch（2026-12-26）：`"COMP\"UNPACKED\"" Micro Focus RM/COBOL directive` 和 `Visual COBOL RM/COBOL compatibility "unpacked" COMP data format sign byte DIALECT"RM"`：microfocus.com 和 docs.rocketsoftware.com 上的上述页面、`sx20books/cgrmdf.htm`、HP MPE/iX 重印本（`BB243390051.15068/37.htm`）、ACUCOBOL（另一产品）的 supportline 技巧；没有新内容。
+- 浏览器（Playwright MCP，无头 Chromium，2026-12-26）：
+  - Yahoo! JAPAN：`"COMP" "UNPACKED" "DIALECT" RM COBOL`（docs.rocketsoftware.com 上 Visual COBOL 9.0 的 RM DIALECT setting 和不带 DIALECT"RM" 的页面、RM/COBOL 8.0 Language Reference、GnuCOBOL 指南）；`COMP"UNPACKED" RM/COBOL 符号 バイト Visual COBOL`（同一页面和无关结果）；`RM/COBOL COMP 非压缩 十进制 符号字节 Micro Focus`（无结果）；`"ASSIGN-PRINTER" 指令 COBOL`（VC 9.0 的 HRCDRHCDIR1E、VC 6.0 和 ED 2.2 的 HRCDRHCDIR0W、SE 5.0 的 cyadir、Reuze 6.0d 的 rhcdir0w、docs.rocketsoftware.com 的 ASSIGN-PRINTER 页面：都已在 `reference/` 中）。
+  - Bing（`setlang=en`）：`"COMP\"UNPACKED\"" OR "COMP UNPACKED" RM/COBOL site:docs.rocketsoftware.com` 无结果；`Micro Focus RM/COBOL COMP unpacked decimal sign byte 0C 0D DIALECT RM` 为无关页面（Wikipedia "Micro"、Microsoft）。
+  - DuckDuckGo（`html.duckduckgo.com`，`"ASSIGN-PRINTER" "DIALECT" RM empty filename`）：图片验证，未通过。
+  - Google（`"COMP\"UNPACKED\"" RM/COBOL`）：`/sorry/`（HTTP 429），未绕过。
+- 各处都没有找到：Micro Focus 对 `COMP"UNPACKED"` 数据项中 0Ch、0Dh 以外的符号字节或大于 09h 的数字字节怎样处理；`ASSIGN-PRINTER()` 从 SELECT 取得的名称的大小写，以及 `dd_` 映射是否适用于它。

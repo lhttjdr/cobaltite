@@ -586,7 +586,7 @@
 - BS2000：HRCDRHCDIR1K 没有说改变什么；Server Express 4.0 SP2 和 Net Express 5.0 的 lhdsni01（“Siemens BS2000 COBOL Syntax Support”）列出了语法，其余参见 Siemens 的手册。
 - DBCHECK：HRCDRHCDIR2H，“$SET: 最初の行”，英文为 “Initial”（Visual COBOL 12.0 的 lEF4ca4sYyeWktZC6C4gow）。
 - 搜索而没有结果：
-  - 在 `reference/micro-focus` 中除日文以外的所有目录里找 COMP 指令（`"UNPACKED"`、`"PACKED"`）的英文说明：没有，所以 `COMP"UNPACKED"` 仍然拒绝（没有说明其数字和符号的字节），`COMP"PACKED"` 只按日文页面（HRCDRHCDIR1Z：每字节两位数字，有符号时带符号半字节）接受有符号的数据项（无符号数据项没有符号半字节；T0205）；
+  - 在 `reference/micro-focus` 中除日文以外的所有目录里找 COMP 指令（`"UNPACKED"`、`"PACKED"`）的英文说明：没有（`COMP"UNPACKED"` 的数字和符号字节后来按 RM/COBOL 的页面确定：00h 到 09h，符号字节 0Dh 或 0Ch，见[下文](#mf-comp-unpacked-assign-printer)，T0597）；`COMP"PACKED"` 只按日文页面（HRCDRHCDIR1Z：每字节两位数字，有符号时带符号半字节）接受有符号的数据项（无符号数据项没有符号半字节；T0205）；
   - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
   - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
   - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。
@@ -1169,3 +1169,31 @@ Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对
   - HRLHLHPDF205（Enterprise Developer 2.1 英文版、日文页面、HP MPE/iX 5.0 的 language-reference-28）：其指令列表说 ALPHASTART "determines whether valid numeric literals used in the ALPHABET clause can begin with 0 or with 1"，与 SYMBSTART 的概述相同。它举出的是指令页面的两个值，并不拒绝其他值；定义参数的是指令页面。
   - 同一页面："The lowest valid values for numeric literals in the ALPHABET clause are sensitive to the ALPHASTART Compiler directive"；`CLASS` 子句编号的规则（"one (1) through the maximum number of characters"）没有这样的句子，HRCDRHCDIR15 也只说 ALPHABET 子句。所以 `CLASS` 的编号从 1 开始数；T0507 之前 Cobaltite 也按 ALPHASTART 数它们。
 - "window1" 的 AUTOCLOSE：Visual COBOL 11.0 的 BKUIUIWNSYS004 说 `EXIT PROGRAM` 结束窗口子系统，下一条窗口语句再次将其初始化，并重新显示背景屏幕及其内容：有说明，所以和以前一样是 Cobaltite 的限制（`UDI060` 已退役）；只改正了拒绝的文字。
+
+<a id="mf-comp-unpacked-assign-printer"></a>
+
+## Micro Focus：COMP"UNPACKED" 的字节与 ASSIGN-PRINTER 的空值（T0597，2026-12-26）
+
+`COMP"UNPACKED"` 存放的就是 RM/COBOL 12 对 COMP 存放的内容：每字节一位数字，取值 00h 到 09h；有符号的数据项在末尾另加一个符号字节，负为 0Dh，正为 0Ch；无符号的数据项没有符号字节。COMP 页面只给出布局；字节值来自 RM/COBOL 数据类型页面（它说数据类型的行为与 RM/COBOL 相同），以及 Micro Focus 所指版本的 RM/COBOL User's Guide。
+
+- COMP，zms1742952256573（Enterprise Developer 12.0）和 HRCDRHCDIR1Z（日文，带参数的版本为 2.3 Update 2 到 11.0；2.3 Update 1 仍是无参数的 COMP）：`UNPACKED` "specifies display representation of the numeric value, that is, one decimal digit per byte with a trailing sign byte if the data item is signed"；`DISPLAY` 是另一个参数；"DIALECT"RM" sets COMP"UNPACKED" immediately"。
+- RM/COBOL Data Types，ldo1742952238637（Enterprise Developer 12.0）和 BKCGCGRMDF（Enterprise Developer 2.2、2.3、2.3 Update 1、3.0；日文 5.0 到 11.0）："When you compile your programs with the DIALECT"RM" Compiler directive, all data types behave in the same way that they do in RM/COBOL. If you do not compile with the DIALECT directive, you can still preserve RM/COBOL behavior for certain data types by using certain other Compiler directives: COMP, COMP1, COMP2, and COMP-6."
+- 哪个 RM/COBOL：RM/COBOL Syntax Support，zwz1742952253654（12.0）和 HRLHLHDRMF01（Enterprise Developer 2.3 到 11.0，Visual COBOL 2.3 Update 2 到 11.0）：这些语法 "purely for compatibility with version 12 of RM/COBOL"。
+- Compiling RM/COBOL Programs Without DIALECT"RM"，sjz1742952238557（12.0）和 GUID-DE0AF376（日文 8.0、11.0）：RM/COBOL 文件中的数据项不转换时，"directives that define data format may be required, such as COMP"UNPACKED""，可见该指令读取的是 RM/COBOL 的格式。
+- RM/COBOL User's Guide 第二版（版本 12）附录 C，第 461、462 页（`reference/rm-cobol/rm-cobol-12-users-guide.pdf`）：COMP 是 "one binary coded decimal digit per byte"（731.24 为 `07 03 01 02 04`）；"The operational sign occupies a separate byte following the least significant digit. A negative sign is represented by the value 0Dh. A positive sign is normally represented by a value of 0Ch." 第 10 章第 317 页：只有配置关键字 COMPUTATIONAL-VERSION=RMCOBOL2 或 RMCOS 才使正号为 0Bh，默认是 RMCOBOL85。没有任何 Micro Focus 指令或页面提到 COMPUTATIONAL-VERSION，所以 `COMP"UNPACKED"` 的正号是 0Ch。
+- Micro Focus 的旧手册在数字上一致，描述的是 RM/COBOL 2 的旧符号，针对的是把 COMP 变成 DISPLAY 的旧 RM 指令：
+  - COBOL 3.2 的 Compatibility Guide（HP MPE/iX 5.0 重印本，`compatibility-guide-32.htm`，1994）："the RM/COBOL system always sets such bits to the value 0"，`PIC 999 COMP VALUE 123` "is held in three bytes as hexadecimal value 01 02 03"；Micro Focus 以 DISPLAY 存放，即 31 32 33。其 RM 表（`compatibility-guide-102.htm`）："USAGE COMP means unpacked with top nybbles zero"。
+  - Server Express 4.0 SP2 的 Converting RM/COBOL Data Types（`cgrmdf.htm`）：1234 的数字为 00 到 04，符号字节正为 0Bh、负为 0Dh，应转换为带后置分离符号的 DISPLAY。这是 RM/COBOL 2 的约定，版本 12 的 RM 手册称之为 RMCOBOL2。以 RM/COBOL 12 为目标的较新页面优先。
+- 仍未说明：有符号数据项读到其他符号字节（RMCOBOL2 配置的 RM/COBOL 写出的 0Bh）或大于 09h 的字节时得到什么。这对 Micro Focus 是无效数据，仍作为登记的未定点。
+
+带空值的 `ASSIGN-PRINTER` 使没有文件名的 `ASSIGN TO PRINTER` 写入一个文件，其名称就是程序中 SELECT 的文件名。空值在 Object COBOL 4.1、Server Express 1.0 到 5.1、Enterprise Developer 2.1 到 2.3 中写作 `()`，在 Enterprise Developer 和 Visual COBOL 2.3 Update 1 到 12.0 的语法中写作 `""`，而其说明仍写 `ASSIGN-PRINTER()`。
+
+- ASSIGN-PRINTER，sej1742953123279（12.0）和 HRCDRHCDIR1E（日文，2.1 到 11.0）："ASSIGN-PRINTER() results in the same behavior as including the following COBOL statement: select filename-1 assign to printer filename-1 That is, the filename used in your COBOL program is also used as the filename for your output. If the internal filename is too long for your operating system to handle, it is truncated to the maximum length the operating system allows. By default, the filename does not include an extension, but you can specify an extension by using the PRINT-EXT directive." 该指令 "has no effect if you specify a filename as part of the ASSIGN TO PRINTER clause"；`$SET` 任意位置。
+- 各版本的语法图：
+  - `-()-`：Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 和 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0 和 5.1（日文）的 cyadir；Reuze Developer 6.0d 的 rhcdir1e；Enterprise Developer 2.1、2.2、2.2 Update 1 和 2、2.3 的 HRCDRHCDIR1E。
+  - `-""-`：Enterprise Developer 2.3 Update 1 和 2、3.0 到 11.0 以及 Visual COBOL 2.3 Update 2 到 11.0 的 HRCDRHCDIR1E，新增一行 "DIALECT"RM" により ASSIGN-PRINTER"" が設定されます"；12.0 的 sej1742953123279："DIALECT"RM" sets ASSIGN-PRINTER"" immediately"。
+- PRINT-EXT，HRCDRHCDIR58（Visual COBOL 11.0 日文）：只在不带文件名使用 ASSIGN-PRINTER() 时有效。
+- NOASSIGN-PRINTER（默认）：输出送到设备 `LST:`，Object COBOL 4.1 和 Developer Suite 4.2 写 "On DOS, Windows and OS/2"，并加上 "On UNIX it causes the output to be placed in a file called LPT1"；Enterprise Developer 2.3 到 12.0 写 "Windows environments only"。Server Express 1.0 到 5.1 和 Enterprise Developer 2.1、2.2 两句都没有，所以 UNIX 上的默认只有 4.x 的手册说明。
+- 未说明：取自 SELECT 的名称的大小写，以及文件名映射（`dd_`）是否适用于它。这些留给实现处理，没有其他页面回答时拒绝。
+
+检索记录见 [README.md](README.md#mf-comp-unpacked-assign-printer-t0597)。
