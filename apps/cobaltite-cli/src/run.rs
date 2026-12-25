@@ -543,6 +543,10 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         // After what the program wrote (docs/unspecified-behaviour.md, "JSON").
         cobaltite_cli::unspecified::lines(&reached).iter().for_each(|l| eprintln!("{l}"));
     }
+    // What the program asked for of its SQL and did not get, as the traces of SET TRACELEVEL.
+    for what in cobaltite_interp::description::sql::take_warnings() {
+        sink.warning(&format!("warning: {what}"), "not-done", ids::RUN_NOT_DONE, what, |_| serde_json::Value::Null);
+    }
     described.iter().for_each(|d| report_unused(d, &mut sink));
     report_left(local.as_ref(), &mut sink);
     if o.json {

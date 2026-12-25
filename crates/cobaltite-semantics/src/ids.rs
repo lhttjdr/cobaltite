@@ -150,6 +150,7 @@ ids! {
     RUN_INHERITED_DATA = "run.program.inherited-data", "data of a class which cannot be inherited";
     RUN_ASSUMED = "run.rules.assumed", "rules which what the program does depends on, and which are only assumed";
     RUN_UNUSED = "run.input.unused", "what the description of the input has, and the program did not need";
+    RUN_NOT_DONE = "run.sql.not-done", "what an SQL statement asked for beside its result, and was not done, as a trace";
 }
 
 #[cfg(test)]

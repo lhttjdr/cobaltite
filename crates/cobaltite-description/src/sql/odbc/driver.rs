@@ -10,7 +10,7 @@ use odbc_sys::{
     Nullability, ParamType, Pointer, SqlDataType, SqlReturn, StatementAttribute, ULen, NULL_DATA,
 };
 
-use super::{Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnostic, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Raw, Scrolling};
+use super::{Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnostic, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Raw, Scrolling, Waits};
 
 // SQLSetCursorName of ODBC 1.0 and later ("SQLSetCursorName", ODBC 3 reference), which odbc-sys does not
 // declare; the library of the driver manager, which odbc-sys links, has it.
@@ -56,6 +56,8 @@ pub struct Driver {
     /// The connections where a statement ran without autocommit since the last COMMIT or
     /// ROLLBACK, with what the statements said they changed (`Odbc::changes`).
     touched: HashMap<String, Changes>,
+    /// What SET OPTION set of LOGINTIME and QUERYTIME (`Odbc::wait`).
+    waits: Waits,
 }
 
 /// SQL_NO_TOTAL of SQLGetData: the length of what is left is not known.
@@ -128,6 +130,37 @@ fn checked(r: SqlReturn, kind: HandleType, handle: Handle) -> Odbced<Called> {
     }
 }
 
+/// Whether an attribute of SET OPTION (`what`) was taken as it is. "The SET OPTION statement is not supported by all
+/// ODBC drivers" (SET OPTION, zao1742952516965 of Visual COBOL 12.0): an error, or a value which the driver changed
+/// (01S02), is an error of the environment, as the driver of this machine cannot do what the program asks for.
+fn taken_as_asked(r: SqlReturn, kind: HandleType, handle: Handle, what: &str) -> Odbced<()> {
+    match r.0 {
+        0 => Ok(()),
+        other => Err(OdbcError::Environment(not_taken(other, &diagnostics(kind, handle), what))),
+    }
+}
+
+/// Why an attribute of SET OPTION, for which the driver returned `code` with `records`, ends the run ([`taken_as_asked`]).
+fn not_taken(code: i16, records: &[Diagnostic], what: &str) -> String {
+    let why = records.first().map_or(format!("it returned {code}"), |d| format!("SQLSTATE {}, {}", d.state, d.message));
+    format!(
+        "the ODBC driver does not take SET OPTION {what} as it is ({why}): \"The SET OPTION statement is not supported by all ODBC drivers\" (zao1742952516965 of Visual COBOL 12.0)"
+    )
+}
+
+/// The LOGINTIME of a CONNECT without SET OPTION: "The default is 10 seconds" (SET OPTION, zao1742952516965 of Visual COBOL
+/// 12.0).
+const LOGIN_SECONDS: u32 = 10;
+
+/// Whether CONNECT goes on after SQL_ATTR_LOGIN_TIMEOUT, for which the driver returned `code` with `records`: with the
+/// default always, as the program asked for nothing; with the `asked` seconds of SET OPTION only if it was taken.
+fn login_time_set(asked: Option<u32>, code: i16, records: &[Diagnostic]) -> Odbced<()> {
+    match asked {
+        Some(seconds) if code != 0 => Err(OdbcError::Environment(not_taken(code, records, &format!("LOGINTIME {seconds}, SQL_ATTR_LOGIN_TIMEOUT")))),
+        _ => Ok(()),
+    }
+}
+
 /// A NUL-terminated copy, whose length ODBC takes as SQL_NTS.
 fn text(t: &str) -> Vec<u8> {
     let mut v = t.as_bytes().to_vec();
@@ -151,7 +184,7 @@ impl Driver {
                 return Err("the driver manager of ODBC does not take ODBC 3".into());
             }
         }
-        Ok(Driver { environment, server, connections: HashMap::new(), current: None, cursors: HashMap::new(), prepared: HashMap::new(), autocommits: HashSet::new(), touched: HashMap::new() })
+        Ok(Driver { environment, server, connections: HashMap::new(), current: None, cursors: HashMap::new(), prepared: HashMap::new(), autocommits: HashSet::new(), touched: HashMap::new(), waits: Waits::default() })
     }
 
     /// A statement handle of the current connection.
@@ -165,6 +198,16 @@ impl Driver {
             return Err(OdbcError::Driver(diagnostics(HandleType::Dbc, dbc.as_handle())));
         }
         Ok((handle.as_hstmt(), name))
+    }
+
+    /// Sets the QUERYTIME of SET OPTION on a statement handle: SQL_ATTR_QUERY_TIMEOUT, the seconds to wait for the
+    /// statement to execute, 0 for no limit (SQLSetStmtAttr, ODBC 3 reference), an integer attribute passed as the
+    /// pointer. Nothing when the program set none.
+    fn waits_for(&self, statement: HStmt) -> Odbced<()> {
+        let Some(seconds) = self.waits.query else { return Ok(()) };
+        // SAFETY: a statement handle; the value is an integer passed as the pointer.
+        let r = unsafe { odbc_sys::SQLSetStmtAttr(statement, StatementAttribute::QueryTimeout, seconds as usize as Pointer, 0) };
+        taken_as_asked(r, HandleType::Stmt, statement.as_handle(), &format!("QUERYTIME {seconds}, SQL_ATTR_QUERY_TIMEOUT"))
     }
 
     /// A statement ran at this connection: without autocommit it may have changed something.
@@ -313,6 +356,10 @@ impl Driver {
             // SAFETY: the handle which `statement` gave.
             let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
         };
+        if let Err(e) = self.waits_for(statement) {
+            free();
+            return Err(e);
+        }
         let how = how.cloned().unwrap_or_default();
         // SQL_ATTR_CURSOR_SENSITIVITY with SQL_INSENSITIVE (1) or SQL_SENSITIVE (2); SQL_ATTR_CURSOR_TYPE
         // with SQL_CURSOR_KEYSET_DRIVEN (1), SQL_CURSOR_DYNAMIC (2) or SQL_CURSOR_STATIC (3);
@@ -502,6 +549,10 @@ impl Driver {
 }
 
 impl Odbc for Driver {
+    fn wait(&mut self, waits: Waits) {
+        self.waits = waits;
+    }
+
     fn connect(&mut self, name: &str, connection: &str, autocommit: bool) -> Odbced<(String, Called)> {
         let mut handle = Handle::null();
         // SAFETY: a connection handle of the environment, kept until it is disconnected.
@@ -510,6 +561,16 @@ impl Odbc for Driver {
             return Err(OdbcError::Driver(diagnostics(HandleType::Env, self.environment)));
         }
         let dbc = handle.as_hdbc();
+        // The LOGINTIME of SET OPTION, or its default: SQL_ATTR_LOGIN_TIMEOUT, set before the connection is made
+        // (SQLSetConnectAttr, ODBC 3 reference), an integer attribute passed as the pointer.
+        let asked = self.waits.login;
+        // SAFETY: a new connection handle; the value is an integer passed as the pointer.
+        let r = unsafe { odbc_sys::SQLSetConnectAttr(dbc, ConnectionAttribute::LOGIN_TIMEOUT, asked.unwrap_or(LOGIN_SECONDS) as usize as Pointer, 0) };
+        if let Err(e) = login_time_set(asked, r.0, &diagnostics(HandleType::Dbc, handle)) {
+            // SAFETY: not connected; the handle is not used again.
+            let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Dbc, handle) };
+            return Err(e);
+        }
         let input = text(connection);
         let mut output = vec![0u8; 4096];
         let mut length = 0i16;
@@ -713,6 +774,9 @@ impl Odbc for Driver {
             let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
             Err(e)
         };
+        if let Err(e) = self.waits_for(statement) {
+            return failed(e);
+        }
         let t = self::text(text);
         // SAFETY: the text is NUL-terminated.
         let r = unsafe { odbc_sys::SQLPrepare(statement, t.as_ptr(), NTS) };
@@ -744,6 +808,8 @@ impl Odbc for Driver {
             return Err(OdbcError::Refused(format!("the statement {name} is not prepared")));
         };
         let (statement, connection) = (p.statement, p.connection.clone());
+        // QUERYTIME may be another than at PREPARE.
+        self.waits_for(statement)?;
         // The parameters of the last EXECUTE are not those of this one.
         // SAFETY: a prepared statement.
         let _ = unsafe { odbc_sys::SQLFreeStmt(statement, FreeStmtOption::ResetParams) };
@@ -911,5 +977,30 @@ mod tests {
         assert_eq!(got_bytes(1, NO_TOTAL, &buffer), Ok((8, true)));
         assert!(got_bytes(0, NO_TOTAL, &buffer).unwrap_err().contains("for a binary column"));
         assert!(got_bytes(0, -7, &buffer).unwrap_err().contains("the length -7"));
+    }
+
+    /// A driver which does not take LOGINTIME or QUERYTIME of SET OPTION, or takes another value (01S02), is an error of the
+    /// environment, as "The SET OPTION statement is not supported by all ODBC drivers" (zao1742952516965 of Visual COBOL 12.0).
+    /// psqlODBC takes both, so it is pinned here. The default of LOGINTIME, 10 seconds, which no program asked for, does not stop
+    /// CONNECT where the driver does not take it.
+    #[test]
+    fn set_option_not_taken_by_the_driver_zao1742952516965() {
+        let record = |state: &str| Diagnostic { state: state.into(), native: 0, message: "No".into() };
+        let then = "): \"The SET OPTION statement is not supported by all ODBC drivers\" (zao1742952516965 of Visual COBOL 12.0)";
+        let what = "QUERYTIME 5, SQL_ATTR_QUERY_TIMEOUT";
+        for (code, records, why) in [(-1, vec![record("HYC00")], "SQLSTATE HYC00, No"), (1, vec![record("01S02")], "SQLSTATE 01S02, No"), (-2, Vec::new(), "it returned -2")] {
+            assert_eq!(not_taken(code, &records, what), format!("the ODBC driver does not take SET OPTION {what} as it is ({why}{then}"));
+        }
+        assert_eq!(LOGIN_SECONDS, 10);
+        for (code, records) in [(0, Vec::new()), (-1, vec![record("HYC00")]), (1, vec![record("01S02")])] {
+            assert!(matches!(login_time_set(None, code, &records), Ok(())), "{code}");
+        }
+        assert!(matches!(login_time_set(Some(5), 0, &[]), Ok(())));
+        for (code, state) in [(-1, "HYC00"), (1, "01S02")] {
+            match login_time_set(Some(5), code, &[record(state)]) {
+                Err(OdbcError::Environment(why)) => assert_eq!(why, format!("the ODBC driver does not take SET OPTION LOGINTIME 5, SQL_ATTR_LOGIN_TIMEOUT as it is (SQLSTATE {state}, No{then}")),
+                other => panic!("{other:?}"),
+            }
+        }
     }
 }

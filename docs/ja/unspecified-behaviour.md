@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。362 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 61、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。366 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 65、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -489,6 +489,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
 | `USQ077` | `unspecified.sql.closed-cursor-statement` | unknown | SQL | refuse, unguaranteed |
 | `USQ078` | `unspecified.sql.varraw-rest` | unknown | SQL | refuse |
+| `USQ079` | `unspecified.sql.openesql-driver-option-choice` | unknown | MF | refuse, unguaranteed |
 | `USQ081` | `unspecified.sql.openesql-cut-indicator` | unknown | MF | refuse |
 | `USQ082` | `unspecified.sql.openesql-cut-characters` | unknown | MF | refuse |
 | `USQ083` | `unspecified.sql.openesql-cut-message` | unknown | MF | refuse |
@@ -499,6 +500,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ088` | `unspecified.sql.openesql-comp-1-out-of-range` | unknown | MF | refuse |
 | `USQ089` | `unspecified.sql.openesql-fetch-tables-fewer-rows` | unknown | MF | refuse |
 | `USQ090` | `unspecified.sql.openesql-open-host-tables` | unknown | MF | refuse |
+| `USQ091` | `unspecified.sql.openesql-set-host-option` | unknown | MF | refuse |
+| `USQ092` | `unspecified.sql.openesql-get-diagnostics` | unknown | MF | refuse |
+| `USQ094` | `unspecified.sql.openesql-diagnostics-message` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -671,7 +675,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）と `USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）も同じです。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（台帳 T0545、OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）、`USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（台帳 T0624、OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（台帳 T0624、正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -808,6 +812,15 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`set_connection_to_no_connection_of_openesql_yfj1742952516683`（crates/cobaltite-rules）、`set_connection_through_odbc_yfj1742952516683`（crates/cobaltite-interp/tests/sql、PostgreSQL で、CONNECT の前とあと、両方のレベルで）。
 - 調査記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
+`USQ079`（台帳 T0545）：ODBC 経由の OpenESQL の `SCROLL` や `OPTIMISTIC` が、ドライバーのどのオプションを選ぶか。`SCROLL` は「selects a scroll option, other than FORWARD, that is supported by the driver」、`OPTIMISTIC` は「selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver」です（DECLARE CURSOR、Visual COBOL 12.0 の vrs1742952484075）。ドライバーが複数を持つとき、どれかを述べるページはありません。
+
+- `OPEN` で出会います：DECLARE CURSOR の `SCROLL` や `OPTIMISTIC`、`RO_CURSOR=SCROLL`、`UPD_CURSOR=SCROLL`、`UPD_CONCURRENCY=OPTIMISTIC`。psqlODBC には `KEYSET` と `STATIC` があるので `SCROLL` は出会い、`OPTCC` しかないので `OPTIMISTIC` は出会いません。
+- 既定：問い合わせの実行前に拒否します。`measured`：Micro Focus には実測してよい情報源がない（スコープ `MF`）ので拒否します。
+- `unguaranteed`：値は `first-supported` で、この点の警告を付けます。`KEYSET`、`STATIC`、`DYNAMIC` のうちドライバーが持つ最初のもの、`OPTCC` は `OPTCCVAL` より先です。
+- この点ではないもの：ドライバーが一つだけ持つときはそれを取り、一つも持たないときはどのレベルでも拒否します。
+- テスト：`scrollable_cursors_through_odbc_wyi1742952484157`（crates/cobaltite-interp/tests/sql、PostgreSQL で、`SCROLL` を既定、`measured`、`unguaranteed` で）、`scroll_and_optimistic_options_through_odbc_vrs1742952484075`（crates/cobaltite-description、両方の選択）、`option_of_the_driver_of_openesql_vrs1742952484075`（crates/cobaltite-rules）。
+- 検索の記録は [evidence.md](evidence/sql.md#openesql-cursor-options-t0539) にあります。
+
 `USQ076`：Pro*COBOL のプログラムが SQLERRD(5)（解析エラーのオフセット）を参照し、その値をガイドが決めていない場合です。ガイドはオフセットを "the SQL statement" の中で数え、解析エラーのない文の後は 0 とします（Programmer's Guide 19、8.3.3.4 "Parse Error Offset"、p. 8-7 と 8-8）。これで決まるところでは Cobaltite が SQLERRD(5) を設定し、次の 3 つの場合にこの点を判断します。拒否のときは、その文の後の SQLERRD(5) は不明です。プログラムは続行し、それを参照するところで終わります。SQLCA 全体を通して参照する場合（MOVE SQLCA の後にそのコピーを参照）も同じです。コンパイルしたプログラムはそれを区別できないため、SQLERRD(5) か SQLCA を参照するなら、その文で終わります。3 つの場合：
 
 - Oracle が解析するとガイドが書いていない文："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2、8-20）と、`USQ028` のその他の文（CLOSE、DESCRIBE、LOB の文など）。そのとき Oracle または SQLLIB が SQLERRD(5) を設定するかは分かりません。
@@ -905,6 +918,34 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 出会った所で、テーブルが何かを受け取る前に拒否します。入力の記述の `OPEN` の行からのとき、ODBC 経由で行の終わりやドライバーのエラーによるときです。記述の答えはその `sqlcode` で示し、そのときは必須です。
 - 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
 - テスト：`cursors_of_open_esql`（インタープリターと Java）、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`（ODBC 経由で PostgreSQL）（crates/cobaltite-interp/tests/sql/cases.rs、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 検索記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
+
+`USQ091`（台帳 T0624）：OpenESQL の `SET :h = OPTION ...`。ページは `OPTION` をオプションと値を付けて描き、`set :myhostvar option date EUR` を例としますが、何を返すかを述べるのは `CURRENT CONNECTION` と `CURRENT DATABASE` だけです（SET host_variable、Visual COBOL 12.0 の dvh1742952516867）。ホスト変数が何を受け取るか、オプションが設定されるかは書いていません。
+
+- ODBC 経由のデータベースで、接続があってもなくても出会い、ホスト変数が何かを受け取る前に拒否します。記述の答えを使うときは、その答えが示します。
+- 値なし：`measured` には情報源がありません（範囲 `MF`）。`unguaranteed` にはあえて選択を置きません。ホスト変数の値は作りごとになり、オプションが設定されるかどうかはあとの文の日付と時刻の読み方を決めますが、近いことを述べるページもないためです。
+- テスト：`set_host_variable_to_option_through_odbc_dvh1742952516867`（crates/cobaltite-interp/tests/sql）、`set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265`（crates/cobaltite-rules）。
+- 検索記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
+
+`USQ092`（台帳 T0624）：OpenESQL の `GET DIAGNOSTICS` が、ページの書いていないところで何を返すか（Visual COBOL 12.0 の ykl1742952515265）。ページが定めるものは実行します（[openesql.md](using/input/openesql.md#odbc-を通して動くもの)）。この点はその残りです：
+
+- その前に文がないとき。
+- エラーで終わった文、`INSERT`、`UPDATE`、`DELETE`、`FETCH` 以外の文、結果セットが破棄された文のあとの `ROW_COUNT`。
+- SQLCODE が 0 でもドライバーのレコードのものでもない文（OpenESQL 自身のエラー、切り詰めた値、行なし）のレコード。`ERRORMAP` があっても同じです。`ERRORMAP` が変えるのはドライバーのレコードです（"also applies to GET DIAGNOSTICS statements"、SQL Error Mapping、rzl1742952189757）。
+- 存在しないレコード。
+- 前の文が `NOT FOUND`、エラー、警告で終わったときの、`GET DIAGNOSTICS` のあとの `WHENEVER`：`GET DIAGNOSTICS` はその SQLCODE を残し、`WHENEVER` が再びそれに従うかをどのページも述べていません（11.0 の HRDBRHESQL12）。どちらにしても成り立たないほかの条件の `WHENEVER` と、`CONTINUE` はこの点に出会いません。
+
+`WHENEVER` はそのあとですが、ほかはすべてホスト変数が何かを受け取る前に拒否します。
+
+- 値なし：`measured` には情報源がありません（範囲 `MF`）。`unguaranteed` にはあえて選択を置きません。`ROW_COUNT`、`NUMBER`、SQLCODE、SQLSTATE はプログラムが判断に使うもので、作りごとの値は気づかれないまま誤った道に進ませます。`WHENEVER` が再び働くかどうかは、どの段落が動くかを決めます。
+- テスト：`whenever_after_get_diagnostics_hrdbrhesql12`（crates/cobaltite-description）、`get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`、`get_diagnostics_through_odbc_ykl1742952515265`（crates/cobaltite-interp/tests/sql、2 つ目は PostgreSQL を使用）、`set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265`（crates/cobaltite-rules）。
+- 検索記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
+
+`USQ094`（台帳 T0624）：正常に終わった文のあとの、OpenESQL の `GET DIAGNOSTICS` の `MESSAGE_TEXT`。"In most cases when a statement executes successfully, only one record is generated" とあり、ページの例は各レコードのメッセージを表示しますが、その 1 つのメッセージが何かを述べるページはありません（Visual COBOL 12.0 の ykl1742952515265）。
+
+- 既定：ホスト変数が何かを受け取る前に拒否します。`measured` には情報源がありません（範囲 `MF`）。
+- `unguaranteed`：警告を出して `spaces`（空白）。正常に終わった文のあと、ドライバーはレコードを返さず、メッセージもありません。メッセージを消すエラー マップも空白にします（rzl1742952189757）。ページの例のループが動きます。
+- テスト：`get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`（crates/cobaltite-interp/tests/sql）、`message_of_get_diagnostics_after_success_ykl1742952515265`（crates/cobaltite-rules）。
 - 検索記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
 `USQ090`（台帳 T0580）：OpenESQL の `OPEN` の `USING` にあるホスト テーブル。ホスト配列は `INSERT`、`UPDATE`、`DELETE` の入力、`SELECT` と `FETCH` の `INTO`、そして「CALL、EXECUTE、INSERT、または UPDATE の複数操作」のためのものです（ホスト配列、Visual COBOL 11.0 の BKDBDBHOSTU002）。`OPEN` には `FOR` がなく、そのページは `USING` のテーブルが何をするかを書いていません（12.0 の xth1742952515813、11.0 の HRDBRHESQL0L）。
@@ -1009,10 +1050,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 585 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 589 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、95 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行）です。
-- 分類は第一の見立てです：`undefined` 50、`unspecified` 7、`unknown` 528。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、99 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行）です。
+- 分類は第一の見立てです：`undefined` 50、`unspecified` 7、`unknown` 532。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |

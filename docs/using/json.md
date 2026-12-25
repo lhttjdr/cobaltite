@@ -196,6 +196,7 @@ not by the text.
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
 | `run.input.unused` | what the description of the input has, and the program did not need |
+| `run.sql.not-done` | what an SQL statement asked for beside its result, and was not done, as a trace |
 
 ## Behaviour no manual settles
 
@@ -284,7 +285,9 @@ These are the same with and without `--json`. `--json` with another command than
 - `diagnostics`: those of reading the sources, as check gives them, and `not-executable` for what
   the sources have which cannot be executed. Then, as `info` without a position: `assumed` for the
   rules which what the program does depends on and which are only assumed, `unused` for what the
-  description of the input has and the program did not need.
+  description of the input has and the program did not need; and, as `warning` without a position,
+  `not-done` for what an SQL statement asked for beside its result and was not done, as the trace of
+  `SET TRACELEVEL` of OpenESQL.
 - `end`: how the run ended.
 
 | `end` | What happened | `exit` |

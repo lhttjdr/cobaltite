@@ -192,6 +192,7 @@
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
+| `run.sql.not-done` | SQL 文が結果のほかに求め、行わなかったもの。トレースなど |
 
 ## マニュアルが定めていない動作
 
@@ -272,6 +273,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
   - ソースを読むときの診断。check と同じです。
   - `not-executable`：ソースにある、実行できないもの。
   - そのあとに位置のない `info`：`assumed` はプログラムの動作が仮定にすぎない規則に依存すること、`unused` は入力の記述にあってプログラムが使わなかったもの。
+  - 位置のない `warning`：`not-done` は SQL 文が結果のほかに求め、行わなかったもの。OpenESQL の `SET TRACELEVEL` のトレースなど。
 - `end`：実行の終わり方。
 
 | `end` | 何が起きたか | `exit` |

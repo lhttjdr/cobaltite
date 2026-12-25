@@ -255,6 +255,17 @@ pub struct Session<P = ()> {
     /// The levels of behaviour no manual settles of the last statement which went through ODBC
     /// ([`Sql::unspecified`]), for the end of the run ([`Session::odbc_ends`]).
     odbc_levels: Vec<(String, String)>,
+    /// What SET OPTION set of LOGINTIME and QUERYTIME, also before the first CONNECT.
+    odbc_waits: odbc::Waits,
+    /// The names of the connections as CONNECT wrote them, by the names of [`odbc::Odbc`].
+    odbc_names: HashMap<String, String>,
+    /// The diagnostic records which the driver gave to the statement which is executed.
+    odbc_records: Vec<odbc::Diagnostic>,
+    /// What GET DIAGNOSTICS gives: of the last statement through ODBC but GET DIAGNOSTICS itself.
+    odbc_diagnosed: Option<to_odbc::Diagnosed>,
+    /// After GET DIAGNOSTICS, which leaves the SQLCODE of the statement before it: why it is not known whether WHENEVER acts
+    /// again on what that statement met ([`Session::outcome`]).
+    odbc_kept: Option<String>,
     /// With it: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text.
     current_rows: HashMap<(usize, String), String>,
     /// OpenESQL: what SET AUTOCOMMIT set last, by the database (`None` for the default one), instead of what
@@ -313,6 +324,11 @@ impl<P> Default for Session<P> {
             database: None,
             odbc: None,
             odbc_levels: Vec::new(),
+            odbc_waits: odbc::Waits::default(),
+            odbc_names: HashMap::new(),
+            odbc_records: Vec::new(),
+            odbc_diagnosed: None,
+            odbc_kept: None,
             current_rows: HashMap::new(),
             autocommit: HashMap::new(),
             begun: std::collections::HashSet::new(),
@@ -503,11 +519,33 @@ impl<P> Session<P> {
 
     /// The same, and why that is not known if it is not.
     pub fn ended_if_known(&self, outcome: SqlOutcome) -> Result<bool, String> {
-        match &self.unknown {
+        let ended = self.ended(outcome);
+        match self.unknown.as_ref().or(self.odbc_kept.as_ref().filter(|_| ended)) {
             Some(why) => Err(format!("WHENEVER looks at how the last SQL statement ended, which is not known, as it is {why}")),
-            None => Ok(self.ended(outcome)),
+            None => Ok(ended),
         }
     }
+}
+
+thread_local! {
+    /// What the run warns of besides the points of behaviour no manual settles, each once.
+    static WARNINGS: std::cell::RefCell<Vec<&'static str>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Tells of `what` at the end of the run, once however often it is given ([`take_warnings`]).
+fn warn(what: &'static str) {
+    WARNINGS.with(|w| {
+        let mut w = w.borrow_mut();
+        if !w.contains(&what) {
+            w.push(what);
+        }
+    });
+}
+
+/// The warnings of the SQL statements which this thread executed since this was last called: `run`, and a compiled program,
+/// tell them after the program.
+pub fn take_warnings() -> Vec<&'static str> {
+    WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()))
 }
 
 /// The answers which were never given, as what of the description was not used. `given` tells
@@ -2188,6 +2226,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     fn sql(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        // GET DIAGNOSTICS through ODBC tells of the statement before it, and "has no effect on the SQLCA or SQLSTATE,
+        // SQLCODE" (ykl1742952515265 of Visual COBOL 12.0), so it ends apart; another statement replaces what it tells.
+        let through_odbc = s.open_esql.is_some() && self.description.database.as_ref().is_some_and(|d| d.server.is_odbc());
+        if through_odbc {
+            if matches!(s.action, SqlAction::Execute) && to_odbc::is_diagnostics(&s.text) {
+                return self.odbc_diagnostics(s);
+            }
+            self.session.odbc_diagnosed = None;
+            self.session.odbc_kept = None;
+            self.session.odbc_records.clear();
+        }
         // What only changes a descriptor of ANSI dynamic SQL, or a handle of Pro*COBOL, does not
         // ask the database.
         let local = match s.action {
@@ -2490,6 +2539,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let (Some((d, is_bind)), true) = (&s.describes_oracle, code >= 0) {
             self.oracle_describe(s, d, *is_bind, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
+        }
+        if through_odbc {
+            self.odbc_diagnosed(s, what, &result)?;
         }
         // What the program gets, and WHENEVER goes by, is what the error map makes of it.
         self.map_errors(s, &mut result.ending)?;
@@ -2979,8 +3031,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.program.cursor.expect("the statement is for a cursor")
     }
 
-    /// The text of a prepared statement, with the codes of its characters and why the bytes of
-    /// some of them are not known.
     /// Whether the statement `name` is not prepared while OpenESQL has no connection to the database through
     /// ODBC: -19701 is for "attempting to execute an Embedded SQL statement before a CONNECT has executed
     /// successfully, or after all connections have been disconnected" (SQLCODE Values, hqm1742952528237 of
@@ -2991,6 +3041,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             && !self.session.prepared.contains_key(&(self.program.source, name.to_string()))
     }
 
+    /// The text of a prepared statement, with the codes of its characters and why the bytes of
+    /// some of them are not known.
     fn prepared(&self, name: &str) -> Done<(String, Codes, Option<String>)> {
         match self.session.prepared.get(&(self.program.source, name.to_string())) {
             Some(text) => Ok(text.clone()),

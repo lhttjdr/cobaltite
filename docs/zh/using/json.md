@@ -192,6 +192,7 @@
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
+| `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 
 ## 手册没有确定的行为
 
@@ -271,7 +272,8 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - `diagnostics`：
   - 读取源程序时的诊断，与 check 相同；
   - `not-executable`：源程序里无法执行的内容；
-  - 之后是没有位置的 `info`：`assumed` 指程序的行为依赖于只是假定的规则，`unused` 指输入描述里有、但程序没用到的内容。
+  - 之后是没有位置的 `info`：`assumed` 指程序的行为依赖于只是假定的规则，`unused` 指输入描述里有、但程序没用到的内容；
+  - 没有位置的 `warning`：`not-done` 指 SQL 语句在结果之外要求、但没有执行的内容，如 OpenESQL 的 `SET TRACELEVEL` 的跟踪。
 - `end`：运行如何结束。
 
 | `end` | 发生了什么 | `exit` |

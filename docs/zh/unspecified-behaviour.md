@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 362 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 61、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 366 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 65、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -489,6 +489,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
 | `USQ077` | `unspecified.sql.closed-cursor-statement` | unknown | SQL | refuse, unguaranteed |
 | `USQ078` | `unspecified.sql.varraw-rest` | unknown | SQL | refuse |
+| `USQ079` | `unspecified.sql.openesql-driver-option-choice` | unknown | MF | refuse, unguaranteed |
 | `USQ081` | `unspecified.sql.openesql-cut-indicator` | unknown | MF | refuse |
 | `USQ082` | `unspecified.sql.openesql-cut-characters` | unknown | MF | refuse |
 | `USQ083` | `unspecified.sql.openesql-cut-message` | unknown | MF | refuse |
@@ -499,6 +500,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ088` | `unspecified.sql.openesql-comp-1-out-of-range` | unknown | MF | refuse |
 | `USQ089` | `unspecified.sql.openesql-fetch-tables-fewer-rows` | unknown | MF | refuse |
 | `USQ090` | `unspecified.sql.openesql-open-host-tables` | unknown | MF | refuse |
+| `USQ091` | `unspecified.sql.openesql-set-host-option` | unknown | MF | refuse |
+| `USQ092` | `unspecified.sql.openesql-get-diagnostics` | unknown | MF | refuse |
+| `USQ094` | `unspecified.sql.openesql-diagnostics-message` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -671,7 +675,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）以及 `USQ072`（台账 T0511，SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（台账 T0529，经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（台账 T0532，Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。`USQ070`（台账 T0518，比定长 RAW 宿主变量短的 RAW）和 `USQ078`（台账 T0541，VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（台账 T0512，经 ODBC 的 OpenESQL）、`USQ089`（台账 T0576，OpenESQL 放进宿主表的 FETCH）和 `USQ090`（台账 T0580，OpenESQL 的 OPEN 的 USING 中的宿主表）也没有。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）以及 `USQ072`（台账 T0511，SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（台账 T0529，经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（台账 T0532，Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（台账 T0545，OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。`USQ070`（台账 T0518，比定长 RAW 宿主变量短的 RAW）和 `USQ078`（台账 T0541，VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（台账 T0512，经 ODBC 的 OpenESQL）、`USQ089`（台账 T0576，OpenESQL 放进宿主表的 FETCH）、`USQ090`（台账 T0580，OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（台账 T0624，OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（台账 T0624，正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -808,6 +812,15 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`set_connection_to_no_connection_of_openesql_yfj1742952516683`（crates/cobaltite-rules）、`set_connection_through_odbc_yfj1742952516683`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：在任何 CONNECT 之前和之后，两个级别）。
 - 搜索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
+`USQ079`（台账 T0545）：经 ODBC 的 OpenESQL 的 `SCROLL` 或 `OPTIMISTIC` 选择驱动程序的哪一个选项。`SCROLL` “selects a scroll option, other than FORWARD, that is supported by the driver”，`OPTIMISTIC` “selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver”（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。驱动程序支持多个时，没有页面说明选哪一个。
+
+- 在 `OPEN` 时遇到：DECLARE CURSOR 的 `SCROLL` 或 `OPTIMISTIC`、`RO_CURSOR=SCROLL`、`UPD_CURSOR=SCROLL` 或 `UPD_CONCURRENCY=OPTIMISTIC`。psqlODBC 有 `KEYSET` 和 `STATIC`，所以 `SCROLL` 会遇到；它只有 `OPTCC`，所以 `OPTIMISTIC` 不会。
+- 默认：在查询执行之前拒绝。`measured`：Micro Focus 没有可以实测的来源（作用域 `MF`），因此拒绝。
+- `unguaranteed`：值为 `first-supported`，并给出该点的警告：取驱动程序支持的 `KEYSET`、`STATIC`、`DYNAMIC` 中的第一个，`OPTCC` 先于 `OPTCCVAL`。
+- 不属于该点：驱动程序只支持其中一个时采用它；一个也不支持时，每个级别都拒绝。
+- 测试：`scrollable_cursors_through_odbc_wyi1742952484157`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：`SCROLL`，默认、`measured` 和 `unguaranteed`）、`scroll_and_optimistic_options_through_odbc_vrs1742952484075`（crates/cobaltite-description：两者的选择）、`option_of_the_driver_of_openesql_vrs1742952484075`（crates/cobaltite-rules）。
+- 检索记录见 [evidence.md](evidence/sql.md#openesql-cursor-options-t0539)。
+
 `USQ076`：Pro*COBOL 程序查看 SQLERRD(5)（解析错误的偏移），而手册没有确定其中的值。手册在 "the SQL statement" 中计算偏移，并规定没有解析错误的语句之后为 0（Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8）。凡是这能确定的地方，Cobaltite 都设置 SQLERRD(5)；以下三种情况判定该点。拒绝时，该语句之后 SQLERRD(5) 的值未知：程序继续执行，在查看它的地方结束，也包括通过整个 SQLCA 查看（MOVE SQLCA 之后查看副本）；编译后的程序无法单独区分它，若查看 SQLERRD(5) 或 SQLCA，则在该语句处结束。三种情况：
 
 - 手册没有说 Oracle 会解析的语句："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2，8-20），以及 `USQ028` 的其他语句（CLOSE、DESCRIBE、LOB 语句等）。这时 Oracle 或 SQLLIB 是否设置 SQLERRD(5) 不得而知。
@@ -904,6 +917,34 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 在遇到的地方、在表得到任何值之前拒绝：来自输入描述中 `OPEN` 的行时，以及经 ODBC 时行已取完或驱动程序出错时。描述中的回答用它的 `sqlcode` 给出，这时也必须给出。
 - 没有值：`measured` 没有来源（范围 `MF`），`unguaranteed` 没有选择，所以每个级别都拒绝。
 - 测试：`cursors_of_open_esql`（解释器和 Java），`fetch_into_host_tables_through_odbc_hrdbrhesql0i`（经 ODBC 连接 PostgreSQL）（crates/cobaltite-interp/tests/sql/cases.rs，默认级别和 `unguaranteed`）；`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
+
+`USQ091`（台账 T0624）：OpenESQL 的 `SET :h = OPTION ...`。页面画出了带选项和值的 `OPTION`，例如 `set :myhostvar option date EUR`，但只说明了 `CURRENT CONNECTION` 和 `CURRENT DATABASE` 给出什么（SET host_variable，Visual COBOL 12.0 的 dvh1742952516867）。宿主变量得到什么、选项是否被设置，都没有说明。
+
+- 经 ODBC 连接数据库时遇到，不论有没有连接；在宿主变量得到任何内容之前拒绝。用描述中的回答时，由该回答给出。
+- 没有值：`measured` 没有来源（范围 `MF`）。`unguaranteed` 有意不设选择：宿主变量的值只能是编造的，而选项是否被设置决定之后各语句的日期和时间如何读取，没有页面写有相近的内容。
+- 测试：`set_host_variable_to_option_through_odbc_dvh1742952516867`（crates/cobaltite-interp/tests/sql），`set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265`（crates/cobaltite-rules）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
+
+`USQ092`（台账 T0624）：OpenESQL 的 `GET DIAGNOSTICS` 在其页面没有说明之处给出什么（Visual COBOL 12.0 的 ykl1742952515265）。页面规定的部分可以运行（[openesql.md](using/input/openesql.md#通过-odbc-运行的内容)），该点是其余部分：
+
+- 之前没有语句；
+- 以错误结束的语句、`INSERT`、`UPDATE`、`DELETE`、`FETCH` 以外的语句，或结果集被丢弃的语句之后的 `ROW_COUNT`；
+- SQLCODE 既不是 0 也不是驱动程序某条记录的 SQLCODE 的语句（OpenESQL 自身的错误、被截断的值、没有行）的记录，带 `ERRORMAP` 时也一样：它映射的是驱动程序的记录（"also applies to GET DIAGNOSTICS statements"，SQL Error Mapping，rzl1742952189757）；
+- 不存在的记录；
+- 之前的语句以 `NOT FOUND`、错误或警告结束时，`GET DIAGNOSTICS` 之后的 `WHENEVER`：`GET DIAGNOSTICS` 保留那个 SQLCODE，没有页面说明 `WHENEVER` 是否再次据此动作（11.0 的 HRDBRHESQL12）。针对其他条件的 `WHENEVER`（无论如何都不成立）和 `CONTINUE` 不会遇到该点。
+
+`WHENEVER` 在其后，其他各项都在宿主变量得到任何内容之前拒绝。
+
+- 没有值：`measured` 没有来源（范围 `MF`）。`unguaranteed` 有意不设选择：`ROW_COUNT`、`NUMBER`、SQLCODE 和 SQLSTATE 是程序作判断的依据，编造的值会让程序不知不觉走错路；`WHENEVER` 是否再次动作决定执行哪些段落。
+- 测试：`whenever_after_get_diagnostics_hrdbrhesql12`（crates/cobaltite-description），`get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`、`get_diagnostics_through_odbc_ykl1742952515265`（crates/cobaltite-interp/tests/sql，后者使用 PostgreSQL），`set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265`（crates/cobaltite-rules）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
+
+`USQ094`（台账 T0624）：正常结束的语句之后，OpenESQL 的 `GET DIAGNOSTICS` 的 `MESSAGE_TEXT`。页面写着 "In most cases when a statement executes successfully, only one record is generated"，其示例显示每条记录的消息，但没有页面说明这一条记录的消息是什么（Visual COBOL 12.0 的 ykl1742952515265）。
+
+- 默认：在宿主变量得到任何内容之前拒绝；`measured` 没有来源（范围 `MF`）。
+- `unguaranteed`：`spaces`（空格），并给出警告。这样的语句之后驱动程序不给出记录，也就没有消息；抑制消息的错误映射同样给出空格（rzl1742952189757）。页面示例的循环于是可以运行。
+- 测试：`get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`（crates/cobaltite-interp/tests/sql），`message_of_get_diagnostics_after_success_ykl1742952515265`（crates/cobaltite-rules）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
 `USQ090`（台账 T0580）：OpenESQL 的 `OPEN` 的 `USING` 中的宿主表。宿主数组用于 `INSERT`、`UPDATE`、`DELETE` 的输入，`SELECT` 和 `FETCH` 的 `INTO`，以及“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，Visual COBOL 11.0 的 BKDBDBHOSTU002）；`OPEN` 没有 `FOR`，它的页面也没有说明 `USING` 中的表起什么作用（12.0 的 xth1742952515813，11.0 的 HRDBRHESQL0L）。
@@ -1008,10 +1049,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 585 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 589 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；95 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0604 补充 3 行，T0596 补充 2 行）。
-- 分类是初步判断：50 个 `undefined`，7 个 `unspecified`，528 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；99 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行）。
+- 分类是初步判断：50 个 `undefined`，7 个 `unspecified`，532 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
@@ -1027,7 +1068,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `USC` | 46（12 行由 T0365 找到） | 46 unknown | 14 个 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | 无 |
 | `UOO` | 133 | 14 undefined、119 unknown | 无 |
-| `USQ` | 73 | 4 undefined、69 unknown | 52 个可能是 Oracle Free，限于数据库回答的部分 |
+| `USQ` | 77 | 4 undefined、73 unknown | 52 个可能是 Oracle Free，限于数据库回答的部分 |
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |

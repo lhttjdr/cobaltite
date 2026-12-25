@@ -15,9 +15,10 @@ thread_local! {
 }
 
 /// A run unit starts: nothing is reached yet, and notices given before it, which nobody took, are
-/// not of it.
+/// not of it; nor are the warnings of SQL statements (`cobaltite_description::sql::take_warnings`).
 pub(crate) fn begin() {
     take_reached();
+    cobaltite_description::sql::take_warnings();
     REACHED.with(|r| *r.borrow_mut() = Notices::default());
 }
 

@@ -8936,33 +8936,294 @@ fn statements_without_a_connection_through_odbc_hqm1742952528237() {
     assert_eq!(accepted, ("-0000019702 Attempt to close non-existent connection\n".into(), Ok(0)));
 }
 
-/// Statements of OpenESQL for which -19701 without a connection would be wrong or a guess are refused as not done
-/// through ODBC yet, before anything of them runs. By its page it is wrong for
-/// SET OPTION, whose example sets LOGINTIME before
-/// CONNECT (zao1742952516965 of Enterprise Developer 12.0); SET of a host variable to
-/// CURRENT CONNECTION, CURRENT DATABASE or OPTION, where it is "set to NONE" if there is no connection
-/// (dvh1742952516867); and GET DIAGNOSTICS, which "has no effect on the SQLCA" (ykl1742952515265). The pages of
-/// SET TRACELEVEL (dkf1742952517148), GET HENV (tmr1742952515452) and BIND CONNECTION (oyt1742952487615) do not
-/// speak of a connection. With one they are refused too (`not_done_through_odbc_yet_hrdbrhsqlo0b`).
+/// Statements of OpenESQL for which -19701 without a connection would be wrong or a guess run without one, and need no
+/// driver. SET OPTION, whose example sets LOGINTIME before CONNECT, with "=" or without, and a literal or a host variable
+/// (zao1742952516965 of Visual COBOL 12.0); SET of a host variable to CURRENT CONNECTION and CURRENT DATABASE, "set to
+/// NONE" if there is no connection (dvh1742952516867); SET TRACELEVEL with each level of its page (dkf1742952517148),
+/// whose traces are not written, as with the directive: 1 to 6, which ask for one, warn of it once in a run (in the messages of
+/// `run` and of a compiled program: apps/cobaltite-cli/tests/compile/sql-tracelevel-mf.cbl). SQLCODE is 0 after them. What their pages do not have, or what is
+/// not done, is refused before anything of the statement runs: the other options, a value which is no number of seconds,
+/// a host variable which is not PIC X(n), an indicator, another level; GET HENV (tmr1742952515452) and BIND CONNECTION,
+/// which shares a connection of JDBC (oyt1742952487615 of Enterprise Developer 12.0). With a connection: `options_and_information_through_odbc_zao1742952516965_dvh1742952516867`.
 #[test]
 fn statements_which_need_no_connection_through_odbc_zao1742952516965() {
     let toml = "[database]\nkind = \"postgresql\"";
-    for (statement, what) in [
-        ("SET OPTION LOGINTIME 5", "SET OPTION"),
-        ("SET OPTION DATE EUR", "SET OPTION"),
-        ("SET :NAME = CURRENT CONNECTION", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
-        ("SET :V-T = CURRENT DATABASE", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
-        ("SET :NAME = OPTION DATE", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
-        ("SET :NAME OPTION DATE EUR", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
-        ("SET TRACELEVEL 2", "SET TRACELEVEL"),
-        ("GET DIAGNOSTICS :N = ROW_COUNT", "GET DIAGNOSTICS"),
-        ("GET CURRENT DIAGNOSTICS :N = ROW_COUNT", "GET DIAGNOSTICS"),
-        ("GET HENV INTO :N", "GET HENV"),
-        ("BIND CONNECTION TO :N", "BIND CONNECTION"),
+    for statement in ["SET OPTION LOGINTIME 5", "SET OPTION LOGINTIME = 0", "SET OPTION QUERYTIME :N", "SET OPTION querytime=:N"] {
+        let run = odbc_outcome(toml, &format!("MOVE 7 TO N. SQL{{{statement}}} DISPLAY SQLCODE."), "DSN=NONE");
+        assert_eq!(run, ("+0000000000\n".into(), Ok(0)), "{statement}");
+    }
+    for level in ["0", "1", "2", "3", "4", "5", "6", "OFF", "DEFAULT"] {
+        let run = odbc_outcome(toml, &format!("SQL{{SET TRACELEVEL {level}}} DISPLAY SQLCODE."), "DSN=NONE");
+        assert_eq!(run, ("+0000000000\n".into(), Ok(0)), "{level}");
+        let warned = cobaltite_interp::description::sql::take_warnings();
+        let traces = !["0", "OFF", "DEFAULT"].contains(&level);
+        let expected: &[&str] = if traces { &["SET TRACELEVEL of OpenESQL writes no trace file: Cobaltite does not write its traces (dkf1742952517148 of Visual COBOL 12.0)"] } else { &[] };
+        assert_eq!(warned, expected, "{level}");
+    }
+    // Once, however often a run asks for a trace.
+    odbc_outcome(toml, "PERFORM 3 TIMES SQL{SET TRACELEVEL 2} END-PERFORM.", "DSN=NONE").1.unwrap();
+    assert_eq!(cobaltite_interp::description::sql::take_warnings().len(), 1);
+    for what in ["CONNECTION", "DATABASE"] {
+        let run = odbc_outcome(toml, &format!("MOVE ALL '-' TO NAME. SQL{{SET :NAME = CURRENT {what}}} DISPLAY SQLCODE ' ' NAME '.'."), "DSN=NONE");
+        assert_eq!(run, ("+0000000000 NONE .\n".into(), Ok(0)), "{what}");
+    }
+    let yet = "not supported with a database through ODBC yet: ";
+    let option = |name: &str| format!("{yet}SET OPTION {name}, which is not LOGINTIME or QUERYTIME (zao1742952516965 of Visual COBOL 12.0)");
+    let seconds = |name: &str| format!("not supported: SET OPTION {name} with a value which is not a number of seconds, as its page has it (zao1742952516965 of Visual COBOL 12.0)");
+    let picx = "not supported: SET of other than one PIC X(n) host variable without an indicator, which its page has (dvh1742952516867 of Visual COBOL 12.0)".to_string();
+    for (statement, expected) in [
+        ("SET OPTION APPLICATION 'A'", option("APPLICATION")),
+        ("SET OPTION HOST :NAME", option("HOST")),
+        ("SET OPTION DATE EUR", option("DATE")),
+        ("SET OPTION DETECTDATE=CLIENT", option("DETECTDATE")),
+        ("SET OPTION LOGINTIME 'X'", seconds("LOGINTIME")),
+        ("SET OPTION QUERYTIME :N", seconds("QUERYTIME")),
+        ("SET OPTION QUERYTIME 1.5", seconds("QUERYTIME")),
+        ("SET :N = CURRENT CONNECTION", picx.clone()),
+        ("SET :NAME :I = CURRENT DATABASE", picx),
+        ("SET TRACELEVEL 7", "not supported: SET TRACELEVEL with a level which is not 0 to 6, OFF or DEFAULT, those of its page (dkf1742952517148 of Visual COBOL 12.0)".to_string()),
+        ("GET HENV INTO :N", "not supported: GET HENV, which gives the handle of the ODBC environment in a PIC X(4) COMP-5 for calls of ODBC which the program makes itself, which are not executed (tmr1742952515452 of Visual COBOL 12.0)".to_string()),
+        ("BIND CONNECTION TO :N", "not supported: BIND CONNECTION, which \"Enables a JDBC connection object to be shared with OpenESQL\", of which there are none through ODBC (oyt1742952487615 of Enterprise Developer 12.0)".to_string()),
     ] {
-        let (out, result) = odbc_outcome(toml, &format!("DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY SQLCODE."), "DSN=NONE");
-        let expected = format!("not supported with a database through ODBC yet: {what}: {statement}");
-        assert_eq!((out.as_str(), result), ("BEFORE\n", Err(expected)), "{statement}");
+        let (out, result) = odbc_outcome(toml, &format!("DISPLAY 'BEFORE'. MOVE -1 TO N. SQL{{{statement}}} DISPLAY SQLCODE."), "DSN=NONE");
+        assert_eq!((out.as_str(), result), ("BEFORE\n", Err(format!("{expected}: {statement}"))), "{statement}");
+    }
+}
+
+/// SET of a host variable to OPTION is the point USQ091, refused at every level before the host variable gets anything:
+/// the page draws OPTION with an option and a value, and does not say what the host variable gets, nor whether the option
+/// is set (SET host_variable, dvh1742952516867 of Visual COBOL 12.0). With "=" before OPTION or without it, as the
+/// example of the page has it.
+#[test]
+fn set_host_variable_to_option_through_odbc_dvh1742952516867() {
+    let toml = "[database]\nkind = \"postgresql\"";
+    for statement in ["SET :NAME = OPTION DATE EUR", "SET :NAME OPTION DATE EUR", "SET :NAME OPTION DATE=EUR"] {
+        for level in [None, Some("USQ091=measured"), Some("USQ091=unguaranteed")] {
+            let run = || odbc_outcome(toml, &format!("DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY 'NOT HERE'."), "DSN=NONE");
+            let (out, result) = match level {
+                Some(l) => with_unspecified(l, run),
+                None => run(),
+            };
+            assert_eq!(out, "BEFORE\n", "{statement}");
+            let failed = result.unwrap_err();
+            assert!(
+                failed.starts_with("not supported: SET of a host variable to OPTION, as the page draws it with a value of the option and does not say what the host variable gets") && failed.ends_with(&unspecified_text("USQ091", level)),
+                "{statement}: {failed}"
+            );
+        }
+    }
+}
+
+/// GET DIAGNOSTICS without a connection (ykl1742952515265 of Visual COBOL 12.0), which needs no driver: of a statement which
+/// ended well "only one record is generated", with SQLCODE 0 and SQLSTATE 00000, also when it is asked again, as GET
+/// DIAGNOSTICS has no diagnostics itself. Where the page does not say what it gives is the point USQ092, refused at every
+/// level before a host variable gets anything: no statement before it, ROW_COUNT of a statement other than INSERT, UPDATE,
+/// DELETE and FETCH or of one which failed, a record which there is not, the records of an error of OpenESQL itself, also with
+/// ERRORMAP. The message of one which ended well, which the example of the page displays, is the point USQ094: refused by
+/// default and at `measured`, spaces with a warning at `unguaranteed`, where the loop of the example runs. With a connection: `get_diagnostics_through_odbc_ykl1742952515265`.
+#[test]
+fn get_diagnostics_without_a_connection_through_odbc_ykl1742952515265() {
+    let toml = "[database]\nkind = \"postgresql\"";
+    let procedure = "SQL{SET TRACELEVEL OFF}
+        SQL{GET DIAGNOSTICS :N = NUMBER} DISPLAY N.
+        MOVE 1 TO I.
+        SQL{GET CURRENT DIAGNOSTICS CONDITION :I :N = RETURNED_SQLCODE, :NAME = RETURNED_SQLSTATE} DISPLAY N ' ' NAME.
+        MOVE 9 TO N. SQL{GET DIAGNOSTICS CONDITION 1 :N = DB2_RETURNED_SQLCODE} DISPLAY N ' ' SQLCODE.";
+    assert_eq!(odbc_outcome(toml, procedure, "DSN=NONE"), ("+0001\n+0000 00000\n+0000 +0000000000\n".into(), Ok(0)));
+    let first = "SQL{SET TRACELEVEL OFF}";
+    let missing = "SQL{DELETE FROM T}";
+    for (before, statement, what) in [
+        ("", "GET DIAGNOSTICS :N = NUMBER", "a statement of OpenESQL before it, when there is none"),
+        (first, "GET DIAGNOSTICS :N = ROW_COUNT", "ROW_COUNT after a statement other than INSERT, UPDATE, DELETE and FETCH"),
+        (missing, "GET DIAGNOSTICS :N = ROW_COUNT", "ROW_COUNT after a statement which ended with an error"),
+        (missing, "GET DIAGNOSTICS :N = NUMBER", "the records of a statement whose SQLCODE is not 0 and not that of a record of the driver"),
+        (missing, "GET DIAGNOSTICS CONDITION 1 :N = RETURNED_SQLCODE", "the records of a statement whose SQLCODE is not 0 and not that of a record of the driver"),
+        (first, "GET DIAGNOSTICS CONDITION 2 :N = RETURNED_SQLCODE", "CONDITION 2 with 1 diagnostic records"),
+        (first, "GET DIAGNOSTICS CONDITION 0 :N = RETURNED_SQLCODE", "CONDITION 0 with 1 diagnostic records"),
+    ] {
+        for level in [None, Some("USQ092=measured"), Some("USQ092=unguaranteed")] {
+            let run = || odbc_outcome(toml, &format!("{before} DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY 'NOT HERE'."), "DSN=NONE");
+            let (out, result) = match level {
+                Some(l) => with_unspecified(l, run),
+                None => run(),
+            };
+            let expected = format!("not supported: GET DIAGNOSTICS for {what}, as its page does not say what it gives then (ykl1742952515265 of Visual COBOL 12.0): {statement}{}", unspecified_text("USQ092", level));
+            assert_eq!((out.as_str(), result), ("BEFORE\n", Err(expected)), "{statement}");
+        }
+    }
+    // USQ094, with the loop of the example of the page.
+    let example = format!("MOVE ALL '-' TO Q. {first} DISPLAY 'BEFORE'. SQL{{GET DIAGNOSTICS :V-L = NUMBER}}
+        PERFORM VARYING I FROM 1 BY 1 UNTIL I > V-L
+            SQL{{GET DIAGNOSTICS CONDITION :I :NAME = RETURNED_SQLSTATE, :N = DB2_RETURNED_SQLCODE, :Q = MESSAGE_TEXT}}
+            DISPLAY N ' ' NAME ' ' Q(1:10) '.'
+        END-PERFORM.");
+    let statement = "GET DIAGNOSTICS CONDITION :I :NAME = RETURNED_SQLSTATE, :N = DB2_RETURNED_SQLCODE, :Q = MESSAGE_TEXT";
+    cobaltite_rules::unspecified::take_reached();
+    for level in [None, Some("USQ094=measured")] {
+        let run = || odbc_outcome(toml, &example, "DSN=NONE");
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        assert_eq!(out, "BEFORE\n");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with("not supported: GET DIAGNOSTICS for MESSAGE_TEXT of a statement which ended well, as its page does not say which message its record has (ykl1742952515265 of Visual COBOL 12.0): GET DIAGNOSTICS CONDITION :I"), "{statement}: {failed}");
+        assert!(failed.ends_with(&unspecified_text("USQ094", level)), "{failed}");
+    }
+    let ran = with_unspecified("USQ094=unguaranteed", || odbc_outcome(toml, &example, "DSN=NONE"));
+    assert_eq!(ran, ("BEFORE\n+0000 00000           .\n".into(), Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ094"]);
+    // ERRORMAP maps the records of the driver (`get_diagnostics_through_odbc_ykl1742952515265`), not an error of OpenESQL itself.
+    let mapped = format!("{toml}\n[error-maps]\nPgMap = [\"1, 21000, ,-811, 21000\"]");
+    let (out, result) = with_sql_directive("SQL(ERRORMAP=PgMap)", &mapped, &format!("{missing} DISPLAY 'BEFORE'. SQL{{GET DIAGNOSTICS :N = NUMBER}} DISPLAY 'NOT HERE'."));
+    assert_eq!(out, "BEFORE\n");
+    let failed = result.unwrap_err();
+    assert!(failed.starts_with("not supported: GET DIAGNOSTICS for the records of a statement whose SQLCODE is not 0 and not that of a record of the driver") && failed.ends_with(&unspecified_text("USQ092", None)), "{failed}");
+    // What its page does not have, and what is not done yet.
+    let page = "ykl1742952515265 of Visual COBOL 12.0";
+    let yet = "not supported with a database through ODBC yet: ";
+    for (statement, expected) in [
+        ("GET DIAGNOSTICS CONDITION 1 :N = ROW_NUMBER", format!("{yet}ROW_NUMBER of GET DIAGNOSTICS ({page})")),
+        ("GET DIAGNOSTICS CONDITION 1 :N = COLUMN_NUMBER", format!("{yet}COLUMN_NUMBER of GET DIAGNOSTICS ({page})")),
+        ("GET DIAGNOSTICS CONDITION 1 :N = NUMBER", format!("not supported: NUMBER of GET DIAGNOSTICS, which its page does not have there ({page})")),
+        ("GET DIAGNOSTICS :N = RETURNED_SQLCODE", format!("not supported: RETURNED_SQLCODE of GET DIAGNOSTICS, which its page does not have there ({page})")),
+        ("GET DIAGNOSTICS CONDITION :Q :N = RETURNED_SQLCODE", format!("not supported: GET DIAGNOSTICS CONDITION with what is not the number of a diagnostic record ({page})")),
+        ("GET DIAGNOSTICS :NAME = NUMBER", format!("not supported: NUMBER of GET DIAGNOSTICS into NAME, which is not a numeric host variable without an indicator, as its page has it ({page})")),
+        ("GET DIAGNOSTICS CONDITION 1 :N = RETURNED_SQLSTATE", format!("not supported: RETURNED_SQLSTATE of GET DIAGNOSTICS into N, which is not a PIC X(n) host variable without an indicator, as its page has it ({page})")),
+        ("GET DIAGNOSTICS", format!("not supported: GET DIAGNOSTICS without a host variable for each of its items, which its page has ({page})")),
+        ("GET DIAGNOSTICS :UP = NUMBER", "not supported: the unsigned packed decimal host variable UP, as \"OpenESQL doesn't support using unsigned packed decimal host variables\" (uie1742952528511 of Visual COBOL 12.0)".to_string()),
+        ("AT C2 GET DIAGNOSTICS :N = NUMBER", format!("{yet}AT")),
+    ] {
+        let (out, result) = odbc_outcome(toml, &format!("MOVE 'X' TO Q. {first} DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY 'NOT HERE'."), "DSN=NONE");
+        assert_eq!(out, "BEFORE\n", "{statement}");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with(&expected), "{statement}: {failed}");
+    }
+    let (_, result) = with_sql_directive("SQL(INIT=PROT DB=D)", toml, "SQL{GET DIAGNOSTICS :N = NUMBER}.");
+    assert!(result.as_ref().unwrap_err().contains(&format!("{yet}INIT=PROT or INIT=P")), "{result:?}");
+}
+
+/// SET OPTION and SET of a host variable with a connection. LOGINTIME before CONNECT is taken by the driver, and QUERYTIME 1
+/// ends a statement which runs longer with an error of the driver, -10000 (SET OPTION, zao1742952516965 of Visual COBOL 12.0;
+/// SQLSTATE Values, fne1742952527671), QUERYTIME 0 waits for it, and its row is discarded with +1 (ezh1742952515167). CURRENT
+/// CONNECTION is the name "as specified in the EXEC SQL CONNECT statement", which SET CONNECTION takes, and DEFAULT for a
+/// connection without one (bcj1764777205979); CURRENT DATABASE is POSTGRESQL; a value longer than its host variable is cut
+/// with SQLWARN1 (iaf1742952518103); after CONNECT RESET ALL both are NONE (SET host_variable, dvh1742952516867). After
+/// RESET of the current one while another is open no page says which is current, so it is refused as other statements are.
+#[test]
+fn options_and_information_through_odbc_zao1742952516965_dvh1742952516867() {
+    let Some(c) = odbc_connection("options_and_information_through_odbc_zao1742952516965_dvh1742952516867") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{SET OPTION LOGINTIME 5} SQL{CONNECT USING :CS AS Conn1} DISPLAY SQLCODE.
+        SQL{SET :V-T = CURRENT CONNECTION} DISPLAY SQLCODE ' ' V-T(1:7) '.'.
+        SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{SET :Q = CURRENT CONNECTION} DISPLAY Q(1:8) '.'.
+        SQL{SET CONNECTION :V-T} DISPLAY SQLCODE.
+        SQL{SET :Q = CURRENT CONNECTION} DISPLAY Q(1:8) '.'.
+        SQL{SET :Q = CURRENT DATABASE} DISPLAY SQLCODE ' ' Q(1:11) '.'.
+        SQL{SET :NAME = CURRENT DATABASE} DISPLAY SQLCODE ' ' SQLWARN1 ' ' NAME.
+        SQL{SET OPTION QUERYTIME 1} DISPLAY SQLCODE.
+        SQL{EXECUTE IMMEDIATE 'SELECT pg_sleep(4)'} DISPLAY SQLCODE.
+        SQL{ROLLBACK} DISPLAY SQLCODE.
+        SQL{SELECT 5 INTO :N} DISPLAY SQLCODE ' ' N.
+        SQL{SET OPTION QUERYTIME 0}
+        SQL{EXECUTE IMMEDIATE 'SELECT pg_sleep(2)'} DISPLAY SQLCODE.
+        SQL{ROLLBACK} SQL{CONNECT RESET ALL} DISPLAY SQLCODE.
+        SQL{SET :Q = CURRENT CONNECTION} DISPLAY Q(1:5) '.'.
+        SQL{SET :Q = CURRENT DATABASE} DISPLAY Q(1:5) '.'.";
+    let expected = "+0000000000\n+0000000000 Conn1  .\nDEFAULT .\n+0000000000\nConn1   .\n+0000000000 POSTGRESQL .\n+0000000001 W POSTG\n+0000000000\n-0000010000\n\
+        +0000000000\n+0000000000 +0005\n+0000000001\n+0000000000\nNONE .\nNONE .\n";
+    assert_eq!(odbc_outcome(&toml, procedure, &c), (expected.into(), Ok(0)));
+    let two = "SQL{CONNECT USING :CS AS Conn1} SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CONNECT RESET} DISPLAY SQLCODE.";
+    let (out, result) = odbc_outcome(&toml, &format!("{two} SQL{{SET :Q = CURRENT CONNECTION}} DISPLAY 'NOT HERE'."), &c);
+    assert_eq!(out, "+0000000000\n");
+    assert!(result.as_ref().unwrap_err().contains("not supported: a statement after CONNECT RESET of the current connection while others are open"), "{result:?}");
+}
+
+/// GET DIAGNOSTICS with a connection (ykl1742952515265 of Visual COBOL 12.0): ROW_COUNT is the rows which INSERT, UPDATE or
+/// DELETE changed, with host variables or by EXECUTE IMMEDIATE, and those which FETCH returned, not of a statement whose result set was discarded (USQ092); it "has no effect on the
+/// SQLCA", so SQLCODE is still +100 after it. After an error of the driver the records are the driver's, the first of them that
+/// of the SQLCA. The records of a statement which cut a value, with a record for each column which was, are the point
+/// USQ092; so is, at the default and at `unguaranteed`, WHENEVER after GET DIAGNOSTICS where it would act on the SQLCODE of
+/// the statement before (WHENEVER, HRDBRHESQL12 of 11.0), which with CONTINUE, or for another condition than the one which that
+/// statement met, is not asked. ERRORMAP "also applies to GET DIAGNOSTICS statements, using the data in RETURNED_SQLCODE,
+/// RETURNED_SQLSTATE, and MESSAGE_TEXT", and ~ makes the host variable of MESSAGE_TEXT spaces (rzl1742952189757).
+#[test]
+fn get_diagnostics_through_odbc_ykl1742952515265() {
+    let Some(c) = odbc_connection("get_diagnostics_through_odbc_ykl1742952515265") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_GD (K INTEGER, NAME VARCHAR(9))}
+        SQL{INSERT INTO CBL_ODBC_GD VALUES (1, 'A'), (2, 'B')}";
+    let rows = format!(
+        "{table} SQL{{GET DIAGNOSTICS :N = ROW_COUNT, :I = NUMBER}} DISPLAY N ' ' I.
+        SQL{{EXECUTE IMMEDIATE 'UPDATE CBL_ODBC_GD SET NAME = ''C'''}} SQL{{GET DIAGNOSTICS :N = ROW_COUNT}} DISPLAY N.
+        SQL{{DELETE FROM CBL_ODBC_GD WHERE K = 9}} SQL{{GET DIAGNOSTICS :N = ROW_COUNT}} DISPLAY N ' ' SQLCODE.
+        SQL{{DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_GD WHERE K = 1}} SQL{{OPEN C1}}
+        SQL{{FETCH C1 INTO :I}} SQL{{GET DIAGNOSTICS :N = ROW_COUNT}} DISPLAY N ' ' SQLCODE.
+        SQL{{FETCH C1 INTO :I}} SQL{{GET DIAGNOSTICS :N = ROW_COUNT}} DISPLAY N ' ' SQLCODE.
+        SQL{{CLOSE C1}} SQL{{ROLLBACK}}."
+    );
+    assert_eq!(odbc_outcome(&toml, &rows, &c), ("+0002 +0001\n+0002\n+0000 +0000000100\n+0001 +0000000000\n+0000 +0000000100\n".into(), Ok(0)));
+    let error = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{DELETE FROM CBL_ODBC_NO_TABLE} DISPLAY SQLCODE.
+        SQL{GET DIAGNOSTICS :I = NUMBER} IF I > 0 DISPLAY 'RECORDS' END-IF.
+        SQL{GET DIAGNOSTICS CONDITION 1 :SV-DATA = RETURNED_SQLCODE, :NAME = RETURNED_SQLSTATE, :Q = MESSAGE_TEXT}
+        IF SV-DATA = -10000 AND NAME = SQLSTATE AND Q(1:20) = SQLERRMC(1:20) AND Q NOT = SPACES DISPLAY 'AS THE SQLCA' END-IF.
+        DISPLAY SQLCODE. SQL{ROLLBACK}.";
+    assert_eq!(odbc_outcome(&toml, error, &c), ("-0000010000\nRECORDS\nAS THE SQLCA\n-0000010000\n".into(), Ok(0)));
+    let cut = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT 'ABCDEFGH' INTO :NAME} DISPLAY SQLCODE ' ' NAME. SQL{GET DIAGNOSTICS :N = NUMBER} DISPLAY 'NOT HERE'.";
+    let continued = |then: &str| {
+        format!(
+            "SQL{{WHENEVER NOT FOUND CONTINUE}} {table} SQL{{WHENEVER NOT FOUND PERFORM ENDED}} SQL{{DELETE FROM CBL_ODBC_GD WHERE K = 9}}
+            {then} SQL{{GET DIAGNOSTICS :N = ROW_COUNT}} DISPLAY N. SQL{{WHENEVER NOT FOUND CONTINUE}} SQL{{ROLLBACK}} STOP RUN. ENDED. DISPLAY 'ENDED'."
+        )
+    };
+    assert_eq!(odbc_outcome(&toml, &continued("SQL{WHENEVER NOT FOUND CONTINUE}"), &c), ("ENDED\n+0000\n".into(), Ok(0)));
+    // The error is not NOT FOUND, whatever WHENEVER does after GET DIAGNOSTICS.
+    let other = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{WHENEVER NOT FOUND PERFORM ENDED} SQL{DELETE FROM CBL_ODBC_NO_TABLE}
+        SQL{GET DIAGNOSTICS :N = NUMBER} DISPLAY SQLCODE. SQL{WHENEVER NOT FOUND CONTINUE} SQL{ROLLBACK} STOP RUN. ENDED. DISPLAY 'ENDED'.";
+    assert_eq!(odbc_outcome(&toml, other, &c), ("-0000010000\n".into(), Ok(0)));
+    for (message, shown) in [("No table", "No table "), ("~", "         "), ("", "ERROR")] {
+        let message = if message.is_empty() { String::new() } else { format!(", {message}") };
+        let mapped = format!("{toml}\n[error-maps]\nPgMap = [\"0, 42P01, , -204, 42704{message}\"]");
+        let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE ALL '-' TO Q. SQL{DELETE FROM CBL_ODBC_NO_TABLE} DISPLAY SQLCODE.
+            SQL{GET DIAGNOSTICS CONDITION 1 :N = RETURNED_SQLCODE, :NAME = RETURNED_SQLSTATE, :Q = MESSAGE_TEXT} DISPLAY N ' ' NAME. DISPLAY Q(1:70). SQL{ROLLBACK}.";
+        let (out, result) = with_sql_directive("SQL(ERRORMAP=PgMap)", &mapped, procedure);
+        assert_eq!(result, Ok(0), "{message}");
+        let lines: Vec<&str> = out.lines().collect();
+        assert_eq!(lines[..2], ["-0000000204", "-0204 42704"], "{message}");
+        // A map without a message keeps that of the driver.
+        assert!(lines[2].contains(shown) && (message.is_empty() || lines[2].trim_end() == shown.trim_end()), "{message}: {out}");
+    }
+    for level in [None, Some("USQ092=unguaranteed")] {
+        let at_level = |procedure: &str| {
+            let run = || odbc_outcome(&toml, procedure, &c);
+            match level {
+                Some(l) => with_unspecified(l, run),
+                None => run(),
+            }
+        };
+        let (out, result) = at_level(cut);
+        assert_eq!(out, "+0000000001 ABCDE\n");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with("not supported: GET DIAGNOSTICS for the records of a statement whose SQLCODE is not 0 and not that of a record of the driver") && failed.ends_with(&unspecified_text("USQ092", level)), "{failed}");
+        let discarded = format!("{table} SQL{{EXECUTE IMMEDIATE 'UPDATE CBL_ODBC_GD SET K = 3 RETURNING K'}} DISPLAY SQLCODE. SQL{{GET DIAGNOSTICS :N = ROW_COUNT}} DISPLAY 'NOT HERE'.");
+        let (out, result) = at_level(&discarded);
+        assert_eq!(out, "+0000000001\n");
+        let failed = result.unwrap_err();
+        assert!(
+            failed.starts_with("not supported: GET DIAGNOSTICS for ROW_COUNT after a dynamic statement which changes rows and whose result set was discarded") && failed.ends_with(&unspecified_text("USQ092", level)),
+            "{failed}"
+        );
+        let (out, result) = at_level(&continued(""));
+        assert_eq!(out, "ENDED\n");
+        let failed = result.unwrap_err();
+        assert!(
+            failed.contains("WHENEVER looks at how the last SQL statement ended, which is not known, as it is after GET DIAGNOSTICS, which leaves the SQLCODE of the statement before it")
+                && failed.ends_with(&unspecified_text("USQ092", level)),
+            "{failed}"
+        );
     }
 }
 
@@ -9482,12 +9743,7 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{SYNCPOINT}.", "this statement"),
         ("SQL{CALL P(:N)}.", "this statement"),
         ("SQL{DISCONNECT ALL}.", "this statement"),
-        ("SQL{SET OPTION QUERYTIME 5}.", "SET OPTION"),
-        ("SQL{SET :NAME = CURRENT CONNECTION}.", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
-        ("SQL{SET TRACELEVEL 2}.", "SET TRACELEVEL"),
-        ("SQL{GET DIAGNOSTICS :N = ROW_COUNT}.", "GET DIAGNOSTICS"),
-        ("SQL{GET HENV INTO :N}.", "GET HENV"),
-        ("SQL{BIND CONNECTION TO :N}.", "BIND CONNECTION"),
+        ("SQL{SET OPTION DATE EUR}.", "SET OPTION DATE, which is not LOGINTIME or QUERYTIME"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
         ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
         ("SQL{EXECUTE IMMEDIATE '/* nothing */'}.", "EXECUTE IMMEDIATE of a text without a statement"),
@@ -9891,8 +10147,10 @@ fn set_connection_through_odbc_yfj1742952516683() {
 /// 02000" (FETCH, wyi1742952484157 of 12.0, HRDBRHESQL0I of 11.0). Refused before the query runs:
 /// one which scrolls by BEHAVIOR without a scroll option (FOR UPDATE, HRDBRHSQLO08), whose KEYSET or
 /// DYNAMIC is not passed yet; SENSITIVE and INSENSITIVE; FETCH ABSOLUTE, which the page of FETCH
-/// does not have; and a scroll option which the driver does not take as it is (SCROLL and DYNAMIC
-/// with psqlODBC), as the pages do not say what OpenESQL does then.
+/// does not have; and a scroll option which the driver does not take as it is (DYNAMIC with
+/// psqlODBC), as the pages do not say what OpenESQL does then. SCROLL "selects a scroll option, other
+/// than FORWARD, that is supported by the driver", of which psqlODBC has KEYSET and STATIC: which one, no
+/// page says, the point USQ079, refused by default, at unguaranteed KEYSET with the warning.
 #[test]
 fn scrollable_cursors_through_odbc_wyi1742952484157() {
     let Some(c) = odbc_connection("scrollable_cursors_through_odbc_wyi1742952484157") else { return };
@@ -9919,8 +10177,6 @@ fn scrollable_cursors_through_odbc_wyi1742952484157() {
     let yet = "not supported with a database through ODBC yet: ";
     for (declare, then, fragment) in [
         ("DECLARE C4 STATIC CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C4} DISPLAY SQLCODE. SQL{FETCH ABSOLUTE 2 C4 INTO :N}", "FETCH other than FETCH NEXT, PRIOR, FIRST or LAST of one row"),
-        // psqlODBC supports KEYSET and STATIC (SQL_SCROLL_OPTIONS), of which SCROLL picks one.
-        ("DECLARE C5 SCROLL CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C5}", "SCROLL with a driver which supports KEYSET and STATIC, as SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\""),
     ] {
         let procedure = format!("{table} SQL{{{declare}}} DISPLAY 'BEFORE'. {then}.");
         let (out, result) = odbc_outcome(&toml, &procedure, &c);
@@ -9929,6 +10185,27 @@ fn scrollable_cursors_through_odbc_wyi1742952484157() {
         let failed = result.unwrap_err();
         assert!(failed.contains(&format!("{yet}{fragment}")), "{declare}: {failed}");
     }
+    // USQ079: psqlODBC supports KEYSET and STATIC (SQL_SCROLL_OPTIONS), of which SCROLL picks one.
+    let scroll = format!(
+        "{table} SQL{{DECLARE C5 SCROLL CURSOR FOR SELECT K FROM CBL_ODBC_L ORDER BY K}} DISPLAY 'BEFORE'.
+        SQL{{OPEN C5}} DISPLAY SQLCODE. SQL{{FETCH LAST C5 INTO :N}} DISPLAY SQLCODE ' ' N. SQL{{FETCH PRIOR C5 INTO :N}} DISPLAY SQLCODE ' ' N.
+        SQL{{CLOSE C5}} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    for level in [None, Some("USQ079=measured")] {
+        let (out, result) = match level {
+            None => odbc_outcome(&toml, &scroll, &c),
+            Some(l) => with_unspecified(l, || odbc_outcome(&toml, &scroll, &c)),
+        };
+        assert_eq!(out, "BEFORE\n", "{level:?}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains("not supported: SCROLL with a driver which supports KEYSET and STATIC, as SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\"") && failed.contains("vrs1742952484075"), "{failed}");
+        assert!(failed.contains(&unspecified_text("USQ079", level)), "{failed}");
+    }
+    cobaltite_rules::unspecified::take_reached();
+    let ran = with_unspecified("USQ079=unguaranteed", || odbc_outcome(&toml, &scroll, &c));
+    assert_eq!(ran, ("BEFORE\n+0000000000\n+0000000000 +0003\n+0000000000 +0002\n".into(), Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ079"]);
     // psqlODBC gives another cursor type for SQL_CURSOR_DYNAMIC (01S02), and does not take
     // SQL_ATTR_CURSOR_SENSITIVITY (HYC00): refused before the query runs.
     for (option, said) in [("DYNAMIC", "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC, as it does not take that as it is (SQLSTATE 01S02"), ("INSENSITIVE STATIC", "SQL_ATTR_CURSOR_SENSITIVITY = SQL_INSENSITIVE, for INSENSITIVE, as it does not take that as it is (SQLSTATE HYC00"), ("SENSITIVE KEYSET", "SQL_ATTR_CURSOR_SENSITIVITY = SQL_SENSITIVE, for SENSITIVE, as it does not take that as it is (SQLSTATE HYC00")] {
@@ -10037,13 +10314,13 @@ fn cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004() {
     let optimized = "SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED";
     let cases: Vec<(&str, String, String, Result<&str, String>)> = vec![
         // UPD_CURSOR, for a cursor which ANSI makes updatable.
-        ("postgresql", format!("{ansi} UPD_CURSOR=SCROLL UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("{yet}{several}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=SCROLL UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("not supported: {several}"))),
         ("postgresql", format!("{ansi} UPD_CURSOR=KEYSET UPD_CONCURRENCY=OPTCC)"), neither.into(), Ok(warned)),
         ("postgresql", format!("{ansi} UPD_CURSOR=DYNAMIC UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("not supported: {dynamic}"))),
         ("postgresql", format!("{ansi} UPD_CURSOR=FORWARD UPD_CONCURRENCY=OPTCC)"), neither.into(), Ok(warned)),
         ("postgresql", format!("{ansi} UPD_CURSOR=STATIC UPD_CONCURRENCY=LOCK)"), neither.into(), Err(format!("not supported: {lock}"))),
         // RO_CURSOR, for a cursor which OPTIMIZED makes read only.
-        ("postgresql", format!("{optimized} RO_CURSOR=SCROLL)"), neither.into(), Err(format!("{yet}{several}"))),
+        ("postgresql", format!("{optimized} RO_CURSOR=SCROLL)"), neither.into(), Err(format!("not supported: {several}"))),
         ("postgresql", format!("{optimized} RO_CURSOR=FORWARD)"), neither.into(), Ok(ran)),
         ("postgresql", format!("{optimized} RO_CURSOR=DYNAMIC)"), neither.into(), Err(format!("not supported: {dynamic}"))),
         ("postgresql", format!("{optimized} RO_CURSOR=KEYSET)"), neither.into(), Ok(ran)),
