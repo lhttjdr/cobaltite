@@ -873,3 +873,64 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
   - Yahoo! JAPAN：`"INVOKED AS" COBOL "program-id" external`、`dslang.cpy`、`"INVOKED AS" COBOL ボキャブラリ プロトタイプ`、`"invoked as" "requirements-based vocabulary" program`、`"INVOKED AS ==" COBOL`、`"INVOKED AS" COBOL 调用原型`、`"INVOKED AS" site:amc.rocketsoftware.co.jp`、`"INVOKED AS" site:docs.rocketsoftware.com`、`"INVOKED AS" site:web.archive.org`、`"INVOKED AS" "early release" COBOL`、`"INVOKED AS" "is external" COBOL`、`"invoked as" "program-id" vocabulary "Dialog System"`。命中：NE OO Programming PDF（上述）、Scribd 上的 OO 编程书副本（方法）、GnuCOBOL、IBM、富士通与日立的页面，以及无关页面。
   - Bing（`"INVOKED AS" "is external" COBOL "program-id"`，中国与美国市场）：无关结果。
   - Google 与 DuckDuckGo：出现验证码，未绕过。
+
+## COBSQL：“Constants in a Value clause”（T0448，2026-12-25）
+
+没有手册说明 “Constants in a Value clause” 指什么。字面量和表意常量可以排除。按 Micro Focus 自己的用语来读，它最可能指 78 级常量或 VALUE 子句中的常量名，但没有页面证实这一点。Oracle 自己的手册从 8.1.6 起给出了一个含 78 级条目、由 Pro\*COBOL 预编译的程序。
+
+找到的：
+
+- 每个版本都有这一条，都没有例子。列表的措辞有变化：
+  - Server Express 2.0 `dbcsql.htm`：“Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause”。
+  - Net Express 3.1 `dbcsql.htm`：“Some Micro Focus COBOL language extensions, data definitions and section headings are rejected by Pro\*COBOL 8.x: ... Constants in a Value clause”。
+  - Enterprise Developer 2.3 ja `BKDBDBCSQL`：「Value 句の定数」。
+  - Visual COBOL 12.0 usv1742952511467：“Pro\*COBOL 8.x (or later) rejects some Rocket COBOL language extensions, data definitions and section headings”。
+- Micro Focus 把 78 级条目称为 VALUE 子句的常量：
+  - “The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name”（Visual COBOL 12.0，The VALUE Clause，t62PrCl8FDmbM3_1MLt2iA）。
+  - “Format 3 can be used only in a constant-name entry”（Net Express 3.1 LRM `lrpdf4.htm`，Constant-Name Rules）。
+- 常量名可以在任何 VALUE 子句中代替字面量：“A constant-name may be used wherever a literal appears in a format”（Net Express 3.1 `lrclan.htm`），“can be used wherever a literal is allowed”（Visual COBOL 12.0，Constant-names，sCuf~87RxfV~V5EqX8y_MQ）。
+- 日文页面里 “literal” 也译作「定数」，所以日文版同样不能说明问题。例如 COBCH1007 “VALUE literal size size1 > data item size size2” 的日文标题是 “VALUE 句の定数サイズ”（Visual COBOL 5.0 ja，HRERRHSERRKK）。
+- Pro\*COBOL 接受 VALUE 子句中的字面量和表意常量：
+  - “You can initialize host variables, except pseudo-type host variables, using the VALUE clause”，例子是 `VALUE "SCOTT"`（Pro\*COBOL Programmer's Guide 8.0.5，3-18）。
+  - 示例程序 QUERY 在 DECLARE SECTION 中用 `VALUE ZERO`（同一手册，2-17）。
+- Pro\*COBOL 8.1.6 及以后接受主源文件中的 78 级定义、指针、EXTERNAL 项目和 Thread-Local-Storage Section。示例 `orathrd2.pco`（“Precompile with THREADS=YES”）有 `78 MAX-LOOPS VALUE 10.`、`USAGE POINTER`、`USAGE THREAD-POINTER OCCURS MAX-LOOPS`、EXTERNAL 项目和 `THREAD-LOCAL-STORAGE SECTION`。它在 Pro\*COBOL Programmer's Guide 8.1.6，12-15；19 和 26，12.5 “Multithreaded Example”，12-12。另有 8.1.6 “New Features”：“declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections”（10.2 手册，What's New）。没有 Oracle 页面给出在另一项目的 VALUE 子句中使用常量名的例子。
+- 宿主变量只能用 01 到 49 级和 77 级（“Level Numbers”，8.0.5 3-6；19，2.2.18）。78 级条目不是宿主变量，这条规则与它无关。
+
+查找无果（2026-12-25）：
+
+- 本地 `reference/micro-focus/`：Visual COBOL 12.0 的其他 COBSQL 页面（qzy1742952329320、mwm1742952510851、vpw1742952351254、zir1742952510930、czc1742952511148、cpe1742952510998、znh1742952511316、wsr1742952511382、pda1742952467598、fvj1742952479855、xcr1742952469651、udl1742952469882），都没有提到常量或 VALUE。另查了 Visual COBOL 11.0 ja 的 73 个 COBSQL 与 CSQL 页面，以及 Net Express 3.0、3.1、4.0 和 Server Express 2.0、4.0 SP2 的 COBSQL 章节，都没有解释这一条。
+- 本地 `reference/oracle/`：Pro\*COBOL Programmer's Guide 8.0.5、8.1.6、9.2、10.2、19、23、26，8.0.3 HTML 版，Pro\*COBOL 1.8 与 8.0.5 的 readme（w27、w28）。查的是 level 78、constant、VALUE clause、pointer、Local-Storage。readme 中唯一相关的是缺陷 571777：“An error was produced when FALSE was used in the VALUE clause of a variable declaration”。
+- WebSearch：`"Constants in a Value clause" Pro*COBOL`、`Pro*COBOL level 78 constant VALUE clause PCC error Micro Focus`。命中的是 Micro Focus 和其他厂商的 VALUE 子句页面，没有 Oracle 关于 78 级的内容。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Yahoo! JAPAN：`"Value 句の定数" Pro*COBOL` 得到 amc 的 VALUE 句、COBCH1007 和 VC 4.0 的 “Oracle 8 および Micro Focus COBOL”（`BKDBDBCSQLU002`，同一列表）。`"Pro*COBOL" "level 78" OR "78 level" precompiler` 与 `Pro*COBOL COBSQL 常量 VALUE子句 78` 得到 Oracle 手册（8.1.5、9.2 ja、12.1 ja、26）、amc 的 “Oracle を使用する際の考察事項” 和 SE40 `dbcsql.htm`，以及入门文章，没有新内容。
+  - Bing：`"Pro*COBOL" "78" level constant COBSQL rejected`。结果与查询无关。
+  - Google 与 DuckDuckGo 会出验证码（T0435），没有尝试。
+- Wayback Machine：Net Express 3.1、Server Express 2.0 与 4.0 SP2 的 COBSQL 页面已在 `reference/` 中，所以不需要。
+
+## Micro Focus：XML Extensions 的复制文件，再次检索（T0449，2026-12-25）
+
+`lixmlrpl.cpy` 的正文仍未找到，因此每条 XML Extensions 语句会被替换成什么也仍不清楚：它只随产品提供（`sample/xmlext`）。手册给出了两个较小复制文件的全文、`lixmlall.cpy` 的结构和 `lixmldef.cpy` 的一部分，这是 2026-12-23 的记录（[micro-focus.md](micro-focus.md#mf-xml-extensions)）漏掉的。
+
+手册给出的内容（Visual COBOL 11.0 日文版，书 GUID-94C902E2；Visual COBOL 2.2 XML Extensions User's Guide 与 RM/COBOL XML Extensions User's Guide 12.20 相同）：
+
+- `lixmltrm.cpy` 全文：`Display "Status: " XML-Status.`、`Perform Display-Status.`、`XML TERMINATE.`、`Perform Display-Status.`（GUID-4119B965「アプリケーションの終了」；RM 12.20 第 102 页 "Application Termination"）。
+- `lixmldsp.cpy` 全文：段 `Display-Status.`，内容为 `If Not XML-IsSuccess`、`Perform With Test After Until XML-NoMore`、`XML GET STATUS-TEXT`、`Display XML-StatusText`、`End-Perform`、`End-If.`（GUID-AAA1CAEE「状態情報の表示」；RM 12.20 第 101 页 "Displaying Status Information"）。
+- `lixmlall.cpy`：一条 `REPLACE` 语句，其操作数为 `COPY "lixmlrpl.cpy"`，然后是 `COPY "lixmldef.cpy"`；`lixmlrpl.cpy` 含有 "the operands of the REPLACE statement needed to define the XML statements, but not the REPLACE statement itself"（GUID-5C5BE432「REPLACE 文の考慮事項」、GUID-A1EA9089「文の定義」；RM 12.20 第 99–100 页）。
+- `lixmldef.cpy`：组项 `XML-data-group`（GUID-889B3758）；Micro Focus 中为 `XML-Status PIC S9(4) COMP-5`、`XML-OK VALUE XML-WarningLimit THROUGH XML-StatusNonFatal`、`XML-Status-Edited PIC +9(4)`、`XML-MoreFlag PIC X COMP-X`、`XML-Flags PIC X(4) COMP-X`，以及 "Used by XMLSetVersion" 的 `XML-COBOL-Version`；RM/COBOL 的布局不同（`PIC S9(4) Sign Leading Separate`、`XML-OK VALUE XML-Success THROUGH …`、没有 `XML-Status-Edited`）。常量名（`XML-TraceOffV` 等、标志与空白标志的名字）在各语句页上只给出名字，除跟踪标志 0、1、3 外没有值（GUID-2F057417）。
+- xmlif 的入口点，只见于跟踪输出：`XMLImportFile`（GUID-2F057417 "XML TRACE"）；`XMLTrace`、`XMLSetVersion`、`XMLInitialize`、`XMLExportFile`、`XMLTerminate`（RM 12.20 第 87 页，XML TRACE）。跟踪显示 `XML INITIALIZE` 先调用 `XMLSetVersion` 再调用 `XMLInitialize`，且调用带有源代码行号和程序名。各 `CALL` 的参数没有给出。
+
+因此无法依据手册精确展开这些语句：在复制文件处的拒绝保持不变（compatibility execution.md，XML Extensions）。
+
+检索过但没有找到 `lixmlrpl.cpy` 正文的地方（2026-12-25）：
+
+- 本地 `reference/`：`micro-focus/visual-cobol-11.0-ja/` 中 GUID-94C902E2 的 218 页（每页标题、每个含 `CALL` 的页）、`rm-cobol/rm-cobol-12.20-xml-extensions.pdf`（`lixml`、`CALL "`、`xmlif`、`entry point`）。
+- Visual COBOL 2.2 XML Extensions User's Guide（PDF，142 页）：取自 Wayback Machine，`https://www.microfocus.com/documentation/visual-cobol/VC22/Visual_COBOL_XML_Extensions_Users_Guide.pdf` 的 2024-07-18 快照（2024-02-29 的快照在 1 MiB 处截断；分两段下载）。正文与 11.0 版相同。保存为 `reference/micro-focus/visual-cobol-2.2-xml-extensions.pdf`。
+- microfocus.com：VC 2.2 与 VC 4.0 的 PDF、RM/COBOL 12.14 的 PDF 和 extend ACUCOBOL-GT 9.2.5 的 GUID-FD5AFA62 "COPY Files Simplify Coding" 都重定向到 opentext.com 的 404 页；Wayback Machine 没有 GUID-FD5AFA62 的快照，liant.com 与 acucorp.com 下也没有 `*xml*` 的快照（CDX，一度 "Temporarily Offline"）。
+- amc.rocketsoftware.co.jp `support/manuals.asp`：没有 ACUCOBOL-GT 或 RM/COBOL 的手册；ED 2.3 英文页 GUID-5C81B0F3 与 11.0 正文相同。
+- docplayer.net（较早的 RM/COBOL 指南）：域名无法解析。
+- grep.app（GitHub 代码搜索）：Vercel 检查点，「无法验证您的浏览器」（代码 29）；未绕过。
+- WebSearch：`"lixmlrpl.cpy"`；`"XMLInitialize" OR "XML-Initialize" xmlif CALL cobol "lixmldef"`；`site:docs.rocketsoftware.com ACUCOBOL-GT XML Extensions "COPY Files Simplify Coding"`。结果都是手册页（amc、microfocus.com、docs.rocketsoftware.com、RM 的 PDF）。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。只有 amc 与 docs.rocketsoftware.com 的手册页，没有复制文件的副本。
+  - Bing：`"lixmlrpl.cpy"` 与 `"lixmlall.cpy" REPLACE`（en-US）：结果与查询无关。
+  - Google（"unusual traffic"）与 DuckDuckGo（图片验证）出验证码；未绕过。

@@ -1066,3 +1066,11 @@ Refused:
 ## Other classes of the library
 
 The other classes of the library are refused: a message to one which a program names in `CLASS-CONTROL` as `"<file>"` ends the run, as there is no class of that name.
+
+## Run-time routines of the class library
+
+The sources of the class library themselves cannot be run as the library: they call 17 routines `oops...` of the run-time, which no manual names. They stay refused with that reason, and what the methods do is executed from their pages instead.
+
+- Most called: `oopsindexeddataoffset`, `oopsnewindexedinstance`, `oopsallocmemory`, `oopsnewinstance`; also `oopsgrow`, `oopsbecomes`, `oopsshallowcopy` and others (the sources in `reference/micro-focus/personal-cobol-1.1`).
+- The GUI classes also need PANELS2.
+- Searched: `oops` in all the pages of `reference/micro-focus`, of every product and version (2026-12-21); none names any of these routines, and the class library references document only the methods.

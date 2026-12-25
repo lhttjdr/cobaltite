@@ -19,6 +19,7 @@
   - `MF-ANS85.txt` と `MF-ANS74.txt` は、その表の列 `85`（指令 ANS85）と `74`（指令なし）です。これらはどのレベルでも数えます。レベル（`MF"n"`）は Micro Focus 自身の語しか変えず（HRCDRHCDIR4E）、ANS85 はデフォルトで有効だからです（HRCDRHCDIR18）：そのため、`words/mf` ではレベル 7 からある `BINARY` は、レベル 1 から予約されます。レベル 22 では `words/mf` がそれらをすべて持ちます。
   - `DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"ANS85"` が設定する `NOMF` があると、それらだけが数えられます。
   - `NOMF` または `NOANS85` があると、厳格モードは、もう予約されていないキーワードを報告します。語を必要とする構文は、その語が予約されているところにしか存在しないからです。`EXEC ... END-EXEC` の中は報告しません。そのテキストは `END-EXEC` までなら何でもよく、プリプロセッサやほかのコンポーネントに渡るからです（HRLHLHPDF905）。
+  - これらの指令は `$SET` と `DIALECT` が設定し、その語を必要とする構文もそれに従います（`crates/cobaltite-grammars/src/dialects.rs` の `WordDirectives`。テストは `crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_has_these_with_the_words_of_ibm`、`micro_focus_without_its_own_words`、`notes_of_os_vs_cobol`）。
   - これらのファイルはどれも、SQL の型の名前である `CHAR-VARYING` を除いています。`words/mf` はほかの SQL の型名と一緒に、5.0 までだけそれを持ちます（下記）。
   - 作り直すには、`HRLHLHARES01U005.html` の最初の表の行を取ります：最初のセルが語で（`[EVALUATE]` の `[ ]` と `1. SELF` の番号は除きます）、続いて列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD、ACU が来ます。`...` は空のセルです。
   - `FILE-LIMIT`、`TRACK-AREA`、`TRACK-LIMIT`、`ACTUAL KEY`、`TOTALING` は `OSVS` が予約しますが、Micro Focus のどのマニュアルにもそれらを使う構文がないので、文法は Micro Focus にはそれらを与えません：

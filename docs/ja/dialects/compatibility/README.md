@@ -108,7 +108,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 
 - Visual Studio 版も同じページを載せています。文が違うページ（多くは Eclipse が JVM と書くところを .NET（ILGEN）とするもの）は、各版の最新 IDE の分を `reference/` に置いています。
 - 2.1 から 2.3 Update 2 の指令は、`DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`、`DBCS`・`PRESERVECASE`・`FASTINIT`・`SOURCE-ENCODING` の既定値、`ARITHMETIC` と `DBSPACE` の `$SET`（後者はプログラムの中ではその行から、T0403）、`CHECKREFMOD` を拒否する理由ではそれぞれのページに従います。2.3 より後に加わった値（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV`、`PRINT-EXT` の値と 11.0 のパラメータ `ROCKET`）は、その製品より前では拒否します（T0400）。`DIALECT` が設定する内容と、`DIALECT`・`RECMODE`・`PERFORM-TYPE` の名前 `COB370` は、2.1 から 5.0 まで各製品のページに従います（T0401）（[一覧](../../evidence/micro-focus.md#mf-amc-ja-editions)）。`COMP5-BYTE-ORDER` は 2.1 ～ 2.2 Update 2 でだけ受け付けます（HRCDRHCDIRCD）。レベル 16 より前の `DIALECT"MF"` と `DIALECT"ANS85"` は各製品のオンラインヘルプの一覧を設定します（レベル 12 ～ 15 は Server Express 4.0 ～ 5.1、Net Express 5.0、5.1、REUZE Developer 6.0d）。レベル 11 では cyadir の表が設定する内容のために拒否し、レベル 10 までは `DIALECT` がないので拒否します（T0420、[dialect-versions.md](../dialect-versions.md)）。
-- `NCHAR` のもとで、DBCS 文字だけの引用符付き定数はレベル 15 までは NCHAR 定数、2.1 からは英数字です。旧製品の不具合で、Visual COBOL で修正されました（AMC ホワイトペーパー「Visual COBOL アプリケーション互換性ガイド」6.1 の No. 2、[national-dbcs.md](national-dbcs.md)）。テスト：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`。
+- `NCHAR` のもとで、DBCS 文字だけの引用符付き定数はレベル 15 までは NCHAR 定数、2.1 からは英数字です。旧製品の不具合で、Visual COBOL で修正されました（AMC ホワイトペーパー「Visual COBOL アプリケーション互換性ガイド」6.1 の No. 2、[national-dbcs.md](national-dbcs.md)）。その `FUNCTION LENGTH` は 2.1 からバイト数を返します。15 までの `NCHAR` のもとでは点 `UNC020` で、すべての DBCS 定数と NCHAR 定数の `LENGTH` と同じく既定では拒否します。DBCS 項目と NCHAR 項目の `LENGTH` は文字数を数えます（[証拠](../../evidence/README.md#length-nchar-t0443)）。テスト：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`、`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`、`nchar_item_length_characters_lhedbc01_white_paper_074`、`length_dbcs_refused_mf32_language_reference_48`。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%、2026-12-18）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams) を参照してください。
 
@@ -279,6 +279,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 ¹⁷ どのバージョンも同じです。
 
 - 問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](../../using/input/procobol-options.md#procobol-のオプション)を、記述の答えで実行します。
+- `--unspecified measured`（または `USQ006` から `USQ008`）では、ガイドが定めていない LOB 文、つまり開いている LOB や BFILE をもう一度 OPEN することと、開いていない BFILE の READ や LOAD FROM FILE は、Oracle Database Free 23.26.4 と同じに動き、警告を出します。既定では拒否します。開いていない BFILE からの量 0 の LOAD はどのレベルでも拒否します（13-14、13-16；[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)、T0380）。
 - ガイド第 14 章の各オプションにはそれぞれの決定があります。リスト、生成されるコード、プリコンパイル時の検査、速度だけに関わるものは何もしません。AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL、PICN_ENDIAN は既定値だけを受け付けます。INCLUDE は `EXEC SQL INCLUDE` のフォルダーを与えます（[INCLUDE](../../using/input/procobol-options.md#procobol-include-option)）。ほかの値と INAME、CONFIG は理由とページを付けて拒否し、オプションでない名前とあいまいな省略形も同じで、あいまいでない省略形はそれが表すオプションで、YES か NO をとるオプションは TRUE、FALSE、1、0 も受け付けます（26、14.3、14.7、14.8；[表](../../using/input/procobol-options.md#procobol-のオプション)）。何もしないオプションはそのページの値だけを受け付けます（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](../../using/input/databases.md#procobol-のデータベース)）。
 - データベースがあるとき、各セッションの言語と地域は記述ファイルの NLS_LANG のもの、それがなければインスタンスのものになり、プロセスの環境や JVM のものにはなりません（GUID-86A29834、GUID-1344B558）。SQLERRMC、SQLERRML と `CALL "SQLGLM"` は NLS_LANG の文字セットのバイトで数えます（19、8.3.4.4、8-11）。Cobaltite は OCI と同じくその文字セットで接続し、ホスト変数のバイトをそのまま送り、そのまま受け取ります。同じ文字セットのデータベースはそれをそのまま保存します（GUID-372A5104）。PL/SQL インタプリタを使うときは、そこで変わってしまうバイトは拒否します。第 2 バイトのない JA16SJIS の第 1 バイト（PL/SQL インタプリタと応答は文字として受け取ります）は、Oracle が OCI 経由で変換するとおりに扱い、55 個すべての第 1 バイトについて測りました：後に続けられないバイトとあわせて 1 つの U+FFFD、テキストの末尾では落とします。単独のものは拒否し、PICX=VARCHAR2 の `PIC X` の末尾の空白の前のものは、Pro\*COBOL と同じくバイトから空白を先に取り除くので末尾になります（PICX=VARCHAR2、14-25、T0342）（T0335、[input.md](../../using/input/sqlca.md#文字セット)）。Java も同じですが、文字として送るため、ほかの文字セットのデータベースでも、Oracle が NULL にする単独のものを拒否します（T0337）。AL32UTF8 のデータベースでは、Java は `run` と同じくバイトを oracle.sql.CHAR で送り（T0292、文字でないバイトも、T0323）、`getBytes` で受け取ります（T0314、[根拠](../../evidence/sql.md#jdbc-bytes)）。ただし PL/SQL ブロックのホスト変数とホスト表では変わってしまう場合に拒否します（[データベースと同じ文字セット](../../using/input/sqlca.md#データベースと同じ文字セット)）。JA16SJIS のデータベースでは JDBC ドライバがバイトを変換するので、Java はそこでは文字として送り、文字から戻らないバイトを拒否します。問い合わせの CHAR と VARCHAR2 の列は格納されたバイトとしてサーバーから受け取り（UTL_RAW.CAST_TO_RAW、GUID-E837A246、T0337）、RETURNING のテキストとブロックがホスト変数やホスト表に返す値もそのバイトとして受け取り（DUMP、UTL_RAW.CAST_TO_RAW、T0353、T0358）、メッセージと列名の複数のコードを持つ文字を拒否します。CLOB と各国語データは Oracle の一つのコードで戻り、`run` と同じです（T0293、T0323、tests/oracle-sjis）。LONG の列とカーソル変数は Java でも DBMS_SQL でそのバイトとして受け取ります（TO_CURSOR_NUMBER、COLUMN_VALUE、T0357、LONG は 32767 バイトまで）。Java で拒否：32767 バイトを超える LONG、スクロール可能なカーソルの LONG や CHAR、VARCHAR2、LONG、NUMBER 以外の型の列と並ぶ LONG、そのような列と並ぶカーソル変数の CHAR データ、ブロックが返すホスト表、テキストを持つ CALL。JDBC ドライバは文字としてしか返さず、サーバーが末尾の JA16SJIS の第 1 バイトを落とすためです（GUID-B53EF51C、T0328、T0353、[根拠](../../evidence/sql.md#ja16sjis-round-trip)）。そのようなデータベースでは、ソースのエンコーディングで複数のコードを持つ文字（≒ は Shift_JIS の X'81E0' と X'8790'）を文に含むと拒否します。Pro\*COBOL はソースのバイトを送るためです。Java も同じです。
@@ -715,10 +716,41 @@ Linux と Windows でテストしています。[native.md](../../translation/na
 | `GC` でのプログラムの実行 | GnuCOBOL 3.2、算術、文字列、`SEARCH` を含むランダムな 179 プログラム | 出力 39,402 行、違いなし；GnuCOBOL の誤りは除く。[fuzz_cobc.rs](../../../../crates/cobaltite-interp/examples/fuzz_cobc.rs) を参照 |
 | `GC` での索引ファイルと相対ファイル、`SORT` と `MERGE` | GnuCOBOL 3.2、そのために書いた 8 プログラム | 上で挙げた誤りと定義されていないものを除き同じ |
 | `IBM` でのプログラムの実行 | `-std=ibm` 付きの GnuCOBOL 3.2、同じ種類のプログラム | 二つが同じ規則を持つところでは同じ；IBM のコンパイラとは比較していない |
-| `ISO:1985`、`IBM`、`GC` でのプログラムの実行 | COBOL 85 テストスイート（NIST）、自己検査する 403、392、403 プログラム | すべて最後まで実行される。`ISO:1985` では 9,582 のテストが合格して失敗なし、`IBM` では 9,435 で失敗なし、`GC` では 9,546 で失敗 35（GnuCOBOL が規格と異なる動作をするところ）。`IBM` ではさらに 11 を除外（持っていないモジュールのため）；[詳細](../../../todo.md#the-cobol-85-test-suite) |
+| `ISO:1985`、`IBM`、`GC` でのプログラムの実行 | COBOL 85 テストスイート（NIST）、自己検査する 403、392、403 プログラム | すべて最後まで実行される。`ISO:1985` では 9,582 のテストが合格して失敗なし、`IBM` では 9,435 で失敗なし、`GC` では 9,546 で失敗 35（GnuCOBOL が規格と異なる動作をするところ）。`IBM` ではさらに 11 を除外（持っていないモジュールのため）；[詳細](#cobol-85-テストスイート) |
 | Java への変換 | `cobaltite run`。算術と `MOVE` を含むランダムな 1,300 プログラム、`PERFORM` と `GO TO` を含む 1,900、レコード、`CALL`、ファイルを含む 200、入れ子プログラムと共有パラメータを含む 300、`OCCURS DEPENDING ON` を含む 300、長さの異なるレコードを含む 300；`GC` の規則で、商を含む 250、長さの異なるレコードを含む 150、キー付きファイルを含む 100、正確な結果を持たない関数を含む 8,900 の文（`IBM` でも 8,900）、それらに極端な値を与える 500、および算術、テキスト、制御の流れ、レコード、入れ子プログラムをそれぞれ約 100 | 同じ；`PERFORM` が戻る前に再び実行される場合は GnuCOBOL 3.2 と同じ |
 
 構文のメッセージも比較している。“Incomplete parse” は Koopa と同じく、最後に一致したトークンの直後に出る。これは解析できなかったテキストより何行も前になることがある（例えば段落名の後のピリオド）。そのためコマンドラインはそのテキストの始まりも示し（“The text which could not be parsed starts at 9:5.”）、エディタと言語サーバはそこにエラーを示す。
+
+### COBOL 85 テストスイート
+
+スイートのプログラムはすべて最後まで実行され、失敗するテストはどれも理由とともに一覧にあります。
+
+- `apps/cobaltite-cli/tests/nist.rs` がそれらを実行します。呼び出し方はその冒頭にあり、結果はその隣の `tests/nist` にある表にあります。
+- `tests/nist/dialects.tsv` は、どのプログラムがどの方言のためのものかを示します。
+- `tests/nist/failures.tsv` には、失敗しなければならない各テストとその理由があります。ドライバはこれを報告と比較します。失敗したのにそこにないテストはエラーであり、そこにあるのに失敗しないテストもエラーです。
+
+| `--dialect` | プログラム | 合格したテスト | 失敗 |
+| --- | --- | --- | --- |
+| `ISO:1985` | 403 | 9,582 | 0 |
+| `IBM` | 392 | 9,435 | 0 |
+| `GC` | 403 | 9,546 | 35 |
+
+`ISO:1985` はこのスイートが対象とする方言です。ほかの二つはコンパイラであり、規格と違う動作をすることがあります。
+
+`IBM` では 11 のプログラムを除外します。Language Reference の付録 "Industry specifications" によれば、それらは IBM のコンパイラが持たないオプションのモジュールのためのものだからです。`cobaltite` はそれらを拒否します。
+
+- 通信モジュールの 7 プログラム。
+- デバッグモジュールのレベル 2 の 4 プログラム。そこでは `USE FOR DEBUGGING` が手続きだけでなく、項目（DB201A）、ファイル（DB202A、DB203A）、`CD`（DB205A）にも使われます。
+
+`GC` で 35 のテストが失敗するのは、GnuCOBOL 3.2 が既定の構成ではそこで規格の求めることをせず、`GC` はその動作に従うことになっているからです。それでコンパイルしても同じテストが失敗します。`cobc -std=cobol85` では、セグメントに関する 31 は合格し、残りの 4 はやはり失敗します。
+
+| テスト | 規格 | `cobc -std=default` と `GC` | 規則 |
+| --- | --- | --- | --- |
+| 31：SG102A 1、SG103A 3、SG201A 23、SG203A 4 | 番号が 50 以上のセグメントは、ほかのセグメントから制御が来るたびに最初の状態に戻る。`ALTER` で変えられた `GO TO` は元の行き先に戻る | `ALTER` が残した状態のままにする | `run.independent-segments` |
+| 3：NC204M | `ACCEPT` は、項目（ここでは 200 文字）がいっぱいになるまで次の行を読み続ける | 1 行だけ読む。そのため次の二つのテストは、最初のテストのための行を受け取る | `run.accept` |
+| 1：SM206A | `COPY` の `REPLACING` はデバッグ行の語にも及ぶ | その前にそのような行を注釈とみなす | なし：方言による |
+
+[規格の本文](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)では、一つ目は XVI-2 ページ、二つ目は VI-71 ページ、三つ目は XII-4 ページにあります。
 
 ## プラットフォーム
 

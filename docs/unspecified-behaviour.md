@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 233 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UNC` 1, `UAR` 1, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 234 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 1, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -239,6 +239,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT045` | `unspecified.data.abbreviation-past-condition-name-gc` | unknown | GC | refuse, measured |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
+| `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
 | `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
 | `UOO002` | `unspecified.objects.does-not-understand-parameters` | unknown | MF | refuse |
 | `UOO003` | `unspecified.objects.does-not-understand-returning` | unknown | MF | refuse |
@@ -365,9 +366,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
 | `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
 | `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
-| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
-| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
-| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
 | `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
@@ -422,9 +423,9 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA002`: a null address as the argument: `NULL`, or a `BASED` or `LINKAGE` item without an address; and a parameter whose address `SET ADDRESS` changed. Refused by default where `IS OMITTED` is evaluated; `measured` makes the condition follow the address the parameter has now, as cobc 3.2 does, with a warning.
   - `unguaranteed` refuses both, as no choice is recorded. The measurements are in [evidence](evidence/README.md#omitted-and-instance-of-t0426).
 - `UCA017` (ledger T0476, MF): `INVOKED` in the `PROCEDURE DIVISION` header of a call prototype (`PROGRAM-ID. ... IS EXTERNAL`), as the copybook `DSLANG.CPY` of Dialog System (1994) defines its vocabulary. No page defines it: `INVOKED` is only in a method interface definition nested within an external class (HRLHLHOOXT08), and the header of a call prototype has none (HRLHLHDPF602, HRLHLHPDF604IMG). The search is in [evidence](evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25).
-  - Decided where the program is analysed, so `check` reports it and `run` and `java` refuse the source before anything runs; the grammar parses it at every level, so programs that use the statements it defines can be read.
-  - Refused by default at the phrase; `unguaranteed` reads it as the phrase of a method interface definition, with a warning naming HRLHLHOOXT08; `measured` refuses, as no source may be measured for MF (GnuCOBOL has no `INVOKED`). A prototype is never run, and a statement it defines is not executed.
-  - Tests: `invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`crates/cobaltite-semantics/tests/invoked.rs`), `invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`crates/cobaltite-interp/tests/micro_focus.rs`), `invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08` (`crates/cobaltite-java/tests/micro_focus.rs`).
+  - Decided where the program is analysed, so `check` refuses it as an error of kind `unspecified` (exit code 1) and `run` and `java` refuse the source before anything runs; the grammar parses it at every level, so programs that use the statements it defines can be read.
+  - Refused by default at the phrase; `unguaranteed` takes the phrase as it is written, without the rules of a method interface definition (no `<SELF>` is asked for, as a program has no object), with a warning naming HRLHLHOOXT08; `measured` refuses, as no source may be measured for MF (GnuCOBOL has no `INVOKED`). A prototype is never run, and a statement it defines is not executed.
+  - Tests: `invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`crates/cobaltite-semantics/tests/invoked.rs`), `invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`crates/cobaltite-interp/tests/micro_focus.rs`), `invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08` (`crates/cobaltite-java/tests/micro_focus.rs`), `check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`apps/cobaltite-cli/tests/unspecified.rs`).
 - `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
@@ -441,6 +442,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT045` (ledger T0427, GC): an abbreviated relation after a condition-name or switch status in the same sequence, as `3` in `A = 1 OR C AND = 3` or `A = 1 OR C OR 3`. The other dialects end the insertion of the omitted subject and operator at a complete simple condition (MF HRLHLHPDF60Q), and no manual of GnuCOBOL tells it.
   - Refused by default. `measured` does what cobc 3.2 does, with a warning: it inserts the subject and operator stated before the condition-name. `unguaranteed` refuses, as no choice is recorded.
   - The other dialects refuse it with their pages. The search and the measurements are in [evidence](evidence/README.md#abbreviation-past-condition-name-t0427).
+- `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
+  - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
 - `UNC019` (ledger T0403, MF 2.1 to 2.3 and levels up to 17): a level 88 of a DBCS item used in a statement where a later `$SET DBSPACE` or `NODBSPACE` makes the setting differ from that at its entry. A directive in a later `$SET` counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the level 88 is that of the entry or of the statement.
   - Refused by default, in conditions and in `SET ... TO TRUE`, before anything runs. `unguaranteed` takes the DBCS space of the statement, with a warning; `measured` refuses, as no source may be measured for MF.
@@ -468,20 +471,30 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values. `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values (below).
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
 - Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 4 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
-Measurements still to make on Oracle Database Free. Each point first needs its `values`, and its place the code which takes them.
+`USQ006` to `USQ008`: three LOB statements whose answer the database gives and no guide does (Pro\*COBOL Programmer's Guide 10.2, 13-14, 13-16; 26, 13.4.14). They are refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning; `unguaranteed` refuses, as no choice is recorded.
 
-| Point | What to measure |
-|---|---|
-| `USQ006` | OPEN of a BFILE which its locator opened already: an error, and which, or none |
-| `USQ007` | OPEN of an internal LOB which is open already: an error, and which, or none |
-| `USQ008` | READ, LOAD FROM FILE or DESCRIBE of a BFILE which was not opened: an error, and which, or a value |
+| Point | Statement | Oracle Database Free 23.26.4 |
+|---|---|---|
+| `USQ006` | OPEN of a BFILE which its locator opened already | no error; the BFILE stays open, as one file of SESSION_MAX_OPEN_FILES, and one CLOSE closes it |
+| `USQ007` | OPEN of an internal LOB which is open already, in either mode | ORA-22293 "LOB already opened in the same transaction"; the LOB stays open as it was |
+| `USQ008` | READ or LOAD FROM FILE of a BFILE which its locator did not open | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB", LOADFROMFILE for LOAD; the amount and the buffer stay as they were |
+
+- Measured on 2026-12-25 with DBMS_LOB.OPEN, READ and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program.
+- After the end of the BFILE it is still ORA-22289, as measured: DBMS_LOB.READ from beyond the end of an unopened BFILE, and LOADFROMFILE of an amount from there, gave it, where an open BFILE gives NOT FOUND or loads nothing. With the database, Cobaltite then still asks it (ISOPEN, then one byte or the amount asked), so the database gives the error.
+- LOAD FROM FILE of an amount of 0 from an unopened BFILE is refused at `measured` too, with the answers and with the database (before anything is done): DBMS_LOB.LOADFROMFILE gave ORA-21560 "argument at position 3 is null, invalid, or out of range" for it, opened or not, which is not a value of `USQ008`, and 13-14 does not say what an amount of 0 does.
+- DESCRIBE is no place of `USQ008`: the attributes of a BFILE need no OPEN (DBMS_LOB.GETLENGTH gave the length of an unopened BFILE).
+- The texts of ORA-22293 and ORA-22289 were measured with NLS_LANG in AMERICAN. With another language in NLS_LANG their text is not known, and `measured` refuses `USQ007` and `USQ008` too; `USQ006` has no text.
+- With `[database]` and `connect` these statements go to the database, and no point is decided: the points are those of the answers of a description.
+- Java does the same, and tells the warning when the run ends, as `run` does ("warning: ... (reached n times)").
+- A compiled program does the same, and tells the warnings when it ends, as `run` does (apps/cobaltite-cli/tests/compile: `sql-oracle-lob-measured`, `sql-oracle-lob-refused`).
+- Tests: `lob_points_no_manual_settles` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `unguaranteed`, `measured`, NLS_LANG in JAPANESE), `accepted_lob_points_warn_as_run_does_13_14_13_16` (crates/cobaltite-java/tests/sql.rs), `lob_points_measured_on_oracle_free_13_14_13_16` (crates/cobaltite-rules/tests/unspecified_sql.rs), `lob_points_measured_usq006_usq007_usq008` (apps/cobaltite-cli/tests/oracle.rs: the database, the answers at both levels, Java with both).
 
 `USQ051`: a block of PL/SQL gives a CHARF host variable, or an element of a CHARF host table, a value longer than its bytes. It is refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning.
 
@@ -491,7 +504,7 @@ Measurements still to make on Oracle Database Free. Each point first needs its `
 - Oracle shares the cursor of a block: a child parsed with a larger bind (another character set, or the CHAR(2000) of Cobaltite before T0387) keeps its size, and a table then gets ORA-06502 "host bind array too small" even for a shorter value. This is the same point.
 - Places: a static block or CALL, a block of dynamic SQL with or without host tables, and one executed once for each element. After the statement, an ORA-06502 whose text is that of a buffer or host bind array too small (in English or Japanese), which Cobaltite cannot tell from a variable of the block itself too small; another ORA-06502, such as of TO_NUMBER, goes to SQLCODE; one in another language is refused, as Cobaltite cannot tell which it is. Before the statement, when the character sets differ and it may give such a variable a value, as the cut leaves no trace.
 - Tests: `a_longer_value_for_a_charf_table_in_a_block_usq051` and `a_longer_value_by_call_usq051`, `a_longer_value_by_dynamic_sql_usq051` (with TO_NUMBER and French), `a_longer_value_by_dynamic_sql_with_arraylen_usq051`, `a_longer_value_by_dynamic_sql_once_for_each_element_usq051` (tests/oracle.rs, both levels, both character sets), `a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f` (description), `a_longer_value_for_a_charf_table_in_a_block_guid_edb24807` (registry).
-- The PL/SQL interpreter binds such a variable or element the same way and ends the block with ORA-06502 too, so the point is the same with `plsql = "interpreter"` (T0391). For an element its text is "character string buffer too small", where the database says "host bind array too small". It counts the bytes of a CHAR in AL32UTF8 (without `connect` it stands for a database in AL32UTF8): with NLS_LANG in another character set than the database, the point refuses before the statement at the default level, and at `measured` the interpreter refuses, as it does not know the larger size which Oracle gives PL/SQL. NLS_LANG and the database in one other set (JA16SJIS for both) are not this point, as for Oracle; the interpreter refuses such a block at every level, as it does not count the bytes of that set ([todo](todo.md) item 44). Tests: `charf_host_variables_by_the_interpreter_guid_c6e97cc3` (cobaltite-interp, both levels, both character sets), `the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3` (tests/oracle.rs).
+- The PL/SQL interpreter binds such a variable or element the same way and ends the block with ORA-06502 too, so the point is the same with `plsql = "interpreter"` (T0391). For an element its text is "character string buffer too small", where the database says "host bind array too small". It counts the bytes of a CHAR in AL32UTF8 (without `connect` it stands for a database in AL32UTF8): with NLS_LANG in another character set than the database, the point refuses before the statement at the default level, and at `measured` the interpreter refuses, as it does not know the larger size which Oracle gives PL/SQL. NLS_LANG and the database in one other set (JA16SJIS for both) are not this point, as for Oracle; the interpreter refuses such a block at every level, as it does not count the bytes of that set ([todo](todo.md) item 45 of Pro*COBOL). Tests: `charf_host_variables_by_the_interpreter_guid_c6e97cc3` (cobaltite-interp, both levels, both character sets), `the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3` (tests/oracle.rs).
 - Not yet: Java refuses, before the block runs, such a scalar to which the block may give a value, and such a table ([java.md](translation/java.md)).
 - The search is in [evidence.md](evidence/sql.md#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24).
 

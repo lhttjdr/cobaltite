@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 18
 progress: 100
-state: review
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0451-todo-cleanup
 branch: t0451-todo-cleanup
 depends: []
@@ -76,3 +76,5 @@ Open items without an open task (for the PM; merged task in brackets where the i
 ## Notes for others
 - 2026-12-25 08:22 pm: created T0452-T0470 for the open groups; author asked to tag them in todo.md and fix stale comment numbers.
 - 2026-12-25 08:30 pm: docs review returned (see review report relayed by PM); fixes sent to author.
+- 2026-12-25 08:45 pm: delta re-check passed; ready-to-merge.
+- 2026-12-25 10:00 pm: merged in batch 252 (main c5c3ee058).

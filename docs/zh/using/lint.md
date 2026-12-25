@@ -110,6 +110,7 @@
 | `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主程序（含 `STOP RUN` 的程序）中的 `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002），EXIT PROGRAM：在未通过 CALL 调用的程序中不起作用；style：看起来是程序结尾，实际不是 |
 | `SCP004` | `lint.scope.main-no-stop-run` | info | style | 既无 `STOP RUN` 也无 `GOBACK` 的主程序 | style：程序执行到过程部末尾结束；让结尾显式 |
 | `CIC004` | `lint.cics.handle-after-command` | warning | CICS | 没有 `RESP`、`RESP2` 或 `NOHANDLE`，且可能在 `HANDLE CONDITION` 或 `IGNORE CONDITION` 生效之前执行的 `EXEC CICS` 命令 | CICS TS for z/OS，HANDLE CONDITION：对它之后的命令生效；CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991），1.5，pp. 42-44：没有 `RESP`、`NOHANDLE` 或 `HANDLE CONDITION` 时，多数条件的标准动作是结束任务；style：条件未被处理 |
+| `SQL008` | `lint.sql.identification-area` | info | Oracle | 固定格式（Pro\*COBOL 的 FORMAT=ANSI）下 `EXEC SQL` 或 `EXEC ORACLE` 块的行中标识区（第 73 到 80 列）的文本，它被忽略 | Pro\*COBOL Programmer's Guide 8.0.5，3-2：“columns 73 through 80 are ignored” |
 
 目前没有候选。
 
@@ -118,6 +119,19 @@
 - `cobaltite lint --sql oracle --input <desc.toml>`：描述文件中的 `[database]` 有 `connect`。没有 `--input`、没有 `connect`，或规则为 `off` 时，它什么也不做，也不连接数据库。`--project` 中设置为 `sql = "oracle"` 的文件暂不检查。
 - 凭据不写在文件里，而是环境变量 `COBALTITE_DATABASE_USER` 和 `COBALTITE_DATABASE_PASSWORD`。缺少其中任一个时，lint 给出明确消息并以退出码 2 停止；数据库连不上或拒绝凭据时以退出码 3 停止。
 - 需要 cargo feature `oracle`。和其余 Oracle 测试一样，没有 `COBALTITE_ORACLE` 时 Oracle 测试为 `ignored` 并说明（`tools/oracle-test.sh`）。
+
+<a id="lint-sql-identification-area"></a>
+
+**`lint.sql.identification-area`（`SQL008`）：** 显示固定格式下 `EXEC SQL` 或 `EXEC ORACLE` 块的行中标识区（第 73 到 80 列）的文本，因为在第 72 列被截断的语句会缺少其余部分被读取。Pro\*COBOL 在 FORMAT=ANSI 下忽略这些列，Cobaltite 也一样（[FORMAT](input/procobol-options.md#comp5-与-format)）；只有当 `END-EXEC` 本身越过第 72 列时，解析器才给出警告，因为语句此时没有结尾。
+
+- 依据：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Pro\*COBOL Programmer's Guide 8.0.5，3-2）。后来的指南删去了括号中的话，不再提这些列。
+- 每行一条结果，位于标识区开始处，并给出该文本。它前面的文本不留空格直到标识区时，结果会补充说明一个词可能在那里被截断。
+- 标识区按读取该行时的列（字节、制表符）计算，也包括第 80 列之后的内容。
+- 作为语句的 `EXEC ORACLE`（`OPTION`）与 `EXEC SQL` 一样检查。单行的指令（`EXEC ORACLE IFDEF ... END-EXEC.`）把该行其余部分作为注释，所以结果位于该指令处，并显示从第 73 列起的文本。
+- 块内的注释行（其文本全是注释）和块外的行不报告：块外第 73 到 80 列是编译器的标识区。
+- 默认 info，因为这些列常放序号或修改标记；`--rule SQL008=warning` 会使命令失败。
+- 固定格式的行在第 72 列之后没有放 `*>` 的位置，所以用 `allow-next`、`allow-paragraph` 或 `allow-file` 关闭它。
+- 测试 `sql_identification_area_by_programmers_guide_805_page_3_2` 和 `sql_identification_area_of_exec_oracle_by_programmers_guide_805_page_3_2`（crates/cobaltite-lint/tests/sql.rs）。
 
 ## 设置
 

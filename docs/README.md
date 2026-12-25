@@ -57,3 +57,17 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [evidence](evidence/README.md): where manuals and pages were searched for.
 - [unspecified-behaviour](unspecified-behaviour.md): what Cobaltite does where no manual settles the behaviour: refuse, measured or unguaranteed.
 - [todo](todo.md): the open items.
+
+## Translations
+
+The translations in `docs/zh` and `docs/ja` follow the English, which is authoritative. Each names in its first lines
+the commit of the English it is up to date with; every document in `docs` but [todo](todo.md) has them.
+
+To update a translation after the English changes:
+
+- translate the diff of the English file since the commit it names;
+- keep code blocks, tables and the number of headings as in the English;
+- check every relative link and anchor (GitHub anchors keep CJK characters and drop punctuation);
+- do not wrap lines inside Chinese or Japanese paragraphs, as GitHub shows the line break as a space;
+- put a half-width space between Chinese or Japanese characters and Latin letters, digits or inline code
+  (`Micro Focus の画面`, `Micro Focus 的屏幕`, `3 つ`), and none next to full-width punctuation.

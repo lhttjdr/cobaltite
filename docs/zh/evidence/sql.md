@@ -28,6 +28,10 @@
 - COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。它还取决于 DECLARE_SECTION 和 MODE=ANSI，二者把转换限于 Declare Section（wsr1742952511382）；有 `comp5=yes` 时 BINARY 项也被转换（znh1742952511316）。Oracle 的指南说用 COBSQL 时 MAKESYN“自动提供”（Pro\*COBOL 26ai，F.1），与 MAKESYN 页面（fcx1742952535182）所说的默认既不设 MAKESYN 也不设 NOMAKESYN 不一致。COMP5 由台账 T0069 研究。
 - 嵌套程序：Known Issues 页面拒绝它们，但同一版本的 Migration and Development 讲了如何把它们迁移到 Pro\*COBOL 8。
 - 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明。Oracle 会回滚失败程序的事务（Pro\*COBOL 26ai，3.5），但 Cobaltite 的每条路径（Rust 的 ODPI-C、Java 的 JDBC、描述）是否这样做还没有测试，所以在测试证明之前计划拒绝 CSTOP。
+- Pro\*COBOL 8 及以后拒绝的项目中，“Constants in a Value clause” 指什么（Oracle 8 and Rocket COBOL，usv1742952511467，Visual COBOL 12.0）：经过 T0448 的查找，没有手册说明（[查找记录](README.md#cobsqlconstants-in-a-value-clauset04482026-12-25)）。决定（PM，2026-12-25）：该页的拒绝全部保留，包括 copybook 之外的 78 级定义和 VALUE 子句中的常量名（cobaltite-interp 的测试 `cobsql_constant_in_value_refused`）。
+  - 不是指字面量和表意常量：Oracle 的手册用 `VALUE "SCOTT"` 和 `VALUE ZERO` 初始化宿主变量（Pro\*COBOL Programmer's Guide 8.0.5，3-18 和 2-17）。
+  - 按 Micro Focus 的用语来读，这一条符合 78 级条目（“The VALUE clause defines the value of constants”，t62PrCl8FDmbM3_1MLt2iA），也符合代替字面量的常量名（sCuf~87RxfV~V5EqX8y_MQ）。没有页面证实哪一种。
+  - Oracle 的示例 `orathrd2.pco` 含 78 级条目、指针、EXTERNAL 项目和 Thread-Local-Storage Section（Pro\*COBOL Programmer's Guide 8.1.6，12-15；19 和 26，12.5，12-12）。它直接由 procob 预编译，而 Micro Focus 的列表说的是经过 COBSQL 的程序，所以它不解除这些拒绝。用户仍可另作决定。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
 
@@ -598,6 +602,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **T0362 按短语检索**了 `reference/oracle/` 中 8.0.5 到 26 的指南文本："already open" 只出现在游标和一个 PL/SQL 示例中；"without flushing" 只出现在缓冲 INSERT（26，7.15）。其他短语（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）只统计了命中数，没有逐条阅读。
 - **沿用，T0362 未重新核对**：各拒绝文本在当初写成时引用的页：Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 到 10-19、11-5 到 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages 手册（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 的 OpenESQL 各页（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
 - **未完成**：在其他版本中阅读这些页，以及在 docs.oracle.com 上检索 LOB 各点。
+- **T0380 实测（2026-12-25）**：在任务容器的 Oracle Database Free 23.26.4 上，用 SQL\*Plus 中的 DBMS_LOB 以及连接数据库运行的程序（`lob_points_measured_usq006_usq007_usq008`）实测，`USQ006` 到 `USQ008` 的值见 [手册没有确定的行为](../unspecified-behaviour.md#exec-sql-的点)。同时实测到：BFILE 的第二次 OPEN 在 SESSION_MAX_OPEN_FILES 中只算一次（10：另外打开九个定位器，第十个得到 ORA-22290），DBMS_LOB.GETLENGTH 对未打开的 BFILE 也给出长度。对未打开的 BFILE，从末尾之后执行 DBMS_LOB.READ（5 字节文件的偏移 6 和 20）给出 ORA-22289 FILEREAD，从偏移 20 以数量 3 执行 LOADFROMFILE 给出 ORA-22289 LOADFROMFILE；数量为 0 的 LOADFROMFILE 无论是否打开都给出 ORA-21560；对已打开的 BFILE 从末尾之后 READ 给出 NO_DATA_FOUND。没有打开任何文件时 DBMS_LOB.FILECLOSEALL 给出 ORA-22289（FILECLOSEALL）。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

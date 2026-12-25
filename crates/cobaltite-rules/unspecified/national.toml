@@ -13,3 +13,15 @@ values = ["statement", "entry"]
 [UNC019.unguaranteed]
 value = "statement"
 why = "the DBCS space of the statement, with which SPACE and the padding of a MOVE are compiled (HRCDRHCDIR2J, HHBUCHCOMP08)"
+
+[UNC020]
+name = "unspecified.national.length-of-dbcs-literal-mf"
+class = "unknown"
+scope = "MF"
+what = "what FUNCTION LENGTH gives for a DBCS literal (G\"...\", N\"...\" under DBCS) or an NCHAR literal (N\"...\" under NCHAR, and up to level 15 a quoted literal of DBCS characters only): characters or bytes"
+searched = "the Returned Values of LENGTH name only an alphanumeric and a national literal (HRLHLHPDF70O of Enterprise Developer 2.1 to 11.0, lhpdf70o.htm of Net Express 5.1 WP1, lrpdf7 of Net Express 3.0), the same words at every level; \"Category of NCHAR Literals\" (lhedbc01.htm) and HRLHLHDBCS01S014 tell only where these literals can be used, and HRLHLHEDBC0P and lhedbc0p only compare an NCHAR literal of a VALUE with its PICTURE; AMC white paper 074 counts items, not literals: docs/evidence/README.md#length-nchar-t0443 (T0443)"
+values = ["characters", "bytes"]
+
+[UNC020.unguaranteed]
+value = "characters"
+why = "as of an item of the same class, whose length for all purposes is the number of its characters (lhedbc01.htm, HRLHLHEDBC01, HRLHLHDBCS01S010)"

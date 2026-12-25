@@ -487,7 +487,12 @@ These are refused, as it is not known what the compiler does:
     `XML-data-group` (GUID-889B3758), or the entry points of xmlif,
     and the documents they read and write follow model files which the directive XMLGEN makes in a form which is
     not told (GUID-8813ACAB, GUID-F39B1215).
-  - Search record: [evidence.md](../../evidence/micro-focus.md#mf-xml-extensions).
+  - Only the two smaller copybooks are given in full, and they hold XML statements, not calls, so they do not
+    help: `lixmltrm.cpy` displays `XML-Status`, performs `Display-Status`, runs `XML TERMINATE` and performs `Display-Status`
+    again (GUID-4119B965); `lixmldsp.cpy` is the paragraph `Display-Status`, which repeats `XML GET STATUS-TEXT`
+    and `Display XML-StatusText` until `XML-NoMore` when `XML-IsSuccess` is false (GUID-AAA1CAEE).
+  - Search record: [evidence.md](../../evidence/micro-focus.md#mf-xml-extensions), and the section of T0449 in
+    [README.md](../../evidence/README.md).
 - For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
   `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on

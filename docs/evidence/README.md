@@ -873,3 +873,64 @@ Searched without result (2026-12-25):
   - Yahoo! JAPAN: `"INVOKED AS" COBOL "program-id" external`, `dslang.cpy`, `"INVOKED AS" COBOL ボキャブラリ プロトタイプ`, `"invoked as" "requirements-based vocabulary" program`, `"INVOKED AS ==" COBOL`, `"INVOKED AS" COBOL 调用原型`, `"INVOKED AS" site:amc.rocketsoftware.co.jp`, `"INVOKED AS" site:docs.rocketsoftware.com`, `"INVOKED AS" site:web.archive.org`, `"INVOKED AS" "early release" COBOL`, `"INVOKED AS" "is external" COBOL`, `"invoked as" "program-id" vocabulary "Dialog System"`. Hits: the NE OO Programming PDF (above), a Scribd copy of the OO programming book (methods), GnuCOBOL, IBM, Fujitsu and Hitachi pages, and unrelated pages.
   - Bing (`"INVOKED AS" "is external" COBOL "program-id"`, Chinese and US markets): unrelated results.
   - Google and DuckDuckGo: captchas, not bypassed.
+
+## COBSQL: "Constants in a Value clause" (T0448, 2026-12-25)
+
+No manual says what "Constants in a Value clause" means. Literals and figurative constants are ruled out. Read with Micro Focus's own terms, it most likely means level-78 constants or their names in a VALUE clause, but no page confirms this. Oracle's own guide, from 8.1.6 on, shows a level-78 entry in a program that Pro\*COBOL precompiles.
+
+Found:
+
+- The item is in every version, always without an example. The wording of the list changes:
+  - Server Express 2.0 `dbcsql.htm`: "Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause".
+  - Net Express 3.1 `dbcsql.htm`: "Some Micro Focus COBOL language extensions, data definitions and section headings are rejected by Pro\*COBOL 8.x: ... Constants in a Value clause".
+  - Enterprise Developer 2.3 ja `BKDBDBCSQL`: 「Value 句の定数」.
+  - Visual COBOL 12.0 usv1742952511467: "Pro\*COBOL 8.x (or later) rejects some Rocket COBOL language extensions, data definitions and section headings".
+- Micro Focus calls level-78 entries the constants of the VALUE clause:
+  - "The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name" (Visual COBOL 12.0, The VALUE Clause, t62PrCl8FDmbM3_1MLt2iA).
+  - "Format 3 can be used only in a constant-name entry" (Net Express 3.1 LRM `lrpdf4.htm`, Constant-Name Rules).
+- A constant-name may replace a literal in any VALUE clause: "A constant-name may be used wherever a literal appears in a format" (Net Express 3.1 `lrclan.htm`), and "can be used wherever a literal is allowed" (Visual COBOL 12.0, Constant-names, sCuf~87RxfV~V5EqX8y_MQ).
+- In the Japanese pages 定数 is also how "literal" is translated, so they do not settle the question either. For example, COBCH1007 "VALUE literal size size1 > data item size size2" is titled "VALUE 句の定数サイズ" (Visual COBOL 5.0 ja, HRERRHSERRKK).
+- Pro\*COBOL accepts literals and figurative constants in a VALUE clause:
+  - "You can initialize host variables, except pseudo-type host variables, using the VALUE clause", with `VALUE "SCOTT"` (Pro\*COBOL Programmer's Guide 8.0.5, 3-18).
+  - `VALUE ZERO` is used inside the DECLARE SECTION of the sample program QUERY (same guide, 2-17).
+- Pro\*COBOL 8.1.6 and later accept a level-78 definition, pointers, EXTERNAL items and the Thread-Local-Storage Section in the main source file. The sample `orathrd2.pco` ("Precompile with THREADS=YES") has `78 MAX-LOOPS VALUE 10.`, `USAGE POINTER`, `USAGE THREAD-POINTER OCCURS MAX-LOOPS`, EXTERNAL items and a `THREAD-LOCAL-STORAGE SECTION`. It is in the Pro\*COBOL Programmer's Guide 8.1.6, 12-15; 19 and 26, 12.5 "Multithreaded Example", 12-12. Also, 8.1.6 "New Features": "declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections" (10.2 guide, What's New). No Oracle page shows a constant-name inside the VALUE clause of another item.
+- Host variables may have only levels 01 to 49 and 77 ("Level Numbers", 8.0.5 3-6; 19, 2.2.18). A level-78 entry is not a host variable, so this rule does not touch it.
+
+Searched without result (2026-12-25):
+
+- Local `reference/micro-focus/`: the other COBSQL pages of Visual COBOL 12.0 (qzy1742952329320, mwm1742952510851, vpw1742952351254, zir1742952510930, czc1742952511148, cpe1742952510998, znh1742952511316, wsr1742952511382, pda1742952467598, fvj1742952479855, xcr1742952469651, udl1742952469882): nothing on constants or VALUE. Also the 73 COBSQL and CSQL pages of Visual COBOL 11.0 ja, and the COBSQL chapters of Net Express 3.0, 3.1 and 4.0, Server Express 2.0 and 4.0 SP2: none of them explains the item.
+- Local `reference/oracle/`: the Pro\*COBOL Programmer's Guides 8.0.5, 8.1.6, 9.2, 10.2, 19, 23 and 26, the 8.0.3 HTML guide, and the readme files of Pro\*COBOL 1.8 and 8.0.5 (w27, w28). Searched for level 78, constant, VALUE clause, pointer and Local-Storage. The only related readme entry is bug 571777, "An error was produced when FALSE was used in the VALUE clause of a variable declaration".
+- WebSearch: `"Constants in a Value clause" Pro*COBOL` and `Pro*COBOL level 78 constant VALUE clause PCC error Micro Focus`. The hits were Micro Focus and other vendors' VALUE clause pages; nothing from Oracle about level 78.
+- Browser (Playwright MCP, headless Chromium):
+  - Yahoo! JAPAN: `"Value 句の定数" Pro*COBOL` gave amc VALUE 句, COBCH1007 and the VC 4.0 page "Oracle 8 および Micro Focus COBOL" (`BKDBDBCSQLU002`, the same list). `"Pro*COBOL" "level 78" OR "78 level" precompiler` and `Pro*COBOL COBSQL 常量 VALUE子句 78` gave Oracle's guides (8.1.5, 9.2 ja, 12.1 ja, 26), the amc pages "Oracle を使用する際の考察事項" and SE40 `dbcsql.htm`, and introductions: nothing new.
+  - Bing: `"Pro*COBOL" "78" level constant COBSQL rejected`. The results had nothing to do with the query.
+  - Google and DuckDuckGo were not tried because they show captchas (T0435).
+- Wayback Machine: not needed, as the Net Express 3.1 and Server Express 2.0 and 4.0 SP2 COBSQL pages are already in `reference/`.
+
+## Micro Focus: the copybooks of the XML Extensions, searched again (T0449, 2026-12-25)
+
+The text of `lixmlrpl.cpy`, and with it what each XML Extensions statement turns into, is still not found: it ships only with the product (`sample/xmlext`). The books do give the text of the two smaller copybooks, the layout of `lixmlall.cpy` and part of `lixmldef.cpy`, which the record of 2026-12-23 ([micro-focus.md](micro-focus.md#mf-xml-extensions)) had missed.
+
+What the books give (Visual COBOL 11.0 ja, book GUID-94C902E2; the same in the Visual COBOL 2.2 XML Extensions User's Guide and the RM/COBOL XML Extensions User's Guide 12.20):
+
+- `lixmltrm.cpy`, its whole text: `Display "Status: " XML-Status.`, `Perform Display-Status.`, `XML TERMINATE.`, `Perform Display-Status.` (GUID-4119B965 "アプリケーションの終了"; RM 12.20 p. 102 "Application Termination").
+- `lixmldsp.cpy`, its whole text: the paragraph `Display-Status.` with `If Not XML-IsSuccess`, `Perform With Test After Until XML-NoMore`, `XML GET STATUS-TEXT`, `Display XML-StatusText`, `End-Perform`, `End-If.` (GUID-AAA1CAEE "状態情報の表示"; RM 12.20 p. 101 "Displaying Status Information").
+- `lixmlall.cpy`: a `REPLACE` statement whose operands are `COPY "lixmlrpl.cpy"`, then `COPY "lixmldef.cpy"`; `lixmlrpl.cpy` holds "the operands of the REPLACE statement needed to define the XML statements, but not the REPLACE statement itself" (GUID-5C5BE432 "REPLACE 文の考慮事項", GUID-A1EA9089 "文の定義"; RM 12.20 pp. 99–100).
+- `lixmldef.cpy`: the group `XML-data-group` (GUID-889B3758); in Micro Focus `XML-Status PIC S9(4) COMP-5`, `XML-OK VALUE XML-WarningLimit THROUGH XML-StatusNonFatal`, `XML-Status-Edited PIC +9(4)`, `XML-MoreFlag PIC X COMP-X`, `XML-Flags PIC X(4) COMP-X`, and `XML-COBOL-Version` "Used by XMLSetVersion"; RM/COBOL has another layout (`PIC S9(4) Sign Leading Separate`, `XML-OK VALUE XML-Success THROUGH …`, no `XML-Status-Edited`). The constant-names (`XML-TraceOffV` and the like, the flag and whitespace-flag names) are named on the statement pages, without their values except the trace flags 0, 1, 3 (GUID-2F057417).
+- Entry points of xmlif, only from trace output: `XMLImportFile` (GUID-2F057417 "XML TRACE"); `XMLTrace`, `XMLSetVersion`, `XMLInitialize`, `XMLExportFile`, `XMLTerminate` (RM 12.20 p. 87, XML TRACE). The trace shows that `XML INITIALIZE` calls `XMLSetVersion` before `XMLInitialize` and that the call carries the source line and program. The arguments of the `CALL`s are not given.
+
+So the statements cannot be expanded exactly from the books: the refusal at the copybook stays (compatibility execution.md, XML Extensions).
+
+Searched without the text of `lixmlrpl.cpy` (2026-12-25):
+
+- Local `reference/`: the 218 pages of GUID-94C902E2 in `micro-focus/visual-cobol-11.0-ja/` (titles of every page, every page with `CALL`), `rm-cobol/rm-cobol-12.20-xml-extensions.pdf` (`lixml`, `CALL "`, `xmlif`, `entry point`).
+- Visual COBOL 2.2 XML Extensions User's Guide (PDF, 142 pages): from the Wayback Machine, capture 2024-07-18 of `https://www.microfocus.com/documentation/visual-cobol/VC22/Visual_COBOL_XML_Extensions_Users_Guide.pdf` (the capture of 2024-02-29 is cut at 1 MiB; fetched in two ranges). Same text as the 11.0 book. Kept as `reference/micro-focus/visual-cobol-2.2-xml-extensions.pdf`.
+- microfocus.com: the VC 2.2 and VC 4.0 PDFs, the RM/COBOL 12.14 PDF and extend ACUCOBOL-GT 9.2.5 GUID-FD5AFA62 "COPY Files Simplify Coding" all redirect to an opentext.com 404 page; the Wayback Machine has no capture of GUID-FD5AFA62 and none of liant.com or acucorp.com under `*xml*` (CDX, once "Temporarily Offline").
+- amc.rocketsoftware.co.jp `support/manuals.asp`: no ACUCOBOL-GT or RM/COBOL books; the ED 2.3 English page GUID-5C81B0F3 has the same text as 11.0.
+- docplayer.net (an older RM/COBOL guide): the host does not resolve.
+- grep.app (code search of GitHub): Vercel checkpoint, "无法验证您的浏览器" (code 29); not passed.
+- WebSearch: `"lixmlrpl.cpy"`; `"XMLInitialize" OR "XML-Initialize" xmlif CALL cobol "lixmldef"`; `site:docs.rocketsoftware.com ACUCOBOL-GT XML Extensions "COPY Files Simplify Coding"`. Only manual pages (amc, microfocus.com, docs.rocketsoftware.com, the RM PDFs).
+- Browser (Playwright MCP, headless Chromium):
+  - Yahoo! JAPAN: `"lixmlrpl"`, `"lixmldef.cpy"`, `"lixmlall" github`, `"lixmlrpl" ACUCOBOL`, `"==XML INITIALIZE=="`, `"XML EXPORT FILE" CALL xmlif`, `"lixmlall.cpy" REPLACE`, `"lixmlrpl.cpy" 内容`, `"lixmltrm.cpy"`, `"lixmldsp.cpy"`, `"XML-data-group" "XML-Status" PIC`. Only manual pages of amc and docs.rocketsoftware.com; no copy of the copybooks.
+  - Bing: `"lixmlrpl.cpy"` and `"lixmlall.cpy" REPLACE` (en-US): unrelated results.
+  - Google ("unusual traffic") and DuckDuckGo (image challenge) showed captchas; not passed.

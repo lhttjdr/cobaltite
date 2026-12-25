@@ -7,7 +7,7 @@ size: S
 estimate_h: 2.0
 actual_min: 47
 progress: 100
-state: ready-to-merge
+state: merged
 commits: [2ba56ea88, 661ad9a15, 6833aeef4, a1cb738b8, c3510de70]
 updated: 2026-12-25 08:27
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0431-dbcs-literal-length
@@ -59,3 +59,4 @@ After T0428 merges: test FUNCTION LENGTH and BYTE-LENGTH of a quoted DBCS-only l
 - 2026-12-25 08:01 pm: unblocked by T0443; raised to high; scope: NCHAR/DBCS item LENGTH = characters, NCHAR/DBCS literal LENGTH = refused unspecified point, mixed literal bytes, MF:3.2 refusal.
 - 2026-12-25 08:20 pm: verified a1cb738b8; review dispatched. Branch lacks batch 250; after T0403 passes, merge origin/main + T0403 (UNC019/UNC020 in national.toml, recount, regenerate Unspecified.java) before batching.
 - 2026-12-25 08:29 pm: c3510de70 verified (merge of T0403+main, 233 points, 3 review extras); ready-to-merge.
+- 2026-12-25 10:00 pm: merged in batch 252 (main c5c3ee058).

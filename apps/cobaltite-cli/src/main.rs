@@ -1661,6 +1661,7 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             return found;
         }
     };
+    let policy = read.semantics.rules.unspecified.clone();
     let model = cobaltite_semantics::analyze(tree, read.semantics);
     // The points of behaviour no manual settles which the analysis accepted: warnings of the file
     // (docs/using/json.md, "Behaviour no manual settles").
@@ -1694,7 +1695,11 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             // Those of --strict were reported above.
             found.failed += strict.len();
             if o.json {
-                found.diagnostics.extend(semantic::issues(&model).map(|(certainty, id, node, text)| semantic::json_finding(certainty, id, text, paths.node(file, node))));
+                found.diagnostics.extend(semantic::issues(&model).map(|(certainty, id, node, text)| match semantic::refused_point(certainty, text, &policy) {
+                    // The refusal of a point no manual settles: an error of kind `unspecified`, its code as the ID, as `run` gives it.
+                    Some((point, level)) => cobaltite_cli::unspecified::refused(point, level, text, paths.node(file, node)),
+                    None => semantic::json_finding(certainty, id, text, paths.node(file, node)),
+                }));
                 found.placed_units = semantic::units_at(&model, &|n| paths.node(file, n));
                 String::new()
             } else {

@@ -5,13 +5,13 @@ owner: procobol-engineer
 priority: medium
 size: S
 estimate_h: 2.0
-actual_min: 56
+actual_min: 59
 progress: 100
-state: review
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0380-ub-sql-measure
 branch: t0380-ub-sql-measure
 depends: T0362
-commits: [bed9e4ab3, 44e03a63e, 6861f2c8a, 347371714, 9eb08439c]
+commits: [bed9e4ab3, 44e03a63e, 6861f2c8a, 347371714, 9eb08439c, 03024efda]
 claims: crates/cobaltite-rules/unspecified/sql.toml, crates/cobaltite-runtime/src/sql*, docs/unspecified-inventory.tsv (USQ rows)
 ---
 
@@ -27,6 +27,7 @@ Left open by T0362 (see its Result and Log 07:25): USQ006/007/008 can be measure
 - 2026-12-25 08:03 → 08:07 rules-reviewer (4 min, re-review)
 - 2026-12-25 08:08 → 08:22 procobol-engineer (14 min)
 - 2026-12-25 08:25 → 08:33 procobol-engineer (8 min)
+- 2026-12-25 09:49 → 09:52 procobol-engineer (3 min)
 - 2026-12-25 08:18 → 08:25 rules-reviewer (7 min, re-review 2)
 
 ## Log
@@ -43,6 +44,7 @@ Left open by T0362 (see its Result and Log 07:25): USQ006/007/008 can be measure
 - 2026-12-25 08:14 procobol-engineer: measured on Oracle Free: unopened BFILE READ/LOADFROMFILE past end -> ORA-22289; LOADFROMFILE amount 0 -> ORA-21560 (open or not). Past end follows ORA-22289 (mock + database path via ISOPEN); amount 0 refused at measured. EC2 run started.
 - 2026-12-25 08:22 procobol-engineer: fix 347371714: mock+database path (Rust ISOPEN then Read 1 byte / LOADFROMFILE with amount asked; Java JDBC same); interp/java/compile/oracle tests extended (USQ008 reached 4 times in oracle test), Java stderr for LOAD 0. EC2: check 0 warnings; interp sql lob 2/2, java sql lob 3/3, java unspecified 2/2, rules 11/11, cli compile 14/14, Oracle suite 50+13+0+17+7 passed. state review.
 - 2026-12-25 08:33 procobol-engineer: fix 9eb08439c: LOAD 0 from unopened BFILE refused on both database paths (ISOPEN, same text, nothing_loaded); oracle.rs step: run+Java, answers+database, stdout empty; comments corrected. EC2: check 0 warnings, interp/java sql lob 2/2 3/3, Oracle suite 50+13+0+17+7 passed. state review.
+- 2026-12-25 09:52 procobol-engineer: fix 03024efda (batch 252): decide("USQ00x") literal at call sites, Rust and Java (helpers take the decision). EC2: check 0 warnings; rules unspecified 19/19 + unspecified_sql 5/5; interp sql lob 2/2; java sql lob 3/3. state review.
 - 2026-12-25 08:25 rules-reviewer: re-review of 347371714: MUST-FIX, one item. (1) LOAD of amount 0 from an unopened BFILE differs between the answers and the database: lob.rs:692-694 and CobolSql.java:11002-11004 refuse it at every level (tested), but the database paths, oracle.rs:1123-1126 (`amount > 0` guard, then `amount == 0` -> LobDone::Nothing) and CobolDatabase.java:2241-2250, load nothing with SQLCODE 0 without asking; their comment "not what Pro*COBOL is documented to do" contradicts the refusal text "the manual does not say what LOAD does then (13-14)". Precedent databases.md:345: offset 0 (ORA-21560) is refused on both paths. Fix: refuse it with the same text before execution on the DB path (lob/database.rs:94 area and Java lobOnDatabase Load, ISOPEN false and amount 0), add a step to oracle.rs lob_points test (DB and JDBC, stdout empty before), fix the two comments; docs bullet then true for both. Checked OK: ORA-22289 past the end for READ and LOAD in Rust mock (lob.rs:843), Rust DB (database.rs:194-208 ISOPEN then Read 1; oracle.rs:1123 LOADFROMFILE with the amount asked), Java mock (CobolSql 11130), JDBC (CobolSql 11563-11578, CobolDatabase 2241); interp cases.rs default+measured for past-end LOAD/READ and LOAD 0 (message, nothing shown); Java stderr pinned (warning counts + refusal without warning); compile tests updated (3 notices); Oracle test DB vs answers vs Java incl. 4 notices; docs en/zh/ja agree, CJK spacing ok; inventory lob.rs:721/733/778 right; sql.toml comment matches the measurements; no vendor comparison.
 
 ## Result
@@ -67,3 +69,7 @@ Commits bed9e4ab3, 44e03a63e on t0380-ub-sql-measure.
 - 2026-12-25 08:06 pm: removed ~770 lines of pasted Rust from the Log; re-review must-fix (measure zero-amount READ/LOAD of unopened BFILE on Oracle; Java stderr test) sent back.
 - 2026-12-25 08:22 pm: 347371714 reported; re-review dispatched. FILECLOSEALL and LOAD 0 on opened BFILE mock differences -> T0471.
 - 2026-12-25 08:25 pm: re-review must-fix (LOAD 0 unopened BFILE not refused on database path) sent back.
+- 2026-12-25 08:45 pm: delta re-check passed; ready-to-merge.
+- 2026-12-25 09:49 pm: batch 252 red only on this branch: rules unspecified scan misses USQ006-008 (decide with a variable in measured_lob, bed9e4ab3). Sent back: keep literal decide calls.
+- 2026-12-25 09:53 pm: 03024efda (literal decide codes, Rust+Java) verified; ready-to-merge; batch 252 rerun.
+- 2026-12-25 10:00 pm: merged in batch 252 (main c5c3ee058).

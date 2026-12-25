@@ -846,7 +846,10 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for p in &mut model.programs {
         calls::check_literals(p, &p.settings.clone().rules);
         for (node, why) in p.refused.clone() {
-            p.issue(Certainty::Unsure, ids::UNSUPPORTED, &node, why);
+            // The refusal of a point of behaviour no manual settles, whose code its text names (as INVOKED in a call
+            // prototype, UCA017): an error, as `run` refuses the program for it; the rest is not supported, or not told.
+            let certainty = if cobaltite_rules::unspecified::registry().named_in(&why).is_some() { Certainty::Sure } else { Certainty::Unsure };
+            p.issue(certainty, ids::UNSUPPORTED, &node, why);
         }
     }
     model

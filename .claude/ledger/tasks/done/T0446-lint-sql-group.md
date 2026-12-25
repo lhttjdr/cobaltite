@@ -8,7 +8,7 @@ estimate_h: 2.0
 actual_min: 18
 progress: 100
 started: 2026-12-25 08:08
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0446-lint-sql-group
 branch: t0446-lint-sql-group
 depends: []
@@ -47,3 +47,4 @@ Review fixes in 2984702b9: EXEC ORACLE covered (statement and one-line directive
 - 2026-12-25 08:18 pm: verified a0df966d7; default info accepted (columns 73+ often hold sequence numbers); review dispatched.
 - 2026-12-25 08:22 pm: review must-fix (2) + should-fix (2) sent back to author.
 - 2026-12-25 08:41 pm: review passed; ready-to-merge.
+- 2026-12-25 10:00 pm: merged in batch 252 (main c5c3ee058).

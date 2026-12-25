@@ -9,7 +9,7 @@ actual_min: 21
 progress: 100
 started: 2026-12-25 08:08
 finished: 2026-12-25 08:30
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0449-mf-xml-extensions
 branch: t0449-mf-xml-extensions
 depends: []
@@ -60,3 +60,4 @@ Docs: docs/{,zh/,ja/}evidence/README.md (own section at the end); reference/READ
 - 2026-12-25 08:25 pm: verified 4d8aa5c40 (PDF not committed, SHA line only). lixmlrpl.cpy text not found; refusal stays. Author asked to add the execution.md bullet; then docs review.
 - 2026-12-25 08:30 pm: docs review returned (see review report relayed by PM); fixes sent to author.
 - 2026-12-25 08:41 pm: review passed; ready-to-merge.
+- 2026-12-25 10:00 pm: merged in batch 252 (main c5c3ee058).

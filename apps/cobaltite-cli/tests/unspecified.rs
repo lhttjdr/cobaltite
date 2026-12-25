@@ -157,3 +157,62 @@ fn java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A call prototype with INVOKED, in fixed format, as the copybook DSLANG.CPY of Dialog System has them; INVOKED is on
+/// line 6, column 12.
+const PROTOTYPE: &str = "       PROGRAM-ID. PROTO IS EXTERNAL.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 A PIC X.\n\
+                         \x20      PROCEDURE DIVISION USING A\n           INVOKED AS ==SHOW-BOX <a>==.\n       END PROGRAM PROTO.\n";
+
+/// `check` refuses INVOKED in a call prototype (UCA017, HRLHLHOOXT08, HRLHLHPDF604IMG) as `run` and the line endings
+/// do: by default an error at the phrase, in text with its place and the text of the refusal, in JSON of kind
+/// `unspecified` with the code as its ID and the level asked for, and exit code 1; the same with `measured`, which no
+/// source may answer for MF; with `unguaranteed` a warning of kind `unspecified` and exit code 0.
+#[test]
+fn check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img() {
+    let dir = folder("check-uca017", None);
+    std::fs::write(dir.join("P.cbl"), PROTOTYPE).unwrap();
+    let out = cobaltite(&dir, &["check", "--dialect", "mf", "P.cbl"]);
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(text.contains("P.cbl:6:12: INVOKED in the PROCEDURE DIVISION header of the call prototype PROTO") && text.contains("(UCA017 "), "{text}");
+    assert!(!text.contains("uncertain: INVOKED"), "{text}");
+    for (levels, level) in [(&[][..], "refuse"), (&["--unspecified", "measured"][..], "measured")] {
+        let args = [&["check", "--json", "--dialect", "mf"][..], levels, &["P.cbl"]].concat();
+        let out = cobaltite(&dir, &args);
+        assert_eq!(out.status.code(), Some(1), "{levels:?}: {}", String::from_utf8_lossy(&out.stderr));
+        let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UCA017").collect();
+        assert_eq!(points.len(), 1, "{document}");
+        let p = points[0];
+        assert_eq!([&p["severity"], &p["kind"], &p["level"], &p["position"]["line"], &p["position"]["column"]], [&serde_json::json!("error"), &serde_json::json!("unspecified"), &serde_json::json!(level), &serde_json::json!(6), &serde_json::json!(12)], "{p}");
+        assert!(p["text"].as_str().unwrap().contains("(HRLHLHDPF602, HRLHLHPDF604IMG)"), "{p}");
+    }
+    let out = cobaltite(&dir, &["check", "--json", "--dialect", "mf", "--unspecified", "UCA017=unguaranteed", "P.cbl"]);
+    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
+    let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UCA017").collect();
+    assert_eq!(points.len(), 1, "{document}");
+    assert_eq!([&points[0]["severity"], &points[0]["kind"], &points[0]["level"]], ["warning", "unspecified", "unguaranteed"], "{document}");
+    assert!(points[0]["text"].as_str().unwrap().contains("(HRLHLHOOXT08)"), "{document}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// With two files `java` gives the warnings file by file, in the order of `run`: those of the first, whose prototype
+/// both then refuse (UCA017), before those of the second, whose lowering accepts UDT042 (HRLHLHPDF60A); `java` gives
+/// those of the second although the translation fails, as `run` does.
+#[test]
+fn java_warns_file_by_file_as_run_does_uca017_udt042_hrlhlhpdf60a() {
+    let dir = folder("java-two-files", None);
+    let parentheses = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. Q.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                       \x20      01 X PIC X(4) VALUE 'AB'.\n       01 Y PIC X(4) VALUE 'AB'.\n       PROCEDURE DIVISION.\n\
+                       \x20          IF (X) = (Y) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
+    std::fs::write(dir.join("P.cbl"), PROTOTYPE).unwrap();
+    std::fs::write(dir.join("Q.cbl"), parentheses).unwrap();
+    let args = |command: &'static str| ["--dialect", "mf", "--unspecified", "UCA017=unguaranteed", "--unspecified", "UDT042=unguaranteed", "P.cbl", "Q.cbl"].into_iter().fold(vec![command], |mut a, w| { a.push(w); a });
+    let (run, java) = (cobaltite(&dir, &args("run")), cobaltite(&dir, &args("java")));
+    assert_eq!((run.status.code(), java.status.code()), (Some(1), Some(1)));
+    let by_run = warnings(&run);
+    assert!(by_run.len() == 2 && by_run[0].starts_with("P.cbl: warning: UCA017 ") && by_run[1].starts_with("Q.cbl: warning: UDT042 "), "{}", String::from_utf8_lossy(&run.stderr));
+    assert_eq!(warnings(&java), by_run, "{}", String::from_utf8_lossy(&java.stderr));
+    let _ = std::fs::remove_dir_all(&dir);
+}

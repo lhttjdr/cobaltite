@@ -41,8 +41,8 @@ class = "unknown"
 scope = "MF"
 what = "INVOKED in the PROCEDURE DIVISION header of a call prototype, which defines statements and functions for the programs which copy it"
 searched = "docs/evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25: INVOKED is only in a method interface definition, nested within an external class (HRLHLHOOXT08, HRLHLHOOXT08IMG, HRLHLHOOXT09IMG of Enterprise Developer 2.1 to 12.0; lrooxt of Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 1.0 and 2.0); format 2 of the header, that of a call prototype, has none (HRLHLHDPF602, HRLHLHPDF604IMG); COBOL 3.2 marks INVOKED as early release syntax (MFER), which EARLY-RELEASE enables and no page describes"
-values = ["as-method-interface"]
+values = ["as-written"]
 
 [UCA017.unguaranteed]
-value = "as-method-interface"
-why = "the phrase is read as that of a method interface definition (HRLHLHOOXT08): each verb-signature defines a statement, or with FUNCTION a function, with which the programs are parsed; a statement so defined is not executed, and a prototype is not run"
+value = "as-written"
+why = "the phrase is taken as it is written, as the copybook DSLANG.CPY of 1994 uses it, without the rules of a method interface definition (HRLHLHOOXT08), whose <OBJECT>, <SELF> or <THIS> a program has no object for; the parser defines the statements of its verb-signatures without FUNCTION at every level, a prototype is not run, and a statement written with them is not executed"

@@ -98,6 +98,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) dbcs_literals: Cell<Option<bool>>,
     /// [MF] The MOVE being lowered moves a DBCS literal.
     pub(crate) moved_dbcs_literal: Cell<bool>,
+    /// [MF] `old_nchar_literal` has taken a quoted literal for an NCHAR literal, see `value_or_dbcs_literal`.
+    pub(crate) quoted_dbcs_literal: Cell<bool>,
     /// [MF] Whether DBSPACE is turned, the other setting than the program has, for the statement or data description which
     /// is lowered (`sem::Program::dbcs_space_turned`, HHBUCHCOMP08): what [`Self::micro_focus_dbcs`] gives for the DBCS
     /// space of items and SPACE there. The programs it is in share it, as the same statement is lowered for all of them: a
@@ -415,6 +417,7 @@ fn program<'a>(
         uses_pointers: Cell::new(false),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
+        quoted_dbcs_literal: Cell::new(false),
         dbcs_space_turned,
         codes_of: Default::default(),
         mixed_defined: Cell::new(false),

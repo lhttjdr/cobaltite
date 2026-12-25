@@ -45,12 +45,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ051 and USQ052 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051 and USQ052 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| p.code != "USQ051" && p.code != "USQ052") {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -64,6 +64,33 @@ fn sql_points_are_refused_at_every_level() {
         let measured = if p.scope == "ORACLE" { Why::NotMeasured } else { Why::NoSource };
         assert_eq!(why(Some("USQ=measured")), measured, "{}", p.code);
         assert_eq!(why(Some(Level::Unguaranteed.name())), Why::NoChoice, "{}", p.code);
+    }
+}
+
+/// USQ006 to USQ008: LOB OPEN of a BFILE or a LOB which is open already, and READ or LOAD FROM FILE of
+/// a BFILE which its locator did not open, which the Pro*COBOL Programmer's Guide 10.2 (13-14, 13-16)
+/// does not settle. Refused by default; `measured` takes what Oracle Database Free 23.26.4 does (no
+/// error, ORA-22293, ORA-22289), with a notice which names it; `unguaranteed` has no choice. The places
+/// are tested in crates/cobaltite-interp/tests/sql/cases.rs (`lob_points_no_manual_settles`, interpreter
+/// and Java) and apps/cobaltite-cli/tests/oracle.rs (`lob_points_measured_usq006_usq007_usq008`).
+#[test]
+fn lob_points_measured_on_oracle_free_13_14_13_16() {
+    for (code, value) in [("USQ006", "no-error"), ("USQ007", "ora-22293"), ("USQ008", "ora-22289")] {
+        match registry().decide(code, &Policy::default()) {
+            Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+            d => panic!("{code} is accepted by default: {d:?}"),
+        }
+        match registry().decide(code, &policy(&format!("{code}=measured"))) {
+            Decision::Accept { value: v, notice } => {
+                assert_eq!(v, value);
+                assert!(notice.text.ends_with(&format!(": the value {value} measured on Oracle Database Free 23.26.4 is used")), "{}", notice.text);
+            }
+            d => panic!("{code} is not accepted at measured: {d:?}"),
+        }
+        match registry().decide(code, &policy("USQ=unguaranteed")) {
+            Decision::Refuse(r) => assert_eq!(r.why, Why::NoChoice, "{}", r.text),
+            d => panic!("{code} is accepted at unguaranteed: {d:?}"),
+        }
     }
 }
 

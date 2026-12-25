@@ -654,15 +654,23 @@ fn names_of_files() {
     assert_ne!(assigned("G\"日本\""), bytes(&[&NICHI, &HON]));
 }
 
-/// LENGTH and BYTE-LENGTH of a DBCS literal (HRLHLHDBCS01S014) or item: in bytes, as for items of any
-/// class but national (HRLHLHPDF70O). Other functions do not take DBCS literals, as their pages do not tell
-/// whether they take the characters by one byte or by two, as REVERSE and UPPER-CASE would have to.
+/// LENGTH of a DBCS item counts its characters: "the length of the data item for all purposes is the number of" its G
+/// and B (lhdbcs01.htm of Net Express 5.1 WP1, HRLHLHDBCS01S010), as AMC white paper 074 (MFWPV3-2402-00MFB) counts
+/// "２バイト文字項目" in characters; PIC N DISPLAY-1 too. BYTE-LENGTH gives the bytes of a DBCS literal
+/// (HRLHLHDBCS01S014) or item. LENGTH of a DBCS literal is the point UNC020 (`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`).
+/// Other functions do not take DBCS literals, as their pages do not tell whether they take the characters by one byte
+/// or by two, as REVERSE and UPPER-CASE would have to.
 #[test]
 fn lengths() {
-    let data = "01 G PIC G(3) USAGE DISPLAY-1.\n01 L PIC 99.";
-    let procedure = "    MOVE FUNCTION LENGTH(G\"日本\") TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(G) TO L\n    DISPLAY L\n\
-                     \x20   MOVE FUNCTION BYTE-LENGTH(G\"日\") TO L\n    DISPLAY L";
-    assert_eq!(shown(&source("", "", data, procedure), SJIS), b"04\n06\n02\n");
+    let data = "01 G PIC G(3) USAGE DISPLAY-1.\n01 N PIC N(3) USAGE DISPLAY-1.\n01 L PIC 99.";
+    let procedure = "    MOVE FUNCTION LENGTH(G) TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(N) TO L\n    DISPLAY L\n\
+                     \x20   MOVE FUNCTION LENGTH(G(2:2)) TO L\n    DISPLAY L\n\
+                     \x20   MOVE FUNCTION BYTE-LENGTH(G\"日\") TO L\n    DISPLAY L\n    MOVE FUNCTION BYTE-LENGTH(G) TO L\n    DISPLAY L";
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), b"03\n03\n02\n02\n06\n");
+    // A reference modification with a variable length is measured when the program runs (NationalLength of the runtime):
+    // characters too, 2 of G(2:K) with K = 2, and 3 of G(1:K) after K = 3.
+    let varying = "    MOVE FUNCTION LENGTH(G(2:K)) TO L\n    DISPLAY L\n    MOVE 3 TO K\n    MOVE FUNCTION LENGTH(G(1:K)) TO L\n    DISPLAY L";
+    assert_eq!(shown(&source("", "", &format!("{data}\n01 K PIC 9 VALUE 2."), varying), SJIS), b"02\n03\n");
     let reverse = source("", "", "01 X PIC X(4).", "    MOVE FUNCTION REVERSE(G\"日本\") TO X");
     refused(&reverse, Some(Platform::Windows), Some(SJIS), "only in VALUE, MOVE, relation conditions");
 }
@@ -922,6 +930,166 @@ fn nchar2_quoted_dbcs_literal_white_paper_6_1_2() {
         refused_at(syntax, &compared, "a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015)");
         let moved = source("NCHAR\"2\"", "", data, "    MOVE \"日\" TO J");
         refused_at(syntax, &moved, "J is JUSTIFIED and of class NCHAR, so what is moved to it has to be of class NCHAR (HRLHLHEDBC0Y S2)");
+    }
+}
+
+/// LENGTH and BYTE-LENGTH of a quoted literal of DBCS characters only (AMC white paper "Visual COBOL
+/// アプリケーション互換性ガイド", 6.1 item 2). From 2.1 with NCHAR, and at every level without it, it is an alphanumeric
+/// literal, a mixed literal of "category alphanumeric" (lhedbc01.htm), whose length LENGTH gives in alphanumeric
+/// character positions, bytes (HRLHLHPDF70O, lhpdf70o.htm): 4 for two characters, and 10 for "あいうえお" in Shift JIS as
+/// in AMC white paper 074 (MFWPV3-2402-00MFB). Up to level 15 with NCHAR it is an NCHAR literal, the point UNC020
+/// (`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`). BYTE-LENGTH is not a function of the levels up to 12 and not
+/// known for 13 to 15 (it came with 6.0, level 21, GUID-60E2DD1E); from there the literal is alphanumeric.
+#[test]
+fn nchar2_quoted_dbcs_literal_length_white_paper_6_1_2() {
+    let win = Some(Platform::Windows);
+    let run_at = |syntax: Option<&str>, source: &str| -> Vec<u8> {
+        let programs = lowered_with(source, win, Some(SJIS), false, syntax).unwrap_or_else(|e| panic!("{syntax:?}: {e:?}"));
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        out
+    };
+    let refused_at = |syntax: &str, source: &str, expected: &str| {
+        let e = lowered_with(source, win, Some(SJIS), false, Some(syntax)).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(expected)), "{syntax}: {expected}: {e:?}");
+    };
+    let data = "01 L PIC 99.";
+    let lengths = "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L\n    IF FUNCTION LENGTH(\"日本\") = 4 DISPLAY \"EQ\" END-IF";
+    let program = source("NCHAR\"2\"", "", data, lengths);
+    for syntax in [Some("MF:2.1"), Some("MF:3.0"), None] {
+        assert_eq!(run_at(syntax, &program), b"04\nEQ\n", "{syntax:?}");
+    }
+    // Without NCHAR a mixed literal, alphanumeric, at every level (HRLHLHDBCS01S015; white paper 074).
+    let mixed = source("", "", data, "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(\"あいうえお\") TO L\n    DISPLAY L");
+    for syntax in [Some("MF:NE5.1"), Some("MF:15"), Some("MF:2.1"), None] {
+        assert_eq!(run_at(syntax, &mixed), b"04\n10\n", "{syntax:?}");
+    }
+    let byte_length = source("NCHAR\"2\"", "", data, "    MOVE FUNCTION BYTE-LENGTH(\"日本\") TO L\n    DISPLAY L");
+    refused_at("MF:NE5.1", &byte_length, "BYTE-LENGTH");
+    refused_at("MF:15", &byte_length, "not supported: FUNCTION BYTE-LENGTH, as whether Micro Focus level 15 has it is not known");
+    assert_eq!(run_at(None, &byte_length), b"04\n");
+}
+
+/// LENGTH of a DBCS literal (G"...", N"..." under DBCS) or an NCHAR literal (N"..." under NCHAR, and up to level 15 a
+/// quoted literal of DBCS characters only) is the point UNC020: the Returned Values of LENGTH name only an "alphanumeric
+/// literal" and a "national literal" (HRLHLHPDF70O; lhpdf70o.htm of Net Express 5.1 WP1), and the chapters of DBCS and
+/// NCHAR tell only where these literals can be used (HRLHLHDBCS01S014; lhedbc01.htm "Category of NCHAR Literals";
+/// docs/evidence/README.md#length-nchar-t0443). Refused by default at the function, before anything runs, up to 15 and
+/// from 16; with `unguaranteed` characters, 2 for two, with the warning; `measured` refuses, as MF has no source.
+#[test]
+fn dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o() {
+    let win = Some(Platform::Windows);
+    let point = "(UNC020 unspecified.national.length-of-dbcs-literal-mf, unknown:";
+    let place = "not supported: FUNCTION LENGTH of a DBCS or NCHAR literal, as no page tells whether it counts characters or bytes: the \
+                 Returned Values of LENGTH name only an \"alphanumeric literal\" and a \"national literal\" (HRLHLHPDF70O";
+    let cases = [
+        ("NCHAR\"2\"", "N\"日本\"", "MF:NE5.1"),
+        ("NCHAR\"2\"", "\"日本\"", "MF:NE5.1"),
+        ("NCHAR\"2\"", "\"日本\"", "MF:15"),
+        ("NCHAR\"2\"", "N\"日本\"", "MF:2.1"),
+        ("NCHAR\"2\"", "N\"日本\"", "MF:12.0"),
+        ("DBCS\"3\"", "G\"日本\"", "MF:2.1"),
+        ("DBCS\"3\"", "N\"日本\"", "MF:12.0"),
+    ];
+    for (set, literal, syntax) in cases {
+        let program = source(set, "", "01 L PIC 99.", &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({literal}) TO L\n    DISPLAY L"));
+        let e = lowered_with(&program, win, Some(SJIS), false, Some(syntax)).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(place) && e.contains(point)), "{set} {literal} {syntax}: {e:?}");
+        for levels in [&["UNC020=unguaranteed"][..], &["UNC=unguaranteed"], &["unguaranteed"]] {
+            let programs = lowered_with_policy(&program, win, Some(SJIS), false, Some(syntax), levels).unwrap_or_else(|e| panic!("{levels:?}: {e:?}"));
+            let notices: Vec<&str> = programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect();
+            // `unguaranteed` alone also takes the points of run-time rules (URR...).
+            assert!(notices.contains(&"UNC020") && notices.iter().all(|c| *c == "UNC020" || c.starts_with("URR")), "{set} {literal} {syntax} {levels:?}: {notices:?}");
+            let mut out = Vec::new();
+            run(&programs, &mut out, &mut Vec::new()).unwrap();
+            assert_eq!(out, b"BEFORE\n02\n", "{set} {literal} {syntax} {levels:?}");
+        }
+        let e = lowered_with_policy(&program, win, Some(SJIS), false, Some(syntax), &["measured"]).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(point) && e.contains("measured was asked, but no source may be measured for MF")), "{e:?}");
+    }
+}
+
+/// LENGTH of an item of class NCHAR counts its characters: each N, B, / or 0 is "one 2-byte character position", and
+/// "except where otherwise stated, the length of the data item for all purposes is the number of" them (lhedbc01.htm
+/// of Net Express 5.1 WP1; HRLHLHEDBC01; COBOL 3.2 additional-topics-45), as AMC white paper 074 (MFWPV3-2402-00MFB)
+/// counts "２バイト文字項目" in characters (docs/evidence/README.md#length-nchar-t0443). At every level, with NCHAR"2"
+/// and NCHAR without a value; BYTE-LENGTH gives the bytes. Also at COBOL 3.2, whose refusal is only for DBCS.
+#[test]
+fn nchar_item_length_characters_lhedbc01_white_paper_074() {
+    let win = Some(Platform::Windows);
+    let data = "01 N PIC N(3).\n01 E PIC NBN.\n01 U PIC N(2) USAGE NCHAR.\n01 L PIC 99.";
+    let procedure = "    MOVE FUNCTION LENGTH(N) TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(E) TO L\n    DISPLAY L\n\
+                     \x20   MOVE FUNCTION LENGTH(U) TO L\n    DISPLAY L\n    IF FUNCTION LENGTH(N) = 3 DISPLAY \"EQ\" END-IF";
+    for set in ["NCHAR\"2\"", "NCHAR"] {
+        for syntax in [Some("MF:3.2"), Some("MF:NE5.1"), Some("MF:15"), Some("MF:2.1"), None] {
+            let programs = lowered_with(&source(set, "", data, procedure), win, Some(SJIS), false, syntax).unwrap_or_else(|e| panic!("{set} {syntax:?}: {e:?}"));
+            let mut out = Vec::new();
+            run(&programs, &mut out, &mut Vec::new()).unwrap();
+            assert_eq!(out, b"03\n03\n02\nEQ\n", "{set} {syntax:?}");
+        }
+    }
+    let bytes = source("NCHAR\"2\"", "", data, "    MOVE FUNCTION BYTE-LENGTH(N) TO L\n    DISPLAY L");
+    let programs = lowered_with(&bytes, win, Some(SJIS), false, None).unwrap();
+    let mut out = Vec::new();
+    run(&programs, &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(out, b"06\n");
+}
+
+/// COBOL 3.2: the argument of LENGTH "For MF only: It must not be DBCS" (Language Reference, Issue 14, HP MPE/iX 5.0
+/// reprint, language-reference-48.htm): an item of class DBCS or a DBCS literal is refused at MF:3.2, before anything
+/// runs; from NE 3.0 an item counts its characters (`lengths`).
+#[test]
+fn length_dbcs_refused_mf32_language_reference_48() {
+    let win = Some(Platform::Windows);
+    let expected = "LENGTH cannot have an item or literal of class DBCS as its argument in Micro Focus COBOL 3.2: \"For MF only: It must \
+                    not be DBCS\" (COBOL 3.2 Language Reference, Issue 14, \"LENGTH\", language-reference-48.htm)";
+    let data = "01 G PIC G(3) USAGE DISPLAY-1.\n01 L PIC 99.";
+    for argument in ["G", "G\"日本\""] {
+        let program = source("", "", data, &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({argument}) TO L"));
+        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:3.2")).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(expected)), "{argument}: {e:?}");
+        // Not the point UNC020, which the level does not reach.
+        let e = lowered_with_policy(&program, win, Some(SJIS), false, Some("MF:3.2"), &["unguaranteed"]).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(expected)), "{argument}: {e:?}");
+    }
+    let program = source("", "", data, "    MOVE FUNCTION LENGTH(G) TO L\n    DISPLAY L");
+    let programs = lowered_with(&program, win, Some(SJIS), false, Some("MF:NE3.0")).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut out = Vec::new();
+    run(&programs, &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(out, b"03\n");
+    // An NCHAR literal at 3.2 is not DBCS: it reaches the point UNC020, as at the other levels, not the refusal above.
+    let point = "(UNC020 unspecified.national.length-of-dbcs-literal-mf, unknown:";
+    for literal in ["N\"日本\"", "\"日本\""] {
+        let program = source("NCHAR\"2\"", "", "01 L PIC 99.", &format!("    DISPLAY \"BEFORE\"\n    MOVE FUNCTION LENGTH({literal}) TO L"));
+        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:3.2")).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(point)) && !e.iter().any(|e| e.contains("For MF only")), "{literal}: {e:?}");
+    }
+}
+
+/// The note of white paper 6.1 item 2 on a refused comparison is given where an operand of the relation is a quoted
+/// literal which `old_nchar_literal` took, not where the condition only has one elsewhere: in `A-WK = N"あいう" OR "日本"`
+/// the first relation compares the N literal, and is refused without the note; with the two the other way round the
+/// first relation compares the quoted one, and its refusal names the white paper (HRLHLHDBCS0ZU902).
+#[test]
+fn nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2() {
+    let win = Some(Platform::Windows);
+    let base = "comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902)";
+    let first = |objects: &str| -> String {
+        let program = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", &format!("    IF A-WK = {objects} DISPLAY \"T\" END-IF"));
+        let e = lowered_with(&program, win, Some(SJIS), false, Some("MF:NE5.1")).unwrap_err();
+        e.into_iter().find(|e| e.contains(base)).unwrap_or_else(|| panic!("{objects}"))
+    };
+    assert!(!first("N\"あいう\" OR \"日本\"").contains("6.1 item 2"));
+    assert!(first("\"日本\" OR N\"あいう\"").contains("6.1 item 2"));
+    // A concatenation expression is no NCHAR literal, nor is a quoted part of one (Net Express 5.1 WP1 lhedbc01.htm "NCHAR
+    // Literals"; HRLHLHCLANU014F006): `"日" & "本"` is alphanumeric, so compared with the alphanumeric item it runs, with
+    // neither refusal nor note, up to level 15 as from 2.1.
+    let joined = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", "    MOVE X\"93FA967B\" TO A-WK\n    IF A-WK = \"日\" & \"本\" DISPLAY \"T\" END-IF");
+    for syntax in ["MF:NE5.1", "MF:2.1"] {
+        let programs = lowered_with(&joined, win, Some(SJIS), false, Some(syntax)).unwrap_or_else(|e| panic!("{syntax}: {e:?}"));
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, b"T\n", "{syntax}");
     }
 }
 

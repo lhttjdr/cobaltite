@@ -128,7 +128,7 @@ The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and 
 
 - The Visual Studio books list the same pages; the pages whose text differs, mostly .NET (ILGEN) where Eclipse says JVM, are in `reference/` for the newest IDE of each edition.
 - The directives of 2.1 to 2.3 Update 2 follow their own pages where they differ in `DBSPACE"MIXED"`, `NATIONAL`, `COMMAND-LINE-LINKAGE`, `EBC-COL-SEQ`, `cobol.dir`, the defaults of `DBCS`, `PRESERVECASE`, `FASTINIT` and `SOURCE-ENCODING`, the `$SET` of `ARITHMETIC` and of `DBSPACE` (in a program from its line on, T0403) and the reason which refuses `CHECKREFMOD`. Values which came after 2.3 (of `SIGN`, `RECMODE`, `COMP`, `SOURCETABSTOP`, `DIALECT`, `CHECKDIV` and `PRINT-EXT`, and the parameter `ROCKET` of 11.0) are refused before their product (T0400); what `DIALECT` sets and the names `COB370` of `DIALECT`, `RECMODE` and `PERFORM-TYPE` follow the pages of each product from 2.1 to 5.0 (T0401) ([list](../../evidence/micro-focus.md#mf-amc-ja-editions)). `COMP5-BYTE-ORDER` is taken in 2.1 to 2.2 Update 2 only (HRCDRHCDIRCD); before level 16 `DIALECT"MF"` and `DIALECT"ANS85"` set the lists of the online help of each product (Server Express 4.0 to 5.1, Net Express 5.0 and 5.1, REUZE Developer 6.0d for levels 12 to 15), are refused at level 11 for what the table of cyadir sets, and up to level 10, which has no `DIALECT` (T0420, [dialect-versions.md](../dialect-versions.md)).
-- With `NCHAR`, a quoted literal of DBCS characters only is an NCHAR literal up to level 15 and alphanumeric from 2.1, a defect of the old products fixed in Visual COBOL (AMC white paper "Visual COBOL アプリケーション互換性ガイド", 6.1 item 2; [national-dbcs.md](national-dbcs.md)). Tested: `nchar2_quoted_dbcs_literal_white_paper_6_1_2`.
+- With `NCHAR`, a quoted literal of DBCS characters only is an NCHAR literal up to level 15 and alphanumeric from 2.1, a defect of the old products fixed in Visual COBOL (AMC white paper "Visual COBOL アプリケーション互換性ガイド", 6.1 item 2; [national-dbcs.md](national-dbcs.md)). `FUNCTION LENGTH` of it gives its bytes from 2.1; up to 15 with `NCHAR` it is the point `UNC020`, refused by default, as `LENGTH` of every DBCS and NCHAR literal, while `LENGTH` of DBCS and NCHAR items counts characters ([evidence](../../evidence/README.md#length-nchar-t0443)). Tested: `nchar2_quoted_dbcs_literal_white_paper_6_1_2`, `nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`, `nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`, `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`, `nchar_item_length_characters_lhedbc01_white_paper_074`, `length_dbcs_refused_mf32_language_reference_48`.
 
 The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%, 2026-12-18), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams).
 
@@ -367,6 +367,7 @@ What came with which version: [compatibility-notes.md](../compatibility-notes/pr
 
 - Queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the SQLCA and ORACA and the
   [options](../../using/input/procobol-options.md#options-of-procobol) are executed with the answers of the description.
+- With `--unspecified measured` (or `USQ006` to `USQ008`) the LOB statements no guide settles, OPEN of a LOB or BFILE which is open already and READ or LOAD FROM FILE of a BFILE which was not opened, do what Oracle Database Free 23.26.4 does, with a warning; by default they are refused, and LOAD of an amount of 0 from an unopened BFILE at every level (13-14, 13-16; [unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql), T0380).
 - Each option of chapter 14 of the guides has its own decision: those which only change the listing, the generated code, checks at precompile time or speed do nothing; of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST, MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN only the default is taken; INCLUDE gives the folders of `EXEC SQL INCLUDE` ([INCLUDE](../../using/input/procobol-options.md#procobol-include-option)); every other value, INAME and CONFIG are refused with their reason and page, and so are names which are no option and ambiguous abbreviations, while one which is not ambiguous is the option it stands for, and an option of YES or NO also takes TRUE, FALSE, 1 and 0 (26, 14.3, 14.7, 14.8; [the table](../../using/input/procobol-options.md#options-of-procobol)). The options which do nothing take only the values of their pages (19c, 14.7; test `values_of_the_options_which_do_nothing`).
 - Or with an Oracle Database: CONNECT, queries and cursors fetched row by row, DML, COMMIT and ROLLBACK,
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
@@ -936,7 +937,7 @@ description of their input; each gives the report which `cobaltite run` gives.
 | Executing programs for `GC` | GnuCOBOL 3.2, 179 random programs with arithmetic, strings and `SEARCH` | 39,402 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../../../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
-| Executing programs for `ISO:1985`, `IBM` and `GC` | COBOL 85 test suite (NIST), 403, 392 and 403 programs which test themselves | all are executed to the end, with 9,582 tests passed and none failed for `ISO:1985`, 9,435 and none for `IBM`, 9,546 and 35 for `GC`, where GnuCOBOL does otherwise than the standard. For `IBM` 11 more are left out, for modules which it does not have; [details](../../todo.md#the-cobol-85-test-suite) |
+| Executing programs for `ISO:1985`, `IBM` and `GC` | COBOL 85 test suite (NIST), 403, 392 and 403 programs which test themselves | all are executed to the end, with 9,582 tests passed and none failed for `ISO:1985`, 9,435 and none for `IBM`, 9,546 and 35 for `GC`, where GnuCOBOL does otherwise than the standard. For `IBM` 11 more are left out, for modules which it does not have; [details](#the-cobol-85-test-suite) |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, 150 with records of different lengths, 100 with files with keys, 8,900 statements with functions which have no exact result (and 8,900 for `IBM`), 500 with extreme values for them, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 The messages of the syntax are compared too. "Incomplete parse" is just after the last token which was
@@ -944,6 +945,45 @@ matched, as in Koopa, and that can be lines before the text which could not be p
 the period after the name of a paragraph. The command line therefore adds where that text starts
 ("The text which could not be parsed starts at 9:5."), and the editor and the language server mark
 the error there.
+
+### The COBOL 85 test suite
+
+All the programs of the suite run to their end, and every test which fails is listed with its reason.
+
+- `apps/cobaltite-cli/tests/nist.rs` executes them; how to call it is at its top, and the results are in the tables
+  next to it, in `tests/nist`.
+- `tests/nist/dialects.tsv` says which programs are for which dialects.
+- `tests/nist/failures.tsv` has each test which has to fail, with its reason. The driver compares it with the reports:
+  a test which fails and is not there is an error, and so is one which is there and does not fail.
+
+| `--dialect` | Programs | Tests passed | Failed |
+| --- | --- | --- | --- |
+| `ISO:1985` | 403 | 9,582 | 0 |
+| `IBM` | 392 | 9,435 | 0 |
+| `GC` | 403 | 9,546 | 35 |
+
+`ISO:1985` is the one for which the suite is made. The other two are compilers, which can do otherwise than the
+standard.
+
+With `IBM` 11 programs are left out, as they are for optional modules which its compiler does not have, by the
+appendix "Industry specifications" of its Language Reference. `cobaltite` refuses them.
+
+- The 7 programs for the communication module.
+- 4 for level 2 of the debug module, where `USE FOR DEBUGGING` is for items (DB201A), files (DB202A, DB203A) or a `CD`
+  (DB205A), and not only for procedures.
+
+The 35 tests fail with `GC` because GnuCOBOL 3.2 in its default configuration does not do there what the standard
+demands, and `GC` is to do what that does. The same tests fail when compiled with it. With `cobc -std=cobol85` the 31
+for segments pass, and the other 4 fail as well.
+
+| Tests | The standard | `cobc -std=default`, and `GC` | Rule |
+| --- | --- | --- | --- |
+| 31: SG102A 1, SG103A 3, SG201A 23, SG203A 4 | A segment with a number from 50 is as at first each time control comes to it from another one. A `GO TO` which `ALTER` changed goes to its first place again | leaves it as `ALTER` left it | `run.independent-segments` |
+| 3: NC204M | `ACCEPT` goes on with more lines until the item, here of 200 characters, is full | reads one line. The next two tests then get lines which were for the first one | `run.accept` |
+| 1: SM206A | `REPLACING` of `COPY` is also for the words of debugging lines | takes such a line for a comment before that | none: it depends on the dialect |
+
+In the [text of the standard](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) the first is on page
+XVI-2, the second on VI-71 and the third on XII-4.
 
 ## Platforms
 

@@ -1115,7 +1115,14 @@ impl Database for Oracle {
                 let load = matches!(op, LobOp::Load { .. });
                 // Up to the end of the source, without an error (13-10, 13-14).
                 let left = self.held(from)?.size().map_err(fail)?.saturating_sub(from_at - 1);
-                let amount = amount.min(left);
+                let capped = amount.min(left);
+                // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives
+                // ORA-22289 (USQ008, measured on Oracle Database Free 23.26.4), so it is called with
+                // the amount asked, which it refuses. An amount of 0 is not sent (DBMS_LOB gives
+                // ORA-21560 for it; 13-14 does not say what an amount of 0 does): from an unopened
+                // BFILE it is refused before (`nothing_loaded`), from an open one it stays T0471.
+                let unopened = load && capped == 0 && amount > 0 && matches!(self.lob_flag("DBMS_LOB.ISOPEN", from)?, LobDone::Flag(false));
+                let amount = if unopened { amount } else { capped };
                 if amount == 0 {
                     return Ok(LobDone::Nothing);
                 }
@@ -1475,7 +1482,7 @@ mod in_the_character_set_of_nls_lang {
 
     /// How OCI binds a CHAR, as a CHARF `PIC X` goes (`BindKind::Char`; Pro*COBOL Programmer's
     /// Guide 10.2, 4-23, 14-25), into a block of PL/SQL and into SQL, measured on Oracle Database
-    /// Free 23.26.4 (T0352, todo 45): in a block it compares blank-padded and keeps the length it is
+    /// Free 23.26.4 (T0352): in a block it compares blank-padded and keeps the length it is
     /// bound with, as the CHAR(2000) of a host table did before T0387 (tests/oracle `hosttab`); a text which the
     /// block gives it is padded to the size of the bind, so neither a CHAR of the size of the host
     /// variable nor a larger one gives back the length of the text, which the guide gives the

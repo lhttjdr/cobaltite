@@ -5973,7 +5973,7 @@ fn versions_of_pro_cobol() {
     let extended = "lists of values and dangling predicates after WHEN";
     came("21", "EXECUTE BEGIN CASE X WHEN 1, 2 THEN NULL; ELSE NULL; END CASE; END;", extended, "23", "1-4, and 3-44");
     came("21", "EXECUTE BEGIN Y := CASE X WHEN > 5 THEN 1 ELSE 0 END; END;", extended, "23", "1-4, and 3-44");
-    // The rules of the former todo item 41: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
+    // The rules of record INSERT and UPDATE: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
     // the LR 12.2, 4-15 of 23.
     let records = "INSERT ... VALUES record and UPDATE ... SET ROW = record";
     came("9.0", "EXECUTE BEGIN INSERT INTO T VALUES R; END;", records, "9.2", "5-61 and 5-62");
@@ -6028,7 +6028,7 @@ fn versions_of_pro_cobol() {
     came("21", &jq(" PASSING Y AS \"Y\""), "PASSING of JSON_QUERY", "23", "195 of");
     came("21", &jq(" RETURNING JSON"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
     came("21", &jq(" RETURNING VECTOR"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
-    // The other SQL/JSON functions (todo 41, 2026-12-20): each clause from the release whose diagram
+    // The other SQL/JSON functions (2026-12-20): each clause from the release whose diagram
     // first has it (sql-img-text-12.1 to 26 of reference/oracle, and the books).
     let sel = |f: &str| format!("SELECT {f} INTO :X FROM T");
     came("12.2", &sel("JSON_ARRAY(A STRICT)"), "STRICT and WITH UNIQUE KEYS of JSON_ARRAY, JSON_ARRAYAGG, JSON_OBJECT and JSON_OBJECTAGG", "18", "7-147, to \"JSON_OBJECTAGG\", 7-156 of the SQL Language Reference 18c");

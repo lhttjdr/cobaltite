@@ -225,17 +225,24 @@ pub struct Class {
 /// Makes a class from each program of some source files, which can call each
 /// other.
 pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>, Vec<Error>> {
-    translate_noting(models, options).map(|(classes, _)| classes)
+    translate_noting(models, options).0
 }
 
 /// The points of behaviour no manual settles which the lowering of a source accepted: the name of the source, as
 /// [`Options::files`] gives it, and the notice, once for each source and point, as `cobaltite run` warns of them.
 pub type Accepted = (String, cobaltite_rules::unspecified::Notice);
 
-/// As [`translate`], with the points which the lowering accepted, so that `cobaltite java` warns of them as `run` does
-/// (docs/unspecified-behaviour.md). Those which the analysis accepted are in the sink of the thread
+/// As [`translate`], with the points which the lowering of each source accepted, in the order of the sources, so that
+/// `cobaltite java` warns of them as `run` does (docs/unspecified-behaviour.md): also when the translation fails, for
+/// the sources whose lowering did not. Those which the analysis accepted are in the sink of the thread
 /// ([`cobaltite_rules::unspecified::take_reached`]), as for `run`.
-pub fn translate_noting(models: &[&sem::Model], options: Options) -> Result<(Vec<Class>, Vec<Accepted>), Vec<Error>> {
+pub fn translate_noting(models: &[&sem::Model], options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
+    let mut accepted = Vec::new();
+    let made = translate_into(models, options, &mut accepted);
+    (made, accepted)
+}
+
+fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<Accepted>) -> Result<Vec<Class>, Vec<Error>> {
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     lines::start();
     for (k, m) in models.iter().enumerate() {
@@ -247,6 +254,12 @@ pub fn translate_noting(models: &[&sem::Model], options: Options) -> Result<(Vec
         let lowering = lowering.map_err(|text| vec![Error { position: Position { file: options.files.get(k).map(|f| f.as_str().into()), ..Position::default() }, text }]);
         match lowering.and_then(|l| l) {
             Ok(programs) => {
+                let file = options.files.get(k).cloned().unwrap_or_default();
+                for notice in programs.iter().flat_map(|p| &p.unspecified_notices) {
+                    if !accepted.iter().any(|(f, a)| *f == file && a.code == notice.code) {
+                        accepted.push((file.clone(), notice.clone()));
+                    }
+                }
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
                     let is_micro_focus = l.rules.objects == ir::Objects::MicroFocus;
@@ -304,14 +317,6 @@ pub fn translate_noting(models: &[&sem::Model], options: Options) -> Result<(Vec
         models_of.resize(programs.len(), k);
     }
     let mut lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
-    let mut accepted: Vec<Accepted> = Vec::new();
-    for (n, l) in lowered.iter().enumerate() {
-        for notice in &l.unspecified_notices {
-            if !accepted.iter().any(|(file, a)| *file == sources[n] && a.code == notice.code) {
-                accepted.push((sources[n].clone(), notice.clone()));
-            }
-        }
-    }
     for (n, (program, lowered)) in programs.iter().zip(&lowered).enumerate() {
         let nchar = models[models_of[n]].programs.iter().any(|p| p.settings.nchar);
         // DISPLAY-1, and USAGE NCHAR or JAPANESE of Micro Focus under NCHAR (HRLHLHEDBC0O): the Java runtime has no
@@ -543,7 +548,7 @@ pub fn translate_noting(models: &[&sem::Model], options: Options) -> Result<(Vec
         let uses_files = out.iter().any(|c| c.uses_files);
         out.push(unit::driver(&world.classes[0], &lowered[0], uses_files));
     }
-    if errors.is_empty() { Ok((out, accepted)) } else { Err(errors) }
+    if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
 
 /// The class with the switches, as they are at first. SET changes them.

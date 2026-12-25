@@ -6,11 +6,11 @@
 //!   HRLHLHPDF604IMG). Programs have it there all the same: the copybook DSLANG.CPY of Dialog System (1994) defines
 //!   its vocabulary so, and calls it an early release feature, which the directive EARLY-RELEASE enables and no page
 //!   describes. So it is the point UCA017 of behaviour no manual settles (docs/evidence/README.md, "INVOKED AS in a
-//!   call prototype"): refused by default; `unguaranteed` reads it as the phrase of a method interface definition,
+//!   call prototype"): refused by default; `unguaranteed` takes the phrase as it is written,
 //!   with a warning naming HRLHLHOOXT08; `measured` refuses, as no source may be measured for Micro Focus. The
 //!   grammar parses it in any case, so that programs which use the statements it defines can be read.
 //! - "The words <OBJECT>, <SELF> and <THIS> are equivalent. One of them must be present once and only once in each
-//!   verb-signature." A verb-signature of a method with none of them, or with more than one, is an error. The
+//!   verb-signature." A verb-signature of a method interface definition, a method of an external class, with none of them, or with more than one, is an error. The
 //!   signatures of a prototype accepted by UCA017 are not checked so: a program has no object, and those of
 //!   DSLANG.CPY have none of the words.
 //!
@@ -22,7 +22,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::unspecified::registry;
 
-use crate::syntax::{is_unit, text_of};
+use crate::syntax::{first_below, is_unit, says, text_of};
 use crate::{ids, Certainty, Model, Program};
 
 /// Asks each program with INVOKED in its own PROCEDURE DIVISION header: a call prototype for UCA017, a method for its
@@ -37,7 +37,7 @@ pub(crate) fn check(model: &mut Model) {
         for phrase in phrases {
             if is_prototype {
                 prototype(p, &phrase);
-            } else if p.node.is_node_named("methodDefinition") {
+            } else if is_in_external_class(&p.node) {
                 signatures(p, &phrase);
             }
         }
@@ -89,6 +89,17 @@ fn objects(text: &str) -> usize {
         rest = &after[close + 1..];
     }
     count
+}
+
+/// Whether `unit` is a method of a class with IS EXTERNAL, which is a method interface definition: "A method interface
+/// definition must be nested within an external class" (HRLHLHOOXT08). INVOKED anywhere else but in a call prototype is
+/// in no format: ledger T0477.
+fn is_in_external_class(unit: &Rc<Tree>) -> bool {
+    if !unit.is_node_named("methodDefinition") {
+        return false;
+    }
+    let class = std::iter::successors(unit.parent(), |n| n.parent()).find(|n| n.is_node_named("classDefinition"));
+    class.and_then(|c| first_below(&c, "classIdParagraph")).is_some_and(|id| says(&id, "EXTERNAL"))
 }
 
 /// The nodes named `name` below `unit` which are its own, not of a unit in it.

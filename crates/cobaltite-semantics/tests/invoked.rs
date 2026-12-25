@@ -67,7 +67,7 @@ fn invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img() {
         let (model, noticed) = analyzed(PROTOTYPE, levels);
         assert_eq!(refused(&model), Vec::<(String, String)>::new(), "{levels:?}");
         assert_eq!(noticed.len(), 1, "{levels:?}: {noticed:?}");
-        assert!(noticed[0].starts_with("UCA017 unspecified.calls.invoked-in-call-prototype-mf, unknown: ") && noticed[0].contains("as-method-interface is used, which no manual guarantees (the phrase is read as that of a method interface definition (HRLHLHOOXT08)"), "{levels:?}: {noticed:?}");
+        assert!(noticed[0].starts_with("UCA017 unspecified.calls.invoked-in-call-prototype-mf, unknown: ") && noticed[0].contains("as-written is used, which no manual guarantees (the phrase is taken as it is written") && noticed[0].contains("(HRLHLHOOXT08)"), "{levels:?}: {noticed:?}");
         // The signatures of a prototype have no object, and are not checked for one.
         assert_eq!(signatures(&model), Vec::<(String, String)>::new(), "{levels:?}");
     }

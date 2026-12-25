@@ -292,7 +292,7 @@ cargo test
 COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ```
 
-そのテストスイートのプログラムも実行され、そのテストの結果が表と比較されます：[nist.rs](apps/cobaltite-cli/tests/nist.rs) と [まだ動かないもの](docs/todo.md#the-cobol-85-test-suite)を参照してください。
+そのテストスイートのプログラムも実行され、そのテストの結果が表と比較されます：[nist.rs](apps/cobaltite-cli/tests/nist.rs) と [結果と失敗するテスト](docs/ja/dialects/compatibility/README.md#cobol-85-テストスイート)を参照してください。
 
 多くのテストは結果を Java 版と比較するため、そのソースが必要です：このフォルダの隣の `koopa` フォルダ、または `KOOPA_JAVA` が指すフォルダに置いてください。Java の結果が欠陥だった箇所では、期待する結果を修正してあります。Koopa の文法のテストは `testdata/koopa` にあります。
 

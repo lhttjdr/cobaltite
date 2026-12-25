@@ -24,11 +24,28 @@ fn position(source: &Path, p: &Position) -> String {
     format!("{}:{}:{}", file, p.linenumber, p.position_in_line)
 }
 
-/// One line per problem; gives the lines, and how many are certain.
+/// One line per problem; gives the lines, and how many are certain. The refusal of a point of behaviour no manual
+/// settles is told as `run` and the line endings tell it: its place and its text, which starts with its code.
 pub fn problems(source: &Path, model: &Model) -> (Vec<String>, usize) {
     let issues = || model.programs.iter().flat_map(|p| &p.issues);
-    let lines = issues().map(|i| issue_line(&place(source, &i.node), i.certainty, i.id, &i.text)).collect();
-    (lines, issues().filter(|i| i.certainty == Certainty::Sure).count())
+    let line = |i: &cobaltite_semantics::Issue| match is_point(i.certainty, &i.text) {
+        true => format!("{}: {}", place(source, &i.node), i.text),
+        false => issue_line(&place(source, &i.node), i.certainty, i.id, &i.text),
+    };
+    (issues().map(line).collect(), issues().filter(|i| i.certainty == Certainty::Sure).count())
+}
+
+/// Whether a problem is the refusal of a point of behaviour no manual settles: certain, with the code of the point in
+/// its text, as `Refusal::with` writes it (`cobaltite_semantics::invoked`, UCA017).
+fn is_point(certainty: Certainty, text: &str) -> bool {
+    certainty == Certainty::Sure && cobaltite_rules::unspecified::registry().named_in(text).is_some()
+}
+
+/// The point and the level `policy` asked for, if a problem is the refusal of a point (see [`problems`]): `check
+/// --json` gives it as an error of kind `unspecified` with the code as its ID (docs/using/json.md).
+pub fn refused_point(certainty: Certainty, text: &str, policy: &cobaltite_rules::unspecified::Policy) -> Option<(&'static cobaltite_rules::unspecified::Point, cobaltite_rules::unspecified::Level)> {
+    let point = cobaltite_rules::unspecified::registry().named_in(text).filter(|_| is_point(certainty, text))?;
+    crate::unspecified::refusal_of(&point.code, policy)
 }
 
 /// `file:line:column: kind: text`; with the ID of its rule after a remark (docs/using/lint.md).

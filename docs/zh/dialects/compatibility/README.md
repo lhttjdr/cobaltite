@@ -108,7 +108,7 @@
 
 - Visual Studio 手册列出相同的页面；文字不同的页面（多是 Eclipse 写 JVM 的地方写成 .NET（ILGEN））按各版本最新的 IDE 放在 `reference/` 中。
 - 2.1 到 2.3 Update 2 的指令在 `DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`，`DBCS`、`PRESERVECASE`、`FASTINIT` 和 `SOURCE-ENCODING` 的默认值，`ARITHMETIC` 和 `DBSPACE` 的 `$SET`（后者在程序中从所在行起生效，T0403）以及拒绝 `CHECKREFMOD` 的理由上按各自的页面处理。2.3 之后才有的取值（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV` 和 `PRINT-EXT` 的取值，以及 11.0 的参数 `ROCKET`）在其产品之前被拒绝（T0400）；`DIALECT` 设定的内容以及 `DIALECT`、`RECMODE` 和 `PERFORM-TYPE` 的名称 `COB370` 从 2.1 到 5.0 按各产品的页面处理（T0401）（[列表](../../evidence/micro-focus.md#mf-amc-ja-editions)）。`COMP5-BYTE-ORDER` 只在 2.1 到 2.2 Update 2 中被接受（HRCDRHCDIRCD）；级别 16 之前 `DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品联机帮助中的列表（级别 12 到 15 依据 Server Express 4.0 到 5.1、Net Express 5.0 和 5.1、REUZE Developer 6.0d），在级别 11 因 cyadir 的表所设定的内容被拒绝，到级别 10 为止因没有 `DIALECT` 被拒绝（T0420，[dialect-versions.md](../dialect-versions.md)）。
-- 在 `NCHAR` 下，只含 DBCS 字符的带引号字面量到级别 15 为止是 NCHAR 字面量，从 2.1 起是字母数字的；这是旧产品的缺陷，在 Visual COBOL 中已修正（AMC 白皮书《Visual COBOL アプリケーション互換性ガイド》第 6.1 节第 2 项；[national-dbcs.md](national-dbcs.md)）。测试：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`。
+- 在 `NCHAR` 下，只含 DBCS 字符的带引号字面量到级别 15 为止是 NCHAR 字面量，从 2.1 起是字母数字的；这是旧产品的缺陷，在 Visual COBOL 中已修正（AMC 白皮书《Visual COBOL アプリケーション互換性ガイド》第 6.1 节第 2 项；[national-dbcs.md](national-dbcs.md)）。从 2.1 起其 `FUNCTION LENGTH` 给出字节数；到 15 为止在 `NCHAR` 下是点 `UNC020`，默认拒绝，与所有 DBCS 和 NCHAR 字面量的 `LENGTH` 相同，而 DBCS 和 NCHAR 数据项的 `LENGTH` 按字符计数（[证据](../../evidence/README.md#length-nchar-t0443)）。测试：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`、`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`、`nchar_item_length_characters_lhedbc01_white_paper_074`、`length_dbcs_refused_mf32_language_reference_48`。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams)。
 
@@ -279,6 +279,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 ¹⁷ 各版本相同：
 
 - 查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](../../using/input/procobol-options.md#procobol-的选项)，都按描述中的回答执行。
+- 使用 `--unspecified measured`（或 `USQ006` 到 `USQ008`）时，指南没有规定的 LOB 语句，即对已打开的 LOB 或 BFILE 再次 OPEN、对未打开的 BFILE 执行 READ 或 LOAD FROM FILE，按 Oracle Database Free 23.26.4 的做法执行，并给出警告；默认拒绝，从未打开的 BFILE 以数量 0 执行 LOAD 则在所有级别都拒绝（13-14、13-16；[手册没有确定的行为](../../unspecified-behaviour.md#exec-sql-的点)，T0380）。
 - 指南第 14 章的每个选项各有决定：只影响列表、生成的代码、预编译时检查或速度的选项不起作用；AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL 和 PICN_ENDIAN 只接受默认值；INCLUDE 给出 `EXEC SQL INCLUDE` 的文件夹（[INCLUDE](../../using/input/procobol-options.md#procobol-include-option)）；其他取值以及 INAME、CONFIG 都附理由和页码被拒绝，不是选项的名称和有歧义的缩写也一样，没有歧义的缩写则是它所代表的选项，取 YES 或 NO 的选项也接受 TRUE、FALSE、1 和 0（26，14.3、14.7、14.8；[表](../../using/input/procobol-options.md#procobol-的选项)）。不起作用的选项只接受其页面上的值（19c，14.7；测试 `values_of_the_options_which_do_nothing`）。
 - 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](../../using/input/databases.md#procobol-的数据库)）。
 - 有数据库时，每个会话的语言和地区取描述文件中 NLS_LANG 的值，没有时取实例的值，而不是进程环境或 JVM 的（GUID-86A29834、GUID-1344B558）。SQLERRMC、SQLERRML 和 `CALL "SQLGLM"` 按 NLS_LANG 字符集的字节计数（19，8.3.4.4，8-11）。Cobaltite 像 OCI 一样以该字符集连接，宿主变量的字节原样发送、原样接收，字符集相同的数据库会原样保存（GUID-372A5104）；使用 PL/SQL 解释器时，这时会改变的字节被拒绝。缺少第二个字节的 JA16SJIS 首字节（PL/SQL 解释器和应答把它作为字符接收）按 Oracle 经 OCI 的转换处理，对全部 55 个首字节实测：与不能跟随它的字节合成一个 U+FFFD，在文本末尾时丢弃；单独的首字节被拒绝，PICX=VARCHAR2 的 `PIC X` 末尾空格之前的首字节则因先从字节中去掉空格而位于末尾，与 Pro\*COBOL 相同（PICX=VARCHAR2，14-25，T0342）（T0335，[input.md](../../using/input/sqlca.md#字符集)）；Java 也一样，但它发送字符，所以在其他字符集的数据库上也拒绝单独的首字节，而 Oracle 会把它变成 NULL（T0337）。在 AL32UTF8 数据库上，Java 与 `run` 一样以 oracle.sql.CHAR 发送字节（T0292，也包括不是字符的字节，T0323），并用 `getBytes` 取得字节（T0314，见[证据](../../evidence/sql.md#jdbc-bytes)），但在 PL/SQL 块的宿主变量和宿主表中，会改变时拒绝（[与数据库相同的字符集](../../using/input/sqlca.md#与数据库相同的字符集)）。在 JA16SJIS 数据库上 JDBC 驱动会转换字节，因此 Java 在那里按字符发送，并拒绝不能从字符还原的字节；查询的 CHAR 和 VARCHAR2 列由服务器按存储的字节给出（UTL_RAW.CAST_TO_RAW，GUID-E837A246，T0337），RETURNING 的文本和块在宿主变量或宿主表中返回的值也按其字节取得（DUMP、UTL_RAW.CAST_TO_RAW，T0353，T0358），并拒绝消息和列名中有多个码位的字符；CLOB 和国家字符数据以 Oracle 给出的唯一码位取回，与 `run` 相同（T0293，T0323，tests/oracle-sjis）。LONG 列和游标变量在 Java 中也通过 DBMS_SQL 按其字节取得（TO_CURSOR_NUMBER、COLUMN_VALUE，T0357），LONG 最多 32767 字节。Java 拒绝：超过 32767 字节的 LONG、可滚动游标的 LONG 或与 CHAR、VARCHAR2、LONG、NUMBER 以外类型的列并列的 LONG、与这种列并列的游标变量的 CHAR 数据、块整体使用的宿主表和带文本的 CALL，JDBC 驱动只按字符给出它们，服务器会丢掉末尾的 JA16SJIS 首字节（GUID-B53EF51C，T0328，T0353，[证据](../../evidence/sql.md#ja16sjis-round-trip)）。在这样的数据库上，语句文本中含有源程序编码里不止一个码位的字符（例如 ≒，Shift_JIS 的 X'81E0' 和 X'8790'）时拒绝执行，因为 Pro\*COBOL 发送的是源程序的字节；Java 相同。
@@ -690,10 +691,41 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | 按 `GC` 执行程序 | GnuCOBOL 3.2，179 个含算术运算、字符串和 `SEARCH` 的随机程序 | 39,402 行输出，无差异；不包括 GnuCOBOL 的错误，参见 [fuzz_cobc.rs](../../../../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | `GC` 的索引文件和相对文件、`SORT` 和 `MERGE` | GnuCOBOL 3.2，为其编写的 8 个程序 | 相同，上文提到的错误以及未定义的内容除外 |
 | 按 `IBM` 执行程序 | 带 `-std=ibm` 的 GnuCOBOL 3.2，同类程序 | 在两者规则相同之处相同；未与 IBM 的编译器做过比较 |
-| 按 `ISO:1985`、`IBM` 和 `GC` 执行程序 | COBOL 85 测试套件（NIST），403、392 和 403 个自检程序 | 全部执行到底：`ISO:1985` 通过 9,582 项测试，无失败；`IBM` 通过 9,435 项，无失败；`GC` 通过 9,546 项，失败 35 项，失败之处是 GnuCOBOL 的做法与标准不同。对 `IBM` 另有 11 个程序被略过，因为它们属于 IBM 没有的模块；[详情](../../../todo.md#the-cobol-85-test-suite) |
+| 按 `ISO:1985`、`IBM` 和 `GC` 执行程序 | COBOL 85 测试套件（NIST），403、392 和 403 个自检程序 | 全部执行到底：`ISO:1985` 通过 9,582 项测试，无失败；`IBM` 通过 9,435 项，无失败；`GC` 通过 9,546 项，失败 35 项，失败之处是 GnuCOBOL 的做法与标准不同。对 `IBM` 另有 11 个程序被略过，因为它们属于 IBM 没有的模块；[详情](#cobol-85-测试套件) |
 | 翻译为 Java | `cobaltite run`，1,300 个含算术运算和 `MOVE` 的随机程序，1,900 个含 `PERFORM` 和 `GO TO` 的，200 个含记录、`CALL` 和文件的，300 个含嵌套程序和共享参数的，300 个含 `OCCURS DEPENDING ON` 的，300 个含长度不同记录的；按 `GC` 的规则，250 个含商的，150 个含长度不同记录的，100 个含带键文件的，8,900 条含没有精确结果的函数的语句（对 `IBM` 也有 8,900 条），500 个对这些函数使用极端值的，以及含算术运算、文本、控制流、记录和嵌套程序的各约 100 个 | 相同；对于在返回之前再次被执行的 `PERFORM`，结果与 GnuCOBOL 3.2 相同 |
 
 语法的消息也做了比较。“Incomplete parse” 和 Koopa 一样报在最后一个匹配成功的记号之后，这可能比无法解析的文本早几行，例如段落名后的句点。所以命令行还会给出那段文本的开头（“The text which could not be parsed starts at 9:5.”），编辑器和语言服务器则把错误标在那里。
+
+### COBOL 85 测试套件
+
+该套件的所有程序都会执行到底，每个失败的测试都连同原因列出。
+
+- `apps/cobaltite-cli/tests/nist.rs` 执行这些程序；调用方式写在它的开头，结果在它旁边 `tests/nist` 中的表格里。
+- `tests/nist/dialects.tsv` 说明哪些程序适用于哪些方言。
+- `tests/nist/failures.tsv` 列出每个必然失败的测试及其原因。驱动程序会将它与报告比较：失败但不在其中的测试算作错误，在其中却没有失败的测试也算作错误。
+
+| `--dialect` | 程序 | 通过的测试 | 失败 |
+| --- | --- | --- | --- |
+| `ISO:1985` | 403 | 9,582 | 0 |
+| `IBM` | 392 | 9,435 | 0 |
+| `GC` | 403 | 9,546 | 35 |
+
+`ISO:1985` 是该套件所针对的方言。另外两个是编译器，可以与标准有所不同。
+
+按 `IBM` 时略过 11 个程序：根据其 Language Reference 的附录 "Industry specifications"，它们属于 IBM 编译器没有的可选模块。`cobaltite` 拒绝它们。
+
+- 通信模块的 7 个程序。
+- 调试模块第 2 级的 4 个程序，其中 `USE FOR DEBUGGING` 用于数据项（DB201A）、文件（DB202A、DB203A）或 `CD`（DB205A），而不只是过程。
+
+按 `GC` 有 35 个测试失败，因为 GnuCOBOL 3.2 在默认配置下并不做标准所要求的事，而 `GC` 应当做它所做的事。用它编译时，同样的测试也失败。使用 `cobc -std=cobol85` 时，关于段的 31 个通过，另外 4 个同样失败。
+
+| 测试 | 标准 | `cobc -std=default` 和 `GC` | 规则 |
+| --- | --- | --- | --- |
+| 31：SG102A 1、SG103A 3、SG201A 23、SG203A 4 | 编号从 50 起的段，每次控制从另一个段转入时都恢复到初始状态。被 `ALTER` 改过的 `GO TO` 重新转到它原来的目标 | 保持 `ALTER` 留下的状态 | `run.independent-segments` |
+| 3：NC204M | `ACCEPT` 会继续读入更多行，直到数据项（这里为 200 个字符）填满 | 只读一行。于是后面两个测试得到本该给第一个测试的行 | `run.accept` |
+| 1：SM206A | `COPY` 的 `REPLACING` 也作用于调试行中的词 | 在此之前就把这样的行当作注释 | 无：取决于方言 |
+
+在[标准文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中，第一条在第 XVI-2 页，第二条在第 VI-71 页，第三条在第 XII-4 页。
 
 ## 平台
 

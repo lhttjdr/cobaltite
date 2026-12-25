@@ -873,3 +873,64 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
   - Yahoo! JAPAN：`"INVOKED AS" COBOL "program-id" external`、`dslang.cpy`、`"INVOKED AS" COBOL ボキャブラリ プロトタイプ`、`"invoked as" "requirements-based vocabulary" program`、`"INVOKED AS ==" COBOL`、`"INVOKED AS" COBOL 调用原型`、`"INVOKED AS" site:amc.rocketsoftware.co.jp`、`"INVOKED AS" site:docs.rocketsoftware.com`、`"INVOKED AS" site:web.archive.org`、`"INVOKED AS" "early release" COBOL`、`"INVOKED AS" "is external" COBOL`、`"invoked as" "program-id" vocabulary "Dialog System"`。ヒット：NE OO Programming の PDF（上記）、Scribd にある OO プログラミングの本の写し（メソッド）、GnuCOBOL、IBM、富士通、日立のページ、無関係なページ。
   - Bing（`"INVOKED AS" "is external" COBOL "program-id"`、中国と米国の市場）：無関係な結果。
   - Google と DuckDuckGo：キャプチャが出たため、回避していません。
+
+## COBSQL：「Constants in a Value clause」（T0448、2026-12-25）
+
+「Constants in a Value clause」が何を指すかを述べたマニュアルはありません。定数（literal）と表意定数は除外できます。Micro Focus 自身の用語で読むと、レベル 78 の定数か VALUE 句の中の定数名を指す可能性が高いのですが、それを裏付けるページはありません。Oracle 自身のマニュアルは 8.1.6 以降、レベル 78 の記述項を含み Pro\*COBOL でプリコンパイルされるプログラムを載せています。
+
+見つかったもの：
+
+- この項目はどの版にもあり、例はありません。一覧の文言は版で変わります：
+  - Server Express 2.0 `dbcsql.htm`：「Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause」。
+  - Net Express 3.1 `dbcsql.htm`：「Some Micro Focus COBOL language extensions, data definitions and section headings are rejected by Pro\*COBOL 8.x: ... Constants in a Value clause」。
+  - Enterprise Developer 2.3 ja `BKDBDBCSQL`：「Value 句の定数」。
+  - Visual COBOL 12.0 usv1742952511467：「Pro\*COBOL 8.x (or later) rejects some Rocket COBOL language extensions, data definitions and section headings」。
+- Micro Focus はレベル 78 の記述項を VALUE 句の定数と呼びます：
+  - 「The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name」（Visual COBOL 12.0、The VALUE Clause、t62PrCl8FDmbM3_1MLt2iA）。
+  - 「Format 3 can be used only in a constant-name entry」（Net Express 3.1 LRM `lrpdf4.htm`、Constant-Name Rules）。
+- 定数名はどの VALUE 句でも定数（literal）の代わりに書けます：「A constant-name may be used wherever a literal appears in a format」（Net Express 3.1 `lrclan.htm`）、「can be used wherever a literal is allowed」（Visual COBOL 12.0、Constant-names、sCuf~87RxfV~V5EqX8y_MQ）。
+- 日本語版では「literal」も「定数」と訳されるので、日本語版でも決まりません。たとえば COBCH1007「VALUE literal size size1 > data item size size2」の日本語の題は「VALUE 句の定数サイズ」です（Visual COBOL 5.0 ja、HRERRHSERRKK）。
+- Pro\*COBOL は VALUE 句の定数（literal）と表意定数を受け付けます：
+  - 「You can initialize host variables, except pseudo-type host variables, using the VALUE clause」、例は `VALUE "SCOTT"`（Pro\*COBOL Programmer's Guide 8.0.5、3-18）。
+  - サンプルプログラム QUERY は DECLARE SECTION の中で `VALUE ZERO` を使います（同じマニュアル、2-17）。
+- Pro\*COBOL 8.1.6 以降は、主ソースファイルにあるレベル 78 の定義、ポインター、EXTERNAL 項目、Thread-Local-Storage Section を受け付けます。サンプル `orathrd2.pco`（「Precompile with THREADS=YES」）には `78 MAX-LOOPS VALUE 10.`、`USAGE POINTER`、`USAGE THREAD-POINTER OCCURS MAX-LOOPS`、EXTERNAL 項目と `THREAD-LOCAL-STORAGE SECTION` があります。載っているのは Pro\*COBOL Programmer's Guide 8.1.6 の 12-15、19 と 26 の 12.5「Multithreaded Example」12-12 です。また 8.1.6 の「New Features」：「declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections」（10.2 のマニュアル、What's New）。別の項目の VALUE 句で定数名を使う例を載せた Oracle のページはありません。
+- ホスト変数に使えるレベル番号は 01 から 49 と 77 だけです（「Level Numbers」、8.0.5 3-6、19 2.2.18）。レベル 78 の記述項はホスト変数ではないので、この規則とは関係しません。
+
+見つからなかった検索（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：Visual COBOL 12.0 の他の COBSQL ページ（qzy1742952329320、mwm1742952510851、vpw1742952351254、zir1742952510930、czc1742952511148、cpe1742952510998、znh1742952511316、wsr1742952511382、pda1742952467598、fvj1742952479855、xcr1742952469651、udl1742952469882）は、定数にも VALUE にも触れていません。Visual COBOL 11.0 ja の COBSQL・CSQL の 73 ページ、Net Express 3.0・3.1・4.0 と Server Express 2.0・4.0 SP2 の COBSQL の章も調べましたが、この項目の説明はありません。
+- ローカルの `reference/oracle/`：Pro\*COBOL Programmer's Guide 8.0.5、8.1.6、9.2、10.2、19、23、26、8.0.3 の HTML 版、Pro\*COBOL 1.8 と 8.0.5 の readme（w27、w28）。level 78、constant、VALUE clause、pointer、Local-Storage で検索しました。readme で関係するのは不具合 571777「An error was produced when FALSE was used in the VALUE clause of a variable declaration」だけです。
+- WebSearch：`"Constants in a Value clause" Pro*COBOL`、`Pro*COBOL level 78 constant VALUE clause PCC error Micro Focus`。ヒットは Micro Focus と他社の VALUE 句のページで、レベル 78 についての Oracle の記述はありません。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"Value 句の定数" Pro*COBOL` では amc の VALUE 句、COBCH1007、VC 4.0 の「Oracle 8 および Micro Focus COBOL」（`BKDBDBCSQLU002`、同じ一覧）が出ました。`"Pro*COBOL" "level 78" OR "78 level" precompiler` と `Pro*COBOL COBSQL 常量 VALUE子句 78` では、Oracle のマニュアル（8.1.5、9.2 ja、12.1 ja、26）、amc の「Oracle を使用する際の考察事項」と SE40 `dbcsql.htm`、入門記事が出ました。新しい内容はありません。
+  - Bing：`"Pro*COBOL" "78" level constant COBSQL rejected`。検索と無関係な結果でした。
+  - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。
+- Wayback Machine：Net Express 3.1、Server Express 2.0・4.0 SP2 の COBSQL ページは `reference/` にあるため不要でした。
+
+## Micro Focus：XML Extensions のコピーファイル、再調査（T0449、2026-12-25）
+
+`lixmlrpl.cpy` の本文は見つからず、各 XML Extensions 文が何に置き換えられるかも分からないままである。これは製品にだけ付属する（`sample/xmlext`）。マニュアルには小さい二つのコピーファイルの全文、`lixmlall.cpy` の構成、`lixmldef.cpy` の一部があり、2026-12-23 の記録（[micro-focus.md](micro-focus.md#mf-xml-extensions)）はこれを見落としていた。
+
+マニュアルにあるもの（Visual COBOL 11.0 日本語版、ブック GUID-94C902E2。Visual COBOL 2.2 XML Extensions User's Guide と RM/COBOL XML Extensions User's Guide 12.20 も同じ）：
+
+- `lixmltrm.cpy` の全文：`Display "Status: " XML-Status.`、`Perform Display-Status.`、`XML TERMINATE.`、`Perform Display-Status.`（GUID-4119B965「アプリケーションの終了」、RM 12.20 の 102 ページ "Application Termination"）。
+- `lixmldsp.cpy` の全文：段落 `Display-Status.` で、`If Not XML-IsSuccess`、`Perform With Test After Until XML-NoMore`、`XML GET STATUS-TEXT`、`Display XML-StatusText`、`End-Perform`、`End-If.`（GUID-AAA1CAEE「状態情報の表示」、RM 12.20 の 101 ページ "Displaying Status Information"）。
+- `lixmlall.cpy`：オペランドが `COPY "lixmlrpl.cpy"` である `REPLACE` 文、続いて `COPY "lixmldef.cpy"`。`lixmlrpl.cpy` は "the operands of the REPLACE statement needed to define the XML statements, but not the REPLACE statement itself" を含む（GUID-5C5BE432「REPLACE 文の考慮事項」、GUID-A1EA9089「文の定義」、RM 12.20 の 99–100 ページ）。
+- `lixmldef.cpy`：集団項目 `XML-data-group`（GUID-889B3758）。Micro Focus では `XML-Status PIC S9(4) COMP-5`、`XML-OK VALUE XML-WarningLimit THROUGH XML-StatusNonFatal`、`XML-Status-Edited PIC +9(4)`、`XML-MoreFlag PIC X COMP-X`、`XML-Flags PIC X(4) COMP-X`、"Used by XMLSetVersion" の `XML-COBOL-Version`。RM/COBOL は別の配置（`PIC S9(4) Sign Leading Separate`、`XML-OK VALUE XML-Success THROUGH …`、`XML-Status-Edited` なし）。定数名（`XML-TraceOffV` など、フラグと空白フラグの名前）は各文のページに名前だけがあり、トレースフラグ 0、1、3 以外は値がない（GUID-2F057417）。
+- xmlif のエントリポイントはトレース出力にだけ現れる：`XMLImportFile`（GUID-2F057417 "XML TRACE"）、`XMLTrace`、`XMLSetVersion`、`XMLInitialize`、`XMLExportFile`、`XMLTerminate`（RM 12.20 の 87 ページ、XML TRACE）。トレースから、`XML INITIALIZE` が `XMLInitialize` の前に `XMLSetVersion` を呼ぶこと、呼び出しにソースの行番号とプログラム名が渡ることが分かる。各 `CALL` の引数は書かれていない。
+
+したがって、マニュアルからこれらの文を正確に展開することはできない。コピーファイルでの拒否はそのまま（compatibility execution.md、XML Extensions）。
+
+`lixmlrpl.cpy` の本文が見つからなかった調査先（2026-12-25）：
+
+- ローカルの `reference/`：`micro-focus/visual-cobol-11.0-ja/` の GUID-94C902E2 の 218 ページ（全ページのタイトル、`CALL` を含む全ページ）、`rm-cobol/rm-cobol-12.20-xml-extensions.pdf`（`lixml`、`CALL "`、`xmlif`、`entry point`）。
+- Visual COBOL 2.2 XML Extensions User's Guide（PDF、142 ページ）：Wayback Machine の `https://www.microfocus.com/documentation/visual-cobol/VC22/Visual_COBOL_XML_Extensions_Users_Guide.pdf` の 2024-07-18 のキャプチャ（2024-02-29 のキャプチャは 1 MiB で切れている。二つの範囲に分けて取得）。本文は 11.0 と同じ。`reference/micro-focus/visual-cobol-2.2-xml-extensions.pdf` として保存。
+- microfocus.com：VC 2.2 と VC 4.0 の PDF、RM/COBOL 12.14 の PDF、extend ACUCOBOL-GT 9.2.5 の GUID-FD5AFA62 "COPY Files Simplify Coding" は、いずれも opentext.com の 404 ページへリダイレクトされる。Wayback Machine には GUID-FD5AFA62 のキャプチャがなく、liant.com と acucorp.com の `*xml*` もない（CDX、一時 "Temporarily Offline"）。
+- amc.rocketsoftware.co.jp の `support/manuals.asp`：ACUCOBOL-GT と RM/COBOL のマニュアルはない。ED 2.3 英語版のページ GUID-5C81B0F3 は 11.0 と同じ本文。
+- docplayer.net（古い RM/COBOL ガイド）：ホスト名が解決できない。
+- grep.app（GitHub のコード検索）：Vercel のチェックポイントで「无法验证您的浏览器」（コード 29）。回避はしていない。
+- WebSearch：`"lixmlrpl.cpy"`、`"XMLInitialize" OR "XML-Initialize" xmlif CALL cobol "lixmldef"`、`site:docs.rocketsoftware.com ACUCOBOL-GT XML Extensions "COPY Files Simplify Coding"`。結果はマニュアルのページだけ（amc、microfocus.com、docs.rocketsoftware.com、RM の PDF）。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。amc と docs.rocketsoftware.com のマニュアルページだけで、コピーファイルの写しはない。
+  - Bing：`"lixmlrpl.cpy"` と `"lixmlall.cpy" REPLACE`（en-US）：無関係な結果。
+  - Google（"unusual traffic"）と DuckDuckGo（画像による確認）は CAPTCHA を出した。回避はしていない。

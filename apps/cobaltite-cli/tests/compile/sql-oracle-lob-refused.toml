@@ -1,0 +1,14 @@
+format = 1
+environment = { NLS_LANG = "AMERICAN_AMERICA.AL32UTF8" }
+# What Oracle Database Free 23.26.4 gave (apps/cobaltite-cli/tests/oracle.rs,
+# lob_points_measured_usq006_usq007_usq008): the BFILE holds HELLO; the row has a CLOB and an empty BLOB.
+other-sql = { sqlcode = 0 }
+
+[[bfiles]]
+directory = "CBL_LOB_DIR"
+filename = "image.gif"
+content = "HELLO"
+
+[[sql]]
+statement = "SELECT C, B INTO :CL, :BL FROM CBL_LP WHERE K = 1 FOR UPDATE"
+rows = [["HELLO", ""]]

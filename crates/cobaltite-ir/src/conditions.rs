@@ -13,7 +13,7 @@ use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Repr,
 use cobaltite_semantics::{Category, ProgramId};
 
 use crate::lower::Lowerer;
-use crate::national::as_bytes;
+use crate::national::{as_bytes, DbcsLiteral};
 use crate::operands::{decimals, is_floating, number_of, unquoted, Value};
 use crate::syntax::{error, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -32,10 +32,10 @@ enum Item {
     /// with where it is written. Right after a subject or an operator it is an object, which is refused (T0423).
     /// With whether it is the name of a switch status.
     Named(Condition, Rc<Tree>, bool),
-    /// With whether it is a DBCS literal of Micro Focus, and where it is written.
-    Subject(Value, bool, Rc<Tree>),
+    /// With whether it is a DBCS literal of Micro Focus, and which, and where it is written.
+    Subject(Value, DbcsLiteral, Rc<Tree>),
     Relation(Relation),
-    Object(Value, bool, Rc<Tree>),
+    Object(Value, DbcsLiteral, Rc<Tree>),
 }
 
 /// What an EVALUATE is about.
@@ -43,8 +43,8 @@ enum Item {
 pub(crate) enum Subject {
     Truth(bool),
     Condition(Condition),
-    /// [MF] With whether it is a DBCS literal (HRLHLHDBCS01S014).
-    Value(Value, bool),
+    /// [MF] With whether it is a DBCS literal (HRLHLHDBCS01S014), and which.
+    Value(Value, DbcsLiteral),
 }
 
 /// A value of a level 88, or the first and last one of a range.
@@ -70,12 +70,12 @@ impl Lowerer<'_> {
         }
     }
 
-    fn condition_about(&self, node: &Rc<Tree>, subject: Option<(Value, bool)>) -> Result<Condition> {
+    fn condition_about(&self, node: &Rc<Tree>, subject: Option<(Value, DbcsLiteral)>) -> Result<Condition> {
         self.condition_about_in(node, subject, false)
     }
 
     /// `opened`: the condition is in parentheses which the caller has read, as an object of a WHEN is in `WHEN (= C)`.
-    fn condition_about_in(&self, node: &Rc<Tree>, subject: Option<(Value, bool)>, opened: bool) -> Result<Condition> {
+    fn condition_about_in(&self, node: &Rc<Tree>, subject: Option<(Value, DbcsLiteral)>, opened: bool) -> Result<Condition> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
         let evaluated = subject.is_some();
@@ -481,7 +481,7 @@ impl Lowerer<'_> {
                 return error(&v.node, "a DBCS literal can only be a value of a level 88 of an item of class DBCS (HRLHLHDBCS0X)");
             }
             // [MF] Not a comparison which DBSPACE"MIXED" names, but the condition of a level 88 (HRCDRHCDIR2J).
-            let compare = |r: Relation, x: Operand| self.with_mixed(false, || compared_with_literals(self, (item.clone(), false), r, (Value::Operand(x), v.dbcs), &v.node));
+            let compare = |r: Relation, x: Operand| self.with_mixed(false, || compared_with_literals(self, (item.clone(), DbcsLiteral::No), r, (Value::Operand(x), v.dbcs.into()), &v.node));
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -655,13 +655,13 @@ impl Lowerer<'_> {
         }
         // `(X)` of a name X which is no condition.
         if let Some(value) = self.parenthesized_name(&inner) {
-            return Ok(Subject::Value(value?, false));
+            return Ok(Subject::Value(value?, DbcsLiteral::No));
         }
         match nodes(&inner).as_slice() {
             [n] if n.is_node_named("true") => Ok(Subject::Truth(true)),
             [n] if n.is_node_named("false") => Ok(Subject::Truth(false)),
             // Any name is taken for that of a condition.
-            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?, false)),
+            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?, DbcsLiteral::No)),
             _ => Ok(Subject::Condition(self.condition(&inner)?)),
         }
     }
@@ -695,7 +695,7 @@ impl Lowerer<'_> {
             let whole = crate::syntax::position(node);
             let a = value()?;
             let b = match named {
-                Some(b) => (b, false),
+                Some(b) => (b, DbcsLiteral::No),
                 None => self.value_or_dbcs_literal(&self.parenthesized_operand(n)?)?,
             };
             compared_with_literals(self, a, relation, b, node).map_err(|mut e| {
@@ -765,7 +765,7 @@ struct Reader<'a, 'b> {
     node: &'a Rc<Tree>,
     items: std::iter::Peekable<std::vec::IntoIter<Item>>,
     /// Those which an abbreviation leaves out.
-    subject: Option<(Value, bool)>,
+    subject: Option<(Value, DbcsLiteral)>,
     relation: Option<Relation>,
     /// Whether the subject is that of an EVALUATE, not written in the condition.
     evaluated: bool,
@@ -945,11 +945,11 @@ fn with_sign(operand: Operand, node: &Rc<Tree>) -> Result<Operand> {
 /// characters are not a valid number, as the page tells only that it is like the mainframe for "a
 /// subset" of such comparisons (HRCDRHCDIR8T): what they give is not known.
 fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
-    compared_with_literals(lowerer, (a, false), relation, (b, false), node)
+    compared_with_literals(lowerer, (a, DbcsLiteral::No), relation, (b, DbcsLiteral::No), node)
 }
 
 /// [`compared`], with whether each is a DBCS literal of Micro Focus.
-fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relation, (b, b_dbcs): (Value, bool), node: &Rc<Tree>) -> Result<Condition> {
+fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation: Relation, (b, b_dbcs): (Value, DbcsLiteral), node: &Rc<Tree>) -> Result<Condition> {
     let mut checked = Vec::new();
     if lowerer.program.settings.host_num_compare {
         zoned_items(&a, &mut checked);
@@ -999,7 +999,7 @@ pub(crate) fn is_zoned(p: &Place) -> bool {
     matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)))
 }
 
-fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relation, (b, b_dbcs): (Value, bool), node: &Rc<Tree>) -> Result<Condition> {
+fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation: Relation, (b, b_dbcs): (Value, DbcsLiteral), node: &Rc<Tree>) -> Result<Condition> {
     let rules = &lowerer.rules;
     let is_number = |v: &Value| match v {
         Value::Expression(_) | Value::Operand(Operand::Number(..)) => true,
@@ -1061,7 +1061,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
     if !lowerer.program.settings.removes_signs {
         (a, b) = (with_sign(a, node)?, with_sign(b, node)?);
     }
-    if a.dbcs_space().is_some() || b.dbcs_space().is_some() || a_dbcs || b_dbcs {
+    if a.dbcs_space().is_some() || b.dbcs_space().is_some() || a_dbcs.is() || b_dbcs.is() {
         lowerer.check_micro_focus_dbcs(&a, a_dbcs, &b, b_dbcs, node)?;
     } else if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
         let is_group = |o: &Operand| matches!(o, Operand::Item(p) if lowerer.is_plain_group(p));
