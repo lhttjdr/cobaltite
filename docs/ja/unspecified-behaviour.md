@@ -735,8 +735,8 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 `USQ059`：OpenESQL の SQLCODE -19701 または -19702 のあとの SQLERRMC のテキスト。ページはそれぞれに 2 つのテキスト、"NULL connection name" または "Connection name not found"、"Connection name not found" または "Attempt to close non-existent connection" を示し（hqm1742952528237）、どちらがいつ来るかは書いていません。SQLERRM、SQLERRML、SQLERRMC または SQLCA を読むプログラムだけがここに来ます。
 
 - `measured`：Micro Focus（スコープ `MF`）には測ってよい情報源がないので、拒否します。
-- `unguaranteed`：値 `by-statement`。接続のない文は "NULL connection name"、接続のない CONNECT RESET は "Attempt to close non-existent connection" です。
-- テスト：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`texts_of_minus_19701_and_19702_through_odbc_usq059`（crates/cobaltite-interp/tests/sql：データベースなしの -19701、PostgreSQL での -19702、両レベル）。
+- `unguaranteed`：値 `by-statement`。接続のない文は "NULL connection name"、接続のない CONNECT RESET と DISCONNECT は "Attempt to close non-existent connection" です。
+- テスト：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`texts_of_minus_19701_and_19702_through_odbc_usq059`（crates/cobaltite-interp/tests/sql：データベースなしの -19701、PostgreSQL での -19702、両レベル）、`statements_without_a_connection_through_odbc_hqm1742952528237`（同じ場所：DISCONNECT の -19702、両レベル）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
 `USQ063`：ODBC 経由の OpenESQL で、結果セットを返す準備済みの文を EXECUTE すること。ページはそのような文を EXECUTE では実行できないと言うだけで（xhp1742952515067、jmt1742952515913）、そのとき何が起こるかは書いていません。既定ではドライバーが実行する前に拒否します。

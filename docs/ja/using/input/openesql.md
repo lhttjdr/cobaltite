@@ -297,10 +297,15 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `[database]` の `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"`、`"db2"`。既定のデータ ソース `connect` はあってもなくてもかまいません。すべての文に答えるので、`sql` と `other-sql` は一緒に書けません。`plsql` と `session` は Pro\*COBOL のものです。テスト `a_description_with_a_database_through_odbc_bcj1764777205979`。
 - `CONNECT` の形式 1、2、5、6。`AS` か `AT` の名前、`WITH NO PROMPT`、`RETURNING` を含みます。`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT`、`RESET ALL`（bcj1764777205979）。テスト `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
   - 名前のない接続は `DEFAULT` です："If db_name is omitted, DEFAULT is assumed"。同じ名前の 2 つ目は -19707、"Duplicate connection name"、ない接続の `RESET` は -19702、どの `CONNECT` よりも前、または "after all connections have been disconnected" のときの文は -19701 です（hqm1742952528237）。
+  - 接続が要る文はすべて -19701 になります。`CALL` のようにまだ ODBC 経由でできない文も、ホスト テーブルの有無にかかわらず同じです。プログラムは続くので、`SQLCODE` を調べるか `WHENEVER SQLERROR` が必要です。接続のない `DISCONNECT` は、`RESET` と同じく -19702 です。テスト `statements_without_a_connection_through_odbc_hqm1742952528237`。
+  - ページによれば接続が要らない文は、接続の有無にかかわらず、まだないとして拒否します。テスト `statements_which_need_no_connection_through_odbc_zao1742952516965`。
+    - `SET OPTION`：例では `CONNECT` の前に `LOGINTIME` を設定します（zao1742952516965）。
+    - `SET :host_variable = CURRENT CONNECTION` とそのほかの形：接続がないときホスト変数は "is set to NONE" です（dvh1742952516867）。
+    - `SET TRACELEVEL`（dkf1742952517148）、`GET DIAGNOSTICS`（ykl1742952515265）、`GET HENV`（tmr1742952515452）、`BIND CONNECTION`（oyt1742952487615）。
   - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。
   - `RESET` はその接続のカーソルを閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。
   - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムは拒否します。
-  - ページは -19701 と -19702 にそれぞれ 2 つのテキストを示し、どちらがいつ来るかは書いていません。その後で `SQLERRM` を読むプログラムは点 `USQ059` で、デフォルトでは拒否します。`unguaranteed` では、接続のない文は "NULL connection name"、接続のない `RESET` は "Attempt to close non-existent connection" を得ます。テスト `texts_of_minus_19701_and_19702_through_odbc_usq059`。
+  - ページは -19701 と -19702 にそれぞれ 2 つのテキストを示し、どちらがいつ来るかは書いていません。その後で `SQLERRM` を読むプログラムは点 `USQ059` で、デフォルトでは拒否します。`unguaranteed` では、接続のない文は "NULL connection name"、接続のない `RESET` と `DISCONNECT` は "Attempt to close non-existent connection" を得ます。テスト `texts_of_minus_19701_and_19702_through_odbc_usq059`。
     - どの版も 2 つのテキストを "or" で並べています：Visual COBOL 12.0（hqm1742952528237）、3.0、5.0〜10.0、Enterprise Developer 7.0〜10.0、Server Express 2.0〜5.1（[証拠](../../evidence/sql.md)）。
   - COMMIT も ROLLBACK も終えていない変更のある接続の `RESET` は点 `USQ058` です：`CONNECT`（bcj1764777205979）も `DISCONNECT`（iij1742952484981）も、変更がコミットされるかロールバックされるかを書いていません。デフォルトではどの接続を切る前にも拒否し、`unguaranteed` では変更をロールバックして警告を出します。何を変更とみなすかは下の `COMMIT` にあります。テスト `connect_reset_with_changes_through_odbc_usq058`。
   - 形式 1 か 2 のデータ ソースは DSN で、`=` を含むときは接続文字列です。`名前.パスワード` か `名前/パスワード` と書いたユーザーから、接続文字列のキーワード `UID`（名前）と `PWD`（パスワード）を作ります。

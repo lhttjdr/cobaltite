@@ -67,7 +67,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // prepared INSERT, UPDATE or DELETE with host tables in USING in EXECUTE below (EXECUTE,
         // xhp1742952515067 of Visual COBOL 12.0; ホスト配列, BKDBDBHOSTU002 of 11.0). The host tables of other
         // statements, CALL among them, are not done yet; the lowering refuses those of OPEN (the point USQ090).
+        // Without a connection such a statement is -19701 as any other, so it is refused after that (below).
         let tables = s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
+        let mut tables_not_done = false;
         if s.rows.is_some() || tables {
             let w = words(body);
             let first = w.first().map_or("", String::as_str);
@@ -81,9 +83,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     SqlAction::ExecutePrepared { .. } => s.into.is_empty() && using(s).iter().all(|h| h.occurs.is_some()),
                     _ => false,
                 };
-            if !done {
-                return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT and EXECUTE");
-            }
+            tables_not_done = !done;
         }
         // The host variables of the values: those of the query of a cursor for OPEN.
         let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {
@@ -120,16 +120,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if matches!(s.action, SqlAction::Execute) && first == "SET" && w.get(1).is_some_and(|x| x == "CONNECTION") {
             return self.odbc_set_connection(s, values);
         }
+        // Not done yet, with a connection or without: the pages do not need one for these, so -19701 is
+        // not theirs.
+        if let Some(what) = without_connection(body).filter(|_| matches!(s.action, SqlAction::Execute)) {
+            return refuse(what);
+        }
         // "These two errors (-19701 and -19702) occur when a program refers to a connection which
         // does not exist. The most likely cause is attempting to execute an Embedded SQL statement
         // before a CONNECT has executed successfully, or after all connections have been
         // disconnected" (SQLCODE Values, hqm1742952528237). After CONNECT RESET of the current
         // connection while others are open, no page says which one is then current, if any.
-        match self.session.odbc.as_deref() {
-            None => return self.own_code(s, -19701, "NULL connection name"),
-            Some(o) if o.current().is_some() => {}
-            Some(o) if o.names().is_empty() => return self.own_code(s, -19701, "NULL connection name"),
-            Some(_) => return wrong(no_current(&text)),
+        // DISCONNECT "closes the connection(s) to a database" (iij1742952484981), so without one it is
+        // -19702, "Attempt to close non-existent connection", as CONNECT RESET is.
+        if self.session.odbc.as_deref().is_none_or(|o| o.names().is_empty()) {
+            return match first {
+                "DISCONNECT" => self.own_code(s, -19702, "Attempt to close non-existent connection"),
+                _ => self.own_code(s, -19701, "NULL connection name"),
+            };
+        }
+        if self.session.odbc.as_deref().is_some_and(|o| o.current().is_none()) {
+            return wrong(no_current(&text));
+        }
+        if tables_not_done {
+            return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT and EXECUTE");
         }
         // The parameters, one for each host variable, in the order of the text. `element`: of host
         // tables of `n` elements each, all of them tables, the element `k` (from 0), whose values
@@ -1000,7 +1013,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // (hqm1742952528237; so too Server Express 2.0 to 5.1 and Visual COBOL 3.0, 5.0 to 10.0): the
         // point USQ059 for a program which reads SQLERRM. Accepted, the text is that of the case:
         // "NULL connection name" for a statement without a connection, "Attempt to close
-        // non-existent connection" for CONNECT RESET.
+        // non-existent connection" for CONNECT RESET and DISCONNECT.
         if self.program.uses.message && matches!(code, -19701 | -19702) {
             let texts = if code == -19701 { "\"NULL connection name\" or \"Connection name not found\"" } else { "\"Connection name not found\" or \"Attempt to close non-existent connection\"" };
             let place = format!("not supported: SQLERRMC after SQLCODE {code}, for which the page gives two texts, {texts}, and not which one comes when (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text));
@@ -1559,6 +1572,31 @@ fn no_current(text: &str) -> String {
     format!(
         "not supported: a statement after CONNECT RESET of the current connection while others are open, as no page says which connection is then current, and -19701 is for no connection or \"after all connections have been disconnected\" (hqm1742952528237): {text}"
     )
+}
+
+/// What a statement of OpenESQL is which needs no connection by its page (Visual COBOL and Enterprise
+/// Developer 12.0), so that -19701 is not its SQLCODE without one:
+/// - SET OPTION: its example sets LOGINTIME before CONNECT, for which LOGINTIME, APPLICATION and HOST are
+///   (zao1742952516965);
+/// - SET of a host variable: "If there is no current open connection, host_variable is set to NONE for both
+///   CURRENT CONNECTION and CURRENT DATABASE" (dvh1742952516867);
+/// - SET TRACELEVEL, the reporting level of the traces (dkf1742952517148);
+/// - GET DIAGNOSTICS, which "has no effect on the SQLCA or SQLSTATE, SQLCODE" (ykl1742952515265);
+/// - GET HENV, the handle of the environment, not of a connection (tmr1742952515452);
+/// - BIND CONNECTION, which gives OpenESQL a connection of ADO.NET (oyt1742952487615).
+fn without_connection(text: &str) -> Option<&'static str> {
+    let w = words(text);
+    let word = |i: usize| w.get(i).map_or("", String::as_str);
+    match (word(0), word(1)) {
+        ("SET", _) if text.trim_start().get(3..).is_some_and(|t| t.trim_start().starts_with(':')) => Some("SET of a host variable"),
+        ("SET", "OPTION") => Some("SET OPTION"),
+        ("SET", "TRACELEVEL") => Some("SET TRACELEVEL"),
+        ("GET", "DIAGNOSTICS") => Some("GET DIAGNOSTICS"),
+        ("GET", "CURRENT") if word(2) == "DIAGNOSTICS" => Some("GET DIAGNOSTICS"),
+        ("GET", "HENV") => Some("GET HENV"),
+        ("BIND", "CONNECTION") => Some("BIND CONNECTION"),
+        _ => None,
+    }
 }
 
 /// The words of a text outside its literals and quoted names, each with where it begins.

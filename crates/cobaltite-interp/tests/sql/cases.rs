@@ -8829,6 +8829,83 @@ fn open_esql_through_odbc_without_a_driver_bcj1764777205979() {
     assert!(result.as_ref().unwrap_err().contains("OpenESQL with kind = \"oracle\" of [database], as Oracle through ODBC is not in scope"), "{result:?}");
 }
 
+/// A statement of OpenESQL through ODBC without a connection is -19701, whatever it is and whether it is
+/// done through ODBC yet or not: the page gives it for "attempting to execute an Embedded SQL statement before
+/// a CONNECT has executed successfully" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL
+/// 12.0). So are CALL (iaq1742951816041) with host variables and with host tables, EXECSP and a cursor of
+/// CALL; the program goes on, and WHENEVER SQLERROR sees it. DISCONNECT, which "closes the connection(s) to a
+/// database" (iij1742952484981), is -19702, "Attempt to close non-existent connection", as CONNECT RESET is.
+#[test]
+fn statements_without_a_connection_through_odbc_hqm1742952528237() {
+    for kind in ["postgresql", "mysql", "db2"] {
+        let toml = format!("[database]\nkind = \"{kind}\"");
+        for (statement, code) in [
+            ("SQL{CALL P(:NAMES)}", "-0000019701"),
+            ("SQL{CALL P(:NUMS, :NAMES)}", "-0000019701"),
+            ("MOVE 2 TO N. SQL{FOR :N CALL P(:NUMS)}", "-0000019701"),
+            ("SQL{CALL P(:N)}", "-0000019701"),
+            ("SQL{CALL P(:N OUT)}", "-0000019701"),
+            ("SQL{CALL P}", "-0000019701"),
+            ("SQL{:N = CALL P(:I)}", "-0000019701"),
+            ("SQL{EXECSP P :N}", "-0000019701"),
+            ("SQL{DECLARE C1 CURSOR FOR CALL P(:N)} SQL{OPEN C1}", "-0000019701"),
+            ("SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1}", "-0000019701"),
+            ("SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{FETCH C1 INTO :NAMES}", "-0000019701"),
+            ("SQL{INSERT INTO T VALUES (:NUMS)}", "-0000019701"),
+            ("SQL{EXECUTE IMMEDIATE 'CALL P()'}", "-0000019701"),
+            ("SQL{PREPARE S1 FROM 'CALL P(?)'}", "-0000019701"),
+            ("SQL{COMMIT}", "-0000019701"),
+            ("SQL{BEGIN TRAN}", "-0000019701"),
+            ("SQL{SET AUTOCOMMIT ON}", "-0000019701"),
+            ("SQL{SET SCROLLOPTION STATIC}", "-0000019701"),
+            ("SQL{DISCONNECT}", "-0000019702"),
+            ("SQL{DISCONNECT ALL}", "-0000019702"),
+            ("SQL{DISCONNECT C1}", "-0000019702"),
+        ] {
+            let ran = odbc_outcome(&toml, &format!("{statement} DISPLAY SQLCODE."), "DSN=NONE");
+            assert_eq!(ran, (format!("{code}\n"), Ok(0)), "{kind}: {statement}");
+        }
+    }
+    let toml = "[database]\nkind = \"postgresql\"";
+    let whenever = "SQL{WHENEVER SQLERROR GOTO FAILED} SQL{CALL P(:NAMES)} DISPLAY 'NOT HERE'. STOP RUN. FAILED. DISPLAY 'FAILED' SQLCODE.";
+    assert_eq!(odbc_outcome(toml, whenever, "DSN=NONE"), ("FAILED-0000019701\n".into(), Ok(0)));
+    // A statement whose PREPARE failed so is not prepared, which EXECUTE refuses.
+    let (out, result) = odbc_outcome(toml, "SQL{PREPARE S1 FROM 'CALL P(?)'} DISPLAY SQLCODE. SQL{EXECUTE S1 USING :N} DISPLAY 'NOT HERE'.", "DSN=NONE");
+    assert_eq!((out.as_str(), result.unwrap_err().as_str()), ("-0000019701\n", "the statement S1 is not prepared"));
+    // The text of -19702 for DISCONNECT is the point USQ059, as for CONNECT RESET.
+    let read = "SQL{DISCONNECT ALL} DISPLAY SQLCODE ' ' SQLERRMC(1:40).";
+    let (out, result) = odbc_outcome(toml, read, "DSN=NONE");
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: SQLERRMC after SQLCODE -19702") && failed.ends_with(&unspecified_text("USQ059", None)), "{failed}");
+    let accepted = with_unspecified("USQ059=unguaranteed", || odbc_outcome(toml, read, "DSN=NONE"));
+    assert_eq!(accepted, ("-0000019702 Attempt to close non-existent connection\n".into(), Ok(0)));
+}
+
+/// The statements of OpenESQL which need no connection by their pages are not -19701 without one, but refused
+/// as not done through ODBC yet, before anything of them runs: SET OPTION, whose example sets LOGINTIME before
+/// CONNECT (zao1742952516965 of Enterprise Developer 12.0); SET of a host variable, which is "set to NONE" if
+/// there is no connection (dvh1742952516867); SET TRACELEVEL (dkf1742952517148); GET DIAGNOSTICS, which "has no
+/// effect on the SQLCA" (ykl1742952515265); GET HENV (tmr1742952515452); BIND CONNECTION (oyt1742952487615).
+#[test]
+fn statements_which_need_no_connection_through_odbc_zao1742952516965() {
+    let toml = "[database]\nkind = \"postgresql\"";
+    for (statement, what) in [
+        ("SET OPTION LOGINTIME 5", "SET OPTION"),
+        ("SET OPTION DATE EUR", "SET OPTION"),
+        ("SET :NAME = CURRENT CONNECTION", "SET of a host variable"),
+        ("SET :NAME = CURRENT DATABASE", "SET of a host variable"),
+        ("SET TRACELEVEL 2", "SET TRACELEVEL"),
+        ("GET DIAGNOSTICS :N = ROW_COUNT", "GET DIAGNOSTICS"),
+        ("GET CURRENT DIAGNOSTICS :N = ROW_COUNT", "GET DIAGNOSTICS"),
+        ("GET HENV INTO :N", "GET HENV"),
+        ("BIND CONNECTION TO :N", "BIND CONNECTION"),
+    ] {
+        let (out, result) = odbc_outcome(toml, &format!("DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY SQLCODE."), "DSN=NONE");
+        let expected = format!("not supported with a database through ODBC yet: {what}: {statement}");
+        assert_eq!((out.as_str(), result), ("BEFORE\n", Err(expected)), "{statement}");
+    }
+}
+
 /// CONNECT through ODBC in its forms, with names, RESET and the errors of OpenESQL itself (CONNECT,
 /// bcj1764777205979 of Visual COBOL 12.0; SQLCODE Values, hqm1742952528237): form 2 at the default
 /// data source of connect, a second connection DEFAULT is -19707, form 6 with a name, RESET of the
@@ -9343,6 +9420,10 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{WITH X AS (SELECT 1 AS K) SELECT K INTO :N FROM X}.", "INTO other than that of SELECT INTO"),
         ("SQL{DECLARE C9 CURSOR FOR (SELECT 1)} SQL{OPEN C9}.", "a cursor of other than a query"),
         ("SQL{SYNCPOINT}.", "this statement"),
+        ("SQL{CALL P(:N)}.", "this statement"),
+        ("SQL{DISCONNECT ALL}.", "this statement"),
+        ("SQL{SET OPTION QUERYTIME 5}.", "SET OPTION"),
+        ("SQL{SET :NAME = CURRENT CONNECTION}.", "SET of a host variable"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
         ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
         ("SQL{EXECUTE IMMEDIATE '/* nothing */'}.", "EXECUTE IMMEDIATE of a text without a statement"),

@@ -735,8 +735,8 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 `USQ059`：OpenESQL 的 SQLCODE -19701 或 -19702 之后 SQLERRMC 中的文本。页面为每个代码各给出两个文本，"NULL connection name" 或 "Connection name not found"，以及 "Connection name not found" 或 "Attempt to close non-existent connection"（hqm1742952528237），没有说什么时候出现哪一个。只有读取 SQLERRM、SQLERRML、SQLERRMC 或 SQLCA 的程序会到达这里。
 
 - `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
-- `unguaranteed`：取值 `by-statement`：没有连接时的语句是 "NULL connection name"，没有连接时的 CONNECT RESET 是 "Attempt to close non-existent connection"。
-- 测试：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`texts_of_minus_19701_and_19702_through_odbc_usq059`（crates/cobaltite-interp/tests/sql：不用数据库的 -19701，用 PostgreSQL 的 -19702，两个级别）。
+- `unguaranteed`：取值 `by-statement`：没有连接时的语句是 "NULL connection name"，没有连接时的 CONNECT RESET 或 DISCONNECT 是 "Attempt to close non-existent connection"。
+- 测试：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`texts_of_minus_19701_and_19702_through_odbc_usq059`（crates/cobaltite-interp/tests/sql：不用数据库的 -19701，用 PostgreSQL 的 -19702，两个级别）、`statements_without_a_connection_through_odbc_hqm1742952528237`（同上：DISCONNECT 的 -19702，两个级别）。
 - 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ063`：经 ODBC 的 OpenESQL 用 EXECUTE 执行一个返回结果集的已准备语句。页面只说这样的语句不能用 EXECUTE 执行（xhp1742952515067、jmt1742952515913），没有说执行时会怎样。默认在驱动执行之前拒绝。
