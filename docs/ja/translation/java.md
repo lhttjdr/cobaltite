@@ -70,14 +70,14 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
   - これらの検査があるのはパラメータを持つ最初のプログラムだけで、ほかのプログラムの翻訳は変わりません。
   テスト：`cases.rs` の `text_known_in_part`。
-- Java ではまだのもの：PL/SQL インタプリタのブロック（[todo.md](../../todo.md#to-do)）。
+- Java は当面 `plsql = "interpreter"` を拒否し続けます（ユーザーの 2026-12-25 の決定、T0007）。データベースと記述の応答（`"database"` と `"mock"`）は Java でも PL/SQL のブロックを実行し、PL/SQL のインタープリターは任意で二番目のものです。
 
 ### JDBC によるデータベース
 
 `[database]` とその `connect` があると（[input.md](../using/input/databases.md#procobol-のデータベース)）、Java ランタイムは Pro\*COBOL の文を Oracle JDBC ドライバで実行します（`CobolDatabase.java`）。送るテキストとバインド変数、およびその順序は、`run` が ODPI-C で送るものと同じです。ドライバが OCI と同じことをできないところでは、プログラムは理由とともに拒否され、代わりのものは作りません。
 
 - **ドライバ**は Cobaltite に含まれません。`ojdbc11.jar`（JDK 17 以降）をクラスパスに置きます。ないと、`[database]` の `connect` のあるプログラムは、データベースに渡す最初の文で、その旨を言って終わります。テストは Maven Central の ojdbc11 23.26.4.0.0（`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`、SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`、Oracle Free Use Terms and Conditions）で、Oracle Database Free 23.26.4 に対して行いました。
-- **`plsql`** は Rust と同じです。`"database"`（`connect` があるときの既定）ではデータベースが PL/SQL のブロックを実行し、`"mock"`（ないときの既定）では記述の応答がその代わりになります。`"interpreter"` は拒否されます。PL/SQL インタプリタは Java ランタイムにありません（#40）。
+- **`plsql`** は Rust と同じです。`"database"`（`connect` があるときの既定）ではデータベースが PL/SQL のブロックを実行し、`"mock"`（ないときの既定）では記述の応答がその代わりになります。`"interpreter"` は拒否されます。PL/SQL インタプリタは Java ランタイムにありません（T0007）。
 - **`kind = "oracle:V"`**：CONNECT は `run` と同じくサーバのメジャー・バージョンを確かめます。Java はドライバの `DatabaseMetaData` から読みます。
 - **テスト**は `apps/cobaltite-cli/tests/oracle.rs` の `in_java_with_the_database`（`tools/oracle-test.sh`）です。
   - `apps/cobaltite-cli/tests/oracle` の各プログラムを翻訳し、`javac` でコンパイルし、データベースとともに実行します。

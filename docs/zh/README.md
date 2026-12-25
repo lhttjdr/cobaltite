@@ -4,7 +4,7 @@
 
 全部文档按章节列出，每篇一行。此目录对应英文版 [docs/README.md](../README.md)。
 
-相关：[README](../../README.zh.md) · [compatibility](dialects/compatibility/README.md) · [todo](../todo.md)
+相关：[README](../../README.zh.md) · [compatibility](dialects/compatibility/README.md)
 
 ## 1. 入门
 
@@ -56,11 +56,11 @@
 
 - [evidence](evidence/README.md)：在哪里查找过手册和页面。
 - [unspecified-behaviour](unspecified-behaviour.md)：手册没有确定的行为由 Cobaltite 如何处理：拒绝、按实测值或不保证地接受。
-- [todo](../todo.md)：未完成的事项（仅英文）。
+- 尚未完成的工作不记在文档里，而记在维护者的工作台账中；文档中 `T` 加四位数字（如 T0452）是其任务的编号。
 
 ## 翻译
 
-`docs/zh` 和 `docs/ja` 中的译文跟随英文版，以英文版为准。每篇译文在开头几行注明它对应的英文提交；`docs` 中除 [todo](../todo.md) 以外的每篇文档都有译文。
+`docs/zh` 和 `docs/ja` 中的译文跟随英文版，以英文版为准。每篇译文在开头几行注明它对应的英文提交；`docs` 中的每篇文档都有译文。
 
 英文改动后更新译文：
 

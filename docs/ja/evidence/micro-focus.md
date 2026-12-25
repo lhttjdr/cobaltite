@@ -311,7 +311,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 
 ## Micro Focus：Enterprise Developer 2.1 から 2.3 の英語の図とマネージ COBOL リファレンスの図
 
-2026-12-21、レベル 16 から 18 の厳格モードの仕様のために調べたもの（docs/todo.md、"Strict mode"）。
+2026-12-21、レベル 16 から 18 の厳格モードの仕様のために調べたもの（現在は T0487）。
 
 - **2.1 の英語の言語リファレンス**（`reference/micro-focus/enterprise-developer-2.1-en`、2013 年に保存された documentation.microfocus.com の infocenter）。
   - ここにある画像で 3.0 とバイトが同じもの：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`。5.0 とバイトが同じもの：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。
@@ -485,7 +485,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 - 可変形式：領域は固定形式と同じです（Visual COBOL 12.0 の OBGYGeKWSP4ZyaeXvNcpBQ）。
 - 記述なし：Object COBOL 4.1 の `cyadir`（`$SET` の指令は「must not exceed column 72」とあるだけで `$` には触れない）。SOURCETABSTOP（HRCDRHCDIRCE）はタブを展開するだけなので、既定値 8 では `$` の前のタブで 9 桁目になります。
 - GnuCOBOL、cobc 3.2 を `-std=default` と `-std=mf` で実測：`$` が 8 桁目や 12 桁目、タブの後、自由形式で字下げした `$SET`、`$IF`/`$ELSE`/`$END`、`$DISPLAY` はすべて受理され実行されます（12 桁目の `$SET CONSTANT` で `$IF ... DEFINED` が成立し、`$DISPLAY` は文字列を出力）。行の中でほかの文字の後にある `$DISPLAY` は「invalid symbol '$'」です。
-- `EXEC SQL` ブロックの中では、プリコンパイラが何であれ、字下げした `$` 行は拒否しません。Micro Focus では、自由形式で 1 桁目が `*`、`/`、`D`、`$` 以外の行は「normal source line」（qEqyn_rdUHZxTI1S~ofKyA）なので、SQL プリプロセッサに渡る文のテキストです。cobc 3.2 は `EXEC SQL` をコンパイルしない（構文エラー、実測。その中の PL/SQL の `$IF` も「invalid IF directive」とする）ので、GnuCOBOL ではプリコンパイラが先にブロックを処理します。このブロックの外で GC の字下げした指令を読むことは未解決です（todo.md）。
+- `EXEC SQL` ブロックの中では、プリコンパイラが何であれ、字下げした `$` 行は拒否しません。Micro Focus では、自由形式で 1 桁目が `*`、`/`、`D`、`$` 以外の行は「normal source line」（qEqyn_rdUHZxTI1S~ofKyA）なので、SQL プリプロセッサに渡る文のテキストです。cobc 3.2 は `EXEC SQL` をコンパイルしない（構文エラー、実測。その中の PL/SQL の `$IF` も「invalid IF directive」とする）ので、GnuCOBOL ではプリコンパイラが先にブロックを処理します。このブロックの外で GC の字下げした指令を読むことは未解決です（T0457）。
 - 途中で見つけたもの：1 から 6 桁目に一連番号がある `$IF` が分岐を開かず、両方の分岐がコンパイルされていました。また、指令の前でタブ位置まで埋めたタブにより、行末がもう一度プログラムテキストとして読まれていました。どちらも修正済みで、テストは `mf_dollar_column` です。
 
 <a id="mf-comp5-value-storage"></a>

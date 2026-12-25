@@ -44,7 +44,7 @@ version	level	page	item	kind	status
 8.0	22	41	NAME OF expression (JVM)	syntax	done: MF>=22, tried first
 9.0	22	37	:: qualification	syntax	done: MF>=22, format 5 of HRLHLHCLANU045F001 of 9.0 (Cumulative Changes 10.0, p. 22); P1::X with a pointer refused
 9.0	22	37	parameterized sections	syntax	done: MF<23 and >=22
-9.0	22	37	__unix, __windows, __dotnet, __jvm, __native constants	syntax	done: nothing to mark in syntax; preprocessor gap in todo
+9.0	22	37	__unix, __windows, __dotnet, __jvm, __native constants	syntax	done: nothing to mark in syntax; the preprocessor defines them (tests compiled_as_native_code, platform_constants_not_known)
 9.0	22	37	user-defined functions (ENTCOBOL)	syntax	done: nothing to mark, FUNCTION-ID from 3.0 (HRLHLHPDFX08)
 9.0	22	37	JAVA-CALLABLE, java.class.method CALL, JAVA-SHAREABLE	syntax	done: MF<22 (Directives.kg), CALL of a literal
 10.0	23	32	FREE ADDRESS OF data-name	syntax	done: MF<23

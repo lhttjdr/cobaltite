@@ -132,7 +132,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 - 出典のある例外は、レベルが意図して報告しない文で、その `known:` 行にページを記しています。
   - `flagged (sourced)`：そのレベルの別のページ、規則、例、変更一覧に、図にない構文があります（同じ版のマネージ COBOL リファレンス、Cumulative Changes 12.0、`CALL` の一般規則 HRLHLHPDF804）。
   - `flagged (elsewhere)`：分析が報告します（`::` による修飾、ポインターの逆参照）。または、報告される文を書かずにはプログラムに書けません（cd-name。通信節は拒否されます）。
-- 欠落（未解決の項目は [todo.md](../../../todo.md)）は、レベルが受け付けるのに、その版のどのページにもない構文です。
+- 欠落（未解決、T0489 と T0490）は、レベルが受け付けるのに、その版のどのページにもない構文です。
   - 12.0 または 9.0 の JVM COBOL リファレンスだけが描くマネージ構文（`PERFORM … UNTIL EXIT`、`PERFORM USING`）を、それより前のレベルで。
   - 7.0 の `INSPECT … BEFORE x OR y` を、レベル 19 と 20 で。
   - 3.0 と 4.0 だけが（ANS85 の枠の中に）描く `TO` なしの `ADD` を、レベル 20 以降で。
@@ -327,7 +327,7 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 
 #### Micro Focus の COBSQL
 
-`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は読み取り、そのオプションも検査しますが、これを持つプログラムは、下に拒否として挙げたものを除き、Pro\*COBOL のプログラムとして実行します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。そのようなプログラムを `sql = "oracle"` として実行するのに要ることの多くはマニュアルに書かれていますが、書かれていない点もあります。残りは [todo.md](../../../todo.md)、探した記録と書かれていない点は [evidence.md](../../evidence/sql.md#mf-cobsql) にあります。
+`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は読み取り、そのオプションも検査しますが、これを持つプログラムは、下に拒否として挙げたものを除き、Pro\*COBOL のプログラムとして実行します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。そのようなプログラムを `sql = "oracle"` として実行するのに要ることの多くはマニュアルに書かれていますが、書かれていない点もあります。探した記録と書かれていない点は [evidence.md](../../evidence/sql.md#mf-cobsql) にあります。
 
 できていること（テストは `crates/cobaltite-rules/tests/cobsql.rs` と `crates/cobaltite-interp/tests/cobsql.rs`）：
 
@@ -637,7 +637,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 ## Java への変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます：[todo.md](../../../todo.md#translating-to-java) を参照してください。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます。2026-12-25 にマージテストで測定（`tests/nist.rs` の `COBALTITE_NIST_JAVA=1`）：COBOL 85 テストスイートの `IBM`、`GC`、`ISO:1985` の 392、403、403 のプログラムのうち 384、387、386 が翻訳され、どれも `cobaltite run` と同じレポートになります。この数はまだテストで固定されていません（T0590）。
 
 一緒に翻訳するファイルは、`cobaltite run` と同じく、方言、規則、エンコーディングが違ってもかまいません（プロジェクトの `[[override]]`。T0372、[仕組み](../../translation/java.md#プログラムと呼び出し)）。
 

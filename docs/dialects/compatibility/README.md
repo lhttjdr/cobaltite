@@ -152,7 +152,7 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 - A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
   - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).
-- The gaps (open in [todo.md](../../todo.md)) are syntax which the level takes, though no page of its versions has it:
+- The gaps (open in T0489 and T0490) are syntax which the level takes, though no page of its versions has it:
   - managed syntax drawn only by the JVM COBOL reference of 12.0, or of 9.0 (`PERFORM … UNTIL EXIT`, `PERFORM USING`), at the levels before;
   - `INSPECT … BEFORE x OR y` of 7.0 at levels 19 and 20;
   - `ADD` without `TO`, which only 3.0 and 4.0 draw (in a box of ANS85), at levels 20 and later;
@@ -457,7 +457,7 @@ against a database, by decision. Changes which no COMMIT ended at the end of a r
 
 #### COBSQL of Micro Focus
 
-`PREPROCESS(cobsql)` (short `P(cobsql)`) is read and its options are checked, and its programs run as programs of Pro\*COBOL, except those listed below as refused. With it the Micro Focus compiler runs Pro\*COBOL itself while it compiles, so that a program of Oracle carries its precompiler in a `$SET` line. The manuals describe most of what running such a program as `sql = "oracle"` needs, but leave some points open. What is left is in [todo.md](../../todo.md); the search and the open points are in [evidence.md](../../evidence/sql.md#mf-cobsql).
+`PREPROCESS(cobsql)` (short `P(cobsql)`) is read and its options are checked, and its programs run as programs of Pro\*COBOL, except those listed below as refused. With it the Micro Focus compiler runs Pro\*COBOL itself while it compiles, so that a program of Oracle carries its precompiler in a `$SET` line. The manuals describe most of what running such a program as `sql = "oracle"` needs, but leave some points open. The search and the open points are in [evidence.md](../../evidence/sql.md#mf-cobsql).
 
 What is done (tests in `crates/cobaltite-rules/tests/cobsql.rs` and `crates/cobaltite-interp/tests/cobsql.rs`):
 
@@ -843,8 +843,10 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. A program which needs another one
-is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
-[todo.md](../../todo.md#translating-to-java).
+is refused with the name of the rule, such as `run.arithmetic = "limited-31"`. Measured on 2026-12-25 by the merge test (`COBALTITE_NIST_JAVA=1` of
+`tests/nist.rs`): of the 392, 403 and 403 programs of the COBOL 85 test suite for `IBM`, `GC` and `ISO:1985`,
+384, 387 and 386 are translated, and each gives the same report as with `cobaltite run`. No test pins these
+counts yet (T0590).
 
 Files translated together may have different dialects, rules and encodings (the `[[override]]`s of a project),
 as with `cobaltite run` (T0372, [how](../../translation/java.md#programs-and-calls)):

@@ -133,7 +133,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 单独的 `END-READ` 或 `END-REWRITE` 由 `FLAG"ANS74"` 报告，因为 3.0 和 4.0 把它框为 `ANS85`（lrpdfb06 至 b10、lrpdfc03），尽管 HRLHLHPDFB06IMG 至 B10IMG 和 HRLHLHPDFC02IMG 画它时不带框。
 - `FLAG` 现在报告键写在右边（`值 = 键`）的 `SEARCH ALL` 的 `WHEN`，它被框为 `OSVS`（HRLHLHPDFC06IMG）；键取自 `OCCURS` 的 `KEY` 短语，因为语法在 `WHEN` 之后接受任意条件。
 - `SET`（HRLHLHPDFC03）中，不带 `OF` 的 `SIZE` 和 `CONTENT` 现在可以解析；只属于某一种写法的词带上了该写法的图标供 `FLAG` 使用：`ADDRESS OF`、`NULL` 和 `NULLS` 为 VSC2（写法 3），`ENTRY` 为 MF（写法 8），监视器的值为 MF，`=`、`SIZE`、`CONTENT`、字面量和算术表达式为 NET JVM（写法 18 至 21），`ON`、`OFF` 和 `TRUE` 为 ANS85。
-- 只能靠名字的用途区分的写法，`FLAG` 按数据部中的用途区分：指针，带 `TO` 为写法 3（VSC2），带 `UP` 或 `DOWN` 为写法 5（ISO2002 MF）；过程指针为写法 8（MF）；对象引用为写法 9（ISO2002 MF）；事件、监视器、互斥体和信号量的指针为写法 10 至 17（MF）；条件值为写法 20（NET JVM）；只有一个名字、且该名字是数据项而不是文件的 `START` 是写法 3，即线程的 `START`（MF，HRLHLHPDFC45IMG）。写法 21（.NET 的数据项）没有用途能把它与写法 6 区分开（todo.md）。画同样语法却没有图标的页（JVM COBOL 参考的 GUID-EB68BB01，标识符的 HRLHLHCLAN35IMG 和 HRLHLHCLAN36IMG）有已知行，FLAG 按 HRLHLHPDFC03 的框。
+- 只能靠名字的用途区分的写法，`FLAG` 按数据部中的用途区分：指针，带 `TO` 为写法 3（VSC2），带 `UP` 或 `DOWN` 为写法 5（ISO2002 MF）；过程指针为写法 8（MF）；对象引用为写法 9（ISO2002 MF）；事件、监视器、互斥体和信号量的指针为写法 10 至 17（MF）；条件值为写法 20（NET JVM）；只有一个名字、且该名字是数据项而不是文件的 `START` 是写法 3，即线程的 `START`（MF，HRLHLHPDFC45IMG）。写法 21（.NET 的数据项）没有用途能把它与写法 6 区分开，因此不加区分（这里不生成 .NET 代码）。画同样语法却没有图标的页（JVM COBOL 参考的 GUID-EB68BB01，标识符的 HRLHLHCLAN35IMG 和 HRLHLHCLAN36IMG）有已知行，FLAG 按 HRLHLHPDFC03 的框。
 - `FLAG` 现在报告 `STOP RUN` 的 `GIVING` 和 `RETURNING`（写法 2，框为 MF，HRLHLHPDFC20IMG）以及 `STOP ITERATOR`（NET JVM，GUID-BA83AAC3）。
 - `STRING` 中不带 `DELIMITED` 的组在产品 2.3 之前不接受（2.2 Update 2 同为级别 18，也不接受）。2.1 至 4.0 的 lrpdfc21 每组都画了 `DELIMITED`，但 2.3 至 4.0 的 JVM COBOL 参考把它画成可选（GUID-F9CE37EA，由 ED23 的页面 GUID-0BD5F787 引用），而级别接受任一页面所有的语法；5.0 起的 HRLHLHPDFC07 把不带它的最后一组框为 ANS85 ISO2002 MF。
 - `SORT` 的 `DUPLICATES` 之后的 `IN` 和 `ORDER` 各自可省略（HRLHLHPDFC15IMG、HRLHLHPDFC16IMG；原来是一个方括号）。
@@ -411,7 +411,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 6.0 的 `PIC U`（第 51 页），它在所有级别都被拒绝，因为不支持 `USAGE UTF-8` 的项；
 - 9.0 的 ENTCOBOL 方言的用户定义函数（第 37 页），因为 3.0 起就画了 `FUNCTION-ID`（HRLHLHPDFX08）；
 - 9.0 的调用 Java 静态方法，它是对字面量的 `CALL`；
-- 9.0 的常量 `__unix`、`__windows`、`__dotnet`、`__jvm` 和 `__native`，它们是 `$IF` 中的名字（预处理器尚未定义它们，见 todo.md）。
+- 9.0 的常量 `__unix`、`__windows`、`__dotnet`、`__jvm` 和 `__native`，它们是 `$IF` 中的名字（从 9.0 起，`__native` 总是有定义，因为在这里运行的程序是本机代码，测试 `compiled_as_native_code`；`__unix` 和 `__windows` 取决于规则所指的平台，没有给出平台时，含有它们的条件会被拒绝，消息说明如何给出平台，测试 `platform_constants_not_known`，两者都在 `crates/cobaltite-interp/tests/micro_focus.rs` 中；`__dotnet` 从不定义）。
 
 内部函数按同样的变更列表：
 
@@ -643,12 +643,22 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 版本：格式转写自手册的一个版本，方言 `ACU` 没有版本，所以不按版本报告。9.2.5、10.0、10.0.1 和 10.2 的参考手册也已在 `reference/acucobol/` 中（自 T0435 起），但尚未与这些格式比对（T0439）；在此之前，每行依据下面的发行说明代表 8.1.3 至 10.2：
 
 - extend 9.0 至 10.2 的发行说明没有改变其中任何格式，所以每行都属于 8.1.3 至 10.2。
-- 它们加入了手册中没有格式的语法：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0，ECN-3984）、以 `$` 代替 `FUNCTION`（10.2，ECN-4489），以及函数 `TRIM`、`COUNT-LEADING` 和 `COUNT-TRAILING`（10.2，ECN-4490）。语法对 `ACU` 已支持前者，尚未支持后者（todo.md）。
+- 它们加入了手册中没有格式的语法：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0，ECN-3984）、以 `$` 代替 `FUNCTION`（10.2，ECN-4489），以及函数 `TRIM`、`COUNT-LEADING` 和 `COUNT-TRAILING`（10.2，ECN-4490）。语法对 `ACU` 已支持前者，尚未支持后者（T0019）。
 - 这里没有 11.0 的发行说明，只有其附录 F。
 
 ### 规格接受的内容
 
-210 个 spec 完全通过。4250 个句子中 2777 个被接受（65.3%）；其余 1473 个各是一行 `known:`，写明语法缺少什么及其页码。其中大部分是图形语句和短语（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`，`DISPLAY` 和 `ACCEPT` 的窗口和控件，屏幕节的控件，`USAGE HANDLE OF`）；较小的缺口列在 todo.md 中。
+210 个 spec 完全通过。4250 个句子中 2777 个被接受（65.3%）；其余 1473 个各是一行 `known:`，写明语法缺少什么及其页码。其中大部分是图形语句和短语（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`，`DISPLAY` 和 `ACCEPT` 的窗口和控件，屏幕节的控件，`USAGE HANDLE OF`）；较小的缺口如下（T0019）：
+
+- `RECORD-POSITION OF`（第 5-19 页）和 `IS SPECIAL-NAMES`（第 5-45 页）；
+- 屏幕项的 `PROCEDURE` 短语和 `POSITION`（第 5-115、5-117 页）；
+- `ACCEPT` 的 `DEFAULT`、`SAME`、`NUMERIC-FILL`、`CONTROL KEY`、`ALLOWING MESSAGES`、`UNTIL`、`FROM CONFIGURATION` 和 `FREE`（第 6-32 页，第 6-64 至 6-71 页）；
+- 不带 `ADVANCING` 的 `NO`、不带 `JUSTIFIED` 的 `OUTPUT LEFT`、不带 `UP` 的 `SCROLL`（第 6-44、6-45、6-51 页）；
+- `ADD TABLE` 和 `SUBTRACT TABLE`（第 6-105、6-361 页），`CALL` 的 HP COBOL 参数（第 6-110 页）和 `CLOSE WINDOW`（第 6-121 页）；
+- 以任意顺序书写的 `READ` 和 `WAIT` 的短语（第 6-300、6-382 页）；
+- 代替 `FUNCTION` 的 `$`（10.2 的 ECN-4489），它没有语法图。
+
+有两个句子只是因为某个词被当作数据名才通过：`SET H1 TO HANDLE OF PB1` 和 `SUBTRACT TABLE E1 FROM E2`。语法有了这些规则后要再检查它们。
 
 有两张图与其规则不一致，spec 按规则写：
 

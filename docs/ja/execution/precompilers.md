@@ -30,7 +30,7 @@
 | Micro Focus の OpenESQL | 任意。ODBC、JDBC または ADO.NET 経由で、接続が決めます |
 
 - [input.md](../using/input/databases.md#cobol-でよく使うデータベース) の表にも同じ対応と、各データベースの手続き型言語があります。
-- OpenESQL がどのデータベースを使うかをどう決めるかは、調査中です（`docs/todo.md`、「Subsystems and databases still to come」）。
+- OpenESQL にはデータベースを選ぶ指令がありません。`TARGETDB` はあるデータベース向けに調整するだけで、決めるのは接続です（[OpenESQL](../using/input/openesql.md#odbc-を通したデータベース)）。
 
 ## コンパイラとプリコンパイラ：多対多
 
@@ -58,7 +58,7 @@ Cobaltite は段階 1 の COBOL を書き出しません。インタープリタ
 
 - Pro\*COBOL、Db2、HiRDB では、プリコンパイラがすでにデータベースを決めています。`kind` はバージョンを与えるだけです。
 - OpenESQL では、プリコンパイラがデータベースを決めないので、別に指定する必要があります。
-- 書き出す COBOL をコンパイラに合わせるだけのオプションは、ここではたいてい意味を持ちません。Pro\*COBOL の `COMP5` と `FORMAT` は今のところ拒否します。受け付けるべきかは未定です（`docs/todo.md`、Pro\*COBOL の節）。
+- 書き出す COBOL をコンパイラに合わせるだけのオプションは、ここではたいてい意味を持ちません。Pro\*COBOL の `COMP5` と `FORMAT=TERMINAL` は拒否します（[COMP5 と FORMAT](../using/input/procobol-options.md#comp5-と-format)）。
 - `--sql` がなければ、文はその形で判別されます（[input.md](../using/input/README.md)）。たとえば Db2 の rowset です。
 
 ## サブシステム：方言ではなく製品が決める
@@ -85,12 +85,9 @@ Cobaltite は段階 1 の COBOL を書き出しません。インタープリタ
 
 ## 未解決
 
-以下は [todo.md](../../todo.md) にあります：
+残りの作業は作業台帳にあります：
 
-- OpenESQL がデータベースをどう選ぶか、`[database] kind` がそれにどう対応するか。
-- Micro Focus の `COBSQL` と Pro\*COBOL。
-- Pro\*COBOL のオプション `COMP5` と `FORMAT`。
-- 本物の Db2 と ODBC 経由のデータベース、SQL PL と T-SQL のインタープリター。
-- IBM MQ：まず CFG/DFD、次に記述による応答、その後 Cobaltite 自身の MQI を本物の IBM MQ と照合。
-- CICS のトランスレーターのオプション、`CHARSET"EBCDIC"` のもとでの CICS と DL/I。
-- 日立と富士通に通信モジュールがないこと。
+- 本物の Db2（T0062）、ODBC 経由の OpenESQL の残り（T0512、T0513、T0514、T0545、T0580）、SQL PL のインタープリター（T0067）。T-SQL のインタープリターは設計済み（T0068）で、当面は保留です。
+- IBM MQ：記述による応答（T0355）、その後 Cobaltite 自身の MQI を本物の IBM MQ と照合（T0117）。MQCNO、MQOD、MQPMO の後の版（T0472）。
+- CICS のトランスレーターのオプション、`CHARSET"EBCDIC"` のもとでの CICS と DL/I（T0470）。
+- 日立の OpenTP1 の通信機能（T0470）。

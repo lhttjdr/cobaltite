@@ -4,7 +4,7 @@ English · [简体中文](../zh/evidence/README.md) · [日本語](../ja/evidenc
 
 Where manuals and pages were searched for, and what each place answered.
 
-Related: [compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [todo](../todo.md) · [all docs](../README.md)
+Related: [compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [all docs](../README.md)
 
 Where the docs say that a page or a manual is not to be had, this file keeps the record of where it was looked for: the folders, mirrors and URLs tried, what they answered, and when. The conclusions are in [compatibility.md](../dialects/compatibility/README.md) and [compatibility-notes.md](../dialects/compatibility-notes/README.md); each section here is linked from the paragraph it belongs to.
 
@@ -1093,7 +1093,7 @@ COBOL 3.2 has 14 run-time tunables of its own, on p. 19 of ch 26 of its System R
 
 ## SQLERRD(1): Pro\*COBOL and Db2 for z/OS (T0473, 2026-12-25)
 
-Pro\*COBOL documents no value for `SQLERRD(1)`: every guide from the Oracle Precompilers 1.8 to Pro\*COBOL 26 says "This field is reserved for future use", and the same of `SQLERRD(2)`, `(4)` and `(6)`; `SQLERRD(5)` holds the parse error offset. For Db2 for z/OS the conflict noted in [todo.md](../todo.md) stands in Db2 12 and Db2 13 alike: the SQL Reference table says each of `SQLERRD(1)` and `SQLERRD(2)` contains the rows of a static scrollable cursor, the Application Programming and SQL Guide says that together they form a double-word value, `SQLERRD(1)` the high-order word.
+Pro\*COBOL documents no value for `SQLERRD(1)`: every guide from the Oracle Precompilers 1.8 to Pro\*COBOL 26 says "This field is reserved for future use", and the same of `SQLERRD(2)`, `(4)` and `(6)`; `SQLERRD(5)` holds the parse error offset. For Db2 for z/OS the documents conflict, in Db2 12 and Db2 13 alike: the SQL Reference table says each of `SQLERRD(1)` and `SQLERRD(2)` contains the rows of a static scrollable cursor, the Application Programming and SQL Guide says that together they form a double-word value, `SQLERRD(1)` the high-order word.
 
 Found:
 

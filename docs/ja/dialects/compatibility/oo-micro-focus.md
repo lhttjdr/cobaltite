@@ -304,7 +304,8 @@ Dependent のソースが実行の中にあるとき（`dependnt.cbl` そのも�
 Personal COBOL 1.1 のクラスライブラリのうち 5 つのクラスがそのまま実行されます。それぞれに、よりどころのページを挙げたドライバがあります：delegate、recurset、text、event、dependnt（cobaltite-interp のテスト `class_library_classes_run_pcw`）。
 
 - ソースは `reference/` か COBALTITE_PCW が指すフォルダから読みます。ソースはリポジトリにないので、なければ "Skipped" と出します。
-- ライブラリの残りがまだ当たる問題は [todo.md](../../../todo.md) の "Executing whole programs of the references" にあります。
+- ライブラリの 76 のソースはすべて `check --dialect MF:OC4.1 --preprocess` で解析できます。最後は guibase.cbl で、DATA DIVISION の見出しも WORKING-STORAGE SECTION の見出しもないメソッドがありました（テスト `micro_focus_method_without_data_headers`）。
+- 継承の順に実行すると（`run --dialect MF:OC4.1 --rules MF --preprocess`）98 のメッセージが出て、テスト `class_library_refusals_pcw` がそれを固定しています（`tests/pcw/library-refusals.txt`）。原因ごとに減らすのは T0452 です。
 
 拒否するもの：
 

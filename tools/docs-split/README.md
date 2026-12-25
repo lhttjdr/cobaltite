@@ -31,7 +31,7 @@ These are the chapters of `docs/README.md` (T0125), one folder each. The same tr
 | `translation/` | java.md, native.md |
 | `dialects/` | dialect-versions.md, dialect-history.md, gnucobol-layout.md, typedef.md, syntax-diagrams.md and `syntax-diagrams/` (generated), `compatibility/` and `compatibility-notes/` (split, with mf-item7.tsv) |
 | `evidence/` | evidence.md (split) |
-| (stays) | `docs/README.md` (table of contents), `docs/todo.md` (to be retired in a later step of T0127), `docs/unspecified-behaviour.md` and `unspecified-inventory.tsv` (added after the plan; chapter 7 of the contents, and `manual_pages` skips the `evidence/` folder) |
+| (stays) | `docs/README.md` (table of contents), the to-do file of that time (deleted in T0578 on 2026-12-25: open work is kept in the work ledger), `docs/unspecified-behaviour.md` and `unspecified-inventory.tsv` (added after the plan; chapter 7 of the contents, and `manual_pages` skips the `evidence/` folder) |
 
 The README translations are moved as well (T0125, Notes). Today `docs/zh/README.md` and `docs/ja/README.md` hold the translated root README with the table of contents at the end. After the split:
 
@@ -88,7 +88,7 @@ These are exact edits. If the code changed so that an edit no longer applies, th
 
 | File | Edit |
 | --- | --- |
-| `crates/cobaltite-rules/tests/manual_pages.rs` | `citing_docs` walks `docs/` recursively instead of reading three flat folders. It skips the folders `evidence` and `syntax-diagrams` and the files `todo.md` and `syntax-diagrams.md`, and adds `README.zh.md`/`README.ja.md` (which used to be scanned as `docs/{zh,ja}/README.md`). The sanity assert names `dialects/compatibility/README.md` and `using/input/README.md` |
+| `crates/cobaltite-rules/tests/manual_pages.rs` | `citing_docs` walks `docs/` recursively instead of reading three flat folders. It skips the folders `evidence` and `syntax-diagrams` and the files `syntax-diagrams.md` and the to-do file of that time, and adds `README.zh.md`/`README.ja.md` (which used to be scanned as `docs/{zh,ja}/README.md`). The sanity assert names `dialects/compatibility/README.md` and `using/input/README.md` |
 | `crates/cobaltite-lint/tests/lint.rs` | the three `lint.md` paths of `the_docs_have_the_rules` |
 | `crates/cobaltite-parser/tests/diagrams.rs` | `Lang::file`/`Lang::dir` through the text rule; `Lang::up` one level deeper; the Markdown links inside the overview strings resolved as Markdown from the overview page. The moved pages are rewritten by the same rules, so `syntax_diagram_overview_is_current` checks the two against each other |
 
@@ -116,7 +116,7 @@ Messages in many crates change together with the tests that assert them, for exa
 3. `node tools/docs-split/split.mjs --write`, then run it once more: it must report `0 written or changed`.
 4. Commit the moved docs, the rewritten files and `map.lock.json` in one commit. `git diff -M --stat` shows the moves as renames.
 5. EC2: the tests above, then the full workspace test.
-6. Later steps of T0127: retire `docs/todo.md`. Done in T0343: the contents and Related-line test (`cobaltite-rules --test docs_contents`) and the Related line of `syntax-diagrams.md`, written by `diagrams.rs`.
+6. Later steps of T0127: retire the to-do file (deleted in T0578, 2026-12-25; the code patch of `manual_pages.rs` was then taken out of `split.mjs`, so a run leaves that file as it is). Done in T0343: the contents and Related-line test (`cobaltite-rules --test docs_contents`) and the Related line of `syntax-diagrams.md`, written by `diagrams.rs`.
 
 Branches merged after the split: run `node tools/docs-split/split.mjs --write` after the merge. The lock rewrites any old paths and anchors they added. A branch that edited an old document is a modify/delete conflict. The tool refuses while an old file and its new files both exist. Port such edits by hand into the parts.
 
@@ -127,7 +127,7 @@ Branches merged after the split: run `node tools/docs-split/split.mjs --write` a
 - 11811 link URLs rewritten (most in the moved syntax-diagram pages) and 713 path mentions.
 - 6 code edits.
 - Link check: 14 broken before, 14 after, 0 new. The 14 are on main today:
-  - `docs/{zh,ja}/compatibility.md`: `../reference/README.md` twice and `todo.md`, which should be `../../reference/README.md` and `../todo.md`;
+  - `docs/{zh,ja}/compatibility.md`: `../reference/README.md` twice and the link to the to-do file, which should be `../../reference/README.md` and one folder up;
   - `docs/{zh,ja}/communication.md:250`, `precompilers.md:77` and `input.md:253`: English anchors on Chinese and Japanese pages;
   - `apps/cobaltite-cli/src/reading.rs:2` (`docs/project.md`) and `crates/cobaltite-project/src/cache.rs:297` (`docs/rules.md`): files that do not exist.
 - Second run: 0 written or changed (idempotent).

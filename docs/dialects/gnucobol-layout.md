@@ -112,4 +112,4 @@ its words change what the usages are. The parser gets the words of the rules.
 
 How programs are executed with these was measured afterwards with the programs of `cobaltite probe`
 (`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`). Programs are executed with `GC+MVS`; with
-the others some rules could not be measured, so programs are refused, see [todo.md](../todo.md#record-layouts-of-gnucobol).
+the others some rules could not be measured, so programs are refused. Checking those rules only where a program needs them is T0021.
