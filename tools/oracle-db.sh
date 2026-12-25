@@ -177,7 +177,9 @@ fi
 # goes on without a connection and its next statement gives ORA-01012. That happened in the merge test
 # (T0582), where the machine is loaded and the processes of the tests live longer. PROCESSES is not
 # modifiable while the instance runs (Database Reference 23, PROCESSES, GUID-B757AF80): it goes into the
-# spfile and the instance starts again, once for each container, which keeps it.
+# spfile and the instance starts again, once for each container, which keeps it. The start stops what
+# else uses that database, so it belongs under the lock of the slot, as tools/oracle-test.sh and the
+# merge test hold it while they call this script; this script takes no lock.
 processes=${COBALTITE_ORACLE_PROCESSES:-400}
 parameter() {
   printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' "SELECT VALUE FROM V\$PARAMETER WHERE NAME = '$1';" 'EXIT' |
@@ -189,8 +191,8 @@ if [ "$had" -lt "$processes" ]; then
   echo "PROCESSES of $name is $had: set to $processes, and the instance starts again" >&2
   restarted=$(printf '%s\n' "ALTER SYSTEM SET PROCESSES = $processes SCOPE = SPFILE;" 'SHUTDOWN IMMEDIATE' 'STARTUP' \
     'ALTER PLUGGABLE DATABASE ALL OPEN;' 'EXIT' | "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba)
-  printf '%s\n' "$restarted" | grep -E '^(ORA|SP2)-' | grep -v '^ORA-65019' >/dev/null && { printf '%s\n' "$restarted"; echo "PROCESSES of $name was not set"; exit 1; }
-  [ "$(parameter processes)" = "$processes" ] || { echo "PROCESSES of $name is $(parameter processes) after the start, not $processes"; exit 1; }
+  printf '%s\n' "$restarted" | grep -E '^(ORA|SP2)-' | grep -v '^ORA-65019' >/dev/null && { printf '%s\n' "$restarted"; echo "PROCESSES of $name was not set; if the instance does not start again, sudo docker rm -f $name makes a new one at the next call"; exit 1; }
+  [ "$(parameter processes)" = "$processes" ] || { echo "PROCESSES of $name is $(parameter processes) after the start, not $processes; sudo docker rm -f $name makes a new one at the next call"; exit 1; }
   # The service registers with the listener again some seconds after the start: until then CONNECT
   # is refused (ORA-12514).
   for _ in $(seq 1 60); do

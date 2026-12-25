@@ -62,22 +62,34 @@ fi
 # A CONNECT which the listener refuses leaves the program without a connection, and what it does next
 # fails with ORA-01012 (T0582): so the run ends with the refusals which the listeners of its databases
 # logged meanwhile, such as TNS-12516 when all PROCESSES are taken, and the most processes and
-# sessions which each instance had since it started (V$RESOURCE_LIMIT).
+# sessions which each instance had since it started (V$RESOURCE_LIMIT). Only of the containers of
+# the slot which run here (not of a database elsewhere which COBALTITE_ORACLE_JA16SJIS names); the
+# report never stops the run nor changes its exit code: its functions are called with `|| true`, in
+# which bash does not exit at a failure.
 case "$slot" in task) sjis=cobaltite-oracle-ja16sjis ;; merge) sjis=cobaltite-oracle-merge-ja16sjis ;; esac
-containers=$name
-[ -n "${COBALTITE_ORACLE_JA16SJIS:-}" ] && containers="$containers $sjis"
+declare -A logged=()
 listener_log() { sudo docker exec "$1" sh -c 'cat /opt/oracle/diag/tnslsnr/*/listener/trace/listener.log' 2>/dev/null; }
-declare -A logged
-for c in $containers; do logged[$c]=$(listener_log "$c" | wc -l); done
+listeners_before() {
+  local c
+  for c in "$name" "$sjis"; do
+    [ "$(sudo docker inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = true ] || continue
+    logged[$c]=$(listener_log "$c" | wc -l)
+  done
+}
+listeners_after() {
+  local c refused
+  for c in "${!logged[@]}"; do
+    refused=$(listener_log "$c" | tail -n +$((${logged[$c]} + 1)) | grep -E 'TNS-|blocked')
+    echo "listener of $c: $(printf '%s' "$refused" | grep -c '^TNS-') refusals during the run"
+    printf '%s\n' "$refused" | grep -E 'TNS-|blocked' | sed 's/^[0-9A-Z-]* [0-9:]* \* //' | sort | uniq -c | sort -rn | head -5
+    printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' \
+      "SELECT RESOURCE_NAME || ' ' || MAX_UTILIZATION || ' of ' || LIMIT_VALUE FROM V\$RESOURCE_LIMIT WHERE RESOURCE_NAME IN ('processes', 'sessions');" 'EXIT' |
+      sudo docker exec -i "$c" sqlplus -s / as sysdba | sed "s/^/most $c: /"
+  done
+}
+listeners_before || true
 failed=0
 cargo test -p cobaltite-description --features oracle --locked "$@" -- --include-ignored || failed=1
 cargo test -p cobaltite-cli --features oracle --test oracle --test oracle_sjis --locked "$@" -- --include-ignored || failed=1
-for c in $containers; do
-  refused=$(listener_log "$c" | tail -n +$((${logged[$c]} + 1)) | grep -E 'TNS-|blocked' || true)
-  echo "listener of $c: $(printf '%s' "$refused" | grep -c '^TNS-') refusals during the run"
-  printf '%s\n' "$refused" | grep -E 'TNS-|blocked' | sed 's/^[0-9A-Z-]* [0-9:]* \* //' | sort | uniq -c | sort -rn | head -5 || true
-  printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' \
-    "SELECT RESOURCE_NAME || ' ' || MAX_UTILIZATION || ' of ' || LIMIT_VALUE FROM V\$RESOURCE_LIMIT WHERE RESOURCE_NAME IN ('processes', 'sessions');" 'EXIT' |
-    sudo docker exec -i "$c" sqlplus -s / as sysdba | sed "s/^/most $c: /"
-done
+listeners_after || true
 exit $failed
