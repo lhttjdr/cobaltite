@@ -6995,11 +6995,12 @@ fn cobsql_end_of_fetch() {
     assert_eq!(cobsql.0, "ABC  /+0000000000\n+0000000100\n");
 }
 
-/// CSTOP of COBSQL, the stop run module "that performs a rollback if the application terminates abnormally"
-/// (kzt1742952534548), and its short name CSP, change nothing with the description of the input, which keeps nothing
-/// of a run after it: a program which ends at a statement the description has no answer for ends as without CSTOP
-/// and without the directive. With the database every way of running it rolls back (Pro*COBOL Developer's Guide 26,
-/// 3.5, 3.9; cobaltite-cli tests/oracle.rs `cstop_abnormal_end_rolls_back_kzt1742952534548`).
+/// CSTOP of COBSQL, the stop run module "that performs a rollback if the application terminates abnormally", which
+/// "is not available on UNIX" (kzt1742952534548), and its short name CSP, change nothing on Windows with the description
+/// of the input, which keeps nothing of a run after it: a program which ends at a statement the description has no
+/// answer for ends as without CSTOP and without the directive. With the database every way of running it rolls back
+/// (Pro*COBOL Developer's Guide 26, 3.5, 3.9; cobaltite-cli tests/oracle.rs `cstop_abnormal_end_rolls_back_kzt1742952534548`);
+/// on UNIX and without a platform it is refused (cobaltite-interp tests/cobsql.rs `cobsql_cstop_by_platform`).
 #[test]
 fn cobsql_cstop_kzt1742952534548() {
     let lines = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{}\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'.\n    EXEC SQL INSERT INTO T1 (A) VALUES (1) END-EXEC.\n    DISPLAY 'AFTER'.\n    STOP RUN.", SQLCA.replace("\n    ", "\n"));
@@ -7010,6 +7011,7 @@ fn cobsql_cstop_kzt1742952534548() {
         assert!(results.valid, "{:?}\n{source}", results.errors);
         let mut rules = (*cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus)).clone();
         rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+        rules.platform = Some(cobaltite_rules::Platform::Windows);
         cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.into(), pro_cobol: true, ..cobaltite_semantics::Options::of(cobaltite_semantics::Dialect::MicroFocus) })
     };
     let toml = description("");

@@ -923,8 +923,9 @@ fn samples_of_the_guide() {
 
 /// CSTOP of COBSQL "forces COBSQL to load the stop run module that performs a rollback if the application
 /// terminates abnormally" (kzt1742952534548), and Oracle rolls back what a program which "terminates unusually"
-/// did not commit (Pro*COBOL Developer's Guide 26, 3.5, 3.6, 3.9). So CSTOP is taken and changes nothing, as each
-/// way of running a program does that rollback: a COBSQL program with CSTOP inserts a row and then ends with a
+/// did not commit (Pro*COBOL Developer's Guide 26, 3.5, 3.6, 3.9). So on Windows (CSTOP "is not available on UNIX")
+/// CSTOP is taken and changes nothing, as each way of running a program does that rollback: a COBSQL program with
+/// CSTOP inserts a row and then ends with a
 /// run-time error (OPEN of a file which is not there, no FILE STATUS), with a refusal (bytes which are no
 /// character of AL32UTF8, as `samecharset-number` of `tests/oracle-refused`), or with STOP RUN and no COMMIT,
 /// `run`, compiled and in Java (JDBC). After each a session of its own finds no row, and can lock the table at
@@ -945,12 +946,17 @@ fn cstop_abnormal_end_rolls_back_kzt1742952534548() {
     let database = work.join("database.toml");
     let environment = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\n";
     let at_database = format!("[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n");
-    // The file is where its name says; a program translated to Java takes only what EXEC SQL needs of a
-    // description, and opens the file of the name as it is.
+    // `run` and compiled programs take the place of the file from `[files]`; a program translated to Java takes
+    // only what EXEC SQL needs of a description, so it gets one without `[files]` (T0479 looks at how Java finds
+    // the file).
     fs::write(&database, format!("{environment}[files]\n\"cbl-cstop-absent.dat\" = \"cbl-cstop-absent.dat\"\n{at_database}")).unwrap();
     let for_java = work.join("for-java.toml");
     fs::write(&for_java, format!("{environment}{at_database}")).unwrap();
-    let reading = ["--dialect", "mf", "--sql", "oracle", "--preprocess"];
+    // CSTOP "is not available on UNIX" (kzt1742952534548): the rules tell Windows.
+    let windows = work.join("windows.toml");
+    fs::write(&windows, "format = 1\nname = 'windows'\nextends = ['MF']\nplatform = 'windows'\n").unwrap();
+    let windows_rules = windows.display().to_string();
+    let reading = ["--dialect", "mf", "--sql", "oracle", "--preprocess", "--rules", windows_rules.as_str()];
     let program = |name: &str, ending: &[&str]| {
         let id = format!("PROGRAM-ID. {name}.");
         let lines = [
@@ -1003,7 +1009,7 @@ fn cstop_abnormal_end_rolls_back_kzt1742952534548() {
             (
                 "in Java",
                 Box::new(|| {
-                    let more: Vec<String> = ["--dialect", "mf", "--preprocess"].map(String::from).to_vec();
+                    let more: Vec<String> = ["--dialect", "mf", "--preprocess", "--rules"].map(String::from).into_iter().chain([windows.display().to_string()]).collect();
                     java_one_logged(name, &source, &more, &for_java, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"))
                 }),
             ),

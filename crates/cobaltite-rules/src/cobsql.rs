@@ -20,7 +20,7 @@
 //! Here the directive is read and its options are checked; that the precompiler of Oracle is then
 //! chosen before the source is parsed is done where the source is read.
 
-use crate::oracle;
+use crate::{oracle, Platform};
 
 /// What `PREPROCESS(cobsql)` told.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -98,7 +98,7 @@ fn refused(what: &str, why: &str) -> String {
 }
 
 /// Takes the options of COBSQL and those for the precompiler into `cobsql`. Gives why some are refused.
-pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> Vec<String> {
+pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str], platform: Option<Platform>) -> Vec<String> {
     let mut out = Vec::new();
     // Only the last COBSQLTYPE counts (xqe1742952536056).
     let mut last_type = None;
@@ -126,12 +126,21 @@ pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> V
             ("MAKESYN", _, false) => cobsql.makesyn = Some(!no),
             ("KEEPCOMP", _, false) => cobsql.keepcomp = !no,
             // [NO]{CSTOP|CSP}, default NOCSTOP (kzt1742952534548): the stop run module "that performs a rollback if the
-            // application terminates abnormally". Nothing to do here: every way of running a program already ends with
-            // what it did not commit rolled back, as Oracle does for a program which "terminates unusually" (Pro*COBOL
-            // Developer's Guide 26, 3.5, 3.6, 3.9). `run` and compiled programs (ODPI-C) and Java (JDBC) never commit
-            // at the end, and the description keeps nothing after the run. Tests `cobsql_cstop` and
-            // `cstop_abnormal_end_rolls_back_kzt1742952534548` (cobaltite-cli tests/oracle.rs).
-            ("CSTOP" | "CSP", _, false) => {}
+            // application terminates abnormally". On Windows nothing to do here: every way of running a program already
+            // ends with what it did not commit rolled back, as Oracle does for a program which "terminates unusually"
+            // (Pro*COBOL Developer's Guide 26, 3.5, 3.6, 3.9). `run` and compiled programs (ODPI-C) and Java (JDBC)
+            // never commit at the end, and the description keeps nothing after the run. Tests `cobsql_cstop` and
+            // `cstop_abnormal_end_rolls_back_kzt1742952534548` (cobaltite-cli tests/oracle.rs). The Comments of the
+            // page say "This directive is not available on UNIX", so it is refused there, in each form, as the page
+            // does not tell what COBSQL does with it; and where the rules do not tell the platform.
+            ("CSTOP" | "CSP", _, false) => match platform {
+                Some(Platform::Windows) => {}
+                Some(Platform::Unix) => out.push(refused(&what, "as the Comments of its page say \"This directive is not available on UNIX\" (kzt1742952534548)")),
+                None => out.push(refused(
+                    &what,
+                    &format!("as the Comments of its page say \"This directive is not available on UNIX\" (kzt1742952534548), and the rules do not tell the platform: {}", Platform::HOW_TO_SET),
+                )),
+            },
             // Only how COBSQL and the precompiler are run, what they show and keep, and how the program is linked:
             // CSTART (ozg1742952534466), DEBUGFILE (vcn1742952534646), DISPLAY (jpd1742952534727), HSFTRACE and
             // its alias SMFTRACE (tql1742952534905), SQLBGP (oxs1742952535268), STOPCHK (tjc1742952535447),

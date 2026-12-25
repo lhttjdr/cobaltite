@@ -5,7 +5,7 @@
 
 use cobaltite_rules::cobsql::Cobsql;
 use cobaltite_rules::options::{Line, Place, Settings};
-use cobaltite_rules::{Dialect, Rules};
+use cobaltite_rules::{Dialect, Platform, Rules};
 
 fn set(text: &str) -> (Vec<String>, Settings) {
     let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
@@ -90,8 +90,8 @@ fn cobsql_short_names() {
     for text in ["P(cobsql) CSQLT=ORACLE8 END-C ENDP", "P(cobsql) COBSQLTYPE=ORACLE8 END-C ENDP"] {
         assert_eq!(taken(text), Cobsql::default(), "{text}");
     }
-    // CSP is CSTOP (see cobsql_cstop).
-    for text in ["CST", "NOCST", "DEB", "NODEB", "DIS", "NODIS", "CSP", "NOCSP"] {
+    // CSP, the short name of CSTOP, is in cobsql_cstop, as it depends on the platform.
+    for text in ["CST", "NOCST", "DEB", "NODEB", "DIS", "NODIS"] {
         assert_eq!(taken(&format!("P(cobsql) {text} END-C ENDP")), Cobsql::default(), "{text}");
     }
 }
@@ -225,17 +225,31 @@ fn cobsql_options_which_do_nothing() {
 }
 
 /// CSTOP "forces COBSQL to load the stop run module that performs a rollback if the application terminates
-/// abnormally"; `[NO]{CSTOP|CSP}`, default NOCSTOP (kzt1742952534548). Taken, and it changes nothing: every way of
-/// running a program rolls back what it did not commit when it ends abnormally, as Oracle does (Pro*COBOL
-/// Developer's Guide 26, 3.5, 3.9), which `cstop_abnormal_end_rolls_back_kzt1742952534548` of cobaltite-cli
-/// tests/oracle.rs shows with the database for `run`, compiled and Java. The page has no form with a value.
+/// abnormally"; `[NO]{CSTOP|CSP}`, default NOCSTOP; Comments: "This directive is not available on UNIX"
+/// (kzt1742952534548). On Windows it is taken, and it changes nothing: every way of running a program rolls back
+/// what it did not commit when it ends abnormally, as Oracle does (Pro*COBOL Developer's Guide 26, 3.5, 3.9), which
+/// `cstop_abnormal_end_rolls_back_kzt1742952534548` of cobaltite-cli tests/oracle.rs shows with the database for
+/// `run`, compiled and Java. On UNIX it is refused in each form, as the page does not tell what COBSQL does with
+/// it there, and so it is where the rules do not tell the platform. The page has no form with a value.
 #[test]
 fn cobsql_cstop() {
+    let on = |platform: Option<Platform>, text: &str| {
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = platform;
+        let mut s = Settings::new(rules.into());
+        (s.apply(&Line::Set(text.into()), Place::BeforeAll), s)
+    };
     for option in ["CSTOP", "CSP", "cstop", "NOCSTOP", "NOCSP", "nocsp"] {
-        assert_eq!(taken(&format!("P(cobsql) {option} END-C ENDP")), Cobsql::default(), "{option}");
+        let text = format!("P(cobsql) {option} END-C ENDP");
+        let (out, s) = on(Some(Platform::Windows), &text);
+        assert_eq!((out, s.cobsql), (vec![], Some(Cobsql::default())), "{option} on Windows");
+        let (out, _) = on(Some(Platform::Unix), &text);
+        assert!(out.len() == 1 && out[0].contains("\"This directive is not available on UNIX\" (kzt1742952534548)") && !out[0].contains("platform"), "{option} on UNIX: {out:?}");
+        let (out, _) = on(None, &text);
+        assert!(out.len() == 1 && out[0].contains("kzt1742952534548") && out[0].ends_with(Platform::HOW_TO_SET), "{option} without a platform: {out:?}");
     }
     for option in ["CSTOP=YES", "CSTOP(1)", "NOCSP=NO"] {
-        let (out, _) = set(&format!("P(cobsql) {option} END-C ENDP"));
+        let (out, _) = on(Some(Platform::Windows), &format!("P(cobsql) {option} END-C ENDP"));
         assert!(out.len() == 1 && out[0].contains("vso1742952352784"), "{option}: {out:?}");
     }
 }

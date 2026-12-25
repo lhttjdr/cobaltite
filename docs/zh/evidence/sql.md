@@ -27,7 +27,7 @@
 - `$SET` 中的 Pro\*COBOL 选项与命令行和 `pcbcfg.cfg` 中的选项的先后：没有页面比较它们。
 - COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。它还取决于 DECLARE_SECTION 和 MODE=ANSI，二者把转换限于 Declare Section（wsr1742952511382）；有 `comp5=yes` 时 BINARY 项也被转换（znh1742952511316）。Oracle 的指南说用 COBSQL 时 MAKESYN“自动提供”（Pro\*COBOL 26ai，F.1），与 MAKESYN 页面（fcx1742952535182）所说的默认既不设 MAKESYN 也不设 NOMAKESYN 不一致。COMP5 由台账 T0069 研究。
 - 嵌套程序：Known Issues 页面拒绝它们，但同一版本的 Migration and Development 讲了如何把它们迁移到 Pro\*COBOL 8。
-- 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明（查过：CSTOP 的页面 kzt1742952534548，在 Visual COBOL 11.0 和 12.0、Enterprise Developer 11.0 和 12.0 中相同；CSTART 的页面 ozg1742952534466 和 Building COBSQL Applications 的页面 zir1742952510930）。这里不影响结论：对于“异常终止”（terminates unusually）的程序，Oracle 会回滚它没有提交的内容（Pro\*COBOL Developer's Guide 26，3.5、3.6、3.9），而这里的每种运行方式不论有没有 CSTOP 都是这样结束的。所以 CSTOP 被接受且不改变任何行为（测试 `cstop_abnormal_end_rolls_back_kzt1742952534548`，[兼容性](../dialects/compatibility/README.md#cobsql-of-micro-focus)）。
+- 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明（查过：CSTOP 的页面 kzt1742952534548，在 Visual COBOL 11.0 和 12.0、Enterprise Developer 11.0 和 12.0 中相同；CSTART 的页面 ozg1742952534466 和 Building COBSQL Applications 的页面 zir1742952510930）。这里不影响结论：对于“异常终止”（terminates unusually）的程序，Oracle 会回滚它没有提交的内容（Pro\*COBOL Developer's Guide 26，3.5、3.6、3.9），而这里的每种运行方式不论有没有 CSTOP 都是这样结束的。所以 CSTOP 在 Windows 上被接受，且在那里不改变任何行为（测试 `cstop_abnormal_end_rolls_back_kzt1742952534548`，[兼容性](../dialects/compatibility/README.md#cobsql-of-micro-focus)）。CSTOP 页面的 Comments 一节写着 "This directive is not available on UNIX"，没有说明 COBSQL 在 UNIX 上如何处理它，所以在 UNIX 上以及规则没有指明平台时拒绝。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
 
