@@ -580,8 +580,7 @@ fn lob_points_measured_usq006_usq007_usq008() {
     let answers = work.join("answers.toml");
     let toml = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\nother-sql = { sqlcode = 0 }\n\
         [[bfiles]]\ndirectory = \"CBL_LOB_DIR\"\nfilename = \"image.gif\"\ncontent = \"HELLO\"\n\
-        [[sql]]\nstatement = \"SELECT C, B INTO :CL, :BL FROM CBL_LP WHERE K = 1 FOR UPDATE\"\nrows = [[\"HELLO\", \"\"]]\n\
-        [[sql]]\nstatement = \"SELECT C INTO :CL2 FROM CBL_LP WHERE K = 1\"\nrows = [[\"HELLO\"]]\n";
+        [[sql]]\nstatement = \"SELECT C, B INTO :CL, :BL FROM CBL_LP WHERE K = 1 FOR UPDATE\"\nrows = [[\"HELLO\", \"\"]]\n";
     fs::write(&answers, toml).unwrap();
     let options = ["--dialect", "ibm", "--sql", "oracle"];
     let run = |input: &Path, level: Option<&str>| {
@@ -700,7 +699,10 @@ fn lob_points_measured_usq006_usq007_usq008() {
     let copied = [zero.clone(), zero.clone(), zero.clone(), zero.clone(), zero.clone(), format!("LENGTH{:>9}\n", 5)].concat();
     let expected = [zero.clone(), none_open, zero, format!("LENGTH{:>9}\n", 0), line(0, ""), format!("ISOPEN{:>9}\n", 0), line(0, ""), copied].concat();
     let ended = format!("exit Some(0)\n--- out\n{expected}--- errors\n");
-    for input in [&database, &answers] {
+    // The answers of LOBERRORS have the CLOB of CL2 too.
+    let errors_answers = work.join("loberrors.toml");
+    fs::write(&errors_answers, format!("{toml}[[sql]]\nstatement = \"SELECT C INTO :CL2 FROM CBL_LP WHERE K = 1\"\nrows = [[\"HELLO\"]]\n")).unwrap();
+    for input in [&database, &errors_answers] {
         let o = cobaltite().arg("run").args(options).arg("--input").arg(input).arg(&errors_program).current_dir(&work).output().unwrap();
         assert_eq!(shown(&o), ended, "run with {}", input.display());
         let java = java_one_logged("loberrors", &errors_program, &[], input, &work, None).unwrap_or_else(|e| panic!("{e}"));
