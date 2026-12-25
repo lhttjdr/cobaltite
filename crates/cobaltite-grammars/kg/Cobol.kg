@@ -2649,7 +2649,9 @@ end
 
 # [MF] Not before level 3, from which the tables of reserved words reserve SCREEN (words/mf): before
 # it SCREEN is a name, which the first word of the section would make a keyword of the program (T0548).
-def screenSection = %except(IBM ILE TANDEM MF<3 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
+# With MS"2" the table reserves SCREEN at any level (the column MS(2) of HRLHLHARES01U005), and so
+# the section is there with it (T0564).
+def screenSection = %except(IBM ILE TANDEM MF<3 MS>=2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
     ( header: SCREEN SECTION . )
     ( constantEntry
     | screenDescriptionEntry
@@ -4653,7 +4655,10 @@ private def endOfStatementMarker =
     | END-DELETE
     | END-DIVIDE
     | END-EVALUATE
-    | END-EXEC
+    # No reserved word of Micro Focus (not in the table, HRLHLHARES01U005), nor of the lists of ILE
+    # COBOL, cobc 3.2, RM/COBOL and HP COBOL (words): only the end of EXEC, which
+    # execStatement matches itself, so a data item may be so named (T0564).
+    | %except(MF ILE GC RM TANDEM) END-EXEC
     | END-IF
     | END-MULTIPLY
     | END-PERFORM
@@ -4690,7 +4695,7 @@ private def somethingFollowingAStatement =
     | END-DISPLAY
     | END-DIVIDE
     | END-EVALUATE
-    | END-EXEC
+    | %except(MF ILE GC RM TANDEM) END-EXEC     # As in endOfStatementMarker.
     | END-IF
     | END-MULTIPLY
     | END-PERFORM
@@ -4722,7 +4727,8 @@ private def somethingFollowingAStatement =
 end
 
 def verb =
-    # The marks are those of the statements.
+    # The marks are those of the statements, so that a word which a dialect neither reserves nor has
+    # a statement for is a name after a statement too (T0564).
     ( atDefinedStatement word
     | ADD
     | ALTER
@@ -4734,8 +4740,8 @@ def verb =
     | CONTINUE
     | DELETE
     | DIVIDE
-    | %except(GC) EJECT
-    | ENTRY
+    | %except(GC RM TANDEM) EJECT
+    | %except(TANDEM RM ISO) ENTRY
     | EVALUATE
     | %except(IBM ILE TANDEM ACU RM GC ISO MF OSVS DOSVS VSC2<3) EXAMINE
     | EXEC
@@ -4743,12 +4749,12 @@ def verb =
     | %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO) EXHIBIT
     | EXIT
     | GENERATE
-    | GOBACK
+    | %except(TANDEM MF<5 ISO<2002) GOBACK
     | GO
     | %only(MF ACU GC) IDENTIFIED
     | IF
     | INITIATE
-    | INVOKE        # *MF
+    | %except(GC ACU RM TANDEM ILE MF<11 ISO<2002) INVOKE        # *MF
     | MERGE
     | MOVE
     | MULTIPLY
@@ -4758,34 +4764,34 @@ def verb =
     | PERFORM
     | %except(IBM GC ACU RM TANDEM ILE ISO<2002) RAISE
     | READ
-    | READY TRACE
+    | %except(ILE TANDEM ACU RM ISO) READY TRACE
     | RELEASE
     | REPLACE
-    | RESET TRACE
+    | %except(ILE TANDEM ISO) RESET TRACE
     | RETURN
     | REWRITE
     | %except(IBM TANDEM RM ISO) ROLLBACK
     | SEARCH
     | %only(IBM OSVS DOSVS VSC2) SERVICE
     | SET
-    | %except(GC) SKIP1
-    | %except(GC) SKIP2
-    | %except(GC) SKIP3
+    | %except(GC RM TANDEM) SKIP1
+    | %except(GC RM TANDEM) SKIP2
+    | %except(GC RM TANDEM) SKIP3
     | SORT
     | STOP
     | STRING
     | SUBTRACT
     | SUPPRESS
     | TERMINATE
-    | TITLE
+    | %except(RM TANDEM) TITLE
     | %except(IBM ILE TANDEM FUJITSU ISO MF OSVS DOSVS VSC2<3) TRANSFORM
     | %except(IBM ILE ISO<2002) UNLOCK
     | UNSTRING
-    | %except(IBM ACU RM TANDEM ILE ISO<2002) VALIDATE
+    | %except(IBM ACU RM TANDEM ILE MF ISO<2002) VALIDATE   # [MF] As validateStatement: not Micro Focus (T0564).
     | %only(MF ACU GC HITACHI) WAIT
     | WRITE
-    | XML GENERATE  # *MF
-    | XML PARSE     # *MF
+    | %except(TANDEM RM MF<12 FUJITSU ISO) XML GENERATE  # *MF
+    | %except(TANDEM RM MF<12 FUJITSU ISO) XML PARSE     # *MF
     | SET
     | INITIALIZE
     | %only(GC) INITIALISE
@@ -4794,10 +4800,10 @@ def verb =
     | INSPECT
     | ACCEPT
     
-    | ALLOCATE
-    | FREE
+    | %except(ILE ACU RM TANDEM IBM<6.1 MF<19 FUJITSU ISO<2002) ALLOCATE
+    | %except(ILE ACU RM TANDEM IBM<6.1 MF<19 ISO<2002) FREE
 
-    | XML           # See xmlGenerateStatement
+    | %except(TANDEM RM MF<12 FUJITSU ISO) XML           # See xmlGenerateStatement
     | 'JSON' ('GENERATE' | 'PARSE')
     | 'RESUME' 'AT'
     | nonstopStatement
@@ -4978,7 +4984,7 @@ def acceptFromMnemonic = %except(STDNUC2)
     (%not (AT | LINE | COL | COLUMN | COLUMNS | POSITION | MODE | WITH | screenEntryPhrase))
 end
 
-def acceptFromOther = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def acceptFromOther = %except(IBM ILE TANDEM FUJITSU ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     identifier_format2
     FROM
     # Micro Focus has only ESCAPE KEY, EXCEPTION STATUS, LINE NUMBER, USER NAME and COMMAND-LINE
@@ -5016,19 +5022,20 @@ def acceptScreenFormat =
       screenOperand
     )
     [ unitPhrase ]
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (acceptWithPhrases | acceptPhrasesWithoutWith) (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
     [ dtLineColPositioning | dtAtPositioning ]
     [ %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) FROM CRT ]
     # [MF] MODE IS BLOCK is of format 5, Micro Focus (HRLHLHPDF805IMG).
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ ]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (acceptWithPhrases | acceptPhrasesWithoutWith) ]
     # [MF] HRLHLHPDF801: the phrases after the identifier in any order. [RM] So too, after one WITH,
     # the positions and MODE IS BLOCK among them (ACCEPT Statement, Format 3, p. 255 of the RM/COBOL
     # Language Reference Manual).
     ( %only(MF RM FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
       ( unitPhrase
       | %only(RM) WITH (%at (AT | LINE | COL | COLUMN | POSITION | MODE))
-      | [WITH] (screenEntryPhrase)+
+      | acceptWithPhrases
+      | acceptPhrasesWithoutWith
       | dtLineColPositioning
       | dtAtPositioning
       | FROM CRT
@@ -5036,6 +5043,31 @@ def acceptScreenFormat =
       )
     )*
     ![%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException | onEscape | notOnEscape]
+end
+
+# [MF] WITH is underlined before the phrases (format 5, lrpdf805 of HRLHLHPDF801 of Enterprise
+# Developer 2.3 Update 2), as in DISPLAY (displayWithPhrases): a rule of its own, so that their
+# first words, which Micro Focus does not reserve, are keywords only after WITH (T0564). With
+# PREPROCESS"window1" BEFORE TIME alone needs no WITH, as in
+# "ACCEPT A AT 0101 BEFORE TIME 500" (BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0).
+# [Fujitsu] So too: WITH is underlined (10.3.3.1, format 2, p. 492 of V12.2). [ILE] And WITH is on
+# the main line of the with-phrase (ACCEPT, format 7, p. 267 of ILE COBOL 7.3). [RM] Not so: the
+# examples of the manual leave WITH out ("ACCEPT INPUT-NAME TAB PROMPT").
+private def acceptWithPhrases =
+    WITH (screenEntryPhrase)+
+end
+
+private def acceptPhrasesWithoutWith =
+    ( screenPhraseWithoutWith | timePhraseWithoutWith )+
+end
+
+# Rules of their own for what is reported: "does not have this screen phrase without WITH".
+private def screenPhraseWithoutWith = %except(MF FUJITSU ILE)
+    (%not timePhrase) screenEntryPhrase
+end
+
+private def timePhraseWithoutWith = %except(MF FUJITSU ILE WINDOW1)
+    (screenEntryPhrase : timePhrase)
 end
 
 def acceptFromDate = %except(STDNUC2)
@@ -5152,8 +5184,8 @@ def callStatement =
     # program named THREAD is not this.
     [%only(ACU) threadPhrase : ([IN] THREAD (%not (USING | GIVING | RETURNING | . | ON | NOT | END-CALL)))]
     
-    ( %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [ programName AS ] NESTED                                   # Format 3; [MF] lrpdf829 of 3.0
-    |   %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) programName AS   programPrototypeName                     # Format 3
+    ( %except(IBM ILE RM TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [ programName AS ] NESTED                                   # Format 3; [MF] lrpdf829 of 3.0
+    |   %except(IBM ILE RM TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) programName AS   programPrototypeName                     # Format 3
 
     | # HP NonStop: the object file which holds the program.
       %only(TANDEM) (programName: alphanumericLiteral) (IN | OF) mnemonicName
@@ -5477,12 +5509,30 @@ def displayStatement =
       # [RM] WITH before the positions and MODE IS BLOCK too (DISPLAY Statement, Format 2, p. 303 of
       # the RM/COBOL Language Reference Manual).
       | %only(RM) WITH (%at (AT | LINE | COL | COLUMN | POSITION | MODE))
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) displayWithPhrases
+      # [MF] WITH is underlined (format 3, lrpdf822 of HRLHLHPDF80D of Enterprise Developer 2.3
+      # Update 2; "a WITH phrase", syntax rule 1 of format 3 of lhpdf80d of Server Express 4.0
+      # SP2), so a word after the operand without it is another operand: BLINK, COLOR and the
+      # like are not reserved (context-sensitive only in the screen section and SET, HRLHLHARES04),
+      # and a data item so named is displayed (T0564). [Fujitsu, ILE] The same: WITH is underlined
+      # (10.3.3.2, format 2, p. 495 of V12.2), and on the main line (format 3, p. 312 of 7.3).
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (displayPhraseWithoutWith)+
       )*
     )+
     
     ![%except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException]
     [%except(IBM TANDEM RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) `end : END-DISPLAY]
+end
+
+# The phrases of the screen after WITH, a rule of its own so that their first words are keywords
+# only after WITH: in the scope of DISPLAY they would be keywords everywhere in it, and so no names
+# of what is displayed (T0564). Private, so the tree is the same.
+private def displayWithPhrases =
+    WITH (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
+end
+
+private def displayPhraseWithoutWith = %except(MF FUJITSU ILE)
+    (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))
 end
 
 def displayDeviceFormat =
@@ -5617,7 +5667,7 @@ def dtLinePos =
 end
 
 def dtColPos =
-    [AT | %except(MF) FROM] (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1) COL | COLUMN | POSITION | %except(MF) POS) [NUMBER] [IS]
+    [AT | %except(MF) FROM] (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1) COL | COLUMN | POSITION | %except(MF FUJITSU ILE RM) POS) [NUMBER] [IS]
     ( [%except(MF) (PLUS | '+' | '-')] (identifier | literal)
     | %except(MF) (%at '(') arithmeticExpression
     | %only(MF) identifier: (qualifiedDataName: (dataName: (cobolWord: 'COL')))   # The special register of the directive MS.
@@ -6093,7 +6143,7 @@ end
 # Not without its END-EXEC, which the end needs anyway: without the look ahead a statement which has
 # none, as when it is past column 72, is read up to the end of the source, at each EXEC SQL.
 def execSQLStatement = %except(ISO)
-    (EXEC | EXECUTE) SQL 
+    (EXEC | %except(ILE GC RM TANDEM FUJITSU) EXECUTE) SQL 
       %at (--> END-EXEC)
       ( sql::statementPrefix )*
       [sql::sqlStatement %before { END-EXEC }] 
@@ -6105,7 +6155,7 @@ end
 # This is supported by a separate grammar.
 
 def execCICSStatement = %except(ISO)
-    (EXEC | EXECUTE) CICS
+    (EXEC | %except(ILE GC RM TANDEM FUJITSU) EXECUTE) CICS
       %at (--> END-EXEC)
       [cics::cicsStatement %before { END-EXEC }] 
       [unknown: --> END-EXEC]
@@ -6115,7 +6165,7 @@ end
 # EXEC DLI support. -----------------------------------------------------------
 
 def execDLIStatement = %except(ISO)
-    (EXEC | EXECUTE) DLI
+    (EXEC | %except(ILE GC RM TANDEM FUJITSU) EXECUTE) DLI
     %at (--> END-EXEC)
     [dliStatement %before { END-EXEC }]
     [unknown: --> END-EXEC]
@@ -6188,7 +6238,7 @@ end
 # EXEC HTML support. ----------------------------------------------------------
 
 def execHTMLStatement =
-    (EXEC | EXECUTE) HTML
+    (EXEC | %except(ILE GC RM TANDEM FUJITSU) EXECUTE) HTML
     [text: ( hostVariable : (':' ++ cobolWord) | (%not END-EXEC) _ )+]
     (`end : END-EXEC)
 end
@@ -6196,7 +6246,7 @@ end
 # EXEC text-data support. -----------------------------------------------------
 
 def execTextDataStatement =
-    (EXEC | EXECUTE) textName
+    (EXEC | %except(ILE GC RM TANDEM FUJITSU) EXECUTE) textName
     %at (--> END-EXEC)
     [text: ((%not END-EXEC) _)+]
     (`end : END-EXEC)
@@ -8185,11 +8235,11 @@ def notOnSizeError = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85)
     NOT [ON] SIZE ERROR nestedStatements
 end
 
-def onEscape = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1)
+def onEscape = %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1)
     [ON] ESCAPE nestedStatements
 end
 
-def notOnEscape = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1)
+def notOnEscape = %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1)
     NOT [ON] ESCAPE nestedStatements
 end
 
@@ -8799,9 +8849,9 @@ end
 def identifier_format6 =
     ( %except(IBM ILE TANDEM ACU RM ISO<2002) EXCEPTION-OBJECT
     | NULL
-    | SELF
+    | %except(ILE RM TANDEM) SELF     # As invokeStatement: no object orientation (T0564).
     | %only(MF) SELFCLASS               # [MF OO COBOL] The class object of SELF.
-    | [ className OF ] SUPER
+    | %except(ILE RM TANDEM) [ className OF ] SUPER
     )
 end
 
@@ -8850,7 +8900,7 @@ private def signOfNext =
 end
 
 def qualifier =
-    (%except(STDNUC2) (IN | OF) (dataName | SELF))+           # SELF: NetCOBOL for .NET
+    (%except(STDNUC2) (IN | OF) (dataName | %except(ILE RM TANDEM) SELF))+           # SELF: NetCOBOL for .NET
 end
 
 def subscript =

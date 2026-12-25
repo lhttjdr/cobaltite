@@ -99,16 +99,16 @@ const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
 /// version table in docs/dialects/compatibility/README.md gives, in all three languages, with the mark of each
 /// version (✔ where it has no gap and no image is missing). A change here changes that note too.
 const MF_COVERAGE: &[(&str, Coverage)] = &[
-    ("3.0", coverage(588, 0, 4604, 84, 0, 1)),
-    ("4.0", coverage(510, 0, 4142, 56, 0, 3)),
-    ("5.0", coverage(601, 0, 4658, 83, 0, 6)),
-    ("6.0", coverage(614, 0, 4755, 82, 0, 0)),
-    ("7.0", coverage(618, 0, 4795, 82, 0, 0)),
-    ("8.0", coverage(625, 0, 4897, 82, 0, 0)),
-    ("9.0", coverage(631, 0, 4909, 81, 0, 0)),
-    ("10.0", coverage(629, 0, 4912, 82, 0, 0)),
-    ("11.0", coverage(687, 0, 5682, 89, 0, 0)),
-    ("12.0", coverage(647, 0, 5032, 82, 0, 0)),
+    ("3.0", coverage(588, 0, 4568, 84, 0, 1)),
+    ("4.0", coverage(510, 0, 4106, 56, 0, 3)),
+    ("5.0", coverage(601, 0, 4622, 83, 0, 6)),
+    ("6.0", coverage(614, 0, 4719, 82, 0, 0)),
+    ("7.0", coverage(618, 0, 4759, 82, 0, 0)),
+    ("8.0", coverage(625, 0, 4861, 82, 0, 0)),
+    ("9.0", coverage(631, 0, 4873, 81, 0, 0)),
+    ("10.0", coverage(629, 0, 4876, 82, 0, 0)),
+    ("11.0", coverage(687, 0, 5646, 89, 0, 0)),
+    ("12.0", coverage(647, 0, 4996, 82, 0, 0)),
 ];
 
 /// A [`Coverage`], with its fields in their order.

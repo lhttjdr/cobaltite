@@ -3065,8 +3065,12 @@ impl std::fmt::Display for WordDirectives {
     }
 }
 
-/// The name of a rule as words: `unlockStatement` is "unlock statement".
+/// The name of a rule as words: `unlockStatement` is "unlock statement", and
+/// `screenPhraseWithoutWith` "screen phrase without WITH", the word of COBOL.
 fn words(rule: &str) -> String {
+    if let Some(phrase) = rule.strip_suffix("WithoutWith") {
+        return format!("{} without WITH", words(phrase));
+    }
     let mut out = String::new();
     let mut before = None;
     for c in rule.chars() {

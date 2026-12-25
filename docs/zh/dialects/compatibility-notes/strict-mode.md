@@ -205,6 +205,16 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 
 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive` 和 `levels_of_micro_focus`。
 
+### 没有表保留的词
+
+某版本的表不保留的词，在数据名可出现的地方都是名字，即使其他方言把它当作关键字。测试 `words_which_are_names_elsewhere` 对每个版本和级别尝试语法中的每个词；仍在某处被当作关键字的词列在 `crates/cobaltite-parser/tests/names_elsewhere.tsv` 中（T0564），该列表有任何变化测试都会失败。
+
+- `DISPLAY` 和 `ACCEPT` 的屏幕短语（`BLINK`、`BELL`、`HIGHLIGHT`、`REVERSE-VIDEO`、`AUTO`、`SECURE`、颜色等）只在 `WITH` 之后识别，`WITH` 带下划线，是必需的（`DISPLAY` 格式 3，HRLHLHPDF80D；`ACCEPT` 格式 5，HRLHLHPDF801；Server Express 4.0 SP2 的 `lhpdf80d` 格式 3 中的 "a WITH phrase"）。没有 `WITH` 时，只有程序声明了该词，它才是另一个操作数：此时 `DISPLAY A BLINK` 显示数据项 `BLINK`。如果没有声明，严格模式把 `BLINK` 报告为缺少 `WITH` 的短语。有 `PREPROCESS"window1"` 时，只有 `ACCEPT` 的 `BEFORE TIME` 不需要 `WITH`（BKUIUIWNSYS003F001）。测试 `micro_focus_screen_phrases_after_with_hrlhlhpdf80d`。
+- `END-EXEC` 不在任何表中：只有 `EXEC` 在其末尾使用它。`VALIDATE` 只在 `ISO2002` 下保留（I2 列），而 Micro Focus 没有 `VALIDATE` 语句，所以这个词不会开始一个语句。测试 `micro_focus_end_exec_is_a_name_hrlhlhares01u005`。
+- 有 `MS"2"` 时，表在每个级别都保留 `SCREEN`（HRLHLHARES01U005 的 MS(2) 列），所以级别 3 以下也接受屏幕节；`MS"1"` 时不接受。测试 `micro_focus_screen_section_with_ms2_hrlhlhares01u005`。
+- NetCOBOL 和 ILE COBOL 的屏幕短语也是如此：在 `ACCEPT` 和 `DISPLAY` 的格式 2 中 `WITH` 带下划线（NetCOBOL V12.2 Language Reference 第 492 和 495 页），在 ILE 中 `WITH` 位于 with-phrase 的主线上（ILE COBOL 7.3 Language Reference 第 267 和 312 页）。RM/COBOL 不同：其手册的示例省略 `WITH`（第 311 和 400 页），所以这些词在数据项之后仍是关键字。测试 `fujitsu_and_ile_screen_phrases_after_with`。
+- 某方言没有的语法中的词，在该方言中是名字，例如 NetCOBOL 中的 `EXECUTE`（代替 `EXEC`）、`POS`、`NESTED`、`XML` 和 `ALLOCATE`；严格模式会报告这些语法。测试 `words_of_syntax_which_a_dialect_does_not_have`。
+
 ### 级别 1 至 9
 
 级别 1 至 9 采用 HP 为 MPE/iX 5.0 重印的 Micro Focus COBOL for UNIX 的语言参考附录 D（第 81 至 83 页，`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`）的表，其 MF 一栏给出保留每个词的指令级别 MF(1) 至 MF(10)（COBOL 3.2）。在这些级别上它与 Object COBOL 4.1 的表一致，只有三处不同：

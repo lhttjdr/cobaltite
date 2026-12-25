@@ -203,6 +203,16 @@ Left out:
 
 Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`, `micro_focus_object_orientation_directive` and `levels_of_micro_focus` in `crates/cobaltite-parser/tests/dialects.rs`.
 
+### Words that no table reserves
+
+A word that the table of a version does not reserve is a name wherever a data name goes, also where other dialects have it as a keyword. Test `words_which_are_names_elsewhere` tries every word of the grammar for each version and level; the words that are still keywords somewhere are listed in `crates/cobaltite-parser/tests/names_elsewhere.tsv` (T0564), and any change to that list fails.
+
+- The phrases of the screen in `DISPLAY` and `ACCEPT` (`BLINK`, `BELL`, `HIGHLIGHT`, `REVERSE-VIDEO`, `AUTO`, `SECURE`, the colours and the like) are taken only after `WITH`, which is underlined (format 3 of `DISPLAY`, HRLHLHPDF80D; format 5 of `ACCEPT`, HRLHLHPDF801; "a WITH phrase" in format 3 of `lhpdf80d` of Server Express 4.0 SP2). Without `WITH` the word is another operand if the program declares it: `DISPLAY A BLINK` then displays the item `BLINK`. If it does not, strict mode reports `BLINK` as a phrase without `WITH`. With `PREPROCESS"window1"` only `BEFORE TIME` of `ACCEPT` needs no `WITH` (BKUIUIWNSYS003F001). Test `micro_focus_screen_phrases_after_with_hrlhlhpdf80d`.
+- `END-EXEC` is in no table: only `EXEC` takes it, at its end. `VALIDATE` is reserved only with `ISO2002` (column I2), and Micro Focus has no `VALIDATE` statement, so the word does not start one. Test `micro_focus_end_exec_is_a_name_hrlhlhares01u005`.
+- With `MS"2"` the table reserves `SCREEN` at every level (column MS(2) of HRLHLHARES01U005), so the screen section is accepted below level 3 too; it is not accepted with `MS"1"`. Test `micro_focus_screen_section_with_ms2_hrlhlhares01u005`.
+- NetCOBOL and ILE COBOL are the same for the phrases of the screen: `WITH` is underlined in format 2 of `ACCEPT` and `DISPLAY` (NetCOBOL V12.2 Language Reference, pp. 492 and 495), and is on the main line of the with-phrase (ILE COBOL 7.3 Language Reference, pp. 267 and 312). RM/COBOL is not: the examples of its manual leave `WITH` out (pp. 311 and 400), so its words stay keywords after an item. Test `fujitsu_and_ile_screen_phrases_after_with`.
+- Words of syntax that a dialect does not have, such as `EXECUTE` for `EXEC`, `POS`, `NESTED`, `XML` and `ALLOCATE` in NetCOBOL, are names there, and strict mode reports the syntax. Test `words_of_syntax_which_a_dialect_does_not_have`.
+
 ### Levels 1 to 9
 
 Levels 1 to 9 take the table of Appendix D (pp. 81 to 83) of the Language Reference of Micro Focus COBOL for UNIX, as HP printed it for MPE/iX 5.0 (`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`), whose column MF gives for each word the level of the directive, MF(1) to MF(10) (COBOL 3.2), which reserves it. On these levels it agrees with the table of Object COBOL 4.1 but for three things:
