@@ -4679,6 +4679,7 @@ private def somethingFollowingAStatement =
     ( . 
     | (THEN | AND) (%at verb)            # Before the next statement, see statementConnector.
     | verb
+    | verbPhrase                         # Statements whose first word is not reserved: CREATE L after SET O TO NEW X() (GUID-057A5A55).
     | name SECTION [segmentNumber] .   # After a missing period.
 
     | COPY

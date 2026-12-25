@@ -238,6 +238,11 @@ pub struct WordDirectives {
     /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
     /// Server Express 4.0 SP2; cyadir).
     pub coms85: bool,
+    /// DOTNET, ILGEN, which sets DOTNET, or JVMGEN: the source is compiled to .NET or JVM code, and the
+    /// words of managed COBOL are reserved (column MGD of HRLHLHARES01U005, NET before 2.3 Update 1;
+    /// HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670). They are off by default and only for the
+    /// command line, so a source does not tell which it is.
+    pub managed: Option<&'static str>,
 }
 
 /// What COPYPATH of Micro Focus gives (HRCDRHCDIRCQ).
@@ -459,6 +464,7 @@ impl WordDirectives {
         copy_path: None,
         fold_copy_name: None,
         coms85: false,
+        managed: None,
     };
 
     /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
@@ -542,6 +548,11 @@ impl WordDirectives {
                 ("NOOSVS", _) => self.osvs = false,
                 ("COMS85", _) => self.coms85 = true,
                 ("NOCOMS85", _) => self.coms85 = false,
+                ("DOTNET", _) => self.managed = Some("DOTNET"),
+                ("ILGEN", _) => self.managed = Some("ILGEN"),
+                ("JVMGEN", _) => self.managed = Some("JVMGEN"),
+                ("NODOTNET" | "NOILGEN", _) => self.managed = self.managed.filter(|d| *d == "JVMGEN"),
+                ("NOJVMGEN", _) => self.managed = self.managed.filter(|d| *d != "JVMGEN"),
                 ("DOSVS", _) => (self.osvs, self.dosvs) = (false, true),
                 ("NODOSVS", _) => self.dosvs = false,
                 ("VSC2", None) => self.vsc2 = Some(4),
@@ -619,6 +630,8 @@ impl WordDirectives {
                             iso2002: self.iso2002,
                             bs2000: self.bs2000,
                             copy_path: self.copy_path,
+                            // Apart from the dialects (HRLHLHARES04 of 11.0: a special case, needed besides them).
+                            managed: self.managed,
                             ..WordDirectives::NONE
                         },
                         _ => match DIALECT_WORDS.iter().find(|(d, _)| *d == dialect) {
@@ -690,6 +703,7 @@ impl WordDirectives {
             || (self.bs2000 && listed(include_str!("../words/MF-BS2000.txt")))
             || (self.xopen && listed(include_str!("../words/MF-XOPEN.txt")))
             || self.ms.is_some_and(|level| at_level(include_str!("../words/MF-MS.txt"), level))
+            || (self.managed.is_some() && listed(include_str!("../words/MF-MANAGED.txt")))
             || (self.window1 && listed(include_str!("../words/MF-WINDOW1.txt")))
             || (self.window1_color && word.eq_ignore_ascii_case("COLOR"))
     }
@@ -2021,7 +2035,13 @@ impl Dialect {
         let words: BTreeSet<Arc<str>> = declared(source).into_iter().filter(is_one).map(Arc::from).collect();
         let has_own = (this.name == "GC" || this.name == "MF") && (this.list.is_some() || this.words.is_some());
         let free = words.iter().filter(|w| has_own && this.frees(w)).cloned().collect();
-        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free))
+        // The syntax of managed code is not marked as such, but a source which defines one of its words is native.
+        let is_managed = |w: &String| MANAGED_OR_ISO2002.contains(&w.as_str()) && !(this.word_directives.managed.is_some() && w == "AWAIT");
+        let absent = match this.name {
+            "MF" => declared_items(source).into_iter().filter(is_managed).map(Arc::from).filter(|w: &Arc<str>| words.contains(w)).collect(),
+            _ => BTreeSet::new(),
+        };
+        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free).with_absent(absent))
     }
 
     /// All which this dialect does not have: the syntax, and names which are
@@ -2049,13 +2069,16 @@ impl Dialect {
             (word, text)
         });
         let devices = tree.map(device_mnemonic_names).unwrap_or_default();
+        // ILGEN, DOTNET and JVMGEN come from outside the source only, so the message has to name them.
+        let mut native = *self;
+        native.word_directives.managed = None;
         let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
             // GnuCOBOL takes any word for the name of a program.
             let any_word = self.name == "GC" && name.name() == Some("programName");
             let objects = this.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
-            let by = if this.word_directives.reserves_for_ibm(text) && self.reserves(text) != Some(true) {
+            let by = if this.word_directives.reserves_for_ibm(text) && native.reserves(text) != Some(true) {
                 format!(" with {}", this.word_directives)
             } else {
                 String::new()
@@ -2402,6 +2425,16 @@ fn keywords(tree: &Rc<Tree>, skip: &[&str]) -> Vec<TokenRef> {
     }
     found
 }
+
+/// Words which the grammar has as keywords of Micro Focus wherever it does not know better, though its
+/// tables reserve them only for managed code or with ISO2002 (columns MGD and I2 of
+/// HRLHLHARES01U005), and no table as context-sensitive (HRLHLHARES04). "Extra reserved words
+/// needed by features outside ANS X3.23-1985 are reserved only when the appropriate dialect-control
+/// directive is present" (HRLHLHNOTN of 2.1), so a program which defines an item of the name has none of
+/// that syntax. AWAIT, of the await-expression of .NET COBOL (GUID-CF8F85BD), is in no table, and BIT is
+/// of level 14 too, from 2.3 Update 1 on.
+const MANAGED_OR_ISO2002: &[&str] =
+    &["AWAIT", "BIT", "CONDITION-VALUE", "CONSTANT", "CREATE", "DECIMAL", "DECLARE", "END-SYNC", "END-TRY", "EXCEPTION-OBJECT", "NEW", "RAISE"];
 
 /// The directives in a tree.
 fn directives_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
@@ -3054,6 +3087,9 @@ impl std::fmt::Display for WordDirectives {
         if self.progid_comment {
             set.push("PROGID-COMMENT".to_string());
         }
+        if let Some(directive) = self.managed {
+            set.push(directive.to_string());
+        }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
         }
@@ -3092,6 +3128,16 @@ fn words(rule: &str) -> String {
 /// which an integer follows is no name: the clauses after a data name start with a word, so it is
 /// a clause, as `COLUMNS 1` of a report of ISO 2002 in an entry without a name.
 pub fn declared(source: &[Data]) -> Vec<String> {
+    declared_where(source, false)
+}
+
+/// Of [`declared`], those which surely are: `SELECT` of a file starts an entry, unlike that of EXEC SQL, and
+/// a sentence of one word, as `RAISE.` of managed code is, is not taken for a paragraph.
+fn declared_items(source: &[Data]) -> Vec<String> {
+    declared_where(source, true)
+}
+
+fn declared_where(source: &[Data], surely: bool) -> Vec<String> {
     let pieces = pieces(source);
     let is_level = |w: &str| matches!(w.parse(), Ok(1..=49 | 66 | 77 | 78 | 88)) && w.len() <= 2;
     let at = |i: usize, back: usize| i.checked_sub(back).map_or(".", |i| pieces[i].as_str());
@@ -3111,11 +3157,12 @@ pub fn declared(source: &[Data]) -> Vec<String> {
     }
     let integer_after = |i: usize| pieces.get(i + 1).is_some_and(|p| p.chars().all(|c| c.is_ascii_digit()));
     let is_declared = |&i: &usize| match at(i, 1) {
-        "FD" | "SD" | "SELECT" => true,
-        "OPTIONAL" => at(i, 2) == "SELECT",
+        "FD" | "SD" | "SELECT" => !surely || at(i, 2) == ".",
+        "OPTIONAL" => at(i, 2) == "SELECT" && (!surely || at(i, 3) == "."),
         "INDEXED" => i > 0,
         "BY" => at(i, 2) == "INDEXED",
-        "." if in_procedures[i] && matches!(after(i), "." | "SECTION") => true,
+        "." if in_procedures[i] && after(i) == "SECTION" => true,
+        "." if in_procedures[i] && after(i) == "." => !(surely && matches!(pieces[i].as_str(), "RAISE" | "END-TRY" | "END-SYNC")),
         level => i > 0 && is_level(level) && at(i, 2) == "." && !integer_after(i),
     };
     (0..pieces.len()).filter(is_declared).map(|i| pieces[i].clone()).collect()

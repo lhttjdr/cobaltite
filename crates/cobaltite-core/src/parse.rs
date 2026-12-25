@@ -2056,6 +2056,9 @@ impl<'g> Parse<'g> {
                 accepted
             }
             Node::Keyword { grammar, word } => {
+                if self.is_absent(*grammar, word) {
+                    return false;
+                }
                 self.skip_all(*grammar);
                 let known = self.place(*grammar).and_then(|p| self.known_word(&p).cloned());
                 // Another word. Where it is not only tokens, nothing tells how far it goes: it is
@@ -2074,6 +2077,9 @@ impl<'g> Parse<'g> {
                 }
             }
             Node::Literal { grammar, text } => {
+                if self.is_absent(*grammar, text) {
+                    return false;
+                }
                 self.skip_other(*grammar, Some(text));
                 match self.forward() {
                     Some(Data::Token(t)) => {
@@ -2083,6 +2089,9 @@ impl<'g> Parse<'g> {
                 }
             }
             Node::Token { grammar, text } => {
+                if self.is_absent(*grammar, text) {
+                    return false;
+                }
                 self.skip_all(*grammar);
                 match self.forward() {
                     Some(Data::Token(t)) => gs.comparable_eq(*grammar, t.text(), text),
@@ -2149,7 +2158,7 @@ impl<'g> Parse<'g> {
             Node::Dispatched { grammar, table } => {
                 self.skip_all(*grammar);
                 let keyword = self.get_keyword(*grammar);
-                if &*keyword == NO_KEYWORD {
+                if &*keyword == NO_KEYWORD || self.is_absent(*grammar, &keyword) {
                     return false;
                 }
                 match table.get(&*keyword) {
@@ -2539,6 +2548,11 @@ impl<'g> Parse<'g> {
         let goes_on = matches!(self.peek(), Some(Data::Token(t))
             if t.has_tag(crate::data::Tag::WORD) || t.has_tag(crate::data::Tag::NUMBER) || matches!(t.text(), "-" | "_"));
         seen == *text && !goes_on
+    }
+
+    /// Whether no syntax with this word is there, see [`Names::with_absent`].
+    fn is_absent(&self, g: Gid, word: &str) -> bool {
+        self.names.as_deref().is_some_and(|n| n.is_absent(g, word))
     }
 
     /// Whether there is a name where this syntax would start with a keyword.
