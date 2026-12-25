@@ -84,14 +84,16 @@
 
 ## Pro\*COBOL：EXEC SQL VAR の長さフィールドのバイト順（T0445、2026-12-25）
 
-[sql.md](../using/input/sql.md) のために検索しました。VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドはマシンのバイト順です。それを持つ COMP の項目をプリコンパイラが変換するかどうかは書かれていません（点 USQ053）。
+[sql.md](../using/input/sql.md) のために検索しました。VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドはマシンのバイト順です。それを持つ COMP の項目をプリコンパイラが変換するかどうかは書かれていません（点 USQ053）。ほかの形のグループをどう扱うかも書かれていません（点 USQ054）。
 
 - **ローカルのマニュアル `reference/oracle/` で "Little Endian"、"byte-swapped"、MAKESYN、COMP-5、"length field" を検索。**
   - Programmer's Guide 19c、F.1.2（GUID-5EBBE48C）："MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"。F.1.1 と F.1.3（GUID-68A666E6、GUID-33EAECC5）は `MAKESYN "COMP-5" = "COMP"` でプログラムをビルドします。23 と 26 のガイドも同じで、Getting Started for Windows 10.2（2-2、2-3）も同じです。Programmer's Guide 10.2 にはこの付録がありません。
   - 19c、4.1.2.11（GUID-98DB158D）、4.1.2.12（GUID-E2CC1BD7）、4.1.2.19（GUID-967EC0BE）、4.1.2.22（GUID-2B8C56B9）と VAR（4-38、4-39）：2 または 4 バイトの長さフィールドで、VAR の長さはそれを含みません。LONG VARCHAR のグループの例は `05 UC-LEN PIC S9(9) COMP` です。長さフィールドのバイト順を示したものはありません。
   - 19c、4.1.2.8 INTEGER（GUID-282854D2）："The order of the bytes in a word is platform-dependent."
   - Getting Started for Windows 10.2、2-2：`COMP-5=yes` では "All COMP data items (if they are potential host variables) are converted to COMP-5"。それがどの項目かは以前に検索しましたが答えはありません（[上記](#procobol-comp5-format)）。
-- **どれにも書かれていないこと：** VAR のホスト変数の長さフィールドである COMP の項目をプリコンパイラが変換するかどうか。
+- **ほかの形のグループ（点 USQ054）。** 上のページと 10.2 の 4-35 は、VARCHAR のグループを長さフィールドとその後のテキストフィールドとして述べています。項目が一つ、三つ以上、または最初の項目が長さフィールドの大きさの 2 進項目でないグループを SQLLIB がどう扱うかは、どれにも書かれていません。
+- **ほかのプラットフォーム。** F.1.2 は Windows（Net Express）の付録にあります。10.2、19c、23、26 のガイドで "Endian"、"byte order"、Linux、Solaris を検索しました。Linux と Windows をリトルエンディアン、Solaris をビッグエンディアンと書くのは 23 の 4.14「Platform Endianness Support」だけで、それも PIC N についてだけです（オプション PICN_ENDIAN）。SQLLIB が Linux でも長さフィールドをマシンのバイト順で読むというのは、「machine format」からの推測です。
+- **どれにも書かれていないこと：** VAR のホスト変数の長さフィールドである COMP の項目をプリコンパイラが変換するかどうか。ほかの形のグループを SQLLIB がどう扱うか。
 
 <a id="openesql-odbc"></a>
 

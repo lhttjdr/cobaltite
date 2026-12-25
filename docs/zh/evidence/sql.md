@@ -84,14 +84,16 @@
 
 ## Pro\*COBOL：EXEC SQL VAR 长度字段的字节序（T0445，2026-12-25）
 
-为 [sql.md](../using/input/sql.md) 检索。VARCHAR、VARRAW、LONG VARCHAR 和 LONG VARRAW 的长度字段按机器的字节序；预编译器是否转换存放它的 COMP 项，没有说明（点 USQ053）。
+为 [sql.md](../using/input/sql.md) 检索。VARCHAR、VARRAW、LONG VARCHAR 和 LONG VARRAW 的长度字段按机器的字节序；预编译器是否转换存放它的 COMP 项，没有说明（点 USQ053）；它如何处理其他形状的组，也没有说明（点 USQ054）。
 
 - **本地手册 `reference/oracle/`，检索 "Little Endian"、"byte-swapped"、MAKESYN、COMP-5 和 "length field"。**
   - Programmer's Guide 19c，F.1.2（GUID-5EBBE48C）："MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"。F.1.1 和 F.1.3（GUID-68A666E6、GUID-33EAECC5）用 `MAKESYN "COMP-5" = "COMP"` 构建程序。23 和 26 的指南相同；Getting Started for Windows 10.2（2-2、2-3）也一样。Programmer's Guide 10.2 没有这个附录。
   - 19c，4.1.2.11（GUID-98DB158D）、4.1.2.12（GUID-E2CC1BD7）、4.1.2.19（GUID-967EC0BE）、4.1.2.22（GUID-2B8C56B9）和 VAR（4-38、4-39）：2 或 4 字节的长度字段，VAR 的长度不包括它；LONG VARCHAR 组的例子用 `05 UC-LEN PIC S9(9) COMP`。都没有给出长度字段的字节序。
   - 19c，4.1.2.8 INTEGER（GUID-282854D2）："The order of the bytes in a word is platform-dependent."
   - Getting Started for Windows 10.2，2-2：`COMP-5=yes` 时 "All COMP data items (if they are potential host variables) are converted to COMP-5"；哪些项算这种项，以前已检索过，没有答案（[上文](#procobol-comp5-format)）。
-- **都没有说明的：** 预编译器是否转换作为 VAR 宿主变量长度字段的 COMP 项。
+- **其他形状的组（点 USQ054）。** 上述各页以及 10.2 的 4-35 都把 VARCHAR 组描述为长度字段后跟文本字段；都没有说明 SQLLIB 如何处理只有一个项、有三个或更多项、或第一个项不是长度字段大小的二进制项的组。
+- **其他平台。** F.1.2 在 Windows（Net Express）的附录中。在 10.2、19c、23 和 26 的指南中检索 "Endian"、"byte order"、Linux 和 Solaris：只有 23 的 4.14 “Platform Endianness Support” 写了 Linux 和 Windows 是小端、Solaris 是大端，而且只针对 PIC N（选项 PICN_ENDIAN）。SQLLIB 在 Linux 上也按机器字节序读长度字段，是从 “machine format” 得出的推断。
+- **都没有说明的：** 预编译器是否转换作为 VAR 宿主变量长度字段的 COMP 项；SQLLIB 如何处理其他形状的组。
 
 <a id="openesql-odbc"></a>
 
