@@ -278,7 +278,9 @@ impl Oracle {
     /// Free 23.26.4 gives a longer value back cut to whole characters without an error, in every
     /// character set of NLS_LANG and of the database (T0535, `host_tables_and_national_binds_in_each_character_set_t0535`:
     /// 10922 characters U+30A2, 32766 bytes of UTF-8, came back as 10921, 32763 bytes; with NLS_LANG in
-    /// US7ASCII 16383 came back as 10922), while 16383 characters of ASCII come back whole and 16384 are
+    /// US7ASCII and no NLS_NCHAR 16383 came back as 10922, but with NLS_NCHAR in AL16UTF16, as run
+    /// connects for PIC N, 16383 came back as 10921 in AL32UTF8, US7ASCII, UTF8 and JA16SJIS,
+    /// `a_national_bind_cut_usq068_with_the_database_t0535`), while 16383 characters of ASCII come back whole and 16384 are
     /// ORA-06502. A cut value was within 4 bytes (the widest character of UTF-8) of the 32764 bytes of
     /// the bind (8191 x 4) or above them, so a value of fewer than `NATIONAL_BIND` - 3 bytes was not cut.
     fn national_given<'b>(&mut self, text: &Chars, binds: impl Iterator<Item = Option<&'b Bind>>) {

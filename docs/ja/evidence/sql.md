@@ -755,7 +755,8 @@ NLS_LANG がデータベース文字セットでないとき、ブロック内�
 - **実測**：ODPI-C を通して Oracle Database Free 23.26.4 で、AL32UTF8 と JA16SJIS のデータベース、NLS_LANG なし、US7ASCII、UTF8、JA16SJIS（`host_tables_and_national_binds_in_each_character_set_t0535`）：
   - VARCHAR2(8000) の PL/SQL 表の要素、文字セットが違うとき：NLS_LANG の 8000 文字にエラーなしに切られます。AL32UTF8 では、US7ASCII で 8001 バイト以上が 8000、UTF8 で 32767 が 24000、JA16SJIS で 16001 以上が 16000 になります。JA16SJIS では、AL32UTF8 で 32767 が 32000、US7ASCII で 8001 が 8000 になり、16001 は ORA-06502 です。
   - 同じ文字セット：切られません（AL32UTF8 で 32767 バイトは ORA-06502、JA16SJIS で 16001 バイトは ORA-06502）。
-  - 8191 文字の NVARCHAR2：どの文字セットでも ASCII の 16383 文字はそのまま、16384 文字は ORA-06502 です。U+30A2 の 10922 文字は、NLS_LANG なし、UTF8、JA16SJIS で 10921 文字（AL16UTF16 で 21842 バイト）で戻り、US7ASCII では 16383 文字が 10922 文字で戻ります。
+  - 8191 文字の NVARCHAR2：どの文字セットでも ASCII の 16383 文字はそのまま、16384 文字は ORA-06502 です。U+30A2 の 10922 文字は、NLS_LANG なし、UTF8、JA16SJIS で 10921 文字（AL16UTF16 で 21842 バイト）で戻り、US7ASCII では 16383 文字が 10922 文字で戻りましたが、この実測テストは NLS_NCHAR なしで接続します。
+  - run が PIC N のために接続するとおり NLS_NCHAR を AL16UTF16 にして、AL32UTF8 のデータベースで Oracle Database Free 23.26.4 で**実測**しました（`a_national_bind_cut_usq068_with_the_database_t0535`）。NLS_LANG が AL32UTF8、US7ASCII、UTF8、JA16SJIS のどれでも、U+30A2 の 16383 文字は 10921 文字（UTF-8 で 32763 バイト）で戻ります。32764 バイトに収まる文字までで、Java の切り方と同じです。
 
 <a id="procobol-browser-search-t0424"></a>
 

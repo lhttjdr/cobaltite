@@ -751,7 +751,8 @@ Elements of host tables of VARCHAR2 in a block are cut like a text where NLS_LAN
 - **Measured** on Oracle Database Free 23.26.4 through ODPI-C, at databases in AL32UTF8 and JA16SJIS, with NLS_LANG unset, US7ASCII, UTF8 and JA16SJIS (`host_tables_and_national_binds_in_each_character_set_t0535`):
   - An element of a PL/SQL table of VARCHAR2(8000), another set: cut to 8000 characters of NLS_LANG without an error. At AL32UTF8: 8001 or more bytes give 8000 in US7ASCII; 32767 give 24000 in UTF8; 16001 or more give 16000 in JA16SJIS. At JA16SJIS: 32767 give 32000 in AL32UTF8; 8001 give 8000 in US7ASCII, 16001 are ORA-06502.
   - The same set: no cut (32767 bytes ORA-06502 at AL32UTF8; 16001 bytes ORA-06502 at JA16SJIS).
-  - An NVARCHAR2 of 8191 characters: 16383 characters of ASCII whole, 16384 ORA-06502, in every set; 10922 characters U+30A2 come back as 10921 (21842 bytes of AL16UTF16) with NLS_LANG unset, UTF8 or JA16SJIS, and 16383 come back as 10922 with US7ASCII.
+  - An NVARCHAR2 of 8191 characters: 16383 characters of ASCII whole, 16384 ORA-06502, in every set; 10922 characters U+30A2 come back as 10921 (21842 bytes of AL16UTF16) with NLS_LANG unset, UTF8 or JA16SJIS. 16383 came back as 10922 with US7ASCII, but this measuring test connects without NLS_NCHAR.
+  - **Measured** as run connects for PIC N, with NLS_NCHAR in AL16UTF16, on Oracle Database Free 23.26.4 at a database in AL32UTF8 (`a_national_bind_cut_usq068_with_the_database_t0535`): 16383 characters U+30A2 come back as 10921 (32763 bytes of UTF-8) with NLS_LANG in AL32UTF8, US7ASCII, UTF8 and JA16SJIS, the whole characters within 32764 bytes, as Java cuts them.
 
 <a id="procobol-browser-search-t0424"></a>
 

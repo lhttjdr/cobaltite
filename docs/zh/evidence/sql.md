@@ -755,7 +755,8 @@ NLS_LANG 不是数据库字符集时，块中 VARCHAR2 宿主表的元素与文�
 - **实测**：经由 ODPI-C 在 Oracle Database Free 23.26.4 上，数据库为 AL32UTF8 和 JA16SJIS，NLS_LANG 不设、取 US7ASCII、UTF8 和 JA16SJIS（`host_tables_and_national_binds_in_each_character_set_t0535`）：
   - VARCHAR2(8000) 的 PL/SQL 表的元素，字符集不同时：无错截断为 NLS_LANG 的 8000 个字符。AL32UTF8 下：US7ASCII 时 8001 字节以上得到 8000；UTF8 时 32767 得到 24000；JA16SJIS 时 16001 以上得到 16000。JA16SJIS 下：AL32UTF8 时 32767 得到 32000；US7ASCII 时 8001 得到 8000，16001 为 ORA-06502。
   - 字符集相同：不截断（AL32UTF8 下 32767 字节为 ORA-06502；JA16SJIS 下 16001 字节为 ORA-06502）。
-  - 8191 个字符的 NVARCHAR2：所有字符集下 16383 个 ASCII 字符完整，16384 个为 ORA-06502；10922 个 U+30A2 在 NLS_LANG 不设、UTF8 或 JA16SJIS 时返回为 10921 个（AL16UTF16 的 21842 字节），US7ASCII 时 16383 个返回为 10922 个。
+  - 8191 个字符的 NVARCHAR2：所有字符集下 16383 个 ASCII 字符完整，16384 个为 ORA-06502；10922 个 U+30A2 在 NLS_LANG 不设、UTF8 或 JA16SJIS 时返回为 10921 个（AL16UTF16 的 21842 字节），US7ASCII 时 16383 个返回为 10922 个，但这个实测测试连接时没有 NLS_NCHAR。
+  - 按 run 为 PIC N 连接的方式，即 NLS_NCHAR 为 AL16UTF16，在 AL32UTF8 的数据库上于 Oracle Database Free 23.26.4 **实测**（`a_national_bind_cut_usq068_with_the_database_t0535`）：NLS_LANG 为 AL32UTF8、US7ASCII、UTF8 和 JA16SJIS 时，16383 个 U+30A2 都返回为 10921 个（UTF-8 的 32763 字节），即 32764 字节内的完整字符，与 Java 的截断相同。
 
 <a id="procobol-browser-search-t0424"></a>
 
