@@ -4347,6 +4347,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let (shown, chars) = match value {
             Value::Text(_) => (None, None),
             Value::Chars(c) => (Some(self.shown(c)), Some(c)),
+            Value::Bytes(b) => return self.fitted_bytes(s, h, b, is_table, from_block),
             _ => return Ok(None),
         };
         let t = match (value, &shown) {
@@ -4388,6 +4389,52 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(None);
         }
         let unit = if national { "characters" } else { "bytes" };
+        self.cut_refused(s, h, o, t, size, unit, is_table, from_block)?;
+        if let Some(c) = chars {
+            let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
+            let (n, _) = nls::fitting(set, &c.0, size);
+            return Ok(Some((Value::Chars(Chars(c.0[..n].to_vec())), length as i128)));
+        }
+        let cut: String = if national {
+            let mut n = 0;
+            t.chars().take_while(|c| {
+                n += c.len_utf16();
+                n <= size
+            }).collect()
+        } else if !as_it_is {
+            self.cut_text(t, size, &h.name)?.0
+        } else {
+            let end = (0..=size).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
+            t[..end].to_string()
+        };
+        Ok(Some((Value::Text(cut), length as i128)))
+    }
+
+    /// For Pro*COBOL, the bytes of a RAW which are more than its host variable of RAW, VARRAW, LONG
+    /// RAW or LONG VARRAW holds (a group of VARRAW or LONG VARRAW too), which gets them with no
+    /// conversion (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31): as many as fit, and how
+    /// many there are, which the indicator gets. "If a value is truncated when fetched into a host
+    /// variable, no error is generated", with a warning (10.2, 4-18; 7-4 for DBMS=V7 and V8), and the
+    /// indicator gets "the original length of the column value" (4-19), the same rules as for a text
+    /// (see [`Executing::fitted`]). Fewer bytes than a fixed RAW or LONG RAW are `set_external_host`'s.
+    fn fitted_bytes(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, b: &[u8], is_table: bool, from_block: bool) -> Done<Option<(Value, i128)>> {
+        let Some(o) = s.oracle else { return Ok(None) };
+        let Some(e) = h.external.as_ref().filter(|e| e.kind.is_raw()) else { return Ok(None) };
+        let size = match &h.value {
+            HostValue::Item(p) => self.m.size(p)?.saturating_sub(e.kind.varying().unwrap_or(0)),
+            HostValue::Varying { text, .. } => self.m.size(text)?,
+        };
+        if b.len() <= size {
+            return Ok(None);
+        }
+        self.cut_refused(s, h, o, &String::from_utf8_lossy(b), size, "bytes", is_table, from_block)?;
+        Ok(Some((Value::Bytes(b[..size].to_vec()), b.len() as i128)))
+    }
+
+    /// Where a value longer than its host variable of `size` (in `unit`) is refused instead of cut,
+    /// see [`Executing::fitted`]: `t` is how the messages show it.
+    #[allow(clippy::too_many_arguments)]
+    fn cut_refused(&self, s: &Sql<M::Place>, h: &Host<M::Place>, o: OracleOptions, t: &str, size: usize, unit: &str, is_table: bool, from_block: bool) -> Done<()> {
         // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's
         // Guide 26, 6.1.3.2 and 6.5.2; the same in those of 8.0.5, 10.2, 12.2 and 19). None of them
         // tells whether SQLWARN1 and SQLSTATE 01004 tell it then, as they do for a column.
@@ -4420,24 +4467,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 short(&s.text)
             ));
         }
-        if let Some(c) = chars {
-            let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
-            let (n, _) = nls::fitting(set, &c.0, size);
-            return Ok(Some((Value::Chars(Chars(c.0[..n].to_vec())), length as i128)));
-        }
-        let cut: String = if national {
-            let mut n = 0;
-            t.chars().take_while(|c| {
-                n += c.len_utf16();
-                n <= size
-            }).collect()
-        } else if !as_it_is {
-            self.cut_text(t, size, &h.name)?.0
-        } else {
-            let end = (0..=size).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
-            t[..end].to_string()
-        };
-        Ok(Some((Value::Text(cut), length as i128)))
+        Ok(())
     }
 
     /// Pro*COBOL with UNSAFE_NULL=NO, its default, stops at a NULL for a host variable without
@@ -4678,6 +4708,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let size = self.m.size(p)?;
             match value {
                 Value::Bytes(b) => {
+                    // Fewer bytes than a fixed RAW or LONG RAW holds: no page tells what the rest of it
+                    // gets (Pro*COBOL Programmer's Guide 10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19),
+                    // more than it holds are cut before (`fitted_bytes`).
+                    if b.len() < size && e.kind.is_raw() {
+                        let place = format!(
+                            "not supported: {} bytes of a RAW for {name}, which has {size} bytes of {}, as the Pro*COBOL Programmer's Guide \
+                             (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19) does not tell what the rest of it gets",
+                            b.len(),
+                            e.kind.name()
+                        );
+                        return wrong(refused_at(self.decide("USQ070"), place));
+                    }
                     if b.len() != size {
                         return wrong(format!("{name} has {size} bytes, not {}", b.len()));
                     }

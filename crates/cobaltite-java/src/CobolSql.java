@@ -9105,6 +9105,9 @@ final class CobolSql {
 
         /** `Executing::fitted`: for Pro*COBOL, a text longer than its host variable: as much as fits, and how long it is. */
         CobolDescription.Pair<CobolDescription.Value, Long> fitted(Sql s, Host h, CobolDescription.Value value, boolean isTable, boolean fromBlock) {
+            if (value.isBytes()) {
+                return fittedBytes(s, h, value.bytes, isTable, fromBlock);
+            }
             if (!value.isText() && !value.isChars()) {
                 return null;
             }
@@ -9141,22 +9144,7 @@ final class CobolSql {
                 return null;
             }
             String unit = national ? "characters" : "bytes";
-            // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's Guide 26, 6.1.3.2 and
-            // 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19); none tells whether SQLWARN1 and SQLSTATE 01004 tell it then.
-            if (fromBlock) {
-                throw wrong("not supported: the block gives " + debug(t) + " to " + h.name + ", which has " + size + " " + unit + ": the Pro*COBOL Programmer's Guide (26, 6.1.3.2 "
-                        + "and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, "
-                        + "but not whether SQLWARN and SQLSTATE 01004 tell it: " + shortly(s.text));
-            }
-            if (h.indicator == null && isTable && !o.dbms.equals("Native")) {
-                throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: with DBMS=V7 "
-                        + "or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4 that a truncation is no error, while that of 8.0.5 says on "
-                        + "10-6 that it stops a host table without an indicator table with ORA-01406: " + shortly(s.text));
-            }
-            if (h.indicator == null && o.dbms.equals("Native") && o.mode.equals("Oracle")) {
-                throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: the "
-                        + "Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: " + shortly(s.text));
-            }
+            cutRefused(s, h, o, t, size, unit, isTable, fromBlock);
             if (chars != null) {
                 return new CobolDescription.Pair<>(CobolDescription.Value.chars(Arrays.copyOf(chars, fitting(chars, size))), (long) length);
             }
@@ -9180,6 +9168,43 @@ final class CobolSql {
                 cut = prefixBytes(t, size);
             }
             return new CobolDescription.Pair<>(CobolDescription.Value.text(cut), (long) length);
+        }
+
+        /** `Executing::fitted_bytes`: for Pro*COBOL, the bytes of a RAW which are more than its host variable of RAW, VARRAW, LONG RAW
+         *  or LONG VARRAW holds (a group too): as many as fit, and how many there are, which the indicator gets (Pro*COBOL
+         *  Programmer's Guide 10.2, Table 4-9 on 4-31, 4-18, 4-19; 7-4 for DBMS=V7 and V8). */
+        CobolDescription.Pair<CobolDescription.Value, Long> fittedBytes(Sql s, Host h, byte[] b, boolean isTable, boolean fromBlock) {
+            OracleOptions o = s.oracle;
+            if (o == null || h.external == null || !h.external.kind.isRaw()) {
+                return null;
+            }
+            Integer prefix = h.external.kind.varying();
+            int size = h.value.isItem() ? Math.max(m.size(h.value.place()) - (prefix == null ? 0 : prefix), 0) : m.size(h.value.text);
+            if (b.length <= size) {
+                return null;
+            }
+            cutRefused(s, h, o, lossy(b), size, "bytes", isTable, fromBlock);
+            return new CobolDescription.Pair<>(CobolDescription.Value.bytes(Arrays.copyOf(b, size)), (long) b.length);
+        }
+
+        /** `Executing::cut_refused`: where a value longer than its host variable is refused instead of cut. */
+        void cutRefused(Sql s, Host h, OracleOptions o, String t, int size, String unit, boolean isTable, boolean fromBlock) {
+            // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's Guide 26, 6.1.3.2 and
+            // 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19); none tells whether SQLWARN1 and SQLSTATE 01004 tell it then.
+            if (fromBlock) {
+                throw wrong("not supported: the block gives " + debug(t) + " to " + h.name + ", which has " + size + " " + unit + ": the Pro*COBOL Programmer's Guide (26, 6.1.3.2 "
+                        + "and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, "
+                        + "but not whether SQLWARN and SQLSTATE 01004 tell it: " + shortly(s.text));
+            }
+            if (h.indicator == null && isTable && !o.dbms.equals("Native")) {
+                throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: with DBMS=V7 "
+                        + "or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4 that a truncation is no error, while that of 8.0.5 says on "
+                        + "10-6 that it stops a host table without an indicator table with ORA-01406: " + shortly(s.text));
+            }
+            if (h.indicator == null && o.dbms.equals("Native") && o.mode.equals("Oracle")) {
+                throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: the "
+                        + "Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: " + shortly(s.text));
+            }
         }
 
         /** `Executing::null_without_indicator`: Pro*COBOL stops at a NULL for a host variable without an indicator, with ORA-01405. */
@@ -9442,6 +9467,11 @@ final class CobolSql {
                 byte[] bytes = m.rawBytes(p);
                 int size = bytes.length;
                 if (value.isBytes()) {
+                    // Fewer bytes than a fixed RAW or LONG RAW holds: no page tells what the rest of it gets (`set_external_host`).
+                    if (value.bytes.length < size && e.kind.isRaw()) {
+                        throw wrong(refusedAt("USQ070", "not supported: " + value.bytes.length + " bytes of a RAW for " + name + ", which has " + size + " bytes of "
+                                + e.kind.written + ", as the Pro*COBOL Programmer's Guide (10.2, 4-6, Table 4-9 on 4-31, 4-18, 4-19) does not tell what the rest of it gets"));
+                    }
                     if (value.bytes.length != size) {
                         throw wrong(name + " has " + size + " bytes, not " + value.bytes.length);
                     }

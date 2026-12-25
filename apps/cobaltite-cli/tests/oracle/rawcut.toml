@@ -1,0 +1,22 @@
+format = 1
+# What Oracle Database Free gave to rawcut.cbl, as answers: a RAW of five bytes, which is cut for
+# the hosts of four with SQLWARN and the indicators 5 (T0518).
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_RAWCUT VALUES (HEXTORAW('4142434445'), HEXTORAW('4142434445'))"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT R, R, R, L INTO :VR:I1, :RG:I2, :RW:I3, :LG:I4 FROM CBL_RAWCUT"
+rows = [[{ hex = "4142434445" }, { hex = "4142434445" }, { hex = "4142434445" }, { hex = "4142434445" }]]
+
+[[sql]]
+statement = "UPDATE CBL_RAWCUT SET R = HEXTORAW('57585960')"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT R INTO :RW:I3 FROM CBL_RAWCUT"
+rows = [[{ hex = "57585960" }]]
