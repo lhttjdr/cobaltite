@@ -82,8 +82,7 @@
            PERFORM SHOW-CODE.
       * RELEASE ends that connection only.
            EXEC SQL AT DB1 COMMIT WORK RELEASE END-EXEC.
-           EXEC SQL AT DB1 SELECT COUNT(*) INTO :N FROM CBL_AT END-EXEC.
-           PERFORM SHOW-CODE.
+      * A statement at DB1 now is the point USQ067 (T0522).
            EXEC SQL SELECT COUNT(*) INTO :N FROM CBL_AT END-EXEC.
            PERFORM SHOW-CODE.
       * A runtime context has its own connections (12-7).

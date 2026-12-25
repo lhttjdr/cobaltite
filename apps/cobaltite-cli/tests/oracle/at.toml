@@ -27,7 +27,8 @@ rows = [[2]]
 statement = "SELECT COUNT(*) INTO :N FROM CBL_AT"
 rows = [[1]]
 
-# At DB1: before the COMMIT of the default connection, after it, and after its RELEASE.
+# At DB1: before the COMMIT of the default connection and after it (a statement after its RELEASE
+# is the point USQ067, T0522).
 [[sql]]
 statement = "AT DB1 SELECT COUNT(*) INTO :N FROM CBL_AT"
 rows = [[0]]
@@ -35,11 +36,6 @@ rows = [[0]]
 [[sql]]
 statement = "AT DB1 SELECT COUNT(*) INTO :N FROM CBL_AT"
 rows = [[1]]
-
-[[sql]]
-statement = "AT DB1 SELECT COUNT(*) INTO :N FROM CBL_AT"
-sqlcode = -1012
-message = "ORA-01012: not logged on"
 
 [[sql]]
 statement = "AT DB1 SELECT DATE '2026-12-19' INTO :D FROM DUAL"

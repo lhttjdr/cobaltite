@@ -7,8 +7,6 @@ DEFAULT 19-DEC-26
 C1             1
 SQLCODE    -1012
 ORA-01012: not logged on
-SQLCODE    -1012
-ORA-01012: not logged on
 SQLCODE        0
 CONTEXT        2
 DEFAULT        1
