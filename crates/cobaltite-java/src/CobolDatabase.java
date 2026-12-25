@@ -371,9 +371,6 @@ final class CobolDatabase {
 
         List<List<CobolDescription.Cell>> fetch(String cursor, int n, List<LocatorSlot> into) throws Failed;
 
-        /** `Database::select_lobs` */
-        List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed;
-
         /** `Database::lob`: a statement of LOBs. */
         LobDone lob(LobOp op) throws Failed;
 
@@ -925,6 +922,43 @@ final class CobolDatabase {
     }
 
     /**
+     * T0605: the refusal of the national bind variable `at` (from 1) whose value has `units` UTF-16 code units, more than the 16383 of
+     * the 32767 bytes of a VARCHAR2 in AL16UTF16. run sends it as an NVARCHAR2 (`Oracle::bound`), which Oracle Database Free 23.26.4
+     * refuses with ORA-01460 in a query or block and ORA-01461 in an INSERT, whether it shares the cursor or not; the JDBC driver sends
+     * the setNString as a LONG, whose INSERT into a LONG column gave a row on a first parse and ORA-01401 on a cursor which Oracle
+     * shared with a shorter value, and ORA-06502 in a block (`a_shared_cursor_with_binds_of_other_lengths_t0605` of cli tests/oracle.rs).
+     */
+    static String nationalOverUtf16(int at, int units) {
+        return "not supported in Java yet: the value of the national bind variable " + at + " has " + units + " UTF-16 code units, more than"
+                + " the 16383 of 32767 bytes of AL16UTF16, which run sends as an NVARCHAR2 that Oracle refuses (ORA-01460 or ORA-01461), while"
+                + " the JDBC driver sends it as a LONG, whose result depends on whether Oracle shares the cursor of the statement (T0605)";
+    }
+
+    /**
+     * T0605: the refusal of the CHARF bind variable `at` (from 1) of a block or CALL whose value has `bytes` bytes, more than the 32767
+     * of a VARCHAR2 of PL/SQL. run sends it as a LONG, of which PL/SQL gives the LENGTH, and ORA-22998 for the LENGTHB; the local
+     * VARCHAR2 of the block of Java (`wrapped`) would give ORA-06502 (`a_text_in_the_set_of_the_database_t0605` of cli tests/oracle.rs).
+     */
+    static String charfOverPlsql(int at, long bytes) {
+        return "not supported in Java yet: the value of the CHARF bind variable " + at + " of a block of PL/SQL or CALL has " + bytes + " bytes, more than"
+                + " the 32767 of a VARCHAR2 of PL/SQL, so that run sends it as a LONG, while Java has the text of a block in a local VARCHAR2 of at"
+                + " most 32767 bytes (T0605)";
+    }
+
+    /**
+     * T0605: the refusal of the text bind variable `at` (from 1) whose bind in run has at most 32767 bytes, but whose value has `bytes`
+     * bytes, more than those, in the character set `set` of the database, such as 10926 half-width Katakana of JA16SJIS, 32778 bytes of
+     * AL32UTF8. Oracle refuses the bind of run everywhere (ORA-01460 in a query or block, ORA-01461 in an INSERT), but takes that of
+     * the JDBC driver into a LONG or CLOB column, and a block of Java, which has the text in a local variable (`wrapped`), ends with
+     * ORA-06502 (`a_text_in_the_set_of_the_database_t0605` of cli tests/oracle.rs).
+     */
+    static String convertedOver(int at, long bytes, String set) {
+        return "not supported in Java yet: the value of the text bind variable " + at + " has " + bytes + " bytes in the character set of the"
+                + " database, " + set + ", more than 32767, for which Oracle refuses the bind of run (ORA-01460 or ORA-01461), while it takes that of the"
+                + " JDBC driver into a LONG or CLOB column and gives ORA-06502 for it in a block (T0605)";
+    }
+
+    /**
      * `text_bind` of interpreted.rs, where NLS_LANG `client` (null: AL32UTF8) is not the set `database`: the bytes which PL/SQL has for
      * a text bind variable of OCI, measured on Oracle Database Free 23.26.4 at a database in AL32UTF8 and in JA16SJIS; null for a
      * database in another set, which is not measured.
@@ -1109,10 +1143,14 @@ final class CobolDatabase {
 
         /**
          * `textType` for the text bind variable `k` (from 1) as `sized` has its bind (T0551): one of more bytes than that of `TEXT_BIND`
-         * characters has the bytes which PL/SQL has for it (`plsqlBytes`).
+         * characters has the bytes which PL/SQL has for it (`plsqlBytes`). A CHARF host variable of more bytes than that bind
+         * (`charfSized`), which run binds to a block as a CHAR of its bytes (`Oracle::bind_one`), has those which PL/SQL has for
+         * them, at most 32767, so that a CHARF of up to 32766 bytes goes into the block as through OCI instead of ORA-06502
+         * (measured on Oracle Database Free 23.26.4: `a_shared_cursor_with_binds_of_other_lengths_t0605` of cli tests/oracle.rs).
          */
         private String textType(int k) {
-            int client = k - 1 < sized.length ? sized[k - 1] : 0;
+            int charf = k - 1 < charfSized.length ? charfSized[k - 1] : 0;
+            int client = charf > clientBind(clientSet) ? Math.min(charf, DPI_MAX_BASIC_BUFFER_SIZE) : k - 1 < sized.length ? sized[k - 1] : 0;
             if (client <= clientBind(clientSet)) {
                 return textType();
             }
@@ -1154,7 +1192,9 @@ final class CobolDatabase {
          * than the `NATIONAL_BIND` bytes of UTF-8, which the JDBC driver sends as an NCLOB (INSERT ... LENGTH(:1) of 33000 characters:
          * ORA-01461 through OCI, a row by JDBC), and, in a block of PL/SQL or CALL (`plsql`), a text of more than 32767 bytes, which
          * Java has in a local VARCHAR2 of the wrapped block (`wrapped`), at most 32767 bytes (ORA-06502), while PL/SQL takes the LONG
-         * of OCI as it is.
+         * of OCI as it is. T0605: also a national text of more than 16383 UTF-16 code units (`nationalOverUtf16`), a CHARF of more than
+         * 32767 bytes in a block or CALL (`charfOverPlsql`), and a text which grows over 32767 bytes in the set of the database
+         * (`convertedOver`).
          */
         private void sendable(List<Bind> binds, boolean plsql) throws Failed {
             int widest = widest();
@@ -1168,17 +1208,48 @@ final class CobolDatabase {
                             + " bytes of UTF-8, more than the " + NATIONAL_BIND + " of an NVARCHAR2 of " + TEXT_BIND + " characters, so that run sends"
                             + " it as a LONG (T0551), which the JDBC driver sends as an NCLOB");
                 }
+                // More than the 32767 bytes of a VARCHAR2 in AL16UTF16 (T0605).
+                if (b.kind.equals("National") && 2L * b.value.length() > DPI_MAX_BASIC_BUFFER_SIZE) {
+                    throw Failed.refused(nationalOverUtf16(i + 1, b.value.length()));
+                }
                 long n = b.sent != null ? b.sent.length : bytesIn(b.value, clientSet, 1);
                 if (plsql && b.kind.equals("Text") && (long) textChars(n, widest) * widest > DPI_MAX_BASIC_BUFFER_SIZE) {
                     throw Failed.refused("not supported in Java yet: the value of the text bind variable " + (i + 1) + " of a block of PL/SQL or CALL has "
                             + n + " bytes, more than the " + DPI_MAX_BASIC_BUFFER_SIZE + " of a VARCHAR2 of PL/SQL, so that run sends it as a LONG"
                             + " (T0551), while Java has the text of a block in a local VARCHAR2 of at most 32767 bytes and binds that of a CALL as a VARCHAR2");
                 }
+                if (plsql && b.kind.equals("Char") && n > DPI_MAX_BASIC_BUFFER_SIZE) {
+                    throw Failed.refused(charfOverPlsql(i + 1, n));
+                }
+                if (isText(b.kind) && charsetsDiffer()) {
+                    // The bytes of the bind of run (`Oracle::bound`, `Oracle::bind_one`): more than 32767 go as a LONG, which SQL takes as
+                    // it takes that of the JDBC driver.
+                    long bind = b.kind.equals("Text") ? (long) textChars(n, widest) * widest : plsql ? n : n * widest;
+                    long there = bind > DPI_MAX_BASIC_BUFFER_SIZE ? 0 : bytesIn(b.value, charset(), 1);
+                    if (there > DPI_MAX_BASIC_BUFFER_SIZE) {
+                        throw Failed.refused(convertedOver(i + 1, there, charset()));
+                    }
+                }
             }
         }
 
         /** What `sizes` found for the bind variables of the statement now. */
         private int[] sized = new int[0];
+
+        /** The bytes of each CHARF bind variable (0 for others) of the statement now, for its local variable in a block (`textType(k)`). */
+        private int[] charfSized = new int[0];
+
+        /** `charfSized` of `binds` (null for one which is no scalar). */
+        private int[] charfSizes(List<Bind> binds) {
+            int[] s = new int[binds.size()];
+            for (int i = 0; i < s.length; i++) {
+                Bind b = binds.get(i);
+                if (b != null && b.kind.equals("Char") && b.value != null) {
+                    s[i] = (int) Math.min(b.sent != null ? b.sent.length : bytesIn(b.value, clientSet, 1), Integer.MAX_VALUE);
+                }
+            }
+            return s;
+        }
 
         /** The bytes of the bind of the client of the bind variable `i` (from 0) of the statement now (`sized`). */
         private int bindOf(int i) {
@@ -1654,6 +1725,7 @@ final class CobolDatabase {
             maybeCut = null;
             sendable(binds, isBlock(text) || isPlsql(text));
             sized = sizes(binds);
+            charfSized = charfSizes(binds);
             if (isBlock(text)) {
                 List<Bound> bounds = new ArrayList<>();
                 for (Bind b : binds) {
@@ -1718,6 +1790,7 @@ final class CobolDatabase {
             maybeCut = null;
             sendable(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList(), true);
             sized = sizes(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList());
+            charfSized = charfSizes(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList());
             Connection c = connection();
             // A block is wrapped (`wrapped`); CALL is as it is, each bind variable in and out.
             List<Slot> plan = new ArrayList<>();
@@ -2385,44 +2458,6 @@ final class CobolDatabase {
             }
             keepLobs(at, kept);
             return out;
-        }
-
-        @Override
-        public List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed {
-            Connection c = connection();
-            String at = current;
-            boolean[] bytes = bytesSent(List.of(binds));
-            try (PreparedStatement statement = c.prepareStatement(sentText(text, List.of(binds), bytes))) {
-                forRows(statement, List.of(), List.of(), null);
-                for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
-                }
-                List<List<CobolDescription.Cell>> out = new ArrayList<>();
-                List<LobKeep> kept = new ArrayList<>();
-                try (ResultSet rows = statement.executeQuery()) {
-                    ResultSetMetaData m = rows.getMetaData();
-                    while (out.size() < most && rows.next()) {
-                        List<CobolDescription.Cell> cells = new ArrayList<>();
-                        for (int i = 1; i <= into.size(); i++) {
-                            LocatorSlot slot = into.get(i - 1);
-                            if (slot == null) {
-                                cells.add(cell(rows, m, i, i, false));
-                            } else {
-                                Object lob = lobOf(rows, i, slot.kind());
-                                cells.add(lob == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text("")));
-                                if (out.isEmpty()) {
-                                    kept.add(new LobKeep(slot.handle(), slot.kind(), lob));
-                                }
-                            }
-                        }
-                        out.add(cells);
-                    }
-                }
-                keepLobs(at, kept);
-                return out;
-            } catch (SQLException e) {
-                throw failed(e);
-            }
         }
 
         /** Keeps the LOB, or its absence, for each handle of a row which the database gave on the connection `at`. */
@@ -5005,12 +5040,6 @@ final class CobolDatabase {
         public List<List<CobolDescription.Cell>> fetch(String cursor, int n, List<LocatorSlot> into) throws Failed {
             log("fetch", cursor, (long) n, slots(into));
             return inner.fetch(cursor, n, into);
-        }
-
-        @Override
-        public List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed {
-            log("select_lobs", text(text), binds(binds), slots(into), (long) most);
-            return inner.selectLobs(text, binds, into, most);
         }
 
         /** Bytes as hexadecimal, two digits for each, as Rust's `hex`. */

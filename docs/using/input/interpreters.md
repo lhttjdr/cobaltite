@@ -256,6 +256,31 @@ it goes to the answers of the description of the input; a statement without an a
         32767 bytes in a block or CALL (Java has it in a local VARCHAR2 of the block) and a PIC N of
         more than 32764 bytes of UTF-8 (JDBC sends an NCLOB) are refused as not supported in Java
         yet, before anything is sent, at the default level and with `unguaranteed`.
+      - The result of run does not depend on whether Oracle shares the cursor of a statement text run
+        before with other bind lengths (T0605). Measured on Oracle Database Free 23.26.4 with
+        dynamic SQL prepared once and executed with lengths up, down and on a fresh text each time,
+        in CHAR (PICX=CHARF), VARCHAR2 (PICX=VARCHAR2), PIC N and a VARCHAR in static SQL, with
+        NLS_LANG in US7ASCII, AL32UTF8 and JA16SJIS, around 2000, 4000, 8191, 16383 and 32767 bytes.
+        So do, with NLS_LANG in US7ASCII, static blocks (8191 to 32767 bytes) and INSERT (9000 to
+        40000 bytes; also into a CLOB, of a host table and with RETURNING). Java gives the same as run.
+      - Java refuses a PIC N of more than 16383 characters (more than 32767 bytes of AL16UTF16) as not
+        supported in Java yet, before the statement is sent, at the default level and with `unguaranteed`.
+        run sends it as an NVARCHAR2, which Oracle refuses (ORA-01460, ORA-01461). The JDBC driver
+        sends it as a LONG: an INSERT into a LONG column gave a row on a fresh cursor and ORA-01401 on
+        one shared with a shorter value.
+      - Java gives a CHARF of more bytes than the standard bind of a block the bytes PL/SQL has for
+        it, at most 32767, as run binds it as a CHAR of its bytes (T0605).
+      - Java also refuses as not supported in Java yet, before the statement is sent (T0605):
+        - a CHARF of more than 32767 bytes in a block or CALL. run sends it as a LONG: PL/SQL gives its
+          LENGTH, and ORA-22998 for its LENGTHB;
+        - a text which run binds in at most 32767 bytes, but which has more in the database character
+          set, such as 10923 half-width Katakana of JA16SJIS at AL32UTF8. Oracle refuses it in run
+          (ORA-01460, ORA-01461), but takes it from the JDBC driver into a LONG or CLOB column.
+      - At a database in JA16SJIS the JDBC driver needs orai18n.jar for a text of more than 16383
+        characters in a block, and fails with ORA-17056 without it. With it Java gives the same as run.
+      - Tests: `a_shared_cursor_with_binds_of_other_lengths_t0605` and
+        `a_text_in_the_set_of_the_database_t0605` (tests/oracle.rs; the second in one, two and
+        three byte characters at databases in AL32UTF8 and JA16SJIS).
       - Test: `a_text_bind_sized_to_its_value_guid_2a4c92cd` (tests/oracle.rs, measured on Oracle
         Database Free 23.26.4 with NLS_LANG in US7ASCII); `a_text_bind_is_sized_to_its_value_guid_2a4c92cd`
         (cobaltite-description) and the Java probe check the sizes.
