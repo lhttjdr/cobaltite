@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 21
 progress: 100
-state: merging
+state: merged
 updated: 2026-12-25 17:08
 commits: [bf22bc4ce, bd75d6182]
 worktree: ../koopa-rs-t0527-mf32-key-check
@@ -59,3 +59,4 @@ Commit bf22bc4ce in t0527-mf32-key-check (after T0527 93e3329a7).
 - 2026-12-25 17:09 pm: re-review PASS; ready-to-merge.
 - 2026-12-25 17:17 pm: in batch 267.
 - 2026-12-25 17:18 pm: batch 267 stopped before the test (registry conflicts with e14d504f4, about 45 min needed, box stops 17:47). Next box round, first thing.
+- 2026-12-25 18:38 pm: merged in batch 267 (main 1b7641b8d).

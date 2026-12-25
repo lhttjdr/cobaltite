@@ -7,7 +7,7 @@ size: S
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree:
 branch:
 depends: T0511
@@ -28,3 +28,4 @@ Split from T0511 (tasks/T0511-openesql-cursors-connections.md, Result/Open). Imp
 
 ## Notes for others
 - 2026-12-25 17:00 pm: from T0511 review (b): FETCH/CLOSE of a cursor opened at another connection runs on the cursor connection; no page says so. Cursor counterpart of USQ065: register a point (ask the PM for a code) or cite a page, with tests.
+- 2026-12-25 18:39 pm: dispatched after batch 267 (main 1b7641b8d), branch t0539-openesql-cursors. One agent: T0539, T0545, T0554 in order.

@@ -535,3 +535,22 @@ Retro: both needed one review return (T0503 registered a point before its search
 | T0485 | 3.5 | 78 | 0.37 |
 | T0473 | 2.5 | 51 | 0.34 |
 Retro: T0485 needed three review rounds (level 18 includes product 2.2U2: the briefs for MF grammar must say "check every product of the level, not only the level number"). T0473's one return was a false alarm by the reviewer, settled in 3 min. Oracle task-slot lock is now the bottleneck with 5 Pro*COBOL tasks testing at once.
+
+### Batch 267 (2026-12-25 18:37, main 1b7641b8d)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0511 | 3 | 35 | 0.19 | |
+| T0525 | 2.5 | 58 | 0.39 | |
+| T0518 | 1.5 | 62 | 0.69 | one review return (text into RAW) |
+| T0523 | 1.5 | 46 | 0.51 | one review return |
+| T0524 | 2 | 25 | 0.21 | |
+| T0527 | 1.5 | 20 | 0.22 | |
+| T0528 | 1.5 | 21 | 0.23 | |
+| T0521 | 1.5 | 11 | 0.12 | |
+| T0529 | 3 | 46 | 0.26 | one review return |
+| T0505 | 1.5 | 21 | 0.23 | two review returns (small) |
+| T0536 | 1 | 16 | 0.27 | |
+| T0538 | 2 | 29 | 0.24 | |
+
+Retro: the batch was deferred once (17:17) because 8 tips sat on a pre-266 main and the registry conflicts needed about 20 minutes of resolving, more than the time left in the round. Change: start a batch of registry-touching tips early in a round, never in its last 45 minutes. The median factor of the last 10 is about 0.24; review returns push it toward 0.5–0.7. The median |factor − 1| is about 0.76: estimates are still about 4× too high, so the raw guesses should be cut further (factor 0.25 for S/M Pro*COBOL and MF tasks).

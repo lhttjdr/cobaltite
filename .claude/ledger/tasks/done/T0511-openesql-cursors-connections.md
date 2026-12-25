@@ -7,7 +7,7 @@ size: M
 estimate_h: 3
 actual_min: 35
 progress: 100
-state: merging
+state: merged
 started: 2026-12-25 16:22
 updated: 2026-12-25 16:57
 finished: 2026-12-25 16:57
@@ -70,3 +70,4 @@ Open: WHERE CURRENT OF (psqlODBC needs an updatable cursor, i.e. the concurrency
 - 2026-12-25 17:00 pm: review PASS (d33a8e343); ready-to-merge (next batch). Follow-ups (a) -> T0545, (b) -> T0539 note.
 - 2026-12-25 17:17 pm: in batch 267.
 - 2026-12-25 17:18 pm: batch 267 stopped before the test (registry conflicts with e14d504f4, about 45 min needed, box stops 17:47). Next box round, first thing.
+- 2026-12-25 18:38 pm: merged in batch 267 (main 1b7641b8d).

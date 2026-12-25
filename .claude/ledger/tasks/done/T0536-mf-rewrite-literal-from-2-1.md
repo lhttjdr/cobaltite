@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 16
 progress: 100
-state: merging
+state: merged
 worktree: ../koopa-rs-t0536-mf-grammar-followups
 branch: t0536-mf-grammar-followups
 depends: T0485
@@ -41,3 +41,4 @@ REWRITE of a collection FROM a literal (… KEY) is accepted from level 16 (2.1)
 - 2026-12-25 17:18 pm: afe469a4f/d78273309 verified; review dispatched.
 - 2026-12-25 17:22 pm: review PASS; waits for T0505 (same branch).
 - 2026-12-25 17:35 pm: PASS; ready-to-merge (t0536-mf-grammar-followups b66ed7f79).
+- 2026-12-25 18:38 pm: merged in batch 267 (main 1b7641b8d).

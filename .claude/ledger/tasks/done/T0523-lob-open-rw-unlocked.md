@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 46
 progress: 100
-state: merging
+state: merged
 worktree: ../koopa-rs-t0523-lob-open-copy
 branch: t0523-lob-open-copy
 depends: T0508
@@ -51,3 +51,4 @@ Source: tasks/T0508-lob-readonly-unlocked-points.md (Result, follow-ups). Done: 
 - 2026-12-25 17:09 pm: re-review PASS; ready-to-merge.
 - 2026-12-25 17:17 pm: in batch 267.
 - 2026-12-25 17:18 pm: batch 267 stopped before the test (registry conflicts with e14d504f4, about 45 min needed, box stops 17:47). Next box round, first thing.
+- 2026-12-25 18:38 pm: merged in batch 267 (main 1b7641b8d).

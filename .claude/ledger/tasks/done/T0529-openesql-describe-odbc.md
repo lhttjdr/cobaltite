@@ -7,7 +7,7 @@ size: M
 estimate_h: 3
 actual_min: 46
 progress: 100
-state: merging
+state: merged
 commits: [47735711e, 4a7f3c5bf]
 finished: 2026-12-25 17:21
 worktree: ../koopa-rs-t0529-openesql-describe
@@ -53,3 +53,4 @@ Commit 47735711e on t0529-openesql-describe (after T0521 0d1ee020d). DESCRIBE an
 - 2026-12-25 17:06 pm: review 2 must-fix (COMP-5 SQLLEN p/s swap regression; DESCRIBEVARCHAR49/PICX place test). Sent back.
 - 2026-12-25 17:20 pm: 47735711e/4a7f3c5bf verified; re-review sent.
 - 2026-12-25 17:21 pm: re-review PASS; ready-to-merge (t0529-openesql-describe 4a7f3c5bf).
+- 2026-12-25 18:38 pm: merged in batch 267 (main 1b7641b8d).

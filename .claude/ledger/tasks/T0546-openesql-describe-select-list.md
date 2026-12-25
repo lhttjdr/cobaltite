@@ -7,7 +7,7 @@ size: S
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree:
 branch:
 depends: T0529
@@ -28,3 +28,4 @@ From T0529 (tasks/T0529-openesql-describe-odbc.md, Open): DESCRIBE SELECT LIST F
 
 ## Notes for others
 - 2026-12-25 17:21 pm: T0529 ready-to-merge; starts after it merges.
+- 2026-12-25 18:39 pm: dispatched after batch 267 (main 1b7641b8d), branch t0540-openesql-grammar. One agent: T0546, T0540. to_odbc.rs shared with t0539 (different functions: describe/dispatch only).

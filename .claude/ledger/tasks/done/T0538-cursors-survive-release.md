@@ -7,7 +7,7 @@ size: S
 estimate_h: 2
 actual_min: 29
 progress: 100
-state: merging
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0538-cursors-release
 branch: t0538-cursors-release
 commits: 3ef6549ea
@@ -46,3 +46,4 @@ From T0522 (tasks/T0522-statements-after-release.md, Open): after COMMIT/ROLLBAC
 - 2026-12-25 17:17 pm: dispatched, main e14d504f4. Code first.
 - 2026-12-25 17:43 pm: 3ef6549ea verified; review dispatched (question for reviewer: plain refusal vs registered point).
 - 2026-12-25 17:47 pm: review PASS; ready-to-merge (3ef6549ea). Follow-ups (a)-(c) -> T0552.
+- 2026-12-25 18:38 pm: merged in batch 267 (main 1b7641b8d).

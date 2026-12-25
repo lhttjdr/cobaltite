@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree:
 branch:
 depends: T0511
@@ -27,3 +27,4 @@ From the T0511 review (tasks/T0511-openesql-cursors-connections.md, Log 17:12, i
 ## Result
 
 ## Notes for others
+- 2026-12-25 18:39 pm: dispatched after batch 267 (main 1b7641b8d), branch t0539-openesql-cursors. One agent: T0539, T0545, T0554 in order.

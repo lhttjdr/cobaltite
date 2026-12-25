@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 21
 progress: 100
-state: merging
+state: merged
 worktree: ../koopa-rs-t0536-mf-grammar-followups
 branch: t0536-mf-grammar-followups
 depends: T0463
@@ -50,3 +50,4 @@ Both cases are settled by pages; no point registered. Call prototype: entries wi
 - 2026-12-25 17:33 pm: re-review must-fix (negative tests for ENTRY/PD USING/RETURNING of a type in an ordinary program). Sent back.
 - 2026-12-25 17:34 pm: b66ed7f79 verified; re-review sent.
 - 2026-12-25 17:35 pm: PASS; ready-to-merge (t0536-mf-grammar-followups b66ed7f79).
+- 2026-12-25 18:38 pm: merged in batch 267 (main 1b7641b8d).

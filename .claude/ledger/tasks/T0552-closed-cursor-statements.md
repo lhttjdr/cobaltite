@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree:
 branch:
 depends: T0538
@@ -49,3 +49,4 @@ Done means:
 
 ## Notes for others
 - 2026-12-25 17:47 pm: created from the T0538 review (made-up ORA-01001: misleading result, so high).
+- 2026-12-25 18:39 pm: dispatched after batch 267 (main 1b7641b8d), branch t0552-closed-cursor. USQ077 free for it.
