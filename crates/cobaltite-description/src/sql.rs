@@ -216,6 +216,10 @@ pub struct Session<P = ()> {
     /// How many transactions have ended, by their database: a locator of a LOB of a table is
     /// not for a later one (13-3).
     transactions: HashMap<Option<String>, u64>,
+    /// The databases whose transaction ran a statement which may have locked rows (`lob::cannot_lock`):
+    /// the database looks at the lock of the row of a LOB when the LOB is written, whichever statement
+    /// took it (`Executing::copied_into`, T0508).
+    locks_maybe: std::collections::HashSet<Option<String>>,
     last_handle: u64,
     /// What is of each runtime context of Pro*COBOL, while another one is used: each has its
     /// own connections, and so its own statements, cursors and descriptors (12-6).
@@ -284,6 +288,7 @@ impl<P> Default for Session<P> {
             last_rowids: HashMap::new(),
             variables: HashMap::new(),
             transactions: HashMap::new(),
+            locks_maybe: Default::default(),
             contexts: HashMap::new(),
             threads: false,
             executed: false,
@@ -2419,6 +2424,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // 10.2, E-56, E-57); nor does COMMIT FORCE, which "commits only the specified transaction
         // and does not affect your current transaction" (3-17, E-11). There a data definition
         // statement commits before and after itself, whether it fails or not (3-11, E-57).
+        // A statement which may have locked rows (T0508; `Executing::copied_into`).
+        if s.oracle.is_some() && !lob::cannot_lock(what) {
+            self.session.locks_maybe.insert(self.at.as_ref().map(|(_, name)| name.clone()));
+        }
         let definition = DEFINITIONS.iter().find(|&&d| s.oracle.is_some() && is(what, d));
         let ended_by = match () {
             _ if definition.is_some() => definition.copied(),
