@@ -1441,10 +1441,10 @@ mod tests {
         fn returning(&mut self, _: &Chars, _: &[database::Bind], _: &[Returning]) -> database::Answered<(u64, Vec<Vec<Option<Chars>>>)> {
             unreachable!("no SQL in these blocks")
         }
-        fn open(&mut self, _: &str, _: &Chars, _: &[database::Bind], _: bool, _: &[bool], _: &[bool]) -> database::Answered<()> {
+        fn open(&mut self, _: &str, _: &Chars, _: &[database::Bind], _: bool, _: &[bool], _: &[bool], _: &[bool]) -> database::Answered<()> {
             unreachable!("no SQL in these blocks")
         }
-        fn nationals(&mut self, _: &str, _: &[bool]) -> database::Answered<()> {
+        fn nationals(&mut self, _: &str, _: &[bool], _: &[bool]) -> database::Answered<()> {
             unreachable!("no SQL in these blocks")
         }
         fn describe(&mut self, _: &Chars) -> database::Answered<Vec<Described>> {
