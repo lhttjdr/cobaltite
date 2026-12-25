@@ -891,7 +891,7 @@ Enterprise Developer と Visual COBOL の 3.0 ～ 5.0 は一部の図の描き�
 
 - 読んだ目次：ED30 と ED40 の `tocView.html`、VC30 と VC40 の `tocViewVC.html`、ED50 と VC50 の `mf-toc.html`（いずれも `https://www.amc.rocketsoftware.co.jp/manuals/` 以下）。
 - ENTRY 書き方 1：Visual COBOL 3.0 と 4.0 は 5.0 の `HRLHLHPDF901IMG` を表示し、呼び名があります。Enterprise Developer 3.0 と 4.0 は呼び名のない `lrpdf901` を描きます。
-- READ：`HRLHLHPDFB02` は Visual COBOL では READ、Enterprise Developer 3.0 ～ 5.0 では RAISE です。Enterprise Developer 3.0 と 4.0 は READ を `HRLHLHPDFB03` に描きます（`lrpdfb06` ～ `lrpdfb10`）。
+- READ：`HRLHLHPDFB02` は Visual COBOL では READ、Enterprise Developer 3.0 ～ 5.0 では RAISE です。Enterprise Developer 3.0 と 4.0 は READ を `HRLHLHPDFB03` に描きます（`lrpdfb06` ～ `lrpdfb10`）。Visual COBOL 3.0 と 4.0 にも `HRLHLHPDFB03` があり、`lrpdfb06` ～ `lrpdfb10` を載せた READ のページです。
 - Enterprise Developer 5.0（Eclipse）：目次の READ の項目が古い RAISE のページにリンクしているため、READ は Visual Studio 2019 版にしかありません。このフォルダーは `lrpdfb17` と `lrpdf915` を提供しません（404）。Visual COBOL 5.0 は 4.0 と同じバイト列で提供します。
 - THREAD-LOCAL-STORAGE（`HRLHLHPDF304`）：2.1 ～ 4.0 は `lrpdf325` を表示し、5.0 の `HRLHLHPDF325IMG` と同じバイト列です。
 
