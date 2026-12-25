@@ -12,7 +12,7 @@ updated: 2026-12-25 19:14
 state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0539-openesql-cursors
 branch: t0539-openesql-cursors
-depends: T0539 T0541 T0543
+depends: T0539 T0541 T0543 T0512
 claims: crates/cobaltite-description sql/to_odbc.rs scroll option, docs/using/input/openesql.md
 ---
 

@@ -7,11 +7,11 @@ size: S
 estimate_h: 0.75
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0568-pad-messages
+branch: t0568-pad-messages
 depends: T0497
-claims: crates/cobaltite-plsql/src/functions.rs (LPAD/RPAD refusal text), crates/cobaltite-plsql/tests/cases*/
+claims: crates/cobaltite-plsql/src/functions.rs (LPAD/RPAD refusal text), crates/cobaltite-plsql/tests/cases*/, crates/cobaltite-description/src/sql/oracle.rs (LPAD/RPAD message match)
 ---
 
 ## Brief
@@ -20,6 +20,8 @@ From the T0497 review (tasks/T0497-plsql-lpad-display-length.md, reviewer line):
 
 ## Time
 
+- 2026-12-25 22:07 → (open) procobol-engineer
+
 ## Log
 
 - 2026-12-25 pm: created from the T0497 review.
@@ -27,3 +29,4 @@ From the T0497 review (tasks/T0497-plsql-lpad-display-length.md, reviewer line):
 ## Result
 
 ## Notes for others
+- 2026-12-25 22:07 pm: dispatched, worktree ../koopa-rs-t0568-pad-messages from origin/main.
