@@ -90,11 +90,10 @@ fn cobsql_short_names() {
     for text in ["P(cobsql) CSQLT=ORACLE8 END-C ENDP", "P(cobsql) COBSQLTYPE=ORACLE8 END-C ENDP"] {
         assert_eq!(taken(text), Cobsql::default(), "{text}");
     }
-    for text in ["CST", "NOCST", "DEB", "NODEB", "DIS", "NODIS", "NOCSP"] {
+    // CSP is CSTOP (see cobsql_cstop).
+    for text in ["CST", "NOCST", "DEB", "NODEB", "DIS", "NODIS", "CSP", "NOCSP"] {
         assert_eq!(taken(&format!("P(cobsql) {text} END-C ENDP")), Cobsql::default(), "{text}");
     }
-    // CSP is CSTOP, which is refused (see cobsql_cstop).
-    assert_eq!(set("P(cobsql) CSP END-C ENDP").0.len(), 1);
 }
 
 /// A COBSQLTYPE which is not SYBASE or INFORMIX-NEW makes COBSQL use Oracle: ORACLE and ORACLE8 both set
@@ -226,16 +225,18 @@ fn cobsql_options_which_do_nothing() {
 }
 
 /// CSTOP "forces COBSQL to load the stop run module that performs a rollback if the application terminates
-/// abnormally"; `[NO]{CSTOP|CSP}`, default NOCSTOP (kzt1742952534548). Refused until each way of running a
-/// program is shown to roll back then.
+/// abnormally"; `[NO]{CSTOP|CSP}`, default NOCSTOP (kzt1742952534548). Taken, and it changes nothing: every way of
+/// running a program rolls back what it did not commit when it ends abnormally, as Oracle does (Pro*COBOL
+/// Developer's Guide 26, 3.5, 3.9), which `cstop_abnormal_end_rolls_back_kzt1742952534548` of cobaltite-cli
+/// tests/oracle.rs shows with the database for `run`, compiled and Java. The page has no form with a value.
 #[test]
 fn cobsql_cstop() {
-    for option in ["CSTOP", "CSP", "cstop"] {
-        let (out, _) = set(&format!("P(cobsql) {option} END-C ENDP"));
-        assert!(out.len() == 1 && out[0].contains("rollback") && out[0].contains("kzt1742952534548"), "{option}: {out:?}");
-    }
-    for option in ["NOCSTOP", "NOCSP"] {
+    for option in ["CSTOP", "CSP", "cstop", "NOCSTOP", "NOCSP", "nocsp"] {
         assert_eq!(taken(&format!("P(cobsql) {option} END-C ENDP")), Cobsql::default(), "{option}");
+    }
+    for option in ["CSTOP=YES", "CSTOP(1)", "NOCSP=NO"] {
+        let (out, _) = set(&format!("P(cobsql) {option} END-C ENDP"));
+        assert!(out.len() == 1 && out[0].contains("vso1742952352784"), "{option}: {out:?}");
     }
 }
 

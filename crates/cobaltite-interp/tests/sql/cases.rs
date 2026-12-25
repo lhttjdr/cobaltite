@@ -6995,6 +6995,32 @@ fn cobsql_end_of_fetch() {
     assert_eq!(cobsql.0, "ABC  /+0000000000\n+0000000100\n");
 }
 
+/// CSTOP of COBSQL, the stop run module "that performs a rollback if the application terminates abnormally"
+/// (kzt1742952534548), and its short name CSP, change nothing with the description of the input, which keeps nothing
+/// of a run after it: a program which ends at a statement the description has no answer for ends as without CSTOP
+/// and without the directive. With the database every way of running it rolls back (Pro*COBOL Developer's Guide 26,
+/// 3.5, 3.9; cobaltite-cli tests/oracle.rs `cstop_abnormal_end_rolls_back_kzt1742952534548`).
+#[test]
+fn cobsql_cstop_kzt1742952534548() {
+    let lines = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{}\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'.\n    EXEC SQL INSERT INTO T1 (A) VALUES (1) END-EXEC.\n    DISPLAY 'AFTER'.\n    STOP RUN.", SQLCA.replace("\n    ", "\n"));
+    let fixed: String = lines.lines().flat_map(|l| l.split(". ")).map(|part| format!("       {}.\n", part.trim_end().trim_end_matches('.'))).collect();
+    let model = |source: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let mut rules = (*cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus)).clone();
+        rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+        cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.into(), pro_cobol: true, ..cobaltite_semantics::Options::of(cobaltite_semantics::Dialect::MicroFocus) })
+    };
+    let toml = description("");
+    let plain = ran(&[model(&fixed)], true, Some(&toml));
+    assert_eq!((plain.0.as_str(), &plain.1), ("BEFORE\n", &Err("the description of the input has no answer for INSERT INTO T1 (A) VALUES (1)".to_string())));
+    for option in ["CSTOP", "CSP", "NOCSTOP"] {
+        let cobsql = ran(&[model(&format!("      $SET P(cobsql) {option} END-C ENDP\n{fixed}"))], true, Some(&toml));
+        assert_eq!((cobsql.0.as_str(), &cobsql.1), (plain.0.as_str(), &plain.1), "{option}");
+    }
+}
+
 /// EXEC SQL hands its input host variables to the database: "You use input host variables to pass
 /// data to the database. You use output host variables to pass data and status information from the
 /// database to your program" (Pro*COBOL Programmer's Guide 10.2, 2-5). So an input host variable

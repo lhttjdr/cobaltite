@@ -125,12 +125,13 @@ pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> V
             // [NO]MAKESYN, [NO]KEEPCOMP: what they do to COMP items is taken where the program is checked.
             ("MAKESYN", _, false) => cobsql.makesyn = Some(!no),
             ("KEEPCOMP", _, false) => cobsql.keepcomp = !no,
-            // [NO]{CSTOP|CSP}, default NOCSTOP (kzt1742952534548).
-            ("CSTOP" | "CSP", true, false) => {}
-            ("CSTOP" | "CSP", false, false) => out.push(refused(
-                &what,
-                "the rollback when the program ends abnormally (kzt1742952534548), as it is not yet shown that each way of running it (Rust with ODPI-C, Java with JDBC, the description) rolls back then; Oracle rolls back the transaction of a failed program (Pro*COBOL 26ai, 3.5), but that is not the same test",
-            )),
+            // [NO]{CSTOP|CSP}, default NOCSTOP (kzt1742952534548): the stop run module "that performs a rollback if the
+            // application terminates abnormally". Nothing to do here: every way of running a program already ends with
+            // what it did not commit rolled back, as Oracle does for a program which "terminates unusually" (Pro*COBOL
+            // Developer's Guide 26, 3.5, 3.6, 3.9). `run` and compiled programs (ODPI-C) and Java (JDBC) never commit
+            // at the end, and the description keeps nothing after the run. Tests `cobsql_cstop` and
+            // `cstop_abnormal_end_rolls_back_kzt1742952534548` (cobaltite-cli tests/oracle.rs).
+            ("CSTOP" | "CSP", _, false) => {}
             // Only how COBSQL and the precompiler are run, what they show and keep, and how the program is linked:
             // CSTART (ozg1742952534466), DEBUGFILE (vcn1742952534646), DISPLAY (jpd1742952534727), HSFTRACE and
             // its alias SMFTRACE (tql1742952534905), SQLBGP (oxs1742952535268), STOPCHK (tjc1742952535447),
