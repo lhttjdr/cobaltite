@@ -18,7 +18,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let text = short(&s.text);
         let refuse = |why: &str| wrong(format!("not supported with a database yet: {why}: {text}"));
         if self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) {
-            return self.from_odbc(s, &texts_of(values));
+            return self.from_odbc(s, other, &texts_of(values));
         }
         // Oracle through ODBC is not in scope: Oracle has Pro*COBOL (input.md, "A database through ODBC").
         if s.open_esql.is_some() {

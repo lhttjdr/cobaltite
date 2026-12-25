@@ -8155,7 +8155,7 @@ fn a_failed_run_rolls_back_through_odbc_ibk1742952485065() {
         SQL{DROP TABLE IF EXISTS CBL_ODBC_H} SQL{CREATE TABLE CBL_ODBC_H (K INTEGER)} SQL{COMMIT} SQL{CONNECT RESET}.";
     assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
     let failing = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{INSERT INTO CBL_ODBC_H VALUES (1)} DISPLAY SQLCODE.
-        SQL{PREPARE S1 FROM 'SELECT 1'}.";
+        SQL{SYNCPOINT}.";
     let (out, result) = odbc_outcome(&toml, failing, &c);
     assert_eq!(out, "+0000000000\n");
     assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: this statement"), "{result:?}");
@@ -8274,7 +8274,11 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{DECLARE C8 SCROLL CURSOR FOR SELECT 1} SQL{OPEN C8}.", "a scrollable cursor"),
         ("SQL{DECLARE C9 CURSOR FOR (SELECT 1)} SQL{OPEN C9}.", "a cursor of other than a query"),
         ("SQL{DECLARE C10 SCROLL CURSOR FOR SELECT 1} SQL{FETCH FIRST C10 INTO :N}.", "FETCH other than FETCH NEXT of one row"),
-        ("SQL{PREPARE S1 FROM 'SELECT 1'}.", "this statement"),
+        ("SQL{SYNCPOINT}.", "this statement"),
+        ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
+        ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
+        ("SQL{EXECUTE IMMEDIATE '/* nothing */'}.", "EXECUTE IMMEDIATE of a text without a statement"),
+        ("SQL{EXECUTE IMMEDIATE 'DELETE FROM T WHERE CURRENT OF C1'}.", "WHERE CURRENT OF"),
         ("SQL{SELECT CAST('ab' AS BYTEA) INTO :NAME}.", "a binary column"),
         ("SQL{SELECT CAST('NaN' AS NUMERIC) INTO :N}.", "the number NaN which the driver gave"),
     ] {
@@ -8294,6 +8298,184 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
     assert!(failed.contains(&format!("{yet}NULL for ")) && failed.contains("which has no indicator, as what OpenESQL gives then is not done yet"), "{failed}");
     let more = format!("{connect}SQL{{SELECT V INTO :NAME FROM (VALUES ('ab'), ('abcdefgh')) AS X(V)}} DISPLAY SQLCODE NAME.");
     assert_eq!(with_sql_directive("SQL", &toml, &more), ("+0000000001ab   \n".into(), Ok(0)));
+}
+
+/// Dynamic SQL through ODBC (input.md, "What runs through ODBC"): PREPARE is SQLPrepare of the text
+/// of a host variable, EXECUTE replaces its parameter markers by the host variables of USING
+/// (PREPARE, jmt1742952515913, and EXECUTE, xhp1742952515067, of Visual COBOL 12.0; HRDBRHESQL0M,
+/// HRDBRHESQL0G of 11.0), with SQLERRD(3) as for the statement written in the program; EXECUTE
+/// IMMEDIATE executes a text without parameters, and a cursor of a prepared query is opened with the
+/// host variables of USING (OPEN, xth1742952515813). A result set of EXECUTE IMMEDIATE which gives a
+/// row is discarded with SQLCODE +1, one of no row is 0 (ezh1742952515167); an empty text is -19957,
+/// "Statement text not found or empty" (hqm1742952528237). An error of the driver is -10000. After
+/// CONNECT RESET of its connection a statement is no longer prepared.
+#[test]
+fn dynamic_sql_through_odbc_jmt1742952515913() {
+    let Some(c) = odbc_connection("dynamic_sql_through_odbc_jmt1742952515913") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP TABLE IF EXISTS CBL_ODBC_K} SQL{CREATE TABLE CBL_ODBC_K (K INTEGER, NAME VARCHAR(5))} SQL{COMMIT}
+        MOVE 'INSERT INTO CBL_ODBC_K VALUES (?, ?)' TO Q.
+        SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.
+        MOVE 1 TO N. MOVE 'A1' TO NAME. SQL{EXECUTE S1 USING :N, :NAME} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 2 TO N. MOVE 'A2' TO NAME. SQL{EXECUTE S1 USING :N, :NAME} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 'UPDATE CBL_ODBC_K SET NAME = ''B2'' WHERE K = 2' TO Q.
+        SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 'DELETE FROM CBL_ODBC_K WHERE K = 9' TO Q.
+        SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 'SELECT K, NAME FROM CBL_ODBC_K WHERE K >= ? ORDER BY K' TO Q.
+        SQL{PREPARE S2 FROM :Q}
+        SQL{DECLARE C1 CURSOR FOR S2}
+        MOVE 1 TO I. SQL{OPEN C1 USING :I} DISPLAY SQLCODE.
+        PERFORM UNTIL SQLCODE NOT = 0 SQL{FETCH C1 INTO :N, :NAME} IF SQLCODE = 0 DISPLAY N ' ' NAME END-IF END-PERFORM.
+        DISPLAY SQLCODE.
+        SQL{CLOSE C1}
+        SQL{COMMIT}
+        MOVE 'SELECT K FROM CBL_ODBC_K' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.
+        MOVE 'SELECT K FROM CBL_ODBC_K WHERE K = 9' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.
+        MOVE SPACES TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.
+        SQL{PREPARE S3 FROM :Q} DISPLAY SQLCODE.
+        MOVE 'DELETE FROM CBL_ODBC_NO_SUCH_TABLE' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.
+        SQL{ROLLBACK}
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_K WHERE NAME = 'B2'} DISPLAY N.
+        SQL{DROP TABLE CBL_ODBC_K} SQL{COMMIT} SQL{CONNECT RESET}.";
+    let expected = "+0000000000\n+0000000000 +0000000001\n+0000000000 +0000000001\n+0000000000 +0000000001\n+0000000100 +0000000000\n\
+        +0000000000\n+0001 A1   \n+0002 B2   \n+0000000100\n+0000000001\n+0000000000\n-0000019957\n-0000019957\n-0000010000\n+0001\n";
+    assert_eq!(odbc_outcome(&toml, procedure, &c), (expected.into(), Ok(0)));
+    // The statements prepared at a connection go with it.
+    let reset = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        MOVE 'CREATE TABLE CBL_ODBC_M (K INTEGER)' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.
+        SQL{CONNECT RESET} SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{EXECUTE S1}.";
+    let (out, result) = odbc_outcome(&toml, reset, &c);
+    assert_eq!(out, "+0000000000\n");
+    assert!(result.as_ref().unwrap_err().contains("the statement S1 is not prepared"), "{result:?}");
+    // SQLSTATE after +1 of discarded rows, which the page does not give (ezh1742952515167): refused
+    // before the driver executes a statement which returns a result set, so that nothing of it is
+    // done. Here with AUTOCOMMIT, which would commit the row of INSERT ... RETURNING at once; and
+    // with TESTSQLSTATE, where WHENEVER goes by SQLSTATE (GUID-299C4668); and for EXECUTE at
+    // USQ063=unguaranteed.
+    let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP TABLE IF EXISTS CBL_ODBC_I} SQL{CREATE TABLE CBL_ODBC_I (K INTEGER)} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
+    let refused = "not supported: SQLSTATE after a dynamic statement which returns a result set, whose rows are discarded with SQLCODE +1 when there are any, for which the page gives no SQLSTATE (ezh1742952515167";
+    let immediate = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'INSERT INTO CBL_ODBC_I VALUES (1) RETURNING K' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLSTATE.";
+    let (out, result) = with_sql_directive("SQL(AUTOCOMMIT)", &toml, immediate);
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains(refused), "{result:?}");
+    let tested = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'INSERT INTO CBL_ODBC_I VALUES (2) RETURNING K' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.";
+    let (out, result) = with_sql_directive("SQL(AUTOCOMMIT TESTSQLSTATE)", &toml, tested);
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains(refused), "{result:?}");
+    let execute = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'INSERT INTO CBL_ODBC_I VALUES (3) RETURNING K' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1} DISPLAY SQLSTATE.";
+    let (out, result) = with_unspecified("USQ063=unguaranteed", || with_sql_directive("SQL(AUTOCOMMIT)", &toml, execute));
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains(refused), "{result:?}");
+    // Nothing was written; without SQLSTATE the row is inserted and the code is +1.
+    let count = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_I} DISPLAY N.
+        MOVE 'INSERT INTO CBL_ODBC_I VALUES (4) RETURNING K' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_I} DISPLAY N.
+        SQL{DROP TABLE CBL_ODBC_I} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n+0000000001\n+0001\n".into(), Ok(0)));
+    // DESCRIBE, PREPARE INTO and USING DESCRIPTOR need an SQLDA, which is not done through ODBC yet.
+    let sqlda = |statement: &str| format!("SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} MOVE 'SELECT 1' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 1 TO SQLN. {statement}");
+    for statement in [
+        "SQL{DESCRIBE S1 INTO SQLDA}.",
+        "SQL{EXECUTE S1 USING DESCRIPTOR SQLDA}.",
+        "SQL{PREPARE S2 INTO SQLDA FROM :Q}.",
+        "SQL{DECLARE C2 CURSOR FOR S1} SQL{OPEN C2} SQL{FETCH C2 USING DESCRIPTOR SQLDA}.",
+    ] {
+        let (_, result) = odbc_outcome(&toml, &sqlda(statement), &c);
+        assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: an SQLDA: "), "{statement}: {result:?}");
+    }
+}
+
+/// USQ063: EXECUTE of a prepared statement which returns a result set, which the pages say cannot
+/// be executed so, and not what happens then (EXECUTE, xhp1742952515067, and PREPARE,
+/// jmt1742952515913, of Visual COBOL 12.0). Refused by default before the driver executes it; at
+/// `unguaranteed` the result set is discarded as by EXECUTE IMMEDIATE, +1 when it gave a row
+/// (ezh1742952515167), with the warning.
+#[test]
+fn execute_of_a_query_through_odbc_usq063() {
+    let Some(c) = odbc_connection("execute_of_a_query_through_odbc_usq063") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        MOVE 'SELECT 1 WHERE 1 = ?' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.
+        MOVE 1 TO N. SQL{EXECUTE S1 USING :N} DISPLAY SQLCODE.
+        MOVE 2 TO N. SQL{EXECUTE S1 USING :N} DISPLAY SQLCODE.
+        SQL{CONNECT RESET}.";
+    cobaltite_rules::unspecified::take_reached();
+    let (out, result) = odbc_outcome(&toml, procedure, &c);
+    assert_eq!(out, "+0000000000\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: EXECUTE of the prepared statement S1, which returns a result set of 1 columns, as the pages say that only statements which do not return results can be executed so (xhp1742952515067"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ063", None)), "{failed}");
+    let (out, result) = with_unspecified("USQ063=unguaranteed", || odbc_outcome(&toml, procedure, &c));
+    assert_eq!((out.as_str(), result), ("+0000000000\n+0000000001\n+0000000000\n", Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ063"]);
+}
+
+/// USQ064: dynamic SQL with what the pages say it cannot have, and not what happens then (PREPARE,
+/// jmt1742952515913; EXECUTE IMMEDIATE, ezh1742952515167; EXECUTE, xhp1742952515067; OPEN,
+/// xth1742952515813, of Visual COBOL 12.0): a host variable, SELECT INTO or a comment in the text of
+/// PREPARE, a parameter marker in that of EXECUTE IMMEDIATE, and USING with other than one host
+/// variable for each parameter marker. Refused by default before the driver is asked; at
+/// `unguaranteed` the text and the host variables go to the driver as they are, with the warning, and
+/// the program gets what psqlODBC answers: an error (-10000) for a host variable, a parameter
+/// marker of EXECUTE IMMEDIATE and too few host variables; one more is not used.
+#[test]
+fn dynamic_sql_through_odbc_usq064() {
+    let Some(c) = odbc_connection("dynamic_sql_through_odbc_usq064") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} ";
+    let page = "and no page says what happens then: ";
+    for (procedure, fragment, unguaranteed) in [
+        ("MOVE 'SELECT 1 WHERE 1 = :N' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.", "PREPARE of a text with a host variable, as the text of PREPARE \"cannot contain host variables or comments\"", "-0000010000\n"),
+        ("MOVE 'SELECT 1 INTO CBL_ODBC_L' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.", "PREPARE of a text with SELECT INTO", "+0000000000\n"),
+        ("MOVE 'SELECT 1 -- one' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.", "PREPARE of a text with a comment", "+0000000000\n"),
+        ("MOVE 'DELETE FROM CBL_ODBC_L WHERE K = ?' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.", "EXECUTE IMMEDIATE of a text with a parameter marker, as EXECUTE IMMEDIATE \"cannot contain input parameter markers or host variables\"", "-0000010000\n"),
+        ("MOVE 'SELECT 1 WHERE 1 = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1} DISPLAY SQLCODE.", "OPEN with 0 host variables in USING for a prepared statement with 1 parameter markers", "-0000010000\n"),
+        ("SQL{CREATE TEMPORARY TABLE CBL_ODBC_L (K INTEGER)} MOVE 'DELETE FROM CBL_ODBC_L WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} MOVE 1 TO N. SQL{EXECUTE S1 USING :N, :I} DISPLAY SQLCODE.", "EXECUTE with 2 host variables in USING for a prepared statement with 1 parameter markers", "+0000000100\n"),
+    ] {
+        let procedure = format!("{connect}{procedure} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+        let (out, result) = odbc_outcome(&toml, &procedure, &c);
+        assert_eq!(out, "", "{procedure}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(&format!("not supported: {fragment}")) && failed.contains(page), "{procedure}: {failed}");
+        assert!(failed.contains(&unspecified_text("USQ064", None)), "{failed}");
+        let (out, result) = with_unspecified("USQ064=unguaranteed", || odbc_outcome(&toml, &procedure, &c));
+        assert_eq!((out.as_str(), result), (unguaranteed, Ok(0)), "{procedure}");
+    }
+}
+
+/// USQ065: EXECUTE, and OPEN of a cursor of a prepared statement, while the current connection is
+/// another than the one where PREPARE prepared it: no page says at which of the two it runs
+/// (PREPARE jmt1742952515913, EXECUTE xhp1742952515067, OPEN xth1742952515813 of Visual COBOL 12.0;
+/// DECLARE CURSOR HRDBRHESQL08, SET CONNECTION HRDBRHESQL0W of 11.0). Refused at every level, as no
+/// value is recorded, before the driver is asked; at the connection of PREPARE both run.
+#[test]
+fn prepared_at_another_connection_through_odbc_usq065() {
+    let Some(c) = odbc_connection("prepared_at_another_connection_through_odbc_usq065") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let prepare = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        MOVE 'SELECT 1' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1}
+        MOVE 'CREATE TEMPORARY TABLE CBL_ODBC_J (K INTEGER)' TO Q. SQL{PREPARE S2 FROM :Q} DISPLAY SQLCODE.";
+    for (then, verb) in [("SQL{OPEN C1}", "OPEN of the statement S1"), ("SQL{EXECUTE S2}", "EXECUTE of the statement S2")] {
+        let procedure = format!("{prepare} SQL{{CONNECT USING :CS AS C2}} {then} DISPLAY SQLCODE.");
+        let place = format!("not supported: {verb}, which was prepared at the connection DEFAULT, while the current connection is C2, as no page says at which of the two it runs (PREPARE jmt1742952515913");
+        for level in [None, Some("USQ065=unguaranteed")] {
+            let (out, result) = match level {
+                None => odbc_outcome(&toml, &procedure, &c),
+                Some(l) => with_unspecified(l, || odbc_outcome(&toml, &procedure, &c)),
+            };
+            assert_eq!(out, "+0000000000\n", "{procedure}");
+            let failed = result.unwrap_err();
+            assert!(failed.contains(&place), "{failed}");
+            assert!(failed.contains(&unspecified_text("USQ065", level)), "{failed}");
+        }
+    }
+    let here = format!("{prepare} SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{EXECUTE S2}} DISPLAY SQLCODE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_outcome(&toml, &here, &c), ("+0000000000\n+0000000000\n+0000000000\n".into(), Ok(0)));
 }
 
 /// A program with PREPROCESS(cobsql) of Micro Focus and no binary item runs as one of Pro*COBOL with the options

@@ -685,6 +685,22 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **`USQ059`，T0509 检索（2026-12-25）**：-19701 的两个文本（"NULL connection name" 或 "Connection name not found"）和 -19702 的两个文本（"Connection name not found" 或 "Attempt to close non-existent connection"）什么时候出现哪一个。各版本都用 "or" 并列两者，没有其他页面提到它们。
   - SQLCODE 值：hqm1742952528237（Visual COBOL 和 Enterprise Developer 12.0 消息）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0 到 8.0；Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
   - Server Express 2.0、2.0.11 SP1、2.2 SP1 和 4.0 SP2（`dbdata.htm`）。
+- **`USQ063`，T0510 检索（2026-12-25）**：用 EXECUTE 执行返回结果集的已准备语句会得到什么。各页面只说不能这样做。
+  - EXECUTE："Only statements that do not return results are permitted"（Visual COBOL 12.0 的 xhp1742952515067；Visual COBOL 11.0 以及 3.0、5.0、8.0、10.0 日文版的 HRDBRHESQL0G；Server Express 5.1 WrapPack 2 的 `rhesql0g.htm`）。
+  - PREPARE："If the prepared statement is used by an EXECUTE statement, :hvar cannot contain a SQL statement that returns results"（jmt1742952515913；HRDBRHESQL0M）。
+  - 动态 SQL（Server Express 4.0 SP2 和 5.1 WrapPack 2 的 `dbdyna.htm`）："If a dynamic SQL statement returns a result, you cannot use the EXECUTE statement. Instead, you must declare and use a cursor."
+  - SQLCODE 值（hqm1742952528237）：没有对应的代码。只有 EXECUTE IMMEDIATE 说明了它如何处理结果：丢弃，有行时为 +1（ezh1742952515167）。
+- **`USQ064`，T0510 检索（2026-12-25）**：动态 SQL 的文本含有不允许的内容，或 USING 的宿主变量个数与参数标记个数不同时会得到什么。页面只说什么不允许，没有说会怎样。
+  - PREPARE（jmt1742952515913；HRDBRHESQL0M）：不能有宿主变量或注释，不能有 SELECT INTO，不能有嵌入 SQL 专用的关键字。
+  - EXECUTE IMMEDIATE（ezh1742952515167；HRDBRHESQL0H）：不能有参数标记或宿主变量。
+  - EXECUTE（xhp1742952515067；HRDBRHESQL0G）和 OPEN（xth1742952515813；HRDBRHESQL0L）：个数 "must match"。
+  - SQLCODE 值（hqm1742952528237）：-19199 "ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement"，没有列出关键字；-19313 "Too few host variables"，没有说何时给出；-19957 "Statement text not found or empty"，空文本得到它。
+  - Server Express 4.0 SP2 和 5.1 WrapPack 2 的 `dbdyna.htm`：同样的规则，没有更多。
+- **`USQ065`，T0510 检索（2026-12-25）**：当前连接不是 PREPARE 时的连接时，EXECUTE 或已准备语句的游标的 OPEN 在哪个连接上运行。没有页面说明。
+  - PREPARE（jmt1742952515913；HRDBRHESQL0M）、EXECUTE（xhp1742952515067；HRDBRHESQL0G）、OPEN（xth1742952515813；HRDBRHESQL0L）：没有提到连接。
+  - DECLARE CURSOR（HRDBRHESQL08）：只有用 `AT db_name` 声明的游标会在引用它的语句中切换到其连接。
+  - SET CONNECTION（HRDBRHESQL0W）、CONNECT（bcj1764777205979）：哪个连接是当前连接，没有提到已准备语句。
+  - Server Express 4.0 SP2 和 5.1 WrapPack 2 的 `dbdyna.htm`：同样没有。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 
