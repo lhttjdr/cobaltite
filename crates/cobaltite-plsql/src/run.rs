@@ -10568,7 +10568,7 @@ pub enum TableKind {
 /// on Oracle Database Free 23.26.4).
 pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
     crate::charset::within(options.charset.as_ref(), || {
-        in_database_charset(text, binds)?;
+        in_database_charset(text, "the block", binds)?;
         executed(text, binds, sql, session, options)
     })
     .map_err(|f| with_help(f, options))
@@ -10579,7 +10579,7 @@ pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session
 /// would have it as another character there, the replacement character or one like it (PL/SQL
 /// Language Reference 23, 3-1: PL/SQL has the source text and the values of CHAR and VARCHAR2 in
 /// the database character set), which the interpreter, whose texts are characters, does not do.
-fn in_database_charset(text: &str, binds: &[BlockBind]) -> Answered<()> {
+fn in_database_charset(text: &str, statement: &str, binds: &[BlockBind]) -> Answered<()> {
     let Some(set) = crate::charset::other() else { return Ok(()) };
     let check = |s: &str, what: &str| {
         crate::charset::encoded(s).map(|_| ()).map_err(|c| {
@@ -10591,7 +10591,7 @@ fn in_database_charset(text: &str, binds: &[BlockBind]) -> Answered<()> {
             ))
         })
     };
-    check(text, "the block")?;
+    check(text, statement)?;
     for b in binds {
         match b {
             BlockBind::One(b) if matches!(b.kind, BindKind::Text | BindKind::Char(_)) => b.value.as_deref().map_or(Ok(()), |v| check(v, "a bind variable"))?,
@@ -10694,7 +10694,7 @@ fn with_help(f: Failed, options: &Options) -> Failed {
 /// REPLACE a name which is there already is ORA-00955.
 pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<()> {
     crate::charset::within(options.charset.as_ref(), || {
-        in_database_charset(text, &[])?;
+        in_database_charset(text, "the statement", &[])?;
         created(text, sql, session, options)
     })
 }

@@ -1393,6 +1393,10 @@ mod tests {
         let e = db.execute(&Chars::utf8("BEGIN :1 := 'q'; END;"), &mut binds).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.contains("with NLS_LANG in AL32UTF8 and a database in JA16SJIS")), "{e:?}");
         assert_eq!(binds[0].value, Some(Chars::utf8("ab  ")));
+        // CREATE of a subprogram with a character which JA16SJIS has as another one (U+00E9 as
+        // X'65'), refused before it is compiled.
+        let e = db.execute(&Chars::utf8("CREATE OR REPLACE PROCEDURE CBL_E IS V VARCHAR2(5) := '\u{e9}'; BEGIN NULL; END;"), &mut []).unwrap_err();
+        assert!(matches!(&e, database::Failed::Refused(m) if m.contains("the character \u{e9} (U+00E9) in the statement, which the database character set JA16SJIS does not have as itself")), "{e:?}");
         let mut db = Interpreted::new(Some(Box::new(InSet("WE8MSWIN1252"))), 23);
         let unknown = "not supported yet in PL/SQL: a database in the character set WE8MSWIN1252, in which the interpreter does not count the bytes";
         let e = db.execute(&Chars::utf8("BEGIN NULL; END;"), &mut []).unwrap_err();
