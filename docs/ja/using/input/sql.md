@@ -280,12 +280,16 @@ LOB の文（13-8 から 13-19、E-42 から E-50）は、データベースに�
   - BFILE を一度も開いていないセッションでは `FILE CLOSE ALL` は ORA-22289 を返します。FILECLOSEALL は「No file has been opened in the session」のとき UNOPENED_FILE を上げます（GUID-027FBE8C、GUID-35960696）。Oracle Database Free 23.26.4 で測定：一度開けば、閉じた後や OPEN が失敗した後もエラーにならず、CONNECT が別のセッションを始めるまで続きます。接続を置き換えることがある REQUEST BEGIN（26、5.10）の後は、そのセッションで BFILE を開いていれば文を拒否します。セッションが続いているかどうかはデータベースにしかわからないからです。RELEASE 付きの COMMIT や ROLLBACK はログオフするので（10.2、3-11）、その後 CONNECT までは応答が文を拒否します。セッションがなく、そのときデータベースが何を返すか応答にはわからないからです。
   - メッセージは Oracle Database Free 23.26.4 が NLS_LANG を AMERICAN にして返したものです："ORA-21560: argument at position 3 is null, invalid, or out of range" と "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB"。NLS_LANG が他の言語のときはメッセージがわからないので、文を拒否します。
   - テスト：`lob_errors_of_dbms_lob` と `lob_amount_zero`（インタープリタと Java）と `lob_points_measured_usq006_usq007_usq008`（tests/oracle.rs：データベース、応答、Java が同じ）。
-- Database Error Messages が原因とともに示すエラーで、応答もデータベースと同じです（T0523）：
+- Database Error Messages が原因とともに示すエラーで、応答もデータベースと同じです（T0523、T0524）：
   - 取得した文が行をロックしていない表の LOB を `OPEN ... READ WRITE` すると、トランザクションが始まっていなければ ORA-22292 になります（Database Error Messages 19、84-11；10.2、14-43）。
   - Oracle Database Free 23.26.4 で測定すると、そのトランザクションは行を変更またはロックしたものです。行の UPDATE や SELECT ... FOR UPDATE の後（別の行でも）は OPEN READ WRITE が成功し、トランザクションがないとき、SAVEPOINT、どの行も更新しない UPDATE、失敗した INSERT、LOCK TABLE、SET TRANSACTION READ ONLY、データ定義文の後は ORA-22292 になりました。開いている LOB の ORA-22293（`USQ007`）より先です。一時 LOB はトランザクションなしでも READ WRITE で開きます。
   - そのため応答は、トランザクションの終わり以降に行をロックしうる文がなければ ORA-22292 を返し、そのような文の後はどのレベルでも拒否します。行がロックされたかはデータベースしか知らないからです。
   - メッセージは "ORA-22292: cannot open a LOB in read/write mode without a transaction" です。NLS_LANG が他の言語のときは文を拒否します。
   - テスト：`lob_open_read_write_without_transaction`（インタープリタと Java）と `lob_open_read_write_without_transaction_84_11`（tests/oracle.rs）。
+  - 元の末尾より後のオフセットからの `COPY` と `LOAD FROM FILE` は ORA-22994 になり（Database Error Messages 19、84-38）、何も変えません。マニュアルは、コピーの途中で元の末尾に達してもエラーではないとだけ言っており（13-10、13-14）、これは変わりません：残りはコピーします。
+  - Oracle Database Free 23.26.4 で測定すると、`COPY` は空の元のオフセット 1 を受け付け、何もコピーせず、書き込み先の末尾より後に埋め字も書きません。`LOAD FROM FILE` は空のファイルのオフセット 1 でも ORA-22994 です。`COPY` では、READ ONLY で開いた書き込み先や行をロックしていない書き込み先（`USQ060`、`USQ061`）の後です。`LOAD FROM FILE` ではそれらより先で、READ ONLY で開いた一時 LOB の書き込み先（`USQ062`）と開いていない BFILE（`USQ008`）の後です。
+  - メッセージは "ORA-22994: source offset is beyond the end of the source LOB" です。NLS_LANG が他の言語のときは文を拒否します。データベースを使うときは、`COPY` はそのまま送り、残りのない `LOAD FROM FILE` は求められた量で送るので、データベースがこれらのエラーを返します。
+  - テスト：`lob_after_the_end_of_the_source`（インタープリタと Java）と `lob_copy_and_load_after_the_end_84_38`（tests/oracle.rs）。
 - `DESCRIBE` は属性をそれぞれのホスト変数に入れ、SQLERRD(3) がその数を示します（13-18、13-19）。`DIRECTORY` と `FILENAME` は入るように切り詰め、そのとき標識変数は元の長さを得ます。`CHUNKSIZE` は、データベースが決めるので拒否します。
 - `ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER` は、バッファリングが有効かどうかを記録します。書き込みはすぐに行いますが、LOB Buffering Subsystem と同じく、そのようなロケータでの `ASSIGN`、`READ`、`WRITE` 以外の文、終わりより後への書き込み、`FLUSH` の前の `DISABLE BUFFERING` と `COMMIT` は拒否します（13-7、13-11）。
 

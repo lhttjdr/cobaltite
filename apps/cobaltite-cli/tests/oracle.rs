@@ -1030,6 +1030,175 @@ fn lob_open_read_write_without_transaction_84_11() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// LOB COPY and LOAD FROM FILE from an offset after the end of the source (T0524): ORA-22994, which the Database
+/// Error Messages give for "a LOB COPY or LOB LOADFROMFILE" whose source offset "is beyond the end of the source
+/// LOB" (19, 84-38), where the guide says only that reaching the end is no error (10.2, 13-10, 13-14). COPY from
+/// the offset 1 of an empty source copies nothing and writes no fillers; COPY and LOAD from the last character or
+/// byte copy it, with fillers before it; LOAD gives ORA-22994 before ORA-22294 of a LOB opened READ ONLY. The
+/// answers do the same by default, as no point stands for it, `run` and Java alike.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn lob_copy_and_load_after_the_end_84_38() {
+    let _tables = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lob-after-end-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 DIR PIC X(20) VALUE \"CBL_LOB_DIR\".",
+        "01 FNAME PIC X(20) VALUE \"image.gif\".",
+        "01 BF SQL-BFILE.",
+        "01 CL SQL-CLOB.",
+        "01 BL SQL-BLOB.",
+        "01 CL2 SQL-CLOB.",
+        "01 CL3 SQL-CLOB.",
+        "01 AMT PIC S9(9) COMP.",
+        "01 OFF PIC S9(9) COMP.",
+        "01 OFF2 PIC S9(9) COMP.",
+        "01 N PIC S9(9) COMP.",
+        "01 SHOWN PIC -(8)9.",
+        "01 MSG PIC X(70).",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LA END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_LA (K NUMBER(4), C CLOB, B BLOB)",
+        "END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LA VALUES (1, 'HELLO', EMPTY_BLOB())",
+        "END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LA VALUES (2, 'WORLD', EMPTY_BLOB())",
+        "END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LA VALUES (3, EMPTY_CLOB(),",
+        "  EMPTY_BLOB()) END-EXEC.",
+        "EXEC SQL COMMIT WORK END-EXEC.",
+        "EXEC SQL ALLOCATE :BF END-EXEC.",
+        "EXEC SQL ALLOCATE :CL END-EXEC.",
+        "EXEC SQL ALLOCATE :BL END-EXEC.",
+        "EXEC SQL ALLOCATE :CL2 END-EXEC.",
+        "EXEC SQL ALLOCATE :CL3 END-EXEC.",
+        "EXEC SQL LOB FILE SET :BF DIRECTORY = :DIR, FILENAME = :FNAME",
+        "END-EXEC.",
+        "EXEC SQL SELECT C, B INTO :CL, :BL FROM CBL_LA WHERE K = 1",
+        "  FOR UPDATE END-EXEC.",
+        "EXEC SQL SELECT C INTO :CL2 FROM CBL_LA WHERE K = 2 END-EXEC.",
+        "EXEC SQL SELECT C INTO :CL3 FROM CBL_LA WHERE K = 3 END-EXEC.",
+        "MOVE 2 TO AMT. MOVE 6 TO OFF. MOVE 10 TO OFF2.",
+        "EXEC SQL LOB COPY :AMT FROM :CL2 AT :OFF TO :CL AT :OFF2",
+        "END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "MOVE 20 TO OFF.",
+        "EXEC SQL LOB COPY :AMT FROM :CL2 AT :OFF TO :CL AT :OFF2",
+        "END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "MOVE 1 TO OFF.",
+        "EXEC SQL LOB COPY :AMT FROM :CL3 AT :OFF TO :CL AT :OFF2",
+        "END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "MOVE 2 TO OFF.",
+        "EXEC SQL LOB COPY :AMT FROM :CL3 AT :OFF TO :CL AT :OFF2",
+        "END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :CL GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
+        "MOVE 5 TO OFF.",
+        "EXEC SQL LOB COPY :AMT FROM :CL2 AT :OFF TO :CL AT :OFF2",
+        "END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :CL GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
+        "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
+        "MOVE 6 TO OFF. MOVE 1 TO OFF2.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF AT :OFF",
+        "  INTO :BL AT :OFF2",
+        "END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB OPEN :BL READ ONLY END-EXEC.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF AT :OFF",
+        "  INTO :BL AT :OFF2",
+        "END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :BL END-EXEC.",
+        "MOVE 5 TO OFF. MOVE 3 TO OFF2.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF AT :OFF",
+        "  INTO :BL AT :OFF2",
+        "END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :BF END-EXEC.",
+        "EXEC SQL LOB DESCRIBE :BL GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
+        "EXEC SQL ROLLBACK WORK END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LA END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+        "SHOW-CODE.",
+        "    MOVE SQLCODE TO SHOWN. MOVE SPACES TO MSG.",
+        "    IF SQLCODE NOT = 0",
+        "        UNSTRING SQLERRMC(1:SQLERRML) DELIMITED BY X\"0A\"",
+        "            INTO MSG",
+        "        END-UNSTRING",
+        "    END-IF.",
+        "    DISPLAY \"SQLCODE\" SHOWN \" \" MSG.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBAFTEREND.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    let program = work.join("lobafterend.cbl");
+    fs::write(&program, source).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    // What Oracle Database Free gave, as answers: the BFILE which tools/oracle-db.sh makes, HELLO.
+    let answers = work.join("answers.toml");
+    let toml = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\nother-sql = { sqlcode = 0 }\n\
+        [[bfiles]]\ndirectory = \"CBL_LOB_DIR\"\nfilename = \"image.gif\"\ncontent = \"HELLO\"\n\
+        [[sql]]\nstatement = \"SELECT C, B INTO :CL, :BL FROM CBL_LA WHERE K = 1 FOR UPDATE\"\nrows = [[\"HELLO\", \"\"]]\n\
+        [[sql]]\nstatement = \"SELECT C INTO :CL2 FROM CBL_LA WHERE K = 2\"\nrows = [[\"WORLD\"]]\n\
+        [[sql]]\nstatement = \"SELECT C INTO :CL3 FROM CBL_LA WHERE K = 3\"\nrows = [[\"\"]]\n";
+    fs::write(&answers, toml).unwrap();
+    let line = |code: i32, message: &str| format!("SQLCODE{code:>9} {message:<70}\n");
+    let beyond = line(-22994, "ORA-22994: source offset is beyond the end of the source LOB");
+    let expected = [
+        beyond.clone(),
+        beyond.clone(),
+        // The offset 1 of an empty source: nothing copied, no fillers.
+        line(0, ""),
+        beyond.clone(),
+        format!("LENGTH{:>9}\n", 5),
+        // The last character, D, at the offset 10, after four spaces.
+        line(0, ""),
+        format!("LENGTH{:>9}\n", 10),
+        beyond.clone(),
+        // Into a LOB opened READ ONLY: ORA-22994 first.
+        beyond,
+        // The last byte, O, at the offset 3, after two zero bytes.
+        line(0, ""),
+        format!("LENGTH{:>9}\n", 3),
+    ]
+    .concat();
+    let ended = format!("exit Some(0)\n--- out\n{expected}--- errors\n");
+    for input in [&database, &answers] {
+        let o = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(input).arg(&program).current_dir(&work).output().unwrap();
+        assert_eq!(shown(&o), ended, "run with {}", input.display());
+        let java = java_one_logged("lobafterend", &program, &[], input, &work, None).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(shown(&java), ended, "in Java with {}", input.display());
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn refused_with_the_database() {

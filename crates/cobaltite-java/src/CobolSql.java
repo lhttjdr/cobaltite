@@ -4434,6 +4434,9 @@ final class CobolSql {
         /** `NO_AMOUNT` of lob.rs: the text of ORA-21560 for DBMS_LOB.LOADFROMFILE and COPY of an amount of 0 (measured with NLS_LANG in AMERICAN, T0380, T0481). */
         private static final String NO_AMOUNT = "ORA-21560: argument at position 3 is null, invalid, or out of range";
 
+        /** `OFFSET_BEYOND` of lob.rs: the text of ORA-22994 (Database Error Messages 19, 84-38; measured with NLS_LANG in AMERICAN, T0524). */
+        private static final String OFFSET_BEYOND = "ORA-22994: source offset is beyond the end of the source LOB";
+
         /** `NO_TRANSACTION` of lob.rs: the text of ORA-22292 (Database Error Messages 19, 84-11; measured with NLS_LANG in AMERICAN, T0523). */
         private static final String NO_TRANSACTION = "ORA-22292: cannot open a LOB in read/write mode without a transaction";
 
@@ -11176,8 +11179,15 @@ final class CobolSql {
                     if (stopped != null) {
                         return stopped;
                     }
+                    // From an offset after the end of the source: ORA-22994 (Database Error Messages 19, 84-38), after the mode and the lock; the
+                    // offset 1 of an empty source copies nothing and writes no fillers (measured, T0524).
+                    if (fromAt > Math.max(all.size(), 1)) {
+                        return documentedBy(s, 22994, OFFSET_BEYOND, "Database Error Messages 19, 84-38");
+                    }
                     List<Integer> units = new ArrayList<>(all.subList(start, end));
-                    writeAt(session.lobs.get(to).units, toAt, units, filler(session.locators.get(toHandle).kind));
+                    if (!units.isEmpty()) {
+                        writeAt(session.lobs.get(to).units, toAt, units, filler(session.locators.get(toHandle).kind));
+                    }
                 }
                 case "CreateTemporary" -> {
                     long handle = locator(s, source);
@@ -11303,6 +11313,11 @@ final class CobolSql {
                     if (opened.unopened() != null) {
                         noted(opened.notice());
                         return opened.unopened();
+                    }
+                    // From an offset after the end of the file, also the offset 1 of an empty one: ORA-22994 (Database Error Messages 19, 84-38),
+                    // before the mode and the lock (measured, T0508, T0524).
+                    if (fromAt > content.length) {
+                        return documentedBy(s, 22994, OFFSET_BEYOND, "Database Error Messages 19, 84-38");
                     }
                     // Into a LOB opened READ ONLY or a row not locked (USQ060, USQ061, measured).
                     Result2 stopped = copiedInto(s, target, to);

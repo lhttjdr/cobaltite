@@ -675,7 +675,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 - 2026-12-25 用 DBMS_LOB.COPY 和 LOADFROMFILE（带数据库的 `run` 发送的就是它们）在 SQL\*Plus 和程序中实测，CLOB 和 BLOB 都测了。
 - 实测的先后：数量 0（ORA-21560，T0481）；然后是未打开的 BFILE（ORA-22289，`USQ008`）或不存在的文件；然后是 READ ONLY；最后是加锁。以 READ ONLY 打开且行未加锁的 LOB 属于 `USQ060`。
-- 源已无剩余（偏移量在其末尾之后，或源为空）属于同样的点，取同样的值：手册只说到达源的末尾不是错误（13-10、13-14），而以 READ ONLY 打开的 LOB 或未加锁的行仍是错误（13-15、13-5），DBMS_LOB 也照样给出上述错误。
+- 源已无剩余（偏移量在其末尾之后，或源为空）时的 COPY 属于同样的点，取同样的值：手册只说到达源的末尾不是错误（13-10、13-14），而以 READ ONLY 打开的 LOB 或未加锁的行仍是错误（13-15、13-5），DBMS_LOB.COPY 在偏移量越过末尾的 ORA-22994 之前给出上述错误。从文件末尾之后的偏移量执行 LOAD FROM FILE 则先给出 ORA-22994，在所有级别都一样：Database Error Messages 给出了它（19，84-38），LOADFROMFILE 在 ORA-22294 和 ORA-22920 之前给出它（T0524）。
 - 同样在所有级别拒绝：取得 LOB 的语句没有给其行加锁，而事务中的另一个语句可能已给它加锁（除不带 FOR UPDATE 的查询、FETCH、CLOSE、LOB 语句、ALLOCATE、FREE、CONNECT、COMMIT、ROLLBACK、SAVEPOINT、DESCRIBE 和 PREPARE 以外的任何语句）。数据库在写 LOB 时查看行的锁，不管是哪个语句加的：不带 FOR UPDATE 取得的定位符，在对其行执行 SELECT ... FOR UPDATE 或 UPDATE 之后（无论在取得之前还是之后）可以写入，而在对另一行 SELECT ... FOR UPDATE 之后得到 ORA-22920。COMMIT 和 ROLLBACK 结束这种情况，ROLLBACK TO SAVEPOINT 不结束。只知道部分文本的动态语句算作可能加锁的语句。每个运行时上下文有自己的连接（12-6），所以按上下文和数据库分别记录。
 - 对这种 LOB 的 ERASE、TRIM、WRITE 和 APPEND 没有实测，在所有级别仍然拒绝。
 - 错误文本是在 NLS_LANG 为 AMERICAN 时实测的。NLS_LANG 为其他语言时 `measured` 也拒绝。

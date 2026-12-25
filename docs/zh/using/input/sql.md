@@ -280,12 +280,16 @@ LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数�
   - 在没有打开过任何 BFILE 的会话中，`FILE CLOSE ALL` 给出 ORA-22289：FILECLOSEALL 在“No file has been opened in the session”时引发 UNOPENED_FILE（GUID-027FBE8C、GUID-35960696）。在 Oracle Database Free 23.26.4 上实测：一旦打开过一个 BFILE，即使之后关闭了它或 OPEN 失败，也不再报错，直到 CONNECT 开始另一个会话。REQUEST BEGIN 可能替换连接（26，5.10），之后若该会话中打开过 BFILE，则拒绝该语句，因为会话是否延续只有数据库知道。带 RELEASE 的 COMMIT 或 ROLLBACK 会注销（10.2，3-11），此后到 CONNECT 之前应答拒绝该语句：此时没有会话，数据库会给出什么应答并不知道。
   - 消息文本是 Oracle Database Free 23.26.4 在 NLS_LANG 为 AMERICAN 时给出的："ORA-21560: argument at position 3 is null, invalid, or out of range" 和 "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB"。NLS_LANG 为其他语言时文本未知，语句被拒绝。
   - 测试：`lob_errors_of_dbms_lob` 和 `lob_amount_zero`（解释器与 Java）和 `lob_points_measured_usq006_usq007_usq008`（tests/oracle.rs：数据库、应答与 Java 一致）。
-- Database Error Messages 连同原因给出的错误，应答与数据库相同（T0523）：
+- Database Error Messages 连同原因给出的错误，应答与数据库相同（T0523、T0524）：
   - 对取得它的语句没有给其行加锁的表的 LOB 执行 `OPEN ... READ WRITE`，在尚未开始事务时给出 ORA-22292（Database Error Messages 19，84-11；10.2，14-43）。
   - 在 Oracle Database Free 23.26.4 上实测，这样的事务是修改过或锁定过某行的事务：在 UPDATE 某行或 SELECT ... FOR UPDATE 之后（其他行也一样）OPEN READ WRITE 成功；没有事务时，以及在 SAVEPOINT、没有更新任何行的 UPDATE、失败的 INSERT、LOCK TABLE、SET TRANSACTION READ ONLY 或数据定义语句之后，给出 ORA-22292。它先于已打开 LOB 的 ORA-22293（`USQ007`）。临时 LOB 没有事务也能以 READ WRITE 打开。
   - 所以，自事务结束以来没有可能锁行的语句时，应答给出 ORA-22292；有这样的语句之后，在所有级别拒绝，因为是否锁了行只有数据库知道。
   - 消息文本是 "ORA-22292: cannot open a LOB in read/write mode without a transaction"；NLS_LANG 为其他语言时语句被拒绝。
   - 测试：`lob_open_read_write_without_transaction`（解释器与 Java）和 `lob_open_read_write_without_transaction_84_11`（tests/oracle.rs）。
+  - 从源末尾之后的偏移量执行 `COPY` 和 `LOAD FROM FILE` 给出 ORA-22994（Database Error Messages 19，84-38），不改变任何内容。手册只说复制中途到达源的末尾不是错误（13-10、13-14），这一点不变：剩余部分照常复制。
+  - 在 Oracle Database Free 23.26.4 上实测：`COPY` 接受空源的偏移量 1，不复制任何内容，也不在目标末尾之后写填充；`LOAD FROM FILE` 对空文件的偏移量 1 也给出 ORA-22994。`COPY` 在目标以 READ ONLY 打开或行未加锁（`USQ060`、`USQ061`）之后给出它；`LOAD FROM FILE` 在这两者之前、在以 READ ONLY 打开的临时目标（`USQ062`）和未打开的 BFILE（`USQ008`）之后给出它。
+  - 消息文本是 "ORA-22994: source offset is beyond the end of the source LOB"；NLS_LANG 为其他语言时语句被拒绝。连接数据库时，`COPY` 原样发送，没有剩余时 `LOAD FROM FILE` 以所要求的数量发送，所以由数据库给出这些错误。
+  - 测试：`lob_after_the_end_of_the_source`（解释器与 Java）和 `lob_copy_and_load_after_the_end_84_38`（tests/oracle.rs）。
 - `DESCRIBE` 把各属性放入对应的宿主变量，SQLERRD(3) 给出个数（13-18、13-19）。`DIRECTORY` 和 `FILENAME` 被截断以适应宿主变量，此时其指示变量得到原来的长度。`CHUNKSIZE` 被拒绝，因为它由数据库决定。
 - `ENABLE BUFFERING`、`DISABLE BUFFERING` 和 `FLUSH BUFFER` 记录是否启用了缓冲；写入立即生效，但与 LOB Buffering Subsystem 一样，对这种定位器执行 `ASSIGN`、`READ`、`WRITE` 以外的语句、写到末尾之后、在 `FLUSH` 之前 `DISABLE BUFFERING` 以及在 `FLUSH` 之前 `COMMIT` 都被拒绝（13-7、13-11）。
 

@@ -329,8 +329,9 @@ values = ["ora-22294"]
 
 # What the database does (T0508): ORA-22294 "cannot update a LOB opened in read-only mode" for DBMS_LOB.COPY and
 # LOADFROMFILE, CLOB and BLOB, also into a row not locked (before ORA-22920); the LOB stays open and unchanged. After
-# ORA-22289 of a BFILE which is not open; also with nothing left of the source (13-10 says only that reaching the end
-# of the source is no error). A temporary LOB gave ORA-24823 instead: USQ062.
+# ORA-22289 of a BFILE which is not open; for COPY also with nothing left of the source, before ORA-22994 (13-10 says
+# only that reaching the end of the source is no error), where LOADFROMFILE gives ORA-22994 first (T0524). A temporary
+# LOB gave ORA-24823 instead: USQ062.
 [[USQ060.measured]]
 source = "oracle-free"
 version = "23.26.4"
@@ -347,7 +348,7 @@ values = ["ora-22920"]
 
 # What the database does (T0508): ORA-22920 "row containing the LOB value is not locked prior to update" for
 # DBMS_LOB.COPY and LOADFROMFILE, CLOB and BLOB; the LOB is unchanged. After ORA-22289 of a BFILE which is not open and
-# after ORA-22294 of a LOB opened READ ONLY; also with nothing left of the source.
+# after ORA-22294 of a LOB opened READ ONLY; for COPY also with nothing left of the source (T0524).
 # The database looks at the lock of the row when the LOB is written, whichever statement took it (a SELECT ... FOR UPDATE
 # or an UPDATE of the row, before or after the locator was got): after another statement which may have locked rows
 # the answers refuse at every level (`lob::cannot_lock`).

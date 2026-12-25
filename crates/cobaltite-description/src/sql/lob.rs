@@ -140,6 +140,11 @@ const NONE_OPEN: &str = "ORA-22289: cannot perform FILECLOSEALL operation on an 
 /// AMERICAN (T0523).
 const NO_TRANSACTION: &str = "ORA-22292: cannot open a LOB in read/write mode without a transaction";
 
+/// The text of ORA-22994, which the Database Error Messages give when "the source offset for a LOB COPY or
+/// LOB LOADFROMFILE is beyond the end of the source LOB" (19, 84-38), as Oracle Database Free 23.26.4 gave
+/// it with NLS_LANG in AMERICAN (T0524).
+const OFFSET_BEYOND: &str = "ORA-22994: source offset is beyond the end of the source LOB";
+
 /// The text of ORA-21560 which Oracle Database Free 23.26.4 gave for DBMS_LOB.LOADFROMFILE and COPY of an
 /// amount of 0, its third argument (measured with NLS_LANG in AMERICAN, T0380, T0481).
 const NO_AMOUNT: &str = "ORA-21560: argument at position 3 is null, invalid, or out of range";
@@ -508,8 +513,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// does not name (13-5, 13-15), nor DBMS_LOB, its equivalent (13-4, Table 13-1; PL/SQL Packages
     /// and Types Reference 19, DBMS_LOB, OPEN GUID-28A86576: "an error is returned"). DBMS_LOB.COPY and
     /// LOADFROMFILE on Oracle Database Free 23.26.4 gave ORA-22294 for the first and ORA-22920 for the
-    /// second, the mode before the lock, also with nothing left of the source (13-10 says only that
-    /// reaching its end is no error): the points USQ060 and USQ061, refused by default and taken at
+    /// second, the mode before the lock, for COPY also from an offset after the end of the source, before
+    /// ORA-22994 (13-10 says only that reaching its end is no error): the points USQ060 and USQ061, refused by default and taken at
     /// measured with their notice. A temporary LOB opened READ ONLY is USQ062 (`temporary_read_only`).
     /// A row not locked by the statement which got the LOB, when another statement of the session's
     /// transaction may have locked it (`cannot_lock`), is refused at every level: the database looks
@@ -768,8 +773,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if let Some(ended) = self.copied_into(s, dst, to)? {
                     return Ok(ended);
                 }
-                let fill = filler(self.session.locators[&to_handle].kind);
-                write_at(&mut self.session.lobs[to].units, to_at, &units, fill);
+                // From an offset after the end of the source: ORA-22994 (Database Error Messages 19, 84-38); 13-10
+                // says only that reaching the end while copying is no error. DBMS_LOB.COPY on Oracle Database Free
+                // 23.26.4 gave it after the mode and the lock of the target, and took the offset 1 of an empty
+                // source, copying nothing and writing no fillers after the end of the target (T0524).
+                let length = self.session.lobs[from].units.len() as u64;
+                if from_at > length.max(1) {
+                    return self.documented_by(s, 22994, OFFSET_BEYOND, "Database Error Messages 19, 84-38");
+                }
+                if !units.is_empty() {
+                    let fill = filler(self.session.locators[&to_handle].kind);
+                    write_at(&mut self.session.lobs[to].units, to_at, &units, fill);
+                }
             }
             LobVerb::CreateTemporary => {
                 let src = source.expect("CREATE TEMPORARY has a source");
@@ -902,6 +917,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if let Some((ending, notice)) = unopened {
                     cobaltite_rules::unspecified::note(&notice);
                     return Ok(Result2 { ending, ..Result2::default() });
+                }
+                // From an offset after the end of the file, also the offset 1 of an empty one: ORA-22994 (Database
+                // Error Messages 19, 84-38); 13-14 says only that reaching the end while loading is no error.
+                // DBMS_LOB.LOADFROMFILE on Oracle Database Free 23.26.4 gave it after ORA-24823 and ORA-22289, and
+                // before ORA-22294 and ORA-22920 of the target (T0508, T0524).
+                if from_at > content.len() as u64 {
+                    return self.documented_by(s, 22994, OFFSET_BEYOND, "Database Error Messages 19, 84-38");
                 }
                 // Into a LOB opened READ ONLY or a row not locked (USQ060, USQ061, measured).
                 if let Some(ended) = self.copied_into(s, dst, to)? {

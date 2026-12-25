@@ -1127,21 +1127,19 @@ impl Database for Oracle {
                 // of a BFILE opened or not or of no file, into a row not locked or a LOB opened READ
                 // ONLY (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-25F5EE35, GUID-092C14BA;
                 // measured on Oracle Database Free 23.26.4, T0471, T0481), the equivalents (13-4).
-                let zero = amount == 0;
+                // COPY goes as it is: DBMS_LOB.COPY stops at the end of the source without an error, as COPY
+                // does (13-10; DBMS_LOB, COPY GUID-092C14BA: "It is not an error to specify an amount that
+                // exceeds the length of the data in the source LOB"), gives ORA-22994 from an offset after it
+                // (Database Error Messages 19, 84-38), and copies nothing from the offset 1 of an empty source
+                // (measured on Oracle Database Free 23.26.4, T0524). LOADFROMFILE gives ORA-22993 for more than is
+                // left of the file, where LOAD stops without an error (13-14), so it gets what is left; with
+                // nothing left, from an offset after the end of the file, it gets the amount asked, and gives
+                // ORA-24823, ORA-22289 (USQ008) or ORA-22994, in that order (measured, T0508, T0524).
                 let mut amount = amount;
-                if !zero {
-                    // Up to the end of the source, without an error (13-10, 13-14).
+                if load && amount != 0 {
                     let left = self.held(from)?.size().map_err(fail)?.saturating_sub(from_at - 1);
-                    let capped = amount.min(left);
-                    // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives
-                    // ORA-22289 (USQ008, measured on Oracle Database Free 23.26.4), so it is called with
-                    // the amount asked, which it refuses.
-                    let unopened = load && capped == 0 && matches!(self.lob_flag("DBMS_LOB.ISOPEN", from)?, LobDone::Flag(false));
-                    if capped == 0 && !unopened {
-                        return Ok(LobDone::Nothing);
-                    }
-                    if !unopened {
-                        amount = capped;
+                    if left > 0 {
+                        amount = amount.min(left);
                     }
                 }
                 let text = if load { "BEGIN DBMS_LOB.LOADFROMFILE(:1, :2, :3, :4, :5); END;" } else { "BEGIN DBMS_LOB.COPY(:1, :2, :3, :4, :5); END;" };
