@@ -4353,12 +4353,10 @@ final class CobolSql {
          * caller to note when the statement takes that value, or the refusal at {@code place}. {@code message} is the text of the error which the database gave, if any, measured with NLS_LANG
          * in AMERICAN: with another language of NLS_LANG its text is not known, and the place refuses at every level.
          */
-        Unspecified.Decision measuredLob(String code, String place, String value, String message) {
-            String level = program.statement.unspecified.getOrDefault(code, "refuse");
-            if (!level.equals("refuse") && !level.equals("measured") && !level.equals("unguaranteed")) {
+        Unspecified.Decision measuredLob(String code, Unspecified.Decision d, String place, String value, String message) {
+            if (d == null) {
                 throw wrong(refusedAt(code, place));
             }
-            Unspecified.Decision d = Unspecified.decide(code, level);
             if (!d.accepted) {
                 throw wrong(place + " (" + d.text + ")");
             }
@@ -4374,6 +4372,19 @@ final class CobolSql {
                 }
             }
             return d;
+        }
+
+        /**
+         * `Executing::decide`: the decision at the point {@code code} at the level which the statement carries, or null for one which is no
+         * level of the policy, which {@code measuredLob} refuses as {@code refusedAt} does. Callers give the literal code, which the
+         * registry test finds.
+         */
+        private Unspecified.Decision decide(String code) {
+            String level = program.statement.unspecified.getOrDefault(code, "refuse");
+            if (!level.equals("refuse") && !level.equals("measured") && !level.equals("unguaranteed")) {
+                return null;
+            }
+            return Unspecified.decide(code, level);
         }
 
         /** `oracle_ending` of lob.rs: the ending of the error ORA-{@code code} of the database, with its SQLSTATE as with a database. */
@@ -11032,7 +11043,7 @@ final class CobolSql {
                         }
                         if (session.locators.get(handle).isOpen) {
                             // USQ006, measured: no error; the BFILE stays open by its locator, as one of SESSION_MAX_OPEN_FILES, and one CLOSE closes it.
-                            noted(measuredLob("USQ006", "not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "no-error", null));
+                            noted(measuredLob("USQ006", decide("USQ006"), "not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "no-error", null));
                             return result;
                         }
                         if (session.locators.values().stream().filter(x -> x.isOpen).count() >= OPEN_FILES) {
@@ -11043,7 +11054,7 @@ final class CobolSql {
                         int i = internal(s, source, "OPEN");
                         if (session.lobs.get(i).open != null) {
                             // USQ007, measured: ORA-22293, whatever the two modes; the LOB stays open as it was.
-                            noted(measuredLob("USQ007", "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "ora-22293", LOB_OPENED));
+                            noted(measuredLob("USQ007", decide("USQ007"), "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "ora-22293", LOB_OPENED));
                             return oracleEnding(22293, LOB_OPENED);
                         }
                         if (session.lobs.stream().filter(x -> x.open != null).count() >= OPEN_LOBS) {
@@ -11089,7 +11100,7 @@ final class CobolSql {
             if (!session.locators.get(handle).isOpen) {
                 String text = "not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)";
                 String message = "ORA-22289: cannot perform " + operation + " operation on an unopened file or LOB";
-                notice = measuredLob("USQ008", text, "ora-22289", message);
+                notice = measuredLob("USQ008", decide("USQ008"), text, "ora-22289", message);
                 unopened = oracleEnding(22289, message);
             }
             if (found == null) {
