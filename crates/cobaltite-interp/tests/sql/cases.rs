@@ -2439,9 +2439,9 @@ fn precompiler_options() {
     );
     assert_eq!(run(&ansi, &open, &declared, commit).1, Err(closed));
     assert_eq!(run(&["MODE=ANSI", "CLOSE_ON_COMMIT=NO"], &open, &declared, commit), ok("A    \n"));
-    // An open cursor must be closed before it is opened again, and what happens if not is not told (5-11).
-    let twice = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{OPEN C1}. DISPLAY SQLCODE SQLSTATE.";
-    assert_eq!(run(&ansi, &open, &declared, twice).1, Err("the cursor C1 is open already, and what happens then is not supported".into()));
+    // An open cursor must be closed before it is opened again (5-11): SQL-02117, SQLSTATE 24000 (Database Error Messages 19, 154-3; T0559).
+    let twice = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{OPEN C1}. DISPLAY SQLCODE SQLSTATE. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    assert_eq!(run(&ansi, &open, &declared, twice), ok("-00000211724000\nA    \n"));
 
     // Host variables only from the Declare Section (2-15).
     let outside = section(&format!("{code} {state}"), hosts);
@@ -10425,13 +10425,21 @@ fn statements_on_a_closed_cursor_usq077_5_11_e_10() {
         assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {shown}"), None), ok(out), "{mode}");
         assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok(out), "{mode}");
     }
-    // CLOSE of a cursor never opened with MODE=ANSI: refused at every level; its FETCH is the point.
-    for argument in [None, Some("USQ077=unguaranteed"), Some("USQ077=measured")] {
-        let (out, result) = run(&["MODE=ANSI"], &toml, ansi_data, &format!("{declare} {shown}"), argument);
-        let failed = result.unwrap_err();
-        assert_eq!(out, "", "{argument:?}: {failed}");
-        let why = "; with MODE=ANSI and ANSI14 a CLOSE of a closed cursor is SQL-02114 (Database Error Messages 19, 154-2), but whether one never opened is closed no page says";
-        assert_eq!(failed, format!("{}{why}", place("CLOSE C1", not_open)), "{argument:?}");
+    // The settled CLOSE of a cursor which COMMIT closed closes it as CLOSE does (T0559): a FETCH after it is of a cursor
+    // which CLOSE closed, and a CLOSE again is settled again.
+    let committed_closed = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. SQL{{CLOSE C1}}.");
+    refused(&["CLOSE_ON_COMMIT=YES"], &toml, &format!("{committed_closed} {fetch}"), "FETCH C1 INTO :N", closed, "");
+    assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &format!("{committed_closed} {close}"), None), ok(zero));
+    assert_eq!(run(&["MODE=ANSI"], &toml, ansi_data, &format!("{committed_closed} {shown}"), None), ok("-000002114 24000\n"));
+    // CLOSE of a cursor never opened with MODE=ANSI or ANSI14: refused at every level; its FETCH is the point.
+    for (mode, data, shown) in [("MODE=ANSI", ansi_data, shown), ("MODE=ANSI14", ansi14_data, close)] {
+        for argument in [None, Some("USQ077=unguaranteed"), Some("USQ077=measured")] {
+            let (out, result) = run(&[mode], &toml, data, &format!("{declare} {shown}"), argument);
+            let failed = result.unwrap_err();
+            assert_eq!(out, "", "{mode} {argument:?}: {failed}");
+            let why = "; with MODE=ANSI and ANSI14 a CLOSE of a closed cursor is SQL-02114 (Database Error Messages 19, 154-2), but whether one never opened is closed no page says";
+            assert_eq!(failed, format!("{}{why}", place("CLOSE C1", not_open)), "{mode} {argument:?}");
+        }
     }
     let (out, result) = run(&["MODE=ANSI"], &toml, ansi_data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {fetch}"), None);
     assert_eq!((out.as_str(), result), ("", Err(format!("{}{}", place("FETCH C1 INTO :N", closed), unspecified_text("USQ077", None)))));
@@ -10447,4 +10455,82 @@ fn statements_on_a_closed_cursor_usq077_5_11_e_10() {
     assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &ended, level), (String::new(), Err(needs.to_string())));
     // An open cursor is not the point.
     assert_eq!(run(&[], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. {fetch} {close}"), None), ok(&format!("+000000005\n{zero}")));
+}
+
+/// T0559: OPEN of a cursor of Pro*COBOL which is open.
+///
+/// With MODE=ORACLE it opens it again (Pro*COBOL Programmer's Guide 10.2, 14-22: "When MODE=ORACLE, you can reOPEN an open
+/// cursor to avoid re-parsing"; Programmer's Guide to the Oracle Precompilers 1.8, Table 6-4: "open an already OPENed
+/// cursor", "no error"), and the active set starts again. With MODE=ANSI, ANSI14 or ANSI13 it is SQL-02117 "Invalid SQL
+/// Cursor usage: trying to OPEN an OPENed cursor": "An attempt was made to OPEN a cursor that was already OPENed with
+/// MODE={ANSI|ANSI14|ANSI13}. An open cursor can be re-OPENed only when MODE=ORACLE" (Oracle Database Error Messages 19,
+/// 154-3; 21, 158-3; Table 6-4: error -2117 with MODE=ANSI), SQLSTATE 24000 (Table 8-4 on 8-24). It goes neither to the
+/// answers nor to the database, and the cursor stays open where it was. A cursor which REQUEST BEGIN may have closed
+/// (Pro*COBOL Programmer's Guide 26, 5.10) is open or not: with MODE=ANSI its OPEN is refused at every level.
+#[test]
+fn open_of_an_open_cursor_sql_02117_table_6_4() {
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |given: &[&str], toml: &str, data: &str, procedure: &str, argument: Option<&str>| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        let options = OracleOptions::of(&[&given]).unwrap();
+        let go = || {
+            let (out, result, _) = outcome_with(toml, &program(data, procedure), Some(options));
+            (out, result)
+        };
+        match argument {
+            Some(a) => with_unspecified(a, go),
+            None => go(),
+        }
+    };
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let data = format!("{SQLCA}\n01 N PIC S9(9) COMP.");
+    // One answer for the query, taken once: a second OPEN which asked for it would fail.
+    let once = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5], [6]]"));
+    let repeated = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5], [6]]\nrepeat = true"));
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}.";
+    let fetch = "SQL{FETCH C1 INTO :N}. DISPLAY N.";
+    let twice = format!("{declare} SQL{{OPEN C1}}. {fetch} SQL{{OPEN C1}}.");
+    // MODE=ORACLE (the default): opened again, from the first row.
+    let shown = "DISPLAY SQLCODE ' ' SQLERRMC(1:SQLERRML).";
+    assert_eq!(run(&[], &repeated, &data, &format!("{twice} DISPLAY SQLCODE. {fetch}"), None), ok("+000000005\n+0000000000\n+000000005\n"));
+    // MODE=ANSI13, with the SQLCA: SQL-02117, and the cursor goes on where it was.
+    let error = "-0000002117 SQL-02117: Invalid SQL Cursor usage: trying to OPEN an OPENed cursor\n";
+    // MODE=ANSI13 implies DECLARE_SECTION=YES (Table 14-1; 14-13): N in the Declare Section.
+    let data13 = format!("{SQLCA}\nEXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.");
+    assert_eq!(run(&["MODE=ANSI13"], &once, &data13, &format!("{twice} {shown} {fetch}"), None), ok(&format!("+000000005\n{error}+000000006\n")));
+    // MODE=ANSI with SQLCODE and SQLSTATE; MODE=ANSI14 with SQLCODE alone, as SQLSTATE is not a status variable there (8-2).
+    let ansi_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5). 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    let ansi14_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    let ansi = format!("{twice} DISPLAY SQLCODE ' ' SQLSTATE. {fetch}");
+    assert_eq!(run(&["MODE=ANSI"], &once, ansi_data, &ansi, None), ok("+000000005\n-000002117 24000\n+000000006\n"));
+    let ansi14 = format!("{twice} DISPLAY SQLCODE. {fetch}");
+    assert_eq!(run(&["MODE=ANSI14"], &once, ansi14_data, &ansi14, None), ok("+000000005\n-000002117\n+000000006\n"));
+    // After CLOSE, or COMMIT (CLOSE_ON_COMMIT=YES by default with MODE=ANSI, 14-11), OPEN opens it again.
+    let closed = format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. SQL{{OPEN C1}}. {fetch}");
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &closed, None), ok("+000000005\n"));
+    let committed = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. SQL{{OPEN C1}}. {fetch}");
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &committed, None), ok("+000000005\n"));
+    // A cursor which REQUEST BEGIN or END may have closed (FOR UPDATE, which the rollback of REQUEST END may close, 3-12):
+    // refused with MODE=ANSI, ANSI14 and ANSI13 at every level, before anything is shown.
+    let for_update = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2 FOR UPDATE", "rows = [[5], [6]]\nrepeat = true"));
+    let declare_for_update = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2 FOR UPDATE}.";
+    for request in ["REQUEST BEGIN", "REQUEST END"] {
+        let maybe = format!("{declare_for_update} SQL{{OPEN C1}}. SQL{{{request}}}. SQL{{OPEN C1}}. DISPLAY 'NOT REFUSED'.");
+        let why = format!("not supported: OPEN C1, as {request} may have closed the cursor C1: with MODE=ANSI, ANSI14 and ANSI13 an OPEN of an open cursor is SQL-02117 (Database Error Messages 19, 154-3), but whether the cursor is still open no page says");
+        for (mode, data) in [("MODE=ANSI", ansi_data), ("MODE=ANSI14", ansi14_data), ("MODE=ANSI13", data13.as_str())] {
+            for argument in [None, Some("USQ=unguaranteed")] {
+                assert_eq!(run(&[mode], &for_update, data, &maybe, argument), (String::new(), Err(why.clone())), "{request} {mode} {argument:?}");
+            }
+        }
+        // With MODE=ORACLE it is opened again.
+        assert_eq!(run(&[], &for_update, &data, &maybe, None), ok("NOT REFUSED\n"), "{request}");
+    }
+    // A COMMIT after REQUEST BEGIN closes the cursor for certain (CLOSE_ON_COMMIT=YES with MODE=ANSI, 14-11): OPEN opens it
+    // again, and CLOSE is SQL-02114.
+    let begun = format!("{declare} SQL{{OPEN C1}}. SQL{{REQUEST BEGIN}}. SQL{{COMMIT}}.");
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &format!("{begun} SQL{{OPEN C1}}. DISPLAY SQLCODE ' ' SQLSTATE. {fetch}"), None), ok("+000000000 00000\n+000000005\n"));
+    assert_eq!(run(&["MODE=ANSI"], &repeated, ansi_data, &format!("{begun} SQL{{CLOSE C1}}. DISPLAY SQLCODE ' ' SQLSTATE."), None), ok("-000002114 24000\n"));
 }

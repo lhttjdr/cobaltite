@@ -766,6 +766,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Pro\*C/C++ Programmer's Guide 19c，"Datatypes and Host Variables"："You cannot FETCH from a CLOSEd cursor variable"，没有错误。
   - SQLLIB 无法在 Oracle Database Free 上实测，那里没有 Pro\*COBOL。
   - T0547 的浏览器检索（Yahoo! JAPAN、docs.oracle.com、Oracle 错误帮助）：没有更多（[检索记录](README.md#exec-sql-browser-search-t0547)）。
+- **已打开游标的 OPEN，T0559 查阅（2026-12-25）**：已有定论，不是未规定点。MODE=ORACLE 时重新打开；MODE=ANSI、ANSI14 和 ANSI13 时为 SQL-02117，SQLSTATE 24000。
+  - Oracle Database Error Messages 19（154-3）和 21（158-3）：SQL-02117 "Invalid SQL Cursor usage: trying to OPEN an OPENed cursor"，"An attempt was made to OPEN a cursor that was already OPENed with MODE={ANSI|ANSI14|ANSI13}. An open cursor can be re-OPENed only when MODE=ORACLE."
+  - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "open an already OPENed cursor"：MODE=ANSI 时 error -2117，MODE=ORACLE 时 no error（DBMS=V7 和 V6）。
+  - Pro\*COBOL Programmer's Guide 10.2：14-22（MODE=ANSI："You cannot open a cursor that is already open ... (When MODE=ORACLE, you can reOPEN an open cursor to avoid re-parsing.)"），5-11（"When MODE=ANSI, you must close the cursor before reopening it"），C-5（重新打开是 Oracle 的扩展），8-24 的 Table 8-4（SQL-02117 的 SQLSTATE 为 24000）。指南只提到 MODE=ANSI；Error Messages 还提到 ANSI14 和 ANSI13，没有页面与之矛盾。
+  - 未定：REQUEST BEGIN 或 END 可能已关闭的游标是否仍然打开（26，5.10），因此 MODE=ANSI、ANSI14 或 ANSI13 时它的 OPEN 仍被拒绝。
 - **`USQ072`，T0511 检索（2026-12-25）**：SET CONNECTION 指定不是任何连接的名称时得到哪个 SQLCODE。没有页面说明。
   - SQLCODE Values（hqm1742952528237）：-19701 "NULL connection name" 或 "Connection name not found"，-19702 "Connection name not found" 或 "Attempt to close non-existent connection"；两者都 "occur when a program refers to a connection which does not exist"。
   - SET CONNECTION：Visual COBOL 12.0 的 yfj1742952516683，Visual COBOL 3.0 到 11.0 和 Enterprise Developer 2.1 到 11.0 的 HRDBRHESQL0W（`reference/micro-focus/`）：没有提到任何错误。
