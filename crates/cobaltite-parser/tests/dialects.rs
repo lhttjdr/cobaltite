@@ -1718,6 +1718,49 @@ fn micro_focus_entries_without_data_division_and_section_headers_guid_cde1f36e()
     assert!(!xml.contains("<workingStorageSection>"), "{xml}");
 }
 
+/// A call prototype with its entries without the header of the data division or of a section, and its
+/// ENTRY without the header of the procedure division: `sample.cpy` of the example of call prototypes
+/// (HRLHLHEXAM02 of 2.1 to 11.0, lhexam02 of Server Express 4.0 SP2 and 5.1 WrapPack 2, and the Language
+/// Reference - Additional Topics of COBOL 3.2, 1994), here with names of its own.
+#[test]
+fn micro_focus_call_prototype_without_headers_hrlhlhexam02() {
+    let prototype = "PROGRAM-ID. \"c_types\" IS EXTERNAL.\n77 UCHAR PIC X IS TYPEDEF.\n77 INT PIC S9(9) COMP-5 IS TYPEDEF.\n\
+                     01 PAIR IS TYPEDEF.\n02 N1 USAGE INT.\n02 N2 USAGE INT.\n\
+                     ENTRY \"c_function\" USING BY VALUE INT BY REFERENCE UCHAR DELIMITED BY REFERENCE PAIR RETURNING INT.\n\
+                     END PROGRAM \"c_types\".\n";
+    let source = format!("{prototype}{}", program("01 P1 USAGE PAIR.\n01 R1 USAGE INT.", "CALL \"c_function\" USING 1 \"TEXT\" P1 RETURNING R1."));
+    for level in ["MF:3.2", "MF:SX4.0SP2", "MF:16", "MF:19", "MF"] {
+        assert_eq!(objections(&source, level), [""; 0], "{level}");
+    }
+    let r = parse(&source, "MF");
+    assert!(!skipped_statement(r.tree.as_ref().unwrap()), "{}", r.to_xml(false));
+    let xml = r.to_xml(false);
+    let prototype = &xml[xml.find("<callPrototypeDefinition>").unwrap()..xml.find("</callPrototypeDefinition>").unwrap()];
+    assert_eq!(prototype.matches("<recordDescriptionEntry>").count(), 5, "{prototype}");
+    assert!(prototype.contains("<procedureDivision>") && prototype.contains("<entryStatement>"), "{prototype}");
+}
+
+/// Data of a method without the header of its section is its LOCAL-STORAGE: a method declares local
+/// storage and linkage (opmeth of Server Express 4.0 SP2); the method "add" of opclap of the same version
+/// has its entry right after METHOD-ID; in managed COBOL it is the local-data-item of method-specification
+/// (GUID-2D5E9319, page GUID-09EFFEEC, whose example of 2.1 has it). The run is in the test
+/// micro_focus_method_data_without_section_header_opmeth of cobaltite-interp.
+#[test]
+fn micro_focus_method_data_without_section_header_opmeth() {
+    let source = "CLASS-ID. C1 INHERITS FROM B1.\nCLASS-CONTROL.\n    B1 IS CLASS \"base\".\nOBJECT.\n\
+                  METHOD-ID. \"add\".\n01 E1 OBJECT REFERENCE.\nLINKAGE SECTION.\n01 L1 OBJECT REFERENCE.\n\
+                  PROCEDURE DIVISION USING BY VALUE L1.\nSET E1 TO L1.\nEND METHOD \"add\".\nEND OBJECT.\nEND CLASS C1.\n";
+    for level in ["MF:SX4.0SP2", "MF:16", "MF:19", "MF"] {
+        assert_eq!(objections(source, level), [""; 0], "{level}");
+    }
+    let xml = parse(source, "MF").to_xml(false);
+    // The section begins with the entry, and ends before LINKAGE SECTION.
+    let local = &xml[xml.find("<localStorageSection>").unwrap() + "<localStorageSection>".len()..];
+    assert!(local.trim_start().starts_with("<recordDescriptionEntry>"), "{xml}");
+    assert!(local.find("</localStorageSection>").unwrap() < local.find("<linkageSection>").unwrap(), "{xml}");
+    assert!(!xml.contains("<workingStorageSection>"), "{xml}");
+}
+
 /// EXIT ITERATOR at level 16: format 7 of EXIT is in the English HRLHLHPDF907 of 2.1 ("EXIT ITERATOR
 /// may only be specified in the context of an Iterator"; GUID-08D4E27F on the site of 2.1, ED21, has the
 /// bytes of 5.0), and in the iterator of 3.0 (HRLHLHPDFX14). STOP ITERATOR likewise (GUID-BA83AAC3, from 2.1).

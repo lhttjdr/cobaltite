@@ -1099,3 +1099,19 @@ Searched without a further answer (2026-12-25):
 - Browser (Playwright MCP, headless Chromium):
   - Google: 429, captcha. DuckDuckGo (html and JS): image challenge. Bing: unrelated Japanese-market results.
   - Yahoo! JAPAN: `"REWRITE Collection" "stringList" COBOL` gave only a 2017 book on academia.edu (not a manual of 2.x, not opened); `"REWRITE Collection 文"` gave ED23U1 GUID-CE0C473B, which led to the finding.
+
+<a id="mf-data-without-section-header"></a>
+
+## Micro Focus: a call prototype or method with data but without the header of its section (T0505, 2026-12-25)
+
+Both are settled by pages, and both were already accepted; the call prototype now also takes its `ENTRY` without the header of the procedure division. The entries of a method are its local storage.
+
+Found (all in `reference/micro-focus/`):
+
+- Call prototypes, the example `sample.cpy`: `program-id. "c_typedefs" is external.`, then level-77 and level-01 `TYPEDEF` entries with no header, then `entry "my_C_function" using …` with no header of the procedure division. The same in HRLHLHEXAM02 of Enterprise Developer 2.1 (English) and of Visual COBOL and Enterprise Developer 3.0 to 11.0 (Japanese), lhexam02 of Mainframe Express 3.0, Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, 4.0 SP2, 5.0 and 5.1 WrapPack 2, and the Language Reference - Additional Topics of COBOL 3.2 (1994; the HP MPE/iX 5.0 reprint, `additional-topics-51.htm`). In 2.1 to 2.3 Update 2 (Japanese) it is HRLHLHEXAM01.
+- Method data, opmeth of Server Express 4.0 SP2 ("Method Data"): "A method can also have data of its own; you can declare the following types of storage section in a method: Local storage .. Linkage".
+- opclap of Server Express 4.0 SP2 (parameterized classes): the method "add" has `01 newEntry usage object reference LinkEntry.` right after `method-id. "add".`, before its `linkage section`; its other methods write `local-storage section.` (opclap of Server Express 2.0 has another example, without it).
+- chararry.cbl of the class library of Personal COBOL 1.1 (1996): the method "setValue" has three level-01 entries right after `method-id.`, before its `linkage section`.
+- Managed COBOL: method-specification (GUID-2D5E9319, page GUID-09EFFEEC, 2.1 to 12.0) draws `[ local-data-item ... ]` after the method header; the example of 2.1 has a data item right after `method-id`.
+
+Searched without a further answer: opmeth of other versions is not in `reference/` (Server Express 4.0 SP2 only); the OO pages of Visual COBOL 11.0 (HRLHLHOOXT01 to 08, HRLHLHPDFX01 to 09) say nothing of the header of a section in a method.

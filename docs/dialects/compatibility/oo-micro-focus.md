@@ -88,6 +88,10 @@ So:
 - From level 12 on the pages of one version disagree (optrbl and cyadir of Server Express 4.0 SP2, HRCDRHCDIR4U and HRLHLHOOXT01 of Visual COBOL 8.0 and 11.0), so there the WORKING-STORAGE of an object or class object needs OOCTRL(+W) or (-W).
 - That of a method keeps its values with -W (HRLHLHOOXT07), and with +W it is "Working-Storage to mean Local-Storage in methods" (cyadir of Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2; those of Visual COBOL do not tell of it), so each call starts from its VALUEs (`oo-local-data-mf` compiled and in Java); from level 12 on, without OOCTRL W it is refused.
 - With +W "a Local-Storage Section or Object-Storage Section, respectively, must not be specified" (cyadir of Server Express 2.0; HRCDRHCDIR4U the same), so an OBJECT-STORAGE SECTION beside it is an error.
+- Data of a method without the header of its section is its local storage, as if `LOCAL-STORAGE SECTION` came first, also without OOCTRL (`micro_focus_method_data_without_section_header_opmeth`; T0505):
+  - "A method can also have data of its own; you can declare the following types of storage section in a method: Local storage .. Linkage" (opmeth of Server Express 4.0 SP2);
+  - the method "add" of opclap (Server Express 4.0 SP2) and setValue of chararry.cbl (class library of Personal COBOL 1.1, 1996) have entries right after `METHOD-ID`, before the `LINKAGE SECTION`;
+  - in managed COBOL they are the local-data-item of method-specification (GUID-2D5E9319, page GUID-09EFFEEC, from 2.1, whose example has them).
 
 Refused:
 

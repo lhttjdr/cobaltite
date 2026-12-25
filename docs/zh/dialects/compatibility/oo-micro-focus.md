@@ -86,6 +86,10 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 - 从级别 12 起同一版本的页面彼此不一致（Server Express 4.0 SP2 的 optrbl 和 cyadir，Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U 和 HRLHLHOOXT01），所以那里对象或类对象的 WORKING-STORAGE 需要 OOCTRL(+W) 或 (-W)。
 - 方法的 WORKING-STORAGE 在 -W 时保持其值（HRLHLHOOXT07），在 +W 时是 "Working-Storage to mean Local-Storage in methods"（Server Express 1.0、2.0、2.2 SP1 和 4.0 SP2 的 cyadir；Visual COBOL 的没有说明），所以每次调用都从其 VALUE 开始（`oo-local-data-mf` 编译后及 Java 中）；从级别 12 起没有 OOCTRL W 时拒绝。
 - +W 时 "a Local-Storage Section or Object-Storage Section, respectively, must not be specified"（Server Express 2.0 的 cyadir；HRCDRHCDIR4U 相同），所以与它并存的 OBJECT-STORAGE SECTION 是错误。
+- 方法中没有节头的数据是它的局部存储，相当于前面写了 `LOCAL-STORAGE SECTION`，也不需要 OOCTRL（`micro_focus_method_data_without_section_header_opmeth`；T0505）：
+  - "A method can also have data of its own; you can declare the following types of storage section in a method: Local storage .. Linkage"（Server Express 4.0 SP2 的 opmeth）；
+  - opclap（Server Express 4.0 SP2）的方法 "add" 和 chararry.cbl（Personal COBOL 1.1 的类库，1996 年）的 setValue 在 `METHOD-ID` 之后、`LINKAGE SECTION` 之前直接写了数据项；
+  - 在托管 COBOL 中它们是 method-specification 的 local-data-item（GUID-2D5E9319，页面 GUID-09EFFEEC，自 2.1 起，其示例就有这种写法）。
 
 拒绝：
 

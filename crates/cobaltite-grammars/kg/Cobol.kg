@@ -611,7 +611,9 @@ private def methodData =
           localStorageSection [linkageSection]
         )
     # [MF managed COBOL] The data items come right after the header, without the header of
-    # the section: local-data-item of the JVM COBOL reference (GUID-123C80FB, GUID-B1058764).
+    # the section: local-data-item of the JVM COBOL reference (GUID-123C80FB, GUID-B1058764,
+    # GUID-2D5E9319). [MF] In native code too: a method declares only local storage and linkage
+    # (opmeth of Server Express 4.0 SP2), and the method "add" of opclap has its entry so.
     | %only(MF) dataDivision : ( (localStorageSection : (recordDescriptionEntry)+) [linkageSection] )
     ]
 end
@@ -772,9 +774,11 @@ def callPrototypeDefinition = %only(MF GC)
     )
     
     [environmentDivision]
-    # Programs have types in a prototype without any header. No manual we know tells so.
+    # [MF] The entries without any header, and ENTRY without the header of the procedure division:
+    # sample.cpy of the example of call prototypes (HRLHLHEXAM02 of 2.1 to 11.0, lhexam02 of Server
+    # Express 4.0 SP2, Language Reference - Additional Topics of COBOL 3.2).
     [dataDivision | %only(MF) (recordDescriptionEntry)+]
-    [procedureDivision]
+    [procedureDivision | %only(MF) (%at ENTRY) headlessProcedureDivision]
     [END PROGRAM programName .]
 end
 

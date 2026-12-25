@@ -1099,3 +1099,19 @@ Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers
 - ブラウザー（Playwright MCP、ヘッドレス Chromium）：
   - Google：429、CAPTCHA。DuckDuckGo（html 版と JS 版）：画像の確認。Bing：無関係な日本市場の結果。
   - Yahoo! JAPAN：`"REWRITE Collection" "stringList" COBOL` は academia.edu の 2017 年の本だけ（2.x のマニュアルではなく、開いていません）。`"REWRITE Collection 文"` で ED23U1 の GUID-CE0C473B が見つかり、結論につながりました。
+
+<a id="mf-data-without-section-header"></a>
+
+## Micro Focus：節の見出しなしでデータを持つ呼び出しプロトタイプとメソッド（T0505、2026-12-25）
+
+どちらもページに根拠があり、どちらも以前から受け付けていました。呼び出しプロトタイプは、手続き部の見出しのない `ENTRY` も受け付けるようになりました。メソッドのこれらの記述項はその局所記憶域です。
+
+見つかったもの（すべて `reference/micro-focus/`）：
+
+- 呼び出しプロトタイプの例 `sample.cpy`：`program-id. "c_typedefs" is external.` の後に見出しのないレベル 77 とレベル 01 の `TYPEDEF` の記述項があり、その後に手続き部の見出しのない `entry "my_C_function" using …` があります。Enterprise Developer 2.1（英語）と Visual COBOL、Enterprise Developer 3.0 から 11.0（日本語）の HRLHLHEXAM02、Mainframe Express 3.0、Net Express 5.0 と 5.1 WrapPack 1、Server Express 4.0 SP1、4.0 SP2、5.0、5.1 WrapPack 2 の lhexam02、COBOL 3.2 の Language Reference - Additional Topics（1994 年。HP MPE/iX 5.0 の再版、`additional-topics-51.htm`）で同じです。2.1 から 2.3 Update 2（日本語）では HRLHLHEXAM01 です。
+- メソッドのデータ、Server Express 4.0 SP2 の opmeth（「Method Data」）：「A method can also have data of its own; you can declare the following types of storage section in a method: Local storage .. Linkage」。
+- Server Express 4.0 SP2 の opclap（パラメーター化クラス）：メソッド "add" は `method-id. "add".` の直後、`linkage section` の前に `01 newEntry usage object reference LinkEntry.` を書いています。ほかのメソッドは `local-storage section.` を書きます（Server Express 2.0 の opclap は別の例で、この書き方はありません）。
+- Personal COBOL 1.1 のクラスライブラリの chararry.cbl（1996 年）：メソッド "setValue" は `method-id.` の直後、`linkage section` の前にレベル 01 の記述項を 3 つ書いています。
+- マネージ COBOL：method-specification（GUID-2D5E9319、ページ GUID-09EFFEEC、2.1 から 12.0）はメソッドの見出しの後に `[ local-data-item ... ]` を描きます。2.1 の例は `method-id` の直後にデータ項目を書いています。
+
+探したが、それ以上の答えがなかったもの：`reference/` にある opmeth は Server Express 4.0 SP2 のものだけです。Visual COBOL 11.0 の OO のページ（HRLHLHOOXT01 から 08、HRLHLHPDFX01 から 09）は、メソッドの中の節の見出しについて何も書いていません。
