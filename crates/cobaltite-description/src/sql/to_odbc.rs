@@ -63,8 +63,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Host tables of INSERT, of a searched UPDATE and DELETE and of SELECT INTO (INSERT HRDBRHESQL0K,
         // UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, SELECT INTO HRDBRHESQL0T of Visual COBOL 11.0); the
         // lowering refuses them in a positioned UPDATE or DELETE and where only some host variables are
-        // tables. FETCH NEXT into host tables (FETCH, HRDBRHESQL0I) is in the FETCH below. The host tables of
-        // other statements are not done yet.
+        // tables. FETCH NEXT into host tables (FETCH, HRDBRHESQL0I) is in the FETCH below, EXECUTE of a
+        // prepared INSERT, UPDATE or DELETE with host tables in USING in EXECUTE below (EXECUTE,
+        // xhp1742952515067 of Visual COBOL 12.0; ホスト配列, BKDBDBHOSTU002 of 11.0). The host tables of other
+        // statements, CALL among them, are not done yet; the lowering refuses those of OPEN (the point USQ090).
         let tables = s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
         if s.rows.is_some() || tables {
             let w = words(body);
@@ -75,10 +77,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     SqlAction::Fetch { from: FetchFrom::Next, is_rowset: false, .. } => s.into.iter().all(|h| h.occurs.is_some()),
                     SqlAction::Execute if s.into.is_empty() => ["INSERT", "UPDATE", "DELETE"].contains(&first),
                     SqlAction::Execute => first == "SELECT" && s.into.iter().all(|h| h.occurs.is_some()),
+                    // The lowering lets them be all of USING or none (`sql_rows` of cobaltite-ir).
+                    SqlAction::ExecutePrepared { .. } => s.into.is_empty() && using(s).iter().all(|h| h.occurs.is_some()),
                     _ => false,
                 };
             if !done {
-                return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO and FETCH NEXT");
+                return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT and EXECUTE");
             }
         }
         // The host variables of the values: those of the query of a cursor for OPEN.
@@ -347,6 +351,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 };
                 self.prepared_here(s, name, &at)?;
                 self.markers_match(s, dynamic, "EXECUTE", "xhp1742952515067 of Visual COBOL 12.0, HRDBRHESQL0G of 11.0")?;
+                // With host tables in USING it is executed once for each set of their elements: FOR
+                // :host_integer of EXECUTE is "the maximum number of host array elements processed"
+                // (xhp1742952515067), and host arrays perform "multiple CALL, EXECUTE, INSERT, or UPDATE
+                // operations" with one statement (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0), as
+                // INSERT, UPDATE and DELETE written in the program are (HRDBRHESQL0K, HRDBRHESQL11,
+                // HRDBRHESQL0B). Done for a prepared INSERT, UPDATE or DELETE without a result set;
+                // the others are not done yet.
+                if tables {
+                    let w = words(dynamic);
+                    if columns > 0 || !["INSERT", "UPDATE", "DELETE"].contains(&w.first().map_or("", String::as_str)) {
+                        return refuse("host tables in USING of EXECUTE of a prepared statement other than INSERT, UPDATE or DELETE without a result set");
+                    }
+                    let n = self.row_count(s, None)?;
+                    let sets = (0..n).map(|k| self.dynamic_params_of(s, values, binding, Some((n, k)))).collect::<Done<Vec<_>>>()?;
+                    self.commit_allowed(s, &w)?;
+                    return self.sets_done(s, &w, sets.len(), |db, k| db.execute_prepared(&key, &sets[k]).map(|(c, _)| c));
+                }
                 // "Only statements that do not return results are permitted" (xhp1742952515067), and
                 // "If the prepared statement is used by an EXECUTE statement, :hvar cannot contain a
                 // SQL statement that returns results" (PREPARE, jmt1742952515913); what then happens
@@ -916,6 +937,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// does no data conversion"), NULL by its indicator as the others.
     fn param(&self, h: &Host<M::Place>, value: Option<String>, binding: PicxBinding) -> Done<Param> {
         let number = self.is_number(h);
+        // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) send the bytes of the data which the length item
+        // tells, as they are: "OpenESQL does no data conversion" (可変長バイナリ文字列, GUID-F8175EF7 of Visual
+        // COBOL 11.0), and the length item holds "the valid length" of the data (可変長文字列, of the same
+        // form of a length item and the data). NULL goes by the indicator, as for the others.
+        if let (HostValue::Varying { length, text }, true, None) = (&h.value, h.binary, &h.external) {
+            let size = self.m.size(text)?;
+            let n = self.number(length)?.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= size);
+            let Some(n) = n else { return wrong(format!("the length of {} is not from 0 to {size}", h.name.trim_start_matches(':'))) };
+            // The length item of VARBINARY has 2 bytes, that of LONG-VARBINARY 4 (GUID-B5BE97B5, GUID-03F56450): they go as
+            // SQL_VARBINARY and SQL_LONGVARBINARY (uie1742952528511 of Visual COBOL 12.0).
+            let kind = if self.m.size(length)? == 2 { Raw::VarBinary } else { Raw::LongVarBinary };
+            let bytes = if value.is_some() { self.m.bytes_part(text, 0, n)?.to_vec() } else { Vec::new() };
+            let raw = Some(kind(bytes));
+            return Ok(Param { value, number, fixed: false, raw });
+        }
         if let (HostValue::Item(p), None) = (&h.value, &h.external) {
             let raw = match self.m.kind(p) {
                 Kind::Floating(f) if !f.is_hexadecimal() => {
@@ -1016,7 +1052,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// variables of USING are not as many as the parameter markers of the statement: the page says
     /// that they must match, but not what happens when they do not.
     fn markers_match(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str, page: &str) -> Done<()> {
-        let (markers, hosts) = (odbc::markers(dynamic), s.uses.len());
+        let (markers, hosts) = (odbc::markers(dynamic), using(s).len());
         if markers == hosts {
             return Ok(());
         }
@@ -1068,7 +1104,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The parameters of the host variables of USING, in their order, one for each parameter marker.
     fn dynamic_params(&self, s: &Sql<M::Place>, values: &[(String, Option<String>)], binding: PicxBinding) -> Done<Vec<Param>> {
-        s.uses.iter().enumerate().map(|(i, h)| self.param(h, values.get(i).and_then(|(_, v)| v.clone()), binding)).collect()
+        self.dynamic_params_of(s, values, binding, None)
+    }
+
+    /// As [`Self::dynamic_params`]; `element`: of host tables of `n` elements each, all of them
+    /// tables, the element `k` (from 0), whose values are the `k`-th of the `n` of each of them in
+    /// `values` (`host_values`).
+    fn dynamic_params_of(&self, s: &Sql<M::Place>, values: &[(String, Option<String>)], binding: PicxBinding, element: Option<(u64, u64)>) -> Done<Vec<Param>> {
+        let value = |at: usize| values.get(at).and_then(|(_, v)| v.clone());
+        match element {
+            None => using(s).iter().enumerate().map(|(i, h)| self.param(h, value(i), binding)).collect(),
+            Some((n, k)) => using(s).iter().enumerate().map(|(i, h)| self.param(&h.occurrence(k + 1), value(i * n as usize + k as usize), binding)).collect(),
+        }
     }
 
     /// The answer of EXECUTE IMMEDIATE and EXECUTE: as that of the same statement written in the
@@ -1215,8 +1262,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn fitted_cell(&self, s: &Sql<M::Place>, h: &Host<M::Place>, cell: &Cell) -> Done<Option<(Cell, bool)>> {
         let text = short(&s.text);
         let name = h.name.trim_start_matches(':');
-        let HostValue::Item(p) = &h.value else { return Ok(None) };
-        let size = self.m.size(p)?;
+        let (p, size) = match &h.value {
+            HostValue::Item(p) => (p, self.m.size(p)?),
+            // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n): the bytes are cut as for BINARY when the data
+            // is smaller, with SQLWARN1 (可変長バイナリ文字列, GUID-F8175EF7 of Visual COBOL 11.0); `set_host`
+            // fills the rest with x"00" and puts their number into the length item.
+            HostValue::Varying { text, .. } if h.binary && h.external.is_none() => (text, self.m.size(text)?),
+            HostValue::Varying { .. } => return Ok(None),
+        };
         let cut_refused = |what: &str| -> Done<()> {
             if h.indicator.is_some() {
                 let place = format!(
@@ -1238,6 +1291,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if b.len() > size {
                     cut_refused(&format!("the {} bytes of a binary column", b.len()))?;
                     return Ok(Some((Cell::Value(Value::Bytes(b[..size].to_vec())), true)));
+                }
+                if matches!(h.value, HostValue::Varying { .. }) {
+                    return Ok(None);
                 }
                 let mut filled = b.clone();
                 filled.resize(size, 0);
@@ -1443,15 +1499,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.written(s, w, t, p);
         }
         self.commit_allowed(s, w)?;
+        self.sets_done(s, w, sets.len(), |db, k| db.execute(&sets[k].0, &sets[k].1))
+    }
+
+    /// What the `n` sets of the elements of host tables of a statement which changes rows, the words
+    /// `w`, give, each executed by `run` with its number (from 0): see [`Self::written_sets`]. One set
+    /// is a statement as any other; an error of the driver for one set of several is the point USQ087.
+    fn sets_done(&mut self, s: &Sql<M::Place>, w: &[String], n: usize, mut run: impl FnMut(&mut dyn odbc::Odbc, usize) -> Result<Called, OdbcError>) -> Done<Answer> {
         let (mut total, mut warnings, mut changed, mut no_data) = (0i64, Vec::new(), false, true);
-        for (k, (t, p)) in sets.iter().enumerate() {
-            let db = self.session.odbc.as_mut().expect("it is opened");
-            match db.execute(t, p) {
+        for k in 0..n {
+            match run(self.odbc(), k) {
                 Ok(c) => {
                     changed |= !c.no_data && c.rows.is_some_and(|n| n > 0);
                     total += if c.no_data { 0 } else { c.rows.unwrap_or(0) };
                     no_data &= c.no_data;
                     warnings.extend(c.warnings);
+                }
+                Err(e) if n == 1 => {
+                    self.after_written(w, Err(&e));
+                    return self.called(s, Err(e), None);
                 }
                 Err(e) => {
                     if changed {
@@ -1461,7 +1527,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         "not supported: an error of the driver ({}) for the set {} of {} of the elements of the host tables, as OpenESQL binds them as arrays (PARAMARRAY, its default, HRDBRHSQLO0V of Visual COBOL 11.0), so that the driver decides whether the other sets are executed, and no page says what SQLCODE and SQLERRD(3) are then (INSERT HRDBRHESQL0K): {}",
                         odbc::why(&e),
                         k + 1,
-                        sets.len(),
+                        n,
                         short(&s.text)
                     );
                     return wrong(refused_at(self.decide("USQ087"), place));
@@ -1473,6 +1539,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut answer = self.called(s, Ok(called), None)?;
         answer.ending.rows = Some(i32::try_from(total).unwrap_or(i32::MAX));
         Ok(answer)
+    }
+}
+
+/// The host variables of USING of a statement, without that of FOR, which the lowering puts last
+/// (`sql_statement` of cobaltite-ir).
+fn using<P>(s: &Sql<P>) -> &[Host<P>] {
+    match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
+        Some(SqlNumber::Host(_)) => s.uses.split_last().map_or(&s.uses[..], |(_, rest)| rest),
+        _ => &s.uses[..],
     }
 }
 

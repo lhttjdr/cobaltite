@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 59 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 61 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the nine of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,9 +26,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 60);
+    assert_eq!(codes.len(), 61);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 28);
     assert_eq!(of("SQL").last(), Some(&"USQ078"));
@@ -433,10 +433,12 @@ fn parse_error_offset_8_3_3_4_usq076() {
 /// (uie1742952528511). No value: refused at every level, `measured` with no source (scope MF), `unguaranteed` with no
 /// choice. The places are tested in crates/cobaltite-interp/tests/sql/cases.rs (`host_tables_through_odbc_hrdbrhesql0k`,
 /// `binary_columns_through_odbc_guid_54084bf1`, `floating_point_through_odbc_uie1742952528511`,
-/// `texts_cut_through_odbc_iaf1742952518103`), at the default and at `unguaranteed`.
+/// `texts_cut_through_odbc_iaf1742952518103`), at the default and at `unguaranteed`. So are USQ089, a FETCH into host
+/// tables of fewer rows (ledger T0576), and USQ090, a host table in USING of OPEN (ホスト配列, BKDBDBHOSTU002 of Visual
+/// COBOL 11.0; ledger T0580, `host_tables_in_open_of_open_esql_usq090`).
 #[test]
 fn openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t() {
-    for code in ["USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089"] {
+    for code in ["USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090"] {
         for (argument, why) in [(None, Why::Refused), (Some("measured"), Why::NoSource), (Some("unguaranteed"), Why::NoChoice)] {
             let p = argument.map(|a| policy(&format!("{code}={a}"))).unwrap_or_default();
             match registry().decide(code, &p) {

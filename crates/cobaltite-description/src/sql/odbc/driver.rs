@@ -228,7 +228,7 @@ impl Driver {
             bound.buffers.push(match &p.raw {
                 Some(Raw::Real(v)) => v.to_ne_bytes().to_vec(),
                 Some(Raw::Double(v)) => v.to_ne_bytes().to_vec(),
-                Some(Raw::Binary(b)) => b.clone(),
+                Some(Raw::Binary(b) | Raw::VarBinary(b) | Raw::LongVarBinary(b)) => b.clone(),
                 None => p.value.as_deref().unwrap_or_default().as_bytes().to_vec(),
             });
         }
@@ -242,6 +242,8 @@ impl Driver {
                 (Some(Raw::Real(_)), ..) => (CDataType::Float, SqlDataType::REAL, 7, 0),
                 (Some(Raw::Double(_)), ..) => (CDataType::Double, SqlDataType::DOUBLE, 15, 0),
                 (Some(Raw::Binary(_)), ..) => (CDataType::Binary, SqlDataType::EXT_BINARY, length.max(1) as ULen, 0),
+                (Some(Raw::VarBinary(_)), ..) => (CDataType::Binary, SqlDataType::EXT_VAR_BINARY, length.max(1) as ULen, 0),
+                (Some(Raw::LongVarBinary(_)), ..) => (CDataType::Binary, SqlDataType::EXT_LONG_VAR_BINARY, length.max(1) as ULen, 0),
                 (None, Some(v), true) => {
                     let whole = v.trim_start_matches(['-', '+']);
                     let all = whole.chars().filter(char::is_ascii_digit).count().max(1);

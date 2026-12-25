@@ -57,12 +57,16 @@ pub struct Param {
 /// What a host variable holds, which goes to the driver as it is, by the table of SQL/COBOL Data Type
 /// Mappings (uie1742952528511 of Visual COBOL 12.0, HRDBRHESQL13 of 11.0): COMP-1 as SQL_REAL
 /// (SQL_C_FLOAT), COMP-2 as SQL_DOUBLE (SQL_C_DOUBLE), and SQL TYPE BINARY(n) as SQL_BINARY(n)
-/// (SQL_C_BINARY), with "no data conversion" (固定長バイナリ文字列, GUID-54084BF1 of 11.0).
+/// (SQL_C_BINARY), with "no data conversion" (固定長バイナリ文字列, GUID-54084BF1 of 11.0); SQL TYPE VARBINARY(n) as
+/// SQL_VARBINARY(n) and LONG-VARBINARY(n) as SQL_LONGVARBINARY, the bytes of the data which the length item tells
+/// (可変長バイナリ文字列, GUID-F8175EF7 of 11.0).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Raw {
     Real(f32),
     Double(f64),
     Binary(Vec<u8>),
+    VarBinary(Vec<u8>),
+    LongVarBinary(Vec<u8>),
 }
 
 /// What a column of a row is, by its SQL type (SQLDescribeCol).
