@@ -676,6 +676,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - Database Connections（nbj1742952474252）：INIT のロールバックは異常終了のため。暗黙の接続では "OpenESQL automatically disconnects from the data source when the program terminates" とあるが、開いたトランザクションをコミットするかロールバックするかは書かれていない。
   - Visual COBOL 11.0（日本語版）：AUTOCOMMIT（HRDBRHSQLO06）、ESQLVERSION（HRDBRHSQLO0K）。TRANSACTION（GUID-89019343）は amc.rocketsoftware.co.jp にページがなかった。
   - Server Express 4.0 SP2 と Net Express 4.0（`dbesql.htm`）、Server Express 2.0（`dbembe.htm`）：AUTOCOMMIT と ROLLBACK だけ。
+  - トランザクションが何を変えたか（T0521、2026-12-25）：PostgreSQL は行をロックするだけの `SELECT ... FOR UPDATE` にもトランザクション ID を与えるので、`txid_current_if_assigned` ではロックと書き込みを区別できません。メッセージは「行を書いたかロックした」と言います。MySQL は定義文の前後でコミットします（"Statements That Cause an Implicit Commit"、MySQL 8.4 Reference Manual 15.3.3、https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html、2026-12-25 に読んだ）：DDL と GRANT、REVOKE、TRUNCATE TABLE。TEMPORARY 付きの CREATE や DROP TABLE は除きます。
 - **`USQ058`、T0509 で検索（2026-12-25）**：CONNECT RESET（または DISCONNECT）が、その接続の COMMIT も ROLLBACK も終えていない変更をどうするか。どのページにもありません。
   - CONNECT（Visual COBOL 12.0 Linux/UNIX 版の bcj1764777205979）："Resets (disconnects) the specified connection"。トランザクションには触れていません。
   - DISCONNECT（Enterprise Developer 12.0 の iij1742952484981、Visual COBOL 11.0 日本語版の HRDBRHESQL0D、Server Express 5.1 WrapPack 2 の `rhesql0d.htm`）："Closes the connection(s) to a database. In addition, all cursors opened for that connection are automatically closed"。トランザクションには触れていません。

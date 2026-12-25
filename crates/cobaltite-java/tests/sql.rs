@@ -47,6 +47,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("execute_of_a_query_through_odbc_usq063", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports dynamic SQL through JDBC)"),
     ("dynamic_sql_through_odbc_usq064", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports dynamic SQL through JDBC)"),
     ("prepared_at_another_connection_through_odbc_usq065", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports dynamic SQL through JDBC)"),
+    ("definitions_commit_with_mysql_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     (
         "sqlrowidget_in_the_default_context_of_pro_cobol",
         "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",

@@ -100,7 +100,11 @@ pub enum Changes {
     /// Statements ran which may have changed rows without saying so, a query or an UPDATE or DELETE
     /// of no row, and the server cannot be asked whether they did.
     Maybe,
-    /// Rows or definitions were changed: the statements said so, or the server did.
+    /// The server says that the transaction wrote or locked rows, and the statements did not say
+    /// that they changed any: PostgreSQL gives a transaction its id when it first writes, and also
+    /// when SELECT ... FOR UPDATE locks a row, and cannot be asked which of the two it was.
+    WroteOrLocked,
+    /// Rows or definitions were changed: the statements said so.
     Surely,
 }
 
@@ -137,6 +141,10 @@ pub trait Odbc {
     /// Marks the current connection as one where rows or definitions were changed: an INSERT, UPDATE
     /// or DELETE which changed rows, or a definition. Nothing for a connection in autocommit mode.
     fn changed(&mut self);
+    /// Marks the current connection as one where the server committed what was open by itself: a
+    /// definition with MySQL, which commits before and after it ("Statements That Cause an
+    /// Implicit Commit", 15.3.3 of the MySQL 8.4 Reference Manual).
+    fn committed(&mut self);
     /// What the statements of the connection of this name may have changed which no COMMIT or
     /// ROLLBACK ended, `None` for nothing: what the server says when it can be asked (PostgreSQL),
     /// else what the statements said. Each statement which ran without autocommit since the last
@@ -518,6 +526,13 @@ pub fn uncommitted(pending: &[(String, Changes)]) -> String {
     if !surely.is_empty() {
         parts.push(format!("changes which no COMMIT or ROLLBACK ended, {}", on(&surely)));
     }
+    let locked = of(Changes::WroteOrLocked);
+    if !locked.is_empty() {
+        parts.push(format!(
+            "statements which no COMMIT or ROLLBACK ended and which wrote or locked rows, {}, as PostgreSQL gives a transaction its id when it first writes or locks a row (SELECT ... FOR UPDATE), and cannot be asked which",
+            on(&locked)
+        ));
+    }
     let maybe = of(Changes::Maybe);
     if !maybe.is_empty() {
         parts.push(format!(
@@ -595,6 +610,10 @@ mod tests {
         assert_eq!(uncommitted(&[c("A", Changes::Surely), c("B", Changes::Surely)]), "changes which no COMMIT or ROLLBACK ended, on the connections A, B");
         let both = uncommitted(&[c("A", Changes::Maybe), c("B", Changes::Surely)]);
         assert!(both.starts_with("changes which no COMMIT or ROLLBACK ended, on the connection B, and statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection A, as a query"), "{both}");
+        assert_eq!(
+            uncommitted(&[c("A", Changes::WroteOrLocked)]),
+            "statements which no COMMIT or ROLLBACK ended and which wrote or locked rows, on the connection A, as PostgreSQL gives a transaction its id when it first writes or locks a row (SELECT ... FOR UPDATE), and cannot be asked which"
+        );
     }
 
     /// What a text of dynamic SQL cannot have (PREPARE, jmt1742952515913 of Visual COBOL 12.0;

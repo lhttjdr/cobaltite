@@ -308,8 +308,12 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `COMMIT [WORK]` と `ROLLBACK [WORK]`。
   - 既定が `NOAUTOCOMMIT` なので（上記）、自動コミットは切ってあります。`AUTOCOMMIT`、`TRANSACTION=AUTO`、`ESQLVERSION=2.0` では自動コミットを入れて（`SQL_AUTOCOMMIT_ON`）接続し、ドライバーが文ごとにコミットします（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。テスト `autocommit_through_odbc_hrdbrhsqlo06`。
   - 実行の終わりに COMMIT も ROLLBACK も終えていない変更はロールバックします。正常終了で何が起きるかはどのページにもないので、これは点 `USQ055` です（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）。デフォルトではそのあと実行がそのエラーで終わり、`unguaranteed` ではその警告が出ます。テスト `a_run_which_ends_in_a_transaction_through_odbc_usq055`。
-  - トランザクションが何を変えたかは PostgreSQL の答えによります：トランザクションは最初に書くときに ID を得ます（`txid_current_if_assigned`）。そのため、行のない `UPDATE` や `DELETE`、読むだけの問い合わせは何も変えず、書く関数を呼ぶ問い合わせは変えます。テスト `what_a_run_changed_through_odbc_usq055`。
+  - トランザクションが何を変えたかは PostgreSQL の答えによります：トランザクションは最初に行を書くかロックするときに ID を得ます（`txid_current_if_assigned`）。そのため、行のない `UPDATE` や `DELETE`、読むだけの問い合わせは何も変えません。書く関数を呼ぶ問い合わせも、ロックするだけの `SELECT ... FOR UPDATE` も ID を得て、PostgreSQL にはどちらかを問い合わせられません：そのときメッセージは文が「行を書いたかロックした」と言います。テスト `what_a_run_changed_through_odbc_usq055`。
   - ほかの種類には問い合わせません。そこでは最後の COMMIT か ROLLBACK のあとのどの文も行を変えたかもしれません：問い合わせは書く関数を呼べ、行のない `UPDATE` や `DELETE` はトリガーを起こせます。そのような実行も点 `USQ055` で、メッセージは文が行を変えたかもしれないと言います。テスト `what_a_run_may_have_changed_through_odbc_usq055`。
+  - `kind = "mysql"` では定義文が自分でコミットします：MySQL は定義文の前に開いているものをコミットし、ほとんどの定義文はあとでもう一度コミットします。`TEMPORARY` 付きの `CREATE TABLE` と `DROP TABLE` はコミットしません（"Statements That Cause an Implicit Commit"、MySQL 8.4 Reference Manual 15.3.3）。テスト `definitions_commit_with_mysql_through_odbc_usq055`。
+    - 定義文のあとには何も開いていないので、そこで終わる実行は点 `USQ055` ではありません。
+    - COMMIT か ROLLBACK が終えていない文のあとの定義文は、書かれたものも動的なものも、ドライバーが実行する前に拒否されます：失敗する定義文が先にそれらをコミットしたかは、まだ追いません。
+    - `CREATE TEMPORARY TABLE` は拒否されず、開いていたものは開いたままです。
   - 失敗した実行もロールバックします：実行のセッションが終わるとき、ドライバーが開いているトランザクションをロールバックします。テスト `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE`、`TRUNCATE` は書かれたとおりに、ホスト変数ごとに `?` にして渡します。`SQLERRD(3)` には `INSERT`、`UPDATE`、`DELETE` が変えた行数が入ります。1 行も変えないもの（ODBC の SQL_NO_DATA）は 100 と `02000` です："No rows were processed"（hqm1742952528237）。テスト `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では 2 行以上は拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。

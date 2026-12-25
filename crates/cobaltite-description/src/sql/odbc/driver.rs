@@ -487,10 +487,19 @@ impl Odbc for Driver {
         }
     }
 
+    fn committed(&mut self) {
+        if let Some(name) = self.current.clone() {
+            self.touched.remove(&name);
+        }
+    }
+
     fn changes(&self, name: &str) -> Option<Changes> {
         let said = *self.touched.get(name)?;
         match self.wrote(name) {
-            Some(true) => Some(Changes::Surely),
+            Some(true) if said == Changes::Surely => Some(Changes::Surely),
+            // Only queries ran: one called a function which writes, or SELECT ... FOR UPDATE
+            // locked rows, which also gives the transaction its id.
+            Some(true) => Some(Changes::WroteOrLocked),
             Some(false) => None,
             None => Some(said),
         }

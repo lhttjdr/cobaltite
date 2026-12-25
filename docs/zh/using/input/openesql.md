@@ -308,8 +308,12 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `COMMIT [WORK]` 和 `ROLLBACK [WORK]`。
   - 自动提交关闭，因为默认是 `NOAUTOCOMMIT`（见上文）。`AUTOCOMMIT`、`TRANSACTION=AUTO` 和 `ESQLVERSION=2.0` 以打开自动提交（`SQL_AUTOCOMMIT_ON`）的方式连接，驱动程序提交每条语句（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。测试 `autocommit_through_odbc_hrdbrhsqlo06`。
   - 运行结束时没有被 `COMMIT` 或 `ROLLBACK` 结束的修改被回滚。没有页面说正常结束时怎样，所以这是点 `USQ055`（[手册未规定的行为](../../unspecified-behaviour.md)）：默认级别下运行随后以它的错误结束，`unguaranteed` 级别下给出它的警告。测试 `a_run_which_ends_in_a_transaction_through_odbc_usq055`。
-  - 事务修改了什么，以 PostgreSQL 的回答为准：事务第一次写入时才得到事务号（`txid_current_if_assigned`）。所以没有匹配行的 `UPDATE` 或 `DELETE`、只读的查询不算修改，调用了写入函数的查询算修改。测试 `what_a_run_changed_through_odbc_usq055`。
+  - 事务修改了什么，以 PostgreSQL 的回答为准：事务第一次写入或锁定行时才得到事务号（`txid_current_if_assigned`）。所以没有匹配行的 `UPDATE` 或 `DELETE`、只读的查询不算修改。调用了写入函数的查询和只锁定行的 `SELECT ... FOR UPDATE` 都会得到事务号，而 PostgreSQL 无法告知是哪一种：这时消息说这些语句“写入或锁定了行”。测试 `what_a_run_changed_through_odbc_usq055`。
   - 其他种类不去询问。那里最后一次 `COMMIT` 或 `ROLLBACK` 之后的每条语句都可能修改了行：查询可以调用写入的函数，没有匹配行的 `UPDATE` 或 `DELETE` 可以触发触发器。这样的运行也是点 `USQ055`，消息会说这些语句可能修改了行。测试 `what_a_run_may_have_changed_through_odbc_usq055`。
+  - `kind = "mysql"` 时定义语句会自行提交：MySQL 在定义语句之前提交已开的事务，大多数定义语句之后还会再提交一次；带 `TEMPORARY` 的 `CREATE TABLE` 和 `DROP TABLE` 不提交（"Statements That Cause an Implicit Commit"，MySQL 8.4 Reference Manual 15.3.3）。测试 `definitions_commit_with_mysql_through_odbc_usq055`。
+    - 定义语句之后没有开着的事务，所以此时结束的运行不是点 `USQ055`。
+    - 在没有 `COMMIT` 或 `ROLLBACK` 结束的语句之后的定义语句（写在程序中的或动态的），在驱动程序执行之前就被拒绝：失败的定义语句是否先提交了它们，目前还不跟踪。
+    - `CREATE TEMPORARY TABLE` 不被拒绝，开着的事务仍然开着。
   - 失败的运行同样回滚：运行的会话结束时，驱动程序回滚还开着的事务。测试 `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE` 和 `TRUNCATE` 按原文发送，每个宿主变量换成 `?`。`SQLERRD(3)` 是 `INSERT`、`UPDATE` 和 `DELETE` 改变的行数。没有改变任何行（ODBC 的 SQL_NO_DATA）是 100 和 `02000`："No rows were processed"（hqm1742952528237）。测试 `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。

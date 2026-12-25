@@ -8082,14 +8082,16 @@ fn a_run_which_ends_in_a_transaction_through_odbc_usq055() {
 /// and a DELETE of no row, which are 100 and 02000 (hqm1742952528237), a query and a cursor change
 /// nothing for PostgreSQL, so the run ends without the point; a SELECT INTO of a function which
 /// writes changes a row, so the run ends with the error of the point, and at `unguaranteed` with its
-/// warning, and the row is rolled back at both levels.
+/// warning, and the row is rolled back at both levels. PostgreSQL gives the transaction its id for
+/// SELECT ... FOR UPDATE too, which only locks, and cannot be asked which of the two it was, so the
+/// message says that the statements "wrote or locked rows".
 #[test]
 fn what_a_run_changed_through_odbc_usq055() {
     let Some(c) = odbc_connection("what_a_run_changed_through_odbc_usq055") else { return };
     let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
     let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
         SQL{DROP FUNCTION IF EXISTS CBL_ODBC_W()} SQL{DROP TABLE IF EXISTS CBL_ODBC_G}
-        SQL{CREATE TABLE CBL_ODBC_G (K INTEGER)}
+        SQL{CREATE TABLE CBL_ODBC_G (K INTEGER)} SQL{INSERT INTO CBL_ODBC_G VALUES (1)}
         SQL{CREATE FUNCTION CBL_ODBC_W() RETURNS INTEGER LANGUAGE SQL AS 'INSERT INTO CBL_ODBC_G VALUES (7) RETURNING 1'}
         SQL{COMMIT} SQL{CONNECT RESET}.";
     assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
@@ -8097,24 +8099,32 @@ fn what_a_run_changed_through_odbc_usq055() {
         SQL{UPDATE CBL_ODBC_G SET K = 2 WHERE K = 99} DISPLAY SQLCODE ' ' SQLSTATE.
         SQL{DELETE FROM CBL_ODBC_G WHERE K = 99} DISPLAY SQLCODE ' ' SQLSTATE.
         SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_G} DISPLAY N.
-        SQL{DECLARE C11 CURSOR FOR SELECT K FROM CBL_ODBC_G} SQL{OPEN C11} SQL{FETCH C11 INTO :N} DISPLAY SQLCODE.";
+        SQL{DECLARE C11 CURSOR FOR SELECT K FROM CBL_ODBC_G WHERE K = 99} SQL{OPEN C11} SQL{FETCH C11 INTO :N} DISPLAY SQLCODE.";
     cobaltite_rules::unspecified::take_reached();
-    assert_eq!(odbc_outcome(&toml, nothing, &c), ("+0000000100 02000\n+0000000100 02000\n+0000\n+0000000100\n".into(), Ok(0)));
+    assert_eq!(odbc_outcome(&toml, nothing, &c), ("+0000000100 02000\n+0000000100 02000\n+0001\n+0000000100\n".into(), Ok(0)));
     assert!(cobaltite_rules::unspecified::take_reached().is_empty());
+    let written = "not supported: the run ended with statements which no COMMIT or ROLLBACK ended and which wrote or locked rows, on the connection DEFAULT, as PostgreSQL gives a transaction its id when it first writes or locks a row (SELECT ... FOR UPDATE), and cannot be asked which, which were rolled back";
     let writes = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT CBL_ODBC_W() INTO :N} DISPLAY SQLCODE ' ' N.";
-    let (out, result) = odbc_outcome(&toml, writes, &c);
-    assert_eq!(out, "+0000000000 +0001\n");
-    let failed = result.unwrap_err();
+    let locks = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT K INTO :N FROM CBL_ODBC_G FOR UPDATE} DISPLAY SQLCODE ' ' N.";
+    for (procedure, shown) in [(writes, "+0000000000 +0001\n"), (locks, "+0000000000 +0001\n")] {
+        let (out, result) = odbc_outcome(&toml, procedure, &c);
+        assert_eq!(out, shown, "{procedure}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(written), "{failed}");
+        assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
+        let (out, result) = with_unspecified("USQ055=unguaranteed", || odbc_outcome(&toml, procedure, &c));
+        assert_eq!((out.as_str(), result), (shown, Ok(0)), "{procedure}");
+        let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+        assert_eq!(noticed, ["USQ055"]);
+    }
+    // An INSERT, which says that it changed a row, is a change.
+    let inserts = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT CBL_ODBC_W() INTO :N} SQL{INSERT INTO CBL_ODBC_G VALUES (8)}.";
+    let failed = odbc_outcome(&toml, inserts, &c).1.unwrap_err();
     assert!(failed.contains("not supported: the run ended with changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT, which were rolled back"), "{failed}");
-    assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
-    let (out, result) = with_unspecified("USQ055=unguaranteed", || odbc_outcome(&toml, writes, &c));
-    assert_eq!((out.as_str(), result), ("+0000000000 +0001\n", Ok(0)));
-    let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
-    assert_eq!(noticed, ["USQ055"]);
     let count = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
         SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_G} DISPLAY N.
         SQL{DROP FUNCTION CBL_ODBC_W()} SQL{DROP TABLE CBL_ODBC_G} SQL{COMMIT} SQL{CONNECT RESET}.";
-    assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n".into(), Ok(0)));
+    assert_eq!(odbc_outcome(&toml, count, &c), ("+0001\n".into(), Ok(0)));
 }
 
 /// A server which cannot be asked what a transaction wrote (here kind = "db2", with the database of
@@ -8142,6 +8152,57 @@ fn what_a_run_may_have_changed_through_odbc_usq055() {
     assert_eq!(noticed, ["USQ055"]);
     let committed = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT 1 INTO :N} SQL{COMMIT} DISPLAY N.";
     assert_eq!(odbc_outcome(&toml, committed, &c), ("+0001\n".into(), Ok(0)));
+}
+
+/// MySQL commits by itself before and after a definition: the statements of "Statements That Cause
+/// an Implicit Commit" (15.3.3 of the MySQL 8.4 Reference Manual) "implicitly end any transaction
+/// active in the current session, as if you had done a COMMIT before executing the statement", and
+/// most of them commit after too; CREATE TABLE and DROP TABLE with TEMPORARY do not. With kind =
+/// "mysql" (here with the database of the tests, as no MySQL is checked, decision of 2026-12-22):
+/// a definition leaves nothing open, so the run ends without the point USQ055; one after
+/// statements which no COMMIT or ROLLBACK ended is refused before the driver executes it, written
+/// or dynamic, as whether a definition which fails committed them is not followed; CREATE
+/// TEMPORARY TABLE is not refused and leaves the changes open.
+#[test]
+fn definitions_commit_with_mysql_through_odbc_usq055() {
+    let Some(c) = odbc_connection("definitions_commit_with_mysql_through_odbc_usq055") else { return };
+    let toml = format!("[database]\nkind = \"mysql\"\nconnect = \"{c}\"");
+    let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}";
+    cobaltite_rules::unspecified::take_reached();
+    let defined = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} DISPLAY SQLCODE. SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY SQLCODE.");
+    assert_eq!(odbc_outcome(&toml, &defined, &c), ("+0000000000\n+0000000000\n".into(), Ok(0)));
+    assert!(cobaltite_rules::unspecified::take_reached().is_empty());
+    let written = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}} DISPLAY SQLCODE.
+        SQL{{CREATE INDEX CBL_ODBC_MYI ON CBL_ODBC_MY (K)}} DISPLAY 'NOT REFUSED'.");
+    let dynamic = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}} DISPLAY SQLCODE.
+        MOVE 'DROP TABLE CBL_ODBC_MY' TO Q. SQL{{EXECUTE IMMEDIATE :Q}} DISPLAY 'NOT REFUSED'.");
+    let prepared = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} MOVE 'DROP TABLE CBL_ODBC_MY' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}} DISPLAY SQLCODE. SQL{{EXECUTE S1}} DISPLAY 'NOT REFUSED'.");
+    for procedure in [&written, &dynamic, &prepared] {
+        let (out, result) = odbc_outcome(&toml, procedure, &c);
+        assert_eq!(out, "+0000000000\n", "{procedure}");
+        let failed = result.unwrap_err();
+        assert!(
+            failed.contains("not supported with a database through ODBC yet: a definition with kind = \"mysql\" after changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT, as MySQL commits them before a definition (\"Statements That Cause an Implicit Commit\", 15.3.3 of the MySQL 8.4 Reference Manual)"),
+            "{failed}"
+        );
+    }
+    // A query may have changed rows (kind = "mysql" is not asked), so it too.
+    let queried = format!("{connect} SQL{{SELECT 1 INTO :N}} DISPLAY N. SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} DISPLAY 'NOT REFUSED'.");
+    let (out, result) = odbc_outcome(&toml, &queried, &c);
+    assert_eq!(out, "+0001\n");
+    assert!(result.as_ref().unwrap_err().contains("a definition with kind = \"mysql\" after statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection DEFAULT"), "{result:?}");
+    // After COMMIT it runs.
+    let committed = format!("{connect} SQL{{SELECT 1 INTO :N}} SQL{{COMMIT}} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} DISPLAY SQLCODE.");
+    assert_eq!(odbc_outcome(&toml, &committed, &c), ("+0000000000\n".into(), Ok(0)));
+    // CREATE TEMPORARY TABLE commits nothing: the INSERT before it is still open when the run ends.
+    let temporary = format!("{connect} SQL{{CREATE TABLE CBL_ODBC_MY (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_MY VALUES (1)}}
+        SQL{{CREATE TEMPORARY TABLE CBL_ODBC_MYT (K INTEGER)}} DISPLAY SQLCODE.");
+    let (out, result) = odbc_outcome(&toml, &temporary, &c);
+    assert_eq!(out, "+0000000000\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: the run ended with changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT, which were rolled back"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
 }
 
 /// A run which fails ends with the session of the database dropped, which rolls back what no COMMIT
@@ -8199,7 +8260,7 @@ fn connect_reset_with_changes_through_odbc_usq058() {
 }
 
 /// USQ059: the page gives two texts for each of -19701 and -19702 and not which one comes when
-/// (SQLCODE Values, hqm1742952528237 of Visual COBOL 12.0): a program which reads SQLERRMC after
+/// (SQLCODE Values, hqm1742952528237 of Visual COBOL 12.0, HRDBRHESQL17 of 11.0): a program which reads SQLERRMC after
 /// one is refused by default; at `unguaranteed` it gets the text of the case, "NULL connection name"
 /// for a statement without a connection and "Attempt to close non-existent connection" for CONNECT
 /// RESET without one. A program which does not read it is not the point.
