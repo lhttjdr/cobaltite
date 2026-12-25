@@ -775,7 +775,7 @@ def callPrototypeDefinition = %only(MF GC)
     
     [environmentDivision]
     # [MF] The entries without any header, and ENTRY without the header of the procedure division:
-    # sample.cpy of the example of call prototypes (HRLHLHEXAM02 of 2.1 to 11.0, lhexam02 of Server
+    # sample.cpy of the example of call prototypes (HRLHLHEXAM02 of 3.0 to 11.0, HRLHLHEXAM01 of 2.1 to 2.3U2, lhexam02 of Server
     # Express 4.0 SP2, Language Reference - Additional Topics of COBOL 3.2).
     [dataDivision | %only(MF) (recordDescriptionEntry)+]
     [procedureDivision | %only(MF) (%at ENTRY) headlessProcedureDivision]

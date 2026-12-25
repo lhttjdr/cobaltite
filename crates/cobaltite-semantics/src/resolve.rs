@@ -812,7 +812,13 @@ impl Resolver<'_> {
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         // Micro Focus: the type itself is not a data item. A name of the type in its own
         // description stands for the copy where the type is used (HRLHLHPDF40Q), see `count_of`.
-        if self.rules.micro_focus_types == Some(true) {
+        // In a call prototype the parameters and the returned item of ENTRY and of the header of the
+        // procedure division may be types: `using by value int … returning int` of sample.cpy, the
+        // example of call prototypes (HRLHLHEXAM02 of 3.0 to 11.0, HRLHLHEXAM01 of the Japanese 2.1 to
+        // 2.3 Update 2, lhexam02 of Server Express 4.0 SP2).
+        let is_prototype_parameter = self.program().node.has_child("callPrototypeDefinition")
+            && (node.ancestor("entryStatement").is_some() || (node.ancestor("header").is_some() && node.ancestor("procedureDivision").is_some()));
+        if self.rules.micro_focus_types == Some(true) && !is_prototype_parameter {
             if let [one] = found.as_slice() {
                 if self.item_of(*one).is_some_and(|i| self.model.programs[one.program].items[i].is_type()) {
                     let full = std::iter::once(&name).chain(&wanted).map(|s| s.as_str()).collect::<Vec<_>>().join(" OF ");

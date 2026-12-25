@@ -1720,7 +1720,7 @@ fn micro_focus_entries_without_data_division_and_section_headers_guid_cde1f36e()
 
 /// A call prototype with its entries without the header of the data division or of a section, and its
 /// ENTRY without the header of the procedure division: `sample.cpy` of the example of call prototypes
-/// (HRLHLHEXAM02 of 2.1 to 11.0, lhexam02 of Server Express 4.0 SP2 and 5.1 WrapPack 2, and the Language
+/// (HRLHLHEXAM02 of 3.0 to 11.0, HRLHLHEXAM01 of the Japanese 2.1 to 2.3 Update 2, lhexam02 of Server Express 4.0 SP2 and 5.1 WrapPack 2, and the Language
 /// Reference - Additional Topics of COBOL 3.2, 1994), here with names of its own.
 #[test]
 fn micro_focus_call_prototype_without_headers_hrlhlhexam02() {

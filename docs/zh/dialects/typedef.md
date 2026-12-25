@@ -30,7 +30,7 @@
 - `VALUE` 不用于类型中的数据项，条件名（88）除外。说明如何不用 `SAME AS` 的那一页（GUID-68FB85DA）有一个在类型的数据项中用 `VALUE` 的例子，而每个版本的语法规则都排除这种写法；这里按语法规则处理。
 - 带 `USAGE` 和类型名的数据项不能有 `BLANK WHEN ZERO`、`JUSTIFIED`、`PICTURE`、`SIGN`、`SYNCHRONIZED` 或 `VALUE`，同一层次结构中更高层也不能有显式的 `USAGE` 子句，也不能有从属数据项：层号比它高的一个都不行，78 除外，所以 66 和 88 也算在内。
 - 类型必须在使用之前定义，在同一个源文件中：在同一个程序中，或在它之前的任何程序中。调用原型（`PROGRAM-ID` 段中有 `EXTERNAL` 的程序）中的 `TYPEDEF` 可以在编译组中其后的任何源程序行里使用（HRLHLHPDF40P），编译组就是交给编译器的源文件（HRLHLHPDF101）。如果有多个同名的类型，该数据项会被拒绝。
-- 调用原型中的数据项可以不写数据部和节的头部，其 `ENTRY` 语句也可以不写过程部的头部，调用原型的示例就是这样写的（2.1 至 11.0 的 HRLHLHEXAM02、Server Express 4.0 SP2 和 5.1 WrapPack 2 的 lhexam02、COBOL 3.2 的 Language Reference - Additional Topics（1994 年）中的 `sample.cpy`；`micro_focus_call_prototype_without_headers_hrlhlhexam02`；T0505）。
+- 调用原型中的数据项可以不写数据部和节的头部，其 `ENTRY` 语句也可以不写过程部的头部，调用原型的示例就是这样写的（英文 2.1 和 3.0 至 11.0 的 HRLHLHEXAM02、日文 2.1 至 2.3 Update 2 的 HRLHLHEXAM01、Server Express 4.0 SP2 和 5.1 WrapPack 2 的 lhexam02、COBOL 3.2 的 Language Reference - Additional Topics（1994 年）中的 `sample.cpy`；`micro_focus_call_prototype_without_headers_hrlhlhexam02`；T0505）。其 `ENTRY` 语句和过程部头部的 `USING`、`RETURNING` 中的名字在这里是类型，与该示例相同（`types_as_parameters_of_a_call_prototype_hrlhlhexam02`）。
 - 类型本身不是数据项：它没有存储，语句也不能指名它。类型中的内容只在类型被使用的地方才有名字，并且在那里被限定。
 - 该类型的数据项具有类型所具有的内容：“完全相同的结构”，就好象从属于类型的一切都写在了该数据项之下（HRLHLHEXAM0G）。
 - 带类型名的 `TYPE` 会被拒绝：Micro Focus 在托管 COBOL 中用 `TYPE` 表示 .NET 或 JVM 的类型，用 `USAGE` 表示 `TYPEDEF` 的类型。`USAGE` 这个词可以省略：`05 B STRUCT-1.`

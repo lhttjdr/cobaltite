@@ -63,7 +63,7 @@ not supported (GUID-68FB85DA), and the grammars do not have it for Micro Focus. 
   `EXTERNAL` in its `PROGRAM-ID` paragraph) can be used in any later source line of the
   compilation group (HRLHLHPDF40P), which is the source file given to the compiler
   (HRLHLHPDF101). If there are several with that name, the item is refused.
-- A call prototype can have its entries without the header of the data division or of a section, and its `ENTRY` statements without the header of the procedure division, as the example of call prototypes has it (`sample.cpy` of HRLHLHEXAM02 of 2.1 to 11.0, lhexam02 of Server Express 4.0 SP2 and 5.1 WrapPack 2, and the Language Reference - Additional Topics of COBOL 3.2, 1994; `micro_focus_call_prototype_without_headers_hrlhlhexam02`; T0505).
+- A call prototype can have its entries without the header of the data division or of a section, and its `ENTRY` statements without the header of the procedure division, as the example of call prototypes has it (`sample.cpy` of HRLHLHEXAM02 of the English 2.1 and of 3.0 to 11.0, HRLHLHEXAM01 of the Japanese 2.1 to 2.3 Update 2, lhexam02 of Server Express 4.0 SP2 and 5.1 WrapPack 2, and the Language Reference - Additional Topics of COBOL 3.2, 1994; `micro_focus_call_prototype_without_headers_hrlhlhexam02`; T0505). The names in `USING` and `RETURNING` of its `ENTRY` statements and of the header of its procedure division are types there, as in that example (`types_as_parameters_of_a_call_prototype_hrlhlhexam02`).
 - The type itself is not a data item: it has no storage, and a statement cannot name it. What
   is in the type is named only where the type is used, and qualified there.
 - An item of the type has what the type has: "an identical structure", as if all that is
