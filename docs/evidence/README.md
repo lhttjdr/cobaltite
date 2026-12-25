@@ -1350,3 +1350,25 @@ Browser (Playwright MCP, headless Chromium, 2026-12-25):
   - `ANSI14 游标 提交 Pro*COBOL`: the guides held (9.0.1 Japanese PDF), and unrelated pages.
 
 Ruled out: the challenges of Google and DuckDuckGo were not bypassed. Forum and blog posts are not owner-published manuals. Measuring on Oracle Database Free cannot answer, as the behaviour is in SQLLIB.
+
+## Oracle test databases: CONNECT refused under load, ORA-01012 after it (T0582, 2026-12-25)
+
+The intermittent SQLCODE -1012 of the cli Oracle suite in the merge test came from CONNECTs which the listener refused with TNS-12516 because all PROCESSES of the instance were taken. `tools/oracle-db.sh` now raises PROCESSES from 200 to 400, and `tools/oracle-test.sh` ends with the listener refusals of its run.
+
+Measured on the EC2 build machine (containers of `tools/oracle-db.sh`, Oracle AI Database 26ai Free 23.26.4, read-only):
+
+- `listener.log` of `cobaltite-oracle-merge`: 122 TNS-12516 refusals with `DEDICATED handler blocked by listener: load = 199`, at 12:25 to 12:32 and 13:43 to 13:50 UTC. Those are the red merge runs of batches 271b and 272. The task container had 13, at 10:35 UTC.
+- `V$PARAMETER`: `processes` 200, `sessions` 322, `cpu_count` 2. `V$RESOURCE_LIMIT` right after a start: 91 processes in use with no session of a test.
+- A program whose CONNECT is refused goes on without a connection, and its next statement fails with ORA-01012, as Pro\*COBOL does. In the merge test the machine is loaded, so the processes of the tests live longer and more are connected at once.
+
+Sources:
+
+- Oracle AI Database Reference 23, PROCESSES (GUID-B757AF80): the maximum number of user processes; not modifiable while the instance runs; it must allow for the background processes.
+- Oracle Net Services Administrator's Guide 26 (Japanese), 16.3.10 ORA-12516 (GUID-9CDAFB4E), and the error help page of ORA-12516: the listener refused the connection; the service handler may be blocked and not take new connections.
+- Security Guide 26, What Are the Built-in Password Protections (GUID-F589A896): a failed login is delayed, and for non-administrative users an exclusive lock covers the delay; a profile with FAILED_LOGIN_ATTEMPTS UNLIMITED is the remedy. The DEFAULT profile of the containers has FAILED_LOGIN_ATTEMPTS UNLIMITED (measured), so the deliberate wrong password of `host_length_with_the_database` is ruled out as the cause.
+
+Search (Playwright, headless Chromium, 2026-12-25):
+
+- Google: HTTP 429 (`/sorry/`) at the first query. DuckDuckGo: image challenge. Bing: unrelated pages (travel).
+- Yahoo! JAPAN: `oracle "failed login" delay "SEC_MAX_FAILED_LOGIN_ATTEMPTS"` led to the Security Guide pages above; `TNS-12516 "handler blocked" PROCESSES 上限` and `ORA-12516 监听 processes 参数 连接被拒` led to the Net Services page above and to blogs and Q&A sites (they too name PROCESSES; no evidence by themselves).
+- Fetched with curl: Security Guide 19 and 26 `configuring-password-protection.html`, Net Services Reference 23 `parameters-for-the-sqlnet.ora.html` and `oracle-net-listener-parameters-in-listener-ora.html` (nothing on handler blocking), Database Reference 23 `PROCESSES.html`, `docs.oracle.com/en/error-help/db/ora-12516/`.

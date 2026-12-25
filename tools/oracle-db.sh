@@ -24,6 +24,7 @@
 #   COBALTITE_ORACLE_PORT   the port on this machine, 1521 (1531 in the slot merge)
 #   COBALTITE_ORACLE_WAIT   how many minutes the database may take to start, 10 (30 with another
 #                           character set, whose database is made at the first start)
+#   COBALTITE_ORACLE_PROCESSES  the least PROCESSES of the instance, 400; set once, see below
 #   COBALTITE_INSTANT_CLIENT  where Instant Client is, ~/oracle/instantclient
 #   COBALTITE_ORACLE_CHARSET  the character set of the database: AL32UTF8, that of the image
 #                           above, by default; another one, such as JA16SJIS, is a database of
@@ -167,6 +168,37 @@ if [ "$charset" != AL32UTF8 ]; then
     "SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET';" 'EXIT' |
     "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | tr -d ' \r\n')
   [ "$made" = "$charset" ] || { echo "the database of $name has the character set $made, not $charset: sudo docker rm -f $name"; exit 1; }
+fi
+
+# PROCESSES of the instance, at least COBALTITE_ORACLE_PROCESSES (400): the images have 200, of which
+# some 90 are background processes of the idle instance, and each session of a test is a dedicated
+# server process. When they are all taken the listener blocks the handler and refuses CONNECT with
+# TNS-12516 ("DEDICATED handler blocked by listener: load = 199" in its listener.log); the program then
+# goes on without a connection and its next statement gives ORA-01012. That happened in the merge test
+# (T0582), where the machine is loaded and the processes of the tests live longer. PROCESSES is not
+# modifiable while the instance runs (Database Reference 23, PROCESSES, GUID-B757AF80): it goes into the
+# spfile and the instance starts again, once for each container, which keeps it.
+processes=${COBALTITE_ORACLE_PROCESSES:-400}
+parameter() {
+  printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' "SELECT VALUE FROM V\$PARAMETER WHERE NAME = '$1';" 'EXIT' |
+    "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | tr -d ' \r\n'
+}
+had=$(parameter processes)
+case "$had" in '' | *[!0-9]*) echo "PROCESSES of $name could not be read: $had"; exit 1 ;; esac
+if [ "$had" -lt "$processes" ]; then
+  echo "PROCESSES of $name is $had: set to $processes, and the instance starts again" >&2
+  restarted=$(printf '%s\n' "ALTER SYSTEM SET PROCESSES = $processes SCOPE = SPFILE;" 'SHUTDOWN IMMEDIATE' 'STARTUP' \
+    'ALTER PLUGGABLE DATABASE ALL OPEN;' 'EXIT' | "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba)
+  printf '%s\n' "$restarted" | grep -E '^(ORA|SP2)-' | grep -v '^ORA-65019' >/dev/null && { printf '%s\n' "$restarted"; echo "PROCESSES of $name was not set"; exit 1; }
+  [ "$(parameter processes)" = "$processes" ] || { echo "PROCESSES of $name is $(parameter processes) after the start, not $processes"; exit 1; }
+  # The service registers with the listener again some seconds after the start: until then CONNECT
+  # is refused (ORA-12514).
+  for _ in $(seq 1 60); do
+    echo EXIT | "${docker[@]}" exec -i "$name" sqlplus -s -L COBALTITE/COBALTITE@//localhost:1521/FREEPDB1 >/dev/null 2>&1 && break
+    sleep 2
+  done
+  echo EXIT | "${docker[@]}" exec -i "$name" sqlplus -s -L COBALTITE/COBALTITE@//localhost:1521/FREEPDB1 >/dev/null 2>&1 ||
+    { echo "FREEPDB1 of $name does not take CONNECT after the start"; exit 1; }
 fi
 
 # The user SCOTT with the password TIGER, as which the sample programs of the Pro*COBOL guides log

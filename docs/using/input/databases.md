@@ -417,6 +417,11 @@ two runs on one slot take turns.
 - Each container has its own database; the images are shared, so the second slot builds nothing.
 - The merge test uses `merge`; tasks use `task`.
 
+Each instance gets at least 400 PROCESSES (`COBALTITE_ORACLE_PROCESSES`), so that the tests running at once are not refused a CONNECT. The images have 200, and about 90 of them are background processes. When all are taken, the listener refuses CONNECT with TNS-12516; the program then goes on without a connection, and its next statement fails with ORA-01012. This happened in the merge test, on a loaded machine (T0582; measurements and sources in [the evidence](../../evidence/README.md#oracle-test-databases-connect-refused-under-load-ora-01012-after-it-t0582-2026-12-25)).
+
+- `tools/oracle-db.sh` writes PROCESSES into the spfile and starts the instance again, once for each container; the container keeps the value.
+- `tools/oracle-test.sh` ends with the TNS refusals that the listeners logged during its run, and the most processes and sessions each instance has had since it started.
+
 The tests of the database run at once, not one after another. Each program of `tests/oracle` makes and drops
 its own tables (`CBL_...`), and the tests that run the programs do them on up to 16 threads, the programs
 which share a table (`nothing` and `nothing-ansi`) one after the other. `with_the_database_and_with_the_answers`
