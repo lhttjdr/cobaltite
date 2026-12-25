@@ -4055,6 +4055,117 @@ fn file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// Each statement for a file goes on while the parameter W, which the description of the input does not have, is not
+/// known, as none of them reads it (`cobaltite_ir::unknown::places`): WRITE, READ and REWRITE of a sequential file; WRITE,
+/// READ by the RELATIVE KEY, START, READ NEXT and DELETE of a relative one; the same and REWRITE of an indexed one; WRITE
+/// and READ with RECORD VARYING DEPENDING ON; SORT with USING and GIVING, and with RELEASE and RETURN, which puts a record
+/// which is known into an area whose bytes were not; and a line of a report. WRITE, REWRITE and RELEASE ... FROM put
+/// what is known into a record which had bytes of W, before they write it, in `run` and in Java.
+#[test]
+fn file_statements_go_on_while_a_parameter_is_not_known() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-files-not-known", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let f = folder.display();
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT SQF ASSIGN TO '{f}/s' FILE STATUS SS.\nSELECT SQG ASSIGN TO '{f}/g' FILE STATUS GS.\n\
+         SELECT RF ASSIGN TO '{f}/r' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY RK FILE STATUS RS.\n\
+         SELECT XF ASSIGN TO '{f}/x' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY XK FILE STATUS XS.\n\
+         SELECT VF ASSIGN TO '{f}/v' FILE STATUS VS.\nSELECT SF ASSIGN TO '{f}/w'.\nSELECT PF ASSIGN TO '{f}/p'.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD SQF.\n01 SQR PIC XX.\nFD SQG.\n01 GR PIC XX.\nFD RF.\n01 RR PIC XX.\n\
+         FD XF.\n01 XR. 05 XK PIC XX. 05 XV PIC XX.\nFD VF RECORD VARYING FROM 1 TO 6 DEPENDING ON VL.\n01 VR PIC X(6).\n\
+         SD SF.\n01 SR. 05 SK PIC XX.\nFD PF REPORT IS RP.\nWORKING-STORAGE SECTION.\n\
+         01 SS PIC XX. 01 GS PIC XX. 01 RS PIC XX. 01 XS PIC XX. 01 VS PIC XX.\n\
+         01 RK PIC 9(4). 01 VL PIC 9. 01 KN PIC XX VALUE 'EF'. 01 K PIC XX VALUE 'LN'.\n\
+         LINKAGE SECTION.\n01 W PIC X(10).\nREPORT SECTION.\nRD RP.\n01 D TYPE DE LINE PLUS 1.\n03 COLUMN 1 PIC XX SOURCE K.\n\
+         PROCEDURE DIVISION USING W.\nM.\n\
+         OPEN OUTPUT SQF. MOVE 'CD' TO SQR. WRITE SQR. MOVE W TO SQR. WRITE SQR FROM KN. CLOSE SQF.\n\
+         OPEN I-O SQF. READ SQF. MOVE W TO SQR. REWRITE SQR FROM 'ab'. CLOSE SQF. DISPLAY SS.\n\
+         OPEN OUTPUT RF. MOVE 1 TO RK. MOVE 'R1' TO RR. WRITE RR. MOVE 2 TO RK. MOVE 'R2' TO RR. WRITE RR. CLOSE RF.\n\
+         OPEN I-O RF. MOVE 2 TO RK. READ RF. DISPLAY RR. MOVE 1 TO RK. START RF KEY = RK. READ RF NEXT. DISPLAY RR RK.\n\
+         DELETE RF. DISPLAY RS. CLOSE RF.\n\
+         OPEN OUTPUT XF. MOVE 'K1V1' TO XR. WRITE XR. MOVE 'K2V2' TO XR. WRITE XR. CLOSE XF.\n\
+         OPEN I-O XF. MOVE 'K2' TO XK. READ XF. DISPLAY XR. MOVE 'K1' TO XK. START XF KEY = XK. READ XF NEXT.\n\
+         MOVE 'v1' TO XV. REWRITE XR. DELETE XF. DISPLAY XR XS. CLOSE XF.\n\
+         OPEN OUTPUT VF. MOVE 3 TO VL. MOVE 'abc' TO VR. WRITE VR. CLOSE VF.\n\
+         OPEN INPUT VF. MOVE 0 TO VL. READ VF. DISPLAY VL VR(1:3). CLOSE VF.\n\
+         SORT SF ON ASCENDING KEY SK USING SQF GIVING SQG. OPEN INPUT SQG. READ SQG. DISPLAY GR. CLOSE SQG.\n\
+         SORT SF ON DESCENDING KEY SK INPUT PROCEDURE IP OUTPUT PROCEDURE OP.\n\
+         OPEN OUTPUT PF. INITIATE RP. GENERATE D. TERMINATE RP. CLOSE PF. DISPLAY 'END'. STOP RUN.\n\
+         IP. MOVE 'A1' TO SK. RELEASE SR. MOVE W TO SR. RELEASE SR FROM KN.\n\
+         OP. MOVE W TO SR. RETURN SF AT END DISPLAY 'NONE' END-RETURN. DISPLAY SR. RETURN SF AT END DISPLAY 'NONE' END-RETURN. DISPLAY SR.\n"
+    );
+    let (out, result, _) = outcome("other-files = 'environment'", &source);
+    assert_eq!((out.as_str(), result), ("00\nR2\nR10001\n00\nK2V2\nK1v100\n3abc\nEF\nEF\nA1\nEND\n", Ok(0)));
+    // The parameter itself is still not known.
+    let (_, result, _) = outcome("other-files = 'environment'", &source.replace("DISPLAY 'END'.", "DISPLAY W."));
+    assert_eq!(result.unwrap_err(), "W is used, but what is in it is not known, as it comes from the parameter W, which the description of the input does not have");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A statement for a file which reads storage that is not known ends the program there: after CONNECT, which leaves
+/// SQLERRD(5) not known (USQ076, Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7; 10.2, 8-20), its bytes as the RELATIVE
+/// KEY of WRITE with random access, as the item of RECORD VARYING DEPENDING ON of WRITE, and, with the rules of Micro
+/// Focus, as the item of ASSIGN TO DYNAMIC of OPEN (HRLHLHPDF209), at the default level and `measured`.
+#[test]
+fn file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-file-reads-unknown", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let f = folder.display();
+    let program = |select: &str, fd: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+             DATA DIVISION.\nFILE SECTION.\n{fd}\nWORKING-STORAGE SECTION.\n{SQLCA}\n\
+             01 SQLCA-N REDEFINES SQLCA. 05 FILLER PIC X(92). 05 ERRD5 PIC 9(9) COMP-5.\n\
+             01 SQLCA-X REDEFINES SQLCA. 05 FILLER PIC X(92). 05 ERRD5-X PIC X(4).\n{DATA}\n01 FS PIC XX.\n\
+             PROCEDURE DIVISION.\nEXEC SQL CONNECT :NAME IDENTIFIED BY :Q END-EXEC. DISPLAY 'BEFORE'.\n{procedure}\nDISPLAY 'NOT REACHED'.\n"
+        )
+    };
+    let cases = [
+        (
+            false,
+            program(
+                &format!("SELECT RF ASSIGN TO '{f}/r' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY ERRD5 FILE STATUS FS."),
+                "FD RF.\n01 RR PIC XX.",
+                "OPEN OUTPUT RF. DISPLAY FS. MOVE 'R1' TO RR. WRITE RR.",
+            ),
+            "BEFORE\n00\n",
+            "ERRD5 ",
+        ),
+        (
+            false,
+            program(
+                &format!("SELECT VF ASSIGN TO '{f}/v' FILE STATUS FS."),
+                "FD VF RECORD VARYING FROM 1 TO 6 DEPENDING ON ERRD5.\n01 VR PIC X(6).",
+                "OPEN OUTPUT VF. DISPLAY FS. MOVE 'abc' TO VR. WRITE VR.",
+            ),
+            "BEFORE\n00\n",
+            "ERRD5 ",
+        ),
+        (true, program("SELECT DF ASSIGN TO DYNAMIC ERRD5-X FILE STATUS FS.", "FD DF.\n01 DR PIC XX.", "OPEN OUTPUT DF."), "BEFORE\n", "ERRD5-X "),
+    ];
+    let toml = "other-files = 'environment'\nother-sql = { sqlcode = 0 }";
+    for (mf, source, shown, item) in &cases {
+        for level in [None, Some("measured")] {
+            let run = || {
+                MICRO_FOCUS.with(|m| m.set(*mf));
+                let out = outcome_for(toml, source, true);
+                MICRO_FOCUS.with(|m| m.set(false));
+                out
+            };
+            let (out, result, _) = match level {
+                Some(level) => with_unspecified(level, run),
+                None => run(),
+            };
+            let e = result.unwrap_err();
+            assert_eq!(out, *shown, "{item} {level:?}: {e}");
+            assert!(e.starts_with(item), "{item} {level:?}: {e}");
+            assert!(e.contains("not supported: the program looks at SQLERRD(5) after CONNECT") && e.contains(&unspecified_text("USQ076", level)), "{item} {level:?}: {e}");
+        }
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.
 fn with_micro_focus_lowered(source: &str) -> Vec<String> {
     MICRO_FOCUS.with(|m| m.set(true));

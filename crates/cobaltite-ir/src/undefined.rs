@@ -561,7 +561,7 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
 pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
     match operation {
         Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } => {
-            crate::unknown::places(operation, &|_| None).unwrap_or_default()
+            crate::unknown::places(operation, None).unwrap_or_default()
         }
         _ => Vec::new(),
     }

@@ -13,18 +13,18 @@
 //!   known of the text of a dynamic statement into it as such.
 
 use crate::undefined::{expression, inside, operand, place};
-use crate::{Access, Address, Advance, File, FileId, Operation, Phrase, Place, Reading, Region};
+use crate::{Access, Address, Advance, File, FileId, Operation, Phrase, Place, Program, Reading, Region};
 
 pub use crate::undefined::uses;
 
 /// All places which an operation uses or changes, with what they depend on. `None` if it
 /// has storage which is not in it, as that of the screen or of messages, or if it is for a
-/// file which `file` does not give.
+/// file, without `program` (as while it is lowered).
 ///
 /// A statement for a file uses what the interpreter reads of the storage of its file
 /// ([`file_uses`]); what it only puts there (FILE STATUS, LINAGE-COUNTER, the record which
 /// READ and RETURN put into the area, the lengths) is known after it.
-pub fn places<'a>(operation: &'a Operation, file: &dyn Fn(FileId) -> Option<&'a File>) -> Option<Vec<&'a Place>> {
+pub fn places<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Option<Vec<&'a Place>> {
     let mut out = Vec::new();
     match operation {
         // What they put is put into all of their targets.
@@ -106,7 +106,10 @@ pub fn places<'a>(operation: &'a Operation, file: &dyn Fn(FileId) -> Option<&'a 
         | Operation::SortGiving { file: id, .. }
         | Operation::SortEnd { file: id, .. }
         | Operation::Release { file: id, .. }
-        | Operation::Return { file: id } => file_uses(operation, file(*id)?, file, &mut out)?,
+        | Operation::Return { file: id } => {
+            let program = program?;
+            file_uses(operation, program.files.get(*id)?, program, &mut out)?
+        }
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => return None,
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => return None,
     }
@@ -125,10 +128,18 @@ pub fn places<'a>(operation: &'a Operation, file: &dyn Fn(FileId) -> Option<&'a 
 /// - the RELATIVE KEY of READ by a key or of the previous record and of START, and of WRITE,
 ///   REWRITE and DELETE where the access is not sequential;
 /// - the item of RECORD VARYING DEPENDING ON at WRITE, REWRITE and GIVING;
-/// - the lines of WRITE ... ADVANCING and of a line of a report, and its text.
+/// - the lines of WRITE ... ADVANCING and of a line of a report, and its text;
+/// - SORT-RETURN, which SORT and MERGE look at before they begin, before GIVING and at their
+///   end, where it tells that the program stopped them (`not_stopped`).
 ///
-/// `None` if a file of SORT or MERGE is not given.
-fn file_uses<'a>(operation: &'a Operation, f: &'a File, file: &dyn Fn(FileId) -> Option<&'a File>, out: &mut Vec<&'a Place>) -> Option<()> {
+/// `None` if a file of SORT or MERGE is not there.
+fn file_uses<'a>(operation: &'a Operation, f: &'a File, program: &'a Program, out: &mut Vec<&'a Place>) -> Option<()> {
+    let file = |id: FileId| program.files.get(id);
+    let sort_return = |out: &mut Vec<&'a Place>| {
+        if !program.rules.sorts_without_files {
+            program.sort_return.iter().for_each(|p| place(p, out));
+        }
+    };
     let assigned = |f: &'a File, out: &mut Vec<&'a Place>| operand(&f.assigned, out);
     let linage = |f: &'a File, out: &mut Vec<&'a Place>| {
         if let Some(l) = &f.linage {
@@ -182,10 +193,12 @@ fn file_uses<'a>(operation: &'a Operation, f: &'a File, file: &dyn Fn(FileId) ->
             expression(lines, out);
             text.iter().for_each(|p| place(p, out));
         }
-        // The records of the work file are not in storage; SORT-RETURN only gets a value.
-        Operation::SortBegin { .. } | Operation::SortRecords { .. } | Operation::SortEnd { .. } | Operation::Return { .. } => {}
+        // The records of the work file are not in storage.
+        Operation::SortRecords { .. } | Operation::Return { .. } => {}
+        Operation::SortBegin { .. } | Operation::SortEnd { .. } => sort_return(out),
         Operation::SortUsing { from, .. } => assigned(file(*from)?, out),
         Operation::SortGiving { to, .. } => {
+            sort_return(out);
             let to = file(*to)?;
             assigned(to, out);
             to.length.iter().for_each(|p| place(p, out));

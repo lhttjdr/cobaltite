@@ -83,12 +83,18 @@ const NOT_YET: &[(&str, &str)] = &[
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of
-/// the interpreter and that of Java. Only for what each does without its own client of Oracle.
-const OTHER_WORDS: &[(&str, &str, &str)] = &[(
-    "a_database_for_pro_cobol",
-    "this was built without Oracle (the cargo feature \"oracle\")",
-    "the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path",
-)];
+/// the interpreter and that of Java. Only for what each does without its own client of Oracle, and
+/// for the name of what is not known (T0556): the Java runtime names the item which the statement of
+/// SQL left not known (SQLERRD), the interpreter the item which redefines it and is read.
+const OTHER_WORDS: &[(&str, &str, &str)] = &[
+    (
+        "a_database_for_pro_cobol",
+        "this was built without Oracle (the cargo feature \"oracle\")",
+        "the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path",
+    ),
+    ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5-X is used", "SQLERRD is used"),
+    ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5 is used", "SQLERRD is used"),
+];
 
 /// Where the runtime is compiled, with the compiler of the tests.
 fn runtime() -> &'static Path {
