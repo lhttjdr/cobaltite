@@ -65,6 +65,17 @@ interpreter decides what is right, and the tests compare with it.
 - The description of the input is the file which the environment variable `COBALTITE_INPUT` names, as for
   a compiled program, or the system property `cobaltite.input`. Without one a program with `EXEC SQL` ends
   before it starts, as `run` does.
+- With a description of the input a program finds its files as `run` and compiled programs do
+  ([input](../using/input/README.md), the keys `files` and `other-files`), also without `EXEC SQL`:
+  - `files` places a file by the name to which it is assigned, from the folder of the description, in that
+    case or in other ASCII case;
+  - without `other-files = "environment"`, opening a file which `files` does not place ends the run with the
+    message of `run`, after what the program did before;
+  - with it, such a file is found by its name, as without a description.
+  - Main reads the description before the program starts when the programs translated with it have files
+    (so the runtime has `CobolDescription` then), so what Java refuses of it is refused before anything runs.
+  - Test: `files_which_the_description_places_docs_using_input` (`crates/cobaltite-java/tests/files_and_calls.rs`),
+    which runs the same programs in the interpreter and in Java (T0479).
 - A statement is a `CobolSql.Statement` constant made from the IR. Where it runs, the generated
   code gives `CobolSql` the `Cobol.Area` of each host variable, and `CobolSql` reads and writes
   those bytes as the program does.

@@ -822,3 +822,81 @@ fn unit_test_routines_outside_a_test_suite() {
     let expected = "not supported in Java: CALL \"MFU_ASSERT_FAIL_Z\" outside `cobaltite test`, as the pages tell only what it does in a test case which the Micro Focus Unit Testing Framework runs (GUID-D6AC86CD)";
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
 }
+
+/// What the program does in the interpreter with the description of the input `toml`, read from `path`: what it
+/// displays, and the message if it fails, or the refusal of the description.
+fn interpreted_with_description(source: &str, dialect: Dialect, toml: &str, path: &std::path::Path) -> (String, Option<String>) {
+    use cobaltite_interp::description::Description;
+    use cobaltite_interp::{run_in, Described, Failure, World};
+    let folder = path.parent().unwrap();
+    let description = match Description::parse(toml, &path.display().to_string(), folder) {
+        Ok(d) => d,
+        Err(e) => return (String::new(), Some(e.to_string())),
+    };
+    let models = common::models_together(&[source.to_string()], dialect).unwrap();
+    let lowered = models.iter().map(|m| {
+        cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()))
+    });
+    let programs = cobaltite_ir::join(lowered.collect());
+    let mut described = Described::new(description);
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut described), terminal: None };
+    let failure = match run_in(&programs, world) {
+        Ok(_) => None,
+        Err(Failure::Program { text, .. }) => Some(text),
+        Err(e) => panic!("{e}"),
+    };
+    (out.into_iter().map(char::from).collect(), failure)
+}
+
+/// T0479: with a description of the input a program in Java finds its files as `cobaltite run` and compiled programs
+/// do (docs/using/input/README.md, the keys `files` and `other-files`): `files` places a file by the name to which it
+/// is assigned, from the folder of the description, in that case or in other ASCII case; without `other-files` a
+/// file which it does not place ends the run when it is opened ("opening a file which is not in it is an error"),
+/// after what the program did before; with `other-files = "environment"` such a file is found by its name, as
+/// without a description. What is wrong in `files` is refused before the program starts. The same programs run in
+/// the interpreter and in Java, started with the description in COBALTITE_INPUT, display the same and end alike.
+#[test]
+fn files_which_the_description_places_docs_using_input() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("described-files-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("data")).unwrap();
+    // Records of 5 bytes, as ORGANIZATION SEQUENTIAL has them: line sequential files of Micro Focus need the platform.
+    std::fs::write(folder.join("data").join("cust.dat"), "ONE  TWO  ").unwrap();
+    let select = "SELECT F ASSIGN TO 'custin' ORGANIZATION SEQUENTIAL.\n\
+                  SELECT G ASSIGN TO 'absentg.txt' ORGANIZATION SEQUENTIAL FILE STATUS S.";
+    let files = "FD F.\n01 R PIC X(5).\nFD G.\n01 Q PIC X(5).";
+    let procedure = "OPEN INPUT F READ F DISPLAY R CLOSE F DISPLAY 'BEFORE' OPEN INPUT G DISPLAY S DISPLAY 'AFTER' STOP RUN.";
+    let program = with_files("DESCF", select, files, "01 S PIC XX.", procedure);
+    let not_placed = |name: &str| format!("the description of the input does not tell where the file {name} is");
+    let placed = "[files]\nCUSTIN = \"data/cust.dat\"\n";
+    // The description, the dialect, what is displayed, and the message of the refusal.
+    let cases: [(&str, &str, Dialect, &str, Option<String>); 6] = [
+        ("placed", "[files]\nCUSTIN = \"data/cust.dat\"\n\"absentg.txt\" = \"data/absent.txt\"\n", Dialect::MicroFocus, "ONE  \nBEFORE\n35\nAFTER\n", None),
+        ("placed-default", "[files]\ncustin = \"data/cust.dat\"\n\"absentg.txt\" = \"data/absent.txt\"\n", Dialect::default(), "ONE  \nBEFORE\n35\nAFTER\n", None),
+        ("not-placed", placed, Dialect::MicroFocus, "ONE  \nBEFORE\n", Some(not_placed("absentg.txt"))),
+        ("other-files", "other-files = \"environment\"\n[files]\nCUSTIN = \"data/cust.dat\"\n", Dialect::MicroFocus, "ONE  \nBEFORE\n35\nAFTER\n", None),
+        ("no-files", "", Dialect::MicroFocus, "", Some(not_placed("custin"))),
+        ("not-a-text", "[files]\nCUSTIN = 5\n", Dialect::MicroFocus, "", Some("files.CUSTIN must be a text".into())),
+    ];
+    for (i, (what, toml, dialect, out, refused)) in cases.into_iter().enumerate() {
+        let path = folder.join(format!("{what}.toml"));
+        let toml = format!("format = 1\n{toml}");
+        std::fs::write(&path, &toml).unwrap();
+        let (ours, failure) = interpreted_with_description(&program, dialect, &toml, &path);
+        assert_eq!(ours, out, "{what}: the interpreter, which ends with {failure:?}");
+        assert_eq!(failure.is_some(), refused.is_some(), "{what}: the interpreter ends with {failure:?}");
+        if let (Some(failure), Some(refused)) = (&failure, &refused) {
+            assert!(failure.contains(refused.as_str()), "{what}: the interpreter ends with {failure}");
+        }
+        let group = vec![vec![program.clone()]];
+        let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown(&format!("described-files-{i}"), &group, dialect)).remove(0);
+        match &failure {
+            None => assert_eq!(shown, out, "{what}: Java"),
+            // The same message as the interpreter's, after what it displayed.
+            Some(failure) => assert!(shown.starts_with(&format!("{out}FAILED")) && shown.contains(failure.as_str()), "{what}: Java shows {shown}"),
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}

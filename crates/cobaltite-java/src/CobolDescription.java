@@ -15,8 +15,9 @@ import java.util.TreeMap;
 
 /**
  * The SQL part of a description of the input, as `cobaltite_description` has it (lib.rs), for {@link CobolSql}: the
- * answers, `other-sql`, `error-maps`, `not-found` and `environment`, read from the TOML file which the system property
- * cobaltite.input names. What it has of other parts is refused, as a program in Java does not take it. With it the
+ * answers, `other-sql`, `error-maps`, `not-found` and `environment`, and where files are (`files`, `other-files`, for
+ * Cobol.describedFile), read from the TOML file which the system property cobaltite.input names. What it has of other
+ * parts is refused, as a program in Java does not take it. With it the
  * parts of given.rs which EXEC SQL uses, and the codecs of the kinds of items of cobaltite_runtime which they need.
  *
  * <p>The methods have the names of the Rust ones in lowerCamelCase, each with a comment which names it, in the same
@@ -46,6 +47,15 @@ final class CobolDescription {
         String parm;
         /** The parameters of the first program (`[[parameters]]`). */
         final List<Parameter> parameters = new ArrayList<>();
+        /**
+         * `files`: where each file is, by the name to which it is assigned, from the folder of the description. A TreeMap,
+         * as the BTreeMap of the Rust, which `Description::file` goes through in this order.
+         */
+        final TreeMap<String, String> files = new TreeMap<>();
+        /** `other-files = "environment"`: files which are not in `files` are found as without a description. */
+        boolean hasOtherFiles;
+        /** The file which was read, from whose folder the paths of `files` are. */
+        String file;
     }
 
     /** `Parameter`: a parameter of the first program, which the description fills. */
@@ -823,6 +833,7 @@ final class CobolDescription {
             }
             Description out = new Description();
             out.name = file;
+            out.file = file;
             for (Map.Entry<String, Object> e : document.map.entrySet()) {
                 if (!e.getKey().equals("format")) {
                     entry(out, e.getKey(), e.getValue());
@@ -844,18 +855,27 @@ final class CobolDescription {
 
     /** The keys of a description which are not of SQL, which a program in Java does not take. */
     private static final List<String> NOT_OF_SQL = List.of("accept", "keys", "arguments", "now", "tick", "communication", "cics", "ims",
-            "switches", "debugging", "files", "calls");
+            "switches", "debugging", "calls");
 
     /** `Description::entry`, of what Java takes. */
     private static void entry(Description self, String key, Object item) {
         switch (key) {
             case "name" -> self.name = text(key, item);
-            // How a program in Java always finds its files, by the names which ASSIGN gives, as without a description
-            // (docs/using/input/README.md, other-files): so the only value, as `Description::entry` takes it.
+            // Where the files are, by the name to which each is assigned, from the folder of the description, as
+            // `Description::entry` reads them (docs/using/input/README.md, files); `Cobol.describedFile` finds them.
+            case "files" -> {
+                for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
+                    String path = text("files." + e.getKey(), e.getValue());
+                    self.files.put(e.getKey(), Path.of(self.file).resolveSibling(path).toString());
+                }
+            }
+            // Files which are not in `files` are found as without a description (docs/using/input/README.md,
+            // other-files): the only value, as `Description::entry` takes it.
             case "other-files" -> {
                 if (!"environment".equals(item instanceof String s ? s : null)) {
                     throw problem("other-files must be \"environment\"", item);
                 }
+                self.hasOtherFiles = true;
             }
             case "environment" -> {
                 for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
@@ -1011,8 +1031,8 @@ final class CobolDescription {
                     + "only by cobaltite run and by compiled programs, through the C client of IBM MQ, and Java has no client of IBM MQ; nothing was executed", item);
             default -> {
                 if (NOT_OF_SQL.contains(key)) {
-                    throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input: "
-                            + "name, environment, sql, other-sql, error-maps, not-found, bfiles and database", item);
+                    throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input and where files are: "
+                            + "name, environment, files, other-files, sql, other-sql, error-maps, not-found, bfiles and database", item);
                 }
                 throw problem(key + " is not something which a description of the input has", item);
             }

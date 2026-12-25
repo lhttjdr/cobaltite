@@ -956,6 +956,15 @@ impl Translator<'_> {
             out.push("            Cobol.describedRun = true;".into());
             out.push("        }".into());
         }
+        // Where the files are, with a description of the input: as in cobaltite run, its `files` place them, and
+        // without `other-files` one which it does not place ends the run when it is opened
+        // (docs/using/input/README.md). It is read before the program starts, as above.
+        if has_files {
+            out.push("        if (CobolDescription.given()) {".into());
+            out.push("            Cobol.describedFiles = CobolDescription.description().files;".into());
+            out.push("            Cobol.describedOtherFiles = CobolDescription.description().hasOtherFiles;".into());
+            out.push("        }".into());
+        }
         // CALL "SQLROWIDGET" (Pro*COBOL Programmer's Guide 10.2, 4-27): only then does the JDBC driver ask
         // for the ROWIDs of the rows which INSERT and UPDATE changed (CobolDatabase.java).
         let uses_rowid = self.world.all.iter().any(|(_, l)| {
