@@ -1475,3 +1475,19 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
   - Bing：英語（`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`）は結果の項目に文字がなかった。中国語（`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`）は無関係なページだけ（Wikipedia「Micro」、Microsoft）。
   - DuckDuckGo：画像の確認が出て、通過せず。Google：`/sorry/`（HTTP 429）、回避せず。
   - 見つからなかったこと：分離した符号の位置と、正の符号に何を表示するか（UDT049）。
+
+<a id="mf-dialect-rm-storage-t0596"></a>
+
+## RM/COBOL と DIALECT"RM"：SYNCHRONIZED の FILLER バイト（T0596、2026-12-26）
+
+次の三つの場合に FILLER バイトがどこに入るかを書いたページはありません：奇数バイトの後にある集団の最初の項目、奇数長の各出現、奇数アドレスでの再定義。これらは未規定の点 UDT050 です。この句のほかの部分と 2 進項目の大きさは、下のページで決まります。
+
+- 答えのあった手元のマニュアル：
+  - RM/COBOL 12 の Language Reference：134 ページ（再定義は data-name-2 から始まる）、139–140 ページ（偶数バイト、FILLER バイト、各出現の整列、基本項目か `INDEX` だけ）、143 ページ（2、4、8、16 バイト）、145 ページ（`INDEX`）。User's Guide 12：315 ページ。
+  - Micro Focus：GUID-FFB75D4D、byc1742952256386、sjz1742952238557、GUID-DE0AF376、HRLHLHDRMF01U909（`BINARY (n)` の n は 1 ～ 16）、HRLHLHPDF40Q と HRLHLHCLANU935（`IBMCOMP` での次の語）。
+- 三つの配置を述べていない手元のマニュアル：RM/COBOL 7.5、8.0、9 のマニュアルと、12 のマニュアルおよび 12.07 ～ 12.14 の補足（`SYNCHRONIZED`、implied FILLER、even byte で検索）。
+- ブラウザー（Playwright、ヘッドレス Chromium、2026-12-26）：
+  - Yahoo! JAPAN、`"RM/COBOL" SYNCHRONIZED句 偶数 バイト境界 FILLER 集団項目`：Enterprise Developer 2.2 Update 2 の BKRFRFDATAS046（開いた）。ACUCOBOL-GT のこの句のページで、その RM/COBOL 互換モードは 2 進項目だけに効きます。RM/COBOL はどの用途も埋めるので、RM/COBOL の証拠にはなりません。ほかの結果は環境部のページ、日本語の文字を取り出せなかったエラーメッセージの一覧、ヘルプの索引でした。
+  - Yahoo! JAPAN の英語の検索：IBM、GnuCOBOL のガイド、無関係なページ。
+  - Bing の英語と中国語（`"RM/COBOL" SYNCHRONIZED 子句 偶数字节 边界 FILLER 组项`）：無関係なページだけ。
+  - DuckDuckGo：画像の確認が出て、通過せず。Google：`/sorry/`（HTTP 429）、回避せず。

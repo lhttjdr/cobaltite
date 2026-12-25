@@ -1475,3 +1475,19 @@ The bytes of `COMP"UNPACKED"` and the empty value of `ASSIGN-PRINTER` are settle
   - Bing: in English (`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`) the result entries came without text; in Chinese (`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`) only unrelated pages (Wikipedia "Micro", Microsoft).
   - DuckDuckGo: image challenge, not passed. Google: `/sorry/` (HTTP 429), not bypassed.
   - Not found: where the separate sign goes, and what stands for plus (UDT049).
+
+<a id="mf-dialect-rm-storage-t0596"></a>
+
+## RM/COBOL and DIALECT"RM": the FILLER byte of SYNCHRONIZED (T0596, 2026-12-26)
+
+No page tells where the FILLER byte goes for the first item of a group after an odd number of bytes, for occurrences of an odd length, and for a redefinition at an odd address. These are the point UDT050. The rest of the clause and the sizes of binary items are settled by the pages below.
+
+- Local manuals that answered:
+  - Language Reference of RM/COBOL 12: p. 134 (a redefinition starts at data-name-2), pp. 139-140 (even bytes, the FILLER byte, each occurrence synchronized, only elementary items or `INDEX`), p. 143 (2, 4, 8 and 16 bytes), p. 145 (`INDEX`). User's Guide 12: p. 315.
+  - Micro Focus: GUID-FFB75D4D, byc1742952256386, sjz1742952238557, GUID-DE0AF376, HRLHLHDRMF01U909 (n of `BINARY (n)` from 1 to 16), HRLHLHPDF40Q and HRLHLHCLANU935 (the next word with `IBMCOMP`).
+- Local manuals that do not tell the three layouts: the manuals of RM/COBOL 7.5, 8.0 and 9, and those of 12 with the supplements 12.07 to 12.14 (`SYNCHRONIZED`, implied FILLER, even byte).
+- Browser (Playwright, headless Chromium, 2026-12-26):
+  - Yahoo! JAPAN, `"RM/COBOL" SYNCHRONIZED句 偶数 バイト境界 FILLER 集団項目`: BKRFRFDATAS046 of Enterprise Developer 2.2 Update 2 (opened). It is the clause of ACUCOBOL-GT, whose RM/COBOL compatibility mode affects binary items only, while RM/COBOL pads any usage; so it is no evidence for RM/COBOL. The other hits were pages on the environment division, an error message list whose Japanese text could not be extracted, and help indexes.
+  - Yahoo! JAPAN in English: IBM, a GnuCOBOL guide and unrelated pages.
+  - Bing in English and Chinese (`"RM/COBOL" SYNCHRONIZED 子句 偶数字节 边界 FILLER 组项`): unrelated pages only.
+  - DuckDuckGo: image challenge, not passed. Google: `/sorry/` (HTTP 429), not bypassed.

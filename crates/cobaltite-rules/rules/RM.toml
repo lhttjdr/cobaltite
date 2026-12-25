@@ -4,11 +4,8 @@
 # refused. Not compared with the compiler.
 #
 # Not here, so unknown:
-# - storage.sync: SYNCHRONIZED aligns an item to an even byte, and an item of an odd length gets a
-#   FILLER of one byte after it (LEFT) or before it (RIGHT) (LRM pp. 139-140). Records, index
-#   items and items of level 01 and 77 are aligned so as well. The rules here cannot say that an
-#   item is padded to an even length.
-#   Of any usage, so storage.sync.characters is unknown too.
+# - storage.placing: the FILLER before an item with SYNCHRONIZED which is the first of its group is in
+#   the group or before it, which no page tells: the point UDT050.
 # - names.length: the LRM gives no length for user-defined words as such (p. 8); program-names
 #   have 1 to 30 characters (p. 54), and EXTERNAL matches the first 30 (pp. 100, 118).
 format = 1
@@ -17,8 +14,6 @@ syntax = "RM"
 extends = ["common", "RM-run"]
 
 [storage]
-# The FILLER which SYNCHRONIZED needs is generated before the item (LRM p. 140).
-placing = "slack-in-group"
 # "A pointer is a 24-byte structure that includes address, offset, and length fields" (LRM p. 145;
 # UG p. 474: three quantities of 64 bits, the highest byte first).
 address = 24
@@ -61,9 +56,11 @@ characters = "none"
 [storage.usage]
 COMP-6 = "two-digits-per-byte"
 
-# SYNCHRONIZED pads items of any usage (LRM pp. 139-140), which the rules cannot say.
+# SYNCHRONIZED aligns an item of any usage to an even byte, and one of an odd length gets a FILLER of one
+# byte after it (LEFT, or neither) or before it (RIGHT) (LRM pp. 139-140). It is only for elementary items
+# and USAGE INDEX (LRM p. 139), whose items are aligned so without it (LRM pp. 140, 145).
 [storage.sync]
-characters = "unknown"
+boundaries = "even"
 
 [calls]
 # NULL is allowed "in the USING phrase of the CALL statement" (LRM p. 26), as a literal passed
@@ -72,7 +69,7 @@ null-arguments = "pointer-by-content"
 
 [evidence]
 "calls.null-arguments" = "manual"
-"storage.placing" = "manual"
+"storage.sync.boundaries" = "manual"
 "storage.address" = "manual"
 "storage.index" = "manual"
 "storage.comp-1" = "manual"

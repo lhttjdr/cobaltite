@@ -306,6 +306,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     of their size, counted from the start of the record ("S9(5) ... would be aligned to the next nearest 4-byte
     boundary", HRLHLHCLANU936); a table with such items has its occurrences padded, as in the figure of HRLHLHCLANU938,
     where occurrences of 16 bytes begin at 2 and 18 and the record has 50.
+  - The bytes of `BINARY (n)`, `COMP (n)`, `COMP-4 (n)` and `COMP-5 (n)` are raised by `IBMCOMP` to the next word, 2, 4,
+    8 or 16 (HRLHLHPDF40Q, sjz1742952238557), and `SYNC` goes by that word; with `NOIBMCOMP` they are n (T0596; tests
+    `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` and `ibmcomp_raises_given_bytes_hrlhlhpdf40q`).
   - `POINTER`, `PROCEDURE-POINTER`,
     `PROGRAM-POINTER`, `INDEX`, `COMP-1`, `COMP-2` and `OBJECT REFERENCE` items with `SYNC` are uncertain under
     `IBMCOMP` and have no offset: "padding bytes can be generated" before pointers (HRLHLHCLANU944, 945, GUID-1DBCBAE5),
@@ -525,10 +528,25 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - Its list has 26 directives with `ALIGN"4"` and without `NOFASTINIT` in 2.3 Update 1 and 2 (GUID-FFB75D4D), and 27
     with `ALIGN"4 FIXED"` and `NOFASTINIT` from 3.0 to 12.0 (GUID-FFB75D4D, byc1742952256386). The `RM"ANSI"` of the
     list sets only itself, without the directives which `RM"ANSI"` given directly sets (HRCDRHCDIR5R).
-  - What its page names beyond the list is not done: a subset of the flags of `IBMCOMP`, which the page does not name,
-    and a flag for `GIVING` and `RETURNING` of `CALL`. A test fails once the list no longer refuses the dialect, so that
-    these are done or refused first. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would change nothing,
+  - Of what its page names beyond the list, the storage is done since T0596 (next item), and a flag for `GIVING` and
+    `RETURNING` of `CALL` is not. A test fails once the list no longer refuses the dialect, so that it is done or refused
+    first. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would change nothing,
     as for `RM`.
+  - Its `IBMCOMP` sets "only the subset of flags that cause word-storage mode for binary items in the same manner as
+    RM/COBOL" (GUID-FFB75D4D, byc1742952256386), done as the storage of RM/COBOL. As the dialect is still refused, the
+    tests take this storage from a rule file, which a test compares with what the list sets.
+    - Binary items take 2 bytes for 1 to 4 digits, 4 for 5 to 9, 8 for 10 to 18 and 16 for 19 to 30 (Language Reference
+      12, p. 143). `BINARY (n)` keeps its n bytes, 1 to 16, which `IBMCOMP` by itself raises (sjz1742952238557).
+    - An item of any usage with `SYNCHRONIZED` begins on an even byte. One of an odd length has a FILLER byte after it, or
+      before it with `RIGHT`; `INDEX` is so without the clause (sjz1742952238557; pp. 139-140, 145).
+    - Refused: the clause on a group (p. 139); where the byte goes in three layouts which no page tells
+      ([UDT050](../../unspecified-behaviour.md#registered-points)); an item of an odd length with both `SYNCHRONIZED` and
+      `OCCURS`, which the pages tell and Cobaltite does not do.
+    - `IBMCOMP` or `NOIBMCOMP` given after the dialect sets its own storage; `MFSYNC` after it leaves items with `SYNC`
+      uncertain, as no page tells how the two go together.
+    - Tests: `micro_focus_dialect_rm_binary_sizes_sjz1742952238557`, `micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557`,
+      `dialect_rm_storage_sjz1742952238557` (run and Java), `dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557`,
+      `dialect_rm_sync_refused_sjz1742952238557`, and `dialect-rm-storage-mf` in `tests/compile` (native).
   - Tests: `micro_focus_dialect_rm_by_version` (options.rs), `dialect_rm_by_version_guid_ffb75d4d` (cobaltite-interp)
     and `dialect_rm_refused_guid_ffb75d4d` (cobaltite-java, which refuses it before translating).
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused

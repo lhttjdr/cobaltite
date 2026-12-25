@@ -1203,7 +1203,7 @@ GUID-FFB75D4D（12.0 为 byc1742952256386）的注释在列表之外还说了四
 - 方言设置的 `RM"ANSI"` 不会像直接指定的 `RM"ANSI"` 那样再设置额外的指令（HRCDRHCDIR5R）。
 - 所有文件都是 `LOCK MODE IS AUTOMATIC`。
 - “一个内部标志”使 CALL 的 GIVING 或 RETURNING 项可以是任意类型。页面“不使用 DIALECT"RM" 编译 RM/COBOL 程序”（Visual COBOL 4.0 起的 GUID-DE0AF376；12.0 的 sjz1742952238557）把这一点与调用约定 1024 联系起来：“The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified”，`CALL "SYSTEM"` 也只有用它才与 RM 兼容。调用约定的位 10 表示“The first parameter is always the RETURNING item for the CALL”（Visual COBOL 11.0 的 HHMXCHMIXL19，12.0 的 rmz1742952253454）。DIALECT"RM" 设置 `DEFAULTCALLS"1024"`（HRCDRHCDIR2M）。
-- “For IBMCOMP, only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL are set.” 这些标志没有列出。sjz1742952238557 说明了单独的 IBMCOMP 有何不同：它“will also cause length specifiers in data description entries to increase to the word size”，“which is different from RM/COBOL behavior”。RM/COBOL User's Guide 12（第 315 页，BINARY-ALLOCATION）给出 RM 的分配方式为“two, four, eight, or sixteen bytes”。不用 DIALECT"RM" 时，“The SYNCHRONIZED clause follows Enterprise Developer specifications instead of RM/COBOL specifications”（sjz）。RM 的规则见 RM/COBOL Language Reference 12 第 139 页：偶数字节边界，隐含一个 FILLER 字节。
+- “For IBMCOMP, only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL are set.” 这些标志没有列出。sjz1742952238557 说明了单独的 IBMCOMP 有何不同：它“will also cause length specifiers in data description entries to increase to the word size”，“which is different from RM/COBOL behavior”。RM/COBOL User's Guide 12（第 315 页，BINARY-ALLOCATION）给出 RM 的分配方式为“two, four, eight, or sixteen bytes”。不用 DIALECT"RM" 时，“The SYNCHRONIZED clause follows Enterprise Developer specifications instead of RM/COBOL specifications”（sjz）。RM 的规则见 RM/COBOL Language Reference 12 第 139 页：偶数字节边界，隐含一个 FILLER 字节。T0596 已按 RM/COBOL 的存储方式实现（[查找记录](README.md#mf-dialect-rm-storage-t0596)）。
 
 语法章“RM/COBOL Syntax Support”（HRLHLHDRMF01，zwz1742952253654）针对 RM/COBOL 第 12 版，其余交给 RM/COBOL Language Reference Manual。其各页在 DIALECT"RM" 下给出：
 
@@ -1237,7 +1237,7 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 | 方言 | 被拒原因 | 手册能否解决 |
 | --- | --- | --- |
 | RM | 2.3 Update 1 之前，以及 Server Express 和 Net Express：`RM_CAME_WITH_2_3_UPDATE_1`，因为在那里它不是 DIALECT 的值（HRCDRHCDIR2P；GUID-FFB75D4D 随 2.3 Update 1 出现） | 已解决：拒绝依据手册 |
-| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令，`ASSIGN-PRINTER""`，其次是 `DEFAULTCALLS"1024"` 和 `FILETYPE"21"`，在 2.3 Update 1 中还有 `COMP"UNPACKED"`（见下面各行）。列表之外的 IBMCOMP 子集与 CALL 的内部标志没有实现；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
+| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令，`ASSIGN-PRINTER""`，其次是 `DEFAULTCALLS"1024"` 和 `FILETYPE"21"`，在 2.3 Update 1 中还有 `COMP"UNPACKED"`（见下面各行）。列表之外的 IBMCOMP 子集已实现（T0596），CALL 的内部标志没有实现；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
 | RM | `ASSIGN-PRINTER""`（“where ASSIGN TO PRINTER without a file name writes”） | 很可能：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
 | RM | `COMP"UNPACKED"` | 已解决（T0597），并从 2.3 Update 2 起实现（T0603）：采用 RM/COBOL 12 的字节，见[下面的章节](#mf-comp-unpacked-assign-printer)；UDI016 现在只针对读取其他数字字节或符号字节 |
 | RM | `DEFAULTCALLS"1024"`（默认以外的任何调用约定） | 对 1024 能：位 10 有定义 |

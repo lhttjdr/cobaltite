@@ -128,6 +128,27 @@ fn binary_items_by_their_digits() {
     refused("01 N PIC 9(3) BINARY (1).", "MOVE 1 TO N.", "fewer bytes than its picture needs");
 }
 
+/// LRM pp. 139-140: SYNCHRONIZED puts an item of any usage on an even byte; one of an odd length gets a FILLER byte after it
+/// (LEFT, or neither) or before it (RIGHT). USAGE INDEX is so without the clause (LRM pp. 140, 145).
+#[test]
+fn synchronized_on_even_bytes() {
+    let after_one = |description: &str| {
+        let out = shown(&format!("01 G.\n 05 A PIC X VALUE \"a\".\n 05 N {description}.\n 05 E PIC X VALUE \"*\"."), "DISPLAY G.");
+        out.iter().rposition(|b| *b == b'*').expect("the group is shown")
+    };
+    assert_eq!(after_one("PIC X(3) VALUE \"bbb\""), 4);
+    assert_eq!(after_one("PIC X(3) VALUE \"bbb\" SYNC"), 6);
+    assert_eq!(after_one("PIC X(4) VALUE \"bbbb\" SYNC"), 6);
+    assert_eq!(after_one("PIC S9(4) VALUE 1 BINARY SYNC"), 4);
+    let out = shown("01 G.\n 05 A PIC X(2) VALUE \"aa\".\n 05 N PIC X(3) VALUE \"bbb\" SYNC RIGHT.\n 05 E PIC X VALUE \"*\".", "DISPLAY G.");
+    assert_eq!((&out[3..6], out[6]), (&b"bbb"[..], b'*'));
+    // Not on a group (LRM p. 139); where the FILLER byte goes for the first item of a group is the point UDT050.
+    refused("01 G SYNC.\n 05 A PIC X.", "DISPLAY A.", "G is a group and has SYNCHRONIZED");
+    refused("01 G.\n 05 A PIC X.\n 05 H.\n  10 N PIC 9 BINARY SYNC.", "DISPLAY A.", "(UDT050 unspecified.data.sync-filler-in-group-rm, unknown: ");
+    // Each occurrence has a FILLER byte of its own (LRM pp. 139-140), which Cobaltite does not do.
+    refused("01 G.\n 05 A PIC X(3) SYNC OCCURS 2.", "DISPLAY G.", "A with both OCCURS and SYNCHRONIZED and an odd length");
+}
+
 /// UG p. 464: COMP-3 has two digits in each byte and the sign in the last half, F without S;
 /// examples NPP1 and NPS1 (UG p. 465).
 #[test]
@@ -163,13 +184,6 @@ fn moves_to_comp() {
     };
     assert_eq!(after("MOVE -1234 TO N. DISPLAY G."), [2, 3, 4, 0x0D]);
     assert_eq!(after("MOVE 5 TO N. ADD 3 TO N. DISPLAY G."), [0, 0, 8, 0x0C]);
-}
-
-/// LRM pp. 139-140: SYNCHRONIZED puts an item of any usage on an even byte, and pads one of an odd
-/// length, which the rules cannot say; such items are refused, not put where they may not be.
-#[test]
-fn synchronized() {
-    refused("01 G.\n 05 A PIC X.\n 05 N PIC X(3) SYNC.", "MOVE G TO G.", "the length of G is not known");
 }
 
 /// What a run of these programs shows; the first one is executed.

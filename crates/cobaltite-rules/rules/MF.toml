@@ -43,7 +43,7 @@ JAPANESE = "two-bytes-each"
 signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
 unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
 # HRLHLHPDF40Q: BINARY (n) takes n bytes, fewer or more than the digits need;
-# IBMCOMP would make it a whole word.
+# IBMCOMP makes it the next whole word ("next-word", options.rs).
 given-bytes = true
 
 [storage.comp-5]

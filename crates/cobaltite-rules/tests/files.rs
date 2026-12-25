@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, Dialect, Evidence, ItemKind, Platform, Rules, Sizes, Shown, Word};
+use cobaltite_rules::{built_in, Boundaries, Dialect, Evidence, GivenBytes, ItemKind, Platform, Rules, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -43,7 +43,9 @@ fn built_in_rules_are_valid() {
         let rules = Rules::of(d);
         assert_eq!(rules.name, d.name());
         let s = &rules.storage;
-        assert!(rules.syntax.is_some() && s.placing.is_some() && s.address.is_some() && s.signed_binary.is_some(), "{}", d.name());
+        // With even boundaries nothing is placed by `placing` (RM/COBOL).
+        let is_placed = s.placing.is_some() || s.sync.boundaries == Some(Boundaries::Even);
+        assert!(rules.syntax.is_some() && is_placed && s.address.is_some() && s.signed_binary.is_some(), "{}", d.name());
     }
 }
 
@@ -79,6 +81,25 @@ fn platform() {
     }
     // The user's fact, so it is not among the known rules.
     assert!(!f.load(&["win.toml"]).unwrap().known.contains_key("platform"));
+}
+
+/// `storage.binary.given-bytes`: the bytes of BINARY (n), or the next word of IBMCOMP (HRLHLHPDF40Q); and
+/// `storage.sync.boundaries`: those of each usage, or an even byte for all (RM/COBOL Language Reference 12, pp. 139-140).
+#[test]
+fn given_bytes_and_boundaries_hrlhlhpdf40q() {
+    let f = Folder::new("given-bytes");
+    let load = |key: &str, value: &str| {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[storage]\n{key} = {value}\n"));
+        f.load(&["x.toml"]).map(|r| r.storage)
+    };
+    for (value, expected) in [("true", Some(GivenBytes::Exact)), ("false", Some(GivenBytes::None)), ("'next-word'", Some(GivenBytes::NextWord)), ("'unknown'", None)] {
+        assert_eq!(load("binary.given-bytes", value).unwrap().given_binary_bytes, expected, "{value}");
+    }
+    assert!(load("binary.given-bytes", "'word'").unwrap_err().contains("must be true, false or \"next-word\""));
+    for (value, expected) in [("'even'", Some(Boundaries::Even)), ("'by-usage'", Some(Boundaries::ByUsage)), ("'unknown'", None)] {
+        assert_eq!(load("sync.boundaries", value).unwrap().sync.boundaries, expected, "{value}");
+    }
+    assert!(load("sync.boundaries", "'odd'").unwrap_err().contains("\"by-usage\", \"even\""));
 }
 
 #[test]

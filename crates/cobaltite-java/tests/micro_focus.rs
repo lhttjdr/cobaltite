@@ -1751,3 +1751,29 @@ fn dialect_rm_refused_guid_ffb75d4d() {
         assert!(errors.iter().any(|e| e.contains(why)), "{syntax}: {errors:?}");
     }
 }
+
+/// The storage of DIALECT"RM" (binary items of 2, 4 and 8 bytes, BINARY (n) of n bytes, SYNCHRONIZED on even bytes; GUID-FFB75D4D,
+/// sjz1742952238557; RM/COBOL Language Reference 12, pp. 139-140, 143) and BINARY (n) raised to a word by IBMCOMP
+/// (HRLHLHPDF40Q) in Java: as with the interpreter. The point UDT050 is refused when it is translated.
+#[test]
+fn dialect_rm_storage_sjz1742952238557() {
+    let rules = || {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml");
+        cobaltite_semantics::Rules::load(&[file.to_string()], std::path::Path::new("")).unwrap()
+    };
+    let data = "01 G.\n 05 A PIC X VALUE 'a'.\n 05 B PIC S9(4) BINARY SYNC VALUE -2.\n 05 C PIC X(3) SYNC VALUE 'ccc'.\n\
+                05 D PIC S9(5) COMP-3 SYNC RIGHT VALUE 123.\n 05 E PIC 9(5) COMP-4 VALUE 258.\n 05 F PIC 9(2) BINARY(1) VALUE 95.\n\
+                05 H PIC S9(10) COMP-5 SYNC VALUE 1.\n 05 I PIC X VALUE 'i'.\n 05 K PIC 9(4) BINARY(3) VALUE 7.\n01 X REDEFINES G PIC X(30).";
+    let procedure = "DISPLAY LENGTH OF G. IF X(3:2) = X'FFFE' DISPLAY 'B' END-IF. IF X(5:3) = 'ccc' DISPLAY 'C' END-IF. \
+                     IF X(10:3) = X'00123C' DISPLAY 'D' END-IF. IF X(13:4) = X'00000102' DISPLAY 'E' END-IF. IF X(17:1) = X'5F' DISPLAY 'F' END-IF. \
+                     IF X(27:1) = 'i' DISPLAY 'I' END-IF. ADD 1 TO B. ADD 4 TO F. MULTIPLY 70000 BY H. ADD 300 TO K. \
+                     IF X(28:3) = X'000133' DISPLAY 'K' END-IF. DISPLAY B ' ' E ' ' F ' ' H ' ' K. IF D = 123 DISPLAY 'D2' END-IF. STOP RUN.";
+    common::with_rules(rules(), || check_groups_by("mf-rm-storage", &[vec![source("RMSTORE", data, procedure)]], &[], Dialect::MicroFocus));
+    let data = "01 R.\n 05 A PIC X.\n 05 G.\n  10 B PIC 9(4) BINARY SYNC.";
+    let program = source("RMFILL", data, "DISPLAY A. STOP RUN.");
+    let errors = common::with_rules(rules(), || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("(UDT050 ")), "{errors:?}");
+    let words = format!("$SET IBMCOMP\n{}", source("WORDS", "01 G.\n 05 N PIC 9(4) BINARY(1).\n 05 M PIC 9(5) COMP-5(3).\n01 X REDEFINES G PIC X(6).",
+        "MOVE 258 TO N MOVE 70000 TO M ADD 1 TO M DISPLAY LENGTH OF G ' ' N ' ' M IF X(1:2) = X'0102' DISPLAY 'N' END-IF. STOP RUN."));
+    check_groups_by("mf-ibmcomp-given-bytes", &[vec![words]], &[], Dialect::MicroFocus);
+}

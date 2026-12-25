@@ -101,6 +101,7 @@
 - 在默认的 `NOIBMCOMP` 下，Micro Focus 的 `SYNCHRONIZED` 只起说明作用：“When NOIBMCOMP is specified, the SYNCHRONIZED clause is treated as documentary only”（HRLHLHPDF40N；Object COBOL 4.1、Net Express 3.0 和 Server Express 2.0 的 lrpdf4，以及 Server Express 4.0 SP2 和 Net Express 5.0 的 lhpdf40n 也这样说），在字节存储模式下它没有效果（Server Express 4.0 SP2 的 lhclan）。因此没有项会得到松弛字节。
   - Visual COBOL 和 Enterprise Developer 3.0 与 4.0 的日文版 HRLHLHPDF40N 说的正相反，日文版 HRLHLHCLANU936 则说该子句“启用”字存储模式，而英文是“if word-storage mode is enabled”才对齐：两处都是误译。
   - `IBMCOMP` 打开字存储模式：`COMP` 和 `COMP-5` 项按位数占 2、4 或 8 字节（lhclan 的表 5，HRLHLHCLANU935），`COMP-X` 项不变（HRLHLHCLANU943），带 `SYNC` 的项从记录开头算起放在与其大小相同的边界上（“S9(5) ... would be aligned to the next nearest 4-byte boundary”，HRLHLHCLANU936）；含这种项的表，其每次出现会被填充，如 HRLHLHCLANU938 的图所示：16 字节的出现从 2 和 18 开始，记录共 50 字节。
+  - `IBMCOMP` 把 `BINARY (n)`、`COMP (n)`、`COMP-4 (n)` 和 `COMP-5 (n)` 的字节数提高到下一个字，即 2、4、8 或 16（HRLHLHPDF40Q、sjz1742952238557），`SYNC` 按这个字对齐；使用 `NOIBMCOMP` 时仍是 n 个字节（T0596；测试 `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` 和 `ibmcomp_raises_given_bytes_hrlhlhpdf40q`）。
   - 在 `IBMCOMP` 下，带 `SYNC` 的 `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2` 和 `OBJECT REFERENCE` 项不确定，没有偏移：指针之前“padding bytes can be generated”（HRLHLHCLANU944、945、GUID-1DBCBAE5），但没有页面说有几个，其他几种则什么也没说。
   - `ALIGN"n"` 只把 01 级和 77 级项放在内存的边界上（HRCDRHCDIR14），所以不改变记录中的偏移。
   - `MFSYNC`（Visual COBOL 11.0 起名为 `SYNC`）把带 `SYNC` 的 2、4、8 字节 `COMP`、`COMP-X` 和 `COMP-5` 项放在与其大小相同的边界上，最多到它的值：2、4（不带值时也是 4）或 8（HRCDRHCDIR83，只有 Visual COBOL 11.0 有这一页；默认为 `NOMFSYNC`）。它没有说其他大小，也没有说与 `NOIBMCOMP`（此时该子句只起说明作用）如何共存，所以有它时这些项不确定（规则 `storage.sync.binary` 和 `storage.sync.comp-x` 为未知），`COMP-X` 直到 `NOMFSYNC`，其他直到 `IBMCOMP` 或 `NOIBMCOMP`。
@@ -172,7 +173,13 @@
     - Enterprise Developer 和 Visual COBOL 2.3 Update 1 之前（因此 Server Express 和 Net Express 中也一样），它不是 `DIALECT` 的值：2.1 到 2.3 的列表中没有 RM（HRCDRHCDIR2P），其页面随 2.3 Update 1 出现（GUID-FFB75D4D）。
     - 从 2.3 Update 1 起，它设定其页面的列表，并因列表中第一个被拒绝的指令而被拒绝，目前是 `ASSIGN-PRINTER""`（HRCDRHCDIR1E）。`DEFAULTCALLS"1024"` 和 `FILETYPE"21"` 也被拒绝；列表中的 `COMP"UNPACKED"` 自 T0603 起从 2.3 Update 2 开始接受，在 2.3 Update 1 中被拒绝，因为其 `COMP` 的页面没有参数（HRCDRHCDIR1Z）。
   - 其列表在 2.3 Update 1 和 2 中为 26 个指令，含 `ALIGN"4"`，不含 `NOFASTINIT`（GUID-FFB75D4D）；3.0 到 12.0 为 27 个，含 `ALIGN"4 FIXED"` 和 `NOFASTINIT`（GUID-FFB75D4D、byc1742952256386）。列表中的 `RM"ANSI"` 只设定它自己，不带直接给出 `RM"ANSI"` 时所设的指令（HRCDRHCDIR5R）。
-  - 其页面在列表之外提到的内容没有实现：`IBMCOMP` 的一部分标志（页面没有指明是哪些），以及 `CALL` 的 `GIVING` 和 `RETURNING` 的一个标志。一旦列表不再使该方言被拒绝，就会有测试失败，以便先实现或拒绝这些内容。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，在这里不改变什么。
+  - 其页面在列表之外提到的内容中，存储方式自 T0596 起已实现（见下一项），`CALL` 的 `GIVING` 和 `RETURNING` 的一个标志没有实现。一旦列表不再使该方言被拒绝，就会有测试失败，以便先实现或拒绝它。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，在这里不改变什么。
+  - 其 `IBMCOMP` “only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL”（GUID-FFB75D4D、byc1742952256386），按 RM/COBOL 的存储方式实现。该方言仍被拒绝，所以测试从规则文件取得这种存储方式，并有测试把该文件与列表所设定的内容比较。
+    - 二进制数据项 1 到 4 位占 2 字节，5 到 9 位占 4 字节，10 到 18 位占 8 字节，19 到 30 位占 16 字节（Language Reference 12 第 143 页）。`BINARY (n)` 保持 n 个字节（1 到 16），而单独的 `IBMCOMP` 会提高它（sjz1742952238557）。
+    - 带 `SYNCHRONIZED` 的任何用法的数据项都从偶数字节开始。长度为奇数时，其后有一个 FILLER 字节，带 `RIGHT` 时则在其前；`INDEX` 不带该子句也是如此（sjz1742952238557；第 139–140、145 页）。
+    - 被拒绝的：组上的该子句（第 139 页）；没有页面说明 FILLER 字节位置的三种布局（[UDT050](../../unspecified-behaviour.md#已登记的点)）；长度为奇数且同时带 `SYNCHRONIZED` 和 `OCCURS` 的数据项，页面有说明而 Cobaltite 没有实现。
+    - 在该方言之后给出的 `IBMCOMP` 或 `NOIBMCOMP` 设定各自的存储方式；在其后给出 `MFSYNC` 时，带 `SYNC` 的数据项不确定，因为没有页面说明两者如何共存。
+    - 测试：`micro_focus_dialect_rm_binary_sizes_sjz1742952238557`、`micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557`、`dialect_rm_storage_sjz1742952238557`（run 和 Java）、`dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557`、`dialect_rm_sync_refused_sjz1742952238557`，以及 `tests/compile` 中的 `dialect-rm-storage-mf`（原生）。
   - 测试：`micro_focus_dialect_rm_by_version`（options.rs）、`dialect_rm_by_version_guid_ffb75d4d`（cobaltite-interp）和 `dialect_rm_refused_guid_ffb75d4d`（cobaltite-java，在翻译之前拒绝）。
 - Visual COBOL 11.0 指令字母顺序列表（HRCDRHCDIR0W）中其余的 111 个指令，此前没有理由就被拒绝，现已逐个按其页面处理（2026-12-17；options.rs 中的测试 `micro_focus_rest_of_the_list` 固定了每一个，其默认值都接受）：
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`（自 T0507 起 255 以内的任何数都接受，见 [options.md](options.md)）；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。

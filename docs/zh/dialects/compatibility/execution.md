@@ -812,7 +812,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | 给出数字的函数的 `DISPLAY` | ✔ 对 GnuCOBOL；IBM 的手册中没有 |
 | 其他内部函数 | ✘ |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项 | ✔ |
-| Micro Focus 的 `BINARY (n)`、`COMP-5 (n)` 等，占 n 个字节 | ◐ 字节能容纳 PICTURE 的所有值时，与其他二进制数据项相同；字节更少时，没有哪一页说明放不下的数会怎样（HRLHLHPDF40Q） |
+| Micro Focus 的 `BINARY (n)`、`COMP-5 (n)` 等，占 n 个字节，使用 `IBMCOMP` 时占下一个字的字节数（2、4、8 或 16） | ◐ 字节能容纳 PICTURE 的所有值时，与其他二进制数据项相同；字节更少时，没有哪一页说明放不下的数会怎样（HRLHLHPDF40Q） |
 | Micro Focus 带表达式的 78 级常量 | ◐ 整数，不带 `OCCURS` 的数据项或字面量的 `LENGTH OF` 和 `SIZE OF`（常量之后的 `PICTURE` 需要它时也计算，如 `PIC X(L)`，前提是该数据项在那里已完整；测试 `length_of_an_item_in_a_picture_hrlhlhpdf40r`），以及 `LINKAGE SECTION` 中或 `EXTERNAL` 记录中数据项的 `NEXT` 和 `START OF`，此时从其 01 级数据项起算（HRLHLHPDF40R、HRLHLHEXAM0B）。其他情况从 `DATA DIVISION` 的起点起算，而其记录位于何处没有说明，所以只计算同一记录中两个这样的偏移之差，如 `NEXT - START OF R`（记录本身的布局是确定的；Personal COBOL 1.1 的 `widget.cbl`）；带 `OCCURS` 的数据项的 `LENGTH OF` 是否为一次出现的长度也没有说明。这些在使用常量的地方（也包括 PICTURE、OCCURS 或 VALUE 子句）作为登记表的点 UDT047 和 UDT048 被拒绝（测试 `constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt047_udt048_hrlhlhpdf40r`）。`DATE-COMPILED` 是编译开始的日期，格式为 YYYYMMDD（5.0 至 11.0 的 HRLHLHPDF40R）：这里是分析的日期，`run`、`java` 和编译器都先做分析；设置了环境变量 `SOURCE_DATE_EPOCH`（自 1970 年起的秒数，UTC）时为其日期；索引缓存以该日期作为使用它的单元的键的一部分（测试 `date_compiled_in_a_constant_hrlhlhpdf40r`）；3.0、4.0 和 2.3 Update 2 的页面没有它，所以严格模式在 5.0 之前报告它（测试 `micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r`） |
 | `COMP-1`、`COMP-2` | ✔，但不能用于函数需要整数之处，不能与 `REMAINDER` 一起使用，对 GnuCOBOL 也不能与 `ROUNDED` 一起使用 |
 | 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序)；对 Micro Focus 拒绝并给出理由，参见[那里](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)；其他方言拒绝并说出所需的选项或说明没有这种数据项，参见[那里](#其他方言的国家字符和-dbcs-数据项) |

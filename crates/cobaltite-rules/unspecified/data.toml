@@ -87,5 +87,12 @@ scope = "MF"
 what = "what DISPLAY on the console shows of a signed COMP item with COMP\"UNPACKED\": where its separate sign goes and what stands for plus"
 searched = "general rule 1 of the DISPLAY statement (HRLHLHPDF80D, lrpdf8, lhpdf80d) converts an operand which is not of USAGE DISPLAY or has a sign \"to USAGE DISPLAY with separate sign\", in every manual set from Net Express 3.0 on, and does not tell where the sign goes; the pages of COMP\"UNPACKED\" (zms1742952256573, HRCDRHCDIR1Z) give the bytes only; RM/COBOL 12 (Language Reference, p. 301) sends the contents of the item, not a conversion (docs/evidence/README.md, T0603)"
 
+[UDT050]
+name = "unspecified.data.sync-filler-in-group-rm"
+class = "unknown"
+scope = "RM"
+what = "where the FILLER byte of SYNCHRONIZED goes, for RM/COBOL and DIALECT\"RM\" of Micro Focus: for the first item of a group after an odd number of bytes in the group or before it, for a table whose occurrences have an odd length, and for a redefinition of an item at an odd address"
+searched = "pp. 134 and 139-140 of the Language Reference of RM/COBOL 12 generate it when the item before does not end on an even byte, and count it in \"any group to which the FILLER item belongs\", without telling which that is; the manuals of 7.5, 8.0 and 9 and the User's Guides too; Micro Focus only says that the clause follows RM/COBOL with DIALECT\"RM\" (sjz1742952238557, GUID-DE0AF376); docs/evidence/README.md, T0596"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

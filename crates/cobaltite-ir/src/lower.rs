@@ -1788,7 +1788,12 @@ impl<'a> Lowerer<'a> {
             Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
             Some(_) => {}
         }
-        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed | Usage::Decimal | Usage::Unpacked);
+        // Of any usage where the boundary is an even byte for all, and USAGE INDEX without the clause too: RM/COBOL.
+        let is_even = self.program.settings.rules.storage.sync.boundaries == Some(cobaltite_rules::Boundaries::Even);
+        let is_aligned = |i: &sem::DataItem| match is_even {
+            true => i.synchronized || i.usage == Usage::Index,
+            false => i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed | Usage::Decimal | Usage::Unpacked),
+        };
         if (0..items.len()).any(|i| is_aligned(&items[i]) && !items[i].is_group() && self.program.record_of(i) == record) {
             return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
         }
@@ -2072,7 +2077,8 @@ impl<'a> Lowerer<'a> {
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which
         // does not fit into them, which fewer bytes than the picture needs allow.
-        if let Some(bytes) = item.usage.given_bytes() {
+        // With IBMCOMP the bytes are those of the next word.
+        if let Some(bytes) = item.usage.given_bytes().and_then(|n| sem::given_binary_size(n, &self.program.settings.rules)) {
             let Usage::Other(text) = &item.usage else { return no(format!("has USAGE {}", usage())) };
             let base = text.split('(').next().unwrap_or_default().trim();
             let is_native = matches!(base, "COMP-5" | "COMPUTATIONAL-5");

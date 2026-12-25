@@ -1475,3 +1475,19 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Bing：英文（`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`）的结果条目没有文字；中文（`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`）只有无关页面（Wikipedia "Micro"、Microsoft）。
   - DuckDuckGo：图片验证，未通过。Google：`/sorry/`（HTTP 429），未绕过。
   - 没有找到：分离的符号放在哪里，正号显示成什么（UDT049）。
+
+<a id="mf-dialect-rm-storage-t0596"></a>
+
+## RM/COBOL 和 DIALECT"RM"：SYNCHRONIZED 的 FILLER 字节（T0596，2026-12-26）
+
+没有页面说明以下三种情况下 FILLER 字节放在哪里：奇数个字节之后的组的第一个数据项、长度为奇数的各次出现、位于奇数地址的重定义。它们是未规定点 UDT050。该子句的其余部分和二进制数据项的大小由下列页面确定。
+
+- 给出答案的本地手册：
+  - RM/COBOL 12 的 Language Reference：第 134 页（重定义从 data-name-2 开始），第 139–140 页（偶数字节、FILLER 字节、每次出现都对齐、只用于基本项或 `INDEX`），第 143 页（2、4、8、16 字节），第 145 页（`INDEX`）。User's Guide 12：第 315 页。
+  - Micro Focus：GUID-FFB75D4D、byc1742952256386、sjz1742952238557、GUID-DE0AF376、HRLHLHDRMF01U909（`BINARY (n)` 的 n 为 1 到 16）、HRLHLHPDF40Q 和 HRLHLHCLANU935（`IBMCOMP` 下的下一个字）。
+- 没有说明这三种布局的本地手册：RM/COBOL 7.5、8.0、9 的手册，以及 12 的手册和 12.07 到 12.14 的补充（查找 `SYNCHRONIZED`、implied FILLER、even byte）。
+- 浏览器（Playwright，无头 Chromium，2026-12-26）：
+  - Yahoo! JAPAN，`"RM/COBOL" SYNCHRONIZED句 偶数 バイト境界 FILLER 集団項目`：Enterprise Developer 2.2 Update 2 的 BKRFRFDATAS046（已打开）。它是 ACUCOBOL-GT 的该子句，其 RM/COBOL 兼容模式只影响二进制数据项，而 RM/COBOL 对任何用法都填充，所以不能作为 RM/COBOL 的证据。其他结果是环境部的页面、无法提取日文文字的错误消息列表和帮助索引。
+  - Yahoo! JAPAN 英文查询：IBM、GnuCOBOL 指南和无关页面。
+  - Bing 英文和中文（`"RM/COBOL" SYNCHRONIZED 子句 偶数字节 边界 FILLER 组项`）：只有无关页面。
+  - DuckDuckGo：图片验证，未通过。Google：`/sorry/`（HTTP 429），未绕过。

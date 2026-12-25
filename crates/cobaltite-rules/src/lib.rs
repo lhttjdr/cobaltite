@@ -178,9 +178,8 @@ pub struct Storage {
     /// The bytes of COMP, COMP-4 and BINARY, by their digits.
     pub signed_binary: Option<Sizes>,
     pub unsigned_binary: Option<Sizes>,
-    /// `BINARY (2)` and the like, with the number of bytes of each binary item,
-    /// take just these bytes (Micro Focus without IBMCOMP).
-    pub given_binary_bytes: Option<bool>,
+    /// The bytes of `BINARY (2)` and the like, which give the number of bytes of each binary item.
+    pub given_binary_bytes: Option<GivenBytes>,
     /// How the sign is in the first or the last digit of a zoned item, and in the last half byte
     /// of a packed one: the conventions of `SIGN` of Micro Focus, see [`EmbeddedSign`].
     pub embedded_sign: Option<EmbeddedSign>,
@@ -203,9 +202,34 @@ pub struct Storage {
     pub sync: Sync,
 }
 
+/// How many bytes `BINARY (n)` and the like take.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GivenBytes {
+    /// There is no such usage.
+    None,
+    /// Just n: Micro Focus without IBMCOMP and with DIALECT"RM" (sjz1742952238557), RM/COBOL (Language Reference 12, p. 143).
+    Exact,
+    /// The next word of 2, 4, 8 or 16 bytes: Micro Focus with IBMCOMP, where "the value is adjusted, if necessary, to the
+    /// next word storage number of bytes that is equal or greater" (HRLHLHPDF40Q; the words are those of HRLHLHCLANU935).
+    NextWord,
+}
+
+/// What SYNCHRONIZED aligns items to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Boundaries {
+    /// To the boundary which the other rules of [`Sync`] give for the usage of the item.
+    ByUsage,
+    /// To an even byte, whatever the usage. An item of an odd length gets a FILLER of one byte, after it, or before it with
+    /// RIGHT. USAGE INDEX is so without the clause, and a group cannot have it. RM/COBOL (Language Reference 12,
+    /// pp. 139-140, 145), and so Micro Focus with DIALECT"RM" (sjz1742952238557). The other rules of [`Sync`] do not count
+    /// but `groups_unchanged`.
+    Even,
+}
+
 /// The boundaries on which SYNCHRONIZED puts items.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Sync {
+    pub boundaries: Option<Boundaries>,
     /// Whether the clause of a group holds for the items in it.
     pub inherited: Option<bool>,
     /// That groups get no boundary and no padding of their own from the items with the clause in
@@ -219,8 +243,7 @@ pub struct Sync {
     pub procedure_pointer: Option<Alignment>,
     pub float: Option<Alignment>,
     pub double: Option<Alignment>,
-    /// For DISPLAY, NATIONAL, packed and decimal items. Unknown where the clause pads them in a
-    /// way which this cannot say, as RM/COBOL does.
+    /// For DISPLAY, NATIONAL, packed and decimal items.
     pub characters: Option<Alignment>,
     /// For other usages with a size, unless they are in `usages`.
     pub other: Option<Alignment>,
@@ -676,7 +699,10 @@ impl Rules {
 
     /// The keys of the rules which have no value.
     pub fn missing(&self) -> Vec<&'static str> {
-        file::keys().filter(|k| !self.known.contains_key(*k)).collect()
+        // With even boundaries those of the usages, and where slack bytes go, do not count.
+        let is_even = self.storage.sync.boundaries == Some(Boundaries::Even);
+        let counts = |k: &str| !is_even || matches!(k, "storage.sync.boundaries" | "storage.sync.groups") || !(k.starts_with("storage.sync.") || k == "storage.placing");
+        file::keys().filter(|k| !self.known.contains_key(*k) && counts(k)).collect()
     }
 
     /// The keys of those which are only assumed.

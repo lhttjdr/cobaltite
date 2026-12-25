@@ -575,3 +575,4 @@ UTP003	undefined	none	registered (T0589): refused at every level	crates/cobaltit
 UTP004	unknown	none	registered (T0589): refused at every level	crates/cobaltite-description/src/opentp1.rs:361	{what} with {given} arguments, where its page has {parameters}
 UTP005	undefined	none	registered (T0589): refused at every level	crates/cobaltite-description/src/opentp1.rs:447	{} has {has} bytes, but {what} needs {needs} (PCBL0027)
 UDT049	unknown	none	registered (T0603): refused at every level	crates/cobaltite-ir/src/statements.rs:1175	not supported: DISPLAY of {}, as it is not known what is shown of COMP with COMP"UNPACKED" and a sign (HRLHLHPDF80D)
+UDT050	unknown	none	registered (T0596): refused at every level	crates/cobaltite-semantics/src/layout.rs:202	not supported: the group {name}, which starts with an item with SYNCHRONIZED after an odd number of bytes (RM/COBOL Language Reference 12, pp. 134, 139-140)
