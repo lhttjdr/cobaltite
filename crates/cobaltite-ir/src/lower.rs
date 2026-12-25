@@ -1179,12 +1179,18 @@ impl<'a> Lowerer<'a> {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
+                // What Cobaltite does not do with SYNCHRONIZED of RM/COBOL in this record (`layout.rs` of cobaltite-semantics).
+                let not_done = self.program.issues.iter().find(|x| {
+                    let is_in_record = || (0..p.items.len()).any(|n| Rc::ptr_eq(&p.items[n].node, &x.node) && p.record_of(n) == i);
+                    x.certainty == Certainty::Unsure && x.id == sem::ids::LAYOUT_ALIGNMENT && x.text.starts_with("not supported: ") && is_in_record()
+                });
                 let dynamic = self.dynamic_length_refused(i);
                 let text = match (string.map(|p| upper(&p)), why) {
                     // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
                     _ if dynamic.is_some() => dynamic.expect("it is some"),
                     (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
+                    _ if not_done.is_some() => not_done.expect("it is some").text.clone(),
                     _ => format!("the length of {name} is not known"),
                 };
                 self.fail(Error { position: position(&item.node), text });

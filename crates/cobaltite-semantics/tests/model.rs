@@ -454,8 +454,13 @@ fn micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q() {
         }
     }
     // SYNC then goes by the word (HRLHLHCLANU936), and is documentary without IBMCOMP; the bytes which a group gives are raised too.
-    for (n, word) in [(1, 2), (3, 4), (5, 8), (9, 16)] {
+    for (n, word) in [(1, 2), (3, 4), (5, 8)] {
         assert_eq!(mf_after_one_byte("$SET IBMCOMP", &format!("PIC 9 BINARY({n})")), format!("B {word}+{word}"));
+        assert_eq!(mf_after_one_byte("", &format!("PIC 9 BINARY({n})")), format!("B 1+{n}"));
+    }
+    // The boundaries are of 2, 4 and 8 bytes (HRLHLHCLANU935; records go on 8, HRLHLHCLANU937): none is told for the word of 16, the point UDT051.
+    for n in [9, 16] {
+        assert_eq!(mf_after_one_byte("$SET IBMCOMP", &format!("PIC 9 BINARY({n})")), "B ?");
         assert_eq!(mf_after_one_byte("", &format!("PIC 9 BINARY({n})")), format!("B 1+{n}"));
     }
     assert_eq!(mf_layouts("$SET IBMCOMP", "01 R USAGE COMP(3). 05 A PIC 9."), ["R 0+4", "A 0+4"]);
@@ -534,6 +539,24 @@ fn micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557() {
     // A group on an even byte whose first item has it, and a redefinition of an item on one.
     assert_eq!(rm_layouts("", "01 R. 05 A PIC XX. 05 G. 10 B PIC 9 COMP SYNC."), ["R 0+4", "A 0+2", "G 2+2", "B 2+2"]);
     assert_eq!(rm_layouts("", "01 R. 05 A PIC XX. 05 B REDEFINES A PIC 9 COMP SYNC."), ["R 0+2", "A 0+2", "B 0+2"]);
+    // A redefinition has the FILLER byte before an item with RIGHT too, as "unused character positions" are "included in"
+    // those redefined (p. 139).
+    assert_eq!(rm_layouts("", "01 R. 05 A PIC X(3) SYNC RIGHT. 05 B REDEFINES A PIC X(4)."), ["R 0+4", "A 1+3", "B 0+4"]);
+    assert_eq!(rm_layouts("", "01 R. 05 Z PIC X. 05 A PIC X(3) SYNC RIGHT. 05 B REDEFINES A PIC 9(4) COMP SYNC. 05 C PIC X."), ["R 0+7", "Z 0+1", "A 3+3", "B 2+2", "C 6+1"]);
+    assert_eq!(rm_layouts("", "01 R. 05 A PIC X(3) SYNC. 05 B REDEFINES A PIC X(4). 05 C PIC X."), ["R 0+5", "A 0+3", "B 0+4", "C 4+1"]);
+    // After a group: on an even byte there is no FILLER to place, on an odd one no page tells whether it is in the group (UDT050).
+    assert_eq!(rm_layouts("", "01 R. 05 G. 10 A PIC XX. 05 B PIC 9 COMP SYNC."), ["R 0+4", "G 0+2", "A 0+2", "B 2+2"]);
+    assert_eq!(rm_layouts("", "01 R. 05 G. 10 A PIC X. 05 B PIC 9 COMP SYNC."), ["R ?", "G 0+1", "A 0+1", "B ?"]);
+    assert_eq!(rm_layouts("", "01 R. 05 G. 10 A PIC X. 05 Z PIC XX. 05 B PIC 9 COMP SYNC."), ["R 0+6", "G 0+1", "A 0+1", "Z 1+2", "B 4+2"]);
+    // What Cobaltite does not do is no problem of the program, but uncertain.
+    for (data, what) in [
+        ("01 R. 05 A PIC X(3) SYNC OCCURS 2.", "not supported: A with both OCCURS and SYNCHRONIZED and an odd length"),
+        ("01 R PIC X(3) SYNC RIGHT. 01 S REDEFINES R PIC X(4).", "not supported: S, which redefines a record of an odd length with SYNCHRONIZED RIGHT"),
+    ] {
+        let m = rm_model(&program(data, ""));
+        let found: Vec<_> = m.programs[0].issues.iter().filter(|i| i.text.starts_with("not supported")).map(|i| (i.certainty, i.text.starts_with(what))).collect();
+        assert_eq!(found, [(Certainty::Unsure, true)], "{data}");
+    }
     // COMP"UNPACKED", which the dialect sets too, has odd lengths.
     assert_eq!(rm_layouts("$SET COMP\"UNPACKED\"", "01 R. 05 A PIC X. 05 B PIC 9(3) COMP SYNC. 05 C PIC X."), ["R 0+7", "A 0+1", "B 2+3", "C 6+1"]);
     // MFSYNC and ACUSYNC change SYNC in a way no page tells for it: uncertain.

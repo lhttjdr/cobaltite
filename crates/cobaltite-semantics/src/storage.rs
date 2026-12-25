@@ -299,6 +299,14 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
     })
 }
 
+/// Whether SYNCHRONIZED puts an item of BINARY (n) of this size on a boundary which no page tells: one of 16 bytes with
+/// IBMCOMP (the point UDT051). The boundaries of its words are of 2, 4 and 8 bytes (HRLHLHCLANU935).
+pub(crate) fn has_untold_boundary(usage: &Usage, size: u64, rules: &Rules) -> bool {
+    let s = &rules.storage.sync;
+    let by_size = s.boundaries == Some(Boundaries::ByUsage) && s.groups_unchanged.is_some() && s.binary == Some(Alignment::Size);
+    by_size && size > 8 && usage.given_bytes().is_some()
+}
+
 /// The boundary a SYNCHRONIZED item of this size is put on; `None` if it is
 /// not known.
 pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
@@ -322,6 +330,7 @@ pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
         _ if s.groups_unchanged.is_none() => return None,
         Usage::Binary | Usage::NativeBinary => s.binary.as_ref(),
         // BINARY (n) and the like are such items, of n bytes or of the next word (HRLHLHPDF40Q).
+        Usage::Other(_) if has_untold_boundary(usage, size, rules) => return None,
         Usage::Other(_) if usage.given_bytes().is_some() => s.binary.as_ref(),
         Usage::CompX => s.comp_x.as_ref(),
         Usage::Float => s.float.as_ref(),

@@ -307,7 +307,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     boundary", HRLHLHCLANU936); a table with such items has its occurrences padded, as in the figure of HRLHLHCLANU938,
     where occurrences of 16 bytes begin at 2 and 18 and the record has 50.
   - The bytes of `BINARY (n)`, `COMP (n)`, `COMP-4 (n)` and `COMP-5 (n)` are raised by `IBMCOMP` to the next word, 2, 4,
-    8 or 16 (HRLHLHPDF40Q, sjz1742952238557), and `SYNC` goes by that word; with `NOIBMCOMP` they are n (T0596; tests
+    8 or 16 (HRLHLHPDF40Q, sjz1742952238557), and `SYNC` goes by a word of 2, 4 or 8. The boundary
+    for one of 16 no page tells, so it is refused ([UDT051](../../unspecified-behaviour.md#registered-points), test
+    `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`). With `NOIBMCOMP` they are n (T0596; tests
     `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` and `ibmcomp_raises_given_bytes_hrlhlhpdf40q`).
   - `POINTER`, `PROCEDURE-POINTER`,
     `PROGRAM-POINTER`, `INDEX`, `COMP-1`, `COMP-2` and `OBJECT REFERENCE` items with `SYNC` are uncertain under
@@ -538,15 +540,18 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - Binary items take 2 bytes for 1 to 4 digits, 4 for 5 to 9, 8 for 10 to 18 and 16 for 19 to 30 (Language Reference
       12, p. 143). `BINARY (n)` keeps its n bytes, 1 to 16, which `IBMCOMP` by itself raises (sjz1742952238557).
     - An item of any usage with `SYNCHRONIZED` begins on an even byte. One of an odd length has a FILLER byte after it, or
-      before it with `RIGHT`; `INDEX` is so without the clause (sjz1742952238557; pp. 139-140, 145).
-    - Refused: the clause on a group (p. 139); where the byte goes in three layouts which no page tells
+      before it with `RIGHT`; `INDEX` is so without the clause (sjz1742952238557; pp. 139-140, 145). A redefinition of
+      an item with `RIGHT` begins at that byte (p. 139); Java refuses such a redefinition.
+    - Refused: the clause on a group (p. 139); where the byte goes in four layouts which no page tells
       ([UDT050](../../unspecified-behaviour.md#registered-points)); an item of an odd length with both `SYNCHRONIZED` and
-      `OCCURS`, which the pages tell and Cobaltite does not do.
+      `OCCURS`, and a redefinition of a record of an odd length with `RIGHT`, which the pages tell and Cobaltite does not
+      do (`check` calls these two uncertain, not a problem).
     - `IBMCOMP` or `NOIBMCOMP` given after the dialect sets its own storage; `MFSYNC` after it leaves items with `SYNC`
       uncertain, as no page tells how the two go together.
     - Tests: `micro_focus_dialect_rm_binary_sizes_sjz1742952238557`, `micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557`,
       `dialect_rm_storage_sjz1742952238557` (run and Java), `dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557`,
-      `dialect_rm_sync_refused_sjz1742952238557`, and `dialect-rm-storage-mf` in `tests/compile` (native).
+      `dialect_rm_sync_refused_sjz1742952238557`, `layout_of_dialect_rm_sjz1742952238557` (graph), and
+      `dialect-rm-storage-mf` in `tests/compile` (native).
   - Tests: `micro_focus_dialect_rm_by_version` (options.rs), `dialect_rm_by_version_guid_ffb75d4d` (cobaltite-interp)
     and `dialect_rm_refused_guid_ffb75d4d` (cobaltite-java, which refuses it before translating).
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused

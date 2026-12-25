@@ -1373,6 +1373,10 @@ fn table_values(p: &Program, targets: &HashMap<*const Tree, Target>, identifier:
     };
     let under = p.items[over].redefines.unwrap();
     let (Some(own), Some(entry), Some(base)) = (x.layout, t.layout, p.items[under].layout) else { return Err(format!("the size of {name} is not known")) };
+    if own.offset < base.offset {
+        // The FILLER byte before an item with SYNCHRONIZED RIGHT of RM/COBOL is redefined with it (`layout.rs`).
+        return Err(format!("{name} has a FILLER byte whose value is not known"));
+    }
     let count = entry.occurrences as usize;
     let subscripts = all_below(identifier, "subscript");
     let (entries, mut why): (Vec<usize>, Option<String>) = match &subscripts[..] {

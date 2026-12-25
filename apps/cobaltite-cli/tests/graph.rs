@@ -1554,6 +1554,31 @@ fn layout() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// The offsets of the storage of DIALECT"RM" in the graph: SYNCHRONIZED on even bytes, INDEX without the clause, and a redefinition
+/// which has the FILLER byte before an item with RIGHT (RM/COBOL Language Reference 12, pp. 139-140; sjz1742952238557).
+#[test]
+fn layout_of_dialect_rm_sjz1742952238557() {
+    let root = copy_of("layout", "layout-rm");
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/compile/rules/dialect-rm-storage-mf.toml"), root.join("our.toml")).unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. LAY.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n 05 A PIC X.\n 05 B PIC X(3) SYNC RIGHT.\n \
+                  05 C REDEFINES B PIC X(4).\n 05 D PIC 9(4) BINARY SYNC.\n 05 E PIC X.\n 05 I INDEX.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
+    std::fs::write(root.join("src/lay.cbl"), source).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let items: Vec<(String, u64, u64)> = json_lines(&out.join("graph.ndjson"))
+        .iter()
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "DataItem")
+        .map(|v| &v["properties"])
+        .filter(|p| p["offset"].is_u64())
+        .map(|p| (p["name"].as_str().unwrap().to_string(), p["offset"].as_u64().unwrap(), p["length"].as_u64().unwrap()))
+        .collect();
+    for (name, offset, length) in [("R", 0, 14), ("A", 0, 1), ("B", 3, 3), ("C", 2, 4), ("D", 6, 2), ("E", 8, 1), ("I", 10, 4)] {
+        assert!(items.contains(&(name.to_string(), offset, length)), "{name}: {items:?}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
 /// --stats prints the lines and bytes of the graph by vertex and edge type, largest first.
 #[test]
 fn stats_prints_graph_size() {

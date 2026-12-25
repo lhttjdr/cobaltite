@@ -1480,14 +1480,21 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
 
 ## RM/COBOL 和 DIALECT"RM"：SYNCHRONIZED 的 FILLER 字节（T0596，2026-12-26）
 
-没有页面说明以下三种情况下 FILLER 字节放在哪里：奇数个字节之后的组的第一个数据项、长度为奇数的各次出现、位于奇数地址的重定义。它们是未规定点 UDT050。该子句的其余部分和二进制数据项的大小由下列页面确定。
+没有页面说明以下四种情况下 FILLER 字节放在哪里：奇数个字节之后的组的第一个数据项、不在偶数字节结束的组之后的数据项、长度为奇数的各次出现、位于奇数地址的重定义。它们是未规定点 UDT050。该子句的其余部分和二进制数据项的大小由下列页面确定。
 
 - 给出答案的本地手册：
   - RM/COBOL 12 的 Language Reference：第 134 页（重定义从 data-name-2 开始），第 139–140 页（偶数字节、FILLER 字节、每次出现都对齐、只用于基本项或 `INDEX`），第 143 页（2、4、8、16 字节），第 145 页（`INDEX`）。User's Guide 12：第 315 页。
   - Micro Focus：GUID-FFB75D4D、byc1742952256386、sjz1742952238557、GUID-DE0AF376、HRLHLHDRMF01U909（`BINARY (n)` 的 n 为 1 到 16）、HRLHLHPDF40Q 和 HRLHLHCLANU935（`IBMCOMP` 下的下一个字）。
-- 没有说明这三种布局的本地手册：RM/COBOL 7.5、8.0、9 的手册，以及 12 的手册和 12.07 到 12.14 的补充（查找 `SYNCHRONIZED`、implied FILLER、even byte）。
+- 第 139 页也确定了对带 `RIGHT` 的数据项的重定义：未使用的字符位置包含在 "the character positions redefined when this data item is the object of a REDEFINES clause" 中，所以重定义从 FILLER 字节开始。
+- 没有说明这四种布局的本地手册：RM/COBOL 7.5、8.0、9 的手册，以及 12 的手册和 12.07 到 12.14 的补充（查找 `SYNCHRONIZED`、implied FILLER、even byte）。
 - 浏览器（Playwright，无头 Chromium，2026-12-26）：
   - Yahoo! JAPAN，`"RM/COBOL" SYNCHRONIZED句 偶数 バイト境界 FILLER 集団項目`：Enterprise Developer 2.2 Update 2 的 BKRFRFDATAS046（已打开）。它是 ACUCOBOL-GT 的该子句，其 RM/COBOL 兼容模式只影响二进制数据项，而 RM/COBOL 对任何用法都填充，所以不能作为 RM/COBOL 的证据。其他结果是环境部的页面、无法提取日文文字的错误消息列表和帮助索引。
   - Yahoo! JAPAN 英文查询：IBM、GnuCOBOL 指南和无关页面。
   - Bing 英文和中文（`"RM/COBOL" SYNCHRONIZED 子句 偶数字节 边界 FILLER 组项`）：只有无关页面。
   - DuckDuckGo：图片验证，未通过。Google：`/sorry/`（HTTP 429），未绕过。
+
+单独使用 `IBMCOMP` 时，没有页面说明 16 字节的 `SYNCHRONIZED` 数据项（`BINARY (9)` 到 `BINARY (16)`）的边界（UDT051）：
+
+- 本地手册：HRLHLHCLANU935（存储最多 16 字节，固有边界为 2、4、8），HRLHLHCLANU936（与数据项存储对应的边界，例子为 4），HRLHLHCLANU937（记录在 8 字节边界上），HRLHLHPDF40N、HRCDRHCDIR3M、HRCDRHCDIR83（`MFSYNC`：2、4、8），HRCDRHCDIR14（`ALIGN"16 OPT"`，只用于 01 级和 77 级）；在 `reference/micro-focus/` 的所有手册中查找 "16-byte boundary" 及其日文写法：没有其他结果。
+- Yahoo! JAPAN，`Micro Focus COBOL IBMCOMP SYNCHRONIZED BINARY 16 バイト 境界 語記憶モード`：SE 5.0 的 cyadir、VC 5.0 的 HRCDRHCDIR0W、SE 4.0 的 lrclan 和 ED 2.3 Update 1 的帮助索引（这些手册都在 `reference/` 中），以及 Oracle 的 COBOL 转换器。英文查询（`"IBMCOMP" SYNCHRONIZED "16-byte" boundary Micro Focus COBOL word-storage`）：只有一份 GnuCOBOL 文档。
+- Bing：英文查询无结果；`Micro Focus COBOL IBMCOMP SYNCHRONIZED 16 字节 边界 字存储模式` 只有无关页面（Microsoft、Wikipedia）。DuckDuckGo：图片验证，未通过。Google：`/sorry/`（HTTP 429），未绕过。

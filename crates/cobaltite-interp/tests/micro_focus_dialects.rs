@@ -274,7 +274,10 @@ fn dialect_rm_by_version_guid_ffb75d4d() {
 /// this is by the rule file which a test of options.rs compares with it.
 fn rm_storage(source: &str, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml");
-    let mut rules = Rules::load(&[file.to_string()], std::path::Path::new("")).unwrap();
+    by_rules(Rules::load(&[file.to_string()], std::path::Path::new("")).unwrap(), source, levels)
+}
+
+fn by_rules(mut rules: Rules, source: &str, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     for level in levels {
         rules.unspecified.take(level).unwrap();
     }
@@ -306,12 +309,13 @@ fn dialect_rm_storage_sjz1742952238557() {
 }
 
 /// The point UDT050: where the FILLER byte of SYNCHRONIZED goes is not told for the first item of a group after an odd number
-/// of bytes, for occurrences of an odd length, and for a redefinition at an odd address (RM/COBOL Language Reference 12,
+/// of bytes, for an item after a group which ends on an odd one, for occurrences of an odd length, and for a redefinition at an odd address (RM/COBOL Language Reference 12,
 /// pp. 134, 139-140; sjz1742952238557). Refused before anything runs at every level, as no value is recorded.
 #[test]
 fn dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557() {
     for (data, place) in [
         ("01 R.\n   05 A PIC X.\n   05 G.\n      10 B PIC 9(4) BINARY SYNC.", "not supported: the group G, which starts with an item with SYNCHRONIZED after an odd number of bytes ("),
+        ("01 R.\n   05 G.\n      10 A PIC X.\n   05 B PIC 9(4) BINARY SYNC.", "not supported: B, which has SYNCHRONIZED after a group which does not end on an even byte ("),
         ("01 R.\n   05 T OCCURS 3.\n      10 A PIC X(2).\n      10 B PIC 9(4) BINARY SYNC.\n      10 C PIC X.", "not supported: the table T, whose occurrences have an odd length and an item with SYNCHRONIZED in them ("),
         ("01 R.\n   05 A PIC X.\n   05 B PIC X(2).\n   05 C REDEFINES B PIC 9(4) BINARY SYNC.", "not supported: C, which has SYNCHRONIZED at its start and redefines an item at an odd address ("),
     ] {
@@ -332,13 +336,36 @@ fn dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557() {
 fn dialect_rm_sync_refused_sjz1742952238557() {
     for (data, expected) in [
         ("01 R SYNC.\n   05 A PIC X.\n   05 B PIC 9(4) BINARY.", "R is a group and has SYNCHRONIZED, which \"may appear only with an elementary item or with the USAGE IS INDEX clause\" (RM/COBOL Language Reference 12, p. 139)"),
+        // The program is not wrong with these two: `check` calls them uncertain (`model.rs`).
         ("01 R.\n   05 A PIC X(3) SYNC OCCURS 2.", "not supported: A with both OCCURS and SYNCHRONIZED and an odd length, as Cobaltite cannot place the FILLER byte which each occurrence gets (RM/COBOL Language Reference 12, pp. 139-140)"),
+        ("01 R PIC X(3) SYNC RIGHT.\n01 S REDEFINES R PIC X(4).", "not supported: S, which redefines a record of an odd length with SYNCHRONIZED RIGHT, as Cobaltite cannot begin it at the FILLER byte before that (RM/COBOL Language Reference 12, p. 139)"),
     ] {
         let errors = rm_storage(&fixed("", data, "    DISPLAY 'BEFORE'"), &[]).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e == expected), "{expected}: {errors:?}");
     }
+    // A redefinition has the FILLER byte before an item with RIGHT (p. 139).
+    let data = "01 R.\n   05 A PIC X(3) SYNC RIGHT VALUE 'aaa'.\n   05 B REDEFINES A PIC X(4).";
+    assert_eq!(shown(rm_storage(&fixed("", data, "    MOVE 'bcde' TO B\n    DISPLAY A LENGTH OF R"), &[])), "cde000000004\n");
     // A group with USAGE INDEX can have it.
     assert_eq!(shown(rm_storage(&fixed("", "01 R INDEX SYNC.\n   05 A.\n   05 B.", "    DISPLAY LENGTH OF R"), &[])), "000000008\n");
+}
+
+/// The point UDT051: SYNCHRONIZED of a BINARY (n) item of 16 bytes with IBMCOMP. The boundaries of the word-storage mode are of
+/// 2, 4 and 8 bytes (HRLHLHCLANU935). Refused before anything runs at every level; without SYNCHRONIZED or IBMCOMP it runs.
+#[test]
+fn ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935() {
+    let data = |sync: &str| format!("01 R.\n   05 A PIC X.\n   05 N PIC 9(4) BINARY(9){sync}.");
+    for levels in [&[][..], &["unguaranteed"], &["UDT051=measured"]] {
+        let source = fixed("IBMCOMP", &data(" SYNC"), "    DISPLAY 'BEFORE'");
+        let errors = by_rules((*Rules::of(Dialect::MicroFocus)).clone(), &source, levels).map(|_| ()).unwrap_err();
+        let place = "not supported: N, a binary item of 16 bytes with SYNCHRONIZED and IBMCOMP (UDT051 unspecified.data.sync-boundary-of-16-bytes-mf, unknown: ";
+        let Some(error) = errors.iter().find(|e| e.starts_with(place)) else { panic!("{levels:?}: {errors:?}") };
+        assert!(error.ends_with("no level accepts it)"), "{levels:?}: {error}");
+        let asked = levels.first().map(|l| format!("; {} was asked, but no ", l.rsplit('=').next().unwrap()));
+        assert!(asked.is_none_or(|a| error.contains(&a)), "{levels:?}: {error}");
+    }
+    assert_eq!(shown(at(&fixed("IBMCOMP", &data(""), "    DISPLAY LENGTH OF R"), "MF")), "000000017\n");
+    assert_eq!(shown(at(&fixed("NOIBMCOMP", &data(" SYNC"), "    DISPLAY LENGTH OF R"), "MF")), "000000010\n");
 }
 
 /// BINARY (n) with IBMCOMP takes the next word (HRLHLHPDF40Q), which can hold what n bytes cannot; without it n bytes.

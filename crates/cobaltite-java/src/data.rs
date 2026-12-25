@@ -628,6 +628,14 @@ impl<'a> Translator<'a> {
             let item = &p.items[i];
             if item.redefines.is_some() && item.level != 66 {
                 let first = first_of(p, i);
+                // [RM] It then begins at the FILLER byte before that (Language Reference 12, p. 139), and an area here begins
+                // where its first description does.
+                let at = |i: ItemId| p.items[i].layout.map(|l| l.offset);
+                if at(i).zip(at(first)).is_some_and(|(own, there)| own < there) {
+                    let name = item.name.as_deref().unwrap_or("FILLER");
+                    let text = format!("not supported in Java: {name}, which redefines an item with SYNCHRONIZED RIGHT and the FILLER byte before it");
+                    self.fail(crate::Error { position: position(&item.node), text });
+                }
                 all.entry(first).or_insert_with(|| vec![first]).push(i);
             }
         }

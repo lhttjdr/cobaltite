@@ -146,7 +146,7 @@ fn synchronized_on_even_bytes() {
     refused("01 G SYNC.\n 05 A PIC X.", "DISPLAY A.", "G is a group and has SYNCHRONIZED");
     refused("01 G.\n 05 A PIC X.\n 05 H.\n  10 N PIC 9 BINARY SYNC.", "DISPLAY A.", "(UDT050 unspecified.data.sync-filler-in-group-rm, unknown: ");
     // Each occurrence has a FILLER byte of its own (LRM pp. 139-140), which Cobaltite does not do.
-    refused("01 G.\n 05 A PIC X(3) SYNC OCCURS 2.", "DISPLAY G.", "A with both OCCURS and SYNCHRONIZED and an odd length");
+    refused("01 G.\n 05 A PIC X(3) SYNC OCCURS 2.", "DISPLAY G.", "not supported: A with both OCCURS and SYNCHRONIZED and an odd length");
 }
 
 /// UG p. 464: COMP-3 has two digits in each byte and the sign in the last half, F without S;

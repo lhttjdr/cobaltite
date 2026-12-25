@@ -1480,14 +1480,21 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
 
 ## RM/COBOL と DIALECT"RM"：SYNCHRONIZED の FILLER バイト（T0596、2026-12-26）
 
-次の三つの場合に FILLER バイトがどこに入るかを書いたページはありません：奇数バイトの後にある集団の最初の項目、奇数長の各出現、奇数アドレスでの再定義。これらは未規定の点 UDT050 です。この句のほかの部分と 2 進項目の大きさは、下のページで決まります。
+次の四つの場合に FILLER バイトがどこに入るかを書いたページはありません：奇数バイトの後にある集団の最初の項目、偶数バイトで終わらない集団の後の項目、奇数長の各出現、奇数アドレスでの再定義。これらは未規定の点 UDT050 です。この句のほかの部分と 2 進項目の大きさは、下のページで決まります。
 
 - 答えのあった手元のマニュアル：
   - RM/COBOL 12 の Language Reference：134 ページ（再定義は data-name-2 から始まる）、139–140 ページ（偶数バイト、FILLER バイト、各出現の整列、基本項目か `INDEX` だけ）、143 ページ（2、4、8、16 バイト）、145 ページ（`INDEX`）。User's Guide 12：315 ページ。
   - Micro Focus：GUID-FFB75D4D、byc1742952256386、sjz1742952238557、GUID-DE0AF376、HRLHLHDRMF01U909（`BINARY (n)` の n は 1 ～ 16）、HRLHLHPDF40Q と HRLHLHCLANU935（`IBMCOMP` での次の語）。
-- 三つの配置を述べていない手元のマニュアル：RM/COBOL 7.5、8.0、9 のマニュアルと、12 のマニュアルおよび 12.07 ～ 12.14 の補足（`SYNCHRONIZED`、implied FILLER、even byte で検索）。
+- 139 ページは `RIGHT` のある項目の再定義も決めています。使われない文字位置は "the character positions redefined when this data item is the object of a REDEFINES clause" に含まれるので、再定義は FILLER バイトから始まります。
+- 四つの配置を述べていない手元のマニュアル：RM/COBOL 7.5、8.0、9 のマニュアルと、12 のマニュアルおよび 12.07 ～ 12.14 の補足（`SYNCHRONIZED`、implied FILLER、even byte で検索）。
 - ブラウザー（Playwright、ヘッドレス Chromium、2026-12-26）：
   - Yahoo! JAPAN、`"RM/COBOL" SYNCHRONIZED句 偶数 バイト境界 FILLER 集団項目`：Enterprise Developer 2.2 Update 2 の BKRFRFDATAS046（開いた）。ACUCOBOL-GT のこの句のページで、その RM/COBOL 互換モードは 2 進項目だけに効きます。RM/COBOL はどの用途も埋めるので、RM/COBOL の証拠にはなりません。ほかの結果は環境部のページ、日本語の文字を取り出せなかったエラーメッセージの一覧、ヘルプの索引でした。
   - Yahoo! JAPAN の英語の検索：IBM、GnuCOBOL のガイド、無関係なページ。
   - Bing の英語と中国語（`"RM/COBOL" SYNCHRONIZED 子句 偶数字节 边界 FILLER 组项`）：無関係なページだけ。
   - DuckDuckGo：画像の確認が出て、通過せず。Google：`/sorry/`（HTTP 429）、回避せず。
+
+単独の `IBMCOMP` のもとで、16 バイトの `SYNCHRONIZED` 項目（`BINARY (9)` ～ `BINARY (16)`）の境界を書いたページはありません（UDT051）。
+
+- 手元のマニュアル：HRLHLHCLANU935（記憶域は 16 バイトまで、固有境界は 2、4、8）、HRLHLHCLANU936（項目の記憶域に対応する境界。例は 4）、HRLHLHCLANU937（レコードは 8）、HRLHLHPDF40N、HRCDRHCDIR3M、HRCDRHCDIR83（`MFSYNC`：2、4、8）、HRCDRHCDIR14（`ALIGN"16 OPT"`。レベル 01 と 77 だけ）。`reference/micro-focus/` のすべてで "16-byte boundary" とその日本語の書き方を検索し、ほかの結果はなし。
+- Yahoo! JAPAN、`Micro Focus COBOL IBMCOMP SYNCHRONIZED BINARY 16 バイト 境界 語記憶モード`：SE 5.0 の cyadir、VC 5.0 の HRCDRHCDIR0W、SE 4.0 の lrclan、ED 2.3 Update 1 のヘルプの索引（どれも `reference/` にあるマニュアル）と、Oracle の COBOL コンバータ。英語（`"IBMCOMP" SYNCHRONIZED "16-byte" boundary Micro Focus COBOL word-storage`）：GnuCOBOL の文書だけ。
+- Bing：英語の検索は結果なし。`Micro Focus COBOL IBMCOMP SYNCHRONIZED 16 字节 边界 字存储模式` は無関係なページだけ（Microsoft、Wikipedia）。DuckDuckGo：画像の確認が出て、通過せず。Google：`/sorry/`（HTTP 429）、回避せず。

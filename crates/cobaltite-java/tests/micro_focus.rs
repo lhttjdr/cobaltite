@@ -1773,6 +1773,10 @@ fn dialect_rm_storage_sjz1742952238557() {
     let program = source("RMFILL", data, "DISPLAY A. STOP RUN.");
     let errors = common::with_rules(rules(), || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("(UDT050 ")), "{errors:?}");
+    // A redefinition which begins at the FILLER byte before the item (RM/COBOL Language Reference 12, p. 139).
+    let program = source("RMRIGHT", "01 R.\n 05 A PIC X(3) SYNC RIGHT VALUE 'aaa'.\n 05 B REDEFINES A PIC X(4).", "DISPLAY B(2:3). STOP RUN.");
+    let errors = common::with_rules(rules(), || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: B, which redefines an item with SYNCHRONIZED RIGHT and the FILLER byte before it")), "{errors:?}");
     let words = format!("$SET IBMCOMP\n{}", source("WORDS", "01 G.\n 05 N PIC 9(4) BINARY(1).\n 05 M PIC 9(5) COMP-5(3).\n01 X REDEFINES G PIC X(6).",
         "MOVE 258 TO N MOVE 70000 TO M ADD 1 TO M DISPLAY LENGTH OF G ' ' N ' ' M IF X(1:2) = X'0102' DISPLAY 'N' END-IF. STOP RUN."));
     check_groups_by("mf-ibmcomp-given-bytes", &[vec![words]], &[], Dialect::MicroFocus);
