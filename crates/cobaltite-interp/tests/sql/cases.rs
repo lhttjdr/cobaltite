@@ -6742,6 +6742,27 @@ fn blanks_go_before_the_characters_are_read_14_25() {
     assert_eq!(value(&d), one("VY", "A\u{FFFD} "));
 }
 
+/// The interpreter of PL/SQL (`plsql = "interpreter"`) refuses a text with U+FFFD of JA16SJIS
+/// whatever the database (T0249): a CHARF `PIC X` sends its blanks (Pro*COBOL Programmer's Guide
+/// 10.2, 4-23), so that X'82A08220' reaches it as あ and the U+FFFD of X'8220', as Oracle converts
+/// it (T0453), and the block is refused, naming the bytes; nothing after it is displayed.
+#[test]
+fn a_first_byte_before_sent_blanks_for_the_interpreter_4_23() {
+    let toml = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let program = "DISPLAY 'BEFORE'. MOVE X'82A08220' TO NAME4. \
+        SQL{EXECUTE BEGIN IF :NAME4 IS NULL THEN NULL; END IF; END;}. DISPLAY 'AFTER'."
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 NAME4 PIC X(4).\nPROCEDURE DIVISION.\n{program}\n");
+    let (out, result, _) = shift_jis(|| outcome_with(toml, &source, Some(OracleOptions::default())));
+    let error = result.unwrap_err();
+    assert_eq!(out, "BEFORE\n");
+    assert!(
+        error.contains("not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: it has bytes which are no character of it, in X'82A08220'"),
+        "{error}"
+    );
+}
+
 /// A first byte of JA16SJIS before blanks at the end of a text whose blanks are not known to go
 /// is still refused (T0453): the name of a descriptor of ANSI dynamic SQL in a host variable, which
 /// SQLLIB keeps itself and no database converts (Pro*COBOL Programmer's Guide 10.2, 10-12), so
