@@ -228,6 +228,19 @@ struct Outcome {
     place: Place,
     /// What it put in the stream, or `None` if it did not match.
     matched: Option<Rc<[Step]>>,
+    /// What the rules in it reached (see [`Reached`]), and the last token of that.
+    before: Option<Seen>,
+    is_before_first: bool,
+    last: Option<(TokenRef, usize, Seen)>,
+}
+
+/// The rules around one which matched in a rule whose outcome is kept: those inside of
+/// the rule, or all of them where the stack does not pass through the rule, as in a
+/// limiter, which runs with the stack where the limit was set.
+#[derive(Clone)]
+enum Seen {
+    Inside(Inside),
+    Around(Around),
 }
 
 /// Everything on which depends whether the stream is at a limiter.
@@ -280,7 +293,7 @@ impl<T> Recent<T> {
 
 /// The rules which matched something so far, in the whole parse or in the unit
 /// we are in.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Reached {
     /// What is in `pending` before this was there before the unit.
     from: usize,
@@ -416,7 +429,8 @@ pub struct Parse<'g> {
     counters: Vec<Option<HashMap<P, usize>>>,
 
     // WithKeyword memo.
-    keyword_memo: FastMap<DataKey, Rc<str>>,
+    /// The word, and how many items it is (0 if there is none).
+    keyword_memo: FastMap<DataKey, (Rc<str>, usize)>,
     keyword_memo_keep: Vec<Data>,
 
     // Findings. These never change what the parser does, only how long it takes.
@@ -1504,6 +1518,7 @@ impl<'g> Parse<'g> {
     fn read_word(&mut self, g: Gid) -> Rc<str> {
         let place = self.place(g);
         if let Some(Word { text, tokens: Some(count) }) = place.and_then(|p| self.known_word(&p)).cloned() {
+            self.reach_word(g, count);
             for _ in 0..count {
                 self.forward();
             }
@@ -1720,19 +1735,46 @@ impl<'g> Parse<'g> {
             self.commit();
         }
         if accepted && scoped {
-            if let Some(i) = self.pending.iter().rposition(|d| d.as_token().is_some()) {
-                self.reach(i, None);
-            }
+            self.reach_last();
         }
         accepted
+    }
+
+    /// Takes note of a rule which matched, up to the last token in `pending`.
+    fn reach_last(&mut self) {
+        if let Some(i) = self.pending.iter().rposition(|d| d.as_token().is_some()) {
+            self.reach(i, None);
+        }
+    }
+
+    /// A word read again, which is known already, after `count` items: takes note of it as
+    /// the keyword parser did when it read the word first, if it is a rule. Whether it counts
+    /// for how far the parse got must not depend on whether it was read before, as in a
+    /// `%not` or in a unit, which keep apart what their matches reach.
+    fn reach_word(&mut self, g: Gid, count: usize) {
+        if count == 0 || !matches!(self.grammars.node(self.grammars.grammar(g).keyword), Node::Scoped { .. }) {
+            return;
+        }
+        self.bookmark();
+        for _ in 0..count {
+            self.forward();
+        }
+        self.reach_last();
+        self.rewind();
     }
 
     /// Takes note of a rule which matched, with the last token at `i` in
     /// `pending`. It is in the rules on the stack, and in others `inside` of
     /// these.
     fn reach(&mut self, i: usize, inside: Option<&Inside>) {
+        let around = Around { head: self.head.clone(), inside: inside.cloned() };
+        self.reach_at(i, around);
+    }
+
+    /// As [`Parse::reach`], in the rules `around`.
+    fn reach_at(&mut self, i: usize, around: Around) {
         self.effects += 1;
-        let around = || Around { head: self.head.clone(), inside: inside.cloned() };
+        let around = || around.clone();
         if i < self.reached.from {
             if self.reached.before.is_none() {
                 self.reached.before = Some(around());
@@ -1880,9 +1922,14 @@ impl<'g> Parse<'g> {
                 if self.rules_out(*q) {
                     return true;
                 }
+                // What matches of the syntax which must not come here is not how far the
+                // parse got: a message after it would name the rule which was ruled out.
+                // (Words read in it still count where they are read again: see `reach_word`.)
+                let reached = self.reached.clone();
                 self.bookmark();
                 let accepted = !self.accepts(*q);
                 self.rewind();
+                self.reached = reached;
                 accepted
             }
             Node::At(q) => {
@@ -2010,8 +2057,11 @@ impl<'g> Parse<'g> {
             }
             Node::Keyword { grammar, word } => {
                 self.skip_all(*grammar);
-                let known = self.place(*grammar).and_then(|p| self.known_word(&p).map(|w| &*w.text == &**word));
-                if known == Some(false) {
+                let known = self.place(*grammar).and_then(|p| self.known_word(&p).cloned());
+                // Another word. Where it is not only tokens, nothing tells how far it goes: it is
+                // read again below, which takes note of it as the first time.
+                if let Some(count) = known.filter(|w| *w.text != **word).and_then(|w| w.tokens) {
+                    self.reach_word(*grammar, count);
                     return false;
                 }
                 self.bookmark();
@@ -2121,22 +2171,39 @@ impl<'g> Parse<'g> {
         // Balancers need to see everything which comes by.
         let place = if self.observers.is_empty() { self.place(g) } else { None };
         let Some(place) = place else { return self.match_rule(p, g, visibility, body) };
-        if let Some(outcome) = self.outcomes.get(&(place.position, p)).filter(|o| o.place == place) {
-            let Some(steps) = outcome.matched.clone() else { return false };
-            self.replay(&steps);
-            return true;
+        let start = self.position;
+        let last_before = self.pending.iter().rposition(|d| d.as_token().is_some());
+        if let Some(outcome) = self.outcomes.get(&(place.position, p)).filter(|o| o.place == place).cloned() {
+            if let Some(steps) = &outcome.matched {
+                self.replay(steps);
+            }
+            // What the rules in it reached counts again, as with a unit: the first time may
+            // have been in a `%not`, which keeps it apart.
+            self.reach_outcome(&outcome, start, last_before);
+            return outcome.matched.is_some();
         }
         let (pending, delayed) = (self.pending.len(), self.delayed.len());
         let asked_before = self.asked_stack.replace(false);
         let balance_asked_before = std::mem::replace(&mut self.asked_balance, false);
+        let reached = std::mem::replace(&mut self.reached, Reached { from: pending, ..Reached::default() });
         let accepted = self.match_rule(p, g, visibility, body);
+        let found = std::mem::replace(&mut self.reached, reached);
+        let mut outcome = Outcome {
+            place,
+            matched: None,
+            before: found.before.map(|a| self.seen_from_here(a)),
+            is_before_first: found.is_before_first,
+            last: found.last.map(|(t, item, a)| (t, item.saturating_sub(start), self.seen_from_here(a))),
+        };
+        self.reach_outcome(&outcome, start, last_before);
         if !self.asked_stack.get() && !self.asked_balance {
             let matched = accepted.then(|| self.steps_since(pending, delayed));
             if !matches!(matched, Some(None)) {
                 if self.outcomes.len() > MOST_FINDINGS {
                     self.outcomes.clear();
                 }
-                self.outcomes.insert((place.position, p), Outcome { place, matched: matched.flatten() });
+                outcome.matched = matched.flatten();
+                self.outcomes.insert((place.position, p), outcome);
             }
         }
         self.asked_stack.set(self.asked_stack.get() || asked_before);
@@ -2231,6 +2298,42 @@ impl<'g> Parse<'g> {
     }
 
     /// What the rules in a unit reached, seen from outside.
+    /// Where rules matched, seen from the rule at the top of the stack.
+    fn seen_from_here(&self, around: Around) -> Seen {
+        let here = self.head.as_deref().map(|f| f as *const Frame);
+        if here.is_none() || frames(&around.head).any(|f| Some(f as *const Frame) == here) {
+            Seen::Inside(inside(&around, &self.head))
+        } else {
+            Seen::Around(around)
+        }
+    }
+
+    fn around_of(&self, seen: &Seen) -> Around {
+        match seen {
+            Seen::Inside(inside) => Around { head: self.head.clone(), inside: Some(inside.clone()) },
+            Seen::Around(around) => around.clone(),
+        }
+    }
+
+    /// As [`Parse::reach_furthest`], for a rule whose outcome is kept.
+    fn reach_outcome(&mut self, o: &Outcome, start: usize, last_before: Option<usize>) {
+        let before = last_before.zip(o.before.as_ref());
+        if let (Some((i, seen)), true) = (before, o.is_before_first) {
+            let around = self.around_of(seen);
+            self.reach_at(i, around);
+        }
+        if let Some((t, i, seen)) = &o.last {
+            if self.reached.position() < t.start().position_in_file {
+                let around = self.around_of(seen);
+                self.reached.last = Some((t.clone(), start + i, around));
+            }
+        }
+        if let (Some((i, seen)), false) = (before, o.is_before_first) {
+            let around = self.around_of(seen);
+            self.reach_at(i, around);
+        }
+    }
+
     fn reach_furthest(&mut self, f: &Furthest, start: usize, last_before: Option<usize>, last: Option<TokenRef>) {
         let before = last_before.zip(f.before.as_ref());
         if let (Some((i, inside)), true) = (before, f.is_before_first) {
@@ -2453,16 +2556,19 @@ impl<'g> Parse<'g> {
     fn get_keyword(&mut self, g: Gid) -> Rc<str> {
         let peek = self.peek();
         let key = peek.as_ref().map(|d| d.identity()).unwrap_or(DataKey::None);
-        if let Some(k) = self.keyword_memo.get(&key) {
-            return k.clone();
+        if let Some((k, count)) = self.keyword_memo.get(&key).cloned() {
+            self.reach_word(g, count);
+            return k;
         }
         self.bookmark();
+        let before = self.position;
         let keyword = self.read_word(g);
+        let count = if &*keyword == NO_KEYWORD { 0 } else { self.position - before };
         self.rewind();
         if let Some(d) = peek {
             self.keyword_memo_keep.push(d);
         }
-        self.keyword_memo.insert(key, keyword.clone());
+        self.keyword_memo.insert(key, (keyword.clone(), count));
         keyword
     }
 
