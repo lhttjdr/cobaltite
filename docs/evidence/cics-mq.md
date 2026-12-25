@@ -473,7 +473,7 @@ The 55 places of CICS and DL/I in [unspecified-inventory.tsv](../unspecified-inv
   - The fields of the EIB (`UCI020`, `UCI021`): Appendix A of SC33-0512-1 describes them, but not their values outside the commands which set them.
   - Channels and containers, documents, WEB, SPOOL and START CHANNEL (`UCI003` to `UCI019`, `UCI022`, `UCI023`, `UCI035` to `UCI051`): not in CICS/MVS 2.1.2.
   - The other conditions without a default action or code (`UCI010`), such as NOSTG, NOJBUFSP, NOSPOOL, ALLOCERR, SPOLBUSY, TEMPLATERR: in neither manual.
-  - BMS macros with characters of more than one byte (`UCI001`, `UCI002`): SC33-0512-1 has none; BMSCH1083W of Enterprise Developer says only that INITIAL is cut to LENGTH.
+  - BMS macros with characters of more than one byte (`UCI001`, `UCI002`): SC33-0512-1 has none; BMSCH1083W of Enterprise Developer says only that INITIAL is cut to LENGTH. Neither speaks of a stateful encoding: the escape sequences of ISO-2022-JP (T0567) are refused at the same two points, as nothing tells what column 72 or a cut after ESC $ B then means.
 - **No points** (codes retired in `cics.toml` and `dli.toml`):
   - Storage for which Cobaltite has no room (`UCI008`, `UCI024` to `UCI026`, `UCI028`, `UCI038`): a limit of Cobaltite; the manuals give NOSTG and LENGERR.
   - What the description does not tell: the START requests of a remote system (`UCI011`), local queuing of START NOCHECK (`UCI012`), the order of roots of a database (`UDL002`, `UDL003`).

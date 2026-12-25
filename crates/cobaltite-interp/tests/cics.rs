@@ -2361,4 +2361,14 @@ fn points_no_manual_settles_dfhp473() {
     let error = parsed(mapset(&format!("{line}\n               X")));
     assert!(error.contains("is in columns 71 and 72"), "{error}");
     point(error, "UCI001");
+    // A mapset in ISO-2022-JP, whose kanji are bytes of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1): ESC ( B
+    // after 11 kanji is in columns 72 to 74 (UCI001); LENGTH=5 keeps ESC $ B and 日 of '日本' without the ESC ( B
+    // which ends them (UCI002).
+    let iso = |field: &str| mapset(field).replace("\n'''\n", "\n'''\nencoding = 'ISO-2022-JP'\n");
+    let error = parsed(iso(&format!("A        DFHMDF POS=(1,1),LENGTH=40,INITIAL='a{}'", "日".repeat(11))));
+    assert!(error.contains("the escape sequence X'1B2842' is in column 72"), "{error}");
+    point(error, "UCI001");
+    let error = parsed(iso("A        DFHMDF POS=(1,1),LENGTH=5,INITIAL='日本'"));
+    assert!(error.contains("LENGTH=5 cuts INITIAL after the escape sequence X'1B2442', before the ESC ( B"), "{error}");
+    point(error, "UCI002");
 }

@@ -757,6 +757,10 @@ Names of programs, entry points, methods and files are read in the encoding of t
   is: the JVM has to make the bytes of the program of it, or it is refused, as for a Shift_JIS program on a
   JVM in UTF-8: run Java with a locale of that encoding. An element which an environment variable maps is
   no matter: `フォルダ/a.txt` with `dd_フォルダ` set to a path of ASCII is opened on any JVM.
+- A literal file name beyond ASCII in a program read in ISO-2022-JP is refused when the program is translated, before
+  it runs: its kanji are bytes of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1), which `Cobol.nameOf` cannot
+  read, and the interpreter gives the file system those bytes, not the UTF-8 which the JVM would make. Test
+  `assign_file_names_in_iso_2022_jp_refused_bkfhfhnameu002` (crates/cobaltite-java/tests/names_in_source_encoding.rs).
 - OPEN and SORT `USING` and `GIVING` name their files so. The value of an environment variable which gives
   the place of a file (`dd_`, `DD_`, `COBDATA`) is refused on UNIX if it has bytes which are no character of
   that encoding, as the JVM has U+FFFD for them and would give other bytes.

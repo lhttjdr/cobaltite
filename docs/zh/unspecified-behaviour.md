@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 341 个点（`URR` 20、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 59、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 343 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 59、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -292,6 +292,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
 | `UDT047` | `unspecified.data.constant-offset-outside-linkage-mf` | unknown | MF | refuse |
 | `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
+| `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -429,6 +430,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
 | `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
 | `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USC047` | `unspecified.screens.accept-escape-sequences` | unknown | MF | refuse |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -617,6 +619,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 按实测执行：`BEFORE TIME` 以秒为单位，与 `TIMEOUT` 相同（`USC007`）；`UPDATE` 加 `SIZE`（`USC009`）；无符号整数的 `SECURE`、`NO ECHO`、`UPPER`、`LOWER`（`USC010`）；每个带 `BELL` 的条目响一次，只有一个字段的被 ACCEPT 屏幕中该字段响两次（`USC011`、`USC012`）；`ACCEPT` 中 `BLANK SCREEN` 清屏，`BLANK LINE` 和 `ERASE` 不起作用（`USC014`）；数字中的 Backspace 和 Delete 在末尾补 0（`USC027`）；Left 和 Right 在两端循环（`USC028`、`USC029`）。
   - 已实测但尚未执行，所以仍拒绝：`ACCEPT OMITTED`（`USC006`）、`BLANK WHEN ZERO` 加 `UPDATE`（`USC008`）、输入数字编辑项（`USC013`）、含空格的数字中的 Backspace 和 Delete（`USC027`）。`USC001` 和 `USC002` 只在项原先不是数字时仍拒绝，这种情况没有实测。
   - 测试：`crates/cobaltite-interp/tests/screens_gnucobol.rs` 中的 `measured_points_of_gnucobol_usc`。
+- `UFI015` 和 `USC047`（台账 T0567，MF）：ISO-2022-JP，其汉字是 ESC $ B 之后的 ASCII 字节。`UFI015` 是 UNIX 上经文件名映射后仍保留含字节 X'2F' 的汉字（渥）的文件名，UNIX 把这个字节当作分隔符；`USC047` 是源码为 ISO-2022-JP 时在屏幕上 ACCEPT 字段。两者都没有来源，也没有记录的选择，所以每一级都拒绝。搜索记录见 [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567)。测试：`cobaltite-runtime` 的 `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1`（默认级别），`cobaltite-interp` 的 `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` 和 `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `file_points_are_refused_at_every_level_bkfhfhnameu002`。
 - `USR001` 和 `USR002`（台账 T0411）：行以 CR LF 和 LF 两种方式结束、或含有不结束行的 CR 的源程序、副本或成员；Micro Focus 方言中是 `USR001`，GC 以外的其他方言中是 `USR002`。所有行以同样方式结束的文件不是点。查找记录见[证据](evidence/README.md#源文件的换行符t04112026-12-25)。
   - 被拒绝时，`run`、`compile`、`java` 和 `test` 不执行该文件的任何部分，`check`、`lint`、`flow`、`uses` 和 `layout` 只报告拒绝；`analyze` 不为其生成图，只报告拒绝。
   - `USR001`：Micro Focus 只规定了 `SOURCEFORMAT"TERMINAL"`，其行在 CR 或换行处结束（GUID-69AC447D）；在该格式下不是点（该格式本身因不读取而被拒绝，HRCDRHCDIR63）。对其他格式，`unguaranteed` 按该页面的方式读取：CR、LF 和 CR LF 各自结束一行，警告中写明该页面。

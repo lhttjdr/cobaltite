@@ -365,6 +365,15 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
 - 屏幕把多字节字符显示为它本身，占两列；不是字符的字节显示为空白。
 - 测试 `macros_in_shift_jis_and_euc_jp_dfhp3cf` 和 `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`（crates/cobaltite-description）、`cics_names_mapset_*`（crates/cobaltite-interp）。
 
+ISO-2022-JP 的映像集按字符读取，而不只按字节，因为它的每个字节都是 ASCII 字节：日是 ESC $ B、F| 和 ESC ( B（WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder"）。
+
+- 汉字或转义序列的字节不是引号、逗号或字母：`INITIAL='挨穐'`（ESC $ B 0' 0, ESC ( B）是一个文本。
+- 引号外或 `XINIT` 中的汉字作为非 ASCII 被拒绝，并指出该字符及其字节。
+- 与位于第 71 列和第 72 列的字符一样被拒绝（`UCI001`）：位于第 72 列的转义序列，以及第 1 到 71 列在 ESC $ B 之后、而不是在 ESC ( B 之后结束的行。
+- 与切断字符一样被拒绝（`UCI002`）：切断转义序列的 `LENGTH`（消息指明是转义序列），以及 `'日本'` 上的 `LENGTH=5`，它保留 ESC $ B 和日，却没有结束它们的 ESC ( B。
+- 与其他编码一样，源码以其他编码读入的程序不能发送含汉字的 `INITIAL`。
+- 测试 `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`、`column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`、`kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1` 和 `initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf`（crates/cobaltite-description），`points_no_manual_settles_dfhp473` 和 `cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf`（crates/cobaltite-interp）。
+
 其他宏（如 `COPY`）是错误，消息中的错误也是：
 
 - DFHMSD 或 DFHMDI 没有标号；

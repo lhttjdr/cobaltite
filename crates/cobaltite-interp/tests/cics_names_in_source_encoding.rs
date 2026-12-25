@@ -104,6 +104,17 @@ fn cics_names_mapset_in_another_encoding_is_refused_dfhp3cf() {
     }
 }
 
+/// A mapset in ISO-2022-JP with kanji in INITIAL, bytes of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1),
+/// sent by a program in Shift_JIS is refused as one in UTF-8 is: its bytes are not those of the program (dfhp3cf).
+#[test]
+fn cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf() {
+    let toml = "[cics.mapsets.S]\nsource = '''\nS        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,20)\nA        DFHMDF POS=(1,1),LENGTH=10,INITIAL='日本'\nS        DFHMSD TYPE=FINAL\n'''\nencoding = 'ISO-2022-JP'\n";
+    let (out, result) = outcome(toml, &program("MAIN", "", "    DISPLAY \"BEFORE\"\n    CICS{SEND MAP('M1') MAPSET('S') MAPONLY ERASE}\n    DISPLAY \"AFTER\"."), "Shift_JIS");
+    let error = result.unwrap_err();
+    assert!(error.contains("not supported: INITIAL of A in the map M1 of the mapset S, which is in ISO-2022-JP, has characters which are not ASCII, but the source of the program is read in Shift_JIS"), "{error}");
+    assert_eq!(String::from_utf8(out).unwrap(), "BEFORE\n");
+}
+
 /// WEB PARSE URL (dfhp4_webparseurl) with a URL which is not ASCII, and WEB SEND (dfhp4_websend) with a MEDIATYPE
 /// which is not ASCII, are refused, naming the bytes: a URL (RFC 3986, 2) and a media type (RFC 6838, 4.2) are ASCII,
 /// and the API reference does not say what CICS does with other bytes.

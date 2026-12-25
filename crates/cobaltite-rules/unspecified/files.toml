@@ -1,3 +1,10 @@
 # Behaviour no manual settles: the points of the area files (codes UFI000-UFI999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+
+[UFI015]
+name = "unspecified.files.name-byte-separator-in-character"
+class = "unknown"
+scope = "MF"
+what = "a file name on UNIX, in ISO-2022-JP, which keeps after the filename mapping a character with the byte X'2F' (渥 is ESC $ B 0/ ESC ( B), which the mapping takes as part of the character and UNIX as the separator of folders"
+searched = "docs/evidence/README.md#iso-2022-jp-outside-cobsql-t0567: BKFHFHNAMEU002 of Enterprise Developer 3.0, 10.0 and 11.0 (no encoding of names), SOURCE-ENCODING (GUID-8D8BB85B) and RUNTIME-ENCODING (GUID-12D27CD2) of Visual COBOL 11.0 (ANSI, OEM, UTF8, UTF16 only), HRLHLHEDBC01 (Shift JIS and EUC only); no Micro Focus page names ISO-2022-JP"

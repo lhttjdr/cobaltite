@@ -219,3 +219,10 @@ class = "unknown"
 scope = "MF"
 what = "REVERSE-VIDEO in a window with REVERSED: whether it exchanges the colours back"
 searched = "BKUIUIWNSYS003F003 of Visual COBOL 11.0, the ACUCOBOL-GT 8.1.3 Reference Manual p. 6-148: only that REVERSED \"affects every ACCEPT and DISPLAY statement in the new window\" (docs/evidence/micro-focus.md#acu-window-characters)"
+
+[USC047]
+name = "unspecified.screens.accept-escape-sequences"
+class = "unknown"
+scope = "MF"
+what = "ACCEPT of fields on the screen for a source in ISO-2022-JP, whose escape sequences are bytes of the items: where the cursor goes over one and what typing over one does"
+searched = "docs/evidence/README.md#iso-2022-jp-outside-cobsql-t0567: BKCICIADISS008 of Visual COBOL 11.0 (an item takes as many places as it has bytes, except in an encoding such as EUC, without telling how), BKCICIADISS043, GUID-12D27CD2 (the bytes of the code of each character), HRLHLHEDBC01 (Shift JIS and EUC only)"

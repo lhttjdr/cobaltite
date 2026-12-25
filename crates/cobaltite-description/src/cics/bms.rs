@@ -177,14 +177,24 @@ fn statements(source: &[u8], encoding: Option<&str>) -> Result<Vec<Statement>, P
     let mut out = Vec::new();
     let mut i = 0;
     // Whether column 72 of a line, from 1 on, has a mark which continues it.
+    // In ISO-2022-JP every byte is one of ASCII, also those of a kanji after ESC $ B (WHATWG Encoding Standard 12.2.1
+    // "ISO-2022-JP decoder"): an escape sequence is looked for too.
     let marked = |l: &[u8], number: usize| -> Result<bool, Problem> {
-        if l.len() > 71 && l[..72].iter().any(|b| !b.is_ascii()) {
-            let starts = cobaltite_core::util::character_starts_with(l, encoding);
-            if !starts[71] {
-                let start = (0..71).rev().find(|&k| starts[k]).unwrap_or(0);
-                let end = (72..l.len()).find(|&k| starts[k]).unwrap_or(l.len());
-                let bytes: String = l[start..end].iter().map(|b| format!("{b:02X}")).collect();
-                return Err((unsettled_text(decide("UCI001"), &format!("the character X'{bytes}' is in columns 71 and 72, so it is not known whether column 72 continues the line")), number));
+        if l.len() > 71 && l[..72].iter().any(|&b| !b.is_ascii() || b == ESC) {
+            let units = cobaltite_core::util::characters_with(l, encoding);
+            let at = units.iter().position(|(r, _)| r.contains(&71)).expect("each byte is in one");
+            let (range, c) = &units[at];
+            let unsettled = |what: String| Err((unsettled_text(decide("UCI001"), &format!("{what}, so it is not known whether column 72 continues the line")), number));
+            if is_escape(l, range, *c) {
+                return unsettled(format!("the escape sequence X'{}' is in column 72", hex(&l[range.clone()])));
+            }
+            if range.start != 71 {
+                return unsettled(format!("the character X'{}' is in columns 71 and 72", hex(&l[range.clone()])));
+            }
+            // Columns 1 to 71 have to end in ASCII, else what goes on after them would be read in another set.
+            let last = units[..at].iter().rev().find(|(r, c)| is_escape(l, r, *c)).map(|(r, _)| &l[r.clone()]);
+            if let Some(escape) = last.filter(|e| *e != ASCII) {
+                return unsettled(format!("columns 1 to 71 end after the escape sequence X'{}', not after ESC ( B", hex(escape)));
             }
         }
         Ok(l.get(71).copied().unwrap_or(b' ') != b' ')
@@ -194,7 +204,7 @@ fn statements(source: &[u8], encoding: Option<&str>) -> Result<Vec<Statement>, P
     let code = |l: &[u8], number: usize| -> Result<Vec<u8>, Problem> {
         let part = &l[..l.len().min(71)];
         cobaltite_core::util::decode_strict_with(part, encoding).map_err(|why| (why, number))?;
-        Ok(part.to_vec())
+        Ok(masked(part, encoding))
     };
     while i < lines.len() {
         let first = i;
@@ -217,7 +227,8 @@ fn statements(source: &[u8], encoding: Option<&str>) -> Result<Vec<Statement>, P
             i += 1;
             continued = marked(next, i)?;
             let rest = code(next, i)?;
-            // No byte of a character of more than one byte is a quote in Shift_JIS, EUC-JP or UTF-8.
+            // No byte of a character of more than one byte is a quote in Shift_JIS, EUC-JP or UTF-8, nor in ISO-2022-JP
+            // once masked.
             let in_quotes = all.iter().filter(|&&b| b == b'\'').count() % 2 == 1;
             if in_quotes {
                 // A text in quotes goes on in column 16 (dfhp3cf, CASXB0027).
@@ -244,19 +255,19 @@ fn statements(source: &[u8], encoding: Option<&str>) -> Result<Vec<Statement>, P
         let (label, after_label) = match line.first() != Some(&b' ') {
             true => {
                 let (label, rest) = split_once(&all);
-                (Some(word_of(&label).map_err(|e| (e, first + 1))?), rest)
+                (Some(word_of(&label, encoding).map_err(|e| (e, first + 1))?), rest)
             }
             false => (None, all.clone()),
         };
         let (verb, operands) = split_once(after_label.trim_ascii_start());
-        let verb = word_of(&verb).map_err(|e| (e, first + 1))?;
+        let verb = word_of(&verb, encoding).map_err(|e| (e, first + 1))?;
         if verb.is_empty() {
             return Err(("a statement needs an operation after its label".into(), first + 1));
         }
         if matches!(verb.as_str(), "TITLE" | "EJECT" | "SPACE" | "PRINT") {
             continue;
         }
-        let operands = operands_of(operands.trim_ascii_start()).map_err(|e| (e, first + 1))?;
+        let operands = operands_of(operands.trim_ascii_start(), encoding).map_err(|e| (e, first + 1))?;
         out.push(Statement { label, verb, operands, line: first + 1 });
     }
     Ok(out)
@@ -271,26 +282,73 @@ fn lines_of(source: &[u8]) -> Vec<&[u8]> {
     source.split(|&b| b == b'\n').map(|l| l.strip_suffix(b"\r").unwrap_or(l)).collect()
 }
 
-/// A label, an operation, a keyword or a value which is not in quotes, in upper case. They are of
-/// letters, digits and signs of ASCII; other bytes are refused, as no macro of BMS has them.
-fn word_of(bytes: &[u8]) -> Result<String, String> {
-    ascii_of(bytes, "outside quotes").map(|w| w.to_ascii_uppercase())
+/// The byte which begins an escape sequence of ISO-2022-JP, and the escape sequence ESC ( B, after which the bytes are
+/// read in ASCII (WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder").
+const ESC: u8 = 0x1B;
+const ASCII: &[u8] = b"\x1B(B";
+
+/// Whether a run of bytes of [`cobaltite_core::util::characters_with`] is an escape sequence of ISO-2022-JP: three
+/// bytes from ESC which are no character.
+fn is_escape(bytes: &[u8], range: &std::ops::Range<usize>, c: Option<char>) -> bool {
+    c.is_none() && range.len() == 3 && bytes[range.start] == ESC
 }
 
-/// Bytes which have to be ASCII, `place` in the macros: other bytes are refused, naming them.
-fn ascii_of(bytes: &[u8], place: &str) -> Result<String, String> {
-    match bytes.is_ascii() {
-        true => Ok(String::from_utf8(bytes.to_vec()).expect("it is ASCII")),
-        false => Err(format!(
-            "the bytes X'{}' {place} are not ASCII, which the labels, operations, operands, pictures and XINIT of the macros are",
-            bytes.iter().filter(|b| !b.is_ascii()).map(|b| format!("{b:02X}")).collect::<String>()
-        )),
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02X}")).collect()
+}
+
+/// The bytes of columns 1 to 71 of a line, as the statements are read. In ISO-2022-JP the bytes of a character beyond
+/// ASCII and of an escape sequence are bytes of ASCII, so that 日, ESC $ B F| ESC ( B, would have a quote, a comma or
+/// a letter (WHATWG Encoding Standard 12.2.1): such bytes get the bit X'80', which no byte of ISO-2022-JP has, so
+/// that none of them is read as a quote, a separator or a letter, and [`unmasked`] gives them back. In other encodings
+/// no byte of a character of more than one byte is of ASCII, and the bytes stay as they are.
+fn masked(part: &[u8], encoding: Option<&str>) -> Vec<u8> {
+    let mut out = part.to_vec();
+    if !encoding.is_some_and(crate::screens::is_iso_2022_jp) {
+        return out;
+    }
+    for (range, c) in cobaltite_core::util::characters_with(part, encoding) {
+        if !matches!(c, Some(c) if range.len() == 1 && c.is_ascii() && part[range.start] == c as u8) {
+            out[range].iter_mut().for_each(|b| *b |= 0x80);
+        }
+    }
+    out
+}
+
+/// The bytes of the file again, of bytes which [`masked`] gave.
+fn unmasked(bytes: &[u8], encoding: Option<&str>) -> Vec<u8> {
+    match encoding.is_some_and(crate::screens::is_iso_2022_jp) {
+        true => bytes.iter().map(|b| b & 0x7F).collect(),
+        false => bytes.to_vec(),
     }
 }
 
-/// `KEY=value,KEY=(a,b),KEY='text'`, up to the first blank outside quotes.
-fn operands_of(bytes: &[u8]) -> Result<Vec<(String, Operand)>, String> {
-    let text = String::from_utf8_lossy(bytes);
+/// A label, an operation, a keyword or a value which is not in quotes, in upper case. They are of
+/// letters, digits and signs of ASCII; other bytes are refused, as no macro of BMS has them.
+fn word_of(bytes: &[u8], encoding: Option<&str>) -> Result<String, String> {
+    ascii_of(bytes, "outside quotes", encoding).map(|w| w.to_ascii_uppercase())
+}
+
+/// Bytes which have to be ASCII, `place` in the macros: other bytes are refused, naming them. In ISO-2022-JP, whose
+/// characters beyond ASCII are bytes of ASCII after an escape sequence, those characters are refused (see [`masked`]),
+/// naming them and their bytes.
+fn ascii_of(bytes: &[u8], place: &str, encoding: Option<&str>) -> Result<String, String> {
+    const ARE: &str = "which the labels, operations, operands, pictures and XINIT of the macros are";
+    let real = unmasked(bytes, encoding);
+    if real != bytes || (encoding.is_some_and(crate::screens::is_iso_2022_jp) && real.contains(&ESC)) {
+        let shown = cobaltite_core::util::decode_strict_with(&real, encoding).unwrap_or_default();
+        return Err(format!("the characters {shown} (bytes X'{}') {place} are not ASCII, {ARE}", hex(&real)));
+    }
+    match bytes.is_ascii() {
+        true => Ok(String::from_utf8(bytes.to_vec()).expect("it is ASCII")),
+        false => Err(format!("the bytes X'{}' {place} are not ASCII, {ARE}", hex(&bytes.iter().copied().filter(|b| !b.is_ascii()).collect::<Vec<_>>()))),
+    }
+}
+
+/// `KEY=value,KEY=(a,b),KEY='text'`, up to the first blank outside quotes, of bytes which [`masked`] gave.
+fn operands_of(bytes: &[u8], encoding: Option<&str>) -> Result<Vec<(String, Operand)>, String> {
+    let real = unmasked(bytes, encoding);
+    let text = cobaltite_core::util::decode_strict_with(&real, encoding).unwrap_or_else(|_| String::from_utf8_lossy(&real).into_owned());
     let mut at = 0;
     let mut out = Vec::new();
     while at < bytes.len() && bytes[at] != b' ' {
@@ -298,13 +356,13 @@ fn operands_of(bytes: &[u8]) -> Result<Vec<(String, Operand)>, String> {
         while at < bytes.len() && !matches!(bytes[at], b'=' | b',' | b' ') {
             at += 1;
         }
-        let key = word_of(&bytes[start..at])?;
+        let key = word_of(&bytes[start..at], encoding)?;
         if key.is_empty() {
             return Err(format!("an operand has no name: {text}"));
         }
         let value = if bytes.get(at) == Some(&b'=') {
             at += 1;
-            value(bytes, &mut at)?
+            value(bytes, &mut at, encoding)?
         } else {
             Operand::Bare
         };
@@ -318,7 +376,7 @@ fn operands_of(bytes: &[u8]) -> Result<Vec<(String, Operand)>, String> {
     Ok(out)
 }
 
-fn value(bytes: &[u8], at: &mut usize) -> Result<Operand, String> {
+fn value(bytes: &[u8], at: &mut usize, encoding: Option<&str>) -> Result<Operand, String> {
     match bytes.get(*at) {
         Some(b'\'') => {
             *at += 1;
@@ -331,7 +389,7 @@ fn value(bytes: &[u8], at: &mut usize) -> Result<Operand, String> {
                     }
                     (Some(b'\''), _) => {
                         *at += 1;
-                        return Ok(Operand::Quoted(text));
+                        return Ok(Operand::Quoted(unmasked(&text, encoding)));
                     }
                     (Some(&b), _) => {
                         text.push(b);
@@ -345,7 +403,7 @@ fn value(bytes: &[u8], at: &mut usize) -> Result<Operand, String> {
             *at += 1;
             let mut all = Vec::new();
             loop {
-                all.push(value(bytes, at)?);
+                all.push(value(bytes, at, encoding)?);
                 match bytes.get(*at) {
                     Some(b',') => *at += 1,
                     Some(b')') => {
@@ -361,7 +419,7 @@ fn value(bytes: &[u8], at: &mut usize) -> Result<Operand, String> {
             while *at < bytes.len() && !matches!(bytes[*at], b',' | b' ' | b')' | b'(') {
                 *at += 1;
             }
-            let word = word_of(&bytes[start..*at])?;
+            let word = word_of(&bytes[start..*at], encoding)?;
             // A word followed by a text in quotes, as X'C1C2'.
             if bytes.get(*at) == Some(&b'(') {
                 return Err(format!("a value cannot have a parenthesis after {word}"));
@@ -631,7 +689,7 @@ fn field(s: &Statement, map: &Map, encoding: Option<&str>) -> Result<Field, Stri
             },
             "XINIT" => {
                 let hex = match v {
-                    Operand::Quoted(t) => ascii_of(t, "in XINIT")?,
+                    Operand::Quoted(t) => ascii_of(t, "in XINIT", encoding)?,
                     _ => v.word().unwrap_or_default().to_string(),
                 };
                 let bytes: Option<Vec<u8>> =
@@ -653,7 +711,7 @@ fn field(s: &Statement, map: &Map, encoding: Option<&str>) -> Result<Field, Stri
                 return Err("not supported: GRPNAME, as no page found shows the symbolic map of a group (searched dfhp473, dfhp4b00178, dfhp3bn)".into())
             }
             "PICIN" | "PICOUT" => match v {
-                Operand::Quoted(t) => pictures.push(ascii_of(t, &format!("in {key}"))?),
+                Operand::Quoted(t) => pictures.push(ascii_of(t, &format!("in {key}"), encoding)?),
                 _ => return Err(format!("{key} is a picture in quotes")),
             },
             "JUSTIFY" => {
@@ -712,9 +770,22 @@ fn field(s: &Statement, map: &Map, encoding: Option<&str>) -> Result<Field, Stri
     }
     let mut initial = initial.unwrap_or_default();
     // Micro Focus cuts it to LENGTH (BMSCH1083W).
-    // A character whose bytes LENGTH cuts is refused: what BMS then puts on the screen is not told.
-    if is_text && initial.len() > length && !cobaltite_core::util::character_starts_with(&initial, encoding)[length] {
-        return Err(unsettled_text(decide("UCI002"), &format!("LENGTH={length} cuts a character of INITIAL in two; the pages do not say what BMS then does (BMSCH1083W)")));
+    // A character whose bytes LENGTH cuts is refused: what BMS then puts on the screen is not told. So is, in
+    // ISO-2022-JP, an escape sequence which it cuts, and a cut after ESC $ B before the ESC ( B which ends its kanji, as
+    // what comes after INITIAL would be read in that set.
+    if is_text && initial.len() > length {
+        let units = cobaltite_core::util::characters_with(&initial, encoding);
+        let cut = |what: String| Err(unsettled_text(decide("UCI002"), &format!("LENGTH={length} {what}; the pages do not say what BMS then does (BMSCH1083W)")));
+        if let Some((range, c)) = units.iter().find(|(r, _)| r.start < length && length < r.end) {
+            return match is_escape(&initial, range, *c) {
+                true => cut(format!("cuts the escape sequence X'{}' of INITIAL", hex(&initial[range.clone()]))),
+                false => cut("cuts a character of INITIAL in two".into()),
+            };
+        }
+        let last = units.iter().filter(|(r, c)| r.end <= length && is_escape(&initial, r, *c)).last().map(|(r, _)| &initial[r.clone()]);
+        if let Some(escape) = last.filter(|e| *e != ASCII) {
+            return cut(format!("cuts INITIAL after the escape sequence X'{}', before the ESC ( B which ends what it begins", hex(escape)));
+        }
     }
     initial.truncate(length);
     // LEFT goes with BLANK and RIGHT with ZERO; without JUSTIFY, RIGHT,ZERO with NUM and
@@ -744,7 +815,10 @@ impl Mapset {
         if same_encoding(self.encoding.as_deref(), program) {
             return None;
         }
-        self.maps.iter().flat_map(|m| m.fields.iter().map(move |f| (m, f))).find(|(_, f)| f.is_text && !f.initial.is_ascii())
+        // In ISO-2022-JP a character beyond ASCII is bytes of ASCII after an escape sequence.
+        let stateful = self.encoding.as_deref().is_some_and(crate::screens::is_iso_2022_jp);
+        let beyond = |t: &[u8]| !t.is_ascii() || (stateful && t.contains(&ESC));
+        self.maps.iter().flat_map(|m| m.fields.iter().map(move |f| (m, f))).find(|(_, f)| f.is_text && beyond(&f.initial))
     }
 }
 
@@ -1170,19 +1244,79 @@ X        DFHMSD TYPE=FINAL
 
     /// INITIAL of a mapset in ISO-2022-JP cut by LENGTH (BMSCH1083W cuts INITIAL to LENGTH, not a character, UCI002):
     /// 日本 is ESC $ B, F| and K\, ESC ( B (WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder": the two bytes after
-    /// ESC $ B are one kanji, not two characters of ASCII). LENGTH=4 cuts 日 in two and is refused, as is a LENGTH
-    /// inside ESC $ B; LENGTH=10 takes all of it.
+    /// ESC $ B are one kanji, not two characters of ASCII). LENGTH=4 cuts 日 in two and is refused; LENGTH=1 and 8 cut
+    /// an escape sequence, named as such; LENGTH=3, 5 and 7 cut after ESC $ B and before the ESC ( B which ends it, so
+    /// that what follows INITIAL would be read in JIS X 0208; LENGTH=10 takes all of it.
     #[test]
     fn initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1() {
         let iso = |t: &str| cobaltite_core::util::encode_with(t, Some("ISO-2022-JP")).unwrap();
         assert_eq!(iso("日本"), b"\x1B$BF|K\\\x1B(B");
         let source = |length: usize| iso(&format!("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,40)\nA        DFHMDF POS=(1,1),LENGTH={length},INITIAL='日本'\nS        DFHMSD TYPE=FINAL\n"));
-        for length in [4, 1] {
+        let refused = |length: usize, what: &str| {
             let e = mapset_in(&source(length), Some("ISO-2022-JP")).unwrap_err();
-            assert!(e.0.contains(&format!("LENGTH={length} cuts a character of INITIAL in two")) && e.0.contains(" (UCI002 unspecified.cics."), "{length}: {e:?}");
+            assert!(e.0.contains(&format!("LENGTH={length} {what}; the pages do not say")) && e.0.contains(" (UCI002 unspecified.cics."), "{length}: {e:?}");
             assert_eq!(e.1, 3);
+        };
+        refused(4, "cuts a character of INITIAL in two");
+        refused(1, "cuts the escape sequence X'1B2442' of INITIAL");
+        refused(8, "cuts the escape sequence X'1B2842' of INITIAL");
+        for length in [3, 5, 7] {
+            refused(length, "cuts INITIAL after the escape sequence X'1B2442', before the ESC ( B which ends what it begins");
         }
         let m = mapset_in(&source(10), Some("ISO-2022-JP")).unwrap();
         assert_eq!((m.maps[0].fields[0].initial.clone(), m.maps[0].fields[0].is_text), (iso("日本"), true));
+    }
+
+    /// Column 72 of a mapset in ISO-2022-JP, whose bytes are all those of ASCII (WHATWG Encoding Standard 12.2.1), where
+    /// a mark continues the line (dfhp3cf, dfhp473): an escape sequence in column 72 (ESC ( B in columns 72 to 74, or
+    /// 70 to 72), a kanji in columns 71 and 72, and columns 1 to 71 which end after ESC $ B (a kanji in columns 72 and
+    /// 73) are refused (UCI001), as it is not known whether column 72 continues the line.
+    #[test]
+    fn column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1() {
+        let iso = |t: &str| cobaltite_core::util::encode_with(t, Some("ISO-2022-JP")).unwrap();
+        let head = "S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,80)\n";
+        let refused = |start: &str, kanji: usize, at: usize, what: &str| {
+            let line = iso(&format!("A        DFHMDF POS=(1,1),LENGTH=40,INITIAL='{start}{}'", "日".repeat(kanji)));
+            assert_eq!(line[at], 0x1B, "{start} {kanji}: {line:?}");
+            let source = [iso(head), line, b"\nS        DFHMSD TYPE=FINAL\n".to_vec()].concat();
+            let e = mapset_in(&source, Some("ISO-2022-JP")).unwrap_err();
+            assert!(e.0.contains(&format!("{what}, so it is not known whether column 72 continues the line")) && e.0.contains(" (UCI001 unspecified.cics."), "{e:?}");
+            assert_eq!(e.1, 3);
+        };
+        // ESC ( B after 11 kanji: columns 72 to 74; after 10: 70 to 72.
+        refused("a", 11, 71, "the escape sequence X'1B2842' is in column 72");
+        refused("a", 10, 69, "the escape sequence X'1B2842' is in column 72");
+        refused("ab", 11, 72, "the character X'467C' is in columns 71 and 72");
+        refused("a", 12, 73, "columns 1 to 71 end after the escape sequence X'1B2442', not after ESC ( B");
+    }
+
+    /// The bytes of a kanji of ISO-2022-JP are bytes of ASCII (WHATWG Encoding Standard 12.2.1): 挨 is ESC $ B 0' and 穐
+    /// 0, (JIS X 0208 0x3027 and 0x302C), whose quote and comma neither end INITIAL nor separate operands; a kanji
+    /// outside quotes and in XINIT is refused as no character of ASCII, which they are (dfhp473), naming it.
+    #[test]
+    fn kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1() {
+        let iso = |t: &str| cobaltite_core::util::encode_with(t, Some("ISO-2022-JP")).unwrap();
+        assert_eq!(iso("挨穐"), b"\x1B$B0'0,\x1B(B");
+        let mapset = |line: &str| iso(&format!("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,40)\n{line}\nS        DFHMSD TYPE=FINAL\n"));
+        let m = mapset_in(&mapset("A        DFHMDF POS=(1,1),LENGTH=10,INITIAL='挨穐',ATTRB=PROT"), Some("ISO-2022-JP")).unwrap();
+        let f = &m.maps[0].fields[0];
+        assert_eq!((f.initial.clone(), f.attribute & bits::PROTECTED != 0), (iso("挨穐"), true));
+        let e = mapset_in(&mapset("日本     DFHMDF POS=(1,1),LENGTH=3"), Some("ISO-2022-JP")).unwrap_err();
+        assert!(e.0.contains("the characters 日本 (bytes X'1B2442467C4B5C1B2842') outside quotes are not ASCII"), "{e:?}");
+        let e = mapset_in(&mapset("A        DFHMDF POS=(1,1),LENGTH=3,XINIT='日'"), Some("ISO-2022-JP")).unwrap_err();
+        assert!(e.0.contains("the characters 日 (bytes X'1B2442467C1B2842') in XINIT are not ASCII"), "{e:?}");
+    }
+
+    /// A mapset in ISO-2022-JP whose INITIAL has kanji, bytes of ASCII after ESC $ B, is in another encoding than a
+    /// program in Shift_JIS (dfhp3cf): its bytes would not be those of the program. Without kanji it is not.
+    #[test]
+    fn initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf() {
+        let iso = |t: &str| cobaltite_core::util::encode_with(t, Some("ISO-2022-JP")).unwrap();
+        let mapset = |text: &str| iso(&format!("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,40)\nA        DFHMDF POS=(1,1),LENGTH=10,INITIAL='{text}'\nS        DFHMSD TYPE=FINAL\n"));
+        let m = mapset_in(&mapset("日本"), Some("ISO-2022-JP")).unwrap();
+        assert!(m.text_in_other_encoding(Some("Shift_JIS")).is_some());
+        assert!(m.text_in_other_encoding(Some("ISO-2022-JP")).is_none());
+        let m = mapset_in(&mapset("abc"), Some("ISO-2022-JP")).unwrap();
+        assert!(m.text_in_other_encoding(Some("Shift_JIS")).is_none());
     }
 }

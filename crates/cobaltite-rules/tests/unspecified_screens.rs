@@ -12,7 +12,7 @@ use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 const POINTS: &[&str] = &[
     "USC003", "USC004", "USC005", "USC015", "USC016", "USC017", "USC018", "USC019", "USC020", "USC021", "USC022", "USC023", "USC024",
     "USC030", "USC031", "USC032", "USC033", "USC034", "USC035", "USC036", "USC037", "USC038", "USC039", "USC040", "USC041",
-    "USC042", "USC043", "USC044", "USC045", "USC046",
+    "USC042", "USC043", "USC044", "USC045", "USC046", "USC047",
 ];
 
 /// Pages of the manuals of Micro Focus and ACUCOBOL-GT, or a search record, one of which each point names.

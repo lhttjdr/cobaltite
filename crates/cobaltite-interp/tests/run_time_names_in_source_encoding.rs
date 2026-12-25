@@ -16,9 +16,17 @@ const ENCODINGS: [&str; 2] = ["Shift_JIS", "EUC-JP"];
 
 /// The sources lowered, each read in `encoding` as `cobaltite run --encoding` has it, with Micro Focus on UNIX.
 fn lowered(sources: &[&str], encoding: &str) -> Vec<cobaltite_ir::Program> {
+    lowered_with(sources, encoding, &[])
+}
+
+/// [`lowered`] under the policy of `--unspecified` with these arguments.
+fn lowered_with(sources: &[&str], encoding: &str, policy: &[&str]) -> Vec<cobaltite_ir::Program> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
     rules.platform = Some(cobaltite_rules::Platform::Unix);
+    for a in policy {
+        rules.unspecified.take(a).unwrap();
+    }
     let rules = std::sync::Arc::new(rules);
     let mut all = Vec::new();
     for source in sources {
@@ -37,8 +45,13 @@ fn lowered(sources: &[&str], encoding: &str) -> Vec<cobaltite_ir::Program> {
 
 /// What the programs show, and how they fail.
 fn shown(sources: &[&str], encoding: &str) -> String {
+    shown_with(sources, encoding, &[])
+}
+
+/// [`shown`] under the policy of `--unspecified` with these arguments.
+fn shown_with(sources: &[&str], encoding: &str, policy: &[&str]) -> String {
     let mut out = Vec::new();
-    match run(&lowered(sources, encoding), &mut out, &mut Vec::new()) {
+    match run(&lowered_with(sources, encoding, policy), &mut out, &mut Vec::new()) {
         Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
         other => other.map(|_| ()).unwrap(),
     }
@@ -177,6 +190,27 @@ fn run_time_names_assign_bytes_not_utf8_on_unix_bkfhfhnameu002() {
     assert!(names.contains(&on_disk("データ.txt", "Shift_JIS")), "{names:?}");
     use std::os::unix::ffi::OsStrExt;
     assert_eq!(on_disk("データ.txt", "Shift_JIS").as_bytes(), b"\x83\x66\x81\x5B\x83\x5E.txt");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// On UNIX a name in ISO-2022-JP whose kanji has the byte X'2F', the separator of UNIX, is refused when OPEN maps it
+/// (BKFHFHNAMEU002), naming the file, before anything is opened: 渥 is ESC $ B 0/ ESC ( B (WHATWG Encoding Standard
+/// 12.2.1), which UNIX would take as the folder ESC $ B 0 and the file ESC ( B. No page tells how such a name is given
+/// to UNIX: the point UFI015, which no level accepts, at the default and with `UFI015=unguaranteed` and `unguaranteed`.
+#[cfg(unix)]
+#[test]
+fn run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002() {
+    let dir = folder("iso2022", "ISO-2022-JP");
+    let select = format!("\"{}/渥.dat\"", dir.display());
+    let expected = format!(
+        "not supported: the file {}/渥.dat, a character of whose name has the byte X'2F' among its bytes, which UNIX takes as the separator of folders",
+        dir.display()
+    );
+    for (policy, added) in [(&[][..], " (UFI015 unspecified.files."), (&["UFI015=unguaranteed"][..], "; unguaranteed was asked, but "), (&["unguaranteed"][..], "; unguaranteed was asked, but ")] {
+        let shown = shown_with(&[&writer(&select, "")], "ISO-2022-JP", policy);
+        assert!(shown.starts_with(&expected) && shown.contains("(UFI015 ") && shown.contains(added) && shown.contains("; no level accepts it)"), "{policy:?}: {shown}");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "only the folder 日本");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 
