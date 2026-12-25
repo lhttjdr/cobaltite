@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 343 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 59、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 344 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 60、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -490,6 +490,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ086` | `unspecified.sql.openesql-select-into-tables-fewer-rows` | unknown | MF | refuse |
 | `USQ087` | `unspecified.sql.openesql-host-table-set-error` | unknown | MF | refuse |
 | `USQ088` | `unspecified.sql.openesql-comp-1-out-of-range` | unknown | MF | refuse |
+| `USQ089` | `unspecified.sql.openesql-fetch-tables-fewer-rows` | unknown | MF | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -632,7 +633,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）以及 `USQ072`（台账 T0511，SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（台账 T0529，经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（台账 T0532，Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。`USQ070`（台账 T0518，比定长 RAW 宿主变量短的 RAW）和 `USQ078`（台账 T0541，VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（台账 T0512，经 ODBC 的 OpenESQL）也没有。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）以及 `USQ072`（台账 T0511，SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（台账 T0529，经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（台账 T0532，Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。`USQ070`（台账 T0518，比定长 RAW 宿主变量短的 RAW）和 `USQ078`（台账 T0541，VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（台账 T0512，经 ODBC 的 OpenESQL）和 `USQ089`（台账 T0576，OpenESQL 放进宿主表的 FETCH）也没有。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -858,6 +859,13 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `USQ088`：给 `COMP-1` 宿主变量的浮点列超过 `COMP-1` 的最大值（HRDBRHESQL0T：宿主变量“必须与赋给它的值兼容”）。
 - 没有值：`measured` 没有来源（范围 `MF`），`unguaranteed` 没有选择，所以每个级别都拒绝。
 - 测试：`host_tables_through_odbc_hrdbrhesql0k` (`USQ085` to `USQ087`), `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`)（crates/cobaltite-interp/tests/sql/cases.rs，经 ODBC 连接 PostgreSQL，默认级别和 `unguaranteed`）；`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
+
+`USQ089`（台账 T0576）：OpenESQL 放进宿主表的 `FETCH` 取到了行，但少于它处理的元素个数（表的大小和 `FOR` 中较小的一个）。FETCH（Visual COBOL 11.0 的 HRDBRHESQL0I）给出“没有更多可取的行”时为 100，`SQLERRD(3)` 是“实际取得的行数”；没有页面给出这种情况的 SQLCODE，也没有说明取到一些行之后因错误停止时表得到什么。
+
+- 在遇到的地方、在表得到任何值之前拒绝：来自输入描述中 `OPEN` 的行时，以及经 ODBC 时行已取完或驱动程序出错时。描述中的回答用它的 `sqlcode` 给出，这时也必须给出。
+- 没有值：`measured` 没有来源（范围 `MF`），`unguaranteed` 没有选择，所以每个级别都拒绝。
+- 测试：`cursors_of_open_esql`（解释器和 Java），`fetch_into_host_tables_through_odbc_hrdbrhesql0i`（经 ODBC 连接 PostgreSQL）（crates/cobaltite-interp/tests/sql/cases.rs，默认级别和 `unguaranteed`）；`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
 `USQ071`：没有 DATA 的 ANSI 项，其 TYPE 为 VARRAW、RAW、LONG RAW 或 LONG VARRAW（15、23、24、95，TYPE_CODE=ANSI 时为其负值），由 GET DESCRIPTOR ... DATA 放入其他种类的宿主变量；或其他 TYPE 的项放入 `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 的宿主变量。FETCH 按 TYPE 保留这种项的值，而 TYPE 应当是“宿主变量的外部类型”（Pro\*COBOL Programmer's Guide 10.2，10-12）；没有哪一页说明两者不同时 GET 给出什么（第 4-31 页表 4-9 转换的是列，不是项）。在取得任何值之前拒绝。

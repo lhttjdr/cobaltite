@@ -63,25 +63,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Host tables of INSERT, of a searched UPDATE and DELETE and of SELECT INTO (INSERT HRDBRHESQL0K,
         // UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, SELECT INTO HRDBRHESQL0T of Visual COBOL 11.0); the
         // lowering refuses them in a positioned UPDATE or DELETE and where only some host variables are
-        // tables. FETCH into host tables is not done yet: SQLERRD(3) has "the number of rows actually
-        // fetched" by it (FETCH, HRDBRHESQL0I), while what puts its rows into the host tables counts
-        // those of all FETCH statements of the cursor, as Pro*COBOL does (`answered`). Those of other
-        // statements are not done yet either.
+        // tables. FETCH NEXT into host tables (FETCH, HRDBRHESQL0I) is in the FETCH below. The host tables of
+        // other statements are not done yet.
         let tables = s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
         if s.rows.is_some() || tables {
             let w = words(body);
             let first = w.first().map_or("", String::as_str);
-            if matches!(s.action, SqlAction::Fetch { .. }) {
-                return refuse("FETCH into host tables, as SQLERRD(3) would count the rows of the FETCH statements before it too, where the page gives those which this one fetched (FETCH, HRDBRHESQL0I of Visual COBOL 11.0)");
-            }
             let done = tables
                 && match &s.action {
+                    // The lowering lets only FETCH NEXT put rows into host tables (`fetch` of cobaltite-ir).
+                    SqlAction::Fetch { from: FetchFrom::Next, is_rowset: false, .. } => s.into.iter().all(|h| h.occurs.is_some()),
                     SqlAction::Execute if s.into.is_empty() => ["INSERT", "UPDATE", "DELETE"].contains(&first),
                     SqlAction::Execute => first == "SELECT" && s.into.iter().all(|h| h.occurs.is_some()),
                     _ => false,
                 };
             if !done {
-                return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE and SELECT INTO");
+                return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO and FETCH NEXT");
             }
         }
         // The host variables of the values: those of the query of a cursor for OPEN.
@@ -418,6 +415,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 });
                 let cursor = cursor.expect("it is a cursor");
                 let doubles = self.doubles(s);
+                if tables {
+                    return self.fetched_into_tables(s, &cursor, orientation, &doubles);
+                }
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 db.as_doubles(&cursor, &doubles);
                 let fetched = match orientation {
@@ -1350,6 +1350,74 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut answer = self.called(s, Ok(called), Some(cells))?;
         // As a SELECT INTO of no row which is not a table (`single_row`); the answer of the database tells
         // its SQLCODE, which `several_rows` keeps.
+        if found == 0 && answer.ending.code == 0 {
+            answer.ending.code = 100;
+        }
+        if cut {
+            self.with_cut(s, &mut answer)?;
+        }
+        Ok(answer)
+    }
+
+    /// FETCH NEXT into host tables (FETCH, HRDBRHESQL0I of Visual COBOL 11.0, wyi1742952484157 of 12.0):
+    /// the next rows of the cursor, one by one, as many as the elements it is for, the smaller of the size
+    /// of the tables and FOR, "the maximum number of host array elements processed"; SQLERRD(3) "the
+    /// number of rows actually fetched" by it, which `answered` keeps for OpenESQL. No row is 100, "If
+    /// there are no more rows to fetch". Before the host variables get anything, the point USQ089: some
+    /// rows, but fewer than the elements, at the end of the rows or by an error of the driver, as no page
+    /// gives the SQLCODE then.
+    fn fetched_into_tables(&mut self, s: &Sql<M::Place>, cursor: &str, orientation: Option<Orientation>, doubles: &[usize]) -> Done<Answer> {
+        let text = short(&s.text);
+        let n = self.row_count(s, None)? as usize;
+        let db = self.session.odbc.as_mut().expect("it is opened");
+        db.as_doubles(cursor, doubles);
+        let (mut rows, mut warnings, mut failed) = (Vec::new(), Vec::new(), None);
+        while rows.len() < n {
+            let fetched = match orientation {
+                Some(o) => db.fetch_scroll(cursor, o),
+                None => db.fetch(cursor),
+            };
+            match fetched {
+                Ok((Some(row), called)) => {
+                    warnings.extend(called.warnings);
+                    rows.push(row);
+                }
+                Ok((None, _)) => break,
+                Err(e) => {
+                    failed = Some(e);
+                    break;
+                }
+            }
+        }
+        match failed {
+            Some(OdbcError::Driver(records)) if !rows.is_empty() => {
+                let state = records.first().map_or_else(String::new, |d| format!(" (SQLSTATE {})", d.state));
+                let place = format!(
+                    "not supported: an error of the driver{state} after {} rows of a FETCH into host tables of {n} elements, as no page of OpenESQL gives the SQLCODE of a FETCH which gets some rows, but fewer than the elements, nor what the tables get then (FETCH, HRDBRHESQL0I of Visual COBOL 11.0): {text}",
+                    rows.len()
+                );
+                return wrong(refused_at(self.decide("USQ089"), place));
+            }
+            Some(e) => return self.called(s, Err(e), None),
+            None => {}
+        }
+        if (1..n).contains(&rows.len()) {
+            let place = format!(
+                "not supported: a FETCH into host tables of {n} elements which gets fewer rows, {}, as the page of FETCH of OpenESQL gives 100 when there are no more rows to fetch, but no page gives the SQLCODE of one which gets some, but fewer (FETCH, HRDBRHESQL0I of Visual COBOL 11.0): {text}",
+                rows.len()
+            );
+            return wrong(refused_at(self.decide("USQ089"), place));
+        }
+        let (mut cells, mut cut) = (Vec::new(), false);
+        for row in rows {
+            let (row, was_cut) = self.cells(s, row)?;
+            cut |= was_cut;
+            cells.push(row);
+        }
+        let found = cells.len();
+        let mut answer = self.called(s, Ok(Called { warnings, ..Called::default() }), Some(cells))?;
+        // "If there are no more rows to fetch SQLCODE is set to 100 and SQLSTATE is set to 02000"; the
+        // answer of the database tells its SQLCODE, which `several_rows` keeps.
         if found == 0 && answer.ending.code == 0 {
             answer.ending.code = 100;
         }

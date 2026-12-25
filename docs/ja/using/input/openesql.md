@@ -167,7 +167,9 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 - `WHENEVER SQLWARNING` は SQLCODE +1 のときです。100 以外のほかの正の値はどの条件にも当たりません。
 - 答えに複数の行がある `SELECT ... INTO` は最初の行を残し、答えに `sqlcode` がなければ SQLCODE +1、`SQLSTATE` `21000`、`SQLWARN4` を返します。`NOCHECKSINGLETON` では 0 と `00000` です（HRDBRHSQLO0B）。`CHECKSINGLETON`（-811）か `ANSI92ENTRY`（-1）で答えに `sqlcode` がなければ拒否します。そのときホスト変数が何を受け取るかをページが述べていないからです。
-- `FETCH` は取得した行の数を `SQLERRD(3)` に入れます。`FOR :N` と表でも同じです。
+- `FETCH` は取得した行の数、「実際に取得した行の数」を `SQLERRD(3)` に入れます。`FOR :N` と表でも、行がその文自身の答えから来るときも同じです。Pro*COBOL のような累計ではありません（FETCH、HRDBRHESQL0I）。テスト `cursors_of_open_esql`。
+  - 表より大きい `FOR` は表の大きさになります。「処理されるホスト配列要素の最大数」だからです（同じページ、INSERT HRDBRHESQL0K、SELECT INTO HRDBRHESQL0T）。
+  - 点 `USQ089`（値なし。[マニュアルが決めていない動作](../../unspecified-behaviour.md)）：表への `FETCH` が行を取得したが、表の要素より少ないもの。ページは「取得できる行がこれ以上ない場合」を 100 としていますが、この場合の SQLCODE を示すページはありません。`OPEN` の行からはどのレベルでも、表が何かを受け取る前に拒否します。その文自身の答えには `sqlcode` が要ります。
 - 単独で宣言した `MFSQLMESSAGETEXT`（`PIC X(n)`）は、SQLCODE が 0 でないとき答えの `message` 全体を受け取ります。`SQLERRMC` の 70 バイトを超える部分もです。SQLCODE が 0 ならそのままです（BKDBDBESQLS015）。
 - `SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度です。記述はそれを与えないため、それを見るプログラムは拒否されます。
 - `sqlwarn` は Pro*COBOL と同じく `SQLWARN2` から `SQLWARN4` を設定できます。
@@ -320,14 +322,16 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - MySQL は "in the current session" で開いているものをコミットし、接続ごとにセッションです。確認するのは現在の接続で、それを選ぶ `SET CONNECTION` はサーバーに何も送りません。カーソルの `OPEN`（スクロールするものも）は問い合わせを実行し、それは行を変えたかもしれません。位置付け `UPDATE`、`DELETE` が変えるのは、カーソルがあり文を実行する接続で、現在の接続ではありません。テスト `mysql_definitions_on_the_paths_of_cursors_and_connections_usq055`。
   - 失敗した実行もロールバックします：実行のセッションが終わるとき、ドライバーが開いているトランザクションをロールバックします。テスト `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE`、`TRUNCATE` は書かれたとおりに、ホスト変数ごとに `?` にして渡します。`SQLERRD(3)` には `INSERT`、`UPDATE`、`DELETE` が変えた行数が入ります。1 行も変えないもの（ODBC の SQL_NO_DATA）は 100 と `02000` です："No rows were processed"（hqm1742952528237）。テスト `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
-- `INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO` のホスト テーブル（Visual COBOL 11.0 の INSERT HRDBRHESQL0K、UPDATE HRDBRHESQL11、DELETE HRDBRHESQL0B、SELECT INTO HRDBRHESQL0T）。テスト `host_tables_through_odbc_hrdbrhesql0k`。
+- `INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT` のホスト テーブル（Visual COBOL 11.0 の INSERT HRDBRHESQL0K、UPDATE HRDBRHESQL11、DELETE HRDBRHESQL0B、SELECT INTO HRDBRHESQL0T、FETCH HRDBRHESQL0I）。テスト `host_tables_through_odbc_hrdbrhesql0k`、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`。
   - `INSERT` と探索 `UPDATE`、`DELETE` は「配列要素セットごとに 1 回ずつ実行」されます。`SQLERRD(3)` には変えた行の合計が入ります。すべてのセットが SQL_NO_DATA なら 100 です。
-  - 文の前の `FOR :n` は「処理されるホスト配列要素の最大数」です（同じ各ページ）。文はその数の要素を処理し、ドライバーにはそれを除いた文を送ります。ホスト テーブルより大きい `FOR` は、データベースがないときと同じく拒否します。
+  - 文の前の `FOR :n` は「処理されるホスト配列要素の最大数」です（同じ各ページ）。文はその数の要素を処理し、ドライバーにはそれを除いた文を送ります。ホスト テーブルより大きい `FOR` は、データベースがないときと同じく、テーブルのすべての要素を処理します。
   - `SELECT INTO` は、処理する要素の数（テーブルの大きさと `FOR` の小さい方）と同じ数の行を見つけたとき、それらの要素を埋めます。行がなければ 100 です。ページが示すのは、テーブルの大きさ、`FOR`、見つかった行数のうち最も小さい数です。
   - 点 `USQ085` と `USQ086`（値なし。[マニュアルが決めていない動作](../../unspecified-behaviour.md)）：処理する要素より多くの行を見つける `SELECT INTO`（残りの行を `SQLWARN4` と +1 が知らせるかをページが述べていないため）、それより少ないが 0 でない行を見つけるもの（その SQLCODE を示すページがないため。記述の答えもそのとき `sqlcode` が要ります）。どのレベルでも拒否します。
   - 点 `USQ087`：複数のセットのうち 1 つでのドライバーのエラー（それより前のセットは実行済み）。OpenESQL はホスト テーブルを配列としてバインドするので（`PARAMARRAY`、既定、HRDBRHSQLO0V）、残りのセットを実行するかはドライバーが決め、そのときの SQLCODE と `SQLERRD(3)` を示すページはありません。どのレベルでも拒否します。
   - `DELETE` の `SQLERRD(3)` は「影響を受けた行数」です（Visual COBOL 12.0 の iaf1742952518103）。DELETE 自身のページは述べていないためです。
-  - ドライバーに尋ねる前に拒否するもの：ホスト テーブルへの `FETCH`（`SQLERRD(3)` がそれより前の `FETCH` 文の行も数えてしまうが、ページはこの文が取り出した行数としているため。HRDBRHESQL0I）、ほかの文（`EXECUTE` など）のホスト テーブル。
+  - `FETCH NEXT`（表を取る唯一の `FETCH`）は次の行を 1 行ずつ、処理する要素の数だけ取得します。`SQLERRD(3)` はこの文が「実際に取得した行の数」で、それより前の `FETCH` 文の行は含みません。行がなければ 100 と `02000` で、表は元のままです。
+  - 点 `USQ089`：行を取得したが要素より少ないもの。行の終わりによるものも、何行か取得した後のドライバーのエラーによるものも含みます。どのレベルでも、表が何かを受け取る前に拒否します。
+  - ドライバーに尋ねる前に拒否するもの：ほかの文（`EXECUTE` など）のホスト テーブル。
 - `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では 2 行以上は拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
   - 開いているカーソルの `OPEN` を拒否する場合（`ANSI92ENTRY` があるとき、上記参照）は、データベースが問い合わせを実行する前に拒否します。テスト `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
@@ -383,4 +387,4 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `FETCH`、`EXECUTE`、`OPEN` の `USING DESCRIPTOR`（と `FETCH INTO DESCRIPTOR`）は、プログラムが設定した SQLTYPE と SQLLEN に従い、SQLDATA のホスト変数と SQLIND の標識変数を使います。データベースがないときと同じです（BKDBDBDATAS020、BKDBDBDATAS021）。テスト `describe_through_odbc_hrdbrhesql0c`。
 - ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`INIT=PROT` と `INIT=P`、`AT`、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
-- まだなく、拒否するもの：`DESCRIBE CURSOR`、`CALL` とストアド プロシージャのほかの文、`FETCH` と、`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、動的 SQL の `WHERE CURRENT OF`、`AT`、`GET NEXT RESULT SET`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- まだなく、拒否するもの：`DESCRIBE CURSOR`、`CALL` とストアド プロシージャのほかの文、`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、動的 SQL の `WHERE CURRENT OF`、`AT`、`GET NEXT RESULT SET`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

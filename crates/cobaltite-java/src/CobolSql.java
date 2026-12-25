@@ -6430,6 +6430,11 @@ final class CobolSql {
             long n;
             if (rows.wanted != null) {
                 long k = sqlNumber(rows.wanted);
+                // OpenESQL: FOR :host_integer is "the maximum number of host array elements processed" (INSERT HRDBRHESQL0K,
+                // SELECT INTO HRDBRHESQL0T, FETCH HRDBRHESQL0I of Visual COBOL 11.0), so a larger one is the size of the tables.
+                if (rows.most != null && s.openEsql != null) {
+                    k = Math.min(k, rows.most);
+                }
                 if (k > 0 && rows.most != null && k > rows.most) {
                     throw wrong("there are " + k + " rows, but a table only has " + rows.most + ": " + text);
                 }
@@ -6637,6 +6642,14 @@ final class CobolSql {
                     boolean scrolls = c.scrolls;
                     if (answer != null) {
                         CobolDescription.Answer a = answer;
+                        // OpenESQL: some rows, but fewer than the elements of the tables, of which no page gives the SQLCODE (the
+                        // point USQ089): the answer has to tell it.
+                        if (n != null && s.openEsql != null && !a.tellsCode) {
+                            int given = a.rows == null ? 0 : a.rows.size();
+                            if (given >= 1 && given < n) {
+                                throw lacks(a, "sqlcode", "there are less rows than in the tables, and no page of OpenESQL gives the SQLCODE then (USQ089)");
+                            }
+                        }
                         Result2 result;
                         if (s.into.isEmpty() && s.intoAnsi == null && s.intoOracle == null) {
                             if (a.rows != null) {
@@ -6657,7 +6670,9 @@ final class CobolSql {
                                 o.at.clear();
                             }
                         }
-                        if ((n != null || s.oracle != null) && (!s.into.isEmpty() || s.intoAnsi != null || s.intoOracle != null) && !isRowset && result.ending.code >= 0) {
+                        // OpenESQL keeps the count of `severalRows`, "the number of rows actually fetched" by this FETCH (FETCH,
+                        // HRDBRHESQL0I of Visual COBOL 11.0).
+                        if ((n != null || s.oracle != null) && s.openEsql == null && (!s.into.isEmpty() || s.intoAnsi != null || s.intoOracle != null) && !isRowset && result.ending.code >= 0) {
                             Open open = session.open.get(key);
                             // A scrollable cursor of Pro*COBOL: the largest number of a row which it processed (Pro*C/C++
                             // Programmer's Guide 19c, 8.4.4); the answer tells the number of the row where it is now.
@@ -6749,6 +6764,15 @@ final class CobolSql {
                         if (!x.rows().equals(rows) || x.found() != found) {
                             throw wrong("where the cursor " + name + " is after a FETCH beyond its rows is not certain: the description of the input needs an answer for " + shortly(s.text));
                         }
+                    }
+                    // OpenESQL: "If there are no more rows to fetch SQLCODE is set to 100" (FETCH, HRDBRHESQL0I of Visual COBOL
+                    // 11.0, wyi1742952484157 of 12.0); of a FETCH into tables which gets some rows, but fewer than their elements,
+                    // no page gives the SQLCODE: the point USQ089, before the host variables get anything.
+                    long gets = Math.max(rows.last() - rows.first() + 1, 0);
+                    if (n != null && s.openEsql != null && found == Found.NOT_ALL && gets >= 1 && gets < n) {
+                        throw wrong(refusedAt("USQ089", "not supported: a FETCH into host tables of " + n + " elements which gets fewer rows, " + gets
+                            + ", as the page of FETCH of OpenESQL gives 100 when there are no more rows to fetch, but no page gives the SQLCODE of one which gets some, but fewer (FETCH, HRDBRHESQL0I of Visual COBOL 11.0); an answer in the description of the input can give it with its sqlcode: "
+                            + shortly(s.text)));
                     }
                     open.at.clear();
                     for (Fetched x : all) {
