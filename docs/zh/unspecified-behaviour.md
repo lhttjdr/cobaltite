@@ -792,7 +792,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
   - 有数据库时 CLOSE 以 0 结束。
   - 用应答时采用描述中的应答；没有应答时语句仍然需要它。
 - Java 做法相同，并在运行结束时给出警告。
-- 测试：`statements_on_a_closed_cursor_usq077_5_11_e_10`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：每种原因在默认和 `measured` 下、OPEN 失败、CLOSE_ON_COMMIT=YES 时的 COMMIT 和 ROLLBACK、FOR UPDATE、MODE=ORACLE、ANSI13、ANSI 和 ANSI14 下再次 CLOSE、RELEASE、`unguaranteed`），`closed_cursor_statement_5_11_e_10`（crates/cobaltite-rules/tests/unspecified_sql.rs），`statements_on_a_closed_cursor_usq077`（apps/cobaltite-cli/tests/oracle.rs，`run` 和 Java 使用数据库：默认和 `unguaranteed`）。
+- 测试：`statements_on_a_closed_cursor_usq077_5_11_e_10`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：每种原因在默认和 `measured` 下、OPEN 失败、CLOSE_ON_COMMIT=YES 时的 COMMIT 和 ROLLBACK、FOR UPDATE、MODE=ORACLE、ANSI13、ANSI 和 ANSI14 下再次 CLOSE、RELEASE、`unguaranteed`），`closed_cursor_statement_5_11_e_10`（crates/cobaltite-rules/tests/unspecified_sql.rs），`statements_on_a_closed_cursor_usq077`（apps/cobaltite-cli/tests/oracle.rs，`run` 和 Java 使用数据库：默认、`unguaranteed`、NLS_LANG 为 JAPANESE）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ071`：没有 DATA 的 ANSI 项，其 TYPE 为 VARRAW、RAW、LONG RAW 或 LONG VARRAW（15、23、24、95，TYPE_CODE=ANSI 时为其负值），由 GET DESCRIPTOR ... DATA 放入其他种类的宿主变量；或其他 TYPE 的项放入 `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 的宿主变量。FETCH 按 TYPE 保留这种项的值，而 TYPE 应当是“宿主变量的外部类型”（Pro\*COBOL Programmer's Guide 10.2，10-12）；没有哪一页说明两者不同时 GET 给出什么（第 4-31 页表 4-9 转换的是列，不是项）。在取得任何值之前拒绝。

@@ -793,7 +793,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
   - データベースでは CLOSE は 0 で終わります。
   - 応答では記述の応答を使います。応答がなければ文はまだそれを必要とします。
 - Java も同じで、実行の終わりに警告を出します。
-- テスト：`statements_on_a_closed_cursor_usq077_5_11_e_10`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：各原因を既定と `measured` で、失敗した OPEN、CLOSE_ON_COMMIT=YES の COMMIT と ROLLBACK、FOR UPDATE、MODE=ORACLE、ANSI13、ANSI、ANSI14 での CLOSE のやり直し、RELEASE、`unguaranteed`）、`closed_cursor_statement_5_11_e_10`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`statements_on_a_closed_cursor_usq077`（apps/cobaltite-cli/tests/oracle.rs、データベースでの `run` と Java：既定と `unguaranteed`）。
+- テスト：`statements_on_a_closed_cursor_usq077_5_11_e_10`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：各原因を既定と `measured` で、失敗した OPEN、CLOSE_ON_COMMIT=YES の COMMIT と ROLLBACK、FOR UPDATE、MODE=ORACLE、ANSI13、ANSI、ANSI14 での CLOSE のやり直し、RELEASE、`unguaranteed`）、`closed_cursor_statement_5_11_e_10`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`statements_on_a_closed_cursor_usq077`（apps/cobaltite-cli/tests/oracle.rs、データベースでの `run` と Java：既定、`unguaranteed`、NLS_LANG が JAPANESE）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
 `USQ071`：DATA のない ANSI の項目で TYPE が VARRAW、RAW、LONG RAW、LONG VARRAW（15、23、24、95。TYPE_CODE=ANSI ではその負の値）のものを GET DESCRIPTOR ... DATA で別の種類のホスト変数に入れること、または別の TYPE の項目を `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` のホスト変数に入れることです。FETCH はそのような項目の値を TYPE どおりに保ち、TYPE は「ホスト変数の外部型」にすることになっています（Pro\*COBOL Programmer's Guide 10.2、10-12）。両者が違うとき GET が何を渡すかはどのページにもありません（4-31 ページの表 4-9 が変換するのは列で、項目ではありません）。何かを受け取る前に拒否します。

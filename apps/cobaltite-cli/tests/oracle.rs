@@ -3113,5 +3113,17 @@ fn statements_on_a_closed_cursor_usq077() {
     let java = java_one_logged("usq077-unguaranteed", &source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(String::from_utf8_lossy(&java.stdout), expected, "in Java: {}", shown(&java));
     assert!(java.status.success() && String::from_utf8_lossy(&java.stderr).contains("USQ077"), "in Java: {}", shown(&java));
+    // The text of ORA-01001 is that of NLS_LANG in AMERICAN: with JAPANESE the FETCH is refused at `unguaranteed` too,
+    // before anything is shown.
+    let japanese = work.join("japanese.toml");
+    fs::write(&japanese, format!("format = 1\nenvironment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let unknown = "(USQ077: the text of ORA-01001 is that of the Error Messages manual, \"ORA-01001: invalid cursor\"; its text in JAPANESE, which NLS_LANG asks for, is not known)";
+    let mut c = cobaltite();
+    c.args(["run", "--dialect", "ibm", "--sql", "oracle", "--unspecified", "USQ077=unguaranteed"]);
+    let refused = c.arg("--input").arg(&japanese).arg(&source).current_dir(&work).output().unwrap();
+    assert!(refused.stdout.is_empty() && !refused.status.success(), "{}", shown(&refused));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains(unknown), "{}", shown(&refused));
+    let java = java_one_logged("usq077-japanese", &source, &args, &japanese, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(java.stdout.is_empty() && String::from_utf8_lossy(&java.stderr).contains(unknown), "in Java: {}", shown(&java));
     let _ = fs::remove_dir_all(&work);
 }
