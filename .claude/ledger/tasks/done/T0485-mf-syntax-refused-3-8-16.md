@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.5
 actual_min: 78
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0485-mf-grammar-t04850
 branch: t0485-mf-grammar-t04850
 depends: T0463
@@ -81,3 +81,4 @@ Golden: no expectation changed. Two intermediate golden diffs found and fixed at
 - 2026-12-25 16:11 pm: re-review: items 1-3 pass; 1 must-fix in the new ENUM-ID test (line continuations, weak assert). Sent back.
 - 2026-12-25 16:12 pm: 358ace011 verified; re-review sent. GUID-54161CCB question is T0531.
 - 2026-12-25 16:13 pm: re-review PASS (358ace011); ready-to-merge (batch 265).
+- 2026-12-25 16:53 pm: merged in batch 265 (main 6c6a8c9d7).

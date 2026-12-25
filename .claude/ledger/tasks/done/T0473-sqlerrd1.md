@@ -5,14 +5,14 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 2.5
-actual_min: 10
-progress: 95
-state: running
+actual_min: 51
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0473-sqlerrd-point
 branch: t0473-sqlerrd-point
 depends: T0445 (same description/ir sql files)
-updated: 2026-12-25 16:25
-commits: [a626b523a, 6e641c2a0]
+updated: 2026-12-25 16:35
+commits: [a626b523a, 6e641c2a0, a75f7b7b6, f677d7e02]
 claims: research first; then SQLERRD(1) sites in runtime/description sql (after T0445 if overlapping)
 ---
 
@@ -22,7 +22,12 @@ From docs/todo.md (todo.md:755), found untagged by the T0448/T0451/T0449 review 
 
 ## Time
 - 2026-12-25 11:45 → 11:55 research-agent (10 min)
-- 2026-12-25 15:50 → (open) procobol-engineer
+- 2026-12-25 15:50 → 16:24 procobol-engineer (34 min)
+- 2026-12-25 16:24 → 16:27 procobol-engineer (3 min, PM request: research record en/zh/ja)
+- 2026-12-25 16:31 → 16:35 procobol-engineer (4 min, review fix)
+
+- 2026-12-25 16:28 → 16:33 reviewer (5 min)
+- 2026-12-25 16:34 → 16:37 reviewer (3 min, re-review)
 
 ## Log
 
@@ -37,6 +42,17 @@ From docs/todo.md (todo.md:755), found untagged by the T0448/T0451/T0449 review 
 - 2026-12-25 16:01 procobol-engineer: code+docs written (uncommitted): USQ057 decide in ir sql.rs sqlca_area (reads of SQLERRD 1/2/4/6/variable, writes excluded, also without statements), SqlArea.reserved/reads_reserved + AreasUse.reserved, zeros under unguaranteed in description tell and Java tell; fix A (may_count only Db2) Rust+Java; registry sql.toml, rules tests, cases.rs sqlerrd_reserved_for_future_use_usq057; docs unspecified-behaviour/inventory/evidence sql.md/using sql.md/compat en zh ja. progress 70 = code done, EC2 tests running.
 
 - 2026-12-25 16:24 procobol-engineer: EC2: rules unspecified_sql/unspecified/manual_pages 21+10+3 ok; java unspecified 2/2 (Unspecified.java regenerated); interp --test sql 183/183; java --test sql filtered 9/9 (incl. sqlerrd_reserved_for_future_use_usq057); description+ir lib 54+1 ok; cargo check --workspace --tests: 0 warnings. Commit 6e641c2a0. Oracle suite running.
+
+- 2026-12-25 16:24 procobol-engineer: tools/oracle-test.sh (task slot) on 6e641c2a0: 67+13+0+20+8 passed, 0 failed. state review; progress 100 = brief (USQ057 + fix A) done; C, D, E open (see Result).
+
+- 2026-12-25 16:27 procobol-engineer: PM request: cherry-picked a626b523a (conflict at the end of docs/evidence/README.md with T0483 section, kept both), added zh/ja translations, evidence/sql.md en/zh/ja link the anchor; rules manual_pages 3/3, docs_contents 3/3 on EC2. Commit a75f7b7b6.
+
+
+- 2026-12-25 16:32 reviewer: review of 6e641c2a0+a75f7b7b6: RETURN, 1 must-fix. (1) Fix A is only half done: the may_count gate covers the FETCH-with-answer branch, but the table branch (description sql.rs ~2963 `let total = match counts_rows { ... None if after || is_last || on_last => Some(Err("whether Db2 tells the rows of the cursor ..." via decide("USQ029"))) }`; Java CobolSql.java:6399) still applies Db2 rules to a Pro*COBOL SCROLL cursor (counts_rows None, ir sql.rs:3107). Scenario: USQ057=unguaranteed, DECLARE C1 SCROLL CURSOR, OPEN answered with rows, FETCH LAST from those rows (no FETCH answer, as in scrolling_of_pro_cobol), DISPLAY SQLERRD(2) -> wrong("the program looks at SQLERRD(1) or SQLERRD(2), and whether Db2 tells ... USQ029") instead of 0. unspecified-behaviour.md en/zh/ja says the opposite ("no longer meets the Db2 refusal"). Fix: gate the table-branch total on s.oracle.is_none() (or counts_rows Some(false) for Pro*COBOL cursors in ir), Rust and Java; add the table-path case to sqlerrd_reserved_for_future_use_usq057. Checked OK: refusal at lowering (before run), default/measured/unguaranteed tested at the place, MODE=ORACLE and ANSI, also without statements; SQLERRD(3)-only and write-only not hit; subscript parse (+3, 03, spaces, OF SQLCA, refmod; expressions -> None -> refused); Db2 path unchanged; OpenESQL already refused at lowering so its may_count change is moot; evidence anchors en/zh/ja match slugs; CJK spacing ok. Doubts: partly-known-text path (sql.rs ~3702, Java 8280) does not mark `reserved` not known, so "every statement leaves 0" is not strictly true there; no test asserts the unguaranteed warning at run (only the registry notice).
+
+- 2026-12-25 16:35 procobol-engineer: review 16:32: the table-path case does not reach the Db2 rule: the Pro*COBOL SCROLL branch (description sql.rs `Some(open) if s.oracle.is_some() && scrolls`, Java CobolSql `if (s.oracle != null && scrolls)`) returns before the counts_rows/USQ029 code; pinned by a new case in sqlerrd_reserved_for_future_use_usq057 (FETCH LAST and ABSOLUTE 1 from OPEN rows under unguaranteed -> 0). Also: not_known (partly known text) leaves 0 in the reserved places (Rust+Java) with a test; run-time notice USQ057 tested via Program.unspecified_notices (what run.rs prints). interp --test sql 183/183, java sql filtered 5/5, check description+interp 0 warnings. Commit f677d7e02.
+
+- 2026-12-25 16:37 reviewer: re-review a75f7b7b6..f677d7e02: PASS. My must-fix (1) of 16:32 was wrong: the Pro*COBOL SCROLL branch (description sql.rs:2887 `Some(open) if s.oracle.is_some() && scrolls`, Java CobolSql.java:6302) returns a Result2 without total before the counts_rows/USQ029 code, so that code is reached only by other cursors. New test case (FETCH LAST and ABSOLUTE 1 from the OPEN's rows, unguaranteed -> 0) pins it; the partly-known path now leaves 0 (Rust 3705, Java 8285, tested by EXECUTE IMMEDIATE case); the warning is tested through Program.unspecified_notices. Remaining open as in Result: C, D, E.
 
 ## Result
 Research step (2026-12-25, research-agent). Search record: docs/evidence/README.md "SQLERRD(1): Pro*COBOL and Db2 for z/OS (T0473)", commit a626b523a in t0473-sqlerrd1. No product code changed.
@@ -77,7 +93,7 @@ Code step (2026-12-25, procobol-engineer), commit 6e641c2a0 in t0473-sqlerrd-poi
 - A done: may_count (Rust description sql.rs, Java CobolSql mayCount) only without s.oracle and s.open_esql.
 - Tests: cases.rs sqlerrd_reserved_for_future_use_usq057 (interp + Java: 1,2,4,6,variable x MODE ORACLE/ANSI x default/measured; no-statement program; write only; MOVE SQLCA; unguaranteed zeros in ORACLE and ANSI; answered SCROLL FETCH LAST under unguaranteed gives 0, not the Db2 text); rules unspecified_sql sqlerrd_reserved_for_future_use_guid_fc85e714 (3 levels), counts 38/22.
 - Docs en/zh/ja: unspecified-behaviour.md (307 points, USQ 38, table row, paragraph), evidence/sql.md bullet, using/input/sql.md Pro*COBOL row, compatibility README footnote 17 bullet; inventory tsv row.
-- Not done (out of this brief): C (SQLERRD(5) parse offset never set; suggest own task, high), D and E (Db2, medium). Research record a626b523a (docs/evidence/README.md, en only) is still only on branch t0473-sqlerrd1; evidence/sql.md points to it.
+- Not done: C is now T0532 (high). D and E (Db2, medium) stay open. Research record a626b523a taken into this branch with zh/ja (a75f7b7b6, docs/{,zh/,ja/}evidence/README.md "SQLERRD(1)"); evidence/sql.md links its anchor.
 
 ## Notes for others
 - 2026-12-25 11:55 research-agent: needs PM: dispatch code step (A-C HIGH Pro*COBOL; D-E medium Db2), decide whether Pro*C + Oracle Free measurement counts as `measured`; C may be split off as its own task.
@@ -92,3 +108,9 @@ Code step (2026-12-25, procobol-engineer), commit 6e641c2a0 in t0473-sqlerrd-poi
 - 2026-12-25 12:51 pm: USQ056 reserved for T0455 (text bind cut) if it does not extend USQ051.
 - 2026-12-25 12:58 pm: code reassignment: USQ055 taken by T0144 (OpenESQL run-end rollback), USQ056 reserved for T0455; T0473 uses USQ057.
 - 2026-12-25 15:48 pm: dispatched (user asked to speed up high tasks).
+- 2026-12-25 16:25 pm: 6e641c2a0 reported; asked to bring a626b523a (evidence README, en/zh/ja) into the branch before review. C -> T0532.
+- 2026-12-25 16:28 pm: a75f7b7b6 verified; review dispatched.
+- 2026-12-25 16:31 pm: review returned 1 must-fix (table-path FETCH still gets Db2 USQ029 on Pro*COBOL SCROLL). Sent back.
+- 2026-12-25 16:36 pm: f677d7e02; re-review sent.
+- 2026-12-25 16:36 pm: re-review PASS (f677d7e02); ready-to-merge (batch 265). D/E -> T0537.
+- 2026-12-25 16:53 pm: merged in batch 265 (main 6c6a8c9d7).

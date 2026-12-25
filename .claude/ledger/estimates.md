@@ -528,3 +528,10 @@ Retro: the RAW chain went quickly once the page was clear; T0517 was nearly done
 | T0510 | 3 | 43 | 0.24 |
 | T0503 | 1.5 | 38 | 0.42 |
 Retro: both needed one review return (T0503 registered a point before its search was finished; T0510 refused after execution). Briefs already say "search first" and "nothing runs before a refusal"; the returns were caught in review within 30 min, so no change of process. Pre-assigning USQ codes to parallel branches avoided renumbering at merge.
+
+### Batch 265 (2026-12-25 16:52, main 6c6a8c9d7)
+| Task | Est h | Actual min | Factor |
+| --- | --- | --- | --- |
+| T0485 | 3.5 | 78 | 0.37 |
+| T0473 | 2.5 | 51 | 0.34 |
+Retro: T0485 needed three review rounds (level 18 includes product 2.2U2: the briefs for MF grammar must say "check every product of the level, not only the level number"). T0473's one return was a false alarm by the reviewer, settled in 3 min. Oracle task-slot lock is now the bottleneck with 5 Pro*COBOL tasks testing at once.

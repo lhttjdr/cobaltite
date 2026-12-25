@@ -5,10 +5,11 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 0
-progress: 55
-updated: 2026-12-25 16:16
-state: running
+actual_min: 50
+progress: 100
+commits: [e4350bdad]
+updated: 2026-12-25 16:52
+state: review
 worktree: ../koopa-rs-t0518-raw-length
 branch: t0518-raw-length
 depends: T0501
@@ -23,16 +24,23 @@ Source: tasks/T0501-raw-fetch-into-varraw.md (Result, Open). Done: per the code 
 
 ## Time
 
-- 2026-12-25 16:02 → (open) procobol-engineer
+- 2026-12-25 16:02 → 16:52 (50 min) procobol-engineer
 
 ## Log
 
+- 2026-12-25 16:51 procobol-engineer: tests green: check --workspace --tests 0 warnings; interp sql 185/185; java sql 213/213, java unspecified 2/2; rules all binaries ok (unspecified_sql 3, unspecified 21, manual_pages 9); oracle-test (task slot): description 67, mq 13, oracle.rs 21/21 (rawcut run/compiled/answers/Java, raw-shorter refused run/compiled/Java), sjis 8. First oracle run: rawcut.out ROWS sign differs in Java (IBM DISPLAY of COMP-5), fixed by an edited item. Committed e4350bdad. Java note: a block with an empty VARRAW group (length 0) as bind fails in Java with "(1:0) is not within 4 characters" (Cobol.checkPart) where Rust runs; test sets RG-LEN 1; possible follow-up.
 - 2026-12-25 16:16 procobol-engineer: pages: 10.2 4-18 (Fetching Truncated Values: no error, warning, indicator = length), 4-19 (indicator table), 7-4 (DBMS=V7/V8), 4-6 (RAW fixed-length), Table 4-9 on 4-31. Code: description sql.rs fitted -> fitted_bytes (cut + indicator, refusals shared via cut_refused), set_external_host fewer bytes than fixed RAW/LONG RAW -> USQ070 (literal decide, scope SQL, no values); Java CobolSql fittedBytes/cutRefused/USQ070 same. Tests: cases.rs raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4, raw_shorter_than_a_fixed_raw_usq070, varraw_groups test updated; tests/oracle/rawcut (cbl/args/toml/out), tests/oracle-refused/raw-shorter (+Java list). Registry sql.toml USQ070, unspecified_sql.rs counts 38/22. Docs en/zh/ja: unspecified-behaviour (row, 307/USQ 38, section, inventory counts), inventory.tsv, evidence/sql.md, using/input/sql.md, compatibility. progress 55: code+docs written, not compiled; Unspecified.java regen, tests, oracle run, commit left.
 - 2026-12-25 pm: created from T0501 report.
 
 ## Result
 
+- Longer RAW than its host variable (VARRAW PIC X and group, RAW, LONG RAW, LONG VARRAW): cut, SQLWARN0/1 W, SQLSTATE 01004, indicator = length (10.2 4-18, 4-19; DBMS=V7/V8 7-4); refused as for a text (no indicator MODE=ORACLE 4-20 vs 5-5; host table without indicators DBMS=V7 7-4 vs 8.0.5 10-6; block 26 6.1.3.2). Rust sql.rs fitted_bytes/cut_refused, Java fittedBytes/cutRefused. Tests: cases.rs raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4 (run+Java), tests/oracle/rawcut (DB, answers, compiled, Java).
+- Fewer bytes than fixed RAW/LONG RAW: point USQ070 unspecified.sql.raw-shorter-than-fixed-raw (scope SQL, no values, refused at every level), set_external_host / setExternalHost. Tests: raw_shorter_than_a_fixed_raw_usq070 (default, USQ070=unguaranteed, USQ=measured; run+Java), oracle-refused/raw-shorter (run, compiled, Java), sql_points_are_refused_at_every_level.
+- Docs en/zh/ja: unspecified-behaviour (row, 307/USQ 38, section, inventory counts 549/59/499, USQ 61/57), inventory.tsv, evidence/sql.md, using/input/sql.md, compatibility.
+- Open: the rest of the data of a VARRAW after fewer bytes is set to zero bytes (pre-existing, T0501/T0517), which no page tells either; not made a point here. Java block with an empty VARRAW group fails (see log).
+
 ## Notes for others
 
 - 2026-12-25 pm note (T0517 review, adff60405268b15b1): a RAW(10) holding 5 bytes fetched into a VARRAW(4) group stops with "too long" with a database, but the manual settles it: truncation is no error under DBMS=V7/V8 and the indicator gets the length (page 7-4). Cause: `fitted` returns None for Value::Bytes (sql.rs:4334). Same for the PIC X(n) VARRAW path of T0501. Fix here: cut bytes in fitted, set the indicator; Rust and Java.
 - 2026-12-25 16:02 pm: dispatched after batch 263 (RAW branch merged, main 7810f2180).
+- 2026-12-25 16:51 pm: e4350bdad verified; review dispatched. Follow-ups T0541 (VARRAW rest zero-filled, no page), T0542 (Java VARRAW length 0 bind).

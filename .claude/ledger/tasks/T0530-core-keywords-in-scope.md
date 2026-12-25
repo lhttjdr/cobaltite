@@ -7,9 +7,9 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0530-core-keywords
+branch: t0530-core-keywords
 depends: T0485
 claims: crates/cobaltite-core (grammar.rs keywords in scope, error position), golden expectations
 ---
@@ -27,3 +27,4 @@ From T0485 Notes for others (tasks/T0485-mf-syntax-refused-3-8-16.md): (1) gramm
 ## Result
 
 ## Notes for others
+- 2026-12-25 16:53 pm: dispatched after batch 265 (main 6c6a8c9d7).

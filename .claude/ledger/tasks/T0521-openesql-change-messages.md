@@ -5,9 +5,11 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 0
-progress: 0
-state: running
+actual_min: 11
+progress: 100
+state: review
+commits: [0d1ee020d]
+finished: 2026-12-25 16:33
 worktree: ../koopa-rs-t0529-openesql-describe
 branch: t0529-openesql-describe
 depends: T0509
@@ -24,12 +26,17 @@ From the T0509 review (tasks/T0509-openesql-dirty-flag-fixes.md, 2026-12-25 13:5
 Done: code checklist of the ledger README; docs en/zh/ja.
 
 ## Time
+- 2026-12-25 16:22 → 16:33 procobol-engineer (11 min)
 
 ## Log
 
 - 2026-12-25 pm: created from T0509 review.
+- 2026-12-25 16:23 procobol-engineer: started; reading to_odbc.rs, openesql.md.
+
+- 2026-12-25 16:33 procobol-engineer: PG FOR UPDATE: Changes::WroteOrLocked (txid assigned, only queries ran), message "wrote or locked rows"; mysql DDL: commits_implicitly (AS_WRITTEN DDL but CREATE/DROP TEMPORARY), refused before the driver when the connection has pending statements, Odbc::committed() after success, TEMPORARY leaves state; written, EXECUTE IMMEDIATE and EXECUTE paths. Test definitions_commit_with_mysql_through_odbc_usq055 (kind=mysql on the test PostgreSQL), what_a_run_changed extended with FOR UPDATE. HRDBRHESQL17 in USQ059 comment.
+- 2026-12-25 16:33 procobol-engineer: EC2: cargo check --workspace --tests 0 warnings; tools/odbc-test.sh description 11/11, interp 21/21 (none skipped); java not_yet_are_tests 1/1. Commit 0d1ee020d. progress 100 (3/3 brief items).
 
 ## Result
-
+Commit 0d1ee020d on t0529-openesql-describe. (1) Changes::WroteOrLocked: a PostgreSQL transaction with an id where only queries ran is reported as "statements ... which wrote or locked rows ... (SELECT ... FOR UPDATE)" in USQ055/USQ058 messages; unit uncommitted_of_the_connections_odbc_usq055, what_a_run_changed_through_odbc_usq055 (function write and FOR UPDATE, default + unguaranteed). (2) kind=mysql: a definition (AS_WRITTEN DDL except CREATE/DROP TEMPORARY) leaves nothing open (Odbc::committed); one after pending statements is refused before the driver (written, EXECUTE IMMEDIATE, EXECUTE), citing MySQL 8.4 RM 15.3.3; test definitions_commit_with_mysql_through_odbc_usq055. (3) HRDBRHESQL17 named. Docs en/zh/ja: using/input/openesql.md, evidence/sql.md. No compatibility change (mysql stays ◐). Java: new test in NOT_YET (T0514). Shared code: Odbc trait +committed() (driver.rs only impl), Changes +WroteOrLocked.
 ## Notes for others
 - 2026-12-25 16:21 pm: dispatched with T0529 (same to_odbc.rs), same agent and branch, first.
