@@ -76,6 +76,19 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](../using/input/procobol-opti
 - **Columns 73 to 80 with FORMAT=ANSI, 2026-12-22.** Only 8.0.5 speaks of them: "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Programmer's Guide 8.0.5, 3-2). The guides 8.1.5, 9.2, 10.2, 11.2, 12.2, 19, 23 and 26 only give area B, columns 12 to 72 (10.2, 2-8; 26, GUID-776F3ADD), and are silent on columns 73 to 80. Cobaltite follows 8.0.5 and ignores them without a remark.
 - **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column IRECLEN.
 
+<a id="procobol-var-length-field-byte-order"></a>
+
+## Pro\*COBOL: the byte order of the length fields of EXEC SQL VAR (T0445, 2026-12-25)
+
+Searched for [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol). The length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order of the machine; whether the precompiler converts a COMP item which holds it is not told (the point USQ053).
+
+- **Local manuals, `reference/oracle/`, searched for "Little Endian", "byte-swapped", MAKESYN, COMP-5 and "length field".**
+  - Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C): "MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)". F.1.1 and F.1.3 (GUID-68A666E6, GUID-33EAECC5) build the programs with `MAKESYN "COMP-5" = "COMP"`. The guides 23 and 26 have the same; so does the Getting Started for Windows 10.2 (2-2, 2-3). The Programmer's Guide 10.2 has no such appendix.
+  - 19c, 4.1.2.11 (GUID-98DB158D), 4.1.2.12 (GUID-E2CC1BD7), 4.1.2.19 (GUID-967EC0BE), 4.1.2.22 (GUID-2B8C56B9) and VAR (4-38, 4-39): a length field of 2 or 4 bytes, which the length of VAR does not include; the example of a LONG VARCHAR group with `05 UC-LEN PIC S9(9) COMP`. None gives the byte order of the length field.
+  - 19c, 4.1.2.8 INTEGER (GUID-282854D2): "The order of the bytes in a word is platform-dependent."
+  - Getting Started for Windows 10.2, 2-2: with `COMP-5=yes` "All COMP data items (if they are potential host variables) are converted to COMP-5"; which items those are was searched before without an answer ([above](#procobol-comp5-format)).
+- **What none of them says:** whether the precompiler converts a COMP item which is the length field of a host variable of VAR.
+
 <a id="openesql-odbc"></a>
 
 ## Micro Focus: OpenESQL through ODBC

@@ -248,5 +248,12 @@ values = ["compiler-tab-stops"]
 value = "compiler-tab-stops"
 why = "the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4), and the tab stops of Micro Focus are those of SOURCETABSTOP, every 8 columns by default (HRCDRHCDIRCE); for the dialect MF only"
 
+[USQ053]
+name = "unspecified.sql.var-length-field-big-endian"
+class = "unknown"
+scope = "SQL"
+what = "the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5"
+searched = "Pro*COBOL Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C), 23 and 26 (Oracle libraries expect binary numbers in Little Endian format); Getting Started for Windows 10.2, 2-2 (COMP-5=yes converts COMP items if they are potential host variables, which no page explains); 10.2 and 26, the note before Table 14-2 (COMP5 is left to the platform manuals); docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

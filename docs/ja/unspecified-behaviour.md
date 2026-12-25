@@ -389,6 +389,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ053` | `unspecified.sql.var-length-field-big-endian` | unknown | SQL | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -471,7 +472,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持ちません。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -516,6 +517,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - Java：`cobaltite java` も同じように行を読むため、同じプログラムを拒否または受け付け、同じ警告を出します。Java のランタイムがタブに出会うことはありません。
 - テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8"、"4" と NOSOURCETABSTOP、プロジェクト、`java`、`format`）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
+
+`USQ053`：リトルエンディアンの規則で、EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にあるもの。SQLLIB は長さフィールドをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを説明したマニュアルはありません（Getting Started for Windows 10.2、2-2）。どのレベルでも、プログラムの実行前に拒否します。
+
+- `measured`：プリコンパイラには測ってよい情報源がありません（scope `SQL`）。`unguaranteed`：値は記録されていません。
+- COMP-5、または付録 F がプログラムをビルドするのと同じ `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6）で、その項目はリトルエンディアンになり、プログラムは動きます（[sql.md](using/input/sql.md)）。
+- テスト：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：既定レベル、`unguaranteed`、`measured`。BINARY、COMP-4、長さフィールドの一部だけの項目）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
 

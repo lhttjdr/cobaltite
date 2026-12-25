@@ -389,6 +389,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ053` | `unspecified.sql.var-length-field-big-endian` | unknown | SQL | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -471,7 +472,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -516,6 +517,13 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - Java：`cobaltite java` 以同样方式读行，因此拒绝或接受相同的程序，给出同样的警告；Java 运行时不会遇到制表符。
 - 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
+
+`USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中。SQLLIB 按机器的字节序读长度字段（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明预编译器是否把这样的项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
+
+- `measured`：预编译器没有可实测的来源（scope `SQL`）。`unguaranteed`：没有登记值。
+- 用 COMP-5，或像附录 F 构建程序那样用 `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6），该项就是小端，程序可以运行（[sql.md](using/input/sql.md)）。
+- 测试：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：默认级别、`unguaranteed` 和 `measured`；BINARY、COMP-4，以及只占长度字段一部分的项）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order)。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。
 

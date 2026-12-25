@@ -3391,6 +3391,121 @@ fn oracle_method_4_length_fields() {
     assert!(lowered_with(&method_4_buffers("COMP", "COMP", false), Some(OracleOptions::default())).is_ok());
 }
 
+/// A program with host variables of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW, whose length
+/// fields are `PIC X(n)` (VE, VR), a binary item of `usage` (VG, LV) and `PIC X(2)` (VX), set to the bytes of `order`
+/// (`"low"` or `"high"` byte first). For [`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`].
+fn var_length_fields(usage: &str, order: &str) -> String {
+    let n = |v: u8| if order == "low" { format!("{v:02X}00") } else { format!("00{v:02X}") };
+    let data = format!(
+        "01 VE PIC X(7). EXEC SQL VAR VE IS VARCHAR(5) END-EXEC.
+01 VR PIC X(6). EXEC SQL VAR VR IS VARRAW(4) END-EXEC.
+01 VG. 05 VG-LEN PIC S9(4) {usage}. 05 VG-ARR PIC X(5). EXEC SQL VAR VG IS VARCHAR(5) END-EXEC.
+01 LV. 05 LV-LEN PIC S9(9) {usage}. 05 LV-ARR PIC X(6). EXEC SQL VAR LV IS LONG VARCHAR(6) END-EXEC.
+01 LR. 05 LR-LEN PIC S9(9) {usage}. 05 LR-ARR PIC X(4). EXEC SQL VAR LR IS LONG VARRAW(4) END-EXEC.
+01 VX. 05 VX-LEN PIC X(2). 05 VX-ARR PIC X(5). EXEC SQL VAR VX IS VARCHAR(5) END-EXEC.
+01 SHOWN PIC -(4)9."
+    );
+    let procedure = format!(
+        "MOVE X\"{three}\" TO VE(1:2). MOVE \"ABCDE\" TO VE(3:5).
+MOVE X\"{two}0102ABFF\" TO VR.
+MOVE 2 TO VG-LEN. MOVE \"XYZ\" TO VG-ARR.
+MOVE 4 TO LV-LEN. MOVE \"LONGER\" TO LV-ARR.
+MOVE 1 TO LR-LEN. MOVE \"PQRS\" TO LR-ARR.
+MOVE X\"{one}\" TO VX-LEN. MOVE \"PQRST\" TO VX-ARR.
+EXEC SQL INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR, :VX) END-EXEC.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN.
+EXEC SQL SELECT A, B, C, D, E, F INTO :VE, :VR, :VG, :LV, :LR, :VX FROM T END-EXEC.
+IF VE(1:2) = X\"{four}\" DISPLAY \"VE \" VE(3:4) END-IF.
+IF VR(1:5) = X\"{three}D1D2D3\" DISPLAY \"VR\" END-IF.
+MOVE VG-LEN TO SHOWN. DISPLAY \"VG\" SHOWN \" [\" VG-ARR \"]\".
+MOVE LV-LEN TO SHOWN. DISPLAY \"LV\" SHOWN \" [\" LV-ARR \"]\".
+MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR(1:2) \"]\".
+IF VX-LEN = X\"{one}\" DISPLAY \"VX [\" VX-ARR \"]\" END-IF.",
+        one = n(1),
+        two = n(2),
+        three = n(3),
+        four = n(4)
+    );
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+}
+
+const VAR_LENGTH_FIELDS: &str = "[[sql]]\nstatement = 'INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR, :VX)'\n\
+    with = { VE = 'ABC', VR = { hex = '0102' }, VG = 'XY', LV = 'LONG', LR = 'P', VX = 'P' }\nsqlcode = 0\n\
+    [[sql]]\nstatement = 'SELECT A, B, C, D, E, F INTO ... FROM T'\nrows = [['WXYZ', { hex = 'D1D2D3' }, 'AB', 'ABCDE', 'AB', 'Q']]\n";
+
+/// Pro*COBOL: the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order
+/// of the bytes of the machine, as SQLLIB reads and writes it: "Oracle libraries expect binary numbers to be stored in
+/// Little Endian format (machine format)" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C; 23 and 26 the
+/// same). A host variable of `PIC X(n)` holds it in its first 2 or 4 bytes (VAR, 4-39 of 19c); so does a group, whose
+/// first item is the length when it is a binary item of those bytes in that order (4.1.2.11, GUID-98DB158D; 4.1.2.19,
+/// GUID-967EC0BE; 4.1.2.12, GUID-E2CC1BD7; 4.1.2.22, GUID-2B8C56B9), as INTEGER, whose "order of the bytes in a word is
+/// platform-dependent" (4.1.2.8, GUID-282854D2). With the rules of IBM that is the high-order byte first and COMP, with
+/// those of Micro Focus the lowest first and COMP-5. Without a rule for the byte order the program is refused.
+#[test]
+fn var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c() {
+    let expected = "CODE    0\nVE WXYZ\nVR\nVG    2 [AB   ]\nLV    5 [ABCDE ]\nLR    2 [AB]\nVX [Q    ]\n";
+    let options = || Some(OracleOptions::default());
+    // IBM, big-endian.
+    let (out, result, _) = outcome_with(VAR_LENGTH_FIELDS, &var_length_fields("COMP", "high"), options());
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // Micro Focus, little-endian: the same values with the lowest byte first.
+    let (out, result, _) = with_micro_focus(&|| outcome_with(VAR_LENGTH_FIELDS, &var_length_fields("COMP-5", "low"), options()));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // There the high-order byte first is another length: X"0003" is 768, more than VE holds.
+    let (_, result, _) = with_micro_focus(&|| outcome_with(VAR_LENGTH_FIELDS, &var_length_fields("COMP-5", "high"), options()));
+    assert!(result.as_ref().is_err_and(|e| e.contains("the length field of VE is 768, which is not from 0 to 5")), "{result:?}");
+    // Without a rule for the byte order nothing is executed.
+    NO_BYTE_ORDER.with(|n| n.set(true));
+    let errors = lowered_with(&var_length_fields("COMP", "high"), options()).map(|_| ()).unwrap_err();
+    NO_BYTE_ORDER.with(|n| n.set(false));
+    assert!(errors.iter().any(|e| e.contains("there is no rule for run.byte-order")), "{errors:?}");
+}
+
+/// Pro*COBOL with little-endian rules: the length field of EXEC SQL VAR ... IS VARCHAR and the like in a binary item
+/// which is big-endian there (COMP, BINARY and COMP-4 of Micro Focus, which "stores binary numbers in Big Endian
+/// format", Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C) is the point USQ053: SQLLIB reads it in the order
+/// of the machine, unless the precompiler made the item COMP-5, as COMP-5=yes does with "all COMP data items (if they
+/// are potential host variables)" (Getting Started for Windows 10.2, 2-2), which no manual explains. It is refused at
+/// every level, before anything runs, also where the item is only part of the length field; COMP-5, or MAKESYN
+/// "COMP-5" = "COMP" as Appendix F builds the programs (19c, F.1.1, GUID-68A666E6), make it little-endian. With the
+/// rules of IBM COMP is what SQLLIB reads.
+#[test]
+fn var_length_field_big_endian_usq053_guid_5ebbe48c() {
+    let refused = |source: &str, level: Option<&str>| -> Vec<String> {
+        let lowered = || with_micro_focus_lowered(source);
+        match level {
+            Some(level) => with_unspecified(level, lowered),
+            None => lowered(),
+        }
+    };
+    let source = var_length_fields("COMP", "low");
+    for level in [None, Some("unguaranteed"), Some("measured")] {
+        let errors = refused(&source, level);
+        let place = "as its length field of 2 bytes is in VG-LEN, a binary item of 2 bytes which is big-endian here";
+        assert!(errors.iter().any(|e| e.contains(place) && e.contains("GUID-5EBBE48C") && e.contains("Getting Started for Windows 10.2, 2-2")), "{errors:?}");
+        assert!(errors.iter().any(|e| e.contains(&unspecified_text("USQ053", level)) && e.ends_with("no level accepts it)")), "{level:?}: {errors:?}");
+        assert!(errors.iter().any(|e| e.contains("LV-LEN, a binary item of 4 bytes")), "{errors:?}");
+    }
+    // BINARY and COMP-4 too, and an item which is only part of the length field.
+    for usage in ["BINARY", "COMP-4"] {
+        let errors = refused(&var_length_fields(usage, "low"), None);
+        assert!(errors.iter().any(|e| e.contains("VG-LEN, a binary item of 2 bytes") && e.contains("(USQ053 ")), "{usage}: {errors:?}");
+    }
+    let part = var_length_fields("COMP-5", "low").replace("05 VX-LEN PIC X(2). 05 VX-ARR PIC X(5).", "05 VX-LEN PIC S9(2) COMP. 05 VX-ARR PIC X(6).");
+    let errors = refused(&part, None);
+    assert!(errors.iter().any(|e| e.contains("its length field of 2 bytes is in VX-LEN, a binary item of 1 byte which") && e.contains("(USQ053 ")), "{errors:?}");
+    // With the rules of IBM the same program runs.
+    assert!(lowered_with(&source, Some(OracleOptions::default())).is_ok());
+}
+
+/// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.
+fn with_micro_focus_lowered(source: &str) -> Vec<String> {
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = lowered_with(source, Some(OracleOptions::default())).map(|_| ()).unwrap_err();
+    MICRO_FOCUS.with(|m| m.set(false));
+    errors
+}
+
 /// Oracle dynamic SQL Method 4: a buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table
 /// 11-2 on 11-12), "the length of COMP-1 numbers on your system" (10.2, 11-14): hexadecimal with
 /// the rules of IBM, binary with those of Micro Focus.

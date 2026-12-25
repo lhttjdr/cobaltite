@@ -389,6 +389,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ053` | `unspecified.sql.var-length-field-big-endian` | unknown | SQL | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -471,7 +472,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below).
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -516,6 +517,13 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Java: `cobaltite java` reads the lines alike, so it refuses or accepts the same programs, with the same warning; the Java runtime meets no tab.
 - Tests: `tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4` (crates/cobaltite-rules), `pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4` (apps/cobaltite-cli/tests/input.rs: both levels, measured, the stops "8" and "4" and NOSOURCETABSTOP, a project, `java`, `format`).
 - The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
+
+`USQ053`: with little-endian rules, the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW which is, or is in, a COMP, BINARY or COMP-4 item, which is big-endian there. SQLLIB reads the length field in the order of the machine (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C); no manual explains whether the precompiler makes such an item COMP-5, as `COMP-5=yes` does with "all COMP data items (if they are potential host variables)" (Getting Started for Windows 10.2, 2-2). It is refused at every level, before the program runs.
+
+- `measured`: no source may be measured for the precompiler (scope `SQL`). `unguaranteed`: no value is recorded.
+- COMP-5, or `MAKESYN "COMP-5" = "COMP"` as Appendix F builds the programs (GUID-68A666E6), make the item little-endian, and the program runs ([sql.md](using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
+- Tests: `var_length_field_big_endian_usq053_guid_5ebbe48c` (crates/cobaltite-interp/tests/sql/cases.rs: the default level, `unguaranteed` and `measured`; BINARY, COMP-4, and an item which is only part of the length field).
+- The search is in [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 

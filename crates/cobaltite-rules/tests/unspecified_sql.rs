@@ -24,18 +24,20 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 28);
+    assert_eq!(codes.len(), 29);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 19);
-    assert_eq!(of("SQL").last(), Some(&"USQ052"));
+    assert_eq!(of("SQL").len(), 20);
+    assert_eq!(of("SQL").last(), Some(&"USQ053"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     for p in sql_points() {
-        // Each names its search record in docs/evidence/sql.md; USQ052 has its own section there.
+        // Each names its search record in docs/evidence/sql.md; USQ052 and USQ053 have their own sections there.
         let record = if p.code == "USQ052" {
             "docs/evidence/sql.md, procobol-tab-in-sql-text"
+        } else if p.code == "USQ053" {
+            "docs/evidence/sql.md, procobol-var-length-field-byte-order"
         } else {
             "docs/evidence/sql.md, points of EXEC SQL"
         };

@@ -80,6 +80,19 @@
 - **FORMAT=ANSI での 73 から 80 桁目、2026-12-22。** 触れているのは 8.0.5 だけです：「You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)」（Programmer's Guide 8.0.5、3-2）。8.1.5、9.2、10.2、11.2、12.2、19、23、26 のガイドは B 領域が 12 から 72 桁目であること（10.2、2-8；26、GUID-776F3ADD）だけを述べ、73 から 80 桁目には触れません。Cobaltite は 8.0.5 に従い、注意を出さずに無視します。
 - **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、IRECLEN 桁より後のテキストがどうなるか。
 
+<a id="procobol-var-length-field-byte-order"></a>
+
+## Pro\*COBOL：EXEC SQL VAR の長さフィールドのバイト順（T0445、2026-12-25）
+
+[sql.md](../using/input/sql.md) のために検索しました。VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドはマシンのバイト順です。それを持つ COMP の項目をプリコンパイラが変換するかどうかは書かれていません（点 USQ053）。
+
+- **ローカルのマニュアル `reference/oracle/` で "Little Endian"、"byte-swapped"、MAKESYN、COMP-5、"length field" を検索。**
+  - Programmer's Guide 19c、F.1.2（GUID-5EBBE48C）："MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"。F.1.1 と F.1.3（GUID-68A666E6、GUID-33EAECC5）は `MAKESYN "COMP-5" = "COMP"` でプログラムをビルドします。23 と 26 のガイドも同じで、Getting Started for Windows 10.2（2-2、2-3）も同じです。Programmer's Guide 10.2 にはこの付録がありません。
+  - 19c、4.1.2.11（GUID-98DB158D）、4.1.2.12（GUID-E2CC1BD7）、4.1.2.19（GUID-967EC0BE）、4.1.2.22（GUID-2B8C56B9）と VAR（4-38、4-39）：2 または 4 バイトの長さフィールドで、VAR の長さはそれを含みません。LONG VARCHAR のグループの例は `05 UC-LEN PIC S9(9) COMP` です。長さフィールドのバイト順を示したものはありません。
+  - 19c、4.1.2.8 INTEGER（GUID-282854D2）："The order of the bytes in a word is platform-dependent."
+  - Getting Started for Windows 10.2、2-2：`COMP-5=yes` では "All COMP data items (if they are potential host variables) are converted to COMP-5"。それがどの項目かは以前に検索しましたが答えはありません（[上記](#procobol-comp5-format)）。
+- **どれにも書かれていないこと：** VAR のホスト変数の長さフィールドである COMP の項目をプリコンパイラが変換するかどうか。
+
 <a id="openesql-odbc"></a>
 
 ## Micro Focus：ODBC を通した OpenESQL

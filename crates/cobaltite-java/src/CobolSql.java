@@ -678,7 +678,7 @@ final class CobolSql {
         Long precision;
         Long scale;
         Long convBuffer;
-        /** `little_prefix`: the length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW has its lowest byte first (only the buffers of Method 4 on a little-endian machine). */
+        /** `little_prefix`: the length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW has its lowest byte first, on a little-endian machine (EXEC SQL VAR and the buffers of Method 4; Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C). */
         boolean littlePrefix;
     }
 

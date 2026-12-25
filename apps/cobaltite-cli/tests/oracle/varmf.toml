@@ -1,0 +1,38 @@
+format = 1
+# What Oracle Database Free gave to varmf.cbl, as answers: it does the same with them. `with`
+# holds what the length fields let through.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_VARMF VALUES (1, :VE, :VR)"
+with = { VE = "ABC", VR = { hex = "0102" } }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_VARMF (ID, V) VALUES (2, :VG)"
+with = { VG = "XY" }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_VARMF (ID, V) VALUES (3, :LV)"
+with = { LV = "LONG" }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT V, RAWTOHEX(R) INTO :VE, :HX FROM CBL_VARMF WHERE ID = 1"
+rows = [["ABC", "0102"]]
+
+[[sql]]
+statement = "SELECT V INTO :VE FROM CBL_VARMF WHERE ID = 3"
+rows = [["LONG"]]
+
+[[sql]]
+statement = "SELECT V INTO :VG FROM CBL_VARMF WHERE ID = 1"
+rows = [["ABC"]]
+
+[[sql]]
+statement = "SELECT V INTO :LV FROM CBL_VARMF WHERE ID = 2"
+rows = [["XY"]]

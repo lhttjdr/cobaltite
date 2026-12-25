@@ -212,12 +212,11 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
         crates/cobaltite-plsql/src/parser.rs; case "the alternative quoting mechanism" of tests/cases/blocks.toml) (T0475).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
-41. The byte order of the length fields of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW with
-    little-endian rules (Micro Focus) (T0445). They are read high-order byte first, as `PIC S9(4) COMP` (4-21), while the
-    buffers of Method 4 use the order of the machine ([input.md](using/input/README.md), "More of Method 4").
-    No page says whether `COMP-5=yes` converts a length field which the program declares itself ("potential host
-    variables", Getting Started for Windows 10.2, 2-2). Search the platform manuals further; then read them in the
-    order of the machine or refuse COMP there, with a test.
+41. The length field of the DATA of ANSI dynamic SQL whose TYPE is VARCHAR (9), VARRAW (15), LONG VARCHAR (94) or
+    LONG VARRAW (95), from a `PIC X(n)` host variable, is still read high-order byte first, while EXEC SQL VAR and
+    Method 4 have it in the order of the machine, as SQLLIB reads it (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C;
+    [sql.md](using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)). The order has to reach `ansi_typed` of
+    cobaltite-description and `ansiTyped` of CobolSql.java at run time (T0445).
 44. The PL/SQL interpreter counts the bytes of a CHAR (and VARCHAR2) in AL32UTF8. With NLS_LANG and the database of
     `connect` in one other set (JA16SJIS for both, the production setup), a block which may give a CHARF host
     variable or table element a value is refused at every level, as the interpreter cannot give it the CHAR of the

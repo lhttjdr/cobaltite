@@ -1038,9 +1038,8 @@ fn decimal_at_scale(n: Decimal, scale: i32) -> Option<Decimal> {
 }
 
 /// The signed number in the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, in
-/// the order of the bytes of `PIC S9(4) COMP`: the high-order byte first (G 4-21), or the
-/// lowest first if `little` (the buffers of Method 4 on a little-endian machine, see
-/// `External::little_prefix`).
+/// the order of the bytes of the machine: the high-order byte first, or the lowest first if
+/// `little`, on a little-endian machine (see `External::little_prefix`).
 fn signed_prefix(bytes: &[u8], little: bool) -> i64 {
     let mut n = 0i64;
     let mut take = |b: u8| n = (n << 8) | i64::from(b);

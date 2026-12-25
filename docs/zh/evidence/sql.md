@@ -80,6 +80,19 @@
 - **FORMAT=ANSI 时的第 73 到 80 列，2026-12-22。** 只有 8.0.5 提到它们：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）。8.1.5、9.2、10.2、11.2、12.2、19、23 和 26 的指南只给出 B 区为第 12 到 72 列（10.2，2-8；26，GUID-776F3ADD），对第 73 到 80 列没有说明。Cobaltite 按 8.0.5 忽略这些列，不给出提示。
 - **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及第 IRECLEN 列之后的文本会怎样。
 
+<a id="procobol-var-length-field-byte-order"></a>
+
+## Pro\*COBOL：EXEC SQL VAR 长度字段的字节序（T0445，2026-12-25）
+
+为 [sql.md](../using/input/sql.md) 检索。VARCHAR、VARRAW、LONG VARCHAR 和 LONG VARRAW 的长度字段按机器的字节序；预编译器是否转换存放它的 COMP 项，没有说明（点 USQ053）。
+
+- **本地手册 `reference/oracle/`，检索 "Little Endian"、"byte-swapped"、MAKESYN、COMP-5 和 "length field"。**
+  - Programmer's Guide 19c，F.1.2（GUID-5EBBE48C）："MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"。F.1.1 和 F.1.3（GUID-68A666E6、GUID-33EAECC5）用 `MAKESYN "COMP-5" = "COMP"` 构建程序。23 和 26 的指南相同；Getting Started for Windows 10.2（2-2、2-3）也一样。Programmer's Guide 10.2 没有这个附录。
+  - 19c，4.1.2.11（GUID-98DB158D）、4.1.2.12（GUID-E2CC1BD7）、4.1.2.19（GUID-967EC0BE）、4.1.2.22（GUID-2B8C56B9）和 VAR（4-38、4-39）：2 或 4 字节的长度字段，VAR 的长度不包括它；LONG VARCHAR 组的例子用 `05 UC-LEN PIC S9(9) COMP`。都没有给出长度字段的字节序。
+  - 19c，4.1.2.8 INTEGER（GUID-282854D2）："The order of the bytes in a word is platform-dependent."
+  - Getting Started for Windows 10.2，2-2：`COMP-5=yes` 时 "All COMP data items (if they are potential host variables) are converted to COMP-5"；哪些项算这种项，以前已检索过，没有答案（[上文](#procobol-comp5-format)）。
+- **都没有说明的：** 预编译器是否转换作为 VAR 宿主变量长度字段的 COMP 项。
+
 <a id="openesql-odbc"></a>
 
 ## Micro Focus：通过 ODBC 的 OpenESQL

@@ -142,7 +142,7 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 `EXEC SQL VAR` はホスト変数に Pro*COBOL の外部データ型を指定し（G 4-34 から 4-36、E-66）、送るときと受け取るときの変換を変えます。`PIC N` または `PIC G` のホスト変数には VAR を付けられません。
 
 - `CHARF` は末尾の空白を残し、`VARCHAR2` はそれを取り除き、`STRING` と `CHARZ` は LOW-VALUE で終わり、`RAW` はバイトをそのまま送ります。
-- `VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` はデータの前に長さフィールドを持ちます（グループの最初の項目がそれを持てます）。
+- `VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` はデータの前に長さフィールドを持ちます（グループの最初の項目がそれを持てます）。マシンのバイト順です（後述）。
 - `DECIMAL` と `DISPLAY` の位取りは値を丸めます。
 - ANSI 動的 SQL は `TYPE` と `LENGTH` が未設定のとき VAR の型コードと長さを使います。
 - `NUMBER` と `VARNUM` は Oracle の数値の内部形式（指数バイトと最大 20 個の 100 進の桁、G 8.0.5 4-13、10.2 の 4-38 Table 4-13）を持ち、記述の数値をそこに入れます。設定するのは数値のバイトだけで、VARNUM ではその前に長さバイトを置き、残りはそのままです。入力では NUMBER はホスト変数の全バイトを、VARNUM は長さバイトが示す数のバイトを取ります。
@@ -150,6 +150,14 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - `{ hex = ... }` はそのバイトをどれにもそのまま入れます。
 - `ROWID` は記述とホスト変数のバイトをそのままにします：マニュアルはその内容について「何も仮定できない」（10.2、4-7）とし、サイズはシステムによるとしています（8.0.5、4-14）。
 - 文字集合間の変換がないため `CONVBUFSZ` は何もしません。
+
+`VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` の長さフィールドは、規則が示すマシンのバイト順（`run.byte-order`）で読み書きします。その規則がなければプログラムを拒否します。
+
+- "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C。23 と 26 も同じ。Getting Started for Windows 10.2、2-2）。
+- `PIC X(n)` のホスト変数は先頭の 2 または 4 バイトにそれを持ちます。グループは、最初の項目がそのバイト数でマシンのバイト順の 2 進項目なら、そこに持ちます：IBM の規則では COMP、Micro Focus の規則では COMP-5、または `MAKESYN "COMP-5" = "COMP"` のもとでの COMP です（付録 F はこれでプログラムをビルドします、GUID-68A666E6）。ほかのグループは、SQLLIB と同じくそのバイトとして扱います。
+- リトルエンディアンの規則で、長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にある場合は点 `USQ053` で、どのレベルでもプログラムの実行前に拒否します。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを述べたマニュアルはありません（Getting Started for Windows 10.2、2-2）。
+- テスト：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` と `var_length_field_big_endian_usq053_guid_5ebbe48c`（sql/cases.rs。Java のランタイムも実行します）、データベースありでは `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
+- 未対応：ANSI 動的 SQL で TYPE が 9、15、94、95 の DATA は、長さフィールドがまだ上位バイトが先です（[todo](../../../todo.md)、Pro\*COBOL の 41 項目）。
 
 `EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。
 
@@ -364,7 +372,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 外部データ型ごとのバッファ：
 
-- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94)、LONG VARRAW (95) のバッファは、EXEC SQL VAR が与えるのと同じ形式で（11-12 の Table 11-2 はそのために第 4 章を参照しています）、VARCHAR などの長さフィールドはバッファの中にあります。リトルエンディアンの規則ではこの長さフィールドは EXEC SQL VAR と違ってマシンのバイト順です（後述）。そのため、型を変換しない NUMBER の列は Oracle の内部形式で取り出されます（11-14）。
+- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94)、LONG VARRAW (95) のバッファは、EXEC SQL VAR が与えるのと同じ形式で（11-12 の Table 11-2 はそのために第 4 章を参照しています）、VARCHAR などの長さフィールドはバッファの中にあります。この長さフィールドは EXEC SQL VAR と同じくマシンのバイト順です（後述）。そのため、型を変換しない NUMBER の列は Oracle の内部形式で取り出されます（11-14）。
 - DECIMAL (7) には変換書式文字列が必要です：SELDFMT または BNDDFMT のアドレスに `PP.+SS` または `PP.-SS` を置き、その長さを SELDFMTL または BNDDFMTL に入れると、精度と位取りが決まります（11-7、11-8）。マニュアルは書式文字列をパック 10 進数だけに使えるとしているので、読むのは DECIMAL のときだけで、負の位取りは拒否されます。
 - 拒否するもの：STRING (5) と CHARZ (97) は Table 11-2 が EXEC SQL VAR 専用としているため、UNSIGNED (68) は同表がサポートしないとしているため、DISPLAY (91) は SQLDA に位取りがないため拒否されます。
 
@@ -388,7 +396,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
   - `COMP-5=yes` ではプリコンパイラが生成する項目は COMP-5 になり、`COMP-5=no` では "precompiled files generally do not run on Intel platforms" です（Getting Started for Windows 10.2、2-2）。したがって SQLLIB は長さフィールドをマシンのバイト順で読みます。
   - そのため Micro Focus の規則では長さフィールドは COMP-5 でなければなりません。`CALL "SQLADR"` のバッファが 2 または 4 バイトの COMP、BINARY、COMP-4 の項目で始まる集団項目なら、値にかかわらずプログラムの実行前に拒否します。バイトを入れ替えて読むと 256 は 1 になり、`COMP-5=no` でどうなるかはマニュアルにありません。
   - ここでは COMP5 オプションを拒否するため（「COMP5 と FORMAT」を参照）`PIC X(n) VARYING` の -LEN は COMP になり、これらの規則では `CALL "SQLADR"` に渡した VARYING 項目も同じく拒否します。
-  - EXEC SQL VAR は上位バイトが先のままです。プログラム自身が宣言した長さフィールドを `COMP-5=yes` が変換するかどうか（"potential host variables"）を述べたページはありません。
+  - EXEC SQL VAR の長さフィールドも同じ順です。リトルエンディアンの規則での COMP の長さフィールドは点 `USQ053` です（「Pro*COBOL の EXEC SQL VAR と ARRAYLEN」を参照）。
 - FLOAT (4) のバッファはプログラムの COMP-1 または COMP-2 です（Table 11-2、11-12）。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点です（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2、11-14）。
   - 2026-12-22 より前は、どの規則でも 2 進浮動小数点として読んでいました。

@@ -1647,7 +1647,7 @@ impl Lowerer<'_> {
         if self.item_is_national(&target) {
             return error(&node, format!("not supported: VAR of {}, which is NCHAR (Pro*COBOL Programmer's Guide 10.2, 4-34)", text_of(&name)));
         }
-        let Some(external) = self.external_of_var(s)? else { return Ok(()) };
+        let Some(mut external) = self.external_of_var(s)? else { return Ok(()) };
         if let Some(prefix) = external.kind.varying() {
             let (_, l) = self.around(target.program).expect("it is this one or around it");
             if let Some(size) = l.program.items[id].layout.map(|l| l.size) {
@@ -1656,8 +1656,54 @@ impl Lowerer<'_> {
                     return error(&node, format!("not supported: VAR of {}, which has {size} bytes, as {} needs at least {least} (Pro*COBOL Programmer's Guide 10.2, 4-34)", text_of(&name), external.kind.name()));
                 }
             }
+            // "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"
+            // (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C): SQLLIB reads and writes the length field
+            // in the order of the bytes of the machine.
+            self.needs("run.byte-order", &node)?;
+            if self.rules.is_little_endian {
+                self.var_length_field(&node, l, id, prefix as u64, &text_of(s))?;
+            }
+            external.little_prefix = self.rules.is_little_endian;
         }
         self.sql_vars.insert((target.program, id), external);
+        Ok(())
+    }
+
+    /// EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW with little-endian rules, whose length
+    /// field (the first `prefix` bytes of the host variable) is, or is in, a binary item which is big-endian here
+    /// (COMP, BINARY and COMP-4 of Micro Focus, which "stores binary numbers in Big Endian format"): SQLLIB reads
+    /// it in the order of the machine (19c, F.1.2, GUID-5EBBE48C), unless the precompiler made the item COMP-5,
+    /// as COMP-5=yes does with "all COMP data items (if they are potential host variables)" (Getting Started for
+    /// Windows 10.2, 2-2), which no manual explains. The point USQ053; COMP-5, or MAKESYN "COMP-5" = "COMP" as
+    /// Appendix F builds the programs (GUID-68A666E6, GUID-33EAECC5), make the item little-endian.
+    fn var_length_field(&self, node: &Rc<Tree>, l: &Lowerer, id: ItemId, prefix: u64, written: &str) -> Result<()> {
+        let items = &l.program.items;
+        let Some(base) = items[id].layout.map(|x| x.offset) else { return Ok(()) };
+        let mut todo = vec![id];
+        while let Some(i) = todo.pop() {
+            if items[i].is_group() {
+                todo.extend(items[i].children.iter().rev().copied());
+                continue;
+            }
+            let Some(at) = items[i].layout else { continue };
+            if at.offset >= base + prefix {
+                continue;
+            }
+            let Ok(Kind::Number(n)) = l.kind_of(i) else { continue };
+            if cobaltite_runtime::is_little(&n) != Some(false) {
+                continue;
+            }
+            let place = format!(
+                "not supported: {written}, as its length field of {prefix} bytes is in {}, a binary item of {} which is big-endian here, while \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), and no manual tells whether the precompiler makes it COMP-5, as COMP-5=yes does with \"all COMP data items (if they are potential host variables)\" (Pro*COBOL Getting Started for Windows 10.2, 2-2); COMP-5, or MAKESYN \"COMP-5\" = \"COMP\" as Appendix F builds the programs (GUID-68A666E6), make it little-endian",
+                items[i].name.as_deref().unwrap_or("FILLER"),
+                if at.size == 1 { "1 byte".to_string() } else { format!("{} bytes", at.size) }
+            );
+            return match self.decide("USQ053", &place) {
+                Err(text) => error(node, text),
+                // USQ053 has no value, so no level accepts it: only a value added to the registry without code here.
+                Ok(value) => error(node, format!("{place} (USQ053: the value {value} cannot be taken here, which is a defect of Cobaltite)")),
+            };
+        }
         Ok(())
     }
 
@@ -1770,6 +1816,7 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: {}, as the length of FLOAT has to be 4 or 8 (Pro*COBOL Programmer's Guide 10.2, Table 4-12 on 4-36)", text_of(s)));
             }
         }
+        // The order of the bytes of the length field is set by `declare_var`.
         Ok(Some(VarType { kind, length, precision, scale, conv_buffer, little_prefix: false }))
     }
 
@@ -2385,9 +2432,10 @@ impl Lowerer<'_> {
         out.into_iter().enumerate().map(one).collect()
     }
 
-    /// A group which EXEC SQL VAR makes a VARCHAR or VARRAW: the first item is the length
-    /// and the second the string (G 4-35).
-    fn varying_var(&self, name: &Rc<Tree>, item: Target, id: ItemId, is_table: bool) -> Result<Option<HostValue>> {
+    /// A group which EXEC SQL VAR makes a VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, whose first item is
+    /// the length field, a binary item of its `prefix` bytes in the order of the machine, as SQLLIB reads it (19c,
+    /// F.1.2, GUID-5EBBE48C), and the second the string (G 4-35). Any other group is taken as its bytes.
+    fn varying_var(&self, name: &Rc<Tree>, item: Target, id: ItemId, is_table: bool, prefix: usize) -> Result<Option<HostValue>> {
         let Some((_, l)) = self.around(item.program) else { return Ok(None) };
         let items = &l.program.items;
         let &[length, text] = &items[id].children[..] else { return Ok(None) };
@@ -2397,7 +2445,9 @@ impl Lowerer<'_> {
         let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
         let (length, text) = (place(length)?, place(text)?);
         match (&*length.kind, &*text.kind) {
-            (Kind::Number(n), Kind::Text) if n.scale == 0 => Ok(Some(HostValue::Varying { length, text })),
+            (Kind::Number(n), Kind::Text) if n.scale == 0 && length.size == prefix && cobaltite_runtime::is_little(n) == Some(self.rules.is_little_endian) => {
+                Ok(Some(HostValue::Varying { length, text }))
+            }
             _ => Ok(None),
         }
     }
@@ -2417,11 +2467,12 @@ impl Lowerer<'_> {
             let target = Target { definition: Definition::Item(i), ..target };
             if let Some(e) = self.external_for(target.program, i) {
                 if items[i].is_group() {
-                    if e.kind.varying().is_some() {
-                        if let Some(v) = self.varying_var(node, target, i, is_table)? {
+                    if let Some(prefix) = e.kind.varying() {
+                        if let Some(v) = self.varying_var(node, target, i, is_table, prefix)? {
                             return Ok(Some(v));
                         }
-                        return error(node, format!("not supported: {written}, as VAR gives it {}, which needs a length field and a text field", e.kind.name()));
+                        // Its bytes, with the length field in the order of the machine (`External::little_prefix`).
+                        return Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table))?)));
                     }
                     if let Some(v) = self.varchar(node, target, is_table)? {
                         return Ok(Some(v));
