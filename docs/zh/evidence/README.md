@@ -1073,3 +1073,60 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
   - Bing：`"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`：无关结果。
   - DuckDuckGo：图片验证，未通过。
   - Yahoo! JAPAN：`SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`：Db2 12 的日文 AP Guide 页面（同样文字）和 Oracle 的プリコンパイラ手册；没有能调和 Db2 两段文字的内容。
+
+<a id="versions-and-iso-t0015"></a>
+
+## ILE COBOL、ACUCOBOL-GT 和 NonStop 的第二个版本，日立的变更履历，ISO 文本（T0015、T0010、T0039，2026-12-25）
+
+用真实浏览器（Playwright MCP，无头 Chromium）和 curl 找到了 T0015 要的四种资料和两份公开发布的 ISO 文本。ISO/IEC 1989:2023 的正文，以及 2014 年正式发布的正文，在任何公开的地方都没有找到。文件列在 [reference/README.md](../../../reference/README.md)（标有 T0015 的行）。
+
+找到的：
+
+- ILE COBOL Language Reference V6R1，SC09-2539-06（2008）：`public.dhe.ibm.com/systems/power/docs/systemi/v6r1/en_US/sc092539.pdf`。同一处还有 V5R4 和 V5R3，V7R1 为 404。其附录 E（p. 637）把 `COMP-5` 和 `COMPUTATIONAL-5` 标为 “(3)”，即不支持；7.3 标为 “(1)”，即 IBM 扩展。7.3 的手册本身列出了 7.1、7.2 和 7.3 新增的内容（“What's New”，pp. 5-7）。
+- ACUCOBOL-GT extend 10.1.1 和 10.2.1 的发行说明：Wayback Machine 存有 `www.microfocus.com/documentation/extend-acucobol/1011/Extend_1011_Release_Notes.pdf`（2022-11-28）和 `…/1021/Extend_1021_Release_Notes.pdf`（2024-10-12）。线索是存档的 `acumanuals1021` 页面（2020-11-25），以前的搜索没有查过它。
+  - 10.1.1 的 “What's New”：只有 ECN-4483（OEM 数据，`TRANSLATE-TO-ANSI` 恢复）。其余是修正。
+  - 10.2.1 的 “What's New”：ECN-4540（RETURN-CODE 和 RETURN-UNSIGNED 按线程保存）、ECN-4560、ECN-4552、ECN-4577、ECN-SQL160 和 ECN-SQL161。ECN-4585 改变了树视图的一个消息。都不改变语法。
+  - docs.rocketsoftware.com 上 ACUCOBOL-GT 10.5.1 和 11.0 文档的附录 C 也有同样内容：“Changes Affecting Version 10.1.1” 和 “Changes Affecting Version 10.2.1”（map `_5rpVTQ1O1eamOr8WSvEng`，topic `vIg3UG1rCpBbNw1VsMAI1Q` 和 `bxIdkvQx5Nf4ynR657oQrw`）。那里 10.5.0、10.5.1 和 11.0 的发行说明只列各自的 ECN。
+- 日立 COBOL2002 的日文变更履历：itpfdoc.hitachi.co.jp 上的拡張仕様編也有 HTML 版，带 “変更内容” 和 “付録 各バージョンの変更内容”：
+  - 3021-3-605-60：`GD450003.HTM` 和 `GD450588.HTM`（付録D，3021-3-605 至 -50 的所有版次）；-50：`GD450003.HTM`；-40：`GD450002.HTM`。
+  - 3020-3-D45-Q0：`GD450003.HTM` 和 `GD450576.HTM`（付録C，A0 至 P0）；3020-3-D45-J0：`GD450003.HTM` 和 `GD450558.HTM`。
+  - 因此不需要 poppler-data。
+- HPE NonStop：“HP COBOL Manual for TNS/E Programs”，520347-006（2010 年 8 月），取自 Wayback Machine 中 `nonstoptools.com/manuals/ECobol.pdf` 的副本（2015-02-20；该网站本身返回 503）。另外 `support.hpe.com/hpesc/public/api/document/c02126620` 是 862332-001（2016 年 5 月），即我们已有手册的第一版；未保存。
+- ISO 1985 的内置函数：FIPS PUB 21-3 是 ANSI X3.23a-1989 “Intrinsic Function Module for COBOL” 的全文（`nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf`）。ISO 1989:1985/Amd 1:1992 采用了它。42 个函数是第 2.5 节（ACOS）至第 2.46 节（WHEN-COMPILED），表 1 在 pp. A-30 至 A-32。扫描件的文字层是 OCR。
+- ISO 2014：ISO/IEC FCD 1989（FCD 1.0，2010-07-13），SC22 以 N4561 公开发布（`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`，901 页）。它比 CD 1.2（2009）新。其 8.9 的保留字和 86 个函数（第 15 章）与 CD 1.2 相同。与 2001 年的 FCD 相比多了 11 个函数：COMBINED-DATETIME、FORMATTED-CURRENT-DATE、FORMATTED-DATE、FORMATTED-DATETIME、FORMATTED-TIME、INTEGER-OF-FORMATTED-DATE、LOCALE-TIME-FROM-SECONDS、SECONDS-FROM-FORMATTED-TIME、SECONDS-PAST-MIDNIGHT、TEST-FORMATTED-DATETIME 和 TRIM。
+- ISO 2023：只有新功能列表。COBOL コンソーシアム「2023年版COBOL国際規格の新機能の概要」（高木渉，SC22/WG4 召集人；2024-10-08，2025-05-16 更新）。它依照标准前言中的列表，但略去了内置函数和指令。其中提到 `B-XOR`、`B-SHIFT-L`、`B-SHIFT-R`、`B-SHIFT-LC`、`B-SHIFT-RC`、63 个字符的字、带秒数的 `CONTINUE`、`DELETE FILE`、`EC-I-O-WARNING`、`PERFORM … UNTIL EXIT`、行顺序文件、`SUPPRESS WHEN`、`COMMIT` 和 `ROLLBACK`、`USAGE … NO SIGN` 等。
+- JIS：ITSCJ 2021 年度的报告说，成为 JIS X 3002:2024 的 JIS 原案对应 ISO/IEC 1989:2014，JIS X 3002:2011 对应 2002。没有对应 2023 的 JIS。ISO 正在制定下一版 ISO/IEC DIS 1989（iso.org standard 87736）。
+
+搜索引擎（2026-12-25）：
+
+- Google：第一个查询就是 `/sorry/`（HTTP 429）；未绕过。
+- DuckDuckGo：`duckduckgo.com` 是图片验证，`html.duckduckgo.com` 是空页面；未通过。
+- Bing：每个 COBOL 查询的结果都与查询无关（Anna's Archive、问答页）；未使用。
+- Yahoo! JAPAN：可用。约 55 个英文、日文和中文查询，从其结果页以同源 fetch 执行。
+
+Yahoo! JAPAN 上的查询及结果：
+
+- `"ILE COBOL" "Language Reference" sc09-2539`：`ibm.com/docs/…/ssw_ibm_i_71/rzasb/sc092539.pdf`、`ibm.com/docs/it/ssw_ibm_i_75/pdf/sc092539.pdf`（从这里都是 403）和 `public.dhe.ibm.com/…/v6r1/en_US/sc092540.pdf`（Programmer's Guide，由此找到 LR）。
+- `ACUCOBOL-GT 10.1.1 release notes`、`"extend" "10.1.1" acucobol`、`"10.2.1" acucobol release notes`、`"Version 10.1.1" ACUCOBOL-GT`、`"extend 10.2.1" Micro Focus`、`ACUCOBOL-GT 10.2.1 リリースノート`、`ACUCOBOL-GT 10.2.1 发行说明`、`acumanuals1011`、`acumanuals1021`、`extend_1021.chm OR extend_1011.chm`：只有 `acumanuals1010` 和 `acuarchive` 页面以及 docs.rocketsoftware.com 上 9.2.5 和 10.5.x 的文档包；没有 10.1.1 或 10.2.1 本身。
+- `"COBOL85 for NonStop" manual`、`"NonStop COBOL" manual TNS/E 528615`、`"HP COBOL for NonStop Systems" Manual`、`HPE NonStop COBOL Manual TNS/E TNS/X pdf`、`"COBOL85 Manual" Tandem pdf`、`site:bitsavers.org tandem cobol`（无结果）、`site:support.hpe.com "NonStop COBOL Manual"`、`"NonStop COBOL" マニュアル`、`"COBOL85" Tandem NonStop 手册`、`"862332-002" OR "862332-001" COBOL`、`"Native COBOL" NonStop "Manual"`、`"COBOL Manual for TNS and TNS/R Programs"`、`"520347" COBOL Manual TNS/E`、`"HP COBOL Manual for TNS/E Programs"`：`nonstoptools.com/manuals/ECobol.pdf`、HPE docId `a00022741en_us`（我们已有）和 `c02126620`。没有 TNS 和 TNS/R 的手册。
+- `"ISO/IEC 1989:2023" draft pdf`、`"1989:202x" COBOL working draft`、`"ISO/IEC CD 1989" COBOL 2023`、`"ISO/IEC DIS 1989" COBOL`、`PL22.4 COBOL working draft 2020`、`"COBOL 2023" reserved words list`、`"ISO/IEC 1989:2023" "reserved words"`、`"ISO/IEC 1989:2023" new intrinsic functions`、`"COBOL 2023" "intrinsic function"`、`"ISO 2023" COBOL new functions gnucobol`、`COBOL 2023 標準 組込み関数 追加`、`COBOL 2023 国际标准 内部函数`、`COBOL 2023 新功能 保留字`、`"WG4" COBOL 2023 "foreword" new features list`、`"1989:2023" "B-XOR"`、`"ISO/IEC 1989:2023" 予約語`：iteh 样本（已有）、iso.org 页面、Wikipedia、COBOL コンソーシアム的文章、Qiita 和博客页面。没有 2023 的草案。
+- `"1989:2014" FDIS COBOL pdf`、`"1989:2014" "reserved words" draft "FCD"`、`"ISO/IEC 1989:2014" "intrinsic functions" list FORMATTED-DATETIME`、`INCITS "COBOL" "working draft" 2014 "WD 1.11" OR "WD 1.12"`、`site:open-std.org 1989 COBOL`、`"cobolstandard.info" 2023 OR 2019 OR 2020 draft`、`"PL22.4" COBOL documents`、`"ISO/IEC TR 24716" COBOL`：open-std.org 的 SC22 页面，由此找到 N4561；没有更晚的。
+- `JIS X 3002 COBOL 閲覧`、`JIS X 3002:2011 COBOL`、`JIS X 3002 COBOL 予約語 一覧`、`JIS X 3002:2024 予約語`：ITSCJ（原案的所有者）和 COBOL コンソーシアム的页面；kikakurui.com 和 jis.eomec.com 上的 JIS 文本副本不是所有者发布的，未打开。
+
+直接打开或探测的地方：
+
+- www.ibm.com：用 curl 访问 `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf`，用浏览器访问 `docs/en/i/7.5` 和 `…/ssw_ibm_i_75/pdf/sc092539.pdf`：全部 403（“IBM notice: The page you requested cannot be displayed”），连 2026-12-14 下载过的 7.3 也是。未绕过。
+- public.dhe.ibm.com `systems/power/docs/systemi/`：文件夹 v5r2、v5r3、v5r4、v6r1；`sc092539.pdf` 在 v5r3、v5r4、v6r1 下为 200，在 v7r1 下为 404。
+- docs.rocketsoftware.com：搜索 API（`/api/khub/clustered-search`）以及 map `_5rpVTQ1O1eamOr8WSvEng`（10.5.1）、`nB056o8QN_tlVXpGJ0JQxA`（11.0）、`XZsV4h7bA0F89o33e9VSfg`、`MA~LdmBdIIA1lRPg6XFJQQ`、`0jWKypVyvYO34jj8uIBTMw`（10.5.x 发行说明）的目录。主题的阅读页在无头模式下只显示 “Skip to main content”；正文取自 `/api/khub/maps/<map>/topics/<topic>/content`。
+- www.microfocus.com `documentation/extend-acucobol/acumanuals1010/`（浏览器）：重定向到 opentext.com。Wayback CDX：`acumanuals1021` 有 2020、2022、2024 年的；`acumanuals1011` 无；`1011/` 和 `1021/` 有 2023 至 2025 年的网页帮助页面。
+- itpfdoc.hitachi.co.jp：`manuals/3021/30213605{40,50,60}/` 和 `manuals/3020/30203D45{J0,Q0}/` 的 `GD450001.HTM` 至 `GD450003.HTM` 及附录页；`3021360570` 为 404。
+- nonstoptools.com `manuals/ECobol.pdf`：503。Wayback CDX：2015、2016、2022 年为 200（8.7 MB），2024 年（0.8 MB）。
+- open-std.org：`jtc1/sc22/wg4/`（2000 年的页面，指向 cobolstandard.info）；`jtc1/sc22/open/`（2,344 个文件，到约 N4600，2010 年；只有 N4561 是 COBOL，N4171 是 2005 年的 WG4 会议纪要）；`jtc1/sc22/docs/documents`。
+- Wayback CDX 中的 cobolstandard.info：`j4/files/` 有 931 个文件，最晚的是 2014 年的（`14-0002.doc`），还有 `std.zip`（CD 1.2，已有）；`wg4/open/` 有 2002 至 2004 年的文档和 `wd1-5.zip`，里面是 “STD 2005-07-07.pdf”，2005 年的工作草案，比 CD 1.2 旧；未保存。`isocobol.org`：无。
+- isotc.iso.org `livelink/livelink/open/jtc1sc22`（Wayback 2015）：只有文件夹列表，有 “WG 04 COBOL”，没有文档。
+- www.iso.org（`standard/74527.html`、`standard/87736.html`、OBP `obp/ui/en/#iso:std:iso-iec:1989:ed-3:v1:en`）和 webstore.ansi.org（`standards/iso/isoiec19892023`、`preview-pages/…1989-2023.pdf` 和 `…1989-2014.pdf`）：Cloudflare 验证页和 403；未绕过。
+- jisc.go.jp `app/jis/general/GnrJISSearch.html`：“サービス停止のお知らせ”（502，JIS 检索和阅览服务已停止）；因此无法确认 JIS X 3002 的免费阅览。
+- nvlpubs.nist.gov `nistpubs/Legacy/FIPS/fipspub21-{1,3,4b}.pdf`：200（保存了 21-3）；`fipspub21-4a.pdf`、`fipspub21-2a.pdf`：404。
+- www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`：幻灯片，日文没有文字层；未使用。
+
+排除：Google、DuckDuckGo、iso.org 和 webstore.ansi.org 的验证以及 www.ibm.com 的 403 都没有绕过。不是所有者的网站上的 ISO 或 JIS 文本副本没有使用。

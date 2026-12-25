@@ -1073,3 +1073,60 @@ Searched without a further answer (2026-12-25):
   - Bing: `"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`: unrelated results.
   - DuckDuckGo: image challenge; not passed.
   - Yahoo! JAPAN: `SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`: the Japanese AP Guide page of Db2 12 (same text) and Oracle's プリコンパイラ guide; nothing that reconciles the two Db2 texts.
+
+<a id="versions-and-iso-t0015"></a>
+
+## Second releases of ILE COBOL, ACUCOBOL-GT and NonStop, Hitachi change histories, ISO texts (T0015, T0010, T0039, 2026-12-25)
+
+A search with a real browser (Playwright MCP, headless Chromium) and curl found the four T0015 sources and two openly published ISO texts. The text of ISO/IEC 1989:2023, and of 2014 as published, was not found anywhere open. The files are in [reference/README.md](../../reference/README.md) (rows marked T0015).
+
+Found:
+
+- ILE COBOL Language Reference V6R1, SC09-2539-06 (2008): `public.dhe.ibm.com/systems/power/docs/systemi/v6r1/en_US/sc092539.pdf`. V5R4 and V5R3 are in the same place, V7R1 is 404. Its Appendix E (p. 637) marks `COMP-5` and `COMPUTATIONAL-5` "(3)", not supported; 7.3 marks them "(1)", an IBM extension. The 7.3 manual itself lists what 7.1, 7.2 and 7.3 added ("What's New", pp. 5-7).
+- ACUCOBOL-GT extend 10.1.1 and 10.2.1 release notes: the Wayback Machine has `www.microfocus.com/documentation/extend-acucobol/1011/Extend_1011_Release_Notes.pdf` (2022-11-28) and `…/1021/Extend_1021_Release_Notes.pdf` (2024-10-12). The way there was the archived page `acumanuals1021` (2020-11-25), which the earlier searches had not asked for.
+  - 10.1.1, "What's New": only ECN-4483 (OEM data, `TRANSLATE-TO-ANSI` again). The rest are fixes.
+  - 10.2.1, "What's New": ECN-4540 (RETURN-CODE and RETURN-UNSIGNED kept per thread), ECN-4560, ECN-4552, ECN-4577, ECN-SQL160 and ECN-SQL161. ECN-4585 changes a tree-view message. None changes the syntax.
+  - The same is in Appendix C of the ACUCOBOL-GT 10.5.1 and 11.0 documentation on docs.rocketsoftware.com, "Changes Affecting Version 10.1.1" and "Changes Affecting Version 10.2.1" (map `_5rpVTQ1O1eamOr8WSvEng`, topics `vIg3UG1rCpBbNw1VsMAI1Q` and `bxIdkvQx5Nf4ynR657oQrw`). The release notes of 10.5.0, 10.5.1 and 11.0 there list only their own ECNs.
+- Hitachi COBOL2002 change histories in Japanese: itpfdoc.hitachi.co.jp has the 拡張仕様編 as HTML too, with "変更内容" and "付録 各バージョンの変更内容":
+  - 3021-3-605-60: `GD450003.HTM` and `GD450588.HTM` (付録D, all editions from 3021-3-605 to -50); -50: `GD450003.HTM`; -40: `GD450002.HTM`.
+  - 3020-3-D45-Q0: `GD450003.HTM` and `GD450576.HTM` (付録C, A0 to P0); 3020-3-D45-J0: `GD450003.HTM` and `GD450558.HTM`.
+  - So poppler-data is not needed.
+- HPE NonStop: "HP COBOL Manual for TNS/E Programs", 520347-006 (August 2010), from the Wayback Machine copy of `nonstoptools.com/manuals/ECobol.pdf` (2015-02-20; the site itself answered 503). Also `support.hpe.com/hpesc/public/api/document/c02126620` is 862332-001 (May 2016), the first edition of the manual we have; not kept.
+- ISO 1985, intrinsic functions: FIPS PUB 21-3 is the whole text of ANSI X3.23a-1989, "Intrinsic Function Module for COBOL" (`nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf`). ISO 1989:1985/Amd 1:1992 adopts it. Its 42 functions are sections 2.5 (ACOS) to 2.46 (WHEN-COMPILED), with Table 1 on pp. A-30 to A-32. The scan's text layer is OCR.
+- ISO 2014: ISO/IEC FCD 1989 (FCD 1.0, 2010-07-13), which SC22 posted openly as N4561 (`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`, 901 pages). It is newer than CD 1.2 (2009). Its 8.9 reserved words and its 86 functions (clause 15) are the same as those of CD 1.2. Compared with the FCD of 2001 it adds 11 functions: COMBINED-DATETIME, FORMATTED-CURRENT-DATE, FORMATTED-DATE, FORMATTED-DATETIME, FORMATTED-TIME, INTEGER-OF-FORMATTED-DATE, LOCALE-TIME-FROM-SECONDS, SECONDS-FROM-FORMATTED-TIME, SECONDS-PAST-MIDNIGHT, TEST-FORMATTED-DATETIME and TRIM.
+- ISO 2023: only a list of new features. COBOL Consortium, "2023年版COBOL国際規格の新機能の概要" (W. Takagi, convener of SC22/WG4; 2024-10-08, updated 2025-05-16). It follows the list in the Foreword of the standard but leaves out the intrinsic functions and the directives. It names, among others, `B-XOR`, `B-SHIFT-L`, `B-SHIFT-R`, `B-SHIFT-LC`, `B-SHIFT-RC`, words of 63 characters, `CONTINUE` with seconds, `DELETE FILE`, `EC-I-O-WARNING`, `PERFORM … UNTIL EXIT`, line sequential files, `SUPPRESS WHEN`, `COMMIT` and `ROLLBACK`, and `USAGE … NO SIGN`.
+- JIS: ITSCJ's report of 2021 says that the JIS draft which became JIS X 3002:2024 follows ISO/IEC 1989:2014, and JIS X 3002:2011 follows 2002. No JIS follows 2023. ISO has a further edition under way, ISO/IEC DIS 1989 (iso.org standard 87736).
+
+Engines (2026-12-25):
+
+- Google: `/sorry/` (HTTP 429) at the first query; not bypassed.
+- DuckDuckGo: an image challenge on `duckduckgo.com`, and an empty page on `html.duckduckgo.com`; not passed.
+- Bing: results unrelated to the query (Anna's Archive, quiz pages) for each COBOL query; not used.
+- Yahoo! JAPAN: works. About 55 queries in English, Japanese and Chinese, run as same-origin fetches from its results page.
+
+Queries on Yahoo! JAPAN, and what they gave:
+
+- `"ILE COBOL" "Language Reference" sc09-2539`: `ibm.com/docs/…/ssw_ibm_i_71/rzasb/sc092539.pdf`, `ibm.com/docs/it/ssw_ibm_i_75/pdf/sc092539.pdf` (both 403 from here) and `public.dhe.ibm.com/…/v6r1/en_US/sc092540.pdf` (the Programmer's Guide, which led to the LR).
+- `ACUCOBOL-GT 10.1.1 release notes`, `"extend" "10.1.1" acucobol`, `"10.2.1" acucobol release notes`, `"Version 10.1.1" ACUCOBOL-GT`, `"extend 10.2.1" Micro Focus`, `ACUCOBOL-GT 10.2.1 リリースノート`, `ACUCOBOL-GT 10.2.1 发行说明`, `acumanuals1011`, `acumanuals1021`, `extend_1021.chm OR extend_1011.chm`: only the `acumanuals1010` and `acuarchive` pages and the 9.2.5 and 10.5.x bundles on docs.rocketsoftware.com; nothing for 10.1.1 or 10.2.1 itself.
+- `"COBOL85 for NonStop" manual`, `"NonStop COBOL" manual TNS/E 528615`, `"HP COBOL for NonStop Systems" Manual`, `HPE NonStop COBOL Manual TNS/E TNS/X pdf`, `"COBOL85 Manual" Tandem pdf`, `site:bitsavers.org tandem cobol` (no hits), `site:support.hpe.com "NonStop COBOL Manual"`, `"NonStop COBOL" マニュアル`, `"COBOL85" Tandem NonStop 手册`, `"862332-002" OR "862332-001" COBOL`, `"Native COBOL" NonStop "Manual"`, `"COBOL Manual for TNS and TNS/R Programs"`, `"520347" COBOL Manual TNS/E`, `"HP COBOL Manual for TNS/E Programs"`: `nonstoptools.com/manuals/ECobol.pdf`, HPE docIds `a00022741en_us` (ours) and `c02126620`. No manual for TNS and TNS/R.
+- `"ISO/IEC 1989:2023" draft pdf`, `"1989:202x" COBOL working draft`, `"ISO/IEC CD 1989" COBOL 2023`, `"ISO/IEC DIS 1989" COBOL`, `PL22.4 COBOL working draft 2020`, `"COBOL 2023" reserved words list`, `"ISO/IEC 1989:2023" "reserved words"`, `"ISO/IEC 1989:2023" new intrinsic functions`, `"COBOL 2023" "intrinsic function"`, `"ISO 2023" COBOL new functions gnucobol`, `COBOL 2023 標準 組込み関数 追加`, `COBOL 2023 国际标准 内部函数`, `COBOL 2023 新功能 保留字`, `"WG4" COBOL 2023 "foreword" new features list`, `"1989:2023" "B-XOR"`, `"ISO/IEC 1989:2023" 予約語`: the iteh sample (here), iso.org pages, Wikipedia, the COBOL Consortium article, Qiita and blog pages. No draft of 2023.
+- `"1989:2014" FDIS COBOL pdf`, `"1989:2014" "reserved words" draft "FCD"`, `"ISO/IEC 1989:2014" "intrinsic functions" list FORMATTED-DATETIME`, `INCITS "COBOL" "working draft" 2014 "WD 1.11" OR "WD 1.12"`, `site:open-std.org 1989 COBOL`, `"cobolstandard.info" 2023 OR 2019 OR 2020 draft`, `"PL22.4" COBOL documents`, `"ISO/IEC TR 24716" COBOL`: open-std.org SC22 pages, which led to N4561; nothing later.
+- `JIS X 3002 COBOL 閲覧`, `JIS X 3002:2011 COBOL`, `JIS X 3002 COBOL 予約語 一覧`, `JIS X 3002:2024 予約語`: ITSCJ (owner of the drafts) and COBOL Consortium pages; kikakurui.com and jis.eomec.com copies of JIS texts, which are not the owner's and were not opened.
+
+Places opened or probed directly:
+
+- www.ibm.com: `docs/en/ssw_ibm_i_{61,71,72,73,74,75,76}/{pdf,rzasb}/sc092539.pdf` with curl, and `docs/en/i/7.5` and `…/ssw_ibm_i_75/pdf/sc092539.pdf` with the browser: all 403 ("IBM notice: The page you requested cannot be displayed"), also for 7.3, which was fetched on 2026-12-14. Not bypassed.
+- public.dhe.ibm.com `systems/power/docs/systemi/`: folders v5r2, v5r3, v5r4, v6r1; `sc092539.pdf` 200 under v5r3, v5r4, v6r1, 404 under v7r1.
+- docs.rocketsoftware.com: the search API (`/api/khub/clustered-search`) and the tables of contents of the maps `_5rpVTQ1O1eamOr8WSvEng` (10.5.1), `nB056o8QN_tlVXpGJ0JQxA` (11.0), `XZsV4h7bA0F89o33e9VSfg`, `MA~LdmBdIIA1lRPg6XFJQQ`, `0jWKypVyvYO34jj8uIBTMw` (release notes 10.5.x). The reader page of a topic shows only "Skip to main content" headless; its text was taken from `/api/khub/maps/<map>/topics/<topic>/content`.
+- www.microfocus.com `documentation/extend-acucobol/acumanuals1010/` with the browser: redirects to opentext.com. Wayback CDX: `acumanuals1021` 2020, 2022, 2024; `acumanuals1011` none; `1011/` and `1021/` pages of the web help, 2023-2025.
+- itpfdoc.hitachi.co.jp: `manuals/3021/30213605{40,50,60}/` and `manuals/3020/30203D45{J0,Q0}/` `GD450001.HTM` to `GD450003.HTM` and the appendix pages; `3021360570` is 404.
+- nonstoptools.com `manuals/ECobol.pdf`: 503. Wayback CDX: 200 in 2015, 2016, 2022 (8.7 MB) and 2024 (0.8 MB).
+- open-std.org: `jtc1/sc22/wg4/` (a page of 2000, which points to cobolstandard.info); `jtc1/sc22/open/` (2,344 files up to about N4600, 2010; only N4561 is COBOL, N4171 is WG4 minutes of 2005); `jtc1/sc22/docs/documents`.
+- cobolstandard.info in the Wayback CDX: `j4/files/` has 931 files, the last of 2014 (`14-0002.doc`), with `std.zip` (CD 1.2, here); `wg4/open/` has documents of 2002 to 2004 and `wd1-5.zip`, which holds "STD 2005-07-07.pdf", a working draft of 2005, older than CD 1.2; not kept. `isocobol.org`: none.
+- isotc.iso.org `livelink/livelink/open/jtc1sc22` (Wayback 2015): a folder list with "WG 04 COBOL", no documents.
+- www.iso.org (`standard/74527.html`, `standard/87736.html`, the OBP `obp/ui/en/#iso:std:iso-iec:1989:ed-3:v1:en`) and webstore.ansi.org (`standards/iso/isoiec19892023`, `preview-pages/…1989-2023.pdf` and `…1989-2014.pdf`): Cloudflare check pages and 403; not bypassed.
+- jisc.go.jp `app/jis/general/GnrJISSearch.html`: "サービス停止のお知らせ" (502, the JIS search and browse service is stopped); so the free browse view of JIS X 3002 could not be checked.
+- nvlpubs.nist.gov `nistpubs/Legacy/FIPS/fipspub21-{1,3,4b}.pdf`: 200 (21-3 kept); `fipspub21-4a.pdf`, `fipspub21-2a.pdf`: 404.
+- www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`: slides with no text layer for Japanese; not used.
+
+Ruled out: the captchas of Google, DuckDuckGo, iso.org and webstore.ansi.org and the 403 of www.ibm.com were not bypassed. Copies of ISO or JIS texts on sites that do not own them were not used.

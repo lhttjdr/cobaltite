@@ -39,7 +39,7 @@
 | | 6.5 | 无 | ◐ | ◐ | ◐ | – | ◐ [日文语言参考](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf)（2025）和[迁移指南](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf)（GC27-8715-04）；没有英文语言参考（[evidence.md](../../evidence/README.md#ibm-6-5-manuals)） |
 | COBOL for OS/390 & VM、COBOL for VSE/ESA | 2.2；1.1 | 无 | ◐ | ◐ | ◐ | – | ✔ OS/390 & VM 2.2：[语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igylr205.pdf)（SC26-9046-04）、[编程指南](https://publibfp.dhe.ibm.com/epubs/pdf/igypg205.pdf)（SC26-9049-05）、[迁移指南](https://publibfp.dhe.ibm.com/epubs/pdf/igymg202.pdf)（SC28-1939-02）；VSE/ESA 1.1：[语言参考](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268073.pdf)（SC26-8073-02）、[编程指南](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268072.pdf)（SC26-8072-02） |
 | ILE COBOL | IBM i 7.3 | 手册 | ✔ | ✔ | ✘ | – | ✔ [语言参考](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
-| `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
+| `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf)；[V6R1 的语言参考](https://public.dhe.ibm.com/systems/power/docs/systemi/v6r1/en_US/sc092539.pdf)（SC09-2539-06），尚未用于版本 |
 | OS/VS COBOL、VS COBOL II | | 个别子句 | ✘ | ✘ | ✘ | – | ◐ OS/VS COBOL：[IBM VS COBOL for OS/VS 2.4](https://mirrorservice.org/sites/www.bitsavers.org/pdf/ibm/370/OS_VS/cobol/GC26-3857-3_IBM_VS_COBOL_for_OS_VS_Rel_2.4_Aug83.pdf)（GC26-3857-3，1983，扫描件）；没有 VS COBOL II 的 |
 | **Micro Focus** | | | | | | | |
 | Micro Focus COBOL | 级别 1 至 9（`MF:1` 至 `MF:9`）² | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL 的语言参考（级别 1；1984 年和 1985 年），HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2，1994 年 4 月 Issue 14；其保留字给出级别 1 至 9）的语言参考及其 Additional Topics、User Guide、Getting Started 和 Compatibility Guide，以及 Solaris 2.3 版和 DG/UX 版 COBOL 3.2.20 的发行说明（[dialect-versions.md](../dialect-versions.md#cobol-32-and-32j)）：见 [reference](../../../../reference/README.md) |
@@ -67,7 +67,7 @@
 | | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
-| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](../dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明。9.2.5、10.0、10.0.1 和 10.2 的参考手册，以及附录 B（保留字）和 F（内置函数）；10.x 的取自被截断在 5 MiB 的帮助文件，其中参考手册的页面是完整的。尚未与 8.1.3 的语法图比对，因此语法仍同 8.1.3。没有 9.0、9.1、9.2.0 至 9.2.4 和 10.1 的（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
+| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](../dialect-versions.md)；也有 10.1.1 和 10.2.1 的发行说明，都不改变语法（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)）。9.2.5、10.0、10.0.1 和 10.2 的参考手册，以及附录 B（保留字）和 F（内置函数）；10.x 的取自被截断在 5 MiB 的帮助文件，其中参考手册的页面是完整的。尚未与 8.1.3 的语法图比对，因此语法仍同 8.1.3。没有 9.0、9.1、9.2.0 至 9.2.4 和 10.1 的（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | RM/COBOL、`RM` | 12 ⁹ | 手册 ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | 手册 ⁹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
@@ -75,9 +75,9 @@
 | | 13（`FUJITSU:13`） | 用户指南 ⁹ | ◐ | ◐ | ◐ | – | ◐ [用户指南](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf)和[发布信息](https://resources.global.fujitsu/software/manual/b1wd-3695/01z000/b1wd-3695-01z0.pdf)（B1WD-3695-01Z0），其中列出 V13 新增的内容；没有 V13 的 COBOL文法書，它只能在产品中阅读（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | NetCOBOL for .NET | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
-| COBOL2002、`HITACHI`、`HITACHI64` | 未记录 ⁹ | 手册、拡張仕様編 04-70 的语法图 | ✔ | ✘ | ✔ | – | ◐ 仅扩展部分：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 至 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
+| COBOL2002、`HITACHI`、`HITACHI64` | 未记录 ⁹ | 手册、拡張仕様編 04-70 的语法图 | ✔ | ✘ | ✔ | – | ◐ 仅扩展部分：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 至 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF)；日文的变更履历（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)） |
 | **HP** | | | | | | | |
-| NonStop COBOL | TNS/E | 手册 | ✔ | ✔ | ✘ | ✘ | ✔ [手册](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
+| NonStop COBOL | TNS/E | 手册 | ✔ | ✔ | ✘ | ✘ | ✔ [手册](https://support.hpe.com/hpesc/public/api/document/a00022741en_us)；[2010 年的 520347-006](http://web.archive.org/web/20150220033406/http://nonstoptools.com/manuals/ECobol.pdf)，尚未用于版本 |
 | `TANDEM` | TNS、TNS/X | 无 | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X：同一手册；✘ TNS |
 | **开源** | | | | | | | |
 | GnuCOBOL | OpenCOBOL 1.1、GnuCOBOL 2.0 | 手册（部分） | ◐ | ◐ | ◐ | ✘ | ◐ [1.1](https://gnucobol.sourceforge.io/guides/OpenCOBOL%20Programmers%20Guide.pdf)、[早期 2.0 的文法](https://gnucobol.sourceforge.io/guides/grammar.pdf) |
@@ -85,10 +85,10 @@
 | | 其他 | 无 | ◐ | ◐ | ◐ | ✘ | ✘ |
 | **标准** | | | | | | | |
 | ISO COBOL | 1968、1974 | 无 | ✘ | ✘ | – | – | ✘ |
-| `ISO` | 1985（`ISO:1985`）¹¹ | NIST 测试套件、2014 年的草案 | ✔ | ◐ ¹² | ◐ ¹¹ | ◐ ¹³ | ✔ [作为 FIPS 21-2](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) |
+| `ISO` | 1985（`ISO:1985`）¹¹ | NIST 测试套件、2014 年的草案 | ✔ | ◐ ¹² | ◐ ¹¹ | ◐ ¹³ | ✔ [作为 FIPS 21-2](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)；内置函数[作为 FIPS 21-3](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf) |
 | | 2002（`ISO:2002`） | 2014 年的草案 | ✔ | ✔ | – | ◐ ¹³ | ◐ [2001 年的草案](http://web.archive.org/web/2002/http://www.ncits.org/tc_home/j4htm/iso_iec_fcd1989.pdf) |
-| | 2014（`ISO:2014`） | 草案 | ✔ | ✔ | – | ◐ ¹³ | ◐ [2009 年的草案](http://web.archive.org/web/20110721193009/http://www.cobolstandard.info/j4/files/std.zip) |
-| | 2023（`ISO:2023`） | 已公布的变更列表 | ◐ | ✘ | – | ✘ | ◐ [样本](https://cdn.standards.iteh.ai/samples/74527/8c3bd1fa28cd4ba8b3786298facf714a/ISO-IEC-1989-2023.pdf)，仅目录 |
+| | 2014（`ISO:2014`） | 草案 | ✔ | ✔ | – | ◐ ¹³ | ◐ [2009 年的草案](http://web.archive.org/web/20110721193009/http://www.cobolstandard.info/j4/files/std.zip)；[2010 年的 FCD](https://www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf)，保留字和函数相同 |
+| | 2023（`ISO:2023`） | 已公布的变更列表 | ◐ | ✘ | – | ✘ | ◐ [样本](https://cdn.standards.iteh.ai/samples/74527/8c3bd1fa28cd4ba8b3786298facf714a/ISO-IEC-1989-2023.pdf)，仅目录；[新功能列表](https://www.cobol.gr.jp/next_standard/standard006/)，不含函数和指令（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)） |
 
 `IBM` 之类是 `--dialect` 接受的值。
 
