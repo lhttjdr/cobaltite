@@ -13,7 +13,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - Java のコードは人が読み、保守するためのものです。COBOL を実行する手段ではありません：それは `cobaltite run` の役目です。
 - 段落はメソッドに、集団項目はクラスに、レベル 88 はメソッド `isXxx()` になり、注記は残します。COBOL のためにコードが醜くなる場合、醜くなるのはその箇所だけです。
 - プログラムが黙って別のことをすることは決してありません。可能な場合は注記を付けます。サポートしないものはエラーで拒否し、おおまかに変換することは決してしません。
-- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）です。`EXEC SQL` を含むプログラムには `CobolSql.java` と `CobolDescription.java` も必要です。
+- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）です。`main` はすべての実行で入力の記述を読むため、`main` のあるプログラムには `CobolDescription.java` と、それが使う `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java`、`Functions.java` も必要です（T0461）。
 
 ## 何がどこから来るか
 
@@ -46,7 +46,8 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - `files` は、ファイルが ASSIGN された名前でその場所を示します。パスは記述のフォルダーからで、名前は同じ大文字小文字でも、ASCII の大文字小文字だけが違っても構いません。
   - `other-files = "environment"` がないと、`files` が場所を示さないファイルを開くと `run` のメッセージで実行が終わります。それまでにプログラムがしたことはそのままです。
   - それがあれば、そのようなファイルは記述がないときと同じく名前で見つけます。
-  - 一緒に翻訳したプログラムにファイルがあれば、main はプログラムの開始前に記述を読みます（そのためランタイムに `CobolDescription` が入ります）。Java が拒否するものは、何も実行しないうちに拒否します。
+  - 記述が与えられていれば、`main` は必ずプログラムの開始前にそれを読みます（`CobolDescription.describe`）。Java が拒否するものは、何も実行しないうちに拒否します。翻訳したプログラムの `main` を通らずに動くプログラム（別に翻訳して Java のコードから始めるものなど）は、最初に必要になったときに記述を読みます（`Cobol.describe`）。
+  - 記述があるとき、日付と時刻は `run` と同じくその `now` です（`Cobol.time`）。ある時刻で止まったもの、または `"computer"` です。`now` がなければ、日付や時刻を求めるプログラム（`ACCEPT FROM DATE` など、`CURRENT-DATE`、`WHEN-COMPILED`、`SECONDS-PAST-MIDNIGHT`）はそこでインタプリタのメッセージで終わります。止まった時刻を進める `tick` は拒否します（テスト `description_without_sql_files_or_stop_docs_using_input`、T0461）。
   - テスト：`files_which_the_description_places_docs_using_input`（`crates/cobaltite-java/tests/files_and_calls.rs`）。同じプログラムをインタプリタと Java で実行します（T0479）。
 - 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
@@ -231,7 +232,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 50 以上のセグメントの各段落は、制御がほかのセグメントから（`PERFORM`、`GO TO`、前のセグメントの終わりから）入ってきたときにその `GO TO` を新しくし、自分の番号を入れます。ほかの段落は 0 を入れます。
   - 実行したものから戻った制御は、インタプリタと同じく、新しくせずにそのセグメントに戻ります。
 - 呼び出されたプログラムの中の **STOP RUN** は例外 `StopRun` です。`GOBACK` は `return`、または実行中の段落の中にある場合は例外 `GoBack` です。
-- **リテラル付きの STOP** は `Cobol.pause(text)` です。インタプリターと同じく、テキストを表示して標準入力の 1 行を待ちます（IBM SC27-8713-03、457 ページ：リテラルはオペレーターに伝えられ、オペレーターの介入の後に続きます）。入力の記述（`COBALTITE_INPUT`）があるときはすぐに続けます。これはインタプリターで `accept = "standard-input"` のない記述と同じです。main はプログラムの開始前に記述を読み（そのため `EXEC SQL` がなくてもランタイムに `CobolDescription` が入ります）、このキーはそこで、何も実行しないうちに拒否します。一緒に翻訳したプログラムだけが対象で、別に翻訳して呼ばれるプログラムは記述があっても 1 行を待ちます（docs/todo.md）。画面を使う実行では拒否します。Java には画面がありません。
+- **リテラル付きの STOP** は `Cobol.pause(text)` です。インタプリターと同じく、テキストを表示して標準入力の 1 行を待ちます（IBM SC27-8713-03、457 ページ：リテラルはオペレーターに伝えられ、オペレーターの介入の後に続きます）。入力の記述（`COBALTITE_INPUT`）があるときはすぐに続けます。これはインタプリターで `accept = "standard-input"` のない記述と同じです。`main` はプログラムの開始前に記述を読み、このキーはそこで、何も実行しないうちに拒否します。別に翻訳して、その `main` を通らずに（Java のコードなどから）始めたプログラムは、最初のリテラル付き STOP で、テキストを表示する前に記述を読みます（`Cobol.describe`、テスト `stop_with_a_literal`、T0461）。画面を使う実行では拒否します。Java には画面がありません。
 - **実行時エラー** はインタプリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。
 
 ### プログラムと呼び出し
@@ -248,7 +249,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **ゾーン形式の数を持つパラメータ**（単独でもグループの中でも）は `Cobol.Area` です。プログラムが呼ばれるとき実引数に数が入っているとは限らず、`BY CONTENT` のコピーはその一部しか埋めないこともあるためです。そのバイトはプログラムがパラメータを読む所でだけ読まれるので、数でない数はそこで `run.invalid-zoned` によりプログラムを終わらせます。インタプリタと同じです。
 - **パック 10 進数を持つパラメータ**も同じ理由で `Cobol.Area` です。`CALL` に渡された `VALUE` のない項目のバイトは `run.data-without-value` によるもので、Micro Focus では空白（`DEFAULTBYTE"32"`、HRCDRHCDIR2L）であり、パック 10 進数ではありません。プログラムがどの経路でも、読み得る所や終わる前にそのすべてへ数を格納する場合（`assigned.rs` の `sets_parameter_first`）だけはフィールドのままです。そのとき `CALL` は実引数のバイトをまったく渡さず、プログラムが格納したものを受け取ります。呼び出し側のそのような項目もそれ自体が領域にあり、ゾーン形式の数と同じくバイトをそのまま渡します。テスト: `tests/micro_focus.rs` の `packed_without_value`。
 - **データ項目にある名前の CALL** は、パラメータが合い、すでに活動中であることがありえない、与えられたすべてのプログラムに対する `switch` です。注記がそれらの名前を挙げます。IBM では、データ項目は、このプログラムの中のプログラムをその名前で、ほかのプログラムの中にないプログラムをそのモジュールの名前で見つけます。後者は `Cobol.calledName` によります。両者が同じ場合、`Cobol.calledApart` がモジュールの名前の前に `/` を付け、`switch` のうち他のプログラムの中にないプログラムの `case` のラベルもそうします。
-- **与えられたプログラムにないリテラル名の CALL** は、そのプログラムを記述する入力の記述がないときの `cobaltite run` と同じです（`calls.rs` の `not_given`）。`ON EXCEPTION` か `ON OVERFLOW` があればそれを実行し、なければ "there is no program" で実行を終えます。その前に、インタプリタの `check_known` と同じく、渡す項目に分からないバイト（入力の記述が一部しか与えないパラメータ、または EXEC SQL が残したもの）があれば実行を終えます。EXEC SQL かパラメータのあるプログラムが入力の記述とともに実行されるとき（Java では入力の記述は呼び出しを記述できません）も、インタプリタと同じく、そこで "there is no program …, and nothing about it in the description of the input" で実行を終えます。入力の記述がそのプログラムを記述しうるため、翻訳は注記を出します。IMS（`CBLTDLI`、`AIBTDLI`）と IBM MQ（`MQ...`）の呼び出しは拒否します。
+- **与えられたプログラムにないリテラル名の CALL** は、そのプログラムを記述する入力の記述がないときの `cobaltite run` と同じです（`calls.rs` の `not_given`）。`ON EXCEPTION` か `ON OVERFLOW` があればそれを実行し、なければ "there is no program" で実行を終えます。その前に、インタプリタの `check_known` と同じく、渡す項目に分からないバイト（入力の記述が一部しか与えないパラメータ、または EXEC SQL が残したもの）があれば実行を終えます。プログラムが入力の記述とともに実行されるとき（Java では入力の記述は呼び出しを記述できず、`calls` は拒否します）は、インタプリタと同じく、`ON EXCEPTION` があってもそこで "there is no program …, and nothing about it in the description of the input" で実行を終えます。どの与えられたプログラムでもない名前が項目にある `CALL` も同じです（T0461、テスト `description_without_sql_files_or_stop_docs_using_input`）。入力の記述がそのプログラムを記述しうるため、翻訳は注記を出します。IMS（`CBLTDLI`、`AIBTDLI`）と IBM MQ（`MQ...`）の呼び出しは拒否します。
 - **IBM のリテラルと NODYNAM による CALL**：プログラムのクラスは、プログラムが存在する間、どのように呼び出されたかを `calledDynamically` に保持します。そのようにも動的にも呼び出されるプログラムは二重に存在することになるので、それが起きた時点で拒否します。
 - 一緒に与えられたプログラムの `CALL` の **ON EXCEPTION** は注記とともに省きます：それらのプログラムはすべて揃っているからです。
 - **CANCEL** は新しいオブジェクトを作ります。プログラムのファイルは、その前に `closeFiles()` で閉じます。名前がデータ項目にある場合は、`CALL` と同じく `switch` です。

@@ -352,11 +352,12 @@ fn what_it_looks_like() {
                 Report.program.run();
             }
             case "MENU" -> throw new IllegalStateException(called + " cannot be called here");
-            default -> {
-                Cobol.outPrintln("NONE");
-            }
-        }"#;
+            default -> {"#;
     assert!(classes[0].source.contains(expected), "{}", classes[0].source);
+    // With a description of the input a program which is not given ends the run, also with ON EXCEPTION (T0461).
+    let default = classes[0].source.split_once("            default -> {").unwrap().1;
+    let undescribed = default.find("if (CobolDescription.given())").filter(|_| default.contains("there is no program"));
+    assert!(undescribed.is_some_and(|at| at < default.find("Cobol.outPrintln(\"NONE\");").unwrap()), "{}", classes[0].source);
     let expected = "
     private void startLocalStorage() {
         page = 1;
@@ -943,5 +944,97 @@ fn placed_devices_and_unplaced_failures_docs_using_input() {
     let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown("described-device", &group, Dialect::MicroFocus)).remove(0);
     assert_eq!(shown, "DONE\n", "Java");
     assert_eq!(std::fs::read(&written).unwrap(), b"abc  ", "Java");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// T0461: main reads the description of the input whenever one is given, also for a program without EXEC SQL,
+/// parameters, files or STOP with a literal (docs/using/input/README.md). A CALL of a program which is not given
+/// then ends the run, also with ON EXCEPTION, as the interpreter ends it when nothing in the description tells of the
+/// program (`calls`), with a literal and with an item; a key which Java refuses (`calls`) is refused before anything
+/// is executed. Without a description ON EXCEPTION is done, as before. The same programs run in the interpreter and
+/// in Java, with the description in COBALTITE_INPUT.
+#[test]
+fn description_without_sql_files_or_stop_docs_using_input() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("described-plain-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let literal = main_program("DESCL", "", "DISPLAY 'A'. CALL 'ABSENT' ON EXCEPTION DISPLAY 'NONE' END-CALL. DISPLAY 'Z'. STOP RUN.");
+    let item = main_program("DESCI", "01 N PIC X(8) VALUE 'ABSENT'.", "DISPLAY 'A'. CALL N ON EXCEPTION DISPLAY 'NONE' END-CALL. DISPLAY 'Z'. STOP RUN.");
+    let undescribed = "there is no program \"ABSENT\", and nothing about it in the description of the input";
+    for (i, program) in [literal, item].iter().enumerate() {
+        let group = vec![vec![program.clone()]];
+        // Without a description.
+        assert_eq!(common::java_shown(&format!("described-plain-none-{i}"), &group, Dialect::MicroFocus).remove(0), "A\nNONE\nZ\n");
+        // With one which tells nothing of the program.
+        let path = folder.join("empty.toml");
+        let toml = "format = 1\nname = \"plain\"\n";
+        std::fs::write(&path, toml).unwrap();
+        let (out, failure) = interpreted_with_description(program, Dialect::MicroFocus, toml, &path);
+        assert!(out == "A\n" && failure.as_deref().is_some_and(|f| f.contains(undescribed)), "the interpreter: {out:?} {failure:?}");
+        let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown(&format!("described-plain-empty-{i}"), &group, Dialect::MicroFocus)).remove(0);
+        assert!(shown.starts_with("A\nFAILED") && shown.contains(undescribed), "Java shows {shown}");
+        // With one which tells of it, a key which Java refuses before the program starts.
+        let path = folder.join("calls.toml");
+        let toml = "format = 1\ncalls = [{ program = 'ABSENT', missing = true }]\n";
+        std::fs::write(&path, toml).unwrap();
+        let (out, failure) = interpreted_with_description(program, Dialect::MicroFocus, toml, &path);
+        assert_eq!((out.as_str(), failure), ("A\nNONE\nZ\n", None), "the interpreter");
+        let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown(&format!("described-plain-calls-{i}"), &group, Dialect::MicroFocus)).remove(0);
+        assert!(shown.starts_with("FAILED") && shown.contains("calls is not taken by a program translated to Java"), "Java shows {shown}");
+    }
+    // The date and the time are the `now` of the description (`Time::now`, docs/using/input/README.md): stopped at a
+    // moment they are that moment; without `now` a program which asks for them ends there. Wrong values are refused
+    // before the program starts.
+    let no_now = "the program needs the date or time, but there is no `now` in the description of the input";
+    let asking = [
+        "ACCEPT D FROM DATE",
+        "ACCEPT D FROM DATE YYYYMMDD",
+        "ACCEPT D FROM DAY",
+        "ACCEPT D FROM TIME",
+        "ACCEPT D FROM DAY-OF-WEEK",
+        "MOVE FUNCTION CURRENT-DATE TO C",
+        "MOVE FUNCTION WHEN-COMPILED TO C",
+        "COMPUTE N = FUNCTION SECONDS-PAST-MIDNIGHT",
+    ];
+    let cases = [
+        ("no-now", "", None),
+        ("stopped", "now = 2024-12-31T08:30:05.257+01:00\n", None),
+        ("stopped-z", "now = 2026-01-02T23:59:60Z\n", None),
+        ("local", "now = 2024-12-31T08:30:00\n", Some("now must have a date, a time, and the difference to Greenwich")),
+        ("text", "now = \"later\"\n", Some("now must be a date and time, or \"computer\"")),
+    ];
+    for (what, now, refused) in cases {
+        let path = folder.join(format!("{what}.toml"));
+        let toml = format!("format = 1\n{now}");
+        std::fs::write(&path, &toml).unwrap();
+        for (i, asks) in asking.iter().enumerate() {
+            let program = main_program("DESCT", "01 D PIC X(8).\n01 C PIC X(21).\n01 N PIC 9(5)V99.", &format!("DISPLAY 'A'. {asks}. DISPLAY D C N. STOP RUN."));
+            let (out, failure) = interpreted_with_description(&program, Dialect::GnuCobol, &toml, &path);
+            let group = vec![vec![program]];
+            let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown(&format!("described-time-{what}-{i}"), &group, Dialect::GnuCobol)).remove(0);
+            match (refused, &failure) {
+                (Some(refused), _) => {
+                    assert!(out.is_empty() && failure.as_deref().is_some_and(|f| f.contains(refused)), "{what} {asks}: the interpreter: {out:?} {failure:?}");
+                    assert!(shown.starts_with("FAILED") && shown.contains(refused), "{what} {asks}: Java shows {shown}");
+                }
+                (None, Some(failure)) => {
+                    assert!(out == "A\n" && failure.contains(no_now), "{what} {asks}: the interpreter: {out:?} {failure:?}");
+                    assert!(shown.starts_with("A\nFAILED") && shown.contains(no_now), "{what} {asks}: Java shows {shown}");
+                }
+                (None, None) => assert_eq!(shown, out, "{what} {asks}: Java"),
+            }
+        }
+    }
+    // `now = "computer"`: the time of the computer, as without a description; `tick` is not taken yet.
+    let program = main_program("DESCC", "01 D PIC 9(8).", "ACCEPT D FROM DATE YYYYMMDD. IF D > 20000101 DISPLAY 'LATER' END-IF. STOP RUN.");
+    let group = vec![vec![program]];
+    let path = folder.join("computer.toml");
+    std::fs::write(&path, "format = 1\nnow = \"computer\"\n").unwrap();
+    let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown("described-time-computer", &group, Dialect::GnuCobol)).remove(0);
+    assert_eq!(shown, "LATER\n");
+    let path = folder.join("tick.toml");
+    std::fs::write(&path, "format = 1\nnow = 2024-12-31T08:30:00Z\ntick = 1\n").unwrap();
+    let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown("described-time-tick", &group, Dialect::GnuCobol)).remove(0);
+    assert!(shown.starts_with("FAILED") && shown.contains("tick is not taken by a program translated to Java"), "Java shows {shown}");
     let _ = std::fs::remove_dir_all(&folder);
 }

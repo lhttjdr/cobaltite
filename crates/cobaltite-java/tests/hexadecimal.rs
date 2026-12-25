@@ -172,11 +172,13 @@ fn as_text() {
     ] {
         assert!(class.source.contains(expected), "{expected}\n{}", class.source);
     }
-    let has_it = |c: cobaltite_java::Class| cobaltite_java::runtime(&[c]).iter().any(|(name, _)| *name == "HexFloat");
-    assert!(has_it(class));
-    assert!(!has_it(translated(&source("T", "01 N PIC 9.", "ADD 1 TO N.")).unwrap()));
+    assert!(class.uses_floats);
+    assert!(cobaltite_java::runtime(&[class]).iter().any(|(name, _)| *name == "HexFloat"));
+    // The code of a program without such floating point does not need HexFloat; its runtime has it anyway, as main
+    // reads the description of the input with the classes of EXEC SQL (T0461).
+    assert!(!translated(&source("T", "01 N PIC 9.", "ADD 1 TO N.")).unwrap().uses_floats);
     let binary = translated_together(&[source("T", "01 D COMP-2.", "MOVE 1 TO D.")], Dialect::GnuCobol).unwrap().remove(0);
-    assert!(!has_it(binary));
+    assert!(!binary.uses_floats);
 }
 
 #[test]

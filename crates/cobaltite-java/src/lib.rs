@@ -827,7 +827,8 @@ impl<'a> Translator<'a> {
         }
         // A host variable of the hexadecimal floating point of IBM, which EXEC SQL names in its JSON, is one too.
         let uses_floats = uses("HexFloat") || body.iter().any(|l| l.contains("HexadecimalShort") || l.contains("HexadecimalLong"));
-        // STOP with a literal reads the description of the input too (`Cobol.describedRun`).
+        // main reads the description of the input of every run (`CobolDescription.describe`), so every program with a
+        // main has the runtime of EXEC SQL, whose rules the description uses.
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription."));
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));

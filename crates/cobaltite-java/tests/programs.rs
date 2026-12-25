@@ -538,17 +538,23 @@ fn stop_with_a_literal() {
     let classes = translated_together(&[source("STOPD", "", "DISPLAY 'a'. STOP 'HELLO'. DISPLAY 'z'. STOP RUN.")], Dialect::GnuCobol).unwrap();
     let runtime = cobaltite_java::runtime(&classes);
     assert!(runtime.iter().any(|(name, _)| *name == "CobolDescription"), "{:?}", runtime.iter().map(|r| r.0).collect::<Vec<_>>());
+    // A program translated separately from the one whose main starts the run, here started by Java code without
+    // its main, reads the description when it first needs it (`Cobol.describe`, T0461).
+    let driver = format!(
+        "public class Driver {{\n    public static void main(String[] args) {{\n        try {{\n            new {}().run();\n        }} catch (Cobol.StopRun stop) {{\n        }} catch (RuntimeException e) {{\n            System.out.flush();\n            System.err.println(e.getMessage());\n            System.exit(3);\n        }}\n    }}\n}}\n",
+        classes[0].name
+    );
     let mut files = Vec::new();
-    for (name, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime.iter().copied()) {
+    for (name, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime.iter().copied()).chain([("Driver", driver.as_str())]) {
         files.push(format!("{name}.java"));
         std::fs::write(folder.join(files.last().unwrap()), text).unwrap();
     }
     let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    let run = |description: Option<&std::path::Path>| {
+    let run_class = |class: &str, description: Option<&std::path::Path>| {
         use std::io::Write;
         let mut java = std::process::Command::new("java");
-        java.args(common::JAVA_FLAGS).args(["-cp", "."]).arg(&classes[0].name).current_dir(&folder).env_remove("COBALTITE_INPUT");
+        java.args(common::JAVA_FLAGS).args(["-cp", "."]).arg(class).current_dir(&folder).env_remove("COBALTITE_INPUT");
         if let Some(path) = description {
             java.env("COBALTITE_INPUT", path);
         }
@@ -557,10 +563,16 @@ fn stop_with_a_literal() {
         let out = child.wait_with_output().unwrap();
         (out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
     };
+    let run = |description: Option<&std::path::Path>| run_class(&classes[0].name, description);
     assert_eq!(run(None), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
     assert_eq!(run(Some(&empty)), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
     let (code, out, err) = run(Some(&accept));
     assert!(code != Some(0) && out.is_empty() && err.contains("accept is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
+    assert_eq!(run_class("Driver", None), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
+    assert_eq!(run_class("Driver", Some(&empty)), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
+    // Its refusal comes when STOP first needs the description, before the text of STOP.
+    let (code, out, err) = run_class("Driver", Some(&accept));
+    assert!(code == Some(3) && out == "a\n" && err.contains("accept is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
     let _ = std::fs::remove_dir_all(&folder);
     // The interpreter shows it on the screen once the screen is used; Java has no screen, and refuses it then.
     let screen = source("STOPW", "01 FN PIC X.\n01 GR PIC X(4).", "CALL X\"AF\" USING FN GR. STOP 'A'. STOP RUN.");

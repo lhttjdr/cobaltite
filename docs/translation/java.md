@@ -18,7 +18,9 @@ For those who change `crates/cobaltite-java`. What is supported is in
 - There is as little runtime as possible: `Cobol.java`, and those of
   `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java`,
   `HexFloat.java` (floating point of IBM) and `Functions.java` (`SQRT`, `RANDOM` and the like) which the
-  programs need; programs with `EXEC SQL` also need `CobolSql.java` and `CobolDescription.java`.
+  programs need. `main` reads the description of the input of every run, so a program with a `main` also needs
+  `CobolDescription.java` and what it uses: `CobolSql.java`, `CobolDatabase.java`, `Unspecified.java`, `HexFloat.java`
+  and `Functions.java` (T0461).
 
 ## Where things come from
 
@@ -72,8 +74,14 @@ interpreter decides what is right, and the tests compare with it.
   - without `other-files = "environment"`, opening a file which `files` does not place ends the run with the
     message of `run`, after what the program did before;
   - with it, such a file is found by its name, as without a description.
-  - Main reads the description before the program starts when the programs translated with it have files
-    (so the runtime has `CobolDescription` then), so what Java refuses of it is refused before anything runs.
+  - `main` reads the description before the program starts whenever one is given (`CobolDescription.describe`),
+    so what Java refuses of it is refused before anything runs. A program which runs without the `main` of a
+    translated program, as one translated separately and started by Java code, reads it when it first needs it
+    (`Cobol.describe`).
+  - With a description the date and the time are its `now`, as in `run` (`Cobol.time`): stopped at a moment, or
+    `"computer"`; without `now` a program which asks for them (`ACCEPT FROM DATE` and the like, `CURRENT-DATE`,
+    `WHEN-COMPILED`, `SECONDS-PAST-MIDNIGHT`) ends there with the message of the interpreter. `tick`, which lets a
+    stopped time go on, is refused (test `description_without_sql_files_or_stop_docs_using_input`, T0461).
   - Test: `files_which_the_description_places_docs_using_input` (`crates/cobaltite-java/tests/files_and_calls.rs`),
     which runs the same programs in the interpreter and in Java (T0479).
 - A statement is a `CobolSql.Statement` constant made from the IR. Where it runs, the generated
@@ -572,10 +580,10 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 - **STOP with a literal** is `Cobol.pause(text)`: it shows the text and waits for a line of the standard input, as
   the interpreter does (IBM SC27-8713-03, p. 457: the literal goes to the operator, and the program goes on after
   the operator). With a description of the input (`COBALTITE_INPUT`) it goes on at once, as there with one
-  without `accept = "standard-input"`. main reads the description before the program starts (so the
-  runtime has `CobolDescription` also without `EXEC SQL`), and Java refuses that key there, before anything is
-  executed. Only the programs translated together count: a program translated separately and called still waits
-  for a line with a description (docs/todo.md). A run which uses the screen is refused with it: Java has no screen.
+  without `accept = "standard-input"`. `main` reads the description before the program starts, and Java refuses
+  that key there, before anything is executed. A program translated separately and started without that `main`,
+  as by Java code, reads the description at its first STOP with a literal, before the text (`Cobol.describe`;
+  test `stop_with_a_literal`, T0461). A run which uses the screen is refused with it: Java has no screen.
 - **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
   on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to
@@ -629,9 +637,11 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   a description of the input which tells of the program (`not_given` in `calls.rs`): `ON EXCEPTION` or
   `ON OVERFLOW` if it has one, or else the run ends with "there is no program". Before that it
   ends, as `check_known` of the interpreter, if an item which it gives has bytes which are not known: a parameter
-  which the description of the input tells only in part, or what EXEC SQL left. Where a program with EXEC SQL or
-  parameters runs with a description, which cannot tell of calls in Java, the run ends there too, as in the
-  interpreter: "there is no program …, and nothing about it in the description of the input". A note says so, as the description could tell
+  which the description of the input tells only in part, or what EXEC SQL left. Where a program runs with a
+  description, which cannot tell of calls in Java (`calls` is refused), the run ends there, also with `ON
+  EXCEPTION`, as in the interpreter: "there is no program …, and nothing about it in the description of the
+  input". So does a `CALL` of a name in an item which no given program has (T0461; test
+  `description_without_sql_files_or_stop_docs_using_input`). A note says so, as the description could tell
   of the program. The calls of IMS (`CBLTDLI`, `AIBTDLI`) and IBM MQ (`MQ...`) are refused.
 - **CALL with a literal and NODYNAM** of IBM: the class of the program keeps in
   `calledDynamically` how it was called, as long as the program is there. A program called
