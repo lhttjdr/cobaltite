@@ -140,11 +140,22 @@ impl Replacing {
         }
     }
 
-    /// Whether a word or a number follows at once, after a hyphen.
+    /// Whether a word or a number follows at once, after a hyphen. What is between the two parts of
+    /// a continued word, tagged as skipped, does not count: a hyphen ends the continued line as a
+    /// token of its own (`word` of cobaltite_core::sources::separation, T0480).
     fn word_goes_on(&mut self) -> bool {
-        let Some(next) = self.source.next() else { return false };
-        let goes_on = next.as_token().is_some_and(|t| is_part_of_word(t) && t.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
-        self.source.unshift(next);
+        let mut read = Vec::new();
+        let mut goes_on = false;
+        while let Some(next) = self.source.next() {
+            let skipped = next.as_token().is_some_and(|t| t.has_tag(Tag::SKIPPED));
+            goes_on = !skipped && next.as_token().is_some_and(|t| is_part_of_word(t) && t.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
+            read.push(next);
+            if !skipped {
+                break;
+            }
+        }
+        // Back in reverse order: the source gives back last what it got back first.
+        read.into_iter().rev().for_each(|d| self.source.unshift(d));
         goes_on
     }
 }

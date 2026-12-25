@@ -383,25 +383,41 @@ fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) ->
     }
 }
 
-/// Whether a word or a number follows at once, after a hyphen.
+/// Whether a word or a number follows at once, after a hyphen. What is between the two parts of a
+/// continued word, tagged as skipped, does not count: a hyphen ends the continued line as a token of
+/// its own (`word` of cobaltite_core::sources::separation, T0480).
 fn word_goes_on(library: &mut dyn Source) -> bool {
-    let Some(next) = library.next() else { return false };
-    let goes_on = next.as_token().is_some_and(|t| is_program_text(t) && !is_blank(t) && t.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
-    library.unshift(next);
+    let (read, goes_on) = read_after_hyphen(library);
+    read.into_iter().rev().for_each(|d| library.unshift(d));
     goes_on
+}
+
+/// Reads past what is not program text after a hyphen, up to the next program text or non-token, and
+/// tells whether that is a word or a number. Gives back what it read, in order.
+fn read_after_hyphen(library: &mut dyn Source) -> (Vec<Data>, bool) {
+    let mut read = Vec::new();
+    while let Some(d) = library.next() {
+        let decided = match d.as_token() {
+            Some(t) if !is_program_text(t) && !is_blank(t) => None,
+            Some(t) => Some(!is_blank(t) && t.has_any_tag(&[Tag::WORD, Tag::NUMBER])),
+            None => Some(false),
+        };
+        read.push(d);
+        if let Some(goes_on) = decided {
+            return (read, goes_on);
+        }
+    }
+    (read, false)
 }
 
 /// After a number the hyphen in a word, as in `LINE2-X`, is a separator, so the
 /// text word ends before it.
 fn rest_of_word(library: &mut dyn Source, seen: &mut Vec<TokenRef>, word: &mut Vec<TokenRef>) {
-    let is_part = |d: &Option<Data>, accept: &dyn Fn(&TokenRef) -> bool| {
-        matches!(d, Some(Data::Token(t)) if is_program_text(t) && !is_blank(t) && accept(t))
-    };
     loop {
         let hyphen = library.next();
-        let next = if is_part(&hyphen, &|t| t.text() == "-") { library.next() } else { None };
-        let goes_on = is_part(&next, &|t| t.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
-        next.into_iter().for_each(|d| library.unshift(d));
+        let is_hyphen = matches!(&hyphen, Some(Data::Token(t)) if is_program_text(t) && t.text() == "-");
+        let (read, goes_on) = if is_hyphen { read_after_hyphen(library) } else { (Vec::new(), false) };
+        read.into_iter().rev().for_each(|d| library.unshift(d));
         match hyphen {
             Some(Data::Token(t)) if goes_on => {
                 seen.push(t.clone());
