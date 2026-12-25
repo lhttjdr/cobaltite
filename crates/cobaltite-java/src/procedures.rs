@@ -553,6 +553,11 @@ impl Translator<'_> {
             out.push(format!("        {name}();"));
             self.fields.start_local_storage = Some(name);
         }
+        // A program which is not in another one can be started without the main of a translated program, as by Java
+        // code: it reads the description of the input before its first statement, as main does (T0461).
+        if self.world.parents[self.id].is_none() {
+            out.push("        Cobol.describe();".into());
+        }
         let mut start = None;
         if !self.units[0].jumps && !self.units[0].is_empty {
             let lines = self.unit_body(0);

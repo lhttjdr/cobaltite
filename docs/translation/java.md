@@ -76,8 +76,8 @@ interpreter decides what is right, and the tests compare with it.
   - with it, such a file is found by its name, as without a description.
   - `main` reads the description before the program starts whenever one is given (`CobolDescription.describe`),
     so what Java refuses of it is refused before anything runs. A program which runs without the `main` of a
-    translated program, as one translated separately and started by Java code, reads it when it first needs it
-    (`Cobol.describe`).
+    translated program, as one translated separately and started by Java code, reads it before its first statement
+    (`Cobol.describe` at the start of `run`).
   - With a description the date and the time are its `now`, as in `run` (`Cobol.time`): stopped at a moment, or
     `"computer"`; without `now` a program which asks for them (`ACCEPT FROM DATE` and the like, `CURRENT-DATE`,
     `WHEN-COMPILED`, `SECONDS-PAST-MIDNIGHT`) ends there with the message of the interpreter. `tick`, which lets a
@@ -582,7 +582,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   the operator). With a description of the input (`COBALTITE_INPUT`) it goes on at once, as there with one
   without `accept = "standard-input"`. `main` reads the description before the program starts, and Java refuses
   that key there, before anything is executed. A program translated separately and started without that `main`,
-  as by Java code, reads the description at its first STOP with a literal, before the text (`Cobol.describe`;
+  as by Java code, reads the description before its first statement (`Cobol.describe`;
   test `stop_with_a_literal`, T0461). A run which uses the screen is refused with it: Java has no screen.
 - **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
   on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for

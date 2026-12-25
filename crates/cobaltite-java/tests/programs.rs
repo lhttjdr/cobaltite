@@ -413,7 +413,7 @@ fn what_it_looks_like() {
         "Cobol.Pieces pieces = Cobol.split(Cobol.pad(line, 40)).at(\",\");",
         "first = Cobol.left(pieces.next(first), 8);",
     ]);
-    has(words, "MOVE 0 TO WS-COUNT INSPECT WS-LINE TALLYING WS-COUNT FOR ALL ','.", &["    void run() {\n        count = Cobol.count(line, \",\");"]);
+    has(words, "MOVE 0 TO WS-COUNT INSPECT WS-LINE TALLYING WS-COUNT FOR ALL ','.", &["    void run() {\n        Cobol.describe();\n        count = Cobol.count(line, \",\");"]);
     has(words, "INSPECT WS-LINE REPLACING ALL '-' BY '/'.", &["line = line.replace(\"-\", \"/\");"]);
     has(words, "MOVE FUNCTION CURRENT-DATE(1:8) TO WS-TODAY.", &["Cobol.now(\"yyyyMMdd\")"]);
     has(words, "ACCEPT WS-TODAY FROM DATE YYYYMMDD.", &["today = Integer.parseInt(Cobol.now(\"yyyyMMdd\"));"]);
@@ -570,9 +570,20 @@ fn stop_with_a_literal() {
     assert!(code != Some(0) && out.is_empty() && err.contains("accept is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
     assert_eq!(run_class("Driver", None), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
     assert_eq!(run_class("Driver", Some(&empty)), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
-    // Its refusal comes when STOP first needs the description, before the text of STOP.
+    // Its refusal comes before the first statement of the program (`Cobol.describe` in `run`), as with main.
     let (code, out, err) = run_class("Driver", Some(&accept));
-    assert!(code == Some(3) && out == "a\n" && err.contains("accept is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
+    assert!(code == Some(3) && out.is_empty() && err.contains("accept is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
+    // So for a key which no statement of the program would read: `arguments`, which cobaltite run gives to ACCEPT FROM
+    // ARGUMENT-VALUE, a statement which Java refuses when it translates.
+    let arguments = folder.join("arguments.toml");
+    std::fs::write(&arguments, "format = 1\narguments = [\"x\"]\n").unwrap();
+    let (code, out, err) = run_class("Driver", Some(&arguments));
+    assert!(code == Some(3) && out.is_empty() && err.contains("arguments is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
+    let (code, out, err) = run(Some(&arguments));
+    assert!(code != Some(0) && out.is_empty() && err.contains("arguments is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
+    let argument = source("ARGS", "01 X PIC X(3).", "ACCEPT X FROM ARGUMENT-VALUE. DISPLAY X. STOP RUN.");
+    let errors = translated_together(&[argument], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "not supported in Java: ACCEPT X FROM ARGUMENT-VALUE"), "{errors:?}");
     let _ = std::fs::remove_dir_all(&folder);
     // The interpreter shows it on the screen once the screen is used; Java has no screen, and refuses it then.
     let screen = source("STOPW", "01 FN PIC X.\n01 GR PIC X(4).", "CALL X\"AF\" USING FN GR. STOP 'A'. STOP RUN.");

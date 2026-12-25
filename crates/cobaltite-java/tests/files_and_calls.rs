@@ -995,6 +995,7 @@ fn description_without_sql_files_or_stop_docs_using_input() {
         "MOVE FUNCTION CURRENT-DATE TO C",
         "MOVE FUNCTION WHEN-COMPILED TO C",
         "COMPUTE N = FUNCTION SECONDS-PAST-MIDNIGHT",
+        "COMPUTE N = FUNCTION YEAR-TO-YYYY(24)",
     ];
     let cases = [
         ("no-now", "", None),

@@ -194,11 +194,11 @@ final class Cobol {
 
     /**
      * Reads the description of the input if main did not: a program translated separately from the program whose main
-     * started the run, such as one which Java code calls, reads it when it first needs what it tells. CobolDescription
+     * started the run, such as one which Java code starts, reads it before its first statement (`run`). CobolDescription
      * is in the runtime of every program which has a main; it is found by its name, so that this class does not need
      * it otherwise.
      */
-    private static void describe() {
+    static void describe() {
         if (describedYet) {
             return;
         }

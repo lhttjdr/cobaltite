@@ -664,7 +664,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `SEQUENTIAL` 和 `LINE SEQUENTIAL` 文件，包括有多种记录布局的 | ✔ |
 | `OPTIONAL` 文件 | ✔ 采用解释器的状态，目录缺失时也是如此 |
 | 有输入描述时文件的位置（`files`、`other-files`） | ✔ 与 `cobaltite run` 相同：由 `files` 放置；没有 `other-files` 时，打开未放置的文件会以 `run` 的消息结束运行；在程序开始前读取，没有 `EXEC SQL` 时也是如此（`files_which_the_description_places_docs_using_input`，T0479，[java.md](../../translation/java.md#exec-sql)） |
-| 每个程序的输入描述（`COBALTITE_INPUT`） | ◐ 只要给出，`main` 就在程序开始之前读取，没有 `EXEC SQL`、文件或带字面量的 STOP 时也是如此，并在那里拒绝 Java 不接受的键（`accept`、`calls`、`switches`、`tick` 等）；此时调用未给出的程序会与 `run` 一样结束运行，有 `ON EXCEPTION` 时也是如此；日期和时间是它的 `now`（停住的时刻或 `"computer"`），没有它时请求日期或时间会与 `run` 一样结束运行；不经过该 `main` 启动的程序在第一次需要时读取（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`，T0461，[java.md](../../translation/java.md#exec-sql)） |
+| 每个程序的输入描述（`COBALTITE_INPUT`） | ◐ 只要给出，`main` 就在程序开始之前读取，没有 `EXEC SQL`、文件或带字面量的 STOP 时也是如此，并在那里拒绝 Java 不接受的键（`accept`、`calls`、`switches`、`tick` 等）；此时调用未给出的程序会与 `run` 一样结束运行，有 `ON EXCEPTION` 时也是如此；日期和时间是它的 `now`（停住的时刻或 `"computer"`），没有它时请求日期或时间会与 `run` 一样结束运行；不经过该 `main` 启动的程序在第一条语句之前读取（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`，T0461，[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` 程序的调试行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 略去，与 `cobaltite run` 不带 `--debugging` 时相同：Java 中没有调试开关 |
 | `INDEXED` 和 `RELATIVE` 文件 | ✔ 与 `cobaltite run` 使用相同的文件；对 GnuCOBOL 有 `READ PREVIOUS` 和 `UNLOCK` |

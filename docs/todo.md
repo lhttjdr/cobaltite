@@ -475,7 +475,7 @@ refused with an error. Still missing, with what is probably needed most first:
     whose sections are left out. The IR puts the calls of the sections inside the statements (`End::Debug` after
     `Condition::Debugging`), which the translation, by statements, does not have places for yet (T0371).
   - Programs which need `--input` get the description in `COBALTITE_INPUT`; the CM programs and DB205A are refused
-    for their communication module, which Java does not have.
+    for their communication module, which Java does not have (T0461).
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`; T0030). After a `PERFORM` only what may be unset
     before it counts, and numbers which are only used by their values are fields anyway; of the
@@ -502,7 +502,7 @@ refused with an error. Still missing, with what is probably needed most first:
 - The file handler configuration file of Micro Focus (EXTFH, `extfh.cfg`) is read by `run` and compiled programs
   (dialects/compatibility/execution.md, "The file handler configuration of Micro Focus"), but not by the translated
   Java: it needs the same reading in the Java runtime, or a refusal when one is there, after finding whether JVM COBOL
-  reads it (T0461; found by T0416).
+  reads it (T0572; found by T0416).
 
 ## Before publishing
 
