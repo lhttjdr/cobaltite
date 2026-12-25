@@ -332,7 +332,9 @@ pub struct Settings {
     /// happens; see `Program::comp_overflow_undefined` in cobaltite-ir.
     pub comp_overflow_undefined: bool,
     /// ALPHASTART of Micro Focus: the number of the first character in the order of the computer, which the
-    /// numbers in an ALPHABET clause count from, 1 (the default, as the standard has it) or 0 (HRCDRHCDIR15).
+    /// numbers in an ALPHABET clause count from, 1 (the default, as ANSI has it), 0 or any other integer the directive
+    /// gives, "the number to be used": with 0 `66` is B, not A, with 2 it is @ (HRCDRHCDIR15; cyadir of Object COBOL
+    /// 4.1 and Server Express 4.0 SP2). The numbers of a CLASS clause count from 1 whatever it is (HRLHLHPDF205).
     pub alphabet_start: u8,
     /// SYMBSTART of Micro Focus: the number of the first character in the collating sequence, which the numbers of
     /// SYMBOLIC CHARACTERS count from, 1 (the default, as ANSI has it), 0 (for older products) or any other integer
@@ -4790,9 +4792,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // OLDNEXTSENTENCE (HRCDRHCDIR4Q), ALPHASTART (HRCDRHCDIR15) and OLDBLANKLINE (HRCDRHCDIR4O), see cobaltite-ir.
         ("OLDNEXTSENTENCE", _) if is_plain => Effect::NextSentenceContinues(true),
         ("NOOLDNEXTSENTENCE", _) if is_plain => Effect::NextSentenceContinues(false),
-        ("ALPHASTART", Some("0")) => Effect::AlphabetStart(0),
-        ("ALPHASTART", Some("1")) => Effect::AlphabetStart(1),
-        ("ALPHASTART", _) => Refused("as its value is 0 or 1 (HRCDRHCDIR15)"),
+        // "integer: the number to be used", from which the positions in an ALPHABET clause are counted (HRCDRHCDIR15;
+        // cyadir of Object COBOL 4.1 and Server Express 4.0 SP2): "1" for ANSI, "0" in its example, and any other as the
+        // page defines it. The summary in HRLHLHPDF205, "can begin with 0 or with 1", names those two and refuses none.
+        ("ALPHASTART", Some(n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => match n.parse::<u8>() {
+            Ok(start) => Effect::AlphabetStart(start),
+            Err(_) => Refused(ALPHASTART_ABOVE_255),
+        },
+        ("ALPHASTART", _) => Refused("as its value is a number (HRCDRHCDIR15)"),
         // HRCDRHCDIR6W: "1" for ANSI, "0" for older products, which numbers from 0 (`bee is 67` is C); see cobaltite-ir.
         // "integer: the number to use", from which the positions of SYMBOLIC CHARACTERS are counted (HRCDRHCDIR6W;
         // cyadir of Object COBOL 4.1): "1" for ANSI, "0" for older products, and any other as the page defines it.
@@ -4923,6 +4930,10 @@ const OOCTRL_MINUS_F: &str = "as -F leaves the names of the methods which a prog
 
 /// [MF] Why OOCTRL(+G) is refused, the point UDI064: see [`object_controls`].
 const OOCTRL_PLUS_G: &str = "as +G makes class data global to instances, which no page tells more of: not how names are found, nor which copy an object of a subclass reaches";
+
+/// [MF] ALPHASTART above 255: the page takes any integer (HRCDRHCDIR15), but here the number of the first character
+/// is kept in a byte, a limit of Cobaltite.
+const ALPHASTART_ABOVE_255: &str = "as a number above 255 is not supported here: the page takes any integer (HRCDRHCDIR15), but Cobaltite does not yet count characters from it";
 
 /// [MF] SYMBSTART above 255: the page takes any integer (HRCDRHCDIR6W), but here the number of the first position is
 /// kept in a byte, a limit of Cobaltite.
@@ -6706,7 +6717,16 @@ mod tests {
         assert!(set("OLDNEXTSENTENCE").next_sentence_continues && !set("OLDNEXTSENTENCE NOOLDNEXTSENTENCE").next_sentence_continues);
         assert_eq!((set("ALPHASTART\"0\"").alphabet_start, set("ALPHASTART\"0\" ALPHASTART\"1\"").alphabet_start), (0, 1));
         assert!(set("OLDBLANKLINE").old_blank_line && !set("OLDBLANKLINE NOOLDBLANKLINE").old_blank_line);
-        assert_eq!(refused("ALPHASTART\"2\""), ["not supported: the option ALPHASTART\"2\", as its value is 0 or 1 (HRCDRHCDIR15)"]);
+        // HRCDRHCDIR15: "integer: the number to be used", any integer; above 255 a limit of Cobaltite; not a number refused.
+        assert_eq!(plain.alphabet_start, 1);
+        assert_eq!((set("ALPHASTART\"2\"").alphabet_start, set("ALPHASTART\"255\"").alphabet_start), (2, 255));
+        assert_eq!(refused("ALPHASTART\"256\""), [format!("not supported: the option ALPHASTART\"256\", {ALPHASTART_ABOVE_255}")]);
+        for text in ["ALPHASTART\"A\"", "ALPHASTART\"-1\"", "ALPHASTART\"\"", "ALPHASTART"] {
+            assert_eq!(refused(text), [format!("not supported: the option {text}, as its value is a number (HRCDRHCDIR15)")]);
+        }
+        // "$SET: 最初の行" (HRCDRHCDIR15): not in a program.
+        let in_program = refusals(Dialect::MicroFocus, Line::Set("ALPHASTART\"2\"".into()), Place::InProgram);
+        assert!(in_program[0].starts_with("not supported: the option ALPHASTART\"2\", which is not before"), "{in_program:?}");
         // Taken without effect: the defaults, what is for the object code or the compiler, and what only counts for
         // what is refused in any case, or for .NET and JVM code, as the NO forms.
         for none in [

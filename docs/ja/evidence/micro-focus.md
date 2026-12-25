@@ -1141,5 +1141,8 @@ Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 
 - PREPROCESS(PREXML) のオプション（`UDI066`）：WARN と O(file) は例にあるだけです（BKDIDIXMLEIDBC、BKDIDIXMLES007、Server Express 4.0 SP2 の dixmle）。BKDIDIXMLOS002、HRLHLHXMLS16、Net Express 5.0 と Server Express 5.0 の lhxmls16、Server Express 4.0 SP2 の dixmls、gsxmlr、gsxmlt の `p(prexml) endp` はオプションなしです。
 - NUMPROC（`UDI067`）：Enterprise Developer と Visual COBOL 5.0 ～ 11.0 の GUID-BF6AE898 はどの版も同じ文で、Visual COBOL 12.0 の英語のページ（99GnnfNtS7J6WGS6sbxJ5w）も同じです。3.0 と 4.0 には NUMPROC のページがありません。どれも無効なデータについて AS/400 と NEC ACOS との「部分的な互換性」とし、どの部分かは述べていません。
 - SIGN-FIXUP（`UDI068`）：各版の HRCDRHCDIR98：NUMPROC(NOPFD) の「限定的なエミュレーション」で、「完全なエミュレーションは提供されません」とし、何をエミュレートするかの一覧はありません。
-- SYMBSTART（受け付け）：各版の HRCDRHCDIR6W と Object COBOL 4.1 の cyadir はパラメーターを「使用する番号」とし、そこから位置を数えます。"1" と "0" は推奨（ANSI、旧製品）で、唯一の値ではありません。ALPHASTART（HRCDRHCDIR15）も同じ書き方ですが "1" を超えると拒否のままです。このタスクの範囲外です。
+- SYMBSTART（受け付け）：各版の HRCDRHCDIR6W と Object COBOL 4.1 の cyadir はパラメーターを「使用する番号」とし、そこから位置を数えます。"1" と "0" は推奨（ANSI、旧製品）で、唯一の値ではありません。
+- ALPHASTART（受け付け、T0507）：同じ書き方「使用する番号」が、各版の HRCDRHCDIR15、Object COBOL 4.1 と Server Express 4.0 SP2 の cyadir（日本語では「何番目からカウントするかを指定します」）、HP MPE/iX 5.0 版 COBOL for UNIX の system-reference-2-31 にあります。
+  - HRLHLHPDF205（Enterprise Developer 2.1 の英語版、日本語のページ、HP MPE/iX 5.0 の language-reference-28）：指令の一覧は ALPHASTART を「ALPHABET 句で使用する有効な数値定数が 0 または 1 のどちらで始まるかを指定する」とし、SYMBSTART と同じ概要です。指令のページの 2 つの値を挙げたもので、ほかの値を拒否してはいません。パラメーターを定めるのは指令のページです。
+  - 同じページ：「ALPHABET 句の数値定数の有効な最小値は、ALPHASTART コンパイラ指令の影響を受ける」。`CLASS` 句の番号の規則（「1 以上で、固有文字集合の最大文字数以下」）にはこの文がなく、HRCDRHCDIR15 も ALPHABET 句だけを述べています。したがって `CLASS` の番号は 1 から数えます。T0507 より前の Cobaltite はこれも ALPHASTART から数えていました。
 - "window1" の AUTOCLOSE：Visual COBOL 11.0 の BKUIUIWNSYS004 によれば、`EXIT PROGRAM` がウィンドウ サブシステムを終え、次のウィンドウの文がそれを再び初期化して背景画面と内容を再表示します。書かれているので、これまでどおり Cobaltite の制限です（`UDI060` は廃止）。拒否の文だけを直しました。
