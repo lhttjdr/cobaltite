@@ -76,7 +76,7 @@ plsql = "interpreter"
 - NCHAR と NVARCHAR2 の変数（国家文字セット AL16UTF16、長さは文字数）と、式の中の SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST（SQL Language Reference 23 第 7 章、表 7-1、61 ページ）。CAST は `CAST(expr AS type)` で、PL/SQL では型に長さ、精度、スケールを書けません。受け付ける変換、結果の文字セット、エラーは [evidence.md](../../evidence/plsql.md#plsql-national-functions) にあります。
 - NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY と BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN、日時と間隔の EXTRACT（SQL Language Reference 23 第 7 章）。Oracle にない NLS_SORT は ORA-06502、NLSSORT の言語のソートは拒否します（[evidence.md](../../evidence/plsql.md#plsql-nls-functions)）。
 - 関数の ASCII 以外の文字：UPPER、LOWER、INITCAP は Oracle の大小の表を使います（コードポイントごと、AL32UTF8 と AL16UTF16 別。データベースの文字セットは文字が長くなる変換を行いません）。ASCII はバイト数か UTF-16 単位の数、127 を超える CHR はその数のバイトを AL32UTF8 で並べたもの（文字の途中で終わるときは ORA-29275）、文字の途中で切れる SUBSTRB はそのバイトに空白を入れ（NCHAR や NVARCHAR2 では 2 バイトの単位を丸ごと取り）、NEXT_DAY は曜日を LOWER の大小で読み、ASCII 以外の文字を含む日付の ROUND・TRUNC の書式は ORA-01821 です（[evidence.md](../../evidence/plsql.md#plsql-other-characters)）。
-- ASCII 以外の文字が数えられる LPAD と RPAD（テキストの中、または使われる埋め文字の中）は、どの文字セットでも、NCHAR と NVARCHAR2 でも拒否します（T0497）。n は結果を端末に表示したときの長さで、一部のマルチバイト文字セットでは文字数と異なり（SQL Language Reference 19c、23ai、26ai の第 7 章 LPAD、RPAD）、文字の表示長はどのマニュアルにもありません。
+- ASCII 以外の文字が数えられる LPAD と RPAD（テキストの中、または使われる埋め文字の中）は、どの文字セットでも、NCHAR と NVARCHAR2 でも拒否し（T0497）、メッセージはテキストと埋め文字のどちらかを示します（T0568）。n は結果を端末に表示したときの長さで、一部のマルチバイト文字セットでは文字数と異なり（SQL Language Reference 19c、23ai、26ai の第 7 章 LPAD、RPAD）、文字の表示長はどのマニュアルにもありません。
   - ASCII の文字は制御文字も 1 桁ずつで、Oracle Database Free 23.26.4 の AL32UTF8 と JA16SJIS での結果と同じです。
   - Oracle は 日 と ア をどちらの文字セットでも 2 桁、Α と Ж を文字セットにより 1 桁か 2 桁とし、切られた全角文字は空白になります（`RPAD('日本', 3, '*')` は `日 `）。表は [evidence.md](../../evidence/plsql.md#plsql-other-characters) にあります。
 - データベース文字セット（T0455）：PL/SQL は CHAR と VARCHAR2 の値をこの文字セットで持ちます（PL/SQL Language Reference 23、3-1）。そのためインタプリタはそのバイト数を `connect` のデータベースの文字セットで、`connect` がなければ AL32UTF8 で数えます。対応するのは AL32UTF8、UTF8、US7ASCII、JA16SJIS、JA16EUC とその TILDE 形式で、日本語の文字セットは Oracle Database Free の対応表を使います。ほかの文字セットのデータベースはブロックの実行前に拒否します。
@@ -159,7 +159,7 @@ PROXY_USER = false        # false は NULL
 - データベースがないとき、理由付きで拒否するもの：SYS_GUID（データベースだけが生成します）、USERENV 以外の名前空間、ファイルにない値。
 - `[database.session]` を `connect` と一緒に書くと、ファイルを読む時点でエラーです（そのときはデータベースが答えます）。`plsql = "interpreter"` がない場合も同じです。
 - データベースの有無にかかわらずインタープリター自身が行うこと：パラメータでない名前の ORA-02003、長さの変換（ORA-01722 と Oracle の詳細行）、NULL の引数や 1 から 4096 の外の長さで NULL、長さが残すバイト数、コンパイルエラー（PLS-00306、PLS-00221、PLS-00321、PLS-00382）（[evidence.md](../../evidence/plsql.md#plsql-session-functions)）。
-- Java のランタイムは同じキーで `[database.session]` を読み、同じものを同じメッセージで拒否します。PL/SQL インタープリターはまだありません（todo.md 項目 39）。
+- Java のランタイムは同じキーで `[database.session]` を読み、同じものを同じメッセージで拒否します。PL/SQL インタープリターはまだありません（T0007）。
 - テスト：crates/cobaltite-plsql/tests/cases/session.toml（Oracle Database Free 23.26.4 と照合。`database = true` のケースはデータベースにつないだインタープリターでも実行）、`session_functions_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`session_values_of_the_description`（crates/cobaltite-description）、`database_and_its_session_read_the_same_in_rust_and_java`（crates/cobaltite-java/tests/descriptions.rs）。
 
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
@@ -172,7 +172,7 @@ PROXY_USER = false        # false は NULL
   - CHAR(2000) の要素は OCI が渡した値の長さ、および同じ表の別の要素からコピーした長さを保ちます。それ以外の値を代入すると 2000 文字に空白で埋めます（実測：長さ 1 の "C" に `LENGTH(:T(3))` は 1、`:T(2) := 'ZZ'` は 2000 文字）。
   - テスト：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp）、`a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3` と `a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f`（cobaltite-plsql）、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs、データベースあり）。
   - 1 から n の範囲外の要素を読むと NO_DATA_FOUND です。書くと、ブロックがホスト表を返すときに ORA-06513 になり、そのときはどのバインド変数も返しません（実測）。
-  - データベースの経路（OCI）では、先頭以外の要素が 2000 文字に埋められ先頭がそうでないとき ORA-01405 にもなります。マニュアルに書かれていない動きで、インタープリターは PL/SQL の意味のままにします（[evidence.md](../../evidence/plsql.md#plsql-host-tables)、todo.md の項目 40 に未決）。
+  - データベースの経路（OCI）では、先頭以外の要素が 2000 文字に埋められ先頭がそうでないとき ORA-01405 にもなります。マニュアルに書かれていない動きで、インタープリターは PL/SQL の意味のままにします（[evidence.md](../../evidence/plsql.md#plsql-host-tables)、T0008 で未決）。
 - ブロックの外のホスト表の文（SELECT INTO、FETCH、INSERT、UPDATE、DELETE、MERGE）は前と同じです：`connect` があればデータベース、なければ入力の記述の答えです。`connect` があれば、インタープリターがブロックを、データベースがこれらの文を実行します。
 - テスト：`host_tables_in_blocks_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`host_tables_in_blocks`（crates/cobaltite-parser/tests/plsql.rs、文法）、apps/cobaltite-cli/tests/oracle/hosttab（答え、データベース、データベースとインタープリターで実行）。
 

@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 12
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0566-gufid-spec
 branch: t0566-gufid-spec
 depends: T0394
@@ -43,3 +43,4 @@ Commits 7fee264dd, 30d0186ed on t0566-gufid-spec. GUID-0B8BD1F7: the @12.0 spec 
 - 2026-12-25 22:07 pm: dispatched, worktree ../koopa-rs-t0566-gufid-spec from origin/main.
 - 2026-12-25 22:16 pm: 7fee264dd verified; author asked to also fix mf-ja-editions-differs.tsv rows 231/239 and lists/jvm.tsv line 53 in this branch (claims extended), then review.
 - 2026-12-25 22:19 pm: review PASS (ae4a9e3c345d16a72); ready-to-merge at 30d0186ed (batch 273).
+- 2026-12-25 23:45 pm: merged in batch 273 (main 91307ac59).

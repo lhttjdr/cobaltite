@@ -305,7 +305,8 @@ When the source of Dependent is in the run, as `dependnt.cbl` itself, that is th
 Five classes of the Personal COBOL 1.1 class library run as they are, each with a driver that names the pages it rests on: delegate, recurset, text, event and dependnt (test `class_library_classes_run_pcw` of cobaltite-interp).
 
 - It reads the sources from `reference/` or from the folder that COBALTITE_PCW names, and says "Skipped" without them, as they are not in the repository.
-- What the rest of the library still meets is in [todo.md](../../todo.md), "Executing whole programs of the references".
+- All 76 sources of the library parse with `check --dialect MF:OC4.1 --preprocess`; guibase.cbl was the last, with a method which has neither a DATA DIVISION nor a WORKING-STORAGE SECTION header (test `micro_focus_method_without_data_headers`).
+- Run in the order of their inheritance (`run --dialect MF:OC4.1 --rules MF --preprocess`), they give 98 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`). Reducing them cause by cause is T0452.
 
 Refused:
 

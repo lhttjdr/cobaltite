@@ -467,7 +467,7 @@ NAMEL，即输入字段的长度子字段，在这里按字节计数，DBCS 字�
 - **已确定，现在执行。**
   - OVERFLOW、SIGNAL、SESSBUSY、SYSBUSY 的默认动作是 "ignore the condition"，RTEFAIL、RTESOME 是 "return control to the application program"（CICS TS 5.3 API 参考 SC34-7402-00；CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1 第 218、262 页）。
   - ENDINPT 以 abend AEIH 结束任务，NOTALLOC 以 AEYY（CICS/MVS 2.1.2 Messages and Codes SC33-0514-2 第 232 页）。`reference/` 中 CICS TS 的页面未列出这两个代码。
-  - CICS 下 EXEC DLI 的状态之后的 abend 是 DH 加状态码："xx is the HLPI status code"（SC33-0514-2 第 263 页）。拒绝信息现在写出该代码；HANDLE ABEND 接收它尚未实现（[todo.md](../../todo.md)）。
+  - CICS 下 EXEC DLI 的状态之后的 abend 是 DH 加状态码："xx is the HLPI status code"（SC33-0514-2 第 263 页）。拒绝信息现在写出该代码；HANDLE ABEND 接收它尚未实现（T0470）。
 - **已调查，未确定**（点保留）：
   - 第二次 READ UPDATE：SC33-0512-1 第 84、99 页规定 READ UPDATE 未完成时为 INVREQ，代码已有（INVREQ 28）；但当时没有 TOKEN，所以 `UCI031`、`UCI034` 保留。
   - 向已有记录的相对记录号 WRITE（`UCI032`）：两份手册的 DUPREC 都只说键（SC34-7402-00 DUPREC 150；SC33-0512-1 第 99 页）。
@@ -475,7 +475,7 @@ NAMEL，即输入字段的长度子字段，在这里按字节计数，DBCS 字�
   - EIB 字段（`UCI020`、`UCI021`）：SC33-0512-1 附录 A 描述了它们，但没有说设置它们的命令之外的值。
   - 通道与容器、文档、WEB、SPOOL 和 START CHANNEL（`UCI003` 至 `UCI019`、`UCI022`、`UCI023`、`UCI035` 至 `UCI051`）：CICS/MVS 2.1.2 中没有。
   - 其他没有默认动作或代码的条件（`UCI010`），如 NOSTG、NOJBUFSP、NOSPOOL、ALLOCERR、SPOLBUSY、TEMPLATERR：两份手册都没有。
-  - 含多字节字符的 BMS 宏（`UCI001`、`UCI002`）：SC33-0512-1 中没有；Enterprise Developer 的 BMSCH1083W 只说 INITIAL 被截到 LENGTH。
+  - 含多字节字符的 BMS 宏（`UCI001`、`UCI002`）：SC33-0512-1 中没有；Enterprise Developer 的 BMSCH1083W 只说 INITIAL 被截到 LENGTH。两者都没有提到有状态的编码：ISO-2022-JP 的转义序列（T0567）在同样两个点被拒绝，因为没有资料说明此时第 72 列或在 ESC $ B 之后的截断意味着什么。
 - **不是点**（代码在 `cics.toml`、`dli.toml` 中退役）：
   - Cobaltite 没有空间的存储（`UCI008`、`UCI024` 至 `UCI026`、`UCI028`、`UCI038`）：这是 Cobaltite 的限制；手册给出 NOSTG 和 LENGERR。
   - 描述文件没有给出的内容：远程系统的 START 请求（`UCI011`），START NOCHECK 的本地排队（`UCI012`），数据库根段的顺序（`UDL002`、`UDL003`）。

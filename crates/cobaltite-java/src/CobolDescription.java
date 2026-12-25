@@ -54,8 +54,34 @@ final class CobolDescription {
         final TreeMap<String, String> files = new TreeMap<>();
         /** `other-files = "environment"`: files which are not in `files` are found as without a description. */
         boolean hasOtherFiles;
+        /**
+         * `now` stopped at a moment (`Clock::Stopped`): the date and time which the program gets, a fixed clock; null
+         * for `now = "computer"` and without `now`.
+         */
+        java.time.Clock now;
+        /** `now = "computer"` (`Clock::Computer`): the time of the computer, as without a description. */
+        boolean nowOfComputer;
         /** The file which was read, from whose folder the paths of `files` are. */
         String file;
+    }
+
+    /**
+     * `time` of cobaltite-description: the moment of `now = 2024-12-31T08:30:00+01:00`, which needs a date, a time and
+     * the difference to Greenwich, in hundredths of a second, as `Now` has it; a leap second is the second before it,
+     * as there. Null if it is not such a moment.
+     */
+    private static java.time.Clock stoppedAt(String text) {
+        String t = text.replaceFirst("^(\\d{4}-\\d{2}-\\d{2})[Tt ]", "$1T").replaceFirst("(T\\d{2}:\\d{2}):60", "$1:59");
+        if (t.endsWith("z")) {
+            t = t.substring(0, t.length() - 1) + "Z";
+        }
+        try {
+            java.time.OffsetDateTime at = java.time.OffsetDateTime.parse(t);
+            at = at.withNano(at.getNano() / 10_000_000 * 10_000_000);
+            return java.time.Clock.fixed(at.toInstant(), at.getOffset());
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
     }
 
     /** `Parameter`: a parameter of the first program, which the description fills. */
@@ -818,6 +844,19 @@ final class CobolDescription {
         return loaded;
     }
 
+    /**
+     * Reads the description of the run, if one is given, and tells the runtime what it says outside of EXEC SQL:
+     * that there is no operator for STOP with a literal, and where the files are. main of every translated program
+     * does this before the program starts, so that what Java refuses of it is refused before anything is executed;
+     * `Cobol.describe` does it when a program which runs without such a main first needs it.
+     */
+    static void describe() {
+        if (given()) {
+            Description d = description();
+            Cobol.described(d.files, d.hasOtherFiles, d.now, d.nowOfComputer);
+        }
+    }
+
     /** Why something of a description cannot be used, and the line, 0 if not known. */
     static final class Problem extends RuntimeException {
         private static final long serialVersionUID = 1L;
@@ -874,7 +913,7 @@ final class CobolDescription {
     }
 
     /** The keys of a description which are not of SQL, which a program in Java does not take. */
-    private static final List<String> NOT_OF_SQL = List.of("accept", "keys", "arguments", "now", "tick", "communication", "cics", "ims",
+    private static final List<String> NOT_OF_SQL = List.of("accept", "keys", "arguments", "tick", "communication", "cics", "ims",
             "switches", "debugging", "calls");
 
     /** `Description::entry`, of what Java takes. */
@@ -891,6 +930,22 @@ final class CobolDescription {
             }
             // Files which are not in `files` are found as without a description (docs/using/input/README.md,
             // other-files): the only value, as `Description::entry` takes it.
+            // The date and time which the program gets (docs/using/input/README.md, now): stopped at a moment, or that of
+            // the computer, as `Description::entry` reads it; `tick`, which lets it go on, is not taken yet.
+            case "now" -> {
+                if (item instanceof TomlDatetime t) {
+                    self.now = stoppedAt(t.text);
+                    if (self.now == null) {
+                        throw problem("now must have a date, a time, and the difference to Greenwich: now = 2024-12-31T08:30:00+01:00", item);
+                    }
+                    self.nowOfComputer = false;
+                } else if ("computer".equals(item instanceof String s ? s : null)) {
+                    self.now = null;
+                    self.nowOfComputer = true;
+                } else {
+                    throw problem("now must be a date and time, or \"computer\"", item);
+                }
+            }
             case "other-files" -> {
                 if (!"environment".equals(item instanceof String s ? s : null)) {
                     throw problem("other-files must be \"environment\"", item);
@@ -1057,8 +1112,8 @@ final class CobolDescription {
                     + "only by cobaltite run and by compiled programs, through the C client of IBM MQ, and Java has no client of IBM MQ; nothing was executed", item);
             default -> {
                 if (NOT_OF_SQL.contains(key)) {
-                    throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input and where files are: "
-                            + "name, environment, files, other-files, sql, other-sql, error-maps, not-found, bfiles and database", item);
+                    throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input, where files are and the time: "
+                            + "name, environment, files, other-files, now, sql, other-sql, error-maps, not-found, bfiles and database", item);
                 }
                 throw problem(key + " is not something which a description of the input has", item);
             }

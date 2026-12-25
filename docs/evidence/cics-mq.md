@@ -465,7 +465,7 @@ The 55 places of CICS and DL/I in [unspecified-inventory.tsv](../unspecified-inv
 - **Settled, now executed.**
   - The default action of OVERFLOW, SIGNAL, SESSBUSY and SYSBUSY is "ignore the condition", that of RTEFAIL and RTESOME "return control to the application program" (API reference of CICS TS 5.3, SC34-7402-00; CICS/MVS 2.1.2 Application Programmer's Reference, SC33-0512-1, pp. 218 and 262).
   - ENDINPT ends the task with the abend AEIH, NOTALLOC with AEYY (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, p. 232). The pages of CICS TS in `reference/` do not list these codes.
-  - The abend after a status of EXEC DLI under CICS is DH and the status: "xx is the HLPI status code" (SC33-0514-2, p. 263). The refusal names it now; that HANDLE ABEND gets it is not implemented yet ([todo.md](../todo.md)).
+  - The abend after a status of EXEC DLI under CICS is DH and the status: "xx is the HLPI status code" (SC33-0514-2, p. 263). The refusal names it now; that HANDLE ABEND gets it is not implemented yet (T0470).
 - **Searched, not settled** (the points stay):
   - A second READ UPDATE: SC33-0512-1 pp. 84 and 99 give INVREQ when a READ UPDATE is outstanding, which the code had (INVREQ 28); it has no TOKEN, so `UCI031` and `UCI034` stay.
   - WRITE to a relative record number which has a record (`UCI032`): DUPREC speaks of keys in both manuals (SC34-7402-00 DUPREC 150; SC33-0512-1 p. 99).
@@ -473,7 +473,7 @@ The 55 places of CICS and DL/I in [unspecified-inventory.tsv](../unspecified-inv
   - The fields of the EIB (`UCI020`, `UCI021`): Appendix A of SC33-0512-1 describes them, but not their values outside the commands which set them.
   - Channels and containers, documents, WEB, SPOOL and START CHANNEL (`UCI003` to `UCI019`, `UCI022`, `UCI023`, `UCI035` to `UCI051`): not in CICS/MVS 2.1.2.
   - The other conditions without a default action or code (`UCI010`), such as NOSTG, NOJBUFSP, NOSPOOL, ALLOCERR, SPOLBUSY, TEMPLATERR: in neither manual.
-  - BMS macros with characters of more than one byte (`UCI001`, `UCI002`): SC33-0512-1 has none; BMSCH1083W of Enterprise Developer says only that INITIAL is cut to LENGTH.
+  - BMS macros with characters of more than one byte (`UCI001`, `UCI002`): SC33-0512-1 has none; BMSCH1083W of Enterprise Developer says only that INITIAL is cut to LENGTH. Neither speaks of a stateful encoding: the escape sequences of ISO-2022-JP (T0567) are refused at the same two points, as nothing tells what column 72 or a cut after ESC $ B then means.
 - **No points** (codes retired in `cics.toml` and `dli.toml`):
   - Storage for which Cobaltite has no room (`UCI008`, `UCI024` to `UCI026`, `UCI028`, `UCI038`): a limit of Cobaltite; the manuals give NOSTG and LENGERR.
   - What the description does not tell: the START requests of a remote system (`UCI011`), local queuing of START NOCHECK (`UCI012`), the order of roots of a database (`UDL002`, `UDL003`).

@@ -158,20 +158,66 @@ final class Cobol {
     }
 
     /**
-     * Whether the run has a description of the input: main of a program with STOP and a literal reads it before
-     * the program starts (CobolDescription), which refuses the key `accept` there.
+     * Whether the run has a description of the input (COBALTITE_INPUT or the property cobaltite.input), which
+     * CobolDescription read: then only its `accept = "standard-input"` gives an operator for STOP with a literal, a
+     * key which Java refuses.
      */
     static boolean describedRun;
 
     /**
      * Where the files are which the description of the input places (`files`), by the name to which each is assigned;
-     * null without a description. Main of a program with files reads the description before the program starts
-     * (CobolDescription), so that what Java refuses of it is refused before anything is executed.
+     * null without a description.
      */
     static java.util.Map<String, String> describedFiles;
 
     /** `other-files = "environment"` of the description: files which are not in `files` are found as without one. */
     static boolean describedOtherFiles;
+
+    /** Whether the description of the input was looked for: by main, or by {@link #describe} for a run without it. */
+    private static boolean describedYet;
+
+    /** `now` of the description stopped at a moment, a fixed clock; null for `now = "computer"` and without `now`. */
+    private static Clock describedClock;
+
+    /** `now = "computer"` of the description: the time of the computer, as without a description. */
+    private static boolean describedComputer;
+
+    /** What CobolDescription.describe found in the description of the run. */
+    static void described(java.util.Map<String, String> files, boolean otherFiles, Clock now, boolean computer) {
+        describedYet = true;
+        describedRun = true;
+        describedFiles = files;
+        describedOtherFiles = otherFiles;
+        describedClock = now;
+        describedComputer = computer;
+    }
+
+    /**
+     * Reads the description of the input if main did not: a program translated separately from the program whose main
+     * started the run, such as one which Java code starts, reads it before its first statement (`run`). CobolDescription
+     * is in the runtime of every program which has a main; it is found by its name, so that this class does not need
+     * it otherwise.
+     */
+    static void describe() {
+        if (describedYet) {
+            return;
+        }
+        describedYet = true;
+        if (System.getProperty("cobaltite.input") == null && System.getenv("COBALTITE_INPUT") == null) {
+            return;
+        }
+        try {
+            Class.forName("CobolDescription").getDeclaredMethod("describe").invoke(null);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) {
+                throw r;
+            }
+            throw new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            // Not reached: every class with a main uses CobolDescription, so the runtime written with it has the class.
+            throw new IllegalStateException("internal error: the runtime has no class CobolDescription to read the description of the input", e);
+        }
+    }
 
     /**
      * `Description::file` of cobaltite_description: where the file assigned to `assigned` is, if the description tells
@@ -180,6 +226,7 @@ final class Cobol {
      * and compiled programs (docs/using/input/README.md: "opening a file which is not in it is an error").
      */
     static String describedFile(String assigned) {
+        describe();
         if (describedFiles == null) {
             return null;
         }
@@ -220,6 +267,7 @@ final class Cobol {
      * program goes on at once then.
      */
     static void pause(String text) {
+        describe();
         outPrintln(text);
         if (describedRun) {
             System.out.flush();
@@ -1939,9 +1987,30 @@ final class Cobol {
         return Clock.fixed(java.time.Instant.parse(parts[0]), java.time.ZoneOffset.of(parts[1]));
     }
 
+    /**
+     * The time now, which the program asks for. With a description of the input it is its `now` (`Time::now` of
+     * cobaltite-description): stopped at a moment, or that of the computer; without `now` the run ends here with the
+     * message of the interpreter (T0461). `tick`, which lets a stopped time go on, is refused when it is read.
+     */
+    private static ZonedDateTime time() {
+        describe();
+        if (describedRun && !describedComputer) {
+            if (describedClock == null) {
+                throw new IllegalStateException("the program needs the date or time, but there is no `now` in the description of the input");
+            }
+            return ZonedDateTime.now(describedClock);
+        }
+        return ZonedDateTime.now(clock);
+    }
+
     /** The date or time as digits, such as {@code now("yyyyMMdd")}. */
     static String now(String pattern) {
-        return ZonedDateTime.now(clock).format(DateTimeFormatter.ofPattern(pattern));
+        return time().format(DateTimeFormatter.ofPattern(pattern));
+    }
+
+    /** ACCEPT FROM DAY-OF-WEEK: 1 for Monday. */
+    static int dayOfWeek() {
+        return time().getDayOfWeek().getValue();
     }
 
     /** When the program started, which FUNCTION WHEN-COMPILED gives, as the interpreter does. */
@@ -1949,7 +2018,10 @@ final class Cobol {
 
     /** The same as {@code now}, for when the program started. */
     static String started(String pattern) {
-        return STARTED.format(DateTimeFormatter.ofPattern(pattern));
+        // As the interpreter, whose time of the start is the stopped `now` of a description, and which asks for the
+        // time where the description has no `now`.
+        describe();
+        return (describedRun && !describedComputer ? time() : STARTED).format(DateTimeFormatter.ofPattern(pattern));
     }
 
     /** The next line which is typed, as much as fits into a field. */
@@ -2071,7 +2143,7 @@ final class Cobol {
     static int fullYear(long rest, BigDecimal... numbers) {
         Long number = wholeArgument(numbers[0]);
         Long later = numbers.length > 1 ? wholeArgument(numbers[1]) : Long.valueOf(50);
-        Long now = numbers.length > 2 ? wholeArgument(numbers[2]) : Long.valueOf(ZonedDateTime.now(clock).getYear());
+        Long now = numbers.length > 2 ? wholeArgument(numbers[2]) : Long.valueOf(time().getYear());
         if (number == null || later == null || now == null) {
             throw new IllegalArgumentException("an argument of the function is not valid");
         }
@@ -2085,7 +2157,7 @@ final class Cobol {
 
     /** SECONDS-PAST-MIDNIGHT, with hundredths. */
     static BigDecimal secondsPastMidnight() {
-        ZonedDateTime now = ZonedDateTime.now(clock);
+        ZonedDateTime now = time();
         long hundredths = now.toLocalTime().toSecondOfDay() * 100L + now.getNano() / 10_000_000;
         return BigDecimal.valueOf(hundredths, 2);
     }

@@ -199,7 +199,7 @@ it goes to the answers of the description of the input; a statement without an a
   character other than ASCII is ORA-01821 ([evidence.md](../../evidence/plsql.md#plsql-other-characters)).
 - LPAD and RPAD of characters other than ASCII are refused in every character set, NCHAR and
   NVARCHAR2 included, where such a character would be counted: in the text, or in the pad when it
-  is used (T0497). n is the length of the result as displayed on a terminal, which differs from
+  is used (T0497); the message says which (T0568). n is the length of the result as displayed on a terminal, which differs from
   the number of characters in some multibyte character sets (SQL Language Reference 19c, 23ai and
   26ai, ch. 7, LPAD and RPAD), and no manual gives the display length of a character.
   - ASCII characters, control characters too, count one column each, as Oracle Database Free
@@ -433,7 +433,7 @@ PROXY_USER = false        # false is NULL
   a length outside 1 to 4096, the bytes which a length keeps, and the errors of the compilation
   (PLS-00306, PLS-00221, PLS-00321, PLS-00382) ([evidence.md](../../evidence/plsql.md#plsql-session-functions)).
 - The Java runtime reads `[database.session]` with the same keys and refuses the same with the same
-  messages; it has no interpreter of PL/SQL yet (todo.md, item 39).
+  messages; it has no interpreter of PL/SQL yet (T0007).
 - Tests: crates/cobaltite-plsql/tests/cases/session.toml, checked against Oracle Database Free 23.26.4
   (its `database = true` cases run the interpreter with the database); `session_functions_by_the_interpreter`
   (crates/cobaltite-interp/tests/sql); `session_values_of_the_description` (crates/cobaltite-description);
@@ -478,7 +478,7 @@ the block gives back as many elements as the PL/SQL table has after it.
     gives the tables back, and no bind variable is given back then (measured).
   - The database path (OCI) also gives ORA-01405 when an element after the first is padded to 2000
     characters and the first is not, which no page tells; the interpreter keeps the semantics of
-    PL/SQL there ([evidence.md](../../evidence/plsql.md#plsql-host-tables), open in todo.md item 40).
+    PL/SQL there ([evidence.md](../../evidence/plsql.md#plsql-host-tables), open in T0008).
 - Statements outside the blocks which have host tables (SELECT INTO, FETCH, INSERT, UPDATE, DELETE,
   MERGE) go where they went before: to the database with `connect`, to the answers of the
   description of the input without it. With `connect` the interpreter executes the blocks, and

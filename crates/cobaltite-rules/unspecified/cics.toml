@@ -13,14 +13,14 @@
 name = "unspecified.cics.bms-character-in-column-72"
 class = "unknown"
 scope = "CICS"
-what = "a character of more than one byte of a BMS macro in columns 71 and 72, where column 72 marks a continuation"
+what = "a character of more than one byte of a BMS macro in columns 71 and 72, where column 72 marks a continuation; in ISO-2022-JP also an escape sequence in column 72, or columns 1 to 71 which end after an escape sequence other than ESC ( B"
 searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DFHMDF (dfhp473), the BMS messages of Enterprise Developer (BMSCH); SC33-0512-1 (1991) has no characters of more than one byte in macros"
 
 [UCI002]
 name = "unspecified.cics.bms-initial-cut-in-a-character"
 class = "unknown"
 scope = "CICS"
-what = "LENGTH of DFHMDF which cuts a character of INITIAL of more than one byte in two"
+what = "LENGTH of DFHMDF which cuts a character of INITIAL of more than one byte in two; in ISO-2022-JP also one which cuts an escape sequence, or cuts after ESC $ B (or another escape sequence) before the ESC ( B which ends it"
 searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: BMSCH1083W of Enterprise Developer, which cuts INITIAL to LENGTH; DFHMDF (dfhp473)"
 
 [UCI003]

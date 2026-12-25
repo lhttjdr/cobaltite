@@ -443,7 +443,7 @@ final class CobolDatabase {
     }
 
     /**
-     * `database::open`: the database of `[database]`, before CONNECT. The interpreter of PL/SQL is not in Java (#40). With the
+     * `database::open`: the database of `[database]`, before CONNECT. The interpreter of PL/SQL is not in Java (T0007). With the
      * system property cobaltite.database.log, each thing which is asked of the database is written into that file, as the Rust
      * does with the environment variable COBALTITE_DATABASE_LOG, so that a test sees that both send the same.
      */

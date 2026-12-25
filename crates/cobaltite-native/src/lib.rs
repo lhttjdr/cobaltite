@@ -1420,7 +1420,8 @@ impl Ctx {
         let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| self.shown_os_name(b);
-        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let policy = &self.meta.programs[self.meta.files[file as usize].program as usize].unspecified;
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy };
         let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(&bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             self.fail(&why);

@@ -7,7 +7,7 @@ size: L
 estimate_h: 3
 actual_min: 121
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0461-java-input
 branch: t0461-java-input
 depends: 
@@ -68,3 +68,4 @@ Open:
 - 2026-12-25 21:02 pm: re-review PASS; ready-to-merge at 86783bd58. Open bits -> T0573.
 - 2026-12-25 22:03 pm: left out of batch 271b: with T0461 the cli oracle suite failed (2 then 11 tests) with SQLCODE -1012 instead of the expected output/refusal; intermittent; green without it. Sent back.
 - 2026-12-25 22:47 pm: -1012 not reproducible in 4 task-slot runs (one under merge load); failing tests do not reach T0461 code. Back to ready-to-merge at 92b455f14 (batch 273); merge-tester keeps oracle.log if it fails again. Diagnosis of the flaky -1012 → T0582.
+- 2026-12-25 23:45 pm: merged in batch 273 (main 91307ac59).

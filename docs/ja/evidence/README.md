@@ -4,7 +4,7 @@
 
 マニュアルやページをどこで探し、それぞれ何が分かったかの記録です。
 
-関連：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [todo](../../todo.md) · [文書の目次](../README.md#文書の目次)
+関連：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [文書の目次](../README.md#文書の目次)
 
 文書がページやマニュアルを手に入らないとしているところについて、どこを探したかの記録をこのファイルに残します：試したフォルダー、ミラー、URL、その応答、日付です。結論は [compatibility.md](../dialects/compatibility/README.md) と [compatibility-notes.md](../dialects/compatibility-notes/README.md) にあり、ここの各節は、それが属する段落からリンクしています。
 
@@ -1093,7 +1093,7 @@ COBOL 3.2 には独自の 14 のランタイム チューナブルがあり、Sy
 
 ## SQLERRD(1)：Pro\*COBOL と Db2 for z/OS（T0473、2026-12-25）
 
-Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers 1.8 から Pro\*COBOL 26 までのどのガイドも "This field is reserved for future use" と書き、`SQLERRD(2)`、`(4)`、`(6)` も同じです。`SQLERRD(5)` は解析エラーのオフセットです。Db2 for z/OS については、[todo.md](../todo.md) に記した矛盾が Db2 12 にも Db2 13 にもあります。SQL Reference の表は `SQLERRD(1)` と `SQLERRD(2)` のそれぞれが静的スクロール可能カーソルの行数を持つと言い、Application Programming and SQL Guide は 2 つを合わせてダブルワードの値とし、`SQLERRD(1)` を上位ワードとしています。
+Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers 1.8 から Pro\*COBOL 26 までのどのガイドも "This field is reserved for future use" と書き、`SQLERRD(2)`、`(4)`、`(6)` も同じです。`SQLERRD(5)` は解析エラーのオフセットです。Db2 for z/OS については、文書どうしの矛盾が Db2 12 にも Db2 13 にもあります。SQL Reference の表は `SQLERRD(1)` と `SQLERRD(2)` のそれぞれが静的スクロール可能カーソルの行数を持つと言い、Application Programming and SQL Guide は 2 つを合わせてダブルワードの値とし、`SQLERRD(1)` を上位ワードとしています。
 
 見つかったもの：
 
@@ -1350,3 +1350,21 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - `ANSI14 游标 提交 Pro*COBOL`：手元にあるガイド（日本語版 9.0.1 の PDF）と無関係なページ。
 
 除外：Google と DuckDuckGo の認証は回避していない。フォーラムやブログの投稿は所有者が公開したマニュアルではない。この動作は SQLLIB にあるので、Oracle Database Free での実測では答えられない。
+
+<a id="iso-2022-jp-outside-cobsql-t0567"></a>
+
+## ISO-2022-JP のファイル名と画面の ACCEPT（T0567、2026-12-25）
+
+ISO-2022-JP のファイル名を UNIX にどう渡すか、画面の ACCEPT が ISO-2022-JP のエスケープシーケンスをどう扱うかを示す Micro Focus のページはありません。そこで両方を点として登録し、どのレベルでも拒否します：`UFI015`（バイト X'2F' を持つ漢字が残る名前。渥は ESC $ B 0/ ESC ( B）と `USC047`（ソースが ISO-2022-JP のときのフィールドの ACCEPT）。
+
+- Micro Focus のページは状態を持つエンコーディングに触れません。Visual COBOL 11.0 の SOURCE-ENCODING（GUID-8D8BB85B）と RUNTIME-ENCODING（GUID-12D27CD2）が受け付けるのは ANSI、OEM、UTF8、UTF16 だけです。2 バイト文字の拡張（HRLHLHEDBC01、Enterprise Developer 2.3 Update 1 と 2）はシフト JIS と EUC だけを述べます。
+- ファイル名のマッピング（Enterprise Developer 3.0、10.0、11.0 の BKFHFHNAMEU002）：要素、`dd_`、`$`、区切り文字について述べ、名前のエンコーディングや、区切り文字になる文字のバイトには触れません。
+- Adis（Visual COBOL 11.0）：BKCICIADISS008 は、データ項目は画面上でバイト数と同じ数の文字を占めると述べ、「唯一の例外」は EUC などの DBCS エンコーディングで記憶域と表示のサイズが異なる文字ですが、どうなるかは示しません。BKCICIADISS043 は一部の機能が漢字フィールドで使えないことだけを述べます。エスケープシーケンスやその上のカーソルについては何もありません。
+- `reference/micro-focus/` のローカルのマニュアル（131 セット）で `ISO-2022`、`ISO2022`、`JIS7`、シフトコード、エスケープシーケンスを検索：該当は UTF-8 定数の Unicode エスケープ、ODBC エスケープシーケンス、MFUnit の ANSI カラーのエスケープ、データ変換の付録、OpenESQL の本、EUC のシフトコード（HRLHLHEDBC01）だけです。
+- ウェブ検索（2026-12-25、Playwright ブラウザー、ヘッドレス Chromium）：どちらの点を決めるページもありません。
+  - 検索エンジン：Google は 429 と "sorry" のキャプチャページ、DuckDuckGo はアヒルの画像を選ぶ確認を返しました（どちらも回避していません）。Bing はどのクエリにも（`setlang=en-US&cc=US` でも）無関係なページ（Wikipedia の "Micro"、Microsoft、Facebook グループ）だけを返しました。Yahoo! JAPAN は普通に答え、検索はこれで行いました。
+  - クエリ（Yahoo! JAPAN）：`"Micro Focus" COBOL "ISO-2022-JP"`, `Micro Focus COBOL JIS7 file name`, `Micro Focus COBOL "ISO-2022-JP" filename mapping`, `Micro Focus COBOL kanji file name 0x2F slash UNIX`（該当なし）, `Micro Focus Adis ISO-2022-JP escape sequence cursor`, `Micro Focus COBOL screen section ACCEPT JIS escape sequence`, `Micro Focus COBOL "JIS" "escape sequence" terminal`, `Micro Focus COBOL Japanese file name UNIX ASSIGN kanji`, `Micro Focus COBOL 漢字 ファイル名 JISコード`, `Micro Focus COBOL ISO-2022-JP エスケープシーケンス`, `Micro Focus COBOL JISコード 画面 ACCEPT カーソル`, `Server Express 漢字 ファイル名 UNIX "0x2F"`, `COBOL ファイル名 漢字 2バイト目 0x2F スラッシュ`（該当なし）, `Adis 漢字 カーソル 位置 Micro Focus`, `Adis ACCEPT 漢字 フィールド JIS`, `Micro Focus COBOL kterm "-km jis"`, `Micro Focus COBOL COBTERMOPTS jis`, `Micro Focus COBOL 漢字 ファイル名 UNIX ASSIGN`, `Micro Focus COBOL ASSIGN 日本語ファイル名`, `Server Express 日本語 ファイル名 open エラー 35`, `Micro Focus COBOL ISO-2022-JP 文件名`, `Micro Focus COBOL JIS 转义序列 屏幕 光标`（該当なし）, `COBOL 日文 文件名 JIS 0x2F 斜杠 UNIX`（該当なし）, `Micro Focus COBOL 日文 文件名 ASSIGN`, `Micro Focus COBOL 双字节 光标 ACCEPT 屏幕`, `Micro Focus Visual COBOL ISO-2022-JP サポート 文字コード`。`site:` 付き：`docs.rocketsoftware.com ISO-2022-JP`, `docs.rocketsoftware.com JIS7`, `docs.rocketsoftware.com "escape sequence" kanji Adis`, `amc.rocketsoftware.co.jp ISO-2022-JP`, `amc.rocketsoftware.co.jp JISコード`, `amc.rocketsoftware.co.jp 漢字 ファイル名`, `amc.rocketsoftware.co.jp エスケープシーケンス 画面`, `amc.rocketsoftware.co.jp FAQ 漢字 ファイル名`, `amc.rocketsoftware.co.jp FAQ ACCEPT 漢字 カーソル`, `community.rocketsoftware.com ISO-2022-JP`（該当なし）, `community.rocketsoftware.com Japanese file name COBOL`, `community.rocketsoftware.com kanji ACCEPT cursor`（該当なし）, `community.microfocus.com kanji file name`（該当なし）, `web.archive.org supportline.microfocus.com ISO-2022-JP`（該当なし）.。同じ英語、日本語、中国語のクエリは Bing では上の無関係なページだけでした。
+  - docs.rocketsoftware.com の検索（ブラウザーからその `api/khub/clustered-search`）：`"ISO-2022-JP"` と `"iso-2022"` は 28 件で、すべて Rocket Data Virtualization、Uniface、Orbix、Artix、zEnterpriseWeb のもので、COBOL 製品はありません。`JIS7` は 1 件（Rocket Data Virtualization の JDBC プロパティ）、`"shift code" Adis cursor` は TMON のメッセージ 2 件、`"escape sequence" file name kanji` は UniData、AccuTerm、Exceed だけです。日本語（ja-JP）：`JIS7` は Shift-JIS 文字エンコード（GUID-5DA8A03E、Visual COBOL 8.0 for Eclipse、シフト JIS だけ）と SHIFT-JIS の有効化、`エスケープシーケンス 漢字 ACCEPT`、`ファイル名 漢字 区切り`、`JISコード`、`シフトコード カーソル`、`Adis 2バイト文字 カーソル` はコンパイラのメッセージ、.NET のコードページ（GUID-07B287F8）、シフト キー（BKCICIADISS027）、2 バイト文字集合のサポート（HRLHLHDBCS01）で、JIS のエスケープ、ファイル名の中の漢字のバイト、カーソルに触れるものはありません。
+  - 開いたページ：Visual COBOL 7.0 for Linux and UNIX の Readme（amc `support/fixpacks/mfvisualcobol-dised-70-install-readme.html`、`-r7-` も）：kterm での日本語の DISPLAY/ACCEPT、「デフォルトでは SJIS モードが使用されます」、COBTERMOPTS の例は `-km euc` と `-km sjis` だけ。Net Express UNIX オプション ユーザー ガイド（amc `manuals/NE/books/UNIX_Option_User_Guide.pdf`）：シフト JIS と EUC だけ。パブリッシュの際、ファイル名とパス名はシフト JIS から EUC に変換されます。ホワイトペーパー 059、074、086（amc `pdf/products/COBOL/whitepaper/visualcobol/`）：Unicode、UTF-8、シフト JIS のロケールで、JIS はありません。Visual COBOL アプリケーション互換性ガイド（`VC_compatibility_nxsx_vc8.0.pdf`）、Enterprise Developer 2.2 の BKFHFHNAME、9.0 の GUID-B9DF8B87、Server Express 5.0 の `cyterm.htm`、IDXNAMETYPE（HRFLRHEXFH16）：ISO-2022-JP、JIS のエスケープ、名前の中の漢字のバイトはありません。
+  - amc.rocketsoftware.co.jp の `support/manuals.asp` とその `mf-toc.html` のセット：37 セットすべてが `reference/micro-focus/` にあり、上のローカル検索で調べ済みです。
+- Windows は関係ありません：そこではファイルシステムは名前の文字の UTF-8 を受け取り（cobaltite-runtime の `os_name`）、ASCII を超えるバイトは区切り文字でなく、ESC も含みません。

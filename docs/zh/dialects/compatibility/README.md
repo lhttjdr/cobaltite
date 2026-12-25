@@ -121,17 +121,18 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 | 3.0、4.0 | `MF:19` | ◐ | 273 / 530（51.5%） | 181 | 76 |
 | 5.0 | `MF:20` | ◐ | 210 / 378（55.6%） | 95 | 73 |
 | 6.0、7.0 | `MF:21` | ◐ | 159 / 339（46.9%） | 135 | 45 |
-| 8.0、9.0 | `MF:22` | ◐ | 101 / 285（35.4%） | 147 | 37 |
+| 8.0、9.0 | `MF:22` | ◐ | 101 / 283（35.7%） | 147 | 35 |
 | 10.0、11.0、12.0 | `MF` | ◐ | 20 / 95（21.1%） | 66 | 9 |
 
 - 一项检查是其他级别的版本能构成、而本级别的版本不能构成的句子；一个句子对每个级别只计一次。
 - 自 2026-12-22（T0102）起，每个级别的检查包括 3 个只有 Enterprise Developer 2.1 至 2.3 的图能构成的句子（规格 `@2.1-…`、`@2.2U2`、`@2.3`），都是有出处的例外：INHERITS 之后的多个类型说明符、FOR interface-name、NUMERIC SIGN IS TRAILING SEPARATE。2.x 的规格在 2.1 的正文指同一项时用 3.0 的操作数名称（HRLHLHPDF60B 和 60C），并按 3.0 的方式读 RM/COBOL 2.0 版一章的大括号（短语跟在 identifier-1 之后），因此没有检查只因命名或画法而不同。
 - 自 2026-12-25（T0486）起，每个级别的检查不再包括 2.1 至 2.2 Update 1 日文版 `ENUM-ID` 图的 6 个句子（PARTIAL、FINAL、ABSTRACT、CUSTOM-ATTRIBUTE），这些句子各级别原本都报告了：2.1 的英文页面画的是 3.0 的图（ENUMID2010IMG，Wayback Machine 2013 年的存档），所以删去了那份规格。
 - 自 2026-12-25（T0485）起，2.1 网站（ED21）的图可作为 2.1 语法的依据（PM 决定，T0486），因此有七个规格标明 2.1，其日文 2.x 规格已删除：每个级别的检查不再包括 2.1 至 2.3 日文 `atdebu04.gif` 中带 cd-name 的 5 个句子（`USE FOR DEBUGGING`），它们原是有出处的例外。在级别 19，没有 `DELIMITED` 的 `STRING` 的 17 个句子成为有出处的例外，因为 2.3 至 4.0 的 JVM COBOL 参考画了它们（GUID-F9CE37EA）。
+- 自 2026-12-25（T0566）起，级别 22 不必再报告 `TABLE OF … SIZE (arithmetic-expression)`，因为它自己的一个版本画了这一语法：9.0 日文版的表达式页（GUID-CF8F85BD）显示的是 12.0 的图（GUID-CF0C407E），而不是 GUID-0B8BD1F7。它的 2 项检查（都是缺口）因此消失，9.0 多了一个句子。
 - 有出处的例外是级别有意不报告的句子，其 `known:` 行注明了页面：
   - `flagged (sourced)`：该级别的其他页面、规则、示例或变更列表有其图中缺少的语法（同一版本的托管 COBOL 参考、Cumulative Changes 12.0、`CALL` 的一般规则 HRLHLHPDF804）；
   - `flagged (elsewhere)`：由分析报告（用 `::` 限定、指针解引用），或程序不写一个会被报告的句子就无法写出它（cd-name，因为通信节被拒绝）。
-- 缺口（未完成项见 [todo.md](../../../todo.md)）是级别接受、但其版本的任何页面都没有的语法：
+- 缺口（未完成，见 T0489 和 T0490）是级别接受、但其版本的任何页面都没有的语法：
   - 只有 12.0 或 9.0 的 JVM COBOL 参考画出的托管语法（`PERFORM … UNTIL EXIT`、`PERFORM USING`），在之前的级别；
   - 7.0 的 `INSPECT … BEFORE x OR y`，在级别 19 和 20；
   - 只有 3.0 和 4.0 画出（在 ANS85 的框中）的不带 `TO` 的 `ADD`，在级别 20 及以后；
@@ -163,7 +164,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 | 6.0 | `MF:21` | ✔ | 614 / 614 | 4673 / 4755 (98.3%) | 82 | 0 | 0 |
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4713 / 4795 (98.3%) | 82 | 0 | 0 |
 | 8.0 | `MF:22` | ✔ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 0 |
-| 9.0 | `MF:22` | ✔ | 631 / 631 | 4827 / 4908 (98.3%) | 81 | 0 | 0 |
+| 9.0 | `MF:22` | ✔ | 631 / 631 | 4828 / 4909 (98.3%) | 81 | 0 | 0 |
 | 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
 | 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
@@ -320,13 +321,13 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 | --- | --- | --- | --- | --- | --- | --- |
 | OpenESQL（Micro Focus） | Visual COBOL 11.0；语法图为 Visual COBOL 3.0 到 12.0 和 Enterprise Developer 2.1 到 12.0 | 手册 ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ 需 `sql = "openesql"` 或指令 `SQL`，使用回答；◐ ¹⁹ 通过 ODBC 连接数据库 | ✔ 埋め込み SQL 文，日文 HTML（[参考资料](../../../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都按其页面的格式和示例解析（测试 `openesql`）；有 `--strict` 时按其所有版本的语法图（87 个规格）检查，其关键字不能作为 SQL 中的名称（测试 `diagrams_of_open_esql`）。`VAR`、`ARRAYLEN` 等其他预编译器的语句会被报告（测试 `other_precompilers_in_open_esql`）。Enterprise Developer 的语句前缀（omn1742951800388）可以解析：`[NOPLAN]` 与不带前缀的语句一样执行，`[MAINFRAME]` 和 `[NODIALECT]` 被拒绝，严格模式报告每个前缀（测试 `statement_prefixes_of_open_esql_omn1742951800388`）。有 `sql = "openesql"` 或指令 `SQL` 时，这些语句用描述中的回答执行；页面没有说明的被拒绝。有 cargo 特性 `odbc` 且 `[database]` 是 ODBC 种类时，CONNECT（bcj1764777205979）、COMMIT、ROLLBACK、AUTOCOMMIT（HRDBRHSQLO06）、SELECT INTO、改变行或定义的语句以及向前的游标在数据库上运行，SQLCODE 来自驱动程序的 SQLSTATE（fne1742952527671）；已用 PostgreSQL 16 和 psqlODBC 检查（`tools/odbc-test.sh`）。SQL Server、MySQL 和 Db2 的种类会读取，但按决定不与数据库核对。运行结束时或 CONNECT RESET 时还没有被 COMMIT 结束的修改是点 `USQ055` 和 `USQ058`；PostgreSQL 没有写入的不算修改。带宿主变量的动态 SQL 也在数据库上运行（PREPARE jmt1742952515913、EXECUTE xhp1742952515067、EXECUTE IMMEDIATE ezh1742952515167），页面未说明之处为点 `USQ063` 到 `USQ065`；DESCRIBE（包括其 SELECT LIST FOR 和 BIND VARIABLES FOR 形式）、PREPARE INTO 和 USING DESCRIPTOR 也在数据库上运行（HRDBRHESQL0C、HRDBRHESQL18、BKDBDBDATAS019），未说明之处为点 `USQ074` 和 `USQ075`。`SET CONNECTION`（yfj1742952516683；不是任何连接的名称是点 `USQ072`）以及驱动程序接受其 DECLARE CURSOR 或 BEHAVIOR 的类型和并发的游标（psqlODBC 为 `STATIC` 和 `KEYSET`、`OPTCC`）配合 `FETCH NEXT`、`PRIOR`、`FIRST` 和 `LAST`（wyi1742952484157、HRDBRHSQLO08），以及定位 `UPDATE` 和 `DELETE`（bmh1742952517431、fut1742952514698）也能运行。存储过程、宿主表、动态 SQL 中的 `WHERE CURRENT OF`、`INIT` 和 Java 尚未实现（[openesql.md](../../using/input/openesql.md#通过-odbc-运行的内容)）。详情：[compatibility-notes.md](../compatibility-notes/procobol.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都按其页面的格式和示例解析（测试 `openesql`）；有 `--strict` 时按其所有版本的语法图（87 个规格）检查，其关键字不能作为 SQL 中的名称（测试 `diagrams_of_open_esql`）。`VAR`、`ARRAYLEN` 等其他预编译器的语句会被报告（测试 `other_precompilers_in_open_esql`）。Enterprise Developer 的语句前缀（omn1742951800388）可以解析：`[NOPLAN]` 与不带前缀的语句一样执行，`[MAINFRAME]` 和 `[NODIALECT]` 被拒绝，严格模式报告每个前缀（测试 `statement_prefixes_of_open_esql_omn1742951800388`）。有 `sql = "openesql"` 或指令 `SQL` 时，这些语句用描述中的回答执行；页面没有说明的被拒绝。有 cargo 特性 `odbc` 且 `[database]` 是 ODBC 种类时，CONNECT（bcj1764777205979）、COMMIT、ROLLBACK、AUTOCOMMIT（HRDBRHSQLO06）、SELECT INTO、改变行或定义的语句以及向前的游标在数据库上运行，SQLCODE 来自驱动程序的 SQLSTATE（fne1742952527671）；已用 PostgreSQL 16 和 psqlODBC 检查（`tools/odbc-test.sh`）。SQL Server、MySQL 和 Db2 的种类会读取，但按决定不与数据库核对。运行结束时或 CONNECT RESET 时还没有被 COMMIT 结束的修改是点 `USQ055` 和 `USQ058`；PostgreSQL 没有写入的不算修改。带宿主变量的动态 SQL 也在数据库上运行（PREPARE jmt1742952515913、EXECUTE xhp1742952515067、EXECUTE IMMEDIATE ezh1742952515167），页面未说明之处为点 `USQ063` 到 `USQ065`；DESCRIBE（包括其 SELECT LIST FOR 和 BIND VARIABLES FOR 形式）、PREPARE INTO 和 USING DESCRIPTOR 也在数据库上运行（HRDBRHESQL0C、HRDBRHESQL18、BKDBDBDATAS019），未说明之处为点 `USQ074` 和 `USQ075`。`SET CONNECTION`（yfj1742952516683；不是任何连接的名称是点 `USQ072`）以及驱动程序接受其 DECLARE CURSOR 或 BEHAVIOR 的类型和并发的游标（psqlODBC 为 `STATIC` 和 `KEYSET`、`OPTCC`）配合 `FETCH NEXT`、`PRIOR`、`FIRST` 和 `LAST`（wyi1742952484157、HRDBRHSQLO08），以及定位 `UPDATE` 和 `DELETE`（bmh1742952517431、fut1742952514698）也能运行。INSERT、搜索式 UPDATE 或 DELETE 以及 SELECT INTO 的宿主表（HRDBRHESQL0K、HRDBRHESQL0T），作为 `SQL_REAL` 和 `SQL_DOUBLE` 的 COMP-1 和 COMP-2 以及二进制列（uie1742952528511、GUID-54084BF1），以及以 `SQLWARN1` 截断的文本（iaf1742952518103）也能运行，带 `FOR :n` 时也一样，页面未规定之处是点 `USQ081` 到 `USQ088`。存储过程、FETCH 和其他语句的宿主表、动态 SQL 中的 `WHERE CURRENT OF`、`INIT` 和 Java 尚未实现（[openesql.md](../../using/input/openesql.md#通过-odbc-运行的内容)）。详情：[compatibility-notes.md](../compatibility-notes/procobol.md#note-19)。
 
 <a id="cobsql-of-micro-focus"></a>
 
 #### Micro Focus 的 COBSQL
 
-`PREPROCESS(cobsql)`（简写 `P(cobsql)`）现在会被读取，其选项也会被检查；带它的程序按 Pro\*COBOL 程序执行，下面列为拒绝的除外。有了它，Micro Focus 编译器在编译时自己运行 Pro\*COBOL，所以 Oracle 的程序可以在 `$SET` 行里带上预编译器。把这样的程序按 `sql = "oracle"` 运行所需的大部分内容手册都有说明，但还有几点没有说。剩下的工作见 [todo.md](../../../todo.md)，搜索记录和未说明的几点见 [evidence.md](../../evidence/sql.md#mf-cobsql)。
+`PREPROCESS(cobsql)`（简写 `P(cobsql)`）现在会被读取，其选项也会被检查；带它的程序按 Pro\*COBOL 程序执行，下面列为拒绝的除外。有了它，Micro Focus 编译器在编译时自己运行 Pro\*COBOL，所以 Oracle 的程序可以在 `$SET` 行里带上预编译器。把这样的程序按 `sql = "oracle"` 运行所需的大部分内容手册都有说明，但还有几点没有说。搜索记录和未说明的几点见 [evidence.md](../../evidence/sql.md#mf-cobsql)。
 
 已完成的部分（测试在 `crates/cobaltite-rules/tests/cobsql.rs` 和 `crates/cobaltite-interp/tests/cobsql.rs`）：
 
@@ -636,7 +637,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 ## 翻译为 Java
 
-`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者默认都拒绝（点 `UAR001`）；用 `--unspecified UAR001=unguaranteed` 时两者都在 40 位寄存器中计算，并把浮点接收项舍入到最近的数（`crates/cobaltite-java/tests/micro_focus.rs` 的 `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。尚未做到：`java` 不为该点给出警告，因为它在一次调用中翻译所有源文件，而该调用不返回下降时接受的点（`UDI007` 也一样）；`run` 和 `compile` 会给出。有指令 `NCHAR` 时，NCHAR 类数据项（`PIC N`、`USAGE NCHAR` 或 `JAPANESE`）被拒绝，因为 Java 运行时没有 DBCS 数据项；`cobaltite run` 执行它们（HRLHLHEDBC0O、HRLHLHEDBC0Y）。没有该指令时，作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`：参见 [todo.md](../../../todo.md#translating-to-java)。
+`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者默认都拒绝（点 `UAR001`）；用 `--unspecified UAR001=unguaranteed` 时两者都在 40 位寄存器中计算，并把浮点接收项舍入到最近的数（`crates/cobaltite-java/tests/micro_focus.rs` 的 `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。尚未做到：`java` 不为该点给出警告，因为它在一次调用中翻译所有源文件，而该调用不返回下降时接受的点（`UDI007` 也一样）；`run` 和 `compile` 会给出。有指令 `NCHAR` 时，NCHAR 类数据项（`PIC N`、`USAGE NCHAR` 或 `JAPANESE`）被拒绝，因为 Java 运行时没有 DBCS 数据项；`cobaltite run` 执行它们（HRLHLHEDBC0O、HRLHLHEDBC0Y）。没有该指令时，作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`。2026-12-25 由合并测试实测（`tests/nist.rs` 的 `COBALTITE_NIST_JAVA=1`）：COBOL 85 测试套件中 `IBM`、`GC` 和 `ISO:1985` 的 392、403 和 403 个程序里，分别有 384、387 和 386 个能翻译，每个的报告都与 `cobaltite run` 的相同。这些数字还没有测试固定（T0590）。
 
 一起翻译的文件可以有不同的方言、规则和编码（项目的 `[[override]]`），与 `cobaltite run` 相同（T0372，[做法](../../translation/java.md#程序和调用)）：
 
@@ -667,6 +668,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `SEQUENTIAL` 和 `LINE SEQUENTIAL` 文件，包括有多种记录布局的 | ✔ |
 | `OPTIONAL` 文件 | ✔ 采用解释器的状态，目录缺失时也是如此 |
 | 有输入描述时文件的位置（`files`、`other-files`） | ✔ 与 `cobaltite run` 相同：由 `files` 放置；没有 `other-files` 时，打开未放置的文件会以 `run` 的消息结束运行；在程序开始前读取，没有 `EXEC SQL` 时也是如此（`files_which_the_description_places_docs_using_input`，T0479，[java.md](../../translation/java.md#exec-sql)） |
+| 每个程序的输入描述（`COBALTITE_INPUT`） | ◐ 只要给出，`main` 就在程序开始之前读取，没有 `EXEC SQL`、文件或带字面量的 STOP 时也是如此，并在那里拒绝 Java 不接受的键（`accept`、`calls`、`switches`、`tick` 等）；此时调用未给出的程序会与 `run` 一样结束运行，有 `ON EXCEPTION` 时也是如此；日期和时间是它的 `now`（停住的时刻或 `"computer"`），没有它时请求日期或时间会与 `run` 一样结束运行；不经过该 `main` 启动的程序在第一条语句之前读取（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`，T0461，[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` 程序的调试行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 略去，与 `cobaltite run` 不带 `--debugging` 时相同：Java 中没有调试开关 |
 | `INDEXED` 和 `RELATIVE` 文件 | ✔ 与 `cobaltite run` 使用相同的文件；对 GnuCOBOL 有 `READ PREVIOUS` 和 `UNLOCK` |

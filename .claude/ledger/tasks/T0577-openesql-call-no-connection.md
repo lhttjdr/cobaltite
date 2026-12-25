@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree:
 branch:
-depends: T0512
+depends: T0512 T0576
 claims: OpenESQL CALL path (crates/cobaltite-description sql/odbc, to_odbc.rs, interp)
 ---
 

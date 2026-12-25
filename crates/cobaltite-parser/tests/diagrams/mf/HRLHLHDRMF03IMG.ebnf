@@ -25,8 +25,8 @@ template: 01 DN1 PIC X(8).
 template: PROCEDURE DIVISION.
 template: PN1.
 template: STOP RUN.
-known: VALUE OF LABEL "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85), and the grammar has LABEL in VALUE OF for the dialects ACU and RM only
-known: VALUE OF LABEL IS "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85), and the grammar has LABEL in VALUE OF for the dialects ACU and RM only
+known: VALUE OF LABEL "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md), and the grammar has LABEL in VALUE OF for the dialects ACU and RM only
+known: VALUE OF LABEL IS "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md), and the grammar has LABEL in VALUE OF for the dialects ACU and RM only
 flag: none | the chapter for RM/COBOL draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---
 VALUE OF LABEL [ IS ] literal

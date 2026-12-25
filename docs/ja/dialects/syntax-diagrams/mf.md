@@ -14,7 +14,7 @@
 - `b4`: Part 1, the concepts, and part 3, the additional topics, Enterprise Developer 11.0 (77/77)
 - `b6`: The second count of 11.0: images under other headings than the general format, Enterprise Developer 11.0 (102/102)
 - `jvm`: The JVM COBOL reference: images of Visual COBOL 8.0 which are the same bytes as those of 11.0, whose pages are not here; the versions before 8.0 are those whose pages (the managed COBOL reference) reference the image with the same bytes on www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse (2026-12-18) (84/84)
-- `old`: The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has (351/351)
+- `old`: The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has (352/352)
 
 ## `b1`
 
@@ -726,7 +726,7 @@ The JVM COBOL reference: images of Visual COBOL 8.0 which are the same bytes as 
 | ValueType `GUID-DD6E037E-3BA0-451D-B607-2BA19919315C` | GUID-C5989ABA-9A4B-4B3B-A795-7D06C52A5BDA | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-DD6E037E-3BA0-451D-B607-2BA19919315C.ebnf) 2.1-12.0 | ✔ (FLAG は確認しない) |
 | 制約段落 `GUID-EF801D78-D8FA-43CB-8B1E-D9B2DFE5D5EA` | GUID-C9A2889E-8B67-43C7-8B24-161FDE589F9A | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-EF801D78-D8FA-43CB-8B1E-D9B2DFE5D5EA.ebnf) 2.1-12.0 | ✔ (FLAG は確認しない) |
 | 式 `GUID-05E825F2-86C7-428A-88D1-94C8DBC7F8AD` | GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-05E825F2-86C7-428A-88D1-94C8DBC7F8AD.ebnf) 3.0-12.0 | ✔ (before: accepted, FLAG は確認しない) |
-| 式 `GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF` | GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF.ebnf) 3.0-11.0<br>[@12.0](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF@12.0.ebnf) 12.0 | ✔ (known: 8, before: accepted, FLAG は確認しない) |
+| 式 `GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF` | GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF.ebnf) 3.0-8.0 10.0-11.0<br>[@12.0](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF@12.0.ebnf) 9.0 12.0 | ✔ (known: 6, before: accepted, FLAG は確認しない) |
 | 式 `GUID-0DF76551-1D44-4B61-BFCE-9616564F77A8` | GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0DF76551-1D44-4B61-BFCE-9616564F77A8.ebnf) 3.0-12.0 | ✔ (before: flagged, FLAG は確認しない) |
 | 式 `GUID-1178AD23-034B-41A7-8AC5-ABEEB83BC946` | GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-1178AD23-034B-41A7-8AC5-ABEEB83BC946.ebnf) 3.0-12.0 | ✔ (before: accepted, FLAG は確認しない) |
 | 式 `GUID-23BEDA32-A46D-4E09-9292-B5A3CCCD8FB2` | GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-23BEDA32-A46D-4E09-9292-B5A3CCCD8FB2.ebnf) 3.0-12.0 | ✔ (before: accepted, FLAG は確認しない) |
@@ -765,7 +765,7 @@ The JVM COBOL reference: images of Visual COBOL 8.0 which are the same bytes as 
 
 The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has
 
-351 個のうち 351 個を転記済み。
+352 個のうち 352 個を転記済み。
 
 | 構文図 | ページ | 仕様と版 | 厳格モード |
 | --- | --- | --- | --- |
@@ -1132,6 +1132,7 @@ The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (no
 | 手続き部の概要 `GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0` | HRLHLHPDF601 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0.ebnf) 9.0 11.0 12.0 | ✔ (known: 12, before: accepted) |
 | 手続き部の概要 `GUID-C79668E3-B8AE-4CCC-B5E1-4065D18B81BB` | HRLHLHPDF601 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-C79668E3-B8AE-4CCC-B5E1-4065D18B81BB.ebnf) 9.0 11.0 12.0 | ✔ (before: flagged) |
 | CALL 文 (COBOL) `GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0` | HRLHLHPDF804 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0.ebnf) 9.0<br>[@12.0](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0@12.0.ebnf) 11.0 12.0 | ✔ (known: 76, before: accepted) |
+| 式 `GUID-CF0C407E-0604-460E-8249-19A4218993B9` | GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 | [@12.0](../../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF@12.0.ebnf) 9.0 12.0 | ✔ (known: 6, FLAG は確認しない) |
 | Micro Focus Visual COBOL 4.0 for Eclipse `GUID-A461C9A2-AB73-498F-9EC3-7C07C77680D3` | GUID-8D6B7358-AC35-4DAF-A445-607D8D97EBB2 | – | – 構文ではない |
 | ユーザー キー リストおよび Adis キー リストの両方でのキーの定義 `GUID-1BC55C38-70C5-4673-A6BA-8496B90FCEF5` | BKCICIADISS053 | – | – 構文ではない |
 | プリンター順編成ファイル構造 `HRFLRHFILE02IMG` | HRFLRHFILE02 | – | – 構文ではない |

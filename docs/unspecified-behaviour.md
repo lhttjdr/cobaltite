@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 333 points are registered (`URR` 20, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 51, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 343 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 59, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -292,6 +292,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
 | `UDT047` | `unspecified.data.constant-offset-outside-linkage-mf` | unknown | MF | refuse |
 | `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
+| `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -429,6 +430,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
 | `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
 | `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USC047` | `unspecified.screens.accept-escape-sequences` | unknown | MF | refuse |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -480,6 +482,14 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
 | `USQ077` | `unspecified.sql.closed-cursor-statement` | unknown | SQL | refuse, unguaranteed |
 | `USQ078` | `unspecified.sql.varraw-rest` | unknown | SQL | refuse |
+| `USQ081` | `unspecified.sql.openesql-cut-indicator` | unknown | MF | refuse |
+| `USQ082` | `unspecified.sql.openesql-cut-characters` | unknown | MF | refuse |
+| `USQ083` | `unspecified.sql.openesql-cut-message` | unknown | MF | refuse |
+| `USQ084` | `unspecified.sql.openesql-cut-and-other-warning` | unknown | MF | refuse |
+| `USQ085` | `unspecified.sql.openesql-select-into-tables-more-rows` | unknown | MF | refuse |
+| `USQ086` | `unspecified.sql.openesql-select-into-tables-fewer-rows` | unknown | MF | refuse |
+| `USQ087` | `unspecified.sql.openesql-host-table-set-error` | unknown | MF | refuse |
+| `USQ088` | `unspecified.sql.openesql-comp-1-out-of-range` | unknown | MF | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -609,6 +619,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.
   - Test: `measured_points_of_gnucobol_usc` in `crates/cobaltite-interp/tests/screens_gnucobol.rs`.
+- `UFI015` and `USC047` (ledger T0567, MF): ISO-2022-JP, whose kanji are bytes of ASCII after ESC $ B. `UFI015` is a file name on UNIX which keeps after the filename mapping a kanji with the byte X'2F' (渥), which UNIX takes as a separator; `USC047` is ACCEPT of fields on the screen for a source in ISO-2022-JP. Neither has a source or a choice, so every level refuses them. The search is in [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567). Tests: `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1` of `cobaltite-runtime` (at the default), `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` and `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2` of `cobaltite-interp` (each at the default and at `unguaranteed`), `file_points_are_refused_at_every_level_bkfhfhnameu002` of `cobaltite-rules`.
 - `USR001` and `USR002` (ledger T0411): a source, copybook or member whose lines end in CR LF and in LF, or with a CR which ends no line; `USR001` in the dialects of Micro Focus, `USR002` in the others but GC. A file whose lines all end alike is no point. The search is in [evidence](evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25).
   - Refused, `run`, `compile`, `java` and `test` execute nothing of the file, and `check`, `lint`, `flow`, `uses` and `layout` tell only the refusal; `analyze` gives no graph of it, only the refusal.
   - `USR001`: Micro Focus settles only `SOURCEFORMAT"TERMINAL"`, whose lines end at a CR or a new-line (GUID-69AC447D); there it is no point (the format itself is refused as not read, HRCDRHCDIR63). For the other formats `unguaranteed` reads as that page does, a CR, an LF and CR LF each ending a line, with a warning naming the page.
@@ -621,7 +632,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (ledger T0512, OpenESQL through ODBC).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -835,6 +846,19 @@ The points in the registry now, with the levels that can accept them. A test kee
   - With the answers the answer of the description is taken; without one the statement still needs it.
 - Java does the same, and tells the warning when the run ends.
 - Tests: `statements_on_a_closed_cursor_usq077_5_11_e_10` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: each cause at the default and `measured`, a failed OPEN, COMMIT and ROLLBACK with CLOSE_ON_COMMIT=YES, FOR UPDATE, CLOSE again with MODE=ORACLE, ANSI13, ANSI and ANSI14, RELEASE, `unguaranteed`), `closed_cursor_statement_5_11_e_10` (crates/cobaltite-rules/tests/unspecified_sql.rs), `statements_on_a_closed_cursor_usq077` (apps/cobaltite-cli/tests/oracle.rs, `run` and Java with the database: default, `unguaranteed`, NLS_LANG in JAPANESE).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ081` to `USQ088` (ledger T0512): OpenESQL through ODBC, where it cuts a value to fit its host variable, with host tables, and with a double for `COMP-1`. The pages say what happens in the usual case and leave these open. Each is refused where it is met, before the host variables change.
+
+- `USQ081`: the indicator of a text or binary value which is cut (The SQLCA Data Structure, iaf1742952518103 of Visual COBOL 12.0; GUID-54084BF1 of 11.0).
+- `USQ082`: a text which is not ASCII and is cut, where a character may not fit whole.
+- `USQ083`: `SQLERRMC` after such a cut, whose message would be the driver's (fne1742952527671), but Cobaltite cut the value, not the driver.
+- `USQ084`: a cut together with another SQLCODE or warning, such as +1, `21000` and `SQLWARN4` of a `SELECT INTO` of two rows.
+- `USQ085` and `USQ086`: a `SELECT INTO` host tables which finds more rows than the elements it is for, or fewer but some (SELECT INTO, HRDBRHESQL0T).
+- `USQ087`: an error of the driver for one set of the elements of host tables after the sets before it ran (`PARAMARRAY`, HRDBRHSQLO0V). Those sets did run, as the error comes only when the driver executes the set.
+- `USQ088`: a floating point column beyond the largest value of `COMP-1` for a `COMP-1` host variable (HRDBRHESQL0T: the host variable "must be compatible with the value assigned to it").
+- No value: `measured` has no source (scope `MF`), `unguaranteed` no choice, so every level refuses them.
+- Tests: `host_tables_through_odbc_hrdbrhesql0k` (`USQ085` to `USQ087`), `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`) (crates/cobaltite-interp/tests/sql/cases.rs, through ODBC with PostgreSQL, at the default and at `unguaranteed`); `openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t` (crates/cobaltite-rules/tests/unspecified_sql.rs).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ071`: GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW (15, 23, 24, 95, or their negatives with TYPE_CODE=ANSI) into another kind of host variable, or of an item of another TYPE into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW. The FETCH keeps the value of such an item by its TYPE, which is to be "the external type of your host variable" (Pro\*COBOL Programmer's Guide 10.2, 10-12); no page says what GET gives when the two differ (Table 4-9 on 4-31 converts columns, not items). It is refused before anything is got.

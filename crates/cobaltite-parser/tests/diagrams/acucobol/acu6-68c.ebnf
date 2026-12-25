@@ -6,12 +6,12 @@ also: working-storage | 01 W1 PIC X(10).
 name: dest-item | W1
 name: env-name | "COBPATH"
 note: the format ends with END-ACCEPT at the top of p. 6-69. ON is not underlined. env-name is a nonnumeric literal or data item (syntax rule 14, p. 6-72).
-known: ACCEPT W1 FROM CONFIGURATION "COBPATH" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); docs/todo.md
-known: ACCEPT W1 FROM CONFIGURATION "COBPATH" EXCEPTION DISPLAY "S1" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); docs/todo.md
-known: ACCEPT W1 FROM CONFIGURATION "COBPATH" ON EXCEPTION DISPLAY "S1" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); docs/todo.md
-known: ACCEPT W1 FROM CONFIGURATION "COBPATH" NOT EXCEPTION DISPLAY "S2" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); docs/todo.md
-known: ACCEPT W1 FROM CONFIGURATION "COBPATH" NOT ON EXCEPTION DISPLAY "S2" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); docs/todo.md
-known: ACCEPT W1 FROM CONFIGURATION "COBPATH" END-ACCEPT | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); docs/todo.md
+known: ACCEPT W1 FROM CONFIGURATION "COBPATH" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); T0019
+known: ACCEPT W1 FROM CONFIGURATION "COBPATH" EXCEPTION DISPLAY "S1" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); T0019
+known: ACCEPT W1 FROM CONFIGURATION "COBPATH" ON EXCEPTION DISPLAY "S1" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); T0019
+known: ACCEPT W1 FROM CONFIGURATION "COBPATH" NOT EXCEPTION DISPLAY "S2" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); T0019
+known: ACCEPT W1 FROM CONFIGURATION "COBPATH" NOT ON EXCEPTION DISPLAY "S2" | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); T0019
+known: ACCEPT W1 FROM CONFIGURATION "COBPATH" END-ACCEPT | ACU accepted | the grammar lacks it: ACCEPT FROM CONFIGURATION env-name (only ENVIRONMENT exists) (p. 6-68, format 5, syntax rule 14); T0019
 ---
 ACCEPT dest-item FROM { CONFIGURATION | ENVIRONMENT } env-name
 [ [ ON ] EXCEPTION statement-1 ]

@@ -229,7 +229,7 @@ fn with_the_database_and_with_the_answers() {
 /// What Java refuses of the programs, with why: the program, `translated`, `with the answers` or
 /// `with the database`, and what the message has.
 const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
-    // Its answers leave its blocks to the interpreter of PL/SQL, plsql = "interpreter", which is not in the Java runtime (#40).
+    // Its answers leave its blocks to the interpreter of PL/SQL, plsql = "interpreter", which is not in the Java runtime (T0007).
     ("plsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
     // The same, and CALL of a procedure whose IN parameter keeps its value: JDBC gives NULL (as call.cbl).
     ("stored", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),

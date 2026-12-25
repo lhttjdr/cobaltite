@@ -5,6 +5,6 @@ place: procedure
 template: DISPLAY PUSH-BUTTON {}
 name: visible-state | ID1
 note: the brace of IS and = holds IS, which is not underlined, so either may be left out. The phrase is for controls; put in DISPLAY control-type-name (Format 14, p. 6-199) with PUSH-BUTTON. Visible-state is an integer literal or data item (DISPLAY syntax rule 20, p. 6-202): ID1.
-known: VISIBLE = TRUE | ACU accepted | the grammar lacks it: "=" in place of IS in the VISIBLE phrase of a control (DISPLAY control-type-name, format 14) (p. 6-58, VISIBLE Phrase format); docs/todo.md
+known: VISIBLE = TRUE | ACU accepted | the grammar lacks it: "=" in place of IS in the VISIBLE phrase of a control (DISPLAY control-type-name, format 14) (p. 6-58, VISIBLE Phrase format); T0019
 ---
 VISIBLE { [ IS ] | "=" } { TRUE | FALSE | visible-state }

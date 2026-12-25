@@ -12,7 +12,7 @@ name: timeout | 10
 name: size-item | W2
 name: status-item | W3
 note: THREAD of THREAD thread-ID is not underlined, where LAST THREAD and ANY THREAD are, so it is written optional; the name printed thread-ID is written thread-id. "Remaining phrases are optional, can appear in any order" is taken to cover the four phrases drawn without brackets (BEFORE TIME or TEST ONLY, THREAD, SIZE, STATUS); the bracketed EXCEPTION phrases and END-WAIT follow them in the drawn order. TIME, each IN and ON are not underlined. Thread-ID and thread-2 are HANDLE OF THREAD items, size-item numeric, status-item PIC XX (syntax rules 1, 3, 4, p. 6-383).
-known: WAIT FOR H1 STATUS W3 SIZE W2 THREAD H2 BEFORE 10 | ACU accepted | the grammar lacks it: WAIT FOR [THREAD] thread-id / LAST THREAD / ANY THREAD with BEFORE [TIME], TEST ONLY, THREAD [IN], SIZE [IN], STATUS [IN] in any order (grammar has MF's WAIT FOR thread-pointer, RETURNING, STATUS [IS]) (p. 6-382, WAIT general format; syntax rules 1, 3, 4 (p. 6-383)); docs/todo.md
+known: WAIT FOR H1 STATUS W3 SIZE W2 THREAD H2 BEFORE 10 | ACU accepted | the grammar lacks it: WAIT FOR [THREAD] thread-id / LAST THREAD / ANY THREAD with BEFORE [TIME], TEST ONLY, THREAD [IN], SIZE [IN], STATUS [IN] in any order (grammar has MF's WAIT FOR thread-pointer, RETURNING, STATUS [IS]) (p. 6-382, WAIT general format; syntax rules 1, 3, 4 (p. 6-383)); T0019
 ---
 WAIT FOR { [ THREAD ] thread-id | LAST THREAD | ANY THREAD }
 [ {| { BEFORE [ TIME ] timeout | TEST ONLY }

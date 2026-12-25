@@ -43,3 +43,4 @@ Each against Oracle Free 23 with a case in tests/cases and its evidence. The ORA
 ## Result
 
 ## Notes for others
+- 2026-12-25 23:35 pm: user decision (Q40): keep the present scope; remaining gaps low priority, done only when there is room.

@@ -467,7 +467,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - **定まったもの、現在は実行します。**
   - OVERFLOW、SIGNAL、SESSBUSY、SYSBUSY の既定の動作は "ignore the condition"、RTEFAIL と RTESOME は "return control to the application program" です（CICS TS 5.3 API リファレンス SC34-7402-00、CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1 の 218、262 ページ）。
   - ENDINPT は abend AEIH で、NOTALLOC は AEYY でタスクを終えます（CICS/MVS 2.1.2 Messages and Codes SC33-0514-2 の 232 ページ）。`reference/` の CICS TS のページにはこれらのコードがありません。
-  - CICS での EXEC DLI の状態のあとの abend は DH と状態コードです："xx is the HLPI status code"（SC33-0514-2 の 263 ページ）。拒否のメッセージはそのコードを示すようになりました。HANDLE ABEND がそれを受け取ることは未実装です（[todo.md](../../todo.md)）。
+  - CICS での EXEC DLI の状態のあとの abend は DH と状態コードです："xx is the HLPI status code"（SC33-0514-2 の 263 ページ）。拒否のメッセージはそのコードを示すようになりました。HANDLE ABEND がそれを受け取ることは未実装です（T0470）。
 - **調べたが定まらないもの**（点は残ります）：
   - 二度目の READ UPDATE：SC33-0512-1 の 84、99 ページは READ UPDATE が未完了なら INVREQ とし、コードにはすでにあります（INVREQ 28）。TOKEN はないので `UCI031` と `UCI034` は残ります。
   - レコードのある相対レコード番号への WRITE（`UCI032`）：どちらのマニュアルも DUPREC ではキーのことしか述べません（SC34-7402-00 DUPREC 150、SC33-0512-1 の 99 ページ）。
@@ -475,7 +475,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - EIB のフィールド（`UCI020`、`UCI021`）：SC33-0512-1 の付録 A は説明していますが、それを設定するコマンド以外での値は述べていません。
   - チャネルとコンテナ、ドキュメント、WEB、SPOOL、START CHANNEL（`UCI003` から `UCI019`、`UCI022`、`UCI023`、`UCI035` から `UCI051`）：CICS/MVS 2.1.2 にはありません。
   - 既定の動作もコードもないほかの条件（`UCI010`）、たとえば NOSTG、NOJBUFSP、NOSPOOL、ALLOCERR、SPOLBUSY、TEMPLATERR：どちらのマニュアルにもありません。
-  - 複数バイトの文字を含む BMS マクロ（`UCI001`、`UCI002`）：SC33-0512-1 にはなく、Enterprise Developer の BMSCH1083W は INITIAL を LENGTH に切ることしか述べません。
+  - 複数バイトの文字を含む BMS マクロ（`UCI001`、`UCI002`）：SC33-0512-1 にはなく、Enterprise Developer の BMSCH1083W は INITIAL を LENGTH に切ることしか述べません。どちらも状態を持つエンコーディングには触れません：ISO-2022-JP のエスケープシーケンス（T0567）は同じ二つの点で拒否されます。そのとき 72 桁目や ESC $ B の後での切り詰めが何を意味するかを示す資料がないためです。
 - **点ではないもの**（コードは `cics.toml` と `dli.toml` で退役）：
   - Cobaltite に余地のない記憶域（`UCI008`、`UCI024` から `UCI026`、`UCI028`、`UCI038`）：Cobaltite の制限です。マニュアルは NOSTG と LENGERR を示します。
   - 記述ファイルが示さないこと：リモートシステムの START 要求（`UCI011`）、START NOCHECK のローカルキューイング（`UCI012`）、データベースのルートの順序（`UDL002`、`UDL003`）。

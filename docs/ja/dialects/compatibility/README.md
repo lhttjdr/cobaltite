@@ -121,17 +121,18 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 | 3.0、4.0 | `MF:19` | ◐ | 273 / 530（51.5%） | 181 | 76 |
 | 5.0 | `MF:20` | ◐ | 210 / 378（55.6%） | 95 | 73 |
 | 6.0、7.0 | `MF:21` | ◐ | 159 / 339（46.9%） | 135 | 45 |
-| 8.0、9.0 | `MF:22` | ◐ | 101 / 285（35.4%） | 147 | 37 |
+| 8.0、9.0 | `MF:22` | ◐ | 101 / 283（35.7%） | 147 | 35 |
 | 10.0、11.0、12.0 | `MF` | ◐ | 20 / 95（21.1%） | 66 | 9 |
 
 - 検査とは、他のレベルの版は作れてこのレベルの版は作れない文です。一つの文はレベルごとに一度だけ数えます。
 - 2026-12-22（T0102）から、各レベルの検査には Enterprise Developer 2.1 から 2.3 の図だけが作る 3 つの文が入ります（仕様 `@2.1-…`、`@2.2U2`、`@2.3`）。すべて出典のある例外で、INHERITS の後の複数の型指定子、FOR interface-name、NUMERIC SIGN IS TRAILING SEPARATE です。2.x の仕様は、2.1 の本文が同じ項目を指す場合は 3.0 の被演算子名を使い（HRLHLHPDF60B と 60C）、RM/COBOL バージョン 2.0 の章の波括弧を 3.0 と同じく読みます（句は identifier-1 の後に続く）。そのため、名前や描き方だけで異なる検査はありません。
 - 2026-12-25（T0486）から、各レベルの検査には 2.1 から 2.2 Update 1 の日本語版の `ENUM-ID` の図の 6 つの文（PARTIAL、FINAL、ABSTRACT、CUSTOM-ATTRIBUTE）が入りません。これらはどのレベルも報告していました。2.1 の英語版のページは 3.0 の図を描くので（ENUMID2010IMG、Wayback Machine の 2013 年の保存）、その仕様は削除しました。
 - 2026-12-25（T0485）から、2.1 のサイト（ED21）の図が 2.1 の構文の根拠になり（PM の決定、T0486）、7 つの仕様が 2.1 を挙げ、その日本語版の 2.x の仕様は削除しました。各レベルの検査には、2.1 から 2.3 の日本語版 `atdebu04.gif` の cd-name を含む 5 つの文（`USE FOR DEBUGGING`）が入らなくなりました。これらは出典のある例外でした。レベル 19 では、`DELIMITED` のない `STRING` の 17 の文が出典のある例外になりました。2.3 から 4.0 の JVM COBOL リファレンスが描くためです（GUID-F9CE37EA）。
+- 2026-12-25（T0566）から、レベル 22 は `TABLE OF … SIZE (arithmetic-expression)` を報告しなくてよくなりました。そのバージョンの 1 つがこの構文を描いているためです。9.0 の日本語版の式のページ（GUID-CF8F85BD）は GUID-0B8BD1F7 ではなく 12.0 の図（GUID-CF0C407E）を示しています。これにより 2 件のチェック（どちらも欠け）がなくなり、9.0 の文が 1 つ増えました。
 - 出典のある例外は、レベルが意図して報告しない文で、その `known:` 行にページを記しています。
   - `flagged (sourced)`：そのレベルの別のページ、規則、例、変更一覧に、図にない構文があります（同じ版のマネージ COBOL リファレンス、Cumulative Changes 12.0、`CALL` の一般規則 HRLHLHPDF804）。
   - `flagged (elsewhere)`：分析が報告します（`::` による修飾、ポインターの逆参照）。または、報告される文を書かずにはプログラムに書けません（cd-name。通信節は拒否されます）。
-- 欠落（未解決の項目は [todo.md](../../../todo.md)）は、レベルが受け付けるのに、その版のどのページにもない構文です。
+- 欠落（未解決、T0489 と T0490）は、レベルが受け付けるのに、その版のどのページにもない構文です。
   - 12.0 または 9.0 の JVM COBOL リファレンスだけが描くマネージ構文（`PERFORM … UNTIL EXIT`、`PERFORM USING`）を、それより前のレベルで。
   - 7.0 の `INSPECT … BEFORE x OR y` を、レベル 19 と 20 で。
   - 3.0 と 4.0 だけが（ANS85 の枠の中に）描く `TO` なしの `ADD` を、レベル 20 以降で。
@@ -163,7 +164,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 | 6.0 | `MF:21` | ✔ | 614 / 614 | 4673 / 4755 (98.3%) | 82 | 0 | 0 |
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4713 / 4795 (98.3%) | 82 | 0 | 0 |
 | 8.0 | `MF:22` | ✔ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 0 |
-| 9.0 | `MF:22` | ✔ | 631 / 631 | 4827 / 4908 (98.3%) | 81 | 0 | 0 |
+| 9.0 | `MF:22` | ✔ | 631 / 631 | 4828 / 4909 (98.3%) | 81 | 0 | 0 |
 | 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
 | 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
@@ -320,13 +321,13 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 | --- | --- | --- | --- | --- | --- | --- |
 | OpenESQL（Micro Focus） | Visual COBOL 11.0。構文図は Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で、答えを使って；◐ ¹⁹ ODBC を通したデータベースで | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があればすべてのバージョンの構文図（87 個の仕様）と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。Enterprise Developer の文のプレフィックス（omn1742951800388）は解析します。`[NOPLAN]` はプレフィックスのない文と同じように実行し、`[MAINFRAME]` と `[NODIALECT]` は拒否し、厳格モードは各プレフィックスを報告します（テスト `statement_prefixes_of_open_esql_omn1742951800388`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。cargo の機能 `odbc` があり `[database]` が ODBC の種類なら、CONNECT（bcj1764777205979）、COMMIT、ROLLBACK、AUTOCOMMIT（HRDBRHSQLO06）、SELECT INTO、行や定義を変える文、前方へのカーソルはデータベースで動き、SQLCODE はドライバーの SQLSTATE から得ます（fne1742952527671）。PostgreSQL 16 と psqlODBC で確かめました（`tools/odbc-test.sh`）。SQL Server、MySQL、Db2 の種類は読みますが、決定によりデータベースでは確かめません。実行の終わりや CONNECT RESET のときに COMMIT で終えていない変更は点 `USQ055` と `USQ058` です。PostgreSQL が書いていないものは変更ではありません。ホスト変数を使う動的 SQL もデータベースで動きます（PREPARE jmt1742952515913、EXECUTE xhp1742952515067、EXECUTE IMMEDIATE ezh1742952515167）。ページが決めていないところは点 `USQ063` から `USQ065` です。DESCRIBE（SELECT LIST FOR と BIND VARIABLES FOR の形も）、PREPARE INTO、USING DESCRIPTOR も動きます（HRDBRHESQL0C、HRDBRHESQL18、BKDBDBDATAS019）。決めていないところは点 `USQ074` と `USQ075` です。`SET CONNECTION`（yfj1742952516683。どの接続でもない名前は点 `USQ072`）と、DECLARE CURSOR または BEHAVIOR の型と同時実行制御をドライバーが受け付けるカーソル（psqlODBC では `STATIC` と `KEYSET`、`OPTCC`）の `FETCH NEXT`、`PRIOR`、`FIRST`、`LAST`（wyi1742952484157、HRDBRHSQLO08）、位置付け `UPDATE` と `DELETE`（bmh1742952517431、fut1742952514698）も動きます。ストアド プロシージャ、ホスト テーブル、動的 SQL の `WHERE CURRENT OF`、`INIT`、Java はまだです（[openesql.md](../../using/input/openesql.md#odbc-を通して動くもの)）。詳細：[compatibility-notes.md](../compatibility-notes/procobol.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があればすべてのバージョンの構文図（87 個の仕様）と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。Enterprise Developer の文のプレフィックス（omn1742951800388）は解析します。`[NOPLAN]` はプレフィックスのない文と同じように実行し、`[MAINFRAME]` と `[NODIALECT]` は拒否し、厳格モードは各プレフィックスを報告します（テスト `statement_prefixes_of_open_esql_omn1742951800388`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。cargo の機能 `odbc` があり `[database]` が ODBC の種類なら、CONNECT（bcj1764777205979）、COMMIT、ROLLBACK、AUTOCOMMIT（HRDBRHSQLO06）、SELECT INTO、行や定義を変える文、前方へのカーソルはデータベースで動き、SQLCODE はドライバーの SQLSTATE から得ます（fne1742952527671）。PostgreSQL 16 と psqlODBC で確かめました（`tools/odbc-test.sh`）。SQL Server、MySQL、Db2 の種類は読みますが、決定によりデータベースでは確かめません。実行の終わりや CONNECT RESET のときに COMMIT で終えていない変更は点 `USQ055` と `USQ058` です。PostgreSQL が書いていないものは変更ではありません。ホスト変数を使う動的 SQL もデータベースで動きます（PREPARE jmt1742952515913、EXECUTE xhp1742952515067、EXECUTE IMMEDIATE ezh1742952515167）。ページが決めていないところは点 `USQ063` から `USQ065` です。DESCRIBE（SELECT LIST FOR と BIND VARIABLES FOR の形も）、PREPARE INTO、USING DESCRIPTOR も動きます（HRDBRHESQL0C、HRDBRHESQL18、BKDBDBDATAS019）。決めていないところは点 `USQ074` と `USQ075` です。`SET CONNECTION`（yfj1742952516683。どの接続でもない名前は点 `USQ072`）と、DECLARE CURSOR または BEHAVIOR の型と同時実行制御をドライバーが受け付けるカーソル（psqlODBC では `STATIC` と `KEYSET`、`OPTCC`）の `FETCH NEXT`、`PRIOR`、`FIRST`、`LAST`（wyi1742952484157、HRDBRHSQLO08）、位置付け `UPDATE` と `DELETE`（bmh1742952517431、fut1742952514698）も動きます。INSERT、探索 UPDATE と DELETE、SELECT INTO のホスト テーブル（HRDBRHESQL0K、HRDBRHESQL0T）、`SQL_REAL` と `SQL_DOUBLE` としての COMP-1 と COMP-2、バイナリ列（uie1742952528511、GUID-54084BF1）、`SQLWARN1` での切り詰め（iaf1742952518103）も動き、`FOR :n` があっても同じです。ページが決めていないところは点 `USQ081`〜`USQ088` です。ストアド プロシージャ、FETCH とほかの文のホスト テーブル、動的 SQL の `WHERE CURRENT OF`、`INIT`、Java はまだです（[openesql.md](../../using/input/openesql.md#odbc-を通して動くもの)）。詳細：[compatibility-notes.md](../compatibility-notes/procobol.md#note-19)。
 
 <a id="cobsql-of-micro-focus"></a>
 
 #### Micro Focus の COBSQL
 
-`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は読み取り、そのオプションも検査しますが、これを持つプログラムは、下に拒否として挙げたものを除き、Pro\*COBOL のプログラムとして実行します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。そのようなプログラムを `sql = "oracle"` として実行するのに要ることの多くはマニュアルに書かれていますが、書かれていない点もあります。残りは [todo.md](../../../todo.md)、探した記録と書かれていない点は [evidence.md](../../evidence/sql.md#mf-cobsql) にあります。
+`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は読み取り、そのオプションも検査しますが、これを持つプログラムは、下に拒否として挙げたものを除き、Pro\*COBOL のプログラムとして実行します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。そのようなプログラムを `sql = "oracle"` として実行するのに要ることの多くはマニュアルに書かれていますが、書かれていない点もあります。探した記録と書かれていない点は [evidence.md](../../evidence/sql.md#mf-cobsql) にあります。
 
 できていること（テストは `crates/cobaltite-rules/tests/cobsql.rs` と `crates/cobaltite-interp/tests/cobsql.rs`）：
 
@@ -636,7 +637,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 ## Java への変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます：[todo.md](../../../todo.md#translating-to-java) を参照してください。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます。2026-12-25 にマージテストで測定（`tests/nist.rs` の `COBALTITE_NIST_JAVA=1`）：COBOL 85 テストスイートの `IBM`、`GC`、`ISO:1985` の 392、403、403 のプログラムのうち 384、387、386 が翻訳され、どれも `cobaltite run` と同じレポートになります。この数はまだテストで固定されていません（T0590）。
 
 一緒に翻訳するファイルは、`cobaltite run` と同じく、方言、規則、エンコーディングが違ってもかまいません（プロジェクトの `[[override]]`。T0372、[仕組み](../../translation/java.md#プログラムと呼び出し)）。
 
@@ -676,6 +677,7 @@ Micro Focus では次のものも含みます：
 | `SEQUENTIAL` と `LINE SEQUENTIAL` ファイル。複数のレコードレイアウトを持つものも | ✔ |
 | `OPTIONAL` ファイル | ✔ インタプリタと同じ状態で。存在しないディレクトリについても |
 | 入力の記述があるときのファイルの場所（`files`、`other-files`） | ✔ `cobaltite run` と同じ：`files` が場所を示し、`other-files` がないと場所を示さないファイルを開くと `run` のメッセージで実行が終わります。プログラムの開始前に読み、`EXEC SQL` がなくても同じです（`files_which_the_description_places_docs_using_input`、T0479、[java.md](../../translation/java.md#exec-sql)） |
+| すべてのプログラムでの入力の記述（`COBALTITE_INPUT`） | ◐ 与えられていれば、`EXEC SQL`、ファイル、リテラル付き STOP がなくても `main` がプログラムの開始前に読み、Java が受け付けないキー（`accept`、`calls`、`switches`、`tick` など）はそこで拒否する。そのとき与えられていないプログラムの `CALL` は、`ON EXCEPTION` があっても `run` と同じく実行を終える。日付と時刻はその `now`（止まった時刻か `"computer"`）で、それがなければ日付や時刻を求めると `run` と同じく実行を終える。その `main` を通らずに始めたプログラムは最初の文の前に読む（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`、T0461、[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL について `READ PREVIOUS` と `UNLOCK` |

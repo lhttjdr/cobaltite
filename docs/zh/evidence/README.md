@@ -4,7 +4,7 @@
 
 在哪里查找过手册和页面，以及每处的结果。
 
-相关：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [todo](../../todo.md) · [文档目录](../README.md#文档目录)
+相关：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [文档目录](../README.md#文档目录)
 
 文档中说某个页面或手册找不到时，这个文件保存查找的记录：查过的文件夹、镜像和 URL，它们的回应，以及查找的时间。结论在 [compatibility.md](../dialects/compatibility/README.md) 和 [compatibility-notes.md](../dialects/compatibility-notes/README.md) 中；这里的每一节都由它所属的段落链接过来。
 
@@ -1093,7 +1093,7 @@ COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol
 
 ## SQLERRD(1)：Pro\*COBOL 与 Db2 for z/OS（T0473，2026-12-25）
 
-Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 到 Pro\*COBOL 26 的每本手册都说 "This field is reserved for future use"，`SQLERRD(2)`、`(4)`、`(6)` 也一样；`SQLERRD(5)` 存放解析错误偏移。对 Db2 for z/OS，[todo.md](../todo.md) 记下的矛盾在 Db2 12 和 Db2 13 中都存在：SQL Reference 的表说 `SQLERRD(1)` 和 `SQLERRD(2)` 各自包含静态可滚动游标的行数，Application Programming and SQL Guide 说两者合起来是一个双字值，`SQLERRD(1)` 是高位字。
+Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 到 Pro\*COBOL 26 的每本手册都说 "This field is reserved for future use"，`SQLERRD(2)`、`(4)`、`(6)` 也一样；`SQLERRD(5)` 存放解析错误偏移。对 Db2 for z/OS，文档之间的矛盾在 Db2 12 和 Db2 13 中都存在：SQL Reference 的表说 `SQLERRD(1)` 和 `SQLERRD(2)` 各自包含静态可滚动游标的行数，Application Programming and SQL Guide 说两者合起来是一个双字值，`SQLERRD(1)` 是高位字。
 
 找到的内容：
 
@@ -1350,3 +1350,21 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - `ANSI14 游标 提交 Pro*COBOL`：已有的指南（日文 9.0.1 PDF）和无关页面。
 
 排除：Google 和 DuckDuckGo 的验证没有绕过。论坛和博客帖子不是所有者发布的手册。Oracle Database Free 上的实测无法回答，因为这一行为在 SQLLIB 中。
+
+<a id="iso-2022-jp-outside-cobsql-t0567"></a>
+
+## ISO-2022-JP 的文件名和屏幕 ACCEPT（T0567，2026-12-25）
+
+没有 Micro Focus 页面说明 ISO-2022-JP 的文件名如何交给 UNIX，也没有说明屏幕上的 ACCEPT 如何处理 ISO-2022-JP 的转义序列。因此两者都登记为点，在每一级都被拒绝：`UFI015`（名字中保留含字节 X'2F' 的汉字，例如 渥，ESC $ B 0/ ESC ( B）和 `USC047`（源码为 ISO-2022-JP 时 ACCEPT 字段）。
+
+- Micro Focus 页面没有提到有状态的编码。Visual COBOL 11.0 的 SOURCE-ENCODING（GUID-8D8BB85B）和 RUNTIME-ENCODING（GUID-12D27CD2）只接受 ANSI、OEM、UTF8 和 UTF16。双字节扩展（HRLHLHEDBC01，Enterprise Developer 2.3 Update 1 和 2）只说 Shift JIS 和 EUC。
+- 文件名映射（Enterprise Developer 3.0、10.0 和 11.0 的 BKFHFHNAMEU002）：元素、`dd_`、`$` 和分隔符，没有提到名字的编码，也没有提到字符中作为分隔符的字节。
+- Adis（Visual COBOL 11.0）：BKCICIADISS008 说数据项在屏幕上占的位置数与其字节数相同，"唯一的例外"是 EUC 等 DBCS 编码中存储大小和显示大小不同的字符，但没有说明如何处理；BKCICIADISS043 只说有些功能不能用于汉字字段。没有关于转义序列或光标经过它们的内容。
+- 在 `reference/micro-focus/` 的本地手册（131 套）中搜索 `ISO-2022`、`ISO2022`、`JIS7`、シフトコード 和 エスケープシーケンス：命中的只有 UTF-8 字面量的 Unicode 转义、ODBC 转义序列、MFUnit 的 ANSI 颜色转义、数据转换附录、OpenESQL 手册以及 EUC 的移位代码（HRLHLHEDBC01）。
+- 网络搜索（2026-12-25，Playwright 浏览器，无头 Chromium）：没有页面能确定这两个点。
+  - 搜索引擎：Google 返回 429 和 "sorry" 验证码页面，DuckDuckGo 返回选鸭子图片的验证（均未绕过）；Bing 对每个查询（包括 `setlang=en-US&cc=US`）都只返回无关页面（Wikipedia "Micro"、Microsoft、Facebook 群组）；Yahoo! JAPAN 正常返回，搜索由它完成。
+  - 查询（Yahoo! JAPAN）：`"Micro Focus" COBOL "ISO-2022-JP"`, `Micro Focus COBOL JIS7 file name`, `Micro Focus COBOL "ISO-2022-JP" filename mapping`, `Micro Focus COBOL kanji file name 0x2F slash UNIX`（无结果）, `Micro Focus Adis ISO-2022-JP escape sequence cursor`, `Micro Focus COBOL screen section ACCEPT JIS escape sequence`, `Micro Focus COBOL "JIS" "escape sequence" terminal`, `Micro Focus COBOL Japanese file name UNIX ASSIGN kanji`, `Micro Focus COBOL 漢字 ファイル名 JISコード`, `Micro Focus COBOL ISO-2022-JP エスケープシーケンス`, `Micro Focus COBOL JISコード 画面 ACCEPT カーソル`, `Server Express 漢字 ファイル名 UNIX "0x2F"`, `COBOL ファイル名 漢字 2バイト目 0x2F スラッシュ`（无结果）, `Adis 漢字 カーソル 位置 Micro Focus`, `Adis ACCEPT 漢字 フィールド JIS`, `Micro Focus COBOL kterm "-km jis"`, `Micro Focus COBOL COBTERMOPTS jis`, `Micro Focus COBOL 漢字 ファイル名 UNIX ASSIGN`, `Micro Focus COBOL ASSIGN 日本語ファイル名`, `Server Express 日本語 ファイル名 open エラー 35`, `Micro Focus COBOL ISO-2022-JP 文件名`, `Micro Focus COBOL JIS 转义序列 屏幕 光标`（无结果）, `COBOL 日文 文件名 JIS 0x2F 斜杠 UNIX`（无结果）, `Micro Focus COBOL 日文 文件名 ASSIGN`, `Micro Focus COBOL 双字节 光标 ACCEPT 屏幕`, `Micro Focus Visual COBOL ISO-2022-JP サポート 文字コード`；加 `site:`：`docs.rocketsoftware.com ISO-2022-JP`, `docs.rocketsoftware.com JIS7`, `docs.rocketsoftware.com "escape sequence" kanji Adis`, `amc.rocketsoftware.co.jp ISO-2022-JP`, `amc.rocketsoftware.co.jp JISコード`, `amc.rocketsoftware.co.jp 漢字 ファイル名`, `amc.rocketsoftware.co.jp エスケープシーケンス 画面`, `amc.rocketsoftware.co.jp FAQ 漢字 ファイル名`, `amc.rocketsoftware.co.jp FAQ ACCEPT 漢字 カーソル`, `community.rocketsoftware.com ISO-2022-JP`（无结果）, `community.rocketsoftware.com Japanese file name COBOL`, `community.rocketsoftware.com kanji ACCEPT cursor`（无结果）, `community.microfocus.com kanji file name`（无结果）, `web.archive.org supportline.microfocus.com ISO-2022-JP`（无结果）.。同样的英文、日文、中文查询在 Bing 上只得到上述无关页面。
+  - docs.rocketsoftware.com 搜索（在浏览器中调用其 `api/khub/clustered-search`）：`"ISO-2022-JP"` 和 `"iso-2022"` 28 条结果，全部属于 Rocket Data Virtualization、Uniface、Orbix、Artix 和 zEnterpriseWeb，没有 COBOL 产品；`JIS7` 1 条（Rocket Data Virtualization 的 JDBC 属性）；`"shift code" Adis cursor` 两条 TMON 消息；`"escape sequence" file name kanji` 只有 UniData、AccuTerm 和 Exceed。日文（ja-JP）：`JIS7` 得到 Shift-JIS 文字エンコード（GUID-5DA8A03E，Visual COBOL 8.0 for Eclipse，只讲 Shift JIS）和 SHIFT-JIS の有効化；`エスケープシーケンス 漢字 ACCEPT`、`ファイル名 漢字 区切り`、`JISコード`、`シフトコード カーソル` 和 `Adis 2バイト文字 カーソル` 得到编译器消息、.NET 代码页（GUID-07B287F8）、シフト キー（BKCICIADISS027）和 2 バイト文字集合のサポート（HRLHLHDBCS01）：都没有涉及 JIS 转义、文件名中的汉字字节或光标。
+  - 打开的命中页面：Visual COBOL 7.0 for Linux and UNIX Readme（amc `support/fixpacks/mfvisualcobol-dised-70-install-readme.html`，以及 `-r7-`）：通过 kterm 用日文做 DISPLAY/ACCEPT，"デフォルトでは SJIS モードが使用されます"，COBTERMOPTS 示例只有 `-km euc` 和 `-km sjis`。Net Express UNIX Option User Guide（amc `manuals/NE/books/UNIX_Option_User_Guide.pdf`）：只讲 Shift JIS 和 EUC；发布时文件名和路径名从 Shift JIS 转换为 EUC。白皮书 059、074 和 086（amc `pdf/products/COBOL/whitepaper/visualcobol/`）：Unicode、UTF-8 和 Shift JIS 区域设置，没有 JIS。Visual COBOL 应用兼容性指南（`VC_compatibility_nxsx_vc8.0.pdf`）、Enterprise Developer 2.2 BKFHFHNAME、9.0 GUID-B9DF8B87、Server Express 5.0 `cyterm.htm`、IDXNAMETYPE（HRFLRHEXFH16）：没有 ISO-2022-JP、JIS 转义或名字中的汉字字节。
+  - amc.rocketsoftware.co.jp `support/manuals.asp` 及其 `mf-toc.html` 手册集：37 套都已在 `reference/micro-focus/` 中，已被上面的本地搜索覆盖。
+- Windows 不受影响：在那里文件系统得到的是名字中字符的 UTF-8（cobaltite-runtime 的 `os_name`），其超出 ASCII 的字节不是分隔符，也不含 ESC。

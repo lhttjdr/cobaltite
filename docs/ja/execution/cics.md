@@ -365,6 +365,15 @@ Micro Focus と同じく：
 - 画面は複数バイトの文字をその文字として 2 桁幅で示し、文字でないバイトは空白にします。
 - テスト `macros_in_shift_jis_and_euc_jp_dfhp3cf` と `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`（crates/cobaltite-description）、`cics_names_mapset_*`（crates/cobaltite-interp）。
 
+ISO-2022-JP のマップセットは、バイトだけでなく文字で読みます。そのバイトはどれも ASCII のバイトだからです：日は ESC $ B、F|、ESC ( B です（WHATWG Encoding Standard 12.2.1 "ISO-2022-JP decoder"）。
+
+- 漢字やエスケープシーケンスのバイトは、引用符、コンマ、英字ではありません：`INITIAL='挨穐'`（ESC $ B 0' 0, ESC ( B）は一つのテキストです。
+- 引用符の外や `XINIT` にある漢字は ASCII でないものとして、その文字とバイトを示して拒否されます。
+- 71 桁目と 72 桁目にある文字と同じく拒否されます（`UCI001`）：72 桁目のエスケープシーケンスと、1 桁目から 71 桁目が ESC ( B でなく ESC $ B の後で終わる行。
+- 文字を切るものと同じく拒否されます（`UCI002`）：エスケープシーケンスを切る `LENGTH`（メッセージはエスケープシーケンスと示します）と、`'日本'` に対する `LENGTH=5`。これは ESC $ B と日を残し、それを終える ESC ( B を残しません。
+- ほかのエンコーディングと同じく、ソースを別のエンコーディングで読むプログラムは漢字のある `INITIAL` を送れません。
+- テスト `initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1`、`column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1`、`kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1`、`initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf`（crates/cobaltite-description）、`points_no_manual_settles_dfhp473` と `cics_names_mapset_in_iso_2022_jp_for_shift_jis_is_refused_dfhp3cf`（crates/cobaltite-interp）。
+
 ほかのマクロ（`COPY` など）はエラーで、メッセージにあるエラーもエラーです：
 
 - DFHMSD や DFHMDI にラベルがない
@@ -525,7 +534,7 @@ Cobaltite のコマンドにとっての意味：
   - そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。
   - ほかのシステムは `SYSIDERR` です。ただし `cics.systems` が記述するシステムには、ファイルとキューのコマンドがシップされます。[機能シップ](#function-shipping)を参照してください。`cics.conditions` はそのようなコマンドにほかの条件を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。IBM では Cobaltite はこれらを CICS の API リファレンスのとおりに扱い、Micro Focus では拒否します（[CICSECM の FUNCTION と OPTION](#cicsecm-の-function-と-option) を参照）。
-- Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../../todo.md) にあります。
+- Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。これは T0467 と T0136 です。
   - オプション：たとえば記述されたリモートシステムへの `LINK` と `CANCEL` の `SYSID`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の三つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
   - コマンド：リソースの `INQUIRE` と `SET` などです。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。

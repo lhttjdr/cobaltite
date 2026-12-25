@@ -1,6 +1,8 @@
 id: GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, table-of-expression, as the JVM COBOL reference of Visual COBOL 12.0 draws it (HUcnAvhCszBiGmhjd64oMg)
-versions: 12.0
+versions: 9.0 12.0
+image: 9.0 | GUID-CF0C407E-0604-460E-8249-19A4218993B9
+# 9.0 (ED90 and VC90 in Japanese): GUID-CF8F85BD draws GUID-CF0C407E, with arithmetic-expression after SIZE and the array contents without their parentheses, as 12.0 draws it; 8.0 and 10.0 draw GUID-0B8BD1F7 (read 2026-12-25, T0566)
 place: procedure
 template: SET ID9 TO {}
 note: the JVM COBOL reference of 12.0 adds arithmetic-expression after SIZE; it draws the array contents without their parentheses, which the examples of the page write, so they are written as in 11.0 (table_of_size_guid-cf0c407e).
@@ -8,11 +10,9 @@ flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked b
 known: TABLE OF TS1 SIZE ( 2 + 3 ) | MF:19 flagged | the grammar takes an expression after SIZE at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
 known: TABLE OF TS1 SIZE ( 2 + 3 ) | MF:20 flagged | the same
 known: TABLE OF TS1 SIZE ( 2 + 3 ) | MF:21 flagged | the same
-known: TABLE OF TS1 SIZE ( 2 + 3 ) | MF:22 flagged | the same
 known: TABLE OF TS1 SIZE ( 2 2 + 3 ) | MF:19 flagged | the same
 known: TABLE OF TS1 SIZE ( 2 2 + 3 ) | MF:20 flagged | the same
 known: TABLE OF TS1 SIZE ( 2 2 + 3 ) | MF:21 flagged | the same
-known: TABLE OF TS1 SIZE ( 2 2 + 3 ) | MF:22 flagged | the same
 ---
 TABLE OF { "(" array-contents ... ")"
          | type-specifier { "(" [ array-contents ... ] ")"

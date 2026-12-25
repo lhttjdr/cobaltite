@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.75
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0568-pad-messages
 branch: t0568-pad-messages
 commits: 860a3a75e
@@ -38,3 +38,4 @@ Done (860a3a75e): functions.rs LPAD/RPAD refusal says "{f} with a pad with chara
 - 2026-12-25 22:07 pm: dispatched, worktree ../koopa-rs-t0568-pad-messages from origin/main.
 - 2026-12-25 22:26 pm: 860a3a75e verified (clean); review dispatched.
 - 2026-12-25 22:27 pm: review PASS (a377410ef1978d198); ready-to-merge at 860a3a75e (batch 273). Minor, not blocking: CHR(0) as pad not in the evidence table.
+- 2026-12-25 23:45 pm: merged in batch 273 (main 91307ac59).

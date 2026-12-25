@@ -7375,7 +7375,7 @@ private def setOther =
     # [MF] More conditions, FALSE and LENGTH OF are Micro Focus (HRLHLHPDFC03 of Enterprise
     # Developer 11.0). The icons of the boxes and lines of its formats are in the marks; the formats
     # which only the usage of its names tells are told by set_format_uses in dialects.rs, but for
-    # .NET data (format 21, todo.md).
+    # .NET data (format 21, GUID-CAD90412; docs/dialects/compatibility-notes/diagrams.md).
     ( (setTarget)+ (to: TO (on: ON | off: OFF | true: %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM STDNUC2) TRUE | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) FALSE))
       (%at ((setTarget)+ TO))
     )*

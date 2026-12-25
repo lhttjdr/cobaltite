@@ -33,8 +33,8 @@ A precompiler is made by or for one database, so choosing it chooses the databas
 
 - The table of [input.md](../using/input/databases.md#databases-of-cobol) has the same pairs, and the procedural language of
   each database.
-- How OpenESQL tells which database it works with is still being looked up (`docs/todo.md`, "Subsystems and
-  databases still to come").
+- No directive of OpenESQL chooses the database: `TARGETDB` only tunes for one, and the connection decides
+  ([OpenESQL](../using/input/openesql.md#a-database-through-odbc)).
 
 ## Compiler and precompiler: many to many
 
@@ -66,8 +66,8 @@ setting:
 
 - With Pro\*COBOL, Db2 and HiRDB the precompiler already tells the database; `kind` only gives the version.
 - With OpenESQL the database has to be named apart, as the precompiler does not tell it.
-- Options which only fit the written COBOL to a compiler mostly mean nothing here. `COMP5` and `FORMAT` of
-  Pro\*COBOL are refused for now; whether they should be taken is open (`docs/todo.md`, Pro\*COBOL).
+- Options which only fit the written COBOL to a compiler mostly mean nothing here. `COMP5` and
+  `FORMAT=TERMINAL` of Pro\*COBOL are refused ([COMP5 and FORMAT](../using/input/procobol-options.md#comp5-and-format)).
 - Without `--sql` the statements are recognised by their form ([input.md](../using/input/README.md)), as the rowsets of Db2.
 
 ## Subsystems: the product decides, not the dialect
@@ -96,12 +96,9 @@ matters in two places: the character set of the program (`CHARSET`), and how it 
 
 ## Still open
 
-These are in [todo.md](../todo.md):
+Open work is kept in the work ledger:
 
-- how OpenESQL chooses its database, and how `[database] kind` maps to it;
-- `COBSQL` of Micro Focus with Pro\*COBOL;
-- the options `COMP5` and `FORMAT` of Pro\*COBOL;
-- real Db2 and databases through ODBC, and the interpreters of SQL PL and T-SQL;
-- IBM MQ: first in CFG/DFD, then answered by a description, then Cobaltite's own MQI checked against a real IBM MQ;
-- the translator options of CICS, and CICS and DL/I under `CHARSET"EBCDIC"`;
-- no communication module for Hitachi and Fujitsu.
+- real Db2 (T0062), the rest of OpenESQL through ODBC (T0512, T0513, T0514, T0545, T0580) and the interpreter of SQL PL (T0067); the interpreter of T-SQL is designed (T0068) and shelved;
+- IBM MQ: answered by a description (T0355), then Cobaltite's own MQI checked against a real IBM MQ (T0117); the later versions of MQCNO, MQOD and MQPMO (T0472);
+- the translator options of CICS, and CICS and DL/I under `CHARSET"EBCDIC"` (T0470);
+- the communication functions of OpenTP1 for Hitachi (T0470).

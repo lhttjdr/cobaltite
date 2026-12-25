@@ -141,17 +141,18 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 | 3.0, 4.0 | `MF:19` | ◐ | 273 / 530 (51.5%) | 181 | 76 |
 | 5.0 | `MF:20` | ◐ | 210 / 378 (55.6%) | 95 | 73 |
 | 6.0, 7.0 | `MF:21` | ◐ | 159 / 339 (46.9%) | 135 | 45 |
-| 8.0, 9.0 | `MF:22` | ◐ | 101 / 285 (35.4%) | 147 | 37 |
+| 8.0, 9.0 | `MF:22` | ◐ | 101 / 283 (35.7%) | 147 | 35 |
 | 10.0, 11.0, 12.0 | `MF` | ◐ | 20 / 95 (21.1%) | 66 | 9 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
 - Since 2026-12-22 (T0102) the checks of each level include 3 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`), all sourced exceptions: several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE. The 2.x specs write their operands with the names of 3.0 where the text of 2.1 means the same items (HRLHLHPDF60B and 60C), and read the brace of the chapter for RM/COBOL version 2.0 as 3.0 does (the phrases follow identifier-1), so that no check differs by naming or by drawing alone.
 - Since 2026-12-25 (T0486) the checks of each level no longer include the 6 sentences of the Japanese picture of `ENUM-ID` of 2.1 to 2.2 Update 1 (PARTIAL, FINAL, ABSTRACT, CUSTOM-ATTRIBUTE), which each level reported: the English page of 2.1 draws the picture of 3.0 (ENUMID2010IMG, Wayback Machine capture of 2013), so that spec was dropped.
 - Since 2026-12-25 (T0485) the pictures of the site of 2.1 (ED21) date the syntax of 2.1 (PM decision, T0486), so seven specs name 2.1 and their Japanese 2.x specs were dropped: the checks of each level no longer include the 5 sentences with a cd-name of the Japanese `atdebu04.gif` of 2.1 to 2.3 (`USE FOR DEBUGGING`), which were sourced exceptions. At level 19, 17 sentences of `STRING` without `DELIMITED` became sourced exceptions, as the JVM COBOL reference of 2.3 to 4.0 draws them (GUID-F9CE37EA).
+- Since 2026-12-25 (T0566) level 22 need not report `TABLE OF … SIZE (arithmetic-expression)`, as a version of its own draws it: the Japanese page of expressions of 9.0 (GUID-CF8F85BD) shows the picture of 12.0 (GUID-CF0C407E), not GUID-0B8BD1F7. Its 2 checks, both gaps, are gone, and 9.0 has one sentence more.
 - A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
   - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).
-- The gaps (open in [todo.md](../../todo.md)) are syntax which the level takes, though no page of its versions has it:
+- The gaps (open in T0489 and T0490) are syntax which the level takes, though no page of its versions has it:
   - managed syntax drawn only by the JVM COBOL reference of 12.0, or of 9.0 (`PERFORM … UNTIL EXIT`, `PERFORM USING`), at the levels before;
   - `INSPECT … BEFORE x OR y` of 7.0 at levels 19 and 20;
   - `ADD` without `TO`, which only 3.0 and 4.0 draw (in a box of ANS85), at levels 20 and later;
@@ -198,7 +199,7 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 | 6.0 | `MF:21` | ✔ | 614 / 614 | 4673 / 4755 (98.3%) | 82 | 0 | 0 |
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4713 / 4795 (98.3%) | 82 | 0 | 0 |
 | 8.0 | `MF:22` | ✔ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 0 |
-| 9.0 | `MF:22` | ✔ | 631 / 631 | 4827 / 4908 (98.3%) | 81 | 0 | 0 |
+| 9.0 | `MF:22` | ✔ | 631 / 631 | 4828 / 4909 (98.3%) | 81 | 0 | 0 |
 | 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
 | 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
@@ -450,7 +451,7 @@ CONNECT (bcj1764777205979), COMMIT, ROLLBACK, AUTOCOMMIT (HRDBRHSQLO06), SELECT 
 forward cursors run on the database, with SQLCODE from the SQLSTATE of the driver (fne1742952527671); checked with
 PostgreSQL 16 and psqlODBC (`tools/odbc-test.sh`). The kinds of SQL Server, MySQL and Db2 are read but not checked
 against a database, by decision. Changes which no COMMIT ended at the end of a run or at CONNECT RESET are the points
-`USQ055` and `USQ058`; what PostgreSQL did not write is no change. Dynamic SQL with host variables runs too (PREPARE jmt1742952515913, EXECUTE xhp1742952515067, EXECUTE IMMEDIATE ezh1742952515167), with what its pages leave open as the points `USQ063` to `USQ065`, and so do DESCRIBE, its forms SELECT LIST FOR and BIND VARIABLES FOR, PREPARE INTO and USING DESCRIPTOR (HRDBRHESQL0C, HRDBRHESQL18, BKDBDBDATAS019), with the points `USQ074` and `USQ075`. So do `SET CONNECTION` (yfj1742952516683; a name of no connection is the point `USQ072`) and cursors with the type and concurrency of DECLARE CURSOR or BEHAVIOR which the driver takes (with psqlODBC `STATIC` and `KEYSET`, `OPTCC`), with `FETCH NEXT`, `PRIOR`, `FIRST` and `LAST` (wyi1742952484157, HRDBRHSQLO08), and positioned `UPDATE` and `DELETE` (bmh1742952517431, fut1742952514698). Stored procedures, host tables, `WHERE CURRENT OF` in dynamic SQL, `INIT` and Java are not yet
+`USQ055` and `USQ058`; what PostgreSQL did not write is no change. Dynamic SQL with host variables runs too (PREPARE jmt1742952515913, EXECUTE xhp1742952515067, EXECUTE IMMEDIATE ezh1742952515167), with what its pages leave open as the points `USQ063` to `USQ065`, and so do DESCRIBE, its forms SELECT LIST FOR and BIND VARIABLES FOR, PREPARE INTO and USING DESCRIPTOR (HRDBRHESQL0C, HRDBRHESQL18, BKDBDBDATAS019), with the points `USQ074` and `USQ075`. So do `SET CONNECTION` (yfj1742952516683; a name of no connection is the point `USQ072`) and cursors with the type and concurrency of DECLARE CURSOR or BEHAVIOR which the driver takes (with psqlODBC `STATIC` and `KEYSET`, `OPTCC`), with `FETCH NEXT`, `PRIOR`, `FIRST` and `LAST` (wyi1742952484157, HRDBRHSQLO08), and positioned `UPDATE` and `DELETE` (bmh1742952517431, fut1742952514698). So do host tables of INSERT, a searched UPDATE or DELETE and SELECT INTO (HRDBRHESQL0K, HRDBRHESQL0T), COMP-1 and COMP-2 as `SQL_REAL` and `SQL_DOUBLE` and binary columns (uie1742952528511, GUID-54084BF1), and texts cut with `SQLWARN1` (iaf1742952518103), also with `FOR :n`, with what the pages leave open of them as the points `USQ081` to `USQ088`. Stored procedures, host tables of FETCH and other statements, `WHERE CURRENT OF` in dynamic SQL, `INIT` and Java are not yet
 ([openesql.md](../../using/input/openesql.md#what-runs-through-odbc)). Details:
 [compatibility-notes.md](../compatibility-notes/procobol.md#note-19).
 
@@ -458,7 +459,7 @@ against a database, by decision. Changes which no COMMIT ended at the end of a r
 
 #### COBSQL of Micro Focus
 
-`PREPROCESS(cobsql)` (short `P(cobsql)`) is read and its options are checked, and its programs run as programs of Pro\*COBOL, except those listed below as refused. With it the Micro Focus compiler runs Pro\*COBOL itself while it compiles, so that a program of Oracle carries its precompiler in a `$SET` line. The manuals describe most of what running such a program as `sql = "oracle"` needs, but leave some points open. What is left is in [todo.md](../../todo.md); the search and the open points are in [evidence.md](../../evidence/sql.md#mf-cobsql).
+`PREPROCESS(cobsql)` (short `P(cobsql)`) is read and its options are checked, and its programs run as programs of Pro\*COBOL, except those listed below as refused. With it the Micro Focus compiler runs Pro\*COBOL itself while it compiles, so that a program of Oracle carries its precompiler in a `$SET` line. The manuals describe most of what running such a program as `sql = "oracle"` needs, but leave some points open. The search and the open points are in [evidence.md](../../evidence/sql.md#mf-cobsql).
 
 What is done (tests in `crates/cobaltite-rules/tests/cobsql.rs` and `crates/cobaltite-interp/tests/cobsql.rs`):
 
@@ -844,8 +845,10 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. A program which needs another one
-is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
-[todo.md](../../todo.md#translating-to-java).
+is refused with the name of the rule, such as `run.arithmetic = "limited-31"`. Measured on 2026-12-25 by the merge test (`COBALTITE_NIST_JAVA=1` of
+`tests/nist.rs`): of the 392, 403 and 403 programs of the COBOL 85 test suite for `IBM`, `GC` and `ISO:1985`,
+384, 387 and 386 are translated, and each gives the same report as with `cobaltite run`. No test pins these
+counts yet (T0590).
 
 Files translated together may have different dialects, rules and encodings (the `[[override]]`s of a project),
 as with `cobaltite run` (T0372, [how](../../translation/java.md#programs-and-calls)):
@@ -894,6 +897,7 @@ For Micro Focus these are also:
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Where files are, with a description of the input (`files`, `other-files`) | ✔ as with `cobaltite run`: `files` places them, and without `other-files` opening a file which it does not place ends the run with the message of `run`; read before the program starts, also without `EXEC SQL` (`files_which_the_description_places_docs_using_input`, T0479, [java.md](../../translation/java.md#exec-sql)) |
+| A description of the input (`COBALTITE_INPUT`) in every program | ◐ `main` reads it before the program starts whenever one is given, also without `EXEC SQL`, files or STOP with a literal, and refuses there the keys Java does not take (`accept`, `calls`, `switches`, `tick` and the others); a `CALL` of a program which is not given then ends the run as in `run`, also with `ON EXCEPTION`; the date and time are its `now` (stopped, or `"computer"`), and without it asking for them ends the run as in `run`; a program started without that `main` reads it before its first statement (`description_without_sql_files_or_stop_docs_using_input`, `stop_with_a_literal`, T0461, [java.md](../../translation/java.md#exec-sql)) |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
 | `USE FOR DEBUGGING` | ◐ left out, as by `cobaltite run` without `--debugging`: there is no switch for debugging in Java |
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run`; `READ PREVIOUS` and `UNLOCK` for GnuCOBOL |

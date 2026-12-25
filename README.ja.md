@@ -253,7 +253,7 @@ VS Code 用には、これを起動する拡張機能が [apps/cobaltite-vscode]
 
 - インタープリターは `EXEC CICS`、IMS の DL/I、通信モジュール、`EXEC SQL` を本物のミドルウェアなしで実行します。ミドルウェアが返すはずのものは入力の記述から来ます。SQL は Oracle データベースにも、手続き型 SQL（Oracle の PL/SQL、のちに Db2 の SQL PL と T-SQL）は Cobaltite のその言語のインタープリターにも渡せます。これはデータベースのエンジンの代わりをし、本物のデータベースと照合されます。
 - 実線の矢印は呼び出し・使用、破線の矢印は外部データベースへの経路を表します。
-- 灰色の破線の箱は [todo.md](docs/todo.md) で計画済みでまだ作られていないモジュールです：IDE 向けのデバッガー（DAP）、IMS TM、IBM MQ、日立の OpenTP1、SQL PL と T-SQL のインタープリター、そして Db2 と ODBC 経由のその他のデータベース。
+- 灰色の破線の箱は計画済みでまだ作られていないモジュールです：IDE 向けのデバッガー（DAP）、IMS TM、IBM MQ、日立の OpenTP1、SQL PL と T-SQL のインタープリター、そして Db2 と ODBC 経由のその他のデータベース。
 
 
 ## クレート

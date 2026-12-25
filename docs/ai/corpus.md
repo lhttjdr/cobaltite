@@ -96,7 +96,7 @@ options, our check takes `-std=ibm` as `--rules GC,GC+IBM`, `-std=mf` as `GC,GC+
 `-fintrinsics` as the rule `names.intrinsics`, `-fhp-octal-literals` as `types.hp-octal-literals`,
 `-freserved-words` as `names.reserved-words`, `-fregister` as `names.registers`, and `-freserved` and
 `-fnot-reserved` as `[names.words]`. In 16 of the 1255 programs which cobc compiles something is reported
-(see [todo.md](../todo.md#data-of-gnucobols-test-suite)). The `long` of C has the size of the computer
+(what is left is T0474 and T0022). The `long` of C has the size of the computer
 which runs cobc: `GC-LP64`, or `GC-LLP64` on Windows.
 
 ## Programs from practice (2026-12-19)

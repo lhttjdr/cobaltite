@@ -5,14 +5,14 @@ owner: procobol-engineer
 priority: high
 size: M
 estimate_h: 1.2
-actual_min: 82
+actual_min: 91
 progress: 100
 state: running
 worktree: ../koopa-rs-t0551-size-text-bind
 branch: t0551-size-text-bind
 depends: T0533 T0535
 claims: crates/cobaltite-description/src/sql/oracle.rs (bind sizing, TEXT_BIND), Java Jdbc/CobolDatabase bind sizing
-commits: [cae454de2, b3a648d1b, 2e65eb9f2]
+commits: [cae454de2, b3a648d1b, 2e65eb9f2, fd353cc73]
 ---
 
 ## Brief
@@ -35,6 +35,8 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 - 2026-12-25 21:15 → 2026-12-25 21:40 procobol-engineer (28 min)
 - 2026-12-25 20:42 → 2026-12-25 20:45 reviewer (3 min, re-review)
 - 2026-12-25 21:41 → 2026-12-25 21:50 reviewer (9 min, re-review of merge 2e65eb9f2)
+- 2026-12-25 23:14 → 2026-12-25 23:19 procobol-engineer (5 min)
+- 2026-12-25 23:19 → 2026-12-25 23:27 procobol-engineer (wait for EC2 not counted, 4 min)
 
 ## Log
 - 2026-12-25 19:43 procobol-engineer: started; read T0533 result, oracle.rs bind sizing, Java Jdbc fits/cutGiven/wrapped.
@@ -48,6 +50,11 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 
 - 2026-12-25 21:25 procobol-engineer: merging t0541-raw-varraw (0c3c60641, no rebase): conflicts were main-vs-t0541 registry/doc counts (USQ076+USQ068 vs USQ078): union, counts recomputed from base 0275ebe50 (points 332, USQ 50, SQL 27, rows 568, unknown 518). Measured JDBC (new cli test the_text_binds_of_the_jdbc_driver_ora_17157, ojdbc11, Oracle Free): ORA-17157 only for setFixedCHAR at >=32767 chars (32766 ok) in SQL, LONG, CLOB and block; setString/setCHAR/setCharacterStream take 40000 (SQL gives ORA-1460 beyond 32767, LONG/CLOB/block ok); setNString 40000 ok in SQL (NCLOB). So T0544's Java refusal narrowed to CHARF via setFixedCHAR with >32766 chars (indminus2-long still refused, message 'the CHARF text ...'); docs java.md/sql.md/compatibility en/zh/ja corrected. Checks + full oracle-test.sh (KEEP=1, JA16SJIS) running.
 - 2026-12-25 21:50 reviewer: re-review merge 2e65eb9f2 (t0541-raw-varraw 0c3c60641 into t0551): PASS. Narrowed Java refusal (CobolDatabase.bind, fixed branch: CHARF outside PL/SQL, length > 32766, before setFixedCHAR) matches the_text_binds_of_the_jdbc_driver_ora_17157 (17157 only setFixedCHAR at 32767/40000; setString/setCHAR/setCharacterStream bind 40000 in LONG/CLOB/block); reached by indminus2-long (PIC X(32768), default PICX=CHARF, message checked) in REFUSED_IN_JAVA at the default level, as T0544 had it (a not-yet refusal, no policy point, so no other level needed); not weakened: indminus2/indminus2-long .out/.toml kept, only the refusal text changed. fn-name union holds in tests/oracle.rs (+the new probe), unspecified_sql.rs, interp sql/cases.rs, java tests/sql.rs; no conflict markers; registry union USQ068/USQ076/USQ078, counts 332/USQ 50/SQL 27 pinned by unspecified_sql (author: rules 15+21 passed). T0551 sendable unchanged. Docs java.md, sql.md, compatibility en/zh/ja agree (CHARF, >32766, setFixedCHAR, T0551 measurement). Author EC2 run 21:40: check 0 warnings, cli oracle 33 incl. the probe, all passed.
+- 2026-12-25 23:18 procobol-engineer: merged origin/main 8dbffacf6 into the worktree (uncommitted, merge in progress): 8 conflicts (Unspecified.java, unspecified_sql.rs, sql.toml, docs unspecified-behaviour en/zh/ja, compatibility zh/ja) taken from merge-1225v-with-t0551; non-ledger tree == merge-1225v-with-t0551, .claude == origin/main. Cause of the failure: not a defect of the OPEN. OPEN C1 with a 40000-byte text is ORA-01461 from Oracle (SQL takes a bind over 32767 bytes as a LONG; measured 20:09, same as insert/returning/table 40000), which leaves C1 not open; the old expectation (FETCH then ORA-01001) predates USQ077 (T0552), which now refuses FETCH of a cursor whose OPEN failed by default (sql.rs:2779, CobolSql.java:5940). Test fix (oracle.rs a_text_bind_sized_to_its_value_guid_2a4c92cd): open 40000 (run+Java) and nopen 33000 (run; Java refuses before, T0551 sendable) moved to a failed_open block: default = stdout BEFORE, non-zero exit, stderr "FETCH Cn INTO :N, as the cursor Cn is not open: it was not opened, or its OPEN failed" + "USQ077 unspecified.sql.closed-cursor-statement", no row; USQ077=unguaranteed = FETCHED 0, AFTER -000001001, warning USQ077. This also reaches the "OPEN failed" place of USQ077 with a real database (only the mock reached it before: interp sql/cases.rs:5173). Docs unchanged (no T0551 doc spoke of the FETCH). progress 90 (code written, untested). Needs: box -- run: ec2.sh t0551-size-text-bind check --locked --workspace --tests; java --test sql; rules --test unspecified_sql --test unspecified --test manual_pages; tools/oracle-test.sh (KEEP=1) for cli oracle (a_text_bind_sized_to_its_value_guid_2a4c92cd, statements_on_a_closed_cursor_usq077) + description. Commit the merge only after green.
+- 2026-12-25 23:27 procobol-engineer: EC2 (box up by PM): check --workspace --tests 0 warnings; java sql 247 + unspecified 2; rules unspecified_sql 16, unspecified 21, manual_pages 3; oracle-test.sh task slot KEEP=1: description 75+13, cli oracle 36/36 (incl. a_text_bind_sized_to_its_value_guid_2a4c92cd, statements_on_a_closed_cursor_usq077), oracle_sjis 8 (JA16SJIS not started, skipped inside). Committed fd353cc73 (merge + test fix). target/tmp removed; ec2.md line removed, box left up (merge test running).
+- 2026-12-25 23:30 reviewer: re-review merge fd353cc73 (origin/main 8dbffacf6 into t0551): PASS. Non-ledger tree == merge-1225v-with-t0551 except the oracle.rs test change; .claude == main; sql.toml, unspecified_sql.rs, Unspecified.java == main (USQ077/USQ078 kept); USQ inventory 52 is right (tsv: 8 oracle-free + 44 oracle-free? of 73; main's 53 was wrong), zh/ja say 52. fn-name union holds in every changed .rs (only intended removals: a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd, fits, too_long_text by T0551; odbc/files fns by main); no markers. Test not weaker: open 40000 (run+Java) and nopen 33000 (run) keep FETCHED 0 / AFTER -000001001 / ROWS 0 exactly at USQ077=unguaranteed (exit 0, warning USQ077) and add the default refusal (stdout BEFORE, non-zero exit, place + code, no row); Java nopen still refused at both levels; other cases unchanged.
+
+- 2026-12-26 00:21 reviewer: asked to fix the_text_binds_of_the_jdbc_driver_ora_17157 (32766 setNString long 1 vs ORA-1401 in batch 274); declined, out of reviewer role (no edits, no builds); handed back to PM for procobol-engineer. Leads only: compare the merge vs task containers (NLS_NCHAR_CHARACTERSET, MAX_STRING_SIZE, version), and the session state left by earlier tests (NLS_LENGTH_SEMANTICS, ALTER SESSION) on the merge slot.
 
 ## Result
 - 2026-12-25 20:31 procobol-engineer: done. Commit cae454de2 (branch t0551-size-text-bind). EC2: cargo check --workspace --tests 0 warnings; description lib 59 passed (sized_binds unit test); java --test sql 230 passed; oracle-test.sh (KEEP=1, task slot): description 72, cli oracle 32, oracle_sjis 8 (JA16SJIS=start) all passed; manual_pages 3 passed.
@@ -59,6 +66,7 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 
 - 2026-12-25 20:42 procobol-engineer: review fixes committed b3a648d1b. cli oracle a_text_bind_sized_to_its_value_guid_2a4c92cd 1/1 passed (KEEP=1, task slot) with the 4 new Java refusal places at both levels; cargo check -p cobaltite-cli --features oracle --tests 0 warnings. Doubt 1 needs a task (see log).
 - 2026-12-25 21:40 procobol-engineer: merge 2e65eb9f2 (t0541-raw-varraw into t0551). EC2: check --workspace --tests 0 warnings; description lib 59, java sql 233, java unspecified 2, rules unspecified_sql 15, unspecified 21, manual_pages 3; oracle-test.sh (KEEP=1, JA16SJIS=start): description 72, cli oracle 33 (incl. the_text_binds_of_the_jdbc_driver_ora_17157, a_text_bind_sized_to_its_value_guid_2a4c92cd, indminus2-long Java refusal), oracle_sjis 8, all passed. Measured limit: ORA-17157 only by setFixedCHAR at >=32767 chars.
+- 2026-12-25 23:27 procobol-engineer: merge of origin/main 8dbffacf6 committed fd353cc73; open 40000 / nopen 33000 now pin the USQ077 refusal of the FETCH after the failed OPEN (default) and ORA-01001 (unguaranteed). Tests: see Log 2026-12-25 23:27, all passed.
 ## Notes for others
 - 2026-12-25 17:45 pm: created from the T0533 review (reviewer follow-up idea; valid code refused, so high).
 - 2026-12-25 18:51 pm: note from T0533: fits does not check IN binds of PIC N (national) values; cover national binds too.
@@ -72,3 +80,6 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 - 2026-12-25 21:43 pm: re-review PASS; ready-to-merge at 2e65eb9f2 (contains t0541-raw-varraw).
 - 2026-12-25 23:15 pm: left out of batch 272 again: a_text_bind_sized_to_its_value_guid_2a4c92cd fails against main USQ077 (OPEN C1 with a 40000-char bind does not leave C1 open; FETCH refused "cursor C1 is not open", run and Java). Merge-tester kept merge-1225v-with-t0551 with conflicts resolved. Also: inventory "perhaps Oracle Free" count is 52 on this branch (main says 53).
 - 2026-12-25 23:14 pm: re-dispatched to fix against USQ077 (new procobol-engineer); box stopped, Needs: box when testing.
+- 2026-12-25 23:27 pm: fd353cc73 verified (clean); re-review of merge + test change dispatched.
+- 2026-12-25 23:30 pm: re-review PASS (adc2ddedd706d131a); ready-to-merge at fd353cc73 (batch 274).
+- 2026-12-26 00:20 pm: dropped from batch 274 again: `the_text_binds_of_the_jdbc_driver_ora_17157` (cli/tests/oracle.rs:4261) row "32766 setNString" gave `long 1`, expected `long ORA-1401`, only under full merge load; passes alone. Logs: EC2 ~/standard-85/w/batch274-run1/oracle.log. Sent back to a1b816d2644a832d6.

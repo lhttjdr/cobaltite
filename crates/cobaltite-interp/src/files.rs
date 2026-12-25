@@ -186,7 +186,7 @@ impl<'a> Machine<'a> {
         let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
-        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &program.unspecified };
         let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             return Err(Problem::Text(why));

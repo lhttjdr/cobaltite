@@ -135,11 +135,18 @@ binds = [{ type = "text" }]
 refused = "LPAD of a text with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, LPAD)"
 
 [[case]]
-name = "RPAD of characters other than ASCII is refused, as it counts their display length"
+name = "RPAD with a used pad of characters other than ASCII is refused, as it counts their display length, and the message names the pad (T0568)"
 manual = "SQL Language Reference 23, ch. 7, RPAD"
 block = "BEGIN :1 := RPAD('a', 4, 'ア'); END;"
 binds = [{ type = "text" }]
-refused = "RPAD of a text with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, RPAD)"
+refused = "RPAD with a pad with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, RPAD)"
+
+[[case]]
+name = "LPAD and RPAD with a pad of characters other than ASCII which is not used are not refused"
+manual = "SQL Language Reference 23, ch. 7, LPAD, RPAD (the pad fills only up to n); T0568"
+block = "BEGIN :1 := LPAD('abc', 2, 'ア'); :2 := RPAD('abc', 3, '日'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "ab" }, { value = "abc" }]
 
 [[case]]
 name = "UPPER of a full-width letter, which has another case, is refused"

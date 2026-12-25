@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.5
 actual_min: 51
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0567-iso2022-outside-cobsql
 branch: t0567-iso2022-outside-cobsql
 depends: T0478
@@ -60,3 +60,4 @@ Commit 785ed8bb5 on t0567-iso2022-outside-cobsql. (a) runtime assigned_os_path_o
 - 2026-12-25 22:51 pm: re-review must-fix (UFI015 decided with Policy::default, no non-default test); sent to author, who stays off docs/evidence/README.md (researcher working there).
 - 2026-12-25 22:55 pm: 4800bbe68 verified; second re-review sent. Web search (researcher) still in progress in the worktree.
 - 2026-12-25 22:57 pm: second re-review PASS (a1befb12a53dc9a29); docs nit fixed by pm; web search 75e885ac3. ready-to-merge at 070244500 (batch 273). Follow-up: compiled test of the ISO-2022-JP refusals → T0581 note.
+- 2026-12-25 23:45 pm: merged in batch 273 (main 91307ac59).

@@ -5,6 +5,6 @@ place: procedure
 template: DISPLAY PUSH-BUTTON {}
 name: layout-data | 1
 note: the brace of IS and = holds IS, which is not underlined, so either may be left out. The phrase sets a control's LAYOUT-DATA property; put in DISPLAY control-type-name (Format 14, p. 6-199) with PUSH-BUTTON. Layout-data is an integer literal, data item or expression (DISPLAY syntax rule 19, p. 6-202): 1.
-known: LAYOUT-DATA = 1 | ACU accepted | the grammar lacks it: LAYOUT-DATA {IS / =} value on a control (DISPLAY format 14) (p. 6-41, LAYOUT-DATA phrase; DISPLAY syntax rule 19 p. 6-202); docs/todo.md
+known: LAYOUT-DATA = 1 | ACU accepted | the grammar lacks it: LAYOUT-DATA {IS / =} value on a control (DISPLAY format 14) (p. 6-41, LAYOUT-DATA phrase; DISPLAY syntax rule 19 p. 6-202); T0019
 ---
 LAYOUT-DATA { [ IS ] | "=" } layout-data

@@ -4,15 +4,15 @@ versions: 8.1.3-10.2
 place: procedure
 also: special-names | SYSIN IS MN1.
 note: the format goes on to p. 6-71 (NOT ON INPUT ERROR, END-ACCEPT). ON is not underlined. The rules of formats 10 to 12 are in "Transitioning to ACUCOBOL-GT" (note under the syntax rules, p. 6-71). mnemonic-name names an input device, SYSIN (p. 4-9).
-known: ACCEPT ID1 FREE | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
-known: ACCEPT ID1 FREE FROM SYSIN | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
-known: ACCEPT ID1 FREE FROM CONSOLE | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
-known: ACCEPT ID1 FREE FROM MN1 | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
-known: ACCEPT ID1 FREE INPUT ERROR DISPLAY "S1" | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
-known: ACCEPT ID1 FREE ON INPUT ERROR DISPLAY "S1" | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
-known: ACCEPT ID1 FREE NOT INPUT ERROR DISPLAY "S2" | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
-known: ACCEPT ID1 FREE NOT ON INPUT ERROR DISPLAY "S2" | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
-known: ACCEPT ID1 FREE END-ACCEPT | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); docs/todo.md
+known: ACCEPT ID1 FREE | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
+known: ACCEPT ID1 FREE FROM SYSIN | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
+known: ACCEPT ID1 FREE FROM CONSOLE | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
+known: ACCEPT ID1 FREE FROM MN1 | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
+known: ACCEPT ID1 FREE INPUT ERROR DISPLAY "S1" | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
+known: ACCEPT ID1 FREE ON INPUT ERROR DISPLAY "S1" | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
+known: ACCEPT ID1 FREE NOT INPUT ERROR DISPLAY "S2" | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
+known: ACCEPT ID1 FREE NOT ON INPUT ERROR DISPLAY "S2" | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
+known: ACCEPT ID1 FREE END-ACCEPT | ACU accepted | the grammar lacks it: ACCEPT identifier FREE with [ON] INPUT ERROR / NOT [ON] INPUT ERROR (HP COBOL format 11) (p. 6-70 to 6-71, format 11 (HP COBOL)); T0019
 ---
 ACCEPT identifier FREE [ FROM { SYSIN | CONSOLE | mnemonic-name } ]
 [ [ ON ] INPUT ERROR imperative-statement-1 ]
