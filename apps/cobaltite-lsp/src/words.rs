@@ -24,6 +24,7 @@ const LISTS: &[(&str, &str)] = &[
     ("MF-DOSVS.txt", include_str!("../../../crates/cobaltite-grammars/words/MF-DOSVS.txt")),
     ("MF-ENTCOBOL.txt", include_str!("../../../crates/cobaltite-grammars/words/MF-ENTCOBOL.txt")),
     ("MF-ISO2002.txt", include_str!("../../../crates/cobaltite-grammars/words/MF-ISO2002.txt")),
+    ("MF-MANAGED.txt", include_str!("../../../crates/cobaltite-grammars/words/MF-MANAGED.txt")),
     ("MF-MS.txt", include_str!("../../../crates/cobaltite-grammars/words/MF-MS.txt")),
     ("MF-MVS.txt", include_str!("../../../crates/cobaltite-grammars/words/MF-MVS.txt")),
     ("MF-OS390.txt", include_str!("../../../crates/cobaltite-grammars/words/MF-OS390.txt")),
