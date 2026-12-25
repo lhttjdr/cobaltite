@@ -256,6 +256,9 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("lobtab", "with the database", "host tables of locators of LOBs"),
     // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/translation/java.md).
     ("ansinat", "with the database", "whose OCTET_LENGTH in bytes"),
+    // A text of 32766 characters or more, which the JDBC driver does not take by setString (ORA-17157), refused before
+    // it is bound; with the answers Java does what run does (docs/translation/java.md, T0544).
+    ("indminus2-long", "with the database", "not supported in Java yet: the text of the bind variable 1 has 32768 characters"),
     // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
     // driver gives no key for DELETE (docs/translation/java.md, "A database through JDBC").
     ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),
