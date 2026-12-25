@@ -802,9 +802,10 @@ impl Program {
             None => String::from_utf8(c.0.clone()).map_err(|e| database::Failed::Refused(format!("not supported: a text for the interpreter of PL/SQL which is not UTF-8: {e}"))),
             // Strictly: `decode` reads a code of JA16SJIS or JA16EUC which is no character as
             // U+FFFD, as Oracle does, which no host variable of the program has sent; such bytes
-            // are refused, as `Executing::chars` records them before (T0249). In the other sets
+            // are refused, as `Executing::chars` records them before (T0249). Read as sent
+            // (`decode_sent`): blanks at the end of these bytes go too (T0453). In the other sets
             // U+FFFD is a character of its own bytes, such as X'EFBFBD' of AL32UTF8 (T0288 review).
-            Some(set) => match set.decode(&c.0) {
+            Some(set) => match set.decode_sent(&c.0) {
                 Ok(text) if !(set.replaces_no_character() && text.contains('\u{FFFD}')) => Ok(text),
                 Ok(_) => Err(database::Failed::Refused(format!(
                     "not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: it has bytes which are no character of it, in X'{}'",

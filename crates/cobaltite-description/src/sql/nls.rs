@@ -22,8 +22,10 @@
 //!   none, of Shift-JIS) for itself, two bytes of a code which has none for both.
 //! - A first byte of Shift-JIS before a byte which cannot follow it is U+FFFD with that byte, and
 //!   at the end of the text it is dropped, as Oracle converts them, measured through OCI for
-//!   every first byte (`sjis_lead_without_trail`, T0335); refused alone, and before blanks at the
-//!   end where they are read with it (Cobaltite takes them away from `PIC X` first, T0342).
+//!   every first byte (`sjis_lead_without_trail`, T0335). Before blanks at the end it is U+FFFD
+//!   with the first blank where the blanks go (CHARF, VARCHAR, LONG; Cobaltite takes them away
+//!   from the bytes first where they do not, T0342, T0453). Refused alone, and before blanks
+//!   which are not known to go.
 //! - Refused: X'EAA5' to X'EAFC' of Shift-JIS, which are no character, but for some of which
 //!   Oracle gives characters which are no mapping, and the characters which it puts as those
 //!   ([`GARBLED_SJIS`]); and bytes of EUC which are not one code (a first byte at the end, or
@@ -132,10 +134,24 @@ impl Charset {
         Ok((name.trim().to_ascii_uppercase(), charset))
     }
 
-    /// The characters of the bytes of a host variable.
+    /// The characters of the bytes of a host variable, where it is not known whether blanks at
+    /// their end go with them to the database: a first byte of JA16SJIS before such blanks is
+    /// refused ([`sjis_lead_without_trail`]).
     pub(crate) fn decode(self, bytes: &[u8]) -> Result<String, String> {
+        self.decode_as(bytes, false)
+    }
+
+    /// The characters of bytes which go to the database as they are, blanks at their end too, as
+    /// the database converts them: a first byte of JA16SJIS before such blanks is one U+FFFD with
+    /// the first blank ([`sjis_lead_without_trail`], T0453).
+    pub(crate) fn decode_sent(self, bytes: &[u8]) -> Result<String, String> {
+        self.decode_as(bytes, true)
+    }
+
+    /// [`Charset::decode_sent`] with `sent`, else [`Charset::decode`].
+    pub(crate) fn decode_as(self, bytes: &[u8], sent: bool) -> Result<String, String> {
         match self {
-            Charset::ShiftJis { tilde } => return decode_sjis(tilde, bytes),
+            Charset::ShiftJis { tilde } => return decode_sjis(tilde, bytes, sent),
             Charset::Euc { tilde } => return decode_euc(tilde, bytes),
             Charset::Al16Utf16 => {
                 if bytes.len() % 2 != 0 {
@@ -206,12 +222,15 @@ impl Charset {
 ///   the text is NULL; refused here, as a database in the character set of NLS_LANG keeps it
 ///   (GUID-372A5104), and there is no character before it to tell which bytes change
 ///   ([`Charset::first_changed`]);
-/// - before blanks at the end: refused, as which of the two applies depends on whether the blanks
-///   go, which Pro*COBOL takes away from PIC X before (PICX=VARCHAR2, Programmer's Guide 10.2,
-///   14-25). Cobaltite takes them away from the bytes of a `PIC X` host variable before it reads
-///   them (`without_blanks` of sql.rs, T0342: X'82A08220' is あ), so this is left for a text whose
-///   blanks are read with its characters, such as the text of a statement of dynamic SQL.
-fn sjis_lead_without_trail(bytes: &[u8], at: usize) -> Result<Option<usize>, String> {
+/// - before blanks at the end: which of the two applies depends on whether the blanks go, which
+///   Pro*COBOL takes away from PIC X with PICX=VARCHAR2 and sends with CHARF, VARCHAR and LONG
+///   (Programmer's Guide 10.2, 4-23, 14-25). Cobaltite takes them away from the bytes before it
+///   reads them where they do not go (`without_blanks` of sql.rs, T0342: X'82A08220' is あ), so
+///   that with `sent` (the bytes are those which go, [`Charset::decode_sent`]) the first byte is
+///   one U+FFFD with the first blank, as before any other byte which cannot follow it (tests/oracle
+///   `sjiscut`: X'8220' of a CHARF PIC X(2) is stored as X'EFBFBD'; T0453). Without `sent` it is
+///   refused: the text is one whose blanks are not known to go, such as the name of a descriptor.
+fn sjis_lead_without_trail(bytes: &[u8], at: usize, sent: bool) -> Result<Option<usize>, String> {
     let lead = bytes[at];
     match bytes.get(at + 1) {
         None if at == 0 => Err(format!(
@@ -220,10 +239,10 @@ fn sjis_lead_without_trail(bytes: &[u8], at: usize) -> Result<Option<usize>, Str
              GUID-372A5104)"
         )),
         None => Ok(None),
-        Some(_) if bytes[at + 1..].iter().all(|&b| b == b' ') => Err(format!(
+        Some(_) if !sent && bytes[at + 1..].iter().all(|&b| b == b' ') => Err(format!(
             "the bytes X'{}' are a first byte of a character before blanks at the end, which Oracle converts with the first blank to U+FFFD, \
              but drops where the blanks are taken away first, as Pro*COBOL does with PIC X (PICX=VARCHAR2, Pro*COBOL Programmer's Guide \
-             10.2, 14-25) ({ORACLE_FREE}), while here the blanks are read with the characters",
+             10.2, 14-25) ({ORACLE_FREE}), while it is not known whether the blanks of this text go with it",
             hex(&bytes[at..])
         )),
         Some(_) => Ok(Some(2)),
@@ -240,7 +259,7 @@ fn sjis_unit(bytes: &[u8]) -> usize {
     }
 }
 
-fn decode_sjis(tilde: bool, bytes: &[u8]) -> Result<String, String> {
+fn decode_sjis(tilde: bool, bytes: &[u8], sent: bool) -> Result<String, String> {
     let mut out = String::new();
     let mut at = 0;
     while at < bytes.len() {
@@ -252,7 +271,7 @@ fn decode_sjis(tilde: bool, bytes: &[u8]) -> Result<String, String> {
             _ => {
                 let pair = match bytes.get(at + 1) {
                     Some(&t @ (0x40..=0x7E | 0x80..=0xFC)) => [b, t],
-                    _ => match sjis_lead_without_trail(bytes, at)? {
+                    _ => match sjis_lead_without_trail(bytes, at, sent)? {
                         // Dropped at the end.
                         None => break,
                         Some(n) => {
@@ -387,9 +406,12 @@ impl Charset {
     ///
     /// A first byte of JA16SJIS which Oracle drops at the end of the text ([`sjis_lead_without_trail`])
     /// does not come back either: it is given with the code before it, which the set reads as the
-    /// character before it (X'4182' as A, which comes back as X'41').
+    /// character before it (X'4182' as A, which comes back as X'41'). The bytes are read as sent
+    /// ([`Charset::decode_sent`]): one before blanks at the end is U+FFFD with the first blank
+    /// (X'8220' of X'822020' as U+FFFD, which comes back as X'8148'); where they are not known
+    /// to go, `decode` refuses them before.
     pub(crate) fn first_changed(self, bytes: &[u8]) -> Option<(Vec<u8>, char, Option<Vec<u8>>)> {
-        let text = self.decode(bytes).ok()?;
+        let text = self.decode_sent(bytes).ok()?;
         let mut at = 0;
         let mut last = None;
         for c in text.chars() {
@@ -973,10 +995,18 @@ mod tests {
             assert_eq!(decoded(s, b"A\x85"), "A\u{FFFD}");
             assert_eq!(decoded(s, b"\x82\xA0\x82"), "\u{3042}");
             assert_eq!(decoded(s, b"\x82\x20\x20A"), "\u{FFFD} A");
-            // Before blanks at the end: Pro*COBOL takes them away from PIC X first (PICX=VARCHAR2,
-            // 14-25), and X'8220' of PIC X(2) is NULL, while X'822041' is U+FFFD A.
+            // Before blanks at the end: Pro*COBOL takes them away from PIC X first with
+            // PICX=VARCHAR2 (14-25), so that X'8220' of PIC X(2) is NULL, and sends them with CHARF,
+            // VARCHAR and LONG (4-23), so that it is U+FFFD (tests/oracle `sjiscut`, T0453), as
+            // X'822041' is U+FFFD A. Refused where it is not known whether they go.
             let e = s.decode(b"A\x82\x20\x20").unwrap_err();
             assert!(e.starts_with("the bytes X'822020' are a first byte of a character before blanks at the end") && e.contains("14-25"), "{e}");
+            assert!(e.ends_with("while it is not known whether the blanks of this text go with it"), "{e}");
+            assert_eq!(s.decode_sent(b"A\x82\x20\x20").as_deref(), Ok("A\u{FFFD} "));
+            assert_eq!(s.decode_sent(b"\x82\x20").as_deref(), Ok("\u{FFFD}"));
+            assert_eq!(s.decode_sent(b"A\x82").as_deref(), Ok("A"));
+            assert!(s.decode_sent(b"\x82").is_err());
+            assert_eq!(s.first_changed(b"A\x82\x20\x20"), Some((b"\x82\x20".to_vec(), '\u{FFFD}', Some(b"\x81\x48".to_vec()))));
             // What would not come back as it is: the dropped byte with the code before it, the
             // pair with U+FFFD.
             assert_eq!(s.first_changed(b"A\x82"), Some((b"A\x82".to_vec(), 'A', Some(b"A".to_vec()))));

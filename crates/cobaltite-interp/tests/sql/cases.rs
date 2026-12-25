@@ -6699,10 +6699,10 @@ fn descriptor_texts_1_8_96_and_their_blanks_4_23() {
 /// of a `PIC X` is at the end of what is sent, where Oracle drops it (measured through OCI, tests/oracle
 /// `sjiscut`, T0335): X'82A082' in PIC X(5) is あ (T0342). Alone it is refused, as a database in the
 /// character set of NLS_LANG keeps it (GUID-372A5104). Before the blanks which CHARF sends, of a
-/// `PIC X` with PICX=CHARF, the default, too (T0352), it is refused: Oracle makes it one U+FFFD with
-/// the first blank at a database in AL32UTF8 (tests/oracle `sjiscut`, X'8220' stored as X'EFBFBD'),
-/// but a database in the character set of NLS_LANG keeps the bytes, which the characters read here
-/// do not tell.
+/// `PIC X` with PICX=CHARF, the default (T0352), of EXEC SQL VAR ... IS CHARF, and within the length
+/// of a VARCHAR (4-23), Oracle makes it one U+FFFD with the first blank at a database in AL32UTF8
+/// (tests/oracle `sjiscut`, X'8220' stored as X'EFBFBD'), and so does Cobaltite (T0453); a database
+/// in the character set of NLS_LANG keeps the bytes, which `as_they_are` refuses as for X'822041'.
 #[test]
 fn blanks_go_before_the_characters_are_read_14_25() {
     let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
@@ -6720,17 +6720,61 @@ fn blanks_go_before_the_characters_are_read_14_25() {
     let (_, result, _) = shift_jis(|| outcome_with(&delete("NAME", ""), &source(&sent("NAME", "82")), varchar2));
     let error = result.unwrap_err();
     assert!(error.contains("NAME has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone"), "{error}");
-    // With PICX=CHARF, the default, the blanks go (T0352).
-    let (_, result, _) = shift_jis(|| outcome_for(&delete("NAME", "\u{3042}"), &source(&sent("NAME", "82A082")), true));
-    let error = result.unwrap_err();
-    assert!(error.contains("NAME has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'822020' are a first byte of a character before blanks at the end"), "{error}");
-    // VARCHAR2 of EXEC SQL VAR strips them as PICX=VARCHAR2 does; CHARF sends them.
+    // With PICX=CHARF, the default, the blanks go (T0352): X'82A0822020' is あ, U+FFFD of X'8220'
+    // and a blank (T0453).
+    let value = |d: &Described| d.statements()[0].values.clone();
+    let one = |name: &str, v: &str| vec![(format!(":{name}"), Some(v.to_string()))];
+    let (out, result, d) = shift_jis(|| outcome_for(&delete("NAME", "\u{3042}\u{FFFD} "), &source(&sent("NAME", "82A082")), true));
+    assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
+    assert_eq!(value(&d), one("NAME", "\u{3042}\u{FFFD} "));
+    // VARCHAR2 of EXEC SQL VAR strips them as PICX=VARCHAR2 does; CHARF sends them, and so does a
+    // VARCHAR, as far as its length goes.
     let decl = "01 VV PIC X(5). EXEC SQL VAR VV IS VARCHAR2 END-EXEC.
-        01 VC PIC X(5). EXEC SQL VAR VC IS CHARF END-EXEC.";
+        01 VC PIC X(5). EXEC SQL VAR VC IS CHARF END-EXEC.
+        01 VY PIC X(5) VARYING.";
     assert_eq!(shift_jis(|| outcome_for(&delete("VV", "\u{3042}"), &program(decl, &sent("VV", "82A082")), true)).0, "SENT\n");
-    let (_, result, _) = shift_jis(|| outcome_for(&delete("VC", "\u{3042}"), &program(decl, &sent("VC", "82A082")), true));
+    let (out, result, d) = shift_jis(|| outcome_for(&delete("VC", "\u{3042}\u{FFFD} "), &program(decl, &sent("VC", "82A082")), true));
+    assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
+    assert_eq!(value(&d), one("VC", "\u{3042}\u{FFFD} "));
+    let varying = "MOVE X'41822020' TO VY-ARR. MOVE 4 TO VY-LEN. SQL{DELETE FROM T WHERE A = :VY}. DISPLAY 'SENT'.";
+    let (out, result, d) = shift_jis(|| outcome_for(&delete("VY", "A\u{FFFD} "), &program(decl, varying), true));
+    assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
+    assert_eq!(value(&d), one("VY", "A\u{FFFD} "));
+}
+
+/// A first byte of JA16SJIS before blanks at the end of a text whose blanks are not known to go
+/// is still refused (T0453): the name of a descriptor of ANSI dynamic SQL in a host variable, which
+/// SQLLIB keeps itself and no database converts (Pro*COBOL Programmer's Guide 10.2, 10-12), so
+/// that nothing tells which bytes of it count. The text of a statement of dynamic SQL in a host
+/// variable is refused for such a byte before anything else, with or without blanks after it, as
+/// its codes go with it (`decode_coded` of nls.rs, GUID-372A5104), so that whether SQLLIB takes
+/// its blanks away (12.2, 9-5 says only to blank-pad it) does not count. Nothing is executed.
+#[test]
+fn a_first_byte_before_blanks_not_known_to_go_10_12() {
+    let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\nother-sql = { sqlcode = 0 }\n";
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5).
+        EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+        01 DYN PIC X(20). 01 DSC PIC X(10).
+        EXEC SQL END DECLARE SECTION END-EXEC.";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = || Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string(), "MODE=ANSI".to_string()]]).unwrap());
+    let allocate = "DISPLAY 'BEFORE'. MOVE X'4482' TO DSC. SQL{ALLOCATE DESCRIPTOR :DSC}. DISPLAY 'AFTER'.";
+    let (out, result, _) = shift_jis(|| outcome_with(japanese, &program(allocate), options()));
     let error = result.unwrap_err();
-    assert!(error.contains("VC has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'822020' are a first byte of a character before blanks at the end") && error.contains("14-25"), "{error}");
+    assert_eq!(out, "BEFORE\n");
+    assert!(
+        error.contains("DSC has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'822020202020202020' are a first byte of a character before blanks at the end")
+            && error.ends_with("while it is not known whether the blanks of this text go with it"),
+        "{error}"
+    );
+    let prepare = "DISPLAY 'BEFORE'. MOVE 'SELECT A FROM T' TO DYN. MOVE X'82' TO DYN(16:1). SQL{PREPARE S FROM :DYN}. DISPLAY 'AFTER'.";
+    let (out, result, _) = shift_jis(|| outcome_with(japanese, &program(prepare), options()));
+    let error = result.unwrap_err();
+    assert_eq!(out, "BEFORE\n");
+    assert!(error.contains("DYN has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone"), "{error}");
 }
 
 /// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal

@@ -227,12 +227,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
     No page says whether `COMP-5=yes` converts a length field which the program declares itself ("potential host
     variables", Getting Started for Windows 10.2, 2-2). Search the platform manuals further; then read them in the
     order of the machine or refuse COMP there, with a test.
-42. A first byte of JA16SJIS before trailing blanks which are sent (CHARF, VARCHAR, LONG; T0352) is still refused
-    (`sjis_lead_without_trail` of sql/nls.rs, `sjisLeadWithoutTrail` of CobolSql.java), though Oracle makes it one
-    U+FFFD with the first blank (measured, T0335). The refusal stays because the text of a statement of dynamic
-    SQL is read with its blanks and trimmed afterwards (`partial_text`), and it is not known whether Pro\*COBOL
-    takes the blanks off such a text. Settle that, then read each text so that the decoder knows whether its
-    blanks are sent.
 43. The text which is only shown of the bytes of a host variable that go to a database as they are differs:
     Rust shows X'4182' as `A\u{FFFD}` (`decode_shown`), Java as `A` (`decode`). What is sent is the same; only the
     log or the description shows it differently. Make the two show the same (T0342 notes, T0352).

@@ -584,6 +584,10 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 | X'82A082' | E38182 | 从 PL/SQL 块发送时也一样 |
 
 - `sql/nls.rs` 拒绝以下情况，消息中写明这些实测：单独的首字节，NLS_LANG 字符集的数据库会保留它（GUID-372A5104），而它前面没有字符可以说明哪些字节会变；以及末尾空格之前的首字节，因为 Pro\*COBOL 发送前先去掉 `PIC X` 的空格，而 Cobaltite 先读出字符（sql.rs 的 `host_text`），两条规则合起来会在 Oracle 为 NULL 的地方得到 U+FFFD。
+- T0453（2026-12-25）：在发送空格的地方，不再拒绝空格之前的首字节。CHARF、VARCHAR（长度以内）和 LONG 会发送空格（Pro\*COBOL Programmer's Guide 10.2，4-23，14-25），Oracle 把首字节与第一个空格一起转换成 U+FFFD，与其他不能跟在它后面的字节相同：CHARF 的 `PIC X(2)` 中的 X'8220' 存为 X'EFBFBD'，`PIC X(4)` 中的 X'41822020' 存为 X'41EFBFBD20'（tests/oracle `sjiscut` 第 3 行和第 9 行）。Cobaltite 按发送的字节读取它们（`decode_sent`）。
+  - 仍然拒绝：不知道空格是否发送的文本，例如宿主变量中由 SQLLIB 自己保存的描述符名（10.2，10-12）。
+  - 宿主变量中的动态 SQL 语句文本是 todo.md 中的未决情况。它不会走到这条规则：它按编码逐个读取（`decode_coded`），对任何缺少第二字节的首字节都会拒绝，无论后面有无空格。手册只说要用空格填充宿主字符串，以及其中的 null 是语句的一部分（12.2，9-5；8.0.3 和 Precompilers 1.8 相同），没有说 SQLLIB 是否去掉它的空格。
+  - 测试：`blanks_go_before_the_characters_are_read_14_25`、`a_first_byte_before_blanks_not_known_to_go_10_12`（解释器和 Java）、`a_first_byte_without_its_second_t0335`（sql/nls.rs）。
 - 未实测：JA16EUC，仍然拒绝（GUID-344E34CA）；PL/SQL 解释器拒绝任何含 U+FFFD 的文本（sql/interpreted.rs），所以 `sjislead` 只和数据库一起运行。
 - 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs）；tests/oracle 的 `sjisend`（带 `sjisend.interpreter`）、`sjislead`、`sjiscut`。
 
