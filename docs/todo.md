@@ -246,9 +246,6 @@ page:
 - CSTOP (kzt1742952534548), refused now: allow it once a test shows that every path rolls back at an abnormal end
   (Rust with ODPI-C, Java with JDBC, the description), or do it as an explicit rollback. Oracle rolls back the
   transaction of a failed program (Pro\*COBOL 26ai, 3.5).
-- "Constants in a Value clause" of usv1742952511467: search the other COBSQL pages, the Oracle guides and the Server
-  Express pages for what it means; until then level-78 definitions and their names in VALUE clauses are refused
-  outside copybooks ([evidence.md](evidence/sql.md#mf-cobsql)).
 
 ## Versions of dialects
 

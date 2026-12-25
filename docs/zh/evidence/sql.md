@@ -28,6 +28,10 @@
 - COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。它还取决于 DECLARE_SECTION 和 MODE=ANSI，二者把转换限于 Declare Section（wsr1742952511382）；有 `comp5=yes` 时 BINARY 项也被转换（znh1742952511316）。Oracle 的指南说用 COBSQL 时 MAKESYN“自动提供”（Pro\*COBOL 26ai，F.1），与 MAKESYN 页面（fcx1742952535182）所说的默认既不设 MAKESYN 也不设 NOMAKESYN 不一致。COMP5 由台账 T0069 研究。
 - 嵌套程序：Known Issues 页面拒绝它们，但同一版本的 Migration and Development 讲了如何把它们迁移到 Pro\*COBOL 8。
 - 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明。Oracle 会回滚失败程序的事务（Pro\*COBOL 26ai，3.5），但 Cobaltite 的每条路径（Rust 的 ODPI-C、Java 的 JDBC、描述）是否这样做还没有测试，所以在测试证明之前计划拒绝 CSTOP。
+- Pro\*COBOL 8 及以后拒绝的项目中，“Constants in a Value clause” 指什么（Oracle 8 and Rocket COBOL，usv1742952511467，Visual COBOL 12.0）：经过 T0448 的查找，没有手册说明（[查找记录](README.md#cobsqlconstants-in-a-value-clauset04482026-12-25)）。决定（PM，2026-12-25）：该页的拒绝全部保留，包括 copybook 之外的 78 级定义和 VALUE 子句中的常量名（cobaltite-interp 的测试 `cobsql_constant_in_value_refused`）。
+  - 不是指字面量和表意常量：Oracle 的手册用 `VALUE "SCOTT"` 和 `VALUE ZERO` 初始化宿主变量（Pro\*COBOL Programmer's Guide 8.0.5，3-18 和 2-17）。
+  - 按 Micro Focus 的用语来读，这一条符合 78 级条目（“The VALUE clause defines the value of constants”，t62PrCl8FDmbM3_1MLt2iA），也符合代替字面量的常量名（sCuf~87RxfV~V5EqX8y_MQ）。没有页面证实哪一种。
+  - Oracle 的示例 `orathrd2.pco` 含 78 级条目、指针、EXTERNAL 项目和 Thread-Local-Storage Section（Pro\*COBOL Programmer's Guide 8.1.6，12-15；19 和 26，12.5，12-12）。它直接由 procob 预编译，而 Micro Focus 的列表说的是经过 COBSQL 的程序，所以它不解除这些拒绝。用户仍可另作决定。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
 

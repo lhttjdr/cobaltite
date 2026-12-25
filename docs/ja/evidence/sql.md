@@ -28,6 +28,10 @@
 - COMP から COMP-5 への既定の変換が Pro\*COBOL のオプション COMP5 によるか。MAKESYN のページは述べず、KEEPCOMP のページは `comp5=yes` を挙げ、CP のページは `comp5=yes` なら MAKESYN が SQLCA を変換すると述べています。DECLARE_SECTION と MODE=ANSI にもより、これらは変換を Declare Section に限ります（wsr1742952511382）。`comp5=yes` なら BINARY の項目も変換されます（znh1742952511316）。Oracle のガイドは COBSQL では MAKESYN が「自動的に指定される」と述べ（Pro\*COBOL 26ai、F.1）、MAKESYN のページ（fcx1742952535182）の、既定では MAKESYN も NOMAKESYN も指定されないという記述と合いません。COMP5 は台帳 T0069 で調べています。
 - 入れ子のプログラム：Known Issues のページは受け付けないとしますが、同じバージョンの Migration and Development は Pro\*COBOL 8 に移す方法を述べています。
 - CSTOP がないとき、異常終了で Micro Focus の実行時が何をするか：書かれていません。Oracle は失敗したプログラムのトランザクションをロールバックします（Pro\*COBOL 26ai、3.5）が、Cobaltite の各経路（Rust の ODPI-C、Java の JDBC、記述）がそうするかはテストしていないので、テストで確かめるまで CSTOP は拒否する予定です。
+- Pro\*COBOL 8 以降が受け付けない項目のうち「Constants in a Value clause」が何を指すか（Oracle 8 and Rocket COBOL、usv1742952511467、Visual COBOL 12.0）：T0448 で探しましたが、述べたマニュアルはありません（[検索記録](README.md#cobsqlconstants-in-a-value-clauset04482026-12-25)）。決定（PM、2026-12-25）：このページの拒否はすべて残します。コピーブック外のレベル 78 の定義と、VALUE 句の中の定数名も含みます（cobaltite-interp のテスト `cobsql_constant_in_value_refused`）。
+  - 定数（literal）と表意定数ではありません：Oracle のマニュアルはホスト変数を `VALUE "SCOTT"` と `VALUE ZERO` で初期化しています（Pro\*COBOL Programmer's Guide 8.0.5、3-18 と 2-17）。
+  - Micro Focus の用語で読むと、この項目はレベル 78 の記述項（「The VALUE clause defines the value of constants」、t62PrCl8FDmbM3_1MLt2iA）にも、定数（literal）の代わりに使う定数名（sCuf~87RxfV~V5EqX8y_MQ）にも当てはまります。どちらかを裏付けるページはありません。
+  - Oracle のサンプル `orathrd2.pco` には、レベル 78 の記述項、ポインター、EXTERNAL 項目、Thread-Local-Storage Section があります（Pro\*COBOL Programmer's Guide 8.1.6 の 12-15、19 と 26 の 12.5、12-12）。これは procob が直接プリコンパイルするもので、Micro Focus の一覧は COBSQL を通るプログラムについてのものなので、拒否を解く根拠にはなりません。ユーザーが別に決めることもあり得ます。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
 
