@@ -1660,8 +1660,8 @@ fn power(&mut self) -> Parsed<Expr> {
             }
             Kind::Text { national: true, .. } => return self.not_yet("national character literals"),
             // Oracle takes them (2-62 of the SQL Language Reference 26), but the grammar of blocks
-            // of the compiler does not have them yet, so they are refused as not yet done (docs/todo.md,
-            // Pro*COBOL item 40, "Later"; T0475).
+            // of the compiler does not have them yet, so they are refused as not yet done (T0475,
+            // one of the lower-priority gaps of T0008).
             Kind::Text { alternative: true, .. } => return self.not_yet("the alternative quoting mechanism, q'...', which the grammar of blocks does not have yet"),
             Kind::Text { value, .. } => {
                 self.bump();

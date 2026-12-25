@@ -59,7 +59,7 @@ pub struct PictureSettings {
     /// A currency symbol in a picture is only the one of its case: IBM, "Unlike all other PICTURE clause symbols,
     /// currency symbols are case sensitive. For example, 'D' and 'd' specify different currency symbols" (the
     /// CURRENCY SIGN clause, p. 129 of the Language Reference of Enterprise COBOL 6.4). Otherwise a symbol in lower
-    /// case is the same as in upper case: Micro Focus (HRLHLHPDF205), GnuCOBOL (an open item of docs/todo.md) and the
+    /// case is the same as in upper case: Micro Focus (HRLHLHPDF205), GnuCOBOL (an open item, T0022) and the
     /// others, whose pictures are read in upper case.
     pub currency_case_sensitive: bool,
     /// Why `$`, `\` or `¥` is no currency symbol here, where a rule of the dialect tells it: for Micro Focus that of the

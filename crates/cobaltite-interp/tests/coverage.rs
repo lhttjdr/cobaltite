@@ -1,6 +1,6 @@
 //! What coverage counts, and what it needs of the intermediate representation: the place in the
 //! source of every statement and procedure, also in copybooks, with the COPY statements which
-//! brought them in (docs/todo.md, "Coverage and debugging").
+//! brought them in (docs/execution/coverage.md).
 
 use cobaltite_ir::{Position, Probe, Program};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};

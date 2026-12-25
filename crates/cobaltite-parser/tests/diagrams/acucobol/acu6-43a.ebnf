@@ -5,6 +5,6 @@ place: procedure
 template: DISPLAY PUSH-BUTTON {}
 name: height | 2
 note: the brace of IS and = holds IS, which is not underlined, so either may be left out. The CELLS and PIXELS options that rules 2 and 3 speak of are not drawn here (they are in the drawing of DISPLAY Format 14, p. 6-198) and are not added. The phrase sets a window's or control's height (rule 1); put in DISPLAY control-type-name (Format 14) with PUSH-BUTTON. Height is a numeric literal or item (DISPLAY syntax rule 7, p. 6-201): 2.
-known: LINES = 2 | ACU accepted | the grammar lacks it: LINES {IS / =} height on a control (DISPLAY format 14) (p. 6-43, LINES phrase rule 1; DISPLAY syntax rule 7 p. 6-201); docs/todo.md
+known: LINES = 2 | ACU accepted | the grammar lacks it: LINES {IS / =} height on a control (DISPLAY format 14) (p. 6-43, LINES phrase rule 1; DISPLAY syntax rule 7 p. 6-201); T0019
 ---
 LINES { [ IS ] | "=" } height

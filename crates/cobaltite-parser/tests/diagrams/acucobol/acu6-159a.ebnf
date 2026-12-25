@@ -4,11 +4,11 @@ versions: 8.1.3-10.2
 place: procedure
 name: source | "T1"
 note: source is an alphanumeric item or nonnumeric literal (syntax rule 2, p. 6-159). The positions are optional (general rules 3 to 5).
-known: DISPLAY "T1" UPON WINDOW TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); docs/todo.md
-known: DISPLAY "T1" UPON WINDOW TOP TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); docs/todo.md
-known: DISPLAY "T1" UPON WINDOW BOTTOM TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); docs/todo.md
-known: DISPLAY "T1" UPON WINDOW CENTERED TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); docs/todo.md
-known: DISPLAY "T1" UPON WINDOW LEFT TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); docs/todo.md
-known: DISPLAY "T1" UPON WINDOW RIGHT TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); docs/todo.md
+known: DISPLAY "T1" UPON WINDOW TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); T0019
+known: DISPLAY "T1" UPON WINDOW TOP TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); T0019
+known: DISPLAY "T1" UPON WINDOW BOTTOM TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); T0019
+known: DISPLAY "T1" UPON WINDOW CENTERED TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); T0019
+known: DISPLAY "T1" UPON WINDOW LEFT TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); T0019
+known: DISPLAY "T1" UPON WINDOW RIGHT TITLE | ACU accepted | the grammar lacks it: DISPLAY source UPON WINDOW [TOP/BOTTOM] [CENTERED/LEFT/RIGHT] TITLE (format 7) (p. 6-159, format 7; general rules 3-5); T0019
 ---
 DISPLAY source UPON WINDOW [ TOP | BOTTOM ] [ CENTERED | LEFT | RIGHT ] TITLE

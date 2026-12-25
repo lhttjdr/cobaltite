@@ -1,6 +1,6 @@
 //! The pages of the manuals which the docs cite (the Markdown files under docs/ in English, Chinese and
-//! Japanese, and the translations of the README, but the search records in docs/evidence/, the open items of
-//! todo.md and the generated syntax-diagrams.md with its pages)
+//! Japanese, and the translations of the README, but the search records in docs/evidence/ and the
+//! generated syntax-diagrams.md with its pages)
 //! are each named by a test or by the code: what they tell is pinned there. A page which only says
 //! where something comes from, with nothing which a test can show, is in `manual_pages_exempt.tsv`,
 //! with the reason; so is one still to be pinned ("pending:").
@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 const EXEMPT: &str = "manual_pages_exempt.tsv";
 
 /// The docs which are not checked: open items, and pages made from the specs.
-const NOT_CITING: [&str; 2] = ["todo.md", "syntax-diagrams.md"];
+const NOT_CITING: [&str; 1] = ["syntax-diagrams.md"];
 
 /// The folders under docs/ which are not checked: the search records, and the pages made from the specs.
 const NOT_CITING_FOLDERS: [&str; 2] = ["evidence", "syntax-diagrams"];

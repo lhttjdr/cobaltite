@@ -6,8 +6,8 @@ template: ACCEPT W1 {}
 also: working-storage | 01 W1 PIC X(10).
 name: default | "D1"
 note: IS is not underlined. The phrase gives an input field a default value (rule 1); put in a Format 1 ACCEPT (p. 6-66). Default is a literal or data item (ACCEPT syntax rule 9, p. 6-72): "D1".
-known: DEFAULT | ACU accepted | the grammar lacks it: DEFAULT [IS default] phrase of ACCEPT (only GnuCOBOL DEFAULT without a value is there) (p. 6-32, DEFAULT phrase, rules 1 and 3; ACCEPT syntax rule 9 p. 6-72); docs/todo.md
-known: DEFAULT "D1" | ACU accepted | the grammar lacks it: DEFAULT [IS default] phrase of ACCEPT (only GnuCOBOL DEFAULT without a value is there) (p. 6-32, DEFAULT phrase, rules 1 and 3; ACCEPT syntax rule 9 p. 6-72); docs/todo.md
-known: DEFAULT IS "D1" | ACU accepted | the grammar lacks it: DEFAULT [IS default] phrase of ACCEPT (only GnuCOBOL DEFAULT without a value is there) (p. 6-32, DEFAULT phrase, rules 1 and 3; ACCEPT syntax rule 9 p. 6-72); docs/todo.md
+known: DEFAULT | ACU accepted | the grammar lacks it: DEFAULT [IS default] phrase of ACCEPT (only GnuCOBOL DEFAULT without a value is there) (p. 6-32, DEFAULT phrase, rules 1 and 3; ACCEPT syntax rule 9 p. 6-72); T0019
+known: DEFAULT "D1" | ACU accepted | the grammar lacks it: DEFAULT [IS default] phrase of ACCEPT (only GnuCOBOL DEFAULT without a value is there) (p. 6-32, DEFAULT phrase, rules 1 and 3; ACCEPT syntax rule 9 p. 6-72); T0019
+known: DEFAULT IS "D1" | ACU accepted | the grammar lacks it: DEFAULT [IS default] phrase of ACCEPT (only GnuCOBOL DEFAULT without a value is there) (p. 6-32, DEFAULT phrase, rules 1 and 3; ACCEPT syntax rule 9 p. 6-72); T0019
 ---
 { DEFAULT [ [ IS ] default ] | UPDATE }

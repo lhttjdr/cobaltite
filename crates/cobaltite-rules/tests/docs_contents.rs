@@ -6,7 +6,7 @@
 //! chapter folder next to its `README.md`, or a page in `syntax-diagrams/` next to
 //! `syntax-diagrams.md`) counts as listed when the contents list its index and the part can be
 //! reached from the index by links between the files of that folder (a section nested in another
-//! part is linked from that part). `docs/todo.md` exists in English only.
+//! part is linked from that part).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -132,9 +132,8 @@ fn every_doc_is_in_the_contents_and_every_entry_exists() {
         problems.append(&mut p);
         by_lang.insert(lang, rel);
     }
-    // The translations list the same docs; only todo.md is in English alone.
-    let mut en = by_lang[""].clone();
-    en.remove("todo.md");
+    // The translations list the same docs.
+    let en = &by_lang[""];
     for lang in ["zh", "ja"] {
         for d in en.symmetric_difference(&by_lang[lang]) {
             let side = if en.contains(d) { "missing in" } else { "only in" };

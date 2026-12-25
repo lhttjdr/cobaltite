@@ -14,9 +14,9 @@ name: color-val | 2
 name: fg-color | 3
 name: bg-color | 4
 note: the format goes on to p. 6-194. IS, IN, "=", WITH and FONT within CELL are not underlined. The HANDLE phrase is drawn before the optional phrases and is written there, though it may appear anywhere after the initial elements (syntax rule 8, p. 6-194). COLOR excludes FOREGROUND-COLOR and BACKGROUND-COLOR (syntax rule 7), so it is a choice within the list. handle-name is a handle (syntax rule 6); font-1 a font handle (syntax rule 5); cell-units a positive integer (syntax rule 15, p. 6-195).
-known: DISPLAY TOOL-BAR HANDLE H1 LINES = 5 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); docs/todo.md
-known: DISPLAY TOOL-BAR HANDLE H1 CONTROL FONT = FNT1 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); docs/todo.md
-known: DISPLAY TOOL-BAR HANDLE H1 CELL SIZE = 10 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); docs/todo.md
+known: DISPLAY TOOL-BAR HANDLE H1 LINES = 5 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); T0019
+known: DISPLAY TOOL-BAR HANDLE H1 CONTROL FONT = FNT1 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); T0019
+known: DISPLAY TOOL-BAR HANDLE H1 CELL SIZE = 10 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); T0019
 ---
 DISPLAY TOOL-BAR
 HANDLE [ IS | IN ] handle-name

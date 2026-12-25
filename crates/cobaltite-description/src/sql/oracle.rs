@@ -2068,7 +2068,7 @@ mod in_the_character_set_of_nls_lang {
                 assert!(longer.as_ref().is_err_and(|e| e.contains("ORA-06502")), "{longer:?}");
             } else {
                 // A block which only gives an element a value has the table as OUT: the others come
-                // back NULL (ODPI-C gives OCI's ORA-01405 of them as NULL; todo 40).
+                // back NULL (ODPI-C gives OCI's ORA-01405 of them as NULL; T0008).
                 assert_eq!(longer, Ok((Some(0), vec![None, None, Some(b"ABCD".to_vec())])));
             }
             // A CHARF host variable alike (`Statement::bind_char_bytes`).

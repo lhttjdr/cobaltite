@@ -166,7 +166,7 @@ const MICRO_FOCUS: Book = Book {
     // draw the diagrams as GIF images, many redrawn with other bytes than those of 3.0. A spec
     // names these versions where the picture of that version draws its syntax (the same bytes as
     // the image of 3.0, or drawn again and read against it), and a spec `@2.1-2.3` or the like
-    // transcribes a picture which draws other syntax; the rest waits (docs/todo.md). The JVM
+    // transcribes a picture which draws other syntax; the rest waits (T0488). The JVM
     // COBOL reference of 2.x (the managed COBOL reference, www.amc.rocketsoftware.co.jp/manuals/
     // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
     // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence/micro-focus.md).
@@ -324,7 +324,7 @@ const OPEN_ESQL: Book = Book {
 /// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
 /// takes the later ones as `MF`). 12.0 adds no level. A spec has 12.0 where the image of
 /// 11.0 has the same bytes in the English pages of 12.0 and 11.0, and the same size in the
-/// Japanese pages of 11.0, which the specs transcribe (docs/todo.md for the others).
+/// Japanese pages of 11.0, which the specs transcribe (docs/dialects/compatibility-notes/strict-mode.md for the others).
 const VERSIONS: &[(&str, &str)] = &[
     ("2.1", "MF:16"),
     ("2.2", "MF:16"),
@@ -1995,7 +1995,7 @@ fn before_accepted_from_must_precede_the_spec() {
 /// versions which have its bytes) does not have, and which the grammar takes at levels 16 to 18:
 /// 3.0 and 4.0 share level 19, so a later variant made at 4.0 never had to be reported at the
 /// level of 3.0, and the grammar has no mark which tells 16 to 18 from 19. The checks that the
-/// partial levels report it are left out until the grammar can tell (docs/todo.md); this list is
+/// partial levels report it are left out until the grammar can tell (T0103); this list is
 /// to be emptied. The same holds for JVM families whose picture of 2.1 to 2.2 Update 2 draws less
 /// than that of 2.3, which shares level 18 with 2.2 Update 2, and of which no other page dates
 /// the rest (GUID-123C80FB): levels 16 and 17

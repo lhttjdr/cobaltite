@@ -31,7 +31,7 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: {}.
 template: STOP RUN.
-known: STOP RUN ID1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: STOP RUN "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: STOP RUN ID1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: STOP RUN "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
 ---
 STOP RUN { identifier | literal }

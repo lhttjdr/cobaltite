@@ -26,12 +26,12 @@ template: 01 DN1 PIC X(8).
 template: PROCEDURE DIVISION.
 template: PN1.
 template: STOP RUN.
-known: SELECT FN1 ASSIGN INPUT DN1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: SELECT FN1 ASSIGN TO INPUT DN1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: SELECT FN1 ASSIGN INPUT-OUTPUT DN1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: SELECT FN1 ASSIGN OUTPUT DN1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: SELECT FN1 ASSIGN PRINT DN1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: SELECT FN1 ASSIGN RANDOM DN1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: SELECT FN1 ASSIGN INPUT "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: SELECT FN1 ASSIGN INPUT DN1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: SELECT FN1 ASSIGN TO INPUT DN1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: SELECT FN1 ASSIGN INPUT-OUTPUT DN1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: SELECT FN1 ASSIGN OUTPUT DN1 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: SELECT FN1 ASSIGN PRINT DN1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: SELECT FN1 ASSIGN RANDOM DN1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
+known: SELECT FN1 ASSIGN INPUT "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
 ---
 SELECT file-name ASSIGN [ TO ] { INPUT | INPUT-OUTPUT | OUTPUT | PRINT | RANDOM } { data-name-1 | literal-1 }

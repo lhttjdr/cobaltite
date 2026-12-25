@@ -8,12 +8,12 @@ name: timeout | 100
 name: code-dest | KD1
 name: thread-1 | TH1
 note: "Remaining phrases are optional" (not "in any order"): BEFORE TIME and ALLOWING MESSAGES, drawn without brackets, are optional in the drawn order. BEFORE, ALLOWING, the THREAD of thread-1, ON and AT are not underlined. NOT AT END pairs only with AT END and NOT ON EXCEPTION only with ON EXCEPTION (syntax rule 39, p. 6-74): the sentences never combine the two brackets. code-dest is numeric (syntax rule 19, p. 6-73).
-known: ACCEPT EVENT MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); docs/todo.md
-known: ACCEPT EVENT ALLOWING MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); docs/todo.md
-known: ACCEPT EVENT MESSAGES FROM THREAD TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); docs/todo.md
-known: ACCEPT EVENT MESSAGES FROM LAST THREAD | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); docs/todo.md
-known: ACCEPT EVENT MESSAGES FROM ANY THREAD | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); docs/todo.md
-known: ACCEPT EVENT ESCAPE KD1 DISPLAY "S1" | ACU accepted | the grammar lacks it: code-dest after ON ESCAPE (p. 6-70, format 9); docs/todo.md
+known: ACCEPT EVENT MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); T0019
+known: ACCEPT EVENT ALLOWING MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); T0019
+known: ACCEPT EVENT MESSAGES FROM THREAD TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); T0019
+known: ACCEPT EVENT MESSAGES FROM LAST THREAD | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); T0019
+known: ACCEPT EVENT MESSAGES FROM ANY THREAD | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase of ACCEPT EVENT (p. 6-70, format 9); T0019
+known: ACCEPT EVENT ESCAPE KD1 DISPLAY "S1" | ACU accepted | the grammar lacks it: code-dest after ON ESCAPE (p. 6-70, format 9); T0019
 ---
 ACCEPT EVENT
 [ [ BEFORE ] TIME timeout ]
