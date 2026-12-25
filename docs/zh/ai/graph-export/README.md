@@ -323,7 +323,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 kind 为 `mq` 的 `Routine`，而不是缺失的程序。调用的页面给出参数时，每个实参按参数的方向使用。
 
 - COBOL 程序用普通的 `CALL 'MQxxx'` 和 IBM MQ 的 copybook（CMQV 等）调用 IBM MQ，没有预编译器（IBM MQ 9.4 q023750_、q023730_）。调用按字面量名字识别，或按数据项只能取的那一个名字识别。
-- 已知的调用是读过 IBM MQ 9.4.x 中其自身页面的那些（“Function calls” q101640_ 的子页面）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。其他名字照旧是程序调用，MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT 和 MQSUBRQ 也是：它们的页面已读过（[evidence.md](../../evidence/cics-mq.md#ibm-mq-calls)），但导出尚未使用它们。
+- 已知的调用是读过 IBM MQ 9.4.x 中其自身页面的 25 个（“Function calls” q101640_ 的子页面），全部列在下表中。其他名字是程序调用。
+- MQCB_FUNCTION（q101730_）不是调用：“No entry point called MQCB_FUNCTION is provided by the queue manager”；该页面只描述传给 MQCB 所指定回调的参数。`CALL 'MQCB_FUNCTION'` 是对同名程序的调用，项目里没有时为 `found: false`。读自 IBM MQ 9.4 Developing Applications Reference 第 622-623 页（[evidence](../../evidence/cics-mq.md#ibm-mq-calls)）。
 - 参数，取自调用页面的 COBOL 调用形式和每个参数的 `Type: ... - input` 行；每个调用都以 CompCode 和 Reason（output）结尾，此处从略：
 
   | 调用 | 页面 | 参数（方向） |
@@ -337,19 +338,31 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   | MQCONN | 9.4 q101760_ | QMgrName（input）、Hconn（output） |
   | MQCONNX | 9.4 q101770_ | QMgrName（input）、ConnectOpts（input/output）、Hconn（output） |
   | MQCRTMH | 9.4 q101780_ | Hconn、CrtMsgHOpts（input）、Hmsg（output） |
+  | MQCTL | 9.4 q101790_ | Hconn、Operation、ControlOpts（input） |
   | MQDISC | 9.4 q101800_ | Hconn（input/output） |
+  | MQDLTMH | 9.4 q101810_ | Hconn（input）、Hmsg（input/output）、DltMsgHOpts（input） |
+  | MQDLTMP | 9.4 q101820_ | Hconn、Hmsg、DltPropOpts、Name（input） |
   | MQGET | 9.4 q101830_ | Hconn、Hobj（input）、MsgDesc、GetMsgOpts（input/output）、BufferLength（input）、Buffer、DataLength（output） |
   | MQINQ | 9.4 q101840_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount（input）、IntAttrs（output）、CharAttrLength（input）、CharAttrs（output） |
+  | MQINQMP | 9.4 q101850_ | Hconn、Hmsg（input）、InqPropOpts、Name（input/output）、PropDesc（output）、Type（input/output）、ValueLength（input）、Value、DataLength（output） |
   | MQMHBUF | 9.4 q101860_ | Hconn、Hmsg、MsgHBufOpts、Name（input）、MsgDesc（input/output）、BufferLength（input）、Buffer、DataLength（output） |
   | MQOPEN | 9.4 q101870_ | Hconn（input）、ObjDesc（input/output）、Options（input）、Hobj（output） |
   | MQPUT | 9.4 q101880_ | Hconn、Hobj（input）、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
   | MQPUT1 | 9.4 q101890_ | Hconn（input）、ObjDesc、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
   | MQSET | 9.4 q101900_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount、IntAttrs、CharAttrLength、CharAttrs（input） |
+  | MQSETMP | 9.4 q101910_ | Hconn、Hmsg、SetPropOpts、Name（input）、PropDesc（input/output）、Type、ValueLength、Value（input） |
+  | MQSTAT | 9.4 q101920_ | Hconn、Type（input）、Stat（input/output） |
   | MQSUB | 9.4 q101930_ | Hconn（input）、SubDesc、Hobj（input/output）、Hsub（output） |
+  | MQSUBRQ | 9.4 q101940_ | Hconn、Hsub、Action（input）、SubRqOpts（input/output） |
 
 - 对每个调用，按引用传递的实参的 `USES` 边的 `access` 取自方向（input 为 `read`，output 为 `write`，input/output 为 `update`），并带 `mq_parameters`（参数名）。`REACHES` 也照此：MQOPEN 可能设置的句柄到达读它的 MQCLOSE；之前调用的 CompCode 不到达 MQCLOSE，因为 MQCLOSE 只写它。调用仍可能失败而保留输出原样，所以它不结束之前的写。
 - 实参比参数多或少，或有 OMITTED 时，语句带 `unknown: ["mq-arguments"]`，实参保持 `update`。
-- 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。MQOD 的各字段尚未区分：作为 ObjDesc 传递的实参整体使用（input/output）。按 COBOL 声明（q098100_），ObjectName 是第 12-59 字节的 PIC X(48)，除 MQOPEN 打开模型队列外为 input（q098105_）；这已记在调用表中，尚未使用。
+- 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。作为 ObjDesc 传递的实参（MQOPEN、MQPUT1）整体使用（input/output），其中落在 MQOD 某一个字段内的每个项按该字段使用：`access` 取自字段的方向，`mq_parameters` 为 `ObjDesc.<字段>`。
+  - 字段是 StrucId 到 ResponseRecOffset，偏移按 COBOL 声明（q098100_）：ObjectName 是第 12-59 字节。
+  - 方向取自 “Field details for MQOD”（q098105_）：KnownDestCount、UnknownDestCount 和 InvalidDestCount 为 output，其余为 input。
+  - ObjectName 和 ObjectQMgrName 在 MQOPEN 上 “when ObjectName is the name of a model queue” 时为 input/output。源程序看不出这一点，所以在 MQOPEN 上为 `update`，在 MQPUT1 上为 `read`。
+  - `REACHES` 跟随调用读取的字段：给 ObjectName 赋值的 MOVE 以 ObjectName 到达 MQOPEN。调用的写仍是整个实参的写。
+  - 不区分的：从 ObjectRecPtr 起的字段，其偏移取决于 POINTER 的大小，页面没有给出；以及跨两个字段的项，例如包含全部字段的组。
 - 项目里与调用同名的程序是 `CALLS` 的目标，与其他例程相同。改变的只有 `CALLS`：每个单元在不看项目其余部分的情况下分析，所以语句仍带 `mqi`，`USES` 和 `REACHES` 仍按 MQI 的方向。
 
 ## 存储规则未知

@@ -729,6 +729,81 @@ fn mq_calls_q023750_q101740_q101870() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
+/// IBM MQ: the fields of MQOD passed whole as ObjDesc. The items of the argument that lie in one
+/// field of StrucId to ResponseRecOffset, placed as the COBOL declaration of IBM MQ 9.4 q098100_
+/// places them, are used as "Field details for MQOD" (q098105_) gives the field, with
+/// `mq_parameters` `ObjDesc.<field>`: StrucId input, KnownDestCount output, ObjectName input but
+/// input/output on MQOPEN (q101870_; "when ObjectName is the name of a model queue", which the
+/// source does not tell) and input on MQPUT1 (q101890_). The fields after the POINTERs and the
+/// group across all fields get no field use; the argument keeps its own (ObjDesc input/output).
+/// What reaches the call reaches the fields it reads, not those it only writes. MQCTL
+/// (q101790_) is a call of the MQI; MQCB_FUNCTION (q101730_: "No entry point called
+/// MQCB_FUNCTION is provided by the queue manager") is not, so its CALL is that of a program.
+#[test]
+fn mq_object_descriptor_fields_q098105_q101790_q101730() {
+    let root = copy_of("mq-fields", "mq-fields");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let statement = |n: usize| graph.iter().find(|v| v["id"] == format!("statement:MAIN//#{n}")).cloned().unwrap_or_else(|| panic!("statement {n} not in {graph:?}"));
+    let field = |name: &str| if name == "OBJDESC" || name == "MQOD" { format!("OBJDESC{}", if name == "MQOD" { ".MQOD" } else { "" }) } else { format!("OBJDESC.MQOD.MQOD-{name}") };
+    let uses = |n: usize, item: &str| -> Vec<serde_json::Value> {
+        graph
+            .iter()
+            .filter(|v| v["label"] == "USES" && v["start"]["id"] == format!("statement:MAIN//#{n}") && v["end"]["id"] == format!("data:MAIN/{}", field(item)))
+            .map(|v| v["properties"].clone())
+            .collect()
+    };
+    let one = |n: usize, item: &str, access: &str, parameter: &str| {
+        let all = uses(n, item);
+        assert_eq!(all.len(), 1, "#{n} {item}: {all:?}");
+        assert_eq!(all[0]["access"], access, "#{n} {item}");
+        assert_eq!(all[0]["mq_parameters"], serde_json::json!([parameter]), "#{n} {item}");
+    };
+    assert_eq!(statement(2)["properties"]["mqi"], "MQOPEN");
+    assert_eq!(statement(4)["properties"]["mqi"], "MQPUT1");
+    one(2, "OBJDESC", "update", "ObjDesc");
+    one(2, "STRUCID", "read", "ObjDesc.StrucId");
+    one(2, "VERSION", "read", "ObjDesc.Version");
+    one(2, "OBJECTNAME", "update", "ObjDesc.ObjectName");
+    one(2, "OBJECTQMGRNAME", "update", "ObjDesc.ObjectQMgrName");
+    one(2, "DYNAMICQNAME", "read", "ObjDesc.DynamicQName");
+    one(2, "RECSPRESENT", "read", "ObjDesc.RecsPresent");
+    one(2, "KNOWNDESTCOUNT", "write", "ObjDesc.KnownDestCount");
+    one(2, "INVALIDDESTCOUNT", "write", "ObjDesc.InvalidDestCount");
+    one(2, "RESPONSERECOFFSET", "read", "ObjDesc.ResponseRecOffset");
+    one(4, "OBJDESC", "update", "ObjDesc");
+    one(4, "OBJECTNAME", "read", "ObjDesc.ObjectName");
+    one(4, "KNOWNDESTCOUNT", "write", "ObjDesc.KnownDestCount");
+    for item in ["MQOD", "OBJECTRECPTR", "RESPONSERECPTR", "ALTERNATESECURITYID", "RESOLVEDQNAME"] {
+        assert!(uses(2, item).is_empty(), "{item}: {:?}", uses(2, item));
+    }
+    let expanded = reaches_expanded(&read_text(&out.join("graph.ndjson")));
+    let reaches = |from: usize, to: usize, item: &str| expanded.contains(&format!("statement:MAIN//#{from}\tstatement:MAIN//#{to}\tdata:MAIN/{}", field(item)));
+    assert!(reaches(1, 2, "OBJECTNAME"), "the MOVE reaches ObjectName of MQOPEN: {expanded:?}");
+    assert!(reaches(1, 2, "OBJDESC"), "and the argument as a whole");
+    assert!(reaches(2, 3, "OBJECTNAME") && reaches(1, 3, "OBJECTNAME"), "MQOPEN may write it, and may leave it");
+    assert!(reaches(2, 4, "OBJECTNAME"), "MQPUT1 reads ObjectName");
+    assert!(!expanded.iter().any(|e| e.contains("\tstatement:MAIN//#2\t") && e.ends_with("KNOWNDESTCOUNT")), "MQOPEN does not read KnownDestCount");
+    assert!(!expanded.iter().any(|e| e.contains("\tstatement:MAIN//#2\t") && e.ends_with("RESOLVEDQNAME")), "no field past the POINTERs");
+    assert_eq!(statement(5)["properties"]["mqi"], "MQCTL");
+    for (item, access, parameter) in [("HCONN", "read", "Hconn"), ("OPERATION", "read", "Operation"), ("CTLOPTS", "read", "ControlOpts"), ("COMPCODE", "write", "CompCode")] {
+        let all: Vec<serde_json::Value> = graph
+            .iter()
+            .filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:MAIN//#5" && v["end"]["id"] == format!("data:MAIN/{item}"))
+            .map(|v| v["properties"].clone())
+            .collect();
+        assert_eq!(all.len(), 1, "{item}: {all:?}");
+        assert_eq!((&all[0]["access"], &all[0]["mq_parameters"]), (&serde_json::json!(access), &serde_json::json!([parameter])), "{item}");
+    }
+    assert!(statement(6)["properties"].get("mqi").is_none());
+    let links = json_lines(&out.join("links.jsonl"));
+    assert!(links.iter().any(|v| v["id"] == "routine:MQCTL" && v["properties"]["kind"] == "mq" && v["properties"]["page"] == "IBM MQ 9.4 q101790_"), "{links:?}");
+    assert!(links.iter().any(|v| v["id"] == "program:MQCB_FUNCTION" && v["properties"]["found"] == false), "{links:?}");
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
 /// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO), and ASSIGN to a
 /// data item is unknown `assign`.
 #[test]

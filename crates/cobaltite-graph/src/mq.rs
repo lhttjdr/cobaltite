@@ -3,8 +3,10 @@
 //! MQI applications in COBOL") and q023730_ ("IBM MQ data definition files").
 //!
 //! A call is known only where its own page of the IBM MQ 9.4.x reference was read, with its
-//! parameters and their direction (input, output, input/output). The calls whose pages were not
-//! read (MQCTL, MQSTAT, ...) are not known: a CALL of them is a CALL of a program.
+//! parameters and their direction (input, output, input/output): all 25 calls that "Function
+//! calls" (q101640_) lists with a COBOL invocation. MQCB_FUNCTION (q101730_) is none of them: "No
+//! entry point called MQCB_FUNCTION is provided by the queue manager", so a CALL of that name is a
+//! CALL of a program.
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -46,7 +48,7 @@ use Direction::*;
 /// The calls of the MQI that are known, by name: each from its own page of IBM MQ 9.4.x (the
 /// children of "Function calls", q101640_), with its COBOL invocation and the `Type: ... - input`
 /// line of each parameter. CompCode and Reason are always last and output.
-pub const CALLS: [Mqi; 18] = [
+pub const CALLS: [Mqi; 25] = [
     Mqi { name: "MQBACK", page: "IBM MQ 9.4 q101690_", parameters: &[("Hconn", Input), ("CompCode", Output), ("Reason", Output)] },
     Mqi { name: "MQBEGIN", page: "IBM MQ 9.4 q101700_", parameters: &[("Hconn", Input), ("BeginOptions", InputOutput), ("CompCode", Output), ("Reason", Output)] },
     Mqi {
@@ -95,7 +97,22 @@ pub const CALLS: [Mqi; 18] = [
         page: "IBM MQ 9.4 q101780_",
         parameters: &[("Hconn", Input), ("CrtMsgHOpts", Input), ("Hmsg", Output), ("CompCode", Output), ("Reason", Output)],
     },
+    Mqi {
+        name: "MQCTL",
+        page: "IBM MQ 9.4 q101790_",
+        parameters: &[("Hconn", Input), ("Operation", Input), ("ControlOpts", Input), ("CompCode", Output), ("Reason", Output)],
+    },
     Mqi { name: "MQDISC", page: "IBM MQ 9.4 q101800_", parameters: &[("Hconn", InputOutput), ("CompCode", Output), ("Reason", Output)] },
+    Mqi {
+        name: "MQDLTMH",
+        page: "IBM MQ 9.4 q101810_",
+        parameters: &[("Hconn", Input), ("Hmsg", InputOutput), ("DltMsgHOpts", Input), ("CompCode", Output), ("Reason", Output)],
+    },
+    Mqi {
+        name: "MQDLTMP",
+        page: "IBM MQ 9.4 q101820_",
+        parameters: &[("Hconn", Input), ("Hmsg", Input), ("DltPropOpts", Input), ("Name", Input), ("CompCode", Output), ("Reason", Output)],
+    },
     Mqi {
         name: "MQGET",
         page: "IBM MQ 9.4 q101830_",
@@ -123,6 +140,23 @@ pub const CALLS: [Mqi; 18] = [
             ("IntAttrs", Output),
             ("CharAttrLength", Input),
             ("CharAttrs", Output),
+            ("CompCode", Output),
+            ("Reason", Output),
+        ],
+    },
+    Mqi {
+        name: "MQINQMP",
+        page: "IBM MQ 9.4 q101850_",
+        parameters: &[
+            ("Hconn", Input),
+            ("Hmsg", Input),
+            ("InqPropOpts", InputOutput),
+            ("Name", InputOutput),
+            ("PropDesc", Output),
+            ("Type", InputOutput),
+            ("ValueLength", Input),
+            ("Value", Output),
+            ("DataLength", Output),
             ("CompCode", Output),
             ("Reason", Output),
         ],
@@ -193,9 +227,31 @@ pub const CALLS: [Mqi; 18] = [
         ],
     },
     Mqi {
+        name: "MQSETMP",
+        page: "IBM MQ 9.4 q101910_",
+        parameters: &[
+            ("Hconn", Input),
+            ("Hmsg", Input),
+            ("SetPropOpts", Input),
+            ("Name", Input),
+            ("PropDesc", InputOutput),
+            ("Type", Input),
+            ("ValueLength", Input),
+            ("Value", Input),
+            ("CompCode", Output),
+            ("Reason", Output),
+        ],
+    },
+    Mqi { name: "MQSTAT", page: "IBM MQ 9.4 q101920_", parameters: &[("Hconn", Input), ("Type", Input), ("Stat", InputOutput), ("CompCode", Output), ("Reason", Output)] },
+    Mqi {
         name: "MQSUB",
         page: "IBM MQ 9.4 q101930_",
         parameters: &[("Hconn", Input), ("SubDesc", InputOutput), ("Hobj", InputOutput), ("Hsub", Output), ("CompCode", Output), ("Reason", Output)],
+    },
+    Mqi {
+        name: "MQSUBRQ",
+        page: "IBM MQ 9.4 q101940_",
+        parameters: &[("Hconn", Input), ("Hsub", Input), ("Action", Input), ("SubRqOpts", InputOutput), ("CompCode", Output), ("Reason", Output)],
     },
 ];
 
@@ -215,20 +271,58 @@ pub struct Field {
     pub page: &'static str,
 }
 
-/// MQOD ObjectName: `15 MQOD-OBJECTNAME PIC X(48)` after StrucId PIC X(4), Version and ObjectType
-/// PIC S9(9) BINARY (IBM MQ 9.4 q098100_), so bytes 12 to 59; "an input/output field for the
-/// MQOPEN call when ObjectName is the name of a model queue", "an input-only field in all other
-/// cases", length MQ_Q_NAME_LENGTH (q098105_). The graph export does not yet tell the fields of
-/// MQOD apart: the argument passed as ObjDesc is used as a whole.
-pub const MQOD_OBJECT_NAME: Field = Field {
-    structure: "MQOD",
-    name: "ObjectName",
-    offset: 12,
-    length: 48,
-    direction: Input,
-    except: Some(("MQOPEN", "the name of a model queue")),
-    page: "IBM MQ 9.4 q098105_",
-};
+impl Field {
+    /// How `call` uses it. Where the field details make it input/output on that call only in a
+    /// case the source cannot tell (ObjectName of a model queue), it may be written: input/output.
+    pub fn direction_on(&self, call: &str) -> Direction {
+        match self.except {
+            Some((on, _)) if on == call => InputOutput,
+            _ => self.direction,
+        }
+    }
+}
+
+const fn mqod(name: &'static str, offset: usize, length: usize, direction: Direction, except: Option<(&'static str, &'static str)>) -> Field {
+    Field { structure: "MQOD", name, offset, length, direction, except, page: "IBM MQ 9.4 q098105_" }
+}
+
+const MODEL_QUEUE: Option<(&'static str, &'static str)> = Some(("MQOPEN", "the name of a model queue"));
+
+/// The fields of MQOD whose place does not depend on the size of a POINTER: StrucId to
+/// ResponseRecOffset, as the COBOL declaration of IBM MQ 9.4 q098100_ places them (X(n) n bytes,
+/// S9(9) BINARY 4, no SYNCHRONIZED, so no slack bytes; the pages state no offsets), and with the
+/// direction of "Field details for MQOD" (q098105_). ObjectName and ObjectQMgrName are "an
+/// input/output field for the MQOPEN call when ObjectName is the name of a model queue", "an
+/// input-only field in all other cases".
+///
+/// From ObjectRecPtr on (ObjectRecPtr, ResponseRecPtr, AlternateSecurityId, ResolvedQName,
+/// ResolvedQMgrName, ObjectString, SelectionString, ResObjectString, ResolvedType) the offsets
+/// depend on the size of a POINTER, which the pages do not give: those fields are not told apart.
+pub const MQOD_FIELDS: [Field; 13] = [
+    mqod("StrucId", 0, 4, Input, None),
+    mqod("Version", 4, 4, Input, None),
+    mqod("ObjectType", 8, 4, Input, None),
+    mqod("ObjectName", 12, 48, Input, MODEL_QUEUE),
+    mqod("ObjectQMgrName", 60, 48, Input, MODEL_QUEUE),
+    mqod("DynamicQName", 108, 48, Input, None),
+    mqod("AlternateUserId", 156, 12, Input, None),
+    mqod("RecsPresent", 168, 4, Input, None),
+    mqod("KnownDestCount", 172, 4, Output, None),
+    mqod("UnknownDestCount", 176, 4, Output, None),
+    mqod("InvalidDestCount", 180, 4, Output, None),
+    mqod("ObjectRecOffset", 184, 4, Input, None),
+    mqod("ResponseRecOffset", 188, 4, Input, None),
+];
+
+/// The fields of the structure that a parameter is, where they are known: MQOD for ObjDesc, the
+/// parameter of MQOPEN (q101870_) and MQPUT1 (q101890_) that "The MQOD Object descriptor structure
+/// is used to specify" (q098100_).
+pub fn fields_of(parameter: &str) -> &'static [Field] {
+    match parameter {
+        "ObjDesc" => &MQOD_FIELDS,
+        _ => &[],
+    }
+}
 
 /// The call of the MQI of this name, if it is one.
 pub fn call(name: &str) -> Option<&'static Mqi> {
@@ -266,7 +360,13 @@ pub(crate) fn unknowns(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
 
 /// The parameter which an argument of a call of the program is in, if the call is one of the MQI
 /// whose arguments fit its parameters.
-pub(crate) fn parameter(p: &Program, (call, argument): (usize, usize)) -> Option<(&'static str, Direction)> {
+pub(crate) fn parameter(p: &Program, at: (usize, usize)) -> Option<(&'static str, Direction)> {
+    made_with(p, at).map(|(_, parameter)| parameter)
+}
+
+/// The call of the MQI and the parameter which an argument of a call of the program is in, as
+/// [`parameter`].
+pub(crate) fn made_with(p: &Program, (call, argument): (usize, usize)) -> Option<(&'static Mqi, (&'static str, Direction))> {
     let c = p.calls.get(call)?;
     if c.by_cics || c.to.len() != 1 {
         return None;
@@ -276,7 +376,36 @@ pub(crate) fn parameter(p: &Program, (call, argument): (usize, usize)) -> Option
     if all.len() != mqi.parameters.len() || all.iter().any(|a| a.is_omitted) {
         return None;
     }
-    mqi.parameters.get(argument).copied()
+    Some((mqi, *mqi.parameters.get(argument)?))
+}
+
+/// The items in `item` of `owner` which lie each inside one known field of the structure that it
+/// is passed as (`at`, a call of `caller`): the item, `<parameter>.<field>`, and how the call uses
+/// the field. Only where the layouts of the argument and of the item are known and do not move;
+/// an item across two fields, or past the known ones, is left out.
+pub(crate) fn fields_passed(caller: &Program, at: (usize, usize), owner: &Program, item: usize) -> Vec<(usize, String, Direction)> {
+    let Some((mqi, (parameter, _))) = made_with(caller, at) else { return Vec::new() };
+    let fields = fields_of(parameter);
+    if fields.is_empty() {
+        return Vec::new();
+    }
+    let Some(base) = owner.items.get(item).and_then(|i| i.layout).filter(|l| !l.moves) else { return Vec::new() };
+    let mut out = Vec::new();
+    let mut todo: Vec<usize> = owner.items[item].children.iter().rev().copied().collect();
+    while let Some(i) = todo.pop() {
+        let it = &owner.items[i];
+        todo.extend(it.children.iter().rev().copied());
+        // A REDEFINES or RENAMES describes the same bytes again; a level 66 is no part of it.
+        if it.renames.is_some() {
+            continue;
+        }
+        let Some(l) = it.layout.filter(|l| !l.moves && l.offset >= base.offset) else { continue };
+        let (from, to) = ((l.offset - base.offset) as usize, (l.offset - base.offset + l.total()) as usize);
+        if let Some(f) = fields.iter().find(|f| f.offset <= from && to <= f.offset + f.length && from < to) {
+            out.push((i, format!("{parameter}.{}", f.name), f.direction_on(mqi.name)));
+        }
+    }
+    out
 }
 
 fn statement_of(node: &Rc<Tree>) -> Option<Rc<Tree>> {
@@ -486,13 +615,87 @@ mod tests {
         check("MQSUB", "q101930_", &[("Hconn", "read"), ("SubDesc", "update"), ("Hobj", "update"), ("Hsub", "write"), CC, RC]);
     }
 
-    /// IBM MQ 9.4 q101640_ (Function calls): the calls whose pages were not read (MQCTL,
-    /// MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT, MQSUBRQ) are not known, so a CALL of them
-    /// stays a CALL of a program; a name no page names is no call of the MQI.
+    /// IBM MQ 9.4 q101790_ (MQCTL - Control callbacks): ControlOpts (MQCTLO) input.
     #[test]
-    fn mq_calls_not_read_unknown_q101640() {
-        assert_eq!(CALLS.len(), 18);
-        for name in ["MQCTL", "MQDLTMH", "MQDLTMP", "MQINQMP", "MQSETMP", "MQSTAT", "MQSUBRQ", "MQXYZ", "", "MQ"] {
+    fn mq_ctl_parameters_q101790() {
+        check("MQCTL", "q101790_", &[("Hconn", "read"), ("Operation", "read"), ("ControlOpts", "read"), CC, RC]);
+    }
+
+    /// IBM MQ 9.4 q101810_ (MQDLTMH - Delete message handle): Hmsg input/output.
+    #[test]
+    fn mq_dltmh_parameters_q101810() {
+        check("MQDLTMH", "q101810_", &[("Hconn", "read"), ("Hmsg", "update"), ("DltMsgHOpts", "read"), CC, RC]);
+    }
+
+    /// IBM MQ 9.4 q101820_ (MQDLTMP - Delete message property): all four input.
+    #[test]
+    fn mq_dltmp_parameters_q101820() {
+        check("MQDLTMP", "q101820_", &[("Hconn", "read"), ("Hmsg", "read"), ("DltPropOpts", "read"), ("Name", "read"), CC, RC]);
+    }
+
+    /// IBM MQ 9.4 q101850_ (MQINQMP - Inquire message property): InqPropOpts, Name and Type
+    /// input/output, PropDesc, Value and DataLength output.
+    #[test]
+    fn mq_inqmp_parameters_q101850() {
+        check(
+            "MQINQMP",
+            "q101850_",
+            &[
+                ("Hconn", "read"),
+                ("Hmsg", "read"),
+                ("InqPropOpts", "update"),
+                ("Name", "update"),
+                ("PropDesc", "write"),
+                ("Type", "update"),
+                ("ValueLength", "read"),
+                ("Value", "write"),
+                ("DataLength", "write"),
+                CC,
+                RC,
+            ],
+        );
+    }
+
+    /// IBM MQ 9.4 q101910_ (MQSETMP - Set message property): PropDesc input/output, Value input.
+    #[test]
+    fn mq_setmp_parameters_q101910() {
+        check(
+            "MQSETMP",
+            "q101910_",
+            &[
+                ("Hconn", "read"),
+                ("Hmsg", "read"),
+                ("SetPropOpts", "read"),
+                ("Name", "read"),
+                ("PropDesc", "update"),
+                ("Type", "read"),
+                ("ValueLength", "read"),
+                ("Value", "read"),
+                CC,
+                RC,
+            ],
+        );
+    }
+
+    /// IBM MQ 9.4 q101920_ (MQSTAT - Retrieve status information): Stat (MQSTS) input/output.
+    #[test]
+    fn mq_stat_parameters_q101920() {
+        check("MQSTAT", "q101920_", &[("Hconn", "read"), ("Type", "read"), ("Stat", "update"), CC, RC]);
+    }
+
+    /// IBM MQ 9.4 q101940_ (MQSUBRQ - Subscription request): SubRqOpts (MQSRO) input/output.
+    #[test]
+    fn mq_subrq_parameters_q101940() {
+        check("MQSUBRQ", "q101940_", &[("Hconn", "read"), ("Hsub", "read"), ("Action", "read"), ("SubRqOpts", "update"), CC, RC]);
+    }
+
+    /// IBM MQ 9.4 q101640_ (Function calls) lists 25 calls with a COBOL invocation, all known.
+    /// MQCB_FUNCTION (q101730_) is not one: "No entry point called MQCB_FUNCTION is provided by
+    /// the queue manager", so a CALL of it stays a CALL of a program; nor is a name no page names.
+    #[test]
+    fn mq_calls_q101640_not_mqcb_function_q101730() {
+        assert_eq!(CALLS.len(), 25);
+        for name in ["MQCB_FUNCTION", "MQXYZ", "", "MQ"] {
             assert!(call(name).is_none(), "{name}");
         }
         for c in &CALLS {
@@ -500,14 +703,28 @@ mod tests {
         }
     }
 
-    /// IBM MQ 9.4 q098105_ (Field details for MQOD) and q098100_ (its COBOL declaration):
-    /// ObjectName PIC X(48) at bytes 12-59, input, input/output on MQOPEN of a model queue.
+    /// IBM MQ 9.4 q098105_ (Field details for MQOD) and q098100_ (its COBOL declaration): the
+    /// fields StrucId to ResponseRecOffset, each after the last, with their direction; ObjectName
+    /// PIC X(48) at bytes 12-59 and ObjectQMgrName input, input/output on MQOPEN (a model queue).
     #[test]
-    fn mqod_object_name_q098105() {
-        let f = &MQOD_OBJECT_NAME;
-        assert_eq!((f.structure, f.name, f.offset, f.length), ("MQOD", "ObjectName", 4 + 4 + 4, 48));
-        assert_eq!(f.direction.access(), "read");
-        assert_eq!(f.except, Some(("MQOPEN", "the name of a model queue")));
-        assert_eq!(f.page, "IBM MQ 9.4 q098105_");
+    fn mqod_fields_q098105() {
+        let mut at = 0;
+        for f in &MQOD_FIELDS {
+            assert_eq!((f.structure, f.offset, f.page), ("MQOD", at, "IBM MQ 9.4 q098105_"), "{}", f.name);
+            at += f.length;
+        }
+        assert_eq!(at, 192, "version-1 fields end at 168, then six MQLONG");
+        let get = |name: &str| MQOD_FIELDS.iter().find(|f| f.name == name).unwrap();
+        assert_eq!((get("ObjectName").offset, get("ObjectName").length), (4 + 4 + 4, 48));
+        for name in ["ObjectName", "ObjectQMgrName"] {
+            assert_eq!(get(name).except, Some(("MQOPEN", "the name of a model queue")));
+            assert_eq!(get(name).direction_on("MQOPEN"), InputOutput);
+            assert_eq!(get(name).direction_on("MQPUT1"), Input);
+        }
+        let outputs: Vec<&str> = MQOD_FIELDS.iter().filter(|f| f.direction == Output).map(|f| f.name).collect();
+        assert_eq!(outputs, ["KnownDestCount", "UnknownDestCount", "InvalidDestCount"]);
+        assert!(MQOD_FIELDS.iter().all(|f| f.direction != InputOutput));
+        assert_eq!(fields_of("ObjDesc").len(), 13);
+        assert!(fields_of("MsgDesc").is_empty());
     }
 }

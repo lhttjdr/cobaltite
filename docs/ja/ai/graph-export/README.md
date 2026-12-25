@@ -323,7 +323,8 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持ち、見つからないプログラムではなく kind が `mq` の `Routine` を `CALLS` する。呼び出しのページがパラメーターを示していれば、各実引数はそのパラメーターの方向どおりに使われる。
 
 - COBOL プログラムは、普通の `CALL 'MQxxx'` と IBM MQ の copybook（CMQV など）で IBM MQ を呼ぶ。プリコンパイラーはない（IBM MQ 9.4 q023750_、q023730_）。呼び出しはリテラルの名前で、またはデータ項目が取りうるただ 1 つの名前で分かる。
-- 分かる呼び出しは、IBM MQ 9.4.x のそれ自身のページを読んだもの（「Function calls」q101640_ の子ページ）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。ほかの名前はこれまでどおりプログラムの呼び出しであり、MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ も同じ：それらのページは読んである（[evidence.md](../../evidence/cics-mq.md#ibm-mq-calls)）が、エクスポートはまだ使っていない。
+- 分かる呼び出しは、IBM MQ 9.4.x のそれ自身のページを読んだ 25 個（「Function calls」q101640_ の子ページ）で、すべて下の表にある。ほかの名前はプログラムの呼び出しである。
+- MQCB_FUNCTION（q101730_）は呼び出しではない：「No entry point called MQCB_FUNCTION is provided by the queue manager」。このページは MQCB が指定するコールバックに渡すパラメーターを述べるだけである。`CALL 'MQCB_FUNCTION'` はその名前のプログラムの呼び出しで、プロジェクトになければ `found: false` になる。IBM MQ 9.4 Developing Applications Reference の 622-623 ページで読んだ（[evidence](../../evidence/cics-mq.md#ibm-mq-calls)）。
 - パラメーター。呼び出しのページの COBOL での呼び出し形式と各パラメーターの `Type: ... - input` の行から。どの呼び出しも CompCode と Reason（output）で終わるので、ここでは省く：
 
   | 呼び出し | ページ | パラメーター（方向） |
@@ -337,19 +338,31 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   | MQCONN | 9.4 q101760_ | QMgrName（input）、Hconn（output） |
   | MQCONNX | 9.4 q101770_ | QMgrName（input）、ConnectOpts（input/output）、Hconn（output） |
   | MQCRTMH | 9.4 q101780_ | Hconn、CrtMsgHOpts（input）、Hmsg（output） |
+  | MQCTL | 9.4 q101790_ | Hconn、Operation、ControlOpts（input） |
   | MQDISC | 9.4 q101800_ | Hconn（input/output） |
+  | MQDLTMH | 9.4 q101810_ | Hconn（input）、Hmsg（input/output）、DltMsgHOpts（input） |
+  | MQDLTMP | 9.4 q101820_ | Hconn、Hmsg、DltPropOpts、Name（input） |
   | MQGET | 9.4 q101830_ | Hconn、Hobj（input）、MsgDesc、GetMsgOpts（input/output）、BufferLength（input）、Buffer、DataLength（output） |
   | MQINQ | 9.4 q101840_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount（input）、IntAttrs（output）、CharAttrLength（input）、CharAttrs（output） |
+  | MQINQMP | 9.4 q101850_ | Hconn、Hmsg（input）、InqPropOpts、Name（input/output）、PropDesc（output）、Type（input/output）、ValueLength（input）、Value、DataLength（output） |
   | MQMHBUF | 9.4 q101860_ | Hconn、Hmsg、MsgHBufOpts、Name（input）、MsgDesc（input/output）、BufferLength（input）、Buffer、DataLength（output） |
   | MQOPEN | 9.4 q101870_ | Hconn（input）、ObjDesc（input/output）、Options（input）、Hobj（output） |
   | MQPUT | 9.4 q101880_ | Hconn、Hobj（input）、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
   | MQPUT1 | 9.4 q101890_ | Hconn（input）、ObjDesc、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
   | MQSET | 9.4 q101900_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount、IntAttrs、CharAttrLength、CharAttrs（input） |
+  | MQSETMP | 9.4 q101910_ | Hconn、Hmsg、SetPropOpts、Name（input）、PropDesc（input/output）、Type、ValueLength、Value（input） |
+  | MQSTAT | 9.4 q101920_ | Hconn、Type（input）、Stat（input/output） |
   | MQSUB | 9.4 q101930_ | Hconn（input）、SubDesc、Hobj（input/output）、Hsub（output） |
+  | MQSUBRQ | 9.4 q101940_ | Hconn、Hsub、Action（input）、SubRqOpts（input/output） |
 
 - どの呼び出しでも、参照渡しの実引数の `USES` 辺は方向から `access` を持ち（input は `read`、output は `write`、input/output は `update`）、パラメーター名の `mq_parameters` を持つ。`REACHES` もそれに従う：MQOPEN が設定しうるハンドルはそれを読む MQCLOSE に届き、前の呼び出しの CompCode は MQCLOSE に届かない（MQCLOSE は書くだけ）。呼び出しは失敗して出力を元のままにすることがあるので、前の書き込みを終わらせない。
 - 実引数がパラメーターより多いか少ないか、OMITTED があれば、文は `unknown: ["mq-arguments"]` を持ち、実引数は `update` のままである。
-- キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。MQOD のフィールドはまだ区別しない：ObjDesc として渡す実引数は全体として使う（input/output）。COBOL の宣言（q098100_）から ObjectName は 12-59 バイト目の PIC X(48) で、モデルキューの MQOPEN を除き input である（q098105_）。これは呼び出しの表に記録してあるが、まだ使っていない。
+- キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。ObjDesc として渡す実引数（MQOPEN、MQPUT1）は全体として使い（input/output）、その中で MQOD の 1 つのフィールドに収まる各項目はそのフィールドとして使う：`access` はフィールドの方向から、`mq_parameters` は `ObjDesc.<フィールド>`。
+  - フィールドは StrucId から ResponseRecOffset まで、COBOL の宣言（q098100_）が与えるオフセットで：ObjectName は 12-59 バイト目。
+  - 方向は「Field details for MQOD」（q098105_）による：KnownDestCount、UnknownDestCount、InvalidDestCount は output、ほかは input。
+  - ObjectName と ObjectQMgrName は MQOPEN で「when ObjectName is the name of a model queue」のとき input/output である。ソースからはそれが分からないので、MQOPEN では `update`、MQPUT1 では `read` とする。
+  - `REACHES` は呼び出しが読むフィールドに従う：ObjectName への MOVE は ObjectName として MQOPEN に届く。呼び出しの書き込みは実引数全体のものである。
+  - 区別しないもの：ObjectRecPtr 以降のフィールド（オフセットが POINTER の大きさによるが、ページはそれを示さない）、および 2 つのフィールドにまたがる項目（すべてのフィールドを含む集団など）。
 - 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく `CALLS` の行き先になる。変わるのは `CALLS` だけである：各単位はプロジェクトのほかの部分を見ずに解析するので、文は `mqi` を持ったままで、`USES` と `REACHES` も MQI の方向に従う。
 
 ## 記憶域規則が分からないとき

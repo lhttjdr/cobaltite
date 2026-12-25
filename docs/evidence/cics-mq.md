@@ -106,7 +106,7 @@ Searched without a new answer: CICS TS 5.6 "Unicode data" (gmgm001, only 1200, 1
 
 ## IBM MQ: the pages of the MQI calls
 
-The parameters of the 14 MQI calls that the graph export recognises, of MQBACK, MQCMIT, MQINQ and MQSET, and the layout of MQOD are read from IBM MQ 9.4.x (ledger T0137, 2026-12-22). The first search, for T0114, found only MQCLOSE and MQBUFMH. The 7 calls MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ followed (ledger T0149, 2026-12-22).
+The parameters of the 14 MQI calls that the graph export recognises, of MQBACK, MQCMIT, MQINQ and MQSET, and the layout of MQOD are read from IBM MQ 9.4.x (ledger T0137, 2026-12-22). The first search, for T0114, found only MQCLOSE and MQBUFMH. The 7 calls MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ followed (ledger T0149, 2026-12-22). Since ledger T0588 (2026-12-26) the graph export recognises all 25 calls of the table below.
 
 - **ibm.com/docs, 2026-12-22:** the pages answer a download with HTTP 403 (an "IBM notice" page), as for T0072. The pages themselves were not saved there.
 - **Wayback Machine, 2026-12-22:** its index of `www.ibm.com/docs/en/ibm-mq/9.x` holds few pages of the MQI calls.
@@ -152,7 +152,8 @@ The parameters of the 14 MQI calls that the graph export recognises, of MQBACK, 
   - Handles and counts PIC S9(9) BINARY; Hmsg PIC S9(18) BINARY (MQDLTMP, MQINQMP, MQSETMP; the MQDLTMH page declares no HMSG); Value PIC X(n).
   - Option structures by COPY: CMQCTLOV (MQCTL), CMQDMHOL (MQDLTMH, the L file without initial values), CMQDMPOV, CMQCHRVV (Name), CMQIMPOV, CMQPDV, CMQSMPOV, CMQSTSV, CMQSROV.
   - MQSUBRQ: the only valid Action is MQSR_ACTION_PUBLICATION. MQSTAT: the reconnection types are valid only for client connections. MQSETMP: MQTYPE_FLOAT32 and MQTYPE_FLOAT64 are not supported with IBM COBOL for z/OS. MQCTL: MQOP_START is not supported in CICS on z/OS or with a nonthreaded library.
-- **Not read:** MQCB_FUNCTION (q101730_), which T0114 does not recognise, and the option structures of the 7 calls (MQCTLO, MQDMHO, MQDMPO, MQIMPO, MQPD, MQSMPO, MQSRO, MQSTS, MQCHARV; listed in q093560_). The structures MQMD, MQPMO, MQGMO, MQCNO, MQCSP and MQSD are in [IBM MQ: structures and the Encoding field](#ibm-mq-structures).
+- **MQCB_FUNCTION (q101730_), ledger T0588, 2026-12-26:** read in the whole book `reference/ibm-mq/mq94.refdev.pdf` (IBM MQ 9.4 Developing Applications Reference, pp. 622-623): "No entry point called MQCB_FUNCTION is provided by the queue manager"; the definition only describes the parameters passed to the callback that MQCBD names: Hconn (MQHCONN) input, MsgDesc (MQMD) input, GetMsgOpts (MQGMO) input, Buffer input, Context (MQCBC) input/output. The page has no COBOL invocation. So it is no call of the MQI in the graph export, and the mode "ibm-mq" still refuses MQCB.
+- **Not read:** the option structures of the 7 calls (MQCTLO, MQDMHO, MQDMPO, MQIMPO, MQPD, MQSMPO, MQSRO, MQSTS, MQCHARV; listed in q093560_). The structures MQMD, MQPMO, MQGMO, MQCNO, MQCSP and MQSD are in [IBM MQ: structures and the Encoding field](#ibm-mq-structures).
 
 <a id="ibm-mq-structures"></a>
 

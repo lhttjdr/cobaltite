@@ -1,0 +1,6 @@
+[project]
+name = "mq-fields"
+sources = ["src"]
+
+[source]
+format = "free"

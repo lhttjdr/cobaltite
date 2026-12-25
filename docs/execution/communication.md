@@ -283,7 +283,7 @@ Tested by `crates/cobaltite-description/tests/mq.rs`, with a client which stands
 | MQCMIT, MQBACK | q101750_, q101690_ | made, against the queue manager |
 | MQBEGIN | q101700_ | refused: not made yet |
 | MQBUFMH, MQCRTMH, MQMHBUF, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP | q101710_, q101780_, q101860_, q101810_, q101820_, q101850_, q101910_ | refused: message handles are not made |
-| MQCB | q101720_ | refused: a callback would call a program of the run from the C client; MQCB_FUNCTION (q101730_) is not read |
+| MQCB | q101720_ | refused: a callback would call a program of the run from the C client; MQCB_FUNCTION (q101730_) only describes the parameters passed to it |
 | MQSUB | q101930_ | refused: the COBOL declaration of MQSD (q100010_) cannot be used |
 | MQCTL, MQSTAT, MQSUBRQ | q101790_, q101920_, q101940_ | refused: their option structures are not read |
 

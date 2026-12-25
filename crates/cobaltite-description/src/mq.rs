@@ -67,7 +67,7 @@ pub struct MqCall {
     pub name: &'static str,
     /// The page of the IBM MQ 9.4.x reference with its COBOL invocation.
     pub page: &'static str,
-    /// How many arguments the COBOL invocation has; 0 where the page was not read for them.
+    /// How many arguments the COBOL invocation has.
     pub parameters: usize,
     /// Why the mode refuses it, if it does.
     pub refused: Option<&'static str>,
@@ -75,40 +75,39 @@ pub struct MqCall {
 
 const NOT_YET: &str = "the mode \"ibm-mq\" does not make this call yet";
 
-/// The calls of the MQI: those of `cobaltite_graph::mq::CALLS` with as many parameters, and the
-/// seven whose pages T0149 read without the COBOL details (docs/evidence/cics-mq.md, "IBM MQ: the pages
-/// of the MQI calls").
+/// The calls of the MQI: those of `cobaltite_graph::mq::CALLS`, with as many parameters
+/// (docs/evidence/cics-mq.md, "IBM MQ: the pages of the MQI calls").
 pub const CALLS: [MqCall; 25] = [
     MqCall { name: "MQBACK", page: "IBM MQ 9.4 q101690_", parameters: 3, refused: None },
     MqCall { name: "MQBEGIN", page: "IBM MQ 9.4 q101700_", parameters: 4, refused: Some(NOT_YET) },
     MqCall { name: "MQBUFMH", page: "IBM MQ 9.4 q101710_", parameters: 9, refused: Some("message handles are not made by the mode \"ibm-mq\"") },
-    MqCall { name: "MQCB", page: "IBM MQ 9.4 q101720_", parameters: 8, refused: Some("a callback calls a program of the run from the C client, which the mode \"ibm-mq\" does not do; the page of MQCB_FUNCTION, q101730_, is not read") },
+    MqCall { name: "MQCB", page: "IBM MQ 9.4 q101720_", parameters: 8, refused: Some("a callback calls a program of the run from the C client, which the mode \"ibm-mq\" does not do (MQCB_FUNCTION, q101730_, only describes the parameters passed to that program)") },
     MqCall { name: "MQCLOSE", page: "IBM MQ 9.4 q101740_", parameters: 5, refused: None },
     MqCall { name: "MQCMIT", page: "IBM MQ 9.4 q101750_", parameters: 3, refused: None },
     MqCall { name: "MQCONN", page: "IBM MQ 9.4 q101760_", parameters: 4, refused: None },
     MqCall { name: "MQCONNX", page: "IBM MQ 9.4 q101770_", parameters: 5, refused: None },
     MqCall { name: "MQCRTMH", page: "IBM MQ 9.4 q101780_", parameters: 5, refused: Some("message handles are not made by the mode \"ibm-mq\"") },
-    MqCall { name: "MQCTL", page: "IBM MQ 9.4 q101790_", parameters: 0, refused: Some("its option structure MQCTLO is not read") },
+    MqCall { name: "MQCTL", page: "IBM MQ 9.4 q101790_", parameters: 5, refused: Some("its option structure MQCTLO is not read") },
     MqCall { name: "MQDISC", page: "IBM MQ 9.4 q101800_", parameters: 3, refused: None },
-    MqCall { name: "MQDLTMH", page: "IBM MQ 9.4 q101810_", parameters: 0, refused: Some("message handles are not made by the mode \"ibm-mq\", and the page declares no HMSG") },
-    MqCall { name: "MQDLTMP", page: "IBM MQ 9.4 q101820_", parameters: 0, refused: Some("message handles are not made by the mode \"ibm-mq\"; its option structure MQDMPO is not read") },
+    MqCall { name: "MQDLTMH", page: "IBM MQ 9.4 q101810_", parameters: 5, refused: Some("message handles are not made by the mode \"ibm-mq\", and the page declares no HMSG") },
+    MqCall { name: "MQDLTMP", page: "IBM MQ 9.4 q101820_", parameters: 6, refused: Some("message handles are not made by the mode \"ibm-mq\"; its option structure MQDMPO is not read") },
     MqCall { name: "MQGET", page: "IBM MQ 9.4 q101830_", parameters: 9, refused: None },
     MqCall { name: "MQINQ", page: "IBM MQ 9.4 q101840_", parameters: 10, refused: None },
-    MqCall { name: "MQINQMP", page: "IBM MQ 9.4 q101850_", parameters: 0, refused: Some("message handles are not made by the mode \"ibm-mq\"; MQIMPO and MQPD are not read") },
+    MqCall { name: "MQINQMP", page: "IBM MQ 9.4 q101850_", parameters: 11, refused: Some("message handles are not made by the mode \"ibm-mq\"; MQIMPO and MQPD are not read") },
     MqCall { name: "MQMHBUF", page: "IBM MQ 9.4 q101860_", parameters: 10, refused: Some("message handles are not made by the mode \"ibm-mq\"") },
     MqCall { name: "MQOPEN", page: "IBM MQ 9.4 q101870_", parameters: 6, refused: None },
     MqCall { name: "MQPUT", page: "IBM MQ 9.4 q101880_", parameters: 8, refused: None },
     MqCall { name: "MQPUT1", page: "IBM MQ 9.4 q101890_", parameters: 8, refused: None },
     MqCall { name: "MQSET", page: "IBM MQ 9.4 q101900_", parameters: 10, refused: None },
-    MqCall { name: "MQSETMP", page: "IBM MQ 9.4 q101910_", parameters: 0, refused: Some("message handles are not made by the mode \"ibm-mq\"; MQSMPO and MQPD are not read") },
-    MqCall { name: "MQSTAT", page: "IBM MQ 9.4 q101920_", parameters: 0, refused: Some("its structure MQSTS is not read") },
+    MqCall { name: "MQSETMP", page: "IBM MQ 9.4 q101910_", parameters: 10, refused: Some("message handles are not made by the mode \"ibm-mq\"; MQSMPO and MQPD are not read") },
+    MqCall { name: "MQSTAT", page: "IBM MQ 9.4 q101920_", parameters: 5, refused: Some("its structure MQSTS is not read") },
     MqCall {
         name: "MQSUB",
         page: "IBM MQ 9.4 q101930_",
         parameters: 6,
         refused: Some("the COBOL declaration of MQSD on IBM MQ 9.4 q100010_ cannot be used: it starts at MQSD-OBJECTSTRING-VSPTR, without StrucId to SubExpiry, and declares ResObjectString as PIC S9(9) BINARY where C has MQCHARV"),
     },
-    MqCall { name: "MQSUBRQ", page: "IBM MQ 9.4 q101940_", parameters: 0, refused: Some("its option structure MQSRO is not read") },
+    MqCall { name: "MQSUBRQ", page: "IBM MQ 9.4 q101940_", parameters: 6, refused: Some("its option structure MQSRO is not read") },
 ];
 
 /// The call of the MQI of this name, if it is one.
