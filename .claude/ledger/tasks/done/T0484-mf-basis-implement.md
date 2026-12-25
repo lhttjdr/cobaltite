@@ -5,16 +5,16 @@ owner: grammar-engineer
 priority: high
 size: L
 estimate_h: 2.5
-actual_min: 42
+actual_min: 52
 progress: 100
 started: 2026-12-25 12:27
-updated: 2026-12-25 13:09
-state: running
+updated: 2026-12-25 13:21
+state: merged
 worktree: ../koopa-rs-t0484-mf-basis
 branch: t0484-mf-basis
 depends: T0483, T0480
 claims: preprocessing (BASIS), tests, docs
-commits: 948d34d19
+commits: 948d34d19, 58f49c003
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ Subtask T04840 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "P
 ## Time
 
 - 2026-12-25 12:27 → 13:09 grammar-engineer (42 min)
+- 2026-12-25 13:12 → 13:22 grammar-engineer (10 min, review fixes)
 
 ## Log
 
@@ -33,6 +34,7 @@ Subtask T04840 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "P
 - 2026-12-25 12:50 grammar-engineer: code: new stage crates/cobaltite-parser/src/preprocessing/basis.rs (BasisEdit replaces the control file by the edited subject before the splitter; BasisFindings pass-through above the stack carries errors/notices, as StackOfSources pops the exhausted edit source); P(BASIS) accepted from outside (options.rs), refused in $SET and with options; copy_include no longer says "not supported" when the mechanism is on. Points: UDI069 (renamed from UDI061: T0496 registers UDI061-068) and USR003-USR010; Unspecified.java regenerated. Cargo.lock: cobaltite-rules added to cobaltite-parser deps by hand (--locked check passes).
 - 2026-12-25 13:01 grammar-engineer: EC2: check --workspace --tests clean; parser basis 12/12, dialects 157/157; rules lib 79/79, unspecified 20/20, manual_pages 3/3; java unspecified 2/2; backend basis 1/1; diagrams 10/10 with COBALTITE_WRITE_OVERVIEW=1, pages unchanged (only LF/CRLF). Golden full, semantics/interp, NIST running. progress 80.
 - 2026-12-25 13:07 grammar-engineer: golden full 3/3 (cobol85 510/510, cobol85_pp 459/459, 0 differ), semantics+interp all result lines ok (0 failed), NIST sample 5/5. Committed 948d34d19. EC2 target/tmp and release removed; ec2.md line removed. progress 100.
+- 2026-12-25 13:22 grammar-engineer: review fixes 58f49c003. (1) The statement columns 1-6/66/72 now come from the splitter's columns, i.e. bytes of the source where MF counts bytes (Shift_JIS DBCS = 2), with the DBCS start column rule of ProgramArea. There is a unit test and a Shift_JIS parser test (DBCS seq number, ABC in cols 73-75 on BASIS and DELETE lines, DBCS VALUE). (2) Apostrophes: the BASIS pages (2.1 HRLHLHCOMP0D, 12.0 vTyNVv4) say only "enclosed in quotation marks". The manual lists quotation mark and apostrophe as two characters (HRLHLHCLANU002), and nonnumeric literals use "quotation marks or apostrophes" (HRLHLHCLANU014F001). So the pages do not take apostrophes, and the refusal is kept; the message and a test cite both pages. (3) Docs: compatibility-notes/diagrams.md describes the mechanism (en/zh/ja); unspecified-behaviour.md counts 286 (UDI 41, USR 10). EC2: check clean, parser basis 13/13, lib basis 3/3, dialects 157/157, rules manual_pages 3, unspecified 20. Golden is not rerun: only the BASIS statement lines changed, and they are read only with P(BASIS).
 
 ## Result
 
@@ -55,6 +57,7 @@ Subtask T04840 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "P
   - The todo item is removed.
 - Diagram specs HRLHLHCOMP01/03/12IMG: the reasons are updated. The overview was regenerated and did not change.
 - Tests: check 0 warnings; parser basis 12/12, dialects 157/157; rules lib 79, unspecified 20, manual_pages 3; java unspecified 2; backend basis 1; diagrams 10; golden full 3/3 (510+459, 0 differ); semantics+interp green; NIST sample 5/5. Not run: the full workspace suite and full NIST (batch).
+- Review fixes in 58f49c003: statement columns are now counted in bytes of the source (there is a Shift_JIS test). The apostrophe refusal is kept, citing HRLHLHCLANU002 and HRLHLHCLANU014F001. The stale lines in diagrams.md and in the count of unspecified-behaviour.md are fixed.
 
 ## Notes for others
 - 2026-12-25 12:09 pm: T0483 done (372893e47, Result has the build plan). PM decisions by the UB policy (2026-12-24), no user question needed: (1) BASIS below level 19 (2.1-4.0, no page names it there) = registered unspecified point, default refuse, unguaranteed = run as at 19+; PREPROCESS(BASIS) required from 5.0 as the pages say. (2) relative file-name literal resolution = registered point, default refuse, unguaranteed = working directory. Other unspecified items in T0483 Result likewise points. Depends on T0480 (claims crates/cobaltite-parser); dispatch after T0480 merges.
@@ -65,3 +68,7 @@ Subtask T04840 of the split in tasks/T0464-mf-grammar-strict-gaps.md (Result, "P
   - Level: the PM note says "level 19 = 5.0", but MICRO_FOCUS_PRODUCTS gives 5.0 = 20. The products of the decision (2.1-4.0 point, 5.0 on required) are implemented, so the cut is MFLEVEL < 20.
 - 2026-12-25 13:08 pm: 948d34d19 verified; review dispatched.
 - 2026-12-25 13:14 pm: review: code passes; 2 stale doc lines + byte columns for Shift_JIS (basis.rs:224/229) + apostrophe check. Sent back.
+- 2026-12-25 13:23 pm: fixes verified 58f49c003, clean tree; re-review sent to a533635a0bc87d860.
+- 2026-12-25 13:24 pm: re-review PASS (a533635a0bc87d860) on 58f49c003; golden rerun not needed (basis.rs only, P(BASIS) external). Non-blocking: Shift_JIS test subtracts usize (72 - SEQ.len() - statement.len()), panics on long temp paths (Windows); blank line after BASIS refused as USR007; CFG/DFD/formatter/LSP with subject-file tokens unchecked. ready-to-merge, batch 259.
+- 2026-12-25 13:43 merge agent: merged in batch 259 (58f49c003), full-merge4 green (259 binaries 3492/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 98, mq 21); conflicts with T0496 resolved, registry 300 (UDI 49, USR 10); main cd52e41c3 pushed.
+- 2026-12-25 13:44 pm: merged in batch 259 (main cd52e41c3), closed.

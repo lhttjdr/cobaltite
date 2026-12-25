@@ -507,3 +507,5 @@ Retro: T0243 is the first big overrun: the code part was sized from the research
 | T0496 | M | 2 | 28 | 0.23 | registry work; NUMPROC pages fetched in round 2 |
 
 Retro: review rounds dominate (T0144: 3 rounds). Untested refusals remain the top review finding; briefs already say it, so the self-check is not being done. Next briefs: ask the author to list every refusal added with the test that reaches it in Result (a table), so the gap is visible before review.
+
+- 2026-12-25 batch 259 (main cd52e41c3, 3492 unit, Oracle 98): T0484 est 2.5 h, actual 52 min, factor 0.35 (2 review rounds; MF level confusion 19/20 corrected by author). T0463 est 3 h, actual 103 min, factor 0.57 (3 review rounds: literals, key contract, date not hashed). Retro: both had review returns for docs/edge cases the brief's checklist covers; cache-key correctness (AI loop) needs an explicit line in briefs that touch index_cache.
