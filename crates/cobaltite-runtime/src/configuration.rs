@@ -5,7 +5,8 @@
 //! The file is the one which COBCONFIG names; without COBCONFIG, `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf,
 //! Server Express 4.0 SP2) and `$COBDIR\cobopt.cfg` on Windows (3.5.3 of fhname, Net Express 3.1), as the pages of
 //! 11.0 name no other. One which is not there is no error (HRRTRHRTCF01; 14.2 of cyconf). COBOL 3.2 has
-//! `$COBDIR/cobconfig` instead (see [`Edition`]); 2.1 to 5.0 name it by COBCONFIG_ on Windows.
+//! `$COBDIR/cobconfig` instead (see [`Edition`]), and its own 14 tunables (see [`COBOL_32`]); 2.1 to 5.0 name it by
+//! COBCONFIG_ on Windows.
 //!
 //! Of the 53 tuners of 11.0 (ランタイム チューナーのリスト, HRRTRHRTCF02), those which tell what the run gives are
 //! done: `cobconfig_error_report`, `environment_mapper`, the date and the time (`current_year` to `current_second`,
@@ -190,6 +191,9 @@ enum Taken {
     /// Only its default: another value changes what the run gives in a way which its page leaves open, or which is
     /// not done; why.
     Default(Default_, &'static str),
+    /// Only its default: another value changes what the run gives in a way which its page leaves open, which is the
+    /// point URR044 of behaviour no manual settles (docs/unspecified-behaviour.md); why. Only COBOL 3.2 has such.
+    Unsettled(Default_, &'static str),
 }
 
 /// Each tuner of 11.0 which is not done, its page, and what is done with it. Decided on 2026-12-19 by its page in
@@ -243,6 +247,73 @@ const OTHERS: &[(&str, &str, Taken)] = &[
     // "プログラムの動作については、論理キャンセルでも物理キャンセルでも変わりはありません".
     ("subsystem_cancel_mode", "GUID-F8CFC95F", Taken::Any(Value::Number(0, 2))),
 ];
+
+/// The page of the run-time tunables of COBOL 3.2: "Run-time Tunables" in ch 26, Run-time Configuration, p. 19 of the
+/// Micro Focus COBOL System Reference Vol 2 (HP B2433-90046, Issue 2 April 1994).
+pub const PAGE_32: &str = "ch 26, p. 19 of the System Reference Vol 2 of COBOL 3.2, B2433-90046: BB243390046.15153/19";
+
+/// The 14 run-time tunables of COBOL 3.2, all on [`PAGE_32`], each with what is done with it: none for those which are
+/// done as the tuners of 11.0 of the same name, whose pages tell the same (`cobconfig_error_report`,
+/// `command_line_accept`). A name which is not here is no tunable of 3.2 (URR043, see [`parse`]). Decided on
+/// 2026-12-25 by that page; `isam_block_size` also by p. 54 of the same book.
+const COBOL_32: &[(&str, Option<Taken>)] = &[
+    ("cobconfig_error_report", None),
+    ("command_line_accept", None),
+    // "If TRUE, enables you to call a program and pass the command line to the main program as a paramter to be
+    // accessed via the Linkage Section"; default TRUE.
+    ("command_line_linkage", Some(Taken::Unsettled(Default_::Boolean(true), "the page tells only what TRUE does, which passes the command line to the Linkage Section of the main program, not what that program gets with FALSE"))),
+    ("dynamic_dictionary_limit", Some(Taken::Any(Value::Number(0, i64::MAX)))),
+    // "As far as your program is concerned, the behavior of logical and real CANCELs is identical."
+    ("dynamic_memory_limit", Some(Taken::Any(Value::Number(0, i64::MAX)))),
+    // The size of the nodes of indexed files which are created (also p. 54, BB243390046.15153/54): what is on the
+    // disk, where the indexed files here have a format of their own (`crate::handler`), not the records.
+    ("isam_block_size", Some(Taken::Any(Value::Choice(&[512, 1024, 2048, 4096])))),
+    ("isam_open_key_check", Some(Taken::Unsettled(Default_::Boolean(false), "the page tells that the keys of the program are then checked against those of the file when it is opened, not what OPEN gives when they differ"))),
+    // 0 as V1.3.0 and before, 1 as DOS and OS/2, 2 "interlanguage locking": how the locks are put in the files, for
+    // other processes.
+    ("lock_mode", Some(Taken::Any(Value::Number(0, 2)))),
+    ("long_filenames", Some(Taken::Unsettled(Default_::Boolean(true), "the page tells only that names of more than 14 characters are then not allowed, not what is done with one"))),
+    ("noretry_on_decl", Some(Taken::Default(Default_::Boolean(false), "TRUE stops the retrying of locked records for files with declaratives in programs compiled with RETRYLOCK, and retrying locked records is not done here"))),
+    // Each of the three orders first looks for a program which is linked with the run-time system, which the programs
+    // of a run here are, and they differ only in the folders searched then, of which the run here searches none.
+    ("program_search_order", Some(Taken::Any(Value::Choice(&[1, 2, 3])))),
+    ("same_proc_excl_detection", Some(Taken::Unsettled(Default_::Boolean(false), "the page tells that a file error is then generated when a file opened exclusively is opened again in the run unit, not which status the OPEN gives"))),
+    ("shared_memory_segment_size", Some(Taken::Any(Value::Number(8192, i64::MAX)))),
+    ("skip_on_lock", Some(Taken::Default(Default_::Boolean(false), "TRUE changes what READ NEXT and READ PREVIOUS read after a READ WITH LOCK of a locked record in a program compiled with NODETECTLOCK, which is not done here"))),
+];
+
+/// The tuners of `edition`, COBOL 3.2 or another but level 10, which [`parse`] reads by both: the page of `name` and
+/// what is done with it, none if it is done; none at all if it is no tuner there.
+fn tuner_of(edition: Edition, name: &str) -> Option<(&'static str, Option<Taken>)> {
+    match edition {
+        Edition::Cobol32 => COBOL_32.iter().find(|(n, _)| *n == name).map(|(_, taken)| (PAGE_32, *taken)),
+        _ => DONE
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, page)| (*page, None))
+            .or_else(|| OTHERS.iter().find(|(n, _, _)| *n == name).map(|(_, page, taken)| (*page, Some(*taken)))),
+    }
+}
+
+/// The names of the tuners of `edition`, as [`tuner_of`] has them.
+fn tuner_names(edition: Edition) -> Vec<&'static str> {
+    match edition {
+        Edition::Cobol32 => COBOL_32.iter().map(|(n, _)| *n).collect(),
+        _ => DONE.iter().map(|(n, _)| *n).chain(OTHERS.iter().map(|(n, _, _)| *n)).collect(),
+    }
+}
+
+/// The refusal of a line at a point of behaviour no manual settles: the text of the place, `place`, with what the
+/// registry adds. Neither point of the configuration file records a value which a level could take
+/// (`unspecified/run.toml`), so each is refused at every level; a value recorded later is refused here too, with its
+/// code, until the configuration takes it.
+fn unsettled(decision: cobaltite_rules::unspecified::Decision<'_>, place: String) -> String {
+    use cobaltite_rules::unspecified::Decision;
+    match decision {
+        Decision::Refuse(r) => r.with(&place),
+        Decision::Accept { value, notice } => format!("{place} ({}: {} takes {value}, which the run-time configuration of Cobaltite does not execute)", notice.code, notice.level),
+    }
+}
 
 /// Whether `n` is a combination of the flags of `memory_strategy` which its page allows: byte check, free memory
 /// check, reuse and validation freely, compatibility only with validation (HRRTRHRTCF0O).
@@ -454,17 +525,68 @@ pub fn file(
 /// HRERRHRERR1T), unless `cobconfig_error_report` was set to FALSE before it, when it is left out (HRRTRHRTCF04: "エラ
 /// ーは報告しません"). A name which is no tuner is not told of either ("変数名が不明、または変数のつづりに誤りがある場合、
 /// その実行時調整可能変数の名前は報告されません", cobconfig_error_report in 14.4 of cyconf).
-pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Configuration, String> {
+///
+/// COBOL 3.2 (`edition`) has its own 14 tunables ([`COBOL_32`]). Its page tells that "Any errors detected will be
+/// reported and the RTS will terminate", with no number of the error, and nothing of a name which is no tunable of it:
+/// such a line is the point URR043 of behaviour no manual settles, which `policy`, that of the first program of the
+/// run, decides. Level 10 alone, 3.2 or Object COBOL 4.1, takes a line only where both read it alike.
+pub fn parse(text: &str, path: &Path, windows: Option<bool>, edition: Edition, policy: &cobaltite_rules::unspecified::Policy) -> Result<Configuration, String> {
     let mut c = Configuration::default();
     let mut warp = Warp::default();
     let mut reports = true;
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
+    for raw in text.split_inclusive('\n') {
+        let line = raw.trim();
+        if line.is_empty() {
             continue;
         }
-        let wrong = |why: String| format!("error 079 (COBRT079, HRERRHRERR1T): the line {line:?} of {} {why} (HRRTRHRTCF01S001)", path.display());
-        match parse_line(line, windows, &mut c, &mut warp, &mut reports) {
+        if line.starts_with('#') {
+            // "The maximum number of characters permitted in a comment line is 80, including any new-line or carriage
+            // return characters that may be placed at the end of the line by some editors" (PAGE_32), which does not
+            // tell what a longer one does. Later pages tell no such limit.
+            let long = raw.trim_start().chars().count() > 80;
+            let why = match edition {
+                Edition::Cobol32 if long => unsettled(
+                    cobaltite_rules::unspecified::registry().decide("URR043", policy),
+                    format!(
+                        "which is a comment of more than 80 characters with its line end, which COBOL 3.2 does not permit, \
+                         and its page does not tell what is done with it ({PAGE_32})"
+                    ),
+                ),
+                Edition::Level10 if long => format!(
+                    "which is a comment of more than 80 characters with its line end, which COBOL 3.2 does not permit \
+                     ({PAGE_32}), and Object COBOL 4.1 does (level 10 is 3.2 or Object COBOL 4.1: name the product, as \
+                     MF:3.2 or MF:OC4.1)"
+                ),
+                _ => continue,
+            };
+            return Err(format!("not supported: the line {line:?} of {}, {why}", path.display()));
+        }
+        let wrong = |why: String| match edition {
+            Edition::Cobol32 | Edition::Level10 => {
+                format!("the line {line:?} of {} {why}, which is an error, which ends the run-time system ({PAGE_32})", path.display())
+            }
+            Edition::Later | Edition::Underscored => {
+                format!("error 079 (COBRT079, HRERRHRERR1T): the line {line:?} of {} {why} (HRRTRHRTCF01S001)", path.display())
+            }
+        };
+        let read = match edition {
+            Edition::Level10 => {
+                let (mut c32, mut warp32, mut reports32) = (c.clone(), warp, reports);
+                let of_32 = parse_line(line, windows, Edition::Cobol32, policy, &mut c32, &mut warp32, &mut reports32);
+                let of_41 = parse_line(line, windows, Edition::Later, policy, &mut c, &mut warp, &mut reports);
+                match (of_32, of_41) {
+                    (Ok(()), Ok(())) if (&c32, warp32, reports32) == (&c, warp, reports) => Ok(()),
+                    (Err(Line::Wrong(_)), Err(Line::Wrong(why))) => Err(Line::Wrong(why)),
+                    (Err(Line::Refused(_)), Err(Line::Refused(why))) => Err(Line::Refused(why)),
+                    _ => Err(Line::Refused(format!(
+                        "which COBOL 3.2 ({PAGE_32}) and Object COBOL 4.1 (HRRTRHRTCF02) do not read alike (level 10 is 3.2 or \
+                         Object COBOL 4.1: name the product, as MF:3.2 or MF:OC4.1)"
+                    ))),
+                }
+            }
+            _ => parse_line(line, windows, edition, policy, &mut c, &mut warp, &mut reports),
+        };
+        match read {
             Ok(()) => {}
             Err(Line::Wrong(why)) if reports => return Err(wrong(why)),
             Err(Line::Wrong(_)) => {}
@@ -482,9 +604,26 @@ enum Line {
     Refused(String),
 }
 
-fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &mut Warp, reports: &mut bool) -> Result<(), Line> {
+/// A line of the file, by the tuners of `edition`, which is not level 10 (see [`parse`]).
+fn parse_line(
+    line: &str,
+    windows: Option<bool>,
+    edition: Edition,
+    policy: &cobaltite_rules::unspecified::Policy,
+    c: &mut Configuration,
+    warp: &mut Warp,
+    reports: &mut bool,
+) -> Result<(), Line> {
     let wrong = |why: &str| Err(Line::Wrong(why.into()));
+    let cobol_32 = edition == Edition::Cobol32;
     if line.chars().count() > 80 {
+        // COBOL 3.2 tells the 80 characters only of comments (PAGE_32).
+        if cobol_32 {
+            return Err(Line::Refused(unsettled(
+                cobaltite_rules::unspecified::registry().decide("URR043", policy),
+                format!("which has more than 80 characters, and the page of COBOL 3.2 tells a length only of comments ({PAGE_32})"),
+            )));
+        }
         return wrong("is longer than 80 characters");
     }
     let (word, rest) = line.split_once(char::is_whitespace).map_or((line, ""), |(w, r)| (w, r.trim()));
@@ -497,6 +636,10 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
                     c.environment.push((name.to_string(), value.trim().to_string()));
                     Ok(())
                 }
+                Some(true) if cobol_32 => Err(Line::Refused(format!(
+                    "which sets an environment variable, and the System Reference of COBOL 3.2 here ({PAGE_32}) is that of \
+                     UNIX: no page tells what DOS, Windows or OS/2 do with it"
+                ))),
                 Some(true) => Err(Line::Refused(
                     "which sets an environment variable: the configuration file sets them only on UNIX (HRRTRHRTCF01)".into(),
                 )),
@@ -515,6 +658,8 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
     // (HRRTRHRTCF1L).
     let argument = |of: &str| name.strip_prefix(of).and_then(|a| a.strip_prefix('(')).and_then(|a| a.strip_suffix(')')).map(|a| number(a.trim()));
     let tuner = match (argument("signal_regime"), argument("mfpm_logging")) {
+        // Neither is a tunable of COBOL 3.2.
+        _ if cobol_32 => name,
         (Some(Some(sig)), _) if sig >= 1 => "signal_regime",
         (_, Some(Some(0..=2))) => "mfpm_logging",
         (Some(_), _) | (_, Some(_)) => return wrong(&format!("gives {name}, whose number in parentheses its page does not allow (HRRTRHRTCF0J, HRRTRHRTCF1L)")),
@@ -523,13 +668,31 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
         _ if name == "mfpm_logging" => return wrong("gives mfpm_logging without its option in parentheses (HRRTRHRTCF1L)"),
         _ => name,
     };
-    let all = || DONE.iter().copied().chain(OTHERS.iter().map(|(n, p, _)| (*n, *p)));
-    let Some((_, page)) = all().find(|(n, _)| *n == tuner) else {
-        if all().any(|(n, _)| n.eq_ignore_ascii_case(tuner)) {
+    let Some((page, taken)) = tuner_of(edition, tuner) else {
+        if tuner_names(edition).iter().any(|n| n.eq_ignore_ascii_case(tuner)) {
             return Err(Line::Refused(format!("which names the tuner {tuner} in other letters, and no page tells whether the case counts")));
+        }
+        // The page of 3.2 lists its tunables, and does not tell what a line with another name does: whether it is an
+        // error, which ends the run-time system, or is left out, as later run-time systems do (14.4 of cyconf).
+        if cobol_32 {
+            return Err(Line::Refused(unsettled(
+                cobaltite_rules::unspecified::registry().decide("URR043", policy),
+                format!(
+                    "which names {tuner}, which is no run-time tunable of COBOL 3.2, and its page does not tell whether such \
+                     a line is an error ({PAGE_32})"
+                ),
+            )));
         }
         return Ok(());
     };
+    // "integer" is all that the page of 3.2 tells of numbers; 14.3 of cyconf, which makes a leading 0 octal and 0x
+    // hexadecimal, is of Server Express 4.0 SP2.
+    if cobol_32 && value.len() > 1 && value.starts_with('0') && value.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return Err(Line::Refused(unsettled(
+            cobaltite_rules::unspecified::registry().decide("URR043", policy),
+            format!("which gives {tuner} a number which begins with 0, and the page of COBOL 3.2 does not tell whether it is octal or hexadecimal then ({PAGE_32})"),
+        )));
+    }
     let flag = |value: &str| boolean(value).ok_or_else(|| Line::Wrong(format!("gives {tuner} neither TRUE nor FALSE ({page})")));
     let within = |low: i64, high: i64| match number(value) {
         Some(n) if (low..=high).contains(&n) => Ok(n),
@@ -582,7 +745,7 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
             }
         }
         _ => {
-            let Some(&(_, _, taken)) = OTHERS.iter().find(|(n, _, _)| *n == tuner) else { unreachable!("{tuner} is a tuner") };
+            let Some(taken) = taken else { unreachable!("{tuner} is done above") };
             // A value of the kind which the page gives: its number, if it is one.
             let checked = |kind: Value| -> Result<Option<i64>, Line> {
                 match kind {
@@ -616,6 +779,19 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
                     // "パラメーター 129、130、および 131 は、Windows プラットフォームにのみ適用されます" (HRRTRHRTCF0M).
                     if tuner == "core_on_error" && n.is_some_and(|n| n > 128) && windows != Some(true) {
                         return Err(Line::Refused(format!("which sets {tuner} to {value}, which is only for Windows ({page})")));
+                    }
+                }
+                // Of COBOL 3.2 only, whose defaults are the same on every platform.
+                Taken::Unsettled(default, why) => {
+                    let is_default = match default {
+                        Default_::Boolean(d) => flag(value)? == d,
+                        Default_::BooleanOn(..) | Default_::None => unreachable!("no tunable of COBOL 3.2 has such a default"),
+                    };
+                    if !is_default {
+                        return Err(Line::Refused(unsettled(
+                            cobaltite_rules::unspecified::registry().decide("URR044", policy),
+                            format!("which sets the run-time tunable {tuner} to {value}: {why} ({page})"),
+                        )));
                     }
                 }
                 Taken::Default(default, why) => {
@@ -673,6 +849,7 @@ pub fn load(
     windows: Option<bool>,
     edition: Edition,
     native: NativeFloats,
+    policy: &cobaltite_rules::unspecified::Policy,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&Path) -> std::io::Result<String>,
     now: Now,
@@ -682,7 +859,7 @@ pub fn load(
         floating_point(&c, native, found)?;
         return Ok(c);
     };
-    let mut c = parse(&text, &path, windows)?;
+    let mut c = parse(&text, &path, windows, edition, policy)?;
     c.warp = c.warp.started(now)?;
     // Those which `setenv` gives another value than the environment had (see `Configuration::overridden`).
     c.overridden = c.environment.iter().filter(|(n, v)| found(n).is_some_and(|e| e != std::ffi::OsStr::new(v))).map(|(n, _)| n.clone()).collect();
@@ -737,12 +914,12 @@ static STARTED: OnceLock<Configuration> = OnceLock::new();
 /// handler configuration file ([`crate::handler::start`]). A
 /// configuration which is wrong, or not supported, stops the run before its first statement. `native` tells which
 /// programs of the run were compiled with NATIVE-FLOATING-POINT, `edition` which run-time system reads the file.
-pub fn start(windows: Option<bool>, edition: Edition, native: NativeFloats) -> Result<(), String> {
+pub fn start(windows: Option<bool>, edition: Edition, native: NativeFloats, policy: &cobaltite_rules::unspecified::Policy) -> Result<(), String> {
     if STARTED.get().is_some() {
         return Ok(());
     }
     let found = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
-    let c = load(windows, edition, native, &found, &|p| std::fs::read_to_string(p), crate::functions::computer_now())?;
+    let c = load(windows, edition, native, policy, &found, &|p| std::fs::read_to_string(p), crate::functions::computer_now())?;
     for (name, value) in &c.environment {
         // SAFETY: the run has not started, so nothing else of it reads the environment yet.
         unsafe { std::env::set_var(name, value) };
@@ -844,6 +1021,103 @@ pub fn warp() -> Option<Warp> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cobaltite_rules::unspecified::{Level, Policy};
+
+    /// [`super::parse`] by the tuners of 11.0, under the default policy.
+    fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Configuration, String> {
+        super::parse(text, path, windows, Edition::Later, &Policy::default())
+    }
+
+    /// [`super::load`] under the default policy.
+    fn load(
+        windows: Option<bool>,
+        edition: Edition,
+        native: NativeFloats,
+        found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+        read: &dyn Fn(&Path) -> std::io::Result<String>,
+        now: Now,
+    ) -> Result<Configuration, String> {
+        super::load(windows, edition, native, &Policy::default(), found, read, now)
+    }
+
+    /// The 14 run-time tunables of COBOL 3.2 ("Run-time Tunables" in ch 26, p. 19 of the System Reference Vol 2,
+    /// B2433-90046: BB243390046.15153/19), and not the 53 tuners of 11.0: each with its values, the names which are
+    /// no tunable of 3.2 (URR043), and the values which the page leaves open (URR044), at the default level and at a
+    /// level which would take a value, which neither point has. Level 10 alone, 3.2 or Object COBOL 4.1, takes a line
+    /// only where both read it alike.
+    #[test]
+    fn tunables_of_cobol_3_2_bb243390046_15153_19() {
+        let p = Path::new("cobconfig");
+        let unix = Some(false);
+        let of = |text: &str, edition, policy: &Policy| super::parse(text, p, unix, edition, policy);
+        let read = |text: &str| of(text, Edition::Cobol32, &Policy::default());
+        let refused = |text: &str, edition| match of(text, edition, &Policy::default()) {
+            Err(r) if r.starts_with("not supported") => r,
+            other => panic!("{text}: {other:?}"),
+        };
+        // Any value which the page allows: they change the memory, the disk or other processes (isam_block_size also
+        // p. 54, BB243390046.15153/54), or the folders searched for programs, of which a run here searches none.
+        for text in [
+            "set dynamic_dictionary_limit=1000000", "set dynamic_memory_limit=0", "set isam_block_size=512", "set isam_block_size=4096",
+            "set lock_mode=0", "set lock_mode=2", "set program_search_order=1", "set program_search_order=3",
+            "set shared_memory_segment_size=8192",
+            // The defaults of the others.
+            "set command_line_linkage=TRUE", "set isam_open_key_check=FALSE", "set long_filenames=TRUE", "set noretry_on_decl=FALSE",
+            "set same_proc_excl_detection=FALSE", "set skip_on_lock=FALSE", "set cobconfig_error_report=TRUE",
+            // A comment of 80 characters with its line end.
+            format!("#{}\nset lock_mode=1", "c".repeat(78)).as_str(),
+        ] {
+            assert!(read(text).is_ok(), "{text}: {:?}", read(text));
+        }
+        assert!(read("set command_line_accept=TRUE").is_ok_and(|c| c.command_line_accept));
+        assert!(read("setenv dd_X /x").is_ok_and(|c| c.environment == [("dd_X".to_string(), "/x".to_string())]));
+        // What the syntax of a tunable does not allow is an error, with no number, which ends the run.
+        for text in ["set lock_mode=3", "set isam_block_size=2000", "set program_search_order=0", "set shared_memory_segment_size=8191", "set long_filenames=yes", "set x"] {
+            let wrong = read(text).unwrap_err();
+            assert!(wrong.contains("which ends the run-time system (ch 26, p. 19") && !wrong.contains("COBRT079"), "{wrong}");
+        }
+        // cobconfig_error_report FALSE leaves them out.
+        assert!(read("set cobconfig_error_report=FALSE\nset lock_mode=3").is_ok());
+        // Not done here: told by the page, but not what the run does.
+        assert!(refused("set noretry_on_decl=TRUE", Edition::Cobol32).contains("retrying locked records is not done here"));
+        assert!(refused("set skip_on_lock=TRUE", Edition::Cobol32).contains("NODETECTLOCK"));
+        assert!(matches!(super::parse("setenv dd_X /x", p, Some(true), Edition::Cobol32, &Policy::default()), Err(r) if r.contains("that of UNIX")));
+        // URR043: tuners of 11.0, which 3.2 does not have, other names, a line of more than 80 characters, a comment of
+        // more than 80 with its line end, a number with a leading 0.
+        for text in [
+            "set environment_mapper=FALSE", "set current_year=2000", "set filename_quote_char='|'", "set device_name_detection=TRUE",
+            "set mainframe_floating_point=FALSE", "set signal_regime(15)=0", "set mfpm_logging(2)=TRUE", "set core_on_error=0",
+            "set no_such_tunable=1", format!("set lock_mode=1 {}", "#".repeat(80)).as_str(), format!("#{}", "c".repeat(80)).as_str(),
+            "set lock_mode=01", "set dynamic_memory_limit=0x10",
+        ] {
+            let r = refused(text, Edition::Cobol32);
+            assert!(r.contains("URR043") && r.contains("BB243390046.15153/19"), "{text}: {r}");
+            for level in [Level::Measured, Level::Unguaranteed] {
+                let r = of(text, Edition::Cobol32, &Policy::all(level)).unwrap_err();
+                assert!(r.starts_with("not supported") && r.contains("URR043") && r.contains("no level accepts it"), "{text} {level:?}: {r}");
+            }
+        }
+        // A tunable of 3.2 in other letters.
+        assert!(refused("set Lock_Mode=1", Edition::Cobol32).contains("in other letters"));
+        // URR044: a value whose effect the page does not tell.
+        for text in ["set command_line_linkage=FALSE", "set isam_open_key_check=TRUE", "set long_filenames=FALSE", "set same_proc_excl_detection=TRUE"] {
+            let r = refused(text, Edition::Cobol32);
+            assert!(r.contains("URR044") && r.contains("BB243390046.15153/19"), "{text}: {r}");
+            let r = of(text, Edition::Cobol32, &Policy::all(Level::Unguaranteed)).unwrap_err();
+            assert!(r.contains("URR044") && r.contains("no level accepts it"), "{text}: {r}");
+        }
+        // Level 10: what both read alike is taken; what one of them reads otherwise is refused, asking for the product.
+        assert!(of("set lock_mode=2\nset shared_memory_segment_size=9000", Edition::Level10, &Policy::default()).is_ok());
+        // Neither changes what the run gives: a tunable of 3.2 for the disk, which 4.1 does not have, and leaves out.
+        assert!(of("set isam_block_size=512", Edition::Level10, &Policy::default()).is_ok());
+        assert!(of("set command_line_accept=TRUE", Edition::Level10, &Policy::default()).is_ok_and(|c| c.command_line_accept));
+        for text in ["set lock_mode=3", "set current_year=2000", "set noretry_on_decl=TRUE", "set no_such_tunable=1", "set lock_mode=010", format!("#{}", "c".repeat(80)).as_str()] {
+            assert!(refused(text, Edition::Level10).contains("name the product, as MF:3.2 or MF:OC4.1"), "{text}");
+        }
+        // Both refuse, or both find it wrong.
+        assert!(refused("set screen_cols=80", Edition::Level10).contains("screen_cols to other than its default"));
+        assert!(of("set lock_mode=9", Edition::Level10, &Policy::default()).unwrap_err().contains("ends the run-time system"));
+    }
 
     fn at(year: i32, month: u32, day: u32, hour: u32, minute: u32, second: u32) -> Now {
         Now { year, month, day, hour, minute, second, hundredths: 42, offset_minutes: 0 }

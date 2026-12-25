@@ -386,6 +386,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
 | `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
 | `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
+| `URR043` | `unspecified.run.cobconfig-line-mf32` | unknown | MF | refuse |
+| `URR044` | `unspecified.run.cobconfig-value-mf32` | unknown | MF | refuse |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -552,6 +554,10 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `URR014`, `URR015`, `URR020`: the three run-time rules which `MF-run.toml` leaves without a value, as no manual checked tells them (HRLHLHPDFC0C, HRLHLHRWRI1C, HRLHLHCLANU020). `unguaranteed` takes the value of `IBM-run.toml` or `GC-run.toml` named in the registry.
 - `URR040`: `run.accept` of cobc 3.2 with `-std=acu` and `-std=rm`, which the probe could not measure. `unguaranteed` takes what `-std=default` does; measuring it with `cobc` makes it a rule.
 - `URR041`, `URR042`: `run.arithmetic` and `run.program-names` of RM/COBOL, which its manuals leave open (LRM p. 201, UG p. 448; UG p. 240). No choice is recorded, so no level accepts them.
+- `URR043`, `URR044` (ledger T0503): the run-time configuration file of COBOL 3.2 (`MF:3.2`), whose 14 tunables are on p. 19 of ch 26 of its System Reference Vol 2 (B2433-90046). Neither records a choice, so no level accepts them; the run is refused when it starts, before anything runs.
+  - `URR043`: a line which that page does not tell how to read: a name which is no tunable of 3.2 (the tuners of later levels among them), a line other than a comment of more than 80 characters, a comment of more than 80 characters with its line end, a number which begins with 0.
+  - `URR044`: `command_line_linkage=FALSE`, `isam_open_key_check=TRUE`, `long_filenames=FALSE` and `same_proc_excl_detection=TRUE`, whose effect the page does not tell.
+  - Tests: `tunables_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-runtime` and `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` of `cobaltite-interp`.
 - `USC003` to `USC046`: the screen of Micro Focus, 30 points (ledger T0365; `USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
 - The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 on 2026-12-24 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).

@@ -630,7 +630,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 
 - 各行按 HRRTRHRTCF01S001：`set tuner=value`、`setenv name value`、`#` 注释和空行，每行最多 80 个字符；以 0 开头的数是八进制，以 `0x` 开头的是十六进制（cyconf 的 14.3）。
 - 错误的行，或者超出调节项范围的值，会像 COBRT079 那样使运行停止（HRERRHRERR1T），除非之前已将 `cobconfig_error_report` 设为 FALSE，此时跳过该行（HRRTRHRTCF04）。
-- 不是调节项的名字不报告（cyconf 的 14.4）；大小写不同的调节项会被拒绝，因为没有页面说明大小写是否有区别。
+- 不是调节项的名字不报告（cyconf 的 14.4），COBOL 3.2 除外（见下）；大小写不同的调节项会被拒绝，因为没有页面说明大小写是否有区别。
 - `setenv` 在 UNIX 上为本次运行设置变量，优先于环境（HRRTRHRTCF01）；在 Windows 上以及平台未知时会被拒绝。
 
 HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按其页面实现：
@@ -686,6 +686,30 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `strict_file_locking` | GUID-0DC41FD2 | FALSE 恢复的旧锁和共享方式没有说明 |
 
 该配置用于原生 COBOL；JVM COBOL 读取 COBCONFIGJVM，这是一个 Java 属性文件，没有页面列出其键（HRRTRHRTCF01），因此设置了 COBCONFIGJVM 时 Java 拒绝运行。`cobaltite-runtime` 的测试 `tuners_of_the_configuration_file`、`where_the_file_is` 和 `date_and_time_of_the_configuration` 、`cobaltite-interp` 的 `run_time_configuration` 以及 `cobaltite-java` 的 `configuration_of_jvm_cobol` 固定了这些行为；原生代码与解释器相同。
+
+<a id="tunables-of-cobol-3-2"></a>
+
+### COBOL 3.2 的可调参数
+
+COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上面的 53 个调节项：见其 System Reference Vol 2（B2433-90046）第 26 章 p. 19 的 "Run-time Tunables"。不在其中的名称（包括后来级别的调节项）在运行开始时即被拒绝。
+
+- 与后来级别相同、其页面说法一致而实现的：`cobconfig_error_report`（FALSE 时略去其后的错误行）和 `command_line_accept`（第一个 ACCEPT 取命令行）。
+- 接受页面允许的任何值，因为不改变运行结果：
+
+| 可调参数 | 原因 |
+| --- | --- |
+| `dynamic_dictionary_limit`、`dynamic_memory_limit`、`shared_memory_segment_size`（8192 起） | 内存；"the behavior of logical and real CANCELs is identical" |
+| `isam_block_size`（512、1024、2048、4096） | 磁盘上索引文件的节点（另见 p. 54），而这里的索引文件有自己的格式 |
+| `lock_mode`（0 到 2） | 为其他进程在文件中加锁的方式 |
+| `program_search_order`（1 到 3） | 每种顺序都先找与运行时系统链接的程序，这里一次运行的程序就是这样；它们只在之后搜索的文件夹上不同，而这里的运行不搜索任何文件夹 |
+
+- 只接受默认值，其他值作为这里未实现而拒绝：`noretry_on_decl`（RETRYLOCK 的锁定记录重试）和 `skip_on_lock`（NODETECTLOCK 下锁定记录之后的 READ NEXT）。
+- 只接受默认值，其他值是点 `URR044`（未规定行为），因为页面没有说明运行结果：`command_line_linkage=FALSE`、`isam_open_key_check=TRUE`、`long_filenames=FALSE`、`same_proc_excl_detection=TRUE`。
+- 点 `URR043`，所有级别都拒绝：不是 3.2 可调参数的名称、注释以外超过 80 个字符的行（页面只对注释说明 80）、连行尾超过 80 个字符的注释（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、以 0 开头的数字（页面只说 "integer"；八进制和十六进制出自 Server Express 4.0 SP2 的 cyconf 14.3）。
+- 可调参数的语法不允许的值会带着该行结束运行，但没有 COBRT079 这个编号，因为页面没有给出（"Any errors detected will be reported and the RTS will terminate"）。
+- Windows 上的 `setenv` 引用该页拒绝，因为这本书是 UNIX 版。
+- 只有级别 10（`MF:10`，即 3.2 或 Object COBOL 4.1）按两者读取每一行，两者读法不同的行被拒绝，并要求指明产品。
+- 测试：`cobaltite-runtime` 的 `tunables_of_cobol_3_2_bb243390046_15153_19` 和 `cobaltite-interp` 的 `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`。
 
 ## Micro Focus 的文件处理器配置
 

@@ -137,38 +137,15 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
 /// $COBDIR/etc/cobconfig; its `setenv` maps a file. One which gives a variable another value than the environment has
 /// is refused, as those values "override values already set in the environment" (BB243390046.15153/19) while the
 /// mapping looks at dd_ environment variables first (BB243390044.15145/51). Level 10 alone, with only the file of 3.2,
-/// is refused, and so is the external file mapper with 3.2. Each case is a run of its own ([`cobconfig_of_cobol_3_2_run`]), as the
-/// file is read once.
+/// is refused. The external file mapper, which the configuration of 3.2 cannot turn on (environment_mapper is no
+/// tunable of 3.2, BB243390046.15153/19), is refused at the OPEN of a program of 3.2 which a program of a later level
+/// calls, whose configuration turned it on. Each case is a run of its own ([`cobconfig_of_cobol_3_2_run`]), as the file
+/// is read once.
 #[test]
 fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
     let dir = folder("cobconfig");
     std::fs::write(dir.join("cobconfig"), format!("setenv dd_C32 {}/in.txt\n", dir.display())).unwrap();
-    let run_with = |syntax: &str, environment: Option<&str>, mapper: bool| {
-        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
-        command
-            .args(["--exact", "cobconfig_of_cobol_3_2_run", "--ignored", "--nocapture", "--test-threads=1"])
-            .current_dir(&dir)
-            .env("COBALTITE_SYNTAX", syntax)
-            .env("COBDIR", &dir)
-            .env_remove("COBCONFIG")
-            .env_remove("dd_C32")
-            .env_remove("DD_C32")
-            .env_remove("COBDATA")
-            .env_remove("MAINFRAME_FLOATING_POINT");
-        if mapper {
-            let file = dir.join("mapper.cfg");
-            std::fs::write(&file, "set environment_mapper=TRUE\n").unwrap();
-            command.env("COBCONFIG", file).env("COBALTITE_PLATFORM", "windows");
-        }
-        if let Some(value) = environment {
-            command.env("dd_C32", value);
-        }
-        let out = command.output().unwrap();
-        let text = String::from_utf8_lossy(&out.stdout).into_owned();
-        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
-        shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr)))
-    };
-    let run = |syntax: &str, environment: Option<&str>| run_with(syntax, environment, false);
+    let run = |syntax: &str, environment: Option<&str>| cobconfig_of_cobol_3_2(&dir, syntax, environment, None, None);
     assert_eq!(run("MF:3.2", None), "00 abc");
     let refused = run("MF:3.2", Some("elsewhere"));
     assert!(refused.starts_with("not supported: the file C32, as dd_C32 is set in the environment") && refused.contains("override values already set"), "{refused}");
@@ -176,15 +153,104 @@ fn cobconfig_of_cobol_3_2_bb243390046_15153_19() {
     assert_eq!(run("MF:3.2", Some(&format!("{}/in.txt", dir.display()))), "00 abc");
     let refused = run("MF:10", None);
     assert!(refused.contains("name the product, as MF:3.2 or MF:OC4.1"), "{refused}");
-    // The external file mapper, which the configuration of Windows can turn on (HRRTRHRTCF06), and no page of 3.2
-    // tells of: refused at the OPEN.
-    let refused = run_with("MF:3.2", None, true);
-    assert!(refused.starts_with("not supported: the file C32, as the run-time configuration file turns on the external file mapper"), "{refused}");
+    // The external file mapper (HRRTRHRTCF06), turned on by the configuration of the first program of the run, of a
+    // later level on Windows, and no page of 3.2 tells of it: refused at the OPEN of the program of 3.2.
+    let mapper = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, Some("set environment_mapper=TRUE\n"), Some("MF"));
+    assert!(mapper.starts_with("called\nnot supported: the file C32, as the run-time configuration file turns on the external file mapper"), "{mapper}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The run of [`cobconfig_of_cobol_3_2_bb243390046_15153_19`], with the syntax of COBALTITE_SYNTAX: between `[[` and
-/// `]]` the status and what is read, or the error which stops it.
+/// The run-time tunables of COBOL 3.2 ("Run-time Tunables", ch 26, p. 19 of the System Reference Vol 2, B2433-90046:
+/// BB243390046.15153/19) when a program of 3.2 runs: those of the page are taken, a name which is no tunable of 3.2,
+/// such as a tuner of later levels, is the point URR043, and a value whose effect the page does not tell is URR044,
+/// each refused when the run starts, before anything is shown, at the default level and at one which would take a
+/// value (neither point has one). Level 10 alone refuses what 3.2 and Object COBOL 4.1 read otherwise.
+#[test]
+fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
+    let dir = folder("tunables");
+    std::fs::write(dir.join("cobconfig"), format!("setenv dd_C32 {}/in.txt\n", dir.display())).unwrap();
+    let run = |syntax: &str, config: &str| cobconfig_of_cobol_3_2(&dir, syntax, None, Some(config), None);
+    let config = |text: &str| format!("setenv dd_C32 {}/in.txt\n{text}", dir.display());
+    assert_eq!(run("MF:3.2", &config("set lock_mode=2\nset isam_block_size=4096\nset program_search_order=2\nset long_filenames=TRUE\n")), "00 abc");
+    // command_line_accept, done as in 11.0: the first ACCEPT would take the command line; this program has none.
+    assert_eq!(run("MF:3.2", &config("set command_line_accept=FALSE\n")), "00 abc");
+    for (text, code) in [
+        ("set environment_mapper=FALSE\n", "URR043"),
+        ("set current_year=2000\n", "URR043"),
+        ("set lock_mode=01\n", "URR043"),
+        ("set long_filenames=FALSE\n", "URR044"),
+        ("set isam_open_key_check=TRUE\n", "URR044"),
+    ] {
+        let refused = run("MF:3.2", &config(text));
+        assert!(refused.starts_with(&format!("not supported: the line {:?}", text.trim_end())) && refused.contains(code), "{text}: {refused}");
+        let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, Some(&config(text)), Some("unguaranteed"));
+        assert!(refused.starts_with("not supported") && refused.contains(code) && refused.contains("no level accepts it"), "{text}: {refused}");
+    }
+    // A comment of more than 80 characters with its line end, and a line of more than 80 which is none (URR043).
+    for text in [format!("#{}\n", "c".repeat(80)), format!("set lock_mode=1 {}\n", " ".repeat(70) + "x")] {
+        let refused = run("MF:3.2", &config(&text));
+        assert!(refused.starts_with("not supported: the line") && refused.contains("URR043") && refused.contains("80 characters"), "{text}: {refused}");
+    }
+    // setenv on Windows, of which the book of 3.2 tells nothing.
+    let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, Some("setenv dd_C32 in.txt\n"), Some("windows"));
+    assert!(refused.starts_with("not supported: the line \"setenv dd_C32 in.txt\"") && refused.contains("that of UNIX"), "{refused}");
+    let refused = run("MF:3.2", &config("set skip_on_lock=TRUE\n"));
+    assert!(refused.starts_with("not supported: the line \"set skip_on_lock=TRUE\"") && refused.contains("not done here"), "{refused}");
+    // A value which the page does not allow is an error, which ends the run, with no number of an error.
+    let wrong = run("MF:3.2", &config("set lock_mode=3\n"));
+    assert!(wrong.starts_with("the line \"set lock_mode=3\"") && wrong.contains("ends the run-time system") && !wrong.contains("COBRT079"), "{wrong}");
+    // Level 10: a tuner of 11.0 which 3.2 does not have.
+    let refused = run("MF:10", &config("set current_year=2000\n"));
+    assert!(refused.starts_with("not supported: the line \"set current_year=2000\"") && refused.contains("name the product, as MF:3.2 or MF:OC4.1"), "{refused}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A run of [`cobconfig_of_cobol_3_2_run`] in `dir`, which is COBDIR, with `syntax`, dd_C32 set to `environment`, and
+/// COBCONFIG naming a file with `config`. `first` is the syntax of a program which calls that of 3.2 first, on Windows,
+/// `windows` for Windows alone, or else a level of `--unspecified` for all points.
+fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Option<&str>, config: Option<&str>, first: Option<&str>) -> String {
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    command
+        .args(["--exact", "cobconfig_of_cobol_3_2_run", "--ignored", "--nocapture", "--test-threads=1"])
+        .current_dir(dir)
+        .env("COBALTITE_SYNTAX", syntax)
+        .env("COBDIR", dir)
+        .env_remove("COBCONFIG")
+        .env_remove("COBALTITE_FIRST")
+        .env_remove("COBALTITE_LEVEL")
+        .env_remove("dd_C32")
+        .env_remove("DD_C32")
+        .env_remove("COBDATA")
+        .env_remove("MAINFRAME_FLOATING_POINT");
+    if let Some(text) = config {
+        let file = dir.join("own.cfg");
+        std::fs::write(&file, text).unwrap();
+        command.env("COBCONFIG", file);
+    }
+    match first {
+        Some("windows") => {
+            command.env("COBALTITE_PLATFORM", "windows");
+        }
+        Some(level @ ("refuse" | "measured" | "unguaranteed")) => {
+            command.env("COBALTITE_LEVEL", level);
+        }
+        Some(syntax) => {
+            command.env("COBALTITE_FIRST", syntax).env("COBALTITE_PLATFORM", "windows");
+        }
+        None => {}
+    }
+    if let Some(value) = environment {
+        command.env("dd_C32", value);
+    }
+    let out = command.output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    let shown = text.split_once("[[").and_then(|(_, rest)| rest.rsplit_once("]]")).map(|(s, _)| s.to_string());
+    shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr)))
+}
+
+/// The run of [`cobconfig_of_cobol_3_2_bb243390046_15153_19`], with the syntax of COBALTITE_SYNTAX, the policy of
+/// COBALTITE_LEVEL, and first a program with the syntax of COBALTITE_FIRST which calls it: between `[[` and `]]` what
+/// is shown, the status and what is read, then the error which stops it.
 #[test]
 #[ignore]
 fn cobconfig_of_cobol_3_2_run() {
@@ -195,10 +261,21 @@ fn cobconfig_of_cobol_3_2_run() {
     let syntax = std::env::var("COBALTITE_SYNTAX").unwrap();
     let mut out = Vec::new();
     let platform = if std::env::var("COBALTITE_PLATFORM").is_ok_and(|p| p == "windows") { Platform::Windows } else { Platform::Unix };
-    let shown = match run(&lowered(source, &syntax, Some(platform)).unwrap(), &mut out, &mut Vec::new()) {
+    let mut programs = Vec::new();
+    if let Ok(first) = std::env::var("COBALTITE_FIRST") {
+        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'called'\n    CALL 'T'\n    STOP RUN.\n";
+        programs.extend(lowered(caller, &first, Some(platform)).unwrap());
+    }
+    programs.extend(lowered(source, &syntax, Some(platform)).unwrap());
+    if let Ok(level) = std::env::var("COBALTITE_LEVEL") {
+        for p in &mut programs {
+            p.unspecified = cobaltite_rules::unspecified::Policy::all(cobaltite_rules::unspecified::Level::of(&level).unwrap());
+        }
+    }
+    let shown = match run(&programs, &mut out, &mut Vec::new()) {
         Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
-        Err(Failure::Program { text, .. }) => text,
-        Err(e) => e.to_string(),
+        Err(Failure::Program { text, .. }) => format!("{}{text}", String::from_utf8_lossy(&out)),
+        Err(e) => format!("{}{e}", String::from_utf8_lossy(&out)),
     };
     println!("[[{shown}]]");
 }

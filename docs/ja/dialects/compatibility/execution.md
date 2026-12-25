@@ -630,7 +630,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 
 - 各行は HRRTRHRTCF01S001 のとおりです：`set tuner=value`、`setenv name value`、`#` のコメントと空行で、1 行は 80 文字までです。0 で始まる数は 8 進数、`0x` で始まる数は 16 進数です（cyconf の 14.3）。
 - 誤った行や、チューナーの範囲外の値は、COBRT079 と同じく実行を止めます（HRERRHRERR1T）。ただし、それより前に `cobconfig_error_report` を FALSE にしていれば、その行は飛ばします（HRRTRHRTCF04）。
-- チューナーでない名前は報告しません（cyconf の 14.4）。大文字小文字の異なるチューナーは、大文字小文字を区別するかをどのページも述べていないので拒否します。
+- チューナーでない名前は報告しません（cyconf の 14.4。COBOL 3.2 は除く、下記）。大文字小文字の異なるチューナーは、大文字小文字を区別するかをどのページも述べていないので拒否します。
 - `setenv` は UNIX で、環境より優先して、その実行の変数を設定します（HRRTRHRTCF01）。Windows とプラットフォームがわからないときは拒否します。
 
 HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の結果を変え、そのページのとおりに実装しています：
@@ -686,6 +686,30 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない |
 
 この構成はネイティブ COBOL のものです。JVM COBOL は COBCONFIGJVM を読みます。これは Java のプロパティ ファイルで、そのキーを挙げるページはありません（HRRTRHRTCF01）。そのため COBCONFIGJVM が設定されていると Java は実行を拒否します。`cobaltite-runtime` のテスト `tuners_of_the_configuration_file`、`where_the_file_is`、`date_and_time_of_the_configuration` 、`cobaltite-interp` の `run_time_configuration`、`cobaltite-java` の `configuration_of_jvm_cobol` がこれを固定します。ネイティブ・コードはインタープリターと同じです。
+
+<a id="tunables-of-cobol-3-2"></a>
+
+### COBOL 3.2 のチューナブル
+
+COBOL 3.2（`MF:3.2`）には上の 53 のチューナーではなく、独自の 14 のランタイム チューナブルがあります：System Reference Vol 2（B2433-90046）第 26 章 p. 19 の "Run-time Tunables"。そこにない名前は、後のレベルのチューナーも含め、実行の開始時に拒否します。
+
+- 後のレベルと同じく、ページが同じことを述べているので実装：`cobconfig_error_report`（FALSE でその後の誤った行を省く）と `command_line_accept`（最初の ACCEPT がコマンド行を取る）。
+- 実行の結果が変わらないので、ページが許す任意の値を受け入れます：
+
+| チューナブル | 理由 |
+| --- | --- |
+| `dynamic_dictionary_limit`、`dynamic_memory_limit`、`shared_memory_segment_size`（8192 から） | メモリ。"the behavior of logical and real CANCELs is identical" |
+| `isam_block_size`（512、1024、2048、4096） | ディスク上の索引ファイルのノード（p. 54 も）。ここの索引ファイルは独自の形式です |
+| `lock_mode`（0 から 2） | 他のプロセスのためにファイルにロックを置く方法 |
+| `program_search_order`（1 から 3） | どの順序もまずランタイム システムにリンクされたプログラムを探し、ここでの実行のプログラムはそれにあたります。違うのはその後に探すフォルダーだけで、ここでの実行はフォルダーを探しません |
+
+- 既定値だけを受け入れ、他の値はここでは実装していないとして拒否：`noretry_on_decl`（RETRYLOCK のロック レコードの再試行）と `skip_on_lock`（NODETECTLOCK でロックされたレコードの後の READ NEXT）。
+- 既定値だけを受け入れ、他の値は点 `URR044`（未規定の動作）です。ページが実行の結果を述べていないためです：`command_line_linkage=FALSE`、`isam_open_key_check=TRUE`、`long_filenames=FALSE`、`same_proc_excl_detection=TRUE`。
+- 点 `URR043`（すべてのレベルで拒否）：3.2 のチューナブルでない名前、コメント以外の 80 文字を超える行（ページは 80 をコメントについてだけ述べています）、行末を含めて 80 文字を超えるコメント（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、0 で始まる数値（ページは "integer" とだけ言い、8 進と 16 進は Server Express 4.0 SP2 の cyconf 14.3 のものです）。
+- チューナブルの構文が許さない値は、その行を示して実行を終えますが、ページが番号を挙げていないので COBRT079 の番号は付けません（"Any errors detected will be reported and the RTS will terminate"）。
+- Windows での `setenv` は、この本が UNIX 版なので、ページを示して拒否します。
+- レベル 10 だけ（`MF:10`、3.2 または Object COBOL 4.1）では各行を両方で読み、読み方が違う行は製品の指定を求めて拒否します。
+- テスト：`cobaltite-runtime` の `tunables_of_cobol_3_2_bb243390046_15153_19` と `cobaltite-interp` の `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`。
 
 ## Micro Focus のファイル ハンドラー構成
 

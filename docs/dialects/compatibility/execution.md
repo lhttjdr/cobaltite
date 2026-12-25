@@ -1095,7 +1095,7 @@ What it holds:
 - A line which is wrong, or a value out of the range
   of its tuner, stops the run, as COBRT079 does (HRERRHRERR1T), unless `cobconfig_error_report` was set to FALSE
   before it, when the line is left out (HRRTRHRTCF04).
-- A name which is no tuner is not told of (14.4 of cyconf);
+- A name which is no tuner is not told of (14.4 of cyconf), but in COBOL 3.2 (below);
   a tuner written in other letters is refused, as no page tells whether the case counts.
 - `setenv` sets the variable
   for the run, over the environment, on UNIX (HRRTRHRTCF01); on Windows, and where the platform is not known, it is
@@ -1165,6 +1165,30 @@ file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCO
 `cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of
 `cobaltite-java` pin it; the native code does the same as
 the interpreter.
+
+<a id="tunables-of-cobol-3-2"></a>
+
+### The tunables of COBOL 3.2
+
+COBOL 3.2 (`MF:3.2`) has its own 14 run-time tunables, not the 53 tuners above: "Run-time Tunables" in ch 26, p. 19 of its System Reference Vol 2 (B2433-90046). A name which is not among them, a tuner of later levels too, is refused when the run starts.
+
+- Done as in later levels, whose pages tell the same: `cobconfig_error_report` (FALSE leaves wrong lines after it out) and `command_line_accept` (the first ACCEPT takes the command line).
+- Any value which the page allows, as nothing that the run gives changes:
+
+| Tunables | Why |
+| --- | --- |
+| `dynamic_dictionary_limit`, `dynamic_memory_limit`, `shared_memory_segment_size` (from 8192) | memory; "the behavior of logical and real CANCELs is identical" |
+| `isam_block_size` (512, 1024, 2048, 4096) | the nodes of indexed files on the disk (also p. 54), where the indexed files here have a format of their own |
+| `lock_mode` (0 to 2) | how locks are put in the files for other processes |
+| `program_search_order` (1 to 3) | each order looks first for a program linked with the run-time system, which the programs of a run here are; they differ only in the folders searched then, and the run here searches none |
+
+- Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK) and `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK).
+- Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the page does not tell what the run then gives: `command_line_linkage=FALSE`, `isam_open_key_check=TRUE`, `long_filenames=FALSE`, `same_proc_excl_detection=TRUE`.
+- The point `URR043`, refused at every level: a name which is no tunable of 3.2, a line other than a comment of more than 80 characters (the page tells 80 only of comments), a comment of more than 80 characters with its line end ("The maximum number of characters permitted in a comment line is 80, including any new-line"), a number which begins with 0 (the page says "integer"; octal and hexadecimal are of 14.3 of cyconf, Server Express 4.0 SP2).
+- A value which the syntax of a tunable does not allow ends the run with the line, but without the number COBRT079, as the page gives none ("Any errors detected will be reported and the RTS will terminate").
+- `setenv` on Windows is refused with the page, as the book is of UNIX.
+- Level 10 alone (`MF:10`, 3.2 or Object COBOL 4.1) reads each line by both, and refuses one which they read otherwise, asking for the product.
+- Tests: `tunables_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-runtime` and `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` of `cobaltite-interp`.
 
 ## The file handler configuration of Micro Focus
 
