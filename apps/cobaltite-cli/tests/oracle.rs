@@ -64,12 +64,7 @@ fn programs_which_share_objects(folder: &Path, names: &[String]) -> Vec<Vec<Stri
     let mut parent: Vec<usize> = (0..names.len()).collect();
     let mut first_by_object: BTreeMap<String, usize> = BTreeMap::new();
     for (i, name) in names.iter().enumerate() {
-        let text = fs::read_to_string(folder.join(format!("{name}.cbl"))).unwrap_or_default();
-        for word in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
-            let object = word.to_ascii_uppercase();
-            if !object.starts_with("CBL_") {
-                continue;
-            }
+        for object in objects_named(&program_text(&folder.join(format!("{name}.cbl")))) {
             match first_by_object.get(&object) {
                 Some(&j) => {
                     let (a, b) = (root(&mut parent, i), root(&mut parent, j));
@@ -89,6 +84,37 @@ fn programs_which_share_objects(folder: &Path, names: &[String]) -> Vec<Vec<Stri
     // In the order of their first program.
     groups.sort_by_key(|g| names.iter().position(|n| n == &g[0]).unwrap_or(usize::MAX));
     groups
+}
+
+/// The text of a program, with U+FFFD where it is not UTF-8: some programs are in Shift_JIS, and
+/// `read_to_string` gives an error for them, so that programs_which_share_objects saw no object
+/// in them before.
+fn program_text(path: &Path) -> String {
+    String::from_utf8_lossy(&fs::read(path).unwrap()).into_owned()
+}
+
+/// The objects `CBL_...` which a text names, in capitals.
+fn objects_named(text: &str) -> std::collections::BTreeSet<String> {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).map(str::to_ascii_uppercase).filter(|w| w.len() > "CBL_".len() && w.starts_with("CBL_")).collect()
+}
+
+/// `refused_with_the_database` does not hold [`COBALTITE_PROGRAM_TABLES`], so it runs at the same
+/// time as the tests which run the programs of `tests/oracle` and the programs in this file: a
+/// program of `tests/oracle-refused` has none of their objects. When one had (T0520: the table of
+/// samecharset-table-interpreter was that of samecharset-table, which drops it), the other could
+/// drop it between INSERT and SELECT, and the program ran to its end instead of being refused.
+/// Needs no database.
+#[test]
+fn refused_programs_share_no_object_with_the_others() {
+    let mut others = objects_named(&fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle.rs")).unwrap());
+    for name in names() {
+        others.extend(objects_named(&program_text(&Path::new(PROGRAMS).join(format!("{name}.cbl")))));
+    }
+    let mut shared = Vec::new();
+    for e in fs::read_dir(REFUSED).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "cbl")) {
+        shared.extend(objects_named(&program_text(&e.path())).intersection(&others).map(|o| format!("{} names {o}", e.file_name().to_string_lossy())));
+    }
+    assert!(shared.is_empty(), "programs of tests/oracle-refused share objects with tests which run at the same time:\n{}", shared.join("\n"));
 }
 
 /// Does `work` for every program of the folder: the programs which share objects one after
