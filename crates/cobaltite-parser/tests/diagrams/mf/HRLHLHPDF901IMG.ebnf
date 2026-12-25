@@ -9,7 +9,7 @@ also: special-names | CALL-CONVENTION 0 IS MN1.
 also: linkage | 01 DN1 PIC X. 01 DN2 PIC X(4).
 icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF902
 note: BY is not underlined before REFERENCE and VALUE.
-known: ENTRY "LIT1" MN1 . | MF:16,MF:17,MF:18 flagged | a gap: the Japanese pages HRLHLHPDF902 of Enterprise Developer 2.1 to 2.3 Update 2 and of Visual COBOL 2.3 Update 2 draw lrpdf901 (the bytes of that of Enterprise Developer 3.0), without the mnemonic-name; the English 2.1 page names HRLHLHPDF901IMG-low.gif, whose bytes are not kept (the Wayback Machine was offline, 2026-12-25); the grammar takes the mnemonic-name at each level, and has no mark which tells 16 to 18 from 19
+known: ENTRY "LIT1" MN1 . | MF:16,MF:17,MF:18 flagged (sourced) | the English 2.1 page HRLHLHPDF902 (reference/micro-focus/enterprise-developer-2.1-en) names this picture, HRLHLHPDF901IMG, and its syntax rules for all formats give the mnemonic-name ("Mnemonic-name is necessary only if …", "must be defined in the Special-Names paragraph"); the Japanese pages of 2.1 to 2.3 Update 2 draw lrpdf901, without it
 ---
 ENTRY literal-1 <MF: [ mnemonic-name ]>
 [ USING { <MF: [ [ BY ] REFERENCE ]> { data-name-1 } ... | <MF: [ BY ] VALUE { data-name-2 } ...> } ... ] "."
