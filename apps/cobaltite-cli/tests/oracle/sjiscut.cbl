@@ -9,12 +9,13 @@
       *   X'82' alone becomes NULL.
       * - X'8220' keeps its blank, as PICX=CHARF, the default, sends
       *   it (Programmer's Guide 10.2, 4-23, 14-25; T0352), so that
-      *   both are one U+FFFD; sjispad has PICX=VARCHAR2.
+      *   both are one U+FFFD; sjispad has PICX=VARCHAR2. X'41822020'
+      *   is A, U+FFFD and the last blank (T0453).
       * - A first byte before a byte which cannot follow it, X'822041',
       *   and a code of no character, X'8241', are U+FFFD.
       * The blocks send the same from PL/SQL. Not with the interpreter
       * of PL/SQL: Cobaltite refuses a first byte alone, and one
-      * before the blanks which CHARF sends (T0342, T0352;
+      * before the blanks which CHARF sends (T0342, T0352, T0453;
       * sql/nls.rs), and X'822041', which it reads as U+FFFD
       * (oracle-refused sjiscut-fffd-interpreter,
       * sjiscut-fffd-block-interpreter).
@@ -47,6 +48,7 @@
        01 H1 PIC X(1).
        01 H2 PIC X(2).
        01 H3 PIC X(3).
+       01 H4 PIC X(4).
        01 STORED PIC X(12).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
@@ -100,6 +102,9 @@
                INSERT INTO CBL_SJISCUT VALUES (:K, :H3);
              END;
            END-EXEC.
+           PERFORM SHOW-STORED.
+           MOVE 9 TO K. MOVE X"41822020" TO H4.
+           EXEC SQL INSERT INTO CBL_SJISCUT VALUES (:K, :H4) END-EXEC.
            PERFORM SHOW-STORED.
            EXEC SQL DROP TABLE CBL_SJISCUT END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.

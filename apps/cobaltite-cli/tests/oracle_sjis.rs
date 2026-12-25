@@ -768,3 +768,56 @@ fn a_first_byte_at_the_end_with_the_interpreter_t0335() {
     }
     let _ = fs::remove_dir_all(&work);
 }
+
+/// A first byte of JA16SJIS before the blanks which a CHARF `PIC X` sends (Pro*COBOL Programmer's
+/// Guide 10.2, 4-23, 14-25), with the interpreter of PL/SQL beside the database in JA16SJIS:
+/// Cobaltite reads X'8220' of X'41822020' as one U+FFFD, as Oracle converts it at a database of
+/// another set (tests/oracle `sjiscut`, T0453), but this database keeps the bytes (GUID-372A5104),
+/// while U+FFFD would be stored as X'8148'. So the statement is refused before it is sent
+/// (`as_they_are` of sql.rs), with what the bytes would become; nothing is displayed after it.
+#[test]
+#[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
+fn a_first_byte_before_sent_blanks_with_the_interpreter_t0453() {
+    let Ok(at) = std::env::var("COBALTITE_ORACLE_JA16SJIS") else {
+        eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh");
+        return;
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sjis-t0453-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"interpreter\"\n")).unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. SJIST453.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 H4 PIC X(4).",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "    DISPLAY \"CONNECTED\".",
+        "    MOVE X\"41822020\" TO H4.",
+        "    EXEC SQL INSERT INTO CBL_SJIS_T0453 VALUES (:H4) END-EXEC.",
+        "    DISPLAY \"SENT\".",
+        "    STOP RUN.",
+    ];
+    let source = work.join("sjist453.cbl");
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).current_dir(&work).output().unwrap();
+    let why = "not supported: the bytes X'8220' in H4, which JA16SJIS reads as U+FFFD, which Cobaltite sends, and which the database stores as X'8148'";
+    assert!(!ran.status.success() && String::from_utf8_lossy(&ran.stderr).contains(why), "{}", shown(&ran));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "CONNECTED\n", "{}", shown(&ran));
+    let _ = fs::remove_dir_all(&work);
+}

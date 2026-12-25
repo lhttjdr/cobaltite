@@ -3609,10 +3609,20 @@ final class CobolSql {
             return this == SHIFT_JIS || this == SHIFT_JIS_TILDE || this == EUC || this == EUC_TILDE;
         }
 
-        /** `Charset::decode`: the characters of the bytes of a host variable. */
+        /** `Charset::decode`: the characters of the bytes of a host variable, where it is not known whether blanks at their end go with them. */
         String decode(byte[] bytes) throws CobolDescription.Why {
+            return decodeAs(bytes, false);
+        }
+
+        /** `Charset::decode_sent`: the characters of bytes which go to the database as they are, blanks at their end too (T0453). */
+        String decodeSent(byte[] bytes) throws CobolDescription.Why {
+            return decodeAs(bytes, true);
+        }
+
+        /** `Charset::decode_as`. */
+        String decodeAs(byte[] bytes, boolean sent) throws CobolDescription.Why {
             if (this == SHIFT_JIS || this == SHIFT_JIS_TILDE) {
-                return decodeSjis(this == SHIFT_JIS_TILDE, bytes);
+                return decodeSjis(this == SHIFT_JIS_TILDE, bytes, sent);
             }
             if (this == EUC || this == EUC_TILDE) {
                 return decodeEuc(this == EUC_TILDE, bytes);
@@ -3744,10 +3754,10 @@ final class CobolSql {
          * through OCI with NLS_LANG in JA16SJIS and a database in AL32UTF8 for each of the 55 first bytes (tests/oracle `sjislead`,
          * `sjiscut`, T0335), and through the conversion of the server to UTF-8 for JDBC (Database Globalization Support Guide 19,
          * Table 7-6, GUID-B53EF51C): before a byte which cannot follow it both bytes are one U+FFFD (2 is given); at the end of the
-         * text it is dropped (-1); alone, and before blanks at the end where they are read with it (`withoutBlanks` takes them away from a PIC X
-         * first, T0342), refused, as `run` does (T0335).
+         * text it is dropped (-1); before blanks at the end U+FFFD with the first blank where they go (`sent`, T0453; `withoutBlanks` takes them
+         * away first where they do not, T0342); alone, and before blanks which are not known to go, refused, as `run` does (T0335).
          */
-        private static int sjisLeadWithoutTrail(byte[] bytes, int at) throws CobolDescription.Why {
+        private static int sjisLeadWithoutTrail(byte[] bytes, int at, boolean sent) throws CobolDescription.Why {
             int lead = bytes[at] & 0xFF;
             if (at + 1 >= bytes.length) {
                 if (at == 0) {
@@ -3760,10 +3770,10 @@ final class CobolSql {
             for (int k = at + 1; k < bytes.length; k++) {
                 blanks &= bytes[k] == ' ';
             }
-            if (blanks) {
+            if (blanks && !sent) {
                 throw new CobolDescription.Why("the bytes X'" + hex(Arrays.copyOfRange(bytes, at, bytes.length)) + "' are a first byte of a character before blanks at the end, which Oracle converts with the first blank to U+FFFD,"
                         + " but drops where the blanks are taken away first, as Pro*COBOL does with PIC X (PICX=VARCHAR2, Pro*COBOL Programmer's Guide"
-                        + " 10.2, 14-25) (" + ORACLE_FREE + "), while here the blanks are read with the characters");
+                        + " 10.2, 14-25) (" + ORACLE_FREE + "), while it is not known whether the blanks of this text go with it");
             }
             return 2;
         }
@@ -3786,7 +3796,7 @@ final class CobolSql {
         }
 
         /** `decode_sjis` of nls.rs: JA16SJIS, or JA16SJISTILDE with `tilde`. */
-        private static String decodeSjis(boolean tilde, byte[] bytes) throws CobolDescription.Why {
+        private static String decodeSjis(boolean tilde, byte[] bytes, boolean sent) throws CobolDescription.Why {
             StringBuilder out = new StringBuilder();
             int at = 0;
             while (at < bytes.length) {
@@ -3800,7 +3810,7 @@ final class CobolSql {
                 } else {
                     int t = at + 1 < bytes.length ? bytes[at + 1] & 0xFF : -1;
                     if (!(t >= 0x40 && t <= 0x7E || t >= 0x80 && t <= 0xFC)) {
-                        int n = sjisLeadWithoutTrail(bytes, at);
+                        int n = sjisLeadWithoutTrail(bytes, at, sent);
                         if (n < 0) {
                             // Dropped at the end.
                             break;
@@ -4106,7 +4116,7 @@ final class CobolSql {
         Changed firstChanged(byte[] bytes) {
             String text;
             try {
-                text = decode(bytes);
+                text = decodeSent(bytes);
             } catch (CobolDescription.Why why) {
                 return null;
             }
@@ -4467,6 +4477,16 @@ final class CobolSql {
 
         /** `Executing::chars`: the characters of a host variable of PIC X. */
         String chars(byte[] bytes, String name) {
+            return charsAs(bytes, name, false);
+        }
+
+        /** `Executing::chars_sent`: as `chars`, for the bytes which go to the database, blanks at their end too (T0453). */
+        String charsSent(byte[] bytes, String name) {
+            return charsAs(bytes, name, true);
+        }
+
+        /** `Executing::chars_as`. */
+        String charsAs(byte[] bytes, String name, boolean sent) {
             if (!oracle) {
                 onlyAscii(bytes, name);
                 return lossy(bytes);
@@ -4475,7 +4495,7 @@ final class CobolSql {
             if (c != null) {
                 String text;
                 try {
-                    text = c.second.decode(bytes);
+                    text = c.second.decodeAs(bytes, sent);
                 } catch (CobolDescription.Why why) {
                     throw wrong(name + " has a text which is not of " + c.first + ", the character set of NLS_LANG: " + why.getMessage());
                 }
@@ -4510,21 +4530,21 @@ final class CobolSql {
 
         /**
          * `Executing::sent_text`: the characters of the bytes of a host variable which go to the database as they are, where it takes
-         * them so (`exact`): the characters which the database reads them as (`decode`, X'4182' of JA16SJIS as A), as in Rust; bytes
-         * which `decode` refuses are only shown, each code which is no character of the set of NLS_LANG as U+FFFD (`shown`, Rust's
-         * `decode_shown`), and kept with why they would be refused (`notCharsAt`), as Rust sends them as they are (GUID-372A5104);
-         * otherwise as `chars` (T0454).
+         * them so (`exact`): the characters which the database reads them as (`decodeSent`, X'4182' of JA16SJIS as A), as in Rust;
+         * bytes which `decodeSent` refuses are only shown, each code which is no character of the set of NLS_LANG as U+FFFD (`shown`,
+         * Rust's `decode_shown`), and kept with why they would be refused (`notCharsAt`), as Rust sends them as they are
+         * (GUID-372A5104); otherwise as `charsSent`, as the bytes are those which go (T0453, T0454).
          */
         String sentChars(byte[] bytes, String name) {
             if (!sendsSomeBytes() || isAscii(bytes)) {
-                return chars(bytes, name);
+                return charsSent(bytes, name);
             }
             CobolDescription.Pair<String, Charset> c = clientCharset(false);
             if (c == null) {
                 throw notTold(false, name);
             }
             try {
-                c.second.decode(bytes);
+                c.second.decodeSent(bytes);
             } catch (CobolDescription.Why why) {
                 String text = shown(bytes);
                 sentBytes.put(text, bytes.clone());
@@ -4532,7 +4552,7 @@ final class CobolSql {
                         + why.getMessage()));
                 return text;
             }
-            return chars(bytes, name);
+            return charsSent(bytes, name);
         }
 
         /** `b` with the bytes of its text (`Bind.sent`), where `chars` read it from bytes which are not ASCII. */
@@ -10779,14 +10799,14 @@ final class CobolSql {
             if (kind.equals("Clob") && exact() && !isAscii(bytes)) {
                 CobolDescription.Pair<String, Charset> c = clientCharset(false);
                 try {
-                    c.second.decode(bytes);
+                    c.second.decodeSent(bytes);
                 } catch (CobolDescription.Why why) {
                     throw wrong("not supported in Java: " + shortly(s.text) + ", as " + buffer.name + " has bytes which are no character of " + c.first
                             + " (" + why.getMessage() + "), which Pro*COBOL sends to the CLOB as they are, which the JDBC driver takes only as characters "
                             + "(Clob.setString; JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6)");
                 }
             }
-            chars(bytes, buffer.name).codePoints().forEach(out::add);
+            charsSent(bytes, buffer.name).codePoints().forEach(out::add);
             return out;
         }
 

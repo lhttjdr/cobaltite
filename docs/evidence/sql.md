@@ -584,6 +584,10 @@ Oracle converts a first byte of JA16SJIS which has no second byte by one rule fo
 | X'82A082' | E38182 | also from a block of PL/SQL |
 
 - Refused in `sql/nls.rs`, with these measurements in the message: a first byte alone, which a database of the set of NLS_LANG keeps (GUID-372A5104) while there is no character before it to tell which bytes change; and one before blanks at the end, as Pro\*COBOL takes the blanks of `PIC X` away before it sends, and Cobaltite reads the characters first (`host_text` of sql.rs), so that the two rules would give U+FFFD where Oracle has NULL.
+- T0453 (2026-12-25): the refusal before blanks is gone where the blanks are sent. CHARF, VARCHAR (as far as its length goes) and LONG send them (Pro\*COBOL Programmer's Guide 10.2, 4-23, 14-25), and Oracle converts the first byte with the first blank to U+FFFD, as before any other byte which cannot follow it: X'8220' of a CHARF `PIC X(2)` is stored as X'EFBFBD' and X'41822020' of `PIC X(4)` as X'41EFBFBD20' (tests/oracle `sjiscut`, rows 3 and 9). Cobaltite reads those bytes as they go (`decode_sent`).
+  - Still refused: a text whose blanks are not known to go, such as the name of a descriptor in a host variable, which SQLLIB keeps itself (10.2, 10-12).
+  - The text of a statement of dynamic SQL in a host variable was the open case in todo.md. It does not reach this rule: it is read code by code (`decode_coded`), which refuses any first byte without its second, blanks after it or not. The guides say only to blank-pad the host string and that a null in it is part of the statement (12.2, 9-5; 8.0.3 and Precompilers 1.8 alike), not whether SQLLIB takes its blanks away.
+  - Tests: `blanks_go_before_the_characters_are_read_14_25`, `a_first_byte_before_blanks_not_known_to_go_10_12` (interpreter and Java), `a_first_byte_without_its_second_t0335` (sql/nls.rs).
 - Not measured: JA16EUC, which stays refused (GUID-344E34CA); the interpreter of PL/SQL refuses U+FFFD in any text (sql/interpreted.rs), so `sjislead` runs only with the database.
 - Tests: `a_first_byte_without_its_second_t0335` (sql/nls.rs); tests/oracle `sjisend` with `sjisend.interpreter`, `sjislead`, `sjiscut`.
 

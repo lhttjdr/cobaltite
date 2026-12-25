@@ -1572,7 +1572,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// The characters of a host variable of PIC X, from the bytes which it has in the character
     /// set of the client. For another precompiler than Pro*COBOL, with an encoding other than
     /// UTF-8 those which are not ASCII are refused, as the code page of its client is not known.
+    /// A first byte of JA16SJIS before blanks at the end is refused, as it is not known whether
+    /// they go ([`Executing::chars_sent`] for bytes which go as they are).
     fn chars(&self, bytes: &[u8], name: &str) -> Done<String> {
+        self.chars_as(bytes, name, false)
+    }
+
+    /// As [`Executing::chars`], for the bytes which go to the database, blanks at their end too:
+    /// a first byte of JA16SJIS before those blanks is one U+FFFD with the first blank, as Oracle
+    /// converts it (`nls::Charset::decode_sent`, T0453).
+    fn chars_sent(&self, bytes: &[u8], name: &str) -> Done<String> {
+        self.chars_as(bytes, name, true)
+    }
+
+    fn chars_as(&self, bytes: &[u8], name: &str, sent: bool) -> Done<String> {
         if !self.oracle {
             self.only_ascii(bytes, name)?;
             return Ok(String::from_utf8_lossy(bytes).into_owned());
@@ -1582,7 +1595,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // parsed by Cobaltite, as SQL, and sent as its characters: a code which would not
             // come back from its character is refused, as its bytes would be lost.
             Some((set, c)) if self.exact() => {
-                let text = c.decode(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))?;
+                let text = c.decode_as(bytes, sent).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))?;
                 match c.first_changed(bytes) {
                     Some((code, ch, _)) => wrong(format!(
                         "not supported: the bytes X'{}' in {name}, which {set} reads as U+{:04X}, whose code is other bytes, in a text which \
@@ -1597,7 +1610,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
             Some((set, c)) => {
-                let text = c.decode(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))?;
+                let text = c.decode_as(bytes, sent).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))?;
                 if !bytes.is_ascii() && self.changed.borrow().is_none() {
                     if let Some((code, ch, back)) = c.first_changed(bytes) {
                         let back = back.map_or("nothing, as it is refused".to_string(), |b| format!("X'{}'", nls::hex(&b)));
@@ -3392,18 +3405,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The characters of bytes of a host variable which go to the database as they are: with a
     /// database which takes them so ([`Executing::exact`]) they are the characters which the
-    /// database reads them as ([`nls::Charset::decode`]): X'4182' of JA16SJIS is A, as Oracle drops
-    /// a first byte at the end (measured, `oracle_sjis.rs`, T0335; GUID-372A5104). Bytes which
-    /// `decode` refuses are only shown, for what is recorded of the statement, each code which is
-    /// no character of the set as U+FFFD ([`nls::Charset::decode_shown`]). Java reads them so too
-    /// (`sentChars` of CobolSql.java, T0454; `tests/oracle-sjis/lobwrite-4182`). Otherwise as
-    /// [`Executing::chars`].
+    /// database reads them as ([`nls::Charset::decode_sent`], as `bytes` are those which go):
+    /// X'4182' of JA16SJIS is A, as Oracle drops a first byte at the end (measured,
+    /// `oracle_sjis.rs`, T0335; GUID-372A5104), and a first byte before sent blanks is one U+FFFD
+    /// with the first blank (T0453). Bytes which `decode_sent` refuses are only shown, for what is
+    /// recorded of the statement, each code which is no character of the set as U+FFFD
+    /// ([`nls::Charset::decode_shown`]). Java reads them so too (`sentChars` of CobolSql.java,
+    /// T0454; `tests/oracle-sjis/lobwrite-4182`). Otherwise as [`Executing::chars_sent`].
     pub(super) fn sent_text(&self, bytes: &[u8], name: &str) -> Done<String> {
         if !self.exact() || bytes.is_ascii() {
-            return self.chars(bytes, name);
+            return self.chars_sent(bytes, name);
         }
         match self.client_charset(false)? {
-            Some((_, c)) => Ok(c.decode(bytes).unwrap_or_else(|_| c.decode_shown(bytes))),
+            Some((_, c)) => Ok(c.decode_sent(bytes).unwrap_or_else(|_| c.decode_shown(bytes))),
             None => Err(self.not_told(false, name)),
         }
     }
