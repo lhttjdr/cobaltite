@@ -681,6 +681,10 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ059`, searched in T0509 (2026-12-25)**: which of the two texts of -19701 ("NULL connection name" or "Connection name not found") and of -19702 ("Connection name not found" or "Attempt to close non-existent connection") comes when. Every version gives both with "or", and no other page names them.
   - SQLCODE Values: hqm1742952528237 (Visual COBOL and Enterprise Developer 12.0 messages), dxt1743377759522 (10.0), dnw1743705313671 (9.0), HRDBRHESQL17 (Visual COBOL 3.0, 5.0 to 8.0; Enterprise Developer 7.0, 8.0), `rhesql17.htm` (Server Express 5.1 WrapPack 2).
   - Server Express 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0 SP2 (`dbdata.htm`).
+- **`USQ067`, searched in T0522 (2026-12-25)**: what a statement gives after COMMIT or ROLLBACK ... RELEASE and before CONNECT. The guide says only that RELEASE logs off and that a program must log on before it queries or changes data.
+  - Pro\*COBOL Programmer's Guide 10.2: 3-1 ("must log on to Oracle before querying or manipulating data"), 3-11 and 3-12 (RELEASE "logs off the database"), 3-14 (Using the RELEASE Option, about the end of a program only), 9-10 (Method 2: re-prepare after "you log off and reconnect"), Table 8-4 (8-23 to 8-26: SQLSTATE 08003 "connection does not exist" without an Oracle error), Table E-2 (E-3: the purposes of the statements), 12-6 (ENABLE THREADS is the first executable statement) and 12-8 (examples with CONTEXT ALLOCATE before CONNECT); AUTO_CONNECT (14-10) connects only at the first executable statement. The same text in 19c.
+  - Oracle Database Error Messages 8.0.5 (15-73), 19 and 21 (72-15): ORA-01012 "not logged on", whose cause is an Oracle call of a host language program without a logon, in terms of OCI (OLON, OLOGON), not of a precompiler statement; the messages SQL-02100 to SQL-02140 of SQLLIB have none for it (SQL-02125 is about the text of an error without a connection).
+  - SQLLIB cannot be measured on Oracle Database Free, which has no Pro\*COBOL.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

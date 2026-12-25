@@ -685,6 +685,10 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **`USQ059`、T0509 で検索（2026-12-25）**：-19701 の 2 つのテキスト（"NULL connection name" または "Connection name not found"）と -19702 の 2 つ（"Connection name not found" または "Attempt to close non-existent connection"）のどちらがいつ来るか。どの版も "or" で両方を並べ、ほかのページは触れていません。
   - SQLCODE 値：hqm1742952528237（Visual COBOL と Enterprise Developer 12.0 のメッセージ）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0〜8.0、Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
   - Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2（`dbdata.htm`）。
+- **`USQ067`、T0522 で検索（2026-12-25）**：COMMIT または ROLLBACK ... RELEASE のあと、CONNECT の前の文が何を返すか。ガイドは、RELEASE がログオフすることと、プログラムがデータを問い合わせたり変更したりする前にログオンしなければならないことしか書いていません。
+  - Pro\*COBOL Programmer's Guide 10.2：3-1（"must log on to Oracle before querying or manipulating data"）、3-11 と 3-12（RELEASE は "logs off the database"）、3-14（Using the RELEASE Option、プログラムの終わりについてだけ）、9-10（Method 2："you log off and reconnect" のあとは PREPARE し直す）、Table 8-4（8-23〜8-26：SQLSTATE 08003 "connection does not exist" に Oracle エラーがない）、Table E-2（E-3：各文の目的）、12-6（ENABLE THREADS は最初の実行文）と 12-8（CONTEXT ALLOCATE を CONNECT の前に実行する例）。AUTO_CONNECT（14-10）は最初の実行文のときだけ接続します。19c も同じ文です。
+  - Oracle Database Error Messages 8.0.5（15-73）、19 と 21（72-15）：ORA-01012 "not logged on"。原因はホスト言語のプログラムがログオンせずに Oracle の呼び出しをしたことで、OCI の言葉（OLON、OLOGON）で書かれ、プリコンパイラの文のことではありません。SQLLIB のメッセージ SQL-02100〜SQL-02140 にも該当するものはありません（SQL-02125 は接続がないときのエラーのテキストの話です）。
+  - SQLLIB は Pro\*COBOL を持たない Oracle Database Free では測定できません。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

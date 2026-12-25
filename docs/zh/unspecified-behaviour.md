@@ -453,6 +453,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ060` | `unspecified.sql.lob-read-only-written` | unknown | ORACLE | refuse, measured |
 | `USQ061` | `unspecified.sql.lob-row-not-locked` | unknown | ORACLE | refuse, measured |
 | `USQ062` | `unspecified.sql.lob-temporary-read-only-written` | unknown | ORACLE | refuse, measured |
+| `USQ067` | `unspecified.sql.statement-after-release` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -682,6 +683,17 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 有 `[database]` 和 `connect` 时这些语句发往数据库，不判定任何点。
 - Java 做法相同，并在运行结束时给出警告。
 - 测试：`lob_read_only_and_unlocked`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认、`unguaranteed`、`measured`、先后顺序、源已无剩余、所有级别的拒绝、ROLLBACK、保存点、两个上下文、NLS_LANG 为 JAPANESE），`lob_lock_after_a_text_known_in_part_13_5`（同一文件），`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs），`lob_points_measured_usq060_usq061`（apps/cobaltite-cli/tests/oracle.rs：数据库、两种级别的应答、两者的 Java）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
+
+`USQ067`：COMMIT 或 ROLLBACK ... RELEASE 之后、CONNECT 之前的语句。RELEASE "logs off the database"（Pro\*COBOL Programmer's Guide 10.2，3-11、3-12），程序在查询或修改数据之前必须登录（3-1），但没有页面说明此时语句得到什么。默认拒绝，在向应答或数据库发送任何内容之前；`unguaranteed` 让语句以 ORA-01012 结束，什么也不执行。
+
+- 涉及的语句：到达运行时的所有语句，但 CONNECT 以及只分配、释放内存或在描述符和宿主变量之间移动值的语句除外：ALLOCATE、FREE、CONTEXT ALLOCATE、CONTEXT FREE、ENABLE THREADS 和 ANSI 动态 SQL 描述符的语句（Table E-2，E-3）。ENABLE THREADS 必须是第一个可执行语句（12-6），12-8 的示例在 CONNECT 之前执行 CONTEXT ALLOCATE。声明、WHENEVER 和 CONTEXT USE 到不了运行时。LOB 语句包括在内，FILE CLOSE ALL 也是。
+- 会话按 AT 的数据库和运行时上下文区分：一个的 RELEASE 不影响其他仍已登录的会话，对它 CONNECT 即重新登录。
+- `measured`：SQLLIB 无法在 Oracle Database Free 上实测，所以拒绝。
+- `unguaranteed`：值 `ora-01012`：SQLCODE -1012，SQLSTATE 72000（Table 8-4，8-23 到 8-26），SQLERRMC "ORA-01012: not logged on"，并给出该点的警告。Oracle Database Error Messages（8.0.5 15-73，19 和 21 72-15）给它的原因是 "A host language program issued an Oracle call ... without being logged on to Oracle"。文本是 NLS_LANG 为 AMERICAN 时的；其他语言时在所有级别拒绝。
+- 有数据库时和用应答时相同：什么也不发送。
+- Java 做法相同，并在运行结束时给出警告。
+- 测试：`statements_after_release_3_11_3_12`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认、`measured`、`unguaranteed`、NLS_LANG 为 JAPANESE、仍然执行的语句、AT、运行时上下文），`statement_after_release_3_1_3_11_3_12`（crates/cobaltite-rules/tests/unspecified_sql.rs），`a_statement_after_release_usq067`（apps/cobaltite-cli/tests/oracle.rs：数据库、两种级别、JDBC 的 Java）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。

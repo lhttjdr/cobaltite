@@ -685,6 +685,10 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **`USQ059`，T0509 检索（2026-12-25）**：-19701 的两个文本（"NULL connection name" 或 "Connection name not found"）和 -19702 的两个文本（"Connection name not found" 或 "Attempt to close non-existent connection"）什么时候出现哪一个。各版本都用 "or" 并列两者，没有其他页面提到它们。
   - SQLCODE 值：hqm1742952528237（Visual COBOL 和 Enterprise Developer 12.0 消息）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0 到 8.0；Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
   - Server Express 2.0、2.0.11 SP1、2.2 SP1 和 4.0 SP2（`dbdata.htm`）。
+- **`USQ067`，T0522 检索（2026-12-25）**：COMMIT 或 ROLLBACK ... RELEASE 之后、CONNECT 之前的语句得到什么。指南只说 RELEASE 会注销，以及程序在查询或修改数据之前必须登录。
+  - Pro\*COBOL Programmer's Guide 10.2：3-1（"must log on to Oracle before querying or manipulating data"），3-11 和 3-12（RELEASE "logs off the database"），3-14（Using the RELEASE Option，只讲程序的结束），9-10（Method 2："you log off and reconnect" 之后要重新 PREPARE），Table 8-4（8-23 到 8-26：SQLSTATE 08003 "connection does not exist" 没有对应的 Oracle 错误），Table E-2（E-3：各语句的用途），12-6（ENABLE THREADS 必须是第一个可执行语句）和 12-8（在 CONNECT 之前执行 CONTEXT ALLOCATE 的示例）；AUTO_CONNECT（14-10）只在第一个可执行语句时连接。19c 中文字相同。
+  - Oracle Database Error Messages 8.0.5（15-73）、19 和 21（72-15）：ORA-01012 "not logged on"，原因是宿主语言程序未登录就发出 Oracle 调用，用的是 OCI 的说法（OLON、OLOGON），不是预编译器语句的说法；SQLLIB 的消息 SQL-02100 到 SQL-02140 中没有对应的（SQL-02125 讲的是没有连接时错误的文本）。
+  - SQLLIB 无法在 Oracle Database Free 上实测，它不带 Pro\*COBOL。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

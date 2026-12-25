@@ -390,7 +390,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// no BFILE was opened (measured on Oracle Database Free 23.26.4, T0471: not after a BFILE was
     /// opened and closed, nor after an OPEN which failed), so after REQUEST BEGIN it is not known
     /// whether one was, if one was before; after RELEASE there is no session until CONNECT, and
-    /// FILE CLOSE ALL then is refused (T0481).
+    /// each statement which needs one is the point USQ067 (`Executing::logged_off`, T0522).
     pub(super) fn session_changed(&mut self, database: Option<String>, change: SessionChange) {
         let key = self.file_session(database);
         let opened = self.session.files_opened.remove(&key);
@@ -792,12 +792,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696): measured on Oracle
                 // Database Free 23.26.4, not when one was opened and closed since (T0471).
                 let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
-                // After RELEASE, which logs off (3-11, 3-12), and before CONNECT there is no session, so
-                // there is nothing of ORA-22289 to give; what the database gives then the answers do
-                // not know (T0481).
-                if self.session.files_released.contains(&key) {
-                    return wrong(format!("not supported: {}, as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12) and no CONNECT followed: what the database gives for a statement then the description of the input does not say", short(&s.text)));
-                }
+                // After RELEASE and before CONNECT no statement of LOBs comes here (USQ067, `Executing::logged_off`).
                 if self.session.files_unknown.contains(&key) {
                     return wrong(format!("not supported: {}, as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened, and the database gives ORA-22289 for FILE CLOSE ALL only in a session in which none was (PL/SQL Packages and Types Reference 19, DBMS_LOB), but whether that happened only the database knows", short(&s.text)));
                 }
