@@ -289,7 +289,7 @@ each row tells how far that version's programs are understood. The columns are t
 | | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../../../reference/README.md), also in Japanese, with release notes |
 | | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../../../reference/README.md); 20 also in Japanese, 21 with release notes |
 | | 23 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../../../reference/README.md), with release notes |
-| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../../../reference/README.md), also in Japanese |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../../../reference/README.md), also in Japanese; three chapters of the Developer's Guide to the Oracle Precompilers 26, read for what COMMIT and ROLLBACK close under MODE=ANSI14 ([evidence](../../evidence/sql.md#procobol-ansi14-close-on-commit-t0574)) |
 | COBSQL of Micro Focus (`PREPROCESS(cobsql)`) | Visual COBOL and Enterprise Developer 3.0 to 12.0 | that of Pro\*COBOL | that of Pro\*COBOL | that of Pro\*COBOL | ◐ as Pro\*COBOL with the options between END-C and ENDP (qfm1742952511753); refused: items of USAGE COMP, COMP-4 and BINARY (fcx1742952535182, wsr1742952511382), NOMAKESYN and KEEPCOMP (vue1742952535100), the bytes of the SQLCA, ORACA and SQLDA, and what [COBSQL](#cobsql-of-micro-focus) lists | ✔ pages of Visual COBOL 12.0 ([reference](../../../reference/README.md)) |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite

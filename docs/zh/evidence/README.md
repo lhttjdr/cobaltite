@@ -1254,3 +1254,41 @@ Yahoo! JAPAN 上的查询及结果：
 - www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`：幻灯片，日文没有文字层；未使用。
 
 排除：Google、DuckDuckGo、iso.org 和 webstore.ansi.org 的验证以及 www.ibm.com 的 403 都没有绕过。不是所有者的网站上的 ISO、JIS 文本和 HP 手册的副本没有使用。
+
+<a id="procobol-ansi14-close-on-commit-t0574"></a>
+
+## Pro\*COBOL：未指定 CLOSE_ON_COMMIT 时 MODE=ANSI14 下的 COMMIT 和 ROLLBACK（T0574，2026-12-25）
+
+没有页面说明 MODE=ANSI14 且未指定 CLOSE_ON_COMMIT 时 COMMIT 或 ROLLBACK 是否关闭所有显式游标。结论和引文在 [sql.md](sql.md#procobol-ansi14-close-on-commit-t0574)。新找到一份指南：Developer's Guide to the Oracle Precompilers，Release 26。它站在 Pro\*COBOL 指南第 3 章一边，没有提到 Table 14-1。
+
+本地 `reference/oracle/`（PDF 用 `pdftotext` 转为文本，HTML 用 grep）：
+
+- Pro\*COBOL 指南 8.0.3（HTML）、8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23 和 26（`CLOSE_ON_COMMIT`、`ANSI14`、"all explicit cursors"、"remain open across"）：8.0 起每一版都有两种说法（第 3 章与宏选项表相对）。
+- 日文 26ai 指南（`database-concepts.html`、`precompiler-options.html`、`embedded-SQL.html`）：与英文相同。
+- 发行说明 12.1、12.2、18、19、21 和 23（英文），12.1 到 20（日文），以及 8.0.5、10.1 和 11.1 的 README：没有关于 CLOSE_ON_COMMIT 或 ANSI14 的内容。
+- Programmer's Guide to the Oracle Precompilers 1.8（1997）：ANSI|ANSI14 全部关闭，见 ch04、ch06 和 ch07。Table 6-4 只有 MODE=ANSI 一栏（"all explicit"）。副本中缺少其脚注 1。
+- Pro\*COBOL 1.8 supplement：没有 ANSI14 下 COMMIT 的内容。
+- Pro\*C 9.2 的选项（`pc_10opt.htm`）：Pro\*C 没有 ANSI14。
+
+用 curl 获取（2026-12-25），保存在 `reference/oracle/precompilers-26-developers-guide/`：
+
+- `docs.oracle.com/en/database/oracle/oracle-database/{26,23,21,19}/zzpre/running-Oracle-precompilers.html`：200。26 与 23 相同。26 有 6.7.6 CLOSE_ON_COMMIT、6.7.47 MODE 和 Table 6-4，没有宏选项表。
+- `…/26/zzpre/defining-controlling-transactions.html`（7.4、7.5）和 `…/26/zzpre/using-embedded-SQL.html`（4.4.4）：200。
+- `…/26/zzpre/performance-tuning.html`、`embedded-SQL-commands-and-directives.html`、`changes-this-release.html`、`new-features.html`：200，没有关于 ANSI14 或 CLOSE_ON_COMMIT 的内容。
+- `docs.oracle.com/database/122/LNPCB/precompiler-options.htm`：200。Table 14-1 对 ANSI14 给出 CLOSE_ON_COMMIT=NO。WebSearch 的摘要曾说是 YES，那是误读。
+- `www.amc.rocketsoftware.co.jp/manuals/VC60/VS2019/BKDBDBCURSS007.html`（COBSQL，关闭游标）：关于 MODE 指向 Oracle 的指南，没有说明 COMMIT 关闭什么。
+- `forums.oracle.com/ords/apexds/post/pro-cobol-cursor-position-holding-2720`：WebFetch 得到 ECONNRESET，浏览器得到 403。论坛本来也不是证据。
+
+WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Server、Teradata，没有 Oracle 的内容），`Pro*COBOL ANSI14 commit closes cursors CLOSE_ON_COMMIT default`（extended；已有的指南），`Pro*COBOL MODE=ANSI14 cursor remains open after COMMIT ORA-01002 fetch out of sequence`（已有的指南、它们的镜像、上面的论坛帖子）。
+
+浏览器（Playwright MCP，无头 Chromium，2026-12-25）：
+
+- Google：第一个查询 `"ANSI14" "CLOSE_ON_COMMIT"` 就出现 `/sorry/`（HTTP 429）。没有绕过。
+- DuckDuckGo：`html.duckduckgo.com` 和 `duckduckgo.com` 都出现图片验证。没有通过。
+- Bing：`"ANSI14" "CLOSE_ON_COMMIT"`、`"Pro*COBOL" "ANSI14" commit cursors closed` 和 `MODE=ANSI14 CLOSE_ON_COMMIT site:docs.oracle.com` 给出无关页面（词典、健康）。zh-CN 市场对 `Pro*COBOL ANSI14 COMMIT 游标 关闭 CLOSE_ON_COMMIT` 没有结果。
+- Yahoo! JAPAN：可用。
+  - `"ANSI14" "CLOSE_ON_COMMIT"`：已有的指南（日文 26 的选项和概念、comp.nus.edu.sg 上的 10.2、日文 9.2 PDF J06298-01），以及日文预编译器指南 12.1 和 18（`cd/E57425_01/121/ZZPRE`、`cd/E96517_01/zzpre`），由此找到英文 26。
+  - `Pro*COBOL ANSI14 COMMIT カーソル クローズ`：已有的指南、Pro\*C/C++ 的「COMMIT文の使用」（只有 MODE=ANSI）、上面的 AMC COBSQL 页面，以及博客和问答网站，不是证据。
+  - `ANSI14 游标 提交 Pro*COBOL`：已有的指南（日文 9.0.1 PDF）和无关页面。
+
+排除：Google 和 DuckDuckGo 的验证没有绕过。论坛和博客帖子不是所有者发布的手册。Oracle Database Free 上的实测无法回答，因为这一行为在 SQLLIB 中。
