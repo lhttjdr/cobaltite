@@ -143,6 +143,16 @@ pub fn unchecked_keys_of_cobol_32_text(name: &str, level_10: bool) -> String {
     }
 }
 
+/// The refusal of an OPEN at a point of behaviour no manual settles: the text of the place, `place`, with what the
+/// registry adds. Neither point (URR054, URR055) records a value which a level could take (`unspecified/run.toml`).
+fn unsettled(decision: cobaltite_rules::unspecified::Decision<'_>, place: String) -> String {
+    use cobaltite_rules::unspecified::Decision;
+    match decision {
+        Decision::Refuse(r) => r.with(&place),
+        Decision::Accept { value, notice } => format!("{place} ({}: {} takes {value}, which the indexed files of Cobaltite do not execute)", notice.code, notice.level),
+    }
+}
+
 const FAILED: Status = *b"30";
 const NUMBER_TOO_LARGE: Status = *b"14";
 
@@ -284,6 +294,9 @@ pub struct KeyedFile {
     /// [MF] Why keys which do not match are not checked at OPEN, none with KEYCHECK, the default: see
     /// [`KeyedFile::unchecked_by`].
     unchecked: Option<Unchecked>,
+    /// The policy for behaviour no manual settles of the program which describes the file, which the refusals of
+    /// [`KeyedFile::refused_open`] ask: see [`KeyedFile::under`].
+    policy: cobaltite_rules::unspecified::Policy,
     /// The last OPEN gave 39 as the keys of the records did not match those of the program.
     keys_differ: bool,
 }
@@ -317,6 +330,7 @@ impl KeyedFile {
             open: None,
             fits: None,
             unchecked: None,
+            policy: cobaltite_rules::unspecified::Policy::default(),
             keys_differ: false,
         }
     }
@@ -363,11 +377,23 @@ impl KeyedFile {
         KeyedFile { unchecked: why, ..self }
     }
 
-    /// Why the last OPEN, which gave 39, is refused: when the keys did not match and are not checked at OPEN.
+    /// With the policy for behaviour no manual settles of the program which describes the file, which
+    /// [`KeyedFile::refused_open`] asks for the points URR054 and URR055.
+    pub fn under(self, policy: cobaltite_rules::unspecified::Policy) -> KeyedFile {
+        KeyedFile { policy, ..self }
+    }
+
+    /// Why the last OPEN, which gave 39, is refused: when the keys did not match and are not checked at OPEN. With
+    /// NOKEYCHECK and with isam_open_key_check FALSE of COBOL 3.2 this is a point of behaviour no manual settles,
+    /// URR055 and URR054 (docs/unspecified-behaviour.md), which records no value, so it is refused at every level; a
+    /// value recorded later is refused here too, with its code, until the file takes it. Level 10 alone and a
+    /// configuration read by a later level stay plain refusals: what is missing there is which product, or which
+    /// configuration, the run has, which the user can tell.
     pub fn refused_open(&self, name: &str) -> Option<String> {
+        let registry = cobaltite_rules::unspecified::registry();
         match self.unchecked.filter(|_| self.keys_differ)? {
-            Unchecked::Directive => Some(unchecked_keys_text(name)),
-            Unchecked::Cobol32 => Some(unchecked_keys_of_cobol_32_text(name, false)),
+            Unchecked::Directive => Some(unsettled(registry.decide("URR055", &self.policy), unchecked_keys_text(name))),
+            Unchecked::Cobol32 => Some(unsettled(registry.decide("URR054", &self.policy), unchecked_keys_of_cobol_32_text(name, false))),
             Unchecked::Level10 => Some(unchecked_keys_of_cobol_32_text(name, true)),
             Unchecked::NotRead(level_10) => Some(unchecked_keys_not_read_text(name, level_10)),
         }
@@ -1414,7 +1440,8 @@ mod tests {
         assert_eq!((checked.open(&path, OpenMode::Input), checked.refused_open("F")), (*b"39", None));
         let mut unchecked = file(2..3, true);
         assert_eq!(unchecked.open(&path, OpenMode::Input), *b"39");
-        assert_eq!(unchecked.refused_open("F"), Some(unchecked_keys_text("F")));
+        let r = unchecked.refused_open("F").unwrap();
+        assert!(r.starts_with(&unchecked_keys_text("F")) && r.contains("URR055"), "{r}");
         assert!(unchecked_keys_text("F").ends_with("(HRCDRHCDIR3Z)"));
         // Keys which match: as with KEYCHECK.
         let mut matching = file(0..2, true);
@@ -1453,7 +1480,9 @@ mod tests {
         ] {
             let mut unchecked = file(2..3, Some(why));
             assert_eq!(unchecked.open(&path, OpenMode::Input), *b"39");
-            assert_eq!(unchecked.refused_open("F"), Some(text));
+            let r = unchecked.refused_open("F").unwrap();
+            // Only 3.2 with isam_open_key_check FALSE is the point URR054; the others are plain refusals.
+            assert!(r.starts_with(&text) && r.contains("URR054") == (why == Unchecked::Cobol32) && !r.contains("URR055"), "{r}");
             let mut matching = file(0..2, Some(why));
             assert_eq!(matching.open(&path, OpenMode::Input), OK);
             assert_eq!(matching.close(), OK);
@@ -1490,7 +1519,8 @@ mod tests {
         assert_eq!((checked.open(&path, OpenMode::Input), checked.refused_open("F")), (*b"39", None));
         let mut unchecked = primary(true);
         assert_eq!(unchecked.open(&path, OpenMode::Input), *b"39");
-        assert_eq!(unchecked.refused_open("F"), Some(unchecked_keys_text("F")));
+        let r = unchecked.refused_open("F").unwrap();
+        assert!(r.starts_with(&unchecked_keys_text("F")) && r.contains("URR055"), "{r}");
         std::fs::remove_file(&path).unwrap();
     }
 }

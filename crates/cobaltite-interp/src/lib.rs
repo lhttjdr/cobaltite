@@ -666,7 +666,7 @@ impl<'a> Machine<'a> {
                     l.sticky.clear();
                     l.switches = first_switches;
                     for &f in &l.files {
-                        self.files[f].renew(&p.rules);
+                        self.files[f].renew(p);
                     }
                     self.memory[base..base + p.memory.len()].copy_from_slice(&p.memory);
                 }

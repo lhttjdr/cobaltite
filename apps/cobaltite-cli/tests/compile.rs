@@ -900,14 +900,23 @@ fn sort_using_a_file_with_unchecked_keys_is_not_supported() {
     fs::create_dir_all(&work).unwrap();
     let source = Path::new(PROGRAMS).join("nokeycheck-sort-mf.cbl");
     let program = work.join("nokeys");
-    let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
-    assert!(compiled.status.success(), "{}", shown(&compiled));
-    let executed = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
-    let out = shown(&executed);
-    assert!(String::from_utf8_lossy(&executed.stdout).starts_with("BBX\nAAX\nF1 SORTED\n"), "{out}");
-    assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
-    assert!(!out.contains("F2 SORTED") && !out.contains("status 39"), "{out}");
-    assert_ne!(executed.status.code(), Some(0), "{out}");
+    // The point URR055, refused at the default level and at the levels which would take a value, which it does not
+    // record, with the text of the level asked: only the policy carried in the compiled metadata gives it.
+    for (level, said) in [
+        (&[][..], None),
+        (&["--unspecified", "measured"][..], Some("measured was asked, but no source may be measured for MF; no level accepts it")),
+        (&["--unspecified", "unguaranteed"][..], Some("unguaranteed was asked, but no choice is recorded; no level accepts it")),
+    ] {
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).args(level).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{}", shown(&compiled));
+        let executed = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let out = shown(&executed);
+        assert!(String::from_utf8_lossy(&executed.stdout).starts_with("BBX\nAAX\nF1 SORTED\n"), "{out}");
+        assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
+        assert!(out.contains("URR055") && said.map_or(!out.contains(" was asked, but "), |s| out.contains(s)), "{level:?}: {out}");
+        assert!(!out.contains("F2 SORTED") && !out.contains("status 39"), "{out}");
+        assert_ne!(executed.status.code(), Some(0), "{out}");
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

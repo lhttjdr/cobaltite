@@ -80,6 +80,10 @@ pub struct KeyedShape {
     /// Some statement opens it (OPEN, or SORT or MERGE with USING or GIVING), see [`Shape::refused_by_handler`].
     #[serde(default)]
     pub is_opened: bool,
+    /// The policy for behaviour no manual settles of the program which describes the file, which an OPEN refused
+    /// when it happens asks (URR054, URR055), see [`KeyedFile::under`](crate::keyed::KeyedFile::under).
+    #[serde(default)]
+    pub unspecified: cobaltite_rules::unspecified::Policy,
 }
 
 impl KeyedShape {
@@ -124,7 +128,8 @@ impl<S> Opened<S> {
                     .unchecked_by({
                         let c = crate::configuration::current();
                         k.unchecked(c.isam_open_key_check, c.read_by)
-                    });
+                    })
+                    .under(k.unspecified.clone());
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,

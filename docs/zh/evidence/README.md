@@ -1127,6 +1127,13 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
 - `strict_file_locking`（`URR049`）：GUID-0DC41FD2 说 FALSE 是为了向后兼容，没有说明以前的行为。Server Express 4.0 SP2 的 cyconf 中没有。
 - `filename_quote_char` 为 NUL（`URR050`）：HRRTRHRTCF11 和 cyconf 给出一个字符，默认 `"`；`\0` 只作为 `filename_escape_char` 的默认值出现（HRRTRHRTCF12：NUL 字节作为转义字符；cyconf：没有转义字符）。
 
+另有五处拒绝在 2026-12-25 成为点（T0543），依据是 `reference/micro-focus/` 中保存的页面（日文版 Enterprise Developer 11.0；Server Express 4.0 SP2 的 cyconf）：
+
+- `arguments_are_initial`（`URR051`）：HRRTRHRTCF0P 说明了 TRUE 时经触发程序（`run`、`cobrun`：参数 0 是触发程序，参数 1 是主程序）运行的参数，以及 FALSE 时的参数（参数 0 总是主程序）。Server Express 4.0 SP2 的 cyconf 说法相同，并说经可执行文件运行时，无论该参数如何，参数 0 都是可执行文件名。两者都没有说明两者都不是的运行。
+- `screen_cols`、`screen_lines`（`URR052`、`URR053`）：HRRTRHRTCF0F 和 HRRTRHRTCF0G 给出 Application Output 窗口或控制台的初始宽度和高度，0 到 255，控制台的默认值来自操作系统。两者都没有说明 0 是什么，也没有说明控制台无法取得该尺寸时怎样。Server Express 4.0 SP2 的 cyconf 中没有。
+- `acu_library` 和 `ansi_input_mode` 不是点：GUID-DD639017 说明了 aculibs 给出什么（F-ERRNO 等外部数据项，ACUCOBOL-GT 有文档），HRRTRHRTCF03 说明 TRUE 以 Windows 的 ANSI 字符集读取按键。两者这里都没有实现。
+- COBOL 3.2 的 `isam_open_key_check=FALSE`（`URR054`）和 NOKEYCHECK（`URR055`）：由 T0527 和 T0216 搜索（见 [3.2 的可调参数](#mf-3-2-tunables)；HRCDRHCDIR3Z 和 Server Express 4.0 SP2 的 mgfile）。各页说明检查键时的结果，或指名不一致的键的 I/O 得到什么，没有说明 OPEN 和其他 I/O 对键不一致的文件怎样。
+
 <a id="mf-rewrite-collection-literal"></a>
 
 ## Micro Focus 2.1 至 2.2 Update 2：集合的 REWRITE FROM 字面量（T0531、T0536，2026-12-25）

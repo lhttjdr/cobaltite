@@ -216,7 +216,7 @@ fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
 /// Fixed File Attributes, p. 85, of the Language Reference, BB243390047.15064) with 39 (p. 80; "ISAM Key Check" in the
 /// release notes of 3.2): the file written with the key in its first two bytes, opened with the key in its third,
 /// which has the same value twice. With FALSE, the default, "the key descriptions specified in the program" are not
-/// verified at OPEN, and no page of 3.2 tells what OPEN and other I/O then do: that OPEN is refused, before it shows
+/// verified at OPEN, and no page of 3.2 tells what OPEN and other I/O then do: that OPEN is refused, the point URR054 (T0543), before it shows
 /// anything (T0527). Level 10 alone is the same with TRUE, where 3.2 and Object COBOL 4.1 both give 39, and refused
 /// with FALSE, asking for the product; later levels give 39 whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
 #[test]
@@ -226,12 +226,27 @@ fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
     let (on, off) = (Some("set isam_open_key_check=TRUE\n"), Some("set isam_open_key_check=FALSE\n"));
     assert_eq!(run("MF:3.2", on), "39");
     let unchecked = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text("B", false);
-    assert_eq!(run("MF:3.2", off), unchecked);
-    assert_eq!(run("MF:3.2", None), unchecked);
+    // The point URR054, which records no value: refused at the default level, and at the levels which would take a
+    // value with the text of the level asked, which only a policy which reached the OPEN gives.
+    for refused in [run("MF:3.2", off), run("MF:3.2", None)] {
+        assert!(refused.starts_with(&unchecked) && refused.contains("URR054") && refused.contains("unspecified.run.isam-open-key-check-false-mf"), "{refused}");
+        assert!(!refused.contains(" was asked, but "), "{refused}");
+    }
+    for (level, said) in [
+        ("measured", "measured was asked, but no source may be measured for MF; no level accepts it"),
+        ("unguaranteed", "unguaranteed was asked, but no choice is recorded; no level accepts it"),
+    ] {
+        for config in [off, None] {
+            let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, config, Some(&format!("keys:{level}")));
+            assert!(refused.starts_with(&unchecked) && refused.contains("URR054") && refused.contains(said), "{level}: {refused}");
+        }
+    }
     assert!(unchecked.contains("isam_open_key_check is FALSE") && unchecked.contains("BB243390046.15153/19"), "{unchecked}");
     assert_eq!(run("MF:10", on), "39");
     let level_10 = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text("B", true);
-    assert_eq!(run("MF:10", off), level_10);
+    // Level 10 alone stays a plain refusal, which asks for the product.
+    let refused = run("MF:10", off);
+    assert!(refused.starts_with(&level_10) && !refused.contains("URR05"), "{refused}");
     assert!(level_10.contains("name the product, as MF:3.2 or MF:OC4.1"), "{level_10}");
     for later in ["MF:OC4.1", "MF:SX4.0SP2", "MF"] {
         assert_eq!(run(later, off), "39", "{later}");
@@ -240,7 +255,7 @@ fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
     // A run whose first program is of a later level, which reads the file by its rules and has no such tunable: the
     // program of 3.2 does not know what the file sets, TRUE here, so the refusal says so, not "FALSE, its default".
     let mixed = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, on, Some("keys-after:MF"));
-    assert_eq!(mixed, format!("called\n{}", cobaltite_runtime::keyed::unchecked_keys_not_read_text("B", false)));
+    assert!(mixed.starts_with(&format!("called\n{}", cobaltite_runtime::keyed::unchecked_keys_not_read_text("B", false))) && !mixed.contains("URR05"), "{mixed}");
     assert!(!mixed.contains("its default"), "{mixed}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -260,7 +275,7 @@ fn cobconfig_of_level_10_without_platform_bb243390046_15153_19() {
 /// A run of [`cobconfig_of_cobol_3_2_run`] in `dir`, which is COBDIR, with `syntax`, dd_C32 set to `environment`, and
 /// COBCONFIG naming a file with `config`. `first` is the syntax of a program which calls that of 3.2 first, on Windows,
 /// `windows` for Windows alone, `noplatform` for no platform, `keys-after:<syntax>` for it called by a first program, `keys` for the program of the keys of
-/// [`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`],
+/// [`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`] (`keys:<level>` with every point at that level),
 /// or else a level of `--unspecified` for all points.
 fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Option<&str>, config: Option<&str>, first: Option<&str>) -> String {
     let mut command = std::process::Command::new(std::env::current_exe().unwrap());
@@ -284,6 +299,10 @@ fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Opti
         command.env("COBCONFIG", file);
     }
     match first {
+        // The program of the keys with every point at the level after the colon.
+        Some(keys) if keys.starts_with("keys:") => {
+            command.env("COBALTITE_KEYS", "1").env("COBALTITE_LEVEL", &keys["keys:".len()..]);
+        }
         Some("keys") => {
             command.env("COBALTITE_KEYS", "1");
         }
