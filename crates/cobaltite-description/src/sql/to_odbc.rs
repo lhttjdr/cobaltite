@@ -1,12 +1,13 @@
 //! What a database of OpenESQL through ODBC gives to a statement, made into an [`Answer`], so that
 //! the rest is done as with the answers of a description of the input (input.md, "A database
 //! through ODBC"). The statements which are done so far: the forms of CONNECT, COMMIT and
-//! ROLLBACK, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the cursors of a query
-//! which FETCH reads forward; of dynamic SQL PREPARE, EXECUTE with host variables, EXECUTE
-//! IMMEDIATE and the cursors of prepared queries. The others are refused.
+//! ROLLBACK, SET CONNECTION, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the
+//! cursors of a query, with FETCH NEXT, PRIOR, FIRST and LAST of those which scroll; of dynamic SQL
+//! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries. The
+//! others are refused.
 
 use super::database::bound;
-use super::odbc::{self, Called, Changes, Column, ColumnKind, Connect, Diagnostic, OdbcError, Param, Reset};
+use super::odbc::{self, Called, Changes, Column, ColumnKind, Connect, Diagnostic, OdbcError, Orientation, Param, Reset, Scrolling};
 use super::*;
 use crate::Datetime;
 use cobaltite_rules::options::PicxBinding;
@@ -92,6 +93,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let first = w.first().map_or("", String::as_str);
         if matches!(s.action, SqlAction::Execute) && first == "CONNECT" {
             return self.odbc_connect(s, values);
+        }
+        // Before what needs a current connection, as it chooses one, also after CONNECT RESET of the
+        // current one while others are open.
+        if matches!(s.action, SqlAction::Execute) && first == "SET" && w.get(1).is_some_and(|x| x == "CONNECTION") {
+            return self.odbc_set_connection(s, values);
         }
         // "These two errors (-19701 and -19702) occur when a program refers to a connection which
         // does not exist. The most likely cause is attempting to execute an Embedded SQL statement
@@ -310,9 +316,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         (other.expect("the text of the prepared statement is found before it comes here (`prepared`)").to_string(), true)
                     }
                 };
-                if c.scrolls {
-                    return refuse("a scrollable cursor");
-                }
+                // A cursor which scrolls asks the driver for the scroll option which DECLARE CURSOR
+                // names (vrs1742952484075 of Visual COBOL 12.0). One which BEHAVIOR makes scroll is
+                // KEYSET or DYNAMIC by its primitive directives (HRDBRHSQLO08), which is not passed
+                // to the driver yet; nor is SENSITIVE or INSENSITIVE.
+                let scrolling = match (c.scrolls, c.scroll_option.as_deref().and_then(Scrolling::of)) {
+                    (false, _) => None,
+                    (true, Some(_)) if c.counts_rows.is_some() => return refuse("a scrollable cursor declared SENSITIVE or INSENSITIVE"),
+                    (true, Some(scrolling)) => Some(scrolling),
+                    (true, None) => return refuse("a cursor which scrolls by BEHAVIOR, without SCROLL, KEYSET, DYNAMIC or STATIC in its DECLARE CURSOR"),
+                };
                 if words(&query).first().is_none_or(|w| w != "SELECT" && w != "WITH") {
                     return refuse("a cursor of other than a query");
                 }
@@ -324,17 +337,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 };
                 let cursor = cursor.expect("it is a cursor");
                 let db = self.session.odbc.as_mut().expect("it is opened");
-                let called = db.open(&cursor, &t, &p);
+                let called = match scrolling {
+                    Some(scrolling) => db.open_scrolling(&cursor, &t, &p, scrolling),
+                    None => db.open(&cursor, &t, &p),
+                };
                 self.called(s, called, Some(Vec::new()))
             }
-            SqlAction::Fetch { from: FetchFrom::Next, is_rowset: false, .. } => {
+            // FETCH NEXT, PRIOR, FIRST and LAST (FETCH, wyi1742952484157 of Visual COBOL 12.0,
+            // HRDBRHESQL0I of 11.0): a cursor which scrolls by SQLFetchScroll, one which does not
+            // by SQLFetch; the lowering refuses the others for a cursor which does not scroll.
+            SqlAction::Fetch { from: from @ (FetchFrom::Next | FetchFrom::Prior | FetchFrom::First | FetchFrom::Last), is_rowset: false, .. } => {
                 let k = key.expect("it is a cursor");
                 if self.session.open.get(&k).is_none_or(|o| o.ended_by.is_some()) {
                     return wrong(format!("not supported: FETCH of the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
                 }
+                let orientation = self.cursor().scrolls.then_some(match from {
+                    FetchFrom::Prior => Orientation::Prior,
+                    FetchFrom::First => Orientation::First,
+                    FetchFrom::Last => Orientation::Last,
+                    _ => Orientation::Next,
+                });
                 let cursor = cursor.expect("it is a cursor");
                 let db = self.session.odbc.as_mut().expect("it is opened");
-                match db.fetch(&cursor) {
+                let fetched = match orientation {
+                    Some(o) => db.fetch_scroll(&cursor, o),
+                    None => db.fetch(&cursor),
+                };
+                match fetched {
                     Ok((Some(row), called)) => {
                         let row = self.cells(s, row)?;
                         self.called(s, Ok(called), Some(vec![row]))
@@ -345,7 +374,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Err(e) => self.called(s, Err(e), None),
                 }
             }
-            SqlAction::Fetch { .. } => refuse("FETCH other than FETCH NEXT of one row"),
+            // CURRENT, BEFORE, AFTER, ABSOLUTE and RELATIVE are not on the page of FETCH of OpenESQL
+            // (wyi1742952484157).
+            SqlAction::Fetch { .. } => refuse("FETCH other than FETCH NEXT, PRIOR, FIRST or LAST of one row"),
             SqlAction::Close { .. } => {
                 // As with FETCH: CLOSE of a cursor which was never opened, or which COMMIT or
                 // ROLLBACK closed, has no SQLCODE on the pages of OpenESQL (hqm1742952528237).
@@ -458,6 +489,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.called(s, last, None)
             }
         }
+    }
+
+    /// SET CONNECTION: the connection which it names becomes the current one (SET CONNECTION,
+    /// yfj1742952516683 of Visual COBOL 12.0, HRDBRHESQL0W of 11.0), and the statements after it go
+    /// there. A name of no connection is refused: -19701 and -19702 are for a program which "refers
+    /// to a connection which does not exist", each with the text "Connection name not found" among
+    /// its two, and no page says which one comes (SQLCODE Values, hqm1742952528237).
+    fn odbc_set_connection(&mut self, s: &Sql<M::Place>, values: &[(String, Option<String>)]) -> Done<Answer> {
+        let text = short(&s.text);
+        let host = |name: &str| -> Result<String, String> {
+            match values.iter().find(|(n, _)| n.trim_start_matches(':').eq_ignore_ascii_case(name)) {
+                Some((_, Some(v))) => Ok(v.clone()),
+                Some((_, None)) => Err(format!("the host variable {name} of SET CONNECTION is NULL")),
+                None => Err(format!("the host variable {name} of SET CONNECTION is not one of the statement")),
+            }
+        };
+        let name = match odbc::set_connection(&s.text, &host) {
+            Ok(name) => name,
+            Err(why) => return wrong(format!("not supported: {why}: {text}")),
+        };
+        if !self.session.odbc.as_deref().is_some_and(|db| db.has(&name)) {
+            return wrong(format!(
+                "not supported: SET CONNECTION to {name}, which is no connection, as -19701 and -19702 are both for a program which \"refers to a connection which does not exist\", each with the text \"Connection name not found\", and no page says which one comes (SQLCODE Values, hqm1742952528237): {text}"
+            ));
+        }
+        self.odbc().set_current(&name);
+        Ok(Answer::of_database(None, Vec::new(), Ending::default()))
     }
 
     /// A PIC X(n) host variable, of fixed length: an item of characters which is not PIC N.

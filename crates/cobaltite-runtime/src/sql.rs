@@ -641,6 +641,11 @@ pub struct Cursor<P> {
     pub holds: bool,
     /// SCROLL
     pub scrolls: bool,
+    /// OpenESQL: the scroll option which DECLARE CURSOR names, `SCROLL`, `KEYSET`, `DYNAMIC` or
+    /// `STATIC`, which a database through ODBC asks the driver for (DECLARE CURSOR,
+    /// vrs1742952484075 of Visual COBOL 12.0); `None` without one, also when BEHAVIOR makes it scroll.
+    #[serde(default)]
+    pub scroll_option: Option<String>,
     /// Whether a FETCH after the last row tells how many rows there are, in SQLERRD(1) and
     /// SQLERRD(2): for INSENSITIVE and SENSITIVE STATIC. An ASENSITIVE one can be either,
     /// so it is not known. See FETCH and DECLARE CURSOR in the SQL Reference of Db2 for z/OS.
@@ -1026,7 +1031,7 @@ impl<P> Cursor<P> {
         let nationals = self.nationals.clone();
         let raws = self.raws.clone();
         let at = self.at.as_ref().map(|t| t.map(f));
-        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals, raws }
+        Cursor { name: self.name.clone(), query, holds, scrolls, scroll_option: self.scroll_option.clone(), counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals, raws }
     }
 }
 
