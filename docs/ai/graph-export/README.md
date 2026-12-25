@@ -480,12 +480,13 @@ as the parameter's direction says.
 - A COBOL program calls IBM MQ with a plain `CALL 'MQxxx'` and the copybooks of IBM MQ (CMQV and
   the others), with no precompiler (IBM MQ 9.4 q023750_, q023730_). The call is known by its literal
   name, or by the one name a data item can hold.
-- The calls known are those whose own page of IBM MQ 9.4.x was read (the children of "Function
-  calls", q101640_): MQBACK, MQBEGIN, MQBUFMH, MQCB, MQCLOSE, MQCMIT, MQCONN, MQCONNX, MQCRTMH,
-  MQDISC, MQGET, MQINQ, MQMHBUF, MQOPEN, MQPUT, MQPUT1, MQSET, MQSUB. Other names are calls of
-  programs as before, MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ too: their
-  pages are read now ([evidence.md](../../evidence/cics-mq.md#ibm-mq-calls)), but the export does not use
-  them yet.
+- The calls known are the 25 whose own page of IBM MQ 9.4.x was read (the children of "Function
+  calls", q101640_), all in the table below. Other names are calls of programs.
+- MQCB_FUNCTION (q101730_) is not a call: "No entry point called MQCB_FUNCTION is provided by the
+  queue manager"; the page only describes the parameters passed to the callback that MQCB names. A
+  `CALL 'MQCB_FUNCTION'` is the call of a program of that name, `found: false` if the project has
+  none. Read in the IBM MQ 9.4 Developing Applications Reference, pp. 622-623
+  ([evidence](../../evidence/cics-mq.md#ibm-mq-calls)).
 - Parameters, from the COBOL invocation and the `Type: ... - input` line of each parameter of
   the page of the call; every call ends with CompCode and Reason (output), left out here:
 
@@ -500,15 +501,22 @@ as the parameter's direction says.
   | MQCONN | 9.4 q101760_ | QMgrName (input), Hconn (output) |
   | MQCONNX | 9.4 q101770_ | QMgrName (input), ConnectOpts (input/output), Hconn (output) |
   | MQCRTMH | 9.4 q101780_ | Hconn, CrtMsgHOpts (input), Hmsg (output) |
+  | MQCTL | 9.4 q101790_ | Hconn, Operation, ControlOpts (input) |
   | MQDISC | 9.4 q101800_ | Hconn (input/output) |
+  | MQDLTMH | 9.4 q101810_ | Hconn (input), Hmsg (input/output), DltMsgHOpts (input) |
+  | MQDLTMP | 9.4 q101820_ | Hconn, Hmsg, DltPropOpts, Name (input) |
   | MQGET | 9.4 q101830_ | Hconn, Hobj (input), MsgDesc, GetMsgOpts (input/output), BufferLength (input), Buffer, DataLength (output) |
   | MQINQ | 9.4 q101840_ | Hconn, Hobj, SelectorCount, Selectors, IntAttrCount (input), IntAttrs (output), CharAttrLength (input), CharAttrs (output) |
+  | MQINQMP | 9.4 q101850_ | Hconn, Hmsg (input), InqPropOpts, Name (input/output), PropDesc (output), Type (input/output), ValueLength (input), Value, DataLength (output) |
   | MQMHBUF | 9.4 q101860_ | Hconn, Hmsg, MsgHBufOpts, Name (input), MsgDesc (input/output), BufferLength (input), Buffer, DataLength (output) |
   | MQOPEN | 9.4 q101870_ | Hconn (input), ObjDesc (input/output), Options (input), Hobj (output) |
   | MQPUT | 9.4 q101880_ | Hconn, Hobj (input), MsgDesc, PutMsgOpts (input/output), BufferLength, Buffer (input) |
   | MQPUT1 | 9.4 q101890_ | Hconn (input), ObjDesc, MsgDesc, PutMsgOpts (input/output), BufferLength, Buffer (input) |
   | MQSET | 9.4 q101900_ | Hconn, Hobj, SelectorCount, Selectors, IntAttrCount, IntAttrs, CharAttrLength, CharAttrs (input) |
+  | MQSETMP | 9.4 q101910_ | Hconn, Hmsg, SetPropOpts, Name (input), PropDesc (input/output), Type, ValueLength, Value (input) |
+  | MQSTAT | 9.4 q101920_ | Hconn, Type (input), Stat (input/output) |
   | MQSUB | 9.4 q101930_ | Hconn (input), SubDesc, Hobj (input/output), Hsub (output) |
+  | MQSUBRQ | 9.4 q101940_ | Hconn, Hsub, Action (input), SubRqOpts (input/output) |
 
 - For each call, a `USES` edge of an argument passed by reference has `access` from the direction
   (input `read`, output `write`, input/output `update`) and `mq_parameters`, the names of the
@@ -518,10 +526,21 @@ as the parameter's direction says.
 - With fewer or more arguments than parameters, or one OMITTED, the statement has
   `unknown: ["mq-arguments"]` and its arguments stay `update`.
 - Queue names are data: the item passed as the object descriptor (MQOD) holds the name, and
-  `REACHES` shows the MOVE that gave it a value. The fields of MQOD are not yet told apart: the
-  argument passed as ObjDesc is used as a whole (input/output). ObjectName is PIC X(48) at bytes
-  12-59 by the COBOL declaration (q098100_), input except on an MQOPEN of a model queue
-  (q098105_); this is recorded in the call table, not yet used.
+  `REACHES` shows the MOVE that gave it a value. The argument passed as ObjDesc (MQOPEN, MQPUT1)
+  is used as a whole (input/output), and each item in it that lies inside one field of MQOD is
+  used as that field: `access` from the field's direction, `mq_parameters` `ObjDesc.<field>`.
+  - The fields are StrucId to ResponseRecOffset, at the offsets the COBOL declaration
+    (q098100_) gives them: ObjectName is bytes 12-59.
+  - Their directions are those of "Field details for MQOD" (q098105_): KnownDestCount,
+    UnknownDestCount and InvalidDestCount are output, the others input.
+  - ObjectName and ObjectQMgrName are input/output on MQOPEN "when ObjectName is the name of a
+    model queue". The source does not tell that, so on MQOPEN they are `update`; on MQPUT1
+    `read`.
+  - `REACHES` follows the fields the call reads: the MOVE to ObjectName reaches the MQOPEN under
+    ObjectName. The writes of the call are those of the argument as a whole.
+  - Not told apart: the fields from ObjectRecPtr on, whose offsets depend on the size of a
+    POINTER, which the pages do not give, and an item across two fields, such as the group of
+    all.
 - A program of the project with the name of a call is the target of `CALLS`, as for the other
   routines. Only `CALLS` changes: each unit is analysed without the rest of the project, so the
   statement still has `mqi`, and `USES` and `REACHES` still follow the directions of the MQI.

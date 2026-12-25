@@ -108,7 +108,7 @@
 
 ## IBM MQ：MQI 调用的页面
 
-图导出识别的 14 个 MQI 调用以及 MQBACK、MQCMIT、MQINQ、MQSET 的参数和 MQOD 的布局，已从 IBM MQ 9.4.x 读到（台账 T0137，2026-12-22）。为 T0114 做的第一次查找只找到 MQCLOSE 和 MQBUFMH。MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT 和 MQSUBRQ 这 7 个调用随后读到（台账 T0149，2026-12-22）。
+图导出识别的 14 个 MQI 调用以及 MQBACK、MQCMIT、MQINQ、MQSET 的参数和 MQOD 的布局，已从 IBM MQ 9.4.x 读到（台账 T0137，2026-12-22）。为 T0114 做的第一次查找只找到 MQCLOSE 和 MQBUFMH。MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT 和 MQSUBRQ 这 7 个调用随后读到（台账 T0149，2026-12-22）。自台账 T0588（2026-12-26）起，图导出识别下表全部 25 个调用。
 
 - **ibm.com/docs，2026-12-22：** 下载页面得到 HTTP 403（"IBM notice" 页面），与 T0072 相同。页面本身当时没有保存到那里。
 - **Wayback Machine，2026-12-22：** 它对 `www.ibm.com/docs/en/ibm-mq/9.x` 的索引里，MQI 调用的页面很少。
@@ -154,7 +154,8 @@
   - 句柄和计数为 PIC S9(9) BINARY；Hmsg 为 PIC S9(18) BINARY（MQDLTMP、MQINQMP、MQSETMP；MQDLTMH 页面没有声明 HMSG）；Value 为 PIC X(n)。
   - 选项结构用 COPY 引入：CMQCTLOV（MQCTL）、CMQDMHOL（MQDLTMH，是不带初值的 L 文件）、CMQDMPOV、CMQCHRVV（Name）、CMQIMPOV、CMQPDV、CMQSMPOV、CMQSTSV、CMQSROV。
   - MQSUBRQ：Action 唯一有效的值是 MQSR_ACTION_PUBLICATION。MQSTAT：重连类状态只对客户端连接有效。MQSETMP：IBM COBOL for z/OS 不支持 MQTYPE_FLOAT32 和 MQTYPE_FLOAT64。MQCTL：z/OS 上的 CICS 和非线程库不支持 MQOP_START。
-- **未读：** MQCB_FUNCTION（q101730_），T0114 不识别它；以及这 7 个调用的选项结构（MQCTLO、MQDMHO、MQDMPO、MQIMPO、MQPD、MQSMPO、MQSRO、MQSTS、MQCHARV；列在 q093560_ 中）。结构 MQMD、MQPMO、MQGMO、MQCNO、MQCSP 和 MQSD 见 [IBM MQ：结构和 Encoding 字段](#ibm-mq-structures)。
+- **MQCB_FUNCTION（q101730_），台账 T0588，2026-12-26：** 读自整本 `reference/ibm-mq/mq94.refdev.pdf`（IBM MQ 9.4 Developing Applications Reference 第 622-623 页）：“No entry point called MQCB_FUNCTION is provided by the queue manager”；该定义只描述传给 MQCBD 所指定回调的参数：Hconn（MQHCONN）input、MsgDesc（MQMD）input、GetMsgOpts（MQGMO）input、Buffer input、Context（MQCBC）input/output。页面没有 COBOL 调用形式。因此它在图导出中不是 MQI 调用，模式 "ibm-mq" 仍拒绝 MQCB。
+- **未读：** 这 7 个调用的选项结构（MQCTLO、MQDMHO、MQDMPO、MQIMPO、MQPD、MQSMPO、MQSRO、MQSTS、MQCHARV；列在 q093560_ 中）。结构 MQMD、MQPMO、MQGMO、MQCNO、MQCSP 和 MQSD 见 [IBM MQ：结构和 Encoding 字段](#ibm-mq-structures)。
 
 <a id="ibm-mq-structures"></a>
 

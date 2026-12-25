@@ -27,7 +27,7 @@ fn mq_mode_ibm_mq() {
 }
 
 /// Each call of the MQI with its page and the number of parameters of its COBOL invocation, as
-/// `cobaltite_graph::mq::CALLS` has them (T0138), and the seven read later (T0149): MQBACK
+/// `cobaltite_graph::mq::CALLS` has them (T0138, T0149, T0588): MQBACK
 /// q101690_, MQBEGIN q101700_, MQBUFMH q101710_, MQCB q101720_, MQCLOSE q101740_, MQCMIT q101750_,
 /// MQCONN q101760_, MQCONNX q101770_, MQCRTMH q101780_, MQCTL q101790_, MQDISC q101800_, MQDLTMH
 /// q101810_, MQDLTMP q101820_, MQGET q101830_, MQINQ q101840_, MQINQMP q101850_, MQMHBUF q101860_,
@@ -46,22 +46,22 @@ fn calls_q101640_and_their_pages() {
         ("MQCONN", "q101760_", 4, true),
         ("MQCONNX", "q101770_", 5, true),
         ("MQCRTMH", "q101780_", 5, false),
-        ("MQCTL", "q101790_", 0, false),
+        ("MQCTL", "q101790_", 5, false),
         ("MQDISC", "q101800_", 3, true),
-        ("MQDLTMH", "q101810_", 0, false),
-        ("MQDLTMP", "q101820_", 0, false),
+        ("MQDLTMH", "q101810_", 5, false),
+        ("MQDLTMP", "q101820_", 6, false),
         ("MQGET", "q101830_", 9, true),
         ("MQINQ", "q101840_", 10, true),
-        ("MQINQMP", "q101850_", 0, false),
+        ("MQINQMP", "q101850_", 11, false),
         ("MQMHBUF", "q101860_", 10, false),
         ("MQOPEN", "q101870_", 6, true),
         ("MQPUT", "q101880_", 8, true),
         ("MQPUT1", "q101890_", 8, true),
         ("MQSET", "q101900_", 10, true),
-        ("MQSETMP", "q101910_", 0, false),
-        ("MQSTAT", "q101920_", 0, false),
+        ("MQSETMP", "q101910_", 10, false),
+        ("MQSTAT", "q101920_", 5, false),
         ("MQSUB", "q101930_", 6, false),
-        ("MQSUBRQ", "q101940_", 0, false),
+        ("MQSUBRQ", "q101940_", 6, false),
     ];
     assert_eq!(mq::CALLS.len(), expected.len());
     for (name, page, count, made) in expected {
@@ -474,14 +474,15 @@ fn ccsid_of_the_client_is_refused_q097390_() {
     assert!(fake.calls.is_empty());
 }
 
-/// MQCB (IBM MQ 9.4 q101720_) is refused naming the page of MQCB_FUNCTION, q101730_, which is not
-/// read.
+/// MQCB (IBM MQ 9.4 q101720_) is refused: the callback would be a program of the run called from
+/// the C client, with the parameters that MQCB_FUNCTION (q101730_) describes ("No entry point
+/// called MQCB_FUNCTION is provided by the queue manager").
 #[test]
 fn mqcb_refusal_names_q101730_() {
     let mut fake = Fake::default();
     let mut cb = Args((0..8).map(|_| Arg::Int(0)).collect());
     let e = mq::execute("MQCB", &mut cb, &mut fake).unwrap_err();
-    assert!(e.contains("not supported: CALL 'MQCB' in the mode \"ibm-mq\" (IBM MQ 9.4 q101720_)") && e.contains("MQCB_FUNCTION, q101730_, is not read"), "{e}");
+    assert!(e.contains("not supported: CALL 'MQCB' in the mode \"ibm-mq\" (IBM MQ 9.4 q101720_)") && e.contains("MQCB_FUNCTION, q101730_, only describes the parameters"), "{e}");
     assert!(fake.calls.is_empty());
 }
 

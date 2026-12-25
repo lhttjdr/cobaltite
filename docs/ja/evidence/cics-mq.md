@@ -108,7 +108,7 @@
 
 ## IBM MQ：MQI 呼び出しのページ
 
-グラフ出力が認識する 14 の MQI 呼び出しと MQBACK、MQCMIT、MQINQ、MQSET のパラメーター、および MQOD のレイアウトを IBM MQ 9.4.x から読んだ（台帳 T0137、2026-12-22）。T0114 のための最初の調査では MQCLOSE と MQBUFMH しか見つからなかった。MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ の 7 つの呼び出しはその後に読んだ（台帳 T0149、2026-12-22）。
+グラフ出力が認識する 14 の MQI 呼び出しと MQBACK、MQCMIT、MQINQ、MQSET のパラメーター、および MQOD のレイアウトを IBM MQ 9.4.x から読んだ（台帳 T0137、2026-12-22）。T0114 のための最初の調査では MQCLOSE と MQBUFMH しか見つからなかった。MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ の 7 つの呼び出しはその後に読んだ（台帳 T0149、2026-12-22）。台帳 T0588（2026-12-26）からは、グラフ出力が下の表の 25 の呼び出しすべてを認識する。
 
 - **ibm.com/docs、2026-12-22：** ページのダウンロードには HTTP 403（"IBM notice" のページ）が返る。T0072 と同じである。そのページ自体はそこに保存していない。
 - **Wayback Machine、2026-12-22：** `www.ibm.com/docs/en/ibm-mq/9.x` の索引には MQI 呼び出しのページが少ない。
@@ -154,7 +154,8 @@
   - ハンドルと件数は PIC S9(9) BINARY、Hmsg は PIC S9(18) BINARY（MQDLTMP、MQINQMP、MQSETMP。MQDLTMH のページには HMSG の宣言がない）、Value は PIC X(n)。
   - オプション構造体は COPY で取り込む：CMQCTLOV（MQCTL）、CMQDMHOL（MQDLTMH、初期値のない L ファイル）、CMQDMPOV、CMQCHRVV（Name）、CMQIMPOV、CMQPDV、CMQSMPOV、CMQSTSV、CMQSROV。
   - MQSUBRQ：有効な Action は MQSR_ACTION_PUBLICATION だけ。MQSTAT：再接続の状態タイプはクライアント接続でのみ有効。MQSETMP：IBM COBOL for z/OS では MQTYPE_FLOAT32 と MQTYPE_FLOAT64 をサポートしない。MQCTL：z/OS の CICS と非スレッドのライブラリーでは MQOP_START をサポートしない。
-- **読んでいないもの：** MQCB_FUNCTION（q101730_）。T0114 はこれを認識しない。7 つの呼び出しのオプション構造体（MQCTLO、MQDMHO、MQDMPO、MQIMPO、MQPD、MQSMPO、MQSRO、MQSTS、MQCHARV。q093560_ に並ぶ）。構造体 MQMD、MQPMO、MQGMO、MQCNO、MQCSP、MQSD は [IBM MQ：構造体と Encoding フィールド](#ibm-mq-structures) を参照。
+- **MQCB_FUNCTION（q101730_）、台帳 T0588、2026-12-26：** 本全体の `reference/ibm-mq/mq94.refdev.pdf`（IBM MQ 9.4 Developing Applications Reference の 622-623 ページ）で読んだ：「No entry point called MQCB_FUNCTION is provided by the queue manager」。この定義は MQCBD が指定するコールバックに渡すパラメーターを述べるだけである：Hconn（MQHCONN）input、MsgDesc（MQMD）input、GetMsgOpts（MQGMO）input、Buffer input、Context（MQCBC）input/output。ページに COBOL での呼び出し形式はない。したがってグラフのエクスポートでは MQI の呼び出しではなく、モード "ibm-mq" は引き続き MQCB を拒否する。
+- **読んでいないもの：** 7 つの呼び出しのオプション構造体（MQCTLO、MQDMHO、MQDMPO、MQIMPO、MQPD、MQSMPO、MQSRO、MQSTS、MQCHARV。q093560_ に並ぶ）。構造体 MQMD、MQPMO、MQGMO、MQCNO、MQCSP、MQSD は [IBM MQ：構造体と Encoding フィールド](#ibm-mq-structures) を参照。
 
 <a id="ibm-mq-structures"></a>
 

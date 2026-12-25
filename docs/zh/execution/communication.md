@@ -285,7 +285,7 @@ mode = "ibm-mq"
 | MQCMIT、MQBACK | q101750_、q101690_ | 执行，针对队列管理器测试 |
 | MQBEGIN | q101700_ | 拒绝：尚未实现 |
 | MQBUFMH、MQCRTMH、MQMHBUF、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP | q101710_、q101780_、q101860_、q101810_、q101820_、q101850_、q101910_ | 拒绝：不创建消息句柄 |
-| MQCB | q101720_ | 拒绝：回调会由 C 客户端调用运行中的程序；MQCB_FUNCTION（q101730_）未读 |
+| MQCB | q101720_ | 拒绝：回调会由 C 客户端调用运行中的程序；MQCB_FUNCTION（q101730_）只描述传给它的参数 |
 | MQSUB | q101930_ | 拒绝：MQSD 的 COBOL 声明（q100010_）无法使用 |
 | MQCTL、MQSTAT、MQSUBRQ | q101790_、q101920_、q101940_ | 拒绝：它们的选项结构未读 |
 
