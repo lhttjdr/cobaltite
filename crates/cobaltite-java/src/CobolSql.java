@@ -1704,6 +1704,10 @@ final class CobolSql {
             if (offset + length > size(p)) {
                 throw wrong(p.name + " has " + size(p) + " bytes, not " + (offset + length));
             }
+            // None, as of a VARCHAR or VARRAW whose length field is 0: an area of no byte is no part of it (`Cobol.checkPart`).
+            if (length == 0) {
+                return new byte[0];
+            }
             return bytes(partOf(p, offset, length, p.kind));
         }
 
@@ -1711,6 +1715,9 @@ final class CobolSql {
         void writePart(Place p, int offset, byte[] bytes) {
             if (offset + bytes.length > size(p)) {
                 throw wrong(p.name + " has " + size(p) + " bytes, not " + (offset + bytes.length));
+            }
+            if (bytes.length == 0) {
+                return;
             }
             write(partOf(p, offset, bytes.length, p.kind), bytes);
         }

@@ -3666,9 +3666,9 @@ DISPLAY I1 I2 I3 I4 I5."
     let (out, result, _) = outcome_with(&table_toml, &source, oracle(&["DBMS=V7"]));
     assert_eq!(out, "");
     assert!(result.as_ref().is_err_and(|e| e.contains("\"ABCDE\" for :TB(1), which has 4 bytes and no indicator: with DBMS=V7 or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4")), "{result:?}");
-    // A block which gives five bytes to the VARRAW group.
+    // A block which gives five bytes to the VARRAW group, whose length field is 0 before, which Java binds as run does (T0542).
     let block_toml = "[[sql]]\nstatement = 'EXECUTE BEGIN :RG:I2 := F; END;'\nsqlcode = 0\nsets = { RG = { hex = '4142434445' } }\n";
-    let source = program(with_indicators, "", "MOVE 1 TO RG-LEN. MOVE \"A\" TO RG-ARR. EXEC SQL EXECUTE BEGIN :RG:I2 := F; END; END-EXEC. DISPLAY \"NOT HERE\". ");
+    let source = program(with_indicators, "", "MOVE 0 TO RG-LEN. EXEC SQL EXECUTE BEGIN :RG:I2 := F; END; END-EXEC. DISPLAY \"NOT HERE\". ");
     let (out, result, _) = outcome_with(block_toml, &source, Some(OracleOptions::default()));
     assert_eq!(out, "");
     assert!(result.as_ref().is_err_and(|e| e.contains("the block gives \"ABCDE\" to :RG, which has 4 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2")), "{result:?}");
@@ -3811,6 +3811,22 @@ MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. 
             && failed.contains("gets the length, -2 only where it is too large for it (4-19, 5-3)"),
         "{failed}"
     );
+}
+
+/// Pro*COBOL (T0542): a group of EXEC SQL VAR ... IS VARRAW whose length field is 0, bound in a block of PL/SQL, sends
+/// no byte: "to get the length of a VARRAW variable, simply refer to its length field" (Programmer's Guide 10.2, 4-8),
+/// and "if the VARCHAR is an input host variable ... set the length field to the actual length of the value" (6-8).
+/// The interpreter and Java bind it alike; before, Java stopped at it ("(1:0) is not within 4 characters").
+#[test]
+fn an_empty_varraw_group_bound_in_a_block_4_8_6_8() {
+    let data = "01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(4). EXEC SQL VAR RG IS VARRAW(4) END-EXEC.";
+    let procedure = "MOVE 0 TO RG-LEN. MOVE \"ABCD\" TO RG-ARR.
+EXEC SQL EXECUTE BEGIN INSERT INTO T VALUES (:RG); END; END-EXEC.
+DISPLAY \"CODE \" SQLCODE \" \" RG-LEN \" \" RG-ARR.";
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let toml = "[[sql]]\nstatement = 'EXECUTE BEGIN INSERT INTO T VALUES (:RG); END;'\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &source, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("CODE +0000000000 +0000 ABCD\n", Ok(0)));
 }
 
 /// Pro*COBOL with little-endian rules: the length field of EXEC SQL VAR ... IS VARCHAR and the like in a binary item
