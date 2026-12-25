@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 311 个点（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 40、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 312 个点（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 41、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -450,6 +450,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
 | `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
+| `USQ057` | `unspecified.sql.sqlerrd-reserved` | unknown | SQL | refuse, unguaranteed |
 | `USQ058` | `unspecified.sql.openesql-connect-reset-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ059` | `unspecified.sql.openesql-connection-error-text` | unknown | MF | refuse, unguaranteed |
 | `USQ060` | `unspecified.sql.lob-read-only-written` | unknown | ORACLE | refuse, measured |
@@ -645,6 +646,15 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`var_group_of_another_shape_usq054`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：一个项的组、两个文本项、三个项、VARCHAR 下的 4 字节项和 LONG VARCHAR 下的 2 字节项，IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）和 `var_group_of_another_shape_guid_98db158d`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order)。
 
+`USQ057`：Pro*COBOL 程序查看 SQLCA 的 SQLERRD(1)、(2)、(4) 或 (6)，或以非数字下标查看 SQLERRD。各版手册对这四个字段都说 "This field is reserved for future use"（Programmer's Guide 19 与 23，8.3.4.5，p. 8-9；日文版 GUID-FC85E714；8.0.5 至 26 及 Precompilers 1.8 相同），没有一处说明 SQLLIB 在其中留下什么。默认在程序运行前拒绝，没有自己语句的程序也一样。
+
+- `measured`：预编译器没有可测量的来源（scope `SQL`；Pro*C 也不是来源，用户 2026-12-25），因此拒绝。
+- `unguaranteed`：取值 `zero`；每条语句在这四个字段中留下 0，并给出该点的警告。
+- 不属于该点：只给其中一个字段赋值的程序（`MOVE 0 TO SQLERRD(1)`），以及移动整个 SQLCA 的程序；这样的移动按原样带走四个字段中的内容。SQLERRD(3) 和 SQLERRD(5) 是别的字段。
+- Pro*COBOL 的 SCROLL 游标不再碰到 Db2 关于 SQLERRD(1)、SQLERRD(2)（游标行数）的拒绝，那只适用于 Db2。
+- 测试：`sqlerrd_reserved_for_future_use_usq057`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：SQLERRD(1)、(2)、(4)、(6) 和变量下标，在默认级别、`measured`、`unguaranteed` 下，MODE=ORACLE 与 ANSI，SCROLL 游标，只写和 SQLERRD(3)）和 `sqlerrd_reserved_for_future_use_guid_fc85e714`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
+
 `USQ055`：不带 AUTOCOMMIT（也不带 TRANSACTION=AUTO 或 ESQLVERSION=2.0）经 ODBC 运行的 OpenESQL 正常结束，而还有没被 COMMIT 或 ROLLBACK 结束的修改。INIT=PROT 只在异常结束时回滚（ibk1742952485065），没有页面说正常结束时怎样。Cobaltite 在每个级别都回滚这些修改；默认级别下运行随后以该点的错误结束，错误中列出连接名。
 
 - `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
@@ -789,10 +799,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 551 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 552 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；61 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，501 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；62 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，502 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
@@ -808,7 +818,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `USC` | 46（12 行由 T0365 找到） | 46 unknown | 14 个 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | 无 |
 | `UOO` | 133 | 14 undefined、119 unknown | 无 |
-| `USQ` | 63 | 4 undefined、59 unknown | 51 个可能是 Oracle Free，限于数据库回答的部分 |
+| `USQ` | 64 | 4 undefined、60 unknown | 51 个可能是 Oracle Free，限于数据库回答的部分 |
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |

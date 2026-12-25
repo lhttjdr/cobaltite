@@ -474,6 +474,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | 对已打开的游标 `OPEN` | 重新打开，MODE=ANSI 时除外 | G 14-22、5-11 | `defaults_of_pro_cobol` |
 | 行的结束 | `--sql oracle` 时 SQLCODE 为 +1403，或按 END_OF_FETCH；描述写了 `not-found` 时以描述为准 | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO 后为 1 或 0；FETCH 后为累计数 | G 8-6 | `defaults_of_pro_cobol` |
+| `SQLERRD(1)`、`(2)`、`(4)`、`(6)` | 保留给将来使用：查看其中之一、或以非数字下标查看 SQLERRD 的程序在运行前被拒绝（`USQ057`）；使用 `USQ057=unguaranteed` 时每条语句在其中留下 0。给它们赋值和移动整个 SQLCA 不被拒绝 | 19 与 23，8.3.4.5，p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
 | `MINUS`、`START WITH`、`CONNECT BY`；一个或多个表的 `LOCK TABLE` | 解析并执行 | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |
 | `EXECUTE IMMEDIATE` | 文本可以不带引号，也可以是不带冒号的宿主变量 | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | 按 Guide 所说（[WHENEVER](#procobol-的-whenever)） | G E-68、8-11 至 8-13 | `whenever_of_pro_cobol` |

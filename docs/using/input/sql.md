@@ -648,6 +648,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `OPEN` of an open cursor | Opens it again, except with MODE=ANSI | G 14-22, 5-11 | `defaults_of_pro_cobol` |
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
+| `SQLERRD(1)`, `(2)`, `(4)`, `(6)` | Reserved for future use: a program which looks at one, or at SQLERRD with a subscript which is not a number, is refused before it runs (`USQ057`); with `USQ057=unguaranteed` each statement leaves 0 in them. Giving one a value and moving the whole SQLCA are not refused | 19 and 23, 8.3.4.5, p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
 | `MINUS`, `START WITH`, `CONNECT BY`; `LOCK TABLE` of one or more tables | Parsed and executed | G E-60, 3-17 | `start_with`, `sql_of_oracle`, `oracle_sql_of_pro_cobol` |
 | `EXECUTE IMMEDIATE` | Its text may be without quotes, or a host variable without its colon | G E-32, 10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP`, `NOTFOUND` | As the Guide says ([WHENEVER](#whenever-of-procobol)) | G E-68, 8-11 to 8-13 | `whenever_of_pro_cobol` |

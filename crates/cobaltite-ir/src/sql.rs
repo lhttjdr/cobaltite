@@ -2780,22 +2780,49 @@ impl Lowerer<'_> {
     fn sqlca_area(&self) -> Result<SqlArea> {
         let uses = |name: &str| self.program.references.iter().any(|r| r.name == name);
         // Which one of SQLERRD the program looks at, if it is a number.
-        let subscripts = self.program.references.iter().filter(|r| r.name == "SQLERRD").map(|r| {
+        let referenced = self.program.references.iter().filter(|r| r.name == "SQLERRD").map(|r| {
             // The smallest node around the name with a subscript.
             let whole = std::iter::successors(Some(r.node.clone()), |n| n.parent())
                 .map(|n| upper(&n).replace(' ', ""))
                 .take_while(|t| t.starts_with("SQLERRD"))
                 .find(|t| t.contains('('))
                 .unwrap_or_default();
-            whole.split_once('(').and_then(|(_, s)| s.split_once(')')).and_then(|(s, _)| s.parse::<u32>().ok())
+            (&r.node, whole.split_once('(').and_then(|(_, s)| s.split_once(')')).and_then(|(s, _)| s.parse::<u32>().ok()))
         });
-        let subscripts = subscripts.collect::<Vec<_>>();
+        let referenced = referenced.collect::<Vec<_>>();
+        let subscripts = referenced.iter().map(|(_, s)| *s).collect::<Vec<_>>();
+        // SQLERRD(1), (2), (4) and (6) of Pro*COBOL: "This field is reserved for future use" (Pro*COBOL Programmer's
+        // Guide 19 and 23, 8.3.4.5 "SQLERRD", p. 8-9; ja GUID-FC85E714; the same in 8.0.5 to 26 and in the Precompilers
+        // 1.8, chapter 8). What SQLLIB leaves there no guide tells: the point USQ057, decided wherever a program of
+        // Pro*COBOL looks at one of them, or at SQLERRD with a subscript which is not a number, also without statements
+        // of its own (the SQLCA can be of another program). Only giving one a value, as MOVE 0 TO SQLERRD(1), does not
+        // look at it. Accepted, every statement leaves 0 in them (`SqlArea::reserved`).
+        let only_written = |node: &Rc<Tree>| {
+            let uses = self.program.uses.iter().filter(|u| Rc::ptr_eq(&u.node, node)).collect::<Vec<_>>();
+            !uses.is_empty() && uses.iter().all(|u| u.access == cobaltite_core::data::Access::Write)
+        };
+        let reserved_read =
+            referenced.iter().find(|(node, s)| matches!(s, None | Some(1 | 2 | 4 | 6)) && !only_written(node)).filter(|_| self.oracle.is_some());
+        if let Some((node, subscript)) = reserved_read {
+            let which = match subscript {
+                Some(n) => format!("SQLERRD({n})"),
+                None => "SQLERRD with a subscript which is not a number, which can be SQLERRD(1), (2), (4) or (6),".to_string(),
+            };
+            let place = format!(
+                "not supported: the program looks at {which} of the SQLCA of Pro*COBOL, which the Programmer's Guide reserves for \
+                 future use (19 and 23, 8.3.4.5, p. 8-9; GUID-FC85E714), so that what SQLLIB leaves there is not known"
+            );
+            if let Err(text) = self.decide("USQ057", &place) {
+                return error(node, text);
+            }
+        }
         let nothing = SqlArea {
             uses_state: uses("SQLSTATE"),
             uses_count: uses("SQLERRD"),
             uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC", "SQLCA"].iter().any(|n| uses(n)),
             reads_total: subscripts.iter().any(|s| *s != Some(3)),
             reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))),
+            reads_reserved: reserved_read.is_some(),
             reads_oraca_text: ["ORACA", "ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"].iter().any(|n| uses(n)),
             reads_oraca_statistics: ["ORACA", "ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().any(|n| uses(n)),
             long_message: self.long_message()?,
@@ -2882,10 +2909,20 @@ impl Lowerer<'_> {
             state: plain("SQLSTATE")?,
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
             total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| self.open_esql.is_none()),
+            reserved: self.reserved_places(third, &place)?,
             message: plain("SQLERRML")?.zip(plain("SQLERRMC")?),
             warnings: plain("SQLWARN")?,
             ..nothing
         })
+    }
+
+    /// SQLERRD(1), (2), (4) and (6) of the SQLCA of Pro*COBOL, which its guides reserve for future use (19 and 23,
+    /// 8.3.4.5, p. 8-9): `SqlArea::reserved`.
+    fn reserved_places(&self, third: Option<ItemId>, place: &dyn Fn(ItemId, Vec<Expression>) -> Result<Place>) -> Result<Vec<Place>> {
+        match third.filter(|_| self.oracle.is_some()) {
+            Some(i) => [1, 2, 4, 6].into_iter().map(|n| place(i, vec![Expression::Number(Decimal::new(n, 0))])).collect(),
+            None => Ok(Vec::new()),
+        }
     }
 
     /// MFSQLMESSAGETEXT of OpenESQL: an item of its own, `PIC X(n)`, which gets the message whenever
@@ -2980,6 +3017,7 @@ impl Lowerer<'_> {
             state: plain(state.filter(|_| state_is))?,
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
             total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| self.open_esql.is_none()),
+            reserved: self.reserved_places(third, &place)?,
             message: plain(in_area("SQLERRML"))?.zip(plain(in_area("SQLERRMC"))?),
             warnings: plain(in_area("SQLWARN"))?,
             ..nothing

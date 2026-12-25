@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 311 points are registered (`URR` 9, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 40, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 312 points are registered (`URR` 9, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 41, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -450,6 +450,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
 | `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
+| `USQ057` | `unspecified.sql.sqlerrd-reserved` | unknown | SQL | refuse, unguaranteed |
 | `USQ058` | `unspecified.sql.openesql-connect-reset-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ059` | `unspecified.sql.openesql-connection-error-text` | unknown | MF | refuse, unguaranteed |
 | `USQ060` | `unspecified.sql.lob-read-only-written` | unknown | ORACLE | refuse, measured |
@@ -645,6 +646,15 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Tests: `var_group_of_another_shape_usq054` (crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too: groups of one item, two items of text, three items, a 4-byte item under VARCHAR and a 2-byte item under LONG VARCHAR, with the rules of IBM and of Micro Focus, at the default level, `measured` and `unguaranteed`) and `var_group_of_another_shape_guid_98db158d` (crates/cobaltite-rules/tests/unspecified_sql.rs).
 - The search is in [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order).
 
+`USQ057`: a program of Pro*COBOL which looks at SQLERRD(1), (2), (4) or (6) of the SQLCA, or at SQLERRD with a subscript which is not a number. Every guide says "This field is reserved for future use" of the four (Programmer's Guide 19 and 23, 8.3.4.5, p. 8-9; ja GUID-FC85E714; the same in 8.0.5 to 26 and in the Precompilers 1.8), and none says what SQLLIB leaves there. By default it is refused before the program runs, also in a program without statements of its own.
+
+- `measured`: no source may be measured for the precompiler (scope `SQL`; Pro*C is not one either, user 2026-12-25), so it is refused.
+- `unguaranteed`: the value `zero`; every statement leaves 0 in the four fields, with the warning of the point.
+- Not the point: a program which only gives one of them a value (`MOVE 0 TO SQLERRD(1)`), and a program which moves the whole SQLCA; such a move carries what is in the four fields as it is. SQLERRD(3) and SQLERRD(5) are other fields.
+- A SCROLL cursor of Pro*COBOL no longer meets the Db2 refusal of SQLERRD(1) and SQLERRD(2) as the rows of the cursor, which applied to Db2 only.
+- Tests: `sqlerrd_reserved_for_future_use_usq057` (crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too: SQLERRD(1), (2), (4), (6) and a variable subscript at the default level, `measured` and `unguaranteed`, MODE=ORACLE and ANSI, a SCROLL cursor, a write only and SQLERRD(3)) and `sqlerrd_reserved_for_future_use_guid_fc85e714` (crates/cobaltite-rules/tests/unspecified_sql.rs).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
 `USQ055`: a run of OpenESQL through ODBC without AUTOCOMMIT (and without TRANSACTION=AUTO or ESQLVERSION=2.0) which ends normally with changes that no COMMIT or ROLLBACK ended. INIT=PROT rolls back only at an abnormal end (ibk1742952485065), and no page says what a normal end does. Cobaltite rolls the changes back at every level; by default the run then ends with the error of the point, naming the connections.
 
 - `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
@@ -790,10 +800,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 551 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 552 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 61 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 501 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 62 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 502 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -809,7 +819,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 63 | 4 undefined, 59 unknown | 51 perhaps Oracle Free, where the database answers |
+| `USQ` | 64 | 4 undefined, 60 unknown | 51 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

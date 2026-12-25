@@ -1050,3 +1050,26 @@ COBOL 3.2 has 14 run-time tunables of its own, on p. 19 of ch 26 of its System R
 - `isam_block_size`: p. 19 allows 512, 1024, 2048 and 4096 (2048 giving nodes of 1536 bytes); p. 54 of Vol 2 and `file.1.html` name only 512, 1024 and 4096. It changes only what is on the disk, so all four are taken.
 - Lines (`URR043`): ch 26 (pp. 17-19) says errors end the run-time system, not whether an unknown name is one; it gives 80 characters only for comments, "including any new-line"; it says "integer" only. COBCONFIG in App L (p. 70) and the index (p. 105) point only to these pages; the release notes say only that cobconfig replaced cobcf.
 - Searched also: all 105 pages of Vol 2 and 94 of Vol 1 for `cobconfig`, `tunable` and the names of the tunables; the release notes of 3.2 (`cobol-3.2-sun/*.html`, `cobol-3.2.20-dgux/*.html`). 14.3 and 14.4 of cyconf (octal and hexadecimal numbers, unknown names left out) are of Server Express 4.0 SP2, not evidence for 3.2.
+
+## SQLERRD(1): Pro\*COBOL and Db2 for z/OS (T0473, 2026-12-25)
+
+Pro\*COBOL documents no value for `SQLERRD(1)`: every guide from the Oracle Precompilers 1.8 to Pro\*COBOL 26 says "This field is reserved for future use", and the same of `SQLERRD(2)`, `(4)` and `(6)`; `SQLERRD(5)` holds the parse error offset. For Db2 for z/OS the conflict noted in [todo.md](../todo.md) stands in Db2 12 and Db2 13 alike: the SQL Reference table says each of `SQLERRD(1)` and `SQLERRD(2)` contains the rows of a static scrollable cursor, the Application Programming and SQL Guide says that together they form a double-word value, `SQLERRD(1)` the high-order word.
+
+Found:
+
+- Pro\*COBOL, section "SQLERRD" (8.3.4.5): "SQLERRD(1) This field is reserved for future use. SQLERRD(2) This field is reserved for future use." in the Programmer's Guides 8.0.5, 9.2, 10.2, 11.1, 11.2, 12.1, 12.2, 19 (p. 8-9), 23 (p. 8-9) and 26, and in the Programmer's Guide to the Oracle Precompilers 1.8 (`ch08.htm`, "SQLERRD"). Japanese 19 and 26: 「このフィールドは、将来の使用に備えて確保されています。」 (`error-handling-and-diagnostics.html`, GUID-FC85E714-9147-4B58-A6FD-D54FA4710920). Figure 8-2 declares `05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL.` without VALUE.
+- Pro\*COBOL 19, 8.3.3.4 "Parse Error Offset": "an offset is stored in the SQLCA variable SQLERRD(5)"; 1.8 `ch08.htm`: "SQLERRD(5) This field holds an offset that specifies the character position at which a parse error begins".
+- Db2 12 SQL Reference SC27-8859-02, Table 236 "Fields of SQLCA" (p. 2423): SQLERRD(1) "For a sensitive static cursor, contains the number of rows in a result table when the cursor position is after the last row (that is, when SQLCODE is equal to +100)"; SQLERRD(2) the same sentence. The FETCH statement (pp. 2040–2041): "The number of rows of the result table are returned in the SQLERRD1 and SQLERRD2 fields of the SQLCA" (AFTER, LAST, ABSOLUTE, RELATIVE).
+- Db2 12 Application Programming and SQL Guide SC27-8845-02, "Determining the number of rows in the result table for a static scrollable cursor" (p. 763): "SQLERRD(1) and SQLERRD(2) together form a double-word value that contains the number of rows in the result table"; its C example prints `sqlerrd[0]` as "High-order word" and `sqlerrd[1]` as "Low-order word". Same chapter, attributes after OPEN: "These two fields together contain a double-word integer". `GET DIAGNOSTICS ... DB2_NUMBER_ROWS` is DECIMAL(31,0).
+- Db2 13 online (ibm.com/docs, 2026-12-25): "Description of SQLCA fields" (`db2-for-zos/13?topic=sqlca-description-fields`) and the AP Guide page (`SSEPEK_13.0.0/apsg/src/tpc/db2z_determinenumberrowsstaticscrollablecursor.html`) have the same two texts.
+- Micro Focus OpenESQL, "The SQLCA Data Structure" (Visual COBOL 12.0 iaf1742952518103, Enterprise Developer 10.0 dlo1743377749588): "SQLERRD(1) SQL server error number. SQLERRD(2) SQL server severity." (already handled: refused, `openesql.md`).
+
+Searched without a further answer (2026-12-25):
+
+- Local `reference/`: every file with `SQLERRD` under `oracle/` (Pro\*COBOL guides 8.0.3 to 26 en and ja, Pro\*C 19, Precompilers 1.8, Pro\*COBOL 1.8 supplement) and `micro-focus/` (OpenESQL, COBSQL, PROCOB pages of NE 3.0 to VC/ED 12.0); `ibm/db2-zos-12-*.pdf` (all `SQLERRD(1)`, `SQLERRD1`, `DB2_NUMBER_ROWS`). No Micro Focus page describes the Db2 (DB2 ECM, HCO) SQLCA beyond SQLERRD(3).
+- ibm.com/docs: Db2 10 `SSEPEK_10.0.0/sqlref/src/tpc/db2z_sqlcafields.html` returned only its title.
+- WebSearch: `"SQLERRD(1)" "SQLERRD(2)" "double-word" OR "doubleword" scrollable cursor number of rows result table`: the AP Guide page of Db2 10 and 12 (en, es, zh, ja), Db2 for i field descriptions (SQLERRD(2) after OPEN, other product), CLI pages.
+- Browser (Playwright MCP, headless Chromium):
+  - Bing: `"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`: unrelated results.
+  - DuckDuckGo: image challenge; not passed.
+  - Yahoo! JAPAN: `SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`: the Japanese AP Guide page of Db2 12 (same text) and Oracle's プリコンパイラ guide; nothing that reconciles the two Db2 texts.

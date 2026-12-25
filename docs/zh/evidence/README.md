@@ -1050,3 +1050,26 @@ COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol
 - `isam_block_size`：p. 19 允许 512、1024、2048 和 4096（2048 时节点为 1536 字节）；Vol 2 p. 54 和 `file.1.html` 只列出 512、1024 和 4096。它只改变磁盘上的内容，所以四个值都接受。
 - 行（`URR043`）：第 26 章（pp. 17-19）说错误会结束运行时系统，但没说未知名字是否算错误；80 个字符只对注释说明，"including any new-line"；数字只说 "integer"。App L 的 COBCONFIG（p. 70）和索引（p. 105）只指向这些页；发行说明只说 cobconfig 取代了 cobcf。
 - 还搜索了：Vol 2 全部 105 页和 Vol 1 的 94 页中的 `cobconfig`、`tunable` 和各可调参数名；3.2 的发行说明（`cobol-3.2-sun/*.html`、`cobol-3.2.20-dgux/*.html`）。cyconf 的 14.3 和 14.4（八进制和十六进制数字、略去未知名字）属于 Server Express 4.0 SP2，不是 3.2 的证据。
+
+## SQLERRD(1)：Pro\*COBOL 与 Db2 for z/OS（T0473，2026-12-25）
+
+Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 到 Pro\*COBOL 26 的每本手册都说 "This field is reserved for future use"，`SQLERRD(2)`、`(4)`、`(6)` 也一样；`SQLERRD(5)` 存放解析错误偏移。对 Db2 for z/OS，[todo.md](../todo.md) 记下的矛盾在 Db2 12 和 Db2 13 中都存在：SQL Reference 的表说 `SQLERRD(1)` 和 `SQLERRD(2)` 各自包含静态可滚动游标的行数，Application Programming and SQL Guide 说两者合起来是一个双字值，`SQLERRD(1)` 是高位字。
+
+找到的内容：
+
+- Pro\*COBOL "SQLERRD" 一节（8.3.4.5）："SQLERRD(1) This field is reserved for future use. SQLERRD(2) This field is reserved for future use."，见 Programmer's Guide 8.0.5、9.2、10.2、11.1、11.2、12.1、12.2、19（p. 8-9）、23（p. 8-9）和 26，以及 Programmer's Guide to the Oracle Precompilers 1.8（`ch08.htm`，"SQLERRD"）。日文版 19 与 26：「このフィールドは、将来の使用に備えて確保されています。」（`error-handling-and-diagnostics.html`，GUID-FC85E714-9147-4B58-A6FD-D54FA4710920）。图 8-2 声明 `05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL.`，没有 VALUE。
+- Pro\*COBOL 19，8.3.3.4 "Parse Error Offset"："an offset is stored in the SQLCA variable SQLERRD(5)"；1.8 `ch08.htm`："SQLERRD(5) This field holds an offset that specifies the character position at which a parse error begins"。
+- Db2 12 SQL Reference SC27-8859-02，表 236 "Fields of SQLCA"（p. 2423）：SQLERRD(1) "For a sensitive static cursor, contains the number of rows in a result table when the cursor position is after the last row (that is, when SQLCODE is equal to +100)"；SQLERRD(2) 是同一句话。FETCH 语句（pp. 2040–2041）："The number of rows of the result table are returned in the SQLERRD1 and SQLERRD2 fields of the SQLCA"（AFTER、LAST、ABSOLUTE、RELATIVE）。
+- Db2 12 Application Programming and SQL Guide SC27-8845-02，"Determining the number of rows in the result table for a static scrollable cursor"（p. 763）："SQLERRD(1) and SQLERRD(2) together form a double-word value that contains the number of rows in the result table"；其 C 示例把 `sqlerrd[0]` 打印为 "High-order word"，`sqlerrd[1]` 为 "Low-order word"。同一章 OPEN 之后的属性："These two fields together contain a double-word integer"。`GET DIAGNOSTICS ... DB2_NUMBER_ROWS` 是 DECIMAL(31,0)。
+- Db2 13 在线文档（ibm.com/docs，2026-12-25）："Description of SQLCA fields"（`db2-for-zos/13?topic=sqlca-description-fields`）和 AP Guide 页面（`SSEPEK_13.0.0/apsg/src/tpc/db2z_determinenumberrowsstaticscrollablecursor.html`）有同样的两段文字。
+- Micro Focus OpenESQL，"The SQLCA Data Structure"（Visual COBOL 12.0 iaf1742952518103，Enterprise Developer 10.0 dlo1743377749588）："SQLERRD(1) SQL server error number. SQLERRD(2) SQL server severity."（已处理：拒绝，`openesql.md`）。
+
+检索过但没有进一步答案（2026-12-25）：
+
+- 本地 `reference/`：`oracle/` 下所有含 `SQLERRD` 的文件（Pro\*COBOL 手册 8.0.3 至 26 的英文与日文、Pro\*C 19、Precompilers 1.8、Pro\*COBOL 1.8 supplement）和 `micro-focus/`（NE 3.0 至 VC/ED 12.0 的 OpenESQL、COBSQL、PROCOB 页面）；`ibm/db2-zos-12-*.pdf`（所有 `SQLERRD(1)`、`SQLERRD1`、`DB2_NUMBER_ROWS`）。没有任何 Micro Focus 页面描述 Db2（DB2 ECM、HCO）的 SQLCA 中 SQLERRD(3) 以外的字段。
+- ibm.com/docs：Db2 10 `SSEPEK_10.0.0/sqlref/src/tpc/db2z_sqlcafields.html` 只返回标题。
+- WebSearch：`"SQLERRD(1)" "SQLERRD(2)" "double-word" OR "doubleword" scrollable cursor number of rows result table`：Db2 10 和 12 的 AP Guide 页面（en、es、zh、ja），Db2 for i 的字段说明（OPEN 之后的 SQLERRD(2)，另一产品），CLI 页面。
+- 浏览器（Playwright MCP，无头 Chromium）：
+  - Bing：`"SQLERRD(1)" "high-order" "SQLERRD(2)" "low-order" scrollable cursor`：无关结果。
+  - DuckDuckGo：图片验证，未通过。
+  - Yahoo! JAPAN：`SQLERRD(1) SQLERRD(2) ダブルワード スクロール・カーソル 行数`：Db2 12 的日文 AP Guide 页面（同样文字）和 Oracle 的プリコンパイラ手册；没有能调和 Db2 两段文字的内容。

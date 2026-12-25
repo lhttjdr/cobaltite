@@ -691,6 +691,11 @@ pub struct SqlArea<P> {
     pub count: Option<P>,
     /// SQLERRD(2), the rows of the result table of a scrollable cursor.
     pub total: Option<P>,
+    /// SQLERRD(1), (2), (4) and (6) of Pro*COBOL, which its guides reserve for future use (Programmer's Guide 19
+    /// and 23, 8.3.4.5, p. 8-9). When a program looks at them (`reads_reserved`, accepted at the point USQ057 with
+    /// `unguaranteed`), every statement leaves 0 in them.
+    #[serde(default)]
+    pub reserved: Vec<P>,
     /// SQLERRML and SQLERRMC
     pub message: Option<(P, P)>,
     /// SQLWARN
@@ -712,6 +717,9 @@ pub struct SqlArea<P> {
     /// SQLERRD(1) or SQLERRD(2), or SQLERRD(1) alone, can be what the program looks at.
     pub reads_total: bool,
     pub reads_first: bool,
+    /// SQLERRD(1), (2), (4) or (6) of Pro*COBOL: see `reserved`.
+    #[serde(default)]
+    pub reads_reserved: bool,
     /// The program has the names of the text, the file or the line of the ORACA, or of its
     /// statistics of the cursor cache, or of all of it.
     pub reads_oraca_text: bool,
@@ -743,6 +751,7 @@ impl<P> Default for SqlArea<P> {
             state: None,
             count: None,
             total: None,
+            reserved: Vec::new(),
             message: None,
             warnings: None,
             long_message: None,
@@ -753,6 +762,7 @@ impl<P> Default for SqlArea<P> {
             uses_message: false,
             reads_total: false,
             reads_first: false,
+            reads_reserved: false,
             reads_oraca_text: false,
             reads_oraca_statistics: false,
             oraca: None,
@@ -769,6 +779,7 @@ pub struct AreasUse {
     pub message: bool,
     pub total: bool,
     pub first: bool,
+    pub reserved: bool,
     pub oraca_text: bool,
     pub oraca_statistics: bool,
 }
@@ -782,6 +793,7 @@ impl AreasUse {
             out.message |= a.uses_message;
             out.total |= a.reads_total;
             out.first |= a.reads_first;
+            out.reserved |= a.reads_reserved;
             out.oraca_text |= a.reads_oraca_text;
             out.oraca_statistics |= a.reads_oraca_statistics;
         }
@@ -1042,6 +1054,7 @@ impl<P> SqlArea<P> {
             state: self.state.as_ref().map(&mut *f),
             count: self.count.as_ref().map(&mut *f),
             total: self.total.as_ref().map(&mut *f),
+            reserved: self.reserved.iter().map(&mut *f).collect(),
             message: self.message.as_ref().map(|(l, t)| (f(l), f(t))),
             warnings: self.warnings.as_ref().map(&mut *f),
             long_message: self.long_message.as_ref().map(&mut *f),
@@ -1052,6 +1065,7 @@ impl<P> SqlArea<P> {
             uses_message: self.uses_message,
             reads_total: self.reads_total,
             reads_first: self.reads_first,
+            reads_reserved: self.reads_reserved,
             reads_oraca_text: self.reads_oraca_text,
             reads_oraca_statistics: self.reads_oraca_statistics,
             oraca: self.oraca.as_ref().map(|o| OracaArea {
