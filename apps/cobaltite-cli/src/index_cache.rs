@@ -109,6 +109,12 @@ pub fn hex(bytes: &[u8]) -> String {
 /// listed where it is the current folder of the compiler, as the project root is for IBM,
 /// which looks there first.
 pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Option<String> {
+    key_on(job, read, tool, kept, cobaltite_semantics::compile_date().ok())
+}
+
+/// [`key_of`] on the day `today` (YYYYMMDD; `None` if SOURCE_DATE_EPOCH is not a number), for a unit whose
+/// constants use DATE-COMPILED.
+fn key_on(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path, today: Option<i64>) -> Option<String> {
     let mut h = Sha256::new();
     let mut part = |tag: &str, bytes: &[u8]| {
         h.update(tag.as_bytes());
@@ -125,8 +131,8 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Opt
         // (HRLHLHPDF40R): where a constant uses it, the analysis records `DATE-COMPILED=<YYYYMMDD>`, the date it used,
         // which is no variable. A unit analysed on another date than today has no key, so it is analysed again.
         if let Some(used) = variable.strip_prefix("DATE-COMPILED=") {
-            let today = cobaltite_semantics::compile_date().ok()?.to_string();
-            (used == today).then_some(())?;
+            (used == today?.to_string()).then_some(())?;
+            part("date", used.as_bytes());
             continue;
         }
         part("value", std::env::var_os(variable).map(|v| v.to_string_lossy().into_owned()).unwrap_or_else(|| "\0none".into()).as_bytes());
@@ -303,6 +309,11 @@ mod tests {
         assert!(two[0].is_none() && two[1].is_some(), "{two:?}");
         assert_ne!(one[0], two[1]);
         assert!(one[2].is_some() && one[2] == two[2]);
+        // Without SOURCE_DATE_EPOCH the day is that of the computer: two dates, each on its own day, give two keys.
+        let first = key_on(&job, &dated("20241225"), "t", &dir, Some(20241225));
+        let second = key_on(&job, &dated("20241226"), "t", &dir, Some(20241226));
+        assert!(first.is_some() && second.is_some() && first != second, "{first:?} {second:?}");
+        assert_eq!(key_on(&job, &dated("20241225"), "t", &dir, Some(20241226)), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
