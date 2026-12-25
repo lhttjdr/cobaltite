@@ -418,8 +418,10 @@ fn names_elsewhere(dialect: &str) -> Vec<String> {
 #[test]
 fn words_which_are_names_elsewhere() {
     use std::collections::{BTreeMap, BTreeSet};
-    // ACU and HITACHI have no list of reserved words here, so no word is known to be free.
-    let dialects = ["IBM", "ILE", "MF", "MF:2.3U2", "MF:SX4.0SP2", "MF:5", "MF:9.0", "GC", "RM", "FUJITSU", "TANDEM"];
+    // ACU and HITACHI have no list of reserved words here, so no word is known to be free. Micro
+    // Focus: the default and every version (words/mf has the tables of the products).
+    let mut dialects: Vec<String> = ["IBM", "ILE", "MF", "GC", "RM", "FUJITSU", "TANDEM"].map(String::from).to_vec();
+    dialects.extend(Dialect::from_name("MF").unwrap().all_versions().map(|d| d.full_name()));
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/names_elsewhere.tsv");
     let text = std::fs::read_to_string(&file).unwrap_or_default();
     let known: BTreeMap<&str, BTreeSet<&str>> = text
@@ -427,7 +429,7 @@ fn words_which_are_names_elsewhere() {
         .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
         .map(|l| l.trim_end().split_once('\t').map_or((l.trim_end(), BTreeSet::new()), |(d, w)| (d, w.split(' ').collect())))
         .collect();
-    let found: Vec<(&str, Vec<String>)> = dialects.iter().map(|d| (*d, names_elsewhere(d))).collect();
+    let found: Vec<(&str, Vec<String>)> = dialects.iter().map(|d| (d.as_str(), names_elsewhere(d))).collect();
     if std::env::var("COBALTITE_WRITE_NAMES").is_ok() {
         let head = text.lines().take_while(|l| l.starts_with('#')).map(|l| format!("{l}\n")).collect::<String>();
         let rows: String = found.iter().filter(|(_, w)| !w.is_empty()).map(|(d, w)| format!("{d}\t{}\n", w.join(" "))).collect();
@@ -446,7 +448,7 @@ fn words_which_are_names_elsewhere() {
             wrong.push(format!("{d}: names now, to be taken out of names_elsewhere.tsv: {gone:?}"));
         }
     }
-    assert!(known.keys().all(|d| dialects.contains(d)), "names_elsewhere.tsv: a dialect which is not tried");
+    assert!(known.keys().all(|d| dialects.iter().any(|x| x == d)), "names_elsewhere.tsv: a dialect which is not tried");
     assert_eq!(wrong, [""; 0]);
 }
 
