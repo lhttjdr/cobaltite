@@ -255,71 +255,234 @@ pub const CALLS: [Mqi; 25] = [
     },
 ];
 
+/// How many bytes a field of a structure of the MQI takes in its COBOL declaration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Size {
+    /// `PIC X(n)` n bytes, `PIC S9(9) BINARY` 4.
+    Bytes(usize),
+    /// `POINTER`: as long as an address in the storage rules of the program. The pages give no one
+    /// size: MQOD_CURRENT_LENGTH "(value differs by platform or version)" (refdev p. 100); a
+    /// pointer is 4 bytes in 32-bit and 8 in 64-bit applications ("Coding standards on 64-bit
+    /// platforms", refdev p. 972) and is aligned on 16 bytes on IBM i (MQPTR, refdev p. 182).
+    Pointer,
+    /// An MQCHARV (q094690_), whose COBOL declaration (refdev p. 238) is VSPTR POINTER and four PIC S9(9) BINARY:
+    /// a pointer and 16 bytes.
+    CharV,
+}
+
+impl Size {
+    /// Its bytes, where a pointer has `pointer` bytes; none where that is not known.
+    pub fn bytes(self, pointer: Option<usize>) -> Option<usize> {
+        match self {
+            Size::Bytes(n) => Some(n),
+            Size::Pointer => pointer,
+            Size::CharV => pointer.map(|p| p + 16),
+        }
+    }
+}
+
 /// A field of a structure of the MQI, as its COBOL declaration places it.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Field {
     pub structure: &'static str,
     pub name: &'static str,
-    /// Bytes from the start of the structure, counted from the COBOL declaration (the pages give
-    /// no offsets).
-    pub offset: usize,
-    pub length: usize,
-    /// How the calls use it, as the field details say.
-    pub direction: Direction,
+    pub size: Size,
+    /// How the calls use it, as the field details say; none where they give no direction (the
+    /// field takes its place but is not told apart).
+    pub direction: Option<Direction>,
     /// The call, if any, on which it is input/output instead, and when.
     pub except: Option<(&'static str, &'static str)>,
+    /// The least Version of the structure at which the queue manager uses it: "The remaining
+    /// fields are ignored if Version is less than ..." of the field table.
+    pub version: u32,
     pub page: &'static str,
 }
 
 impl Field {
     /// How `call` uses it. Where the field details make it input/output on that call only in a
     /// case the source cannot tell (ObjectName of a model queue), it may be written: input/output.
-    pub fn direction_on(&self, call: &str) -> Direction {
+    pub fn direction_on(&self, call: &str) -> Option<Direction> {
         match self.except {
-            Some((on, _)) if on == call => InputOutput,
+            Some((on, _)) if on == call => Some(InputOutput),
             _ => self.direction,
         }
     }
 }
 
-const fn mqod(name: &'static str, offset: usize, length: usize, direction: Direction, except: Option<(&'static str, &'static str)>) -> Field {
-    Field { structure: "MQOD", name, offset, length, direction, except, page: "IBM MQ 9.4 q098105_" }
+/// A field with its place: offset from the start of the structure and length, in bytes.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Placed {
+    pub field: &'static Field,
+    pub offset: usize,
+    pub length: usize,
+}
+
+/// The fields of a structure each after the last (its COBOL declaration has no SYNCHRONIZED, so
+/// no slack bytes; the pages state no offsets), as far as their places are known: up to the first
+/// one whose size depends on a pointer if `pointer`, the bytes of an address, is not known.
+pub fn placed(fields: &'static [Field], pointer: Option<usize>) -> Vec<Placed> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    for field in fields {
+        let Some(length) = field.size.bytes(pointer) else { break };
+        out.push(Placed { field, offset: at, length });
+        at += length;
+    }
+    out
+}
+
+const fn field(structure: &'static str, page: &'static str, name: &'static str, size: Size, direction: Option<Direction>, version: u32) -> Field {
+    Field { structure, name, size, direction, except: None, version, page }
+}
+
+const X4: Size = Size::Bytes(4);
+const X48: Size = Size::Bytes(48);
+const LONG: Size = Size::Bytes(4);
+const IN: Option<Direction> = Some(Input);
+const OUT: Option<Direction> = Some(Output);
+
+const fn mqod(name: &'static str, size: Size, direction: Option<Direction>, version: u32) -> Field {
+    field("MQOD", "IBM MQ 9.4 q098105_", name, size, direction, version)
 }
 
 const MODEL_QUEUE: Option<(&'static str, &'static str)> = Some(("MQOPEN", "the name of a model queue"));
 
-/// The fields of MQOD whose place does not depend on the size of a POINTER: StrucId to
-/// ResponseRecOffset, as the COBOL declaration of IBM MQ 9.4 q098100_ places them (X(n) n bytes,
-/// S9(9) BINARY 4, no SYNCHRONIZED, so no slack bytes; the pages state no offsets), and with the
-/// direction of "Field details for MQOD" (q098105_). ObjectName and ObjectQMgrName are "an
+/// MQOD, as the COBOL declaration of IBM MQ 9.4 q098100_ places it (refdev pp. 439-440), with
+/// the direction of "Field details for MQOD" (q098105_, refdev pp. 442-452). ObjectName and ObjectQMgrName are "an
 /// input/output field for the MQOPEN call when ObjectName is the name of a model queue", "an
 /// input-only field in all other cases".
 ///
-/// From ObjectRecPtr on (ObjectRecPtr, ResponseRecPtr, AlternateSecurityId, ResolvedQName,
-/// ResolvedQMgrName, ObjectString, SelectionString, ResObjectString, ResolvedType) the offsets
-/// depend on the size of a POINTER, which the pages do not give: those fields are not told apart.
-pub const MQOD_FIELDS: [Field; 13] = [
-    mqod("StrucId", 0, 4, Input, None),
-    mqod("Version", 4, 4, Input, None),
-    mqod("ObjectType", 8, 4, Input, None),
-    mqod("ObjectName", 12, 48, Input, MODEL_QUEUE),
-    mqod("ObjectQMgrName", 60, 48, Input, MODEL_QUEUE),
-    mqod("DynamicQName", 108, 48, Input, None),
-    mqod("AlternateUserId", 156, 12, Input, None),
-    mqod("RecsPresent", 168, 4, Input, None),
-    mqod("KnownDestCount", 172, 4, Output, None),
-    mqod("UnknownDestCount", 176, 4, Output, None),
-    mqod("InvalidDestCount", 180, 4, Output, None),
-    mqod("ObjectRecOffset", 184, 4, Input, None),
-    mqod("ResponseRecOffset", 188, 4, Input, None),
+/// From ObjectRecPtr on the places depend on the size of a POINTER, which is that of the program:
+/// the copybook declares them POINTER and the program runs on the platform it was compiled for.
+/// The field table says from which Version each part is used (2 from RecsPresent, 3 from
+/// AlternateSecurityId, 4 from ObjectString); a version-1 MQOD ends at 168.
+pub const MQOD_FIELDS: [Field; 22] = [
+    mqod("StrucId", X4, IN, 1),
+    mqod("Version", LONG, IN, 1),
+    mqod("ObjectType", LONG, IN, 1),
+    Field { except: MODEL_QUEUE, ..mqod("ObjectName", X48, IN, 1) },
+    Field { except: MODEL_QUEUE, ..mqod("ObjectQMgrName", X48, IN, 1) },
+    mqod("DynamicQName", X48, IN, 1),
+    mqod("AlternateUserId", Size::Bytes(12), IN, 1),
+    mqod("RecsPresent", LONG, IN, 2),
+    mqod("KnownDestCount", LONG, OUT, 2),
+    mqod("UnknownDestCount", LONG, OUT, 2),
+    mqod("InvalidDestCount", LONG, OUT, 2),
+    mqod("ObjectRecOffset", LONG, IN, 2),
+    mqod("ResponseRecOffset", LONG, IN, 2),
+    mqod("ObjectRecPtr", Size::Pointer, IN, 2),
+    mqod("ResponseRecPtr", Size::Pointer, IN, 2),
+    mqod("AlternateSecurityId", Size::Bytes(40), IN, 3),
+    mqod("ResolvedQName", X48, OUT, 3),
+    mqod("ResolvedQMgrName", X48, OUT, 3),
+    mqod("ObjectString", Size::CharV, IN, 4),
+    mqod("SelectionString", Size::CharV, IN, 4),
+    mqod("ResObjectString", Size::CharV, OUT, 4),
+    mqod("ResolvedType", LONG, OUT, 4),
+];
+
+/// MQCTLO, the ControlOpts of MQCTL (IBM MQ 9.4 q095800_, refdev pp. 291-293): StrucId, Version
+/// and Options are input fields. Not told apart: Reserved ("a reserved field. The value must be
+/// zero", no direction) and ConnectionArea, which "is an input and output field to the callback
+/// function", a direction for the callback, not for MQCTL.
+pub const MQCTLO_FIELDS: [Field; 3] = [
+    field("MQCTLO", "IBM MQ 9.4 q095800_", "StrucId", X4, IN, 1),
+    field("MQCTLO", "IBM MQ 9.4 q095800_", "Version", LONG, IN, 1),
+    field("MQCTLO", "IBM MQ 9.4 q095800_", "Options", LONG, IN, 1),
+];
+
+/// MQDMHO, the DltMsgHOpts of MQDLTMH (IBM MQ 9.4 q096320_, refdev pp. 310-311): all three
+/// input fields.
+pub const MQDMHO_FIELDS: [Field; 3] = [
+    field("MQDMHO", "IBM MQ 9.4 q096320_", "StrucId", X4, IN, 1),
+    field("MQDMHO", "IBM MQ 9.4 q096320_", "Version", LONG, IN, 1),
+    field("MQDMHO", "IBM MQ 9.4 q096320_", "Options", LONG, IN, 1),
+];
+
+/// MQDMPO, the DltPropOpts of MQDLTMP (IBM MQ 9.4 q096430_, refdev pp. 312-314): all three
+/// input fields.
+pub const MQDMPO_FIELDS: [Field; 3] = [
+    field("MQDMPO", "IBM MQ 9.4 q096430_", "StrucId", X4, IN, 1),
+    field("MQDMPO", "IBM MQ 9.4 q096430_", "Version", LONG, IN, 1),
+    field("MQDMPO", "IBM MQ 9.4 q096430_", "Options", LONG, IN, 1),
+];
+
+/// MQIMPO, the InqPropOpts of MQINQMP (IBM MQ 9.4 q097210_, refdev pp. 367-376). StrucId, Version
+/// and Options are input fields; ReturnedEncoding and ReturnedCCSID are "On output" the encoding
+/// and character set of the value. RequestedEncoding and RequestedCCSID have no direction.
+///
+/// From Reserved1 on the places are not known: the COBOL declaration (refdev p. 368) gives
+/// Reserved1 no PICTURE, ReturnedName only three of the five fields of an MQCHARV, and TypeString,
+/// an MQCHAR8, PIC S9(9) BINARY.
+pub const MQIMPO_FIELDS: [Field; 7] = [
+    field("MQIMPO", "IBM MQ 9.4 q097210_", "StrucId", X4, IN, 1),
+    field("MQIMPO", "IBM MQ 9.4 q097210_", "Version", LONG, IN, 1),
+    field("MQIMPO", "IBM MQ 9.4 q097210_", "Options", LONG, IN, 1),
+    field("MQIMPO", "IBM MQ 9.4 q097210_", "RequestedEncoding", LONG, None, 1),
+    field("MQIMPO", "IBM MQ 9.4 q097210_", "RequestedCCSID", LONG, None, 1),
+    field("MQIMPO", "IBM MQ 9.4 q097210_", "ReturnedEncoding", LONG, OUT, 1),
+    field("MQIMPO", "IBM MQ 9.4 q097210_", "ReturnedCCSID", LONG, OUT, 1),
+];
+
+/// MQSMPO, the SetPropOpts of MQSETMP (IBM MQ 9.4 q100270_, refdev pp. 555-558): all five
+/// "always an input field".
+pub const MQSMPO_FIELDS: [Field; 5] = [
+    field("MQSMPO", "IBM MQ 9.4 q100270_", "StrucId", X4, IN, 1),
+    field("MQSMPO", "IBM MQ 9.4 q100270_", "Version", LONG, IN, 1),
+    field("MQSMPO", "IBM MQ 9.4 q100270_", "Options", LONG, IN, 1),
+    field("MQSMPO", "IBM MQ 9.4 q100270_", "ValueEncoding", LONG, IN, 1),
+    field("MQSMPO", "IBM MQ 9.4 q100270_", "ValueCCSID", LONG, IN, 1),
+];
+
+/// MQSRO, the SubRqOpts of MQSUBRQ (IBM MQ 9.4 q100400_, refdev pp. 559-561): StrucId and
+/// Version input, NumPubs "an output field". Options has no direction.
+pub const MQSRO_FIELDS: [Field; 4] = [
+    field("MQSRO", "IBM MQ 9.4 q100400_", "StrucId", X4, IN, 1),
+    field("MQSRO", "IBM MQ 9.4 q100400_", "Version", LONG, IN, 1),
+    field("MQSRO", "IBM MQ 9.4 q100400_", "Options", LONG, None, 1),
+    field("MQSRO", "IBM MQ 9.4 q100400_", "NumPubs", LONG, OUT, 1),
+];
+
+const fn mqsts(name: &'static str, size: Size, direction: Option<Direction>, version: u32) -> Field {
+    field("MQSTS", "IBM MQ 9.4 q100520_", name, size, direction, version)
+}
+
+/// MQSTS, the Stat of MQSTAT (IBM MQ 9.4 q100520_, refdev pp. 562-568): StrucId and Version
+/// input, all others output; from ObjectString on used only from Version 2 ("The remaining fields
+/// are ignored if Version is less than MQSTS_VERSION_2").
+pub const MQSTS_FIELDS: [Field; 16] = [
+    mqsts("StrucId", X4, IN, 1),
+    mqsts("Version", LONG, IN, 1),
+    mqsts("CompCode", LONG, OUT, 1),
+    mqsts("Reason", LONG, OUT, 1),
+    mqsts("PutSuccessCount", LONG, OUT, 1),
+    mqsts("PutWarningCount", LONG, OUT, 1),
+    mqsts("PutFailureCount", LONG, OUT, 1),
+    mqsts("ObjectType", LONG, OUT, 1),
+    mqsts("ObjectName", X48, OUT, 1),
+    mqsts("ObjectQMgrName", X48, OUT, 1),
+    mqsts("ResolvedObjectName", X48, OUT, 1),
+    mqsts("ResolvedQMgrName", X48, OUT, 1),
+    mqsts("ObjectString", Size::CharV, OUT, 2),
+    mqsts("SubName", Size::CharV, OUT, 2),
+    mqsts("OpenOptions", LONG, OUT, 2),
+    mqsts("SubOptions", LONG, OUT, 2),
 ];
 
 /// The fields of the structure that a parameter is, where they are known: MQOD for ObjDesc, the
 /// parameter of MQOPEN (q101870_) and MQPUT1 (q101890_) that "The MQOD Object descriptor structure
-/// is used to specify" (q098100_).
+/// is used to specify" (q098100_), and the option structures of MQCTL, MQDLTMH, MQDLTMP, MQINQMP,
+/// MQSETMP, MQSTAT and MQSUBRQ, each the parameter of one call.
 pub fn fields_of(parameter: &str) -> &'static [Field] {
     match parameter {
         "ObjDesc" => &MQOD_FIELDS,
+        "ControlOpts" => &MQCTLO_FIELDS,
+        "DltMsgHOpts" => &MQDMHO_FIELDS,
+        "DltPropOpts" => &MQDMPO_FIELDS,
+        "InqPropOpts" => &MQIMPO_FIELDS,
+        "SetPropOpts" => &MQSMPO_FIELDS,
+        "Stat" => &MQSTS_FIELDS,
+        "SubRqOpts" => &MQSRO_FIELDS,
         _ => &[],
     }
 }
@@ -379,13 +542,32 @@ pub(crate) fn made_with(p: &Program, (call, argument): (usize, usize)) -> Option
     Some((mqi, *mqi.parameters.get(argument)?))
 }
 
+/// An item in an argument of a call of the MQI that lies inside one known field of the structure
+/// the argument is passed as.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct FieldUse {
+    pub item: usize,
+    /// `<parameter>.<field>`.
+    pub name: String,
+    /// How the call uses the field.
+    pub direction: Direction,
+    /// The least Version of the structure at which the queue manager uses the field.
+    pub version: u32,
+}
+
+/// The bytes of a POINTER in the storage rules of `p`, if they are known.
+fn pointer_size(p: &Program) -> Option<usize> {
+    cobaltite_semantics::storage::size_of(None, &cobaltite_semantics::Usage::Pointer, None, &p.settings.rules).ok().map(|n| n as usize)
+}
+
 /// The items in `item` of `owner` which lie each inside one known field of the structure that it
-/// is passed as (`at`, a call of `caller`): the item, `<parameter>.<field>`, and how the call uses
-/// the field. Only where the layouts of the argument and of the item are known and do not move;
-/// an item across two fields, or past the known ones, is left out.
-pub(crate) fn fields_passed(caller: &Program, at: (usize, usize), owner: &Program, item: usize) -> Vec<(usize, String, Direction)> {
+/// is passed as (`at`, a call of `caller`), with how the call uses the field. Only where the
+/// layouts of the argument and of the item are known and do not move, and where the field details
+/// give the field a direction; an item across two fields, or past the known ones, is left out. A
+/// POINTER of the structure is as long as one of `owner`, whose storage the item is.
+pub(crate) fn fields_passed(caller: &Program, at: (usize, usize), owner: &Program, item: usize) -> Vec<FieldUse> {
     let Some((mqi, (parameter, _))) = made_with(caller, at) else { return Vec::new() };
-    let fields = fields_of(parameter);
+    let fields = placed(fields_of(parameter), pointer_size(owner));
     if fields.is_empty() {
         return Vec::new();
     }
@@ -401,8 +583,9 @@ pub(crate) fn fields_passed(caller: &Program, at: (usize, usize), owner: &Progra
         }
         let Some(l) = it.layout.filter(|l| !l.moves && l.offset >= base.offset) else { continue };
         let (from, to) = ((l.offset - base.offset) as usize, (l.offset - base.offset + l.total()) as usize);
-        if let Some(f) = fields.iter().find(|f| f.offset <= from && to <= f.offset + f.length && from < to) {
-            out.push((i, format!("{parameter}.{}", f.name), f.direction_on(mqi.name)));
+        let Some(f) = fields.iter().find(|f| f.offset <= from && to <= f.offset + f.length && from < to) else { continue };
+        if let Some(direction) = f.field.direction_on(mqi.name) {
+            out.push(FieldUse { item: i, name: format!("{parameter}.{}", f.field.name), direction, version: f.field.version });
         }
     }
     out
@@ -703,28 +886,138 @@ mod tests {
         }
     }
 
+    /// The fields of `fields` with pointers of `pointer` bytes: name, offset, length, access
+    /// (none where the page gives no direction) and version.
+    fn layout(fields: &'static [Field], pointer: Option<usize>, call: &str) -> Vec<(&'static str, usize, usize, Option<&'static str>, u32)> {
+        placed(fields, pointer).iter().map(|p| (p.field.name, p.offset, p.length, p.field.direction_on(call).map(Direction::access), p.field.version)).collect()
+    }
+
     /// IBM MQ 9.4 q098105_ (Field details for MQOD) and q098100_ (its COBOL declaration): the
     /// fields StrucId to ResponseRecOffset, each after the last, with their direction; ObjectName
     /// PIC X(48) at bytes 12-59 and ObjectQMgrName input, input/output on MQOPEN (a model queue).
+    /// The field table: from RecsPresent on used from Version 2, a version-1 MQOD ends at 168.
     #[test]
     fn mqod_fields_q098105() {
+        let all = layout(&MQOD_FIELDS, None, "MQPUT1");
+        assert_eq!(all.len(), 13, "up to ResponseRecOffset without the size of a POINTER");
         let mut at = 0;
-        for f in &MQOD_FIELDS {
-            assert_eq!((f.structure, f.offset, f.page), ("MQOD", at, "IBM MQ 9.4 q098105_"), "{}", f.name);
-            at += f.length;
+        for (f, (name, offset, length, _, _)) in MQOD_FIELDS.iter().zip(&all) {
+            assert_eq!((f.structure, f.page, *name, *offset), ("MQOD", "IBM MQ 9.4 q098105_", f.name, at));
+            at += length;
         }
         assert_eq!(at, 192, "version-1 fields end at 168, then six MQLONG");
+        assert_eq!(all[3], ("ObjectName", 12, 48, Some("read"), 1));
+        assert_eq!(all[6], ("AlternateUserId", 156, 12, Some("read"), 1));
+        assert_eq!(all[7], ("RecsPresent", 168, 4, Some("read"), 2));
         let get = |name: &str| MQOD_FIELDS.iter().find(|f| f.name == name).unwrap();
-        assert_eq!((get("ObjectName").offset, get("ObjectName").length), (4 + 4 + 4, 48));
         for name in ["ObjectName", "ObjectQMgrName"] {
             assert_eq!(get(name).except, Some(("MQOPEN", "the name of a model queue")));
-            assert_eq!(get(name).direction_on("MQOPEN"), InputOutput);
-            assert_eq!(get(name).direction_on("MQPUT1"), Input);
+            assert_eq!(get(name).direction_on("MQOPEN"), Some(InputOutput));
+            assert_eq!(get(name).direction_on("MQPUT1"), Some(Input));
         }
-        let outputs: Vec<&str> = MQOD_FIELDS.iter().filter(|f| f.direction == Output).map(|f| f.name).collect();
-        assert_eq!(outputs, ["KnownDestCount", "UnknownDestCount", "InvalidDestCount"]);
-        assert!(MQOD_FIELDS.iter().all(|f| f.direction != InputOutput));
-        assert_eq!(fields_of("ObjDesc").len(), 13);
+        assert!(MQOD_FIELDS.iter().all(|f| f.direction.is_some() && f.direction != Some(InputOutput)));
+        assert!(MQOD_FIELDS.iter().take(7).all(|f| f.version == 1));
+        assert_eq!(fields_of("ObjDesc").len(), 22);
         assert!(fields_of("MsgDesc").is_empty());
+    }
+
+    /// IBM MQ 9.4 q098100_ (COBOL declaration: MQOD-OBJECTRECPTR and MQOD-RESPONSERECPTR POINTER,
+    /// the MQCHARV groups with VSPTR POINTER, q094690_) and q098105_ (field details): from
+    /// ObjectRecPtr on the places follow the size of a POINTER, 8 or 4 bytes ("Coding standards on
+    /// 64-bit platforms", refdev p. 972); AlternateSecurityId to ResolvedQMgrName from Version 3,
+    /// ObjectString to ResolvedType from Version 4.
+    #[test]
+    fn mqod_fields_past_the_pointers_q098100_q098105_q094690() {
+        let eight = layout(&MQOD_FIELDS, Some(8), "MQOPEN");
+        assert_eq!(
+            eight[13..],
+            [
+                ("ObjectRecPtr", 192, 8, Some("read"), 2),
+                ("ResponseRecPtr", 200, 8, Some("read"), 2),
+                ("AlternateSecurityId", 208, 40, Some("read"), 3),
+                ("ResolvedQName", 248, 48, Some("write"), 3),
+                ("ResolvedQMgrName", 296, 48, Some("write"), 3),
+                ("ObjectString", 344, 24, Some("read"), 4),
+                ("SelectionString", 368, 24, Some("read"), 4),
+                ("ResObjectString", 392, 24, Some("write"), 4),
+                ("ResolvedType", 416, 4, Some("write"), 4),
+            ]
+        );
+        let four = layout(&MQOD_FIELDS, Some(4), "MQOPEN");
+        assert_eq!(four.len(), 22);
+        assert_eq!((four[15].0, four[15].1), ("AlternateSecurityId", 200));
+        assert_eq!(four[21], ("ResolvedType", 396, 4, Some("write"), 4));
+    }
+
+    /// IBM MQ 9.4 q095800_ (MQCTLO, refdev pp. 291-293): StrucId, Version and Options input;
+    /// Reserved has no direction and ConnectionArea one for the callback function only, so they
+    /// are not told apart. ControlOpts of MQCTL (q101790_).
+    #[test]
+    fn mqctlo_fields_q095800() {
+        assert_eq!(layout(fields_of("ControlOpts"), None, "MQCTL"), [("StrucId", 0, 4, Some("read"), 1), ("Version", 4, 4, Some("read"), 1), ("Options", 8, 4, Some("read"), 1)]);
+        assert!(fields_of("ControlOpts").iter().all(|f| (f.structure, f.page) == ("MQCTLO", "IBM MQ 9.4 q095800_")));
+    }
+
+    /// IBM MQ 9.4 q096320_ (MQDMHO, refdev pp. 310-311) and q096430_ (MQDMPO, pp. 312-314): three
+    /// input fields each. DltMsgHOpts of MQDLTMH (q101810_), DltPropOpts of MQDLTMP (q101820_).
+    #[test]
+    fn mqdmho_q096320_mqdmpo_q096430_fields() {
+        let three = [("StrucId", 0, 4, Some("read"), 1), ("Version", 4, 4, Some("read"), 1), ("Options", 8, 4, Some("read"), 1)];
+        assert_eq!(layout(fields_of("DltMsgHOpts"), None, "MQDLTMH"), three);
+        assert_eq!(layout(fields_of("DltPropOpts"), None, "MQDLTMP"), three);
+        assert!(fields_of("DltMsgHOpts").iter().all(|f| (f.structure, f.page) == ("MQDMHO", "IBM MQ 9.4 q096320_")));
+        assert!(fields_of("DltPropOpts").iter().all(|f| (f.structure, f.page) == ("MQDMPO", "IBM MQ 9.4 q096430_")));
+    }
+
+    /// IBM MQ 9.4 q097210_ (MQIMPO, refdev pp. 367-376): StrucId, Version, Options input,
+    /// ReturnedEncoding and ReturnedCCSID output, RequestedEncoding and RequestedCCSID without a
+    /// direction; nothing from Reserved1 on, whose COBOL declaration (p. 368) is not complete.
+    /// InqPropOpts of MQINQMP (q101850_).
+    #[test]
+    fn mqimpo_fields_q097210() {
+        assert_eq!(
+            layout(fields_of("InqPropOpts"), Some(8), "MQINQMP"),
+            [
+                ("StrucId", 0, 4, Some("read"), 1),
+                ("Version", 4, 4, Some("read"), 1),
+                ("Options", 8, 4, Some("read"), 1),
+                ("RequestedEncoding", 12, 4, None, 1),
+                ("RequestedCCSID", 16, 4, None, 1),
+                ("ReturnedEncoding", 20, 4, Some("write"), 1),
+                ("ReturnedCCSID", 24, 4, Some("write"), 1),
+            ]
+        );
+    }
+
+    /// IBM MQ 9.4 q100270_ (MQSMPO, refdev pp. 555-558): five input fields. SetPropOpts of
+    /// MQSETMP (q101910_).
+    #[test]
+    fn mqsmpo_fields_q100270() {
+        let all = layout(fields_of("SetPropOpts"), None, "MQSETMP");
+        assert_eq!(all.iter().map(|f| (f.0, f.1)).collect::<Vec<_>>(), [("StrucId", 0), ("Version", 4), ("Options", 8), ("ValueEncoding", 12), ("ValueCCSID", 16)]);
+        assert!(all.iter().all(|f| f.3 == Some("read")));
+    }
+
+    /// IBM MQ 9.4 q100400_ (MQSRO, refdev pp. 559-561): NumPubs output at 12; Options has no
+    /// direction. SubRqOpts of MQSUBRQ (q101940_).
+    #[test]
+    fn mqsro_fields_q100400() {
+        assert_eq!(
+            layout(fields_of("SubRqOpts"), None, "MQSUBRQ"),
+            [("StrucId", 0, 4, Some("read"), 1), ("Version", 4, 4, Some("read"), 1), ("Options", 8, 4, None, 1), ("NumPubs", 12, 4, Some("write"), 1)]
+        );
+    }
+
+    /// IBM MQ 9.4 q100520_ (MQSTS, refdev pp. 562-568): StrucId and Version input, the others
+    /// output; version 1 ends at 224, the MQCHARV fields from Version 2 follow the size of a
+    /// POINTER. Stat of MQSTAT (q101920_).
+    #[test]
+    fn mqsts_fields_q100520() {
+        let none = layout(fields_of("Stat"), None, "MQSTAT");
+        assert_eq!(none.len(), 12);
+        assert_eq!(none[11], ("ResolvedQMgrName", 176, 48, Some("write"), 1));
+        assert!(none[2..].iter().all(|f| f.3 == Some("write")) && none[..2].iter().all(|f| f.3 == Some("read")));
+        let eight = layout(fields_of("Stat"), Some(8), "MQSTAT");
+        assert_eq!(eight[12..], [("ObjectString", 224, 24, Some("write"), 2), ("SubName", 248, 24, Some("write"), 2), ("OpenOptions", 272, 4, Some("write"), 2), ("SubOptions", 276, 4, Some("write"), 2)]);
     }
 }

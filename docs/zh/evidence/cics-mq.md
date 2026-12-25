@@ -147,15 +147,31 @@
 | MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
 | MQSUBRQ | q101940_ | Hconn in; Hsub in; Action in; SubRqOpts (MQSRO) in/out; CompCode out; Reason out |
 
-- **MQOD，IBM MQ 9.4.x q098100_（COBOL 声明）和 q098105_（字段详情）：** StrucId PIC X(4)，Version 和 ObjectType PIC S9(9) BINARY，然后是 MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)；其后是 RecsPresent、KnownDestCount、UnknownDestCount、InvalidDestCount、ObjectRecOffset 和 ResponseRecOffset PIC S9(9) BINARY，ObjectRecPtr 和 ResponseRecPtr POINTER，AlternateSecurityId X(40)，ResolvedQName X(48)，ResolvedQMgrName X(48)，三个 MQCHARV 组（ObjectString、SelectionString、ResObjectString）和 ResolvedType PIC S9(9) BINARY。摘录没有给出这些字段属于结构的哪一版。
+- **MQOD，IBM MQ 9.4.x q098100_（COBOL 声明）和 q098105_（字段详情）：** StrucId PIC X(4)，Version 和 ObjectType PIC S9(9) BINARY，然后是 MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)；其后是 RecsPresent、KnownDestCount、UnknownDestCount、InvalidDestCount、ObjectRecOffset 和 ResponseRecOffset PIC S9(9) BINARY，ObjectRecPtr 和 ResponseRecPtr POINTER，AlternateSecurityId X(40)，ResolvedQName X(48)，ResolvedQMgrName X(48)，三个 MQCHARV 组（ObjectString、SelectionString、ResObjectString）和 ResolvedType PIC S9(9) BINARY。这些字段的结构版本见下文。
   - ObjectName："This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"；"an input/output field for the MQOPEN call when ObjectName is the name of a model queue"，"an input-only field in all other cases"；长度为 MQ_Q_NAME_LENGTH。
-  - 页面没有给出字节偏移。按声明推算：ObjectName 是第 12-59 字节（偏移 12，长度 48）；第 1 版字段到 168 结束；ObjectRecPtr 之后的偏移取决于 POINTER 的大小。
+  - 页面没有给出字节偏移。按声明推算：ObjectName 是第 12-59 字节（偏移 12，长度 48）；第 1 版字段到 168 结束；ObjectRecPtr 之后的偏移取决于 POINTER 的大小（见下文）。
 - **另外 7 个调用，IBM MQ 9.4.x（台账 T0149，2026-12-22）：** 调用页面上的 COBOL 声明。
   - 句柄和计数为 PIC S9(9) BINARY；Hmsg 为 PIC S9(18) BINARY（MQDLTMP、MQINQMP、MQSETMP；MQDLTMH 页面没有声明 HMSG）；Value 为 PIC X(n)。
   - 选项结构用 COPY 引入：CMQCTLOV（MQCTL）、CMQDMHOL（MQDLTMH，是不带初值的 L 文件）、CMQDMPOV、CMQCHRVV（Name）、CMQIMPOV、CMQPDV、CMQSMPOV、CMQSTSV、CMQSROV。
   - MQSUBRQ：Action 唯一有效的值是 MQSR_ACTION_PUBLICATION。MQSTAT：重连类状态只对客户端连接有效。MQSETMP：IBM COBOL for z/OS 不支持 MQTYPE_FLOAT32 和 MQTYPE_FLOAT64。MQCTL：z/OS 上的 CICS 和非线程库不支持 MQOP_START。
 - **MQCB_FUNCTION（q101730_），台账 T0588，2026-12-26：** 读自整本 `reference/ibm-mq/mq94.refdev.pdf`（IBM MQ 9.4 Developing Applications Reference 第 622-623 页）：“No entry point called MQCB_FUNCTION is provided by the queue manager”；该定义只描述传给 MQCBD 所指定回调的参数：Hconn（MQHCONN）input、MsgDesc（MQMD）input、GetMsgOpts（MQGMO）input、Buffer input、Context（MQCBC）input/output。页面没有 COBOL 调用形式。因此它在图导出中不是 MQI 调用，模式 "ibm-mq" 仍拒绝 MQCB。
-- **未读：** 这 7 个调用的选项结构（MQCTLO、MQDMHO、MQDMPO、MQIMPO、MQPD、MQSMPO、MQSRO、MQSTS、MQCHARV；列在 q093560_ 中）。结构 MQMD、MQPMO、MQGMO、MQCNO、MQCSP 和 MQSD 见 [IBM MQ：结构和 Encoding 字段](#ibm-mq-structures)。
+- **MQOD 和选项结构中 POINTER 的大小，台账 T0602，2026-12-26：** 读自 `reference/ibm-mq/mq94.refdev.pdf`。没有页面给出唯一的大小；它取决于平台。
+  - MQOD_CURRENT_LENGTH：“(value differs by platform or version)”（p. 100）。
+  - MQPTR：“A pointer must be aligned on its natural boundary; this is a 16-byte boundary on IBM i, and an 8-byte boundary on other platforms”（p. 182）。
+  - “Coding standards on 64-bit platforms”：32 位 AIX 和 Linux 应用中指针为 4 字节，64 位中为 8 字节（p. 972）。
+  - “Rules for mapping the MQI structures consistently”（p. 199）和 MQCHARV 声明的注（p. 238）：COBOL 没有指针时，指针字段声明为 “of the appropriate length” 的字节串，页面没有给出该长度。
+  - 结论：副本把字段声明为 POINTER，所以在图导出中它和程序存储规则中的 POINTER 一样长（IBM 为 4，Micro Focus 为 4，P64 下为 8）；规则没有给出大小时，字段到第一个 POINTER 之前为止。
+- **MQOD 的版本（q098100_ p. 438，q098105_ pp. 442-452）：** 字段表在 AlternateUserId 之后写着 “The remaining fields are ignored if Version is less than MQOD_VERSION_2”，在 ResponseRecPtr 之后写 “... MQOD_VERSION_3”，在 ResolvedQMgrName 之后写 “... MQOD_VERSION_4”。KnownDestCount、UnknownDestCount 和 InvalidDestCount 的字段说明则写 “ignored if Version is less than MQOD_VERSION_1”；这里以字段表为准，因为版本 1 的 MQOD 有 168 字节，这些字段在其后。
+  - 字段说明给出的方向：ObjectRecPtr、ResponseRecPtr、AlternateSecurityId 为 input；ResolvedQName、ResolvedQMgrName 为 output；ObjectString、SelectionString 为 input，ResObjectString、ResolvedType 为 output。
+- **7 个调用的选项结构（台账 T0602，2026-12-26）：** 读自 `mq94.refdev.pdf`；页面 ID 取自 q093560_ 的子页列表。字段说明子页无法打开以取得其 ID：`www.ibm.com/docs` 对浏览器返回 HTTP 403，Wayback Machine 暂时离线。每个结构的 COBOL 声明和字段说明都在书中。
+  - MQCTLO（q095800_，pp. 291-293）：StrucId X(4)，Version、Options、Reserved S9(9) BINARY，ConnectionArea POINTER。StrucId、Version、Options 为 input；Reserved “a reserved field. The value must be zero”（没有方向）；ConnectionArea “an input and output field to the callback function”。概述称 MQCTLO 为 “an input and output parameter on the MQCTL call”；MQCTL 的页面（q101790_）写的是 input。
+  - MQDMHO（q096320_，pp. 310-311）和 MQDMPO（q096430_，pp. 312-314）：StrucId X(4)，Version、Options S9(9) BINARY，全部 “always an input field”。
+  - MQIMPO（q097210_，pp. 367-376）：StrucId X(4)，然后 Version、Options、RequestedEncoding、RequestedCCSID、ReturnedEncoding、ReturnedCCSID S9(9) BINARY。StrucId、Version、Options 为 input；ReturnedEncoding 和 ReturnedCCSID “On output”；RequestedEncoding 和 RequestedCCSID 没有写方向。COBOL 声明（p. 368）没有给 MQIMPO-RESERVED1 写 PICTURE，MQIMPO-RETURNEDNAME 只有 VSPTR、VSOFFSET 和 VSCCSID，MQIMPO-TYPESTRING 写成 PIC S9(9) BINARY，而 TypeString 是 MQCHAR8：从 Reserved1 起的位置无法由它得出。
+  - MQSMPO（q100270_，pp. 555-558）：StrucId X(4)，Version、Options、ValueEncoding、ValueCCSID S9(9) BINARY，全部 “always an input field”。
+  - MQSRO（q100400_，pp. 559-561）：StrucId X(4)，Version、Options、NumPubs S9(9) BINARY。StrucId、Version 为 input；NumPubs “an output field”；Options 没有写方向。
+  - MQSTS（q100520_，pp. 562-568）：StrucId X(4)；Version、CompCode、Reason、PutSuccessCount、PutWarningCount、PutFailureCount、ObjectType S9(9) BINARY；ObjectName、ObjectQMgrName、ResolvedObjectName、ResolvedQMgrName X(48)；然后 ObjectString 和 SubName（MQCHARV）、OpenOptions、SubOptions S9(9) BINARY，“ignored if Version is less than MQSTS_VERSION_2”。StrucId 和 Version 为 input，其余为 output。
+  - MQCHARV（q094690_，p. 238）：VSPTR POINTER，VSOFFSET、VSBUFSIZE、VSLENGTH、VSCCSID S9(9) BINARY。
+- **未读：** 作为图导出结构的 MQPD（q098510_）和 MQCHARV 的 Name 参数。结构 MQMD、MQPMO、MQGMO、MQCNO、MQCSP 和 MQSD 见 [IBM MQ：结构和 Encoding 字段](#ibm-mq-structures)。
 
 <a id="ibm-mq-structures"></a>
 
