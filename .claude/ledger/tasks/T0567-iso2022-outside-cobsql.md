@@ -7,9 +7,9 @@ size: M
 estimate_h: 2.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0567-iso2022-outside-cobsql
+branch: t0567-iso2022-outside-cobsql
 depends: T0478
 claims: crates/cobaltite-runtime/src/files.rs (text_of), crates/cobaltite-description/src/screens.rs, crates/cobaltite-description/src/cics/bms.rs
 ---
@@ -22,6 +22,8 @@ Search manuals first (manual-researcher if needed); where silent, refuse at the 
 
 ## Time
 
+- 2026-12-25 22:08 → (open) runtime-engineer
+
 ## Log
 
 - 2026-12-25 pm: created from the T0478 fix report.
@@ -29,3 +31,4 @@ Search manuals first (manual-researcher if needed); where silent, refuse at the 
 ## Result
 
 ## Notes for others
+- 2026-12-25 22:07 pm: dispatched, worktree ../koopa-rs-t0567-iso2022-outside-cobsql from origin/main.

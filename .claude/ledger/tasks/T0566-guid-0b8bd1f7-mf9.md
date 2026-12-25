@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree: ../koopa-rs-t0566-guid-0b8bd1f7-mf9
-branch: t0566-guid-0b8bd1f7-mf9
+state: running
+worktree: ../koopa-rs-t0566-gufid-spec
+branch: t0566-gufid-spec
 depends: T0394
 claims: crates/cobaltite-parser/tests/diagrams/mf/*0B8BD1F7*, crates/cobaltite-parser/tests/diagrams/lists/old.tsv, crates/cobaltite-parser/tests/diagrams.rs (MF_COVERAGE 9.0, MF_STRICT MF:22), docs/{,zh/,ja/}dialects/compatibility/README.md, syntax-diagrams overview
 ---
@@ -20,6 +20,8 @@ Found by T0394 (task log entry 20:07, tasks/T0394-mf-ja-2x-diagram-rows.md): the
 
 ## Time
 
+- 2026-12-25 22:07 → (open) grammar-engineer
+
 ## Log
 
 - 2026-12-25 pm: created from the T0394 report.
@@ -27,3 +29,4 @@ Found by T0394 (task log entry 20:07, tasks/T0394-mf-ja-2x-diagram-rows.md): the
 ## Result
 
 ## Notes for others
+- 2026-12-25 22:07 pm: dispatched, worktree ../koopa-rs-t0566-gufid-spec from origin/main.

@@ -6,6 +6,9 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- 2026-12-25 22:20 T0568 procobol-engineer (plsql cases, description cases_in_ja16sjis, check, oracle task slot)
+- T0461 java-engineer since 2026-12-25 21:40: ec2.sh t0461-java-input (oracle -1012 repro: oracle-test.sh task slot)
+- 2026-12-25 22:06 merge agent batch 272 (merge-1225v: T0548 T0551 T0378 T0574), merge slot, merge-warm
 - 2026-12-25 22:10 T0512 runtime-engineer (review fixes: odbc-test.sh, rules unspecified_sql, java unspecified write, check)
 - 2026-12-25 21:04 T0559 procobol-engineer used ~9 min (review fixes 8479b2257: check workspace --tests and cli --features oracle 0 warnings; interp sql 210/210; java sql 239/239; oracle-test.sh task slot KEEP=1: description 72+13, cli oracle 34/34, oracle_sjis 8/8; target/tmp removed; box left up)
 

@@ -11,7 +11,7 @@
 - Collect the commits of several sessions, merge them together, resolve conflicts once, run the full merge test once (workspace tests, check with 0 warnings, golden full, NIST Java and compiled). Not one run per commit.
 - Fast-forward main only after reading the merge test output.
 - After resolving a conflict, compare the result with both sides line by line. In a test file, compare the sorted lists of `fn` names (`comm`): the result must have the union. A marker-stripping script that keeps one side loses tests.
-- Check the batch: todo.md lost the resolved entries, the compatibility version tables reflect the changes, trailers are right.
+- Check the batch: no item was added to `docs/todo.md` (open work lives only in the ledger), the compatibility version tables reflect the changes, trailers are right.
 
 ## Pushing
 

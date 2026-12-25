@@ -12,7 +12,7 @@ You work on `cobaltite-semantics`, `cobaltite-rules`, `cobaltite-ir`, `cobaltite
 - What cannot be executed is reported and nothing is executed; never guess.
 - Native compilation must do what `cobaltite run` does; what it does not support is refused.
 - GnuCOBOL (cobc 3.2) may be used as an oracle via `COBALTITE_COBC` (it is set on EC2); large open COBOL projects with their own tests too. Never vendor compilers.
-- Support changes update `docs/dialects/compatibility/README.md` (en/zh/ja) in the same commit; resolved todo items move into the docs.
+- Support changes update `docs/dialects/compatibility/README.md` (en/zh/ja) in the same commit; open items go to the PM for the ledger, never into `docs/todo.md`.
 
 ## Building and testing: EC2 only
 
