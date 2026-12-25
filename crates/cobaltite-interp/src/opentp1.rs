@@ -8,6 +8,7 @@ use cobaltite_ir::{Argument, Operation, Returning};
 use cobaltite_runtime::{is_little, Kind};
 
 use crate::description::opentp1::{self, Around, Does, Next, OpenTp1, Occupied, ServiceCall, ServicePoint, Session};
+use crate::files::OpenFile;
 use crate::mq::Args;
 use crate::{machine, Machine, Problem, Result1, World};
 
@@ -47,7 +48,7 @@ impl<'a> Machine<'a> {
         }
         debug_assert_eq!(p.does, Does::InPart);
         self.eib_outside(name, false, arguments)?;
-        let has_sql = self.programs.iter().any(|p| p.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_)))));
+        let has_sql = self.programs.iter().any(has_sql);
         let programs = self.programs;
         let mut session = std::mem::take(&mut self.opentp1);
         let mut log = Vec::new();
@@ -75,7 +76,7 @@ impl<'a> Machine<'a> {
             }
             Next::MainLoop(requests) => {
                 for r in &requests {
-                    self.serve_request(&o, r, has_sql)?;
+                    self.serve_request(&o, r)?;
                 }
                 opentp1::main_loop_ended(&mut Args { m: self, arguments }).map_err(Problem::Text)?;
             }
@@ -98,14 +99,16 @@ impl<'a> Machine<'a> {
     fn serve_elsewhere(&mut self, o: &OpenTp1, call: &ServiceCall) -> Result1<Option<(i32, Vec<u8>)>> {
         let what = format!("the service {} of the group {}", call.name, call.group);
         let fail = |text: String| Err(Problem::Text(text));
-        if let Some(why) = self.is_one_process() {
-            return fail(format!("not supported: {what} is executed by a process of its own (PCBL0114, (9)), which a run with {why} does not have yet; nothing of the call was executed"));
-        }
-        let occupied = |why: &str| {
-            format!(
+        let occupied = |why: &str| match call.room() {
+            Some(_) => format!(
                 "not supported: {what} needs another process of its service group, as {why}: the run has one process for a service group, \
                  parallel_count = 1 where nothing sets it (DEFI0133 of 3000-3-D52-C0); nothing of the call was executed"
-            )
+            ),
+            // The client goes on at once, so this one could also wait for the process.
+            None => format!(
+                "not supported: {what} cannot be executed at the CALL, as {why}: RPC without an answer comes back at once (PCBL0114, (1)), and \
+                 the run does not keep the request until the process of the group is free; nothing of the call was executed"
+            ),
         };
         if o.own_group() == Some(call.group.as_str()) {
             return fail(occupied("the run itself is the one which it has, by [[opentp1.requests]], and is in use (PROG0043, PROG0044)"));
@@ -116,6 +119,13 @@ impl<'a> Machine<'a> {
             None => {
                 let mut m = self.server(self.servers.len() + 1);
                 m.group = Some(call.group.clone());
+                // The main program can initialize the process (PCBL0029), which the service programs then do not find.
+                writeln!(
+                    self.errors,
+                    "OpenTP1: the process of the service group {} starts without its main program: what that does before CBLDCRSV('MAINLOOP') (PCBL0029) is not executed",
+                    call.group
+                )
+                .map_err(Problem::Output)?;
                 self.servers.push(Server { group: call.group.clone(), machine: Some(Box::new(m)), occupied: Occupied::default() });
                 self.servers.len() - 1
             }
@@ -123,15 +133,18 @@ impl<'a> Machine<'a> {
         if let Some(why) = self.servers[at].occupied.keeps_from(call, &self.opentp1) {
             return fail(occupied(why));
         }
+        let continues = self.servers[at].occupied.continues(call);
         let Some(mut m) = self.servers[at].machine.take() else {
             return fail(occupied("the one which it has executes a service program (PROG0044)"));
         };
         let service = Service { what: format!("{} (PROGRAM-ID {})", what, call.program), program: &call.program, input: &call.input, room: call.room() };
+        m.others_open = self.others_open.iter().cloned().chain(self.open_files()).collect();
         self.swap_world(&mut m);
-        m.opentp1.serve(call.joins, Some(&mut self.opentp1));
+        m.opentp1.serve(call.joins, continues, Some(&mut self.opentp1));
         let done = m.serve(&service);
         let done = done.and_then(|reply| m.opentp1.served(&service.what, Some(&mut self.opentp1), &programs[0].unspecified).map(|_| reply).map_err(Problem::Text));
         self.swap_world(&mut m);
+        m.others_open.clear();
         self.failed_inside = m.failed_inside.take();
         self.servers[at].occupied.after(call, &mut self.opentp1, &m.opentp1);
         self.servers[at].machine = Some(m);
@@ -139,15 +152,12 @@ impl<'a> Machine<'a> {
     }
 
     /// Executes the service program of one of the requests of the description, in this process.
-    fn serve_request(&mut self, o: &OpenTp1, r: &opentp1::ServiceRequest, has_sql: bool) -> Result1<()> {
+    fn serve_request(&mut self, o: &OpenTp1, r: &opentp1::ServiceRequest) -> Result1<()> {
         let what = format!("the service {} of the group {}", r.name, r.group);
-        let joins = r.in_transaction && self.atomic(o);
-        if joins && has_sql {
-            return Err(Problem::Text(format!("not supported: {what} as part of the transaction of its client in a run with EXEC SQL, whose database would be a resource manager of the transaction, which the run does not commit or roll back with it; nothing of the service was executed")));
-        }
+        let joins = joins_client(o, r);
         let program = o.program_of(&r.group, &r.name).expect("the description was read with it");
         let service = Service { what: format!("{what} (PROGRAM-ID {program})"), program, input: &r.input, room: r.answer_length };
-        self.opentp1.serve(joins, None);
+        self.opentp1.serve(joins, false, None);
         let reply = self.serve(&service)?;
         let mut rolls_back = self.opentp1.rolls_back();
         let policy = &self.programs[0].unspecified;
@@ -175,8 +185,11 @@ impl<'a> Machine<'a> {
         writeln!(self.errors, "OpenTP1: {what} gives its client {given}{transaction}").map_err(Problem::Output)
     }
 
-    fn atomic(&self, o: &OpenTp1) -> bool {
-        o.atomic_update == Some(true)
+    /// The files which the other processes of the run have open: those which wait for this one, and
+    /// those of the service groups which execute nothing now.
+    pub(crate) fn files_of_others(&self) -> Vec<OpenFile> {
+        let idle = self.servers.iter().filter_map(|s| s.machine.as_ref()).flat_map(|m| m.open_files());
+        self.others_open.iter().cloned().chain(idle).collect()
     }
 
     /// Executes a service program until it comes back, with the four data areas of PCBL0030. Gives
@@ -239,25 +252,6 @@ impl<'a> Machine<'a> {
             self.memory.truncate(start);
         }
         Ok(reply)
-    }
-
-    /// What runs only in the process of the run itself, if the run has it. `[mq]` is refused with the description.
-    fn is_one_process(&self) -> Option<&'static str> {
-        use cobaltite_ir::End;
-        let ends = |f: fn(&End) -> bool| self.programs.iter().any(|p| p.blocks.iter().any(|b| f(&b.end)));
-        if self.programs.iter().any(|p| p.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_))))) {
-            return Some("EXEC SQL");
-        }
-        if ends(|e| matches!(e, End::Cics { .. })) {
-            return Some("EXEC CICS");
-        }
-        if ends(|e| matches!(e, End::Dli { .. })) {
-            return Some("EXEC DLI");
-        }
-        if self.programs.iter().any(|p| !p.communications.is_empty()) {
-            return Some("the communication module");
-        }
-        None
     }
 
     /// The machine of a process of a service group. Its main program is not executed, but waits in
@@ -344,6 +338,37 @@ fn length_is_little(program: &cobaltite_ir::Program, n: usize) -> Option<bool> {
     })
 }
 
+/// Whether the service of a request is a branch of the transaction of its client.
+fn joins_client(o: &OpenTp1, r: &opentp1::ServiceRequest) -> bool {
+    r.in_transaction && o.atomic_update == Some(true)
+}
+
+/// Whether the program has EXEC SQL.
+fn has_sql(p: &cobaltite_ir::Program) -> bool {
+    p.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_))))
+}
+
+/// The first program with something which only the process of the run itself has, and what that is.
+/// `[mq]` is refused with the description.
+fn only_in_the_run(programs: &[cobaltite_ir::Program]) -> Option<(usize, &'static str)> {
+    use cobaltite_ir::End;
+    let ends = |p: &cobaltite_ir::Program, f: fn(&End) -> bool| p.blocks.iter().any(|b| f(&b.end));
+    programs.iter().enumerate().find_map(|(i, p)| {
+        let what = if has_sql(p) {
+            "EXEC SQL"
+        } else if ends(p, |e| matches!(e, End::Cics { .. })) {
+            "EXEC CICS"
+        } else if ends(p, |e| matches!(e, End::Dli { .. })) {
+            "EXEC DLI"
+        } else if !p.communications.is_empty() {
+            "the communication module"
+        } else {
+            return None;
+        };
+        Some((i, what))
+    })
+}
+
 /// Before the run: why the service programs of the description cannot be executed.
 fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(usize, String)> {
     for s in &o.services {
@@ -369,6 +394,18 @@ fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(u
         };
         let place = format!("the service program {} has {why}, not the four data areas of its page: the input, its length, the answer and its length (PCBL0030); nothing was executed", p.name);
         return Some((id, opentp1::service_point(ServicePoint::Form, place, &programs[0].unspecified)));
+    }
+    if let (Some(s), Some((i, what))) = (o.served_elsewhere(), only_in_the_run(programs)) {
+        let text = format!("not supported: the service {} of the group {} is executed by a process of its own (PCBL0114, (9)), which a run with {what} does not have yet; nothing was executed", s.name, s.group);
+        return Some((i, text));
+    }
+    let joins = o.requests.iter().flatten().find(|r| joins_client(o, r));
+    if let (Some(r), Some(i)) = (joins, programs.iter().position(has_sql)) {
+        let text = format!(
+            "not supported: the service {} of the group {} as part of the transaction of its client in a run with EXEC SQL, whose database would be a resource manager of the transaction, which the run does not commit or roll back with it; nothing was executed",
+            r.name, r.group
+        );
+        return Some((i, text));
     }
     None
 }

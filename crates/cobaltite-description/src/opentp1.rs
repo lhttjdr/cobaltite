@@ -15,9 +15,10 @@
 //! answered by `services` of `[opentp1]`, or executed: a service with `program` is a service
 //! program of an SPP (PCBL0030) among the programs of the run, and each service group has a process
 //! of its own for them ([`Occupied`]). With `requests` the run is the process of an SPP itself,
-//! whose `CBLDCRSV('MAINLOOP')` (PCBL0129) gets these service requests. What the program does against a rule which a page states (such as calling
-//! `CBLDCRPC('OPEN    ')` first, PCBL0124) stops the run, naming the page, where the page gives no
-//! status code for it: the points UTP001 to UTP011 (docs/unspecified-behaviour.md).
+//! whose `CBLDCRSV('MAINLOOP')` (PCBL0129) gets these service requests. What the program does
+//! against a rule which a page states (such as calling `CBLDCRPC('OPEN    ')` first, PCBL0124)
+//! stops the run, naming the page, where the page gives no status code for it: the points UTP001 to
+//! UTP011 (docs/unspecified-behaviour.md).
 
 use std::io::Write;
 
@@ -439,7 +440,7 @@ pub struct Session {
     /// The resources which the transaction has locked: data name C of CBLDCLCK('GET     '), and
     /// whether for updates ('EX'). A global transaction has them, with all of its branches (PCBL0069).
     locks: Vec<(Vec<u8>, bool)>,
-    /// The locks of the global transactions of the processes which wait for this one.
+    /// The locks of the global transactions of the processes which called this one.
     foreign: Vec<(Vec<u8>, bool)>,
     /// Which process it is: 0 for the run itself, the others for service groups.
     process: usize,
@@ -451,7 +452,8 @@ pub struct Session {
     main_loop: bool,
     /// A service program is executed.
     serving: bool,
-    /// How many branches the service program which is executed made by CALLs.
+    /// How many branches the branch of the service program made by CALLs. One which goes on by chained
+    /// RPC keeps them (2.3.4 (4) of 3000-3-D51-A0, PROG0062).
     children: usize,
 }
 
@@ -492,9 +494,12 @@ impl Session {
 
     /// Before a service program is executed in this process for `client`, or for a client which is
     /// not there: it is a branch of the client's transaction, or executed without one (PCBL0030).
-    pub fn serve(&mut self, joins: bool, client: Option<&mut Session>) {
+    /// `continues`: it is the branch of the CALL before ([`Occupied::continues`]).
+    pub fn serve(&mut self, joins: bool, continues: bool, client: Option<&mut Session>) {
         self.serving = true;
-        self.children = 0;
+        if !continues {
+            self.children = 0;
+        }
         self.rollback_only = false;
         (self.in_transaction, self.branch) = (joins, joins);
         match client {
@@ -592,17 +597,23 @@ impl Occupied {
         }
     }
 
+    /// Whether the CALL goes on with the branch of the transaction which a chained RPC has open: the
+    /// CALLs of a chained RPC are one branch (2.3.4 (4) of 3000-3-D51-A0, PROG0062).
+    pub fn continues(&self, call: &ServiceCall) -> bool {
+        call.joins && matches!(self.chain, Some((_, _, true)))
+    }
+
     /// After the service program came back; `server` is its process.
     pub fn after(&mut self, call: &ServiceCall, client: &mut Session, server: &Session) {
         let transaction = client.in_transaction.then_some(client.transaction);
-        let chained = self.chain.is_some();
+        let continues = self.continues(call);
         match call.kind & !32 {
             4 => self.chain = self.chain.or(Some((client.process, transaction, call.joins))),
             _ if call.kind == 0 => self.chain = None,
             _ => {}
         }
         if call.joins {
-            client.children += usize::from(!chained);
+            client.children += usize::from(!continues);
             // A synchronous CALL frees the process where nothing of it uses a resource manager and it has at most
             // one branch of its own ("ノーアクセス最適化", 2.3.5 (6) and (7) of 3000-3-D51-A0, PROG0063); RPC
             // without an answer does not.
@@ -840,10 +851,12 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Ses
     let (g, i) = (long_at(args, policy, 1, 0)?, long_at(args, policy, 2, 0)?);
     // The names have at most 31 characters, and a space after them.
     let (name, group) = (up_to_space(&service), up_to_space(&group));
-    if name.is_empty() || name.len() > 31 || group.is_empty() || group.len() > 31 || g < 1 || i < 1 {
+    // Without an answer its length is ignored, "応答の長さを設定しても無視されます" (PCBL0114, (1)).
+    let answers = c & !32 != 1;
+    if name.is_empty() || name.len() > 31 || group.is_empty() || group.len() > 31 || g < 1 || answers && i < 1 {
         return set_status(args, "00301").map(|_| Next::Done);
     }
-    if g > MAX_MESSAGE || i > MAX_MESSAGE {
+    if g > MAX_MESSAGE || answers && i > MAX_MESSAGE {
         return stop(format!(
             "not supported: {what} with an input or answer of more than 1 MB, DCRPC_MAX_MESSAGE_SIZE, whose limit the operand rpc_max_message_size can change (PCBL0114); nothing of the call was executed"
         ));
@@ -1019,7 +1032,7 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
     set_status(args, status)
 }
 
-/// CBLDCLCK (PCBL0069 to PCBL0071). Only the transactions of the processes which wait for a service
+/// CBLDCLCK (PCBL0069 to PCBL0071). Only the transactions of the processes which called a service
 /// program contend with its own.
 fn lock(args: &mut dyn Arguments, what: &str, code: &str, session: &mut Session, policy: &Policy) -> Result<(), String> {
     if long_at(args, policy, 0, 16)? != 0 {
@@ -1035,7 +1048,7 @@ fn lock(args: &mut dyn Arguments, what: &str, code: &str, session: &mut Session,
                 "00455"
             } else if session.foreign.iter().any(|(l, updates)| l[..] == second[..16] && (*updates || &second[16..18] == b"EX")) {
                 if &second[24..30] == b"WAIT  " {
-                    return stop(format!("not supported: {what} waits for a resource which a transaction of a UAP that waits for this service program has locked, until the time of the lock service is over, which a run does not have; nothing of the call was executed"));
+                    return stop(format!("not supported: {what} waits for a resource which a transaction of a UAP that called this service program has locked, until that releases it or the time of the lock service is over: the run goes on with that UAP only after the service program, and has no such time; nothing of the call was executed"));
                 }
                 "00450"
             } else {

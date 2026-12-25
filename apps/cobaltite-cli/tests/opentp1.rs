@@ -528,7 +528,8 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027() {
 /// point no manual settles, refused by default and at the other levels, as no source may be
 /// measured for OpenTP1 and no choice is recorded; nothing of the call is executed:
 /// - UTP001: without a successful OPEN before it, BEGIN, GET, COMPLETE and CLOSE (PCBL0124); after an
-///   OPEN which failed also CALL and CBLDCLOG, as it was called (PCBL0114, PCBL0073);
+///   OPEN which failed also CALL, CBLDCLOG and MAINLOOP, as it was called (PCBL0114, PCBL0073,
+///   PCBL0129);
 /// - UTP002: after CLOSE, another program, OPEN and CLOSE (PCBL0115), also with a request code which
 ///   is none or is refused;
 /// - UTP003: CBLDCTRN with atomic-update = false (PCBL0139, PCBL0140, PCBL0142);
@@ -558,6 +559,7 @@ fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_p
         ("UTP001", TRANSACTIONS, &failed, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
         ("UTP001", TRANSACTIONS, &failed, rpc("CALL", "CALL"), what("CBLDCRPC", "CALL", "PCBL0114", without)),
         ("UTP001", TRANSACTIONS, &failed, LOG.into(), what("CBLDCLOG", "PRINT", "PCBL0073", without)),
+        ("UTP001", TRANSACTIONS, &failed, MAINLOOP.into(), what("CBLDCRSV", "MAINLOOP", "PCBL0129", without)),
         ("UTP002", TRANSACTIONS, &closed, begin.clone(), after("CBLDCTRN", "BEGIN")),
         ("UTP002", TRANSACTIONS, &closed, open.clone(), after("CBLDCRPC", "OPEN")),
         ("UTP002", TRANSACTIONS, &closed, rpc1("CLOSE", "CLOSE"), after("CBLDCRPC", "CLOSE")),
@@ -679,7 +681,8 @@ impl Place {
 /// service name and the entry point, PCBL0011): it gets the input, its length and the length which
 /// the client gave for the answer, and its answer and length go back into data names J and I
 /// (PCBL0114). D above I gives 00309, D below 1 00319, and then I and J keep their values. With
-/// C = 1 it is executed too, and I and J are not set. The chain of C = 4 goes on with 4 and ends
+/// C = 1 (or 33) it is executed too, I is ignored, also 0 or above 1 MB (PCBL0114, (1)), and I and J
+/// are not set. The chain of C = 4 goes on with 4 and ends
 /// with 0. EXIT PROGRAM and GOBACK come back, and what the program gives back is not looked at.
 #[test]
 fn service_programs_are_called_pcbl0030_pcbl0114_pcbl0011() {
@@ -696,6 +699,9 @@ fn service_programs_are_called_pcbl0030_pcbl0114_pcbl0011() {
         call("G", "LONG", 0, 10, "LONG"),
         call("G", "EMPTY", 0, 10, "EMPTY"),
         call("G", "QUIET", 1, 10, "QUIET"),
+        call("G", "QUIET", 1, 0, "QUIET I 0"),
+        call("G", "QUIET", 33, 2000000, "QUIET 33"),
+        call("G", "GREET", 0, 0, "I 0"),
         call("G", "GREET", 4, 9, "CHAINED"),
         call("G", "GREET", 4, 8, "CHAINED"),
         call("G", "GREET", 0, 7, "ENDS"),
@@ -707,7 +713,7 @@ fn service_programs_are_called_pcbl0030_pcbl0114_pcbl0011() {
     let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[greet, long, empty, quiet]);
     let greeted = |label: &str, room: u32| format!("GREET GETS WORLD 0005\nROOM {room:04}\n{label} 00000\n  0005 [HELLO     ]\n");
     let expected = format!(
-        "OPEN 00000\n{}LONG 00309\n  0010 [          ]\nEMPTY 00319\n  0010 [          ]\nQUIET GETS WORLD\nQUIET 00000\n  0010 [          ]\n{}{}{}{}RETURN-CODE 0000\nCLOSE 00000\n",
+        "OPEN 00000\n{}LONG 00309\n  0010 [          ]\nEMPTY 00319\n  0010 [          ]\nQUIET GETS WORLD\nQUIET 00000\n  0010 [          ]\nQUIET GETS WORLD\nQUIET I 0 00000\n  0000 [          ]\nQUIET GETS WORLD\nQUIET 33 00000\n  0000 [          ]\nI 0 00301\n  0000 [          ]\n{}{}{}{}RETURN-CODE 0000\nCLOSE 00000\n",
         greeted("GREET", 10),
         greeted("CHAINED", 9),
         greeted("CHAINED", 8),
@@ -721,9 +727,10 @@ fn service_programs_are_called_pcbl0030_pcbl0114_pcbl0011() {
 /// service program both call has storage of its own in each, and so have EXTERNAL records. In the
 /// process the storage stays from one service to the next, but that of an INITIAL program does not
 /// (PCBL0030); another group is another process. The lengths can be COMP-5 too, and the program can
-/// use the addresses of its data areas.
+/// use the addresses of its data areas. The main program of the group is not executed, which the
+/// messages of the run say where the process starts (PCBL0029).
 #[test]
-fn service_groups_are_processes_of_their_own_pcbl0030_pcbl0114() {
+fn service_groups_are_processes_of_their_own_pcbl0030_pcbl0114_pcbl0029() {
     let p = Place::new("processes");
     let count = "    ADD 1 TO N\n    DISPLAY 'COUNT ' N\n";
     let shared = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. SHARED.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 M PIC 9(4) VALUE 0.\n01 X PIC 9(4) EXTERNAL.\nPROCEDURE DIVISION.\n    IF M = 0 MOVE 0 TO X END-IF\n    ADD 1 TO M X\n    DISPLAY 'SHARED ' M ' ' X\n    EXIT PROGRAM.\n");
@@ -755,6 +762,10 @@ fn service_groups_are_processes_of_their_own_pcbl0030_pcbl0114() {
         ok("THREE")
     );
     assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+    // Once for each process: its main program, which can initialize it (PCBL0029), is not executed.
+    let starts = |group: &str| format!("OpenTP1: the process of the service group {group} starts without its main program: what that does before CBLDCRSV('MAINLOOP') (PCBL0029) is not executed");
+    let told: Vec<&str> = messages.lines().filter(|l| l.starts_with("OpenTP1: ")).collect();
+    assert_eq!(told, [starts("G"), starts("H")], "{messages}");
 }
 
 /// The process of a service group (PCBL0114, (9)) has files of its own: the service program and the
@@ -775,6 +786,63 @@ fn service_groups_have_files_of_their_own_pcbl0114() {
     assert_eq!((code, out.as_str()), (0, format!("OPEN 00000\n{ok}{ok}HUGE 00319\n  0010 [          ]\n").as_str()), "{messages}");
     let had = |name: &str| std::fs::read_to_string(p.0.join(name)).unwrap().replace("\r\n", "\n");
     assert_eq!((had("CLIENT").as_str(), had("SERVER").as_str()), ("CLIENT 1CLIENT 2", "SERVER 1SERVER 2"));
+}
+
+/// A file which one process of the run has open (PCBL0114, (9)) is not opened by another unless both
+/// only read it: each would have its own copy, and one would lose what the other wrote. The run is
+/// refused at the OPEN, by whichever process and also for USING and GIVING of SORT. Closed files are there for
+/// all, with what each wrote.
+#[test]
+fn processes_do_not_share_an_open_file_pcbl0114() {
+    let p = Place::new("shared-file");
+    let store = fixed(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. STORE.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'STORE' ORGANIZATION INDEXED\n        ACCESS DYNAMIC RECORD KEY K FILE STATUS S.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n   02 K PIC X(2).\n   02 V PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nLINKAGE SECTION.\n01 ACT.\n   02 ACT-V PIC X(4).\n   02 ACT-K PIC X(2).\n\
+         PROCEDURE DIVISION USING ACT.\n    EVALUATE ACT-V\n        WHEN 'MAKE' OPEN OUTPUT F\n        WHEN 'UPDT' OPEN I-O F\n        WHEN 'LOOK' OPEN INPUT F\n        WHEN 'SHUT' CLOSE F\n        WHEN 'ADDS'\n            MOVE ACT-K TO K\n            MOVE 'DATA' TO V\n            WRITE R\n        WHEN 'FIND'\n            MOVE ACT-K TO K\n            READ F\n    END-EVALUATE\n    DISPLAY ACT-V ' ' ACT-K ' ' S\n    EXIT PROGRAM.\n",
+    );
+    let sorter = fixed(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. SORTER.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT FROM-F ASSIGN TO 'STORE'.\n    SELECT TO-F ASSIGN TO 'SORTED'.\n    SELECT W ASSIGN TO 'WORK'.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD FROM-F.\n01 FROM-R PIC X(6).\nFD TO-F.\n01 TO-R PIC X(6).\nSD W.\n01 W-R PIC X(6).\nPROCEDURE DIVISION.\n    SORT W ON ASCENDING KEY W-R USING FROM-F GIVING TO-F.\n    EXIT PROGRAM.\n",
+    );
+    let serves = service("SERVES", &format!("    MOVE A(1:6) TO WS-NAME\n    CALL 'STORE' USING WS-NAME\n{OK}"));
+    let sorts = service("SORTS", &format!("    CALL 'SORTER'\n{OK}"));
+    let other_way = sorter.replace("'STORE'", "'FROM'").replace("'SORTED'", "'STORE'").replace("SORTER.", "SORTER2.").replace("'FROM'", "'SORTED'");
+    let keeps = service("KEEPS", &format!("    CALL 'SORTER2'\n{OK}"));
+    p.write("SORTED", "ABCDEF");
+    let description = programs(&[("G", "STORE", "SERVES"), ("G", "SORT", "SORTS"), ("G", "KEEP", "KEEPS"), ("H", "STORE", "SERVES")]) + "[files]\nSTORE = \"STORE\"\nSORTED = \"SORTED\"\nWORK = \"WORK\"\n";
+    let others = [store, sorter, serves, sorts, other_way, keeps];
+    let mine = |act: &str| format!("    MOVE '{act}' TO WS-NAME\n    CALL 'STORE' USING WS-NAME\n");
+    let theirs = |group: &str, act: &str| format!("    MOVE '{act}' TO IN-DATA\n    MOVE 6 TO IN-LEN\n{}", call(group, "STORE", 0, 10, group));
+    let made = [rpc1("OPEN", "OPEN"), mine("MAKE--"), mine("ADDSA1"), mine("SHUT--")].concat();
+    let start = "OPEN 00000\nMAKE -- 00\nADDS A1 00\nSHUT -- 00\n";
+    // One after the other, and both reading at once.
+    let steps = [("G", "UPDT--"), ("G", "ADDSB1"), ("G", "SHUT--"), ("", "UPDT--"), ("", "ADDSA2"), ("", "SHUT--"), ("G", "LOOK--"), ("", "LOOK--"), ("H", "LOOK--"), ("", "FINDB1"), ("G", "FINDA2"), ("H", "FINDA1"), ("G", "SHUT--"), ("H", "SHUT--"), ("", "SHUT--")];
+    let procedure: String = steps.iter().map(|(g, act)| if g.is_empty() { mine(act) } else { theirs(g, act) }).collect();
+    let expected: String = steps
+        .iter()
+        .map(|(g, act)| {
+            let done = format!("{} {} 00\n", &act[..4], &act[4..]);
+            if g.is_empty() { done } else { format!("{done}{g} 00000\n  0002 [OK        ]\n") }
+        })
+        .collect();
+    let (code, out, messages) = p.run_programs(&[], &description, &(made.clone() + &procedure), &others);
+    assert_eq!((code, out), (0, format!("{start}{expected}")), "{messages}");
+    let (run, g) = ("the run itself", "the process of the service group G");
+    for (first, last, file, holder) in [
+        (mine("UPDT--"), theirs("G", "UPDT--"), "F", run),
+        (mine("UPDT--"), theirs("G", "LOOK--"), "F", run),
+        (mine("LOOK--"), theirs("G", "UPDT--"), "F", run),
+        (mine("LOOK--"), theirs("G", "MAKE--"), "F", run),
+        (theirs("G", "UPDT--"), mine("UPDT--"), "F", g),
+        (theirs("G", "LOOK--"), mine("UPDT--"), "F", g),
+        (theirs("G", "UPDT--"), theirs("H", "UPDT--"), "F", g),
+        (mine("UPDT--"), call("G", "SORT", 0, 10, "SORT"), "FROM-F", run),
+        (mine("LOOK--"), call("G", "KEEP", 0, 10, "KEEP"), "TO-F", run),
+    ] {
+        let (code, out, messages) = p.run_programs(&[], &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
+        assert!(code != 0 && out.ends_with("BEFORE\n"), "{code} {out}\n{messages}");
+        assert!(messages.contains(&format!("not supported: opening {file} (")) && messages.contains(&format!("a file which {holder} has open: processes of the run (PCBL0114, (9)) can have the same file open only if all of them read it")), "{holder}\n{messages}");
+    }
 }
 
 /// A service program is a branch of the client's transaction (PCBL0030): INFO gives 00001, and
@@ -823,8 +891,8 @@ fn service_programs_in_transactions_pcbl0030_pcbl0114_pcbl0139_pcbl0140_pcbl0141
 }
 
 /// Locks belong to the global transaction (PCBL0069): a branch has those of its client, and its
-/// own stay for the client. A service outside the transaction contends with the client, which waits
-/// for it: with NOWAIT 00450, unless both only read ('PR'); with WAIT the run cannot tell when the
+/// own stay for the client. A service outside the transaction contends with the client which called
+/// it: with NOWAIT 00450, unless both only read ('PR'); with WAIT the run cannot tell when the
 /// time of the lock service is over, and refuses.
 #[test]
 fn locks_of_service_programs_pcbl0069_pcbl0071() {
@@ -853,7 +921,7 @@ fn locks_of_service_programs_pcbl0069_pcbl0071() {
     let expected = format!("{start} GET R2 00450\n GET R3 PR 00000\n U-COMMIT 00000\nOTHER 00000\n  0002 [OK        ]\nRELNAME R2 00000\nU-COMMIT 00000\n");
     assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
     let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[branch, other("WAIT")]);
-    assert!(code != 0 && out == start && messages.contains("waits for a resource which a transaction of a UAP that waits for this service program has locked"), "{code} {out}\n{messages}");
+    assert!(code != 0 && out == start && messages.contains("waits for a resource which a transaction of a UAP that called this service program has locked"), "{code} {out}\n{messages}");
 }
 
 /// The run has one process for a service group (parallel_count = 1 where nothing sets it, DEFI0133 of
@@ -871,8 +939,10 @@ fn one_process_for_a_service_group_defi0133_prog0043_prog0044_prog0062() {
     let two = service("TWOPGM", &[call("H", "OK2", 0, 10, " ONE"), call("H", "OK2", 0, 10, " TWO"), OK.into()].concat());
     let ok2 = service("OK2PGM", OK);
     let to_h = service("TOHPGM", &(call("H", "OK2", 0, 10, " TO H") + OK));
-    let description = programs(&[("G", "OK", "OKPGM"), ("G", "QUIET", "QUIETPGM"), ("G", "AGAIN", "AGAINPGM"), ("G", "TWO", "TWOPGM"), ("H", "OK2", "OK2PGM"), ("G", "TOH", "TOHPGM")]);
-    let others = [ok, quiet, again, two, ok2, to_h];
+    // A chained RPC outside the transaction, which a CALL in it ends: that is a branch, and the next another.
+    let mix = service("MIXPGM", &[call("H", "OK2", 36, 10, " OUTSIDE"), call("H", "OK2", 0, 10, " ONE"), call("H", "OK2", 0, 10, " TWO"), OK.into()].concat());
+    let description = programs(&[("G", "OK", "OKPGM"), ("G", "QUIET", "QUIETPGM"), ("G", "AGAIN", "AGAINPGM"), ("G", "TWO", "TWOPGM"), ("H", "OK2", "OK2PGM"), ("G", "TOH", "TOHPGM"), ("G", "MIX", "MIXPGM")]);
+    let others = [ok, quiet, again, two, ok2, to_h, mix];
     let open = rpc1("OPEN", "OPEN");
     let begin = trn("BEGIN", "BEGIN");
     let (executes, chain) = ("the one which it has executes a service program (PROG0044)", "a chained RPC keeps it (PROG0043)");
@@ -884,11 +954,27 @@ fn one_process_for_a_service_group_defi0133_prog0043_prog0044_prog0062() {
         (call("H", "OK2", 4, 10, "CHAIN"), call("G", "TOH", 0, 10, "LAST"), "OK2 of the group H", chain),
         (begin.clone() + &call("G", "QUIET", 1, 10, "QUIET"), call("G", "OK", 0, 10, "LAST"), "OK of the group G", transaction),
         (begin.clone() + &call("G", "TWO", 0, 10, "TWO"), call("G", "OK", 0, 10, "LAST"), "OK of the group G", transaction),
+        // The CALLs of a chained RPC are one branch, which has the branches made by all of them (PROG0062, 2.3.4 (4)).
+        (begin.clone() + &call("G", "TOH", 4, 10, "CHAIN") + &call("G", "TOH", 0, 10, "ENDS"), call("G", "OK", 0, 10, "LAST"), "OK of the group G", transaction),
+        (begin.clone() + &call("G", "MIX", 0, 10, "MIX"), call("G", "OK", 0, 10, "LAST"), "OK of the group G", transaction),
     ] {
         let (code, out, messages) = p.run_programs(&[], &description, &format!("{open}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
         let text = format!("not supported: the service {service} needs another process of its service group, as {why}: the run has one process for a service group, parallel_count = 1");
         assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(&text), "{text}\n{code} {out}\n{messages}");
     }
+    // RPC without an answer does not need another process, but the run executes it only at the CALL (PCBL0114, (1)).
+    let last = call("G", "QUIET", 1, 10, "LAST");
+    for (first, why) in [(call("G", "OK", 4, 10, "CHAIN"), chain), (begin.clone() + &call("G", "QUIET", 1, 10, "QUIET"), transaction)] {
+        let (code, out, messages) = p.run_programs(&[], &description, &format!("{open}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
+        let text = format!("not supported: the service QUIET of the group G cannot be executed at the CALL, as {why}: RPC without an answer comes back at once (PCBL0114, (1))");
+        assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(&text), "{text}\n{code} {out}\n{messages}");
+    }
+    // Two CALLs which are no chain are two branches with one each, so that each frees the process.
+    let apart = [open.clone(), begin.clone(), call("G", "TOH", 0, 10, "FIRST"), call("G", "TOH", 0, 10, "SECOND"), call("G", "OK", 0, 10, "LAST")].concat();
+    let (code, out, messages) = p.run_programs(&[], &description, &apart, &others);
+    let ok = "  0002 [OK        ]\n";
+    let expected = format!("OPEN 00000\nBEGIN 00000\n TO H 00000\n{ok}FIRST 00000\n{ok} TO H 00000\n{ok}SECOND 00000\n{ok}OK\nLAST 00000\n{ok}");
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
     let freed = [open, begin, call("G", "QUIET", 1, 10, "QUIET"), trn("C-COMMIT", "C-COMMIT"), call("G", "OK", 36, 10, "CHAIN"), trn("U-COMMIT", "U-COMMIT"), call("G", "OK", 32, 10, "FREE")].concat();
     let (code, out, messages) = p.run_programs(&[], &description, &freed, &others);
     let ok = "  0002 [OK        ]\n";
@@ -951,8 +1037,9 @@ fn main_loop_pcbl0129_pcbl0029_pcbl0030() {
 
 /// What the run does not have for service programs is refused at the call, before the service is
 /// executed: MAINLOOP without `requests` (PCBL0129); a CALL to the group which the run itself is
-/// (PROG0044); a service program in a run with EXEC SQL, as a process of its own (PCBL0114, (9)),
-/// and for a request in a transaction. A failure inside a service program has its position there.
+/// (PROG0044). A service program which fails ends the run, with its position there, and not with a
+/// status code of a server which ended abnormally (PCBL0114, (3)), and so does it for RPC without an
+/// answer.
 #[test]
 fn service_programs_refused_at_the_call_pcbl0129_pcbl0114_prog0044() {
     let p = Place::new("spp-refused");
@@ -966,36 +1053,48 @@ fn service_programs_refused_at_the_call_pcbl0129_pcbl0114_prog0044() {
     for (description, last, other, text) in [
         (services.clone(), MAINLOOP.to_string(), &ok, "CALL 'CBLDCRSV' with the request code 'MAINLOOP' (PCBL0129) gets the service requests of [[opentp1.requests]], which the description of the input does not have"),
         (request(""), to_g.clone(), &ok, "needs another process of its service group, as the run itself is the one which it has, by [[opentp1.requests]]"),
-        (services.clone(), to_g.clone(), &sql, "not supported: the service OK of the group G is executed by a process of its own (PCBL0114, (9)), which a run with EXEC SQL does not have yet"),
-        (request("in-transaction = true\n"), MAINLOOP.into(), &sql, "not supported: the service OK of the group G as part of the transaction of its client in a run with EXEC SQL"),
         (services.clone(), to_g, &wrong, "p0.cbl:"),
+        (services.clone(), call("G", "OK", 1, 10, "OK"), &wrong, "p0.cbl:"),
         (request(""), MAINLOOP.into(), &wrong, "p0.cbl:"),
     ] {
         let (code, out, messages) = p.run_programs(&[], &description, &format!("{open}    DISPLAY 'BEFORE'\n{last}"), std::slice::from_ref(other));
         assert!(code != 0 && out == "OPEN 00000\nBEFORE\n" && messages.contains(text), "{text}\n{code} {out}\n{messages}");
     }
-    // The same with what else belongs to one process here: any program of the run with EXEC CICS, EXEC DLI
-    // or the communication module, which Micro Focus does not have and GnuCOBOL has.
-    let other = |body: &str| fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER.\n{body}"));
-    for (more, body, what) in [
-        ("", "PROCEDURE DIVISION.\n    EXEC CICS RETURN END-EXEC.\n", "EXEC CICS"),
-        ("", "PROCEDURE DIVISION.\n    EXEC DLI TERM END-EXEC.\n    GOBACK.\n", "EXEC DLI"),
-        ("[communication]\nconfiguration = \"mcs.toml\"\n", "DATA DIVISION.\nCOMMUNICATION SECTION.\nCD CD-IN FOR INPUT\n    SYMBOLIC QUEUE IS Q-NAME MESSAGE COUNT IS Q-COUNT.\nPROCEDURE DIVISION.\n    ACCEPT CD-IN MESSAGE COUNT.\n    GOBACK.\n", "the communication module"),
-    ] {
-        p.write("mcs.toml", "format = 1\n[[queues]]\nname = \"Q\"\n");
-        let description = format!("{services}{more}").replacen("format = 1\n", "format = 1\nnow = 2026-12-26T03:00:00Z\n", 1);
-        let ran = p.run_programs(&[], &description, &format!("{open}    DISPLAY 'BEFORE'\n{}", call("G", "OK", 0, 10, "OK")), &[ok.clone(), other(body)]);
-        let (code, out, messages) = if what == "the communication module" {
-            shown(p.command(&["run", "--preprocess", "--dialect", "GC", "--input", "in.toml", "main.cbl", "p0.cbl", "p1.cbl"]).output().unwrap())
-        } else {
-            ran
-        };
-        let text = format!("is executed by a process of its own (PCBL0114, (9)), which a run with {what} does not have yet");
-        assert!(code != 0 && out == "OPEN 00000\nBEFORE\n" && messages.contains(&text), "{text}\n{code} {out}\n{messages}");
-    }
     // With requests outside a transaction, EXEC SQL is executed in the process of the run as without OpenTP1.
     let (code, out, messages) = p.run_programs(&[], &request(""), &format!("{open}{MAINLOOP}"), std::slice::from_ref(&sql));
     assert_eq!((code, out.as_str()), (0, "OPEN 00000\nSERVED\nMAINLOOP 00000\n"), "{messages}");
+}
+
+/// What only the process of the run itself has is refused before anything is executed: with a service
+/// program of another group, which is a process of its own (PCBL0114, (9)), EXEC SQL, EXEC CICS, EXEC
+/// DLI or the communication module in any program of the run; and EXEC SQL with a request in the
+/// transaction of its client, of which its database would be a part.
+#[test]
+fn service_programs_refused_before_the_run_pcbl0114() {
+    let p = Place::new("spp-one-process");
+    let ok = service("OKPGM", &format!("    DISPLAY 'SERVED'\n{OK}"));
+    let services = programs(&[("G", "OK", "OKPGM")]);
+    let joins = format!("{services}[[opentp1.requests]]\ngroup = \"G\"\nname = \"OK\"\ninput = \"X\"\nanswer-length = 10\nin-transaction = true\n");
+    let sql = "PROCEDURE DIVISION.\n    EXEC SQL COMMIT END-EXEC.\n    GOBACK.\n";
+    let own = |what: &str| format!("not supported: the service OK of the group G is executed by a process of its own (PCBL0114, (9)), which a run with {what} does not have yet; nothing was executed");
+    let other = |body: &str| fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER.\n{body}"));
+    for (dialect, description, body, text) in [
+        ("MF", services.clone(), sql, own("EXEC SQL")),
+        ("MF", services.clone(), "PROCEDURE DIVISION.\n    EXEC CICS RETURN END-EXEC.\n", own("EXEC CICS")),
+        ("MF", services.clone(), "PROCEDURE DIVISION.\n    EXEC DLI TERM END-EXEC.\n    GOBACK.\n", own("EXEC DLI")),
+        // Micro Focus does not have the communication module, and GnuCOBOL has it.
+        ("GC", services.replacen("format = 1\n", "format = 1\nnow = 2026-12-26T03:00:00Z\n", 1) + "[communication]\nconfiguration = \"mcs.toml\"\n", "DATA DIVISION.\nCOMMUNICATION SECTION.\nCD CD-IN FOR INPUT\n    SYMBOLIC QUEUE IS Q-NAME MESSAGE COUNT IS Q-COUNT.\nPROCEDURE DIVISION.\n    ACCEPT CD-IN MESSAGE COUNT.\n    GOBACK.\n", own("the communication module")),
+        ("MF", joins, sql, "not supported: the service OK of the group G as part of the transaction of its client in a run with EXEC SQL".into()),
+    ] {
+        p.write("mcs.toml", "format = 1\n[[queues]]\nname = \"Q\"\n");
+        p.write("in.toml", &description);
+        p.write("main.cbl", &program("    DISPLAY 'BEFORE'\n"));
+        p.write("p0.cbl", &ok);
+        p.write("p1.cbl", &other(body));
+        let ran = p.command(&["run", "--preprocess", "--dialect", dialect, "--input", "in.toml", "main.cbl", "p0.cbl", "p1.cbl"]).output().unwrap();
+        let (code, out, messages) = shown(ran);
+        assert!(code != 0 && out.is_empty() && messages.contains(&text) && messages.contains("nothing was executed"), "{text}\n{code} {out}\n{messages}");
+    }
 }
 
 /// A service program of the description which is not among the programs of the run, or with which the

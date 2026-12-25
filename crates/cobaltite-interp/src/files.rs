@@ -2,7 +2,7 @@
 
 use std::io;
 use std::ops::Range;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use cobaltite_ir::undefined;
 use cobaltite_ir::{externals, Advance, Closing, Declarative, End, Expression, File, FileId, Operation, Place, Reading};
@@ -22,9 +22,32 @@ pub(crate) struct Connector<'a> {
     connection: Connection<Option<Sort>>,
     /// Some program writes it with ADVANCING.
     is_print: bool,
+    /// Where it was opened last, and how; it can be closed since.
+    opened_at: Option<(PathBuf, OpenMode)>,
+}
+
+/// A file which a process of the run has open.
+#[derive(Clone)]
+pub(crate) struct OpenFile {
+    path: PathBuf,
+    mode: OpenMode,
+    /// The process, for messages.
+    holder: String,
+}
+
+/// The file at a path, whatever the path looks like.
+fn real(path: &Path) -> PathBuf {
+    std::fs::canonicalize(path).unwrap_or_else(|_| path.into())
 }
 
 impl Connector<'_> {
+    /// After an OPEN at `path`. One of a file which was open changes nothing.
+    fn note_opened(&mut self, was_open: bool, path: PathBuf, mode: OpenMode) {
+        if !was_open && self.connection.opened.is_open() {
+            self.opened_at = Some((std::path::absolute(&path).unwrap_or(path), mode));
+        }
+    }
+
     /// As it is when a program is called anew. An EXTERNAL file stays.
     pub(crate) fn renew(&mut self, p: &cobaltite_ir::Program) {
         if self.file.external.is_none() {
@@ -69,7 +92,7 @@ impl<'a> Machine<'a> {
         let is_print = is_print(file) || programs.iter().flat_map(|p| &p.files).any(|f| is_it(f) && is_print(f));
         let organization = if is_print { Organization::Print } else { file.organization };
         let connection = Connection::new(opened(file, p, organization));
-        self.files.push(Connector { program, file, connection, is_print });
+        self.files.push(Connector { program, file, connection, is_print, opened_at: None });
         Ok(self.files.len() - 1)
     }
 
@@ -228,7 +251,8 @@ impl<'a> Machine<'a> {
     /// Sets the FILE STATUS, and finds the declarative which is needed, if
     /// any. An error ends the program without both of them, unless it is the
     /// end of the file, or an invalid key, and that is `handled`.
-    /// UNLOCK: only the status, as there is one run unit. With `open_needed` (Micro Focus) a file which is
+    /// UNLOCK: only the status, as no other process of this run has the file open unless both only read it
+    /// ([`Machine::not_open_elsewhere`]); programs outside the run are not looked at. With `open_needed` (Micro Focus) a file which is
     /// not open ends the run.
     pub(crate) fn unlock(&mut self, id: FileId, open_needed: bool) -> Result1<()> {
         if open_needed && self.home(id).connection.mode.is_none() {
@@ -269,7 +293,14 @@ impl<'a> Machine<'a> {
         let path = self.located(&self.programs[self.current.program].files[id], mode == OpenMode::Output)?;
         self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
         let mut status = match path {
-            Ok(Ok(path)) => self.home(id).connection.open(&path, mode),
+            Ok(Ok(path)) => {
+                self.not_open_elsewhere(id, &path, mode)?;
+                let c = self.home(id);
+                let was_open = c.connection.opened.is_open();
+                let status = c.connection.open(&path, mode);
+                c.note_opened(was_open, path, mode);
+                status
+            }
             Ok(Err(device)) => {
                 let programs = self.programs;
                 self.open_device(id, &programs[self.current.program].files[id].name, device, mode)?
@@ -323,12 +354,56 @@ impl<'a> Machine<'a> {
 
     /// OPEN on a device of Micro Focus, or why it cannot be.
     pub(crate) fn open_device(&mut self, id: FileId, name: &str, device: files::Device, mode: OpenMode) -> Result1<Status> {
-        self.home(id).connection.open_device(name, device, mode).map_err(Problem::Text)
+        let c = self.home(id);
+        // A device is at no path; a file which is open stays where it is.
+        if !c.connection.opened.is_open() {
+            c.opened_at = None;
+        }
+        c.connection.open_device(name, device, mode).map_err(Problem::Text)
     }
 
-    pub(crate) fn open_file(&mut self, id: FileId, path: &std::path::Path, mode: OpenMode) -> Status {
-        let c = &mut self.home(id).connection;
-        if c.is_locked { *b"38" } else { c.opened.open(path, mode) }
+    /// OPEN of a file of USING or GIVING.
+    pub(crate) fn open_file(&mut self, id: FileId, path: &Path, mode: OpenMode) -> Result1<Status> {
+        self.not_open_elsewhere(id, path, mode)?;
+        let c = self.home(id);
+        let was_open = c.connection.opened.is_open();
+        let status = if c.connection.is_locked { *b"38" } else { c.connection.opened.open(path, mode) };
+        c.note_opened(was_open, path.into(), mode);
+        Ok(status)
+    }
+
+    /// The files which this process has open.
+    pub(crate) fn open_files(&self) -> Vec<OpenFile> {
+        let holder = match &self.group {
+            Some(group) => format!("the process of the service group {group}"),
+            None => "the run itself".to_string(),
+        };
+        let open = self.files.iter().filter(|c| c.connection.opened.is_open()).filter_map(|c| c.opened_at.as_ref());
+        open.map(|(path, mode)| OpenFile { path: path.clone(), mode: *mode, holder: holder.clone() }).collect()
+    }
+
+    /// Before OPEN: refuses a file which another process of the run has open, those of the service groups of OpenTP1
+    /// (PCBL0114, (9)), unless both only read. An indexed or relative file is in the memory of the process which has
+    /// it open, and written at CLOSE, and the output of a sequential one is kept back, so that one of them would lose
+    /// what the other wrote.
+    fn not_open_elsewhere(&self, id: FileId, path: &Path, mode: OpenMode) -> Result1<()> {
+        let c = &self.files[self.home_at(id)].connection;
+        // Nothing is opened then; the status says so.
+        if c.opened.is_open() || c.is_locked {
+            return Ok(());
+        }
+        let others = self.files_of_others();
+        if others.is_empty() {
+            return Ok(());
+        }
+        let this = real(path);
+        let Some(other) = others.iter().find(|f| !(mode == OpenMode::Input && f.mode == OpenMode::Input) && real(&f.path) == this) else { return Ok(()) };
+        let name = &self.programs[self.current.program].files[id].name;
+        Err(Problem::Text(format!(
+            "not supported: opening {name} ({}), a file which {} has open: processes of the run (PCBL0114, (9)) can have the same file open only if all of them read it; it was not opened",
+            self.shown_path(path.into()).display(),
+            other.holder
+        )))
     }
 
     pub(crate) fn close(&mut self, id: FileId, how: Closing) -> Result1<()> {
