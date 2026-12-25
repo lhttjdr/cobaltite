@@ -890,23 +890,36 @@ final class CobolDatabase {
         };
     }
 
+    /** `NATIONAL_WIDEST` of oracle.rs: the bytes of a character of UTF-8 at most, in which the client sizes the buffer of an NVARCHAR2. */
+    static final int NATIONAL_WIDEST = 4;
+
+    /** `DPI_MAX_BASIC_BUFFER_SIZE` of oracle.rs: the most bytes of a buffer of ODPI-C which is not dynamic. */
+    static final int DPI_MAX_BASIC_BUFFER_SIZE = 32767;
+
     /**
-     * `too_long_text` of oracle.rs (T0533): the refusal of a text bind variable `at` whose value has `n` bytes, more than the `bytes` of
-     * the bind of the client in NLS_LANG `set` (`Jdbc.fits`).
+     * `text_chars` of oracle.rs (T0551): the characters of the VARCHAR2 (NVARCHAR2 with `widest` 4) with which run sends a text of
+     * `bytes` bytes, in a set whose characters have up to `widest` bytes: `TEXT_BIND` where they fit them, else the most within the
+     * 32767 bytes of a buffer which is not dynamic, else as many as they need (a dynamic buffer, a LONG for the database).
      */
-    static String tooLongText(int at, long n, int bytes, String set) {
-        return "not supported with a database yet: the value of the text bind variable " + at + " has " + n + " bytes, more than the " + bytes
-                + " bytes of the bind with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of " + set + ", which the Oracle client"
-                + " refuses (DPI-1019); the OCI Programmer's Guide leaves the size of a bind open (19c, GUID-2A4C92CD)";
+    static int textChars(long bytes, int widest) {
+        widest = Math.max(widest, 1);
+        if (bytes <= (long) TEXT_BIND * widest) {
+            return TEXT_BIND;
+        }
+        int most = DPI_MAX_BASIC_BUFFER_SIZE / widest;
+        if (bytes <= (long) most * widest) {
+            return most;
+        }
+        return (int) Math.min((bytes + widest - 1) / widest, Integer.MAX_VALUE / widest);
     }
 
     /**
      * `given_too_long_text` of oracle.rs (T0533): the refusal of a value which a block or CALL gave a text bind variable, of more than the
-     * `plsql` bytes which PL/SQL has for the bind of the client in NLS_LANG `set` (`Jdbc.cutGiven`).
+     * `plsql` bytes which PL/SQL has for the bind of the client, a VARCHAR2 of `chars` characters in NLS_LANG `set` (`Jdbc.cutGiven`).
      */
-    static String givenTooLongText(int plsql, String set) {
+    static String givenTooLongText(int plsql, int chars, String set) {
         return "not supported with a database yet: the block or CALL gave a text bind variable a value of more than the " + plsql + " bytes which"
-                + " PL/SQL has for the bind with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of " + set + ", at a database in another"
+                + " PL/SQL has for the bind with which Cobaltite sends a text, a VARCHAR2 of " + chars + " characters of " + set + ", at a database in another"
                 + " character set, which the Oracle client does not give back (DPI-1037 with ORA-01406); the OCI Programmer's Guide leaves the"
                 + " size of a bind open (19c, GUID-2A4C92CD)";
     }
@@ -931,8 +944,12 @@ final class CobolDatabase {
      * set does not have counts with one byte, that of the replacement character which Oracle gives for it ("?").
      */
     static boolean mayBeCut(String value, String client) {
-        int bind = clientBind(client);
-        int widest = bind / TEXT_BIND;
+        return mayBeCut(value, client, clientBind(client));
+    }
+
+    /** `mayBeCut` for a bind of the client of `bind` bytes, as run sized it (`Jdbc.sizes`, T0551). */
+    static boolean mayBeCut(String value, String client, int bind) {
+        int widest = clientBind(client) / TEXT_BIND;
         return bytesIn(value, client, 1) + widest > bind;
     }
 
@@ -1090,29 +1107,108 @@ final class CobolDatabase {
             return bytes == null ? null : " VARCHAR2(" + bytes + " BYTE)";
         }
 
-        /** The name of the set of NLS_LANG, as run shows it: AL32UTF8 without NLS_LANG. */
-        private String setName() {
-            return clientSet == null ? "AL32UTF8" : clientSet.trim();
+        /**
+         * `textType` for the text bind variable `k` (from 1) as `sized` has its bind (T0551): one of more bytes than that of `TEXT_BIND`
+         * characters has the bytes which PL/SQL has for it (`plsqlBytes`).
+         */
+        private String textType(int k) {
+            int client = k - 1 < sized.length ? sized[k - 1] : 0;
+            if (client <= clientBind(clientSet)) {
+                return textType();
+            }
+            Integer bytes = plsqlBytes(client);
+            return bytes == null ? null : " VARCHAR2(" + bytes + " BYTE)";
         }
 
         /**
-         * `Oracle::fits` (T0533): refuses, before anything is prepared, a text bind variable among `binds` (null for one which is no scalar)
-         * whose value has more bytes in NLS_LANG than the bind with which run sends a text, 8191 characters of that set (`clientBind`),
-         * into which ODPI-C refuses it with DPI-1019. Also each row of a batch (`executeMany`), before any is sent, as run does (its
-         * batch has buffers of 8192 characters, which it does not grow beyond that; T0533 review).
+         * The bytes which PL/SQL has for a text bind variable whose bind of the client has `client` bytes, as `Oracle::failed_block` has
+         * them (T0551): those of `textBind` for the bind of `TEXT_BIND` characters; for a larger one the same where NLS_LANG is the
+         * database character set, and else the same times the bytes of the client, at most 32767; null for a database in a set which
+         * is not measured.
          */
-        private void fits(List<Bind> binds) throws Failed {
-            int bytes = clientBind(clientSet);
-            for (int i = 0; i < binds.size() && bytes > 0; i++) {
+        private Integer plsqlBytes(int client) {
+            Integer plsql = textBind(clientSet, charset());
+            int standard = clientBind(clientSet);
+            if (plsql == null || client <= standard) {
+                return plsql == null ? null : charsetsDiffer() ? plsql : (Integer) standard;
+            }
+            if (!charsetsDiffer()) {
+                return client;
+            }
+            if (plsql >= DPI_MAX_BASIC_BUFFER_SIZE) {
+                return DPI_MAX_BASIC_BUFFER_SIZE;
+            }
+            return (int) Math.min((long) client * (plsql / Math.max(standard, 1)), DPI_MAX_BASIC_BUFFER_SIZE);
+        }
+
+        /** `Oracle::widest`: the bytes of the widest character of NLS_LANG; 1 for a set which is not measured. */
+        private int widest() {
+            int bind = clientBind(clientSet);
+            return bind == 0 ? 1 : bind / TEXT_BIND;
+        }
+
+        /**
+         * T0551: refuses, before anything is sent, a bind variable among `binds` (null for one which is no scalar) whose value run sends
+         * as a LONG, in a dynamic buffer of ODPI-C of more than 32767 bytes (`textChars`), where Java cannot do what run does, measured on
+         * Oracle Database Free 23.26.4 (cli tests/oracle.rs, `a_text_bind_sized_to_its_value_guid_2a4c92cd`): a national text of more
+         * than the `NATIONAL_BIND` bytes of UTF-8, which the JDBC driver sends as an NCLOB (INSERT ... LENGTH(:1) of 33000 characters:
+         * ORA-01461 through OCI, a row by JDBC), and, in a block of PL/SQL or CALL (`plsql`), a text of more than 32767 bytes, which
+         * Java has in a local VARCHAR2 of the wrapped block (`wrapped`), at most 32767 bytes (ORA-06502), while PL/SQL takes the LONG
+         * of OCI as it is.
+         */
+        private void sendable(List<Bind> binds, boolean plsql) throws Failed {
+            int widest = widest();
+            for (int i = 0; i < binds.size(); i++) {
                 Bind b = binds.get(i);
-                if (b == null || !b.kind.equals("Text") || b.value == null) {
+                if (b == null || b.value == null) {
                     continue;
                 }
+                if (b.kind.equals("National") && bytesIn(b.value, null) > NATIONAL_BIND) {
+                    throw Failed.refused("not supported in Java yet: the value of the national bind variable " + (i + 1) + " has " + bytesIn(b.value, null)
+                            + " bytes of UTF-8, more than the " + NATIONAL_BIND + " of an NVARCHAR2 of " + TEXT_BIND + " characters, so that run sends"
+                            + " it as a LONG (T0551), which the JDBC driver sends as an NCLOB");
+                }
                 long n = b.sent != null ? b.sent.length : bytesIn(b.value, clientSet, 1);
-                if (n > bytes) {
-                    throw Failed.refused(tooLongText(i + 1, n, bytes, setName()));
+                if (plsql && b.kind.equals("Text") && (long) textChars(n, widest) * widest > DPI_MAX_BASIC_BUFFER_SIZE) {
+                    throw Failed.refused("not supported in Java yet: the value of the text bind variable " + (i + 1) + " of a block of PL/SQL or CALL has "
+                            + n + " bytes, more than the " + DPI_MAX_BASIC_BUFFER_SIZE + " of a VARCHAR2 of PL/SQL, so that run sends it as a LONG"
+                            + " (T0551), while Java has the text of a block in a local VARCHAR2 of at most 32767 bytes and binds that of a CALL as a VARCHAR2");
                 }
             }
+        }
+
+        /** What `sizes` found for the bind variables of the statement now. */
+        private int[] sized = new int[0];
+
+        /** The bytes of the bind of the client of the bind variable `i` (from 0) of the statement now (`sized`). */
+        private int bindOf(int i) {
+            return i < sized.length && sized[i] > 0 ? sized[i] : clientBind(clientSet);
+        }
+
+        /**
+         * `Oracle::sizes` (T0551): the bytes of the bind of the client which run gives each of `binds` (null for one which is no scalar),
+         * sized to its value (`textChars`): for a text in NLS_LANG, for a national text in UTF-8, 0 for the others. Taken before the
+         * statement runs, as what a block gives back replaces the values. Nothing is refused any more where run refused a text longer
+         * than 8191 characters before T0551 (T0533).
+         */
+        private int[] sizes(List<Bind> binds) {
+            int widest = widest();
+            int[] s = new int[binds.size()];
+            for (int i = 0; i < s.length; i++) {
+                Bind b = binds.get(i);
+                if (b != null && b.kind.equals("Text")) {
+                    long n = b.value == null ? 0 : b.sent != null ? b.sent.length : bytesIn(b.value, clientSet, 1);
+                    s[i] = textChars(n, widest) * widest;
+                } else if (b != null && b.kind.equals("National")) {
+                    s[i] = textChars(b.value == null ? 0 : bytesIn(b.value, null), NATIONAL_WIDEST) * NATIONAL_WIDEST;
+                }
+            }
+            return s;
+        }
+
+        /** The name of the set of NLS_LANG, as run shows it: AL32UTF8 without NLS_LANG. */
+        private String setName() {
+            return clientSet == null ? "AL32UTF8" : clientSet.trim();
         }
 
         /** What `cutGiven` found after the last block or CALL, for `textMaybeCut`. */
@@ -1184,7 +1280,8 @@ final class CobolDatabase {
                 if (b == null || !b.kind.equals("National") || b.value == null || (i < given.length && !given[i])) {
                     continue;
                 }
-                if (bytesIn(b.value, null) > NATIONAL_BIND - 4) {
+                // A dynamic buffer of ODPI-C, of more than 32767 bytes, is not cut (`Oracle::national_given`, T0551).
+                if (bindOf(i) <= DPI_MAX_BASIC_BUFFER_SIZE && bytesIn(b.value, null) > NATIONAL_BIND - 4) {
                     b.value = cutTo(b.value, null, NATIONAL_BIND);
                     if (nationalCut == null) {
                         nationalCut = new int[] {(int) bytesIn(b.value, null), NATIONAL_BIND, NATIONAL_CUT_SETS.contains(setName()) ? 1 : 0};
@@ -1208,18 +1305,27 @@ final class CobolDatabase {
                 return;
             }
             boolean[] given = givenValues(text);
-            Integer plsql = textBind(clientSet, charset());
-            int bind = clientBind(clientSet);
+            // The bind of each as run sized it (`sized`, T0551); run's refusal names the smallest of the text bind variables (`Oracle::failed_block`).
+            int least = Integer.MAX_VALUE;
+            for (int i = 0; i < binds.size(); i++) {
+                if (binds.get(i) != null && binds.get(i).kind.equals("Text")) {
+                    least = Math.min(least, bindOf(i));
+                }
+            }
             for (int i = 0; i < binds.size(); i++) {
                 Bind b = binds.get(i);
                 if (b == null || !b.kind.equals("Text") || b.value == null || (i < given.length && !given[i])) {
                     continue;
                 }
+                int bind = bindOf(i);
+                Integer plsql = plsqlBytes(bind);
                 if (plsql != null && bytesIn(b.value, charset()) > plsql) {
                     // As run, where ODPI-C fails with DPI-1037 and ORA-01406 (`Oracle::failed_block`), while the JDBC driver gives the whole value.
-                    throw Failed.refused(givenTooLongText(plsql, setName()));
+                    Integer named = plsqlBytes(least);
+                    throw Failed.refused(givenTooLongText(named == null ? plsql : named, Math.max(least, clientBind(clientSet)) / widest(), setName()));
                 }
-                if (mayBeCut(b.value, clientSet)) {
+                // A dynamic buffer of ODPI-C, of more than 32767 bytes, grows to what the block gives (`Oracle::cut_given`).
+                if (bind <= DPI_MAX_BASIC_BUFFER_SIZE && mayBeCut(b.value, clientSet, bind)) {
                     b.value = cutTo(b.value, clientSet, bind);
                     if (maybeCut == null) {
                         maybeCut = new int[] {(int) bytesIn(b.value, clientSet, 1), bind};
@@ -1546,7 +1652,8 @@ final class CobolDatabase {
         @Override
         public long execute(String text, List<Bind> binds) throws Failed {
             maybeCut = null;
-            fits(binds);
+            sendable(binds, isBlock(text) || isPlsql(text));
+            sized = sizes(binds);
             if (isBlock(text)) {
                 List<Bound> bounds = new ArrayList<>();
                 for (Bind b : binds) {
@@ -1609,7 +1716,8 @@ final class CobolDatabase {
         @Override
         public long executeBlock(String text, List<Bound> binds) throws Failed {
             maybeCut = null;
-            fits(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList());
+            sendable(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList(), true);
+            sized = sizes(binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList());
             Connection c = connection();
             // A block is wrapped (`wrapped`); CALL is as it is, each bind variable in and out.
             List<Slot> plan = new ArrayList<>();
@@ -1626,7 +1734,7 @@ final class CobolDatabase {
                             : table && b.kind.equals("Varchar2") && rawRoute() ? "TextTable"
                             : !b.is.equals("One") ? "Kept" : b.one.kind.equals("Char") ? "Text" : b.one.kind);
                 }
-                Wrapped w = wrapped(text, kinds, rawRoute(), textType());
+                Wrapped w = wrapped(text, kinds, rawRoute(), this::textType);
                 sent = w.text();
                 plan = w.slots();
                 firstLineExtra = w.prefix();
@@ -1870,8 +1978,9 @@ final class CobolDatabase {
         public Many executeMany(String text, List<List<Bind>> rows) {
             Connection c;
             try {
+                // Each row before any is sent.
                 for (List<Bind> row : rows) {
-                    fits(row);
+                    sendable(row, false);
                 }
                 c = connection();
             } catch (Failed f) {
@@ -1920,7 +2029,7 @@ final class CobolDatabase {
 
         @Override
         public Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed {
-            fits(binds);
+            sendable(binds, false);
             Connection c = connection();
             boolean[] bytes = bytesSent(List.of(binds));
             String sent = sentText(text, List.of(binds), bytes);
@@ -2026,7 +2135,7 @@ final class CobolDatabase {
 
         @Override
         public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals, List<Boolean> raws) throws Failed {
-            fits(binds);
+            sendable(binds, false);
             Connection c = connection();
             PreparedStatement statement = null;
             // The text which went to the driver, in which the offset of a parse error counts (`Failed.in`).
@@ -2796,14 +2905,14 @@ final class CobolDatabase {
      * REF CURSOR, which after the block becomes a cursor of DBMS_SQL (`dbmsConverted`, T0357).
      */
     static Wrapped wrapped(String text, List<String> kinds, boolean raw) throws Failed {
-        return wrapped(text, kinds, raw, null);
+        return wrapped(text, kinds, raw, k -> null);
     }
 
     /**
-     * `wrapped`, with the local variable of a text of the type `textType`, such as " VARCHAR2(24573 BYTE)", where NLS_LANG is not the
-     * database character set (`Jdbc.textType`); null for a VARCHAR2 of TEXT_BIND characters.
+     * `wrapped`, with the local variable of the text bind variable k of the type `textType(k)`, such as " VARCHAR2(24573 BYTE)", where
+     * NLS_LANG is not the database character set or the bind is larger (`Jdbc.textType`); null for a VARCHAR2 of TEXT_BIND characters.
      */
-    static Wrapped wrapped(String text, List<String> kinds, boolean raw, String textType) throws Failed {
+    static Wrapped wrapped(String text, List<String> kinds, boolean raw, java.util.function.IntFunction<String> textType) throws Failed {
         char letter = 0;
         for (char c : "QZXJKVWYBCDFGHLMNPRST".toCharArray()) {
             java.util.regex.Pattern used = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_$#])[" + c + Character.toLowerCase(c) + "][0-9]+(?![A-Za-z0-9_$#])");
@@ -2913,7 +3022,7 @@ final class CobolDatabase {
                 case "Date" -> " DATE";
                 case "Boolean" -> " BOOLEAN";
                 case "National" -> " NVARCHAR2(" + NATIONAL_LOCAL + ")";
-                default -> textType != null ? textType : " VARCHAR2(" + TEXT_BIND + " CHAR)";
+                default -> textType.apply(k) != null ? textType.apply(k) : " VARCHAR2(" + TEXT_BIND + " CHAR)";
             };
             out.append(letter).append(k).append(type).append(" := :i").append(k).append("; ");
             slots.add(new Slot(k, "In"));
@@ -4409,17 +4518,19 @@ final class CobolDatabase {
                     // its bytes, where they go as they are, by setCHAR, which the driver takes as no fixed CHAR, so that the text of the
                     // statement casts it to one (`fixedChars`). In PL/SQL (`plsql`) as a text, as ODPI-C binds it there.
                     boolean fixed = b.kind.equals("Char") && !plsql;
-                    if (b.value.length() >= 32766) {
-                        // The driver fails a text of 32766 characters or more: "ORA-17157: setString can only process strings of
-                        // less than 32766 characters", as measured with ojdbc11 at Oracle Database Free (tests/oracle/indminus2-long.cbl,
-                        // T0544), where ODPI-C binds the text to a LONG column; also when it goes as the bytes of the host variable
-                        // (setCHAR). Refused before the statement goes, not as an error of the database: a bind as a stream is not in
-                        // the Java runtime yet (docs/translation/java.md).
-                        throw Failed.refused("not supported in Java yet: the text of the bind variable " + i + " has " + b.value.length()
-                                + " characters, and the Oracle JDBC driver binds a text only of less than 32766 (ORA-17157)");
-                    } else if (set != null && set >= 0) {
+                    if (set != null && set >= 0) {
                         setChars(statement, i, b.sent, set);
                     } else if (fixed) {
+                        if (b.value.length() > 32766) {
+                            // The driver fails a fixed CHAR of more than 32766 characters: "ORA-17157: setString can only process
+                            // strings of less than 32766 characters", measured with ojdbc11 at Oracle Database Free for setFixedCHAR
+                            // at 32767 and 40000 characters in SQL, into a LONG or a CLOB and in a block, while setString and setCHAR
+                            // bind 40000 (cli tests/oracle.rs, `the_text_binds_of_the_jdbc_driver_ora_17157`, T0551; T0544,
+                            // tests/oracle/indminus2-long.cbl, where ODPI-C binds the CHARF to a LONG column). Refused before the
+                            // statement goes, not as an error of the database.
+                            throw Failed.refused("not supported in Java yet: the CHARF text of the bind variable " + i + " has " + b.value.length()
+                                    + " characters, and the Oracle JDBC driver binds a fixed CHAR (setFixedCHAR) only of up to 32766 (ORA-17157)");
+                        }
                         oracle(statement, "setFixedCHAR", new Class<?>[] {int.class, String.class}, i, b.value);
                     } else {
                         statement.setString(i, b.value);

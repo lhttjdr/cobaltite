@@ -180,7 +180,7 @@ rows = [["SMITH"]]
   - 测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run 和 Java），`tests/oracle` 的 `rawcut.cbl`（数据库和答案：run、编译和 Java）。
 - 字节数少于定长 `RAW` 或 `LONG RAW` 宿主变量的 RAW 或文本（例如 VARCHAR2 列给出的）是点 `USQ070`，在所有级别拒绝，因为没有页面说明宿主变量其余部分得到什么（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)；测试 `raw_shorter_than_a_fixed_raw_usq070` 和 `tests/oracle-refused` 的 `raw-shorter` 和 `raw-shorter-text`）。
 - `VARRAW` 或 `LONG VARRAW`（`PIC X(n)` 或组）得到的字节少于其数据能容纳的字节时，得到这些字节，长度字段得到其个数（4-8），但没有页面说明数据的其余部分得到什么：这是点 `USQ078`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。`run` 把这些字节记为未知，使用它们的程序在那里结束；得到的字节以及作为输入宿主变量使用都是已知的。编译后的程序和 Java 拒绝该语句，因为它们不记录字段中部分字节的这种标记（T0541；测试 `varraw_rest_is_not_known_usq078_4_8`，`tests/oracle-refused` 的 `varraw-rest`）。
-- 为宿主变量截断的值，其长度超过指示变量（2 字节整数）能容纳的范围时，指示变量为 -2（10.2，4-19、5-3），文本和 RAW 相同；2 字节整数能容纳、但指示变量的 PICTURE 容纳不了的长度，在宿主变量得到任何内容之前拒绝（T0544；测试 `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`，run 和 Java；在 Oracle Database Free 上为 `tests/oracle/indminus2.cbl`（LONG RAW）和 `indminus2-long.cbl`（LONG），后者在 Java 中连接数据库时被拒绝，因为其 JDBC 驱动不绑定 32766 个字符及以上的文本，见 [java.md](../../translation/java.md)）。
+- 为宿主变量截断的值，其长度超过指示变量（2 字节整数）能容纳的范围时，指示变量为 -2（10.2，4-19、5-3），文本和 RAW 相同；2 字节整数能容纳、但指示变量的 PICTURE 容纳不了的长度，在宿主变量得到任何内容之前拒绝（T0544；测试 `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`，run 和 Java；在 Oracle Database Free 上为 `tests/oracle/indminus2.cbl`（LONG RAW）和 `indminus2-long.cbl`（LONG），后者是 CHARF，在 Java 中连接数据库时被拒绝，因为其 JDBC 驱动不绑定超过 32766 个字符的定长 CHAR，见 [java.md](../../translation/java.md)）。
 - 长度字段为 0 的 `VARRAW` 组在块中绑定时不发送字节，Java 与 `run` 相同（6-8；T0542；测试 `an_empty_varraw_group_bound_in_a_block_4_8_6_8`）。
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。

@@ -87,7 +87,15 @@ plsql = "interpreter"
   - テキストのバインド変数は、データベースの経路が PL/SQL に与えるバイト数を持ちます。OCI のガイドはこれを決めていないため（OCI Programmer's Guide 19c、GUID-2A4C92CD）、AL32UTF8 と JA16SJIS のデータベースで NLS_LANG を各文字セットにして Oracle Database Free で実測しました：クライアントはその文字セットの 8191 文字をバインドします（AL32UTF8 で 32764 バイト、JA16SJIS で 16382、US7ASCII で 8191）。NLS_LANG がデータベース文字セットと同じなら PL/SQL はそのバイト数、違えば AL32UTF8 ではその 3 倍、JA16SJIS では 2 倍で、最大 32767 です。それより長い値は ORA-06502 です。
     - NLS_LANG がデータベース文字セットでないとき、Oracle はクライアントのバインドより長い値をエラーなしに切ります。インタプリタも同じように切り、点 `USQ056` が既定ではブロックの後で拒否します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。
     - ほかの文字セットのデータベースでは、テキストのバインド変数に値を与えうるブロックを実行前に拒否します。
-    - データベースを使うとき（`plsql = "database"` と SQL 文）、クライアントのバインドより多いバイト数のホスト変数の値は、文の実行前に未対応として拒否し、メッセージはそのバイト数とバインドの大きさを示します。そうしなければ ODPI-C が DPI-1019 で拒否します。ブロック、SQL 文、OPEN、RETURNING、INSERT・UPDATE・DELETE のホスト表の各要素に当てはまり、ホスト表はどの行を送る前にもすべての行を調べます。プロシージャが PL/SQL の持つバイト数より長い値を返す CALL も同じく拒否します（DPI-1037 と ORA-01406）。run と Java で同じです。ポリシーの点ではありません（既定のレベルと `unguaranteed` でテスト、T0533、テスト `a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd`、tests/oracle.rs）。
+    - データベースを使うとき（`plsql = "database"` と SQL 文）、テキストのバインドはその値に合わせた大きさにします。OCI のガイドはバインドの大きさをプログラムに任せているからです（T0551）。そのため 8191 文字より長いホスト変数の値もデータベースに送り、残るのは Oracle 自身の制限だけです：
+      - そのバイト数が NLS_LANG の 8191 文字に収まるなら 8191 文字：上のバインドで、その大きさと切り方は実測済みです。
+      - そうでなければ 32767 バイトに収まる最大の文字数（US7ASCII で 32767、JA16SJIS で 16383、UTF8 で 10922）。ブロックはこれを VARCHAR2 として受け取ります。
+      - それも超えればそのバイト数に必要な文字数で、データベースは LONG として受け取ります：ブロックは受け取り、SQL は LONG か CLOB の列に入れる場合を除き ORA-01461 で拒否します。
+      - PIC N の値も同じで、UTF-8 で数えます：最大 4 バイトの 8191 文字、超えれば LONG です。
+      - ブロック、SQL 文、OPEN、RETURNING、INSERT・UPDATE・DELETE のホスト表に当てはまり、ホスト表の行はいちばん長い値の大きさになります。run が以前拒否していた ODPI-C の DPI-1019（T0533）にはもう達しません。
+      - Java も同じですが、JDBC が run と同じように送れない値は除きます：ブロックか CALL の 32767 バイトを超えるテキスト（Java はブロックのローカルの VARCHAR2 に入れます）と、UTF-8 で 32764 バイトを超える PIC N（JDBC は NCLOB として送ります）は、何も送る前に Java では未対応として拒否します。既定のレベルでも `unguaranteed` でも同じです。
+      - テスト：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs、Oracle Database Free 23.26.4 で NLS_LANG を US7ASCII にして実測）。`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）と Java のプローブが大きさを確かめます。
+    - プロシージャが PL/SQL の持つバイト数より長い値を返す CALL は、値が戻る前に未対応として拒否します（DPI-1037 と ORA-01406）。run と Java で同じです。ポリシーの点ではありません（既定のレベルと `unguaranteed` でテスト、T0533、テスト `a_text_bind_cut_usq056_with_the_database_t0506`、tests/oracle.rs）。
     - テスト：`the_bytes_of_a_text_bind_guid_2a4c92cd`（cobaltite-description）、`the_size_of_a_text_bind_in_each_character_set_t0455`（Oracle とインタプリタ、sql/oracle.rs）。
   - テスト：`cobaltite-plsql/tests/cases-ja16sjis` のケースを、インタプリタ（`cases_in_ja16sjis`）と JA16SJIS の Oracle Database Free（`cases_of_plsql_in_ja16sjis_by_oracle`）で実行します。`the_database_character_sets_of_the_interpreter_t0455`（cobaltite-description）。
 - 静的 SQL は INTERVAL YEAR TO MONTH と DAY TO SECOND、NCHAR と NVARCHAR2、UROWID、CLOB と NCLOB の列と変数、および文の中のレコードのフィールド `r.f` とコレクションの要素 `c(i)` を受け付けます（[evidence.md](../../evidence/plsql.md#plsql-static-sql)、`tests/cases/static_types.toml`）：
