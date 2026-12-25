@@ -276,8 +276,66 @@ fn comp_unpacked_bytes_zms1742952256573_ldo1742952238637_bkcgcgrmdf() {
     let length = "    MOVE LENGTH OF G TO L\n    DISPLAY L";
     assert_eq!(shown(at(&fixed("COMP\"UNPACKED\"", data, length), "MF")), "17\n");
     assert_ne!(shown(at(&fixed("COMP\"UNPACKED\" COMP\"BINARY\"", data, length), "MF")), "17\n");
-    let signed = fixed("COMP\"UNPACKED\"", "01 S PIC S9(3) COMP VALUE 5.", "    DISPLAY S");
-    refused(at(&signed, "MF"), "not supported: DISPLAY of S, as it is not known what is shown of COMP with COMP\"UNPACKED\" and a sign");
+}
+
+/// UDT049: DISPLAY of a signed COMP item with COMP"UNPACKED" is refused at every level before anything runs. General
+/// rule 1 of HRLHLHPDF80D converts it "to USAGE DISPLAY with separate sign", and no page tells where that sign goes
+/// (docs/evidence/micro-focus.md#mf-comp-unpacked-assign-printer). An unsigned one is shown.
+#[test]
+fn display_of_signed_comp_unpacked_is_refused_udt049_hrlhlhpdf80d() {
+    let point = cobaltite_rules::unspecified::registry().point("UDT049").unwrap();
+    assert!(point.values.is_empty() && point.unguaranteed.is_none() && point.measured.is_empty());
+    let data = "01 S PIC S9(3) COMP VALUE 5.\n01 T.\n   05 E PIC S9(3)V9 COMP OCCURS 2.\n01 U PIC 9(3) COMP VALUE 5.";
+    for (statement, name) in [("DISPLAY S", "S"), ("DISPLAY 'A' U S", "S"), ("DISPLAY E(2) UPON CONSOLE", "E")] {
+        let source = fixed("COMP\"UNPACKED\"", data, &format!("    DISPLAY 'BEFORE'\n    {statement}"));
+        for levels in [&[][..], &["refuse"], &["unguaranteed"], &["UDT049=unguaranteed"], &["UDT=measured"]] {
+            let errors = lowered(&source, "MF", &[], levels).map(|_| ()).unwrap_err();
+            let [error] = &errors[..] else { panic!("{statement} {levels:?}: {errors:?}") };
+            let place = format!("not supported: DISPLAY of {name}, as it is not known what is shown of COMP with COMP\"UNPACKED\" and a sign");
+            assert!(error.starts_with(&place), "{statement} {levels:?}: {error}");
+            assert!(error.contains("(UDT049 unspecified.data.display-signed-comp-unpacked-mf, unknown: ") && error.ends_with("; no level accepts it)"), "{error}");
+            let unguaranteed = levels.iter().any(|l| l.ends_with("unguaranteed"));
+            assert_eq!(error.contains("; unguaranteed was asked, but no choice is recorded;"), unguaranteed, "{levels:?}: {error}");
+            assert_eq!(error.contains("; measured was asked, but no source may be measured for MF;"), levels == ["UDT=measured"], "{levels:?}: {error}");
+        }
+    }
+    assert_eq!(shown(at(&fixed("COMP\"UNPACKED\"", data, "    DISPLAY U"), "MF")), "005\n");
+}
+
+/// DISPLAY on the screen (format 3): "Elementary data items in identifier-1 must be of USAGE DISPLAY" (HRLHLHPDF80D), so
+/// a COMP item with COMP"UNPACKED", by itself or in a group, is refused there before anything runs, signed or not, at
+/// every level, as this is a rule of the manual and no point.
+#[test]
+fn comp_unpacked_is_not_shown_on_the_screen_hrlhlhpdf80d() {
+    let data = "01 U PIC 9(3) COMP VALUE 5.\n01 S PIC S9(3) COMP VALUE 5.\n01 G.\n   05 A PIC X.\n   05 H.\n      10 B PIC 9(3) COMP.\n01 K PIC 9(4).";
+    for (statement, name) in [
+        ("DISPLAY U AT 0101", "U"),
+        ("DISPLAY S AT 0101", "S"),
+        ("DISPLAY U UPON CRT", "U"),
+        ("DISPLAY G AT 0101", "B"),
+        ("DISPLAY G AT 0101 MODE IS BLOCK", "B"),
+    ] {
+        let source = fixed("COMP\"UNPACKED\"", data, &format!("    DISPLAY 'BEFORE'\n    {statement}"));
+        for levels in [&[][..], &["unguaranteed"]] {
+            let expected = format!("not supported: DISPLAY of {name} on the screen, as it is a COMP item with COMP\"UNPACKED\" and the elementary items shown there must be of USAGE DISPLAY (HRLHLHPDF80D)");
+            assert_eq!(lowered(&source, "MF", &[], levels).map(|_| ()).unwrap_err(), [expected], "{statement} {levels:?}");
+        }
+    }
+    // Items of USAGE DISPLAY are taken, with the directive too.
+    assert!(at(&fixed("COMP\"UNPACKED\"", data, "    DISPLAY K AT 0101\n    DISPLAY A AT 0101"), "MF").is_ok());
+}
+
+/// REDEFINES of a COMP item with COMP"UNPACKED" sees the bytes of RM/COBOL (zms1742952256573; RM/COBOL User's Guide 12,
+/// Appendix C, pp. 461-462), in both directions; bytes which are none of its digits and signs are refused when read (UDI016).
+#[test]
+fn comp_unpacked_redefined_zms1742952256573() {
+    let data = "01 X PIC X(4) VALUE X\"0102030D\".\n01 S REDEFINES X PIC S9(3) COMP.\n01 U PIC 9(3) COMP VALUE 45.\n01 Y REDEFINES U PIC X(3).\n01 D PIC -9(3).";
+    let procedure = "    MOVE S TO D\n    DISPLAY D\n    ADD 124 TO S\n    IF X = X\"0000010C\" DISPLAY 'S' END-IF\n\
+                     \x20   IF Y = X\"000405\" DISPLAY 'U' END-IF\n    MOVE X\"070809\" TO Y\n    DISPLAY U\n\
+                     \x20   MOVE '123C' TO X\n    MOVE S TO D\n    DISPLAY 'AFTER'";
+    let out = shown(at(&fixed("COMP\"UNPACKED\"", data, procedure), "MF"));
+    assert!(out.starts_with("-123\nS\nU\n789\nnot supported: reading a COMP item with COMP\"UNPACKED\" of Micro Focus which has the byte X\"31\""), "{out}");
+    assert!(out.contains("(UDI016 ") && !out.contains("AFTER"), "{out}");
 }
 
 /// UDI016: reading a COMP item with COMP"UNPACKED" which has a digit byte above 09h, or a sign byte other than 0Ch and
@@ -327,9 +385,12 @@ fn comp_unpacked_bytes_not_valid_are_refused_udi016_zms1742952256573() {
             assert!(out.contains("(UDI016 ") && !out.contains("AFTER"), "{statement}: {out}");
         }
     }
-    // The class condition NUMERIC asks for valid digits and a valid sign (HRLHLHPDF60H), so it tells them apart and reads none.
+    // The class condition NUMERIC asks for valid digits and a valid sign (HRLHLHPDF60H), so it tells them apart and reads
+    // none. RM/COBOL 12, Language Reference, p. 219: "each character position contains an unpacked decimal digit" and
+    // "the rightmost character position must contain a valid sign", D for minus and, "depending on configured sign
+    // representation", C, B or F for plus: C, the default (User's Guide 12, pp. 318, 462), so 0Bh and 0Fh are none.
     let data = "01 G.\n   05 S PIC S9(3) COMP VALUE 12.";
-    for (bytes, is) in [("X\"0102030C\"", true), ("X\"0102030D\"", true), ("X\"0102030B\"", false), ("X\"0102030E\"", false), ("X\"010A030C\"", false)] {
+    for (bytes, is) in [("X\"0102030C\"", true), ("X\"0102030D\"", true), ("X\"0102030B\"", false), ("X\"0102030F\"", false), ("X\"0102030E\"", false), ("X\"010A030C\"", false)] {
         let procedure = format!("    MOVE {bytes} TO G\n    IF S NUMERIC DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF");
         assert_eq!(shown(at(&fixed("COMP\"UNPACKED\"", data, &procedure), "MF")), if is { "YES\n" } else { "NO\n" }, "{bytes}");
     }

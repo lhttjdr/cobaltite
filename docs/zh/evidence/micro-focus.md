@@ -1276,6 +1276,13 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
   - Server Express 4.0 SP2 的 Converting RM/COBOL Data Types（`cgrmdf.htm`）：1234 的数字为 00 到 04，符号字节正为 0Bh、负为 0Dh，应转换为带后置分离符号的 DISPLAY。这是 RM/COBOL 2 的约定，版本 12 的 RM 手册称之为 RMCOBOL2。以 RM/COBOL 12 为目标的较新页面优先。
 - 仍未说明：有符号数据项读到其他符号字节（RMCOBOL2 配置的 RM/COBOL 写出的 0Bh）或大于 09h 的字节时得到什么。这对 Micro Focus 是无效数据，仍作为登记的未定点。
 
+在控制台上 `DISPLAY` 有符号的 `COMP"UNPACKED"` 数据项没有定论，予以拒绝（UDT049，T0603）；`NUMERIC` 已有定论：只有数字为 00h 到 09h、符号字节为 0Ch 或 0Dh 时为真。
+
+- `DISPLAY`，HRLHLHPDF80D，格式 1 的一般规则 1："USAGE other than DISPLAY" 或包含符号的操作数 "are converted to USAGE DISPLAY with separate sign"。没有页面说明该符号在前还是在后，也没有说明正号显示成什么。
+- 屏幕上的 `DISPLAY`，同一页面的格式 3："Elementary data items in identifier-1 must be of USAGE DISPLAY"，因此有符号和无符号的数据项在那里都被拒绝。
+- RM/COBOL 12 也不能确定它：其 Language Reference 第 301 页传送的是 "the contents of the data item"；第 306 页只对终端上的 `CONVERT` 短语使用 "leading, separate minus sign"。
+- `NUMERIC`，HRLHLHPDF60H：内容必须是数字，并带有有效的运算符号。RM/COBOL 12 Language Reference 第 219 页对 `COMPUTATIONAL` 写道："each character position contains an unpacked decimal digit"，"the rightmost character position must contain a valid sign"；负号为十六进制 D，正号为 C、B 或 F，"depending on configured sign representation"。默认是 0Ch（User's Guide 第 318、462 页），所以 0Bh 和 0Fh 不是数字。
+
 带空值的 `ASSIGN-PRINTER` 使没有文件名的 `ASSIGN TO PRINTER` 写入一个文件，其名称就是程序中 SELECT 的文件名。空值在 Object COBOL 4.1、Server Express 1.0 到 5.1、Enterprise Developer 2.1 到 2.3 中写作 `()`，在 Enterprise Developer 2.3 Update 1 到 12.0 和 Visual COBOL 2.3 Update 2 到 12.0（检索到的最早的 Visual COBOL 版本）的语法中写作 `""`，而其说明仍写 `ASSIGN-PRINTER()`。
 
 - ASSIGN-PRINTER，sej1742953123279（12.0）和 HRCDRHCDIR1E（日文，2.1 到 11.0）："ASSIGN-PRINTER() results in the same behavior as including the following COBOL statement: select filename-1 assign to printer filename-1 That is, the filename used in your COBOL program is also used as the filename for your output. If the internal filename is too long for your operating system to handle, it is truncated to the maximum length the operating system allows. By default, the filename does not include an extension, but you can specify an extension by using the PRINT-EXT directive." 该指令 "has no effect if you specify a filename as part of the ASSIGN TO PRINTER clause"；`$SET` 任意位置。

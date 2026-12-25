@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 344 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 60、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 345 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 60、`UCI` 43、`UDI` 49、`UDT` 8、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -292,6 +292,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
 | `UDT047` | `unspecified.data.constant-offset-outside-linkage-mf` | unknown | MF | refuse |
 | `UDT048` | `unspecified.data.constant-length-of-table-mf` | unknown | MF | refuse |
+| `UDT049` | `unspecified.data.display-signed-comp-unpacked-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
@@ -581,6 +582,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT046`（台账 T0463，MF）：字节数少于图像所需的 `BINARY (n)`、`COMP (n)`、`COMP-5 (n)` 等，HRLHLHPDF40Q 允许这样写，却没有说明放不下的数会变成什么。没有记录值，所以每个级别都拒绝。清单曾把它提为 `UDT011`，该代码已退役；`COPY PREFIXING` 的地址名 `UCB005` 也已退役，因为那是日立的地址名，拒绝已去掉。
 - `UDT047`（台账 T0463，MF）：带有 LINKAGE SECTION 和 EXTERNAL 记录以外的项的 `NEXT` 或 `START OF` 的 78 级常量。它们从 DATA DIVISION 或 LOCAL-STORAGE SECTION 的开头算起（HRLHLHPDF40R），而没有页面说明记录在那里怎样排列。没有记录值，所以在使用常量的地方（过程部，以及 PICTURE、OCCURS 或 VALUE 子句）每个级别都拒绝。
 - `UDT048`（台账 T0463，MF）：带有 `OCCURS` 的项的 `LENGTH OF` 的 78 级常量。“the size of the storage allocated for”（HRLHLHPDF40R）和“the current number of bytes of storage used by”（HRLHLHCLANU020）都没有说明这是一次出现还是全部。没有记录值，所以在使用常量的地方（过程部，以及 PICTURE、OCCURS 或 VALUE 子句）每个级别都拒绝。
+- `UDT049`（台账 T0603，MF）：在控制台上 `DISPLAY` 带 `COMP"UNPACKED"` 的有符号 `COMP` 数据项。页面说它被转换 "to USAGE DISPLAY with separate sign"（HRLHLHPDF80D，一般规则 1），但没有说明符号放在哪里，也没有说明正号显示成什么。没有记录值，所以每个级别都在执行任何内容之前拒绝；无符号的数据项照常显示。
 - `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
@@ -964,17 +966,17 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 568 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 569 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；78 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，518 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；79 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0603 补充 1 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，519 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
 | `URR` | 49 | 4 undefined、6 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
-| `UDT` | 43 | 4 undefined、39 unknown | 1 个 GnuCOBOL |
+| `UDT` | 44 | 4 undefined、40 unknown | 1 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 14 | 6 undefined、8 unknown | 无 |
 | `UCA` | 17 | 1 undefined、1 unspecified、15 unknown | 无 |

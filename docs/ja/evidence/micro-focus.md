@@ -1277,6 +1277,13 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
   - Server Express 4.0 SP2 の Converting RM/COBOL Data Types（`cgrmdf.htm`）：1234 の数字は 00 から 04、符号バイトは正が 0Bh、負が 0Dh で、後置分離符号付きの DISPLAY に変換するとする。これは RM/COBOL 2 の規約で、バージョン 12 の RM の手引きが RMCOBOL2 と呼ぶもの。RM/COBOL 12 を対象とする後のページが優先します。
 - まだ書かれていないこと：符号付きの項目が別の符号バイト（RMCOBOL2 構成の RM/COBOL が書く 0Bh）や 09h を超えるバイトを読んだときの結果。Micro Focus にとっては無効なデータで、登録された未規定の点のままです。
 
+符号付きの `COMP"UNPACKED"` 項目のコンソールへの `DISPLAY` は決まっておらず、拒否します（UDT049、T0603）。`NUMERIC` は決まっています。数字が 00h から 09h、符号バイトが 0Ch か 0Dh のときだけ真です。
+
+- `DISPLAY`、HRLHLHPDF80D、形式 1 の一般規則 1："USAGE other than DISPLAY" の作用対象や符号を含む作用対象は "are converted to USAGE DISPLAY with separate sign"。その符号が前か後か、正の符号に何を表示するかを書いたページはありません。
+- 画面への `DISPLAY`、同じページの形式 3："Elementary data items in identifier-1 must be of USAGE DISPLAY"。したがって符号付きも符号なしもそこでは拒否します。
+- RM/COBOL 12 でも決まりません。Language Reference の 301 ページは "the contents of the data item" を送るとし、306 ページの "leading, separate minus sign" は端末での `CONVERT` 句だけのものです。
+- `NUMERIC`、HRLHLHPDF60H：内容が数字で、有効な演算符号を持つこと。RM/COBOL 12 Language Reference の 219 ページは `COMPUTATIONAL` について "each character position contains an unpacked decimal digit"、"the rightmost character position must contain a valid sign" とし、負は 16 進の D、正は "depending on configured sign representation" で C、B、F のいずれかです。既定は 0Ch（User's Guide、318 ページと 462 ページ）なので、0Bh と 0Fh は数字ではありません。
+
 空の値の `ASSIGN-PRINTER` は、ファイル名のない `ASSIGN TO PRINTER` の出力を、プログラムの SELECT のファイル名を名前とするファイルに書かせます。空の値は Object COBOL 4.1、Server Express 1.0 から 5.1、Enterprise Developer 2.1 から 2.3 では `()`、Enterprise Developer 2.3 Update 1 から 12.0 と Visual COBOL 2.3 Update 2 から 12.0（検索した最も古い Visual COBOL の版）の構文では `""` と書かれ、その説明はまだ `ASSIGN-PRINTER()` と書いています。
 
 - ASSIGN-PRINTER、sej1742953123279（12.0）と HRCDRHCDIR1E（日本語、2.1 から 11.0）："ASSIGN-PRINTER() results in the same behavior as including the following COBOL statement: select filename-1 assign to printer filename-1 That is, the filename used in your COBOL program is also used as the filename for your output. If the internal filename is too long for your operating system to handle, it is truncated to the maximum length the operating system allows. By default, the filename does not include an extension, but you can specify an extension by using the PRINT-EXT directive." 指令は "has no effect if you specify a filename as part of the ASSIGN TO PRINTER clause"。`$SET` はどこでも可。

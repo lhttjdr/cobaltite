@@ -191,8 +191,9 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - `COMP"PACKED"`（HRCDRHCDIR1Z）：符号付きの `COMP` 項目は符号のニブル付きのパック 10 進数で、`COMP-3` と同じです。`COMP"BINARY"` で 2 進数に戻ります。符号なしの `COMP` 項目と集団の `USAGE COMP` は拒否します。符号なしのパック項目には符号のニブルがなく、Micro Focus では拒否する `COMP-6` の形になるためです。
 - `COMP"UNPACKED"`（T0603、Enterprise Developer と Visual COBOL 2.3 Update 2 から）：`COMP` 項目は RM/COBOL 12 の `COMP` のバイトを持ちます。1 バイトに 1 桁（00h から 09h）で、符号付きの項目は桁の後に符号バイトを持ち、負は 0Dh、正は 0Ch です。符号なしの項目は符号バイトを持ちません。
   - 根拠：zms1742952256573 と HRCDRHCDIR1Z（`COMP` のページ）、ldo1742952238637 と BKCGCGRMDF（`DIALECT"RM"` のデータ型）、RM/COBOL User's Guide 12 の付録 C、461-462 ページ（`S9(3)V99` の `-731.24` は `07 03 01 02 04 0D`）。調査の記録は[証拠](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer)にあります。
-  - 09h より大きい数字バイト、または 0Ch と 0Dh 以外の符号バイトを持つそのような項目を読むと、その場所で拒否します（未規定の点 UDI016、どのレベルでも拒否）。`run` もコンパイルしたプログラムも同じテキストです。それより前の部分は実行されます。そのような項目では字類条件 `NUMERIC` は偽です（HRLHLHPDF60H）。
-  - 2.3 Update 2 より前の `COMP` のページにはパラメータがないので、ほかの値と同じくそこでは拒否します。`COMP"BINARY"` で 2 進項目に戻ります。符号付きのそのような項目の `DISPLAY` は、何が表示されるか分からないので拒否します。
+  - 09h より大きい数字バイト、または 0Ch と 0Dh 以外の符号バイトを持つそのような項目を読むと、その場所で拒否します（未規定の点 UDI016、どのレベルでも拒否）。`run` もコンパイルしたプログラムも同じテキストです。それより前の部分は実行されます。そのような項目では字類条件 `NUMERIC` は偽です（HRLHLHPDF60H。RM/COBOL 12 Language Reference、219 ページ）。
+  - 2.3 Update 2 より前の `COMP` のページにはパラメータがないので、ほかの値と同じくそこでは拒否します。`COMP"BINARY"` で 2 進項目に戻ります。
+  - コンソールへの `DISPLAY` は符号なしの項目を表示します。符号付きの項目は、分離した符号の位置を書いたページがないので拒否します（未規定の点 UDT049、どのレベルでも拒否）。画面への `DISPLAY`（`AT`、`UPON CRT`）は、単独でも集団項目の中でも、どちらも拒否します。そこでの基本項目は `USAGE DISPLAY` でなければならないからです（HRLHLHPDF80D）。
   - Java は、これらのバイトを検査しないので、それを含むプログラムを翻訳時に拒否します。
 - `SYMBSTART"n"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` の番号を n から数えます。n は「使用する番号」です（Object COBOL 4.1 の cyadir も同じ）。
   - `"0"` は旧製品用：`bee is 67` はページの例のとおり `C`。既定の `"1"` は ANSI 用：`B`。

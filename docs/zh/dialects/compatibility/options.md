@@ -191,8 +191,9 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - `COMP"PACKED"`（HRCDRHCDIR1Z）：有符号的 `COMP` 数据项是带符号半字节的压缩十进制，即 `COMP-3`；`COMP"BINARY"` 恢复二进制。无符号的 `COMP` 数据项或组的 `USAGE COMP` 拒绝，因为无符号压缩数据项没有符号半字节，即 `COMP-6` 的形式，而 Micro Focus 的 `COMP-6` 被拒绝。
 - `COMP"UNPACKED"`（T0603，自 Enterprise Developer 和 Visual COBOL 2.3 Update 2 起）：`COMP` 数据项采用 RM/COBOL 12 的 `COMP` 字节，每字节一位数字（00h 到 09h）；有符号的数据项在数字后有一个符号字节，负号为 0Dh，正号为 0Ch。无符号的数据项没有符号字节。
   - 依据：zms1742952256573 和 HRCDRHCDIR1Z（`COMP` 的页面），ldo1742952238637 和 BKCGCGRMDF（`DIALECT"RM"` 的数据类型），以及 RM/COBOL User's Guide 12 附录 C 第 461-462 页（`S9(3)V99` 中的 `-731.24` 为 `07 03 01 02 04 0D`）；检索记录见[证据](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer)。
-  - 读取数字字节大于 09h、或符号字节不是 0Ch 和 0Dh 的此类数据项时，在发生处拒绝（未规定点 UDI016，任何级别都拒绝），`run` 和编译后的程序给出相同文本；之前的部分照常执行。对此类数据项，类条件 `NUMERIC` 为假（HRLHLHPDF60H）。
-  - 2.3 Update 2 之前 `COMP` 的页面没有参数，因此与其他值一样在那里被拒绝。`COMP"BINARY"` 恢复二进制数据项。有符号此类数据项的 `DISPLAY` 被拒绝，因为不知道显示什么。
+  - 读取数字字节大于 09h、或符号字节不是 0Ch 和 0Dh 的此类数据项时，在发生处拒绝（未规定点 UDI016，任何级别都拒绝），`run` 和编译后的程序给出相同文本；之前的部分照常执行。对此类数据项，类条件 `NUMERIC` 为假（HRLHLHPDF60H；RM/COBOL 12 Language Reference 第 219 页）。
+  - 2.3 Update 2 之前 `COMP` 的页面没有参数，因此与其他值一样在那里被拒绝。`COMP"BINARY"` 恢复二进制数据项。
+  - 在控制台上 `DISPLAY` 会显示无符号的数据项；有符号的被拒绝（未规定点 UDT049，任何级别都拒绝），因为没有页面说明分离的符号放在哪里。在屏幕上 `DISPLAY`（`AT`、`UPON CRT`）时两者都被拒绝，无论单独出现还是在组中，因为那里的基本项必须是 `USAGE DISPLAY`（HRLHLHPDF80D）。
   - Java 在翻译时拒绝含有它的程序，因为 Java 不检查这些字节。
 - `SYMBSTART"n"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` 的编号从 n 开始数，n 是 "the number to use"（Object COBOL 4.1 的 cyadir 相同）。
   - `"0"` 用于旧产品：`bee is 67` 是 `C`，如页面的示例；默认的 `"1"` 用于 ANSI：是 `B`。
