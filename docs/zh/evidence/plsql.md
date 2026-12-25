@@ -183,6 +183,19 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **切到字符中间的 SUBSTRB** 为取到的部分中每个半个字符的字节给出一个空格；当取到的部分从文本开头三个字节内的某个字符开始，空格延伸到该字符末尾，超过长度（`SUBSTRB('é日a', 4, 1)` 是一个空格，`SUBSTRB('日', 2, 1)` 两个，`SUBSTRB('a😀', 3, 1)` 三个，`SUBSTRB('é日a', 1, 3)` 是 `é `）。实测了 1581 个位置和长度，src/functions.rs 的模型全部符合。
 - **NCHAR 或 NVARCHAR2 的 SUBSTRB** 按 AL16UTF16 的字节计，取完整的两个字节单元：`SUBSTRB(N'é日a', 2, 3)` 是 `日`，`SUBSTRB(N'é日a', 2, 2)` 是 NULL。实测了 1314 个位置和长度。U+FFFF 以上字符的一半（Oracle 单独保留）被拒绝。
 - **NEXT_DAY** 按 LOWER 的大小写读星期：`'frİ'` 是星期五，`'frı'` 是 ORA-01846，虽然 UPPER 把 ı 变成 I；`'FRIé'` 和 `'SUNDAY日'` 可用，前三个字母就够。日期 ROUND 或 TRUNC 的格式中只要有 ASCII 以外的字符就是 ORA-01821 "date format not recognized"，即使它的 UPPER 是 ASCII（`'ıw'`、`'MMé'`）。
+- **LPAD 和 RPAD 按显示长度计数，而没有手册给出字符的显示宽度**（T0497）。SQL Language Reference 说 n 是结果在终端上显示的长度，在某些多字节字符集中与字符数不同（19c、23ai 和 26ai 第 7 章 LPAD、RPAD）；Globalization Support Guide 在 NCHAR 的 RPAD 处重复了这一点（"Programming with Unicode"），也没有给出字符的宽度。因此在任何字符集中，解释器都拒绝会被计数的 ASCII 以外字符的 LPAD 和 RPAD。在 Oracle Database Free 23.26.4 的 AL32UTF8 数据库和 JA16SJIS 数据库上用 PL/SQL 实测（2026-12-25；由 cobaltite-description 的测试 `lpad_and_rpad_count_the_display_length_sql_lr_23_ch_7_t0497` 检查）：
+
+  | 块 | AL32UTF8 | JA16SJIS |
+  | --- | --- | --- |
+  | `LPAD('日本', 5, '*')` | `*日本` | `*日本` |
+  | `LPAD('日本', 3)`、`RPAD('日本', 3, '*')` | ` 日`、`日 `（被切开的宽字符变成空格，而不是填充字符） | 相同 |
+  | `LPAD('a', 4, 'ア')` | ` アa` | 相同 |
+  | `LPAD('Α', 3, '*')`、`LPAD('Ж', 3, '*')` | `**Α`、`**Ж`（1 列） | `*Α`、`*Ж`（2 列） |
+  | `LPAD('ｱ', 3, '*')`、`LPAD('é', 3, '*')`、组合字符 U+0301 | 各 1 列 | ｱ 1 列 |
+  | 가、Ａ、😀 | 各 2 列 | Ａ 2 列 |
+  | ①、─、¥ | 各 1 列 | ① 和 ─ 2 列 |
+  | `LPAD(CHR(9), 3, '*')`、`LPAD(CHR(0), 3, '*')`、`RPAD(CHR(127), 3, CHR(7))` | 各 1 列 | 相同 |
+  | 日本 的 NVARCHAR2 `LPAD(x, 5, '*')` | `*日本` | 相同 |
 
 <a id="plsql-national-functions"></a>
 
