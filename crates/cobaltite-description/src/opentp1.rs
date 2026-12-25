@@ -11,11 +11,14 @@
 //!   CALL by a literal ([`refused_program`]);
 //! - a request code which is refused is known only when the call is made, so the run stops there.
 //!
-//! A run is one process of OpenTP1 (a SUP, or a client of RPC): there is no other process to
-//! contend with for locks, and the services which it calls are answered by `services` of
-//! `[opentp1]`. What the program does against a rule which a page states (such as calling
-//! `CBLDCRPC('OPEN    ')` first, PCBL0124) stops the run, naming the page, where the page gives no
-//! status code for it: the points UTP001 to UTP005 (docs/unspecified-behaviour.md).
+//! A run is one process of OpenTP1 (a SUP, or a client of RPC). The services which it calls are
+//! answered by `services` of `[opentp1]`, or executed: a service with `program` is a service
+//! program of an SPP (PCBL0030) among the programs of the run, and each service group has a process
+//! of its own for them ([`Occupied`]). With `requests` the run is the process of an SPP itself,
+//! whose `CBLDCRSV('MAINLOOP')` (PCBL0129) gets these service requests. What the program does
+//! against a rule which a page states (such as calling `CBLDCRPC('OPEN    ')` first, PCBL0124)
+//! stops the run, naming the page, where the page gives no status code for it: the points UTP001 to
+//! UTP011 (docs/unspecified-behaviour.md).
 
 use std::io::Write;
 
@@ -24,7 +27,7 @@ use toml_edit::{Item, TableLike};
 use super::mq::Arguments;
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
-use super::{tables, text, unknown, yes_or_no, Read};
+use super::{integer, tables, text, unknown, yes_or_no, Read};
 
 /// `[opentp1]` of the description.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -34,9 +37,25 @@ pub struct OpenTp1 {
     pub atomic_update: Option<bool>,
     /// What the services which the program calls by `CBLDCRPC('CALL    ')` give back.
     pub services: Vec<Service>,
+    /// The service requests which `CBLDCRSV('MAINLOOP')` gets, in their order; then OpenTP1 asks
+    /// the SPP to end (PCBL0129). `None` if the description does not tell them.
+    pub requests: Option<Vec<ServiceRequest>>,
 }
 
-/// `[[opentp1.services]]`: a service of an SPP which is not among the programs of the run.
+/// `[[opentp1.requests]]`: a CBLDCRPC('CALL    ') of a client UAP which is not there (PCBL0114).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServiceRequest {
+    pub group: String,
+    pub name: String,
+    /// Data name H, whose length is data name G.
+    pub input: Vec<u8>,
+    /// Data name I, the length of the area for the answer; `None` for RPC without an answer.
+    pub answer_length: Option<i32>,
+    /// The client has a transaction, and did not add 32 to data name C.
+    pub in_transaction: bool,
+}
+
+/// `[[opentp1.services]]`: a service of an SPP.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Service {
     pub group: String,
@@ -50,6 +69,9 @@ pub struct Service {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
+    /// The service program, by its PROGRAM-ID, which is among the programs of the run: `service` of
+    /// the user service definition has "サービス名=エントリポイント名" (DEFI0138, PCBL0030).
+    Program(String),
     /// The answer of the service program, its bytes; its length is the length of the answer.
     Bytes(Vec<u8>),
     /// The status code which OpenTP1 gives instead, one of those of PCBL0114 other than 00000.
@@ -65,9 +87,14 @@ const RPC_STATUSES: [&str; 31] = [
 impl OpenTp1 {
     pub(crate) fn read(table: &dyn TableLike) -> Read<OpenTp1> {
         let mut out = OpenTp1::default();
+        let mut requests = None;
         for (key, item) in table.iter() {
             match key {
                 "atomic-update" => out.atomic_update = Some(yes_or_no(key, item)?),
+                "requests" => {
+                    let all = tables(key, item)?.into_iter().map(|(t, span)| Ok((ServiceRequest::read(t, span.clone())?, span)));
+                    requests = Some(all.collect::<Read<Vec<_>>>()?);
+                }
                 "services" => {
                     for (t, span) in tables(key, item)? {
                         let s = Service::read(t, span.clone())?;
@@ -79,55 +106,147 @@ impl OpenTp1 {
                         if let Some(o) = out.services.iter().find(other) {
                             return Err((format!("the services {} and {} of the group {} have different atomic-update, which is one for a service group", o.name, s.name, s.group), span));
                         }
+                        // A service name and an entry point are one to one (DEFI0138 of 3000-3-D52-D0).
+                        if let Answer::Program(p) = &s.answer {
+                            let same = |o: &&Service| o.group == s.group && matches!(&o.answer, Answer::Program(q) if q.eq_ignore_ascii_case(p));
+                            if let Some(o) = out.services.iter().find(same) {
+                                return Err((format!("the services {} and {} of the group {} have the same program {p}, but each service has an entry point of its own (DEFI0138)", o.name, s.name, s.group), span));
+                            }
+                        }
                         out.services.push(s);
                     }
                 }
                 _ => return Err(unknown(key, "opentp1", item)),
             }
         }
+        for (r, span) in requests.iter().flatten() {
+            if out.program_of(&r.group, &r.name).is_none() {
+                return Err((format!("requests has the service {} of the group {}, for which services has no program", r.name, r.group), span.clone()));
+            }
+            // One process of an SPP is for one service group (PCBL0029).
+            if let Some((o, _)) = requests.iter().flatten().find(|(o, _)| o.group != r.group) {
+                return Err((format!("requests has the service groups {} and {}, but an SPP is one service group (PCBL0029)", o.group, r.group), span.clone()));
+            }
+            if r.in_transaction && out.atomic_update.is_none() {
+                return Err(("a request with in-transaction needs atomic-update in [opentp1], whether the SPP has the transaction attribute (PCBL0030)".into(), span.clone()));
+            }
+            let of_group = out.services.iter().filter(|s| s.group == r.group).find_map(|s| s.atomic_update);
+            if let (Some(own), Some(other)) = (out.atomic_update, of_group) {
+                if own != other {
+                    return Err((format!("atomic-update of [opentp1] and that of the services of the group {} differ, but with requests both are that of the SPP which runs", r.group), span.clone()));
+                }
+            }
+        }
+        out.requests = requests.map(|all: Vec<_>| all.into_iter().map(|(r, _)| r).collect());
         Ok(out)
     }
 
+    /// The service program of a service, by its PROGRAM-ID.
+    pub fn program_of(&self, group: &str, name: &str) -> Option<&str> {
+        let s = self.services.iter().find(|s| s.group == group && s.name == name)?;
+        match &s.answer {
+            Answer::Program(p) => Some(p),
+            _ => None,
+        }
+    }
+
+    /// The service group whose process the run itself is: that of `requests`.
+    pub fn own_group(&self) -> Option<&str> {
+        self.requests.as_ref()?.first().map(|r| r.group.as_str())
+    }
+
+    /// The first service whose program is executed by another process than the run itself.
+    pub fn served_elsewhere(&self) -> Option<&Service> {
+        self.services.iter().find(|s| matches!(s.answer, Answer::Program(_)) && Some(s.group.as_str()) != self.own_group())
+    }
+
     /// Whether the services of `group` join the transaction of the caller.
-    fn joins(&self, group: &[u8]) -> bool {
+    pub fn joins(&self, group: &[u8]) -> bool {
         self.services.iter().filter(|s| s.group.as_bytes() == group).find_map(|s| s.atomic_update).unwrap_or(true)
+    }
+}
+
+/// A service name or a service group name: at most 31 characters of ASCII, without spaces, as data
+/// names E and F take them (PCBL0114).
+fn name_of(key: &str, item: &Item) -> Read<String> {
+    let t = text(key, item)?;
+    if t.is_empty() || t.len() > 31 || !t.bytes().all(|b| b.is_ascii_graphic()) {
+        return Err((format!("{key} must be 1 to 31 characters of ASCII without spaces, as a service name and a service group name are (PCBL0114)"), item.span()));
+    }
+    Ok(t)
+}
+
+/// Bytes given as characters of ASCII: those of others depend on the encoding of the program.
+fn ascii(key: &str, item: &Item) -> Read<Vec<u8>> {
+    let t = text(key, item)?;
+    if !t.is_ascii() {
+        return Err((format!("{key} can only have characters of ASCII; others can be given as {key}-hex"), item.span()));
+    }
+    Ok(t.into_bytes())
+}
+
+/// Bytes given as pairs of hexadecimal digits.
+fn hex(key: &str, item: &Item) -> Read<Vec<u8>> {
+    let digits: Option<Vec<u8>> = text(key, item)?.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
+    match digits {
+        Some(d) if d.len() % 2 == 0 => Ok(d.chunks(2).map(|p| p[0] << 4 | p[1]).collect()),
+        _ => Err((format!("{key} must be pairs of hexadecimal digits"), item.span())),
+    }
+}
+
+impl ServiceRequest {
+    fn read(table: &dyn TableLike, span: Option<std::ops::Range<usize>>) -> Read<ServiceRequest> {
+        let (mut group, mut name, mut input, mut answer_length, mut no_answer, mut in_transaction) = (None, None, None, None, false, false);
+        for (key, item) in table.iter() {
+            match key {
+                "group" => group = Some(name_of(key, item)?),
+                "name" => name = Some(name_of(key, item)?),
+                "input" | "input-hex" if input.is_some() => return Err(("a request has one of input and input-hex".into(), item.span())),
+                "input" => input = Some(ascii(key, item)?),
+                "input-hex" => input = Some(hex(key, item)?),
+                "answer-length" => {
+                    let n = integer(key, item)?;
+                    if !(1..=MAX_MESSAGE).contains(&n) {
+                        return Err(("answer-length must be 1 to 1048576, as data name I of CBLDCRPC('CALL    ') is (PCBL0114)".into(), item.span()));
+                    }
+                    answer_length = Some(n);
+                }
+                "no-answer" => no_answer = yes_or_no(key, item)?,
+                "in-transaction" => in_transaction = yes_or_no(key, item)?,
+                _ => return Err(unknown(key, "a request of opentp1", item)),
+            }
+        }
+        let (Some(group), Some(name), Some(input)) = (group, name, input) else { return Err(("a request of opentp1 needs group, name, and input or input-hex".into(), span)) };
+        if input.is_empty() || input.len() > MAX_MESSAGE as usize {
+            return Err(("the input of a request must have 1 to 1048576 bytes, as data name G of CBLDCRPC('CALL    ') says (PCBL0114)".into(), span));
+        }
+        if no_answer == answer_length.is_some() {
+            return Err(("a request of opentp1 needs either answer-length, or no-answer = true for RPC without an answer (PCBL0114)".into(), span));
+        }
+        Ok(ServiceRequest { group, name, input, answer_length, in_transaction })
     }
 }
 
 impl Service {
     fn read(table: &dyn TableLike, span: Option<std::ops::Range<usize>>) -> Read<Service> {
         let (mut group, mut name, mut answer, mut atomic_update) = (None, None, None, None);
-        let name_of = |key: &str, item: &Item| -> Read<String> {
-            let t = text(key, item)?;
-            // At most 31 characters of ASCII, without spaces, as data names E and F take them (PCBL0114).
-            if t.is_empty() || t.len() > 31 || !t.bytes().all(|b| b.is_ascii_graphic()) {
-                return Err((format!("{key} must be 1 to 31 characters of ASCII without spaces, as a service name and a service group name are (PCBL0114)"), item.span()));
-            }
-            Ok(t)
-        };
         for (key, item) in table.iter() {
             match key {
                 "group" => group = Some(name_of(key, item)?),
                 "name" => name = Some(name_of(key, item)?),
                 "atomic-update" => atomic_update = Some(yes_or_no(key, item)?),
-                "answer" | "answer-hex" | "status" if answer.is_some() => {
-                    return Err(("a service has one of answer, answer-hex and status".into(), item.span()));
+                "answer" | "answer-hex" | "status" | "program" if answer.is_some() => {
+                    return Err(("a service has one of answer, answer-hex, status and program".into(), item.span()));
                 }
-                "answer" => {
+                "answer" => answer = Some(Answer::Bytes(ascii(key, item)?)),
+                "answer-hex" => answer = Some(Answer::Bytes(hex(key, item)?)),
+                "program" => {
                     let t = text(key, item)?;
-                    // The bytes of other characters depend on the encoding of the program.
-                    if !t.is_ascii() {
-                        return Err(("answer can only have characters of ASCII; others can be given as answer-hex".into(), item.span()));
+                    // The entry point has 1 to 31 characters (DEFI0138 of 3000-3-D52-D0).
+                    if t.is_empty() || t.len() > 31 || !t.bytes().all(|b| b.is_ascii_graphic()) {
+                        return Err(("program must be the PROGRAM-ID of a service program, 1 to 31 characters of ASCII without spaces (DEFI0138)".into(), item.span()));
                     }
-                    answer = Some(Answer::Bytes(t.into_bytes()));
-                }
-                "answer-hex" => {
-                    let t = text(key, item)?;
-                    let digits: Option<Vec<u8>> = t.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
-                    match digits {
-                        Some(d) if d.len() % 2 == 0 => answer = Some(Answer::Bytes(d.chunks(2).map(|p| p[0] << 4 | p[1]).collect())),
-                        _ => return Err(("answer-hex must be pairs of hexadecimal digits".into(), item.span())),
-                    }
+                    answer = Some(Answer::Program(t));
                 }
                 "status" => {
                     let t = text(key, item)?;
@@ -140,7 +259,7 @@ impl Service {
             }
         }
         let (Some(group), Some(name)) = (group, name) else { return Err(("a service of opentp1 needs group and name".into(), span)) };
-        let answer = answer.ok_or_else(|| (format!("the service {name} of the group {group} needs answer, answer-hex or status"), span.clone()))?;
+        let answer = answer.ok_or_else(|| (format!("the service {name} of the group {group} needs answer, answer-hex, status or program"), span.clone()))?;
         Ok(Service { group, name, answer, atomic_update })
     }
 }
@@ -187,7 +306,7 @@ pub const PROGRAMS: [Program; 40] = [
     Program { name: "CBLDCPRF", page: "PCBL0106", does: Does::Refused("the performance verification trace is not written by a run") },
     Program { name: "CBLDCRAP", page: "PCBL0109", does: Does::Refused("the remote API function is not executed") },
     Program { name: "CBLDCRPC", page: "PCBL0113", does: Does::InPart },
-    Program { name: "CBLDCRSV", page: "PCBL0129", does: Does::NotYet },
+    Program { name: "CBLDCRSV", page: "PCBL0129", does: Does::InPart },
     Program { name: "CBLDCRTS", page: "PCBL0130", does: Does::Refused("the real-time statistics service is not executed") },
     Program { name: "CBLDCTAM", page: "PCBL0132", does: Does::NotYet },
     Program { name: "CBLDCTRN", page: "PCBL0138", does: Does::InPart },
@@ -234,7 +353,7 @@ const SYSTEM: Does = Does::Refused("it tells or sets what the OpenTP1 system aro
 
 /// The request codes of the programs executed in part, with their pages (the table of contents
 /// of 3000-3-D55-A0, PCBL0032 to PCBL0145).
-pub const REQUESTS: [Request; 29] = [
+pub const REQUESTS: [Request; 30] = [
     r("CBLDCADM", "COMMAND", "PCBL0033", Does::Refused("it executes an operation command of OpenTP1, which a run does not have")),
     r("CBLDCADM", "COMPLETE", "PCBL0034", E),
     r("CBLDCADM", "STATUS", "PCBL0035", SYSTEM),
@@ -257,6 +376,7 @@ pub const REQUESTS: [Request; 29] = [
     r("CBLDCRPC", "SETSVPRI", "PCBL0126", SYSTEM),
     r("CBLDCRPC", "SETWATCH", "PCBL0127", SYSTEM),
     r("CBLDCRPC", "SVRETRY", "PCBL0128", Does::Refused("retrying the service request of an SPP is not executed")),
+    r("CBLDCRSV", "MAINLOOP", "PCBL0129", E),
     r("CBLDCTRN", "BEGIN", "PCBL0139", E),
     r("CBLDCTRN", "C-COMMIT", "PCBL0140", E),
     r("CBLDCTRN", "C-ROLL", "PCBL0141", E),
@@ -275,6 +395,7 @@ fn wrong_code(program: &str) -> &'static str {
         "CBLDCLCK" => "00401", // PCBL0069
         "CBLDCLOG" => "01900", // PCBL0073
         "CBLDCRPC" => "00301", // PCBL0114
+        "CBLDCRSV" => "00301", // PCBL0129
         _ => "00908",          // CBLDCTRN, PCBL0139
     }
 }
@@ -316,8 +437,197 @@ pub struct Session {
     /// The transaction can only be rolled back: a CALL as part of it gave a status code of
     /// [`ROLLS_BACK`].
     rollback_only: bool,
-    /// The resources which the transaction has locked (data name C of CBLDCLCK('GET     ')).
-    locks: Vec<Vec<u8>>,
+    /// The resources which the transaction has locked: data name C of CBLDCLCK('GET     '), and
+    /// whether for updates ('EX'). A global transaction has them, with all of its branches (PCBL0069).
+    locks: Vec<(Vec<u8>, bool)>,
+    /// The locks of the global transactions of the processes which called this one.
+    foreign: Vec<(Vec<u8>, bool)>,
+    /// Which process it is: 0 for the run itself, the others for service groups.
+    process: usize,
+    /// Which global transaction it is in, or was last in.
+    transaction: u64,
+    /// The transaction is that of the client: this process is not its root branch.
+    branch: bool,
+    /// CBLDCRSV('MAINLOOP') was called.
+    main_loop: bool,
+    /// A service program is executed.
+    serving: bool,
+    /// How many branches the branch of the service program made by CALLs. One which goes on by chained
+    /// RPC keeps them (2.3.4 (4) of 3000-3-D51-A0, PROG0062).
+    children: usize,
+}
+
+/// The number of the next global transaction.
+fn next_transaction() -> u64 {
+    static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+}
+
+impl Session {
+    /// The process `process` of a service group, whose main program, which the run does not execute,
+    /// waits in CBLDCRSV('MAINLOOP').
+    pub fn server(process: usize) -> Session {
+        Session { process, state: State::Opened, open_called: true, main_loop: true, ..Session::default() }
+    }
+
+    /// The transaction which this process began and which is still open.
+    pub fn own_transaction(&self) -> Option<u64> {
+        (self.in_transaction && !self.branch).then_some(self.transaction)
+    }
+
+    /// The process of a service group, and not the run itself.
+    pub fn is_server(&self) -> bool {
+        self.process != 0
+    }
+
+    /// The transaction which it is in, or was last in.
+    pub fn last_transaction(&self) -> u64 {
+        self.transaction
+    }
+
+    /// The transaction `ended` has ended: the chained RPCs which this process made in it have too.
+    pub fn transaction_ended(&mut self, ended: u64) {
+        if self.transaction == ended {
+            self.chained.clear();
+        }
+    }
+
+    /// Before a service program is executed in this process for `client`, or for a client which is
+    /// not there: it is a branch of the client's transaction, or executed without one (PCBL0030).
+    /// `continues`: it is the branch of the CALL before ([`Occupied::continues`]).
+    pub fn serve(&mut self, joins: bool, continues: bool, client: Option<&mut Session>) {
+        self.serving = true;
+        if !continues {
+            self.children = 0;
+        }
+        self.rollback_only = false;
+        (self.in_transaction, self.branch) = (joins, joins);
+        match client {
+            Some(c) => {
+                self.foreign = c.foreign.clone();
+                if joins {
+                    self.transaction = c.transaction;
+                    self.locks = std::mem::take(&mut c.locks);
+                } else {
+                    self.foreign.extend(c.locks.iter().cloned());
+                }
+            }
+            None if joins => self.transaction = next_transaction(),
+            None => {}
+        }
+    }
+
+    /// After it. Refuses a transaction which the service program began and did not end.
+    pub fn served(&mut self, service: &str, client: Option<&mut Session>, policy: &Policy) -> Result<(), String> {
+        if self.own_transaction().is_some() {
+            let place = format!("the service program of {service} comes back with a transaction which it began with CBLDCTRN('BEGIN   ') and did not end (PCBL0030)");
+            return stop(refusal(registry().decide("UTP011", policy), place));
+        }
+        if let Some(c) = client.filter(|_| self.branch) {
+            c.locks = std::mem::take(&mut self.locks);
+            c.rollback_only |= self.rollback_only;
+        }
+        self.locks.clear();
+        self.foreign.clear();
+        (self.serving, self.in_transaction, self.branch) = (false, false, false);
+        Ok(())
+    }
+
+    /// Whether the transaction which it is a branch of can only be rolled back.
+    pub fn rolls_back(&self) -> bool {
+        self.rollback_only
+    }
+}
+
+/// What a CALL of a program of OpenTP1 comes to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Next {
+    /// It is done.
+    Done,
+    /// A service program has to be executed; [`answered`] ends the call.
+    Service(ServiceCall),
+    /// CBLDCRSV('MAINLOOP'): the service programs of these requests have to be executed, one after the
+    /// other; [`main_loop_ended`] ends the call.
+    MainLoop(Vec<ServiceRequest>),
+}
+
+/// A CALL of a service with a service program.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServiceCall {
+    pub group: String,
+    pub name: String,
+    pub program: String,
+    pub input: Vec<u8>,
+    /// Data name I.
+    pub answer_length: i32,
+    /// Data name C.
+    kind: i32,
+    /// The service is a branch of the transaction.
+    pub joins: bool,
+}
+
+impl ServiceCall {
+    /// What the service program gets for its answer: nothing for RPC without an answer.
+    pub fn room(&self) -> Option<i32> {
+        (self.kind & !32 != 1).then_some(self.answer_length)
+    }
+}
+
+/// What keeps the process of a service group. The run has one process for each, as `parallel_count`
+/// is 1 where nothing sets it (DEFI0133 of システム定義 3000-3-D52-C0); what needs another one is refused.
+#[derive(Clone, Debug, Default)]
+pub struct Occupied {
+    /// By chained RPC: the process of the client, the transaction in which the first CALL was made,
+    /// and whether it is part of it.
+    chain: Option<(usize, Option<u64>, bool)>,
+    /// By a transaction, until it ends (2.3.4 of 3000-3-D51-A0, PROG0062).
+    held: Option<u64>,
+}
+
+impl Occupied {
+    /// Why the process cannot take this CALL, if it cannot. A chained RPC goes on in the same process
+    /// with C = 4, and ends with C = 0 (2.1.11 (1) of 3000-3-D51-A0, PROG0043).
+    pub fn keeps_from(&self, call: &ServiceCall, client: &Session) -> Option<&'static str> {
+        if self.held.is_some() {
+            return Some("it is part of a transaction until that ends (PROG0062)");
+        }
+        match self.chain {
+            Some((process, _, joins)) if process != client.process || !(call.kind == 0 || call.kind & !32 == 4 && call.joins == joins) => Some("a chained RPC keeps it (PROG0043)"),
+            _ => None,
+        }
+    }
+
+    /// Whether the CALL goes on with the branch of the transaction which a chained RPC has open: the
+    /// CALLs of a chained RPC are one branch (2.3.4 (4) of 3000-3-D51-A0, PROG0062).
+    pub fn continues(&self, call: &ServiceCall) -> bool {
+        call.joins && matches!(self.chain, Some((_, _, true)))
+    }
+
+    /// After the service program came back; `server` is its process.
+    pub fn after(&mut self, call: &ServiceCall, client: &mut Session, server: &Session) {
+        let transaction = client.in_transaction.then_some(client.transaction);
+        let continues = self.continues(call);
+        match call.kind & !32 {
+            4 => self.chain = self.chain.or(Some((client.process, transaction, call.joins))),
+            _ if call.kind == 0 => self.chain = None,
+            _ => {}
+        }
+        if call.joins {
+            client.children += usize::from(!continues);
+            // A synchronous CALL frees the process where nothing of it uses a resource manager and it has at most
+            // one branch of its own ("ノーアクセス最適化", 2.3.5 (6) and (7) of 3000-3-D51-A0, PROG0063); RPC
+            // without an answer does not.
+            if call.kind == 1 || call.kind == 0 && server.children > 1 {
+                self.held = transaction;
+            }
+        }
+    }
+
+    /// The transaction `ended` has ended (PROG0043, PROG0062).
+    pub fn transaction_ended(&mut self, ended: u64) {
+        self.held = self.held.filter(|&t| t != ended);
+        self.chain = self.chain.filter(|(_, t, _)| *t != Some(ended));
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -334,6 +644,9 @@ pub struct Around<'a> {
     /// Whether a program of the run has EXEC SQL, whose database would be a resource manager of
     /// the transactions of OpenTP1.
     pub has_sql: bool,
+    /// Whether the process has the transaction attribute: `atomic-update` of `[opentp1]`, or of the
+    /// service group whose service program is executed.
+    pub atomic_update: Option<bool>,
     /// The levels of the points no manual settles, of the first program.
     pub policy: &'a Policy,
     /// Where the message log goes.
@@ -352,7 +665,7 @@ fn up_to_space(bytes: &[u8]) -> &[u8] {
 
 /// Executes a CALL of a program of OpenTP1 which is executed in part: `name` is one for which
 /// [`program`] gives [`Does::InPart`]. Gives an error, and changes nothing, for what is refused.
-pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, around: &mut Around) -> Result<(), String> {
+pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, around: &mut Around) -> Result<Next, String> {
     let p = program(name).expect("a program of OpenTP1");
     let policy = around.policy;
     // The parameters of each page are its form (形式); another number is the point UTP004.
@@ -370,7 +683,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         return stop(refusal(registry().decide("UTP002", policy), format!("CALL '{}' with the request code '{code}' after CBLDCRPC('CLOSE   ') (PCBL0115)", p.name)));
     }
     let Some(request) = REQUESTS.iter().find(|r| r.program == p.name && r.code == code) else {
-        return set_status(args, wrong_code(p.name));
+        return set_status(args, wrong_code(p.name)).map(|_| Next::Done);
     };
     if let Does::Refused(why) = request.does {
         return stop(format!("not supported: CALL '{}' with the request code '{code}' of OpenTP1 (3000-3-D55-A0 {}): {why}; nothing of the call was executed", p.name, request.page));
@@ -385,20 +698,25 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
     if args.count() != parameters || given != parameters {
         return stop(refusal(registry().decide("UTP004", policy), format!("{what} with {given} arguments, where its page has {parameters}")));
     }
+    // PCBL0030 names these as not to be called from a service program; the page of the C interface says that what the
+    // UAP does then is not guaranteed (PRGC0029 of 3000-3-D54-A0).
+    if session.serving && matches!((p.name, code.as_str()), ("CBLDCRPC", "OPEN" | "CLOSE") | ("CBLDCADM", "COMPLETE") | ("CBLDCRSV", "MAINLOOP")) {
+        return stop(refusal(registry().decide("UTP007", policy), format!("{what} from a service program, which cannot call it (PCBL0030)")));
+    }
     // PCBL0124: OPEN comes before all other programs of OpenTP1. CALL and CBLDCLOG have a status code
     // for an OPEN which was not called; one which failed was called, as for OPEN again and CLOSE.
     let before_open = |what: &str| refusal(registry().decide("UTP001", policy), format!("{what} without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)"));
-    match (p.name, code.as_str()) {
+    let done = match (p.name, code.as_str()) {
         ("CBLDCRPC", "OPEN") => {
             let c = long_at(args, policy, 0, 16)?;
             // It was called, even if it fails: CLOSE is called then too (PCBL0115), and OPEN, which
             // a process calls once, gives 00302, "すでに呼び出しています" (PCBL0124).
             let again = std::mem::replace(&mut session.open_called, true);
             if c != 0 {
-                return set_status(args, "00301");
+                return set_status(args, "00301").map(|_| Next::Done);
             }
             if again {
-                return set_status(args, "00302");
+                return set_status(args, "00302").map(|_| Next::Done);
             }
             session.state = State::Opened;
             set_status(args, "00000")
@@ -408,7 +726,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
                 return stop(before_open(&what));
             }
             if long_at(args, policy, 0, 16)? != 0 {
-                return set_status(args, "00301");
+                return set_status(args, "00301").map(|_| Next::Done);
             }
             session.state = State::Closed;
             set_status(args, "00000")
@@ -417,24 +735,48 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         ("CBLDCRPC", "CALL") if !session.open_called => set_status(args, "00302"),
         // PCBL0073: 01901 is also for "CBLDCRPC('OPEN    ')が発行されていません".
         ("CBLDCLOG", _) if !session.open_called => set_status(args, "01901"),
+        // PCBL0129: 00302 is for an OPEN which was not called, and for MAINLOOP which was.
+        ("CBLDCRSV", _) if !session.open_called => set_status(args, "00302"),
         _ if session.state == State::NotOpened => stop(before_open(&what)),
-        ("CBLDCRPC", "CALL") => rpc_call(args, &what, around.opentp1, session, policy),
+        ("CBLDCRPC", "CALL") => return rpc_call(args, &what, around.opentp1, session, policy),
+        ("CBLDCRSV", "MAINLOOP") => {
+            if long_at(args, policy, 0, 16)? != 0 {
+                return set_status(args, "00301").map(|_| Next::Done);
+            }
+            if session.main_loop {
+                return set_status(args, "00302").map(|_| Next::Done);
+            }
+            if session.in_transaction {
+                return stop(refusal(registry().decide("UTP011", policy), format!("{what} in a transaction, which no page tells of")));
+            }
+            let Some(requests) = &around.opentp1.requests else {
+                return stop(format!("{what} gets the service requests of [[opentp1.requests]], which the description of the input does not have; requests = [] is for none"));
+            };
+            session.main_loop = true;
+            return Ok(Next::MainLoop(requests.clone()));
+        }
         ("CBLDCADM", "COMPLETE") => {
             if long_at(args, policy, 0, 16)? != 0 {
-                return set_status(args, "01831");
+                return set_status(args, "01831").map(|_| Next::Done);
             }
             // 01833: the user server is not starting any more once its start was reported complete (PCBL0034).
             if session.completed {
-                return set_status(args, "01833");
+                return set_status(args, "01833").map(|_| Next::Done);
             }
             session.completed = true;
             set_status(args, "00000")
         }
         ("CBLDCTRN", _) => transaction(args, &what, &code, session, around),
-        ("CBLDCLCK", _) => lock(args, &code, session, policy),
+        ("CBLDCLCK", _) => lock(args, &what, &code, session, policy),
         ("CBLDCLOG", "PRINT") => print(args, &what, around),
         _ => unreachable!("every executed request code is above"),
-    }
+    };
+    done.map(|_| Next::Done)
+}
+
+/// OpenTP1 asks the SPP to end after the last request: CBLDCRSV('MAINLOOP') gives 00000 (PCBL0129).
+pub fn main_loop_ended(args: &mut dyn Arguments) -> Result<(), String> {
+    set_status(args, "00000")
 }
 
 fn set_status(args: &mut dyn Arguments, status: &str) -> Result<(), String> {
@@ -493,7 +835,7 @@ const NOT_WITHOUT_ANSWER: [&str; 7] = ["00309", "00310", "00311", "00313", "0031
 /// CBLDCRPC('CALL    ') with a service of `services` (PCBL0114): id1 has C at byte 16, D at 20,
 /// the service name E, X(32), at 24 and the service group name F after it; id2 the length of the
 /// input G and the input H; id3 the length of the answer I and the answer J.
-fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Session, policy: &Policy) -> Result<(), String> {
+fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Session, policy: &Policy) -> Result<Next, String> {
     let c = long_at(args, policy, 0, 16)?;
     let service = field(args, policy, 0, 24..56)?;
     let first = args.bytes(0)?;
@@ -504,24 +846,26 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Ses
     match c & !32 {
         0 | 1 | 4 => {}
         2 => return stop(format!("not supported: {what} with 2 in data name C, asynchronous RPC, which is not executed (nor CBLDCRPC('POLLANYR'), PCBL0125); nothing of the call was executed")),
-        _ => return set_status(args, "00301"),
+        _ => return set_status(args, "00301").map(|_| Next::Done),
     }
     let (g, i) = (long_at(args, policy, 1, 0)?, long_at(args, policy, 2, 0)?);
     // The names have at most 31 characters, and a space after them.
     let (name, group) = (up_to_space(&service), up_to_space(&group));
-    if name.is_empty() || name.len() > 31 || group.is_empty() || group.len() > 31 || g < 1 || i < 1 {
-        return set_status(args, "00301");
+    // Without an answer its length is ignored, "応答の長さを設定しても無視されます" (PCBL0114, (1)).
+    let answers = c & !32 != 1;
+    if name.is_empty() || name.len() > 31 || group.is_empty() || group.len() > 31 || g < 1 || answers && i < 1 {
+        return set_status(args, "00301").map(|_| Next::Done);
     }
-    if g > MAX_MESSAGE || i > MAX_MESSAGE {
+    if g > MAX_MESSAGE || answers && i > MAX_MESSAGE {
         return stop(format!(
             "not supported: {what} with an input or answer of more than 1 MB, DCRPC_MAX_MESSAGE_SIZE, whose limit the operand rpc_max_message_size can change (PCBL0114); nothing of the call was executed"
         ));
     }
     // A CALL without the transaction to a server which the transaction calls by chained RPC (PCBL0114, (2)).
     if c & 32 != 0 && session.chained.iter().any(|g| g[..] == *group) {
-        return set_status(args, "00367");
+        return set_status(args, "00367").map(|_| Next::Done);
     }
-    // The input itself is not read: the answer of `services` does not depend on it.
+    // The input is read only for a service program: the other answers of `services` do not depend on it.
     let found = o.services.iter().find(|s| s.name.as_bytes() == name && s.group.as_bytes() == group);
     let Some(s) = found else {
         return stop(format!(
@@ -533,6 +877,10 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Ses
     // The service is a branch of the transaction: in one, without 32, and the service has the attribute.
     let joins = session.in_transaction && c & 32 == 0 && o.joins(group);
     let status = match &s.answer {
+        Answer::Program(program) => {
+            let input = field(args, policy, 1, 4..4 + g as usize)?;
+            return Ok(Next::Service(ServiceCall { group: s.group.clone(), name: s.name.clone(), program: program.clone(), input, answer_length: i, kind: c, joins }));
+        }
         Answer::Status(status) if c & !32 == 1 && NOT_WITHOUT_ANSWER.contains(&status.as_str()) => {
             return stop(format!(
                 "{what} with 1 in data name C, RPC without an answer, never gives the status {status} which the description of the input has for the service {} of the group {} (PCBL0114, (9)); nothing of the call was executed",
@@ -542,37 +890,103 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Ses
         Answer::Status(status) => status.as_str(),
         // Without an answer, data names I and J are not set (PCBL0114, (1)).
         Answer::Bytes(_) if c & !32 == 1 => "00000",
-        // The length of an answer is 1 to DCRPC_MAX_MESSAGE_SIZE.
-        Answer::Bytes(answer) if answer.is_empty() || answer.len() > MAX_MESSAGE as usize => "00319",
-        // Both codes are for an answer longer than I; with 00326 the branch is rolled back.
-        Answer::Bytes(answer) if answer.len() > i as usize => if joins { "00326" } else { "00309" },
-        Answer::Bytes(answer) => {
-            // The answer goes into data name J: a J shorter than it, with I larger, is the point UTP005.
-            let has = args.bytes(2)?.len();
-            if has < 4 + answer.len() {
-                return stop(too_short(args, policy, 2, has, 4 + answer.len(), "the answer of the service with its length (data names I and J)"));
+        Answer::Bytes(answer) => match status_of_answer(answer.len() as i64, i, joins) {
+            "00000" => {
+                set_answer(args, policy, answer)?;
+                "00000"
             }
-            args.set_bytes(2, 4, answer)?;
-            set_long_at(args, 2, 0, answer.len() as i32)?;
-            "00000"
-        }
+            status => status,
+        },
     };
+    end_call(args, session, c, joins, group, matches!(s.answer, Answer::Bytes(_)), status).map(|_| Next::Done)
+}
+
+/// The status code for an answer of `length` bytes, data name D of a service program, where the
+/// client has room for `room`, data name I (PCBL0114).
+pub fn status_of_answer(length: i64, room: i32, joins: bool) -> &'static str {
+    match length {
+        // The length of an answer is 1 to DCRPC_MAX_MESSAGE_SIZE.
+        n if n < 1 || n > i64::from(MAX_MESSAGE) => "00319",
+        // Both codes are for an answer longer than I; with 00326 the branch is rolled back.
+        n if n > i64::from(room) => if joins { "00326" } else { "00309" },
+        _ => "00000",
+    }
+}
+
+/// The status code makes the transaction of which the service is a branch only roll back.
+pub fn rolls_back(status: &str) -> bool {
+    ROLLS_BACK.contains(&status)
+}
+
+/// Puts an answer into data name J, and its length into data name I.
+fn set_answer(args: &mut dyn Arguments, policy: &Policy, answer: &[u8]) -> Result<(), String> {
+    // A J shorter than the answer, with I larger, is the point UTP005.
+    let has = args.bytes(2)?.len();
+    if has < 4 + answer.len() {
+        return stop(too_short(args, policy, 2, has, 4 + answer.len(), "the answer of the service with its length (data names I and J)"));
+    }
+    args.set_bytes(2, 4, answer)?;
+    set_long_at(args, 2, 0, answer.len() as i32)
+}
+
+/// Ends CBLDCRPC('CALL    ') after the service program came back: `reply` is data name D and, if the
+/// client has room for it, that many bytes of data name C; `None` for RPC without an answer.
+pub fn answered(args: &mut dyn Arguments, call: &ServiceCall, reply: Option<(i32, Vec<u8>)>, session: &mut Session, policy: &Policy) -> Result<(), String> {
+    let status = match reply {
+        None => "00000",
+        Some((length, answer)) => match status_of_answer(length.into(), call.answer_length, call.joins) {
+            "00000" => {
+                set_answer(args, policy, &answer)?;
+                "00000"
+            }
+            status => status,
+        },
+    };
+    end_call(args, session, call.kind, call.joins, call.group.as_bytes(), true, status)
+}
+
+/// What a CALL leaves in the process of the client, and its status code. `executed`: the service was
+/// executed, and did not only give a status code.
+fn end_call(args: &mut dyn Arguments, session: &mut Session, c: i32, joins: bool, group: &[u8], executed: bool, status: &str) -> Result<(), String> {
     // Chained RPC as part of the transaction, which the service answered: the server stays in it.
-    if joins && c == 4 && matches!(s.answer, Answer::Bytes(_)) && !session.chained.iter().any(|g| g[..] == *group) {
+    if joins && c == 4 && executed && !session.chained.iter().any(|g| g[..] == *group) {
         session.chained.push(group.to_vec());
     }
     if c == 0 {
         session.chained.retain(|g| g[..] != *group);
     }
-    if joins && ROLLS_BACK.contains(&status) {
+    if joins && rolls_back(status) {
         session.rollback_only = true;
     }
     set_status(args, status)
 }
 
+/// A point of a service program, which the run asks where it is reached; every level refuses.
+pub enum ServicePoint {
+    /// A statement which ends the run unit (UTP006).
+    Stops,
+    /// Not the four parameters of PCBL0030 (UTP008).
+    Form,
+    /// A use of what its data areas do not have (UTP009).
+    Beyond,
+    /// The answer, before the program sets it (UTP010).
+    Unset,
+}
+
+/// Why the run stops there.
+pub fn service_point(point: ServicePoint, place: String, policy: &Policy) -> String {
+    let decision = match point {
+        ServicePoint::Stops => registry().decide("UTP006", policy),
+        ServicePoint::Form => registry().decide("UTP008", policy),
+        ServicePoint::Beyond => registry().decide("UTP009", policy),
+        ServicePoint::Unset => registry().decide("UTP010", policy),
+    };
+    refusal(decision, place)
+}
+
 /// CBLDCTRN (PCBL0139 to PCBL0145). The UAP needs the transaction attribute.
 fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut Session, around: &mut Around) -> Result<(), String> {
-    match around.opentp1.atomic_update {
+    match around.atomic_update {
         None => return stop(format!("{what} needs the transaction attribute of the UAP, atomic_update of its user service definition, which the description of the input does not tell: atomic-update in [opentp1] (PCBL0139)")),
         Some(false) => {
             let place = format!("{what} from a UAP without the transaction attribute, which the page asks for (atomic-update = false in [opentp1]; PCBL0139)");
@@ -588,11 +1002,19 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         "BEGIN" if session.in_transaction => "00905",
         "BEGIN" => {
             session.in_transaction = true;
+            session.transaction = next_transaction();
             "00000"
         }
         "INFO" if session.in_transaction => "00001",
         "INFO" => "00000",
         _ if !session.in_transaction => "00905",
+        // Only the root branch ends the transaction; U-ROLL from another branch makes it only roll back, and the
+        // branch stays in it (PCBL0140, PCBL0141, PCBL0144, PCBL0145).
+        "U-ROLL" if session.branch => {
+            session.rollback_only = true;
+            "00000"
+        }
+        _ if session.branch => "00905",
         // The locks of the transaction are released when it ends (PCBL0070); its chained RPC is no
         // longer processed as a transaction (PCBL0114, (2)). A commit which could only roll back gives
         // 00902, and starts the next transaction or not as another does (PCBL0140, PCBL0144).
@@ -600,6 +1022,9 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
             session.locks.clear();
             session.chained.clear();
             session.in_transaction = code.starts_with("C-");
+            if session.in_transaction {
+                session.transaction = next_transaction();
+            }
             let rolled_back = std::mem::take(&mut session.rollback_only);
             if rolled_back && code.ends_with("COMMIT") { "00902" } else { "00000" }
         }
@@ -607,8 +1032,9 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
     set_status(args, status)
 }
 
-/// CBLDCLCK (PCBL0069 to PCBL0071). One process contends with nobody: a lock is always got.
-fn lock(args: &mut dyn Arguments, code: &str, session: &mut Session, policy: &Policy) -> Result<(), String> {
+/// CBLDCLCK (PCBL0069 to PCBL0071). Only the transactions of the processes which called a service
+/// program contend with its own.
+fn lock(args: &mut dyn Arguments, what: &str, code: &str, session: &mut Session, policy: &Policy) -> Result<(), String> {
     if long_at(args, policy, 0, 16)? != 0 {
         return set_status(args, "00401");
     }
@@ -620,10 +1046,19 @@ fn lock(args: &mut dyn Arguments, code: &str, session: &mut Session, policy: &Po
                 "00401"
             } else if !session.in_transaction {
                 "00455"
+            } else if session.foreign.iter().any(|(l, updates)| l[..] == second[..16] && (*updates || &second[16..18] == b"EX")) {
+                if &second[24..30] == b"WAIT  " {
+                    return stop(format!("not supported: {what} waits for a resource which a transaction of a UAP that called this service program has locked, until that releases it or the time of the lock service is over: the run goes on with that UAP only after the service program, and has no such time; nothing of the call was executed"));
+                }
+                "00450"
             } else {
                 // A test does not lock the resource (PCBL0069, data name F).
-                if &second[32..38] == b"NOTEST" && !session.locks.iter().any(|l| l[..] == second[..16]) {
-                    session.locks.push(second[..16].to_vec());
+                if &second[32..38] == b"NOTEST" {
+                    let updates = &second[16..18] == b"EX";
+                    match session.locks.iter_mut().find(|(l, _)| l[..] == second[..16]) {
+                        Some((_, had)) => *had |= updates,
+                        None => session.locks.push((second[..16].to_vec(), updates)),
+                    }
                 }
                 "00000"
             }
@@ -646,7 +1081,7 @@ fn lock(args: &mut dyn Arguments, code: &str, session: &mut Session, policy: &Po
                 "00401"
             } else if !session.in_transaction {
                 "00455"
-            } else if let Some(k) = session.locks.iter().position(|l| l[..] == second[..16]) {
+            } else if let Some(k) = session.locks.iter().position(|(l, _)| l[..] == second[..16]) {
                 session.locks.remove(k);
                 "00000"
             } else {

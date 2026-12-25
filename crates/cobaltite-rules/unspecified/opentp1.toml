@@ -40,3 +40,45 @@ class = "undefined"
 scope = "OPENTP1"
 what = "a parameter shorter than the data names of its page, whose lengths are not to be changed, or the program may not work (PCBL0027)"
 searched = "docs/evidence/README.md#hitachi-opentp1-points: PCBL0027; web searches"
+
+[UTP006]
+name = "unspecified.opentp1.service-ends-run-unit"
+class = "undefined"
+scope = "OPENTP1"
+what = "a statement which ends the run unit, such as STOP RUN, in a service program of an SPP, which must not use one; what the UAP does then is not guaranteed (PCBL0030)"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0129, PCBL0114; PRGC0029 and PRGC0134 of the C reference; web searches"
+
+[UTP007]
+name = "unspecified.opentp1.service-calls-for-main-program"
+class = "undefined"
+scope = "OPENTP1"
+what = "CBLDCRPC('OPEN    ') or ('CLOSE   '), CBLDCADM('COMPLETE') or CBLDCRSV('MAINLOOP') from a service program of an SPP, which cannot call them (PCBL0030)"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0034, PCBL0115, PCBL0124, PCBL0129; PRGC0029 of the C reference; web searches"
+
+[UTP008]
+name = "unspecified.opentp1.service-program-form"
+class = "unknown"
+scope = "OPENTP1"
+what = "a service program of an SPP with other parameters than the four data areas of its page, the input, its length, the answer and its length (PCBL0030)"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0114; PRGC0029 of the C reference; web searches"
+
+[UTP009]
+name = "unspecified.opentp1.service-beyond-data-area"
+class = "undefined"
+scope = "OPENTP1"
+what = "a service program of an SPP which uses its input beyond the length passed, the area for its answer beyond the length which the client gave, or that area or its length for RPC without an answer (PCBL0030)"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0114; PRGC0029 of the C reference; web searches"
+
+[UTP010]
+name = "unspecified.opentp1.service-answer-not-set"
+class = "unknown"
+scope = "OPENTP1"
+what = "what the area for the answer of a service program of an SPP has before the program sets it, also where it goes to the client as a part of the answer (PCBL0030)"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0114; PRGC0029 and PRGC0122 of the C reference; web searches"
+
+[UTP011]
+name = "unspecified.opentp1.transaction-left-open"
+class = "unknown"
+scope = "OPENTP1"
+what = "a transaction which the process itself began and which is still open where a service program of an SPP comes back (PCBL0030), or where CBLDCRSV('MAINLOOP') is called (PCBL0129)"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0129, PCBL0139-0145; PROG0060 and PROG0014; PRGC0029 and PRGC0134 of the C reference; web searches"

@@ -111,7 +111,7 @@ impl<'a> Machine<'a> {
     fn sort_open(&mut self, id: FileId, path: Result<Result<std::path::PathBuf, files::Device>, files::Status>, mode: OpenMode) -> Result1<bool> {
         self.check_print(id, "SORT with", false)?;
         let status = match path {
-            Ok(Ok(path)) => self.open_file(id, &path, mode),
+            Ok(Ok(path)) => self.open_file(id, &path, mode)?,
             Ok(Err(device)) => {
                 let name = &self.description(id).name;
                 self.open_device(id, name, device, mode)?

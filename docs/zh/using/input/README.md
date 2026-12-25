@@ -348,7 +348,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 ## OpenTP1
 
-描述中有 `[opentp1]` 时，`cobaltite run` 执行日立 OpenTP1 的 `CALL` 接口的一部分：对描述所回答的服务的 RPC、事务、锁和消息日志。其他程序和请求码都带着页面拒绝。没有 `[opentp1]` 时，每次调用仍可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
+描述中有 `[opentp1]` 时，`cobaltite run` 执行日立 OpenTP1 的 `CALL` 接口的一部分：对由描述回答或由运行中的服务程序执行的服务的 RPC、SPP 的主循环、事务、锁和消息日志。其他程序和请求码都带着页面拒绝。没有 `[opentp1]` 时，每次调用仍可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
 
 ```toml
 [opentp1]
@@ -364,25 +364,63 @@ group = "SVGRP"
 name = "SLOW"
 status = "00307"            # 或 OpenTP1 代之返回的 PCBL0114 的状态码
 atomic-update = false       # 服务组的 atomic_update；组中没有服务给出时为 true（DEFI0133）
+
+[[opentp1.services]]
+group = "SVGRP"
+name = "ORDER"
+program = "ORDERPGM"        # 运行中一个服务程序的 PROGRAM-ID，会执行它（PCBL0030）
+
+[[opentp1.requests]]        # CBLDCRSV('MAINLOOP') 依次得到的请求；没有请求时在 [opentp1] 中写 requests = []
+group = "SPPGRP"            # 运行自身所是的服务组；它的服务要有 program
+name = "ADDUP"              # 服务名
+input = "00120034"          # 数据名 A 的输入；或 input-hex
+answer-length = 32          # 客户端为应答准备的长度，数据名 D；或 no-answer = true
+in-transaction = true       # 客户端在其事务中请求；需要 [opentp1] 中的 atomic-update
 ```
 
 一次运行是 OpenTP1 的一个进程，例如 SUP 或 RPC 的客户端。状态码都按页面：
 
-- **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '；PCBL0124、PCBL0115、PCBL0114）。再次 OPEN 得 00302，OPEN 失败之后也是；这时仍要调用 CLOSE，得 00000。之前没有任何 OPEN 的 CALL 得 00302，数据名 C 或请求码无效得 00301。C 可以是 0（同步）、1（无应答：不设 I 和 J）或 4（链式），也都可以加 32。应答比 I 长得 00309，作为事务的一部分时得 00326；一个字节也没有或超过 1 MB 的应答得 00319。某个服务组的链式 RPC（C = 4）作为事务的一部分打开着时，对该组加 32 的 CALL 得 00367；事务结束，或对该组的同步 CALL（没有操作数 `rpc_extend_function` 时），使链结束。
+- **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '；PCBL0124、PCBL0115、PCBL0114）。再次 OPEN 得 00302，OPEN 失败之后也是；这时仍要调用 CLOSE，得 00000。之前没有任何 OPEN 的 CALL 得 00302，数据名 C 或请求码无效得 00301。C 可以是 0（同步）、1（无应答：不设 I 和 J）或 4（链式），也都可以加 32。应答比 I 长得 00309，作为事务的一部分时得 00326；一个字节也没有或超过 1 MB 的应答得 00319。无应答时忽略 I，为 0 或超过 1 MB 也一样（PCBL0114，(1)）。某个服务组的链式 RPC（C = 4）作为事务的一部分打开着时，对该组加 32 的 CALL 得 00367；事务结束，或对该组的同步 CALL（没有操作数 `rpc_extend_function` 时），使链结束。
 - **失败的 OPEN 算作已调用**：对所有程序都用这一种读法。再次 OPEN 得 00302，CLOSE 得 00000；其他程序都拒绝（`UTP001`），因为 CALL 的 00302 和 CBLDCLOG 的 01901 针对的是没有调用过 OPEN。
 - **CALL 是事务的一部分**，条件是在事务中发出、没有加 32，并且服务组有事务属性（PCBL0114，3000-3-D51-A0 的 PROG0061）。这样的 CALL 得到 00311、00317、00319 或 00323 至 00326 之后，事务只能回滚：C-COMMIT 和 U-COMMIT 得 00902（PCBL0140、PCBL0144），C-ROLL 和 U-ROLL 得 00000。
 - **CBLDCADM('COMPLETE')**（PCBL0034）：00000，Z 不为 0 时 01831，已经报告启动完成之后 01833。
 - **CBLDCTRN**（'BEGIN   '、'C-COMMIT'、'C-ROLL  '、'U-COMMIT'、'U-ROLL  '、'INFO    '；PCBL0139 至 PCBL0145）。事务中 BEGIN、事务外提交或回滚得 00905；C-COMMIT 和 C-ROLL 开始下一个事务，U-COMMIT 和 U-ROLL 不开始；INFO 在事务中得 00001，在事务外得 00000；无效的请求码得 00908。
-- **CBLDCLCK**（'GET     '、'RELALL  '、'RELNAME '；PCBL0069 至 PCBL0071）。没有别人竞争，所以 GET 总能加锁；带 'TEST  ' 时什么也不锁。事务外 00455，值错误 00401，没有可释放的锁 00456。事务结束时释放它的锁。
+- **CBLDCLCK**（'GET     '、'RELALL  '、'RELNAME '；PCBL0069 至 PCBL0071）。只有事务之外的服务程序会竞争（见下文），其他时候 GET 总能加锁；带 'TEST  ' 时什么也不锁。事务外 00455，值错误 00401，没有可释放的锁 00456。事务结束时释放它的锁。
 - **CBLDCLOG('PRINT   ')**（PCBL0073）：消息 ID、程序 ID 和文本（到其长度或 NUL 为止）作为一行写入运行的消息，不带消息日志文件的行头、日期和节点。之前没有任何 OPEN 时 01901，消息 ID、程序 ID、Z 或 H 错误，或长度小于 1 时 01900。
+
+服务程序，即带 `program` 的服务的程序：
+
+- **得到和给出的内容**（PCBL0030、PCBL0114）。调用时传入输入、输入长度、应答区和客户端给出的应答长度。它放进后两项的内容回到数据名 J 和 I。长度大于 I 得 00309（作为事务的一部分时得 00326），小于 1 或超过 1 MB 得 00319，这时 J 和 I 保持原值。不看 RETURN-CODE。
+- **无应答的 RPC**（C = 1）也执行它，就在 CALL 处执行，所以它显示的内容总在同一位置。它没有应答区，也没有长度。
+- **一个服务组是一个单独的进程**（PCBL0114，(9)）：其程序有自己的存储、EXTERNAL 记录和文件。存储从一次服务保留到下一次，INITIAL 程序除外（PCBL0030）。它的文件在运行结束时关闭。
+- **它的主程序不执行**，也不必在源文件之中。PCBL0029 允许主程序在 CBLDCRSV('MAINLOOP') 之前初始化进程；这不会发生，进程启动时运行的消息会说明：`OpenTP1: the process of the service group SVGRP starts without its main program: …`
+- **一个进程打开着的文件**不共享：另一个进程对同一文件的 OPEN（包括 SORT 的 USING 与 GIVING）被拒绝，双方都只读时除外。已关闭的文件对所有进程可用。
+- **失败的服务程序**使运行结束，并给出其位置。OpenTP1 则会结束该进程并继续：客户端得 00307，其 `watch_time` 为无限时得 00314，带操作数 `rpc_extend_function` 时得 00378（PCBL0114，(3) 和 (7)），C = 1 时什么也得不到。在描述中给服务写 `status`，可以让客户端得到这样的状态码。
+- **事务。**作为客户端事务的一部分被调用时，它是该事务的一个分支：INFO 得 00001，BEGIN 和其他结束事务的请求得 00905，U-ROLL 得 00000，之后该事务只能回滚（PCBL0139 至 PCBL0145）。否则它在事务之外，可以有自己的事务。
+- **在已经只能回滚的事务中的 CALL** 与其他 CALL 一样执行服务并得 00000。这是我们的读法：PCBL0114 没有为此给出别的状态码。
+- **锁**属于整个事务（PCBL0069）。事务之外的服务与调用它的客户端竞争：带 NOWAIT 的 GET 得 00450，双方都只读时除外；会等待的 GET 被拒绝，因为运行在服务结束之后才继续执行客户端，也没有锁服务的时限。
+- **每个组一个进程**，即没有设定时的 `parallel_count` = 1（DEFI0133）。需要第二个进程的 CALL 被拒绝：该组正在执行一个在等待的服务（PROG0044），链式 RPC 占着它（PROG0043），或者在无应答的调用之后、在多于一个分支中（一个链式 RPC 的所有 CALL 的分支合起来计算），它是事务的一部分（PROG0062、PROG0063）。无应答的 RPC 本可以等待该进程，但运行只在 CALL 处执行它，所以这时拒绝。
+
+CBLDCRSV('MAINLOOP')（PCBL0129），用于自身是 SPP 的运行（PCBL0029）：
+
+- 它在主程序的进程中依次执行 `[[opentp1.requests]]` 的服务程序，然后得 00000，如同要求 SPP 结束。所有请求都属于一个组。
+- 每个请求给客户端的内容写入运行的消息：`OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`；不是可打印 ASCII 的字节写成 `X"00FF"`。
+- 之前没有 OPEN 或已经调用过得 00302；数据名 C 不为 0 或请求码无效得 00301。
 
 使运行停止的情况：
 
-- **开始之前**：用字面量 `CALL` 一个尚未执行（CBLDCDAM、CBLDCJNL、CBLDCMCF、CBLDCRSV、CBLDCTAM、TPCALL、TPRETURN、TPSVCSTART 和 TX 调用）或不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。
+- **开始之前**：`program` 不在运行的程序之中，或就是运行开始的那个程序；`[mq]` 与运行自身不属于的组的 `program` 同时存在；有这样的 `program`，而运行的任何程序中有 `EXEC SQL`、`EXEC CICS`、`EXEC DLI` 或通信模块，因为它的进程需要自己的一份；有 `EXEC SQL` 的运行中带 `in-transaction` 的请求；以及用字面量 `CALL` 一个尚未执行（CBLDCDAM、CBLDCJNL、CBLDCMCF、CBLDCTAM、TPCALL、TPRETURN、TPSVCSTART 和 TX 调用）或不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。
 - **在调用处**，因为请求码到那时才知道：被拒绝的请求码（CBLDCRPC 的 POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY；CBLDCADM 的 COMMAND、STATUS；CBLDCTRN 的 RMSELECT）、异步 RPC（C = 2）、带域的服务组（加 256）、超过 1 MB 的输入或应答、`services` 不回答的服务、无应答的 CALL 不会返回的 `status`（PCBL0114，(9)），以及用标识符调用上述程序。
 - **在调用处**，程序违反页面的规则而页面没有给出状态码时。这些是[手册没有定论的点](../../unspecified-behaviour.md#已登记的点)，在每个级别都拒绝：之前没有成功的 CBLDCRPC('OPEN    ') 的调用（`UTP001`，PCBL0124）、CBLDCRPC('CLOSE   ') 之后的任何调用，不论请求码（`UTP002`，PCBL0115）、`atomic-update = false` 时的 CBLDCTRN（`UTP003`，PCBL0139）、参数个数不同（`UTP004`），以及比页面的数据名短的参数（`UTP005`，PCBL0027）。
+- **在服务程序中或针对服务程序**，PCBL0030 禁止或没有说明的情况，也在每个级别都拒绝：
+  - `UTP006`：结束运行单元的语句，如 STOP RUN。
+  - `UTP007`：CBLDCRPC 的 OPEN 或 CLOSE、CBLDCADM 的 COMPLETE 或 CBLDCRSV 的 MAINLOOP。
+  - `UTP008`，在运行开始之前：参数不是其页面的四个。
+  - `UTP009`：使用超出长度的输入、超出客户端长度的应答区，或在无应答的 RPC 中使用应答或其长度。
+  - `UTP010`：在设置之前使用应答区，也包括作为应答的一部分。
+  - `UTP011`：它开始而没有结束的事务，或事务中的 CBLDCRSV('MAINLOOP')（PCBL0129）。
 - **在调用处**，描述没有给出 `atomic-update` 时的 CBLDCTRN（PCBL0139）。
-- **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中结束事务，其数据库会是事务的资源管理器；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）。
+- **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中结束事务，其数据库会是事务的资源管理器；描述中没有 `requests` 时的 CBLDCRSV('MAINLOOP')；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）。
 
 编译的程序和翻译成 Java 的程序在开始之前拒绝 `[opentp1]`，作为尚未支持。方言 HITACHI 的程序在其执行规则明确之前被 `cobaltite run` 整体拒绝（HITACHI-run.toml），所以这些调用要用其他方言的规则运行，例如 `--dialect MF`。
 
@@ -417,7 +455,7 @@ atomic-update = false       # 服务组的 atomic_update；组中没有服务给
 
 - **RPC。**`CBLDCRPC('CALL    ')` 传递服务组、服务名、输入及其长度、应答区及其长度。数据名 C 是形态：0 同步，2 异步，1 无应答，4 链式，不作为事务时加 32（PCBL0114）。
 - **服务程序。**它以 `PROCEDURE DIVISION USING` 的四个项得到输入、输入长度、应答和应答长度，并设置应答及其长度。它没有状态码："ステータスコードはありません。OpenTP1でもステータスコードを参照しません。"（PCBL0030）。
-- **服务名。**"サービス名は，サービスプログラムのプログラムIDに対応させます"，在用户服务定义中指定（PCBL0030、PCBL0011）。所以源文件中的服务程序可以执行，描述须说明服务名对应哪个程序。
+- **服务名。**"サービス名は，サービスプログラムのプログラムIDに対応させます"，在用户服务定义中指定（PCBL0030、PCBL0011）。在描述中由服务的 `program` 说明。
 - **主程序。**SUP 调用 `CBLDCRPC('OPEN    ')`、`CBLDCADM('COMPLETE')` 和 `CBLDCRPC('CLOSE   ')`。SPP 调用 `OPEN`、`CBLDCRSV('MAINLOOP')` 和 `CLOSE`。MHP 还调用 `CBLDCMCF('OPEN    ')`、`('MAINLOOP')` 和 `('CLOSE   ')`。它们以 `STOP RUN` 结束，而不是 `EXIT PROGRAM`（PCBL0029）。
 - **服务程序不能调用的。**`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE` 以及 `CBLDCMCF('RECEIVE ')`（PCBL0030）。
 - **消息。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC` 和 `RESEND` 的格式在协议手册里："形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください"（PCBL0088）。TCP/IP 的是 TCPI0068 至 TCPI0086。

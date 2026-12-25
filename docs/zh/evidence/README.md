@@ -70,6 +70,30 @@
 - Google：`/sorry/`，HTTP 429。DuckDuckGo：验证码。都没有绕过。
 - Bing：结果与检索词无关。
 
+<a id="hitachi-opentp1-spp-points"></a>
+
+## 日立 OpenTP1：SPP 的服务程序（T0607，2026-12-26）
+
+**没有定论。**服务程序违反其页面时，或页面没有说明时会怎样，查到的页面都没有给出结果。它们是 `UTP006` 到 `UTP011` 这几个点（[已登记的点](../unspecified-behaviour.md#已登记的点)）。
+
+- COBOL 参考手册 3000-3-D55-A0 和 -B0（文字相同）：
+  - `UTP006`：不要使用离开程序处理的语句，使用后 UAP 的动作不予保证（PCBL0030）。PCBL0129 把这样的语句列为 `MAINLOOP` 不返回而进程结束的原因之一，没有说客户端得到什么。服务方异常终止时的状态码（00307、00314、00378；PCBL0114，(3) 和 (7)）不能使它有定论：没有页面说进程在这样的语句处异常终止，只说动作不予保证。
+  - `UTP007`：服务程序不能调用 `OPEN`、`COMPLETE`、`MAINLOOP` 和 `CLOSE`（PCBL0030）。它们的页面（PCBL0124、0034、0129、0115）没有相应的状态码。
+  - `UTP008`：PCBL0030 只给出一种形式，即四个数据区，没有说到别的。
+  - `UTP009`：超出长度使用输入时动作不予保证，进程可能结束；应答长度应不大于客户端的长度；无应答的 RPC 中不能使用 C 和 D（PCBL0030）。没有页面说明否则会怎样：进程可能异常终止，客户端得到 PCBL0114 (3) 的状态码，也可能用那里的内容继续。只是长度大于客户端的长度而没有写到那里时，客户端有状态码（00309、00326；PCBL0114），照此执行。
+  - `UTP010`：没有页面说明服务程序得到应答区时其中有什么。
+  - `UTP011`：自己建立事务的服务程序要调用 `BEGIN` 和结束事务的程序（PCBL0030）。没有页面说明在那里没有结束的事务会怎样，也没有说明事务中的 `MAINLOOP`（PCBL0129、PCBL0139 至 PCBL0145）。
+- 异常终止的服务程序对客户端有状态码，所以不是一个点：00307，`watch_time` 为无限时 00314（PCBL0114，(3)），`rpc_extend_function` 为 00000001 时 00378（PCBL0114，(7)），无应答的 RPC 则没有客户端能看到的东西。运行在那里结束，并指出失败的位置，与 COBOL 程序的失败使运行结束一样。
+- C言語編 3000-3-D54-A0 和 -B0：PRGC0029（服务函数）说使用 `dc_rpc_open`、`dc_rpc_close`、`dc_rpc_mainloop` 和 `exit()` 时动作不予保证，其余与 PCBL0030 相同；PRGC0134 与 PCBL0129 相同。PRGC0153 和 PRGC0248：再没有别的。
+- プログラム作成の手引 3000-3-D51-A0：PROG0014、0034、0036、0037、0043、0044、0051、0059 至 0063、0066、0069 和 0112。它们说明哪些服务共用一个进程（PROG0043、0044、0062、0063），没有说到这些点。
+- システム定義 3000-3-D52-C0、-D0 和 -E0（2026 年 1 月）：没有设定时 `parallel_count` 是 1（DEFI0133），一个服务名对应一个入口点（DEFI0138）；三个版本相同。DEFI0080 和 DEFI0121：没有。
+
+网上查找，2026-12-26：
+
+- Yahoo! JAPAN，用日文、英文和中文："OpenTP1 SPP サービスプログラム STOP RUN 動作 保証しません"、"OpenTP1 サービスプログラム 同期点 取得しないで リターン CBLDCTRN BEGIN"、"OpenTP1 サービス関数 out_len 応答格納領域 初期値 超えて書き込み"、"OpenTP1 CBLDCRSV MAINLOOP transaction service program EXIT PROGRAM"、"OpenTP1 dc_rpc_mainloop service function exit dc_trn_begin without commit return"、"OpenTP1 日立 服务程序 CBLDCRSV MAINLOOP 事务 未提交 返回"。命中的是上面这些页面、tmphero.org 和 manualzz.com 上旧版的 PDF，以及日立 FAQ 的目录，其中没有相关内容。
+- Google：只有要求启用 JavaScript 的页面。DuckDuckGo：验证码，没有绕过。
+- Bing：结果与检索词无关。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM 和 Micro Focus：字符不是数字的数
