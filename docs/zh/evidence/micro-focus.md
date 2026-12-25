@@ -294,6 +294,15 @@
   - 2.1 的 `HRLHLHPDF310IMG` 画的是 `literal-5`，而 2.1 至 2.3 的日文 `lrpdf310` 是 `整数-5`。
   - 其页面引用、但第一次下载时缺少的图，现存于 `reference/micro-focus/enterprise-developer-2.1-en`，取自 Wayback Machine（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518），均与 3.0 字节相同；`INTERFACEID2010IMG-low.png`（20130614063048）与 5.0 字节相同。
   - 无存档（CDX 查询，2026-12-21）：`ENUMID2010IMG`（有记录，但存档返回 "not archived"）、`OPERATORIDEXT2010IMG`、GUID-56C6A560、GUID-7E83ECBD、GUID-924AD690、GUID-C49355E8、GUID-CAD90412、GUID-08D4E27F、GUID-451A097C、GUID-BA83AAC3、`HRLHLHPDF323IMG`、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC49IMG`、`HRLHLHDRMF01IMG`、`02`、`07`、`08`、`HRLHLHPDF605IMG`、`607`、`804`、`805`、`821`、`822`、`922`、`HRLHLHPDFB06IMG`、`B09`、`B10`、`HRLHLHPDFC11IMG`、`C14`、`C48`、`C55`、`ITERATORID2010IMG`。
+  - 2026-12-25 重新查找（T0486）。`ENUMID2010IMG-low.png` 现在可以取得（存档 20130614123505），字节与 3.0 相同，所以规格 ENUMID2010IMG 列出 2.1，2.1 至 2.2 Update 1 的日文图 lhpdfx15 不再作为规格。上面列表中 amc 上 2.1 站点没有提供的其余 16 个名称（T0103）以及 `SOLARHRLHLHPDF810IMG` 仍然没有存档：
+    - 每个 URL 的 CDX 和 availability API 都没有结果；
+    - 对 `help/topic/` 的前缀和过滤 CDX 查询返回 503（"Temporarily Offline"）；
+    - 其他 14 个 infocenter ID（`visualcobol.eclipsewin`、`enterprisedeveloper.visualstudio` 等）也没有 `DELEGATEID2010IMG-low.png` 的存档。
+  - amc 上 2.1 的站点（`https://www.amc.rocketsoftware.co.jp/manuals/ED21/html/<picture>`）提供全部 18 个，ED22 和 ED22U1 的字节相同；已保存到 `reference/micro-focus/enterprise-developer-2.1-en`。按 2026-12-22 PM 的决定（amc 提供的字节不能确定图的年代），这些都不采用：
+    - 与 3.0 字节相同：`OPERATORIDEXT2010IMG`（有 B-NOT、B-LEFT、B-RIGHT 和 EXTENSION）、`ITERATORID2010IMG`、GUID-56C6A560、GUID-451A097C、GUID-BA83AAC3、`HRLHLHDEBU04IMG`（没有 cd-name）、`HRLHLHOOXT01IMG`、`HRLHLHDRMF01IMG`、`02`、`08`、`HRLHLHPDF607IMG`、`HRLHLHPDFC48IMG`；GUID-08D4E27F 与 3.0 和 5.0 字节相同；
+    - `HRLHLHPDFC49IMG` 是日文 2.2 至 2.2 Update 2 的字节，不是 3.0 的；
+    - 没有 3.0 的副本可比：`HRLHLHPDF323IMG`（OCCURS 格式 2，没有 UNBOUNDED，与 lrpdf323 相同）、`HRLHLHPDFC55IMG`（SET ADDRESS OF，OF 没有下划线）、`SOLARHRLHLHPDF810IMG`（CALL，HRLHLHPDF804 引用）。
+  - 2.1 站点保留英文版到什么程度：Wayback Machine 存档的 140 张英文 2.1 的图中，ED21 有 139 张字节相同。不同的一张 `INTERFACEID2010IMG`，ED21 上是日文 2.1 至 2.2 Update 2 的旧字节，而存档是 3.0 的字节。没有发现 ED21 用 3.0 的文件替代旧文件的例子；该决定所依据的例子在 ED22U1、ED22U2 和 ED23。已提交 PM 就 ED21 重新决定（T0486）。
 - **2.2 至 2.3 是由 2.1 推断的。** 依据英文页面写上 2.1 的规格同时也写上 2.2 至 2.3（"2.1 有的，2.2 至 2.3 保留"）。这是推断，不是读到的：
   - 没有找到 2.2 至 2.3 的英文页面；
   - 2.2 至 2.3 的日文图落后于英文图（2.2 Update 2 的 `lrpdf603` 仍然没有画 OPTIONAL）。

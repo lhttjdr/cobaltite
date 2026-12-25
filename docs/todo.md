@@ -611,13 +611,17 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       2.3 (2026-12-21): `DELEGATE-ID`, `VALUETYPE-ID`, the procedure division header, qualification,
       subscripts, identifier format 2, the condition-name entry, and 10 families which the Japanese pages
       lack. The 6 images of 2.1 fetched from the Wayback Machine for this are in `reference/micro-focus/enterprise-developer-2.1-en`. What is still to do with them:
-      - fetch from the Wayback Machine the English images of 2.1 which are not here (`ENUMID2010IMG`,
-        `OPERATORIDEXT2010IMG`, `HRLHLHPDF323IMG`, `HRLHLHDEBU04IMG`,
-        `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG` and 13 more had no capture on 2026-12-21, or the archive was
-        offline) and compare them with 3.0; where they have its bytes, drop the spec `@2.1…` of the Japanese
-        picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
-        below 18; `OPERATOR-ID` B-NOT, B-LEFT and B-RIGHT from 2.3 Update 1, and
-        `UNBOUNDED` from 19). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence/README.md);
+      - the English images of 2.1 which the downloads lacked (T0486, 2026-12-25; docs/evidence/micro-focus.md): the Wayback
+        Machine has only `ENUMID2010IMG` (bytes of 3.0, so ENUMID2010IMG names 2.1 and the spec of lhpdfx15 is gone); the
+        site of 2.1 on amc serves the other 17, stored, but by the PM decision of 2026-12-22 its bytes do not date a
+        drawing. Open: a PM decision on ED21, whose bundle kept the English build in 139 of the 140 pictures checked
+        against the Wayback Machine (the other is older, not 3.0). If accepted: `OPERATORIDEXT2010IMG`,
+        `ITERATORID2010IMG`, GUID-451A097C, GUID-BA83AAC3, `HRLHLHDEBU04IMG`, `HRLHLHOOXT01IMG`, `HRLHLHPDFC48IMG` name
+        2.1 and their `@2.1…` specs go, `HRLHLHPDFC49IMG@2.2-2.2U2` takes 2.1, and the grammar drops the mark
+        `MF<2.3U1` of `OPERATOR-ID` B-NOT, B-LEFT and B-RIGHT. The grammar keeps `ENUM-ID` PARTIAL, FINAL, ABSTRACT and
+        CUSTOM-ATTRIBUTE at 16 and 17, which only the Japanese pages of 2.1 to 2.2 Update 1 draw and no spec now: keep with
+        that source in the comment, or remove (T0485). `UNBOUNDED` from 19 stands (the amc copy of the English
+        HRLHLHPDF323IMG has none either). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence/README.md);
     - `partial` can drop 2.1 to 2.3 now that `PARTIAL_OPEN` is empty (T0103, 2026-12-22; compatibility-notes.md, the paragraph of `PARTIAL_OPEN`);
     - gaps at 16 to 18, `known:` lines without a source: `POSITION` after `AT` (HRLHLHPDF804IMG,
       805, 821, 822) and `NOT` before `>=`, `<=`, `EQUALS`, `EXCEEDS` (HRLHLHPDF605IMG); a mark needs relop of

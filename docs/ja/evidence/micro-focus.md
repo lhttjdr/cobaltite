@@ -295,6 +295,15 @@ Wayback Machine で（その CDX、2026-12-17）：
   - 2.1 の `HRLHLHPDF310IMG` は `literal-5` を描き、2.1 から 2.3 の日本語の `lrpdf310` は `整数-5` を描く。
   - ページが参照するが最初のダウンロードになかった画像は、Wayback Machine から取得し `reference/micro-focus/enterprise-developer-2.1-en` に置いた（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518）はいずれも 3.0 とバイトが同じ。`INTERFACEID2010IMG-low.png`（20130614063048）は 5.0 とバイトが同じ。
   - 保存なし（CDX 照会、2026-12-21）：`ENUMID2010IMG`（記録はあるが "not archived" が返る）、`OPERATORIDEXT2010IMG`、GUID-56C6A560、GUID-7E83ECBD、GUID-924AD690、GUID-C49355E8、GUID-CAD90412、GUID-08D4E27F、GUID-451A097C、GUID-BA83AAC3、`HRLHLHPDF323IMG`、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC49IMG`、`HRLHLHDRMF01IMG`、`02`、`07`、`08`、`HRLHLHPDF605IMG`、`607`、`804`、`805`、`821`、`822`、`922`、`HRLHLHPDFB06IMG`、`B09`、`B10`、`HRLHLHPDFC11IMG`、`C14`、`C48`、`C55`、`ITERATORID2010IMG`。
+  - 2026-12-25 に再調査（T0486）。`ENUMID2010IMG-low.png` は現在取得でき（保存 20130614123505）、3.0 と同じバイトなので、仕様 ENUMID2010IMG は 2.1 を挙げ、2.1 から 2.2 Update 1 の日本語版の図 lhpdfx15 は仕様から外しました。上の一覧のうち amc の 2.1 のサイトが提供しなかった残り 16 の名前（T0103）と `SOLARHRLHLHPDF810IMG` は今も保存がありません：
+    - URL ごとの CDX と availability API は何も返しません；
+    - `help/topic/` への前方一致とフィルタ付きの CDX 照会は 503（"Temporarily Offline"）を返します；
+    - 他の 14 の infocenter ID（`visualcobol.eclipsewin`、`enterprisedeveloper.visualstudio` など）にも `DELEGATEID2010IMG-low.png` の保存はありません。
+  - amc の 2.1 のサイト（`https://www.amc.rocketsoftware.co.jp/manuals/ED21/html/<picture>`）は 18 個すべてを提供し、ED22 と ED22U1 も同じバイトです。`reference/micro-focus/enterprise-developer-2.1-en` に保存しました。2026-12-22 の PM の決定（amc が提供するバイトでは図の年代を決めない）により、どれも使いません：
+    - 3.0 と同じバイト：`OPERATORIDEXT2010IMG`（B-NOT、B-LEFT、B-RIGHT と EXTENSION あり）、`ITERATORID2010IMG`、GUID-56C6A560、GUID-451A097C、GUID-BA83AAC3、`HRLHLHDEBU04IMG`（cd-name なし）、`HRLHLHOOXT01IMG`、`HRLHLHDRMF01IMG`、`02`、`08`、`HRLHLHPDF607IMG`、`HRLHLHPDFC48IMG`；GUID-08D4E27F は 3.0 と 5.0 と同じバイト；
+    - `HRLHLHPDFC49IMG` は日本語版 2.2 から 2.2 Update 2 のバイトで、3.0 のものではありません；
+    - 比べる 3.0 の写しがないもの：`HRLHLHPDF323IMG`（OCCURS 書き方 2、UNBOUNDED なし、lrpdf323 と同じ）、`HRLHLHPDFC55IMG`（SET ADDRESS OF、OF に下線なし）、`SOLARHRLHLHPDF810IMG`（CALL、HRLHLHPDF804 が参照）。
+  - 2.1 のサイトが英語版をどこまで保っているか：Wayback Machine が保存した英語版 2.1 の図 140 個のうち、ED21 は 139 個を同じバイトで提供します。異なる 1 個 `INTERFACEID2010IMG` は、ED21 では日本語版 2.1 から 2.2 Update 2 の古いバイトで、保存のほうが 3.0 のバイトです。ED21 が古いファイルの代わりに 3.0 のファイルを提供する例は見つかりませんでした。決定の根拠の例は ED22U1、ED22U2、ED23 のものです。ED21 についての決定を PM に求めています（T0486）。
 - **2.2 から 2.3 は 2.1 からの推定。** 英語のページで 2.1 を書く仕様は 2.2 から 2.3 も書く（"2.1 にあるものは 2.2 から 2.3 も持つ"）。これは推定で、読んだものではない：
   - 2.2 から 2.3 の英語のページは見つからない。
   - 2.2 から 2.3 の日本語の図は英語の図より遅れている（2.2 Update 2 の `lrpdf603` はまだ OPTIONAL を描かない）。
