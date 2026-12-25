@@ -1475,3 +1475,21 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
   - Bing：英語（`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`）は結果の項目に文字がなかった。中国語（`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`）は無関係なページだけ（Wikipedia「Micro」、Microsoft）。
   - DuckDuckGo：画像の確認が出て、通過せず。Google：`/sorry/`（HTTP 429）、回避せず。
   - 見つからなかったこと：分離した符号の位置と、正の符号に何を表示するか（UDT049）。
+
+<a id="mf-dialect-mf-leaves-t0629"></a>
+
+## Micro Focus：DIALECT"MF" が変えない指令（T0629、T0636、2026-12-26）
+
+結論は [micro-focus.md](micro-focus.md#mf-dialect-mf-leaves) にあります。以下は検索した場所です。
+
+- ローカル：`enterprise-developer-*-ja` と `visual-cobol-*-ja` の HRCDRHCDIR2P、HRCDRHCDIRB7、HRCDRHCDIR0X。`other-books/t0420`（rhcdir2p、rhcdirb7）。`reuze-developer-6.0d/t0424`。Server Express 1.0 から 2.2 SP1 の cyadir。
+- ローカル、PREPROCESS と MF-OO について：Enterprise Developer 2.1 から 11.0 と Visual COBOL 2.3 Update 2 から 11.0 の HRCDRHCDIR56（どれも DIALECT に触れていない）。Object COBOL 4.1、4.1.40、4.2 の cyadir（MF-OO）と Server Express 1.0 から 5.1 の cyadir（PREPROCESS はあり、MF-OO はなし）。MF-OO に触れるだけの HRLHLHOOXT01 と HRCDRHCDIR4E。
+- "the MF dialect sets the directives to their default values"（HRCDRHCDIR2P）という文は 2.3 Update 1 からで、2.1 から 2.3 にも、Server Express 4.0 から 5.1 の rhcdir2p にもない。
+- `https://www.amc.rocketsoftware.co.jp/manuals/<edition>/<page>.html`：
+  - GUID-FBE3DF53（COPYSEARCH）：ED21、ED22、ED22U1、ED22U2、ED23、ED23U1（`html`）、ED23U2、VC23U2、ED30 から ED110（`Eclipse`）は 200。4.0 までは "MF" だけの記述で、"RM" と "RM-EXPANDED"、DIALECT"RM" への依存は 5.0 から。
+  - GUID-5E14B067（PANVALET-INCLUDES-IN-COMMENTS）：2.1 から 6.0 は 404、7.0 から 11.0 は 200。
+  - GUID-EDF17D22（INC-FORMAT）：2.1 から 8.0 は 404、9.0 から 11.0 は 200。
+  - フォルダー `ED21/html`、`ED23/html`、`ED23U2/Eclipse`、`VC23U2/Eclipse` の `mf-toc.html`：404。
+  - rhcdircc（TRUNCINC）：SE40SP2 は 404、SE50 と SE51 は 200。
+- docs-be.rocketsoftware.com、`api/bundle/<bundle>/page/<page>`：`visualcobolvs_ug_120`、`enterprisedeveloper_dg4_70_html`、`visualcobol_dg2_70_html`。
+- 検索していないもの：検索エンジンとナレッジベース。マニュアルが一致しているため。

@@ -7,25 +7,26 @@ also: working-storage | 01 DN1 PIC X(10).
 # the second AT, UPON, CONTROL and BLANK are drawn without underline here, but underlined in format 1 (p. 494), in ACCEPT format 2 (pp. 491-492), and in the screen clauses CONTROL and BLANK (pp. 484-486); without them the sentence is no other (WITH DN1, WITH LINE), so they are taken as required, IS as optional
 # the second AT is drawn with identifier-4 and integer-3 between vertical bars, but it takes one of them: the syntax rules give one item or integer of four or six digits (rules 1-2 of format 1 and 6-7 of format 2 of ACCEPT, p. 492), so it is written as a choice
 # the brace after DISPLAY closes with "}..." after the bracket of WITH; BLANK {SCREEN | LINE} is drawn below the bottom of the brace of WITH, inside the bracket, and is taken as an alternative of it
+# the phrases after identifier-1 are drawn one under the other, but "Words and clauses following identifier-1 can be specified in any order" (rule 3 of format 2, p. 496; V11.1 p. 495), so they are written as a list, each once, in any order
 ---
 DISPLAY
 { { identifier-1 | literal-1 }
-  [ [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | { COLUMN | COL } [ NUMBER ] { identifier-3 | integer-2 } |}
-  | AT { identifier-4 | integer-3 } ]
-  [ UPON { CRT | CRT-UNDER } ]
-  [ MODE [ IS ] BLOCK ]
-  [ WITH
-    { { BELL | BEEP }
-    | BLINK
-    | GRID
-    | { HIGHLIGHT | LOWLIGHT }
-    | LEFTLINE
-    | OVERLINE
-    | REVERSE-VIDEO
-    | SIZE [ IS ] { identifier-5 | integer-4 }
-    | UNDERLINE
-    | { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] integer-5
-    | { BACKGROUND-COLOR | BACKGROUND-COLOUR } [ IS ] integer-6
-    | CONTROL [ IS ] { data-name-1 | literal-2 }
-    | BLANK { SCREEN | LINE } } ... ] } ...
+  [ {| { [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | { COLUMN | COL } [ NUMBER ] { identifier-3 | integer-2 } |}
+       | AT { identifier-4 | integer-3 } }
+     | UPON { CRT | CRT-UNDER }
+     | MODE [ IS ] BLOCK
+     | WITH
+       { { BELL | BEEP }
+       | BLINK
+       | GRID
+       | { HIGHLIGHT | LOWLIGHT }
+       | LEFTLINE
+       | OVERLINE
+       | REVERSE-VIDEO
+       | SIZE [ IS ] { identifier-5 | integer-4 }
+       | UNDERLINE
+       | { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] integer-5
+       | { BACKGROUND-COLOR | BACKGROUND-COLOUR } [ IS ] integer-6
+       | CONTROL [ IS ] { data-name-1 | literal-2 }
+       | BLANK { SCREEN | LINE } } ... |} ] } ...
 [ END-DISPLAY ]

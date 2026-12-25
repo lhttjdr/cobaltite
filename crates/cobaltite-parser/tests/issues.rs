@@ -787,6 +787,17 @@ fn copybooks_from_the_current_folder_of_the_compiler() {
     assert_eq!(found(mf, "COPYSEARCH\"RM\"", "COPY X."), ["01 WORK-X PIC X."]);
     let (_, problems) = run(mf, "COPYSEARCH\"RM\"", "COPY L.");
     assert!(problems.iter().any(|p| p.starts_with("COPY L: not supported: with COPYSEARCH\"RM\"") && p.contains("GUID-FBE3DF53")), "{problems:?}");
+    // DIALECT"MF" sets only the directives of its list (HRCDRHCDIRB7, HRCDRHCDIR0X), and COPYSEARCH is not in
+    // it, so an earlier one stays, that of DIALECT"RM" too (GUID-FBE3DF53). Without one it is "MF".
+    for name in ["MF", "ROCKET"] {
+        let dialect = format!("DIALECT\"{name}\"");
+        assert_eq!(found(mf, &dialect, "COPY X."), ["01 MAIN-X PIC X."]);
+        assert_eq!(found(mf, &format!("COPYSEARCH\"RM-EXPANDED\" {dialect}"), "COPY X."), ["01 WORK-X PIC X."]);
+        assert_eq!(found(mf, &format!("{dialect} COPYSEARCH\"RM-EXPANDED\""), "COPY X."), ["01 WORK-X PIC X."]);
+        assert_eq!(found(mf, &format!("DIALECT\"RM\" {dialect}"), "COPY X."), ["01 WORK-X PIC X."]);
+        let outside = Directives { outside: vec!["COPYSEARCH\"RM-EXPANDED\"".to_string()], ..Default::default() };
+        assert_eq!(found(mf.with_outside(&outside).unwrap(), &dialect, "COPY X."), ["01 WORK-X PIC X."]);
+    }
     // OpenESQL as COPY.
     assert_eq!(found(mf.with_open_esql(true), "COPYSEARCH\"RM-EXPANDED\"", "EXEC SQL INCLUDE X END-EXEC."), ["01 WORK-X PIC X."]);
     let pro_cobol = gc.with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap();
@@ -1075,6 +1086,26 @@ fn micro_focus_fold_copy_name() {
     // outside it.
     assert_eq!(run(unix, &format!("{copyext} DIALECT\"OSVS\""), "COPY mixed."), one("UPPER-MIXED"));
     assert_eq!(run(unix.with_outside(&osvs).unwrap(), copyext, "COPY mixed."), one("UPPER-MIXED"));
+    // The lists of DIALECT"ACU" (GUID-04C1CFF2) and DIALECT"RM" (GUID-FFB75D4D) name no FOLDCOPYNAME, so
+    // what was set before stays, in the source and from outside it, and nothing is folded where
+    // nothing was set (T0606). DIALECT"RM" sets COPYEXT, so that comes after it here.
+    let upper = Directives { outside: vec!["FOLDCOPYNAME\"UPPER\"".to_string()], ..Default::default() };
+    let folded = unix.with_outside(&upper).unwrap();
+    for dialect in ["ACU", "RM"] {
+        let set = format!("DIALECT\"{dialect}\" {copyext}");
+        assert_eq!(run(unix, &format!("FOLDCOPYNAME\"UPPER\" {set}"), "COPY mixed."), one("UPPER-MIXED"), "{dialect}");
+        assert_eq!(run(unix, &format!("FOLD-COPY-NAME\"LOWER\" {set}"), "COPY OTHER."), one("LOWER-OTHER"), "{dialect}");
+        assert_eq!(run(folded, &set, "COPY mixed."), one("UPPER-MIXED"), "{dialect}");
+        missing(unix, &set, "COPY mixed.");
+        missing(folded, &format!("NOFOLDCOPYNAME {set}"), "COPY mixed.");
+    }
+    // Two DIALECTs in a row: the second leaves what the first set, UPPER of OSVS and none of MF.
+    assert_eq!(run(unix, &format!("DIALECT\"OSVS\" DIALECT\"ACU\" {copyext}"), "COPY mixed."), one("UPPER-MIXED"));
+    missing(folded, &format!("DIALECT\"MF\" DIALECT\"RM\" {copyext}"), "COPY mixed.");
+    // The lists which name it take the place of what was set before: NOFOLDCOPYNAME of DIALECT"MF"
+    // (HRCDRHCDIRB7), FOLDCOPYNAME"UPPER" of DIALECT"OSVS".
+    missing(unix, &format!("FOLDCOPYNAME\"UPPER\" DIALECT\"MF\" {copyext}"), "COPY mixed.");
+    assert_eq!(run(unix, &format!("FOLDCOPYNAME\"LOWER\" DIALECT\"OSVS\" {copyext}"), "COPY mixed."), one("UPPER-MIXED"));
     // On Windows the names match without case, so folding changes nothing there.
     let windows = Dialect { platform: Some(Platform::Windows), ..mf };
     assert_eq!(run(windows, "", "COPY mixed."), one("UPPER-MIXED"));

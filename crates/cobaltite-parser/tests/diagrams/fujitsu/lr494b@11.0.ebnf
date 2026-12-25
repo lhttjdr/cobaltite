@@ -8,25 +8,26 @@ also: working-storage | 01 DN1 PIC X(10).
 # the second AT is drawn with identifier-4 and integer-3 between vertical bars, but it takes one of them: the syntax rules give one item or integer of four or six digits (rules 1-2 of format 1 and 6-7 of format 2 of ACCEPT, pp. 497-498 of V11.0), so it is written as a choice
 # the brace after DISPLAY closes with "}..." after the bracket of WITH (p. 500)
 # no COL, BEEP, FOREGROUND-COLOUR or BACKGROUND-COLOUR: they came with V11.1
+# the phrases after identifier-1 are drawn one under the other, but "Words and clauses following identifier-1 can be specified in any order" (rule 3 of format 2, p. 500 of V11.0), so they are written as a list, each once, in any order
 ---
 DISPLAY
 { { identifier-1 | literal-1 }
-  [ [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | COLUMN [ NUMBER ] { identifier-3 | integer-2 } |}
-  | AT { identifier-4 | integer-3 } ]
-  [ UPON { CRT | CRT-UNDER } ]
-  [ MODE [ IS ] BLOCK ]
-  [ WITH
-    { BELL
-    | BLINK
-    | GRID
-    | { HIGHLIGHT | LOWLIGHT }
-    | LEFTLINE
-    | OVERLINE
-    | REVERSE-VIDEO
-    | SIZE [ IS ] { identifier-5 | integer-4 }
-    | UNDERLINE
-    | FOREGROUND-COLOR [ IS ] integer-5
-    | BACKGROUND-COLOR [ IS ] integer-6
-    | CONTROL [ IS ] { data-name-1 | literal-2 }
-    | BLANK { SCREEN | LINE } } ... ] } ...
+  [ {| { [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | COLUMN [ NUMBER ] { identifier-3 | integer-2 } |}
+       | AT { identifier-4 | integer-3 } }
+     | UPON { CRT | CRT-UNDER }
+     | MODE [ IS ] BLOCK
+     | WITH
+       { BELL
+       | BLINK
+       | GRID
+       | { HIGHLIGHT | LOWLIGHT }
+       | LEFTLINE
+       | OVERLINE
+       | REVERSE-VIDEO
+       | SIZE [ IS ] { identifier-5 | integer-4 }
+       | UNDERLINE
+       | FOREGROUND-COLOR [ IS ] integer-5
+       | BACKGROUND-COLOR [ IS ] integer-6
+       | CONTROL [ IS ] { data-name-1 | literal-2 }
+       | BLANK { SCREEN | LINE } } ... |} ] } ...
 [ END-DISPLAY ]

@@ -1475,3 +1475,21 @@ The bytes of `COMP"UNPACKED"` and the empty value of `ASSIGN-PRINTER` are settle
   - Bing: in English (`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`) the result entries came without text; in Chinese (`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`) only unrelated pages (Wikipedia "Micro", Microsoft).
   - DuckDuckGo: image challenge, not passed. Google: `/sorry/` (HTTP 429), not bypassed.
   - Not found: where the separate sign goes, and what stands for plus (UDT049).
+
+<a id="mf-dialect-mf-leaves-t0629"></a>
+
+## Micro Focus: what DIALECT"MF" leaves alone (T0629, T0636, 2026-12-26)
+
+The conclusion is in [micro-focus.md](micro-focus.md#mf-dialect-mf-leaves). This is what was searched.
+
+- Local: HRCDRHCDIR2P, HRCDRHCDIRB7 and HRCDRHCDIR0X of `enterprise-developer-*-ja` and `visual-cobol-*-ja`; `other-books/t0420` (rhcdir2p, rhcdirb7); `reuze-developer-6.0d/t0424`; cyadir of Server Express 1.0 to 2.2 SP1.
+- Local, for PREPROCESS and MF-OO: HRCDRHCDIR56 of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0 (none names DIALECT); cyadir of Object COBOL 4.1, 4.1.40 and 4.2 (MF-OO) and of Server Express 1.0 to 5.1 (PREPROCESS, no MF-OO); HRLHLHOOXT01 and HRCDRHCDIR4E, which only mention MF-OO.
+- The sentence "the MF dialect sets the directives to their default values" (HRCDRHCDIR2P) is there from 2.3 Update 1 on, not in 2.1 to 2.3, nor in rhcdir2p of Server Express 4.0 to 5.1.
+- `https://www.amc.rocketsoftware.co.jp/manuals/<edition>/<page>.html`:
+  - GUID-FBE3DF53 (COPYSEARCH): 200 for ED21, ED22, ED22U1, ED22U2, ED23, ED23U1 (`html`), ED23U2, VC23U2, ED30 to ED110 (`Eclipse`). Only "MF" is described up to 4.0; "RM" and "RM-EXPANDED", with the dependency on DIALECT"RM", in 5.0 and later.
+  - GUID-5E14B067 (PANVALET-INCLUDES-IN-COMMENTS): 404 for 2.1 to 6.0, 200 for 7.0 to 11.0.
+  - GUID-EDF17D22 (INC-FORMAT): 404 for 2.1 to 8.0, 200 for 9.0 to 11.0.
+  - `mf-toc.html` in the folders `ED21/html`, `ED23/html`, `ED23U2/Eclipse` and `VC23U2/Eclipse`: 404.
+  - rhcdircc (TRUNCINC): 404 for SE40SP2, 200 for SE50 and SE51.
+- docs-be.rocketsoftware.com, `api/bundle/<bundle>/page/<page>`: `visualcobolvs_ug_120`, `enterprisedeveloper_dg4_70_html` and `visualcobol_dg2_70_html`.
+- Not searched: search engines and knowledge bases, as the manuals agree.

@@ -94,6 +94,37 @@ fn places() {
     refused("", data, "DISPLAY 'A' AT LINE 3.", "position without a column");
 }
 
+/// A second position, which strict mode does not report (T0620), is refused before anything runs. The
+/// formats of ACCEPT and DISPLAY have one: HRLHLHPDF801 and HRLHLHPDF80D of Micro Focus, and format 2 on
+/// pp. 491 and 495 of the NetCOBOL V12.2 Language Reference. The rules of Fujitsu do not tell how
+/// programs are executed (FUJITSU-run.toml), so alone they refuse every program; here those of Micro Focus
+/// fill them up.
+#[test]
+fn a_second_position_is_refused() {
+    let data = "01 A PIC X.";
+    let mut fujitsu = (*Rules::of(Dialect::Fujitsu)).clone();
+    fujitsu.run = fujitsu.run.or(&Rules::of(Dialect::MicroFocus).run);
+    let rules = std::sync::Arc::new(fujitsu);
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    for statement in ["ACCEPT A AT 0101 AT 0202", "DISPLAY A AT 0101 AT 0202"] {
+        let expected = format!("not supported: {statement}");
+        let procedure = format!("{statement}.");
+        refused("", data, &procedure, &expected);
+        let results = parser.parse_string(&source("", data, &procedure));
+        assert!(results.valid, "{:?}", results.errors);
+        let tree = results.tree.unwrap();
+        let errors_with = |rules: std::sync::Arc<Rules>| -> Vec<String> {
+            let model = cobaltite_semantics::analyze(&tree, Options { rules, ..Options::of(Dialect::Fujitsu) });
+            let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
+            lowered.map(|p| p[0].to_string()).unwrap_err().into_iter().map(|e| e.text).collect()
+        };
+        let errors = errors_with(rules.clone());
+        assert!(errors.iter().any(|e| e.contains(&expected)), "{errors:?}");
+        let errors = errors_with(Rules::of(Dialect::Fujitsu));
+        assert!(errors.iter().any(|e| e.contains("it is not known how ")), "{errors:?}");
+    }
+}
+
 #[test]
 fn what_is_shown() {
     let data = "01 N PIC 9(3)V99 VALUE 1.5.\n01 S PIC S99 VALUE -12.\n01 G.\n 05 A PIC X(2) VALUE 'AA'.\n 05 FILLER PIC X(3) VALUE '???'.\n \

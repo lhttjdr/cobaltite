@@ -168,6 +168,7 @@
 
 - コピーブックのパスは `-I` とプロジェクトの `paths` で、IDE のプロジェクトのコピーブック パスに当たります。
 - `COPY X OF LIB` のライブラリは COBCPY の各フォルダーの下のフォルダーではありません：COBCPY が `/dir2` のとき、`COPY f1 IN dir1` は `dir1/f1`、次に `/dir2/f1` を探します（同じ章の表 6-1）。
+- 後から `DIALECT"MF"` を指定しても `COPYSEARCH` はそのままです。`DIALECT"RM"` が設定したものも同じです。その一覧にこの指令がないためです（HRCDRHCDIRB7、HRCDRHCDIR0X。[根拠](../../evidence/micro-focus.md#mf-dialect-mf-leaves)）。
 - `COPYSEARCH"RM"` では COBCPY を探しません：カレント フォルダーだけを探し、`"RM-EXPANDED"` は「RM と同じ」で COBCPY を加えます（GUID-FBE3DF53）。`"RM-EXPANDED"` ではカレント フォルダーが最初です。コピーブックのパスと COBCPY のどちらが先かはそのページに書かれていないため、2 つの順序で別のファイルになるコピーブックは拒否します。
 - OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探し、COBCPY も探します（HRDBRHESQL0J）。Pro\*COBOL のものは COBCPY を探しません。
 
@@ -222,6 +223,7 @@ Micro Focus の根拠：
 
 - ハイフンなしの `FOLDCOPYNAME` も使えます。
 - メインフレーム方言の `DIALECT` は `FOLDCOPYNAME"UPPER"` を設定し、`DIALECT"MF"` は `NOFOLDCOPYNAME` を設定します（HRCDRHCDIRB0 以降；HRCDRHCDIRB7）。
+- `DIALECT"ACU"`（GUID-04C1CFF2）と `DIALECT"RM"`（GUID-FFB75D4D）の一覧にはどちらもないため、先に設定した `FOLDCOPYNAME` がそのまま残ります。テスト `micro_focus_fold_copy_name`。
 
 **IBM：コピーブックの名前。** IBM は z/OS UNIX シェルと同じくコピーブックを探します：語は大文字に変換し、リテラルは書かれたとおりです。
 

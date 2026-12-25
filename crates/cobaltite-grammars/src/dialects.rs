@@ -199,8 +199,8 @@ pub struct WordDirectives {
     /// COBOL 4.1). These words are those marked `OO` in the files of `words/mf`.
     pub mf_oo: bool,
     /// PROGID-COMMENT, by which PROGRAM-ID is of its format 1, a comment entry after the program name, and not
-    /// of format 2, with the attributes (HRCDRHCDIR94; HRLHLHPDFX02 of Enterprise Developer 11.0). The pages of
-    /// DIALECT all have NOPROGID-COMMENT.
+    /// of format 2, with the attributes (HRCDRHCDIR94; HRLHLHPDFX02 of Enterprise Developer 11.0). DIALECT"MF"
+    /// (from level 12 on) and "ANS85" set NOPROGID-COMMENT (HRCDRHCDIRB7, B0).
     pub progid_comment: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
@@ -404,11 +404,9 @@ fn interned(text: &str) -> &'static str {
 
 /// What `DIALECT` sets of the directives which change the words, and of FLAG, from the page of
 /// each dialect (HRCDRHCDIR2P; HRCDRHCDIRB0 to BC of Visual COBOL 11.0, and
-/// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). The page of ANS85 has NOFLAG and
-/// NOFLAGAS, which are left out as for MF (HRCDRHCDIRB7). DIALECT"MF" is apart, see
-/// [`WordDirectives::set`].
+/// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). Those of MF and ANS85, whose books differ in
+/// it, are in [`mf_dialect_words`] and [`ans85_dialect_words`].
 const DIALECT_WORDS: &[(&str, &str)] = &[
-    ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"),
     ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
     ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
     ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS TRUNCCOPY"8""#),
@@ -425,6 +423,34 @@ const DIALECT_WORDS: &[(&str, &str)] = &[
     ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
     ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
 ];
+
+/// The last level whose DIALECT lists are those of cyadir of Server Express 2.0 and 2.2 SP1.
+const LAST_LEVEL_OF_CYADIR: u32 = 11;
+
+/// The same for DIALECT"MF", called "ROCKET" since 11.0, at this level, `None` for the latest. From level 12 on
+/// every page has the same (rhcdirb7 of Server Express 4.0 to 5.1; HRCDRHCDIRB7 of 2.1 to 11.0;
+/// njl1742953110771 of 12.0); the lists of cyadir have no NOENTCOBOL, NOOS390 and NOPROGID-COMMENT. None has
+/// MVS, ISO2002, BS2000, COPYPATH, COPYSEARCH (GUID-FBE3DF53), TRUNCINC (HRCDRHCDIRCC), INC-FORMAT
+/// (GUID-EDF17D22), PANVALET-INCLUDES-IN-COMMENTS (GUID-5E14B067), PREPROCESS (HRCDRHCDIR56), MF-OO (cyadir
+/// of Object COBOL 4.1), nor DOTNET, ILGEN and JVMGEN, so an earlier one stays: DIALECT sets "some other
+/// directives", "to a value that overrides ... any value to which you have the directives" (HRCDRHCDIR0X).
+fn mf_dialect_words(level: Option<u32>) -> &'static str {
+    match level {
+        Some(..=LAST_LEVEL_OF_CYADIR) => "ANS85 NOCOBOL370 NOCOMS85 NODG NODOSVS NOFLAG NOFLAGAS NOFLAGSTD MF NOMS NOOSVS NOSAA NOTRUNCCOPY NOVSC2 NOXOPEN",
+        _ => "ANS85 NOCOBOL370 NOCOMS85 NODG NODOSVS NOENTCOBOL NOFLAG NOFLAGAS NOFLAGSTD MF NOMS NOOS390 NOOSVS NOPROGID-COMMENT NOSAA NOTRUNCCOPY NOVSC2 NOXOPEN",
+    }
+}
+
+/// The same for DIALECT"ANS85" (HRCDRHCDIRB0 up to 11.0, which 12.0 follows, its page not read; rhcdirb0 and
+/// cyadir): COMS85 up to 4.0, which is level 19; the
+/// lists of cyadir have no NOENTCOBOL, and NOISO2000 in place of NOISO2002.
+fn ans85_dialect_words(level: Option<u32>) -> &'static str {
+    match level {
+        Some(..=LAST_LEVEL_OF_CYADIR) => r#"ANS85 NOBS2000 COMS85 NODG NOFLAG NOFLAGAS FLAGSTD"H C2 D2 S2 R O" NOMF NOMS NOPROGID-COMMENT NOTRUNCCOPY NOXOPEN"#,
+        Some(..=19) => r#"ANS85 NOBS2000 COMS85 NODG NOENTCOBOL NOFLAG NOFLAGAS FLAGSTD"H C2 D2 S2 R O" NOISO2002 NOMF NOMS NOPROGID-COMMENT NOTRUNCCOPY NOXOPEN"#,
+        _ => r#"ANS85 NOBS2000 NODG NOENTCOBOL NOFLAG NOFLAGAS FLAGSTD"H C2 D2 S2 R O" NOISO2002 NOMF NOMS NOPROGID-COMMENT NOTRUNCCOPY NOXOPEN"#,
+    }
+}
 
 impl WordDirectives {
     const NONE: WordDirectives = WordDirectives {
@@ -478,8 +504,9 @@ impl WordDirectives {
     /// `VSC2"4"`. VSC2"3", VSC2"4", COBOL370, ENTCOBOL, MVS, OS390 and SAA"2" set ANS85
     /// (HRCDRHCDIR18, 76). DIALECT sets them as its pages list (HRCDRHCDIRB0 to BC, and
     /// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS), see [`DIALECT_WORDS`]. Not known
-    /// are the words of the levels of MF after 22.
-    fn set(mut self, text: &str) -> WordDirectives {
+    /// are the words of the levels of MF after 22. `level` is that of the product, `None` for the latest:
+    /// the lists of DIALECT differ by it.
+    fn set(mut self, text: &str, level: Option<u32>) -> WordDirectives {
         let parts = set_parts(text);
         // Between PREPROCESS and ENDP the directives are for the preprocessor (HRCDRHCDIR56).
         let mut in_preprocessor = false;
@@ -619,37 +646,36 @@ impl WordDirectives {
                 ("NOFOLDCOPYNAME" | "NOFOLD-COPY-NAME", _) => self.fold_copy_name = None,
                 ("DIALECT", Some(dialect)) => {
                     let dialect = dialect.to_ascii_uppercase();
-                    self = match dialect.as_str() {
-                        // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
-                        // Its page leaves MVS, ISO2002 and BS2000 as they are.
-                        "MF" | "ROCKET" => WordDirectives {
-                            flag: self.flag,
-                            flag_as: self.flag_as,
-                            flag_std: self.flag_std,
-                            mvs: self.mvs,
-                            iso2002: self.iso2002,
-                            bs2000: self.bs2000,
-                            copy_path: self.copy_path,
-                            // Apart from the dialects (HRLHLHARES04 of 11.0: a special case, needed besides them).
-                            managed: self.managed,
-                            ..WordDirectives::NONE
-                        },
-                        _ => match DIALECT_WORDS.iter().find(|(d, _)| *d == dialect) {
-                            Some((_, words)) => WordDirectives { mf_level: None, ..self.set(words) },
-                            None => self,
-                        },
+                    let is_mf = matches!(dialect.as_str(), "MF" | "ROCKET");
+                    let words = match dialect.as_str() {
+                        _ if is_mf => Some(mf_dialect_words(level)),
+                        "ANS85" => Some(ans85_dialect_words(level)),
+                        _ => DIALECT_WORDS.iter().find(|(d, _)| *d == dialect).map(|(_, words)| *words),
                     };
-                    // COPYEXT and FOLD-COPY-NAME are not word directives, but each page of DIALECT
-                    // sets them (HRCDRHCDIR2P): COPYEXT"cbl,CPY," for MF (HRCDRHCDIRB7); the
+                    if let Some(words) = words {
+                        self = WordDirectives { mf_level: None, ..self.set(words, level) };
+                    }
+                    // COPYEXT and FOLD-COPY-NAME are not word directives, but most pages of DIALECT
+                    // set them (HRCDRHCDIR2P): COPYEXT"cbl,CPY," for MF (HRCDRHCDIRB7); the
                     // mainframe dialects FOLDCOPYNAME"UPPER", MF NOFOLDCOPYNAME (HRCDRHCDIRB0 and on).
-                    if let Some(all) = cobaltite_rules::options::micro_focus_dialect(&dialect) {
-                        let options = WordDirectives::NONE.set(all);
+                    // The pages of ACU (GUID-04C1CFF2) and RM (GUID-FFB75D4D) name no FOLDCOPYNAME, so an
+                    // earlier one stays (T0606).
+                    // The list of MF in cyadir has of these only NOFOLDCOPYNAME.
+                    let all = match level {
+                        Some(..=LAST_LEVEL_OF_CYADIR) if is_mf => Some("NOFOLDCOPYNAME"),
+                        _ => cobaltite_rules::options::micro_focus_dialect(&dialect),
+                    };
+                    if let Some(all) = all {
+                        let options = WordDirectives::NONE.set(all, level);
                         if let Some(extensions) = options.copy_extensions {
                             self.copy_extensions = Some(extensions);
                         }
-                        self.fold_copy_name = options.fold_copy_name;
-                        // So do most of them NOLIBRARIAN and NOPANVALET (HRCDRHCDIRB0 to BC).
-                        let names = |n: &str| all.split_whitespace().any(|w| w == n);
+                        // Whether the page names the directive, with a value or without.
+                        let names = |n: &str| all.split_whitespace().any(|w| w.split('"').next() == Some(n));
+                        if names("FOLDCOPYNAME") || names("NOFOLDCOPYNAME") {
+                            self.fold_copy_name = options.fold_copy_name;
+                        }
+                        // Most of them set NOLIBRARIAN and NOPANVALET too (HRCDRHCDIRB0 to BC).
                         if names("NOLIBRARIAN") {
                             self.librarian = None;
                         }
@@ -1730,7 +1756,7 @@ impl Dialect {
         let mut words = self.words.cloned().unwrap_or_default();
         let mut problems = Vec::new();
         for t in &found.outside {
-            word_directives = word_directives.set(t);
+            word_directives = word_directives.set(t, self.micro_focus_level());
             let this = Dialect { word_directives, ..self };
             problems.extend(this.set_words(t, &mut words));
         }
@@ -1772,7 +1798,7 @@ impl Dialect {
             let mut word_directives = self.word_directives;
             let mut words = self.words.cloned().unwrap_or_default();
             for t in &texts {
-                word_directives = word_directives.set(t);
+                word_directives = word_directives.set(t, self.micro_focus_level());
                 let this = Dialect { word_directives, ..self };
                 // What is wrong with them is told by `ReservedWords` when the source is read.
                 this.set_words(t, &mut words);
@@ -2293,7 +2319,7 @@ impl Dialect {
         for d in directives {
             let Some(text) = set_text(d) else { continue };
             let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-            w = w.set(&text);
+            w = w.set(&text, self.micro_focus_level());
             set |= w.window1;
             if found.is_none() && both(&w) {
                 found = d.start_token().map(|t| (t, needs()));
@@ -4185,13 +4211,132 @@ mod tests {
     /// what the old names do.
     #[test]
     fn names_of_visual_cobol_11() {
-        let set = |text: &str| WordDirectives::NONE.set(text);
+        let set = |text: &str| WordDirectives::NONE.set(text, None);
         assert_eq!(set("FLAG\"ROCKET\" FLAGAS\"S\""), set("FLAG\"MF\" FLAGAS\"S\""));
         assert_eq!(set("FLAG\"rocket\"").flag, Some("MF"));
         assert_eq!(set("FLAG\"VSC2\" DIALECT\"ANS85\" DIALECT\"ROCKET\""), set("FLAG\"VSC2\" DIALECT\"ANS85\" DIALECT\"MF\""));
         assert_eq!(set("NOLANGLEVEL"), set("NOMF"));
         assert!(!mf_comment("NOALTCOMMENT", true) && mf_comment("NOALTCOMMENT ALTCOMMENT", false));
         assert!(!mf_comment("DIALECT\"ANS85\"", true) && mf_comment("DIALECT\"ANS85\" DIALECT\"ROCKET\"", false));
+    }
+
+    /// DIALECT"MF" and "ROCKET" set only the directives of their list (HRCDRHCDIRB7, HRCDRHCDIR0X), so an earlier
+    /// setting of the others stays: COPYSEARCH (GUID-FBE3DF53), TRUNCINC (HRCDRHCDIRCC), INC-FORMAT
+    /// (GUID-EDF17D22), PANVALET-INCLUDES-IN-COMMENTS (GUID-5E14B067), PREPROCESS (HRCDRHCDIR56) and MF-OO
+    /// (cyadir of Object COBOL 4.1). FOLDCOPYNAME, LIBRARIAN, PANVALET, TRUNCCOPY, FLAG, FLAGAS and FLAGSTD are in it
+    /// as NO...
+    #[test]
+    fn dialect_mf_leaves_what_its_list_does_not_name_hrcdrhcdirb7() {
+        let set = |text: &str| WordDirectives::NONE.set(text, None);
+        for dialect in ["DIALECT\"MF\"", "DIALECT\"ROCKET\""] {
+            for kept in [
+                "COPYSEARCH\"RM\"",
+                "COPYSEARCH\"RM-EXPANDED\"",
+                "TRUNCINC\"13\"",
+                "NOTRUNCINC",
+                "INC-FORMAT\"MAINFRAME\"",
+                "NOPANVALET-INCLUDES-IN-COMMENTS",
+                "PREPROCESS\"window1\" COLOR ENDP",
+                "PREPROCESS(PREXML) ENDP",
+                "P(BASIS) ENDP",
+                "MF-OO",
+            ] {
+                assert_ne!(set(kept), WordDirectives::NONE, "{kept}");
+                let after = set(&format!("{kept} {dialect}"));
+                assert_eq!(after, set(&format!("{dialect} {kept}")), "{kept} {dialect}");
+                assert_ne!(after, set(dialect), "{kept} {dialect}");
+            }
+            for reset in [
+                "FOLDCOPYNAME\"UPPER\"",
+                "LIBRARIAN",
+                "PANVALET",
+                "TRUNCCOPY\"8\"",
+                "OSVS",
+                "NOMF",
+                "FLAG\"VSC2\"",
+                "FLAGAS\"S\"",
+                "FLAGSTD\"H\"",
+            ] {
+                assert_ne!(set(reset), WordDirectives::NONE, "{reset}");
+                assert_eq!(set(&format!("{reset} {dialect}")), set(dialect), "{reset} {dialect}");
+            }
+        }
+    }
+
+    /// The whole of what DIALECT"MF" and DIALECT"ANS85" do to these directives, each set before to something else:
+    /// every one which the list names is set, and no other changes. The lists are those of cyadir of Server
+    /// Express 2.0 and 2.2 SP1 (level 11), rhcdirb7 and rhcdirb0 of Server Express 4.0 to 5.1 (12) and
+    /// HRCDRHCDIRB7 and HRCDRHCDIRB0 of 2.1 to 11.0. For 12.0 the page of MF was read (njl1742953110771); ANS85
+    /// follows 11.0, its page of 12.0 not read.
+    #[test]
+    fn dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0() {
+        let before = r#"VSC2"3" COBOL370 ENTCOBOL MVS OS390 SAA"2" ISO2002 BS2000 XOPEN MS DG PREPROCESS"window1" COLOR ENDP
+            PREPROCESS(PREXML) ENDP PREPROCESS(BASIS) ENDP LIBRARIAN PANVALET NOPANVALET-INCLUDES-IN-COMMENTS TRUNCINC"13"
+            INC-FORMAT"MAINFRAME" MF-OO PROGID-COMMENT MF"7" FLAG"VSC2" FLAGAS"S" FLAGSTD"H" TRUNCCOPY"9" COPYEXT"abc"
+            COPYSEARCH"RM" COPYPATH"abc" FOLDCOPYNAME"LOWER" COMS85 ILGEN NOMF NOANS85"#;
+        for ibm in ["OSVS", "DOSVS"] {
+            for level in [Some(11), Some(12), Some(16), Some(19), Some(20), Some(24), None] {
+                let old = WordDirectives::NONE.set(&format!("{before} {ibm}"), level);
+                assert!(old.no_mf && old.no_ans85 && old.osvs != old.dosvs, "{old:?}");
+                let cyadir = level == Some(11);
+                let named = WordDirectives {
+                    no_ans85: false,
+                    dg: false,
+                    ms: None,
+                    xopen: false,
+                    flag: None,
+                    flag_as: None,
+                    copy_names: None,
+                    mf_level: None,
+                    ..old
+                };
+                let extensions = WordDirectives::NONE.set("COPYEXT\"cbl,CPY,\"", level).copy_extensions;
+                let mf = WordDirectives {
+                    no_mf: false,
+                    osvs: false,
+                    dosvs: false,
+                    vsc2: None,
+                    cobol370: None,
+                    saa: None,
+                    coms85: false,
+                    flag_std: None,
+                    fold_copy_name: None,
+                    entcobol: cyadir,
+                    os390: cyadir,
+                    progid_comment: cyadir,
+                    librarian: old.librarian.filter(|_| cyadir),
+                    panvalet: old.panvalet.filter(|_| cyadir),
+                    copy_extensions: if cyadir { old.copy_extensions } else { extensions },
+                    ..named
+                };
+                for dialect in ["MF", "ROCKET"] {
+                    assert_eq!(old.set(&format!("DIALECT\"{dialect}\""), level), mf, "{dialect} {level:?}");
+                }
+                let ans85 = WordDirectives {
+                    bs2000: false,
+                    entcobol: cyadir,
+                    iso2002: cyadir,
+                    progid_comment: false,
+                    // COMS85 is in the list up to 4.0; from 5.0 on the earlier one stays.
+                    coms85: true,
+                    flag_std: Standard85::new("H C2 D2 S2 R O"),
+                    fold_copy_name: Some(FoldCase::Upper),
+                    librarian: None,
+                    copy_extensions: extensions,
+                    ..named
+                };
+                assert_eq!(old.set("DIALECT\"ANS85\"", level), ans85, "{level:?}");
+                let without = old.set("NOCOMS85 DIALECT\"ANS85\"", level).coms85;
+                assert_eq!(without, level.is_some_and(|l| l <= 19), "{level:?}");
+            }
+        }
+        // The lists of 11.0 in the rules, item by item, do the same as the words here.
+        let old = WordDirectives::NONE.set(before, None);
+        for dialect in ["MF", "ANS85"] {
+            let list = cobaltite_rules::options::micro_focus_dialect(dialect).unwrap();
+            let listed = WordDirectives { mf_level: None, ..old.set(list, None) };
+            assert_eq!(old.set(&format!("DIALECT\"{dialect}\""), None), listed, "{dialect}");
+        }
     }
 
     /// Micro Focus without a version is the latest product, Visual COBOL and Enterprise Developer

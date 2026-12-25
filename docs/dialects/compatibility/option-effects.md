@@ -37,7 +37,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `DIALECT"x"` of Micro Focus sets the directives which the page of the dialect lists (HRCDRHCDIR2P), each as if it
   were given by itself. `DIALECT"MF"` and `DIALECT"ANS85"` are taken; another dialect is refused, with the first
   directive of its page which is not supported. `DIALECT"MF"` sets the directives to their defaults, but its page
-  has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are. `DIALECT"SAA1"` and `"SAA2"`
+  has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are. So do earlier settings of
+  `COPYSEARCH`, `TRUNCINC`, `INC-FORMAT`, `PANVALET-INCLUDES-IN-COMMENTS`, `PREPROCESS` and `MF-OO`, which its page
+  does not have either ([evidence](../../evidence/micro-focus.md#mf-dialect-mf-leaves)). `DIALECT"SAA1"` and `"SAA2"`
   have no page in Visual COBOL and Enterprise Developer; they set the directives of their lists in cyadir of Server
   Express 1.0, 2.0 and 2.2 SP1, the same in all three, among them `ODOOSVS`, and so are refused.
 - `SIGN` of Micro Focus (HRCDRHCDIR61):

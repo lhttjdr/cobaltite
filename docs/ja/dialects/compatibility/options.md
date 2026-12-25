@@ -299,7 +299,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 ## Micro Focus の FLAG と枠のアイコン
 
-厳格モードでは、`FLAG"OSVS"`、`FLAG"DOSVS"` または `FLAG"VSC2"` と `FLAGAS"S"` または `"E"`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"` もこれらを設定します）は、マニュアルがほかの方言のものとして囲む構文を、四つの部すべて、報告書作成機能、組み込み関数、`COPY` と `REPLACE` の `LEADING` と `TRAILING` で報告します。たとえば OS/VS COBOL に対する `EVALUATE` や `CALL` の `BY VALUE` です（HRLHLHNOTN）。省略されたもの（環境部など）も報告します。
+厳格モードでは、`FLAG"OSVS"`、`FLAG"DOSVS"` または `FLAG"VSC2"` と `FLAGAS"S"` または `"E"`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"` もこれらを設定します）は、マニュアルがほかの方言のものとして囲む構文を、四つの部すべて、報告書作成機能、組み込み関数、`COPY` と `REPLACE` の `LEADING` と `TRAILING` で報告します。たとえば OS/VS COBOL に対する `EVALUATE` や `CALL` の `BY VALUE` です（HRLHLHNOTN）。省略されたもの（環境部など）も報告します。後から `DIALECT"MF"` または `DIALECT"ANS85"` を指定すると、先の `FLAG` と `FLAGAS` は無効になります。そのページに `NOFLAG` と `NOFLAGAS` があるためです（HRCDRHCDIRB7、HRCDRHCDIRB0）。
 
 - 省略されたものはその前の語（欠けている終止符など）、またはソースの最初の語で報告します。
 - 検査するのはコピーブックを展開したソースなので、`COPY` の前で省略された見出しは、コピーブックにもなければ報告されます。コピーブックが見つからない場合だけはわからず、そのときは見つからないコピーブックが報告されます。

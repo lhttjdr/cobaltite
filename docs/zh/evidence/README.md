@@ -1475,3 +1475,21 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Bing：英文（`Micro Focus COBOL DISPLAY signed COMP item separate sign leading or trailing`）的结果条目没有文字；中文（`Micro Focus COBOL DISPLAY COMP 有符号 显示 符号 位置`）只有无关页面（Wikipedia "Micro"、Microsoft）。
   - DuckDuckGo：图片验证，未通过。Google：`/sorry/`（HTTP 429），未绕过。
   - 没有找到：分离的符号放在哪里，正号显示成什么（UDT049）。
+
+<a id="mf-dialect-mf-leaves-t0629"></a>
+
+## Micro Focus：DIALECT"MF" 不改动的指令（T0629、T0636，2026-12-26）
+
+结论见 [micro-focus.md](micro-focus.md#mf-dialect-mf-leaves)。以下是检索过的地方。
+
+- 本地：`enterprise-developer-*-ja` 和 `visual-cobol-*-ja` 的 HRCDRHCDIR2P、HRCDRHCDIRB7 和 HRCDRHCDIR0X；`other-books/t0420`（rhcdir2p、rhcdirb7）；`reuze-developer-6.0d/t0424`；Server Express 1.0 到 2.2 SP1 的 cyadir。
+- 本地，针对 PREPROCESS 和 MF-OO：Enterprise Developer 2.1 到 11.0 和 Visual COBOL 2.3 Update 2 到 11.0 的 HRCDRHCDIR56（都没有提到 DIALECT）；Object COBOL 4.1、4.1.40 和 4.2 的 cyadir（MF-OO），Server Express 1.0 到 5.1 的 cyadir（有 PREPROCESS，没有 MF-OO）；只提及 MF-OO 的 HRLHLHOOXT01 和 HRCDRHCDIR4E。
+- "the MF dialect sets the directives to their default values"（HRCDRHCDIR2P）这句话从 2.3 Update 1 起才有，2.1 到 2.3 没有，Server Express 4.0 到 5.1 的 rhcdir2p 也没有。
+- `https://www.amc.rocketsoftware.co.jp/manuals/<edition>/<page>.html`：
+  - GUID-FBE3DF53（COPYSEARCH）：ED21、ED22、ED22U1、ED22U2、ED23、ED23U1（`html`），ED23U2、VC23U2、ED30 到 ED110（`Eclipse`）为 200。到 4.0 为止只描述 "MF"；"RM" 和 "RM-EXPANDED" 以及对 DIALECT"RM" 的依赖从 5.0 起才有。
+  - GUID-5E14B067（PANVALET-INCLUDES-IN-COMMENTS）：2.1 到 6.0 为 404，7.0 到 11.0 为 200。
+  - GUID-EDF17D22（INC-FORMAT）：2.1 到 8.0 为 404，9.0 到 11.0 为 200。
+  - 文件夹 `ED21/html`、`ED23/html`、`ED23U2/Eclipse` 和 `VC23U2/Eclipse` 中的 `mf-toc.html`：404。
+  - rhcdircc（TRUNCINC）：SE40SP2 为 404，SE50 和 SE51 为 200。
+- docs-be.rocketsoftware.com，`api/bundle/<bundle>/page/<page>`：`visualcobolvs_ug_120`、`enterprisedeveloper_dg4_70_html` 和 `visualcobol_dg2_70_html`。
+- 没有检索：搜索引擎和知识库，因为各手册一致。

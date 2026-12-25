@@ -1294,3 +1294,29 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 - 未说明：取自 SELECT 的名称的大小写，以及文件名映射（`dd_`）是否适用于它。这些留给实现处理，没有其他页面回答时拒绝。
 
 检索记录见 [README.md](README.md#mf-comp-unpacked-assign-printer-t0597)。
+
+<a id="mf-dialect-mf-leaves"></a>
+
+## Micro Focus：DIALECT"MF" 不改动的指令（T0629、T0636，2026-12-26）
+
+`DIALECT"MF"`（11.0 起为 `"ROCKET"`）只设定其列表中的指令（HRCDRHCDIRB7）。以下六条指令先前的设定保持不变：COPYSEARCH、TRUNCINC、INC-FORMAT、PANVALET-INCLUDES-IN-COMMENTS、PREPROCESS 和 MF-OO。没有页面逐字这样说；这是对下列页面的解读，它们彼此一致。
+
+- 列表 HRCDRHCDIRB7 从 2.1 到 12.0（njl1742953110771_1）的任何版本都没有这六条，Server Express 4.0 到 5.1 和 Net Express 5.0 的 rhcdirb7 也没有。列表中有 NOLIBRARIAN、NOPANVALET、NOTRUNCCOPY、NOFOLDCOPYNAME 和 COPYEXT。
+- 每个版本的列表都有 NOFLAG、NOFLAGAS 和 NOFLAGSTD，所以先前的 FLAG、FLAGAS 或 FLAGSTD 会被重置。DIALECT"ANS85"（HRCDRHCDIRB0）在读过的每个版本（到 11.0 为止）中都有 NOFLAG、NOFLAGAS 和 `FLAGSTD"H C2 D2 S2 R O"`，到 4.0 为止还有 COMS85。12.0 沿用 11.0，其 ANS85 页面没有读过。
+- 11 级的列表（Server Express 2.0 和 2.2 SP1 的 cyadir）较短。MF 的列表没有 NOLIBRARIAN、NOPANVALET、NOPROGID-COMMENT、NOENTCOBOL、NOOS390 和 COPYEXT；ANS85 的列表没有 NOENTCOBOL，并以 NOISO2000 代替 NOISO2002。在该级别上这些指令也保持不变。
+- HRCDRHCDIR0X：使用 DIALECT 时 "some other directives are set to a value that overrides either the default, or any value to which you have the directives"。
+- HRCDRHCDIR2P："the MF dialect sets the directives to their default values" 解释的是列表中的 ALIGN。这句话从 2.3 Update 1 起才有。
+- 各指令的页面：
+
+| 指令 | 页面 | 内容 |
+| --- | --- | --- |
+| COPYSEARCH | GUID-FBE3DF53 | 默认 "MF"；只有 `DIALECT"RM"` 设定它 |
+| TRUNCINC | HRCDRHCDIRCC | 默认 "10"；未提 DIALECT |
+| INC-FORMAT | GUID-EDF17D22 | 默认 "PC"，9.0 起；未提 DIALECT |
+| PANVALET-INCLUDES-IN-COMMENTS | GUID-5E14B067 | 默认开启，7.0 起；未提 DIALECT |
+| PREPROCESS | 2.1 到 11.0 的 HRCDRHCDIR56；Server Express 1.0 到 5.1 的 cyadir | 默认 NOPREPROCESS；未提 DIALECT；含它的 `$SET` 只能在源程序第一行 |
+| MF-OO | Object COBOL 4.1 和 4.2 的 cyadir | 默认 NOMF-OO；"MF-OO sets MF immediately"；该产品没有 DIALECT，之后的 cyadir 也没有这条指令 |
+
+- 测试：`dialect_mf_leaves_what_its_list_does_not_name_hrcdrhcdirb7`、`dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0`、`communication_of_micro_focus`、`flags_of_micro_focus_by_the_standard_of_1985`、`copybooks_from_the_current_folder_of_the_compiler`、`micro_focus_library_includes`、`micro_focus_has_these_directives_only_by_a_directive`、`micro_focus_has_the_window_syntax_with_window1`、`micro_focus_versions_of_reserved_words`、`basis_with_another_preprocessor_usr008`。
+
+检索记录见 [README.md](README.md#mf-dialect-mf-leaves-t0629)。

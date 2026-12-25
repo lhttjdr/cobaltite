@@ -5031,9 +5031,12 @@ def acceptScreenFormat =
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (acceptWithPhrases | acceptPhrasesWithoutWith) ]
     # [MF] HRLHLHPDF801: the phrases after the identifier in any order. [RM] So too, after one WITH,
     # the positions and MODE IS BLOCK among them (ACCEPT Statement, Format 3, p. 255 of the RM/COBOL
-    # Language Reference Manual).
-    ( %only(MF RM FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-      ( unitPhrase
+    # Language Reference Manual). [Fujitsu] "Words and clauses following identifier-1 can be specified
+    # in any order" (10.3.3.1, rule 3 of format 2, p. 493 of V12.2; so from V10.2 on, p. 471), as in
+    # DISPLAY (p. 496), whose loop below has them so. UNIT is in neither format, so not here; directly after
+    # the item it is still taken (T0630).
+    ( %only(MF RM FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+      ( %except(FUJITSU) unitPhrase
       | %only(RM) WITH (%at (AT | LINE | COL | COLUMN | POSITION | MODE))
       | acceptWithPhrases
       | acceptPhrasesWithoutWith
